@@ -1,0 +1,7 @@
+kind = "transition"
+from = "in-progress"
+to = "todo"
+reason = "Stale in-progress for 10 days with no lease or commits (PM008); returning to todo for a fresh implementer"
+at = "2026-11-27T23:05:30Z"
+actor = "lognd"
+rev = 1
