@@ -1,0 +1,25 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-27T23:05:40Z"
+digest = "ca6195641b16b00a395195a9dadc708a9b5479cd74ae91aeaaff618a76993729"
+exit_code = 0
+head = "9d9bd40b9ca93dbebc4379fe2c0ea50f3af15a94"
+inline = '''
+    Finished `test` profile [unoptimized] target(s) in 0.51s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 8f1ccece-96ea-4193-a336-43b39237ef13 with nextest profile: default
+    Starting 1 test across 2 binaries (392 tests skipped)
+        PASS [   0.507s] grimble-bind::it crlf_spans::a_crlf_worktree_folds_to_the_symbol_spans_of_its_lf_twin
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.509s] 1 test run: 1 passed, 392 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p grimble-bind -E test(a_crlf_worktree_folds_to_the_symbol_spans_of_its_lf_twin)"
+size = 566
+status = "measured"
+test_count = 1
+tests_digest = "f2b228b0657aede553d18e0497b7b2e223ea81a89f7f73bec75d731a3275d930"
+at = "2026-11-27T23:05:40Z"
+actor = "lognd"
+rev = 1
