@@ -1,0 +1,7 @@
+kind = "cycle"
+op = "ratio"
+committed = 25
+done = 1
+at = "2026-11-27T21:50:51Z"
+actor = "lognd"
+rev = 1
