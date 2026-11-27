@@ -1908,6 +1908,17 @@ acked_at = "2026-11-03T06:12:05.195275758Z"
 reason = "owner directive: warnings to errors; each accept re-read and still justified"
 
 [[symbol]]
+identity = "crates/grimble-bind/tests/it/crlf_spans.rs::repo"
+symref = "crates/grimble-bind/tests/it/crlf_spans.rs::repo"
+sig = "4a4a1f8c191bda687d3a7772242d48fac063fb1b8db35f910667d786d79a09bd"
+body = "3ba0b6ee3b30489aa3d93f51167062da4c60b971121d697abaa6515f15ccc5a2"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "dc83bc6843ee9867b1b4b801c930e9f71576a1a1158df6b1a187bab570a7e1bc"
+contract = "2c2182f55072455093558470543bf9ee41f82db8d521db143170dc1333b67a37"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-11-27T22:41:57.3223712Z"
+
+[[symbol]]
 identity = "crates/grimble-bind/tests/it/identical_files_owned.rs::twin_repo"
 symref = "crates/grimble-bind/tests/it/identical_files_owned.rs::twin_repo"
 sig = "204954764a57a3e76bee298c4b05aa627e7cef3e8bc83ad14f3e2e8f7619283f"
