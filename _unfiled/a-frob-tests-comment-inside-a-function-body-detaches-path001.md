@@ -2,12 +2,13 @@
 id = "01M7YD43REEWDDYFCC3XDC1K0J"
 title = "A frob:tests comment inside a function body detaches PATH001 accepts elsewhere in the file and reports findings at wrong lines"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-11-21T06:36:26Z"
-updated = "2026-11-27T23:05:40Z"
+updated = "2026-11-27T23:05:50Z"
 labels = ["no-story"]
 scope = ["crates/gob-directives/**"]
 
