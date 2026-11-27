@@ -15,7 +15,7 @@ use gob_ir::{NodeId, Operator, ScopeGraph, Term, Universal};
 use gob_symbols::{Adapter, Fidelity, FileSymbols, Folded, adapter_for};
 
 use crate::frob_owned::STATE_DIR;
-use gob_walk::{FileEntry, LanguageHint, WalkResult};
+use gob_walk::{ContentSource, FileEntry, LanguageHint, WalkResult};
 use rayon::prelude::*;
 
 /// The tag of a file no adapter claims.
@@ -103,7 +103,7 @@ impl CodeFile {
     /// The source text re-read from disk (for textual receiver typing); `None` when unreadable.
     pub fn source(&self) -> Option<String> {
         let (root, entry) = &self.origin;
-        match std::fs::read_to_string(root.join(&entry.path)) {
+        match read_normalized(root, &entry.path) {
             Ok(t) => Some(t),
             Err(err) => {
                 tracing::warn!(path = %self.path, %err, "source unreadable for receiver typing");
@@ -137,7 +137,7 @@ impl CodeFile {
                 }
                 tracing::debug!(path = %self.path, "folding on demand (term not cached)");
                 let text = if adapter_for(&entry.language).is_some() {
-                    match std::fs::read_to_string(root.join(&entry.path)) {
+                    match read_normalized(root, &entry.path) {
                         Ok(t) => t,
                         Err(err) => {
                             tracing::warn!(path = %self.path, %err, "file unreadable on demand");
@@ -231,9 +231,10 @@ impl Code {
     /// Like [`Code::build`] with an explicit artifact `cache`.
     pub fn build_with(root: &Path, entries: &[FileEntry], cache: &Arc<Cache>) -> Self {
         let cached = AtomicUsize::new(0);
+        let source = ContentSource::locate(root);
         let mut files: Vec<CodeFile> = entries
             .par_iter()
-            .map(|e| fold_entry(root, e, cache, &cached))
+            .map(|e| fold_entry(root, &source, e, cache, &cached))
             .collect();
         files.sort_by(|a, b| a.path.cmp(&b.path));
         let mut sorted: Vec<FileEntry> = entries.to_vec();
@@ -362,10 +363,16 @@ fn postcard_encode(fs: &FileSymbols) -> Option<Vec<u8>> {
     postcard::to_stdvec(fs).ok()
 }
 
+/// The text of `rel` as git would store it (CRLF checkouts read as LF), the text every other
+/// symbol-view writer and the walk's digests use; the symbol view is cached under a shared key.
+fn read_normalized(root: &Path, rel: &str) -> std::io::Result<String> {
+    ContentSource::locate(root).with_reader(|r| r.read_text(rel))
+}
+
 /// Read the entry's source when `wanted`; `Err(())` (already logged) when it is unreadable.
-fn read_source(root: &Path, e: &FileEntry, wanted: bool) -> Result<Option<String>, ()> {
+fn read_source(source: &ContentSource, e: &FileEntry, wanted: bool) -> Result<Option<String>, ()> {
     let result = wanted
-        .then(|| std::fs::read_to_string(root.join(&e.path)))
+        .then(|| source.with_reader(|r| r.read_text(&e.path)))
         .transpose();
     result
         .inspect_err(|err| {
@@ -374,13 +381,19 @@ fn read_source(root: &Path, e: &FileEntry, wanted: bool) -> Result<Option<String
         .map_err(drop)
 }
 
-fn fold_entry(root: &Path, e: &FileEntry, cache: &Arc<Cache>, cached: &AtomicUsize) -> CodeFile {
+fn fold_entry(
+    root: &Path,
+    source: &ContentSource,
+    e: &FileEntry,
+    cache: &Arc<Cache>,
+    cached: &AtomicUsize,
+) -> CodeFile {
     let adapter = adapter_for(&e.language);
     let language = adapter.map_or(OPAQUE, |a| a.language()).to_owned();
     if let Some(a) = adapter
         && let Some((fs, unseen, binds)) = cached_facts(cache.as_ref(), e, a)
     {
-        let Ok(text) = read_source(root, e, binds) else {
+        let Ok(text) = read_source(source, e, binds) else {
             return unreadable(root, e, language, cache);
         };
         cached.fetch_add(1, Ordering::Relaxed);
@@ -398,7 +411,7 @@ fn fold_entry(root: &Path, e: &FileEntry, cache: &Arc<Cache>, cached: &AtomicUsi
             cache: CacheHandle(Arc::clone(cache)),
         };
     }
-    let Ok(text) = read_source(root, e, adapter.is_some()) else {
+    let Ok(text) = read_source(source, e, adapter.is_some()) else {
         return unreadable(root, e, language, cache);
     };
     match counted_fold(e, text.as_deref().unwrap_or("")) {

@@ -23,6 +23,7 @@ mod caps_structural_detectors;
 mod caps_transitive;
 mod claim_never;
 mod corpus;
+mod crlf_spans;
 mod drift;
 mod edges;
 mod grant_ack;
