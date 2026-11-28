@@ -1,0 +1,32 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-28T20:11:59Z"
+digest = "e29a30b52ed20d70cabb8131a6fe18e64f937a5425528b0f1511314c7ddcc28f"
+exit_code = 0
+head = "e9ca6503eeddfa81d2647e8313870299aa481527"
+inline = '''
+   Compiling rustls v0.23.46
+   Compiling gob-check v0.532.0 (<worktree>\crates\gob-check)
+   Compiling ureq v3.4.2
+   Compiling grimble-check v0.532.0 (<worktree>\crates\grimble-check)
+   Compiling frob-obligations v0.532.0 (<worktree>\crates\frob-obligations)
+   Compiling frob-mirror v0.532.0 (<worktree>\crates\frob-mirror)
+   Compiling frob-check v0.532.0 (<worktree>\crates\frob-check)
+    Finished `test` profile [unoptimized] target(s) in 39.31s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID d2d3f496-a9be-4742-944c-dc05c19b1072 with nextest profile: default
+    Starting 1 test across 3 binaries (184 tests skipped)
+        PASS [   1.767s] frob-check::it unreadable::a_non_utf8_markdown_file_is_a_required_unresolved_that_fails_the_gate
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   1.768s] 1 test run: 1 passed, 184 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p frob-check -E test(a_non_utf8_markdown_file_is_a_required_unresolved_that_fails_the_gate)|test(an_unreadable_file_reports_the_unreadable_file_reason_not_vacuous)"
+size = 970
+status = "measured"
+test_count = 1
+tests_digest = "045a32d1e40691c22c97c15b77ffa74cb976d667660593d1222446bb0edba751"
+at = "2026-11-28T20:11:59Z"
+actor = "lognd"
+rev = 1
