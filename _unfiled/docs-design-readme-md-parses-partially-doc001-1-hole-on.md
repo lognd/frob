@@ -2,7 +2,8 @@
 id = "01M4FGDECB1QXBN8BC0N3MNC39"
 title = "docs/design/README.md parses partially (DOC001, 1 hole) on experimental"
 type = "docs"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "low"
 points = 1
 reporter = "lognd"

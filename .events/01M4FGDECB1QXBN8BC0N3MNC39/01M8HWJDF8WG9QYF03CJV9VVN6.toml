@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Triage 2026-11-28: no DOC001 finding names docs/design/README.md on the current tree; its tables parse and the partial-parse hint already exists"
+at = "2026-11-28T20:11:58Z"
+actor = "lognd"
+rev = 1
