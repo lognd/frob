@@ -202,8 +202,7 @@ pub(crate) fn unresolved_finding_for(
 ///
 /// Required so the default `fail_on_unresolved = "required"` gate fails on it: a
 /// file the gates never read must not read as clean. The reason is
-/// `ZeroSubjects`, the gate's existing "measured nothing" class (a dedicated
-/// variant is a follow-up).
+/// `UnreadableFile`, naming the file.
 pub fn unreadable_finding(meta: &RuleMeta, file: Option<FileId>, skipped: &SkippedFile) -> Finding {
     unresolved_finding(
         meta,
@@ -216,8 +215,8 @@ pub fn unreadable_finding(meta: &RuleMeta, file: Option<FileId>, skipped: &Skipp
         ),
     )
     .with_reason(UnresolvedReason::ParseFailed)
-    .with_required(RequiredReason::ZeroSubjects {
-        rule: meta.id.to_owned(),
+    .with_required(RequiredReason::UnreadableFile {
+        path: skipped.path.clone(),
     })
 }
 

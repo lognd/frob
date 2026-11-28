@@ -26,6 +26,11 @@ pub enum RequiredReason {
         /// The rule id that measured nothing.
         rule: String,
     },
+    /// A tracked file could not be read, so no rule examined it (`READ001`).
+    UnreadableFile {
+        /// The repository-relative path of the file that was not read.
+        path: String,
+    },
     /// A rule could not be evaluated (unreadable ledger, config or milestones), so its silence is not a pass.
     EvaluationFailed {
         /// The rule that was not evaluated.
@@ -122,6 +127,7 @@ impl fmt::Display for RequiredReason {
                 if *public_surface { " (public)" } else { "" }
             ),
             Self::ZeroSubjects { rule } => write!(f, "zero-subjects: {rule}"),
+            Self::UnreadableFile { path } => write!(f, "unreadable-file: {path}"),
             Self::EvaluationFailed { rule, error } => {
                 write!(f, "evaluation-failed: {rule}: {error}")
             }

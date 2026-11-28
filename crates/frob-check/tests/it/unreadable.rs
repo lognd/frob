@@ -59,10 +59,18 @@ fn a_non_utf8_markdown_file_is_a_required_unresolved_that_fails_the_gate() {
         "decode error named: {}",
         f.message
     );
-    assert!(matches!(
+    assert_eq!(
         f.required,
-        Some(RequiredReason::ZeroSubjects { .. })
-    ));
+        Some(RequiredReason::UnreadableFile {
+            path: "docs/bad.md".to_owned()
+        })
+    );
+    assert_eq!(
+        f.required.as_ref().map(ToString::to_string).as_deref(),
+        Some("unreadable-file: docs/bad.md")
+    );
+    let json = serde_json::to_value(&f.required).expect("json");
+    assert_eq!(json["kind"], "unreadable_file");
     assert_eq!(with.exit_code(), ExitCode::Negative, "default gate fails");
     assert_ne!(
         serde_json::to_string(&without.fidelity).expect("json"),

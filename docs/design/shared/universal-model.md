@@ -314,7 +314,8 @@ is defined in docs/design/shared/cli-contract.md section 2 and is not restated h
 `annotation_required`, `zero_subjects`, `evaluation_failed` and `tool_failed`;
 `evaluation_failed` is a rule that could not be evaluated; `tool_failed`
 is a configured tool stage that could not run, exited abnormally, or
-printed output its parser cannot read.
+printed output its parser cannot read. `unreadable_file` is a tracked file
+no rule could read (`READ001`).
 
 Exceptions and Unresolved. An Unresolved finding can be parked only by
 `defer` (with a ticket) or `baseline`, never by `accept`: accepting a

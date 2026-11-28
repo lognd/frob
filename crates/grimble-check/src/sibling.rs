@@ -21,13 +21,15 @@ pub use gob_check::sibling::SCHEMA_VERSION;
 fn reason_of(f: &Finding) -> Option<String> {
     use gob_rules::RequiredReason::{
         AnnotationRequired, Budget, EffectDenied, EvaluationFailed, PackUnavailable,
-        SiblingMissing, ToolFailed, Trap, Untrusted, UntrustedInChange, ZeroSubjects,
+        SiblingMissing, ToolFailed, Trap, UnreadableFile, Untrusted, UntrustedInChange,
+        ZeroSubjects,
     };
     (f.severity == Severity::Unresolved).then(|| match &f.required {
         Some(ZeroSubjects { .. }) => "vacuous".to_owned(),
         Some(AnnotationRequired { .. }) => "annotation-required".to_owned(),
         Some(SiblingMissing { .. }) => "incompatible".to_owned(),
         Some(ToolFailed { .. }) => "tool-failed".to_owned(),
+        Some(UnreadableFile { .. }) => "unreadable-file".to_owned(),
         Some(EvaluationFailed { .. }) => "evaluation-failed".to_owned(),
         Some(
             Untrusted { .. }
@@ -161,4 +163,23 @@ pub fn sibling_document(run: &GrimbleRun) -> Value {
             PacksField { packs, digest }
         }),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gob_rules::RequiredReason;
+
+    // frob:ticket 01M42RRWWFPJETRP299YFN5XCF
+    // frob:tests crates/grimble-check/src/sibling.rs::reason_of
+    #[test]
+    fn an_unreadable_file_reports_the_unreadable_file_reason_not_vacuous() {
+        let id = "READ001".parse().expect("rule id");
+        let f = Finding::new(id, Severity::Unresolved, None, "x".to_owned(), "a.md").with_required(
+            RequiredReason::UnreadableFile {
+                path: "a.md".to_owned(),
+            },
+        );
+        assert_eq!(reason_of(&f).as_deref(), Some("unreadable-file"));
+    }
 }

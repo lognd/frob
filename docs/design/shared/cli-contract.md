@@ -122,7 +122,8 @@ Every verb, every time:
   (d) `evaluation_failed`: a rule that could not be evaluated (an unreadable
   ledger, config or milestones), so its silence is not a pass; (e) `tool_failed`:
   a configured tool stage that could not run, exited abnormally, or printed
-  output its parser cannot read.
+  output its parser cannot read; (f) `unreadable_file`: a tracked file the
+  gates could not read (`READ001`), named by path.
   Every other Unresolved is reported, counted in the summary, and does
   not fail under `"required"`. The `required` mark travels on the
   finding record and in sibling JSON, so frob applies it to a sibling's
