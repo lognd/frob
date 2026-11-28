@@ -2,12 +2,13 @@
 id = "01M42RRWWFPJETRP299YFN5XCF"
 title = "A dedicated RequiredReason::UnreadableFile for READ001 instead of reusing ZeroSubjects"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "low"
 points = 2
 reporter = "lognd"
 created = "2026-10-04T06:14:13Z"
-updated = "2026-11-28T20:11:59Z"
+updated = "2026-11-28T20:12:53Z"
 labels = ["no-story"]
 scope = ["crates/gob-rules/**", "crates/gob-check/src/**", "crates/grimble-check/**", "docs/schemas/**", "docs/design/sibling-contract.md"]
 

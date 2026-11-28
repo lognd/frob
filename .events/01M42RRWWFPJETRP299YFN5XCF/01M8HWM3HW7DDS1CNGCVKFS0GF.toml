@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "done"
+reason = "retroactive closeout: Unreadable files now report RequiredReason::UnreadableFile in envelope and sibling documents"
+at = "2026-11-28T20:12:53Z"
+actor = "lognd"
+rev = 1
