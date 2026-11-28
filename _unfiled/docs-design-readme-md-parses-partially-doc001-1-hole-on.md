@@ -7,7 +7,7 @@ priority = "low"
 points = 1
 reporter = "lognd"
 created = "2026-10-09T04:58:08Z"
-updated = "2026-10-09T04:58:08Z"
+updated = "2026-11-28T20:11:58Z"
 labels = ["docs"]
 scope = ["docs/design/README.md", "changelog.d/**"]
 
