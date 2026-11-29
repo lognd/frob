@@ -4,9 +4,10 @@ title = "grimble: a code comment grimble:binds enrols any file into a privileged
 type = "bug"
 category = "todo"
 priority = "critical"
+points = 5
 reporter = "lognd"
 created = "2026-11-29T18:46:38Z"
-updated = "2026-11-29T18:46:38Z"
+updated = "2026-11-29T19:03:12Z"
 labels = ["no-story"]
 +++
 
