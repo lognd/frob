@@ -1,34 +1,92 @@
-//! `grimble serve --mcp`: the token-gated read-only MCP server, taken before the generic root.
+//! `grimble serve`: the token-gated read-only MCP server, taken before the generic root.
 //!
 //! The generic `serve` verb of `gob-cli` has no token; grimble overrides it here with
-//! [`grimble_serve::launch`] so every request must present the per-launch token (D29).
+//! [`grimble_serve::launch`] so every request must present the per-launch token (D29). Every
+//! spelling of the verb is taken, so there is no tokenless way in: `serve`, `serve --mcp` and
+//! any global flag (`--cwd DIR`, `--json`, ...) ahead of the verb. Only `serve --schema` and
+//! `serve --help` fall through to the generic root, which prints and never serves.
 
 // frob:ticket 01M3Z714XYJEHXHNWXKVXAYFQJ
+// frob:ticket 01M8MR0JWR5J3HAR4YVGCTCC5T
 
 use std::ffi::OsStr;
 use std::io;
+use std::path::{Path, PathBuf};
 
-/// True when `args` (without the program name) ask for `serve --mcp`.
-pub fn requested<S: AsRef<OsStr>>(args: &[S]) -> bool {
-    args.first().is_some_and(|a| a.as_ref() == "serve")
-        && args.iter().any(|a| a.as_ref() == "--mcp")
+/// Global flags that take the next argument as their value.
+const VALUE_FLAGS: &[&str] = &["--format", "--color", "--cwd"];
+
+/// The first word of `args` that is not a global flag or a flag value, if any.
+fn first_word<S: AsRef<OsStr>>(args: &[S]) -> Option<&OsStr> {
+    let mut it = args.iter().map(AsRef::as_ref);
+    while let Some(a) = it.next() {
+        if VALUE_FLAGS.iter().any(|f| a == *f) {
+            it.next();
+        } else if !a.as_encoded_bytes().starts_with(b"-") {
+            return Some(a);
+        }
+    }
+    None
 }
 
-/// Run the token-gated MCP server on stdio rooted at the working directory; the exit code.
+/// True when `args` (without the program name) ask for the `serve` verb that would run the
+/// server: the verb word comes first (after global flags) and the call is not `--schema`/`--help`.
+pub fn requested<S: AsRef<OsStr>>(args: &[S]) -> bool {
+    first_word(args).is_some_and(|w| w == "serve")
+        && !args
+            .iter()
+            .any(|a| a.as_ref() == "--schema" || a.as_ref() == "--help" || a.as_ref() == "-h")
+}
+
+/// The directory `--cwd` names (last one wins, `--cwd DIR` and `--cwd=DIR`).
+///
+/// # Errors
+///
+/// A missing value, or a value after `--cwd=` that is not valid UTF-8; the caller must refuse to
+/// serve rather than serve the wrong directory.
+pub fn cwd_of<S: AsRef<OsStr>>(args: &[S]) -> Result<Option<PathBuf>, String> {
+    let mut found: Option<PathBuf> = None;
+    let mut it = args.iter().map(AsRef::as_ref);
+    while let Some(a) = it.next() {
+        if a == "--cwd" {
+            let value = it.next().ok_or("--cwd needs a directory")?;
+            found = Some(PathBuf::from(value));
+        } else if let Some(rest) = a.as_encoded_bytes().strip_prefix(b"--cwd=") {
+            let text = std::str::from_utf8(rest).map_err(|_| "--cwd is not valid UTF-8")?;
+            found = Some(PathBuf::from(text));
+        }
+    }
+    Ok(found)
+}
+
+/// Run the token-gated MCP server on stdio rooted at `--cwd` or the working directory; the exit code.
 pub fn run() -> i32 {
+    let args = process_args();
+    let cwd = match cwd_of(&args) {
+        Ok(cwd) => cwd,
+        Err(e) => {
+            tracing::error!(error = %e, "serve: bad --cwd");
+            return 2;
+        }
+    };
     let root = match std::env::current_dir() {
-        Ok(root) => root,
+        Ok(base) => cwd.map_or_else(|| base.clone(), |c| base.join(c)),
         Err(e) => {
             tracing::error!(error = %e, "serve: no working directory");
             return 1;
         }
     };
+    serve_at(&root)
+}
+
+/// Serve the repository at `root` over stdio.
+fn serve_at(root: &Path) -> i32 {
     let stdin = io::stdin();
     // frob:defer LOG001 because="stdout is the MCP wire protocol" ticket=01M79PWQP03T5YH7QVM72KW077
     let mut stdout = io::stdout().lock();
     // frob:defer LOG001 because="stderr is handed to the MCP transport" ticket=01M79PWQP03T5YH7QVM72KW077
     let mut stderr = io::stderr().lock();
-    match grimble_serve::launch(&root, stdin.lock(), &mut stdout, &mut stderr) {
+    match grimble_serve::launch(root, stdin.lock(), &mut stdout, &mut stderr) {
         Ok(()) => 0,
         Err(e) => {
             tracing::error!(error = %e, "serve: transport failed");
