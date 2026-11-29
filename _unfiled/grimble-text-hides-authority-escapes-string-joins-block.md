@@ -4,9 +4,10 @@ title = "grimble: text hides authority (escapes, string joins, block comments, m
 type = "bug"
 category = "todo"
 priority = "high"
+points = 5
 reporter = "lognd"
 created = "2026-11-29T18:46:43Z"
-updated = "2026-11-29T18:46:43Z"
+updated = "2026-11-29T19:03:16Z"
 labels = ["no-story"]
 +++
 
