@@ -1,0 +1,10 @@
+kind = "create"
+title = "frob check overflows the stack on a junction to a parent directory"
+type = "bug"
+category = "todo"
+priority = "high"
+labels = ["no-story"]
+body = "exit 0xC00000FD on Windows; find the recursing traversal; also leaves a stale lock. (no parent story: found by the 2026-11 release audit; see audit reports.)"
+at = "2026-11-29T18:30:31Z"
+actor = "lognd"
+rev = 1

@@ -1,0 +1,13 @@
++++
+id = "01M8M95CFGE93NDR60FPATX686"
+title = "frob check overflows the stack on a junction to a parent directory"
+type = "bug"
+category = "todo"
+priority = "high"
+reporter = "lognd"
+created = "2026-11-29T18:30:31Z"
+updated = "2026-11-29T18:30:31Z"
+labels = ["no-story"]
++++
+
+exit 0xC00000FD on Windows; find the recursing traversal; also leaves a stale lock. (no parent story: found by the 2026-11 release audit; see audit reports.)
