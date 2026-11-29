@@ -1,0 +1,87 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-29T19:03:43Z"
+digest = "dda6008cf7153816e13e0adbced70dbeeaae8b16f94a3d9bb3a58491b5374f91"
+exit_code = 0
+head = "b61ae5cec46b5be05256694edc4c4b0b96c28981"
+inline = '''
+   Compiling gob-ir v0.532.0 (<worktree>\crates\gob-ir)
+   Compiling gob-languages v0.532.0 (<worktree>\crates\gob-languages)
+   Compiling gob-check v0.532.0 (<worktree>\crates\gob-check)
+   Compiling frob-present v0.532.0 (<worktree>\crates\frob-present)
+   Compiling frob-cli v0.532.0 (<worktree>\crates\frob)
+   Compiling gob-rules v0.532.0 (<worktree>\crates\gob-rules)
+   Compiling gob-diagnostics v0.532.0 (<worktree>\crates\gob-diagnostics)
+   Compiling gob-config v0.532.0 (<worktree>\crates\gob-config)
+   Compiling gob-cli v0.532.0 (<worktree>\crates\gob-cli)
+   Compiling gob-trust v0.532.0 (<worktree>\crates\gob-trust)
+   Compiling gob-cache v0.532.0 (<worktree>\crates\gob-cache)
+   Compiling gob-symbols v0.532.0 (<worktree>\crates\gob-symbols)
+   Compiling gob-directives v0.532.0 (<worktree>\crates\gob-directives)
+   Compiling gob-pattern v0.532.0 (<worktree>\crates\gob-pattern)
+   Compiling gob-plan v0.532.0 (<worktree>\crates\gob-plan)
+   Compiling frob-ledger v0.532.0 (<worktree>\crates\frob-ledger)
+   Compiling gob-packs v0.532.0 (<worktree>\crates\gob-packs)
+   Compiling frob-pm v0.532.0 (<worktree>\crates\frob-pm)
+   Compiling grimble-verdict v0.532.0 (<worktree>\crates\grimble-verdict)
+   Compiling frob-lease v0.532.0 (<worktree>\crates\frob-lease)
+   Compiling grimble-capabilities v0.532.0 (<worktree>\crates\grimble-capabilities)
+   Compiling grimble-model v0.532.0 (<worktree>\crates\grimble-model)
+   Compiling crunk-spec v0.532.0 (<worktree>\crates\crunk-spec)
+   Compiling grimble-bind v0.532.0 (<worktree>\crates\grimble-bind)
+   Compiling frob-release v0.532.0 (<worktree>\crates\frob-release)
+   Compiling grimble-arch v0.532.0 (<worktree>\crates\grimble-arch)
+   Compiling grimble-vet v0.532.0 (<worktree>\crates\grimble-vet)
+   Compiling grimble-ci v0.532.0 (<worktree>\crates\grimble-ci)
+   Compiling crunk-tailwind v0.532.0 (<worktree>\crates\crunk-tailwind)
+   Compiling crunk-scene v0.532.0 (<worktree>\crates\crunk-scene)
+   Compiling grimble-lints v0.532.0 (<worktree>\crates\grimble-lints)
+   Compiling frob-evidence v0.532.0 (<worktree>\crates\frob-evidence)
+   Compiling grimble-check v0.532.0 (<worktree>\crates\grimble-check)
+   Compiling frob-doc v0.532.0 (<worktree>\crates\frob-doc)
+   Compiling frob-ack v0.532.0 (<worktree>\crates\frob-ack)
+   Compiling frob-tests v0.532.0 (<worktree>\crates\frob-tests)
+   Compiling crunk-ingest v0.532.0 (<worktree>\crates\crunk-ingest)
+   Compiling crunk-tokens v0.532.0 (<worktree>\crates\crunk-tokens)
+   Compiling frob-obligations v0.532.0 (<worktree>\crates\frob-obligations)
+   Compiling crunk-layout v0.532.0 (<worktree>\crates\crunk-layout)
+   Compiling frob-worktree v0.532.0 (<worktree>\crates\frob-worktree)
+   Compiling gob-product v0.532.0 (<worktree>\crates\gob-product)
+   Compiling frob-mirror v0.532.0 (<worktree>\crates\frob-mirror)
+   Compiling crunk-rules v0.532.0 (<worktree>\crates\crunk-rules)
+   Compiling frob-check v0.532.0 (<worktree>\crates\frob-check)
+   Compiling crunk-gallery v0.532.0 (<worktree>\crates\crunk-gallery)
+   Compiling frob-metrics v0.532.0 (<worktree>\crates\frob-metrics)
+   Compiling gob-frameworks v0.532.0 (<worktree>\crates\gob-frameworks)
+   Compiling frob-land v0.532.0 (<worktree>\crates\frob-land)
+   Compiling crunk-check v0.532.0 (<worktree>\crates\crunk-check)
+   Compiling gob-fix v0.532.0 (<worktree>\crates\gob-fix)
+   Compiling crunk-query v0.532.0 (<worktree>\crates\crunk-query)
+   Compiling crunk-fix v0.532.0 (<worktree>\crates\crunk-fix)
+   Compiling grimble-serve v0.532.0 (<worktree>\crates\grimble-serve)
+   Compiling crunk v0.532.0 (<worktree>\crates\crunk)
+   Compiling grimble v0.532.0 (<worktree>\crates\grimble)
+    Finished `test` profile [unoptimized] target(s) in 2m 33s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 93e5dae5-cbce-41a6-9b3a-443ffeb5d458 with nextest profile: default
+    Starting 7 tests across 4 binaries (572 tests skipped)
+        PASS [   1.437s] frob-cli::it check_crlf_spans::a_crlf_checkout_reports_the_column_of_the_lf_checkout_on_a_short_file
+        PASS [   2.171s] frob-cli::it check_crlf_spans::a_bom_and_non_ascii_text_keep_one_position_across_line_endings
+        PASS [   0.796s] frob-cli::it check_crlf_spans::a_crlf_checkout_reports_the_documentation_line_of_the_lf_checkout
+        PASS [   0.804s] frob-cli::it check_crlf_spans::a_crlf_checkout_under_autocrlf_reports_the_line_of_the_lf_checkout
+        PASS [   1.590s] frob-cli::it check_crlf_spans::an_accept_bound_to_a_function_suppresses_its_first_line_finding_on_a_crlf_checkout
+        PASS [   1.125s] frob-cli::it init_eol_pin::autocrlf_input_or_unset_writes_no_pin
+        PASS [   0.367s] frob-cli::it init_eol_pin::autocrlf_true_writes_the_lf_pin_and_the_report_says_so
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   4.197s] 7 tests run: 7 passed, 572 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p frob-cli -E test(crlf)"
+size = 4968
+status = "measured"
+test_count = 7
+tests_digest = "da7800f7bfc637bb1c56b37a7dff2234bb1f0f06d24bfed57249aaa666bef7af"
+at = "2026-11-29T19:03:43Z"
+actor = "lognd"
+rev = 1
