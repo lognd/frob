@@ -1403,6 +1403,17 @@ impl<'a> Checker<'a> {
                         None,
                         rec.file,
                         q.span,
+                // frob:ticket 01M8MA2XBXMHP0RQ4VVX5HAS9X
+                if i.text == "external" && e.clauses.iter().any(|x| matches!(x.kind, ClauseKind::Owns(_))) {
+                    self.raise(
+                        "MDL008",
+                        Some(Severity::Error),
+                        rec.file,
+                        i.span,
+                        "`kind external` on a node that owns code switches off every capability rule for that code; an external node owns nothing, so remove its `owns` or change the kind".to_owned(),
+                        anchor,
+                    );
+                }
                         "growth is a ratio per time such as `15 %/d`".to_owned(),
                         anchor,
                     );

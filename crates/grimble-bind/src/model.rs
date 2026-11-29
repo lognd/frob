@@ -670,6 +670,14 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
     out.explicit.extend(explicit_binds(root));
     collect_ceilings(root, out);
     collect_plan(root, &idx, out);
+    // frob:ticket 01M8MA2XBXMHP0RQ4VVX5HAS9X
+    // A node that owns code is never exempt as external (MDL008 reports the model; this keeps
+    // the capability rules judging its code either way).
+    for ent in out.entities.values_mut() {
+        if ent.external && ent.owns_code() {
+            ent.external = false;
+        }
+    }
 }
 
 /// Read the planning graph of `root` into `out`, turning each clause into a bindable [`Clause`].

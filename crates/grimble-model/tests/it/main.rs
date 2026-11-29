@@ -7,6 +7,7 @@ mod corpus;
 mod cycle1_chains;
 mod cycle1_decls;
 mod cycle1_spellings;
+mod external_owns;
 mod inline;
 mod kernel;
 mod keywords;

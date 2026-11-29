@@ -299,7 +299,7 @@ fn render(d: &StatusData) -> Vec<String> {
         ));
     }
     out.push(format!(
-        "ungated nodes: {} ({} gated, {} external; no code-owning selector, no capability check)",
+        "ungated nodes: {} ({} gated, {} external, which own no code; the rest have no code-owning selector and no capability check)",
         d.ungated_nodes.len(),
         d.gated_nodes,
         d.external_nodes

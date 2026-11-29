@@ -428,7 +428,7 @@ pub fn trust_zones(all: &[GrantFacts], universe: &[String]) -> Zones {
 pub struct Gating {
     /// Every node of the model.
     pub nodes: usize,
-    /// External nodes (`kind external`): they own no code by definition and are not counted ungated.
+    /// External nodes (`kind external`) that own nothing: not counted ungated. An external node with `owns` is gated (and an MDL008 error).
     pub external: usize,
     /// Nodes with a code-owning selector: subjects of CAP001 and CAP002.
     pub gated: usize,
@@ -446,7 +446,7 @@ pub fn gating(model: &Model) -> Gating {
         .filter(|e| e.kind == EntityKind::Node)
     {
         out.nodes += 1;
-        if e.external {
+        if e.external && !e.owns_code() {
             out.external += 1;
         } else if e.clauses_of(Role::Owns).any(|c| c.selector.is_some()) {
             out.gated += 1;
