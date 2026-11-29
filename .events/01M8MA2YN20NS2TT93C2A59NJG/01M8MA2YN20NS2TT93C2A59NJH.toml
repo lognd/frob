@@ -1,0 +1,10 @@
+kind = "create"
+title = "grimble: default gate passes on Unresolved secrets/env and unresolved cross-node edges"
+type = "bug"
+category = "todo"
+priority = "high"
+labels = ["no-story"]
+body = "F4. (no parent story: found by security audit 16, report at scratchpad audit-16/report.md.)"
+at = "2026-11-29T18:46:40Z"
+actor = "lognd"
+rev = 1
