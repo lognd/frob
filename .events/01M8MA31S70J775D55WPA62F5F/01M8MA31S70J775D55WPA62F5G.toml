@@ -1,0 +1,10 @@
+kind = "create"
+title = "grimble: misspelt ceiling is a warning; why prints only allowed; extend widens a node; spec/binary id collisions"
+type = "bug"
+category = "todo"
+priority = "medium"
+labels = ["no-story"]
+body = "F8, F11, F12, F13. (no parent story: found by security audit 16, report at scratchpad audit-16/report.md.)"
+at = "2026-11-29T18:46:44Z"
+actor = "lognd"
+rev = 1
