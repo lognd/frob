@@ -1,0 +1,12 @@
+kind = "create"
+title = "crunk hints for ORG003, CRAFT003, I18N001 and a bare duration token omit the required form"
+type = "bug"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["no-story"]
+acceptance = ["fixed with tests"]
+body = "Pilot-shop findings (reason no-story)"
+at = "2026-11-29T21:46:20Z"
+actor = "lognd"
+rev = 1
