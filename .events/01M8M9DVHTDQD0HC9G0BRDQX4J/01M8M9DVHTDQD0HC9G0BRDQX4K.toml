@@ -1,0 +1,10 @@
+kind = "create"
+title = "Deep nesting aborts frob check and grimble check (stack overflow, tree-sitter assert)"
+type = "bug"
+category = "todo"
+priority = "high"
+labels = ["no-story"]
+body = "Rust ~150 nested braces overflows the stack, markdown ~300 nested quotes trips tree-sitter parser.c:409, YAML 500 deep crashes; exit 127, no finding. Parse on a larger stack, cap nesting before parsing, report READ001. Also grimble check scales badly (4000 nodes 29s). (no parent story: found by the 2026-11 release audit, audit 15.)"
+at = "2026-11-29T18:35:09Z"
+actor = "lognd"
+rev = 1
