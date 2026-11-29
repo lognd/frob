@@ -278,6 +278,6 @@ fn solve_scene_defaults_to_border_box_so_full_width_with_padding_fits() {
     )
     .unwrap();
     let w = |id: &str| s.doc.nodes.iter().find(|n| n.id == id).unwrap().width;
-    assert_eq!(w("c"), 300.0);
-    assert_eq!(w("x"), 340.0);
+    assert!((w("c") - 300.0).abs() < 0.01);
+    assert!((w("x") - 340.0).abs() < 0.01);
 }

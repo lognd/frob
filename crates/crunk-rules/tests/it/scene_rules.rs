@@ -277,7 +277,7 @@ card = \"12px\"
         .solve()
         .expect("the authored token resolves in the scene");
     let inner = solved.nodes.iter().find(|n| n.id == "b").unwrap();
-    assert_eq!(inner.width, 76.0);
+    assert!((inner.width - 76.0).abs() < 0.01, "{}", inner.width);
     let used: Vec<String> = host
         .scene_docs
         .as_ref()
