@@ -36,7 +36,7 @@ const SCRIPT: &str =
 fn summary(b: &Binding) -> Vec<(&str, String)> {
     b.findings
         .iter()
-        .map(|f| (f.rule.clone(), f.message.clone()))
+        .map(|f| (f.rule, f.message.clone()))
         .collect()
 }
 

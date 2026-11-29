@@ -280,6 +280,10 @@ pub fn read_models(
     model
         .with_declared_roots(table.models.clone())
         .with_default_proof(&table.default_proof)
+        .with_accept_horizon(
+            &gob_time::Clock::today(&gob_time::SystemClock::pin()).to_string(),
+            u32::try_from(table.accept_max_days).unwrap_or(u32::MAX),
+        )
         .with_profile(&table.profile)
 }
 

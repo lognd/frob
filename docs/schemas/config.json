@@ -1243,6 +1243,13 @@
       "additionalProperties": false,
       "description": "The `[grimble]` table: model roots and binding policy (grmb-spec 3, binding.md 6).",
       "properties": {
+        "accept_max_days": {
+          "default": 90,
+          "description": "The longest an `accept` may run, in days from today: a later `until=` is MDL013. `owner=` is a free identifier or an email address and is recorded, never resolved against a directory.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
         "default_proof": {
           "default": "L1",
           "description": "The proof rung (`L1`..`L5`) of a claim that writes no `proof` clause (grmb-spec 4.4); above `L1` it needs evidence or `assumed` (CLAIM003).",

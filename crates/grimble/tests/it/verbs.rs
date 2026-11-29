@@ -150,12 +150,12 @@ fn an_accept_clause_parks_its_finding_and_is_listed() {
     write(
         dir.path(),
         "grimble.toml",
-        "[grimble]\nmodels = [\"design/m.grmb\"]\n",
+        "[grimble]\nmodels = [\"design/m.grmb\"]\naccept_max_days = 400000\n",
     );
     write(
         dir.path(),
         "design/m.grmb",
-        "grimble = \"2\";\nmodule m;\nnode cli : trusted {\n  kind component;\n  owns \"nowhere/**\";\n  owns \"design/**\";\n  owns \"grimble.toml\";\n  accept MDL005 because=\"planned crate\";\n}\n",
+        "grimble = \"2\";\nmodule m;\nnode cli : trusted {\n  kind component;\n  owns \"nowhere/**\";\n  owns \"design/**\";\n  owns \"grimble.toml\";\n  accept MDL005 owner=lognd until=2999-01-01 because=\"planned crate\";\n}\n",
     );
     let (code, env, _) = grimble(dir.path(), &["check", "--json"]);
     assert_eq!(code, 0, "{env}");

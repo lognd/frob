@@ -1176,16 +1176,16 @@ synthesized.
 
 ```
 node cli : trusted {
-  accept CAP001 because="docs/decisions/2026-10-02-bootstrap-path.md";
+  accept CAP001 atom="process.spawn" owner=lognd until=2027-01-31 because="docs/decisions/2026-10-02-bootstrap-path.md";
   defer SYS005 ticket="01J9QKX3M8Z4T7N2V5B6C0D1E2" because="producer lands next cycle" until=2026-12-01;
   hotfix SYS002 ticket="01J9QMA7R2K5W8Y1H3F6G9P4S0" because="split the tie before release";
 }
-accept SYS004 on cli because="one-way import by design";   // top-level form
+accept SYS004 on cli owner=lognd until=2027-01-31 because="one-way import by design";   // top-level form
 ```
 
 | Kind | Clause | Required attrs | Optional | Notes |
 |---|---|---|---|---|
-| accept | `accept RULE [on REF] because="..." [until=DATE]` | `because` | `until=DATE` | permanent without `until`, expiring with it (7.1); REATTEST compares the entity's Body digest with the attested one (docs/design/shared/rules.md section 10.1) |
+| accept | `accept RULE [atom="ATOM"] [at="SEL"] [on REF] owner=ID until=DATE because="..."` | `owner`, `until`, `because` (non-blank) | `atom`, `at` | one shape (7.2): who owns the deviation, when it ends, why; a capability rule (CAP001, CAP002) also needs `atom=`; REATTEST compares the entity's Body digest with the attested one (docs/design/shared/rules.md section 10.1) |
 | defer | `defer RULE [on REF] ticket="ULID" because="..."` | `ticket`, `because` | `until=DATE` | the `ticket` value is an opaque non-empty string to grimble, which checks nothing else (frob checks that it is a full ULID; an abbreviation is frob's DSL002, D178); standalone grimble reports UnresolvedExit |
 | hotfix | `hotfix RULE [on REF] ticket="ULID" because="..."` | `ticket`, `because` | | expiry from `[exceptions] hotfix_days`, evaluated by date from the creation event |
 | baseline | none | | | never written in a .grmb file: pools live in `<product>-ratchet.lock.json` (docs/design/shared/rules.md section 10.2). `grimble graph` synthesizes an `attr(baseline)` node on each entity that a pool key names, for display and for suppressed-finding accounting only; a hand-written `baseline` is MDL000 |
@@ -1198,7 +1198,7 @@ require:
 
 | Form | Required | Optional | Where |
 |---|---|---|---|
-| `accept` | `because` | `until` | above |
+| `accept` | `because`, `owner`, `until` | `atom`, `at` | above |
 | `defer` | `ticket`, `because` | `until` | above |
 | `hotfix` | `ticket`, `because` | | above |
 | `assumed` | `because`, `until`, `owner` | `ticket` | claim (4.4) |
@@ -1230,6 +1230,31 @@ A key outside the set, or a required key missing, is MDL013 (MDL008 for
   logical location is `E` or lies inside E's clauses (for example
   `node/cli` and `node/cli/owns`). Rule id equality is exact.
 
+### 7.2 The one accept shape (audit 16 F3, ticket ~39CKVKD)
+
+```
+accept RULE [atom="ATOM"] [at="SEL"] [on REF] owner=ID until=DATE because="...";
+```
+
+- `because` must be non-blank. A blank or whitespace string is MDL013.
+- `until` is required and capped: at most `[grimble] accept_max_days` days
+  from today (default 90). A later date is MDL013 and the message names
+  the cap. Renew an accept by a reviewed edit when it lapses.
+- `owner` is required: a free identifier (`lognd`, `team-sec`; letters,
+  digits, `.`, `_`, `-`) or an email address (`a@example.com`). Grimble
+  records it and shows it in `grimble exceptions list`; it never
+  resolves it against a directory, so the repo decides what an owner is.
+- An accept that suppresses nothing is an error: CAP009 for a CAP001 or
+  CAP002 accept, MDL013 is not used for it (the finding set decides, not
+  the syntax). An accept past its `until=` date is CAP007 and the finding it
+  excused is live again.
+- Guard rules cannot be excepted by any exception kind: CAP005, CAP006,
+  CAP007, MDL008, MDL013, MDL016 and SYS003. They police the policy
+  itself, so excepting them would void it. MDL013 names the fix
+  (for CAP006, "remove the grant or raise the node's trust level").
+- No older spelling is accepted: an accept without `owner=` or `until=`
+  is MDL013, with the missing key named.
+
 ### 7.1 Legacy ticket aliases and design-first suppression (ticket ~GB502FM)
 
 LEGACY `ticket=` VALUES. `defer RULE ticket=T-0042 ...` in a repo migrated
@@ -1248,11 +1273,9 @@ keeps reporting UnresolvedExit as above.
 DESIGN-FIRST WITHOUT A TICKET. A selector for code not yet written is MDL005
 (Warn). The way to park it needs no ULID and no ticket: an EXPIRING ACCEPT,
 `accept MDL005 on REF because="code lands with the parser work" until=2026-12-01;`.
-`accept` takes the optional `until=DATE` of the debt key set; with `until`
-the accept is no longer permanent: past the date it is EXC EXPIRED and the
-MDL005 finding is live again, so the planned marker cannot rot. Without
-`until` an accept stays permanent and a `because=` alone is a reason, not a
-date. `defer` is not used for this case because it requires a ticket.
+`accept` requires `until=DATE` (7.2): past the date it is EXC EXPIRED and the
+MDL005 finding is live again, so the planned marker cannot rot. `defer` is not
+used for this case because it requires a ticket.
 
 In U each exception clause is an `attr(name=accept|defer|hotfix)` on the
 entity unit (section 9), so it is in the Attr facet and does not change

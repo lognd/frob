@@ -6,5 +6,5 @@ node n : trusted {
   kind component;
   owns "crates/a/**";
   attr timeout = 30 s;
-  accept SYS004 because="by design";
+  accept SYS004 owner=lognd until=2999-01-01 because="by design";
 }

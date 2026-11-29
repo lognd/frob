@@ -13,6 +13,8 @@ pub mod cap005;
 pub mod cap006;
 /// Rule `CAP007`.
 pub mod cap007;
+/// Rule `CAP009`.
+pub mod cap009;
 /// Rule `CLAIM004`.
 pub mod claim004;
 /// Rule `CLAIM005`.
@@ -73,6 +75,7 @@ pub const METAS: &[&gob_rules::RuleDef] = &[
     <cap005::Cap005 as gob_rules::RuleDecl>::DEF,
     <cap006::Cap006 as gob_rules::RuleDecl>::DEF,
     <cap007::Cap007 as gob_rules::RuleDecl>::DEF,
+    <cap009::Cap009 as gob_rules::RuleDecl>::DEF,
     <claim004::Claim004 as gob_rules::RuleDecl>::DEF,
     <claim005::Claim005 as gob_rules::RuleDecl>::DEF,
     <plan001::Plan001 as gob_rules::RuleDecl>::DEF,
@@ -125,6 +128,7 @@ where
     cap005::Cap005: gob_rules::RepoRule<P>,
     cap006::Cap006: gob_rules::RepoRule<P>,
     cap007::Cap007: gob_rules::RepoRule<P>,
+    cap009::Cap009: gob_rules::RepoRule<P>,
     claim004::Claim004: gob_rules::RepoRule<P>,
     claim005::Claim005: gob_rules::RepoRule<P>,
     plan001::Plan001: gob_rules::RepoRule<P>,
@@ -158,6 +162,7 @@ where
     rules.push(gob_rules::BoundRule::repo(cap005::Cap005));
     rules.push(gob_rules::BoundRule::repo(cap006::Cap006));
     rules.push(gob_rules::BoundRule::repo(cap007::Cap007));
+    rules.push(gob_rules::BoundRule::repo(cap009::Cap009));
     rules.push(gob_rules::BoundRule::repo(claim004::Claim004));
     rules.push(gob_rules::BoundRule::repo(claim005::Claim005));
     rules.push(gob_rules::BoundRule::repo(plan001::Plan001));

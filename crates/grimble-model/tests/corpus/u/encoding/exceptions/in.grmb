@@ -1,6 +1,6 @@
 grimble = "2";
 module m;
 node n : trusted {
-  accept SYS004 because="by design";
+  accept SYS004 owner=lognd until=2999-01-01 because="by design";
 }
-accept SYS004 on n because="top level form";
+accept SYS004 on n owner=lognd until=2999-01-01 because="top level form";

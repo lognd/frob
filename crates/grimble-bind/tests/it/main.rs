@@ -24,6 +24,7 @@ mod caps_transitive;
 mod claim_never;
 mod corpus;
 mod crlf_spans;
+mod accept_hygiene;
 mod directive_enrol;
 mod drift;
 mod edges;

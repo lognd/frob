@@ -53,6 +53,7 @@
 | [CAP005](CAP005.md) | cap-grant-unacknowledged | error | manual | P+ | false | A new or widened `may` grant has no human acknowledgement. |
 | [CAP006](CAP006.md) | cap-grant-exceeds-ceiling | error | manual | P+ | false | A `may` grant exceeds a trust-level capability ceiling. |
 | [CAP007](CAP007.md) | cap-grant-expired | error | manual | P+ | false | A `may` grant has expired: its `until=` date has passed. |
+| [CAP009](CAP009.md) | cap-accept-unused | error | manual | P+ | false | An `accept` silenced nothing. |
 
 ## CFG
 

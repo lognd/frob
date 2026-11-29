@@ -867,7 +867,7 @@ fn unrelated_local_shadowed_or_unresolved_receivers_are_not_net_connect() {
 #[test]
 fn a_cap001_exception_silences_only_its_atom_and_resolves_aliases() {
     let py = "import subprocess\n\ndef go():\n    subprocess.run([\"ls\"])\n    open(\"/etc/hosts\").read()\n";
-    let excepted = "  accept CAP001 atom=\"exec\" until=2999-01-01 because=\"x\";\n";
+    let excepted = "  accept CAP001 atom=\"exec\" owner=lognd until=2999-01-01 because=\"x\";\n";
     let b = bind_py(py, excepted);
     let anchors: Vec<_> = of(&b, "CAP001").iter().map(|f| f.anchor.clone()).collect();
     assert_eq!(
@@ -876,7 +876,7 @@ fn a_cap001_exception_silences_only_its_atom_and_resolves_aliases() {
         "only process.spawn is silenced"
     );
 
-    let expired = "  accept CAP001 atom=\"exec\" until=2000-01-01 because=\"x\";\n";
+    let expired = "  accept CAP001 atom=\"exec\" owner=lognd until=2000-01-01 because=\"x\";\n";
     let b = bind_py(py, expired);
     assert_eq!(
         of(&b, "CAP001").len(),

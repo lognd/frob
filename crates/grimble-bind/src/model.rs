@@ -157,6 +157,11 @@ pub struct CapException {
     pub file: String,
     /// The exception span in that file.
     pub span: Span,
+    /// The written `owner=` (an identifier or an email).
+    pub owner: Option<String>,
+    /// How many uses or grants this exception silenced; an active one that silenced nothing is CAP009.
+    // frob:ticket 01M8MA2XQW5MY4JRABF39CKVKD
+    pub hits: std::sync::Arc<std::sync::atomic::AtomicU32>,
 }
 
 impl CapException {
@@ -184,7 +189,19 @@ impl CapException {
             at: text("at").and_then(|t| grimble_model::check::parse_exception_at(&t)),
             file: file.to_owned(),
             span,
+            owner: text("owner").or_else(|| {
+                x.attrs.iter().find_map(|a| match &a.value.value {
+                    Value::Ident(s) if a.key.text == "owner" => Some(s.clone()),
+                    _ => None,
+                })
+            }),
+            hits: std::sync::Arc::default(),
         })
+    }
+
+    /// True when the exception silenced at least one use or grant in this run.
+    pub fn used(&self) -> bool {
+        self.hits.load(std::sync::atomic::Ordering::Relaxed) > 0
     }
 }
 
@@ -220,6 +237,7 @@ pub fn silenced(
     for x in hit {
         if x.active(today) {
             tracing::debug!(node = %ent.anchor, rule, atom = %canon, "CAP exception silences the atom");
+            x.hits.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             return true;
         }
         tracing::warn!(node = %ent.anchor, rule, atom = %canon, until = ?x.until, "CAP exception expired; the atom is enforced again");

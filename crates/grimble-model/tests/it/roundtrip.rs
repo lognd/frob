@@ -90,7 +90,7 @@ fn node_clause() -> impl Strategy<Value = String> {
         Just("attr marker;".to_owned()),
         Just("attr tags = [\"a\", \"b\"];".to_owned()),
         Just("alias legacy;".to_owned()),
-        Just("accept CAP003 because=\"by design\";".to_owned()),
+        Just("accept CAP003 owner=lognd until=2999-01-01 because=\"by design\";".to_owned()),
     ]
 }
 

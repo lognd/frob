@@ -345,7 +345,7 @@ fn cap_run(node_body: &str) -> serde_json::Value {
     write(
         dir.path(),
         "grimble.toml",
-        "[grimble]\nmodels = [\"design/m.grmb\"]\n",
+        "[grimble]\nmodels = [\"design/m.grmb\"]\naccept_max_days = 400000\n",
     );
     write(
         dir.path(),
@@ -384,7 +384,7 @@ fn cap_rules_are_listed_fire_and_are_writable_in_accept() {
 #[test]
 fn cap_rules_are_listed_fire_and_are_writable_in_accept_part_2() {
     let doc = cap_run(
-        "  may fs.write;\n  accept CAP001 atom=\"process.spawn\" until=2999-01-01 because=\"audited\";\n  accept CAP002 atom=\"fs.write\" until=2999-01-01 because=\"reserved\";\n",
+        "  may fs.write;\n  accept CAP001 atom=\"process.spawn\" owner=lognd until=2999-01-01 because=\"audited\";\n  accept CAP002 atom=\"fs.write\" owner=lognd until=2999-01-01 because=\"reserved\";\n",
     );
     let findings = rule_ids(&doc, "findings");
     assert!(!findings.contains(&"MDL013".to_owned()), "{findings:?}");
@@ -433,4 +433,13 @@ fn core_effects_atoms_resolve_and_a_misspelt_env_is_unknown_part_3() {
         hit["message"].as_str().unwrap().contains("`env.reed`"),
         "{hit}"
     );
+}
+
+// frob:ticket 01M8MA2XQW5MY4JRABF39CKVKD
+// frob:tests crates/grimble-check/src/product.rs::after_exceptions
+#[test]
+fn an_accept_of_another_rule_that_parks_nothing_is_cap009() {
+    let doc = cap_run("  accept SYS004 owner=lognd until=2999-01-01 because=\"never fires\";\n  may process.spawn;\n");
+    let findings = rule_ids(&doc, "findings");
+    assert!(findings.contains(&"CAP009".to_owned()), "{findings:?}");
 }

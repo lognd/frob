@@ -214,7 +214,7 @@ fn an_exception_edit_changes_only_the_attr_facet() {
         "{H}/// Doc.\nnode n : trusted {{\n  kind component;\n}}\n"
     ));
     let with_exc = digests(&format!(
-        "{H}/// Doc.\nnode n : trusted {{\n  kind component;\n  accept CAP003 because=\"by design\";\n}}\n"
+        "{H}/// Doc.\nnode n : trusted {{\n  kind component;\n  accept CAP003 owner=lognd until=2999-01-01 because=\"by design\";\n}}\n"
     ));
     let changed: Vec<Facet> = base
         .iter()

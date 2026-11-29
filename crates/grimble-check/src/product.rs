@@ -1576,6 +1576,34 @@ impl Product for Grimble {
                 );
             }
         }
+        // frob:ticket 01M8MA2XQW5MY4JRABF39CKVKD
+        // CAP009: a live accept of a non-capability rule that parked nothing is dead policy.
+        let today = gob_time::Clock::today(&gob_time::SystemClock::pin());
+        let used: BTreeSet<&str> = parks.values().map(String::as_str).collect();
+        for e in &snap.inputs.view.exceptions {
+            let live = e
+                .until
+                .as_deref()
+                .and_then(|u| u.parse::<gob_time::Day>().ok())
+                .is_some_and(|u| today <= u);
+            if e.kind == "accept"
+                && e.bound.is_some()
+                && live
+                && !grimble_model::check::is_cap_exception_rule(&e.rule)
+                && !used.contains(e.id.as_str())
+            {
+                resolved.findings.push(Finding::new(
+                    "CAP009".parse().expect("rule id"),
+                    Severity::Error,
+                    None,
+                    format!(
+                        "`accept {}` on `{}` at {}:{} silenced nothing; remove it, or fix the rule or target it names",
+                        e.rule, e.on, e.file, e.line
+                    ),
+                    &format!("exception/{}/unused", e.rule),
+                ));
+            }
+        }
         // The baseline mutes decided Errors only (Unresolved is never baselined).
         let (live, baselined) = snap.inputs.baseline.mute(resolved.findings, |f| {
             f.span

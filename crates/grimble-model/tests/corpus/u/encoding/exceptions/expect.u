@@ -1,29 +1,37 @@
 === in.grmb
 lang_param="grimble=\"2\""
-decl:unit kind=module role=declaration @0..128 symref=in.grmb
+decl:unit kind=module role=declaration @0..186 symref=in.grmb
   decl:attr name=grimble-version @0..14
     exp:lit kind=string "2" @0..14
   decl:attr name=module @15..24
     exp:lit kind=ident "m" @22..23
-  exp:group unordered @0..128
-    decl:unit kind=node role=declaration name=n @25..82 anchor=node/n symref=in.grmb::n
+  exp:group unordered @0..186
+    decl:unit kind=node role=declaration name=n @25..111 anchor=node/n symref=in.grmb::n
       decl:attr name=trust @34..41 facet=sig
         use:ref "trusted" @34..41
-      decl:attr name=accept @46..80 anchor=node/n/accept[0]
-        exp:group unordered @46..80
-          decl:attr name=because @60..79
-            exp:lit kind=string "by design" @68..79
+      decl:attr name=accept @46..109 anchor=node/n/accept[0]
+        exp:group unordered @46..109
+          decl:attr name=because @89..108
+            exp:lit kind=string "by design" @97..108
+          decl:attr name=owner @60..71
+            exp:lit kind=ident "lognd" @66..71
+          decl:attr name=until @72..88
+            exp:lit kind=date "2999-01-01" @78..88
           use:ref "SYS004" @53..59
-  decl:attr name=accept @83..127
-    exp:group unordered @83..127
-      decl:attr name=because @102..126
-        exp:lit kind=string "top level form" @110..126
-      use:ref "SYS004" @90..96
-      use:ref "n" @100..101
+  decl:attr name=accept @112..185
+    exp:group unordered @112..185
+      decl:attr name=because @160..184
+        exp:lit kind=string "top level form" @168..184
+      decl:attr name=owner @131..142
+        exp:lit kind=ident "lognd" @137..142
+      decl:attr name=until @143..159
+        exp:lit kind=date "2999-01-01" @149..159
+      use:ref "SYS004" @119..125
+      use:ref "n" @129..130
 --- refs
 ref "trusted" @34 -> Must trusted
 ref "SYS004" @53 -> Unknown
-ref "SYS004" @90 -> Unknown
-ref "n" @100 -> Must n
+ref "SYS004" @119 -> Unknown
+ref "n" @129 -> Must n
 --- directives
 

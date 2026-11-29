@@ -3802,16 +3802,53 @@ fn cap006(cx: &Cx<'_>, out: &mut Output) {
 
 /// Why CAP007 has no subject: no `may` grant carries an `until=` date.
 pub fn cap007_inapplicable(model: &crate::model::Model) -> Option<&'static str> {
+    let any = model.entities.values().any(|e| {
+        e.kind == EntityKind::Node
+            && (e.grants.iter().any(|g| g.until.is_some()) || !e.cap_exceptions.is_empty())
+    });
+    (!any).then_some("no `may` grant or `accept` carries an `until=` date, so none can expire")
+}
+
+/// Why CAP009 has no subject: no node carries a CAP001 or CAP002 `accept`.
+// frob:ticket 01M8MA2XQW5MY4JRABF39CKVKD
+pub fn cap009_inapplicable(model: &crate::model::Model) -> Option<&'static str> {
     let any = model
         .entities
         .values()
-        .any(|e| e.kind == EntityKind::Node && e.grants.iter().any(|g| g.until.is_some()));
-    (!any).then_some("no `may` grant carries an `until=` date, so none can expire")
+        .any(|e| e.kind == EntityKind::Node && !e.cap_exceptions.is_empty());
+    (!any).then_some("no node carries an `accept CAP001` or `accept CAP002`, so none can be unused")
+}
+
+/// CAP009: an `accept` of CAP001 or CAP002 that silenced nothing in this run; it is dead policy that hides drift.
+// frob:ticket 01M8MA2XQW5MY4JRABF39CKVKD
+fn cap009(cx: &Cx<'_>, today: gob_time::Day, out: &mut Output) {
+    for e in cx
+        .model
+        .entities
+        .values()
+        .filter(|e| e.kind == EntityKind::Node)
+    {
+        out.count("CAP009", e.cap_exceptions.len());
+        for x in e.cap_exceptions.iter().filter(|x| x.active(today) && !x.used()) {
+            tracing::warn!(node = %e.anchor, rule = %x.rule, atom = %x.written, "accept silenced nothing");
+            out.fire(
+                "CAP009",
+                Severity::Error,
+                format!(
+                    "`accept {} atom=\"{}\"` on `{}` silenced nothing; remove it, or fix its `atom=` or `at=` so it names what it excuses",
+                    x.rule, x.written, e.anchor
+                ),
+                &format!("cap/{}/unused/{}/{}", e.anchor, x.rule, x.atom),
+                Some((x.file.as_str(), (x.span.start, x.span.end))),
+            );
+        }
+    }
 }
 
 /// CAP007: a `may` grant whose `until=` date has passed no longer covers anything.
 // frob:ticket 01M5XNNJTK08K3CB98MCT14W34
 fn cap007(cx: &Cx<'_>, today: &str, out: &mut Output) {
+    let day = today.parse::<gob_time::Day>().ok();
     for e in cx
         .model
         .entities
@@ -3819,7 +3856,22 @@ fn cap007(cx: &Cx<'_>, today: &str, out: &mut Output) {
         .filter(|e| e.kind == EntityKind::Node)
     {
         let dated: Vec<_> = e.grants.iter().filter(|g| g.until.is_some()).collect();
-        out.count("CAP007", dated.len());
+        out.count("CAP007", dated.len() + e.cap_exceptions.len());
+        // frob:ticket 01M8MA2XQW5MY4JRABF39CKVKD
+        for x in e.cap_exceptions.iter().filter(|x| day.is_some_and(|d| !x.active(d))) {
+            let until = x.until.as_deref().unwrap_or("no date");
+            tracing::warn!(node = %e.anchor, rule = %x.rule, atom = %x.written, until, "accept expired");
+            out.fire(
+                "CAP007",
+                Severity::Error,
+                format!(
+                    "`accept {} atom=\"{}\"` on `{}` expired on {until}; renew it in a reviewed change or remove it",
+                    x.rule, x.written, e.anchor
+                ),
+                &format!("cap/{}/expired-accept/{}/{}", e.anchor, x.rule, x.atom),
+                Some((x.file.as_str(), (x.span.start, x.span.end))),
+            );
+        }
         for g in dated.into_iter().filter(|g| g.expired(today)) {
             let until = g.until.as_deref().unwrap_or_default();
             tracing::warn!(node = %e.anchor, atom = %g.written, until, "grant expired");
@@ -3917,6 +3969,7 @@ pub fn evaluate(cx: &Cx<'_>, out: &mut Output) {
     matrix_counts(cx, &uses, &excuses, out);
     cap006(cx, out);
     cap007(cx, &today.to_string(), out);
+    cap009(cx, today, out);
     claim004(cx, &uses, out);
     if taint::claim005_inapplicable(cx.model).is_none() {
         taint::claim005(cx, out);
@@ -4104,7 +4157,7 @@ mod cell_tests {
     #[test]
     fn cap_exception_at_silences_the_selected_file() {
         let exc =
-            "accept CAP001 atom=\"process.spawn\" at=\"src/a.py\" until=2999-01-01 because=\"x\";";
+            "accept CAP001 atom=\"process.spawn\" at=\"src/a.py\" owner=lognd until=2999-01-01 because=\"x\";";
         let out = cap001_files_out(
             &[("src/a.py", SPAWN_SRC), ("src/b.py", SPAWN_SRC)],
             exc,
@@ -4119,7 +4172,7 @@ mod cell_tests {
     #[test]
     fn cap_exception_at_still_fires_in_other_files() {
         let exc =
-            "accept CAP001 atom=\"process.spawn\" at=\"src/a.py\" until=2999-01-01 because=\"x\";";
+            "accept CAP001 atom=\"process.spawn\" at=\"src/a.py\" owner=lognd until=2999-01-01 because=\"x\";";
         let out = cap001_files_out(
             &[("src/a.py", SPAWN_SRC), ("src/b.py", SPAWN_SRC)],
             exc,
@@ -4133,7 +4186,7 @@ mod cell_tests {
     /// An exception for another atom does not silence this one, even in the selected file.
     #[test]
     fn cap_exception_at_is_per_atom() {
-        let exc = "accept CAP001 atom=\"fs.write\" at=\"src/a.py\" until=2999-01-01 because=\"x\";";
+        let exc = "accept CAP001 atom=\"fs.write\" at=\"src/a.py\" owner=lognd until=2999-01-01 because=\"x\";";
         let out = cap001_files_out(&[("src/a.py", SPAWN_SRC)], exc, &[]);
         assert!(cap001_hit(&out, "src/a.py"), "{:?}", out.findings);
     }

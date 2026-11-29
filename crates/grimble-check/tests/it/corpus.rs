@@ -45,7 +45,8 @@ fn runner(case: &Case) -> Vec<Finding> {
     let root = dir.path();
     let files = files(case);
     if !files.iter().any(|(p, _)| p == "grimble.toml") {
-        write_file(root, "grimble.toml", "");
+        // A far horizon keeps the pages' example dates from rotting with the clock.
+        write_file(root, "grimble.toml", "[grimble]\naccept_max_days = 400000\n");
     }
     for (path, text) in &files {
         write_file(root, path, text);

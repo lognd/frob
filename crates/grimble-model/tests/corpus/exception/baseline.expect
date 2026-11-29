@@ -1,6 +1,8 @@
-# a hand-written baseline, a bare `because`, and a slug alias are MDL000
+# a hand-written baseline, a bare `because`, and a slug alias are MDL000; the shapeless accepts also miss owner and until
 rule: SYS004
 error: MDL000
 error: MDL000
 error: MDL000
+error: MDL013
+error: MDL013
 fmt: refuses

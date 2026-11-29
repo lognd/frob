@@ -198,7 +198,7 @@ fn the_ledger_round_trips() {
 
 fn exc_model(until: &str) -> String {
     format!(
-        "grimble = \"2\";\nmodule m;\nnode a : trusted {{ owns \"src/**\"; accept CAP001 atom=\"exec\" until={until} because=\"x\"; }}\nnode d : trusted {{ owns \"design/**\"; }}\n"
+        "grimble = \"2\";\nmodule m;\nnode a : trusted {{ owns \"src/**\"; accept CAP001 atom=\"exec\" owner=lognd until={until} because=\"x\"; }}\nnode d : trusted {{ owns \"design/**\"; }}\n"
     )
 }
 

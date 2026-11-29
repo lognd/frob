@@ -104,6 +104,10 @@ pub struct ModelFiles {
     pub profile: Option<String>,
     /// `[packs.severity]`: per atom, the CAP001 level (`error` or `warn`) that overrides the row.
     pub pack_severity: BTreeMap<String, BTreeMap<String, String>>,
+    /// Today (`YYYY-MM-DD`) and the longest an `accept` may run in days (`[grimble] accept_max_days`);
+    /// `None` skips the horizon check.
+    // frob:ticket 01M8MA2XQW5MY4JRABF39CKVKD
+    pub accept_horizon: Option<(String, u32)>,
 }
 
 impl ModelFiles {
@@ -152,6 +156,14 @@ impl ModelFiles {
     #[must_use]
     pub fn with_default_proof(mut self, rung: &str) -> Self {
         self.default_proof = Some(rung.to_owned());
+        self
+    }
+
+    /// Caps every `accept` at `max_days` from `today` (`YYYY-MM-DD`); a later `until=` is MDL013.
+    // frob:ticket 01M8MA2XQW5MY4JRABF39CKVKD
+    #[must_use]
+    pub fn with_accept_horizon(mut self, today: &str, max_days: u32) -> Self {
+        self.accept_horizon = Some((today.to_owned(), max_days));
         self
     }
 

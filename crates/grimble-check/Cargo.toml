@@ -22,6 +22,7 @@ gob-plan = { version = "0.532.0", path = "../gob-plan" }
 gob-rules = { version = "0.532.0", path = "../gob-rules" }
 gob-symbols = { version = "0.532.0", path = "../gob-symbols" }
 gob-text = { version = "0.532.0", path = "../gob-text" }
+gob-time = { version = "0.532.0", path = "../gob-time" }
 gob-languages = { version = "0.532.0", path = "../gob-languages" }
 gob-walk = { version = "0.532.0", path = "../gob-walk" }
 grimble-arch = { version = "0.532.0", path = "../grimble-arch" }

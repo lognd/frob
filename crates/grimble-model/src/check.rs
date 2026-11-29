@@ -194,6 +194,57 @@ pub fn is_cap_exception_rule(rule: &str) -> bool {
     matches!(rule, "CAP001" | "CAP002")
 }
 
+/// The guard rules: they police the policy itself, so no exception may park them.
+///
+/// Each maps to the fix the reviewer should ask for instead (audit 16 F3).
+// frob:ticket 01M8MA2XQW5MY4JRABF39CKVKD
+pub const GUARD_RULES: [(&str, &str); 7] = [
+    ("CAP005", "have a human attest the grant in grimble.grants.toml"),
+    ("CAP006", "remove the grant or raise the node's trust level"),
+    ("CAP007", "renew the grant's date in a reviewed change or remove the grant"),
+    ("MDL008", "give the grant a `because=` or fix the malformed clause"),
+    ("MDL013", "fix the exception clause"),
+    ("MDL016", "name a registered atom"),
+    ("SYS003", "fix the binding the message names"),
+];
+
+/// The default longest an `accept` may run, in days (`[grimble] accept_max_days`).
+pub const DEFAULT_ACCEPT_MAX_DAYS: u32 = 90;
+
+/// Days since 1970-01-01 of the civil date `YYYY-MM-DD`; `None` for a malformed date.
+fn day_number(date: &str) -> Option<i64> {
+    if !date_ok(date) {
+        return None;
+    }
+    let mut it = date.split('-').map(|p| p.parse::<i64>().ok());
+    let (y, m, d) = (it.next()??, it.next()??, it.next()??);
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    Some(era * 146_097 + doe - 719_468)
+}
+
+/// True when `owner=` names an owner: a plain identifier (`lognd`, `team-sec`) or an email address.
+fn owner_ok(v: &Value) -> bool {
+    let text = match v {
+        Value::Ident(s) | Value::Str(s) => s.as_str(),
+        _ => return false,
+    };
+    if let Some((local, domain)) = text.split_once('@') {
+        return !local.is_empty()
+            && domain.contains('.')
+            && !domain.starts_with('.')
+            && !domain.ends_with('.')
+            && !text.chars().any(|c| c.is_whitespace() || !c.is_ascii());
+    }
+    text.starts_with(|c: char| c.is_ascii_alphabetic())
+        && text
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+}
+
 fn date_ok(s: &str) -> bool {
     let p: Vec<&str> = s.split('-').collect();
     let [year, month, day] = p[..] else {
@@ -1352,6 +1403,17 @@ impl<'a> Checker<'a> {
                 self.lattice(rec, i, &LABELS, "a label", anchor);
             }
             ClauseKind::Kind(i) if e.kind == EntityKind::Node => {
+                // frob:ticket 01M8MA2XBXMHP0RQ4VVX5HAS9X
+                if i.text == "external" && e.clauses.iter().any(|x| matches!(x.kind, ClauseKind::Owns(_))) {
+                    self.raise(
+                        "MDL008",
+                        Some(Severity::Error),
+                        rec.file,
+                        i.span,
+                        "`kind external` on a node that owns code switches off every capability rule for that code; an external node owns nothing, so remove its `owns` or change the kind".to_owned(),
+                        anchor,
+                    );
+                }
                 let has_pack = self
                     .idx
                     .entities
@@ -1403,17 +1465,6 @@ impl<'a> Checker<'a> {
                         None,
                         rec.file,
                         q.span,
-                // frob:ticket 01M8MA2XBXMHP0RQ4VVX5HAS9X
-                if i.text == "external" && e.clauses.iter().any(|x| matches!(x.kind, ClauseKind::Owns(_))) {
-                    self.raise(
-                        "MDL008",
-                        Some(Severity::Error),
-                        rec.file,
-                        i.span,
-                        "`kind external` on a node that owns code switches off every capability rule for that code; an external node owns nothing, so remove its `owns` or change the kind".to_owned(),
-                        anchor,
-                    );
-                }
                         "growth is a ratio per time such as `15 %/d`".to_owned(),
                         anchor,
                     );
@@ -1723,23 +1774,30 @@ impl<'a> Checker<'a> {
             _ => {}
         }
         let (mut required, mut optional): (Vec<&str>, Vec<&str>) = match x.kind {
-            crate::ast::ExcKind::Accept => (vec!["because"], vec![]),
+            // One shape: who owns the deviation, when it ends, and why (audit 16 F3).
+            crate::ast::ExcKind::Accept => (vec!["because", "owner", "until"], vec![]),
             crate::ast::ExcKind::Defer => (vec!["ticket", "because"], vec!["until"]),
             crate::ast::ExcKind::Hotfix => (vec!["ticket", "because"], vec![]),
         };
         if is_cap_exception_rule(&x.rule.text) {
             // A capability exception names the atom it covers and expires.
-            required.extend(["atom", "until"]);
+            required.push("atom");
+            if !required.contains(&"until") {
+                required.push("until");
+            }
             optional.retain(|k| *k != "until");
             optional.push("at");
         }
-        if x.rule.text == CAP_LEDGER_RULE {
+        if let Some((_, fix)) = GUARD_RULES.iter().find(|(r, _)| *r == x.rule.text) {
             self.raise(
                 "MDL013",
                 None,
                 file,
                 x.rule.span,
-                format!("`{CAP_LEDGER_RULE}` is the exception ledger check and cannot be excepted"),
+                format!(
+                    "`{}` is a guard rule and cannot be excepted; instead {fix}",
+                    x.rule.text
+                ),
                 anchor,
             );
         }
@@ -1769,7 +1827,8 @@ impl<'a> Checker<'a> {
                 continue;
             }
             let ok = match (k, &a.value.value) {
-                ("because", Value::Str(_)) => true,
+                ("because", Value::Str(s)) => !s.trim().is_empty(),
+                ("owner", v) => owner_ok(v),
                 ("atom", Value::Str(s)) => !s.trim().is_empty(),
                 ("at", Value::Str(s)) => parse_exception_at(s).is_some(),
                 ("ticket", Value::Str(s)) => is_full_ulid(s),
@@ -1782,10 +1841,30 @@ impl<'a> Checker<'a> {
                     None,
                     file,
                     a.value.span,
-                    format!("`{k}=` is malformed (because: string, atom: non-empty string, at: selector string, ticket: full ULID string, until: calendar date)"),
+                    format!("`{k}=` is malformed (because: non-blank string, owner: identifier or email, atom: non-empty string, at: selector string, ticket: full ULID string, until: calendar date)"),
                     anchor,
                 );
             }
+        }
+        // frob:ticket 01M8MA2XQW5MY4JRABF39CKVKD
+        if x.kind == crate::ast::ExcKind::Accept
+            && let Some((today, max)) = &self.input.accept_horizon
+            && let Some(a) = x.attrs.iter().find(|a| a.key.text == "until")
+            && let Value::Date(d) = &a.value.value
+            && let (Some(t), Some(u)) = (day_number(today), day_number(d))
+            && u - t > i64::from(*max)
+        {
+            self.raise(
+                "MDL013",
+                None,
+                file,
+                a.value.span,
+                format!(
+                    "`until={d}` is {} days out; an accept runs at most {max} days (`[grimble] accept_max_days`); renew it when it lapses",
+                    u - t
+                ),
+                anchor,
+            );
         }
     }
 
