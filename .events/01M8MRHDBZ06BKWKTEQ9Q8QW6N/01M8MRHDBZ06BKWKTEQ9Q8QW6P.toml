@@ -1,0 +1,12 @@
+kind = "create"
+title = "crunk CRAFT011 flags flex-direction:column and severity disagrees with its docs"
+type = "bug"
+category = "todo"
+priority = "medium"
+points = 2
+labels = ["no-story"]
+acceptance = ["Given a column flex container, when CRAFT011 runs, then it is not flagged."]
+body = "CRAFT011 should skip flex-direction:column and use the documented severity. No story: audit-driven bug fix of existing crunk behaviour."
+at = "2026-11-29T22:59:14Z"
+actor = "lognd"
+rev = 1
