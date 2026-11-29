@@ -14,7 +14,7 @@ scope = ["crates/frob-check/**", "crates/frob-obligations/**", "changelog.d/01M5
 
 [[acceptance]]
 text = "COV001 and TODO002 are declared two-file rules; the repo:obligations RepoGroup is gone"
-bound = true
+bound = false
 +++
 
 found while working P8VPKKP: the repo:obligations RepoGroup and Product::applicable COV001 branch are the last legacy machinery in frob-check/src/product.rs
