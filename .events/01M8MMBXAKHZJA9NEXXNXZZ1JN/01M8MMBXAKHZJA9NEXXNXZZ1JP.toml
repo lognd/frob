@@ -1,0 +1,12 @@
+kind = "create"
+title = "crunk explain and crunk rule show do not print rule docs for a rule id"
+type = "bug"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["no-story"]
+acceptance = ["fixed with tests"]
+body = "Pilot-shop findings (reason no-story)"
+at = "2026-11-29T21:46:20Z"
+actor = "lognd"
+rev = 1
