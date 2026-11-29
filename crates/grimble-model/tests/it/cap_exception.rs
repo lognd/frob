@@ -11,11 +11,11 @@ fn with_rules(model: ModelFiles) -> ModelFiles {
     model
         .with_rule("CAP001")
         .with_rule("CAP002")
-        .with_rule("CAP003")
         .with_rule("CAP005")
         .with_rule("CAP006")
         .with_rule("CAP007")
         .with_rule("CAP009")
+        .with_rule("SYS005")
 }
 
 fn findings_of(model: &ModelFiles) -> Vec<String> {
@@ -67,7 +67,7 @@ fn accept_without_an_expiry_is_an_error() {
     let got = exception_findings("accept CAP001 atom=\"process.spawn\" owner=lognd because=\"x\";");
     assert_eq!(got.len(), 1, "{got:?}");
     assert!(got[0].contains("until="), "{got:?}");
-    let got = exception_findings("accept CAP003 owner=lognd because=\"x\";");
+    let got = exception_findings("accept SYS005 owner=lognd because=\"x\";");
     assert_eq!(got.len(), 1, "{got:?}");
     assert!(got[0].contains("until="), "{got:?}");
 }
@@ -122,12 +122,72 @@ fn accept_cap001_with_the_full_shape_is_clean() {
 
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
-fn defer_cap001_needs_the_atom_too() {
+fn defer_cap001_needs_the_atom_and_an_owner_too() {
     let ticket = "01M3ZEH3S0PG61C2AEBM691F69";
     let got = exception_findings(&format!(
         "defer CAP001 ticket=\"{ticket}\" until=2999-01-01 because=\"x\";"
     ));
+    assert_eq!(got.len(), 2, "{got:?}");
+    assert!(got.iter().any(|m| m.contains("atom=")), "{got:?}");
+    assert!(got.iter().any(|m| m.contains("owner=")), "{got:?}");
+}
+
+// frob:ticket 01M8MRTCNNMQX8XJKW2JPWCPHW
+// frob:tests crates/grimble-model/src/check.rs::check_model
+#[test]
+fn defer_and_hotfix_of_a_cap_rule_obey_owner_and_horizon() {
+    let ticket = "01M3ZEH3S0PG61C2AEBM691F69";
+    for kw in ["defer", "hotfix"] {
+        let ok = format!(
+            "{kw} CAP001 atom=\"process.spawn\" ticket=\"{ticket}\" owner=lognd until=2027-02-26 because=\"x\";"
+        );
+        assert!(horizon_findings(&ok, "2026-11-29", 90).is_empty(), "{kw}");
+        let far = ok.replace("2027-02-26", "2027-03-01");
+        let got = horizon_findings(&far, "2026-11-29", 90);
+        assert_eq!(got.len(), 1, "{kw}: {got:?}");
+        assert!(got[0].contains("90 days") && got[0].contains(kw), "{got:?}");
+        let anon = ok.replace("owner=lognd ", "");
+        let got = horizon_findings(&anon, "2026-11-29", 90);
+        assert_eq!(got.len(), 1, "{kw}: {got:?}");
+        assert!(got[0].contains("owner="), "{got:?}");
+    }
+}
+
+// frob:ticket 01M8MRTCNNMQX8XJKW2JPWCPHW
+// frob:tests crates/grimble-model/src/check.rs::check_model
+#[test]
+fn a_repeated_key_in_an_exception_clause_is_an_error() {
+    let body = "accept CAP001 atom=\"process.spawn\" atom=\"net.connect\" owner=lognd until=2999-01-01 because=\"x\";";
+    let got = exception_findings(body);
     assert_eq!(got.len(), 1, "{got:?}");
+    assert!(got[0].contains("twice"), "{got:?}");
+}
+
+// frob:ticket 01M8MRTCNNMQX8XJKW2JPWCPHW
+// frob:tests crates/grimble-model/src/check.rs::check_model
+#[test]
+fn a_kind_test_node_owning_production_code_is_an_error() {
+    let check = |owns: &str| -> usize {
+        let text = format!(
+            "grimble = \"2\";
+module m;
+node t : trusted {{
+  kind test;
+  owns \"{owns}\";
+}}
+"
+        );
+        check_model(&with_rules(
+            ModelFiles::new()
+                .with_file("design/model.grmb", text.as_bytes())
+                .with_root("design/model.grmb"),
+        ))
+        .into_iter()
+        .filter(|f| f.rule.to_string() == "MDL008" && f.message.contains("kind test"))
+        .count()
+    };
+    assert_eq!(check("src/**"), 1);
+    assert_eq!(check("tests/**"), 0);
 }
 
 // frob:tests crates/grimble-model/src/check.rs::check_model
@@ -146,18 +206,18 @@ fn guard_rules_cannot_be_excepted_and_the_message_names_the_fix() {
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
 fn other_rules_take_the_same_shape() {
-    let got = exception_findings(&format!("accept CAP003 {FULL};"));
+    let got = exception_findings(&format!("accept SYS005 {FULL};"));
     assert!(got.is_empty(), "{got:?}");
 }
 
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
 fn an_accept_past_the_horizon_is_an_error() {
-    let body = "accept CAP003 owner=lognd until=2027-03-01 because=\"x\";";
+    let body = "accept SYS005 owner=lognd until=2027-03-01 because=\"x\";";
     let got = horizon_findings(body, "2026-11-29", 90);
     assert_eq!(got.len(), 1, "{got:?}");
     assert!(got[0].contains("90 days"), "{got:?}");
-    let ok = "accept CAP003 owner=lognd until=2027-02-26 because=\"x\";";
+    let ok = "accept SYS005 owner=lognd until=2027-02-26 because=\"x\";";
     assert!(horizon_findings(ok, "2026-11-29", 90).is_empty());
     assert!(horizon_findings(body, "2026-11-29", 200).is_empty());
 }
