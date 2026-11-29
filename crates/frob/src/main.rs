@@ -9,7 +9,8 @@ fn run_scoped() -> i32 {
 }
 
 fn main() {
-    let code = run_scoped();
+    // frob:ticket 01M8M9DVHTDQD0HC9G0BRDQX4J
+    let code = gob_product::on_big_stack(run_scoped);
     // The only process-exit call in the workspace outside gob-exec and gob-git.
     std::process::exit(code);
 }

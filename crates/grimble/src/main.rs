@@ -11,7 +11,8 @@ fn run() -> i32 {
 }
 
 fn main() {
-    let code = run();
+    // frob:ticket 01M8M9DVHTDQD0HC9G0BRDQX4J
+    let code = gob_product::on_big_stack(run);
     // The process-exit call of this binary, as in `frob`.
     std::process::exit(code);
 }

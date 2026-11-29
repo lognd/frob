@@ -34,6 +34,47 @@ pub fn cli<P: Product>() -> Cli {
     P::register(cli.register::<Check<P>>().register::<Doctor<P>>())
 }
 
+// frob:ticket 01M8M9DVHTDQD0HC9G0BRDQX4J
+/// Stack of the main thread and of every rayon worker a product binary runs on.
+pub const MAIN_STACK_BYTES: usize = 256 * 1024 * 1024;
+
+// frob:ticket 01M8M9DVHTDQD0HC9G0BRDQX4J
+/// Run `f` on a thread with [`MAIN_STACK_BYTES`] of stack and size the global rayon pool alike.
+///
+/// The process stack is a megabyte or two, which a recursive walk of a hostile, deeply nested
+/// file overflows with no finding; this is address space only, committed as used. If the thread
+/// cannot start, `f` runs in place.
+///
+/// # Panics
+///
+/// Re-raises a panic of `f`.
+pub fn on_big_stack<R: Send>(f: impl FnOnce() -> R + Send) -> R {
+    // Err only when a global pool already exists, in which case it is kept.
+    rayon::ThreadPoolBuilder::new()
+        .stack_size(MAIN_STACK_BYTES)
+        .build_global()
+        .ok();
+    let mut slot = Some(f);
+    let out = std::thread::scope(|scope| {
+        let spawned = std::thread::Builder::new()
+            .name("main-big-stack".to_owned())
+            .stack_size(MAIN_STACK_BYTES)
+            .spawn_scoped(scope, || slot.take().map(|f| f()));
+        match spawned {
+            Ok(handle) => match handle.join() {
+                Ok(out) => out,
+                Err(panic) => std::panic::resume_unwind(panic),
+            },
+            Err(_) => None,
+        }
+    });
+    match (out, slot) {
+        (Some(out), _) => out,
+        (None, Some(f)) => f(),
+        (None, None) => std::process::abort(),
+    }
+}
+
 // frob:accept COV001 because="reads the real process arguments, so it can only run as a binary; the frob, crunk and grimble CLI integration suites drive it end to end through their main.rs"
 /// Run product `P` over the process arguments and return its exit code.
 ///
@@ -61,4 +102,26 @@ macro_rules! register_commands {
             )
         }
     };
+}
+
+#[cfg(test)]
+mod big_stack_tests {
+    use super::on_big_stack;
+
+    fn depth(n: u64) -> u64 {
+        let pad = [n as u8; 256];
+        if n == 0 {
+            u64::from(pad[0])
+        } else {
+            depth(n - 1) + u64::from(std::hint::black_box(pad)[0] & 0)
+        }
+    }
+
+    // frob:ticket 01M8M9DVHTDQD0HC9G0BRDQX4J
+    // frob:tests crates/gob-product/src/lib.rs::on_big_stack
+    #[test]
+    fn a_recursion_far_deeper_than_a_default_stack_survives() {
+        // Around 100 MB of frames: far past a 2 MiB test thread, inside the 256 MiB stack.
+        assert_eq!(on_big_stack(|| depth(200_000)), 0);
+    }
 }

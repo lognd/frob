@@ -3103,6 +3103,7 @@ dependencies = [
  "gob-plan",
  "gob-rules",
  "gob-trust",
+ "rayon",
  "schemars",
  "serde",
  "serde_json",
