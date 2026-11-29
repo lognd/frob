@@ -1,0 +1,1 @@
+crunk's ORG003, CRAFT003 and I18N001 messages state the exact form they require (BEM class names, the bare `data-moment` attribute, the smallest `max_chars` or the longest text that fits), and a bare `$type = "duration"` in `design/tokens/*.toml` now says the dialect writes `type` and `value` without `$`.

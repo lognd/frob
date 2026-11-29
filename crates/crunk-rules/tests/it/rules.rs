@@ -550,6 +550,34 @@ fn lint_levels_map_onto_pipeline_severities() {
     );
 }
 
+// frob:ticket 01M8MMBWYDB4VEVTWET7T6962H
+// frob:tests crates/crunk-rules/src/lint.rs::severity_of
+// frob:tests crates/crunk-rules/src/lint.rs::apply
+#[test]
+fn lint_turns_off_a_rule_or_family_outside_the_catalog_and_keeps_other_severities() {
+    let gx002 = INDEX
+        .metas
+        .iter()
+        .copied()
+        .find(|d| d.id == "GX002")
+        .expect("GX002 is declared");
+    assert_eq!(
+        crunk_rules::lint::severity_of(&spec_with(""), gx002),
+        Some(Severity::Error)
+    );
+    for lint in ["GX002 = \"off\"", "GX = \"off\""] {
+        assert_eq!(
+            crunk_rules::lint::severity_of(&spec_with(lint), gx002),
+            None,
+            "{lint}"
+        );
+    }
+    // Every family crunk knows is a valid [lint] key, so no family is unconfigurable.
+    for fam in crunk_rules::family::FAMILIES {
+        assert!(crunk_spec::catalog::is_family(fam.prefix), "{}", fam.prefix);
+    }
+}
+
 // frob:tests crates/crunk-rules/src/rules/mod.rs::bind
 #[test]
 fn bind_yields_one_bound_rule_per_declaration() {

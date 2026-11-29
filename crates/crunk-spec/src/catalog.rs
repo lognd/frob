@@ -150,9 +150,41 @@ pub const ENGINE_IDS: &[&str] = &["chromium", "firefox", "webkit"];
 /// The `prefers-color-scheme` values a platform's media features may emulate.
 pub const COLOR_SCHEMES: &[&str] = &["dark", "light", "no-preference"];
 
-/// True when `id` is a catalog rule id such as `COLOR001`.
-pub fn is_rule_id(id: &str) -> bool {
+// frob:ticket 01M8MMBWYDB4VEVTWET7T6962H
+/// The rule families that have no [`CATALOG`] row: their rules default to `error`, and `[lint]`
+/// may still name any of them (`GX002 = "off"`) or the whole family (`GX = "off"`). The rules crate
+/// checks this list against its family table, so a new family cannot be forgotten.
+pub const OTHER_FAMILIES: &[&str] = &[
+    "SLOP", "LAYOUT", "RESP", "COMP", "SPEC", "STATE", "A11Y", "CRAFT", "MOTION", "CONTENT",
+    "I18N", "VIS", "THEME", "GX", "UX", "PROC", "SCENE", "PORT", "HUMAN",
+];
+
+/// The family prefix of a rule id: the id without its trailing digits (`GX002` is `GX`).
+pub fn family_of(id: &str) -> &str {
+    id.trim_end_matches(|c: char| c.is_ascii_digit())
+}
+
+/// True when `prefix` names a rule family of crunk, catalogued or not.
+pub fn is_family(prefix: &str) -> bool {
+    CATALOG.iter().any(|r| r.prefix == prefix) || OTHER_FAMILIES.contains(&prefix)
+}
+
+/// True when `id` is a row of the [`CATALOG`] (a rule whose default severity `[lint]` replaces).
+pub fn in_catalog(id: &str) -> bool {
     CATALOG.iter().any(|r| r.id() == id)
+}
+
+/// True when `id` is a rule id `[lint]` may name: a catalog rule such as `COLOR001`, or a
+/// three-digit id of a family that has no catalog rows (`GX002`, `CRAFT003`).
+pub fn is_rule_id(id: &str) -> bool {
+    if in_catalog(id) {
+        return true;
+    }
+    let family = family_of(id);
+    let digits = &id[family.len()..];
+    OTHER_FAMILIES.contains(&family)
+        && digits.len() == 3
+        && digits.bytes().all(|b| b.is_ascii_digit())
 }
 
 /// Every catalog rule id, in catalog order.

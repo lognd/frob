@@ -243,3 +243,94 @@ fn gx005_is_quiet_when_every_transition_names_a_scene() {
     let m = flow_msgs_with::<Gx005>(&["menu", "game"], "", &[("menu", "game")]);
     assert!(m.is_empty(), "{m:?}");
 }
+
+// frob:ticket 01M8MMBWYDB4VEVTWET7T6962H
+// frob:tests crates/crunk-rules/src/host.rs::missing_gamepad_inputs
+#[test]
+fn the_gamepad_rules_apply_only_to_a_project_that_declares_a_game_table() {
+    use gob_rules::RepoRule;
+    let web = support::project(FILE, BTN, None);
+    let game = support::project(FILE, BTN, Some("gamepad"));
+    for (id, why) in [
+        ("GX002", Gx002.inapplicable(&web)),
+        ("GX003", Gx003.inapplicable(&web)),
+        ("GX004", Gx004.inapplicable(&web)),
+        ("GX005", Gx005.inapplicable(&web)),
+    ] {
+        assert!(
+            why.is_some_and(|w| w.contains("[game]")),
+            "{id} is off for a project with no [game] table"
+        );
+    }
+    assert!(Gx002.inapplicable(&game).is_none());
+    assert!(Gx003.inapplicable(&game).is_none());
+    assert!(Gx004.inapplicable(&game).is_none());
+    assert!(Gx005.inapplicable(&game).is_none());
+}
+
+// frob:ticket 01M8MMBWYDB4VEVTWET7T6962H
+// frob:tests crates/crunk-rules/src/scene_docs.rs::SceneDocFile.anchor
+#[test]
+fn a_scene_level_finding_sits_where_a_waiver_above_the_markup_covers() {
+    let text = "<!-- crunk:waive GX002 reason=\"entered from the app shell\" -->\n<button data-id=\"a\" data-focus-default></button>\n";
+    let host = support::project(FILE, text, None);
+    let facts = crunk_rules::CrunkHost::scene_docs(&host).expect("scene docs");
+    let at = facts.files[0].anchor();
+    let waivers = crunk_rules::waiver::exceptions(FILE, text);
+    assert_eq!(waivers.len(), 1, "the waiver binds");
+    assert!(
+        waivers[0].range.as_ref().is_some_and(|r| r.contains(&at)),
+        "anchor {at} is inside {:?}",
+        waivers[0].range
+    );
+}
+
+// frob:ticket 01M8MMBWYDB4VEVTWET7T6962H
+fn flow_msgs_states<R>(scenes: &[&str], edges: &[(&str, &str)]) -> Vec<String>
+where
+    R: gob_rules::RepoRule<support::Project> + Default,
+{
+    let flow_text = format!("{}{}", flow_header(edges), flow_edges(edges));
+    let mut extra: Vec<(String, &str)> = scenes[1..]
+        .iter()
+        .map(|s| (format!("design/scenes/{s}.scene.html"), BTN))
+        .collect();
+    extra.push(("design/flows/main.flow.toml".to_owned(), flow_text.as_str()));
+    let extra: Vec<(&str, &str)> = extra.iter().map(|(n, t)| (n.as_str(), *t)).collect();
+    let first = format!("design/scenes/{}.scene.html", scenes[0]);
+    let host = support::project_files(&first, BTN, &extra, None);
+    support::run::<R>(&host)
+        .into_iter()
+        .map(|f: Finding| f.message)
+        .collect()
+}
+
+// frob:ticket 01M8MMBWYDB4VEVTWET7T6962H
+// frob:tests crates/crunk-layout/src/focus_flow.rs::FocusAtlas.new
+// frob:tests crates/crunk-layout/src/focus_flow.rs::FocusAtlas.entries
+#[test]
+fn a_flow_that_loops_back_to_home_satisfies_gx002_and_gx003_with_state_scenes() {
+    // Scenes are per state (`cart.default`, `cart.empty`); the flow names screens.
+    let scenes = [
+        "home.default",
+        "home.empty",
+        "listing.default",
+        "cart.default",
+        "cart.empty",
+        "confirmation.default",
+    ];
+    let edges = [
+        ("home", "listing"),
+        ("listing", "cart"),
+        ("listing", "home"),
+        ("cart", "confirmation"),
+        ("confirmation", "home"),
+    ];
+    for m in [
+        flow_msgs_states::<Gx002>(&scenes, &edges),
+        flow_msgs_states::<Gx003>(&scenes, &edges),
+        flow_msgs_states::<Gx005>(&scenes, &edges),
+    ] {
+        assert!(m.is_empty(), "{m:?}");
+    }
+}

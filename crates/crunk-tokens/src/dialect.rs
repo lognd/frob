@@ -135,7 +135,7 @@ pub fn parse(text: &str, origin: &str) -> Result<TokenSet, DialectError> {
     let raw: IndexMap<String, Raw> =
         toml_edit::de::from_str(text).map_err(|e| DialectError::Syntax {
             origin: origin.to_owned(),
-            message: e.to_string(),
+            message: format!("{e}\n{}", syntax_hint(text)),
         })?;
     let mut tokens = Vec::new();
     walk(&raw, &mut Vec::new(), origin, &mut tokens)?;
@@ -143,6 +143,27 @@ pub fn parse(text: &str, origin: &str) -> Result<TokenSet, DialectError> {
     check_aliases(&set, origin)?;
     tracing::debug!(origin, count = set.len(), "dialect compiled");
     Ok(set)
+}
+
+// frob:ticket 01M8MMBXNW74HWXVMA47EJH1DE
+/// What the dialect expects, appended to a TOML parse error. A line starting with a bare `$` key
+/// (the DTCG `$type` / `$value` spelling) gets the specific correction.
+fn syntax_hint(text: &str) -> String {
+    let dtcg = text
+        .lines()
+        .any(|l| l.trim_start().starts_with("$value") || l.trim_start().starts_with("$type"));
+    let shape = "expected: a token is a table with a `value` key and an optional `type` key, \
+        written without `$` (for example `[motion.fast]` then `value = \"150ms\"`, or the short \
+        form `fast = \"150ms\"` under `[motion]`); a duration value is a quoted string such as \
+        \"150ms\" or \"0.2s\"; `type` is quoted too (`type = \"duration\"`)";
+    if dtcg {
+        format!(
+            "hint: this dialect does not use the DTCG `$type` / `$value` keys (TOML rejects a bare \
+             key starting with `$`); write `type` and `value`. {shape}"
+        )
+    } else {
+        format!("hint: {shape}")
+    }
 }
 
 fn walk(

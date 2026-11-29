@@ -219,6 +219,19 @@ fn malformed_tokens_are_rejected() {
     ));
 }
 
+// frob:ticket 01M8MMBXNW74HWXVMA47EJH1DE
+// frob:tests crates/crunk-tokens/src/dialect.rs::parse
+#[test]
+fn a_bare_dtcg_type_key_is_a_syntax_error_that_says_what_is_expected() {
+    let err = parse("[motion]\n$type = \"duration\"\n", "t.toml").expect_err("bare $ key");
+    let text = err.to_string();
+    assert!(matches!(err, DialectError::Syntax { .. }), "{text}");
+    assert!(
+        text.contains("`type` and `value`") && text.contains("value = \"150ms\""),
+        "{text}"
+    );
+}
+
 // frob:ticket 01M5XCVZBYWA5WCATMF9QYZAS8
 // frob:tests crates/crunk-tokens/src/dialect/timing.rs::bezier_problem
 #[test]

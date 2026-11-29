@@ -1,10 +1,10 @@
-//! GX004: A scene with no, a dead or more than one default selection. Off when the project has no scene documents.
+//! GX004: A scene with no, a dead or more than one default selection. Off when the project has no scene documents or declares no `[game]` table.
 
 // frob:ticket 01M4CXRSYQQW9C6D7K2Q2ZC9QM
 
 use gob_rules::{Measured, Out, RepoRule, rule};
 
-use crate::host::{CrunkHost, missing_scene_doc_inputs, scene_doc_subjects};
+use crate::host::{CrunkHost, missing_gamepad_inputs, scene_doc_subjects};
 
 /// A scene with no, a dead or more than one default selection.
 #[derive(Debug, Clone, Copy, Default)]
@@ -66,7 +66,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Gx004 {
     }
 
     fn inapplicable(&self, host: &P) -> Option<String> {
-        missing_scene_doc_inputs(host)
+        missing_gamepad_inputs(host)
     }
 }
 

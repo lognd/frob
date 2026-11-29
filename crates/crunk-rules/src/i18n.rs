@@ -19,6 +19,13 @@ pub fn expanded_chars(text: &str) -> usize {
     (len * (100 + PSEUDO_EXPANSION_PERCENT)).div_ceil(100)
 }
 
+// frob:ticket 01M8MMBXNW74HWXVMA47EJH1DE
+/// The longest source text, in characters, whose pseudo-locale expansion still fits `budget`.
+#[must_use]
+pub fn fitting_chars(budget: u32) -> usize {
+    (usize::try_from(budget).unwrap_or(usize::MAX) * 100) / (100 + PSEUDO_EXPANSION_PERCENT)
+}
+
 /// Whether `locale` (a BCP 47 tag such as `ar` or `he-IL`) is written right to left.
 #[must_use]
 pub fn is_rtl_locale(locale: &str) -> bool {

@@ -1,11 +1,11 @@
-//! GX005: A focus attribute (data-nav-*, data-focus-wrap, data-focus-axis) that names nothing usable. Off when the project has no scene documents.
+//! GX005: A focus attribute (data-nav-*, data-focus-wrap, data-focus-axis) that names nothing usable. Off when the project has no scene documents or declares no `[game]` table.
 
 // frob:ticket 01M4CXRSYQQW9C6D7K2Q2ZC9QM
 
 use crunk_layout::InvalidReason;
 use gob_rules::{Measured, Out, RepoRule, rule};
 
-use crate::host::{CrunkHost, missing_scene_doc_inputs, scene_doc_subjects};
+use crate::host::{CrunkHost, missing_gamepad_inputs, scene_doc_subjects};
 
 /// A focus attribute (data-nav-*, data-focus-wrap, data-focus-axis) that names nothing usable.
 #[derive(Debug, Clone, Copy, Default)]
@@ -56,7 +56,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Gx005 {
     }
 
     fn inapplicable(&self, host: &P) -> Option<String> {
-        missing_scene_doc_inputs(host)
+        missing_gamepad_inputs(host)
     }
 }
 

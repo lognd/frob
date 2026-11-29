@@ -1,10 +1,10 @@
-//! GX003: A focusable element that the pad can reach but not leave for the default selection. Off when the project has no scene documents.
+//! GX003: A focusable element that the pad can reach but not leave for the default selection. Off when the project has no scene documents or declares no `[game]` table.
 
 // frob:ticket 01M4CXRSYQQW9C6D7K2Q2ZC9QM
 
 use gob_rules::{Measured, Out, RepoRule, rule};
 
-use crate::host::{CrunkHost, missing_scene_doc_inputs, scene_doc_subjects};
+use crate::host::{CrunkHost, missing_gamepad_inputs, scene_doc_subjects};
 use crate::scene_docs::{FocusKind, focus_findings};
 
 /// A focusable element that the pad can reach but not leave for the default selection.
@@ -31,7 +31,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Gx003 {
     }
 
     fn inapplicable(&self, host: &P) -> Option<String> {
-        missing_scene_doc_inputs(host)
+        missing_gamepad_inputs(host)
     }
 }
 

@@ -1028,6 +1028,12 @@ fn lint_schema() -> serde_json::Value {
         "type": "object",
         "description": "Per-rule severities (`RULE001 = \"error\" | \"warn\" | \"off\"`), `fix_tolerance` and `color_tolerance`; optional.",
         "properties": properties,
+        "patternProperties": {
+            "^[A-Z]+[0-9]{3}$|^[A-Z]+$": {
+                "enum": ["error", "warn", "off"],
+                "description": "Severity override for a rule with no catalog row (`GX002`) or for a whole family (`GX`)."
+            }
+        },
         "additionalProperties": false
     });
     schema

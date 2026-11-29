@@ -164,9 +164,17 @@ fn org003_flags_a_foreign_class_and_respects_its_switches() {
     );
     let found = support::run::<Org003>(&host);
     assert_eq!(found.len(), 1, "{found:?}");
-    assert_eq!(
-        found[0].message,
-        "class 'title' does not carry the component prefix 'card'"
+    assert!(
+        found[0]
+            .message
+            .starts_with("class 'title' does not carry the component prefix 'card'"),
+        "{found:?}"
+    );
+    // frob:ticket 01M8MMBXNW74HWXVMA47EJH1DE
+    assert!(
+        found[0].message.contains("'card__<element>'")
+            && found[0].message.contains("'card--<modifier>'"),
+        "the message states the required BEM form: {found:?}"
     );
     let off = support::project_with_spec(
         &with_org("component_prefix = false"),

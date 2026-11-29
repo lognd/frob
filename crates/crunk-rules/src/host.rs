@@ -170,6 +170,19 @@ pub fn missing_scene_doc_inputs<H: CrunkHost + ?Sized>(host: &H) -> Option<Strin
     }
 }
 
+// frob:ticket 01M8MMBWYDB4VEVTWET7T6962H
+/// Why a gamepad (GX focus) rule cannot run on `host`: it needs scene files, and the project must
+/// opt into game UI by declaring a `[game]` table (a web or mobile project with no pad has no
+/// focus graph to judge). `[lint] GX = "off"` turns the family off for a project that does.
+pub fn missing_gamepad_inputs<H: CrunkHost + ?Sized>(host: &H) -> Option<String> {
+    if let Some(why) = missing_scene_doc_inputs(host) {
+        return Some(why);
+    }
+    host.spec()
+        .is_none_or(|s| s.game.is_none())
+        .then(|| "no [game] table: the project does not target a gamepad".to_owned())
+}
+
 // frob:ticket 01M5H30AMSB0THE4GW322D4K54
 /// How many parsed scene files `host` carries (the SCENE rules' subject count).
 pub fn scene_doc_subjects<H: CrunkHost + ?Sized>(host: &H) -> usize {

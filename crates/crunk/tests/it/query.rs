@@ -186,3 +186,31 @@ fn explain_rule_id_prints_each_tells_date_and_source() {
         "{first}"
     );
 }
+
+// frob:tests crates/crunk/src/explain.rs::Explain
+#[test]
+fn explain_a_rule_id_prints_the_rule_page_not_a_token_error() {
+    // frob:ticket 01M8MMBXAKHZJA9NEXXNXZZ1JN
+    let dir = project();
+    let (code, out, err) = crunk(dir.path(), &["explain", "TOKEN004", "--json"]);
+    assert_eq!(code, 0, "{out} {err}");
+    let data = json(&out)["data"].clone();
+    assert_eq!(data["rule"]["id"], "TOKEN004");
+    assert!(data["rule"]["doc"].as_str().unwrap().contains("TOKEN004"));
+    let (code, text, err) = crunk(dir.path(), &["explain", "token004"]);
+    assert_eq!(code, 0, "{text} {err}");
+    assert!(text.contains("## What it does"), "{text}");
+}
+
+// frob:tests crates/crunk/src/rule.rs::RuleShow
+#[test]
+fn rule_show_prints_the_rule_page_and_refuses_an_unknown_id() {
+    // frob:ticket 01M8MMBXAKHZJA9NEXXNXZZ1JN
+    let dir = project();
+    let (code, out, err) = crunk(dir.path(), &["rule", "show", "ORG003"]);
+    assert_eq!(code, 0, "{out} {err}");
+    assert!(out.contains("ORG003"), "{out}");
+    let (code, out, err) = crunk(dir.path(), &["rule", "show", "NOPE999"]);
+    assert_eq!(code, 2, "{out} {err}");
+    assert!(format!("{out}{err}").contains("not a crunk rule id"));
+}

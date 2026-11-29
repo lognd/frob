@@ -95,3 +95,97 @@ impl Command for RuleCatalog {
         Ok(Payload::new(RuleCatalogData { packs }).with_rendered(lines))
     }
 }
+
+// frob:ticket 01M8MMBXAKHZJA9NEXXNXZZ1JN
+/// One rule's documentation: what `rule show ID` and `explain ID` print.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct RuleDoc {
+    /// The rule id (`TOKEN004`).
+    pub id: String,
+    /// The rule's kebab-case slug.
+    pub slug: String,
+    /// The family prefix (`TOKEN`).
+    pub family: String,
+    /// The rule's declared default severity.
+    pub severity: String,
+    /// The rule page, markdown: what it does, why it matters, the remedy, examples.
+    pub doc: String,
+}
+
+// frob:ticket 01M8MMBXAKHZJA9NEXXNXZZ1JN
+/// The documentation of crunk rule `id` (any case), or `None` when `id` is not a crunk rule id.
+pub fn rule_doc(id: &str) -> Option<RuleDoc> {
+    let wanted = id.trim().to_ascii_uppercase();
+    crunk_check::product_rules::RULE_INDEXES
+        .iter()
+        .flat_map(|ix| ix.metas.iter())
+        .find(|def| def.id == wanted)
+        .map(|def| RuleDoc {
+            id: def.id.to_owned(),
+            slug: def.slug.to_owned(),
+            family: def.family.to_owned(),
+            severity: format!("{:?}", def.severity).to_ascii_lowercase(),
+            doc: def.doc.to_owned(),
+        })
+}
+
+// frob:ticket 01M8MMBXAKHZJA9NEXXNXZZ1JN
+/// The rendered lines of a rule page: a header line, then the markdown as written.
+pub fn rule_doc_lines(doc: &RuleDoc) -> Vec<String> {
+    let mut lines = vec![format!(
+        "{} {} (family {}, default severity {})",
+        doc.id, doc.slug, doc.family, doc.severity
+    )];
+    lines.extend(doc.doc.lines().map(str::to_owned));
+    lines
+}
+
+// frob:ticket 01M8MMBXAKHZJA9NEXXNXZZ1JN
+/// Print the documentation page of one rule.
+#[derive(Debug, Clone, Default, gob_cli::Command)]
+#[command(
+    verb = "rule show",
+    product = "crunk",
+    idempotent = true,
+    exits(ok, usage, internal)
+)]
+pub struct RuleShow {
+    id: String,
+}
+
+/// `RuleShow` flags.
+#[derive(Debug, Clone, clap::Args)]
+#[command(about = None, long_about = None)]
+struct ShowArgs {
+    #[arg(
+        required = true,
+        value_name = "ID",
+        help = "The rule id, such as TOKEN004"
+    )]
+    id: String,
+}
+
+impl Command for RuleShow {
+    type Data = RuleDoc;
+
+    fn configure(cmd: gob_cli::clap::Command) -> gob_cli::clap::Command {
+        gob_cli::augment::<ShowArgs>(cmd)
+    }
+
+    fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
+        let a = gob_cli::parse::<ShowArgs>(m)?;
+        Ok(Self { id: a.id })
+    }
+
+    fn run(&self, _ctx: &Context) -> Outcome<RuleDoc> {
+        let doc = rule_doc(&self.id).ok_or_else(|| {
+            CliError::Usage(format!(
+                "rule show: `{}` is not a crunk rule id (docs/reference/rules/README.md lists them)",
+                self.id
+            ))
+        })?;
+        tracing::info!(rule = %doc.id, "rule documentation shown");
+        let lines = rule_doc_lines(&doc);
+        Ok(Payload::new(doc).with_rendered(lines))
+    }
+}

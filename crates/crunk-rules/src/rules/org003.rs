@@ -49,8 +49,8 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Org003 {
                     &path,
                     line_offset(&sheet.source, selector.line),
                     format!(
-                        "class '{}' does not carry the component prefix '{component}'",
-                        selector.name
+                        "class '{name}' does not carry the component prefix '{component}': name it '{component}', '{component}__<element>' or '{component}--<modifier>' (BEM; for example '{component}__{name}'), or turn off [org] component_prefix",
+                        name = selector.name
                     ),
                 );
             }

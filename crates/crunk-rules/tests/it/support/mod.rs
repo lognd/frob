@@ -322,6 +322,18 @@ fn apply_figma_config(spec_text: &mut String, config: Option<&str>) {
     }
 }
 
+fn write_breakpoint_scenes(root: &Path) {
+    for width in [768, 1024] {
+        write(
+            root,
+            &format!("design/scenes/w{width}.scene.json"),
+            &format!(
+                "{{\"viewport\":{{\"width\":{width},\"height\":300}},\"root\":{{\"id\":\"root\",\"kind\":\"box\",\"style\":{{\"width\":{width},\"height\":300}}}}}}"
+            ),
+        );
+    }
+}
+
 fn build(
     mut spec_text: String,
     file: &str,
@@ -344,10 +356,7 @@ fn build(
     if config == Some("palette-indigo") {
         spec_text = spec_text.replace("accent = \"#2f6fed\"", "accent = \"#6366f1\"");
     }
-    if config == Some("breakpoints") {
-        spec_text.push_str(BREAKPOINTS_TABLE);
-    }
-    if matches!(config, Some("breakpoints-scenes")) {
+    if matches!(config, Some("breakpoints" | "breakpoints-scenes")) {
         spec_text.push_str(BREAKPOINTS_TABLE);
     }
     if config.is_some_and(|c| c.starts_with("review-")) {
@@ -359,6 +368,9 @@ fn build(
     }
     if let Some(kind) = config.and_then(|c| c.strip_prefix("game-")) {
         spec_text.push_str(&game_table(kind));
+    }
+    if config == Some("gamepad") {
+        spec_text.push_str(&game_table("gamepad"));
     }
     if std::iter::once(file)
         .chain(extra.iter().map(|(n, _)| *n))
@@ -396,15 +408,7 @@ fn build(
     }
     // frob:ticket 01M4CXRHCPXFBNQDX85QY70Q62
     if config == Some("breakpoints-scenes") {
-        for width in [768, 1024] {
-            write(
-                dir.path(),
-                &format!("design/scenes/w{width}.scene.json"),
-                &format!(
-                    "{{\"viewport\":{{\"width\":{width},\"height\":300}},\"root\":{{\"id\":\"root\",\"kind\":\"box\",\"style\":{{\"width\":{width},\"height\":300}}}}}}"
-                ),
-            );
-        }
+        write_breakpoint_scenes(dir.path());
     }
     write_content(dir.path(), config);
     let styles = ingest_tree(&spec, &Cache::null()).expect("ingest").styles;

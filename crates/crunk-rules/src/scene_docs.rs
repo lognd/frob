@@ -158,6 +158,13 @@ impl SceneDocFile {
         let file = self.path.rsplit('/').next().unwrap_or(&self.path);
         file.strip_suffix(SCENE_DOC_SUFFIX).unwrap_or(file)
     }
+
+    // frob:ticket 01M8MMBWYDB4VEVTWET7T6962H
+    /// Where a finding about the whole scene is anchored: its first element, so a `crunk:waive`
+    /// comment placed above the scene's markup covers it (offset 0 is the comment itself).
+    pub fn anchor(&self) -> usize {
+        self.doc.elements.first().map_or(0, |el| el.offset)
+    }
 }
 
 // frob:ticket 01M5HA924E3PTBVH6J8EBXP7XW
@@ -262,7 +269,11 @@ pub fn focus_findings<H: crate::CrunkHost + ?Sized, R: gob_rules::RuleDecl>(
         for i in kind.scenes(&atlas) {
             let path = &facts.files[i].path;
             tracing::debug!(path = %path, rule, "scene flagged");
-            out.fire_in(path, 0, kind.scene_message(&atlas.scenes[i].name));
+            out.fire_in(
+                path,
+                facts.files[i].anchor(),
+                kind.scene_message(&atlas.scenes[i].name),
+            );
         }
     }
 }
@@ -293,7 +304,7 @@ pub fn blind_arrival_findings<H: crate::CrunkHost + ?Sized, R: gob_rules::RuleDe
         tracing::debug!(path = %path, "GX004: flow enters a scene with nothing to select");
         out.fire_in(
             path,
-            0,
+            facts.files[i].anchor(),
             format!(
                 "scene '{}' is entered by a flow transition but has no focusable control: the pad arrives with no default selection; add an enabled control marked data-focus-default",
                 atlas.scenes[i].name

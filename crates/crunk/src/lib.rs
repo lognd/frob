@@ -229,6 +229,7 @@ impl Product for CrunkProduct {
             .register::<guidelines::Guidelines>()
             .register::<explain::Explain>()
             .register::<rule::RuleCatalog>()
+            .register::<rule::RuleShow>()
             .register::<preview::Preview>()
             .register::<diff::Diff>()
             .register::<render::Render>()

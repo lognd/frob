@@ -12,7 +12,7 @@ use indexmap::IndexMap;
 
 use crate::catalog::{
     CONTRAST_AA_FLOOR, DEFAULT_BASE_REQUIRED, RENDERER_IDS, Severity, TAILWIND_V3_BREAKPOINTS,
-    is_rule_id, rule_ids,
+    is_family, is_rule_id, rule_ids,
 };
 use crate::dynamic::Dyn;
 use crate::model::{
@@ -435,7 +435,7 @@ pub(crate) fn lint(raw: Option<&IndexMap<String, Dyn>>) -> Res<LintConfig> {
                 }
                 out.color_tolerance = v;
             }
-            id if is_rule_id(id) => {
+            id if is_rule_id(id) || is_family(id) => {
                 let severity = match value {
                     Dyn::Str(s) => Severity::parse(s),
                     _ => None,

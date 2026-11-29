@@ -334,6 +334,29 @@ fn lint_absent_defaults() {
     assert!((spec.lint.color_tolerance - 8.0).abs() < f64::EPSILON);
 }
 
+// frob:ticket 01M8MMBWYDB4VEVTWET7T6962H
+// frob:tests crates/crunk-spec/src/catalog.rs::is_rule_id
+// frob:tests crates/crunk-spec/src/catalog.rs::is_family
+// frob:tests crates/crunk-spec/src/model.rs::DesignSpec.severity
+#[test]
+fn lint_accepts_any_rule_id_and_any_family_prefix() {
+    let spec = ok(&swap(
+        "SPACE001 = \"warn\"",
+        "SPACE001 = \"warn\"\nGX002 = \"off\"\nGX = \"off\"\nCRAFT = \"warn\"\nTW = \"off\"",
+    ));
+    assert_eq!(spec.severity("GX002"), Severity::Off);
+    assert_eq!(spec.severity("GX004"), Severity::Off, "the family entry");
+    assert_eq!(spec.severity("CRAFT003"), Severity::Warn);
+    assert_eq!(spec.severity("TW005"), Severity::Off, "a catalog family");
+    assert_eq!(spec.severity("SPACE001"), Severity::Warn);
+    assert!(spec.lint_names("GX005") && !spec.lint_names("UX001"));
+    // An id that is no rule is still refused, with the nearest suggestion.
+    let e = err(&swap("SPACE001 = \"warn\"", "GX99 = \"off\""));
+    assert!(detail(&e).contains("unknown rule id"), "{}", detail(&e));
+    assert!(catalog::is_rule_id("GX002") && !catalog::is_rule_id("GX0002"));
+    assert!(catalog::is_family("GX") && !catalog::is_family("ZZ"));
+}
+
 #[test]
 fn org_values_and_defaults() {
     let spec = ok(&swap("class_case = \"kebab\"", "class_case = \"camel\""));

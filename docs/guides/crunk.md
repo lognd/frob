@@ -153,6 +153,11 @@ Rules are declared with `#[rule]` in `crunk-rules` (two files per rule, `src/rul
 waiver applies, the severity at the release gate) are `crunk_rules::family::FAMILIES`.
 
 - `[lint]` of `crunk.toml` sets a rule to `error`, `warn` or `off`; `off` drops the rule's findings.
+  A key is a rule id (`GX002 = "off"`) or a whole family (`GX = "off"`); a rule's own entry beats
+  its family's. `crunk explain GX002` (or `crunk rule show GX002`) prints the rule page.
+- The gamepad rules (GX002 to GX005) apply only to a project that declares a `[game]` table; a web
+  project gets no focus-graph findings. A flow transition names a screen (`cart`) and joins that
+  screen's state scenes (`cart.default`, `cart.empty`).
 - `crunk:waive RULE reason="why"` in a CSS, TSX or HTML comment suppresses that rule at the
   declaration it trails or precedes (an `accept` exception, counted in the report). A waiver with
   no reason (or a blank one) grants nothing and is WAIVE001; organisation (ORG), waiver, token and

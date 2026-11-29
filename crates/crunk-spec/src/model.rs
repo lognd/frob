@@ -317,11 +317,23 @@ impl DesignSpec {
         out
     }
 
-    /// The effective severity of `rule`: catalog default, overridden by `[lint]`.
+    /// True when `[lint]` names `rule` or its family (`GX = "off"`).
+    pub fn lint_names(&self, rule: &str) -> bool {
+        self.lint.rules.contains_key(rule)
+            || self
+                .lint
+                .rules
+                .contains_key(crate::catalog::family_of(rule))
+    }
+
+    /// The effective severity of `rule`: catalog default, overridden by `[lint]` (the rule's own
+    // frob:ticket 01M8MMBWYDB4VEVTWET7T6962H
+    /// entry first, else its family's: `GX = "off"`).
     pub fn severity(&self, rule: &str) -> Severity {
         self.lint
             .rules
             .get(rule)
+            .or_else(|| self.lint.rules.get(crate::catalog::family_of(rule)))
             .copied()
             .or_else(|| default_severity(rule))
             .unwrap_or(Severity::Error)

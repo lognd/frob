@@ -5,7 +5,7 @@
 use gob_rules::{Measured, Out, RepoRule, rule};
 
 use crate::host::{CrunkHost, content_subjects, missing_content_inputs};
-use crate::i18n::{PSEUDO_EXPANSION_PERCENT, expanded_chars};
+use crate::i18n::{PSEUDO_EXPANSION_PERCENT, expanded_chars, fitting_chars};
 
 /// A copy key that fits its budget in the source language but not once translated longer.
 #[derive(Debug, Clone, Copy, Default)]
@@ -41,8 +41,9 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for I18n001 {
                     continue;
                 }
                 let message = format!(
-                    "copy key '{}' is {len} characters, but a pseudo-locale ({PSEUDO_EXPANSION_PERCENT}% longer) makes it {expanded}, over its budget of {budget}",
+                    "copy key '{}' is {len} characters, but a pseudo-locale ({PSEUDO_EXPANSION_PERCENT}% longer) makes it {expanded}, over its budget of {budget}: set max_chars to at least {expanded} (1.{PSEUDO_EXPANSION_PERCENT} times the text length, rounded up) or shorten the text to at most {fits} characters",
                     key.id,
+                    fits = fitting_chars(budget),
                 );
                 tracing::debug!(path = %file.path, key = %key.id, len, expanded, budget, "I18N001: overflows when expanded");
                 out.fire_in(&file.path, file.offset_of_key(&key.id), message);

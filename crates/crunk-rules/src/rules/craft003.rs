@@ -56,8 +56,9 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Craft003 {
                     &file.path,
                     second,
                     format!(
-                        "{} elements carry `{MOMENT_ATTR}`: a scene has one moment, so keep it on \
-                         the element the eye should land on first",
+                        "{} elements carry `{MOMENT_ATTR}`: a scene has one moment, so keep the bare \
+                         attribute (`<div data-id=\"hero\" {MOMENT_ATTR}>`) on the one element the \
+                         eye should land on first and remove it from the others",
                         moments.len()
                     ),
                 );
@@ -68,7 +69,8 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Craft003 {
                     elements.first().map_or(0, |el| el.offset),
                     format!(
                         "a scene of {} elements declares no moment: mark the element the eye \
-                         should land on first with `{MOMENT_ATTR}`",
+                         should land on first with the bare attribute `{MOMENT_ATTR}` \
+                         (`<div data-id=\"hero\" {MOMENT_ATTR}>`)",
                         elements.len()
                     ),
                 );

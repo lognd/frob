@@ -10,7 +10,7 @@ use serde::Serialize;
 
 use crate::query::load;
 
-/// Explain a token (value, group, where defined, every use site and utilities) or a rule id with a tell list (each tell's date and source).
+/// Explain a rule id (its documentation page, plus each tell's date and source when it has a tell list) or, when the argument is not a rule id, a token (value, group, where defined, every use site and utilities).
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "explain",
@@ -30,6 +30,10 @@ pub struct ExplainData {
     /// For a rule id: each tell with its date and source (empty for a token).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tells: Vec<String>,
+    // frob:ticket 01M8MMBXAKHZJA9NEXXNXZZ1JN
+    /// For a rule id: the rule's documentation page (absent for a token).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rule: Option<crate::rule::RuleDoc>,
 }
 
 /// `Explain` flags.
@@ -38,9 +42,41 @@ pub struct ExplainData {
 struct ExplainArgs {
     #[arg(
         value_name = "NAME",
-        help = "The token name, with or without the leading --"
+        help = "A rule id (TOKEN004) or a token name, with or without the leading --"
     )]
     name: String,
+}
+
+impl Explain {
+    // frob:ticket 01M8MMBXAKHZJA9NEXXNXZZ1JN
+    /// The rule page of `doc`, plus its tell list when the project has one (best effort: a
+    /// project that does not load still gets the page).
+    fn explain_rule(ctx: &Context, doc: crate::rule::RuleDoc) -> Payload<ExplainData> {
+        let mut lines = crate::rule::rule_doc_lines(&doc);
+        let mut tells = Vec::new();
+        if crunk_spec::tells::has_list(&doc.id) {
+            let root = gob_product::workspace::locate_root(crate::PRODUCT, &ctx.cwd);
+            match crunk_spec::tells::TellList::load(&doc.id, &root) {
+                Ok(list) => {
+                    tells = list
+                        .tells
+                        .iter()
+                        .map(crunk_spec::tells::Tell::provenance)
+                        .collect();
+                    lines.push(String::new());
+                    lines.extend(list.provenance_lines());
+                }
+                Err(e) => tracing::debug!(rule = %doc.id, error = %e, "tell list not loaded"),
+            }
+        }
+        tracing::info!(rule = %doc.id, "explained rule");
+        Payload::new(ExplainData {
+            results: Vec::new(),
+            tells,
+            rule: Some(doc),
+        })
+        .with_rendered(lines)
+    }
 }
 
 impl Command for Explain {
@@ -56,6 +92,10 @@ impl Command for Explain {
     }
 
     fn run(&self, ctx: &Context) -> Outcome<ExplainData> {
+        // frob:ticket 01M8MMBXAKHZJA9NEXXNXZZ1JN
+        if let Some(doc) = crate::rule::rule_doc(&self.name) {
+            return Ok(Self::explain_rule(ctx, doc));
+        }
         let loaded = load("explain", ctx)?;
         if crunk_spec::tells::has_list(&self.name) {
             let list = crunk_spec::tells::TellList::load(&self.name, &loaded.spec.root)
@@ -69,6 +109,7 @@ impl Command for Explain {
             return Ok(Payload::new(ExplainData {
                 results: Vec::new(),
                 tells,
+                rule: None,
             })
             .with_rendered(list.provenance_lines()));
         }
@@ -96,6 +137,7 @@ impl Command for Explain {
         Ok(Payload::new(ExplainData {
             results: vec![row],
             tells: Vec::new(),
+            rule: None,
         })
         .with_rendered(lines))
     }
