@@ -4,9 +4,10 @@ title = "grimble: net.connect redesign: literal hosts, ** domain+subdomain, any 
 type = "bug"
 category = "todo"
 priority = "high"
+points = 5
 reporter = "lognd"
 created = "2026-11-29T18:46:42Z"
-updated = "2026-11-29T18:46:42Z"
+updated = "2026-11-29T19:03:15Z"
 labels = ["no-story"]
 +++
 
