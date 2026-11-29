@@ -4,9 +4,10 @@ title = "grimble: accept can void guards, be ownerless, reasonless and permanent
 type = "bug"
 category = "todo"
 priority = "critical"
+points = 5
 reporter = "lognd"
 created = "2026-11-29T18:46:39Z"
-updated = "2026-11-29T18:46:39Z"
+updated = "2026-11-29T19:03:13Z"
 labels = ["no-story"]
 +++
 
