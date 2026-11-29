@@ -1,0 +1,12 @@
+kind = "create"
+title = "evidence command provider allows git --no-index/--contents/--output/--ext-diff/--textconv reading arbitrary files into transcripts"
+type = "bug"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["no-story"]
+acceptance = ["Given git diff --no-index with an absolute path, when the provider runs, then it is denied."]
+body = "Deny these flags and absolute or .. path args; run git with GIT_CONFIG_NOSYSTEM and diff.external empty. No story: security hardening found by the 2026-11 re-audit."
+at = "2026-11-29T22:52:26Z"
+actor = "lognd"
+rev = 1
