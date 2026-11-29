@@ -84,6 +84,8 @@ pub struct Ledger {
     pub attesters: Vec<String>,
     /// The ledger file is gone though git history shows it existed.
     pub removed: bool,
+    /// The ledger is unreadable, or required by `[grimble] require_ledger` yet absent: the reason, reported by CAP005.
+    pub problem: Option<String>,
 }
 
 /// Why the ledger cannot be read.
@@ -201,6 +203,16 @@ pub fn attesters(root: &Path) -> Vec<String> {
         .and_then(|t| t.parse::<toml::Table>().ok())
         .and_then(|t| str_list(t.get("evidence")?.get("attesters")))
         .unwrap_or_default()
+}
+
+// frob:ticket 01M8MRTD3NZ9QTVDC2GESFQA1G
+/// `[grimble] require_ledger` of `<root>/grimble.toml`: a persistent marker that the ledger must exist.
+pub fn require_ledger(root: &Path) -> bool {
+    std::fs::read_to_string(root.join("grimble.toml"))
+        .ok()
+        .and_then(|t| t.parse::<toml::Table>().ok())
+        .and_then(|t| t.get("grimble")?.get("require_ledger")?.as_bool())
+        .unwrap_or(false)
 }
 
 /// How a pending grant differs from what was approved.
@@ -458,6 +470,15 @@ pub fn evaluate(cx: &Cx<'_>, out: &mut Output) {
             format!(
                 "`{LEDGER_FILE}` existed in git history but is gone; restore it or re-approve every grant with `grimble ack --grants --reason \"...\"`"
             ),
+            "cap/ledger",
+            None,
+        );
+    }
+    if let Some(problem) = &ledger.problem {
+        out.fire(
+            "CAP005",
+            Severity::Error,
+            problem.clone(),
             "cap/ledger",
             None,
         );
