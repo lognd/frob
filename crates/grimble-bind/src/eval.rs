@@ -409,10 +409,20 @@ fn sys003(cx: &Cx<'_>, out: &mut Output) {
                 .iter()
                 .map(|(n, s)| format!("{n} {:?}", s.components()))
                 .collect();
+            let message = if m.directive_outside {
+                let owner = if sel.is_empty() {
+                    "no node owns it".to_owned()
+                } else {
+                    format!("the selectors name {}", sel.join(", "))
+                };
+                format!("directive-selector: a directive names `{x}` for `{sym}` but no `owns` selector of `{x}` reaches it, so the directive is ignored and the selector owner stands ({owner}); add the selector to the model instead")
+            } else {
+                format!("directive-selector: a directive makes `{x}` own `{sym}` but the most specific selectors name {}; the owner stays `{x}`", sel.join(", "))
+            };
             out.fire(
                 "SYS003",
                 Severity::Error,
-                format!("directive-selector: a directive makes `{x}` own `{sym}` but the most specific selectors name {}; the owner stays `{x}`", sel.join(", ")),
+                message,
                 sym,
                 cx.rel.dir_owns.get(sym).and_then(|d| d.first()).map(|d| (d.file.as_str(), d.range)),
             );

@@ -1147,8 +1147,12 @@ order is total on selectors, so the winner never depends on a tool.
 
 Then, for identity u:
 
-1. If a `grimble:binds` directive binds u to an entity (8.2), that is the
-   owner, status Must, and nothing below is consulted (10.3).
+1. If a `grimble:binds` directive binds u to an entity (8.2) and one of that
+   entity's own `owns` selectors reaches u, that is the owner, status Must,
+   and nothing below is consulted (10.3). A directive naming a node whose
+   selectors do not reach u is ignored: SYS003 fires as an Error and the
+   selector owner stands, so a code comment can never enrol code into a
+   node's grants.
 2. Else let C be the nodes with an `owns` selector that matches u, with
    specificity and status. The owner is the node whose maximal
    specificity is highest. If two nodes tie at the highest specificity
@@ -1283,7 +1287,7 @@ or an `attr` node and every downstream query (`attachments`,
 | `frob:ticket ULID` | entity or clause | the work item that changed this hunk; REF check by frob from the JSON |
 | `frob:todo ULID` | entity or clause | deferred work marker |
 | `frob:invariant`, `frob:decision`, `frob:deprecated`, `frob:until` | entity or clause | as in docs/design/shared/code-model.md section 4, bound to a unit |
-| `grimble:binds SYMREF [via="manual"]` | entity (node, flow end, contract, claim, vmodel) | explicit binding, source rank 1 of 10.3: the entity is bound to the identity SYMREF at Must. For a node it adds SYMREF to the node's ownership regardless of `owns`; on a flow it is accepted before a `producer`, `consumer` or `contract` clause to bind that end |
+| `grimble:binds SYMREF [via="manual"]` | entity (node, flow end, contract, claim, vmodel) | explicit binding, source rank 1 of 10.3: the entity is bound to the identity SYMREF at Must. For a node it is honoured only for units the node's own `owns` selectors already reach (otherwise SYS003 and the selector owner stands); on a flow it is accepted before a `producer`, `consumer` or `contract` clause to bind that end |
 | `frob:tests SYMREF` | any entity that accepts `verified_by` | reverse evidence binding: the target entity's evidence includes this test (normally written in test code, 8.3) |
 | claim verbs `grimble:effects`, `grimble:core`, `grimble:shell`, `grimble:calls` (D120; the dropped spellings are DSL003 findings, not claims) | entity | parsed and bound (a `unit` is a legal target); the NEAT rules answer NotApplicable on `grmb` units (no effects), so they never produce findings here; reserved so a future claim about a model entity has a place (19, question 9) |
 | `grimble:accept`, `grimble:defer`, `grimble:hotfix` | none | MDL013: use the clause (section 7) |

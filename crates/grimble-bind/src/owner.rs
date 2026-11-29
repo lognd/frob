@@ -39,6 +39,9 @@ pub struct Merged {
     pub directive_directive: Option<BTreeSet<EntityName>>,
     /// A directive's node is not in the top Must set of the selectors (SYS003 `directive-selector`).
     pub directive_selector: Option<(EntityName, Vec<(EntityName, Specificity)>)>,
+    /// The directive's node has no selector reaching the unit, so the directive is ignored and
+    /// the selector owner stands (SYS003 `directive-selector`; audit 16 F1).
+    pub directive_outside: bool,
     /// A tie among selectors that no directive resolved (SYS002).
     pub tie: Option<Tie>,
 }
@@ -162,6 +165,7 @@ pub fn merge(ownership: &Ownership, rank1: &BTreeSet<EntityName>) -> Merged {
         hidden: ownership.hidden,
         directive_directive: None,
         directive_selector: None,
+        directive_outside: false,
         tie: None,
     };
     match rank1.len() {
@@ -200,11 +204,18 @@ pub fn merge(ownership: &Ownership, rank1: &BTreeSet<EntityName>) -> Merged {
                 .cloned()
                 .unwrap_or_else(|| unreachable!("len is 1"));
             let top = top_must(&ownership.candidates);
-            if !top.is_empty() && !top.iter().any(|(n, _)| *n == x) {
+            // A directive only chooses among nodes whose own selectors already reach the
+            // unit (a tie-break); it never enrols a unit into a node that does not select it.
+            let inside = ownership.candidates.iter().any(|c| c.entity == x);
+            if !inside || (!top.is_empty() && !top.iter().any(|(n, _)| *n == x)) {
                 m.directive_selector = Some((x.clone(), top));
             }
-            m.owner = Owner::Must(x);
-            m.maybe_foreign = false;
+            if inside {
+                m.owner = Owner::Must(x);
+                m.maybe_foreign = false;
+            } else {
+                m.directive_outside = true;
+            }
         }
         _ => {
             m.directive_directive = Some(rank1.clone());
@@ -444,8 +455,13 @@ mod tests {
     #[test]
     fn a_directive_against_a_may_selector_is_no_conflict() {
         let o = resolve_owner(vec![cand("a", BROAD, MatchStatus::May)], false);
-        let m = merge(&o, &BTreeSet::from(["b".into()]));
-        assert_eq!(m.owner, Owner::Must("b".into()));
+        let m = merge(&o, &BTreeSet::from(["a".into()]));
+        assert_eq!(m.owner, Owner::Must("a".into()));
         assert!(m.directive_selector.is_none() && m.directive_directive.is_none());
+        // frob:ticket 01M8MA2WPCK7061N01GGF4Y9D7
+        // A directive naming a node whose selectors do not reach the unit is ignored.
+        let m = merge(&o, &BTreeSet::from(["b".into()]));
+        assert_eq!(m.owner, Owner::May(BTreeSet::from(["a".into()])));
+        assert!(m.directive_outside);
     }
 }
