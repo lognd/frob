@@ -11,7 +11,7 @@ use std::path::Path;
 use gob_walk::{FileEntry, Glob};
 use grimble_model::ModelFiles;
 
-use crate::config::{GrimbleTable, PRODUCT};
+use crate::config::{GrimbleTable, PRODUCT, RuleOverrides};
 
 /// The sentences for every way the run's policy is weaker than the model, in a stable order.
 #[must_use]
@@ -19,6 +19,7 @@ pub fn collect(
     root: &Path,
     model: &ModelFiles,
     table: &GrimbleTable,
+    overrides: &RuleOverrides,
     walked: &[FileEntry],
 ) -> Vec<String> {
     let mut out = Vec::new();
@@ -41,6 +42,19 @@ pub fn collect(
                 ));
             }
         }
+    }
+    // frob:ticket 01M8MRTDGQ0B11WWQ45XJB9SY4
+    for id in &overrides.off {
+        out.push(format!(
+            "`[rules.{id}] severity = \"off\"` switches {id} off"
+        ));
+    }
+    if table.accept_max_days > u64::from(grimble_model::check::DEFAULT_ACCEPT_MAX_DAYS) {
+        out.push(format!(
+            "`[grimble] accept_max_days = {}` lets an `accept` run longer than the default {} days",
+            table.accept_max_days,
+            grimble_model::check::DEFAULT_ACCEPT_MAX_DAYS
+        ));
     }
     out.extend(excluded_owned(root, model, walked));
     tracing::info!(count = out.len(), "policy weakened outside the model");
@@ -121,7 +135,16 @@ mod tests {
     #[test]
     fn a_default_config_weakens_nothing() {
         let (dir, model, table, walked) = repo("");
-        assert!(collect(dir.path(), &model, &table, &walked).is_empty());
+        assert!(
+            collect(
+                dir.path(),
+                &model,
+                &table,
+                &RuleOverrides::default(),
+                &walked
+            )
+            .is_empty()
+        );
     }
 
     // frob:ticket 01M8MA2ZJGJEFR9XCXJD2HPPJ0
@@ -131,10 +154,41 @@ mod tests {
     fn a_packs_severity_demotion_is_listed() {
         let (dir, model, table, walked) =
             repo("[packs.severity.\"env.read\"]\nCAP001 = \"warn\"\n");
-        let got = collect(dir.path(), &model, &table, &walked);
+        let got = collect(
+            dir.path(),
+            &model,
+            &table,
+            &RuleOverrides::default(),
+            &walked,
+        );
         assert_eq!(got.len(), 1, "{got:?}");
         assert!(
             got[0].contains("CAP001") && got[0].contains("env.read"),
+            "{got:?}"
+        );
+    }
+
+    // frob:ticket 01M8MA2ZJGJEFR9XCXJD2HPPJ0
+    // frob:tests crates/grimble-check/src/weaken.rs::collect
+    /// A rule switched off and an `accept_max_days` above the default are listed.
+    #[test]
+    fn an_off_rule_and_a_long_accept_horizon_are_listed() {
+        let (dir, model, table, walked) = repo(
+            "[grimble]
+accept_max_days = 400
+",
+        );
+        let off = RuleOverrides::parse(
+            "[rules.NEAT001]
+severity = \"off\"
+",
+            Path::new("grimble.toml"),
+        )
+        .unwrap();
+        let got = collect(dir.path(), &model, &table, &off, &walked);
+        assert!(got.iter().any(|g| g.contains("NEAT001")), "{got:?}");
+        assert!(
+            got.iter().any(|g| g.contains("accept_max_days = 400")),
             "{got:?}"
         );
     }
@@ -145,7 +199,13 @@ mod tests {
     #[test]
     fn a_selected_profile_is_listed() {
         let (dir, model, table, walked) = repo("[grimble]\nprofile = \"test\"\n");
-        let got = collect(dir.path(), &model, &table, &walked);
+        let got = collect(
+            dir.path(),
+            &model,
+            &table,
+            &RuleOverrides::default(),
+            &walked,
+        );
         assert!(got.iter().any(|g| g.contains("profile `test`")), "{got:?}");
     }
 
@@ -155,9 +215,24 @@ mod tests {
     #[test]
     fn an_exclude_hitting_owned_files_is_listed() {
         let (dir, model, table, walked) = repo("[check]\nexclude = [\"src/\"]\n");
-        let got = collect(dir.path(), &model, &table, &walked);
+        let got = collect(
+            dir.path(),
+            &model,
+            &table,
+            &RuleOverrides::default(),
+            &walked,
+        );
         assert!(got.iter().any(|g| g.contains("src/a.py")), "{got:?}");
         let (dir, model, table, walked) = repo("[check]\nexclude = [\"docs/\"]\n");
-        assert!(collect(dir.path(), &model, &table, &walked).is_empty());
+        assert!(
+            collect(
+                dir.path(),
+                &model,
+                &table,
+                &RuleOverrides::default(),
+                &walked
+            )
+            .is_empty()
+        );
     }
 }

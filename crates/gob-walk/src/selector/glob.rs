@@ -50,15 +50,33 @@ enum Seg {
     Pat(Vec<Tok>),
 }
 
+// frob:ticket 01M8MRTECG4TP0400D35KKSXX1
+/// Matches one segment in `O(toks * text)`: a table of the text positions reachable after each
+/// token, so a pattern with many stars cannot backtrack exponentially.
 fn seg_match(toks: &[Tok], text: &[char]) -> bool {
-    match toks.split_first() {
-        None => text.is_empty(),
-        Some((Tok::Star, rest)) => (0..=text.len()).any(|k| seg_match(rest, &text[k..])),
-        Some((t, rest)) => {
-            text.first().is_some_and(|&c| t.accepts(c)) && seg_match(rest, &text[1..])
+    let mut at = vec![false; text.len() + 1];
+    at[0] = true;
+    for t in toks {
+        let mut next = vec![false; text.len() + 1];
+        if *t == Tok::Star {
+            let mut open = false;
+            for (k, slot) in next.iter_mut().enumerate() {
+                open |= at[k];
+                *slot = open;
+            }
+        } else {
+            for (k, &c) in text.iter().enumerate() {
+                next[k + 1] = at[k] && t.accepts(c);
+            }
         }
+        at = next;
     }
+    at[text.len()]
 }
+
+// frob:ticket 01M8MRTECG4TP0400D35KKSXX1
+/// The most alternatives one glob's `{a,b}` groups may expand to.
+pub const MAX_BRACE_EXPANSION: usize = 256;
 
 fn segs_match(pat: &[Seg], segs: &[&str]) -> bool {
     match pat.split_first() {
@@ -140,9 +158,11 @@ fn check_braces(s: &str) -> Result<(), GlobError> {
 }
 
 /// Expands `{a,b}` alternation (nesting allowed); the input is brace-balanced.
-fn expand(s: &str) -> Vec<String> {
+///
+/// `None` when the alternatives would exceed [`MAX_BRACE_EXPANSION`].
+fn expand(s: &str) -> Option<Vec<String>> {
     let Some(a) = s.find('{') else {
-        return vec![s.to_owned()];
+        return Some(vec![s.to_owned()]);
     };
     let mut depth = 0usize;
     let mut close = a;
@@ -165,9 +185,12 @@ fn expand(s: &str) -> Vec<String> {
     let (prefix, suffix) = (&s[..a], &s[close + 1..]);
     let mut out = Vec::new();
     for w in cuts.windows(2) {
-        out.extend(expand(&format!("{prefix}{}{suffix}", &s[w[0] + 1..w[1]])));
+        out.extend(expand(&format!("{prefix}{}{suffix}", &s[w[0] + 1..w[1]]))?);
+        if out.len() > MAX_BRACE_EXPANSION {
+            return None;
+        }
     }
-    out
+    Some(out)
 }
 
 /// Splits on `/` outside braces.
@@ -263,7 +286,13 @@ impl Glob {
             off += seg.len() + 1;
         }
         let mut alts = Vec::new();
-        for alt in expand(body) {
+        let Some(expanded) = expand(body) else {
+            return err(
+                0,
+                &format!("brace alternation expands to more than {MAX_BRACE_EXPANSION} patterns"),
+            );
+        };
+        for alt in expanded {
             let mut segs = Vec::new();
             for s in alt.split('/') {
                 segs.push(if s == "**" {
@@ -418,6 +447,29 @@ mod tests {
             ("src/lib.rs", "src/lib.rs", true),
             ("src/lib.rs", "src/lib.rs.bak", false),
         ]
+    }
+
+    // frob:tests crates/gob-walk/src/selector/glob.rs::Glob::parse
+    /// Nested alternation past the cap is a `GlobError`, not an allocation blow-up.
+    #[test]
+    fn brace_expansion_is_capped() {
+        let ok = format!("{}x", "{a,b}".repeat(8));
+        assert!(Glob::parse(&ok).is_ok(), "256 alternatives are allowed");
+        let big = format!("{}x", "{a,b}".repeat(9));
+        let err = Glob::parse(&big).expect_err("512 alternatives are refused");
+        assert!(err.message.contains("256"), "{}", err.message);
+        let wide = format!("{{{}}}", ["a"; 300].join(","));
+        assert!(Glob::parse(&wide).is_err());
+    }
+
+    // frob:tests crates/gob-walk/src/selector/glob.rs::Glob::matches_path
+    /// A star-heavy pattern against a long near-miss finishes at once.
+    #[test]
+    fn many_stars_do_not_backtrack() {
+        let g = Glob::parse("*a*a*a*a*a*a*a*a*a*a*b").unwrap();
+        let text = "a".repeat(60);
+        assert!(!g.matches_path(&text));
+        assert!(g.matches_path(&format!("{text}b")));
     }
 
     #[test]

@@ -204,25 +204,43 @@ fn ledger_in_head(root: &Path) -> bool {
 }
 
 /// The grant approvals ledger and attesters of `root`; `None` when there is no ledger or it is unreadable (logged).
+// frob:ticket 01M8MRTD3NZ9QTVDC2GESFQA1G
 fn read_grant_ledger(root: &Path) -> Option<grant_ack::Ledger> {
+    let ledger = |removed: bool, problem: Option<String>| grant_ack::Ledger {
+        approvals: Vec::new(),
+        attesters: grant_ack::attesters(root),
+        removed,
+        problem,
+    };
     match grant_ack::load(root) {
         Ok(Some(approvals)) => Some(grant_ack::Ledger {
             approvals,
-            attesters: grant_ack::attesters(root),
-            removed: false,
+            ..ledger(false, None)
         }),
         Ok(None) if ledger_in_head(root) => {
             tracing::warn!("grant ledger was deleted after it existed; CAP005 reports it");
-            Some(grant_ack::Ledger {
-                approvals: Vec::new(),
-                attesters: grant_ack::attesters(root),
-                removed: true,
-            })
+            Some(ledger(true, None))
+        }
+        Ok(None) if grant_ack::require_ledger(root) => {
+            tracing::warn!("grant ledger is required but absent; CAP005 reports it");
+            Some(ledger(
+                false,
+                Some(format!(
+                    "`{}` is absent but `[grimble] require_ledger = true`; restore it or approve every grant with `grimble ack --grants --reason \"...\"`",
+                    grant_ack::LEDGER_FILE
+                )),
+            ))
         }
         Ok(None) => None,
         Err(err) => {
-            tracing::error!(%err, "grant ledger is unreadable; CAP005 cannot run");
-            None
+            tracing::error!(%err, "grant ledger is unreadable; CAP005 reports it");
+            Some(ledger(
+                false,
+                Some(format!(
+                    "`{}` cannot be used, so no grant is approved: {err}",
+                    grant_ack::LEDGER_FILE
+                )),
+            ))
         }
     }
 }
@@ -238,6 +256,7 @@ fn grants_state(
         approvals: Vec::new(),
         attesters: grant_ack::attesters(root),
         removed: false,
+        problem: None,
     });
     grant_ack::state(model, &code.walk, &ledger)
 }

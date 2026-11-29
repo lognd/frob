@@ -266,6 +266,9 @@ pub struct GrimbleTable {
     // frob:ticket 01M8MA2XQW5MY4JRABF39CKVKD
     #[config(default = 90_u64)]
     pub accept_max_days: u64,
+    /// The grant approvals ledger `grimble.grants.toml` must exist: when true its absence (deleted, never committed) is a CAP005 Error on every run, not only the run after the deletion.
+    #[config(default = false)]
+    pub require_ledger: bool,
     /// The active grant profile (`test`, `prod` or a build profile name) every `profile=` grant is judged against; empty judges each use as `prod`, or as `test` when its owner node is declared `kind test`. Selecting a profile here is reported on every run as policy weakened outside the model.
     // frob:ticket 01M6QD4EKJ72F7J6CGQ9AK1STA
     #[config(default = String::new())]
@@ -400,6 +403,16 @@ impl RuleOverrides {
                         "`{id}.severity` = `off` is refused: a capability rule cannot be lowered below Error by config; narrow the grant in the model instead"
                     )));
                 }
+                // frob:ticket 01M8MRTDGQ0B11WWQ45XJB9SY4
+                "off"
+                    if grimble_model::check::GUARD_RULES
+                        .iter()
+                        .any(|(r, _)| r == id) =>
+                {
+                    return Err(invalid(format!(
+                        "`{id}.severity` = `off` is refused: `{id}` is a guard rule that polices the policy itself and cannot be switched off by config"
+                    )));
+                }
                 "off" => {
                     tracing::debug!(rule = %id, "rule switched off");
                     out.off.insert(id.clone());
@@ -477,6 +490,29 @@ severity = \"off\"
             parse(
                 "[rules.CAP001]
 severity = \"error\"
+"
+            )
+            .is_ok()
+        );
+    }
+
+    // frob:tests RuleOverrides.parse
+    /// Every guard rule refuses `off`; an ordinary rule still takes it.
+    #[test]
+    fn a_guard_rule_cannot_be_switched_off() {
+        for (id, _) in grimble_model::check::GUARD_RULES {
+            let err = parse(&format!(
+                "[rules.{id}]
+severity = \"off\"
+"
+            ))
+            .expect_err("refused");
+            assert!(err.to_string().contains(id), "{err}");
+        }
+        assert!(
+            parse(
+                "[rules.NEAT001]
+severity = \"off\"
 "
             )
             .is_ok()

@@ -31,6 +31,7 @@ mod edges;
 mod grant_ack;
 mod grants;
 mod identical_files_owned;
+mod ledger_guard;
 mod outcome;
 mod outcome_wiring;
 mod plan006;

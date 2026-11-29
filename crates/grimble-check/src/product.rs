@@ -1236,7 +1236,8 @@ impl Product for Grimble {
         let model = read_models(&cx.core.root, &cx.core.entries, &table, &mut |p| {
             cx.core.bytes(p)
         });
-        let weakened = crate::weaken::collect(&cx.core.root, &model, &table, &cx.core.entries);
+        let weakened =
+            crate::weaken::collect(&cx.core.root, &model, &table, &overrides, &cx.core.entries);
         let started = std::time::Instant::now();
         let view = Arc::new(ModelView::build(&model));
         cx.timing.push("model", started.elapsed(), true);

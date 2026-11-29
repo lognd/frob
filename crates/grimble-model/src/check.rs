@@ -236,6 +236,15 @@ fn day_number(date: &str) -> Option<i64> {
     Some(era * 146_097 + doe - 719_468)
 }
 
+// frob:ticket 01M8MRTCNNMQX8XJKW2JPWCPHW
+/// True when the `owns` selector text names a test path (a segment or file stem with a test word).
+fn owns_test_code(text: &str) -> bool {
+    let low = text.to_ascii_lowercase();
+    ["test", "spec", "fixture", "e2e", "mock"]
+        .iter()
+        .any(|w| low.contains(w))
+}
+
 /// True when `owner=` names an owner: a plain identifier (`lognd`, `team-sec`) or an email address.
 fn owner_ok(v: &Value) -> bool {
     let text = match v {
@@ -1428,6 +1437,27 @@ impl<'a> Checker<'a> {
                         anchor,
                     );
                 }
+                // `kind test` selects the `test` grant profile for everything the node owns, so it
+                // may own only test code: a production glob here would widen every `profile=test` grant.
+                if i.text == "test" {
+                    for c in &e.clauses {
+                        if let ClauseKind::Owns(sel) = &c.kind
+                            && !owns_test_code(&sel.text)
+                        {
+                            self.raise(
+                                "MDL008",
+                                Some(Severity::Error),
+                                rec.file,
+                                sel.span,
+                                format!(
+                                    "`kind test` node owns {}, which names no test path (`test`, `tests`, `spec`, `fixtures`, `e2e`); the `test` profile would widen grants over production code",
+                                    sel.text
+                                ),
+                                anchor,
+                            );
+                        }
+                    }
+                }
                 let has_pack = self
                     .idx
                     .entities
@@ -1797,9 +1827,14 @@ impl<'a> Checker<'a> {
             crate::ast::ExcKind::Defer => (vec!["ticket", "because"], vec!["until"]),
             crate::ast::ExcKind::Hotfix => (vec!["ticket", "because"], vec![]),
         };
+        // frob:ticket 01M8MRTCNNMQX8XJKW2JPWCPHW
         if is_cap_exception_rule(&x.rule.text) {
             // A capability exception names the atom it covers and expires.
             required.push("atom");
+            // defer and hotfix silence a CAP atom too, so they carry an owner and the same horizon.
+            if !required.contains(&"owner") {
+                required.push("owner");
+            }
             if !required.contains(&"until") {
                 required.push("until");
             }
@@ -1831,8 +1866,22 @@ impl<'a> Checker<'a> {
                 );
             }
         }
+        // frob:ticket 01M8MRTCNNMQX8XJKW2JPWCPHW
+        let mut seen: Vec<&str> = Vec::new();
         for a in &x.attrs {
             let k = a.key.text.as_str();
+            if seen.contains(&k) {
+                self.raise(
+                    "MDL013",
+                    None,
+                    file,
+                    a.key.span,
+                    format!("`{k}=` is written twice in one `{}`", x.kind.keyword()),
+                    anchor,
+                );
+                continue;
+            }
+            seen.push(k);
             if !required.contains(&k) && !optional.contains(&k) {
                 self.raise(
                     "MDL013",
@@ -1864,7 +1913,7 @@ impl<'a> Checker<'a> {
             }
         }
         // frob:ticket 01M8MA2XQW5MY4JRABF39CKVKD
-        if x.kind == crate::ast::ExcKind::Accept
+        if (x.kind == crate::ast::ExcKind::Accept || is_cap_exception_rule(&x.rule.text))
             && let Some((today, max)) = &self.input.accept_horizon
             && let Some(a) = x.attrs.iter().find(|a| a.key.text == "until")
             && let Value::Date(d) = &a.value.value
@@ -1877,8 +1926,9 @@ impl<'a> Checker<'a> {
                 file,
                 a.value.span,
                 format!(
-                    "`until={d}` is {} days out; an accept runs at most {max} days (`[grimble] accept_max_days`); renew it when it lapses",
-                    u - t
+                    "`until={d}` is {} days out; a `{}` runs at most {max} days (`[grimble] accept_max_days`); renew it when it lapses",
+                    u - t,
+                    x.kind.keyword()
                 ),
                 anchor,
             );

@@ -2937,10 +2937,15 @@ fn env_name(rest: &str) -> &str {
     &rest[..end]
 }
 
+// frob:ticket 01M8MRTDYYF173MYP80QG525HZ
+/// Fragments beyond the shared redaction list that mark an environment variable as secret-class.
+const EXTRA_SECRET_FRAGMENTS: [&str; 6] = ["AUTH", "COOKIE", "SESSION", "PASS", "PWD", "BEARER"];
+
 fn env_secret_name(name: &str) -> bool {
     let up = name.to_ascii_uppercase();
     gob_log::SECRET_NAME_FRAGMENTS
         .iter()
+        .chain(EXTRA_SECRET_FRAGMENTS.iter())
         .any(|f| up.contains(f))
 }
 
@@ -3113,11 +3118,14 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                 match observed {
                     Some(obs) if must && us.iter().all(|u| u.certain) => {
                         let anchor = format!("cap/{}/{atom}", e.anchor);
-                        push_flagged(out, e, atom, deny_cell(level_of(cx, atom)));
+                        // frob:ticket 01M8MRTDYYF173MYP80QG525HZ
+                        // A literal argument outside the grant is a decided violation of the
+                        // narrowing the author wrote: an atom row's `warn` never softens it.
+                        push_flagged(out, e, atom, deny_cell(Level::Error));
                         deny(
                             out,
                             low,
-                            level_of(cx, atom),
+                            Level::Error,
                             format!(
                                 "`{}` uses `{atom}` with argument {obs:?}, outside every granted argument ({allowed}) ({} use(s)): {}{}",
                                 e.anchor,

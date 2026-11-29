@@ -1070,7 +1070,7 @@ through the imported ticket aliases (~KP5659Y). An alias unknown to the
 ledger is DSL002 and the defer does not suppress. For design-first
 selectors (MDL005, code not yet written) use an expiring accept,
 `accept RULE ... because="..." until=DATE`, which needs no ULID and goes
-live again at the date; see grimble/grmb-spec.md section 7.1.
+live again at the date; see grimble/grmb-spec.md section 7.4.
 
 frob also writes an `exception` event on the ticket a `defer` or
 `hotfix` names, so the ticket page shows what is parked on it, and a
