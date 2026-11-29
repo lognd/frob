@@ -246,12 +246,21 @@ pub fn classify_failure(text: &str) -> ProbeClass {
     }
 }
 
+/// `main` for both `main` and `refs/heads/main`: the one place the branch prefix is stripped.
+// frob:ticket 01M8M95D6FDNEEJ47NSWFA2508
+fn short_branch(name: &str) -> &str {
+    name.strip_prefix("refs/heads/").unwrap_or(name)
+}
+
 /// The ls-remote patterns of one probe: `HEAD`, the base, the ledger branch (orphan mode) and ticket/parked branches.
 #[must_use]
 pub fn probe_patterns(base: &str, ledger_branch: Option<&str>) -> Vec<String> {
-    let mut v = vec!["HEAD".to_owned(), format!("refs/heads/{base}")];
+    let mut v = vec![
+        "HEAD".to_owned(),
+        format!("refs/heads/{}", short_branch(base)),
+    ];
     if let Some(b) = ledger_branch {
-        v.push(format!("refs/heads/{b}"));
+        v.push(format!("refs/heads/{}", short_branch(b)));
     }
     v.push("refs/heads/ticket/*".to_owned());
     v.push("refs/heads/parked/*".to_owned());
@@ -306,6 +315,8 @@ pub fn probe(
     now: i64,
     mode: ProbeMode,
 ) -> Result<ProbeReport, GitError> {
+    // frob:ticket 01M8M95D6FDNEEJ47NSWFA2508
+    let base = short_branch(base);
     let common = repo.common_dir().to_path_buf();
     let mut state = RefreshState::load(&common);
     if repo.remote_url(&cfg.remote).is_none() {
@@ -576,6 +587,24 @@ mod tests {
         );
         let r = probe(&repo, &cfg, "main", None, 1030, ProbeMode::Force).expect("probe");
         assert_eq!(r.outcome, ProbeOutcome::Probed { changed: true });
+    }
+
+    // frob:ticket 01M8M95D6FDNEEJ47NSWFA2508
+    // frob:tests crates/frob-ledger/src/refresh.rs::probe
+    #[test]
+    fn a_full_ref_base_is_stripped_once_and_probes_ok() {
+        assert_eq!(
+            probe_patterns("refs/heads/main", Some("refs/heads/frob-tickets")),
+            probe_patterns("main", Some("frob-tickets")),
+        );
+        for (i, base) in ["refs/heads/main", "main"].into_iter().enumerate() {
+            let (_t, clone) = clone_with_origin();
+            let repo = Repo::discover(&clone).expect("repo");
+            let r = probe(&repo, &SyncTable::default(), base, None, 1000 + i as i64, ProbeMode::Force)
+                .expect("probe");
+            assert_eq!(r.state.class, ProbeClass::Ok, "base {base}: {}", r.state.detail);
+            assert_eq!(r.state.base, "main");
+        }
     }
 
     #[test]
