@@ -830,13 +830,13 @@ fails the test. Every workspace crate must appear here exactly once.
 | Layer | Name | Crates |
 |---|---|---|
 | 0 | foundation | gob-path, gob-term |
-| 1 | base | crunk-values, frob-present, gob-caps, gob-fs, gob-log, gob-macros, gob-text, gob-time |
+| 1 | base | crunk-values, frob-present, gob-caps, gob-fs, gob-log, gob-macros, gob-serve, gob-text, gob-time |
 | 2 | io | gob-exec, gob-languages, gob-lock, gob-walk |
 | 3 | repo | gob-git, gob-trust |
 | 4 | model | gob-cache, gob-ir |
 | 5 | rules | gob-pattern, gob-rules, gob-symbols |
 | 6 | config | crunk-scene, gob-config, gob-diagnostics, gob-fix, gob-frameworks, gob-plan |
-| 7 | pipeline | crunk-layout, frob-doc, gob-check, gob-cli, gob-directives, gob-mdtest, gob-packs, gob-serve, gob-testsupport |
+| 7 | pipeline | crunk-layout, frob-doc, gob-check, gob-cli, gob-directives, gob-mdtest, gob-packs, gob-testsupport |
 | 8 | product base | crunk-spec, crunk-tailwind, frob-ack, frob-ledger, gob-product, grimble-capabilities, grimble-lints, grimble-model, grimble-verdict |
 | 9 | product core | crunk-gallery, crunk-ingest, crunk-tokens, frob-lease, frob-mirror, frob-pm, grimble-bind, grimble-vet |
 | 10 | product mid | crunk-query, crunk-rules, frob-metrics, frob-release, frob-worktree, grimble-arch |

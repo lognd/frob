@@ -33,7 +33,19 @@ fn scene_findings(rule: &str, screens: &[&str], edges: &[(&str, &str)]) -> Vec<S
     write(
         dir.path(),
         "crunk.toml",
-        crunk_spec::presets::preset("default").expect("default preset"),
+        &format!(
+            "{}
+[game]
+coverage = []
+
+[[game.profile]]
+id = \"tv\"
+kind = \"console\"
+width = 1920
+height = 1080
+",
+            crunk_spec::presets::preset("default").expect("default preset")
+        ),
     );
     for screen in screens {
         write(
