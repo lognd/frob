@@ -1,0 +1,12 @@
+kind = "create"
+title = "tool-trust user-store grants are per program digest, not per stage"
+type = "bug"
+category = "todo"
+priority = "medium"
+points = 5
+labels = ["no-story"]
+acceptance = ["Given a grant for sh from stage A, when stage B runs sh with other args, then B is untrusted."]
+body = "Bind the grant subject to the stage hash (name, args, requires, setup, env); warn on interpreters/shells. No story: security hardening found by the 2026-11 re-audit."
+at = "2026-11-29T22:52:25Z"
+actor = "lognd"
+rev = 1
