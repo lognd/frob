@@ -1,0 +1,12 @@
+kind = "create"
+title = "trust-from accepts any ref (HEAD, the PR branch) and trusts stage text not the scripts it runs"
+type = "bug"
+category = "todo"
+priority = "medium"
+points = 5
+labels = ["no-story"]
+acceptance = ["Given --trust-from HEAD, when check runs, then it is rejected."]
+body = "Refuse a --trust-from REF that is the checked commit or its descendant; hide trust_from from MCP; document that referenced scripts are not covered. No story: security hardening found by the 2026-11 re-audit."
+at = "2026-11-29T22:52:25Z"
+actor = "lognd"
+rev = 1
