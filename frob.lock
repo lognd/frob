@@ -1864,14 +1864,13 @@ reason = "owner directive: warnings to errors; each accept re-read and still jus
 [[symbol]]
 identity = "crates/grimble-bind/src/rules/mod.rs::bind"
 symref = "crates/grimble-bind/src/rules/mod.rs::bind"
-sig = "67d654c7a018aac16eb18aa007a92c0f59041c76c3c97758b0622cc5bd65cd34"
-body = "091b9ebc68789bae813278761655bf869b5da46e74da5d4668625ee19f02965b"
+sig = "e2e8f48d333add62cea36af32db9d3166fe550adef1c0b56d68f6718c600dbac"
+body = "7804f5dde3fe69650c5ae3f77ee5df92db8bd589fe44cfcdc0f90c78289c2652"
 doc = "5009ce70476fde9e8ed235a33ed671fa3f52f1ac4b9320dc0f5e133f4c8af22b"
 attr = "4c7cff63e460ffe430cccf3dd5f8627a2f7b04e06ee9a36938ac5e883946c228"
-contract = "30f426949e37d03ca59ff0a9315c9505801bdcc30c660c8683131fe5d4984aed"
+contract = "13ca0d0ba6cfb3e2462c60f6b4ab43d7be7155af622bc9666e7b971d460ad15e"
 acked_by = "lognd <logan@logandapp.com>"
-acked_at = "2026-11-20T03:13:30.5910539Z"
-reason = "reviewed: generated bind() gained #[allow(clippy::too_many_lines)] only (~G76M9WS)"
+acked_at = "2026-11-29T21:49:35.5643759Z"
 
 [[symbol]]
 identity = "crates/grimble-bind/tests/it/binding_cells.rs::bind_one"
