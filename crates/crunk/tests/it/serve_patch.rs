@@ -182,3 +182,41 @@ fn a_file_outside_the_project_is_refused() {
     let err = body(&tool.call(TOOL_NAME, &args).expect("call"));
     assert_eq!(err["code"], "E-EDIT-PATH");
 }
+
+// frob:ticket 01M8MR0MG2TE71AR7AKKS51B4V
+// frob:tests PatchTool.call
+#[test]
+fn a_symlinked_directory_leading_outside_the_root_is_refused() {
+    let dir = project();
+    let outside = tempfile::tempdir().expect("outside");
+    std::fs::write(outside.path().join("evil.toml"), CONTENT).unwrap();
+    let link = dir.path().join("design/content/out");
+    #[cfg(unix)]
+    let made = std::os::unix::fs::symlink(outside.path(), &link);
+    #[cfg(windows)]
+    let made = std::os::windows::fs::symlink_dir(outside.path(), &link);
+    if made.is_err() {
+        // Creating a symlink needs a privilege some machines do not grant; nothing to test then.
+        return;
+    }
+    let tool = PatchTool::new(dir.path(), true);
+    let args = json!({ "file": "design/content/out/evil.toml", "patch": [
+        { "op": "replace", "path": "/key/home.title/text", "value": "pwned" }
+    ] });
+    let err = body(&tool.call(TOOL_NAME, &args).expect("call"));
+    assert_eq!(err["code"], "E-EDIT-PATH");
+    assert_eq!(
+        std::fs::read_to_string(outside.path().join("evil.toml")).unwrap(),
+        CONTENT
+    );
+}
+
+// frob:tests PatchTool.call
+#[test]
+fn a_dotdot_escape_is_refused_before_touching_the_disk() {
+    let dir = project();
+    let tool = PatchTool::new(dir.path(), true);
+    let args = json!({ "file": "../x.screen.toml", "patch": [] });
+    let err = body(&tool.call(TOOL_NAME, &args).expect("call"));
+    assert_eq!(err["code"], "E-EDIT-PATH");
+}

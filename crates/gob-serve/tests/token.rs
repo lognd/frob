@@ -2,7 +2,10 @@
 
 // frob:ticket 01M3Z714XYJEHXHNWXKVXAYFQJ
 
-use gob_serve::{CODE_INVALID_PARAMS, CODE_UNAUTHORIZED, Server, Token, ToolSpec, Tools};
+use gob_serve::{
+    CODE_INTERNAL, CODE_INVALID_PARAMS, CODE_INVALID_REQUEST, CODE_PARSE, CODE_UNAUTHORIZED, Line,
+    MAX_LINE_BYTES, Server, Token, ToolSpec, Tools, clip_text, negotiate_protocol, read_line,
+};
 use serde_json::{Map, Value, json};
 
 const TOKEN: &str = "placeholder-launch-token";
@@ -161,4 +164,106 @@ fn serve_answers_each_line_and_stops_at_eof() {
     assert_eq!(lines.len(), 2);
     assert!(lines[0].get("result").is_some());
     assert_eq!(lines[1]["error"]["code"], CODE_UNAUTHORIZED);
+}
+
+struct Boom;
+
+impl Tools for Boom {
+    fn list(&self) -> Vec<ToolSpec> {
+        vec![ToolSpec {
+            name: "boom".to_owned(),
+            description: "Panics.".to_owned(),
+            input_schema: json!({ "type": "object" }),
+        }]
+    }
+
+    fn call(&self, _name: &str, _arguments: &Map<String, Value>) -> Result<Value, String> {
+        panic!("boom");
+    }
+}
+
+// frob:ticket 01M8MR0M1XS5S179PFAGZXH0SH
+// frob:tests crates/gob-serve/src/lib.rs::Server.serve
+#[test]
+fn bad_bytes_long_lines_bad_envelopes_and_panics_do_not_end_the_session() {
+    let server = Server::new("t", "0", Token::from_value(TOKEN).expect("token"), Boom);
+    let meta = json!({ "_meta": { "token": TOKEN } });
+    let mut raw: Vec<u8> = vec![0xff, b'\n'];
+    raw.extend(std::iter::repeat_n(b'x', MAX_LINE_BYTES + 1));
+    raw.push(b'\n');
+    let lines = [
+        json!({"jsonrpc":"1.0","id":1,"method":"ping","params":meta}),
+        json!({"jsonrpc":"2.0","id":[1],"method":"ping","params":meta}),
+        json!({"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"boom","_meta":{"token":TOKEN}}}),
+        json!({"jsonrpc":"2.0","id":3,"method":"ping","params":meta}),
+    ];
+    for l in lines {
+        raw.extend(l.to_string().into_bytes());
+        raw.push(b'\n');
+    }
+    let mut out = Vec::new();
+    server.serve(raw.as_slice(), &mut out).expect("serve");
+    let replies: Vec<Value> = String::from_utf8(out)
+        .expect("utf8")
+        .lines()
+        .map(|l| serde_json::from_str(l).expect("json"))
+        .collect();
+    let codes: Vec<i64> = replies
+        .iter()
+        .map(|r| r["error"]["code"].as_i64().unwrap_or(0))
+        .collect();
+    assert_eq!(
+        codes,
+        [
+            CODE_PARSE,
+            CODE_INVALID_REQUEST,
+            CODE_INVALID_REQUEST,
+            CODE_INVALID_REQUEST,
+            CODE_INTERNAL,
+            0
+        ]
+    );
+    assert!(replies[5].get("result").is_some());
+}
+
+// frob:ticket 01M8MR0M1XS5S179PFAGZXH0SH
+// frob:tests crates/gob-serve/src/lib.rs::read_line
+#[test]
+fn read_line_bounds_and_classifies_lines() {
+    let mut input: &[u8] = b"ab\r\n\n\xc3\n123456\nlast";
+    assert_eq!(
+        read_line(&mut input, 5).unwrap(),
+        Some(Line::Text("ab".into()))
+    );
+    assert_eq!(
+        read_line(&mut input, 5).unwrap(),
+        Some(Line::Text(String::new()))
+    );
+    assert_eq!(read_line(&mut input, 5).unwrap(), Some(Line::Invalid));
+    assert_eq!(read_line(&mut input, 5).unwrap(), Some(Line::TooLong));
+    assert_eq!(
+        read_line(&mut input, 5).unwrap(),
+        Some(Line::Text("last".into()))
+    );
+    assert_eq!(read_line(&mut input, 5).unwrap(), None);
+}
+
+// frob:ticket 01M8MR0M1XS5S179PFAGZXH0SH
+// frob:tests crates/gob-serve/src/lib.rs::clip_text
+#[test]
+fn clip_text_cuts_on_a_character_boundary_and_says_so() {
+    assert_eq!(clip_text("abc".into(), 3), "abc");
+    let clipped = clip_text("aéb".into(), 2);
+    assert!(clipped.starts_with('a'), "{clipped}");
+    assert!(clipped.ends_with("[output truncated]"), "{clipped}");
+    assert!(!clipped.contains('b'));
+}
+
+// frob:ticket 01M8MR0M1XS5S179PFAGZXH0SH
+// frob:tests crates/gob-serve/src/lib.rs::negotiate_protocol
+#[test]
+fn only_supported_protocol_revisions_are_echoed() {
+    assert_eq!(negotiate_protocol(Some("2025-03-26")), "2025-03-26");
+    assert_eq!(negotiate_protocol(Some("evil")), "2025-06-18");
+    assert_eq!(negotiate_protocol(None), "2025-06-18");
 }

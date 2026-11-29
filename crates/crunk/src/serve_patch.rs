@@ -14,9 +14,12 @@
 //!   returns an error result with the stable code, the file, and the located message
 //!   (the operation index and pointer for a patch error, the parser's line for a schema error).
 //! - `dry_run: true` plans and reports the diff without writing.
-//! - A file outside the project root is refused (`E-EDIT-PATH`).
+//! - A file outside the project root is refused (`E-EDIT-PATH`), judged on the real path: a symlink
+//!   or junction that leads out of the root is refused too.
+//! - Nothing in `crunk serve` lists this tool today; a host that embeds it wires it in.
 
 // frob:ticket 01M5XCW9ZZ5GX5VGERB6H96M2G
+// frob:ticket 01M8MR0MG2TE71AR7AKKS51B4V
 
 use std::path::{Path, PathBuf};
 
@@ -81,13 +84,39 @@ impl PatchTool {
             return Err(format!("unknown tool `{name}`"));
         }
         let (file, patch, dry_run) = parse_arguments(arguments)?;
-        let target = crunk_spec::normalize_join(&self.root, &file);
         tracing::info!(file, dry_run, "serve patch tool call");
-        let result = apply_patch_text(&self.root, &target, &patch.to_string(), dry_run);
+        let (root, target) = match confine(&self.root, &file) {
+            Ok(pair) => pair,
+            Err(e) => return Ok(reply(true, &failure(&e, &file))),
+        };
+        let result = apply_patch_text(&root, &target, &patch.to_string(), dry_run);
         Ok(match result {
             Ok(data) => reply(false, &json!(data)),
             Err(e) => reply(true, &failure(&e, &file)),
         })
+    }
+}
+
+/// Resolve `file` under `root` with symlinks and junctions followed, and refuse a target whose
+/// real path is not inside the real root. Returns the canonical root and target, so the engine's
+/// own prefix check sees the same spelling for both.
+fn confine(root: &Path, file: &str) -> Result<(PathBuf, PathBuf), EditError> {
+    let outside = || EditError::Target(format!("{file} is outside the project root"));
+    let lexical = crunk_spec::normalize_join(root, file);
+    if !lexical.starts_with(root) {
+        return Err(outside());
+    }
+    let real_root = root
+        .canonicalize()
+        .map_err(|e| EditError::Read(root.to_string_lossy().into_owned(), e.to_string()))?;
+    let real = lexical
+        .canonicalize()
+        .map_err(|e| EditError::Read(file.to_owned(), e.to_string()))?;
+    if real.starts_with(&real_root) {
+        Ok((real_root, real))
+    } else {
+        tracing::warn!(file, "serve patch tool: target resolves outside the root");
+        Err(outside())
     }
 }
 

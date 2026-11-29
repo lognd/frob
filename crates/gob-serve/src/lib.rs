@@ -32,8 +32,16 @@ pub const CODE_METHOD_NOT_FOUND: i64 = -32601;
 /// JSON-RPC code for bad parameters, including an unknown tool name.
 pub const CODE_INVALID_PARAMS: i64 = -32602;
 
-/// MCP protocol revision announced when the client does not name one.
-const DEFAULT_PROTOCOL: &str = "2025-06-18";
+/// MCP protocol revision announced when the client does not name a supported one.
+pub const DEFAULT_PROTOCOL: &str = "2025-06-18";
+/// Protocol revisions this server speaks, newest first.
+const SUPPORTED_PROTOCOLS: &[&str] = &["2025-06-18", "2025-03-26", "2024-11-05"];
+/// Longest request line the transport buffers, in bytes; a longer line is refused and skipped.
+pub const MAX_LINE_BYTES: usize = 1 << 20;
+/// Longest tool result text returned, in bytes; more is cut and says so.
+pub const MAX_OUTPUT_BYTES: usize = 4 << 20;
+/// JSON-RPC code for an internal error, including a tool that panicked.
+pub const CODE_INTERNAL: i64 = -32603;
 /// Random bytes in a generated token (rendered as twice as many hex digits).
 const TOKEN_BYTES: usize = 32;
 
@@ -154,14 +162,20 @@ impl<T: Tools> Server<T> {
     /// # Errors
     ///
     /// [`ServeError::Io`] when reading a request or writing a reply fails.
-    pub fn serve<R: BufRead, W: Write>(&self, input: R, out: &mut W) -> Result<(), ServeError> {
+    pub fn serve<R: BufRead, W: Write>(&self, mut input: R, out: &mut W) -> Result<(), ServeError> {
         tracing::info!(server = %self.name, "mcp server ready");
-        for line in input.lines() {
-            let line = line?;
-            if line.trim().is_empty() {
-                continue;
-            }
-            if let Some(reply) = self.handle_line(&line) {
+        while let Some(line) = read_line(&mut input, MAX_LINE_BYTES)? {
+            let reply = match line {
+                Line::Text(text) if text.trim().is_empty() => continue,
+                Line::Text(text) => self.handle_line(&text),
+                Line::Invalid => Some(rpc_error(&Value::Null, CODE_PARSE, "request is not UTF-8")),
+                Line::TooLong => Some(rpc_error(
+                    &Value::Null,
+                    CODE_INVALID_REQUEST,
+                    "request line too long",
+                )),
+            };
+            if let Some(reply) = reply {
                 writeln!(out, "{reply}")?;
                 out.flush()?;
             }
@@ -184,6 +198,15 @@ impl<T: Tools> Server<T> {
                 "request must be a single object",
             ));
         };
+        if let Err(why) = check_envelope(obj) {
+            tracing::debug!(why, "mcp: invalid request envelope");
+            let id = obj.get("id").filter(|i| i.is_string() || i.is_number());
+            return Some(rpc_error(
+                id.unwrap_or(&Value::Null),
+                CODE_INVALID_REQUEST,
+                why,
+            ));
+        }
         let id = obj.get("id").cloned();
         let params = obj.get("params").cloned().unwrap_or(Value::Null);
         let presented = params
@@ -204,7 +227,14 @@ impl<T: Tools> Server<T> {
             .unwrap_or_default();
         tracing::debug!(method, "mcp request");
         let id = id?;
-        match self.dispatch(method, &params) {
+        let dispatched = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            self.dispatch(method, &params)
+        }))
+        .unwrap_or_else(|_| {
+            tracing::error!(method, "mcp: handler panicked");
+            Err((CODE_INTERNAL, "internal error: handler panicked".to_owned()))
+        });
+        match dispatched {
             Ok(result) => Some(json!({ "jsonrpc": "2.0", "id": id, "result": result })),
             Err((code, message)) => Some(rpc_error(&id, code, &message)),
         }
@@ -214,10 +244,9 @@ impl<T: Tools> Server<T> {
     fn dispatch(&self, method: &str, params: &Value) -> Result<Value, (i64, String)> {
         match method {
             "initialize" => Ok(json!({
-                "protocolVersion": params
-                    .get("protocolVersion")
-                    .and_then(Value::as_str)
-                    .unwrap_or(DEFAULT_PROTOCOL),
+                "protocolVersion": negotiate_protocol(
+                    params.get("protocolVersion").and_then(Value::as_str),
+                ),
                 "capabilities": { "tools": { "listChanged": false } },
                 "serverInfo": { "name": self.name, "version": self.version },
             })),
@@ -255,8 +284,116 @@ impl<T: Tools> Server<T> {
             Ok(v) => (v.to_string(), false),
             Err(message) => (message, true),
         };
+        let text = clip_text(text, MAX_OUTPUT_BYTES);
         Ok(json!({ "content": [{ "type": "text", "text": text }], "isError": is_error }))
     }
+}
+
+/// Cut `text` to at most `max` bytes on a character boundary, marking the cut.
+pub fn clip_text(mut text: String, max: usize) -> String {
+    if text.len() <= max {
+        return text;
+    }
+    let mut end = max;
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    text.truncate(end);
+    text.push_str("\n[output truncated]");
+    text
+}
+
+/// The protocol revision to answer an `initialize` that asked for `requested`: the same
+/// revision when this server speaks it, otherwise the newest one it does.
+pub fn negotiate_protocol(requested: Option<&str>) -> &'static str {
+    requested
+        .and_then(|r| SUPPORTED_PROTOCOLS.iter().copied().find(|s| *s == r))
+        .unwrap_or(DEFAULT_PROTOCOL)
+}
+
+/// One line of the transport.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Line {
+    /// A complete line of valid UTF-8, without its newline.
+    Text(String),
+    /// A line that is not valid UTF-8; it was consumed.
+    Invalid,
+    /// A line longer than the bound; it was consumed without being buffered.
+    TooLong,
+}
+
+/// Read the next line from `input`, buffering at most `max` bytes of it; `None` at end of input.
+///
+/// A line that is too long or not UTF-8 is consumed whole and reported, never an error, so one
+/// hostile line cannot end the session.
+///
+/// # Errors
+///
+/// The underlying read failure.
+pub fn read_line<R: BufRead>(input: &mut R, max: usize) -> std::io::Result<Option<Line>> {
+    let mut bytes: Vec<u8> = Vec::new();
+    let mut too_long = false;
+    let mut any = false;
+    loop {
+        let buf = match input.fill_buf() {
+            Ok(b) => b,
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(e),
+        };
+        if buf.is_empty() {
+            break;
+        }
+        any = true;
+        let (chunk, found) = match buf.iter().position(|b| *b == b'\n') {
+            Some(i) => (&buf[..i], true),
+            None => (buf, false),
+        };
+        if !too_long {
+            if bytes.len() + chunk.len() > max {
+                too_long = true;
+                bytes = Vec::new();
+            } else {
+                bytes.extend_from_slice(chunk);
+            }
+        }
+        let used = chunk.len() + usize::from(found);
+        input.consume(used);
+        if found {
+            break;
+        }
+    }
+    if !any {
+        return Ok(None);
+    }
+    if too_long {
+        return Ok(Some(Line::TooLong));
+    }
+    Ok(Some(match String::from_utf8(bytes) {
+        Ok(text) => Line::Text(text.trim_end_matches('\r').to_owned()),
+        Err(_) => Line::Invalid,
+    }))
+}
+
+/// Check the JSON-RPC envelope of a request object: `jsonrpc` is `"2.0"`, `method` is a string
+/// and `id`, when present, is a string, a number or null. The error is the invalid-request text.
+///
+/// # Errors
+///
+/// The reason the envelope is invalid.
+pub fn check_envelope(obj: &Map<String, Value>) -> Result<(), &'static str> {
+    if obj.get("jsonrpc").and_then(Value::as_str) != Some("2.0") {
+        return Err("jsonrpc must be \"2.0\"");
+    }
+    if !matches!(
+        obj.get("id"),
+        None | Some(Value::String(_) | Value::Number(_) | Value::Null)
+    ) {
+        return Err("id must be a string, a number or null");
+    }
+    if !obj.get("method").is_some_and(Value::is_string) {
+        return Err("method must be a string");
+    }
+    Ok(())
 }
 
 /// A JSON-RPC error reply.

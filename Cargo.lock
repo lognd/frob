@@ -2728,6 +2728,7 @@ dependencies = [
  "gob-macros",
  "gob-path",
  "gob-rules",
+ "gob-serve",
  "gob-term",
  "gob-time",
  "inventory",

@@ -442,9 +442,30 @@ stdin and stdout and lists one tool per live verb declared
   are read-only too but unlisted; their replacements (`ticket show
   --format md`, `ticket list --category triage`, `lease list
   --contention`) are tools. `ticket doctor` is listed without `--fix`.
-  Output is not truncated by the server, so bound large reads with the
-  verb's own filters (`limit` on `ticket doable`, `category` and `parent`
-  on `ticket list`).
+  Bound large reads with the verb's own filters (`limit` on `ticket
+  doable`, `category` and `parent` on `ticket list`); a result over 4 MiB
+  is cut and ends with `[output truncated]`.
+- Read-only is a property of the tool surface, not only of the metadata:
+  `agent hook` (it reads the hook payload from the process stdin, which
+  the serve loop holds) is never a tool, and `check` is exposed through
+  an allow-list of flags (`only`, `fail-on`, `explain`, `teach`,
+  `timing`, `profile`) with `--skip-tools` always forced, so a call
+  cannot take leases (`--ticket`, `--widen`), override the worktree lock
+  (`--allow-concurrent`), choose the trusted ref (`--trust-from`) or run
+  the `[[check.tool]]` stages.
+- Hostile input does not end the session: a line that is not UTF-8 or is
+  over 1 MiB gets a JSON-RPC error and the loop continues; a panic in a
+  tool call becomes an internal error (-32603); a repeat count is capped
+  at 16 and a repeated option at 256 values; `jsonrpc` must be `"2.0"`
+  and `id` a string, number or null (else -32600); `initialize` echoes
+  the requested protocol revision only when it is one of 2025-06-18,
+  2025-03-26 or 2024-11-05. A running verb is not preempted, so there is
+  no per-call timeout.
+- Token (D29): the per-launch token gate belongs to `grimble serve` (every
+  spelling, including `--cwd DIR serve`), which presents it in
+  `params._meta.token`; the generic stdio `serve` of `frob` and `crunk`
+  has no token, because stdio is a private pipe to the launching client,
+  and D29's Origin and Host checks belong to the future HTTP transport.
 - Server-side work happens only inside a call. Between calls the process
   blocks on stdin, so idle CPU is zero; EOF on stdin exits 0.
 - Tools run in the directory `serve` was started in; point the client
