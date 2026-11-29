@@ -103,7 +103,6 @@ fn polarity_of(registry: &Registry, rule: &str) -> MarkOfPolarity {
 fn sources_of(root: &Path, report: &CheckReport) -> MemorySources {
     let mut sources = MemorySources::new();
     let mut seen = HashSet::new();
-    let content = gob_walk::ContentSource::locate(root);
     let all = report
         .findings
         .iter()
@@ -117,9 +116,8 @@ fn sources_of(root: &Path, report: &CheckReport) -> MemorySources {
             continue;
         };
         // Lossy: an opaque (non-UTF-8) file still needs a path and an approximate line.
-        let text = content
-            .read_or_raw(path)
-            .map(|b| String::from_utf8_lossy(&b).into_owned());
+        let text =
+            gob_walk::read_normalized(root, path).map(|b| String::from_utf8_lossy(&b).into_owned());
         if let Ok(text) = text
             && let Ok(src) = SourceText::new(text)
         {

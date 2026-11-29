@@ -182,7 +182,6 @@ fn sources_of<'a>(
 ) -> MemorySources {
     let mut sources = MemorySources::new();
     let mut seen = std::collections::HashSet::new();
-    let content = gob_walk::ContentSource::locate(root);
     for f in findings {
         let Some(span) = f.span else { continue };
         if !seen.insert(span.file) {
@@ -191,7 +190,7 @@ fn sources_of<'a>(
         let Some(path) = report.files.path(span.file) else {
             continue;
         };
-        if let Ok(bytes) = content.read_or_raw(path)
+        if let Ok(bytes) = gob_walk::read_normalized(root, path)
             && let Ok(text) = String::from_utf8(bytes)
             && let Ok(src) = SourceText::new(text)
         {

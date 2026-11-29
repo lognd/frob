@@ -10,7 +10,6 @@ use std::path::Path;
 use frob_ledger::Ledger;
 use gob_rules::{Finding, RuleDecl};
 use gob_text::{FileInterner, LineCol, LineIndex, Span, TextRange};
-use gob_walk::ContentSource;
 
 use crate::rules::exc003::Exc003;
 use crate::rules::exc007::Exc007;
@@ -40,7 +39,7 @@ pub struct SiblingException {
 
 /// The span of the start of `line` in `file` under `root`, interning the path.
 fn span_at(root: &Path, files: &mut FileInterner, file: &str, line: Option<u32>) -> Option<Span> {
-    let bytes = ContentSource::locate(root).read_or_raw(file).ok()?;
+    let bytes = gob_walk::read_normalized(root, file).ok()?;
     let text = String::from_utf8(bytes).ok()?;
     let index = LineIndex::new(&text).ok()?;
     let start = index.offset(LineCol {

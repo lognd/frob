@@ -120,8 +120,24 @@ impl ContentSource {
 /// # Errors
 /// [`io::ErrorKind::InvalidData`] when the content is not UTF-8, otherwise as [`ContentSource::read_or_raw`].
 pub fn read_text_normalized(root: &Path, rel: &str) -> io::Result<String> {
-    String::from_utf8(ContentSource::locate(root).read_or_raw(rel)?)
+    String::from_utf8(read_normalized(root, rel)?)
         .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
+}
+
+/// The bytes of `rel` below `root` as git would store them.
+///
+/// The raw bytes are read first and returned as they are when they hold no carriage return (the
+/// common case, and every LF checkout), so no repository is opened for them; only a file with a
+/// CR goes through the git view, where a CRLF checkout normalizes to LF.
+///
+/// # Errors
+/// As [`ContentSource::read_or_raw`].
+pub fn read_normalized(root: &Path, rel: &str) -> io::Result<Vec<u8>> {
+    let raw = std::fs::read(root.join(rel))?;
+    if !raw.contains(&b'\r') {
+        return Ok(raw);
+    }
+    ContentSource::locate(root).read_or_raw(rel)
 }
 
 impl ContentReader<'_, '_> {

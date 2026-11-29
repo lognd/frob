@@ -397,9 +397,7 @@ impl Indexes {
         self.0
             .entry(path.to_owned())
             .or_insert_with(|| {
-                let bytes = gob_walk::ContentSource::locate(root)
-                    .read_or_raw(path)
-                    .ok()?;
+                let bytes = gob_walk::read_normalized(root, path).ok()?;
                 let text = String::from_utf8(bytes).ok()?;
                 let index = LineIndex::new(&text).ok()?;
                 Some((text, index))
