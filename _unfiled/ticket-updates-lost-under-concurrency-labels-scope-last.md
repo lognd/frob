@@ -4,9 +4,10 @@ title = "Ticket updates lost under concurrency: labels/scope last-writer-wins"
 type = "bug"
 category = "todo"
 priority = "high"
+points = 5
 reporter = "lognd"
 created = "2026-11-29T18:30:31Z"
-updated = "2026-11-29T18:30:31Z"
+updated = "2026-11-29T19:03:12Z"
 labels = ["no-story"]
 +++
 
