@@ -1,0 +1,10 @@
+kind = "create"
+title = "grimble: net.connect redesign: literal hosts, ** domain+subdomain, any + accept for open form"
+type = "bug"
+category = "todo"
+priority = "high"
+labels = ["no-story"]
+body = "F6, F9, F10 plus netconnect-design.md; may net bare becomes MDL035; open form requires until. (no parent story: found by security audit 16, report at scratchpad audit-16/report.md.)"
+at = "2026-11-29T18:46:42Z"
+actor = "lognd"
+rev = 1
