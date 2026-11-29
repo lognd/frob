@@ -348,23 +348,23 @@ A taint is Clean only on complete evidence. A flow-insensitive Violation is repo
 ## 10. Exceptions with expiry
 
 ```
-accept CAP001 on node/api atom=fs.read at "src/api/legacy.rs::load_cfg"
-       owner="lognd" until=2026-12-31 because="moves to config service in ~XXXX";
+accept CAP001 on api atom="fs.read" at "src/api/legacy.rs::load_cfg"
+       owner=lognd until=2026-12-31 because="moves to config service in ~XXXX";
 ```
 
 Extends grimble/grmb-spec.md 7. An `accept` of a CAP rule must carry:
 
 | Key | Rule |
 |---|---|
-| `atom=` | required for CAP rules: one atom with optional argument constraints; a bare `accept CAP001` with no atom is MDL021 (new), because it silenced every atom of a node (audit H7) |
-| `at` | required (the narrowest symbol selector) |
-| `owner=` | required; a person or team id |
+| `atom=` | required for CAP rules: one atom with optional argument constraints; a bare `accept CAP001` with no atom is MDL013, because it silenced every atom of a node (audit H7) |
+| `at` | optional; restricts the exception to the selected files |
+| `owner=` | required; a free identifier or an email address (also on a `defer` or `hotfix` of a CAP rule) |
 | `until=` | required; ISO date; an expired accept is inert (the finding returns) and is itself reported as CAP007 (expired exception) |
-| `because=` or `ticket=` | required |
+| `because=` | required, non-blank (a `defer` or `hotfix` also carries `ticket=`) |
 
 Specificity: an exception matches a finding only when its atom (and argument constraints) cover the finding's atom and arguments and its `at` covers the finding's symbol. The most specific exception wins; an exception for `fs.read` never matches an `fs.write` finding, and `fs.read("config/**")` never matches `fs.read("/etc/**")`.
 
-Gate: an exception on a P+ capability finding is accepted only when an attester has acknowledged it (the CAP005 presence mechanism: a TTY and an attester email, recorded in the ack ledger) and the ledger entry is recorded under the exception's canonical identity. Deleting the ledger does not silently re-enable the exception: CAP005 fires for the unattested exception. An `until=` more than the pack-set maximum horizon (`[exceptions] max_days`, default 365) is MDL022.
+Gate: an exception on a P+ capability finding is accepted only when an attester has acknowledged it (the CAP005 presence mechanism: a TTY and an attester email, recorded in the ack ledger) and the ledger entry is recorded under the exception's canonical identity. Deleting the ledger does not silently re-enable the exception: CAP005 fires for the unattested exception, once for a deletion since `HEAD` and on every run when `[grimble] require_ledger = true`. An `until=` more than `[grimble] accept_max_days` (default 90) from today is MDL013, for `accept`, `defer` and `hotfix` of a CAP rule alike.
 
 ## 11. Environments and profiles
 

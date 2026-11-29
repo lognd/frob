@@ -473,10 +473,10 @@ node cli : trusted {
 |---|---|---|---|---|
 | name | `node NAME` | name | yes | entity name (section 5) |
 | trust | `: LEVEL` | element of the trust lattice | yes (no security defaults) | `foreign` < `authenticated` < `trusted`; extra elements only from a pack, never from a model file |
-| kind | `kind IDENT;` | node kind | no, default `component` | core kinds `component store queue cache gateway external test` (`test` marks a node whose code is judged under the `test` profile, section 7.3; `external` is only for a node that owns nothing; with an `owns` clause it is an MDL008 error); a pack may add kinds (the v1 keywords cdn, balancer, queue, cache, secret, resource become kinds with typed attrs) |
+| kind | `kind IDENT;` | node kind | no, default `component` | core kinds `component store queue cache gateway external test` (`test` marks a node whose code is judged under the `test` profile, section 7.3; `external` is only for a node that owns nothing; with an `owns` clause it is an MDL008 error; a `test` node may own only test paths: an `owns` path with no `test`, `spec`, `fixture`, `e2e` or `mock` in it is an MDL008 error); a pack may add kinds (the v1 keywords cdn, balancer, queue, cache, secret, resource become kinds with typed attrs) |
 | clearance | `clearance LABEL;` | element of the label lattice | no, default `Secret` | maximum data label that may rest here; labels `Public` < `Internal` < `Pii` < `Secret` |
 | owns | `owns SELECTOR;` | selector (section 6) | list, none allowed (a node that owns nothing is legal: an external system) | the set of code identities this node owns |
-| may | `may ATOM [ "(" ARGS ")" ] [ at SELECTOR ] [ via SELECTOR ] [ because="WHY" ] [ ticket="ID" ];` (full v3 grammar in grimble-capabilities-v3.md section 2) | grant | list | capability grant. ARGS is a typed argument list whose slots are defined per atom (host glob, port, scheme, path glob and operation set, binary, env name, ...; grimble-capabilities-v3.md section 3); under `grimble = "3"` a call-site argument that cannot be extracted is Unresolved, never a pass (v3 section 4), and under `"2"` a bare string argument is parsed but not enforced. The grant applies at SELECTOR, enforced per symbol (`FILE::SYMBOL` is not collapsed to its file), default the node's whole `owns` set; `via SELECTOR` limits it to uses through a sanctioned provider, `until=DATE` bounds it in time (an expired grant covers nothing and is CAP007, an error naming the date) and `profile=test|prod|NAME` (or `profile=[a,b]`) scopes it to a build profile: a use is judged under `test` only when the node that owns its code is declared `kind test` in the model (a file name such as `test_x.py` or a `tests/` directory never selects it), otherwise `prod`; the `GRIMBLE_PROFILE` environment variable and the `[grimble] profile` config key name a profile for every use, and either is reported as weakening (section 7.3), and a grant with profiles covers only uses in one of them; `owner=` is still planned (v3 sections 10, 11). Each observed use is judged on its own; one covered use never masks an uncovered use of the same atom This replaces v1's `of CONSTRAINT` and the colon form `net.connect:host`. A grant states why it exists with `because=` or `ticket=` (a non-blank string); a grant with neither is MDL008 at Warn severity, so adopters can ratchet it. `grimble status` reports grant count and breadth (see the grant ratchet below) |
+| may | `may ATOM [ "(" ARGS ")" ] [ at SELECTOR ] [ via SELECTOR ] [ because="WHY" ] [ ticket="ID" ];` (full v3 grammar in grimble-capabilities-v3.md section 2) | grant | list | capability grant. ARGS is a typed argument list whose slots are defined per atom (host glob, port, scheme, path glob and operation set, binary, env name, ...; grimble-capabilities-v3.md section 3); under `grimble = "3"` a call-site argument that cannot be extracted is Unresolved, never a pass (v3 section 4), and under `"2"` a bare string argument is parsed but not enforced. The grant applies at SELECTOR, enforced per symbol (`FILE::SYMBOL` is not collapsed to its file), default the node's whole `owns` set; `via SELECTOR` limits it to uses through a sanctioned provider, `until=DATE` bounds it in time (an expired grant covers nothing and is CAP007, an error naming the date) and `profile=test|prod|NAME` (or `profile=[a,b]`) scopes it to a build profile: a use is judged under `test` only when the node that owns its code is declared `kind test` in the model (a file name such as `test_x.py` or a `tests/` directory never selects it), otherwise `prod`; the `GRIMBLE_PROFILE` environment variable and the `[grimble] profile` config key name a profile for every use, and either is reported as weakening (section 7.3), and a grant with profiles covers only uses in one of them; `owner=` is still planned (v3 sections 10, 11). Each observed use is judged on its own; one covered use never masks an uncovered use of the same atom This replaces v1's `of CONSTRAINT` and the colon form `net.connect:host`. A grant states why it exists with `because=` or `ticket=` (a non-blank string); a grant with neither is MDL008 at Error severity, so adopters can ratchet it. `grimble status` reports grant count and breadth (see the grant ratchet below) |
 | surface | `surface SELECTOR;` | selector | list (union) | the intended public API; SYS014 (reserved by binding.md 11.3) compares it with observed public symbols |
 | attrs | `attr` | typed value | list | markers and magnitudes (`attr timeout = 30 s;`, `attr idempotency_key;`) |
 
@@ -1178,6 +1178,8 @@ The four exception kinds of shared/rules.md replace v1's `waive`. In a
 .grmb file three of them are CLAUSES (attributes) and the fourth is
 synthesized.
 
+### 7.1 The exception kinds
+
 ```
 node cli : trusted {
   accept CAP001 atom="process.spawn" owner=lognd until=2027-01-31 because="docs/decisions/2026-10-02-bootstrap-path.md";
@@ -1191,7 +1193,7 @@ accept SYS004 on cli owner=lognd until=2027-01-31 because="one-way import by des
 |---|---|---|---|---|
 | accept | `accept RULE [atom="ATOM"] [at="SEL"] [on REF] owner=ID until=DATE because="..."` | `owner`, `until`, `because` (non-blank) | `atom`, `at` | one shape (7.2): who owns the deviation, when it ends, why; a capability rule (CAP001, CAP002) also needs `atom=`; REATTEST compares the entity's Body digest with the attested one (docs/design/shared/rules.md section 10.1) |
 | defer | `defer RULE [on REF] ticket="ULID" because="..."` | `ticket`, `because` | `until=DATE` | the `ticket` value is an opaque non-empty string to grimble, which checks nothing else (frob checks that it is a full ULID; an abbreviation is frob's DSL002, D178); standalone grimble reports UnresolvedExit |
-| hotfix | `hotfix RULE [on REF] ticket="ULID" because="..."` | `ticket`, `because` | | expiry from `[exceptions] hotfix_days`, evaluated by date from the creation event |
+| hotfix | `hotfix RULE [on REF] ticket="ULID" because="..."` | `ticket`, `because` | | grimble itself sets no expiry from `[exceptions] hotfix_days` (the frob EXC rules, shared/rules.md, apply it); a hotfix of CAP001 or CAP002 carries `atom=`, `owner=` and `until=` like an accept and obeys the same horizon |
 | baseline | none | | | never written in a .grmb file: pools live in `<product>-ratchet.lock.json` (docs/design/shared/rules.md section 10.2). `grimble graph` synthesizes an `attr(baseline)` node on each entity that a pool key names, for display and for suppressed-finding accounting only; a hand-written `baseline` is MDL000 |
 
 THE DEBT KEY SET (D160). Every construct that records owned, expiring
@@ -1248,9 +1250,12 @@ accept RULE [atom="ATOM"] [at="SEL"] [on REF] owner=ID until=DATE because="...";
   digits, `.`, `_`, `-`) or an email address (`a@example.com`). Grimble
   records it and shows it in `grimble exceptions list`; it never
   resolves it against a directory, so the repo decides what an owner is.
-- An accept that suppresses nothing is an error: CAP009 for a CAP001 or
-  CAP002 accept, MDL013 is not used for it (the finding set decides, not
-  the syntax). An accept past its `until=` date is CAP007 and the finding it
+- An accept that suppresses nothing is an error: CAP009 for an accept
+  of CAP001 or CAP002 (also a `defer` or `hotfix` of them, which carry
+  the same `owner=` and horizon) that matched no use or grant, and for an
+  accept of another rule that parked no finding; MDL013 is not used for
+  it (the finding set decides, not the syntax). A key written twice in
+  one clause is MDL013. An accept past its `until=` date is CAP007 and the finding it
   excused is live again.
 - Guard rules cannot be excepted by any exception kind: CAP005, CAP006,
   CAP007, MDL008, MDL013, MDL016 and SYS003. They police the policy
@@ -1261,7 +1266,7 @@ accept RULE [atom="ATOM"] [at="SEL"] [on REF] owner=ID until=DATE because="...";
 
 ### 7.3 Policy weakened outside the model (audit 16 F5, ticket ~D2HPPJ0)
 
-The model is the one source of authority. Three config settings can still
+The model is the one source of authority. These config settings can still
 make a run judge less than the model says, and every `grimble check` that
 has one of them says so once: a header line in text output
 (`policy is weakened outside the model by config (N): ...`) and a
@@ -1270,14 +1275,18 @@ nothing is weakened):
 
 - a `[packs.severity]` demotion of a CAP rule below `error`;
 - a `[check] exclude` pattern that hides files some node `owns`;
-- a profile selected by `[grimble] profile` or `GRIMBLE_PROFILE`.
+- a profile selected by `[grimble] profile` or `GRIMBLE_PROFILE`;
+- any other rule switched off with `[rules.ID] severity = "off"`;
+- an `[grimble] accept_max_days` above the default 90.
 
-Further, `[rules.CAP...] severity = "off"` is a config error: a capability
-rule cannot be lowered below Error by config. The `test` profile applies only
+The header is printed in text output whether the gate passes or fails.
+
+Further, `[rules.ID] severity = "off"` is a config error for every `CAP*`
+rule and every guard rule (7.2): none can be lowered below Error by config. The `test` profile applies only
 to the code of a node the model declares `kind test`; the name of a file
 (`test_x.py`, a `tests/` directory) never selects it.
 
-### 7.1 Legacy ticket aliases and design-first suppression (ticket ~GB502FM)
+### 7.4 Legacy ticket aliases and design-first suppression (ticket ~GB502FM)
 
 LEGACY `ticket=` VALUES. `defer RULE ticket=T-0042 ...` in a repo migrated
 from v1 is valid. `ticket=` stays an opaque non-empty string to grimble
