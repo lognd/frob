@@ -96,8 +96,8 @@ node t : trusted {{
     );
     let prod = bind_with(&text, &[("src/w.rs", WRITE)]);
     assert!(!fired(&prod, "CAP001").is_empty(), "{:?}", prod.findings);
-    let test = bind_with(&text, &[("tests/w.rs", WRITE)]);
-    assert!(fired(&test, "CAP001").is_empty(), "{:?}", test.findings);
+    let tested = bind_with(&text, &[("tests/w.rs", WRITE)]);
+    assert!(fired(&tested, "CAP001").is_empty(), "{:?}", tested.findings);
 }
 
 // frob:ticket 01M8MA2ZJGJEFR9XCXJD2HPPJ0

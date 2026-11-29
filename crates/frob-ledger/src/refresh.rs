@@ -605,7 +605,7 @@ mod tests {
                 &SyncTable::default(),
                 base,
                 None,
-                1000 + i as i64,
+                1000 + i64::try_from(i).expect("small index"),
                 ProbeMode::Force,
             )
             .expect("probe");

@@ -466,13 +466,21 @@ mod tests {
     /// A capability rule cannot be switched off by config.
     #[test]
     fn a_capability_rule_cannot_be_switched_off() {
-        let err = parse("[rules.CAP001]
+        let err = parse(
+            "[rules.CAP001]
 severity = \"off\"
-").expect_err("refused");
+",
+        )
+        .expect_err("refused");
         assert!(err.to_string().contains("CAP001"), "{err}");
-        assert!(parse("[rules.CAP001]
+        assert!(
+            parse(
+                "[rules.CAP001]
 severity = \"error\"
-").is_ok());
+"
+            )
+            .is_ok()
+        );
     }
 
     // frob:tests RuleOverrides.parse

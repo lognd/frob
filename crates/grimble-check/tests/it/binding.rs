@@ -440,7 +440,9 @@ fn core_effects_atoms_resolve_and_a_misspelt_env_is_unknown_part_3() {
 // frob:tests crates/grimble-check/src/product.rs::after_exceptions
 #[test]
 fn an_accept_of_another_rule_that_parks_nothing_is_cap009() {
-    let doc = cap_run("  accept SYS004 owner=lognd until=2999-01-01 because=\"never fires\";\n  may process.spawn;\n");
+    let doc = cap_run(
+        "  accept SYS004 owner=lognd until=2999-01-01 because=\"never fires\";\n  may process.spawn;\n",
+    );
     let findings = rule_ids(&doc, "findings");
     assert!(findings.contains(&"CAP009".to_owned()), "{findings:?}");
 }

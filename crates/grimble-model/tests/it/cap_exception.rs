@@ -94,7 +94,12 @@ fn a_blank_because_is_an_error() {
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
 fn an_owner_is_an_identifier_or_an_email() {
-    for ok in ["lognd", "team-sec", "a.b@example.com", "\"a.b@example.com\""] {
+    for ok in [
+        "lognd",
+        "team-sec",
+        "a.b@example.com",
+        "\"a.b@example.com\"",
+    ] {
         let got = exception_findings(&format!(
             "accept CAP001 atom=\"process.spawn\" owner={ok} until=2999-01-01 because=\"x\";"
         ));

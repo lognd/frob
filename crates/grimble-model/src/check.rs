@@ -200,10 +200,19 @@ pub fn is_cap_exception_rule(rule: &str) -> bool {
 /// Each maps to the fix the reviewer should ask for instead (audit 16 F3).
 // frob:ticket 01M8MA2XQW5MY4JRABF39CKVKD
 pub const GUARD_RULES: [(&str, &str); 7] = [
-    ("CAP005", "have a human attest the grant in grimble.grants.toml"),
+    (
+        "CAP005",
+        "have a human attest the grant in grimble.grants.toml",
+    ),
     ("CAP006", "remove the grant or raise the node's trust level"),
-    ("CAP007", "renew the grant's date in a reviewed change or remove the grant"),
-    ("MDL008", "give the grant a `because=` or fix the malformed clause"),
+    (
+        "CAP007",
+        "renew the grant's date in a reviewed change or remove the grant",
+    ),
+    (
+        "MDL008",
+        "give the grant a `because=` or fix the malformed clause",
+    ),
     ("MDL013", "fix the exception clause"),
     ("MDL016", "name a registered atom"),
     ("SYS003", "fix the binding the message names"),
@@ -1405,7 +1414,11 @@ impl<'a> Checker<'a> {
             }
             ClauseKind::Kind(i) if e.kind == EntityKind::Node => {
                 // frob:ticket 01M8MA2XBXMHP0RQ4VVX5HAS9X
-                if i.text == "external" && e.clauses.iter().any(|x| matches!(x.kind, ClauseKind::Owns(_))) {
+                if i.text == "external"
+                    && e.clauses
+                        .iter()
+                        .any(|x| matches!(x.kind, ClauseKind::Owns(_)))
+                {
                     self.raise(
                         "MDL008",
                         Some(Severity::Error),
@@ -1743,6 +1756,10 @@ impl<'a> Checker<'a> {
 
     // ----- exceptions -----
 
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one pass over an accept/waive/effects clause: required keys, then each value's shape"
+    )]
     fn exception(&mut self, ctx: ExcCtx, x: &Exception, span: Span, anchor: &str) {
         let ExcCtx { file, top } = ctx;
         if !self.known_rules.contains(&x.rule.text) && crate::parse::is_rule_token(&x.rule.text) {
@@ -1828,9 +1845,8 @@ impl<'a> Checker<'a> {
                 continue;
             }
             let ok = match (k, &a.value.value) {
-                ("because", Value::Str(s)) => !s.trim().is_empty(),
+                ("because" | "atom", Value::Str(s)) => !s.trim().is_empty(),
                 ("owner", v) => owner_ok(v),
-                ("atom", Value::Str(s)) => !s.trim().is_empty(),
                 ("at", Value::Str(s)) => parse_exception_at(s).is_some(),
                 ("ticket", Value::Str(s)) => is_full_ulid(s),
                 ("until", Value::Date(d)) => date_ok(d),

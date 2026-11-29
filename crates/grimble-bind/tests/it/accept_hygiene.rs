@@ -31,7 +31,9 @@ fn bind_with(model_text: &str, files: &[(&str, &str)]) -> Binding {
 }
 
 fn model(accept: &str) -> String {
-    format!("grimble = \"2\";\nmodule m;\nnode a : trusted {{\n  owns \"src/**\";\n  {accept}\n}}\n")
+    format!(
+        "grimble = \"2\";\nmodule m;\nnode a : trusted {{\n  owns \"src/**\";\n  {accept}\n}}\n"
+    )
 }
 
 fn count(b: &Binding, rule: &str) -> usize {
@@ -53,7 +55,9 @@ fn an_accept_that_silences_a_use_is_clean() {
 #[test]
 fn an_accept_that_silences_nothing_is_cap009() {
     let b = bind_with(
-        &model("accept CAP001 atom=\"net.connect\" owner=lognd until=2999-01-01 because=\"legacy\";"),
+        &model(
+            "accept CAP001 atom=\"net.connect\" owner=lognd until=2999-01-01 because=\"legacy\";",
+        ),
         &[("src/w.rs", WRITE)],
     );
     assert_eq!(count(&b, "CAP009"), 1, "{:?}", b.findings);

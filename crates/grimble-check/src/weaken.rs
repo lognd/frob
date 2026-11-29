@@ -133,7 +133,10 @@ mod tests {
             repo("[packs.severity.\"env.read\"]\nCAP001 = \"warn\"\n");
         let got = collect(dir.path(), &model, &table, &walked);
         assert_eq!(got.len(), 1, "{got:?}");
-        assert!(got[0].contains("CAP001") && got[0].contains("env.read"), "{got:?}");
+        assert!(
+            got[0].contains("CAP001") && got[0].contains("env.read"),
+            "{got:?}"
+        );
     }
 
     // frob:ticket 01M8MA2ZJGJEFR9XCXJD2HPPJ0

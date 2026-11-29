@@ -284,9 +284,12 @@ pub(crate) const TIP_RETRIES: u32 = 200;
 /// writers do not retry in lockstep.
 // frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
 pub(crate) fn tip_backoff(attempt: u32) -> std::time::Duration {
-    let jitter = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| u64::from(d.subsec_nanos()) % 23);
+    // Per-process, not per-clock: only `gob_time` reads the wall clock, and racing writers are
+    // distinct processes with distinct ids.
+    let jitter = u64::from(std::process::id())
+        .wrapping_mul(31)
+        .wrapping_add(u64::from(attempt).wrapping_mul(7))
+        % 23;
     std::time::Duration::from_millis(u64::from(attempt.min(20)) * 3 + jitter)
 }
 
@@ -1149,6 +1152,10 @@ impl Ledger {
     /// # Errors
     /// [`gob_git::GitError::TipMoved`] when the ref is not at `planned_on` (or moved before the commit).
     // frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
+    #[expect(
+        clippy::option_option,
+        reason = "`planned_on` is None (no check), Some(None) (the ref was absent) or Some(Some(tip))"
+    )]
     pub(crate) fn commit_events_at(
         &self,
         verb: &str,

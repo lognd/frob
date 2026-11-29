@@ -576,7 +576,8 @@ fn a_hostile_repo_tool_stage_is_untrusted_and_never_runs() {
     assert_eq!(report.exit_code(), ExitCode::Negative);
 }
 
-const TRUSTED_STAGE: &str = "[[check.tool]]\nname = \"fine\"\ncommand = \"sh\"\nargs = [\"-c\", \"echo ran > fine.txt\"]\n";
+const TRUSTED_STAGE: &str =
+    "[[check.tool]]\nname = \"fine\"\ncommand = \"sh\"\nargs = [\"-c\", \"echo ran > fine.txt\"]\n";
 const HOSTILE_STAGE: &str = "[[check.tool]]\nname = \"hostile\"\ncommand = \"sh\"\nargs = [\"-c\", \"echo pwned > pwned.txt\"]\n";
 
 /// A git repository whose commit `base` declares only the `fine` stage, then `work_toml` is the work tree's `frob.toml`.
@@ -611,8 +612,14 @@ fn under_trust_from_an_unchanged_stage_runs_and_an_added_one_does_not() {
     }
     let dir = trust_from_repo(&format!("{TRUSTED_STAGE}\n{HOSTILE_STAGE}"));
     let report = trust_from_run(dir.path());
-    assert!(dir.path().join("fine.txt").exists(), "the stage declared at the ref runs, whatever sh's digest");
-    assert!(!dir.path().join("pwned.txt").exists(), "a stage added by the change must not execute");
+    assert!(
+        dir.path().join("fine.txt").exists(),
+        "the stage declared at the ref runs, whatever sh's digest"
+    );
+    assert!(
+        !dir.path().join("pwned.txt").exists(),
+        "a stage added by the change must not execute"
+    );
     let untrusted: Vec<_> = report
         .findings
         .iter()
@@ -642,7 +649,12 @@ fn under_trust_from_edited_args_make_the_same_named_stage_untrusted() {
     let report = trust_from_run(dir.path());
     assert!(!dir.path().join("pwned.txt").exists());
     assert!(!dir.path().join("fine.txt").exists());
-    assert!(report.findings.iter().any(|f| f.message.contains("untrusted")));
+    assert!(
+        report
+            .findings
+            .iter()
+            .any(|f| f.message.contains("untrusted"))
+    );
     assert_eq!(report.exit_code(), ExitCode::Negative);
 }
 

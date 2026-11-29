@@ -268,6 +268,9 @@ pub struct QueueEntry {
 
 impl QueueEntry {
     /// The verbatim text to store for a worktree path (never the `~`-folded display form).
+    ///
+    /// # Errors
+    /// [`LandError::Config`] when the path is not valid Unicode.
     // frob:ticket 01M8M95CTPP0NA4GAYKSKFXSKM
     pub fn worktree_text(path: &Path) -> Result<String, LandError> {
         gob_path::exact_text(path)

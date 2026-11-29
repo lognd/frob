@@ -1572,9 +1572,13 @@ mod tests {
         let stage = named_stage("tool");
         let trust = Digests(Vec::new());
         let search = root.path().join("bin");
-        let Err(StageResult::Untrusted(msg)) =
-            vet_on(root.path(), &stage, &stage, Some(&trust), search.as_os_str())
-        else {
+        let Err(StageResult::Untrusted(msg)) = vet_on(
+            root.path(),
+            &stage,
+            &stage,
+            Some(&trust),
+            search.as_os_str(),
+        ) else {
             panic!("expected a refusal");
         };
         assert!(msg.contains("inside the work tree"), "{msg}");
@@ -1615,12 +1619,24 @@ mod tests {
         let pack = resolve_pack("tool", root.path(), out.path().as_os_str()).expect("pack");
         let trusted = Digests(vec![pack.digest.clone()]);
         assert!(matches!(
-            vet_on(root.path(), &stage, &stage, Some(&trusted), out.path().as_os_str()),
+            vet_on(
+                root.path(),
+                &stage,
+                &stage,
+                Some(&trusted),
+                out.path().as_os_str()
+            ),
             Ok(Some(_))
         ));
         script(out.path(), "tool", "#!/bin/sh\necho swapped\n");
         assert!(matches!(
-            vet_on(root.path(), &stage, &stage, Some(&trusted), out.path().as_os_str()),
+            vet_on(
+                root.path(),
+                &stage,
+                &stage,
+                Some(&trusted),
+                out.path().as_os_str()
+            ),
             Err(StageResult::Untrusted(_))
         ));
     }

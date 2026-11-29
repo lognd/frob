@@ -72,7 +72,10 @@ pub fn stages_at(root: &Path, base_ref: &str) -> Vec<ToolStage> {
         .ok()
         .and_then(|r| r.read_blob_at(base_ref, "frob.toml").ok().flatten())
     else {
-        tracing::info!(base_ref, "no frob.toml at the base ref; no tool stage is trusted");
+        tracing::info!(
+            base_ref,
+            "no frob.toml at the base ref; no tool stage is trusted"
+        );
         return Vec::new();
     };
     String::from_utf8(bytes)
@@ -143,7 +146,10 @@ impl FrobToolTrust {
             .and_then(|p| MachineKey::load_or_create_at(&p).ok())
             .zip(gob_trust::default_store_path().ok())
             .and_then(|(key, path)| TrustStore::open(&path, key).ok());
-        tracing::debug!(have_store = store.is_some(), "tool trust from the user store");
+        tracing::debug!(
+            have_store = store.is_some(),
+            "tool trust from the user store"
+        );
         Self::from_store(store, repo_identity(root), now)
     }
 
@@ -178,7 +184,7 @@ impl gob_check::ToolTrust for FrobToolTrust {
             Source::Store(None) => false,
             Source::BaseRef(declared) => {
                 let stage = stage.resolved();
-                declared.iter().any(|d| *d == stage)
+                declared.contains(&stage)
             }
         }
     }
@@ -235,12 +241,24 @@ mod tests {
     fn a_stage_is_trusted_only_when_an_identical_one_is_declared_at_the_ref() {
         let dir = tempfile::tempdir().expect("tempdir");
         let t = FrobToolTrust::from_base_ref(dir.path(), &[stage(&["-c", "true"])]);
-        assert!(t.is_trusted(&stage(&["-c", "true"]), &pack("blake3:any")), "the digest is not consulted");
-        assert!(!t.is_trusted(&stage(&["-c", "evil"]), &pack("blake3:any")), "edited args are untrusted");
+        assert!(
+            t.is_trusted(&stage(&["-c", "true"]), &pack("blake3:any")),
+            "the digest is not consulted"
+        );
+        assert!(
+            !t.is_trusted(&stage(&["-c", "evil"]), &pack("blake3:any")),
+            "edited args are untrusted"
+        );
         let mut renamed = stage(&["-c", "true"]);
         renamed.name = "other".to_owned();
-        assert!(!t.is_trusted(&renamed, &pack("blake3:any")), "a new stage is untrusted");
-        assert!(t.trust_command(&renamed, &pack("x")).contains("--trust-from"));
+        assert!(
+            !t.is_trusted(&renamed, &pack("blake3:any")),
+            "a new stage is untrusted"
+        );
+        assert!(
+            t.trust_command(&renamed, &pack("x"))
+                .contains("--trust-from")
+        );
     }
 
     // frob:ticket 01M8M95B0EWH1C2EHWYJVDGC9S
@@ -250,7 +268,10 @@ mod tests {
         let dir = tempfile::tempdir().expect("tempdir");
         let t = FrobToolTrust::from_store(None, repo_identity(dir.path()), 0);
         assert!(!t.is_trusted(&stage(&[]), &pack("blake3:aa")));
-        assert!(t.trust_command(&stage(&[]), &pack("blake3:aa")).contains("`frob trust --tools`"));
+        assert!(
+            t.trust_command(&stage(&[]), &pack("blake3:aa"))
+                .contains("`frob trust --tools`")
+        );
     }
 
     // frob:ticket 01M8M95B0EWH1C2EHWYJVDGC9S

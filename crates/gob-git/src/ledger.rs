@@ -219,7 +219,8 @@ impl Repo {
 
     #[expect(
         clippy::too_many_arguments,
-        reason = "the private worker behind every commit entry point"
+        clippy::option_option,
+        reason = "the private worker behind every commit entry point; `expect` is None (no check), Some(None) (the ref must not exist) or Some(Some(tip))"
     )]
     fn commit_inner(
         &self,

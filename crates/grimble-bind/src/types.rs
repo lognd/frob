@@ -307,7 +307,8 @@ impl BindFinding {
         Some(if self.required {
             finding.with_required(RequiredReason::EvaluationFailed {
                 rule: self.rule.to_owned(),
-                error: "an unresolved use or edge in a node below `trusted` is not a pass".to_owned(),
+                error: "an unresolved use or edge in a node below `trusted` is not a pass"
+                    .to_owned(),
             })
         } else {
             finding

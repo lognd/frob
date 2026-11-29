@@ -1,5 +1,6 @@
 //! One integration-test binary per crate (audit M17): fewer links, one process pool.
 // frob:ticket 01M5AH5JNAB2APDDP317HGFM86
+mod accept_hygiene;
 mod applicability;
 mod binding_cells;
 mod bindings_json;
@@ -24,7 +25,6 @@ mod caps_transitive;
 mod claim_never;
 mod corpus;
 mod crlf_spans;
-mod accept_hygiene;
 mod directive_enrol;
 mod drift;
 mod edges;

@@ -2043,12 +2043,12 @@ fn parallel_label_adds_all_survive(layout: Layout) {
                 };
                 let l = Ledger::open(repo, cfg, std::sync::Arc::new(gob_time::SystemClock))
                     .with_layout(layout);
-                let patch = Patch {
+                let edit = Patch {
                     add_labels: vec![format!("l{n}")],
                     add_scope: vec![format!("crates/s{n}/**")],
                     ..Patch::default()
                 };
-                l.update(id, &patch).expect("update survives the race");
+                l.update(id, &edit).expect("update survives the race");
             });
         }
     });

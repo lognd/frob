@@ -180,7 +180,13 @@ fn an_untrusted_tool_stage_is_a_loud_required_finding_in_text_output() {
     let text = String::from_utf8_lossy(&out.stdout).into_owned();
     assert!(text.contains("untrusted"), "visible in text output: {text}");
     assert!(text.contains("hostile"), "{text}");
-    assert!(dir.path().join("fine.txt").exists(), "the stage unchanged at the ref ran: {text}");
-    assert!(!dir.path().join("pwned.txt").exists(), "the added stage never ran");
+    assert!(
+        dir.path().join("fine.txt").exists(),
+        "the stage unchanged at the ref ran: {text}"
+    );
+    assert!(
+        !dir.path().join("pwned.txt").exists(),
+        "the added stage never ran"
+    );
     assert_ne!(code(&out), 0, "required even for an optional stage: {text}");
 }

@@ -2788,7 +2788,8 @@ fn matrix_undeclared(cx: &Cx<'_>, uses: &Uses) -> BTreeSet<(String, String, Stri
             input.uses.insert(u.atom.clone());
             // An argument-scoped grant that names the atom keeps the cell declared; CAP001
             // judges its argument separately.
-            if coverage(cx.packs, node_profile(cx, e), &e.grants, &u.atom, u) != Coverage::Uncovered {
+            if coverage(cx.packs, node_profile(cx, e), &e.grants, &u.atom, u) != Coverage::Uncovered
+            {
                 input.grants.insert(u.atom.clone());
             }
         }
@@ -4427,14 +4428,14 @@ mod cell_tests {
     /// A warn-level use below `trusted` is a required Unresolved; in a trusted node it is not.
     #[test]
     fn an_unresolved_use_below_trusted_is_required() {
-        let low = cap001_trust_out("foreign", &[("src/a.py", ENV_USE)], "", &[]);
-        let high = cap001_trust_out("trusted", &[("src/a.py", ENV_USE)], "", &[]);
         fn unresolved(o: &Output) -> Vec<&crate::BindFinding> {
             o.findings
                 .iter()
                 .filter(|f| f.rule == "CAP001" && f.severity == Severity::Unresolved)
                 .collect()
         }
+        let low = cap001_trust_out("foreign", &[("src/a.py", ENV_USE)], "", &[]);
+        let high = cap001_trust_out("trusted", &[("src/a.py", ENV_USE)], "", &[]);
         assert!(!unresolved(&low).is_empty(), "{:?}", low.findings);
         assert!(
             unresolved(&low).iter().all(|f| f.required),

@@ -86,7 +86,10 @@ pub fn plan_tools(
         for program in frob_check::tool_trust::stage_programs(stage) {
             match gob_exec::resolve_pack(&program, root, search) {
                 Ok(pack) if granted(&pack) => {}
-                Ok(pack) if plan.iter().any(|g| g.pack.digest == pack.digest && g.pack.name == pack.name) => {}
+                Ok(pack)
+                    if plan
+                        .iter()
+                        .any(|g| g.pack.digest == pack.digest && g.pack.name == pack.name) => {}
                 Ok(pack) => plan.push(ToolGrant {
                     stage: stage.name.clone(),
                     pack,
@@ -148,7 +151,15 @@ fn run_tools(yes: bool, ctx: &Context) -> Outcome<TrustData> {
     let mut out = std::io::stdout().lock();
     let listing = plan
         .iter()
-        .map(|g| format!("  stage `{}`: {} {} ({})", g.stage, g.pack.path.display(), g.pack.digest, g.pack.name))
+        .map(|g| {
+            format!(
+                "  stage `{}`: {} {} ({})",
+                g.stage,
+                gob_path::Shown::of(&g.pack.path).as_str(),
+                g.pack.digest,
+                g.pack.name
+            )
+        })
         .collect::<Vec<_>>()
         .join("\n");
     std::io::Write::write_all(
@@ -183,12 +194,18 @@ fn run_tools(yes: bool, ctx: &Context) -> Outcome<TrustData> {
 }
 
 /// Ask once; true only for an explicit `y`/`yes`.
-fn confirm(input: &mut impl std::io::BufRead, out: &mut impl std::io::Write) -> std::io::Result<bool> {
+fn confirm(
+    input: &mut impl std::io::BufRead,
+    out: &mut impl std::io::Write,
+) -> std::io::Result<bool> {
     out.write_all(b"Grant these? [y/N] ")?;
     out.flush()?;
     let mut line = String::new();
     input.read_line(&mut line)?;
-    Ok(matches!(line.trim().to_ascii_lowercase().as_str(), "y" | "yes"))
+    Ok(matches!(
+        line.trim().to_ascii_lowercase().as_str(),
+        "y" | "yes"
+    ))
 }
 
 /// The refusal for a session without a person, deliberately free of pack names and commands.
@@ -470,7 +487,9 @@ tree = "blake3:bb"
     fn the_tools_grant_lists_what_is_ungranted_and_the_store_then_trusts_it() {
         use gob_check::ToolTrust;
         let exe = std::env::current_exe().expect("exe");
-        let name = exe.file_stem().and_then(|n| n.to_str()).expect("name").to_owned();
+        let name = gob_path::exact_text(exe.file_stem().expect("stem"))
+            .expect("name")
+            .to_owned();
         let search = exe.parent().expect("dir").as_os_str().to_owned();
         let stages = frob_check::tool_trust::stages_from_toml(&format!(
             "[[check.tool]]\nname = \"t\"\ncommand = \"{name}\"\nargs = []\n"
@@ -492,7 +511,9 @@ tree = "blake3:bb"
         assert_eq!(ids.len(), 1);
         let trust = frob_check::tool_trust::FrobToolTrust::from_store(Some(store), identity, 100);
         assert!(trust.is_trusted(&stages[0], &plan[0].pack));
-        let (again, _) = plan_tools(tmp.path(), &stages, &search, |p| trust.is_trusted(&stages[0], p));
+        let (again, _) = plan_tools(tmp.path(), &stages, &search, |p| {
+            trust.is_trusted(&stages[0], p)
+        });
         assert!(again.is_empty(), "a granted program is not listed again");
     }
 

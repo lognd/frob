@@ -251,6 +251,10 @@ pub fn canonical_atom(name: &str) -> String {
 }
 
 /// An entity of the model (binding.md 1.1, the set E).
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent declared flags of one entity (external, test, assumed, ...), each read on its own"
+)]
 #[derive(Clone, Debug)]
 pub struct Entity {
     /// `kind/full-name`.

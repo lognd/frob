@@ -109,11 +109,12 @@ mod big_stack_tests {
     use super::on_big_stack;
 
     fn depth(n: u64) -> u64 {
-        let pad = [n as u8; 256];
+        let pad = [u8::try_from(n % 251).unwrap_or(0); 256];
         if n == 0 {
             u64::from(pad[0])
         } else {
-            depth(n - 1) + u64::from(std::hint::black_box(pad)[0] & 0)
+            // Zero, but the optimiser cannot see it, so the frame keeps its 256 bytes.
+            depth(n - 1) + (u64::from(std::hint::black_box(pad)[255]) - u64::from(pad[255]))
         }
     }
 

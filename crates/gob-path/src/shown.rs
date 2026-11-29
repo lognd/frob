@@ -98,6 +98,12 @@ pub fn expand_home_env(text: &str) -> std::path::PathBuf {
     expand_home(text, home.as_deref().map(Path::new))
 }
 
+impl std::fmt::Display for Shown {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
 #[cfg(test)]
 mod expand_tests {
     use super::*;
@@ -113,11 +119,5 @@ mod expand_tests {
         assert_eq!(expand_home("~", Some(home)), home);
         assert_eq!(expand_home("other/x", Some(home)), Path::new("other/x"));
         assert_eq!(expand_home("~/x", None), Path::new("~/x"));
-    }
-}
-
-impl std::fmt::Display for Shown {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
     }
 }
