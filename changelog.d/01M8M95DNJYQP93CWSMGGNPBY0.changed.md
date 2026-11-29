@@ -1,0 +1,1 @@
+The quickstart now runs to a green `frob land` as written: its example crate carries doc comments and a test, the demo ticket explains why it has no story, and the guide tests no longer switch any rule off.

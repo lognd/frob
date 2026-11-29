@@ -1118,11 +1118,12 @@ is a one-shot, verifiable move:
 2. Verify before anything else changes: for every ticket, the fold of
    the branch copy equals the fold of the original (the doctor check on
    both), and the event counts match; any difference aborts.
-3. Commit the branch, then one commit on the code branch that removes
+3. Commit the branch. (Implemented: the command stops here and warns; the user then makes
+   one commit on the code branch that removes
    `tickets/`, sets `[tickets] ref_mode = "orphan"` (commits go on the
    orphan ticket branch `[tickets] branch`; `trunk` advances the
    configured `ref` and `branch` writes to the checked-out branch, so
-   neither is the migrated layout), and adds the README region. Leases,
+   neither is the migrated layout), and adds the README region.) Leases,
    evidence and land read the ledger through frob-ledger, which reads
    the configured `ref_mode`.
 4. Rollback is reverting that one code commit; the branch can be

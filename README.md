@@ -81,18 +81,19 @@ In any git repository with at least one commit:
 ```sh
 frob --version
 frob init
+frob check
 frob ticket new --title "Add multiply" --scope 'src/**' --points 2
 frob ticket list
 frob board
-frob check
 ```
 
 `frob init` writes `frob.toml` and `.gitattributes` (the ledger merge driver)
 and ignores `.frob/`; commit them. A fresh `frob check` on a repository with
 no tickets passes. A file with no language adapter is reported as "unresolved"
-and does not fail the gate. A new ticket with no parent story makes `frob check`
-report planning findings (for example PM007, PM032 and PM033) until the ticket
-is placed in a story and the ready queue is larger.
+and does not fail the gate. A new ticket with no parent story then makes a plain
+`frob check` report planning findings (PM007, and PM032 until three good-first tickets are
+ready) until the ticket is placed in a story or labelled `no-story`; the
+[quickstart](docs/guides/quickstart.md) shows how, and that `frob land` judges only what the ticket changed.
 
 Next step: put the ticket in a cycle and work it; `frob check` prints the next command to run.
 The full loop (cycle, work, test, evidence, land, release status) is in

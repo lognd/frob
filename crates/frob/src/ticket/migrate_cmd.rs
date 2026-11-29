@@ -95,7 +95,13 @@ impl Command for Migrate {
         } else {
             Vec::new()
         };
-        Ok(Payload::new(MigrateData {
+        let switch = (!ctx.dry_run && !report.already).then(|| {
+            format!(
+                "the ledger is copied to `{}` but frob still reads the legacy `tickets/` directory: set `[tickets] ref_mode = \"orphan\"` in frob.toml, remove `tickets/` and commit both, then run `frob ticket doctor`",
+                report.branch
+            )
+        });
+        let payload = Payload::new(MigrateData {
             branch: report.branch,
             tickets: report.tickets,
             events: report.events,
@@ -106,6 +112,10 @@ impl Command for Migrate {
             dry_run: ctx.dry_run,
             mapping,
         })
-        .with_already(report.already))
+        .with_already(report.already);
+        Ok(match switch {
+            Some(w) => payload.with_warning(w),
+            None => payload,
+        })
     }
 }

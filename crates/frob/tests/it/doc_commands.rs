@@ -38,7 +38,7 @@ fn rel(days: i64) -> String {
         .to_string()
 }
 
-/// Rewrite a guide script for execution: current dates for the cycle, the ticket handle captured from `ticket new`.
+/// Rewrite a guide script for execution: current dates for the cycle, the ticket handle captured from `ticket new`; no rule is turned off.
 // frob:accept PATH001 because="false positive: the literal is a backslash-newline line continuation, not a path"
 fn prepare(script: &str) -> String {
     let joined = script
@@ -49,13 +49,8 @@ fn prepare(script: &str) -> String {
     let lines: Vec<String> = joined
         .lines()
         .map(|l| {
-            if l == "frob init" {
-                // A brand-new repository trips the process rules; the guides do not teach that burn-down.
-                format!(
-                    "frob init && printf '{}' >> frob.toml",
-                    crate::common::FRESH_REPO_RULES_OFF.replace('\n', "\\n")
-                )
-            } else if l.starts_with("frob ticket new") {
+            // No rule is switched off: a guide that needs an override shows it in its own text.
+            if l.starts_with("frob ticket new") {
                 format!("H=$({l}{capture}")
             } else {
                 l.to_owned()

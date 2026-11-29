@@ -19,7 +19,9 @@ test `crates/frob/tests/it/doc_commands.rs`, so it stays true. Handles such as
 
 ## Words you need
 
-- **Ticket**: one unit of work, stored in git on the orphan `frob-tickets` branch. Its **handle**
+- **Ticket**: one unit of work, stored in git as event files, committed to your base branch
+  by default (`[tickets] ref_mode = "trunk"`; [ticket-branch.md](ticket-branch.md) moves them to an
+  orphan `frob-tickets` branch). Its **handle**
   (`~Q5FEE2P`) is a short alias of its 26-character ULID; either works wherever
   a ticket is named.
 - **Category**: where a ticket is on the board: triage, todo, in-progress,
@@ -40,11 +42,16 @@ mkdir demo && cd demo
 git init -b main
 mkdir src
 printf '[package]\nname = "calc"\nversion = "0.1.0"\nedition = "2021"\n' > Cargo.toml
-printf 'pub fn add(a: i32, b: i32) -> i32 {\n    a + b\n}\n' > src/lib.rs
+printf '/// Add two numbers.\npub fn add(a: i32, b: i32) -> i32 {\n    a + b\n}\n\n#[cfg(test)]\nmod add_tests {\n    #[test]\n    fn add_adds() {\n        assert_eq!(super::add(2, 3), 5);\n    }\n}\n' > src/lib.rs
 printf 'target/\n.frob/\n' > .gitignore
 cargo generate-lockfile
 git add -A && git commit -m "init"
 ```
+
+The example is written to pass frob's default rules: every public function has a doc
+comment (DOC001) and is reached by a test (COV001). Keep that in mind when you try frob on
+your own code: a new public function without either fails `frob check` at the default
+severity.
 
 ## 2. Initialise frob
 
@@ -86,11 +93,13 @@ a bash-like shell:
 
 ```sh
 frob cycle new --start <today> --end <today+7> --goal "first cycle" --capacity 8
-frob ticket new --title "Add multiply" --scope 'src/**' --points 2 \
+frob ticket new --title "Add multiply" --scope 'src/**' --points 2 --label no-story \
+    --body "A one-person demo has no story hierarchy." \
     --acceptance "Given two numbers, when mul runs, then it returns their product"
 ```
 
-Note the handle in the output (here `~Q5FEE2P`); substitute your own handle by hand in
+The `no-story` label and the body say why the ticket has no parent story; without them rule
+PM007 reports a user-visible task that is not under a story. Note the handle in the output (here `~Q5FEE2P`); substitute your own handle by hand in
 the commands below. Put the ticket in the cycle:
 
 ```sh
@@ -118,7 +127,7 @@ in-progress and its scope is leased:
 
 ```sh
 cd ../demo-wt/Q5FEE2P
-printf '\npub fn mul(a: i32, b: i32) -> i32 {\n    a * b\n}\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn mul_multiplies() {\n        assert_eq!(super::mul(2, 3), 6);\n    }\n}\n' >> src/lib.rs
+printf '\n/// Multiply two numbers.\npub fn mul(a: i32, b: i32) -> i32 {\n    a * b\n}\n\n#[cfg(test)]\nmod mul_tests {\n    #[test]\n    fn mul_multiplies() {\n        assert_eq!(super::mul(2, 3), 6);\n    }\n}\n' >> src/lib.rs
 git add -A && git commit -m "feat(calc): add mul"
 ```
 
@@ -170,11 +179,17 @@ To waive the fragment for test-only chores, opt in with
 closes without a fragment only when its branch diff against the base touches
 nothing but test files; any other file in the diff keeps the fragment required.
 
-`check --ticket` limits the report to what this ticket's diff introduced. A
-fresh repository also shows a few advisory or "unresolved" lines (frob's own
-files have no language adapter; `PM033` says the ready queue is short). They do
+`check --ticket` limits the report to what this ticket's diff introduced. On this
+example it prints only advisory or "unresolved" lines (frob's own files have no
+language adapter, so `AFFECT001` and `COV004` say they were not examined). They do
 not fail the gate: exit 0 passes, 1 means findings at or above `fail_on`, 2 is
 a usage error, 3 is a refusal, 4 is an internal error.
+
+A plain `frob check` (the whole repository, not one ticket) is stricter on a brand-new
+ledger: `PM032` reports fewer than three ready `good-first` tickets, and `PM033` reports a
+short ready queue once a cycle has closed. Neither blocks `frob land`, which judges
+only what the ticket changed; to silence `PM032` in a small repository set
+`[tickets] good_first_min = 0` in `frob.toml`.
 
 ## 8. Land
 

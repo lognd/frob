@@ -129,6 +129,11 @@ fn migration_keeps_every_ticket_identical_and_is_repeatable() {
 
     let done = ok(p, &["ticket", "migrate", "--to-branch"]);
     assert_eq!(done["already"], false);
+    let warned = done["warnings"].to_string();
+    assert!(
+        warned.contains("ref_mode") && warned.contains("orphan"),
+        "migrate tells the user to switch ref_mode: {warned}"
+    );
     assert!(done["data"]["commit"].is_string());
     assert_eq!(done["data"]["drifted"], serde_json::json!([]));
     assert_eq!(
