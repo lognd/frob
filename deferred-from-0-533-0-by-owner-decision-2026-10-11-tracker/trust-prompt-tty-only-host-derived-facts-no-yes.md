@@ -20,7 +20,7 @@ target = "01M3ZX7V0XP3BYTWDHXN20Z79R"
 
 [[acceptance]]
 text = "Given a non-TTY stdin, when `trust` runs, then it exits 3 and prints nothing a script could confirm; `--yes` is an unknown flag"
-bound = true
+bound = false
 
 [[acceptance]]
 text = "Given a pack widening an effect, when the prompt renders, then the widening is shown first and in full and pack-supplied prose does not appear"
