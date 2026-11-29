@@ -17,6 +17,7 @@ gob-log = { version = "0.532.0", path = "../gob-log" }
 gob-macros = { version = "0.532.0", path = "../gob-macros" }
 gob-path = { version = "0.532.0", path = "../gob-path" }
 gob-rules = { version = "0.532.0", path = "../gob-rules" }
+gob-serve = { version = "0.532.0", path = "../gob-serve" }
 gob-term = { version = "0.532.0", path = "../gob-term" }
 gob-time = { version = "0.532.0", path = "../gob-time" }
 inventory = "0.3"

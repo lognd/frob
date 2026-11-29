@@ -8,12 +8,19 @@
 //! server, and between requests it blocks on stdin, so an idle server uses no CPU.
 
 // frob:ticket 01M44AZ69FG7NFQFNAWMQ1NM4Q
+// frob:ticket 01M8MR0JWR5J3HAR4YVGCTCC5T
+// frob:ticket 01M8MR0M1XS5S179PFAGZXH0SH
 
 use std::ffi::OsString;
 use std::io::{BufRead, Write};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
 
 use clap::{Arg, ArgAction, ArgMatches};
+use gob_serve::{
+    CODE_INTERNAL, CODE_INVALID_REQUEST, CODE_PARSE, Line, MAX_LINE_BYTES, MAX_OUTPUT_BYTES,
+    check_envelope, clip_text, negotiate_protocol, read_line,
+};
 use serde_json::{Map, Value, json};
 
 use crate::cli::Cli;
@@ -21,8 +28,29 @@ use crate::command::Command;
 use crate::context::Context;
 use crate::error::{CliError, Outcome};
 
-/// MCP protocol revision announced when the client does not name one.
-const DEFAULT_PROTOCOL: &str = "2025-06-18";
+/// Largest repeat count a `Count` flag accepts (`-vvv` style); a bigger one would only allocate argv.
+const MAX_COUNT: u64 = 16;
+
+/// Most values one repeated argument may carry.
+const MAX_MANY: usize = 256;
+
+/// Verbs never offered as tools even though they are `read_only`: `agent hook` reads the hook
+/// payload from the process stdin, which the serve loop itself holds, and records telemetry.
+const EXCLUDED_VERBS: &[&str] = &["agent hook"];
+
+/// Verbs whose arguments are an allow-list (clap ids) instead of "everything not hidden".
+///
+/// `check` is declared `read_only`, but `--ticket` and `--widen` move leases and heartbeats,
+/// `--allow-concurrent` overrides the worktree lock, `--base`/`--quick` only matter with
+/// `--ticket`, and `--trust-from` lets the caller choose which ref is trusted.
+const ARG_ALLOW: &[(&str, &[&str])] = &[(
+    "check",
+    &["only", "fail_on", "explain", "teach", "timing", "profile"],
+)];
+
+/// Flags always added to a verb's argv, whatever the caller sent: `check` never runs the
+/// `[[check.tool]]` stages (arbitrary configured commands) from a tool call.
+const FORCED_ARGS: &[(&str, &[&str])] = &[("check", &["--skip-tools"])];
 
 /// Argument ids that are never exposed to a tool call: global flags, clap built-ins and write flags.
 const HIDDEN_ARGS: &[&str] = &[
@@ -103,6 +131,7 @@ struct Tool {
     verb: &'static str,
     summary: &'static str,
     params: Vec<Param>,
+    forced: &'static [&'static str],
 }
 
 impl Tool {
@@ -171,7 +200,7 @@ fn param_of(arg: &Arg) -> Param {
     }
     let mut schema = match shape {
         Shape::Flag => json!({ "type": "boolean" }),
-        Shape::Count => json!({ "type": "integer", "minimum": 0 }),
+        Shape::Count => json!({ "type": "integer", "minimum": 0, "maximum": MAX_COUNT }),
         Shape::One => Value::Object(scalar),
         Shape::Many => json!({ "type": "array", "items": Value::Object(scalar) }),
     };
@@ -212,12 +241,16 @@ fn word(key: &str, v: &Value) -> Result<String, String> {
 fn argv_of(tool: &Tool, given: &Map<String, Value>) -> Result<Vec<OsString>, String> {
     let mut argv: Vec<OsString> = tool.verb.split(' ').map(OsString::from).collect();
     argv.push("--json".into());
+    argv.extend(tool.forced.iter().map(OsString::from));
     let mut positionals: Vec<(usize, String)> = Vec::new();
     for (key, value) in given {
         let Some(p) = tool.params.iter().find(|p| &p.key == key) else {
             return Err(format!("unknown argument `{key}` for `{}`", tool.name));
         };
         let values: Vec<&Value> = match (p.shape, value) {
+            (Shape::Many, Value::Array(items)) if items.len() > MAX_MANY => {
+                return Err(format!("`{key}` takes at most {MAX_MANY} values"));
+            }
             (Shape::Many, Value::Array(items)) => items.iter().collect(),
             _ => vec![value],
         };
@@ -244,7 +277,8 @@ fn argv_of(tool: &Tool, given: &Map<String, Value>) -> Result<Vec<OsString>, Str
             Shape::Count => {
                 let n = value
                     .as_u64()
-                    .ok_or_else(|| format!("`{key}` must be a non-negative integer"))?;
+                    .filter(|n| *n <= MAX_COUNT)
+                    .ok_or_else(|| format!("`{key}` must be an integer from 0 to {MAX_COUNT}"))?;
                 argv.extend((0..n).map(|_| OsString::from(&flag)));
             }
             Shape::One | Shape::Many => {
@@ -281,14 +315,24 @@ impl Cli {
             .iter()
             .filter(|v| {
                 v.meta.read_only
+                    && !EXCLUDED_VERBS.contains(&v.meta.verb)
                     && v.meta.deprecated.is_none()
                     && (v.meta.product == self.product || v.meta.product == "any")
             })
             .filter_map(|v| {
                 let leaf = find_leaf(&root, v.meta.verb)?;
+                let allow = ARG_ALLOW
+                    .iter()
+                    .find(|(verb, _)| *verb == v.meta.verb)
+                    .map(|(_, ids)| *ids);
+                let forced = FORCED_ARGS
+                    .iter()
+                    .find(|(verb, _)| *verb == v.meta.verb)
+                    .map_or(&[][..], |(_, flags)| *flags);
                 let params = leaf
                     .get_arguments()
                     .filter(|a| !HIDDEN_ARGS.contains(&a.get_id().as_str()))
+                    .filter(|a| allow.is_none_or(|ids| ids.contains(&a.get_id().as_str())))
                     .map(param_of)
                     .collect();
                 Some(Tool {
@@ -296,6 +340,7 @@ impl Cli {
                     verb: v.meta.verb,
                     summary: v.meta.summary,
                     params,
+                    forced,
                 })
             })
             .collect();
@@ -320,12 +365,19 @@ impl Cli {
     ) -> Result<(), ServeError> {
         let tools = self.mcp_tools();
         tracing::info!(tools = tools.len(), "mcp server ready");
-        for line in input.lines() {
-            let line = line?;
-            if line.trim().is_empty() {
-                continue;
-            }
-            if let Some(reply) = self.mcp_reply(&tools, &line, cwd) {
+        let mut input = input;
+        while let Some(line) = read_line(&mut input, MAX_LINE_BYTES)? {
+            let reply = match line {
+                Line::Text(text) if text.trim().is_empty() => continue,
+                Line::Text(text) => self.mcp_reply(&tools, &text, cwd),
+                Line::Invalid => Some(rpc_error(&Value::Null, CODE_PARSE, "request is not UTF-8")),
+                Line::TooLong => Some(rpc_error(
+                    &Value::Null,
+                    CODE_INVALID_REQUEST,
+                    "request line too long",
+                )),
+            };
+            if let Some(reply) = reply {
                 writeln!(out, "{reply}")?;
                 out.flush()?;
             }
@@ -338,11 +390,23 @@ impl Cli {
     fn mcp_reply(&self, tools: &[Tool], line: &str, cwd: &Path) -> Option<Value> {
         let Ok(msg) = serde_json::from_str::<Value>(line) else {
             tracing::debug!("mcp: unparseable request");
-            return Some(rpc_error(&Value::Null, -32700, "parse error"));
+            return Some(rpc_error(&Value::Null, CODE_PARSE, "parse error"));
         };
         let Some(obj) = msg.as_object() else {
-            return Some(rpc_error(&Value::Null, -32600, "request must be an object"));
+            return Some(rpc_error(
+                &Value::Null,
+                CODE_INVALID_REQUEST,
+                "request must be an object",
+            ));
         };
+        if let Err(why) = check_envelope(obj) {
+            let id = obj.get("id").filter(|i| i.is_string() || i.is_number());
+            return Some(rpc_error(
+                id.unwrap_or(&Value::Null),
+                CODE_INVALID_REQUEST,
+                why,
+            ));
+        }
         let id = obj.get("id").cloned();
         let method = obj
             .get("method")
@@ -353,19 +417,30 @@ impl Cli {
         let params = obj.get("params").cloned().unwrap_or(Value::Null);
         let result = match method {
             "initialize" => json!({
-                "protocolVersion": params
-                    .get("protocolVersion")
-                    .and_then(Value::as_str)
-                    .unwrap_or(DEFAULT_PROTOCOL),
+                "protocolVersion": negotiate_protocol(
+                    params.get("protocolVersion").and_then(Value::as_str),
+                ),
                 "capabilities": { "tools": { "listChanged": false } },
                 "serverInfo": { "name": self.product, "version": self.version },
             }),
             "ping" => json!({}),
             "tools/list" => json!({ "tools": tools.iter().map(Tool::listing).collect::<Vec<_>>() }),
-            "tools/call" => match self.mcp_call(tools, &params, cwd) {
-                Ok(v) => v,
-                Err(message) => return Some(rpc_error(&id, -32602, &message)),
-            },
+            "tools/call" => {
+                // A panic in one verb must not take the whole session down.
+                let called = catch_unwind(AssertUnwindSafe(|| self.mcp_call(tools, &params, cwd)));
+                match called {
+                    Ok(Ok(v)) => v,
+                    Ok(Err(message)) => return Some(rpc_error(&id, -32602, &message)),
+                    Err(_) => {
+                        tracing::error!("mcp: tool call panicked");
+                        return Some(rpc_error(
+                            &id,
+                            CODE_INTERNAL,
+                            "internal error: tool call panicked",
+                        ));
+                    }
+                }
+            }
             _ => return Some(rpc_error(&id, -32601, "method not found")),
         };
         Some(json!({ "jsonrpc": "2.0", "id": id, "result": result }))
@@ -395,6 +470,7 @@ impl Cli {
         } else {
             exec.stdout
         };
+        let text = clip_text(text, MAX_OUTPUT_BYTES);
         Ok(json!({
             "content": [{ "type": "text", "text": text.trim_end() }],
             "isError": exec.exit >= 2,
