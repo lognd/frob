@@ -1,0 +1,12 @@
+kind = "create"
+title = "agent hook: pre_bash returns permissionDecision allow for compound commands, bypassing the host permission prompt"
+type = "bug"
+category = "todo"
+priority = "high"
+points = 3
+labels = ["no-story"]
+acceptance = ["Given 'cat x && rm -rf ~', when the hook runs, then it returns no allow decision and no rewrite."]
+body = "frob agent hook pre_bash auto-allows cat/find/ls/git log commands even with && ; || $( or -exec. Never return allow; refuse to rewrite compound commands. No story: security hardening found by the 2026-11 re-audit."
+at = "2026-11-29T22:52:24Z"
+actor = "lognd"
+rev = 1
