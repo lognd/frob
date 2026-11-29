@@ -79,7 +79,7 @@ pub(crate) fn header_span(
     index: usize,
     files: &mut FileInterner,
 ) -> Span {
-    let (start, len) = std::fs::read_to_string(root.join(CONFIG_FILE))
+    let (start, len) = gob_walk::read_text_normalized(root, CONFIG_FILE)
         .ok()
         .and_then(|text| {
             let mut offset = 0;

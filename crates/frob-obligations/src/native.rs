@@ -175,7 +175,7 @@ pub(crate) fn exc017(
         if std::fs::metadata(&full).map_or(true, |m| m.len() > MAX_BYTES) {
             continue;
         }
-        let Ok(text) = std::fs::read_to_string(&full) else {
+        let Ok(text) = gob_walk::read_text_normalized(root, &path) else {
             continue;
         };
         let file = files.intern(&path);

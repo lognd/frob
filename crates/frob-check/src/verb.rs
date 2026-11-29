@@ -172,10 +172,9 @@ fn fail_on_name(f: FailOn) -> &'static str {
 }
 
 /// `file:line:col` resolver over the files the findings point into.
-#[allow(
-    clippy::disallowed_methods,
-    reason = "report excerpts read the working tree after the walk"
-)]
+///
+/// Spans are offsets into the walked (git-normalized) text, so the resolver reads that same text:
+/// the raw working copy of a CRLF checkout is longer per line and would shift every line and column.
 fn sources_of<'a>(
     root: &std::path::Path,
     report: &CheckReport,
@@ -183,6 +182,7 @@ fn sources_of<'a>(
 ) -> MemorySources {
     let mut sources = MemorySources::new();
     let mut seen = std::collections::HashSet::new();
+    let content = gob_walk::ContentSource::locate(root);
     for f in findings {
         let Some(span) = f.span else { continue };
         if !seen.insert(span.file) {
@@ -191,7 +191,8 @@ fn sources_of<'a>(
         let Some(path) = report.files.path(span.file) else {
             continue;
         };
-        if let Ok(text) = std::fs::read_to_string(root.join(path))
+        if let Ok(bytes) = content.read_or_raw(path)
+            && let Ok(text) = String::from_utf8(bytes)
             && let Ok(src) = SourceText::new(text)
         {
             sources.insert(span.file, path, src);

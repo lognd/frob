@@ -69,7 +69,7 @@ impl Index<'_> {
         self.headings
             .entry(path.to_owned())
             .or_insert_with(|| {
-                std::fs::read_to_string(root.join(path))
+                gob_walk::read_text_normalized(root, path)
                     .map(|t| Headings::parse(&t))
                     .map_err(|e| tracing::debug!(%path, error = %e, "cited file not readable"))
                     .ok()
@@ -202,7 +202,7 @@ fn rust_comment_citations(text: &str) -> Vec<Citation> {
 
 /// The relocation map; a missing file is an empty map, a parse failure is a finding.
 fn load_moved(root: &Path, files: &mut FileInterner, out: &mut Vec<Finding>) -> MovedMap {
-    let Ok(text) = std::fs::read_to_string(root.join(MOVED_PATH)) else {
+    let Ok(text) = gob_walk::read_text_normalized(root, MOVED_PATH) else {
         tracing::debug!("no {MOVED_PATH}; no citations are remapped");
         return MovedMap::default();
     };
@@ -261,7 +261,7 @@ pub(crate) fn doc006(root: &Path, external: &[String], files: &mut FileInterner)
     };
     let (moved, mut out) = load_moved_with_findings(root, files);
     for path in &tracked {
-        let Ok(text) = std::fs::read_to_string(root.join(path)) else {
+        let Ok(text) = gob_walk::read_text_normalized(root, path) else {
             continue;
         };
         let cites = citations_of(path, &text);

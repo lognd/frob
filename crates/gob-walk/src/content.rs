@@ -96,6 +96,34 @@ impl ContentSource {
     }
 }
 
+impl ContentSource {
+    /// The content of `rel` as git would store it, the text finding offsets are computed on.
+    ///
+    /// A path git does not know (a file outside the walk) reads as raw bytes, so a location a tool
+    /// names resolves against the same text as a walked file. One reader per call: batch reads
+    /// through [`ContentSource::with_reader`].
+    ///
+    /// # Errors
+    /// [`io::ErrorKind::NotFound`] when absent in both views; other I/O errors as the OS reports them.
+    pub fn read_or_raw(&self, rel: &str) -> io::Result<Vec<u8>> {
+        match self.with_reader(|r| r.read(rel)) {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => std::fs::read(self.root.join(rel)),
+            other => other,
+        }
+    }
+}
+
+/// The UTF-8 text of `rel` below `root` as git would store it: the text finding offsets are computed on.
+///
+/// Raw bytes outside a checkout or for a path git does not know; see [`ContentSource::read_or_raw`].
+///
+/// # Errors
+/// [`io::ErrorKind::InvalidData`] when the content is not UTF-8, otherwise as [`ContentSource::read_or_raw`].
+pub fn read_text_normalized(root: &Path, rel: &str) -> io::Result<String> {
+    String::from_utf8(ContentSource::locate(root).read_or_raw(rel)?)
+        .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
+}
+
 impl ContentReader<'_, '_> {
     /// The content of `rel` as git would store it.
     ///

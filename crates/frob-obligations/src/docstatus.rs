@@ -71,7 +71,7 @@ fn check_doc(root: &Path, path: &str, text: &str, files: &mut FileInterner) -> O
 pub(crate) fn doc003(root: &Path, files: &mut FileInterner) -> Vec<Finding> {
     let mut out = Vec::new();
     for path in tracked_paths(root).into_iter().filter(|p| is_doc(p)) {
-        let Ok(text) = std::fs::read_to_string(root.join(&path)) else {
+        let Ok(text) = gob_walk::read_text_normalized(root, &path) else {
             tracing::debug!(%path, "document not readable; skipped");
             continue;
         };

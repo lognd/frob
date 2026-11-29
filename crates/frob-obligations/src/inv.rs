@@ -151,7 +151,7 @@ pub(crate) fn inv002(
             if !seen.insert((from_file.clone(), target.clone())) {
                 continue;
             }
-            let (start, len) = std::fs::read_to_string(root.join(from_file))
+            let (start, len) = gob_walk::read_text_normalized(root, from_file)
                 .map_or((0, 0), |t| locate(&t, target));
             let file = files.intern(from_file);
             tracing::debug!(file = %from_file, import = %target, "forbidden import");

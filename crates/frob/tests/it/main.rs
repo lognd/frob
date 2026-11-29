@@ -10,6 +10,7 @@ mod agent_install;
 mod attestation;
 mod board;
 mod build_identity;
+mod check_crlf_spans;
 mod check_verb;
 mod ci003_owner;
 mod claim_base;

@@ -97,14 +97,13 @@ fn polarity_of(registry: &Registry, rule: &str) -> MarkOfPolarity {
         })
 }
 
-#[allow(
-    clippy::disallowed_methods,
-    reason = "report excerpts show the current source of the files findings point into"
-)]
 /// A resolver of `file:line:column` over the files the findings point into.
+///
+/// Reads the walked (git-normalized) text the spans' offsets were computed on, not the raw working copy.
 fn sources_of(root: &Path, report: &CheckReport) -> MemorySources {
     let mut sources = MemorySources::new();
     let mut seen = HashSet::new();
+    let content = gob_walk::ContentSource::locate(root);
     let all = report
         .findings
         .iter()
@@ -118,7 +117,9 @@ fn sources_of(root: &Path, report: &CheckReport) -> MemorySources {
             continue;
         };
         // Lossy: an opaque (non-UTF-8) file still needs a path and an approximate line.
-        let text = std::fs::read(root.join(path)).map(|b| String::from_utf8_lossy(&b).into_owned());
+        let text = content
+            .read_or_raw(path)
+            .map(|b| String::from_utf8_lossy(&b).into_owned());
         if let Ok(text) = text
             && let Ok(src) = SourceText::new(text)
         {

@@ -390,15 +390,17 @@ impl Indexes {
         Some(TextRange::new(from, to))
     }
 
-    #[allow(
-        clippy::disallowed_methods,
-        reason = "external tool locations name on-disk files the tool read, which may lie outside the walk"
-    )]
+    /// The file's walked (git-normalized) text and index: the basis of every offset a finding carries.
+    ///
+    /// A tool's line and column are the same in the raw CRLF text, and a file outside the walk reads raw.
     fn slot(&mut self, root: &Path, path: &str) -> Option<&(String, LineIndex)> {
         self.0
             .entry(path.to_owned())
             .or_insert_with(|| {
-                let text = std::fs::read_to_string(root.join(path)).ok()?;
+                let bytes = gob_walk::ContentSource::locate(root)
+                    .read_or_raw(path)
+                    .ok()?;
+                let text = String::from_utf8(bytes).ok()?;
                 let index = LineIndex::new(&text).ok()?;
                 Some((text, index))
             })

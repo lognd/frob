@@ -75,3 +75,18 @@ fn a_worktree_source_implementing_the_walk_traits_drives_an_injected_walk() {
     let f = found.files.iter().find(|f| f.path == "f.rs").expect("f.rs");
     assert_eq!(f.digest, Digest::of(b"a\nb\n"));
 }
+
+// frob:ticket 01M8M8PKGCGP6TVWC4FXXEMXWE
+// frob:tests crates/gob-walk/src/content.rs::read_text_normalized
+#[test]
+fn read_text_normalized_gives_lf_for_a_crlf_file_and_raw_bytes_for_a_missing_git_path() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    autocrlf_repo(dir.path());
+    std::fs::write(dir.path().join("a.txt"), "one\r\ntwo\r\n").unwrap();
+    assert_eq!(
+        gob_walk::read_text_normalized(dir.path(), "a.txt").unwrap(),
+        "one\ntwo\n"
+    );
+    let missing = gob_walk::read_text_normalized(dir.path(), "nope.txt").unwrap_err();
+    assert_eq!(missing.kind(), std::io::ErrorKind::NotFound);
+}

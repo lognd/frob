@@ -30,7 +30,7 @@ mod specificity;
 
 pub use content::{
     BackendError, ContentBackend, ContentLocator, ContentReader, ContentSource, FileReader,
-    install_backend,
+    install_backend, read_text_normalized,
 };
 pub use generated::{GENERATED_DIRS, GeneratedDir, is_generated_dir};
 pub use owner::{Candidate, EntityName, MatchStatus, Owner, Ownership};
