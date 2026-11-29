@@ -705,6 +705,12 @@ readonly = true
 exit = [0, 2]
 budget_ms = 500
 
+[scenario."crunk rule show"]
+args = ["rule", "show", "SCENE001"]
+readonly = true
+exit = [0, 1, 2, 3]
+budget_ms = 500
+
 [scenario."crunk rule catalog"]
 args = ["rule", "catalog"]
 readonly = true
