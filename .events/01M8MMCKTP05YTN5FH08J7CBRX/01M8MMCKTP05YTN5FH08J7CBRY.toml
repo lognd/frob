@@ -1,0 +1,12 @@
+kind = "create"
+title = "crunk render --engine browser in a prebuilt binary says only rebuild, not how to get a PNG"
+type = "bug"
+category = "todo"
+priority = "medium"
+points = 1
+labels = ["no-story"]
+acceptance = ["The not-built error names cargo install --features gallery, the Playwright install command and the solve fallback"]
+body = "Pilot could not get PNGs from the shipped binary (E-GALLERY-NOT-BUILT). Make the error name the prebuilt/wheel cause, the build command, the Playwright prerequisite and the solve-only fallback; propose building releases with the gallery feature. (reason no-story: pilot bug fix)"
+at = "2026-11-29T21:46:43Z"
+actor = "lognd"
+rev = 1
