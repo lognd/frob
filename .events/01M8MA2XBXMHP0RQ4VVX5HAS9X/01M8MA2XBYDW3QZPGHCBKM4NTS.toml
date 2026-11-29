@@ -1,0 +1,10 @@
+kind = "create"
+title = "grimble: kind external on a node with owns disables all capability rules"
+type = "bug"
+category = "todo"
+priority = "critical"
+labels = ["no-story"]
+body = "F2: make external + owns an MDL error. (no parent story: found by security audit 16, report at scratchpad audit-16/report.md.)"
+at = "2026-11-29T18:46:39Z"
+actor = "lognd"
+rev = 1
