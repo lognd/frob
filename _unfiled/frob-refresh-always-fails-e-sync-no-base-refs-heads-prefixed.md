@@ -4,9 +4,10 @@ title = "frob refresh always fails E-SYNC-NO-BASE (refs/heads/ prefixed twice)"
 type = "bug"
 category = "todo"
 priority = "high"
+points = 3
 reporter = "lognd"
 created = "2026-11-29T18:30:32Z"
-updated = "2026-11-29T18:30:32Z"
+updated = "2026-11-29T19:03:20Z"
 labels = ["no-story"]
 +++
 
