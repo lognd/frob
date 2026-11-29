@@ -1,0 +1,10 @@
+kind = "create"
+title = "Evidence store dir: path can write outside the repo"
+type = "bug"
+category = "todo"
+priority = "medium"
+labels = ["no-story"]
+body = "crates/frob-evidence/src/store.rs write_dir/resolve accept .. ; reject at config load. (no parent story: found by the 2026-11 release audit; see audit reports.)"
+at = "2026-11-29T18:30:33Z"
+actor = "lognd"
+rev = 1
