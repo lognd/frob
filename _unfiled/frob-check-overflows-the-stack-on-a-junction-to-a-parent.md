@@ -4,9 +4,10 @@ title = "frob check overflows the stack on a junction to a parent directory"
 type = "bug"
 category = "todo"
 priority = "high"
+points = 3
 reporter = "lognd"
 created = "2026-11-29T18:30:31Z"
-updated = "2026-11-29T18:30:31Z"
+updated = "2026-11-29T19:03:19Z"
 labels = ["no-story"]
 +++
 
