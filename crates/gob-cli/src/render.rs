@@ -281,6 +281,16 @@ fn text_failure(err: &CliError, body: &EnvelopeError, style: &Style, exit: i32) 
         text.push_str(&f.detail);
         text.push('\n');
     }
+    // frob:ticket 01M8MRTDGQ0B11WWQ45XJB9SY4
+    // A failed gate keeps its warnings (a weakened-policy header must not vanish on the run that fails).
+    let warnings = match err {
+        CliError::Gate { warnings, .. } => warnings.as_slice(),
+        CliError::Findings(f) => f.warnings.as_slice(),
+        _ => &[],
+    };
+    for w in warnings {
+        writeln!(text, "warning: {w}").ok();
+    }
     if let Some(remedy) = &body.remedy {
         writeln!(text, "  remedy: {remedy}").ok();
     }
@@ -555,6 +565,7 @@ mod tests {
         let text = failure(Some("check"), &err, false);
         assert_eq!(text.exit, 1);
         assert!(text.stderr.contains("1 error"));
+        assert!(text.stderr.contains("warning: w"), "{}", text.stderr);
     }
 
     // frob:ticket 01M4FCZ19XSPWE1EDABY6GKQPS
