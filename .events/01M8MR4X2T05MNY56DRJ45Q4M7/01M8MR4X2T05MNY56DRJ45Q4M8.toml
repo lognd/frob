@@ -1,0 +1,12 @@
+kind = "create"
+title = "git remote from frob.toml [sync] is passed to git without validation or -- (option injection)"
+type = "bug"
+category = "todo"
+priority = "high"
+points = 3
+labels = ["no-story"]
+acceptance = ["Given remote starting with a dash, when sync runs, then it is refused before any git spawn."]
+body = "gob-git remote.rs/fallback.rs and frob-land relaunch.rs pass remote straight to ls-remote/fetch/push; remote=--upload-pack=cmd is an option. Validate name, reject leading dash, put -- before positionals. No story: security hardening found by the 2026-11 re-audit."
+at = "2026-11-29T22:52:24Z"
+actor = "lognd"
+rev = 1
