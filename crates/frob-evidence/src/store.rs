@@ -55,6 +55,27 @@ pub enum Fetched {
     },
 }
 
+// frob:ticket 01M8M95E32C3X6FMTG5G2MX04T
+/// Refuse a `dir:` store path that could leave the repository: absolute, rooted, drive-prefixed or containing `..`.
+///
+/// Both `/` and `\` count as separators on every platform, so a path that is harmless on this OS but escapes on another is refused too.
+///
+/// # Errors
+///
+/// [`EvidenceError::Config`] naming the offending path.
+pub fn check_dir_path(rel: &str) -> Result<()> {
+    let bytes = rel.as_bytes();
+    let drive = bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':';
+    let rooted = rel.starts_with(['/', '\\']) || Path::new(rel).has_root();
+    let climbs = rel.split(['/', '\\']).any(|c| c == "..");
+    if drive || rooted || climbs || Path::new(rel).is_absolute() {
+        return Err(EvidenceError::Config(format!(
+            "store directory `{rel}` must stay inside the repository: no `..`, absolute path or drive prefix"
+        )));
+    }
+    Ok(())
+}
+
 #[derive(Debug, Clone)]
 enum Target {
     Dir { rel: String },
@@ -95,8 +116,11 @@ impl BlobStore {
                 rel: raw.trim_end_matches('/').to_owned(),
             }
         };
-        if matches!(&target, Target::Dir { rel } if rel.is_empty()) {
-            return Err(EvidenceError::Config("store directory is empty".to_owned()));
+        if let Target::Dir { rel } = &target {
+            if rel.is_empty() {
+                return Err(EvidenceError::Config("store directory is empty".to_owned()));
+            }
+            check_dir_path(rel)?;
         }
         let inline_max = usize::try_from(cfg.inline_max_bytes).unwrap_or(usize::MAX);
         tracing::debug!(store = raw, inline_max, "blob store opened");
@@ -172,7 +196,9 @@ impl BlobStore {
     }
 
     /// Write `text` under its digest in the `dir:` store and return its `dir:` URI.
+    // frob:ticket 01M8M95E32C3X6FMTG5G2MX04T
     fn write_dir(&self, rel: &str, text: &str) -> Result<String> {
+        check_dir_path(rel)?;
         let hex = digest_hex(text.as_bytes());
         let dir = self.resolve(rel);
         let path = dir.join(&hex);
@@ -252,6 +278,40 @@ impl BlobStore {
                 }
             }
             other => other,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::check_dir_path;
+
+    // frob:ticket 01M8M95E32C3X6FMTG5G2MX04T
+    // frob:tests crates/frob-evidence/src/store.rs::check_dir_path
+    #[test]
+    fn escaping_store_paths_are_refused() {
+        for bad in [
+            "../../x",
+            "a/../../x",
+            "..",
+            "/etc/x", // frob:accept PATH001 because="the escape under test"
+            "\\\\server\\share",
+            "C:/x",
+            "C:\\x",
+            "c:x",
+            ".git/../../x",
+            "a\\..\\..\\x",
+        ] {
+            assert!(check_dir_path(bad).is_err(), "{bad} must be refused");
+        }
+    }
+
+    // frob:ticket 01M8M95E32C3X6FMTG5G2MX04T
+    // frob:tests crates/frob-evidence/src/store.rs::check_dir_path
+    #[test]
+    fn in_repo_store_paths_are_accepted() {
+        for ok in [".git/frob/artifacts", "build/blobs", "a..b/x", "x"] {
+            assert!(check_dir_path(ok).is_ok(), "{ok} must be accepted");
         }
     }
 }

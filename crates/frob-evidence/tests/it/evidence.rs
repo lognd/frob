@@ -1221,3 +1221,31 @@ fn a_command_with_a_code_executing_flag_is_refused_before_it_runs() {
         "{err}"
     );
 }
+
+// frob:ticket 01M8M95E32C3X6FMTG5G2MX04T
+// frob:tests crates/frob-evidence/src/store.rs::check_dir_path
+#[test]
+fn a_store_dir_that_leaves_the_repository_is_refused_and_writes_nothing() {
+    let dir = repo("base");
+    let outside = dir.path().join("outside");
+    for hostile in [
+        "dir:../outside",
+        "dir:a/../../outside",
+        "../outside",
+        "dir:C:/outside",
+    ] {
+        let cfg = EvidenceTable {
+            store: hostile.to_owned(),
+            inline_max_bytes: 1,
+            ..EvidenceTable::default()
+        };
+        let repo = Repo::discover(dir.path()).expect("repo");
+        assert!(BlobStore::open(&cfg, &repo).is_err(), "{hostile}");
+    }
+    assert!(!outside.exists(), "nothing was written outside the repo");
+    let st = store(dir.path(), 1);
+    assert!(matches!(
+        st.fetch("dir:../../hostile"),
+        Fetched::Unmeasured { .. }
+    ));
+}
