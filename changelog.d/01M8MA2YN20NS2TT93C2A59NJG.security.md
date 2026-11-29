@@ -1,0 +1,1 @@
+An ungranted read of a secret-class environment variable or of the whole environment in a node below trusted is now a CAP001 error whatever the severity config says, and an unresolved capability use or cross-node edge in such a node is a required unresolved that fails the default gate.

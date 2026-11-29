@@ -86,6 +86,7 @@ impl Output {
             range: site.map(|(_, r)| r),
             message,
             reason: None,
+            required: false,
             anchor: anchor.to_owned(),
         });
     }
@@ -101,6 +102,21 @@ impl Output {
         tracing::debug!(rule, anchor, reason = reason.code(), %message, "rule unresolved");
         self.findings
             .push(BindFinding::unresolved(rule, reason, message, anchor, site));
+    }
+
+    /// An Unresolved finding that gates the run: the use or edge sits in a node below `trusted`.
+    pub(crate) fn unresolved_required(
+        &mut self,
+        rule: &'static str,
+        reason: Reason,
+        message: &str,
+        anchor: &str,
+        site: Option<(&str, (usize, usize))>,
+    ) {
+        self.unresolved(rule, reason, message, anchor, site);
+        if let Some(f) = self.findings.last_mut() {
+            f.required = true;
+        }
     }
 }
 

@@ -25,13 +25,14 @@ use crate::span::Span;
 use crate::text::{canonical_level, clause_key, clause_text, clause_written_key, selector_text};
 
 /// Core node kinds (grmb-spec 4.1); a pack may add more.
-const NODE_KINDS: [&str; 6] = [
+const NODE_KINDS: [&str; 7] = [
     "component",
     "store",
     "queue",
     "cache",
     "gateway",
     "external",
+    "test",
 ];
 /// Builtin transports (grmb-spec 4.2; `in-process` is spelled `in_process` to lex as an atom).
 const TRANSPORTS: [&str; 5] = ["in_process", "http", "ipc", "ffi", "file"];

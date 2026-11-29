@@ -498,6 +498,7 @@ fn ref_clause(
                     names.join(", ")
                 ),
                 reason: None,
+                required: false,
                 anchor: clause.anchor.clone(),
             });
             for h in hits {
@@ -623,6 +624,7 @@ fn operand_finding(kind: &str, message: &str, file: &str, range: (usize, usize))
         range: Some(range),
         message: format!("{kind}: {message}"),
         reason: None,
+        required: false,
         anchor: site(file, range),
     }
 }

@@ -1301,7 +1301,7 @@
         },
         "profile": {
           "default": "",
-          "description": "The active grant profile (`test`, `prod` or a build profile name) every `profile=` grant is judged against; empty derives it per use from the file path.",
+          "description": "The active grant profile (`test`, `prod` or a build profile name) every `profile=` grant is judged against; empty judges each use as `prod`, or as `test` when its owner node is declared `kind test`. Selecting a profile here is reported on every run as policy weakened outside the model.",
           "type": "string"
         },
         "rename_min_tokens": {

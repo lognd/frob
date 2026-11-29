@@ -228,6 +228,7 @@ pub fn document(input: &SiblingInput<'_>) -> Value {
         packs_digest: input.packs.as_ref().map(|p| p.digest.clone()),
         template_excuses: input.template_excuses.clone(),
         not_run: input.not_run.clone(),
+        weakened_by_config: None,
     };
     debug!(
         product = input.product,

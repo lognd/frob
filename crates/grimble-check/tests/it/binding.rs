@@ -120,6 +120,7 @@ fn a_summary_survives_its_encoding() {
         range: Some((1, 4)),
         message: "m".to_owned(),
         reason: Some(grimble_bind::Reason::MayOnlyOwner),
+        required: false,
         anchor: "a".to_owned(),
     });
     s.subjects.insert("SYS003", 7);
@@ -442,4 +443,63 @@ fn an_accept_of_another_rule_that_parks_nothing_is_cap009() {
     let doc = cap_run("  accept SYS004 owner=lognd until=2999-01-01 because=\"never fires\";\n  may process.spawn;\n");
     let findings = rule_ids(&doc, "findings");
     assert!(findings.contains(&"CAP009".to_owned()), "{findings:?}");
+}
+
+// frob:ticket 01M8MA2ZJGJEFR9XCXJD2HPPJ0
+// frob:tests crates/grimble-check/src/weaken.rs::collect
+#[test]
+fn a_weakened_run_names_it_in_a_header_warning_and_the_json_array() {
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        dir.path(),
+        "grimble.toml",
+        "[grimble]\nmodels = [\"design/m.grmb\"]\nprofile = \"test\"\n",
+    );
+    write(
+        dir.path(),
+        "design/m.grmb",
+        "grimble = \"2\";\nmodule m;\n\nnode a : trusted { owns \"src/**\"; }\nnode d : trusted { owns \"design/**\"; }\n",
+    );
+    write(dir.path(), "src/lib.rs", "pub fn run() {}\n");
+    let r = run(dir.path(), &CheckOptions::default()).unwrap();
+    assert!(
+        r.warnings
+            .first()
+            .is_some_and(|w| w.starts_with("policy is weakened outside the model")),
+        "{:?}",
+        r.warnings
+    );
+    let doc = sibling_document(&r);
+    assert_eq!(
+        doc["weakened_by_config"].as_array().map(Vec::len),
+        Some(1),
+        "{doc}"
+    );
+}
+
+// frob:ticket 01M8MA2ZJGJEFR9XCXJD2HPPJ0
+// frob:tests crates/grimble-check/src/weaken.rs::collect
+#[test]
+fn an_unweakened_run_has_no_header_and_no_array() {
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        dir.path(),
+        "grimble.toml",
+        "[grimble]\nmodels = [\"design/m.grmb\"]\n",
+    );
+    write(
+        dir.path(),
+        "design/m.grmb",
+        "grimble = \"2\";\nmodule m;\n\nnode a : trusted { owns \"src/**\"; }\nnode d : trusted { owns \"design/**\"; }\n",
+    );
+    write(dir.path(), "src/lib.rs", "pub fn run() {}\n");
+    let r = run(dir.path(), &CheckOptions::default()).unwrap();
+    if std::env::var_os("GRIMBLE_PROFILE").is_none() {
+        assert!(
+            r.warnings.iter().all(|w| !w.contains("weakened")),
+            "{:?}",
+            r.warnings
+        );
+        assert!(sibling_document(&r).get("weakened_by_config").is_none());
+    }
 }

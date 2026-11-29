@@ -236,7 +236,14 @@ pub fn sys013(cx: &Cx<'_>, out: &mut Output) {
         );
     }
     for ((_, owner), (reason, n, examples)) in t.soft {
-        out.unresolved(
+        let low = cx.model.entities.values().any(|e| {
+            e.kind == EntityKind::Node
+                && (e.anchor == owner || e.anchor.strip_prefix("node/") == Some(owner.as_str()))
+                && crate::caps::below_trusted(e)
+        });
+        crate::caps::emit_unresolved(
+            out,
+            low,
             RULE,
             reason,
             &format!(

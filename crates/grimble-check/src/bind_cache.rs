@@ -130,6 +130,7 @@ impl BindSummary {
                     "range": f.range,
                     "message": f.message,
                     "reason": f.reason.map(Reason::code),
+                    "required": f.required,
                     "anchor": f.anchor,
                 })
             })
@@ -183,6 +184,7 @@ impl BindSummary {
                     Some(code) => Some(Reason::from_code(code)?),
                     None => None,
                 },
+                required: f["required"].as_bool().unwrap_or(false),
                 anchor: f["anchor"].as_str()?.to_owned(),
             });
         }

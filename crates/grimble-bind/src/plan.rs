@@ -952,6 +952,7 @@ fn lift_obligations(model: &Model, cx: &Cx<'_>, owners: &Owners, out: &mut PlanF
                 range: at.map(|(_, r)| r),
                 message: ob.detail,
                 reason: None,
+                required: false,
                 anchor: ob.anchor,
             }
         });

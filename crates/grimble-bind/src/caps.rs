@@ -2660,7 +2660,7 @@ fn coverage(
 }
 
 /// The profile a use is judged under: the `GRIMBLE_PROFILE` environment variable, else the
-/// configured `[grimble] profile`, else `test` for test-code files and `prod` otherwise.
+/// configured `[grimble] profile`, else `prod`; a `kind test` node selects `test` (`node_profile`).
 // frob:ticket 01M5XNNJTK08K3CB98MCT14W34
 // frob:ticket 01M6QD4EKJ72F7J6CGQ9AK1STA
 pub fn profile_of(file: &str, configured: Option<&str>) -> String {
@@ -2673,13 +2673,16 @@ pub fn profile_of(file: &str, configured: Option<&str>) -> String {
         tracing::trace!(file, profile = p, "profile taken from [grimble] profile");
         return p.to_owned();
     }
-    let name = file.rsplit('/').next().unwrap_or(file);
-    let stem = name.split('.').next().unwrap_or(name);
-    let is_test = file.starts_with("tests/")
-        || file.contains("/tests/")
-        || stem.ends_with("_test")
-        || stem.starts_with("test_");
-    if is_test { "test" } else { "prod" }.to_owned()
+    // A file name never selects the `test` profile: only a node the model declares `kind test` does
+    // (see `node_profile`), so a file named `test_x.py` cannot widen a grant (F5).
+    tracing::trace!(file, "no profile selected; prod");
+    "prod".to_owned()
+}
+
+/// The profile the code a node owns is judged under: the configured one, else `test` for a
+/// node the model declares `kind test`, else none (which resolves to `prod`).
+fn node_profile<'a>(cx: &Cx<'a>, e: &crate::model::Entity) -> Option<&'a str> {
+    cx.profile.or(e.test_node.then_some("test"))
 }
 
 /// Today as an ISO date, comparable with a grant's `until`.
@@ -2785,7 +2788,7 @@ fn matrix_undeclared(cx: &Cx<'_>, uses: &Uses) -> BTreeSet<(String, String, Stri
             input.uses.insert(u.atom.clone());
             // An argument-scoped grant that names the atom keeps the cell declared; CAP001
             // judges its argument separately.
-            if coverage(cx.packs, cx.profile, &e.grants, &u.atom, u) != Coverage::Uncovered {
+            if coverage(cx.packs, node_profile(cx, e), &e.grants, &u.atom, u) != Coverage::Uncovered {
                 input.grants.insert(u.atom.clone());
             }
         }
@@ -2866,6 +2869,7 @@ fn advice(atom: &str) -> String {
 /// Reports a certain denied use at the atom's level: Error, or Unresolved when the row says warn.
 fn deny(
     out: &mut Output,
+    required: bool,
     level: Level,
     message: String,
     anchor: &str,
@@ -2873,7 +2877,9 @@ fn deny(
 ) {
     match level {
         Level::Error => out.fire("CAP001", Severity::Error, message, anchor, site),
-        Level::Warn => out.unresolved(
+        Level::Warn => emit_unresolved(
+            out,
+            required,
             "CAP001",
             Reason::MayOnlyOwner,
             &format!("{message} (warn-level atom)"),
@@ -2881,6 +2887,163 @@ fn deny(
             site,
         ),
     }
+}
+
+/// True when the node's declared trust ranks below `trusted`: its unresolved findings gate the run.
+pub(crate) fn below_trusted(e: &crate::model::Entity) -> bool {
+    use grimble_model::fold::TRUST_LEVELS;
+    let rank = |l: &str| TRUST_LEVELS.iter().position(|t| *t == l);
+    match (e.trust.as_deref().and_then(rank), rank("trusted")) {
+        (Some(n), Some(t)) => n < t,
+        _ => false,
+    }
+}
+
+/// Reports an Unresolved finding, required (exit non-zero) when `required`.
+pub(crate) fn emit_unresolved(
+    out: &mut Output,
+    required: bool,
+    rule: &'static str,
+    reason: Reason,
+    message: &str,
+    anchor: &str,
+    site: Option<(&str, (usize, usize))>,
+) {
+    if required {
+        out.unresolved_required(rule, reason, message, anchor, site);
+    } else {
+        out.unresolved(rule, reason, message, anchor, site);
+    }
+}
+
+/// How an `env.read` use names the environment.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum EnvRead {
+    /// A variable whose name carries no secret fragment.
+    Plain,
+    /// A variable whose name carries a secret fragment (`TOKEN`, `KEY`, ...).
+    Secret,
+    /// The whole environment (`os.environ`, `process.env`, `env::vars()`).
+    Whole,
+}
+
+/// The name that follows a lookup marker: after optional quotes, the identifier characters.
+fn env_name(rest: &str) -> &str {
+    let rest = rest.trim_start_matches(|c: char| c.is_whitespace() || "\"'`".contains(c));
+    let end = rest
+        .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+        .unwrap_or(rest.len());
+    &rest[..end]
+}
+
+fn env_secret_name(name: &str) -> bool {
+    let up = name.to_ascii_uppercase();
+    gob_log::SECRET_NAME_FRAGMENTS
+        .iter()
+        .any(|f| up.contains(f))
+}
+
+/// Classifies the environment access on one source line; the worst reading wins.
+fn classify_env_line(line: &str) -> EnvRead {
+    let mut worst = EnvRead::Plain;
+    let mut note = |c: EnvRead| {
+        worst = match (worst, c) {
+            (EnvRead::Whole, _) | (_, EnvRead::Whole) => EnvRead::Whole,
+            (EnvRead::Secret, _) | (_, EnvRead::Secret) => EnvRead::Secret,
+            _ => EnvRead::Plain,
+        };
+    };
+    let named = |rest: &str| {
+        if env_secret_name(env_name(rest)) {
+            EnvRead::Secret
+        } else {
+            EnvRead::Plain
+        }
+    };
+    for marker in ["environ", "process.env"] {
+        let mut from = 0;
+        while let Some(i) = line[from..].find(marker) {
+            let at = from + i;
+            from = at + marker.len();
+            let before = line[..at].chars().next_back();
+            if before.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_') {
+                continue;
+            }
+            let rest = &line[from..];
+            if rest.starts_with(|c: char| c.is_ascii_alphanumeric() || c == '_') {
+                continue;
+            }
+            if let Some(r) = rest.strip_prefix('[') {
+                note(named(r));
+            } else if marker == "process.env" && rest.starts_with('.') {
+                note(named(&rest[1..]));
+            } else if let Some(r) = ["get(", "pop(", "setdefault("]
+                .iter()
+                .find_map(|m| rest.strip_prefix('.').and_then(|r| r.strip_prefix(m)))
+            {
+                note(named(r));
+            } else {
+                note(EnvRead::Whole);
+            }
+        }
+    }
+    for marker in [
+        "getenv(",
+        "env::var(",
+        "env::var_os(",
+        "Getenv(",
+        "getenv_os(",
+    ] {
+        let mut from = 0;
+        while let Some(i) = line[from..].find(marker) {
+            from += i + marker.len();
+            note(named(&line[from..]));
+        }
+    }
+    for marker in ["env::vars(", "env::vars_os(", "os.Environ("] {
+        if line.contains(marker) {
+            note(EnvRead::Whole);
+        }
+    }
+    worst
+}
+
+/// The CAP001 level of an ungranted use set, and a message note: an `env.read` of a secret-class
+/// name or of the whole environment in a node below `trusted` is an Error whatever the row or
+/// `[packs.severity]` says (ticket 01M8MA2YN20NS2TT93C2A59NJG).
+fn env_level(cx: &Cx<'_>, e: &crate::model::Entity, atom: &str, us: &[&Use]) -> (Level, String) {
+    let level = level_of(cx, atom);
+    let canon = gob_ir::registry::canonical(atom).unwrap_or(atom);
+    if canon != "env.read" || !below_trusted(e) {
+        return (level, String::new());
+    }
+    let mut worst = EnvRead::Plain;
+    for u in us {
+        let text = u
+            .line
+            .and_then(|l| {
+                let src = cx.code.file(&u.file)?.source()?;
+                let n = usize::try_from(l).ok()?.checked_sub(1)?;
+                src.lines().nth(n).map(str::to_owned)
+            })
+            .unwrap_or_default();
+        match classify_env_line(&text) {
+            EnvRead::Whole => worst = EnvRead::Whole,
+            EnvRead::Secret if worst == EnvRead::Plain => worst = EnvRead::Secret,
+            _ => {}
+        }
+    }
+    let why = match worst {
+        EnvRead::Plain => return (level, String::new()),
+        EnvRead::Secret => "a secret-class variable",
+        EnvRead::Whole => "the whole environment",
+    };
+    (
+        Level::Error,
+        format!(
+            " [error regardless of severity: reads {why} in a node below `trusted`; grant `may env.read` or move the code to a trusted node]"
+        ),
+    )
 }
 
 /// Argument findings keyed by (atom, observed argument or None when unfolded, granted arguments).
@@ -2896,6 +3059,7 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
         .filter(|e| e.kind == EntityKind::Node && !e.external && e.owns_code())
     {
         let site = Some((e.file.as_str(), (e.span.start, e.span.end)));
+        let low = below_trusted(e);
         out.count("CAP001", 1);
         for (set, must) in [(&uses.lo, true), (&uses.hi, false)] {
             let Some(found) = set.get(&e.anchor) else {
@@ -2913,7 +3077,7 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                 if is_excused(excuses, u) {
                     continue;
                 }
-                match coverage(cx.packs, cx.profile, &e.grants, &u.atom, u) {
+                match coverage(cx.packs, node_profile(cx, e), &e.grants, &u.atom, u) {
                     Coverage::Covered => {}
                     Coverage::Mismatch { observed, granted } => by_arg
                         .entry((u.atom.as_str(), Some(observed), granted))
@@ -2951,6 +3115,7 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                         push_flagged(out, e, atom, deny_cell(level_of(cx, atom)));
                         deny(
                             out,
+                            low,
                             level_of(cx, atom),
                             format!(
                                 "`{}` uses `{atom}` with argument {obs:?}, outside every granted argument ({allowed}) ({} use(s)): {}{}",
@@ -2966,7 +3131,9 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                     Some(obs) => {
                         let anchor = format!("cap/{}/{atom}/arg", e.anchor);
                         push_flagged(out, e, atom, Cell::Unknown);
-                        out.unresolved(
+                        emit_unresolved(
+                            out,
+                            low,
                             "CAP001",
                             Reason::MayOnlyOwner,
                             &format!(
@@ -2981,7 +3148,9 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                     None => {
                         let anchor = format!("cap/{}/{atom}/arg", e.anchor);
                         push_flagged(out, e, atom, Cell::Unknown);
-                        out.unresolved(
+                        emit_unresolved(
+                            out,
+                            low,
                             "CAP001",
                             Reason::UnresolvedArgument,
                             &format!(
@@ -2998,16 +3167,19 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
             for ((atom, unresolved_receiver), us) in by_atom {
                 if must && !unresolved_receiver {
                     let anchor = format!("cap/{}/{atom}", e.anchor);
-                    push_flagged(out, e, atom, deny_cell(level_of(cx, atom)));
+                    let (level, secret) = env_level(cx, e, atom, &us);
+                    push_flagged(out, e, atom, deny_cell(level));
                     deny(
                         out,
-                        level_of(cx, atom),
+                        low,
+                        level,
                         format!(
-                            "`{}` uses `{atom}` with no grant ({} use(s)): {}{}",
+                            "`{}` uses `{atom}` with no grant ({} use(s)): {}{}{}",
                             e.anchor,
                             us.len(),
                             sites_and_fixes(cx.packs, &us),
-                            advice(atom)
+                            advice(atom),
+                            secret
                         ),
                         &anchor,
                         site,
@@ -3015,7 +3187,9 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                 } else if unresolved_receiver {
                     let anchor = format!("cap/{}/{atom}/receiver", e.anchor);
                     push_flagged(out, e, atom, Cell::Unknown);
-                    out.unresolved(
+                    emit_unresolved(
+                        out,
+                        low,
                         "CAP001",
                         Reason::UnresolvedEdge,
                         &format!(
@@ -3029,7 +3203,9 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                 } else {
                     let anchor = format!("cap/{}/{atom}", e.anchor);
                     push_flagged(out, e, atom, Cell::Unknown);
-                    out.unresolved(
+                    emit_unresolved(
+                        out,
+                        low,
                         "CAP001",
                         Reason::MayOnlyOwner,
                         &format!(
@@ -3068,6 +3244,7 @@ fn cap001_unowned(cx: &Cx<'_>, uses: &Uses, out: &mut Output) {
             let anchor = format!("cap/unowned/{atom}");
             deny(
                 out,
+                false,
                 level_of(cx, atom),
                 format!(
                     "unowned code uses `{atom}`; no node owns it, so nothing grants it ({} use(s)): {}{}",
@@ -3829,7 +4006,11 @@ fn cap009(cx: &Cx<'_>, today: gob_time::Day, out: &mut Output) {
         .filter(|e| e.kind == EntityKind::Node)
     {
         out.count("CAP009", e.cap_exceptions.len());
-        for x in e.cap_exceptions.iter().filter(|x| x.active(today) && !x.used()) {
+        for x in e
+            .cap_exceptions
+            .iter()
+            .filter(|x| x.active(today) && !x.used())
+        {
             tracing::warn!(node = %e.anchor, rule = %x.rule, atom = %x.written, "accept silenced nothing");
             out.fire(
                 "CAP009",
@@ -3858,7 +4039,11 @@ fn cap007(cx: &Cx<'_>, today: &str, out: &mut Output) {
         let dated: Vec<_> = e.grants.iter().filter(|g| g.until.is_some()).collect();
         out.count("CAP007", dated.len() + e.cap_exceptions.len());
         // frob:ticket 01M8MA2XQW5MY4JRABF39CKVKD
-        for x in e.cap_exceptions.iter().filter(|x| day.is_some_and(|d| !x.active(d))) {
+        for x in e
+            .cap_exceptions
+            .iter()
+            .filter(|x| day.is_some_and(|d| !x.active(d)))
+        {
             let until = x.until.as_deref().unwrap_or("no date");
             tracing::warn!(node = %e.anchor, rule = %x.rule, atom = %x.written, until, "accept expired");
             out.fire(
@@ -4094,6 +4279,16 @@ mod cell_tests {
 
     /// Runs CAP001 over ungranted `files` (path, source) of a node whose body also holds `extra` clauses.
     fn cap001_files_out(files: &[(&str, &str)], extra: &str, sev: &[(&str, &str)]) -> Output {
+        cap001_trust_out("trusted", files, extra, sev)
+    }
+
+    /// Like [`cap001_files_out`] for a node declared at trust level `trust`.
+    fn cap001_trust_out(
+        trust: &str,
+        files: &[(&str, &str)],
+        extra: &str,
+        sev: &[(&str, &str)],
+    ) -> Output {
         let dir = tempfile::tempdir().unwrap();
         std::fs::create_dir_all(dir.path().join("src")).unwrap();
         for (rel, src) in files {
@@ -4101,7 +4296,7 @@ mod cell_tests {
             std::fs::write(dir.path().join(rel), src).unwrap();
         }
         let text = format!(
-            "grimble = \"2\";\nmodule m;\nnode a : trusted {{\n  owns \"src/**\";\n  {extra}\n}}\n"
+            "grimble = \"2\";\nmodule m;\nnode a : {trust} {{\n  owns \"src/**\";\n  {extra}\n}}\n"
         );
         let walked = gob_walk::walk(dir.path(), &gob_walk::WalkConfig::default()).unwrap();
         let severity = sev
@@ -4142,6 +4337,118 @@ mod cell_tests {
         out
     }
 
+    /// The CAP001 findings of `out` with the given severity.
+    fn cap001_of(out: &Output, sev: Severity) -> usize {
+        out.findings
+            .iter()
+            .filter(|f| f.rule == "CAP001" && f.severity == sev)
+            .count()
+    }
+
+    // frob:ticket 01M8MA2YN20NS2TT93C2A59NJG
+    // frob:tests crates/grimble-bind/src/caps.rs::env_level
+    /// An ungranted read of a secret-class variable below `trusted` is an Error, not the row's warn.
+    #[test]
+    fn a_secret_env_read_below_trusted_is_an_error() {
+        let src = "import os\n\ndef go():\n    return os.environ[\"API_TOKEN\"]\n";
+        for trust in ["foreign", "authenticated"] {
+            let out = cap001_trust_out(trust, &[("src/a.py", src)], "", &[]);
+            assert_eq!(
+                cap001_of(&out, Severity::Error),
+                1,
+                "{trust}: {:?}",
+                out.findings
+            );
+        }
+    }
+
+    // frob:ticket 01M8MA2YN20NS2TT93C2A59NJG
+    // frob:tests crates/grimble-bind/src/caps.rs::env_level
+    /// A read of the whole environment below `trusted` is an Error.
+    #[test]
+    fn a_whole_environment_read_below_trusted_is_an_error() {
+        let src = "import os\n\ndef go():\n    return dict(os.environ)\n";
+        let out = cap001_trust_out("foreign", &[("src/a.py", src)], "", &[]);
+        assert_eq!(cap001_of(&out, Severity::Error), 1, "{:?}", out.findings);
+    }
+
+    // frob:ticket 01M8MA2YN20NS2TT93C2A59NJG
+    // frob:tests crates/grimble-bind/src/caps.rs::env_level
+    /// A plain variable below `trusted` keeps the row's warn level.
+    #[test]
+    fn a_plain_env_read_below_trusted_stays_warn() {
+        let out = cap001_trust_out("foreign", &[("src/a.py", ENV_USE)], "", &[]);
+        assert_eq!(cap001_of(&out, Severity::Error), 0, "{:?}", out.findings);
+    }
+
+    // frob:ticket 01M8MA2YN20NS2TT93C2A59NJG
+    // frob:tests crates/grimble-bind/src/caps.rs::env_level
+    /// In a `trusted` node a secret-class read keeps the row's warn level: behaviour unchanged.
+    #[test]
+    fn a_secret_env_read_in_a_trusted_node_is_unchanged() {
+        let src = "import os\n\ndef go():\n    return os.environ[\"API_TOKEN\"]\n";
+        let out = cap001_trust_out("trusted", &[("src/a.py", src)], "", &[]);
+        assert_eq!(cap001_of(&out, Severity::Error), 0, "{:?}", out.findings);
+    }
+
+    // frob:ticket 01M8MA2YN20NS2TT93C2A59NJG
+    // frob:tests crates/grimble-bind/src/caps.rs::env_level
+    /// `[packs.severity]` cannot demote the secret-class Error back to a warn.
+    #[test]
+    fn packs_severity_cannot_demote_a_secret_env_read() {
+        let src = "import os\n\ndef go():\n    return os.getenv(\"DB_PASSWORD\")\n";
+        let out = cap001_trust_out("foreign", &[("src/a.py", src)], "", &[("env.read", "warn")]);
+        assert_eq!(cap001_of(&out, Severity::Error), 1, "{:?}", out.findings);
+    }
+
+    // frob:ticket 01M8MA2YN20NS2TT93C2A59NJG
+    // frob:tests crates/grimble-bind/src/caps.rs::classify_env_line
+    /// The classifier reads names, whole-environment access and ignores lookalikes.
+    #[test]
+    fn the_env_classifier_reads_names_and_whole_reads() {
+        for (line, want) in [
+            ("os.environ[\"HOME\"]", EnvRead::Plain),
+            ("os.environ.get('GITHUB_TOKEN')", EnvRead::Secret),
+            ("os.getenv(\"aws_secret_access_key\")", EnvRead::Secret),
+            ("process.env.NPM_TOKEN", EnvRead::Secret),
+            ("process.env.PATH", EnvRead::Plain),
+            ("std::env::var(\"SIGNING_KEY\")", EnvRead::Secret),
+            ("for (k, v) in std::env::vars() {", EnvRead::Whole),
+            ("env = os.environ.copy()", EnvRead::Whole),
+            ("Object.keys(process.env)", EnvRead::Whole),
+            ("my_environment = 1", EnvRead::Plain),
+        ] {
+            assert_eq!(classify_env_line(line), want, "{line}");
+        }
+    }
+
+    // frob:ticket 01M8MA2YN20NS2TT93C2A59NJG
+    // frob:tests crates/grimble-bind/src/caps.rs::emit_unresolved
+    /// A warn-level use below `trusted` is a required Unresolved; in a trusted node it is not.
+    #[test]
+    fn an_unresolved_use_below_trusted_is_required() {
+        let low = cap001_trust_out("foreign", &[("src/a.py", ENV_USE)], "", &[]);
+        let high = cap001_trust_out("trusted", &[("src/a.py", ENV_USE)], "", &[]);
+        fn unresolved(o: &Output) -> Vec<&crate::BindFinding> {
+            o.findings
+                .iter()
+                .filter(|f| f.rule == "CAP001" && f.severity == Severity::Unresolved)
+                .collect()
+        }
+        assert!(!unresolved(&low).is_empty(), "{:?}", low.findings);
+        assert!(
+            unresolved(&low).iter().all(|f| f.required),
+            "{:?}",
+            low.findings
+        );
+        assert!(!unresolved(&high).is_empty(), "{:?}", high.findings);
+        assert!(
+            unresolved(&high).iter().all(|f| !f.required),
+            "{:?}",
+            high.findings
+        );
+    }
+
     /// The files with a CAP001 finding for `atom` among the findings of `out`, by message text.
     fn cap001_hit(out: &Output, file: &str) -> bool {
         out.findings
@@ -4156,8 +4463,7 @@ mod cell_tests {
     /// An `at=` exception silences the atom in the selected file only.
     #[test]
     fn cap_exception_at_silences_the_selected_file() {
-        let exc =
-            "accept CAP001 atom=\"process.spawn\" at=\"src/a.py\" owner=lognd until=2999-01-01 because=\"x\";";
+        let exc = "accept CAP001 atom=\"process.spawn\" at=\"src/a.py\" owner=lognd until=2999-01-01 because=\"x\";";
         let out = cap001_files_out(
             &[("src/a.py", SPAWN_SRC), ("src/b.py", SPAWN_SRC)],
             exc,
@@ -4171,8 +4477,7 @@ mod cell_tests {
     /// An `at=` exception leaves the same atom firing in files outside the selector.
     #[test]
     fn cap_exception_at_still_fires_in_other_files() {
-        let exc =
-            "accept CAP001 atom=\"process.spawn\" at=\"src/a.py\" owner=lognd until=2999-01-01 because=\"x\";";
+        let exc = "accept CAP001 atom=\"process.spawn\" at=\"src/a.py\" owner=lognd until=2999-01-01 because=\"x\";";
         let out = cap001_files_out(
             &[("src/a.py", SPAWN_SRC), ("src/b.py", SPAWN_SRC)],
             exc,

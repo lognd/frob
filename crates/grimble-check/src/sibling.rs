@@ -124,6 +124,20 @@ pub fn graph_document(run: &GrimbleRun) -> Value {
 
 /// The sibling document of `run` (the `data` of the check envelope).
 pub fn sibling_document(run: &GrimbleRun) -> Value {
+    let mut doc = sibling_document_base(run);
+    if !run.weakened_by_config.is_empty()
+        && let Some(obj) = doc.as_object_mut()
+    {
+        obj.insert(
+            "weakened_by_config".to_owned(),
+            serde_json::json!(run.weakened_by_config),
+        );
+    }
+    doc
+}
+
+/// The sibling document of `run` before the config-weakening notice is added.
+fn sibling_document_base(run: &GrimbleRun) -> Value {
     let key = |f: &Finding| crate::product::park_key(f, &run.report.files);
     let not_applicable: HashSet<String> = run.not_applicable.keys().cloned().collect();
     let na_list: Vec<String> = run.not_applicable.keys().cloned().collect();

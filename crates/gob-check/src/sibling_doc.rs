@@ -219,6 +219,9 @@ pub struct SiblingDocument {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schemars(with = "Option<NotRunSection>")]
     pub not_run: Option<Value>,
+    /// Policy weakened from outside the model (a `[packs.severity]` demotion, a `[check] exclude` hitting owned files, a selected profile), one sentence each; omitted when nothing is weakened.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub weakened_by_config: Option<Vec<String>>,
 }
 
 /// One rule a tiered run left undecided (an entry of `not_run.rules`).

@@ -72,14 +72,46 @@ fn a_future_dated_grant_is_clean_and_covers() {
     assert!(fired(&b, "CAP001").is_empty(), "{:?}", b.findings);
 }
 
-// frob:tests crates/grimble-bind/src/caps.rs::live
+// frob:ticket 01M8MA2ZJGJEFR9XCXJD2HPPJ0
+// frob:tests crates/grimble-bind/src/caps.rs::node_profile
 #[test]
-fn a_test_profile_grant_does_not_cover_non_test_code() {
+fn a_test_profile_grant_covers_only_a_node_the_model_declares_kind_test() {
+    if std::env::var_os("GRIMBLE_PROFILE").is_some() {
+        return;
+    }
     let g = "may fs.write profile=test;";
-    let prod = bind_with(&model(g), &[("src/w.rs", WRITE)]);
+    let text = format!(
+        "grimble = \"2\";
+module m;
+node a : trusted {{
+  owns \"src/**\";
+  {g}
+}}
+node t : trusted {{
+  kind test;
+  owns \"tests/**\";
+  {g}
+}}
+"
+    );
+    let prod = bind_with(&text, &[("src/w.rs", WRITE)]);
     assert!(!fired(&prod, "CAP001").is_empty(), "{:?}", prod.findings);
-    let test = bind_with(&model(g), &[("tests/w.rs", WRITE)]);
+    let test = bind_with(&text, &[("tests/w.rs", WRITE)]);
     assert!(fired(&test, "CAP001").is_empty(), "{:?}", test.findings);
+}
+
+// frob:ticket 01M8MA2ZJGJEFR9XCXJD2HPPJ0
+// frob:tests crates/grimble-bind/src/caps.rs::profile_of
+#[test]
+fn a_test_looking_file_name_does_not_select_the_test_profile() {
+    if std::env::var_os("GRIMBLE_PROFILE").is_some() {
+        return;
+    }
+    let g = "may fs.write profile=test;";
+    for path in ["src/test_w.rs", "src/tests/w.rs", "src/w_test.rs"] {
+        let b = bind_with(&model(g), &[(path, WRITE)]);
+        assert!(!fired(&b, "CAP001").is_empty(), "{path}: {:?}", b.findings);
+    }
 }
 
 // frob:tests crates/grimble-bind/src/model.rs::apply_policies

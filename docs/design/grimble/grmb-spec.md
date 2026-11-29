@@ -473,10 +473,10 @@ node cli : trusted {
 |---|---|---|---|---|
 | name | `node NAME` | name | yes | entity name (section 5) |
 | trust | `: LEVEL` | element of the trust lattice | yes (no security defaults) | `foreign` < `authenticated` < `trusted`; extra elements only from a pack, never from a model file |
-| kind | `kind IDENT;` | node kind | no, default `component` | core kinds `component store queue cache gateway external` (`external` is only for a node that owns nothing; with an `owns` clause it is an MDL008 error); a pack may add kinds (the v1 keywords cdn, balancer, queue, cache, secret, resource become kinds with typed attrs) |
+| kind | `kind IDENT;` | node kind | no, default `component` | core kinds `component store queue cache gateway external test` (`test` marks a node whose code is judged under the `test` profile, section 7.3; `external` is only for a node that owns nothing; with an `owns` clause it is an MDL008 error); a pack may add kinds (the v1 keywords cdn, balancer, queue, cache, secret, resource become kinds with typed attrs) |
 | clearance | `clearance LABEL;` | element of the label lattice | no, default `Secret` | maximum data label that may rest here; labels `Public` < `Internal` < `Pii` < `Secret` |
 | owns | `owns SELECTOR;` | selector (section 6) | list, none allowed (a node that owns nothing is legal: an external system) | the set of code identities this node owns |
-| may | `may ATOM [ "(" ARGS ")" ] [ at SELECTOR ] [ via SELECTOR ] [ because="WHY" ] [ ticket="ID" ];` (full v3 grammar in grimble-capabilities-v3.md section 2) | grant | list | capability grant. ARGS is a typed argument list whose slots are defined per atom (host glob, port, scheme, path glob and operation set, binary, env name, ...; grimble-capabilities-v3.md section 3); under `grimble = "3"` a call-site argument that cannot be extracted is Unresolved, never a pass (v3 section 4), and under `"2"` a bare string argument is parsed but not enforced. The grant applies at SELECTOR, enforced per symbol (`FILE::SYMBOL` is not collapsed to its file), default the node's whole `owns` set; `via SELECTOR` limits it to uses through a sanctioned provider, `until=DATE` bounds it in time (an expired grant covers nothing and is CAP007, an error naming the date) and `profile=test|prod|NAME` (or `profile=[a,b]`) scopes it to a build profile: a use is judged under `test` when its file is under `tests/`, named `*_test.*` or `test_*.*`, otherwise `prod` (the `GRIMBLE_PROFILE` environment variable overrides it, else the `[grimble] profile` config key names the profile for every use), and a grant with profiles covers only uses in one of them; `owner=` is still planned (v3 sections 10, 11). Each observed use is judged on its own; one covered use never masks an uncovered use of the same atom This replaces v1's `of CONSTRAINT` and the colon form `net.connect:host`. A grant states why it exists with `because=` or `ticket=` (a non-blank string); a grant with neither is MDL008 at Warn severity, so adopters can ratchet it. `grimble status` reports grant count and breadth (see the grant ratchet below) |
+| may | `may ATOM [ "(" ARGS ")" ] [ at SELECTOR ] [ via SELECTOR ] [ because="WHY" ] [ ticket="ID" ];` (full v3 grammar in grimble-capabilities-v3.md section 2) | grant | list | capability grant. ARGS is a typed argument list whose slots are defined per atom (host glob, port, scheme, path glob and operation set, binary, env name, ...; grimble-capabilities-v3.md section 3); under `grimble = "3"` a call-site argument that cannot be extracted is Unresolved, never a pass (v3 section 4), and under `"2"` a bare string argument is parsed but not enforced. The grant applies at SELECTOR, enforced per symbol (`FILE::SYMBOL` is not collapsed to its file), default the node's whole `owns` set; `via SELECTOR` limits it to uses through a sanctioned provider, `until=DATE` bounds it in time (an expired grant covers nothing and is CAP007, an error naming the date) and `profile=test|prod|NAME` (or `profile=[a,b]`) scopes it to a build profile: a use is judged under `test` only when the node that owns its code is declared `kind test` in the model (a file name such as `test_x.py` or a `tests/` directory never selects it), otherwise `prod`; the `GRIMBLE_PROFILE` environment variable and the `[grimble] profile` config key name a profile for every use, and either is reported as weakening (section 7.3), and a grant with profiles covers only uses in one of them; `owner=` is still planned (v3 sections 10, 11). Each observed use is judged on its own; one covered use never masks an uncovered use of the same atom This replaces v1's `of CONSTRAINT` and the colon form `net.connect:host`. A grant states why it exists with `because=` or `ticket=` (a non-blank string); a grant with neither is MDL008 at Warn severity, so adopters can ratchet it. `grimble status` reports grant count and breadth (see the grant ratchet below) |
 | surface | `surface SELECTOR;` | selector | list (union) | the intended public API; SYS014 (reserved by binding.md 11.3) compares it with observed public symbols |
 | attrs | `attr` | typed value | list | markers and magnitudes (`attr timeout = 30 s;`, `attr idempotency_key;`) |
 
@@ -502,7 +502,11 @@ rule (CAP001, CAP002) judges them. Pack-declared atoms are not in the every-atom
 A node without a `trust` is MDL008. A node carries NO excuse clause:
 capabilities are denied by default (binding.md 7.2), so a node never
 needs to say "not this atom"; a not-granted atom is simply denied, and
-observed use of it is CAP001. A node-level `excuses ...` clause (the
+observed use of it is CAP001. Below `trusted` CAP001 is stricter: an ungranted
+`env.read` of a secret-class name (the `SECRET_NAME_FRAGMENTS` list of `gob-log`: TOKEN, SECRET,
+KEY, PASSWORD, PASSWD, CREDENTIAL) or of the whole environment is an Error whatever the atom row or
+`[packs.severity]` says, and any unresolved capability use or cross-node edge (SYS013) in such a
+node is a required Unresolved, so the default gate exits non-zero. `trusted` nodes are unchanged. A node-level `excuses ...` clause (the
 D5-era spelling) is MDL018 (4.8). Capability atoms are resolved against
 the one registry (docs/design/grimble/binding.md section 7); an atom that is in no registry
 and no enabled pack is MDL016.
@@ -1254,6 +1258,24 @@ accept RULE [atom="ATOM"] [at="SEL"] [on REF] owner=ID until=DATE because="...";
   (for CAP006, "remove the grant or raise the node's trust level").
 - No older spelling is accepted: an accept without `owner=` or `until=`
   is MDL013, with the missing key named.
+
+### 7.3 Policy weakened outside the model (audit 16 F5, ticket ~D2HPPJ0)
+
+The model is the one source of authority. Three config settings can still
+make a run judge less than the model says, and every `grimble check` that
+has one of them says so once: a header line in text output
+(`policy is weakened outside the model by config (N): ...`) and a
+`weakened_by_config` array of sentences in the JSON document (absent when
+nothing is weakened):
+
+- a `[packs.severity]` demotion of a CAP rule below `error`;
+- a `[check] exclude` pattern that hides files some node `owns`;
+- a profile selected by `[grimble] profile` or `GRIMBLE_PROFILE`.
+
+Further, `[rules.CAP...] severity = "off"` is a config error: a capability
+rule cannot be lowered below Error by config. The `test` profile applies only
+to the code of a node the model declares `kind test`; the name of a file
+(`test_x.py`, a `tests/` directory) never selects it.
 
 ### 7.1 Legacy ticket aliases and design-first suppression (ticket ~GB502FM)
 

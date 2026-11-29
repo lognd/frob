@@ -63,6 +63,7 @@ pub mod summary;
 pub mod testq_pass;
 mod union_find;
 pub mod unit_role;
+pub mod weaken;
 pub mod websec_pack;
 
 use std::collections::BTreeMap;
@@ -134,6 +135,8 @@ pub struct GrimbleRun {
     pub matrix: bind_cache::MatrixCounts,
     /// Rules whose whole scope is `NotApplicable` on this model, with the reason (never findings).
     pub not_applicable: BTreeMap<String, String>,
+    /// Policy weakened from outside the model (a `[packs.severity]` demotion, a `[check] exclude` hitting owned files, a selected profile), one sentence each; the `weakened_by_config` array.
+    pub weakened_by_config: Vec<String>,
     /// Wall time of the run in milliseconds.
     pub elapsed_ms: u64,
     /// Non-fatal notes: pipeline warnings plus the packs notice.
@@ -168,6 +171,17 @@ pub fn run(root: &Path, opts: &CheckOptions) -> Result<GrimbleRun, CheckError> {
         .map(|(id, pin)| (id, pin.version, pin.digest.unwrap_or_default()))
         .collect();
     let mut warnings = report.warnings.clone();
+    let weakened_by_config = trace.weakened.clone();
+    if !weakened_by_config.is_empty() {
+        warnings.insert(
+            0,
+            format!(
+                "policy is weakened outside the model by config ({}): {}",
+                weakened_by_config.len(),
+                weakened_by_config.join("; ")
+            ),
+        );
+    }
     if packs.requests_packs() {
         warnings.push(config::PACKS_NOT_LOADED.to_owned());
     }
@@ -196,6 +210,7 @@ pub fn run(root: &Path, opts: &CheckOptions) -> Result<GrimbleRun, CheckError> {
         not_applicable: trace.not_applicable,
         elapsed_ms,
         warnings,
+        weakened_by_config,
     })
 }
 

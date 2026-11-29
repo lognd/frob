@@ -3318,6 +3318,7 @@ dependencies = [
  "gob-ir",
  "gob-languages",
  "gob-lock",
+ "gob-log",
  "gob-mdtest",
  "gob-path",
  "gob-pattern",

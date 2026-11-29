@@ -267,6 +267,8 @@ pub struct Entity {
     pub ends: Option<(Option<String>, Option<String>)>,
     /// True for a node with `kind external` (it owns no code).
     pub external: bool,
+    /// True for a node with `kind test`: the code it owns is judged under the `test` profile.
+    pub test_node: bool,
     /// The declared trust level of a node (`node x : foreign`), when written.
     pub trust: Option<String>,
     /// The `may` grants (nodes only carry them).
@@ -542,6 +544,9 @@ fn add_clause(ent: &mut Entity, file: &str, c: &grimble_model::ast::Clause) {
         ClauseKind::Ref(s) => push(ent, Role::Ref, None, Some(s.value.clone())),
         ClauseKind::Manual(b) => ent.manual = Some(b.value.clone()),
         ClauseKind::Kind(k) if k.text == "external" => ent.external = true,
+        ClauseKind::Kind(k) if k.text == "test" && ent.kind == EntityKind::Node => {
+            ent.test_node = true;
+        }
         ClauseKind::Proof(p) => ent.proof = parse_proof(&p.text),
         ClauseKind::Assumed(_) => ent.assumed = true,
         ClauseKind::Attr { key, .. } if key.text == "infer" => ent.infer_requested = true,
@@ -628,6 +633,7 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                 clauses: Vec::new(),
                 ends: None,
                 external: false,
+                test_node: false,
                 trust: None,
                 grants: Vec::new(),
                 providers: Vec::new(),

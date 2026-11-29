@@ -1,0 +1,1 @@
+grimble check now prints one header line, and a weakened_by_config array in JSON, whenever policy is weakened outside the model (a packs.severity demotion, a check exclude hiding owned files, a selected profile). Switching a CAP rule off in [rules] is a config error, and the test grant profile now applies only to nodes declared kind test, never because a file is named test_*.

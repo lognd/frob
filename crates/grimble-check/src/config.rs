@@ -266,7 +266,7 @@ pub struct GrimbleTable {
     // frob:ticket 01M8MA2XQW5MY4JRABF39CKVKD
     #[config(default = 90_u64)]
     pub accept_max_days: u64,
-    /// The active grant profile (`test`, `prod` or a build profile name) every `profile=` grant is judged against; empty derives it per use from the file path.
+    /// The active grant profile (`test`, `prod` or a build profile name) every `profile=` grant is judged against; empty judges each use as `prod`, or as `test` when its owner node is declared `kind test`. Selecting a profile here is reported on every run as policy weakened outside the model.
     // frob:ticket 01M6QD4EKJ72F7J6CGQ9AK1STA
     #[config(default = String::new())]
     pub profile: String,
@@ -394,6 +394,12 @@ impl RuleOverrides {
                     tracing::debug!(rule = %id, "rule severity override read");
                     out.severity.insert(id.clone(), Severity::Error);
                 }
+                "off" if id.starts_with("CAP") => {
+                    // frob:ticket 01M8MA2ZJGJEFR9XCXJD2HPPJ0
+                    return Err(invalid(format!(
+                        "`{id}.severity` = `off` is refused: a capability rule cannot be lowered below Error by config; narrow the grant in the model instead"
+                    )));
+                }
                 "off" => {
                     tracing::debug!(rule = %id, "rule switched off");
                     out.off.insert(id.clone());
@@ -453,6 +459,20 @@ mod tests {
 
     fn parse(text: &str) -> Result<RuleOverrides, ConfigError> {
         RuleOverrides::parse(text, Path::new("grimble.toml"))
+    }
+
+    // frob:ticket 01M8MA2ZJGJEFR9XCXJD2HPPJ0
+    // frob:tests RuleOverrides.parse
+    /// A capability rule cannot be switched off by config.
+    #[test]
+    fn a_capability_rule_cannot_be_switched_off() {
+        let err = parse("[rules.CAP001]
+severity = \"off\"
+").expect_err("refused");
+        assert!(err.to_string().contains("CAP001"), "{err}");
+        assert!(parse("[rules.CAP001]
+severity = \"error\"
+").is_ok());
     }
 
     // frob:tests RuleOverrides.parse

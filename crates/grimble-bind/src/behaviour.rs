@@ -170,6 +170,7 @@ pub(crate) fn lift(model: &Model, cx: &Cx<'_>, owners: &Owners) -> Vec<BindFindi
                 e.from, e.to, a.node, b.node
             ),
             reason: None,
+            required: false,
             anchor: scenario.to_owned(),
         });
     }

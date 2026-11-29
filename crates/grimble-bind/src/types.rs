@@ -3,7 +3,7 @@
 
 // frob:ticket 01M3Z71450ZE377RBK3EG1XSWC
 
-use gob_rules::{Finding, RuleId, Severity, UnresolvedReason};
+use gob_rules::{Finding, RequiredReason, RuleId, Severity, UnresolvedReason};
 use gob_text::{FileInterner, Span, TextRange, TextSize};
 use serde_json::{Value, json};
 
@@ -253,6 +253,8 @@ pub struct BindFinding {
     pub message: String,
     /// Why an Unresolved finding could not decide; `None` for a resolved finding.
     pub reason: Option<Reason>,
+    /// True when an Unresolved finding gates the run (exit non-zero) rather than only reporting.
+    pub required: bool,
     /// The anchor the fingerprint is computed from (an entity, clause or path).
     pub anchor: String,
 }
@@ -273,6 +275,7 @@ impl BindFinding {
             range: site.map(|(_, r)| r),
             message: message.to_owned(),
             reason: Some(reason),
+            required: false,
             anchor: anchor.to_owned(),
         }
     }
@@ -297,9 +300,17 @@ impl BindFinding {
             _ => None,
         };
         let finding = Finding::new(id, self.severity, span, self.message, &self.anchor);
-        Some(match self.reason {
+        let finding = match self.reason {
             Some(r) => finding.with_reason(r.typed()),
             None => finding,
+        };
+        Some(if self.required {
+            finding.with_required(RequiredReason::EvaluationFailed {
+                rule: self.rule.to_owned(),
+                error: "an unresolved use or edge in a node below `trusted` is not a pass".to_owned(),
+            })
+        } else {
+            finding
         })
     }
 }

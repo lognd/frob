@@ -106,6 +106,8 @@ pub(crate) struct Trace {
     pub cells: Vec<grimble_bind::caps::GrantCell>,
     /// Capability matrix cell counts per node, including cells that raise no finding.
     pub matrix: crate::bind_cache::MatrixCounts,
+    /// Policy weakened from outside the model, one sentence each.
+    pub weakened: Vec<String>,
 }
 
 /// The grimble product driving the shared check pipeline.
@@ -1234,6 +1236,7 @@ impl Product for Grimble {
         let model = read_models(&cx.core.root, &cx.core.entries, &table, &mut |p| {
             cx.core.bytes(p)
         });
+        let weakened = crate::weaken::collect(&cx.core.root, &model, &table, &cx.core.entries);
         let started = std::time::Instant::now();
         let view = Arc::new(ModelView::build(&model));
         cx.timing.push("model", started.elapsed(), true);
@@ -1306,6 +1309,7 @@ impl Product for Grimble {
         {
             let mut trace = self.trace.lock().unwrap_or_else(PoisonError::into_inner);
             trace.view = Some(Arc::clone(&view));
+            trace.weakened = weakened;
             trace.languages = languages;
             trace.bindings.clone_from(&binding.bindings);
             trace.plan.clone_from(&binding.plan);
