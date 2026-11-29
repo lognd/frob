@@ -1,0 +1,10 @@
+kind = "create"
+title = "Security: git short flags (-O -x -u) and --output bypass evidence flag denial"
+type = "bug"
+category = "todo"
+priority = "high"
+labels = ["no-story"]
+body = "crates/frob-evidence/src/provider.rs check_denied_flags; deny short forms and --output, or allowlist read-only git subcommands. Also dirty-tree evidence and newest-record-wins close guard. (no parent story: found by the 2026-11 release audit; see audit reports.)"
+at = "2026-11-29T18:30:30Z"
+actor = "lognd"
+rev = 1
