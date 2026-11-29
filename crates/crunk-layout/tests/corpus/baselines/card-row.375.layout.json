@@ -9,8 +9,8 @@
       "kind": "box",
       "x": 0.0,
       "y": 0.0,
-      "width": 712.0,
-      "height": 168.0
+      "width": 664.0,
+      "height": 152.0
     },
     {
       "id": "a",
@@ -18,8 +18,8 @@
       "kind": "box",
       "x": 16.0,
       "y": 16.0,
-      "width": 216.0,
-      "height": 136.0
+      "width": 200.0,
+      "height": 120.0
     },
     {
       "id": "a-t",
@@ -27,7 +27,7 @@
       "kind": "text",
       "x": 24.0,
       "y": 24.0,
-      "width": 200.0,
+      "width": 184.0,
       "height": 19.203125,
       "text": {
         "content": "Alpha card",
@@ -39,18 +39,18 @@
       "id": "b",
       "parent": "root",
       "kind": "box",
-      "x": 248.0,
+      "x": 232.0,
       "y": 16.0,
-      "width": 216.0,
-      "height": 136.0
+      "width": 200.0,
+      "height": 120.0
     },
     {
       "id": "b-t",
       "parent": "b",
       "kind": "text",
-      "x": 256.0,
+      "x": 240.0,
       "y": 24.0,
-      "width": 200.0,
+      "width": 184.0,
       "height": 19.203125,
       "text": {
         "content": "Beta card",
@@ -62,18 +62,18 @@
       "id": "c",
       "parent": "root",
       "kind": "box",
-      "x": 480.0,
+      "x": 448.0,
       "y": 16.0,
-      "width": 216.0,
-      "height": 136.0
+      "width": 200.0,
+      "height": 120.0
     },
     {
       "id": "c-t",
       "parent": "c",
       "kind": "text",
-      "x": 488.0,
+      "x": 456.0,
       "y": 24.0,
-      "width": 200.0,
+      "width": 184.0,
       "height": 19.203125,
       "text": {
         "content": "Gamma card",

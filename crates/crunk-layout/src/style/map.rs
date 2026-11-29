@@ -120,7 +120,7 @@ impl<'a> Mapper<'a> {
     fn new(el: ElementRef<'a>) -> Self {
         let style = Style {
             display: Display::Block,
-            box_sizing: BoxSizing::ContentBox,
+            box_sizing: BoxSizing::BorderBox,
             ..Style::default()
         };
         Self {

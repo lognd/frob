@@ -3,7 +3,7 @@
 
 // frob:ticket 01M4CXRDTCFVJ4VPZKAJ22BXS0
 
-use crate::dialect::is_supported_property;
+use crate::dialect::{background_is_colour_only, is_supported_property, property_alternative};
 use crate::doc::SceneDoc;
 
 /// The rule id.
@@ -26,7 +26,11 @@ pub struct Scene001 {
 pub fn unsupported_properties(doc: &SceneDoc) -> Vec<Scene001> {
     doc.declarations
         .iter()
-        .filter(|d| !is_supported_property(&d.property))
+        .filter(|d| {
+            !is_supported_property(&d.property)
+                && !(d.property.eq_ignore_ascii_case("background")
+                    && background_is_colour_only(&d.value))
+        })
         .map(|d| {
             tracing::debug!(property = %d.property, line = d.line, "{SCENE001}: unsupported property");
             Scene001 {
@@ -34,8 +38,9 @@ pub fn unsupported_properties(doc: &SceneDoc) -> Vec<Scene001> {
                 offset: d.offset,
                 line: d.line,
                 message: format!(
-                    "'{}' is not a scene property; use a supported layout or token property",
-                    d.property
+                    "'{}' is not a scene property; {}",
+                    d.property,
+                    property_alternative(&d.property)
                 ),
             }
         })

@@ -20,10 +20,12 @@ pub use crunk_ingest::scene::SCENE_DOC_SUFFIX;
 pub const SCENES_DIR: &str = "design/scenes";
 
 // frob:ticket 01M7AV3827P32YDAGDXDVS8CWV
-/// The spec's tokens as the solver's `var()` map (as `crunk render` builds it); empty, with a
-/// warning, when the token set cannot be built (TOKENS rules report that).
+// frob:ticket 01M8MMBF7JKARPK5WK1D7RPZS6
+/// The spec's tokens plus every compiling `design/tokens/*.toml` token as the solver's `var()`
+/// map (as `crunk render` builds it); empty, with a warning, when the token set cannot be built
+/// (TOKENS rules report that).
 fn token_map(spec: &DesignSpec) -> TokenMap {
-    match TokenSet::from_spec(spec) {
+    match TokenSet::from_spec_with_authored(spec) {
         Ok(set) => TokenMap::from_pairs(
             set.css_entries()
                 .into_iter()
@@ -349,6 +351,30 @@ impl SceneDocFacts {
             files,
             problems: loaded.problems,
         }
+    }
+
+    // frob:ticket 01M8MMBF7JKARPK5WK1D7RPZS6
+    /// The custom properties the scene documents read through `var(--name)` in a `<style>` body or
+    /// an inline `style` attribute (a `var()` nested in a fallback counts), with the leading `--`.
+    pub fn used_vars(&self) -> std::collections::BTreeSet<String> {
+        let mut used = std::collections::BTreeSet::new();
+        for file in &self.files {
+            for decl in &file.doc.declarations {
+                let mut rest = decl.value.as_str();
+                while let Some(at) = rest.find("var(") {
+                    rest = &rest[at + 4..];
+                    let name: String = rest
+                        .trim_start()
+                        .chars()
+                        .take_while(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
+                        .collect();
+                    if name.starts_with("--") && name.len() > 2 {
+                        used.insert(name);
+                    }
+                }
+            }
+        }
+        used
     }
 
     /// A stable digest of the files' paths and texts, for the repo digest.

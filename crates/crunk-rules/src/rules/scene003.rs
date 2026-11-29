@@ -31,8 +31,10 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Scene003 {
         for file in &facts.files {
             for hit in crunk_scene::unknown_tags(&file.doc) {
                 let message = format!(
-                    "tag <{}> (line {}) is not in the scene dialect; use a supported HTML tag or a capitalised component",
-                    hit.tag, hit.line
+                    "tag <{}> (line {}) is not in the scene dialect; {}, or make it a capitalised component",
+                    hit.tag,
+                    hit.line,
+                    crunk_scene::tag_alternative(&hit.tag)
                 );
                 tracing::debug!(path = %file.path, tag = %hit.tag, "SCENE003: unknown tag");
                 out.fire_in(&file.path, hit.offset, message);

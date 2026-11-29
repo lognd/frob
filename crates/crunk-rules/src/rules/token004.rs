@@ -1,7 +1,8 @@
 //! TOKEN004: a token nothing refers to: no `var(--name)` in an examined stylesheet and no alias from another
-//! token. The generated tokens sheet does not count as a use.
+//! token. The generated tokens sheet does not count as a use; a `var(--name)` in a scene document does.
 
 // frob:ticket 01M4CXR0EQH7WHQSNXCGKXE3V8
+// frob:ticket 01M8MMBF7JKARPK5WK1D7RPZS6
 
 use gob_rules::{Measured, Out, RepoRule, rule};
 
@@ -32,7 +33,10 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Token004 {
         let (Some(tokens), Some(styles)) = (host.tokens(), host.styles()) else {
             return;
         };
-        let used = used_vars(styles);
+        let mut used = used_vars(styles);
+        if let Some(scenes) = host.scene_docs() {
+            used.extend(scenes.used_vars());
+        }
         for (file, set) in tokens.ok_sets() {
             for token in unused(set, &used) {
                 tracing::debug!(path = %file.path, token = %token.name, "TOKEN004: unused token");

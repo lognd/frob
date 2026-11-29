@@ -5,6 +5,9 @@
 
 /// The CSS properties a scene may declare, lowercase and sorted.
 ///
+/// `box-shadow` is accepted as paint: the solver ignores it for layout and the browser render keeps it.
+/// `background` is accepted only as a single colour (see [`background_is_colour_only`]).
+///
 /// Layout: `display`, block, flex (wrap in both directions) and grid (tracks, cells, spans),
 /// absolute positioning, `gap`, padding and margin, min and max sizes and `aspect-ratio`. Paint and
 /// text: the longhands that take a token (`color`, `background-color`, `border-*`, `font-*`).
@@ -38,6 +41,7 @@ pub const SUPPORTED_PROPERTIES: &[&str] = &[
     "border-top-width",
     "border-width",
     "bottom",
+    "box-shadow",
     "box-sizing",
     "color",
     "column-gap",
@@ -114,6 +118,104 @@ pub const KNOWN_TAGS: &[&str] = &[
     "h5", "h6", "head", "header", "html", "img", "input", "label", "li", "main", "nav", "ol", "p",
     "section", "span", "style", "svg", "textarea", "ul",
 ];
+
+/// The one-line statement of what the dialect allows, for a message that rejects a property.
+pub const PROPERTY_SUMMARY: &str = "layout: display, position, top/right/bottom/left, width/height (min-/max-), margin, padding, gap, flex-*, grid-*, align-*, justify-*, place-*, order, aspect-ratio, overflow, box-sizing; paint: color, background-color (or a single-colour `background`), border-*, box-shadow, opacity, z-index; text: font-family/size/style/weight, line-height, letter-spacing, text-align";
+
+/// Whether the `background` shorthand `value` is one plain colour (a hex, a name, `transparent`,
+/// `currentColor`, `rgb()`/`hsl()` or a `var()` token): paint the solver ignores, never an image,
+/// gradient or multi-layer value that would smuggle in an unsupported feature.
+pub fn background_is_colour_only(value: &str) -> bool {
+    let v = value.trim();
+    if v.is_empty() {
+        return false;
+    }
+    let lower = v.to_ascii_lowercase();
+    if lower.contains("url(") || lower.contains("gradient") || lower.contains("image") {
+        return false;
+    }
+    let mut depth = 0usize;
+    for c in v.chars() {
+        match c {
+            '(' => depth += 1,
+            ')' => depth = depth.saturating_sub(1),
+            c if c.is_whitespace() && depth == 0 => return false,
+            ',' | '/' if depth == 0 => return false,
+            _ => {}
+        }
+    }
+    true
+}
+
+/// The supported property to use instead of `property`, or what to do when there is none.
+pub fn property_alternative(property: &str) -> String {
+    let lower = property.to_ascii_lowercase();
+    let note = match lower.as_str() {
+        "background" => Some(
+            "use `background-color` (a `background` of one plain colour is accepted; images and gradients are not)"
+                .to_owned(),
+        ),
+        "background-image" | "background-size" | "background-position" | "background-repeat" => {
+            Some("use `background-color`; images belong in an <img> with a data-provenance".to_owned())
+        }
+        "font" => Some("use `font-size`, `font-weight`, `font-family` and `line-height`".to_owned()),
+        "transition" | "animation" | "transform" | "filter" | "backdrop-filter" | "cursor"
+        | "outline" | "text-shadow" | "visibility" | "pointer-events" => Some(format!(
+            "`{lower}` is motion, effect or interaction styling the scene does not model; remove it"
+        )),
+        "text-decoration" | "text-transform" | "white-space" | "text-overflow" | "word-break" => {
+            Some(format!("`{lower}` is not modelled; remove it or write the text as it should appear"))
+        }
+        "grid-gap" => Some("use `gap`".to_owned()),
+        "float" | "clear" => Some("use `display:flex` or `display:grid`".to_owned()),
+        _ => None,
+    };
+    if let Some(note) = note {
+        return note;
+    }
+    let family = lower.split('-').next().unwrap_or(&lower);
+    let near: Vec<&str> = SUPPORTED_PROPERTIES
+        .iter()
+        .copied()
+        .filter(|p| p.split('-').next() == Some(family))
+        .take(8)
+        .collect();
+    if near.is_empty() {
+        format!("supported properties are {PROPERTY_SUMMARY}")
+    } else {
+        format!("nearest supported: {}", near.join(", "))
+    }
+}
+
+/// The tag to use instead of the lowercase tag `tag`, or the allowed set when there is no better one.
+pub fn tag_alternative(tag: &str) -> String {
+    let lower = tag.to_ascii_lowercase();
+    let note = match lower.as_str() {
+        "select" | "option" | "optgroup" | "datalist" => {
+            "model a dropdown as a <button> that opens a <ul> of <li> items, or a <div> row"
+        }
+        "table" | "thead" | "tbody" | "tfoot" | "tr" | "td" | "th" | "caption" | "colgroup"
+        | "col" => {
+            "use <div> elements with `display:grid` (grid-template-columns) for the rows and columns, or <ul>/<li>"
+        }
+        "strong" | "em" | "b" | "i" | "small" | "mark" | "code" | "kbd" | "abbr" | "time"
+        | "sup" | "sub" | "u" | "s" | "del" | "ins" | "cite" | "q" | "pre" | "br" | "wbr" => {
+            "use <span> (or <p> for a block of text)"
+        }
+        "hr" => "use a <div> with a height and `background-color`",
+        "video" | "audio" | "canvas" | "picture" | "figure" | "iframe" | "object" | "embed" => {
+            "use an <img> (with data-provenance) or a sized <div>"
+        }
+        "fieldset" | "legend" | "details" | "summary" | "dialog" | "menu" | "dl" | "dt" | "dd"
+        | "figcaption" | "address" | "blockquote" | "center" => "use <div> or <section>",
+        _ => "",
+    };
+    if note.is_empty() {
+        format!("allowed tags are {}", KNOWN_TAGS.join(", "))
+    } else {
+        format!("{note}; allowed tags are {}", KNOWN_TAGS.join(", "))
+    }
+}
 
 /// Whether `property` (any case, no surrounding whitespace) is in the dialect.
 ///

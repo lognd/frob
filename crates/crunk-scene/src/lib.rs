@@ -12,7 +12,10 @@ mod rules;
 mod scene001;
 mod structure;
 
-pub use dialect::{KNOWN_TAGS, SUPPORTED_PROPERTIES, is_supported_property};
+pub use dialect::{
+    KNOWN_TAGS, PROPERTY_SUMMARY, SUPPORTED_PROPERTIES, background_is_colour_only,
+    is_supported_property, property_alternative, tag_alternative,
+};
 pub use doc::{
     ElementKind, SceneAtRule, SceneDecl, SceneDoc, SceneElement, SceneError, SceneRule,
     parse_scene_bytes, parse_scene_html,

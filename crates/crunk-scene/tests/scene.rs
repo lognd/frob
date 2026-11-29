@@ -3,7 +3,8 @@
 // frob:ticket 01M4CXRDTCFVJ4VPZKAJ22BXS0
 
 use crunk_scene::{
-    ElementKind, SceneError, parse_scene_bytes, parse_scene_html, unsupported_properties,
+    ElementKind, SceneError, parse_scene_bytes, parse_scene_html, tag_alternative,
+    unsupported_properties,
 };
 
 fn flagged(html: &str) -> Vec<String> {
@@ -39,9 +40,56 @@ fn supported_properties_are_clean() {
 #[test]
 fn shorthand_is_judged_by_its_name() {
     assert_eq!(
-        flagged("<div style=\"background:red; padding:1px 2px\"></div>"),
+        flagged("<div style=\"background:url(a.png) center; padding:1px 2px\"></div>"),
         ["background"]
     );
+}
+
+// frob:ticket 01M8MMBFXP04QWEKR3JGBQGHRY
+// frob:tests unsupported_properties
+#[test]
+fn a_single_colour_background_and_a_box_shadow_are_paint_and_allowed() {
+    assert!(
+        flagged(
+            "<div style=\"background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.2)\"></div><p style=\"background:var(--color-paper)\"></p>"
+        )
+        .is_empty()
+    );
+    assert_eq!(
+        flagged("<div style=\"background:linear-gradient(red, blue)\"></div>"),
+        ["background"]
+    );
+}
+
+// frob:tests unsupported_properties
+#[test]
+fn the_message_names_the_alternative_or_the_allowed_set() {
+    let doc = parse_scene_html(
+        "<div style=\"background:url(a.png); cursor:pointer; grid-gap:4px; float:left; filter-x:1\"></div>",
+    )
+    .expect("parses");
+    let messages: Vec<String> = unsupported_properties(&doc)
+        .into_iter()
+        .map(|f| f.message)
+        .collect();
+    assert!(messages[0].contains("background-color"), "{}", messages[0]);
+    assert!(messages[1].contains("remove it"), "{}", messages[1]);
+    assert!(messages[2].contains("use `gap`"), "{}", messages[2]);
+    assert!(messages[3].contains("display:flex"), "{}", messages[3]);
+    assert!(
+        messages[4].contains("supported properties are layout"),
+        "{}",
+        messages[4]
+    );
+}
+
+// frob:tests tag_alternative
+#[test]
+fn an_unknown_tag_gets_the_nearest_alternative_and_the_allowed_tags() {
+    assert!(tag_alternative("select").contains("<button>"));
+    assert!(tag_alternative("TABLE").contains("display:grid"));
+    let other = tag_alternative("blink");
+    assert!(other.starts_with("allowed tags are a,"), "{other}");
 }
 
 // frob:tests unsupported_properties

@@ -131,6 +131,8 @@ pub mod scene003;
 pub mod scene004;
 /// Rule `SCENE005`.
 pub mod scene005;
+/// Rule `SCENE006`.
+pub mod scene006;
 /// Rule `SIZE001`.
 pub mod size001;
 /// Rule `SLOP001`.
@@ -288,6 +290,7 @@ pub const METAS: &[&gob_rules::RuleDef] = &[
     <scene003::Scene003 as gob_rules::RuleDecl>::DEF,
     <scene004::Scene004 as gob_rules::RuleDecl>::DEF,
     <scene005::Scene005 as gob_rules::RuleDecl>::DEF,
+    <scene006::Scene006 as gob_rules::RuleDecl>::DEF,
     <size001::Size001 as gob_rules::RuleDecl>::DEF,
     <slop001::Slop001 as gob_rules::RuleDecl>::DEF,
     <slop003::Slop003 as gob_rules::RuleDecl>::DEF,
@@ -471,6 +474,7 @@ where
     scene003::Scene003: gob_rules::Measured<P>,
     scene004::Scene004: gob_rules::Measured<P>,
     scene005::Scene005: gob_rules::Measured<P>,
+    scene006::Scene006: gob_rules::Measured<P>,
     size001::Size001: gob_rules::Measured<P>,
     slop001::Slop001: gob_rules::RepoRule<P>,
     slop003::Slop003: gob_rules::RepoRule<P>,
@@ -514,6 +518,7 @@ where
         rules.push(gob_rules::BoundRule::measured(scene003::Scene003));
         rules.push(gob_rules::BoundRule::measured(scene004::Scene004));
         rules.push(gob_rules::BoundRule::measured(scene005::Scene005));
+        rules.push(gob_rules::BoundRule::measured(scene006::Scene006));
         rules.push(gob_rules::BoundRule::measured(size001::Size001));
         rules.push(gob_rules::BoundRule::repo(slop001::Slop001));
         rules.push(gob_rules::BoundRule::repo(slop003::Slop003));

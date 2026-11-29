@@ -190,8 +190,10 @@ fn scene_for(dir: &Path, screen: &str, state: &str) -> Option<PathBuf> {
     .find(|p| p.is_file())
 }
 
+// frob:ticket 01M8MMBF7JKARPK5WK1D7RPZS6
+/// The spec's tokens plus every compiling `design/tokens/*.toml` token, as scenes read them.
 fn token_map(spec: &DesignSpec) -> Result<TokenMap, Refusal> {
-    let set = TokenSet::from_spec(spec).map_err(|e| {
+    let set = TokenSet::from_spec_with_authored(spec).map_err(|e| {
         refusal("E-TOKENS", e.to_string())
             .with_remedy("rename one of the colliding entries in crunk.toml")
     })?;

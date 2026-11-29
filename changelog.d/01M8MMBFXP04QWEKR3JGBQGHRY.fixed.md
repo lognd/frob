@@ -1,0 +1,1 @@
+SCENE001 and SCENE003 now name the nearest supported property or tag and the allowed set, box-shadow and a single-colour background are accepted as paint the solver ignores, and the new SCENE006 flags a data-copy element with no text that would solve to zero size.

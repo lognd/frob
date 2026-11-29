@@ -21,7 +21,9 @@
 //! paint and text properties are ignored.
 //!
 //! # Rules
-//! - `box-sizing` defaults to content-box (the CSS initial value), `display` to block.
+//! - `box-sizing` defaults to border-box (the scene dialect's reset, which the browser engine
+//!   applies too; a scene cannot carry a global `*` rule), `display` to block. An element opts
+//!   out with `box-sizing:content-box`.
 //! - `var(--x, fallback)` resolves recursively; an undefined token without a fallback is
 //!   [`StyleError::UndefinedToken`] naming the element and line.
 //! - `display:none` keeps the data-id in [`LayoutTree::hidden`] and out of the tree, with its

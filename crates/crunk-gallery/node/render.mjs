@@ -73,6 +73,10 @@ try {
     }
   }
   await page.goto(request.url, { waitUntil: "networkidle" });
+  // A scene document is judged border-box (the solver's default); match it so the PNG and the boxes agree.
+  if (request.url.toLowerCase().split(/[?#]/)[0].endsWith(".scene.html")) {
+    await page.addStyleTag({ content: "*,*::before,*::after{box-sizing:border-box}" });
+  }
   for (const action of request.actions) await step(page, action);
   if (request.settle_ms > 0) await page.waitForTimeout(request.settle_ms);
   if (request.expect_url && !page.url().includes(request.expect_url)) {

@@ -15,7 +15,9 @@ use crunk_tokens::{TokenError, TokenSet};
 
 use crate::sheets::site_path;
 
-/// Every custom property name defined by the spec's token export or by an ingested sheet.
+// frob:ticket 01M8MMBF7JKARPK5WK1D7RPZS6
+/// Every custom property name defined by the spec's token export (`crunk.toml` plus the authored
+/// `design/tokens/*.toml` files) or by an ingested sheet.
 ///
 /// # Errors
 ///
@@ -25,7 +27,7 @@ pub fn defined_names(
     spec: &DesignSpec,
     styles: &ProjectStyles,
 ) -> Result<BTreeSet<String>, TokenError> {
-    let mut names: BTreeSet<String> = TokenSet::from_spec(spec)?
+    let mut names: BTreeSet<String> = TokenSet::from_spec_with_authored(spec)?
         .names()
         .into_iter()
         .map(str::to_owned)

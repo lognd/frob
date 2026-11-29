@@ -45,12 +45,12 @@ const INDEFINITE: ParentCtx = ParentCtx {
 fn prop_display_and_defaults() {
     let m = map("");
     assert_eq!(m.style.display, Display::Block);
-    assert_eq!(m.style.box_sizing, BoxSizing::ContentBox);
+    assert_eq!(m.style.box_sizing, BoxSizing::BorderBox);
     assert_eq!(map("display:flex").style.display, Display::Flex);
     assert_eq!(map("display:grid").style.display, Display::Grid);
     assert_eq!(
-        map("box-sizing:border-box").style.box_sizing,
-        BoxSizing::BorderBox
+        map("box-sizing:content-box").style.box_sizing,
+        BoxSizing::ContentBox
     );
 }
 

@@ -8,7 +8,9 @@ use std::fmt;
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum StyleError {
     /// A `var(--x)` names a token the token map does not define and gives no fallback.
-    #[error("element `{element}` (line {line}): `{property}` uses undefined token `{token}`")]
+    #[error(
+        "element `{element}` (line {line}): `{property}` uses undefined token `{token}`; define it in crunk.toml ([palette], [scales], [layers], [typography]) or in a design/tokens/*.toml file, or give var() a fallback"
+    )]
     UndefinedToken {
         /// The element's `data-id`.
         element: String,

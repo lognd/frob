@@ -67,7 +67,7 @@ try {
   if (page.clock?.install) await page.clock.install({ time: 0 });
   await page.goto(request.url, { waitUntil: "networkidle" });
   await page.addStyleTag({
-    content: "*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}",
+    content: "*,*::before,*::after{box-sizing:border-box;animation:none!important;transition:none!important;caret-color:transparent!important}",
   });
   if (request.settle_ms > 0) await page.waitForTimeout(request.settle_ms);
   const settled = await page.evaluate(async () => {

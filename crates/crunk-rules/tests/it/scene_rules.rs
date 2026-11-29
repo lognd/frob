@@ -221,3 +221,71 @@ fn layout_rules_fire_from_the_solver_output_of_html_scenes() {
     assert_eq!(run_messages::<Layout001>(wide).len(), 1);
     assert!(run_messages::<Layout002>(wide).is_empty());
 }
+
+// frob:ticket 01M8MMBFXP04QWEKR3JGBQGHRY
+// frob:tests crates/crunk-rules/src/rules/scene003.rs::Scene003
+#[test]
+fn scene003_names_the_alternative_and_the_allowed_tags() {
+    use crunk_rules::rules::scene003::Scene003;
+    let m = run_messages::<Scene003>(
+        "<div data-id=\"a\"><select data-id=\"b\"></select></div>
+",
+    );
+    assert_eq!(m.len(), 1, "{m:?}");
+    assert!(
+        m[0].contains("<button>") && m[0].contains("allowed tags are a,"),
+        "{m:?}"
+    );
+}
+
+// frob:ticket 01M8MMBFXP04QWEKR3JGBQGHRY
+// frob:tests crates/crunk-rules/src/rules/scene006.rs::Scene006
+#[test]
+fn scene006_fires_on_an_empty_data_copy_element_only() {
+    use crunk_rules::rules::scene006::Scene006;
+    let text = "<div data-id=\"a\"><p data-id=\"b\" data-copy=\"k.one\"></p><p data-id=\"c\" data-copy=\"k.two\">Hi</p><div data-id=\"d\" data-copy=\"k.three\"><span data-id=\"e\">x</span></div></div>
+";
+    let m = run_messages::<Scene006>(text);
+    assert_eq!(m.len(), 1, "{m:?}");
+    assert!(
+        m[0].contains("'b'") && m[0].contains("k.one") && m[0].contains("0x0"),
+        "{m:?}"
+    );
+}
+
+// frob:ticket 01M8MMBF7JKARPK5WK1D7RPZS6
+// frob:tests crates/crunk-rules/src/scene_docs.rs::SceneDocFacts
+// frob:tests crates/crunk-rules/src/rules/token004.rs::Token004
+#[test]
+fn an_authored_token_resolves_in_a_scene_and_a_scene_read_is_a_use() {
+    use crunk_rules::rules::token004::Token004;
+    let scene = "<div data-id=\"a\" style=\"width: 100px; padding: var(--space-card)\"><div data-id=\"b\"></div></div>
+";
+    let host = support::project_files(
+        FILE,
+        scene,
+        &[(
+            "design/tokens/brand.toml",
+            "[space]
+card = \"12px\"
+",
+        )],
+        None,
+    );
+    let file = &host.scene_docs.as_ref().unwrap().files[0];
+    let solved = file
+        .solve()
+        .expect("the authored token resolves in the scene");
+    let inner = solved.nodes.iter().find(|n| n.id == "b").unwrap();
+    assert_eq!(inner.width, 76.0);
+    let used: Vec<String> = host
+        .scene_docs
+        .as_ref()
+        .unwrap()
+        .used_vars()
+        .into_iter()
+        .collect();
+    assert_eq!(used, ["--space-card"]);
+    let findings: Vec<Finding> = support::run::<Token004>(&host);
+    assert!(findings.is_empty(), "{findings:?}");
+}

@@ -269,3 +269,15 @@ fn solve_scene_the_pilot_checkout_card_row_overflows_its_card_like_chrome() {
         cvc.x + cvc.width
     );
 }
+
+// frob:ticket 01M8MMBFJMJ1GHJ4S4H82MHB0Z
+#[test]
+fn solve_scene_defaults_to_border_box_so_full_width_with_padding_fits() {
+    let s = solve(
+        r#"<div data-id="p" style="width:300px"><div data-id="c" style="width:100%;padding:20px"></div><div data-id="x" style="width:100%;padding:20px;box-sizing:content-box"></div></div>"#,
+    )
+    .unwrap();
+    let w = |id: &str| s.doc.nodes.iter().find(|n| n.id == id).unwrap().width;
+    assert_eq!(w("c"), 300.0);
+    assert_eq!(w("x"), 340.0);
+}
