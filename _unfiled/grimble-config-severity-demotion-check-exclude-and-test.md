@@ -4,9 +4,10 @@ title = "grimble: config severity demotion, check exclude and test_ filenames we
 type = "bug"
 category = "todo"
 priority = "high"
+points = 5
 reporter = "lognd"
 created = "2026-11-29T18:46:41Z"
-updated = "2026-11-29T18:46:41Z"
+updated = "2026-11-29T19:03:15Z"
 labels = ["no-story"]
 +++
 
