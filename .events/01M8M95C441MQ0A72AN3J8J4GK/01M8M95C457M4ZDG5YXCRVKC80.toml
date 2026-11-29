@@ -1,0 +1,10 @@
+kind = "create"
+title = "pid_alive treats every non-Linux pid as alive, so stale check/land locks never reclaim"
+type = "bug"
+category = "todo"
+priority = "high"
+labels = ["no-story"]
+body = "crates/gob-exec/src/liveness.rs; probe with OpenProcess on Windows and kill(pid,0) on unix. (no parent story: found by the 2026-11 release audit; see audit reports.)"
+at = "2026-11-29T18:30:31Z"
+actor = "lognd"
+rev = 1
