@@ -1,0 +1,13 @@
++++
+id = "01M8MA2ZJGJEFR9XCXJD2HPPJ0"
+title = "grimble: config severity demotion, check exclude and test_ filenames weaken policy silently"
+type = "bug"
+category = "todo"
+priority = "high"
+reporter = "lognd"
+created = "2026-11-29T18:46:41Z"
+updated = "2026-11-29T18:46:41Z"
+labels = ["no-story"]
++++
+
+F5: print header; CAP not demotable; test profile via model selector only. (no parent story: found by security audit 16, report at scratchpad audit-16/report.md.)

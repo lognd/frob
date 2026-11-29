@@ -1,0 +1,10 @@
+kind = "create"
+title = "grimble: config severity demotion, check exclude and test_ filenames weaken policy silently"
+type = "bug"
+category = "todo"
+priority = "high"
+labels = ["no-story"]
+body = "F5: print header; CAP not demotable; test profile via model selector only. (no parent story: found by security audit 16, report at scratchpad audit-16/report.md.)"
+at = "2026-11-29T18:46:41Z"
+actor = "lognd"
+rev = 1
