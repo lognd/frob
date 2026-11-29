@@ -4,9 +4,10 @@ title = "grimble: misspelt ceiling is a warning; why prints only allowed; extend
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 5
 reporter = "lognd"
 created = "2026-11-29T18:46:44Z"
-updated = "2026-11-29T18:46:44Z"
+updated = "2026-11-29T19:03:17Z"
 labels = ["no-story"]
 +++
 
