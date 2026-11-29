@@ -4,9 +4,10 @@ title = "Deep nesting aborts frob check and grimble check (stack overflow, tree-
 type = "bug"
 category = "todo"
 priority = "high"
+points = 5
 reporter = "lognd"
 created = "2026-11-29T18:35:09Z"
-updated = "2026-11-29T18:35:09Z"
+updated = "2026-11-29T19:03:18Z"
 labels = ["no-story"]
 +++
 
