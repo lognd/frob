@@ -1,6 +1,7 @@
 //! Per-node inputs of the solve: taffy style, inherited text, token bindings.
 
 // frob:ticket 01M5XCWYB9M2YSJ5EGABMREX1B
+// frob:ticket 01M8MM9TAQQCX1EM7S704TF8NH
 
 use std::collections::BTreeMap;
 
@@ -19,6 +20,9 @@ pub(crate) struct TextCtx {
     pub text: String,
     /// The inherited text style.
     pub style: TextStyle,
+    /// The browser-default content size of a form control (width, height), when the node is one;
+    /// `text` is then empty and the node solves as a box.
+    pub control: Option<(f32, f32)>,
 }
 
 /// Everything the tree builder needs about one layout node.
@@ -77,10 +81,15 @@ fn prepare_one(
     };
     let style = text_style_for(eref, &decls, tokens, parent_style)?;
     let unknown = el.kind != ElementKind::Html;
-    let text = own_text(el).filter(|_| !unknown).map(|text| TextCtx {
-        text,
-        style: style.clone(),
-    });
+    let control = (!unknown).then(|| control_size(el, &style)).flatten();
+    let text = control
+        .map(|_| String::new())
+        .or_else(|| own_text(el).filter(|_| !unknown))
+        .map(|text| TextCtx {
+            text,
+            style: style.clone(),
+            control,
+        });
     let prepared = Prepared {
         data_id: node.data_id.clone(),
         parent: node.parent,
@@ -97,4 +106,36 @@ fn prepare_one(
 fn own_text(el: &SceneElement) -> Option<String> {
     let text = el.text.join(" ");
     (!text.trim().is_empty()).then_some(text)
+}
+
+/// Em width of a text-like control's content box: Chrome's default `size=20` input is about
+/// 153px wide at its 13.33px default font (11.5em), so a control with no `width` is that wide.
+const CONTROL_WIDTH_EM: f32 = 11.5;
+/// Side of a checkbox or radio, px (the browser default).
+const CHECK_SIDE_PX: f32 = 13.0;
+/// Content size of a range input, px (the browser default).
+const RANGE_SIZE_PX: (f32, f32) = (129.0, 16.0);
+
+/// The browser-default content size (width, height) of a form control with an `auto` size: a
+/// text-like `<input>`, `<select>` or `<textarea>` is [`CONTROL_WIDTH_EM`] wide and one text line
+/// tall (a textarea two lines); checkboxes, radios and ranges have fixed sizes; `type=hidden` has
+/// none. Explicit `width`/`height` still win because taffy ignores the measure for known sizes.
+fn control_size(el: &SceneElement, style: &TextStyle) -> Option<(f32, f32)> {
+    let line = style.size_px * style.line_height;
+    let ty = el
+        .attributes
+        .iter()
+        .find(|(n, _)| n == "type")
+        .map(|(_, v)| v.trim().to_ascii_lowercase());
+    match el.tag.to_ascii_lowercase().as_str() {
+        "input" => match ty.as_deref() {
+            Some("hidden") => None,
+            Some("checkbox" | "radio") => Some((CHECK_SIDE_PX, CHECK_SIDE_PX)),
+            Some("range") => Some(RANGE_SIZE_PX),
+            _ => Some((style.size_px * CONTROL_WIDTH_EM, line)),
+        },
+        "select" => Some((style.size_px * CONTROL_WIDTH_EM, line)),
+        "textarea" => Some((style.size_px * CONTROL_WIDTH_EM, line * 2.0)),
+        _ => None,
+    }
 }

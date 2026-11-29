@@ -1,6 +1,7 @@
 //! Compute the tree and read the layout back as raw output nodes.
 
 // frob:ticket 01M5XCWYB9M2YSJ5EGABMREX1B
+// frob:ticket 01M8MM9TAQQCX1EM7S704TF8NH
 
 use taffy::{AvailableSpace, Layout, NodeId, Size, TaffyTree};
 
@@ -48,6 +49,12 @@ fn layout_root(
             |_, _| 0.0,
             |known, avail| {
                 let Some(c) = ctx else { return Size::ZERO };
+                if let Some((w, h)) = c.control {
+                    return Size {
+                        width: known.width.unwrap_or(w),
+                        height: known.height.unwrap_or(h),
+                    };
+                }
                 measure_for_taffy(fonts, &c.text, &c.style, known, avail).unwrap_or_else(|e| {
                     failed.get_or_insert(e);
                     Size::ZERO

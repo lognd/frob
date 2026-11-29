@@ -1,6 +1,7 @@
 //! The taffy tree of a solve, with text leaves carrying a measure context.
 
 // frob:ticket 01M5XCWYB9M2YSJ5EGABMREX1B
+// frob:ticket 01M8MM9TAQQCX1EM7S704TF8NH
 
 use std::collections::BTreeMap;
 
@@ -40,8 +41,9 @@ pub(crate) fn build(prep: &[Prepared]) -> Result<Built, SolveError> {
     let mut slot: BTreeMap<usize, usize> = BTreeMap::new();
     for (i, p) in prep.iter().enumerate().filter(|(_, p)| !p.hidden) {
         let parent = p.parent.and_then(|q| slot.get(&q).copied());
-        let leaf_text = p.text.clone().filter(|_| !has_children(i));
-        let id = match &leaf_text {
+        let leaf_ctx = p.text.clone().filter(|_| !has_children(i));
+        let leaf_text = leaf_ctx.clone().filter(|t| t.control.is_none());
+        let id = match &leaf_ctx {
             Some(t) => tree.new_leaf_with_context(p.style.clone(), t.clone()),
             None => tree.new_leaf(p.style.clone()),
         }
@@ -51,7 +53,11 @@ pub(crate) fn build(prep: &[Prepared]) -> Result<Built, SolveError> {
         }
         slot.insert(i, entries.len());
         entries.push(entry_of(p, id, parent, leaf_text));
-        if let Some(t) = p.text.clone().filter(|_| has_children(i)) {
+        if let Some(t) = p
+            .text
+            .clone()
+            .filter(|t| has_children(i) && t.control.is_none())
+        {
             add_synthetic(&mut tree, &mut entries, t)?;
         }
     }

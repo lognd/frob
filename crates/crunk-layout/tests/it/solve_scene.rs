@@ -202,3 +202,70 @@ fn solve_scene_empty_style_and_inline_styles_still_solve() {
     let s = solve(r#"<style></style><div data-id="r" style="padding:8px"></div>"#).unwrap();
     assert_eq!(s.doc.nodes.len(), 1);
 }
+
+// frob:ticket 01M8MM9TAQQCX1EM7S704TF8NH
+/// The pilot checkout's card row (Expiry and Security code), trimmed from `checkout.mobile`: two
+/// `width:100%; flex-grow:1` columns in a 12px-gap row inside a padded 390px card. Chrome gives each
+/// input an intrinsic width, so the columns cannot shrink below it and the row spills out of the card.
+const CARD_ROW: &str = r#"<div data-id="card" style="width:390px;padding:16px;display:flex;flex-direction:column">
+<div data-id="row" style="display:flex;flex-direction:row;gap:12px">
+<div data-id="exp" style="display:flex;flex-direction:column;width:100%;flex-grow:1"><label data-id="exp-l" style="font-size:14px">Expiry</label><input data-id="exp-in" style="height:48px;padding-left:12px;padding-right:12px;border-width:1px;border-style:solid;font-size:16px;box-sizing:border-box"></input></div>
+<div data-id="cvc" style="display:flex;flex-direction:column;width:100%;flex-grow:1"><label data-id="cvc-l" style="font-size:14px">Security code</label><input data-id="cvc-in" style="height:48px;padding-left:12px;padding-right:12px;border-width:1px;border-style:solid;font-size:16px;box-sizing:border-box"></input></div>
+</div></div>"#;
+
+fn node<'a>(s: &'a Solved, id: &str) -> &'a crunk_layout::output::SolvedNode {
+    s.doc.nodes.iter().find(|n| n.id == id).unwrap()
+}
+
+// frob:tests crates/crunk-layout/src/solve/prepare.rs::control_size
+#[test]
+fn solve_scene_a_text_input_with_auto_width_has_the_browser_intrinsic_width() {
+    let s = solve(
+        r#"<div data-id="r" style="display:flex;flex-direction:row"><input data-id="i" style="font-size:16px;box-sizing:border-box;padding-left:12px;padding-right:12px"></input></div>"#,
+    )
+    .unwrap();
+    let i = node(&s, "i");
+    assert_eq!(i.kind, NodeKind::Box);
+    assert!((i.width - (16.0 * 11.5 + 24.0)).abs() < 0.01, "{}", i.width);
+    assert!((i.height - 19.2).abs() < 0.01, "{}", i.height);
+}
+
+// frob:tests crates/crunk-layout/src/solve/prepare.rs::control_size
+#[test]
+fn solve_scene_an_explicit_input_size_beats_the_intrinsic_one() {
+    let s = solve(
+        r#"<div data-id="r"><input data-id="i" style="width:50px;height:30px"></input></div>"#,
+    )
+    .unwrap();
+    let i = node(&s, "i");
+    assert!((i.width - 50.0).abs() < 0.01 && (i.height - 30.0).abs() < 0.01);
+}
+
+// frob:tests crates/crunk-layout/src/solve/prepare.rs::control_size
+#[test]
+fn solve_scene_checkbox_radio_and_hidden_controls_have_their_own_sizes() {
+    let s = solve(
+        r#"<div data-id="r"><input data-id="c" type="checkbox"></input><input data-id="o" type="radio"></input><input data-id="h" type="hidden"></input></div>"#,
+    )
+    .unwrap();
+    for id in ["c", "o"] {
+        let n = node(&s, id);
+        assert!((n.width - 13.0).abs() < 0.01 && (n.height - 13.0).abs() < 0.01);
+    }
+    assert!(node(&s, "h").width.abs() < 0.01);
+}
+
+// frob:tests crates/crunk-layout/src/solve/prepare.rs::control_size
+#[test]
+fn solve_scene_the_pilot_checkout_card_row_overflows_its_card_like_chrome() {
+    let s = solve_at(CARD_ROW, &TokenMap::new(), (390.0, 800.0)).unwrap();
+    let (card, cvc) = (node(&s, "card"), node(&s, "cvc"));
+    let card_right = card.x + card.width - 16.0;
+    // Each column is at least its input's intrinsic border-box (184 + 24 + 2), so the row is
+    // wider than the 358px content box and the second column ends past the card's padding box.
+    assert!(
+        cvc.x + cvc.width > card_right + 0.5,
+        "cvc right edge {}",
+        cvc.x + cvc.width
+    );
+}

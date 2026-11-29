@@ -1,0 +1,1 @@
+A form control (text input, select, textarea, checkbox, radio, range) with an auto size now has the browser-default intrinsic size in the crunk solver, so a row of width:100 0nputs that Chrome cannot shrink overflows its padded card in `crunk check` (LAYOUT001) too.
