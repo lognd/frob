@@ -4,9 +4,10 @@ title = "Release prep: notice fragment, release notes over 125k, README/crunk Py
 type = "chore"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-11-29T18:30:34Z"
-updated = "2026-11-29T18:30:34Z"
+updated = "2026-11-29T19:03:23Z"
 labels = ["no-story"]
 +++
 
