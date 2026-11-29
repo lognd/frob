@@ -1,0 +1,12 @@
+kind = "create"
+title = "MCP serve exposes agent hook and mutating check flags; grimble token gate bypassable"
+type = "bug"
+category = "todo"
+priority = "high"
+points = 3
+labels = ["no-story"]
+acceptance = ["Given a serve session, when tools/list is read, then agent hook is absent and check exposes only safe flags and always skips tools", "Given grimble serve with or without --mcp or with --cwd before it, when it starts, then the token-gated server runs"]
+body = "MCP audit HIGH findings: frob_agent_hook is exposed and re-locks stdin; frob_check exposes mutating flags (--widen, --allow-concurrent, --ticket) and --trust-from and runs tool stages; grimble --cwd X serve --mcp / plain serve skip the token gate. No-story: security hardening found by audit, no user story."
+at = "2026-11-29T22:50:01Z"
+actor = "lognd"
+rev = 1
