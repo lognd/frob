@@ -1,0 +1,12 @@
+kind = "create"
+title = "crunk docs are stale: guide claims, contrast001.md corruption, stale doc strings"
+type = "bug"
+category = "todo"
+priority = "medium"
+points = 2
+labels = ["no-story"]
+acceptance = ["Given the regenerated docs, when read, then claims match behaviour."]
+body = "Refresh docs/guides/crunk.md claims (crunk_edit_patch), repair contrast001.md, fix stale doc strings. No story: audit-driven bug fix of existing crunk behaviour."
+at = "2026-11-29T22:59:15Z"
+actor = "lognd"
+rev = 1
