@@ -4,9 +4,10 @@ title = "First-run docs: quickstart step 7 and README claim a fresh check passes
 type = "bug"
 category = "todo"
 priority = "high"
+points = 3
 reporter = "lognd"
 created = "2026-11-29T18:30:33Z"
-updated = "2026-11-29T18:30:33Z"
+updated = "2026-11-29T19:03:21Z"
 labels = ["no-story"]
 +++
 
