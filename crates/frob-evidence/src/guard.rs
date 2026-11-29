@@ -56,6 +56,31 @@ pub fn stale_head_warnings(
         .collect()
 }
 
+// frob:ticket 01M8M95BCV3XBEZPT3VBH3Q33S
+/// How many records count toward the close, the newest record per criterion deciding.
+///
+/// `records` are oldest first (fold order). A record offered for criteria (`accepts`) counts once for each
+/// criterion on which it is the newest record and `ok` holds, so a later failing record overrides an earlier
+/// pass; repeated criteria in `accepts` count once. A record offered for no criterion counts when `ok`.
+///
+/// The provider is deliberately not part of the rule: any measured, non-failing record from an allowed
+/// provider (`command` included) can satisfy a criterion. Which provider a criterion needs is a review
+/// decision, not a guard one, because `[evidence] allowed_tools` already bounds what `command` may run.
+pub fn count_deciding(records: &[EvidenceRecord], ok: impl Fn(&EvidenceRecord) -> bool) -> usize {
+    let mut newest: std::collections::BTreeMap<usize, bool> = std::collections::BTreeMap::new();
+    let mut unscoped = 0;
+    for r in records {
+        let good = ok(r);
+        if r.accepts.is_empty() {
+            unscoped += usize::from(good);
+        }
+        for &c in &r.accepts {
+            newest.insert(c, good);
+        }
+    }
+    unscoped + newest.values().filter(|g| **g).count()
+}
+
 /// Requires at least one measured, non-failing evidence record to close a code-changing ticket.
 #[derive(Debug, Clone, Default)]
 pub struct EvidenceGuard {
@@ -66,7 +91,7 @@ pub struct EvidenceGuard {
 impl EvidenceGuard {
     /// A guard that has seen `records`, judging each against `store` (a missing blob does not count).
     pub fn from_records(records: &[EvidenceRecord], store: &BlobStore) -> Self {
-        let measured = records.iter().filter(|r| r.satisfies_close(store)).count();
+        let measured = count_deciding(records, |r| r.satisfies_close(store));
         tracing::debug!(records = records.len(), measured, "evidence guard loaded");
         Self {
             measured,

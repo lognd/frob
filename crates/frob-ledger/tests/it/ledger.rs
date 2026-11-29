@@ -1059,7 +1059,7 @@ fn events_written_by_the_old_helpers_fold_and_round_trip() {
 }
 
 // frob:ticket 01M3WYJ81430D3D5QSNCFM8QB0
-fn only_measured_passing_evidence_binds_and_the_latest_per_reference_decides(layout: Layout) {
+fn only_measured_passing_evidence_binds_and_the_newest_record_per_criterion_decides(layout: Layout) {
     let (_dir, ledger) = fixture(layout, RefMode::Trunk);
     let mut req = NewTicket::new("Verdicts", TicketType::Task);
     req.acceptance = vec!["one".into()];
@@ -1083,18 +1083,19 @@ fn only_measured_passing_evidence_binds_and_the_latest_per_reference_decides(lay
     ledger
         .append(id, record(&[1], "a", "measured", Some(false)))
         .expect("fail after pass");
-    assert_eq!(bound(&ledger, id), [true], "another reference still passes");
-    ledger
-        .append(id, record(&[1], "b", "measured", Some(false)))
-        .expect("last fails too");
     assert_eq!(
         bound(&ledger, id),
         [false],
-        "failing after passing unbinds when every reference's latest failed"
+        "a failing record after a pass unbinds, whatever the reference"
     );
+    // frob:ticket 01M8M95BCV3XBEZPT3VBH3Q33S
+    ledger
+        .append(id, record(&[1], "c", "measured", Some(true)))
+        .expect("newest passes");
+    assert_eq!(bound(&ledger, id), [true], "the newest record decides");
     assert!(ledger.doctor(false).expect("doctor").is_clean());
 }
-both_layouts!(only_measured_passing_evidence_binds_and_the_latest_per_reference_decides);
+both_layouts!(only_measured_passing_evidence_binds_and_the_newest_record_per_criterion_decides);
 
 // frob:tests crates/frob-ledger/src/ledger.rs::LedgerConfig.is_ledger_path
 #[test]

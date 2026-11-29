@@ -159,38 +159,29 @@ pub fn evidence_passes(data: &crate::event::EvidenceData) -> bool {
 ///
 /// Rule: an evidence event offered for criterion N when it was written counts
 /// for whatever N became after later acceptance edits, and for nothing when N
-/// was removed. Within one (provider, reference, criterion) the latest record
-/// in fold order decides: it binds only when it is measured and passed, so a
-/// failing or unmeasured record never binds and supersedes an earlier pass of
-/// the same provider and reference. A criterion is bound when at least one
-/// (provider, reference) pair's latest record for it passes.
+/// was removed. The newest record for a criterion in fold order decides,
+/// whatever its provider or reference: it binds only when it is measured and
+/// passed, so a later failing or unmeasured record unbinds an earlier pass.
 fn bind_acceptance(t: &mut Ticket, events: &[Event]) {
     let mut ordered: Vec<&Event> = events.iter().collect();
     ordered.sort_by_key(|e| e.order_key());
-    let text = |data: &crate::event::EvidenceData, key: &str| {
-        data.record
-            .get(key)
-            .and_then(toml::Value::as_str)
-            .unwrap_or_default()
-            .to_owned()
-    };
-    let mut latest: std::collections::BTreeMap<(String, String, usize), bool> =
-        std::collections::BTreeMap::new();
+    // frob:ticket 01M8M95BCV3XBEZPT3VBH3Q33S
+    // The newest record for a criterion decides, whatever its provider or reference.
+    let mut latest: std::collections::BTreeMap<usize, bool> = std::collections::BTreeMap::new();
     for ev in ordered {
         let EventBody::Evidence(data) = &ev.body else {
             continue;
         };
         let passes = evidence_passes(data);
-        let (provider, reference) = (text(data, "provider"), text(data, "ref"));
         for now in remap_accepts(events, ev.id, &data.accepts)
             .into_iter()
             .flatten()
         {
-            latest.insert((provider.clone(), reference.clone(), now), passes);
+            latest.insert(now, passes);
         }
     }
     for (i, a) in t.front.acceptance.iter_mut().enumerate() {
-        a.bound = latest.iter().any(|((_, _, n), pass)| *n == i + 1 && *pass);
+        a.bound = latest.get(&(i + 1)).copied().unwrap_or(false);
     }
 }
 

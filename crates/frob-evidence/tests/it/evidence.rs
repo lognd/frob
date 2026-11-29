@@ -1249,3 +1249,116 @@ fn a_store_dir_that_leaves_the_repository_is_refused_and_writes_nothing() {
         Fetched::Unmeasured { .. }
     ));
 }
+
+// frob:ticket 01M8M95BCV3XBEZPT3VBH3Q33S
+fn capture_with_verdict(passed: bool) -> provider::Capture {
+    provider::Capture {
+        exit_code: Some(i32::from(!passed)),
+        passed,
+        measured: true,
+        tests: vec!["pkg::t".to_owned()],
+        failed_tests: vec![],
+        non_passing: frob_evidence::NonPassing::default(),
+        transcript: "ok".to_owned(),
+    }
+}
+
+// frob:ticket 01M8M95BCV3XBEZPT3VBH3Q33S
+// frob:tests crates/frob-evidence/src/guard.rs::count_deciding
+#[test]
+fn a_later_failing_record_overrides_an_earlier_pass_in_the_close_guard() {
+    let dir = repo("base");
+    let st = store(dir.path(), 16_384);
+    let make = |passed: bool, secs: i64, accepts: &[usize]| {
+        build_record(
+            &st,
+            &PathScrub::default(),
+            Provider::Nextest,
+            "-p pkg",
+            &capture_with_verdict(passed),
+            accepts,
+            frob_ledger::model::Stamp::from_unix(secs),
+        )
+        .expect("record")
+    };
+    let pass_then_fail = [
+        make(true, 1_800_000_000, &[1]),
+        make(false, 1_800_000_100, &[1]),
+    ];
+    assert_eq!(
+        EvidenceGuard::from_records(&pass_then_fail, &st).measured(),
+        0
+    );
+    let fail_then_pass = [
+        make(false, 1_800_000_000, &[1]),
+        make(true, 1_800_000_100, &[1]),
+    ];
+    assert_eq!(
+        EvidenceGuard::from_records(&fail_then_pass, &st).measured(),
+        1
+    );
+    // A failing record for criterion 2 does not undo a pass for criterion 1.
+    let split = [
+        make(true, 1_800_000_000, &[1]),
+        make(false, 1_800_000_100, &[2]),
+    ];
+    assert_eq!(EvidenceGuard::from_records(&split, &st).measured(), 1);
+    // Repeated --accepts count once.
+    let dup = [make(true, 1_800_000_000, &[1, 1, 1])];
+    assert_eq!(dup[0].accepts, vec![1]);
+    assert_eq!(EvidenceGuard::from_records(&dup, &st).measured(), 1);
+}
+
+// frob:ticket 01M8M95BCV3XBEZPT3VBH3Q33S
+// frob:tests crates/frob-evidence/src/provider.rs::run_command
+#[test]
+fn a_missing_command_program_is_a_typed_error_not_internal() {
+    let dir = repo("base");
+    let runner = gob_exec::Runner::new(gob_exec::Limits::default());
+    let tool = "frob-no-such-program-xyz";
+    let err = provider::run_command(
+        &runner,
+        &[tool.to_owned()],
+        dir.path(),
+        &[tool.to_owned()],
+        std::time::Duration::from_secs(60),
+    )
+    .expect_err("missing");
+    assert!(
+        matches!(&err, frob_evidence::EvidenceError::ToolMissing { tool: t } if t == tool),
+        "{err}"
+    );
+    assert!(
+        err.to_string().starts_with("E-EVIDENCE-TOOL-MISSING"),
+        "{err}"
+    );
+}
+
+// frob:ticket 01M8M95BCV3XBEZPT3VBH3Q33S
+// frob:tests crates/frob-evidence/src/provider.rs::run_command
+#[test]
+fn a_git_short_flag_that_runs_code_and_a_write_subcommand_are_refused_before_they_run() {
+    let dir = repo("base");
+    let runner = gob_exec::Runner::new(gob_exec::Limits::default());
+    for line in [
+        "grep -Ocalc hello",
+        "diff --output=pwned.txt",
+        "bisect run calc",
+    ] {
+        let mut argv = vec!["git".to_owned()];
+        argv.extend(line.split(' ').map(str::to_owned));
+        let err = provider::run_command(
+            &runner,
+            &["git".to_owned()],
+            dir.path(),
+            &argv,
+            std::time::Duration::from_secs(60),
+        )
+        .expect_err(line);
+        assert!(
+            matches!(err, frob_evidence::EvidenceError::FlagDenied { .. }),
+            "{line}: {err}"
+        );
+    }
+    assert!(!dir.path().join("pwned.txt").exists());
+}

@@ -1119,10 +1119,16 @@ pub fn run_command(
     ) {
         check_denied_flags(tool, rest)?;
     }
-    let out = runner.run_with_env(
-        &spec(program, rest.to_vec(), cwd, timeout),
-        &EnvPolicy::scrubbed(COMMAND_ENV.iter().copied()),
-    )?;
+    let out = runner
+        .run_with_env(
+            &spec(program, rest.to_vec(), cwd, timeout),
+            &EnvPolicy::scrubbed(COMMAND_ENV.iter().copied()),
+        )
+        .map_err(|e| match e {
+            // frob:ticket 01M8M95BCV3XBEZPT3VBH3Q33S
+            gob_exec::ExecError::NotFound { .. } => EvidenceError::ToolMissing { tool: tool.clone() },
+            other => EvidenceError::Exec(other),
+        })?;
     let (exit_code, measured) = exit_of(out.status);
     let mut transcript = out.stdout;
     transcript.push_str(&out.stderr);
@@ -1135,6 +1141,18 @@ pub fn run_command(
         non_passing: NonPassing::default(),
         transcript,
     })
+}
+
+// frob:ticket 01M8M95BCV3XBEZPT3VBH3Q33S
+/// `accepts` with repeats removed, first occurrence kept, so `--accepts 1 --accepts 1` binds criterion 1 once.
+fn dedup_accepts(accepts: &[usize]) -> Vec<usize> {
+    let mut out = Vec::with_capacity(accepts.len());
+    for &a in accepts {
+        if !out.contains(&a) {
+            out.push(a);
+        }
+    }
+    out
 }
 
 /// Where in the argument list a denied flag counts.
@@ -1179,6 +1197,12 @@ const DENY_RULES: &[DenyRule] = &[
             ("--exec", Scope::Anywhere, &[]),
             ("--extcmd", Scope::Anywhere, &[]),
             ("--open-files-in-pager", Scope::Anywhere, &[]),
+            // frob:ticket 01M8M95BCV3XBEZPT3VBH3Q33S
+            // `-O<cmd>` (grep, diff, difftool, ...) and `-x<cmd>`/`-u<cmd>` run a program or write a file.
+            ("-O", Scope::Anywhere, &[]),
+            ("-x", Scope::Anywhere, &[]),
+            ("-u", Scope::Anywhere, &[]),
+            ("--output", Scope::Anywhere, &[]),
         ],
     },
     DenyRule {
@@ -1202,8 +1226,11 @@ const DENY_RULES: &[DenyRule] = &[
 /// Matches `--flag value`, `--flag=value`, unambiguous long-option abbreviations (git accepts them), and
 /// short flags inside a cluster or with an attached value (`-Bc`, `-mpytest`).
 fn check_denied_flags(tool: &str, args: &[String]) -> Result<()> {
+    // frob:ticket 01M8M95BCV3XBEZPT3VBH3Q33S
+    // Key on the file stem so `/usr/bin/git` and `C:\Git\git.exe` meet the same rules as `git`.
     let lower = tool.to_ascii_lowercase();
-    let name = lower.strip_suffix(".exe").unwrap_or(&lower);
+    let base = lower.rsplit(['/', '\\']).next().unwrap_or(&lower);
+    let name = base.strip_suffix(".exe").unwrap_or(base);
     let name = if name.starts_with("python") {
         "python"
     } else {
@@ -1252,7 +1279,87 @@ fn check_denied_flags(tool: &str, args: &[String]) -> Result<()> {
             skip_value = rule.value_options.contains(&arg.as_str());
         }
     }
+    if name == "git" {
+        check_git_subcommand(tool, args)?;
+    }
     Ok(())
+}
+
+// frob:ticket 01M8M95BCV3XBEZPT3VBH3Q33S
+/// Git subcommands that only read the repository; every other subcommand is refused (defence in depth beside [`DENY_RULES`]).
+const GIT_READ_ONLY: &[&str] = &[
+    "log",
+    "diff",
+    "show",
+    "status",
+    "rev-parse",
+    "rev-list",
+    "ls-files",
+    "ls-tree",
+    "cat-file",
+    "blame",
+    "describe",
+    "shortlog",
+    "merge-base",
+    "name-rev",
+    "for-each-ref",
+    "show-ref",
+    "diff-tree",
+    "diff-index",
+    "diff-files",
+    "count-objects",
+    "grep",
+    "version",
+];
+
+/// Subcommands that read only when given a listing flag.
+const GIT_LIST_ONLY: &[(&str, &[&str])] = &[
+    (
+        "branch",
+        &["--list", "-l", "--show-current", "--contains", "--merged", "--no-merged"],
+    ),
+    ("tag", &["--list", "-l", "--contains", "--merged", "--no-merged"]),
+];
+
+/// Refuse a git subcommand that can write or run code (`bisect run`, `submodule foreach`, `filter-branch`, `rebase`, ...).
+fn check_git_subcommand(tool: &str, args: &[String]) -> Result<()> {
+    let value_options = DENY_RULES
+        .iter()
+        .find(|r| r.program == "git")
+        .map_or(&[][..], |r| r.value_options);
+    let mut skip = false;
+    let mut found = None;
+    for (i, arg) in args.iter().enumerate() {
+        if std::mem::take(&mut skip) {
+            continue;
+        }
+        if arg.starts_with('-') && arg != "-" {
+            skip = value_options.contains(&arg.as_str());
+            continue;
+        }
+        found = Some((i, arg.as_str()));
+        break;
+    }
+    let Some((at, sub)) = found else {
+        return Ok(()); // `git --version` and the like name no subcommand
+    };
+    let listing = GIT_LIST_ONLY
+        .iter()
+        .find(|(s, _)| *s == sub)
+        .is_some_and(|(_, flags)| {
+            args[at + 1..]
+                .iter()
+                .take_while(|a| *a != "--")
+                .any(|a| flags.contains(&a.as_str()))
+        });
+    if GIT_READ_ONLY.contains(&sub) || listing {
+        return Ok(());
+    }
+    Err(EvidenceError::FlagDenied {
+        tool: tool.to_owned(),
+        flag: sub.to_owned(),
+        why: "only read-only git subcommands may run as evidence (log, diff, show, status, rev-parse, rev-list, ls-files, cat-file, blame, describe, branch --list, tag --list and the like)".to_owned(),
+    })
 }
 
 /// `Some(attached value)` when `arg` is `flag`, `flag=value`, an abbreviation of a long `flag`, or (short
@@ -1359,7 +1466,7 @@ pub fn build_record(
             Status::Unmeasured
         },
         captured_at: at.seconds(),
-        accepts: accepts.to_vec(),
+        accepts: dedup_accepts(accepts),
         passed: capture.measured.then_some(capture.passed),
         exit_code: capture.exit_code,
         tests,
@@ -1376,6 +1483,7 @@ pub fn build_record(
         size: redacted.len() as u64,
         attestation: None,
         head: None,
+        dirty: false,
         coverage: None,
         design: Vec::new(),
     })
@@ -1442,7 +1550,7 @@ pub fn hash_file(root: &Path, path: &str, accepts: &[usize], at: Stamp) -> Resul
         uri: None,
         status: Status::Measured,
         captured_at: at.seconds(),
-        accepts: accepts.to_vec(),
+        accepts: dedup_accepts(accepts),
         passed: None,
         exit_code: None,
         tests: Vec::new(),
@@ -1454,6 +1562,7 @@ pub fn hash_file(root: &Path, path: &str, accepts: &[usize], at: Stamp) -> Resul
         size: bytes.len() as u64,
         attestation: None,
         head: None,
+        dirty: false,
         coverage: None,
         design: Vec::new(),
     })
@@ -2488,6 +2597,20 @@ fn capture_command(ws: &Workspace, reference: &str, accepts: &[usize]) -> Result
         ws.ledger.clock().now(),
     )?;
     record.test_count = executed;
+    // frob:ticket 01M8M95BCV3XBEZPT3VBH3Q33S
+    record.dirty = ws
+        .ledger
+        .repo()
+        .status(&gob_git::StatusOptions {
+            include_untracked: false,
+        })
+        .is_ok_and(|s| !s.is_empty());
+    if record.dirty {
+        tracing::warn!(
+            reference,
+            "command evidence was measured on a dirty work tree; the record is marked dirty and may not hold for the commit"
+        );
+    }
     Ok(record)
 }
 
@@ -3207,6 +3330,24 @@ mod tests {
             ("python3", "-m", "-m"),
             ("python3.12", "-c x", "-c"),
             ("PYTHON3.EXE", "-c x", "-c"),
+            // frob:ticket 01M8M95BCV3XBEZPT3VBH3Q33S
+            ("git", "grep -Ocalc x", "-O"),
+            ("git", "diff -O calc", "-O"),
+            ("git", "ls-files -x calc", "-x"),
+            ("git", "ls-files -xcalc", "-x"),
+            ("git", "ls-files -u", "-u"),
+            ("git", "diff --output=out.txt", "--output"),
+            ("git", "diff --output out.txt", "--output"),
+            ("git", "diff --outp=out.txt", "--output"),
+            ("/usr/bin/git", "-c a=b log", "-c"),
+            ("C:\\Program Files\\Git\\cmd\\git.exe", "diff --output=x", "--output"),
+            ("git", "bisect run calc", "bisect"),
+            ("git", "submodule foreach calc", "submodule"),
+            ("git", "filter-branch --tree-filter calc", "filter-branch"),
+            ("git", "rebase main", "rebase"),
+            ("git", "branch topic", "branch"),
+            ("git", "tag v1", "tag"),
+            ("git", "-C sub checkout main", "checkout"),
         ];
         for (tool, line, flag) in cases {
             assert_eq!(
@@ -3229,7 +3370,6 @@ mod tests {
             ("git", "log -1 --format=%B"),
             ("git", "-C sub status"),
             ("git", "log -c"),
-            ("git", "switch -c topic"),
             ("git", "diff -- -c"),
             ("git", "--git-dir=.git status"),
             ("cargo", "test -p frob-evidence"),
@@ -3244,6 +3384,12 @@ mod tests {
             ("python3", "-B -I tools/check.py"),
             ("pytest", "-c pytest.ini"),
             ("goway", "-c anything"),
+            ("git", "branch --list"),
+            ("git", "tag -l v1*"),
+            ("git", "ls-files -- -u"),
+            ("git", "-C sub rev-parse HEAD"),
+            ("git", "--version"),
+            ("/usr/bin/git", "log -1"),
         ];
         for (tool, line) in ok {
             assert_eq!(denied_flag(tool, line), None, "{tool} {line}");

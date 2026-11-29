@@ -187,10 +187,13 @@ The fold binds an acceptance criterion (`bound = true`) only from
 measured, passing evidence: a record whose status is `measured` and
 whose verdict is not a failure, whose `accepts` maps to the criterion
 through the `moved` maps of later acceptance edits (a removed criterion
-binds nothing). For each (provider, reference, criterion) the latest
-record decides, so a failure or an unmeasured record after a pass
-unbinds, and a pass after a failure binds; a criterion is bound when
-any (provider, reference) pair's latest record for it passes.
+binds nothing). For each criterion the newest record decides, whatever
+its provider or reference, so a failure or an unmeasured record after a
+pass unbinds, and a pass after a failure binds. Repeated `--accepts`
+numbers count once. The close guard counts records the same way, and
+does not require a particular provider: a measured, passing `command`
+record satisfies a criterion like a test-runner one, since
+`[evidence] allowed_tools` already bounds what `command` may run.
 
 | Kind | Subject | Required fields | Producer verb | Consumers |
 |---|---|---|---|---|

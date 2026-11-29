@@ -626,6 +626,7 @@ fn evidence_events(
             size: 0,
             attestation: None,
             head: None,
+            dirty: false,
             coverage: None,
             design: Vec::new(),
         };

@@ -1,0 +1,1 @@
+Command evidence now refuses git -O/-x/-u and --output, only runs read-only git subcommands (also by full path), lets the newest record per criterion decide the close, marks command records measured on a dirty tree, and reports a missing program as E-EVIDENCE-TOOL-MISSING.

@@ -193,6 +193,10 @@ pub struct EvidenceRecord {
     /// The code commit (full hex of `HEAD`) the measurement ran against; absent on records written before this field or outside a commit.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub head: Option<String>,
+    // frob:ticket 01M8M95BCV3XBEZPT3VBH3Q33S
+    /// True when a `command` run measured a work tree with uncommitted tracked changes, so the result may not hold for `head`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub dirty: bool,
     // frob:ticket 01M5XD3T31J311PC2KD9Q1N24Q
     /// The coverage measured alongside the tests (`--coverage`); absent when coverage was not requested.
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -24,6 +24,13 @@ pub enum EvidenceError {
         /// Why it is refused.
         why: String,
     },
+    // frob:ticket 01M8M95BCV3XBEZPT3VBH3Q33S
+    /// The `command` provider's program is not installed or not on `PATH`.
+    #[error("E-EVIDENCE-TOOL-MISSING: `{tool}` is not installed or not on PATH, so the command was not run and nothing was recorded")]
+    ToolMissing {
+        /// The program as written.
+        tool: String,
+    },
     /// The `command` or `nextest` reference was empty or could not be split.
     #[error("E-EVIDENCE-REF: {0}")]
     BadReference(String),
@@ -222,6 +229,11 @@ impl EvidenceError {
                 Refusal::new("E-EVIDENCE-FLAG", UsageError, self.to_string()).with_remedy(format!(
                     "drop `{flag}` from the `{tool}` command; put the setting in the repository's committed config or run a committed script instead"
                 )),
+            ),
+            // frob:ticket 01M8M95BCV3XBEZPT3VBH3Q33S
+            Self::ToolMissing { tool } => Some(
+                Refusal::new("E-EVIDENCE-TOOL-MISSING", GuardNeedsAction, self.to_string())
+                    .with_remedy(format!("install `{tool}` or put it on PATH, then re-run")),
             ),
             Self::NotHuman { .. } => Some(
                 Refusal::new("E-ATTEST-NOT-HUMAN", GuardNeedsAction, self.to_string())
