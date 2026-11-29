@@ -1,0 +1,12 @@
+kind = "create"
+title = "Gamepad GX rules fire on a web project, GX002 and GX003 contradict on a loop flow and waivers and [lint] cannot silence them"
+type = "bug"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["no-story"]
+acceptance = ["fixed with tests"]
+body = "Pilot-shop findings (reason no-story)"
+at = "2026-11-29T21:46:19Z"
+actor = "lognd"
+rev = 1
