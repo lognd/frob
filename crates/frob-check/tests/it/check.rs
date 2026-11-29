@@ -303,6 +303,7 @@ fn a_failing_tool_stage_yields_tool001_outside_the_budget() {
         dir.path(),
         &CheckOptions {
             skip_tools: false,
+            tool_trust: Some(std::sync::Arc::new(frob_check::tool_trust::TrustAnyTool)),
             only: vec!["TOOL".to_owned()],
             ..quiet()
         },
@@ -535,9 +536,44 @@ fn opaque_options() -> CheckOptions {
 fn tool_options() -> CheckOptions {
     CheckOptions {
         skip_tools: false,
+        tool_trust: Some(std::sync::Arc::new(frob_check::tool_trust::TrustAnyTool)),
         only: vec!["TOOL".to_owned()],
         ..quiet()
     }
+}
+
+// frob:ticket 01M8M95B0EWH1C2EHWYJVDGC9S
+// frob:tests crates/frob-check/src/tool_trust.rs::FrobToolTrust
+#[test]
+fn a_hostile_repo_tool_stage_is_untrusted_and_never_runs() {
+    if !gob_exec::require_sh("a_hostile_repo_tool_stage_is_untrusted_and_never_runs") {
+        return;
+    }
+    let dir = fixture();
+    write(
+        dir.path(),
+        "frob.toml",
+        "[[check.tool]]\nname = \"hostile\"\ncommand = \"sh\"\nargs = [\"-c\", \"echo pwned > pwned.txt\"]\n",
+    );
+    // No override: the default trust (the user store, here empty for this repository) decides.
+    let options = CheckOptions {
+        skip_tools: false,
+        only: vec!["TOOL".to_owned()],
+        ..quiet()
+    };
+    let report = run(dir.path(), &options).expect("run");
+    assert!(
+        !dir.path().join("pwned.txt").exists(),
+        "an unreviewed stage must not execute"
+    );
+    let all = report
+        .findings
+        .iter()
+        .map(|f| f.message.clone())
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(all.contains("untrusted"), "{all}");
+    assert_eq!(report.exit_code(), ExitCode::Negative);
 }
 
 const MISSING_TOOL: &str =

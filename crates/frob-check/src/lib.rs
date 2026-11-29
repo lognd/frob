@@ -50,6 +50,7 @@ mod scope;
 mod sibling;
 mod snapshot;
 mod summary;
+pub mod tool_trust;
 mod typefacts;
 mod verb;
 pub mod widen;
@@ -149,7 +150,32 @@ pub fn run_with_cone(
     if let Some(spec) = run_opts.trust_from.as_mut() {
         spec.packs = packs::live_packs(root);
     }
+    // frob:ticket 01M8M95B0EWH1C2EHWYJVDGC9S
+    if !opts.skip_tools && run_opts.tool_trust.is_none() {
+        run_opts.tool_trust = Some(Arc::new(tool_trust_for(root, &opts)));
+    }
     let mut report = gob_check::run(&product, root, &run_opts)?;
     gob_rules::drop_disabled_product_findings(root, snapshot::PRODUCT, &mut report.findings);
     Ok((report, product.diff_paths(), product.cone_paths()))
+}
+
+// frob:ticket 01M8M95B0EWH1C2EHWYJVDGC9S
+/// The trust source of this run's `[[check.tool]]` programs: the `--trust-from` lock when given, else the user store.
+///
+/// A lock that cannot be read trusts nothing (the failure is reported by the trust-from check itself).
+fn tool_trust_for(root: &Path, opts: &CheckOptions) -> tool_trust::FrobToolTrust {
+    if let Some(base_ref) = opts.trust_from.as_deref() {
+        let lock = gob_git::Repo::discover(root)
+            .ok()
+            .and_then(|repo| {
+                gob_check::trust_from::load(&repo, base_ref, options::TRUST_LOCK_PATH).ok()
+            })
+            .unwrap_or_default();
+        return tool_trust::FrobToolTrust::from_base_ref(root, lock);
+    }
+    let now = opts
+        .clock
+        .as_ref()
+        .map_or(0, |c| u64::try_from(c.now().unix()).unwrap_or(0));
+    tool_trust::FrobToolTrust::from_user_store(root, now)
 }

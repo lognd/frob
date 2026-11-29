@@ -19,6 +19,7 @@ fn options() -> CheckOptions {
     CheckOptions {
         skip_telemetry: true,
         skip_tools: false,
+        tool_trust: Some(std::sync::Arc::new(frob_check::tool_trust::TrustAnyTool)),
         only: vec!["TOOL".to_owned(), "CI".to_owned(), "EXC".to_owned()],
         ..CheckOptions::default()
     }

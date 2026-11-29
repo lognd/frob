@@ -82,6 +82,8 @@ pub struct CheckOptions {
     pub changelog_exempt: bool,
     /// `--trust-from REF`: trust only the pack lock at this ref (security.md 2.3); the only CI trust flag.
     pub trust_from: Option<String>,
+    /// Replaces the default tool-program trust (user store, or the `--trust-from` lock) for this run; tests and embedders that vouch for their stages themselves.
+    pub tool_trust: Option<Arc<dyn gob_check::ToolTrust>>,
     /// `--teach [RULE]`: print the full explain text for the selected findings of this run.
     pub teach: Option<TeachSelect>,
 }
@@ -115,7 +117,7 @@ impl CheckOptions {
             skip_telemetry: self.skip_telemetry,
             clock: self.clock.clone(),
             tool_memo: None,
-            tool_trust: None,
+            tool_trust: self.tool_trust.clone(),
             tool_offload: self.tool_offload,
             trust_from: self.trust_from.as_ref().map(|base_ref| {
                 gob_check::TrustFromSpec {

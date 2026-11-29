@@ -69,7 +69,7 @@ pub fn resolve_pack(name: &str, root: &Path, search: &OsStr) -> Result<ProcessPa
         .filter(|d| !d.as_os_str().is_empty())
         // A relative entry is relative to the work tree the stage runs in.
         .map(|d| if d.is_absolute() { d } else { root.join(d) })
-        .map(|d| d.join(name))
+        .flat_map(|d| candidates(&d, name))
         .find(|p| is_executable(p))
         .ok_or_else(|| ExecError::NotFound {
             program: name.to_owned(),
@@ -93,6 +93,15 @@ pub fn resolve_pack(name: &str, root: &Path, search: &OsStr) -> Result<ProcessPa
         path,
         digest,
     })
+}
+
+/// The files `name` may be in `dir`: itself, and on Windows also with `.exe`, since a bare command name omits it.
+fn candidates(dir: &Path, name: &str) -> Vec<PathBuf> {
+    let mut out = vec![dir.join(name)];
+    if cfg!(windows) && Path::new(name).extension().is_none() {
+        out.push(dir.join(format!("{name}.exe")));
+    }
+    out
 }
 
 /// True for a regular file with an execute bit (any file on non-Unix).

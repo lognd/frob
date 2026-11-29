@@ -73,6 +73,7 @@ fn ci_runner(case: &Case) -> Vec<Finding> {
     let opts = CheckOptions {
         skip_telemetry: true,
         skip_tools: false,
+        tool_trust: Some(std::sync::Arc::new(frob_check::tool_trust::TrustAnyTool)),
         only: vec!["TOOL".to_owned(), "CI".to_owned()],
         ..CheckOptions::default()
     };
@@ -520,6 +521,7 @@ fn tool_runner(case: &Case) -> Vec<Finding> {
     let opts = CheckOptions {
         skip_telemetry: true,
         skip_tools: false,
+        tool_trust: Some(std::sync::Arc::new(frob_check::tool_trust::TrustAnyTool)),
         only: vec!["TOOL".to_owned()],
         ..CheckOptions::default()
     };

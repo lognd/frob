@@ -1280,6 +1280,7 @@ dependencies = [
  "gob-testsupport",
  "gob-text",
  "gob-time",
+ "gob-trust",
  "gob-walk",
  "grimble-check",
  "gungraun",
