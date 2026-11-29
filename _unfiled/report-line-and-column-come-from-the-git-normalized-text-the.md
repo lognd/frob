@@ -2,12 +2,13 @@
 id = "01M8M8PKGCGP6TVWC4FXXEMXWE"
 title = "Report line and column come from the git-normalized text the offsets were computed on, not the raw CRLF working copy"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T18:22:27Z"
-updated = "2026-11-29T19:03:43Z"
+updated = "2026-11-29T19:06:34Z"
 labels = ["no-story"]
 scope = ["crates/frob-check/**"]
 

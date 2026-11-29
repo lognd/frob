@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "done"
+reason = "retroactive closeout: CRLF spans fixed; 5 integration tests + normalized read test pass"
+at = "2026-11-29T19:06:34Z"
+actor = "lognd"
+rev = 1
