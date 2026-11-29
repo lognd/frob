@@ -1,0 +1,12 @@
+kind = "create"
+title = "crunk has no scene text-on-background contrast rule"
+type = "bug"
+category = "todo"
+priority = "high"
+points = 5
+labels = ["no-story"]
+acceptance = ["Given a scene text node whose resolved colour and background fall under the WCAG floor, when checked, then a contrast finding is reported."]
+body = "Resolve foreground and background tokens per text node and enforce the configured WCAG floor in scenes. No story: audit-driven bug fix of existing crunk behaviour."
+at = "2026-11-29T22:59:13Z"
+actor = "lognd"
+rev = 1
