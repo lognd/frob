@@ -1,0 +1,10 @@
+kind = "create"
+title = "Ticket updates lost under concurrency: labels/scope last-writer-wins"
+type = "bug"
+category = "todo"
+priority = "high"
+labels = ["no-story"]
+body = "10 parallel ticket update --add-label kept 2 labels. Make edits deltas or CAS-retry. Shipped ledger has 7 E-DOCTOR-CONFLICT and 48 POINTS-ROLLUP. (no parent story: found by the 2026-11 release audit; see audit reports.)"
+at = "2026-11-29T18:30:31Z"
+actor = "lognd"
+rev = 1
