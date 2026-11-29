@@ -4,9 +4,10 @@ title = "Security: [[check.tool]] stages run without a trust check (tool_trust N
 type = "bug"
 category = "todo"
 priority = "high"
+points = 5
 reporter = "lognd"
 created = "2026-11-29T18:30:30Z"
-updated = "2026-11-29T18:30:30Z"
+updated = "2026-11-29T19:03:10Z"
 labels = ["no-story"]
 +++
 
