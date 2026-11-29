@@ -44,7 +44,7 @@ pub enum UnresolvedReason {
     /// The grammar is not compiled in or failed to load.
     #[error("grammar unavailable")]
     GrammarUnavailable,
-    /// The input nests deeper than [`MAX_NESTING`], so parsing and walking it could overflow the stack.
+    /// The input nests deeper than `MAX_NESTING`, so parsing and walking it could overflow the stack.
     #[error("input nests {depth} levels deep, over the cap of {cap}")]
     TooDeep {
         /// The deepest nesting found by the pre-scan.
