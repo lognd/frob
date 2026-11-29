@@ -15,6 +15,7 @@
 //! install command, exit 2, and writes nothing: there is never a fake PNG or empty boxes file.
 
 // frob:ticket 01M5XCXVAR2WSR1H6X5X7ETR1R
+// frob:ticket 01M8MMCKTP05YTN5FH08J7CBRX
 
 use std::path::Path;
 #[cfg(any(feature = "gallery", test))]
@@ -30,12 +31,17 @@ use crate::render::posix;
 /// Remedy for a build without the gallery feature.
 pub const NOT_BUILT_REMEDY: &str = "cargo install crunk --features gallery";
 
+/// The Playwright install command, named in the not-built error so one message covers both steps
+/// (the same text `crunk-gallery` prints when Playwright is missing).
+const PLAYWRIGHT_REMEDY: &str =
+    "npm install --save-dev playwright && npx playwright install chromium";
+
 /// The usage error (exit 2) for `--engine browser` in a build without the gallery feature.
 #[must_use]
 pub fn not_built() -> CliError {
     tracing::info!("render: browser engine not built in");
     CliError::Usage(format!(
-        "E-GALLERY-NOT-BUILT: --engine browser is not built into this crunk binary; rebuild with: {NOT_BUILT_REMEDY}"
+        "E-GALLERY-NOT-BUILT: --engine browser is not built into this crunk binary (the prebuilt archives and the PyPI wheel omit the gallery feature); build one with a Rust toolchain: {NOT_BUILT_REMEDY}; it also needs Node and Playwright: {PLAYWRIGHT_REMEDY}. Without --engine browser, `crunk render` still writes the solved layout JSON (no PNG)"
     ))
 }
 

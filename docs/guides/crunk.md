@@ -201,8 +201,10 @@ a follow-up ticket. Rendering is separate work (render orchestration).
 `crunk render --engine browser` loads each scene in a real browser and writes a PNG and a boxes
 JSON beside the layout-solve output. It needs three things the default install lacks:
 
-1. The `gallery` feature. Release archives are built without it; install with
-   `cargo install crunk --features gallery`.
+1. The `gallery` feature. The release archives and the PyPI wheel are built without it, so a
+   prebuilt `crunk` answers `--engine browser` with `E-GALLERY-NOT-BUILT`; build one with a Rust
+   toolchain: `cargo install crunk --features gallery`. Until then `crunk render` (the default
+   `--engine solve`) still writes the solved layout JSON, just no PNG.
 2. Playwright with Chromium: `npm install --save-dev playwright && npx playwright install chromium`.
 3. For the accessibility tier, axe-core next to Playwright: `npm install --save-dev axe-core`.
 
