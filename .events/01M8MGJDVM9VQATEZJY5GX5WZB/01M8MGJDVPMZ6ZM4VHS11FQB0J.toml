@@ -1,0 +1,13 @@
+kind = "create"
+title = "Reading normalized text opens git for every file, tripling frob check time"
+type = "bug"
+category = "todo"
+priority = "high"
+points = 3
+labels = ["no-story"]
+scope = ["crates/gob-walk/**"]
+acceptance = ["Given a file with no carriage return when it is read as normalized text then no git repository is opened for it", "Given a CRLF checkout under core.autocrlf when a finding is located then the line and column still match the LF checkout"]
+body = "read_text_normalized and ContentSource::read_or_raw opened git per file in the obligation rules and sibling and tools paths (CI profile: frob check 88 s vs 22 s). Read raw bytes first and consult git only when a CR is present."
+at = "2026-11-29T20:39:59Z"
+actor = "lognd"
+rev = 1
