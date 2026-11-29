@@ -1,0 +1,10 @@
+kind = "create"
+title = "First-run docs: quickstart step 7 and README claim a fresh check passes, but COV001/DOC001 fail land"
+type = "bug"
+category = "todo"
+priority = "high"
+labels = ["no-story"]
+body = "docs/guides/quickstart.md, README, crates/frob/tests/it/doc_commands.rs prepare() hides it by disabling rules. (no parent story: found by the 2026-11 release audit; see audit reports.)"
+at = "2026-11-29T18:30:33Z"
+actor = "lognd"
+rev = 1
