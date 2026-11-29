@@ -10,7 +10,7 @@ use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use super::OWNER_PREFIX;
+use super::{AgentError, OWNER_PREFIX};
 
 /// One native handler: the settings event, tool matcher and the `frob agent hook` argument.
 #[derive(Debug, Clone, Copy)]
@@ -168,33 +168,39 @@ fn strip(groups: &mut Vec<Value>, n: &Native) {
 
 /// Apply `rows` to `settings`: add or replace only frob-marked entries, skipping present and conflicts.
 ///
-/// # Panics
-/// Never for a settings root that is a JSON object, which `plan` and the loader guarantee.
-pub fn apply(settings: &mut Value, rows: &[Row]) {
+/// # Errors
+/// [`AgentError::SettingsNotObject`] when `settings` is not a JSON object and some row needs a change;
+/// nothing is modified in that case.
+pub fn apply(settings: &mut Value, rows: &[Row]) -> Result<(), AgentError> {
     for (n, row) in NATIVE.iter().zip(rows) {
         if matches!(row.action, Action::Present | Action::Conflict) {
             continue;
         }
-        let root = settings.as_object_mut().expect("settings is an object");
+        let root = settings
+            .as_object_mut()
+            .ok_or(AgentError::SettingsNotObject)?;
         let hooks = root.entry("hooks").or_insert_with(|| json!({}));
         if !hooks.is_object() {
             *hooks = json!({});
         }
         let groups = hooks
             .as_object_mut()
-            .expect("hooks is an object")
+            .ok_or(AgentError::SettingsNotObject)?
             .entry(n.event)
             .or_insert_with(|| json!([]));
         if !groups.is_array() {
             *groups = json!([]);
         }
-        let groups = groups.as_array_mut().expect("event is an array");
+        let groups = groups
+            .as_array_mut()
+            .ok_or(AgentError::SettingsNotObject)?;
         strip(groups, n);
         groups.push(json!({
             "matcher": n.matcher,
             "hooks": [{"type": "command", "command": command(n)}],
         }));
     }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -203,6 +209,19 @@ mod tests {
 
     fn actions(s: &Value) -> Vec<Action> {
         plan(s).iter().map(|r| r.action).collect()
+    }
+
+    // frob:ticket 01M8M95EEP6NP60935DQ0Z4T07
+    // frob:tests crates/frob/src/agent/native.rs::apply
+    #[test]
+    fn a_non_object_settings_root_is_a_typed_error_not_a_panic() {
+        for bad in [json!([]), json!("x"), json!(null), json!(3)] {
+            let mut s = bad.clone();
+            let rows = plan(&json!({}));
+            let e = apply(&mut s, &rows).expect_err("refused");
+            assert!(matches!(e, AgentError::SettingsNotObject), "{bad}: {e}");
+            assert_eq!(s, bad, "left untouched");
+        }
     }
 
     #[test]
@@ -214,7 +233,7 @@ mod tests {
     fn applying_the_plan_twice_is_a_fixed_point() {
         let mut s = json!({"model": "x"});
         let rows = plan(&s);
-        apply(&mut s, &rows);
+        apply(&mut s, &rows).expect("object");
         assert!(actions(&s).iter().all(|a| *a == Action::Present));
     }
 
@@ -223,7 +242,7 @@ mod tests {
         let user = json!({"matcher": "Bash", "hooks": [{"type": "command", "command": "mine.sh"}]});
         let mut s = json!({"model": "x", "hooks": {"PreToolUse": [user.clone()]}});
         let rows = plan(&s);
-        apply(&mut s, &rows);
+        apply(&mut s, &rows).expect("object");
         assert_eq!(s["model"], "x");
         assert_eq!(s["hooks"]["PreToolUse"][0], user);
     }
@@ -234,7 +253,7 @@ mod tests {
         let mut s = json!({"hooks": {"Stop": [theirs.clone()]}});
         let rows = plan(&s);
         assert_eq!(rows[5].action, Action::Conflict);
-        apply(&mut s, &rows);
+        apply(&mut s, &rows).expect("object");
         assert_eq!(s["hooks"]["Stop"], json!([theirs]));
     }
 
@@ -244,7 +263,7 @@ mod tests {
         let mut s = json!({"hooks": {"Stop": [old]}});
         let rows = plan(&s);
         assert_eq!(rows[5].action, Action::Update);
-        apply(&mut s, &rows);
+        apply(&mut s, &rows).expect("object");
         assert_eq!(s["hooks"]["Stop"].as_array().map(Vec::len), Some(1));
     }
 }

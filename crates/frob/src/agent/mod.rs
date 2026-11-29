@@ -56,6 +56,9 @@ pub enum AgentError {
     /// A `[agent]` manifest entry is malformed or unsafe.
     #[error("[agent] manifest: {0}")]
     Manifest(String),
+    /// The settings document handed to the hook planner is not a JSON object.
+    #[error("settings are not a JSON object (the top level must be `{{ ... }}`)")]
+    SettingsNotObject,
     /// `--agent` named an emitter that does not exist.
     #[error("unknown agent `{0}`")]
     UnknownAgent(String),

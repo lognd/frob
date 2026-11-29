@@ -43,10 +43,7 @@ impl PathScrub {
     ///
     /// Foreign homes are swept even when `HOME` is unset, so a captured record never holds an absolute home path.
     pub fn new(repo: &Path, worktree: &Path) -> Self {
-        let home = ["HOME", "USERPROFILE"]
-            .iter()
-            .find_map(std::env::var_os)
-            .map(std::path::PathBuf::from);
+        let home = gob_path::home_dir();
         Self::with_home(repo, worktree, home.as_deref()).sweeping_foreign_homes()
     }
 
@@ -75,10 +72,7 @@ impl PathScrub {
     ///
     /// Used by `ticket doctor --fix` on ledgers written before new evidence was scrubbed.
     pub fn for_repair(repo: &Repo, worktree: &Path) -> Self {
-        let home = ["HOME", "USERPROFILE"]
-            .iter()
-            .find_map(std::env::var_os)
-            .map(PathBuf::from);
+        let home = gob_path::home_dir();
         let main = main_root(repo, worktree);
         let mut roots = vec![main.clone()];
         if let Some(origin) = repo.remote_url("origin").and_then(|u| local_path(&u)) {

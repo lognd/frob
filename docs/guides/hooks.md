@@ -82,7 +82,10 @@ agent-neutral manifest into an agent's home. Emitters: claude and codex (`~/.cod
 - `status` exits 1 on drift; `frob doctor` surfaces the same drift as a warning.
 - Claude registration is in settings.json with the `# frob-owned:<name>` marker
   (same semantics as `frob_hook_settings.py`): only frob-owned entries are touched.
-- `--home` overrides the target home (default `$HOME/.claude`); tests use tmp dirs.
+- `--home` overrides the target home (default `.claude` under the user's home: `HOME`, or
+  `USERPROFILE` on native Windows); tests use tmp dirs. The default home is outside the
+  repository, so `agent sync` and `agent install` run without `--home` that change something add
+  a warning naming the directory written; `--check` or `--dry-run` previews, and `--home DIR` redirects.
 
 #### Registering the native hooks
 

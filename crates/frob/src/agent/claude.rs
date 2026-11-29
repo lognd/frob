@@ -25,7 +25,7 @@ impl Emitter for Claude {
     }
 
     fn default_home(&self) -> Option<PathBuf> {
-        std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".claude"))
+        gob_path::home_dir().map(|h| h.join(".claude"))
     }
 
     fn target(&self, item: &Item) -> Option<PathBuf> {
@@ -64,7 +64,7 @@ impl Emitter for Claude {
             .iter()
             .any(|r| matches!(r.action, native::Action::Add | native::Action::Update));
         if changed {
-            native::apply(&mut settings, &hooks);
+            native::apply(&mut settings, &hooks)?;
             write_settings(&path, &settings, dry_run)?;
         }
         Ok(InstallReport { hooks, changed })

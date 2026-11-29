@@ -168,6 +168,28 @@ pub struct PerAgent<R> {
     pub report: R,
 }
 
+/// The warning for a run that wrote into agent homes the user did not name with `--home`, or none.
+///
+/// The default home is the user's real one (`~/.claude`), so a run from inside a repository still
+/// changes files outside it; the warning names every directory written, and how to preview or redirect.
+pub(crate) fn default_home_warning(
+    targets: &[Target],
+    explicit_home: bool,
+    wrote: bool,
+) -> Option<String> {
+    if explicit_home || !wrote || targets.is_empty() {
+        return None;
+    }
+    let homes: Vec<String> = targets
+        .iter()
+        .map(|t| Shown::of(&t.home).to_string())
+        .collect();
+    Some(format!(
+        "wrote into the default agent home ({}), outside this repository; pass --home DIR to use another directory, or --check or --dry-run to preview",
+        homes.join(", ")
+    ))
+}
+
 pub(crate) fn per<R>(t: &Target, report: R) -> PerAgent<R> {
     PerAgent {
         agent: t.em.id().to_owned(),
@@ -253,11 +275,16 @@ impl Command for AgentSync {
                 && a.report.removed.is_empty()
                 && !a.report.registration_changed
         });
-        Ok(Payload::new(SyncData {
+        let warning = default_home_warning(&targets, self.home.is_some(), !ctx.dry_run && !already);
+        let mut payload = Payload::new(SyncData {
             agents,
             dry_run: ctx.dry_run,
         })
-        .with_already(already))
+        .with_already(already);
+        if let Some(w) = warning {
+            payload = payload.with_warning(w);
+        }
+        Ok(payload)
     }
 }
 

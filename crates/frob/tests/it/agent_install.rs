@@ -170,3 +170,24 @@ fn install_keeps_the_existing_top_level_key_order() {
         .collect();
     assert_eq!(keys, ["zeta", "alpha", "model", "hooks"]);
 }
+
+// frob:ticket 01M8M95EEP6NP60935DQ0Z4T07
+// frob:tests crates/frob/src/agent_install_cmd.rs::AgentInstall
+#[test]
+fn install_without_home_uses_userprofile_and_warns_where_it_wrote() {
+    let fake_home = tempfile::tempdir().unwrap();
+    let repo = repo();
+    let out = common::frob_command()
+        .current_dir(repo.path())
+        .env_remove("FROB_LOG")
+        .env_remove("HOME")
+        .env("USERPROFILE", fake_home.path())
+        .args(["--json", "agent", "install", "--agent", "claude"])
+        .output()
+        .expect("run frob");
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    assert!(fake_home.path().join(".claude/settings.json").is_file());
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let warned = v["warnings"].to_string();
+    assert!(warned.contains("default agent home"), "{warned}");
+}

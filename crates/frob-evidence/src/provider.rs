@@ -2303,7 +2303,7 @@ fn capture_unity(ws: &Workspace, reference: &str) -> Result<Capture> {
         .iter()
         .map(|a| unity_assembly_name(&ws.root, a))
         .collect();
-    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let home = gob_path::home_dir();
     let cap = run_unity(
         &ws.runner(),
         &UnityTestRun {

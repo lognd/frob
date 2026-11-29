@@ -5,11 +5,13 @@
 //! [`PathStyle`] with the `typed-path` crate so Windows paths are testable on any host.
 
 mod error;
+mod home;
 mod relpath;
 mod shown;
 mod style;
 
 pub use error::PathError;
+pub use home::{home_dir, home_dir_with};
 pub use relpath::RelPath;
 pub use shown::{Shown, exact_text, expand_home, expand_home_env, forward_slashes};
 pub use style::{PathStyle, validate_component};

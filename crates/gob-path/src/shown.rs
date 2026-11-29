@@ -16,8 +16,8 @@ pub struct Shown(String);
 impl Shown {
     /// Render `p` with the home directory (`HOME` or `USERPROFILE`) shown as `~`.
     pub fn of(p: &Path) -> Self {
-        let home = ["HOME", "USERPROFILE"].iter().find_map(std::env::var_os);
-        Self::with_home(p, home.as_deref().map(Path::new))
+        let home = crate::home_dir();
+        Self::with_home(p, home.as_deref())
     }
 
     /// Render `p` with an explicit `home` (none skips the rule); the one scrub function.

@@ -679,7 +679,7 @@ pub fn run(runner: &Runner, selected: &[TestTarget], opts: &RunOptions) -> Resul
         });
     }
     // frob:ticket 01M44YR0AAJ0X0BGXX7F17DMKH
-    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let home = gob_path::home_dir();
     for group in unity_groups(selected, opts) {
         tracing::info!(
             project = %Shown::of(&group.project),

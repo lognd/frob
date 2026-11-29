@@ -13,7 +13,9 @@ use serde::Serialize;
 
 use crate::agent::InstallReport;
 use crate::agent::native::Action;
-use crate::agent_cmd::{AgentArgs, PerAgent, Target, agent_refusal, per, targets};
+use crate::agent_cmd::{
+    AgentArgs, PerAgent, Target, agent_refusal, default_home_warning, per, targets,
+};
 use crate::pretty::PrettyExt;
 
 /// The flags of `agent install`.
@@ -72,12 +74,15 @@ impl Command for AgentInstall {
     fn run(&self, ctx: &Context) -> Outcome<InstallData> {
         let dry_run = ctx.dry_run || self.check;
         let mut agents = Vec::new();
-        for t in &targets(&self.agent, self.home.as_deref())? {
+        let targets = targets(&self.agent, self.home.as_deref())?;
+        for t in &targets {
             agents.push(per(t, install_one(t, dry_run)?));
         }
         let conflicts = count(&agents, Action::Conflict);
         let already = agents.iter().all(|a| !a.report.changed);
         let rows = diff_lines(&agents);
+        let home_warning =
+            default_home_warning(&targets, self.home.is_some(), !dry_run && !already);
         let mut payload = Payload::new(InstallData {
             agents,
             dry_run,
@@ -85,6 +90,9 @@ impl Command for AgentInstall {
         })
         .with_already(already)
         .with_pretty(rows);
+        if let Some(w) = home_warning {
+            payload = payload.with_warning(w);
+        }
         if conflicts > 0 {
             payload = payload.with_warning(format!(
                 "{conflicts} handler(s) already registered by an unowned entry; left unchanged"
