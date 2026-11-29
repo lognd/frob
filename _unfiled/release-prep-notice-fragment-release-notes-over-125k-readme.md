@@ -1,0 +1,13 @@
++++
+id = "01M8M95F78MBD11RNY2XJEC900"
+title = "Release prep: notice fragment, release notes over 125k, README/crunk PyPI text, crate name reservation docs"
+type = "chore"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-11-29T18:30:34Z"
+updated = "2026-11-29T18:30:34Z"
+labels = ["no-story"]
++++
+
+see audit 7 and 8. (no parent story: found by the 2026-11 release audit; see audit reports.)
