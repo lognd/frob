@@ -63,7 +63,7 @@ fn any_js_test(dir: &Path, in_tests: bool) -> bool {
         let Some(text) = gob_path::exact_text(Path::new(&name)) else {
             continue;
         };
-        if path.is_dir() {
+        if gob_fs::is_real_dir(&path) {
             if !SKIPPED.contains(&text) && any_js_test(&path, in_tests || text == "__tests__") {
                 return true;
             }
@@ -125,7 +125,7 @@ fn child_dirs(base: &Path, deep: bool, out: &mut Vec<PathBuf>) {
         let path = entry.path();
         let skipped = gob_path::exact_text(Path::new(&entry.file_name()))
             .is_none_or(|n| SKIPPED.contains(&n) || n.starts_with('.'));
-        if path.is_dir() && !skipped {
+        if gob_fs::is_real_dir(&path) && !skipped {
             if deep {
                 child_dirs(&path, true, out);
             }

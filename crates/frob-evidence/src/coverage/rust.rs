@@ -16,7 +16,8 @@ pub struct RustCoverage;
 /// Directories never searched for Rust tests.
 const SKIPPED: &[&str] = &["target", ".git", ".frob", "node_modules"];
 
-/// Whether any `.rs` file under `dir` declares a test.
+// frob:ticket 01M8M95CFGE93NDR60FPATX686
+/// Whether any `.rs` file under `dir` declares a test; links are not followed.
 fn any_rust_test(dir: &Path) -> bool {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return false;
@@ -24,7 +25,7 @@ fn any_rust_test(dir: &Path) -> bool {
     for entry in entries.flatten() {
         let path = entry.path();
         let name = entry.file_name();
-        if path.is_dir() {
+        if gob_fs::is_real_dir(&path) {
             if !SKIPPED.iter().any(|s| name == *s) && any_rust_test(&path) {
                 return true;
             }
@@ -97,5 +98,34 @@ impl CoverageProvider for RustCoverage {
             return Err(CoverageError::Unparseable("empty lcov report".to_owned()));
         }
         Ok(text)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::any_rust_test;
+
+    // frob:ticket 01M8M95CFGE93NDR60FPATX686
+    // frob:tests crates/frob-evidence/src/coverage/rust.rs::any_rust_test
+    #[test]
+    fn a_link_to_an_ancestor_directory_does_not_recurse_forever() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        std::fs::create_dir(dir.path().join("src")).expect("mkdir");
+        std::fs::write(dir.path().join("src").join("lib.rs"), "fn f() {}\n").expect("write");
+        let link = dir.path().join("src").join("loop");
+        #[cfg(unix)]
+        let made = std::os::unix::fs::symlink(dir.path(), &link).is_ok();
+        #[cfg(windows)]
+        let made = std::process::Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .arg(&link)
+            .arg(dir.path())
+            .output()
+            .is_ok_and(|o| o.status.success());
+        if !made {
+            return; // links cannot be created here
+        }
+        // Without the fix this overflows the stack instead of returning.
+        assert!(!any_rust_test(dir.path()));
     }
 }

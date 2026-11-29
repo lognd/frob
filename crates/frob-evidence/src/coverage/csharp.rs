@@ -55,7 +55,7 @@ fn any_csharp_test(dir: &Path) -> bool {
         let Some(text) = gob_path::exact_text(Path::new(&name)) else {
             continue;
         };
-        if path.is_dir() {
+        if gob_fs::is_real_dir(&path) {
             if !SKIPPED.contains(&text) && any_csharp_test(&path) {
                 return true;
             }
@@ -79,7 +79,7 @@ fn references_coverlet(dir: &Path) -> bool {
         let Some(text) = gob_path::exact_text(Path::new(&name)) else {
             continue;
         };
-        if path.is_dir() {
+        if gob_fs::is_real_dir(&path) {
             if !SKIPPED.contains(&text) && references_coverlet(&path) {
                 return true;
             }
@@ -103,7 +103,7 @@ fn find_report(dir: &Path) -> Option<PathBuf> {
     while let Some(d) = stack.pop() {
         for entry in std::fs::read_dir(&d).ok()?.flatten() {
             let path = entry.path();
-            if path.is_dir() {
+            if gob_fs::is_real_dir(&path) {
                 stack.push(path);
             } else if path.file_name().is_some_and(|n| n == REPORT_FILE) {
                 found.push(path);

@@ -39,7 +39,7 @@ fn any_python_test(dir: &Path) -> bool {
     for entry in entries.flatten() {
         let path = entry.path();
         let name = entry.file_name();
-        if path.is_dir() {
+        if gob_fs::is_real_dir(&path) {
             if !SKIPPED.iter().any(|s| name == *s) && any_python_test(&path) {
                 return true;
             }

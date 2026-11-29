@@ -12,6 +12,7 @@ mod ensure;
 mod gitdir;
 mod node_modules;
 mod path;
+mod realdir;
 
 pub use ensure::{
     copy_tree, ensure_parent, read_optional, remove_dir_all_if_present, remove_file_if_present,
@@ -20,6 +21,7 @@ pub use ensure::{
 
 pub use gitdir::git_common_dir;
 pub use node_modules::node_modules_dirs;
+pub use realdir::is_real_dir;
 pub use path::{
     Style, canonical, has_dot_component, path_has_dot_component, path_strictly_inside,
     simplify_verbatim, strictly_inside,
