@@ -1059,7 +1059,9 @@ fn events_written_by_the_old_helpers_fold_and_round_trip() {
 }
 
 // frob:ticket 01M3WYJ81430D3D5QSNCFM8QB0
-fn only_measured_passing_evidence_binds_and_the_newest_record_per_criterion_decides(layout: Layout) {
+fn only_measured_passing_evidence_binds_and_the_newest_record_per_criterion_decides(
+    layout: Layout,
+) {
     let (_dir, ledger) = fixture(layout, RefMode::Trunk);
     let mut req = NewTicket::new("Verdicts", TicketType::Task);
     req.acceptance = vec!["one".into()];
@@ -2056,7 +2058,11 @@ fn parallel_label_adds_all_survive(layout: Layout) {
     let mut want: Vec<String> = (0..WRITERS).map(|n| format!("l{n}")).collect();
     want.sort();
     assert_eq!(labels, want, "every concurrent label is kept");
-    assert_eq!(shown.front.scope.len(), WRITERS, "every concurrent scope is kept");
+    assert_eq!(
+        shown.front.scope.len(),
+        WRITERS,
+        "every concurrent scope is kept"
+    );
     let events = ledger.events(id).expect("events");
     let folded = fold::fold(id, &events).expect("fold").ticket;
     assert_eq!(folded, shown, "the card equals the fold of its events");
@@ -2080,8 +2086,14 @@ fn doctor_reports_duplicate_ids_and_unreadable_files_and_skips_generated_indexes
         .commit_paths(
             MAIN,
             &[
-                (RelPath::new("indexes/ready.md").expect("p"), Some(b"# ready\n".to_vec())),
-                (RelPath::new("_unfiled/junk.md").expect("p"), Some(b"no frontmatter\n".to_vec())),
+                (
+                    RelPath::new("indexes/ready.md").expect("p"),
+                    Some(b"# ready\n".to_vec()),
+                ),
+                (
+                    RelPath::new("_unfiled/junk.md").expect("p"),
+                    Some(b"no frontmatter\n".to_vec()),
+                ),
                 (RelPath::new("_unfiled/copy.md").expect("p"), Some(card)),
             ],
             "extras",
@@ -2090,14 +2102,21 @@ fn doctor_reports_duplicate_ids_and_unreadable_files_and_skips_generated_indexes
         .expect("extras");
     let report = ledger.doctor(false).expect("doctor");
     let codes: Vec<&str> = report.issues.iter().map(|i| i.code.as_str()).collect();
-    assert!(codes.contains(&"E-DOCTOR-DUPLICATE-ID"), "{:?}", report.issues);
+    assert!(
+        codes.contains(&"E-DOCTOR-DUPLICATE-ID"),
+        "{:?}",
+        report.issues
+    );
     let unreadable: Vec<&str> = report
         .issues
         .iter()
         .filter(|i| i.code == "E-DOCTOR-UNREADABLE")
         .map(|i| i.message.as_str())
         .collect();
-    assert!(unreadable.iter().any(|m| m.contains("_unfiled/junk.md")), "{unreadable:?}");
+    assert!(
+        unreadable.iter().any(|m| m.contains("_unfiled/junk.md")),
+        "{unreadable:?}"
+    );
     assert!(
         !unreadable.iter().any(|m| m.contains("indexes/")),
         "generated indexes are not tickets: {unreadable:?}"

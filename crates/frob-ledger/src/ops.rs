@@ -618,7 +618,9 @@ impl Ledger {
                 other => return other,
             }
         }
-        Err(crate::ledger::tip_exhausted(self.ledger_ref().unwrap_or_default()))
+        Err(crate::ledger::tip_exhausted(
+            self.ledger_ref().unwrap_or_default(),
+        ))
     }
 
     /// Apply `patch` and add a comment to ticket `id` as ONE ledger commit.
@@ -659,7 +661,9 @@ impl Ledger {
                 other => return other,
             }
         }
-        Err(crate::ledger::tip_exhausted(self.ledger_ref().unwrap_or_default()))
+        Err(crate::ledger::tip_exhausted(
+            self.ledger_ref().unwrap_or_default(),
+        ))
     }
 
     /// The scope globs ticket `id` would have after `patch`, without writing anything.

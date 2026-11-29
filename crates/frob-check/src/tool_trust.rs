@@ -89,7 +89,10 @@ impl FrobToolTrust {
             .and_then(|p| MachineKey::load_or_create_at(&p).ok())
             .zip(gob_trust::default_store_path().ok())
             .and_then(|(key, path)| TrustStore::open(&path, key).ok());
-        tracing::debug!(have_store = store.is_some(), "tool trust from the user store");
+        tracing::debug!(
+            have_store = store.is_some(),
+            "tool trust from the user store"
+        );
         Self {
             source: Source::Store(store),
             identity: repo_identity(root),
@@ -178,7 +181,10 @@ mod tests {
             "lock_version = 1\ndigest_scheme = 1\n[[pack]]\nname = \"tool:sh\"\nversion = \"0\"\ntree = \"blake3:aa\"\n",
         );
         assert!(t.is_trusted(&pack("blake3:aa")));
-        assert!(!t.is_trusted(&pack("blake3:bb")), "a changed binary is untrusted");
+        assert!(
+            !t.is_trusted(&pack("blake3:bb")),
+            "a changed binary is untrusted"
+        );
     }
 
     // frob:ticket 01M8M95B0EWH1C2EHWYJVDGC9S

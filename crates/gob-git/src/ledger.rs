@@ -146,7 +146,9 @@ impl Repo {
         before_cas: &mut dyn FnMut(u32),
         after_cas: &mut dyn FnMut(),
     ) -> Result<CommitOutcome, GitError> {
-        self.commit_inner(ref_name, changes, message, opts, before_cas, after_cas, None)
+        self.commit_inner(
+            ref_name, changes, message, opts, before_cas, after_cas, None,
+        )
     }
 
     /// [`Self::commit_paths`] that only commits on top of `expected` (`None` = the ref must not exist).
@@ -204,7 +206,15 @@ impl Repo {
         opts: &CommitOptions,
         before_cas: &mut dyn FnMut(u32),
     ) -> Result<CommitOutcome, GitError> {
-        self.commit_inner(ref_name, changes, message, opts, before_cas, &mut || {}, None)
+        self.commit_inner(
+            ref_name,
+            changes,
+            message,
+            opts,
+            before_cas,
+            &mut || {},
+            None,
+        )
     }
 
     #[expect(

@@ -56,7 +56,9 @@ pub enum GitError {
         attempts: u32,
     },
     /// The ref moved after the caller computed its changes from an older tip.
-    #[error("E-GIT-TIP-MOVED: ref {ref_name} moved while the change was being prepared; re-read and retry")]
+    #[error(
+        "E-GIT-TIP-MOVED: ref {ref_name} moved while the change was being prepared; re-read and retry"
+    )]
     TipMoved {
         /// The ref that moved.
         ref_name: String,

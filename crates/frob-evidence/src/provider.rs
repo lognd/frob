@@ -1126,7 +1126,9 @@ pub fn run_command(
         )
         .map_err(|e| match e {
             // frob:ticket 01M8M95BCV3XBEZPT3VBH3Q33S
-            gob_exec::ExecError::NotFound { .. } => EvidenceError::ToolMissing { tool: tool.clone() },
+            gob_exec::ExecError::NotFound { .. } => {
+                EvidenceError::ToolMissing { tool: tool.clone() }
+            }
             other => EvidenceError::Exec(other),
         })?;
     let (exit_code, measured) = exit_of(out.status);
@@ -1316,9 +1318,19 @@ const GIT_READ_ONLY: &[&str] = &[
 const GIT_LIST_ONLY: &[(&str, &[&str])] = &[
     (
         "branch",
-        &["--list", "-l", "--show-current", "--contains", "--merged", "--no-merged"],
+        &[
+            "--list",
+            "-l",
+            "--show-current",
+            "--contains",
+            "--merged",
+            "--no-merged",
+        ],
     ),
-    ("tag", &["--list", "-l", "--contains", "--merged", "--no-merged"]),
+    (
+        "tag",
+        &["--list", "-l", "--contains", "--merged", "--no-merged"],
+    ),
 ];
 
 /// Refuse a git subcommand that can write or run code (`bisect run`, `submodule foreach`, `filter-branch`, `rebase`, ...).
@@ -3340,7 +3352,11 @@ mod tests {
             ("git", "diff --output out.txt", "--output"),
             ("git", "diff --outp=out.txt", "--output"),
             ("/usr/bin/git", "-c a=b log", "-c"),
-            ("C:\\Program Files\\Git\\cmd\\git.exe", "diff --output=x", "--output"),
+            (
+                "C:\\Program Files\\Git\\cmd\\git.exe",
+                "diff --output=x",
+                "--output",
+            ),
             ("git", "bisect run calc", "bisect"),
             ("git", "submodule foreach calc", "submodule"),
             ("git", "filter-branch --tree-filter calc", "filter-branch"),

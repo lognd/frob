@@ -109,10 +109,7 @@ fn container_depth(line: &str) -> usize {
         if let Some(r) = rest.strip_prefix('>') {
             n += 1;
             rest = r;
-        } else if let Some(r) = ["- ", "* ", "+ "]
-            .iter()
-            .find_map(|m| rest.strip_prefix(m))
-        {
+        } else if let Some(r) = ["- ", "* ", "+ "].iter().find_map(|m| rest.strip_prefix(m)) {
             n += 1;
             rest = r;
         } else {

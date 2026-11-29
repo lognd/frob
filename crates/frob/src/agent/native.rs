@@ -191,9 +191,7 @@ pub fn apply(settings: &mut Value, rows: &[Row]) -> Result<(), AgentError> {
         if !groups.is_array() {
             *groups = json!([]);
         }
-        let groups = groups
-            .as_array_mut()
-            .ok_or(AgentError::SettingsNotObject)?;
+        let groups = groups.as_array_mut().ok_or(AgentError::SettingsNotObject)?;
         strip(groups, n);
         groups.push(json!({
             "matcher": n.matcher,

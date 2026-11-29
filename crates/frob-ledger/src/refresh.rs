@@ -600,9 +600,21 @@ mod tests {
         for (i, base) in ["refs/heads/main", "main"].into_iter().enumerate() {
             let (_t, clone) = clone_with_origin();
             let repo = Repo::discover(&clone).expect("repo");
-            let r = probe(&repo, &SyncTable::default(), base, None, 1000 + i as i64, ProbeMode::Force)
-                .expect("probe");
-            assert_eq!(r.state.class, ProbeClass::Ok, "base {base}: {}", r.state.detail);
+            let r = probe(
+                &repo,
+                &SyncTable::default(),
+                base,
+                None,
+                1000 + i as i64,
+                ProbeMode::Force,
+            )
+            .expect("probe");
+            assert_eq!(
+                r.state.class,
+                ProbeClass::Ok,
+                "base {base}: {}",
+                r.state.detail
+            );
             assert_eq!(r.state.base, "main");
         }
     }

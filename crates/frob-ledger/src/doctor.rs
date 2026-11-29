@@ -119,7 +119,9 @@ impl Ledger {
                 report.issues.push(Issue {
                     code: "E-DOCTOR-UNREADABLE".to_owned(),
                     ticket: TicketId::from_ulid(ulid::Ulid::nil()),
-                    message: format!("`{path}` is in a ticket position but names no readable ticket id"),
+                    message: format!(
+                        "`{path}` is in a ticket position but names no readable ticket id"
+                    ),
                 });
             }
             for id in &self.branch_scan_at(&hex)?.with_events {

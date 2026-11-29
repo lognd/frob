@@ -26,7 +26,9 @@ pub enum EvidenceError {
     },
     // frob:ticket 01M8M95BCV3XBEZPT3VBH3Q33S
     /// The `command` provider's program is not installed or not on `PATH`.
-    #[error("E-EVIDENCE-TOOL-MISSING: `{tool}` is not installed or not on PATH, so the command was not run and nothing was recorded")]
+    #[error(
+        "E-EVIDENCE-TOOL-MISSING: `{tool}` is not installed or not on PATH, so the command was not run and nothing was recorded"
+    )]
     ToolMissing {
         /// The program as written.
         tool: String,

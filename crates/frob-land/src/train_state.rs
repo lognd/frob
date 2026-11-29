@@ -787,7 +787,10 @@ mod tests {
         let home = tempfile::tempdir().unwrap();
         let wt = home.path().join("worktrees").join("t1");
         let text = QueueEntry::worktree_text(&wt).unwrap();
-        assert!(!text.starts_with('~'), "stored form must not be home-folded: {text}");
+        assert!(
+            !text.starts_with('~'),
+            "stored form must not be home-folded: {text}"
+        );
         let mk = |worktree: String| QueueEntry {
             schema_version: SCHEMA_VERSION,
             id: TicketId::mint(),
