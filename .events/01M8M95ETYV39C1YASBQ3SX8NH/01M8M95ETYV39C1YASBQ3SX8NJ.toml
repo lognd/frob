@@ -1,0 +1,10 @@
+kind = "create"
+title = "grimble: duplicate names inside a system not MDL001; ambient policy bad unit not MDL009; CRLF columns wrong"
+type = "bug"
+category = "todo"
+priority = "medium"
+labels = ["no-story"]
+body = "see audit 3. (no parent story: found by the 2026-11 release audit; see audit reports.)"
+at = "2026-11-29T18:30:34Z"
+actor = "lognd"
+rev = 1
