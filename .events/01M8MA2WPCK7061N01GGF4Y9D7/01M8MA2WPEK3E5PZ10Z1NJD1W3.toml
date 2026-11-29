@@ -1,0 +1,10 @@
+kind = "create"
+title = "grimble: a code comment grimble:binds enrols any file into a privileged node"
+type = "bug"
+category = "todo"
+priority = "critical"
+labels = ["no-story"]
+body = "F1: honour binds only for units already inside the node owns; else SYS003 Error. (no parent story: found by security audit 16, report at scratchpad audit-16/report.md.)"
+at = "2026-11-29T18:46:38Z"
+actor = "lognd"
+rev = 1
