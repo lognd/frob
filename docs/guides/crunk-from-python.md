@@ -49,10 +49,10 @@ calls recorded in the parity corpus (`tests/crunk-parity`, see its `PROVENANCE`)
 
 ## Install
 
-- The PyPI project name stays `crunk`. A `crunk` wheel is built and smoke-tested by the release
-  workflow, but it is not uploaded to PyPI until the Python project is retired
-  (`packaging/pypi/products.toml`), so `pip install crunk` keeps giving the Python crunk until
-  then. Until that happens, install with `cargo install crunk` or the release archive.
+- The PyPI project name stays `crunk`. The release workflow builds, smoke-tests and uploads a
+  `crunk` wheel from 0.533.0 (`packaging/pypi/products.toml`), so `pip install crunk` gives the
+  Rust crunk from that version; 0.1.x stays the Python crunk. You can also install with
+  `cargo install crunk` or the release archive. To keep the Python crunk, pin `crunk<0.533`.
 - There is no `crk` alias: the binary and the wheel are named `crunk` and nothing in the
   repository defines a shorter name. Alias it in your shell if you want one.
 - No Python environment is needed to run the Rust binary.

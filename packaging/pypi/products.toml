@@ -5,9 +5,9 @@
 # Each wheel carries only its own binary; `depends` names sibling products pinned at the same
 # lockstep version (`grimble==<version>`), so the package manager composes the install.
 # Gates (D87, pinned by crates/frob-release/tests/it/products.rs): frob's `depends` gains "crunk"
-# only at the first crunk preview release (~AYA6294); the release workflow builds and smokes the
-# crunk wheel but does not upload it to PyPI until the Python crunk (lognd/crunk) is retired,
-# so a Rust wheel never replaces that project's releases.
+# only at the first crunk preview release (~AYA6294); the release workflow builds, smokes and
+# uploads the crunk wheel with the others from 0.533.0 (D87 lifted, docs/design/README.md D135):
+# the Rust crunk supersedes the Python crunk (lognd/crunk, 0.1.x) as the PyPI project `crunk`.
 
 [[product]]
 name = "frob"                      # PyPI project, wheel name and binary

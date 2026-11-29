@@ -23,12 +23,12 @@ in the last section, "Not verified".
    product: `frob-v0.533.0`, `grimble-v0.533.0` and `crunk-v0.533.0`.
 2. Pushing the tags starts `.github/workflows/release.yml`. Only the tag
    `frob-v*` triggers it.
-3. The workflow runs these jobs: `plan` (the tag version must equal the
-   `frob-cli` crate version), `build` (five archives per product), `wheel` (five wheels per product),
-   `smoke` (installs every artifact on a fresh runner), then `release` (GitHub
+3. The workflow runs these jobs: `artifacts` (the shared build-smoke workflow: the tag
+   version must equal the `frob-cli` crate version, five archives per product, five wheels
+   per product, and a fresh-runner smoke of every artifact), then `release` (GitHub
    release with the archives), `crates` (crates.io) and `pypi` (PyPI).
 4. `crates` waits for your approval in the `crates-io` environment and `pypi`
-   waits for your approval in the `pypi` environment. Both start after `smoke`
+   waits for your approval in the `pypi` environment. Both start after `artifacts`
    and are independent: PyPI does not wait for the (possibly hours-long, rate
    limited) crates.io publish. The `release` job needs no approval.
 
@@ -64,7 +64,8 @@ Same as above with the name `pypi`: you as required reviewer, and a tag rule
 Three PyPI projects are published, `frob`, `grimble` and `crunk` (the `frob`
 wheel depends on `grimble` at the same version). `frob` holds v1 up to 0.531.0.
 `crunk` held the Python crunk 0.1.x from the now-archived lognd/crunk, which the Rust crunk
-(which lives in this monorepo) supersedes from 0.533.0 (D87 lifted, docs/design/README.md D135); the `crunk`
+(which lives in this monorepo) supersedes from 0.533.0 (D87 lifted, docs/design/README.md D135;
+the 0.533.0 upload of the crunk wheel is the workflow's behaviour as written); the `crunk`
 PyPI project must list this repository as a trusted publisher before that
 release is cut, or the upload job fails. Each
 project must list this repository's workflow as a trusted publisher. On PyPI: project, Manage, Publishing, add a
@@ -86,7 +87,7 @@ job.
 ### 4. crates.io: the first publish of each crate uses a token
 
 crates.io cannot configure trusted publishing for a crate that does not exist
-yet, so the first publish of the 35 shipped crates uses a one-time token. The
+yet, so the first publish of the 70 publishable crates uses a one-time token. The
 `crates` job reads the `crates-io` environment secret `CARGO_REGISTRY_TOKEN` when
 one is set (it logs "publishing with the environment's CARGO_REGISTRY_TOKEN") and
 otherwise exchanges a trusted-publishing token. A stored token always wins, so it
@@ -108,7 +109,7 @@ must be deleted afterwards (section 5).
 
 crates.io limits new crate names far more tightly than new versions: a small
 burst, then about one new name per ten minutes, answering 429 with the time to
-retry. Publishing 31 new names inside the release job would run for hours, so
+retry. Publishing 27 new names inside the release job would run for hours, so
 reserve the missing names once from your machine with your own token. Each
 placeholder is a code-free 0.0.0 crate (name, a description pointing at the
 repository, the license), so the release then publishes only new versions.
@@ -177,22 +178,39 @@ git tag --list '*-v0.533.0'
 To cut despite a not-ready status, add `--override --reason "text"`; the reason
 is recorded on the milestone. Use it rarely.
 
-### 3. Push the commit and the tags
+### 3. Regenerate the generated docs
+
+The bump changes the version that generated pages print. Before pushing, regenerate them and
+commit any change, so the tagged commit is self-consistent:
+
+```sh
+CARGO_BUILD_JOBS=2 cargo dev gen all
+git status --short
+git commit -am "docs: regenerate after the 0.533.0 bump"
+```
+
+Do this after `frob release cut` (which has made the version bump commit) and before the
+tags are pushed; if it changes anything, the tags made by the cut must be moved to the new
+commit first (delete them locally, only because nothing is pushed yet, and re-tag), or cut
+again from a tree whose generated docs are already current. `cargo dev gen all` finding no
+change is the normal case.
+
+### 4. Push the commit and the tags
 
 ```sh
 git push origin experimental
 git push origin frob-v0.533.0 grimble-v0.533.0 crunk-v0.533.0
 ```
 
-`frob release cut 0.533.0 --push` does both in step 2. The `frob-v0.533.0` tag
+`frob release cut 0.533.0 --push` does both in step 2 (regenerate first if step 3 applies). The `frob-v0.533.0` tag
 starts the release workflow. The `grimble-v` tag starts nothing.
 
-### 4. Approve the environments
+### 5. Approve the environments
 
 Open the run in the repository's Actions tab (workflow `release`).
 
-1. Wait for `plan`, `build`, `wheel` and `smoke` to pass. The `release` job then
-   creates the GitHub release with the archives by itself.
+1. Wait for `artifacts` (its plan, build, wheel and smoke steps) to pass. The `release` job
+   then creates the GitHub release with the archives by itself.
 2. When `crates` shows "Waiting for review", approve the `crates-io`
    environment. The job prints the publish order in a dry run, then publishes
    the crates in dependency order.
@@ -204,14 +222,14 @@ Open the run in the repository's Actions tab (workflow `release`).
    published crate cannot depend on an unpublished one. The order is derived
    from `cargo metadata` (crates/gob-dev/src/publish.rs), so both always
    publish ahead of their dependents; path-only dev-dependencies add no edge.
-3. `pypi` also shows "Waiting for review" once `smoke` has passed, without
-   waiting for `crates`. Approve the `pypi` environment. It uploads the ten smoked wheels (five per product).
+3. `pypi` also shows "Waiting for review" once `artifacts` has passed, without
+   waiting for `crates`. Approve the `pypi` environment. It uploads the fifteen smoked wheels (five per product).
 
-Timeouts are in the workflow: `build` and `wheel` 60 minutes, `smoke` 30,
-`crates` 120, `pypi` 30. A job whose runner never schedules fails at its timeout
+Timeouts are in the workflows: in `build-smoke.yml` `plan` 10 minutes, `build` and `wheel` 60,
+`smoke` 30; in `release.yml` `release` 15, `crates` 60, `pypi` 30. A job whose runner never schedules fails at its timeout
 and does not block later releases.
 
-### 5. Verify
+### 6. Verify
 
 ```sh
 frob release notes --version 0.533.0 --text
@@ -223,7 +241,11 @@ cargo search frob-cli
 
 `frob release notes` prints the CHANGELOG section of that version, which is
 what the `release` job uses as the GitHub release body (any lead `notice`
-fragment comes first); compare it with what `gh release view` shows. Check also
+fragment comes first); compare it with what `gh release view` shows. GitHub caps a
+release body at 125,000 characters and rejects a longer one, so the `release` job cuts
+the notes to 120,000 bytes at a line boundary and ends them with a link to the full
+section in `CHANGELOG.md` at the tag. A first release with a very large section
+(0.533.0 is about 347 KB) therefore shows a truncated body by design. Check also
 that PyPI shows 0.533.0 of `frob`, `grimble` and `crunk`, each with five files, and that crates.io shows the
 version for every published crate. (`cargo search frob-cli` is an example name;
 use any shipped crate.)
@@ -249,7 +271,7 @@ reproduce a wheel failure; there is no shell script to port per platform.
 Find the failing point, then use the matching row. Re-running never needs a new
 version number.
 
-### The cut failed (steps 2 and 3 above)
+### The cut failed (steps 2 to 4 above)
 
 Re-run the same command: `frob release cut 0.533.0`. It picks up where it
 stopped; the failure matrix is in `crates/frob-release/src/cut.rs`.
@@ -261,7 +283,7 @@ stopped; the failure matrix is in `crates/frob-release/src/cut.rs`.
 | between two tags | commit and some tags | creates the missing tags, records |
 | after the tags, before the `cut` event | commit and all tags | records only |
 | after the `cut` event, before the transition | event written, milestone open | transitions only |
-| after the record, the push fails | everything local and recorded | the version counts as cut: run the `git push` commands from step 3 |
+| after the record, the push fails | everything local and recorded | the version counts as cut: run the `git push` commands from step 4 |
 
 A tag of the same name that points at another commit is never moved; the cut
 stops with `E-CUT-TAG-EXISTS`. A recorded cut stops with `E-CUT-ALREADY`: cut
@@ -286,7 +308,7 @@ released to hold the record. Git and the remote are not touched. A repeat return
 still fire afterwards if the workspace version committed at a tag differs from the tag's
 version; that is a wrong tag, not a missing record.
 
-### `plan` failed
+### `artifacts` failed at the plan step
 
 The tag version differs from the `frob-cli` crate version, or the tag is not
 `frob-vMAJOR.MINOR.PATCH`. A tag made by `release cut` agrees by construction.
@@ -294,10 +316,10 @@ If you tagged by hand, delete the bad tag locally and on origin, and use
 `release cut`; a tag that is already published and correct is recorded with
 `frob release adopt VERSION` instead.
 
-### `build`, `wheel` or `smoke` failed
+### `artifacts` failed at build, wheel or smoke
 
 In the Actions run, choose "Re-run failed jobs". The publishing jobs have not
-started, because they need `smoke`. If the cause is in the repository (a code or
+started, because they need `artifacts`. If the cause is in the repository (a code or
 workflow fix), a re-run uses the workflow file of the tagged commit, so the fix
 needs a new patch version (for example 0.533.1) and a new cut.
 
@@ -377,6 +399,7 @@ environment `pypi` or `crates-io`. A mismatch in any field is rejected.
 - That the `release` job body equals the `frob release notes` output was read
   from the workflow, not observed in a real run.
 - `frob release status` does not print a link to this guide yet.
+- The 120,000-byte cut of the release notes in `release.yml` was written and read, not run against a real release.
 - 0.532.0 was the first cut with this workflow; the resume steps for the
   workflow jobs rely on the skip logic in `cargo dev publish` and the
   `skip-existing` setting, which are tested with fakes, not against the real

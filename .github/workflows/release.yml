@@ -91,6 +91,14 @@ jobs:
           frob_bin=$(find unpacked -name frob -type f | head -n 1)
           chmod +x "$frob_bin"
           "$frob_bin" release notes --version "$VERSION" --text > notes.md
+          # GitHub rejects a release body over 125000 characters. Bytes are never fewer than
+          # characters, so a 120000-byte cut is safe: keep whole lines (the last, possibly
+          # partial, line is dropped) and end with a link to the full CHANGELOG.md section.
+          if [ "$(wc -c < notes.md)" -gt 120000 ]; then
+            head -c 120000 notes.md | sed '$d' > notes-cut.md
+            printf '\n\n---\n\nThese notes are cut to fit the GitHub release size limit. The full section is in [CHANGELOG.md](https://github.com/%s/blob/%s/CHANGELOG.md).\n' "$REPO" "$TAG" >> notes-cut.md
+            mv notes-cut.md notes.md
+          fi
           # Every product archive and checksum is named by its product (frob-cli, grimble, crunk); any
           # other file in archives/ is a bug and stops the release.
           assets=()

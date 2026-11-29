@@ -21,13 +21,14 @@ and the archived [CHANGELOG-v1.md](CHANGELOG-v1.md).
 
 | Product | What it does | Status |
 |---|---|---|
-| **frob** | The ticket goblin: a git-tracked ticket ledger, scope leases, per-ticket worktrees, cycles and milestones, evidence-gated close and land, `check` rules, release cuts. | Released (0.532.0). The main product. |
-| **grimble** | The design goblin: checks code against a declared design model (`design/model.grmb`). | Preview (0.532.0). Its `--version` says preview until 0.533.0. |
-| **crunk** | The design-system linter for CSS and design tokens (`crunk.toml`). | Preview (0.532.0). Its rules are listed in [docs/reference/rules/README.md](docs/reference/rules/README.md). |
+| **frob** | The ticket goblin: a git-tracked ticket ledger, scope leases, per-ticket worktrees, cycles and milestones, evidence-gated close and land, `check` rules, release cuts. | Released (0.533.0). The main product. |
+| **grimble** | The design goblin: checks code against a declared design model (`design/model.grmb`). | Preview (0.533.0). |
+| **crunk** | The design-system linter for CSS and design tokens (`crunk.toml`). | Preview (0.533.0). Its rules are listed in [docs/reference/rules/README.md](docs/reference/rules/README.md). |
 
 crunk is developed in this repository, in the `crunk-*` crates. The separate
-`lognd/crunk` repository is archived. The PyPI project `crunk` (0.1.x) is the
-old Python package from that repository; the Rust crunk is not published to PyPI.
+`lognd/crunk` repository is archived. The PyPI project `crunk` (0.1.x) was the
+old Python package from that repository; the Rust crunk replaces it there from 0.533.0
+([migration guide](docs/guides/crunk-from-python.md)).
 
 Self-hosting: this repository's tickets and gates are run by frob v2 built
 from this tree (see [CONTRIBUTING.md](CONTRIBUTING.md)).
@@ -64,7 +65,7 @@ pip install frob
 
 Prebuilt archives of `frob`, `grimble` and `crunk` for Linux, macOS and Windows
 are attached to each release on [GitHub](https://github.com/lognd/frob/releases).
-`crunk` is only in those archives in v2, not on PyPI. To build from a checkout,
+`crunk` is on PyPI too from 0.533.0 (`pip install crunk`). To build from a checkout,
 use the toolchain pinned in `rust-toolchain.toml` and run
 `cargo build --release -p frob-cli`; the binary is `target/release/frob`.
 
