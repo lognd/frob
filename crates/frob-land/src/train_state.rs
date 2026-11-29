@@ -266,6 +266,28 @@ pub struct QueueEntry {
     pub bypass: Bypass,
 }
 
+impl QueueEntry {
+    /// The verbatim text to store for a worktree path (never the `~`-folded display form).
+    // frob:ticket 01M8M95CTPP0NA4GAYKSKFXSKM
+    pub fn worktree_text(path: &Path) -> Result<String, LandError> {
+        gob_path::exact_text(path)
+            .map(str::to_owned)
+            .ok_or_else(|| LandError::Config("the worktree path is not valid Unicode".into()))
+    }
+
+    /// The worktree as a path; an entry written by an older build in `~` display form is expanded.
+    // frob:ticket 01M8M95CTPP0NA4GAYKSKFXSKM
+    pub fn worktree_path(&self) -> PathBuf {
+        gob_path::expand_home_env(&self.worktree)
+    }
+
+    /// [`Self::worktree_path`] against an explicit home.
+    // frob:ticket 01M8M95CTPP0NA4GAYKSKFXSKM
+    pub fn worktree_path_in(&self, home: &Path) -> PathBuf {
+        gob_path::expand_home(&self.worktree, Some(home))
+    }
+}
+
 /// What became of one ticket, for its enqueuer.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct TicketResult {
@@ -756,6 +778,34 @@ mod tests {
         assert_eq!(applied.no_evidence_reason, None);
         assert_eq!(applied.override_base_ci, None);
         assert_eq!(applied.wait_secs, 7, "non-bypass options stay the driver's");
+    }
+
+    // frob:ticket 01M8M95CTPP0NA4GAYKSKFXSKM
+    // frob:tests crates/frob-land/src/train_state.rs::QueueEntry.worktree_text
+    #[test]
+    fn a_worktree_under_home_is_stored_verbatim_and_old_tilde_entries_expand() {
+        let home = tempfile::tempdir().unwrap();
+        let wt = home.path().join("worktrees").join("t1");
+        let text = QueueEntry::worktree_text(&wt).unwrap();
+        assert!(!text.starts_with('~'), "stored form must not be home-folded: {text}");
+        let mk = |worktree: String| QueueEntry {
+            schema_version: SCHEMA_VERSION,
+            id: TicketId::mint(),
+            enqueued_at: 1,
+            actor: "a".into(),
+            worktree,
+            head_oid: "d".repeat(40),
+            rules: None,
+            bypass: Bypass::default(),
+        };
+        let entry = mk(text);
+        let store = TrainStore::new(home.path());
+        store.enqueue(&entry).unwrap();
+        let back = store.queue().unwrap().remove(0);
+        assert_eq!(back.worktree_path_in(home.path()), wt);
+        let folded = Shown::with_home(&wt, Some(home.path())).to_string();
+        assert!(folded.starts_with("~/"));
+        assert_eq!(mk(folded).worktree_path_in(home.path()), wt);
     }
 
     // frob:ticket 01M7ATYF0JJPY1SV1VP0BGSKE1

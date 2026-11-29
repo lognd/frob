@@ -333,7 +333,7 @@ impl<'a> Driver<'a> {
             ci_reader: Some(self.ci.clone()),
             ..entry.bypass.apply(&self.opts.land)
         };
-        let begun = match begin(Path::new(&entry.worktree), &lo, self.clock) {
+        let begun = match begin(&entry.worktree_path(), &lo, self.clock) {
             Ok(b) => b,
             Err(e @ (LandError::Config(_) | LandError::Io { .. } | LandError::Refused(_))) => {
                 return Ok(Err(Unfit::Evict(format!(
@@ -997,12 +997,13 @@ fn audit_queue(site: &Site, queue: &[QueueEntry]) -> Vec<QueueDropped> {
     queue
         .iter()
         .filter_map(|e| {
-            let wt = Path::new(&e.worktree);
+            let wt = e.worktree_path();
+            let wt = wt.as_path();
             match hunk_presence::audit_merges(&site.repo, wt, &base, &e.head_oid) {
                 Ok(h) if h.is_empty() => None,
                 Ok(hunks) => Some(QueueDropped {
                     id: e.id,
-                    worktree: e.worktree.clone(),
+                    worktree: Shown::of(wt).to_string(),
                     hunks,
                 }),
                 Err(err) => {
@@ -1142,7 +1143,8 @@ pub fn enqueue(
         id,
         enqueued_at: clock.now().unix(),
         actor: pre.site.ledger.actor()?,
-        worktree: Shown::of(&pre.wt_path).to_string(),
+        // frob:ticket 01M8M95CTPP0NA4GAYKSKFXSKM
+        worktree: QueueEntry::worktree_text(&pre.wt_path)?,
         head_oid: head.to_string(),
         rules: Some(rules),
         bypass: Bypass::of(opts),

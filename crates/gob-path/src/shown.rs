@@ -73,6 +73,49 @@ pub fn forward_slashes(p: &Path) -> String {
         .replace(PathStyle::Windows.sep(), FORWARD)
 }
 
+/// Undo [`Shown`]'s home folding: text starting `~` or `~/` becomes a path under `home`.
+///
+/// Any other text is returned as is, so a stored verbatim path passes through unchanged. With no
+/// `home` a `~`-form is returned unexpanded.
+// frob:ticket 01M8M95CTPP0NA4GAYKSKFXSKM
+pub fn expand_home(text: &str, home: Option<&Path>) -> std::path::PathBuf {
+    let Some(home) = home.filter(|h| !h.as_os_str().is_empty()) else {
+        return std::path::PathBuf::from(text);
+    };
+    if text == "~" {
+        return home.to_path_buf();
+    }
+    match text.strip_prefix(HOME_PREFIX) {
+        Some(rest) => home.join(rest),
+        None => std::path::PathBuf::from(text),
+    }
+}
+
+/// [`expand_home`] against the environment's home (`HOME` or `USERPROFILE`).
+// frob:ticket 01M8M95CTPP0NA4GAYKSKFXSKM
+pub fn expand_home_env(text: &str) -> std::path::PathBuf {
+    let home = ["HOME", "USERPROFILE"].iter().find_map(std::env::var_os);
+    expand_home(text, home.as_deref().map(Path::new))
+}
+
+#[cfg(test)]
+mod expand_tests {
+    use super::*;
+
+    // frob:tests crates/gob-path/src/shown.rs::expand_home
+    #[test]
+    fn expand_home_inverts_shown_and_passes_verbatim_through() {
+        let home = Path::new("fakehome");
+        let p = home.join("wt").join("a");
+        let shown = Shown::with_home(&p, Some(home));
+        assert!(shown.as_str().starts_with("~/"));
+        assert_eq!(expand_home(shown.as_str(), Some(home)), p);
+        assert_eq!(expand_home("~", Some(home)), home);
+        assert_eq!(expand_home("other/x", Some(home)), Path::new("other/x"));
+        assert_eq!(expand_home("~/x", None), Path::new("~/x"));
+    }
+}
+
 impl std::fmt::Display for Shown {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(&self.0)
