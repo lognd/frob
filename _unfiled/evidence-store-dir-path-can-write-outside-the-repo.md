@@ -4,9 +4,10 @@ title = "Evidence store dir: path can write outside the repo"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-11-29T18:30:33Z"
-updated = "2026-11-29T18:30:33Z"
+updated = "2026-11-29T19:03:22Z"
 labels = ["no-story"]
 +++
 
