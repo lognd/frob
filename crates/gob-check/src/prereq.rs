@@ -122,7 +122,7 @@ fn run_one(
         requires: Vec::new(),
         ..stage.clone()
     };
-    let pack = vet_message(root, &step, trust).inspect_err(|_| {
+    let pack = vet_message(root, &step, stage, trust).inspect_err(|_| {
         tracing::warn!(stage = %stage.name, line, "prerequisite could not be vetted");
     })?;
     tracing::info!(stage = %stage.name, line, "prerequisite running");

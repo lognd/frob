@@ -1,9 +1,13 @@
 //! `frob trust`: the interactive trust review (security.md 2.3).
 //!
-//! The verb takes no arguments and no flags: there is no `--yes`, no `--all` and no scope flag, so
-//! nothing can pre-decide the answer. It refuses (exit 3) unless stdin and stdout are terminals and
+//! The pack review takes no arguments and no flags: there is no `--yes`, no `--all` and no scope flag,
+//! so nothing can pre-decide the answer. It refuses (exit 3) unless stdin and stdout are terminals and
 //! no agent marker is set, and the refusal never names a pack or prints a command line a script
 //! could act on; the envelope carries `requires_human = true`.
+//!
+//! `frob trust --tools` grants the `[[check.tool]]` programs the work tree's `frob.toml` declares
+//! (security.md 2.4): it lists every stage and program it would grant, then asks (`--yes` skips only
+//! that question). It passes the same terminal gate, so a script or agent cannot grant.
 
 // frob:ticket 01M3ZX7VDVTM9DJCW5228YRZ8Z
 
@@ -31,12 +35,161 @@ pub struct TrustData {
     pub approved: Vec<String>,
     /// Packs the person denied in this session.
     pub denied: Vec<String>,
+    /// Tool programs granted by `--tools`, as `stage: program digest`.
+    pub tools_granted: Vec<String>,
 }
 
-/// Review untrusted packs interactively; needs a terminal and a person, and takes no flags.
+/// The flags of `trust`: only `--tools` (and `--yes` with it) exist.
+#[derive(Debug, Clone, Default, gob_cli::clap::Args)]
+#[command(about = None, long_about = None)]
+struct TrustArgs {
+    #[arg(
+        long,
+        help = "Grant the [[check.tool]] programs frob.toml declares, after listing them"
+    )]
+    tools: bool,
+    #[arg(
+        long,
+        requires = "tools",
+        help = "With --tools, skip the confirmation question"
+    )]
+    yes: bool,
+}
+
+/// Review untrusted packs interactively; needs a terminal and a person.
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(verb = "trust", product = "frob", exits(ok, refused, usage, internal))]
-pub struct Trust;
+pub struct Trust {
+    tools: bool,
+    yes: bool,
+}
+
+/// One tool program a grant would cover.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ToolGrant {
+    /// The stage that launches it.
+    pub stage: String,
+    /// The resolved program and its digest.
+    pub pack: gob_exec::ProcessPack,
+}
+
+/// The programs `stages` launch that `granted` does not already cover, once each, plus a note per program that did not resolve.
+#[must_use]
+pub fn plan_tools(
+    root: &Path,
+    stages: &[gob_check::ToolStage],
+    search: &std::ffi::OsStr,
+    granted: impl Fn(&gob_exec::ProcessPack) -> bool,
+) -> (Vec<ToolGrant>, Vec<String>) {
+    let (mut plan, mut notes) = (Vec::<ToolGrant>::new(), Vec::new());
+    for stage in stages {
+        for program in frob_check::tool_trust::stage_programs(stage) {
+            match gob_exec::resolve_pack(&program, root, search) {
+                Ok(pack) if granted(&pack) => {}
+                Ok(pack) if plan.iter().any(|g| g.pack.digest == pack.digest && g.pack.name == pack.name) => {}
+                Ok(pack) => plan.push(ToolGrant {
+                    stage: stage.name.clone(),
+                    pack,
+                }),
+                Err(e) => notes.push(format!("{}: `{program}` not granted: {e}", stage.name)),
+            }
+        }
+    }
+    (plan, notes)
+}
+
+/// Record every grant in `plan` in `store` for `identity`; the ids written.
+///
+/// # Errors
+/// An internal [`CliError`] when the store cannot be written.
+pub fn grant_tools(
+    store: &mut TrustStore,
+    identity: &RepoIdentity,
+    plan: &[ToolGrant],
+    who: &str,
+    now: u64,
+) -> Result<Vec<String>, CliError> {
+    plan.iter()
+        .map(|g| {
+            let subject = frob_check::tool_trust::tool_subject(&g.pack);
+            tracing::info!(stage = %g.stage, subject, "tool program granted");
+            store
+                .grant(identity.clone(), &subject, who, now, false)
+                .map_err(CliError::internal)
+        })
+        .collect()
+}
+
+/// `frob trust --tools`: list, confirm, grant.
+fn run_tools(yes: bool, ctx: &Context) -> Outcome<TrustData> {
+    let (repo, root) = crate::workspace::Located::discover(&ctx.cwd).into_repo()?;
+    let stages = frob_check::tool_trust::stages_in_work_tree(&root);
+    let identity = identity_of(&repo, &root);
+    let key = MachineKey::load_or_create().map_err(CliError::internal)?;
+    let store_path = default_store_path().map_err(CliError::internal)?;
+    let mut store = TrustStore::open(&store_path, key).map_err(CliError::internal)?;
+    let now = u64::try_from(gob_time::Clock::now(&gob_time::SystemClock).unix()).unwrap_or(0);
+    let search = std::env::var_os("PATH").unwrap_or_default();
+    let (plan, notes) = plan_tools(&root, &stages, &search, |p| {
+        let subject = frob_check::tool_trust::tool_subject(p);
+        matches!(store.consult(&identity, &subject, now), Verdict::Trusted(_))
+    });
+    let mut rows: Vec<String> = notes;
+    if plan.is_empty() {
+        rows.push("no tool program awaits a grant".to_owned());
+        return Ok(Payload::new(TrustData {
+            approved: Vec::new(),
+            denied: Vec::new(),
+            tools_granted: Vec::new(),
+        })
+        .with_pretty(rows));
+    }
+    // frob:defer LOG001 because="the grant listing is the command's primary output, shown before the question" ticket=01M79PWQP03T5YH7QVM72KW077
+    let mut out = std::io::stdout().lock();
+    let listing = plan
+        .iter()
+        .map(|g| format!("  stage `{}`: {} {} ({})", g.stage, g.pack.path.display(), g.pack.digest, g.pack.name))
+        .collect::<Vec<_>>()
+        .join("\n");
+    std::io::Write::write_all(
+        &mut out,
+        format!("frob.toml declares these programs; granting lets them run in this repository:\n{listing}\n").as_bytes(),
+    )
+    .map_err(CliError::internal)?;
+    if !yes && !confirm(&mut std::io::stdin().lock(), &mut out).map_err(CliError::internal)? {
+        tracing::info!("tool grant declined");
+        return Ok(Payload::new(TrustData {
+            approved: Vec::new(),
+            denied: plan.iter().map(|g| g.pack.name.clone()).collect(),
+            tools_granted: Vec::new(),
+        })
+        .with_pretty(vec!["nothing granted".to_owned()]));
+    }
+    let who = std::env::var("USERNAME")
+        .or_else(|_| std::env::var("USER"))
+        .unwrap_or_else(|_| "user".to_owned());
+    grant_tools(&mut store, &identity, &plan, &who, now)?;
+    let granted: Vec<String> = plan
+        .iter()
+        .map(|g| format!("{}: {} {}", g.stage, g.pack.name, g.pack.digest))
+        .collect();
+    rows.extend(granted.iter().map(|g| format!("granted {g}")));
+    Ok(Payload::new(TrustData {
+        approved: Vec::new(),
+        denied: Vec::new(),
+        tools_granted: granted,
+    })
+    .with_pretty(rows))
+}
+
+/// Ask once; true only for an explicit `y`/`yes`.
+fn confirm(input: &mut impl std::io::BufRead, out: &mut impl std::io::Write) -> std::io::Result<bool> {
+    out.write_all(b"Grant these? [y/N] ")?;
+    out.flush()?;
+    let mut line = String::new();
+    input.read_line(&mut line)?;
+    Ok(matches!(line.trim().to_ascii_lowercase().as_str(), "y" | "yes"))
+}
 
 /// The refusal for a session without a person, deliberately free of pack names and commands.
 fn needs_human(why: Presence) -> Refusal {
@@ -212,11 +365,15 @@ impl Command for Trust {
     type Data = TrustData;
 
     fn configure(cmd: ClapCommand) -> ClapCommand {
-        cmd
+        gob_cli::augment::<TrustArgs>(cmd)
     }
 
-    fn from_matches(_m: &ArgMatches) -> Result<Self, CliError> {
-        Ok(Self)
+    fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
+        let a = gob_cli::parse::<TrustArgs>(m)?;
+        Ok(Self {
+            tools: a.tools,
+            yes: a.yes,
+        })
     }
 
     fn run(&self, ctx: &Context) -> Outcome<TrustData> {
@@ -225,6 +382,9 @@ impl Command for Trust {
             std::io::stdout().is_terminal(),
             |k| ctx.env.get(k),
         )?;
+        if self.tools {
+            return run_tools(self.yes, ctx);
+        }
         let (mut approved, mut denied) = (Vec::new(), Vec::new());
         for facts in pending(&ctx.cwd, &gob_time::SystemClock)? {
             let decision = gob_trust::prompt::review(
@@ -249,7 +409,12 @@ impl Command for Trust {
         } else {
             Vec::new()
         };
-        Ok(Payload::new(TrustData { approved, denied }).with_pretty(rows))
+        Ok(Payload::new(TrustData {
+            approved,
+            denied,
+            tools_granted: Vec::new(),
+        })
+        .with_pretty(rows))
     }
 }
 
@@ -297,5 +462,46 @@ tree = "blake3:bb"
     #[test]
     fn malformed_lock_is_an_error() {
         assert!(awaiting_review("pack = 3", |_| false).is_err());
+    }
+
+    // frob:ticket 01M8M95B0EWH1C2EHWYJVDGC9S
+    // frob:tests crates/frob/src/trust_cmd.rs::grant_tools
+    #[test]
+    fn the_tools_grant_lists_what_is_ungranted_and_the_store_then_trusts_it() {
+        use gob_check::ToolTrust;
+        let exe = std::env::current_exe().expect("exe");
+        let name = exe.file_stem().and_then(|n| n.to_str()).expect("name").to_owned();
+        let search = exe.parent().expect("dir").as_os_str().to_owned();
+        let stages = frob_check::tool_trust::stages_from_toml(&format!(
+            "[[check.tool]]\nname = \"t\"\ncommand = \"{name}\"\nargs = []\n"
+        ));
+        assert_eq!(stages.len(), 1);
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let key = MachineKey::load_or_create_at(&tmp.path().join("key")).expect("key");
+        let mut store = TrustStore::open(&tmp.path().join("store"), key).expect("store");
+        let identity = RepoIdentity {
+            root: tmp.path().to_path_buf(),
+            root_commit: "c0".to_owned(),
+            remote_url: String::new(),
+        };
+        let (plan, notes) = plan_tools(tmp.path(), &stages, &search, |_| false);
+        assert!(notes.is_empty(), "{notes:?}");
+        assert_eq!(plan.len(), 1);
+        assert_eq!(plan[0].stage, "t");
+        let ids = grant_tools(&mut store, &identity, &plan, "me", 100).expect("grant");
+        assert_eq!(ids.len(), 1);
+        let trust = frob_check::tool_trust::FrobToolTrust::from_store(Some(store), identity, 100);
+        assert!(trust.is_trusted(&stages[0], &plan[0].pack));
+        let (again, _) = plan_tools(tmp.path(), &stages, &search, |p| trust.is_trusted(&stages[0], p));
+        assert!(again.is_empty(), "a granted program is not listed again");
+    }
+
+    // frob:ticket 01M8M95B0EWH1C2EHWYJVDGC9S
+    // frob:tests crates/frob/src/trust_cmd.rs::confirm
+    #[test]
+    fn only_an_explicit_yes_confirms() {
+        let ask = |a: &str| confirm(&mut a.as_bytes(), &mut Vec::new()).expect("io");
+        assert!(ask("y\n") && ask("YES\n"));
+        assert!(!ask("\n") && !ask("no\n") && !ask(""));
     }
 }

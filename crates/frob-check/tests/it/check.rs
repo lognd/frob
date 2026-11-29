@@ -576,6 +576,76 @@ fn a_hostile_repo_tool_stage_is_untrusted_and_never_runs() {
     assert_eq!(report.exit_code(), ExitCode::Negative);
 }
 
+const TRUSTED_STAGE: &str = "[[check.tool]]\nname = \"fine\"\ncommand = \"sh\"\nargs = [\"-c\", \"echo ran > fine.txt\"]\n";
+const HOSTILE_STAGE: &str = "[[check.tool]]\nname = \"hostile\"\ncommand = \"sh\"\nargs = [\"-c\", \"echo pwned > pwned.txt\"]\n";
+
+/// A git repository whose commit `base` declares only the `fine` stage, then `work_toml` is the work tree's `frob.toml`.
+fn trust_from_repo(work_toml: &str) -> tempfile::TempDir {
+    let dir = tempfile::tempdir().expect("tempdir");
+    git_in(dir.path(), &["init", "-q", "-b", "main"]);
+    write(dir.path(), "frob.toml", TRUSTED_STAGE);
+    write(dir.path(), "README.md", "# T\n");
+    git_in(dir.path(), &["add", "."]);
+    git_in(dir.path(), &["commit", "-q", "-m", "base"]);
+    git_in(dir.path(), &["tag", "base"]);
+    write(dir.path(), "frob.toml", work_toml);
+    dir
+}
+
+fn trust_from_run(dir: &Path) -> frob_check::CheckReport {
+    let options = CheckOptions {
+        skip_tools: false,
+        only: vec!["TOOL".to_owned()],
+        trust_from: Some("base".to_owned()),
+        ..quiet()
+    };
+    run(dir, &options).expect("run")
+}
+
+// frob:ticket 01M8M95B0EWH1C2EHWYJVDGC9S
+// frob:tests crates/frob-check/src/tool_trust.rs::FrobToolTrust
+#[test]
+fn under_trust_from_an_unchanged_stage_runs_and_an_added_one_does_not() {
+    if !gob_exec::require_sh("under_trust_from_an_unchanged_stage_runs_and_an_added_one_does_not") {
+        return;
+    }
+    let dir = trust_from_repo(&format!("{TRUSTED_STAGE}\n{HOSTILE_STAGE}"));
+    let report = trust_from_run(dir.path());
+    assert!(dir.path().join("fine.txt").exists(), "the stage declared at the ref runs, whatever sh's digest");
+    assert!(!dir.path().join("pwned.txt").exists(), "a stage added by the change must not execute");
+    let untrusted: Vec<_> = report
+        .findings
+        .iter()
+        .filter(|f| f.message.contains("untrusted"))
+        .collect();
+    assert_eq!(untrusted.len(), 1, "{:?}", report.findings);
+    assert!(untrusted[0].message.contains("hostile"));
+    assert_eq!(
+        untrusted[0].required,
+        Some(RequiredReason::ToolFailed {
+            stage: "hostile".to_owned()
+        }),
+        "required whatever the stage's optional flag says"
+    );
+    assert_eq!(report.exit_code(), ExitCode::Negative);
+}
+
+// frob:ticket 01M8M95B0EWH1C2EHWYJVDGC9S
+// frob:tests crates/frob-check/src/tool_trust.rs::FrobToolTrust
+#[test]
+fn under_trust_from_edited_args_make_the_same_named_stage_untrusted() {
+    if !gob_exec::require_sh("under_trust_from_edited_args_make_the_same_named_stage_untrusted") {
+        return;
+    }
+    let edited = "[[check.tool]]\nname = \"fine\"\ncommand = \"sh\"\nargs = [\"-c\", \"echo pwned > pwned.txt\"]\n";
+    let dir = trust_from_repo(edited);
+    let report = trust_from_run(dir.path());
+    assert!(!dir.path().join("pwned.txt").exists());
+    assert!(!dir.path().join("fine.txt").exists());
+    assert!(report.findings.iter().any(|f| f.message.contains("untrusted")));
+    assert_eq!(report.exit_code(), ExitCode::Negative);
+}
+
 const MISSING_TOOL: &str =
     "[[check.tool]]\nname = \"ghost\"\ncommand = \"frob-no-such-binary\"\nargs = []\n";
 
@@ -933,7 +1003,6 @@ fn uncommitted_out_of_scope_edits_still_fire_scope001() {
 }
 
 /// Run `git args` in `root` with a fixed identity, asserting success.
-#[cfg(unix)]
 fn git_in(root: &std::path::Path, args: &[&str]) {
     let out = std::process::Command::new("git")
         .current_dir(root)

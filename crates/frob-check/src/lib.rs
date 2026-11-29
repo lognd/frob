@@ -160,18 +160,13 @@ pub fn run_with_cone(
 }
 
 // frob:ticket 01M8M95B0EWH1C2EHWYJVDGC9S
-/// The trust source of this run's `[[check.tool]]` programs: the `--trust-from` lock when given, else the user store.
+/// The trust source of this run's `[[check.tool]]` programs: the stages declared at the `--trust-from` ref when given, else the user store.
 ///
-/// A lock that cannot be read trusts nothing (the failure is reported by the trust-from check itself).
+/// A `frob.toml` that cannot be read at the ref trusts nothing.
 fn tool_trust_for(root: &Path, opts: &CheckOptions) -> tool_trust::FrobToolTrust {
     if let Some(base_ref) = opts.trust_from.as_deref() {
-        let lock = gob_git::Repo::discover(root)
-            .ok()
-            .and_then(|repo| {
-                gob_check::trust_from::load(&repo, base_ref, options::TRUST_LOCK_PATH).ok()
-            })
-            .unwrap_or_default();
-        return tool_trust::FrobToolTrust::from_base_ref(root, lock);
+        let declared = tool_trust::stages_at(root, base_ref);
+        return tool_trust::FrobToolTrust::from_base_ref(root, &declared);
     }
     let now = opts
         .clock

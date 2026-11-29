@@ -193,9 +193,7 @@ any sandbox, so they enter the same trust model:
   or a shell string.
 - The program is resolved at trust time to an absolute path outside the
   work tree (a `$PATH` entry inside the work tree is refused) and its
-  digest recorded in the lock of the product that declares the stage
-  (`frob.lock` for `frob.toml` stages, `grimble.lock` for
-  `grimble.toml`); a different binary is untrusted.
+  digest is what the local trust store keys a grant on; a different binary is untrusted locally.
 - It runs with a scrubbed environment, `GIT_CONFIG_NOSYSTEM=1`, no `-c`
   passthrough, stdin closed.
 - **Honest classes** (TUX-04). Programs known to execute work-tree
@@ -223,14 +221,31 @@ any sandbox, so they enter the same trust model:
   digest is recorded as `blake3:<hex>`. `Runner::run_pack` re-verifies the
   digest, refuses `git -c`, scrubs the environment to `PACK_ENV`, sets
   `GIT_CONFIG_NOSYSTEM=1` and closes stdin. The `ToolTrust` trait
-  (`RunOptions.tool_trust`) decides trust and names the trust command;
-  with none set the legacy by-name path remains until the repo trust
-  wiring lands.
-- Until trusted (store or base ref), the stage is Unresolved
-  `untrusted` with the trust command, exactly like a WASM pack. This
-  includes this repository's own stages (`cargo dev gen --check` and the
-  like): a maintainer runs `frob trust --follow origin/experimental`
-  once (owner decision, section 5).
+  (`RunOptions.tool_trust`) is asked about the stage as declared in
+  `frob.toml` (a stage's `requires` lines are asked under that stage) and
+  the resolved program, and names what the user does to trust it. With no
+  `ToolTrust` set (embedders only) the legacy by-name path remains; `frob
+  check` always sets one unless `skip_tools`.
+- **Who vouches, by mode.** Under `--trust-from REF` a stage is trusted
+  iff an identical stage (the parsed struct: name, command, args, parser,
+  env, inputs, timeout and the rest) is declared in `frob.toml` at `REF`,
+  read from git objects, never the work tree. The binary digest and the
+  pack lock are not consulted and the user store is not read, so the
+  repository's own unchanged stages (`cargo fmt`, `clippy`) run on every
+  machine and in CI, while a pull request that adds or edits a stage is
+  untrusted and its program never starts. Without `--trust-from` the
+  program must be granted in the user trust store at its digest by
+  `frob trust --tools`, which lists every stage and program it would
+  grant, asks once (`--yes` skips only the question) and refuses off a
+  terminal or under an agent marker like the pack review. A stage
+  unchanged against the remote default branch is not trusted locally
+  without that grant: the grant stays explicit.
+- **The untrusted result is loud.** It is an Unresolved finding
+  (`RequiredReason::ToolFailed`, the stage named, the exact command
+  `frob trust --tools` or the `--trust-from` remedy in its text) shown in
+  text and JSON output. gob-check classifies a tool failure as required
+  whatever the stage's `optional` flag says, so the run exits non-zero
+  (negative): an untrusted stage can never be skipped silently.
 
 ### 2.5 The sandbox worker and the effect broker (I5, I6, I10, I11)
 

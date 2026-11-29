@@ -37,12 +37,14 @@ pub trait ToolMemo: std::fmt::Debug + Send + Sync {
 
 /// Decides whether a resolved tool program may run (docs/design/shared/security.md section 2.4, I11).
 ///
-/// The implementor owns the trust store or base-ref lock lookup; this crate only asks.
+/// The implementor owns the trust store or base-ref lookup; this crate only asks. `stage` is the stage as
+/// declared in `frob.toml` (a prerequisite or fix command of a stage is asked about under that stage), so
+/// an implementor can trust a declaration, a binary, or both.
 pub trait ToolTrust: std::fmt::Debug + Send + Sync {
-    /// True when the binary at `pack.path` with `pack.digest` is trusted for this repository.
-    fn is_trusted(&self, pack: &ProcessPack) -> bool;
-    /// The command a user runs to trust `pack`, named in the remedy of an untrusted stage.
-    fn trust_command(&self, pack: &ProcessPack) -> String;
+    /// True when `stage` may run the binary at `pack.path` with `pack.digest` in this repository.
+    fn is_trusted(&self, stage: &ToolStage, pack: &ProcessPack) -> bool;
+    /// What a user does to trust `stage`, as a sentence fragment naming the exact command; shown in the untrusted finding.
+    fn trust_command(&self, stage: &ToolStage, pack: &ProcessPack) -> String;
 }
 
 /// Bumped when the key recipe or the payload shape changes, so old records never match.
@@ -313,16 +315,18 @@ pub(crate) fn launch(
 fn vet(
     root: &Path,
     stage: &ToolStage,
+    declared: &ToolStage,
     trust: Option<&dyn ToolTrust>,
 ) -> Result<Option<ProcessPack>, StageResult> {
     let search = std::env::var_os("PATH").unwrap_or_default();
-    vet_on(root, stage, trust, &search)
+    vet_on(root, stage, declared, trust, &search)
 }
 
 /// [`vet`] against an explicit `PATH` list.
 fn vet_on(
     root: &Path,
     stage: &ToolStage,
+    declared: &ToolStage,
     trust: Option<&dyn ToolTrust>,
     search: &std::ffi::OsStr,
 ) -> Result<Option<ProcessPack>, StageResult> {
@@ -330,19 +334,19 @@ fn vet_on(
         return Ok(None);
     };
     match resolve_pack(&stage.command, root, search) {
-        Ok(pack) if trust.is_trusted(&pack) => {
+        Ok(pack) if trust.is_trusted(declared, &pack) => {
             tracing::debug!(stage = %stage.name, path = %pack.path.display(), "tool program trusted");
             Ok(Some(pack))
         }
         Ok(pack) => {
             tracing::warn!(stage = %stage.name, path = %pack.path.display(), digest = %pack.digest, "tool program untrusted; not run");
             Err(StageResult::Untrusted(format!(
-                "tool stage `{}` ({}) is untrusted: {} {} was not run; run `{}` to trust it",
+                "tool stage `{}` ({}) is untrusted: {} {} was not run; {}",
                 stage.name,
                 stage.command,
                 pack.path.display(),
                 pack.digest,
-                trust.trust_command(&pack)
+                trust.trust_command(declared, &pack)
             )))
         }
         Err(err @ ExecError::NotFound { .. }) => {
@@ -867,7 +871,7 @@ fn execute(
     prereqs: &Prereqs,
     offload: bool,
 ) -> StageResult {
-    let pack = match vet(root, stage, trust) {
+    let pack = match vet(root, stage, stage, trust) {
         Ok(pack) => pack,
         Err(result) => return result,
     };
@@ -1012,9 +1016,10 @@ fn run_stage_output(
 pub(crate) fn vet_message(
     root: &Path,
     stage: &ToolStage,
+    declared: &ToolStage,
     trust: Option<&dyn ToolTrust>,
 ) -> Result<Option<ProcessPack>, String> {
-    vet(root, stage, trust).map_err(|result| match result {
+    vet(root, stage, declared, trust).map_err(|result| match result {
         StageResult::Missing(m)
         | StageResult::Untrusted(m)
         | StageResult::Failed(m)
@@ -1032,7 +1037,7 @@ pub(crate) fn run_fix(
     trust: Option<&dyn ToolTrust>,
     args: &[String],
 ) -> Result<(), String> {
-    let pack = vet_message(root, stage, trust)?;
+    let pack = vet_message(root, stage, stage, trust)?;
     let runner = Runner::new(Limits::default()).allow_tools([stage.command.clone()]);
     match launch(&runner, root, stage, pack.as_ref(), args.to_vec()) {
         Ok(o) if o.status == Outcome::Exited(0) => {
@@ -1533,11 +1538,11 @@ mod tests {
 
     #[cfg(unix)]
     impl ToolTrust for Digests {
-        fn is_trusted(&self, pack: &ProcessPack) -> bool {
+        fn is_trusted(&self, _stage: &ToolStage, pack: &ProcessPack) -> bool {
             self.0.contains(&pack.digest)
         }
-        fn trust_command(&self, pack: &ProcessPack) -> String {
-            format!("frob trust --tool {}", pack.name)
+        fn trust_command(&self, _stage: &ToolStage, pack: &ProcessPack) -> String {
+            format!("run `frob trust --tool {}`", pack.name)
         }
     }
 
@@ -1568,7 +1573,7 @@ mod tests {
         let trust = Digests(Vec::new());
         let search = root.path().join("bin");
         let Err(StageResult::Untrusted(msg)) =
-            vet_on(root.path(), &stage, Some(&trust), search.as_os_str())
+            vet_on(root.path(), &stage, &stage, Some(&trust), search.as_os_str())
         else {
             panic!("expected a refusal");
         };
@@ -1587,6 +1592,7 @@ mod tests {
         let untrusted = Digests(Vec::new());
         let Err(result) = vet_on(
             root.path(),
+            &stage,
             &stage,
             Some(&untrusted),
             out.path().as_os_str(),
@@ -1609,12 +1615,12 @@ mod tests {
         let pack = resolve_pack("tool", root.path(), out.path().as_os_str()).expect("pack");
         let trusted = Digests(vec![pack.digest.clone()]);
         assert!(matches!(
-            vet_on(root.path(), &stage, Some(&trusted), out.path().as_os_str()),
+            vet_on(root.path(), &stage, &stage, Some(&trusted), out.path().as_os_str()),
             Ok(Some(_))
         ));
         script(out.path(), "tool", "#!/bin/sh\necho swapped\n");
         assert!(matches!(
-            vet_on(root.path(), &stage, Some(&trusted), out.path().as_os_str()),
+            vet_on(root.path(), &stage, &stage, Some(&trusted), out.path().as_os_str()),
             Err(StageResult::Untrusted(_))
         ));
     }

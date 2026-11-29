@@ -153,3 +153,34 @@ fn read_only_check_leaves_a_fixable_tree_untouched_while_fix_rewrites_it() {
     assert_ne!(std::fs::read_to_string(&file).expect("read"), before);
     assert!(porcelain(dir.path()).contains("lib.rs"));
 }
+
+// frob:ticket 01M8M95B0EWH1C2EHWYJVDGC9S
+// frob:tests crates/frob-check/src/tool_trust.rs::FrobToolTrust
+#[test]
+fn an_untrusted_tool_stage_is_a_loud_required_finding_in_text_output() {
+    if !gob_exec::require_sh("an_untrusted_tool_stage_is_a_loud_required_finding_in_text_output") {
+        return;
+    }
+    let fine = "[[check.tool]]\nname = \"fine\"\ncommand = \"sh\"\nargs = [\"-c\", \"echo ran > fine.txt\"]\n";
+    let hostile = "[[check.tool]]\nname = \"hostile\"\ncommand = \"sh\"\nargs = [\"-c\", \"echo pwned > pwned.txt\"]\noptional = true\n";
+    let dir = common::git_repo();
+    std::fs::write(dir.path().join("frob.toml"), fine).expect("frob.toml");
+    common::commit_all(dir.path());
+    let tag = std::process::Command::new("git")
+        .args(["tag", "base"])
+        .current_dir(dir.path())
+        .status()
+        .expect("git tag");
+    assert!(tag.success());
+    std::fs::write(dir.path().join("frob.toml"), format!("{fine}\n{hostile}")).expect("frob.toml");
+    let out = frob(
+        dir.path(),
+        &["check", "--trust-from", "base", "--only", "TOOL"],
+    );
+    let text = String::from_utf8_lossy(&out.stdout).into_owned();
+    assert!(text.contains("untrusted"), "visible in text output: {text}");
+    assert!(text.contains("hostile"), "{text}");
+    assert!(dir.path().join("fine.txt").exists(), "the stage unchanged at the ref ran: {text}");
+    assert!(!dir.path().join("pwned.txt").exists(), "the added stage never ran");
+    assert_ne!(code(&out), 0, "required even for an optional stage: {text}");
+}
