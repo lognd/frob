@@ -245,7 +245,7 @@ fn solve_scene_an_explicit_input_size_beats_the_intrinsic_one() {
 #[test]
 fn solve_scene_checkbox_radio_and_hidden_controls_have_their_own_sizes() {
     let s = solve(
-        r#"<div data-id="r"><input data-id="c" type="checkbox"></input><input data-id="o" type="radio"></input><input data-id="h" type="hidden"></input></div>"#,
+        r#"<div data-id="r" style="display:flex;flex-direction:row;align-items:flex-start"><input data-id="c" type="checkbox"></input><input data-id="o" type="radio"></input><input data-id="h" type="hidden"></input></div>"#,
     )
     .unwrap();
     for id in ["c", "o"] {

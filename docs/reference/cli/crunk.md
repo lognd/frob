@@ -13,7 +13,7 @@
 | `diff` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List the tokens added, removed or changed in another spec. |
 | `doctor` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Report the crunk version, the repository root and the state of crunk.toml. |
 | `edit` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Apply an id-addressed JSON Patch to a screen, component or content file. |
-| `explain` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Explain a token (value, group, where defined, every use site and utilities) or a rule id with a tell list (each tell's date and source). |
+| `explain` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Explain a rule id (its documentation page, plus each tell's date and source when it has a tell list) or, when the argument is not a rule id, a token (value, group, where defined, every use site and utilities). |
 | `export csharp` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Print the C# constants export, or write it to `--out`. |
 | `export css` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Print the CSS custom-property export, or write it to `--out`. |
 | `export dtcg` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Print the stored DTCG document, or write it to `--out`. |
@@ -38,6 +38,7 @@
 | `render` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Solve the scenes of the selected cells and write their layout-solve JSON. |
 | `review` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List the screen states that need a human review and what changed since the last ack. |
 | `rule catalog` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List the std pack rules that `[packs]` in crunk.toml switches on. |
+| `rule show` | yes | no | 0 ok, 2 usage, 4 internal | Print the documentation page of one rule. |
 | `snapshot` | no | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Compare solved layouts with the committed baselines, or rewrite them with `--update`. |
 | `stamp` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Record the content hash of every locked screen (or the named ones). |
 | `status` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Report a screen's handoff standing, or hand it off with `ready`. |

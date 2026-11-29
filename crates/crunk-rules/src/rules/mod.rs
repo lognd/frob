@@ -489,7 +489,6 @@ where
     slop027::Slop027: gob_rules::Measured<P>,
     slop028::Slop028: gob_rules::Measured<P>,
     slop029::Slop029: gob_rules::Measured<P>,
-    slop040::Slop040: gob_rules::RepoRule<P>,
 {
     #[allow(clippy::vec_init_then_push, reason = "generated: one push per rule")]
     fn push_all(rules: &mut Vec<gob_rules::BoundRule<P>>) {
@@ -533,7 +532,6 @@ where
         rules.push(gob_rules::BoundRule::measured(slop027::Slop027));
         rules.push(gob_rules::BoundRule::measured(slop028::Slop028));
         rules.push(gob_rules::BoundRule::measured(slop029::Slop029));
-        rules.push(gob_rules::BoundRule::repo(slop040::Slop040));
     }
 }
 
@@ -542,6 +540,7 @@ pub struct Part2;
 
 impl<P: ?Sized + 'static> BindPart<P> for Part2
 where
+    slop040::Slop040: gob_rules::RepoRule<P>,
     slop060::Slop060: gob_rules::RepoRule<P>,
     space001::Space001: gob_rules::Measured<P>,
     spec001::Spec001: gob_rules::Measured<P>,
@@ -574,6 +573,7 @@ where
 {
     #[allow(clippy::vec_init_then_push, reason = "generated: one push per rule")]
     fn push_all(rules: &mut Vec<gob_rules::BoundRule<P>>) {
+        rules.push(gob_rules::BoundRule::repo(slop040::Slop040));
         rules.push(gob_rules::BoundRule::repo(slop060::Slop060));
         rules.push(gob_rules::BoundRule::measured(space001::Space001));
         rules.push(gob_rules::BoundRule::measured(spec001::Spec001));

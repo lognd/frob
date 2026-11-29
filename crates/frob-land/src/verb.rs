@@ -195,6 +195,7 @@ impl Command for Land {
                 override_base_ci,
                 prechecked: false,
                 status: a.status,
+                tool_trust: None,
             },
         })
     }

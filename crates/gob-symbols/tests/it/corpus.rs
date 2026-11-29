@@ -190,7 +190,7 @@ fn markdown_corpus_covers_every_claimed_operator() {
 }
 
 #[test]
-fn rust_depth_limit_collapses_into_opaque_and_keeps_calls() {
+fn rust_input_nested_past_the_parse_cap_is_reported_failed_not_walked() {
     let depth = RustAdapter::MAX_DEPTH + 40;
     let mut src = String::from("fn deep() { ");
     for _ in 0..depth {
@@ -202,21 +202,16 @@ fn rust_depth_limit_collapses_into_opaque_and_keeps_calls() {
     }
     src.push_str(" }\nfn callee() {}\n");
     let folded = fold_file(&entry("d.rs", &src), &src).expect("fold");
-    let opaque = folded
-        .term
-        .ids()
-        .filter(|&n| folded.term.operator(n).is_opaque())
-        .count();
-    assert_eq!(opaque, 1, "one subtree collapses at the depth limit");
-    let g = SymbolGraph::from_files(vec![folded.file]);
+    // frob:ticket 01M8M9DVHTDQD0HC9G0BRDQX4J
+    // Input nested past the parse cap is refused before any walk, and reported rather than lost.
+    assert!(folded.file.degraded, "the file is reported as degraded");
     assert!(
-        g.reach(
-            &gob_symbols::Symref::parse("d.rs::deep").unwrap(),
-            gob_symbols::EdgeKind::Calls
-        )
-        .iter()
-        .any(|s| s.to_string() == "d.rs::callee"),
-        "calls inside a collapsed subtree still become edges"
+        matches!(
+            &folded.file.parse_status,
+            gob_symbols::ParseStatus::Failed { reason } if reason.contains("nests")
+        ),
+        "{:?}",
+        folded.file.parse_status
     );
 }
 

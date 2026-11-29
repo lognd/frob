@@ -42,19 +42,13 @@ mod tests {
     // frob:tests crates/gob-fs/src/realdir.rs::is_real_dir
     #[cfg(windows)]
     #[test]
-    fn a_junction_to_the_parent_is_not_a_real_directory() {
+    fn a_directory_link_to_the_parent_is_not_a_real_directory() {
         let dir = tempfile::tempdir().expect("tempdir");
         let link = dir.path().join("loop");
-        let made = std::process::Command::new("cmd")
-            .args(["/C", "mklink", "/J"])
-            .arg(&link)
-            .arg(dir.path())
-            .output()
-            .expect("cmd runs");
-        if !made.status.success() {
-            return; // junction creation unavailable here
+        if std::os::windows::fs::symlink_dir(dir.path(), &link).is_err() {
+            return; // creating links needs a privilege this account lacks
         }
-        assert!(link.is_dir(), "the junction does resolve to a directory");
+        assert!(link.is_dir(), "the link does resolve to a directory");
         assert!(!is_real_dir(&link));
     }
 }

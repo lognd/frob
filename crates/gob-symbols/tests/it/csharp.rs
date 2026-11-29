@@ -476,7 +476,7 @@ fn cs_files_are_claimed_by_the_csharp_adapter() {
 
 #[test]
 // frob:tests crates/gob-symbols/src/csharp.rs::CsFold.collapse
-fn deep_nesting_collapses_and_loses_no_unit_silently() {
+fn deep_nesting_past_the_parse_cap_is_reported_failed() {
     let depth = 20_040;
     let mut src = String::from("class C { void M() { ");
     src.push_str(&"{ ".repeat(depth));
@@ -485,8 +485,8 @@ fn deep_nesting_collapses_and_loses_no_unit_silently() {
     src.push_str(" } }\n");
     let f = extract("A.cs", &src);
     assert!(
-        matches!(f.parse_status, ParseStatus::Partial { .. }),
-        "a unit under the cap is reported"
+        matches!(f.parse_status, ParseStatus::Failed { .. }),
+        "nesting past the parse cap is reported failed"
     );
     let plain = format!(
         "class C {{ void M() {{ {} int x; {} }} }}\n",
@@ -495,8 +495,8 @@ fn deep_nesting_collapses_and_loses_no_unit_silently() {
     );
     let g = extract("A.cs", &plain);
     assert!(
-        g.parse_status.is_complete(),
-        "units-free depth collapses cleanly"
+        matches!(g.parse_status, ParseStatus::Failed { .. }),
+        "units-free depth past the cap is refused too"
     );
 }
 

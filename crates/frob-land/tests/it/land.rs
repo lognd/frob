@@ -259,6 +259,7 @@ impl Fixture {
     fn opts(s: &Started) -> LandOptions {
         LandOptions {
             handle: Some(s.handle.clone()),
+            tool_trust: Some(Arc::new(frob_check::tool_trust::TrustAnyTool)),
             ..LandOptions::default()
         }
     }
@@ -2513,6 +2514,7 @@ fn land_reuses_a_recorded_tool_pass_for_an_unchanged_tree_and_reruns_after_an_in
     let clock = || Arc::new(gob_time::SystemClock) as Arc<dyn gob_time::Clock>;
     let check = |s: &Started| {
         let opts = frob_check::CheckOptions {
+            tool_trust: Some(Arc::new(frob_check::tool_trust::TrustAnyTool)),
             ticket: Some(s.handle.clone()),
             skip_telemetry: true,
             ..frob_check::CheckOptions::default()
@@ -2583,6 +2585,7 @@ fn a_base_move_in_an_unrelated_crate_reuses_the_cargo_stage_pass_at_land() {
     Fixture::evidence(&s, "crates/app/src/lib.rs");
     let s_wt = gob_exec::canonical(&s.wt).expect("worktree");
     let opts = frob_check::CheckOptions {
+        tool_trust: Some(Arc::new(frob_check::tool_trust::TrustAnyTool)),
         ticket: Some(s.handle.clone()),
         skip_telemetry: true,
         ..frob_check::CheckOptions::default()

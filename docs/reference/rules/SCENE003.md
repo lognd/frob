@@ -24,7 +24,7 @@ A scene uses only the HTML tags of the scene dialect, plus capitalised component
 
 ## What it does
 
-Fires for each element whose lowercase tag is outside the dialect's tag list (`<blink>`, `<my-widget>`). Capitalised tags are component instances and pass; content inside an `svg` is skipped.
+Fires for each element whose lowercase tag is outside the dialect's tag list (`<blink>`, `<my-widget>`, `<select>`, `<table>`). The message lists the allowed tags and, for common tags, the nearest supported alternative (a `<select>` becomes a `<button>` opening a `<ul>`; a `<table>` becomes `<div>` rows with `display:grid`). Capitalised tags are component instances and pass; content inside an `svg` is skipped.
 
 ## Why it matters
 

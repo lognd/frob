@@ -86,6 +86,8 @@ pub struct LandOptions {
     pub prechecked: bool,
     /// Report the land lock's holder and stage, then stop (`--status`).
     pub status: bool,
+    /// Decides which `[[check.tool]]` stages may run; the user's trust store when absent (tests inject a grant).
+    pub tool_trust: Option<Arc<dyn frob_check::tool_trust::ToolTrust>>,
 }
 
 impl Default for LandOptions {
@@ -106,6 +108,7 @@ impl Default for LandOptions {
             override_base_ci: None,
             prechecked: false,
             status: false,
+            tool_trust: None,
         }
     }
 }

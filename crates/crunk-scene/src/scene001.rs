@@ -28,8 +28,8 @@ pub fn unsupported_properties(doc: &SceneDoc) -> Vec<Scene001> {
         .iter()
         .filter(|d| {
             !is_supported_property(&d.property)
-                && !(d.property.eq_ignore_ascii_case("background")
-                    && background_is_colour_only(&d.value))
+                && (!d.property.eq_ignore_ascii_case("background")
+                    || !background_is_colour_only(&d.value))
         })
         .map(|d| {
             tracing::debug!(property = %d.property, line = d.line, "{SCENE001}: unsupported property");

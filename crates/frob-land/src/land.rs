@@ -1303,6 +1303,7 @@ fn verify_check(
         skip_tools: ticket.is_none(),
         tool_offload: tool_offload_requested(),
         changelog_exempt: opts.no_changelog_reason.is_some(),
+        tool_trust: opts.tool_trust.clone(),
         ..CheckOptions::default()
     };
     // frob:ticket 01M4W7DAHAVC5HDWJJ5NPGXR8M

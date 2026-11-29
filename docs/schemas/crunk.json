@@ -869,6 +869,16 @@
     "lint": {
       "additionalProperties": false,
       "description": "The `[lint]` table: per-rule severities, `fix_tolerance` and `color_tolerance`.",
+      "patternProperties": {
+        "^[A-Z]+[0-9]{3}$|^[A-Z]+$": {
+          "description": "Severity override for a rule with no catalog row (`GX002`) or for a whole family (`GX`).",
+          "enum": [
+            "error",
+            "warn",
+            "off"
+          ]
+        }
+      },
       "properties": {
         "BP001": {
           "default": "error",

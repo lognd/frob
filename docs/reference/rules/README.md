@@ -528,6 +528,7 @@
 | [SCENE003](SCENE003.md) | scene-tag-unknown | error | manual | P+ | true | A scene uses only the HTML tags of the scene dialect, plus capitalised component tags. |
 | [SCENE004](SCENE004.md) | scene-at-rule-unsupported | error | manual | P+ | true | A scene stylesheet uses only `@media`. |
 | [SCENE005](SCENE005.md) | scene-document-unloadable | error | manual | P+ | true | Every scene document under `design/scenes` loads, and each scene name is used once. |
+| [SCENE006](SCENE006.md) | scene-copy-element-empty | error | manual | P+ | true | An element that names a copy key has the copy written inside it. |
 
 ## SCOPE
 

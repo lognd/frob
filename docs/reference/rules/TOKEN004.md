@@ -24,7 +24,7 @@ Every token is used. Each block is one source file in a project whose `crunk.tom
 
 ## What it does
 
-A token is used when an examined stylesheet reads it through `var(--name)` or another token aliases it. The generated tokens sheet is not a use. The rule is skipped when no token file or no stylesheet exists.
+A token is used when an examined stylesheet or a scene document (`design/scenes/*.scene.html`, in a `<style>` body or an inline `style` attribute) reads it through `var(--name)`, or another token aliases it. The generated tokens sheet is not a use. The rule is skipped when no token file or no stylesheet exists.
 
 ## Why it matters
 
@@ -63,6 +63,19 @@ ink = "#101820"
 .a { color: var(--color-ink); }
 ```
 
+### A token a scene reads is clean
+
+The scene document is the only reader of the token.
+
+```toml expect=clean file=design/tokens/brand.toml
+[color]
+ink = "#101820"
+```
+
+```html file=design/scenes/home.scene.html
+<div data-id="a" style="color: var(--color-ink)"></div>
+```
+
 ## Examples
 
 ### TOKEN004 token-unused / Examples / A token no stylesheet reads fires #1 (line 22) (fire)
@@ -82,6 +95,13 @@ ink = "#101820"
 ```
 
 ### TOKEN004 token-unused / Examples / A token read by a second file in the example is clean #3 (line 38) (clean)
+
+```toml
+[color]
+ink = "#101820"
+```
+
+### TOKEN004 token-unused / Examples / A token a scene reads is clean #4 (line 51) (clean)
 
 ```toml
 [color]

@@ -16,6 +16,7 @@
 
 use std::path::Path;
 
+pub use gob_check::ToolTrust;
 use gob_check::{CheckTable, ToolStage};
 use gob_exec::ProcessPack;
 use gob_git::Repo;

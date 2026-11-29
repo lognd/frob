@@ -116,12 +116,7 @@ mod tests {
         #[cfg(unix)]
         let made = std::os::unix::fs::symlink(dir.path(), &link).is_ok();
         #[cfg(windows)]
-        let made = std::process::Command::new("cmd")
-            .args(["/C", "mklink", "/J"])
-            .arg(&link)
-            .arg(dir.path())
-            .output()
-            .is_ok_and(|o| o.status.success());
+        let made = std::os::windows::fs::symlink_dir(dir.path(), &link).is_ok();
         if !made {
             return; // links cannot be created here
         }

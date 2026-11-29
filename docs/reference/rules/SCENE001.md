@@ -24,7 +24,7 @@ A scene is styled only with the CSS subset the scene renderer and layout solver 
 
 ## What it does
 
-Fires for each declaration in a scene document (a `<style>` body or an inline `style` attribute) whose property is outside the scene dialect. The finding names the property, the element (its `data-id`, else its tag) and the line. Custom properties (`--x`) are always allowed.
+Fires for each declaration in a scene document (a `<style>` body or an inline `style` attribute) whose property is outside the scene dialect. The finding names the property, the element (its `data-id`, else its tag) and the line. The message names the nearest supported property, or the allowed set when there is none. Custom properties (`--x`) are always allowed; `box-shadow` is paint the solver ignores for layout, and `background` is accepted when its value is one plain colour (a hex, a name or a `var()` token).
 
 ## Why it matters
 
@@ -32,7 +32,7 @@ A property the solver cannot honour would be silently approximated, and the scen
 
 ## Remedy
 
-Replace the property with a supported one, or drop it. Use longhands rather than shorthands, and no vendor prefixes.
+Replace the property with the one the message names, or drop it. Use longhands rather than shorthands (`background-color`, not `background: url(...)`), and no vendor prefixes.
 
 ## Examples
 
@@ -48,6 +48,18 @@ Replace the property with a supported one, or drop it. Use longhands rather than
 <div data-id="hero" style="display: flex; --gap: 4px"></div>
 ```
 
+### A shadow and a plain background colour are clean
+
+```html expect=clean file=design/scenes/home.scene.html
+<div data-id="hero" style="background: var(--color-paper); box-shadow: 0 1px 2px #0003"></div>
+```
+
+### A background image fires
+
+```html expect=fire file=design/scenes/home.scene.html
+<div data-id="hero" style="background: url(hero.png) center"></div>
+```
+
 ## Examples
 
 ### SCENE001 scene-property-unsupported / Examples / An unsupported property fires #1 (line 22) (fire)
@@ -60,4 +72,16 @@ Replace the property with a supported one, or drop it. Use longhands rather than
 
 ```html
 <div data-id="hero" style="display: flex; --gap: 4px"></div>
+```
+
+### SCENE001 scene-property-unsupported / Examples / A shadow and a plain background colour are clean #3 (line 34) (clean)
+
+```html
+<div data-id="hero" style="background: var(--color-paper); box-shadow: 0 1px 2px #0003"></div>
+```
+
+### SCENE001 scene-property-unsupported / Examples / A background image fires #4 (line 40) (fire)
+
+```html
+<div data-id="hero" style="background: url(hero.png) center"></div>
 ```

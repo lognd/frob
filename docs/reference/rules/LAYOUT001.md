@@ -56,6 +56,30 @@ Size the child to fit (shrink, wrap or scroll it), enlarge the parent, or waive 
 </div>
 ```
 
+### Inputs that cannot shrink below the browser default width fire
+
+A text input with no `width` is about 11.5em wide, like a browser's. Two `width:100%` columns of such inputs cannot shrink below that inside a padded card, so the row spills out of the card.
+
+```html expect=fire file=design/scenes/checkout.scene.html
+<div data-id="root" style="width:390px;height:300px">
+<div data-id="card" style="width:390px;padding:16px;display:flex;flex-direction:column">
+<div data-id="row" style="display:flex;flex-direction:row;gap:12px">
+<div data-id="exp" style="display:flex;flex-direction:column;width:100%;flex-grow:1"><label data-id="exp-l">Expiry</label><input data-id="exp-in" style="height:48px;padding-left:12px;padding-right:12px;box-sizing:border-box"></input></div>
+<div data-id="cvc" style="display:flex;flex-direction:column;width:100%;flex-grow:1"><label data-id="cvc-l">Security code</label><input data-id="cvc-in" style="height:48px;padding-left:12px;padding-right:12px;box-sizing:border-box"></input></div>
+</div></div></div>
+```
+
+### The same row with fixed-width inputs is clean
+
+```html expect=clean file=design/scenes/checkout.scene.html
+<div data-id="root" style="width:390px;height:300px">
+<div data-id="card" style="width:390px;padding:16px;display:flex;flex-direction:column">
+<div data-id="row" style="display:flex;flex-direction:row;gap:12px">
+<div data-id="exp" style="display:flex;flex-direction:column;width:100%;flex-grow:1"><label data-id="exp-l">Expiry</label><input data-id="exp-in" style="width:140px;height:48px;padding-left:12px;padding-right:12px;box-sizing:border-box"></input></div>
+<div data-id="cvc" style="display:flex;flex-direction:column;width:100%;flex-grow:1"><label data-id="cvc-l">Security code</label><input data-id="cvc-in" style="width:140px;height:48px;padding-left:12px;padding-right:12px;box-sizing:border-box"></input></div>
+</div></div></div>
+```
+
 ## Examples
 
 ### LAYOUT001 child-overflows-parent / Examples / A child wider than its parent fires #1 (line 22) (fire)
@@ -76,4 +100,26 @@ Size the child to fit (shrink, wrap or scroll it), enlarge the parent, or waive 
 <div data-id="wide" style="width:150px;height:40px;flex-shrink:0"></div>
 </div>
 </div>
+```
+
+### LAYOUT001 child-overflows-parent / Examples / Inputs that cannot shrink below the browser default width fire #3 (line 44) (fire)
+
+```html
+<div data-id="root" style="width:390px;height:300px">
+<div data-id="card" style="width:390px;padding:16px;display:flex;flex-direction:column">
+<div data-id="row" style="display:flex;flex-direction:row;gap:12px">
+<div data-id="exp" style="display:flex;flex-direction:column;width:100%;flex-grow:1"><label data-id="exp-l">Expiry</label><input data-id="exp-in" style="height:48px;padding-left:12px;padding-right:12px;box-sizing:border-box"></input></div>
+<div data-id="cvc" style="display:flex;flex-direction:column;width:100%;flex-grow:1"><label data-id="cvc-l">Security code</label><input data-id="cvc-in" style="height:48px;padding-left:12px;padding-right:12px;box-sizing:border-box"></input></div>
+</div></div></div>
+```
+
+### LAYOUT001 child-overflows-parent / Examples / The same row with fixed-width inputs is clean #4 (line 55) (clean)
+
+```html
+<div data-id="root" style="width:390px;height:300px">
+<div data-id="card" style="width:390px;padding:16px;display:flex;flex-direction:column">
+<div data-id="row" style="display:flex;flex-direction:row;gap:12px">
+<div data-id="exp" style="display:flex;flex-direction:column;width:100%;flex-grow:1"><label data-id="exp-l">Expiry</label><input data-id="exp-in" style="width:140px;height:48px;padding-left:12px;padding-right:12px;box-sizing:border-box"></input></div>
+<div data-id="cvc" style="display:flex;flex-direction:column;width:100%;flex-grow:1"><label data-id="cvc-l">Security code</label><input data-id="cvc-in" style="width:140px;height:48px;padding-left:12px;padding-right:12px;box-sizing:border-box"></input></div>
+</div></div></div>
 ```
