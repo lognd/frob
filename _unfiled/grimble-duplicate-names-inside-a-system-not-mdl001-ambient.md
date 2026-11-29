@@ -4,9 +4,10 @@ title = "grimble: duplicate names inside a system not MDL001; ambient policy bad
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 5
 reporter = "lognd"
 created = "2026-11-29T18:30:34Z"
-updated = "2026-11-29T18:30:34Z"
+updated = "2026-11-29T19:03:17Z"
 labels = ["no-story"]
 +++
 
