@@ -2010,3 +2010,95 @@ fn a_design_ancestor_ticket_passes_the_manual_row_and_an_unrelated_one_does_not(
     assert_eq!(verdict(), RowVerdict::Pass);
 }
 both_layouts!(a_design_ancestor_ticket_passes_the_manual_row_and_an_unrelated_one_does_not);
+
+// frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
+// frob:tests crates/frob-ledger/src/ops.rs::update
+/// Many handles on one ledger each add their own label at once: every label survives, the card still
+/// equals the fold of its events, and no two events conflict.
+fn parallel_label_adds_all_survive(layout: Layout) {
+    const WRITERS: usize = 10;
+    // A ticket branch nobody has checked out, as shipped: a checked-out ledger ref makes concurrent
+    // writers also race on that checkout's index and files, which is not what this test measures.
+    let mode = RefMode::Orphan;
+    let (dir, ledger) = fixture(layout, mode);
+    frob_ledger::branch::init_branch(ledger.repo(), "frob-tickets", 5).expect("init branch");
+    let id = ledger
+        .new_ticket(NewTicket::new("Contended", TicketType::Task))
+        .expect("new")
+        .ticket
+        .front
+        .id;
+    let path = dir.path().to_path_buf();
+    std::thread::scope(|s| {
+        for n in 0..WRITERS {
+            let path = path.clone();
+            s.spawn(move || {
+                let repo = Repo::discover(&path).expect("discover");
+                let cfg = LedgerConfig {
+                    mode,
+                    ..LedgerConfig::default()
+                };
+                let l = Ledger::open(repo, cfg, std::sync::Arc::new(gob_time::SystemClock))
+                    .with_layout(layout);
+                let patch = Patch {
+                    add_labels: vec![format!("l{n}")],
+                    add_scope: vec![format!("crates/s{n}/**")],
+                    ..Patch::default()
+                };
+                l.update(id, &patch).expect("update survives the race");
+            });
+        }
+    });
+    let shown = ledger.show(id).expect("show").ticket;
+    let mut labels = shown.front.labels.clone();
+    labels.sort();
+    let mut want: Vec<String> = (0..WRITERS).map(|n| format!("l{n}")).collect();
+    want.sort();
+    assert_eq!(labels, want, "every concurrent label is kept");
+    assert_eq!(shown.front.scope.len(), WRITERS, "every concurrent scope is kept");
+    let events = ledger.events(id).expect("events");
+    let folded = fold::fold(id, &events).expect("fold").ticket;
+    assert_eq!(folded, shown, "the card equals the fold of its events");
+}
+both_layouts!(parallel_label_adds_all_survive);
+
+// frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
+// frob:tests crates/frob-ledger/src/doctor.rs::doctor
+#[test]
+fn doctor_reports_duplicate_ids_and_unreadable_files_and_skips_generated_indexes() {
+    let (dir, ledger) = fixture(Layout::Branch, RefMode::Trunk);
+    let id = ledger
+        .new_ticket(NewTicket::new("Original", TicketType::Task))
+        .expect("new")
+        .ticket
+        .front
+        .id;
+    let card = std::fs::read(dir.path().join(card_path(&ledger, id))).expect("card");
+    ledger
+        .repo()
+        .commit_paths(
+            MAIN,
+            &[
+                (RelPath::new("indexes/ready.md").expect("p"), Some(b"# ready\n".to_vec())),
+                (RelPath::new("_unfiled/junk.md").expect("p"), Some(b"no frontmatter\n".to_vec())),
+                (RelPath::new("_unfiled/copy.md").expect("p"), Some(card)),
+            ],
+            "extras",
+            &CommitOptions::default(),
+        )
+        .expect("extras");
+    let report = ledger.doctor(false).expect("doctor");
+    let codes: Vec<&str> = report.issues.iter().map(|i| i.code.as_str()).collect();
+    assert!(codes.contains(&"E-DOCTOR-DUPLICATE-ID"), "{:?}", report.issues);
+    let unreadable: Vec<&str> = report
+        .issues
+        .iter()
+        .filter(|i| i.code == "E-DOCTOR-UNREADABLE")
+        .map(|i| i.message.as_str())
+        .collect();
+    assert!(unreadable.iter().any(|m| m.contains("_unfiled/junk.md")), "{unreadable:?}");
+    assert!(
+        !unreadable.iter().any(|m| m.contains("indexes/")),
+        "generated indexes are not tickets: {unreadable:?}"
+    );
+}

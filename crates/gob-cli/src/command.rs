@@ -151,7 +151,12 @@ fn data_not_ok(
         "data.ok is false; envelope ok follows"
     );
     CliError::Findings(Box::new(FindingsFailure {
-        summary: format!("{verb} reports ok: false ({} finding(s))", records.len()),
+        // frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
+        summary: if records.is_empty() {
+            format!("{verb} reports ok: false; the problems are in `data` (issues, pm_issues), not findings")
+        } else {
+            format!("{verb} reports ok: false ({} finding(s))", records.len())
+        },
         detail,
         data,
         findings: records,

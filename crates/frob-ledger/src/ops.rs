@@ -599,13 +599,26 @@ impl Ledger {
     /// `flavour` change without a reason, or an empty title;
     /// [`LedgerError::LinkRejected`] for a parent cycle; plus lookup and store failures.
     pub fn update(&self, id: TicketId, patch: &Patch) -> Result<Applied> {
-        let s = self.synced()?;
-        let (_, events) = self.plan_update(&s, id, patch)?;
-        if events.is_empty() {
-            return Self::already(&s, id);
+        // frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
+        // The patch is planned against one tip and committed only on that tip; a writer that got in
+        // between sends us back to re-plan, so `--add-label` from many callers keeps every label.
+        for attempt in 0..crate::ledger::TIP_RETRIES {
+            let s = self.synced()?;
+            let tip = s.tip;
+            let (_, events) = self.plan_update(&s, id, patch)?;
+            if events.is_empty() {
+                return Self::already(&s, id);
+            }
+            drop(s);
+            match self.commit_events_at("update", id, &events, Some(tip)) {
+                Err(LedgerError::Git(gob_git::GitError::TipMoved { .. })) => {
+                    tracing::debug!(ticket = %id, attempt, "ledger tip moved; re-planning the update");
+                    std::thread::sleep(crate::ledger::tip_backoff(attempt));
+                }
+                other => return other,
+            }
         }
-        drop(s);
-        self.commit_events("update", id, &events)
+        Err(crate::ledger::tip_exhausted(self.ledger_ref().unwrap_or_default()))
     }
 
     /// Apply `patch` and add a comment to ticket `id` as ONE ledger commit.
@@ -623,19 +636,30 @@ impl Ledger {
         if body.trim().is_empty() {
             return Err(LedgerError::invalid("a comment needs a non-empty body"));
         }
-        let s = self.synced()?;
-        let (_, mut events) = self.plan_update(&s, id, patch)?;
-        events.push(Event::new(
-            self.now(),
-            &self.actor()?,
-            EventBody::Comment(CommentData {
-                subtype,
-                body: body.to_owned(),
-            }),
-        ));
-        drop(s);
-        tracing::debug!(ticket = %id, events = events.len(), "coalesced update and comment");
-        self.commit_events("update", id, &events)
+        // frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
+        for attempt in 0..crate::ledger::TIP_RETRIES {
+            let s = self.synced()?;
+            let tip = s.tip;
+            let (_, mut events) = self.plan_update(&s, id, patch)?;
+            events.push(Event::new(
+                self.now(),
+                &self.actor()?,
+                EventBody::Comment(CommentData {
+                    subtype,
+                    body: body.to_owned(),
+                }),
+            ));
+            drop(s);
+            tracing::debug!(ticket = %id, events = events.len(), "coalesced update and comment");
+            match self.commit_events_at("update", id, &events, Some(tip)) {
+                Err(LedgerError::Git(gob_git::GitError::TipMoved { .. })) => {
+                    tracing::debug!(ticket = %id, attempt, "ledger tip moved; re-planning the update");
+                    std::thread::sleep(crate::ledger::tip_backoff(attempt));
+                }
+                other => return other,
+            }
+        }
+        Err(crate::ledger::tip_exhausted(self.ledger_ref().unwrap_or_default()))
     }
 
     /// The scope globs ticket `id` would have after `patch`, without writing anything.

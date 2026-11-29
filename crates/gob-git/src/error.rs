@@ -55,6 +55,12 @@ pub enum GitError {
         /// Attempts made (retries + 1).
         attempts: u32,
     },
+    /// The ref moved after the caller computed its changes from an older tip.
+    #[error("E-GIT-TIP-MOVED: ref {ref_name} moved while the change was being prepared; re-read and retry")]
+    TipMoved {
+        /// The ref that moved.
+        ref_name: String,
+    },
     /// A path given to a ledger write is not a clean repo-relative path.
     #[error("E-GIT-PATH: invalid repo-relative path `{0}`")]
     BadPath(String),
@@ -113,6 +119,7 @@ impl GitError {
             Self::Status(_) => "E-GIT-STATUS",
             Self::Io { .. } => "E-GIT-IO",
             Self::CasExhausted { .. } => "E-GIT-CAS-EXHAUSTED",
+            Self::TipMoved { .. } => "E-GIT-TIP-MOVED",
             Self::BadPath(_) => "E-GIT-PATH",
             Self::NoIdentity => "E-GIT-IDENTITY",
             Self::LocalEdits { .. } => "E-GIT-LOCAL-EDITS",

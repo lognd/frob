@@ -212,6 +212,11 @@ pub(crate) struct BranchScan {
     pub files: std::collections::BTreeMap<TicketId, String>,
     /// Tickets that have an `.events/<ULID>/` directory.
     pub with_events: std::collections::BTreeSet<TicketId>,
+    /// Ticket ids claimed by two files: `(id, file kept first, file that also claims it)`.
+    // frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
+    pub duplicates: Vec<(TicketId, String, String)>,
+    /// Markdown files in a ticket position that name no ticket id at all (unreadable as tickets).
+    pub unreadable: Vec<String>,
 }
 
 /// The index synced to one ledger tip, with the facts a writer needs.
@@ -270,6 +275,29 @@ fn is_rev_error(e: &gob_git::GitError) -> bool {
 
 /// How many times a missing ref is re-read before it is believed absent.
 const REF_READ_ATTEMPTS: u32 = 6;
+
+/// How many times a write re-plans over a moved ledger tip before giving up.
+// frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
+pub(crate) const TIP_RETRIES: u32 = 200;
+
+/// The pause before re-planning over a moved tip: short, growing and jittered by the clock so racing
+/// writers do not retry in lockstep.
+// frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
+pub(crate) fn tip_backoff(attempt: u32) -> std::time::Duration {
+    let jitter = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| u64::from(d.subsec_nanos()) % 23);
+    std::time::Duration::from_millis(u64::from(attempt.min(20)) * 3 + jitter)
+}
+
+/// The error for a write that lost the tip race on every attempt.
+// frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
+pub(crate) fn tip_exhausted(ref_name: String) -> LedgerError {
+    LedgerError::Git(gob_git::GitError::CasExhausted {
+        ref_name,
+        attempts: TIP_RETRIES,
+    })
+}
 
 impl Ledger {
     /// The local ticket index path; sibling local-only records live beside it.
@@ -659,10 +687,12 @@ impl Ledger {
                 .or_else(|| layout::peek_ticket_id(&text))
             else {
                 tracing::debug!(%path, "markdown file without a ticket id ignored");
+                scan.unreadable.push(path);
                 continue;
             };
             if let Some(other) = scan.files.insert(id, path.clone()) {
                 tracing::warn!(ticket = %id, first = %other, second = %path, "two files claim one ticket id");
+                scan.duplicates.push((id, other, path));
             }
         }
         let scan = std::sync::Arc::new(scan);
@@ -1095,7 +1125,37 @@ impl Ledger {
     ///
     /// The frontmatter is re-folded from every event (existing plus new), so
     /// the commit always satisfies `fold == frontmatter`.
+    ///
+    /// The commit only lands on the tip the fold was built from: when another writer moved the
+    /// ref meanwhile, the events are re-folded over the new tip and tried again, so a concurrent
+    /// writer's events and the rendered ticket file are never overwritten with a stale fold.
+    // frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
     pub(crate) fn commit_events(&self, verb: &str, id: TicketId, new: &[Event]) -> Result<Applied> {
+        for attempt in 0..TIP_RETRIES {
+            match self.commit_events_at(verb, id, new, None) {
+                Err(LedgerError::Git(gob_git::GitError::TipMoved { .. })) => {
+                    tracing::debug!(ticket = %id, attempt, "ledger tip moved; re-folding");
+                    std::thread::sleep(tip_backoff(attempt));
+                }
+                other => return other,
+            }
+        }
+        Err(tip_exhausted(self.ledger_ref().unwrap_or_default()))
+    }
+
+    /// [`Self::commit_events`] against one tip: `planned_on` is the tip (`Some(None)` = no commits yet) the
+    /// caller planned `new` from, or `None` to plan on whatever tip is read here.
+    ///
+    /// # Errors
+    /// [`gob_git::GitError::TipMoved`] when the ref is not at `planned_on` (or moved before the commit).
+    // frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
+    pub(crate) fn commit_events_at(
+        &self,
+        verb: &str,
+        id: TicketId,
+        new: &[Event],
+        planned_on: Option<Option<Oid>>,
+    ) -> Result<Applied> {
         // frob:ticket 01M4GSTXC34Q811RXW8SH36RMT
         self.ledger_write_ref()?;
         for ev in new {
@@ -1108,6 +1168,13 @@ impl Ledger {
             tree,
             key,
         } = self.synced()?;
+        if let Some(want) = planned_on
+            && want != tip
+        {
+            return Err(LedgerError::Git(gob_git::GitError::TipMoved {
+                ref_name: ref_name.clone(),
+            }));
+        }
         let creating = new
             .iter()
             .any(|e| matches!(e.body, crate::event::EventBody::Create(_)));
@@ -1139,7 +1206,7 @@ impl Ledger {
         };
         let out = self
             .repo
-            .commit_paths(&ref_name, &changes, &message, &opts)?;
+            .commit_paths_expecting(&ref_name, tip, &changes, &message, &opts)?;
         tracing::info!(verb, ticket = %id, commit = %out.oid, events = new.len(), retries = out.retries, "ledger commit");
         // frob:ticket 01M42MGNZZ1BY6YCG49BDHEZAT
         let mut warnings = unsynced_warnings(&out.unsynced);

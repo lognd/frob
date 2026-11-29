@@ -167,6 +167,22 @@ EventBody)`, which writes the event file, re-folds the ticket file and
 commits on the ledger ref (CAS) (`Ledger::append_many` commits a batch of events in one commit); no crate writes event files directly
 (~CFM8QB0).
 
+Concurrent writers never lose an edit (~BMTYJ7P). A `field` event
+stores the whole new value (a list edit such as `--add-label` stores
+the full new list), so replaying a stale plan over a newer tip would
+overwrite the other writer's edit and leave `ticket.md` disagreeing
+with the fold. Every ticket commit therefore lands only on the tip its
+fold was built from (`Repo::commit_paths_expecting`; a moved ref is
+`E-GIT-TIP-MOVED` at the git layer). `Ledger::update` plans the patch
+against one tip and, when another writer got in first, re-reads and
+re-plans it over the new tip (bounded, jittered backoff, then
+`E-GIT-CAS-EXHAUSTED`); the other event kinds re-fold their events over
+the new tip. The event file format is unchanged, so older ledgers fold as before.
+`ticket doctor` also reports a ticket file whose id another file
+already claims (`E-DOCTOR-DUPLICATE-ID`) and a markdown file in a
+ticket position that names no id (`E-DOCTOR-UNREADABLE`); the
+generated `indexes/` pages are never read as tickets.
+
 The fold binds an acceptance criterion (`bound = true`) only from
 measured, passing evidence: a record whose status is `measured` and
 whose verdict is not a failure, whose `accepts` maps to the criterion

@@ -146,7 +146,36 @@ impl Repo {
         before_cas: &mut dyn FnMut(u32),
         after_cas: &mut dyn FnMut(),
     ) -> Result<CommitOutcome, GitError> {
-        self.commit_inner(ref_name, changes, message, opts, before_cas, after_cas)
+        self.commit_inner(ref_name, changes, message, opts, before_cas, after_cas, None)
+    }
+
+    /// [`Self::commit_paths`] that only commits on top of `expected` (`None` = the ref must not exist).
+    ///
+    /// For callers whose `changes` were computed from the tree at `expected` (a re-rendered file):
+    /// re-applying them over a newer tip would silently drop the newer writer's edits, so a moved ref
+    /// is reported instead of retried and the caller re-reads and recomputes.
+    ///
+    /// # Errors
+    /// [`GitError::TipMoved`] when the ref is not at `expected` on any attempt, plus everything
+    /// [`Self::commit_paths_with`] returns.
+    // frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
+    pub fn commit_paths_expecting(
+        &self,
+        ref_name: &str,
+        expected: Option<Oid>,
+        changes: &[(RelPath, Option<Vec<u8>>)],
+        message: &str,
+        opts: &CommitOptions,
+    ) -> Result<CommitOutcome, GitError> {
+        self.commit_inner(
+            ref_name,
+            changes,
+            message,
+            opts,
+            &mut |_| {},
+            &mut || {},
+            Some(expected),
+        )
     }
 
     /// [`Self::commit_paths`] with `before_cas(attempt)` invoked just before each
@@ -175,9 +204,13 @@ impl Repo {
         opts: &CommitOptions,
         before_cas: &mut dyn FnMut(u32),
     ) -> Result<CommitOutcome, GitError> {
-        self.commit_inner(ref_name, changes, message, opts, before_cas, &mut || {})
+        self.commit_inner(ref_name, changes, message, opts, before_cas, &mut || {}, None)
     }
 
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the private worker behind every commit entry point"
+    )]
     fn commit_inner(
         &self,
         ref_name: &str,
@@ -186,6 +219,7 @@ impl Repo {
         opts: &CommitOptions,
         before_cas: &mut dyn FnMut(u32),
         after_cas: &mut dyn FnMut(),
+        expect: Option<Option<Oid>>,
     ) -> Result<CommitOutcome, GitError> {
         let full = full_ref_name(ref_name);
         let (name, email) = opts
@@ -209,6 +243,12 @@ impl Repo {
         for attempt in 0..attempts {
             let tip = self.read_ref(&full)?;
             debug!(ref_name = %full, attempt, tip = ?tip, "cas attempt");
+            if let Some(want) = expect
+                && want != tip
+            {
+                debug!(ref_name = %full, ?want, ?tip, "ref moved since the changes were computed");
+                return Err(GitError::TipMoved { ref_name: full });
+            }
             let base_tree = match tip {
                 Some(t) => self.tree_of(&t)?.id,
                 None => Oid::empty_tree(self.gix.object_hash()),

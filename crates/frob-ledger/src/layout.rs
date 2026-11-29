@@ -59,6 +59,11 @@ pub fn branch_events_dir(id: TicketId) -> String {
     format!("{EVENTS_DIR}/{id}")
 }
 
+/// The top-level directory of the generated index pages (`indexes/ready.md`, `indexes/by-status.md`, ...),
+/// which are views of the tickets and never tickets themselves.
+// frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
+const GENERATED_INDEX_DIR: &str = "indexes/";
+
 /// Whether `path` names a generated README or index page (`README.md`, `index.md`, `_index.md`
 /// at any depth), which is documentation beside tickets and never read as one.
 fn is_index_page(path: &str) -> bool {
@@ -77,6 +82,7 @@ pub fn is_branch_ticket_candidate(path: &str) -> bool {
         .extension()
         .is_some_and(|ext| ext.eq_ignore_ascii_case("md"))
         && !is_index_page(path)
+        && !path.starts_with(GENERATED_INDEX_DIR)
         && !path.starts_with('.')
         && path.matches('/').count() == 1
 }

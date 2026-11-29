@@ -39,7 +39,7 @@ pub fn order_skew(at_secs: i64, ulid_secs: i64) -> Option<i64> {
 /// A problem that is not one of the TICK rules.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct Issue {
-    /// Stable code: `E-DOCTOR-UNREADABLE`, `E-DOCTOR-ORDER`, `E-DOCTOR-CONFLICT`, `E-DOCTOR-ID`, `E-DOCTOR-POINTS-ROLLUP`, `E-DOCTOR-CITED-MISSING`, `E-DOCTOR-CITED-UNPUSHED`.
+    /// Stable code: `E-DOCTOR-UNREADABLE`, `E-DOCTOR-ORDER`, `E-DOCTOR-CONFLICT`, `E-DOCTOR-ID`, `E-DOCTOR-DUPLICATE-ID`, `E-DOCTOR-POINTS-ROLLUP`, `E-DOCTOR-CITED-MISSING`, `E-DOCTOR-CITED-UNPUSHED`.
     pub code: String,
     /// The ticket concerned.
     pub ticket: TicketId,
@@ -106,6 +106,22 @@ impl Ledger {
         let known: std::collections::BTreeSet<TicketId> = ids.iter().copied().collect();
         let mut to_fix = Vec::new();
         if self.layout() == crate::layout::Layout::Branch {
+            // frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
+            let scan = self.branch_scan_at(&hex)?;
+            for (id, first, second) in &scan.duplicates {
+                report.issues.push(Issue {
+                    code: "E-DOCTOR-DUPLICATE-ID".to_owned(),
+                    ticket: *id,
+                    message: format!("`{first}` and `{second}` both claim ticket id {id}"),
+                });
+            }
+            for path in &scan.unreadable {
+                report.issues.push(Issue {
+                    code: "E-DOCTOR-UNREADABLE".to_owned(),
+                    ticket: TicketId::from_ulid(ulid::Ulid::nil()),
+                    message: format!("`{path}` is in a ticket position but names no readable ticket id"),
+                });
+            }
             for id in &self.branch_scan_at(&hex)?.with_events {
                 if !known.contains(id) {
                     report.issues.push(Issue {
