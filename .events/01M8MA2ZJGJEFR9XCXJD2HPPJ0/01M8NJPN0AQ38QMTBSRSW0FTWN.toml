@@ -1,0 +1,35 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T06:36:07Z"
+digest = "9e78272ae860944466b9e377c567db902b4aec8fb493901e8972427d3d606ac2"
+exit_code = 0
+head = "5c820d61479daba290c26bc6e3da606c5cf2decf"
+inline = '''
+   Compiling gob-check v0.532.0 (<worktree>\crates\gob-check)
+   Compiling grimble-bind v0.532.0 (<worktree>\crates\grimble-bind)
+   Compiling grimble-arch v0.532.0 (<worktree>\crates\grimble-arch)
+   Compiling grimble-check v0.532.0 (<worktree>\crates\grimble-check)
+    Finished `test` profile [unoptimized] target(s) in 18.91s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID b5670d9d-14c7-44f4-9164-948c7dba1977 with nextest profile: default
+    Starting 7 tests across 2 binaries (435 tests skipped)
+        PASS [   0.014s] grimble-check config::tests::a_capability_rule_cannot_be_switched_off
+        PASS [   0.034s] grimble-check weaken::tests::a_default_config_weakens_nothing
+        PASS [   0.036s] grimble-check weaken::tests::a_packs_severity_demotion_is_listed
+        PASS [   0.034s] grimble-check weaken::tests::a_selected_profile_is_listed
+        PASS [   0.066s] grimble-check weaken::tests::an_exclude_hitting_owned_files_is_listed
+        PASS [   0.139s] grimble-check::it binding::a_weakened_run_names_it_in_a_header_warning_and_the_json_array
+        PASS [   0.123s] grimble-check::it binding::an_unweakened_run_has_no_header_and_no_array
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.240s] 7 tests run: 7 passed, 435 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p grimble-check -E test(a_capability_rule_cannot_be_switched_off)|test(a_default_config_weakens_nothing)|test(a_packs_severity_demotion_is_listed)|test(a_selected_profile_is_listed)|test(an_exclude_hitting_owned_files_is_listed)|test(a_weakened_run_names_it_in_a_header_warning_and_the_json_array)|test(an_unweakened_run_has_no_header_and_no_array)"
+size = 1388
+status = "measured"
+test_count = 7
+tests_digest = "7f81c911be703190bf91cce82bac8a7607bf7ce5248b10f04ecc38f17ee1d30d"
+at = "2026-11-30T06:36:07Z"
+actor = "lognd"
+rev = 1
