@@ -14,7 +14,8 @@ use gob_walk::selector::{Expr, Node};
 
 use crate::ast::{
     ClaimWhat, Clause, ClauseKind, Direction, Entity, EntityKind, Evidence, Exception, FileStatus,
-    Header, Ident, KeyVal, Link, LinkKind, ModuleKind, QuantKey, Quantity, RefPath, Sel, Value,
+    Header, Ident, Item, KeyVal, Link, LinkKind, ModuleKind, QuantKey, Quantity, RefPath, Sel,
+    Value,
 };
 use crate::claim::Verdict;
 use crate::fold::{LABELS, TRUST_LEVELS};
@@ -631,6 +632,7 @@ impl<'a> Checker<'a> {
                     self.raise(rule, None, fi, hit.span, msg.clone(), &path);
                 }
             }
+            self.ceiling_levels(fi, &p.items);
             if let Some(m) = &p.module {
                 match (m.kind, f.is_root) {
                     (ModuleKind::Module, false) => self.raise(
@@ -665,6 +667,29 @@ impl<'a> Checker<'a> {
                     ),
                     _ => {}
                 }
+            }
+        }
+    }
+
+    /// A misspelt ceiling level would silently bind no node, so it is an error like a misspelt
+    /// node trust level.
+    fn ceiling_levels(&mut self, fi: usize, items: &[Item]) {
+        for item in items {
+            if let Item::Ceiling(c) = item
+                && !TRUST_LEVELS.contains(&c.level.text.as_str())
+            {
+                self.raise(
+                    "MDL009",
+                    None,
+                    fi,
+                    c.level.span,
+                    format!(
+                        "`{}` is not a trust level ({}); a ceiling for it would bind no node",
+                        c.level.text,
+                        TRUST_LEVELS.join(", ")
+                    ),
+                    &format!("ceiling/{}", c.level.text),
+                );
             }
         }
     }
@@ -833,6 +858,7 @@ impl<'a> Checker<'a> {
     // frob:ticket 01M5XNNH61Z437EDDB05X9CAQE
     // frob:ticket 01M61Y35AKW4QDRE70W6HFQAJ5
     fn grant_args(&mut self, rec: &EntityRec<'_>, m: &crate::ast::May, anchor: &str) {
+        self.grant_breadth(rec, m, anchor);
         if m.args.is_empty() {
             return;
         }
@@ -872,6 +898,46 @@ impl<'a> Checker<'a> {
                     anchor,
                 );
             }
+        }
+    }
+
+    /// The shortest spelling must not be the broadest grant (audit 16 F6): a grouping atom grants
+    /// nothing by name, a network grant names a host, and the open host `*` expires.
+    // frob:ticket 01M8MYEDSWEA0MMFZ5TAHSEB1X
+    fn grant_breadth(&mut self, rec: &EntityRec<'_>, m: &crate::ast::May, anchor: &str) {
+        if m.atom.pack.is_some() {
+            return;
+        }
+        let written = m.atom.written();
+        let Some(canonical) = gob_ir::registry::canonical(&m.atom.name) else {
+            return;
+        };
+        let mut problem = None;
+        if !canonical.contains('.') && gob_ir::registry::family(canonical).len() > 1 {
+            problem = Some(format!(
+                "`may {written}` grants every `{canonical}.*` atom; grant the specific atom with its argument"
+            ));
+        } else if canonical == "net.connect" && m.args.is_empty() {
+            problem = Some(format!(
+                "`may {written}` with no argument allows every host and port; name the host, or write `\"*\"` with `until=`"
+            ));
+        } else if canonical == "net.connect"
+            && m.args.iter().any(|a| a.value == crate::args::ANY_HOST)
+            && m.until().is_none()
+        {
+            problem = Some(format!(
+                "`may {written}(\"*\")` is the open network grant and needs an `until=` date"
+            ));
+        }
+        if let Some(msg) = problem {
+            self.raise(
+                "MDL008",
+                Some(Severity::Error),
+                rec.file,
+                m.atom.span,
+                msg,
+                anchor,
+            );
         }
     }
 

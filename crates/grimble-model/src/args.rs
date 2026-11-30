@@ -93,6 +93,25 @@ pub fn arg_kind(atom: &str) -> Option<ArgKind> {
     parsed
 }
 
+/// The grant argument that would allow the statically observed `observed`, normalised so it
+/// parses back through [`validate`]: a host loses its scheme, user and path (an explicit non-TLS
+/// default port stays), anything else is kept as written. `None` when no valid argument exists.
+#[must_use]
+pub fn suggest_arg(kind: ArgKind, observed: &str) -> Option<String> {
+    let arg = match kind {
+        ArgKind::Host => {
+            let o = observed_host(observed)?;
+            match o.port {
+                Some(443) | None => o.host,
+                Some(p) if o.host.contains(':') => format!("[{}]:{p}", o.host),
+                Some(p) => format!("{}:{p}", o.host),
+            }
+        }
+        _ => observed.to_owned(),
+    };
+    validate(kind, &arg).ok().map(|()| arg)
+}
+
 /// Outcome of comparing one observed argument with one grant argument.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Judgement {
@@ -436,6 +455,37 @@ fn judge_path(grant: &str, observed: &str) -> Judgement {
 
 // ---------------------------------------------------------------------------------- hosts
 
+/// The widest host grant: every host and port. It is a greppable word on purpose and the checker
+/// requires `until=` and `because=` beside it, so the broadest grant never has the shortest spelling.
+pub const ANY_HOST: &str = "*";
+
+/// Public suffixes where unrelated tenants share one registrable domain: `*.github.io` would
+/// grant every site published there, so a wildcard over one of these (or a bare TLD) is refused.
+const SHARED_TENANT_SUFFIXES: [&str; 22] = [
+    "github.io",
+    "githubusercontent.com",
+    "amazonaws.com",
+    "cloudfront.net",
+    "azurewebsites.net",
+    "azureedge.net",
+    "blob.core.windows.net",
+    "herokuapp.com",
+    "vercel.app",
+    "netlify.app",
+    "pages.dev",
+    "workers.dev",
+    "appspot.com",
+    "web.app",
+    "firebaseapp.com",
+    "blogspot.com",
+    "ngrok.io",
+    "ngrok-free.app",
+    "trycloudflare.com",
+    "gitlab.io",
+    "fly.dev",
+    "onrender.com",
+];
+
 /// A host (lowercase, no trailing dot, IPv6 unbracketed) and its port, if stated.
 struct HostPort {
     host: String,
@@ -483,11 +533,30 @@ fn validate_host(arg: &str) -> Result<(), String> {
     if arg != arg.to_ascii_lowercase() {
         return Err("write the host in lowercase".into());
     }
+    if host == ANY_HOST {
+        return if port.is_none() {
+            Ok(())
+        } else {
+            Err("the open host `*` takes no port".into())
+        };
+    }
     let body = host.strip_prefix("*.").unwrap_or(&host);
     if body.contains('*') || body.is_empty() || clean_host(body).is_none() {
         return Err(
             "a host pattern allows a `*.` prefix only, then letters, digits, `-`, `.`".into(),
         );
+    }
+    if body != host {
+        if !body.contains('.') {
+            return Err(format!(
+                "`*.{body}` grants every host under a top-level domain; a wildcard needs two literal labels"
+            ));
+        }
+        if SHARED_TENANT_SUFFIXES.contains(&body) {
+            return Err(format!(
+                "`*.{body}` covers unrelated tenants of a shared hosting suffix; name the host"
+            ));
+        }
     }
     Ok(())
 }
@@ -521,6 +590,9 @@ fn judge_host(grant: &str, observed: &str) -> Judgement {
     let Some((gh, gp)) = split_port(grant) else {
         return Judgement::NoMatch;
     };
+    if gh == ANY_HOST {
+        return Judgement::Match;
+    }
     let host_ok = match gh.strip_prefix("*.") {
         Some(suffix) => o
             .host
@@ -531,11 +603,11 @@ fn judge_host(grant: &str, observed: &str) -> Judgement {
     if !host_ok {
         return Judgement::NoMatch;
     }
-    match (gp, o.port) {
-        (None, _) => Judgement::Match,
-        (Some(g), Some(p)) if g == p => Judgement::Match,
-        (Some(_), Some(_)) => Judgement::NoMatch,
-        (Some(_), None) => Judgement::Unknown,
+    // omission never means every port: a grant with no port is the default TLS port, 443
+    match (gp.unwrap_or(443), o.port) {
+        (g, Some(p)) if g == p => Judgement::Match,
+        (_, Some(_)) => Judgement::NoMatch,
+        (_, None) => Judgement::Unknown,
     }
 }
 
@@ -678,17 +750,33 @@ mod tests {
             j("api.example.com", "https://api.example.com@evil.com/"),
             Judgement::NoMatch
         );
-        assert_eq!(j("api.example.com", "API.Example.com."), Judgement::Match);
-        assert_eq!(j("*.example.com", "a.example.com"), Judgement::Match);
-        assert_eq!(j("*.example.com", "example.com"), Judgement::NoMatch);
-        assert_eq!(j("*.example.com", "evilexample.com"), Judgement::NoMatch);
+        assert_eq!(
+            j("api.example.com", "https://API.Example.com./"),
+            Judgement::Match
+        );
+        assert_eq!(
+            j("*.example.com", "https://a.example.com"),
+            Judgement::Match
+        );
+        assert_eq!(
+            j("*.example.com", "https://example.com"),
+            Judgement::NoMatch
+        );
+        assert_eq!(
+            j("*.example.com", "https://evilexample.com"),
+            Judgement::NoMatch
+        );
         assert_eq!(
             j("example.com:443", "https://example.com"),
             Judgement::Match
         );
         assert_eq!(j("example.com:443", "example.com:8080"), Judgement::NoMatch);
         assert_eq!(j("example.com:443", "example.com"), Judgement::Unknown);
-        assert_eq!(j("example.com", "example.com:22"), Judgement::Match);
+        // no port in the grant means 443 only, never every port
+        assert_eq!(j("example.com", "example.com:22"), Judgement::NoMatch);
+        assert_eq!(j("example.com", "https://example.com"), Judgement::Match);
+        assert_eq!(j("example.com", "example.com"), Judgement::Unknown);
+        assert_eq!(j("*", "example.com:22"), Judgement::Match);
         assert_eq!(j("[::1]:80", "[::1]:80"), Judgement::Match);
         assert_eq!(j("example.com", "ex\\@mple.com"), Judgement::Unknown);
     }
@@ -702,6 +790,10 @@ mod tests {
         assert!(validate(ArgKind::Path, "").is_err());
         assert!(validate(ArgKind::Host, "api.example.com:443").is_ok());
         assert!(validate(ArgKind::Host, "*.example.com").is_ok());
+        assert!(validate(ArgKind::Host, "*.com").is_err());
+        assert!(validate(ArgKind::Host, "*.github.io").is_err());
+        assert!(validate(ArgKind::Host, "*").is_ok());
+        assert!(validate(ArgKind::Host, "*:80").is_err());
         assert!(validate(ArgKind::Host, "https://example.com").is_err());
         assert!(validate(ArgKind::Host, "example.com:99999").is_err());
         assert!(validate(ArgKind::Host, "Example.com").is_err());

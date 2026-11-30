@@ -356,7 +356,24 @@ impl Parser<'_> {
         Ok(id)
     }
 
+    /// One string literal. Adjacent literals do not join here (audit 16 F7): `"gi" "t"` hides
+    /// what the argument is from a reviewer, so the join is MDL000 (the value is still the join,
+    /// so one finding is the whole cascade).
     fn string(&mut self, what: &str) -> PResult<Spanned<String>> {
+        let before = self.pos;
+        let joined = self.string_joined(what)?;
+        if self.pos - before > 1 {
+            self.diags.push(Diagnostic::new(
+                "MDL000",
+                joined.span,
+                "adjacent string literals are not joined here; write one literal",
+            ));
+        }
+        Ok(joined)
+    }
+
+    /// A string literal that may continue over adjacent literals (prose: statements, `because=`).
+    fn string_joined(&mut self, what: &str) -> PResult<Spanned<String>> {
         let start = self.peek().span;
         let Tok::Str(first) = self.peek().tok.clone() else {
             return self.unexpected(what);
@@ -440,7 +457,7 @@ impl Parser<'_> {
         let t = self.peek().clone();
         let v = match t.tok {
             Tok::Str(_) => {
-                let s = self.string("a string")?;
+                let s = self.string_joined("a string")?;
                 return Ok(Spanned {
                     value: Value::Str(s.value),
                     span: s.span,
@@ -526,6 +543,8 @@ impl Parser<'_> {
         }
         let mut depth = 0usize;
         let mut last = first.span;
+        let mut prev_str = false;
+        let mut hidden: Vec<Span> = Vec::new();
         loop {
             let t = self.peek();
             match &t.tok {
@@ -545,10 +564,27 @@ impl Parser<'_> {
                 }
                 Tok::P(Punct::LParen) => depth += 1,
                 Tok::P(Punct::RParen) => depth = depth.saturating_sub(1),
+                Tok::Str(_) => {
+                    // audit 16 F7: a selector names code by its spelling, never by an escape or
+                    // a join that a reviewer would have to evaluate
+                    let (span, escaped) = (t.span, t.span.slice(self.src).contains('\\'));
+                    let joined = prev_str;
+                    if escaped || joined {
+                        hidden.push(span);
+                    }
+                }
                 _ => {}
             }
+            prev_str = matches!(t.tok, Tok::Str(_));
             last = t.span;
             self.bump();
+        }
+        for span in hidden {
+            self.diags.push(Diagnostic::new(
+                "MDL000",
+                span,
+                "a selector string is written literally: no escapes and no adjacent literals",
+            ));
         }
         let span = first.span.to(last);
         let text = span.slice(self.src).to_owned();
@@ -1202,7 +1238,7 @@ impl Parser<'_> {
                 })
             }
             "attests" => {
-                let statement = self.string("a statement string")?;
+                let statement = self.string_joined("a statement string")?;
                 let on = if self.eat_kw("on") {
                     Some(self.ref_path("a node name")?)
                 } else {

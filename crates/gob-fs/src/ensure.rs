@@ -46,6 +46,46 @@ pub fn read_optional(path: &Path) -> io::Result<Option<String>> {
     }
 }
 
+/// The UTF-8 text of the regular file at `path`, read at most `cap` bytes, or `None` when the
+/// file does not exist. A directory, FIFO, device or a file larger than `cap` is an error rather
+/// than a hang or an unbounded allocation (a config file is data an attacker may shape).
+///
+/// # Errors
+/// [`io::ErrorKind::InvalidInput`] for a non-regular or oversized file, [`io::ErrorKind::InvalidData`]
+/// for non-UTF-8 content, and any I/O error other than "not found".
+pub fn read_regular_capped(path: &Path, cap: u64) -> io::Result<Option<String>> {
+    use io::Read as _;
+    let meta = match fs::metadata(path) {
+        Ok(m) => m,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e),
+    };
+    if !meta.is_file() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "not a regular file",
+        ));
+    }
+    if meta.len() > cap {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            format!("larger than the {cap}-byte read cap"),
+        ));
+    }
+    let mut text = String::new();
+    // the limit holds even if the file grows between the metadata call and the read
+    fs::File::open(path)?
+        .take(cap.saturating_add(1))
+        .read_to_string(&mut text)?;
+    if u64::try_from(text.len()).unwrap_or(u64::MAX) > cap {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            format!("larger than the {cap}-byte read cap"),
+        ));
+    }
+    Ok(Some(text))
+}
+
 /// Treat "not found" as success, pass every other outcome through.
 fn absent_is_ok(done: io::Result<()>) -> io::Result<()> {
     match done {
@@ -108,5 +148,26 @@ mod tests {
         let file = dir.path().join("p/q/f");
         ensure_parent(&file).unwrap();
         assert!(dir.path().join("p/q").is_dir());
+    }
+
+    // frob:tests crates/gob-fs/src/ensure.rs::read_regular_capped
+    // frob:ticket 01M8MR4ZGCA72ZCRM2PF5J1PJJ
+    #[test]
+    fn capped_read_refuses_directories_and_oversize_and_tolerates_absence() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(
+            read_regular_capped(&dir.path().join("none"), 10).unwrap(),
+            None
+        );
+        let err = read_regular_capped(dir.path(), 10).unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::InvalidInput);
+        let f = dir.path().join("f");
+        fs::write(&f, "0123456789").unwrap();
+        assert_eq!(
+            read_regular_capped(&f, 10).unwrap().as_deref(),
+            Some("0123456789")
+        );
+        fs::write(&f, "0123456789x").unwrap();
+        assert!(read_regular_capped(&f, 10).is_err());
     }
 }

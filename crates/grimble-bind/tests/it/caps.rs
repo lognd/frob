@@ -1528,8 +1528,9 @@ fn cap001_suggests_the_narrowest_grant_at_the_call_site() {
     assert_eq!(f.len(), 1, "{:?}", b.findings);
     assert!(f[0].message.contains("src/x.py:2"), "{}", f[0].message);
     assert!(
-        f[0].message
-            .contains("narrowest grant: may fs.write at \"src/x.py::go\";"),
+        f[0].message.contains(
+            "narrowest grant: may fs.write at \"src/x.py::go\" because=\"TODO: state why\";"
+        ),
         "{}",
         f[0].message
     );

@@ -8,8 +8,9 @@ pub const DEFAULT_LEDGER_DIR: &str = "tickets";
 /// The `[tickets] dir` of `<root>/frob.toml`; [`DEFAULT_LEDGER_DIR`] when absent or unreadable.
 #[must_use]
 pub fn ledger_dir(root: &Path) -> String {
-    let dir = std::fs::read_to_string(root.join("frob.toml"))
+    let dir = gob_fs::read_regular_capped(&root.join("frob.toml"), crate::load::MAX_CONFIG_BYTES)
         .ok()
+        .flatten()
         .and_then(|text| text.parse::<toml::Table>().ok())
         .and_then(|t| t.get("tickets")?.get("dir")?.as_str().map(str::to_owned));
     if let Some(d) = dir {

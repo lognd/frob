@@ -33,9 +33,9 @@ pub fn materialize(
     tables: &[&TableDescription],
 ) -> Result<MaterializeReport, ConfigError> {
     let path = crate::config_path(root, product);
-    let (text, existed) = match std::fs::read_to_string(&path) {
-        Ok(t) => (t, true),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => (String::new(), false),
+    let (text, existed) = match gob_fs::read_regular_capped(&path, crate::load::MAX_CONFIG_BYTES) {
+        Ok(Some(t)) => (t, true),
+        Ok(None) => (String::new(), false),
         Err(source) => return Err(ConfigError::Io { path, source }),
     };
     let mut doc = text
@@ -74,7 +74,7 @@ fn store_doc(path: &Path, doc: &DocumentMut, due: bool) -> Result<(), ConfigErro
     if !due {
         return Ok(());
     }
-    std::fs::write(path, doc.to_string()).map_err(|source| ConfigError::Io {
+    gob_fs::write_atomic(path, doc.to_string().as_bytes()).map_err(|source| ConfigError::Io {
         path: path.to_path_buf(),
         source,
     })

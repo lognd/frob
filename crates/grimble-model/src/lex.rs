@@ -199,7 +199,9 @@ pub fn lex(src: &str) -> Lexed {
         pos: 0,
         out: Lexed::default(),
     };
+    lx.hidden_text();
     lx.run();
+    lx.one_authority_per_line();
     tracing::trace!(
         tokens = lx.out.tokens.len(),
         comments = lx.out.comments.len(),
@@ -217,7 +219,68 @@ fn is_ident_cont(b: u8) -> bool {
     b.is_ascii_alphanumeric() || b == b'_'
 }
 
+/// Keywords that open one authority clause (a grant, a provider, a ceiling, an accept).
+const AUTHORITY_WORDS: [&str; 5] = ["may", "provides", "forbid", "ceiling", "accept"];
+
+/// True for characters that change how text reads without being visible: bidirectional controls,
+/// zero-width characters and the byte-order mark (audit 16 F7, "Trojan Source").
+fn is_hidden_char(c: char) -> bool {
+    matches!(
+        c,
+        '\u{061C}'
+            | '\u{200B}'..='\u{200F}'
+            | '\u{202A}'..='\u{202E}'
+            | '\u{2060}'..='\u{2064}'
+            | '\u{2066}'..='\u{2069}'
+            | '\u{FEFF}'
+    ) || c.is_control() && !matches!(c, '\n' | '\r' | '\t')
+}
+
 impl Lexer<'_> {
+    /// MDL000 for every invisible or direction-changing character, wherever it sits (comments
+    /// and strings included): what a reviewer reads must be what the checker reads.
+    fn hidden_text(&mut self) {
+        for (at, c) in self.src.char_indices() {
+            if is_hidden_char(c) && !(at == 0 && c == '\u{FEFF}') {
+                self.out.diags.push(Diagnostic::new(
+                    "MDL000",
+                    Span::new(at, at + c.len_utf8()),
+                    format!(
+                        "invisible or direction-changing character U+{:04X} is not allowed",
+                        u32::from(c)
+                    ),
+                ));
+            }
+        }
+    }
+
+    /// MDL000 when an authority keyword (`may`, `provides`, `forbid`, `ceiling`, `accept`) is not
+    /// the first token on its line, so one line is one authority clause and a grant cannot hide
+    /// behind another statement.
+    fn one_authority_per_line(&mut self) {
+        let mut prev_end = 0usize;
+        let mut first = true;
+        let mut found = Vec::new();
+        for t in &self.out.tokens {
+            if let Tok::Ident(w) = &t.tok {
+                let gap = self.src.get(prev_end..t.span.start).unwrap_or("");
+                let line_start = first || gap.contains('\n');
+                if AUTHORITY_WORDS.contains(&w.as_str()) && !line_start {
+                    found.push(t.span);
+                }
+            }
+            first = false;
+            prev_end = t.span.end;
+        }
+        for span in found {
+            self.out.diags.push(Diagnostic::new(
+                "MDL000",
+                span,
+                "an authority clause starts its own line; one `may`, `provides`, `forbid`, `ceiling` or `accept` per line",
+            ));
+        }
+    }
+
     fn peek(&self, off: usize) -> Option<u8> {
         self.bytes.get(self.pos + off).copied()
     }
@@ -286,6 +349,14 @@ impl Lexer<'_> {
         let mut closed = false;
         while self.pos < self.bytes.len() {
             if self.bytes[self.pos] == b'/' && self.peek(1) == Some(b'*') {
+                if depth > 0 {
+                    // nesting makes "where does the comment end" depend on the reader
+                    self.out.diags.push(Diagnostic::new(
+                        "MDL000",
+                        Span::new(self.pos, self.pos + 2),
+                        "block comments do not nest; close the first `*/` before opening another `/*`",
+                    ));
+                }
                 depth += 1;
                 self.pos += 2;
             } else if self.bytes[self.pos] == b'*' && self.peek(1) == Some(b'/') {
@@ -486,6 +557,14 @@ impl Lexer<'_> {
                 if ok {
                     self.pos = look + 1;
                 }
+                // an escape may not spell what a reader could not see or could write directly
+                if ch.is_some_and(|c| c.is_ascii() || is_hidden_char(c)) {
+                    self.out.diags.push(Diagnostic::new(
+                        "MDL000",
+                        Span::new(esc_start, self.pos),
+                        "a unicode escape for an ASCII or invisible character hides text; write the character itself",
+                    ));
+                }
                 if ch.is_none() {
                     self.out.diags.push(Diagnostic::new(
                         "MDL000",
@@ -579,7 +658,7 @@ mod tests {
     #[test]
     fn quantities_dates_and_strings() {
         assert_eq!(
-            toks("30 s 5req/s 15 %/d 2026-12-01 \"a\\n\\u{41}\""),
+            toks("30 s 5req/s 15 %/d 2026-12-01 \"a\\n\\u{e9}\""),
             vec![
                 Tok::Quantity {
                     number: "30".into(),
@@ -594,20 +673,37 @@ mod tests {
                     unit: "%/d".into()
                 },
                 Tok::Date("2026-12-01".into()),
-                Tok::Str("a\nA".into()),
+                Tok::Str("a\n\u{e9}".into()),
                 Tok::Eof
             ]
         );
     }
 
     #[test]
-    fn comments_nest_and_leave_the_token_stream() {
-        let l = lex("a /* x /* y */ z */ b // c\n/// d\n");
+    fn comments_leave_the_token_stream() {
+        let l = lex("a /* x y */ b // c\n/// d\n");
         assert_eq!(l.tokens.len(), 3);
         assert_eq!(l.comments.len(), 3);
         assert_eq!(l.comments[2].kind, CommentKind::Doc);
         assert_eq!(l.comments[2].doc_text(), "d");
         assert!(l.diags.is_empty());
+    }
+
+    // frob:tests crates/grimble-model/src/lex.rs::lex
+    // frob:ticket 01M8MZA9XARRYWDV01KSC6Q3A3
+    #[test]
+    fn hidden_text_and_stacked_clauses_are_lexer_errors() {
+        let nested = lex("a /* x /* y */ z */ b");
+        assert!(nested.diags.iter().any(|d| d.message.contains("nest")));
+        let bidi = lex("// \u{202e} reversed\nnode a;");
+        assert!(bidi.diags.iter().any(|d| d.message.contains("U+202E")));
+        let zw = lex("may net\u{200b}.connect;");
+        assert!(zw.diags.iter().any(|d| d.message.contains("U+200B")));
+        let esc = lex("\"\\u{65}vil\"");
+        assert!(esc.diags.iter().any(|d| d.message.contains("hides text")));
+        let two = lex("may a; may b;\nmay c;\n");
+        assert_eq!(two.diags.len(), 1, "{:?}", two.diags);
+        assert!(lex("node n {\n  may a;\n  may b;\n}\n").diags.is_empty());
     }
 
     // frob:tests crates/grimble-model/src/lex.rs::ident
