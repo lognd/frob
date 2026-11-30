@@ -1,0 +1,12 @@
++++
+id = "01M8NH6J09XHQDGBS122VDAKX1"
+title = "land watchdog exits on a healthy long check where child presence is unknown"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-11-30T06:10:13Z"
+updated = "2026-11-30T06:10:13Z"
++++
+
+On Windows/macOS probe_children returns Unknown and the holder watchdog treated it as no children, so a check stage longer than stall_after made the holder exit 75 under its own children. Treat Unknown as busy.
