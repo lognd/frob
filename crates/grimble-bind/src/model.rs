@@ -215,8 +215,10 @@ impl CapException {
     }
 }
 
-/// True when `ent` holds an active exception of `rule` for the canonical atom `atom` on `today`
-/// that covers `file` (an exception with `at=` covers only the selected files; `None` file matches only unrestricted ones).
+/// True when `ent` holds an active exception of `rule` for `atom` on `today` that covers `file`
+/// (an exception with `at=` covers only the selected files; `None` file matches only unrestricted ones),
+/// and records that the exception silenced a finding. Call it only for a use or grant that would
+/// otherwise fire, so CAP009 does not take a use a grant already covers for proof the accept is needed.
 pub fn silenced(
     ent: &Entity,
     rule: &str,
@@ -224,6 +226,20 @@ pub fn silenced(
     file: Option<&str>,
     today: gob_time::Day,
 ) -> bool {
+    silencer(ent, rule, atom, file, today).is_some_and(|x| {
+        x.hits.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        true
+    })
+}
+
+/// The active exception of `rule` for `atom` that covers `file` on `today`, without recording a hit.
+fn silencer<'a>(
+    ent: &'a Entity,
+    rule: &str,
+    atom: &str,
+    file: Option<&str>,
+    today: gob_time::Day,
+) -> Option<&'a CapException> {
     let canon = canonical_atom(atom);
     let hit = ent
         .cap_exceptions
@@ -237,12 +253,11 @@ pub fn silenced(
     for x in hit {
         if x.active(today) {
             tracing::debug!(node = %ent.anchor, rule, atom = %canon, "CAP exception silences the atom");
-            x.hits.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            return true;
+            return Some(x);
         }
-        tracing::warn!(node = %ent.anchor, rule, atom = %canon, until = ?x.until, "CAP exception expired; the atom is enforced again");
+        tracing::debug!(node = %ent.anchor, rule, atom = %canon, until = ?x.until, "CAP exception expired; the atom is enforced again");
     }
-    false
+    None
 }
 
 /// The canonical name of the atom `name` (aliases resolve); an unregistered name is kept as written.

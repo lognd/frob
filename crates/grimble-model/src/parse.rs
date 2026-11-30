@@ -145,6 +145,8 @@ struct Parser<'a> {
     holes: usize,
     depth: usize,
     retry_default: Option<RefPath>,
+    /// Reserved words already reported as a name in this file (MDL000).
+    reserved_seen: Vec<String>,
 }
 
 /// Checks the encoding rules of grmb-spec 2.1; `Err` is the opaque reason.
@@ -228,6 +230,7 @@ pub fn parse_file(path: &str, bytes: &[u8]) -> ParsedFile {
         holes: file.lex_holes.len(),
         depth: 0,
         retry_default: None,
+        reserved_seen: Vec::new(),
     };
     p.file(&mut file);
     file.diags.append(&mut p.diags);
@@ -343,7 +346,10 @@ impl Parser<'_> {
     fn name(&mut self, what: &str) -> PResult<Ident> {
         let raw = matches!(self.peek().tok, Tok::RawIdent(_));
         let id = self.any_ident(what)?;
-        if !raw && is_keyword(&id.text) {
+        // One root cause, one finding: a reserved word used as a name is reported where it is first
+        // written (usually the declaration), not again at every reference to that name.
+        if !raw && is_keyword(&id.text) && !self.reserved_seen.contains(&id.text) {
+            self.reserved_seen.push(id.text.clone());
             self.diags.push(Diagnostic::new(
                 "MDL000",
                 id.span,

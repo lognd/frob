@@ -1244,7 +1244,7 @@ accept RULE [atom="ATOM"] [at="SEL"] [on REF] owner=ID until=DATE because="...";
 
 - `because` must be non-blank. A blank or whitespace string is MDL013.
 - `until` is required and capped: at most `[grimble] accept_max_days` days
-  from today (default 90). A later date is MDL013 and the message names
+  from today (default 90, hard ceiling 3650: a larger setting is clamped). A later date is MDL013 and the message names
   the cap. Renew an accept by a reviewed edit when it lapses.
 - `owner` is required: a free identifier (`lognd`, `team-sec`; letters,
   digits, `.`, `_`, `-`) or an email address (`a@example.com`). Grimble
@@ -1263,6 +1263,12 @@ accept RULE [atom="ATOM"] [at="SEL"] [on REF] owner=ID until=DATE because="...";
   (for CAP006, "remove the grant or raise the node's trust level").
 - No older spelling is accepted: an accept without `owner=` or `until=`
   is MDL013, with the missing key named.
+- A capability exception (CAP001, CAP002) written inside a `policy` body is
+  MDL013: a policy lends only its `may` grants to the nodes that `use` it, so
+  an exception there would apply to no node. Write it in the node.
+- `until=` on a `may` grant is a date, not bounded by `accept_max_days`: a
+  grant with no `until=` never expires, so a horizon on dated grants would
+  protect nothing. A lapsed one is CAP007.
 
 ### 7.3 Policy weakened outside the model (audit 16 F5, ticket ~D2HPPJ0)
 

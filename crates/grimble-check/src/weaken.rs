@@ -50,8 +50,14 @@ pub fn collect(
         ));
     }
     if table.accept_max_days > u64::from(grimble_model::check::DEFAULT_ACCEPT_MAX_DAYS) {
+        let ceiling = grimble_model::check::MAX_ACCEPT_MAX_DAYS;
+        let clamp = if table.accept_max_days > u64::from(ceiling) {
+            format!("; it is clamped to the ceiling of {ceiling} days")
+        } else {
+            String::new()
+        };
         out.push(format!(
-            "`[grimble] accept_max_days = {}` lets an `accept` run longer than the default {} days",
+            "`[grimble] accept_max_days = {}` lets an `accept` run longer than the default {} days{clamp}",
             table.accept_max_days,
             grimble_model::check::DEFAULT_ACCEPT_MAX_DAYS
         ));

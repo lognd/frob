@@ -155,7 +155,7 @@ fn an_accept_clause_parks_its_finding_and_is_listed() {
     write(
         dir.path(),
         "design/m.grmb",
-        "grimble = \"2\";\nmodule m;\nnode cli : trusted {\n  kind component;\n  owns \"nowhere/**\";\n  owns \"design/**\";\n  owns \"grimble.toml\";\n  accept MDL005 owner=lognd until=2999-01-01 because=\"planned crate\";\n}\n",
+        "grimble = \"2\";\nmodule m;\nnode cli : trusted {\n  kind component;\n  owns \"nowhere/**\";\n  owns \"design/**\";\n  owns \"grimble.toml\";\n  accept MDL005 owner=lognd until=2035-01-01 because=\"planned crate\";\n}\n",
     );
     let (code, env, _) = grimble(dir.path(), &["check", "--json"]);
     assert_eq!(code, 0, "{env}");
@@ -334,6 +334,31 @@ fn compile_fails_on_an_unknown_kind() {
     assert!(
         err.contains("GRL001"),
         "text mode prints the diagnostic: {err}"
+    );
+}
+
+// frob:ticket 01M8MYGK6VP15DVFY43D3DG495
+// frob:tests crates/gob-product/src/check.rs::Check
+#[test]
+fn check_text_shows_the_policy_weakened_header() {
+    let dir = repo();
+    write(
+        dir.path(),
+        "grimble.toml",
+        "[grimble]\nmodels = [\"design/m.grmb\"]\nprofile = \"test\"\n",
+    );
+    write(
+        dir.path(),
+        "design/m.grmb",
+        "grimble = \"2\";\nmodule m;\n\nnode a : trusted { owns \"src/**\"; }\nnode d : trusted { owns \"design/**\"; owns \"grimble.toml\"; }\n",
+    );
+    write(dir.path(), "src/lib.rs", "pub fn run() {}\n");
+    let cli = grimble::cli();
+    let (_, out, err) = run_for_test(&cli, &["check", "--text"], dir.path());
+    let both = format!("{out}\n{err}");
+    assert!(
+        both.contains("policy is weakened outside the model by config (1)"),
+        "text output carries the header: {both}"
     );
 }
 

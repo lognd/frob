@@ -63,6 +63,20 @@ fn an_accept_that_silences_nothing_is_cap009() {
     assert_eq!(count(&b, "CAP009"), 1, "{:?}", b.findings);
 }
 
+// frob:ticket 01M8MYGK6VP15DVFY43D3DG495
+// frob:tests crates/grimble-bind/src/caps.rs::cap009
+#[test]
+fn an_accept_for_a_use_a_grant_already_covers_is_still_cap009() {
+    let b = bind_with(
+        &model(
+            "may fs.write;\n  accept CAP001 atom=\"fs.write\" owner=lognd until=2999-01-01 because=\"legacy\";",
+        ),
+        &[("src/w.rs", WRITE)],
+    );
+    assert_eq!(count(&b, "CAP009"), 1, "{:?}", b.findings);
+    assert_eq!(count(&b, "CAP001"), 0, "{:?}", b.findings);
+}
+
 // frob:tests crates/grimble-bind/src/caps.rs::cap007
 #[test]
 fn an_expired_accept_is_cap007_and_the_use_is_enforced_again() {

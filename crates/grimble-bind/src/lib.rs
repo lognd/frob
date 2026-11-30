@@ -218,11 +218,11 @@ fn read_grant_ledger(root: &Path) -> Option<grant_ack::Ledger> {
             ..ledger(false, None)
         }),
         Ok(None) if ledger_in_head(root) => {
-            tracing::warn!("grant ledger was deleted after it existed; CAP005 reports it");
+            tracing::debug!("grant ledger was deleted after it existed; CAP005 reports it");
             Some(ledger(true, None))
         }
         Ok(None) if grant_ack::require_ledger(root) => {
-            tracing::warn!("grant ledger is required but absent; CAP005 reports it");
+            tracing::debug!("grant ledger is required but absent; CAP005 reports it");
             Some(ledger(
                 false,
                 Some(format!(

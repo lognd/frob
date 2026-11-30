@@ -221,6 +221,10 @@ pub const GUARD_RULES: [(&str, &str); 7] = [
 /// The default longest an `accept` may run, in days (`[grimble] accept_max_days`).
 pub const DEFAULT_ACCEPT_MAX_DAYS: u32 = 90;
 
+/// The hard ceiling of `[grimble] accept_max_days`, in days (ten years): a larger setting is clamped to it, so no config makes an `accept` effectively permanent.
+// frob:ticket 01M8MA2XQW5MY4JRABF39CKVKD
+pub const MAX_ACCEPT_MAX_DAYS: u32 = 3650;
+
 /// Days since 1970-01-01 of the civil date `YYYY-MM-DD`; `None` for a malformed date.
 fn day_number(date: &str) -> Option<i64> {
     if !date_ok(date) {
@@ -1636,6 +1640,21 @@ impl<'a> Checker<'a> {
                     top: false,
                 };
                 self.exception(ctx, x, c.span, anchor);
+                // frob:ticket 01M8MYGK6VP15DVFY43D3DG495
+                if rec.entity.kind == EntityKind::Policy && is_cap_exception_rule(&x.rule.text) {
+                    self.raise(
+                        "MDL013",
+                        None,
+                        rec.file,
+                        c.span,
+                        format!(
+                            "`{}` of `{}` inside a policy applies to no node, so it would silence nothing; write it in the node that needs it",
+                            x.kind.keyword(),
+                            x.rule.text
+                        ),
+                        anchor,
+                    );
+                }
             }
             _ => {}
         }
