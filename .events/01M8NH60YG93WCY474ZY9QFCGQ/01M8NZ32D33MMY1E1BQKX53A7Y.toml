@@ -1,0 +1,29 @@
+kind = "evidence"
+accepts = [2]
+captured_at = "2026-11-30T10:12:49Z"
+digest = "eb8d00f703327275d29dc1265804bf7652ebf7e56ca1d79a79aa8df806006db4"
+exit_code = 0
+head = "1d8437587db7b655cfa45f138badd5c410146425"
+inline = '''
+   Compiling crunk-tailwind v0.532.0 (<worktree>\crates\crunk-tailwind)
+   Compiling gob-directives v0.532.0 (<worktree>\crates\gob-directives)
+   Compiling crunk-ingest v0.532.0 (<worktree>\crates\crunk-ingest)
+   Compiling crunk-layout v0.532.0 (<worktree>\crates\crunk-layout)
+    Finished `test` profile [unoptimized] target(s) in 7.44s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 408e2a8b-787b-4473-acd9-a633d6d26cbd with nextest profile: default
+    Starting 1 test across 2 binaries (146 tests skipped)
+        PASS [   0.075s] crunk-layout::it corpus::corpus_solves_byte_identically_and_matches_baselines
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.076s] 1 test run: 1 passed, 146 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p crunk-layout -E test(corpus_solves_byte_identically_and_matches_baselines)"
+size = 838
+status = "measured"
+test_count = 1
+tests_digest = "1a0740f24236fd74ceeb3c6d42b201e6ddc8d40c0f3e225a9f53319c34eab94f"
+at = "2026-11-30T10:12:49Z"
+actor = "lognd"
+rev = 1
