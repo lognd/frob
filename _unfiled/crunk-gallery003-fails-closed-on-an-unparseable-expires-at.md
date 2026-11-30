@@ -7,6 +7,10 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-11-30T06:09:55Z"
-updated = "2026-11-30T07:28:18Z"
+updated = "2026-11-30T10:09:11Z"
 scope = ["crates/crunk*/**"]
+
+[[acceptance]]
+text = "An unparseable expires_at is a GALLERY003 finding, not a permanent approval"
+bound = false
 +++
