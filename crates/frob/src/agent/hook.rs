@@ -155,6 +155,24 @@ fn starts_with_words(segment: &str, prefix: &str) -> bool {
         .is_some_and(|rest| rest.is_empty() || rest.starts_with(' '))
 }
 
+/// True when `command` is one simple command: no shell operator, substitution, redirect, newline,
+/// quoting or `-exec`-style action that could hide a second command.
+// frob:ticket 01M8MR4WKYJQK2B37FHENHYYRR
+fn is_plain_command(command: &str) -> bool {
+    const META: [char; 14] = [
+        '|', ';', '&', '<', '>', '$', '`', '(', ')', '\n', '\r', '\\', '"', '\'',
+    ];
+    if command.contains(META) {
+        return false;
+    }
+    !command.split_whitespace().any(|w| {
+        matches!(
+            w,
+            "-exec" | "-execdir" | "-ok" | "-okdir" | "-delete" | "-fprint" | "-fprintf" | "-fls"
+        )
+    })
+}
+
 /// Route heavy commands through `frob agent heavy` and cap unbounded output; otherwise allow.
 #[must_use]
 pub fn pre_bash(input: &HookInput, policy: &Policy) -> Value {
@@ -190,8 +208,12 @@ pub fn pre_bash(input: &HookInput, policy: &Policy) -> Value {
             None,
         );
     }
+    // frob:ticket 01M8MR4WKYJQK2B37FHENHYYRR
+    // Only a plain single command is rewritten, and never auto-allowed: the host's own permission
+    // prompt still decides, so `cat x && rm -rf ~` or `find . -exec ..` cannot be waved through.
     let bounded = command.contains(['|', '>']);
-    if !bounded && NOISY.iter().any(|n| starts_with_words(command, n)) {
+    if !bounded && is_plain_command(command) && NOISY.iter().any(|n| starts_with_words(command, n))
+    {
         tracing::info!(
             command,
             cap = policy.bash_max_lines,
@@ -200,7 +222,7 @@ pub fn pre_bash(input: &HookInput, policy: &Policy) -> Value {
         let mut updated = input.tool_input.clone();
         updated["command"] = json!(format!("{command} | head -n {}", policy.bash_max_lines));
         return pre_tool(
-            "allow",
+            "ask",
             &format!("output capped at {} lines", policy.bash_max_lines),
             Some(updated),
         );
@@ -320,6 +342,30 @@ mod tests {
             v["hookSpecificOutput"]["updatedInput"]["command"],
             "git log | head -n 50"
         );
+    }
+
+    // frob:tests crates/frob/src/agent/hook.rs::pre_bash
+    #[test]
+    fn cap_rewrite_is_never_an_allow() {
+        let v = pre_bash(&input(json!({"command": "git log"})), &policy());
+        assert_ne!(decision(&v), "allow");
+    }
+
+    // frob:tests crates/frob/src/agent/hook.rs::pre_bash
+    #[test]
+    fn compound_commands_get_no_allow_and_no_rewrite() {
+        for c in [
+            "cat x && rm -rf ~",
+            "cat x; rm y",
+            "cat x || rm y",
+            "cat $(rm y)",
+            "cat `rm y`",
+            "find . -exec rm {} +",
+            "ls -R\nrm y",
+        ] {
+            let v = pre_bash(&input(json!({"command": c})), &policy());
+            assert_eq!(v, allow(), "{c}");
+        }
     }
 
     #[test]

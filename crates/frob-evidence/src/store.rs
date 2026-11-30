@@ -201,6 +201,7 @@ impl BlobStore {
         check_dir_path(rel)?;
         let hex = digest_hex(text.as_bytes());
         let dir = self.resolve(rel);
+        self.refuse_symlinked_store(rel, &dir)?;
         let path = dir.join(&hex);
         if path.is_file() {
             tracing::debug!(path = %Shown::of(&path), "blob already stored");
@@ -211,6 +212,41 @@ impl BlobStore {
             tracing::info!(path = %Shown::of(&path), bytes = text.len(), "blob stored");
         }
         Ok(format!("dir:{rel}/{hex}"))
+    }
+
+    // frob:ticket 01M8MR4ZGCA72ZCRM2PF5J1PJJ
+    /// Refuse a store directory that is, or sits under, a symlink inside the repository: a link at
+    /// `evidence/` would redirect writes to wherever the committer pointed it.
+    ///
+    /// Only the components below the repository base are inspected, so a system symlink above it
+    /// (`/var` on some hosts) is not mistaken for one the repository planted.
+    fn refuse_symlinked_store(&self, rel: &str, dir: &Path) -> Result<()> {
+        let mut checked: Vec<PathBuf> = vec![dir.to_path_buf()];
+        if !Path::new(rel).is_absolute() {
+            let (base, tail) = match rel.strip_prefix(".git/") {
+                Some(rest) => (self.common_dir.clone(), rest),
+                None => (
+                    self.work_dir
+                        .clone()
+                        .unwrap_or_else(|| self.common_dir.clone()),
+                    rel,
+                ),
+            };
+            let mut at = base;
+            for part in tail.split('/').filter(|p| !p.is_empty()) {
+                at.push(part);
+                checked.push(at.clone());
+            }
+        }
+        for p in checked {
+            if std::fs::symlink_metadata(&p).is_ok_and(|m| m.file_type().is_symlink()) {
+                tracing::warn!(path = %Shown::of(&p), "evidence store path is a symlink; refused");
+                return Err(EvidenceError::Config(format!(
+                    "store directory `{rel}` is or passes through a symlink; replace it with a real directory"
+                )));
+            }
+        }
+        Ok(())
     }
 
     // frob:ticket 01M7X35VAR5GZ8AQ5NGPAD8WST

@@ -89,7 +89,14 @@ impl Prereqs {
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
                 Arc::clone(done.entry(line.clone()).or_default())
             };
-            slot.get_or_init(|| run_one(runner, root, stage, trust, line))
+            // frob:ticket 01M8MR4W4BW7TE02BMRZQV2KKE
+            // A setup step is vetted as its own stage, never under whichever stage happens to run
+            // first: the work tree's `[check] setup` is not part of any declared stage struct.
+            let setup_stage = (kind == "setup step")
+                .then(|| ToolStage::for_setup(line))
+                .flatten();
+            let declared = setup_stage.as_ref().unwrap_or(stage);
+            slot.get_or_init(|| run_one(runner, root, stage, declared, trust, line))
                 .clone()
                 .map_err(|why| {
                     format!(
@@ -109,6 +116,7 @@ fn run_one(
     runner: &Runner,
     root: &Path,
     stage: &ToolStage,
+    declared: &ToolStage,
     trust: Option<&dyn ToolTrust>,
     line: &str,
 ) -> Result<(), String> {
@@ -122,7 +130,7 @@ fn run_one(
         requires: Vec::new(),
         ..stage.clone()
     };
-    let pack = vet_message(root, &step, stage, trust).inspect_err(|_| {
+    let pack = vet_message(root, &step, declared, trust).inspect_err(|_| {
         tracing::warn!(stage = %stage.name, line, "prerequisite could not be vetted");
     })?;
     tracing::info!(stage = %stage.name, line, "prerequisite running");

@@ -173,6 +173,7 @@ fn an_untrusted_tool_stage_is_a_loud_required_finding_in_text_output() {
         .expect("git tag");
     assert!(tag.success());
     std::fs::write(dir.path().join("frob.toml"), format!("{fine}\n{hostile}")).expect("frob.toml");
+    common::commit_all(dir.path());
     let out = frob(
         dir.path(),
         &["check", "--trust-from", "base", "--only", "TOOL"],
