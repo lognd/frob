@@ -64,7 +64,7 @@ fn the_open_host_needs_an_expiry() {
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
 fn a_misspelt_ceiling_level_is_an_error() {
-    let bad = findings("MDL009", "ceiling forign forbids process.spawn;", "");
+    let bad = findings("MDL009", "ceiling frobnitz forbids process.spawn;", "");
     assert_eq!(bad.len(), 1, "{bad:?}");
     assert!(findings("MDL009", "ceiling foreign forbids process.spawn;", "").is_empty());
 }
