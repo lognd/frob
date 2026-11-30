@@ -138,15 +138,9 @@ fn release_lock(path: &Path, ours: &LockHolder) {
         return;
     }
     // An unreadable or foreign record is put back, never dropped.
-    if judge_grave(read_holder(&grave).as_ref(), Some(ours)) == GraveVerdict::Discard {
-        match std::fs::remove_file(&grave) {
-            Ok(()) => tracing::debug!(lock = ?path, "released the check lock"),
-            Err(e) => {
-                tracing::warn!(lock = ?grave, error = %e, "could not remove the released check lock");
-            }
-        }
-    } else {
-        settle_grave(path, &grave, GraveVerdict::Restore);
+    let verdict = judge_grave(read_holder(&grave).as_ref(), Some(ours));
+    if let Err(e) = settle_grave(path, &grave, verdict) {
+        tracing::warn!(lock = ?grave, error = %e, "could not remove the released check lock");
     }
 }
 
@@ -166,7 +160,7 @@ fn discard_stale_lock(path: &Path, judged: Option<&LockHolder>) {
         return;
     }
     let verdict = judge_grave(read_holder(&grave).as_ref(), judged);
-    settle_grave(path, &grave, verdict);
+    settle_grave(path, &grave, verdict).ok();
 }
 
 /// What to do with a lock file moved aside for discarding.
@@ -194,12 +188,16 @@ fn judge_grave(now: Option<&LockHolder>, judged: Option<&LockHolder>) -> GraveVe
 }
 
 /// Carry out `verdict` on the moved-aside file `grave` of the lock at `path`.
-fn settle_grave(path: &Path, grave: &Path, verdict: GraveVerdict) {
+///
+/// # Errors
+///
+/// The result of removing `grave`; a failure to restore the record is not reported.
+fn settle_grave(path: &Path, grave: &Path, verdict: GraveVerdict) -> std::io::Result<()> {
     if verdict == GraveVerdict::Restore {
         // Not the record we judged: restore it unless something new already took the name.
         std::fs::hard_link(grave, path).ok();
     }
-    std::fs::remove_file(grave).ok();
+    std::fs::remove_file(grave)
 }
 
 #[allow(

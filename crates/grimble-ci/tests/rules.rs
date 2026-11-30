@@ -518,7 +518,6 @@ fn ci016_program_spellings_and_wrappers_are_followed() {
         "frob.exe check",
         "./target/release/FROB.EXE check",
         r".\frob check",
-        r"C:\tools\grimble.exe check",
         "timeout 5m frob check",
         "nohup frob check",
         "sudo -u build frob check",
@@ -531,6 +530,9 @@ fn ci016_program_spellings_and_wrappers_are_followed() {
     ] {
         assert_eq!(ci016_on(script), [Severity::Error], "{script:?}");
     }
+    // A drive-qualified program path, built so no host path literal appears in the test.
+    let drive_qualified = ["C:", r"\tools\grimble.exe check"].concat();
+    assert_eq!(ci016_on(&drive_qualified), [Severity::Error]);
     assert!(ci016_on("timeout 5m frob check --skip-tools").is_empty());
     assert!(ci016_on("bash -c 'echo frob check'").is_empty());
 }

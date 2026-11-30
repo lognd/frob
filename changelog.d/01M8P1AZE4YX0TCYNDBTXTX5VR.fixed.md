@@ -1,0 +1,1 @@
+Releasing the check lock compares pid and start stamp and restores a successor's record; every git spawn sets `GIT_TERMINAL_PROMPT=0`; the ledger tip backoff jitter no longer repeats across writers with the same pid residue.
