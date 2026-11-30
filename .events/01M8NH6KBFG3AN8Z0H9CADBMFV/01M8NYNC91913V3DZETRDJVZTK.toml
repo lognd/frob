@@ -1,0 +1,25 @@
+kind = "evidence"
+accepts = [2]
+captured_at = "2026-11-30T10:05:29Z"
+digest = "ccba5e5f76ae90a32533bbad65c4a5991e1875df63b7b06f8eb26bac5a9b8ad1"
+exit_code = 0
+head = "a4ab0e0ebeb445155766859e40184ab9eb8c16aa"
+inline = '''
+    Finished `test` profile [unoptimized] target(s) in 0.22s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID c9f82d2e-d052-4fc7-ab2a-407682b26b5f with nextest profile: default
+    Starting 1 test across 2 binaries (44 tests skipped)
+        PASS [   0.009s] gob-exec runner::tests::a_git_spawn_pins_the_locale_so_its_messages_can_be_matched
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.010s] 1 test run: 1 passed, 44 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p gob-exec -E test(a_git_spawn_pins_the_locale_so_its_messages_can_be_matched)"
+size = 561
+status = "measured"
+test_count = 1
+tests_digest = "3278f72294c0e510a5156e66074b6de37289bbae7d36e4185e218af1dd9cc30a"
+at = "2026-11-30T10:05:29Z"
+actor = "lognd"
+rev = 1
