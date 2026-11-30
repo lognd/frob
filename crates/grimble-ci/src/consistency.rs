@@ -159,7 +159,8 @@ fn step_toolchain(step: &Value) -> Option<String> {
     } else {
         run_of(step).and_then(rustup_toolchain)
     };
-    found.filter(|v| !v.is_empty() && !v.contains("${{"))
+    // A `${{ }}` expression or a shell `$var` (`rustup default "$channel"`) names no literal toolchain.
+    found.filter(|v| !v.is_empty() && !v.contains("${{") && !v.contains('$'))
 }
 
 /// The toolchain named by a `rustup default|toolchain install|override set` line.

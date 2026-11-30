@@ -891,4 +891,15 @@ fn ci012_reads_a_later_rustup_line_and_skips_tooling_directories() {
         "[package]\nname = \"x\"\nversion = \"0.1.0\"\nrust-version = \"1.99\"\n",
     ));
     assert!(!anchored(&with_worktree, ":msrv:"));
+    // A toolchain read from the file into a shell variable is not a literal toolchain.
+    let var_wf = verb_workflow(
+        "channel=$(sed -n 's/x/y/p' rust-toolchain.toml)\nrustup toolchain install \"$channel\"\nrustup default \"$channel\"\n",
+        "",
+    );
+    let var_files: Vec<(&str, &str)> = vec![
+        (".github/workflows/ci.yml", var_wf.as_str()),
+        (".github/dependabot.yml", dependabot),
+        ("rust-toolchain.toml", "[toolchain]\nchannel = \"1.90\"\n"),
+    ];
+    assert!(!anchored(&var_files, ":toolchain:"));
 }
