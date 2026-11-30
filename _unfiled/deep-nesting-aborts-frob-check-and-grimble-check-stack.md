@@ -2,12 +2,13 @@
 id = "01M8M9DVHTDQD0HC9G0BRDQX4J"
 title = "Deep nesting aborts frob check and grimble check (stack overflow, tree-sitter assert)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "high"
 points = 5
 reporter = "lognd"
 created = "2026-11-29T18:35:09Z"
-updated = "2026-11-30T06:22:17Z"
+updated = "2026-11-30T06:22:57Z"
 labels = ["no-story"]
 
 [[acceptance]]
