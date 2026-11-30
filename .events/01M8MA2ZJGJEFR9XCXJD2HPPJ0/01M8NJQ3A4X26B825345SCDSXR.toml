@@ -1,0 +1,26 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T06:36:30Z"
+digest = "403480958340be9c556227dd2870d6836db2944c7636b4dcbe4d6c4c9089d567"
+exit_code = 0
+head = "5c820d61479daba290c26bc6e3da606c5cf2decf"
+inline = '''
+   Compiling grimble-bind v0.532.0 (<worktree>\crates\grimble-bind)
+    Finished `test` profile [unoptimized] target(s) in 10.96s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 8f6ee553-b443-412e-b6f1-a1c29bd2dd1a with nextest profile: default
+    Starting 1 test across 2 binaries (416 tests skipped)
+        PASS [   0.108s] grimble-bind::it caps_grant_window::a_test_looking_file_name_does_not_select_the_test_profile
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.110s] 1 test run: 1 passed, 416 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p grimble-bind -E test(a_test_looking_file_name_does_not_select_the_test_profile)"
+size = 643
+status = "measured"
+test_count = 1
+tests_digest = "a179bfc48d1d0f0b98298f4743f255565ea5f9bf97f849c2acd375e3031c74dc"
+at = "2026-11-30T06:36:30Z"
+actor = "lognd"
+rev = 1
