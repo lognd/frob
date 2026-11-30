@@ -1,0 +1,28 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T06:32:58Z"
+digest = "e95eebd0d8686706c82694162100b77ae95cf12c4d42efed13213f162653a807"
+exit_code = 0
+head = "d59cec81b9c2673b221cf4dfe3d670c07afb8de0"
+inline = '''
+   Compiling crunk-layout v0.532.0 (<worktree>\crates\crunk-layout)
+    Finished `test` profile [unoptimized] target(s) in 2.96s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 1cb1b056-249c-41b0-9120-ea5a9b1a3a37 with nextest profile: default
+    Starting 3 tests across 2 binaries (144 tests skipped)
+        PASS [   0.014s] crunk-layout::it overlay::findings_skip_absolute_and_fixed_overlays
+        PASS [   0.016s] crunk-layout::it overlay::findings_report_in_flow_overflow
+        PASS [   0.012s] crunk-layout::it overlay::findings_skip_spill_from_a_clipping_parent
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.027s] 3 tests run: 3 passed, 144 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p crunk-layout -E test(findings_skip_absolute_and_fixed_overlays)|test(findings_skip_spill_from_a_clipping_parent)|test(findings_report_in_flow_overflow)"
+size = 796
+status = "measured"
+test_count = 3
+tests_digest = "0012aa816591d1e0da02beecb18f74ccff22cc1fc1a1d6e05f27683090272691"
+at = "2026-11-30T06:32:58Z"
+actor = "lognd"
+rev = 1
