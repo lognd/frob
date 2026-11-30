@@ -27,6 +27,14 @@ impl TokenMap {
         self.0.get(name).map(String::as_str)
     }
 
+    // frob:ticket 01M8MRHBRBN718TS73CWDWDRSK
+    /// `text` with every `var(--name[, fallback])` replaced by the token's value, or `None` when
+    /// one cannot be (an undefined token with no fallback, a cycle, a malformed call).
+    #[must_use]
+    pub fn substitute(&self, text: &str) -> Option<String> {
+        resolve_vars(self, text).ok()
+    }
+
     /// Build a map from `(name, value)` pairs.
     pub fn from_pairs<N: Into<String>, V: Into<String>>(
         pairs: impl IntoIterator<Item = (N, V)>,

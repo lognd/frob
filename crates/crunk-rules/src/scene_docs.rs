@@ -38,6 +38,27 @@ fn token_map(spec: &DesignSpec) -> TokenMap {
     }
 }
 
+// frob:ticket 01M8MRHBRBN718TS73CWDWDRSK
+/// The token map of every non-default palette mode: the spec with that mode's palette in place of
+/// the base one, run through the same token build, so a mode's colours land under the same
+/// `--color-*` names.
+fn mode_token_maps(spec: &DesignSpec) -> std::collections::BTreeMap<String, TokenMap> {
+    let mut maps = std::collections::BTreeMap::new();
+    for mode in crate::mode::modes(spec)
+        .into_iter()
+        .filter(|m| !m.is_default())
+    {
+        let mut moded = spec.clone();
+        moded.palette = mode
+            .palette(spec)
+            .into_iter()
+            .map(|(name, colour)| (name.to_owned(), colour))
+            .collect();
+        maps.insert(mode.name.to_string(), token_map(&moded));
+    }
+    maps
+}
+
 /// One scene document that parsed.
 #[derive(Debug, Clone)]
 pub struct SceneDocFile {
@@ -67,6 +88,12 @@ impl SceneDocFile {
             solved: OnceLock::new(),
             tokens: TokenMap::new(),
         }
+    }
+
+    /// The token map this file's `var()` reads resolve against (the default mode's).
+    #[must_use]
+    pub fn tokens(&self) -> &TokenMap {
+        &self.tokens
     }
 
     // frob:ticket 01M7AV3827P32YDAGDXDVS8CWV
@@ -363,6 +390,10 @@ pub struct SceneDocFacts {
     pub files: Vec<SceneDocFile>,
     /// The documents that did not load, and duplicate scene names, in path order.
     pub problems: Vec<SceneDocProblem>,
+    // frob:ticket 01M8MRHBRBN718TS73CWDWDRSK
+    /// The token map of each non-default `[palette.modes.<name>]` mode, so a scene's `var()`
+    /// colours can be judged in dark and colour-blind-safe modes too.
+    pub mode_tokens: std::collections::BTreeMap<String, TokenMap>,
 }
 
 impl SceneDocFacts {
@@ -371,6 +402,12 @@ impl SceneDocFacts {
     pub fn load(spec: &DesignSpec) -> Self {
         let loaded = load_scene_docs(&spec.root, SCENES_DIR);
         let tokens = token_map(spec);
+        // frob:ticket 01M8MRHBRBN718TS73CWDWDRSK
+        let mode_tokens = if loaded.docs.is_empty() {
+            std::collections::BTreeMap::new()
+        } else {
+            mode_token_maps(spec)
+        };
         let files = loaded
             .docs
             .into_iter()
@@ -379,7 +416,24 @@ impl SceneDocFacts {
         Self {
             files,
             problems: loaded.problems,
+            mode_tokens,
         }
+    }
+
+    // frob:ticket 01M8MRHBRBN718TS73CWDWDRSK
+    /// The token map `file` resolves `var()` against in `mode`: its own for the default mode, the
+    /// mode's overlay otherwise (the file's own when the mode has none).
+    pub fn tokens_in<'a>(
+        &'a self,
+        file: &'a SceneDocFile,
+        mode: &crate::mode::Mode,
+    ) -> &'a TokenMap {
+        if mode.is_default() {
+            return &file.tokens;
+        }
+        self.mode_tokens
+            .get(mode.name.as_ref())
+            .unwrap_or(&file.tokens)
     }
 
     // frob:ticket 01M8MMBF7JKARPK5WK1D7RPZS6

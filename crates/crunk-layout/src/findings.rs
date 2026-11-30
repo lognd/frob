@@ -84,6 +84,41 @@ pub fn roots_wider_than_viewport(doc: &LayoutSolve) -> Vec<&SolvedNode> {
         .collect()
 }
 
+// frob:ticket 01M8MRHBRBN718TS73CWDWDRSK
+/// Every node of `doc` whose rectangle lies more than [`EPSILON`] outside the viewport (LAYOUT003),
+/// in document order. A node inside a clipping ancestor (`overflow` other than `visible`) is
+/// skipped: it scrolls or is cut by that ancestor on purpose, and the ancestor itself is judged.
+pub fn clipped_by_viewport(doc: &LayoutSolve) -> Vec<&SolvedNode> {
+    let by_id = index_by_id(doc);
+    doc.nodes
+        .iter()
+        .filter(|node| {
+            let (l, t, r, b) = rect(node);
+            let outside = l < -EPSILON
+                || t < -EPSILON
+                || r > doc.viewport_width + EPSILON
+                || b > doc.viewport_height + EPSILON;
+            outside && !under_clip(doc, &by_id, node)
+        })
+        .collect()
+}
+
+/// Whether any ancestor of `node` clips its content. The walk is capped so a cyclic hand-written
+/// document ends.
+fn under_clip(doc: &LayoutSolve, by_id: &HashMap<&str, usize>, node: &SolvedNode) -> bool {
+    let mut cur = node.parent.as_deref();
+    for _ in 0..doc.nodes.len() {
+        let Some(parent) = cur.and_then(|id| by_id.get(id)).map(|i| &doc.nodes[*i]) else {
+            return false;
+        };
+        if parent.clips {
+            return true;
+        }
+        cur = parent.parent.as_deref();
+    }
+    false
+}
+
 /// The region visible through every clipping ancestor of the node at `start` (itself included),
 /// or `None` when nothing clips. The walk is capped so a cyclic hand-written document ends.
 fn clip_region(

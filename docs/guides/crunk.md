@@ -237,7 +237,8 @@ Solver-vs-browser parity is a separate gate: `crates/crunk-gallery/src/parity.rs
 - `kind` is `box` or `text`; ids are unique strings.
 - `style` keys: `display` (`flex`, `block`, `none`), `direction` (`row`, `column`), `wrap`, `gap`, `padding`, `margin`, `width`, `height` (pixels, `"auto"` or `"N%"`), `grow`, `shrink`. Unknown keys are rejected.
 - `interactive` (default false) marks a pointer or touch target; LAYOUT005 sizes it and LAYOUT004 keeps it inside the safe area. A scene's top-level `safe_area` (pixels, default 0) is the inset from every viewport edge that text and targets must stay inside.
-- Project scene files live at `design/scenes/*.scene.json`; LAYOUT003-005 solve each one. LAYOUT001/002 and RESP001 instead read the crunk-layout solve of the HTML scene documents at `design/scenes/*.scene.html`; RESP001 solves each at every `[breakpoints]` width.
+- Project scene files live at `design/scenes/*.scene.json`; LAYOUT003-005 solve each one. LAYOUT001-003, LAYOUT005 and RESP001 also read the crunk-layout solve of the HTML scene documents at `design/scenes/*.scene.html` (LAYOUT003 judges a node against the viewport unless a clipping ancestor holds it, LAYOUT005 sizes every native or role-marked control, disabled ones excepted); RESP001 solves each at every `[breakpoints]` width. LAYOUT004 (safe area) reads only `.scene.json`, because an HTML scene has no safe-area declaration yet.
+- CONTRAST002 judges the text of each HTML scene against its background (4.5, or 3.0 for large text), per palette mode; A11Y001 flags a control with no accessible name; A11Y002 flags a skipped heading level or a second `h1`.
 - A `text` node carries `text.content`, `text.font_size`, optional `line_height` (default 1.2) and `max_width`.
 
 ### HTML scene documents

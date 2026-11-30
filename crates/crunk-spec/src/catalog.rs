@@ -89,6 +89,7 @@ pub const CATALOG: &[CatalogRow] = &[
     row("RADIUS", 1, Severity::Warn),
     row("LAYER", 1, Severity::Error),
     row("CONTRAST", 1, Severity::Error),
+    row("CONTRAST", 2, Severity::Error),
     row("ORG", 1, Severity::Error),
     row("ORG", 2, Severity::Error),
     row("ORG", 3, Severity::Error),
@@ -124,6 +125,10 @@ pub const CATALOG: &[CatalogRow] = &[
 
 /// The WCAG AA contrast floor CONTRAST001 and the contrast report share.
 pub const CONTRAST_AA_FLOOR: f64 = 4.5;
+
+// frob:ticket 01M8MRHBRBN718TS73CWDWDRSK
+/// The WCAG AA contrast floor for large text (18pt, or 14pt bold), which CONTRAST002 applies.
+pub const CONTRAST_AA_LARGE_FLOOR: f64 = 3.0;
 
 /// The Tailwind v3 default breakpoints, applied when `[breakpoints]` is absent but a
 /// `[tailwind]` config is declared.
