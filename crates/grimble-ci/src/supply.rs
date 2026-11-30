@@ -39,7 +39,7 @@ pub(crate) const HEAD_MARKERS: [&str; 6] = [
 
 /// Context paths (lowercase, `*` matches one segment) whose value an outsider chooses; a match in
 /// a `run:` script is the narrow, Error-level CI007 set.
-const NARROW_CONTEXTS: [&str; 24] = [
+const NARROW_CONTEXTS: [&str; 25] = [
     "github.event.issue.title",
     "github.event.issue.body",
     "github.event.pull_request.title",
@@ -62,6 +62,7 @@ const NARROW_CONTEXTS: [&str; 24] = [
     "github.event.head_commit.author.email",
     "github.event.head_commit.author.name",
     "github.head_ref",
+    "github.ref_name",
     "github.event.workflow_run.head_branch",
     "github.event.workflow_run.head_commit.message",
 ];
@@ -319,7 +320,8 @@ fn reach_of(token: &str, cfg: &CiConfig) -> Option<Reach> {
         .copied()
         .chain(cfg.contexts.iter().map(String::as_str))
         .any(|p| matches_pattern(token, &p.to_ascii_lowercase()));
-    let event = token.starts_with("github.event.") || token.starts_with("inputs.");
+    let event =
+        token == "github.event" || token.starts_with("github.event.") || token.starts_with("inputs.");
     let leaf = token.rsplit('.').next().unwrap_or_default();
     let broad = event && !SAFE_LEAVES.contains(&leaf);
     match (narrow, broad) {
@@ -329,14 +331,29 @@ fn reach_of(token: &str, cfg: &CiConfig) -> Option<Reach> {
     }
 }
 
-/// CI007.
+/// The script text a step hands to an interpreter and where it sits: the `run:` body, or the
+/// `script:` input of `actions/github-script`.
+fn script_of(step: &Value) -> Option<(String, &'static str)> {
+    if let Some(run) = run_of(step) {
+        return Some((run.to_owned(), "run:"));
+    }
+    if uses_of(step).is_some_and(|u| action_of(u) == "actions/github-script") {
+        return with_of(step, "script").map(|s| (s, "script:"));
+    }
+    None
+}
+
+/// CI007. Both reaches are Errors (rules.md 6.1.1 retired the lesser severities); the wording
+/// still says which kind of value was spliced.
 fn injections(wf: &Workflow<'_>, jobs: &[Job<'_>], cfg: &CiConfig, out: &mut Vec<Verdict>) {
     for job in jobs {
         for (idx, step) in job.steps().into_iter().enumerate() {
-            let Some(run) = run_of(step) else { continue };
+            let Some((script, place)) = script_of(step) else {
+                continue;
+            };
             let mut narrow: Vec<&str> = Vec::new();
             let mut broad: Vec<&str> = Vec::new();
-            for (token, raw) in expressions(run).into_iter().flat_map(|e| tokens(e)) {
+            for (token, raw) in expressions(&script).into_iter().flat_map(|e| tokens(e)) {
                 let bucket = match reach_of(&token, cfg) {
                     Some(Reach::Narrow) => &mut narrow,
                     Some(Reach::Broad) => &mut broad,
@@ -346,21 +363,17 @@ fn injections(wf: &Workflow<'_>, jobs: &[Job<'_>], cfg: &CiConfig, out: &mut Vec
                     bucket.push(raw);
                 }
             }
-            let (severity, hits, what) = if narrow.is_empty() {
-                (
-                    Severity::Error,
-                    &broad,
-                    "event data that can carry free text",
-                )
+            let (hits, what) = if narrow.is_empty() {
+                (&broad, "event data that can carry free text")
             } else {
-                (Severity::Error, &narrow, "a value an outsider controls")
+                (&narrow, "a value an outsider controls")
             };
             let Some(first) = hits.first() else { continue };
             out.push(fire(
                 CI007,
-                severity,
+                Severity::Error,
                 (wf.path, wf.within_job(job.id, first)),
-                format!("step {} of job `{}` splices {what} into its `run:` script (`{}`), so a crafted value runs as shell; pass it through `env:` and read it as a shell variable", idx + 1, job.id, hits.join("`, `")),
+                format!("step {} of job `{}` splices {what} into its `{place}` script (`{}`), so a crafted value runs as code; pass it through `env:` and read it as a variable", idx + 1, job.id, hits.join("`, `")),
                 format!("{}:{}:{idx}:injection", wf.path, job.id),
             ));
         }
@@ -380,11 +393,16 @@ fn third_party(step: &Value) -> bool {
     })
 }
 
-/// True when a `persist-credentials` input is `false` (or an expression we cannot resolve).
+/// True when a `persist-credentials` input is literally `false` (an expression that merely
+/// mentions `${{` is not a proof the credentials are dropped).
 fn credentials_dropped(step: &Value) -> bool {
     with_of(step, "persist-credentials").is_some_and(|v| {
         let v = v.trim();
-        v.eq_ignore_ascii_case("false") || v.starts_with("${{")
+        let inner = v
+            .strip_prefix("${{")
+            .and_then(|r| r.strip_suffix("}}"))
+            .map_or(v, str::trim);
+        inner.eq_ignore_ascii_case("false")
     })
 }
 

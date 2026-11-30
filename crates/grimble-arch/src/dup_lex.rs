@@ -150,6 +150,25 @@ fn string_end(text: &str, at: usize, hash_style: bool) -> usize {
     text.len()
 }
 
+/// The end offset of the Rust raw string (`r"..."`, `r#"..."#`, `br"..."`) that opens at `at`, if one does:
+/// a backslash or a quote inside it ends nothing, only the matching `"` and hashes do.
+fn raw_string_end(text: &str, at: usize, hash_style: bool) -> Option<usize> {
+    if hash_style {
+        return None;
+    }
+    let rest = &text[at..];
+    let body = rest.strip_prefix("br").or_else(|| rest.strip_prefix('r'))?;
+    let hashes = body.bytes().take_while(|&b| b == b'#').count();
+    let inner = body[hashes..].strip_prefix('"')?;
+    let close = format!("\"{}", "#".repeat(hashes));
+    let start = at + (rest.len() - inner.len());
+    Some(
+        inner
+            .find(&close)
+            .map_or(text.len(), |p| start + p + close.len()),
+    )
+}
+
 /// True when the char after the `'` at `at` can start an identifier.
 fn starts_ident(text: &str, at: usize) -> bool {
     text[at + 1..].chars().next().is_some_and(ident_start)
@@ -190,6 +209,16 @@ fn raw_tokens(text: &str, hash_style: bool) -> Vec<Tok<'_>> {
             let (next, nl) = step(len);
             line += nl;
             i = next;
+        } else if let Some(end) = raw_string_end(text, i, hash_style) {
+            out.push(Tok {
+                kind: Kind::Str,
+                text: &text[i..end],
+                start: i,
+                end,
+                line,
+            });
+            line += newlines(&text[i..end]);
+            i = end;
         } else if c == '"' || c == '`' || (c == '\'' && (hash_style || !is_lifetime(text, i))) {
             let end = string_end(text, i, hash_style);
             out.push(Tok {
@@ -318,6 +347,32 @@ mod tests {
             .iter()
             .map(|t| t.text.to_owned())
             .collect()
+    }
+
+    // frob:tests crates/grimble-arch/src/dup_lex.rs::raw_string_end
+    #[test]
+    fn a_rust_raw_string_is_one_token_whatever_it_holds() {
+        let got = texts(
+            "let a = r#\"he said \"hi\" \\ // not a comment\"#; let b = br\"x\";",
+            false,
+        );
+        assert_eq!(
+            got,
+            [
+                "let",
+                "a",
+                "=",
+                "r#\"he said \"hi\" \\ // not a comment\"#",
+                ";",
+                "let",
+                "b",
+                "=",
+                "br\"x\"",
+                ";"
+            ]
+        );
+        // An identifier that merely starts with `r` is untouched.
+        assert_eq!(texts("rate = 1", false), ["rate", "=", "1"]);
     }
 
     // frob:tests crates/grimble-arch/src/dup_lex.rs::tokens

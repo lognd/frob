@@ -21,10 +21,15 @@ pub const CI014: &str = "CI014";
 pub const CI015: &str = "CI015";
 
 /// Actions whose repository is archived (lowercase `owner/name`).
-const ARCHIVED: [&str; 8] = [
+const ARCHIVED: [&str; 13] = [
     "actions/create-release",
     "actions/upload-release-asset",
     "actions/setup-ruby",
+    "actions/setup-elixir",
+    "actions-rs/core",
+    "actions-rs/clippy",
+    "actions-rs/tarpaulin",
+    "actions-rs/grcov",
     "actions-rs/toolchain",
     "actions-rs/cargo",
     "actions-rs/clippy-check",
@@ -32,17 +37,19 @@ const ARCHIVED: [&str; 8] = [
     "actions-rs/install",
 ];
 
-/// Actions and the newest major that still runs on an end-of-life Node runtime (Node 16 and older).
+/// Actions and the newest major that still runs on an end-of-life Node runtime (Node 20 and older;
+/// the next major of each moved to Node 24). SHA-pinned refs carry no version in the parsed tree
+/// (the version lives in a trailing comment), so they are not judged here.
 const EOL_NODE: [(&str, u64); 9] = [
-    ("actions/checkout", 3),
-    ("actions/setup-node", 3),
-    ("actions/cache", 3),
-    ("actions/upload-artifact", 3),
-    ("actions/download-artifact", 3),
-    ("actions/setup-python", 4),
-    ("actions/setup-go", 4),
-    ("actions/setup-java", 3),
-    ("actions/github-script", 6),
+    ("actions/checkout", 4),
+    ("actions/setup-node", 4),
+    ("actions/cache", 4),
+    ("actions/upload-artifact", 4),
+    ("actions/download-artifact", 4),
+    ("actions/setup-python", 5),
+    ("actions/setup-go", 5),
+    ("actions/setup-java", 4),
+    ("actions/github-script", 7),
 ];
 
 /// Findings of CI013, CI014 and CI015 for one parsed workflow.

@@ -113,7 +113,9 @@ pub(crate) fn check(
     for (name, &i) in &ids {
         names[i].clone_from(name);
     }
-    let findings = findings_of(&names, &first_file, &must, &may);
+    let crate_names: BTreeSet<&String> = crates.values().collect();
+    let rootless: Vec<bool> = names.iter().map(|n| !crate_names.contains(n)).collect();
+    let findings = findings_of(&names, &rootless, &first_file, &must, &may);
     tracing::debug!(
         nodes = names.len(),
         cycles = findings.len(),
@@ -122,14 +124,11 @@ pub(crate) fn check(
     (findings, names.len())
 }
 
-/// The unnamed root node (files outside any crate): never part of a May-only cycle.
-fn is_root(names: &[String], node: usize) -> bool {
-    names[node].is_empty()
-}
-
-/// Cycle findings over interned `must` and `may` edges; May edges touching the root node are ignored.
+/// Cycle findings over interned `must` and `may` edges; May edges touching a file outside any crate
+/// (`rootless[node]`) are ignored, since such a file is its own node and a possible edge there proves nothing.
 fn findings_of(
     names: &[String],
+    rootless: &[bool],
     first_file: &[String],
     must: &[(usize, usize)],
     may: &[(usize, usize)],
@@ -140,8 +139,8 @@ fn findings_of(
     }
     let mut loose = strict.clone();
     for &(a, b) in may {
-        if is_root(names, a) || is_root(names, b) {
-            tracing::debug!(from = %names[a], to = %names[b], "CYCLE001 skips May edge at the root node");
+        if rootless[a] || rootless[b] {
+            tracing::debug!(from = %names[a], to = %names[b], "CYCLE001 skips a May edge at a file outside any crate");
             continue;
         }
         loose[a].insert(b);
@@ -212,29 +211,42 @@ mod tests {
         (0..n).map(|i| format!("f{i}.rs")).collect()
     }
 
+    /// Node 0 is a file outside any crate; the rest are crates.
+    fn rootless(n: usize) -> Vec<bool> {
+        (0..n).map(|i| i == 0).collect()
+    }
+
     #[test]
-    fn may_cycle_through_root_is_ignored() {
+    fn may_cycle_through_a_crateless_file_is_ignored() {
         // frob:tests crates/grimble-arch/src/cycle.rs::findings_of
-        let n = names(&["", "a", "b"]);
+        let n = names(&["loose.rs", "a", "b"]);
         let may = [(0, 1), (1, 2), (2, 0)];
-        assert!(findings_of(&n, &files(3), &[], &may).is_empty());
+        assert!(findings_of(&n, &rootless(3), &files(3), &[], &may).is_empty());
     }
 
     #[test]
     fn may_cycle_between_crates_is_unresolved() {
         // frob:tests crates/grimble-arch/src/cycle.rs::findings_of
-        let n = names(&["", "a", "b"]);
+        let n = names(&["loose.rs", "a", "b"]);
         let may = [(1, 2), (2, 1), (0, 1)];
-        let found = findings_of(&n, &files(3), &[], &may);
+        let found = findings_of(&n, &rootless(3), &files(3), &[], &may);
         assert_eq!(found.len(), 1);
     }
 
     #[test]
     fn must_cycle_between_crates_is_reported() {
         // frob:tests crates/grimble-arch/src/cycle.rs::findings_of
-        let n = names(&["", "a", "b"]);
+        let n = names(&["loose.rs", "a", "b"]);
         let must = [(1, 2), (2, 1)];
-        let found = findings_of(&n, &files(3), &must, &[(0, 1)]);
+        let found = findings_of(&n, &rootless(3), &files(3), &must, &[(0, 1)]);
+        assert_eq!(found.len(), 1);
+    }
+
+    #[test]
+    fn must_cycle_through_a_crateless_file_is_still_reported() {
+        // frob:tests crates/grimble-arch/src/cycle.rs::findings_of
+        let n = names(&["loose.rs", "a"]);
+        let found = findings_of(&n, &rootless(2), &files(2), &[(0, 1), (1, 0)], &[]);
         assert_eq!(found.len(), 1);
     }
 }

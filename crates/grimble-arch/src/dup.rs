@@ -112,9 +112,7 @@ fn ident_prefix(toks: &[Tok<'_>]) -> Vec<usize> {
 }
 
 /// The hash of one window at `rung`.
-fn window_key(window: &[Tok<'_>], rung: Rung, names: &mut Vec<&'static str>) -> u128 {
-    // `names` is only a scratch buffer of renamed identifiers; stored as indexes below.
-    names.clear();
+fn window_key(window: &[Tok<'_>], rung: Rung) -> u128 {
     let mut local: Vec<&str> = Vec::new();
     let (mut a, mut b) = (0_u64, 0x9e37_79b9_7f4a_7c15_u64);
     for t in window {
@@ -138,13 +136,12 @@ fn window_key(window: &[Tok<'_>], rung: Rung, names: &mut Vec<&'static str>) -> 
 
 /// The hash of every window of `m` tokens in `toks`, one list per rung (empty when too short).
 pub(crate) fn window_keys(toks: &[Tok<'_>], m: usize) -> Windows {
-    let mut scratch = Vec::new();
     std::array::from_fn(|r| {
         if m == 0 || toks.len() < m {
             return Vec::new();
         }
         (0..=toks.len() - m)
-            .map(|p| window_key(&toks[p..p + m], Rung::ALL[r], &mut scratch))
+            .map(|p| window_key(&toks[p..p + m], Rung::ALL[r]))
             .collect()
     })
 }

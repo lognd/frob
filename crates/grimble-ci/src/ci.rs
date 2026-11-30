@@ -7,7 +7,7 @@ use gob_rules::Severity;
 
 use crate::CiConfig;
 use crate::finding::fire;
-use crate::workflow::{Job, Workflow, key, run_of, scalar, uses_of};
+use crate::workflow::{Job, Workflow, key, run_of, scalar, strings_of, uses_of};
 use grimble_verdict::Verdict;
 
 /// Rule id: no least-privilege `permissions`.
@@ -155,6 +155,15 @@ fn timeouts(wf: &Workflow<'_>, jobs: &[Job<'_>], cfg: &CiConfig, out: &mut Vec<V
                     job.id, cfg.max_timeout
                 ))
             }
+            // `.inf` and `.nan` parse as text here; neither is a bound.
+            Some(Value::String(s))
+                if !s.contains("${{") && unbounded_timeout(s, f64::from(cfg.max_timeout)) =>
+            {
+                Some(format!(
+                    "job `{}` allows `{s}` minutes, which is no bound; lower `timeout-minutes` to a measured number",
+                    job.id
+                ))
+            }
             Some(_) => None,
         };
         if let Some(message) = message {
@@ -198,19 +207,30 @@ fn tag_gated(v: &Value) -> bool {
         .is_some_and(|s| tag_condition(&s))
 }
 
+/// `cond` without whitespace, with `"` as `'`, lowercased.
+fn squash(cond: &str) -> String {
+    cond.chars()
+        .filter(|c| !c.is_whitespace())
+        .map(|c| if c == '"' { '\'' } else { c.to_ascii_lowercase() })
+        .collect()
+}
+
+/// True when the `if:` of `v` requires the event to be a push: `github.event_name == 'push'`
+/// with no negation or alternative. Only meaningful beside a tags-only push trigger.
+fn push_gated(v: &Value) -> bool {
+    let Some(cond) = key(v, "if").and_then(scalar) else {
+        return false;
+    };
+    let c = squash(&cond);
+    c.contains("github.event_name=='push'")
+        && !["!=", "||", "!contains(", "!startswith("]
+            .iter()
+            .any(|n| c.contains(n))
+}
+
 /// [`tag_gated`] over the condition text.
 fn tag_condition(cond: &str) -> bool {
-    let c: String = cond
-        .chars()
-        .filter(|c| !c.is_whitespace())
-        .map(|c| {
-            if c == '"' {
-                '\''
-            } else {
-                c.to_ascii_lowercase()
-            }
-        })
-        .collect();
+    let c = squash(cond);
     let negated = [
         "!startswith(",
         "!contains(",
@@ -240,11 +260,21 @@ fn token_secrets(text: &str) -> Vec<String> {
             .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
             .collect();
         let up = name.to_ascii_uppercase();
-        if ["TOKEN", "KEY", "PASSWORD"].iter().any(|w| up.contains(w)) && !found.contains(&name) {
+        // The built-in job token is short-lived and scoped by `permissions`; it is not a registry credential.
+        if up != "GITHUB_TOKEN" && ["TOKEN", "KEY", "PASSWORD"].iter().any(|w| up.contains(w)) && !found.contains(&name) {
             found.push(name);
         }
     }
     found
+}
+
+/// True when the text `s` is a number above `max`, or `NaN`, including the YAML spellings `.inf` and `.nan`.
+fn unbounded_timeout(s: &str, max: f64) -> bool {
+    let t = s.trim().to_ascii_lowercase();
+    if matches!(t.as_str(), ".inf" | "+.inf" | "inf" | ".nan" | "-.nan" | "+.nan" | "nan") {
+        return true;
+    }
+    t.parse::<f64>().is_ok_and(|m| m.is_nan() || m > max)
 }
 
 /// CI008 and CI009.
@@ -257,17 +287,22 @@ fn publishes(wf: &Workflow<'_>, jobs: &[Job<'_>], out: &mut Vec<Verdict>) {
             let on_branches = key(c, "branches").is_some() || key(c, "branches-ignore").is_some();
             !only_tags || on_branches
         });
+    // A dispatch runs from any branch the dispatcher picks, so it is as risky as a branch push;
+    // a step guarded by `github.event_name == 'push'` on a tags-only push still never runs from one.
+    let push_is_tags = triggers.contains("push") && !push_untagged;
     let risky = triggers.contains("pull_request")
         || triggers.contains("pull_request_target")
         || triggers.contains("workflow_run")
+        || triggers.contains("workflow_dispatch")
         || push_untagged;
+    let gated = |v: &Value| tag_gated(v) || (push_is_tags && push_gated(v));
     for job in jobs {
         for step in job.steps() {
             let Some((registry, trusted, needle)) = publish_of(step) else {
                 continue;
             };
             let range = wf.within_job(job.id, needle);
-            if risky && !tag_gated(job.value) && !tag_gated(step) {
+            if risky && !gated(job.value) && !gated(step) {
                 out.push(fire(
                     CI008,
                     Severity::Error,
@@ -277,7 +312,10 @@ fn publishes(wf: &Workflow<'_>, jobs: &[Job<'_>], out: &mut Vec<Verdict>) {
                 ));
             }
             if trusted {
-                let text = crate::yaml::to_string(step);
+                let mut text = strings_of(step);
+                for env in [wf.env(), job.env()].into_iter().flatten() {
+                    text.push_str(&strings_of(env));
+                }
                 let secrets = token_secrets(&text);
                 let oidc = grants_id_token(job.permissions()) || grants_id_token(wf.permissions());
                 if let (Some(secret), false) = (secrets.first(), oidc) {

@@ -17,7 +17,7 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 
 /// Bump when the lexer, the window hash or the entry layout changes; old entries then miss.
-const FORMAT: u32 = 1;
+const FORMAT: u32 = 2;
 /// The manifest text that marks a directory as a DUP index of this [`FORMAT`].
 const MANIFEST: &str = "frob-dup-index 1\n";
 /// Manifest file name inside the index directory.

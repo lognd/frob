@@ -16,7 +16,7 @@ pub(crate) struct Instruction {
 /// One build stage: its `FROM` and the instructions after it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Stage {
-    /// The base image reference as written (`rust:1.80`, `builder`).
+    /// The base image reference (`rust:1.80`, `builder`), with a global `ARG` default substituted.
     pub image: String,
     /// The `AS` name, lower-cased.
     pub name: Option<String>,
@@ -26,18 +26,21 @@ pub(crate) struct Stage {
     pub body: Vec<Instruction>,
 }
 
-/// Split `text` into logical instructions, honouring `\` (or the `# escape=` char) continuations.
+/// Split `text` into logical instructions, honouring `\` (or the `# escape=` char) continuations,
+/// `BuildKit` heredocs (`RUN <<EOF` takes the lines up to `EOF` as its body) and the blank and
+/// comment lines Docker ignores inside a continuation.
 pub(crate) fn instructions(text: &str) -> Vec<Instruction> {
     let escape = escape_char(text);
     let mut out = Vec::new();
     let mut current: Option<(String, (usize, usize))> = None;
     let mut offset = 0;
-    for raw in text.split_inclusive('\n') {
+    let mut lines = text.split_inclusive('\n');
+    while let Some(raw) = lines.next() {
         let line = raw.trim_end_matches(['\n', '\r']);
         let range = (offset, offset + line.len());
         offset += raw.len();
         let trimmed = line.trim();
-        if trimmed.starts_with('#') || (trimmed.is_empty() && current.is_none()) {
+        if trimmed.starts_with('#') || trimmed.is_empty() {
             continue;
         }
         let (mut buf, start) = current
@@ -55,14 +58,54 @@ pub(crate) fn instructions(text: &str) -> Vec<Instruction> {
         buf.push_str(piece);
         if continued {
             current = Some((buf, (start, range.1)));
-        } else {
-            push(&mut out, &buf, (start, range.1));
+            continue;
         }
+        let mut end = range.1;
+        for word in heredoc_words(&buf) {
+            buf.push('\n');
+            for raw in lines.by_ref() {
+                offset += raw.len();
+                let body = raw.trim_end_matches(['\n', '\r']);
+                end = offset - (raw.len() - body.len());
+                if body.trim() == word {
+                    break;
+                }
+                buf.push_str(body);
+                buf.push('\n');
+            }
+        }
+        push(&mut out, &buf, (start, end));
     }
     if let Some((buf, range)) = current {
         push(&mut out, &buf, range);
     }
     out
+}
+
+/// The terminator words of the heredocs an instruction line opens (`RUN <<EOF`, `COPY <<-'X' /a`),
+/// in order; only `RUN`, `COPY` and `ADD` take one.
+fn heredoc_words(line: &str) -> Vec<String> {
+    let first = line.split_whitespace().next().unwrap_or("");
+    if !["RUN", "COPY", "ADD"]
+        .iter()
+        .any(|k| first.eq_ignore_ascii_case(k))
+    {
+        return Vec::new();
+    }
+    let mut words = Vec::new();
+    for word in line.split_whitespace() {
+        let Some(rest) = word.strip_prefix("<<") else {
+            continue;
+        };
+        if rest.starts_with('<') {
+            continue;
+        }
+        let name = rest.trim_start_matches('-').trim_matches(['\'', '"']);
+        if !name.is_empty() && name.chars().all(|c| c.is_alphanumeric() || c == '_') {
+            words.push(name.to_owned());
+        }
+    }
+    words
 }
 
 /// Append the instruction spelled by `joined` when it is non-empty.
@@ -101,10 +144,17 @@ fn escape_char(text: &str) -> char {
 /// Split the instructions into build stages; instructions before the first `FROM` (ARG) are dropped.
 pub(crate) fn stages(text: &str) -> Vec<Stage> {
     let mut out: Vec<Stage> = Vec::new();
+    let mut args: Vec<(String, String)> = Vec::new();
     for ins in instructions(text) {
-        if ins.keyword == "FROM" {
+        if ins.keyword == "ARG" && out.is_empty() {
+            let (name, value) = ins.args.split_once('=').unwrap_or((ins.args.as_str(), ""));
+            args.push((
+                name.trim().to_owned(),
+                value.trim().trim_matches(['\'', '"']).to_owned(),
+            ));
+        } else if ins.keyword == "FROM" {
             let mut words = ins.args.split_whitespace().filter(|w| !w.starts_with("--"));
-            let image = words.next().unwrap_or("").to_owned();
+            let image = substitute(words.next().unwrap_or(""), &args);
             let name = match (words.next(), words.next()) {
                 (Some(a), Some(n)) if a.eq_ignore_ascii_case("as") => Some(n.to_ascii_lowercase()),
                 _ => None,
@@ -118,6 +168,28 @@ pub(crate) fn stages(text: &str) -> Vec<Stage> {
         } else if let Some(stage) = out.last_mut() {
             stage.body.push(ins);
         }
+    }
+    out
+}
+
+/// `image` with each `$NAME` or `${NAME}` that a global `ARG` gives a default replaced by it; a
+/// name without a default stays, so the reference is still seen as unresolved.
+fn substitute(image: &str, args: &[(String, String)]) -> String {
+    let mut out = image.to_owned();
+    for (name, value) in args.iter().rev().filter(|(_, v)| !v.is_empty()) {
+        out = out.replace(&format!("${{{name}}}"), value);
+        let bare = format!("${name}");
+        let mut next = String::new();
+        let mut rest = out.as_str();
+        while let Some(at) = rest.find(&bare) {
+            let after = &rest[at + bare.len()..];
+            let name_goes_on = after.starts_with(|c: char| c.is_alphanumeric() || c == '_');
+            next.push_str(&rest[..at]);
+            next.push_str(if name_goes_on { &bare } else { value });
+            rest = after;
+        }
+        next.push_str(rest);
+        out = next;
     }
     out
 }

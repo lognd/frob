@@ -181,7 +181,7 @@ fn called_unexported_go_function_is_not_dead() {
     write(
         dir.path(),
         "a.go",
-        "package a\n\nfunc helper() int {\n\treturn 1\n}\n\nfunc caller() int {\n\treturn helper()\n}\n",
+        "package a\n\nfunc helper() int {\n\treturn 1\n}\n\nfunc caller() int {\n\treturn helper()\n}\n\nfunc main() {\n\tcaller()\n}\n",
     );
     let found: Vec<_> = run(dir.path(), 0)
         .into_iter()
@@ -201,12 +201,12 @@ fn called_private_c_and_java_functions_are_not_dead() {
     write(
         dir.path(),
         "a.c",
-        "static int chelper(void) { return 1; }\nint ccaller(void) { return chelper(); }\n",
+        "static int chelper(void) { return 1; }\nint ccaller(void) { return chelper(); }\nint main(void) { return ccaller(); }\n",
     );
     write(
         dir.path(),
         "A.java",
-        "class A {\n  private int jhelper() { return 1; }\n  int jcaller() { return jhelper(); }\n}\n",
+        "class A {\n  private static int jhelper() { return 1; }\n  static int jcaller() { return jhelper(); }\n  public static void main(String[] a) { jcaller(); }\n}\n",
     );
     let found: Vec<_> = run(dir.path(), 0)
         .into_iter()
@@ -716,4 +716,100 @@ fn large_on_an_unreadable_file_is_unresolved() {
             .any(|f| f.rule == "LARGE001" && f.severity == Severity::Unresolved),
         "{found:?}"
     );
+}
+
+/// The `VIS001` or `DEAD001` messages naming `name` over `root`.
+fn naming(root: &Path, rule: &str, name: &str) -> Vec<Verdict> {
+    let needle = format!("`{name}`");
+    of_rule(root, rule)
+        .into_iter()
+        .filter(|f| f.message.contains(&needle))
+        .collect()
+}
+
+#[test]
+fn vis_counts_a_cfg_gated_pair_once_when_another_package_uses_it() {
+    // frob:tests crates/grimble-arch/src/vis.rs::judge
+    let dir = tempfile::tempdir().expect("tempdir");
+    krate(dir.path(), "a", None);
+    write(
+        dir.path(),
+        "a/src/lib.rs",
+        "mod inner {\n    #[cfg(unix)]\n    pub fn gated() {}\n    #[cfg(not(unix))]\n    pub fn gated() {}\n}\n\npub use crate::inner::gated as _reexport_marker;\n",
+    );
+    krate(dir.path(), "b", Some("a"));
+    write(
+        dir.path(),
+        "b/src/lib.rs",
+        "pub fn g() {\n    a::gated();\n}\n",
+    );
+    assert!(naming(dir.path(), "VIS001", "gated").is_empty());
+}
+
+#[test]
+fn dead_flags_mutual_recursion_and_functions_only_dead_code_calls() {
+    // frob:tests crates/grimble-arch/src/dead.rs::settled_reach
+    let dir = tempfile::tempdir().expect("tempdir");
+    krate(dir.path(), "a", None);
+    write(
+        dir.path(),
+        "a/src/lib.rs",
+        "pub fn api() {\n    used();\n}\n\nfn used() {\n    deeper();\n}\n\nfn deeper() {}\n\nfn ping() {\n    pong();\n}\n\nfn pong() {\n    ping();\n}\n\nfn top() {\n    leaf();\n}\n\nfn leaf() {}\n",
+    );
+    for dead in ["ping", "pong", "top", "leaf"] {
+        assert_eq!(naming(dir.path(), "DEAD001", dead).len(), 1, "{dead}");
+    }
+    for live in ["used", "deeper"] {
+        assert!(naming(dir.path(), "DEAD001", live).is_empty(), "{live}");
+    }
+}
+
+#[test]
+fn large_ignores_tests_and_does_not_count_a_trailing_newline() {
+    // frob:tests crates/grimble-arch/src/large.rs::check
+    let dir = tempfile::tempdir().expect("tempdir");
+    krate(dir.path(), "a", None);
+    write(
+        dir.path(),
+        "a/src/lib.rs",
+        "pub fn three() {\n    one();\n}\n\n#[test]\nfn long_test() {\n    one();\n    one();\n    one();\n}\n\nfn one() {}\n",
+    );
+    let found = run(dir.path(), 3);
+    assert!(
+        !found.iter().any(|f| f.rule == "LARGE001"),
+        "{found:?}"
+    );
+    let found = run(dir.path(), 2);
+    assert!(found.iter().any(|f| f.rule == "LARGE001" && f.message.contains("`three`")));
+    assert!(!found.iter().any(|f| f.rule == "LARGE001" && f.message.contains("long_test")));
+}
+
+#[test]
+fn a_single_file_with_no_edges_still_runs_the_other_rules() {
+    // frob:tests crates/grimble-arch/src/lib.rs::analyze
+    let dir = tempfile::tempdir().expect("tempdir");
+    let root = dir.path();
+    krate(root, "a", None);
+    write(root, "a/src/lib.rs", "pub fn api() {}\n\nfn unused() {}\n");
+    let walked = gob_walk::walk(root, &gob_walk::WalkConfig::default()).expect("walk");
+    let code = Code::build(root, &walked.files);
+    let graph = grimble_bind::edges::build_graph(root, &code);
+    let crates: BTreeMap<String, String> = BTreeMap::new();
+    let read = |p: &str| std::fs::read_to_string(root.join(p)).ok();
+    let report = analyze(&ArchInput {
+        graph: &graph,
+        crates: &crates,
+        large_lines: 400,
+        dup_min_tokens: 50,
+        dup_min_occurrences: 3,
+        read: &read,
+        dup_index: None,
+        changed: &BTreeSet::new(),
+        dup_scan: false,
+        is_engine_entry: &|_| false,
+    });
+    for id in ["LARGE001", "DEAD001", "DUP001"] {
+        assert!(!report.not_applicable.contains_key(id), "{id}");
+    }
+    assert!(report.findings.iter().any(|f| f.rule == "DEAD001"));
 }

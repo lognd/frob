@@ -39,7 +39,7 @@ pub(crate) fn last_segment(name: &str) -> &str {
 }
 
 /// A symref string without the `[dupN]` mark on its last segment: cfg-gated variants of one function share reachability.
-fn undup(key: &str) -> &str {
+pub(crate) fn undup(key: &str) -> &str {
     match key.rfind("[dup") {
         Some(i) if key.ends_with(']') => &key[..i],
         _ => key,
@@ -138,8 +138,26 @@ fn value_fanout(graph: &SymbolGraph) -> BTreeMap<(String, String), usize> {
     fanout
 }
 
-/// How each unit is reached, and the names spelled by unresolved calls.
-fn reach_of(graph: &SymbolGraph) -> (BTreeMap<String, Reach>, BTreeSet<&str>) {
+/// True when `key` or a unit enclosing it is in `dead`: what a dead unit calls is not a use.
+fn inside_dead(key: &str, dead: &BTreeSet<String>, parents: &BTreeMap<String, String>) -> bool {
+    let mut cur = key;
+    loop {
+        if dead.contains(undup(cur)) {
+            return true;
+        }
+        match parents.get(cur) {
+            Some(p) => cur = p,
+            None => return false,
+        }
+    }
+}
+
+/// How each unit is reached, and the names spelled by unresolved calls; edges leaving a `dead` unit are ignored.
+fn reach_of<'g>(
+    graph: &'g SymbolGraph,
+    dead: &BTreeSet<String>,
+    parents: &BTreeMap<String, String>,
+) -> (BTreeMap<String, Reach>, BTreeSet<&'g str>) {
     let mut reach: BTreeMap<String, Reach> = BTreeMap::new();
     let mut spelled: BTreeSet<&str> = BTreeSet::new();
     let fanout = name_only_fanout(graph);
@@ -149,6 +167,9 @@ fn reach_of(graph: &SymbolGraph) -> (BTreeMap<String, Reach>, BTreeSet<&str>) {
             e.kind,
             EdgeKind::Calls | EdgeKind::References | EdgeKind::Imports
         ) {
+            continue;
+        }
+        if !dead.is_empty() && inside_dead(&e.from.to_string(), dead, parents) {
             continue;
         }
         match &e.to {
@@ -196,8 +217,48 @@ fn reach_of(graph: &SymbolGraph) -> (BTreeMap<String, Reach>, BTreeSet<&str>) {
 /// Findings for dead private functions and methods, and the candidates examined; `is_entry` names engine entry points.
 pub(crate) fn check(graph: &SymbolGraph, is_entry: &dyn Fn(&str) -> bool) -> (Vec<Verdict>, usize) {
     let candidates = candidates_of(graph, is_entry);
-    let (reach, spelled) = reach_of(graph);
+    let (reach, spelled) = settled_reach(graph, &candidates);
     judge(&candidates, &reach, &spelled)
+}
+
+/// Most rounds of the dead-cluster search before it falls back to counting every edge.
+const MAX_ROUNDS: usize = 64;
+
+/// Reach with edges leaving dead candidates ignored, so a function used only by dead code (or only by
+/// itself through a cycle) is dead too. Every candidate starts dead and is revived when live code reaches it.
+fn settled_reach<'g>(
+    graph: &'g SymbolGraph,
+    candidates: &[&SymbolRecord],
+) -> (BTreeMap<String, Reach>, BTreeSet<&'g str>) {
+    let parents: BTreeMap<String, String> = graph
+        .records()
+        .filter_map(|r| Some((r.symref.to_string(), r.parent.as_ref()?.to_string())))
+        .collect();
+    let mut dead: BTreeSet<String> = candidates
+        .iter()
+        .map(|r| undup(&r.symref.to_string()).to_owned())
+        .collect();
+    for _ in 0..MAX_ROUNDS {
+        let (reach, spelled) = reach_of(graph, &dead, &parents);
+        let revived: Vec<String> = candidates
+            .iter()
+            .filter(|r| dead.contains(undup(&r.symref.to_string())))
+            .filter(|r| {
+                let hit = reach.get(undup(&r.symref.to_string()));
+                hit.is_some_and(|h| h.must || h.may)
+                    || spelled.contains(undup(r.symref.name().unwrap_or("unit")))
+            })
+            .map(|r| undup(&r.symref.to_string()).to_owned())
+            .collect();
+        if revived.is_empty() {
+            return (reach, spelled);
+        }
+        for k in &revived {
+            dead.remove(k);
+        }
+    }
+    tracing::warn!("DEAD001 dead-cluster search did not settle; counting every edge");
+    reach_of(graph, &BTreeSet::new(), &parents)
 }
 
 /// Verdicts for each candidate given how it is reached.

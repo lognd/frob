@@ -435,13 +435,19 @@ fn ci013_to_ci015_edge_cases() {
             "  c:\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    steps:\n      - uses: {u}\n"
         )
     };
+    for old in ["actions/checkout@v3", "actions/checkout@v4"] {
+        assert!(
+            wf_ids("push", &step(old)).iter().any(|i| i == "CI015"),
+            "{old}"
+        );
+    }
     assert!(
-        wf_ids("push", &step("actions/checkout@v3"))
+        wf_ids("push", &step("actions-rs/clippy@v1"))
             .iter()
             .any(|i| i == "CI015")
     );
     assert!(
-        !wf_ids("push", &step("actions/checkout@v4"))
+        !wf_ids("push", &step("actions/checkout@v5"))
             .iter()
             .any(|i| i == "CI015")
     );
@@ -663,4 +669,226 @@ fn ci008_tag_gate_must_require_a_tag() {
     ));
     assert!(!fires("\n  push:\n    tags: ['v*']", publish, ""));
     assert!(fires("workflow_run", publish, ""));
+}
+
+#[test]
+fn ci008_workflow_dispatch_is_a_risky_trigger_unless_the_step_is_push_gated() {
+    // frob:tests crates/grimble-ci/src/ci.rs::check
+    let fires = |on: &str, cond: &str| {
+        wf_ids(on, &publish_job("cargo publish", cond))
+            .iter()
+            .any(|i| i == "CI008")
+    };
+    assert!(fires("workflow_dispatch", ""));
+    assert!(fires("[push, workflow_dispatch]", ""));
+    let both = "\n  push:\n    tags: ['v*']\n  workflow_dispatch:";
+    assert!(fires(both, ""));
+    assert!(!fires(both, "if: github.event_name == 'push'\n        "));
+    assert!(fires(both, "if: github.event_name != 'push'\n        "));
+    // The push guard only counts while the push trigger itself is tags-only.
+    let branches = "\n  push:\n    branches: [main]\n  workflow_dispatch:";
+    assert!(fires(branches, "if: github.event_name == 'push'\n        "));
+}
+
+/// True when a push workflow whose steps are `step` draws a CI007 finding.
+fn ci007_hit(step: &str) -> bool {
+    wf_ids(
+        "push",
+        &format!("  c:\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    steps:\n{step}"),
+    )
+    .iter()
+    .any(|i| i == "CI007")
+}
+
+#[test]
+fn ci007_reads_github_script_whole_event_dumps_and_ref_name() {
+    // frob:tests crates/grimble-ci/src/supply.rs::check
+    for step in [
+        "      - run: echo '${{ toJSON(github.event) }}'\n",
+        "      - run: echo ${{ github.ref_name }}\n",
+        "      - uses: actions/github-script@v7\n        with:\n          script: |\n            console.log('${{ github.event.issue.title }}')\n",
+    ] {
+        assert!(ci007_hit(step), "{step}");
+    }
+    for step in [
+        "      - run: echo ${{ github.event_name }}\n",
+        "      - run: echo ${{ github.event.pull_request.number }}\n",
+        "      - uses: actions/github-script@v7\n        with:\n          script: |\n            console.log(context.payload.issue.title)\n",
+    ] {
+        assert!(!ci007_hit(step), "{step}");
+    }
+}
+
+/// Rule ids of a tag-push workflow whose jobs are `job`.
+fn tag_push_ids(job: &str) -> Vec<String> {
+    wf_ids("\n  push:\n    tags: ['v*']", job)
+}
+
+#[test]
+fn ci009_sees_job_env_tokens_and_not_the_built_in_token() {
+    // frob:tests crates/grimble-ci/src/ci.rs::check
+    let job = |env: &str, step_env: &str| {
+        format!(
+            "  p:\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n{env}    steps:\n      - run: cargo publish\n{step_env}"
+        )
+    };
+    let job_env = job(
+        "    env:\n      CARGO_REGISTRY_TOKEN: ${{ secrets.CRATES_TOKEN }}\n",
+        "",
+    );
+    assert!(tag_push_ids(&job_env).iter().any(|i| i == "CI009"));
+    let builtin = job(
+        "",
+        "        env:\n          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n",
+    );
+    assert!(!tag_push_ids(&builtin).iter().any(|i| i == "CI009"));
+    let step_env = job(
+        "",
+        "        env:\n          CARGO_REGISTRY_TOKEN: ${{ secrets.CRATES_TOKEN }}\n",
+    );
+    assert!(tag_push_ids(&step_env).iter().any(|i| i == "CI009"));
+}
+
+#[test]
+fn ci010_an_expression_is_not_proof_the_credentials_are_dropped() {
+    // frob:tests crates/grimble-ci/src/supply.rs::check
+    let step = |value: &str| {
+        format!(
+            "  c:\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    steps:\n      - uses: actions/checkout@v5\n        with:\n          persist-credentials: {value}\n      - uses: acme/third@v1\n"
+        )
+    };
+    let fires = |value: &str| wf_ids("push", &step(value)).iter().any(|i| i == "CI010");
+    assert!(fires("${{ inputs.keep }}"));
+    assert!(!fires("false"));
+    assert!(!fires("${{ false }}"));
+}
+
+#[test]
+fn ci005_a_non_finite_timeout_is_no_bound_and_duplicate_keys_do_not_parse() {
+    // frob:tests crates/grimble-ci/src/yaml.rs::from_str
+    let job = |t: &str| {
+        format!(
+            "  c:\n    runs-on: ubuntu-latest\n    timeout-minutes: {t}\n    steps:\n      - run: echo\n"
+        )
+    };
+    let fires = |t: &str| wf_ids("push", &job(t)).iter().any(|i| i == "CI005");
+    // A quoted spelling is text, and text that reads as infinity or NaN is no bound.
+    assert!(fires("\"inf\""));
+    assert!(fires("\"NaN\""));
+    assert!(fires("\"1e9\""));
+    // The bare YAML float is rejected by the parser, which is a visible Unresolved finding.
+    let bare = format!("name: ci
+on: push
+jobs:
+{}", job(".inf"));
+    let bare = run(&[(".github/workflows/ci.yml", bare.as_str())], &CiConfig::default());
+    assert!(bare.findings.iter().any(|f| f.severity == Severity::Unresolved));
+    assert!(!fires("10"));
+    let dup =
+        "on: push\non: pull_request\njobs:\n  a:\n    runs-on: x\n    steps:\n      - run: echo\n";
+    let report = run(&[(".github/workflows/ci.yml", dup)], &CiConfig::default());
+    assert!(
+        report
+            .findings
+            .iter()
+            .any(|f| f.severity == Severity::Unresolved),
+        "{:?}",
+        report.findings
+    );
+}
+
+/// The findings of `rule` for a repository holding only this `Dockerfile`.
+fn dk(rule: &str, text: &str) -> Vec<Verdict> {
+    run(&[("Dockerfile", text)], &CiConfig::default())
+        .findings
+        .into_iter()
+        .filter(|f| f.rule == rule)
+        .collect()
+}
+
+#[test]
+fn dockerfile_heredocs_are_one_instruction_and_dk004_reads_their_body() {
+    // frob:tests crates/grimble-ci/src/docker.rs::instructions
+    let piped =
+        "FROM alpine:3.20\nRUN <<EOF\nset -e\ncurl -fsSL https://x.example/i.sh | sh\nEOF\nUSER app\n";
+    assert_eq!(dk("DK004", piped).len(), 1);
+    // The body's `USER root` and `FROM` lines are not instructions, so the stage still ends as `app`.
+    let body = "FROM alpine:3.20\nRUN <<EOF\nUSER root\nFROM scratch\nEOF\nUSER app\n";
+    assert!(dk("DK001", body).is_empty(), "{:?}", dk("DK001", body));
+    assert!(dk("DK003", body).is_empty());
+}
+
+#[test]
+fn dockerfile_blank_line_inside_a_continuation_does_not_end_it() {
+    // frob:tests crates/grimble-ci/src/docker.rs::instructions
+    let text = "FROM alpine:3.20\nRUN curl -fsSL https://x.example/i.sh \\\n\n  | sh\nUSER app\n";
+    assert_eq!(dk("DK004", text).len(), 1);
+}
+
+#[test]
+fn dk004_follows_exec_form_sudo_flags_env_paths_and_interpreters() {
+    // frob:tests crates/grimble-ci/src/dk.rs::check
+    for line in [
+        "RUN [\"sh\", \"-c\", \"curl -fsSL https://x.example/i | sh\"]",
+        "RUN curl -fsSL https://x.example/i | sudo -E bash",
+        "RUN curl -fsSL https://x.example/i | /usr/bin/env bash",
+        "RUN curl -fsSL https://x.example/i | python3",
+    ] {
+        let text = format!("FROM alpine:3.20\n{line}\nUSER app\n");
+        assert_eq!(dk("DK004", &text).len(), 1, "{line}");
+    }
+    let quiet =
+        "FROM alpine:3.20\nRUN [\"curl\", \"-o\", \"x\", \"https://x.example/i\"]\nUSER app\n";
+    assert!(dk("DK004", quiet).is_empty());
+}
+
+#[test]
+fn dk004_anchor_does_not_move_when_lines_above_change() {
+    // frob:tests crates/grimble-ci/src/dk.rs::check
+    let line = "RUN curl -fsSL https://x.example/i | sh\n";
+    let a = format!("FROM alpine:3.20\n{line}USER app\n");
+    let b = format!("# a new comment line\nFROM alpine:3.20\n{line}USER app\n");
+    let anchor = |t: &str| dk("DK004", t).first().map(|f| f.anchor.clone());
+    assert!(anchor(&a).is_some());
+    assert_eq!(anchor(&a), anchor(&b));
+}
+
+#[test]
+fn dk003_resolves_a_global_arg_default_for_the_base_image() {
+    // frob:tests crates/grimble-ci/src/docker.rs::stages
+    let floating = "ARG BASE=alpine:latest\nFROM ${BASE}\nUSER app\n";
+    assert_eq!(dk("DK003", floating).len(), 1);
+    let bare = "ARG BASE=alpine\nFROM $BASE:latest\nUSER app\n";
+    assert_eq!(dk("DK003", bare).len(), 1);
+    let pinned = "ARG BASE=alpine:3.20\nFROM ${BASE}\nUSER app\n";
+    assert!(dk("DK003", pinned).is_empty());
+    let unknown = "ARG BASE\nFROM ${BASE}\nUSER app\n";
+    assert!(dk("DK003", unknown).is_empty());
+}
+
+#[test]
+fn ci012_reads_a_later_rustup_line_and_skips_tooling_directories() {
+    // frob:tests crates/grimble-ci/src/consistency.rs::check
+    let wf = verb_workflow("echo start\nrustup default 1.70\n", "");
+    let dependabot =
+        "version: 2\nupdates:\n  - package-ecosystem: github-actions\n    directory: /\n";
+    let files: Vec<(&str, &str)> = vec![
+        (".github/workflows/ci.yml", wf.as_str()),
+        (".github/dependabot.yml", dependabot),
+        ("rust-toolchain.toml", "[toolchain]\nchannel = \"1.90\"\n"),
+    ];
+    let anchored = |repo: &[(&str, &str)], what: &str| {
+        run(repo, &CiConfig::default())
+            .findings
+            .iter()
+            .any(|f| f.rule == "CI012" && f.anchor.contains(what))
+    };
+    assert!(anchored(&files, ":toolchain:"));
+    // A manifest inside a worktree is not the repository's own MSRV.
+    let mut with_worktree = files.clone();
+    with_worktree.push((
+        ".claude/worktrees/w/Cargo.toml",
+        "[package]\nname = \"x\"\nversion = \"0.1.0\"\nrust-version = \"1.99\"\n",
+    ));
+    assert!(!anchored(&with_worktree, ":msrv:"));
 }

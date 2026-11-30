@@ -26,8 +26,13 @@ pub(crate) fn check(path: &str, text: &str, cfg: &CiConfig) -> Vec<Verdict> {
     root_user(path, &all, &mut out);
     for (i, stage) in all.iter().enumerate() {
         base_image(path, stage, &all[..i], cfg, &mut out);
-        for ins in stage.body.iter().filter(|i| i.keyword == "RUN") {
-            pipe_to_shell(path, ins, cfg, &mut out);
+        for (n, ins) in stage
+            .body
+            .iter()
+            .filter(|i| i.keyword == "RUN")
+            .enumerate()
+        {
+            pipe_to_shell(path, (i, n), ins, cfg, &mut out);
         }
     }
     out
@@ -112,12 +117,34 @@ fn base_image(
     }
 }
 
-/// DK004 on one `RUN`.
-fn pipe_to_shell(path: &str, ins: &Instruction, cfg: &CiConfig, out: &mut Vec<Verdict>) {
-    if ins.args.starts_with('[') {
-        return;
+/// The shell text of a `RUN`: the shell form as written (heredoc lines become `;`-separated
+/// commands), or the script of an exec form `["sh", "-c", "..."]`; other exec forms run no shell.
+fn run_script(args: &str) -> Option<String> {
+    if !args.starts_with('[') {
+        return Some(args.replace('\n', ";"));
     }
-    let Some(url) = piped_download(&ins.args) else {
+    let words: Vec<String> = serde_json::from_str(args).ok()?;
+    match words.as_slice() {
+        [shell, flag, script, ..] if is_shell(shell) && flag.ends_with('c') => {
+            Some(script.replace('\n', ";"))
+        }
+        _ => None,
+    }
+}
+
+/// DK004 on one `RUN`; `(stage, run)` are its stage and its position among the stage's `RUN`s, so
+/// the anchor survives edits that move the line.
+fn pipe_to_shell(
+    path: &str,
+    at: (usize, usize),
+    ins: &Instruction,
+    cfg: &CiConfig,
+    out: &mut Vec<Verdict>,
+) {
+    let Some(script) = run_script(&ins.args) else {
+        return;
+    };
+    let Some(url) = piped_download(&script) else {
         return;
     };
     let host = url_host(&url);
@@ -134,21 +161,37 @@ fn pipe_to_shell(path: &str, ins: &Instruction, cfg: &CiConfig, out: &mut Vec<Ve
         Severity::Error,
         (path, ins.range),
         format!("a download from `{host}` is piped straight into a shell; fetch it to a file, verify a checksum, then run it"),
-        format!("{path}:{}", ins.range.0),
+        format!("{path}:{host}:{}:{}", at.0, at.1),
     ));
 }
 
-/// The first word of `cmd` after `sudo` and `env`/`VAR=` prefixes.
+/// The first word of `cmd` after `sudo`/`env` (by name or path), their flags and `VAR=` prefixes.
 fn command_word(cmd: &str) -> &str {
-    cmd.split_whitespace()
-        .find(|w| !matches!(*w, "sudo" | "env") && !w.contains('='))
-        .unwrap_or("")
+    let mut words = cmd.split_whitespace();
+    while let Some(w) = words.next() {
+        let base = w.rsplit('/').next().unwrap_or(w);
+        if matches!(base, "sudo" | "env" | "exec" | "command") || w.contains('=') {
+            continue;
+        }
+        if w.starts_with('-') {
+            // `sudo -u user` and `-g group` take a value.
+            if matches!(w, "-u" | "-g" | "-h" | "-p" | "-C") {
+                words.next();
+            }
+            continue;
+        }
+        return w;
+    }
+    ""
 }
 
-/// True for a shell interpreter name.
+/// True for a shell (or script interpreter) a download is piped into.
 fn is_shell(word: &str) -> bool {
     let base = word.rsplit('/').next().unwrap_or(word);
-    matches!(base, "sh" | "bash" | "zsh" | "dash" | "ash")
+    matches!(
+        base,
+        "sh" | "bash" | "zsh" | "dash" | "ash" | "python" | "python3" | "perl" | "ruby" | "node"
+    )
 }
 
 /// The URL (or the word `?`) of a download piped into, or substituted into, a shell.

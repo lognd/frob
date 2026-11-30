@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use gob_rules::{Severity, UnresolvedReason};
 use gob_symbols::{EdgeKind, Status, SymbolGraph, SymbolKind, SymbolRecord};
 
-use crate::dead::last_segment;
+use crate::dead::{last_segment, undup};
 use crate::{VIS, Verdict};
 
 /// What reaches a unit from outside its own package.
@@ -74,7 +74,7 @@ fn reach_of<'a>(
                 if package(crates, to.path()) == from_pkg {
                     continue;
                 }
-                let r = reach.entry(to.to_string()).or_default();
+                let r = reach.entry(undup(&to.to_string()).to_owned()).or_default();
                 match e.status {
                     Status::Must => r.must = true,
                     Status::May => r.may = true,
@@ -111,7 +111,7 @@ fn judge(
     let mut findings = Vec::new();
     for rec in candidates {
         let key = rec.symref.to_string();
-        let name = rec.symref.name().unwrap_or("unit");
+        let name = undup(rec.symref.name().unwrap_or("unit"));
         let own = package(crates, rec.symref.path());
         let site = (
             rec.symref.path(),
@@ -120,7 +120,7 @@ fn judge(
                 usize::try_from(u32::from(rec.span.end())).unwrap_or(0),
             ),
         );
-        let r = reach.get(&key);
+        let r = reach.get(undup(&key));
         if r.is_some_and(|r| r.must) {
             continue;
         }

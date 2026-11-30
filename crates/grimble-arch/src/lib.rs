@@ -144,7 +144,7 @@ pub fn analyze(input: &ArchInput<'_>) -> ArchReport {
     let (findings, nodes) = cycle::check(input.graph, input.crates);
     report.subjects.insert(CYCLE, nodes);
     report.findings.extend(findings);
-    if nodes == 0 {
+    if input.graph.records().next().is_none() && input.graph.files().next().is_none() {
         tracing::debug!("no source units in the walk; architecture rules do not apply");
         for id in [
             CYCLE,
@@ -161,6 +161,12 @@ pub fn analyze(input: &ArchInput<'_>) -> ArchReport {
                 .not_applicable
                 .insert(id, "no source files in the walk".to_owned());
         }
+    } else if nodes == 0 {
+        tracing::debug!("no edge joins two nodes; CYCLE001 does not apply");
+        report.not_applicable.insert(
+            CYCLE,
+            "no import edge joins two crates or files in the walk".to_owned(),
+        );
     }
     if input.large_lines > 0 {
         let (findings, sized) = large::check(input.graph, input.large_lines, input.read);

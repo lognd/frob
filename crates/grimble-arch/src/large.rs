@@ -24,6 +24,16 @@ fn is_sized(kind: SymbolKind) -> bool {
     )
 }
 
+/// The lines of `body`: a trailing newline ends the last line rather than starting another.
+fn line_count(body: &[u8]) -> usize {
+    let parts = body.split(|&b| b == b'\n').count();
+    if body.last() == Some(&b'\n') {
+        parts - 1
+    } else {
+        parts
+    }
+}
+
 /// Findings for units over `limit` lines, and how many units were measured.
 pub(crate) fn check(
     graph: &SymbolGraph,
@@ -31,7 +41,7 @@ pub(crate) fn check(
     read: &dyn Fn(&str) -> Option<String>,
 ) -> (Vec<Verdict>, usize) {
     let mut by_file: BTreeMap<&str, Vec<&gob_symbols::SymbolRecord>> = BTreeMap::new();
-    for rec in graph.records().filter(|r| is_sized(r.kind)) {
+    for rec in graph.records().filter(|r| is_sized(r.kind) && !r.test) {
         by_file.entry(rec.symref.path()).or_default().push(rec);
     }
     let mut findings = Vec::new();
@@ -68,7 +78,7 @@ pub(crate) fn check(
                 continue;
             };
             measured += 1;
-            let lines = body.split(|&b| b == b'\n').count();
+            let lines = line_count(body);
             if lines > limit {
                 tracing::debug!(unit = %rec.symref, lines, limit, "LARGE001 unit over the limit");
                 findings.push(Verdict::fire(
@@ -85,4 +95,17 @@ pub(crate) fn check(
         }
     }
     (findings, measured)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::line_count;
+
+    #[test]
+    fn a_trailing_newline_does_not_add_a_line() {
+        // frob:tests crates/grimble-arch/src/large.rs::line_count
+        assert_eq!(line_count(b"a\nb"), 2);
+        assert_eq!(line_count(b"a\nb\n"), 2);
+        assert_eq!(line_count(b"a"), 1);
+    }
 }

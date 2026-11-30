@@ -65,11 +65,6 @@ pub(crate) fn from_str(text: &str) -> Result<Value, String> {
     serde_saphyr::from_str::<Value>(text).map_err(|e| e.to_string())
 }
 
-/// Render a node back to YAML text (empty if it cannot be rendered).
-pub(crate) fn to_string(value: &Value) -> String {
-    serde_saphyr::to_string(value).unwrap_or_default()
-}
-
 impl Serialize for Value {
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         match self {
@@ -123,7 +118,8 @@ impl<'de> Visitor<'de> for ValueVisitor {
     }
 
     fn visit_f64<E>(self, v: f64) -> Result<Value, E> {
-        Ok(Number::from_f64(v).map_or(Value::Null, Value::Number))
+        // NaN and infinity have no JSON number; keep their text so a rule can still read them.
+        Ok(Number::from_f64(v).map_or_else(|| Value::String(v.to_string()), Value::Number))
     }
 
     fn visit_str<E>(self, v: &str) -> Result<Value, E> {
@@ -157,6 +153,11 @@ impl<'de> Visitor<'de> for ValueVisitor {
     fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Value, A::Error> {
         let mut out = IndexMap::new();
         while let Some((k, v)) = map.next_entry::<String, Value>()? {
+            if out.contains_key(&k) {
+                return Err(serde::de::Error::custom(format!(
+                    "duplicate mapping key `{k}`"
+                )));
+            }
             out.insert(k, v);
         }
         Ok(Value::Object(out))

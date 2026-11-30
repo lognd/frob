@@ -62,7 +62,7 @@ pub(crate) fn check(repo: &Repo<'_>, workflows: &[Workflow<'_>]) -> Vec<Verdict>
             }
         }
     }
-    if let Some(first) = workflows.first() {
+    if let Some(first) = workflows.iter().min_by_key(|w| w.path) {
         dependabot(repo, first, &mut out);
         codeowners(repo, first.path, &mut out);
     }
@@ -166,7 +166,10 @@ fn step_toolchain(step: &Value) -> Option<String> {
 fn rustup_toolchain(run: &str) -> Option<String> {
     for line in run.lines() {
         let words: Vec<&str> = line.split_whitespace().collect();
-        let at = words.iter().position(|w| *w == "rustup")?;
+        // A line without `rustup` says nothing; the next line may.
+        let Some(at) = words.iter().position(|w| *w == "rustup") else {
+            continue;
+        };
         let rest = &words[at + 1..];
         let tail = match rest {
             ["default", t, ..] | ["toolchain", "install", t, ..] | ["override", "set", t, ..] => {
@@ -240,10 +243,10 @@ fn max_msrv(repo: &Repo<'_>) -> Option<(u64, u64)> {
         .max()
 }
 
-/// True for a path under a dependency or build directory.
+/// True for a path under a dependency, build or tooling directory (`.git`, `.claude` worktrees).
 fn skipped(path: &str) -> bool {
     path.split('/')
-        .any(|c| matches!(c, "node_modules" | "target" | "vendor"))
+        .any(|c| matches!(c, "node_modules" | "target" | "vendor" | ".git" | ".claude"))
 }
 
 /// The Dependabot ecosystems the manifests imply.

@@ -882,12 +882,14 @@ fn arch_report(
 }
 
 // frob:ticket 01M5KDWHPF5YTVP64PYCXX0FRT
-/// Drop each native grimble-ci finding whose rule and file a bound tool (zizmor) also reported.
+/// Drop the native grimble-ci findings a bound tool (zizmor) also reported, one per tool finding.
 ///
 /// Policy: the bound tool stage is authoritative for a (rule, file) pair, because the CI001, CI006,
-/// CI007 and CI010 verdicts of `grimble-ci` are lexical fallbacks of the zizmor audits. Line numbers
-/// and messages are ignored when matching, since the two sources never agree on them. When the tool
-/// reports nothing for the pair (or is absent) the native finding stands.
+/// CI007 and CI010 verdicts of `grimble-ci` are lexical fallbacks of the zizmor audits. Messages are
+/// ignored when matching, since the two sources never agree on them; each tool finding hides at most
+/// one native finding of its rule and file, the one whose start is nearest, so a tool finding on one
+/// line cannot hide native findings elsewhere in the file. When the tool reports nothing for the
+/// pair (or is absent) the native finding stands.
 pub(crate) fn dedupe_ci(raw: Vec<Finding>, ci: &CiReport, files: &FileInterner) -> Vec<Finding> {
     let path_of = |f: &Finding| {
         f.span
@@ -906,24 +908,45 @@ pub(crate) fn dedupe_ci(raw: Vec<Finding>, ci: &CiReport, files: &FileInterner) 
             .iter()
             .any(|n| n.rule == f.rule.as_str() && n.file == path && n.message == f.message)
     };
-    let tool_pairs: std::collections::BTreeSet<(String, String)> = raw
-        .iter()
-        .filter(|f| is_ci(f) && !native(f))
-        .map(|f| (f.rule.as_str().to_owned(), path_of(f)))
-        .collect();
-    if tool_pairs.is_empty() {
+    let start_of = |f: &Finding| f.span.map_or(0, |s| u32::from(s.range.start()));
+    // Per (rule, file): the start offsets of tool findings and the positions of native ones.
+    let mut tools: BTreeMap<(String, String), Vec<u32>> = BTreeMap::new();
+    let mut natives: BTreeMap<(String, String), Vec<usize>> = BTreeMap::new();
+    for (i, f) in raw.iter().enumerate().filter(|(_, f)| is_ci(f)) {
+        let pair = (f.rule.as_str().to_owned(), path_of(f));
+        if native(f) {
+            natives.entry(pair).or_default().push(i);
+        } else {
+            tools.entry(pair).or_default().push(start_of(f));
+        }
+    }
+    // Each tool finding hides at most one native finding of its rule and file: the one nearest to it.
+    let mut hidden: BTreeSet<usize> = BTreeSet::new();
+    for (pair, starts) in &tools {
+        let Some(candidates) = natives.get(pair) else {
+            continue;
+        };
+        let mut free: Vec<usize> = candidates.clone();
+        for at in starts {
+            let nearest = free
+                .iter()
+                .enumerate()
+                .min_by_key(|(_, i)| start_of(&raw[**i]).abs_diff(*at))
+                .map(|(slot, _)| slot);
+            if let Some(slot) = nearest {
+                let i = free.remove(slot);
+                tracing::info!(rule = %raw[i].rule, file = %pair.1, "native CI finding dropped: a bound tool reported the same rule nearby");
+                hidden.insert(i);
+            }
+        }
+    }
+    if hidden.is_empty() {
         return raw;
     }
     raw.into_iter()
-        .filter(|f| {
-            let dup = is_ci(f)
-                && native(f)
-                && tool_pairs.contains(&(f.rule.as_str().to_owned(), path_of(f)));
-            if dup {
-                tracing::info!(rule = %f.rule, file = %path_of(f), "native CI finding dropped: a bound tool reported the same rule for the file");
-            }
-            !dup
-        })
+        .enumerate()
+        .filter(|(i, _)| !hidden.contains(i))
+        .map(|(_, f)| f)
         .collect()
 }
 
@@ -1236,8 +1259,14 @@ impl Product for Grimble {
         let model = read_models(&cx.core.root, &cx.core.entries, &table, &mut |p| {
             cx.core.bytes(p)
         });
-        let weakened =
-            crate::weaken::collect(&cx.core.root, &model, &table, &overrides, &cx.core.entries);
+        let weakened = crate::weaken::collect(
+            &cx.core.root,
+            &model,
+            &table,
+            &overrides,
+            &cx.core.entries,
+            &baseline,
+        );
         let started = std::time::Instant::now();
         let view = Arc::new(ModelView::build(&model));
         cx.timing.push("model", started.elapsed(), true);
@@ -1714,5 +1743,25 @@ mod tests {
         let ci = native("CI001", wf, "lexical");
         let raw = vec![finding(&mut files, "CI001", wf, 10, "lexical")];
         assert_eq!(dedupe_ci(raw, &ci, &files).len(), 1);
+    }
+
+    /// One tool finding hides only the nearest native finding of its rule and file, not every one.
+    // frob:ticket 01M5KDWHPF5YTVP64PYCXX0FRT
+    // frob:tests crates/grimble-check/src/product.rs::dedupe_ci
+    #[test]
+    fn a_tool_finding_hides_only_the_nearest_native_finding() {
+        let mut files = FileInterner::new();
+        let wf = ".github/workflows/ci.yml";
+        let mut ci = native("CI001", wf, "first lexical");
+        ci.findings
+            .extend(native("CI001", wf, "second lexical").findings);
+        let raw = vec![
+            finding(&mut files, "CI001", wf, 10, "first lexical"),
+            finding(&mut files, "CI001", wf, 500, "second lexical"),
+            finding(&mut files, "CI001", wf, 480, "zizmor says"),
+        ];
+        let out = dedupe_ci(raw, &ci, &files);
+        let msgs: Vec<&str> = out.iter().map(|f| f.message.as_str()).collect();
+        assert_eq!(msgs, ["first lexical", "zizmor says"]);
     }
 }

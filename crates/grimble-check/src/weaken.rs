@@ -21,6 +21,7 @@ pub fn collect(
     table: &GrimbleTable,
     overrides: &RuleOverrides,
     walked: &[FileEntry],
+    baseline: &gob_rules::Baseline,
 ) -> Vec<String> {
     let mut out = Vec::new();
     let env_profile = std::env::var("GRIMBLE_PROFILE").unwrap_or_default();
@@ -63,13 +64,27 @@ pub fn collect(
         ));
     }
     out.extend(excluded_owned(root, model, walked));
+    if baseline.key_count() > 0 {
+        out.push(format!(
+            "`frob-baseline.toml` mutes {} decided finding(s); they are reported as baselined, not as errors",
+            baseline.key_count()
+        ));
+    }
     tracing::info!(count = out.len(), "policy weakened outside the model");
     out
 }
 
+/// The sentence for an exclude check that failed: an unreadable `[check]` table must not read as "nothing hidden".
+fn not_checked(why: &dyn std::fmt::Display) -> String {
+    format!("`[check] exclude` could not be checked for hidden owned files: {why}")
+}
+
 /// One sentence when a `[check] exclude` hides files a node's `owns` selector reaches.
 fn excluded_owned(root: &Path, model: &ModelFiles, walked: &[FileEntry]) -> Option<String> {
-    let table = gob_check::CheckTable::load(root, PRODUCT).ok()?;
+    let table = match gob_check::CheckTable::load(root, PRODUCT) {
+        Ok(t) => t,
+        Err(e) => return Some(not_checked(&e)),
+    };
     if table.exclude.is_empty() {
         return None;
     }
@@ -81,8 +96,11 @@ fn excluded_owned(root: &Path, model: &ModelFiles, walked: &[FileEntry]) -> Opti
             size_cap: table.size_cap,
             ..gob_walk::WalkConfig::default()
         },
-    )
-    .ok()?;
+    );
+    let all = match all {
+        Ok(a) => a,
+        Err(e) => return Some(not_checked(&e)),
+    };
     let seen: std::collections::BTreeSet<&str> = walked.iter().map(|e| e.path.as_str()).collect();
     let bound = grimble_bind::model::load(model);
     let globs: Vec<Glob> = bound
@@ -147,7 +165,8 @@ mod tests {
                 &model,
                 &table,
                 &RuleOverrides::default(),
-                &walked
+                &walked,
+                &gob_rules::Baseline::default()
             )
             .is_empty()
         );
@@ -166,6 +185,7 @@ mod tests {
             &table,
             &RuleOverrides::default(),
             &walked,
+            &gob_rules::Baseline::default(),
         );
         assert_eq!(got.len(), 1, "{got:?}");
         assert!(
@@ -191,7 +211,14 @@ severity = \"off\"
             Path::new("grimble.toml"),
         )
         .unwrap();
-        let got = collect(dir.path(), &model, &table, &off, &walked);
+        let got = collect(
+            dir.path(),
+            &model,
+            &table,
+            &off,
+            &walked,
+            &gob_rules::Baseline::default(),
+        );
         assert!(got.iter().any(|g| g.contains("NEAT001")), "{got:?}");
         assert!(
             got.iter().any(|g| g.contains("accept_max_days = 400")),
@@ -211,6 +238,7 @@ severity = \"off\"
             &table,
             &RuleOverrides::default(),
             &walked,
+            &gob_rules::Baseline::default(),
         );
         assert!(got.iter().any(|g| g.contains("profile `test`")), "{got:?}");
     }
@@ -227,6 +255,7 @@ severity = \"off\"
             &table,
             &RuleOverrides::default(),
             &walked,
+            &gob_rules::Baseline::default(),
         );
         assert!(got.iter().any(|g| g.contains("src/a.py")), "{got:?}");
         let (dir, model, table, walked) = repo("[check]\nexclude = [\"docs/\"]\n");
@@ -236,9 +265,67 @@ severity = \"off\"
                 &model,
                 &table,
                 &RuleOverrides::default(),
-                &walked
+                &walked,
+                &gob_rules::Baseline::default()
             )
             .is_empty()
+        );
+    }
+
+    // frob:tests crates/grimble-check/src/weaken.rs::collect
+    /// Baselined findings are disclosed, since the baseline mutes decided errors.
+    #[test]
+    fn an_adopted_baseline_is_listed() {
+        let (dir, model, table, walked) = repo("");
+        let key = "a".repeat(64);
+        let text = format!(
+            "version = 1
+
+[rules.CAP001]
+reason = \"legacy\"
+ticket = \"T-1\"
+findings = [\"{key}\"]
+"
+        );
+        let baseline = gob_rules::Baseline::parse(&text).unwrap();
+        let got = collect(
+            dir.path(),
+            &model,
+            &table,
+            &RuleOverrides::default(),
+            &walked,
+            &baseline,
+        );
+        assert!(
+            got.iter().any(|g| g.contains("frob-baseline.toml")),
+            "{got:?}"
+        );
+    }
+
+    // frob:tests crates/grimble-check/src/weaken.rs::excluded_owned
+    /// An exclude table that cannot be read is reported as unchecked, not as nothing hidden.
+    #[test]
+    fn an_unreadable_exclude_table_is_said_not_to_be_checked() {
+        let (dir, model, table, walked) = repo("");
+        // frob:accept LOG001 because="test fixture writes temp files, not log output"
+        std::fs::write(
+            dir.path().join("grimble.toml"),
+            "[check]
+exclude = 5
+",
+        )
+        .unwrap();
+        let got = collect(
+            dir.path(),
+            &model,
+            &table,
+            &RuleOverrides::default(),
+            &walked,
+            &gob_rules::Baseline::default(),
+        );
+        assert!(
+            got.iter().any(|g| g.contains("could not be checked")),
+            "{got:?}"
         );
     }
 }

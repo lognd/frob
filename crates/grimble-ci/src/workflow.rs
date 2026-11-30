@@ -73,6 +73,11 @@ impl<'a> Workflow<'a> {
         key(&self.root, "permissions")
     }
 
+    /// The top-level `env` mapping.
+    pub fn env(&self) -> Option<&Value> {
+        key(&self.root, "env")
+    }
+
     /// True when the workflow declares `concurrency` at the top level.
     pub fn has_concurrency(&self) -> bool {
         key(&self.root, "concurrency").is_some()
@@ -139,6 +144,11 @@ impl<'a> Workflow<'a> {
 }
 
 impl Job<'_> {
+    /// The job-level `env` mapping.
+    pub fn env(&self) -> Option<&Value> {
+        key(self.value, "env")
+    }
+
     /// The job-level `permissions` value.
     pub fn permissions(&self) -> Option<&Value> {
         key(self.value, "permissions")
@@ -171,4 +181,23 @@ pub(crate) fn uses_of(step: &Value) -> Option<&str> {
 /// The scalar `with.<name>` input of a step.
 pub(crate) fn with_of(step: &Value, name: &str) -> Option<String> {
     scalar(key(key(step, "with")?, name)?)
+}
+
+/// Every string scalar below `v`, joined by newlines (a walk of the tree, not a re-rendering, so a
+/// serialisation failure cannot hide text).
+pub(crate) fn strings_of(v: &Value) -> String {
+    fn walk(v: &Value, out: &mut String) {
+        match v {
+            Value::String(s) => {
+                out.push_str(s);
+                out.push('\n');
+            }
+            Value::Array(items) => items.iter().for_each(|i| walk(i, out)),
+            Value::Object(map) => map.values().for_each(|i| walk(i, out)),
+            _ => {}
+        }
+    }
+    let mut out = String::new();
+    walk(v, &mut out);
+    out
 }
