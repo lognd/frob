@@ -12,7 +12,7 @@ labels = ["no-story"]
 
 [[acceptance]]
 text = "Given an evidence store dir: path that leaves the repository when evidence is stored then it is refused and nothing is written"
-bound = false
+bound = true
 +++
 
 crates/frob-evidence/src/store.rs write_dir/resolve accept .. ; reject at config load. (no parent story: found by the 2026-11 release audit; see audit reports.)
