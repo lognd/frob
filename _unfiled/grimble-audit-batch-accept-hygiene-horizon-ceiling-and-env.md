@@ -2,12 +2,13 @@
 id = "01M8MYGK6VP15DVFY43D3DG495"
 title = "Grimble audit batch: accept hygiene, horizon ceiling and env narrowing fixes"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-11-30T00:43:38Z"
-updated = "2026-11-30T06:37:05Z"
+updated = "2026-11-30T06:37:47Z"
 labels = ["no-story"]
 
 [[acceptance]]

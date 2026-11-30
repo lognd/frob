@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "done"
+reason = "retroactive closeout: Fixed in ba34997a0c and c82e5e6e26; hygiene, env and header tests pass."
+at = "2026-11-30T06:37:47Z"
+actor = "lognd"
+rev = 1
