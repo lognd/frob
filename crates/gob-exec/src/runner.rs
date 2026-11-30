@@ -333,6 +333,8 @@ fn base_command(exe: &std::path::Path, spec: &Spec, env: &EnvPolicy) -> Command 
         cmd.env("GIT_CONFIG_NOSYSTEM", "1");
         // Callers match git's English messages (lock collisions); pin the locale.
         cmd.env("LC_ALL", "C");
+        // A network spawn must fail, not prompt on the tty, when credentials are missing.
+        cmd.env("GIT_TERMINAL_PROMPT", "0");
     }
     if matches!(spec.program, Program::Pack { .. }) {
         // frob:ticket 01M3ZX7VPGRERTZNVS5VR437JY
@@ -620,6 +622,30 @@ mod tests {
             .find(|(k, _)| *k == std::ffi::OsStr::new("LC_ALL"))
             .and_then(|(_, v)| v);
         assert_eq!(locale, Some(std::ffi::OsStr::new("C")));
+    }
+
+    // frob:tests crates/gob-exec/src/runner.rs::base_command
+    #[test]
+    fn a_git_spawn_never_prompts_for_credentials_on_the_terminal() {
+        let program = Program::Git;
+        let spec = Spec {
+            program,
+            args: Vec::new(),
+            cwd: None,
+            env: Vec::new(),
+            timeout: std::time::Duration::from_secs(1),
+            capture: true,
+        };
+        let cmd = super::base_command(
+            std::path::Path::new("git"),
+            &spec,
+            &crate::EnvPolicy::Inherit,
+        );
+        let prompt = cmd
+            .get_envs()
+            .find(|(k, _)| *k == std::ffi::OsStr::new("GIT_TERMINAL_PROMPT"))
+            .and_then(|(_, v)| v);
+        assert_eq!(prompt, Some(std::ffi::OsStr::new("0")));
     }
 
     // frob:ticket 01M8MR4YZHTYSKHDFEJMPZB4JY
