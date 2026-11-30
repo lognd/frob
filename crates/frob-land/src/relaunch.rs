@@ -94,6 +94,7 @@ pub fn relaunch(
         ));
     };
     let remote_name = sync_remote(&b.cwd_root);
+    refuse_bad_remote(&remote_name)?;
     let remote = remote_base_ref(&remote_name, base);
     let remote_oid = repo.rev_parse(&remote).map_err(|_| {
         needs_action(
@@ -171,6 +172,20 @@ pub fn relaunch(
         Some(Ok(true)) => push_branch(repo, &remote_name, &branch, base, &mut out),
     }
     Ok(out)
+}
+
+/// Refuse a `[sync] remote` that git would read as an option or a transport helper.
+// frob:ticket 01M8MR4X2T05MNY56DRJ45Q4M7
+fn refuse_bad_remote(remote_name: &str) -> Result<(), LandError> {
+    if let Err(why) = gob_git::validate_remote(remote_name) {
+        tracing::warn!(remote = %remote_name, %why, "[sync] remote refused");
+        return Err(needs_action(
+            "E-RELAUNCH-BAD-REMOTE",
+            format!("[sync] remote `{remote_name}` is not usable: {why}"),
+            "edit [sync] remote in frob.toml",
+        ));
+    }
+    Ok(())
 }
 
 /// Run the whole-tree check on the merged worktree `tmp`; true when nothing reaches the fail threshold.

@@ -160,12 +160,15 @@ impl Repo {
     ///
     /// # Errors
     /// [`GitError::Spawn`] when git is missing or the push is rejected.
+    // frob:ticket 01M8MR4X2T05MNY56DRJ45Q4M7
     pub fn push(&self, remote: &str, refspec: &str) -> Result<(), GitError> {
+        crate::remote::check_remote(remote)?;
         let cwd: PathBuf = self
             .work_dir()
             .unwrap_or_else(|| self.git_dir())
             .to_path_buf();
-        let (code, text) = self.run_git(SpawnClass::GitPush, &cwd, &["push", remote, refspec])?;
+        let (code, text) =
+            self.run_git(SpawnClass::GitPush, &cwd, &["push", "--", remote, refspec])?;
         if code == 0 {
             Ok(())
         } else {
@@ -184,7 +187,9 @@ impl Repo {
     ///
     /// # Errors
     /// [`GitError::Spawn`] when git is missing, the remote is unreachable or the branch is not on it.
+    // frob:ticket 01M8MR4X2T05MNY56DRJ45Q4M7
     pub fn fetch_branch(&self, remote: &str, branch: &str) -> Result<(), GitError> {
+        crate::remote::check_remote(remote)?;
         let cwd: PathBuf = self
             .work_dir()
             .unwrap_or_else(|| self.git_dir())
@@ -194,6 +199,7 @@ impl Repo {
         if self.is_shallow() {
             args.push("--depth=1");
         }
+        args.push("--");
         args.push(remote);
         args.push(&refspec);
         let (code, text) = self.run_git(SpawnClass::GitFetch, &cwd, &args)?;

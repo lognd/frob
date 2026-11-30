@@ -90,6 +90,40 @@ pub enum RemoteRun {
     },
 }
 
+/// Refuse a remote name or URL that git could read as an option or a transport helper.
+///
+/// A `[sync] remote` is repository content: `--upload-pack=cmd` would run a program, and `ext::cmd`
+/// is the helper transport that runs one by design.
+///
+/// # Errors
+/// The reason the value is refused.
+// frob:ticket 01M8MR4X2T05MNY56DRJ45Q4M7
+pub fn validate_remote(remote: &str) -> Result<(), String> {
+    if remote.is_empty() {
+        return Err("it is empty".to_owned());
+    }
+    if remote.starts_with('-') {
+        return Err("it starts with `-`, which git would read as an option".to_owned());
+    }
+    if remote.chars().any(|c| c.is_control() || c.is_whitespace()) {
+        return Err("it contains whitespace or a control character".to_owned());
+    }
+    if remote.contains("::") {
+        return Err(
+            "it names a transport helper (`<helper>::`), which can run a program".to_owned(),
+        );
+    }
+    Ok(())
+}
+
+/// [`validate_remote`] as the error of a git spawn that has not happened.
+pub(crate) fn check_remote(remote: &str) -> Result<(), GitError> {
+    validate_remote(remote).map_err(|detail| GitError::Spawn {
+        args: "remote".to_owned(),
+        detail: format!("remote `{remote}` refused before any git spawn: {detail}"),
+    })
+}
+
 /// Whether `text` (git push stderr) says the remote refused the update because the ref moved.
 #[must_use]
 pub fn is_push_rejection(text: &str) -> bool {
@@ -117,9 +151,11 @@ impl Repo {
         patterns: &[String],
         timeout: Duration,
     ) -> Result<RemoteProbe, GitError> {
+        check_remote(remote)?;
         let mut args = vec![
             "ls-remote".to_owned(),
             "--symref".to_owned(),
+            "--".to_owned(),
             remote.to_owned(),
         ];
         args.extend(patterns.iter().cloned());
@@ -212,11 +248,13 @@ impl Repo {
         refspecs: &[String],
         timeout: Duration,
     ) -> Result<RemoteRun, GitError> {
+        check_remote(remote)?;
         let mut args: Vec<String> = [
             "fetch",
             "--no-tags",
             "--no-recurse-submodules",
             "--quiet",
+            "--",
             remote,
         ]
         .iter()
@@ -242,10 +280,12 @@ impl Repo {
         expected: Option<&str>,
         timeout: Duration,
     ) -> Result<RemoteRun, GitError> {
+        check_remote(remote)?;
         let args = vec![
             "push".to_owned(),
             "--quiet".to_owned(),
             format!("--force-with-lease={dst}:{}", expected.unwrap_or("")),
+            "--".to_owned(),
             remote.to_owned(),
             format!("{src}:{dst}"),
         ];
@@ -271,6 +311,50 @@ mod tests {
         assert_eq!(parse_head_symref(t).as_deref(), Some("main"));
         assert_eq!(parse_ls_remote(t).len(), 2);
         assert_eq!(parse_head_symref("abc\tHEAD\n"), None);
+    }
+
+    // frob:ticket 01M8MR4X2T05MNY56DRJ45Q4M7
+    // frob:tests crates/gob-git/src/remote.rs::validate_remote
+    #[test]
+    fn option_like_and_helper_remotes_are_refused() {
+        for bad in [
+            "",
+            "--upload-pack=touch pwned",
+            "-oProxyCommand=x",
+            "ext::sh -c evil",
+            "fd::3",
+            "origin\nx",
+            "a b",
+        ] {
+            assert!(validate_remote(bad).is_err(), "{bad:?}");
+        }
+        for good in [
+            "origin",
+            "git@host:org/repo.git",
+            "https://h/x.git",
+            "../peer",
+        ] {
+            assert!(validate_remote(good).is_ok(), "{good}");
+        }
+    }
+
+    // frob:ticket 01M8MR4X2T05MNY56DRJ45Q4M7
+    // frob:tests crates/gob-git/src/remote.rs::validate_remote
+    #[test]
+    fn a_dash_remote_is_refused_before_any_git_spawn() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let Ok(repo) = crate::Repo::init(dir.path()) else {
+            return;
+        };
+        let t = Duration::from_secs(5);
+        assert!(repo.ls_remote("--upload-pack=x", &[], t).is_err());
+        assert!(repo.fetch_refs("--upload-pack=x", &[], t).is_err());
+        assert!(
+            repo.push_cas("--receive-pack=x", "a", "b", None, t)
+                .is_err()
+        );
+        assert!(repo.push("--receive-pack=x", "a:b").is_err());
+        assert!(repo.fetch_branch("--upload-pack=x", "main").is_err());
     }
 
     #[test]
