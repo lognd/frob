@@ -11,7 +11,7 @@ updated = "2026-11-30T10:05:26Z"
 
 [[acceptance]]
 text = "A configured command named git is the hardened git program"
-bound = false
+bound = true
 
 [[acceptance]]
 text = "Git spawns pin LC_ALL=C so their messages can be matched"
