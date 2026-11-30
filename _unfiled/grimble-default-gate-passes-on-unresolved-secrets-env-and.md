@@ -7,12 +7,12 @@ priority = "high"
 points = 5
 reporter = "lognd"
 created = "2026-11-29T18:46:40Z"
-updated = "2026-11-30T06:32:59Z"
+updated = "2026-11-30T06:34:26Z"
 labels = ["no-story"]
 
 [[acceptance]]
 text = "Given a below-trusted secret or whole-environment read, or an unresolved use below trusted, when checked then the default gate fails (Error or required)"
-bound = false
+bound = true
 +++
 
 F4. (no parent story: found by security audit 16, report at scratchpad audit-16/report.md.)
