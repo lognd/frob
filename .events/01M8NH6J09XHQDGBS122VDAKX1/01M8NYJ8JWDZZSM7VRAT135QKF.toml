@@ -1,0 +1,54 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T10:03:03Z"
+digest = "067e4bf6dd71654420c912d672a1a47d5b38a9701e112c09698f65e9450fa5a8"
+exit_code = 0
+head = "ad2f4b35597b1a908d3ab7cd82f760dfa6bac6e5"
+inline = '''
+   Compiling gob-cli v0.532.0 (<worktree>\crates\gob-cli)
+   Compiling frob-ledger v0.532.0 (<worktree>\crates\frob-ledger)
+   Compiling gob-trust v0.532.0 (<worktree>\crates\gob-trust)
+   Compiling gob-cache v0.532.0 (<worktree>\crates\gob-cache)
+   Compiling gob-symbols v0.532.0 (<worktree>\crates\gob-symbols)
+   Compiling frob-pm v0.532.0 (<worktree>\crates\frob-pm)
+   Compiling frob-lease v0.532.0 (<worktree>\crates\frob-lease)
+   Compiling frob-mirror v0.532.0 (<worktree>\crates\frob-mirror)
+   Compiling frob-release v0.532.0 (<worktree>\crates\frob-release)
+   Compiling frob-worktree v0.532.0 (<worktree>\crates\frob-worktree)
+   Compiling frob-metrics v0.532.0 (<worktree>\crates\frob-metrics)
+   Compiling gob-directives v0.532.0 (<worktree>\crates\gob-directives)
+   Compiling gob-plan v0.532.0 (<worktree>\crates\gob-plan)
+   Compiling gob-check v0.532.0 (<worktree>\crates\gob-check)
+   Compiling frob-doc v0.532.0 (<worktree>\crates\frob-doc)
+   Compiling grimble-ci v0.532.0 (<worktree>\crates\grimble-ci)
+   Compiling grimble-lints v0.532.0 (<worktree>\crates\grimble-lints)
+   Compiling grimble-model v0.532.0 (<worktree>\crates\grimble-model)
+   Compiling frob-evidence v0.532.0 (<worktree>\crates\frob-evidence)
+   Compiling frob-ack v0.532.0 (<worktree>\crates\frob-ack)
+   Compiling gob-packs v0.532.0 (<worktree>\crates\gob-packs)
+   Compiling frob-tests v0.532.0 (<worktree>\crates\frob-tests)
+   Compiling grimble-capabilities v0.532.0 (<worktree>\crates\grimble-capabilities)
+   Compiling frob-obligations v0.532.0 (<worktree>\crates\frob-obligations)
+   Compiling grimble-bind v0.532.0 (<worktree>\crates\grimble-bind)
+   Compiling grimble-arch v0.532.0 (<worktree>\crates\grimble-arch)
+   Compiling grimble-check v0.532.0 (<worktree>\crates\grimble-check)
+   Compiling frob-check v0.532.0 (<worktree>\crates\frob-check)
+   Compiling frob-land v0.532.0 (<worktree>\crates\frob-land)
+    Finished `test` profile [unoptimized] target(s) in 43.18s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID f69ea743-028b-4115-b619-9b20d02d1918 with nextest profile: default
+    Starting 1 test across 2 binaries (171 tests skipped)
+        PASS [   0.011s] frob-land lock::tests::the_watchdog_treats_unknown_children_as_busy
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.012s] 1 test run: 1 passed, 171 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p frob-land -E test(the_watchdog_treats_unknown_children_as_busy)"
+size = 2463
+status = "measured"
+test_count = 1
+tests_digest = "76a6fd589b34fe825dcbcfee71e88606570aa22cd1e5a5eaedc8181243b81e40"
+at = "2026-11-30T10:03:03Z"
+actor = "lognd"
+rev = 1
