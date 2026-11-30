@@ -7,8 +7,12 @@ priority = "high"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T18:30:31Z"
-updated = "2026-11-29T19:03:19Z"
+updated = "2026-11-30T06:21:27Z"
 labels = ["no-story"]
+
+[[acceptance]]
+text = "Given a junction or symlink to a parent directory when the coverage scan walks the tree then it does not follow the link and does not overflow the stack"
+bound = false
 +++
 
 exit 0xC00000FD on Windows; find the recursing traversal; also leaves a stale lock. (no parent story: found by the 2026-11 release audit; see audit reports.)
