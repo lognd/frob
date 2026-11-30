@@ -92,15 +92,24 @@ pub fn check_cells(
                 Some(cell),
             )),
             Some(Status::Approved) => {
-                let expiry = verdict.and_then(|v| v.expires_at.as_deref());
-                let expires = expiry.and_then(|d| d.parse::<Day>().ok());
-                if let Some(expires) = expires.filter(|e| *e < today) {
-                    out.extend(finding(
+                // An expiry that does not parse fails closed: it is a finding, never a permanent
+                // approval.
+                match verdict.and_then(|v| v.expires_at.as_deref()).map(str::parse::<Day>) {
+                    Some(Ok(expires)) if expires < today => out.extend(finding(
                         spec,
                         "GALLERY003",
                         format!("{label} approval expired on {expires}; review it again"),
                         Some(cell),
-                    ));
+                    )),
+                    Some(Err(_)) => out.extend(finding(
+                        spec,
+                        "GALLERY003",
+                        format!(
+                            "{label} approval has an unreadable expires_at; set a YYYY-MM-DD date or review it again"
+                        ),
+                        Some(cell),
+                    )),
+                    _ => {}
                 }
             }
         }

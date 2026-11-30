@@ -112,6 +112,24 @@ fn cells_filter_narrows() {
     assert_eq!(cells(&spec, &CellFilter::default()), all);
 }
 
+// frob:tests crates/crunk-gallery/src/rules.rs::check_cells
+// frob:ticket 01M8NH606DQEE8GVVA3MV0N6SJ
+#[test]
+fn an_unparseable_expiry_is_a_finding_not_a_permanent_approval() {
+    let spec = fixture("screens_v1_1.toml");
+    let bad = V3.replace("2026-10-10", "2025-13-40");
+    let manifest = parse(&bad).expect("v3 parses");
+    let report = check_report(&spec, &manifest, &[], day("2026-10-05"));
+    assert!(
+        report
+            .findings
+            .iter()
+            .any(|f| f.rule == "GALLERY003" && f.message.contains("unreadable expires_at")),
+        "{:?}",
+        report.findings
+    );
+}
+
 // frob:tests check_report
 #[test]
 fn report_counts_and_validates_against_its_schema() {
