@@ -1,0 +1,36 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T06:30:15Z"
+digest = "68197354fca2882b72ddfbbd4c6d37cb5f9be4f3f5ec48b5dd19c092e58f55c3"
+exit_code = 0
+head = "d59cec81b9c2673b221cf4dfe3d670c07afb8de0"
+inline = '''
+   Compiling gob-ir v0.532.0 (<worktree>\crates\gob-ir)
+   Compiling gob-serve v0.532.0 (<worktree>\crates\gob-serve)
+   Compiling gob-exec v0.532.0 (<worktree>\crates\gob-exec)
+   Compiling gob-rules v0.532.0 (<worktree>\crates\gob-rules)
+   Compiling gob-diagnostics v0.532.0 (<worktree>\crates\gob-diagnostics)
+   Compiling gob-config v0.532.0 (<worktree>\crates\gob-config)
+   Compiling gob-cli v0.532.0 (<worktree>\crates\gob-cli)
+   Compiling gob-trust v0.532.0 (<worktree>\crates\gob-trust)
+   Compiling gob-cache v0.532.0 (<worktree>\crates\gob-cache)
+   Compiling gob-symbols v0.532.0 (<worktree>\crates\gob-symbols)
+   Compiling crunk-scene v0.532.0 (<worktree>\crates\crunk-scene)
+    Finished `test` profile [unoptimized] target(s) in 21.52s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 9144a2d3-4339-49a9-a697-a273fca184cc with nextest profile: default
+    Starting 1 test across 3 binaries (28 tests skipped)
+        PASS [   0.011s] crunk-scene::scene the_message_names_the_alternative_or_the_allowed_set
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.012s] 1 test run: 1 passed, 28 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p crunk-scene -E test(the_message_names_the_alternative_or_the_allowed_set)"
+size = 1243
+status = "measured"
+test_count = 1
+tests_digest = "ed1933963011e49268cb508f68962ddbce6a89a05c9049cd8321accf86d43bd1"
+at = "2026-11-30T06:30:15Z"
+actor = "lognd"
+rev = 1
