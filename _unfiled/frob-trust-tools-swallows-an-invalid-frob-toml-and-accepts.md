@@ -7,7 +7,7 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-11-30T06:10:15Z"
-updated = "2026-11-30T10:02:00Z"
+updated = "2026-11-30T10:02:22Z"
 
 [[acceptance]]
 text = "An unparseable frob.toml is an error from the work-tree stage readers, not an empty stage list"
@@ -15,7 +15,7 @@ bound = true
 
 [[acceptance]]
 text = "An empty root commit is refused before a tool trust grant"
-bound = false
+bound = true
 +++
 
 CheckTable::load errors become defaults; root_commit returns empty on git failure and the grant is keyed to it.
