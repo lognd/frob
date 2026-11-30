@@ -7,5 +7,9 @@ priority = "high"
 points = 2
 reporter = "lognd"
 created = "2026-11-30T06:10:19Z"
-updated = "2026-11-30T07:28:19Z"
+updated = "2026-11-30T10:09:11Z"
+
+[[acceptance]]
+text = "A later until, a dropped profile or a wider exception needs a new ack, one atom granted at two selectors converges after one ack, and coverage and expiry agree on the pinned day"
+bound = false
 +++
