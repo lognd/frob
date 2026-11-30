@@ -2496,9 +2496,9 @@ fn land_reuses_a_recorded_tool_pass_for_an_unchanged_tree_and_reruns_after_an_in
     }
     let spawns_dir = tempfile::tempdir().expect("tempdir");
     let log = spawns_dir.path().join("spawns.log");
-    // The probe is a git alias: git runs it through its own bundled sh, which a bare `sh` is not on Windows.
+    // The probe is `sh -c`: a process pack refuses `git -c`, and this test is skipped on Windows.
     let extra = format!(
-        "[[check.tool]]\nname = \"probe\"\ncommand = \"git\"\nargs = [\"-c\", \"alias.probe=!(pwd -W 2>/dev/null || pwd) >> '{}'\", \"probe\"]\ninputs = [\"src/**\"]\n",
+        "[[check.tool]]\nname = \"probe\"\ncommand = \"sh\"\nargs = [\"-c\", \"pwd >> '{}'\", \"probe\"]\ninputs = [\"src/**\"]\n",
         // Forward slashes: backslashes are TOML escapes and sh escapes alike on Windows.
         Shown::with_home(&log, None).to_string().replace('\\', "/")
     );
@@ -2561,7 +2561,7 @@ fn a_base_move_in_an_unrelated_crate_reuses_the_cargo_stage_pass_at_land() {
     let log = spawns_dir.path().join("spawns.log");
     // A package-scoped probe, as the clippy and fmt stages are: `{packages}` becomes `-p app`.
     let extra = format!(
-        "[[check.tool]]\nname = \"probe\"\ncommand = \"git\"\nargs = [\"-c\", \"alias.probe=!(pwd -W 2>/dev/null || pwd) >> '{}' #\", \"probe\", \"{{packages}}\"]\ninputs = [\"**/*.rs\", \"**/Cargo.toml\"]\n",
+        "[[check.tool]]\nname = \"probe\"\ncommand = \"sh\"\nargs = [\"-c\", \"pwd >> '{}' #\", \"probe\", \"{{packages}}\"]\ninputs = [\"**/*.rs\", \"**/Cargo.toml\"]\n",
         Shown::with_home(&log, None).to_string().replace('\\', "/")
     );
     let spawned_in = |wt: &Path| {
