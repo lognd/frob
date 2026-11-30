@@ -2,12 +2,13 @@
 id = "01M8M95CFGE93NDR60FPATX686"
 title = "frob check overflows the stack on a junction to a parent directory"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "high"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T18:30:31Z"
-updated = "2026-11-30T06:22:00Z"
+updated = "2026-11-30T06:22:04Z"
 labels = ["no-story"]
 
 [[acceptance]]
