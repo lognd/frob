@@ -358,6 +358,8 @@ pub(crate) fn run_file_checks<P: Product>(
         fidelity: FidelityReport::default(),
         blocked: acc.blocked.clone(),
     };
+    // frob:ticket 01M8MRHE4BSTRRQ6XY8WT7ZDHK
+    let mut unreadable: Vec<String> = Vec::new();
     for lookup in lookups {
         for rule in &lookup.examined {
             *stage.subjects.entry(*rule).or_default() += 1;
@@ -369,7 +371,8 @@ pub(crate) fn run_file_checks<P: Product>(
         }
         stage.misses += 1;
         let Ok(text) = snap.core.text(&lookup.path) else {
-            tracing::warn!(path = %lookup.path, "unreadable file skipped by per-file rules");
+            tracing::debug!(path = %lookup.path, "unreadable file skipped by per-file rules");
+            unreadable.push(lookup.path.clone());
             continue;
         };
         let file = snap.core.index.ids[&lookup.path];
@@ -391,6 +394,15 @@ pub(crate) fn run_file_checks<P: Product>(
             );
         }
         stage.findings.extend(found);
+    }
+    if !unreadable.is_empty() {
+        // One line for the lot: binary and non-UTF-8 files cannot be read as text, and a run
+        // over assets would otherwise log one warning per file.
+        tracing::warn!(
+            count = unreadable.len(),
+            first = %unreadable[0],
+            "files that are not readable text were skipped by per-file rules"
+        );
     }
     apply_accounting(&mut stage, snap, acc);
     stage

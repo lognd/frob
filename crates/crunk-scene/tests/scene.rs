@@ -65,7 +65,7 @@ fn a_single_colour_background_and_a_box_shadow_are_paint_and_allowed() {
 #[test]
 fn the_message_names_the_alternative_or_the_allowed_set() {
     let doc = parse_scene_html(
-        "<div style=\"background:url(a.png); cursor:pointer; grid-gap:4px; float:left; filter-x:1\"></div>",
+        "<div style=\"background:url(a.png); text-shadow:none; grid-gap:4px; float:left; filter-x:1\"></div>",
     )
     .expect("parses");
     let messages: Vec<String> = unsupported_properties(&doc)

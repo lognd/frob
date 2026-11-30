@@ -67,6 +67,10 @@ pub struct ViolationRow {
     pub fixable: bool,
     /// True when an exception suppressed it.
     pub waived: bool,
+    // frob:ticket 01M8MRHE4BSTRRQ6XY8WT7ZDHK
+    /// The waiver's stated reason, when `waived`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub waiver_reason: Option<String>,
 }
 
 /// The rows of one query, by kind.
@@ -353,11 +357,15 @@ impl Query {
             .findings
             .iter()
             .filter(|f| f.severity != gob_rules::Severity::Unresolved)
-            .map(|f| (f, false));
-        let waived = run.report.suppressed.iter().map(|(f, _)| (f, true));
+            .map(|f| (f, None));
+        let waived = run
+            .report
+            .suppressed
+            .iter()
+            .map(|(f, e)| (f, Some(e.reason.clone())));
         let mut rows: Vec<ViolationRow> = active
             .chain(waived)
-            .map(|(f, waived)| {
+            .map(|(f, waiver_reason)| {
                 let (path, line) = match f.span {
                     Some(span) => {
                         let path = run.report.files.path(span.file).unwrap_or("").to_owned();
@@ -379,7 +387,8 @@ impl Query {
                     line,
                     message: f.message.clone(),
                     fixable: f.fix.is_some(),
-                    waived,
+                    waived: waiver_reason.is_some(),
+                    waiver_reason,
                 }
             })
             .filter(|r| self.keeps(r))

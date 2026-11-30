@@ -5,7 +5,7 @@ An icon beside a label is centred on it.
 
 ## What it does
 
-Flags a scene container laid out with flex (an inline `display:flex` or a `flex` class) that holds an icon (`svg`, `img`, `data-icon` or an icon class) beside a label, and sets no `align-items` (or `items-*` class). Containers whose layout is not visible in the markup are quiet. Advisory.
+Flags a scene container laid out with flex (an inline `display:flex` or a `flex` class) that holds an icon (`svg`, `img`, `data-icon` or an icon class) beside a label, and sets no `align-items` (or `items-*` class). Containers whose layout is not visible in the markup are quiet, and so are columns (`flex-direction: column` or `flex-col`), where `align-items` sets the horizontal position rather than the icon's optical centre. Like every rule it reports at the default severity; turn it off under `[lint]`.
 
 ## Why it matters
 

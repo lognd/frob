@@ -188,6 +188,47 @@ fn edit_refuses_files_outside_the_project_or_of_the_wrong_kind() {
     }
 }
 
+// frob:ticket 01M8MRHC5RTGCZA1ES95X4ANSE
+// frob:tests crates/crunk/src/edit.rs::Edit.run
+#[test]
+fn edit_refuses_a_directory_link_that_leaves_the_project_without_echoing_the_file() {
+    let dir = project();
+    let outside = tempfile::tempdir().expect("tempdir");
+    std::fs::write(
+        outside.path().join("x.toml"),
+        "secret_marker = \"TOP-SECRET\"\n[[key]]\nid = \"a\"\n",
+    )
+    .unwrap();
+    let link = dir.path().join("design/content/escape");
+    #[cfg(windows)]
+    let made = std::os::windows::fs::symlink_dir(outside.path(), &link);
+    #[cfg(unix)]
+    let made = std::os::unix::fs::symlink(outside.path(), &link);
+    if made.is_err() {
+        // Creating a link needs a privilege some machines withhold; nothing to test then.
+        return;
+    }
+    patch(
+        dir.path(),
+        r#"[{"op":"replace","path":"/locale","value":"fr"}]"#,
+    );
+    let (exit, out, err) = crunk(
+        dir.path(),
+        &["edit", "design/content/escape/x.toml", "--patch", "p.json"],
+    );
+    assert_ne!(exit, 0, "{out} {err}");
+    assert!(
+        out.contains("E-EDIT-PATH") || err.contains("E-EDIT-PATH"),
+        "{out} {err}"
+    );
+    assert!(
+        !out.contains("TOP-SECRET") && !err.contains("TOP-SECRET"),
+        "{out} {err}"
+    );
+    let text = std::fs::read_to_string(outside.path().join("x.toml")).unwrap();
+    assert!(text.contains("TOP-SECRET") && !text.contains("\"fr\""));
+}
+
 const COMMENTED: &str = "# file header\nlocale = \"en\"   # the locale\n\n# first key\n[[key]]\nid = \"home.title\"\ntext   =   \"Hello\"  # greeting\nmax_chars = 10\n\n# second key\n[[key]]\nid = \"home.sub\"\ntext = \"A very long subtitle indeed\"\nmax_chars = 5 # tight\n";
 
 /// Write `text` as the content file and apply `patch_text`, returning (exit, resulting text).

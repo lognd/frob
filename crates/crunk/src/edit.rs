@@ -306,6 +306,37 @@ fn kind_of(root: &Path, path: &Path) -> Result<&'static str, EditError> {
     }
 }
 
+// frob:ticket 01M8MRHC5RTGCZA1ES95X4ANSE
+/// Refuse a target that only looks inside the project: every directory between the root and the
+/// file must be a real directory (not a symlink or junction), the canonical parent must stay under
+/// the canonical root, and the file itself must not be a link. Runs before the file is read, so
+/// nothing of an out-of-root file is parsed or echoed.
+fn confine(root: &Path, path: &Path) -> Result<(), EditError> {
+    let escape = || {
+        EditError::Target(format!(
+            "{} is outside the project root (a link leaves it)",
+            path.to_string_lossy()
+        ))
+    };
+    let rel = path.strip_prefix(root).map_err(|_| escape())?;
+    let mut here = root.to_path_buf();
+    for part in rel.parent().into_iter().flat_map(Path::components) {
+        here.push(part);
+        if !gob_fs::is_real_dir(&here) {
+            return Err(escape());
+        }
+    }
+    let real_root = std::fs::canonicalize(root).map_err(|_| escape())?;
+    let real_parent = std::fs::canonicalize(&here).map_err(|_| escape())?;
+    if !real_parent.starts_with(&real_root) {
+        return Err(escape());
+    }
+    if std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink()) {
+        return Err(escape());
+    }
+    Ok(())
+}
+
 /// Check `text` against the schema of `kind`.
 fn validate(kind: &str, text: &str) -> Result<(), String> {
     match kind {
@@ -527,6 +558,7 @@ fn tabulate(table: &mut toml_edit::Table) {
 /// Read, patch and validate; nothing is written.
 fn plan(root: &Path, path: &Path, patch_text: &str) -> Result<Plan, EditError> {
     let kind = kind_of(root, path)?;
+    confine(root, path)?;
     let before = read_text(path)?;
     let ops = patch::parse_ops(patch_text)?;
     let doc: Node = toml_edit::de::from_str(&before)

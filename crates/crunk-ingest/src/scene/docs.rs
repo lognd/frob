@@ -11,13 +11,17 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use crunk_scene::{SceneDoc, SceneError, parse_scene_bytes};
+use crunk_scene::{SceneDoc, SceneError, parse_scene_bytes, unterminated_tag};
 use gob_walk::{WalkConfig, walk_paths};
 
 use crate::walk::posix;
 
 /// The file suffix that marks an HTML scene document, matched case-insensitively.
 pub const SCENE_DOC_SUFFIX: &str = ".scene.html";
+
+/// The largest scene document read, in bytes: the walk's size cap (4 MiB). SCENE005 reports a
+/// larger file instead of parsing it.
+pub const SCENE_SIZE_CAP: u64 = 4 * 1024 * 1024;
 
 /// One scene document that was read and parsed.
 #[derive(Debug, Clone)]
@@ -105,7 +109,13 @@ fn problem(path: &str, kind: SceneDocProblemKind, message: String) -> SceneDocPr
 /// the same scene name is still loaded but also reported as a duplicate.
 pub fn load_scene_docs(root: &Path, scenes_dir: &str) -> SceneDocLoad {
     let dir = root.join(scenes_dir);
-    let walked = match walk_paths(&dir, &WalkConfig::default()) {
+    let walked = match walk_paths(
+        &dir,
+        &WalkConfig {
+            size_cap: SCENE_SIZE_CAP,
+            ..WalkConfig::default()
+        },
+    ) {
         Ok(w) => w,
         Err(err) => {
             tracing::debug!(dir = scenes_dir, %err, "scene discovery: nothing to walk");
@@ -120,7 +130,10 @@ pub fn load_scene_docs(root: &Path, scenes_dir: &str) -> SceneDocLoad {
         .filter(|o| is_scene_doc_path(&o.path))
     {
         let path = rooted(&big.path);
-        let message = format!("scene is {} bytes, over the size cap", big.size);
+        let message = format!(
+            "scene is {} bytes, over the {SCENE_SIZE_CAP}-byte size cap",
+            big.size
+        );
         load.problems
             .push(problem(&path, SceneDocProblemKind::TooLarge, message));
     }
@@ -161,7 +174,15 @@ pub fn load_scene_docs(root: &Path, scenes_dir: &str) -> SceneDocLoad {
         } else {
             names.insert(scene_name(&path), path.clone());
         }
-        if doc.elements.is_empty() {
+        // frob:ticket 01M8MRHBBA28ZWPCP8D5NQ7YBA
+        if let Some(offset) = unterminated_tag(&text) {
+            let line = 1 + text[..offset].matches('\n').count();
+            let message = format!(
+                "unterminated tag at byte {offset} (line {line}): a start tag has no closing `>`, so the scene is cut off there"
+            );
+            load.problems
+                .push(problem(&path, SceneDocProblemKind::Unparsable, message));
+        } else if doc.elements.is_empty() {
             load.problems.push(problem(
                 &path,
                 SceneDocProblemKind::Empty,

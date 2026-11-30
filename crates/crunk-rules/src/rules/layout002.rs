@@ -35,7 +35,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Layout002 {
             let solve = match file.solve() {
                 Ok(solve) => solve,
                 Err(why) => {
-                    tracing::warn!(path = %file.path, %why, "LAYOUT002: scene does not solve");
+                    tracing::debug!(path = %file.path, %why, "LAYOUT002: scene does not solve");
                     out.unresolved_in(&file.path, 0, SceneDocFile::unsolved_message(why));
                     continue;
                 }

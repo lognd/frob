@@ -5,6 +5,8 @@
 
 // frob:ticket 01M6Z15WBQCQDYSHC0HSXJJYWH
 
+use std::collections::{BTreeMap, HashMap};
+
 use crate::output::{LayoutSolve, SolvedNode};
 
 /// The tolerance in pixels: touching edges and sub-pixel slivers are neither overflow nor overlap.
@@ -37,13 +39,33 @@ pub struct SiblingOverlap<'a> {
     pub down: f32,
 }
 
-/// Every node of `doc` that extends more than [`EPSILON`] beyond its parent, in document order.
+/// Indices of the nodes by id (the first node wins on a duplicate id), so a parent is one lookup.
+fn index_by_id(doc: &LayoutSolve) -> HashMap<&str, usize> {
+    let mut by_id = HashMap::with_capacity(doc.nodes.len());
+    for (i, n) in doc.nodes.iter().enumerate() {
+        by_id.entry(n.id.as_str()).or_insert(i);
+    }
+    by_id
+}
+
+/// Every in-flow node of `doc` that extends more than [`EPSILON`] beyond its parent, in document
+/// order. An absolutely positioned or fixed node is out of flow (an overlay, a badge, a tooltip)
+/// and is skipped, and so is any child of a parent that clips (`overflow` other than `visible`),
+/// where the spill is scrolled or hidden on purpose.
+// frob:ticket 01M8MRGYTJ0JHBV77Q08FDAC8Q
 pub fn child_overflows(doc: &LayoutSolve) -> Vec<ChildOverflow<'_>> {
+    let by_id = index_by_id(doc);
     doc.nodes
         .iter()
         .filter_map(|node| {
+            if node.out_of_flow {
+                return None;
+            }
             let parent_id = node.parent.as_deref()?;
-            let parent = doc.nodes.iter().find(|p| p.id == parent_id)?;
+            let parent = &doc.nodes[*by_id.get(parent_id)?];
+            if parent.clips {
+                return None;
+            }
             let (l, t, r, b) = rect(node);
             let (pl, pt, pr, pb) = rect(parent);
             let spills =
@@ -62,23 +84,83 @@ pub fn roots_wider_than_viewport(doc: &LayoutSolve) -> Vec<&SolvedNode> {
         .collect()
 }
 
-/// Every pair of siblings (same non-root parent) of `doc` that overlap by more than [`EPSILON`]
-/// in both directions, in document order.
+/// The region visible through every clipping ancestor of the node at `start` (itself included),
+/// or `None` when nothing clips. The walk is capped so a cyclic hand-written document ends.
+fn clip_region(
+    doc: &LayoutSolve,
+    by_id: &HashMap<&str, usize>,
+    start: usize,
+) -> Option<(f32, f32, f32, f32)> {
+    let mut region: Option<(f32, f32, f32, f32)> = None;
+    let mut at = Some(start);
+    let mut steps = 0usize;
+    while let Some(i) = at {
+        let n = &doc.nodes[i];
+        if n.clips {
+            let r = rect(n);
+            region = Some(region.map_or(r, |c| {
+                (c.0.max(r.0), c.1.max(r.1), c.2.min(r.2), c.3.min(r.3))
+            }));
+        }
+        steps += 1;
+        if steps > doc.nodes.len() {
+            break;
+        }
+        at = n.parent.as_deref().and_then(|p| by_id.get(p).copied());
+    }
+    region
+}
+
+/// Every pair of in-flow siblings (same non-root parent) of `doc` that overlap by more than
+/// [`EPSILON`] in both directions, in document order. Absolutely positioned and fixed nodes are
+/// skipped, and the overlap is measured only where a clipping ancestor leaves it visible.
+///
+/// Siblings are swept in left-edge order per parent, so a wide flat list is not quadratic.
+// frob:ticket 01M8MRGYTJ0JHBV77Q08FDAC8Q
 pub fn sibling_overlaps(doc: &LayoutSolve) -> Vec<SiblingOverlap<'_>> {
-    let mut out = Vec::new();
-    for (i, a) in doc.nodes.iter().enumerate() {
-        for b in &doc.nodes[i + 1..] {
-            if a.parent.is_none() || a.parent != b.parent {
-                continue;
-            }
-            let (al, at, ar, ab) = rect(a);
-            let (bl, bt, br, bb) = rect(b);
-            let across = ar.min(br) - al.max(bl);
-            let down = ab.min(bb) - at.max(bt);
-            if across > EPSILON && down > EPSILON {
-                out.push(SiblingOverlap { a, b, across, down });
+    let by_id = index_by_id(doc);
+    let mut groups: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
+    for (i, n) in doc.nodes.iter().enumerate() {
+        if let (Some(p), false) = (n.parent.as_deref(), n.out_of_flow) {
+            groups.entry(p).or_default().push(i);
+        }
+    }
+    let mut found: Vec<(usize, usize, f32, f32)> = Vec::new();
+    for (parent, mut members) in groups {
+        members.sort_by(|&a, &b| rect(&doc.nodes[a]).0.total_cmp(&rect(&doc.nodes[b]).0));
+        let clip = by_id.get(parent).and_then(|&p| clip_region(doc, &by_id, p));
+        for (k, &ia) in members.iter().enumerate() {
+            let (al, at, ar, ab) = rect(&doc.nodes[ia]);
+            for &ib in &members[k + 1..] {
+                let (bl, bt, br, bb) = rect(&doc.nodes[ib]);
+                if bl >= ar - EPSILON {
+                    break;
+                }
+                let mut left = al.max(bl);
+                let mut top = at.max(bt);
+                let mut right = ar.min(br);
+                let mut bottom = ab.min(bb);
+                if let Some(c) = clip {
+                    left = left.max(c.0);
+                    top = top.max(c.1);
+                    right = right.min(c.2);
+                    bottom = bottom.min(c.3);
+                }
+                let (across, down) = (right - left, bottom - top);
+                if across > EPSILON && down > EPSILON {
+                    found.push((ia.min(ib), ia.max(ib), across, down));
+                }
             }
         }
     }
-    out
+    found.sort_by_key(|f| (f.0, f.1));
+    found
+        .into_iter()
+        .map(|(a, b, across, down)| SiblingOverlap {
+            a: &doc.nodes[a],
+            b: &doc.nodes[b],
+            across,
+            down,
+        })
+        .collect()
 }

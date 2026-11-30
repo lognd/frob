@@ -11,6 +11,7 @@ mod doc;
 mod rules;
 mod scene001;
 mod structure;
+mod unterminated;
 
 pub use dialect::{
     KNOWN_TAGS, PROPERTY_SUMMARY, SUPPORTED_PROPERTIES, background_is_colour_only,
@@ -25,3 +26,4 @@ pub use structure::{
     DataIdProblem, SUPPORTED_AT_RULES, Scene002, Scene003, Scene004, data_id_problems,
     unknown_tags, unsupported_at_rules,
 };
+pub use unterminated::unterminated_tag;

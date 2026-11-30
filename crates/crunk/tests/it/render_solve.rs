@@ -210,3 +210,37 @@ fn snapshot_diff_lists_the_changed_node_and_its_delta() {
         .expect("width delta");
     assert_eq!(width["delta"].as_f64(), Some(100.0));
 }
+
+// frob:ticket 01M8MRHDRC3GWTHGQ8SP44RD9H
+// frob:tests crates/crunk/src/render.rs::Render
+#[test]
+fn render_failure_carries_its_cause_in_the_envelope_and_the_text() {
+    let dir = project(None);
+    std::fs::write(
+        dir.path().join("design/scenes/landing.scene.html"),
+        r#"<div data-id="root" style="width:wide"></div>"#,
+    )
+    .expect("bad scene");
+    let (code, out, _) = crunk(dir.path(), &["render", "--json"]);
+    assert_eq!(code, 1, "{out}");
+    let env: Value = serde_json::from_str(&out).expect("envelope");
+    assert_eq!(env["ok"], false, "{out}");
+    let message = env["error"]["message"].as_str().expect("message");
+    assert!(
+        message.contains("landing") && message.contains("width"),
+        "{message}"
+    );
+    let (code, _, err) = crunk(dir.path(), &["render", "--text"]);
+    assert_eq!(code, 1);
+    assert!(err.contains("landing") && err.contains("width"), "{err}");
+}
+
+// frob:tests crates/crunk/src/render.rs::Render
+#[test]
+fn render_json_paths_use_forward_slashes() {
+    let dir = project(None);
+    let (_, out, _) = crunk(dir.path(), &["render", "--json"]);
+    for c in data(&out)["cells"].as_array().expect("cells") {
+        assert!(!c["path"].as_str().expect("path").contains('\\'), "{out}");
+    }
+}

@@ -20,6 +20,10 @@ pub(crate) struct Entry {
     pub text: Option<TextCtx>,
     pub tokens: BTreeMap<String, String>,
     pub unknown_tag: Option<String>,
+    /// `position: absolute` or `fixed`.
+    pub out_of_flow: bool,
+    /// `overflow` other than `visible` on either axis.
+    pub clips: bool,
 }
 
 /// The tree plus its output entries.
@@ -73,6 +77,8 @@ fn entry_of(p: &Prepared, id: NodeId, parent: Option<usize>, text: Option<TextCt
         text,
         tokens: p.tokens.clone(),
         unknown_tag: p.unknown_tag.clone(),
+        out_of_flow: p.out_of_flow,
+        clips: p.clips,
     }
 }
 
@@ -95,6 +101,8 @@ fn add_synthetic(
         text: Some(ctx),
         tokens: BTreeMap::new(),
         unknown_tag: None,
+        out_of_flow: false,
+        clips: false,
     });
     Ok(())
 }

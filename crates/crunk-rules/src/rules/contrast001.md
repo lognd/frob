@@ -1,20 +1,7 @@
 <!-- mdtest: rule=CONTRAST001 -->
 # CONTRAST001 role-contrast-below-floor
 
-Every `[scales]
-spacing = [0, 4]
-font_sizes = [16]
-radii = [0]
-
-[typography]
-families = ["Inter"]
-weights = [400]
-
-[org]
-buckets = ["base"]
-
-[palette.roles]` pair must meet its contrast floor. Each block is the `crunk.toml` of a
-project.
+Every `[palette.roles]` pair must meet its contrast floor.
 
 ## What it does
 

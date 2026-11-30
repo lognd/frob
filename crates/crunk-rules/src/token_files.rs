@@ -34,6 +34,11 @@ pub struct TokenFile {
 pub struct TokenFacts {
     /// The files, in path order.
     pub files: Vec<TokenFile>,
+    // frob:ticket 01M8MRHCYFGMK0RF3AEJT6RCJR
+    /// Why the spec's tokens and the compiling files cannot be merged into one export set (two
+    /// entries share a name across files or with `crunk.toml`); `None` when they merge. Each file
+    /// compiles on its own, so only this records the clash; TOKEN002 reports it as an error.
+    pub merge_error: Option<String>,
 }
 
 impl TokenFacts {
@@ -68,7 +73,14 @@ impl TokenFacts {
                 })
             })
             .collect();
-        Self { files }
+        let merge_error = if files.is_empty() {
+            None
+        } else {
+            TokenSet::from_spec_with_authored(spec)
+                .err()
+                .map(|e| e.to_string())
+        };
+        Self { files, merge_error }
     }
 
     /// The files that compiled, with their token sets.

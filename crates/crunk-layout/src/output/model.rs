@@ -84,6 +84,13 @@ pub struct SolvedNode {
     /// Computed token bindings: property name to token name, sorted by property.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub tokens: BTreeMap<String, String>,
+    /// True when the node is `position: absolute` or `fixed`: out of flow, so it may legitimately
+    /// sit over its siblings or beyond its parent.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub out_of_flow: bool,
+    /// True when the node clips its content (`overflow` other than `visible`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub clips: bool,
 }
 
 /// The layout-solve document (`crunk-layout-solve-v1.json`).
@@ -126,6 +133,10 @@ pub struct RawNode {
     pub text: Option<SolvedText>,
     /// Computed token bindings.
     pub tokens: BTreeMap<String, String>,
+    /// The node is `position: absolute` or `fixed`.
+    pub out_of_flow: bool,
+    /// The node clips its content (`overflow` other than `visible`).
+    pub clips: bool,
 }
 
 /// A whole solve as the solver produced it, before normalization.
@@ -226,6 +237,8 @@ impl RawNode {
             text,
             overflow,
             tokens: self.tokens,
+            out_of_flow: self.out_of_flow,
+            clips: self.clips,
         })
     }
 }
@@ -285,6 +298,8 @@ impl LayoutSolve {
                     content_height: None,
                     text: n.text.clone(),
                     tokens: n.tokens.clone(),
+                    out_of_flow: n.out_of_flow,
+                    clips: n.clips,
                 })
                 .collect(),
             focus_order: self.focus_order.clone(),

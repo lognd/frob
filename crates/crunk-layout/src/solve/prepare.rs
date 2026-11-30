@@ -37,6 +37,10 @@ pub(crate) struct Prepared {
     pub tokens: BTreeMap<String, String>,
     /// The tag when it is unknown or a component the solver cannot lay out.
     pub unknown_tag: Option<String>,
+    /// `position: absolute` or `fixed`.
+    pub out_of_flow: bool,
+    /// `overflow` other than `visible` on either axis.
+    pub clips: bool,
 }
 
 /// Prepare every styled node, inheriting text styles down the tree.
@@ -98,8 +102,31 @@ fn prepare_one(
         text,
         tokens: token_bindings(&decls),
         unknown_tag: unknown.then(|| el.tag.clone()),
+        out_of_flow: node.style.position == taffy::Position::Absolute || is_fixed(&decls),
+        clips: clips(&decls),
     };
     Ok((prepared, style))
+}
+
+/// The last declared value of `property` in `decls`, trimmed and lowercased.
+fn last_value(decls: &[(String, String)], property: &str) -> Option<String> {
+    decls
+        .iter()
+        .rev()
+        .find(|(p, _)| p.trim().eq_ignore_ascii_case(property))
+        .map(|(_, v)| v.trim().to_ascii_lowercase())
+}
+
+/// Whether `position: fixed` is declared (the style mapper solves it as absolute).
+fn is_fixed(decls: &[(String, String)]) -> bool {
+    last_value(decls, "position").is_some_and(|v| v == "fixed")
+}
+
+/// Whether an `overflow` shorthand or longhand names anything other than `visible`.
+fn clips(decls: &[(String, String)]) -> bool {
+    ["overflow", "overflow-x", "overflow-y"]
+        .iter()
+        .any(|p| last_value(decls, p).is_some_and(|v| v.split_whitespace().any(|w| w != "visible")))
 }
 
 /// The element's direct text runs joined by a space, when non-empty.

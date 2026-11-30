@@ -29,7 +29,9 @@ const TIER_NOT_RUN: &str =
     "crunk check decides static (T0) rules only; this tier needs a solve, render or live run";
 
 /// One piece of evidence: a finding, located.
-fn evidence_of(run: &CrunkRun, f: &Finding, waived: bool) -> Value {
+// frob:ticket 01M8MRHE4BSTRRQ6XY8WT7ZDHK
+/// `waiver_reason` is `Some` for a finding an exception suppressed, and is kept in the report.
+fn evidence_of(run: &CrunkRun, f: &Finding, waiver_reason: Option<&str>) -> Value {
     let (file, line) = match f.span {
         Some(span) => {
             let path = run.report.files.path(span.file).unwrap_or("").to_owned();
@@ -48,7 +50,8 @@ fn evidence_of(run: &CrunkRun, f: &Finding, waived: bool) -> Value {
         "line": line,
         "severity": format!("{:?}", f.severity).to_lowercase(),
         "message": f.message,
-        "waived": waived,
+        "waived": waiver_reason.is_some(),
+        "waiver_reason": waiver_reason,
     })
 }
 
@@ -62,12 +65,11 @@ fn signal_of(run: &CrunkRun, entry: &Entry) -> Value {
         .report
         .suppressed
         .iter()
-        .map(|(f, _)| f)
-        .filter(|f| f.rule.as_str() == id);
+        .filter(|(f, _)| f.rule.as_str() == id);
     let mut evidence: Vec<Value> = resolved
         .iter()
-        .map(|f| evidence_of(run, f, false))
-        .chain(waived.map(|f| evidence_of(run, f, true)))
+        .map(|f| evidence_of(run, f, None))
+        .chain(waived.map(|(f, e)| evidence_of(run, f, Some(&e.reason))))
         .collect();
     // Stable order across runs: by file, then line, then message.
     evidence.sort_by_cached_key(|v| {

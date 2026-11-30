@@ -112,6 +112,8 @@ fn raw_node(
         content_height: Some(content_extent(l).1),
         text,
         tokens: e.tokens.clone(),
+        out_of_flow: e.out_of_flow,
+        clips: e.clips,
     }
 }
 

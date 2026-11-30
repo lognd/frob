@@ -58,7 +58,7 @@ fn token_rules_need_authored_token_files_and_styles() {
 // frob:tests crates/crunk-rules/src/host.rs::CrunkHost.tokens
 #[test]
 fn token_rules_need_authored_token_files_and_styles_part_2() {
-    let (_dir, host) = project(&[("a.toml", "[color]\nink = \"#101010\"\n")]);
+    let (_dir, host) = project(&[("a.toml", "[color]\nbrand = \"#101010\"\n")]);
     assert_eq!(missing_token_inputs(&host), None);
     assert_eq!(token_subjects(&host), 1);
     assert_eq!(
@@ -72,7 +72,7 @@ fn token_rules_need_authored_token_files_and_styles_part_2() {
 #[test]
 fn only_compiling_files_have_sets_and_the_fingerprint_follows_the_text() {
     let (_d1, a) = project(&[
-        ("a.toml", "[color]\nink = \"#101010\"\n"),
+        ("a.toml", "[color]\nbrand = \"#101010\"\n"),
         ("b.toml", "not = [valid"),
     ]);
     let facts = a.tokens().expect("facts");
@@ -104,4 +104,24 @@ fn a_host_without_reviews_reports_none() {
 fn no_stylesheets_read_no_vars() {
     let styles = crunk_ingest::ProjectStyles::default();
     assert!(used_vars(&styles).is_empty());
+}
+
+// frob:ticket 01M8MRHCYFGMK0RF3AEJT6RCJR
+// frob:tests crates/crunk-rules/src/rules/token002.rs::Token002
+#[test]
+fn a_token_file_that_does_not_compile_or_merge_is_a_token002_error() {
+    use crunk_rules::rules::token002::Token002;
+    let run = |host: &Host| gob_rules::run_repo::<Token002, Host>(&Token002, host);
+    let (_d, broken) = project(&[("a.toml", "not = [valid")]);
+    assert_eq!(run(&broken).len(), 1);
+    // Each file compiles alone, but both define the same token: the export cannot merge them.
+    let (_d, clash) = project(&[
+        ("a.toml", "[color]\nbrand = \"#101010\"\n"),
+        ("b.toml", "[color]\nbrand = \"#202020\"\n"),
+    ]);
+    let found = run(&clash);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].message.contains("cannot be merged"), "{found:?}");
+    let (_d, fine) = project(&[("a.toml", "[color]\nbrand = \"#101010\"\n")]);
+    assert!(run(&fine).is_empty());
 }

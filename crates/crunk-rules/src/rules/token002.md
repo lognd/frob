@@ -28,5 +28,5 @@ ink = "#12"
 
 ```toml expect=clean file=design/tokens/brand.toml
 [color]
-ink = "#101820"
+brand = "#101820"
 ```
