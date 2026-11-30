@@ -2,12 +2,13 @@
 id = "01M8MR4YZHTYSKHDFEJMPZB4JY"
 title = "git is spawned without hardening config (core.fsmonitor, hooksPath, sshCommand, diff.external)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T22:52:26Z"
-updated = "2026-11-30T09:51:05Z"
+updated = "2026-11-30T09:52:40Z"
 labels = ["no-story"]
 
 [[acceptance]]
