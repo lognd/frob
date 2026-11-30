@@ -2794,6 +2794,25 @@ fn refuse_empty(cap: &Capture, empty: bool, what: &str, reference: &str) -> Resu
 mod tests {
     use super::*;
 
+    // frob:tests crates/frob-evidence/src/provider.rs::private_run_dir
+    // frob:ticket 01M8NH6MBVVSJWWP9GBGS21ZFH
+    #[test]
+    fn each_run_gets_its_own_fresh_private_directory() {
+        let a = private_run_dir("frob-test").expect("first");
+        let b = private_run_dir("frob-test").expect("second");
+        assert_ne!(a, b);
+        assert!(a.is_dir() && b.is_dir());
+        assert_eq!(std::fs::read_dir(&a).expect("read").count(), 0);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(&a).expect("meta").permissions().mode();
+            assert_eq!(mode & 0o777, 0o700);
+        }
+        std::fs::remove_dir_all(&a).expect("clean a");
+        std::fs::remove_dir_all(&b).expect("clean b");
+    }
+
     // frob:tests crates/frob-evidence/src/provider.rs::read_report
     // frob:ticket 01M7X35VPCNR2WS06MG6J290GY
     #[test]

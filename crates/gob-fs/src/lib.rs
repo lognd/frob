@@ -206,6 +206,27 @@ mod tests {
     }
 
     // frob:tests crates/gob-fs/src/lib.rs::write_atomic_private
+    // frob:ticket 01M8NH6MBVVSJWWP9GBGS21ZFH
+    #[cfg(unix)]
+    #[test]
+    fn a_symlink_planted_at_the_target_is_replaced_not_followed() {
+        let dir = tempfile::tempdir().unwrap();
+        let victim = dir.path().join("victim.txt");
+        fs::write(&victim, "untouched").unwrap();
+        let path = dir.path().join("explain-1-x.md");
+        std::os::unix::fs::symlink(&victim, &path).unwrap();
+        write_atomic_private(&path, b"page").unwrap();
+        assert_eq!(fs::read_to_string(&victim).unwrap(), "untouched");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "page");
+        assert!(
+            !fs::symlink_metadata(&path)
+                .unwrap()
+                .file_type()
+                .is_symlink()
+        );
+    }
+
+    // frob:tests crates/gob-fs/src/lib.rs::write_atomic_private
     #[cfg(unix)]
     #[test]
     fn private_write_is_owner_only() {
