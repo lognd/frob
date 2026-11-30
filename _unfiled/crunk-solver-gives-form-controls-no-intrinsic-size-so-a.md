@@ -2,12 +2,13 @@
 id = "01M8MM9TAQQCX1EM7S704TF8NH"
 title = "crunk solver gives form controls no intrinsic size, so a checkout input overflows its card in Chrome but check passes"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T21:45:10Z"
-updated = "2026-11-30T06:29:20Z"
+updated = "2026-11-30T06:29:26Z"
 labels = ["no-story"]
 
 [[acceptance]]
