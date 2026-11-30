@@ -7,8 +7,12 @@ priority = "high"
 points = 5
 reporter = "lognd"
 created = "2026-11-29T18:30:30Z"
-updated = "2026-11-29T19:03:11Z"
+updated = "2026-11-30T06:27:56Z"
 labels = ["no-story"]
+
+[[acceptance]]
+text = "Given git -O, -x, -u, --output or a write subcommand in evidence command args when the provider runs then it is refused before it runs"
+bound = false
 +++
 
 crates/frob-evidence/src/provider.rs check_denied_flags; deny short forms and --output, or allowlist read-only git subcommands. Also dirty-tree evidence and newest-record-wins close guard. (no parent story: found by the 2026-11 release audit; see audit reports.)
