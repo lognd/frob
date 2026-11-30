@@ -251,7 +251,7 @@ fn pytest_install() -> Step {
 pub const SIBLING_PACKAGES: [&str; 3] = ["frob-cli", "grimble", "crunk"];
 
 /// The protected ref whose pack lock is the only trust the CI `check` step honours (security.md 2.3).
-const TRUST_FROM_REF: &str = "origin/experimental";
+const TRUST_FROM_REF: &str = "origin/main";
 
 /// The `check` step: build this workspace's own sibling binaries, then run `frob check` from the
 /// same target dir so sibling discovery (next to the frob executable, D87) finds them and never
@@ -1857,7 +1857,7 @@ mod tests {
         let step = step_named("check");
         let script = step.args.last().expect("script");
         assert!(
-            script.ends_with("--trust-from origin/experimental"),
+            script.ends_with("--trust-from origin/main"),
             "{script}"
         );
         assert_eq!(script.matches("--trust").count(), 1, "{script}");
