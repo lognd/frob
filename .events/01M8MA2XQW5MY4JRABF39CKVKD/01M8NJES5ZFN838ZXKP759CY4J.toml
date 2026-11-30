@@ -1,0 +1,28 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T06:32:02Z"
+digest = "5be05b1388733546788aed096594b13e58aea2e85f4d0f4b3761cc2e80968588"
+exit_code = 0
+head = "d59cec81b9c2673b221cf4dfe3d670c07afb8de0"
+inline = '''
+   Compiling grimble-bind v0.532.0 (<worktree>\crates\grimble-bind)
+    Finished `test` profile [unoptimized] target(s) in 6.80s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 191073ae-3c56-48f2-a201-66a132cb1112 with nextest profile: default
+    Starting 3 tests across 2 binaries (414 tests skipped)
+        PASS [   0.068s] grimble-bind::it accept_hygiene::an_accept_that_silences_a_use_is_clean
+        PASS [   0.070s] grimble-bind::it accept_hygiene::an_accept_that_silences_nothing_is_cap009
+        PASS [   0.050s] grimble-bind::it accept_hygiene::an_expired_accept_is_cap007_and_the_use_is_enforced_again
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.119s] 3 tests run: 3 passed, 414 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p grimble-bind -E test(an_accept_that_silences_a_use_is_clean)|test(an_accept_that_silences_nothing_is_cap009)|test(an_expired_accept_is_cap007_and_the_use_is_enforced_again)"
+size = 838
+status = "measured"
+test_count = 3
+tests_digest = "cbe4c01bd899fbf7654b85f9578b78fae4fe1754de65d7cec8def7ce5a28f68b"
+at = "2026-11-30T06:32:02Z"
+actor = "lognd"
+rev = 1
