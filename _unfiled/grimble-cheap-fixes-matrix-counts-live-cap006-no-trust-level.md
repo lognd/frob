@@ -1,0 +1,10 @@
++++
+id = "01M8NH6S464BB5HKFBRFKEJJS6"
+title = "grimble: cheap fixes (matrix_counts live, CAP006 no trust level, push_flagged, resolve_real Prefix, GRIMBLE_PROFILE once, gob-plan cells until/profile)"
+type = "bug"
+category = "todo"
+priority = "high"
+reporter = "lognd"
+created = "2026-11-30T06:10:20Z"
+updated = "2026-11-30T06:10:20Z"
++++
