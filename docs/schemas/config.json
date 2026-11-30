@@ -1245,7 +1245,7 @@
       "properties": {
         "accept_max_days": {
           "default": 90,
-          "description": "The longest an `accept` may run, in days from today: a later `until=` is MDL013. `owner=` is a free identifier or an email address and is recorded, never resolved against a directory.",
+          "description": "The longest an `accept` may run, in days from today: a later `until=` is MDL013. Values above 3650 are clamped to 3650. `owner=` is a free identifier or an email address and is recorded, never resolved against a directory.",
           "format": "uint64",
           "minimum": 0,
           "type": "integer"
