@@ -2,12 +2,13 @@
 id = "01M8MRHCYFGMK0RF3AEJT6RCJR"
 title = "crunk token alias resolution is unmemoised and uncapped; a token file that fails to compile is only a WARN"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T22:59:14Z"
-updated = "2026-11-30T06:35:23Z"
+updated = "2026-11-30T06:35:33Z"
 labels = ["no-story"]
 
 [[acceptance]]
