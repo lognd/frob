@@ -2630,12 +2630,13 @@ fn coverage(
     grants: &[Grant],
     atom: &str,
     u: &Use,
+    today: gob_time::Day,
 ) -> Coverage {
     let mut granted: Vec<String> = Vec::new();
     let mut unknown = false;
     for g in grants
         .iter()
-        .filter(|g| live(g, u, profile) && covers(g, atom, u))
+        .filter(|g| live(g, &u.file, profile, today) && covers(g, atom, u))
     {
         if g.args.is_empty() {
             return Coverage::Covered;
@@ -2685,18 +2686,11 @@ fn node_profile<'a>(cx: &Cx<'a>, e: &crate::model::Entity) -> Option<&'a str> {
     cx.profile.or(e.test_node.then_some("test"))
 }
 
-/// Today as an ISO date, comparable with a grant's `until`.
-fn today_iso() -> String {
-    gob_time::Clock::today(&gob_time::SystemClock::pin()).to_string()
-}
-
-/// True when `grant` is in force for the use `u`: not expired, and scoped to its profile.
+/// True when `grant` is in force for code in `file` on `today`: not expired, and scoped to its profile.
+/// `today` is the day the run pinned once, so every rule judges expiry on the same day.
 // frob:ticket 01M5XNNJTK08K3CB98MCT14W34
-fn live(grant: &Grant, u: &Use, profile: Option<&str>) -> bool {
-    if grant.until.is_some() && grant.expired(&today_iso()) {
-        return false;
-    }
-    grant.in_profile(&profile_of(&u.file, profile))
+fn live(grant: &Grant, file: &str, profile: Option<&str>, today: gob_time::Day) -> bool {
+    !grant.expired(today) && grant.in_profile(&profile_of(file, profile))
 }
 
 /// True when `grant` covers the use `u` of `atom` (the atom itself or its parent) in its unit,
@@ -2765,7 +2759,11 @@ fn sites_and_fixes(packs: &BTreeMap<String, PackPin>, uses: &[&Use]) -> String {
 /// certain uses in Must-owned code. Coverage is decided per use site (binding.md 7.2 item 3): a
 /// grant that covers the atom in one unit never masks the same atom used in another unit. The
 /// third element is the use's unit (its from-symbol), not its file.
-fn matrix_undeclared(cx: &Cx<'_>, uses: &Uses) -> BTreeSet<(String, String, String)> {
+fn matrix_undeclared(
+    cx: &Cx<'_>,
+    uses: &Uses,
+    today: gob_time::Day,
+) -> BTreeSet<(String, String, String)> {
     let mut out = BTreeSet::new();
     for e in cx
         .model
@@ -2793,7 +2791,8 @@ fn matrix_undeclared(cx: &Cx<'_>, uses: &Uses) -> BTreeSet<(String, String, Stri
             input.uses.insert(u.atom.clone());
             // An argument-scoped grant that names the atom keeps the cell declared; CAP001
             // judges its argument separately.
-            if coverage(cx.packs, node_profile(cx, e), &e.grants, &u.atom, u) != Coverage::Uncovered
+            if coverage(cx.packs, node_profile(cx, e), &e.grants, &u.atom, u, today)
+                != Coverage::Uncovered
             {
                 input.grants.insert(u.atom.clone());
             }
@@ -3092,7 +3091,7 @@ type ByArg<'a> = BTreeMap<(&'a str, Option<String>, Vec<String>), Vec<&'a Use>>;
 
 #[allow(clippy::too_many_lines)] // one pass per node: exact, argument and may findings together
 fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, out: &mut Output) {
-    let undeclared = matrix_undeclared(cx, uses);
+    let undeclared = matrix_undeclared(cx, uses, today);
     for e in cx
         .model
         .entities
@@ -3116,7 +3115,7 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                     continue;
                 }
                 // A use a grant covers is no finding, so an accept is not credited with it (CAP009).
-                let cov = coverage(cx.packs, node_profile(cx, e), &e.grants, &u.atom, u);
+                let cov = coverage(cx.packs, node_profile(cx, e), &e.grants, &u.atom, u, today);
                 let flagged = match cov {
                     Coverage::Covered => false,
                     Coverage::Uncovered => {
@@ -4076,8 +4075,7 @@ fn cap009(cx: &Cx<'_>, today: gob_time::Day, out: &mut Output) {
 
 /// CAP007: a `may` grant whose `until=` date has passed no longer covers anything.
 // frob:ticket 01M5XNNJTK08K3CB98MCT14W34
-fn cap007(cx: &Cx<'_>, today: &str, out: &mut Output) {
-    let day = today.parse::<gob_time::Day>().ok();
+fn cap007(cx: &Cx<'_>, day: gob_time::Day, out: &mut Output) {
     for e in cx
         .model
         .entities
@@ -4087,34 +4085,38 @@ fn cap007(cx: &Cx<'_>, today: &str, out: &mut Output) {
         let dated: Vec<_> = e.grants.iter().filter(|g| g.until.is_some()).collect();
         out.count("CAP007", dated.len() + e.cap_exceptions.len());
         // frob:ticket 01M8MA2XQW5MY4JRABF39CKVKD
-        for x in e
-            .cap_exceptions
-            .iter()
-            .filter(|x| day.is_some_and(|d| !x.active(d)))
-        {
-            let until = x.until.as_deref().unwrap_or("no date");
-            tracing::debug!(node = %e.anchor, rule = %x.rule, atom = %x.written, until, "accept expired");
+        for x in e.cap_exceptions.iter().filter(|x| !x.active(day)) {
+            let until = x.until.as_deref();
+            tracing::debug!(node = %e.anchor, rule = %x.rule, atom = %x.written, ?until, "accept expired");
+            let why = until.map_or_else(
+                || "has no `until=` date; add `until=YYYY-MM-DD` (MDL009 requires a window) or remove it".to_owned(),
+                |u| format!("expired on {u}; renew it in a reviewed change or remove it"),
+            );
             out.fire(
                 "CAP007",
                 Severity::Error,
                 format!(
-                    "`accept {} atom=\"{}\"` on `{}` expired on {until}; renew it in a reviewed change or remove it",
+                    "`accept {} atom=\"{}\"` on `{}` {why}",
                     x.rule, x.written, e.anchor
                 ),
                 &format!("cap/{}/expired-accept/{}/{}", e.anchor, x.rule, x.atom),
                 Some((x.file.as_str(), (x.span.start, x.span.end))),
             );
         }
-        for g in dated.into_iter().filter(|g| g.expired(today)) {
+        for g in dated.into_iter().filter(|g| g.expired(day)) {
             let until = g.until.as_deref().unwrap_or_default();
             tracing::debug!(node = %e.anchor, atom = %g.written, until, "grant expired");
+            let why = if until.parse::<gob_time::Day>().is_ok() {
+                format!("expired on {until}; renew the date or remove the grant")
+            } else {
+                format!(
+                    "has an unreadable `until={until}`; write `until=YYYY-MM-DD` or remove the grant"
+                )
+            };
             out.fire(
                 "CAP007",
                 Severity::Error,
-                format!(
-                    "`may {}` on `{}` expired on {until}; renew the date or remove the grant",
-                    g.written, e.anchor
-                ),
+                format!("`may {}` on `{}` {why}", g.written, e.anchor),
                 &format!("cap/{}/expired/{}", e.anchor, g.written),
                 Some((g.file.as_str(), (g.span.start, g.span.end))),
             );
@@ -4125,7 +4127,13 @@ fn cap007(cx: &Cx<'_>, today: &str, out: &mut Output) {
 /// Per-node counts of every capability matrix cell (`uses`, `denied`, `excused`, ...) into
 /// `out.matrix`, over all registered atoms and each language the node's owned files use.
 // frob:ticket 01M5MD33MEXJ5AW3WPKZ7G326G
-fn matrix_counts(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], out: &mut Output) {
+fn matrix_counts(
+    cx: &Cx<'_>,
+    uses: &Uses,
+    excuses: &[Excuse],
+    today: gob_time::Day,
+    out: &mut Output,
+) {
     let atoms = gob_ir::registry::atoms();
     let atoms: Vec<&str> = atoms.iter().map(|a| a.name).collect();
     for e in cx
@@ -4145,6 +4153,7 @@ fn matrix_counts(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], out: &mut Output)
                     grants: e
                         .grants
                         .iter()
+                        .filter(|g| live(g, &f.path, node_profile(cx, e), today))
                         .map(|g| {
                             gob_ir::registry::canonical(&g.atom)
                                 .unwrap_or(&g.atom)
@@ -4190,8 +4199,17 @@ fn matrix_counts(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], out: &mut Output)
 
 /// Evaluate CAP001 and CAP002 over the observed uses and the node grants.
 pub fn evaluate(cx: &Cx<'_>, out: &mut Output) {
+    evaluate_on(
+        cx,
+        gob_time::Clock::today(&gob_time::SystemClock::pin()),
+        out,
+    );
+}
+
+/// [`evaluate`] on a day the caller pinned: one run judges every grant and exception on `today`.
+// frob:ticket 01M8NH6R7M5EYWC9TX27K3K7WV
+pub fn evaluate_on(cx: &Cx<'_>, today: gob_time::Day, out: &mut Output) {
     let uses = observe(cx);
-    let today = gob_time::Clock::today(&gob_time::SystemClock::pin());
     let excuses = template_excuses(cx);
     cap001(cx, &uses, &excuses, today, out);
     cap001_unowned(cx, &uses, out);
@@ -4199,9 +4217,9 @@ pub fn evaluate(cx: &Cx<'_>, out: &mut Output) {
     cap002(cx, &uses, today, out);
     cap004(cx, &uses, &excuses, out);
     sys012(cx, &excuses, out);
-    matrix_counts(cx, &uses, &excuses, out);
+    matrix_counts(cx, &uses, &excuses, today, out);
     cap006(cx, out);
-    cap007(cx, &today.to_string(), out);
+    cap007(cx, today, out);
     cap009(cx, today, out);
     claim004(cx, &uses, out);
     if taint::claim005_inapplicable(cx.model).is_none() {
@@ -4337,6 +4355,17 @@ mod cell_tests {
         extra: &str,
         sev: &[(&str, &str)],
     ) -> Output {
+        cap001_on(trust, files, extra, sev, None)
+    }
+
+    /// Like [`cap001_trust_out`], judged on the pinned day `today` when given.
+    fn cap001_on(
+        trust: &str,
+        files: &[(&str, &str)],
+        extra: &str,
+        sev: &[(&str, &str)],
+        today: Option<&str>,
+    ) -> Output {
         let dir = tempfile::tempdir().unwrap();
         std::fs::create_dir_all(dir.path().join("src")).unwrap();
         for (rel, src) in files {
@@ -4381,8 +4410,87 @@ mod cell_tests {
             grant_ledger: None,
         };
         let mut out = Output::default();
-        evaluate(&cx, &mut out);
+        match today {
+            Some(d) => evaluate_on(&cx, d.parse().unwrap(), &mut out),
+            None => evaluate(&cx, &mut out),
+        }
         out
+    }
+
+    // frob:ticket 01M8NH6R7M5EYWC9TX27K3K7WV
+    // frob:tests crates/grimble-bind/src/caps.rs::evaluate_on
+    /// CAP001 (coverage) and CAP007 (expiry) judge a grant on the one day the run pinned.
+    #[test]
+    fn coverage_and_expiry_agree_on_the_pinned_day() {
+        let src = "import subprocess
+
+def go():
+    subprocess.run([\"ls\"])
+";
+        let grant = "may process.spawn until=2020-01-01;";
+        let count =
+            |out: &Output, rule: &str| out.findings.iter().filter(|f| f.rule == rule).count();
+        let before = cap001_on(
+            "trusted",
+            &[("src/a.py", src)],
+            grant,
+            &[],
+            Some("2019-06-01"),
+        );
+        assert_eq!(count(&before, "CAP007"), 0, "{:?}", before.findings);
+        assert_eq!(
+            count(&before, "CAP001"),
+            0,
+            "live grant covers: {:?}",
+            before.findings
+        );
+        let after = cap001_on(
+            "trusted",
+            &[("src/a.py", src)],
+            grant,
+            &[],
+            Some("2021-06-01"),
+        );
+        assert_eq!(count(&after, "CAP007"), 1, "{:?}", after.findings);
+        assert_eq!(
+            count(&after, "CAP001"),
+            1,
+            "expired grant covers nothing: {:?}",
+            after.findings
+        );
+    }
+
+    // frob:ticket 01M8NH6S464BB5HKFBRFKEJJS6
+    // frob:tests crates/grimble-bind/src/caps.rs::matrix_counts
+    /// An expired grant does not declare its cell in the matrix summary.
+    #[test]
+    fn the_matrix_summary_skips_an_expired_grant() {
+        let src = "import subprocess
+
+def go():
+    subprocess.run([\"ls\"])
+";
+        let cells = |today: &str| {
+            let out = cap001_on(
+                "trusted",
+                &[("src/a.py", src)],
+                "may process.spawn until=2020-01-01;",
+                &[],
+                Some(today),
+            );
+            out.matrix
+                .values()
+                .flat_map(|m| m.iter())
+                .filter(|(k, _)| **k == "undeclared")
+                .map(|(_, n)| *n)
+                .sum::<usize>()
+        };
+        assert_eq!(cells("2019-06-01"), 0, "a live grant declares the cell");
+        assert_eq!(
+            cells("2021-06-01"),
+            1,
+            "an expired grant leaves it undeclared"
+        );
     }
 
     /// The CAP001 findings of `out` with the given severity.

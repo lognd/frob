@@ -22,7 +22,7 @@
 
 // frob:ticket 01M4GYBNW01DT1MJ6NJN2GX6NN
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
@@ -52,9 +52,12 @@ pub struct Approval {
     pub args: Vec<String>,
     /// The excepted rule for an exception row (`CAP001`/`CAP002`); empty for a grant.
     pub rule: String,
-    /// The approved `until` date of an exception row; empty for a grant.
+    /// The approved `until` date (grant or exception row); empty when the approval is unbounded.
     pub until: String,
-    /// The selector texts approved: the `at` text, or the node's `owns` texts for a whole-node grant.
+    /// The approved `profile=` names; empty when the approval holds under every profile.
+    pub profiles: Vec<String>,
+    /// The selector texts approved: the `at` text, or the node's `owns` texts for a whole-node grant;
+    /// empty for an exception that is not restricted by `at=`.
     pub selectors: Vec<String>,
     /// The attester identity (an email of `[evidence] attesters`).
     pub attester: String,
@@ -124,6 +127,7 @@ fn parse_approval(t: &toml::Table) -> Option<Approval> {
         args: str_list(t.get("args"))?,
         rule: text("rule").unwrap_or_default(),
         until: text("until").unwrap_or_default(),
+        profiles: str_list(t.get("profile")).unwrap_or_default(),
         selectors: str_list(t.get("selectors"))?,
         attester: text("attester")?,
         reason: text("reason")?,
@@ -181,7 +185,12 @@ pub fn render(approvals: &[Approval]) -> String {
             t.insert("args".into(), strs(&a.args));
             if !a.rule.is_empty() {
                 t.insert("rule".into(), a.rule.clone().into());
+            }
+            if !a.until.is_empty() || !a.rule.is_empty() {
                 t.insert("until".into(), a.until.clone().into());
+            }
+            if !a.profiles.is_empty() {
+                t.insert("profile".into(), strs(&a.profiles));
             }
             t.insert("selectors".into(), strs(&a.selectors));
             t.insert("attester".into(), a.attester.clone().into());
@@ -241,8 +250,10 @@ pub struct Pending {
     pub args: Vec<String>,
     /// The excepted rule for a CAP exception; empty for a grant.
     pub rule: String,
-    /// The `until` date of a CAP exception; empty for a grant.
+    /// The `until` date as written; empty when none.
     pub until: String,
+    /// The `profile=` names as written; empty for every profile.
+    pub profiles: Vec<String>,
     /// The `.grmb` file and span of the grant.
     pub site: (String, (usize, usize)),
 }
@@ -260,7 +271,7 @@ fn scope_texts(e: &Entity, g: &Grant) -> Vec<String> {
 fn covered(selectors: &[String], walk: &WalkResult) -> BTreeSet<String> {
     let parsed: Vec<Selector> = selectors
         .iter()
-        .filter_map(|t| Selector::parse(t).ok())
+        .filter_map(|t| grimble_model::check::parse_exception_at(t))
         .collect();
     files_of(&parsed.iter().collect::<Vec<_>>(), walk)
 }
@@ -275,7 +286,23 @@ fn grant_name(g: &Grant) -> String {
         out.push_str(" at ");
         out.push_str(at);
     }
+    if let Some(u) = &g.until {
+        write!(out, " until={u}").ok();
+    }
+    if !g.profiles.is_empty() {
+        write!(out, " profile=[{}]", g.profiles.join(", ")).ok();
+    }
     out
+}
+
+/// True when an approval valid until `approved` (empty: unbounded) holds for a grant ending `until` (empty: unbounded).
+fn until_within(until: &str, approved: &str) -> bool {
+    approved.is_empty() || (!until.is_empty() && until <= approved)
+}
+
+/// True when an approval for `approved` profiles (empty: every profile) holds for a grant scoped to `profiles`.
+fn profiles_within(profiles: &[String], approved: &[String]) -> bool {
+    approved.is_empty() || (!profiles.is_empty() && profiles.iter().all(|p| approved.contains(p)))
 }
 
 /// The grants of `model` that `ledger` does not cover on `walk`.
@@ -297,17 +324,36 @@ pub fn pending(model: &Model, walk: &WalkResult, ledger: &Ledger) -> Vec<Pending
                 Some(sel) => files_of(&[sel], walk),
                 None => owned.clone(),
             };
-            let approval = ledger.approvals.iter().find(|a| {
-                a.node == e.anchor
-                    && a.rule.is_empty()
-                    && canonical_atom(&a.atom) == canonical_atom(&g.written)
-                    && a.args == g.args
-                    && ledger.attesters.contains(&a.attester)
-            });
-            let kind = match approval {
-                None => Kind::Added,
-                Some(a) if !files.is_subset(&covered(&a.selectors, walk)) => Kind::Widened,
-                Some(_) => continue,
+            let until = g.until.clone().unwrap_or_default();
+            let candidates: Vec<&Approval> = ledger
+                .approvals
+                .iter()
+                .filter(|a| {
+                    a.node == e.anchor
+                        && a.rule.is_empty()
+                        && canonical_atom(&a.atom) == canonical_atom(&g.written)
+                        && a.args == g.args
+                        && ledger.attesters.contains(&a.attester)
+                })
+                .collect();
+            // An approval counts only when it holds for at least the grant's window and profiles.
+            let covering: Vec<&Approval> = candidates
+                .iter()
+                .copied()
+                .filter(|a| {
+                    until_within(&until, &a.until) && profiles_within(&g.profiles, &a.profiles)
+                })
+                .collect();
+            let approved: BTreeSet<String> = covering
+                .iter()
+                .flat_map(|a| covered(&a.selectors, walk))
+                .collect();
+            let kind = if candidates.is_empty() {
+                Kind::Added
+            } else if covering.is_empty() || !files.is_subset(&approved) {
+                Kind::Widened
+            } else {
+                continue;
             };
             out.push(Pending {
                 node: e.anchor.clone(),
@@ -317,11 +363,12 @@ pub fn pending(model: &Model, walk: &WalkResult, ledger: &Ledger) -> Vec<Pending
                 atom: canonical_atom(&g.written),
                 args: g.args.clone(),
                 rule: String::new(),
-                until: String::new(),
+                until,
+                profiles: g.profiles.clone(),
                 site: (g.file.clone(), (g.span.start, g.span.end)),
             });
         }
-        pending_exceptions(e, ledger, &mut out);
+        pending_exceptions(e, ledger, walk, &mut out);
     }
     tracing::debug!(pending = out.len(), "pending grant approvals computed");
     out
@@ -334,33 +381,61 @@ fn exception_name(x: &CapException) -> String {
         x.rule,
         x.written,
         x.until.as_deref().unwrap_or("?")
-    )
+    ) + &x
+        .at_text
+        .as_deref()
+        .map_or_else(String::new, |t| format!(" at {t}"))
 }
 
-/// The CAP exceptions of `e` that `ledger` does not cover: new, or with a later `until`.
-fn pending_exceptions(e: &Entity, ledger: &Ledger, out: &mut Vec<Pending>) {
+/// The CAP exceptions of `e` that `ledger` does not cover: new, with a later `until`, or with a wider `at=`.
+fn pending_exceptions(e: &Entity, ledger: &Ledger, walk: &WalkResult, out: &mut Vec<Pending>) {
     for x in &e.cap_exceptions {
         let until = x.until.clone().unwrap_or_default();
-        let approval = ledger.approvals.iter().find(|a| {
-            a.node == e.anchor
-                && a.rule == x.rule
-                && canonical_atom(&a.atom) == x.atom
-                && ledger.attesters.contains(&a.attester)
-        });
-        let kind = match approval {
-            None => Kind::Added,
-            Some(a) if until > a.until => Kind::Widened,
-            Some(_) => continue,
+        let candidates: Vec<&Approval> = ledger
+            .approvals
+            .iter()
+            .filter(|a| {
+                a.node == e.anchor
+                    && a.rule == x.rule
+                    && canonical_atom(&a.atom) == x.atom
+                    && ledger.attesters.contains(&a.attester)
+            })
+            .collect();
+        let covering: Vec<&Approval> = candidates
+            .iter()
+            .copied()
+            .filter(|a| until_within(&until, &a.until))
+            .collect();
+        // An exception without `at=` is unrestricted: only an unrestricted approval covers it.
+        let scoped = match &x.at {
+            None => covering.iter().any(|a| a.selectors.is_empty()),
+            Some(sel) => {
+                covering.iter().any(|a| a.selectors.is_empty())
+                    || files_of(&[sel], walk).is_subset(
+                        &covering
+                            .iter()
+                            .flat_map(|a| covered(&a.selectors, walk))
+                            .collect(),
+                    )
+            }
+        };
+        let kind = if candidates.is_empty() {
+            Kind::Added
+        } else if covering.is_empty() || !scoped {
+            Kind::Widened
+        } else {
+            continue;
         };
         out.push(Pending {
             node: e.anchor.clone(),
             name: exception_name(x),
             kind,
-            approval_scope: Vec::new(),
+            approval_scope: x.at_text.iter().cloned().collect(),
             atom: x.atom.clone(),
             args: Vec::new(),
             rule: x.rule.clone(),
             until,
+            profiles: Vec::new(),
             site: (x.file.clone(), (x.span.start, x.span.end)),
         });
     }
@@ -371,13 +446,15 @@ fn pending_exceptions(e: &Entity, ledger: &Ledger, out: &mut Vec<Pending>) {
 pub struct GrantState {
     /// Grants the ledger on file does not cover (all of them when there is no ledger).
     pub pending: Vec<Pending>,
-    /// `(node, rule, canonical atom, args)` of every grant and CAP exception the model states.
-    pub live: BTreeSet<Identity>,
+    /// `(node, rule, canonical atom, args)` of every grant and CAP exception the model states, with
+    /// how many state it (two grants of one atom at different selectors share an identity).
+    pub live: BTreeMap<Identity, usize>,
 }
 
 /// The [`GrantState`] of `model` on `walk` against `ledger`.
 pub fn state(model: &Model, walk: &WalkResult, ledger: &Ledger) -> GrantState {
-    let live = model
+    let mut live: BTreeMap<Identity, usize> = BTreeMap::new();
+    for key in model
         .entities
         .values()
         .filter(|e| e.kind == EntityKind::Node)
@@ -396,7 +473,9 @@ pub fn state(model: &Model, walk: &WalkResult, ledger: &Ledger) -> GrantState {
                 .map(|x| (e.anchor.clone(), x.rule.clone(), x.atom.clone(), Vec::new()));
             grants.chain(excepts).collect::<Vec<_>>()
         })
-        .collect();
+    {
+        *live.entry(key).or_default() += 1;
+    }
     GrantState {
         pending: pending(model, walk, ledger),
         live,
@@ -412,34 +491,46 @@ pub fn approve(
     at: &str,
 ) -> Vec<Approval> {
     let (live, pending) = (&state.live, &state.pending);
-    let redone: BTreeSet<Identity> = pending
-        .iter()
-        .map(|p| {
-            (
+    let mut redone: BTreeMap<Identity, usize> = BTreeMap::new();
+    for p in pending {
+        *redone
+            .entry((
                 p.node.clone(),
                 p.rule.clone(),
                 p.atom.clone(),
                 p.args.clone(),
-            )
-        })
-        .collect();
+            ))
+            .or_default() += 1;
+    }
+    // A row of a re-approved identity is replaced only when every grant of that identity is
+    // pending; otherwise it still approves a sibling (same atom, another `at`) and stays.
     let mut out: Vec<Approval> = ledger
         .iter()
-        .filter(|a| live.contains(&a.key()))
-        .filter(|a| !redone.contains(&a.key()))
+        .filter(|a| live.contains_key(&a.key()))
+        .filter(|a| {
+            redone
+                .get(&a.key())
+                .is_none_or(|n| live.get(&a.key()) != Some(n))
+        })
         .cloned()
         .collect();
-    out.extend(pending.iter().map(|p| Approval {
-        node: p.node.clone(),
-        atom: p.atom.clone(),
-        args: p.args.clone(),
-        rule: p.rule.clone(),
-        until: p.until.clone(),
-        selectors: p.approval_scope.clone(),
-        attester: attester.to_owned(),
-        reason: reason.to_owned(),
-        at: at.to_owned(),
-    }));
+    for p in pending {
+        let row = Approval {
+            node: p.node.clone(),
+            atom: p.atom.clone(),
+            args: p.args.clone(),
+            rule: p.rule.clone(),
+            until: p.until.clone(),
+            profiles: p.profiles.clone(),
+            selectors: p.approval_scope.clone(),
+            attester: attester.to_owned(),
+            reason: reason.to_owned(),
+            at: at.to_owned(),
+        };
+        if !out.contains(&row) {
+            out.push(row);
+        }
+    }
     out
 }
 

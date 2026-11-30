@@ -70,9 +70,12 @@ pub struct Grant {
 }
 
 impl Grant {
-    /// True when `until=` names a day before `today` (an ISO date, so text order is date order).
-    pub fn expired(&self, today: &str) -> bool {
-        self.until.as_deref().is_some_and(|u| u < today)
+    /// True when `until=` names a day before `today`, or names no readable day (a grant whose
+    /// window cannot be read is inert, never permanent).
+    pub fn expired(&self, today: gob_time::Day) -> bool {
+        self.until
+            .as_deref()
+            .is_some_and(|u| !u.parse::<gob_time::Day>().is_ok_and(|d| d >= today))
     }
 
     /// True when the grant applies under `profile` (unscoped grants apply under every profile).
@@ -153,6 +156,8 @@ pub struct CapException {
     pub because: Option<String>,
     /// The `at="SELECTOR"` restriction: the exception silences only uses in the selected files; `None` covers every file.
     pub at: Option<Selector>,
+    /// The `at=` text as written, `None` when the exception is unrestricted.
+    pub at_text: Option<String>,
     /// The .grmb file the exception is written in.
     pub file: String,
     /// The exception span in that file.
@@ -187,6 +192,7 @@ impl CapException {
             until: text("until"),
             because: text("because"),
             at: text("at").and_then(|t| grimble_model::check::parse_exception_at(&t)),
+            at_text: text("at"),
             file: file.to_owned(),
             span,
             owner: text("owner").or_else(|| {

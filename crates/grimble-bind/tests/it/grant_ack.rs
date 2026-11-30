@@ -3,6 +3,7 @@
 
 // frob:ticket 01M4GYBNW01DT1MJ6NJN2GX6NN
 // frob:ticket 01M5XNNHN8RQ6486GS073YMCSS
+// frob:ticket 01M8NH6QQZN15N9CAGQNR265YA
 
 use std::path::Path;
 
@@ -182,7 +183,8 @@ fn the_ledger_round_trips() {
         atom: "fs.read".into(),
         args: vec!["x".into()],
         rule: String::new(),
-        until: String::new(),
+        until: "2030-01-01".into(),
+        profiles: vec!["test".into()],
         selectors: vec!["\"src/**\"".into()],
         attester: ME.into(),
         reason: "why \"quoted\"".into(),
@@ -245,6 +247,110 @@ fn a_cap_exception_needs_an_ack_and_widening_it_needs_another() {
     let found = cap005(&bind(root));
     assert_eq!(found.len(), 1, "{found:?}");
     assert!(found[0].contains("exception"), "{found:?}");
+}
+
+/// A node `a` holding `clauses`, for the window and profile tests.
+fn with(clauses: &str) -> String {
+    format!(
+        "grimble = \"2\";
+module m;
+node a : trusted {{ owns \"src/**\";
+{clauses} }}
+node d : trusted {{ owns \"design/**\"; }}
+"
+    )
+}
+
+// frob:tests crates/grimble-bind/src/grant_ack.rs::pending
+#[test]
+fn a_later_until_or_a_dropped_profile_needs_a_new_ack() {
+    let dir = repo("");
+    let root = dir.path();
+    write(
+        root,
+        "design/m.grmb",
+        &with("may net.listen until=2030-01-01 profile=test;"),
+    );
+    ack(root, ME);
+    assert!(cap005(&bind(root)).is_empty());
+
+    for widened in [
+        "may net.listen until=2031-01-01 profile=test;",
+        "may net.listen profile=test;",
+        "may net.listen until=2030-01-01;",
+        "may net.listen until=2030-01-01 profile=[test, prod];",
+    ] {
+        write(root, "design/m.grmb", &with(widened));
+        let b = bind(root);
+        assert_eq!(cap005(&b).len(), 1, "{widened}: {:?}", cap005(&b));
+        assert_eq!(b.grants.pending[0].kind, Kind::Widened, "{widened}");
+    }
+    for narrowed in [
+        "may net.listen until=2029-06-01 profile=test;",
+        "may net.listen until=2030-01-01 profile=test;",
+    ] {
+        write(root, "design/m.grmb", &with(narrowed));
+        assert!(cap005(&bind(root)).is_empty(), "{narrowed} narrows");
+    }
+}
+
+// frob:tests crates/grimble-bind/src/grant_ack.rs::approve
+#[test]
+fn one_atom_granted_at_two_selectors_converges_after_one_ack() {
+    let dir = repo("");
+    let root = dir.path();
+    write(
+        root,
+        "design/m.grmb",
+        &with(
+            "may fs.read at \"src/lib.rs\";
+may fs.read at \"src/loose.rs\";",
+        ),
+    );
+    write(root, grant_ack::LEDGER_FILE, &grant_ack::render(&[]));
+    assert_eq!(cap005(&bind(root)).len(), 2);
+    ack(root, ME);
+    assert!(cap005(&bind(root)).is_empty(), "one ack approves both");
+    let first = std::fs::read_to_string(root.join(grant_ack::LEDGER_FILE)).expect("ledger");
+    ack(root, ME);
+    let again = std::fs::read_to_string(root.join(grant_ack::LEDGER_FILE)).expect("ledger");
+    assert_eq!(first, again, "a re-ack is a no-op");
+
+    // Widen only one of the two; acking it must keep the other approved.
+    write(
+        root,
+        "design/m.grmb",
+        &with(
+            "may fs.read at \"src/lib.rs\";
+may fs.read at \"src/**\";",
+        ),
+    );
+    assert_eq!(cap005(&bind(root)).len(), 1);
+    ack(root, ME);
+    assert!(cap005(&bind(root)).is_empty(), "converges");
+    ack(root, ME);
+    assert!(cap005(&bind(root)).is_empty(), "stays converged");
+}
+
+// frob:tests crates/grimble-bind/src/grant_ack.rs::pending_exceptions
+#[test]
+fn a_wider_exception_at_needs_a_new_ack() {
+    let dir = repo("");
+    let root = dir.path();
+    let exc = |at: &str| {
+        with(&format!(
+            "accept CAP001 atom=\"exec\" owner=lognd until=2030-01-01 because=\"x\"{at};"
+        ))
+    };
+    write(root, "design/m.grmb", &exc(" at=\"src/lib.rs\""));
+    ack(root, ME);
+    assert!(cap005(&bind(root)).is_empty());
+    write(root, "design/m.grmb", &exc(" at=\"src/**\""));
+    assert_eq!(cap005(&bind(root)).len(), 1, "{:?}", cap005(&bind(root)));
+    write(root, "design/m.grmb", &exc(""));
+    assert_eq!(cap005(&bind(root)).len(), 1, "unrestricted is wider");
+    ack(root, ME);
+    assert!(cap005(&bind(root)).is_empty());
 }
 
 /// Run `git args` in `root`, asserting success.
