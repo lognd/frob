@@ -7,7 +7,11 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-11-30T06:10:15Z"
-updated = "2026-11-30T07:28:17Z"
+updated = "2026-11-30T10:09:09Z"
+
+[[acceptance]]
+text = "Run report directories are created exclusively with private names, and a pager page is staged by atomic rename so a planted symlink is replaced, never followed"
+bound = false
 +++
 
 explain.rs and tour_cmd.rs write pid-named files in the shared temp dir with fs::write.
