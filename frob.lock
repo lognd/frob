@@ -5537,6 +5537,17 @@ acked_at = "2026-11-20T03:13:30.5910539Z"
 reason = "reviewed: generated bind() gained #[allow(clippy::too_many_lines)] only (~G76M9WS)"
 
 [[symbol]]
+identity = "crates/grimble-check/src/weaken.rs::tests.repo"
+symref = "crates/grimble-check/src/weaken.rs::tests.repo"
+sig = "4959cd8ecdc1062f012ea876c67c757306124d0c242c305972d84afc025255a6"
+body = "f9d4529a17b7ca1eb0b30e01cec3e5529ec15e720eb9a49212b7235c16265dc5"
+doc = "f2d9fda7eb92bb0e6b3533ee5d5f776d67d693a24f3d10a39cc46f11a806a82f"
+attr = "1ff37ab7386268bdc7978b0249c428769eec587113303c8df5f11673486a1221"
+contract = "5208c3a1b5f84b5f2ce218663c8b482461401ce50b00db648490ee279085ff1e"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-11-30T01:58:52.4219476Z"
+
+[[symbol]]
 identity = "crates/grimble-check/tests/it/log_cache.rs::write"
 symref = "crates/grimble-check/tests/it/log_cache.rs::write"
 sig = "7f498c14ba1657cdd5c298d79afbc97f3fcb7d332c8f68a8b3a1519a2b7ff19a"
