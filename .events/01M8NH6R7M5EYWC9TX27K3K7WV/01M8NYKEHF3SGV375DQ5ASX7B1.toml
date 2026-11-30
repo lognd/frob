@@ -1,0 +1,26 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T10:04:18Z"
+digest = "f9402fdf03b1ff0eeb444e8adc0d782cd51b8148e187557903d56ce3fc153943"
+exit_code = 0
+head = "ad2f4b35597b1a908d3ab7cd82f760dfa6bac6e5"
+inline = '''
+   Compiling grimble-bind v0.532.0 (<worktree>\crates\grimble-bind)
+    Finished `test` profile [unoptimized] target(s) in 6.48s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 7d59f9c2-63c5-47f8-af55-b83706711007 with nextest profile: default
+    Starting 1 test across 2 binaries (419 tests skipped)
+        PASS [   0.092s] grimble-bind caps::cell_tests::coverage_and_expiry_agree_on_the_pinned_day
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.094s] 1 test run: 1 passed, 419 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p grimble-bind -E test(coverage_and_expiry_agree_on_the_pinned_day)"
+size = 623
+status = "measured"
+test_count = 1
+tests_digest = "bdc2becb0d89a3ca212b91d7f386d859ec2a329bd25f56309fd396bf51ba4bde"
+at = "2026-11-30T10:04:18Z"
+actor = "lognd"
+rev = 1

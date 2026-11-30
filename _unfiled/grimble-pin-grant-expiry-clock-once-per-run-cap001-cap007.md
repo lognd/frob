@@ -7,9 +7,9 @@ priority = "high"
 points = 2
 reporter = "lognd"
 created = "2026-11-30T06:10:19Z"
-updated = "2026-11-30T10:00:55Z"
+updated = "2026-11-30T10:04:18Z"
 
 [[acceptance]]
 text = "Grant coverage and expiry are judged on one pinned day per run"
-bound = false
+bound = true
 +++
