@@ -2,12 +2,13 @@
 id = "01M8MA2ZJGJEFR9XCXJD2HPPJ0"
 title = "grimble: config severity demotion, check exclude and test_ filenames weaken policy silently"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "high"
 points = 5
 reporter = "lognd"
 created = "2026-11-29T18:46:41Z"
-updated = "2026-11-30T06:36:30Z"
+updated = "2026-11-30T06:36:45Z"
 labels = ["no-story"]
 
 [[acceptance]]
