@@ -221,17 +221,29 @@ fn read_grant_ledger(root: &Path) -> Option<grant_ack::Ledger> {
             tracing::debug!("grant ledger was deleted after it existed; CAP005 reports it");
             Some(ledger(true, None))
         }
-        Ok(None) if grant_ack::require_ledger(root) => {
-            tracing::debug!("grant ledger is required but absent; CAP005 reports it");
-            Some(ledger(
-                false,
-                Some(format!(
-                    "`{}` is absent but `[grimble] require_ledger = true`; restore it or approve every grant with `grimble ack --grants --reason \"...\"`",
-                    grant_ack::LEDGER_FILE
-                )),
-            ))
-        }
-        Ok(None) => None,
+        Ok(None) => match grant_ack::require_ledger(root) {
+            Ok(true) => {
+                tracing::debug!("grant ledger is required but absent; CAP005 reports it");
+                Some(ledger(
+                    false,
+                    Some(format!(
+                        "`{}` is absent but `[grimble] require_ledger = true`; restore it or approve every grant with `grimble ack --grants --reason \"...\"`",
+                        grant_ack::LEDGER_FILE
+                    )),
+                ))
+            }
+            Ok(false) => None,
+            Err(why) => {
+                tracing::error!(%why, "grimble.toml is unusable; CAP005 cannot tell whether a ledger is required");
+                Some(ledger(
+                    false,
+                    Some(format!(
+                        "{why}, so it is unknown whether `{}` is required; fix it or restore the ledger",
+                        grant_ack::LEDGER_FILE
+                    )),
+                ))
+            }
+        },
         Err(err) => {
             tracing::error!(%err, "grant ledger is unreadable; CAP005 reports it");
             Some(ledger(

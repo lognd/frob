@@ -216,12 +216,27 @@ pub fn attesters(root: &Path) -> Vec<String> {
 
 // frob:ticket 01M8MRTD3NZ9QTVDC2GESFQA1G
 /// `[grimble] require_ledger` of `<root>/grimble.toml`: a persistent marker that the ledger must exist.
-pub fn require_ledger(root: &Path) -> bool {
-    std::fs::read_to_string(root.join("grimble.toml"))
-        .ok()
-        .and_then(|t| t.parse::<toml::Table>().ok())
-        .and_then(|t| t.get("grimble")?.get("require_ledger")?.as_bool())
-        .unwrap_or(false)
+/// An absent file or key is `Ok(false)`; a file that cannot be read or parsed, or a non-boolean
+/// value, is an error (the marker cannot be switched off by breaking the file).
+///
+/// # Errors
+///
+/// The reason `grimble.toml` cannot be trusted.
+pub fn require_ledger(root: &Path) -> Result<bool, String> {
+    let text = match std::fs::read_to_string(root.join("grimble.toml")) {
+        Ok(t) => t,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(e) => return Err(format!("cannot read grimble.toml: {e}")),
+    };
+    let table = text
+        .parse::<toml::Table>()
+        .map_err(|e| format!("grimble.toml is not valid TOML: {e}"))?;
+    match table.get("grimble").and_then(|g| g.get("require_ledger")) {
+        None => Ok(false),
+        Some(v) => v
+            .as_bool()
+            .ok_or_else(|| "`[grimble] require_ledger` is not a boolean".to_owned()),
+    }
 }
 
 /// How a pending grant differs from what was approved.

@@ -6,6 +6,7 @@
 // frob:ticket 01M4K3BPQ72DVFEMK8EXQSD03K
 // frob:ticket 01M5XNNHN8RQ6486GS073YMCSS
 // frob:ticket 01M5XWCAYVZQX363SSWYCR4M6H
+// frob:ticket 01M8NH6RNTJDFY1CYFR53T9873
 
 use grimble_bind::{BindInput, Binding};
 use grimble_model::ModelFiles;
@@ -25,13 +26,17 @@ fn bind_file(rel: &str, text: &str, body: &str) -> Binding {
 }
 
 fn bind_files(files_in: &[(&str, &str)], body: &str) -> Binding {
+    bind_model(files_in, model(body))
+}
+
+/// Binds `files_in` under the whole model `text`.
+fn bind_model(files_in: &[(&str, &str)], text: String) -> Binding {
     let dir = tempfile::tempdir().unwrap();
     std::fs::create_dir_all(dir.path().join("src")).unwrap();
     std::fs::create_dir_all(dir.path().join("design")).unwrap();
     for (rel, text) in files_in {
         std::fs::write(dir.path().join(rel), text).unwrap();
     }
-    let text = model(body);
     std::fs::write(dir.path().join("design/model.grmb"), &text).unwrap();
     let walked = gob_walk::walk(dir.path(), &gob_walk::WalkConfig::default()).unwrap();
     let files = ModelFiles::new().with_file("design/model.grmb", text.into_bytes());
@@ -1534,4 +1539,58 @@ fn cap001_suggests_the_narrowest_grant_at_the_call_site() {
         "{}",
         f[0].message
     );
+}
+
+// frob:tests crates/grimble-bind/src/caps.rs::cap004
+#[test]
+fn an_excused_unresolved_use_below_trusted_still_gates() {
+    let py = "import socket
+
+def go(s):
+    s.connect((\"h\", 1))
+";
+    let text = format!(
+        "grimble = \"2\";
+module m;
+node a : foreign {{
+  owns \"src/**\";
+{}}}
+",
+        excused("\"src/x.py\"", "net.connect")
+    );
+    let b = bind_model(&[("src/x.py", py)], text);
+    let c4 = of(&b, "CAP004");
+    assert_eq!(c4.len(), 1, "{:?}", b.findings);
+    assert!(c4[0].reason.is_some(), "unresolved: {c4:?}");
+    assert!(
+        c4[0].required,
+        "an excuse must not downgrade a required Unresolved: {c4:?}"
+    );
+}
+
+/// A grant with a malformed `until=` or `profile=` covers nothing (fail closed).
+// frob:tests crates/grimble-bind/src/model.rs::add_clause
+#[test]
+fn a_malformed_grant_window_or_profile_grants_nothing() {
+    let py = "def go():
+    open(\"/tmp/o\", \"w\")
+";
+    for g in [
+        "may fs.write until=\"soon\" because=\"x\";",
+        "may fs.write profile=\"prod\" because=\"x\";",
+        "may fs.write until=2026-13-45 because=\"x\";",
+    ] {
+        let b = bind_py(
+            py,
+            &format!(
+                "  {g}
+"
+            ),
+        );
+        assert!(
+            !of(&b, "CAP001").is_empty(),
+            "{g}: a grant that cannot be read must not cover the use: {:?}",
+            b.findings
+        );
+    }
 }

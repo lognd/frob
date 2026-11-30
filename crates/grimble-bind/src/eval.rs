@@ -63,6 +63,8 @@ pub struct Output {
     pub matrix: BTreeMap<String, BTreeMap<&'static str, usize>>,
     /// Every capability cell the evaluation judged: grant cells plus CAP001 undeclared and unknown ones.
     pub cells: Vec<crate::caps::GrantCell>,
+    /// Index into `cells` of each flagged `(node, atom)` cell, so `push_flagged` is O(1) per use.
+    pub(crate) flagged: std::collections::HashMap<(String, String), usize>,
 }
 
 impl Output {

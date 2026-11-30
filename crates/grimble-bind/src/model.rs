@@ -39,6 +39,9 @@ pub struct Clause {
     pub realization_kind: Option<String>,
 }
 
+/// The profile a grant with a malformed `profile=` is scoped to: no run selects it, so the grant is inert.
+pub const UNREADABLE_PROFILE: &str = "<unreadable>";
+
 /// A `may ATOM [at SEL]` grant of a node (binding.md 7.2: the grants of the capability cell).
 #[derive(Clone, Debug)]
 pub struct Grant {
@@ -183,6 +186,11 @@ impl CapException {
             })
         };
         let written = text("atom").filter(|a| !a.trim().is_empty())?;
+        // An `at=` that parses to no selector must not widen the exception to every file: drop it.
+        if text("at").is_some_and(|t| grimble_model::check::parse_exception_at(&t).is_none()) {
+            tracing::debug!(rule = %x.rule.text, atom = %written, "exception `at=` did not parse; exception dropped");
+            return None;
+        }
         let atom = canonical_atom(&written);
         Some(Self {
             kind: x.kind.keyword(),
@@ -527,11 +535,20 @@ fn add_clause(ent: &mut Entity, file: &str, c: &grimble_model::ast::Clause) {
                 at_text: m.at.as_ref().map(|s| s.text.trim().to_owned()),
                 because: m.reason("because").map(str::to_owned),
                 ticket: m.reason("ticket").map(str::to_owned),
-                until: m.until().and_then(|kv| match &kv.value.value {
-                    Value::Date(d) => Some(d.clone()),
-                    _ => None,
+                // A written `until=` that is not a date is an empty (unreadable) window, which
+                // `Grant::expired` judges expired: a grant is never more permanent than written.
+                until: m.until().map(|kv| match &kv.value.value {
+                    Value::Date(d) => d.clone(),
+                    _ => String::new(),
                 }),
-                profiles: m.profiles().unwrap_or_default(),
+                // A written `profile=` that is malformed names no real profile: the grant applies nowhere.
+                profiles: m.profiles().unwrap_or_else(|| {
+                    if m.attrs.iter().any(|kv| kv.key.text == "profile") {
+                        vec![UNREADABLE_PROFILE.to_owned()]
+                    } else {
+                        Vec::new()
+                    }
+                }),
                 via_policy: None,
                 file: file.to_owned(),
                 span: c.span,

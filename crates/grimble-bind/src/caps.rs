@@ -2665,10 +2665,14 @@ fn coverage(
 // frob:ticket 01M5XNNJTK08K3CB98MCT14W34
 // frob:ticket 01M6QD4EKJ72F7J6CGQ9AK1STA
 pub fn profile_of(file: &str, configured: Option<&str>) -> String {
-    if let Ok(p) = std::env::var("GRIMBLE_PROFILE")
-        && !p.is_empty()
-    {
-        return p;
+    // Read once per process: one command, one snapshot of the environment.
+    static ENV_PROFILE: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    if let Some(p) = ENV_PROFILE.get_or_init(|| {
+        std::env::var("GRIMBLE_PROFILE")
+            .ok()
+            .filter(|p| !p.is_empty())
+    }) {
+        return p.clone();
     }
     if let Some(p) = configured.filter(|p| !p.is_empty()) {
         tracing::trace!(file, profile = p, "profile taken from [grimble] profile");
@@ -3454,27 +3458,26 @@ pub struct GrantCell {
 /// Record the CAP001 cell of one flagged `atom` on node `e`, a definite cell outranking `Unknown`.
 fn push_flagged(out: &mut Output, e: &crate::model::Entity, atom: &str, cell: Cell) {
     let at = (e.span.start, e.span.end);
-    let found = out.cells.iter_mut().find(|c| {
-        c.node == e.anchor
-            && c.atom == atom
-            && c.file == e.file
-            && c.span == at
-            && matches!(c.cell, Cell::Undeclared | Cell::Unknown)
-    });
-    match found {
-        Some(c) => {
+    // A node has one file and span, so (node, atom) names the flagged cell.
+    let key = (e.anchor.clone(), atom.to_owned());
+    match out.flagged.get(&key).copied() {
+        Some(i) => {
+            let c = &mut out.cells[i];
             if c.cell == Cell::Unknown {
                 c.cell = cell;
             }
         }
-        None => out.cells.push(GrantCell {
-            node: e.anchor.clone(),
-            atom: atom.to_owned(),
-            written: atom.to_owned(),
-            file: e.file.clone(),
-            span: at,
-            cell,
-        }),
+        None => {
+            out.flagged.insert(key, out.cells.len());
+            out.cells.push(GrantCell {
+                node: e.anchor.clone(),
+                atom: atom.to_owned(),
+                written: atom.to_owned(),
+                file: e.file.clone(),
+                span: at,
+                cell,
+            });
+        }
     }
     tracing::debug!(node = %e.anchor, atom, ?cell, "CAP001 matrix cell recorded");
 }
@@ -3673,15 +3676,33 @@ fn cap004(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], out: &mut Output) {
                     "`{}` uses `{}` in code a template excuse covers (because \"{}\"); an excuse never masks an observed use: {list}",
                     c.node, c.atom, c.because
                 );
+                // The same gate CAP001 applies: an excuse never downgrades an Unresolved below `trusted`.
+                let low = below_trusted(e);
                 if c.certain {
                     let anchor = format!("cap/{}/{}/excused", c.node, c.atom);
                     out.fire("CAP004", Severity::Error, what, &anchor, None);
                 } else if must {
                     let anchor = format!("cap/{}/{}/excused/receiver", c.node, c.atom);
-                    out.unresolved("CAP004", Reason::UnresolvedEdge, &what, &anchor, None);
+                    emit_unresolved(
+                        out,
+                        low,
+                        "CAP004",
+                        Reason::UnresolvedEdge,
+                        &what,
+                        &anchor,
+                        None,
+                    );
                 } else {
                     let anchor = format!("cap/{}/{}/excused/may", c.node, c.atom);
-                    out.unresolved("CAP004", Reason::MayOnlyOwner, &what, &anchor, None);
+                    emit_unresolved(
+                        out,
+                        low,
+                        "CAP004",
+                        Reason::MayOnlyOwner,
+                        &what,
+                        &anchor,
+                        None,
+                    );
                 }
             }
         }

@@ -3,6 +3,7 @@
 
 // frob:ticket 01M8MRTD3NZ9QTVDC2GESFQA1G
 // frob:ticket 01M8MRTDYYF173MYP80QG525HZ
+// frob:ticket 01M8NH6RNTJDFY1CYFR53T9873
 
 use grimble_bind::{BindInput, Binding};
 use grimble_model::ModelFiles;
@@ -95,4 +96,25 @@ fn a_literal_argument_outside_a_narrowed_grant_is_an_error() {
     let f: Vec<_> = b.findings.iter().filter(|f| f.rule == "CAP001").collect();
     assert_eq!(f.len(), 1, "{:?}", b.findings);
     assert_eq!(f[0].severity, gob_rules::Severity::Error, "{:?}", f[0]);
+}
+
+// frob:tests crates/grimble-bind/src/grant_ack.rs::require_ledger
+#[test]
+fn an_unparseable_grimble_toml_does_not_switch_the_ledger_requirement_off() {
+    for toml in [
+        "[grimble
+require_ledger = true",
+        "[grimble]
+require_ledger = \"yes\"
+",
+    ] {
+        let b = bind_with(GRANT, &[("src/w.rs", WRITE), ("grimble.toml", toml)]);
+        assert!(
+            cap005(&b)
+                .iter()
+                .any(|f| f.anchor == "cap/ledger" && f.severity == gob_rules::Severity::Error),
+            "{toml:?}: {:?}",
+            b.findings
+        );
+    }
 }
