@@ -4,9 +4,10 @@ title = "crunk: LAYOUT004 safe-area check for HTML scenes"
 type = "task"
 category = "todo"
 priority = "low"
+points = 2
 reporter = "lognd"
 created = "2026-11-30T01:37:47Z"
-updated = "2026-11-30T01:37:47Z"
+updated = "2026-11-30T02:19:47Z"
 labels = ["no-story"]
 +++
 
