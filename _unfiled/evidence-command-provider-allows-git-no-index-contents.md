@@ -2,12 +2,13 @@
 id = "01M8MR4YF97H8206VC83NRBAMB"
 title = "evidence command provider allows git --no-index/--contents/--output/--ext-diff/--textconv reading arbitrary files into transcripts"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T22:52:26Z"
-updated = "2026-11-30T09:50:38Z"
+updated = "2026-11-30T09:52:39Z"
 labels = ["no-story"]
 
 [[acceptance]]
