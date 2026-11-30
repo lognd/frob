@@ -506,29 +506,41 @@ fn judge_holder(
 fn replace_lock(path: &Path, sidecar: &Path, file: &File) -> Result<File, LandError> {
     #[cfg(unix)]
     {
-        use std::os::unix::fs::MetadataExt;
         // Move the file aside first, then compare identity on the moved file: a lock a
         // racing waiter created at `path` after our check is never the one deleted.
         let grave = path.with_extension(format!("stale-{}", std::process::id()));
         if std::fs::rename(path, &grave).is_err() {
             return open_lock(path);
         }
-        let same = match (std::fs::metadata(&grave), file.metadata()) {
-            (Ok(a), Ok(b)) => a.ino() == b.ino() && a.dev() == b.dev(),
-            _ => false,
-        };
-        if same {
-            std::fs::remove_file(&grave).ok();
-            std::fs::remove_file(sidecar).ok();
-        } else {
-            // Someone else's live lock: put it back (only when nothing new took its place).
-            std::fs::hard_link(&grave, path).ok();
-            std::fs::remove_file(&grave).ok();
-        }
+        let ours = grave_is_ours(&grave, file);
+        retire_grave(path, sidecar, &grave, ours);
     }
     #[cfg(not(unix))]
     let _ = (file, sidecar);
     open_lock(path)
+}
+
+/// True when the moved-aside lock file `grave` is the same inode as `file`.
+#[cfg(unix)]
+fn grave_is_ours(grave: &Path, file: &File) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    match (std::fs::metadata(grave), file.metadata()) {
+        (Ok(a), Ok(b)) => a.ino() == b.ino() && a.dev() == b.dev(),
+        _ => false,
+    }
+}
+
+/// Drop our own moved-aside lock (and its sidecar), or put back one that is someone else's live lock.
+#[cfg(unix)]
+fn retire_grave(path: &Path, sidecar: &Path, grave: &Path, ours: bool) {
+    if !ours {
+        // Someone else's live lock: put it back (only when nothing new took its place).
+        std::fs::hard_link(grave, path).ok();
+    }
+    std::fs::remove_file(grave).ok();
+    if ours {
+        std::fs::remove_file(sidecar).ok();
+    }
 }
 
 /// What a probe of a process's children found.

@@ -123,18 +123,41 @@ fn discard_stale_lock(path: &Path, judged: Option<&LockHolder>) {
     if std::fs::rename(path, &grave).is_err() {
         return;
     }
-    let now = read_holder(&grave);
-    let same = match (&now, judged) {
+    let verdict = judge_grave(read_holder(&grave).as_ref(), judged);
+    settle_grave(path, &grave, verdict);
+}
+
+/// What to do with a lock file moved aside for discarding.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum GraveVerdict {
+    /// The record we judged stale: drop it.
+    Discard,
+    /// A different record: put it back.
+    Restore,
+}
+
+/// Whether the record `now` read from the moved-aside file is the one `judged` stale.
+fn judge_grave(now: Option<&LockHolder>, judged: Option<&LockHolder>) -> GraveVerdict {
+    let same = match (now, judged) {
         (Some(a), Some(b)) => a.pid == b.pid && a.started == b.started,
         (None, None) => true,
         (Some(a), None) => !pid_alive(a.pid),
         (None, Some(_)) => false,
     };
-    if !same {
-        // Not the record we judged: restore it unless something new already took the name.
-        std::fs::hard_link(&grave, path).ok();
+    if same {
+        GraveVerdict::Discard
+    } else {
+        GraveVerdict::Restore
     }
-    std::fs::remove_file(&grave).ok();
+}
+
+/// Carry out `verdict` on the moved-aside file `grave` of the lock at `path`.
+fn settle_grave(path: &Path, grave: &Path, verdict: GraveVerdict) {
+    if verdict == GraveVerdict::Restore {
+        // Not the record we judged: restore it unless something new already took the name.
+        std::fs::hard_link(grave, path).ok();
+    }
+    std::fs::remove_file(grave).ok();
 }
 
 #[allow(

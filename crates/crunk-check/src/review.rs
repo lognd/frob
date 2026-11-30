@@ -208,20 +208,24 @@ fn source_files(root: &Path, rel: &str) -> Vec<PathBuf> {
 /// The most bytes of one reviewed file that are read.
 const MAX_REVIEW_FILE_BYTES: u64 = 16 * 1024 * 1024;
 
-/// The bytes of the regular, non-link file at `path`, at most [`MAX_REVIEW_FILE_BYTES`].
+/// Fails unless `path` is a regular, non-link file.
+fn require_regular_file(path: &Path) -> std::io::Result<()> {
+    if std::fs::symlink_metadata(path)?.is_file() {
+        return Ok(());
+    }
+    Err(std::io::Error::new(
+        std::io::ErrorKind::InvalidInput,
+        "not a regular file",
+    ))
+}
+
+/// The bytes of the file at `path`, failing when it is larger than [`MAX_REVIEW_FILE_BYTES`].
 #[allow(
     clippy::disallowed_methods,
     reason = "screen sources are spec-declared paths outside the walk, read with a cap"
 )]
-fn read_review_bytes(path: &Path) -> std::io::Result<Vec<u8>> {
+fn read_capped(path: &Path) -> std::io::Result<Vec<u8>> {
     use std::io::Read as _;
-    let meta = std::fs::symlink_metadata(path)?;
-    if !meta.is_file() {
-        return Err(std::io::Error::new(
-            std::io::ErrorKind::InvalidInput,
-            "not a regular file",
-        ));
-    }
     let mut bytes = Vec::new();
     std::fs::File::open(path)?
         .take(MAX_REVIEW_FILE_BYTES + 1)
@@ -233,6 +237,12 @@ fn read_review_bytes(path: &Path) -> std::io::Result<Vec<u8>> {
         ));
     }
     Ok(bytes)
+}
+
+/// The bytes of the regular, non-link file at `path`, at most [`MAX_REVIEW_FILE_BYTES`].
+fn read_review_bytes(path: &Path) -> std::io::Result<Vec<u8>> {
+    require_regular_file(path)?;
+    read_capped(path)
 }
 
 /// The digest input for a file: its bytes, or a marker naming why it could not be read, so an
@@ -346,12 +356,11 @@ pub fn subjects(spec: &DesignSpec) -> Result<Vec<Subject>, String> {
                 .join(".crunk/render")
                 .join(&screen.id)
                 .join(format!("{}.png", state.id));
-            match std::fs::symlink_metadata(&render) {
-                Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
-                _ => {
-                    let (Ok(bytes) | Err(bytes)) = digest_input(&render);
-                    inputs.insert("render".to_owned(), hex(&bytes));
-                }
+            let absent = std::fs::symlink_metadata(&render)
+                .is_err_and(|err| err.kind() == std::io::ErrorKind::NotFound);
+            if !absent {
+                let (Ok(bytes) | Err(bytes)) = digest_input(&render);
+                inputs.insert("render".to_owned(), hex(&bytes));
             }
             out.push(Subject {
                 id: format!("screen/{}/{}", screen.id, state.id),

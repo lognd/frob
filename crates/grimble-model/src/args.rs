@@ -650,10 +650,12 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn a_drive_prefix_is_kept() {
-        let got = resolve_real(Path::new("D:\\"), Path::new(r"C:\zz_no_such_dir\x")).unwrap();
+        let drive = |letter: &str| format!("{letter}:{}", std::path::MAIN_SEPARATOR);
+        let missing = Path::new(&drive("C")).join("zz_no_such_dir").join("x");
+        let got = resolve_real(Path::new(&drive("D")), &missing).unwrap();
         assert_eq!(
             got.components().next(),
-            Path::new("C:\\").components().next(),
+            Path::new(&drive("C")).components().next(),
             "{got:?}"
         );
     }
