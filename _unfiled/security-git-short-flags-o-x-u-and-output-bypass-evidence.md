@@ -2,12 +2,13 @@
 id = "01M8M95BCV3XBEZPT3VBH3Q33S"
 title = "Security: git short flags (-O -x -u) and --output bypass evidence flag denial"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "high"
 points = 5
 reporter = "lognd"
 created = "2026-11-29T18:30:30Z"
-updated = "2026-11-30T06:27:57Z"
+updated = "2026-11-30T06:28:06Z"
 labels = ["no-story"]
 
 [[acceptance]]
