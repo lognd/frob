@@ -1,0 +1,35 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T06:35:01Z"
+digest = "618257b34782011a61eb58a594bd53f215656dd04ad0a61e86b0abc68463c05f"
+exit_code = 0
+head = "d59cec81b9c2673b221cf4dfe3d670c07afb8de0"
+inline = '''
+   Compiling gob-walk v0.532.0 (<worktree>\crates\gob-walk)
+   Compiling tracing-subscriber v0.3.23
+   Compiling gob-ir v0.532.0 (<worktree>\crates\gob-ir)
+   Compiling gob-log v0.532.0 (<worktree>\crates\gob-log)
+   Compiling gob-exec v0.532.0 (<worktree>\crates\gob-exec)
+   Compiling gob-rules v0.532.0 (<worktree>\crates\gob-rules)
+   Compiling gob-config v0.532.0 (<worktree>\crates\gob-config)
+   Compiling gob-diagnostics v0.532.0 (<worktree>\crates\gob-diagnostics)
+   Compiling gob-testsupport v0.532.0 (<worktree>\crates\gob-testsupport)
+   Compiling crunk-spec v0.532.0 (<worktree>\crates\crunk-spec)
+    Finished `test` profile [unoptimized] target(s) in 18.76s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 6a21230a-40a5-4d47-bcc9-49d3c91cf1c7 with nextest profile: default
+    Starting 1 test across 2 binaries (162 tests skipped)
+        PASS [   0.043s] crunk-spec::it spec::hostile_screen_and_state_ids_are_refused
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.044s] 1 test run: 1 passed, 162 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p crunk-spec -E test(hostile_screen_and_state_ids_are_refused)"
+size = 1155
+status = "measured"
+test_count = 1
+tests_digest = "bb7a858b3ed2169be553487f9dc4d887f5faa5a5c5bd0eec1c3d762fecbbec94"
+at = "2026-11-30T06:35:01Z"
+actor = "lognd"
+rev = 1
