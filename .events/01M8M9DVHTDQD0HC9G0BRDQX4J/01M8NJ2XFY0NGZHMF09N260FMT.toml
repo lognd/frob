@@ -1,0 +1,29 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T06:25:40Z"
+digest = "169f335b905c26a4b6a715e0c9f459d8da3387ca4012eae23b363022343f7aa6"
+exit_code = 0
+head = "d59cec81b9c2673b221cf4dfe3d670c07afb8de0"
+inline = '''
+   Compiling gob-languages v0.532.0 (<worktree>\crates\gob-languages)
+    Finished `test` profile [unoptimized] target(s) in 1.18s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID d4e6231a-0278-40f4-baee-988790a56b21 with nextest profile: default
+    Starting 4 tests across 1 binary (47 tests skipped)
+        PASS [   0.011s] gob-languages parse::tests::deeply_nested_markdown_quotes_are_a_finding_not_a_crash
+        PASS [   0.015s] gob-languages parse::tests::deeply_nested_rust_is_a_finding_not_a_crash
+        PASS [   0.012s] gob-languages parse::tests::deeply_nested_yaml_is_a_finding_not_a_crash
+        PASS [   0.011s] gob-languages parse::tests::nesting_depth_reads_brackets_quotes_and_yaml_indent
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.027s] 4 tests run: 4 passed, 47 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p gob-languages -E test(nesting_depth_reads_brackets_quotes_and_yaml_indent)|test(deeply_nested_rust_is_a_finding_not_a_crash)|test(deeply_nested_markdown_quotes_are_a_finding_not_a_crash)|test(deeply_nested_yaml_is_a_finding_not_a_crash)"
+size = 931
+status = "measured"
+test_count = 4
+tests_digest = "e8e115573d35ac2447fb7f491e0e3a76d32317ef6164a237d10fd0f0115fb1d8"
+at = "2026-11-30T06:25:40Z"
+actor = "lognd"
+rev = 1
