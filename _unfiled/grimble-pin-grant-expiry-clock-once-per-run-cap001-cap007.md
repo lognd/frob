@@ -4,7 +4,8 @@ title = "grimble: pin grant-expiry clock once per run (CAP001/CAP007 agree)"
 type = "bug"
 category = "todo"
 priority = "high"
+points = 2
 reporter = "lognd"
 created = "2026-11-30T06:10:19Z"
-updated = "2026-11-30T06:10:19Z"
+updated = "2026-11-30T07:28:15Z"
 +++
