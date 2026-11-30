@@ -7,11 +7,11 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-11-30T06:10:15Z"
-updated = "2026-11-30T10:00:53Z"
+updated = "2026-11-30T10:02:00Z"
 
 [[acceptance]]
 text = "An unparseable frob.toml is an error from the work-tree stage readers, not an empty stage list"
-bound = false
+bound = true
 
 [[acceptance]]
 text = "An empty root commit is refused before a tool trust grant"
