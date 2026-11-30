@@ -7,7 +7,7 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T21:45:10Z"
-updated = "2026-11-30T06:28:59Z"
+updated = "2026-11-30T06:29:20Z"
 labels = ["no-story"]
 
 [[acceptance]]
@@ -16,7 +16,7 @@ bound = true
 
 [[acceptance]]
 text = "A regression test from the pilot checkout card row fails before and passes after"
-bound = false
+bound = true
 +++
 
 Pilot finding: text inputs have no intrinsic width in the T1 solver (browsers give ~11.5em), so rows of width:100% fields shrink below what Chrome allows and the overflow is missed by LAYOUT001. (reason no-story: pilot bug fix)
