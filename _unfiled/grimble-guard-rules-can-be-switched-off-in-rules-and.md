@@ -2,12 +2,13 @@
 id = "01M8MRTDGQ0B11WWQ45XJB9SY4"
 title = "grimble: guard rules can be switched off in [rules], and weakened_by_config omits off rules, long accept horizons and the gate-failure text header"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "high"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T23:04:09Z"
-updated = "2026-11-30T09:56:10Z"
+updated = "2026-11-30T09:57:13Z"
 labels = ["no-story"]
 
 [[acceptance]]
