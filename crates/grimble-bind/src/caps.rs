@@ -4605,6 +4605,7 @@ def go():
             ("os.environ.get('GITHUB_TOKEN')", EnvRead::Secret),
             ("os.getenv(\"aws_secret_access_key\")", EnvRead::Secret),
             ("process.env.NPM_TOKEN", EnvRead::Secret),
+            ("os.getenv(\"SESSION_ID\")", EnvRead::Secret),
             ("process.env.PATH", EnvRead::Plain),
             ("std::env::var(\"SIGNING_KEY\")", EnvRead::Secret),
             ("for (k, v) in std::env::vars() {", EnvRead::Whole),
