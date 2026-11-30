@@ -4,9 +4,10 @@ title = "grimble: reconcile spec and binary (colliding rule ids CAP006, MDL020-0
 type = "task"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-11-30T00:57:56Z"
-updated = "2026-11-30T00:57:56Z"
+updated = "2026-11-30T01:59:15Z"
 labels = ["no-story"]
 +++
 
