@@ -601,8 +601,9 @@ mod tests {
     // frob:tests crates/gob-exec/src/runner.rs::base_command
     #[test]
     fn a_git_spawn_pins_the_locale_so_its_messages_can_be_matched() {
+        let program = Program::Git;
         let spec = Spec {
-            program: Program::Git,
+            program,
             args: Vec::new(),
             cwd: None,
             env: Vec::new(),

@@ -21,6 +21,14 @@ const ALLOWED: &[(&str, &str)] = &[
         "renames a merged worktree directory aside for background deletion; moves, never writes",
     ),
     (
+        "frob-check/src/concurrent.rs",
+        "stale-lock reclaim moves the lock aside and restores it by hard link when it was not stale; moves, never writes",
+    ),
+    (
+        "frob-land/src/lock.rs",
+        "stale-lock replacement moves the lock aside and restores it by hard link when it was not stale; moves, never writes",
+    ),
+    (
         "gob-trust/src/key.rs",
         "no-clobber hard-link publish so one creator wins",
     ),
