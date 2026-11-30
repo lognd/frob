@@ -7,12 +7,12 @@ priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-11-29T22:52:25Z"
-updated = "2026-11-29T22:52:25Z"
+updated = "2026-11-30T09:50:18Z"
 labels = ["no-story"]
 
 [[acceptance]]
 text = "Given --trust-from HEAD, when check runs, then it is rejected."
-bound = false
+bound = true
 +++
 
 Refuse a --trust-from REF that is the checked commit or its descendant; hide trust_from from MCP; document that referenced scripts are not covered. No story: security hardening found by the 2026-11 re-audit.

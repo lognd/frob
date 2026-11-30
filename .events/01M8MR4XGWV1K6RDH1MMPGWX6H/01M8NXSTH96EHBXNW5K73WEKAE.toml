@@ -1,0 +1,26 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T09:50:18Z"
+digest = "f19ecaa7b432470ccf5c4ba8ecdc777a23ed98a24adf47823b6069c772d096d2"
+exit_code = 0
+head = "f7e2f575f97c09570fbcd267dca6e6dbb493d1db"
+inline = '''
+   Compiling frob-check v0.532.0 (<worktree>\crates\frob-check)
+    Finished `test` profile [unoptimized] target(s) in 6.25s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID a27905f3-cf73-40b8-bfdc-57f5b3eef023 with nextest profile: default
+    Starting 1 test across 3 binaries (199 tests skipped)
+        PASS [   0.235s] frob-check::it check::trust_from_the_checked_commit_or_a_descendant_is_rejected
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.236s] 1 test run: 1 passed, 199 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p frob-check -E test(trust_from_the_checked_commit_or_a_descendant_is_rejected)"
+size = 624
+status = "measured"
+test_count = 1
+tests_digest = "a69978349b1c0b5e90d5cbdd3daf711ed6f9eac9b9a3fd88121d9ba433d114cc"
+at = "2026-11-30T09:50:18Z"
+actor = "lognd"
+rev = 1
