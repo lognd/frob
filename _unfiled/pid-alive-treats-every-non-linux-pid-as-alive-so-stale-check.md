@@ -2,12 +2,13 @@
 id = "01M8M95C441MQ0A72AN3J8J4GK"
 title = "pid_alive treats every non-Linux pid as alive, so stale check/land locks never reclaim"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "high"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T18:30:31Z"
-updated = "2026-11-30T06:20:38Z"
+updated = "2026-11-30T06:21:26Z"
 labels = ["no-story"]
 
 [[acceptance]]
