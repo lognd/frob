@@ -7,12 +7,12 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T21:45:10Z"
-updated = "2026-11-29T21:45:10Z"
+updated = "2026-11-30T06:28:59Z"
 labels = ["no-story"]
 
 [[acceptance]]
 text = "A text input, select and textarea lay out with browser-default intrinsic size when width is auto"
-bound = false
+bound = true
 
 [[acceptance]]
 text = "A regression test from the pilot checkout card row fails before and passes after"

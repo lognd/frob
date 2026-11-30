@@ -1,0 +1,38 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T06:28:59Z"
+digest = "0ba343d61bc2e0624218d821f39d37cecfd1164162c94788d88f192d8b12461f"
+exit_code = 0
+head = "d59cec81b9c2673b221cf4dfe3d670c07afb8de0"
+inline = '''
+   Compiling gob-exec v0.532.0 (<worktree>\crates\gob-exec)
+   Compiling crunk-spec v0.532.0 (<worktree>\crates\crunk-spec)
+   Compiling gob-cli v0.532.0 (<worktree>\crates\gob-cli)
+   Compiling gob-trust v0.532.0 (<worktree>\crates\gob-trust)
+   Compiling gob-cache v0.532.0 (<worktree>\crates\gob-cache)
+   Compiling gob-symbols v0.532.0 (<worktree>\crates\gob-symbols)
+   Compiling crunk-scene v0.532.0 (<worktree>\crates\crunk-scene)
+   Compiling gob-directives v0.532.0 (<worktree>\crates\gob-directives)
+   Compiling crunk-tailwind v0.532.0 (<worktree>\crates\crunk-tailwind)
+   Compiling crunk-layout v0.532.0 (<worktree>\crates\crunk-layout)
+   Compiling crunk-ingest v0.532.0 (<worktree>\crates\crunk-ingest)
+    Finished `test` profile [unoptimized] target(s) in 17.74s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 9bd23a55-aef0-4438-9865-1169b262566b with nextest profile: default
+    Starting 3 tests across 2 binaries (144 tests skipped)
+        PASS [   0.015s] crunk-layout::it solve_scene::solve_scene_a_text_input_with_auto_width_has_the_browser_intrinsic_width
+        PASS [   0.018s] crunk-layout::it solve_scene::solve_scene_an_explicit_input_size_beats_the_intrinsic_one
+        PASS [   0.012s] crunk-layout::it solve_scene::solve_scene_checkbox_radio_and_hidden_controls_have_their_own_sizes
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.027s] 3 tests run: 3 passed, 144 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p crunk-layout -E test(solve_scene_a_text_input_with_auto_width_has_the_browser_intrinsic_width)|test(solve_scene_an_explicit_input_size_beats_the_intrinsic_one)|test(solve_scene_checkbox_radio_and_hidden_controls_have_their_own_sizes)"
+size = 1541
+status = "measured"
+test_count = 3
+tests_digest = "05652339a2b35dfc6ae29db3e154c43eb331638ff47e778cb2b8ebff108a6242"
+at = "2026-11-30T06:28:59Z"
+actor = "lognd"
+rev = 1
