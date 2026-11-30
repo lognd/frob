@@ -180,3 +180,16 @@ fn status_errors_carry_their_stable_refusal_codes() {
         "E-STATUS-WRITE"
     );
 }
+
+// frob:tests crates/crunk/src/status.rs::Status.run
+#[test]
+fn a_malformed_review_file_holding_a_blocking_comment_fails_closed() {
+    let dir = project(SCREEN);
+    comment(dir.path(), &format!("{BLOCKING}status = \"closed\"\n"));
+    let (code, text) = ready(dir.path());
+    assert_ne!(code, 0, "{text}");
+    assert!(text.contains("undecided"), "{text}");
+    assert!(!lock(dir.path()).contains("[[ready]]"));
+    let file = std::fs::read_to_string(dir.path().join(SCREEN_PATH)).unwrap();
+    assert!(!file.contains("status = \"ready\""), "{file}");
+}

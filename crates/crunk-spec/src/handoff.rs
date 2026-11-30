@@ -77,37 +77,52 @@ pub fn parse_review_file(text: &str) -> Result<Vec<Comment>, String> {
 
 /// Read every `<root>/design/review/*.toml`, sorted by path; a missing directory yields none.
 ///
-/// An unreadable or invalid file is skipped with a warning.
-pub fn load_comments(root: &Path) -> Vec<Comment> {
+/// Returns the comments and one problem string per unreadable or invalid file, per non-UTF-8 or
+/// over-cap file and per repeated comment id. A caller deciding a handoff must treat any problem
+/// as undecided: a dropped file may hold blocking comments.
+#[must_use]
+pub fn load_comments(root: &Path) -> (Vec<Comment>, Vec<String>) {
     let dir = root.join(REVIEW_DIR);
     let Ok(entries) = std::fs::read_dir(&dir) else {
-        tracing::debug!(dir = %dir.display(), "no review directory");
-        return Vec::new();
+        tracing::debug!("no review directory");
+        return (Vec::new(), Vec::new());
     };
-    let mut paths: Vec<_> = entries
+    let mut names: Vec<String> = entries
         .filter_map(Result::ok)
-        .map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|x| x == "toml"))
+        .filter_map(|e| e.file_name().into_string().ok())
+        .filter(|n| Path::new(n).extension().is_some_and(|x| x == "toml"))
         .collect();
-    paths.sort();
-    let comments: Vec<Comment> = paths
-        .into_iter()
-        .filter_map(|path| {
-            let text = std::fs::read_to_string(&path)
-                .inspect_err(|err| {
-                    tracing::warn!(path = %path.display(), %err, "review file unreadable; skipped");
-                })
-                .ok()?;
-            parse_review_file(&text)
-                .inspect_err(|err| {
-                    tracing::warn!(path = %path.display(), %err, "review file invalid; skipped");
-                })
-                .ok()
-        })
-        .flatten()
-        .collect();
-    tracing::debug!(count = comments.len(), "loaded review comments");
-    comments
+    names.sort();
+    let mut comments: Vec<Comment> = Vec::new();
+    let mut problems = Vec::new();
+    for name in names {
+        let rel = format!("{REVIEW_DIR}/{name}");
+        let text = match crate::read_file::read_design_file(&dir.join(&name)) {
+            Ok(t) => t,
+            Err(err) => {
+                problems.push(format!("{rel}: unreadable: {err}"));
+                continue;
+            }
+        };
+        match parse_review_file(&text) {
+            Ok(rows) => {
+                for c in rows {
+                    if comments.iter().any(|o| o.id == c.id) {
+                        problems.push(format!("{rel}: duplicate comment id `{}`", c.id));
+                    } else {
+                        comments.push(c);
+                    }
+                }
+            }
+            Err(err) => problems.push(format!("{rel}: invalid: {err}")),
+        }
+    }
+    tracing::debug!(
+        count = comments.len(),
+        problems = problems.len(),
+        "loaded review comments"
+    );
+    (comments, problems)
 }
 
 #[cfg(test)]

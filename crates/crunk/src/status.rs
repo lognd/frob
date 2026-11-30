@@ -222,7 +222,7 @@ impl Command for Status {
         let recorded = lock.ready.get(&subject).map(|e| e.hash.clone());
         let screen_path = root.join(&file.path);
         let states: Vec<&str> = file.screen.states.iter().map(|s| s.id.as_str()).collect();
-        let comments = crunk_spec::handoff::load_comments(&root);
+        let (comments, review_problems) = crunk_spec::handoff::load_comments(&root);
         let orphaned = judge(&Facts {
             comments: &comments,
             screen: &self.id,
@@ -258,6 +258,12 @@ impl Command for Status {
             return Ok(Payload::new(data).with_rendered(vec![line]));
         }
 
+        if let Some(p) = review_problems.first() {
+            return Err(StatusError::Load(format!(
+                "review file problem, handoff is undecided: {p}"
+            ))
+            .into());
+        }
         let reds = red_lints(&root, &file.path)?;
         let exports = stale_exports(&root, &spec)?;
         let verdict = judge(&Facts {
