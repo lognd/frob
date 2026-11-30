@@ -22,6 +22,7 @@ mod proc_metrics;
 mod review;
 mod rules;
 mod scales_rules;
+mod scene_a11y_contrast;
 mod scene_rules;
 mod slop_layout_rules;
 mod slop_support;

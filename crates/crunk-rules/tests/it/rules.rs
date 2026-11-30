@@ -6,30 +6,31 @@
 use crunk_rules::family::{CheckTier, FAMILIES, family, is_waivable};
 use crunk_rules::registry::{catalog_mismatches, entries, render_markdown, unknown_families};
 use crunk_rules::rules::{
-    INDEX, bp001::Bp001, bp002::Bp002, bp003::Bp003, color001::Color001, color002::Color002,
-    comp001::Comp001, comp002::Comp002, comp003::Comp003, comp004::Comp004, comp005::Comp005,
-    comp006::Comp006, comp007::Comp007, comp008::Comp008, comp009::Comp009, content001::Content001,
-    content002::Content002, content003::Content003, content004::Content004, content005::Content005,
-    content006::Content006, content007::Content007, contrast001::Contrast001, craft001::Craft001,
-    craft002::Craft002, craft003::Craft003, craft004::Craft004, craft005::Craft005,
-    craft006::Craft006, craft007::Craft007, craft008::Craft008, craft009::Craft009,
-    craft010::Craft010, craft011::Craft011, craft012::Craft012, craft013::Craft013,
-    export001::Export001, export002::Export002, export003::Export003, gx001::Gx001, gx002::Gx002,
-    gx003::Gx003, gx004::Gx004, gx005::Gx005, human001::Human001, human002::Human002,
-    i18n001::I18n001, i18n002::I18n002, layer001::Layer001, layout001::Layout001,
-    layout002::Layout002, layout003::Layout003, layout004::Layout004, layout005::Layout005,
-    org001::Org001, org002::Org002, org003::Org003, org004::Org004, org005::Org005,
-    radius001::Radius001, resp001::Resp001, scene001::Scene001, scene002::Scene002,
-    scene003::Scene003, scene004::Scene004, scene005::Scene005, scene006::Scene006,
-    size001::Size001, slop001::Slop001, slop003::Slop003, slop004::Slop004, slop010::Slop010,
-    slop011::Slop011, slop014::Slop014, slop020::Slop020, slop021::Slop021, slop022::Slop022,
-    slop026::Slop026, slop027::Slop027, slop028::Slop028, slop029::Slop029, slop040::Slop040,
-    slop060::Slop060, space001::Space001, spec001::Spec001, state001::State001, state002::State002,
-    state003::State003, state004::State004, state005::State005, state006::State006,
-    state007::State007, token002::Token002, token003::Token003, token004::Token004,
-    token005::Token005, token006::Token006, token007::Token007, token008::Token008,
-    token009::Token009, token010::Token010, tokens001::Tokens001, tw001::Tw001, tw002::Tw002,
-    tw003::Tw003, tw004::Tw004, tw005::Tw005, type001::Type001, type002::Type002, type003::Type003,
+    INDEX, a11y001::A11y001, a11y002::A11y002, bp001::Bp001, bp002::Bp002, bp003::Bp003,
+    color001::Color001, color002::Color002, comp001::Comp001, comp002::Comp002, comp003::Comp003,
+    comp004::Comp004, comp005::Comp005, comp006::Comp006, comp007::Comp007, comp008::Comp008,
+    comp009::Comp009, content001::Content001, content002::Content002, content003::Content003,
+    content004::Content004, content005::Content005, content006::Content006, content007::Content007,
+    contrast001::Contrast001, contrast002::Contrast002, craft001::Craft001, craft002::Craft002,
+    craft003::Craft003, craft004::Craft004, craft005::Craft005, craft006::Craft006,
+    craft007::Craft007, craft008::Craft008, craft009::Craft009, craft010::Craft010,
+    craft011::Craft011, craft012::Craft012, craft013::Craft013, export001::Export001,
+    export002::Export002, export003::Export003, gx001::Gx001, gx002::Gx002, gx003::Gx003,
+    gx004::Gx004, gx005::Gx005, human001::Human001, human002::Human002, i18n001::I18n001,
+    i18n002::I18n002, layer001::Layer001, layout001::Layout001, layout002::Layout002,
+    layout003::Layout003, layout004::Layout004, layout005::Layout005, org001::Org001,
+    org002::Org002, org003::Org003, org004::Org004, org005::Org005, radius001::Radius001,
+    resp001::Resp001, scene001::Scene001, scene002::Scene002, scene003::Scene003,
+    scene004::Scene004, scene005::Scene005, scene006::Scene006, size001::Size001, slop001::Slop001,
+    slop003::Slop003, slop004::Slop004, slop010::Slop010, slop011::Slop011, slop014::Slop014,
+    slop020::Slop020, slop021::Slop021, slop022::Slop022, slop026::Slop026, slop027::Slop027,
+    slop028::Slop028, slop029::Slop029, slop040::Slop040, slop060::Slop060, space001::Space001,
+    spec001::Spec001, state001::State001, state002::State002, state003::State003,
+    state004::State004, state005::State005, state006::State006, state007::State007,
+    token002::Token002, token003::Token003, token004::Token004, token005::Token005,
+    token006::Token006, token007::Token007, token008::Token008, token009::Token009,
+    token010::Token010, tokens001::Tokens001, tw001::Tw001, tw002::Tw002, tw003::Tw003,
+    tw004::Tw004, tw005::Tw005, type001::Type001, type002::Type002, type003::Type003,
     waive001::Waive001,
 };
 use gob_rules::{RuleDecl, Severity, run_file};
@@ -73,6 +74,7 @@ fn project_runner(case: &gob_mdtest::Case) -> Vec<gob_rules::Finding> {
     // frob:tests crates/crunk-rules/src/rules/comp008.rs::Comp008
     // frob:tests crates/crunk-rules/src/rules/comp009.rs::Comp009
     // frob:tests crates/crunk-rules/src/rules/contrast001.rs::Contrast001
+    // frob:tests crates/crunk-rules/src/rules/contrast002.rs::Contrast002
     // frob:tests crates/crunk-rules/src/rules/craft001.rs::Craft001
     // frob:tests crates/crunk-rules/src/rules/craft002.rs::Craft002
     // frob:tests crates/crunk-rules/src/rules/craft003.rs::Craft003
@@ -111,6 +113,8 @@ fn project_runner(case: &gob_mdtest::Case) -> Vec<gob_rules::Finding> {
     // frob:tests crates/crunk-rules/src/rules/org003.rs::Org003
     // frob:tests crates/crunk-rules/src/rules/org004.rs::Org004
     // frob:tests crates/crunk-rules/src/rules/org005.rs::Org005
+    // frob:tests crates/crunk-rules/src/rules/a11y001.rs::A11y001
+    // frob:tests crates/crunk-rules/src/rules/a11y002.rs::A11y002
     // frob:tests crates/crunk-rules/src/rules/bp001.rs::Bp001
     // frob:tests crates/crunk-rules/src/rules/bp002.rs::Bp002
     // frob:tests crates/crunk-rules/src/rules/bp003.rs::Bp003
@@ -185,6 +189,7 @@ fn project_runner(case: &gob_mdtest::Case) -> Vec<gob_rules::Finding> {
         "COMP009" => support::run_case::<Comp009>(&host, case),
         "SPEC001" => support::run_case::<Spec001>(&host, case),
         "CONTRAST001" => support::run_case::<Contrast001>(&host, case),
+        "CONTRAST002" => support::run_case::<Contrast002>(&host, case),
         "CRAFT001" => support::run_case::<Craft001>(&host, case),
         "CRAFT002" => support::run_case::<Craft002>(&host, case),
         "CRAFT003" => support::run_case::<Craft003>(&host, case),
@@ -253,6 +258,8 @@ fn project_runner(case: &gob_mdtest::Case) -> Vec<gob_rules::Finding> {
         "ORG003" => support::run_case::<Org003>(&host, case),
         "ORG004" => support::run_case::<Org004>(&host, case),
         "ORG005" => support::run_case::<Org005>(&host, case),
+        "A11Y001" => support::run_case::<A11y001>(&host, case),
+        "A11Y002" => support::run_case::<A11y002>(&host, case),
         "BP001" => support::run_case::<Bp001>(&host, case),
         "BP002" => support::run_case::<Bp002>(&host, case),
         "BP003" => support::run_case::<Bp003>(&host, case),
@@ -306,6 +313,8 @@ fn the_registry_lists_id_family_severity_fixable_and_doc() {
     assert_eq!(
         ids,
         [
+            "A11Y001",
+            "A11Y002",
             "BP001",
             "BP002",
             "BP003",
@@ -328,6 +337,7 @@ fn the_registry_lists_id_family_severity_fixable_and_doc() {
             "CONTENT006",
             "CONTENT007",
             "CONTRAST001",
+            "CONTRAST002",
             "CRAFT001",
             "CRAFT002",
             "CRAFT003",
@@ -583,7 +593,7 @@ fn lint_turns_off_a_rule_or_family_outside_the_catalog_and_keeps_other_severitie
 fn bind_yields_one_bound_rule_per_declaration() {
     let bound = crunk_rules::rules::bind::<dyn crunk_rules::CrunkHost>();
     let ids: Vec<&str> = bound.iter().map(|b| b.def.id).collect();
-    assert_eq!(ids.len(), 110);
+    assert_eq!(ids.len(), 113);
     assert!(ids.contains(&"SPACE001"));
 }
 

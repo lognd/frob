@@ -226,7 +226,8 @@ pub fn build_taffy(scene: &StyledScene) -> Result<LayoutTree, StyleError> {
 
 /// The `(property, value)` pairs that style element `idx`: matching supported rules in source
 /// order, then its inline `style` attribute (so inline wins).
-pub(crate) fn element_decls(doc: &SceneDoc, idx: usize) -> Vec<(String, String)> {
+// frob:ticket 01M8MRHBRBN718TS73CWDWDRSK
+pub fn element_decls(doc: &SceneDoc, idx: usize) -> Vec<(String, String)> {
     let mut out: Vec<(String, String)> = Vec::new();
     for rule in applied_rules(doc).filter(|r| r.matches.binary_search(&idx).is_ok()) {
         out.extend(rule_decl_offsets(doc, rule).into_iter().map(|d| {

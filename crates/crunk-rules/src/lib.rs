@@ -25,7 +25,7 @@
 //! - [`render_ledger`]: which screen state and platform cells have a render, what STATE004 reads.
 //! - [`review`]: the pure human review judgment HUMAN001 and HUMAN002 read.
 //! - [`phase_profile`]: the lint profile `phase` in `crunk.toml` selects (structure, then A11Y and HUMAN001, then metrics).
-//! - [`scene_files`]: the solved `design/scenes/*.scene.json` files LAYOUT001-005 and RESP001 read.
+//! - [`scene_files`]: the solved legacy `design/scenes/*.scene.json` files LAYOUT003-005 read (LAYOUT001-003, LAYOUT005 and RESP001 also read the HTML scenes of [`scene_docs`]).
 //! - [`grl_rules`]: runs the GRL-generated LAYER001 and ORG002 (`packs/crunk-core`) over the host's files.
 //! - [`host`]: [`host::CrunkHost`], the host trait crunk's rules evaluate against.
 

@@ -14,5 +14,6 @@ pub mod text;
 
 pub use focus::{
     Direction, FocusEdge, FocusGraph, FocusNode, GroupAxis, InvalidEdge, InvalidReason, WrapMode,
+    is_target,
 };
 pub use focus_flow::{AtlasScene, DanglingTransition, FocusAtlas};

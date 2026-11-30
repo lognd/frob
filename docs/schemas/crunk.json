@@ -934,6 +934,15 @@
             "off"
           ]
         },
+        "CONTRAST002": {
+          "default": "error",
+          "description": "Severity override for this rule.",
+          "enum": [
+            "error",
+            "warn",
+            "off"
+          ]
+        },
         "EXPORT001": {
           "default": "error",
           "description": "Severity override for this rule.",

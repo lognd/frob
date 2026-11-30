@@ -8,6 +8,8 @@
 
 | Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |
 |---|---|---|---|---|---|---|
+| [A11Y001](A11Y001.md) | interactive-element-unnamed | error | manual | P+ | true | Every control a person can activate has a name a screen reader can announce. Each block is one scene file under `design/scenes/`. |
+| [A11Y002](A11Y002.md) | heading-order-broken | error | manual | P+ | true | Headings descend one level at a time, so the outline a screen reader offers is a real outline. Each block is one scene file under `design/scenes/`. |
 | [A11Y104](A11Y104.md) | route-change-announced | error | manual | P+ | false | A page route changes the screen without a document title and a focus move or announcement. |
 
 ## AFFECT
@@ -138,6 +140,7 @@
 | Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |
 |---|---|---|---|---|---|---|
 | [CONTRAST001](CONTRAST001.md) | role-contrast-below-floor | error | manual | P+ | false | Every `[palette.roles]` pair must meet its contrast floor. |
+| [CONTRAST002](CONTRAST002.md) | scene-text-contrast-below-floor | error | manual | P+ | true | Text in a scene document is readable against what it sits on. Each block is one scene file under `design/scenes/`. |
 
 ## COV
 
@@ -323,9 +326,9 @@
 |---|---|---|---|---|---|---|
 | [LAYOUT001](LAYOUT001.md) | child-overflows-parent | error | manual | P+ | true | A scene node stays inside its parent's rectangle. Each block is one scene document (`design/scenes/*.scene.html`) of a default-preset project; the scene is solved with the crunk-layout solver (T1) and every node's absolute rectangle is compared with its parent's. |
 | [LAYOUT002](LAYOUT002.md) | siblings-overlap | error | manual | P+ | true | Sibling scene nodes do not cover one another. Each block is one scene document (`design/scenes/*.scene.html`) solved with the crunk-layout solver; siblings share a parent and their solved rectangles are compared pairwise. |
-| [LAYOUT003](LAYOUT003.md) | node-clipped-by-viewport | error | manual | P+ | true | No scene node extends past the viewport edge. Each block is one scene file under `design/scenes/`; every node's rectangle, the root included, is compared with the viewport the scene is solved against. |
+| [LAYOUT003](LAYOUT003.md) | node-clipped-by-viewport | error | manual | P+ | true | No scene node extends past the viewport edge. Each block is one scene file under `design/scenes/` (`*.scene.html`, solved at 1280x800, or the older `*.scene.json`); every node's rectangle, the root included, is compared with the viewport the scene is solved against. |
 | [LAYOUT004](LAYOUT004.md) | content-outside-safe-area | error | manual | P+ | true | Text and interactive targets stay inside the safe area. Each block is one scene file under `design/scenes/`; the scene's `safe_area` is the inset from every viewport edge (notches, rounded corners, home indicators) that content must respect. |
-| [LAYOUT005](LAYOUT005.md) | target-below-minimum-size | error | manual | P+ | true | Interactive targets are large enough to hit. Each block is one scene file under `design/scenes/`; a node marked `"interactive": true` is a pointer or touch target. |
+| [LAYOUT005](LAYOUT005.md) | target-below-minimum-size | error | manual | P+ | true | Interactive targets are large enough to hit. Each block is one scene file under `design/scenes/`. In a `*.scene.html` scene a native control (`button`, `a[href]`, `input` other than hidden, `select`, `textarea`, `summary`), a known interactive component, an element with a button-like `role` or any `tabindex` is a pointer or touch target; in a `*.scene.json` scene a node marked `"interactive": true` is. |
 
 ## LOG
 

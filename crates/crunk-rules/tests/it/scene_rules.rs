@@ -228,7 +228,7 @@ fn layout_rules_fire_from_the_solver_output_of_html_scenes() {
 fn scene003_names_the_alternative_and_the_allowed_tags() {
     use crunk_rules::rules::scene003::Scene003;
     let m = run_messages::<Scene003>(
-        "<div data-id=\"a\"><select data-id=\"b\"></select></div>
+        "<div data-id=\"a\"><datalist data-id=\"b\"></datalist></div>
 ",
     );
     assert_eq!(m.len(), 1, "{m:?}");

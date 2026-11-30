@@ -678,7 +678,7 @@ fn breakpoints_precedence_part_4() {
 #[test]
 fn catalog_rows() {
     let ids = catalog::rule_ids();
-    assert_eq!(ids.len(), 40);
+    assert_eq!(ids.len(), 41);
     assert!(ids.contains(&"SIZE001".to_owned()));
     assert_eq!(catalog::default_severity("SIZE001"), Some(Severity::Warn));
     for id in ["BP001", "BP002", "BP003"] {

@@ -158,6 +158,23 @@ pub fn scene_subjects<H: CrunkHost + ?Sized>(host: &H) -> usize {
     host.scenes().map_or(0, |facts| facts.files.len())
 }
 
+// frob:ticket 01M8MRHBRBN718TS73CWDWDRSK
+/// Why a LAYOUT rule that judges both scene formats cannot run on `host`, if it cannot: no valid
+/// spec, or neither `design/scenes/*.scene.html` nor `*.scene.json` files.
+pub fn missing_any_scene_inputs<H: CrunkHost + ?Sized>(host: &H) -> Option<String> {
+    if host.spec().is_none() {
+        return Some("no valid crunk.toml".to_owned());
+    }
+    (any_scene_subjects(host) == 0)
+        .then(|| "no design/scenes/*.scene.html or *.scene.json files".to_owned())
+}
+
+// frob:ticket 01M8MRHBRBN718TS73CWDWDRSK
+/// How many scene files of either format `host` carries.
+pub fn any_scene_subjects<H: CrunkHost + ?Sized>(host: &H) -> usize {
+    scene_doc_subjects(host) + scene_subjects(host)
+}
+
 // frob:ticket 01M5H30AMSB0THE4GW322D4K54
 /// Why a SCENE rule cannot run on `host`, if it cannot: no valid spec, or no scene files.
 pub fn missing_scene_doc_inputs<H: CrunkHost + ?Sized>(host: &H) -> Option<String> {

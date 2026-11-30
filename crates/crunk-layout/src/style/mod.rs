@@ -48,8 +48,7 @@ mod value;
 pub use error::{FindingKind, StyleError, StyleFinding};
 pub use map::{ElementRef, MappedStyle, ParentCtx, map_declarations};
 pub use tokens::TokenMap;
-pub use tree::{LayoutTree, StyledNode, StyledScene, build_taffy, style_scene};
+pub use tree::{LayoutTree, StyledNode, StyledScene, build_taffy, element_decls, style_scene};
 
 pub(crate) use tokens::resolve_vars;
-pub(crate) use tree::element_decls;
 pub(crate) use value::{Len, parse_len};

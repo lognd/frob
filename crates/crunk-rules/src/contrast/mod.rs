@@ -6,6 +6,8 @@
 
 // frob:ticket 01M43ATB4X0B56W8T0G8MQFYVM
 
+pub mod scene;
+
 use crunk_spec::DesignSpec;
 
 use crate::mode::Mode;

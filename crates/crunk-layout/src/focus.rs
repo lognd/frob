@@ -622,6 +622,41 @@ fn nearest_group(doc: &SceneDoc, element: usize) -> Option<usize> {
     None
 }
 
+// frob:ticket 01M8MRHBRBN718TS73CWDWDRSK
+/// The `role` values that make an element a pointer target.
+const TARGET_ROLES: &[&str] = &[
+    "button", "link", "checkbox", "radio", "switch", "tab", "menuitem", "slider", "textbox",
+];
+
+// frob:ticket 01M8MRHBRBN718TS73CWDWDRSK
+/// Whether an element is a pointer target a user must be able to hit (WCAG 2.5.8): a native
+/// control, a known interactive component, an element with a button-like `role` or any `tabindex`.
+/// An inactive one (`disabled`, `aria-disabled="true"`) is exempt, as is a hidden input.
+#[must_use]
+pub fn is_target(el: &SceneElement) -> bool {
+    if attr(el, "disabled").is_some_and(|v| v != "false")
+        || attr(el, "aria-disabled") == Some("true")
+    {
+        return false;
+    }
+    if attr(el, "tabindex").is_some() {
+        return true;
+    }
+    if attr(el, "role").is_some_and(|r| TARGET_ROLES.contains(&r.trim())) {
+        return true;
+    }
+    match el.kind {
+        ElementKind::Component => INTERACTIVE_COMPONENTS.contains(&el.tag.as_str()),
+        ElementKind::Html => match el.tag.to_ascii_lowercase().as_str() {
+            "button" | "select" | "textarea" | "summary" => true,
+            "input" => attr(el, "type").is_none_or(|t| !t.trim().eq_ignore_ascii_case("hidden")),
+            "a" => attr(el, "href").is_some(),
+            _ => false,
+        },
+        ElementKind::Unknown => false,
+    }
+}
+
 /// Whether an element is in the focus graph.
 fn is_focusable(el: &SceneElement) -> bool {
     if attr(el, "disabled").is_some_and(|v| v != "false")
