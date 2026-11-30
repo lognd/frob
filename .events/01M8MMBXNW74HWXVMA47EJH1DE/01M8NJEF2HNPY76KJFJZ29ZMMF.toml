@@ -1,0 +1,45 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T06:31:41Z"
+digest = "0ce9ee9b00ea371ca5511bc06662339d0009cd8fcc253f7dac1dc66c162f6ab9"
+exit_code = 0
+head = "d59cec81b9c2673b221cf4dfe3d670c07afb8de0"
+inline = '''
+   Compiling serde v1.0.229
+   Compiling indexmap v2.14.2
+   Compiling crunk-values v0.532.0 (<worktree>\crates\crunk-values)
+   Compiling crunk-tailwind v0.532.0 (<worktree>\crates\crunk-tailwind)
+   Compiling gob-path v0.532.0 (<worktree>\crates\gob-path)
+   Compiling tracing-serde v0.2.0
+   Compiling tracing-subscriber v0.3.23
+   Compiling schemars v1.2.2
+   Compiling toml_edit v0.25.15+spec-1.1.0
+   Compiling gob-walk v0.532.0 (<worktree>\crates\gob-walk)
+   Compiling gob-fs v0.532.0 (<worktree>\crates\gob-fs)
+   Compiling gob-languages v0.532.0 (<worktree>\crates\gob-languages)
+   Compiling gob-ir v0.532.0 (<worktree>\crates\gob-ir)
+   Compiling gob-log v0.532.0 (<worktree>\crates\gob-log)
+   Compiling gob-exec v0.532.0 (<worktree>\crates\gob-exec)
+   Compiling gob-rules v0.532.0 (<worktree>\crates\gob-rules)
+   Compiling gob-config v0.532.0 (<worktree>\crates\gob-config)
+   Compiling gob-diagnostics v0.532.0 (<worktree>\crates\gob-diagnostics)
+   Compiling crunk-spec v0.532.0 (<worktree>\crates\crunk-spec)
+   Compiling crunk-tokens v0.532.0 (<worktree>\crates\crunk-tokens)
+    Finished `test` profile [unoptimized] target(s) in 18.20s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID ab3f18ad-f93f-4496-ad63-870dd6542e1c with nextest profile: default
+    Starting 1 test across 2 binaries (71 tests skipped)
+        PASS [   0.010s] crunk-tokens:[REDACTED] dialect::a_bare_dtcg_type_key_is_a_syntax_error_that_says_what_is_expected
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.010s] 1 test run: 1 passed, 71 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p crunk-tokens -E test(a_bare_dtcg_type_key_is_a_syntax_error_that_says_what_is_expected)"
+size = 1674
+status = "measured"
+test_count = 1
+tests_digest = "45143614ef3642ba302b24d70a0387f0d4b8d30d591eb53299849beb1cdf29b3"
+at = "2026-11-30T06:31:41Z"
+actor = "lognd"
+rev = 1
