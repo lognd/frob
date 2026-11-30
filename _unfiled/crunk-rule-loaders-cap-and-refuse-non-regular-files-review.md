@@ -7,12 +7,12 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-11-30T06:09:55Z"
-updated = "2026-11-30T10:00:52Z"
+updated = "2026-11-30T10:01:01Z"
 scope = ["crates/crunk*/**"]
 
 [[acceptance]]
 text = "Crunk rule loaders read only regular files and refuse a file over the size cap"
-bound = false
+bound = true
 
 [[acceptance]]
 text = "The review digest marks an unreadable file with a marker rather than digesting it as empty"

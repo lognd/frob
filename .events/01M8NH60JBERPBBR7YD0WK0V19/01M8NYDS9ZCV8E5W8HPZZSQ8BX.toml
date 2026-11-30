@@ -1,0 +1,45 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T10:01:01Z"
+digest = "ff81ca1fbd82eb725820008dcbe55d06020986ea413e50342b4510c760bd0e78"
+exit_code = 0
+head = "ad2f4b35597b1a908d3ab7cd82f760dfa6bac6e5"
+inline = '''
+   Compiling serde v1.0.229
+   Compiling indexmap v2.14.2
+   Compiling crunk-values v0.532.0 (<worktree>\crates\crunk-values)
+   Compiling gob-path v0.532.0 (<worktree>\crates\gob-path)
+   Compiling tracing-serde v0.2.0
+   Compiling tracing-subscriber v0.3.23
+   Compiling schemars v1.2.2
+   Compiling toml_edit v0.25.15+spec-1.1.0
+   Compiling gob-fs v0.532.0 (<worktree>\crates\gob-fs)
+   Compiling gob-walk v0.532.0 (<worktree>\crates\gob-walk)
+   Compiling gob-languages v0.532.0 (<worktree>\crates\gob-languages)
+   Compiling gob-ir v0.532.0 (<worktree>\crates\gob-ir)
+   Compiling gob-log v0.532.0 (<worktree>\crates\gob-log)
+   Compiling gob-exec v0.532.0 (<worktree>\crates\gob-exec)
+   Compiling gob-rules v0.532.0 (<worktree>\crates\gob-rules)
+   Compiling gob-config v0.532.0 (<worktree>\crates\gob-config)
+   Compiling gob-diagnostics v0.532.0 (<worktree>\crates\gob-diagnostics)
+   Compiling gob-testsupport v0.532.0 (<worktree>\crates\gob-testsupport)
+   Compiling crunk-spec v0.532.0 (<worktree>\crates\crunk-spec)
+    Finished `test` profile [unoptimized] target(s) in 18.48s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 66626285-e664-40a4-9a02-ed4c50308bec with nextest profile: default
+    Starting 2 tests across 2 binaries (161 tests skipped)
+        PASS [   0.018s] crunk-spec read_file::tests::refuses_a_file_over_the_cap
+        PASS [   0.018s] crunk-spec read_file::tests::reads_a_regular_file_and_refuses_a_directory_and_a_missing_file
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.019s] 2 tests run: 2 passed, 161 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p crunk-spec -E test(reads_a_regular_file_and_refuses_a_directory_and_a_missing_file)|test(refuses_a_file_over_the_cap)"
+size = 1688
+status = "measured"
+test_count = 2
+tests_digest = "818caa7399103ff63f5c65108d970c0a1e7a84464786ee0d63caf2e474802917"
+at = "2026-11-30T10:01:01Z"
+actor = "lognd"
+rev = 1
