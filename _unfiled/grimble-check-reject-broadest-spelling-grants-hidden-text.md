@@ -4,9 +4,10 @@ title = "grimble check: reject broadest-spelling grants, hidden text, over-broad
 type = "security"
 category = "todo"
 priority = "high"
+points = 2
 reporter = "lognd"
 created = "2026-11-30T00:57:41Z"
-updated = "2026-11-30T00:57:41Z"
+updated = "2026-11-30T01:59:20Z"
 labels = ["no-story"]
 +++
 
