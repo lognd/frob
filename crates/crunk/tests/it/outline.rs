@@ -97,6 +97,28 @@ fn outline_lists_every_kind_sparsely() {
     assert!(env["data"].get("detail").is_none(), "sparse: {env}");
 }
 
+// frob:tests crates/crunk/src/outline.rs::load_flows
+// frob:tests crates/crunk-spec/src/screen_file.rs::load_screen_files
+#[test]
+fn outline_reports_files_it_could_not_load() {
+    let dir = project();
+    std::fs::write(dir.path().join("design/flows/broken.flow.toml"), "name = 3").unwrap();
+    std::fs::write(dir.path().join("design/screens/broken.screen.toml"), "id = 3").unwrap();
+    let (code, out, err) = crunk(dir.path(), &["outline", "--json"]);
+    assert_eq!(code, 0, "{out} {err}");
+    let env = json_of(&out);
+    let paths: Vec<&str> = env["data"]["problems"]
+        .as_array()
+        .expect("problems listed")
+        .iter()
+        .map(|p| p["path"].as_str().unwrap())
+        .collect();
+    assert!(paths.contains(&"design/flows/broken.flow.toml"), "{paths:?}");
+    assert!(paths.contains(&"design/screens/broken.screen.toml"), "{paths:?}");
+    let got = pairs(&env);
+    assert!(got.iter().any(|g| g == "flow:signup"), "{got:?}");
+}
+
 // frob:tests crates/crunk/src/outline.rs::Outline
 #[test]
 fn outline_node_drills_into_one_node_only() {

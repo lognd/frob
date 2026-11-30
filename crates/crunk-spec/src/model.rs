@@ -230,6 +230,10 @@ pub struct DesignSpec {
     /// `[decisions]`: decision key to the reason it was made.
     #[serde(skip_serializing_if = "IndexMap::is_empty")]
     pub decisions: IndexMap<String, String>,
+    /// Design files that were found but not loaded (unreadable or invalid screen files); empty
+    /// when every file loaded.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub load_problems: Vec<crate::screen_file::LoadProblem>,
 }
 
 fn serialize_palette_modes<S: Serializer>(

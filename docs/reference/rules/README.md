@@ -730,6 +730,9 @@
 |---|---|---|---|---|---|---|
 | [UX001](UX001.md) | route-has-screen | error | manual | P+ | false | A sitemap route has no screen. |
 | [UX002](UX002.md) | flow-dead-end | error | manual | P+ | false | A flow state has no way out. |
+| [UX003](UX003.md) | flow-unreachable | error | manual | P+ | false | A flow state cannot be reached from the flow's first state. |
+| [UX004](UX004.md) | flow-motion | error | manual | P+ | false | A flow motion is not a bounded duration token with a reduced-motion twin. |
+| [UX005](UX005.md) | qa-evidence | error | manual | P+ | false | A QA artifact records a failure, a missing owner or evidence, or an uncovered screen. |
 
 ## VET
 

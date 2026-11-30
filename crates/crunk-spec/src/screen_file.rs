@@ -77,39 +77,69 @@ pub const SCREENS_DIR: &str = "design/screens";
 /// File-name suffix of a screen spec file.
 pub const SCREEN_SUFFIX: &str = ".screen.toml";
 
+/// A design file that could not be loaded: its path under the project root and why.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct LoadProblem {
+    /// The file or directory, relative to the project root with `/` separators.
+    pub path: String,
+    /// What went wrong.
+    pub message: String,
+}
+
 /// Read and parse every `<root>/design/screens/*.screen.toml`, sorted by path.
 ///
-/// A missing directory yields no screens; an unreadable or invalid file is skipped with a warning.
-pub fn load_screen_files(root: &Path) -> Vec<ScreenConfig> {
+/// A missing directory yields no screens. An unreadable or invalid file is left out of the screens
+/// and recorded in the returned problems, so the caller can say it was not loaded.
+pub fn load_screen_files(root: &Path) -> (Vec<ScreenConfig>, Vec<LoadProblem>) {
     let dir = root.join(SCREENS_DIR);
-    let Ok(entries) = std::fs::read_dir(&dir) else {
-        tracing::debug!(dir = %dir.display(), "no screens directory");
-        return Vec::new();
+    let mut problems = Vec::new();
+    let entries = match std::fs::read_dir(&dir) {
+        Ok(entries) => entries,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+            tracing::debug!("no screens directory");
+            return (Vec::new(), problems);
+        }
+        Err(err) => {
+            problems.push(LoadProblem {
+                path: SCREENS_DIR.to_owned(),
+                message: format!("screens directory unreadable: {err}"),
+            });
+            return (Vec::new(), problems);
+        }
     };
-    let mut paths: Vec<_> = entries
-        .filter_map(Result::ok)
-        .map(|e| e.path())
-        .filter(|p| {
-            p.file_name()
-                .is_some_and(|n| n.to_string_lossy().ends_with(SCREEN_SUFFIX))
-        })
-        .collect();
-    paths.sort();
-    paths
-        .into_iter()
-        .filter_map(|path| {
-            let text = crate::read_file::read_design_file(&path)
-                .inspect_err(|err| {
-                    tracing::warn!(path = %path.display(), %err, "screen file unreadable; skipped");
-                })
-                .ok()?;
-            parse_screen_file(&text)
-                .inspect_err(|err| {
-                    tracing::warn!(path = %path.display(), %err, "screen file invalid; skipped");
-                })
-                .ok()
-        })
-        .collect()
+    let mut names = Vec::new();
+    for entry in entries {
+        match entry {
+            Ok(e) => {
+                let name = e.file_name().to_string_lossy().into_owned();
+                if name.ends_with(SCREEN_SUFFIX) {
+                    names.push(name);
+                }
+            }
+            Err(err) => problems.push(LoadProblem {
+                path: SCREENS_DIR.to_owned(),
+                message: format!("directory entry unreadable: {err}"),
+            }),
+        }
+    }
+    names.sort();
+    let mut screens = Vec::new();
+    for name in names {
+        let rel = format!("{SCREENS_DIR}/{name}");
+        let parsed = crate::read_file::read_design_file(&dir.join(&name))
+            .map_err(|err| format!("screen file unreadable: {err}"))
+            .and_then(|text| {
+                parse_screen_file(&text).map_err(|err| format!("screen file invalid: {err}"))
+            });
+        match parsed {
+            Ok(screen) => screens.push(screen),
+            Err(message) => {
+                tracing::warn!(path = %rel, %message, "screen file skipped");
+                problems.push(LoadProblem { path: rel, message });
+            }
+        }
+    }
+    (screens, problems)
 }
 
 #[cfg(test)]

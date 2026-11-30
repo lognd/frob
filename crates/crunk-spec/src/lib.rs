@@ -88,5 +88,5 @@ pub use model::{DesignSpec, normalize_join};
 pub use phase::{DEFAULT_PHASE, Phase, ResolvedPhase, read_phase};
 pub use read_file::{MAX_DESIGN_FILE_BYTES, read_design_file};
 pub use screen_file::{
-    SCREEN_SUFFIX, SCREENS_DIR, ScreenFileError, load_screen_files, parse_screen_file,
+    LoadProblem, SCREEN_SUFFIX, SCREENS_DIR, ScreenFileError, load_screen_files, parse_screen_file,
 };

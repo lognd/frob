@@ -1,4 +1,4 @@
-//! UX001 and UX002: the design-cycle pack's first two rules, wired into `crunk check`. Opt-in
+//! UX001 to UX005: the design-cycle pack's rules, wired into `crunk check`. Opt-in
 //! through `[packs] design_cycle = true` (docs/design/crunk/crunk.md section 8); the judgement is
 //! [`crunk_rules::ux`], so this module only gathers the project's facts and turns the findings
 //! into rule findings.
@@ -7,12 +7,21 @@
 //! - UX002 `flow-dead-end`: a `design/flows/*.flow.toml` state with no way out. A state whose
 //!   name (the part after `:`) is `done`, `end`, `exit`, `complete`, `completed` or `success`
 //!   ends the flow on purpose and is not a dead end.
+//! - UX003 `flow-unreachable`: a flow state no path from the flow's first state reaches.
+//! - UX004 `flow-motion`: an edge to an undeclared state, or a motion that is a literal, not a
+//!   duration token, over the bound or without a reduced-motion twin; Unresolved when no duration
+//!   tokens exist to judge against.
+//! - UX005 `qa-evidence`: a failed walkthrough step, a major heuristic finding without an owner,
+//!   a finding without evidence, a screen without heuristic coverage; a malformed QA file is
+//!   Unresolved. Silent for a project with no QA files.
 
 // frob:ticket 01M4CXSFVWX6H3PNV29ZTQ7YT9
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use crunk_rules::ux::flows::{FlowFinding, FlowIssue, FlowNotes, check_flow_rules};
+use crunk_rules::ux::motion::{MotionIssue, check_motion_rules};
+use crunk_rules::ux::qa::{QaIssue, check_qa_rules};
 use crunk_rules::ux::ia::{IaFacts, IaFinding, IaIssue, ScreenRoute, check_ia};
 use gob_check::{RepoGroup, Snapshot};
 use gob_rules::{Finding, Rule, Severity, UnresolvedReason};
@@ -50,6 +59,51 @@ pub struct Ux001;
 )]
 pub struct Ux002;
 
+/// A flow state cannot be reached from the flow's first state.
+#[derive(Debug, Clone, Copy, Default, Rule)]
+#[rule(
+    id = "UX003",
+    slug = "flow-unreachable",
+    family = "UX",
+    product = "crunk",
+    severity = Error,
+    tier = Universal,
+    scope = Repo,
+    fix = Manual,
+    version = 1
+)]
+pub struct Ux003;
+
+/// A flow motion is not a bounded duration token with a reduced-motion twin.
+#[derive(Debug, Clone, Copy, Default, Rule)]
+#[rule(
+    id = "UX004",
+    slug = "flow-motion",
+    family = "UX",
+    product = "crunk",
+    severity = Error,
+    tier = Universal,
+    scope = Repo,
+    fix = Manual,
+    version = 1
+)]
+pub struct Ux004;
+
+/// A QA artifact records a failure, a missing owner or evidence, or an uncovered screen.
+#[derive(Debug, Clone, Copy, Default, Rule)]
+#[rule(
+    id = "UX005",
+    slug = "qa-evidence",
+    family = "UX",
+    product = "crunk",
+    severity = Error,
+    tier = Universal,
+    scope = Repo,
+    fix = Manual,
+    version = 1
+)]
+pub struct Ux005;
+
 /// State names that end a flow on purpose.
 const TERMINAL_STATES: [&str; 6] = ["done", "end", "exit", "complete", "completed", "success"];
 
@@ -68,7 +122,8 @@ pub fn fingerprint(snap: &Snapshot<Crunk>) -> Vec<u8> {
         return Vec::new();
     };
     let facts = IaFacts::load(spec);
-    format!("design-cycle/1/{:?}", facts.source).into_bytes()
+    let qa = crunk_spec::qa::load_qa(&spec.root);
+    format!("design-cycle/2/{:?}/{qa:?}", facts.source).into_bytes()
 }
 
 /// The byte offset where one-based `line` of `text` starts.
@@ -206,17 +261,123 @@ fn flow_findings(snap: &Snapshot<Crunk>, files: &mut FileInterner) -> Vec<Findin
     out
 }
 
+/// A zero-width span at the start of `path`.
+fn file_span(files: &mut FileInterner, path: &str) -> Span {
+    Span::new(
+        files.intern(path),
+        TextRange::at(TextSize::from(0), TextSize::from(0)),
+    )
+}
+
+/// UX003 findings: flow states no path reaches.
+fn unreachable_findings(snap: &Snapshot<Crunk>, files: &mut FileInterner) -> Vec<Finding> {
+    let Some(flows) = &snap.inputs.flows else {
+        return Vec::new();
+    };
+    let Ok(id) = Ux003.meta().rule_id() else {
+        return Vec::new();
+    };
+    let mut out: Vec<Finding> = flows
+        .problems
+        .iter()
+        .map(|p| {
+            let span = file_span(files, &p.path);
+            let message = format!(
+                "the flow file cannot be read, so its reachability is undecided: {}",
+                p.message
+            );
+            Finding::new(id.clone(), Severity::Unresolved, Some(span), message, &p.path)
+                .with_reason(UnresolvedReason::from_code("flow-file-invalid"))
+        })
+        .collect();
+    out.extend(
+        check_flow_rules(flows, &notes_of(snap), &[])
+            .into_iter()
+            .filter(|f| f.issue == FlowIssue::Unreachable)
+            .map(|f| {
+                tracing::debug!(path = %f.path, subject = %f.subject, "UX003 fires");
+                let span = file_span(files, &f.path);
+                Finding::new(id.clone(), Severity::Error, Some(span), f.message, &f.path)
+            }),
+    );
+    out
+}
+
+/// UX004 findings: edges and motions that cannot be trusted.
+fn motion_findings(snap: &Snapshot<Crunk>, files: &mut FileInterner) -> Vec<Finding> {
+    let Some(flows) = &snap.inputs.flows else {
+        return Vec::new();
+    };
+    let Ok(id) = Ux004.meta().rule_id() else {
+        return Vec::new();
+    };
+    let spec = snap.inputs.spec.as_ref();
+    let tokens = spec.and_then(|spec| crunk_tokens::TokenSet::from_spec_with_authored(spec).ok());
+    let bound = spec.and_then(|spec| spec.tokens.max_duration_ms);
+    check_motion_rules(flows, tokens.as_ref(), bound)
+        .into_iter()
+        .map(|f| {
+            tracing::debug!(path = %f.path, issue = ?f.issue, "UX004 fires");
+            let span = file_span(files, &f.path);
+            if f.issue == MotionIssue::Unresolved {
+                Finding::new(id.clone(), Severity::Unresolved, Some(span), f.message, &f.path)
+                    .with_reason(UnresolvedReason::from_code("motion-tokens-missing"))
+            } else {
+                Finding::new(id.clone(), Severity::Error, Some(span), f.message, &f.path)
+            }
+        })
+        .collect()
+}
+
+/// UX005 findings: the QA artifacts read against the screens.
+fn qa_findings(snap: &Snapshot<Crunk>, files: &mut FileInterner) -> Vec<Finding> {
+    let Some(spec) = &snap.inputs.spec else {
+        return Vec::new();
+    };
+    let Ok(id) = Ux005.meta().rule_id() else {
+        return Vec::new();
+    };
+    let set = crunk_spec::qa::load_qa(&spec.root);
+    let screens: Vec<String> = spec.screens.keys().cloned().collect();
+    check_qa_rules(&set, &screens)
+        .into_iter()
+        .map(|f| {
+            tracing::debug!(path = %f.path, issue = ?f.issue, "UX005 fires");
+            let span = file_span(files, &f.path);
+            if f.issue == QaIssue::Schema {
+                let message = format!(
+                    "a QA file cannot be read, so its findings are undecided: {}",
+                    f.message
+                );
+                Finding::new(id.clone(), Severity::Unresolved, Some(span), message, &f.path)
+                    .with_reason(UnresolvedReason::from_code("qa-file-invalid"))
+            } else {
+                Finding::new(id.clone(), Severity::Error, Some(span), f.message, &f.path)
+            }
+        })
+        .collect()
+}
+
 /// The repo group that emits UX001 and UX002; silent unless `[packs] design_cycle` is on.
 pub fn group() -> RepoGroup<Crunk> {
     RepoGroup::new(
         "repo:design-cycle",
-        vec![Ux001.meta(), Ux002.meta()],
+        vec![
+            Ux001.meta(),
+            Ux002.meta(),
+            Ux003.meta(),
+            Ux004.meta(),
+            Ux005.meta(),
+        ],
         |snap: &Snapshot<Crunk>, files: &mut FileInterner| {
             if !enabled(snap) {
                 return Vec::new();
             }
             let mut out = ia_findings(snap, files);
             out.extend(flow_findings(snap, files));
+            out.extend(unreachable_findings(snap, files));
+            out.extend(motion_findings(snap, files));
+            out.extend(qa_findings(snap, files));
             out
         },
     )

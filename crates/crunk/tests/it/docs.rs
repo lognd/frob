@@ -88,3 +88,19 @@ fn the_crunk_pages_are_ascii_and_free_of_home_paths() {
         assert!(!text.contains("/home/"), "{name} has a home path");
     }
 }
+
+// frob:tests crates/crunk/src/diff.rs::Diff
+#[test]
+fn the_design_doc_does_not_promise_verbs_and_flags_that_do_not_exist() {
+    let doc = std::fs::read_to_string(docs_dir().join("design/crunk/crunk.md")).expect("design doc");
+    let verbs = crunk_verbs();
+    assert!(!verbs.contains(&"measure"), "measure now exists; document it");
+    for stale in [
+        "crunk diff --visual|--layout|--tokens|--a11y A B",
+        "`crunk measure A B`,",
+        "crunk import dtcg|penpot|figma-variables|css`",
+    ] {
+        assert!(!doc.contains(stale), "design doc still promises: {stale}");
+    }
+    assert!(doc.contains("`crunk diff OTHER`"), "diff row is accurate");
+}

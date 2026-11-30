@@ -16,6 +16,10 @@ body {\n  margin: 0;\n  font-family: var(--font-family-base);\n  color: var(--co
 body {\n  transition: opacity 0.2s;\n}\n\n\
 @media (prefers-reduced-motion: reduce) {\n  body {\n    transition: none;\n  }\n}\n";
 
+/// The `.gitattributes` line that keeps committed snapshot baselines byte-identical on every
+/// platform (a CRLF checkout would otherwise make every baseline look changed).
+pub const GITATTRIBUTES_LINE: &str = "design/baselines/** text eol=lf";
+
 /// Why a scaffold could not be written.
 #[derive(Debug, thiserror::Error)]
 pub enum InitError {
@@ -56,6 +60,28 @@ fn write_file(path: &Path, text: &str) -> Result<(), InitError> {
     Ok(())
 }
 
+/// Make sure `<root>/.gitattributes` carries [`GITATTRIBUTES_LINE`], creating the file or appending
+/// to it; returns the path when it was written, `None` when the line was already there.
+fn ensure_gitattributes(root: &Path) -> Result<Option<PathBuf>, InitError> {
+    let path = root.join(".gitattributes");
+    let existing = match crunk_spec::read_design_file(&path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(source) => return Err(InitError::Io { path, source }),
+    };
+    if existing.lines().any(|l| l.trim() == GITATTRIBUTES_LINE) {
+        return Ok(None);
+    }
+    let mut text = existing;
+    if !text.is_empty() && !text.ends_with('\n') {
+        text.push('\n');
+    }
+    text.push_str(GITATTRIBUTES_LINE);
+    text.push('\n');
+    write_file(&path, &text)?;
+    Ok(Some(path))
+}
+
 /// Write the scaffold for `preset` into `root`.
 ///
 /// # Errors
@@ -88,6 +114,9 @@ pub fn scaffold(root: &Path, preset: &str, force: bool) -> Result<InitData, Init
     if force || !reset.exists() {
         write_file(&reset, RESET_CSS)?;
         written.push(reset);
+    }
+    if let Some(path) = ensure_gitattributes(root)? {
+        written.push(path);
     }
     let report =
         crunk_tokens::export::write_all(&spec).map_err(|e| InitError::Tokens(e.to_string()))?;

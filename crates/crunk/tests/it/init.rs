@@ -152,3 +152,19 @@ fn raw_scaffold_does_not_trip_craft_rules() {
         );
     }
 }
+
+// frob:tests crates/crunk/src/init/scaffold.rs::ensure_gitattributes
+#[test]
+fn init_pins_baselines_to_lf_and_keeps_existing_attributes() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    std::fs::write(dir.path().join(".gitattributes"), "*.png binary").expect("seed");
+    let (code, out, err) = crunk(dir.path(), &["init"]);
+    assert_eq!(code, 0, "init: {out} {err}");
+    let text = std::fs::read_to_string(dir.path().join(".gitattributes")).expect("read");
+    assert_eq!(text, "*.png binary\ndesign/baselines/** text eol=lf\n");
+
+    let (code, out, err) = crunk(dir.path(), &["init", "--force"]);
+    assert_eq!(code, 0, "reinit: {out} {err}");
+    let again = std::fs::read_to_string(dir.path().join(".gitattributes")).expect("read");
+    assert_eq!(again, text, "the line is not duplicated");
+}

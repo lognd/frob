@@ -541,7 +541,7 @@ impl<'a> Ctx<'a> {
         )?;
         // frob:ticket 01M5EF4AH2KXS5K18WQPAQ4JC0
         let mut screen_tables = raw.screen.unwrap_or_default();
-        let from_files = crate::screen_file::load_screen_files(root);
+        let (from_files, load_problems) = crate::screen_file::load_screen_files(root);
         tracing::debug!(
             count = from_files.len(),
             "merging screen files into screens"
@@ -599,6 +599,7 @@ impl<'a> Ctx<'a> {
             figma,
             game,
             decisions,
+            load_problems,
         })
     }
 }

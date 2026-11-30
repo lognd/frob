@@ -369,6 +369,10 @@ over `crunk_rules::ux`, run by `crunk check` through `crunk_check::design_cycle`
 |--------|------|--------|
 | UX | UX001 | every route of `design/ia/sitemap.toml` has a screen (named by `screen = "id"` or sharing a screen's `entry` route); an unparseable sitemap is Unresolved (`sitemap-invalid`) |
 | UX | UX002 | every state of a `design/flows/*.flow.toml` flow has an outgoing edge; a state named `done`, `end`, `exit`, `complete`, `completed` or `success` ends the flow on purpose; an unparseable flow file is Unresolved (`flow-file-invalid`) |
+| UX | UX003 | every state of a flow is reachable from the flow's first state |
+| UX | UX004 | every `motion` on a flow edge is a duration token within `[tokens] max_duration_ms` with a reduced-motion twin, and every edge targets a declared state; Unresolved (`motion-tokens-missing`) when motion is used but no duration token exists |
+| UX | UX005 | QA artifacts under `design/qa/`: no failed walkthrough step, an owner on every major heuristic finding, evidence on every finding, heuristic coverage of every screen; an unparseable QA file is Unresolved (`qa-file-invalid`) |
 
-The remaining IA and flow checks (screen without route, depth, labels, reachability, error paths)
-exist in `crunk_rules::ux` and are not yet surfaced as rules.
+The remaining checks in `crunk_rules::ux` (screen without route, depth, labels, error paths, branches,
+wire-fidelity brand tokens and research evidence) are not yet surfaced as rules: the first need author
+annotations the flow format does not carry yet and the last needs a clock.

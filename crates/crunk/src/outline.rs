@@ -11,7 +11,8 @@
 //! - A bare id that names nodes of more than one kind is a usage error listing the `kind:id`
 //!   forms; `token:`, `component:`, `screen:` and `flow:` prefixes pick one.
 //! - A token id may be written with or without its leading `--`.
-//! - An unreadable or invalid flow file is skipped with a warning, as the check pipeline does.
+//! - An unreadable or invalid flow or screen file is left out of the outline and listed under
+//!   `problems`, so a missing node is never silent.
 
 // frob:ticket 01M5XCW9WCHSZBR5F29VKYBM25
 
@@ -74,6 +75,18 @@ pub struct OutlineData {
     /// The drilled node in full; absent for the whole outline.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub detail: Option<Value>,
+    /// Design files that were found but not loaded, so their nodes are missing above.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub problems: Vec<OutlineProblem>,
+}
+
+/// A design file left out of the outline.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct OutlineProblem {
+    /// The file, relative to the project root.
+    pub path: String,
+    /// Why it was not loaded.
+    pub message: String,
 }
 
 /// `Outline` flags.
@@ -104,37 +117,48 @@ fn one_line(text: &str) -> String {
     format!("{cut}...")
 }
 
-/// The authored `design/flows/*.flow.toml` files that parse, sorted by path.
-fn load_flows(root: &Path) -> Vec<FlowFile> {
+/// The authored `design/flows/*.flow.toml` files that parse, sorted by path, and a problem for
+/// each one that does not.
+fn load_flows(root: &Path) -> (Vec<FlowFile>, Vec<OutlineProblem>) {
     let dir = root.join(FLOWS_DIR);
-    let Ok(read) = std::fs::read_dir(&dir) else {
-        tracing::debug!(dir = %dir.display(), "no flows directory");
-        return Vec::new();
+    let mut problems = Vec::new();
+    let read = match std::fs::read_dir(&dir) {
+        Ok(read) => read,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            tracing::debug!("no flows directory");
+            return (Vec::new(), problems);
+        }
+        Err(e) => {
+            problems.push(OutlineProblem {
+                path: FLOWS_DIR.to_owned(),
+                message: format!("flows directory unreadable: {e}"),
+            });
+            return (Vec::new(), problems);
+        }
     };
-    let mut paths: Vec<_> = read
+    let mut names: Vec<String> = read
         .filter_map(Result::ok)
-        .map(|e| e.path())
-        .filter(|p| {
-            p.file_name()
-                .is_some_and(|n| n.to_string_lossy().ends_with(FLOW_SUFFIX))
-        })
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .filter(|n| n.ends_with(FLOW_SUFFIX))
         .collect();
-    paths.sort();
-    paths
-        .into_iter()
-        .filter_map(|path| {
-            let text = crunk_spec::read_design_file(&path)
-                .inspect_err(|err| {
-                    tracing::warn!(path = %path.display(), %err, "flow file unreadable; skipped");
-                })
-                .ok()?;
-            parse_flow_file(&text)
-                .inspect_err(|err| {
-                    tracing::warn!(path = %path.display(), %err, "flow file invalid; skipped");
-                })
-                .ok()
-        })
-        .collect()
+    names.sort();
+    let mut flows = Vec::new();
+    for name in names {
+        let rel = format!("{FLOWS_DIR}/{name}");
+        let parsed = crunk_spec::read_design_file(&dir.join(&name))
+            .map_err(|e| format!("flow file unreadable: {e}"))
+            .and_then(|text| {
+                parse_flow_file(&text).map_err(|e| format!("flow file invalid: {e}"))
+            });
+        match parsed {
+            Ok(flow) => flows.push(flow),
+            Err(message) => {
+                tracing::warn!(path = %rel, %message, "flow file skipped");
+                problems.push(OutlineProblem { path: rel, message });
+            }
+        }
+    }
+    (flows, problems)
 }
 
 /// Serialize a node body; a type that cannot serialize is a programmer bug.
@@ -143,7 +167,18 @@ fn detail_of<T: Serialize>(value: &T) -> Value {
 }
 
 /// Every node of the project in outline order: tokens, components, screens, flows.
-fn nodes(spec: &DesignSpec, tokens: &crunk_tokens::TokenSet) -> Vec<Node> {
+fn nodes(
+    spec: &DesignSpec,
+    tokens: &crunk_tokens::TokenSet,
+) -> (Vec<Node>, Vec<OutlineProblem>) {
+    let mut problems: Vec<OutlineProblem> = spec
+        .load_problems
+        .iter()
+        .map(|p| OutlineProblem {
+            path: p.path.clone(),
+            message: p.message.clone(),
+        })
+        .collect();
     let mut out = Vec::new();
     for token in tokens.iter() {
         let value = tokens
@@ -180,14 +215,16 @@ fn nodes(spec: &DesignSpec, tokens: &crunk_tokens::TokenSet) -> Vec<Node> {
             detail: detail_of(screen),
         });
     }
-    for flow in load_flows(&spec.root) {
+    let (flows, flow_problems) = load_flows(&spec.root);
+    problems.extend(flow_problems);
+    for flow in flows {
         let summary = format!("{} node(s), {} edge(s)", flow.nodes.len(), flow.edges.len());
         out.push(Node {
             entry: entry("flow", &flow.name, &summary),
             detail: detail_of(&flow),
         });
     }
-    out
+    (out, problems)
 }
 
 /// An outline entry with a one-line summary.
@@ -253,7 +290,7 @@ impl Command for Outline {
 
     fn run(&self, ctx: &Context) -> Outcome<OutlineData> {
         let loaded = load("outline", ctx)?;
-        let all = nodes(&loaded.spec, &loaded.tokens);
+        let (all, problems) = nodes(&loaded.spec, &loaded.tokens);
         let data = match &self.node {
             None => {
                 tracing::info!(nodes = all.len(), "outline built");
@@ -261,6 +298,7 @@ impl Command for Outline {
                     node: None,
                     entries: all.into_iter().map(|n| n.entry).collect(),
                     detail: None,
+                    problems,
                 }
             }
             Some(wanted) => {
@@ -270,6 +308,7 @@ impl Command for Outline {
                     node: Some(node.entry.id.clone()),
                     entries: vec![node.entry],
                     detail: Some(node.detail),
+                    problems,
                 }
             }
         };
@@ -277,6 +316,11 @@ impl Command for Outline {
             .entries
             .iter()
             .map(|e| format!("{:<9} {}  {}", e.kind, e.id, e.summary))
+            .chain(
+                data.problems
+                    .iter()
+                    .map(|p| format!("not loaded {}: {}", p.path, p.message)),
+            )
             .collect();
         Ok(Payload::new(data).with_rendered(lines))
     }

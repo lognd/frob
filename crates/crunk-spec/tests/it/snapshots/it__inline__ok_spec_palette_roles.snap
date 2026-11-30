@@ -121,5 +121,6 @@ Ok(
         figma: None,
         game: None,
         decisions: {},
+        load_problems: [],
     },
 )

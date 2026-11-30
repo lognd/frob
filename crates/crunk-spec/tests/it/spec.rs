@@ -1229,4 +1229,21 @@ fn screen_file_is_merged_into_spec_screens() {
     let spec = load_spec(dir.path()).unwrap();
     assert!(spec.screens.contains_key("zeta"));
     assert_eq!(spec.screens["zeta"].entry, "/z");
+    // The invalid file is not silently dropped: it is recorded on the spec.
+    assert_eq!(spec.load_problems.len(), 1);
+    assert_eq!(spec.load_problems[0].path, "design/screens/bad.screen.toml");
+    assert!(spec.load_problems[0].message.contains("invalid"));
+}
+
+// frob:tests crates/crunk-spec/src/screen_file.rs::load_screen_files
+#[test]
+fn unreadable_screen_file_is_recorded_not_skipped() {
+    let dir = tempfile::tempdir().unwrap();
+    let screens = dir.path().join("design/screens");
+    std::fs::create_dir_all(&screens).unwrap();
+    std::fs::write(screens.join("bin.screen.toml"), [0xff_u8, 0xfe, 0x00]).unwrap();
+    let (loaded, problems) = crunk_spec::load_screen_files(dir.path());
+    assert!(loaded.is_empty());
+    assert_eq!(problems.len(), 1);
+    assert!(problems[0].message.contains("unreadable"), "{problems:?}");
 }

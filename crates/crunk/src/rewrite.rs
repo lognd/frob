@@ -397,6 +397,23 @@ fn rollback_one(done: &Change, write: &impl Fn(&Path, &[u8]) -> io::Result<()>) 
     }
 }
 
+/// Refuse a write when the file no longer holds the text the plan was built from, so an edit made
+/// between planning and writing (an editor autosave, `crunk serve`) is never overwritten.
+fn check_unchanged(change: &Change) -> io::Result<()> {
+    let now = match std::fs::read(&change.path) {
+        Ok(bytes) => Some(bytes),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => None,
+        Err(e) => return Err(e),
+    };
+    if now.as_deref() == change.before.as_ref().map(String::as_bytes) {
+        Ok(())
+    } else {
+        Err(io::Error::other(
+            "the file changed since the plan was made; rerun the command",
+        ))
+    }
+}
+
 /// Write every change through `write`; if one fails, put every earlier file back and report it.
 ///
 /// # Errors
@@ -407,7 +424,8 @@ pub fn commit(
     write: impl Fn(&Path, &[u8]) -> io::Result<()>,
 ) -> Result<(), CommitError> {
     for (i, change) in changes.iter().enumerate() {
-        if let Err(source) = write(&change.path, change.after.as_bytes()) {
+        let result = check_unchanged(change).and_then(|()| write(&change.path, change.after.as_bytes()));
+        if let Err(source) = result {
             tracing::warn!(path = %change.path.to_string_lossy(), error = %source, "write failed; rolling back");
             let mut restored = 0;
             for done in changes[..i].iter().rev() {
@@ -438,26 +456,31 @@ pub fn commit_atomic(changes: &[Change]) -> Result<(), CommitError> {
 }
 
 /// Every file that may hold references: (path, lang), sorted, generated outputs excluded.
+///
+/// Files are classified by extension while the tree is walked, so only candidates are kept.
 #[must_use]
 pub fn source_files(
     root: &Path,
     spec: &DesignSpec,
     generated: &[Rendered],
 ) -> Vec<(PathBuf, Lang)> {
-    let mut all = Vec::new();
-    walk(root, &mut all);
-    all.sort();
     let css_root = root.join(&spec.project.css_root);
+    let script_exts = glob_extensions(&spec.jsx.globs);
     let mut out = Vec::new();
-    for path in all {
-        if generated.iter().any(|g| g.path == path) {
-            continue;
-        }
-        let rel = relative(root, &path).replace('\\', "/");
+    walk(root, 0, &mut |path| {
         let ext = path
             .extension()
             .and_then(|e| e.to_str())
             .unwrap_or_default();
+        let wanted = CSS_EXTS.contains(&ext)
+            || ext == "toml"
+            || script_exts
+                .as_ref()
+                .is_none_or(|exts| exts.iter().any(|e| e == ext));
+        if !wanted || generated.iter().any(|g| g.path == path) {
+            return;
+        }
+        let rel = relative(root, &path).replace('\\', "/");
         let lang = if path.starts_with(&css_root) && CSS_EXTS.contains(&ext) {
             Lang::Css
         } else if spec
@@ -470,15 +493,36 @@ pub fn source_files(
         } else if ext == "toml" && rel.starts_with("design/") {
             Lang::Toml
         } else {
-            continue;
+            return;
         };
         out.push((path, lang));
-    }
+    });
+    out.sort_by(|a, b| a.0.cmp(&b.0));
     out
 }
 
-/// Collect regular files under `dir`, skipping hidden and noise directories.
-fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
+/// The plain file extensions the globs end in, or `None` when one glob names no fixed extension
+/// (so every file must be considered).
+fn glob_extensions(globs: &[String]) -> Option<Vec<String>> {
+    globs
+        .iter()
+        .map(|g| {
+            let tail = g.rsplit('/').next().unwrap_or(g);
+            let (_, ext) = tail.rsplit_once('.')?;
+            (!ext.is_empty() && ext.chars().all(|c| c.is_ascii_alphanumeric())).then(|| ext.to_owned())
+        })
+        .collect()
+}
+
+/// The deepest directory nesting [`walk`] descends into.
+const MAX_WALK_DEPTH: usize = 64;
+
+/// Call `keep` for every regular file under `dir`, skipping hidden and noise directories.
+fn walk(dir: &Path, depth: usize, keep: &mut impl FnMut(PathBuf)) {
+    if depth > MAX_WALK_DEPTH {
+        tracing::warn!(dir = %dir.to_string_lossy(), "directory nesting too deep; not scanned");
+        return;
+    }
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };
@@ -491,10 +535,10 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
         };
         if kind.is_dir() {
             if !name.starts_with('.') && !NOISE_DIRS.contains(&name.as_ref()) {
-                walk(&path, out);
+                walk(&path, depth + 1, keep);
             }
         } else if kind.is_file() {
-            out.push(path);
+            keep(path);
         }
     }
 }
@@ -599,6 +643,55 @@ mod tests {
         assert_eq!(err.restored, 1);
         assert_eq!(std::fs::read_to_string(&a).unwrap(), "old-a");
         assert_eq!(std::fs::read_to_string(&b).unwrap(), "old-b");
+    }
+
+    // frob:tests crates/crunk/src/rewrite.rs::commit
+    #[test]
+    fn commit_refuses_a_file_edited_after_the_plan_and_rolls_back() {
+        let dir = tempfile::tempdir().unwrap();
+        let a = dir.path().join("a.txt");
+        let b = dir.path().join("b.txt");
+        std::fs::write(&a, "old-a").unwrap();
+        std::fs::write(&b, "old-b").unwrap();
+        let change = |path: &PathBuf, after: &str| Change {
+            path: path.clone(),
+            before: Some(std::fs::read_to_string(path).unwrap()),
+            after: after.into(),
+            kind: "reference",
+            replacements: 1,
+        };
+        let changes = vec![change(&a, "new-a"), change(&b, "new-b")];
+        std::fs::write(&b, "edited-meanwhile").unwrap();
+        let err = commit_atomic(&changes).unwrap_err();
+        assert_eq!(err.path, b);
+        assert_eq!(err.restored, 1);
+        assert_eq!(std::fs::read_to_string(&a).unwrap(), "old-a");
+        assert_eq!(std::fs::read_to_string(&b).unwrap(), "edited-meanwhile");
+    }
+
+    // frob:tests crates/crunk/src/rewrite.rs::glob_extensions
+    #[test]
+    fn glob_extensions_names_fixed_extensions_only() {
+        let g = |s: &[&str]| s.iter().map(|x| (*x).to_owned()).collect::<Vec<_>>();
+        assert_eq!(
+            glob_extensions(&g(&["src/**/*.tsx", "a/*.js"])),
+            Some(vec!["tsx".to_owned(), "js".to_owned()])
+        );
+        assert_eq!(glob_extensions(&g(&["src/**/*.{ts,tsx}"])), None);
+        assert_eq!(glob_extensions(&g(&["src/**/*"])), None);
+    }
+
+    // frob:tests crates/crunk/src/rewrite.rs::walk
+    #[test]
+    fn walk_hands_over_files_and_skips_hidden_directories() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("a/.hidden")).unwrap();
+        std::fs::write(dir.path().join("a/x.css"), "").unwrap();
+        std::fs::write(dir.path().join("a/.hidden/y.css"), "").unwrap();
+        let mut seen = Vec::new();
+        walk(dir.path(), 0, &mut |p| seen.push(p));
+        assert_eq!(seen.len(), 1);
+        assert!(seen[0].ends_with("x.css"));
     }
 
     // frob:tests crates/crunk/src/rewrite.rs::scan

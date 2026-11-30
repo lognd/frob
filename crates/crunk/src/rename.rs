@@ -538,9 +538,11 @@ fn html_files(root: &Path, scanned: &[(PathBuf, Lang)]) -> Vec<(PathBuf, Lang)> 
     let mut found = Vec::new();
     collect_html(&root.join("design"), &mut found);
     found.sort();
+    let seen: std::collections::HashSet<&PathBuf> = scanned.iter().map(|(s, _)| s).collect();
     found
-        .into_iter()
-        .filter(|p| !scanned.iter().any(|(s, _)| s == p))
+        .iter()
+        .filter(|p| !seen.contains(p))
+        .cloned()
         .map(|p| (p, Lang::Script))
         .collect()
 }
