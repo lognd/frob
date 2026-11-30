@@ -1,0 +1,44 @@
+kind = "evidence"
+accepts = [2]
+captured_at = "2026-11-30T10:01:22Z"
+digest = "5de283441702bf0cb02afe2b5286316fbd783a70818e488b8fa945d34c672ee4"
+exit_code = 0
+head = "ad2f4b35597b1a908d3ab7cd82f760dfa6bac6e5"
+inline = '''
+   Compiling gob-exec v0.532.0 (<worktree>\crates\gob-exec)
+   Compiling gob-check v0.532.0 (<worktree>\crates\gob-check)
+   Compiling gob-cli v0.532.0 (<worktree>\crates\gob-cli)
+   Compiling gob-git v0.532.0 (<worktree>\crates\gob-git)
+   Compiling crunk-gallery v0.532.0 (<worktree>\crates\crunk-gallery)
+   Compiling gob-trust v0.532.0 (<worktree>\crates\gob-trust)
+   Compiling gob-cache v0.532.0 (<worktree>\crates\gob-cache)
+   Compiling gob-symbols v0.532.0 (<worktree>\crates\gob-symbols)
+   Compiling crunk-scene v0.532.0 (<worktree>\crates\crunk-scene)
+   Compiling crunk-tailwind v0.532.0 (<worktree>\crates\crunk-tailwind)
+   Compiling gob-plan v0.532.0 (<worktree>\crates\gob-plan)
+   Compiling gob-directives v0.532.0 (<worktree>\crates\gob-directives)
+   Compiling gob-frameworks v0.532.0 (<worktree>\crates\gob-frameworks)
+   Compiling crunk-layout v0.532.0 (<worktree>\crates\crunk-layout)
+   Compiling crunk-tokens v0.532.0 (<worktree>\crates\crunk-tokens)
+   Compiling crunk-ingest v0.532.0 (<worktree>\crates\crunk-ingest)
+   Compiling crunk-rules v0.532.0 (<worktree>\crates\crunk-rules)
+   Compiling gob-packs v0.532.0 (<worktree>\crates\gob-packs)
+   Compiling crunk-check v0.532.0 (<worktree>\crates\crunk-check)
+    Finished `test` profile [unoptimized] target(s) in 27.46s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID ccc84346-c3ed-427f-9602-4527293c5739 with nextest profile: default
+    Starting 1 test across 2 binaries (97 tests skipped)
+        PASS [   0.011s] crunk-check review::tests::an_unreadable_file_digests_as_a_marker_not_as_empty
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.012s] 1 test run: 1 passed, 97 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p crunk-check -E test(an_unreadable_file_digests_as_a_marker_not_as_empty)"
+size = 1796
+status = "measured"
+test_count = 1
+tests_digest = "eff7fda75f4fea5c3018763dea0a05654e2014ad96a8663ccd310fda56b1e03a"
+at = "2026-11-30T10:01:22Z"
+actor = "lognd"
+rev = 1

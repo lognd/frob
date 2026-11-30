@@ -7,7 +7,7 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-11-30T06:09:55Z"
-updated = "2026-11-30T10:01:01Z"
+updated = "2026-11-30T10:01:22Z"
 scope = ["crates/crunk*/**"]
 
 [[acceptance]]
@@ -16,5 +16,5 @@ bound = true
 
 [[acceptance]]
 text = "The review digest marks an unreadable file with a marker rather than digesting it as empty"
-bound = false
+bound = true
 +++
