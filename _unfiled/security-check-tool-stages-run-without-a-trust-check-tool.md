@@ -2,12 +2,13 @@
 id = "01M8M95B0EWH1C2EHWYJVDGC9S"
 title = "Security: [[check.tool]] stages run without a trust check (tool_trust None)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "high"
 points = 5
 reporter = "lognd"
 created = "2026-11-29T18:30:30Z"
-updated = "2026-11-30T06:26:43Z"
+updated = "2026-11-30T06:27:54Z"
 labels = ["no-story"]
 
 [[acceptance]]
