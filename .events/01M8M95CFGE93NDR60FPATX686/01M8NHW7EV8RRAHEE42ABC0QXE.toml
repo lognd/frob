@@ -1,0 +1,26 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T06:22:00Z"
+digest = "bbe3119995ccb4f7e72c6d9a7e288768e681c00e38a6d2b086a1381c749fb874"
+exit_code = 0
+head = "d59cec81b9c2673b221cf4dfe3d670c07afb8de0"
+inline = '''
+   Compiling gob-fs v0.532.0 (<worktree>\crates\gob-fs)
+    Finished `test` profile [unoptimized] target(s) in 1.60s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 7481178c-e261-4e64-ac33-cd0fa23f13ce with nextest profile: default
+    Starting 1 test across 2 binaries (16 tests skipped)
+        PASS [   0.012s] gob-fs realdir::tests::a_plain_directory_is_real_and_a_file_is_not
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.013s] 1 test run: 1 passed, 16 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p gob-fs -E test(a_plain_directory_is_real_and_a_file_is_not)|test(a_junction_to_the_parent_is_not_a_real_directory)"
+size = 601
+status = "measured"
+test_count = 1
+tests_digest = "13a6af40ca8d1c8f1ac14153ffc8eb807b2800e5e6ab156f667feacc02494b33"
+at = "2026-11-30T06:22:00Z"
+actor = "lognd"
+rev = 1
