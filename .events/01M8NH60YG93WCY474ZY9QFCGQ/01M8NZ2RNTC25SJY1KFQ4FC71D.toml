@@ -1,0 +1,47 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T10:12:15Z"
+digest = "22fc7a12f4bd1c29840b32eb4af97b41abb963cb854262711c20d7edbcc94329"
+exit_code = 0
+head = "1d8437587db7b655cfa45f138badd5c410146425"
+inline = '''
+   Compiling schemars v1.2.2
+   Compiling tracing-subscriber v0.3.23
+   Compiling gob-serve v0.532.0 (<worktree>\crates\gob-serve)
+   Compiling crunk-values v0.532.0 (<worktree>\crates\crunk-values)
+   Compiling taffy v0.15.0
+   Compiling gob-ir v0.532.0 (<worktree>\crates\gob-ir)
+   Compiling gob-time v0.532.0 (<worktree>\crates\gob-time)
+   Compiling gob-log v0.532.0 (<worktree>\crates\gob-log)
+   Compiling gob-exec v0.532.0 (<worktree>\crates\gob-exec)
+   Compiling gob-git v0.532.0 (<worktree>\crates\gob-git)
+   Compiling gob-rules v0.532.0 (<worktree>\crates\gob-rules)
+   Compiling gob-config v0.532.0 (<worktree>\crates\gob-config)
+   Compiling gob-diagnostics v0.532.0 (<worktree>\crates\gob-diagnostics)
+   Compiling gob-cli v0.532.0 (<worktree>\crates\gob-cli)
+   Compiling crunk-spec v0.532.0 (<worktree>\crates\crunk-spec)
+   Compiling gob-trust v0.532.0 (<worktree>\crates\gob-trust)
+   Compiling gob-cache v0.532.0 (<worktree>\crates\gob-cache)
+   Compiling gob-symbols v0.532.0 (<worktree>\crates\gob-symbols)
+   Compiling crunk-scene v0.532.0 (<worktree>\crates\crunk-scene)
+   Compiling crunk-tailwind v0.532.0 (<worktree>\crates\crunk-tailwind)
+   Compiling gob-directives v0.532.0 (<worktree>\crates\gob-directives)
+   Compiling crunk-ingest v0.532.0 (<worktree>\crates\crunk-ingest)
+    Finished `test` profile [unoptimized] target(s) in 31.76s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 050d2c41-e64b-4490-adeb-ff8ff7ae2b41 with nextest profile: default
+    Starting 1 test across 2 binaries (108 tests skipped)
+        PASS [   0.020s] crunk-ingest glob::tests::a_hostile_pattern_matches_in_linear_time
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.020s] 1 test run: 1 passed, 108 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p crunk-ingest -E test(a_hostile_pattern_matches_in_linear_time)"
+size = 1856
+status = "measured"
+test_count = 1
+tests_digest = "5105df6cc6a2cf788736320d28a17656ae9c086395f728c8abd7583d128399b2"
+at = "2026-11-30T10:12:15Z"
+actor = "lognd"
+rev = 1
