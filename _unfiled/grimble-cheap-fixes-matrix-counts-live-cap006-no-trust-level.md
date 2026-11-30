@@ -7,7 +7,7 @@ priority = "high"
 points = 2
 reporter = "lognd"
 created = "2026-11-30T06:10:20Z"
-updated = "2026-11-30T10:04:46Z"
+updated = "2026-11-30T10:04:53Z"
 
 [[acceptance]]
 text = "An expired or other-profile grant is dropped from the example model cells"
@@ -19,5 +19,5 @@ bound = true
 
 [[acceptance]]
 text = "The matrix summary skips an expired grant"
-bound = false
+bound = true
 +++

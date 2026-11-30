@@ -1,0 +1,26 @@
+kind = "evidence"
+accepts = [3]
+captured_at = "2026-11-30T10:04:53Z"
+digest = "84d854aca2c2958e6094953d32943633b4382c297fce201c7991c494666a7747"
+exit_code = 0
+head = "ad2f4b35597b1a908d3ab7cd82f760dfa6bac6e5"
+inline = '''
+   Compiling grimble-bind v0.532.0 (<worktree>\crates\grimble-bind)
+    Finished `test` profile [unoptimized] target(s) in 6.43s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 65bed2b4-a4f2-431f-91f1-f5f4e0b689ca with nextest profile: default
+    Starting 1 test across 2 binaries (419 tests skipped)
+        PASS [   0.077s] grimble-bind caps::cell_tests::the_matrix_summary_skips_an_expired_grant
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.078s] 1 test run: 1 passed, 419 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p grimble-bind -E test(the_matrix_summary_skips_an_expired_grant)"
+size = 621
+status = "measured"
+test_count = 1
+tests_digest = "f76623c89faf5a2ae9647fd27e01de491b45c8616cdb1f3ec6c2e650e7d80f75"
+at = "2026-11-30T10:04:53Z"
+actor = "lognd"
+rev = 1
