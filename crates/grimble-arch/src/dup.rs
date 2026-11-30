@@ -27,8 +27,8 @@ use crate::dup_index::{DupIndex, IndexError, RUNGS, Windows};
 use crate::dup_lex::{Kind, Tok, tokens};
 use crate::{DUP, DUP_INDEX, DUP_RENAMED, Verdict};
 
-/// Tokens over the whole walk beyond which the pass is skipped, so a huge repo cannot stall a check.
-const MAX_TOTAL_TOKENS: usize = 2_000_000;
+/// Tokens over the whole walk beyond which the pass reports itself unresolved (never silently skipped), so a huge repo cannot stall a check.
+const MAX_TOTAL_TOKENS: usize = 8_000_000;
 /// Sites listed in a message before it says "and N more".
 const LISTED_SITES: usize = 12;
 /// Adapter language tags whose files are lexed.
