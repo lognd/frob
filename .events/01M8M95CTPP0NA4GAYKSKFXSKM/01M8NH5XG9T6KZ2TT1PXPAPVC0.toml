@@ -1,0 +1,33 @@
+kind = "evidence"
+captured_at = "2026-11-30T06:09:44Z"
+digest = "d0b3b0d4e0e0a8128c2a1437d7b90cb506a08a11a7c3924ce65c4d1ad833d00e"
+exit_code = 0
+head = "c82e5e6e266526f2acdf310f62b4f44eb0a7f501"
+inline = '''
+   Compiling windows-sys v0.61.2
+   Compiling serde_json v1.0.151
+   Compiling syn v2.0.119
+   Compiling tempfile v3.27.0
+   Compiling rusty-fork v0.3.1
+   Compiling proptest v1.11.0
+   Compiling tracing-attributes v0.1.31
+   Compiling tracing v0.1.44
+   Compiling gob-path v0.532.0 (<worktree>\crates\gob-path)
+    Finished `test` profile [unoptimized] target(s) in 6.70s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 16a29a91-0986-47b7-8bab-e68f96cca365 with nextest profile: default
+    Starting 1 test across 2 binaries (14 tests skipped)
+        PASS [   0.010s] gob-path shown::expand_tests::expand_home_inverts_shown_and_passes_verbatim_through
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.011s] 1 test run: 1 passed, 14 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p gob-path -E test(expand_home_inverts_shown)"
+size = 874
+status = "measured"
+test_count = 1
+tests_digest = "c2bba9c94d393b0a4fb9133646a9e476dbeb54ec1c10c45310599635ebc6ca5f"
+at = "2026-11-30T06:09:44Z"
+actor = "lognd"
+rev = 1
