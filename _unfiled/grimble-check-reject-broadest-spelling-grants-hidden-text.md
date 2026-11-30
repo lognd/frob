@@ -7,8 +7,12 @@ priority = "high"
 points = 2
 reporter = "lognd"
 created = "2026-11-30T00:57:41Z"
-updated = "2026-11-30T01:59:20Z"
+updated = "2026-11-30T06:37:47Z"
 labels = ["no-story"]
+
+[[acceptance]]
+text = "Given a grouping atom, hostless network grant, open host without expiry, misspelt ceiling, over-broad host wildcard or hidden text when grimble check runs then each is an error"
+bound = false
 +++
 
 Hardening of the grimble surface found by audit 16. No story: internal security hardening with no user-facing feature.
