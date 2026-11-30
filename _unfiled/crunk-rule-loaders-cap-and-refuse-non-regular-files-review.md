@@ -4,8 +4,9 @@ title = "crunk: rule loaders cap and refuse non-regular files, review walk no lo
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-11-30T06:09:55Z"
-updated = "2026-11-30T06:09:55Z"
+updated = "2026-11-30T07:28:11Z"
 scope = ["crates/crunk*/**"]
 +++
