@@ -7,12 +7,12 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T21:46:06Z"
-updated = "2026-11-29T21:46:06Z"
+updated = "2026-11-30T06:30:09Z"
 labels = ["no-story", "crunk"]
 
 [[acceptance]]
 text = "Solver default box-sizing is border-box; explicit content-box still honoured"
-bound = false
+bound = true
 
 [[acceptance]]
 text = "Browser engine boxes and render apply the same border-box default"
