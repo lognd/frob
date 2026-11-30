@@ -38,7 +38,14 @@ fn engine(e: &taffy::TaffyError) -> SolveError {
 
 /// Build the tree from non-hidden nodes; a text element with children gets a synthetic text child.
 pub(crate) fn build(prep: &[Prepared]) -> Result<Built, SolveError> {
-    let has_children = |i: usize| prep.iter().any(|p| !p.hidden && p.parent == Some(i));
+    // one pass, not a scan of every node per node
+    let mut parents = vec![false; prep.len()];
+    for q in prep.iter().filter(|p| !p.hidden).filter_map(|p| p.parent) {
+        if let Some(flag) = parents.get_mut(q) {
+            *flag = true;
+        }
+    }
+    let has_children = |i: usize| parents.get(i).copied().unwrap_or(false);
     let mut tree: TaffyTree<TextCtx> = TaffyTree::new();
     tree.disable_rounding();
     let mut entries: Vec<Entry> = Vec::new();
