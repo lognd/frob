@@ -1,0 +1,26 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T06:34:45Z"
+digest = "6546136cd168ae269f1d0dee327f794e31ecc0c48dbdfa3335b20d53d2f8807e"
+exit_code = 0
+head = "d59cec81b9c2673b221cf4dfe3d670c07afb8de0"
+inline = '''
+   Compiling crunk v0.532.0 (<worktree>\crates\crunk)
+    Finished `test` profile [unoptimized] target(s) in 9.70s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 49e9e61e-c531-4d61-a4ad-dbc42a37f4a8 with nextest profile: default
+    Starting 1 test across 5 binaries (351 tests skipped)
+        PASS [   0.016s] crunk::it edit::edit_refuses_a_directory_link_that_leaves_the_project_without_echoing_the_file
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.017s] 1 test run: 1 passed, 351 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p crunk -E test(edit_refuses_a_directory_link_that_leaves_the_project_without_echoing_the_file)"
+size = 629
+status = "measured"
+test_count = 1
+tests_digest = "6a1a2eedbdedaa7cd24b31f900a4ca586e1817982f56c2a7290e388701711b10"
+at = "2026-11-30T06:34:45Z"
+actor = "lognd"
+rev = 1
