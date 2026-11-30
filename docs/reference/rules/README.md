@@ -137,7 +137,7 @@
 
 | Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |
 |---|---|---|---|---|---|---|
-| [CONTRAST001](CONTRAST001.md) | role-contrast-below-floor | error | manual | P+ | false | Every `[scales] |
+| [CONTRAST001](CONTRAST001.md) | role-contrast-below-floor | error | manual | P+ | false | Every `[palette.roles]` pair must meet its contrast floor. |
 
 ## COV
 
