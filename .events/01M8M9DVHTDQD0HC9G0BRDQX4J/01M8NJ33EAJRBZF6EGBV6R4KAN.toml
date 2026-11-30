@@ -1,0 +1,26 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T06:25:43Z"
+digest = "b6e2cb8c623bc507d131b14bb65bc7ec877267438acc431ef9fcb5a83cd04bc1"
+exit_code = 0
+head = "d59cec81b9c2673b221cf4dfe3d670c07afb8de0"
+inline = '''
+   Compiling gob-product v0.532.0 (<worktree>\crates\gob-product)
+    Finished `test` profile [unoptimized] target(s) in 3.14s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 9132a092-f700-450b-ae41-de6e81455c06 with nextest profile: default
+    Starting 1 test across 2 binaries (15 tests skipped)
+        PASS [   0.124s] gob-product big_stack_tests::a_recursion_far_deeper_than_a_default_stack_survives
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.124s] 1 test run: 1 passed, 15 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p gob-product -E test(a_recursion_far_deeper_than_a_default_stack_survives)"
+size = 626
+status = "measured"
+test_count = 1
+tests_digest = "8ce38a38b7519d041181cc5dcc9db1968c8c09e803989264439dadbedc0a6038"
+at = "2026-11-30T06:25:43Z"
+actor = "lognd"
+rev = 1
