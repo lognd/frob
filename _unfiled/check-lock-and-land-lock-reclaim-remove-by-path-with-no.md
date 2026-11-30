@@ -2,12 +2,13 @@
 id = "01M8NH6JFJKK0WCQ7D0M6PDBFT"
 title = "check lock and land lock reclaim remove by path with no identity re-check"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-11-30T06:10:13Z"
-updated = "2026-11-30T10:09:57Z"
+updated = "2026-11-30T10:15:33Z"
 
 [[acceptance]]
 text = "A stale-lock reclaim in check and in land keeps a live lock that replaced the stale record"
