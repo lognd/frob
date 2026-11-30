@@ -2,12 +2,13 @@
 id = "01M8MRTCNNMQX8XJKW2JPWCPHW"
 title = "grimble: defer and hotfix of CAP001/CAP002 bypass owner, horizon and the repeated-key and kind-test checks"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "high"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T23:04:08Z"
-updated = "2026-11-30T09:55:39Z"
+updated = "2026-11-30T09:57:12Z"
 labels = ["no-story"]
 
 [[acceptance]]
