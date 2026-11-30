@@ -53,7 +53,9 @@ fn missing_and_malformed_workflows_do_not_crash() {
     assert!(!found.iter().any(|r| r.starts_with("CI0")), "{found:?}");
     write(dir.path(), ".github/workflows/bad.yml", "on: [\n  : : :\n");
     let found = run_ids(dir.path());
-    assert!(found.iter().any(|r| r == "CI002"), "{found:?}");
+    // Reported under CI014, so excepting the permissions rule (CI002) cannot hide it.
+    assert!(found.iter().any(|r| r == "CI014"), "{found:?}");
+    assert!(!found.iter().any(|r| r == "CI002"), "{found:?}");
 }
 
 /// A workflow granting `write-all` is reported as CI003 exactly once by the check run.

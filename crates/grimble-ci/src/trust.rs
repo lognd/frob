@@ -12,6 +12,9 @@
 //! - is Unresolved when the ref is an expression or variable that is neither a head nor a base
 //!   context, or when an `if:` guards the step on `head.repo.fork` or `ref_protected` (a condition
 //!   this scan does not evaluate);
+//! - reads through `sudo`, `env`, `timeout`, `nohup`, `xargs` and similar wrappers, `bash -c '..'`,
+//!   `cargo run -p frob -- ..` and `frob.exe` / `.\frob` spellings, and is Unresolved when a heredoc
+//!   never closes; it does not follow a script file (`./ci.sh`) or an alias;
 //! - skips `check --skip-tools` (no tool runs, so there is nothing to trust) and every workflow
 //!   that is not triggered by a privileged event; a literal ref is taken as protected, because the
 //!   workflow text cannot show branch protection.
@@ -22,7 +25,7 @@ use gob_rules::{Severity, UnresolvedReason};
 use grimble_verdict::Verdict;
 
 use crate::finding::fire;
-use crate::supply::{HEAD_MARKERS, PRIVILEGED_TRIGGERS};
+use crate::supply::{PRIVILEGED_TRIGGERS, names_head};
 use crate::verbs::{Call, calls};
 use crate::workflow::{Workflow, key, run_of, scalar};
 
@@ -75,33 +78,39 @@ fn classify(value: &str) -> RefKind {
     }
     let lower = value.to_ascii_lowercase();
     if value.contains('$') {
-        return if HEAD_MARKERS.iter().any(|m| lower.contains(m)) {
+        return if names_head(value) || lower.contains("github_head_ref") {
             RefKind::Head
-        } else if BASE_MARKERS.iter().any(|m| lower.contains(m)) {
+        } else if BASE_MARKERS.iter().any(|m| lower.contains(m))
+            || lower.contains("github_base_ref")
+        {
             RefKind::Protected
         } else {
             RefKind::Unknown
         };
     }
-    if HEAD_REFS.contains(&value) || lower.contains("refs/pull/") || lower.starts_with("pull/") {
+    // `HEAD~1`, `HEAD^` and `@` still name the checked-out head.
+    let stem = value.split(['~', '^']).next().unwrap_or(value);
+    let is_head_ref = stem == "@" || HEAD_REFS.iter().any(|h| h.eq_ignore_ascii_case(stem));
+    if is_head_ref || lower.contains("refs/pull/") || lower.starts_with("pull/") {
         RefKind::Head
     } else {
         RefKind::Protected
     }
 }
 
-/// The value of `--trust-from` in `args` (`--trust-from X` or `--trust-from=X`), `Some("")` when it has none.
-fn trust_from(args: &[String]) -> Option<String> {
+/// Every value of `--trust-from` in `args` (`--trust-from X` or `--trust-from=X`), `""` for one
+/// that has none.
+fn trust_froms(args: &[String]) -> Vec<String> {
+    let mut found = Vec::new();
     let mut it = args.iter();
     while let Some(a) = it.next() {
         if a == "--trust-from" {
-            return Some(it.next().cloned().unwrap_or_default());
-        }
-        if let Some(v) = a.strip_prefix("--trust-from=") {
-            return Some(v.to_owned());
+            found.push(it.next().cloned().unwrap_or_default());
+        } else if let Some(v) = a.strip_prefix("--trust-from=") {
+            found.push(v.to_owned());
         }
     }
-    None
+    found
 }
 
 /// Judge one invocation; `guarded` is true when an `if:` gates its step or job on the PR origin.
@@ -132,7 +141,17 @@ fn judge(call: &Call, guarded: bool) -> Trust {
             flag,
         );
     }
-    match trust_from(&call.args) {
+    let values = trust_froms(&call.args);
+    // The worst value decides: any head ref, else any ref this scan cannot resolve.
+    let worst = values
+        .iter()
+        .max_by_key(|v| match classify(v) {
+            RefKind::Protected => 0,
+            RefKind::Unknown => 1,
+            RefKind::Head => 2,
+        })
+        .cloned();
+    match worst {
         Some(value) => match classify(&value) {
             RefKind::Protected => Trust::Fine,
             RefKind::Head => Trust::Bad(
@@ -186,7 +205,18 @@ pub(crate) fn check(wf: &Workflow<'_>, out: &mut Vec<Verdict>) {
                 continue;
             };
             let guarded = has_guard(step) || has_guard(job.value);
-            for call in calls(script, &PROGRAMS) {
+            let (found, open_heredoc) = calls(script, &PROGRAMS);
+            if open_heredoc {
+                let site = (wf.path, wf.within_job(job.id, "<<"));
+                out.push(Verdict::unresolved(
+                    CI016,
+                    UnresolvedReason::ParseFailed,
+                    site,
+                    "a heredoc in this `run:` script never closes, so CI016 did not read the lines after it".to_owned(),
+                    format!("{}:{}:{idx}:open-heredoc", wf.path, job.id),
+                ));
+            }
+            for call in found {
                 let anchor = format!("{}:{}:{idx}:{}", wf.path, job.id, call.name());
                 match judge(&call, guarded) {
                     Trust::Fine => {}

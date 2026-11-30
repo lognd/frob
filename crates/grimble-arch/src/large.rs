@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use gob_rules::Severity;
+use gob_rules::{Severity, UnresolvedReason};
 use gob_symbols::{SymbolGraph, SymbolKind};
 
 use crate::{LARGE, Verdict};
@@ -38,7 +38,14 @@ pub(crate) fn check(
     let mut measured = 0;
     for (path, recs) in by_file {
         let Some(text) = read(path) else {
-            tracing::warn!(path, "LARGE001 skipped an unreadable file");
+            tracing::warn!(path, "LARGE001 could not read a file; it is Unresolved");
+            findings.push(Verdict::unresolved(
+                LARGE,
+                UnresolvedReason::ParseFailed,
+                (path, (0, 0)),
+                format!("LARGE001 did not measure the units of {path}: the file could not be read"),
+                format!("{path}:unreadable"),
+            ));
             continue;
         };
         for rec in recs {
@@ -48,6 +55,16 @@ pub(crate) fn check(
             );
             let Some(body) = text.as_bytes().get(start..end) else {
                 tracing::warn!(path, start, end, "LARGE001 span is outside the file text");
+                findings.push(Verdict::unresolved(
+                    LARGE,
+                    UnresolvedReason::ParseFailed,
+                    (path, (0, 0)),
+                    format!(
+                        "LARGE001 did not measure `{}`: its span lies outside the text of {path}",
+                        rec.symref
+                    ),
+                    format!("{}:span", rec.symref),
+                ));
                 continue;
             };
             measured += 1;

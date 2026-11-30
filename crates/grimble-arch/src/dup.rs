@@ -20,7 +20,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use gob_rules::Severity;
+use gob_rules::{Severity, UnresolvedReason};
 use gob_symbols::SymbolGraph;
 
 use crate::dup_index::{DupIndex, IndexError, RUNGS, Windows};
@@ -275,34 +275,68 @@ pub(crate) fn check(
         }
     }
     let mut texts: Vec<(&str, bool, String)> = Vec::new();
+    let mut unreadable: Vec<Verdict> = Vec::new();
     for (path, hash_style) in paths {
         if let Some(text) = read(path) {
             texts.push((path, hash_style, text));
         } else {
-            tracing::warn!(path, "DUP001 skipped an unreadable file");
+            tracing::warn!(path, "DUP001 could not read a file; it is Unresolved");
+            unreadable.push(Verdict::unresolved(
+                DUP,
+                UnresolvedReason::ParseFailed,
+                (path, (0, 0)),
+                format!("DUP001 did not examine {path}: the file could not be read"),
+                format!("{path}:unreadable"),
+            ));
         }
     }
+    let (mut findings, examined) =
+        check_texts(&texts, min_tokens, min_occurrences, index, MAX_TOTAL_TOKENS);
+    findings.extend(unreadable);
+    (findings, examined)
+}
+
+/// [`check`] over files already read; `max_tokens` bounds the whole walk.
+fn check_texts(
+    texts: &[(&str, bool, String)],
+    min_tokens: usize,
+    min_occurrences: usize,
+    index: Option<&Path>,
+    max_tokens: usize,
+) -> (Vec<Verdict>, usize) {
     let files: Vec<Vec<Tok<'_>>> = texts.iter().map(|(_, h, t)| tokens(t, *h)).collect();
     let total: usize = files.iter().map(Vec::len).sum();
-    if total > MAX_TOTAL_TOKENS {
+    if total > max_tokens {
         tracing::warn!(
             total,
-            MAX_TOTAL_TOKENS,
-            "DUP001 skipped: too many tokens in the walk"
+            max_tokens,
+            "DUP001 not examined: too many tokens in the walk"
         );
-        return (Vec::new(), texts.len());
+        // Nothing was examined, so the subject count is 0 and the verdict says why.
+        return (
+            vec![Verdict::unresolved(
+                DUP,
+                UnresolvedReason::ExpansionBudget,
+                (texts.first().map_or("", |t| t.0), (0, 0)),
+                format!(
+                    "DUP001 did not examine the repository: {total} tokens exceed the limit of {max_tokens}, so no duplicate-code check ran; raise the limit or narrow the walk"
+                ),
+                "budget".to_owned(),
+            )],
+            0,
+        );
     }
     let index = index.filter(|_| min_tokens > 0 && min_occurrences >= 2);
-    let keys = match window_keys_for(&texts, &files, min_tokens, index) {
+    let keys = match window_keys_for(texts, &files, min_tokens, index) {
         Ok(keys) => keys,
         Err(err) => {
             tracing::error!(%err, "DUP003 clone index unusable; DUP001 not evaluated");
-            return (vec![index_failure(&err, &texts)], texts.len());
+            return (vec![index_failure(&err, texts)], texts.len());
         }
     };
     let findings = find_clones_keyed(&files, &keys, min_tokens, min_occurrences)
         .into_iter()
-        .map(|c| finding(&c, &texts, &files))
+        .map(|c| finding(&c, texts, &files))
         .collect();
     (findings, texts.len())
 }
@@ -435,6 +469,24 @@ mod tests {
                 assert!(w[0].1 + c.len <= w[1].1, "{c:?}");
             }
         }
+    }
+
+    // frob:tests crates/grimble-arch/src/dup.rs::check
+    #[test]
+    fn a_walk_over_the_token_budget_is_reported_not_examined() {
+        let texts = vec![
+            ("a.rs", false, BLOCK.repeat(3)),
+            ("b.rs", false, BLOCK.repeat(3)),
+        ];
+        let (found, examined) = check_texts(&texts, 10, 3, None, 20);
+        assert_eq!(examined, 0);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0].severity, Severity::Unresolved);
+        assert!(found[0].message.contains("did not examine"));
+        // Within the budget the same walk is examined and finds the copies.
+        let (found, examined) = check_texts(&texts, 10, 3, None, 1_000_000);
+        assert_eq!(examined, 2);
+        assert!(found.iter().all(|v| v.severity != Severity::Unresolved));
     }
 
     // frob:tests crates/grimble-arch/src/dup.rs::find_clones

@@ -325,3 +325,28 @@ fn a_pack_import_detector_row_makes_an_import_a_use() {
     let (_d, doc) = check(STRUCTURAL_PACK, UNGRANTED, &[("src/x.py", "import os\n")]);
     assert!(messages(&doc, "CAP001").is_empty(), "{}", doc["findings"]);
 }
+
+// frob:tests crates/grimble-check/src/packs.rs::load
+#[test]
+fn a_local_pack_name_cannot_climb_out_of_the_packs_directory() {
+    let dir = tempfile::tempdir().unwrap();
+    // A valid pack sits one level above `packs/`; `local/../outside` must not reach it.
+    write(dir.path(), "outside.toml", PACK);
+    write(
+        dir.path(),
+        "grimble.toml",
+        "[packs]\nenabled = [\"local/../outside\", \"local/a/b\", \"local/\"]\n",
+    );
+    let table = grimble_check::config::PacksTable::load(dir.path()).unwrap();
+    let loaded = grimble_check::packs::load(dir.path(), &table);
+    assert!(loaded.pins.is_empty(), "{:?}", loaded.pins.keys());
+    assert_eq!(loaded.unavailable.len(), 3, "{:?}", loaded.unavailable);
+    assert!(
+        loaded
+            .problems
+            .values()
+            .all(|p| p.contains("not a valid pack name")),
+        "{:?}",
+        loaded.problems
+    );
+}

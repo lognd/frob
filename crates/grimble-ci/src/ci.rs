@@ -177,17 +177,58 @@ fn publish_of(step: &Value) -> Option<(&'static str, bool, &'static str)> {
         return Some((r, *t, p));
     }
     let run = run_of(step)?;
-    PUBLISH_COMMANDS
-        .iter()
-        .find(|(c, _, _)| run.contains(c))
-        .map(|(c, r, t)| (*r, *t, *c))
+    // A comment line or a `--dry-run` publishes nothing.
+    run.lines()
+        .map(str::trim)
+        .filter(|l| !l.starts_with('#') && !l.contains("--dry-run"))
+        .find_map(|line| {
+            PUBLISH_COMMANDS
+                .iter()
+                .find(|(c, _, _)| line.contains(c))
+                .map(|(c, r, t)| (*r, *t, *c))
+        })
 }
 
-/// True when the `if:` of `v` gates on a tag ref.
+/// True when the `if:` of `v` requires a tag ref: `startsWith(github.ref, 'refs/tags/')`,
+/// `github.ref == 'refs/tags/..'` or `github.ref_type == 'tag'`. A negation (`!startsWith`, `!=`)
+/// or an `||` alternative is not a gate.
 fn tag_gated(v: &Value) -> bool {
     key(v, "if")
         .and_then(scalar)
-        .is_some_and(|s| s.contains("refs/tags") || s.contains("ref_type"))
+        .is_some_and(|s| tag_condition(&s))
+}
+
+/// [`tag_gated`] over the condition text.
+fn tag_condition(cond: &str) -> bool {
+    let c: String = cond
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .map(|c| {
+            if c == '"' {
+                '\''
+            } else {
+                c.to_ascii_lowercase()
+            }
+        })
+        .collect();
+    let negated = [
+        "!startswith(",
+        "!contains(",
+        "github.ref!=",
+        "github.ref_type!=",
+        "||",
+    ]
+    .iter()
+    .any(|n| c.contains(n));
+    let positive = [
+        "startswith(github.ref,'refs/tags",
+        "contains(github.ref,'refs/tags",
+        "github.ref=='refs/tags/",
+        "github.ref_type=='tag'",
+    ]
+    .iter()
+    .any(|p| c.contains(p));
+    positive && !negated
 }
 
 /// The token-like secret names (`NAME` of `secrets.NAME`) mentioned in `text`.
@@ -209,12 +250,16 @@ fn token_secrets(text: &str) -> Vec<String> {
 /// CI008 and CI009.
 fn publishes(wf: &Workflow<'_>, jobs: &[Job<'_>], out: &mut Vec<Verdict>) {
     let triggers = wf.triggers();
+    // A push that lists branches as well as tags still runs on a branch push.
     let push_untagged = triggers.contains("push")
-        && wf
-            .trigger_config("push")
-            .is_none_or(|c| key(c, "tags").is_none() && key(c, "tags-ignore").is_none());
+        && wf.trigger_config("push").is_none_or(|c| {
+            let only_tags = key(c, "tags").is_some() || key(c, "tags-ignore").is_some();
+            let on_branches = key(c, "branches").is_some() || key(c, "branches-ignore").is_some();
+            !only_tags || on_branches
+        });
     let risky = triggers.contains("pull_request")
         || triggers.contains("pull_request_target")
+        || triggers.contains("workflow_run")
         || push_untagged;
     for job in jobs {
         for step in job.steps() {

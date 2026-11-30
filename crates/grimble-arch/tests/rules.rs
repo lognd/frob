@@ -684,3 +684,36 @@ fn dup_index_dir_is_none_outside_git() {
     let tmp = tempfile::tempdir().expect("tmp");
     assert!(grimble_arch::dup_index_dir(tmp.path()).is_none());
 }
+
+/// LARGE001 on a file the walk lists but cannot read is Unresolved, not a silent skip.
+#[test]
+fn large_on_an_unreadable_file_is_unresolved() {
+    // frob:tests crates/grimble-arch/src/large.rs::check
+    let dir = tempfile::tempdir().expect("tempdir");
+    let root = dir.path();
+    krate(root, "a", None);
+    let walked = gob_walk::walk(root, &gob_walk::WalkConfig::default()).expect("walk");
+    let code = Code::build(root, &walked.files);
+    let graph = grimble_bind::edges::build_graph(root, &code);
+    let crates: BTreeMap<String, String> = BTreeMap::new();
+    let read = |_: &str| None;
+    let found = analyze(&ArchInput {
+        graph: &graph,
+        crates: &crates,
+        large_lines: 3,
+        dup_min_tokens: 50,
+        dup_min_occurrences: 3,
+        read: &read,
+        dup_index: None,
+        changed: &BTreeSet::new(),
+        dup_scan: false,
+        is_engine_entry: &|_| false,
+    })
+    .findings;
+    assert!(
+        found
+            .iter()
+            .any(|f| f.rule == "LARGE001" && f.severity == Severity::Unresolved),
+        "{found:?}"
+    );
+}

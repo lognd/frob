@@ -537,8 +537,10 @@ The cost is O(N * |E_hi|) per source.
 When `b` is a call site, the closure ends at the unit containing it
 (7.1).
 
-Because an unbounded `reaches` is a two-pass fixpoint and always
-terminates, GRL010 (closure without `within`) is retired (section 10).
+An unbounded `reaches` is a two-pass fixpoint and always terminates, which is why
+D123 retires GRL010 (closure without `within`) once the plan lowering evaluates it.
+Until then the lowering refuses an unbounded `reaches`, so GRL010 stays in force and
+a closure without `within` is a compile error (section 10).
 
 #### 7.0.4 `certainly` and `possibly`
 
@@ -832,8 +834,8 @@ languages.
 
 No construct recurses. `def` may call earlier defs but never itself or
 a later one (GRL009). An unbounded `reaches` is an engine closure
-(two-pass fixpoint) and `within N` is a budget (7.0.3); GRL010 is
-retired. Counts and arithmetic are over finite sets. Every plan
+(two-pass fixpoint) and `within N` is a budget (7.0.3); D123 retires
+GRL010, which stays in force until the lowering evaluates the fixpoint. Counts and arithmetic are over finite sets. Every plan
 therefore terminates, in polynomial time for a fixed rule with defs as
 materialised views; combined complexity is not polynomial and the
 budget is the guard (7.0.8, universal-model.md 4.3).
@@ -915,7 +917,7 @@ Unresolved `budget` (packs-and-plugins.md 6.5).
 | GRL007 | `as roles` snippet contains a node with no universal operator | names the node |
 | GRL008 | metavariable used in a fix or message but bound by no snippet | |
 | GRL009 | def recursion or forward reference | |
-| GRL010 | (retired 2026-10-08) closure without `within` | none: an unbounded `reaches` is a legal two-pass fixpoint and `within N` is a budget, not part of the question (7.0.3, D123) |
+| GRL010 | closure without `within` (retirement decided 2026-10-08 in D123, pending the lowering of an unbounded `reaches`) | add `within N` or `within knob.NAME`: `within N` is a budget, not part of the question (7.0.3) |
 | GRL011 | missing fire or clean example (or the universal third example) | a scaffold of the missing example |
 | GRL012 | explain without `## Remedy` | |
 | GRL013 | (warning) variable bound and never used | |

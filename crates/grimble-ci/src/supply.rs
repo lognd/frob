@@ -11,6 +11,7 @@ use gob_rules::Severity;
 
 use crate::CiConfig;
 use crate::finding::fire;
+use crate::verbs::calls;
 use crate::workflow::{Job, Workflow, run_of, uses_of, with_of};
 use grimble_verdict::Verdict;
 
@@ -27,8 +28,9 @@ pub const CI010: &str = "CI010";
 pub(crate) const PRIVILEGED_TRIGGERS: [&str; 2] = ["pull_request_target", "workflow_run"];
 
 /// Substrings (lowercase) of a checkout `ref` or `repository` that name the pull request head.
-pub(crate) const HEAD_MARKERS: [&str; 5] = [
+pub(crate) const HEAD_MARKERS: [&str; 6] = [
     "github.event.pull_request.head",
+    "github.event.workflow_run.pull_requests",
     "github.event.pull_request.merge_commit_sha",
     "github.head_ref",
     "github.event.workflow_run.head",
@@ -127,6 +129,12 @@ fn is_checkout(step: &Value) -> bool {
     uses_of(step).is_some_and(|u| action_of(u) == "actions/checkout")
 }
 
+/// True when `step` runs any action that checks code out (`actions/checkout` or a fork or
+/// look-alike with `checkout` in its name), so a renamed checkout does not escape CI006.
+fn is_any_checkout(step: &Value) -> bool {
+    uses_of(step).is_some_and(|u| action_of(u).contains("checkout"))
+}
+
 /// Every `uses:` of the workflow, step and job level, with the job id that owns it.
 fn all_uses<'a>(jobs: &'a [Job<'a>]) -> Vec<(&'a str, &'a str)> {
     let mut found = Vec::new();
@@ -177,20 +185,59 @@ fn pinned_refs(wf: &Workflow<'_>, jobs: &[Job<'_>], cfg: &CiConfig, out: &mut Ve
     }
 }
 
+/// True when `text` names the pull request head, in any spelling of the context
+/// (`github.head_ref`, `github['event']['pull_request']['head']['sha']`, `pull_requests[0].head`).
+pub(crate) fn names_head(text: &str) -> bool {
+    let lower = text.to_ascii_lowercase();
+    HEAD_MARKERS.iter().any(|m| lower.contains(m))
+        || expressions(text)
+            .into_iter()
+            .flat_map(tokens)
+            .any(|(norm, _)| HEAD_MARKERS.iter().any(|m| norm.contains(m)))
+}
+
+/// True when a shell command in a `run:` script fetches or checks out the pull request head.
+fn script_checks_out_head(script: &str) -> bool {
+    let (found, _) = calls(script, &["git", "gh"]);
+    found.iter().any(|call| {
+        if call.name() == "gh" {
+            let mut words = call.args.iter().filter(|a| !a.starts_with('-'));
+            return words.next().is_some_and(|w| w == "pr")
+                && words.next().is_some_and(|w| w == "checkout");
+        }
+        call.verb().is_some_and(|v| {
+            matches!(
+                v,
+                "checkout" | "fetch" | "switch" | "pull" | "merge" | "cherry-pick"
+            )
+        }) && call
+            .args
+            .iter()
+            .any(|a| names_head(a) || a.to_ascii_lowercase().starts_with("pull/"))
+    })
+}
+
 /// CI006 (only called for a privileged trigger).
 fn head_checkouts(wf: &Workflow<'_>, jobs: &[Job<'_>], out: &mut Vec<Verdict>) {
     for job in jobs {
         for (idx, step) in job.steps().into_iter().enumerate() {
-            if !is_checkout(step) {
+            if let Some(script) = run_of(step)
+                && script_checks_out_head(script)
+            {
+                out.push(fire(
+                    CI006,
+                    Severity::Error,
+                    (wf.path, wf.within_job(job.id, "checkout")),
+                    format!("job `{}` fetches the pull request head from a `run:` script in a workflow that runs with a privileged token; build untrusted code in a `pull_request` workflow and hand the result to the privileged one as an artifact", job.id),
+                    format!("{}:{}:{idx}:head-checkout-run", wf.path, job.id),
+                ));
+            }
+            if !is_any_checkout(step) {
                 continue;
             }
             let named = ["ref", "repository"].into_iter().find_map(|input| {
                 let value = with_of(step, input)?;
-                let lower = value.to_ascii_lowercase();
-                HEAD_MARKERS
-                    .iter()
-                    .any(|m| lower.contains(m))
-                    .then_some((input, value))
+                names_head(&value).then_some((input, value))
             });
             if let Some((input, value)) = named {
                 out.push(fire(

@@ -26,3 +26,14 @@ pub(crate) fn parse_failed(rule: &'static str, file: &str, why: &str) -> Verdict
         format!("{file}:parse-failed"),
     )
 }
+
+/// An Unresolved finding of `rule` whose file was listed by the walk but could not be read.
+pub(crate) fn unreadable(rule: &'static str, file: &str) -> Verdict {
+    Verdict::unresolved(
+        rule,
+        UnresolvedReason::ParseFailed,
+        (file, (0, 0)),
+        format!("{rule} cannot judge {file}: the file could not be read"),
+        format!("{file}:unreadable"),
+    )
+}

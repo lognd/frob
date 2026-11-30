@@ -214,6 +214,19 @@ pub fn load(root: &Path, table: &PacksTable) -> LoadedPacks {
             out.unsupported.push(id.clone());
             continue;
         };
+        if name.is_empty()
+            || !name
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-'))
+        {
+            tracing::warn!(%id, "pack name is not a plain name, so no file is read");
+            out.problems.insert(
+                id.clone(),
+                format!("`{id}` is not a valid pack name (letters, digits, `_` and `-` only)"),
+            );
+            out.unavailable.push(id.clone());
+            continue;
+        }
         let rel = format!("{PACKS_DIR}/{name}.toml");
         let bytes = match std::fs::read(root.join(&rel)) {
             Ok(b) => b,

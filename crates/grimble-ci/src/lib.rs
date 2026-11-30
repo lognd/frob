@@ -28,7 +28,9 @@
 //! | `DK003` | P+ | a base image has no tag or `latest` |
 //! | `DK004` | P+ | a download piped into a shell |
 //!
-//! A file that does not parse is an Unresolved finding (`parse-failed`), never a clean verdict.
+//! A file that does not parse, or is listed but cannot be read, is an Unresolved finding
+//! (`parse-failed`, filed under `CI014` for a workflow and under each `DK` rule for a Dockerfile),
+//! never a clean verdict and never one a `CI002` exception hides.
 //!
 //! # Known limits
 //!
@@ -46,6 +48,9 @@
 //!   (the workflow text cannot show branch protection), and a ref held in an expression or variable
 //!   that is neither a base nor a head context, or a step guarded by an `if:` on `head.repo.fork`
 //!   or `ref_protected`, is Unresolved.
+//!   It reads through `sudo`, `env`, `timeout`, `nohup`, `xargs` and similar wrappers, `bash -c`,
+//!   `cargo run -- ..` and `.exe` or backslash program paths, but not a script file (`./ci.sh`), an
+//!   alias or a program held in a variable; an unclosed heredoc is Unresolved.
 
 // frob:ticket 01M3Z7157776CWEKRPG8886VJ4
 // frob:ticket 01M5F010QB00AR00D4HYVYYPWH
@@ -90,6 +95,10 @@ const WORKFLOW_RULES: [&str; 16] = [
     gha::CI015,
     trust::CI016,
 ];
+
+/// The rule an unparsable or unreadable workflow is reported under: `CI014`, the syntax rule, so
+/// that excepting `CI002` (permissions) does not hide a workflow nobody could read.
+const PARSE_RULE: &str = "CI014";
 
 /// The Dockerfile rules.
 const DOCKER_RULES: [&str; 4] = [dk::DK001, dk::DK002, dk::DK003, dk::DK004];
@@ -143,22 +152,29 @@ pub struct CiReport {
     pub not_applicable: BTreeMap<&'static str, String>,
 }
 
+/// The files of one kind: those read, and those the walk listed but could not read.
+#[derive(Default)]
+struct Texts<'a> {
+    /// Path and text of each readable file.
+    read: Vec<(&'a str, String)>,
+    /// Paths that were listed but unreadable (each is an Unresolved finding, never a skip).
+    unreadable: Vec<&'a str>,
+}
+
 /// Run the CI and DK rules over `input`.
 pub fn analyze(input: &CiInput<'_>) -> CiReport {
     let mut report = CiReport::default();
-    let texts = |pred: fn(&str) -> bool| -> Vec<(&str, String)> {
-        input
-            .files
-            .iter()
-            .filter(|f| pred(f))
-            .filter_map(|f| {
-                let text = (input.read)(f);
-                if text.is_none() {
-                    tracing::warn!(file = f.as_str(), "unreadable file skipped");
-                }
-                text.map(|t| (f.as_str(), t))
-            })
-            .collect()
+    let texts = |pred: fn(&str) -> bool| -> Texts<'_> {
+        let mut found = Texts::default();
+        for f in input.files.iter().filter(|f| pred(f)) {
+            if let Some(t) = (input.read)(f) {
+                found.read.push((f.as_str(), t));
+            } else {
+                tracing::warn!(file = f.as_str(), "unreadable file is Unresolved");
+                found.unreadable.push(f.as_str());
+            }
+        }
+        found
     };
     let workflows = texts(gob_symbols::is_workflow_path);
     let dockerfiles = texts(gob_symbols::is_dockerfile_path);
@@ -192,7 +208,7 @@ fn check_workflows<'a>(
                 tracing::warn!(path, why, "workflow does not parse");
                 report
                     .findings
-                    .push(finding::parse_failed("CI002", path, &why));
+                    .push(finding::parse_failed(PARSE_RULE, path, &why));
             }
         }
     }
@@ -200,13 +216,23 @@ fn check_workflows<'a>(
 }
 
 /// Run the workflow rules and CI012.
-fn workflow_pass(input: &CiInput<'_>, files: &[(&str, String)], report: &mut CiReport) {
-    if files.is_empty() {
+fn workflow_pass(input: &CiInput<'_>, texts: &Texts<'_>, report: &mut CiReport) {
+    let files = texts.read.as_slice();
+    for path in &texts.unreadable {
+        report.findings.push(finding::unreadable(PARSE_RULE, path));
+    }
+    if files.is_empty() && texts.unreadable.is_empty() {
         tracing::debug!("no workflows in the walk; CI rules do not apply");
         for id in WORKFLOW_RULES {
             report
                 .not_applicable
                 .insert(id, "no GitHub Actions workflows in the walk".to_owned());
+        }
+        return;
+    }
+    if files.is_empty() {
+        for id in WORKFLOW_RULES {
+            report.subjects.insert(id, texts.unreadable.len());
         }
         return;
     }
@@ -223,8 +249,14 @@ fn workflow_pass(input: &CiInput<'_>, files: &[(&str, String)], report: &mut CiR
 }
 
 /// Run the Dockerfile rules.
-fn docker_pass(cfg: &CiConfig, files: &[(&str, String)], report: &mut CiReport) {
-    if files.is_empty() {
+fn docker_pass(cfg: &CiConfig, texts: &Texts<'_>, report: &mut CiReport) {
+    let files = texts.read.as_slice();
+    for path in &texts.unreadable {
+        for id in DOCKER_RULES {
+            report.findings.push(finding::unreadable(id, path));
+        }
+    }
+    if files.is_empty() && texts.unreadable.is_empty() {
         tracing::debug!("no Dockerfiles in the walk; DK rules do not apply");
         for id in DOCKER_RULES {
             report
@@ -237,6 +269,8 @@ fn docker_pass(cfg: &CiConfig, files: &[(&str, String)], report: &mut CiReport) 
         report.findings.extend(dk::check(path, text, cfg));
     }
     for id in DOCKER_RULES {
-        report.subjects.insert(id, files.len());
+        report
+            .subjects
+            .insert(id, files.len() + texts.unreadable.len());
     }
 }

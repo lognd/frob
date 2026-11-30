@@ -463,3 +463,202 @@ fn ci013_to_ci015_edge_cases() {
             .any(|i| i == "CI014")
     );
 }
+
+/// The CI016 verdicts of a privileged one-script job, as `(severity, reason present)` pairs.
+fn ci016_on(script: &str) -> Vec<Severity> {
+    let job = format!(
+        "  c:\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    steps:\n      - run: |\n{}",
+        script.lines().fold(String::new(), |mut acc, l| {
+            acc.push_str("          ");
+            acc.push_str(l);
+            acc.push('\n');
+            acc
+        })
+    );
+    let text =
+        format!("name: ci\non: pull_request_target\npermissions:\n  contents: read\njobs:\n{job}");
+    run(
+        &[(".github/workflows/ci.yml", text.as_str())],
+        &CiConfig::default(),
+    )
+    .findings
+    .iter()
+    .filter(|f| f.rule == "CI016")
+    .map(|f| f.severity)
+    .collect()
+}
+
+#[test]
+fn ci016_heredoc_lookalikes_do_not_swallow_the_next_lines() {
+    // frob:tests crates/grimble-ci/src/trust.rs::check
+    for script in [
+        "echo $((1<<4))\nfrob check",
+        "echo \"a <<EOF\"\nfrob check",
+        "echo 'x <<EOF'\nfrob check",
+        "x=$(( 1 << 3 ))\nfrob check",
+        "cat <<< word\nfrob check",
+        "echo hi # <<EOF\nfrob check",
+    ] {
+        assert_eq!(ci016_on(script), [Severity::Error], "{script:?}");
+    }
+    // A real heredoc still hides its body, and the line after it is read.
+    assert!(ci016_on("cat <<EOF\nfrob check\nEOF").is_empty());
+    assert_eq!(
+        ci016_on("cat <<-'EOF'\nfrob check\nEOF\nfrob check"),
+        [Severity::Error]
+    );
+    // One that never closes is Unresolved, not silently clean.
+    assert_eq!(ci016_on("cat <<EOF\nfrob check"), [Severity::Unresolved]);
+}
+
+#[test]
+fn ci016_program_spellings_and_wrappers_are_followed() {
+    // frob:tests crates/grimble-ci/src/trust.rs::check
+    for script in [
+        "frob.exe check",
+        "./target/release/FROB.EXE check",
+        r".\frob check",
+        r"C:\tools\grimble.exe check",
+        "timeout 5m frob check",
+        "nohup frob check",
+        "sudo -u build frob check",
+        "env -u HOME frob check",
+        "xargs -n 1 frob check",
+        "bash -c 'frob check'",
+        "sh -lc \"cd x && frob check\"",
+        "cargo run -p frob -- check",
+        "cargo +nightly run --bin crunk -- trust",
+    ] {
+        assert_eq!(ci016_on(script), [Severity::Error], "{script:?}");
+    }
+    assert!(ci016_on("timeout 5m frob check --skip-tools").is_empty());
+    assert!(ci016_on("bash -c 'echo frob check'").is_empty());
+}
+
+#[test]
+fn ci016_head_spellings_of_the_trust_ref() {
+    // frob:tests crates/grimble-ci/src/trust.rs::check
+    for script in [
+        "frob check --trust-from HEAD~1",
+        "frob check --trust-from HEAD^",
+        "frob check --trust-from @",
+        "frob check --trust-from origin/main --trust-from HEAD",
+        "frob check --trust-from \"$GITHUB_HEAD_REF\"",
+        "frob check --trust-from ${GITHUB_HEAD_REF}",
+    ] {
+        assert_eq!(ci016_on(script), [Severity::Error], "{script:?}");
+    }
+    assert!(ci016_on("frob check --trust-from \"$GITHUB_BASE_REF\"").is_empty());
+}
+
+/// Rule ids of a privileged workflow whose job body is `steps`.
+fn ci006_ids(steps: &str) -> Vec<String> {
+    wf_ids(
+        "pull_request_target",
+        &format!("  c:\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    steps:\n{steps}"),
+    )
+}
+
+#[test]
+fn ci006_sees_every_spelling_of_the_head() {
+    // frob:tests crates/grimble-ci/src/supply.rs::check
+    for steps in [
+        "      - uses: actions/checkout@v4\n        with:\n          ref: \"${{ github['event']['pull_request']['head']['sha'] }}\"\n",
+        "      - uses: actions/checkout@v4\n        with:\n          ref: \"${{ github.event.workflow_run.pull_requests[0].head.sha }}\"\n",
+        "      - uses: actions/checkout@v4\n        with:\n          repository: \"${{ github['head_ref'] }}\"\n",
+        "      - uses: acme/checkout-fork@v1\n        with:\n          ref: ${{ github.head_ref }}\n",
+        "      - run: git checkout ${{ github.event.pull_request.head.sha }}\n",
+        "      - run: gh pr checkout 12\n",
+        "      - run: git fetch origin pull/12/head\n",
+        "      - run: git fetch origin refs/pull/12/merge && git checkout FETCH_HEAD\n",
+    ] {
+        assert!(ci006_ids(steps).iter().any(|i| i == "CI006"), "{steps}");
+    }
+    let base = "      - uses: actions/checkout@v4\n        with:\n          ref: ${{ github.base_ref }}\n      - run: git checkout main\n";
+    assert!(!ci006_ids(base).iter().any(|i| i == "CI006"));
+}
+
+#[test]
+fn unreadable_and_unparsable_inputs_are_unresolved_not_skipped() {
+    // frob:tests crates/grimble-ci/src/lib.rs::analyze
+    let files = vec![
+        ".github/workflows/a.yml".to_owned(),
+        "Dockerfile".to_owned(),
+    ];
+    let read = |_: &str| None;
+    let report = analyze(&CiInput {
+        files: &files,
+        read: &read,
+        config: &CiConfig::default(),
+    });
+    assert!(
+        report.not_applicable.is_empty(),
+        "{:?}",
+        report.not_applicable
+    );
+    let unresolved = |rule: &str| {
+        report
+            .findings
+            .iter()
+            .any(|f| f.rule == rule && f.severity == Severity::Unresolved)
+    };
+    assert!(unresolved("CI014"));
+    for rule in ["DK001", "DK002", "DK003", "DK004"] {
+        assert!(unresolved(rule), "{rule}");
+    }
+    // A parse failure is not filed under CI002, which a repository may except or turn off.
+    let broken = run(
+        &[(".github/workflows/ci.yml", "on: [\n  :")],
+        &CiConfig::default(),
+    );
+    assert!(broken.findings.iter().all(|f| f.rule != "CI002"));
+    assert!(broken.findings.iter().any(|f| f.rule == "CI014"));
+}
+
+/// A one-step publish job with an optional `if:` on the step.
+fn publish_job(run: &str, cond: &str) -> String {
+    format!(
+        "  p:\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    steps:\n      - {cond}run: {run}\n"
+    )
+}
+
+#[test]
+fn ci008_tag_gate_must_require_a_tag() {
+    // frob:tests crates/grimble-ci/src/ci.rs::check
+    let fires = |on: &str, run: &str, cond: &str| {
+        wf_ids(on, &publish_job(run, cond))
+            .iter()
+            .any(|i| i == "CI008")
+    };
+    let publish = "cargo publish";
+    for cond in [
+        "if: github.ref != 'refs/tags/x'\n        ",
+        "if: ${{ !startsWith(github.ref, 'refs/tags/') }}\n        ",
+        "if: github.ref_type == 'branch'\n        ",
+        "if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'push'\n        ",
+    ] {
+        assert!(fires("push", publish, cond), "{cond:?}");
+    }
+    for cond in [
+        "if: startsWith(github.ref, 'refs/tags/')\n        ",
+        "if: github.ref_type == 'tag' && github.repository == 'a/b'\n        ",
+        "if: github.ref == 'refs/tags/v1'\n        ",
+    ] {
+        assert!(!fires("push", publish, cond), "{cond:?}");
+    }
+    // A dry run and a commented line publish nothing.
+    assert!(!fires("push", "cargo publish --dry-run", ""));
+    assert!(!fires(
+        "push",
+        "|\n          # cargo publish\n          echo hi",
+        ""
+    ));
+    // A push on branches and tags is not tag-only; workflow_run is a risky trigger too.
+    assert!(fires(
+        "\n  push:\n    branches: [main]\n    tags: ['v*']",
+        publish,
+        ""
+    ));
+    assert!(!fires("\n  push:\n    tags: ['v*']", publish, ""));
+    assert!(fires("workflow_run", publish, ""));
+}

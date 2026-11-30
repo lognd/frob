@@ -113,14 +113,79 @@ pub const VERBS: &[(&str, &[&str])] = &[
 /// Global options that take the next word as their value.
 const VALUE_FLAGS: [&str; 3] = ["--format", "--cwd", "--color"];
 
-/// Words that prefix a command without being it (shell keywords and transparent wrappers).
-const PREFIXES: [&str; 14] = [
-    "if", "then", "elif", "else", "do", "while", "until", "!", "{", "time", "exec", "sudo", "env",
-    "command",
+/// Words that prefix a command without being it (shell keywords).
+const PREFIXES: [&str; 9] = [
+    "if", "then", "elif", "else", "do", "while", "until", "!", "{",
 ];
 
-/// Prefix words whose own flags (`sudo -E`, `command -p`) are skipped too.
-const WRAPPERS: [&str; 5] = ["time", "exec", "sudo", "env", "command"];
+/// A program that runs the command after it: its flags that take a value, and how many plain
+/// words (a duration for `timeout`) precede the wrapped command.
+struct Wrapper {
+    /// The program's file name.
+    name: &'static str,
+    /// Flags whose next word is their value.
+    value_flags: &'static [&'static str],
+    /// Positional words before the wrapped command.
+    positionals: usize,
+}
+
+/// Programs transparent to the command they run (`sudo -u x frob`, `timeout 5m frob`, `xargs frob`).
+const WRAPPERS: [Wrapper; 12] = [
+    Wrapper::new("time", &["-o", "-f"], 0),
+    Wrapper::new("exec", &["-a"], 0),
+    Wrapper::new("command", &[], 0),
+    Wrapper::new(
+        "sudo",
+        &["-u", "-g", "-h", "-p", "-C", "-D", "-R", "-T", "-U"],
+        0,
+    ),
+    Wrapper::new("env", &["-u", "-C", "-S"], 0),
+    Wrapper::new("timeout", &["-k", "-s"], 1),
+    Wrapper::new("nohup", &[], 0),
+    Wrapper::new("setsid", &[], 0),
+    Wrapper::new("nice", &["-n"], 0),
+    Wrapper::new("ionice", &["-c", "-n", "-p"], 0),
+    Wrapper::new("stdbuf", &["-i", "-o", "-e"], 0),
+    Wrapper::new(
+        "xargs",
+        &["-I", "-n", "-P", "-L", "-d", "-E", "-s", "-a"],
+        0,
+    ),
+];
+
+impl Wrapper {
+    /// A wrapper table entry.
+    const fn new(
+        name: &'static str,
+        value_flags: &'static [&'static str],
+        positionals: usize,
+    ) -> Self {
+        Self {
+            name,
+            value_flags,
+            positionals,
+        }
+    }
+}
+
+/// Shells whose `-c` argument is a script of its own.
+const SHELLS: [&str; 6] = ["bash", "sh", "zsh", "dash", "ksh", "pwsh"];
+
+/// The file name of a program word, lowercased, with a Windows executable suffix removed
+/// (`frob` of `./target/release/frob.exe`).
+pub(crate) fn program_name(program: &str) -> String {
+    let base = program
+        .rsplit(['/', CONTINUATION])
+        .next()
+        .unwrap_or(program);
+    let lower = base.to_ascii_lowercase();
+    for ext in [".exe", ".cmd", ".bat", ".ps1"] {
+        if let Some(stem) = lower.strip_suffix(ext) {
+            return stem.to_owned();
+        }
+    }
+    lower
+}
 
 /// A `frob` invocation whose verb path is not in the inventory.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -151,12 +216,23 @@ pub(crate) fn unknown_verbs(script: &str) -> Vec<UnknownVerb> {
 fn program_and_args(words: &[String]) -> Option<(&str, Vec<&str>)> {
     let mut it = words.iter().map(String::as_str).peekable();
     while let Some(w) = it.peek().copied() {
-        if is_assignment(w) {
+        if is_assignment(w) || PREFIXES.contains(&w) {
             it.next();
-        } else if PREFIXES.contains(&w) {
+        } else if let Some(wrapper) = WRAPPERS.iter().find(|x| x.name == program_name(w)) {
             it.next();
-            if WRAPPERS.contains(&w) {
-                while it.next_if(|n| n.starts_with('-')).is_some() {}
+            let mut positionals = wrapper.positionals;
+            while let Some(next) = it.peek().copied() {
+                if next.starts_with('-') && next.len() > 1 {
+                    it.next();
+                    if wrapper.value_flags.contains(&next) {
+                        it.next();
+                    }
+                } else if positionals > 0 {
+                    positionals -= 1;
+                    it.next();
+                } else {
+                    break;
+                }
             }
         } else {
             break;
@@ -176,9 +252,9 @@ pub(crate) struct Call {
 }
 
 impl Call {
-    /// The program's file name (`grimble` of `./target/release/grimble`).
-    pub fn name(&self) -> &str {
-        self.program.rsplit('/').next().unwrap_or(&self.program)
+    /// The program's file name (`grimble` of `./target/release/grimble.exe`).
+    pub fn name(&self) -> String {
+        program_name(&self.program)
     }
 
     /// The first positional word, skipping the global options that take a value.
@@ -195,23 +271,85 @@ impl Call {
     }
 }
 
-/// Every simple command of `script` whose program file name is one of `programs`.
-pub(crate) fn calls(script: &str, programs: &[&str]) -> Vec<Call> {
-    commands(script)
-        .iter()
-        .filter_map(|words| program_and_args(words))
-        .map(|(program, args)| Call {
+/// Every simple command of `script` whose program file name is one of `programs`, looking inside
+/// `sh -c '..'` scripts and `cargo run -- ..` invocations too. The flag is true when a heredoc
+/// never closed, so the rest of the script was not read.
+pub(crate) fn calls(script: &str, programs: &[&str]) -> (Vec<Call>, bool) {
+    let mut found = Vec::new();
+    let open = collect_calls(script, programs, 0, &mut found);
+    (found, open)
+}
+
+/// How deep `sh -c` scripts nest before the scan stops reading them.
+const MAX_NESTING: usize = 4;
+
+/// The recursion of [`calls`]; returns true when a heredoc stayed open.
+fn collect_calls(script: &str, programs: &[&str], depth: usize, found: &mut Vec<Call>) -> bool {
+    let scan = scan_commands(script);
+    let mut open = scan.open_heredoc;
+    for words in &scan.commands {
+        let Some((program, args)) = program_and_args(words) else {
+            continue;
+        };
+        let name = program_name(program);
+        let mut call = Call {
             program: program.to_owned(),
             args: args.into_iter().map(str::to_owned).collect(),
-        })
-        .filter(|c| programs.contains(&c.name()))
-        .collect()
+        };
+        if depth < MAX_NESTING && SHELLS.contains(&name.as_str()) {
+            let at = call.args.iter().position(|a| {
+                let a = a.to_ascii_lowercase();
+                a == "-command" || (a.starts_with('-') && !a.starts_with("--") && a.contains('c'))
+            });
+            if let Some(inner) = at.and_then(|i| call.args.get(i + 1)) {
+                open |= collect_calls(inner, programs, depth + 1, found);
+            }
+        }
+        if name == "cargo"
+            && let Some(inner) = cargo_run(&call.args)
+        {
+            call = inner;
+        }
+        if programs.contains(&call.name().as_str()) {
+            found.push(call);
+        }
+    }
+    open
+}
+
+/// The program and arguments `cargo run` hands over: `cargo run -p frob -- check` runs `frob check`.
+fn cargo_run(args: &[String]) -> Option<Call> {
+    let mut it = args.iter().filter(|a| !a.starts_with('+'));
+    if !matches!(it.next().map(String::as_str), Some("run" | "r")) {
+        return None;
+    }
+    let rest: Vec<&String> = it.collect();
+    let (own, after) = match rest.iter().position(|a| a.as_str() == "--") {
+        Some(at) => (&rest[..at], &rest[at + 1..]),
+        None => (rest.as_slice(), &[][..]),
+    };
+    let mut bin: Option<String> = None;
+    let mut own_it = own.iter();
+    while let Some(a) = own_it.next() {
+        if matches!(a.as_str(), "--bin" | "-p" | "--package") {
+            bin = own_it.next().map(|b| (*b).clone());
+        } else if let Some(v) = a
+            .strip_prefix("--bin=")
+            .or_else(|| a.strip_prefix("--package="))
+        {
+            bin = Some(v.to_owned());
+        }
+    }
+    Some(Call {
+        program: bin?,
+        args: after.iter().map(|a| (*a).clone()).collect(),
+    })
 }
 
 /// The verdict on one simple command, `None` when it is not `frob`, is fine or cannot be judged.
 fn judge(words: &[String]) -> Option<UnknownVerb> {
     let (program, args) = program_and_args(words)?;
-    if program != "frob" && !program.ends_with("/frob") {
+    if program_name(program) != "frob" {
         return None;
     }
     let mut it = args.into_iter();
@@ -276,9 +414,22 @@ fn is_assignment(w: &str) -> bool {
 /// The shell line-continuation marker.
 const CONTINUATION: char = 0x5c_u8 as char;
 
+/// What a scan of a script found.
+struct Scan {
+    /// The simple commands as word lists.
+    commands: Vec<Vec<String>>,
+    /// True when a heredoc opened and the script ended before its delimiter.
+    open_heredoc: bool,
+}
+
 /// The simple commands of a script as word lists: continuations joined, heredoc bodies and
 /// comments dropped, quotes removed.
 fn commands(script: &str) -> Vec<Vec<String>> {
+    scan_commands(script).commands
+}
+
+/// [`commands`] plus whether a heredoc was left open.
+fn scan_commands(script: &str) -> Scan {
     let joined = script
         .replace(&format!("{CONTINUATION}\r\n"), "")
         .replace(&format!("{CONTINUATION}\n"), "");
@@ -294,27 +445,73 @@ fn commands(script: &str) -> Vec<Vec<String>> {
         out.extend(split_line(line));
         heredoc = heredoc_delimiter(line);
     }
-    out
+    Scan {
+        commands: out,
+        open_heredoc: heredoc.is_some(),
+    }
 }
 
-/// The delimiter of a `<<EOF` / `<<-'EOF'` heredoc opened on `line`.
+/// The delimiter of a `<<EOF` / `<<-'EOF'` heredoc opened on `line`. A `<<` inside quotes, a
+/// comment or `(( ))` arithmetic, a `<<<` here-string and a shift such as `1<<4` open none.
 fn heredoc_delimiter(line: &str) -> Option<String> {
-    let bytes = line.as_bytes();
-    for (at, _) in line.match_indices("<<") {
-        if at > 0 && bytes[at - 1] == b'<' || bytes.get(at + 2) == Some(&b'<') {
+    let chars: Vec<char> = line.chars().collect();
+    let mut quote: Option<char> = None;
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        if let Some(q) = quote {
+            if c == CONTINUATION && q == '"' {
+                i += 1;
+            } else if c == q {
+                quote = None;
+            }
+            i += 1;
             continue;
         }
-        let rest = line[at + 2..].trim_start_matches('-').trim_start();
-        let rest = rest.trim_start_matches(['\'', '"']);
-        let delim: String = rest
-            .chars()
-            .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
-            .collect();
-        if !delim.is_empty() {
-            return Some(delim);
+        match c {
+            CONTINUATION => i += 1,
+            '\'' | '"' => quote = Some(c),
+            '#' if i == 0 || chars[i - 1].is_whitespace() => return None,
+            '(' if chars.get(i + 1) == Some(&'(') => {
+                let close = (i + 2..chars.len().saturating_sub(1))
+                    .find(|&j| chars[j] == ')' && chars[j + 1] == ')');
+                i = close.map_or(chars.len(), |j| j + 1);
+            }
+            '<' if chars.get(i + 1) == Some(&'<') => {
+                if chars.get(i + 2) == Some(&'<') {
+                    i += 2;
+                } else if let Some(delim) = delimiter_at(&chars, i + 2) {
+                    return Some(delim);
+                } else {
+                    i += 1;
+                }
+            }
+            _ => {}
         }
+        i += 1;
     }
     None
+}
+
+/// The heredoc word that starts at `at` (just after `<<`): an optional `-`, blanks, an optional
+/// quote, then a word that begins with a letter or underscore.
+fn delimiter_at(chars: &[char], at: usize) -> Option<String> {
+    let mut j = at;
+    if chars.get(j) == Some(&'-') {
+        j += 1;
+    }
+    while chars.get(j).is_some_and(|c| c.is_whitespace()) {
+        j += 1;
+    }
+    if matches!(chars.get(j), Some('\'' | '"')) {
+        j += 1;
+    }
+    let word: String = chars[j.min(chars.len())..]
+        .iter()
+        .take_while(|c| c.is_ascii_alphanumeric() || **c == '_')
+        .collect();
+    word.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+        .then_some(word)
 }
 
 /// Split one logical line into simple commands.
@@ -348,8 +545,14 @@ fn split_line(line: &str) -> Vec<Vec<String>> {
             }
             '\\' => {
                 if let Some(n) = peek(1) {
-                    cur.get_or_insert_with(String::new).push(n);
-                    i += 1;
+                    let w = cur.get_or_insert_with(String::new);
+                    if n.is_alphanumeric() && is_path_prefix(w) {
+                        // `.\frob` and `C:\tools\frob.exe`: a Windows path, not an escape.
+                        w.push('/');
+                    } else {
+                        w.push(n);
+                        i += 1;
+                    }
                 }
             }
             '$' if peek(1) == Some('{') => {
@@ -377,6 +580,16 @@ fn split_line(line: &str) -> Vec<Vec<String>> {
         out.push(words);
     }
     out
+}
+
+/// True when `word` so far reads as the start of a path (`.`, `..`, `C:` or one holding a `/`).
+fn is_path_prefix(word: &str) -> bool {
+    let mut chars = word.chars();
+    let drive = matches!(
+        (chars.next(), chars.next(), chars.next()),
+        (Some(d), Some(':'), None) if d.is_ascii_alphabetic()
+    );
+    drive || word == "." || word == ".." || word.contains('/')
 }
 
 /// Move the word in progress, if any, onto `words`.
