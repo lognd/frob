@@ -1,0 +1,53 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T06:22:17Z"
+digest = "da0c7baec68ac079b719d753ed8c24c7360bcd611ee7e004a032670d8649beb4"
+exit_code = 0
+head = "d59cec81b9c2673b221cf4dfe3d670c07afb8de0"
+inline = '''
+   Compiling gob-ir v0.532.0 (<worktree>\crates\gob-ir)
+   Compiling tracing-subscriber v0.3.23
+   Compiling gob-log v0.532.0 (<worktree>\crates\gob-log)
+   Compiling gob-exec v0.532.0 (<worktree>\crates\gob-exec)
+   Compiling gob-git v0.532.0 (<worktree>\crates\gob-git)
+   Compiling gob-rules v0.532.0 (<worktree>\crates\gob-rules)
+   Compiling gob-pattern v0.532.0 (<worktree>\crates\gob-pattern)
+   Compiling gob-config v0.532.0 (<worktree>\crates\gob-config)
+   Compiling gob-diagnostics v0.532.0 (<worktree>\crates\gob-diagnostics)
+   Compiling gob-cli v0.532.0 (<worktree>\crates\gob-cli)
+   Compiling crunk-spec v0.532.0 (<worktree>\crates\crunk-spec)
+   Compiling gob-trust v0.532.0 (<worktree>\crates\gob-trust)
+   Compiling gob-cache v0.532.0 (<worktree>\crates\gob-cache)
+   Compiling gob-symbols v0.532.0 (<worktree>\crates\gob-symbols)
+   Compiling crunk-gallery v0.532.0 (<worktree>\crates\crunk-gallery)
+   Compiling crunk-scene v0.532.0 (<worktree>\crates\crunk-scene)
+   Compiling crunk-tailwind v0.532.0 (<worktree>\crates\crunk-tailwind)
+   Compiling gob-plan v0.532.0 (<worktree>\crates\gob-plan)
+   Compiling gob-directives v0.532.0 (<worktree>\crates\gob-directives)
+   Compiling gob-check v0.532.0 (<worktree>\crates\gob-check)
+   Compiling gob-frameworks v0.532.0 (<worktree>\crates\gob-frameworks)
+   Compiling crunk-layout v0.532.0 (<worktree>\crates\crunk-layout)
+   Compiling crunk-ingest v0.532.0 (<worktree>\crates\crunk-ingest)
+   Compiling crunk-tokens v0.532.0 (<worktree>\crates\crunk-tokens)
+   Compiling gob-packs v0.532.0 (<worktree>\crates\gob-packs)
+   Compiling crunk-rules v0.532.0 (<worktree>\crates\crunk-rules)
+   Compiling gob-product v0.532.0 (<worktree>\crates\gob-product)
+   Compiling crunk-check v0.532.0 (<worktree>\crates\crunk-check)
+    Finished `test` profile [unoptimized] target(s) in 38.10s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 4cb7ccae-9a47-40ac-8bb8-3e5c6636b205 with nextest profile: default
+    Starting 1 test across 2 binaries (15 tests skipped)
+        PASS [   0.123s] gob-product big_stack_tests::a_recursion_far_deeper_than_a_default_stack_survives
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.124s] 1 test run: 1 passed, 15 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p gob-product -E test(a_recursion_far_deeper_than_a_default_stack_survives)"
+size = 2349
+status = "measured"
+test_count = 1
+tests_digest = "8ce38a38b7519d041181cc5dcc9db1968c8c09e803989264439dadbedc0a6038"
+at = "2026-11-30T06:22:17Z"
+actor = "lognd"
+rev = 1
