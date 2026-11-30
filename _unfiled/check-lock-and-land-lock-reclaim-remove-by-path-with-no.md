@@ -7,11 +7,11 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-11-30T06:10:13Z"
-updated = "2026-11-30T10:09:10Z"
+updated = "2026-11-30T10:09:57Z"
 
 [[acceptance]]
 text = "A stale-lock reclaim in check and in land keeps a live lock that replaced the stale record"
-bound = false
+bound = true
 +++
 
 frob-check concurrent.rs discard_stale_lock and frob-land lock.rs replace_lock can delete a lock another process just acquired (two holders); off Unix replace_lock has no same-file check at all.
