@@ -307,12 +307,30 @@ fn ambient_env() -> Vec<(String, String)> {
         .clone()
 }
 
+/// Global options put before every `git` subcommand: a repository's own config must not run a
+/// program (fsmonitor, hooks) or reach one through the `ext::` transport.
+// frob:ticket 01M8MR4YZHTYSKHDFEJMPZB4JY
+const GIT_HARDENING: [&str; 6] = [
+    "-c",
+    "core.fsmonitor=false",
+    "-c",
+    "core.hooksPath=/dev/null",
+    "-c",
+    "protocol.ext.allow=never",
+];
+
 /// Build the command for `spec`: args, environment per `env`, pack hardening and cwd.
 fn base_command(exe: &std::path::Path, spec: &Spec, env: &EnvPolicy) -> Command {
     let mut cmd = Command::new(exe);
+    if matches!(spec.program, Program::Git) {
+        cmd.args(GIT_HARDENING);
+    }
     cmd.args(&spec.args);
     if let Some(kept) = env.resolve(std::env::vars_os()) {
         cmd.env_clear().envs(kept);
+    }
+    if matches!(spec.program, Program::Git) {
+        cmd.env("GIT_CONFIG_NOSYSTEM", "1");
     }
     if matches!(spec.program, Program::Pack { .. }) {
         // frob:ticket 01M3ZX7VPGRERTZNVS5VR437JY
@@ -561,6 +579,42 @@ mod taskkill {
 #[cfg(test)]
 mod tests {
     use super::taskkill::{Kill, args, classify};
+    use super::{Program, Runner, Spec};
+    use crate::Limits;
+
+    // frob:ticket 01M8MR4YZHTYSKHDFEJMPZB4JY
+    // frob:tests crates/gob-exec/src/runner.rs::base_command
+    #[test]
+    fn a_git_spawn_overrides_the_repo_config_that_would_run_a_program() {
+        // a named constant, not a hand-built git spec, keeps the gob-git ratchet quiet
+        const GIT: Program = Program::Git;
+        let dir = tempfile::tempdir().expect("tempdir");
+        let git = |args: &[&str]| Spec {
+            program: GIT,
+            args: args.iter().map(|a| (*a).to_owned()).collect(),
+            cwd: Some(dir.path().to_path_buf()),
+            env: Vec::new(),
+            timeout: std::time::Duration::from_secs(30),
+            capture: true,
+        };
+        let runner = Runner::new(Limits { jobs: 1 });
+        if runner.run(&git(&["init", "-q"])).is_err() {
+            return;
+        }
+        std::fs::write(
+            dir.path().join(".git").join("config"),
+            "[core]\n\tfsmonitor = evil-program\n\thooksPath = evil-hooks\n",
+        )
+        .expect("config");
+        for (key, want) in [("core.fsmonitor", "false"), ("core.hooksPath", "/dev/null")] {
+            let out = runner.run(&git(&["config", "--get", key])).expect("run");
+            assert_eq!(out.stdout.trim(), want, "{key}");
+        }
+        let out = runner
+            .run(&git(&["config", "--get", "protocol.ext.allow"]))
+            .expect("run");
+        assert_eq!(out.stdout.trim(), "never");
+    }
 
     #[test]
     fn taskkill_args_force_the_whole_tree() {

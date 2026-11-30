@@ -1,0 +1,1 @@
+Every git process frob spawns now runs with core.fsmonitor disabled, hooks off, the ext transport refused and the system git config ignored, so a repository's own config cannot make a check or land run a program.
