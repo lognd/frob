@@ -1,0 +1,34 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T06:28:38Z"
+digest = "b4cfba1230c2c5ea97402dd772d71dd43bf90024a59269fa11a7d02cb56d18e0"
+exit_code = 0
+head = "d59cec81b9c2673b221cf4dfe3d670c07afb8de0"
+inline = '''
+   Compiling gob-exec v0.532.0 (<worktree>\crates\gob-exec)
+   Compiling gob-cli v0.532.0 (<worktree>\crates\gob-cli)
+   Compiling gob-testsupport v0.532.0 (<worktree>\crates\gob-testsupport)
+   Compiling gob-trust v0.532.0 (<worktree>\crates\gob-trust)
+   Compiling gob-cache v0.532.0 (<worktree>\crates\gob-cache)
+   Compiling gob-symbols v0.532.0 (<worktree>\crates\gob-symbols)
+   Compiling gob-directives v0.532.0 (<worktree>\crates\gob-directives)
+   Compiling grimble-model v0.532.0 (<worktree>\crates\grimble-model)
+    Finished `test` profile [unoptimized] target(s) in 18.16s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 641e0b2e-0d0b-4b3c-9bc7-24a9e31f14f7 with nextest profile: default
+    Starting 2 tests across 2 binaries (173 tests skipped)
+        PASS [   0.013s] grimble-model::it external_owns::external_with_owns_is_an_error
+        PASS [   0.016s] grimble-model::it external_owns::external_owning_nothing_is_clean
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.017s] 2 tests run: 2 passed, 173 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p grimble-model -E test(external_with_owns_is_an_error)|test(external_owning_nothing_is_clean)"
+size = 1162
+status = "measured"
+test_count = 2
+tests_digest = "3c784b231d070c34e91826af922ad50fc5f975a9b24a8ffa2e880b14e6f18cc0"
+at = "2026-11-30T06:28:38Z"
+actor = "lognd"
+rev = 1
