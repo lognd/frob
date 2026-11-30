@@ -2,12 +2,13 @@
 id = "01M8MR4W4BW7TE02BMRZQV2KKE"
 title = "check: setup and requires steps run PR-chosen programs under an unchanged trusted stage in --trust-from mode"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "high"
 points = 5
 reporter = "lognd"
 created = "2026-11-29T22:52:23Z"
-updated = "2026-11-30T09:49:16Z"
+updated = "2026-11-30T09:52:36Z"
 labels = ["no-story"]
 
 [[acceptance]]
