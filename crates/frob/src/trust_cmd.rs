@@ -144,6 +144,29 @@ pub fn grant_tools(
         .collect()
 }
 
+/// The lines naming each program a grant would let run.
+fn grant_listing(plan: &[ToolGrant]) -> String {
+    plan.iter()
+        .map(|g| {
+            format!(
+                "  stage `{}`: {} {} ({})",
+                g.stage,
+                gob_path::Shown::of(&g.pack.path).as_str(),
+                g.pack.digest,
+                g.pack.name
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// One `stage: name digest` row per granted program.
+fn granted_rows(plan: &[ToolGrant]) -> Vec<String> {
+    plan.iter()
+        .map(|g| format!("{}: {} {}", g.stage, g.pack.name, g.pack.digest))
+        .collect()
+}
+
 /// `frob trust --tools`: list, confirm, grant.
 fn run_tools(yes: bool, ctx: &Context) -> Outcome<TrustData> {
     let (repo, root) = crate::workspace::Located::discover(&ctx.cwd).into_repo()?;
@@ -171,19 +194,7 @@ fn run_tools(yes: bool, ctx: &Context) -> Outcome<TrustData> {
     }
     // frob:defer LOG001 because="the grant listing is the command's primary output, shown before the question" ticket=01M79PWQP03T5YH7QVM72KW077
     let mut out = std::io::stdout().lock();
-    let listing = plan
-        .iter()
-        .map(|g| {
-            format!(
-                "  stage `{}`: {} {} ({})",
-                g.stage,
-                gob_path::Shown::of(&g.pack.path).as_str(),
-                g.pack.digest,
-                g.pack.name
-            )
-        })
-        .collect::<Vec<_>>()
-        .join("\n");
+    let listing = grant_listing(&plan);
     std::io::Write::write_all(
         &mut out,
         format!("frob.toml declares these programs; granting lets them run in this repository:\n{listing}\n").as_bytes(),
@@ -202,10 +213,7 @@ fn run_tools(yes: bool, ctx: &Context) -> Outcome<TrustData> {
         .or_else(|_| std::env::var("USER"))
         .unwrap_or_else(|_| "user".to_owned());
     grant_tools(&mut store, &identity, &plan, &who, now)?;
-    let granted: Vec<String> = plan
-        .iter()
-        .map(|g| format!("{}: {} {}", g.stage, g.pack.name, g.pack.digest))
-        .collect();
+    let granted = granted_rows(&plan);
     rows.extend(granted.iter().map(|g| format!("granted {g}")));
     Ok(Payload::new(TrustData {
         approved: Vec::new(),

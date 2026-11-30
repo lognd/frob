@@ -279,28 +279,52 @@ mod tests {
         stages_from_toml(&text).remove(0)
     }
 
+    fn trust_at_ref() -> FrobToolTrust {
+        let dir = tempfile::tempdir().expect("tempdir");
+        FrobToolTrust::from_base_ref(dir.path(), &[stage(&["-c", "true"])], &[])
+    }
+
     // frob:ticket 01M8M95B0EWH1C2EHWYJVDGC9S
     // frob:tests crates/frob-check/src/tool_trust.rs::FrobToolTrust
     #[test]
-    fn a_stage_is_trusted_only_when_an_identical_one_is_declared_at_the_ref() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        let t = FrobToolTrust::from_base_ref(dir.path(), &[stage(&["-c", "true"])], &[]);
+    fn an_identical_stage_at_the_ref_is_trusted_without_its_digest() {
         assert!(
-            t.is_trusted(&stage(&["-c", "true"]), &pack("blake3:any")),
+            trust_at_ref().is_trusted(&stage(&["-c", "true"]), &pack("blake3:any")),
             "the digest is not consulted"
         );
+    }
+
+    // frob:ticket 01M8M95B0EWH1C2EHWYJVDGC9S
+    // frob:tests crates/frob-check/src/tool_trust.rs::FrobToolTrust
+    #[test]
+    fn a_stage_with_edited_args_is_untrusted() {
         assert!(
-            !t.is_trusted(&stage(&["-c", "evil"]), &pack("blake3:any")),
+            !trust_at_ref().is_trusted(&stage(&["-c", "evil"]), &pack("blake3:any")),
             "edited args are untrusted"
         );
+    }
+
+    // frob:ticket 01M8M95B0EWH1C2EHWYJVDGC9S
+    // frob:tests crates/frob-check/src/tool_trust.rs::FrobToolTrust
+    #[test]
+    fn a_renamed_stage_is_untrusted() {
         let mut renamed = stage(&["-c", "true"]);
         renamed.name = "other".to_owned();
         assert!(
-            !t.is_trusted(&renamed, &pack("blake3:any")),
+            !trust_at_ref().is_trusted(&renamed, &pack("blake3:any")),
             "a new stage is untrusted"
         );
+    }
+
+    // frob:ticket 01M8M95B0EWH1C2EHWYJVDGC9S
+    // frob:tests crates/frob-check/src/tool_trust.rs::FrobToolTrust
+    #[test]
+    fn an_untrusted_stage_names_the_trust_from_command() {
+        let mut renamed = stage(&["-c", "true"]);
+        renamed.name = "other".to_owned();
         assert!(
-            t.trust_command(&renamed, &pack("x"))
+            trust_at_ref()
+                .trust_command(&renamed, &pack("x"))
                 .contains("--trust-from")
         );
     }
