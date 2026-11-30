@@ -398,7 +398,8 @@ fn plan(
             },
             Site::Str { .. } => None,
         })
-    });
+    })
+    .map_err(|e| refuse("E-EXTRACT-UNREADABLE", e))?;
     changes.insert(
         0,
         Change {

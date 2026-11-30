@@ -469,3 +469,20 @@ fn font_stack_tokens_are_renamed_through_typography_stacks() {
     let (code, out, err) = crunk(p, &["check"]);
     assert_eq!(code, 0, "check: {out} {err}");
 }
+
+// frob:tests crates/crunk/src/rewrite.rs::reference_changes
+#[test]
+fn rename_refuses_when_a_referencing_file_is_unreadable() {
+    let dir = project();
+    let p = dir.path();
+    std::fs::write(p.join("src/B.tsx"), [0xff_u8, 0xfe, 0x00]).unwrap();
+    let before = read(p, "crunk.toml");
+    let (code, out, err) = crunk(p, &["rename", "--color-ink", "--color-text", "--json"]);
+    assert_ne!(code, 0, "{out} {err}");
+    assert!(
+        format!("{out}{err}").contains("E-RENAME-UNREADABLE"),
+        "{out} {err}"
+    );
+    assert_eq!(read(p, "crunk.toml"), before, "nothing was written");
+    assert!(read(p, "styles/base/a.css").contains("var(--color-ink)"));
+}

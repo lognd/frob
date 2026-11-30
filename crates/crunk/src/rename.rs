@@ -89,6 +89,9 @@ pub enum PlanError {
     /// The project spec could not be read.
     #[error("{0}")]
     Spec(String),
+    /// A file that may hold references could not be read, so the rename would be partial.
+    #[error("{0}")]
+    Unreadable(String),
 }
 
 impl PlanError {
@@ -104,6 +107,7 @@ impl PlanError {
             Self::Derived(..) => "E-RENAME-DERIVED",
             Self::Definition(..) => "E-RENAME-DEF",
             Self::Spec(_) => "E-RENAME-SPEC",
+            Self::Unreadable(_) => "E-RENAME-UNREADABLE",
         }
     }
 }
@@ -230,12 +234,14 @@ pub fn plan(root: &Path, old: &str, new: &str) -> Result<Vec<Change>, PlanError>
     let generated = crunk_tokens::export::render_managed(def.spec.as_ref().unwrap_or(&spec))
         .map_err(|e| PlanError::Spec(e.to_string()))?;
     let files = source_files(root, &spec, &generated);
-    let mut changes = reference_changes(&files, |text, lang| rewrite_refs(text, lang, pairs));
+    let mut changes = reference_changes(&files, |text, lang| rewrite_refs(text, lang, pairs))
+        .map_err(PlanError::Unreadable)?;
     changes.retain(|c| c.path != def.path);
     let scenes = html_files(root, &files);
-    changes.extend(reference_changes(&scenes, |text, _| {
-        rewrite_html(text, pairs)
-    }));
+    changes.extend(
+        reference_changes(&scenes, |text, _| rewrite_html(text, pairs))
+            .map_err(PlanError::Unreadable)?,
+    );
     let (after, refs) = rewrite_refs(&def.after, Lang::Toml, pairs);
     changes.insert(
         0,

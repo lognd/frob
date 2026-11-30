@@ -519,27 +519,46 @@ pub fn generated_changes(generated: &[Rendered]) -> Vec<Change> {
 }
 
 /// Rewrite `files` with `rewrite(text, lang)`, keeping those that change.
-#[must_use]
+///
+/// # Errors
+///
+/// A message naming every file that could not be read (non-UTF-8, permission, locked): such a
+/// file would keep its old references, so the caller must refuse rather than report success.
 pub fn reference_changes(
     files: &[(PathBuf, Lang)],
     rewrite: impl Fn(&str, Lang) -> (String, usize),
-) -> Vec<Change> {
-    files
-        .iter()
-        .filter_map(|(path, lang)| {
-            let before = std::fs::read_to_string(path)
-                .inspect_err(|e| tracing::debug!(path = %path.to_string_lossy(), error = %e, "skipped: unreadable"))
-                .ok()?;
-            let (after, replacements) = rewrite(&before, *lang);
-            (replacements > 0 && after != before).then(|| Change {
+) -> Result<Vec<Change>, String> {
+    let mut changes = Vec::new();
+    let mut unreadable = Vec::new();
+    for (path, lang) in files {
+        let before = match std::fs::read_to_string(path) {
+            Ok(text) => text,
+            Err(e) => {
+                tracing::info!(path = %path.to_string_lossy(), error = %e, "unreadable reference file");
+                unreadable.push(format!("{} ({e})", path.to_string_lossy()));
+                continue;
+            }
+        };
+        let (after, replacements) = rewrite(&before, *lang);
+        if replacements > 0 && after != before {
+            changes.push(Change {
                 path: path.clone(),
                 before: Some(before),
                 after,
                 kind: "reference",
                 replacements,
-            })
-        })
-        .collect()
+            });
+        }
+    }
+    if unreadable.is_empty() {
+        Ok(changes)
+    } else {
+        Err(format!(
+            "cannot read {} file(s), so their references would be left stale: {}",
+            unreadable.len(),
+            unreadable.join(", ")
+        ))
+    }
 }
 
 #[cfg(test)]
