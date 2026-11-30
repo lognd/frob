@@ -4,9 +4,10 @@ title = "Grimble audit batch: accept hygiene, horizon ceiling and env narrowing 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-11-30T00:43:38Z"
-updated = "2026-11-30T00:43:38Z"
+updated = "2026-11-30T01:59:17Z"
 labels = ["no-story"]
 +++
 
