@@ -2,12 +2,13 @@
 id = "01M8MA2XQW5MY4JRABF39CKVKD"
 title = "grimble: accept can void guards, be ownerless, reasonless and permanent"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "critical"
 points = 5
 reporter = "lognd"
 created = "2026-11-29T18:46:39Z"
-updated = "2026-11-30T06:32:50Z"
+updated = "2026-11-30T06:32:57Z"
 labels = ["no-story"]
 
 [[acceptance]]
