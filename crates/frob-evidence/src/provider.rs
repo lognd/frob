@@ -1205,6 +1205,13 @@ const DENY_RULES: &[DenyRule] = &[
             ("-x", Scope::Anywhere, &[]),
             ("-u", Scope::Anywhere, &[]),
             ("--output", Scope::Anywhere, &[]),
+            // frob:ticket 01M8MR4YF97H8206VC83NRBAMB
+            // `--no-index` diffs arbitrary files outside the repository, `--contents` (blame) reads one,
+            // `--ext-diff` and `--textconv` run a configured program.
+            ("--no-index", Scope::Anywhere, &[]),
+            ("--contents", Scope::Anywhere, &[]),
+            ("--ext-diff", Scope::Anywhere, &[]),
+            ("--textconv", Scope::Anywhere, &[]),
         ],
     },
     DenyRule {
@@ -1283,6 +1290,41 @@ fn check_denied_flags(tool: &str, args: &[String]) -> Result<()> {
     }
     if name == "git" {
         check_git_subcommand(tool, args)?;
+        check_git_paths(tool, args)?;
+    }
+    Ok(())
+}
+
+/// True when `text` names a place outside the repository: absolute, or a `..` path component.
+// frob:ticket 01M8MR4YF97H8206VC83NRBAMB
+fn escapes_repo(text: &str) -> bool {
+    let b = text.as_bytes();
+    let drive =
+        b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && matches!(b[2], b'/' | b'\\');
+    text.starts_with(['/', '\\']) || drive || text.split(['/', '\\']).any(|c| c == "..")
+}
+
+/// Refuse a git argument (or `--flag=value` value) that is an absolute path or climbs out with `..`.
+///
+/// Evidence reads the repository; a path elsewhere is a file the ticket author is not entitled to cite.
+/// Revision ranges such as `a..b` carry no `..` component and pass.
+// frob:ticket 01M8MR4YF97H8206VC83NRBAMB
+fn check_git_paths(tool: &str, args: &[String]) -> Result<()> {
+    for arg in args {
+        let candidate = if arg.starts_with("--") {
+            arg.split_once('=').map_or("", |(_, v)| v)
+        } else if arg.starts_with('-') {
+            continue;
+        } else {
+            arg.as_str()
+        };
+        if escapes_repo(candidate) {
+            return Err(EvidenceError::FlagDenied {
+                tool: tool.to_owned(),
+                flag: arg.clone(),
+                why: "a git argument must be a path inside the repository, not an absolute or `..` path".to_owned(),
+            });
+        }
     }
     Ok(())
 }
@@ -3364,6 +3406,18 @@ mod tests {
             ("git", "branch topic", "branch"),
             ("git", "tag v1", "tag"),
             ("git", "-C sub checkout main", "checkout"),
+            // frob:ticket 01M8MR4YF97H8206VC83NRBAMB
+            ("git", "diff --no-index a b", "--no-index"),
+            ("git", "diff --no-index /etc/passwd b", "--no-index"),
+            ("git", "blame --contents f x", "--contents"),
+            ("git", "diff --ext-diff", "--ext-diff"),
+            ("git", "show --textconv HEAD:f", "--textconv"),
+            ("git", "diff /etc/passwd x", "/etc/passwd"),
+            ("git", "log -- /etc/passwd", "/etc/passwd"),
+            ("git", "show ../secret", "../secret"),
+            ("git", "log -- a/../../b", "a/../../b"),
+            ("git", "diff C:\\Users\\x", "C:\\Users\\x"),
+            ("git", "log --file=../x", "--file=../x"),
         ];
         for (tool, line, flag) in cases {
             assert_eq!(
@@ -3406,6 +3460,9 @@ mod tests {
             ("git", "-C sub rev-parse HEAD"),
             ("git", "--version"),
             ("/usr/bin/git", "log -1"),
+            ("git", "log HEAD~1..HEAD"),
+            ("git", "diff main...topic -- src/a.rs"),
+            ("git", "show HEAD:src/a.rs"),
         ];
         for (tool, line) in ok {
             assert_eq!(denied_flag(tool, line), None, "{tool} {line}");
