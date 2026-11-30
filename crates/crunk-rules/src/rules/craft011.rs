@@ -2,7 +2,10 @@
 //! icon (an `svg` or `img`, a `data-icon` attribute or a class naming an icon) next to a label
 //! (text or a `data-copy` key) that is laid out with flex but states no `align-items` (inline, or
 //! an `items-*` utility class) lets the icon sit on the text baseline, a few pixels off centre.
-//! Containers whose flex layout cannot be seen from the markup are not judged. Advisory.
+//! Containers whose flex layout cannot be seen from the markup are not judged, and neither are
+//! columns (`flex-direction: column` or `flex-col`), where `align-items` sets the horizontal
+//! position, not the optical centre of an icon on its label. Reported at the default severity
+//! (`Advisory` is retired); turn it off under `[lint]`.
 
 // frob:ticket 01M5HM3WE0PDTYAJ31B2C2A8A0
 
@@ -52,6 +55,16 @@ fn is_flex(el: &SceneElement) -> bool {
         })
 }
 
+// frob:ticket 01M8MRHDBZ06BKWKTEQ9Q8QW6N
+/// Whether `el` stacks its children in a column (inline `flex-direction` or a `flex-col` class).
+fn is_column(el: &SceneElement) -> bool {
+    style_sets(el, "flex-direction").is_some_and(|v| v.starts_with("column"))
+        || attr(el, "class").is_some_and(|c| {
+            c.split_whitespace()
+                .any(|t| t == "flex-col" || t == "flex-col-reverse")
+        })
+}
+
 /// Whether `el` states how its children align on the cross axis.
 fn is_aligned(el: &SceneElement) -> bool {
     style_sets(el, "align-items").is_some()
@@ -87,7 +100,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Craft011 {
         for file in &facts.files {
             let elements = &file.doc.elements;
             for (at, container) in elements.iter().enumerate() {
-                if !is_flex(container) || is_aligned(container) {
+                if !is_flex(container) || is_column(container) || is_aligned(container) {
                     continue;
                 }
                 let children: Vec<&SceneElement> =

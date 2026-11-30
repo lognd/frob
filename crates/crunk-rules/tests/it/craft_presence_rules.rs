@@ -267,6 +267,26 @@ fn rows_fire_when_flex_has_no_alignment_and_are_quiet_otherwise() {
     assert!(run::<Craft011>(SCENE, "", None).is_empty());
 }
 
+// frob:ticket 01M8MRHDBZ06BKWKTEQ9Q8QW6N
+// frob:tests crates/crunk-rules/src/rules/craft011.rs::Craft011
+#[test]
+fn a_flex_column_is_not_judged() {
+    let row = |attrs: &str| {
+        format!(
+            "<div data-id=\"r\" {attrs}><svg data-id=\"i\"></svg><span data-id=\"l\">Save</span></div>\n"
+        )
+    };
+    assert!(
+        run::<Craft011>(
+            SCENE,
+            &row("style=\"display:flex;flex-direction:column\""),
+            None
+        )
+        .is_empty()
+    );
+    assert!(run::<Craft011>(SCENE, &row("class=\"flex flex-col\""), None).is_empty());
+}
+
 // frob:tests crates/crunk-rules/src/rules/craft012.rs::Craft012
 #[test]
 fn coverage_fires_on_mostly_literal_styling_and_is_quiet_on_tokens() {
