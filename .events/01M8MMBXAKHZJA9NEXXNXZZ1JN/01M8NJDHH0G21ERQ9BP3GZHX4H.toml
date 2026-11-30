@@ -1,0 +1,31 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T06:31:13Z"
+digest = "137f1954ab353913336cbb634a7a0504a02969288149b5635f1ea441513e081c"
+exit_code = 0
+head = "d59cec81b9c2673b221cf4dfe3d670c07afb8de0"
+inline = '''
+   Compiling gob-fix v0.532.0 (<worktree>\crates\gob-fix)
+   Compiling crunk-query v0.532.0 (<worktree>\crates\crunk-query)
+   Compiling crunk-check v0.532.0 (<worktree>\crates\crunk-check)
+   Compiling crunk-fix v0.532.0 (<worktree>\crates\crunk-fix)
+   Compiling crunk v0.532.0 (<worktree>\crates\crunk)
+    Finished `test` profile [unoptimized] target(s) in 14.20s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 5fda4775-09aa-4cec-bd81-19fbca9566ca with nextest profile: default
+    Starting 2 tests across 5 binaries (350 tests skipped)
+        PASS [   0.054s] crunk::it query::explain_a_rule_id_prints_the_rule_page_not_a_token_error
+        PASS [   0.055s] crunk::it query::rule_show_prints_the_rule_page_and_refuses_an_unknown_id
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.057s] 2 tests run: 2 passed, 350 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p crunk -E test(explain_a_rule_id_prints_the_rule_page_not_a_token_error)|test(rule_show_prints_the_rule_page_and_refuses_an_unknown_id)"
+size = 962
+status = "measured"
+test_count = 2
+tests_digest = "775fd7405f168d416c1df72a1ebe3fdc8bab8e67c79695c0310e9b15418a5938"
+at = "2026-11-30T06:31:13Z"
+actor = "lognd"
+rev = 1

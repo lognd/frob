@@ -7,12 +7,12 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T21:46:20Z"
-updated = "2026-11-29T21:46:20Z"
+updated = "2026-11-30T06:31:13Z"
 labels = ["no-story"]
 
 [[acceptance]]
 text = "fixed with tests"
-bound = false
+bound = true
 +++
 
 Pilot-shop findings (reason no-story)
