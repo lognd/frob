@@ -1,0 +1,10 @@
+kind = "create"
+title = "Grimble audit batch: accept hygiene, horizon ceiling and env narrowing fixes"
+type = "bug"
+category = "todo"
+priority = "medium"
+labels = ["no-story"]
+body = "No-story: internal grimble audit hardening, no user story applies. Covers CAP009 hit crediting, accept_max_days ceiling, and the follow-up audit fixes."
+at = "2026-11-30T00:43:38Z"
+actor = "lognd"
+rev = 1
