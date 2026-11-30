@@ -863,6 +863,11 @@ fn dk003_flags_a_floating_global_arg_default_for_the_base_image() {
     // frob:tests crates/grimble-ci/src/docker.rs::stages
     let floating = "ARG BASE=alpine:latest\nFROM ${BASE}\nUSER app\n";
     assert_eq!(dk("DK003", floating).len(), 1);
+}
+
+#[test]
+fn dk003_flags_a_bare_global_arg_default_with_a_floating_suffix() {
+    // frob:tests crates/grimble-ci/src/docker.rs::stages
     let bare = "ARG BASE=alpine\nFROM $BASE:latest\nUSER app\n";
     assert_eq!(dk("DK003", bare).len(), 1);
 }
