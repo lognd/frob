@@ -145,6 +145,25 @@ fn revoke_removes_entry_and_persists() {
     assert!(open(&d).list(NOW).is_empty());
 }
 
+// frob:tests crates/gob-trust/src/store/mod.rs::TrustStore
+// frob:ticket 01M8NH6JXN1Z5YJX43HGVHDHM7
+#[test]
+fn a_stale_handle_cannot_resurrect_a_revoked_grant() {
+    let d = tempfile::tempdir().unwrap();
+    let mut seed = open(&d);
+    let x = seed.grant(ident("abc"), "x", "alice", NOW, false).unwrap();
+    let mut p1 = open(&d);
+    let mut p2 = open(&d);
+    assert!(p2.revoke(&x).unwrap());
+    p1.grant(ident("abc"), "y", "alice", NOW, false).unwrap();
+    let fresh = open(&d);
+    assert_eq!(fresh.consult(&ident("abc"), "x", NOW), Verdict::Untrusted);
+    assert!(matches!(
+        fresh.consult(&ident("abc"), "y", NOW),
+        Verdict::Trusted(_)
+    ));
+}
+
 #[cfg(unix)]
 // frob:tests crates/gob-trust/src/store/mod.rs::TrustStore
 #[test]

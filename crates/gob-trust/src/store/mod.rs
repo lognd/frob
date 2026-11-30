@@ -100,6 +100,7 @@ impl TrustStore {
     ) -> Result<String, StoreError> {
         let e = Entry::new(&self.key, identity, subject, who, now, network)?;
         let id = e.id();
+        let _guard = self.reload_locked()?;
         self.entries
             .retain(|o| !(o.identity() == e.identity() && o.subject() == e.subject()));
         self.entries.push(e);
@@ -134,6 +135,7 @@ impl TrustStore {
     /// # Errors
     /// [`StoreError::Trust`] on write failure.
     pub fn revoke(&mut self, id: &str) -> Result<bool, StoreError> {
+        let _guard = self.reload_locked()?;
         let before = self.entries.len();
         self.entries.retain(|e| e.id() != id);
         let removed = self.entries.len() != before;
@@ -162,6 +164,15 @@ impl TrustStore {
             out.push(Finding::InertLines { count: self.inert });
         }
         out
+    }
+
+    /// Take the store lock and re-read the file, so a mutation applies to what is on disk now, not to what this handle loaded earlier (a revoke by another process must not be undone).
+    fn reload_locked(&mut self) -> Result<std::fs::File, StoreError> {
+        let guard = file::lock(&self.path)?;
+        let (entries, inert) = file::load(&self.path, &self.key)?;
+        self.entries = entries;
+        self.inert = inert;
+        Ok(guard)
     }
 
     fn save(&mut self) -> Result<(), StoreError> {

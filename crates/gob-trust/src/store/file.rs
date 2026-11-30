@@ -151,6 +151,23 @@ pub(super) fn load(path: &Path, key: &MachineKey) -> Result<(Vec<Entry>, usize),
     }
 }
 
+/// Hold the store's exclusive advisory lock (`<store>.lock`) until the guard drops, so a read-modify-write cannot interleave with another process's.
+pub(super) fn lock(path: &Path) -> Result<fs::File, StoreError> {
+    gob_fs::ensure_parent(path).map_err(io("create trust store directory", path))?;
+    let mut name = path.as_os_str().to_owned();
+    name.push(".lock");
+    let lock_path = PathBuf::from(name);
+    let file = fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(&lock_path)
+        .map_err(io("open trust store lock", &lock_path))?;
+    file.lock()
+        .map_err(io("lock the trust store", &lock_path))?;
+    Ok(file)
+}
+
 /// Write the entries atomically, owner-only.
 pub(super) fn save(path: &Path, entries: &[Entry]) -> Result<(), StoreError> {
     gob_fs::ensure_parent(path).map_err(io("create trust store directory", path))?;
