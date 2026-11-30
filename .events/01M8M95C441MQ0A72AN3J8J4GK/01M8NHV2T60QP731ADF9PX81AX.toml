@@ -1,0 +1,37 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T06:20:38Z"
+digest = "cce3a970d88d97daf05e8484db890f3b9a5acac9c588454b734bb2d0c21ea6dc"
+exit_code = 0
+head = "d59cec81b9c2673b221cf4dfe3d670c07afb8de0"
+inline = '''
+    Blocking waiting for file lock on build directory
+   Compiling regex-automata v0.4.18
+   Compiling tracing-serde v0.2.0
+   Compiling tracing v0.1.44
+   Compiling gob-path v0.532.0 (<worktree>\crates\gob-path)
+   Compiling gob-fs v0.532.0 (<worktree>\crates\gob-fs)
+   Compiling matchers v0.2.0
+   Compiling regex v1.13.1
+   Compiling tracing-subscriber v0.3.23
+   Compiling gob-log v0.532.0 (<worktree>\crates\gob-log)
+   Compiling gob-exec v0.532.0 (<worktree>\crates\gob-exec)
+    Finished `test` profile [unoptimized] target(s) in 45.27s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 848ec3eb-d940-4776-a697-976b98f55938 with nextest profile: default
+    Starting 2 tests across 2 binaries (43 tests skipped)
+        PASS [   0.019s] gob-exec liveness::tests::tasklist_rows_are_matched_by_pid_field
+        PASS [   0.141s] gob-exec liveness::tests::exited_child_pid_is_dead
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.142s] 2 tests run: 2 passed, 43 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p gob-exec -E test(tasklist_rows_are_matched_by_pid_field)|test(exited_child_pid_is_dead)"
+size = 1105
+status = "measured"
+test_count = 2
+tests_digest = "012f44d4100b205c84161989cc062f3b12756304ae0dbe5033f675ca63ffe709"
+at = "2026-11-30T06:20:38Z"
+actor = "lognd"
+rev = 1
