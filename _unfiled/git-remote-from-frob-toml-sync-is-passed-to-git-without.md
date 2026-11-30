@@ -2,12 +2,13 @@
 id = "01M8MR4X2T05MNY56DRJ45Q4M7"
 title = "git remote from frob.toml [sync] is passed to git without validation or -- (option injection)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "high"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T22:52:24Z"
-updated = "2026-11-30T09:50:13Z"
+updated = "2026-11-30T09:52:37Z"
 labels = ["no-story"]
 
 [[acceptance]]
