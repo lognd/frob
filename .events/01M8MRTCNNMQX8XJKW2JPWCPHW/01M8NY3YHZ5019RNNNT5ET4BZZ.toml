@@ -1,0 +1,35 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T09:55:39Z"
+digest = "b08e6f1a4af0f0b1574690288e87a36ebf45dd1d9173db010dae6afa005a242a"
+exit_code = 0
+head = "0c41dbfcc7e12cb8cef9c0fd7307d92f7c51322b"
+inline = '''
+   Compiling gob-exec v0.532.0 (<worktree>\crates\gob-exec)
+   Compiling gob-cli v0.532.0 (<worktree>\crates\gob-cli)
+   Compiling gob-testsupport v0.532.0 (<worktree>\crates\gob-testsupport)
+   Compiling gob-trust v0.532.0 (<worktree>\crates\gob-trust)
+   Compiling gob-cache v0.532.0 (<worktree>\crates\gob-cache)
+   Compiling gob-symbols v0.532.0 (<worktree>\crates\gob-symbols)
+   Compiling gob-directives v0.532.0 (<worktree>\crates\gob-directives)
+   Compiling grimble-model v0.532.0 (<worktree>\crates\grimble-model)
+    Finished `test` profile [unoptimized] target(s) in 18.02s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 3fec7402-e4ff-4afe-b0ce-8be4bb8854a8 with nextest profile: default
+    Starting 3 tests across 2 binaries (173 tests skipped)
+        PASS [   0.013s] grimble-model::it cap_exception::a_kind_test_node_owning_production_code_is_an_error
+        PASS [   0.015s] grimble-model::it cap_exception::a_repeated_key_in_an_exception_clause_is_an_error
+        PASS [   0.011s] grimble-model::it cap_exception::defer_and_hotfix_of_a_cap_rule_obey_owner_and_horizon
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.024s] 3 tests run: 3 passed, 173 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p grimble-model -E test(defer_and_hotfix_of_a_cap_rule_obey_owner_and_horizon)|test(a_repeated_key_in_an_exception_clause_is_an_error)|test(a_kind_test_node_owning_production_code_is_an_error)"
+size = 1312
+status = "measured"
+test_count = 3
+tests_digest = "93b85049f69ae355b3ab728f8bcbc6e6718bc36cd10f78e1dbedb52ab87c87bd"
+at = "2026-11-30T09:55:39Z"
+actor = "lognd"
+rev = 1
