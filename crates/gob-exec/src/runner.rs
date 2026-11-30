@@ -331,6 +331,8 @@ fn base_command(exe: &std::path::Path, spec: &Spec, env: &EnvPolicy) -> Command 
     }
     if matches!(spec.program, Program::Git) {
         cmd.env("GIT_CONFIG_NOSYSTEM", "1");
+        // Callers match git's English messages (lock collisions); pin the locale.
+        cmd.env("LC_ALL", "C");
     }
     if matches!(spec.program, Program::Pack { .. }) {
         // frob:ticket 01M3ZX7VPGRERTZNVS5VR437JY
@@ -581,6 +583,43 @@ mod tests {
     use super::taskkill::{Kill, args, classify};
     use super::{Program, Runner, Spec};
     use crate::Limits;
+
+    // frob:ticket 01M8NH6KBFG3AN8Z0H9CADBMFV
+    // frob:tests crates/gob-exec/src/program.rs::Program.for_command
+    #[test]
+    fn a_configured_command_named_git_is_the_hardened_git_program() {
+        assert_eq!(Program::for_command("git"), Program::Git);
+        assert_eq!(
+            Program::for_command("ruff"),
+            Program::Tool {
+                name: "ruff".to_owned()
+            }
+        );
+    }
+
+    // frob:ticket 01M8NH6KBFG3AN8Z0H9CADBMFV
+    // frob:tests crates/gob-exec/src/runner.rs::base_command
+    #[test]
+    fn a_git_spawn_pins_the_locale_so_its_messages_can_be_matched() {
+        let spec = Spec {
+            program: Program::Git,
+            args: Vec::new(),
+            cwd: None,
+            env: Vec::new(),
+            timeout: std::time::Duration::from_secs(1),
+            capture: true,
+        };
+        let cmd = super::base_command(
+            std::path::Path::new("git"),
+            &spec,
+            &crate::EnvPolicy::Inherit,
+        );
+        let locale = cmd
+            .get_envs()
+            .find(|(k, _)| *k == std::ffi::OsStr::new("LC_ALL"))
+            .and_then(|(_, v)| v);
+        assert_eq!(locale, Some(std::ffi::OsStr::new("C")));
+    }
 
     // frob:ticket 01M8MR4YZHTYSKHDFEJMPZB4JY
     // frob:tests crates/gob-exec/src/runner.rs::base_command

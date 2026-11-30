@@ -278,9 +278,7 @@ enum StageResult {
 
 fn spec(root: &Path, stage: &ToolStage, args: Vec<String>) -> Spec {
     Spec {
-        program: Program::Tool {
-            name: stage.command.clone(),
-        },
+        program: Program::for_command(&stage.command),
         args,
         cwd: Some(root.to_path_buf()),
         env: Vec::new(),

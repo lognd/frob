@@ -149,9 +149,7 @@ fn run_checker(
 ) -> Option<TypeFacts> {
     let runner = Runner::new(Limits::default()).allow_tools([stage.command.clone()]);
     let spec = Spec {
-        program: Program::Tool {
-            name: stage.command.clone(),
-        },
+        program: Program::for_command(&stage.command),
         args: stage.args.clone(),
         cwd: Some(root.to_path_buf()),
         env: Vec::new(),

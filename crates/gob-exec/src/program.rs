@@ -37,6 +37,18 @@ pub enum Program {
 }
 
 impl Program {
+    /// The program for a configured command name: `git` is [`Self::Git`] (so it gets the git hardening), anything else a [`Self::Tool`] looked up on `PATH`.
+    #[must_use]
+    pub fn for_command(name: &str) -> Self {
+        if name == "git" {
+            Self::Git
+        } else {
+            Self::Tool {
+                name: name.to_owned(),
+            }
+        }
+    }
+
     /// Short human-readable label used in logs and errors.
     pub fn label(&self) -> String {
         match self {
