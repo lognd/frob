@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Grant coverage and expiry are judged on one pinned day per run"]
+moved = []
+at = "2026-11-30T10:00:55Z"
+actor = "lognd"
+rev = 1
