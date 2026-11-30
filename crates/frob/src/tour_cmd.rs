@@ -206,10 +206,11 @@ impl Opener for PagerOpener<'_> {
         let pager = self.env.get("PAGER").unwrap_or_else(|| "less".to_owned());
         let mut words = pager.split_whitespace().map(str::to_owned);
         let name = words.next().unwrap_or_else(|| "less".to_owned());
-        let name_of_file = path.rsplit('/').next().unwrap_or("page");
+        let name_of_file = path.rsplit(['/', '\\']).next().unwrap_or("page");
         let tmp =
             std::env::temp_dir().join(format!("frob-tour-{}-{name_of_file}", std::process::id()));
-        std::fs::write(&tmp, &bytes).map_err(|e| e.to_string())?;
+        // Staged and renamed into place: a symlink planted at the predictable name is replaced, never followed.
+        gob_fs::write_atomic_private(&tmp, &bytes).map_err(|e| e.to_string())?;
         let mut args: Vec<String> = words.collect();
         args.push(Shown::with_home(&tmp, None).to_string());
         let spec = Spec {

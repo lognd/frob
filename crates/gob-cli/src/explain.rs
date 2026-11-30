@@ -147,7 +147,8 @@ fn page_it(id: &str, page: &str) -> bool {
     let env = std::env::var("PAGER").ok();
     let (name, mut args) = pager_command(env.as_deref());
     let tmp = std::env::temp_dir().join(format!("explain-{}-{id}.md", std::process::id()));
-    if let Err(e) = std::fs::write(&tmp, page) {
+    // Staged and renamed into place: a symlink planted at the predictable name is replaced, never followed.
+    if let Err(e) = gob_fs::write_atomic_private(&tmp, page.as_bytes()) {
         tracing::debug!(error = %e, "explain: cannot stage the page for the pager");
         return false;
     }

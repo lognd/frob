@@ -13,6 +13,7 @@ clap = { version = "4", features = ["derive"] }
 gob-config = { version = "0.532.0", path = "../gob-config" }
 gob-diagnostics = { version = "0.532.0", path = "../gob-diagnostics" }
 gob-exec = { version = "0.532.0", path = "../gob-exec" }
+gob-fs = { version = "0.532.0", path = "../gob-fs" }
 gob-log = { version = "0.532.0", path = "../gob-log" }
 gob-macros = { version = "0.532.0", path = "../gob-macros" }
 gob-path = { version = "0.532.0", path = "../gob-path" }

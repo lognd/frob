@@ -579,6 +579,30 @@ fn rootdir_prefix(transcript: &str, root: &Path) -> String {
 
 static JUNIT_SEQ: AtomicU64 = AtomicU64::new(0);
 
+/// A fresh, owner-only (0700 on Unix) directory in the temp dir for one run's report files.
+///
+/// Created exclusively, so a directory or symlink planted at the predictable name fails the run instead of feeding it forged results.
+fn private_run_dir(stem: &str) -> Result<PathBuf> {
+    let dir = std::env::temp_dir().join(format!(
+        "{stem}-{}-{}",
+        std::process::id(),
+        JUNIT_SEQ.fetch_add(1, Ordering::Relaxed)
+    ));
+    #[cfg(unix)]
+    let builder = {
+        use std::os::unix::fs::DirBuilderExt;
+        let mut b = std::fs::DirBuilder::new();
+        b.mode(0o700);
+        b
+    };
+    #[cfg(not(unix))]
+    let builder = std::fs::DirBuilder::new();
+    builder
+        .create(&dir)
+        .map_err(|e| EvidenceError::io(&dir, e))?;
+    Ok(dir)
+}
+
 // frob:ticket 01M4FDPNXX3X842GBA3FP0SDK3
 /// How pytest is started: the program, the arguments before pytest's own, and a label for `--dry-run`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -714,11 +738,8 @@ pub fn run_pytest(
             tool: "pytest".to_owned(),
         });
     }
-    let junit = std::env::temp_dir().join(format!(
-        "frob-pytest-{}-{}.xml",
-        std::process::id(),
-        JUNIT_SEQ.fetch_add(1, Ordering::Relaxed)
-    ));
+    let junit_dir = private_run_dir("frob-pytest")?;
+    let junit = junit_dir.join("report.xml");
     let launcher = pytest_runner(cwd, python);
     tracing::info!(runner = launcher.label(), "starting pytest");
     let mut full = launcher.prefix;
@@ -731,10 +752,8 @@ pub fn run_pytest(
     full.extend(args.iter().cloned());
     let out = runner.run(&spec(launcher.program, full, cwd, timeout));
     let xml = read_report(&junit);
-    if junit.exists()
-        && let Err(e) = std::fs::remove_file(&junit)
-    {
-        tracing::warn!(path = %Shown::of(&junit), error = %e, "could not remove the junit file");
+    if let Err(e) = std::fs::remove_dir_all(&junit_dir) {
+        tracing::warn!(path = %Shown::of(&junit_dir), error = %e, "could not remove the junit directory");
     }
     let out = out?;
     let xml = xml?;
@@ -991,11 +1010,8 @@ pub fn run_js_tests(runner: &Runner, job: &JsRun<'_>) -> Result<Capture> {
     let Some(path) = find_js_runner(root, &cwd, tool) else {
         return Err(missing(tool));
     };
-    let report = std::env::temp_dir().join(format!(
-        "frob-{tool}-{}-{}.json",
-        std::process::id(),
-        JUNIT_SEQ.fetch_add(1, Ordering::Relaxed)
-    ));
+    let report_dir = private_run_dir(&format!("frob-{tool}"))?;
+    let report = report_dir.join("report.json");
     let mut full: Vec<String> = if provider == Provider::Vitest {
         vec![
             "run".to_owned(),
@@ -1018,10 +1034,8 @@ pub fn run_js_tests(runner: &Runner, job: &JsRun<'_>) -> Result<Capture> {
     }
     let out = runner.run(&run_spec);
     let json = read_report(&report);
-    if report.exists()
-        && let Err(e) = std::fs::remove_file(&report)
-    {
-        tracing::warn!(path = %Shown::of(&report), error = %e, "could not remove the JSON report");
+    if let Err(e) = std::fs::remove_dir_all(&report_dir) {
+        tracing::warn!(path = %Shown::of(&report_dir), error = %e, "could not remove the JSON report directory");
     }
     let out = out?;
     let json = json?;
@@ -1102,9 +1116,7 @@ pub fn run_command(
         match tool.as_str() {
             "cargo" => Program::Cargo,
             "git" => Program::Git,
-            name => Program::Tool {
-                name: name.to_owned(),
-            },
+            name => Program::for_command(name),
         }
     } else if let Some(path) = builtin_tool(tool, &builtin_tools()) {
         tracing::debug!(tool, path = %Shown::of(&path), "command evidence: running frob tool allowed by default");
@@ -1917,12 +1929,7 @@ pub fn run_dotnet(runner: &Runner, job: &DotnetRun<'_>) -> Result<Capture> {
     if !probe.is_ok_and(|o| o.status == Outcome::Exited(0)) {
         return Err(missing());
     }
-    let results = std::env::temp_dir().join(format!(
-        "frob-dotnet-{}-{}",
-        std::process::id(),
-        JUNIT_SEQ.fetch_add(1, Ordering::Relaxed)
-    ));
-    std::fs::create_dir_all(&results).map_err(|e| EvidenceError::io(&results, e))?;
+    let results = private_run_dir("frob-dotnet")?;
     let DotnetArgs {
         flags,
         projects,
@@ -2370,12 +2377,7 @@ pub fn run_unity(runner: &Runner, job: &UnityTestRun<'_>, timeout: Duration) -> 
         hub_roots: &hub_roots,
         host: UnityHost::current(),
     })?;
-    let results = std::env::temp_dir().join(format!(
-        "frob-unity-{}-{}",
-        std::process::id(),
-        JUNIT_SEQ.fetch_add(1, Ordering::Relaxed)
-    ));
-    std::fs::create_dir_all(&results).map_err(|e| EvidenceError::io(&results, e))?;
+    let results = private_run_dir("frob-unity")?;
     let file = results.join("frob-nunit.xml");
     let mut args: Vec<String> = [
         "-batchmode",
