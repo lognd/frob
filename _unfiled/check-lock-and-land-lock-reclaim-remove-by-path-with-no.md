@@ -1,0 +1,12 @@
++++
+id = "01M8NH6JFJKK0WCQ7D0M6PDBFT"
+title = "check lock and land lock reclaim remove by path with no identity re-check"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-11-30T06:10:13Z"
+updated = "2026-11-30T06:10:13Z"
++++
+
+frob-check concurrent.rs discard_stale_lock and frob-land lock.rs replace_lock can delete a lock another process just acquired (two holders); off Unix replace_lock has no same-file check at all.
