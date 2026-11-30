@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Given a grimble:binds comment naming a node whose own owns does not reach the file when bound then the file is not enrolled and SYS003 is an Error"]
+moved = []
+at = "2026-11-30T06:28:06Z"
+actor = "lognd"
+rev = 1
