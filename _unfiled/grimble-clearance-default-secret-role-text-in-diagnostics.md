@@ -4,9 +4,10 @@ title = "grimble: clearance default Secret, role text in diagnostics, provides..
 type = "task"
 category = "todo"
 priority = "low"
+points = 2
 reporter = "lognd"
 created = "2026-11-30T00:57:56Z"
-updated = "2026-11-30T00:57:56Z"
+updated = "2026-11-30T01:59:21Z"
 labels = ["no-story"]
 +++
 
