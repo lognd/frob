@@ -1,0 +1,27 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T09:50:13Z"
+digest = "319f148400bc4df573c9328302c27dff79fefe64729a7eee6729557d6ffbbf08"
+exit_code = 0
+head = "f7e2f575f97c09570fbcd267dca6e6dbb493d1db"
+inline = '''
+   Compiling gob-git v0.532.0 (<worktree>\crates\gob-git)
+    Finished `test` profile [unoptimized] target(s) in 2.15s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID c0c9452d-05ca-4e81-aaf6-10188db6fba6 with nextest profile: default
+    Starting 2 tests across 2 binaries (52 tests skipped)
+        PASS [   0.012s] gob-git remote::tests::option_like_and_helper_remotes_are_refused
+        PASS [   0.067s] gob-git remote::tests::a_dash_remote_is_refused_before_any_git_spawn
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.068s] 2 tests run: 2 passed, 52 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p gob-git -E test(a_dash_remote_is_refused_before_any_git_spawn)|test(option_like_and_helper_remotes_are_refused)"
+size = 698
+status = "measured"
+test_count = 2
+tests_digest = "e358036e20c940cf2c7acd7c8648a26b70381b38d5d4609d39b0ee5a6a1ff689"
+at = "2026-11-30T09:50:13Z"
+actor = "lognd"
+rev = 1

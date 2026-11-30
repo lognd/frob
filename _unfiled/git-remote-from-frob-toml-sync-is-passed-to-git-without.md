@@ -7,12 +7,12 @@ priority = "high"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T22:52:24Z"
-updated = "2026-11-29T22:52:24Z"
+updated = "2026-11-30T09:50:13Z"
 labels = ["no-story"]
 
 [[acceptance]]
 text = "Given remote starting with a dash, when sync runs, then it is refused before any git spawn."
-bound = false
+bound = true
 +++
 
 gob-git remote.rs/fallback.rs and frob-land relaunch.rs pass remote straight to ls-remote/fetch/push; remote=--upload-pack=cmd is an option. Validate name, reject leading dash, put -- before positionals. No story: security hardening found by the 2026-11 re-audit.
