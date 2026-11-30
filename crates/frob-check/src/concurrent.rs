@@ -113,9 +113,28 @@ fn write_body(mut file: std::fs::File, body: &[u8]) -> std::io::Result<()> {
     file.write_all(body)
 }
 
-/// Drop a lock file whose holder is gone; a failure surfaces on the next claim attempt.
-fn discard_stale_lock(path: &Path) {
-    std::fs::remove_file(path).ok();
+/// Drop the lock file at `path` when it still holds the record `judged` stale.
+///
+/// The file is moved aside first and its content re-read there, so a live lock a racing
+/// reclaimer created after our judgement is put back instead of deleted. A failure
+/// surfaces on the next claim attempt.
+fn discard_stale_lock(path: &Path, judged: Option<&LockHolder>) {
+    let grave = path.with_extension(format!("stale-{}", std::process::id()));
+    if std::fs::rename(path, &grave).is_err() {
+        return;
+    }
+    let now = read_holder(&grave);
+    let same = match (&now, judged) {
+        (Some(a), Some(b)) => a.pid == b.pid && a.started == b.started,
+        (None, None) => true,
+        (Some(a), None) => !pid_alive(a.pid),
+        (None, Some(_)) => false,
+    };
+    if !same {
+        // Not the record we judged: restore it unless something new already took the name.
+        std::fs::hard_link(&grave, path).ok();
+    }
+    std::fs::remove_file(&grave).ok();
 }
 
 #[allow(
@@ -265,7 +284,7 @@ fn claim_loop(
                     }
                     stale => {
                         tracing::warn!(holder = ?stale, "reclaiming a stale check lock");
-                        discard_stale_lock(path);
+                        discard_stale_lock(path, stale.as_ref());
                         attempts += 1;
                     }
                 }
@@ -280,7 +299,9 @@ fn claim_loop(
 
 #[cfg(test)]
 mod tests {
-    use super::{LOCK_FILE, LockError, Role, acquire, acquire_waiting};
+    use super::{
+        LOCK_FILE, LockError, LockHolder, Role, acquire, acquire_waiting, discard_stale_lock,
+    };
     use std::io::Read as _;
     use std::time::Duration;
 
@@ -477,5 +498,30 @@ mod tests {
     #[test]
     fn speculative_env_name_matches_the_hook() {
         assert_eq!(super::SPECULATIVE_ENV, "FROB_SPECULATIVE_CHECK");
+    }
+
+    // frob:tests crates/frob-check/src/concurrent.rs::discard_stale_lock
+    // frob:ticket 01M8NH6JFJKK0WCQ7D0M6PDBFT
+    #[test]
+    fn reclaiming_a_stale_record_keeps_a_live_lock_that_replaced_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(LOCK_FILE);
+        let judged = LockHolder {
+            pid: u32::MAX - 1,
+            started: 1,
+            argv: argv(),
+            speculative: false,
+        };
+        let live = LockHolder {
+            pid: std::process::id(),
+            started: 2,
+            argv: argv(),
+            speculative: false,
+        };
+        std::fs::write(&path, serde_json::to_vec(&live).unwrap()).unwrap();
+        discard_stale_lock(&path, Some(&judged));
+        assert!(path.exists(), "the live lock must survive the reclaim");
+        discard_stale_lock(&path, Some(&live));
+        assert!(!path.exists(), "the judged record is removed");
     }
 }

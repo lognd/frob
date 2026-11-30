@@ -5,8 +5,9 @@
 //! blocking every other land forever:
 //!
 //! - a **progress watchdog** thread inside the holder: when no stage has been
-//!   marked for [`LockOptions::stall_after`] and the holder has no live child
-//!   process, it releases the lock and aborts the process;
+//!   marked for [`LockOptions::stall_after`] and the holder is known to have no
+//!   live child process (where that cannot be inspected, off Linux, it counts
+//!   as busy and the watchdog never fires), it releases the lock and aborts the process;
 //! - **stale-holder takeover** in a waiter: a holder whose pid is dead, or whose
 //!   progress is older than twice the stall bound (its own watchdog had its
 //!   chance), is terminated and, when the lock is still pinned, the lock file is
@@ -500,22 +501,33 @@ fn judge_holder(
 }
 
 /// Replace the lock file with a fresh inode so a pinned old one no longer blocks; only when `file` is still the one at `path`.
+///
+/// Off Unix there is no cheap file identity, so nothing is removed (a waiter could delete a lock another waiter just took); the terminated holder's lock dies with its handle.
 fn replace_lock(path: &Path, sidecar: &Path, file: &File) -> Result<File, LandError> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
-        let same = match (std::fs::metadata(path), file.metadata()) {
+        // Move the file aside first, then compare identity on the moved file: a lock a
+        // racing waiter created at `path` after our check is never the one deleted.
+        let grave = path.with_extension(format!("stale-{}", std::process::id()));
+        if std::fs::rename(path, &grave).is_err() {
+            return open_lock(path);
+        }
+        let same = match (std::fs::metadata(&grave), file.metadata()) {
             (Ok(a), Ok(b)) => a.ino() == b.ino() && a.dev() == b.dev(),
             _ => false,
         };
-        if !same {
-            return open_lock(path);
+        if same {
+            std::fs::remove_file(&grave).ok();
+            std::fs::remove_file(sidecar).ok();
+        } else {
+            // Someone else's live lock: put it back (only when nothing new took its place).
+            std::fs::hard_link(&grave, path).ok();
+            std::fs::remove_file(&grave).ok();
         }
     }
     #[cfg(not(unix))]
-    let _ = file;
-    std::fs::remove_file(path).ok();
-    std::fs::remove_file(sidecar).ok();
+    let _ = (file, sidecar);
     open_lock(path)
 }
 
@@ -553,9 +565,9 @@ fn probe_children(pid: u32) -> ChildProbe {
     }
 }
 
-/// True when this process has a live child; where that cannot be told the watchdog still fires (it only guards itself, bounded by `stall_after`).
-fn has_live_children(pid: u32) -> bool {
-    probe_children(pid) == ChildProbe::Children
+/// True unless `pid` is known to have no children: where that cannot be told (non-Linux) the process counts as busy, the same rule `judge_holder` applies to a waiter, so a long check stage is never aborted on a guess.
+fn may_have_live_children(pid: u32) -> bool {
+    probe_children(pid) != ChildProbe::None
 }
 
 /// Default terminator: SIGKILL a process whose name says it is a frob binary, never this process.
@@ -614,7 +626,7 @@ fn spawn_watchdog(
                     .lock()
                     .unwrap_or_else(PoisonError::into_inner)
                     .elapsed();
-                if idle < opts.stall_after || has_live_children(std::process::id()) {
+                if idle < opts.stall_after || may_have_live_children(std::process::id()) {
                     continue;
                 }
                 let stage = shared
@@ -701,5 +713,43 @@ mod tests {
         judge_holder(&dir.path().join("lock"), &sidecar, file, &opts, &mut taken).expect("judged");
         assert!(!killed.load(Ordering::SeqCst), "unknown means busy");
         assert!(taken.is_none());
+    }
+
+    // frob:tests crates/frob-land/src/lock.rs::may_have_live_children
+    // frob:ticket 01M8NH6J09XHQDGBS122VDAKX1
+    #[test]
+    fn the_watchdog_treats_unknown_children_as_busy() {
+        let expected = probe_children(std::process::id()) != ChildProbe::None;
+        assert_eq!(may_have_live_children(std::process::id()), expected);
+        if !cfg!(target_os = "linux") {
+            assert!(may_have_live_children(std::process::id()));
+        }
+    }
+
+    // frob:tests crates/frob-land/src/lock.rs::replace_lock
+    // frob:ticket 01M8NH6JFJKK0WCQ7D0M6PDBFT
+    #[cfg(unix)]
+    #[test]
+    fn replacing_the_lock_keeps_a_lock_file_that_is_not_ours() {
+        use std::os::unix::fs::MetadataExt;
+        let dir = tempfile::tempdir().expect("tempdir");
+        let lock = dir.path().join("lock");
+        let sidecar = dir.path().join("sidecar.json");
+        let ours = open_lock(&lock).expect("ours");
+        // A racing waiter replaced the lock with its own file.
+        std::fs::remove_file(&lock).expect("remove");
+        let theirs = open_lock(&lock).expect("theirs");
+        let theirs_ino = theirs.metadata().expect("meta").ino();
+        replace_lock(&lock, &sidecar, &ours).expect("replace");
+        assert_eq!(
+            std::fs::metadata(&lock).expect("kept").ino(),
+            theirs_ino,
+            "the other waiter's lock must survive"
+        );
+        // Now replace our own: the inode changes.
+        let again = open_lock(&lock).expect("reopen");
+        let before = again.metadata().expect("meta").ino();
+        let fresh = replace_lock(&lock, &sidecar, &again).expect("replace");
+        assert_ne!(fresh.metadata().expect("meta").ino(), before);
     }
 }
