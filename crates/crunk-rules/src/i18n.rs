@@ -109,6 +109,15 @@ mod tests {
         assert_eq!(expanded_chars(""), 0);
     }
 
+    // frob:ticket 01M8MMBXNW74HWXVMA47EJH1DE
+    // frob:tests crates/crunk-rules/src/i18n.rs::fitting_chars
+    #[test]
+    fn fitting_chars_inverts_the_expansion() {
+        assert_eq!(fitting_chars(14), 10);
+        assert_eq!(fitting_chars(0), 0);
+        assert!(expanded_chars(&"x".repeat(fitting_chars(100))) <= 100);
+    }
+
     // frob:tests crates/crunk-rules/src/i18n.rs::is_rtl_locale
     #[test]
     fn rtl_locales_are_recognised_by_base_subtag() {
