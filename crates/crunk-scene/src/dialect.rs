@@ -8,6 +8,11 @@
 /// `box-shadow` is accepted as paint: the solver ignores it for layout and the browser render keeps it.
 /// `background` is accepted only as a single colour (see [`background_is_colour_only`]).
 ///
+/// Paint and interaction properties the solver does not use for layout are accepted so a real page
+/// is not rejected for them: `cursor`, `object-fit`, `outline*`, `pointer-events`, `text-overflow`,
+/// `text-transform`, `transform*`, `transition*`, `user-select` and `visibility`. `white-space`
+/// is read (`nowrap` and `pre` stop wrapping). `animation` and `filter` stay absent.
+///
 /// Layout: `display`, block, flex (wrap in both directions) and grid (tracks, cells, spans),
 /// absolute positioning, `gap`, padding and margin, min and max sizes and `aspect-ratio`. Paint and
 /// text: the longhands that take a token (`color`, `background-color`, `border-*`, `font-*`).
@@ -45,6 +50,7 @@ pub const SUPPORTED_PROPERTIES: &[&str] = &[
     "box-sizing",
     "color",
     "column-gap",
+    "cursor",
     "display",
     "flex",
     "flex-basis",
@@ -90,8 +96,14 @@ pub const SUPPORTED_PROPERTIES: &[&str] = &[
     "max-width",
     "min-height",
     "min-width",
+    "object-fit",
     "opacity",
     "order",
+    "outline",
+    "outline-color",
+    "outline-offset",
+    "outline-style",
+    "outline-width",
     "overflow",
     "overflow-x",
     "overflow-y",
@@ -103,24 +115,43 @@ pub const SUPPORTED_PROPERTIES: &[&str] = &[
     "place-content",
     "place-items",
     "place-self",
+    "pointer-events",
     "position",
     "right",
     "row-gap",
     "text-align",
+    "text-overflow",
+    "text-transform",
     "top",
+    "transform",
+    "transform-origin",
+    "transition",
+    "transition-delay",
+    "transition-duration",
+    "transition-property",
+    "transition-timing-function",
+    "user-select",
+    "visibility",
+    "white-space",
     "width",
     "z-index",
 ];
 
 /// The lowercase HTML tags a scene may use; capitalised tags are component instances.
+///
+/// Inline text tags (`strong`, `em`, `b`, `br`, ...), form and table tags (`select`, `table`) and
+/// media tags (`figure`, `picture`, `video`, `hr`) are accepted; the solver lays each out as a box
+/// (a control gets its browser-default size), not as inline flow or a table grid.
 pub const KNOWN_TAGS: &[&str] = &[
-    "a", "article", "aside", "body", "button", "div", "footer", "form", "h1", "h2", "h3", "h4",
-    "h5", "h6", "head", "header", "html", "img", "input", "label", "li", "main", "nav", "ol", "p",
-    "section", "span", "style", "svg", "textarea", "ul",
+    "a", "article", "aside", "b", "body", "br", "button", "cite", "code", "div", "em", "figure",
+    "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "head", "header", "hr", "html", "i",
+    "img", "input", "kbd", "label", "li", "main", "mark", "nav", "ol", "option", "p", "picture",
+    "q", "s", "section", "select", "small", "span", "strong", "style", "sub", "sup", "svg",
+    "table", "tbody", "td", "textarea", "th", "thead", "time", "tr", "u", "ul", "video",
 ];
 
 /// The one-line statement of what the dialect allows, for a message that rejects a property.
-pub const PROPERTY_SUMMARY: &str = "layout: display, position, top/right/bottom/left, width/height (min-/max-), margin, padding, gap, flex-*, grid-*, align-*, justify-*, place-*, order, aspect-ratio, overflow, box-sizing; paint: color, background-color (or a single-colour `background`), border-*, box-shadow, opacity, z-index; text: font-family/size/style/weight, line-height, letter-spacing, text-align";
+pub const PROPERTY_SUMMARY: &str = "layout: display, position, top/right/bottom/left, width/height (min-/max-), margin, padding, gap, flex-*, grid-*, align-*, justify-*, place-*, order, aspect-ratio, overflow, box-sizing; paint: color, background-color (or a single-colour `background`), border-*, box-shadow, opacity, z-index; text: font-family/size/style/weight, line-height, letter-spacing, text-align, white-space, text-transform, text-overflow; interaction (ignored by the solver): cursor, visibility, transform, transition, outline, object-fit, pointer-events";
 
 /// Whether the `background` shorthand `value` is one plain colour (a hex, a name, `transparent`,
 /// `currentColor`, `rgb()`/`hsl()` or a `var()` token): paint the solver ignores, never an image,
@@ -159,11 +190,10 @@ pub fn property_alternative(property: &str) -> String {
             Some("use `background-color`; images belong in an <img> with a data-provenance".to_owned())
         }
         "font" => Some("use `font-size`, `font-weight`, `font-family` and `line-height`".to_owned()),
-        "transition" | "animation" | "transform" | "filter" | "backdrop-filter" | "cursor"
-        | "outline" | "text-shadow" | "visibility" | "pointer-events" => Some(format!(
+        "animation" | "filter" | "backdrop-filter" | "text-shadow" => Some(format!(
             "`{lower}` is motion, effect or interaction styling the scene does not model; remove it"
         )),
-        "text-decoration" | "text-transform" | "white-space" | "text-overflow" | "word-break" => {
+        "text-decoration" | "word-break" => {
             Some(format!("`{lower}` is not modelled; remove it or write the text as it should appear"))
         }
         "grid-gap" => Some("use `gap`".to_owned()),

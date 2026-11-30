@@ -7,6 +7,13 @@ use gob_rules::{Measured, Out, RepoRule, rule};
 use crate::content_files::COPY_ATTR;
 use crate::host::{CrunkHost, missing_scene_doc_inputs, scene_doc_subjects};
 
+// frob:ticket 01M8MRHBBA28ZWPCP8D5NQ7YBA
+/// HTML void elements: they cannot hold text, so an empty one is correct.
+const VOID_TAGS: &[&str] = &[
+    "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track",
+    "wbr",
+];
+
 /// A `data-copy` element with nothing inside it.
 #[derive(Debug, Clone, Copy, Default)]
 #[rule(
@@ -36,6 +43,9 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Scene006 {
                 else {
                     continue;
                 };
+                if VOID_TAGS.contains(&el.tag.to_ascii_lowercase().as_str()) {
+                    continue;
+                }
                 let has_child = elements.iter().any(|e| e.parent == Some(index));
                 if !el.text.is_empty() || has_child {
                     continue;

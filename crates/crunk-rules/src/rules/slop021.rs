@@ -32,7 +32,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Slop021 {
         };
         for file in &facts.files {
             if let Err(why) = file.solve() {
-                tracing::warn!(path = %file.path, %why, "SLOP021: scene does not solve; geometry unjudged");
+                tracing::debug!(path = %file.path, %why, "SLOP021: scene does not solve; geometry unjudged");
                 out.unresolved_in(&file.path, 0, SceneDocFile::unsolved_message(why));
             }
             let view = SceneView::new(file);

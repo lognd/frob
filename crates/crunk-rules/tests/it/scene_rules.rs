@@ -228,7 +228,7 @@ fn layout_rules_fire_from_the_solver_output_of_html_scenes() {
 fn scene003_names_the_alternative_and_the_allowed_tags() {
     use crunk_rules::rules::scene003::Scene003;
     let m = run_messages::<Scene003>(
-        "<div data-id=\"a\"><select data-id=\"b\"></select></div>
+        "<div data-id=\"a\"><datalist data-id=\"b\"></datalist></div>
 ",
     );
     assert_eq!(m.len(), 1, "{m:?}");
@@ -277,7 +277,7 @@ card = \"12px\"
         .solve()
         .expect("the authored token resolves in the scene");
     let inner = solved.nodes.iter().find(|n| n.id == "b").unwrap();
-    assert_eq!(inner.width, 76.0);
+    assert!((inner.width - 76.0).abs() < 1e-3, "{}", inner.width);
     let used: Vec<String> = host
         .scene_docs
         .as_ref()
@@ -288,4 +288,37 @@ card = \"12px\"
     assert_eq!(used, ["--space-card"]);
     let findings: Vec<Finding> = support::run::<Token004>(&host);
     assert!(findings.is_empty(), "{findings:?}");
+}
+
+// frob:ticket 01M8MRGYTJ0JHBV77Q08FDAC8Q
+// frob:tests crates/crunk-rules/src/rules/layout002.rs::Layout002
+// frob:tests crates/crunk-rules/src/rules/layout001.rs::Layout001
+#[test]
+fn layout_rules_ignore_an_absolute_overlay_and_a_clipped_scroller() {
+    use crunk_rules::rules::{layout001::Layout001, layout002::Layout002};
+    let overlay = "<div data-id=\"root\" style=\"position:relative;width:400px;height:300px\"><div data-id=\"main\" style=\"width:400px;height:300px\"></div><div data-id=\"modal\" style=\"position:absolute;top:10px;left:10px;width:500px;height:100px\"></div></div>\n";
+    assert!(run_messages::<Layout001>(overlay).is_empty());
+    assert!(run_messages::<Layout002>(overlay).is_empty());
+    let scroller = "<div data-id=\"root\" style=\"width:400px;height:100px;overflow:auto\"><div data-id=\"row\" style=\"width:900px;height:40px;flex-shrink:0\"></div></div>\n";
+    assert!(run_messages::<Layout001>(scroller).is_empty());
+}
+
+// frob:ticket 01M8MRHBBA28ZWPCP8D5NQ7YBA
+// frob:tests crates/crunk-rules/src/rules/scene006.rs::Scene006
+#[test]
+fn scene006_exempts_void_elements() {
+    use crunk_rules::rules::scene006::Scene006;
+    let text = "<div data-id=\"a\"><img data-id=\"i\" data-copy=\"k.img\"><input data-id=\"n\" data-copy=\"k.in\"></div>\n";
+    assert!(run_messages::<Scene006>(text).is_empty());
+}
+
+// frob:ticket 01M8MRHBBA28ZWPCP8D5NQ7YBA
+// frob:tests crates/crunk-rules/src/rules/scene001.rs::Scene001
+// frob:tests crates/crunk-rules/src/rules/scene003.rs::Scene003
+#[test]
+fn inline_text_tags_and_paint_only_properties_are_in_the_dialect() {
+    use crunk_rules::rules::scene003::Scene003;
+    let text = "<p data-id=\"p\" style=\"cursor:pointer;text-transform:uppercase;white-space:nowrap;visibility:visible;transition:opacity 1s;transform:none;outline:none;text-overflow:ellipsis\">Hi <strong data-id=\"s\">there</strong><br data-id=\"b\"><em data-id=\"e\">x</em></p>\n";
+    assert!(messages(text).is_empty(), "{:?}", messages(text));
+    assert!(run_messages::<Scene003>(text).is_empty());
 }

@@ -87,7 +87,15 @@ impl SceneDocFile {
     /// The reason the scene cannot be solved.
     pub fn solve(&self) -> Result<&LayoutSolve, &str> {
         self.solved
-            .get_or_init(|| self.solve_at(SOLVE_VIEWPORT))
+            .get_or_init(|| {
+                let solved = self.solve_at(SOLVE_VIEWPORT);
+                if let Err(why) = &solved {
+                    // frob:ticket 01M8MRHBBA28ZWPCP8D5NQ7YBA
+                    // Once per scene: every geometry rule then reports the short form.
+                    tracing::warn!(path = %self.path, %why, "scene does not solve at T1; its geometry rules are unresolved");
+                }
+                solved
+            })
             .as_ref()
             .map_err(String::as_str)
     }
@@ -112,8 +120,18 @@ impl SceneDocFile {
 
     // frob:ticket 01M7AV3827P32YDAGDXDVS8CWV
     /// The Unresolved message for a geometry rule when `why` stopped this scene from solving.
+    ///
+    /// Every geometry rule repeats this per scene, so the cause is cut to its first line and 160
+    /// characters; the scene's SCENE rules and a single warning carry the whole cause.
+    // frob:ticket 01M8MRHBBA28ZWPCP8D5NQ7YBA
     pub(crate) fn unsolved_message(why: &str) -> String {
-        format!("scene does not solve at T1, so its layout cannot be judged: {why}")
+        const MAX: usize = 160;
+        let first = why.lines().next().unwrap_or(why);
+        let cause = match first.char_indices().nth(MAX) {
+            Some((cut, _)) => format!("{}...", &first[..cut]),
+            None => first.to_owned(),
+        };
+        format!("scene does not solve at T1, so its layout cannot be judged: {cause}")
     }
 }
 
