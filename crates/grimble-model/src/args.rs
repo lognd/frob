@@ -734,7 +734,7 @@ mod tests {
             resolved(&root, "config/**", "config/*").unwrap(),
             Judgement::Unknown
         );
-        let h = judge_resolved(ArgKind::Host, "a.com", "a.com", &root).unwrap();
+        let h = judge_resolved(ArgKind::Host, "a.com", "https://a.com", &root).unwrap();
         assert_eq!(h, Judgement::Match);
     }
 

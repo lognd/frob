@@ -14,7 +14,8 @@ rule CAP001 "undeclared-capability" {
     """
   }
   example clean rust {
-    model """node frob { owns "src/**"; may net.listen; }"""
+    model """node frob { owns "src/**";
+      may net.listen; }"""
     file "src/a.rs" """
       fn serve() { std::net::TcpListener::bind("0.0.0.0:0"); }
     """

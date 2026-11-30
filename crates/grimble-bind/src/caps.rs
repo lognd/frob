@@ -4706,7 +4706,7 @@ mod cell_tests {
 
     /// The `CAP001` messages naming `atom` for `py` under a grant of `fs.read("in/**")` and `fs.write("out/**")`.
     fn move_atom_messages(py: &str, atom: &str) -> Vec<String> {
-        let grant = "may fs.read(\"in/**\") because=\"i\"; may fs.write(\"in/**\", \"out/**\") because=\"o\";";
+        let grant = "may fs.read(\"in/**\") because=\"i\";\nmay fs.write(\"in/**\", \"out/**\") because=\"o\";";
         let needle = format!("`{atom}`");
         cap001_files_out(&[("src/a.py", py)], grant, &[])
             .findings

@@ -13,8 +13,8 @@ use grimble::ack::ack_grants;
 use grimble::presence::authorize;
 use serde_json::Value;
 
-const MODEL_NARROW: &str = "grimble = \"2\";\nmodule m;\nnode a : trusted { owns \"src/**\"; may fs.read at \"src/lib.rs\"; }\nnode d : trusted { owns \"design/**\"; }\n";
-const MODEL_WIDE: &str = "grimble = \"2\";\nmodule m;\nnode a : trusted { owns \"src/**\"; may fs.read at \"src/**\"; }\nnode d : trusted { owns \"design/**\"; }\n";
+const MODEL_NARROW: &str = "grimble = \"2\";\nmodule m;\nnode a : trusted { owns \"src/**\";\nmay fs.read at \"src/lib.rs\"; }\nnode d : trusted { owns \"design/**\"; }\n";
+const MODEL_WIDE: &str = "grimble = \"2\";\nmodule m;\nnode a : trusted { owns \"src/**\";\nmay fs.read at \"src/**\"; }\nnode d : trusted { owns \"design/**\"; }\n";
 
 fn write(dir: &Path, rel: &str, text: &str) {
     let path = dir.join(rel);

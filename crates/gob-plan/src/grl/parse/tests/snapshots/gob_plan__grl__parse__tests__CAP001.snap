@@ -1,5 +1,6 @@
 ---
 source: crates/gob-plan/src/grl/parse/tests/mod.rs
+assertion_line: 150
 expression: dump(&p.file)
 ---
 File {
@@ -338,40 +339,40 @@ File {
           Spanned {
              node: Model(
               BlockLit {
-                 value: "node frob { owns \"src/**\"; may net.listen; }",
-                body: @498..542,
-                span: @495..545 
+                 value: "node frob { owns \"src/**\";\n      may net.listen; }",
+                body: @498..548,
+                span: @495..551 
               }
             ),
-            span: @489..545 
+            span: @489..551 
           },
           Spanned {
              node: File {
                path: StrLit {
                  value: "src/a.rs",
-                span: @555..565 
+                span: @561..571 
               },
               text: BlockLit {
                  value: "fn serve() { std::net::TcpListener::bind(\"0.0.0.0:0\"); }",
-                body: @569..637,
-                span: @566..640 
+                body: @575..643,
+                span: @572..646 
               } 
             },
-            span: @550..640 
+            span: @556..646 
           }
         ]
       ),
-      span: @464..644 
+      span: @464..650 
     },
     Example {
        expect: Expect {
          kind: NotApplicable,
-        span: @655..668 
+        span: @661..674 
       },
       lang: Some(
         Word {
            text: "json",
-          span: @669..673 
+          span: @675..679 
         }
       ),
       name: None,
@@ -381,42 +382,42 @@ File {
              node: Model(
               BlockLit {
                  value: "node frob { owns \"src/**\"; }",
-                body: @689..717,
-                span: @686..720 
+                body: @695..723,
+                span: @692..726 
               }
             ),
-            span: @680..720 
+            span: @686..726 
           },
           Spanned {
              node: File {
                path: StrLit {
                  value: "src/a.json",
-                span: @730..742 
+                span: @736..748 
               },
               text: BlockLit {
                  value: "{ \"listen\": \"0.0.0.0:0\" }",
-                body: @746..771,
-                span: @743..774 
+                body: @752..777,
+                span: @749..780 
               } 
             },
-            span: @725..774 
+            span: @731..780 
           }
         ]
       ),
-      span: @647..778 
+      span: @653..784 
     }
   ],
   explain: Some(
     Explain {
        text: BlockLit {
          value: "Capabilities are denied unless granted (D75).\n## Remedy\nAdd `may ATOM;` to the node, or remove the use.",
-        body: @792..911,
-        span: @789..914 
+        body: @798..917,
+        span: @795..920 
       },
-      span: @781..914 
+      span: @787..920 
     }
   ),
-  span: @0..916 
+  span: @0..922 
 }
 ] 
 }

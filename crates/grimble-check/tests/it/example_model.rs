@@ -18,7 +18,9 @@ fn model_text_yields_node_rows() {
 #[test]
 fn may_clauses_yield_grants() {
     let rows = read_example_model(
-        r#"node a { owns "src/**"; may net.listen; may fs.write at "x/**"; excuses net.connect because="legacy"; }"#,
+        r#"node a { owns "src/**";
+may net.listen;
+may fs.write at "x/**"; excuses net.connect because="legacy"; }"#,
     )
     .expect("parses");
     assert_eq!(rows[0].grants, ["net.listen"]);

@@ -100,6 +100,7 @@ const OWNERS: &[(&str, &str)] = &[
 /// Families declared in more than one crate today, with the crates that declare them. Each row is
 /// debt: moving the last stray declaration into the owner must delete the row.
 const SPLIT_ALLOWED: &[(&str, &[&str])] = &[
+    ("A11Y", &["crunk-check", "crunk-rules"]),
     ("CLAIM", &["grimble-bind", "grimble-model"]),
     ("GX", &["crunk-check", "crunk-rules"]),
     ("PLAN", &["grimble-bind", "grimble-model"]),

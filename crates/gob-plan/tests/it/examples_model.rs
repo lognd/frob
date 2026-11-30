@@ -23,13 +23,15 @@ const CELLS: &str = r#"rule CEL001 "cells" {
     """
   }
   example clean rust {
-    model """node n { owns "src/**"; may net.listen; }"""
+    model """node n { owns "src/**";
+      may net.listen; }"""
     file "src/a.rs" """
       fn serve() { std::net::TcpListener::bind("0.0.0.0:0"); }
     """
   }
   example clean rust {
-    model """node n { owns "src/**"; may net; }"""
+    model """node n { owns "src/**";
+      may net; }"""
     file "src/a.rs" """
       fn serve() { std::net::TcpListener::bind("0.0.0.0:0"); }
     """
@@ -157,20 +159,23 @@ const SCOPED: &str = r#"rule CEL002 "scoped" {
   find c: cell where c.observed and not c.granted and not c.excused
   report c "uses {c.atom} without a grant"
   example fire rust {
-    model """node n { owns "src/**"; may net.listen at "src/a.rs::ok"; }"""
+    model """node n { owns "src/**";
+      may net.listen at "src/a.rs::ok"; }"""
     file "src/a.rs" """
       fn ok() { std::net::TcpListener::bind("0.0.0.0:0"); }
       fn bad() { std::net::TcpListener::bind("0.0.0.0:1"); }   //~ error
     """
   }
   example clean rust {
-    model """node n { owns "src/**"; may net.listen at "src/a.rs::ok"; }"""
+    model """node n { owns "src/**";
+      may net.listen at "src/a.rs::ok"; }"""
     file "src/a.rs" """
       fn ok() { std::net::TcpListener::bind("0.0.0.0:0"); }
     """
   }
   example fire rust {
-    model """node n { owns "src/**"; may net.listen at "src/b.rs::ok"; }"""
+    model """node n { owns "src/**";
+      may net.listen at "src/b.rs::ok"; }"""
     file "src/a.rs" """
       fn ok() { std::net::TcpListener::bind("0.0.0.0:0"); }   //~ error
     """

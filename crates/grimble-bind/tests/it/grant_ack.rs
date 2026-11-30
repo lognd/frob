@@ -77,7 +77,7 @@ fn ack(root: &Path, who: &str) {
 // frob:tests crates/grimble-bind/src/grant_ack.rs::evaluate
 #[test]
 fn grant_changes_need_a_human_ack() {
-    let dir = repo("node a : trusted { owns \"src/**\"; may fs.read at \"src/lib.rs\"; }");
+    let dir = repo("node a : trusted { owns \"src/**\";\nmay fs.read at \"src/lib.rs\"; }");
     let root = dir.path();
     assert!(cap005(&bind(root)).is_empty(), "no ledger means opted out");
 
@@ -88,7 +88,7 @@ fn grant_changes_need_a_human_ack() {
     write(
         root,
         "design/m.grmb",
-        "grimble = \"2\";\nmodule m;\nnode a : trusted { owns \"src/**\"; may fs.read at \"src/lib.rs\"; may fs.write at \"src/lib.rs\"; }\nnode d : trusted { owns \"design/**\"; }\n",
+        "grimble = \"2\";\nmodule m;\nnode a : trusted { owns \"src/**\";\nmay fs.read at \"src/lib.rs\";\nmay fs.write at \"src/lib.rs\"; }\nnode d : trusted { owns \"design/**\"; }\n",
     );
     let found = cap005(&bind(root));
     assert_eq!(found.len(), 1, "{found:?}");
@@ -101,7 +101,7 @@ fn grant_changes_need_a_human_ack() {
     write(
         root,
         "design/m.grmb",
-        "grimble = \"2\";\nmodule m;\nnode a : trusted { owns \"src/**\"; may fs.read at \"src/**\"; may fs.write at \"src/lib.rs\"; }\nnode d : trusted { owns \"design/**\"; }\n",
+        "grimble = \"2\";\nmodule m;\nnode a : trusted { owns \"src/**\";\nmay fs.read at \"src/**\";\nmay fs.write at \"src/lib.rs\"; }\nnode d : trusted { owns \"design/**\"; }\n",
     );
     let b = bind(root);
     assert_eq!(cap005(&b).len(), 1);
@@ -113,7 +113,7 @@ fn grant_changes_need_a_human_ack() {
     write(
         root,
         "design/m.grmb",
-        "grimble = \"2\";\nmodule m;\nnode a : trusted { owns \"src/**\"; may fs.read at \"src/lib.rs\"; may fs.write at \"src/lib.rs\"; }\nnode d : trusted { owns \"design/**\"; }\n",
+        "grimble = \"2\";\nmodule m;\nnode a : trusted { owns \"src/**\";\nmay fs.read at \"src/lib.rs\";\nmay fs.write at \"src/lib.rs\"; }\nnode d : trusted { owns \"design/**\"; }\n",
     );
     assert!(cap005(&bind(root)).is_empty(), "narrowing is quiet");
 
@@ -121,7 +121,7 @@ fn grant_changes_need_a_human_ack() {
     write(
         root,
         "design/m.grmb",
-        "grimble = \"2\";\nmodule m;\nnode a : trusted { owns \"src/**\"; may fs.read at \"src/lib.rs\"; may fs.write at \"src/lib.rs\"; }\nnode b : trusted { owns \"src/deep/**\"; may net.connect; }\nnode d : trusted { owns \"design/**\"; }\n",
+        "grimble = \"2\";\nmodule m;\nnode a : trusted { owns \"src/**\";\nmay fs.read at \"src/lib.rs\";\nmay fs.write at \"src/lib.rs\"; }\nnode b : trusted { owns \"src/deep/**\";\nmay net.connect; }\nnode d : trusted { owns \"design/**\"; }\n",
     );
     let found = cap005(&bind(root));
     assert_eq!(found.len(), 1, "{found:?}");
@@ -133,7 +133,7 @@ fn grant_changes_need_a_human_ack() {
     write(
         root,
         "design/m.grmb",
-        "grimble = \"2\";\nmodule m;\nnode a : trusted { owns \"src/**\"; may fs.read at \"src/lib.rs\"; }\nnode b : trusted { owns \"src/deep/**\"; }\nnode d : trusted { owns \"design/**\"; }\n",
+        "grimble = \"2\";\nmodule m;\nnode a : trusted { owns \"src/**\";\nmay fs.read at \"src/lib.rs\"; }\nnode b : trusted { owns \"src/deep/**\"; }\nnode d : trusted { owns \"design/**\"; }\n",
     );
     assert!(cap005(&bind(root)).is_empty(), "removal is quiet");
     ack(root, ME);
@@ -144,7 +144,7 @@ fn grant_changes_need_a_human_ack() {
 // frob:tests crates/grimble-bind/src/grant_ack.rs::pending
 #[test]
 fn an_approval_by_a_non_attester_is_no_approval() {
-    let dir = repo("node a : trusted { owns \"src/**\"; may fs.read at \"src/lib.rs\"; }");
+    let dir = repo("node a : trusted { owns \"src/**\";\nmay fs.read at \"src/lib.rs\"; }");
     let root = dir.path();
     ack(root, "stranger@example.com");
     let found = cap005(&bind(root));
@@ -154,7 +154,7 @@ fn an_approval_by_a_non_attester_is_no_approval() {
 // frob:tests crates/grimble-bind/src/grant_ack.rs::pending
 #[test]
 fn a_renamed_node_is_a_new_identity_and_reack_is_idempotent() {
-    let dir = repo("node a : trusted { owns \"src/**\"; may fs.read at \"src/lib.rs\"; }");
+    let dir = repo("node a : trusted { owns \"src/**\";\nmay fs.read at \"src/lib.rs\"; }");
     let root = dir.path();
     ack(root, ME);
     let first = std::fs::read_to_string(root.join(grant_ack::LEDGER_FILE)).expect("ledger");
@@ -168,7 +168,7 @@ fn a_renamed_node_is_a_new_identity_and_reack_is_idempotent() {
     write(
         root,
         "design/m.grmb",
-        "grimble = \"2\";\nmodule m;\nnode renamed : trusted { owns \"src/**\"; may fs.read at \"src/lib.rs\"; }\nnode d : trusted { owns \"design/**\"; }\n",
+        "grimble = \"2\";\nmodule m;\nnode renamed : trusted { owns \"src/**\";\nmay fs.read at \"src/lib.rs\"; }\nnode d : trusted { owns \"design/**\"; }\n",
     );
     assert_eq!(cap005(&bind(root)).len(), 1);
 }
@@ -198,7 +198,7 @@ fn the_ledger_round_trips() {
 
 fn exc_model(until: &str) -> String {
     format!(
-        "grimble = \"2\";\nmodule m;\nnode a : trusted {{ owns \"src/**\"; accept CAP001 atom=\"exec\" owner=lognd until={until} because=\"x\"; }}\nnode d : trusted {{ owns \"design/**\"; }}\n"
+        "grimble = \"2\";\nmodule m;\nnode a : trusted {{ owns \"src/**\";\naccept CAP001 atom=\"exec\" owner=lognd until={until} because=\"x\"; }}\nnode d : trusted {{ owns \"design/**\"; }}\n"
     )
 }
 
