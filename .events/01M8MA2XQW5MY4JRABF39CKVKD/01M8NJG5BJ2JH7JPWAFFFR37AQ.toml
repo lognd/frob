@@ -1,0 +1,29 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T06:32:50Z"
+digest = "162be7b7f78eef3817187a1cbc09e864d624e08e8fddd48f19cad349c2346321"
+exit_code = 0
+head = "d59cec81b9c2673b221cf4dfe3d670c07afb8de0"
+inline = '''
+   Compiling grimble-model v0.532.0 (<worktree>\crates\grimble-model)
+    Finished `test` profile [unoptimized] target(s) in 4.19s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 716cc999-d7b4-48d2-b060-f5a9e713589b with nextest profile: default
+    Starting 4 tests across 2 binaries (171 tests skipped)
+        PASS [   0.014s] grimble-model::it cap_exception::a_blank_because_is_an_error
+        PASS [   0.017s] grimble-model::it cap_exception::accept_cap001_with_the_full_shape_is_clean
+        PASS [   0.013s] grimble-model::it cap_exception::an_accept_past_the_horizon_is_an_error
+        PASS [   0.015s] grimble-model::it cap_exception::an_owner_is_an_identifier_or_an_email
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.034s] 4 tests run: 4 passed, 171 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p grimble-model -E test(a_blank_because_is_an_error)|test(an_owner_is_an_identifier_or_an_email)|test(accept_cap001_with_the_full_shape_is_clean)|test(an_accept_past_the_horizon_is_an_error)"
+size = 907
+status = "measured"
+test_count = 4
+tests_digest = "8fa67184e116d044606fd04b1514d2402922e45d75cf1a1c4f7b1d341b8f68fa"
+at = "2026-11-30T06:32:50Z"
+actor = "lognd"
+rev = 1
