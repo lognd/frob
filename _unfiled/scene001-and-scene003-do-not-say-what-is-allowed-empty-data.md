@@ -2,12 +2,13 @@
 id = "01M8MMBFXP04QWEKR3JGBQGHRY"
 title = "SCENE001 and SCENE003 do not say what is allowed; empty data-copy element solves to zero size silently"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T21:46:06Z"
-updated = "2026-11-30T06:30:53Z"
+updated = "2026-11-30T06:31:02Z"
 labels = ["no-story", "crunk"]
 
 [[acceptance]]
