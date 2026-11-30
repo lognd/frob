@@ -17,6 +17,7 @@ workspace = true
 crunk-values = { version = "0.532.0", path = "../crunk-values" }
 gob-config = { version = "0.532.0", path = "../gob-config" }
 gob-diagnostics = { version = "0.532.0", path = "../gob-diagnostics" }
+gob-fs = { version = "0.532.0", path = "../gob-fs" }
 indexmap = { version = "2", features = ["serde"] }
 schemars = { version = "1", features = ["indexmap2"] }
 serde = { version = "1", features = ["derive"] }

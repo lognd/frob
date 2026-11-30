@@ -67,6 +67,7 @@ pub mod naming;
 pub mod phase;
 pub mod presets;
 pub mod qa;
+pub mod read_file;
 pub mod research;
 pub mod schema;
 pub mod screen_file;
@@ -85,6 +86,7 @@ pub use flow_file::{FlowEdge, FlowFile, FlowFileError, parse_flow_file};
 pub use load::{OWN_TABLES, load_spec, load_spec_file, parse_spec};
 pub use model::{DesignSpec, normalize_join};
 pub use phase::{DEFAULT_PHASE, Phase, ResolvedPhase, read_phase};
+pub use read_file::{MAX_DESIGN_FILE_BYTES, read_design_file};
 pub use screen_file::{
     SCREEN_SUFFIX, SCREENS_DIR, ScreenFileError, load_screen_files, parse_screen_file,
 };

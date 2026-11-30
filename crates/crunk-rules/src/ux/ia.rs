@@ -73,9 +73,25 @@ impl IaFacts {
     pub fn load(spec: &DesignSpec) -> Self {
         let path = spec.root.join(SITEMAP_PATH);
         let rel = site_path(spec, &path);
-        let Ok(text) = std::fs::read_to_string(&path) else {
-            tracing::debug!(path = %rel, "no sitemap; IA checks are silent");
-            return Self::default();
+        let text = match crunk_spec::read_design_file(&path) {
+            Ok(text) => text,
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+                tracing::debug!(path = %rel, "no sitemap; IA checks are silent");
+                return Self::default();
+            }
+            Err(err) => {
+                tracing::warn!(path = %rel, %err, "sitemap unreadable");
+                return Self {
+                    source: None,
+                    sitemap: None,
+                    load_findings: vec![IaFinding {
+                        issue: IaIssue::Schema,
+                        path: rel,
+                        line: None,
+                        message: format!("sitemap unreadable: {err}"),
+                    }],
+                };
+            }
         };
         match parse_sitemap(&text) {
             Ok(map) => Self {

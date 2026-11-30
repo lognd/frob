@@ -158,37 +158,87 @@ pub fn needs_review(screen: &ScreenConfig) -> bool {
     reason = "screen sources are declared by the spec and may lie outside the walk"
 )]
 fn source_files(root: &Path, rel: &str) -> Vec<PathBuf> {
-    fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
+    /// Deepest directory nesting walked; real sources are shallow, a deeper tree is hostile.
+    const MAX_DEPTH: usize = 32;
+    fn walk(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
+        if depth > MAX_DEPTH {
+            tracing::warn!(dir = ?dir, "review: directory nesting past the cap; not walked");
+            return;
+        }
         let Ok(read) = std::fs::read_dir(dir) else {
             return;
         };
-        let mut paths: Vec<PathBuf> = read.filter_map(Result::ok).map(|e| e.path()).collect();
-        paths.sort();
-        for p in paths {
+        let mut entries: Vec<(PathBuf, Option<std::fs::FileType>)> = read
+            .filter_map(Result::ok)
+            .map(|e| (e.path(), e.file_type().ok()))
+            .collect();
+        entries.sort_by(|a, b| a.0.cmp(&b.0));
+        for (p, kind) in entries {
             let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
             if name.starts_with('.') || name == "node_modules" || name == "target" {
                 continue;
             }
-            if p.is_dir() {
+            // `DirEntry::file_type` does not follow links: a link (or junction) is never walked
+            // or hashed, so a loop cannot recurse and a link out of the root cannot be read.
+            let Some(kind) = kind else { continue };
+            if kind.is_symlink() {
+                tracing::debug!(path = ?p, "review: symbolic link skipped");
+            } else if kind.is_dir() {
                 // frob:ticket 01M5MDT81QR8F0E67N61AYZDN2
                 if gob_walk::is_generated_dir(&p) {
                     tracing::debug!(dir = ?p, "review: generated report directory skipped");
                     continue;
                 }
-                walk(&p, out);
-            } else {
+                walk(&p, depth + 1, out);
+            } else if kind.is_file() {
                 out.push(p);
             }
         }
     }
     let path = root.join(rel);
     let mut out = Vec::new();
-    if path.is_dir() {
-        walk(&path, &mut out);
-    } else if path.is_file() {
-        out.push(path);
+    match std::fs::symlink_metadata(&path) {
+        Ok(m) if m.is_dir() => walk(&path, 0, &mut out),
+        Ok(m) if m.is_file() => out.push(path),
+        _ => {}
     }
     out
+}
+
+/// The most bytes of one reviewed file that are read.
+const MAX_REVIEW_FILE_BYTES: u64 = 16 * 1024 * 1024;
+
+/// The bytes of the regular, non-link file at `path`, at most [`MAX_REVIEW_FILE_BYTES`].
+#[allow(
+    clippy::disallowed_methods,
+    reason = "screen sources are spec-declared paths outside the walk, read with a cap"
+)]
+fn read_review_bytes(path: &Path) -> std::io::Result<Vec<u8>> {
+    use std::io::Read as _;
+    let meta = std::fs::symlink_metadata(path)?;
+    if !meta.is_file() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "not a regular file",
+        ));
+    }
+    let mut bytes = Vec::new();
+    std::fs::File::open(path)?
+        .take(MAX_REVIEW_FILE_BYTES + 1)
+        .read_to_end(&mut bytes)?;
+    if u64::try_from(bytes.len()).unwrap_or(u64::MAX) > MAX_REVIEW_FILE_BYTES {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "larger than the review read cap",
+        ));
+    }
+    Ok(bytes)
+}
+
+/// The digest input for a file: its bytes, or a marker naming why it could not be read, so an
+/// unreadable file changes the review key instead of hashing as empty.
+fn digest_input(path: &Path) -> Result<Vec<u8>, Vec<u8>> {
+    read_review_bytes(path).map_err(|err| format!("unreadable:{:?}", err.kind()).into_bytes())
 }
 
 /// True when `text` mentions the custom property `name` as a whole identifier.
@@ -251,12 +301,17 @@ pub fn subjects(spec: &DesignSpec) -> Result<Vec<Subject>, String> {
         let declared = screen.sources.as_ref();
         for rel in declared.into_iter().flatten() {
             for file in source_files(&spec.root, rel) {
-                let bytes = std::fs::read(&file).unwrap_or_default();
+                let (bytes, readable) = match digest_input(&file) {
+                    Ok(bytes) => (bytes, true),
+                    Err(marker) => (marker, false),
+                };
                 let shown =
                     gob_path::forward_slashes(file.strip_prefix(&spec.root).unwrap_or(&file));
                 shared.insert(format!("source:{shown}"), hex(&bytes));
-                text.push_str(&String::from_utf8_lossy(&bytes));
-                text.push('\n');
+                if readable {
+                    text.push_str(&String::from_utf8_lossy(&bytes));
+                    text.push('\n');
+                }
             }
         }
         for token in tokens.iter() {
@@ -291,8 +346,12 @@ pub fn subjects(spec: &DesignSpec) -> Result<Vec<Subject>, String> {
                 .join(".crunk/render")
                 .join(&screen.id)
                 .join(format!("{}.png", state.id));
-            if let Ok(bytes) = std::fs::read(&render) {
-                inputs.insert("render".to_owned(), hex(&bytes));
+            match std::fs::symlink_metadata(&render) {
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+                _ => {
+                    let (Ok(bytes) | Err(bytes)) = digest_input(&render);
+                    inputs.insert("render".to_owned(), hex(&bytes));
+                }
             }
             out.push(Subject {
                 id: format!("screen/{}/{}", screen.id, state.id),
@@ -514,4 +573,42 @@ fn choose_subjects<'a>(
         return Err(AckRefusal::Nothing);
     }
     Ok(chosen)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:tests crates/crunk-check/src/review.rs::digest_input
+    // frob:ticket 01M8NH60JBERPBBR7YD0WK0V19
+    #[test]
+    fn an_unreadable_file_digests_as_a_marker_not_as_empty() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let file = dir.path().join("a.css");
+        std::fs::write(&file, "a{}").expect("write");
+        assert_eq!(digest_input(&file), Ok(b"a{}".to_vec()));
+        let Err(marker) = digest_input(dir.path()) else {
+            panic!("a directory must not read");
+        };
+        assert!(!marker.is_empty());
+        let Err(missing) = digest_input(&dir.path().join("none")) else {
+            panic!("a missing file must not read");
+        };
+        assert_ne!(marker, missing, "different failures, different markers");
+    }
+
+    // frob:tests crates/crunk-check/src/review.rs::source_files
+    // frob:ticket 01M8NH60JBERPBBR7YD0WK0V19
+    #[cfg(unix)]
+    #[test]
+    fn the_source_walk_skips_links_and_survives_a_link_loop() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let src = dir.path().join("src");
+        std::fs::create_dir(&src).expect("mkdir");
+        std::fs::write(src.join("a.css"), "a{}").expect("write");
+        std::os::unix::fs::symlink(&src, src.join("loop")).expect("loop");
+        std::os::unix::fs::symlink(src.join("a.css"), src.join("b.css")).expect("link");
+        let found = source_files(dir.path(), "src");
+        assert_eq!(found, vec![src.join("a.css")]);
+    }
 }

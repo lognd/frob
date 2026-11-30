@@ -186,7 +186,7 @@ impl ComponentFacts {
             .into_iter()
             .filter_map(|path| {
                 let rel = site_path(spec, &path);
-                let text = std::fs::read_to_string(&path)
+                let text = crunk_spec::read_design_file(&path)
                     .map_err(|err| {
                         problems.push(DesignFileProblem::new(
                             &rel,

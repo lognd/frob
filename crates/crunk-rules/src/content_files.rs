@@ -105,7 +105,7 @@ impl VoiceFile {
             return (Self::Missing, VoiceRules::default(), None);
         }
         let rel = site_path(spec, &path);
-        match std::fs::read_to_string(&path) {
+        match crunk_spec::read_design_file(&path) {
             Ok(text) => match parse_voice_rules(&text) {
                 Ok(rules) => (Self::of_text(&text), rules, None),
                 Err(err) => {
@@ -154,7 +154,7 @@ impl ContentFacts {
             .into_iter()
             .filter_map(|path| {
                 let rel = site_path(spec, &path);
-                let text = std::fs::read_to_string(&path)
+                let text = crunk_spec::read_design_file(&path)
                     .map_err(|err| {
                         problems.push(DesignFileProblem::new(
                             &rel,

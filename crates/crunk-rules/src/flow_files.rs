@@ -49,7 +49,7 @@ impl FlowFacts {
         let mut facts = Self::default();
         for path in paths {
             let rel = site_path(spec, &path);
-            let text = match std::fs::read_to_string(&path) {
+            let text = match crunk_spec::read_design_file(&path) {
                 Ok(text) => text,
                 Err(err) => {
                     facts
