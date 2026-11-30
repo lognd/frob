@@ -4,7 +4,8 @@ title = "grimble: cheap fixes (matrix_counts live, CAP006 no trust level, push_f
 type = "bug"
 category = "todo"
 priority = "high"
+points = 2
 reporter = "lognd"
 created = "2026-11-30T06:10:20Z"
-updated = "2026-11-30T06:10:20Z"
+updated = "2026-11-30T07:28:16Z"
 +++
