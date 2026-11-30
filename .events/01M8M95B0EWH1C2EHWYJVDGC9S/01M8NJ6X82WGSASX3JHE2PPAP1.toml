@@ -1,0 +1,84 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T06:26:43Z"
+digest = "f307484a591240e17cca60eadeac874634ffda8aa31c6e1a592e0c5aa31011f5"
+exit_code = 0
+head = "d59cec81b9c2673b221cf4dfe3d670c07afb8de0"
+inline = '''
+   Compiling gob-exec v0.532.0 (<worktree>\crates\gob-exec)
+   Compiling gob-check v0.532.0 (<worktree>\crates\gob-check)
+   Compiling frob-cli v0.532.0 (<worktree>\crates\frob)
+   Compiling gob-cli v0.532.0 (<worktree>\crates\gob-cli)
+   Compiling gob-git v0.532.0 (<worktree>\crates\gob-git)
+   Compiling crunk-gallery v0.532.0 (<worktree>\crates\crunk-gallery)
+   Compiling gob-trust v0.532.0 (<worktree>\crates\gob-trust)
+   Compiling frob-ledger v0.532.0 (<worktree>\crates\frob-ledger)
+   Compiling gob-cache v0.532.0 (<worktree>\crates\gob-cache)
+   Compiling gob-symbols v0.532.0 (<worktree>\crates\gob-symbols)
+   Compiling frob-pm v0.532.0 (<worktree>\crates\frob-pm)
+   Compiling frob-lease v0.532.0 (<worktree>\crates\frob-lease)
+   Compiling frob-mirror v0.532.0 (<worktree>\crates\frob-mirror)
+   Compiling gob-directives v0.532.0 (<worktree>\crates\gob-directives)
+   Compiling gob-plan v0.532.0 (<worktree>\crates\gob-plan)
+   Compiling grimble-lints v0.532.0 (<worktree>\crates\grimble-lints)
+   Compiling crunk-tailwind v0.532.0 (<worktree>\crates\crunk-tailwind)
+   Compiling crunk-scene v0.532.0 (<worktree>\crates\crunk-scene)
+   Compiling grimble-ci v0.532.0 (<worktree>\crates\grimble-ci)
+   Compiling frob-doc v0.532.0 (<worktree>\crates\frob-doc)
+   Compiling gob-frameworks v0.532.0 (<worktree>\crates\gob-frameworks)
+   Compiling frob-release v0.532.0 (<worktree>\crates\frob-release)
+   Compiling crunk-tokens v0.532.0 (<worktree>\crates\crunk-tokens)
+   Compiling grimble-model v0.532.0 (<worktree>\crates\grimble-model)
+   Compiling crunk-ingest v0.532.0 (<worktree>\crates\crunk-ingest)
+   Compiling frob-ack v0.532.0 (<worktree>\crates\frob-ack)
+   Compiling crunk-layout v0.532.0 (<worktree>\crates\crunk-layout)
+   Compiling frob-evidence v0.532.0 (<worktree>\crates\frob-evidence)
+   Compiling frob-worktree v0.532.0 (<worktree>\crates\frob-worktree)
+   Compiling frob-metrics v0.532.0 (<worktree>\crates\frob-metrics)
+   Compiling crunk-query v0.532.0 (<worktree>\crates\crunk-query)
+   Compiling gob-packs v0.532.0 (<worktree>\crates\gob-packs)
+   Compiling crunk-rules v0.532.0 (<worktree>\crates\crunk-rules)
+warning: variable does not need to be mutable
+   --> crates\frob-evidence\src\provider.rs:591:9
+    |
+591 |     let mut builder = std::fs::DirBuilder::new();
+    |         ----^^^^^^^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+   Compiling gob-product v0.532.0 (<worktree>\crates\gob-product)
+   Compiling grimble-capabilities v0.532.0 (<worktree>\crates\grimble-capabilities)
+   Compiling frob-tests v0.532.0 (<worktree>\crates\frob-tests)
+   Compiling grimble-bind v0.532.0 (<worktree>\crates\grimble-bind)
+   Compiling frob-obligations v0.532.0 (<worktree>\crates\frob-obligations)
+warning: `frob-evidence` (lib) generated 1 warning (run `cargo fix --lib -p frob-evidence` to apply 1 suggestion)
+   Compiling crunk-check v0.532.0 (<worktree>\crates\crunk-check)
+   Compiling crunk-fix v0.532.0 (<worktree>\crates\crunk-fix)
+   Compiling grimble-arch v0.532.0 (<worktree>\crates\grimble-arch)
+   Compiling crunk v0.532.0 (<worktree>\crates\crunk)
+   Compiling grimble-check v0.532.0 (<worktree>\crates\grimble-check)
+   Compiling frob-check v0.532.0 (<worktree>\crates\frob-check)
+   Compiling grimble-serve v0.532.0 (<worktree>\crates\grimble-serve)
+   Compiling grimble v0.532.0 (<worktree>\crates\grimble)
+   Compiling frob-land v0.532.0 (<worktree>\crates\frob-land)
+    Finished `test` profile [unoptimized] target(s) in 1m 06s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 2f09214a-15de-45d1-9a03-0a18785831a7 with nextest profile: default
+    Starting 2 tests across 4 binaries (584 tests skipped)
+        PASS [   0.555s] frob-cli trust_cmd::tests::the_tools_grant_lists_what_is_ungranted_and_the_store_then_trusts_it
+        PASS [   1.189s] frob-cli::it check_verb::an_untrusted_tool_stage_is_a_loud_required_finding_in_text_output
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   1.191s] 2 tests run: 2 passed, 584 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p frob-cli -E test(the_tools_grant_lists_what_is_ungranted_and_the_store_then_trusts_it)|test(an_untrusted_tool_stage_is_a_loud_required_finding_in_text_output)"
+size = 4210
+status = "measured"
+test_count = 2
+tests_digest = "c0f1a81a2541e1643fc4ab9fd7e7d64d3d975c2f31a9c0028e04332b49128ea8"
+at = "2026-11-30T06:26:43Z"
+actor = "lognd"
+rev = 1

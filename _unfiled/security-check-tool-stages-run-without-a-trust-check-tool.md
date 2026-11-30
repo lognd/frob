@@ -7,7 +7,7 @@ priority = "high"
 points = 5
 reporter = "lognd"
 created = "2026-11-29T18:30:30Z"
-updated = "2026-11-30T06:26:00Z"
+updated = "2026-11-30T06:26:43Z"
 labels = ["no-story"]
 
 [[acceptance]]
