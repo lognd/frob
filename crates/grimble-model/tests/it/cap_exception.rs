@@ -210,6 +210,44 @@ fn other_rules_take_the_same_shape() {
     assert!(got.is_empty(), "{got:?}");
 }
 
+// frob:ticket 01M8MYGK6VP15DVFY43D3DG495
+// frob:tests crates/grimble-model/src/check.rs::check_model
+#[test]
+fn a_capability_accept_inside_a_policy_is_an_error() {
+    let text = format!(
+        "grimble = \"2\";\nmodule m;\npolicy p {{\n  accept CAP001 atom=\"fs.write\" {FULL};\n}}\nnode a : trusted {{\n  owns \"src/**\";\n  use p;\n}}\n"
+    );
+    let got = findings_of(&with_rules(
+        ModelFiles::new()
+            .with_file("design/model.grmb", text.as_bytes())
+            .with_root("design/model.grmb"),
+    ));
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert!(got[0].contains("inside a policy"), "{got:?}");
+}
+
+// frob:ticket 01M8MYGK6VP15DVFY43D3DG495
+// frob:tests crates/grimble-model/src/check.rs::check_model
+#[test]
+fn a_reserved_word_used_as_a_name_is_reported_once() {
+    let text = "grimble = \"2\";\nmodule m;\nnode flow : trusted {\n  owns \"src/**\";\n}\nnode b : trusted {\n  owns \"x/**\";\n}\nclaim c {\n  noflow flow -> b;\n  reach flow -> b;\n}\n";
+    let all = check_model(
+        &ModelFiles::new()
+            .with_file("design/model.grmb", text.as_bytes())
+            .with_root("design/model.grmb"),
+    );
+    let reserved = all
+        .iter()
+        .filter(|f| f.message.contains("reserved word"))
+        .count();
+    assert_eq!(
+        reserved,
+        1,
+        "{:?}",
+        all.iter().map(|f| &f.message).collect::<Vec<_>>()
+    );
+}
+
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
 fn an_accept_past_the_horizon_is_an_error() {

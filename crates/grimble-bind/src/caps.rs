@@ -2959,11 +2959,21 @@ fn classify_env_line(line: &str) -> EnvRead {
             _ => EnvRead::Plain,
         };
     };
+    // A property name (`process.env.NAME`) is a literal identifier.
     let named = |rest: &str| {
         if env_secret_name(env_name(rest)) {
             EnvRead::Secret
         } else {
             EnvRead::Plain
+        }
+    };
+    // A subscript or call argument names one variable only as a quoted literal; a computed name
+    // (`os.environ[k]`, `getenv(name)`) could be any variable, so it reads as the whole environment.
+    let arg = |rest: &str| {
+        if rest.trim_start().starts_with(['"', '\'', '`']) {
+            named(rest)
+        } else {
+            EnvRead::Whole
         }
     };
     for marker in ["environ", "process.env"] {
@@ -2980,14 +2990,14 @@ fn classify_env_line(line: &str) -> EnvRead {
                 continue;
             }
             if let Some(r) = rest.strip_prefix('[') {
-                note(named(r));
+                note(arg(r));
             } else if marker == "process.env" && rest.starts_with('.') {
                 note(named(&rest[1..]));
             } else if let Some(r) = ["get(", "pop(", "setdefault("]
                 .iter()
                 .find_map(|m| rest.strip_prefix('.').and_then(|r| r.strip_prefix(m)))
             {
-                note(named(r));
+                note(arg(r));
             } else {
                 note(EnvRead::Whole);
             }
@@ -3003,7 +3013,7 @@ fn classify_env_line(line: &str) -> EnvRead {
         let mut from = 0;
         while let Some(i) = line[from..].find(marker) {
             from += i + marker.len();
-            note(named(&line[from..]));
+            note(arg(&line[from..]));
         }
     }
     for marker in ["env::vars(", "env::vars_os(", "os.Environ("] {
@@ -3012,6 +3022,20 @@ fn classify_env_line(line: &str) -> EnvRead {
         }
     }
     worst
+}
+
+/// True when the source line spells an environment access the classifier understands.
+fn names_env(line: &str) -> bool {
+    [
+        "environ",
+        "Environ",
+        "process.env",
+        "getenv",
+        "Getenv",
+        "env::var",
+    ]
+    .iter()
+    .any(|m| line.contains(m))
 }
 
 /// The CAP001 level of an ungranted use set, and a message note: an `env.read` of a secret-class
@@ -3033,7 +3057,13 @@ fn env_level(cx: &Cx<'_>, e: &crate::model::Entity, atom: &str, us: &[&Use]) -> 
                 src.lines().nth(n).map(str::to_owned)
             })
             .unwrap_or_default();
-        match classify_env_line(&text) {
+        let read = match classify_env_line(&text) {
+            // The detector saw an env read the line never spells (`from os import environ as e`,
+            // a read split over lines): the variable cannot be named, so it counts as the whole environment.
+            EnvRead::Plain if !names_env(&text) => EnvRead::Whole,
+            r => r,
+        };
+        match read {
             EnvRead::Whole => worst = EnvRead::Whole,
             EnvRead::Secret if worst == EnvRead::Plain => worst = EnvRead::Secret,
             _ => {}
@@ -3076,14 +3106,28 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
             // argument findings: (atom, observed, granted) -> uses; observed None is unfolded
             let mut by_arg: ByArg<'_> = BTreeMap::new();
             for u in found {
-                if crate::model::silenced(e, "CAP001", &u.atom, Some(&u.file), today) {
-                    continue;
-                }
                 // One root cause, one finding: a use in excused code is CAP004, not CAP001.
                 if is_excused(excuses, u) {
                     continue;
                 }
-                match coverage(cx.packs, node_profile(cx, e), &e.grants, &u.atom, u) {
+                // A use a grant covers is no finding, so an accept is not credited with it (CAP009).
+                let cov = coverage(cx.packs, node_profile(cx, e), &e.grants, &u.atom, u);
+                let flagged = match cov {
+                    Coverage::Covered => false,
+                    Coverage::Uncovered => {
+                        !(must && u.certain)
+                            || undeclared.contains(&(
+                                e.anchor.clone(),
+                                u.atom.clone(),
+                                u.unit.clone(),
+                            ))
+                    }
+                    Coverage::Mismatch { .. } | Coverage::Unknown { .. } => true,
+                };
+                if !flagged || crate::model::silenced(e, "CAP001", &u.atom, Some(&u.file), today) {
+                    continue;
+                }
+                match cov {
                     Coverage::Covered => {}
                     Coverage::Mismatch { observed, granted } => by_arg
                         .entry((u.atom.as_str(), Some(observed), granted))
@@ -3093,20 +3137,10 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                         .entry((u.atom.as_str(), None, granted))
                         .or_default()
                         .push(u),
-                    Coverage::Uncovered => {
-                        let flagged = !(must && u.certain)
-                            || undeclared.contains(&(
-                                e.anchor.clone(),
-                                u.atom.clone(),
-                                u.unit.clone(),
-                            ));
-                        if flagged {
-                            by_atom
-                                .entry((u.atom.as_str(), !u.certain))
-                                .or_default()
-                                .push(u);
-                        }
-                    }
+                    Coverage::Uncovered => by_atom
+                        .entry((u.atom.as_str(), !u.certain))
+                        .or_default()
+                        .push(u),
                 }
             }
             for ((atom, observed, granted), us) in by_arg {
@@ -4020,7 +4054,7 @@ fn cap009(cx: &Cx<'_>, today: gob_time::Day, out: &mut Output) {
             .iter()
             .filter(|x| x.active(today) && !x.used())
         {
-            tracing::warn!(node = %e.anchor, rule = %x.rule, atom = %x.written, "accept silenced nothing");
+            tracing::debug!(node = %e.anchor, rule = %x.rule, atom = %x.written, "accept silenced nothing");
             out.fire(
                 "CAP009",
                 Severity::Error,
@@ -4054,7 +4088,7 @@ fn cap007(cx: &Cx<'_>, today: &str, out: &mut Output) {
             .filter(|x| day.is_some_and(|d| !x.active(d)))
         {
             let until = x.until.as_deref().unwrap_or("no date");
-            tracing::warn!(node = %e.anchor, rule = %x.rule, atom = %x.written, until, "accept expired");
+            tracing::debug!(node = %e.anchor, rule = %x.rule, atom = %x.written, until, "accept expired");
             out.fire(
                 "CAP007",
                 Severity::Error,
@@ -4068,7 +4102,7 @@ fn cap007(cx: &Cx<'_>, today: &str, out: &mut Output) {
         }
         for g in dated.into_iter().filter(|g| g.expired(today)) {
             let until = g.until.as_deref().unwrap_or_default();
-            tracing::warn!(node = %e.anchor, atom = %g.written, until, "grant expired");
+            tracing::debug!(node = %e.anchor, atom = %g.written, until, "grant expired");
             out.fire(
                 "CAP007",
                 Severity::Error,
@@ -4381,6 +4415,26 @@ mod cell_tests {
         assert_eq!(cap001_of(&out, Severity::Error), 1, "{:?}", out.findings);
     }
 
+    // frob:ticket 01M8MYGK6VP15DVFY43D3DG495
+    // frob:tests crates/grimble-bind/src/caps.rs::env_level
+    /// An aliased `environ` hides the variable name from the line, so the read is an Error below `trusted`.
+    #[test]
+    fn an_aliased_environ_read_below_trusted_is_an_error() {
+        let src = "from os import environ as e\n\ndef go():\n    return e[\"API_TOKEN\"]\n";
+        let out = cap001_trust_out("foreign", &[("src/a.py", src)], "", &[]);
+        assert_eq!(cap001_of(&out, Severity::Error), 1, "{:?}", out.findings);
+    }
+
+    // frob:ticket 01M8MYGK6VP15DVFY43D3DG495
+    // frob:tests crates/grimble-bind/src/caps.rs::env_level
+    /// A computed subscript could name any variable, so it is an Error below `trusted`.
+    #[test]
+    fn a_computed_env_subscript_below_trusted_is_an_error() {
+        let src = "import os\n\ndef go(k):\n    return os.environ[k]\n";
+        let out = cap001_trust_out("foreign", &[("src/a.py", src)], "", &[]);
+        assert_eq!(cap001_of(&out, Severity::Error), 1, "{:?}", out.findings);
+    }
+
     // frob:ticket 01M8MA2YN20NS2TT93C2A59NJG
     // frob:tests crates/grimble-bind/src/caps.rs::env_level
     /// A plain variable below `trusted` keeps the row's warn level.
@@ -4426,6 +4480,9 @@ mod cell_tests {
             ("env = os.environ.copy()", EnvRead::Whole),
             ("Object.keys(process.env)", EnvRead::Whole),
             ("my_environment = 1", EnvRead::Plain),
+            ("os.environ[name]", EnvRead::Whole),
+            ("os.getenv(name)", EnvRead::Whole),
+            ("os.environ.get(key, \"x\")", EnvRead::Whole),
         ] {
             assert_eq!(classify_env_line(line), want, "{line}");
         }

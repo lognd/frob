@@ -262,7 +262,7 @@ pub struct GrimbleTable {
     /// The proof rung (`L1`..`L5`) of a claim that writes no `proof` clause (grmb-spec 4.4); above `L1` it needs evidence or `assumed` (CLAIM003).
     #[config(default = "L1".to_owned())]
     pub default_proof: String,
-    /// The longest an `accept` may run, in days from today: a later `until=` is MDL013. `owner=` is a free identifier or an email address and is recorded, never resolved against a directory.
+    /// The longest an `accept` may run, in days from today: a later `until=` is MDL013. Values above 3650 are clamped to 3650. `owner=` is a free identifier or an email address and is recorded, never resolved against a directory.
     // frob:ticket 01M8MA2XQW5MY4JRABF39CKVKD
     #[config(default = 90_u64)]
     pub accept_max_days: u64,

@@ -1,0 +1,1 @@
+An `accept` is no longer counted as used by a use a `may` grant already covers (CAP009 now fires), `[grimble] accept_max_days` is clamped to a ceiling of 3650 days and reported when clamped, and a below-`trusted` `env.read` through an aliased `environ`, or by a computed variable name, is an Error like a secret-class read.
