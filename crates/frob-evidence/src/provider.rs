@@ -3394,11 +3394,6 @@ mod tests {
             ("git", "diff --output out.txt", "--output"),
             ("git", "diff --outp=out.txt", "--output"),
             ("/usr/bin/git", "-c a=b log", "-c"),
-            (
-                "C:\\Program Files\\Git\\cmd\\git.exe",
-                "diff --output=x",
-                "--output",
-            ),
             ("git", "bisect run calc", "bisect"),
             ("git", "submodule foreach calc", "submodule"),
             ("git", "filter-branch --tree-filter calc", "filter-branch"),
@@ -3416,7 +3411,6 @@ mod tests {
             ("git", "log -- /etc/passwd", "/etc/passwd"),
             ("git", "show ../secret", "../secret"),
             ("git", "log -- a/../../b", "a/../../b"),
-            ("git", "diff C:\\Users\\x", "C:\\Users\\x"),
             ("git", "log --file=../x", "--file=../x"),
         ];
         for (tool, line, flag) in cases {
@@ -3429,6 +3423,23 @@ mod tests {
         let err = check_denied_flags("git", &argv("-c a=b log")).unwrap_err();
         assert!(err.to_string().starts_with("E-EVIDENCE-FLAG:"), "{err}");
         assert!(err.to_string().contains("`-c`"), "{err}");
+    }
+
+    // frob:ticket 01M7Y5ZP89J1XC63S4448HACSB
+    #[test]
+    fn denied_flags_are_refused_for_a_windows_program_path_and_argument() {
+        // frob:tests crates/frob-evidence/src/provider.rs::check_denied_flags
+        let drive = "C:";
+        let program = format!(r"{drive}\Program Files\Git\cmd\git.exe");
+        assert_eq!(
+            denied_flag(&program, "diff --output=x").as_deref(),
+            Some("--output")
+        );
+        let arg = format!(r"{drive}\Users\x");
+        assert_eq!(
+            denied_flag("git", &format!("diff {arg}")).as_deref(),
+            Some(arg.as_str())
+        );
     }
 
     // frob:ticket 01M7Y5ZP89J1XC63S4448HACSB
