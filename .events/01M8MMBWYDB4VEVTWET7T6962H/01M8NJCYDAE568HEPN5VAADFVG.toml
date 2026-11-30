@@ -1,0 +1,28 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T06:31:03Z"
+digest = "d2c224d7239cd2a328602dce57b291b287c40d09c302d7d5495b78f141495810"
+exit_code = 0
+head = "d59cec81b9c2673b221cf4dfe3d670c07afb8de0"
+inline = '''
+   Compiling crunk-rules v0.532.0 (<worktree>\crates\crunk-rules)
+    Finished `test` profile [unoptimized] target(s) in 6.12s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 73cfd2e5-1215-430f-9baf-c3922dabcdd4 with nextest profile: default
+    Starting 3 tests across 2 binaries (411 tests skipped)
+        PASS [   0.050s] crunk-rules::it gx_rules::a_scene_level_finding_sits_where_a_waiver_above_the_markup_covers
+        PASS [   0.113s] crunk-rules::it gx_rules::a_flow_that_loops_back_to_home_satisfies_gx002_and_gx003_with_state_scenes
+        PASS [   0.067s] crunk-rules::it gx_rules::the_gamepad_rules_apply_only_to_a_project_that_declares_a_game_table
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.119s] 3 tests run: 3 passed, 411 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p crunk-rules -E test(the_gamepad_rules_apply_only_to_a_project_that_declares_a_game_table)|test(a_scene_level_finding_sits_where_a_waiver_above_the_markup_covers)|test(a_flow_that_loops_back_to_home_satisfies_gx002_and_gx003_with_state_scenes)"
+size = 886
+status = "measured"
+test_count = 3
+tests_digest = "74a50ae40734b963f854c2dc6df99034d73c841796b36613453ce0573df71d93"
+at = "2026-11-30T06:31:03Z"
+actor = "lognd"
+rev = 1
