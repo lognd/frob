@@ -2,12 +2,13 @@
 id = "01M8MRGYTJ0JHBV77Q08FDAC8Q"
 title = "crunk LAYOUT001/002 fire on absolute overlays and clipped containers; findings sweep is quadratic"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "high"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T22:58:58Z"
-updated = "2026-11-30T06:32:58Z"
+updated = "2026-11-30T06:33:04Z"
 labels = ["no-story"]
 
 [[acceptance]]
