@@ -1,0 +1,42 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T06:32:12Z"
+digest = "4d3321f894c91b45e3a464667730ea4b4b27dbe6c819e3ccb67b431d2144f4aa"
+exit_code = 0
+head = "d59cec81b9c2673b221cf4dfe3d670c07afb8de0"
+inline = '''
+   Compiling gob-exec v0.532.0 (<worktree>\crates\gob-exec)
+   Compiling gob-cli v0.532.0 (<worktree>\crates\gob-cli)
+   Compiling gob-git v0.532.0 (<worktree>\crates\gob-git)
+   Compiling gob-trust v0.532.0 (<worktree>\crates\gob-trust)
+   Compiling gob-cache v0.532.0 (<worktree>\crates\gob-cache)
+   Compiling gob-symbols v0.532.0 (<worktree>\crates\gob-symbols)
+   Compiling gob-plan v0.532.0 (<worktree>\crates\gob-plan)
+   Compiling gob-directives v0.532.0 (<worktree>\crates\gob-directives)
+   Compiling grimble-lints v0.532.0 (<worktree>\crates\grimble-lints)
+   Compiling grimble-ci v0.532.0 (<worktree>\crates\grimble-ci)
+   Compiling gob-check v0.532.0 (<worktree>\crates\gob-check)
+   Compiling grimble-model v0.532.0 (<worktree>\crates\grimble-model)
+   Compiling gob-packs v0.532.0 (<worktree>\crates\gob-packs)
+   Compiling grimble-capabilities v0.532.0 (<worktree>\crates\grimble-capabilities)
+   Compiling grimble-bind v0.532.0 (<worktree>\crates\grimble-bind)
+   Compiling grimble-arch v0.532.0 (<worktree>\crates\grimble-arch)
+   Compiling grimble-check v0.532.0 (<worktree>\crates\grimble-check)
+    Finished `test` profile [unoptimized] target(s) in 34.60s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 2a56cb5c-28e4-45d1-b234-9794fdb09f24 with nextest profile: default
+    Starting 1 test across 2 binaries (441 tests skipped)
+        PASS [   0.165s] grimble-check::it binding::an_accept_of_another_rule_that_parks_nothing_is_cap009
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.167s] 1 test run: 1 passed, 441 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p grimble-check -E test(an_accept_of_another_rule_that_parks_nothing_is_cap009)"
+size = 1679
+status = "measured"
+test_count = 1
+tests_digest = "a4c9d871cb940807bf02ffbb685622e425552a8ef94752d9fae7d8efe169805a"
+at = "2026-11-30T06:32:12Z"
+actor = "lognd"
+rev = 1
