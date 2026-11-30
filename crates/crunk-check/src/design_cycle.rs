@@ -20,9 +20,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crunk_rules::ux::flows::{FlowFinding, FlowIssue, FlowNotes, check_flow_rules};
+use crunk_rules::ux::ia::{IaFacts, IaFinding, IaIssue, ScreenRoute, check_ia};
 use crunk_rules::ux::motion::{MotionIssue, check_motion_rules};
 use crunk_rules::ux::qa::{QaIssue, check_qa_rules};
-use crunk_rules::ux::ia::{IaFacts, IaFinding, IaIssue, ScreenRoute, check_ia};
 use gob_check::{RepoGroup, Snapshot};
 use gob_rules::{Finding, Rule, Severity, UnresolvedReason};
 use gob_text::{FileInterner, Span, TextRange, TextSize};
@@ -286,8 +286,14 @@ fn unreachable_findings(snap: &Snapshot<Crunk>, files: &mut FileInterner) -> Vec
                 "the flow file cannot be read, so its reachability is undecided: {}",
                 p.message
             );
-            Finding::new(id.clone(), Severity::Unresolved, Some(span), message, &p.path)
-                .with_reason(UnresolvedReason::from_code("flow-file-invalid"))
+            Finding::new(
+                id.clone(),
+                Severity::Unresolved,
+                Some(span),
+                message,
+                &p.path,
+            )
+            .with_reason(UnresolvedReason::from_code("flow-file-invalid"))
         })
         .collect();
     out.extend(
@@ -320,8 +326,14 @@ fn motion_findings(snap: &Snapshot<Crunk>, files: &mut FileInterner) -> Vec<Find
             tracing::debug!(path = %f.path, issue = ?f.issue, "UX004 fires");
             let span = file_span(files, &f.path);
             if f.issue == MotionIssue::Unresolved {
-                Finding::new(id.clone(), Severity::Unresolved, Some(span), f.message, &f.path)
-                    .with_reason(UnresolvedReason::from_code("motion-tokens-missing"))
+                Finding::new(
+                    id.clone(),
+                    Severity::Unresolved,
+                    Some(span),
+                    f.message,
+                    &f.path,
+                )
+                .with_reason(UnresolvedReason::from_code("motion-tokens-missing"))
             } else {
                 Finding::new(id.clone(), Severity::Error, Some(span), f.message, &f.path)
             }
@@ -349,8 +361,14 @@ fn qa_findings(snap: &Snapshot<Crunk>, files: &mut FileInterner) -> Vec<Finding>
                     "a QA file cannot be read, so its findings are undecided: {}",
                     f.message
                 );
-                Finding::new(id.clone(), Severity::Unresolved, Some(span), message, &f.path)
-                    .with_reason(UnresolvedReason::from_code("qa-file-invalid"))
+                Finding::new(
+                    id.clone(),
+                    Severity::Unresolved,
+                    Some(span),
+                    message,
+                    &f.path,
+                )
+                .with_reason(UnresolvedReason::from_code("qa-file-invalid"))
             } else {
                 Finding::new(id.clone(), Severity::Error, Some(span), f.message, &f.path)
             }

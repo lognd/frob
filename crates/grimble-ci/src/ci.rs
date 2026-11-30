@@ -211,7 +211,13 @@ fn tag_gated(v: &Value) -> bool {
 fn squash(cond: &str) -> String {
     cond.chars()
         .filter(|c| !c.is_whitespace())
-        .map(|c| if c == '"' { '\'' } else { c.to_ascii_lowercase() })
+        .map(|c| {
+            if c == '"' {
+                '\''
+            } else {
+                c.to_ascii_lowercase()
+            }
+        })
         .collect()
 }
 
@@ -261,7 +267,10 @@ fn token_secrets(text: &str) -> Vec<String> {
             .collect();
         let up = name.to_ascii_uppercase();
         // The built-in job token is short-lived and scoped by `permissions`; it is not a registry credential.
-        if up != "GITHUB_TOKEN" && ["TOKEN", "KEY", "PASSWORD"].iter().any(|w| up.contains(w)) && !found.contains(&name) {
+        if up != "GITHUB_TOKEN"
+            && ["TOKEN", "KEY", "PASSWORD"].iter().any(|w| up.contains(w))
+            && !found.contains(&name)
+        {
             found.push(name);
         }
     }
@@ -271,7 +280,10 @@ fn token_secrets(text: &str) -> Vec<String> {
 /// True when the text `s` is a number above `max`, or `NaN`, including the YAML spellings `.inf` and `.nan`.
 fn unbounded_timeout(s: &str, max: f64) -> bool {
     let t = s.trim().to_ascii_lowercase();
-    if matches!(t.as_str(), ".inf" | "+.inf" | "inf" | ".nan" | "-.nan" | "+.nan" | "nan") {
+    if matches!(
+        t.as_str(),
+        ".inf" | "+.inf" | "inf" | ".nan" | "-.nan" | "+.nan" | "nan"
+    ) {
         return true;
     }
     t.parse::<f64>().is_ok_and(|m| m.is_nan() || m > max)

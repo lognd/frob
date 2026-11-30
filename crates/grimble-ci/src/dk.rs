@@ -26,12 +26,7 @@ pub(crate) fn check(path: &str, text: &str, cfg: &CiConfig) -> Vec<Verdict> {
     root_user(path, &all, &mut out);
     for (i, stage) in all.iter().enumerate() {
         base_image(path, stage, &all[..i], cfg, &mut out);
-        for (n, ins) in stage
-            .body
-            .iter()
-            .filter(|i| i.keyword == "RUN")
-            .enumerate()
-        {
+        for (n, ins) in stage.body.iter().filter(|i| i.keyword == "RUN").enumerate() {
             pipe_to_shell(path, (i, n), ins, cfg, &mut out);
         }
     }

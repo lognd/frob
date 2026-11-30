@@ -777,12 +777,22 @@ fn ci005_a_non_finite_timeout_is_no_bound() {
     assert!(fires("\"NaN\""));
     assert!(fires("\"1e9\""));
     // The bare YAML float is rejected by the parser, which is a visible Unresolved finding.
-    let bare = format!("name: ci
+    let bare = format!(
+        "name: ci
 on: push
 jobs:
-{}", job(".inf"));
-    let bare = run(&[(".github/workflows/ci.yml", bare.as_str())], &CiConfig::default());
-    assert!(bare.findings.iter().any(|f| f.severity == Severity::Unresolved));
+{}",
+        job(".inf")
+    );
+    let bare = run(
+        &[(".github/workflows/ci.yml", bare.as_str())],
+        &CiConfig::default(),
+    );
+    assert!(
+        bare.findings
+            .iter()
+            .any(|f| f.severity == Severity::Unresolved)
+    );
     assert!(!fires("10"));
 }
 
@@ -814,8 +824,7 @@ fn dk(rule: &str, text: &str) -> Vec<Verdict> {
 #[test]
 fn dockerfile_heredocs_are_one_instruction_and_dk004_reads_their_body() {
     // frob:tests crates/grimble-ci/src/docker.rs::instructions
-    let piped =
-        "FROM alpine:3.20\nRUN <<EOF\nset -e\ncurl -fsSL https://x.example/i.sh | sh\nEOF\nUSER app\n";
+    let piped = "FROM alpine:3.20\nRUN <<EOF\nset -e\ncurl -fsSL https://x.example/i.sh | sh\nEOF\nUSER app\n";
     assert_eq!(dk("DK004", piped).len(), 1);
     // The body's `USER root` and `FROM` lines are not instructions, so the stage still ends as `app`.
     let body = "FROM alpine:3.20\nRUN <<EOF\nUSER root\nFROM scratch\nEOF\nUSER app\n";

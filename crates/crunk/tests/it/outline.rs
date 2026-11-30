@@ -103,7 +103,11 @@ fn outline_lists_every_kind_sparsely() {
 fn outline_reports_files_it_could_not_load() {
     let dir = project();
     std::fs::write(dir.path().join("design/flows/broken.flow.toml"), "name = 3").unwrap();
-    std::fs::write(dir.path().join("design/screens/broken.screen.toml"), "id = 3").unwrap();
+    std::fs::write(
+        dir.path().join("design/screens/broken.screen.toml"),
+        "id = 3",
+    )
+    .unwrap();
     let (code, out, err) = crunk(dir.path(), &["outline", "--json"]);
     assert_eq!(code, 0, "{out} {err}");
     let env = json_of(&out);
@@ -113,8 +117,14 @@ fn outline_reports_files_it_could_not_load() {
         .iter()
         .map(|p| p["path"].as_str().unwrap())
         .collect();
-    assert!(paths.contains(&"design/flows/broken.flow.toml"), "{paths:?}");
-    assert!(paths.contains(&"design/screens/broken.screen.toml"), "{paths:?}");
+    assert!(
+        paths.contains(&"design/flows/broken.flow.toml"),
+        "{paths:?}"
+    );
+    assert!(
+        paths.contains(&"design/screens/broken.screen.toml"),
+        "{paths:?}"
+    );
     let got = pairs(&env);
     assert!(got.iter().any(|g| g == "flow:signup"), "{got:?}");
 }

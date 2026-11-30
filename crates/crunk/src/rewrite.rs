@@ -424,7 +424,8 @@ pub fn commit(
     write: impl Fn(&Path, &[u8]) -> io::Result<()>,
 ) -> Result<(), CommitError> {
     for (i, change) in changes.iter().enumerate() {
-        let result = check_unchanged(change).and_then(|()| write(&change.path, change.after.as_bytes()));
+        let result =
+            check_unchanged(change).and_then(|()| write(&change.path, change.after.as_bytes()));
         if let Err(source) = result {
             tracing::warn!(path = %change.path.to_string_lossy(), error = %source, "write failed; rolling back");
             let mut restored = 0;
@@ -509,7 +510,8 @@ fn glob_extensions(globs: &[String]) -> Option<Vec<String>> {
         .map(|g| {
             let tail = g.rsplit('/').next().unwrap_or(g);
             let (_, ext) = tail.rsplit_once('.')?;
-            (!ext.is_empty() && ext.chars().all(|c| c.is_ascii_alphanumeric())).then(|| ext.to_owned())
+            (!ext.is_empty() && ext.chars().all(|c| c.is_ascii_alphanumeric()))
+                .then(|| ext.to_owned())
         })
         .collect()
 }

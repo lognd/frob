@@ -775,13 +775,18 @@ fn large_ignores_tests_and_does_not_count_a_trailing_newline() {
         "pub fn three() {\n    one();\n}\n\n#[test]\nfn long_test() {\n    one();\n    one();\n    one();\n}\n\nfn one() {}\n",
     );
     let found = run(dir.path(), 3);
-    assert!(
-        !found.iter().any(|f| f.rule == "LARGE001"),
-        "{found:?}"
-    );
+    assert!(!found.iter().any(|f| f.rule == "LARGE001"), "{found:?}");
     let found = run(dir.path(), 2);
-    assert!(found.iter().any(|f| f.rule == "LARGE001" && f.message.contains("`three`")));
-    assert!(!found.iter().any(|f| f.rule == "LARGE001" && f.message.contains("long_test")));
+    assert!(
+        found
+            .iter()
+            .any(|f| f.rule == "LARGE001" && f.message.contains("`three`"))
+    );
+    assert!(
+        !found
+            .iter()
+            .any(|f| f.rule == "LARGE001" && f.message.contains("long_test"))
+    );
 }
 
 #[test]

@@ -147,9 +147,7 @@ fn load_flows(root: &Path) -> (Vec<FlowFile>, Vec<OutlineProblem>) {
         let rel = format!("{FLOWS_DIR}/{name}");
         let parsed = crunk_spec::read_design_file(&dir.join(&name))
             .map_err(|e| format!("flow file unreadable: {e}"))
-            .and_then(|text| {
-                parse_flow_file(&text).map_err(|e| format!("flow file invalid: {e}"))
-            });
+            .and_then(|text| parse_flow_file(&text).map_err(|e| format!("flow file invalid: {e}")));
         match parsed {
             Ok(flow) => flows.push(flow),
             Err(message) => {
@@ -167,10 +165,7 @@ fn detail_of<T: Serialize>(value: &T) -> Value {
 }
 
 /// Every node of the project in outline order: tokens, components, screens, flows.
-fn nodes(
-    spec: &DesignSpec,
-    tokens: &crunk_tokens::TokenSet,
-) -> (Vec<Node>, Vec<OutlineProblem>) {
+fn nodes(spec: &DesignSpec, tokens: &crunk_tokens::TokenSet) -> (Vec<Node>, Vec<OutlineProblem>) {
     let mut problems: Vec<OutlineProblem> = spec
         .load_problems
         .iter()

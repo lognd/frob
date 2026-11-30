@@ -320,8 +320,9 @@ fn reach_of(token: &str, cfg: &CiConfig) -> Option<Reach> {
         .copied()
         .chain(cfg.contexts.iter().map(String::as_str))
         .any(|p| matches_pattern(token, &p.to_ascii_lowercase()));
-    let event =
-        token == "github.event" || token.starts_with("github.event.") || token.starts_with("inputs.");
+    let event = token == "github.event"
+        || token.starts_with("github.event.")
+        || token.starts_with("inputs.");
     let leaf = token.rsplit('.').next().unwrap_or_default();
     let broad = event && !SAFE_LEAVES.contains(&leaf);
     match (narrow, broad) {
