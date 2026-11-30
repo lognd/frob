@@ -91,7 +91,9 @@ fn a_wide_token_alias_diamond_resolves_without_blowing_up() {
     // The expansion is 65536 lengths, which is not a valid margin: the point is that it ends
     // promptly with an answer, not that the answer is Ok.
     let _ = solve_scene_html(&doc, &tokens, (800.0, 600.0), &mut TextMeasurer::new());
-    let resolved = tokens.substitute("var(--w16)").expect("the diamond resolves");
+    let resolved = tokens
+        .substitute("var(--w16)")
+        .expect("the diamond resolves");
     assert_eq!(resolved.split_whitespace().count(), 65536);
 }
 

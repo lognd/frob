@@ -1856,10 +1856,7 @@ mod tests {
     fn check_step_passes_trust_from_and_no_other_trust_flag() {
         let step = step_named("check");
         let script = step.args.last().expect("script");
-        assert!(
-            script.ends_with("--trust-from origin/main"),
-            "{script}"
-        );
+        assert!(script.ends_with("--trust-from origin/main"), "{script}");
         assert_eq!(script.matches("--trust").count(), 1, "{script}");
     }
 
