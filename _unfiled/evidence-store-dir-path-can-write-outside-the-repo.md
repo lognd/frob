@@ -2,12 +2,13 @@
 id = "01M8M95E32C3X6FMTG5G2MX04T"
 title = "Evidence store dir: path can write outside the repo"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T18:30:33Z"
-updated = "2026-11-30T06:22:58Z"
+updated = "2026-11-30T06:23:01Z"
 labels = ["no-story"]
 
 [[acceptance]]
