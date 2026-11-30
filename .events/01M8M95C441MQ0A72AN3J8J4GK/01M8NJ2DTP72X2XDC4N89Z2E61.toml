@@ -1,0 +1,27 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T06:25:23Z"
+digest = "efaa8c5a7b129c9d4bf72bce499230c1b0a0bd684737eb0640741b5f0c78b71e"
+exit_code = 0
+head = "d59cec81b9c2673b221cf4dfe3d670c07afb8de0"
+inline = '''
+   Compiling gob-exec v0.532.0 (<worktree>\crates\gob-exec)
+    Finished `test` profile [unoptimized] target(s) in 1.28s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 57388f6c-97f7-45a1-a913-bbd9f8044a53 with nextest profile: default
+    Starting 2 tests across 2 binaries (43 tests skipped)
+        PASS [   0.015s] gob-exec liveness::tests::tasklist_rows_are_matched_by_pid_field
+        PASS [   0.096s] gob-exec liveness::tests::exited_child_pid_is_dead
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.097s] 2 tests run: 2 passed, 43 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p gob-exec -E test(tasklist_rows_are_matched_by_pid_field)|test(exited_child_pid_is_dead)"
+size = 681
+status = "measured"
+test_count = 2
+tests_digest = "012f44d4100b205c84161989cc062f3b12756304ae0dbe5033f675ca63ffe709"
+at = "2026-11-30T06:25:23Z"
+actor = "lognd"
+rev = 1
