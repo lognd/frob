@@ -78,6 +78,7 @@ fn findings_sweep_handles_a_large_flat_list() {
 
 // frob:ticket 01M8MRHCYFGMK0RF3AEJT6RCJR
 // frob:tests solve_scene_html
+// frob:tests crates/crunk-layout/src/style/tokens.rs::TokenMap.substitute
 #[test]
 fn a_wide_token_alias_diamond_resolves_without_blowing_up() {
     let mut tokens = TokenMap::new();
@@ -90,6 +91,8 @@ fn a_wide_token_alias_diamond_resolves_without_blowing_up() {
     // The expansion is 65536 lengths, which is not a valid margin: the point is that it ends
     // promptly with an answer, not that the answer is Ok.
     let _ = solve_scene_html(&doc, &tokens, (800.0, 600.0), &mut TextMeasurer::new());
+    let resolved = tokens.substitute("var(--w16)").expect("the diamond resolves");
+    assert_eq!(resolved.split_whitespace().count(), 65536);
 }
 
 // frob:tests solve_scene_html

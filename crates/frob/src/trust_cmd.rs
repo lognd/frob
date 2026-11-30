@@ -167,53 +167,76 @@ fn granted_rows(plan: &[ToolGrant]) -> Vec<String> {
         .collect()
 }
 
-/// `frob trust --tools`: list, confirm, grant.
-fn run_tools(yes: bool, ctx: &Context) -> Outcome<TrustData> {
+/// What `frob trust --tools` found: the store to write, the plan and its notes.
+struct ToolSession {
+    store: TrustStore,
+    identity: RepoIdentity,
+    now: u64,
+    plan: Vec<ToolGrant>,
+    notes: Vec<String>,
+}
+
+/// An outcome that grants and denies nothing.
+fn nothing_granted(rows: Vec<String>, denied: Vec<String>) -> Payload<TrustData> {
+    Payload::new(TrustData {
+        approved: Vec::new(),
+        denied,
+        tools_granted: Vec::new(),
+    })
+    .with_pretty(rows)
+}
+
+/// Discover the repository, open the trust store and plan the grants still awaited.
+fn open_tool_session(ctx: &Context) -> Result<ToolSession, CliError> {
     let (repo, root) = crate::workspace::Located::discover(&ctx.cwd).into_repo()?;
     let mut stages = frob_check::tool_trust::stages_in_work_tree(&root);
     stages.extend(frob_check::tool_trust::setup_stages_in_work_tree(&root));
     let identity = identity_of(&repo, &root);
     let key = MachineKey::load_or_create().map_err(CliError::internal)?;
     let store_path = default_store_path().map_err(CliError::internal)?;
-    let mut store = TrustStore::open(&store_path, key).map_err(CliError::internal)?;
+    let store = TrustStore::open(&store_path, key).map_err(CliError::internal)?;
     let now = u64::try_from(gob_time::Clock::now(&gob_time::SystemClock).unix()).unwrap_or(0);
     let search = std::env::var_os("PATH").unwrap_or_default();
     let (plan, notes) = plan_tools(&root, &stages, &search, |s, p| {
         let subject = frob_check::tool_trust::tool_subject(s, p);
         matches!(store.consult(&identity, &subject, now), Verdict::Trusted(_))
     });
-    let mut rows: Vec<String> = notes;
-    if plan.is_empty() {
-        rows.push("no tool program awaits a grant".to_owned());
-        return Ok(Payload::new(TrustData {
-            approved: Vec::new(),
-            denied: Vec::new(),
-            tools_granted: Vec::new(),
-        })
-        .with_pretty(rows));
-    }
+    Ok(ToolSession {
+        store,
+        identity,
+        now,
+        plan,
+        notes,
+    })
+}
+
+/// Show the plan and ask once; true when the person (or `--yes`) agrees.
+fn approve_plan(plan: &[ToolGrant], yes: bool) -> Result<bool, CliError> {
     // frob:defer LOG001 because="the grant listing is the command's primary output, shown before the question" ticket=01M79PWQP03T5YH7QVM72KW077
     let mut out = std::io::stdout().lock();
-    let listing = grant_listing(&plan);
+    let listing = grant_listing(plan);
     std::io::Write::write_all(
         &mut out,
         format!("frob.toml declares these programs; granting lets them run in this repository:\n{listing}\n").as_bytes(),
     )
     .map_err(CliError::internal)?;
-    if !yes && !confirm(&mut std::io::stdin().lock(), &mut out).map_err(CliError::internal)? {
-        tracing::info!("tool grant declined");
-        return Ok(Payload::new(TrustData {
-            approved: Vec::new(),
-            denied: plan.iter().map(|g| g.pack.name.clone()).collect(),
-            tools_granted: Vec::new(),
-        })
-        .with_pretty(vec!["nothing granted".to_owned()]));
-    }
+    Ok(yes || confirm(&mut std::io::stdin().lock(), &mut out).map_err(CliError::internal)?)
+}
+
+/// Record the session's plan in the store and report what was granted.
+fn grant_session(mut session: ToolSession) -> Outcome<TrustData> {
     let who = std::env::var("USERNAME")
         .or_else(|_| std::env::var("USER"))
         .unwrap_or_else(|_| "user".to_owned());
-    grant_tools(&mut store, &identity, &plan, &who, now)?;
-    let granted = granted_rows(&plan);
+    grant_tools(
+        &mut session.store,
+        &session.identity,
+        &session.plan,
+        &who,
+        session.now,
+    )?;
+    let granted = granted_rows(&session.plan);
+    let mut rows = session.notes;
     rows.extend(granted.iter().map(|g| format!("granted {g}")));
     Ok(Payload::new(TrustData {
         approved: Vec::new(),
@@ -221,6 +244,22 @@ fn run_tools(yes: bool, ctx: &Context) -> Outcome<TrustData> {
         tools_granted: granted,
     })
     .with_pretty(rows))
+}
+
+/// `frob trust --tools`: list, confirm, grant.
+fn run_tools(yes: bool, ctx: &Context) -> Outcome<TrustData> {
+    let session = open_tool_session(ctx)?;
+    if session.plan.is_empty() {
+        let mut rows = session.notes;
+        rows.push("no tool program awaits a grant".to_owned());
+        return Ok(nothing_granted(rows, Vec::new()));
+    }
+    if !approve_plan(&session.plan, yes)? {
+        tracing::info!("tool grant declined");
+        let denied = session.plan.iter().map(|g| g.pack.name.clone()).collect();
+        return Ok(nothing_granted(vec!["nothing granted".to_owned()], denied));
+    }
+    grant_session(session)
 }
 
 /// Ask once; true only for an explicit `y`/`yes`.

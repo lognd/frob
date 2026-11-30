@@ -29,6 +29,9 @@ fn dark_spec() -> String {
     )
 }
 
+// frob:tests crates/crunk-rules/src/contrast/scene.rs::measure_scene
+// frob:tests crates/crunk-rules/src/contrast/scene.rs::TextPair.fails
+// frob:tests crates/crunk-layout/src/style/tokens.rs::TokenMap.substitute
 // frob:tests crates/crunk-rules/src/rules/contrast002.rs::Contrast002
 #[test]
 fn contrast002_reads_a_token_through_var() {
@@ -94,6 +97,7 @@ fn contrast002_skips_disabled_and_hidden_text() {
     assert!(m.is_empty(), "{m:?}");
 }
 
+// frob:tests crates/crunk-rules/src/scene_docs.rs::SceneDocFacts.tokens_in
 // frob:tests crates/crunk-rules/src/rules/contrast002.rs::Contrast002
 #[test]
 fn contrast002_judges_each_palette_mode() {
@@ -157,6 +161,9 @@ fn a11y002_lets_the_first_heading_start_anywhere() {
     assert!(m.is_empty(), "{m:?}");
 }
 
+// frob:tests crates/crunk-layout/src/findings.rs::clipped_by_viewport
+// frob:tests crates/crunk-rules/src/host.rs::missing_any_scene_inputs
+// frob:tests crates/crunk-rules/src/host.rs::any_scene_subjects
 // frob:tests crates/crunk-rules/src/rules/layout003.rs::Layout003
 #[test]
 fn layout003_reads_html_scenes_at_the_solver_viewport() {
@@ -166,6 +173,7 @@ fn layout003_reads_html_scenes_at_the_solver_viewport() {
     assert!(fires.iter().any(|m| m.contains("wide")), "{fires:?}");
 }
 
+// frob:tests crates/crunk-layout/src/focus.rs::is_target
 // frob:tests crates/crunk-rules/src/rules/layout005.rs::Layout005
 #[test]
 fn layout005_sizes_an_html_link_and_a_tabindex_target() {

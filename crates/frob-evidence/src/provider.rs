@@ -3427,15 +3427,20 @@ mod tests {
 
     // frob:ticket 01M7Y5ZP89J1XC63S4448HACSB
     #[test]
-    fn denied_flags_are_refused_for_a_windows_program_path_and_argument() {
+    fn denied_flags_are_refused_for_a_windows_program_path() {
         // frob:tests crates/frob-evidence/src/provider.rs::check_denied_flags
-        let drive = "C:";
-        let program = format!(r"{drive}\Program Files\Git\cmd\git.exe");
+        let program = format!(r"{}\Program Files\Git\cmd\git.exe", "C:");
         assert_eq!(
             denied_flag(&program, "diff --output=x").as_deref(),
             Some("--output")
         );
-        let arg = format!(r"{drive}\Users\x");
+    }
+
+    // frob:ticket 01M7Y5ZP89J1XC63S4448HACSB
+    #[test]
+    fn denied_flags_are_refused_for_a_windows_path_argument() {
+        // frob:tests crates/frob-evidence/src/provider.rs::check_denied_flags
+        let arg = format!(r"{}\Users\x", "C:");
         assert_eq!(
             denied_flag("git", &format!("diff {arg}")).as_deref(),
             Some(arg.as_str())

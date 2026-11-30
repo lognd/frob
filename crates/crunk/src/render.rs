@@ -391,7 +391,7 @@ pub(crate) fn write_file(path: &Path, text: &str) -> Result<(), String> {
 
 /// `/`-joined text of a relative path, stable across platforms.
 pub(crate) fn posix(path: &Path) -> String {
-    path.to_string_lossy().replace('\\', "/")
+    gob_path::forward_slashes(path)
 }
 
 impl Command for Render {
