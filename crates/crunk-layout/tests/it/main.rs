@@ -3,6 +3,7 @@
 mod corpus;
 mod focus;
 mod output;
+mod overlay;
 mod solve_scene;
 mod style;
 mod style_tree;

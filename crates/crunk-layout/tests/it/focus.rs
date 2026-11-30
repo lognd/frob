@@ -306,6 +306,8 @@ fn solved_node(id: &str, x: f32, y: f32) -> SolvedNode {
         zero_size: false,
         overflow: Vec::new(),
         tokens: std::collections::BTreeMap::default(),
+        out_of_flow: false,
+        clips: false,
     }
 }
 

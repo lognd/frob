@@ -401,7 +401,6 @@ fn bad_values_are_typed_errors_not_panics() {
     for css in [
         "display:inline",
         "width:12",
-        "position:fixed",
         "gap:1px 2px 3px",
         "flex:1 2 3 4",
         "width:NaNpx",

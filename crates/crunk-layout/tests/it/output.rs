@@ -23,6 +23,8 @@ fn node(id: &str, parent: Option<&str>, w: f32, h: f32) -> RawNode {
         content_height: None,
         text: None,
         tokens: BTreeMap::new(),
+        out_of_flow: false,
+        clips: false,
     }
 }
 

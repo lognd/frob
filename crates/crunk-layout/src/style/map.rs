@@ -151,6 +151,15 @@ impl<'a> Mapper<'a> {
                 property,
                 token,
             },
+            VarError::TooDeep(token) => StyleError::BadValue {
+                element,
+                line,
+                property,
+                value: String::new(),
+                reason: format!(
+                    "token aliases nest more than 32 levels deep at `{token}`; flatten the chain"
+                ),
+            },
             VarError::Malformed(reason) => StyleError::BadValue {
                 element,
                 line,
@@ -216,9 +225,13 @@ impl<'a> Mapper<'a> {
                 self.style.position = match value {
                     "static" => Position::Static,
                     "relative" => Position::Relative,
-                    "absolute" => Position::Absolute,
+                    "absolute" | "fixed" => Position::Absolute,
                     _ => {
-                        return Err(self.bad(prop, value, "expected static, relative or absolute"));
+                        return Err(self.bad(
+                            prop,
+                            value,
+                            "expected static, relative, absolute or fixed",
+                        ));
                     }
                 }
             }

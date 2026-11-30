@@ -123,6 +123,14 @@
             "additionalProperties": {
               "type": "string"
             }
+          },
+          "out_of_flow": {
+            "const": true,
+            "description": "Present (true) only when the node is position:absolute or fixed."
+          },
+          "clips": {
+            "const": true,
+            "description": "Present (true) only when the node clips its content (overflow other than visible)."
           }
         }
       }

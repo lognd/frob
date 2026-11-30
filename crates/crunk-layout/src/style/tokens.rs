@@ -45,18 +45,28 @@ impl TokenMap {
 pub(crate) enum VarError {
     /// The token is not defined and has no fallback.
     Undefined(String),
-    /// Substitution revisits a token or nests past [`MAX_DEPTH`].
+    /// Substitution revisits a token.
     Cycle(String),
+    /// Substitution nests past [`MAX_DEPTH`] levels without repeating a token.
+    TooDeep(String),
     /// The `var(` call is not well formed.
     Malformed(String),
 }
 
 /// Replace every `var(--name[, fallback])` in `text` with the token's value (recursively).
 pub(crate) fn resolve_vars(tokens: &TokenMap, text: &str) -> Result<String, VarError> {
-    resolve(tokens, text, &mut Vec::new())
+    resolve(tokens, text, &mut Vec::new(), &mut BTreeMap::new())
 }
 
-fn resolve(tokens: &TokenMap, text: &str, stack: &mut Vec<String>) -> Result<String, VarError> {
+// frob:ticket 01M8MRHCYFGMK0RF3AEJT6RCJR
+/// The substitution walk. `memo` holds each token's fully resolved value, so a token that many
+/// others alias is expanded once and alias chains cost linear, not exponential, work.
+fn resolve(
+    tokens: &TokenMap,
+    text: &str,
+    stack: &mut Vec<String>,
+    memo: &mut BTreeMap<String, String>,
+) -> Result<String, VarError> {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(pos) = rest.find("var(") {
@@ -81,16 +91,23 @@ fn resolve(tokens: &TokenMap, text: &str, stack: &mut Vec<String>) -> Result<Str
                 "`{name}` is not a custom property name"
             )));
         }
-        if stack.len() >= MAX_DEPTH || stack.iter().any(|s| s == name) {
+        if stack.iter().any(|s| s == name) {
             return Err(VarError::Cycle(name.to_owned()));
         }
-        let replacement = if let Some(value) = tokens.get(name) {
+        if stack.len() >= MAX_DEPTH {
+            return Err(VarError::TooDeep(name.to_owned()));
+        }
+        let replacement = if let Some(done) = memo.get(name) {
+            done.clone()
+        } else if let Some(value) = tokens.get(name) {
             stack.push(name.to_owned());
-            let r = resolve(tokens, value, stack);
+            let r = resolve(tokens, value, stack, memo);
             stack.pop();
-            r?
+            let r = r?;
+            memo.insert(name.to_owned(), r.clone());
+            r
         } else if let Some(fb) = fallback {
-            resolve(tokens, fb.trim(), stack)?
+            resolve(tokens, fb.trim(), stack, memo)?
         } else {
             return Err(VarError::Undefined(name.to_owned()));
         };
