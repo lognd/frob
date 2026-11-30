@@ -4,9 +4,10 @@ title = "crunk: audit follow-ups (SCENE006 has_child O(E^2), element_decls resca
 type = "task"
 category = "todo"
 priority = "low"
+points = 2
 reporter = "lognd"
 created = "2026-11-30T01:37:47Z"
-updated = "2026-11-30T01:37:47Z"
+updated = "2026-11-30T02:19:49Z"
 labels = ["no-story"]
 +++
 
