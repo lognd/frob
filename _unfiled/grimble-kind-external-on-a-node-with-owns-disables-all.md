@@ -2,12 +2,13 @@
 id = "01M8MA2XBXMHP0RQ4VVX5HAS9X"
 title = "grimble: kind external on a node with owns disables all capability rules"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "critical"
 points = 5
 reporter = "lognd"
 created = "2026-11-29T18:46:39Z"
-updated = "2026-11-30T06:28:38Z"
+updated = "2026-11-30T06:28:59Z"
 labels = ["no-story"]
 
 [[acceptance]]
