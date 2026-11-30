@@ -2,12 +2,13 @@
 id = "01M8MR4XGWV1K6RDH1MMPGWX6H"
 title = "trust-from accepts any ref (HEAD, the PR branch) and trusts stage text not the scripts it runs"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-11-29T22:52:25Z"
-updated = "2026-11-30T09:50:18Z"
+updated = "2026-11-30T09:52:38Z"
 labels = ["no-story"]
 
 [[acceptance]]
