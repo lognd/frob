@@ -3460,24 +3460,21 @@ fn push_flagged(out: &mut Output, e: &crate::model::Entity, atom: &str, cell: Ce
     let at = (e.span.start, e.span.end);
     // A node has one file and span, so (node, atom) names the flagged cell.
     let key = (e.anchor.clone(), atom.to_owned());
-    match out.flagged.get(&key).copied() {
-        Some(i) => {
-            let c = &mut out.cells[i];
-            if c.cell == Cell::Unknown {
-                c.cell = cell;
-            }
+    if let Some(i) = out.flagged.get(&key).copied() {
+        let c = &mut out.cells[i];
+        if c.cell == Cell::Unknown {
+            c.cell = cell;
         }
-        None => {
-            out.flagged.insert(key, out.cells.len());
-            out.cells.push(GrantCell {
-                node: e.anchor.clone(),
-                atom: atom.to_owned(),
-                written: atom.to_owned(),
-                file: e.file.clone(),
-                span: at,
-                cell,
-            });
-        }
+    } else {
+        out.flagged.insert(key, out.cells.len());
+        out.cells.push(GrantCell {
+            node: e.anchor.clone(),
+            atom: atom.to_owned(),
+            written: atom.to_owned(),
+            file: e.file.clone(),
+            span: at,
+            cell,
+        });
     }
     tracing::debug!(node = %e.anchor, atom, ?cell, "CAP001 matrix cell recorded");
 }

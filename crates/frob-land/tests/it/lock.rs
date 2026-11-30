@@ -1,11 +1,13 @@
 //! The land lock's safety nets: progress watchdog, stale-holder takeover, status (frob:ticket 01M4W4R7PNWSRECR99078ATXCB).
 
 use std::sync::Arc;
+#[cfg(target_os = "linux")]
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use frob_land::{LandLock, LockOptions, StallAction};
 
+#[cfg(target_os = "linux")]
 /// Options whose stall hook asserts the stage is `check` and raises the returned flag.
 fn flagging_options(stall_ms: u64) -> (Arc<AtomicBool>, LockOptions) {
     let fired = Arc::new(AtomicBool::new(false));
@@ -15,6 +17,7 @@ fn flagging_options(stall_ms: u64) -> (Arc<AtomicBool>, LockOptions) {
 }
 
 /// A stall hook that asserts the stalled stage is `check` and sets `flag`.
+#[cfg(target_os = "linux")]
 fn raise_on_check(flag: Arc<AtomicBool>) -> StallAction {
     StallAction::Hook(Arc::new(move |stage| {
         assert_eq!(stage, "check");
@@ -32,6 +35,8 @@ fn quick(stall_ms: u64) -> LockOptions {
 }
 
 // frob:tests crates/frob-land/src/lock.rs::LandLock
+// Only Linux can tell a holder has no children; elsewhere a live holder counts as busy and is never aborted on a guess.
+#[cfg(target_os = "linux")]
 #[test]
 fn a_land_blocked_forever_is_aborted_by_the_watchdog_and_frees_the_lock() {
     let dir = tempfile::tempdir().expect("tempdir");
