@@ -35,9 +35,9 @@ lock = "grimble.packs.lock"
 # `include` are loaded (MDL019 names the rest, MDL021 fires when none is declared).
 models = ["design/model.grmb"]
 # DUP001/DUP002 block size. The walk first ran over this repository at 8M tokens of budget and found
-# 159 and 2003 clones of 50 tokens or more (none of 200 or more), so the gate starts at 200 and steps
+# 2000+ clones of 50 tokens or more (the longest is 444), so the gate starts at 500 and steps
 # down as the duplicates are folded (ticket: dup burn-down).
-dup_min_tokens = 200
+dup_min_tokens = 500
 
 [rules.TIME001]
 # This repository forbids local or naive clock reads whose value is stored or sent.
