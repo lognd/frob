@@ -891,55 +891,8 @@ fn arch_report(
 /// line cannot hide native findings elsewhere in the file. When the tool reports nothing for the
 /// pair (or is absent) the native finding stands.
 pub(crate) fn dedupe_ci(raw: Vec<Finding>, ci: &CiReport, files: &FileInterner) -> Vec<Finding> {
-    let path_of = |f: &Finding| {
-        f.span
-            .and_then(|s| files.path(s.file))
-            .unwrap_or_default()
-            .to_owned()
-    };
-    let is_ci = |f: &Finding| {
-        grimble_ci::rules::METAS
-            .iter()
-            .any(|d| d.id == f.rule.as_str())
-    };
-    let native = |f: &Finding| {
-        let path = path_of(f);
-        ci.findings
-            .iter()
-            .any(|n| n.rule == f.rule.as_str() && n.file == path && n.message == f.message)
-    };
-    let start_of = |f: &Finding| f.span.map_or(0, |s| u32::from(s.range.start()));
-    // Per (rule, file): the start offsets of tool findings and the positions of native ones.
-    let mut tools: BTreeMap<(String, String), Vec<u32>> = BTreeMap::new();
-    let mut natives: BTreeMap<(String, String), Vec<usize>> = BTreeMap::new();
-    for (i, f) in raw.iter().enumerate().filter(|(_, f)| is_ci(f)) {
-        let pair = (f.rule.as_str().to_owned(), path_of(f));
-        if native(f) {
-            natives.entry(pair).or_default().push(i);
-        } else {
-            tools.entry(pair).or_default().push(start_of(f));
-        }
-    }
-    // Each tool finding hides at most one native finding of its rule and file: the one nearest to it.
-    let mut hidden: BTreeSet<usize> = BTreeSet::new();
-    for (pair, starts) in &tools {
-        let Some(candidates) = natives.get(pair) else {
-            continue;
-        };
-        let mut free: Vec<usize> = candidates.clone();
-        for at in starts {
-            let nearest = free
-                .iter()
-                .enumerate()
-                .min_by_key(|(_, i)| start_of(&raw[**i]).abs_diff(*at))
-                .map(|(slot, _)| slot);
-            if let Some(slot) = nearest {
-                let i = free.remove(slot);
-                tracing::info!(rule = %raw[i].rule, file = %pair.1, "native CI finding dropped: a bound tool reported the same rule nearby");
-                hidden.insert(i);
-            }
-        }
-    }
+    let (tools, natives) = split_ci_findings(&raw, ci, files);
+    let hidden = hidden_natives(&raw, &tools, &natives);
     if hidden.is_empty() {
         return raw;
     }
@@ -948,6 +901,79 @@ pub(crate) fn dedupe_ci(raw: Vec<Finding>, ci: &CiReport, files: &FileInterner) 
         .filter(|(i, _)| !hidden.contains(i))
         .map(|(_, f)| f)
         .collect()
+}
+
+/// The (rule, file) key of a finding.
+type CiPair = (String, String);
+
+/// The file path of a finding's span, empty when it has none.
+fn finding_path(f: &Finding, files: &FileInterner) -> String {
+    f.span
+        .and_then(|s| files.path(s.file))
+        .unwrap_or_default()
+        .to_owned()
+}
+
+/// The start offset of a finding's span, 0 when it has none.
+fn finding_start(f: &Finding) -> u32 {
+    f.span.map_or(0, |s| u32::from(s.range.start()))
+}
+
+/// Per (rule, file): the start offsets of tool findings and the positions (in `raw`) of native ones.
+fn split_ci_findings(
+    raw: &[Finding],
+    ci: &CiReport,
+    files: &FileInterner,
+) -> (BTreeMap<CiPair, Vec<u32>>, BTreeMap<CiPair, Vec<usize>>) {
+    let is_ci = |f: &Finding| {
+        grimble_ci::rules::METAS
+            .iter()
+            .any(|d| d.id == f.rule.as_str())
+    };
+    let mut tools: BTreeMap<CiPair, Vec<u32>> = BTreeMap::new();
+    let mut natives: BTreeMap<CiPair, Vec<usize>> = BTreeMap::new();
+    for (i, f) in raw.iter().enumerate().filter(|(_, f)| is_ci(f)) {
+        let path = finding_path(f, files);
+        let is_native = ci
+            .findings
+            .iter()
+            .any(|n| n.rule == f.rule.as_str() && n.file == path && n.message == f.message);
+        let pair = (f.rule.as_str().to_owned(), path);
+        if is_native {
+            natives.entry(pair).or_default().push(i);
+        } else {
+            tools.entry(pair).or_default().push(finding_start(f));
+        }
+    }
+    (tools, natives)
+}
+
+/// Each tool finding hides at most one native finding of its rule and file: the one nearest to it.
+fn hidden_natives(
+    raw: &[Finding],
+    tools: &BTreeMap<CiPair, Vec<u32>>,
+    natives: &BTreeMap<CiPair, Vec<usize>>,
+) -> BTreeSet<usize> {
+    let mut hidden: BTreeSet<usize> = BTreeSet::new();
+    for (pair, starts) in tools {
+        let Some(candidates) = natives.get(pair) else {
+            continue;
+        };
+        let mut free: Vec<usize> = candidates.clone();
+        for at in starts {
+            let nearest = free
+                .iter()
+                .enumerate()
+                .min_by_key(|(_, i)| finding_start(&raw[**i]).abs_diff(*at))
+                .map(|(slot, _)| slot);
+            if let Some(slot) = nearest {
+                let i = free.remove(slot);
+                tracing::info!(rule = %raw[i].rule, file = %pair.1, "native CI finding dropped: a bound tool reported the same rule nearby");
+                hidden.insert(i);
+            }
+        }
+    }
+    hidden
 }
 
 /// Key under which a suppressed finding is remembered: rule, file, offset and message.

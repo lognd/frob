@@ -764,7 +764,7 @@ fn ci010_an_expression_is_not_proof_the_credentials_are_dropped() {
 }
 
 #[test]
-fn ci005_a_non_finite_timeout_is_no_bound_and_duplicate_keys_do_not_parse() {
+fn ci005_a_non_finite_timeout_is_no_bound() {
     // frob:tests crates/grimble-ci/src/yaml.rs::from_str
     let job = |t: &str| {
         format!(
@@ -784,6 +784,11 @@ jobs:
     let bare = run(&[(".github/workflows/ci.yml", bare.as_str())], &CiConfig::default());
     assert!(bare.findings.iter().any(|f| f.severity == Severity::Unresolved));
     assert!(!fires("10"));
+}
+
+#[test]
+fn duplicate_workflow_keys_do_not_parse() {
+    // frob:tests crates/grimble-ci/src/yaml.rs::from_str
     let dup =
         "on: push\non: pull_request\njobs:\n  a:\n    runs-on: x\n    steps:\n      - run: echo\n";
     let report = run(&[(".github/workflows/ci.yml", dup)], &CiConfig::default());
@@ -854,12 +859,17 @@ fn dk004_anchor_does_not_move_when_lines_above_change() {
 }
 
 #[test]
-fn dk003_resolves_a_global_arg_default_for_the_base_image() {
+fn dk003_flags_a_floating_global_arg_default_for_the_base_image() {
     // frob:tests crates/grimble-ci/src/docker.rs::stages
     let floating = "ARG BASE=alpine:latest\nFROM ${BASE}\nUSER app\n";
     assert_eq!(dk("DK003", floating).len(), 1);
     let bare = "ARG BASE=alpine\nFROM $BASE:latest\nUSER app\n";
     assert_eq!(dk("DK003", bare).len(), 1);
+}
+
+#[test]
+fn dk003_stays_quiet_for_a_pinned_or_unknown_global_arg_default() {
+    // frob:tests crates/grimble-ci/src/docker.rs::stages
     let pinned = "ARG BASE=alpine:3.20\nFROM ${BASE}\nUSER app\n";
     assert!(dk("DK003", pinned).is_empty());
     let unknown = "ARG BASE\nFROM ${BASE}\nUSER app\n";

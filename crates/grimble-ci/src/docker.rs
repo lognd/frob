@@ -92,20 +92,19 @@ fn heredoc_words(line: &str) -> Vec<String> {
     {
         return Vec::new();
     }
-    let mut words = Vec::new();
-    for word in line.split_whitespace() {
-        let Some(rest) = word.strip_prefix("<<") else {
-            continue;
-        };
-        if rest.starts_with('<') {
-            continue;
-        }
-        let name = rest.trim_start_matches('-').trim_matches(['\'', '"']);
-        if !name.is_empty() && name.chars().all(|c| c.is_alphanumeric() || c == '_') {
-            words.push(name.to_owned());
-        }
+    line.split_whitespace().filter_map(heredoc_name).collect()
+}
+
+/// The terminator word of one `<<WORD` / `<<-'WORD'` token, or `None` for anything else (a here-string
+/// `<<<` or a non-identifier word).
+fn heredoc_name(word: &str) -> Option<String> {
+    let rest = word.strip_prefix("<<")?;
+    if rest.starts_with('<') {
+        return None;
     }
-    words
+    let name = rest.trim_start_matches('-').trim_matches(['\'', '"']);
+    (!name.is_empty() && name.chars().all(|c| c.is_alphanumeric() || c == '_'))
+        .then(|| name.to_owned())
 }
 
 /// Append the instruction spelled by `joined` when it is non-empty.

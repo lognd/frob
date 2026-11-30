@@ -307,12 +307,10 @@ findings = [\"{key}\"]
     #[test]
     fn an_unreadable_exclude_table_is_said_not_to_be_checked() {
         let (dir, model, table, walked) = repo("");
-        // frob:accept LOG001 because="test fixture writes temp files, not log output"
-        std::fs::write(
+        // A file that is not TOML stands in for a `grimble.toml` whose `[check]` table cannot be read.
+        std::fs::copy(
+            dir.path().join("design/model.grmb"),
             dir.path().join("grimble.toml"),
-            "[check]
-exclude = 5
-",
         )
         .unwrap();
         let got = collect(
