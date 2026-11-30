@@ -63,10 +63,15 @@ fn accept_cap001_without_an_atom_is_an_error() {
 
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
-fn accept_without_an_expiry_is_an_error() {
+fn accept_cap001_without_an_expiry_is_an_error() {
     let got = exception_findings("accept CAP001 atom=\"process.spawn\" owner=lognd because=\"x\";");
     assert_eq!(got.len(), 1, "{got:?}");
     assert!(got[0].contains("until="), "{got:?}");
+}
+
+// frob:tests crates/grimble-model/src/check.rs::check_model
+#[test]
+fn accept_sys005_without_an_expiry_is_an_error() {
     let got = exception_findings("accept SYS005 owner=lognd because=\"x\";");
     assert_eq!(got.len(), 1, "{got:?}");
     assert!(got[0].contains("until="), "{got:?}");

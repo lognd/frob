@@ -21,16 +21,28 @@ fn findings(rule: &str, top: &str, body: &str) -> Vec<String> {
 
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
-fn a_grouping_atom_or_hostless_network_grant_is_an_error() {
+fn a_grouping_atom_grant_is_an_error() {
     let why = "because=\"x\"";
     let net = findings("MDL008", "", &format!("may net at \"src/**\" {why};"));
     assert_eq!(net.len(), 1, "{net:?}");
+}
+
+// frob:tests crates/grimble-model/src/check.rs::check_model
+#[test]
+fn a_hostless_network_grant_is_an_error() {
+    let why = "because=\"x\"";
     let bare = findings(
         "MDL008",
         "",
         &format!("may net.connect at \"src/**\" {why};"),
     );
     assert_eq!(bare.len(), 1, "{bare:?}");
+}
+
+// frob:tests crates/grimble-model/src/check.rs::check_model
+#[test]
+fn a_named_host_network_grant_is_accepted() {
+    let why = "because=\"x\"";
     let named = format!("may net.connect(\"api.example.com\") at \"src/**\" {why};");
     assert!(findings("MDL008", "", &named).is_empty());
 }
