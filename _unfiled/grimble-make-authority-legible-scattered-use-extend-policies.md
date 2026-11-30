@@ -4,9 +4,10 @@ title = "grimble: make authority legible (scattered use/extend/policies, grimble
 type = "task"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-11-30T00:57:55Z"
-updated = "2026-11-30T00:57:55Z"
+updated = "2026-11-30T01:59:20Z"
 labels = ["no-story"]
 +++
 
