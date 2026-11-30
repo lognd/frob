@@ -1,0 +1,10 @@
+kind = "create"
+title = "grimble-bind term_cache test is flaky: process-wide adapter_folds counter is read without serialising other tests"
+type = "bug"
+category = "todo"
+priority = "low"
+labels = ["no-story"]
+body = "warm_build_reads_terms_from_cache_without_parsing asserts a zero delta of a process-wide counter, but only its own module takes SERIAL, so a parallel test that folds can fail it. Passes alone. No story: test hygiene."
+at = "2026-11-30T00:57:57Z"
+actor = "lognd"
+rev = 1
