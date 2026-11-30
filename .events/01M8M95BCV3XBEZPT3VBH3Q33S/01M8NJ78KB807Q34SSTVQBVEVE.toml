@@ -1,0 +1,40 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T06:27:57Z"
+digest = "397e80cd3ce64b00877fe468782fdce3e3d1afba25b7b6f11dd36fa3d02e171f"
+exit_code = 0
+head = "d59cec81b9c2673b221cf4dfe3d670c07afb8de0"
+inline = '''
+warning: variable does not need to be mutable
+   --> crates\frob-evidence\src\provider.rs:591:9
+    |
+591 |     let mut builder = std::fs::DirBuilder::new();
+    |         ----^^^^^^^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+   Compiling frob-evidence v0.532.0 (<worktree>\crates\frob-evidence)
+warning: `frob-evidence` (lib) generated 1 warning (run `cargo fix --lib -p frob-evidence` to apply 1 suggestion)
+warning: `frob-evidence` (lib test) generated 1 warning (1 duplicate)
+    Finished `test` profile [unoptimized] target(s) in 5.02s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 4d472a7f-ef35-4536-baef-56b958e65edd with nextest profile: default
+    Starting 3 tests across 2 binaries (203 tests skipped)
+        PASS [   0.279s] frob-evidence::it evidence::a_git_short_flag_that_runs_code_and_a_write_subcommand_are_refused_before_they_run
+        PASS [   0.311s] frob-evidence::it evidence::a_later_failing_record_overrides_an_earlier_pass_in_the_close_guard
+        PASS [   0.287s] frob-evidence::it evidence::a_missing_command_program_is_a_typed_error_not_internal
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.567s] 3 tests run: 3 passed, 203 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p frob-evidence -E test(a_git_short_flag_that_runs_code_and_a_write_subcommand_are_refused_before_they_run)|test(a_later_failing_record_overrides_an_earlier_pass_in_the_close_guard)|test(a_missing_command_program_is_a_typed_error_not_internal)"
+size = 1398
+status = "measured"
+test_count = 3
+tests_digest = "18fca9e072251cf622ba31179fc31263c9b0be8623d646f859767c059fc4a425"
+at = "2026-11-30T06:27:57Z"
+actor = "lognd"
+rev = 1
