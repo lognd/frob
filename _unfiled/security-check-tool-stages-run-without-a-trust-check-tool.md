@@ -7,12 +7,12 @@ priority = "high"
 points = 5
 reporter = "lognd"
 created = "2026-11-29T18:30:30Z"
-updated = "2026-11-30T06:25:59Z"
+updated = "2026-11-30T06:26:00Z"
 labels = ["no-story"]
 
 [[acceptance]]
 text = "Given a [[check.tool]] stage that is not declared identically at the --trust-from ref or granted in the trust store when check runs then it does not run and a loud required finding is reported"
-bound = false
+bound = true
 +++
 
 crates/frob-check/src/options.rs:118 passes tool_trust None, so a hostile frob.toml runs arbitrary commands under frob check even with --trust-from. Wire a ToolTrust so unreviewed stages are Unresolved untrusted. (no parent story: found by the 2026-11 release audit; see audit reports.)

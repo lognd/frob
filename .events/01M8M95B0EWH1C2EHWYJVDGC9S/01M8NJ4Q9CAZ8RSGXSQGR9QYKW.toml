@@ -1,0 +1,64 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T06:26:00Z"
+digest = "c9a262abec75c8b84499916770d351a8e7e6aee2c77bcc77eba81dd2f0ba267a"
+exit_code = 0
+head = "d59cec81b9c2673b221cf4dfe3d670c07afb8de0"
+inline = '''
+   Compiling gob-cli v0.532.0 (<worktree>\crates\gob-cli)
+   Compiling gob-trust v0.532.0 (<worktree>\crates\gob-trust)
+   Compiling frob-lease v0.532.0 (<worktree>\crates\frob-lease)
+   Compiling gob-cache v0.532.0 (<worktree>\crates\gob-cache)
+   Compiling frob-mirror v0.532.0 (<worktree>\crates\frob-mirror)
+   Compiling gob-symbols v0.532.0 (<worktree>\crates\gob-symbols)
+   Compiling frob-release v0.532.0 (<worktree>\crates\frob-release)
+   Compiling frob-worktree v0.532.0 (<worktree>\crates\frob-worktree)
+   Compiling gob-directives v0.532.0 (<worktree>\crates\gob-directives)
+   Compiling gob-plan v0.532.0 (<worktree>\crates\gob-plan)
+   Compiling frob-doc v0.532.0 (<worktree>\crates\frob-doc)
+   Compiling gob-check v0.532.0 (<worktree>\crates\gob-check)
+   Compiling frob-evidence v0.532.0 (<worktree>\crates\frob-evidence)
+   Compiling grimble-ci v0.532.0 (<worktree>\crates\grimble-ci)
+   Compiling grimble-lints v0.532.0 (<worktree>\crates\grimble-lints)
+   Compiling grimble-model v0.532.0 (<worktree>\crates\grimble-model)
+   Compiling frob-ack v0.532.0 (<worktree>\crates\frob-ack)
+warning: variable does not need to be mutable
+   --> crates\frob-evidence\src\provider.rs:591:9
+    |
+591 |     let mut builder = std::fs::DirBuilder::new();
+    |         ----^^^^^^^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+   Compiling frob-tests v0.532.0 (<worktree>\crates\frob-tests)
+warning: `frob-evidence` (lib) generated 1 warning (run `cargo fix --lib -p frob-evidence` to apply 1 suggestion)
+   Compiling gob-packs v0.532.0 (<worktree>\crates\gob-packs)
+   Compiling grimble-capabilities v0.532.0 (<worktree>\crates\grimble-capabilities)
+   Compiling frob-obligations v0.532.0 (<worktree>\crates\frob-obligations)
+   Compiling grimble-bind v0.532.0 (<worktree>\crates\grimble-bind)
+   Compiling grimble-arch v0.532.0 (<worktree>\crates\grimble-arch)
+   Compiling grimble-check v0.532.0 (<worktree>\crates\grimble-check)
+   Compiling frob-check v0.532.0 (<worktree>\crates\frob-check)
+    Finished `test` profile [unoptimized] target(s) in 38.39s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 8954204a-bbf1-4064-823f-f1e28be654df with nextest profile: default
+    Starting 4 tests across 3 binaries (196 tests skipped)
+        PASS [   0.075s] frob-check tool_trust::tests::an_empty_or_missing_store_trusts_nothing_and_names_the_grant_command
+        PASS [   0.136s] frob-check::it check::a_hostile_repo_tool_stage_is_untrusted_and_never_runs
+        PASS [   0.396s] frob-check::it check::under_trust_from_edited_args_make_the_same_named_stage_untrusted
+        PASS [   0.462s] frob-check::it check::under_trust_from_an_unchanged_stage_runs_and_an_added_one_does_not
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.538s] 4 tests run: 4 passed, 196 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p frob-check -E test(a_hostile_repo_tool_stage_is_untrusted_and_never_runs)|test(under_trust_from_an_unchanged_stage_runs_and_an_added_one_does_not)|test(under_trust_from_edited_args_make_the_same_named_stage_untrusted)|test(a_tool_is_trusted_only_at_the_digest_the_base_lock_records)|test(an_empty_or_missing_store_trusts_nothing)"
+size = 3004
+status = "measured"
+test_count = 4
+tests_digest = "ad79edd9cc5db90f7af1fa87419dc513d46f5da3230d19f99c84888ecdde38aa"
+at = "2026-11-30T06:26:00Z"
+actor = "lognd"
+rev = 1
