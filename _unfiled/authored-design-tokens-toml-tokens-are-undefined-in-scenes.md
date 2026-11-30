@@ -7,16 +7,16 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-11-29T21:46:04Z"
-updated = "2026-11-29T21:46:04Z"
+updated = "2026-11-30T06:29:26Z"
 labels = ["no-story", "crunk"]
 
 [[acceptance]]
 text = "A token from design/tokens/*.toml resolves in a scene var()"
-bound = false
+bound = true
 
 [[acceptance]]
 text = "TOKEN004 counts var() uses in scene documents"
-bound = false
+bound = true
 
 [[acceptance]]
 text = "The undefined-token message names where tokens can be defined"
