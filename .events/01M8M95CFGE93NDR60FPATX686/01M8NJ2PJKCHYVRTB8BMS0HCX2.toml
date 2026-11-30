@@ -1,0 +1,38 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T06:25:28Z"
+digest = "3b8c8920c4ef6e4b30098243d6042cdccbd5beb01bf0bf506f8f57cecf856141"
+exit_code = 0
+head = "d59cec81b9c2673b221cf4dfe3d670c07afb8de0"
+inline = '''
+warning: variable does not need to be mutable
+   --> crates\frob-evidence\src\provider.rs:591:9
+    |
+591 |     let mut builder = std::fs::DirBuilder::new();
+    |         ----^^^^^^^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+   Compiling frob-evidence v0.532.0 (<worktree>\crates\frob-evidence)
+warning: `frob-evidence` (lib) generated 1 warning (run `cargo fix --lib -p frob-evidence` to apply 1 suggestion)
+warning: `frob-evidence` (lib test) generated 1 warning (1 duplicate)
+    Finished `test` profile [unoptimized] target(s) in 4.92s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID f85dce40-12e2-42ab-a9a7-7232c8c93d03 with nextest profile: default
+    Starting 1 test across 2 binaries (205 tests skipped)
+        PASS [   0.012s] frob-evidence coverage::rust::tests::a_link_to_an_ancestor_directory_does_not_recurse_forever
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.013s] 1 test run: 1 passed, 205 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p frob-evidence -E test(a_link_to_an_ancestor_directory_does_not_recurse_forever)"
+size = 1149
+status = "measured"
+test_count = 1
+tests_digest = "6bc2b43ca03cf1d7768eb9389cd0231b0896d9512239a998964d712cf5f8b500"
+at = "2026-11-30T06:25:28Z"
+actor = "lognd"
+rev = 1
