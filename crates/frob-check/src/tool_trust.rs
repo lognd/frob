@@ -118,25 +118,27 @@ pub fn stages_from_toml(text: &str) -> Vec<ToolStage> {
 }
 
 /// The `[check] setup` stages (one per line) the work tree's `frob.toml` declares.
-#[must_use]
+///
+/// # Errors
+///
+/// The [`gob_config::ConfigError`] when `frob.toml` cannot be read or parsed; a missing file means no stages.
 // frob:ticket 01M8MR4W4BW7TE02BMRZQV2KKE
-pub fn setup_stages_in_work_tree(root: &Path) -> Vec<ToolStage> {
-    CheckTable::load(root, crate::snapshot::PRODUCT)
-        .map(|t| {
-            t.setup
-                .iter()
-                .filter_map(|l| ToolStage::for_setup(l))
-                .collect()
-        })
-        .unwrap_or_default()
+pub fn setup_stages_in_work_tree(root: &Path) -> Result<Vec<ToolStage>, gob_config::ConfigError> {
+    CheckTable::load(root, crate::snapshot::PRODUCT).map(|t| {
+        t.setup
+            .iter()
+            .filter_map(|l| ToolStage::for_setup(l))
+            .collect()
+    })
 }
 
 /// The `[[check.tool]]` stages declared in the work tree's `frob.toml`.
-#[must_use]
-pub fn stages_in_work_tree(root: &Path) -> Vec<ToolStage> {
-    CheckTable::load(root, crate::snapshot::PRODUCT)
-        .map(|t| t.tool)
-        .unwrap_or_default()
+///
+/// # Errors
+///
+/// The [`gob_config::ConfigError`] when `frob.toml` cannot be read or parsed; a missing file means no stages.
+pub fn stages_in_work_tree(root: &Path) -> Result<Vec<ToolStage>, gob_config::ConfigError> {
+    CheckTable::load(root, crate::snapshot::PRODUCT).map(|t| t.tool)
 }
 
 /// Every program `stage` may launch: its command and the first word of each prerequisite line.
@@ -381,5 +383,21 @@ mod tests {
         let mut edited = base;
         edited.requires.push("curl evil".to_owned());
         assert!(!t.is_trusted(&edited, &pack("blake3:any")));
+    }
+
+    // frob:ticket 01M8NH6KVT0QEB6AA2J2QE5WBW
+    // frob:tests crates/frob-check/src/tool_trust.rs::stages_in_work_tree
+    #[test]
+    fn an_unparseable_frob_toml_is_an_error_not_no_stages() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(stages_in_work_tree(dir.path()).unwrap().is_empty());
+        std::fs::write(
+            dir.path().join("frob.toml"),
+            "[check
+not toml",
+        )
+        .unwrap();
+        assert!(stages_in_work_tree(dir.path()).is_err());
+        assert!(setup_stages_in_work_tree(dir.path()).is_err());
     }
 }

@@ -189,9 +189,18 @@ fn nothing_granted(rows: Vec<String>, denied: Vec<String>) -> Payload<TrustData>
 /// Discover the repository, open the trust store and plan the grants still awaited.
 fn open_tool_session(ctx: &Context) -> Result<ToolSession, CliError> {
     let (repo, root) = crate::workspace::Located::discover(&ctx.cwd).into_repo()?;
-    let mut stages = frob_check::tool_trust::stages_in_work_tree(&root);
-    stages.extend(frob_check::tool_trust::setup_stages_in_work_tree(&root));
+    let mut stages = frob_check::tool_trust::stages_in_work_tree(&root)
+        .map_err(|e| CliError::Usage(format!("frob.toml: {e}")))?;
+    stages.extend(
+        frob_check::tool_trust::setup_stages_in_work_tree(&root)
+            .map_err(|e| CliError::Usage(format!("frob.toml: {e}")))?,
+    );
     let identity = identity_of(&repo, &root);
+    if identity.root_commit.is_empty() {
+        return Err(CliError::Usage(
+            "cannot read the repository's root commit; a grant would not be bound to this repository".to_owned(),
+        ));
+    }
     let key = MachineKey::load_or_create().map_err(CliError::internal)?;
     let store_path = default_store_path().map_err(CliError::internal)?;
     let store = TrustStore::open(&store_path, key).map_err(CliError::internal)?;
