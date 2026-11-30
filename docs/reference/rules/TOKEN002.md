@@ -47,7 +47,7 @@ ink = "#12"
 
 ```toml expect=clean file=design/tokens/brand.toml
 [color]
-ink = "#101820"
+brand = "#101820"
 ```
 
 ## Examples
@@ -63,5 +63,5 @@ ink = "#12"
 
 ```toml
 [color]
-ink = "#101820"
+brand = "#101820"
 ```

@@ -214,6 +214,7 @@ mod tests {
                     text: String::new(),
                     set: Ok(set),
                 }],
+                merge_error: None,
             };
             TokenLookup::new(None, Some(&facts))
         };

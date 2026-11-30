@@ -44,6 +44,15 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Token002 {
             tracing::debug!(path = %file.path, %err, "TOKEN002: token file does not compile");
             out.fire_in(&file.path, offset, err.to_string());
         }
+        // frob:ticket 01M8MRHCYFGMK0RF3AEJT6RCJR
+        if let (Some(why), Some(first)) = (&tokens.merge_error, tokens.files.first()) {
+            tracing::debug!(path = %first.path, %why, "TOKEN002: token files cannot be merged");
+            out.fire_in(
+                &first.path,
+                0,
+                format!("the token files cannot be merged into one export set: {why}"),
+            );
+        }
     }
 
     fn inapplicable(&self, host: &P) -> Option<String> {
