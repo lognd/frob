@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T06:46:11Z"
+digest = "45519f704a092de4fccd20631a9d14993fb25b098e5d4b35986782efed039195"
+exit_code = 0
+head = "8af2d723292cef3bff2cc91d8bfab8822b9fc3cc"
+inline = '''
+   Compiling grimble-model v0.532.0 (<worktree>\crates\grimble-model)
+    Finished `test` profile [unoptimized] target(s) in 10.82s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 85d394f8-b716-4051-a878-785ce7994b9d with nextest profile: default
+    Starting 5 tests across 2 binaries (171 tests skipped)
+        PASS [   0.013s] grimble-model lex::tests::hidden_text_and_stacked_clauses_are_lexer_errors
+        PASS [   0.020s] grimble-model::it surface_hardening::a_misspelt_ceiling_level_is_an_error
+        PASS [   0.015s] grimble-model::it surface_hardening::a_named_host_network_grant_is_accepted
+        PASS [   0.017s] grimble-model::it surface_hardening::host_wildcards_need_two_literal_labels
+        PASS [   0.015s] grimble-model::it surface_hardening::the_open_host_needs_an_expiry
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.044s] 5 tests run: 5 passed, 171 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p grimble-model -E test(a_grouping_atom_or_hostless_network_grant_is_an_error)|test(the_open_host_needs_an_expiry)|test(a_misspelt_ceiling_level_is_an_error)|test(host_wildcards_need_two_literal_labels)|test(hidden_text_and_stacked_clauses_are_lexer_errors)|test(a_named_host_network_grant_is_accepted)"
+size = 1021
+status = "measured"
+test_count = 5
+tests_digest = "db2f2a8c104502245cf756586b77f41a35cda8948c02c7396f0409a135bbcceb"
+at = "2026-11-30T06:46:11Z"
+actor = "lognd"
+rev = 1
