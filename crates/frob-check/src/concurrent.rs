@@ -94,17 +94,59 @@ pub enum LockError {
 pub struct CheckLock {
     path: Option<PathBuf>,
     pid: u32,
+    /// The `started` stamp of our record, which tells it from a successor's after pid reuse.
+    started: u64,
 }
 
 impl Drop for CheckLock {
     fn drop(&mut self) {
         if let Some(path) = &self.path {
-            let ours = read_holder(path).is_some_and(|h| h.pid == self.pid);
-            if ours {
-                std::fs::remove_file(path).ok();
-                tracing::debug!(lock = ?path, "released the check lock");
+            let ours = LockHolder {
+                pid: self.pid,
+                started: self.started,
+                argv: Vec::new(),
+                speculative: false,
+            };
+            release_lock(path, &ours);
+        }
+    }
+}
+
+/// How many times a release retries a lock file a waiter momentarily holds open (Windows).
+const RELEASE_ATTEMPTS: u32 = 20;
+
+/// Remove the lock file at `path` only while it still holds `ours` (pid and start stamp).
+///
+/// The file is moved aside and re-read there, like [`discard_stale_lock`], so a successor
+/// that reclaimed the name between a read and a remove keeps its fresh lock.
+fn release_lock(path: &Path, ours: &LockHolder) {
+    let grave = path.with_extension(format!("release-{}", ours.pid));
+    let mut moved = false;
+    for _ in 0..RELEASE_ATTEMPTS {
+        match std::fs::rename(path, &grave) {
+            Ok(()) => {
+                moved = true;
+                break;
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return,
+            // A waiter reading the file holds it open on Windows: try again shortly.
+            Err(_) => std::thread::sleep(Duration::from_millis(10)),
+        }
+    }
+    if !moved {
+        tracing::warn!(lock = ?path, "could not release the check lock; it stays until judged stale");
+        return;
+    }
+    // An unreadable or foreign record is put back, never dropped.
+    if judge_grave(read_holder(&grave).as_ref(), Some(ours)) == GraveVerdict::Discard {
+        match std::fs::remove_file(&grave) {
+            Ok(()) => tracing::debug!(lock = ?path, "released the check lock"),
+            Err(e) => {
+                tracing::warn!(lock = ?grave, error = %e, "could not remove the released check lock");
             }
         }
+    } else {
+        settle_grave(path, &grave, GraveVerdict::Restore);
     }
 }
 
@@ -234,7 +276,11 @@ fn acquire_waiting(
     };
     if allow_concurrent {
         record_override(&dir, &me, argv);
-        return Ok(CheckLock { path: None, pid });
+        return Ok(CheckLock {
+            path: None,
+            pid,
+            started: me.started,
+        });
     }
     claim_loop(&dir.join(LOCK_FILE), &me, role, max_wait)
 }
@@ -284,6 +330,7 @@ fn claim_loop(
                 return Ok(CheckLock {
                     path: Some(path.to_path_buf()),
                     pid,
+                    started: me.started,
                 });
             }
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
@@ -426,6 +473,50 @@ mod tests {
             .read_to_string(&mut log)
             .unwrap();
         assert!(log.contains("allow-concurrent"));
+    }
+
+    // frob:tests crates/frob-check/src/concurrent.rs::release_lock
+    #[test]
+    fn dropping_a_lock_keeps_a_successor_record_with_the_same_pid() {
+        let dir = tempfile::tempdir().unwrap();
+        let pid = std::process::id();
+        let lock = acquire(dir.path(), pid, &argv(), false, Role::Explicit, &clock()).unwrap();
+        let path = dir.path().join(".frob").join(LOCK_FILE);
+        // A successor with a reused pid but a later start now owns the file.
+        let successor = LockHolder {
+            pid,
+            started: 2_000_000,
+            argv: argv(),
+            speculative: false,
+        };
+        std::fs::write(&path, serde_json::to_vec(&successor).unwrap()).unwrap();
+        drop(lock);
+        let kept = super::read_holder(&path).expect("the successor's lock survives");
+        assert_eq!(kept.started, 2_000_000);
+    }
+
+    // frob:tests crates/frob-check/src/concurrent.rs::release_lock
+    #[test]
+    fn dropping_a_lock_removes_our_own_record() {
+        let dir = tempfile::tempdir().unwrap();
+        let lock = acquire(
+            dir.path(),
+            std::process::id(),
+            &argv(),
+            false,
+            Role::Explicit,
+            &clock(),
+        )
+        .unwrap();
+        let path = dir.path().join(".frob").join(LOCK_FILE);
+        assert!(path.exists());
+        drop(lock);
+        assert!(!path.exists());
+        assert!(
+            !path
+                .with_extension(format!("release-{}", std::process::id()))
+                .exists()
+        );
     }
 
     // frob:tests crates/frob-check/src/concurrent.rs::acquire
