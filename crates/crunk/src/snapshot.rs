@@ -224,6 +224,11 @@ fn delta_lines(d: &NodeDelta) -> Vec<String> {
     }
 }
 
+/// Whether a committed baseline equals the solved JSON, ignoring the CRLF a Windows checkout adds.
+fn same_baseline(old: &str, solved: &str) -> bool {
+    old == solved || old.replace("\r\n", "\n") == solved
+}
+
 impl Command for Snapshot {
     type Data = SnapshotData;
 
@@ -242,6 +247,7 @@ impl Command for Snapshot {
 
     fn run(&self, ctx: &Context) -> Outcome<SnapshotData> {
         let plan = render::plan(ctx, &self.select)?;
+        render::confine_rel(&plan.root, "--baselines", &self.baselines)?;
         let results = render::solve_all(&plan);
         let mut data = SnapshotData::default();
         let mut text = plan.skipped.clone();
@@ -267,12 +273,22 @@ impl Command for Snapshot {
                     continue;
                 }
             };
-            let current = std::fs::read_to_string(&path).ok();
+            let current = match crunk_spec::read_design_file(&path) {
+                Ok(t) => Some(t),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+                Err(e) => {
+                    failures.push(format!(
+                        "{label}: baseline {} is unreadable: {e}",
+                        cell.path
+                    ));
+                    continue;
+                }
+            };
             match current {
                 None => {
                     cell.status = if self.update { "written" } else { "missing" }.into();
                 }
-                Some(old) if old == solved.json => {}
+                Some(old) if same_baseline(&old, &solved.json) => {}
                 Some(old) => {
                     cell.diff = serde_json::from_str::<LayoutSolve>(&old)
                         .ok()
@@ -338,6 +354,16 @@ mod tests {
             nodes: Vec::new(),
             focus_order: Vec::new(),
         }
+    }
+
+    // frob:tests crates/crunk/src/snapshot.rs::same_baseline
+    #[test]
+    fn a_crlf_checkout_of_a_baseline_still_matches() {
+        assert!(same_baseline(
+            "{\r\n  \"a\": 1\r\n}\r\n",
+            "{\n  \"a\": 1\n}\n"
+        ));
+        assert!(!same_baseline("{\"a\": 2}", "{\"a\": 1}"));
     }
 
     // frob:tests crates/crunk/src/snapshot.rs::diff_layouts

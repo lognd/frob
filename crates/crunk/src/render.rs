@@ -187,7 +187,31 @@ fn scene_for(dir: &Path, screen: &str, state: &str) -> Option<PathBuf> {
         dir.join(format!("{screen}.scene.html")),
     ]
     .into_iter()
-    .find(|p| p.is_file())
+    .find(|p| std::fs::symlink_metadata(p).is_ok_and(|m| m.is_file()))
+}
+
+/// Refuse a project-relative directory option that is absolute, climbs with `..`, or passes
+/// through an existing symbolic link, so a write or read stays inside `root`.
+pub(crate) fn confine_rel(root: &Path, flag: &str, rel: &str) -> Result<(), CliError> {
+    use std::path::Component;
+    let mut here = root.to_path_buf();
+    for part in Path::new(rel).components() {
+        match part {
+            Component::Normal(name) => here.push(name),
+            Component::CurDir => {}
+            _ => {
+                return Err(usage(format!(
+                    "{flag} must be a path inside the project root (no absolute path, no `..`)"
+                )));
+            }
+        }
+        if std::fs::symlink_metadata(&here).is_ok_and(|m| m.file_type().is_symlink()) {
+            return Err(usage(format!(
+                "{flag} passes through a symbolic link, which is not followed"
+            )));
+        }
+    }
+    Ok(())
 }
 
 // frob:ticket 01M8MMBF7JKARPK5WK1D7RPZS6
@@ -301,6 +325,7 @@ fn resolve_items(
 /// screen has no scene file (the message names it and the paths tried).
 pub(crate) fn plan(ctx: &Context, select: &SelectArgs) -> Result<Plan, CliError> {
     let (root, spec, tokens) = load(ctx)?;
+    confine_rel(&root, "--scenes", &select.scenes)?;
     let wanted = triples(&spec, select);
     if wanted.is_empty() {
         return Err(usage(
@@ -326,7 +351,7 @@ pub(crate) fn plan(ctx: &Context, select: &SelectArgs) -> Result<Plan, CliError>
 
 /// Solve one cell: parse its scene, solve at its viewport, serialize canonically.
 fn solve_one(item: &Item, tokens: &TokenMap, fonts: &mut TextMeasurer) -> Result<Solved, String> {
-    let text = std::fs::read_to_string(&item.scene)
+    let text = crunk_spec::read_design_file(&item.scene)
         .map_err(|e| format!("read {}: {e}", item.scene.display()))?;
     let doc = crunk_scene::parse_scene_html(&text).map_err(|e| format!("parse scene: {e}"))?;
     let solved = solve_scene_html(&doc, tokens, item.viewport, fonts).map_err(|e| e.to_string())?;
@@ -415,9 +440,14 @@ impl Command for Render {
             #[cfg(not(feature = "gallery"))]
             return Err(crate::render_browser::not_built());
             #[cfg(feature = "gallery")]
-            return crate::render_browser::run(&plan(ctx, &self.select)?, &self.out);
+            {
+                let plan = plan(ctx, &self.select)?;
+                confine_rel(&plan.root, "--out", &self.out)?;
+                return crate::render_browser::run(&plan, &self.out);
+            }
         }
         let plan = plan(ctx, &self.select)?;
+        confine_rel(&plan.root, "--out", &self.out)?;
         let results = solve_all(&plan);
         let mut data = RenderData {
             engine: self.engine.clone(),

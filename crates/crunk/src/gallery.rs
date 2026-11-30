@@ -318,8 +318,9 @@ mod imp {
     /// Load the spec and manifest, run the gallery rules and map errors to a gate failure.
     pub(super) fn run(cmd: &GalleryCheck, ctx: &Context) -> Outcome<GalleryData> {
         let (root, spec) = load(ctx)?;
+        crate::render::confine_rel(&root, "--manifest", &cmd.manifest)?;
         let path = root.join(&cmd.manifest);
-        let text = std::fs::read_to_string(&path).map_err(|e| {
+        let text = crunk_spec::read_design_file(&path).map_err(|e| {
             tracing::info!(path = %path.display(), error = %e, "gallery check: manifest unreadable");
             refusal(
                 "E-GALLERY-MANIFEST",
@@ -334,8 +335,9 @@ mod imp {
         })?;
         let mut routes = cmd.routes.clone();
         if let Some(router) = &cmd.router {
+            crate::render::confine_rel(&root, "--router", router)?;
             let rpath = root.join(router);
-            let src = std::fs::read_to_string(&rpath).map_err(|e| {
+            let src = crunk_spec::read_design_file(&rpath).map_err(|e| {
                 tracing::info!(path = %rpath.display(), error = %e, "gallery check: router unreadable");
                 refusal(
                     "E-GALLERY-ROUTER",

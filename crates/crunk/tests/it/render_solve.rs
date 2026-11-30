@@ -244,3 +244,53 @@ fn render_json_paths_use_forward_slashes() {
         assert!(!c["path"].as_str().expect("path").contains('\\'), "{out}");
     }
 }
+
+// frob:tests crates/crunk/src/snapshot.rs::Snapshot
+#[test]
+fn snapshot_matches_a_crlf_baseline_and_never_overwrites_an_unreadable_one() {
+    let dir = project(None);
+    let (code, out, err) = crunk(dir.path(), &["snapshot", "--update", "--json"]);
+    assert_eq!(code, 0, "{out} {err}");
+    let landing = baseline(dir.path(), "landing", "default");
+    let lf = std::fs::read_to_string(&landing).expect("baseline");
+    std::fs::write(&landing, lf.replace('\n', "\r\n")).expect("crlf");
+    let (code, out, err) = crunk(dir.path(), &["snapshot", "--json"]);
+    assert_eq!(code, 0, "a CRLF checkout still matches: {out} {err}");
+
+    std::fs::write(&landing, [0xff_u8, 0xfe, 0x00]).expect("non-utf8");
+    let (code, out, err) = crunk(dir.path(), &["snapshot", "--update", "--json"]);
+    assert_ne!(code, 0, "{out} {err}");
+    assert!(format!("{out}{err}").contains("unreadable"), "{out}{err}");
+    assert_eq!(
+        std::fs::read(&landing).expect("still there"),
+        [0xff_u8, 0xfe, 0x00],
+        "an unreadable baseline is never overwritten"
+    );
+}
+
+// frob:tests crates/crunk/src/render.rs::confine_rel
+#[test]
+fn output_baseline_and_scene_paths_must_stay_inside_the_project() {
+    let dir = project(None);
+    let outside = tempfile::tempdir().expect("outside");
+    let abs = gob_path::exact_text(outside.path())
+        .expect("utf8 tempdir")
+        .to_owned();
+    for args in [
+        vec!["render", "--engine", "solve", "--out", abs.as_str()],
+        vec!["render", "--engine", "solve", "--out", "../escape"],
+        vec!["snapshot", "--update", "--baselines", abs.as_str()],
+        vec!["snapshot", "--update", "--baselines", "../escape"],
+        vec!["render", "--engine", "solve", "--scenes", "../escape"],
+    ] {
+        let (code, out, err) = crunk(dir.path(), &args);
+        assert_ne!(code, 0, "{args:?}: {out}{err}");
+    }
+    assert!(
+        std::fs::read_dir(outside.path())
+            .expect("dir")
+            .next()
+            .is_none(),
+        "nothing was written outside the root"
+    );
+}
