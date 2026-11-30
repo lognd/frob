@@ -1,0 +1,27 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T06:31:32Z"
+digest = "5e112baf7d9312173375391e67f09f90b307c37300a878cf8ff7d0cec91b9352"
+exit_code = 0
+head = "d59cec81b9c2673b221cf4dfe3d670c07afb8de0"
+inline = '''
+   Compiling crunk-rules v0.532.0 (<worktree>\crates\crunk-rules)
+    Finished `test` profile [unoptimized] target(s) in 5.88s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 5ecf557d-15f1-4fcd-b80a-a3ec5523b9de with nextest profile: default
+    Starting 2 tests across 2 binaries (412 tests skipped)
+        PASS [   0.011s] crunk-rules i18n::tests::fitting_chars_inverts_the_expansion
+        PASS [   0.065s] crunk-rules::it org_rules::org003_flags_a_foreign_class_and_respects_its_switches
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.067s] 2 tests run: 2 passed, 412 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p crunk-rules -E test(org003_flags_a_foreign_class_and_respects_its_switches)|test(fitting_chars_inverts_the_expansion)"
+size = 716
+status = "measured"
+test_count = 2
+tests_digest = "22902ae171d94d3f1cccb9e0eab81fe354e1cce8b9636cb03e1b83ddeac2f318"
+at = "2026-11-30T06:31:32Z"
+actor = "lognd"
+rev = 1
