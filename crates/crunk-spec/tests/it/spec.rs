@@ -905,6 +905,28 @@ fn screens_resolve_tags_and_report_dangling_references_part_4() {
     assert_eq!(e.kind(), SpecErrorKind::Invalid);
 }
 
+// frob:ticket 01M8MRHCHWA5AYS2FV1SNPHJNN
+// frob:tests crates/crunk-spec/src/validate.rs::valid_id
+#[test]
+fn hostile_screen_and_state_ids_are_refused() {
+    for bad in [
+        "../evil", "a/b", "a\\\\b", "..", "a..b", "Home", "-x", ".x", "",
+    ] {
+        let e = err(&gallery(&format!(
+            "[[screen]]\nid = \"{bad}\"\nentry = \"/\"\n[[screen.states]]\nid = \"a\"\n"
+        )));
+        assert!(
+            detail(&e).contains("screen id must match"),
+            "{bad}: {}",
+            detail(&e)
+        );
+    }
+    let e = err(&gallery(
+        "[[screen]]\nid = \"home\"\nentry = \"/\"\n[[screen.states]]\nid = \"../x\"\n",
+    ));
+    assert!(detail(&e).contains("state id must match"), "{}", detail(&e));
+}
+
 #[test]
 fn screens_resolve_tags_and_report_dangling_references_part_5() {
     let dup = "[[screen]]\nid = \"home\"\nentry = \"/\"\n[[screen.states]]\nid = \"a\"\n";

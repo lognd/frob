@@ -810,6 +810,31 @@ fn state_local(state: &ScreenState, at: &[Seg]) -> Res<()> {
     Ok(())
 }
 
+// frob:ticket 01M8MRHCHWA5AYS2FV1SNPHJNN
+/// Whether `id` is a safe screen or state id: `[a-z0-9][a-z0-9._-]*` with no `..` run. Ids become
+/// file and directory names in the render and review output, so a separator or a `..` must never
+/// get through.
+pub(crate) fn valid_id(id: &str) -> bool {
+    let mut chars = id.chars();
+    chars
+        .next()
+        .is_some_and(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+        && chars
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '.' | '_' | '-'))
+        && !id.contains("..")
+}
+
+fn check_id(path: Vec<Seg>, what: &str, id: &str) -> Res<()> {
+    if valid_id(id) {
+        Ok(())
+    } else {
+        Err(fail(
+            path,
+            format!("{what} id must match [a-z0-9][a-z0-9._-]* with no `..`, got {id:?}"),
+        ))
+    }
+}
+
 /// `[[screen]]`: unique ids, at least one state, and every cross-reference resolving.
 pub(crate) fn screens(
     raw: &[ScreenConfig],
@@ -820,6 +845,7 @@ pub(crate) fn screens(
     let mut out: IndexMap<String, ScreenConfig> = IndexMap::new();
     for (i, screen) in raw.iter().enumerate() {
         let at = vec![key("screen"), Seg::Idx(i)];
+        check_id(extend(&at, vec![key("id")]), "screen", &screen.id)?;
         if out.contains_key(&screen.id) {
             return Err(fail(
                 extend(&at, vec![key("id")]),
@@ -839,6 +865,7 @@ pub(crate) fn screens(
         let state_ids: HashSet<&str> = screen.states.iter().map(|s| s.id.as_str()).collect();
         for (j, state) in screen.states.iter().enumerate() {
             let sat = extend(&at, vec![key("states"), Seg::Idx(j)]);
+            check_id(extend(&sat, vec![key("id")]), "state", &state.id)?;
             state_local(state, &sat)?;
             let state_platforms = platforms.resolve(
                 state.applies_to.as_ref(),
