@@ -280,17 +280,24 @@ const REF_READ_ATTEMPTS: u32 = 6;
 // frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
 pub(crate) const TIP_RETRIES: u32 = 200;
 
-/// The pause before re-planning over a moved tip: short, growing and jittered by the clock so racing
-/// writers do not retry in lockstep.
+/// The pause before re-planning over a moved tip: short, growing and jittered so racing writers
+/// do not retry in lockstep.
 // frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
 pub(crate) fn tip_backoff(attempt: u32) -> std::time::Duration {
-    // Per-process, not per-clock: only `gob_time` reads the wall clock, and racing writers are
-    // distinct processes with distinct ids.
-    let jitter = u64::from(std::process::id())
-        .wrapping_mul(31)
-        .wrapping_add(u64::from(attempt).wrapping_mul(7))
-        % 23;
-    std::time::Duration::from_millis(u64::from(attempt.min(20)) * 3 + jitter)
+    std::time::Duration::from_millis(u64::from(attempt.min(20)) * 3 + tip_jitter(attempt))
+}
+
+/// Up to 23 ms of jitter. Only `gob_time` reads the wall clock, so the entropy is the per-process
+/// random seed of `RandomState` mixed with the pid, the attempt and a per-process counter.
+fn tip_jitter(attempt: u32) -> u64 {
+    use std::hash::{BuildHasher as _, Hash as _, Hasher as _};
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static CALLS: AtomicU64 = AtomicU64::new(0);
+    let mut hasher = std::collections::hash_map::RandomState::new().build_hasher();
+    std::process::id().hash(&mut hasher);
+    attempt.hash(&mut hasher);
+    CALLS.fetch_add(1, Ordering::Relaxed).hash(&mut hasher);
+    hasher.finish() % 23
 }
 
 /// The error for a write that lost the tip race on every attempt.
@@ -1469,6 +1476,16 @@ fn lose_races() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
+    // frob:tests crates/frob-ledger/src/ledger.rs::tip_backoff
+    #[test]
+    fn tip_backoff_jitter_varies_within_one_process_and_stays_bounded() {
+        let delays: std::collections::BTreeSet<_> =
+            (0..64).map(|_| tip_backoff(5).as_millis()).collect();
+        assert!(delays.len() > 1, "same-pid, same-attempt calls must differ");
+        assert!(delays.iter().all(|d| (15..15 + 23).contains(d)));
+    }
 
     thread_local! {
         /// Makes [`Ledger::after_commit`] fail, to prove a post-commit error never fails the call.
