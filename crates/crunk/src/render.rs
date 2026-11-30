@@ -391,7 +391,7 @@ pub(crate) fn write_file(path: &Path, text: &str) -> Result<(), String> {
 
 /// `/`-joined text of a relative path, stable across platforms.
 pub(crate) fn posix(path: &Path) -> String {
-    path.to_string_lossy().into_owned()
+    path.to_string_lossy().replace('\\', "/")
 }
 
 impl Command for Render {
@@ -457,10 +457,27 @@ impl Command for Render {
             return Ok(Payload::new(data).with_rendered(text));
         }
         let value = serde_json::to_value(&data).map_err(CliError::internal)?;
-        Err(CliError::Gate {
-            message: format!("render: {} cell(s) failed", failures.len()),
-            data: value,
-            warnings: failures,
-        })
+        Err(cells_failed("render", value, failures))
     }
+}
+
+// frob:ticket 01M8MRHDRC3GWTHGQ8SP44RD9H
+/// The error for a run in which some cells failed: the envelope is `ok: false`, its message names
+/// the first failure (`<cell>: <cause>`) and the text view lists every one, so the cause is
+/// never only in a warning. `data` keeps the cells that did succeed.
+pub(crate) fn cells_failed(verb: &str, data: serde_json::Value, failures: Vec<String>) -> CliError {
+    let first = failures.first().cloned().unwrap_or_default();
+    let more = failures.len().saturating_sub(1);
+    let tail = if more == 0 {
+        String::new()
+    } else {
+        format!(" (and {more} more)")
+    };
+    CliError::Findings(Box::new(gob_cli::FindingsFailure {
+        summary: format!("{verb}: {first}{tail}"),
+        detail: failures.join("\n"),
+        data,
+        findings: Vec::new(),
+        warnings: failures,
+    }))
 }

@@ -325,11 +325,7 @@ mod imp {
             return Ok(Payload::new(data).with_rendered(done.text));
         }
         let value = serde_json::to_value(&data).map_err(CliError::internal)?;
-        Err(CliError::Gate {
-            message: format!("render: {} cell(s) failed", done.failures.len()),
-            data: value,
-            warnings: done.failures,
-        })
+        Err(crate::render::cells_failed("render", value, done.failures))
     }
 
     /// Solve every cell, then screenshot and measure it in the browser.
