@@ -4,9 +4,10 @@ title = "Grimble fresh audit pass: hostile include paths, grants-file bounds, en
 type = "task"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-11-30T01:08:34Z"
-updated = "2026-11-30T01:08:34Z"
+updated = "2026-11-30T01:59:19Z"
 labels = ["no-story"]
 +++
 
