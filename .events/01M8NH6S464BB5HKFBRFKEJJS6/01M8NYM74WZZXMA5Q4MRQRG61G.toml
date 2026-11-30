@@ -1,0 +1,26 @@
+kind = "evidence"
+accepts = [2]
+captured_at = "2026-11-30T10:04:46Z"
+digest = "cb6a10098ebc3c7036f724d4164f4512ad5459656dc676a57ddc15d72f716249"
+exit_code = 0
+head = "ad2f4b35597b1a908d3ab7cd82f760dfa6bac6e5"
+inline = '''
+   Compiling grimble-model v0.532.0 (<worktree>\crates\grimble-model)
+    Finished `test` profile [unoptimized] target(s) in 4.10s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 669cec08-4396-4373-8175-8d815c1c97e9 with nextest profile: default
+    Starting 1 test across 2 binaries (175 tests skipped)
+        PASS [   0.010s] grimble-model args::tests::a_drive_prefix_is_kept
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.011s] 1 test run: 1 passed, 175 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p grimble-model -E test(a_drive_prefix_is_kept)"
+size = 600
+status = "measured"
+test_count = 1
+tests_digest = "04e69d77017fa76cf43d8e28c168c7ce51c7010899db1f3bf03eb152a464353b"
+at = "2026-11-30T10:04:46Z"
+actor = "lognd"
+rev = 1

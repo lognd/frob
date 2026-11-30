@@ -7,7 +7,7 @@ priority = "high"
 points = 2
 reporter = "lognd"
 created = "2026-11-30T06:10:20Z"
-updated = "2026-11-30T10:04:28Z"
+updated = "2026-11-30T10:04:46Z"
 
 [[acceptance]]
 text = "An expired or other-profile grant is dropped from the example model cells"
@@ -15,7 +15,7 @@ bound = true
 
 [[acceptance]]
 text = "A Windows drive prefix is kept by resolve_real"
-bound = false
+bound = true
 
 [[acceptance]]
 text = "The matrix summary skips an expired grant"
