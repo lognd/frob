@@ -207,6 +207,8 @@ pub enum ResolveError {
 /// One owned path component awaiting resolution.
 enum Tok {
     Root,
+    /// A Windows drive or UNC prefix, which names a different tree.
+    Prefix(OsString),
     Parent,
     Name(OsString),
 }
@@ -216,10 +218,11 @@ fn toks_rev(p: &Path) -> Vec<Tok> {
     let mut v: Vec<Tok> = p
         .components()
         .filter_map(|c| match c {
+            Component::Prefix(p) => Some(Tok::Prefix(p.as_os_str().to_owned())),
             Component::RootDir => Some(Tok::Root),
             Component::ParentDir => Some(Tok::Parent),
             Component::Normal(n) => Some(Tok::Name(n.to_owned())),
-            Component::CurDir | Component::Prefix(_) => None,
+            Component::CurDir => None,
         })
         .collect();
     v.reverse();
@@ -239,8 +242,18 @@ pub fn resolve_real(base: &Path, path: &Path) -> Result<PathBuf, ResolveError> {
     let mut missing = false;
     while let Some(tok) = todo.pop() {
         match tok {
+            Tok::Prefix(p) => {
+                cur = PathBuf::from(p);
+                missing = false;
+            }
             Tok::Root => {
-                cur = PathBuf::from("/");
+                // keep the drive or share the path named (or the base's), so two drives stay distinct
+                let mut root = match cur.components().next() {
+                    Some(Component::Prefix(p)) => PathBuf::from(p.as_os_str()),
+                    _ => PathBuf::new(),
+                };
+                root.push("/");
+                cur = root;
                 missing = false;
             }
             Tok::Parent => {
@@ -629,6 +642,20 @@ mod tests {
         assert_eq!(j("config/**", "../config/x"), Judgement::NoMatch);
         assert_eq!(j("**", "../x"), Judgement::NoMatch);
         assert_eq!(j("config/**", "config/*"), Judgement::Unknown);
+    }
+
+    // frob:ticket 01M8NH6S464BB5HKFBRFKEJJS6
+    // frob:tests crates/grimble-model/src/args.rs::resolve_real
+    /// A drive prefix survives resolution: `C:` and `D:` paths never collapse to one rooted path.
+    #[cfg(windows)]
+    #[test]
+    fn a_drive_prefix_is_kept() {
+        let got = resolve_real(Path::new("D:\\"), Path::new(r"C:\zz_no_such_dir\x")).unwrap();
+        assert_eq!(
+            got.components().next(),
+            Path::new("C:\\").components().next(),
+            "{got:?}"
+        );
     }
 
     /// A fresh scratch directory (resolved) holding `root/` and `outside/`.

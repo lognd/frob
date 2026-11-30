@@ -5,7 +5,7 @@
 
 // frob:ticket 01M5FRCMBS9DHQ223JWGN6RNW7
 use gob_plan::examples::{ModelNodeRow, ScopedGrant};
-use grimble_model::ast::{ClauseKind, EntityKind, Item};
+use grimble_model::ast::{ClauseKind, EntityKind, Item, May, Value};
 
 /// The path an example `model` text is read as.
 const EXAMPLE_MODEL_PATH: &str = "example.grmb";
@@ -14,13 +14,40 @@ const MODEL_HEADER: &str = "grimble = \"2\";\nmodule example;";
 /// The kind of a model node that declares none.
 const DEFAULT_NODE_KIND: &str = "component";
 
+/// True when the grant `m` is in force on `today` under the default profile, as the binder judges it:
+/// an `until=` that is past or unreadable, or a `profile=` that excludes the profile, grants nothing.
+// frob:ticket 01M8NH6S464BB5HKFBRFKEJJS6
+fn grant_in_force(m: &May, today: gob_time::Day, profile: &str) -> bool {
+    let window = m.until().is_none_or(|kv| match &kv.value.value {
+        Value::Date(d) => d.parse::<gob_time::Day>().is_ok_and(|d| d >= today),
+        _ => false,
+    });
+    let scoped = match m.profiles() {
+        Some(names) => names.iter().any(|n| n == profile),
+        None => !m.attrs.iter().any(|kv| kv.key.text == "profile"),
+    };
+    window && scoped
+}
+
 /// Pushes the node rows of `items`, namespaces joined with `.`.
 fn model_items(items: &[Item], ns: &str, rows: &mut Vec<ModelNodeRow>) {
+    let today = gob_time::Clock::today(&gob_time::SystemClock::pin());
+    let profile = grimble_bind::caps::profile_of("", None);
+    model_items_on(items, ns, (today, &profile), rows);
+}
+
+/// [`model_items`] judging grants on `today` under `profile`.
+fn model_items_on(
+    items: &[Item],
+    ns: &str,
+    (today, profile): (gob_time::Day, &str),
+    rows: &mut Vec<ModelNodeRow>,
+) {
     for item in items {
         match item {
             Item::Namespace(n) => {
                 let inner = format!("{ns}{}.", n.name.text);
-                model_items(&n.items, &inner, rows);
+                model_items_on(&n.items, &inner, (today, profile), rows);
             }
             Item::Entity(e) if e.kind == EntityKind::Node && !e.extension => {
                 let kind = e
@@ -43,7 +70,11 @@ fn model_items(items: &[Item], ns: &str, rows: &mut Vec<ModelNodeRow>) {
                     .clauses
                     .iter()
                     .filter_map(|c| match &c.kind {
-                        ClauseKind::May(m) if m.at.is_none() => Some(m.atom.name.clone()),
+                        ClauseKind::May(m)
+                            if m.at.is_none() && grant_in_force(m, today, profile) =>
+                        {
+                            Some(m.atom.name.clone())
+                        }
                         _ => None,
                     })
                     .collect();
@@ -51,10 +82,12 @@ fn model_items(items: &[Item], ns: &str, rows: &mut Vec<ModelNodeRow>) {
                     .clauses
                     .iter()
                     .filter_map(|c| match &c.kind {
-                        ClauseKind::May(m) => m.at.as_ref().map(|at| ScopedGrant {
-                            atom: m.atom.name.clone(),
-                            at: at.text.clone(),
-                        }),
+                        ClauseKind::May(m) if grant_in_force(m, today, profile) => {
+                            m.at.as_ref().map(|at| ScopedGrant {
+                                atom: m.atom.name.clone(),
+                                at: at.text.clone(),
+                            })
+                        }
                         _ => None,
                     })
                     .collect();
