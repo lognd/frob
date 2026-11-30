@@ -15,8 +15,8 @@ mod path;
 mod realdir;
 
 pub use ensure::{
-    copy_tree, ensure_parent, read_optional, remove_dir_all_if_present, remove_file_if_present,
-    text_matches,
+    copy_tree, ensure_parent, read_optional, read_regular_capped, remove_dir_all_if_present,
+    remove_file_if_present, text_matches,
 };
 
 pub use gitdir::git_common_dir;

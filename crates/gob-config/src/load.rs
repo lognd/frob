@@ -210,11 +210,16 @@ fn build<T: ConfigTable>(
     })
 }
 
-/// Read and parse a TOML file; a missing file yields an empty table.
+/// The most bytes read from one config file: a regular file this large is already absurd, and the
+/// cap keeps a hostile checkout from forcing an unbounded read (or a hang on a FIFO).
+pub(crate) const MAX_CONFIG_BYTES: u64 = 4 * 1024 * 1024;
+
+/// Read and parse a TOML file; a missing file yields an empty table. A non-regular or oversized
+/// file is an error.
 pub(crate) fn read_table(path: &Path) -> Result<(toml::Value, bool), ConfigError> {
     FILE_READS.with(|c| c.set(c.get() + 1));
-    match std::fs::read_to_string(path) {
-        Ok(text) => {
+    match gob_fs::read_regular_capped(path, MAX_CONFIG_BYTES) {
+        Ok(Some(text)) => {
             let table = text
                 .parse::<toml::Table>()
                 .map_err(|e| ConfigError::Parse {
@@ -223,7 +228,7 @@ pub(crate) fn read_table(path: &Path) -> Result<(toml::Value, bool), ConfigError
                 })?;
             Ok((toml::Value::Table(table), true))
         }
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+        Ok(None) => {
             tracing::debug!(file = ?path, "config file absent; using defaults");
             Ok((toml::Value::Table(toml::Table::new()), false))
         }

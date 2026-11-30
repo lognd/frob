@@ -12,7 +12,7 @@ node frob : trusted {
   may process.env at "crates/frob*/**" because="reads environment overrides";
   may exec at "crates/frob*/tests/**" because="spawns subprocesses where this path needs them";
   may net.listen at "crates/frob-mirror/**" because="serves or calls a network endpoint at this path";
-  may net.connect at "crates/frob-mirror/src/github/http.rs" because="serves or calls a network endpoint at this path";
+  may net.connect("api.github.com") at "crates/frob-mirror/src/github/http.rs" because="serves or calls a network endpoint at this path";
   may exec at "crates/frob/build.rs" because="spawns subprocesses where this path needs them";
   may exec at "crates/frob-ledger/src/refresh.rs" because="spawns subprocesses where this path needs them";
   may clock at "crates/frob*/**" because="timing, leases and watchdogs";
@@ -73,8 +73,8 @@ node crunk : trusted {
   may exec at "crates/crunk*/tests/**" because="spawns subprocesses where this path needs them";
   may net.listen at "crates/crunk-gallery/src/triage/**" because="serves or calls a network endpoint at this path";
   may net.listen at "crates/crunk/tests/it/gallery.rs" because="serves or calls a network endpoint at this path";
-  may net.connect at "crates/crunk/tests/it/gallery.rs" because="serves or calls a network endpoint at this path";
-  may net.connect at "crates/crunk-gallery/tests/it/triage.rs" because="serves or calls a network endpoint at this path";
+  may net.connect("127.0.0.1", "localhost") at "crates/crunk/tests/it/gallery.rs" because="serves or calls a network endpoint at this path";
+  may net.connect("127.0.0.1", "localhost") at "crates/crunk-gallery/tests/it/triage.rs" because="serves or calls a network endpoint at this path";
   may clock at "crates/crunk*/**" because="timing of checks and test waits";
   may exit at "crates/crunk/src/main.rs" because="binary entry point maps results to exit codes";
   may process.spawn at "crates/crunk*/**" because="runs git, tailwind and tools through the exec runner";

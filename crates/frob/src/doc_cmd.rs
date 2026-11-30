@@ -16,6 +16,9 @@ use serde::Serialize;
 
 use crate::workspace::Located;
 
+/// The most bytes read from `docs/MOVED.toml`.
+const MAX_MAP_BYTES: u64 = 1024 * 1024;
+
 /// Output of `frob doc remap`.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct DocRemapData {
@@ -97,13 +100,24 @@ impl Command for DocRemap {
     fn run(&self, ctx: &Context) -> Outcome<DocRemapData> {
         let (repo, root) = Located::discover(&ctx.cwd).into_repo()?;
         let path = root.join(MOVED_PATH);
-        let text = std::fs::read_to_string(&path).map_err(|_| refuse(&RemapError::NoMap))?;
+        let text = gob_fs::read_regular_capped(&path, MAX_MAP_BYTES)
+            .ok()
+            .flatten()
+            .ok_or_else(|| refuse(&RemapError::NoMap))?;
         let map = MovedMap::parse(&text).map_err(|e| refuse(&RemapError::Moved(e)))?;
         let plan = frob_doc::remap(&repo, &root, &map).map_err(|e| refuse(&e))?;
         if !ctx.dry_run {
             for change in &plan.changes {
                 let target = root.join(&change.path);
-                std::fs::write(&target, &change.new_text).map_err(CliError::internal)?;
+                // never write through a link a checkout planted at a rewritten path
+                if std::fs::symlink_metadata(&target).is_ok_and(|m| !m.is_file()) {
+                    return Err(CliError::internal(format!(
+                        "doc remap refuses to rewrite `{}`: it is not a regular file",
+                        change.path
+                    )));
+                }
+                gob_fs::write_atomic(&target, change.new_text.as_bytes())
+                    .map_err(CliError::internal)?;
                 tracing::info!(path = %Shown::of(&target), "doc remap wrote file");
             }
         }

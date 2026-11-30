@@ -23,6 +23,7 @@ mod selectors;
 mod small_api;
 mod spec_citations;
 mod stability;
+mod surface_hardening;
 mod tracked_paths;
 mod vmodel_ref;
 mod vmodel_runnables;

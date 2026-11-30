@@ -75,10 +75,15 @@ impl Prereqs {
         root: &Path,
         stage: &ToolStage,
         trust: Option<&dyn ToolTrust>,
+        synthesized: Option<&str>,
     ) -> Result<(), String> {
-        for (kind, line) in self
-            .setup
+        // frob:ticket 01M8MR4ZGCA72ZCRM2PF5J1PJJ
+        // A line frob adds itself (the uv sync) is vetted as a setup step, so the stage under
+        // vetting keeps exactly its declared form and a `--trust-from` comparison still matches.
+        let synthesized = synthesized.map(str::to_owned);
+        for (kind, line) in synthesized
             .iter()
+            .chain(self.setup.iter())
             .map(|l| ("setup step", l))
             .chain(stage.requires.iter().map(|l| ("prerequisite", l)))
         {

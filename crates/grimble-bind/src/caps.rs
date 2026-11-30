@@ -2728,7 +2728,11 @@ fn list(uses: &[&Use]) -> String {
 /// (CAP diagnostics, ticket JMQ3SX6). Copy-pasteable into the node.
 fn suggested_grant(packs: &BTreeMap<String, PackPin>, u: &Use) -> String {
     let arg = match (use_arg_kind(packs, &u.atom), u.arg.as_deref()) {
-        (Some(_), Some(a)) => format!("({a:?})"),
+        (Some(kind), Some(a)) => grimble_model::args::suggest_arg(kind, a)
+            .map(|a| format!("({a:?})"))
+            .unwrap_or_default(),
+        // a network grant must name its host; the placeholder is for the reviewer to fill in
+        (Some(ArgKind::Host), None) => "(\"<host>\")".to_owned(),
         _ => String::new(),
     };
     let at = if u.qual.is_empty() {
@@ -2736,7 +2740,8 @@ fn suggested_grant(packs: &BTreeMap<String, PackPin>, u: &Use) -> String {
     } else {
         format!("{}::{}", u.file, u.qual.join("::"))
     };
-    format!("may {}{arg} at {at:?};", u.atom)
+    // `because=` is mandatory on every grant, so the suggestion parses as written
+    format!("may {}{arg} at {at:?} because=\"TODO: state why\";", u.atom)
 }
 
 /// Every call site of `uses` as `file:line callee`, then the distinct narrowest grants that would

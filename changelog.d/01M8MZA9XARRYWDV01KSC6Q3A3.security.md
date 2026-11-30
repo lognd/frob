@@ -1,0 +1,1 @@
+Grimble checking rejects broadest-spelling grants, hidden text (bidi and zero-width characters, escapes, nested comments, several statements per line), over-broad host patterns, and suggested grants that do not parse.

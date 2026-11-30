@@ -222,6 +222,7 @@ impl BlobStore {
     /// (`/var` on some hosts) is not mistaken for one the repository planted.
     fn refuse_symlinked_store(&self, rel: &str, dir: &Path) -> Result<()> {
         let mut checked: Vec<PathBuf> = vec![dir.to_path_buf()];
+        let mut contain_in: Option<PathBuf> = None;
         if !Path::new(rel).is_absolute() {
             let (base, tail) = match rel.strip_prefix(".git/") {
                 Some(rest) => (self.common_dir.clone(), rest),
@@ -232,6 +233,7 @@ impl BlobStore {
                     rel,
                 ),
             };
+            contain_in = Some(base.clone());
             let mut at = base;
             for part in tail.split('/').filter(|p| !p.is_empty()) {
                 at.push(part);
@@ -245,6 +247,18 @@ impl BlobStore {
                     "store directory `{rel}` is or passes through a symlink; replace it with a real directory"
                 )));
             }
+        }
+        // A junction or mount point is not a symlink to `symlink_metadata` on every platform, so
+        // the resolved directory must also sit under the resolved base.
+        if let Some(base) = contain_in
+            && let (Ok(real_dir), Ok(real_base)) =
+                (gob_fs::canonical(dir), gob_fs::canonical(&base))
+            && !real_dir.starts_with(&real_base)
+        {
+            tracing::warn!(path = %Shown::of(dir), "evidence store resolves outside the repository; refused");
+            return Err(EvidenceError::Config(format!(
+                "store directory `{rel}` resolves outside the repository"
+            )));
         }
         Ok(())
     }

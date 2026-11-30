@@ -676,12 +676,10 @@ fn ensure_prereqs(
     prereqs: &Prereqs,
 ) -> Result<(), String> {
     let Some(line) = uv_sync_line(root, stage) else {
-        return prereqs.ensure(runner, root, stage, trust);
+        return prereqs.ensure(runner, root, stage, trust, None);
     };
     tracing::info!(stage = %stage.name, line, "uv environment missing; syncing first");
-    let mut with_sync = stage.clone();
-    with_sync.requires.insert(0, line);
-    prereqs.ensure(runner, root, &with_sync, trust)
+    prereqs.ensure(runner, root, stage, trust, Some(&line))
 }
 
 /// Rustc error codes and phrases that a stale artifact in a shared target dir produces for code that compiles.
