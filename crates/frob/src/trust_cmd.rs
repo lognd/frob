@@ -223,8 +223,8 @@ fn approve_plan(plan: &[ToolGrant], yes: bool) -> Result<bool, CliError> {
     Ok(yes || confirm(&mut std::io::stdin().lock(), &mut out).map_err(CliError::internal)?)
 }
 
-/// Record the session's plan in the store and report what was granted.
-fn grant_session(mut session: ToolSession) -> Outcome<TrustData> {
+/// Record the session's plan in the store.
+fn record_grants(session: &mut ToolSession) -> Result<(), CliError> {
     let who = std::env::var("USERNAME")
         .or_else(|_| std::env::var("USER"))
         .unwrap_or_else(|_| "user".to_owned());
@@ -234,21 +234,26 @@ fn grant_session(mut session: ToolSession) -> Outcome<TrustData> {
         &session.plan,
         &who,
         session.now,
-    )?;
+    )
+    .map(drop)
+}
+
+/// The report of a session whose plan was granted.
+fn granted_payload(session: ToolSession) -> Payload<TrustData> {
     let granted = granted_rows(&session.plan);
     let mut rows = session.notes;
     rows.extend(granted.iter().map(|g| format!("granted {g}")));
-    Ok(Payload::new(TrustData {
+    Payload::new(TrustData {
         approved: Vec::new(),
         denied: Vec::new(),
         tools_granted: granted,
     })
-    .with_pretty(rows))
+    .with_pretty(rows)
 }
 
 /// `frob trust --tools`: list, confirm, grant.
 fn run_tools(yes: bool, ctx: &Context) -> Outcome<TrustData> {
-    let session = open_tool_session(ctx)?;
+    let mut session = open_tool_session(ctx)?;
     if session.plan.is_empty() {
         let mut rows = session.notes;
         rows.push("no tool program awaits a grant".to_owned());
@@ -259,7 +264,8 @@ fn run_tools(yes: bool, ctx: &Context) -> Outcome<TrustData> {
         let denied = session.plan.iter().map(|g| g.pack.name.clone()).collect();
         return Ok(nothing_granted(vec!["nothing granted".to_owned()], denied));
     }
-    grant_session(session)
+    record_grants(&mut session)?;
+    Ok(granted_payload(session))
 }
 
 /// Ask once; true only for an explicit `y`/`yes`.
