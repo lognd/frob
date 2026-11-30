@@ -2,12 +2,13 @@
 id = "01M8MRTD3NZ9QTVDC2GESFQA1G"
 title = "grimble: an unparsable or required-but-missing grimble.grants.toml silently disables CAP005"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "high"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T23:04:09Z"
-updated = "2026-11-30T09:56:00Z"
+updated = "2026-11-30T09:57:13Z"
 labels = ["no-story"]
 
 [[acceptance]]
