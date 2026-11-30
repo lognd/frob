@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Given concurrent ticket updates when they land then every edit survives instead of last-writer-wins, and doctor reports duplicate ids and unreadable files"]
+moved = []
+at = "2026-11-30T06:14:11Z"
+actor = "lognd"
+rev = 1
