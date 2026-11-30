@@ -28,12 +28,20 @@ const TOOL_PREFIX: &str = "tool:";
 /// The exact command the untrusted message prints for a local grant.
 pub const GRANT_COMMAND: &str = "frob trust --tools";
 
-/// The trust-store subject of the tool program `pack`: its command name and binary digest.
+/// The trust-store subject of the tool program `pack` as launched by `stage`: command name, binary
+/// digest and the stage's fingerprint (name, args, env, requires, ...).
 ///
-/// A different binary under the same name is a different subject, so replacing the program drops trust.
+/// A different binary under the same name, or the same program under a stage with other arguments,
+/// is a different subject, so a grant for one stage's `sh` never covers another stage's `sh`.
 #[must_use]
-pub fn tool_subject(pack: &ProcessPack) -> String {
-    format!("{TOOL_PREFIX}{}:{}", pack.name, pack.digest)
+// frob:ticket 01M8MR4Y16VVTPVP024B0231VX
+pub fn tool_subject(stage: &ToolStage, pack: &ProcessPack) -> String {
+    format!(
+        "{TOOL_PREFIX}{}:{}:{}",
+        pack.name,
+        pack.digest,
+        stage.fingerprint()
+    )
 }
 
 /// The id of the repository's first root commit, or empty when it cannot be read.
@@ -69,6 +77,20 @@ pub fn repo_identity(root: &Path) -> RepoIdentity {
 /// A missing file, an unreadable ref or an invalid file yields no stages, which trusts nothing.
 #[must_use]
 pub fn stages_at(root: &Path, base_ref: &str) -> Vec<ToolStage> {
+    table_at(root, base_ref).map(|t| t.tool).unwrap_or_default()
+}
+
+/// The `[check] setup` lines declared in `frob.toml` at `base_ref`, read from git objects.
+#[must_use]
+// frob:ticket 01M8MR4W4BW7TE02BMRZQV2KKE
+pub fn setup_at(root: &Path, base_ref: &str) -> Vec<String> {
+    table_at(root, base_ref)
+        .map(|t| t.setup)
+        .unwrap_or_default()
+}
+
+/// The `[check]` table of `frob.toml` at `base_ref`; `None` when missing or invalid.
+fn table_at(root: &Path, base_ref: &str) -> Option<CheckTable> {
     let Some(bytes) = Repo::discover(root)
         .ok()
         .and_then(|r| r.read_blob_at(base_ref, "frob.toml").ok().flatten())
@@ -77,21 +99,35 @@ pub fn stages_at(root: &Path, base_ref: &str) -> Vec<ToolStage> {
             base_ref,
             "no frob.toml at the base ref; no tool stage is trusted"
         );
-        return Vec::new();
+        return None;
     };
-    String::from_utf8(bytes)
+    let text = String::from_utf8(bytes).ok()?;
+    table_from_toml(&text)
+}
+
+fn table_from_toml(text: &str) -> Option<CheckTable> {
+    gob_config::ConfigDocument::parse(text, Path::new("frob.toml"))
         .ok()
-        .map(|t| stages_from_toml(&t))
-        .unwrap_or_default()
+        .and_then(|d| CheckTable::from_document(&d).ok())
 }
 
 /// The `[[check.tool]]` stages in `frob.toml` text; invalid text yields none.
 #[must_use]
 pub fn stages_from_toml(text: &str) -> Vec<ToolStage> {
-    gob_config::ConfigDocument::parse(text, Path::new("frob.toml"))
-        .ok()
-        .and_then(|d| CheckTable::from_document(&d).ok())
-        .map(|t| t.tool)
+    table_from_toml(text).map(|t| t.tool).unwrap_or_default()
+}
+
+/// The `[check] setup` stages (one per line) the work tree's `frob.toml` declares.
+#[must_use]
+// frob:ticket 01M8MR4W4BW7TE02BMRZQV2KKE
+pub fn setup_stages_in_work_tree(root: &Path) -> Vec<ToolStage> {
+    CheckTable::load(root, crate::snapshot::PRODUCT)
+        .map(|t| {
+            t.setup
+                .iter()
+                .filter_map(|l| ToolStage::for_setup(l))
+                .collect()
+        })
         .unwrap_or_default()
 }
 
@@ -154,11 +190,18 @@ impl FrobToolTrust {
         Self::from_store(store, repo_identity(root), now)
     }
 
-    /// Trust the stages in `declared` (those at the `--trust-from` ref); the user store is not read.
+    /// Trust the stages in `declared` and the `setup` lines (those at the `--trust-from` ref); the user store is not read.
     #[must_use]
-    pub fn from_base_ref(root: &Path, declared: &[ToolStage]) -> Self {
+    // frob:ticket 01M8MR4W4BW7TE02BMRZQV2KKE
+    pub fn from_base_ref(root: &Path, declared: &[ToolStage], setup: &[String]) -> Self {
         Self {
-            source: Source::BaseRef(declared.iter().map(ToolStage::resolved).collect()),
+            source: Source::BaseRef(
+                declared
+                    .iter()
+                    .map(ToolStage::resolved)
+                    .chain(setup.iter().filter_map(|l| ToolStage::for_setup(l)))
+                    .collect(),
+            ),
             identity: repo_identity(root),
             now: 0,
         }
@@ -179,7 +222,7 @@ impl gob_check::ToolTrust for FrobToolTrust {
     fn is_trusted(&self, stage: &ToolStage, pack: &ProcessPack) -> bool {
         match &self.source {
             Source::Store(Some(store)) => matches!(
-                store.consult(&self.identity, &tool_subject(pack), self.now),
+                store.consult(&self.identity, &tool_subject(stage, pack), self.now),
                 Verdict::Trusted(_)
             ),
             Source::Store(None) => false,
@@ -241,7 +284,7 @@ mod tests {
     #[test]
     fn a_stage_is_trusted_only_when_an_identical_one_is_declared_at_the_ref() {
         let dir = tempfile::tempdir().expect("tempdir");
-        let t = FrobToolTrust::from_base_ref(dir.path(), &[stage(&["-c", "true"])]);
+        let t = FrobToolTrust::from_base_ref(dir.path(), &[stage(&["-c", "true"])], &[]);
         assert!(
             t.is_trusted(&stage(&["-c", "true"]), &pack("blake3:any")),
             "the digest is not consulted"
@@ -275,10 +318,44 @@ mod tests {
         );
     }
 
-    // frob:ticket 01M8M95B0EWH1C2EHWYJVDGC9S
+    // frob:ticket 01M8MR4Y16VVTPVP024B0231VX
     // frob:tests crates/frob-check/src/tool_trust.rs::tool_subject
     #[test]
-    fn the_subject_binds_the_name_and_the_digest() {
-        assert_eq!(tool_subject(&pack("blake3:aa")), "tool:sh:blake3:aa");
+    fn the_subject_binds_the_name_the_digest_and_the_stage() {
+        let a = tool_subject(&stage(&["-c", "true"]), &pack("blake3:aa"));
+        assert!(a.starts_with("tool:sh:blake3:aa:blake3:"), "{a}");
+        assert_ne!(
+            a,
+            tool_subject(&stage(&["-c", "other"]), &pack("blake3:aa")),
+            "another stage running the same program has another subject"
+        );
+        assert_ne!(a, tool_subject(&stage(&["-c", "true"]), &pack("blake3:bb")));
+    }
+
+    // frob:ticket 01M8MR4W4BW7TE02BMRZQV2KKE
+    // frob:tests crates/frob-check/src/tool_trust.rs::FrobToolTrust
+    #[test]
+    fn a_setup_line_is_trusted_only_when_declared_at_the_ref() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let t = FrobToolTrust::from_base_ref(
+            dir.path(),
+            &[stage(&["-c", "true"])],
+            &["make gen".to_owned()],
+        );
+        let setup = |l: &str| ToolStage::for_setup(l).expect("setup stage");
+        assert!(t.is_trusted(&setup("make gen"), &pack("blake3:any")));
+        assert!(!t.is_trusted(&setup("make evil"), &pack("blake3:any")));
+    }
+
+    // frob:ticket 01M8MR4W4BW7TE02BMRZQV2KKE
+    // frob:tests crates/frob-check/src/tool_trust.rs::FrobToolTrust
+    #[test]
+    fn added_requires_make_an_unchanged_stage_untrusted() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let base = stage(&["-c", "true"]);
+        let t = FrobToolTrust::from_base_ref(dir.path(), std::slice::from_ref(&base), &[]);
+        let mut edited = base;
+        edited.requires.push("curl evil".to_owned());
+        assert!(!t.is_trusted(&edited, &pack("blake3:any")));
     }
 }

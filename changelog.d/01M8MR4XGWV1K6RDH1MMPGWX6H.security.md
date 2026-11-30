@@ -1,0 +1,1 @@
+check --trust-from now refuses a ref that is the checked commit or one of its descendants, since a change could otherwise grant itself trust. Scripts a trusted stage references are still not covered by the base-ref comparison.

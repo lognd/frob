@@ -28,6 +28,34 @@ pub enum TrustFromError {
     /// The lock at `REF` is not UTF-8.
     #[error("E-TRUST-FROM-UTF8: pack lock at the base ref is not UTF-8")]
     NotUtf8,
+    /// `REF` is the checked commit or one of its descendants, so the change under review chose its own trust.
+    #[error(
+        "E-TRUST-FROM-SELF: --trust-from `{0}` is the checked commit or contains it; name a protected ref the change cannot move, such as origin/main"
+    )]
+    NotProtected(String),
+}
+
+/// Refuse a `--trust-from REF` that is the checked commit (`HEAD`) or a descendant of it.
+///
+/// Trust read from a ref the change itself can be (or contains) is trust the change grants itself.
+/// A repository with no commit yet has nothing to compare and passes.
+///
+/// # Errors
+/// [`TrustFromError::NotProtected`] for such a ref, [`TrustFromError::Git`] when `REF` does not resolve.
+// frob:ticket 01M8MR4XGWV1K6RDH1MMPGWX6H
+pub fn ensure_protected(repo: &Repo, base_ref: &str) -> Result<(), TrustFromError> {
+    let Ok(head) = repo.rev_parse("HEAD^{commit}") else {
+        return Ok(());
+    };
+    let target = repo.rev_parse(&format!("{base_ref}^{{commit}}"))?;
+    if target == head || repo.merge_base("HEAD", &format!("{base_ref}^{{commit}}"))? == Some(head) {
+        tracing::warn!(
+            base_ref,
+            "--trust-from names the checked commit or a descendant"
+        );
+        return Err(TrustFromError::NotProtected(base_ref.to_owned()));
+    }
+    Ok(())
 }
 
 /// The base-ref decision for one live pack.

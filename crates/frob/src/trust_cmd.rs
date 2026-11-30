@@ -69,31 +69,52 @@ pub struct Trust {
 pub struct ToolGrant {
     /// The stage that launches it.
     pub stage: String,
+    /// The declared stage the grant is bound to (a `setup` line is a stage of its own).
+    pub declared: gob_check::ToolStage,
     /// The resolved program and its digest.
     pub pack: gob_exec::ProcessPack,
 }
 
-/// The programs `stages` launch that `granted` does not already cover, once each, plus a note per program that did not resolve.
+/// Programs that run whatever they are told, so a grant for them is only as safe as the stage's arguments.
+const INTERPRETERS: [&str; 10] = [
+    "sh", "bash", "zsh", "dash", "python", "python3", "node", "perl", "ruby", "pwsh",
+];
+
+/// The (stage, program) pairs `stages` launch that `granted` does not already cover, once each, plus a note per program that did not resolve or that is an interpreter.
+///
+/// A grant is bound to the declaring stage, so the same program under another stage is listed again.
+// frob:ticket 01M8MR4Y16VVTPVP024B0231VX
 #[must_use]
 pub fn plan_tools(
     root: &Path,
     stages: &[gob_check::ToolStage],
     search: &std::ffi::OsStr,
-    granted: impl Fn(&gob_exec::ProcessPack) -> bool,
+    granted: impl Fn(&gob_check::ToolStage, &gob_exec::ProcessPack) -> bool,
 ) -> (Vec<ToolGrant>, Vec<String>) {
     let (mut plan, mut notes) = (Vec::<ToolGrant>::new(), Vec::new());
     for stage in stages {
         for program in frob_check::tool_trust::stage_programs(stage) {
             match gob_exec::resolve_pack(&program, root, search) {
-                Ok(pack) if granted(&pack) => {}
+                Ok(pack) if granted(stage, &pack) => {}
                 Ok(pack)
-                    if plan
-                        .iter()
-                        .any(|g| g.pack.digest == pack.digest && g.pack.name == pack.name) => {}
-                Ok(pack) => plan.push(ToolGrant {
-                    stage: stage.name.clone(),
-                    pack,
-                }),
+                    if plan.iter().any(|g| {
+                        g.pack.digest == pack.digest
+                            && g.pack.name == pack.name
+                            && g.declared.fingerprint() == stage.fingerprint()
+                    }) => {}
+                Ok(pack) => {
+                    if INTERPRETERS.contains(&pack.name.as_str()) {
+                        notes.push(format!(
+                            "{}: `{}` is an interpreter; the grant covers only this stage's exact arguments, review them",
+                            stage.name, pack.name
+                        ));
+                    }
+                    plan.push(ToolGrant {
+                        stage: stage.name.clone(),
+                        declared: stage.clone(),
+                        pack,
+                    });
+                }
                 Err(e) => notes.push(format!("{}: `{program}` not granted: {e}", stage.name)),
             }
         }
@@ -114,7 +135,7 @@ pub fn grant_tools(
 ) -> Result<Vec<String>, CliError> {
     plan.iter()
         .map(|g| {
-            let subject = frob_check::tool_trust::tool_subject(&g.pack);
+            let subject = frob_check::tool_trust::tool_subject(&g.declared, &g.pack);
             tracing::info!(stage = %g.stage, subject, "tool program granted");
             store
                 .grant(identity.clone(), &subject, who, now, false)
@@ -126,15 +147,16 @@ pub fn grant_tools(
 /// `frob trust --tools`: list, confirm, grant.
 fn run_tools(yes: bool, ctx: &Context) -> Outcome<TrustData> {
     let (repo, root) = crate::workspace::Located::discover(&ctx.cwd).into_repo()?;
-    let stages = frob_check::tool_trust::stages_in_work_tree(&root);
+    let mut stages = frob_check::tool_trust::stages_in_work_tree(&root);
+    stages.extend(frob_check::tool_trust::setup_stages_in_work_tree(&root));
     let identity = identity_of(&repo, &root);
     let key = MachineKey::load_or_create().map_err(CliError::internal)?;
     let store_path = default_store_path().map_err(CliError::internal)?;
     let mut store = TrustStore::open(&store_path, key).map_err(CliError::internal)?;
     let now = u64::try_from(gob_time::Clock::now(&gob_time::SystemClock).unix()).unwrap_or(0);
     let search = std::env::var_os("PATH").unwrap_or_default();
-    let (plan, notes) = plan_tools(&root, &stages, &search, |p| {
-        let subject = frob_check::tool_trust::tool_subject(p);
+    let (plan, notes) = plan_tools(&root, &stages, &search, |s, p| {
+        let subject = frob_check::tool_trust::tool_subject(s, p);
         matches!(store.consult(&identity, &subject, now), Verdict::Trusted(_))
     });
     let mut rows: Vec<String> = notes;
@@ -503,7 +525,7 @@ tree = "blake3:bb"
             root_commit: "c0".to_owned(),
             remote_url: String::new(),
         };
-        let (plan, notes) = plan_tools(tmp.path(), &stages, &search, |_| false);
+        let (plan, notes) = plan_tools(tmp.path(), &stages, &search, |_, _| false);
         assert!(notes.is_empty(), "{notes:?}");
         assert_eq!(plan.len(), 1);
         assert_eq!(plan[0].stage, "t");
@@ -511,10 +533,17 @@ tree = "blake3:bb"
         assert_eq!(ids.len(), 1);
         let trust = frob_check::tool_trust::FrobToolTrust::from_store(Some(store), identity, 100);
         assert!(trust.is_trusted(&stages[0], &plan[0].pack));
-        let (again, _) = plan_tools(tmp.path(), &stages, &search, |p| {
-            trust.is_trusted(&stages[0], p)
-        });
+        let (again, _) = plan_tools(tmp.path(), &stages, &search, |s, p| trust.is_trusted(s, p));
         assert!(again.is_empty(), "a granted program is not listed again");
+        // frob:ticket 01M8MR4Y16VVTPVP024B0231VX
+        // a second stage running the same program with other args is not covered by the grant
+        let mut other = stages[0].clone();
+        other.name = "u".to_owned();
+        other.args = vec!["--other".to_owned()];
+        let both = [stages[0].clone(), other];
+        let (rest, _) = plan_tools(tmp.path(), &both, &search, |s, p| trust.is_trusted(s, p));
+        assert_eq!(rest.len(), 1, "{rest:?}");
+        assert_eq!(rest[0].stage, "u");
     }
 
     // frob:ticket 01M8M95B0EWH1C2EHWYJVDGC9S

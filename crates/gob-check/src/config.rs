@@ -338,6 +338,29 @@ impl ToolStage {
         own.validate()
     }
 
+    /// The stage a repository `[check] setup` line stands for, so a setup step is vetted and trusted exactly like a declared stage.
+    ///
+    /// `None` when the line is not a plain command line.
+    #[must_use]
+    // frob:ticket 01M8MR4W4BW7TE02BMRZQV2KKE
+    pub fn for_setup(line: &str) -> Option<Self> {
+        let (program, args) = crate::prereq::split(line).ok()?;
+        serde_json::from_value(serde_json::json!({
+            "name": format!("setup:{line}"),
+            "command": program,
+            "args": args,
+        }))
+        .ok()
+    }
+
+    /// A digest of every declared key of this stage (its `def` expanded), so a grant can be bound to exactly this stage.
+    #[must_use]
+    // frob:ticket 01M8MR4Y16VVTPVP024B0231VX
+    pub fn fingerprint(&self) -> String {
+        let bytes = serde_json::to_vec(&self.resolved()).unwrap_or_default();
+        format!("blake3:{}", blake3::hash(&bytes).to_hex())
+    }
+
     /// This stage with its `def` expanded: unset keys come from the definition, `id_map` and `inputs` are merged.
     ///
     /// A stage without `def` (or naming an unknown one, which [`ToolStage::validate`] refuses) is returned unchanged.

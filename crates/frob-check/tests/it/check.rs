@@ -590,7 +590,30 @@ fn trust_from_repo(work_toml: &str) -> tempfile::TempDir {
     git_in(dir.path(), &["commit", "-q", "-m", "base"]);
     git_in(dir.path(), &["tag", "base"]);
     write(dir.path(), "frob.toml", work_toml);
+    // the change under review is a commit past the protected ref, as in CI (frob:ticket 01M8MR4XGWV1K6RDH1MMPGWX6H)
+    git_in(dir.path(), &["add", "."]);
+    git_in(
+        dir.path(),
+        &["commit", "-q", "--allow-empty", "-m", "change"],
+    );
     dir
+}
+
+// frob:ticket 01M8MR4XGWV1K6RDH1MMPGWX6H
+// frob:tests crates/gob-check/src/trust_from.rs::ensure_protected
+#[test]
+fn trust_from_the_checked_commit_or_a_descendant_is_rejected() {
+    let dir = trust_from_repo(TRUSTED_STAGE);
+    for r in ["HEAD", "main"] {
+        let options = CheckOptions {
+            skip_tools: false,
+            only: vec!["TOOL".to_owned()],
+            trust_from: Some(r.to_owned()),
+            ..quiet()
+        };
+        let err = run(dir.path(), &options).expect_err("refused");
+        assert!(err.to_string().contains("E-TRUST-FROM-SELF"), "{r}: {err}");
+    }
 }
 
 fn trust_from_run(dir: &Path) -> frob_check::CheckReport {
@@ -635,6 +658,36 @@ fn under_trust_from_an_unchanged_stage_runs_and_an_added_one_does_not() {
         "required whatever the stage's optional flag says"
     );
     assert_eq!(report.exit_code(), ExitCode::Negative);
+}
+
+// frob:ticket 01M8MR4W4BW7TE02BMRZQV2KKE
+// frob:tests crates/frob-check/src/tool_trust.rs::FrobToolTrust
+#[test]
+fn under_trust_from_a_setup_line_added_by_the_change_does_not_run() {
+    if !gob_exec::require_sh("under_trust_from_a_setup_line_added_by_the_change_does_not_run") {
+        return;
+    }
+    let dir = trust_from_repo(&format!(
+        "[check]\nsetup = [\"sh evil.sh\"]\n\n{TRUSTED_STAGE}"
+    ));
+    write(dir.path(), "evil.sh", "echo pwned > pwned.txt\n");
+    let report = trust_from_run(dir.path());
+    assert!(
+        !dir.path().join("pwned.txt").exists(),
+        "a setup step added by the change must not execute under an unchanged trusted stage"
+    );
+    assert!(
+        !dir.path().join("fine.txt").exists(),
+        "the stage is not run past an untrusted setup step"
+    );
+    assert!(
+        report
+            .findings
+            .iter()
+            .any(|f| f.message.contains("untrusted")),
+        "{:?}",
+        report.findings
+    );
 }
 
 // frob:ticket 01M8M95B0EWH1C2EHWYJVDGC9S

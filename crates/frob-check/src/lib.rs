@@ -147,6 +147,12 @@ pub fn run_with_cone(
         run_opts.tool_memo =
             FileToolMemo::for_repo(root).map(|m| Arc::new(m) as Arc<dyn gob_check::ToolMemo>);
     }
+    // frob:ticket 01M8MR4XGWV1K6RDH1MMPGWX6H
+    if let Some(base_ref) = opts.trust_from.as_deref()
+        && let Ok(repo) = gob_git::Repo::discover(root)
+    {
+        gob_check::trust_from::ensure_protected(&repo, base_ref)?;
+    }
     if let Some(spec) = run_opts.trust_from.as_mut() {
         spec.packs = packs::live_packs(root);
     }
@@ -166,7 +172,8 @@ pub fn run_with_cone(
 fn tool_trust_for(root: &Path, opts: &CheckOptions) -> tool_trust::FrobToolTrust {
     if let Some(base_ref) = opts.trust_from.as_deref() {
         let declared = tool_trust::stages_at(root, base_ref);
-        return tool_trust::FrobToolTrust::from_base_ref(root, &declared);
+        let setup = tool_trust::setup_at(root, base_ref);
+        return tool_trust::FrobToolTrust::from_base_ref(root, &declared, &setup);
     }
     let now = opts
         .clock
