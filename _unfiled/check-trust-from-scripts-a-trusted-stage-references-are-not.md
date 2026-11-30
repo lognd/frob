@@ -4,9 +4,10 @@ title = "check --trust-from: scripts a trusted stage references are not covered 
 type = "security"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-11-30T00:57:57Z"
-updated = "2026-11-30T00:57:57Z"
+updated = "2026-11-30T01:59:19Z"
 labels = ["no-story"]
 +++
 
