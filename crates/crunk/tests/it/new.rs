@@ -121,7 +121,9 @@ fn refuses_to_overwrite_an_existing_target() {
 fn invalid_name_or_missing_from_writes_nothing() {
     let dir = project();
     let before = tree(dir.path());
-    for name in ["../evil", "Upper", "a/b", "9lives", "a.b", ""] {
+    for name in [
+        "../evil", "Upper", "a/b", "9lives", "a.b", "", "con", "nul", "aux", "prn", "com1", "lpt9",
+    ] {
         let (exit, out, err) = crunk(dir.path(), &["new", "screen", name]);
         assert_ne!(exit, 0, "{name:?}");
         assert!(

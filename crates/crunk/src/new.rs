@@ -285,7 +285,20 @@ fn validate_name(kind: &str, name: &str) -> Result<(), NewError> {
     {
         return bad("only lowercase letters, digits, hyphen and underscore are allowed");
     }
+    if is_windows_device(name) {
+        return bad("it is a reserved Windows device name");
+    }
     Ok(())
+}
+
+/// Whether `name` (already lowercase) is a Windows reserved device stem, which names a device
+/// rather than a file there.
+fn is_windows_device(name: &str) -> bool {
+    matches!(name, "con" | "prn" | "aux" | "nul")
+        || ["com", "lpt"].iter().any(|p| {
+            name.strip_prefix(p)
+                .is_some_and(|n| n.len() == 1 && n.starts_with(|c: char| c.is_ascii_digit()))
+        })
 }
 
 /// The component skeleton: the default state plus every interaction state CRAFT002 asks for.
@@ -375,8 +388,8 @@ fn build(root: &Path, kind: &str, name: &str, from: &Source) -> Result<String, N
         Source::File(src) => src,
     };
     let shown = gob_path::Shown::of(src).as_str().to_owned();
-    let source =
-        std::fs::read_to_string(src).map_err(|e| NewError::From(shown.clone(), e.to_string()))?;
+    let source = crunk_spec::read_design_file(src)
+        .map_err(|e| NewError::From(shown.clone(), e.to_string()))?;
     validate(kind, &source)
         .map_err(|e| NewError::From(shown.clone(), format!("not a valid {kind} file: {e}")))?;
     let text = rename_source(kind, &source, name).map_err(|e| NewError::From(shown, e))?;
