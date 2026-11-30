@@ -7,7 +7,7 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T21:46:06Z"
-updated = "2026-11-30T06:30:15Z"
+updated = "2026-11-30T06:30:39Z"
 labels = ["no-story", "crunk"]
 
 [[acceptance]]
@@ -16,7 +16,7 @@ bound = true
 
 [[acceptance]]
 text = "SCENE003 message lists allowed tags and the nearest alternative"
-bound = false
+bound = true
 
 [[acceptance]]
 text = "box-shadow and colour background accepted"

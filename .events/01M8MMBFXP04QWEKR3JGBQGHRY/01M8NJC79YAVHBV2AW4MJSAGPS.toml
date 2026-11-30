@@ -1,0 +1,26 @@
+kind = "evidence"
+accepts = [2]
+captured_at = "2026-11-30T06:30:39Z"
+digest = "0c94045d626144770e056892c9bac59e4e1e8aa4ff8ac5c89ce3d688905b9143"
+exit_code = 0
+head = "d59cec81b9c2673b221cf4dfe3d670c07afb8de0"
+inline = '''
+   Compiling crunk-rules v0.532.0 (<worktree>\crates\crunk-rules)
+    Finished `test` profile [unoptimized] target(s) in 5.89s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID ac62ef5b-6bef-4ed2-9baa-2d97732f2b68 with nextest profile: default
+    Starting 1 test across 2 binaries (413 tests skipped)
+        PASS [   0.044s] crunk-rules::it scene_rules::scene003_names_the_alternative_and_the_allowed_tags
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.046s] 1 test run: 1 passed, 413 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p crunk-rules -E test(scene003_names_the_alternative_and_the_allowed_tags)"
+size = 627
+status = "measured"
+test_count = 1
+tests_digest = "60c571b95b2c4dc3e996502342ae16bbb47a592beb8b6c294f7d833f56c4ef13"
+at = "2026-11-30T06:30:39Z"
+actor = "lognd"
+rev = 1
