@@ -1,0 +1,101 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T06:13:12Z"
+digest = "a684326edf1cb6b99238608679070eb748841dd72ad7b5756d183ea42d14ab06"
+exit_code = 0
+head = "769e8f07c2706c33bce154e7e3a7b7960bed4799"
+inline = '''
+   Compiling unicode-normalization v0.1.25
+   Compiling gix-path v0.12.6
+   Compiling zerocopy-derive v0.8.59
+   Compiling gob-path v0.532.0 (<worktree>\crates\gob-path)
+   Compiling gix-packetline v0.22.2
+   Compiling gix-zlib v0.1.0
+   Compiling gob-caps v0.532.0 (<worktree>\crates\gob-caps)
+   Compiling tracing-subscriber v0.3.23
+   Compiling clap_builder v4.6.7
+   Compiling rusty-fork v0.3.1
+   Compiling gob-time v0.532.0 (<worktree>\crates\gob-time)
+   Compiling gob-fs v0.532.0 (<worktree>\crates\gob-fs)
+   Compiling gob-walk v0.532.0 (<worktree>\crates\gob-walk)
+   Compiling gix-sec v0.14.2
+   Compiling gix-config-value v0.19.1
+   Compiling gob-macros v0.532.0 (<worktree>\crates\gob-macros)
+   Compiling gob-languages v0.532.0 (<worktree>\crates\gob-languages)
+   Compiling tinytemplate v1.2.1
+   Compiling gix-utils v0.3.6
+   Compiling is-terminal v0.4.17
+   Compiling gix-features v0.49.1
+   Compiling gix-quote v0.8.0
+   Compiling gix-url v0.38.0
+   Compiling gix-command v0.10.1
+   Compiling gob-ir v0.532.0 (<worktree>\crates\gob-ir)
+   Compiling gob-log v0.532.0 (<worktree>\crates\gob-log)
+   Compiling gix-hash v0.26.2
+   Compiling gix-fs v0.22.1
+   Compiling gix-glob v0.27.1
+   Compiling gix-transport v0.59.2
+   Compiling gob-exec v0.532.0 (<worktree>\crates\gob-exec)
+   Compiling clap v4.6.7
+   Compiling gix-tempfile v24.0.0
+   Compiling gix-hashtable v0.16.0
+   Compiling gix-commitgraph v0.39.0
+   Compiling zerocopy v0.8.59
+   Compiling gix-attributes v0.35.0
+   Compiling gix-ignore v0.22.1
+   Compiling gix-object v0.64.1
+   Compiling gix-lock v24.0.0
+   Compiling gix-refspec v0.45.1
+   Compiling gix-shallow v0.13.0
+   Compiling gix-pathspec v0.20.0
+   Compiling gix-revwalk v0.35.0
+   Compiling gix-ref v0.67.1
+   Compiling gix-filter v0.34.0
+   Compiling gix-pack v0.74.2
+   Compiling gix-traverse v0.61.0
+   Compiling gix-revision v0.49.1
+   Compiling gix-index v0.55.0
+   Compiling gix-discover v0.55.0
+   Compiling gix-config v0.60.0
+   Compiling gix-odb v0.84.0
+   Compiling ppv-lite86 v0.2.21
+   Compiling gix-worktree v0.56.0
+   Compiling rand_chacha v0.9.0
+   Compiling gix-diff v0.67.1
+   Compiling gix-dir v0.29.1
+   Compiling gix-worktree-state v0.34.1
+   Compiling gix-submodule v0.34.0
+   Compiling rand v0.9.5
+   Compiling gix-status v0.34.1
+   Compiling gix-merge v0.20.1
+   Compiling half v2.7.1
+   Compiling gix-protocol v0.65.1
+   Compiling gob-rules v0.532.0 (<worktree>\crates\gob-rules)
+   Compiling ciborium-ll v0.2.2
+   Compiling ciborium v0.2.2
+   Compiling gix v0.87.1
+   Compiling ulid v1.2.1
+   Compiling criterion v0.5.1
+   Compiling proptest v1.11.0
+   Compiling gob-diagnostics v0.532.0 (<worktree>\crates\gob-diagnostics)
+   Compiling gob-config v0.532.0 (<worktree>\crates\gob-config)
+   Compiling gob-git v0.532.0 (<worktree>\crates\gob-git)
+   Compiling frob-ledger v0.532.0 (<worktree>\crates\frob-ledger)
+    Finished `test` profile [unoptimized] target(s) in 55.49s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID b8fbb9c8-16a3-4942-82c1-35a611be686f with nextest profile: default
+    Starting 1 test across 2 binaries (370 tests skipped)
+        PASS [   0.462s] frob-ledger refresh::tests::a_full_ref_base_is_stripped_once_and_probes_ok
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.463s] 1 test run: 1 passed, 370 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p frob-ledger -E test(a_full_ref_base_is_stripped_once_and_probes_ok)"
+size = 3434
+status = "measured"
+test_count = 1
+tests_digest = "9fb6e79674ed02421d12aca70f2aa41be4bf1176c3f52b4e463c990c7c1cce04"
+at = "2026-11-30T06:13:12Z"
+actor = "lognd"
+rev = 1

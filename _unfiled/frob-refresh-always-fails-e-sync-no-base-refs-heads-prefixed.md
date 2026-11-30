@@ -7,12 +7,12 @@ priority = "high"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T18:30:32Z"
-updated = "2026-11-30T06:11:19Z"
+updated = "2026-11-30T06:13:12Z"
 labels = ["no-story"]
 
 [[acceptance]]
 text = "Given a full refs/heads/ base when frob refresh probes it then the prefix is stripped once and the probe succeeds"
-bound = false
+bound = true
 +++
 
 crates/frob/src/refresh_cmd.rs:129,:159 pass full ref to probe(); strip prefix. (no parent story: found by the 2026-11 release audit; see audit reports.)
