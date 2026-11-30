@@ -229,7 +229,7 @@ pub(crate) fn load_dir<T>(
                 message,
             });
         };
-        let text = match std::fs::read_to_string(root.join(&path)) {
+        let text = match crate::read_file::read_design_file(&root.join(&path)) {
             Ok(t) => t,
             Err(err) => {
                 problem(format!("unreadable: {err}"), None);

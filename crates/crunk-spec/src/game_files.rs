@@ -222,7 +222,19 @@ fn read_one<T>(
     parse: fn(&str) -> Result<T, ResearchError>,
     problems: &mut Vec<ResearchProblem>,
 ) -> Option<T> {
-    let text = std::fs::read_to_string(root.join(rel)).ok()?;
+    let text = match crate::read_file::read_design_file(&root.join(rel)) {
+        Ok(t) => t,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
+        Err(e) => {
+            tracing::warn!(rel, error = %e, "game file unreadable");
+            problems.push(ResearchProblem {
+                path: rel.to_owned(),
+                line: None,
+                message: format!("unreadable: {e}"),
+            });
+            return None;
+        }
+    };
     parse(&text)
         .map_err(|e| {
             tracing::warn!(rel, message = %e.message, "game file rejected");

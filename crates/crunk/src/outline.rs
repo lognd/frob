@@ -123,7 +123,7 @@ fn load_flows(root: &Path) -> Vec<FlowFile> {
     paths
         .into_iter()
         .filter_map(|path| {
-            let text = std::fs::read_to_string(&path)
+            let text = crunk_spec::read_design_file(&path)
                 .inspect_err(|err| {
                     tracing::warn!(path = %path.display(), %err, "flow file unreadable; skipped");
                 })

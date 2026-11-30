@@ -281,7 +281,7 @@ fn read_dir_files(
     let mut out = Vec::new();
     for name in names {
         let rel = format!("{dir}/{name}");
-        match std::fs::read_to_string(root.join(&rel)) {
+        match crate::read_file::read_design_file(&root.join(&rel)) {
             Ok(text) => out.push((rel, text)),
             Err(err) => {
                 tracing::warn!(path = %rel, %err, "research file unreadable");

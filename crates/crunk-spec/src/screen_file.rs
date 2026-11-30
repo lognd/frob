@@ -98,7 +98,7 @@ pub fn load_screen_files(root: &Path) -> Vec<ScreenConfig> {
     paths
         .into_iter()
         .filter_map(|path| {
-            let text = std::fs::read_to_string(&path)
+            let text = crate::read_file::read_design_file(&path)
                 .inspect_err(|err| {
                     tracing::warn!(path = %path.display(), %err, "screen file unreadable; skipped");
                 })

@@ -289,7 +289,7 @@ pub fn load_spec(root: &Path) -> Result<DesignSpec, SpecError> {
 ///
 /// See [`load_spec`].
 pub fn load_spec_file(path: &Path, root: &Path) -> Result<DesignSpec, SpecError> {
-    let text = match std::fs::read_to_string(path) {
+    let text = match crate::read_file::read_design_file(path) {
         Ok(text) => text,
         Err(e) => {
             tracing::info!(path = %path.display(), error = %e, "spec load reject: unreadable");

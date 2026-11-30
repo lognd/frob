@@ -69,7 +69,7 @@ pub struct GuidelinesData {
 /// The guidelines of the project at `root`: its file when readable, else the default.
 pub fn read_guidelines(root: &Path) -> GuidelinesData {
     let file = root.join(GUIDELINES_FILE);
-    match std::fs::read_to_string(&file) {
+    match crunk_spec::read_design_file(&file) {
         Ok(text) => {
             tracing::info!(path = %file.display(), "project guidelines read");
             GuidelinesData {
