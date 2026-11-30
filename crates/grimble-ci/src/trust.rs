@@ -100,7 +100,7 @@ fn classify(value: &str) -> RefKind {
 
 /// Every value of `--trust-from` in `args` (`--trust-from X` or `--trust-from=X`), `""` for one
 /// that has none.
-fn trust_froms(args: &[String]) -> Vec<String> {
+fn trust_from_values(args: &[String]) -> Vec<String> {
     let mut found = Vec::new();
     let mut it = args.iter();
     while let Some(a) = it.next() {
@@ -141,7 +141,7 @@ fn judge(call: &Call, guarded: bool) -> Trust {
             flag,
         );
     }
-    let values = trust_froms(&call.args);
+    let values = trust_from_values(&call.args);
     // The worst value decides: any head ref, else any ref this scan cannot resolve.
     let worst = values
         .iter()
