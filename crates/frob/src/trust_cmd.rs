@@ -186,6 +186,16 @@ fn nothing_granted(rows: Vec<String>, denied: Vec<String>) -> Payload<TrustData>
     .with_pretty(rows)
 }
 
+/// Refuse an identity with no root commit: a grant keyed to it would bind to no repository.
+fn require_root_commit(identity: &RepoIdentity) -> Result<(), CliError> {
+    if identity.root_commit.is_empty() {
+        return Err(CliError::Usage(
+            "cannot read the repository's root commit; a grant would not be bound to this repository".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
 /// Discover the repository, open the trust store and plan the grants still awaited.
 fn open_tool_session(ctx: &Context) -> Result<ToolSession, CliError> {
     let (repo, root) = crate::workspace::Located::discover(&ctx.cwd).into_repo()?;
@@ -196,11 +206,7 @@ fn open_tool_session(ctx: &Context) -> Result<ToolSession, CliError> {
             .map_err(|e| CliError::Usage(format!("frob.toml: {e}")))?,
     );
     let identity = identity_of(&repo, &root);
-    if identity.root_commit.is_empty() {
-        return Err(CliError::Usage(
-            "cannot read the repository's root commit; a grant would not be bound to this repository".to_owned(),
-        ));
-    }
+    require_root_commit(&identity)?;
     let key = MachineKey::load_or_create().map_err(CliError::internal)?;
     let store_path = default_store_path().map_err(CliError::internal)?;
     let store = TrustStore::open(&store_path, key).map_err(CliError::internal)?;
@@ -615,5 +621,19 @@ tree = "blake3:bb"
         let ask = |a: &str| confirm(&mut a.as_bytes(), &mut Vec::new()).expect("io");
         assert!(ask("y\n") && ask("YES\n"));
         assert!(!ask("\n") && !ask("no\n") && !ask(""));
+    }
+
+    // frob:ticket 01M8NH6KVT0QEB6AA2J2QE5WBW
+    // frob:tests crates/frob/src/trust_cmd.rs::require_root_commit
+    #[test]
+    fn an_empty_root_commit_is_refused() {
+        let mut identity = RepoIdentity {
+            root: std::path::PathBuf::from("."),
+            root_commit: String::new(),
+            remote_url: String::new(),
+        };
+        assert!(require_root_commit(&identity).is_err());
+        identity.root_commit = "c0".to_owned();
+        assert!(require_root_commit(&identity).is_ok());
     }
 }
