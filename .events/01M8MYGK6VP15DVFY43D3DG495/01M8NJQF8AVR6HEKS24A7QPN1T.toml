@@ -1,0 +1,28 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T06:36:46Z"
+digest = "87cf3f63fec3284a87c7e28ecd5d07e4c650d9a3a46d3f4f2ba4b6644c0aa4b4"
+exit_code = 0
+head = "5c820d61479daba290c26bc6e3da606c5cf2decf"
+inline = '''
+   Compiling grimble-bind v0.532.0 (<worktree>\crates\grimble-bind)
+    Finished `test` profile [unoptimized] target(s) in 7.37s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 004ced8f-a74b-4172-91d7-5de61db4009e with nextest profile: default
+    Starting 3 tests across 2 binaries (414 tests skipped)
+        PASS [   0.053s] grimble-bind caps::cell_tests::a_computed_env_subscript_below_trusted_is_an_error
+        PASS [   0.060s] grimble-bind caps::cell_tests::an_aliased_environ_read_below_trusted_is_an_error
+        PASS [   0.059s] grimble-bind::it accept_hygiene::an_accept_for_a_use_a_grant_already_covers_is_still_cap009
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.113s] 3 tests run: 3 passed, 414 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p grimble-bind -E test(an_aliased_environ_read_below_trusted_is_an_error)|test(a_computed_env_subscript_below_trusted_is_an_error)|test(an_accept_for_a_use_a_grant_already_covers_is_still_cap009)"
+size = 855
+status = "measured"
+test_count = 3
+tests_digest = "5719cf7094609ee91ca339dd51b55bd7db3afcdb17fe7e72563cd49a5036fa69"
+at = "2026-11-30T06:36:46Z"
+actor = "lognd"
+rev = 1
