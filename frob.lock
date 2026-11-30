@@ -3667,12 +3667,12 @@ acked_at = "2026-11-30T01:08:15.1314678Z"
 identity = "crates/frob/src/tour_cmd.rs::PagerOpener.open"
 symref = "crates/frob/src/tour_cmd.rs::PagerOpener.open"
 sig = "ee8372d4d079a308d713eb441a0a7d24da308ccb96922e5333b4a26d2c708565"
-body = "3698d3f4ffafda0578c7796885109e011ac4999b985430c514253bba2d507b1a"
+body = "850ca464a810cc379385403701e128e2fe20a7921dcdc6778f300a49f51251cf"
 doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
 attr = "bfe89fd9eddf6d3bd19e603bb14cfcb3d585a024be128a74b0b90404745e84b4"
 contract = "82d0c2ef26a0ea749ffd125688e8a447627199ec9e8899c7d09d573119989ed1"
 acked_by = "lognd <logan@logandapp.com>"
-acked_at = "2026-11-19T02:38:31.9188252Z"
+acked_at = "2026-11-30T07:39:19.1544553Z"
 
 [[symbol]]
 identity = "crates/frob/src/tour_cmd.rs::TourVerb.run"
@@ -5335,6 +5335,17 @@ attr = "d880c6f943aba82ca8c42871bd6942e55ef03345488ef776162ab8922b6e23a1"
 contract = "365043da1c7ab1a7cbac7076e0539aacc15d0edd40599d0cbebb1f20de11957c"
 acked_by = "lognd <logan@logandapp.com>"
 acked_at = "2026-11-30T01:08:15.1314678Z"
+
+[[symbol]]
+identity = "crates/grimble-bind/src/caps.rs::cell_tests.cap001_on"
+symref = "crates/grimble-bind/src/caps.rs::cell_tests.cap001_on"
+sig = "7f3d9f61f940b7c671a3780f83bc174707b08a788f83709471e528e0828b22a5"
+body = "81341f5237368882ec18eb1de497115ab9a9053682195ef5e997236e77928a4b"
+doc = "999968bf84edefbedb0b62fbba33fda2a25d8e4a0a831d74573e21368627a97e"
+attr = "3bbae562d13f9bfabaec1b9e16d1e0f63497ce1350732a4c1d80256f0335ab45"
+contract = "20c56578ed21a2ad7680221e1e1d42eb899913e7b35007a6c24b52a879c18da0"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-11-30T07:39:19.1544553Z"
 
 [[symbol]]
 identity = "crates/grimble-bind/src/caps.rs::cell_tests.cap001_out"
