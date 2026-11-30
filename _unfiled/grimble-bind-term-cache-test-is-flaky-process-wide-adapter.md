@@ -4,9 +4,10 @@ title = "grimble-bind term_cache test is flaky: process-wide adapter_folds count
 type = "bug"
 category = "todo"
 priority = "low"
+points = 2
 reporter = "lognd"
 created = "2026-11-30T00:57:57Z"
-updated = "2026-11-30T00:57:57Z"
+updated = "2026-11-30T01:59:18Z"
 labels = ["no-story"]
 +++
 
