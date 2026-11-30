@@ -1,0 +1,45 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T06:37:05Z"
+digest = "1c35f126cf89eb309495d2f5d7e9d11d1a35dfa9fe434985901b5f0e60ba6baa"
+exit_code = 0
+head = "5c820d61479daba290c26bc6e3da606c5cf2decf"
+inline = '''
+   Compiling gob-exec v0.532.0 (<worktree>\crates\gob-exec)
+   Compiling gob-cli v0.532.0 (<worktree>\crates\gob-cli)
+   Compiling gob-git v0.532.0 (<worktree>\crates\gob-git)
+   Compiling gob-trust v0.532.0 (<worktree>\crates\gob-trust)
+   Compiling gob-cache v0.532.0 (<worktree>\crates\gob-cache)
+   Compiling gob-symbols v0.532.0 (<worktree>\crates\gob-symbols)
+   Compiling gob-plan v0.532.0 (<worktree>\crates\gob-plan)
+   Compiling gob-directives v0.532.0 (<worktree>\crates\gob-directives)
+   Compiling gob-check v0.532.0 (<worktree>\crates\gob-check)
+   Compiling grimble-lints v0.532.0 (<worktree>\crates\grimble-lints)
+   Compiling grimble-ci v0.532.0 (<worktree>\crates\grimble-ci)
+   Compiling grimble-model v0.532.0 (<worktree>\crates\grimble-model)
+   Compiling gob-packs v0.532.0 (<worktree>\crates\gob-packs)
+   Compiling gob-product v0.532.0 (<worktree>\crates\gob-product)
+   Compiling grimble-capabilities v0.532.0 (<worktree>\crates\grimble-capabilities)
+   Compiling grimble-bind v0.532.0 (<worktree>\crates\grimble-bind)
+   Compiling grimble-arch v0.532.0 (<worktree>\crates\grimble-arch)
+   Compiling grimble-check v0.532.0 (<worktree>\crates\grimble-check)
+   Compiling grimble-serve v0.532.0 (<worktree>\crates\grimble-serve)
+   Compiling grimble v0.532.0 (<worktree>\crates\grimble)
+    Finished `test` profile [unoptimized] target(s) in 38.10s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 26948c48-c6d1-45ee-b9d4-ef0fef005bf2 with nextest profile: default
+    Starting 1 test across 3 binaries (94 tests skipped)
+        PASS [   0.185s] grimble::it verbs::check_text_shows_the_policy_weakened_header
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.186s] 1 test run: 1 passed, 94 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p grimble -E test(check_text_shows_the_policy_weakened_header)"
+size = 1852
+status = "measured"
+test_count = 1
+tests_digest = "e3cb3881050ab472d3e6d96b30815773c219b84e5b42f52cf51d76cd83525137"
+at = "2026-11-30T06:37:05Z"
+actor = "lognd"
+rev = 1
