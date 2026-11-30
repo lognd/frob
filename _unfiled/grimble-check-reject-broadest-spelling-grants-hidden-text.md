@@ -2,12 +2,13 @@
 id = "01M8MZA9XARRYWDV01KSC6Q3A3"
 title = "grimble check: reject broadest-spelling grants, hidden text, over-broad host patterns (audit-16 F6-F10)"
 type = "security"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "high"
 points = 2
 reporter = "lognd"
 created = "2026-11-30T00:57:41Z"
-updated = "2026-11-30T06:46:11Z"
+updated = "2026-11-30T09:57:15Z"
 labels = ["no-story"]
 
 [[acceptance]]
