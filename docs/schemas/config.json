@@ -1311,6 +1311,11 @@
           "minimum": 0,
           "type": "integer"
         },
+        "require_ledger": {
+          "default": false,
+          "description": "The grant approvals ledger `grimble.grants.toml` must exist: when true its absence (deleted, never committed) is a CAP005 Error on every run, not only the run after the deletion.",
+          "type": "boolean"
+        },
         "strict": {
           "default": false,
           "description": "Deprecated no-op: every grimble rule is an Error (rules.md 6.1.6); still accepted, logs a deprecation, removed after one release.",

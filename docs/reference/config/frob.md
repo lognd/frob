@@ -240,6 +240,7 @@ Materialized: yes.
 | `models` | `Vec<String>` | `["design/model.grmb"]` | yes | Root `.grmb` files, one independent model each; only files reachable from them through `include` are loaded (MDL019 names the rest, MDL021 fires when none is declared). |
 | `profile` | `String` | `""` | no | The active grant profile (`test`, `prod` or a build profile name) every `profile=` grant is judged against; empty judges each use as `prod`, or as `test` when its owner node is declared `kind test`. Selecting a profile here is reported on every run as policy weakened outside the model. |
 | `rename_min_tokens` | `u64` | `12` | no | A Body with fewer tokens than this cannot be paired as a rename (binding.md 5.4 item 3). |
+| `require_ledger` | `bool` | `false` | no | The grant approvals ledger `grimble.grants.toml` must exist: when true its absence (deleted, never committed) is a CAP005 Error on every run, not only the run after the deletion. |
 | `strict` | `bool` | `false` | no | Deprecated no-op: every grimble rule is an Error (rules.md 6.1.6); still accepted, logs a deprecation, removed after one release. |
 
 ## `[invariants]`
