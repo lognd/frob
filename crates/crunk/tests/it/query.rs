@@ -214,3 +214,26 @@ fn rule_show_prints_the_rule_page_and_refuses_an_unknown_id() {
     assert_eq!(code, 2, "{out} {err}");
     assert!(format!("{out}{err}").contains("not a crunk rule id"));
 }
+
+// frob:ticket 01M8MRHE4BSTRRQ6XY8WT7ZDHK
+// frob:tests crates/crunk/src/query.rs::Query
+#[test]
+fn a_waived_violation_keeps_the_waivers_reason() {
+    let dir = project();
+    std::fs::write(
+        dir.path().join("styles/components/bad.css"),
+        ".bad {\n  /* crunk:waive COLOR001 reason=\"brand partner colour\" */\n  color: #123456;\n}\n",
+    )
+    .unwrap();
+    let (code, out, err) = crunk(dir.path(), &["query", "violations", "--json"]);
+    assert_eq!(code, 0, "{out} {err}");
+    let rows = json(&out)["data"]["results"].clone();
+    let waived: Vec<&Value> = rows
+        .as_array()
+        .expect("rows")
+        .iter()
+        .filter(|r| r["waived"] == true)
+        .collect();
+    assert!(!waived.is_empty(), "{out}");
+    assert_eq!(waived[0]["waiver_reason"], "brand partner colour", "{out}");
+}
