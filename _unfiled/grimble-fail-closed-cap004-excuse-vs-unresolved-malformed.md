@@ -7,7 +7,7 @@ priority = "high"
 points = 2
 reporter = "lognd"
 created = "2026-11-30T06:10:20Z"
-updated = "2026-11-30T10:03:59Z"
+updated = "2026-11-30T10:04:09Z"
 
 [[acceptance]]
 text = "An excused Unresolved CAP004 use below trusted still gates"
@@ -19,5 +19,5 @@ bound = true
 
 [[acceptance]]
 text = "An unparseable grimble.toml does not switch the ledger requirement off"
-bound = false
+bound = true
 +++

@@ -1,0 +1,26 @@
+kind = "evidence"
+accepts = [3]
+captured_at = "2026-11-30T10:04:09Z"
+digest = "c7d573977dc8bf91dc7029ae709b144e8f9fe842e2e256df8cbba7d3d726db2c"
+exit_code = 0
+head = "ad2f4b35597b1a908d3ab7cd82f760dfa6bac6e5"
+inline = '''
+   Compiling grimble-bind v0.532.0 (<worktree>\crates\grimble-bind)
+    Finished `test` profile [unoptimized] target(s) in 6.50s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID ad970ebf-dadd-46b2-8f64-00b64b43b41e with nextest profile: default
+    Starting 1 test across 2 binaries (419 tests skipped)
+        PASS [   0.111s] grimble-bind::it ledger_guard::an_unparseable_grimble_toml_does_not_switch_the_ledger_requirement_off
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.112s] 1 test run: 1 passed, 419 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p grimble-bind -E test(an_unparseable_grimble_toml_does_not_switch_the_ledger_requirement_off)"
+size = 650
+status = "measured"
+test_count = 1
+tests_digest = "8e49245e8bfe95c607309f891d2b59b0ccaa67d3d7f9a2b41a284db8cacbac56"
+at = "2026-11-30T10:04:09Z"
+actor = "lognd"
+rev = 1
