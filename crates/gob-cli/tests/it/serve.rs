@@ -331,10 +331,16 @@ fn garbage_gets_a_parse_error() {
 // frob:ticket 01M8MR0JWR5J3HAR4YVGCTCC5T
 #[test]
 // frob:tests crates/gob-cli/src/serve.rs::Cli.serve_mcp
-fn a_stdin_reading_verb_is_never_a_tool() {
+fn a_stdin_reading_verb_is_not_listed() {
     let replies = talk(&[json!({"jsonrpc":"2.0","id":1,"method":"tools/list"})]);
     let text = replies[0].to_string();
     assert!(!text.contains("dummy_agent_hook"), "{text}");
+}
+
+// frob:ticket 01M8MR0JWR5J3HAR4YVGCTCC5T
+#[test]
+// frob:tests crates/gob-cli/src/serve.rs::Cli.serve_mcp
+fn a_stdin_reading_verb_cannot_be_called() {
     let reply = call("dummy_agent_hook", &json!({}));
     assert_eq!(reply["error"]["code"], -32602, "{reply}");
 }
@@ -342,7 +348,7 @@ fn a_stdin_reading_verb_is_never_a_tool() {
 // frob:ticket 01M8MR0JWR5J3HAR4YVGCTCC5T
 #[test]
 // frob:tests crates/gob-cli/src/serve.rs::Cli.serve_mcp
-fn check_exposes_only_allow_listed_flags_and_forces_skip_tools() {
+fn check_exposes_only_allow_listed_flags() {
     let replies = talk(&[json!({"jsonrpc":"2.0","id":1,"method":"tools/list"})]);
     let check = &replies[0]["result"]["tools"][0];
     assert_eq!(check["name"], "dummy_check");
@@ -351,10 +357,22 @@ fn check_exposes_only_allow_listed_flags_and_forces_skip_tools() {
     for hidden in ["ticket", "widen", "skip-tools"] {
         assert!(!props.contains_key(hidden), "{hidden} leaked: {props:?}");
     }
+}
+
+// frob:ticket 01M8MR0JWR5J3HAR4YVGCTCC5T
+#[test]
+// frob:tests crates/gob-cli/src/serve.rs::Cli.serve_mcp
+fn check_refuses_flags_outside_the_allow_list() {
     for refused in ["ticket", "widen"] {
         let reply = call("dummy_check", &json!({ refused: "x" }));
         assert_eq!(reply["error"]["code"], -32602, "{reply}");
     }
+}
+
+// frob:ticket 01M8MR0JWR5J3HAR4YVGCTCC5T
+#[test]
+// frob:tests crates/gob-cli/src/serve.rs::Cli.serve_mcp
+fn check_forces_skip_tools() {
     let reply = call("dummy_check", &json!({"only": ["a"]}));
     let text = reply["result"]["content"][0]["text"].as_str().unwrap();
     let env: Value = serde_json::from_str(text).expect("envelope");

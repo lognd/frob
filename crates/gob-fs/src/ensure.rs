@@ -54,10 +54,17 @@ pub fn read_optional(path: &Path) -> io::Result<Option<String>> {
 /// [`io::ErrorKind::InvalidInput`] for a non-regular or oversized file, [`io::ErrorKind::InvalidData`]
 /// for non-UTF-8 content, and any I/O error other than "not found".
 pub fn read_regular_capped(path: &Path, cap: u64) -> io::Result<Option<String>> {
-    use io::Read as _;
+    if !check_regular_within(path, cap)? {
+        return Ok(None);
+    }
+    read_capped(path, cap).map(Some)
+}
+
+/// Whether `path` exists as a regular file no larger than `cap`; `false` when it is absent.
+fn check_regular_within(path: &Path, cap: u64) -> io::Result<bool> {
     let meta = match fs::metadata(path) {
         Ok(m) => m,
-        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(false),
         Err(e) => return Err(e),
     };
     if !meta.is_file() {
@@ -67,23 +74,31 @@ pub fn read_regular_capped(path: &Path, cap: u64) -> io::Result<Option<String>> 
         ));
     }
     if meta.len() > cap {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            format!("larger than the {cap}-byte read cap"),
-        ));
+        return Err(over_cap(cap));
     }
+    Ok(true)
+}
+
+/// The refusal for a file past the read cap.
+fn over_cap(cap: u64) -> io::Error {
+    io::Error::new(
+        io::ErrorKind::InvalidInput,
+        format!("larger than the {cap}-byte read cap"),
+    )
+}
+
+/// Read the file at `path` as UTF-8, never more than `cap` bytes.
+fn read_capped(path: &Path, cap: u64) -> io::Result<String> {
+    use io::Read as _;
     let mut text = String::new();
     // the limit holds even if the file grows between the metadata call and the read
     fs::File::open(path)?
         .take(cap.saturating_add(1))
         .read_to_string(&mut text)?;
     if u64::try_from(text.len()).unwrap_or(u64::MAX) > cap {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            format!("larger than the {cap}-byte read cap"),
-        ));
+        return Err(over_cap(cap));
     }
-    Ok(Some(text))
+    Ok(text)
 }
 
 /// Treat "not found" as success, pass every other outcome through.

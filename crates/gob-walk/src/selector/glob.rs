@@ -449,7 +449,7 @@ mod tests {
         ]
     }
 
-    // frob:tests crates/gob-walk/src/selector/glob.rs::Glob::parse
+    // frob:tests crates/gob-walk/src/selector/glob.rs::Glob.parse
     /// Nested alternation past the cap is a `GlobError`, not an allocation blow-up.
     #[test]
     fn brace_expansion_is_capped() {
@@ -462,7 +462,7 @@ mod tests {
         assert!(Glob::parse(&wide).is_err());
     }
 
-    // frob:tests crates/gob-walk/src/selector/glob.rs::Glob::matches_path
+    // frob:tests crates/gob-walk/src/selector/glob.rs::Glob.matches_path
     /// A star-heavy pattern against a long near-miss finishes at once.
     #[test]
     fn many_stars_do_not_backtrack() {

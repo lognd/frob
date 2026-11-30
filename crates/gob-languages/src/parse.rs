@@ -340,12 +340,26 @@ pub(crate) mod tests {
         let n = MAX_NESTING + 50;
         let hostile = format!("fn f() {}{}\n", "{".repeat(n), "}".repeat(n));
         too_deep(Language::Rust, &hostile);
+    }
+
+    #[cfg(feature = "rust")]
+    // frob:ticket 01M8M9DVHTDQD0HC9G0BRDQX4J
+    // frob:tests crates/gob-languages/src/parse.rs::parse
+    #[test]
+    fn moderately_nested_rust_still_parses() {
         let n = 200;
         let deep = format!("fn f() {}{}\n", "{".repeat(n), "}".repeat(n));
         assert!(matches!(
             parse(Language::Rust, &deep, &ParseLimits::default()),
             ParseResult::Parsed(_)
         ));
+    }
+
+    #[cfg(feature = "rust")]
+    // frob:ticket 01M8M9DVHTDQD0HC9G0BRDQX4J
+    // frob:tests crates/gob-languages/src/parse.rs::parse
+    #[test]
+    fn rust_nested_past_the_byte_cap_is_unresolved() {
         let huge = format!("fn f() {}{}\n", "{".repeat(100_000), "}".repeat(100_000));
         let limits = ParseLimits {
             max_bytes: u64::MAX,
