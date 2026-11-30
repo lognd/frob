@@ -2,12 +2,13 @@
 id = "01M8MRHBBA28ZWPCP8D5NQ7YBA"
 title = "crunk scene dialect rejects inline text tags and paint-only properties, repeats the unsolved message per rule"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "high"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T22:59:12Z"
-updated = "2026-11-30T06:34:40Z"
+updated = "2026-11-30T06:34:45Z"
 labels = ["no-story"]
 
 [[acceptance]]
