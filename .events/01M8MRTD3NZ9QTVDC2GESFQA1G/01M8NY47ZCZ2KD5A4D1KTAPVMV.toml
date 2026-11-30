@@ -1,0 +1,27 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T09:56:00Z"
+digest = "1c950dd387cdeda303b27e2eb28870a87e03e38d8fed02f918daa8c0d3c34d48"
+exit_code = 0
+head = "0c41dbfcc7e12cb8cef9c0fd7307d92f7c51322b"
+inline = '''
+   Compiling grimble-bind v0.532.0 (<worktree>\crates\grimble-bind)
+    Finished `test` profile [unoptimized] target(s) in 6.48s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 70529328-135b-4a71-890a-ce3e4c477626 with nextest profile: default
+    Starting 2 tests across 2 binaries (418 tests skipped)
+        PASS [   0.075s] grimble-bind::it ledger_guard::an_unparsable_ledger_is_a_cap005_error
+        PASS [   0.110s] grimble-bind::it ledger_guard::an_absent_ledger_is_silent_unless_required
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.111s] 2 tests run: 2 passed, 418 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p grimble-bind -E test(an_unparsable_ledger_is_a_cap005_error)|test(an_absent_ledger_is_silent_unless_required)"
+size = 719
+status = "measured"
+test_count = 2
+tests_digest = "c5eaa82169736eb1a30df9607e47c6e1704bff11195d3ec2085a7a1f163e57cd"
+at = "2026-11-30T09:56:00Z"
+actor = "lognd"
+rev = 1
