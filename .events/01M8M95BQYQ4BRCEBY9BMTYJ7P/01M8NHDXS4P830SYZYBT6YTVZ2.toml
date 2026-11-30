@@ -1,0 +1,27 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T06:14:12Z"
+digest = "0633e6b63b66f409c7201fd50bc138cb1cd0f341a8041df92b4ebe1838380843"
+exit_code = 0
+head = "769e8f07c2706c33bce154e7e3a7b7960bed4799"
+inline = '''
+    Finished `test` profile [unoptimized] target(s) in 0.43s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID d8d5aee2-00f8-4599-8bc6-f616827851b5 with nextest profile: default
+    Starting 3 tests across 2 binaries (368 tests skipped)
+        PASS [   0.262s] frob-ledger::it ledger::doctor_reports_duplicate_ids_and_unreadable_files_and_skips_generated_indexes
+        PASS [   1.116s] frob-ledger::it ledger::parallel_label_adds_all_survive::branch
+        PASS [   1.006s] frob-ledger::it ledger::parallel_label_adds_all_survive::dir
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   1.270s] 3 tests run: 3 passed, 368 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p frob-ledger -E test(parallel_label_adds_all_survive)|test(doctor_reports_duplicate_ids_and_unreadable_files)"
+size = 759
+status = "measured"
+test_count = 3
+tests_digest = "6260ca3a52ffcb2b46c8eec065ec6b0dc0f9b5ec279c25f5baa1a67f865174ea"
+at = "2026-11-30T06:14:12Z"
+actor = "lognd"
+rev = 1
