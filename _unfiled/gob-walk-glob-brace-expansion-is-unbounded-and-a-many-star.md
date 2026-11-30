@@ -2,12 +2,13 @@
 id = "01M8MRTECG4TP0400D35KKSXX1"
 title = "gob-walk: glob brace expansion is unbounded and a many-star segment backtracks exponentially"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "high"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T23:04:10Z"
-updated = "2026-11-30T09:55:26Z"
+updated = "2026-11-30T09:57:10Z"
 labels = ["no-story"]
 
 [[acceptance]]
