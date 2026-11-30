@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "done"
+reason = "retroactive closeout: Fixed in 2ad638a5a3; parallel-writer and doctor tests pass."
+at = "2026-11-30T06:14:15Z"
+actor = "lognd"
+rev = 1
