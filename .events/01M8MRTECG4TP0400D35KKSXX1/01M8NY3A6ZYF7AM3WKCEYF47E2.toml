@@ -1,0 +1,53 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-11-30T09:55:26Z"
+digest = "c8993fc098c7c2f2ec7e3a36b8c548c9bbc1b55bf26b0a7063dc96e8e316317a"
+exit_code = 0
+head = "0c41dbfcc7e12cb8cef9c0fd7307d92f7c51322b"
+inline = '''
+   Compiling windows-sys v0.61.2
+   Compiling regex-automata v0.4.18
+   Compiling zerocopy-derive v0.8.59
+   Compiling log v0.4.34
+   Compiling serde_json v1.0.151
+   Compiling clap_builder v4.6.7
+   Compiling gob-path v0.532.0 (<worktree>\crates\gob-path)
+   Compiling tinytemplate v1.2.1
+   Compiling winapi-util v0.1.11
+   Compiling tempfile v3.27.0
+   Compiling is-terminal v0.4.17
+   Compiling same-file v1.0.6
+   Compiling walkdir v2.5.0
+   Compiling rusty-fork v0.3.1
+   Compiling zerocopy v0.8.59
+   Compiling globset v0.4.20
+   Compiling regex v1.13.1
+   Compiling clap v4.6.7
+   Compiling ignore v0.4.33
+   Compiling gob-walk v0.532.0 (<worktree>\crates\gob-walk)
+   Compiling half v2.7.1
+   Compiling ppv-lite86 v0.2.21
+   Compiling rand_chacha v0.9.0
+   Compiling ciborium-ll v0.2.2
+   Compiling proptest v1.11.0
+   Compiling ciborium v0.2.2
+   Compiling criterion v0.5.1
+    Finished `test` profile [unoptimized] target(s) in 11.15s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 03c91c29-40e8-4d31-8b85-53e9612e2ed9 with nextest profile: default
+    Starting 2 tests across 2 binaries (56 tests skipped)
+        PASS [   0.010s] gob-walk selector::glob::tests::many_stars_do_not_backtrack
+        PASS [   0.017s] gob-walk selector::glob::tests::brace_expansion_is_capped
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.017s] 2 tests run: 2 passed, 56 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p gob-walk -E test(brace_expansion_is_capped)|test(many_stars_do_not_backtrack)"
+size = 1508
+status = "measured"
+test_count = 2
+tests_digest = "c2ea6de876e9d72f5ede671032f51342e4a9994ee1313993e8af8384a433f6d7"
+at = "2026-11-30T09:55:26Z"
+actor = "lognd"
+rev = 1

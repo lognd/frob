@@ -7,12 +7,12 @@ priority = "high"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T23:04:10Z"
-updated = "2026-11-29T23:04:10Z"
+updated = "2026-11-30T09:55:26Z"
 labels = ["no-story"]
 
 [[acceptance]]
 text = "Given a glob expanding to more than 256 patterns, when parsed, then GlobError; given many stars against a long near-miss, when matched, then it returns at once."
-bound = false
+bound = true
 +++
 
 A glob like {a,b}{a,b}... expands to 2^n patterns and *a*a*a*b is exponential. No story: grimble re-audit finding fix.
