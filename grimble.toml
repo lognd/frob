@@ -337,6 +337,9 @@ callee_trivial = [
   "with_walk", "with_warning", "withdraw", "within", "within_job", "word", "word_finding", "words",
   "work_dir", "workspace", "workspace_root", "wrap", "wrap_tokens", "written", "written_names",
   "wrong", "xml_element_text", "yes", "zero_subject_finding", "zindex_message", "zip",
+  "delimiter_at", "finding_start", "first_match", "is_path_prefix", "is_rename_call", "is_shell",
+  "is_validator", "locked_std_handle", "names_head", "not_checked", "raw_string_end", "source_of",
+  "strings_of", "substitute", "unparsable_file", "unsupported_language", "written_through",
 ]
 # COH004 mixed-vocabularies: with the built-in floor of 2 words per cluster nearly every
 # Rust function (5.7k) split into "vocabularies" made of std/test scaffolding words
