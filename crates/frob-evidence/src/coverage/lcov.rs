@@ -40,12 +40,10 @@ pub struct Lcov {
 /// The path `sf` as the repo-relative, forward-slash path the globs match.
 #[must_use]
 pub fn normalize(sf: &str, root: &Path) -> String {
-    let flat = sf.replace('\\', "/");
+    let flat = gob_path::slash_text(sf);
     let path = Path::new(&flat);
     // Textual strip first: a rooted `/repo/..` path is not `is_absolute` on Windows (no drive).
-    let root_flat = gob_path::exact_text(root)
-        .unwrap_or_default()
-        .replace('\\', "/");
+    let root_flat = gob_path::slash_text(gob_path::exact_text(root).unwrap_or_default());
     let textual = flat
         .strip_prefix(root_flat.trim_end_matches('/'))
         .filter(|_| !root_flat.is_empty())

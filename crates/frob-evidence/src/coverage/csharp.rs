@@ -121,7 +121,7 @@ fn drop_generated(text: &str) -> String {
     let mut skip = false;
     for line in text.lines() {
         if let Some(sf) = line.trim().strip_prefix("SF:") {
-            let sf = sf.replace('\\', "/");
+            let sf = gob_path::slash_text(sf);
             skip = ["/obj/", "/bin/"].iter().any(|d| sf.contains(d));
         }
         record.push_str(line);
@@ -215,8 +215,10 @@ impl CoverageProvider for CsharpCoverage {
                 gob_path::Shown::of(&plan.report).to_string(),
             ));
         };
-        let text = std::fs::read_to_string(&path)
-            .map_err(|_| CoverageError::NoReport(gob_path::Shown::of(&path).to_string()))?;
+        let text = gob_fs::read_regular_capped(&path, crate::provider::MAX_REPORT_BYTES)
+            .ok()
+            .flatten()
+            .ok_or_else(|| CoverageError::NoReport(gob_path::Shown::of(&path).to_string()))?;
         let kept = drop_generated(&text);
         if kept.trim().is_empty() {
             return Err(CoverageError::Unparseable(

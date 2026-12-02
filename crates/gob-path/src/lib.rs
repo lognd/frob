@@ -13,5 +13,5 @@ mod style;
 pub use error::PathError;
 pub use home::{home_dir, home_dir_with};
 pub use relpath::RelPath;
-pub use shown::{Shown, exact_text, expand_home, expand_home_env, forward_slashes};
+pub use shown::{Shown, exact_text, expand_home, expand_home_env, forward_slashes, slash_text};
 pub use style::{PathStyle, validate_component};

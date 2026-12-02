@@ -73,6 +73,12 @@ pub fn forward_slashes(p: &Path) -> String {
         .replace(PathStyle::Windows.sep(), FORWARD)
 }
 
+/// `text` with every `\` turned into `/`: the same fold as [`forward_slashes`] for text that is already a string.
+#[must_use]
+pub fn slash_text(text: &str) -> String {
+    text.replace(PathStyle::Windows.sep(), FORWARD)
+}
+
 /// Undo [`Shown`]'s home folding: text starting `~` or `~/` becomes a path under `home`.
 ///
 /// Any other text is returned as is, so a stored verbatim path passes through unchanged. With no

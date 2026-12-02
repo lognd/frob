@@ -182,7 +182,8 @@ mod tests {
     // frob:tests crates/gob-diagnostics/src/teach.rs::SeenStore.disclose
     #[test]
     fn first_prints_full_once_and_seen_file_records_it() {
-        let dir = std::env::temp_dir().join(format!("teach-first-{}", std::process::id()));
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
         let path = dir.join(".frob").join("seen.toml");
         let mut s = SeenStore::load(&path).unwrap();
         assert_eq!(s.disclose(TeachMode::First, "SYS003"), Disclosure::Full);
@@ -195,7 +196,6 @@ mod tests {
             d.explain_line("grimble", "SYS003").unwrap(),
             "grimble explain SYS003 (shown in full on first occurrence)"
         );
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     // frob:tests crates/gob-diagnostics/src/teach.rs::TeachMode.from_str

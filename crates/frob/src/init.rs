@@ -384,7 +384,7 @@ const AUTOCRLF_KEY: &str = "core.autocrlf";
 /// The `.gitattributes` line pinning every file under `tickets_dir` to LF endings.
 fn eol_line(tickets_dir: &str) -> String {
     // Gitattributes globs always use `/`, so never route this through a host `Path` join.
-    let dir = tickets_dir.trim_end_matches(['/', '\\']).replace('\\', "/");
+    let dir = gob_path::slash_text(tickets_dir.trim_end_matches(['/', '\\']));
     format!("{dir}/{ALL_BELOW} {EOL_ATTRS}")
 }
 
@@ -622,7 +622,7 @@ pub(crate) fn windows_shell_path(path: &str) -> String {
     } else {
         path.strip_prefix(VERBATIM).unwrap_or(path).to_owned()
     };
-    plain.replace('\\', "/")
+    gob_path::slash_text(&plain)
 }
 
 /// The executable path as written into a driver command: Windows paths are made `sh`-safe, others are untouched.

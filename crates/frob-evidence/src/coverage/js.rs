@@ -201,8 +201,10 @@ fn launcher(
 
 /// The lcov file a JavaScript runner wrote, with records for dependencies dropped.
 fn read_lcov(plan: &CoveragePlan) -> Result<String, CoverageError> {
-    let text = std::fs::read_to_string(&plan.report)
-        .map_err(|_| CoverageError::NoReport(gob_path::Shown::of(&plan.report).to_string()))?;
+    let text = gob_fs::read_regular_capped(&plan.report, crate::provider::MAX_REPORT_BYTES)
+        .ok()
+        .flatten()
+        .ok_or_else(|| CoverageError::NoReport(gob_path::Shown::of(&plan.report).to_string()))?;
     let kept = drop_dependencies(&text);
     if kept.trim().is_empty() {
         return Err(CoverageError::Unparseable(
@@ -219,8 +221,8 @@ fn drop_dependencies(text: &str) -> String {
     let mut skip = false;
     for line in text.lines() {
         if let Some(sf) = line.trim().strip_prefix("SF:") {
-            skip =
-                sf.replace('\\', "/").contains("/node_modules/") || sf.starts_with("node_modules/");
+            skip = gob_path::slash_text(sf).contains("/node_modules/")
+                || sf.starts_with("node_modules/");
         }
         record.push_str(line);
         record.push('\n');

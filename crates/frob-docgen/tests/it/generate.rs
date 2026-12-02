@@ -62,10 +62,7 @@ fn tree(root: &Path) -> Vec<(String, String)> {
             if path.is_dir() {
                 stack.push(path);
             } else {
-                let rel =
-                    gob_path::Shown::with_home(path.strip_prefix(root).expect("under root"), None)
-                        .to_string()
-                        .replace('\\', "/");
+                let rel = gob_path::forward_slashes(path.strip_prefix(root).expect("under root"));
                 out.push((rel, read_text(&path)));
             }
         }

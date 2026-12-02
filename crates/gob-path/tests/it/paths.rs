@@ -134,6 +134,12 @@ fn forward_slashes_turns_backslashes_into_slashes() {
     );
 }
 
+// frob:tests crates/gob-path/src/shown.rs::slash_text
+#[test]
+fn slash_text_turns_backslashes_into_slashes() {
+    assert_eq!(gob_path::slash_text("a\\b/c"), "a/b/c".to_owned());
+}
+
 // frob:tests crates/gob-path/src/style.rs::validate_component
 #[test]
 fn validate_component_refuses_platform_hostile_names() {

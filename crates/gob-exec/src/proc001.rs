@@ -203,7 +203,8 @@ mod tests {
     // frob:tests crates/gob-exec/src/proc001.rs::scan
     #[test]
     fn scan_fires_outside_spawner_crates() {
-        let dir = std::env::temp_dir().join(format!("proc001-{}", std::process::id()));
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().to_path_buf();
         for krate in ["gob-exec", "gob-git", "other"] {
             let src = dir.join("crates").join(krate).join("src");
             std::fs::create_dir_all(&src).unwrap();
@@ -212,7 +213,6 @@ mod tests {
         let spawners = ["gob-exec".to_owned(), "gob-git".to_owned()];
         let hits = scan(&dir, &spawners);
         let none = scan(&dir, &[]);
-        std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(hits.len(), 1);
         assert!(hits[0].path.ends_with("other/src/lib.rs"));
         assert_eq!((hits[0].line, hits[0].col), (1, 5));
