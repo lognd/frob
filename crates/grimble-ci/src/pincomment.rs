@@ -8,7 +8,7 @@
 
 // frob:ticket 01M5F010QB00AR00D4HYVYYPWH
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use gob_rules::Severity;
 
@@ -33,6 +33,20 @@ pub(crate) struct Pin {
     comment: Option<String>,
     /// The byte range of the line.
     range: (usize, usize),
+    /// How many earlier lines of the same file pin the same `action@sha`; keeps anchors distinct.
+    nth: usize,
+}
+
+impl Pin {
+    /// The anchor of a finding of `kind` at this pin; the first line of an `action@sha` keeps the bare form.
+    fn anchor(&self, kind: &str) -> String {
+        let base = format!("{}:{}@{}:{kind}", self.path, self.action, self.sha);
+        if self.nth == 0 {
+            base
+        } else {
+            format!("{base}:{}", self.nth)
+        }
+    }
 }
 
 /// The version word of a comment: the first word that starts (after an optional `v`) with a digit.
@@ -61,7 +75,8 @@ fn split_uses_line(line: &str) -> Option<(&str, Option<&str>)> {
 /// Every SHA-pinned external `uses:` line of `wf` that the parsed tree also holds.
 fn pins_of(wf: &Workflow<'_>) -> Vec<Pin> {
     let jobs = wf.jobs();
-    let held: Vec<&str> = all_uses(&jobs).into_iter().map(|(_, u)| u.trim()).collect();
+    let held: HashSet<&str> = all_uses(&jobs).into_iter().map(|(_, u)| u.trim()).collect();
+    let mut seen: HashMap<(String, String), usize> = HashMap::new();
     let mut found = Vec::new();
     let mut offset = 0;
     for line in wf.text.split_inclusive('\n') {
@@ -76,16 +91,22 @@ fn pins_of(wf: &Workflow<'_>) -> Vec<Pin> {
         if is_local(value)
             || value.starts_with("docker://")
             || !is_sha(sha)
-            || !held.contains(&value)
+            || !held.contains(value)
         {
             continue;
         }
+        let action = action.trim().to_ascii_lowercase();
+        let sha = sha.to_ascii_lowercase();
+        let count = seen.entry((action.clone(), sha.clone())).or_insert(0);
+        let nth = *count;
+        *count += 1;
         found.push(Pin {
             path: wf.path.to_owned(),
-            action: action.trim().to_ascii_lowercase(),
-            sha: sha.to_ascii_lowercase(),
+            action,
+            sha,
             comment: comment.map(str::to_owned),
             range,
+            nth,
         });
     }
     found
@@ -109,7 +130,7 @@ fn unversioned(pin: &Pin) -> Option<Verdict> {
         Severity::Error,
         (&pin.path, pin.range),
         message,
-        format!("{}:{}@{}:pin-comment", pin.path, pin.action, pin.sha),
+        pin.anchor("pin-comment"),
     ))
 }
 
@@ -146,7 +167,7 @@ fn conflicts(pins: &[Pin]) -> Vec<Verdict> {
             Severity::Error,
             (&pin.path, pin.range),
             message,
-            format!("{}:{}@{}:pin-conflict", pin.path, pin.action, pin.sha),
+            pin.anchor("pin-conflict"),
         ));
     }
     out

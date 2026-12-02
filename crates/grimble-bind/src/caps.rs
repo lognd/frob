@@ -1002,9 +1002,7 @@ fn structural_rows<'a>(packs: &'a BTreeMap<String, PackPin>, lang: &str) -> Vec<
 
 /// The 1-based line holding byte `offset` of `src`.
 fn line_of(src: &str, offset: usize) -> u32 {
-    let end = offset.min(src.len());
-    let lines = src.as_bytes()[..end].split(|&b| b == b'\n').count();
-    u32::try_from(lines).unwrap_or(u32::MAX)
+    u32::try_from(gob_text::line_of(src, offset)).unwrap_or(u32::MAX)
 }
 
 /// Pack `import`, `attribute` and `pattern` detector rows (ticket 01M5XNNJHXH8FFQ9JHJP21FHB9): run

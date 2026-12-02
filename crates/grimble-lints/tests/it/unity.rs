@@ -162,3 +162,16 @@ fn unity_other_languages_yield_nothing() {
             .is_empty()
     );
 }
+
+// frob:tests crates/grimble-lints/src/unity.rs::scan
+#[test]
+fn unity_release_found_through_a_helper_chain_and_many_methods() {
+    let methods: Vec<String> = (0..300)
+        .map(|n| format!("void F{n}() {{ F{}(); }}", n + 1))
+        .collect();
+    let filler = methods.join(" ");
+    let body = format!(
+        "void OnEnable() {{ Health.Changed += Hit; }} void OnDisable() {{ Undo(); }} void Undo() {{ Health.Changed -= Hit; }} void Hit() {{}} {filler}"
+    );
+    assert!(sites(&body).is_empty());
+}

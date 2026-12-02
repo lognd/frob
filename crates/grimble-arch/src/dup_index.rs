@@ -78,18 +78,23 @@ impl DupIndex {
     pub(crate) fn open(dir: &Path) -> Result<Self, IndexError> {
         let manifest = dir.join(MANIFEST_FILE);
         if dir.exists() {
-            return match std::fs::read_to_string(&manifest) {
-                Ok(text) if text == MANIFEST => {
+            // The manifest is a few bytes: anything much longer is not ours, and is not read whole.
+            return match gob_fs::read_regular_capped(&manifest, 4 * MANIFEST.len() as u64) {
+                Ok(Some(text)) if text == MANIFEST => {
                     prune(dir, MAX_STORE_BYTES);
                     Ok(Self {
                         dir: dir.to_owned(),
                     })
                 }
-                Ok(_) => Err(IndexError::Corrupt(
+                Ok(Some(_)) => Err(IndexError::Corrupt(
                     dir.to_owned(),
                     "foreign manifest".into(),
                 )),
-                Err(_) => Err(IndexError::Missing(dir.to_owned())),
+                Err(e) if e.kind() == std::io::ErrorKind::InvalidInput => Err(IndexError::Corrupt(
+                    dir.to_owned(),
+                    "foreign manifest".into(),
+                )),
+                Ok(None) | Err(_) => Err(IndexError::Missing(dir.to_owned())),
             };
         }
         tracing::info!(dir = %gob_path::Shown::of(dir), "building the DUP clone index");
@@ -267,6 +272,23 @@ mod tests {
             .unwrap();
         std::fs::remove_file(dir.join(MANIFEST_FILE)).unwrap();
         assert!(matches!(DupIndex::open(&dir), Err(IndexError::Missing(_))));
+    }
+
+    // frob:tests crates/grimble-arch/src/dup_index.rs::DupIndex.open
+    #[test]
+    fn an_oversized_or_foreign_manifest_fails_closed_without_a_whole_read() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("ix");
+        DupIndex::open(&dir).unwrap();
+        std::fs::write(dir.join(MANIFEST_FILE), vec![b'x'; 1 << 20]).unwrap();
+        assert!(matches!(DupIndex::open(&dir), Err(IndexError::Corrupt(..))));
+        std::fs::write(
+            dir.join(MANIFEST_FILE),
+            "other 9
+",
+        )
+        .unwrap();
+        assert!(matches!(DupIndex::open(&dir), Err(IndexError::Corrupt(..))));
     }
 
     // frob:tests crates/grimble-arch/src/dup_index.rs::DupIndex.windows

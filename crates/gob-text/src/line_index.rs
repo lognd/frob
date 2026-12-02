@@ -124,10 +124,38 @@ impl LineIndex {
     }
 }
 
+/// The 1-based line holding byte `offset` of `text`; an offset past the end counts as the end.
+///
+/// One pass over the text, with no index built: for a single lookup. Many lookups into one text
+/// belong to a [`LineIndex`].
+///
+/// ```
+/// assert_eq!(gob_text::line_of("a\nb\nc", 3), 2);
+/// assert_eq!(gob_text::line_of("a\nb", 99), 2);
+/// ```
+#[must_use]
+pub fn line_of(text: &str, offset: usize) -> usize {
+    let end = offset.min(text.len());
+    // Split on the newline byte: counts lines without requiring `end` on a character boundary.
+    text.as_bytes()[..end].split(|b| *b == b'\n').count()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use proptest::prelude::*;
+
+    // frob:tests crates/gob-text/src/line_index.rs::line_of
+    #[test]
+    fn line_of_counts_newlines_and_clamps_the_offset() {
+        assert_eq!(line_of("", 0), 1);
+        assert_eq!(line_of("a\nb\nc", 0), 1);
+        assert_eq!(line_of("a\nb\nc", 2), 2);
+        assert_eq!(line_of("a\nb\nc", 4), 3);
+        assert_eq!(line_of("a\nb", usize::MAX), 2);
+        // An offset inside a multibyte character does not panic.
+        assert_eq!(line_of("\u{e9}\nx", 1), 1);
+    }
 
     #[test]
     fn crlf_and_trailing_newline() {

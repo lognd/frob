@@ -1,6 +1,6 @@
 //! Releases found in teardown roots, and the pairing of each acquire with one (PAIR001, Unity vocabulary).
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use tree_sitter::Node;
 
@@ -44,6 +44,11 @@ pub(super) fn releases(methods: &[(String, Node<'_>)], src: &str) -> Vec<Release
     let mut out = Vec::new();
     let mut visited: HashSet<String> = HashSet::new();
     let mut work: Vec<(Node<'_>, bool)> = Vec::new();
+    // First method of each name, built once so a call is resolved without scanning every method.
+    let mut by_name: HashMap<&str, Node<'_>> = HashMap::new();
+    for (name, m) in methods {
+        by_name.entry(name.as_str()).or_insert(*m);
+    }
     for (name, m) in methods {
         if TEARDOWN_ROOTS.contains(&name.as_str()) {
             visited.insert(name.clone());
@@ -59,7 +64,7 @@ pub(super) fn releases(methods: &[(String, Node<'_>)], src: &str) -> Vec<Release
             collect_release(n, cond, src, &mut out);
             if n.kind() == "invocation_expression"
                 && let Some(callee) = local_callee(n, src)
-                && let Some((_, m)) = methods.iter().find(|(name, _)| *name == callee)
+                && let Some(m) = by_name.get(callee.as_str())
                 && visited.insert(callee)
             {
                 work.push((*m, cond));

@@ -962,3 +962,39 @@ fn ci017_judges_pin_comments_and_cross_workflow_conflicts() {
     assert_eq!(pair("v1", &a, "v1", &b), 1, "one version, two commits");
     assert_eq!(pair("v1", &a, "v2", &b), 0);
 }
+
+#[test]
+fn ci017_gives_each_uncommented_pin_of_one_action_its_own_anchor() {
+    // frob:tests crates/grimble-ci/src/lib.rs::analyze
+    let sha = "a".repeat(40);
+    let step = format!("      - uses: x/y@{sha}\n");
+    let text = format!(
+        "name: ci\non: push\npermissions:\n  contents: read\njobs:\n  c:\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    steps:\n{}",
+        step.repeat(3)
+    );
+    let repo = [(".github/workflows/a.yml", text.as_str())];
+    let report = run(&repo, &CiConfig::default());
+    let mut anchors: Vec<&str> = report
+        .findings
+        .iter()
+        .filter(|f| f.rule == "CI017")
+        .map(|f| f.anchor.as_str())
+        .collect();
+    assert_eq!(anchors.len(), 3);
+    anchors.sort_unstable();
+    anchors.dedup();
+    assert_eq!(anchors.len(), 3, "one anchor per line: {anchors:?}");
+}
+
+#[test]
+fn ci017_scans_a_workflow_with_thousands_of_pins_in_one_pass() {
+    // frob:tests crates/grimble-ci/src/lib.rs::analyze
+    let step = |n: usize| format!("      - uses: x/y{n}@{} # v1\n", "a".repeat(40));
+    let body: String = (0..4000).map(step).collect();
+    let text = format!(
+        "name: ci\non: push\npermissions:\n  contents: read\njobs:\n  c:\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    steps:\n{body}"
+    );
+    let repo = [(".github/workflows/a.yml", text.as_str())];
+    let report = run(&repo, &CiConfig::default());
+    assert!(report.findings.iter().all(|f| f.rule != "CI017"));
+}

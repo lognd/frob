@@ -107,9 +107,8 @@ fn ignore_state_dir(path: &Path, existing: String, due: bool) -> Result<(), CliE
 /// Ensure `.grimble/` is ignored; returns whether the file changed.
 fn ensure_gitignore(root: &Path) -> Result<Step, CliError> {
     let path = root.join(".gitignore");
-    let existing = match std::fs::read_to_string(&path) {
-        Ok(t) => t,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+    let existing = match gob_fs::read_regular_capped(&path, gob_fs::MAX_CONFIG_BYTES) {
+        Ok(t) => t.unwrap_or_default(),
         Err(e) => return Err(internal("read", &path, &e)),
     };
     let present = existing.lines().any(|l| IGNORE_FORMS.contains(&l.trim()));

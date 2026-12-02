@@ -6,6 +6,7 @@
 
 // frob:ticket 01M4D95N49XQ50SFQNHS82E1JG
 
+use gob_text::line_of;
 use tracing::debug;
 
 /// The project config file kinds `TYPING001` understands.
@@ -119,10 +120,6 @@ const TSCONFIG_MSG: &str =
     "tsconfig does not enable strict type checking; set compilerOptions.strict to true";
 const CSPROJ_MSG: &str = "csproj does not enable nullable reference types; set <Nullable>enable</Nullable> in a PropertyGroup";
 const CSPROJ_FIX: &str = "<Nullable>enable</Nullable>";
-
-fn line_of(text: &str, offset: usize) -> usize {
-    text[..offset].bytes().filter(|b| *b == b'\n').count() + 1
-}
 
 /// Blank out `//` and `/* */` comments (keeping newlines) so key search ignores them.
 fn strip_json_comments(text: &str) -> String {

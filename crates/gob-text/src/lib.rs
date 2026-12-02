@@ -34,7 +34,7 @@ mod source;
 
 pub use citation::{Citation, Headings, Locator, scan_line, scan_markdown};
 pub use file::{FileId, FileInterner, Span};
-pub use line_index::{LineCol, LineIndex};
+pub use line_index::{LineCol, LineIndex, line_of};
 pub use size::{TextRange, TextSize, TextTooLarge};
 pub use snippet::{Snippet, render_snippet};
 pub use source::SourceText;

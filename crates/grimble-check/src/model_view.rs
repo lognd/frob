@@ -120,8 +120,7 @@ pub struct ModelView {
 
 /// 1-based line of byte `offset` in `text`.
 fn line_of(text: &str, offset: usize) -> u32 {
-    let n = text.bytes().take(offset).filter(|b| *b == b'\n').count();
-    u32::try_from(n + 1).unwrap_or(u32::MAX)
+    u32::try_from(gob_text::line_of(text, offset)).unwrap_or(u32::MAX)
 }
 
 fn str_of(v: &Spanned<Value>) -> Option<String> {

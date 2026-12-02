@@ -21,6 +21,7 @@ use std::fmt::Write as _;
 use std::io::{BufRead, Write as IoWrite};
 use std::path::Path;
 
+use gob_text::line_of;
 use grimble_model::ast::EntityKind;
 
 use crate::model::Model;
@@ -101,11 +102,6 @@ fn split_anchor(anchor: &str) -> (String, String) {
         Some((node, atom)) => (node.to_owned(), atom.to_owned()),
         None => (rest.to_owned(), String::new()),
     }
-}
-
-/// 1-based line of byte `at` in `text`.
-fn line_of(text: &str, at: usize) -> usize {
-    text[..at].bytes().filter(|b| *b == b'\n').count() + 1
 }
 
 /// Widen `range` to its whole lines when only whitespace shares them, so no blank line is left.
