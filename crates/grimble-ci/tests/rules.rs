@@ -986,14 +986,34 @@ fn ci017_gives_each_uncommented_pin_of_one_action_its_own_anchor() {
     assert_eq!(anchors.len(), 3, "one anchor per line: {anchors:?}");
 }
 
+/// A workflow of `n` distinct SHA-pinned steps, each commented `# v1`.
+fn workflow_with_pins(n: usize) -> String {
+    let step = |i: usize| {
+        format!(
+            "      - uses: x/y{i}@{} # v1
+",
+            "a".repeat(40)
+        )
+    };
+    let body: String = (0..n).map(step).collect();
+    format!(
+        "name: ci
+on: push
+permissions:
+  contents: read
+jobs:
+  c:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+{body}"
+    )
+}
+
 #[test]
-fn ci017_scans_a_workflow_with_thousands_of_pins_in_one_pass() {
+fn ci017_accepts_a_workflow_with_thousands_of_pins() {
     // frob:tests crates/grimble-ci/src/lib.rs::analyze
-    let step = |n: usize| format!("      - uses: x/y{n}@{} # v1\n", "a".repeat(40));
-    let body: String = (0..4000).map(step).collect();
-    let text = format!(
-        "name: ci\non: push\npermissions:\n  contents: read\njobs:\n  c:\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    steps:\n{body}"
-    );
+    let text = workflow_with_pins(4000);
     let repo = [(".github/workflows/a.yml", text.as_str())];
     let report = run(&repo, &CiConfig::default());
     assert!(report.findings.iter().all(|f| f.rule != "CI017"));

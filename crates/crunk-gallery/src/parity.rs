@@ -158,13 +158,24 @@ pub fn parse_solver(json: &str) -> Result<SolverBoxes, String> {
 /// Compare solver and browser boxes; differences within `tolerance_px` (inclusive) pass.
 #[must_use]
 pub fn compare(solver: &SolverBoxes, browser: &BrowserBoxes, tolerance_px: f64) -> ParityReport {
+    let mut mismatches = solver_side_mismatches(solver, browser, tolerance_px);
+    mismatches.extend(browser_only_mismatches(solver, browser));
+    log_outcome(&mismatches, solver.nodes.len(), tolerance_px);
+    ParityReport { mismatches }
+}
+
+/// Every solver node missing from, hidden in, or measured differently by the browser.
+fn solver_side_mismatches(
+    solver: &SolverBoxes,
+    browser: &BrowserBoxes,
+    tolerance_px: f64,
+) -> Vec<Mismatch> {
     let mut mismatches = Vec::new();
     // The first node of an id wins on both sides, as a linear search would pick.
     let mut by_browser: HashMap<&str, &BrowserNode> = HashMap::new();
     for b in &browser.nodes {
         by_browser.entry(b.id.as_str()).or_insert(b);
     }
-    let solver_ids: HashSet<&str> = solver.nodes.iter().map(|s| s.id.as_str()).collect();
     for s in &solver.nodes {
         let Some(b) = by_browser.get(s.id.as_str()).copied() else {
             mismatches.push(Mismatch::MissingInBrowser { id: s.id.clone() });
@@ -193,21 +204,28 @@ pub fn compare(solver: &SolverBoxes, browser: &BrowserBoxes, tolerance_px: f64) 
             }
         }
     }
-    for b in browser.nodes.iter().filter(|b| !b.hidden) {
-        if !solver_ids.contains(b.id.as_str()) {
-            mismatches.push(Mismatch::MissingInSolver { id: b.id.clone() });
-        }
-    }
+    mismatches
+}
+
+/// Every visible browser node the solver has no box for.
+fn browser_only_mismatches(solver: &SolverBoxes, browser: &BrowserBoxes) -> Vec<Mismatch> {
+    let solver_ids: HashSet<&str> = solver.nodes.iter().map(|s| s.id.as_str()).collect();
+    browser
+        .nodes
+        .iter()
+        .filter(|b| !b.hidden && !solver_ids.contains(b.id.as_str()))
+        .map(|b| Mismatch::MissingInSolver { id: b.id.clone() })
+        .collect()
+}
+
+/// Log whether the two sides agreed.
+fn log_outcome(mismatches: &[Mismatch], nodes: usize, tolerance_px: f64) {
     if mismatches.is_empty() {
-        info!(
-            nodes = solver.nodes.len(),
-            tolerance_px, "solver and browser agree"
-        );
+        info!(nodes, tolerance_px, "solver and browser agree");
     } else {
         warn!(
             count = mismatches.len(),
             tolerance_px, "solver and browser disagree"
         );
     }
-    ParityReport { mismatches }
 }
