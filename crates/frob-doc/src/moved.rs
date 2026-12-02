@@ -14,6 +14,8 @@
 
 // frob:ticket 01M4H0WXVXJ18DX9SVX6EHT0AD
 
+use std::collections::HashSet;
+
 use gob_text::{Locator, scan_line};
 
 /// The relocation map, relative to the repository root.
@@ -135,6 +137,10 @@ pub enum Resolved<'a> {
 #[derive(Debug, Clone, Default)]
 pub struct MovedMap {
     rows: Vec<Row>,
+    /// The file names of the rows' old places, for the cheap "could this text mention one" test.
+    names: HashSet<Vec<u8>>,
+    /// The distinct lengths of `names`.
+    name_lens: Vec<usize>,
 }
 
 /// True when two files are the same; `exact` compares whole paths, otherwise a path suffix matches too.
@@ -145,6 +151,43 @@ fn same_file(a: &str, b: &str, exact: bool) -> bool {
 }
 
 impl MovedMap {
+    fn from_rows(rows: Vec<Row>) -> Self {
+        let names: HashSet<Vec<u8>> = rows
+            .iter()
+            .map(|r| {
+                let file = r.from.file.as_str();
+                file.rsplit_once('/')
+                    .map_or(file, |(_, name)| name)
+                    .as_bytes()
+                    .to_vec()
+            })
+            .collect();
+        let mut name_lens: Vec<usize> = names.iter().map(Vec::len).collect();
+        name_lens.sort_unstable();
+        name_lens.dedup();
+        Self {
+            rows,
+            names,
+            name_lens,
+        }
+    }
+
+    /// False when `text` cannot mention any old place of the map, so rewriting it is a no-op.
+    ///
+    /// Every row's old place ends in a `.md` file name, and a reference to that place (a link, a
+    /// directive token or a citation, however it is spelled or prefixed) contains that name; so a
+    /// text without any of the names holds nothing to rewrite.
+    #[must_use]
+    pub fn may_mention(&self, text: &str) -> bool {
+        let bytes = text.as_bytes();
+        text.match_indices(".md").any(|(i, _)| {
+            let end = i + 3;
+            self.name_lens
+                .iter()
+                .any(|&l| end >= l && self.names.contains(&bytes[end - l..end]))
+        })
+    }
+
     /// Parse the text of `docs/MOVED.toml`.
     ///
     /// # Errors
@@ -155,7 +198,7 @@ impl MovedMap {
             .map_err(|e: gob_config::toml::de::Error| MovedError::Toml(e.to_string()))?;
         let mut rows = Vec::new();
         let Some(moved) = table.get("moved").and_then(|v| v.as_table()) else {
-            return Ok(Self { rows });
+            return Ok(Self::from_rows(rows));
         };
         for (key, value) in moved {
             let value = value.as_str().ok_or_else(|| MovedError::BadValue {
@@ -185,7 +228,7 @@ impl MovedMap {
             });
         }
         tracing::debug!(rows = rows.len(), "MOVED.toml parsed");
-        Ok(Self { rows })
+        Ok(Self::from_rows(rows))
     }
 
     /// Read `docs/MOVED.toml` under `root`; absent or malformed means an empty map (the remap and DOC006 report those).
@@ -377,5 +420,15 @@ mod tests {
         assert!(h.contains("docs/d.md"), "{h}");
         assert!(m.hint("docs/gone.md", None).unwrap().contains("removed"));
         assert!(m.hint("docs/zzz.md", None).is_none());
+    }
+
+    // frob:tests crates/frob-doc/src/moved.rs::MovedMap.may_mention
+    #[test]
+    fn may_mention_needs_an_old_file_name() {
+        let m = MovedMap::parse(MAP).unwrap();
+        assert!(m.may_mention("see [a](../docs/a.md#x)"));
+        assert!(m.may_mention("cite old.md section 3"));
+        assert!(!m.may_mention("see other.md and a.txt and .md"));
+        assert!(!MovedMap::default().may_mention("docs/a.md"));
     }
 }

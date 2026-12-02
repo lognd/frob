@@ -1,6 +1,5 @@
 //! DOC001 (undocumented public items) and DOC002 (broken markdown links).
 
-use gob_path::Shown;
 use std::collections::{HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 
@@ -219,9 +218,7 @@ fn check_link(
     } else {
         return Some(format!("link target `{target}` leaves the repository"));
     };
-    let rel = Shown::with_home(&resolved, None)
-        .to_string()
-        .replace('\\', "/");
+    let rel = gob_path::forward_slashes(&resolved);
     if !target.is_empty() && !root.join(&resolved).exists() {
         return Some(with_moved(
             format!("link target `{target}` does not exist"),

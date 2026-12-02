@@ -109,7 +109,7 @@ pub fn plan(
         out.push(Planned {
             expected: em.render(item, &rel, &bytes),
             executable: is_executable(&path),
-            dest: crate::pathtext::text(&rel).replace('\\', "/"),
+            dest: gob_path::forward_slashes(&rel),
             item: item.clone(),
         });
     }

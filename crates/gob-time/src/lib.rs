@@ -9,12 +9,14 @@
 //!
 //! Workspace `clippy.toml` forbids the wall-clock and local-zone reads everywhere else.
 
+mod backoff;
 mod clock;
 mod day;
 mod shown;
 mod stamp;
 mod wall;
 
+pub use backoff::{ceiling as backoff_ceiling, equal_jitter, full_jitter};
 pub use clock::{Clock, FixedClock, SystemClock};
 pub use day::Day;
 pub use shown::Shown;

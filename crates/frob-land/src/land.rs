@@ -1736,19 +1736,8 @@ impl Publish<'_> {
 
 /// A full-jitter backoff for `attempt`: uniform in zero to the doubling ceiling (clock entropy, no rng dependency).
 pub(crate) fn jitter(policy: &RetryPolicy, attempt: u32, salt: &str) -> Duration {
-    let ceiling = policy
-        .backoff_base
-        .saturating_mul(1_u32 << attempt.min(16))
-        .min(policy.backoff_max);
-    let nanos = gob_time::SystemClock::entropy_nanos();
-    let mut h = blake3::Hasher::new();
-    h.update(&nanos.to_le_bytes());
-    h.update(&attempt.to_le_bytes());
-    h.update(salt.as_bytes());
-    let bytes = h.finalize();
-    let draw = u64::from_le_bytes(bytes.as_bytes()[..8].try_into().expect("8 bytes"));
-    let ceil_nanos = u64::try_from(ceiling.as_nanos()).unwrap_or(u64::MAX).max(1);
-    Duration::from_nanos(draw % ceil_nanos)
+    let ceiling = gob_time::backoff_ceiling(policy.backoff_base, policy.backoff_max, attempt);
+    gob_time::full_jitter(ceiling, attempt, salt)
 }
 
 /// The full ref name of the base branch: resolved by full name, never by a DWIM short name that a concurrent ref change can make ambiguous or stale.

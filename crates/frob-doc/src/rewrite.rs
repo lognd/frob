@@ -220,7 +220,7 @@ fn citation_edits(
 /// # Errors
 /// [`MovedError::Cycle`] when a reference's rows never settle.
 pub fn remap_text(path: &str, text: &str, map: &MovedMap) -> Result<Option<String>, MovedError> {
-    if is_generated(text) {
+    if !map.may_mention(text) || is_generated(text) {
         return Ok(None);
     }
     let Some(lang) = Language::detect(path) else {

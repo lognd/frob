@@ -2907,6 +2907,7 @@ dependencies = [
  "gob-exec",
  "gob-fs",
  "gob-path",
+ "gob-time",
  "gob-walk",
  "tempfile",
  "thiserror",

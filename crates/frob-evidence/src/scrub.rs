@@ -98,7 +98,7 @@ impl PathScrub {
             scrub.add_text(&parent.join(&dir), &dir);
             for w in siblings.iter().filter(|w| w.starts_with(&parent)) {
                 if let Ok(rel) = w.strip_prefix(&parent) {
-                    scrub.add_text(w, &crate::pathtext::text(rel).replace('\\', "/"));
+                    scrub.add_text(w, &gob_path::forward_slashes(rel));
                 }
             }
         }

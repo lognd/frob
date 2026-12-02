@@ -184,9 +184,7 @@ fn rel_path(root: &Path, path: &Path) -> String {
         |_| {
             let rel = path.strip_prefix(root).unwrap_or(path);
             // Keep the `/` contract on Windows too: role and ledger matching split on `/` only.
-            gob_path::Shown::with_home(rel, None)
-                .to_string()
-                .replace('\\', "/")
+            gob_path::forward_slashes(rel)
         },
         |r| r.as_str().to_owned(),
     )

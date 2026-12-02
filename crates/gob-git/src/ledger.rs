@@ -1,6 +1,5 @@
 //! The ledger write primitive: commit a set of paths onto a ref by compare-and-swap.
 
-use std::hash::{BuildHasher, Hasher};
 use std::path::Path;
 use std::time::Duration;
 
@@ -39,14 +38,8 @@ fn index_lock_wait(cas_retries: u32) -> Duration {
 
 /// Sleep time for the `retries`-th lost compare-and-swap: full jitter in `[0, min(cap, base * 2^(n-1))]`.
 fn backoff_delay(retries: u32) -> Duration {
-    let window = BACKOFF_BASE
-        .saturating_mul(1u32 << retries.saturating_sub(1).min(16))
-        .min(BACKOFF_CAP);
-    // RandomState is seeded per process from the OS, which de-synchronises racing writers.
-    let mut h = std::collections::hash_map::RandomState::new().build_hasher();
-    h.write_u32(retries);
-    let nanos = u64::try_from(window.as_nanos()).unwrap_or(u64::MAX).max(1);
-    Duration::from_nanos(h.finish() % nanos)
+    let window = gob_time::backoff_ceiling(BACKOFF_BASE, BACKOFF_CAP, retries.saturating_sub(1));
+    gob_time::full_jitter(window, retries, "cas")
 }
 
 /// Tuning for [`Repo::commit_paths`].

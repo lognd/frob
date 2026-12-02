@@ -225,7 +225,7 @@ pub fn nextest_groups(root: &Path, selected: &[TestTarget]) -> Vec<(String, Vec<
         let file = t.symref.split("::").next().unwrap_or_default();
         let dir = packages
             .cargo_root(file)
-            .map(|d| Shown::with_home(&d, None).to_string().replace('\\', "/"))
+            .map(|d| gob_path::forward_slashes(&d))
             .unwrap_or_default();
         by_dir.entry(dir).or_default().push(t.clone());
     }

@@ -72,11 +72,12 @@ fn git_with_backoff(
         if run.ok() || !is_lock_collision(&run.text) {
             return Ok(run);
         }
-        let ceiling = base.saturating_mul(1_u32 << attempt.min(16)).min(max);
-        // Half the ceiling fixed, half jittered by clock entropy, so racing processes spread out.
-        let jitter_ns = (ceiling.as_nanos() / 2).max(1);
-        let spread = u64::try_from(gob_time::SystemClock::entropy_nanos() % jitter_ns).unwrap_or(0);
-        let pause = ceiling / 2 + Duration::from_nanos(spread);
+        // Half the ceiling fixed, half jittered, so racing processes spread out.
+        let pause = gob_time::equal_jitter(
+            gob_time::backoff_ceiling(base, max, attempt),
+            attempt,
+            "git-lock",
+        );
         tracing::warn!(attempt, ?pause, args = %args.join(" "), "git lock held by another process; backing off");
         pause_for(pause);
         run = spawn(repo, cwd, Program::Git, args)?;
