@@ -31,7 +31,7 @@ calls recorded in the parity corpus (`tests/crunk-parity`, see its `PROVENANCE`)
 | `crunk check --contrast` | `crunk check --only CONTRAST` | Contrast is the CONTRAST rule family, judged per declared mode. |
 | `crunk check --config PATH` | `crunk --cwd DIR check` | There is no config-path flag; `crunk.toml` is found at or above the working directory, and `--cwd` changes it. |
 | `crunk tokens` | `crunk tokens` | Writes the generated token files. |
-| `crunk tokens --format css` | `crunk tokens --target css` | `--format` is the global output format of every goblin binary. `--target` takes css, json or tailwind. |
+| `crunk tokens --format css` | `crunk tokens --target css` | `--format` is the global output format of every goblin binary. `--target` takes css, tailwind, json, uss, csharp, dtcg or figma-variables. |
 | `crunk tokens --check` | `crunk tokens --check` | Unchanged: exits 1 naming each missing or drifted file, never writes. |
 | `crunk init` | `crunk init [--preset default\|mono] [--force]` | Scaffolds `crunk.toml`, the `[org] buckets` directories, a starter `base/reset.css` and the token files. |
 | `crunk query find\|component\|dupes\|unused\|uses\|color\|violations` | the same `crunk query KIND [ARG]` | Output is the gob envelope; the Python `version` field is dropped. |
