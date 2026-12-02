@@ -59,6 +59,7 @@ pub mod product_rules;
 pub mod report_cache;
 pub mod rules;
 pub mod sibling;
+mod sources;
 pub mod summary;
 pub mod testq_pass;
 mod union_find;

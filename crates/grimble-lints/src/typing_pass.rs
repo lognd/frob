@@ -65,7 +65,9 @@ pub fn analyze(files: &[PathFile<'_>]) -> TypingReport {
         let sites = match scanned {
             Ok(sites) => sites,
             Err(err) => {
-                tracing::debug!(file = f.path, %err, "typing scan skipped an unparsable file");
+                report
+                    .findings
+                    .push(crate::pass::unparsable_file(TYPING004, f.path, &err));
                 continue;
             }
         };

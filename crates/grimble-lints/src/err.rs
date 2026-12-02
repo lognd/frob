@@ -15,7 +15,7 @@ use std::collections::BTreeMap;
 
 use gob_ir::{Location, NodeId, Operator, Term, Universal};
 use gob_languages::Language;
-use gob_symbols::model_of_source_at;
+use gob_symbols::model_of_source_checked;
 use gob_text::TextRange;
 
 /// Which swallowed-error shape a site is.
@@ -112,7 +112,7 @@ pub fn scan(language: Language, text: &str) -> Result<Vec<Site>, ScanError> {
     let Some(path) = model_path(language) else {
         return Ok(Vec::new());
     };
-    let model = model_of_source_at(path, text).map_err(|e| ScanError::Model(e.to_string()))?;
+    let model = model_of_source_checked(path, text).map_err(|e| ScanError::Model(e.to_string()))?;
     let term = model.term();
     let mut sites = if language == Language::Rust {
         rust_sites(term, text)

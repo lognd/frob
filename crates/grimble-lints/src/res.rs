@@ -17,7 +17,7 @@ use std::collections::HashMap;
 
 use gob_ir::{Location, NodeId, Operator, Term, Universal};
 use gob_languages::Language;
-use gob_symbols::model_of_source_at;
+use gob_symbols::model_of_source_checked;
 use gob_text::{TextRange, TextSize};
 use tree_sitter::Node;
 
@@ -423,7 +423,7 @@ fn call_of(
 
 /// Every call, method call and `new` of the universal model of `text`, in term order.
 fn collect(language: Language, text: &str) -> Result<Vec<Call>, ScanError> {
-    let model = model_of_source_at(model_path(language), text)
+    let model = model_of_source_checked(model_path(language), text)
         .map_err(|e| ScanError::Model(e.to_string()))?;
     let term = model.term();
     let mut parents = HashMap::new();

@@ -109,7 +109,9 @@ pub fn analyze(files: &[PathFile<'_>], options: &Options) -> PathReport {
         let scanned = match scanned {
             Ok(r) => r,
             Err(err) => {
-                tracing::debug!(file = f.path, %err, "path scan skipped an unparsable file");
+                for rule in [PATH001, PATH002, PATH003] {
+                    report.findings.push(unparsable_file(rule, f.path, &err));
+                }
                 continue;
             }
         };
@@ -219,6 +221,23 @@ pub fn unsupported_language(rule: &'static str, path: &str, language: Language) 
         ),
         reason: Some(UnresolvedReason::Fidelity),
         anchor: format!("{path}:unresolved:{rule}"),
+    }
+}
+
+/// The Unresolved finding for a file a rule's scanner could not parse.
+///
+/// A file that does not parse gets no verdict from the rule, so it must be reported rather than
+/// silently counted as clean.
+pub fn unparsable_file(rule: &'static str, path: &str, why: &dyn std::fmt::Display) -> PathFinding {
+    tracing::warn!(rule, path, %why, "scan failed: unresolved");
+    PathFinding {
+        rule,
+        severity: Severity::Unresolved,
+        file: path.to_owned(),
+        range: (0, 0),
+        message: format!("{rule} cannot judge {path}: it could not be scanned ({why})"),
+        reason: Some(UnresolvedReason::Fidelity),
+        anchor: format!("{path}:unscannable:{rule}"),
     }
 }
 

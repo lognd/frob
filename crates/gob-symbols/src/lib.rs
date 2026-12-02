@@ -180,7 +180,9 @@ pub use scss::{ScssAdapter, is_scss_path};
 pub use shell::{ShellAdapter, is_shell_path};
 pub use types::{AnnotationWeight, FnErrorFacts, TypeFacts, TypesTrust};
 // frob:ticket 01M4MC43CFCTQ7TQCHCF0C0YRR
-pub use source_model::{model_of_source, model_of_source_at};
+pub use source_model::{
+    SourceModelError, model_of_source, model_of_source_at, model_of_source_checked,
+};
 pub use symref::{Symref, SymrefError, Target};
 pub use typescript::{
     ConstProject, Evaluated, JsxElement, JsxKind, Origin, TestItem, TestRole, TypeScriptAdapter,

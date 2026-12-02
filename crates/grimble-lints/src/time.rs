@@ -18,7 +18,7 @@ mod flow;
 
 use gob_ir::{Location, Operator, Universal};
 use gob_languages::{Language, ParseLimits, ParseResult, parse};
-use gob_symbols::model_of_source_at;
+use gob_symbols::model_of_source_checked;
 use gob_text::TextRange;
 
 use crate::syntax::Lang;
@@ -83,7 +83,7 @@ fn model_path(language: Language) -> &'static str {
 
 /// Byte ranges of every function and method unit of `text`, from the universal model.
 fn function_ranges(language: Language, text: &str) -> Result<Vec<(usize, usize)>, ScanError> {
-    let model = model_of_source_at(model_path(language), text)
+    let model = model_of_source_checked(model_path(language), text)
         .map_err(|e| ScanError::Model(e.to_string()))?;
     let term = model.term();
     let mut out = Vec::new();

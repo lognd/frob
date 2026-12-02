@@ -402,14 +402,12 @@ pub(crate) fn model_path(language: Language) -> &'static str {
 }
 
 /// Every `apply` call, method call and `new` in the universal model of `text`, in term order.
-fn universal_calls(language: Language, text: &str) -> Vec<UCall> {
-    let model = match model_of_source_at(model_path(language), text) {
-        Ok(m) => m,
-        Err(e) => {
-            tracing::warn!(error = %e, "effect: universal model not built");
-            return Vec::new();
-        }
-    };
+///
+/// A model that cannot be built is a [`ScanError::Model`], so the file is reported Unresolved
+/// rather than judged clean for want of calls.
+fn universal_calls(language: Language, text: &str) -> Result<Vec<UCall>, ScanError> {
+    let model = model_of_source_at(model_path(language), text)
+        .map_err(|e| ScanError::Model(e.to_string()))?;
     let term: &Term = model.term();
     let mut out = Vec::new();
     for id in term.ids() {
@@ -438,7 +436,7 @@ fn universal_calls(language: Language, text: &str) -> Vec<UCall> {
             end: u32::from(range.end()) as usize,
         });
     }
-    out
+    Ok(out)
 }
 
 /// The hook name (`useEffect`) a callee head spells, with any `React.` qualifier dropped.
@@ -656,7 +654,7 @@ pub fn scan(language: Language, text: &str) -> Result<Vec<Site>, ScanError> {
         ParseResult::Parsed(tree) => tree,
         ParseResult::Unresolved(u) => return Err(ScanError::Parse(u.reason.to_string())),
     };
-    let calls = universal_calls(language, text);
+    let calls = universal_calls(language, text)?;
     let root = tree.root();
     let mut sites = Vec::new();
     let mut seen = HashSet::new();

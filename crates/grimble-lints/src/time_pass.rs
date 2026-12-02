@@ -52,7 +52,11 @@ pub fn analyze(files: &[PathFile<'_>]) -> TimeReport {
         let scanned = match scanned {
             Ok(r) => r,
             Err(err) => {
-                tracing::debug!(file = f.path, %err, "time scan skipped an unparsable file");
+                for rule in [TIME001, TIME002] {
+                    report
+                        .findings
+                        .push(crate::pass::unparsable_file(rule, f.path, &err));
+                }
                 continue;
             }
         };

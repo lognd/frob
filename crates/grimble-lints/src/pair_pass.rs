@@ -107,7 +107,9 @@ pub fn analyze(files: &[PathFile<'_>]) -> PairReport {
         let sites = match scanned {
             Ok(sites) => sites,
             Err(err) => {
-                tracing::debug!(file = f.path, %err, "pair scan skipped an unparsable file");
+                report
+                    .findings
+                    .push(crate::pass::unparsable_file(PAIR001, f.path, &err));
                 continue;
             }
         };

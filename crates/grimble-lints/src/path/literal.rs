@@ -4,7 +4,7 @@
 
 use gob_ir::{Location, Operator, Universal};
 use gob_languages::Language;
-use gob_symbols::model_of_source_at;
+use gob_symbols::model_of_source_checked;
 use tree_sitter::Node;
 
 use crate::effect::model_path;
@@ -55,7 +55,8 @@ pub(super) fn host_path_literals(
     text: &str,
     allowed: &[String],
 ) -> Result<Vec<(usize, usize)>, String> {
-    let model = model_of_source_at(path_model_path(language), text).map_err(|e| e.to_string())?;
+    let model =
+        model_of_source_checked(path_model_path(language), text).map_err(|e| e.to_string())?;
     let term = model.term();
     let mut out: Vec<(usize, usize)> = Vec::new();
     for id in term.ids() {

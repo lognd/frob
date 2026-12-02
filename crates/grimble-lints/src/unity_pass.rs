@@ -50,7 +50,6 @@ fn verdict(f: &PathFile<'_>, lines: &[&str], found: &Finding) -> UnityFinding {
     let line = f.text[..range.0].bytes().filter(|b| *b == b'\n').count();
     let line_text = lines.get(line).copied().unwrap_or("");
     let (severity, reason) = match found.certainty {
-        Certainty::Certain if RULES.contains(&found.rule) => (Severity::Error, None),
         Certainty::Certain => (Severity::Error, None),
         Certainty::Unknown => (Severity::Unresolved, Some(UnresolvedReason::Fidelity)),
     };
@@ -94,7 +93,11 @@ pub fn analyze(files: &[PathFile<'_>]) -> UnityReport {
         let found = match scanned {
             Ok(found) => found,
             Err(err) => {
-                tracing::debug!(file = f.path, %err, "unity scan skipped an unparsable file");
+                for rule in RULES {
+                    report
+                        .findings
+                        .push(crate::pass::unparsable_file(rule, f.path, &err));
+                }
                 continue;
             }
         };
@@ -208,7 +211,11 @@ pub fn analyze_project(files: &[PathFile<'_>], settings: &[SettingsFile<'_>]) ->
                     push_findings(&mut report, f, &found);
                 }
                 Err(err) => {
-                    tracing::debug!(file = f.path, %err, "input scan skipped an unparsable file");
+                    report.findings.push(crate::pass::unparsable_file(
+                        unity_input::RULE,
+                        f.path,
+                        &err,
+                    ));
                 }
             }
         }
@@ -218,7 +225,11 @@ pub fn analyze_project(files: &[PathFile<'_>], settings: &[SettingsFile<'_>]) ->
                 push_findings(&mut report, f, &found);
             }
             Err(err) => {
-                tracing::debug!(file = f.path, %err, "physics scan skipped an unparsable file");
+                report.findings.push(crate::pass::unparsable_file(
+                    unity_physics::RULE,
+                    f.path,
+                    &err,
+                ));
             }
         }
     }

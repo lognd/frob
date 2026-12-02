@@ -5,7 +5,7 @@
 use gob_ir::Model;
 use gob_walk::{Digest, FileEntry, LanguageHint};
 
-use crate::adapter::FoldError;
+use crate::adapter::{FoldError, ParseStatus};
 use crate::pipeline::fold_file;
 
 /// The file extension that selects the adapter for a language tag (`rust` -> `rs`).
@@ -49,6 +49,41 @@ pub fn model_of_source(language: &str, text: &str) -> Result<Model, FoldError> {
 ///
 /// [`FoldError`] only when an adapter builds an ill-formed term (an adapter bug).
 pub fn model_of_source_at(path: &str, text: &str) -> Result<Model, FoldError> {
+    fold_at(path, text).map(|(model, _)| model)
+}
+
+/// Why [`model_of_source_checked`] gave no model.
+#[derive(Debug, thiserror::Error)]
+pub enum SourceModelError {
+    /// An adapter built an ill-formed term (an adapter bug).
+    #[error(transparent)]
+    Fold(#[from] FoldError),
+    /// No tree could be produced (too large, too deep, timed out, no grammar), so the model is
+    /// one opaque node and a rule reading it would see nothing.
+    #[error("source did not parse: {0}")]
+    Unparsed(String),
+}
+
+/// Like [`model_of_source_at`], but a source that yields no tree at all is an error.
+///
+/// Source with syntax errors still gives a model (its bad regions are `hole` nodes); only a
+/// parse that failed outright (over the size cap, nesting cap or time budget, or a grammar not
+/// built in) is [`SourceModelError::Unparsed`], so a rule can report the file Unresolved instead
+/// of finding nothing in an opaque model.
+///
+/// # Errors
+///
+/// [`SourceModelError`] when the model cannot be built or the parse failed outright.
+pub fn model_of_source_checked(path: &str, text: &str) -> Result<Model, SourceModelError> {
+    let (model, status) = fold_at(path, text)?;
+    match status {
+        ParseStatus::Failed { reason } => Err(SourceModelError::Unparsed(reason)),
+        _ => Ok(model),
+    }
+}
+
+/// Fold `text` as the file `path` into its model and parse status.
+fn fold_at(path: &str, text: &str) -> Result<(Model, ParseStatus), FoldError> {
     let entry = FileEntry {
         language: LanguageHint::from_path(path),
         digest: Digest::of(text.as_bytes()),
@@ -57,7 +92,10 @@ pub fn model_of_source_at(path: &str, text: &str) -> Result<Model, FoldError> {
     };
     tracing::debug!(path = %entry.path, bytes = text.len(), "building example model");
     let folded = fold_file(&entry, text)?;
-    Ok(Model::new(folded.term, folded.scopes))
+    Ok((
+        Model::new(folded.term, folded.scopes),
+        folded.file.parse_status,
+    ))
 }
 
 #[cfg(test)]
@@ -141,6 +179,30 @@ mod tests {
         assert!(got.contains(&"d".to_owned()), "{got:?}");
         assert!(got.contains(&"tests".to_owned()), "{got:?}");
         assert!(!got.contains(&"double".to_owned()), "{got:?}");
+    }
+
+    // frob:tests crates/gob-symbols/src/source_model.rs::model_of_source_checked
+    #[test]
+    fn checked_model_rejects_a_source_that_nests_past_the_cap() {
+        let text = format!(
+            "fn f() {{ let x = {}1{}; }}
+",
+            "(".repeat(600),
+            ")".repeat(600)
+        );
+        let err = model_of_source_checked("deep.rs", &text).expect_err("too deep");
+        assert!(matches!(err, SourceModelError::Unparsed(_)), "{err}");
+    }
+
+    // frob:tests crates/gob-symbols/src/source_model.rs::model_of_source_checked
+    #[test]
+    fn checked_model_keeps_a_source_with_syntax_errors() {
+        let model = model_of_source_checked(
+            "bad.rs", "fn f( {
+",
+        )
+        .expect("holes still model");
+        assert!(model.term().ids().count() > 0);
     }
 
     // frob:tests crates/gob-symbols/src/source_model.rs::model_of_source

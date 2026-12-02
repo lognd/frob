@@ -79,7 +79,9 @@ pub fn analyze(files: &[PathFile<'_>]) -> ResReport {
         let sites = match scanned {
             Ok(sites) => sites,
             Err(error) => {
-                tracing::debug!(file = f.path, %error, "res scan skipped an unparsable file");
+                report
+                    .findings
+                    .push(crate::pass::unparsable_file(RES001, f.path, &error));
                 continue;
             }
         };

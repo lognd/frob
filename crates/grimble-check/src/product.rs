@@ -14,7 +14,7 @@ use gob_rules::{
 use gob_text::{FileInterner, Span};
 use grimble_arch::{ArchInput, ArchReport};
 use grimble_ci::{CiConfig, CiInput, CiReport};
-use grimble_lints::pass::{PathFile, PathReport};
+use grimble_lints::pass::PathReport;
 use grimble_model::{ModelFiles, check_model, file_table};
 use grimble_vet::VetPassReport;
 
@@ -31,6 +31,7 @@ use crate::layers::ModelLayers;
 use crate::model_view::ModelView;
 use crate::pack_pass::PackReport;
 use crate::report_cache;
+use crate::sources::{self, Sources};
 use crate::{bind_models, read_models};
 
 /// Extension of a model file.
@@ -498,22 +499,12 @@ fn path_report(
     read: &dyn Fn(&str) -> Option<String>,
     options: &grimble_lints::path::Options,
 ) -> PathReport {
-    let texts: Vec<(&str, gob_languages::Language, String)> = entries
-        .iter()
-        .filter_map(|e| {
-            let language = gob_languages::Language::detect(&e.path)?;
-            read(&e.path).map(|text| (e.path.as_str(), language, text))
-        })
-        .collect();
-    let files: Vec<PathFile<'_>> = texts
-        .iter()
-        .map(|(path, language, text)| PathFile {
-            path,
-            language: *language,
-            text,
-        })
-        .collect();
-    grimble_lints::pass::analyze(&files, options)
+    let src = Sources::gather(entries, read);
+    let files = src.files();
+    src.finish(
+        grimble_lints::pass::analyze(&files, options),
+        &sources::PATH,
+    )
 }
 
 /// Run the TIME rules over every Rust and Python file of the walk (uncached).
@@ -521,22 +512,9 @@ fn time_report(
     entries: &[gob_walk::FileEntry],
     read: &dyn Fn(&str) -> Option<String>,
 ) -> PathReport {
-    let texts: Vec<(&str, gob_languages::Language, String)> = entries
-        .iter()
-        .filter_map(|e| {
-            let language = gob_languages::Language::detect(&e.path)?;
-            read(&e.path).map(|text| (e.path.as_str(), language, text))
-        })
-        .collect();
-    let files: Vec<PathFile<'_>> = texts
-        .iter()
-        .map(|(path, language, text)| PathFile {
-            path,
-            language: *language,
-            text,
-        })
-        .collect();
-    grimble_lints::time_pass::analyze(&files)
+    let src = Sources::gather(entries, read);
+    let files = src.files();
+    src.finish(grimble_lints::time_pass::analyze(&files), &sources::TIME)
 }
 
 /// Run PAIR001 over every TypeScript and JavaScript file of the walk (uncached).
@@ -544,22 +522,9 @@ fn pair_report(
     entries: &[gob_walk::FileEntry],
     read: &dyn Fn(&str) -> Option<String>,
 ) -> PathReport {
-    let texts: Vec<(&str, gob_languages::Language, String)> = entries
-        .iter()
-        .filter_map(|e| {
-            let language = gob_languages::Language::detect(&e.path)?;
-            read(&e.path).map(|text| (e.path.as_str(), language, text))
-        })
-        .collect();
-    let files: Vec<PathFile<'_>> = texts
-        .iter()
-        .map(|(path, language, text)| PathFile {
-            path,
-            language: *language,
-            text,
-        })
-        .collect();
-    grimble_lints::pair_pass::analyze(&files)
+    let src = Sources::gather(entries, read);
+    let files = src.files();
+    src.finish(grimble_lints::pair_pass::analyze(&files), &sources::PAIR)
 }
 
 /// Run ERR001 to ERR003 over the Rust, Python, TypeScript and C# files of the walk (uncached).
@@ -567,22 +532,9 @@ fn err_report(
     entries: &[gob_walk::FileEntry],
     read: &dyn Fn(&str) -> Option<String>,
 ) -> PathReport {
-    let texts: Vec<(&str, gob_languages::Language, String)> = entries
-        .iter()
-        .filter_map(|e| {
-            let language = gob_languages::Language::detect(&e.path)?;
-            read(&e.path).map(|text| (e.path.as_str(), language, text))
-        })
-        .collect();
-    let files: Vec<PathFile<'_>> = texts
-        .iter()
-        .map(|(path, language, text)| PathFile {
-            path,
-            language: *language,
-            text,
-        })
-        .collect();
-    grimble_lints::err_pass::analyze(&files)
+    let src = Sources::gather(entries, read);
+    let files = src.files();
+    src.finish(grimble_lints::err_pass::analyze(&files), &sources::ERR)
 }
 
 /// Run RES001 over the TypeScript and JavaScript files of the walk (uncached).
@@ -590,22 +542,9 @@ fn res_report(
     entries: &[gob_walk::FileEntry],
     read: &dyn Fn(&str) -> Option<String>,
 ) -> PathReport {
-    let texts: Vec<(&str, gob_languages::Language, String)> = entries
-        .iter()
-        .filter_map(|e| {
-            let language = gob_languages::Language::detect(&e.path)?;
-            read(&e.path).map(|text| (e.path.as_str(), language, text))
-        })
-        .collect();
-    let files: Vec<PathFile<'_>> = texts
-        .iter()
-        .map(|(path, language, text)| PathFile {
-            path,
-            language: *language,
-            text,
-        })
-        .collect();
-    grimble_lints::res_pass::analyze(&files)
+    let src = Sources::gather(entries, read);
+    let files = src.files();
+    src.finish(grimble_lints::res_pass::analyze(&files), &sources::RES)
 }
 
 /// Run TYPING004 over the TypeScript files of the walk (cached by `reports`).
@@ -614,22 +553,12 @@ fn typing_report(
     entries: &[gob_walk::FileEntry],
     read: &dyn Fn(&str) -> Option<String>,
 ) -> PathReport {
-    let texts: Vec<(&str, gob_languages::Language, String)> = entries
-        .iter()
-        .filter_map(|e| {
-            let language = gob_languages::Language::detect(&e.path)?;
-            read(&e.path).map(|text| (e.path.as_str(), language, text))
-        })
-        .collect();
-    let files: Vec<PathFile<'_>> = texts
-        .iter()
-        .map(|(path, language, text)| PathFile {
-            path,
-            language: *language,
-            text,
-        })
-        .collect();
-    grimble_lints::typing_pass::analyze(&files)
+    let src = Sources::gather(entries, read);
+    let files = src.files();
+    src.finish(
+        grimble_lints::typing_pass::analyze(&files),
+        &sources::TYPING,
+    )
 }
 
 /// Run UNITY201, UNITY202, UNITY301 and UNITY302 over the walk (uncached).
@@ -638,21 +567,8 @@ fn unity_report(
     entries: &[gob_walk::FileEntry],
     read: &dyn Fn(&str) -> Option<String>,
 ) -> PathReport {
-    let texts: Vec<(&str, gob_languages::Language, String)> = entries
-        .iter()
-        .filter_map(|e| {
-            let language = gob_languages::Language::detect(&e.path)?;
-            read(&e.path).map(|text| (e.path.as_str(), language, text))
-        })
-        .collect();
-    let files: Vec<PathFile<'_>> = texts
-        .iter()
-        .map(|(path, language, text)| PathFile {
-            path,
-            language: *language,
-            text,
-        })
-        .collect();
+    let src = Sources::gather(entries, read);
+    let files = src.files();
     let setting_texts: Vec<(&str, String)> = entries
         .iter()
         .filter(|e| grimble_lints::unity_pass::is_project_settings(&e.path))
@@ -662,7 +578,10 @@ fn unity_report(
         .iter()
         .map(|(path, text)| grimble_lints::unity_pass::SettingsFile { path, text })
         .collect();
-    grimble_lints::unity_pass::analyze_all(&files, &settings)
+    src.finish(
+        grimble_lints::unity_pass::analyze_all(&files, &settings),
+        &sources::UNITY,
+    )
 }
 
 /// Run COH002 and COH003 over every Rust, Python and TypeScript file of the walk (uncached).
@@ -671,22 +590,9 @@ fn coh_report(
     read: &dyn Fn(&str) -> Option<String>,
     opts: &CohPassOptions,
 ) -> PathReport {
-    let texts: Vec<(&str, gob_languages::Language, String)> = entries
-        .iter()
-        .filter_map(|e| {
-            let language = gob_languages::Language::detect(&e.path)?;
-            read(&e.path).map(|text| (e.path.as_str(), language, text))
-        })
-        .collect();
-    let files: Vec<PathFile<'_>> = texts
-        .iter()
-        .map(|(path, language, text)| PathFile {
-            path,
-            language: *language,
-            text,
-        })
-        .collect();
-    crate::coh_pass::analyze(&files, opts)
+    let src = Sources::gather(entries, read);
+    let files = src.files();
+    src.finish(crate::coh_pass::analyze(&files, opts), &sources::COH)
 }
 
 /// Run LOG001 and LOG002 over every supported-language file of the walk (the caller caches the result).
@@ -695,22 +601,9 @@ fn log_report(
     read: &dyn Fn(&str) -> Option<String>,
     opts: &crate::log::pass::LogOptions,
 ) -> PathReport {
-    let texts: Vec<(&str, gob_languages::Language, String)> = entries
-        .iter()
-        .filter_map(|e| {
-            let language = gob_languages::Language::detect(&e.path)?;
-            read(&e.path).map(|text| (e.path.as_str(), language, text))
-        })
-        .collect();
-    let files: Vec<PathFile<'_>> = texts
-        .iter()
-        .map(|(path, language, text)| PathFile {
-            path,
-            language: *language,
-            text,
-        })
-        .collect();
-    crate::log::pass::analyze(&files, opts)
+    let src = Sources::gather(entries, read);
+    let files = src.files();
+    src.finish(crate::log::pass::analyze(&files, opts), &sources::LOG)
 }
 
 // frob:ticket 01M5HJNE91SN4N0MR8GHM30Z1Y
@@ -720,22 +613,9 @@ fn testq_report(
     read: &dyn Fn(&str) -> Option<String>,
     opts: crate::testq_pass::TestqOptions,
 ) -> PathReport {
-    let texts: Vec<(&str, gob_languages::Language, String)> = entries
-        .iter()
-        .filter_map(|e| {
-            let language = gob_languages::Language::detect(&e.path)?;
-            read(&e.path).map(|text| (e.path.as_str(), language, text))
-        })
-        .collect();
-    let files: Vec<PathFile<'_>> = texts
-        .iter()
-        .map(|(path, language, text)| PathFile {
-            path,
-            language: *language,
-            text,
-        })
-        .collect();
-    crate::testq_pass::analyze(&files, opts)
+    let src = Sources::gather(entries, read);
+    let files = src.files();
+    src.finish(crate::testq_pass::analyze(&files, opts), &sources::TESTQ)
 }
 
 // frob:ticket 01M5HJNE91SN4N0MR8GHM30Z1Y
