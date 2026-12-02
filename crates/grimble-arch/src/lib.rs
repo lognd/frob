@@ -138,6 +138,44 @@ fn check_vis(input: &ArchInput<'_>, report: &mut ArchReport) -> Vec<Verdict> {
     findings
 }
 
+/// Run `DUP004` over the changed files and `DUP005` over the whole repo, each when its scope is on.
+fn check_dup_struct(input: &ArchInput<'_>, report: &mut ArchReport) {
+    if input.changed.is_empty() {
+        tracing::debug!("no changed files against a base; DUP004 does not apply");
+        report.not_applicable.insert(
+            DUP_STRUCT,
+            "no changed files to scope the structural clone check to".to_owned(),
+        );
+    } else {
+        let (findings, lexed) = dup_struct::check(
+            input.graph,
+            input.read,
+            input.dup_min_tokens,
+            input.dup_min_occurrences,
+            input.changed,
+        );
+        report.subjects.insert(DUP_STRUCT, lexed);
+        report.findings.extend(findings);
+    }
+    if input.dup_scan {
+        let (findings, lexed) = dup_struct::scan(
+            input.graph,
+            input.read,
+            input.dup_min_tokens,
+            input.dup_min_occurrences,
+        );
+        report.subjects.insert(DUP_SCAN, lexed);
+        report.findings.extend(findings);
+    } else {
+        tracing::debug!("whole-repo scan off; DUP005 does not apply");
+        report.not_applicable.insert(
+            DUP_SCAN,
+            "the whole-repo structural clone scan is off (set `[grimble] dup_scan = true`)"
+                .to_owned(),
+        );
+    }
+}
+
 /// Run `CYCLE001`, `LARGE001`, `DEAD001`, `VIS001` and `DUP001` over `input`.
 pub fn analyze(input: &ArchInput<'_>) -> ArchReport {
     let mut report = ArchReport::default();
@@ -176,12 +214,22 @@ pub fn analyze(input: &ArchInput<'_>) -> ArchReport {
     if input.large_lines > 0 {
         let (findings, sized) = large::check(input.graph, input.large_lines, input.read);
         report.subjects.insert(LARGE, sized);
+        if sized == 0 {
+            report
+                .not_applicable
+                .insert(LARGE, "no function, method or type to size".to_owned());
+        }
         report.findings.extend(findings);
     } else {
         tracing::debug!("LARGE001 is off (large_lines = 0)");
     }
     let (findings, candidates) = dead::check(input.graph, input.is_engine_entry);
     report.subjects.insert(DEAD, candidates);
+    if candidates == 0 {
+        report
+            .not_applicable
+            .insert(DEAD, "no private function or method to judge".to_owned());
+    }
     report.findings.extend(findings);
     let findings = check_vis(input, &mut report);
     report.findings.extend(findings);
@@ -195,41 +243,15 @@ pub fn analyze(input: &ArchInput<'_>) -> ArchReport {
     report.subjects.insert(DUP, lexed);
     report.subjects.insert(DUP_RENAMED, lexed);
     report.subjects.insert(DUP_INDEX, lexed);
+    if lexed == 0 {
+        for id in [DUP, DUP_RENAMED, DUP_INDEX] {
+            report
+                .not_applicable
+                .insert(id, "no source file to lex for clones".to_owned());
+        }
+    }
     report.findings.extend(findings);
-    if input.changed.is_empty() {
-        tracing::debug!("no changed files against a base; DUP004 does not apply");
-        report.not_applicable.insert(
-            DUP_STRUCT,
-            "no changed files to scope the structural clone check to".to_owned(),
-        );
-    } else {
-        let (findings, lexed) = dup_struct::check(
-            input.graph,
-            input.read,
-            input.dup_min_tokens,
-            input.dup_min_occurrences,
-            input.changed,
-        );
-        report.subjects.insert(DUP_STRUCT, lexed);
-        report.findings.extend(findings);
-    }
-    if input.dup_scan {
-        let (findings, lexed) = dup_struct::scan(
-            input.graph,
-            input.read,
-            input.dup_min_tokens,
-            input.dup_min_occurrences,
-        );
-        report.subjects.insert(DUP_SCAN, lexed);
-        report.findings.extend(findings);
-    } else {
-        tracing::debug!("whole-repo scan off; DUP005 does not apply");
-        report.not_applicable.insert(
-            DUP_SCAN,
-            "the whole-repo structural clone scan is off (set `[grimble] dup_scan = true`)"
-                .to_owned(),
-        );
-    }
+    check_dup_struct(input, &mut report);
     report
         .findings
         .sort_by(|a, b| (&a.file, a.rule, &a.anchor).cmp(&(&b.file, b.rule, &b.anchor)));

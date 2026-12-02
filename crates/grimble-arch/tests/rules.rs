@@ -283,7 +283,7 @@ fn empty_repository_makes_the_rules_not_applicable() {
 /// A repository with only TypeScript units makes `VIS001` (Rust-only) not applicable, and nothing else.
 // frob:tests crates/grimble-arch/src/lib.rs::analyze
 #[test]
-fn a_repository_without_rust_makes_only_vis001_not_applicable() {
+fn a_repository_without_rust_makes_vis001_not_applicable_beside_the_rules_with_nothing_to_judge() {
     let dir = tempfile::tempdir().expect("tempdir");
     write(
         dir.path(),
@@ -299,7 +299,8 @@ fn a_repository_without_rust_makes_only_vis001_not_applicable() {
     let code = Code::build(dir.path(), &walked.files);
     let graph = grimble_bind::edges::build_graph(dir.path(), &code);
     let crates = BTreeMap::new();
-    let read = |_: &str| None;
+    let root = dir.path().to_path_buf();
+    let read = move |p: &str| std::fs::read_to_string(root.join(p)).ok();
     let report = analyze(&ArchInput {
         graph: &graph,
         crates: &crates,
@@ -313,7 +314,7 @@ fn a_repository_without_rust_makes_only_vis001_not_applicable() {
         is_engine_entry: &|_| false,
     });
     let ids: Vec<_> = report.not_applicable.keys().copied().collect();
-    assert_eq!(ids, ["DUP004", "DUP005", "VIS001"]);
+    assert_eq!(ids, ["DEAD001", "DUP004", "DUP005", "VIS001"]);
 }
 
 /// A Rust repository with no `pub` free function left to judge makes `VIS001` not applicable.
