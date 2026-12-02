@@ -467,7 +467,8 @@ impl Cache {
     ) -> Option<Vec<u8>> {
         let (payload, stored): (Vec<u8>, Option<Vec<u8>>) = self
             .with(table, |c| {
-                c.query_row(select, args, |r| Ok((r.get(0)?, r.get(1)?)))
+                c.prepare_cached(select)?
+                    .query_row(args, |r| Ok((r.get(0)?, r.get(1)?)))
                     .optional()
             })
             .flatten()?;
@@ -483,7 +484,7 @@ impl Cache {
             return Some(payload);
         }
         tracing::warn!(table, "cache row failed MAC verification; discarded");
-        self.with(table, |c| c.execute(delete, args));
+        self.with(table, |c| c.prepare_cached(delete)?.execute(args));
         None
     }
 
@@ -508,17 +509,17 @@ impl Cache {
             bytes,
         );
         let done = self.with("put_artifact", |c| {
-            c.execute(
+            c.prepare_cached(
                 "INSERT OR REPLACE INTO artifacts(key, producer, bytes, created_at, mac)
                  VALUES (?1, ?2, ?3, ?4, ?5)",
-                params![
-                    row_key,
-                    key.producer_identity,
-                    bytes,
-                    self.clock.now().unix(),
-                    mac
-                ],
-            )
+            )?
+            .execute(params![
+                row_key,
+                key.producer_identity,
+                bytes,
+                self.clock.now().unix(),
+                mac
+            ])
         });
         if done.is_some() {
             tracing::debug!(key = row_key, len = bytes.len(), "artifact stored");
@@ -560,20 +561,20 @@ impl Cache {
             payload,
         );
         let done = self.with("put_findings", |c| {
-            c.execute(
+            c.prepare_cached(
                 "INSERT OR REPLACE INTO findings(file_digest, rule_id, rule_version,
                  side_input_digest, payload, mac, created_at)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-                params![
-                    key.file_digest,
-                    key.rule_id,
-                    key.rule_version,
-                    side,
-                    payload,
-                    mac,
-                    self.clock.now().unix()
-                ],
-            )
+            )?
+            .execute(params![
+                key.file_digest,
+                key.rule_id,
+                key.rule_version,
+                side,
+                payload,
+                mac,
+                self.clock.now().unix()
+            ])
         });
         if done.is_some() {
             tracing::debug!(rule = key.rule_id, len = payload.len(), "findings stored");
@@ -600,13 +601,14 @@ impl Cache {
             &[graph.as_bytes(), rule_id.as_bytes()],
             payload,
         );
-        let done = self.with("put_repo_rule", |c| {
-            c.execute(
+        let done =
+            self.with("put_repo_rule", |c| {
+                c.prepare_cached(
                 "INSERT OR REPLACE INTO repo_rule(graph_digest, rule_id, payload, mac, created_at)
                  VALUES (?1, ?2, ?3, ?4, ?5)",
-                params![graph, rule_id, payload, mac, self.clock.now().unix()],
-            )
-        });
+            )?
+            .execute(params![graph, rule_id, payload, mac, self.clock.now().unix()])
+            });
         if done.is_some() {
             tracing::debug!(rule = rule_id, len = payload.len(), "repo rule stored");
         }

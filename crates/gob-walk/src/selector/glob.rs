@@ -78,15 +78,37 @@ fn seg_match(toks: &[Tok], text: &[char]) -> bool {
 /// The most alternatives one glob's `{a,b}` groups may expand to.
 pub const MAX_BRACE_EXPANSION: usize = 256;
 
+/// Matches `segs` against `pat` in `O(pat * segs)` segment tests: `at[k]` says the first `k`
+/// segments are consumed by the pattern elements so far, so stacked `**` cannot backtrack.
 fn segs_match(pat: &[Seg], segs: &[&str]) -> bool {
-    match pat.split_first() {
-        None => segs.is_empty(),
-        Some((Seg::AnyDepth, rest)) => (0..=segs.len()).any(|k| segs_match(rest, &segs[k..])),
-        Some((Seg::Pat(p), rest)) => segs.split_first().is_some_and(|(s, tail)| {
-            let chars: Vec<char> = s.chars().collect();
-            seg_match(p, &chars) && segs_match(rest, tail)
-        }),
+    let mut chars: Vec<Option<Vec<char>>> = vec![None; segs.len()];
+    let mut at = vec![false; segs.len() + 1];
+    at[0] = true;
+    for p in pat {
+        let mut next = vec![false; segs.len() + 1];
+        match p {
+            Seg::AnyDepth => {
+                let mut open = false;
+                for (slot, reach) in next.iter_mut().zip(&at) {
+                    open |= *reach;
+                    *slot = open;
+                }
+            }
+            Seg::Pat(toks) => {
+                for k in 0..segs.len() {
+                    if at[k] {
+                        let text = chars[k].get_or_insert_with(|| segs[k].chars().collect());
+                        next[k + 1] = seg_match(toks, text);
+                    }
+                }
+            }
+        }
+        if !next.contains(&true) {
+            return false;
+        }
+        at = next;
     }
+    at[segs.len()]
 }
 
 /// Compiles one segment; `path_mode` enables `?` and `[...]` (a qualname has only `*`).
@@ -470,6 +492,16 @@ mod tests {
         let text = "a".repeat(60);
         assert!(!g.matches_path(&text));
         assert!(g.matches_path(&format!("{text}b")));
+    }
+
+    // frob:tests crates/gob-walk/src/selector/glob.rs::Glob.matches_path
+    /// Stacked `**` segments against a long near-miss finish at once.
+    #[test]
+    fn stacked_double_stars_do_not_backtrack() {
+        let g = Glob::parse("**/**/**/**/**/**/**/**/**/**/x.rs").unwrap();
+        let path = format!("{}y.rs", "d/".repeat(60));
+        assert!(!g.matches_path(&path));
+        assert!(g.matches_path(&format!("{}x.rs", "d/".repeat(60))));
     }
 
     #[test]

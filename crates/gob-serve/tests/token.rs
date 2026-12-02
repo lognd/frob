@@ -267,3 +267,32 @@ fn only_supported_protocol_revisions_are_echoed() {
     assert_eq!(negotiate_protocol(Some("evil")), "2025-06-18");
     assert_eq!(negotiate_protocol(None), "2025-06-18");
 }
+
+// frob:tests crates/gob-serve/src/lib.rs::parse_request
+#[test]
+fn parse_request_splits_a_valid_line_and_turns_a_bad_one_into_an_error_reply() {
+    let ok = gob_serve::parse_request(r#"{"jsonrpc":"2.0","id":3,"method":"ping"}"#).expect("ok");
+    assert_eq!(ok.id, Some(json!(3)));
+    assert_eq!(ok.method, "ping");
+    assert!(ok.params.is_null());
+    let bad = gob_serve::parse_request(r#"{"jsonrpc":"1.0","id":4,"method":"ping"}"#)
+        .expect_err("bad envelope");
+    assert_eq!(bad["error"]["code"], json!(gob_serve::CODE_INVALID_REQUEST));
+    assert_eq!(bad["id"], json!(4));
+}
+
+// frob:tests crates/gob-serve/src/lib.rs::serve_lines
+#[test]
+fn serve_lines_answers_bad_lines_and_keeps_going() {
+    let input = b"\xff\xfe\n\n{\"a\":1}\n".to_vec();
+    let mut seen = Vec::new();
+    let mut out = Vec::new();
+    gob_serve::serve_lines(std::io::Cursor::new(input), &mut out, |l| {
+        seen.push(l.to_owned());
+        None
+    })
+    .expect("serve");
+    assert_eq!(seen, ["{\"a\":1}"]);
+    let reply: Value = serde_json::from_slice(out.split(|b| *b == b'\n').next().unwrap()).unwrap();
+    assert_eq!(reply["error"]["code"], json!(gob_serve::CODE_PARSE));
+}

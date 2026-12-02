@@ -18,8 +18,8 @@ use std::path::Path;
 
 use clap::{Arg, ArgAction, ArgMatches};
 use gob_serve::{
-    CODE_INTERNAL, CODE_INVALID_REQUEST, CODE_PARSE, Line, MAX_LINE_BYTES, MAX_OUTPUT_BYTES,
-    check_envelope, clip_text, negotiate_protocol, read_line,
+    CODE_INTERNAL, CODE_INVALID_PARAMS, CODE_METHOD_NOT_FOUND, MAX_OUTPUT_BYTES, Request,
+    clip_text, negotiate_protocol, parse_request, rpc_error,
 };
 use serde_json::{Map, Value, json};
 
@@ -301,11 +301,6 @@ fn argv_of(tool: &Tool, given: &Map<String, Value>) -> Result<Vec<OsString>, Str
     Ok(argv)
 }
 
-/// A JSON-RPC error reply.
-fn rpc_error(id: &Value, code: i64, message: &str) -> Value {
-    json!({ "jsonrpc": "2.0", "id": id, "error": { "code": code, "message": message } })
-}
-
 impl Cli {
     /// The MCP tools: one per live read-only verb of this product, sorted by name.
     fn mcp_tools(&self) -> Vec<Tool> {
@@ -365,57 +360,20 @@ impl Cli {
     ) -> Result<(), ServeError> {
         let tools = self.mcp_tools();
         tracing::info!(tools = tools.len(), "mcp server ready");
-        let mut input = input;
-        while let Some(line) = read_line(&mut input, MAX_LINE_BYTES)? {
-            let reply = match line {
-                Line::Text(text) if text.trim().is_empty() => continue,
-                Line::Text(text) => self.mcp_reply(&tools, &text, cwd),
-                Line::Invalid => Some(rpc_error(&Value::Null, CODE_PARSE, "request is not UTF-8")),
-                Line::TooLong => Some(rpc_error(
-                    &Value::Null,
-                    CODE_INVALID_REQUEST,
-                    "request line too long",
-                )),
-            };
-            if let Some(reply) = reply {
-                writeln!(out, "{reply}")?;
-                out.flush()?;
-            }
-        }
+        gob_serve::serve_lines(input, out, |line| self.mcp_reply(&tools, line, cwd))?;
         tracing::info!("mcp server: stdin closed, exiting");
         Ok(())
     }
 
     /// The reply to one request line, or `None` for a notification.
     fn mcp_reply(&self, tools: &[Tool], line: &str, cwd: &Path) -> Option<Value> {
-        let Ok(msg) = serde_json::from_str::<Value>(line) else {
-            tracing::debug!("mcp: unparseable request");
-            return Some(rpc_error(&Value::Null, CODE_PARSE, "parse error"));
+        let Request { id, method, params } = match parse_request(line) {
+            Ok(r) => r,
+            Err(reply) => return Some(reply),
         };
-        let Some(obj) = msg.as_object() else {
-            return Some(rpc_error(
-                &Value::Null,
-                CODE_INVALID_REQUEST,
-                "request must be an object",
-            ));
-        };
-        if let Err(why) = check_envelope(obj) {
-            let id = obj.get("id").filter(|i| i.is_string() || i.is_number());
-            return Some(rpc_error(
-                id.unwrap_or(&Value::Null),
-                CODE_INVALID_REQUEST,
-                why,
-            ));
-        }
-        let id = obj.get("id").cloned();
-        let method = obj
-            .get("method")
-            .and_then(Value::as_str)
-            .unwrap_or_default();
         tracing::debug!(method, "mcp request");
         let id = id?;
-        let params = obj.get("params").cloned().unwrap_or(Value::Null);
-        let result = match method {
+        let result = match method.as_str() {
             "initialize" => json!({
                 "protocolVersion": negotiate_protocol(
                     params.get("protocolVersion").and_then(Value::as_str),
@@ -430,7 +388,9 @@ impl Cli {
                 let called = catch_unwind(AssertUnwindSafe(|| self.mcp_call(tools, &params, cwd)));
                 match called {
                     Ok(Ok(v)) => v,
-                    Ok(Err(message)) => return Some(rpc_error(&id, -32602, &message)),
+                    Ok(Err(message)) => {
+                        return Some(rpc_error(&id, CODE_INVALID_PARAMS, &message));
+                    }
                     Err(_) => {
                         tracing::error!("mcp: tool call panicked");
                         return Some(rpc_error(
@@ -441,7 +401,7 @@ impl Cli {
                     }
                 }
             }
-            _ => return Some(rpc_error(&id, -32601, "method not found")),
+            _ => return Some(rpc_error(&id, CODE_METHOD_NOT_FOUND, "method not found")),
         };
         Some(json!({ "jsonrpc": "2.0", "id": id, "result": result }))
     }

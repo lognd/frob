@@ -152,6 +152,7 @@ fn dependents(graph: &SymbolGraph) -> HashMap<String, BTreeSet<String>> {
             by_name.entry(name).or_default().push(rec);
         }
     }
+    let mut unqualified: std::collections::HashSet<(&str, &str)> = std::collections::HashSet::new();
     for edge in graph.call_edges() {
         match edge {
             CallEdge::Resolved { caller, callee } => add(callee.path(), caller.path()),
@@ -165,6 +166,10 @@ fn dependents(graph: &SymbolGraph) -> HashMap<String, BTreeSet<String>> {
                 name,
                 qualifier,
             } => {
+                // An unqualified call of one name from one file adds the same dependents each time.
+                if qualifier.is_none() && !unqualified.insert((caller.path(), name.as_str())) {
+                    continue;
+                }
                 for rec in by_name.get(name.as_str()).into_iter().flatten() {
                     let possible = match qualifier {
                         Some(q) => graph.admits(q, rec) != Admit::No,

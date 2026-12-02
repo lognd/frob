@@ -162,53 +162,20 @@ impl<T: Tools> Server<T> {
     /// # Errors
     ///
     /// [`ServeError::Io`] when reading a request or writing a reply fails.
-    pub fn serve<R: BufRead, W: Write>(&self, mut input: R, out: &mut W) -> Result<(), ServeError> {
+    pub fn serve<R: BufRead, W: Write>(&self, input: R, out: &mut W) -> Result<(), ServeError> {
         tracing::info!(server = %self.name, "mcp server ready");
-        while let Some(line) = read_line(&mut input, MAX_LINE_BYTES)? {
-            let reply = match line {
-                Line::Text(text) if text.trim().is_empty() => continue,
-                Line::Text(text) => self.handle_line(&text),
-                Line::Invalid => Some(rpc_error(&Value::Null, CODE_PARSE, "request is not UTF-8")),
-                Line::TooLong => Some(rpc_error(
-                    &Value::Null,
-                    CODE_INVALID_REQUEST,
-                    "request line too long",
-                )),
-            };
-            if let Some(reply) = reply {
-                writeln!(out, "{reply}")?;
-                out.flush()?;
-            }
-        }
+        serve_lines(input, out, |line| self.handle_line(line))?;
         tracing::info!("mcp server: input closed, exiting");
         Ok(())
     }
 
     /// The reply to one request line, or `None` for a notification.
     pub fn handle_line(&self, line: &str) -> Option<Value> {
-        let Ok(msg) = serde_json::from_str::<Value>(line) else {
-            tracing::debug!("mcp: unparseable request");
-            return Some(rpc_error(&Value::Null, CODE_PARSE, "parse error"));
+        let request = match parse_request(line) {
+            Ok(r) => r,
+            Err(reply) => return Some(reply),
         };
-        let Some(obj) = msg.as_object() else {
-            tracing::debug!("mcp: request is not an object");
-            return Some(rpc_error(
-                &Value::Null,
-                CODE_INVALID_REQUEST,
-                "request must be a single object",
-            ));
-        };
-        if let Err(why) = check_envelope(obj) {
-            tracing::debug!(why, "mcp: invalid request envelope");
-            let id = obj.get("id").filter(|i| i.is_string() || i.is_number());
-            return Some(rpc_error(
-                id.unwrap_or(&Value::Null),
-                CODE_INVALID_REQUEST,
-                why,
-            ));
-        }
-        let id = obj.get("id").cloned();
-        let params = obj.get("params").cloned().unwrap_or(Value::Null);
+        let Request { id, method, params } = request;
         let presented = params
             .pointer("/_meta/token")
             .and_then(Value::as_str)
@@ -221,10 +188,7 @@ impl<T: Tools> Server<T> {
             return id
                 .map(|id| rpc_error(&id, CODE_UNAUTHORIZED, "unauthorized: bad or missing token"));
         }
-        let method = obj
-            .get("method")
-            .and_then(Value::as_str)
-            .unwrap_or_default();
+        let method = method.as_str();
         tracing::debug!(method, "mcp request");
         let id = id?;
         let dispatched = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -396,7 +360,88 @@ pub fn check_envelope(obj: &Map<String, Value>) -> Result<(), &'static str> {
     Ok(())
 }
 
+/// One validated JSON-RPC request.
+#[derive(Debug)]
+pub struct Request {
+    /// The request id; `None` for a notification.
+    pub id: Option<Value>,
+    /// The method name.
+    pub method: String,
+    /// The `params` value, `null` when absent.
+    pub params: Value,
+}
+
+/// Parse one request line and check its envelope.
+///
+/// # Errors
+///
+/// The ready-to-send JSON-RPC error reply when the line is not valid JSON or not a valid request.
+pub fn parse_request(line: &str) -> Result<Request, Value> {
+    let Ok(msg) = serde_json::from_str::<Value>(line) else {
+        tracing::debug!("mcp: unparseable request");
+        return Err(rpc_error(&Value::Null, CODE_PARSE, "parse error"));
+    };
+    let Some(obj) = msg.as_object() else {
+        tracing::debug!("mcp: request is not an object");
+        return Err(rpc_error(
+            &Value::Null,
+            CODE_INVALID_REQUEST,
+            "request must be a single object",
+        ));
+    };
+    if let Err(why) = check_envelope(obj) {
+        tracing::debug!(why, "mcp: invalid request envelope");
+        let id = obj.get("id").filter(|i| i.is_string() || i.is_number());
+        return Err(rpc_error(
+            id.unwrap_or(&Value::Null),
+            CODE_INVALID_REQUEST,
+            why,
+        ));
+    }
+    Ok(Request {
+        id: obj.get("id").cloned(),
+        method: obj
+            .get("method")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned(),
+        params: obj.get("params").cloned().unwrap_or(Value::Null),
+    })
+}
+
+/// Read newline-delimited requests from `input` until EOF, writing each `handle` reply to `out`.
+///
+/// A line that is not UTF-8 or is longer than [`MAX_LINE_BYTES`] gets an error reply and the
+/// session goes on; blank lines are skipped.
+///
+/// # Errors
+///
+/// The underlying read or write failure.
+pub fn serve_lines<R: BufRead, W: Write>(
+    mut input: R,
+    out: &mut W,
+    mut handle: impl FnMut(&str) -> Option<Value>,
+) -> std::io::Result<()> {
+    while let Some(line) = read_line(&mut input, MAX_LINE_BYTES)? {
+        let reply = match line {
+            Line::Text(text) if text.trim().is_empty() => continue,
+            Line::Text(text) => handle(&text),
+            Line::Invalid => Some(rpc_error(&Value::Null, CODE_PARSE, "request is not UTF-8")),
+            Line::TooLong => Some(rpc_error(
+                &Value::Null,
+                CODE_INVALID_REQUEST,
+                "request line too long",
+            )),
+        };
+        if let Some(reply) = reply {
+            writeln!(out, "{reply}")?;
+            out.flush()?;
+        }
+    }
+    Ok(())
+}
+
 /// A JSON-RPC error reply.
-fn rpc_error(id: &Value, code: i64, message: &str) -> Value {
+pub fn rpc_error(id: &Value, code: i64, message: &str) -> Value {
     json!({ "jsonrpc": "2.0", "id": id, "error": { "code": code, "message": message } })
 }

@@ -126,8 +126,16 @@ fn apply_field(
 pub fn remap_accepts(events: &[Event], since: EventId, accepts: &[usize]) -> Vec<Option<usize>> {
     let mut ordered: Vec<&Event> = events.iter().collect();
     ordered.sort_by_key(|e| e.order_key());
+    let later = ordered
+        .iter()
+        .position(|e| e.id == since)
+        .map_or(&[][..], |i| &ordered[i + 1..]);
+    remap_through(later, accepts)
+}
+
+/// `accepts` carried through the `acceptance` field events of `later`, already in fold order.
+fn remap_through(later: &[&Event], accepts: &[usize]) -> Vec<Option<usize>> {
     let mut now: Vec<Option<usize>> = accepts.iter().map(|n| Some(*n)).collect();
-    let later = ordered.into_iter().skip_while(|e| e.id != since).skip(1);
     for ev in later {
         let EventBody::Field(c) = &ev.body else {
             continue;
@@ -168,12 +176,13 @@ fn bind_acceptance(t: &mut Ticket, events: &[Event]) {
     // frob:ticket 01M8M95BCV3XBEZPT3VBH3Q33S
     // The newest record for a criterion decides, whatever its provider or reference.
     let mut latest: std::collections::BTreeMap<usize, bool> = std::collections::BTreeMap::new();
-    for ev in ordered {
+    for (i, ev) in ordered.iter().enumerate() {
         let EventBody::Evidence(data) = &ev.body else {
             continue;
         };
         let passes = evidence_passes(data);
-        for now in remap_accepts(events, ev.id, &data.accepts)
+        // The events are sorted once above; each evidence event looks only at what follows it.
+        for now in remap_through(&ordered[i + 1..], &data.accepts)
             .into_iter()
             .flatten()
         {
