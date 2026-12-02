@@ -84,6 +84,7 @@ mod dotenv;
 mod lang;
 mod languages_page;
 mod lookups;
+mod manifest_read;
 mod nodejs;
 mod opaque;
 mod paths;
@@ -150,6 +151,7 @@ pub use html::{HtmlAdapter, is_html_path};
 pub use java::{JavaAdapter, is_java_path};
 pub use lang::{lang_of_hint, lang_of_language, lang_of_tag};
 pub use languages_page::languages_page;
+pub use manifest_read::{MAX_MANIFEST_BYTES, read_manifest, read_manifest_capped};
 pub use markdown::{MarkdownAdapter, slugify};
 pub use model::{
     AttributeFact, CallRef, CallSite, DeriveDecl, Digests, FacetDigest, FieldDecl, FileSymbols,

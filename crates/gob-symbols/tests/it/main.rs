@@ -18,6 +18,7 @@ mod gaps;
 mod html;
 mod inference;
 mod link_cache;
+mod manifest_read;
 mod measured;
 mod name_lookups;
 mod nodejs;

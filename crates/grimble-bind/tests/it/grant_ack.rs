@@ -401,3 +401,64 @@ fn a_ledger_deleted_after_it_existed_is_reported() {
     );
     assert!(found.iter().any(|m| m.contains("exception")), "{found:?}");
 }
+
+// frob:tests crates/grimble-bind/src/grant_ack.rs::load
+#[test]
+fn an_oversized_ledger_is_an_error_not_a_read() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let big = "#".repeat(usize::try_from(gob_symbols::MAX_MANIFEST_BYTES).expect("cap") + 1);
+    write(dir.path(), grant_ack::LEDGER_FILE, &big);
+    assert!(grant_ack::load(dir.path()).is_err());
+}
+
+// frob:tests crates/grimble-bind/src/grant_ack.rs::load
+#[test]
+fn a_ledger_that_is_a_directory_is_an_error() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    std::fs::create_dir_all(dir.path().join(grant_ack::LEDGER_FILE)).expect("mkdir");
+    assert!(grant_ack::load(dir.path()).is_err());
+}
+
+// frob:tests crates/grimble-bind/src/grant_ack.rs::load
+#[cfg(unix)]
+#[test]
+fn a_symlinked_ledger_is_an_error() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    write(dir.path(), "elsewhere.toml", "");
+    std::os::unix::fs::symlink(
+        dir.path().join("elsewhere.toml"),
+        dir.path().join(grant_ack::LEDGER_FILE),
+    )
+    .expect("link");
+    assert!(grant_ack::load(dir.path()).is_err());
+}
+
+// frob:tests crates/grimble-bind/src/grant_ack.rs::require_ledger
+#[test]
+fn an_oversized_grimble_toml_cannot_switch_the_ledger_marker_off() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let big = "#".repeat(usize::try_from(gob_symbols::MAX_MANIFEST_BYTES).expect("cap") + 1);
+    write(dir.path(), "grimble.toml", &big);
+    assert!(grant_ack::require_ledger(dir.path()).is_err());
+}
+
+// frob:tests crates/grimble-bind/src/grant_ack.rs::require_ledger
+#[test]
+fn a_grimble_toml_that_is_a_directory_is_an_error() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    std::fs::create_dir_all(dir.path().join("grimble.toml")).expect("mkdir");
+    assert!(grant_ack::require_ledger(dir.path()).is_err());
+}
+
+// frob:tests crates/grimble-bind/src/grant_ack.rs::attesters
+#[test]
+fn an_oversized_frob_toml_names_no_attesters() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let big = "#".repeat(usize::try_from(gob_symbols::MAX_MANIFEST_BYTES).expect("cap") + 1);
+    write(
+        dir.path(),
+        "frob.toml",
+        &format!("[evidence]\nattesters = [\"{ME}\"]\n{big}"),
+    );
+    assert!(grant_ack::attesters(dir.path()).is_empty());
+}

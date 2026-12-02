@@ -142,7 +142,7 @@ fn parse_approval(t: &toml::Table) -> Option<Approval> {
 /// [`LedgerError`] for an unreadable or malformed file.
 pub fn load(root: &Path) -> Result<Option<Vec<Approval>>, LedgerError> {
     let path = root.join(LEDGER_FILE);
-    let text = match std::fs::read_to_string(&path) {
+    let text = match gob_symbols::read_manifest(&path) {
         Ok(t) => t,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(source) => return Err(LedgerError::Io { path, source }),
@@ -207,7 +207,7 @@ pub fn render(approvals: &[Approval]) -> String {
 
 /// `[evidence] attesters` of `<root>/frob.toml` (empty when absent: nobody may attest).
 pub fn attesters(root: &Path) -> Vec<String> {
-    std::fs::read_to_string(root.join("frob.toml"))
+    gob_symbols::read_manifest(&root.join("frob.toml"))
         .ok()
         .and_then(|t| t.parse::<toml::Table>().ok())
         .and_then(|t| str_list(t.get("evidence")?.get("attesters")))
@@ -223,7 +223,7 @@ pub fn attesters(root: &Path) -> Vec<String> {
 ///
 /// The reason `grimble.toml` cannot be trusted.
 pub fn require_ledger(root: &Path) -> Result<bool, String> {
-    let text = match std::fs::read_to_string(root.join("grimble.toml")) {
+    let text = match gob_symbols::read_manifest(&root.join("grimble.toml")) {
         Ok(t) => t,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
         Err(e) => return Err(format!("cannot read grimble.toml: {e}")),

@@ -242,13 +242,13 @@ fn scan(dir: &Path, rel: &str, out: &mut Vec<String>) {
 }
 
 fn load_asmdef(root: &Path, path: &str) -> Result<Assembly, String> {
-    let text = std::fs::read_to_string(root.join(path)).map_err(|e| e.to_string())?;
+    let text = crate::manifest_read::read_manifest(&root.join(path)).map_err(|e| e.to_string())?;
     let raw: RawAsmdef = serde_json::from_str(text.trim_start_matches('\u{feff}'))
         .map_err(|e| format!("malformed asmdef JSON: {e}"))?;
     if raw.name.is_empty() {
         return Err("asmdef has no name".to_owned());
     }
-    let guid = std::fs::read_to_string(root.join(format!("{path}.meta")))
+    let guid = crate::manifest_read::read_manifest(&root.join(format!("{path}.meta")))
         .ok()
         .and_then(|t| meta_guid(&t));
     Ok(Assembly {
@@ -297,7 +297,7 @@ impl Index {
                 }
                 ix.asmdefs.insert(path.clone(), parsed);
             } else {
-                let target = std::fs::read_to_string(root.join(path))
+                let target = crate::manifest_read::read_manifest(&root.join(path))
                     .map_err(|e| e.to_string())
                     .and_then(|t| {
                         serde_json::from_str::<RawAsmref>(t.trim_start_matches('\u{feff}'))

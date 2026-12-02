@@ -3159,6 +3159,7 @@ dependencies = [
  "criterion",
  "gob-cache",
  "gob-caps",
+ "gob-fs",
  "gob-ir",
  "gob-languages",
  "gob-path",
