@@ -1319,13 +1319,13 @@ acked_at = "2026-11-30T00:10:56.6113893Z"
 [[symbol]]
 identity = "crates/crunk-layout/src/solve/prepare.rs::prepare_one"
 symref = "crates/crunk-layout/src/solve/prepare.rs::prepare_one"
-sig = "23874e2ee648fc085388f2da77524dcefa5270603ccf2ffc86767c35e97cfc18"
-body = "2969e44f4ec400b88a03d530f73703b90ec080db701741707f23fa899eb245a8"
+sig = "91c96311ab5fa4bde599cde18fbab585ba4c14e08d93421dcf57ce74f3d97eb4"
+body = "bb4b678ba4776a816a92d44d9e9e5e390ea09b33a18f7684b2b98f09710b95f8"
 doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
 attr = "f16c120051efcbf25a81d095a5565e5eef5c69f75fe07fd5567d69df54b74385"
-contract = "eab47d2026f3e3a7090985cf01c4abb1a72c0e4b225d738afcd7330f62f1ff37"
+contract = "b5f1641a7d7b245cd4f5790fa35c20dda3ab88cceb1812f3fe55056b5dc064e9"
 acked_by = "lognd <logan@logandapp.com>"
-acked_at = "2026-11-30T00:10:56.6113893Z"
+acked_at = "2026-12-02T22:44:54.696526Z"
 
 [[symbol]]
 identity = "crates/crunk-layout/src/solve/tree.rs"
