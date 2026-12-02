@@ -456,7 +456,9 @@ impl Cache {
     /// Reads one `(payload, mac)` row and returns the payload only when its MAC verifies.
     ///
     /// A row with a NULL, malformed or wrong MAC is deleted and reads as a miss, so a planted or
-    /// corrupted row is rebuilt rather than trusted.
+    /// corrupted row is rebuilt rather than trusted. The delete is guarded by the stored MAC (the
+    /// statement's last parameter, `mac IS ?n`), so a peer that replaced the row with a valid one
+    /// between the read and the delete keeps its row.
     fn get_signed(
         &self,
         table: &str,
@@ -484,7 +486,9 @@ impl Cache {
             return Some(payload);
         }
         tracing::warn!(table, "cache row failed MAC verification; discarded");
-        self.with(table, |c| c.prepare_cached(delete)?.execute(args));
+        let mut guarded = args.to_vec();
+        guarded.push(&stored);
+        self.with(table, |c| c.prepare_cached(delete)?.execute(&guarded[..]));
         None
     }
 
@@ -494,7 +498,7 @@ impl Cache {
         self.get_signed(
             "artifacts",
             "SELECT bytes, mac FROM artifacts WHERE key = ?1",
-            "DELETE FROM artifacts WHERE key = ?1",
+            "DELETE FROM artifacts WHERE key = ?1 AND mac IS ?2",
             &[&row_key],
             &[row_key.as_bytes(), key.producer_identity.as_bytes()],
         )
@@ -535,7 +539,7 @@ impl Cache {
             "SELECT payload, mac FROM findings WHERE file_digest = ?1 AND rule_id = ?2
              AND rule_version = ?3 AND side_input_digest = ?4",
             "DELETE FROM findings WHERE file_digest = ?1 AND rule_id = ?2
-             AND rule_version = ?3 AND side_input_digest = ?4",
+             AND rule_version = ?3 AND side_input_digest = ?4 AND mac IS ?5",
             &[&key.file_digest, &key.rule_id, &key.rule_version, &side],
             &[
                 key.file_digest.as_bytes(),
@@ -587,7 +591,7 @@ impl Cache {
         self.get_signed(
             "repo_rule",
             "SELECT payload, mac FROM repo_rule WHERE graph_digest = ?1 AND rule_id = ?2",
-            "DELETE FROM repo_rule WHERE graph_digest = ?1 AND rule_id = ?2",
+            "DELETE FROM repo_rule WHERE graph_digest = ?1 AND rule_id = ?2 AND mac IS ?3",
             &[&graph, &rule_id],
             &[graph.as_bytes(), rule_id.as_bytes()],
         )
