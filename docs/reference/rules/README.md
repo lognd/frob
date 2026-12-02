@@ -83,6 +83,7 @@
 | [CI014](CI014.md) | gha-syntax-and-schema | error | manual | P+ | true | A workflow that breaks the GitHub Actions syntax. |
 | [CI015](CI015.md) | action-currency | error | manual | P+ | true | An external action from an archived repository or on an end-of-life Node runtime. |
 | [CI016](CI016.md) | trust-from-protected-ref | error | manual | P+ | true | A privileged workflow that runs frob, grimble or crunk with trust not read from a protected ref. |
+| [CI017](CI017.md) | pin-version-comment | error | manual | P+ | true | A SHA-pinned `uses:` whose trailing comment is missing, names no version or disagrees with another pin. |
 
 ## CLAIM
 

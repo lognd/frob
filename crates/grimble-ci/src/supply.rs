@@ -98,12 +98,12 @@ pub(crate) fn check(wf: &Workflow<'_>, cfg: &CiConfig, out: &mut Vec<Verdict>) {
 }
 
 /// True when `s` is a full 40-hex commit SHA.
-fn is_sha(s: &str) -> bool {
+pub(crate) fn is_sha(s: &str) -> bool {
     s.len() == 40 && s.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
 /// True for a local `uses:` (`./path`), which is checked out with the repository itself.
-fn is_local(uses: &str) -> bool {
+pub(crate) fn is_local(uses: &str) -> bool {
     uses.starts_with("./") || uses.starts_with(".\\")
 }
 
@@ -137,7 +137,7 @@ fn is_any_checkout(step: &Value) -> bool {
 }
 
 /// Every `uses:` of the workflow, step and job level, with the job id that owns it.
-fn all_uses<'a>(jobs: &'a [Job<'a>]) -> Vec<(&'a str, &'a str)> {
+pub(crate) fn all_uses<'a>(jobs: &'a [Job<'a>]) -> Vec<(&'a str, &'a str)> {
     let mut found = Vec::new();
     for job in jobs {
         if let Some(u) = uses_of(job.value) {

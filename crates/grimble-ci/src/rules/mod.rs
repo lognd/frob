@@ -33,6 +33,8 @@ pub mod ci014;
 pub mod ci015;
 /// Rule `CI016`.
 pub mod ci016;
+/// Rule `CI017`.
+pub mod ci017;
 /// Rule `DK001`.
 pub mod dk001;
 /// Rule `DK002`.
@@ -61,6 +63,7 @@ pub const METAS: &[&gob_rules::RuleDef] = &[
     <ci014::Ci014 as gob_rules::RuleDecl>::DEF,
     <ci015::Ci015 as gob_rules::RuleDecl>::DEF,
     <ci016::Ci016 as gob_rules::RuleDecl>::DEF,
+    <ci017::Ci017 as gob_rules::RuleDecl>::DEF,
     <dk001::Dk001 as gob_rules::RuleDecl>::DEF,
     <dk002::Dk002 as gob_rules::RuleDecl>::DEF,
     <dk003::Dk003 as gob_rules::RuleDecl>::DEF,
@@ -102,6 +105,7 @@ where
     ci014::Ci014: gob_rules::Measured<P>,
     ci015::Ci015: gob_rules::Measured<P>,
     ci016::Ci016: gob_rules::Measured<P>,
+    ci017::Ci017: gob_rules::Measured<P>,
     dk001::Dk001: gob_rules::Measured<P>,
     dk002::Dk002: gob_rules::Measured<P>,
     dk003::Dk003: gob_rules::Measured<P>,
@@ -124,6 +128,7 @@ where
     rules.push(gob_rules::BoundRule::measured(ci014::Ci014));
     rules.push(gob_rules::BoundRule::measured(ci015::Ci015));
     rules.push(gob_rules::BoundRule::measured(ci016::Ci016));
+    rules.push(gob_rules::BoundRule::measured(ci017::Ci017));
     rules.push(gob_rules::BoundRule::measured(dk001::Dk001));
     rules.push(gob_rules::BoundRule::measured(dk002::Dk002));
     rules.push(gob_rules::BoundRule::measured(dk003::Dk003));

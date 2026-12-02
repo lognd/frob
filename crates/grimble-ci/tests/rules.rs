@@ -160,7 +160,7 @@ fn no_files_makes_every_rule_not_applicable() {
     // frob:tests crates/grimble-ci/src/lib.rs::analyze
     let report = run(&[("README.md", "hi")], &CiConfig::default());
     assert!(report.findings.is_empty());
-    assert_eq!(report.not_applicable.len(), 20);
+    assert_eq!(report.not_applicable.len(), 21);
 }
 
 #[test]
@@ -249,7 +249,7 @@ fn host_binds_and_converts() {
     // frob:tests crates/grimble-ci/src/rules/mod.rs::bind
     // frob:tests crates/grimble-ci/src/host.rs::CiHost.ci_subjects_of
     // frob:tests crates/grimble-verdict/src/lib.rs::Verdict.into_finding
-    assert_eq!(grimble_ci::rules::bind::<Fixed>().len(), 20);
+    assert_eq!(grimble_ci::rules::bind::<Fixed>().len(), 21);
     assert_eq!(grimble_ci::host::CiHost::ci_subjects_of(&Fixed, "CI002"), 5);
     let report = run(&[(".github/workflows/ci.yml", BARE)], &CiConfig::default());
     let mut files = FileInterner::new();
@@ -926,4 +926,39 @@ fn ci012_reads_a_later_rustup_line_and_skips_tooling_directories() {
         ("rust-toolchain.toml", "[toolchain]\nchannel = \"1.90\"\n"),
     ];
     assert!(!anchored(&var_files, ":toolchain:"));
+}
+
+#[test]
+fn ci017_judges_pin_comments_and_cross_workflow_conflicts() {
+    // frob:tests crates/grimble-ci/src/lib.rs::analyze
+    let a = "a".repeat(40);
+    let b = "b".repeat(40);
+    let wf = |uses: &str| {
+        format!(
+            "name: ci\non: push\npermissions:\n  contents: read\njobs:\n  c:\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    steps:\n      - uses: {uses}\n"
+        )
+    };
+    let hits = |files: &[(&str, String)]| {
+        let repo: Vec<(&str, &str)> = files.iter().map(|(p, t)| (*p, t.as_str())).collect();
+        run(&repo, &CiConfig::default())
+            .findings
+            .iter()
+            .filter(|f| f.rule == "CI017")
+            .count()
+    };
+    let one = |uses: &str| hits(&[(".github/workflows/a.yml", wf(uses))]);
+    assert_eq!(one(&format!("x/y@{a}")), 1);
+    assert_eq!(one(&format!("x/y@{a} # latest")), 1);
+    assert_eq!(one(&format!("x/y@{a} # v1.2.3")), 0);
+    assert_eq!(one("x/y@v1"), 0);
+    let pair = |ca: &str, sa: &str, cb: &str, sb: &str| {
+        hits(&[
+            (".github/workflows/a.yml", wf(&format!("x/y@{sa} # {ca}"))),
+            (".github/workflows/b.yml", wf(&format!("x/y@{sb} # {cb}"))),
+        ])
+    };
+    assert_eq!(pair("v1", &a, "v1", &a), 0);
+    assert_eq!(pair("v1", &a, "v2", &a), 1, "one commit, two versions");
+    assert_eq!(pair("v1", &a, "v1", &b), 1, "one version, two commits");
+    assert_eq!(pair("v1", &a, "v2", &b), 0);
 }

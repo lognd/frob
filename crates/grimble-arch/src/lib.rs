@@ -17,7 +17,10 @@
 //!
 //! # Known limits
 //!
-//! - `CYCLE001` ignores Unknown edges (they name no target to close a cycle through).
+//! - `CYCLE001` ignores Unknown edges (they name no target to close a cycle through) and every edge
+//!   that leaves test code (a `#[test]` or `#[cfg(test)]` unit, anything under `tests/`): Cargo allows a
+//!   dev-dependency cycle, and the graph carries no manifest, so test code is the stand-in for one.
+//!   `DEAD001` still counts a call from test code as a use.
 //! - `DEAD001` judges functions and methods only: the graph has no edge for a use in a type
 //!   position, so a private type could look dead while it is not. A dynamic call that spells no
 //!   name (`getattr(x, name)()`) is not matched to any unit.

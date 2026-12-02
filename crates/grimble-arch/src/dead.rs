@@ -22,7 +22,11 @@ fn within(inner: &Symref, outer: &Symref) -> bool {
 }
 
 /// True when the unit, or any unit enclosing it, is a test (`#[test]`, `#[cfg(test)]`): test scaffolding is an entry point.
-fn in_test(key: &str, tests: &BTreeSet<String>, parents: &BTreeMap<String, String>) -> bool {
+pub(crate) fn in_test(
+    key: &str,
+    tests: &BTreeSet<String>,
+    parents: &BTreeMap<String, String>,
+) -> bool {
     let mut cur = key;
     while !tests.contains(cur) {
         match parents.get(cur) {
@@ -52,7 +56,9 @@ fn is_bench_file(path: &str) -> bool {
 }
 
 /// The symrefs marked as tests and the child-to-parent map used to find enclosing test units.
-fn test_scaffolding(graph: &SymbolGraph) -> (BTreeSet<String>, BTreeMap<String, String>) {
+pub(crate) fn test_scaffolding(
+    graph: &SymbolGraph,
+) -> (BTreeSet<String>, BTreeMap<String, String>) {
     let tests = graph
         .records()
         .filter(|r| r.test)

@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use gob_rules::{Severity, UnresolvedReason};
 use gob_symbols::{EdgeKind, Status, SymbolGraph};
 
+use crate::dead::{in_test, test_scaffolding};
 use crate::{CYCLE, Verdict};
 
 /// Node-index adjacency: `adj[n]` is the sorted successors of node `n`.
@@ -70,6 +71,12 @@ fn cycles(adj: &Adj) -> Vec<BTreeSet<usize>> {
     out
 }
 
+/// True when an edge leaves test code: a test unit or a unit under `tests/`. Cargo allows a crate to
+/// dev-depend on one that depends on it, so such an edge never makes a build cycle.
+fn is_dev_edge(from: &str, tests: &BTreeSet<String>, parents: &BTreeMap<String, String>) -> bool {
+    grimble_bind::eval::is_test_unit(from) || in_test(from, tests, parents)
+}
+
 /// Findings for import cycles, and the number of nodes examined.
 pub(crate) fn check(
     graph: &SymbolGraph,
@@ -88,6 +95,7 @@ pub(crate) fn check(
         }
         id
     };
+    let (tests, parents) = test_scaffolding(graph);
     let mut must: Vec<(usize, usize)> = Vec::new();
     let mut may: Vec<(usize, usize)> = Vec::new();
     for e in graph.edges_with_status() {
@@ -98,6 +106,11 @@ pub(crate) fn check(
             continue;
         }
         let Some(to) = &e.to else { continue };
+        let from = e.from.to_string();
+        if is_dev_edge(&from, &tests, &parents) {
+            tracing::debug!(%from, "CYCLE001 skips a dev-dependency edge from test code");
+            continue;
+        }
         let a = intern(node_of(e.from.path()), e.from.path());
         let b = intern(node_of(to.path()), to.path());
         if a == b {
@@ -214,6 +227,25 @@ mod tests {
     /// Node 0 is a file outside any crate; the rest are crates.
     fn rootless(n: usize) -> Vec<bool> {
         (0..n).map(|i| i == 0).collect()
+    }
+
+    #[test]
+    fn test_units_are_dev_edges() {
+        // frob:tests crates/grimble-arch/src/cycle.rs::is_dev_edge
+        let none = BTreeSet::new();
+        let parents = BTreeMap::new();
+        assert!(is_dev_edge("crates/a/tests/it.rs::case", &none, &parents));
+        assert!(!is_dev_edge("crates/a/src/lib.rs::run", &none, &parents));
+        let marked = BTreeSet::from(["crates/a/src/lib.rs::tests".to_owned()]);
+        let child = BTreeMap::from([(
+            "crates/a/src/lib.rs::tests.case".to_owned(),
+            "crates/a/src/lib.rs::tests".to_owned(),
+        )]);
+        assert!(is_dev_edge(
+            "crates/a/src/lib.rs::tests.case",
+            &marked,
+            &child
+        ));
     }
 
     #[test]

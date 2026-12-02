@@ -97,6 +97,7 @@ static PAGES: &[Page] = gob_cli::rule_pages![
     "CI014",
     "CI015",
     "CI016",
+    "CI017",
     "DK001",
     "DK002",
     "DK003",

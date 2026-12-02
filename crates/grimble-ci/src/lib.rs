@@ -23,6 +23,7 @@
 //! | `CI014` | P+ | a workflow breaks the Actions syntax (a missing `on`, `jobs`, `runs-on` or step body) |
 //! | `CI015` | P+ | an external action is archived or runs on an end-of-life Node runtime |
 //! | `CI016` | P+ | a privileged workflow runs frob, grimble or crunk with trust not from a protected ref |
+//! | `CI017` | P+ | a SHA-pinned `uses:` whose trailing comment is missing, names no version or disagrees with another pin |
 //! | `DK001` | P- | the final stage runs as root |
 //! | `DK002` | P+ | a base image is not pinned by digest (opt-in: `require_digest`) |
 //! | `DK003` | P+ | a base image has no tag or `latest` |
@@ -64,6 +65,7 @@ mod docker;
 mod finding;
 mod gha;
 pub mod host;
+mod pincomment;
 pub mod rules;
 mod supply;
 mod trust;
@@ -77,7 +79,7 @@ pub use grimble_verdict::Verdict;
 pub use verbs::VERBS;
 
 /// The workflow rules that judge each parsed workflow (CI012 is joined separately).
-const WORKFLOW_RULES: [&str; 16] = [
+const WORKFLOW_RULES: [&str; 17] = [
     supply::CI001,
     ci::CI002,
     ci::CI003,
@@ -94,6 +96,7 @@ const WORKFLOW_RULES: [&str; 16] = [
     gha::CI014,
     gha::CI015,
     trust::CI016,
+    pincomment::CI017,
 ];
 
 /// The rule an unparsable or unreadable workflow is reported under: `CI014`, the syntax rule, so
@@ -242,6 +245,7 @@ fn workflow_pass(input: &CiInput<'_>, texts: &Texts<'_>, report: &mut CiReport) 
         read: input.read,
     };
     report.findings.extend(consistency::check(&repo, &parsed));
+    report.findings.extend(pincomment::check(&parsed));
     for id in WORKFLOW_RULES {
         report.subjects.insert(id, files.len());
     }
