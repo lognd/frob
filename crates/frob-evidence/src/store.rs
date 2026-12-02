@@ -17,16 +17,25 @@ use crate::record::digest_hex;
 /// Largest blob `fetch` reads; a bigger file is unmeasured, not loaded.
 const MAX_BLOB_BYTES: u64 = 64 * 1024 * 1024;
 
-/// Read a regular file of at most [`MAX_BLOB_BYTES`].
+/// Read a regular file (never a symlink) of at most [`MAX_BLOB_BYTES`]; the cap holds even when
+/// the file grows between the metadata check and the read.
 fn read_capped(path: &Path) -> std::io::Result<Vec<u8>> {
-    let meta = std::fs::metadata(path)?;
+    use std::io::Read as _;
+    let meta = std::fs::symlink_metadata(path)?;
     if !meta.is_file() {
         return Err(std::io::Error::other("not a regular file"));
     }
     if meta.len() > MAX_BLOB_BYTES {
         return Err(std::io::Error::other("blob exceeds the read cap"));
     }
-    std::fs::read(path)
+    let mut bytes = Vec::new();
+    std::fs::File::open(path)?
+        .take(MAX_BLOB_BYTES + 1)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > MAX_BLOB_BYTES {
+        return Err(std::io::Error::other("blob exceeds the read cap"));
+    }
+    Ok(bytes)
 }
 
 /// Store schemes of later milestones, rejected with a clear message.
@@ -203,7 +212,10 @@ impl BlobStore {
         let dir = self.resolve(rel);
         self.refuse_symlinked_store(rel, &dir)?;
         let path = dir.join(&hex);
-        if path.is_file() {
+        // A file under the digest's name is trusted only when it still hashes to it: a torn or
+        // tampered blob is rewritten instead of staying unmeasured forever.
+        let intact = read_capped(&path).is_ok_and(|b| digest_hex(&b) == hex);
+        if intact {
             tracing::debug!(path = %Shown::of(&path), "blob already stored");
         } else {
             std::fs::create_dir_all(&dir).map_err(|e| EvidenceError::io(&dir, e))?;

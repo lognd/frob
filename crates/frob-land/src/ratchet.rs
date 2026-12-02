@@ -227,12 +227,16 @@ fn read_cache(path: &Path, oid: &str, key: &str) -> Option<BaseSet> {
 /// Replace the cache directory's contents with `set` (only the latest base is useful); failures are logged.
 fn write_cache(path: &Path, set: &BaseSet) {
     let Some(dir) = path.parent() else { return };
+    // Other bases' files go; the target stays until the atomic replace below, so a peer reading
+    // the same base never sees it missing or torn.
     for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
-        gob_fs::remove_file_if_present(&e.path()).ok();
+        if e.path() != path {
+            gob_fs::remove_file_if_present(&e.path()).ok();
+        }
     }
     let result = std::fs::create_dir_all(dir).and_then(|()| {
         let json = serde_json::to_string(set).map_err(std::io::Error::other)?;
-        std::fs::write(path, json)
+        gob_fs::write_atomic(path, json.as_bytes())
     });
     match result {
         Ok(()) => tracing::info!(path = %Shown::of(path), "land base set cached"),

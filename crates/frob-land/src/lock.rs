@@ -313,9 +313,12 @@ impl LandLock {
         };
         let now = clock.now().unix();
         let alive = record.as_ref().is_some_and(|r| pid_alive(r.pid));
-        let (age_secs, idle_secs) = record
-            .as_ref()
-            .map_or((0, 0), |r| (now - r.started, now - r.progress));
+        let (age_secs, idle_secs) = record.as_ref().map_or((0, 0), |r| {
+            (
+                now.saturating_sub(r.started),
+                now.saturating_sub(r.progress),
+            )
+        });
         let summary = match (&record, held) {
             (_, false) => "the land lock is free".to_owned(),
             (Some(r), true) => format!(
@@ -421,7 +424,7 @@ fn locked_refusal(path: &Path, sidecar: &Path) -> LandError {
                 r.holder,
                 r.pid,
                 r.stage,
-                SystemClock.now().unix() - r.progress
+                SystemClock.now().unix().saturating_sub(r.progress)
             )
         },
     );
@@ -463,7 +466,7 @@ fn judge_holder(
     let Some(record) = read_record(sidecar) else {
         return Ok(file);
     };
-    let idle = u64::try_from(SystemClock.now().unix() - record.progress).unwrap_or(0);
+    let idle = u64::try_from(SystemClock.now().unix().saturating_sub(record.progress)).unwrap_or(0);
     let alive = pid_alive(record.pid);
     // A holder whose children cannot be inspected (non-Linux) counts as busy: never steal on a guess.
     let busy = alive && !matches!(probe_children(record.pid), ChildProbe::None);
