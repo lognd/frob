@@ -270,11 +270,16 @@ fn only_supported_protocol_revisions_are_echoed() {
 
 // frob:tests crates/gob-serve/src/lib.rs::parse_request
 #[test]
-fn parse_request_splits_a_valid_line_and_turns_a_bad_one_into_an_error_reply() {
+fn parse_request_splits_a_valid_line() {
     let ok = gob_serve::parse_request(r#"{"jsonrpc":"2.0","id":3,"method":"ping"}"#).expect("ok");
     assert_eq!(ok.id, Some(json!(3)));
     assert_eq!(ok.method, "ping");
     assert!(ok.params.is_null());
+}
+
+// frob:tests crates/gob-serve/src/lib.rs::parse_request
+#[test]
+fn parse_request_turns_a_bad_envelope_into_an_error_reply() {
     let bad = gob_serve::parse_request(r#"{"jsonrpc":"1.0","id":4,"method":"ping"}"#)
         .expect_err("bad envelope");
     assert_eq!(bad["error"]["code"], json!(gob_serve::CODE_INVALID_REQUEST));

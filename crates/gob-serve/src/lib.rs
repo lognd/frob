@@ -433,10 +433,16 @@ pub fn serve_lines<R: BufRead, W: Write>(
                 "request line too long",
             )),
         };
-        if let Some(reply) = reply {
-            writeln!(out, "{reply}")?;
-            out.flush()?;
-        }
+        let wire = reply
+            .map(|r| {
+                format!(
+                    "{r}
+"
+                )
+            })
+            .unwrap_or_default();
+        out.write_all(wire.as_bytes())?;
+        out.flush()?;
     }
     Ok(())
 }

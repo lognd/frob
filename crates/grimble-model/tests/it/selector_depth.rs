@@ -44,6 +44,9 @@ fn nesting_at_the_limit_is_accepted() {
 fn a_too_deep_selector_still_formats_and_folds() {
     let sel = format!("{}\"x\"", "!".repeat(20_000));
     let file = parse_file("a.grmb", model(&sel).as_bytes());
-    let _ = format_file(&file);
-    let _ = fold_file(&file, "");
+    assert!(
+        format_file(&file).is_ok(),
+        "a depth diagnostic is not damage, so the file formats"
+    );
+    drop(fold_file(&file, ""));
 }
