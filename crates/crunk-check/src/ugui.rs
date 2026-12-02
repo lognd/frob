@@ -82,8 +82,8 @@ pub(crate) struct Hit {
     pub message: String,
     /// True when the source cannot be judged (a computed colour): reported Unresolved, not as a literal.
     pub unresolved: bool,
-    /// The Unresolved reason code (meaningful only when `unresolved`).
-    pub reason: &'static str,
+    /// The Unresolved reason code: `Some` exactly when `unresolved`, `None` for a literal.
+    pub reason: Option<&'static str>,
 }
 
 /// `text` with comments (and, when `strings`, string/char literal contents) blanked to spaces,
@@ -227,7 +227,7 @@ fn ctor_hits(text: &str, code: &str, hits: &mut Vec<Hit>) {
                         "colour literal `{shown}` in a prefab generator; use the generated token constant (`crunk export csharp`) instead"
                     ),
                     unresolved: false,
-                    reason: COMPUTED_COLOR_REASON,
+                    reason: None,
                 });
             } else {
                 tracing::debug!(%shown, "GX014: computed colour argument, undecidable");
@@ -238,7 +238,7 @@ fn ctor_hits(text: &str, code: &str, hits: &mut Vec<Hit>) {
                         "colour `{shown}` is built from non-literal arguments; GX014 cannot tell whether they come from a generated token"
                     ),
                     unresolved: true,
-                    reason: COMPUTED_COLOR_REASON,
+                    reason: Some(COMPUTED_COLOR_REASON),
                 });
             }
         }
@@ -274,7 +274,7 @@ pub(crate) fn literals(text: &str) -> Vec<Hit> {
                     "named colour `Color.{word}` in a prefab generator; use the generated token constant (`crunk export csharp`) instead"
                 ),
                 unresolved: false,
-                    reason: COMPUTED_COLOR_REASON,
+                    reason: None,
             });
         } else if before_ok && COMPUTED_COLORS.contains(&word.as_str()) {
             tracing::debug!(%word, "GX014: computed colour method, undecidable");
@@ -285,7 +285,7 @@ pub(crate) fn literals(text: &str) -> Vec<Hit> {
                     "`Color.{word}` computes a colour from its arguments; GX014 cannot tell whether they come from a generated token"
                 ),
                 unresolved: true,
-                    reason: COMPUTED_COLOR_REASON,
+                    reason: Some(COMPUTED_COLOR_REASON),
             });
         }
     }
@@ -298,7 +298,7 @@ pub(crate) fn literals(text: &str) -> Vec<Hit> {
                 len: 19,
                 message: "hex colour literal in a prefab generator; use the generated token constant (`crunk export csharp`) instead".to_owned(),
                 unresolved: false,
-                    reason: COMPUTED_COLOR_REASON,
+                    reason: None,
             });
         }
     }
@@ -328,7 +328,7 @@ pub(crate) fn literals(text: &str) -> Vec<Hit> {
                     "font-size literal `{num}` in a prefab generator; use the generated token constant (`crunk export csharp`) instead"
                 ),
                 unresolved: false,
-                    reason: COMPUTED_COLOR_REASON,
+                    reason: None,
             });
         }
     }
@@ -389,7 +389,7 @@ pub(crate) fn prefab_literals(text: &str) -> Vec<Hit> {
             len: 0,
             message: "prefab is not text-serialized YAML (binary or unknown format); GX014 cannot audit its colours and font sizes".to_owned(),
             unresolved: true,
-            reason: PREFAB_BINARY_REASON,
+            reason: Some(PREFAB_BINARY_REASON),
         }];
     }
     let mut hits = Vec::new();
@@ -416,7 +416,7 @@ pub(crate) fn prefab_literals(text: &str) -> Vec<Hit> {
                         "colour literal `{key}: {value}` in a prefab; use the generated token constant (`crunk export csharp`) instead"
                     ),
                     unresolved: false,
-                    reason: PREFAB_VALUE_REASON,
+                    reason: None,
                 }),
                 Some(false) | None => hits.push(Hit {
                     offset: at,
@@ -425,7 +425,7 @@ pub(crate) fn prefab_literals(text: &str) -> Vec<Hit> {
                         "`{key}` in a prefab is not a plain numeric colour; GX014 cannot judge it"
                     ),
                     unresolved: true,
-                    reason: PREFAB_VALUE_REASON,
+                    reason: Some(PREFAB_VALUE_REASON),
                 }),
             }
         } else if PREFAB_SIZE_KEYS.contains(&key) && !value.is_empty() {
@@ -441,7 +441,7 @@ pub(crate) fn prefab_literals(text: &str) -> Vec<Hit> {
                     format!("`{key}` in a prefab is not a plain number; GX014 cannot judge it")
                 },
                 unresolved: !literal,
-                reason: PREFAB_VALUE_REASON,
+                reason: (!literal).then_some(PREFAB_VALUE_REASON),
             });
         }
     }
@@ -487,7 +487,7 @@ impl FileCheck<Crunk> for UguiLiteralCheck {
                 let start = TextSize::new(u32::try_from(hit.offset).unwrap_or(u32::MAX));
                 let len = TextSize::new(u32::try_from(hit.len).unwrap_or(0));
                 let span = Span::new(file, TextRange::at(start, len));
-                if hit.unresolved {
+                if let (true, Some(reason)) = (hit.unresolved, hit.reason) {
                     return Finding::new(
                         id.clone(),
                         Severity::Unresolved,
@@ -495,7 +495,7 @@ impl FileCheck<Crunk> for UguiLiteralCheck {
                         hit.message,
                         path,
                     )
-                    .with_reason(UnresolvedReason::from_code(hit.reason));
+                    .with_reason(UnresolvedReason::from_code(reason));
                 }
                 Finding::new(id.clone(), Severity::Error, Some(span), hit.message, path)
             })
@@ -515,5 +515,18 @@ mod tests {
         let shown = excerpt(&huge);
         assert_eq!(shown.chars().count(), MAX_SHOWN);
         assert!(shown.starts_with("x x x"));
+    }
+
+    // frob:tests crates/crunk-check/src/ugui.rs::literals
+    #[test]
+    fn a_literal_hit_carries_no_unresolved_reason_and_a_computed_one_does() {
+        let literal = literals("PrefabUtility.X(); var c = new Color(1, 0, 0);");
+        assert_eq!(literal.len(), 1);
+        assert!(!literal[0].unresolved);
+        assert_eq!(literal[0].reason, None);
+        let computed = literals("PrefabUtility.X(); var c = Color.Lerp(a, b, t);");
+        assert_eq!(computed.len(), 1);
+        assert!(computed[0].unresolved);
+        assert_eq!(computed[0].reason, Some(COMPUTED_COLOR_REASON));
     }
 }
