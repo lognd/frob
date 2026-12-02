@@ -1,0 +1,59 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-02T05:32:49Z"
+digest = "8ac55d40b889b572a69e37ea5c45c41724cce40b855b653466442e97fc5cd89c"
+exit_code = 0
+head = "a04e05c51ee714cbb5c58fe330cc3e3f26531e1e"
+inline = '''
+   Compiling grimble-ci v0.532.0 (<worktree>\crates\grimble-ci)
+    Finished `test` profile [unoptimized] target(s) in 4.00s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 27bf2ac0-0c7e-4d73-8cb0-1370bf64549c with nextest profile: default
+    Starting 34 tests across 2 binaries
+        PASS [   0.013s] grimble-ci rules::tests::rules_index_is_fresh
+        PASS [   0.019s] grimble-ci::rules ci005_a_non_finite_timeout_is_no_bound
+        PASS [   0.016s] grimble-ci::rules ci006_sees_every_spelling_of_the_head
+        PASS [   0.014s] grimble-ci::rules ci007_reads_github_script_whole_event_dumps_and_ref_name
+        PASS [   0.018s] grimble-ci::rules ci008_tag_gate_must_require_a_tag
+        PASS [   0.015s] grimble-ci::rules ci008_workflow_dispatch_is_a_risky_trigger_unless_the_step_is_push_gated
+        PASS [   0.013s] grimble-ci::rules ci009_sees_job_env_tokens_and_not_the_built_in_token
+        PASS [   0.016s] grimble-ci::rules ci010_an_expression_is_not_proof_the_credentials_are_dropped
+        PASS [   0.014s] grimble-ci::rules ci012_reads_a_later_rustup_line_and_skips_tooling_directories
+        PASS [   0.016s] grimble-ci::rules ci013_to_ci015_edge_cases
+        PASS [   0.017s] grimble-ci::rules ci016_edge_cases
+        PASS [   0.013s] grimble-ci::rules ci016_head_spellings_of_the_trust_ref
+        PASS [   0.016s] grimble-ci::rules ci016_heredoc_lookalikes_do_not_swallow_the_next_lines
+        PASS [   0.020s] grimble-ci::rules ci016_program_spellings_and_wrappers_are_followed
+        PASS [   0.010s] grimble-ci::rules dk003_flags_a_bare_global_arg_default_with_a_floating_suffix
+        PASS [   0.010s] grimble-ci::rules dk003_flags_a_floating_global_arg_default_for_the_base_image
+        PASS [   0.010s] grimble-ci::rules dk003_stays_quiet_for_a_pinned_or_unknown_global_arg_default
+        PASS [   0.010s] grimble-ci::rules dk004_anchor_does_not_move_when_lines_above_change
+        PASS [   0.011s] grimble-ci::rules dk004_follows_exec_form_sudo_flags_env_paths_and_interpreters
+        PASS [   0.010s] grimble-ci::rules dockerfile_blank_line_inside_a_continuation_does_not_end_it
+        PASS [   0.010s] grimble-ci::rules dockerfile_heredocs_are_one_instruction_and_dk004_reads_their_body
+        PASS [   0.011s] grimble-ci::rules duplicate_workflow_keys_do_not_parse
+        PASS [   0.010s] grimble-ci::rules host_binds_and_converts
+        PASS [   0.027s] grimble-ci::rules frob_verb_scan_handles_shell_shapes
+        PASS [   0.011s] grimble-ci::rules known_frob_verbs_stay_quiet
+        PASS [   0.014s] grimble-ci::rules missing_permissions_and_timeout_fire_with_the_remedy
+        PASS [   0.009s] grimble-ci::rules no_files_makes_every_rule_not_applicable
+        PASS [   0.011s] grimble-ci::rules pinned_ref_honours_case_digest_and_allowlist
+        PASS [   0.011s] grimble-ci::rules supply_rules_survive_odd_yaml
+        PASS [   0.050s] grimble-ci::rules mdtest_corpus
+        PASS [   0.012s] grimble-ci::rules unknown_frob_verb_fires
+        PASS [   0.010s] grimble-ci::rules unparsable_workflow_is_unresolved
+        PASS [   0.010s] grimble-ci::rules unreadable_and_unparsable_inputs_are_unresolved_not_skipped
+        PASS [   0.012s] grimble-ci::rules unterminated_expression_does_not_panic_ci007
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.249s] 34 tests run: 34 passed, 0 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-j 2 -p grimble-ci"
+size = 3489
+status = "measured"
+test_count = 34
+tests_digest = "c1ea15ac751a2e3b69a60bae64586b5fec3623644445ab782cc8b51fb62dee54"
+at = "2026-12-02T05:32:49Z"
+actor = "lognd"
+rev = 1

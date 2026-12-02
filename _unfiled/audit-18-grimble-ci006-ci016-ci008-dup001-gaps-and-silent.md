@@ -7,9 +7,9 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-11-30T10:52:13Z"
-updated = "2026-11-30T10:52:13Z"
+updated = "2026-12-02T05:32:49Z"
 
 [[acceptance]]
 text = "CI016 follows frob.exe, wrappers and bash -c, an unreadable or unparsable workflow is Unresolved, and a local pack name cannot traverse"
-bound = false
+bound = true
 +++
