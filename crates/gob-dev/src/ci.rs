@@ -501,7 +501,7 @@ fn new_rule_proof() -> Step {
 }
 
 /// Seconds each fuzz target runs in the `fuzz-build` step unless `FROB_FUZZ_SECONDS` says otherwise.
-pub const FUZZ_DEFAULT_SECONDS: u32 = 60;
+pub const FUZZ_DEFAULT_SECONDS: u32 = 30;
 
 /// The `fuzz-build` step: build every `fuzz/` target with nightly cargo-fuzz and run each for
 /// `FROB_FUZZ_SECONDS` (default [`FUZZ_DEFAULT_SECONDS`]). Every target runs even after a crash so
@@ -1625,7 +1625,7 @@ mod tests {
         let script = &s.args[1];
         assert!(script.contains("cargo +nightly fuzz build"));
         assert!(script.contains("cargo +nightly fuzz list"));
-        assert!(script.contains("${FROB_FUZZ_SECONDS:-60}"));
+        assert!(script.contains("${FROB_FUZZ_SECONDS:-30}"));
         assert_eq!(all.last().unwrap().name, "fuzz-build");
     }
 

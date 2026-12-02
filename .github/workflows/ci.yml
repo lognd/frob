@@ -292,8 +292,6 @@ jobs:
       # workflow runs the same step for 480 s a target.
       - name: "fuzz targets (build, then 30 s each)"
         if: runner.os == 'Linux'
-        env:
-          FROB_FUZZ_SECONDS: "30"
         run: cargo dev ci --step fuzz-build
       # ~FRZWR2J: runs before rust-cache's post-job save; target/tests holds only trybuild scratch
       # projects that rebuild cold anyway, and a dangling entry there breaks the next restore.
