@@ -221,9 +221,38 @@ impl Index {
     ///
     /// A SQLite error; the old contents are kept on failure.
     pub fn rebuild(&mut self, key: &str, tickets: &[Ticket], min_len: usize) -> Result<()> {
+        self.rebuild_if(None, key, tickets, min_len).map(|_| ())
+    }
+
+    /// [`Self::rebuild`], but only when the stored key still equals `expect_key` (`None` = no check).
+    ///
+    /// `tickets` were read from the tree `key` names, which takes a while; a concurrent writer may
+    /// have moved the index forward meanwhile, and replacing its newer contents with these older
+    /// ones would hand a later reader a stale ticket to plan an update from. Returns `false`, and
+    /// changes nothing, when the stored key moved.
+    ///
+    /// # Errors
+    ///
+    /// A SQLite error; the old contents are kept on failure.
+    pub fn rebuild_if(
+        &mut self,
+        expect_key: Option<Option<&str>>,
+        key: &str,
+        tickets: &[Ticket],
+        min_len: usize,
+    ) -> Result<bool> {
         let tx = self
             .conn
             .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+        if let Some(want) = expect_key {
+            let have: Option<String> = tx
+                .query_row("SELECT v FROM meta WHERE k = 'key'", [], |r| r.get(0))
+                .optional()?;
+            if have.as_deref() != want {
+                tracing::debug!(have = ?have, ?want, "index moved during a rebuild; rebuild skipped");
+                return Ok(false);
+            }
+        }
         for t in ["tickets", "links", "labels", "aliases"] {
             tx.execute(&format!("DELETE FROM {t}"), [])?;
         }
@@ -233,7 +262,7 @@ impl Index {
         finish(&tx, key, min_len)?;
         tx.commit()?;
         tracing::info!(tickets = tickets.len(), key, "index rebuilt");
-        Ok(())
+        Ok(true)
     }
 
     /// Upsert `tickets` if the index still reflects `expect_key`, then record `new_key`.

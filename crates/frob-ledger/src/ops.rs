@@ -606,6 +606,11 @@ impl Ledger {
             let s = self.synced()?;
             let tip = s.tip;
             let (_, events) = self.plan_update(&s, id, patch)?;
+            if !s.still_at_tip()? {
+                tracing::debug!(ticket = %id, attempt, "index moved while planning; re-planning the update");
+                std::thread::sleep(crate::ledger::tip_backoff(attempt));
+                continue;
+            }
             if events.is_empty() {
                 return Self::already(&s, id);
             }
@@ -643,6 +648,11 @@ impl Ledger {
             let s = self.synced()?;
             let tip = s.tip;
             let (_, mut events) = self.plan_update(&s, id, patch)?;
+            if !s.still_at_tip()? {
+                tracing::debug!(ticket = %id, attempt, "index moved while planning; re-planning the update");
+                std::thread::sleep(crate::ledger::tip_backoff(attempt));
+                continue;
+            }
             events.push(Event::new(
                 self.now(),
                 &self.actor()?,

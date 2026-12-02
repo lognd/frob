@@ -228,6 +228,16 @@ pub(crate) struct Synced {
     pub key: String,
 }
 
+impl Synced {
+    /// Whether the shared index still reflects exactly the tip this was synced to.
+    ///
+    /// A plan is only sound if everything it read came from that tip's contents; it is checked
+    /// after planning, so a plan that read through a concurrent index move is replanned.
+    pub(crate) fn still_at_tip(&self) -> Result<bool> {
+        Ok(self.index.key()?.as_deref() == Some(self.key.as_str()))
+    }
+}
+
 /// A committed change to one ticket.
 #[derive(Debug, Clone)]
 pub struct Applied {
@@ -978,30 +988,46 @@ impl Ledger {
     /// A stale key is first repaired incrementally from the tree diff between the tree the index
     /// reflects and the current one; only an unusable key falls back to a full rebuild.
     pub(crate) fn synced(&self) -> Result<Synced> {
-        let ref_name = self.ledger_ref()?;
-        let tip = self.tip_of(&ref_name)?;
-        let tree = self.tickets_tree(tip)?;
-        let key = self.key_of(tree);
-        let mut index = Index::open(&self.index_path)?;
-        let stored = index.key()?;
-        if stored.as_deref() != Some(key.as_str())
-            && !self.sync_incrementally(&mut index, stored.as_deref(), tree, &key)?
-        {
-            let tickets = match tree {
-                Some(t) => self.read_all_tickets(&t.to_string())?,
-                None => Vec::new(),
-            };
-            self.rebuilds
-                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            index.rebuild(&key, &tickets, self.cfg.handle_min_len)?;
+        // frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
+        // The index file is shared by every handle: a repair that finds the index moved under it
+        // (another writer advanced it) starts over instead of overwriting the newer contents.
+        loop {
+            let ref_name = self.ledger_ref()?;
+            let tip = self.tip_of(&ref_name)?;
+            let tree = self.tickets_tree(tip)?;
+            let key = self.key_of(tree);
+            let mut index = Index::open(&self.index_path)?;
+            let stored = index.key()?;
+            if stored.as_deref() != Some(key.as_str())
+                && !self.sync_incrementally(&mut index, stored.as_deref(), tree, &key)?
+            {
+                // The key is read BEFORE the slow tree read, so a writer that advances the index
+                // meanwhile makes the rebuild below refuse rather than regress it.
+                let seen = index.key()?;
+                let tickets = match tree {
+                    Some(t) => self.read_all_tickets(&t.to_string())?,
+                    None => Vec::new(),
+                };
+                self.rebuilds
+                    .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                let rebuilt = index.rebuild_if(
+                    Some(seen.as_deref()),
+                    &key,
+                    &tickets,
+                    self.cfg.handle_min_len,
+                )?;
+                if !rebuilt {
+                    continue;
+                }
+            }
+            return Ok(Synced {
+                index,
+                ref_name,
+                tip,
+                tree,
+                key,
+            });
         }
-        Ok(Synced {
-            index,
-            ref_name,
-            tip,
-            tree,
-            key,
-        })
     }
 
     /// Count one git read that resolves a revision.

@@ -2122,3 +2122,52 @@ fn doctor_reports_duplicate_ids_and_unreadable_files_and_skips_generated_indexes
         "generated indexes are not tickets: {unreadable:?}"
     );
 }
+
+// frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
+// frob:tests crates/frob-ledger/src/ops.rs::Ledger.update
+/// Sixteen handles each add four labels one after another on the branch layout, sharing one index
+/// file: not one of the sixty-four labels may be lost to an index repair that regressed the shared
+/// index while another writer planned from it.
+#[test]
+fn heavily_contended_label_adds_lose_nothing_on_the_branch_layout() {
+    const WRITERS: usize = 16;
+    const ROUNDS: usize = 4;
+    let mode = RefMode::Orphan;
+    let layout = Layout::Branch;
+    let (dir, ledger) = fixture(layout, mode);
+    frob_ledger::branch::init_branch(ledger.repo(), "frob-tickets", 5).expect("init branch");
+    let id = ledger
+        .new_ticket(NewTicket::new("Stressed", TicketType::Task))
+        .expect("new")
+        .ticket
+        .front
+        .id;
+    let path = dir.path().to_path_buf();
+    std::thread::scope(|s| {
+        for n in 0..WRITERS {
+            let path = path.clone();
+            s.spawn(move || {
+                let repo = Repo::discover(&path).expect("discover");
+                let cfg = LedgerConfig {
+                    mode,
+                    ..LedgerConfig::default()
+                };
+                let l = Ledger::open(repo, cfg, std::sync::Arc::new(gob_time::SystemClock))
+                    .with_layout(layout);
+                for round in 0..ROUNDS {
+                    let edit = Patch {
+                        add_labels: vec![format!("l{n}-{round}")],
+                        ..Patch::default()
+                    };
+                    l.update(id, &edit).expect("update survives the race");
+                }
+            });
+        }
+    });
+    let shown = ledger.show(id).expect("show").ticket;
+    assert_eq!(
+        shown.front.labels.len(),
+        WRITERS * ROUNDS,
+        "every concurrent label is kept"
+    );
+}

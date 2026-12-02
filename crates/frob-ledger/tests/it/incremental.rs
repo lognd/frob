@@ -332,3 +332,42 @@ fn a_read_after_pm_and_foreign_writes_does_no_full_rebuild_dir() {
 fn a_read_after_pm_and_foreign_writes_does_no_full_rebuild_branch() {
     counting(Layout::Branch);
 }
+
+// frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
+// frob:tests crates/frob-ledger/src/index.rs::Index.rebuild_if
+#[test]
+fn a_rebuild_read_before_the_index_moved_is_refused_and_keeps_the_newer_contents() {
+    let (dir, ledger) = fixture(Layout::Dir);
+    let ticket = ledger
+        .new_ticket(NewTicket::new("Newer", TicketType::Task))
+        .expect("new")
+        .ticket;
+    let db = dir.path().join("moved.sqlite");
+    let mut index = Index::open(&db).expect("open");
+    index.rebuild("older", &[], 7).expect("older");
+    // A concurrent writer advanced the index after this rebuild's tickets were read.
+    let mut writer = Index::open(&db).expect("writer");
+    writer
+        .rebuild("newer", std::slice::from_ref(&ticket), 7)
+        .expect("newer");
+    let done = index
+        .rebuild_if(Some(Some("older")), "older", &[], 7)
+        .expect("guarded");
+    assert!(!done, "a rebuild over a moved key must be refused");
+    assert_eq!(index.key().expect("key").as_deref(), Some("newer"));
+    assert_eq!(index.count().expect("count"), 1);
+}
+
+// frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
+// frob:tests crates/frob-ledger/src/index.rs::Index.rebuild_if
+#[test]
+fn a_rebuild_whose_expected_key_still_holds_replaces_the_index() {
+    let (dir, _ledger) = fixture(Layout::Dir);
+    let mut index = Index::open(&dir.path().join("held.sqlite")).expect("open");
+    index.rebuild("older", &[], 7).expect("older");
+    let done = index
+        .rebuild_if(Some(Some("older")), "newer", &[], 7)
+        .expect("guarded");
+    assert!(done);
+    assert_eq!(index.key().expect("key").as_deref(), Some("newer"));
+}
