@@ -5573,14 +5573,13 @@ reason = "owner directive: warnings to errors; each accept re-read and still jus
 [[symbol]]
 identity = "crates/grimble-ci/src/rules/mod.rs::bind"
 symref = "crates/grimble-ci/src/rules/mod.rs::bind"
-sig = "83060cd42262df0a071fc037d45160b20e57724234bf434b950c930aa2a7942c"
-body = "974debeb908b228bbfdc723b53e84efa1c6442e27cb9690d729e0cdd2a807d16"
+sig = "4823ee264dbb4a0bac300d89dda5379583138b830d130cc473da59f5d6b3651c"
+body = "694b3f202adae90bb17ea48a7f16c7e957fa7ba23b051dec6097f8e0f3488162"
 doc = "5009ce70476fde9e8ed235a33ed671fa3f52f1ac4b9320dc0f5e133f4c8af22b"
 attr = "4c7cff63e460ffe430cccf3dd5f8627a2f7b04e06ee9a36938ac5e883946c228"
-contract = "d0e51326a2cf86e44aea822f2b43cb450e0096cb2b75cac5016d7a9c5eb5efbd"
+contract = "42a413d1189da830647e5c3fc45bf8b7ac11b9b84010b7503c0938448ce089b2"
 acked_by = "lognd <logan@logandapp.com>"
-acked_at = "2026-11-20T03:13:30.5910539Z"
-reason = "reviewed: generated bind() gained #[allow(clippy::too_many_lines)] only (~G76M9WS)"
+acked_at = "2026-12-02T22:44:32.980644Z"
 
 [[symbol]]
 identity = "crates/grimble-ci/tests/rules.rs::host_binds_and_converts"
