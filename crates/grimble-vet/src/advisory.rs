@@ -102,8 +102,12 @@ impl Snapshot {
     /// # Errors
     /// [`VetError::Io`] when a directory cannot be read; [`VetError::Parse`] on a bad advisory.
     pub fn load(dir: &Path) -> Result<Self, VetError> {
-        let mut advisories = Vec::new();
-        walk(dir, &mut advisories)?;
+        let mut files = Vec::new();
+        collect_files(dir, Path::new(""), 0, &mut files)?;
+        let advisories = files
+            .iter()
+            .map(|(_, path)| parse_advisory(path))
+            .collect::<Result<Vec<_>, _>>()?;
         tracing::info!(count = advisories.len(), dir = %Shown::of(dir), "advisory snapshot loaded");
         Ok(Self { advisories })
     }
@@ -135,30 +139,30 @@ fn io(p: &Path, e: &std::io::Error) -> VetError {
 
 /// Read and parse the advisory file at `path`.
 fn parse_advisory(path: &Path) -> Result<Advisory, VetError> {
-    let text = std::fs::read_to_string(path).map_err(|e| io(path, &e))?;
+    let text = read_text(path, MAX_ADVISORY_BYTES).map_err(|e| io(path, &e))?;
     Advisory::parse(&Shown::of(path).to_string(), &text)
 }
 
-fn walk(dir: &Path, out: &mut Vec<Advisory>) -> Result<(), VetError> {
-    let mut entries: Vec<_> = std::fs::read_dir(dir)
-        .map_err(|e| io(dir, &e))?
-        .collect::<Result<_, _>>()
-        .map_err(|e| io(dir, &e))?;
-    entries.sort_by_key(std::fs::DirEntry::path);
-    for entry in entries {
-        let path = entry.path();
-        if path.is_dir() {
-            walk(&path, out)?;
-        } else if path.extension().is_some_and(|e| e == "toml")
-            && path
-                .file_name()
-                .is_some_and(|n| Shown::of(Path::new(n)).as_str().starts_with("RUSTSEC-"))
-        {
-            out.push(parse_advisory(&path)?);
-        }
+/// The text of the file at `path`, refusing one longer than `cap` bytes.
+fn read_text(path: &Path, cap: u64) -> std::io::Result<String> {
+    use std::io::Read;
+    let mut text = String::new();
+    std::fs::File::open(path)?
+        .take(cap + 1)
+        .read_to_string(&mut text)?;
+    if text.len() as u64 > cap {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "file exceeds the size cap",
+        ));
     }
-    Ok(())
+    Ok(text)
 }
+
+/// The longest advisory or stamp file read; real advisories are a few KiB.
+const MAX_ADVISORY_BYTES: u64 = 1024 * 1024;
+/// The deepest directory nesting walked; the advisory-db layout is two levels.
+const MAX_DEPTH: usize = 16;
 
 /// File name of the stamp [`refresh`] writes beside the copied advisories.
 pub const STAMP_FILE: &str = "SNAPSHOT.toml";
@@ -173,11 +177,21 @@ pub struct RefreshReport {
 }
 
 /// Collect every `RUSTSEC-*.toml` below `dir` as (path relative to `dir`, path).
+///
+/// A symlink is never followed, so a link back up the tree cannot loop the walk, and nesting
+/// deeper than [`MAX_DEPTH`] is an error rather than a stack overflow.
 fn collect_files(
     dir: &Path,
     rel: &Path,
+    depth: usize,
     out: &mut Vec<(PathBuf, PathBuf)>,
 ) -> Result<(), VetError> {
+    if depth > MAX_DEPTH {
+        return Err(VetError::Io {
+            path: Shown::of(dir).to_string(),
+            message: "advisory directory nests too deeply".to_owned(),
+        });
+    }
     let mut entries: Vec<_> = std::fs::read_dir(dir)
         .map_err(|e| io(dir, &e))?
         .collect::<Result<_, _>>()
@@ -186,9 +200,11 @@ fn collect_files(
     for entry in entries {
         let path = entry.path();
         let rel = rel.join(entry.file_name());
-        if path.is_dir() {
-            collect_files(&path, &rel, out)?;
-        } else if path.extension().is_some_and(|e| e == "toml")
+        let kind = entry.file_type().map_err(|e| io(&path, &e))?;
+        if kind.is_dir() {
+            collect_files(&path, &rel, depth + 1, out)?;
+        } else if kind.is_file()
+            && path.extension().is_some_and(|e| e == "toml")
             && Shown::of(Path::new(&entry.file_name()))
                 .as_str()
                 .starts_with("RUSTSEC-")
@@ -202,7 +218,7 @@ fn collect_files(
 /// Collect the advisory files already in `dest` (none when it does not exist yet).
 fn collect_existing(dest: &Path, out: &mut Vec<(PathBuf, PathBuf)>) -> Result<(), VetError> {
     if dest.is_dir() {
-        collect_files(dest, Path::new(""), out)
+        collect_files(dest, Path::new(""), 0, out)
     } else {
         Ok(())
     }
@@ -210,8 +226,9 @@ fn collect_existing(dest: &Path, out: &mut Vec<(PathBuf, PathBuf)>) -> Result<()
 
 /// The paths in `old` whose relative name is absent from `files`.
 fn stale_files(files: &[(PathBuf, PathBuf)], old: &[(PathBuf, PathBuf)]) -> Vec<PathBuf> {
+    let kept: std::collections::HashSet<&PathBuf> = files.iter().map(|(r, _)| r).collect();
     old.iter()
-        .filter(|(rel, _)| !files.iter().any(|(r, _)| r == rel))
+        .filter(|(rel, _)| !kept.contains(rel))
         .map(|(_, path)| path.clone())
         .collect()
 }
@@ -247,7 +264,7 @@ fn copy_all(files: &[(PathBuf, PathBuf)], dest: &Path) -> Result<(), VetError> {
 /// source advisory is invalid.
 pub fn refresh(source: &Path, dest: &Path, as_of: &str) -> Result<RefreshReport, VetError> {
     let mut files = Vec::new();
-    collect_files(source, Path::new(""), &mut files)?;
+    collect_files(source, Path::new(""), 0, &mut files)?;
     for (_, path) in &files {
         parse_advisory(path)?;
     }
@@ -273,6 +290,45 @@ pub fn stamp_as_of(dir: &Path) -> Option<String> {
     struct Stamp {
         as_of: String,
     }
-    let text = std::fs::read_to_string(dir.join(STAMP_FILE)).ok()?;
+    let text = read_text(&dir.join(STAMP_FILE), MAX_ADVISORY_BYTES).ok()?;
     toml::from_str::<Stamp>(&text).ok().map(|s| s.as_of)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:tests crates/grimble-vet/src/advisory.rs::read_text
+    #[test]
+    fn a_file_over_the_cap_is_refused_and_one_at_it_is_read() {
+        let tmp = tempfile::tempdir().unwrap();
+        let p = tmp.path().join("a.toml");
+        std::fs::write(&p, "12345").unwrap();
+        assert_eq!(read_text(&p, 5).unwrap(), "12345");
+        assert_eq!(
+            read_text(&p, 4).unwrap_err().kind(),
+            std::io::ErrorKind::InvalidData
+        );
+    }
+
+    // frob:tests crates/grimble-vet/src/advisory.rs::collect_files
+    #[test]
+    fn a_directory_nested_past_the_depth_cap_is_an_error_not_a_stack_overflow() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut deep = tmp.path().to_owned();
+        for _ in 0..=MAX_DEPTH + 1 {
+            deep.push("d");
+        }
+        std::fs::create_dir_all(&deep).unwrap();
+        let err = collect_files(tmp.path(), Path::new(""), 0, &mut Vec::new()).unwrap_err();
+        assert!(err.to_string().contains("nests too deeply"), "{err}");
+    }
+
+    // frob:tests crates/grimble-vet/src/advisory.rs::stale_files
+    #[test]
+    fn only_files_absent_from_the_source_are_stale() {
+        let pair = |n: &str| (PathBuf::from(n), PathBuf::from(format!("old/{n}")));
+        let stale = stale_files(&[pair("keep")], &[pair("keep"), pair("gone")]);
+        assert_eq!(stale, vec![PathBuf::from("old/gone")]);
+    }
 }

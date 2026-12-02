@@ -24,6 +24,10 @@ const MANIFEST: &str = "frob-dup-index 1\n";
 const MANIFEST_FILE: &str = "MANIFEST";
 /// Magic bytes opening every entry.
 const MAGIC: &[u8; 6] = b"FDUP1\0";
+/// The largest entry file read back; a bigger one is damaged or planted, never trusted.
+const MAX_ENTRY_BYTES: u64 = 256 * 1024 * 1024;
+/// The total size of `.win` entries kept; opening an existing store evicts the oldest past it.
+const MAX_STORE_BYTES: u64 = 1024 * 1024 * 1024;
 /// Rungs hashed per window (R1, R2, R3).
 pub(crate) const RUNGS: usize = 3;
 
@@ -75,9 +79,12 @@ impl DupIndex {
         let manifest = dir.join(MANIFEST_FILE);
         if dir.exists() {
             return match std::fs::read_to_string(&manifest) {
-                Ok(text) if text == MANIFEST => Ok(Self {
-                    dir: dir.to_owned(),
-                }),
+                Ok(text) if text == MANIFEST => {
+                    prune(dir, MAX_STORE_BYTES);
+                    Ok(Self {
+                        dir: dir.to_owned(),
+                    })
+                }
                 Ok(_) => Err(IndexError::Corrupt(
                     dir.to_owned(),
                     "foreign manifest".into(),
@@ -105,7 +112,7 @@ impl DupIndex {
         let path = self
             .dir
             .join(format!("{}.win", entry_key(text, hash_style, m)));
-        match std::fs::read(&path) {
+        match read_bounded(&path) {
             Ok(bytes) => {
                 tracing::trace!(path = %gob_path::Shown::of(&path), "DUP index hit");
                 decode(&bytes).map_err(|why| IndexError::Corrupt(path, why))
@@ -118,6 +125,54 @@ impl DupIndex {
                 Ok(windows)
             }
             Err(e) => Err(IndexError::Io(path, e.to_string())),
+        }
+    }
+}
+
+/// The bytes of the entry at `path`, refusing one longer than [`MAX_ENTRY_BYTES`].
+fn read_bounded(path: &Path) -> std::io::Result<Vec<u8>> {
+    use std::io::Read;
+    let file = std::fs::File::open(path)?;
+    let mut bytes = Vec::new();
+    file.take(MAX_ENTRY_BYTES + 1).read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > MAX_ENTRY_BYTES {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "entry exceeds the size cap",
+        ));
+    }
+    Ok(bytes)
+}
+
+/// Evict the oldest `.win` entries of `dir` until the rest total at most `cap` bytes.
+///
+/// Best-effort: an entry another worktree removes or holds is skipped, and an evicted entry is
+/// simply recomputed on its next use.
+fn prune(dir: &Path, cap: u64) {
+    let Ok(read) = std::fs::read_dir(dir) else {
+        return;
+    };
+    let mut entries: Vec<(std::time::SystemTime, u64, PathBuf)> = read
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == "win"))
+        .filter_map(|p| {
+            let m = std::fs::metadata(&p).ok()?;
+            Some((m.modified().ok()?, m.len(), p))
+        })
+        .collect();
+    let mut total: u64 = entries.iter().map(|e| e.1).sum();
+    if total <= cap {
+        return;
+    }
+    entries.sort();
+    for (_, len, path) in entries {
+        if total <= cap {
+            break;
+        }
+        if std::fs::remove_file(&path).is_ok() {
+            total -= len;
+            tracing::debug!(path = %gob_path::Shown::of(&path), "DUP index entry evicted");
         }
     }
 }
@@ -232,6 +287,37 @@ mod tests {
         let err = idx.windows("x", false, 2, sample).unwrap_err();
         assert!(matches!(err, IndexError::Corrupt(..)), "{err:?}");
         assert!(err.to_string().contains("delete that directory to rebuild"));
+    }
+
+    // frob:tests crates/grimble-arch/src/dup_index.rs::prune
+    #[test]
+    fn pruning_evicts_the_oldest_entries_past_the_cap() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        for (i, name) in ["a.win", "b.win", "c.win"].iter().enumerate() {
+            let f = std::fs::File::create(dir.join(name)).unwrap();
+            f.set_len(10).unwrap();
+            f.set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1000 + i as u64))
+                .unwrap();
+        }
+        std::fs::write(dir.join(MANIFEST_FILE), MANIFEST).unwrap();
+        prune(dir, 20);
+        assert!(!dir.join("a.win").exists());
+        assert!(dir.join("b.win").exists() && dir.join("c.win").exists());
+        assert!(
+            dir.join(MANIFEST_FILE).exists(),
+            "the manifest is never evicted"
+        );
+    }
+
+    // frob:tests crates/grimble-arch/src/dup_index.rs::read_bounded
+    #[test]
+    fn an_entry_is_read_back_whole_and_a_missing_one_errors() {
+        let tmp = tempfile::tempdir().unwrap();
+        let p = tmp.path().join("e.win");
+        std::fs::write(&p, b"abc").unwrap();
+        assert_eq!(read_bounded(&p).unwrap(), b"abc");
+        assert!(read_bounded(&tmp.path().join("none")).is_err());
     }
 
     // frob:tests crates/grimble-arch/src/dup_index.rs::dir_for
