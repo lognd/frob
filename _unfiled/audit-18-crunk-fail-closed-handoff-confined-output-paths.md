@@ -7,9 +7,9 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-11-30T10:52:15Z"
-updated = "2026-11-30T10:52:15Z"
+updated = "2026-12-02T05:33:02Z"
 
 [[acceptance]]
 text = "A malformed review file blocks status ready, output paths cannot leave the project root, and CRLF baselines compare equal"
-bound = false
+bound = true
 +++
