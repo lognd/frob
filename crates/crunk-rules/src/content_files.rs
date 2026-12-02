@@ -372,6 +372,15 @@ fn line_at(text: &str, offset: usize) -> u32 {
     u32::try_from(newlines + 1).unwrap_or(u32::MAX)
 }
 
+/// The byte offset of the first ASCII-case-insensitive match of the lowercase `needle` in `hay`,
+/// without copying `hay` (a file of many `<style>` tags would otherwise lowercase the rest of
+/// the file once per tag).
+fn find_ascii_ci(hay: &str, needle: &str) -> Option<usize> {
+    let (h, n) = (hay.as_bytes(), needle.as_bytes());
+    h.windows(n.len().max(1))
+        .position(|w| w.eq_ignore_ascii_case(n))
+}
+
 /// The trimmed, non-empty text runs of `src` that sit outside every element, each with the byte
 /// offset of its first character. A light tag scan: comments, doctypes, void and self-closing
 /// tags, quoted attribute values and `<style>`/`<script>` bodies are skipped over.
@@ -428,7 +437,7 @@ fn top_level_text(src: &str) -> Vec<(usize, String)> {
             } else if name == "style" || name == "script" {
                 let tail = &src[i..];
                 let close = format!("</{name}");
-                let at = tail.to_ascii_lowercase().find(&close).unwrap_or(tail.len());
+                let at = find_ascii_ci(tail, &close).unwrap_or(tail.len());
                 i += at;
                 i += src[i..].find('>').map_or(src.len() - i, |e| e + 1);
             } else {
@@ -604,4 +613,25 @@ pub fn banned_hits(facts: &ContentFacts) -> Vec<VoiceHit> {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:tests crates/crunk-rules/src/content_files.rs::find_ascii_ci
+    #[test]
+    fn find_ascii_ci_matches_any_case_and_reports_the_byte_offset() {
+        assert_eq!(find_ascii_ci("é<STYLE>x</Style>", "</style"), Some(10));
+        assert_eq!(find_ascii_ci("abc", "</style"), None);
+    }
+
+    // frob:tests crates/crunk-rules/src/content_files.rs::top_level_text
+    #[test]
+    fn top_level_text_skips_many_style_bodies_and_keeps_the_text_after() {
+        let src = format!("{}tail", "<STYLE>a{}</style>".repeat(2000));
+        let runs = top_level_text(&src);
+        assert_eq!(runs.len(), 1);
+        assert_eq!(runs[0].1, "tail");
+    }
 }

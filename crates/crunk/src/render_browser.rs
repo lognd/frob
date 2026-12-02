@@ -111,6 +111,24 @@ pub(crate) fn browser_files(base: &str, item: &Item) -> (PathBuf, PathBuf) {
     )
 }
 
+/// The most a browser screenshot is read back whole; a bigger file is refused, not loaded.
+#[cfg(feature = "gallery")]
+const MAX_SCREENSHOT_BYTES: u64 = 64 * 1024 * 1024;
+
+/// The bytes of the screenshot at `path`, failing before the read when it is over `cap`.
+#[cfg(any(feature = "gallery", test))]
+fn read_screenshot(path: &Path, cap: u64) -> Result<Vec<u8>, String> {
+    let len = std::fs::metadata(path)
+        .map_err(|e| format!("read screenshot: {e}"))?
+        .len();
+    if len > cap {
+        return Err(format!(
+            "read screenshot: {len} bytes is over the {cap} byte cap"
+        ));
+    }
+    std::fs::read(path).map_err(|e| format!("read screenshot: {e}"))
+}
+
 /// The `/`-joined form of [`browser_files`], as reported in the data.
 #[cfg(feature = "gallery")]
 pub(crate) fn browser_paths(base: &str, item: &Item) -> (String, String) {
@@ -122,6 +140,17 @@ pub(crate) fn browser_paths(base: &str, item: &Item) -> (String, String) {
 mod tests {
     use super::*;
     use crate::render::cell_file;
+
+    // frob:tests crates/crunk/src/render_browser.rs::read_screenshot
+    #[test]
+    fn read_screenshot_refuses_a_file_over_the_cap() {
+        let dir = tempfile::tempdir().unwrap();
+        let png = dir.path().join("a.png");
+        std::fs::write(&png, [1u8; 8]).unwrap();
+        assert_eq!(read_screenshot(&png, 8).unwrap(), vec![1u8; 8]);
+        let err = read_screenshot(&png, 7).unwrap_err();
+        assert!(err.contains("over the 7 byte cap"), "{err}");
+    }
 
     // frob:tests crates/crunk/src/render_browser.rs::browser_files
     #[test]
@@ -247,7 +276,7 @@ mod imp {
     ) -> Result<(), String> {
         let (png, boxes) = browser_files(base, item);
         write_file(&plan.root.join(cell_file(base, item)), json)?;
-        let bytes = std::fs::read(&got.png).map_err(|e| format!("read screenshot: {e}"))?;
+        let bytes = super::read_screenshot(&got.png, super::MAX_SCREENSHOT_BYTES)?;
         let dest = plan.root.join(&png);
         gob_fs::write_atomic(&dest, &bytes).map_err(|e| format!("write png: {e}"))?;
         let text = serde_json::to_string_pretty(&got.boxes).map_err(|e| e.to_string())?;

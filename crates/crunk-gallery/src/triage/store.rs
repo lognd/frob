@@ -46,7 +46,7 @@ pub const fn empty() -> Manifest {
 /// [`TriageError::Io`] when the file exists but cannot be read, [`TriageError::Manifest`] when it
 /// does not parse.
 pub fn load_or_empty(path: &Path) -> Result<Manifest, TriageError> {
-    match std::fs::read_to_string(path) {
+    match crate::render::read_text_capped(path) {
         Ok(text) => Ok(manifest::parse(&text)?),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             tracing::debug!(path = ?path, "no manifest yet; starting empty");

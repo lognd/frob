@@ -68,19 +68,42 @@ impl Sitemap {
         self.pages.iter().find(|p| p.route == route)
     }
 
-    /// Depth of a page: parent hops to a root (home is a root unless it names a parent).
+    /// Depth of every page, aligned with `pages`: parent hops to a root (home is a root unless it
+    /// names a parent). One pass with a route index and memoised chains, so a long parent chain
+    /// costs linear time, not a rescan of the pages per hop; a cycle (a schema error) ends the walk.
     #[must_use]
-    pub fn depth(&self, page: &SitePage) -> usize {
-        let mut depth = 0;
-        let mut at = page;
-        while let Some(parent) = at.parent.as_deref().and_then(|r| self.page(r)) {
-            depth += 1;
-            at = parent;
-            if depth > self.pages.len() {
-                break;
+    pub fn depths(&self) -> Vec<usize> {
+        let mut by_route: HashMap<&str, usize> = HashMap::new();
+        for (i, p) in self.pages.iter().enumerate() {
+            by_route.entry(p.route.as_str()).or_insert(i);
+        }
+        let mut memo: Vec<Option<usize>> = vec![None; self.pages.len()];
+        for start in 0..self.pages.len() {
+            let mut chain = Vec::new();
+            let mut at = start;
+            let known = loop {
+                if let Some(d) = memo[at] {
+                    break Some(d);
+                }
+                if chain.len() > self.pages.len() {
+                    break None;
+                }
+                chain.push(at);
+                let next = self.pages[at]
+                    .parent
+                    .as_deref()
+                    .and_then(|r| by_route.get(r));
+                match next {
+                    Some(&n) => at = n,
+                    None => break None,
+                }
+            };
+            let base = known.map_or(0, |d| d + 1);
+            for (depth, &i) in (base..).zip(chain.iter().rev()) {
+                memo[i].get_or_insert(depth);
             }
         }
-        depth
+        memo.into_iter().map(Option::unwrap_or_default).collect()
     }
 
     /// The routes reachable from home over parent-to-child and `links` edges, home included.
@@ -317,11 +340,46 @@ mod tests {
     }
 
     // frob:tests crates/crunk-spec/src/ia.rs::parse_sitemap
-    // frob:tests crates/crunk-spec/src/ia.rs::Sitemap.depth
+    // frob:tests crates/crunk-spec/src/ia.rs::Sitemap.depths
     #[test]
     fn a_good_sitemap_measures_depth() {
         let map = parse_sitemap(GOOD).expect("parses");
-        assert_eq!(map.depth(map.page("/a").expect("a")), 1);
+        assert_eq!(map.depths(), vec![0, 1]);
+    }
+
+    // frob:tests crates/crunk-spec/src/ia.rs::Sitemap.depths
+    #[test]
+    fn a_long_parent_chain_is_measured_in_one_pass_and_a_cycle_ends() {
+        let page = |route: &str, parent: Option<&str>| SitePage {
+            route: route.to_owned(),
+            label: route.to_owned(),
+            screen: None,
+            parent: parent.map(str::to_owned),
+            links: Vec::new(),
+        };
+        let mut pages: Vec<SitePage> = (0..20_000)
+            .map(|i| {
+                page(
+                    &format!("/{i}"),
+                    (i > 0).then(|| format!("/{}", i - 1)).as_deref(),
+                )
+            })
+            .collect();
+        pages.reverse();
+        let chain = Sitemap {
+            home: "/0".to_owned(),
+            max_depth: None,
+            pages,
+        };
+        let depths = chain.depths();
+        assert_eq!(depths[0], 19_999);
+        assert_eq!(depths[19_999], 0);
+        let cycle = Sitemap {
+            home: "/a".to_owned(),
+            max_depth: None,
+            pages: vec![page("/a", Some("/b")), page("/b", Some("/a"))],
+        };
+        assert_eq!(cycle.depths().len(), 2);
     }
 
     // frob:tests crates/crunk-spec/src/ia.rs::Sitemap.depth_limit

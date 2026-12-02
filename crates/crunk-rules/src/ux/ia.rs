@@ -211,25 +211,24 @@ fn check_code_routes(cx: &Ctx, code_routes: Option<&[String]>) -> Vec<IaFinding>
 /// One finding per deepest path: leaf pages deeper than the limit.
 fn check_depth(cx: &Ctx) -> Vec<IaFinding> {
     let limit = cx.map.depth_limit();
-    let is_parent = |route: &str| {
-        cx.map
-            .pages
-            .iter()
-            .any(|p| p.parent.as_deref() == Some(route))
-    };
+    let parents: BTreeSet<&str> = cx
+        .map
+        .pages
+        .iter()
+        .filter_map(|p| p.parent.as_deref())
+        .collect();
+    let depths = cx.map.depths();
     cx.map
         .pages
         .iter()
-        .filter(|p| !is_parent(&p.route))
-        .filter_map(|p| {
-            let depth = cx.map.depth(p);
-            (depth > limit).then(|| {
-                cx.finding(
-                    IaIssue::TooDeep,
-                    &p.route,
-                    format!("`{}` is {depth} levels deep; the limit is {limit}", p.route),
-                )
-            })
+        .zip(depths)
+        .filter(|(p, depth)| *depth > limit && !parents.contains(p.route.as_str()))
+        .map(|(p, depth)| {
+            cx.finding(
+                IaIssue::TooDeep,
+                &p.route,
+                format!("`{}` is {depth} levels deep; the limit is {limit}", p.route),
+            )
         })
         .collect()
 }

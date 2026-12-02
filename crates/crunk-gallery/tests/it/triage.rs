@@ -257,3 +257,15 @@ fn tokens_statuses_and_missing_manifests_behave_part_3() {
     store::expand_wildcards(&mut m, &[cell()]);
     assert!(m.entries.is_empty());
 }
+
+// frob:tests crates/crunk-gallery/src/triage/store.rs::load_or_empty
+#[test]
+fn load_or_empty_refuses_a_manifest_over_the_read_cap() {
+    let dir = tempfile::tempdir().expect("tmp");
+    let big = dir.path().join("manifest.json");
+    std::fs::File::create(&big)
+        .and_then(|f| f.set_len(64 * 1024 * 1024 + 1))
+        .expect("sparse file");
+    let err = store::load_or_empty(&big).expect_err("over the cap");
+    assert!(err.to_string().contains("read cap"), "{err}");
+}
