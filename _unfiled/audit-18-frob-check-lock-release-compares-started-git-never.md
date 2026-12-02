@@ -7,9 +7,9 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-11-30T10:52:15Z"
-updated = "2026-11-30T10:52:15Z"
+updated = "2026-12-02T05:33:54Z"
 
 [[acceptance]]
 text = "Releasing the check lock never removes a successor's record, and a git spawn sets GIT_TERMINAL_PROMPT=0"
-bound = false
+bound = true
 +++
