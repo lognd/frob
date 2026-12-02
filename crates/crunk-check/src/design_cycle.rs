@@ -23,12 +23,13 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use crunk_rules::sheets::LineStarts;
 use crunk_rules::ux::flows::{FlowIssue, FlowNotes, check_flow_rules};
 use crunk_rules::ux::ia::{IaFacts, IaFinding, IaIssue, ScreenRoute, check_ia};
 use crunk_rules::ux::motion::{MotionIssue, check_motion_rules};
 use crunk_rules::ux::qa::{QaIssue, check_qa_rules};
 use gob_check::{RepoGroup, Snapshot};
-use gob_rules::{Finding, Rule, RuleId, Severity, UnresolvedReason};
+use gob_rules::{Finding, Rule, Severity, UnresolvedReason};
 use gob_text::{FileInterner, Span, TextRange, TextSize};
 
 use crate::Crunk;
@@ -160,16 +161,6 @@ pub fn fingerprint(snap: &Snapshot<Crunk>) -> Vec<u8> {
     format!("design-cycle/2/{:?}/{qa:?}", facts.source).into_bytes()
 }
 
-/// The byte offset where one-based `line` of `text` starts.
-fn line_start(text: &str, line: usize) -> u32 {
-    let offset: usize = text
-        .split_inclusive('\n')
-        .take(line.saturating_sub(1))
-        .map(str::len)
-        .sum();
-    u32::try_from(offset).unwrap_or(0)
-}
-
 /// The flow annotations the pack derives from state names: the terminal states.
 fn notes_of(snap: &Snapshot<Crunk>) -> BTreeMap<String, FlowNotes> {
     let Some(flows) = &snap.inputs.flows else {
@@ -230,10 +221,14 @@ fn ia_findings(snap: &Snapshot<Crunk>, files: &mut FileInterner) -> Vec<Finding>
         .as_ref()
         .map(|(_, t)| t.as_str())
         .unwrap_or_default();
+    let lines = LineStarts::new(text);
     found
         .into_iter()
         .map(|f| {
-            let at = TextSize::from(f.line.map_or(0, |l| line_start(text, l)));
+            let at = f
+                .line
+                .map_or(0, |l| lines.offset(u32::try_from(l).unwrap_or(u32::MAX)));
+            let at = TextSize::from(u32::try_from(at).unwrap_or(0));
             let span = Span::new(files.intern(&f.path), TextRange::at(at, TextSize::from(0)));
             tracing::debug!(path = %f.path, message = %f.message, "UX001 fires");
             if f.issue == IaIssue::Schema {
@@ -263,72 +258,58 @@ fn file_span(files: &mut FileInterner, path: &str) -> Span {
     )
 }
 
-/// The findings of one flow-graph rule: every unreadable flow file as Unresolved (`what` names
-/// the verdict it blocks), then each `issue` the flow checks report as an error.
-fn flow_issue_findings(
-    snap: &Snapshot<Crunk>,
-    files: &mut FileInterner,
-    id: Option<RuleId>,
-    issue: FlowIssue,
-    what: &str,
-) -> Vec<Finding> {
-    let (Some(flows), Some(id)) = (&snap.inputs.flows, id) else {
+/// The flow-graph rules, each with the issue it reports and what an unreadable flow file blocks.
+fn flow_rules() -> [(&'static gob_rules::RuleMeta, FlowIssue, &'static str); 4] {
+    [
+        (Ux002.meta(), FlowIssue::DeadEnd, "dead ends"),
+        (Ux003.meta(), FlowIssue::Unreachable, "reachability"),
+        (Ux006.meta(), FlowIssue::NoErrorPath, "error paths"),
+        (Ux007.meta(), FlowIssue::MissingBranch, "branches"),
+    ]
+}
+
+/// UX002, UX003, UX006 and UX007 findings: the flow graphs are judged once and the issues are
+/// dealt to their rules; every unreadable flow file is Unresolved for each rule it blocks.
+fn flow_graph_findings(snap: &Snapshot<Crunk>, files: &mut FileInterner) -> Vec<Finding> {
+    let Some(flows) = &snap.inputs.flows else {
         return Vec::new();
     };
-    let mut out: Vec<Finding> = flows
-        .problems
-        .iter()
-        .map(|p| {
+    let issues = check_flow_rules(flows, &notes_of(snap), &[]);
+    let mut out = Vec::new();
+    for (meta, issue, what) in flow_rules() {
+        let Ok(id) = meta.rule_id() else {
+            continue;
+        };
+        for p in &flows.problems {
             let span = file_span(files, &p.path);
             let message = format!(
                 "the flow file cannot be read, so its {what} is undecided: {}",
                 p.message
             );
-            Finding::new(
+            out.push(
+                Finding::new(
+                    id.clone(),
+                    Severity::Unresolved,
+                    Some(span),
+                    message,
+                    &p.path,
+                )
+                .with_reason(UnresolvedReason::from_code("flow-file-invalid")),
+            );
+        }
+        for f in issues.iter().filter(|f| f.issue == issue) {
+            tracing::debug!(path = %f.path, subject = %f.subject, "flow rule fires");
+            let span = file_span(files, &f.path);
+            out.push(Finding::new(
                 id.clone(),
-                Severity::Unresolved,
+                Severity::Error,
                 Some(span),
-                message,
-                &p.path,
-            )
-            .with_reason(UnresolvedReason::from_code("flow-file-invalid"))
-        })
-        .collect();
-    out.extend(
-        check_flow_rules(flows, &notes_of(snap), &[])
-            .into_iter()
-            .filter(|f| f.issue == issue)
-            .map(|f| {
-                tracing::debug!(path = %f.path, subject = %f.subject, "flow rule fires");
-                let span = file_span(files, &f.path);
-                Finding::new(id.clone(), Severity::Error, Some(span), f.message, &f.path)
-            }),
-    );
+                f.message.clone(),
+                &f.path,
+            ));
+        }
+    }
     out
-}
-
-/// UX002 findings: flow states that are dead ends.
-fn flow_findings(snap: &Snapshot<Crunk>, files: &mut FileInterner) -> Vec<Finding> {
-    let id = Ux002.meta().rule_id().ok();
-    flow_issue_findings(snap, files, id, FlowIssue::DeadEnd, "dead ends")
-}
-
-/// UX003 findings: flow states no path reaches.
-fn unreachable_findings(snap: &Snapshot<Crunk>, files: &mut FileInterner) -> Vec<Finding> {
-    let id = Ux003.meta().rule_id().ok();
-    flow_issue_findings(snap, files, id, FlowIssue::Unreachable, "reachability")
-}
-
-/// UX006 findings: fallible flow states without an error path.
-fn no_error_path_findings(snap: &Snapshot<Crunk>, files: &mut FileInterner) -> Vec<Finding> {
-    let id = Ux006.meta().rule_id().ok();
-    flow_issue_findings(snap, files, id, FlowIssue::NoErrorPath, "error paths")
-}
-
-/// UX007 findings: decision states missing a declared branch.
-fn missing_branch_findings(snap: &Snapshot<Crunk>, files: &mut FileInterner) -> Vec<Finding> {
-    let id = Ux007.meta().rule_id().ok();
-    flow_issue_findings(snap, files, id, FlowIssue::MissingBranch, "branches")
 }
 
 /// UX004 findings: edges and motions that cannot be trusted.
@@ -416,12 +397,9 @@ pub fn group() -> RepoGroup<Crunk> {
                 return Vec::new();
             }
             let mut out = ia_findings(snap, files);
-            out.extend(flow_findings(snap, files));
-            out.extend(unreachable_findings(snap, files));
+            out.extend(flow_graph_findings(snap, files));
             out.extend(motion_findings(snap, files));
             out.extend(qa_findings(snap, files));
-            out.extend(no_error_path_findings(snap, files));
-            out.extend(missing_branch_findings(snap, files));
             out
         },
     )

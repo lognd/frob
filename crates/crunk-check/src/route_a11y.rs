@@ -14,6 +14,8 @@ use gob_symbols::{SymbolGraph, extract_file};
 use gob_text::{FileInterner, Span, TextRange, TextSize};
 use tracing::debug;
 
+use crunk_rules::sheets::line_offset;
+
 use crate::Crunk;
 
 /// A page route changes the screen without a document title and a focus move or announcement.
@@ -86,17 +88,10 @@ fn lacking(gap: &RouteGap) -> &'static str {
     }
 }
 
-/// The byte offset where one-based `line` of `text` starts.
-fn line_start(text: &str, line: u32) -> u32 {
-    let skip = usize::try_from(line.saturating_sub(1)).unwrap_or(0);
-    let offset: usize = text.split_inclusive('\n').take(skip).map(str::len).sum();
-    u32::try_from(offset).unwrap_or(0)
-}
-
 /// The empty span at the start of one-based `line` of `file`.
 fn anchor(snap: &Snapshot<Crunk>, files: &mut FileInterner, file: &str, line: u32) -> Span {
     let text = snap.core.text(file).unwrap_or_default();
-    let at = TextSize::from(line_start(&text, line));
+    let at = TextSize::from(u32::try_from(line_offset(&text, line)).unwrap_or(0));
     Span::new(files.intern(file), TextRange::at(at, TextSize::from(0)))
 }
 
