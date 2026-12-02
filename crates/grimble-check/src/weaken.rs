@@ -79,6 +79,35 @@ fn not_checked(why: &dyn std::fmt::Display) -> String {
     format!("`[check] exclude` could not be checked for hidden owned files: {why}")
 }
 
+/// The `owns` globs of every node in the model (the file part of each selector).
+fn owned_globs(model: &ModelFiles) -> Vec<Glob> {
+    grimble_bind::model::load(model)
+        .entities
+        .values()
+        .filter(|e| e.kind == grimble_model::ast::EntityKind::Node)
+        .flat_map(|e| e.clauses_of(grimble_bind::Role::Owns))
+        .filter_map(|c| c.selector_text.as_deref())
+        .map(|t| t.trim().trim_matches('"'))
+        .map(|t| t.split_once("::").map_or(t, |(f, _)| f))
+        .filter_map(|t| Glob::parse(t).ok())
+        .collect()
+}
+
+/// Every file under `root` as if `[check] exclude` were empty (only the product and build dirs are skipped).
+fn walk_unfiltered(
+    root: &Path,
+    table: &gob_check::CheckTable,
+) -> Result<gob_walk::WalkResult, gob_walk::WalkError> {
+    gob_walk::walk(
+        root,
+        &gob_walk::WalkConfig {
+            exclude: vec![format!("/.{PRODUCT}/"), "/target/".to_owned()],
+            size_cap: table.size_cap,
+            ..gob_walk::WalkConfig::default()
+        },
+    )
+}
+
 /// One sentence when a `[check] exclude` hides files a node's `owns` selector reaches.
 fn excluded_owned(root: &Path, model: &ModelFiles, walked: &[FileEntry]) -> Option<String> {
     let table = match gob_check::CheckTable::load(root, PRODUCT) {
@@ -88,31 +117,12 @@ fn excluded_owned(root: &Path, model: &ModelFiles, walked: &[FileEntry]) -> Opti
     if table.exclude.is_empty() {
         return None;
     }
-    let base = vec![format!("/.{PRODUCT}/"), "/target/".to_owned()];
-    let all = gob_walk::walk(
-        root,
-        &gob_walk::WalkConfig {
-            exclude: base,
-            size_cap: table.size_cap,
-            ..gob_walk::WalkConfig::default()
-        },
-    );
-    let all = match all {
+    let all = match walk_unfiltered(root, &table) {
         Ok(a) => a,
         Err(e) => return Some(not_checked(&e)),
     };
     let seen: std::collections::BTreeSet<&str> = walked.iter().map(|e| e.path.as_str()).collect();
-    let bound = grimble_bind::model::load(model);
-    let globs: Vec<Glob> = bound
-        .entities
-        .values()
-        .filter(|e| e.kind == grimble_model::ast::EntityKind::Node)
-        .flat_map(|e| e.clauses_of(grimble_bind::Role::Owns))
-        .filter_map(|c| c.selector_text.as_deref())
-        .map(|t| t.trim().trim_matches('"'))
-        .map(|t| t.split_once("::").map_or(t, |(f, _)| f))
-        .filter_map(|t| Glob::parse(t).ok())
-        .collect();
+    let globs = owned_globs(model);
     let hidden: Vec<&str> = all
         .files
         .iter()

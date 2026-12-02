@@ -411,6 +411,23 @@ fn rhs_callee(term: &Term, id: NodeId, text: &str) -> Option<String> {
     }
 }
 
+/// How sure a discarded call to `name` is a discarded failure, or `None` when it cannot fail.
+fn discard_certainty(name: &str, declared: &BTreeMap<String, Declared>) -> Option<Certainty> {
+    match declared.get(name) {
+        Some(Declared::Fallible) => Some(Certainty::Certain),
+        Some(Declared::Infallible) => None,
+        None if KNOWN_FALLIBLE.contains(&name) => Some(Certainty::Certain),
+        Some(Declared::Mixed) | None => Some(Certainty::Unknown),
+    }
+}
+
+/// The span of the `bind(let)` node `id` when it is `let _ = ..` (the binding throws its value away).
+fn let_underscore<'a>(term: &Term, id: NodeId, text: &'a str) -> Option<Span<'a>> {
+    let sp = span_of(term, id, text)?;
+    let rest = sp.text.strip_prefix("let _")?;
+    rest.starts_with([' ', ':', '=']).then_some(sp)
+}
+
 /// The `ERR002` site of the `bind(let)` node `id`, if it discards a call's result.
 fn discarded_let(
     term: &Term,
@@ -418,21 +435,15 @@ fn discarded_let(
     text: &str,
     declared: &BTreeMap<String, Declared>,
 ) -> Option<Site> {
-    let sp = span_of(term, id, text)?;
-    let rest = sp.text.strip_prefix("let _")?;
-    if !rest.starts_with([' ', ':', '=']) {
-        return None;
-    }
+    let sp = let_underscore(term, id, text)?;
     let rhs_group = *term.node(id).children().get(1)?;
     let rhs = *term.node(rhs_group).children().last()?;
     let name = rhs_callee(term, rhs, text)?;
-    let certainty = match declared.get(&name) {
-        Some(Declared::Fallible) => Certainty::Certain,
-        Some(Declared::Infallible) => return None,
-        None if KNOWN_FALLIBLE.contains(&name.as_str()) => Certainty::Certain,
-        Some(Declared::Mixed) | None => Certainty::Unknown,
-    };
-    Some(site(Kind::DiscardedResult, sp, certainty))
+    Some(site(
+        Kind::DiscardedResult,
+        sp,
+        discard_certainty(&name, declared)?,
+    ))
 }
 
 /// The Rust sites of the model: empty `Err` arms and `if let Err`, and discarded results.
