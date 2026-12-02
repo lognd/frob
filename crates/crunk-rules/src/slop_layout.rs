@@ -52,6 +52,10 @@ pub struct SceneView<'a> {
     children: Vec<Vec<usize>>,
     roots: Vec<usize>,
     nodes: HashMap<&'a str, &'a SolvedNode>,
+    /// Per element, how many of its ancestors are cards.
+    card_ancestors: Vec<usize>,
+    /// Per element, the nearest element at or above it that declares `text-align`.
+    align_source: Vec<Option<usize>>,
 }
 
 /// An inline `style` attribute as lowercase property to trimmed value.
@@ -101,12 +105,32 @@ impl<'a> SceneView<'a> {
             .ok()
             .map(|s| s.nodes.iter().map(|n| (n.id.as_str(), n)).collect())
             .unwrap_or_default();
-        Self {
+        let mut view = Self {
             file,
             styles,
             children,
             roots,
             nodes,
+            card_ancestors: Vec::new(),
+            align_source: Vec::new(),
+        };
+        view.inherit_down();
+        view
+    }
+
+    /// Fill the per-element inherited facts in one pass; a parent always precedes its children.
+    fn inherit_down(&mut self) {
+        for i in 0..self.styles.len() {
+            let parent = self.el(i).parent.filter(|p| *p < i);
+            let (cards, align) = parent.map_or((0, None), |p| {
+                (
+                    self.card_ancestors[p] + usize::from(self.is_card(p)),
+                    self.align_source[p],
+                )
+            });
+            let own = self.styles[i].contains_key("text-align");
+            self.card_ancestors.push(cards);
+            self.align_source.push(if own { Some(i) } else { align });
         }
     }
 
@@ -148,26 +172,9 @@ impl<'a> SceneView<'a> {
         ground && edge && has("border-radius")
     }
 
-    fn card_ancestors(&self, i: usize) -> usize {
-        let mut n = 0;
-        let mut cur = self.el(i).parent;
-        while let Some(p) = cur {
-            n += usize::from(self.is_card(p));
-            cur = self.el(p).parent;
-        }
-        n
-    }
-
     /// The effective `text-align` of `i` (it inherits).
     fn text_align(&self, i: usize) -> Option<&str> {
-        let mut cur = Some(i);
-        while let Some(c) = cur {
-            if let Some(v) = self.style(c, "text-align") {
-                return Some(v);
-            }
-            cur = self.el(c).parent;
-        }
-        None
+        self.style(self.align_source[i]?, "text-align")
     }
 
     /// A one-letter class of a child for the icon-heading-paragraph shape.
@@ -187,17 +194,30 @@ impl<'a> SceneView<'a> {
         }
     }
 
-    /// The structure of the subtree at `i` as nested tags.
+    /// The structure of the subtree at `i` as nested tags, walked without recursion so a deeply
+    /// nested scene cannot exhaust the stack.
     fn signature(&self, i: usize) -> String {
-        let inner: Vec<String> = self.children[i]
-            .iter()
-            .map(|&c| self.signature(c))
-            .collect();
-        format!(
-            "{}({})",
-            self.el(i).tag.to_ascii_lowercase(),
-            inner.join(",")
-        )
+        let open = |out: &mut String, n: usize| {
+            out.push_str(&self.el(n).tag.to_ascii_lowercase());
+            out.push('(');
+        };
+        let mut out = String::new();
+        open(&mut out, i);
+        let mut stack = vec![(i, 0usize)];
+        while let Some((node, next)) = stack.last_mut() {
+            if let Some(&child) = self.children[*node].get(*next) {
+                if *next > 0 {
+                    out.push(',');
+                }
+                *next += 1;
+                open(&mut out, child);
+                stack.push((child, 0));
+            } else {
+                out.push(')');
+                stack.pop();
+            }
+        }
+        out
     }
 
     fn label(&self, i: usize) -> String {
@@ -333,14 +353,14 @@ pub fn identical_cards(view: &SceneView<'_>) -> Vec<Tell> {
 pub fn card_nesting(view: &SceneView<'_>) -> Vec<Tell> {
     let mut tells = Vec::new();
     for i in 0..view.children.len() {
-        if view.is_card(i) && view.card_ancestors(i) + 1 >= NESTING_LIMIT {
+        if view.is_card(i) && view.card_ancestors[i] + 1 >= NESTING_LIMIT {
             tracing::debug!(element = i, "SLOP021: card nesting");
             tells.push(Tell {
                 offset: view.el(i).offset,
                 message: format!(
                     "{} is a card nested {} deep in cards; flatten the surfaces",
                     view.label(i),
-                    view.card_ancestors(i) + 1
+                    view.card_ancestors[i] + 1
                 ),
             });
         }

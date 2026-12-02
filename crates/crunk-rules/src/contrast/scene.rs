@@ -9,7 +9,7 @@
 
 // frob:ticket 01M8MRHBRBN718TS73CWDWDRSK
 
-use crunk_layout::style::{TokenMap, element_decls};
+use crunk_layout::style::{TokenMap, element_decls_all};
 use crunk_scene::SceneDoc;
 use crunk_spec::catalog::{CONTRAST_AA_FLOOR, CONTRAST_AA_LARGE_FLOOR};
 use crunk_values::Color;
@@ -214,12 +214,13 @@ fn is_inactive(el: &crunk_scene::SceneElement) -> bool {
 pub fn measure_scene(doc: &SceneDoc, tokens: &TokenMap) -> SceneContrast {
     let mut out = SceneContrast::default();
     let mut states: Vec<State> = Vec::with_capacity(doc.elements.len());
+    let table = element_decls_all(doc);
     for (index, el) in doc.elements.iter().enumerate() {
         let parent = el
             .parent
             .filter(|p| *p < index)
             .map_or(State::ROOT, |p| states[p]);
-        let state = element_state(doc, index, tokens, parent);
+        let state = element_state(&table[index], tokens, parent);
         states.push(state);
         let holds_text =
             !el.text.is_empty() && !NO_TEXT_TAGS.contains(&el.tag.to_ascii_lowercase().as_str());
@@ -256,15 +257,15 @@ pub fn measure_scene(doc: &SceneDoc, tokens: &TokenMap) -> SceneContrast {
     out
 }
 
-/// The paint state of element `index` given its parent's.
-fn element_state(doc: &SceneDoc, index: usize, tokens: &TokenMap, parent: State) -> State {
+/// The paint state of an element with declarations `decls` given its parent's.
+fn element_state(decls: &[(String, String)], tokens: &TokenMap, parent: State) -> State {
     // The backdrop is rebuilt below from this element's own layer.
     let mut state = parent;
     let mut layer = Layer::Open;
     let mut image = false;
-    for (property, raw) in element_decls(doc, index) {
+    for (property, raw) in decls {
         let property = property.to_ascii_lowercase();
-        let value = resolved(tokens, &raw);
+        let value = resolved(tokens, raw);
         match property.as_str() {
             "color" => {
                 state.color = match value.as_deref().map(str::to_ascii_lowercase).as_deref() {

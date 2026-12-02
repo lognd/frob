@@ -153,3 +153,27 @@ fn mixed_frame_sizes_are_a_typed_error() {
         Err(FlashError::SizeMismatch { index: 1, .. })
     ));
 }
+
+// frob:tests check_flashing
+#[test]
+fn a_zero_window_counts_one_transition_at_a_time_and_never_panics() {
+    let frames = alternate(9, 100, &solid(WHITE), &solid(BLACK));
+    let cfg = FlashConfig {
+        window_ms: 0,
+        ..FlashConfig::default()
+    };
+    let verdict = check_flashing(&spec(), &cell(), &frames, &cfg);
+    assert_eq!(verdict, Ok(Verdict::Pass));
+}
+
+// frob:tests check_flashing
+#[test]
+fn an_unbounded_flash_allowance_passes_without_overflowing() {
+    let frames = alternate(9, 100, &solid(WHITE), &solid(BLACK));
+    let cfg = FlashConfig {
+        max_flashes: usize::MAX,
+        ..FlashConfig::default()
+    };
+    let verdict = check_flashing(&spec(), &cell(), &frames, &cfg);
+    assert_eq!(verdict, Ok(Verdict::Pass));
+}

@@ -268,11 +268,11 @@ fn alternating(all: Vec<Transition>) -> Vec<Transition> {
 fn find_burst(kind: Kind, ts: &[Transition], cfg: &FlashConfig) -> Option<Burst> {
     let mut start = 0;
     for end in 0..ts.len() {
-        while ts[end].t_ms - ts[start].t_ms >= cfg.window_ms {
+        while start < end && ts[end].t_ms - ts[start].t_ms >= cfg.window_ms {
             start += 1;
         }
         let transitions = end - start + 1;
-        if transitions > cfg.max_flashes * 2 {
+        if transitions > cfg.max_flashes.saturating_mul(2) {
             return Some(Burst {
                 kind,
                 first: ts[start].from,

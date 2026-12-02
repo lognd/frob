@@ -594,3 +594,30 @@ fn named_line_placements() {
         GridPlacement::NamedSpan("d".to_owned(), 1)
     );
 }
+
+// frob:tests map_declarations
+#[test]
+fn line_names_split_on_unicode_space_keep_the_tracks_after_them() {
+    let m = map("grid-template-columns:[a\u{a0}b] 10px 20px");
+    assert_eq!(m.style.grid_template_columns.len(), 2);
+    let names = &m.style.grid_template_column_names;
+    assert_eq!(names[0], vec!["a".to_owned(), "b".to_owned()]);
+}
+
+// frob:tests map_declarations
+#[test]
+fn a_huge_area_rectangle_does_not_overflow_the_cell_count() {
+    let row = format!("\"{}\" ", ["a"; 300].join(" "));
+    let m = map(&format!("grid-template-areas:{}", row.repeat(300)));
+    let a = m.style.grid_template_areas.expect("areas");
+    assert_eq!(a.areas.len(), 1);
+    assert_eq!(a.row_count, 300);
+    assert_eq!(a.column_count, 300);
+}
+
+// frob:tests map_declarations
+#[test]
+fn an_overflowing_rem_length_is_a_bad_value() {
+    let r = try_map("width:3e38rem", &TokenMap::new(), ParentCtx::DEFINITE);
+    assert!(matches!(r, Err(StyleError::BadValue { .. })));
+}

@@ -76,7 +76,9 @@ pub(crate) fn parse_len(tok: &str) -> Result<Len, String> {
     }
     if let Some(n) = tok.strip_suffix("rem") {
         return parse_num(n)
-            .map(|v| Len::Px(v * REM_PX))
+            .map(|v| v * REM_PX)
+            .filter(|px| px.is_finite())
+            .map(Len::Px)
             .ok_or_else(|| format!("`{tok}` is not a finite length"));
     }
     if let Some(n) = tok.strip_suffix('%') {

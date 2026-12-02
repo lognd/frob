@@ -150,3 +150,38 @@ fn spec_tokens_resolve_in_scene_styles_so_layout001_sees_the_overflow() {
         "{found:?}"
     );
 }
+
+/// Three icon, heading, paragraph cards whose paragraphs hold a `depth`-deep span chain.
+fn deep_trio(depth: usize) -> String {
+    let card = format!(
+        "<div><i></i><h3>t</h3><p>{}x{}</p></div>",
+        "<span>".repeat(depth),
+        "</span>".repeat(depth)
+    );
+    format!("<section>{}</section>\n", card.repeat(3))
+}
+
+// frob:tests crates/crunk-rules/src/slop_layout.rs::identical_cards
+#[test]
+fn identical_cards_survive_a_deeply_nested_card() {
+    let host = support::project(FILE, &deep_trio(150), None);
+    let facts = host.scene_docs.as_ref().expect("scene facts");
+    let found = identical_cards(&SceneView::new(&facts.files[0]));
+    assert_eq!(found.len(), 1);
+}
+
+// frob:tests crates/crunk-rules/src/slop_layout.rs::card_nesting
+#[test]
+fn card_nesting_counts_a_long_chain_of_cards() {
+    let card = "background:#fff;border:1px solid #ccc;border-radius:4px";
+    let depth = 150;
+    let html = format!(
+        "{}x{}\n",
+        format!("<div style=\"{card}\">").repeat(depth),
+        "</div>".repeat(depth)
+    );
+    let host = support::project(FILE, &html, None);
+    let facts = host.scene_docs.as_ref().expect("scene facts");
+    let found = card_nesting(&SceneView::new(&facts.files[0]));
+    assert_eq!(found.len(), depth - 2);
+}

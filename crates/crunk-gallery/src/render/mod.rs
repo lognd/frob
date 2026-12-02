@@ -315,7 +315,7 @@ fn render_cell(
             command::render(runner, spec, cell, &resolved, cmd, opts, &target)?;
         }
     }
-    let bytes = read_capped(&target).map_err(|_| RenderError::NoOutput(target.clone()))?;
+    let bytes = read_capped(&target).map_err(|e| no_output_or_io(e, &target))?;
     if !bytes.starts_with(PNG_MAGIC) {
         return Err(RenderError::Failed {
             status: "exit 0".to_owned(),
@@ -326,6 +326,16 @@ fn render_cell(
         path: name,
         sha256: hex(&Sha256::digest(&bytes)),
     })
+}
+
+/// A missing artifact is [`RenderError::NoOutput`]; any other read failure (an over-cap file, a
+/// permission error) keeps its own message as [`RenderError::Io`].
+fn no_output_or_io(err: std::io::Error, target: &Path) -> RenderError {
+    if err.kind() == std::io::ErrorKind::NotFound {
+        RenderError::NoOutput(target.to_path_buf())
+    } else {
+        RenderError::Io(err)
+    }
 }
 
 /// Lowercase hex of `bytes`.
@@ -445,6 +455,25 @@ mod tests {
                 "{bad}"
             );
         }
+    }
+
+    // frob:tests no_output_or_io
+    #[test]
+    fn a_missing_artifact_is_no_output_and_an_oversized_one_keeps_its_reason() {
+        let dir = tempfile::tempdir().expect("dir");
+        let missing = dir.path().join("none.png");
+        let err = read_capped(&missing).expect_err("missing");
+        assert!(matches!(
+            no_output_or_io(err, &missing),
+            RenderError::NoOutput(_)
+        ));
+        let big = dir.path().join("big.png");
+        std::fs::File::create(&big)
+            .and_then(|f| f.set_len(MAX_READ_BYTES + 1))
+            .expect("sparse file");
+        let err = read_capped(&big).expect_err("big");
+        let shown = no_output_or_io(err, &big).to_string();
+        assert!(shown.contains("read cap"), "{shown}");
     }
 
     // frob:ticket 01M7X35VAR5GZ8AQ5NGPAD8WST

@@ -114,6 +114,14 @@ impl<'a> Model<'a> {
     fn usage(&self) -> Usage<'a> {
         let styles: &'a ProjectStyles = self.styles;
         let mut usage = Usage::default();
+        // A suffix longer than every token's bare name can never be asked for, so a hostile
+        // class made of a million dashes does not cost a hash per suffix of every length.
+        let longest = self
+            .tokens
+            .iter()
+            .map(|t| bare_name(&t.name).len())
+            .max()
+            .unwrap_or(0);
         for sheet in &styles.sheets {
             let mut sites: HashSet<(u32, &str)> = HashSet::new();
             for d in &sheet.declarations {
@@ -128,8 +136,12 @@ impl<'a> Model<'a> {
                 *usage.classes.entry(u.name.as_str()).or_default() += 1;
                 let head = u.name.split('/').next().unwrap_or(&u.name);
                 // `head` ends with `-bare` exactly when `bare` is a suffix after some `-`.
-                for (at, _) in head.match_indices('-') {
-                    *usage.utilities.entry(&head[at + 1..]).or_default() += 1;
+                for (at, _) in head.match_indices('-').rev() {
+                    let suffix = &head[at + 1..];
+                    if suffix.len() > longest {
+                        break;
+                    }
+                    *usage.utilities.entry(suffix).or_default() += 1;
                 }
             }
         }
@@ -471,6 +483,7 @@ fn score_matches<'a>(
     limit: usize,
     candidates: impl Iterator<Item = &'a str>,
 ) -> Vec<(usize, &'a str)> {
+    let wanted_chars = wanted.chars().count();
     candidates
         .filter_map(|c| {
             let lower = c.to_lowercase();
@@ -479,7 +492,7 @@ fn score_matches<'a>(
             }
             // The distance is at least the difference in length, so a far-off length is out
             // without the quadratic table (a pasted megabyte query would otherwise fill it).
-            if wanted.chars().count().abs_diff(lower.chars().count()) > limit {
+            if wanted_chars.abs_diff(lower.chars().count()) > limit {
                 return None;
             }
             let distance = edit_distance(wanted, &lower);

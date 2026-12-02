@@ -2,6 +2,8 @@
 
 // frob:ticket 01M5XCWXYNXW0RW8VRDQPY31M6
 
+use std::collections::BTreeMap;
+
 use taffy::style_helpers::{TaffyGridLine, TaffyGridSpan};
 use taffy::{
     AlignContent, AlignItems, BoxSizing, Dimension, Display, FlexDirection, FlexWrap, GridAutoFlow,
@@ -875,7 +877,7 @@ impl<'a> Mapper<'a> {
         let mut rest = String::new();
         let mut named = Vec::new();
         let mut depth = 0usize;
-        let mut chars = value.char_indices();
+        let mut chars = value.char_indices().peekable();
         while let Some((i, c)) = chars.next() {
             match c {
                 '(' => depth += 1,
@@ -896,9 +898,7 @@ impl<'a> Mapper<'a> {
                         named.push((line, name.to_owned()));
                     }
                     rest.push(' ');
-                    for _ in 0..len {
-                        chars.next();
-                    }
+                    while chars.next_if(|&(at, _)| at <= i + len).is_some() {}
                     continue;
                 }
                 _ => {}
@@ -940,6 +940,8 @@ impl<'a> Mapper<'a> {
             return Err(self.bad(prop, value, "every row needs the same non-zero cell count"));
         }
         let mut areas: Vec<GridTemplateArea<String>> = Vec::new();
+        let mut slot_of: BTreeMap<&str, usize> = BTreeMap::new();
+        let mut cells_of: Vec<usize> = Vec::new();
         for (r, row) in rows.iter().enumerate() {
             for (c, cell) in row.iter().enumerate() {
                 if cell.chars().all(|ch| ch == '.') {
@@ -949,31 +951,31 @@ impl<'a> Mapper<'a> {
                     return Err(self.bad(prop, value, format!("`{cell}` is not an area name")));
                 }
                 let (r1, c1) = (to_u16(r + 1), to_u16(c + 1));
-                match areas.iter_mut().find(|a| a.name == *cell) {
-                    Some(a) => {
-                        a.row_start = a.row_start.min(r1);
-                        a.row_end = a.row_end.max(r1 + 1);
-                        a.column_start = a.column_start.min(c1);
-                        a.column_end = a.column_end.max(c1 + 1);
-                    }
-                    None => areas.push(GridTemplateArea {
+                let (r2, c2) = (r1.saturating_add(1), c1.saturating_add(1));
+                if let Some(&at) = slot_of.get(cell) {
+                    let a = &mut areas[at];
+                    a.row_start = a.row_start.min(r1);
+                    a.row_end = a.row_end.max(r2);
+                    a.column_start = a.column_start.min(c1);
+                    a.column_end = a.column_end.max(c2);
+                    cells_of[at] += 1;
+                } else {
+                    slot_of.insert(cell, areas.len());
+                    cells_of.push(1);
+                    areas.push(GridTemplateArea {
                         name: (*cell).to_owned(),
                         row_start: r1,
-                        row_end: r1 + 1,
+                        row_end: r2,
                         column_start: c1,
-                        column_end: c1 + 1,
-                    }),
+                        column_end: c2,
+                    });
                 }
             }
         }
-        for a in &areas {
-            let cells = rows
-                .iter()
-                .flatten()
-                .filter(|cell| **cell == a.name)
-                .count();
-            let rect = usize::from((a.row_end - a.row_start) * (a.column_end - a.column_start));
-            if cells != rect {
+        for (a, cells) in areas.iter().zip(&cells_of) {
+            let rect =
+                usize::from(a.row_end - a.row_start) * usize::from(a.column_end - a.column_start);
+            if *cells != rect {
                 return Err(self.bad(prop, value, format!("area `{}` is not a rectangle", a.name)));
             }
         }

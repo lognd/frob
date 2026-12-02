@@ -10,7 +10,7 @@ use crunk_scene::{ElementKind, SceneDoc, SceneElement};
 use super::SolveError;
 use super::textstyle::{root_text_style, text_style_for};
 use super::tokens::token_bindings;
-use crate::style::{ElementRef, StyledNode, StyledScene, TokenMap, element_decls};
+use crate::style::{ElementRef, StyledNode, StyledScene, TokenMap, element_decls_all};
 use crate::text::TextStyle;
 
 /// The text a leaf measures and the style it measures under.
@@ -55,6 +55,7 @@ pub(crate) fn prepare(
         .enumerate()
         .filter_map(|(i, e)| e.data_id.as_deref().map(|id| (id, i)))
         .collect();
+    let table = element_decls_all(doc);
     let mut text_styles: Vec<TextStyle> = Vec::with_capacity(styled.nodes.len());
     let mut out = Vec::with_capacity(styled.nodes.len());
     for node in &styled.nodes {
@@ -62,7 +63,7 @@ pub(crate) fn prepare(
         let parent_style = node
             .parent
             .map_or_else(root_text_style, |p| text_styles[p].clone());
-        let p = prepare_one(doc, idx, node, tokens, &parent_style)?;
+        let p = prepare_one(&doc.elements[idx], &table[idx], node, tokens, &parent_style)?;
         text_styles.push(p.1);
         out.push(p.0);
     }
@@ -71,19 +72,17 @@ pub(crate) fn prepare(
 }
 
 fn prepare_one(
-    doc: &SceneDoc,
-    idx: usize,
+    el: &SceneElement,
+    decls: &[(String, String)],
     node: &StyledNode,
     tokens: &TokenMap,
     parent_style: &TextStyle,
 ) -> Result<(Prepared, TextStyle), SolveError> {
-    let el = &doc.elements[idx];
-    let decls = element_decls(doc, idx);
     let eref = ElementRef {
         data_id: &node.data_id,
         line: node.line,
     };
-    let style = text_style_for(eref, &decls, tokens, parent_style)?;
+    let style = text_style_for(eref, decls, tokens, parent_style)?;
     let unknown = el.kind != ElementKind::Html;
     let control = (!unknown).then(|| control_size(el, &style)).flatten();
     let text = control
@@ -100,10 +99,10 @@ fn prepare_one(
         style: node.style.clone(),
         hidden: node.hidden,
         text,
-        tokens: token_bindings(&decls),
+        tokens: token_bindings(decls),
         unknown_tag: unknown.then(|| el.tag.clone()),
-        out_of_flow: node.style.position == taffy::Position::Absolute || is_fixed(&decls),
-        clips: clips(&decls),
+        out_of_flow: node.style.position == taffy::Position::Absolute || is_fixed(decls),
+        clips: clips(decls),
     };
     Ok((prepared, style))
 }

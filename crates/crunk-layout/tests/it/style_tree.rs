@@ -187,3 +187,20 @@ fn fit_content_width_keyword_solves() {
     let (lt, _) = solve(html, 200.0, 50.0);
     assert!(lt.tree.layout(lt.ids["i"]).is_ok());
 }
+
+// frob:tests style_scene
+#[test]
+fn rules_reach_every_matching_element_in_order_and_inline_wins() {
+    let mut html =
+        String::from("<style>.a { width: 10px } .b { width: 20px; height: 5px }</style>");
+    html.extend((0..50).map(|i| format!("<div data-id=\"n{i}\" class=\"a b\"></div>")));
+    html.push_str("<div data-id=\"inl\" class=\"a\" style=\"width:7px\"></div>");
+    let doc = parse_scene_html(&html).expect("parses");
+    let scene = style_scene(&doc, &TokenMap::new(), ParentCtx::DEFINITE).expect("styles");
+    let node = |id: &str| scene.nodes.iter().find(|n| n.data_id == id).expect("node");
+    let wide = |id: &str| node(id).style.size.width;
+    assert_eq!(wide("n0"), taffy::Dimension::length(20.0));
+    assert_eq!(wide("n49"), taffy::Dimension::length(20.0));
+    assert_eq!(node("n7").style.size.height, taffy::Dimension::length(5.0));
+    assert_eq!(wide("inl"), taffy::Dimension::length(7.0));
+}

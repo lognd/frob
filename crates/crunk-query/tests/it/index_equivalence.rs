@@ -143,3 +143,19 @@ fn the_single_pass_index_matches_a_naive_scan_per_token() {
         "the fixture must use some tokens, or the test proves nothing"
     );
 }
+
+// frob:tests crates/crunk-query/src/lib.rs::Model.unused
+#[test]
+fn a_utility_of_a_million_dashes_still_counts_its_token_suffix_quickly() {
+    let set = tokens();
+    let token = set.iter().next().expect("a token").name.clone();
+    let hostile = format!("{}{}", "a-".repeat(500_000), bare_name(&token));
+    let styles = ProjectStyles {
+        sheets: vec![sheet("src/app.tsx", Vec::new(), vec![utility(&hostile, 1)])],
+        ..ProjectStyles::default()
+    };
+    let model = Model::new(&styles, &set, Path::new("/proj"));
+    let unused: Vec<String> = model.unused().into_iter().map(|r| r.name).collect();
+    assert!(!unused.contains(&token), "the suffix use is counted");
+    assert_eq!(unused.len(), set.len() - 1);
+}

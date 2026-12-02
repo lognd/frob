@@ -2,7 +2,7 @@
 
 // frob:ticket 01M5XCWXYNXW0RW8VRDQPY31M6
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crunk_scene::{SceneDoc, SceneRule};
 use taffy::{NodeId, Style, TaffyTree};
@@ -64,10 +64,12 @@ pub fn style_scene(
     let mut ctxs: Vec<ParentCtx> = Vec::new();
     let mut anchor: Vec<Option<usize>> = Vec::with_capacity(doc.elements.len());
     let mut seen: BTreeMap<String, u32> = BTreeMap::new();
+    let table = element_decls_all(doc);
+    let applied = applied_decls(doc);
     for (i, el) in doc.elements.iter().enumerate() {
         let up = el.parent.filter(|p| *p < i).and_then(|p| anchor[p]);
         let line = el.line;
-        if el.tag == "style" && stylesheet_has_unapplied(doc, i) {
+        if el.tag == "style" && stylesheet_has_unapplied(doc, i, &applied) {
             tracing::warn!(line, "`<style>` rules found; the solver cannot apply them");
             out.findings.push(StyleFinding {
                 kind: FindingKind::StylesheetNotApplied,
@@ -105,9 +107,13 @@ pub fn style_scene(
             anchor.push(up);
             continue;
         }
-        let decls = element_decls(doc, i);
         let parent_ctx = up.map_or(viewport, |p| ctxs[p]);
-        match map_declarations(ElementRef { data_id: id, line }, &decls, tokens, parent_ctx) {
+        match map_declarations(
+            ElementRef { data_id: id, line },
+            &table[i],
+            tokens,
+            parent_ctx,
+        ) {
             Ok(m) => {
                 let parent_hidden = up.is_some_and(|p| out.nodes[p].hidden);
                 out.findings.extend(m.findings);
@@ -224,25 +230,41 @@ pub fn build_taffy(scene: &StyledScene) -> Result<LayoutTree, StyleError> {
     })
 }
 
-/// The `(property, value)` pairs that style element `idx`: matching supported rules in source
-/// order, then its inline `style` attribute (so inline wins).
+/// The `(property, value)` pairs that style each element of `doc` (indexed like
+/// [`SceneDoc::elements`]): matching supported rules in source order, then the inline `style`
+/// attribute (so inline wins). Built in one pass over the rules, so the cost is the size of the
+/// matches, not rules times elements times declarations.
 // frob:ticket 01M8MRHBRBN718TS73CWDWDRSK
-pub fn element_decls(doc: &SceneDoc, idx: usize) -> Vec<(String, String)> {
-    let mut out: Vec<(String, String)> = Vec::new();
-    for rule in applied_rules(doc).filter(|r| r.matches.binary_search(&idx).is_ok()) {
-        out.extend(rule_decl_offsets(doc, rule).into_iter().map(|d| {
-            (
-                doc.declarations[d].property.clone(),
-                doc.declarations[d].value.clone(),
-            )
-        }));
+pub fn element_decls_all(doc: &SceneDoc) -> Vec<Vec<(String, String)>> {
+    let by_rule = rule_decls(doc);
+    let mut out: Vec<Vec<(String, String)>> = vec![Vec::new(); doc.elements.len()];
+    for rule in applied_rules(doc) {
+        let Some(decls) = by_rule.get(&rule.offset) else {
+            continue;
+        };
+        let owned: Vec<(String, String)> = decls
+            .iter()
+            .map(|&d| {
+                (
+                    doc.declarations[d].property.clone(),
+                    doc.declarations[d].value.clone(),
+                )
+            })
+            .collect();
+        for &el in &rule.matches {
+            if let Some(slot) = out.get_mut(el) {
+                slot.extend(owned.iter().cloned());
+            }
+        }
     }
-    let inline = doc.elements[idx]
-        .attributes
-        .iter()
-        .find(|(k, _)| k == "style")
-        .map(|(_, v)| v.as_str());
-    out.extend(inline_decls(inline));
+    for (slot, el) in out.iter_mut().zip(&doc.elements) {
+        let inline = el
+            .attributes
+            .iter()
+            .find(|(k, _)| k == "style")
+            .map(|(_, v)| v.as_str());
+        slot.extend(inline_decls(inline));
+    }
     out
 }
 
@@ -253,29 +275,33 @@ fn applied_rules(doc: &SceneDoc) -> impl Iterator<Item = &SceneRule> {
         .filter(|r| r.supported && r.at_rule.is_none())
 }
 
-/// Indices into `doc.declarations` of the plain declarations of `rule`: those from its start up to
-/// the next rule, at-rule or element start.
-fn rule_decl_offsets(doc: &SceneDoc, rule: &SceneRule) -> Vec<usize> {
-    let end = doc
+/// Indices into `doc.declarations` of the plain declarations each rule owns, keyed by the rule's
+/// byte offset: those from the rule's start up to the next rule, at-rule or element start.
+fn rule_decls(doc: &SceneDoc) -> BTreeMap<usize, Vec<usize>> {
+    let mut cuts: Vec<usize> = doc
         .rules
         .iter()
         .map(|r| r.offset)
         .chain(doc.at_rule_sites.iter().map(|a| a.offset))
         .chain(doc.elements.iter().map(|e| e.offset))
-        .filter(|o| *o > rule.offset)
-        .min()
-        .unwrap_or(usize::MAX);
-    doc.declarations
-        .iter()
-        .enumerate()
-        .filter(|(_, d)| d.at_rule.is_none() && d.offset >= rule.offset && d.offset < end)
-        .map(|(i, _)| i)
-        .collect()
+        .collect();
+    cuts.sort_unstable();
+    let mut out: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+    for (i, d) in doc.declarations.iter().enumerate() {
+        if d.at_rule.is_some() {
+            continue;
+        }
+        let below = cuts.partition_point(|c| *c <= d.offset);
+        if let Some(cut) = below.checked_sub(1).map(|k| cuts[k]) {
+            out.entry(cut).or_default().push(i);
+        }
+    }
+    out
 }
 
 /// Whether the `<style>` element at `idx` holds anything the solver does not apply: an at-rule, or
 /// a declaration outside every applied rule (an unsupported selector's body, a bare declaration).
-fn stylesheet_has_unapplied(doc: &SceneDoc, idx: usize) -> bool {
+fn stylesheet_has_unapplied(doc: &SceneDoc, idx: usize, applied: &BTreeSet<usize>) -> bool {
     let start = doc.elements[idx].offset;
     let end = doc
         .elements
@@ -288,11 +314,18 @@ fn stylesheet_has_unapplied(doc: &SceneDoc, idx: usize) -> bool {
     if doc.at_rule_sites.iter().any(|a| inside(a.offset)) {
         return true;
     }
-    let applied: std::collections::BTreeSet<usize> = applied_rules(doc)
-        .flat_map(|r| rule_decl_offsets(doc, r))
-        .collect();
     doc.declarations
         .iter()
         .enumerate()
         .any(|(i, d)| inside(d.offset) && !applied.contains(&i))
+}
+
+/// Every declaration index some applied rule owns.
+fn applied_decls(doc: &SceneDoc) -> BTreeSet<usize> {
+    let by_rule = rule_decls(doc);
+    applied_rules(doc)
+        .filter_map(|r| by_rule.get(&r.offset))
+        .flatten()
+        .copied()
+        .collect()
 }
