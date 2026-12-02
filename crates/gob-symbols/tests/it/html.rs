@@ -327,3 +327,26 @@ fn a_syntax_error_in_a_script_body_is_a_partial_parse_that_keeps_good_calls() {
     let folded = fold("<script>ok(); function (( {</script>");
     assert!(folded.file.calls.iter().any(|c| c.callee == "ok"));
 }
+
+#[test]
+// frob:tests crates/gob-symbols/src/html/mod.rs::element
+fn elements_nested_five_thousand_deep_collapse_past_the_limit_without_overflowing() {
+    let depth = 5000;
+    let src = format!("{}x{}", "<div>".repeat(depth), "</div>".repeat(depth));
+    let run = std::thread::Builder::new()
+        .stack_size(2 << 20)
+        .spawn(move || {
+            let folded = fold(&src);
+            let term = &folded.term;
+            let opaque = term.ids().filter(|&n| term.operator(n).is_opaque()).count();
+            let elements = term
+                .ids()
+                .filter(|&n| *term.operator(n) == markup::element_op())
+                .count();
+            (opaque, elements)
+        })
+        .expect("spawn");
+    let (opaque, elements) = run.join().expect("no stack overflow");
+    assert_eq!(opaque, 1, "the subtree below the limit is one opaque node");
+    assert_eq!(elements, 256, "elements up to the limit are lowered");
+}

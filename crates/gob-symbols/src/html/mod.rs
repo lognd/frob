@@ -85,6 +85,10 @@ const JSON_TYPES: [&str; 5] = [
     "text/json",
 ];
 
+/// Deepest element nesting lowered into the term; an element below it collapses, with its whole
+/// subtree, into one `opaque(depth-limit)` node (the recursion is bounded, never the stack).
+pub(crate) const MAX_ELEMENT_DEPTH: usize = 256;
+
 type R<T> = Result<T, TermError>;
 
 /// The HTML adapter.
@@ -147,6 +151,8 @@ struct Html<'a> {
     facts: Facts,
     /// True for a UXML file: XML names are case sensitive, so tags and attributes keep their case.
     xml: bool,
+    /// Elements open around the node being lowered.
+    depth: usize,
 }
 
 /// True when `path` is a Unity UXML file (`.uxml`, any case).
@@ -164,6 +170,7 @@ fn fold_tree(text: &str, root: Node<'_>, input: &FileInput<'_>) -> Result<Folded
         holes: 0,
         facts: Facts::empty(),
         xml: is_uxml_path(input.path),
+        depth: 0,
     };
     let mut kids = html.items(root)?;
     if root.has_error() && html.holes == 0 {
@@ -308,6 +315,23 @@ impl Html<'_> {
 
     /// One element: head, attributes, then children (or the island of a script or style body).
     fn element(&mut self, n: Node<'_>) -> R<NodeId> {
+        if self.depth >= MAX_ELEMENT_DEPTH {
+            tracing::warn!(
+                path = self.path,
+                at = n.start_byte(),
+                limit = MAX_ELEMENT_DEPTH,
+                "html element nesting limit: subtree collapsed"
+            );
+            return self.cx.collapse_nodes(self.path, &[n]);
+        }
+        self.depth += 1;
+        let built = self.element_inner(n);
+        self.depth -= 1;
+        built
+    }
+
+    /// The element `n` at the current depth (see [`Self::element`]).
+    fn element_inner(&mut self, n: Node<'_>) -> R<NodeId> {
         let cs = children(n);
         let open = cs
             .iter()
