@@ -6,14 +6,14 @@
 use crunk_ingest::ProjectStyles;
 use crunk_spec::DesignSpec;
 
-use crate::component_files::ComponentFacts;
+use crate::component_files::{ComponentFacts, ComponentFile};
 use crate::content_files::ContentFacts;
 use crate::flow_files::FlowFacts;
 use crate::render_ledger::RenderLedger;
 use crate::review::ReviewFacts;
 use crate::scene_docs::SceneDocFacts;
 use crate::scene_files::SceneFacts;
-use crate::screen_files::ScreenFacts;
+use crate::screen_files::{ScreenFacts, ScreenFile};
 use crate::tailwind::TailwindFacts;
 use crate::token_files::TokenFacts;
 
@@ -289,6 +289,16 @@ pub fn component_subjects<H: CrunkHost + ?Sized>(host: &H) -> usize {
     host.components().map_or(0, |facts| facts.files.len())
 }
 
+/// The component files of `host`, none when it has none.
+pub fn component_files<H: CrunkHost + ?Sized>(host: &H) -> &[ComponentFile] {
+    host.components().map_or(&[], |facts| &facts.files)
+}
+
+/// The screen files of `host`, none when it has none.
+pub fn screen_files<H: CrunkHost + ?Sized>(host: &H) -> &[ScreenFile] {
+    host.screens().map_or(&[], |facts| &facts.files)
+}
+
 // frob:ticket 01M7ETK8WHHFV8590QXMH57TRZ
 /// Every design file of `host` that did not load (components, screens, content, flows), in that order.
 pub fn design_file_problems<H: CrunkHost + ?Sized>(
@@ -311,4 +321,24 @@ pub fn design_file_subjects<H: CrunkHost + ?Sized>(host: &H) -> usize {
     let flows = host.flows().map_or(0, |f| f.files.len());
     let loaded = component_subjects(host) + screen_subjects(host) + content_subjects(host) + flows;
     loaded + design_file_problems(host).len()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Bare;
+    impl CrunkHost for Bare {}
+
+    // frob:tests crates/crunk-rules/src/host.rs::component_files
+    #[test]
+    fn a_host_without_component_facts_has_no_component_files() {
+        assert!(component_files(&Bare).is_empty());
+    }
+
+    // frob:tests crates/crunk-rules/src/host.rs::screen_files
+    #[test]
+    fn a_host_without_screen_facts_has_no_screen_files() {
+        assert!(screen_files(&Bare).is_empty());
+    }
 }

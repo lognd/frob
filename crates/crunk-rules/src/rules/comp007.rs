@@ -4,8 +4,7 @@
 
 use gob_rules::{Measured, Out, RepoRule, rule};
 
-use crate::component_files::ComponentFile;
-use crate::host::{CrunkHost, component_subjects, missing_component_inputs};
+use crate::host::{CrunkHost, component_files, component_subjects, missing_component_inputs};
 
 /// A locked component without a usable code mapping.
 #[derive(Debug, Clone, Copy, Default)]
@@ -24,14 +23,9 @@ use crate::host::{CrunkHost, component_subjects, missing_component_inputs};
 )]
 pub struct Comp007;
 
-/// The component files of `host`, none when it has none.
-fn components<P: ?Sized + CrunkHost>(host: &P) -> &[ComponentFile] {
-    host.components().map_or(&[][..], |c| &c.files[..])
-}
-
 impl<P: ?Sized + CrunkHost> RepoRule<P> for Comp007 {
     fn check(&self, host: &P, out: &mut Out<'_, Self>) {
-        for file in components(host) {
+        for file in component_files(host) {
             let c = &file.component;
             let at = file.offset_of("[[code]]");
             if file.is_locked() && c.code.is_empty() {

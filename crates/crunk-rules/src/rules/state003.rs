@@ -5,7 +5,9 @@
 use crunk_spec::table::ScreenKind;
 use gob_rules::{Measured, Out, RepoRule, rule};
 
-use crate::host::{CrunkHost, missing_screen_inputs, state_subjects};
+use crate::host::{
+    CrunkHost, component_files, missing_screen_inputs, screen_files, state_subjects,
+};
 
 /// A form screen without its form states.
 #[derive(Debug, Clone, Copy, Default)]
@@ -26,7 +28,7 @@ pub struct State003;
 
 impl<P: ?Sized + CrunkHost> RepoRule<P> for State003 {
     fn check(&self, host: &P, out: &mut Out<'_, Self>) {
-        for file in host.screens().map_or(&[][..], |s| &s.files[..]) {
+        for file in screen_files(host) {
             if !file.screen.kinds.contains(&ScreenKind::Form) {
                 continue;
             }
@@ -46,7 +48,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for State003 {
             );
         }
         // frob:ticket 01M4CXR7CHD30VMWHMRD6TTN3F
-        for file in host.components().map_or(&[][..], |c| &c.files[..]) {
+        for file in component_files(host) {
             if !file.component.kinds.contains(&ScreenKind::Form) {
                 continue;
             }

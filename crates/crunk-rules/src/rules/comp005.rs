@@ -7,7 +7,7 @@ use crunk_ingest::scene::SceneNode;
 use gob_rules::{Measured, Out, RepoRule, rule};
 
 use crate::component_files::ComponentFile;
-use crate::host::{CrunkHost, component_subjects, missing_component_inputs};
+use crate::host::{CrunkHost, component_files, component_subjects, missing_component_inputs};
 
 /// A component binding that points at nothing.
 #[derive(Debug, Clone, Copy, Default)]
@@ -25,11 +25,6 @@ use crate::host::{CrunkHost, component_subjects, missing_component_inputs};
     since = "0.532.0",
 )]
 pub struct Comp005;
-
-/// The component files of `host`, none when it has none.
-fn components<P: ?Sized + CrunkHost>(host: &P) -> &[ComponentFile] {
-    host.components().map_or(&[][..], |c| &c.files[..])
-}
 
 /// The scene node with `id` in the tree under `node` (itself included), if any.
 fn find_node<'a>(node: &'a SceneNode, id: &str) -> Option<&'a SceneNode> {
@@ -74,14 +69,14 @@ fn absent_from_subtrees<P: ?Sized + CrunkHost>(host: &P, file: &ComponentFile) -
 
 impl<P: ?Sized + CrunkHost> RepoRule<P> for Comp005 {
     fn check(&self, host: &P, out: &mut Out<'_, Self>) {
-        for file in components(host) {
+        for file in component_files(host) {
             for message in absent_from_subtrees(host, file) {
                 tracing::debug!(path = %file.path, "COMP005: {message}");
                 out.fire_in(&file.path, file.offset_of("[anatomy]"), message);
             }
         }
         let tokens = TokenLookup::new(host.spec(), host.tokens());
-        for file in components(host) {
+        for file in component_files(host) {
             let c = &file.component;
             for b in &c.bindings {
                 let node = c.node_id(&b.node);
