@@ -101,8 +101,12 @@ impl CoverageProvider for PythonCoverage {
 
     /// The lcov file pytest-cov wrote (already lcov; the shared normaliser fixes paths).
     fn to_lcov(&self, _ws: &Workspace, plan: &CoveragePlan) -> Result<String, CoverageError> {
-        let text = std::fs::read_to_string(&plan.report)
-            .map_err(|_| CoverageError::NoReport(gob_path::Shown::of(&plan.report).to_string()))?;
+        let text = gob_fs::read_regular_capped(&plan.report, crate::provider::MAX_REPORT_BYTES)
+            .ok()
+            .flatten()
+            .ok_or_else(|| {
+                CoverageError::NoReport(gob_path::Shown::of(&plan.report).to_string())
+            })?;
         if text.trim().is_empty() {
             return Err(CoverageError::Unparseable("empty lcov report".to_owned()));
         }

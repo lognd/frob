@@ -124,3 +124,43 @@ fn outside_a_git_repository_there_is_no_workspace_to_check_against() {
         Err(frob_evidence::EvidenceError::NotARepo(_))
     ));
 }
+
+fn hash_refusal(root: &Path, path: &str) -> String {
+    let at = frob_ledger::model::Stamp::from_unix(1_800_000_000);
+    let e = frob_evidence::provider::hash_file(root, path, &[1], at).expect_err("refused");
+    assert!(
+        matches!(e, frob_evidence::EvidenceError::FileNotCommitted { .. }),
+        "{e}"
+    );
+    e.to_string()
+}
+
+#[test]
+fn hashing_a_file_refuses_a_path_that_escapes_the_repository() {
+    // frob:tests crates/frob-evidence/src/provider.rs::hash_file
+    let dir = repo();
+    assert!(hash_refusal(dir.path(), "../outside.json").contains("inside the repository"));
+    assert!(hash_refusal(dir.path(), "/etc/hostname").contains("inside the repository"));
+}
+
+#[test]
+fn hashing_a_directory_is_refused_instead_of_read() {
+    // frob:tests crates/frob-evidence/src/provider.rs::hash_file
+    let dir = repo();
+    std::fs::create_dir(dir.path().join("sub")).expect("mkdir");
+    assert!(hash_refusal(dir.path(), "sub").contains("not a regular file"));
+}
+
+#[cfg(unix)]
+#[test]
+fn hashing_through_a_symlinked_file_or_directory_is_refused() {
+    // frob:tests crates/frob-evidence/src/provider.rs::hash_file
+    let dir = repo();
+    let p = dir.path();
+    let outside = tempfile::tempdir().expect("outside");
+    std::fs::write(outside.path().join("secret.txt"), "s").expect("secret");
+    std::os::unix::fs::symlink(outside.path().join("secret.txt"), p.join("link.txt")).expect("l");
+    std::os::unix::fs::symlink(outside.path(), p.join("linkdir")).expect("d");
+    assert!(hash_refusal(p, "link.txt").contains("symlink"));
+    assert!(hash_refusal(p, "linkdir/secret.txt").contains("symlink"));
+}

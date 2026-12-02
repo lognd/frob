@@ -155,3 +155,34 @@ fn mention_local_files_tolerates_absent_files() {
     RuleSet::mention_local_files(dir.path());
     assert_eq!(std::fs::read_dir(dir.path()).expect("read").count(), 0);
 }
+
+/// A fragment past the scan cap is a finding, not a whole-file read.
+// frob:tests crates/frob-ledger/src/redact.rs::fragment_findings
+#[test]
+fn an_oversized_fragment_is_a_finding_not_a_read() {
+    use frob_ledger::redact::fragment_findings;
+    let dir = tempfile::tempdir().expect("tempdir");
+    let frag = dir.path().join("changes");
+    std::fs::create_dir_all(&frag).expect("mkdir");
+    let big = std::fs::File::create(frag.join("big.md")).expect("create");
+    big.set_len(5 * 1024 * 1024).expect("sparse");
+    let found = fragment_findings(dir.path(), "changes", &rules(""));
+    assert_eq!(found.len(), 1, "{found:?}");
+}
+
+/// A private-term rule file past the cap fails closed instead of being read whole.
+// frob:tests crates/frob-ledger/src/redact.rs::RuleSet.load_local
+#[test]
+fn an_oversized_rule_file_is_refused() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let path = RuleSet::local_paths(dir.path())
+        .into_iter()
+        .next_back()
+        .expect("a path");
+    std::fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
+    std::fs::File::create(&path)
+        .expect("create")
+        .set_len(2 * 1024 * 1024)
+        .expect("sparse");
+    assert!(RuleSet::load_local(dir.path()).is_err());
+}

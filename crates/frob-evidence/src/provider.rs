@@ -288,11 +288,54 @@ pub fn plain_env() -> Vec<(String, String)> {
 /// Any other failure is an error: an unreadable report must never be taken for "zero tests ran".
 // frob:ticket 01M7X35VPCNR2WS06MG6J290GY
 fn read_report(path: &Path) -> Result<String> {
-    match std::fs::read_to_string(path) {
-        Ok(text) => Ok(text),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(String::new()),
+    match gob_fs::read_regular_capped(path, MAX_REPORT_BYTES) {
+        Ok(text) => Ok(text.unwrap_or_default()),
         Err(e) => Err(EvidenceError::io(path, e)),
     }
+}
+
+/// The most a report file (`JUnit`, `TRX`, JSON, lcov) may hold: a tool that writes more is refused, not read into memory.
+pub(crate) const MAX_REPORT_BYTES: u64 = 64 * 1024 * 1024;
+
+/// The most a `file` evidence reference may hold.
+const MAX_FILE_EVIDENCE_BYTES: u64 = 64 * 1024 * 1024;
+
+/// The bytes of the regular file `path` under `root`, refusing an escaping path, a symlink anywhere along it, a non-regular file and one over the cap.
+///
+/// # Errors
+/// [`EvidenceError::FileNotCommitted`] naming the refusal; [`EvidenceError::Io`] when the file cannot be read.
+fn read_regular_under(root: &Path, path: &str) -> Result<Vec<u8>> {
+    use std::io::Read as _;
+    let refuse = |reason: &str| EvidenceError::FileNotCommitted {
+        path: path.to_owned(),
+        reason: reason.to_owned(),
+    };
+    let Ok(rel) = gob_path::RelPath::new(path.strip_prefix("./").unwrap_or(path)) else {
+        return Err(refuse("is not a path inside the repository"));
+    };
+    let mut full = root.to_path_buf();
+    for part in rel.as_str().split('/') {
+        full.push(part);
+        let meta = std::fs::symlink_metadata(&full).map_err(|e| EvidenceError::io(&full, e))?;
+        if meta.file_type().is_symlink() {
+            return Err(refuse("is a symlink, not a regular tracked file"));
+        }
+    }
+    let meta = std::fs::symlink_metadata(&full).map_err(|e| EvidenceError::io(&full, e))?;
+    if !meta.is_file() {
+        return Err(refuse("is not a regular file"));
+    }
+    if meta.len() > MAX_FILE_EVIDENCE_BYTES {
+        return Err(refuse("is larger than the 64 MiB file evidence cap"));
+    }
+    let mut bytes = Vec::new();
+    std::fs::File::open(&full)
+        .and_then(|f| f.take(MAX_FILE_EVIDENCE_BYTES + 1).read_to_end(&mut bytes))
+        .map_err(|e| EvidenceError::io(&full, e))?;
+    if bytes.len() as u64 > MAX_FILE_EVIDENCE_BYTES {
+        return Err(refuse("is larger than the 64 MiB file evidence cap"));
+    }
+    Ok(bytes)
 }
 
 fn exit_of(status: Outcome) -> (Option<i32>, bool) {
@@ -637,7 +680,7 @@ pub fn pytest_runner(root: &Path, python: &str) -> PytestRunner {
             |r| Shown::of(r).to_string(),
         );
         PytestRunner {
-            label: format!("{} -m pytest", label.replace('\\', "/")),
+            label: format!("{} -m pytest", gob_path::slash_text(&label)),
             program: Program::Hook { path },
             prefix: vec!["-m".to_owned(), "pytest".to_owned()],
         }
@@ -1578,12 +1621,7 @@ pub fn require_committed(ws: &Workspace, path: &str) -> Result<()> {
         return refuse("is not a path inside the repository");
     };
     let rel = rel.as_str();
-    let full = ws.root.join(rel);
-    let meta = std::fs::symlink_metadata(&full).map_err(|e| EvidenceError::io(&full, e))?;
-    if meta.file_type().is_symlink() {
-        return refuse("is a symlink, not a regular tracked file");
-    }
-    let disk = std::fs::read(&full).map_err(|e| EvidenceError::io(&full, e))?;
+    let disk = read_regular_under(&ws.root, path)?;
     let repo = ws.ledger.repo();
     if repo.rev_parse("HEAD").is_err() {
         return refuse("is not committed (the repository has no commit yet)");
@@ -1606,8 +1644,7 @@ pub fn require_committed(ws: &Workspace, path: &str) -> Result<()> {
 ///
 /// [`EvidenceError::Io`] when the file cannot be read.
 pub fn hash_file(root: &Path, path: &str, accepts: &[usize], at: Stamp) -> Result<EvidenceRecord> {
-    let full = root.join(path);
-    let bytes = std::fs::read(&full).map_err(|e| EvidenceError::io(&full, e))?;
+    let bytes = read_regular_under(root, path)?;
     tracing::info!(path, bytes = bytes.len(), "file evidence hashed");
     Ok(EvidenceRecord {
         provider: Provider::File,
@@ -2831,6 +2868,17 @@ mod tests {
         let binary = dir.path().join("bin.xml");
         std::fs::write(&binary, [0xff, 0xfe]).expect("write");
         assert!(read_report(&binary).is_err(), "not UTF-8 is not zero tests");
+    }
+
+    // frob:tests crates/frob-evidence/src/provider.rs::read_report
+    #[test]
+    fn a_report_over_the_cap_is_an_error_not_a_read() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let big = dir.path().join("big.xml");
+        let f = std::fs::File::create(&big).expect("create");
+        f.set_len(MAX_REPORT_BYTES + 1).expect("sparse");
+        let err = read_report(&big).expect_err("over the cap");
+        assert!(matches!(err, EvidenceError::Io { .. }), "{err}");
     }
 
     // frob:ticket 01M3DG64CNAZ8K50HQ046VKHER

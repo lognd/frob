@@ -238,9 +238,9 @@ impl RuleSet {
                 },
                 PRODUCT_DIR
             );
-            let text = match std::fs::read_to_string(&path) {
-                Ok(t) => t,
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            let text = match gob_fs::read_regular_capped(&path, MAX_RULE_FILE_BYTES) {
+                Ok(Some(t)) => t,
+                Ok(None) => continue,
                 Err(e) => {
                     return Err(RedactError {
                         source_name: label,
@@ -368,8 +368,36 @@ pub fn fragment_findings(root: &Path, rel_dir: &str, rules: &RuleSet) -> Vec<Fin
         .iter()
         .flat_map(|n| {
             let rel = format!("{rel_dir}/{n}");
-            let bytes = std::fs::read(root.join(&rel)).unwrap_or_default();
-            tick005(&rel, &bytes, rules)
+            match read_fragment(&root.join(&rel)) {
+                Some(bytes) => tick005(&rel, &bytes, rules),
+                None => vec![Finding::new(
+                    id_of::<Tick005>(),
+                    Severity::Error,
+                    None,
+                    format!(
+                        "{rel}: larger than the {MAX_FRAGMENT_BYTES}-byte scan cap, so it could not be checked for private terms; shorten it"
+                    ),
+                    &rel,
+                )],
+            }
         })
         .collect()
+}
+
+/// The most a rule file (`private-terms.toml`) may hold before it is refused.
+const MAX_RULE_FILE_BYTES: u64 = 1024 * 1024;
+
+/// The most a changelog fragment is read for the private-term scan.
+const MAX_FRAGMENT_BYTES: u64 = 4 * 1024 * 1024;
+
+/// The bytes of the fragment at `path`, empty when unreadable; `None` when it is over [`MAX_FRAGMENT_BYTES`] (never read whole).
+fn read_fragment(path: &Path) -> Option<Vec<u8>> {
+    use std::io::Read as _;
+    let mut bytes = Vec::new();
+    if let Ok(file) = std::fs::File::open(path) {
+        file.take(MAX_FRAGMENT_BYTES + 1)
+            .read_to_end(&mut bytes)
+            .ok()?;
+    }
+    (bytes.len() as u64 <= MAX_FRAGMENT_BYTES).then_some(bytes)
 }

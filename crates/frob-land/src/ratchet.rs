@@ -209,9 +209,12 @@ pub fn base_findings(
     Ok(findings)
 }
 
+/// The most a cached base set is read from disk.
+const MAX_CACHE_BYTES: u64 = 64 * 1024 * 1024;
+
 /// Read a cached set, ignoring a missing, unreadable or mismatched file.
 fn read_cache(path: &Path, oid: &str, key: &str) -> Option<BaseSet> {
-    let text = std::fs::read_to_string(path).ok()?;
+    let text = gob_fs::read_regular_capped(path, MAX_CACHE_BYTES).ok()??;
     match serde_json::from_str::<BaseSet>(&text) {
         Ok(set) if set.oid == oid && set.key == key => Some(set),
         Ok(_) | Err(_) => {

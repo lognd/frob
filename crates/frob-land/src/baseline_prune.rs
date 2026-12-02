@@ -66,6 +66,9 @@ fn commit_staged(wt: &Repo, wt_path: &Path, removed: usize) -> Result<(), LandEr
 }
 
 /// The text of the baseline file at `base_oid`, or `None` when the base has none.
+/// The most `frob-baseline.toml` is read for a prune.
+const MAX_BASELINE_BYTES: u64 = 8 * 1024 * 1024;
+
 fn base_baseline_text(
     wt: &Repo,
     wt_path: &Path,
@@ -124,9 +127,29 @@ pub(crate) fn prune_on_merge_tree(
     input: &PruneInput,
 ) -> Result<Option<PruneReport>, LandError> {
     let file = wt_path.join(BASELINE_FILE);
-    let Ok(head_text) = std::fs::read_to_string(&file) else {
-        tracing::debug!("no baseline file on the merge tree; nothing to prune");
-        return Ok(None);
+    // A symlink could name any file the process can read, and the pruned text is committed: never follow one.
+    if std::fs::symlink_metadata(&file).is_ok_and(|m| m.file_type().is_symlink()) {
+        return Err(needs_action(
+            CODE_BASELINE,
+            format!("{BASELINE_FILE} is a symlink on the merge tree and cannot be pruned"),
+            format!("replace {BASELINE_FILE} with a regular file, commit, then frob land again"),
+        ));
+    }
+    let head_text = match gob_fs::read_regular_capped(&file, MAX_BASELINE_BYTES) {
+        Ok(Some(text)) => text,
+        Ok(None) => {
+            tracing::debug!("no baseline file on the merge tree; nothing to prune");
+            return Ok(None);
+        }
+        Err(e) => {
+            return Err(needs_action(
+                CODE_BASELINE,
+                format!("{BASELINE_FILE} cannot be read on the merge tree: {e}"),
+                format!(
+                    "fix {BASELINE_FILE} (a regular UTF-8 file under 8 MiB), commit, then frob land again"
+                ),
+            ));
+        }
     };
     let base_text = base_baseline_text(wt, wt_path, base_oid)?;
     let refuse = |e: BaselineError| {
@@ -151,4 +174,47 @@ pub(crate) fn prune_on_merge_tree(
         "baseline pruned on the merge tree"
     );
     Ok(Some(report))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn input() -> PruneInput {
+        PruneInput {
+            live: std::collections::BTreeSet::new(),
+            evaluated: std::collections::BTreeSet::new(),
+            full_run: true,
+        }
+    }
+
+    // frob:tests crates/frob-land/src/baseline_prune.rs::prune_on_merge_tree
+    #[test]
+    fn an_oversized_baseline_is_refused_not_read() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let repo = Repo::init(dir.path()).expect("init");
+        std::fs::File::create(dir.path().join(BASELINE_FILE))
+            .expect("create")
+            .set_len(MAX_BASELINE_BYTES + 1)
+            .expect("sparse");
+        let err = prune_on_merge_tree(&repo, dir.path(), "HEAD", &input()).expect_err("refused");
+        assert!(err.to_string().contains(CODE_BASELINE), "{err}");
+    }
+
+    #[cfg(unix)]
+    // frob:tests crates/frob-land/src/baseline_prune.rs::prune_on_merge_tree
+    #[test]
+    fn a_symlinked_baseline_is_refused_not_followed() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let repo = Repo::init(dir.path()).expect("init");
+        let outside = tempfile::tempdir().expect("outside");
+        std::fs::write(outside.path().join("secret.toml"), "x = 1\n").expect("secret");
+        std::os::unix::fs::symlink(
+            outside.path().join("secret.toml"),
+            dir.path().join(BASELINE_FILE),
+        )
+        .expect("link");
+        let err = prune_on_merge_tree(&repo, dir.path(), "HEAD", &input()).expect_err("refused");
+        assert!(err.to_string().contains("symlink"), "{err}");
+    }
 }

@@ -103,7 +103,8 @@ pub fn read_events_dir(dir: &Path) -> Result<Vec<Event>> {
         Err(e) => return Err(e.into()),
     };
     for entry in read {
-        let path: PathBuf = entry?.path();
+        let entry = entry?;
+        let path: PathBuf = entry.path();
         let Ok(rel) = RelPath::from_host(dir, &path) else {
             continue;
         };
@@ -114,7 +115,16 @@ pub fn read_events_dir(dir: &Path) -> Result<Vec<Event>> {
             tracing::warn!(path = %Shown::of(&path), "ignoring non-ULID file in events/");
             continue;
         };
-        let text = std::fs::read_to_string(&path)?;
+        // A symlink (it could name any file the process may read) or a non-regular entry fails closed.
+        if !entry.file_type()?.is_file() {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                format!("event file {} is not a regular file", Shown::of(&path)),
+            )
+            .into());
+        }
+        let text =
+            gob_fs::read_regular_capped(&path, crate::ledger::MAX_BLOB_BYTES)?.unwrap_or_default();
         events.push(Event::parse(id, &text)?);
     }
     Ok(events)
@@ -163,11 +173,8 @@ pub fn merged_document(
 /// exists, [`LedgerError::Io`] on filesystem failures.
 pub fn resolve(root: &Path, path: &str, ours: &Path, extra: Vec<Event>) -> Result<MergeReport> {
     // Only a missing file reads as empty; any other failure must not be mistaken for an empty document.
-    let text = match std::fs::read_to_string(ours) {
-        Ok(text) => text,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
-        Err(e) => return Err(e.into()),
-    };
+    let text =
+        gob_fs::read_regular_capped(ours, crate::ledger::MAX_BLOB_BYTES)?.unwrap_or_default();
     let (layout, id) = locate(path, &[&text])?;
     resolve_at(root, path, layout, id, ours, extra)
 }
@@ -219,5 +226,27 @@ mod tests {
             vec![0xff, 0xfe, 0x00],
             "the unreadable file is left untouched"
         );
+    }
+
+    // frob:tests crates/frob-ledger/src/merge.rs::read_events_dir
+    #[test]
+    fn a_non_regular_event_entry_fails_closed() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let id = TicketId::mint();
+        std::fs::create_dir(dir.path().join(format!("{id}.toml"))).expect("mkdir");
+        let err = read_events_dir(dir.path()).expect_err("a directory is not an event file");
+        assert!(matches!(err, LedgerError::Io(_)), "{err}");
+    }
+
+    // frob:tests crates/frob-ledger/src/merge.rs::read_events_dir
+    #[test]
+    fn an_oversized_event_file_is_refused() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let id = TicketId::mint();
+        let big = std::fs::File::create(dir.path().join(format!("{id}.toml"))).expect("create");
+        big.set_len(crate::ledger::MAX_BLOB_BYTES + 1)
+            .expect("sparse");
+        let err = read_events_dir(dir.path()).expect_err("over the cap");
+        assert!(matches!(err, LedgerError::Io(_)), "{err}");
     }
 }

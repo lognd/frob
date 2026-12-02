@@ -410,8 +410,10 @@ fn open_lock(path: &Path) -> Result<File, LandError> {
 fn locked_refusal(path: &Path, sidecar: &Path) -> LandError {
     let who = read_record(sidecar).map_or_else(
         || {
-            std::fs::read_to_string(sidecar)
-                .map_or_else(|_| "another land".to_owned(), |s| s.trim().to_owned())
+            gob_fs::read_regular_capped(sidecar, MAX_SIDECAR_BYTES)
+                .ok()
+                .flatten()
+                .map_or_else(|| "another land".to_owned(), |s| s.trim().to_owned())
         },
         |r| {
             format!(
@@ -442,8 +444,11 @@ fn write_record(sidecar: &Path, record: &HolderRecord) -> Result<(), LandError> 
         .map_err(|e| LandError::io(format!("writing {}", Shown::of(sidecar)), e))
 }
 
+/// The most a holder sidecar is read.
+const MAX_SIDECAR_BYTES: u64 = 64 * 1024;
+
 fn read_record(sidecar: &Path) -> Option<HolderRecord> {
-    let text = std::fs::read_to_string(sidecar).ok()?;
+    let text = gob_fs::read_regular_capped(sidecar, MAX_SIDECAR_BYTES).ok()??;
     serde_json::from_str(text.trim()).ok()
 }
 

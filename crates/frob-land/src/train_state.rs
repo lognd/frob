@@ -600,10 +600,13 @@ fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<(), LandError> {
         .map_err(|e| LandError::io(format!("writing {}", Shown::of(path)), e))
 }
 
+/// The most a train state or member record file is read.
+const MAX_STATE_BYTES: u64 = 64 * 1024 * 1024;
+
 fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<Option<T>, LandError> {
-    let text = match std::fs::read_to_string(path) {
-        Ok(t) => t,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+    let text = match gob_fs::read_regular_capped(path, MAX_STATE_BYTES) {
+        Ok(Some(t)) => t,
+        Ok(None) => return Ok(None),
         Err(e) => return Err(LandError::io(format!("reading {}", Shown::of(path)), e)),
     };
     serde_json::from_str(&text)

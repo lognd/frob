@@ -285,7 +285,11 @@ pub fn merge_reports(root: &Path, report: &str) -> Result<Lcov, EvidenceError> {
         .collect();
     names.sort();
     for path in &names {
-        let text = std::fs::read_to_string(path).map_err(|e| EvidenceError::io(path, e))?;
+        let Some(text) = gob_fs::read_regular_capped(path, crate::provider::MAX_REPORT_BYTES)
+            .map_err(|e| EvidenceError::io(path, e))?
+        else {
+            continue;
+        };
         merged.merge(&Lcov::parse(&text, root));
     }
     let target = root.join(report);
