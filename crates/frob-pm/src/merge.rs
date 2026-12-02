@@ -82,8 +82,11 @@ pub fn read_events_on_disk(dir: &Path) -> Result<Vec<PmEvent>> {
         let Ok(id) = stem.parse::<EventId>() else {
             continue;
         };
-        let text = std::fs::read_to_string(&path)
-            .map_err(|e| PmError::malformed(Shown::of(&path).to_string(), e.to_string()))?;
+        let text = gob_fs::read_regular_capped(&path, gob_fs::MAX_CONFIG_BYTES)
+            .map_err(|e| PmError::malformed(Shown::of(&path).to_string(), e.to_string()))?
+            .ok_or_else(|| {
+                PmError::malformed(Shown::of(&path).to_string(), "the event vanished")
+            })?;
         events.push(PmEvent::parse(id, &text)?);
     }
     Ok(events)

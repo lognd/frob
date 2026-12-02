@@ -197,6 +197,15 @@ fn worktree_dir_matches_both_styles() {
     }
 }
 
+/// A long run of relative path bytes with a directory name at every step is scanned in bounded time.
+#[test]
+// frob:tests crates/frob-ledger/src/privacy.rs::find_worktree_dir
+fn a_hostile_run_of_relative_segments_does_not_rescan_quadratically() {
+    use frob_ledger::privacy::find_worktree_dir;
+    let hostile = "x/app-wt/".repeat(25_000);
+    assert_eq!(find_worktree_dir(hostile.as_bytes(), "app-wt"), None);
+}
+
 /// After a clean scan is recorded, a later scan reads only the files written since, and still reports a dirty one.
 // frob:ticket 01M4DPJHJG8CH9J2H24S030HC7
 // frob:tests crates/frob-ledger/src/privacy.rs::Ledger.home_path_scan

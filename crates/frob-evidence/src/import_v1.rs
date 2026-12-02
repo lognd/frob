@@ -210,6 +210,13 @@ pub enum ImportError {
     Collision(String),
 }
 
+/// The UTF-8 text of the regular file `path`, size-capped: imported ledgers are data their author shapes.
+fn read_text(path: &Path) -> Result<String, ImportError> {
+    gob_fs::read_regular_capped(path, gob_fs::MAX_CONFIG_BYTES)
+        .map_err(|e| io_err(path, &e))?
+        .ok_or_else(|| io_err(path, &std::io::Error::from(std::io::ErrorKind::NotFound)))
+}
+
 fn io_err(path: &Path, e: &std::io::Error) -> ImportError {
     ImportError::Io {
         path: gob_path::Shown::with_home(path, None).to_string(),
@@ -490,7 +497,7 @@ fn read_v1(from: &Path) -> Result<Vec<V1Ticket>, ImportError> {
     let mut out = Vec::new();
     for (_, dir) in dirs {
         let md = dir.join("ticket.md");
-        let text = std::fs::read_to_string(&md).map_err(|e| io_err(&md, &e))?;
+        let text = read_text(&md)?;
         let report_path = dir.join("done-report.md");
         let report = gob_fs::read_optional(&report_path).map_err(|e| io_err(&report_path, &e))?;
         out.push(parse_v1(
@@ -920,7 +927,7 @@ fn load_ticket(path: &Path) -> Result<Rendered, ImportError> {
         .parse()
         .map_err(|_| ticket_err(&name, "directory is not a ULID"))?;
     let md = path.join("ticket.md");
-    let ticket_md = std::fs::read_to_string(&md).map_err(|e| io_err(&md, &e))?;
+    let ticket_md = read_text(&md)?;
     let mut events = Vec::new();
     let events_dir = path.join("events");
     for ev in std::fs::read_dir(&events_dir).map_err(|e| io_err(&events_dir, &e))? {
@@ -932,10 +939,7 @@ fn load_ticket(path: &Path) -> Result<Rendered, ImportError> {
         let ev_id: EventId = stem
             .parse()
             .map_err(|_| ticket_err(&name, format!("event file {stem} is not a ULID")))?;
-        events.push((
-            ev_id,
-            std::fs::read_to_string(&ev_path).map_err(|e| io_err(&ev_path, &e))?,
-        ));
+        events.push((ev_id, read_text(&ev_path)?));
     }
     events.sort_by_key(|(id, _)| *id);
     Ok(Rendered {
@@ -970,7 +974,7 @@ fn existing_keys(
             continue;
         };
         let md = path.join("ticket.md");
-        let text = std::fs::read_to_string(&md).map_err(|e| io_err(&md, &e))?;
+        let text = read_text(&md)?;
         let stored = doc::parse(&name, &text).map_err(|e| ticket_err(&name, e.to_string()))?;
         ids.insert(id);
         for alias in stored.front.aliases {
@@ -1058,7 +1062,7 @@ fn decide_all(
 ) -> Result<Vec<(V1Ticket, Decision)>, ImportError> {
     let selection = match &opts.selection {
         Some(path) => {
-            let text = std::fs::read_to_string(path).map_err(|e| io_err(path, &e))?;
+            let text = read_text(path)?;
             Some(Selection::parse(&text)?)
         }
         None => None,

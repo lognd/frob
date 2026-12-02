@@ -91,8 +91,12 @@ pub fn find_worktree_dir(bytes: &[u8], dir: &str) -> Option<std::ops::Range<usiz
             continue;
         }
         let mut start = at;
-        while start > 0 && is_path_byte(bytes[start - 1]) {
+        // bounded: a hostile run of path bytes must not make every hit rescan the whole run
+        while start > 0 && at - start < MAX_PATH_SPAN && is_path_byte(bytes[start - 1]) {
             start -= 1;
+        }
+        if start > 0 && is_path_byte(bytes[start - 1]) {
+            continue; // the run is longer than any real path: not one
         }
         if let Some(root) = root_offset(&bytes[start..at]) {
             return Some(start + root..end);
@@ -110,6 +114,9 @@ fn is_sep(b: u8) -> bool {
 }
 
 /// A byte that can sit inside an absolute path of either style, drive colon and short names included.
+/// The longest path prefix looked at before a directory name; real paths are far shorter.
+const MAX_PATH_SPAN: usize = 4096;
+
 fn is_path_byte(b: u8) -> bool {
     is_name(b) || is_sep(b) || matches!(b, b':' | b'~' | b'+' | b'@')
 }
@@ -252,7 +259,10 @@ impl Ledger {
     ///
     /// Blobs are content addressed, so a blob present in a clean tree is clean now whatever path it sits at.
     fn clean_blobs(&self) -> std::collections::HashSet<gob_git::Oid> {
-        let Ok(text) = std::fs::read_to_string(self.clean_scan_path()) else {
+        let Some(text) = gob_fs::read_regular_capped(&self.clean_scan_path(), 1 << 20)
+            .ok()
+            .flatten()
+        else {
             tracing::debug!("no recorded clean TICK004 scan; scanning every file");
             return std::collections::HashSet::default();
         };

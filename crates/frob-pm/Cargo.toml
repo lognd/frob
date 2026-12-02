@@ -11,6 +11,7 @@ authors.workspace = true
 [dependencies]
 frob-ledger = { version = "0.532.0", path = "../frob-ledger" }
 gob-config = { version = "0.532.0", path = "../gob-config" }
+gob-fs = { version = "0.532.0", path = "../gob-fs" }
 gob-git = { version = "0.532.0", path = "../gob-git" }
 gob-path = { version = "0.532.0", path = "../gob-path" }
 gob-rules = { version = "0.532.0", path = "../gob-rules" }

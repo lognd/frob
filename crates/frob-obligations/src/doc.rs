@@ -150,7 +150,7 @@ impl Anchors<'_> {
             if path == own_path {
                 return Some(heading_slugs(path, own_text));
             }
-            std::fs::read_to_string(root.join(path))
+            gob_symbols::read_manifest_under(root, path)
                 .ok()
                 .map(|t| heading_slugs(path, &t))
         });

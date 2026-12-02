@@ -50,8 +50,9 @@ fn rule_id() -> RuleId {
 
 /// The `[tickets] good_first_min` of the `frob.toml` in `root`; the default when the file, table or key is absent or unreadable (the config loader reports a malformed file elsewhere).
 pub fn min_ready(root: &std::path::Path) -> u32 {
-    std::fs::read_to_string(root.join("frob.toml"))
+    gob_fs::read_repo_file_capped(root, "frob.toml", gob_fs::MAX_CONFIG_BYTES)
         .ok()
+        .flatten()
         .and_then(|t| t.parse::<toml::Table>().ok())
         .and_then(|t| t.get("tickets")?.get("good_first_min")?.as_integer())
         .and_then(|n| u32::try_from(n).ok())

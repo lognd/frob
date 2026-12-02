@@ -146,7 +146,9 @@ impl RefreshState {
     #[must_use]
     pub fn load(common_dir: &Path) -> Self {
         let path = state_path(common_dir);
-        match fs::read_to_string(&path) {
+        match gob_fs::read_regular_capped(&path, 1 << 20).and_then(|t| {
+            t.ok_or_else(|| io::Error::from(io::ErrorKind::NotFound))
+        }) {
             Ok(text) => toml::from_str(&text).unwrap_or_else(|e| {
                 warn!(path = %Shown::of(&path), error = %e, "refresh state unreadable; treating as unknown");
                 Self::default()

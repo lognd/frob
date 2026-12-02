@@ -27,7 +27,7 @@ pub(crate) fn doc007(root: &Path, files: &mut FileInterner) -> Vec<Finding> {
     let loaded: Vec<(String, String)> = tracked_paths(root)
         .into_iter()
         .filter(|p| is_markdown(p))
-        .filter_map(|p| match std::fs::read_to_string(root.join(&p)) {
+        .filter_map(|p| match gob_symbols::read_manifest_under(root, &p) {
             Ok(text) => Some((p, text)),
             Err(why) => {
                 tracing::debug!(path = %p, %why, "page not readable; skipped");

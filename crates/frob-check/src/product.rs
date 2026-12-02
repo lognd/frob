@@ -788,7 +788,7 @@ fn coverage_fingerprint(root: &std::path::Path) -> Vec<u8> {
     }
     out.extend_from_slice(format!("{config:?}").as_bytes());
     out.push(0);
-    let hashed = std::fs::read_to_string(root.join(&config.report))
+    let hashed = gob_symbols::read_manifest_under(root, &config.report)
         .map(|text| blake3::hash(text.as_bytes()));
     match hashed {
         Ok(hash) => out.extend_from_slice(hash.to_hex().as_bytes()),

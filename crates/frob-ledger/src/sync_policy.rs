@@ -152,8 +152,8 @@ fn kick_path(common_dir: &Path) -> PathBuf {
 }
 
 fn read_kick(common_dir: &Path) -> Option<i64> {
-    fs::read_to_string(kick_path(common_dir))
-        .ok()?
+    gob_fs::read_regular_capped(&kick_path(common_dir), 4096)
+        .ok()??
         .trim()
         .parse()
         .ok()

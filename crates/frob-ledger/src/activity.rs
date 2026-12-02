@@ -15,6 +15,9 @@ use std::path::{Path, PathBuf};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+/// The most a journal file is read back (they are append-only and local, so this is generous).
+pub(crate) const MAX_JOURNAL_BYTES: u64 = 64 * 1024 * 1024;
+
 /// Default idle gap: a silence longer than this (15 minutes) ends a working session.
 pub const DEFAULT_IDLE_GAP_SECS: i64 = 900;
 
@@ -370,9 +373,9 @@ impl Journal {
     /// [`JournalError::Io`] when the file exists but cannot be read; a missing file is an empty timeline.
     pub fn read(&self, ticket: &str) -> Result<Vec<Signal>, JournalError> {
         let path = self.path(ticket);
-        let text = match fs::read_to_string(&path) {
-            Ok(t) => t,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        let text = match gob_fs::read_regular_capped(&path, MAX_JOURNAL_BYTES) {
+            Ok(Some(t)) => t,
+            Ok(None) => return Ok(Vec::new()),
             Err(source) => return Err(JournalError::Io { path, source }),
         };
         Ok(text

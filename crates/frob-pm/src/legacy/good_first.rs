@@ -58,8 +58,9 @@ fn rule_id() -> RuleId {
 
 /// The `[tickets] good_first_max_points` of the `frob.toml` in `root`; the default when the file, table or key is absent or unreadable (the config loader reports a malformed file elsewhere).
 pub fn max_points(root: &std::path::Path) -> u32 {
-    std::fs::read_to_string(root.join("frob.toml"))
+    gob_fs::read_repo_file_capped(root, "frob.toml", gob_fs::MAX_CONFIG_BYTES)
         .ok()
+        .flatten()
         .and_then(|t| t.parse::<toml::Table>().ok())
         .and_then(|t| t.get("tickets")?.get("good_first_max_points")?.as_integer())
         .and_then(|n| u32::try_from(n).ok())
@@ -169,6 +170,21 @@ mod tests {
         assert!(is_gwt("Given a, when b, then c"));
         assert!(!is_gwt("then c, when b, Given a"));
         assert!(!is_gwt("it works"));
+    }
+
+    #[test]
+    fn an_oversized_config_reads_as_absent_and_gives_the_default() {
+        // frob:tests crates/frob-pm/src/legacy/good_first.rs::max_points
+        let dir = tempfile::tempdir().expect("tempdir");
+        let big = format!(
+            "[tickets]
+good_first_max_points = 3
+# {}
+",
+            "x".repeat(usize::try_from(gob_fs::MAX_CONFIG_BYTES).expect("fits"))
+        );
+        std::fs::write(dir.path().join("frob.toml"), big).expect("write");
+        assert_eq!(max_points(dir.path()), DEFAULT_MAX_POINTS);
     }
 
     #[test]

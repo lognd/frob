@@ -158,7 +158,7 @@ pub(crate) fn cov004_with(
     if config.threshold.is_empty() {
         return out;
     }
-    let report = std::fs::read_to_string(root.join(&config.report))
+    let report = gob_symbols::read_manifest_under(root, &config.report)
         .map(|t| Lcov::parse(&t, root).files)
         .map_err(|e| format!("report `{}` is unreadable ({e})", config.report));
     for (i, t) in config.threshold.iter().enumerate() {

@@ -119,7 +119,7 @@ pub fn remap(repo: &Repo, root: &Path, map: &MovedMap) -> Result<Plan, RemapErro
     paths.sort();
     let mut changes = Vec::new();
     for path in paths {
-        let Ok(text) = std::fs::read_to_string(root.join(&path)) else {
+        let Ok(text) = gob_symbols::read_manifest_under(root, &path) else {
             continue;
         };
         if let Some(new_text) = remap_text(&path, &text, map)? {

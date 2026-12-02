@@ -219,6 +219,23 @@ pub(crate) struct BranchScan {
     pub unreadable: Vec<String>,
 }
 
+/// How many times [`Ledger::synced`] starts over because another writer moved the index.
+const MAX_SYNC_ATTEMPTS: usize = 16;
+
+/// Run `attempt` until it yields a value, at most `limit` times; `None` means "start over".
+fn retry_bounded<T>(limit: usize, mut attempt: impl FnMut() -> Result<Option<T>>) -> Result<T> {
+    for _ in 0..limit {
+        if let Some(done) = attempt()? {
+            return Ok(done);
+        }
+    }
+    Err(std::io::Error::new(
+        std::io::ErrorKind::WouldBlock,
+        format!("the ticket index kept moving under {limit} sync attempts"),
+    )
+    .into())
+}
+
 /// The index synced to one ledger tip, with the facts a writer needs.
 pub(crate) struct Synced {
     pub index: Index,
@@ -990,44 +1007,48 @@ impl Ledger {
     pub(crate) fn synced(&self) -> Result<Synced> {
         // frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
         // The index file is shared by every handle: a repair that finds the index moved under it
-        // (another writer advanced it) starts over instead of overwriting the newer contents.
-        loop {
-            let ref_name = self.ledger_ref()?;
-            let tip = self.tip_of(&ref_name)?;
-            let tree = self.tickets_tree(tip)?;
-            let key = self.key_of(tree);
-            let mut index = Index::open(&self.index_path)?;
-            let stored = index.key()?;
-            if stored.as_deref() != Some(key.as_str())
-                && !self.sync_incrementally(&mut index, stored.as_deref(), tree, &key)?
-            {
-                // The key is read BEFORE the slow tree read, so a writer that advances the index
-                // meanwhile makes the rebuild below refuse rather than regress it.
-                let seen = index.key()?;
-                let tickets = match tree {
-                    Some(t) => self.read_all_tickets(&t.to_string())?,
-                    None => Vec::new(),
-                };
-                self.rebuilds
-                    .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                let rebuilt = index.rebuild_if(
-                    Some(seen.as_deref()),
-                    &key,
-                    &tickets,
-                    self.cfg.handle_min_len,
-                )?;
-                if !rebuilt {
-                    continue;
-                }
+        // (another writer advanced it) starts over instead of overwriting the newer contents, but
+        // only a bounded number of times: endless writers surface as an error, not a spin.
+        retry_bounded(MAX_SYNC_ATTEMPTS, || self.synced_once())
+    }
+
+    /// One attempt of [`Self::synced`]; `None` when the index moved under the rebuild and the caller should start over.
+    fn synced_once(&self) -> Result<Option<Synced>> {
+        let ref_name = self.ledger_ref()?;
+        let tip = self.tip_of(&ref_name)?;
+        let tree = self.tickets_tree(tip)?;
+        let key = self.key_of(tree);
+        let mut index = Index::open(&self.index_path)?;
+        let stored = index.key()?;
+        if stored.as_deref() != Some(key.as_str())
+            && !self.sync_incrementally(&mut index, stored.as_deref(), tree, &key)?
+        {
+            // The key is read BEFORE the slow tree read, so a writer that advances the index
+            // meanwhile makes the rebuild below refuse rather than regress it.
+            let seen = index.key()?;
+            let tickets = match tree {
+                Some(t) => self.read_all_tickets(&t.to_string())?,
+                None => Vec::new(),
+            };
+            self.rebuilds
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let rebuilt = index.rebuild_if(
+                Some(seen.as_deref()),
+                &key,
+                &tickets,
+                self.cfg.handle_min_len,
+            )?;
+            if !rebuilt {
+                return Ok(None);
             }
-            return Ok(Synced {
-                index,
-                ref_name,
-                tip,
-                tree,
-                key,
-            });
         }
+        Ok(Some(Synced {
+            index,
+            ref_name,
+            tip,
+            tree,
+            key,
+        }))
     }
 
     /// Count one git read that resolves a revision.
@@ -1511,6 +1532,29 @@ mod tests {
             (0..64).map(|_| tip_backoff(5).as_millis()).collect();
         assert!(delays.len() > 1, "same-pid, same-attempt calls must differ");
         assert!(delays.iter().all(|d| (15..15 + 23).contains(d)));
+    }
+
+    // frob:tests crates/frob-ledger/src/ledger.rs::retry_bounded
+    #[test]
+    fn a_sync_that_keeps_losing_the_race_gives_up_after_the_limit() {
+        let mut calls = 0;
+        let out: Result<u8> = retry_bounded(3, || {
+            calls += 1;
+            Ok(None)
+        });
+        assert!(out.is_err());
+        assert_eq!(calls, 3);
+    }
+
+    // frob:tests crates/frob-ledger/src/ledger.rs::retry_bounded
+    #[test]
+    fn a_sync_that_wins_on_a_later_attempt_returns_its_value() {
+        let mut calls = 0;
+        let out = retry_bounded(3, || {
+            calls += 1;
+            Ok((calls == 2).then_some(7))
+        });
+        assert_eq!(out.expect("wins"), 7);
     }
 
     thread_local! {

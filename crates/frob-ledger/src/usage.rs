@@ -15,7 +15,7 @@ use std::path::PathBuf;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::activity::{Journal, JournalError};
+use crate::activity::{Journal, JournalError, MAX_JOURNAL_BYTES};
 
 /// Cumulative token counts of one session at one instant; counts only, never content.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -93,9 +93,9 @@ impl Journal {
     /// [`JournalError::Io`] when the file exists but cannot be read; a missing file is empty.
     pub fn read_usage(&self, ticket: &str) -> Result<Vec<UsageRecord>, JournalError> {
         let path = self.usage_path(ticket);
-        let text = match fs::read_to_string(&path) {
-            Ok(t) => t,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        let text = match gob_fs::read_regular_capped(&path, MAX_JOURNAL_BYTES) {
+            Ok(Some(t)) => t,
+            Ok(None) => return Ok(Vec::new()),
             Err(source) => return Err(JournalError::Io { path, source }),
         };
         Ok(text
@@ -188,6 +188,15 @@ mod tests {
         let rs = [rec("a", 5, 10, 1), rec("a", 9, 20, 2), rec("a", 7, 99, 99)];
         assert_eq!(ticket_tokens(&rs), Some(22));
         assert_eq!(rec("a", 0, u64::MAX, 5).total(), u64::MAX);
+    }
+
+    // frob:tests crates/frob-ledger/src/usage.rs::Journal.read_usage
+    #[test]
+    fn a_journal_that_is_not_a_regular_file_is_an_error_not_a_hang() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let j = Journal::in_common_dir(tmp.path());
+        std::fs::create_dir_all(j.usage_path("T1")).expect("dir in the way");
+        assert!(j.read_usage("T1").is_err());
     }
 
     // frob:tests crates/frob-ledger/src/usage.rs::UsageRecord.from_json
