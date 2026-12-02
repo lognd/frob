@@ -16,7 +16,7 @@ use gob_rules::{Measured, Out, RepoRule, rule};
 use crate::color::Palette;
 use crate::host::CrunkHost;
 use crate::scales::off_scale;
-use crate::sheets::{examined_sheets, line_offset, site_path};
+use crate::sheets::{LineStarts, examined_sheets, site_path};
 use crate::tailwind::{
     ClassState, LENGTH_PREFIXES, ZINDEX_PREFIXES, arbitrary_prefix, missing_facts, scale_and_token,
     unresolved_message,
@@ -125,6 +125,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Tw001 {
         };
         for sheet in &styles.sheets {
             let path = site_path(spec, &sheet.path);
+            let lines = LineStarts::new(&sheet.source);
             for utility in &sheet.utilities {
                 let Some(prefix) = arbitrary_prefix(&utility.name) else {
                     continue;
@@ -132,7 +133,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Tw001 {
                 if ZINDEX_PREFIXES.contains(&prefix) && spec.layers.is_empty() {
                     continue;
                 }
-                let offset = line_offset(&sheet.source, utility.line);
+                let offset = lines.offset(utility.line);
                 match facts.class(&utility.name) {
                     ClassState::Unresolved(why) => {
                         out.unresolved_in(&path, offset, unresolved_message(&utility.name, why));

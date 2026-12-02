@@ -7,7 +7,7 @@ use crunk_ingest::Bucket;
 use gob_rules::{Measured, Out, RepoRule, rule};
 
 use crate::host::{CrunkHost, missing_inputs};
-use crate::sheets::{examined_sheets, line_offset, site_path};
+use crate::sheets::{LineStarts, examined_sheets, site_path};
 
 /// A `--x:` definition in a stylesheet other than the generated tokens file.
 #[derive(Debug, Clone, Copy, Default)]
@@ -37,11 +37,12 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Org004 {
             .filter(|s| s.bucket != Some(Bucket::Tokens))
         {
             let path = site_path(spec, &sheet.path);
+            let lines = LineStarts::new(&sheet.source);
             for prop in &sheet.custom_props {
                 tracing::debug!(%path, line = prop.line, name = %prop.name, "ORG004: custom property");
                 out.fire_in(
                     &path,
-                    line_offset(&sheet.source, prop.line),
+                    lines.offset(prop.line),
                     format!(
                         "custom property '{}' defined outside the tokens file",
                         prop.name

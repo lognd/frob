@@ -11,7 +11,7 @@ use gob_rules::{Measured, Out, RepoRule, rule};
 
 use crate::breakpoints::{has_responsive_variant, matched_family};
 use crate::host::CrunkHost;
-use crate::sheets::{examined_sheets, line_offset, site_path};
+use crate::sheets::{LineStarts, examined_sheets, site_path};
 
 /// A responsive utility whose mobile behaviour is undefined for want of an unprefixed base.
 #[derive(Debug, Clone, Copy, Default)]
@@ -39,6 +39,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Bp002 {
         let required = &spec.breakpoints.base_required;
         for sheet in &styles.sheets {
             let path = site_path(spec, &sheet.path);
+            let lines = LineStarts::new(&sheet.source);
             let mut by_line: BTreeMap<u32, Vec<&crunk_ingest::model::LocatedUtility>> =
                 BTreeMap::new();
             for utility in &sheet.utilities {
@@ -64,7 +65,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Bp002 {
                     tracing::debug!(%path, line, utility = %utility.name, family, "BP002: no base");
                     out.fire_in(
                         &path,
-                        line_offset(&sheet.source, line),
+                        lines.offset(line),
                         format!(
                             "utility '{}' has a responsive variant in family '{family}' with no unprefixed base in the same className -- mobile behavior undefined",
                             utility.name

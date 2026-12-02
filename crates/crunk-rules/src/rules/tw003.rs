@@ -8,7 +8,7 @@
 use gob_rules::{Measured, Out, RepoRule, rule};
 
 use crate::host::CrunkHost;
-use crate::sheets::{examined_sheets, line_offset, site_path};
+use crate::sheets::{LineStarts, examined_sheets, site_path};
 use crate::tailwind::{alpha_parts, category_split, missing_facts};
 
 /// The placeholder a theme mapping needs to honour an alpha modifier.
@@ -39,6 +39,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Tw003 {
         };
         for sheet in &styles.sheets {
             let path = site_path(spec, &sheet.path);
+            let lines = LineStarts::new(&sheet.source);
             for utility in &sheet.utilities {
                 let Some((stem, _)) = alpha_parts(&utility.name) else {
                     continue;
@@ -55,7 +56,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Tw003 {
                 tracing::debug!(%path, line = utility.line, name = %utility.name, key, "TW003: alpha modifier is a no-op");
                 out.fire_in(
                     &path,
-                    line_offset(&sheet.source, utility.line),
+                    lines.offset(utility.line),
                     format!(
                         "utility '{}' applies an alpha modifier but tw_theme entry '{key}' maps to '{mapping}', which has no {ALPHA_VALUE_PLACEHOLDER} placeholder -- the modifier is a silent no-op",
                         utility.name

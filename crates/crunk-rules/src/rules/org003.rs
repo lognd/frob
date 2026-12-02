@@ -10,7 +10,7 @@ use gob_rules::{Measured, Out, RepoRule, rule};
 
 use crate::host::{CrunkHost, missing_inputs};
 use crate::org::carries_prefix;
-use crate::sheets::{examined_sheets, line_offset, site_path};
+use crate::sheets::{LineStarts, examined_sheets, site_path};
 
 /// A component stylesheet class that does not carry the component name.
 #[derive(Debug, Clone, Copy, Default)]
@@ -40,6 +40,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Org003 {
                 continue;
             };
             let path = site_path(spec, &sheet.path);
+            let lines = LineStarts::new(&sheet.source);
             for selector in &sheet.class_selectors {
                 if carries_prefix(&selector.name, component) {
                     continue;
@@ -47,7 +48,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Org003 {
                 tracing::debug!(%path, line = selector.line, name = %selector.name, "ORG003: missing prefix");
                 out.fire_in(
                     &path,
-                    line_offset(&sheet.source, selector.line),
+                    lines.offset(selector.line),
                     format!(
                         "class '{name}' does not carry the component prefix '{component}': name it '{component}', '{component}__<element>' or '{component}--<modifier>' (BEM; for example '{component}__{name}'), or turn off [org] component_prefix",
                         name = selector.name

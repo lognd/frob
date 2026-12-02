@@ -39,3 +39,71 @@ pub fn line_offset(source: &str, line: u32) -> usize {
         .nth(skip - 1)
         .map_or(source.len(), |(at, _)| at + 1)
 }
+
+/// The start offset of every line of one source, built once so a sheet with many findings anchors
+/// each in constant time instead of rescanning the text per finding (as [`line_offset`] would).
+#[derive(Debug, Clone)]
+pub struct LineStarts {
+    starts: Vec<usize>,
+    len: usize,
+}
+
+impl LineStarts {
+    /// Index the lines of `source`.
+    pub fn new(source: &str) -> Self {
+        let starts = std::iter::once(0)
+            .chain(source.match_indices('\n').map(|(at, _)| at + 1))
+            .collect();
+        Self {
+            starts,
+            len: source.len(),
+        }
+    }
+
+    /// The byte offset where the 1-based `line` starts; a line past the end maps to the end.
+    /// Agrees with [`line_offset`].
+    pub fn offset(&self, line: u32) -> usize {
+        let at = line.saturating_sub(1) as usize;
+        self.starts.get(at).copied().unwrap_or(self.len)
+    }
+}
+
+#[cfg(test)]
+mod line_starts_tests {
+    use super::*;
+
+    // frob:tests crates/crunk-rules/src/sheets.rs::LineStarts
+    #[test]
+    fn line_starts_agree_with_line_offset_everywhere() {
+        for source in [
+            "",
+            "a",
+            "a
+",
+            "a
+bb
+
+ccc",
+            "
+
+",
+        ] {
+            let index = LineStarts::new(source);
+            for line in 0..8 {
+                assert_eq!(
+                    index.offset(line),
+                    line_offset(source, line),
+                    "{source:?} line {line}"
+                );
+            }
+        }
+        assert_eq!(
+            LineStarts::new(
+                "x
+y"
+            )
+            .offset(2),
+            2
+        );
+    }
+}

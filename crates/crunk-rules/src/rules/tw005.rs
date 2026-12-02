@@ -15,7 +15,7 @@ use crunk_values::Length;
 use gob_rules::{Measured, Out, RepoRule, rule};
 
 use crate::host::CrunkHost;
-use crate::sheets::{examined_sheets, line_offset, site_path};
+use crate::sheets::{LineStarts, examined_sheets, site_path};
 use crate::tailwind::{
     ClassState, ZINDEX_PREFIXES, arbitrary_prefix, missing_facts, scale_and_token,
     split_family_stem, strip_alpha, unresolved_message,
@@ -96,6 +96,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Tw005 {
         };
         for sheet in &styles.sheets {
             let path = site_path(spec, &sheet.path);
+            let lines = LineStarts::new(&sheet.source);
             for utility in &sheet.utilities {
                 let stem = strip_alpha(&utility.name);
                 if arbitrary_prefix(stem).is_some() {
@@ -114,7 +115,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Tw005 {
                 {
                     continue;
                 }
-                let offset = line_offset(&sheet.source, utility.line);
+                let offset = lines.offset(utility.line);
                 let decls = match facts.class(&utility.name) {
                     ClassState::Unresolved(why) => {
                         out.unresolved_in(&path, offset, unresolved_message(&utility.name, why));

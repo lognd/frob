@@ -7,7 +7,7 @@ use gob_rules::{Measured, Out, RepoRule, rule};
 use crate::craft::ui_sheets;
 use crate::host::{CrunkHost, content_subjects, missing_content_inputs};
 use crate::i18n::{is_rtl_locale, logical_for_declaration, logical_for_utility};
-use crate::sheets::{line_offset, site_path};
+use crate::sheets::{LineStarts, site_path};
 
 /// A physical left/right style in a project that ships a right-to-left locale.
 #[derive(Debug, Clone, Copy, Default)]
@@ -43,6 +43,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for I18n002 {
         };
         for sheet in ui_sheets(styles) {
             let path = site_path(spec, &sheet.path);
+            let lines = LineStarts::new(&sheet.source);
             let hit = sheet
                 .declarations
                 .iter()
@@ -63,7 +64,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for I18n002 {
             tracing::debug!(%path, line, %found, "I18N002: physical direction");
             out.fire_in(
                 &path,
-                line_offset(&sheet.source, line),
+                lines.offset(line),
                 format!(
                     "{found} is physical but locale '{rtl}' reads right to left; use the logical form ({logical})"
                 ),

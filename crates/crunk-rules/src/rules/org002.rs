@@ -8,7 +8,7 @@ use gob_rules::{Measured, Out, RepoRule, rule};
 
 use crate::host::{CrunkHost, missing_inputs};
 use crate::org::{case_name, case_ok};
-use crate::sheets::{examined_sheets, line_offset, site_path};
+use crate::sheets::{LineStarts, examined_sheets, site_path};
 
 /// A class name that is not written in the configured casing.
 #[derive(Debug, Clone, Copy, Default)]
@@ -35,6 +35,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Org002 {
         let class_case = spec.org.class_case;
         for sheet in &styles.sheets {
             let path = site_path(spec, &sheet.path);
+            let lines = LineStarts::new(&sheet.source);
             for selector in &sheet.class_selectors {
                 if case_ok(&selector.name, class_case) {
                     continue;
@@ -42,7 +43,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Org002 {
                 tracing::debug!(%path, line = selector.line, name = %selector.name, "ORG002: class case");
                 out.fire_in(
                     &path,
-                    line_offset(&sheet.source, selector.line),
+                    lines.offset(selector.line),
                     format!(
                         "class '{}' violates {} case",
                         selector.name,

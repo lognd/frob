@@ -8,7 +8,7 @@ use gob_rules::{Measured, Out, RepoRule, rule};
 
 use crate::breakpoints::matches_breakpoint;
 use crate::host::CrunkHost;
-use crate::sheets::{examined_sheets, line_offset, site_path};
+use crate::sheets::{LineStarts, examined_sheets, site_path};
 
 /// A media query width that is not a declared breakpoint.
 #[derive(Debug, Clone, Copy, Default)]
@@ -37,6 +37,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Bp001 {
         declared.sort_unstable();
         for sheet in &styles.sheets {
             let path = site_path(spec, &sheet.path);
+            let lines = LineStarts::new(&sheet.source);
             for query in &sheet.media_queries {
                 for px in [query.min_px, query.max_px].into_iter().flatten() {
                     if matches_breakpoint(px, points) {
@@ -45,7 +46,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Bp001 {
                     tracing::debug!(%path, line = query.line, px, "BP001: undeclared breakpoint");
                     out.fire_in(
                         &path,
-                        line_offset(&sheet.source, query.line),
+                        lines.offset(query.line),
                         format!(
                             "media query '{}' uses {px:?}px, which is not a declared breakpoint {declared:?}",
                             query.prelude
