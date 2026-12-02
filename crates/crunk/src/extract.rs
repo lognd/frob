@@ -362,7 +362,7 @@ fn plan(
     let request = classify(literal)?;
     let (spec, tokens) = load(root).map_err(|e| refuse("E-EXTRACT-SPEC", e.to_string()))?;
     let toml_path = root.join("crunk.toml");
-    let toml_text = std::fs::read_to_string(&toml_path)
+    let toml_text = crunk_spec::read_design_file(&toml_path)
         .map_err(|e| refuse("E-EXTRACT-SPEC", format!("cannot read crunk.toml: {e}")))?;
     let def = match request {
         Request::Hex(hex) => hex_definition(&spec, &toml_text, &hex, key, scale)?,

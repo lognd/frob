@@ -579,7 +579,7 @@ impl ReviewConfig {
 pub struct PacksConfig {
     /// Run the crunk-web pack (A11Y, SEO, LAUNCH and WEBPERF rules in GRL).
     pub crunk_web: bool,
-    /// Run the design-cycle pack (UX001 route has a screen, UX002 flow dead end, UX003 flow unreachable, UX004 flow motion, UX005 QA evidence).
+    /// Run the design-cycle pack (UX001 route has a screen, UX002 flow dead end, UX003 flow unreachable, UX004 flow motion, UX005 QA evidence, UX006 flow error path, UX007 flow branches).
     pub design_cycle: bool,
 }
 

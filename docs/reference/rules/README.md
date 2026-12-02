@@ -733,6 +733,8 @@
 | [UX003](UX003.md) | flow-unreachable | error | manual | P+ | false | A flow state cannot be reached from the flow's first state. |
 | [UX004](UX004.md) | flow-motion | error | manual | P+ | false | A flow motion is not a bounded duration token with a reduced-motion twin. |
 | [UX005](UX005.md) | qa-evidence | error | manual | P+ | false | A QA artifact records a failure, a missing owner or evidence, or an uncovered screen. |
+| [UX006](UX006.md) | flow-no-error-path | error | manual | P+ | false | A flow state marked fallible has no edge into an error state. |
+| [UX007](UX007.md) | flow-missing-branch | error | manual | P+ | false | A flow decision state lacks an outgoing edge for one of its declared branches. |
 
 ## VET
 

@@ -223,7 +223,7 @@ fn token_source_text(root: &Path, path: &str) -> Option<String> {
     crunk_tokens::dialect::read_authored(root)
         .into_iter()
         .find(|(_, set)| set.as_ref().is_ok_and(|s| s.get(&prop).is_some()))
-        .and_then(|(origin, _)| std::fs::read_to_string(root.join(origin)).ok())
+        .and_then(|(origin, _)| crunk_spec::read_design_file(&root.join(origin)).ok())
 }
 
 /// True when an authored token file defines dotted path `path`.

@@ -6,7 +6,7 @@
 
 // frob:ticket 01M5JHRGCES4BCHCNBCB7WWZ9F
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -21,6 +21,13 @@ pub struct FlowFile {
     pub nodes: Vec<String>,
     /// Transitions between declared nodes.
     pub edges: Vec<FlowEdge>,
+    /// States that can fail; UX006 wants each to have an edge into an `error*` or `fail*` state.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fallible: Vec<String>,
+    /// Decision states and the triggers each must carry an outgoing edge for; UX007 flags a
+    /// missing branch.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub decisions: BTreeMap<String, Vec<String>>,
 }
 
 /// One transition: `from` reaches `to` when `trigger` fires.
@@ -86,6 +93,20 @@ pub enum FlowFileError {
         /// Position in `edges`.
         index: usize,
     },
+    /// `fallible` or `decisions` names a node the flow does not declare.
+    #[error("`{field}` references undeclared node `{node}`")]
+    UnknownAnnotated {
+        /// `fallible` or `decisions`.
+        field: &'static str,
+        /// The missing node.
+        node: String,
+    },
+    /// A decision lists a blank branch trigger.
+    #[error("`decisions.{node}` has a blank branch")]
+    BlankBranch {
+        /// The decision node.
+        node: String,
+    },
 }
 
 impl FlowFileError {
@@ -100,6 +121,8 @@ impl FlowFileError {
             Self::DuplicateNode { .. } => "E-FLOW-DUP-NODE",
             Self::DanglingEdge { .. } => "E-FLOW-DANGLING",
             Self::BlankTrigger { .. } => "E-FLOW-TRIGGER",
+            Self::UnknownAnnotated { .. } => "E-FLOW-ANNOTATION",
+            Self::BlankBranch { .. } => "E-FLOW-BRANCH",
         }
     }
 
@@ -115,6 +138,8 @@ impl FlowFileError {
             }
             Self::DanglingEdge { index, field, .. } => format!("edges[{index}].{field}"),
             Self::BlankTrigger { index } => format!("edges[{index}].trigger"),
+            Self::UnknownAnnotated { field, .. } => (*field).to_owned(),
+            Self::BlankBranch { node } => format!("decisions.{node}"),
         }
     }
 }
@@ -167,6 +192,25 @@ pub fn parse_flow_file(text: &str) -> Result<FlowFile, FlowFileError> {
         }
         if edge.trigger.trim().is_empty() {
             return Err(FlowFileError::BlankTrigger { index });
+        }
+    }
+    for node in &flow.fallible {
+        if !seen.contains(node.as_str()) {
+            return Err(FlowFileError::UnknownAnnotated {
+                field: "fallible",
+                node: node.clone(),
+            });
+        }
+    }
+    for (node, branches) in &flow.decisions {
+        if !seen.contains(node.as_str()) {
+            return Err(FlowFileError::UnknownAnnotated {
+                field: "decisions",
+                node: node.clone(),
+            });
+        }
+        if branches.iter().any(|b| b.trim().is_empty()) {
+            return Err(FlowFileError::BlankBranch { node: node.clone() });
         }
     }
     tracing::debug!(flow = %flow.name, nodes = flow.nodes.len(), edges = flow.edges.len(), "parsed flow file");
@@ -260,6 +304,65 @@ action = "retry"
         for (text, code, loc) in cases {
             let e = err(&text);
             assert_eq!((e.code(), e.location()), (code, loc), "{text:?}: {e}");
+        }
+    }
+
+    // frob:tests crates/crunk-spec/src/flow_file.rs::parse_flow_file
+    // frob:tests crates/crunk-spec/src/flow_file.rs::FlowFileError.code
+    // frob:tests crates/crunk-spec/src/flow_file.rs::FlowFileError.location
+    #[test]
+    fn annotations_parse_and_must_name_declared_nodes() {
+        let head = "name = \"a\"
+nodes = [\"s:x\", \"s:y\"]
+edges = []
+";
+        let ok = format!(
+            "fallible = [\"s:x\"]
+{head}
+[decisions]
+\"s:y\" = [\"yes\", \"no\"]
+"
+        );
+        let f = parse_flow_file(&ok).expect("parses");
+        assert_eq!(f.fallible, ["s:x"]);
+        assert_eq!(f.decisions["s:y"], ["yes", "no"]);
+        let cases = [
+            (
+                format!(
+                    "fallible = [\"q:z\"]
+{head}"
+                ),
+                "E-FLOW-ANNOTATION",
+                "fallible",
+            ),
+            (
+                format!(
+                    "{head}
+[decisions]
+\"q:z\" = [\"a\"]
+"
+                ),
+                "E-FLOW-ANNOTATION",
+                "decisions",
+            ),
+            (
+                format!(
+                    "{head}
+[decisions]
+\"s:x\" = [\" \"]
+"
+                ),
+                "E-FLOW-BRANCH",
+                "decisions.s:x",
+            ),
+        ];
+        for (text, code, loc) in cases {
+            let e = err(&text);
+            assert_eq!(
+                (e.code(), e.location().as_str()),
+                (code, loc),
+                "{text:?}: {e}"
+            );
         }
     }
 

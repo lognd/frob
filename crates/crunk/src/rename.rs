@@ -302,7 +302,7 @@ fn spec_definition(
     let old = token.name.as_str();
     let new_key = new_key(token, new)?;
     let toml_path = root.join("crunk.toml");
-    let toml_text = std::fs::read_to_string(&toml_path)
+    let toml_text = crunk_spec::read_design_file(&toml_path)
         .map_err(|e| PlanError::Spec(format!("cannot read crunk.toml: {e}")))?;
     let (edited, edits) = rename_definition(&toml_text, token.kind, &token.key, &new_key);
     let new_spec = crunk_spec::parse_spec(&edited, &toml_path, root)

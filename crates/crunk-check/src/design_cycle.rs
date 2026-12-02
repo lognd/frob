@@ -1,4 +1,4 @@
-//! UX001 to UX005: the design-cycle pack's rules, wired into `crunk check`. Opt-in
+//! UX001 to UX007: the design-cycle pack's rules, wired into `crunk check`. Opt-in
 //! through `[packs] design_cycle = true` (docs/design/crunk/crunk.md section 8); the judgement is
 //! [`crunk_rules::ux`], so this module only gathers the project's facts and turns the findings
 //! into rule findings.
@@ -14,17 +14,21 @@
 //! - UX005 `qa-evidence`: a failed walkthrough step, a major heuristic finding without an owner,
 //!   a finding without evidence, a screen without heuristic coverage; a malformed QA file is
 //!   Unresolved. Silent for a project with no QA files.
+//! - UX006 `flow-no-error-path`: a state listed in the flow file's `fallible` array with no edge
+//!   into a state named `error*` or `fail*`.
+//! - UX007 `flow-missing-branch`: a `[decisions]` state with no outgoing edge for one of its
+//!   listed trigger branches.
 
 // frob:ticket 01M4CXSFVWX6H3PNV29ZTQ7YT9
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crunk_rules::ux::flows::{FlowFinding, FlowIssue, FlowNotes, check_flow_rules};
+use crunk_rules::ux::flows::{FlowIssue, FlowNotes, check_flow_rules};
 use crunk_rules::ux::ia::{IaFacts, IaFinding, IaIssue, ScreenRoute, check_ia};
 use crunk_rules::ux::motion::{MotionIssue, check_motion_rules};
 use crunk_rules::ux::qa::{QaIssue, check_qa_rules};
 use gob_check::{RepoGroup, Snapshot};
-use gob_rules::{Finding, Rule, Severity, UnresolvedReason};
+use gob_rules::{Finding, Rule, RuleId, Severity, UnresolvedReason};
 use gob_text::{FileInterner, Span, TextRange, TextSize};
 
 use crate::Crunk;
@@ -104,6 +108,36 @@ pub struct Ux004;
 )]
 pub struct Ux005;
 
+/// A flow state marked fallible has no edge into an error state.
+#[derive(Debug, Clone, Copy, Default, Rule)]
+#[rule(
+    id = "UX006",
+    slug = "flow-no-error-path",
+    family = "UX",
+    product = "crunk",
+    severity = Error,
+    tier = Universal,
+    scope = Repo,
+    fix = Manual,
+    version = 1
+)]
+pub struct Ux006;
+
+/// A flow decision state lacks an outgoing edge for one of its declared branches.
+#[derive(Debug, Clone, Copy, Default, Rule)]
+#[rule(
+    id = "UX007",
+    slug = "flow-missing-branch",
+    family = "UX",
+    product = "crunk",
+    severity = Error,
+    tier = Universal,
+    scope = Repo,
+    fix = Manual,
+    version = 1
+)]
+pub struct Ux007;
+
 /// State names that end a flow on purpose.
 const TERMINAL_STATES: [&str; 6] = ["done", "end", "exit", "complete", "completed", "success"];
 
@@ -158,7 +192,12 @@ fn notes_of(snap: &Snapshot<Crunk>) -> BTreeMap<String, FlowNotes> {
                 path.clone(),
                 FlowNotes {
                     terminal,
-                    ..FlowNotes::default()
+                    fallible: flow.fallible.iter().cloned().collect(),
+                    decisions: flow
+                        .decisions
+                        .iter()
+                        .map(|(node, branches)| (node.clone(), branches.iter().cloned().collect()))
+                        .collect(),
                 },
             )
         })
@@ -216,51 +255,6 @@ fn ia_findings(snap: &Snapshot<Crunk>, files: &mut FileInterner) -> Vec<Finding>
         .collect()
 }
 
-/// UX002 findings: flow states that are dead ends.
-fn flow_findings(snap: &Snapshot<Crunk>, files: &mut FileInterner) -> Vec<Finding> {
-    let Some(flows) = &snap.inputs.flows else {
-        return Vec::new();
-    };
-    let Ok(id) = Ux002.meta().rule_id() else {
-        return Vec::new();
-    };
-    let found: Vec<FlowFinding> = check_flow_rules(flows, &notes_of(snap), &[])
-        .into_iter()
-        .filter(|f| f.issue == FlowIssue::DeadEnd)
-        .collect();
-    let mut out: Vec<Finding> = flows
-        .problems
-        .iter()
-        .map(|p| {
-            let span = Span::new(
-                files.intern(&p.path),
-                TextRange::at(TextSize::from(0), TextSize::from(0)),
-            );
-            let message = format!(
-                "the flow file cannot be read, so its dead ends are undecided: {}",
-                p.message
-            );
-            Finding::new(
-                id.clone(),
-                Severity::Unresolved,
-                Some(span),
-                message,
-                &p.path,
-            )
-            .with_reason(UnresolvedReason::from_code("flow-file-invalid"))
-        })
-        .collect();
-    out.extend(found.into_iter().map(|f| {
-        let span = Span::new(
-            files.intern(&f.path),
-            TextRange::at(TextSize::from(0), TextSize::from(0)),
-        );
-        tracing::debug!(path = %f.path, subject = %f.subject, "UX002 fires");
-        Finding::new(id.clone(), Severity::Error, Some(span), f.message, &f.path)
-    }));
-    out
-}
-
 /// A zero-width span at the start of `path`.
 fn file_span(files: &mut FileInterner, path: &str) -> Span {
     Span::new(
@@ -269,12 +263,16 @@ fn file_span(files: &mut FileInterner, path: &str) -> Span {
     )
 }
 
-/// UX003 findings: flow states no path reaches.
-fn unreachable_findings(snap: &Snapshot<Crunk>, files: &mut FileInterner) -> Vec<Finding> {
-    let Some(flows) = &snap.inputs.flows else {
-        return Vec::new();
-    };
-    let Ok(id) = Ux003.meta().rule_id() else {
+/// The findings of one flow-graph rule: every unreadable flow file as Unresolved (`what` names
+/// the verdict it blocks), then each `issue` the flow checks report as an error.
+fn flow_issue_findings(
+    snap: &Snapshot<Crunk>,
+    files: &mut FileInterner,
+    id: Option<RuleId>,
+    issue: FlowIssue,
+    what: &str,
+) -> Vec<Finding> {
+    let (Some(flows), Some(id)) = (&snap.inputs.flows, id) else {
         return Vec::new();
     };
     let mut out: Vec<Finding> = flows
@@ -283,7 +281,7 @@ fn unreachable_findings(snap: &Snapshot<Crunk>, files: &mut FileInterner) -> Vec
         .map(|p| {
             let span = file_span(files, &p.path);
             let message = format!(
-                "the flow file cannot be read, so its reachability is undecided: {}",
+                "the flow file cannot be read, so its {what} is undecided: {}",
                 p.message
             );
             Finding::new(
@@ -299,14 +297,38 @@ fn unreachable_findings(snap: &Snapshot<Crunk>, files: &mut FileInterner) -> Vec
     out.extend(
         check_flow_rules(flows, &notes_of(snap), &[])
             .into_iter()
-            .filter(|f| f.issue == FlowIssue::Unreachable)
+            .filter(|f| f.issue == issue)
             .map(|f| {
-                tracing::debug!(path = %f.path, subject = %f.subject, "UX003 fires");
+                tracing::debug!(path = %f.path, subject = %f.subject, "flow rule fires");
                 let span = file_span(files, &f.path);
                 Finding::new(id.clone(), Severity::Error, Some(span), f.message, &f.path)
             }),
     );
     out
+}
+
+/// UX002 findings: flow states that are dead ends.
+fn flow_findings(snap: &Snapshot<Crunk>, files: &mut FileInterner) -> Vec<Finding> {
+    let id = Ux002.meta().rule_id().ok();
+    flow_issue_findings(snap, files, id, FlowIssue::DeadEnd, "dead ends")
+}
+
+/// UX003 findings: flow states no path reaches.
+fn unreachable_findings(snap: &Snapshot<Crunk>, files: &mut FileInterner) -> Vec<Finding> {
+    let id = Ux003.meta().rule_id().ok();
+    flow_issue_findings(snap, files, id, FlowIssue::Unreachable, "reachability")
+}
+
+/// UX006 findings: fallible flow states without an error path.
+fn no_error_path_findings(snap: &Snapshot<Crunk>, files: &mut FileInterner) -> Vec<Finding> {
+    let id = Ux006.meta().rule_id().ok();
+    flow_issue_findings(snap, files, id, FlowIssue::NoErrorPath, "error paths")
+}
+
+/// UX007 findings: decision states missing a declared branch.
+fn missing_branch_findings(snap: &Snapshot<Crunk>, files: &mut FileInterner) -> Vec<Finding> {
+    let id = Ux007.meta().rule_id().ok();
+    flow_issue_findings(snap, files, id, FlowIssue::MissingBranch, "branches")
 }
 
 /// UX004 findings: edges and motions that cannot be trusted.
@@ -376,7 +398,7 @@ fn qa_findings(snap: &Snapshot<Crunk>, files: &mut FileInterner) -> Vec<Finding>
         .collect()
 }
 
-/// The repo group that emits UX001 and UX002; silent unless `[packs] design_cycle` is on.
+/// The repo group that emits UX001 to UX007; silent unless `[packs] design_cycle` is on.
 pub fn group() -> RepoGroup<Crunk> {
     RepoGroup::new(
         "repo:design-cycle",
@@ -386,6 +408,8 @@ pub fn group() -> RepoGroup<Crunk> {
             Ux003.meta(),
             Ux004.meta(),
             Ux005.meta(),
+            Ux006.meta(),
+            Ux007.meta(),
         ],
         |snap: &Snapshot<Crunk>, files: &mut FileInterner| {
             if !enabled(snap) {
@@ -396,6 +420,8 @@ pub fn group() -> RepoGroup<Crunk> {
             out.extend(unreachable_findings(snap, files));
             out.extend(motion_findings(snap, files));
             out.extend(qa_findings(snap, files));
+            out.extend(no_error_path_findings(snap, files));
+            out.extend(missing_branch_findings(snap, files));
             out
         },
     )

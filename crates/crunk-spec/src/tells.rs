@@ -56,6 +56,15 @@ pub enum TellError {
         /// What is wrong.
         detail: String,
     },
+    /// The project's list exists but cannot be read: a link, a non-regular file, over the size
+    /// cap or not UTF-8. The bundled list is not silently used in its place.
+    #[error("tell list {list} cannot be read: {detail}")]
+    Unreadable {
+        /// The rule id the list belongs to.
+        list: String,
+        /// The I/O error.
+        detail: String,
+    },
     /// No bundled list is named for the rule.
     #[error("no tell list for rule {0}")]
     Unknown(String),
@@ -143,12 +152,16 @@ impl TellList {
     /// As [`Self::parse`] and [`Self::bundled`].
     pub fn load(rule: &str, root: &Path) -> Result<Self, TellError> {
         let path = root.join("tells").join(format!("{rule}.toml"));
-        match std::fs::read_to_string(&path) {
+        match crate::read_design_file(&path) {
             Ok(text) => {
                 tracing::info!(rule, path = %path.display(), "project tell list overrides the bundled one");
                 Self::parse(rule, &text)
             }
-            Err(_) => Self::bundled(rule),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Self::bundled(rule),
+            Err(e) => Err(TellError::Unreadable {
+                list: rule.to_owned(),
+                detail: e.to_string(),
+            }),
         }
     }
 
@@ -226,5 +239,25 @@ mod tests {
         assert_eq!(list.terms(), vec!["synergy".to_owned()]);
         let empty = tempfile::tempdir().unwrap();
         assert!(TellList::load("SLOP060", empty.path()).unwrap().tells.len() >= 14);
+    }
+
+    // frob:tests crates/crunk-spec/src/tells.rs::TellList
+    #[test]
+    fn an_unreadable_project_file_is_an_error_not_the_bundled_list() {
+        let dir = tempfile::tempdir().unwrap();
+        // A directory where the file belongs is not a regular file.
+        std::fs::create_dir_all(dir.path().join("tells/SLOP060.toml")).unwrap();
+        assert!(matches!(
+            TellList::load("SLOP060", dir.path()),
+            Err(TellError::Unreadable { .. })
+        ));
+        let big = tempfile::tempdir().unwrap();
+        std::fs::create_dir(big.path().join("tells")).unwrap();
+        let cap = usize::try_from(crate::read_file::MAX_DESIGN_FILE_BYTES).unwrap();
+        std::fs::write(big.path().join("tells/SLOP060.toml"), vec![b'#'; cap + 1]).unwrap();
+        assert!(matches!(
+            TellList::load("SLOP060", big.path()),
+            Err(TellError::Unreadable { .. })
+        ));
     }
 }

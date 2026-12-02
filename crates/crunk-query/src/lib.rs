@@ -9,7 +9,7 @@
 
 pub mod rows;
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::Path;
 
 use crunk_ingest::{Bucket, ProjectStyles, Stylesheet};
@@ -39,6 +39,15 @@ pub struct Model<'a> {
     pub root: &'a Path,
 }
 
+/// Use counts by name: `var()` sites per `--name`, utility uses per resolved token name, and
+/// utility uses per class as written.
+#[derive(Debug, Default)]
+struct Usage<'a> {
+    vars: HashMap<&'a str, usize>,
+    utilities: HashMap<&'a str, usize>,
+    classes: HashMap<&'a str, usize>,
+}
+
 /// Round to two decimals, the precision the Python crunk printed.
 fn round2(value: f64) -> f64 {
     (value * 100.0).round() / 100.0
@@ -57,7 +66,7 @@ impl<'a> Model<'a> {
     /// `path` relative to the root, `/`-separated.
     pub fn relative(&self, path: &Path) -> String {
         let rel = path.strip_prefix(self.root).unwrap_or(path);
-        gob_path::Shown::of(rel).as_str().replace('\\', "/")
+        gob_path::forward_slashes(rel)
     }
 
     /// Every `var(--name)` reference site of `name` (with `--`), sorted.
@@ -100,19 +109,42 @@ impl<'a> Model<'a> {
         found.into_iter().map(str::to_owned).collect()
     }
 
-    /// Utility uses of the class called `name`.
-    fn class_uses(&self, name: &str) -> usize {
-        self.styles
-            .sheets
-            .iter()
-            .flat_map(|s| s.utilities.iter())
-            .filter(|u| u.name == name)
-            .count()
+    /// Use counts for every name, built in one pass over the sheets so `find` and `unused` do
+    /// not rescan them per token.
+    fn usage(&self) -> Usage<'a> {
+        let styles: &'a ProjectStyles = self.styles;
+        let mut usage = Usage::default();
+        for sheet in &styles.sheets {
+            let mut sites: HashSet<(u32, &str)> = HashSet::new();
+            for d in &sheet.declarations {
+                for r in &d.var_refs {
+                    sites.insert((d.line, r.name.as_str()));
+                }
+            }
+            for (_, name) in sites {
+                *usage.vars.entry(name).or_default() += 1;
+            }
+            for u in &sheet.utilities {
+                *usage.classes.entry(u.name.as_str()).or_default() += 1;
+                let head = u.name.split('/').next().unwrap_or(&u.name);
+                // `head` ends with `-bare` exactly when `bare` is a suffix after some `-`.
+                for (at, _) in head.match_indices('-') {
+                    *usage.utilities.entry(&head[at + 1..]).or_default() += 1;
+                }
+            }
+        }
+        usage
     }
 
     /// Reference count for a token: `var()` sites plus matching utility uses.
-    fn token_uses(&self, token: &Token) -> usize {
-        self.var_sites(&token.name).len() + self.utility_matches(bare_name(&token.name)).len()
+    fn token_uses(usage: &Usage<'_>, token: &Token) -> usize {
+        let var = usage.vars.get(token.name.as_str()).copied().unwrap_or(0);
+        let utility = usage
+            .utilities
+            .get(bare_name(&token.name))
+            .copied()
+            .unwrap_or(0);
+        var + utility
     }
 
     /// Names matching `query` (token or class), exact before prefix before substring, then by
@@ -124,6 +156,7 @@ impl<'a> Model<'a> {
         if needle.is_empty() {
             return Vec::new();
         }
+        let usage = self.usage();
         let mut rows = Vec::new();
         let mut push = |name: String, shown: String, kind: NameKind, uses: usize| {
             let lower = name.to_lowercase();
@@ -149,7 +182,7 @@ impl<'a> Model<'a> {
                 bare,
                 token.name.clone(),
                 NameKind::Token,
-                self.token_uses(token),
+                Self::token_uses(&usage, token),
             );
         }
         let classes: BTreeSet<&str> = self
@@ -164,7 +197,7 @@ impl<'a> Model<'a> {
                 class.to_owned(),
                 class.to_owned(),
                 NameKind::Class,
-                self.class_uses(class),
+                usage.classes.get(class).copied().unwrap_or(0),
             );
         }
         rows.sort_by(|a, b| {
@@ -271,10 +304,11 @@ impl<'a> Model<'a> {
 
     /// Tokens no `var()` and no utility references, sorted by name.
     pub fn unused(&self) -> Vec<UnusedRow> {
+        let usage = self.usage();
         let mut rows: Vec<UnusedRow> = self
             .tokens
             .iter()
-            .filter(|t| self.token_uses(t) == 0)
+            .filter(|t| Self::token_uses(&usage, t) == 0)
             .map(|t| UnusedRow {
                 name: t.name.clone(),
             })

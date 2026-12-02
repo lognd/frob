@@ -24,6 +24,8 @@ fn facts(nodes: &[&str], edges: &[(&str, &str, &str)]) -> FlowFacts {
                 motion: None,
             })
             .collect(),
+        fallible: Vec::new(),
+        decisions: std::collections::BTreeMap::new(),
     };
     FlowFacts {
         files: vec![(PATH.to_owned(), flow)],

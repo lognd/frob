@@ -21,6 +21,8 @@ fn flow(to: &str, motion: Option<&str>) -> FlowFacts {
             action: None,
             motion: motion.map(str::to_owned),
         }],
+        fallible: Vec::new(),
+        decisions: std::collections::BTreeMap::new(),
     };
     FlowFacts {
         files: vec![("design/flows/f.flow.toml".to_owned(), parsed)],

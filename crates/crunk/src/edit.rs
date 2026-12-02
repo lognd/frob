@@ -161,7 +161,7 @@ impl Command for Edit {
 
 /// Read a file as text, naming the path in the error.
 fn read_text(path: &Path) -> Result<String, EditError> {
-    std::fs::read_to_string(path)
+    crunk_spec::read_design_file(path)
         .map_err(|e| EditError::Read(path.to_string_lossy().into_owned(), e.to_string()))
 }
 
