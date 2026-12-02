@@ -413,18 +413,51 @@ impl Query {
     }
 }
 
-/// The 1-based line holding byte `offset` of `root/path`; 0 when the file cannot be read.
-#[allow(
-    clippy::disallowed_methods,
-    reason = "a finding's line is read from the current source of the file it points into"
-)]
+/// The most bytes of a source file `line_of` will read; a larger file reports line 0.
+const LINE_READ_CAP: u64 = 16 * 1024 * 1024;
+
+/// The 1-based line holding byte `offset` of `root/path`; 0 when the file cannot be read, is not
+/// a regular file, or is larger than the read cap (fail closed rather than read it unbounded).
 pub(crate) fn line_of(root: &std::path::Path, path: &str, offset: u32) -> u32 {
-    let Ok(bytes) = std::fs::read(root.join(path)) else {
+    line_of_capped(root, path, offset, LINE_READ_CAP)
+}
+
+/// [`line_of`] with an explicit read `cap`.
+fn line_of_capped(root: &std::path::Path, path: &str, offset: u32, cap: u64) -> u32 {
+    use std::io::Read;
+    let full = root.join(path);
+    let Ok(meta) = std::fs::metadata(&full) else {
         return 0;
     };
-    let end = usize::try_from(offset)
-        .unwrap_or(usize::MAX)
-        .min(bytes.len());
-    let newlines = bytes[..end].split(|b| *b == b'\n').count() - 1;
-    u32::try_from(newlines + 1).unwrap_or(u32::MAX)
+    if !meta.is_file() || meta.len() > cap {
+        return 0;
+    }
+    let Ok(file) = std::fs::File::open(&full) else {
+        return 0;
+    };
+    let want = u64::from(offset).min(cap);
+    let mut bytes = Vec::new();
+    if file.take(want).read_to_end(&mut bytes).is_err() {
+        return 0;
+    }
+    let lines = bytes.split(|b| *b == b'\n').count();
+    u32::try_from(lines).unwrap_or(u32::MAX)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::line_of_capped;
+
+    // frob:tests crates/crunk/src/query.rs::line_of
+    #[test]
+    fn line_of_counts_newlines_before_the_offset_and_fails_closed_past_the_cap() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        std::fs::write(dir.path().join("a.css"), "a\nb\nc\n").expect("write");
+        assert_eq!(line_of_capped(dir.path(), "a.css", 0, 64), 1);
+        assert_eq!(line_of_capped(dir.path(), "a.css", 2, 64), 2);
+        assert_eq!(line_of_capped(dir.path(), "a.css", 99, 64), 4);
+        assert_eq!(line_of_capped(dir.path(), "a.css", 2, 3), 0, "over the cap");
+        assert_eq!(line_of_capped(dir.path(), "missing.css", 2, 64), 0);
+        assert_eq!(line_of_capped(dir.path(), ".", 2, 64), 0, "a directory");
+    }
 }

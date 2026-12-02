@@ -6,7 +6,7 @@
 
 // frob:ticket 01M5XCVMQBQWARH7HT8RYHA0KY
 
-use std::path::PathBuf;
+use std::path::{Component, Path, PathBuf};
 
 use crunk_tokens::export::{ExportError, Target};
 use gob_cli::clap::ArgMatches;
@@ -21,6 +21,36 @@ use crate::tokens::{TokensData, export_error, preview, refusal};
 struct ExportArgs {
     #[arg(long, value_name = "PATH", help = "Write here instead of printing")]
     out: Option<PathBuf>,
+}
+
+/// Resolve `--out` against `cwd` and refuse anything that leaves the project `root`: a `..`
+/// component, an absolute path outside the root, or a path through (or ending at) a symbolic link.
+pub(crate) fn confined_out(
+    root: &Path,
+    cwd: &Path,
+    out: &Path,
+) -> Result<PathBuf, gob_cli::Refusal> {
+    let escape = |why: &str| {
+        refusal(
+            "E-OUT-ESCAPE",
+            &format!("--out {why}; it must stay inside the project root"),
+        )
+        .with_remedy("choose an --out path inside the project")
+    };
+    if out.components().any(|c| matches!(c, Component::ParentDir)) {
+        return Err(escape("climbs with `..`"));
+    }
+    let path = if out.is_absolute() {
+        out.to_path_buf()
+    } else {
+        cwd.join(out)
+    };
+    let rel = path
+        .strip_prefix(root)
+        .map_err(|_| escape("points outside the project"))?;
+    crate::render::confine_rel(root, "--out", &gob_path::forward_slashes(rel))
+        .map_err(|_| escape("passes through a symbolic link or leaves the project"))?;
+    Ok(path)
 }
 
 /// Render `target` from the project spec; print it, or write it to `out`.
@@ -39,11 +69,7 @@ fn run_target(target: Target, out: Option<&PathBuf>, ctx: &Context) -> Outcome<T
         tracing::info!(%target, "export: printed");
         return Ok(payload);
     };
-    let path = if out.is_absolute() {
-        out.clone()
-    } else {
-        ctx.cwd.join(out)
-    };
+    let path = confined_out(&root, &ctx.cwd, out)?;
     if !ctx.dry_run {
         let text = payload.data.content.clone().unwrap_or_default();
         std::fs::write(&path, text).map_err(|source| {

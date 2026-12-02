@@ -102,3 +102,61 @@ fn an_unknown_target_exits_two_naming_the_valid_targets() {
         assert!(text.contains(t), "missing {t}: {text}");
     }
 }
+
+fn assert_escape_refused(code: i32, out: &str, err: &str) {
+    assert_ne!(code, 0, "{out} {err}");
+    assert!(
+        out.contains("E-OUT-ESCAPE") || err.contains("E-OUT-ESCAPE"),
+        "{out} {err}"
+    );
+}
+
+// frob:tests crates/crunk/src/export.rs::confined_out
+#[test]
+fn out_that_climbs_with_dotdot_is_refused_and_writes_nothing() {
+    let dir = project();
+    let nested = dir.path().join("sub");
+    std::fs::create_dir(&nested).unwrap();
+    let (code, out, err) = crunk(&nested, &["export", "css", "--out", "../up.css", "--json"]);
+    assert_escape_refused(code, &out, &err);
+    assert!(!dir.path().join("up.css").exists());
+    let (code, out, err) = crunk(
+        dir.path(),
+        &["export", "dtcg", "--out", "../x.json", "--json"],
+    );
+    assert_escape_refused(code, &out, &err);
+}
+
+// frob:tests crates/crunk/src/export.rs::confined_out
+#[test]
+fn an_absolute_out_outside_the_project_is_refused() {
+    let dir = project();
+    let outside = tempfile::tempdir().expect("tempdir");
+    let target = outside.path().join("t.css");
+    let arg = gob_path::forward_slashes(&target);
+    let (code, out, err) = crunk(dir.path(), &["export", "css", "--out", &arg, "--json"]);
+    assert_escape_refused(code, &out, &err);
+    assert!(!target.exists());
+}
+
+// frob:tests crates/crunk/src/export.rs::confined_out
+#[test]
+fn an_out_through_a_symlinked_directory_is_refused() {
+    let dir = project();
+    let outside = tempfile::tempdir().expect("tempdir");
+    let link = dir.path().join("link");
+    #[cfg(windows)]
+    let made = std::os::windows::fs::symlink_dir(outside.path(), &link);
+    #[cfg(unix)]
+    let made = std::os::unix::fs::symlink(outside.path(), &link);
+    if made.is_err() {
+        // Creating a link needs a privilege some machines withhold; nothing to test then.
+        return;
+    }
+    let (code, out, err) = crunk(
+        dir.path(),
+        &["export", "css", "--out", "link/t.css", "--json"],
+    );
+    assert_escape_refused(code, &out, &err);
+    assert!(!outside.path().join("t.css").exists());
+}

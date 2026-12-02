@@ -140,14 +140,19 @@ impl Command for ExportDtcg {
     fn run(&self, ctx: &Context) -> Outcome<DtcgData> {
         let root = gob_product::workspace::locate_root(PRODUCT, &ctx.cwd);
         let store = store_path(&root, &ctx.cwd, self.store.as_deref());
+        let out = match &self.out {
+            Some(out) => {
+                Some(crate::export::confined_out(&root, &ctx.cwd, out).map_err(CliError::from)?)
+            }
+            None => None,
+        };
         let doc = Document::read(&store).map_err(|e| dtcg_error(&e))?;
-        let Some(out) = &self.out else {
+        let Some(out) = out else {
             tracing::info!(store = %store.to_string_lossy(), "export dtcg: printed");
             let text = doc.render();
             let lines = text.lines().map(str::to_owned).collect::<Vec<_>>();
             return Ok(report(&root, &store, None, &doc, Some(text)).with_rendered(lines));
         };
-        let out = absolute(&ctx.cwd, out);
         if !ctx.dry_run {
             doc.write(&out).map_err(|e| dtcg_error(&e))?;
         }
