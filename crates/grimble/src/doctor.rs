@@ -103,7 +103,7 @@ pub fn report(root: &std::path::Path) -> Outcome<DoctorData> {
     let survey = grimble_check::survey(root).map_err(check_error)?;
     let mut model = Vec::new();
     for path in &survey.models {
-        let bytes = std::fs::read(root.join(path)).unwrap_or_default();
+        let bytes = crate::workspace::model_bytes(&root.join(path)).unwrap_or_default();
         let row = file_row(path, &bytes);
         model.push(ModelRow {
             path: row.path,

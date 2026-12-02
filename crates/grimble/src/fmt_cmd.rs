@@ -76,7 +76,7 @@ impl Command for Fmt {
         };
         for path in &paths {
             let full = root.join(path);
-            let bytes = std::fs::read(&full)
+            let bytes = crate::workspace::model_bytes(&full)
                 .map_err(|e| CliError::internal(format!("cannot read {path}: {e}")))?;
             let parsed = parse_file(path, &bytes);
             match format_file(&parsed) {

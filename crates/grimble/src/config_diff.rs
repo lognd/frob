@@ -127,7 +127,7 @@ fn uncovered(codeowners: &str) -> Vec<&'static str> {
 pub fn codeowners_recommendation(root: &Path) -> Option<String> {
     let text = CODEOWNERS_FILES
         .iter()
-        .find_map(|f| std::fs::read_to_string(root.join(f)).ok());
+        .find_map(|f| crate::workspace::repo_text(root, f));
     let missing = match &text {
         Some(t) => uncovered(t),
         None => CONTROL_PLANE.to_vec(),

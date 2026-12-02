@@ -132,8 +132,11 @@ impl Command for Compile {
         let schema = schema_from_text(SHIPPED_CONFIG_SCHEMA);
         let mut files = Vec::new();
         for path in paths {
-            let source = std::fs::read_to_string(base.join(&path))
-                .map_err(|e| CliError::Usage(format!("cannot read rule file {path}: {e}")))?;
+            let source = gob_fs::read_regular_capped(&base.join(&path), gob_fs::MAX_CONFIG_BYTES)
+                .map_err(|e| CliError::Usage(format!("cannot read rule file {path}: {e}")))?
+                .ok_or_else(|| {
+                    CliError::Usage(format!("cannot read rule file {path}: not found"))
+                })?;
             let diagnostics = compile_diagnostics_with(&path, &source, schema.as_ref());
             let errors = diagnostics
                 .iter()

@@ -27,3 +27,33 @@ pub(crate) fn check_error(err: CheckError) -> CliError {
 pub(crate) fn registered_tables() -> Vec<TableDescription> {
     gob_product::workspace::registered_tables()
 }
+
+/// The text of repository file `rel` under `root`, read within the shared size cap and refusing a
+/// linked path component; `None` when it is absent, unreadable, oversized or not text (logged).
+pub(crate) fn repo_text(root: &Path, rel: &str) -> Option<String> {
+    match gob_fs::read_repo_file_capped(root, rel, gob_fs::MAX_CONFIG_BYTES) {
+        Ok(text) => text,
+        Err(e) => {
+            tracing::warn!(rel, error = %e, "repository file not read");
+            None
+        }
+    }
+}
+
+/// The bytes of the model file at `path`, refusing one longer than the shared size cap (a model
+/// file is data its author shapes, so a huge or endless one must not fill memory).
+pub(crate) fn model_bytes(path: &Path) -> std::io::Result<Vec<u8>> {
+    use std::io::Read as _;
+    let cap = gob_fs::MAX_CONFIG_BYTES;
+    let mut bytes = Vec::new();
+    std::fs::File::open(path)?
+        .take(cap + 1)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > cap {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            format!("larger than the {cap}-byte read cap"),
+        ));
+    }
+    Ok(bytes)
+}

@@ -125,7 +125,7 @@ impl Command for Shrink {
     fn run(&self, ctx: &Context) -> Outcome<ShrinkData> {
         let root = locate_root(&ctx.cwd);
         let binding = grimble_check::bind_repo(&root).map_err(check_error)?;
-        let mut read = |f: &str| std::fs::read_to_string(root.join(f)).ok();
+        let mut read = |f: &str| crate::workspace::repo_text(&root, f);
         let interactive = self.apply && stdin().is_terminal() && stderr().is_terminal();
         tracing::info!(interactive, "shrink excuse prompt mode");
         let mut decide = |r: &Removal| {

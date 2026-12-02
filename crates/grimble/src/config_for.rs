@@ -176,18 +176,19 @@ impl ConfigFor {
             )));
         };
         let config_file = format!("{PRODUCT}.toml");
-        let text = match std::fs::read_to_string(root.join(&config_file)) {
-            Ok(t) => t,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                tracing::debug!("no {config_file}; no packs are activated");
-                String::new()
-            }
-            Err(e) => {
-                return Err(CliError::internal(format!(
-                    "cannot read {config_file}: {e}"
-                )));
-            }
-        };
+        let text =
+            match gob_fs::read_repo_file_capped(&root, &config_file, gob_fs::MAX_CONFIG_BYTES) {
+                Ok(Some(t)) => t,
+                Ok(None) => {
+                    tracing::debug!("no {config_file}; no packs are activated");
+                    String::new()
+                }
+                Err(e) => {
+                    return Err(CliError::internal(format!(
+                        "cannot read {config_file}: {e}"
+                    )));
+                }
+            };
         let data =
             config_for(&config_file, &text, &rel, &Registry::global().rows()).map_err(|e| {
                 CliError::from(
@@ -233,7 +234,7 @@ impl ConfigFor {
             Some(h) => (h, at_ref(h)?),
             None => (
                 "worktree",
-                std::fs::read_to_string(root.join(&config_file)).unwrap_or_default(),
+                crate::workspace::repo_text(&root, &config_file).unwrap_or_default(),
             ),
         };
         let data = config_diff(base, &base_text, head_label, &head_text).map_err(|e| {

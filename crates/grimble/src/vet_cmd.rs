@@ -71,7 +71,7 @@ pub fn run_vet(
     base: Option<&str>,
     advisory_db: Option<&str>,
 ) -> Result<Option<VetData>, CliError> {
-    let Ok(head_text) = std::fs::read_to_string(root.join(LOCKFILE)) else {
+    let Some(head_text) = crate::workspace::repo_text(root, LOCKFILE) else {
         tracing::debug!(root = %Shown::of(root), "no Cargo.lock, nothing to vet");
         return Ok(None);
     };
@@ -91,11 +91,11 @@ pub fn run_vet(
             Some(parse_lockfile(&text).map_err(bad)?)
         }
     };
-    let allow = match grimble_vet::read_allowlist(&|p| std::fs::read_to_string(root.join(p)).ok()) {
+    let allow = match grimble_vet::read_allowlist(&|p| crate::workspace::repo_text(root, p)) {
         Some(t) => Allowlist::parse(&t).map_err(bad)?,
         None => Allowlist::default(),
     };
-    let meta = if let Ok(t) = std::fs::read_to_string(root.join(META)) {
+    let meta = if let Some(t) = crate::workspace::repo_text(root, META) {
         Some(Meta::parse(&t).map_err(bad)?)
     } else {
         tracing::debug!("no {META}; VET005-VET007 not checked");
