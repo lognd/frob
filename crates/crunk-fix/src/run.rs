@@ -1,8 +1,9 @@
 //! Running a fix pass: check, collect, plan, apply.
 
+use std::collections::HashMap;
 use std::path::Path;
 
-use gob_fix::{ApplyReport, Mode, Plan, Snapshot, Tier};
+use gob_fix::{ApplyReport, Edit, Mode, Plan, Snapshot, Tier};
 use gob_rules::Finding;
 use gob_text::FileInterner;
 
@@ -32,6 +33,17 @@ pub struct FixReport {
     pub dry_run: bool,
 }
 
+/// Whether `edit` lands inside a multi-byte character of its (UTF-8) file; an edit past the end
+/// of the file, or in a file that is not UTF-8, is for the planner to judge.
+fn splits_a_character(edit: &Edit, text_of: &HashMap<String, Option<String>>) -> bool {
+    let Some(Some(text)) = text_of.get(&edit.path) else {
+        return false;
+    };
+    edit.end <= text.len()
+        && edit.start <= edit.end
+        && !(text.is_char_boundary(edit.start) && text.is_char_boundary(edit.end))
+}
+
 /// Plan and apply the Tier A fixes of `findings` under `root`.
 ///
 /// Files are snapshotted from disk now, so a file edited since the check that produced
@@ -45,15 +57,31 @@ pub fn apply_findings(
     files: &FileInterner,
     dry_run: bool,
 ) -> Result<FixReport, FixError> {
-    let collected = collect(findings, files);
+    let mut collected = collect(findings, files);
     let mut snapshot = Snapshot::new();
+    let mut text_of: HashMap<String, Option<String>> = HashMap::new();
     for fix in &collected.fixes {
         for edit in &fix.edits {
-            if let Ok(bytes) = std::fs::read(root.join(&edit.path)) {
-                snapshot.record(&edit.path, &bytes);
+            if text_of.contains_key(&edit.path) {
+                continue;
             }
+            let bytes = std::fs::read(root.join(&edit.path)).ok();
+            if let Some(bytes) = &bytes {
+                snapshot.record(&edit.path, bytes);
+            }
+            text_of.insert(
+                edit.path.clone(),
+                bytes.and_then(|b| String::from_utf8(b).ok()),
+            );
         }
     }
+    collected.fixes.retain(|fix| {
+        let splits = fix.edits.iter().any(|e| splits_a_character(e, &text_of));
+        if splits {
+            tracing::warn!(rule = %fix.rule, "fix edit splits a UTF-8 character; dropped");
+        }
+        !splits
+    });
     let plan = gob_fix::plan(collected.fixes, Tier::A);
     let mode = if dry_run { Mode::DryRun } else { Mode::Write };
     let applied = gob_fix::apply(&plan, root, &snapshot, mode)?;

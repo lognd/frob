@@ -154,6 +154,35 @@ fn out_of_range_edit_is_skipped() {
     assert_eq!(r.applied.skipped.len(), 1);
 }
 
+#[test]
+fn a_fix_on_an_unknown_file_id_is_skipped_not_a_panic() {
+    let mut elsewhere = FileInterner::new();
+    elsewhere.intern("pad.css");
+    let f = finding(&mut elsewhere, "a.css", (0, 1), "x", Applicability::Machine);
+    assert!(collect(&[f], &FileInterner::new()).fixes.is_empty());
+}
+
+#[test]
+fn a_fix_on_a_file_that_vanished_writes_nothing_and_does_not_panic() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut files = FileInterner::new();
+    let f = finding(&mut files, "gone.css", (0, 1), "x", Applicability::Machine);
+    let outcome = apply_findings(dir.path(), &[f], &files, false);
+    assert!(!dir.path().join("gone.css").exists(), "{outcome:?}");
+}
+
+#[test]
+fn an_edit_inside_a_multibyte_character_leaves_the_file_untouched() {
+    let body = "a { content: \"\u{e9}\"; }";
+    let dir = project("a.css", body);
+    let mut files = FileInterner::new();
+    // Byte 15 is the second byte of the two-byte `\u{e9}`.
+    let f = finding(&mut files, "a.css", (15, 16), "x", Applicability::Machine);
+    let outcome = apply_findings(dir.path(), &[f], &files, false);
+    let after = std::fs::read_to_string(dir.path().join("a.css")).unwrap();
+    assert_eq!(after, body, "{outcome:?}");
+}
+
 /// Run one fix over `body` (written byte-exact) and return the resulting bytes.
 fn fixed_bytes(body: &[u8], range: (u32, u32), with: &str) -> Vec<u8> {
     let dir = tempfile::tempdir().unwrap();

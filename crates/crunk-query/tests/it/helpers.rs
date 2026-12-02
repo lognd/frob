@@ -20,3 +20,18 @@ fn close_matches_prefers_substrings_and_drops_far_names() {
     assert_eq!(got.first().map(String::as_str), Some("color-ink"));
     assert!(!got.iter().any(|n| n == "zzzzzzzzzz"));
 }
+
+// frob:tests crates/crunk-query/src/lib.rs::close_matches
+#[test]
+fn a_huge_query_finds_no_close_match_without_a_quadratic_table() {
+    let wanted = "x".repeat(2_000_000);
+    let got = close_matches(&wanted, ["color-ink", "space-4"].into_iter());
+    assert!(got.is_empty(), "{got:?}");
+}
+
+// frob:tests crates/crunk-query/src/lib.rs::close_matches
+#[test]
+fn a_one_letter_typo_is_still_a_close_match() {
+    let got = close_matches("color-inc", ["color-ink", "space-4"].into_iter());
+    assert_eq!(got, ["color-ink"]);
+}

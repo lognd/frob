@@ -162,41 +162,53 @@ fn strip_labels(args: &str) -> String {
         .join(",")
 }
 
-/// The matching close paren of the `(` at `open` in `code`.
-fn close_paren(code: &str, open: usize) -> Option<usize> {
-    let mut depth = 0usize;
-    for (i, c) in code.bytes().enumerate().skip(open) {
+/// The matching close paren of every `(` in `code`, by open offset, found in one pass.
+///
+/// One pass keeps a file of unclosed `new Color(` from rescanning to the end for each of them.
+fn paren_pairs(code: &str) -> std::collections::HashMap<usize, usize> {
+    let mut open = Vec::new();
+    let mut pairs = std::collections::HashMap::new();
+    for (i, c) in code.bytes().enumerate() {
         match c {
-            b'(' => depth += 1,
+            b'(' => open.push(i),
             b')' => {
-                depth -= 1;
-                if depth == 0 {
-                    return Some(i);
+                if let Some(at) = open.pop() {
+                    pairs.insert(at, i);
                 }
             }
             _ => {}
         }
     }
-    None
+    pairs
 }
+
+/// The longest constructor argument list judged for being numeric; a real colour is far shorter.
+const MAX_CTOR_ARGS: usize = 512;
+
+/// The longest excerpt of a constructor quoted in a finding message.
+const MAX_SHOWN: usize = 120;
 
 /// Push a hit for every `new Color(...)` / `new Color32(...)`: a literal fires, computed arguments are Unresolved.
 fn ctor_hits(text: &str, code: &str, hits: &mut Vec<Hit>) {
+    let pairs = paren_pairs(code);
     for ctor in ["new Color(", "new Color32("] {
         for (at, _) in code.match_indices(ctor) {
             let open = at + ctor.len() - 1;
-            let Some(close) = close_paren(code, open) else {
+            let Some(&close) = pairs.get(&open) else {
                 continue;
             };
             let args = &code[open + 1..close];
             if args.trim().is_empty() {
                 continue;
             }
-            let shown = text[at..=close]
+            let shown: String = text[at..=close]
                 .split_whitespace()
                 .collect::<Vec<_>>()
-                .join(" ");
-            if all_numeric(&strip_labels(args)) {
+                .join(" ")
+                .chars()
+                .take(MAX_SHOWN)
+                .collect();
+            if args.len() <= MAX_CTOR_ARGS && all_numeric(&strip_labels(args)) {
                 hits.push(Hit {
                     offset: at,
                     len: close + 1 - at,
@@ -297,7 +309,7 @@ pub(crate) fn literals(text: &str) -> Vec<Hit> {
             .take_while(|c| c.is_ascii_digit() || *c == '.')
             .collect();
         let after = rest.trim_start()[num.len()..].trim_start_matches(['f', 'F']);
-        if !num.is_empty() && !after.starts_with(|c: char| is_ident(c as u8)) {
+        if !num.is_empty() && !after.starts_with(|c: char| u8::try_from(c).is_ok_and(is_ident)) {
             hits.push(Hit {
                 offset: at,
                 len: 8,

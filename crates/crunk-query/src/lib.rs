@@ -474,14 +474,16 @@ fn score_matches<'a>(
     candidates
         .filter_map(|c| {
             let lower = c.to_lowercase();
-            let distance = edit_distance(wanted, &lower);
             if lower.contains(wanted) || wanted.contains(&lower) {
-                Some((0, c))
-            } else if distance <= limit {
-                Some((distance, c))
-            } else {
-                None
+                return Some((0, c));
             }
+            // The distance is at least the difference in length, so a far-off length is out
+            // without the quadratic table (a pasted megabyte query would otherwise fill it).
+            if wanted.chars().count().abs_diff(lower.chars().count()) > limit {
+                return None;
+            }
+            let distance = edit_distance(wanted, &lower);
+            (distance <= limit).then_some((distance, c))
         })
         .collect()
 }

@@ -11,13 +11,16 @@ use crunk_spec::DesignSpec;
 /// Where the gallery keeps its manifest, relative to the project root (the `crunk gallery` default).
 pub const MANIFEST_PATH: &str = "gallery/manifest.json";
 
+/// The most bytes of the manifest that are read; a larger (or non-regular) file is unreadable.
+const MAX_MANIFEST_BYTES: u64 = 16 * 1024 * 1024;
+
 /// The ledger for `spec` from the manifest under `root`; `None` when no manifest exists yet.
 ///
 /// An unreadable or invalid manifest yields a ledger whose `unreadable` says why, so STATE004
 /// reports it as unresolved rather than as every cell missing.
 pub fn gather(root: &Path, spec: &DesignSpec) -> Option<RenderLedger> {
     let path = root.join(MANIFEST_PATH);
-    let text = match gob_fs::read_optional(&path) {
+    let text = match gob_fs::read_regular_capped(&path, MAX_MANIFEST_BYTES) {
         Ok(Some(text)) => text,
         Ok(None) => {
             tracing::info!(path = %path.display(), "render ledger: no gallery manifest; STATE004 does not apply");
@@ -81,6 +84,15 @@ mod tests {
         std::fs::create_dir_all(dir.path().join("gallery")).expect("mkdir");
         std::fs::write(dir.path().join(MANIFEST_PATH), "not json").expect("write");
         let ledger = gather(dir.path(), &spec).expect("ledger");
+        assert!(ledger.unreadable.is_some());
+    }
+
+    // frob:tests crates/crunk-check/src/render_ledger.rs::gather
+    #[test]
+    fn a_manifest_that_is_not_a_regular_file_is_unreadable_not_a_panic() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        std::fs::create_dir_all(dir.path().join(MANIFEST_PATH)).expect("mkdir");
+        let ledger = gather(dir.path(), &spec()).expect("ledger");
         assert!(ledger.unreadable.is_some());
     }
 

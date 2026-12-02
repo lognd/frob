@@ -231,3 +231,34 @@ fn prefab_non_literal_or_malformed_values_are_unresolved_not_findings() {
     assert_eq!(binary.len(), 1, "{binary:?}");
     assert_eq!(binary[0].severity, gob_rules::Severity::Unresolved);
 }
+
+// frob:tests crates/crunk-check/src/ugui.rs::UguiLiteralCheck
+#[test]
+fn a_file_of_unclosed_color_constructors_ends_promptly_with_no_finding() {
+    let f = gx014_of(&generator(&"new Color(".repeat(50_000)));
+    assert!(f.is_empty(), "{} findings", f.len());
+}
+
+// frob:tests crates/crunk-check/src/ugui.rs::UguiLiteralCheck
+#[test]
+fn a_deeply_nested_constructor_is_unresolved_with_a_bounded_message() {
+    let depth = 5_000;
+    let line = format!("{}1{}", "new Color(".repeat(depth), ")".repeat(depth));
+    let f = gx014_of(&generator(&line));
+    assert!(!f.is_empty());
+    assert!(
+        f.iter().all(|x| x.message.len() < 1_000),
+        "message not capped"
+    );
+    assert!(
+        f.iter()
+            .any(|x| x.severity == gob_rules::Severity::Unresolved)
+    );
+}
+
+// frob:tests crates/crunk-check/src/ugui.rs::UguiLiteralCheck
+#[test]
+fn a_non_ascii_letter_after_a_font_size_is_not_an_identifier_byte() {
+    let f = gx014_of(&generator("text.fontSize = 12\u{141};"));
+    assert_eq!(f.len(), 1, "{f:?}");
+}
