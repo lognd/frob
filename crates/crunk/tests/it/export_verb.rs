@@ -120,11 +120,17 @@ fn out_that_climbs_with_dotdot_is_refused_and_writes_nothing() {
     let (code, out, err) = crunk(&nested, &["export", "css", "--out", "../up.css", "--json"]);
     assert_escape_refused(code, &out, &err);
     assert!(!dir.path().join("up.css").exists());
-    let (code, out, err) = crunk(
-        dir.path(),
-        &["export", "dtcg", "--out", "../x.json", "--json"],
-    );
+}
+
+// frob:tests crates/crunk/src/dtcg.rs::ExportDtcg
+#[test]
+fn export_dtcg_refuses_an_out_that_climbs_and_writes_nothing() {
+    let dir = project();
+    let nested = dir.path().join("sub");
+    std::fs::create_dir(&nested).unwrap();
+    let (code, out, err) = crunk(&nested, &["export", "dtcg", "--out", "../x.json", "--json"]);
     assert_escape_refused(code, &out, &err);
+    assert!(!dir.path().join("x.json").exists());
 }
 
 // frob:tests crates/crunk/src/export.rs::confined_out

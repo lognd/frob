@@ -88,9 +88,10 @@ fn a_wide_token_alias_diamond_resolves_without_blowing_up() {
         tokens.insert(format!("--w{i}"), format!("var(--w{p}) var(--w{p})"));
     }
     let doc = parse_scene_html(r#"<div data-id="r" style="margin:var(--w16)"></div>"#).unwrap();
-    // The expansion is 65536 lengths, which is not a valid margin: the point is that it ends
-    // promptly with an answer, not that the answer is Ok.
-    let _ = solve_scene_html(&doc, &tokens, (800.0, 600.0), &mut TextMeasurer::new());
+    // The expansion is 65536 lengths, which is not a valid margin: it must end promptly with a
+    // refusal rather than a layout.
+    let solved = solve_scene_html(&doc, &tokens, (800.0, 600.0), &mut TextMeasurer::new());
+    assert!(solved.is_err(), "an oversized margin is refused");
     let resolved = tokens
         .substitute("var(--w16)")
         .expect("the diamond resolves");

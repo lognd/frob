@@ -99,10 +99,13 @@ fn workspace_root() -> PathBuf {
 
 /// Route `tracing` to the test writer so a skip reason shows in the test output.
 fn init_logging() {
-    let _ = tracing_subscriber::fmt()
+    // A second test in the same process finds the subscriber already installed; that is fine.
+    let installed = tracing_subscriber::fmt()
         .with_test_writer()
         .with_max_level(tracing::Level::DEBUG)
-        .try_init();
+        .try_init()
+        .is_ok();
+    tracing::debug!(installed, "test logging");
 }
 
 /// Solve [`PAGE`] with the real solver and read it back as the parity document.
