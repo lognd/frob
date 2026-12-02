@@ -282,7 +282,7 @@ callee_trivial = [
   "sibling", "side", "side_data", "side_input", "side_members", "side_relation", "sig",
   "signature", "signed", "signum", "simple", "single_colon", "site", "site_of", "sites_and_fixes",
   "size_limit", "size_token", "skip", "skip_braces", "skip_group", "skip_parens", "skipped",
-  "sleep", "slice", "slugify", "slurp", "snapshot_lines", "snippet_cond", "soft", "sort",
+  "slash_text", "sleep", "slice", "slugify", "slurp", "snapshot_lines", "snippet_cond", "soft", "sort",
   "sort_by_cached_key", "sort_by_key", "source", "space_token", "spacing", "span", "span_of",
   "spec", "spec_definition", "specifiers", "spell", "spelled", "split", "split_at",
   "split_dimension", "split_first", "split_inclusive", "split_list", "split_location",
