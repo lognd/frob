@@ -86,6 +86,61 @@ fn nodes_on_one_side_only_are_mismatches() {
     );
 }
 
+// frob:tests crates/crunk-gallery/src/parity.rs::compare
+#[test]
+fn a_hidden_browser_node_is_missing_not_compared_and_not_extra() {
+    let solver = parse_solver(SOLVER).expect("solver");
+    let mut b = browser(500.0);
+    b.nodes[1].hidden = true;
+    let report = compare(&solver, &b, DEFAULT_TOLERANCE_PX);
+    assert_eq!(
+        report.mismatches,
+        [Mismatch::MissingInBrowser { id: "card".into() }]
+    );
+}
+
+// frob:tests crates/crunk-gallery/src/parity.rs::compare
+#[test]
+fn the_tolerance_is_inclusive_and_a_nan_is_never_within_it() {
+    let solver = parse_solver(SOLVER).expect("solver");
+    assert!(
+        compare(&solver, &browser(201.0), 1.0).is_clean(),
+        "equal passes"
+    );
+    assert!(!compare(&solver, &browser(201.5), 1.0).is_clean());
+    let mut nan = browser(200.0);
+    nan.nodes[1].width = f64::NAN;
+    let report = compare(&solver, &nan, 1.0);
+    assert!(
+        matches!(&report.mismatches[..], [Mismatch::Differs { id, .. }] if id == "card"),
+        "{}",
+        report.summary()
+    );
+}
+
+// frob:tests crates/crunk-gallery/src/parity.rs::compare
+#[test]
+fn many_nodes_compare_in_linear_time() {
+    let n = 50_000;
+    let node = |i: usize| {
+        format!(r#"{{"id":"n{i}","parent":null,"kind":"box","x":0,"y":0,"width":1,"height":1}}"#)
+    };
+    let nodes: Vec<String> = (0..n).map(node).collect();
+    let solver = parse_solver(&format!(r#"{{"nodes":[{}]}}"#, nodes.join(","))).expect("solver");
+    let doc = format!(
+        r#"{{"version":1,"viewport_width":1,"viewport_height":1,"nodes":[{}],"focus_order":[],"missing":[]}}"#,
+        nodes.join(",")
+    );
+    let b: BrowserBoxes = serde_json::from_str(&doc).expect("browser");
+    let start = std::time::Instant::now();
+    assert!(compare(&solver, &b, DEFAULT_TOLERANCE_PX).is_clean());
+    assert!(
+        start.elapsed() < std::time::Duration::from_secs(5),
+        "{:?}",
+        start.elapsed()
+    );
+}
+
 // frob:tests crates/crunk-gallery/src/parity.rs::parse_solver
 #[test]
 fn unreadable_solver_document_is_an_error() {

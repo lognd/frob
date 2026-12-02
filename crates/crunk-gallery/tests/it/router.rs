@@ -85,3 +85,28 @@ fn discovered_routes_feed_gallery005() {
     let findings = check_routes(&spec, &routes);
     assert!(findings.iter().all(|f| f.rule == "GALLERY005"));
 }
+
+// frob:tests parse_routes
+#[test]
+fn deep_plain_nesting_and_many_routes_parse_in_linear_time() {
+    let start = std::time::Instant::now();
+    let deep = format!(
+        "{}{{ path: \"/a\", element: x }}{}",
+        "{".repeat(50_000),
+        "}".repeat(50_000)
+    );
+    assert_eq!(parse_routes(&deep).expect("deep"), ["/a"]);
+    let mut many = String::new();
+    for i in 0..20_000 {
+        many.push_str("{ path: \"/r");
+        many.push_str(&(i % 10_000).to_string());
+        many.push_str("\", element: x },");
+    }
+    let routes = parse_routes(&format!("[{many}]")).expect("many");
+    assert_eq!(routes.len(), 10_000, "duplicates collapse");
+    assert!(
+        start.elapsed() < std::time::Duration::from_secs(10),
+        "{:?}",
+        start.elapsed()
+    );
+}

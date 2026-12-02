@@ -172,6 +172,20 @@ fn self_contained_cycles_off_the_entry_are_unreachable_not_traps() {
     assert!(g.traps().is_empty());
 }
 
+// frob:tests FocusGraph.traps
+#[test]
+fn a_long_chain_of_controls_is_judged_in_linear_time() {
+    let html = "<button></button>
+"
+    .repeat(20_000);
+    let started = std::time::Instant::now();
+    let g = graph(&html);
+    assert_eq!(g.nodes.len(), 20_000);
+    assert!(g.unreachable().is_empty());
+    assert!(g.traps().is_empty());
+    assert!(started.elapsed() < std::time::Duration::from_secs(10));
+}
+
 const GRID: &str = "<div data-focus-group style=\"display: grid; grid-template-columns: repeat(2, 1fr)\">\n<button data-id=\"a\" data-focus-default></button>\n<button data-id=\"b\"></button>\n<button data-id=\"c\"></button>\n<button data-id=\"d\"></button>\n</div>\n";
 
 fn moves(g: &FocusGraph, from: &str, dir: Direction) -> Option<String> {

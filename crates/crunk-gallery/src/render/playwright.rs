@@ -2,7 +2,7 @@
 
 // frob:ticket 01M43ATDR7DWY5RZPB3QB3GE3K
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crunk_spec::DesignSpec;
 use crunk_spec::model::WebRendererParams;
@@ -11,7 +11,9 @@ use gob_path::Shown;
 use serde_json::{Value, json};
 use tracing::{debug, warn};
 
-use super::{RenderError, RenderOptions, Resolved, arg, render_env, require_success, spec_for};
+use super::{
+    RenderError, RenderOptions, Resolved, arg, cell_stem, render_env, require_success, spec_for,
+};
 use crate::cells::Cell;
 
 /// The Node script, shipped inside the crate and written next to the artifacts at render time.
@@ -105,6 +107,27 @@ pub(crate) fn request(
     }))
 }
 
+/// Writes the Node script and the request `body` of `cell` (as `<cell>.<kind>.json`) under the
+/// work dir of the artifacts dir; returns their paths.
+///
+/// # Errors
+/// [`RenderError::BadCell`] when a cell id carries path syntax, [`RenderError::Io`] on a write failure.
+pub(crate) fn write_request(
+    opts: &RenderOptions,
+    cell: &Cell,
+    kind: &str,
+    body: &Value,
+) -> Result<(PathBuf, PathBuf), RenderError> {
+    let stem = cell_stem(cell)?;
+    let work = opts.out_dir.join(WORK_DIR);
+    std::fs::create_dir_all(&work)?;
+    let script = work.join("render.mjs");
+    std::fs::write(&script, SCRIPT)?;
+    let req = work.join(format!("{stem}.{kind}.json"));
+    std::fs::write(&req, body.to_string())?;
+    Ok((script, req))
+}
+
 /// Screenshot one cell with Playwright into `target`.
 ///
 /// # Errors
@@ -120,15 +143,7 @@ pub(crate) fn render(
     target: &Path,
 ) -> Result<(), RenderError> {
     let body = request(spec, resolved, web, target)?;
-    let work = opts.out_dir.join(WORK_DIR);
-    std::fs::create_dir_all(&work)?;
-    let script = work.join("render.mjs");
-    std::fs::write(&script, SCRIPT)?;
-    let req = work.join(format!(
-        "{}__{}__{}.request.json",
-        cell.screen, cell.state, cell.platform
-    ));
-    std::fs::write(&req, body.to_string())?;
+    let (script, req) = write_request(opts, cell, "request", &body)?;
     let exec = spec_for(
         opts.node.clone(),
         vec![arg(&script)?, arg(&req)?],

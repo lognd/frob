@@ -6,7 +6,7 @@ use std::path::Path;
 
 use crunk_gallery::a11y::{A11yError, AxeScanner, PlaywrightAxe, check_a11y, parse_axe};
 use crunk_gallery::cells::Cell;
-use crunk_gallery::render::RenderOptions;
+use crunk_gallery::render::{RenderError, RenderOptions};
 use crunk_spec::{DesignSpec, Severity, parse_spec};
 
 /// Recorded axe-core output for a page with a contrast violation on two nodes.
@@ -99,6 +99,24 @@ fn non_web_platform_cannot_be_scanned() {
     let scanner = PlaywrightAxe::new(RenderOptions::new(dir.path().join("art")));
     let err = check_a11y(&d, &cell(), &scanner).expect_err("not web");
     assert!(matches!(err, A11yError::NotWeb { .. }), "{err}");
+}
+
+// frob:tests PlaywrightAxe.scan
+#[test]
+fn a_cell_id_with_path_syntax_is_refused_before_anything_is_written() {
+    let dir = tempfile::tempdir().expect("dir");
+    let d = spec(dir.path(), web_platform());
+    let scanner = PlaywrightAxe::new(RenderOptions::new(dir.path().join("art")));
+    for bad in ["a:b", "..", "a..b", "con", ""] {
+        let mut hostile = cell();
+        hostile.screen = bad.to_owned();
+        let err = scanner.scan(&d, &hostile).expect_err("refused");
+        assert!(
+            matches!(err, A11yError::Render(RenderError::BadCell(_))),
+            "{bad}: {err}"
+        );
+    }
+    assert!(!dir.path().join("art").exists(), "nothing was created");
 }
 
 #[cfg(unix)]

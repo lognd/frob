@@ -23,7 +23,7 @@
 
 // frob:ticket 01M4CXRSYQQW9C6D7K2Q2ZC9QM
 
-use std::collections::{BTreeSet, HashMap, VecDeque};
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
 use crunk_scene::{ElementKind, SceneDoc, SceneElement};
 
@@ -371,13 +371,25 @@ impl FocusGraph {
         let entries = self.entries();
         let forward = self.flood(&entries, false);
         let back = self.flood(&entries, true);
+        let modal: HashSet<usize> = self.modal_nodes.iter().copied().collect();
         (0..self.nodes.len())
-            .filter(|&n| forward[n] && !back[n] && !self.modal_nodes.contains(&n))
+            .filter(|&n| forward[n] && !back[n] && !modal.contains(&n))
             .collect()
     }
 
     /// Breadth-first reach from `starts`, along edges or (`reverse`) against them.
     fn flood(&self, starts: &[usize], reverse: bool) -> Vec<bool> {
+        let mut next: Vec<Vec<usize>> = vec![Vec::new(); self.nodes.len()];
+        for e in &self.edges {
+            let (from, to) = if reverse {
+                (e.to, e.from)
+            } else {
+                (e.from, e.to)
+            };
+            if let Some(list) = next.get_mut(from) {
+                list.push(to);
+            }
+        }
         let mut seen = vec![false; self.nodes.len()];
         let mut queue: VecDeque<usize> = VecDeque::new();
         for &s in starts {
@@ -387,13 +399,8 @@ impl FocusGraph {
             }
         }
         while let Some(n) = queue.pop_front() {
-            for e in &self.edges {
-                let (from, to) = if reverse {
-                    (e.to, e.from)
-                } else {
-                    (e.from, e.to)
-                };
-                if from == n && !seen[to] {
+            for &to in &next[n] {
+                if !seen[to] {
                     seen[to] = true;
                     queue.push_back(to);
                 }

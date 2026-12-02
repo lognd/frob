@@ -92,6 +92,29 @@ fn box_under_one_pixel_is_skipped_with_a_note() {
 // frob:ticket 01M5XCXVJBTE8064EAX8E4PP6F
 // frob:tests crates/crunk-gallery/src/rendered_contrast.rs::check_rendered_contrast
 #[test]
+fn a_box_with_a_nan_or_infinite_edge_is_skipped_not_widened_to_the_image() {
+    let img = solid(20, 10, [255, 255, 255, 255]);
+    for edit in [
+        |b: &mut TextBox| b.x = f64::NAN,
+        |b: &mut TextBox| b.y = f64::NAN,
+        |b: &mut TextBox| b.width = f64::INFINITY,
+        |b: &mut TextBox| b.x = f64::NEG_INFINITY,
+    ] {
+        let mut b = text([0, 0, 0], false);
+        edit(&mut b);
+        match check_rendered_contrast(Some(&img), WHITE, &[b]) {
+            RenderedContrast::Checked(c) => {
+                assert!(c.results.is_empty(), "{:?}", c.results);
+                assert_eq!(c.notes.len(), 1);
+            }
+            RenderedContrast::Unresolved { .. } => panic!("should run"),
+        }
+    }
+}
+
+// frob:ticket 01M5XCXVJBTE8064EAX8E4PP6F
+// frob:tests crates/crunk-gallery/src/rendered_contrast.rs::check_rendered_contrast
+#[test]
 fn semi_transparent_pixels_composite_over_the_surface() {
     let img = solid(20, 10, [0, 0, 0, 128]);
     let res = only(check_rendered_contrast(

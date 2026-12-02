@@ -188,6 +188,23 @@ const MAX_CTOR_ARGS: usize = 512;
 /// The longest excerpt of a constructor quoted in a finding message.
 const MAX_SHOWN: usize = 120;
 
+/// The first [`MAX_SHOWN`] characters of `text` with its whitespace runs collapsed to one space.
+///
+/// Reads only as much of `text` as it shows, so quoting a huge span costs the excerpt, not the span.
+fn excerpt(text: &str) -> String {
+    let mut out = String::new();
+    for word in text.split_whitespace() {
+        if !out.is_empty() {
+            out.push(' ');
+        }
+        out.push_str(word);
+        if out.chars().count() >= MAX_SHOWN {
+            break;
+        }
+    }
+    out.chars().take(MAX_SHOWN).collect()
+}
+
 /// Push a hit for every `new Color(...)` / `new Color32(...)`: a literal fires, computed arguments are Unresolved.
 fn ctor_hits(text: &str, code: &str, hits: &mut Vec<Hit>) {
     let pairs = paren_pairs(code);
@@ -201,13 +218,7 @@ fn ctor_hits(text: &str, code: &str, hits: &mut Vec<Hit>) {
             if args.trim().is_empty() {
                 continue;
             }
-            let shown: String = text[at..=close]
-                .split_whitespace()
-                .collect::<Vec<_>>()
-                .join(" ")
-                .chars()
-                .take(MAX_SHOWN)
-                .collect();
+            let shown = excerpt(&text[at..=close]);
             if args.len() <= MAX_CTOR_ARGS && all_numeric(&strip_labels(args)) {
                 hits.push(Hit {
                     offset: at,
@@ -489,5 +500,20 @@ impl FileCheck<Crunk> for UguiLiteralCheck {
                 Finding::new(id.clone(), Severity::Error, Some(span), hit.message, path)
             })
             .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:tests crates/crunk-check/src/ugui.rs::excerpt
+    #[test]
+    fn an_excerpt_collapses_whitespace_and_stops_at_the_cap() {
+        assert_eq!(excerpt("new  Color(\n  1,\t2 )"), "new Color( 1, 2 )");
+        let huge = "x ".repeat(1_000_000);
+        let shown = excerpt(&huge);
+        assert_eq!(shown.chars().count(), MAX_SHOWN);
+        assert!(shown.starts_with("x x x"));
     }
 }

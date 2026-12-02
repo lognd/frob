@@ -7,7 +7,8 @@
 //! # Edge cases
 //!
 //! - No image at all is [`RenderedContrast::Unresolved`], never a pass: the check did not run.
-//! - A box narrower or shorter than one pixel (or wholly off the image) is skipped with a note.
+//! - A box narrower or shorter than one pixel, wholly off the image, or with a NaN or infinite edge is
+//!   skipped with a note.
 //! - Pixels with alpha are composited over the declared surface, so a fully transparent area
 //!   reads as the page background.
 //! - A uniform background reports exactly the ratio of the declared foreground against it.
@@ -140,6 +141,10 @@ fn composite(px: &[u8], surface: Rgb) -> Rgb {
 
 /// Clip a float box to whole image pixels; `None` when it covers less than one pixel.
 fn clip(b: &TextBox, image: &Image) -> Option<PixelRegion> {
+    // A NaN or infinite edge is no box (`max`/`min` would quietly turn a NaN into the image edge).
+    if ![b.x, b.y, b.width, b.height].iter().all(|v| v.is_finite()) {
+        return None;
+    }
     if !(b.width >= 1.0 && b.height >= 1.0) {
         return None;
     }

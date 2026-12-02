@@ -117,7 +117,7 @@ fn not_in_gate<'a>(
         .map(|d| d.id)
         .collect();
     out.sort_unstable();
-    findings.retain(|f| !out.contains(&f.rule.as_str()));
+    findings.retain(|f| out.binary_search(&f.rule.as_str()).is_err());
     tracing::info!(
         gate = gate.as_str(),
         rules = out.len(),

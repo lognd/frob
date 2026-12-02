@@ -30,10 +30,11 @@ use serde::{Deserialize, Serialize};
 use tracing::{debug, info, warn};
 
 use crate::cells::Cell;
-use crate::render::playwright::{self, SCRIPT, WORK_DIR};
+use crate::render::playwright;
 use crate::render::{
     RenderError, RenderOptions, arg, render_env, require_success, resolve, spec_for,
 };
+use crate::render::{cell_stem, remove_stale};
 
 /// The command that installs axe-core next to Playwright.
 pub const AXE_REMEDY: &str = "npm install --save-dev axe-core";
@@ -95,7 +96,7 @@ pub struct AxeFinding {
 
 /// Runs axe-core against one cell and returns the raw axe results JSON.
 pub trait AxeScanner {
-    /// Scan `cell` of `spec` in a browser; the text is axe's results object (or its `violations`).
+    /// Scan `cell` of `spec` in a browser; the text is axe's results object (with a `violations` array).
     ///
     /// # Errors
     /// Any [`A11yError`]; the check does not guess a clean result when this fails.
@@ -253,18 +254,8 @@ impl PlaywrightAxe {
         let mut body = playwright::request(spec, &resolved, web, results)?;
         body["output"] = serde_json::Value::Null;
         body["axe_output"] = serde_json::Value::String(arg(results)?);
-        let work = self.opts.out_dir.join(WORK_DIR);
-        std::fs::create_dir_all(&work).map_err(RenderError::from)?;
-        let script = work.join("render.mjs");
-        std::fs::write(&script, SCRIPT).map_err(RenderError::from)?;
-        let req = work.join(format!(
-            "{}__{}__{}.axe-request.json",
-            cell.screen, cell.state, cell.platform
-        ));
-        std::fs::write(&req, body.to_string()).map_err(RenderError::from)?;
-        if results.exists() {
-            std::fs::remove_file(results).map_err(RenderError::from)?;
-        }
+        let (script, req) = playwright::write_request(&self.opts, cell, "axe-request", &body)?;
+        remove_stale(results).map_err(RenderError::from)?;
         let exec = spec_for(
             self.opts.node.clone(),
             vec![arg(&script)?, arg(&req)?],
@@ -293,16 +284,7 @@ impl PlaywrightAxe {
 impl AxeScanner for PlaywrightAxe {
     /// Run axe-core in the cell's browser page and return its results JSON.
     fn scan(&self, spec: &DesignSpec, cell: &Cell) -> Result<String, A11yError> {
-        let name = format!(
-            "{}__{}__{}.axe.json",
-            cell.screen, cell.state, cell.platform
-        );
-        if name.contains(['/', '\\']) {
-            return Err(A11yError::Render(RenderError::BadCell(format!(
-                "cell `{}` cannot be used in a results name",
-                cell.screen
-            ))));
-        }
+        let name = format!("{}.axe.json", cell_stem(cell)?);
         std::fs::create_dir_all(&self.opts.out_dir).map_err(RenderError::from)?;
         self.run(spec, cell, &self.opts.out_dir.join(name))
     }

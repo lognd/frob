@@ -11,6 +11,8 @@
 
 // frob:ticket 01M4YZCC0PBYFW8CSBB8ERKFXE
 
+use std::collections::HashSet;
+
 use thiserror::Error;
 
 /// Why a router source yielded no routes.
@@ -207,9 +209,8 @@ fn jsx_route(toks: &[(Tok, usize)], mut i: usize, parent: Option<usize>) -> (usi
                             i = skip_braces(toks, i + 2);
                         }
                     },
-                    other => {
+                    _ => {
                         f.bad = Some((line, describe(toks.get(i + 2))));
-                        let _ = other;
                         i += 2;
                     }
                 }
@@ -300,6 +301,7 @@ pub fn parse_routes(src: &str) -> Result<Vec<String>, RouterError> {
     // Absolute path per frame, then collect routes.
     let mut abs: Vec<Option<String>> = vec![None; frames.len()];
     let mut routes: Vec<String> = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
     for idx in 0..frames.len() {
         let f = &frames[idx];
         let is_route = f.jsx || f.routey;
@@ -309,16 +311,8 @@ pub fn parse_routes(src: &str) -> Result<Vec<String>, RouterError> {
                 reason: reason.clone(),
             });
         }
-        // Inherit through parents that are not routes (plain objects) by walking up.
-        let mut base = String::new();
-        let mut p = f.parent;
-        while let Some(pi) = p {
-            if let Some(a) = &abs[pi] {
-                base.clone_from(a);
-                break;
-            }
-            p = frames[pi].parent;
-        }
+        // A parent that is no route already carries the path it inherited, so one step up is enough.
+        let base = f.parent.and_then(|pi| abs[pi].clone()).unwrap_or_default();
         let here = match (&f.path, is_route) {
             (Some(path), true) => Some(join(&base, path)),
             _ => None,
@@ -329,7 +323,7 @@ pub fn parse_routes(src: &str) -> Result<Vec<String>, RouterError> {
             } else {
                 h
             };
-            if !routes.iter().any(|r| r == norm) {
+            if seen.insert(norm.to_owned()) {
                 routes.push(norm.to_owned());
             }
         }

@@ -36,7 +36,8 @@ use tracing::{debug, info, warn};
 use crate::cells::Cell;
 use crate::render::playwright::{self, WORK_DIR};
 use crate::render::{
-    RenderError, RenderOptions, Resolved, arg, render_env, require_success, resolve, spec_for,
+    RenderError, RenderOptions, Resolved, arg, remove_stale, render_env, require_success, resolve,
+    spec_for,
 };
 
 /// The Node script, shipped inside the crate and written next to the artifacts at capture time.
@@ -202,7 +203,7 @@ fn run_all(
             body["boxes_output"] = serde_json::Value::String(arg(&results)?);
             body["ids"] = serde_json::json!(ids);
             std::fs::write(&req, body.to_string()).map_err(RenderError::from)?;
-            clear_results(&results)?;
+            remove_stale(&results).map_err(RenderError::from)?;
             let text = run_once(runner, spec, opts, &script, &req, &results)?;
             debug!(%stem, run, bytes = text.len(), "boxes captured");
             Ok(text)
@@ -245,14 +246,6 @@ fn stable_text(texts: Vec<String>) -> Result<String, BoxesError> {
     match it.position(|t| t != first) {
         Some(i) => Err(BoxesError::Unstable { run: i + 2 }),
         None => Ok(first),
-    }
-}
-
-/// Removes a stale results file; an absent file is fine.
-fn clear_results(results: &Path) -> Result<(), BoxesError> {
-    match std::fs::remove_file(results) {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(RenderError::from(e).into()),
-        _ => Ok(()),
     }
 }
 

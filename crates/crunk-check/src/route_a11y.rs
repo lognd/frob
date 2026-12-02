@@ -93,15 +93,17 @@ fn line_start(text: &str, line: u32) -> u32 {
     u32::try_from(offset).unwrap_or(0)
 }
 
+/// The empty span at the start of one-based `line` of `file`.
+fn anchor(snap: &Snapshot<Crunk>, files: &mut FileInterner, file: &str, line: u32) -> Span {
+    let text = snap.core.text(file).unwrap_or_default();
+    let at = TextSize::from(line_start(&text, line));
+    Span::new(files.intern(file), TextRange::at(at, TextSize::from(0)))
+}
+
 /// The finding of one gap, anchored at the route's declaration.
 fn to_finding(snap: &Snapshot<Crunk>, files: &mut FileInterner, gap: &RouteGap) -> Option<Finding> {
     let id = A11y104.meta().rule_id().ok()?;
-    let text = snap.core.text(&gap.file).unwrap_or_default();
-    let at = TextSize::from(line_start(&text, gap.line));
-    let span = Span::new(
-        files.intern(&gap.file),
-        TextRange::at(at, TextSize::from(0)),
-    );
+    let span = anchor(snap, files, &gap.file, gap.line);
     let route = gap.pattern.as_deref().unwrap_or("(dynamic)");
     let message = format!(
         "route `{route}` {}; a client route change is silent to assistive technology",
@@ -124,12 +126,7 @@ fn to_unresolved(
     route: &RouteUnjudged,
 ) -> Option<Finding> {
     let id = A11y104.meta().rule_id().ok()?;
-    let text = snap.core.text(&route.file).unwrap_or_default();
-    let at = TextSize::from(line_start(&text, route.line));
-    let span = Span::new(
-        files.intern(&route.file),
-        TextRange::at(at, TextSize::from(0)),
-    );
+    let span = anchor(snap, files, &route.file, route.line);
     let name = route.pattern.as_deref().unwrap_or("(dynamic)");
     let message = format!(
         "route `{name}` has no readable component or layout source; A11Y104 cannot tell whether it sets a title or moves focus"

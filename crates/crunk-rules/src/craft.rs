@@ -177,6 +177,11 @@ pub fn state_styled(sheet: &Stylesheet, state: &str) -> bool {
             .iter()
             .any(|u| u.variants.iter().any(|v| v == state));
     }
+    // Masking only removes text, so a source that never names the state cannot style it; this
+    // skips the mask and block scan for the common sheet.
+    if !sheet.source.contains(state) {
+        return false;
+    }
     let masked = mask(&sheet.source);
     blocks(&masked).iter().any(|block| {
         (has_pseudo(block.selector_text(&masked), state)

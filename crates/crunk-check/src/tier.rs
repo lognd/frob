@@ -204,7 +204,9 @@ pub fn not_run<'a>(
 /// Drop the findings of rules above the tier (they cannot be decided there) from `findings`.
 pub fn retain_decided(findings: &mut Vec<Finding>, skipped: &[NotRun]) {
     let before = findings.len();
-    findings.retain(|f| !skipped.iter().any(|n| n.rule == f.rule.as_str()));
+    let skipped: std::collections::HashSet<&str> =
+        skipped.iter().map(|n| n.rule.as_str()).collect();
+    findings.retain(|f| !skipped.contains(f.rule.as_str()));
     tracing::debug!(
         dropped = before - findings.len(),
         "findings of above-tier rules dropped"

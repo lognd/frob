@@ -272,25 +272,31 @@ pub(crate) fn resolve<'a>(spec: &'a DesignSpec, cell: &Cell) -> Result<Resolved<
     })
 }
 
-/// The artifact file name of `cell`; ids carrying path syntax are refused.
-fn artifact_name(cell: &Cell) -> Result<String, RenderError> {
+/// The `screen__state__platform` stem every per-cell file name starts with; ids carrying path
+/// syntax are refused.
+pub(crate) fn cell_stem(cell: &Cell) -> Result<String, RenderError> {
     for id in [&cell.screen, &cell.state, &cell.platform] {
         if id.is_empty() || !is_plain_component(id) {
             return Err(RenderError::BadCell(format!(
-                "id `{id}` cannot be used in an artifact name"
+                "id `{id}` cannot be used in a file name"
             )));
         }
     }
     Ok(format!(
-        "{}__{}__{}.png",
+        "{}__{}__{}",
         cell.screen, cell.state, cell.platform
     ))
 }
 
-/// Remove a previous artifact at `target` so a renderer that writes nothing is detected.
-fn clear_stale_artifact(target: &Path) -> Result<(), RenderError> {
-    match std::fs::remove_file(target) {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
+/// The artifact file name of `cell`; ids carrying path syntax are refused.
+fn artifact_name(cell: &Cell) -> Result<String, RenderError> {
+    cell_stem(cell).map(|stem| format!("{stem}.png"))
+}
+
+/// Removes the file at `path` if there is one, so a child that writes nothing is detected.
+pub(crate) fn remove_stale(path: &Path) -> std::io::Result<()> {
+    match std::fs::remove_file(path) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
         _ => Ok(()),
     }
 }
@@ -305,7 +311,7 @@ fn render_cell(
     let resolved = resolve(spec, cell)?;
     let name = artifact_name(cell)?;
     let target = opts.out_dir.join(&name);
-    clear_stale_artifact(&target)?;
+    remove_stale(&target)?;
     debug!(cell = ?cell, renderer = %resolved.platform.renderer, "rendering cell");
     match &resolved.platform.params {
         RendererParams::Web(web) => {

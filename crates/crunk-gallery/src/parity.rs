@@ -14,10 +14,12 @@
 
 // frob:ticket 01M4CXRWBYR6P0WFRW5GBBJGEY
 
+use std::collections::{HashMap, HashSet};
+
 use serde::Deserialize;
 use tracing::{debug, info, warn};
 
-use crate::boxes::BrowserBoxes;
+use crate::boxes::{BrowserBoxes, BrowserNode};
 
 /// Default pixel tolerance: the browser's text metrics differ from the solver's fixed metrics.
 pub const DEFAULT_TOLERANCE_PX: f64 = 1.0;
@@ -157,8 +159,14 @@ pub fn parse_solver(json: &str) -> Result<SolverBoxes, String> {
 #[must_use]
 pub fn compare(solver: &SolverBoxes, browser: &BrowserBoxes, tolerance_px: f64) -> ParityReport {
     let mut mismatches = Vec::new();
+    // The first node of an id wins on both sides, as a linear search would pick.
+    let mut by_browser: HashMap<&str, &BrowserNode> = HashMap::new();
+    for b in &browser.nodes {
+        by_browser.entry(b.id.as_str()).or_insert(b);
+    }
+    let solver_ids: HashSet<&str> = solver.nodes.iter().map(|s| s.id.as_str()).collect();
     for s in &solver.nodes {
-        let Some(b) = browser.nodes.iter().find(|b| b.id == s.id) else {
+        let Some(b) = by_browser.get(s.id.as_str()).copied() else {
             mismatches.push(Mismatch::MissingInBrowser { id: s.id.clone() });
             continue;
         };
@@ -172,7 +180,9 @@ pub fn compare(solver: &SolverBoxes, browser: &BrowserBoxes, tolerance_px: f64) 
             (Field::Width, s.width, b.width),
             (Field::Height, s.height, b.height),
         ] {
-            if (sv - bv).abs() > tolerance_px {
+            // `!(<=)` so a NaN on either side is a difference, never silently within tolerance.
+            let within = (sv - bv).abs() <= tolerance_px;
+            if !within {
                 debug!(id = %s.id, field = field.name(), sv, bv, "box differs");
                 mismatches.push(Mismatch::Differs {
                     id: s.id.clone(),
@@ -184,7 +194,7 @@ pub fn compare(solver: &SolverBoxes, browser: &BrowserBoxes, tolerance_px: f64) 
         }
     }
     for b in browser.nodes.iter().filter(|b| !b.hidden) {
-        if !solver.nodes.iter().any(|s| s.id == b.id) {
+        if !solver_ids.contains(b.id.as_str()) {
             mismatches.push(Mismatch::MissingInSolver { id: b.id.clone() });
         }
     }
