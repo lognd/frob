@@ -59,6 +59,16 @@ fn scene(fidelity: Option<&str>, tokens: &[&str]) -> Vec<(FlowIssue, String)> {
 
 // frob:tests crates/crunk-rules/src/ux/flows.rs::check_flow_rules
 #[test]
+fn a_long_chain_of_states_is_judged_and_only_its_tail_is_a_dead_end() {
+    let names: Vec<String> = (0..20_000).map(|i| format!("s:n{i}")).collect();
+    let nodes: Vec<&str> = names.iter().map(String::as_str).collect();
+    let edges: Vec<(&str, &str, &str)> = nodes.windows(2).map(|w| (w[0], w[1], "click")).collect();
+    let got = run(&facts(&nodes, &edges), FlowNotes::default());
+    assert_eq!(got, vec![(FlowIssue::DeadEnd, "s:n19999".to_owned())]);
+}
+
+// frob:tests crates/crunk-rules/src/ux/flows.rs::check_flow_rules
+#[test]
 fn dead_end_names_the_state() {
     let f = facts(&["a:one", "a:two"], &[("a:one", "a:two", "click")]);
     let got = run(&f, FlowNotes::default());

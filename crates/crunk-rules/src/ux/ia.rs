@@ -4,7 +4,7 @@
 
 // frob:ticket 01M5XCZ0XPCPA1DT2QB5VGHDZC
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use crunk_spec::DesignSpec;
 use crunk_spec::ia::{Sitemap, parse_sitemap, route_shape};
@@ -122,16 +122,37 @@ struct Ctx<'a> {
     map: &'a Sitemap,
     path: &'a str,
     text: &'a str,
+    /// For each quote-free text `X` that appears as `"X"` somewhere, the first line it does.
+    quoted: HashMap<&'a str, usize>,
+}
+
+/// The first 1-based line of every `"X"` (no quote inside `X`) substring of `text`.
+fn first_quoted_lines(text: &str) -> HashMap<&str, usize> {
+    let mut first = HashMap::new();
+    for (i, line) in text.lines().enumerate() {
+        let mut rest = line;
+        while let Some(open) = rest.find('"') {
+            rest = &rest[open + 1..];
+            let Some(close) = rest.find('"') else { break };
+            first.entry(&rest[..close]).or_insert(i + 1);
+            rest = &rest[close..];
+        }
+    }
+    first
 }
 
 impl Ctx<'_> {
-    /// The 1-based line of the first line mentioning `needle`.
+    /// The 1-based line of the first line mentioning `needle` in quotes.
     fn line_of(&self, needle: &str) -> Option<usize> {
-        let quoted = format!("\"{needle}\"");
-        self.text
-            .lines()
-            .position(|l| l.contains(&quoted))
-            .map(|i| i + 1)
+        if needle.contains('"') {
+            let quoted = format!("\"{needle}\"");
+            return self
+                .text
+                .lines()
+                .position(|l| l.contains(&quoted))
+                .map(|i| i + 1);
+        }
+        self.quoted.get(needle).copied()
     }
 
     fn finding(&self, issue: IaIssue, route: &str, message: String) -> IaFinding {
@@ -287,7 +308,12 @@ pub fn check_ia(
     let (Some(map), Some((path, text))) = (&facts.sitemap, &facts.source) else {
         return out;
     };
-    let cx = Ctx { map, path, text };
+    let cx = Ctx {
+        map,
+        path,
+        text,
+        quoted: first_quoted_lines(text),
+    };
     out.extend(check_screens(&cx, screens));
     out.extend(check_code_routes(&cx, code_routes));
     out.extend(check_depth(&cx));
@@ -295,4 +321,24 @@ pub fn check_ia(
     out.extend(check_reachability(&cx));
     tracing::debug!(findings = out.len(), "IA checks done");
     out
+}
+
+#[cfg(test)]
+mod quoted_tests {
+    use super::*;
+
+    // frob:tests crates/crunk-rules/src/ux/ia.rs::first_quoted_lines
+    #[test]
+    fn every_quote_free_quoted_text_maps_to_its_first_line() {
+        let text = "a = \"/x\"
+b = \"/y\" \"/z\"
+c = \"/x\"
+d = \"open";
+        let first = first_quoted_lines(text);
+        assert_eq!(first.get("/x"), Some(&1));
+        assert_eq!(first.get("/y"), Some(&2));
+        assert_eq!(first.get("/z"), Some(&2));
+        assert_eq!(first.get(" "), Some(&2));
+        assert_eq!(first.get("open"), None);
+    }
 }

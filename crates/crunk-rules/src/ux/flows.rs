@@ -5,10 +5,10 @@
 
 // frob:ticket 01M5XCZ119D08JHJJZ8TTR3HMR
 
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 
 use crate::flow_files::FlowFacts;
-use crunk_spec::FlowFile;
+use crunk_spec::{FlowEdge, FlowFile};
 
 /// The fidelity value that marks a scene as a wireframe.
 pub const WIRE: &str = "wire";
@@ -74,8 +74,20 @@ fn is_brand(name: &str) -> bool {
     name.split(['.', '-', '_']).any(|seg| seg == "brand")
 }
 
+/// The edges of `flow` grouped by their source node, in declaration order.
+fn outgoing_edges(flow: &FlowFile) -> HashMap<&str, Vec<&FlowEdge>> {
+    let mut by_source: HashMap<&str, Vec<&FlowEdge>> = HashMap::new();
+    for edge in &flow.edges {
+        by_source.entry(edge.from.as_str()).or_default().push(edge);
+    }
+    by_source
+}
+
 /// The nodes reachable from the flow's entry (its first node), entry included.
-fn reachable(flow: &FlowFile) -> BTreeSet<&str> {
+fn reachable<'a>(
+    flow: &'a FlowFile,
+    outgoing: &HashMap<&str, Vec<&'a FlowEdge>>,
+) -> BTreeSet<&'a str> {
     let mut seen = BTreeSet::new();
     let mut queue = VecDeque::new();
     if let Some(entry) = flow.nodes.first() {
@@ -83,7 +95,7 @@ fn reachable(flow: &FlowFile) -> BTreeSet<&str> {
         queue.push_back(entry.as_str());
     }
     while let Some(node) = queue.pop_front() {
-        for edge in flow.edges.iter().filter(|e| e.from == node) {
+        for edge in outgoing.get(node).into_iter().flatten() {
             if seen.insert(edge.to.as_str()) {
                 queue.push_back(edge.to.as_str());
             }
@@ -101,7 +113,8 @@ fn check_flow(path: &str, flow: &FlowFile, notes: &FlowNotes) -> Vec<FlowFinding
         message,
     };
     let mut out = Vec::new();
-    let reached = reachable(flow);
+    let by_source = outgoing_edges(flow);
+    let reached = reachable(flow, &by_source);
     let mut sorted: Vec<&String> = flow.nodes.iter().collect();
     sorted.sort();
     for node in sorted {
@@ -113,7 +126,7 @@ fn check_flow(path: &str, flow: &FlowFile, notes: &FlowNotes) -> Vec<FlowFinding
                 format!("state `{node}` is unreachable from the entry"),
             ));
         }
-        let outgoing: Vec<_> = flow.edges.iter().filter(|e| &e.from == node).collect();
+        let outgoing: &[&FlowEdge] = by_source.get(node.as_str()).map_or(&[], Vec::as_slice);
         let single = flow.nodes.len() == 1;
         if outgoing.is_empty() && !single && !notes.terminal.contains(node) {
             tracing::debug!(%path, %node, "flow dead end");
