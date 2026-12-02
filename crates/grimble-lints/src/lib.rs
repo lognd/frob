@@ -3,7 +3,7 @@
 //! [`err::scan`] finds swallowed errors (`ERR001` empty handler, `ERR002` discarded fallible
 //! result, `ERR003` catch-all that neither rethrows nor logs) in Rust, Python, TypeScript and C#
 //! from the file's universal model (`gob_symbols::model_of_source_at`). It only reports sites; mapping a site to a severity
-//! (an [`err::Certainty::Unknown`] site is Unresolved, never Warn) belongs to the rule that
+//! (an [`err::Certainty::Unknown`] site is Unresolved, never Error) belongs to the rule that
 //! consumes it.
 //!
 //! [`res::scan`] finds acquire calls with no paired release in scope (`performance.mark`,
@@ -30,13 +30,13 @@
 //!
 //! [`unity_hot::scan`] finds `UNITY201` (a component or scene lookup, `Camera.main`) and `UNITY202`
 //! (a managed collection or array allocated) in hot code: `Update`-style callbacks and the
-//! same-class methods they reach. Both are Advisory; `Awake` and `Start` are not hot.
+//! same-class methods they reach. Both report as Error; `Awake` and `Start` are not hot.
 //!
 //! [`unity_pass::analyze`] runs [`unity_hot::scan`] over the walked Unity C# files and returns the
 //! `UNITY201` and `UNITY202` verdicts for the product; the rules are declared in [`rules`].
 //! [`unity_pass::analyze_all`] adds `UNITY301` (legacy `Input` under the Input System handler,
 //! read from `ProjectSettings/ProjectSettings.asset`) and `UNITY302` (a Rigidbody force from
-//! `Update`), both Warn.
+//! `Update`), both Error.
 //!
 //! [`path::scan`] finds `PATH001` absolute host path literals and, for Rust and Python, `PATH002`
 //! path-to-string separator handling and `PATH003` paths in command-line strings; a language

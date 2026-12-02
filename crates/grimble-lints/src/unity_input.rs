@@ -6,7 +6,7 @@
 //! `Both` keeps the legacy API working. In that mode Unity defines `ENABLE_INPUT_SYSTEM` and not
 //! `ENABLE_LEGACY_INPUT_MANAGER`, so code under `#if ENABLE_LEGACY_INPUT_MANAGER` is dead and is
 //! skipped. A file that declares its own `Input` symbol cannot be told apart from Unity's, so its
-//! hits are Unknown (Unresolved), never Warn.
+//! hits are Unknown (Unresolved), never Error.
 
 // frob:ticket 01M4D94ZPDYBATXNCVY3XRQ6RM
 

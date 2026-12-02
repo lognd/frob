@@ -88,11 +88,6 @@ fn describe(kind: Kind) -> &'static str {
     }
 }
 
-/// The severity of a scanner [`path::Severity`] in the pipeline.
-fn map_severity(_scanner: path::Severity) -> Severity {
-    Severity::Error
-}
-
 /// Run `PATH001` to `PATH003` over `files` with `options`.
 pub fn analyze(files: &[PathFile<'_>], options: &Options) -> PathReport {
     let mut report = PathReport::default();
@@ -136,10 +131,7 @@ pub fn analyze(files: &[PathFile<'_>], options: &Options) -> PathReport {
                 examined[2] += 1;
             }
         }
-        let test_file = path::is_test_path(f.path);
         for site in &scanned.sites {
-            let severity =
-                map_severity(path::default_severity(site.kind, test_file || site.in_test));
             let (start, end) = (
                 u32::from(site.range.start()) as usize,
                 u32::from(site.range.end()) as usize,
@@ -150,7 +142,7 @@ pub fn analyze(files: &[PathFile<'_>], options: &Options) -> PathReport {
                 .unwrap_or("");
             report.findings.push(PathFinding {
                 rule: site.kind.rule_id(),
-                severity,
+                severity: Severity::Error,
                 file: f.path.to_owned(),
                 range: (start, end),
                 message: describe(site.kind).to_owned(),

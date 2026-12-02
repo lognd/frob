@@ -1,8 +1,8 @@
 //! `TYPING001`: strict null or type checking disabled in project configuration.
 //!
 //! The check is textual over one config file (`tsconfig.json`, a `.csproj`, `pyproject.toml`);
-//! it only reports sites naming the exact key to set. Mapping a site to a severity (Advisory)
-//! belongs to the rule that consumes it.
+//! it only reports sites naming the exact key to set. Every finding is an Error
+//! (rules.md section 6.1.1).
 
 // frob:ticket 01M4D95N49XQ50SFQNHS82E1JG
 
@@ -69,20 +69,11 @@ pub fn scan(kind: ConfigKind, text: &str) -> Vec<Site> {
 /// The rule id this module backs.
 pub const RULE_ID: &str = "TYPING001";
 
-/// The severity a `TYPING001` finding carries (a new rule ships Advisory until measured).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Severity {
-    /// Reported, never gating.
-    Advisory,
-}
-
-/// One `TYPING001` finding: a [`Site`] bound to its file, rule id and severity.
+/// One `TYPING001` finding: a [`Site`] bound to its file and rule id; always an Error.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Finding {
     /// Always [`RULE_ID`].
     pub rule_id: &'static str,
-    /// Always [`Severity::Advisory`].
-    pub severity: Severity,
     /// The config file path as given to [`check`].
     pub path: String,
     /// 1-based line of the offending key.
@@ -93,7 +84,7 @@ pub struct Finding {
     pub fix: &'static str,
 }
 
-/// Run the `TYPING001` rule over one file: classify it by name, scan it, emit Advisory findings.
+/// Run the `TYPING001` rule over one file: classify it by name, scan it, emit findings.
 pub fn check(path: &str, text: &str) -> Vec<Finding> {
     let name = path.rsplit(['/', '\\']).next().unwrap_or(path);
     let Some(kind) = ConfigKind::of_file_name(name) else {
@@ -104,7 +95,6 @@ pub fn check(path: &str, text: &str) -> Vec<Finding> {
         .into_iter()
         .map(|s| Finding {
             rule_id: RULE_ID,
-            severity: Severity::Advisory,
             path: path.to_owned(),
             line: s.line,
             message: s.message,
@@ -121,52 +111,74 @@ const TSCONFIG_MSG: &str =
 const CSPROJ_MSG: &str = "csproj does not enable nullable reference types; set <Nullable>enable</Nullable> in a PropertyGroup";
 const CSPROJ_FIX: &str = "<Nullable>enable</Nullable>";
 
-/// Blank out `//` and `/* */` comments (keeping newlines) so key search ignores them.
+/// Blank out `//` and `/* */` comments (keeping newlines and every byte offset) so key search
+/// ignores them. Bytes outside comments are copied verbatim, so multi-byte text survives.
 fn strip_json_comments(text: &str) -> String {
     let b = text.as_bytes();
-    let mut out = String::with_capacity(text.len());
+    let mut out: Vec<u8> = Vec::with_capacity(b.len());
     let (mut i, mut in_str) = (0, false);
     while i < b.len() {
         let c = b[i];
         if in_str {
-            out.push(c as char);
+            out.push(c);
             if c == b'\\' && i + 1 < b.len() {
-                out.push(b[i + 1] as char);
+                out.push(b[i + 1]);
                 i += 1;
             } else if c == b'"' {
                 in_str = false;
             }
         } else if c == b'"' {
             in_str = true;
-            out.push('"');
+            out.push(c);
         } else if c == b'/' && b.get(i + 1) == Some(&b'/') {
             while i < b.len() && b[i] != b'\n' {
-                out.push(' ');
+                out.push(b' ');
                 i += 1;
             }
             continue;
         } else if c == b'/' && b.get(i + 1) == Some(&b'*') {
-            while i < b.len() && !(b[i] == b'*' && b.get(i + 1) == Some(&b'/')) {
-                out.push(if b[i] == b'\n' { '\n' } else { ' ' });
-                i += 1;
-            }
-            out.push_str("  ");
-            i += 2;
+            let end = text[i + 2..].find("*/").map_or(b.len(), |n| i + 2 + n + 2);
+            out.extend(
+                b[i..end]
+                    .iter()
+                    .map(|&x| if x == b'\n' { b'\n' } else { b' ' }),
+            );
+            i = end;
             continue;
         } else {
-            out.push(c as char);
+            out.push(c);
         }
         i += 1;
     }
-    out
+    String::from_utf8_lossy(&out).into_owned()
 }
 
-/// Offset of `"key"` followed by `:` and the trimmed text after the colon.
+/// Offset of the object key `"key"` followed by `:` and the trimmed text after the colon; a
+/// quoted string that merely contains the key text (a value, an escaped quote) never matches.
 fn json_value<'a>(text: &'a str, key: &str) -> Option<(usize, &'a str)> {
-    let needle = format!("\"{key}\"");
-    let at = text.find(&needle)?;
-    let rest = text[at + needle.len()..].trim_start().strip_prefix(':')?;
-    Some((at, rest.trim_start()))
+    let b = text.as_bytes();
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] != b'"' {
+            i += 1;
+            continue;
+        }
+        let start = i;
+        i += 1;
+        while i < b.len() && b[i] != b'"' {
+            i += if b[i] == b'\\' { 2 } else { 1 };
+        }
+        let body = text.get(start + 1..i)?;
+        i += 1;
+        if body != key {
+            continue;
+        }
+        let after = text.get(i..).unwrap_or("").trim_start();
+        if let Some(rest) = after.strip_prefix(':') {
+            return Some((start, rest.trim_start()));
+        }
+    }
+    None
 }
 
 fn scan_tsconfig(text: &str) -> Vec<Site> {
@@ -285,6 +297,37 @@ mod tests {
         );
     }
 
+    // frob:tests crates/grimble-lints/src/typing.rs::strip_json_comments
+    #[test]
+    fn comment_stripping_keeps_non_ascii_text_and_offsets() {
+        let src = "{\"name\": \"café 世界\", /* é */ \"k\": 1 // é\n}";
+        let out = strip_json_comments(src);
+        assert!(out.contains("café 世界"), "{out}");
+        assert_eq!(out.len(), src.len());
+        assert!(!out.contains("//"), "{out}");
+        assert_eq!(
+            strip_json_comments("{ /* never closed"),
+            "{                "
+        );
+    }
+
+    // frob:tests crates/grimble-lints/src/typing.rs::json_value
+    #[test]
+    fn json_value_matches_keys_not_string_contents() {
+        let text = r#"{"note": "set \"strict\": false", "strict": true}"#;
+        let (at, v) = json_value(text, "strict").expect("key found");
+        assert_eq!(&text[at..at + 8], "\"strict\"");
+        assert!(v.starts_with("true"), "{v}");
+        assert!(json_value(r#"{"a": "strict"}"#, "strict").is_none());
+        assert!(json_value(r#"{"a": "strict"#, "strict").is_none());
+    }
+
+    #[test]
+    fn tsconfig_key_inside_a_string_value_is_not_the_setting() {
+        let text = r#"{"compilerOptions": {"d": "\"strict\": false", "strict": true}}"#;
+        assert!(scan(ConfigKind::TsConfig, text).is_empty());
+    }
+
     #[test]
     fn csproj_needs_nullable_enable() {
         assert_eq!(scan(ConfigKind::CsProj, "<Project>\n</Project>").len(), 1);
@@ -338,7 +381,6 @@ mod tests {
         );
         assert_eq!(f.len(), 1);
         assert_eq!(f[0].rule_id, "TYPING001");
-        assert_eq!(f[0].severity, Severity::Advisory);
         assert_eq!(f[0].path, "web/tsconfig.json");
         assert_eq!(f[0].fix, "\"strict\": true");
         assert!(check("src/main.rs", "strict = false").is_empty());

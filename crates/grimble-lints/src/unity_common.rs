@@ -20,7 +20,7 @@ pub struct Finding {
     pub rule: &'static str,
     /// The offending expression, as byte offsets in the scanned text.
     pub range: TextRange,
-    /// Whether the syntax alone decides it; an Unknown finding is Unresolved, never Warn.
+    /// Whether the syntax alone decides it; an Unknown finding is Unresolved, never Error.
     pub certainty: Certainty,
     /// The author-facing explanation.
     pub message: String,

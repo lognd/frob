@@ -143,20 +143,11 @@ fn parse_advisory(path: &Path) -> Result<Advisory, VetError> {
     Advisory::parse(&Shown::of(path).to_string(), &text)
 }
 
-/// The text of the file at `path`, refusing one longer than `cap` bytes.
+/// The text of the regular file at `path`, refusing one longer than `cap` bytes (and a FIFO,
+/// device or directory, which would hang or never end).
 fn read_text(path: &Path, cap: u64) -> std::io::Result<String> {
-    use std::io::Read;
-    let mut text = String::new();
-    std::fs::File::open(path)?
-        .take(cap + 1)
-        .read_to_string(&mut text)?;
-    if text.len() as u64 > cap {
-        return Err(std::io::Error::new(
-            std::io::ErrorKind::InvalidData,
-            "file exceeds the size cap",
-        ));
-    }
-    Ok(text)
+    gob_fs::read_regular_capped(path, cap)?
+        .ok_or_else(|| std::io::Error::from(std::io::ErrorKind::NotFound))
 }
 
 /// The longest advisory or stamp file read; real advisories are a few KiB.
@@ -307,7 +298,16 @@ mod tests {
         assert_eq!(read_text(&p, 5).unwrap(), "12345");
         assert_eq!(
             read_text(&p, 4).unwrap_err().kind(),
-            std::io::ErrorKind::InvalidData
+            std::io::ErrorKind::InvalidInput
+        );
+        assert_eq!(
+            read_text(tmp.path(), 5).unwrap_err().kind(),
+            std::io::ErrorKind::InvalidInput,
+            "a directory is not a file"
+        );
+        assert_eq!(
+            read_text(&tmp.path().join("none"), 5).unwrap_err().kind(),
+            std::io::ErrorKind::NotFound
         );
     }
 

@@ -4,8 +4,8 @@
 //! PAIR findings share the PATH finding and report shapes: the product converts all of them the
 //! same way. Two vocabularies of `PAIR001` are wired here: React ([`effect::scan`], TS/JS files) and
 //! Unity ([`unity::scan`], C# files that name `UnityEngine` or `MonoBehaviour`; a plain .NET class
-//! with an `OnEnable` method is not a lifecycle). A certain site is a Warn, a site whose cleanup the
-//! scan cannot read is Unresolved (never a guessed Warn).
+//! with an `OnEnable` method is not a lifecycle). A certain site is an Error, a site whose cleanup the
+//! scan cannot read is Unresolved (never a guessed Error).
 
 // frob:ticket 01M5HDAS62G7H4YY9FVG59GJ01
 // frob:ticket 01M5K3RAZWM6Z4GWWQ716JGSGC

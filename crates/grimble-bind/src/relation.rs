@@ -14,6 +14,7 @@ use grimble_model::ast::EntityKind;
 use crate::anchors::{ROW_KIND, row_anchors};
 use crate::code::{Code, CodeFile, Unit, unit_kind};
 use crate::directives::CodeDirective;
+use crate::eval::path_of;
 use crate::model::{Clause, Entity, Model};
 use crate::types::{BindFinding, Reason, Role, Row, Source, Status};
 use gob_rules::Severity;
@@ -61,12 +62,6 @@ pub fn hidden_reason(f: &CodeFile) -> Option<Reason> {
     } else {
         None
     }
-}
-
-/// The file path of a symref text (`path::qualname` or `path#slug`).
-fn path_of_symref(text: &str) -> &str {
-    let path = text.split('#').next().unwrap_or(text);
-    path.split("::").next().unwrap_or(path)
 }
 
 /// The units of one file, with a first-part-by-symref index, computed once per build.
@@ -156,7 +151,7 @@ pub fn resolve_symref(code: &Code, text: &str) -> Resolution {
 
 /// [`resolve_symref`] over a shared [`UnitCache`], so repeated resolutions into a file stay linear.
 fn resolve_cached(code: &Code, cache: &UnitCache, text: &str) -> Resolution {
-    let path = path_of_symref(text);
+    let path = path_of(text);
     let Some(file) = code.file(path) else {
         return Resolution::NotFound {
             file_in_walk: false,
@@ -832,7 +827,7 @@ pub fn build(model: &Model, code: &Code, directives: &[CodeDirective]) -> Relati
                     .flat_map(|e| &e.clauses)
                     .filter_map(|c| c.symref.as_deref()),
             )
-            .map(path_of_symref),
+            .map(path_of),
     );
     for entity in model.entities.values() {
         for clause in &entity.clauses {

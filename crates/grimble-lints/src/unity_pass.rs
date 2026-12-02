@@ -2,8 +2,8 @@
 //! [`PathFinding`].
 //!
 //! UNITY findings share the PATH finding and report shapes, so the product converts all of them the
-//! same way. `UNITY201` and `UNITY202` are Advisory (zero allocation as a global target is contested);
-//! `UNITY301` and `UNITY302` are Warn (a runtime exception, a frame-rate dependent force); a site the
+//! same way. All four rules report as Error (rules.md section 6.1.1; zero allocation as a global target is
+//! contested, so a project may turn `UNITY201` and `UNITY202` off); a site the
 //! syntax cannot decide is Unresolved, never a guessed verdict.
 //!
 //! [`analyze_project`] adds `UNITY301` (legacy `Input` under the Input System handler, read from the

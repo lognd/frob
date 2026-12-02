@@ -24,7 +24,7 @@ A string literal that is an absolute host path.
 
 ## What it does
 
-Fires for a string literal in Rust, Python, TypeScript or C# that is an absolute path of one machine: `/home/<name>/`, `/Users/<name>/`, `/root/`, a `/tmp/...` path, a drive path (`X:\` or `X:/`) or a UNC path. A lone `/`, a URL, a shebang line and the entries of `[path] allowed` (default `/dev/null`) are not host paths. In test code and fixture files the finding is Advisory, elsewhere it is an Error.
+Fires for a string literal in Rust, Python, TypeScript or C# that is an absolute path of one machine: `/home/<name>/`, `/Users/<name>/`, `/root/`, a `/tmp/...` path, a drive path (`X:\` or `X:/`) or a UNC path. A lone `/`, a URL, a shebang line and the entries of `[path] allowed` (default `/dev/null`) are not host paths. The finding is an Error in test code and fixture files too.
 
 ## Why it matters
 

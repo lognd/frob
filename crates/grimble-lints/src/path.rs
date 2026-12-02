@@ -5,8 +5,8 @@
 //! literal separator (`PATH002`), and a path interpolated into one command-line string
 //! (`PATH003`). `PATH002` and `PATH003` need the path-conversion roles of a language
 //! ([`has_conversion_roles`]); for any other code language the [`Report`] lists them as
-//! unresolved instead of silently clean. Mapping a site to a severity belongs to the rule that
-//! consumes it; [`default_severity`] gives the shipped defaults.
+//! unresolved instead of silently clean. Every site is an Error (rules.md section 6.1.1); the
+//! pipeline in `pass` carries that severity.
 //!
 //! `PATH001` discovery runs through the universal model (`gob_symbols::model_of_source_at`):
 //! string literals are `lit` / adapter nodes found by kind, read from their byte span. The
@@ -43,17 +43,6 @@ impl Kind {
             Self::PathInCommandLine => "PATH003",
         }
     }
-}
-
-/// The severity a finding carries.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Severity {
-    /// Reported, never gating.
-    Advisory,
-    /// Reported, gating only when configured so.
-    Warn,
-    /// Gating.
-    Error,
 }
 
 /// One portability site.
@@ -132,16 +121,6 @@ fn has_literals(language: Language) -> bool {
         language,
         Language::Rust | Language::Python | Language::CSharp
     ) || crate::lang::script_family(language)
-}
-
-/// The severity a kind ships with; `test_context` is a test file or a site with `in_test`.
-pub fn default_severity(kind: Kind, test_context: bool) -> Severity {
-    match kind {
-        Kind::AbsoluteHostPath if test_context => Severity::Advisory,
-        Kind::AbsoluteHostPath | Kind::StringPathSeparator | Kind::PathInCommandLine => {
-            Severity::Error
-        }
-    }
 }
 
 /// True when a repository-relative `path` names a test or fixture file.
@@ -262,23 +241,6 @@ mod tests {
         assert!(has_conversion_roles(Language::Python));
         assert!(!has_conversion_roles(Language::TypeScript));
         assert!(!has_conversion_roles(Language::CSharp));
-    }
-
-    // frob:tests crates/grimble-lints/src/path.rs::default_severity
-    #[test]
-    fn host_path_is_advisory_in_tests() {
-        assert_eq!(
-            default_severity(Kind::AbsoluteHostPath, true),
-            Severity::Advisory
-        );
-        assert_eq!(
-            default_severity(Kind::AbsoluteHostPath, false),
-            Severity::Error
-        );
-        assert_eq!(
-            default_severity(Kind::PathInCommandLine, true),
-            Severity::Error
-        );
     }
 
     // frob:tests crates/grimble-lints/src/path.rs::is_test_path

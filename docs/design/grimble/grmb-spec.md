@@ -825,7 +825,9 @@ Rules.
 ### 4.8 Removed: the node-level `excuses` clause (MDL018)
 
 The D5-era `excuses ATOM because="...";` on a `node` (or in an `extend
-node`) is MDL018 (Error, D75). Grant the atom if the node uses it, leave it
+node`) is MDL018 (Error, D75; reserved, not yet enforced: grimble-model still
+parses the clause and CAP004 reads it, so there is no MDL018 finding and no
+page until the clause is removed). Grant the atom if the node uses it, leave it
 ungranted if not (denied by default), or move reasoning about a kind of
 code into a matrix-build template (4.7).
 
@@ -1894,6 +1896,18 @@ graduated target.
 | PLAN050, PLAN051, PLAN056-PLAN058 | verification rules | Advisory | PLAN050 LEVEL-MISMATCH (13.3), PLAN051 FLOW-UNVERIFIED (a cross-node flow with both ends bound and no OWN EVIDENCE on it or its contract), PLAN056-PLAN058 as specified in notes/research/grmb-r2-verification.md (its PLAN-G07..G09) | - |
 | PLAN052 | PLAN-SUSPECT-EVIDENCE | Advisory | an entity whose semantic digest differs from the lock value recorded when an evidence item's test last changed or was acked (R2 PLAN-G03; reads the lock like PLAN022, so it ships in P3) | - |
 
+Implementation status (audit round 25). Registered rules with a generated
+page in docs/reference/rules: PLAN001-PLAN010, PLAN012-PLAN016, PLAN018,
+PLAN020, PLAN027, PLAN041, PLAN042 and PLAN044. Specified but not yet
+implemented, so with no rule file, no finding and no page: PLAN011 (grimble-bind
+`outcome` only names the id in `UNMODELED_FAILURE_RULE`; a known boundary
+failure with no variant is not yet reported), PLAN021, PLAN022, PLAN030-PLAN034
+(waypoint chains), PLAN040, PLAN050, PLAN051, PLAN052 and PLAN056-PLAN058. Their
+rows state the intended condition; a page appears with the rule file. The
+Severity column above is the pre-6.1.1 graduated target: since `Warn` and
+`Advisory` are retired (shared/rules.md 6.1.1) every implemented rule reports
+as Error (or Unresolved) and a project turns one off with `[rules.<id>]`.
+
 Retired or reserved ids: PLAN019, PLAN023, PLAN026 reserved;
 PLAN024 and PLAN025 retired by D158 (a budget is a `bound` claim; its
 unproven state is CLAIM003); PLAN043 retired into PLAN006 by D184; PLAN017 retired into PLAN011 by D193; PLAN053, PLAN054, PLAN055, PLAN059 retired into PM046-PM049 by D204 (frob-side, 16.5). The outcome-map rules were ERR001-ERR006
@@ -1930,6 +1944,15 @@ AMB002 (the ambient half of PLAN016, D169) and AMB006 (escalation to a
 supervising node no construct can name, D177) are retired and reserved.
 
 ### 16.5 PM: the frob join (frob-pm; ids after PM036; PM042, PM044, PM045 unused R1 proposals)
+
+Implementation status (audit round 25): PM037 and PM039 are registered rules
+with a generated page. PM038 is implemented as the close guard `design_bound`
+(`frob-ledger` `design.rs`, which reports the code `PM038` in its guard
+failure) and is not a registry rule, so it has no generated page. PM040, PM041,
+PM043 and PM046-PM049 are specified but not yet implemented (no rule, no guard,
+no page). Severities in the table are the pre-6.1.1 targets: `Warn` and
+`Advisory` are retired (shared/rules.md 6.1.1), so an implemented rule is an
+Error and a project turns it off with `[rules.<id>]`.
 
 | Id | Alias | Severity | Condition |
 |---|---|---|---|

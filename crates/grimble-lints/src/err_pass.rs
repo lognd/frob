@@ -1,8 +1,8 @@
 //! The ERR pass: run [`err::scan`] over the walked files and return every verdict as a
 //! [`PathFinding`].
 //!
-//! ERR findings share the PATH finding and report shapes. A certain site is a Warn; a site whose
-//! callee fallibility the scan cannot read is Unresolved (never a guessed Warn). Subjects are the
+//! ERR findings share the PATH finding and report shapes. A certain site is an Error; a site whose
+//! callee fallibility the scan cannot read is Unresolved (never a guessed Error). Subjects are the
 //! files in a language the rule judges.
 
 // frob:ticket 01M4MBJ35HGM0P2MH4B7YMB3EQ

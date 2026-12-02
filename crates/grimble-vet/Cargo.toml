@@ -12,6 +12,7 @@ authors.workspace = true
 workspace = true
 
 [dependencies]
+gob-fs = { version = "0.532.0", path = "../gob-fs" }
 gob-path = { version = "0.532.0", path = "../gob-path" }
 gob-rules = { version = "0.532.0", path = "../gob-rules" }
 grimble-verdict = { version = "0.532.0", path = "../grimble-verdict" }

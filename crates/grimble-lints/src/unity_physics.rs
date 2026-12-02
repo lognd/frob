@@ -6,7 +6,7 @@
 //! it may wait on `WaitForFixedUpdate`) and reports:
 //!
 //! - `AddForce`-style calls and `MovePosition`/`MoveRotation` on a receiver known to be a body;
-//!   a force-style call on a receiver that cannot be resolved is Unknown (Unresolved), never Warn;
+//!   a force-style call on a receiver that cannot be resolved is Unknown (Unresolved), never Error;
 //! - `transform.position`, `transform.rotation`, `Translate` and `Rotate` in a class that has
 //!   Rigidbody evidence and does not make the body kinematic.
 //!

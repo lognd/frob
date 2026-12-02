@@ -3,8 +3,8 @@
 //! [`scan`] reads the Rust functions of one file as units, takes their `frob:` claims from the
 //! comments above them (`unit`), answers the `effects(unit)` capability as a
 //! [`gob_ir::Answer`] ([`effects`]) and reports a claim whose lower bound exceeds its ceiling
-//! (`NEAT010`, Warn) and a dispatcher whose branch condition is more than a guard
-//! (`NEAT031`, Advisory) (`dispatcher`, docs/design/grimble/rule-families.md section 1.2). A claim the
+//! (`NEAT010`) and a dispatcher whose branch condition is more than a guard
+//! (`NEAT031`) (`dispatcher`, docs/design/grimble/rule-families.md section 1.2). A claim the
 //! analysis cannot decide is reported unresolved, never clean.
 //!
 //! Unit discovery runs through the universal model (`gob_symbols::model_of_source_at`): a tree
@@ -87,36 +87,6 @@ impl Rule {
             Self::DispatchSiteOwnsLogic => "NEAT031",
         }
     }
-
-    /// The severity the rule ships with.
-    pub fn default_severity(self) -> Severity {
-        match self {
-            Self::FunctionTooLong
-            | Self::CognitiveComplexity
-            | Self::RawLoop
-            | Self::ParamObjectCandidate
-            | Self::MagicValue
-            | Self::ThinHook
-            | Self::DispatchSiteOwnsLogic => Severity::Advisory,
-            Self::TooManyParams
-            | Self::BooleanFlagParam
-            | Self::NestingTooDeep
-            | Self::SectionComment
-            | Self::EffectCeilingExceeded
-            | Self::EffectsUndeclared
-            | Self::HiddenStateRead
-            | Self::AmbientSourceCall => Severity::Warn,
-        }
-    }
-}
-
-/// The severity a finding carries.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Severity {
-    /// Reported, never gating.
-    Advisory,
-    /// Reported, gating only when configured so.
-    Warn,
 }
 
 /// How an effect claim fared against the unit's calls.
@@ -365,19 +335,6 @@ mod tests {
         assert_eq!(Rule::ThinHook.rule_id(), "NEAT030");
         assert_eq!(Rule::EffectCeilingExceeded.rule_id(), "NEAT010");
         assert_eq!(Rule::DispatchSiteOwnsLogic.rule_id(), "NEAT031");
-    }
-
-    // frob:tests crates/grimble-lints/src/neat/mod.rs::Rule.default_severity
-    #[test]
-    fn contradicted_claims_warn_and_dispatch_is_advisory() {
-        assert_eq!(
-            Rule::EffectCeilingExceeded.default_severity(),
-            Severity::Warn
-        );
-        assert_eq!(
-            Rule::DispatchSiteOwnsLogic.default_severity(),
-            Severity::Advisory
-        );
     }
 
     // frob:tests crates/grimble-lints/src/neat/effects.rs::Atom.word

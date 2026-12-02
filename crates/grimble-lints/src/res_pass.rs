@@ -1,9 +1,9 @@
 //! The RES pass: run [`res::scan`] over the walked files and return every verdict as a
 //! [`PathFinding`].
 //!
-//! RES findings share the PATH finding and report shapes. A certain site is a Warn; a site whose
+//! RES findings share the PATH finding and report shapes. A certain site is an Error; a site whose
 //! handle escapes the scope (returned, stored, passed on) or is discarded is Unresolved, because
-//! the release may live out of sight (never a guessed Warn). Subjects are the files in a language
+//! the release may live out of sight (never a guessed Error). Subjects are the files in a language
 //! the scan reads: TypeScript, TSX, JavaScript and JSX.
 
 // frob:ticket 01M4MGE2XKGBNJEV1AECPBVHQF

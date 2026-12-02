@@ -126,8 +126,18 @@ rules map to the language-level must-use row (NEAT032-037) and to the
 bound clippy `enum_glob_use` under NEAT026; research ids are superseded.
 
 Full table with predicates, knobs and per-language tool coverage in the
-research note section 7. Severity defaults are Warn or Advisory; every
-threshold is a materialized knob under `[neat]`.
+research note section 7. The Warn or Advisory defaults named in the table and
+its "bound tool only, Advisory, off" cells are the pre-6.1.1 targets: every
+NEAT rule is an Error when on and `off` where the table says off (shared/rules.md
+6.1.1); every threshold is a materialized knob under `[neat]`.
+
+Registry status (audit round 25): NEAT001-NEAT013, NEAT030 and NEAT031 are
+implemented in the grimble-lints `neat` module as library scans (`neat::Rule`)
+only. They are not yet `#[rule]` declarations and `grimble check` does not
+call them (see the implementation status below), so they have no generated page
+under docs/reference/rules; pages are generated from rule declarations and
+arrive with the wiring. NEAT019 (command-query-separation) is specified and not
+implemented.
 
 | Id | Rule | Polarity | Needs | Evidence (catalogue C, E_det) | First ten |
 |---|---|---|---|---|---|
@@ -178,8 +188,8 @@ NEAT031 ship first. `neat::scan` reads each function as a unit and takes
 vocabulary (`neat::Options::vocabulary`, matching a call path or its trailing
 segments) with local callees followed transitively: Exact when every callee
 resolved, otherwise Bounds whose `hi` is open. A `lo` outside the ceiling is
-Contradicted and fires NEAT010 at Warn (the older wording "Error" is
-superseded by this table); an open `hi` is Unverified, reported unresolved
+Contradicted and fires NEAT010 (an Error: shared/rules.md 6.1.1 retired Warn
+and Advisory); an open `hi` is Unverified, reported unresolved
 and never clean. NEAT031 treats a function as a dispatcher when it is marked
 or matches on one of its own parameters, and fires on a branch whose
 condition weighs more than `guard_weight` (default 2): calls, plus 2 per
@@ -200,7 +210,8 @@ its entries: the number, flag and list knobs above, `core_paths` (files whose
 unclaimed units count as `frob:core`, applied by `neat::scan_at`) and
 `effects.<path> = atom` vocabulary entries. Not yet done: Python and
 TypeScript, NEAT031 `movable` wording, NEAT003 call-site part, NEAT012
-captured reads, the bound-tool entries and `grimble check` wiring.
+captured reads, the bound-tool entries, `grimble check` wiring and the rule
+declarations that give each NEAT id a reference page.
 
 
 ### 1.4 Decided
