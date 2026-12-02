@@ -19,6 +19,7 @@ mod provides;
 mod python_ffi_atom;
 mod roundtrip;
 mod rules;
+mod selector_depth;
 mod selectors;
 mod small_api;
 mod spec_citations;

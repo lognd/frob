@@ -11,6 +11,7 @@
 use std::collections::BTreeMap;
 
 use gob_walk::Selector;
+use gob_walk::selector::SyntaxError;
 
 use crate::ast::{
     Atom, Attachments, ClaimWhat, Clause, ClauseKind, Direction, Entity, EntityKind, Evidence,
@@ -107,6 +108,10 @@ use crate::span::{Diagnostic, Span};
 
 /// The deepest `namespace` nesting the parser accepts (a bound on recursion, not a language rule).
 pub const MAX_NESTING: usize = 32;
+
+/// The deepest selector nesting (open parentheses plus a run of `!`) the parser hands to the selector
+/// grammar; a deeper selector is a syntax error rather than a recursion the stack cannot hold.
+pub const MAX_SELECTOR_NESTING: usize = 64;
 
 /// The only language major this crate reads (grmb-spec 3.4).
 pub const SUPPORTED_MAJOR: &str = "2";
@@ -548,6 +553,8 @@ impl Parser<'_> {
             return fail(first.span, "expected a selector");
         }
         let mut depth = 0usize;
+        let mut bangs = 0usize;
+        let mut deepest = 0usize;
         let mut last = first.span;
         let mut prev_str = false;
         let mut hidden: Vec<Span> = Vec::new();
@@ -581,6 +588,12 @@ impl Parser<'_> {
                 }
                 _ => {}
             }
+            bangs = if t.tok == Tok::P(Punct::Bang) {
+                bangs + 1
+            } else {
+                0
+            };
+            deepest = deepest.max(depth + bangs);
             prev_str = matches!(t.tok, Tok::Str(_));
             last = t.span;
             self.bump();
@@ -594,7 +607,17 @@ impl Parser<'_> {
         }
         let span = first.span.to(last);
         let text = span.slice(self.src).to_owned();
-        let parsed = Selector::parse_at(&text, span.start);
+        let parsed = if deepest > MAX_SELECTOR_NESTING {
+            Err(vec![SyntaxError {
+                span: gob_walk::selector::Span {
+                    start: span.start,
+                    end: span.end,
+                },
+                message: format!("selectors nest at most {MAX_SELECTOR_NESTING} deep"),
+            }])
+        } else {
+            Selector::parse_at(&text, span.start)
+        };
         if let Err(errs) = &parsed {
             for e in errs {
                 self.diags.push(Diagnostic::new(
