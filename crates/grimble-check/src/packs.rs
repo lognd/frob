@@ -23,6 +23,26 @@ use crate::config::{PacksTable, blake3_tagged};
 /// Directory of repository packs, relative to the repository root.
 pub const PACKS_DIR: &str = "packs";
 
+/// The most bytes a pack file may hold; a pack is hand-written data, so a larger file is refused rather than read.
+pub const MAX_PACK_BYTES: u64 = 4 * 1024 * 1024;
+
+/// Read the pack file at `path`: a regular file (never a symlink, which could point outside the repository) of at most `cap` bytes.
+///
+/// # Errors
+///
+/// An I/O error for a missing, linked, non-regular, oversized or non-UTF-8 file.
+fn read_pack(path: &Path, cap: u64) -> std::io::Result<String> {
+    if std::fs::symlink_metadata(path)?.is_symlink() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "a pack file may not be a symbolic link",
+        ));
+    }
+    gob_fs::read_regular_capped(path, cap)?.ok_or_else(|| {
+        std::io::Error::new(std::io::ErrorKind::NotFound, "the pack file disappeared")
+    })
+}
+
 /// What loading the enabled packs produced.
 #[derive(Debug, Default)]
 pub struct LoadedPacks {
@@ -228,7 +248,7 @@ pub fn load(root: &Path, table: &PacksTable) -> LoadedPacks {
             continue;
         }
         let rel = format!("{PACKS_DIR}/{name}.toml");
-        let bytes = match std::fs::read(root.join(&rel)) {
+        let bytes = match read_pack(&root.join(&rel), MAX_PACK_BYTES) {
             Ok(b) => b,
             Err(err) => {
                 tracing::warn!(%id, path = %rel, %err, "enabled pack file cannot be read");
@@ -238,9 +258,7 @@ pub fn load(root: &Path, table: &PacksTable) -> LoadedPacks {
                 continue;
             }
         };
-        let parsed = std::str::from_utf8(&bytes)
-            .map_err(|e| e.to_string())
-            .and_then(|t| toml::from_str::<PackFile>(t).map_err(|e| e.to_string()));
+        let parsed = toml::from_str::<PackFile>(&bytes).map_err(|e| e.to_string());
         match parsed {
             Ok(file) => {
                 let atoms: BTreeSet<String> = file.atom.iter().map(|a| a.name.clone()).collect();
@@ -265,7 +283,7 @@ pub fn load(root: &Path, table: &PacksTable) -> LoadedPacks {
                     id.clone(),
                     PackPin {
                         version: file.pack.version,
-                        digest: Some(blake3_tagged(&bytes)),
+                        digest: Some(blake3_tagged(bytes.as_bytes())),
                         atoms,
                         arg_kinds,
                         detectors,

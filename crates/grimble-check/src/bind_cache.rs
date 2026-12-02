@@ -221,27 +221,51 @@ impl BindSummary {
     }
 }
 
+/// The most bytes of the lock file folded into the digest; a larger file keys no cache entry at all.
+const MAX_LOCK_BYTES: u64 = 16 * 1024 * 1024;
+
+/// Fold a value no other call shares into `h`, so the key it belongs to never repeats.
+fn fold_unique(h: &mut blake3::Hasher) {
+    static NONCE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    h.update(&std::process::id().to_le_bytes());
+    let n = NONCE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    h.update(&n.to_le_bytes());
+}
+
+/// Fold the lock file at `path` into `h`: its bytes, `absent` when it does not exist, and `unreadable` plus a
+/// per-process nonce when it is a symlink, not a regular file, oversized or unreadable, so such a lock never
+/// serves a cached summary (fail closed) and is never read past the cap.
+fn hash_lock(h: &mut blake3::Hasher, path: &Path, cap: u64) {
+    let linked = std::fs::symlink_metadata(path).is_ok_and(|m| m.is_symlink());
+    let read = if linked {
+        Err(std::io::Error::other("the lock file is a symbolic link"))
+    } else {
+        gob_fs::read_regular_capped(path, cap)
+    };
+    match read {
+        Ok(Some(text)) => {
+            h.update(text.as_bytes());
+        }
+        Ok(None) => {
+            h.update(b"absent");
+        }
+        Err(_) => {
+            h.update(b"unreadable");
+            fold_unique(h);
+        }
+    }
+}
+
 /// Digest of everything binding reads: each walked file, the lock file, the `[grimble]` knobs and the frob ledger directory.
-#[allow(
-    clippy::disallowed_methods,
-    reason = "the lock file is hashed from disk to key the bind cache"
-)]
 pub fn digest(root: &Path, entries: &[FileEntry], table: &GrimbleTable) -> String {
     let mut h = blake3::Hasher::new();
     for e in entries {
         h.update(e.path.as_bytes());
-        h.update(b"\0");
+        h.update(b" ");
         h.update(e.digest.as_bytes());
     }
-    h.update(b"\0lock\0");
-    match std::fs::read(root.join(gob_lock_name())) {
-        Ok(bytes) => {
-            h.update(&bytes);
-        }
-        Err(_) => {
-            h.update(b"absent");
-        }
-    }
+    h.update(b" lock ");
+    hash_lock(&mut h, &root.join(gob_lock_name()), MAX_LOCK_BYTES);
     h.update(
         format!(
             "\0{:?}|{:?}|{}|{}|{}",
@@ -299,6 +323,37 @@ mod tests {
         assert_ne!(a, key_over("d", "e", &[&[&v2]]));
         assert_ne!(a, key_over("d", "e", &[&[&v1, &v2]]));
         assert!(key("d", "e").producer_identity.contains("rules-"));
+    }
+
+    /// The lock digest of the file at `path` under `cap`.
+    fn lock_digest(path: &Path, cap: u64) -> String {
+        let mut h = blake3::Hasher::new();
+        hash_lock(&mut h, path, cap);
+        h.finalize().to_hex().to_string()
+    }
+
+    // frob:tests crates/grimble-check/src/bind_cache.rs::hash_lock
+    /// A lock past the cap, or one that is not a regular file, never yields a repeatable key.
+    #[test]
+    fn an_oversized_or_irregular_lock_never_keys_a_cache_hit() {
+        let dir = tempfile::tempdir().unwrap();
+        let big = dir.path().join("big.lock");
+        std::fs::write(&big, [b'x'; 64]).unwrap();
+        assert_eq!(lock_digest(&big, 64), lock_digest(&big, 64));
+        assert_ne!(lock_digest(&big, 63), lock_digest(&big, 63));
+        assert_ne!(lock_digest(dir.path(), 64), lock_digest(dir.path(), 64));
+    }
+
+    // frob:tests crates/grimble-check/src/bind_cache.rs::hash_lock
+    /// An absent lock keys the same every time, and differently from a present one.
+    #[test]
+    fn an_absent_lock_keys_stably() {
+        let dir = tempfile::tempdir().unwrap();
+        let missing = dir.path().join("none.lock");
+        assert_eq!(lock_digest(&missing, 8), lock_digest(&missing, 8));
+        let present = dir.path().join("a.lock");
+        std::fs::write(&present, "a").unwrap();
+        assert_ne!(lock_digest(&missing, 8), lock_digest(&present, 8));
     }
 
     // frob:tests crates/grimble-check/src/bind_cache.rs::BindSummary.decode

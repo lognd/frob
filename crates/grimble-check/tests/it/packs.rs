@@ -350,3 +350,47 @@ fn a_local_pack_name_cannot_climb_out_of_the_packs_directory() {
         loaded.problems
     );
 }
+
+/// Load the single enabled pack `local/a` of a repository whose `packs/a.toml` is prepared by `setup`.
+fn load_a(setup: impl FnOnce(&Path)) -> grimble_check::packs::LoadedPacks {
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        dir.path(),
+        "grimble.toml",
+        "[packs]\nenabled = [\"local/a\"]\n",
+    );
+    setup(dir.path());
+    let table = grimble_check::config::PacksTable::load(dir.path()).unwrap();
+    grimble_check::packs::load(dir.path(), &table)
+}
+
+// frob:tests crates/grimble-check/src/packs.rs::load
+#[test]
+fn an_oversized_pack_file_is_unavailable_not_read() {
+    let big = "#".repeat(usize::try_from(grimble_check::packs::MAX_PACK_BYTES).unwrap() + 1);
+    let loaded = load_a(|r| write(r, "packs/a.toml", &big));
+    assert!(loaded.pins.is_empty());
+    assert_eq!(loaded.unavailable, vec!["local/a".to_owned()]);
+    assert!(loaded.problems["local/a"].contains("cannot be read"));
+}
+
+// frob:tests crates/grimble-check/src/packs.rs::load
+#[test]
+fn a_pack_file_that_is_a_directory_is_unavailable() {
+    let loaded = load_a(|r| std::fs::create_dir_all(r.join("packs/a.toml")).unwrap());
+    assert!(loaded.pins.is_empty());
+    assert_eq!(loaded.unavailable, vec!["local/a".to_owned()]);
+}
+
+// frob:tests crates/grimble-check/src/packs.rs::load
+#[cfg(unix)]
+#[test]
+fn a_symlinked_pack_file_is_unavailable() {
+    let loaded = load_a(|r| {
+        write(r, "elsewhere.toml", PACK);
+        std::fs::create_dir_all(r.join("packs")).unwrap();
+        std::os::unix::fs::symlink(r.join("elsewhere.toml"), r.join("packs/a.toml")).unwrap();
+    });
+    assert!(loaded.pins.is_empty());
+    assert_eq!(loaded.unavailable, vec!["local/a".to_owned()]);
+}
