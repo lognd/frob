@@ -626,6 +626,7 @@ name = "crunk-fix"
 version = "0.532.0"
 dependencies = [
  "crunk-check",
+ "crunk-spec",
  "gob-fix",
  "gob-rules",
  "gob-text",

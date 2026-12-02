@@ -248,3 +248,47 @@ proptest! {
         prop_assert_eq!(got, format!("{prefix}{new}{suffix}"));
     }
 }
+
+#[test]
+fn a_non_utf8_stylesheet_is_never_edited() {
+    let body: &[u8] = b"a { color: #fff; } /* \xe9 */";
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("a.css"), body).unwrap();
+    let mut files = FileInterner::new();
+    let f = finding(
+        &mut files,
+        "a.css",
+        (11, 15),
+        "var(--c)",
+        Applicability::Machine,
+    );
+    let outcome = apply_findings(dir.path(), &[f], &files, false);
+    assert_eq!(
+        std::fs::read(dir.path().join("a.css")).unwrap(),
+        body,
+        "{outcome:?}"
+    );
+}
+
+#[test]
+fn an_oversized_stylesheet_is_never_read_or_edited() {
+    let cap = usize::try_from(crunk_spec::MAX_DESIGN_FILE_BYTES).unwrap();
+    let mut body = b"a { color: #fff; }".to_vec();
+    body.resize(cap + 1, b' ');
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("a.css"), &body).unwrap();
+    let mut files = FileInterner::new();
+    let f = finding(
+        &mut files,
+        "a.css",
+        (11, 15),
+        "var(--c)",
+        Applicability::Machine,
+    );
+    let outcome = apply_findings(dir.path(), &[f], &files, false);
+    assert_eq!(
+        std::fs::read(dir.path().join("a.css")).unwrap(),
+        body,
+        "{outcome:?}"
+    );
+}

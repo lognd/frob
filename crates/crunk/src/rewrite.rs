@@ -400,12 +400,12 @@ fn rollback_one(done: &Change, write: &impl Fn(&Path, &[u8]) -> io::Result<()>) 
 /// Refuse a write when the file no longer holds the text the plan was built from, so an edit made
 /// between planning and writing (an editor autosave, `crunk serve`) is never overwritten.
 fn check_unchanged(change: &Change) -> io::Result<()> {
-    let now = match std::fs::read(&change.path) {
-        Ok(bytes) => Some(bytes),
+    let now = match crunk_spec::read_design_file(&change.path) {
+        Ok(text) => Some(text),
         Err(e) if e.kind() == io::ErrorKind::NotFound => None,
         Err(e) => return Err(e),
     };
-    if now.as_deref() == change.before.as_ref().map(String::as_bytes) {
+    if now == change.before {
         Ok(())
     } else {
         Err(io::Error::other(
@@ -552,7 +552,7 @@ pub fn generated_changes(generated: &[Rendered]) -> Vec<Change> {
     generated
         .iter()
         .filter_map(|g| {
-            let before = std::fs::read_to_string(&g.path).ok()?;
+            let before = crunk_spec::read_design_file(&g.path).ok()?;
             (before != g.content).then(|| Change {
                 path: g.path.clone(),
                 before: Some(before),
@@ -577,7 +577,7 @@ pub fn reference_changes(
     let mut changes = Vec::new();
     let mut unreadable = Vec::new();
     for (path, lang) in files {
-        let before = match std::fs::read_to_string(path) {
+        let before = match crunk_spec::read_design_file(path) {
             Ok(text) => text,
             Err(e) => {
                 tracing::info!(path = %path.to_string_lossy(), error = %e, "unreadable reference file");
@@ -669,6 +669,17 @@ mod tests {
         assert_eq!(err.restored, 1);
         assert_eq!(std::fs::read_to_string(&a).unwrap(), "old-a");
         assert_eq!(std::fs::read_to_string(&b).unwrap(), "edited-meanwhile");
+    }
+
+    // frob:tests crates/crunk/src/rewrite.rs::reference_changes
+    #[test]
+    fn reference_changes_refuses_a_file_over_the_read_cap() {
+        let dir = tempfile::tempdir().unwrap();
+        let big = dir.path().join("big.ts");
+        let cap = usize::try_from(crunk_spec::MAX_DESIGN_FILE_BYTES).unwrap();
+        std::fs::write(&big, vec![b'a'; cap + 1]).unwrap();
+        let err = reference_changes(&[(big, Lang::Script)], |t, _| (t.to_owned(), 0)).unwrap_err();
+        assert!(err.contains("big.ts"), "{err}");
     }
 
     // frob:tests crates/crunk/src/rewrite.rs::glob_extensions

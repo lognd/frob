@@ -33,11 +33,12 @@ pub struct FixReport {
     pub dry_run: bool,
 }
 
-/// Whether `edit` lands inside a multi-byte character of its (UTF-8) file; an edit past the end
-/// of the file, or in a file that is not UTF-8, is for the planner to judge.
-fn splits_a_character(edit: &Edit, text_of: &HashMap<String, Option<String>>) -> bool {
+/// Whether `edit` may not be applied: its file could not be read (absent, a link, not a regular
+/// file, over the design-file cap, or not UTF-8), or it lands inside a multi-byte character. An
+/// edit past the end of a readable file is for the planner to judge.
+fn refused(edit: &Edit, text_of: &HashMap<String, Option<String>>) -> bool {
     let Some(Some(text)) = text_of.get(&edit.path) else {
-        return false;
+        return true;
     };
     edit.end <= text.len()
         && edit.start <= edit.end
@@ -65,22 +66,19 @@ pub fn apply_findings(
             if text_of.contains_key(&edit.path) {
                 continue;
             }
-            let bytes = std::fs::read(root.join(&edit.path)).ok();
-            if let Some(bytes) = &bytes {
-                snapshot.record(&edit.path, bytes);
+            let text = crunk_spec::read_design_file(&root.join(&edit.path)).ok();
+            if let Some(text) = &text {
+                snapshot.record(&edit.path, text.as_bytes());
             }
-            text_of.insert(
-                edit.path.clone(),
-                bytes.and_then(|b| String::from_utf8(b).ok()),
-            );
+            text_of.insert(edit.path.clone(), text);
         }
     }
     collected.fixes.retain(|fix| {
-        let splits = fix.edits.iter().any(|e| splits_a_character(e, &text_of));
-        if splits {
-            tracing::warn!(rule = %fix.rule, "fix edit splits a UTF-8 character; dropped");
+        let refuse = fix.edits.iter().any(|e| refused(e, &text_of));
+        if refuse {
+            tracing::warn!(rule = %fix.rule, "fix on an unreadable, oversized, non-UTF-8 or character-splitting edit; dropped");
         }
-        !splits
+        !refuse
     });
     let plan = gob_fix::plan(collected.fixes, Tier::A);
     let mode = if dry_run { Mode::DryRun } else { Mode::Write };
