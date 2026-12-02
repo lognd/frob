@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "done"
+reason = "retroactive closeout: audit-18 fixes landed, CI green on a04e05c51e, acceptance evidence bound"
+at = "2026-12-02T05:34:36Z"
+actor = "lognd"
+rev = 1
