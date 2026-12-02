@@ -17,6 +17,9 @@
 
 use std::fmt::{self, Write as _};
 use std::io::{BufRead, Write};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, mpsc};
+use std::time::Duration;
 
 use serde_json::{Map, Value, json};
 use subtle::ConstantTimeEq;
@@ -42,6 +45,12 @@ pub const MAX_LINE_BYTES: usize = 1 << 20;
 pub const MAX_OUTPUT_BYTES: usize = 4 << 20;
 /// JSON-RPC code for an internal error, including a tool that panicked.
 pub const CODE_INTERNAL: i64 = -32603;
+/// How long a tool call may run before [`Server::with_call_timeout`] gives up on it; a launcher
+/// that wants a bound passes this or its own.
+pub const DEFAULT_CALL_TIMEOUT: Duration = Duration::from_secs(300);
+/// Most timed-out tool calls that may still be running at once; past this every call is refused
+/// until one finishes, so a hung tool cannot pile up threads.
+const MAX_ABANDONED_CALLS: usize = 4;
 /// Random bytes in a generated token (rendered as twice as many hex digits).
 const TOKEN_BYTES: usize = 32;
 
@@ -143,7 +152,64 @@ pub struct Server<T: Tools> {
     name: String,
     version: String,
     token: Token,
-    tools: T,
+    tools: Arc<T>,
+    deadline: Option<Deadline>,
+}
+
+/// What a tool call under a deadline came to.
+enum Bounded {
+    /// The tool answered (or failed) in time.
+    Done(Result<Value, String>),
+    /// The tool panicked; the payload is re-raised on the serving thread.
+    Panicked(Box<dyn std::any::Any + Send>),
+    /// The tool did not answer in time; it keeps running detached.
+    TimedOut(Duration),
+    /// Too many earlier timed-out calls are still running.
+    Busy,
+}
+
+/// Runs one tool call on its own thread and waits for it at most the stored time.
+type Runner = Box<dyn Fn(String, Map<String, Value>) -> Bounded + Send + Sync>;
+
+struct Deadline {
+    run: Runner,
+}
+
+/// Run `name` on a fresh thread, waiting at most `limit`; an unfinished call is abandoned because
+/// a thread cannot be cancelled. `running` counts call threads alive, so on entry (calls are
+/// served one at a time) it is exactly the abandoned ones.
+fn run_bounded<T: Tools + Send + Sync + 'static>(
+    tools: &Arc<T>,
+    running: &Arc<AtomicUsize>,
+    limit: Duration,
+    name: String,
+    arguments: Map<String, Value>,
+) -> Bounded {
+    if running.load(Ordering::SeqCst) >= MAX_ABANDONED_CALLS {
+        return Bounded::Busy;
+    }
+    let (tx, rx) = mpsc::channel();
+    running.fetch_add(1, Ordering::SeqCst);
+    let (tools, alive) = (Arc::clone(tools), Arc::clone(running));
+    let spawned = std::thread::Builder::new()
+        .name("gob-serve-call".to_owned())
+        .spawn(move || {
+            let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                tools.call(&name, &arguments)
+            }));
+            // A send fails only when the caller already gave up on this call.
+            tx.send(out).ok();
+            alive.fetch_sub(1, Ordering::SeqCst);
+        });
+    if let Err(e) = spawned {
+        running.fetch_sub(1, Ordering::SeqCst);
+        return Bounded::Done(Err(format!("cannot start the tool call: {e}")));
+    }
+    match rx.recv_timeout(limit) {
+        Ok(Ok(result)) => Bounded::Done(result),
+        Ok(Err(payload)) => Bounded::Panicked(payload),
+        Err(_) => Bounded::TimedOut(limit),
+    }
 }
 
 impl<T: Tools> Server<T> {
@@ -153,7 +219,8 @@ impl<T: Tools> Server<T> {
             name: name.to_owned(),
             version: version.to_owned(),
             token,
-            tools,
+            tools: Arc::new(tools),
+            deadline: None,
         }
     }
 
@@ -227,6 +294,25 @@ impl<T: Tools> Server<T> {
         }
     }
 
+    /// The tool's own result, bounded by the call timeout when one is set.
+    fn run_tool(&self, name: &str, arguments: &Map<String, Value>) -> Result<Value, String> {
+        let Some(deadline) = &self.deadline else {
+            return self.tools.call(name, arguments);
+        };
+        match (deadline.run)(name.to_owned(), arguments.clone()) {
+            Bounded::Done(result) => result,
+            Bounded::Panicked(payload) => std::panic::resume_unwind(payload),
+            Bounded::TimedOut(limit) => {
+                tracing::warn!(tool = name, "mcp: tool call timed out");
+                Err(format!(
+                    "tool `{name}` did not finish within {} s and was abandoned",
+                    limit.as_secs()
+                ))
+            }
+            Bounded::Busy => Err("earlier timed-out tool calls are still running".to_owned()),
+        }
+    }
+
     /// Run one `tools/call`; an unlisted name or non-object arguments are invalid params.
     fn call(&self, params: &Value) -> Result<Value, String> {
         let name = params
@@ -244,12 +330,29 @@ impl<T: Tools> Server<T> {
             Some(_) => return Err("arguments must be an object".to_owned()),
         };
         tracing::info!(tool = name, "mcp tool call");
-        let (text, is_error) = match self.tools.call(name, arguments) {
+        let (text, is_error) = match self.run_tool(name, arguments) {
             Ok(v) => (v.to_string(), false),
             Err(message) => (message, true),
         };
         let text = clip_text(text, MAX_OUTPUT_BYTES);
         Ok(json!({ "content": [{ "type": "text", "text": text }], "isError": is_error }))
+    }
+}
+
+impl<T: Tools + Send + Sync + 'static> Server<T> {
+    /// Bound every `tools/call` to `limit`: a call still running then is reported to the client as
+    /// a tool error and left to finish on a detached thread, so one hung tool cannot wedge the
+    /// session. At most a few such abandoned calls are tolerated before calls are refused.
+    #[must_use]
+    pub fn with_call_timeout(mut self, limit: Duration) -> Self {
+        let tools = Arc::clone(&self.tools);
+        let running = Arc::new(AtomicUsize::new(0));
+        self.deadline = Some(Deadline {
+            run: Box::new(move |name, arguments| {
+                run_bounded(&tools, &running, limit, name, arguments)
+            }),
+        });
+        self
     }
 }
 

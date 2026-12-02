@@ -148,6 +148,7 @@ pub fn server(root: &Path, token: Token) -> Server<GrimbleTools> {
         token,
         GrimbleTools::new(root),
     )
+    .with_call_timeout(gob_serve::DEFAULT_CALL_TIMEOUT)
 }
 
 /// Start a launch: mint the token, tell the client once on `announce`, then serve until EOF.

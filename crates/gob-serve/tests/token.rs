@@ -301,3 +301,51 @@ fn serve_lines_answers_bad_lines_and_keeps_going() {
     let reply: Value = serde_json::from_slice(out.split(|b| *b == b'\n').next().unwrap()).unwrap();
     assert_eq!(reply["error"]["code"], json!(gob_serve::CODE_PARSE));
 }
+
+struct Sleeper;
+
+impl Tools for Sleeper {
+    fn list(&self) -> Vec<ToolSpec> {
+        vec![ToolSpec {
+            name: "sleep".to_owned(),
+            description: "Sleeps.".to_owned(),
+            input_schema: json!({ "type": "object" }),
+        }]
+    }
+
+    fn call(&self, _name: &str, arguments: &Map<String, Value>) -> Result<Value, String> {
+        let ms = arguments.get("ms").and_then(Value::as_u64).unwrap_or(0);
+        std::thread::sleep(std::time::Duration::from_millis(ms));
+        Ok(json!("done"))
+    }
+}
+
+fn sleep_call(server: &Server<Sleeper>, ms: u64) -> Value {
+    let req = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{
+        "name":"sleep","arguments":{"ms":ms},"_meta":{"token":TOKEN}}});
+    server.handle_line(&req.to_string()).expect("reply")
+}
+
+// frob:tests crates/gob-serve/src/lib.rs::Server.with_call_timeout
+#[test]
+fn a_tool_call_past_the_timeout_is_a_tool_error_and_a_quick_one_still_answers() {
+    let server = Server::new("t", "0", Token::from_value(TOKEN).expect("token"), Sleeper)
+        .with_call_timeout(std::time::Duration::from_millis(100));
+    let quick = sleep_call(&server, 0);
+    assert_eq!(quick["result"]["isError"], json!(false));
+    let slow = sleep_call(&server, 5_000);
+    assert_eq!(slow["result"]["isError"], json!(true));
+    let text = slow["result"]["content"][0]["text"].as_str().expect("text");
+    assert!(text.contains("did not finish"), "{text}");
+}
+
+// frob:tests crates/gob-serve/src/lib.rs::Server.with_call_timeout
+#[test]
+fn a_panic_under_a_timeout_is_still_an_internal_error() {
+    let server = Server::new("t", "0", Token::from_value(TOKEN).expect("token"), Boom)
+        .with_call_timeout(std::time::Duration::from_secs(5));
+    let req = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{
+        "name":"boom","_meta":{"token":TOKEN}}});
+    let reply = server.handle_line(&req.to_string()).expect("reply");
+    assert_eq!(reply["error"]["code"], json!(gob_serve::CODE_INTERNAL));
+}
