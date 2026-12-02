@@ -28,9 +28,9 @@ pub type EnabledPack = (UnityGate, UnityPack);
 
 /// The pack and the gate that says where it is on, when the root config enables it.
 pub fn enabled_pack(root: &Path) -> Option<EnabledPack> {
-    let Ok(config) = std::fs::read_to_string(root.join("frob.toml")) else {
-        return None;
-    };
+    let config = gob_fs::read_repo_file_capped(root, "frob.toml", gob_fs::MAX_CONFIG_BYTES)
+        .ok()
+        .flatten()?;
     let gate = match UnityGate::parse("frob.toml", &config) {
         Ok(g) if g.is_enabled() => g,
         Ok(_) => return None,
@@ -466,7 +466,9 @@ pub(crate) fn meta_report(root: &Path, pack: Option<&EnabledPack>) -> Option<Met
     let tracked = tracked_paths(root);
     tracing::debug!(tracked = tracked.len(), "unity .meta scan");
     Some(scan_meta(&tracked, |m| {
-        std::fs::read_to_string(root.join(m)).ok()
+        gob_fs::read_repo_file_capped(root, m, gob_fs::MAX_CONFIG_BYTES)
+            .ok()
+            .flatten()
     }))
 }
 

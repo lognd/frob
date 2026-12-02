@@ -436,13 +436,10 @@ fn tests_target_sources(
 }
 
 /// True when `<root>/frob.toml` has a `[tickets]` table (an unreadable file counts as absent).
-#[allow(
-    clippy::disallowed_methods,
-    reason = "frob.toml is configuration read before any snapshot exists, not a walked file"
-)]
 fn tickets_configured(root: &Path) -> bool {
-    std::fs::read_to_string(root.join("frob.toml"))
+    gob_fs::read_repo_file_capped(root, "frob.toml", gob_fs::MAX_CONFIG_BYTES)
         .ok()
+        .flatten()
         .and_then(|t| t.parse::<toml::Table>().ok())
         .is_some_and(|t| t.get("tickets").is_some_and(toml::Value::is_table))
 }

@@ -35,3 +35,15 @@ pub fn read_manifest_capped(path: &Path, cap: u64) -> io::Result<String> {
     gob_fs::read_regular_capped(path, cap)?
         .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "the manifest disappeared"))
 }
+
+/// [`read_manifest`] of `root/rel`, additionally refusing when any directory between `root` and the
+/// file is a symbolic link: a linked parent would carry the read out of the repository just as a
+/// linked file would.
+///
+/// # Errors
+///
+/// As [`read_manifest`], plus `InvalidInput` for a linked parent directory of the manifest.
+pub fn read_manifest_under(root: &Path, rel: impl AsRef<Path>) -> io::Result<String> {
+    gob_fs::read_repo_file_capped(root, rel, MAX_MANIFEST_BYTES)?
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "the manifest does not exist"))
+}

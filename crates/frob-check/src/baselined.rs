@@ -40,12 +40,10 @@ pub struct Split {
 
 /// Partition `findings` by the baseline file at `root`; no file means everything stays live.
 pub fn split(root: &Path, findings: Vec<Finding>) -> Split {
-    // The baseline is repository config read once per run, not walked rule content.
-    #[allow(clippy::disallowed_methods)]
-    let read = std::fs::read_to_string(root.join(BASELINE_FILE));
+    let read = gob_fs::read_repo_file_capped(root, BASELINE_FILE, gob_fs::MAX_CONFIG_BYTES);
     let text = match read {
-        Ok(text) => text,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+        Ok(Some(text)) => text,
+        Ok(None) => {
             tracing::debug!("no baseline file; nothing is baselined");
             return Split {
                 live: findings,

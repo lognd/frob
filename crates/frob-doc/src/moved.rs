@@ -234,7 +234,7 @@ impl MovedMap {
     /// Read `docs/MOVED.toml` under `root`; absent or malformed means an empty map (the remap and DOC006 report those).
     #[must_use]
     pub fn load(root: &std::path::Path) -> Self {
-        let Ok(text) = std::fs::read_to_string(root.join(MOVED_PATH)) else {
+        let Ok(text) = gob_symbols::read_manifest_under(root, MOVED_PATH) else {
             return Self::default();
         };
         Self::parse(&text).unwrap_or_else(|e| {

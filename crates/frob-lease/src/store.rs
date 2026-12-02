@@ -312,7 +312,9 @@ impl LeaseStore {
                 .path();
             if path.extension().is_some_and(|x| x == "toml") {
                 match read_lease(&path) {
-                    Ok(l) => out.push(l),
+                    Ok(Some(l)) => out.push(l),
+                    // Removed between the listing and the read: nothing to report.
+                    Ok(None) => {}
                     Err(LeaseError::Format { path, message }) => {
                         tracing::warn!(path = %Shown::of(&path), %message, "corrupt lease file skipped");
                         corrupt.push(CorruptLease { path, message });
@@ -552,8 +554,23 @@ impl LeaseStore {
             if path.extension().is_none_or(|x| x != "toml") {
                 continue;
             }
-            let text = fs::read_to_string(&path)
-                .map_err(|e| LeaseError::io(format!("reading {}", Shown::of(&path)), e))?;
+            let text = match gob_fs::read_regular_capped(&path, MAX_LEASE_BYTES) {
+                Ok(Some(text)) => text,
+                // Gone since the listing, or not a small regular text file: skipped like a corrupt one.
+                Ok(None) => continue,
+                Err(e)
+                    if matches!(
+                        e.kind(),
+                        std::io::ErrorKind::InvalidInput | std::io::ErrorKind::InvalidData
+                    ) =>
+                {
+                    tracing::warn!(path = %Shown::of(&path), error = %e, "unreadable waiter file skipped");
+                    continue;
+                }
+                Err(e) => {
+                    return Err(LeaseError::io(format!("reading {}", Shown::of(&path)), e));
+                }
+            };
             match toml::from_str::<Waiter>(&text) {
                 Ok(w) => out.push(w),
                 Err(e) => {
@@ -1110,12 +1127,7 @@ impl LeaseStore {
     }
 
     fn find(&self, ticket: TicketId) -> Result<Option<Lease>, LeaseError> {
-        let path = self.lease_path(ticket);
-        match path.try_exists() {
-            Ok(true) => read_lease(&path).map(Some),
-            Ok(false) => Ok(None),
-            Err(e) => Err(LeaseError::io(format!("probing {}", Shown::of(&path)), e)),
-        }
+        read_lease(&self.lease_path(ticket))
     }
 
     /// Files declared by two or more live leases, most contended first.
@@ -1159,13 +1171,33 @@ fn held_by(lease: &Lease, overlap: &str) -> LeaseError {
     }
 }
 
-fn read_lease(path: &Path) -> Result<Lease, LeaseError> {
-    let text = fs::read_to_string(path)
-        .map_err(|e| LeaseError::io(format!("reading {}", Shown::of(path)), e))?;
-    toml::from_str(&text).map_err(|e| LeaseError::Format {
+/// The most a lease file is read; a bigger one is corrupt, not an allocation.
+const MAX_LEASE_BYTES: u64 = 1024 * 1024;
+
+/// The lease in the file at `path`; `None` when there is no such file (never existed or just removed).
+///
+/// A file that is not a small regular UTF-8 file, or not a lease, is [`LeaseError::Format`].
+fn read_lease(path: &Path) -> Result<Option<Lease>, LeaseError> {
+    let format = |message: String| LeaseError::Format {
         path: path.to_path_buf(),
-        message: e.to_string(),
-    })
+        message,
+    };
+    let text = match gob_fs::read_regular_capped(path, MAX_LEASE_BYTES) {
+        Ok(Some(text)) => text,
+        Ok(None) => return Ok(None),
+        Err(e)
+            if matches!(
+                e.kind(),
+                std::io::ErrorKind::InvalidInput | std::io::ErrorKind::InvalidData
+            ) =>
+        {
+            return Err(format(e.to_string()));
+        }
+        Err(e) => return Err(LeaseError::io(format!("reading {}", Shown::of(path)), e)),
+    };
+    toml::from_str(&text)
+        .map(Some)
+        .map_err(|e| format(e.to_string()))
 }
 
 /// A path normalised for comparing worktrees: canonical when it exists, else as given.

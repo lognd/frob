@@ -123,7 +123,7 @@ impl CrateDeps {
             unity: UnityProjects::new(root),
             node: NodeProjects::new(root),
         };
-        if let Ok(text) = crate::manifest_read::read_manifest(&root.join("Cargo.toml")) {
+        if let Ok(text) = crate::manifest_read::read_manifest_under(root, "Cargo.toml") {
             let mut in_ws = false;
             for raw in text.lines() {
                 let line = raw.trim();
@@ -204,8 +204,11 @@ impl CrateDeps {
             self.direct.insert(krate.to_owned(), deps.clone());
             return deps;
         }
-        let text = crate::manifest_read::read_manifest(&self.root.join(krate).join("Cargo.toml"))
-            .unwrap_or_default();
+        let text = crate::manifest_read::read_manifest_under(
+            &self.root,
+            Path::new(krate).join("Cargo.toml"),
+        )
+        .unwrap_or_default();
         let mut deps = Vec::new();
         for (name, inline) in dependency_entries(&text) {
             let extern_name = name.replace('-', "_");
@@ -241,8 +244,11 @@ impl CrateDeps {
             self.names.insert(krate.to_owned(), name.clone());
             return name;
         }
-        let text = crate::manifest_read::read_manifest(&self.root.join(krate).join("Cargo.toml"))
-            .unwrap_or_default();
+        let text = crate::manifest_read::read_manifest_under(
+            &self.root,
+            Path::new(krate).join("Cargo.toml"),
+        )
+        .unwrap_or_default();
         let name = package_name_of(&text);
         self.names.insert(krate.to_owned(), name.clone());
         name

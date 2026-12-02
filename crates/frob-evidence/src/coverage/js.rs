@@ -76,7 +76,11 @@ fn any_js_test(dir: &Path, in_tests: bool) -> bool {
 
 /// Whether `dir` itself declares `runner`: its name appears in `package.json` or a `<runner>.config.*` file exists.
 fn declares_in(dir: &Path, runner: &str) -> bool {
-    if std::fs::read_to_string(dir.join("package.json")).is_ok_and(|t| t.contains(runner)) {
+    if gob_fs::read_repo_file_capped(dir, "package.json", gob_fs::MAX_CONFIG_BYTES)
+        .ok()
+        .flatten()
+        .is_some_and(|t| t.contains(runner))
+    {
         return true;
     }
     let prefix = format!("{runner}.config.");
@@ -90,9 +94,11 @@ fn declares_in(dir: &Path, runner: &str) -> bool {
 /// The workspace globs the root declares: npm/yarn `workspaces` (array or `{packages}`) and pnpm's `pnpm-workspace.yaml` `packages:` list.
 fn workspace_patterns(root: &Path) -> Vec<String> {
     let mut out = Vec::new();
-    if let Some(value) = std::fs::read_to_string(root.join("package.json"))
-        .ok()
-        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+    if let Some(value) =
+        gob_fs::read_repo_file_capped(root, "package.json", gob_fs::MAX_CONFIG_BYTES)
+            .ok()
+            .flatten()
+            .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
     {
         let list = match &value["workspaces"] {
             serde_json::Value::Object(o) => o.get("packages"),
@@ -102,7 +108,11 @@ fn workspace_patterns(root: &Path) -> Vec<String> {
             out.extend(items.iter().filter_map(|v| v.as_str().map(str::to_owned)));
         }
     }
-    if let Ok(yaml) = std::fs::read_to_string(root.join("pnpm-workspace.yaml")) {
+    if let Some(yaml) =
+        gob_fs::read_repo_file_capped(root, "pnpm-workspace.yaml", gob_fs::MAX_CONFIG_BYTES)
+            .ok()
+            .flatten()
+    {
         let mut in_packages = false;
         for line in yaml.lines() {
             let trimmed = line.trim();

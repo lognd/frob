@@ -2126,9 +2126,11 @@ pub struct UnityEditor {
 /// configured path is not a file, the version file is missing or unreadable, or no Hub root holds that version.
 pub fn find_unity_editor(look: &UnityLookup<'_>) -> Result<UnityEditor> {
     let version_file = look.project.join(UNITY_VERSION_FILE);
-    let version = std::fs::read_to_string(&version_file)
-        .ok()
-        .and_then(|t| parse_unity_version(&t));
+    let version =
+        gob_fs::read_repo_file_capped(look.project, UNITY_VERSION_FILE, gob_fs::MAX_CONFIG_BYTES)
+            .ok()
+            .flatten()
+            .and_then(|t| parse_unity_version(&t));
     if !look.configured.is_empty() {
         let path = look.base.join(look.configured);
         if path.is_file() {
@@ -2299,8 +2301,9 @@ pub fn unity_assembly_name(root: &Path, id: &str) -> String {
     if !id.ends_with(".asmdef") {
         return id.strip_prefix("unity:").unwrap_or(id).to_owned();
     }
-    let named = std::fs::read_to_string(root.join(id))
+    let named = gob_fs::read_repo_file_capped(root, id, gob_fs::MAX_CONFIG_BYTES)
         .ok()
+        .flatten()
         .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
         .and_then(|v| v["name"].as_str().map(str::to_owned));
     named.unwrap_or_else(|| {

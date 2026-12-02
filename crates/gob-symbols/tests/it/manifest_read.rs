@@ -1,6 +1,6 @@
 //! Manifest reads are bounded and refuse links: a hostile repository cannot make them hang, balloon or escape.
 
-use gob_symbols::{CrateDeps, read_manifest, read_manifest_capped};
+use gob_symbols::{CrateDeps, read_manifest, read_manifest_capped, read_manifest_under};
 
 // frob:tests crates/gob-symbols/src/manifest_read.rs::read_manifest
 #[test]
@@ -89,4 +89,28 @@ fn a_root_manifest_within_the_cap_resolves_workspace_members() {
 fn an_oversized_root_manifest_contributes_no_workspace_members() {
     let big = "#".repeat(usize::try_from(gob_symbols::MAX_MANIFEST_BYTES).expect("cap") + 1);
     assert!(!sees_workspace_member(&big));
+}
+
+// frob:tests crates/gob-symbols/src/manifest_read.rs::read_manifest_under
+#[test]
+fn a_manifest_under_plain_directories_reads() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    std::fs::create_dir_all(dir.path().join("a/b")).expect("mkdir");
+    std::fs::write(dir.path().join("a/b/Cargo.toml"), "ok").expect("write");
+    assert_eq!(
+        read_manifest_under(dir.path(), "a/b/Cargo.toml").expect("read"),
+        "ok"
+    );
+}
+
+// frob:tests crates/gob-symbols/src/manifest_read.rs::read_manifest_under
+#[cfg(unix)]
+#[test]
+fn a_manifest_below_a_symlinked_directory_is_refused() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let outside = tempfile::tempdir().expect("tempdir");
+    std::fs::write(outside.path().join("Cargo.toml"), "secret").expect("write");
+    std::os::unix::fs::symlink(outside.path(), dir.path().join("linked")).expect("link");
+    let err = read_manifest_under(dir.path(), "linked/Cargo.toml").expect_err("linked parent");
+    assert_eq!(err.kind(), std::io::ErrorKind::InvalidInput);
 }

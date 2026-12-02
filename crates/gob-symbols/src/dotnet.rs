@@ -643,7 +643,7 @@ impl DotnetProjects {
     /// The project file at repo-relative `path`, parsed once; the error text when it is malformed.
     pub fn load(&mut self, path: &str) -> &Result<Project, String> {
         if !self.loaded.contains_key(path) {
-            let parsed = crate::manifest_read::read_manifest(&self.root.join(path))
+            let parsed = crate::manifest_read::read_manifest_under(&self.root, path)
                 .map_err(|e| DotnetError::Io {
                     path: path.to_owned(),
                     reason: e.to_string(),
@@ -746,7 +746,7 @@ impl DotnetProjects {
                     });
                 }
             } else if has_ext(f, "sln") {
-                let res = crate::manifest_read::read_manifest(&self.root.join(f))
+                let res = crate::manifest_read::read_manifest_under(&self.root, f)
                     .map_err(|e| e.to_string())
                     .and_then(|t| parse_solution(f, &t).map_err(|e| e.to_string()));
                 if let Err(reason) = res {
@@ -768,7 +768,7 @@ impl DotnetProjects {
     ///
     /// [`DotnetError`] when the solution is unreadable or has no header.
     pub fn solution_projects(&self, sln: &str) -> Result<Vec<String>, DotnetError> {
-        let text = crate::manifest_read::read_manifest(&self.root.join(sln)).map_err(|e| {
+        let text = crate::manifest_read::read_manifest_under(&self.root, sln).map_err(|e| {
             DotnetError::Io {
                 path: sln.to_owned(),
                 reason: e.to_string(),

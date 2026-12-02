@@ -60,6 +60,42 @@ pub fn read_regular_capped(path: &Path, cap: u64) -> io::Result<Option<String>> 
     read_capped(path, cap).map(Some)
 }
 
+/// The most a repository configuration or manifest file is read by [`read_repo_file_capped`] callers.
+pub const MAX_CONFIG_BYTES: u64 = 16 * 1024 * 1024;
+
+/// The UTF-8 text of the repository file `root/rel`, or `None` when it does not exist.
+///
+/// Repository files are data their author shapes, so every component of `rel` below `root` must be
+/// a real directory or file: a symbolic link anywhere on the way (the file itself or a parent) is
+/// refused rather than followed out of the repository, and the read is capped like
+/// [`read_regular_capped`].
+///
+/// # Errors
+/// [`io::ErrorKind::InvalidInput`] for a linked component, a non-regular or oversized file, plus
+/// the errors of [`read_regular_capped`].
+pub fn read_repo_file_capped(
+    root: &Path,
+    rel: impl AsRef<Path>,
+    cap: u64,
+) -> io::Result<Option<String>> {
+    let mut at = root.to_path_buf();
+    for part in rel.as_ref().components() {
+        at.push(part);
+        match fs::symlink_metadata(&at) {
+            Ok(meta) if meta.is_symlink() => {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "a symbolic link on the path of a repository file",
+                ));
+            }
+            Ok(_) => {}
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Err(e) => return Err(e),
+        }
+    }
+    read_regular_capped(&at, cap)
+}
+
 /// Whether `path` exists as a regular file no larger than `cap`; `false` when it is absent.
 fn check_regular_within(path: &Path, cap: u64) -> io::Result<bool> {
     let meta = match fs::metadata(path) {
@@ -184,5 +220,37 @@ mod tests {
         );
         fs::write(&f, "0123456789x").unwrap();
         assert!(read_regular_capped(&f, 10).is_err());
+    }
+
+    // frob:tests crates/gob-fs/src/ensure.rs::read_repo_file_capped
+    #[test]
+    fn a_repo_file_reads_when_present_and_is_none_when_any_component_is_absent() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::create_dir_all(dir.path().join("a/b")).unwrap();
+        fs::write(dir.path().join("a/b/f.toml"), "x = 1").unwrap();
+        let read = |rel: &str| read_repo_file_capped(dir.path(), rel, 16).unwrap();
+        assert_eq!(read("a/b/f.toml").as_deref(), Some("x = 1"));
+        assert_eq!(read("a/none/f.toml"), None);
+        assert_eq!(read("a/b/none.toml"), None);
+    }
+
+    // frob:tests crates/gob-fs/src/ensure.rs::read_repo_file_capped
+    #[test]
+    fn a_repo_file_over_the_cap_is_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("f"), "0123456789").unwrap();
+        assert!(read_repo_file_capped(dir.path(), "f", 9).is_err());
+    }
+
+    // frob:tests crates/gob-fs/src/ensure.rs::read_repo_file_capped
+    #[cfg(unix)]
+    #[test]
+    fn a_repo_file_below_a_symlinked_parent_is_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        fs::write(outside.path().join("f"), "secret").unwrap();
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("linked")).unwrap();
+        let err = read_repo_file_capped(dir.path(), "linked/f", 16).unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::InvalidInput);
     }
 }

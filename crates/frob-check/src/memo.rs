@@ -8,6 +8,9 @@ use std::path::{Path, PathBuf};
 
 use gob_check::ToolMemo;
 
+/// The most a stored tool result is read; a bigger file is a miss, not an allocation.
+const MAX_MEMO_BYTES: u64 = 16 * 1024 * 1024;
+
 /// A [`ToolMemo`] backed by one file per key.
 #[derive(Debug, Clone)]
 pub struct FileToolMemo {
@@ -36,13 +39,11 @@ impl FileToolMemo {
     }
 }
 
-#[allow(
-    clippy::disallowed_methods,
-    reason = "tool memo entries are cache files under the state dir, not walked sources"
-)]
 impl ToolMemo for FileToolMemo {
     fn load(&self, key: &str) -> Option<String> {
-        std::fs::read_to_string(self.path(key)?).ok()
+        gob_fs::read_regular_capped(&self.path(key)?, MAX_MEMO_BYTES)
+            .ok()
+            .flatten()
     }
 
     fn store(&self, key: &str, payload: &str) {

@@ -538,7 +538,7 @@ impl NodeProjects {
     /// The package at repo-relative `path`, parsed once; the error text when it is malformed.
     pub fn load_package(&mut self, path: &str) -> &Result<Arc<Package>, String> {
         if !self.packages.contains_key(path) {
-            let parsed = crate::manifest_read::read_manifest(&self.root.join(path))
+            let parsed = crate::manifest_read::read_manifest_under(&self.root, path)
                 .map_err(|e| NodeError::Io {
                     path: path.to_owned(),
                     reason: e.to_string(),
@@ -651,9 +651,10 @@ impl NodeProjects {
             .package(&join_rel(&root, "package.json"))
             .map(|p| p.workspaces.clone())
             .unwrap_or_default();
-        if let Ok(text) =
-            crate::manifest_read::read_manifest(&self.root.join(&root).join("pnpm-workspace.yaml"))
-        {
+        if let Ok(text) = crate::manifest_read::read_manifest_under(
+            &self.root,
+            Path::new(&root).join("pnpm-workspace.yaml"),
+        ) {
             patterns.extend(pnpm_patterns(&text));
         }
         let (negated, positive): (Vec<String>, Vec<String>) =
@@ -758,7 +759,7 @@ impl NodeProjects {
 
     fn build_config(&mut self, path: &str, depth: usize) -> Result<Arc<TsConfig>, String> {
         let dir = dir_of(path).to_owned();
-        let text = crate::manifest_read::read_manifest(&self.root.join(path)).map_err(|e| {
+        let text = crate::manifest_read::read_manifest_under(&self.root, path).map_err(|e| {
             NodeError::Io {
                 path: path.to_owned(),
                 reason: e.to_string(),

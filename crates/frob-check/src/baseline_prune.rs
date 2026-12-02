@@ -58,6 +58,9 @@ pub fn pruned_text(
     Ok(Some((text, report)))
 }
 
+/// The most a baseline file is read when pruned.
+const MAX_BASELINE_BYTES: u64 = 8 * 1024 * 1024;
+
 /// Why [`prune_file`] could not rewrite the baseline file.
 #[derive(Debug, thiserror::Error)]
 pub enum PruneFileError {
@@ -78,7 +81,14 @@ pub enum PruneFileError {
 /// [`PruneFileError`] when the file cannot be read or written, or is not a readable baseline.
 pub fn prune_file(root: &Path, input: &PruneInput) -> Result<Option<PruneReport>, PruneFileError> {
     let path = root.join(BASELINE_FILE);
-    let Some(existing) = gob_fs::read_optional(&path)? else {
+    // The baseline is repository-writable: refuse a link and an oversized file rather than follow or load them.
+    if std::fs::symlink_metadata(&path).is_ok_and(|m| m.file_type().is_symlink()) {
+        return Err(PruneFileError::Io(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "a symbolic link cannot be pruned",
+        )));
+    }
+    let Some(existing) = gob_fs::read_regular_capped(&path, MAX_BASELINE_BYTES)? else {
         tracing::debug!("baseline prune: no baseline file");
         return Ok(None);
     };
