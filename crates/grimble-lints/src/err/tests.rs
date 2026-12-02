@@ -1,0 +1,197 @@
+//! Tests of the `err` scan.
+
+use super::*;
+
+fn kinds(language: Language, text: &str) -> Vec<(Kind, Certainty)> {
+    scan(language, text)
+        .expect("scan")
+        .into_iter()
+        .map(|s| (s.kind, s.certainty))
+        .collect()
+}
+
+const ONE_EMPTY: &[(Kind, Certainty)] = &[(Kind::EmptyHandler, Certainty::Certain)];
+
+// frob:tests crates/grimble-lints/src/err.rs::scan
+#[test]
+fn each_language_flags_an_empty_catch_all_once() {
+    assert_eq!(
+        kinds(Language::Python, "try:\n    f()\nexcept:\n    pass\n"),
+        ONE_EMPTY
+    );
+    assert_eq!(
+        kinds(
+            Language::Python,
+            "try:\n    f()\nexcept Exception as e:\n    ...\n"
+        ),
+        ONE_EMPTY
+    );
+    assert_eq!(
+        kinds(Language::TypeScript, "try { f(); } catch (e) { }\n"),
+        ONE_EMPTY
+    );
+    assert_eq!(
+        kinds(
+            Language::CSharp,
+            "class A { void M() { try { F(); } catch (Exception) { } } }\n"
+        ),
+        ONE_EMPTY
+    );
+    assert_eq!(
+        kinds(
+            Language::CSharp,
+            "class A { void M() { try { F(); } catch { } } }\n"
+        ),
+        ONE_EMPTY
+    );
+    assert_eq!(
+        kinds(
+            Language::Rust,
+            "fn f(r: Result<u8, E>) { match r { Ok(_) => {}, Err(_) => {} } }\n"
+        ),
+        ONE_EMPTY
+    );
+}
+
+#[test]
+fn a_silent_catch_all_with_a_body_is_err003() {
+    let silent = &[(Kind::SilentCatchAll, Certainty::Certain)];
+    assert_eq!(
+        kinds(
+            Language::Python,
+            "try:\n    f()\nexcept Exception:\n    x = 1\n"
+        ),
+        silent
+    );
+    assert_eq!(
+        kinds(Language::TypeScript, "try { f(); } catch (e) { x = 1; }\n"),
+        silent
+    );
+    assert_eq!(
+        kinds(
+            Language::CSharp,
+            "class A { void M() { try { F(); } catch (Exception e) { x = 1; } } }\n"
+        ),
+        silent
+    );
+}
+
+#[test]
+fn handlers_that_log_rethrow_or_catch_a_specific_type_are_clean() {
+    assert!(
+        kinds(
+            Language::Python,
+            "try:\n    f()\nexcept Exception:\n    logger.exception('x')\n"
+        )
+        .is_empty()
+    );
+    assert!(kinds(Language::Python, "try:\n    f()\nexcept:\n    raise\n").is_empty());
+    assert!(
+        kinds(
+            Language::Python,
+            "try:\n    f()\nexcept KeyError:\n    pass\n"
+        )
+        .is_empty()
+    );
+    assert!(
+        kinds(
+            Language::TypeScript,
+            "try { f(); } catch (e) { console.error(e); throw e; }\n"
+        )
+        .is_empty()
+    );
+    assert!(kinds(Language::CSharp, "class A { void M() { try { F(); } catch (IOException) { } catch (Exception e) { throw; } } }\n").is_empty());
+    assert!(kinds(Language::Rust, "fn f(r: Result<u8, E>) { match r { Ok(_) => {}, Err(e) => { tracing::warn!(?e); } } }\n").is_empty());
+}
+
+#[test]
+fn a_discarded_result_is_certain_when_known_and_unknown_otherwise() {
+    let known = "fn save() -> Result<(), E> { Ok(()) }\nfn f() { let _ = save(); }\n";
+    assert_eq!(
+        kinds(Language::Rust, known),
+        [(Kind::DiscardedResult, Certainty::Certain)]
+    );
+}
+
+#[test]
+fn a_discarded_result_is_certain_when_known_and_unknown_otherwise_part_2() {
+    let std = "fn f(tx: Tx) { let _ = tx.send(1); }\n";
+    assert_eq!(
+        kinds(Language::Rust, std),
+        [(Kind::DiscardedResult, Certainty::Certain)]
+    );
+}
+
+#[test]
+fn a_discarded_result_is_certain_when_known_and_unknown_otherwise_part_3() {
+    let unknown = "fn f() { let _ = mystery(); }\n";
+    assert_eq!(
+        kinds(Language::Rust, unknown),
+        [(Kind::DiscardedResult, Certainty::Unknown)]
+    );
+}
+
+#[test]
+fn a_discarded_result_is_certain_when_known_and_unknown_otherwise_part_4() {
+    let plain = "fn count() -> u8 { 1 }\nfn f() { let _ = count(); let _ = value; }\n";
+    assert!(kinds(Language::Rust, plain).is_empty());
+}
+
+// frob:tests crates/grimble-lints/src/err.rs::scan
+#[test]
+fn a_discarded_method_and_macro_call_are_certain() {
+    let certain = [(Kind::DiscardedResult, Certainty::Certain)];
+    let method = "struct S;\nimpl S { fn save(&self) -> Result<(), E> { Ok(()) } }\nfn f(s: S) { let _ = s.save(); }\n";
+    assert_eq!(kinds(Language::Rust, method), certain);
+    let mac = "fn f(w: W) { let _ = writeln!(w, \"x\"); }\n";
+    assert_eq!(kinds(Language::Rust, mac), certain);
+}
+
+// frob:tests crates/grimble-lints/src/err.rs::scan
+#[test]
+fn a_discarded_awaited_call_is_unknown() {
+    let unknown = [(Kind::DiscardedResult, Certainty::Unknown)];
+    let awaited = "async fn f() { let _ = mystery().await; }\n";
+    assert_eq!(kinds(Language::Rust, awaited), unknown);
+}
+
+// frob:tests crates/grimble-lints/src/err.rs::scan
+#[test]
+fn a_qualified_call_is_certain_and_a_propagated_one_is_not_flagged() {
+    let qualified = "fn f() { let _ = std::fs::remove_file(p); }\n";
+    assert_eq!(
+        kinds(Language::Rust, qualified),
+        [(Kind::DiscardedResult, Certainty::Certain)]
+    );
+    let propagated = "fn f() -> Result<(), E> { let _ = mystery()?; Ok(()) }\n";
+    assert!(kinds(Language::Rust, propagated).is_empty());
+}
+
+// frob:tests crates/grimble-lints/src/err.rs::scan
+#[test]
+fn an_empty_if_let_err_is_flagged_and_one_with_an_else_is_not() {
+    assert_eq!(
+        kinds(Language::Rust, "fn f(r: R) { if let Err(_) = r { } }\n"),
+        ONE_EMPTY
+    );
+    assert!(
+        kinds(
+            Language::Rust,
+            "fn f(r: R) { if let Err(_) = r { } else { g(); } }\n"
+        )
+        .is_empty()
+    );
+}
+
+#[test]
+fn an_unsupported_language_has_no_sites() {
+    assert!(kinds(Language::Markdown, "# x\n").is_empty());
+}
+
+// frob:tests crates/grimble-lints/src/err.rs::Kind.rule_id
+#[test]
+fn rule_ids_follow_kinds() {
+    assert_eq!(Kind::EmptyHandler.rule_id(), "ERR001");
+    assert_eq!(Kind::DiscardedResult.rule_id(), "ERR002");
+    assert_eq!(Kind::SilentCatchAll.rule_id(), "ERR003");
+}
