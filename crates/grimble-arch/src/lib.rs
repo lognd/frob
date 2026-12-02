@@ -144,7 +144,12 @@ pub fn analyze(input: &ArchInput<'_>) -> ArchReport {
     let (findings, nodes) = cycle::check(input.graph, input.crates);
     report.subjects.insert(CYCLE, nodes);
     report.findings.extend(findings);
-    if input.graph.records().next().is_none() && input.graph.files().next().is_none() {
+    if nodes == 0
+        && input
+            .graph
+            .files()
+            .all(|(_, info)| info.language.is_empty() || info.language == "grmb")
+    {
         tracing::debug!("no source units in the walk; architecture rules do not apply");
         for id in [
             CYCLE,
