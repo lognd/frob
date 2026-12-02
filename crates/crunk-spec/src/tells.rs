@@ -243,7 +243,7 @@ mod tests {
 
     // frob:tests crates/crunk-spec/src/tells.rs::TellList
     #[test]
-    fn an_unreadable_project_file_is_an_error_not_the_bundled_list() {
+    fn a_directory_where_the_project_file_belongs_is_an_error_not_the_bundled_list() {
         let dir = tempfile::tempdir().unwrap();
         // A directory where the file belongs is not a regular file.
         std::fs::create_dir_all(dir.path().join("tells/SLOP060.toml")).unwrap();
@@ -251,6 +251,11 @@ mod tests {
             TellList::load("SLOP060", dir.path()),
             Err(TellError::Unreadable { .. })
         ));
+    }
+
+    // frob:tests crates/crunk-spec/src/tells.rs::TellList
+    #[test]
+    fn an_oversize_project_file_is_an_error_not_the_bundled_list() {
         let big = tempfile::tempdir().unwrap();
         std::fs::create_dir(big.path().join("tells")).unwrap();
         let cap = usize::try_from(crate::read_file::MAX_DESIGN_FILE_BYTES).unwrap();

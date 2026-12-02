@@ -151,7 +151,7 @@ mod tests {
         (path == "ok.rs").then(|| "fn f() {}\n".to_owned())
     }
 
-    // frob:tests crates/grimble-check/src/sources.rs::Sources::finish
+    // frob:tests crates/grimble-check/src/sources.rs::Sources.finish
     #[test]
     fn an_unreadable_file_is_unresolved_for_every_rule() {
         let entries = [entry("ok.rs"), entry("bad.rs")];
@@ -168,7 +168,7 @@ mod tests {
         );
     }
 
-    // frob:tests crates/grimble-check/src/sources.rs::Sources::finish
+    // frob:tests crates/grimble-check/src/sources.rs::Sources.finish
     #[test]
     fn an_unreadable_file_of_a_language_the_pass_ignores_is_not_reported() {
         let entries = [entry("bad.rs")];
@@ -177,7 +177,7 @@ mod tests {
         assert!(report.findings.is_empty(), "{:?}", report.findings);
     }
 
-    // frob:tests crates/grimble-check/src/sources.rs::Sources::gather
+    // frob:tests crates/grimble-check/src/sources.rs::Sources.gather
     #[test]
     fn gather_keeps_readable_files_and_skips_unknown_languages() {
         let entries = [entry("ok.rs"), entry("notes.unknownext")];

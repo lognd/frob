@@ -311,7 +311,7 @@ action = "retry"
     // frob:tests crates/crunk-spec/src/flow_file.rs::FlowFileError.code
     // frob:tests crates/crunk-spec/src/flow_file.rs::FlowFileError.location
     #[test]
-    fn annotations_parse_and_must_name_declared_nodes() {
+    fn annotations_parse_into_fallible_states_and_decision_branches() {
         let head = "name = \"a\"
 nodes = [\"s:x\", \"s:y\"]
 edges = []
@@ -326,6 +326,17 @@ edges = []
         let f = parse_flow_file(&ok).expect("parses");
         assert_eq!(f.fallible, ["s:x"]);
         assert_eq!(f.decisions["s:y"], ["yes", "no"]);
+    }
+
+    // frob:tests crates/crunk-spec/src/flow_file.rs::parse_flow_file
+    // frob:tests crates/crunk-spec/src/flow_file.rs::FlowFileError.code
+    // frob:tests crates/crunk-spec/src/flow_file.rs::FlowFileError.location
+    #[test]
+    fn annotations_naming_an_undeclared_node_or_a_blank_branch_are_refused() {
+        let head = "name = \"a\"
+nodes = [\"s:x\", \"s:y\"]
+edges = []
+";
         let cases = [
             (
                 format!(
