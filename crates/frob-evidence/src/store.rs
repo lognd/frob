@@ -17,10 +17,8 @@ use crate::record::digest_hex;
 /// Largest blob `fetch` reads; a bigger file is unmeasured, not loaded.
 const MAX_BLOB_BYTES: u64 = 64 * 1024 * 1024;
 
-/// Read a regular file (never a symlink) of at most [`MAX_BLOB_BYTES`]; the cap holds even when
-/// the file grows between the metadata check and the read.
-fn read_capped(path: &Path) -> std::io::Result<Vec<u8>> {
-    use std::io::Read as _;
+/// Refuse anything but a regular file (never a symlink) of at most [`MAX_BLOB_BYTES`].
+fn check_blob_file(path: &Path) -> std::io::Result<()> {
     let meta = std::fs::symlink_metadata(path)?;
     if !meta.is_file() {
         return Err(std::io::Error::other("not a regular file"));
@@ -28,6 +26,14 @@ fn read_capped(path: &Path) -> std::io::Result<Vec<u8>> {
     if meta.len() > MAX_BLOB_BYTES {
         return Err(std::io::Error::other("blob exceeds the read cap"));
     }
+    Ok(())
+}
+
+/// Read the blob at `path` once [`check_blob_file`] accepts it; the cap holds even when the file
+/// grows between the metadata check and the read.
+fn read_capped(path: &Path) -> std::io::Result<Vec<u8>> {
+    use std::io::Read as _;
+    check_blob_file(path)?;
     let mut bytes = Vec::new();
     std::fs::File::open(path)?
         .take(MAX_BLOB_BYTES + 1)
