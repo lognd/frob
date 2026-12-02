@@ -15,7 +15,7 @@ mod print;
 use std::fmt;
 
 pub use glob::{Glob, GlobError, wildcard_match};
-pub use parse::{Span, SyntaxError};
+pub use parse::{MAX_SELECTOR_NESTING, Span, SyntaxError};
 
 use crate::specificity::Specificity;
 

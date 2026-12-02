@@ -301,3 +301,21 @@ proptest! {
         let _ = Selector::parse(&text);
     }
 }
+
+#[test]
+fn nesting_past_the_limit_is_a_syntax_error_not_a_stack_overflow() {
+    let n = MAX_SELECTOR_NESTING;
+    let parens = format!("{}\"a\"{}", "(".repeat(n + 1), ")".repeat(n + 1));
+    let bangs = format!("{}\"a\"", "!".repeat(n + 1));
+    for text in [parens, bangs, format!("{}\"a\"", "!".repeat(100_000))] {
+        let errs = Selector::parse(&text).expect_err("too deep");
+        assert!(errs[0].message.contains("nest at most"), "{errs:?}");
+    }
+}
+
+#[test]
+fn nesting_at_the_limit_still_parses() {
+    let n = MAX_SELECTOR_NESTING;
+    let text = format!("{}\"a\"{}", "(".repeat(n), ")".repeat(n));
+    assert!(Selector::parse(&text).is_ok());
+}

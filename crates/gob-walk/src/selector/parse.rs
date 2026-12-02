@@ -59,14 +59,23 @@ fn unit_is_valid(unit: &str) -> bool {
     }
 }
 
+/// The deepest `(` / `!` nesting a selector may have; deeper text is a syntax error, never a
+/// stack overflow in the recursive-descent parser, printer or evaluator.
+pub const MAX_SELECTOR_NESTING: usize = 64;
+
 struct Parser {
     toks: Vec<Token>,
     pos: usize,
+    depth: usize,
 }
 
 pub(super) fn parse(text: &str, base: usize) -> Result<Node, Vec<SyntaxError>> {
     let toks = lex(text, base).map_err(|e| vec![e])?;
-    let mut p = Parser { toks, pos: 0 };
+    let mut p = Parser {
+        toks,
+        pos: 0,
+        depth: 0,
+    };
     let node = p.or().map_err(|e| vec![e])?;
     let t = p.peek();
     if t.tok != Tok::Eof {
@@ -135,10 +144,24 @@ impl Parser {
         Ok(join(ops, Expr::And))
     }
 
+    /// Runs `f` one nesting level deeper, refusing past [`MAX_SELECTOR_NESTING`].
+    fn nested<T>(&mut self, f: impl FnOnce(&mut Self) -> R<T>) -> R<T> {
+        if self.depth >= MAX_SELECTOR_NESTING {
+            return Err(SyntaxError {
+                span: self.peek().span,
+                message: format!("selectors nest at most {MAX_SELECTOR_NESTING} deep"),
+            });
+        }
+        self.depth += 1;
+        let out = f(self);
+        self.depth -= 1;
+        out
+    }
+
     fn unary(&mut self) -> R<Node> {
         if self.peek().tok == Tok::Bang {
             let bang = self.next();
-            let inner = self.unary()?;
+            let inner = self.nested(Self::unary)?;
             let span = bang.span.to(inner.span);
             return Ok(Node {
                 expr: Expr::Not(Box::new(inner)),
@@ -153,7 +176,7 @@ impl Parser {
         match t.tok {
             Tok::Str(lit) => glob_node(&lit, t.span),
             Tok::LParen => {
-                let inner = self.or()?;
+                let inner = self.nested(Self::or)?;
                 self.expect(&Tok::RParen, "`)`")?;
                 Ok(inner)
             }
