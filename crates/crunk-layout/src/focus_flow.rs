@@ -11,7 +11,7 @@
 
 // frob:ticket 01M5HA924E3PTBVH6J8EBXP7XW
 
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
 use crate::focus::FocusGraph;
 
@@ -57,13 +57,18 @@ impl FocusAtlas {
     /// exactly like the screen, else its `.default` state, else its first scene. Sibling states of
     /// one screen are alternative renders of it, so they reach one another.
     pub fn new(scenes: Vec<AtlasScene>, transitions: &[(String, String)]) -> Self {
+        let mut by_name: HashMap<&str, usize> = HashMap::new();
+        let mut by_screen: HashMap<&str, usize> = HashMap::new();
+        for (i, scene) in scenes.iter().enumerate() {
+            by_name.entry(scene.name.as_str()).or_insert(i);
+            by_screen.entry(screen_key(&scene.name)).or_insert(i);
+        }
         let index_of = |name: &str| {
-            let default = format!("{name}.default");
-            scenes
-                .iter()
-                .position(|s| s.name == name)
-                .or_else(|| scenes.iter().position(|s| s.name == default))
-                .or_else(|| scenes.iter().position(|s| screen_key(&s.name) == name))
+            by_name
+                .get(name)
+                .or_else(|| by_name.get(format!("{name}.default").as_str()))
+                .or_else(|| by_screen.get(name))
+                .copied()
         };
         let mut links: BTreeSet<(usize, usize)> = BTreeSet::new();
         let mut dangling = Vec::new();
@@ -90,20 +95,6 @@ impl FocusAtlas {
             links: links.into_iter().collect(),
             dangling,
         }
-    }
-
-    /// Every move the pad can make between scenes: the flow transitions plus the moves between
-    /// sibling states of one screen (both ways).
-    fn moves(&self) -> Vec<(usize, usize)> {
-        let mut all: BTreeSet<(usize, usize)> = self.links.iter().copied().collect();
-        for a in 0..self.scenes.len() {
-            for b in 0..self.scenes.len() {
-                if a != b && screen_key(&self.scenes[a].name) == screen_key(&self.scenes[b].name) {
-                    all.insert((a, b));
-                }
-            }
-        }
-        all.into_iter().collect()
     }
 
     /// The scenes the flow starts in: every state of a screen that no transition enters. When
@@ -155,26 +146,40 @@ impl FocusAtlas {
             .collect()
     }
 
-    /// Breadth-first reach over scenes from `starts`, along links or (`reverse`) against them.
+    /// Breadth-first reach over scenes from `starts`, along links or (`reverse`) against them,
+    /// plus the moves between sibling states of one screen (both ways). Linear in scenes + links:
+    /// adjacency is built once, and a screen's states are all reached the first time one is.
     fn flood(&self, starts: &[usize], reverse: bool) -> Vec<bool> {
-        Self::reach(self.scenes.len(), &self.moves(), starts, reverse)
-    }
-
-    fn reach(count: usize, moves: &[(usize, usize)], starts: &[usize], reverse: bool) -> Vec<bool> {
+        let count = self.scenes.len();
+        let mut adjacent: Vec<Vec<usize>> = vec![Vec::new(); count];
+        for &(a, b) in &self.links {
+            let (from, to) = if reverse { (b, a) } else { (a, b) };
+            adjacent[from].push(to);
+        }
+        let mut siblings: HashMap<&str, Vec<usize>> = HashMap::new();
+        for (i, scene) in self.scenes.iter().enumerate() {
+            siblings.entry(screen_key(&scene.name)).or_default().push(i);
+        }
         let mut seen = vec![false; count];
+        let mut expanded: HashSet<&str> = HashSet::new();
         let mut queue: VecDeque<usize> = VecDeque::new();
-        for &s in starts {
-            if !seen[s] {
-                seen[s] = true;
-                queue.push_back(s);
+        let visit = |n: usize, seen: &mut Vec<bool>, queue: &mut VecDeque<usize>| {
+            if !seen[n] {
+                seen[n] = true;
+                queue.push_back(n);
             }
+        };
+        for &s in starts {
+            visit(s, &mut seen, &mut queue);
         }
         while let Some(n) = queue.pop_front() {
-            for &(a, b) in moves {
-                let (from, to) = if reverse { (b, a) } else { (a, b) };
-                if from == n && !seen[to] {
-                    seen[to] = true;
-                    queue.push_back(to);
+            for &to in &adjacent[n] {
+                visit(to, &mut seen, &mut queue);
+            }
+            let key = screen_key(&self.scenes[n].name);
+            if expanded.insert(key) {
+                for &to in &siblings[key] {
+                    visit(to, &mut seen, &mut queue);
                 }
             }
         }

@@ -297,6 +297,17 @@ fn a_scene_that_ends_the_flow_is_not_stranded() {
     assert!(atlas.stranded_scenes().is_empty());
 }
 
+// frob:tests FocusAtlas.unreachable_scenes
+#[test]
+fn sibling_states_of_an_entered_screen_are_reached_in_a_large_atlas() {
+    let mut scenes = vec![scene("menu", ONE_BUTTON), scene("cart.default", ONE_BUTTON)];
+    scenes.extend((0..2000).map(|i| scene(&format!("cart.s{i}"), ONE_BUTTON)));
+    let atlas = crunk_layout::FocusAtlas::new(scenes, &[hop("menu", "cart")]);
+    assert_eq!(atlas.links, vec![(0, 1)]);
+    assert!(atlas.unreachable_scenes().is_empty());
+    assert!(atlas.stranded_scenes().is_empty());
+}
+
 // frob:tests FocusAtlas.new
 #[test]
 fn a_transition_to_an_unknown_screen_is_dangling() {
