@@ -193,6 +193,11 @@ mod tests {
         let long = "a".repeat(MAX_LINK_CHARS + 1);
         let text = format!("[x]({long}) [y](ok.md)");
         assert_eq!(link_destinations(&text), vec!["ok.md"]);
+    }
+
+    // frob:tests crates/frob-check/src/filecheck.rs::link_target_digest
+    #[test]
+    fn a_run_of_unclosed_destinations_stays_bounded_and_within_the_cap() {
         let unclosed = "](".repeat(10_000);
         let all = link_destinations(&unclosed);
         assert!(all.len() < 5_000, "{}", all.len());

@@ -595,27 +595,8 @@ pub fn sys008_inapplicable(lock: &gob_lock::LockFile) -> Option<&'static str> {
 // frob:doc docs/design/grimble/binding.md#6-the-drift-and-binding-rules-over-b
 /// Evaluate SYS006, SYS007 and SYS008 over the lock; counts a subject per entry.
 pub fn evaluate(cx: &DriftCx<'_>, out: &mut Output) {
-    // Every lock entry is a SYS008 subject (examined for being gone with a rename candidate).
-    // Whether the rule applies at all was decided before evaluation ([`sys008_inapplicable`]).
-    out.count("SYS008", cx.lock.entries.len());
-    if !cx.lock.flows.is_empty() {
-        out.subjects.entry("SYS006").or_default();
-    }
-    if !cx.lock.entries.is_empty() || !cx.lock.flows.is_empty() {
-        out.subjects.entry("SYS007").or_default();
-    }
-    let stale = cx.lock.reattest();
-    if !stale.is_empty() {
-        for r in &stale {
-            out.count("SYS007", 1);
-            out.fire(
-                "SYS007",
-                Severity::Error,
-                format!("kind scheme: {} {}", r.key, r.why()),
-                &r.key,
-                Some(lock_site()),
-            );
-        }
+    count_subjects(cx, out);
+    if report_stale_reattest(cx, out) {
         return;
     }
     sys007_entries(cx, out);
@@ -628,6 +609,35 @@ pub fn evaluate(cx: &DriftCx<'_>, out: &mut Output) {
         flows = cx.lock.flows.len(),
         "lock rules evaluated"
     );
+}
+
+/// Count the subjects the lock rules examine.
+fn count_subjects(cx: &DriftCx<'_>, out: &mut Output) {
+    // Every lock entry is a SYS008 subject (examined for being gone with a rename candidate).
+    // Whether the rule applies at all was decided before evaluation ([`sys008_inapplicable`]).
+    out.count("SYS008", cx.lock.entries.len());
+    if !cx.lock.flows.is_empty() {
+        out.subjects.entry("SYS006").or_default();
+    }
+    if !cx.lock.entries.is_empty() || !cx.lock.flows.is_empty() {
+        out.subjects.entry("SYS007").or_default();
+    }
+}
+
+/// Fire SYS007 for each entry the kind scheme no longer attests; true when any did.
+fn report_stale_reattest(cx: &DriftCx<'_>, out: &mut Output) -> bool {
+    let stale = cx.lock.reattest();
+    for r in &stale {
+        out.count("SYS007", 1);
+        out.fire(
+            "SYS007",
+            Severity::Error,
+            format!("kind scheme: {} {}", r.key, r.why()),
+            &r.key,
+            Some(lock_site()),
+        );
+    }
+    !stale.is_empty()
 }
 
 /// Check every lock entry for SYS007 and report the unseen remainder of gone identities.

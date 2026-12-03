@@ -708,6 +708,14 @@ mod tests {
 
     /// A repository whose `main` holds `blob` as `a.rs`, with the working file at `dir/a.rs` left to the caller.
     fn repo_with_blob(dir: &std::path::Path, blob: Vec<u8>) -> Repo {
+        init_repo_with_identity(dir);
+        let repo = Repo::discover(dir).expect("discover");
+        commit_blob(&repo, blob);
+        repo
+    }
+
+    /// Initialise a repository at `dir` and give it a committer identity.
+    fn init_repo_with_identity(dir: &std::path::Path) {
         let repo = Repo::init(dir).expect("init");
         let git_dir = repo.git_dir().to_path_buf();
         let cfg = std::fs::read_to_string(git_dir.join("config")).expect("config");
@@ -721,8 +729,10 @@ mod tests {
             ),
         )
         .expect("identity");
-        drop(repo);
-        let repo = Repo::discover(dir).expect("discover");
+    }
+
+    /// Commit `blob` as `a.rs` onto `main`.
+    fn commit_blob(repo: &Repo, blob: Vec<u8>) {
         repo.commit_paths(
             "refs/heads/main",
             &[(RelPath::new("a.rs").expect("path"), Some(blob))],
@@ -730,7 +740,6 @@ mod tests {
             &CommitOptions::default(),
         )
         .expect("root");
-        repo
     }
 
     // frob:tests crates/frob-check/src/scope.rs::surface_changed

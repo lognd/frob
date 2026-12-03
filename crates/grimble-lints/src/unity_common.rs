@@ -285,9 +285,14 @@ mod tests {
 
     // frob:tests crates/grimble-lints/src/unity_common.rs::eval_condition
     #[test]
-    fn a_hostile_run_of_nots_or_parentheses_is_unknown_not_a_stack_overflow() {
+    fn a_hostile_run_of_nots_is_unknown_not_a_stack_overflow() {
         let nots = format!("{}A", "!".repeat(200_000));
         assert_eq!(eval_condition(&nots, &[("A", true)]), Tri::Unknown);
+    }
+
+    // frob:tests crates/grimble-lints/src/unity_common.rs::eval_condition
+    #[test]
+    fn a_hostile_run_of_parentheses_is_unknown_not_a_stack_overflow() {
         let parens = format!("{}A{}", "(".repeat(200_000), ")".repeat(200_000));
         assert_eq!(eval_condition(&parens, &[("A", true)]), Tri::Unknown);
     }

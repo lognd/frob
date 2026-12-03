@@ -485,7 +485,7 @@ fn a_panicking_verb_is_an_internal_error_and_the_session_continues() {
 // frob:ticket 01M8MR0M1XS5S179PFAGZXH0SH
 #[test]
 // frob:tests crates/gob-cli/src/serve.rs::Cli.serve_mcp_bounded
-fn a_call_past_its_limit_is_a_tool_error_and_the_session_continues() {
+fn a_call_past_its_limit_is_a_tool_error() {
     let held = GATE.lock().expect("gate");
     let replies = hang_session(1);
     drop(held);
@@ -496,6 +496,15 @@ fn a_call_past_its_limit_is_a_tool_error_and_the_session_continues() {
             .is_some_and(|t| t.contains("abandoned")),
         "{replies:?}"
     );
+}
+
+// frob:ticket 01M8MR0M1XS5S179PFAGZXH0SH
+#[test]
+// frob:tests crates/gob-cli/src/serve.rs::Cli.serve_mcp_bounded
+fn the_session_continues_after_a_call_past_its_limit() {
+    let held = GATE.lock().expect("gate");
+    let replies = hang_session(1);
+    drop(held);
     assert_eq!(replies[1]["result"], json!({}));
 }
 

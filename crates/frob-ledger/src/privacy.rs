@@ -406,7 +406,8 @@ mod tests {
         let one = format!("{}/p ", home("u"));
         let text = one.repeat(5000);
         let got = replace_home_roots(&text, "~o");
-        assert_eq!(got, "~o/p ".repeat(5000));
+        let root = "~o";
+        assert_eq!(got, format!("{root}/p ").repeat(5000));
         assert_eq!(
             replace_home_roots(&got, "~o"),
             got,
