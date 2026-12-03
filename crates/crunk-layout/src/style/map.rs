@@ -168,6 +168,15 @@ impl<'a> Mapper<'a> {
                     "token aliases nest more than 32 levels deep at `{token}`; flatten the chain"
                 ),
             },
+            VarError::TooLong(token) => StyleError::BadValue {
+                element,
+                line,
+                property,
+                value: String::new(),
+                reason: format!(
+                    "token substitution grows past 1 MiB at `{token}`; shorten the aliases"
+                ),
+            },
             VarError::Malformed(reason) => StyleError::BadValue {
                 element,
                 line,
@@ -975,6 +984,13 @@ impl<'a> Mapper<'a> {
         let cols = rows.first().map_or(0, Vec::len);
         if cols == 0 || rows.iter().any(|r| r.len() != cols) {
             return Err(self.bad(prop, value, "every row needs the same non-zero cell count"));
+        }
+        if rows.len() > MAX_GRID_TRACKS || cols > MAX_GRID_TRACKS {
+            return Err(self.bad(
+                prop,
+                value,
+                format!("a template may name at most {MAX_GRID_TRACKS} rows and columns"),
+            ));
         }
         let mut areas: Vec<GridTemplateArea<String>> = Vec::new();
         let mut slot_of: BTreeMap<&str, usize> = BTreeMap::new();

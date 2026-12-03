@@ -654,3 +654,42 @@ fn a_grid_span_or_line_past_the_track_limit_is_a_bad_value() {
         assert!(matches!(err, StyleError::BadValue { .. }), "{css}");
     }
 }
+
+// frob:tests TokenMap.substitute
+// frob:tests map_declarations
+#[test]
+fn doubling_token_aliases_are_a_bad_value_not_gigabytes_of_text() {
+    let mut t = TokenMap::new();
+    t.insert("--a0", "8px 8px 8px 8px");
+    for i in 1..=30 {
+        t.insert(
+            format!("--a{i}"),
+            format!("var(--a{p}) var(--a{p})", p = i - 1),
+        );
+    }
+    let r = try_map("padding:var(--a30)", &t, ParentCtx::DEFINITE);
+    let Err(StyleError::BadValue { reason, .. }) = r else {
+        panic!("expected a bad value");
+    };
+    assert!(reason.contains("1 MiB"), "{reason}");
+    assert_eq!(t.substitute("var(--a30)"), None);
+    assert_eq!(t.substitute("var(--a3)").map(|s| s.len()), Some(8 * 15 + 7));
+}
+
+// frob:tests map_declarations
+#[test]
+fn a_grid_template_areas_past_the_track_cap_is_a_bad_value() {
+    let wide = format!("\"{}\"", ["a"; 1_001].join(" "));
+    let tall = "\"a\" ".repeat(1_001);
+    for css in [
+        format!("grid-template-areas:{wide}"),
+        format!("grid-template-areas:{tall}"),
+    ] {
+        let r = try_map(&css, &TokenMap::new(), ParentCtx::DEFINITE);
+        assert!(
+            matches!(r, Err(StyleError::BadValue { .. })),
+            "{}",
+            css.len()
+        );
+    }
+}

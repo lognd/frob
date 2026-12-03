@@ -7,6 +7,10 @@ use std::collections::BTreeMap;
 /// How deep token-in-token substitution may nest before it counts as a cycle.
 const MAX_DEPTH: usize = 32;
 
+/// The most bytes one substituted value may reach. Aliases that each repeat the level below
+/// double the text per level, so depth alone does not bound the output.
+const MAX_RESOLVED_BYTES: usize = 1 << 20;
+
 /// The resolved design tokens: custom-property name (with `--`) to its value text.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct TokenMap(BTreeMap<String, String>);
@@ -57,6 +61,8 @@ pub(crate) enum VarError {
     Cycle(String),
     /// Substitution nests past [`MAX_DEPTH`] levels without repeating a token.
     TooDeep(String),
+    /// The substituted text passes [`MAX_RESOLVED_BYTES`].
+    TooLong(String),
     /// The `var(` call is not well formed.
     Malformed(String),
 }
@@ -120,9 +126,15 @@ fn resolve(
             return Err(VarError::Undefined(name.to_owned()));
         };
         out.push_str(&replacement);
+        if out.len() > MAX_RESOLVED_BYTES {
+            return Err(VarError::TooLong(name.to_owned()));
+        }
         rest = &rest[args_start + close + 1..];
     }
     out.push_str(rest);
+    if out.len() > MAX_RESOLVED_BYTES {
+        return Err(VarError::TooLong(text.chars().take(40).collect()));
+    }
     Ok(out)
 }
 

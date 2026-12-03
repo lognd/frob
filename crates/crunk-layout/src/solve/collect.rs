@@ -161,7 +161,7 @@ fn solved_text(
     Ok(Some(SolvedText {
         content: ctx.text.clone(),
         font_size: ctx.style.size_px,
-        lines: m.lines as usize,
+        lines: usize::try_from(m.lines).unwrap_or(usize::MAX),
     }))
 }
 

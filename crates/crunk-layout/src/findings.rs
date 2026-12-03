@@ -146,11 +146,20 @@ fn clip_region(
     region
 }
 
+/// The most sibling pairs [`sibling_overlaps`] examines before it stops.
+pub const MAX_PAIR_CHECKS: usize = 20_000_000;
+
+/// The most overlaps [`sibling_overlaps`] reports before it stops.
+pub const MAX_OVERLAPS: usize = 100_000;
+
 /// Every pair of in-flow siblings (same non-root parent) of `doc` that overlap by more than
 /// [`EPSILON`] in both directions, in document order. Absolutely positioned and fixed nodes are
 /// skipped, and the overlap is measured only where a clipping ancestor leaves it visible.
 ///
-/// Siblings are swept in left-edge order per parent, so a wide flat list is not quadratic.
+/// Siblings are swept in left-edge order per parent, so a wide flat list is not quadratic. A
+/// page of tens of thousands of siblings stacked in one column still pairs up in the sweep, so the
+/// sweep stops after [`MAX_PAIR_CHECKS`] pairs or [`MAX_OVERLAPS`] findings; what it has found by
+/// then is returned.
 // frob:ticket 01M8MRGYTJ0JHBV77Q08FDAC8Q
 pub fn sibling_overlaps(doc: &LayoutSolve) -> Vec<SiblingOverlap<'_>> {
     let by_id = index_by_id(doc);
@@ -161,7 +170,8 @@ pub fn sibling_overlaps(doc: &LayoutSolve) -> Vec<SiblingOverlap<'_>> {
         }
     }
     let mut found: Vec<(usize, usize, f32, f32)> = Vec::new();
-    for (parent, mut members) in groups {
+    let mut checks = 0_usize;
+    'groups: for (parent, mut members) in groups {
         members.sort_by(|&a, &b| rect(&doc.nodes[a]).0.total_cmp(&rect(&doc.nodes[b]).0));
         let clip = by_id.get(parent).and_then(|&p| clip_region(doc, &by_id, p));
         for (k, &ia) in members.iter().enumerate() {
@@ -170,6 +180,10 @@ pub fn sibling_overlaps(doc: &LayoutSolve) -> Vec<SiblingOverlap<'_>> {
                 let (bl, bt, br, bb) = rect(&doc.nodes[ib]);
                 if bl >= ar - EPSILON {
                     break;
+                }
+                checks += 1;
+                if checks > MAX_PAIR_CHECKS || found.len() >= MAX_OVERLAPS {
+                    break 'groups;
                 }
                 let mut left = al.max(bl);
                 let mut top = at.max(bt);

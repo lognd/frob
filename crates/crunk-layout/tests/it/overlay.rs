@@ -111,3 +111,22 @@ fn a_token_chain_past_the_depth_cap_is_a_clear_error() {
         .expect_err("too deep");
     assert!(err.to_string().contains("32 levels"), "{err}");
 }
+
+// frob:tests sibling_overlaps
+#[test]
+fn findings_stop_at_the_overlap_cap_for_a_fully_stacked_list() {
+    let mut html = String::from(r#"<div data-id="r" style="display:flex;width:400px">"#);
+    for i in 0..500 {
+        write!(
+            html,
+            r#"<div data-id="n{i}" style="width:20px;height:20px;flex:none;margin-right:-20px"></div>"#
+        )
+        .unwrap();
+    }
+    html.push_str("</div>");
+    let doc = solve(&html);
+    assert_eq!(
+        sibling_overlaps(&doc).len(),
+        crunk_layout::findings::MAX_OVERLAPS
+    );
+}
