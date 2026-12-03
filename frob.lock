@@ -5369,6 +5369,17 @@ acked_by = "lognd <logan@logandapp.com>"
 acked_at = "2026-11-30T01:58:39.7901529Z"
 
 [[symbol]]
+identity = "crates/grimble-bind/src/caps.rs::cell_tests.sources_are_read_once_per_file"
+symref = "crates/grimble-bind/src/caps.rs::cell_tests.sources_are_read_once_per_file"
+sig = "4f6f1ddedea642d65a1be653d360d34a1fbe40415feb3ce1038c222a2046059e"
+body = "db63fa4ab39948111c50df7f93e60f3c086d5bc663a9a645fe58d908070f8427"
+doc = "c4097f9a36d91ec86947ce02fb91549602e082d215637c56041ed24ef8695871"
+attr = "3f3a4d7857ab0f28131432da10e75ccb4eec6b4ab12e001dd15f5ea25516dda5"
+contract = "c7f882324869886d6b17fd66fc32c94caffedee22b8456bc61dcd6442bb09c1c"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-03T04:06:43.8594444Z"
+
+[[symbol]]
 identity = "crates/grimble-bind/src/drift.rs::evaluate"
 symref = "crates/grimble-bind/src/drift.rs::evaluate"
 sig = "fe2b5ce04d5881a872f2ab71344716d881ed1981209c7a910c89f1277b57b22a"
