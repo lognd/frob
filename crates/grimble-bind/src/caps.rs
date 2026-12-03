@@ -834,6 +834,7 @@ fn prepare_path_uses<'a>(
         .map(|&lang| (lang, vocabularies(lang, cx.packs)))
         .collect();
     let paths: Vec<&'a str> = files.iter().copied().collect();
+    let memo = IncludeMemo::default();
     let out: BTreeMap<&'a str, Vec<gob_symbols::PathUse>> = paths
         .par_iter()
         .filter_map(|&path| {
@@ -846,7 +847,7 @@ fn prepare_path_uses<'a>(
             code.symbols()?;
             let mut found = gob_symbols::path_uses(&code.language, &src);
             if code.language == "rust" {
-                found.extend(included_uses(cx, path, &src, 0));
+                found.extend(included_uses(cx, &memo, path, &src, 0));
             }
             Some((path, found))
         })
@@ -881,6 +882,7 @@ fn scan_resolved(cx: &Cx<'_>, uses: &mut Uses) {
     let mut vocabs: BTreeMap<String, Vec<(&str, BTreeSet<&str>)>> = BTreeMap::new();
     let reaching = module_reaching(cx, &files);
     let mut prepared = prepare_path_uses(cx, &files, &reaching);
+    let mut alls = StarAlls::default();
     let mut modules = Modules::default();
     let mut rust_modules = RustModules::default();
     let mut added = 0usize;
@@ -915,7 +917,7 @@ fn scan_resolved(cx: &Cx<'_>, uses: &mut Uses) {
                 continue;
             }
             let star = (!pu.wildcards.is_empty())
-                .then(|| resolve_star(cx, path, &code.language, vocab, &pu));
+                .then(|| resolve_star(cx, &mut alls, path, &code.language, vocab, &pu));
             // a path may be rewritten by a repository module's own re-exports (Python modules,
             // Rust modules, type aliases and `mod x;` files; ticket 01M64230DV9KGPE0JH2D37NDVN)
             let variants = if star.is_none() && !pu.computed {
@@ -1109,20 +1111,59 @@ fn module_reaching(cx: &Cx<'_>, files: &BTreeSet<&str>) -> BTreeSet<String> {
     out
 }
 
+/// The memoized uses of one include target; `None` when it cannot be read.
+type IncludeUses = Option<std::sync::Arc<Vec<gob_symbols::PathUse>>>;
+
+/// The uses of one `include!` target (with its own nested includes), computed once per
+/// (target, depth) however many sources include it; shared by the parallel file workers.
+#[derive(Default)]
+struct IncludeMemo(std::sync::Mutex<HashMap<(String, usize), IncludeUses>>);
+
+impl IncludeMemo {
+    /// The memoized uses for `key`, built by `make` on first request only.
+    fn get_or(
+        &self,
+        key: (String, usize),
+        make: impl FnOnce() -> Option<Vec<gob_symbols::PathUse>>,
+    ) -> Option<std::sync::Arc<Vec<gob_symbols::PathUse>>> {
+        let lock = || {
+            self.0
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+        };
+        if let Some(hit) = lock().get(&key) {
+            return hit.clone();
+        }
+        let built = make().map(std::sync::Arc::new);
+        lock().entry(key).or_insert(built).clone()
+    }
+}
+
 /// The uses of the files a Rust source pulls in with a literal `include!("file.rs")` (ticket
 /// 01M64230DV9KGPE0JH2D37NDVN), re-attributed to the call site; a target that cannot be read
-/// becomes one computed (Unresolved) use there.
-fn included_uses(cx: &Cx<'_>, file: &str, src: &str, depth: usize) -> Vec<gob_symbols::PathUse> {
+/// becomes one computed (Unresolved) use there. Each target is read and parsed once (`memo`).
+fn included_uses(
+    cx: &Cx<'_>,
+    memo: &IncludeMemo,
+    file: &str,
+    src: &str,
+    depth: usize,
+) -> Vec<gob_symbols::PathUse> {
     const MAX_INCLUDE_DEPTH: usize = 4;
     let dir = file.rsplit_once('/').map_or("", |(d, _)| d);
     let mut out = Vec::new();
     for inc in gob_symbols::rust_includes(src) {
         let target = rust_modules::join_normalized(dir, &inc.target)
             .filter(|t| depth < MAX_INCLUDE_DEPTH && cx.code.file(t).is_some());
-        let body = target
-            .as_deref()
-            .and_then(|t| Some((t, cx.code.file(t)?.source()?)));
-        let Some((target, text)) = body else {
+        let nested = target.as_deref().and_then(|t| {
+            memo.get_or((t.to_owned(), depth), || {
+                let text = cx.code.file(t)?.source()?;
+                let mut nested = gob_symbols::path_uses("rust", &text);
+                nested.extend(included_uses(cx, memo, t, &text, depth + 1));
+                Some(nested)
+            })
+        });
+        let Some(nested) = nested else {
             tracing::debug!(file, line = inc.line, target = %inc.target, "include! target unreadable; unresolved");
             out.push(gob_symbols::PathUse {
                 offset: inc.offset,
@@ -1141,12 +1182,11 @@ fn included_uses(cx: &Cx<'_>, file: &str, src: &str, depth: usize) -> Vec<gob_sy
         tracing::debug!(
             file,
             line = inc.line,
-            target,
+            target = ?target,
             "include! target folded into the call site"
         );
-        let mut nested = gob_symbols::path_uses("rust", &text);
-        nested.extend(included_uses(cx, target, &text, depth + 1));
-        for mut pu in nested {
+        for pu in nested.iter() {
+            let mut pu = pu.clone();
             pu.offset = inc.offset;
             pu.line = inc.line;
             out.push(pu);
@@ -1216,14 +1256,30 @@ fn star_repo_file(cx: &Cx<'_>, importer: &str, module: &str) -> Option<String> {
     None
 }
 
+/// Each wildcard-imported module's `__all__`, read and parsed once however many uses name it.
+#[derive(Default)]
+struct StarAlls(HashMap<String, Option<BTreeSet<String>>>);
+
+impl StarAlls {
+    /// The `__all__` of `file` (`None` when absent or unreadable), loaded by `load` on first request.
+    fn all_with(
+        &mut self,
+        file: &str,
+        load: impl FnOnce() -> Option<BTreeSet<String>>,
+    ) -> Option<&BTreeSet<String>> {
+        self.0.entry(file.to_owned()).or_insert_with(load).as_ref()
+    }
+}
+
 /// What the repository module at `file` exports under `name` to a wildcard importer.
-fn star_export(cx: &Cx<'_>, file: &str, name: &str) -> StarExport {
+fn star_export(cx: &Cx<'_>, alls: &mut StarAlls, file: &str, name: &str) -> StarExport {
     let Some(code) = cx.code.file(file) else {
         return StarExport::Maybe;
     };
-    let listed = code
-        .source()
-        .and_then(|src| gob_symbols::python_all(&src))
+    let listed = alls
+        .all_with(file, || {
+            code.source().and_then(|src| gob_symbols::python_all(&src))
+        })
         .map(|all| all.contains(name));
     let excluded = match listed {
         Some(listed) => !listed,
@@ -1251,6 +1307,7 @@ fn star_export(cx: &Cx<'_>, file: &str, name: &str) -> StarExport {
 /// the written path is reported, uncertain, never dropped silently.
 fn resolve_star<'a>(
     cx: &Cx<'_>,
+    alls: &mut StarAlls,
     importer: &str,
     lang: &str,
     vocab: &'a [(&'a str, BTreeSet<&'a str>)],
@@ -1267,7 +1324,7 @@ fn resolve_star<'a>(
     let mut known: Vec<&str> = Vec::new();
     for m in &pu.wildcards {
         if let Some(file) = star_repo_file(cx, importer, m) {
-            match star_export(cx, &file, head) {
+            match star_export(cx, alls, &file, head) {
                 StarExport::Excluded => {
                     tracing::debug!(module = %m, name = head, "wildcard module does not export the name");
                 }
@@ -5124,5 +5181,62 @@ mod relevance_tests {
             let py = format!("import os\n{call}\n");
             assert_eq!(os_open_of(&py), OpenMode::Unknown, "{call}");
         }
+    }
+}
+
+#[cfg(test)]
+mod memo_tests {
+    use super::*;
+
+    // frob:tests crates/grimble-bind/src/caps.rs::StarAlls.all_with
+    /// A module's `__all__` is loaded once however many names are asked of it.
+    #[test]
+    fn star_all_loads_once_per_module() {
+        let mut alls = StarAlls::default();
+        let mut loads = 0usize;
+        for _ in 0..5 {
+            let all = alls.all_with("m.py", || {
+                loads += 1;
+                Some(BTreeSet::from(["a".to_owned()]))
+            });
+            assert!(all.is_some_and(|a| a.contains("a")));
+        }
+        assert_eq!(loads, 1);
+    }
+
+    /// A module without a readable `__all__` is remembered as such, not re-read.
+    #[test]
+    fn star_all_remembers_an_absent_list() {
+        let mut alls = StarAlls::default();
+        let mut loads = 0usize;
+        for _ in 0..3 {
+            let all = alls.all_with("m.py", || {
+                loads += 1;
+                None
+            });
+            assert!(all.is_none());
+        }
+        assert_eq!(loads, 1);
+    }
+
+    // frob:tests crates/grimble-bind/src/caps.rs::IncludeMemo.get_or
+    /// An include target is built once per (target, depth) and shared afterwards.
+    #[test]
+    fn include_memo_builds_each_target_once() {
+        let memo = IncludeMemo::default();
+        let mut builds = 0usize;
+        for _ in 0..4 {
+            let got = memo.get_or(("gen.rs".to_owned(), 0), || {
+                builds += 1;
+                Some(Vec::new())
+            });
+            assert!(got.is_some_and(|v| v.is_empty()));
+        }
+        let other = memo.get_or(("gen.rs".to_owned(), 1), || {
+            builds += 1;
+            None
+        });
+        assert!(other.is_none());
+        assert_eq!(builds, 2);
     }
 }
