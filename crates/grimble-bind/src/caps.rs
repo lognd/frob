@@ -4409,19 +4409,15 @@ mod cell_tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::create_dir_all(dir.path().join("src")).unwrap();
         // frob:accept LOG001 because="test fixture writes a temp source file, not log output"
-        std::fs::write(dir.path().join("src/a.py"), "x = 1
-").unwrap();
+        std::fs::write(dir.path().join("src/a.py"), "x = 1\n").unwrap();
         let walked = gob_walk::walk(dir.path(), &gob_walk::WalkConfig::default()).unwrap();
         let code = crate::code::Code::build(dir.path(), &walked.files);
         let file = code.file("src/a.py").expect("indexed");
         let mut sources = Sources::default();
-        assert_eq!(sources.of(file), Some("x = 1
-"));
+        assert_eq!(sources.of(file), Some("x = 1\n"));
         // frob:accept LOG001 because="test fixture rewrites a temp source file, not log output"
-        std::fs::write(dir.path().join("src/a.py"), "x = 2
-").unwrap();
-        assert_eq!(sources.of(file), Some("x = 1
-"));
+        std::fs::write(dir.path().join("src/a.py"), "x = 2\n").unwrap();
+        assert_eq!(sources.of(file), Some("x = 1\n"));
     }
 
     // frob:ticket 01M6H40PZZE3V5ZA9DD3T6JNG5
