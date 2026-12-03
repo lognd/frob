@@ -98,6 +98,10 @@ struct Tables<'a> {
     arm_retries: Vec<ArmRetry>,
     /// Include edges `(includer, included)` between scenario full names (AMB004).
     includes: Vec<(String, String)>,
+    /// `includes` indexed by included scenario: who includes it (built once by `index_includes`).
+    included_by: HashMap<String, Vec<String>>,
+    /// `includes` indexed by includer: what it includes (built once by `index_includes`).
+    includes_of: HashMap<String, Vec<String>>,
     /// Every goal block with its record, for the coverage rules (PLAN014, PLAN018).
     goal_blocks: Vec<(Rec, &'a crate::plan::GoalBlock)>,
     /// Every actor with its record and the node it sits in, if it names one (SYS015).
@@ -409,6 +413,34 @@ impl<'a> Tables<'a> {
                 self.realizations.push((rec.clone(), r.kind.clone()));
             }
         }
+    }
+}
+
+impl Tables<'_> {
+    /// Builds the include indexes once, so a walk over includes never rescans every edge.
+    fn index_includes(&mut self) {
+        self.included_by.clear();
+        self.includes_of.clear();
+        for (from, to) in &self.includes {
+            self.included_by
+                .entry(to.clone())
+                .or_default()
+                .push(from.clone());
+            self.includes_of
+                .entry(from.clone())
+                .or_default()
+                .push(to.clone());
+        }
+    }
+
+    /// The scenarios that directly include `key`.
+    fn includers(&self, key: &str) -> &[String] {
+        self.included_by.get(key).map_or(&[], Vec::as_slice)
+    }
+
+    /// The scenarios `key` directly includes.
+    fn included(&self, key: &str) -> &[String] {
+        self.includes_of.get(key).map_or(&[], Vec::as_slice)
     }
 }
 
@@ -1240,6 +1272,7 @@ fn analyze_plan(
             ))
         })
         .collect();
+    t.index_includes();
     ambient_checks(&mut t, idx);
     plan_rules(&mut t, &uses, degraded);
     plan016(&mut t, &uses);
@@ -1311,8 +1344,20 @@ fn visit_scenario<'c>(sc: &'c Scenario, f: &mut dyn FnMut(&'c Chain, Option<&'c 
 }
 
 /// True when goal paths `a` and `b` are equal or one is a dotted ancestor of the other.
-fn related(a: &str, b: &str) -> bool {
-    a == b || a.starts_with(&format!("{b}.")) || b.starts_with(&format!("{a}."))
+/// True when some name in `realized` equals `a`, sits under it, or encloses it (dotted paths).
+fn related_any(a: &str, realized: &BTreeSet<String>) -> bool {
+    use std::ops::Bound;
+    if realized.contains(a) {
+        return true;
+    }
+    let under = format!("{a}.");
+    let below = realized
+        .range::<str, _>((Bound::Included(under.as_str()), Bound::Unbounded))
+        .next()
+        .is_some_and(|r| r.starts_with(&under));
+    below
+        || a.match_indices('.')
+            .any(|(i, _)| realized.contains(&a[..i]))
 }
 
 /// PLAN012..PLAN027: coverage of goals, steps and impls, `sorry` holes and `non_goal`s.
@@ -1351,12 +1396,13 @@ fn plan_rules(t: &mut Tables<'_>, uses: &HashMap<String, BTreeSet<String>>, degr
         }
     }
     if !degraded {
+        let implemented: BTreeSet<&String> = t
+            .impls
+            .iter()
+            .filter_map(|(r, i)| find(&t.steps, &r.ctx, &i.step).map(|(k, _)| k))
+            .collect();
         for (key, st) in &t.steps {
-            let impl_hit = t
-                .impls
-                .iter()
-                .any(|(r, i)| find(&t.steps, &r.ctx, &i.step).is_some_and(|(k, _)| k == key));
-            if !reached.contains(key) && !impl_hit {
+            if !reached.contains(key) && !implemented.contains(key) {
                 let msg = format!("step `{key}` is reached by no scenario and has no impl");
                 out.push(("PLAN014", st.rec.clone(), st.span, msg));
             }
@@ -1387,8 +1433,8 @@ fn scenario_holes(t: &Tables<'_>, key: &str, sr: &ScRec<'_>, out: &mut Vec<AmbFi
             let mut tainted: BTreeSet<String> = BTreeSet::new();
             let mut todo = vec![key.to_owned()];
             while let Some(cur) = todo.pop() {
-                for (from, to) in &t.includes {
-                    if *to == cur && tainted.insert(from.clone()) {
+                for from in t.includers(&cur) {
+                    if tainted.insert(from.clone()) {
                         todo.push(from.clone());
                     }
                 }
@@ -1447,7 +1493,7 @@ fn goal_shape(
                 .iter()
                 .map(|v| join(&rec_ctx(rec), &v.name.text))
                 .collect();
-            let hit = alts.iter().any(|a| realized.iter().any(|r| related(a, r)));
+            let hit = alts.iter().any(|a| related_any(a, realized));
             if !hit && !degraded && !o.variants.is_empty() {
                 let msg = format!(
                     "no scenario realizes any alternative of the `one_of` under `{}`",
@@ -1544,20 +1590,26 @@ fn policy_chain(p: &crate::plan::Policy) -> Vec<&crate::plan::Policy> {
 type AmbFinding = (&'static str, Rec, Span, String);
 
 /// Adds to `out` every step run by scenario or step `key`, expanding includes (PLAN016).
+///
+/// `seen` holds the keys already expanded, so a shared include is walked once however many
+/// scenarios reach it; pass the same set across calls that fill the same `out`.
 fn steps_run(
     t: &Tables<'_>,
     uses: &HashMap<String, BTreeSet<String>>,
     key: &str,
+    seen: &mut BTreeSet<String>,
     out: &mut BTreeSet<String>,
 ) {
-    if t.steps.contains_key(key) {
-        out.insert(key.to_owned());
-    } else if t.scenarios.contains_key(key) {
-        out.extend(uses.get(key).into_iter().flatten().cloned());
-        for (from, to) in &t.includes {
-            if from == key {
-                steps_run(t, uses, to, out);
-            }
+    let mut todo = vec![key.to_owned()];
+    while let Some(cur) = todo.pop() {
+        if !seen.insert(cur.clone()) {
+            continue;
+        }
+        if t.steps.contains_key(&cur) {
+            out.insert(cur);
+        } else if t.scenarios.contains_key(&cur) {
+            out.extend(uses.get(&cur).into_iter().flatten().cloned());
+            todo.extend(t.included(&cur).iter().cloned());
         }
     }
 }
@@ -1568,12 +1620,7 @@ fn include_closure(t: &Tables<'_>, roots: Vec<String>) -> BTreeSet<String> {
     let mut todo = roots;
     while let Some(cur) = todo.pop() {
         if seen.insert(cur.clone()) {
-            todo.extend(
-                t.includes
-                    .iter()
-                    .filter(|(f, _)| *f == cur)
-                    .map(|(_, to)| to.clone()),
-            );
+            todo.extend(t.included(&cur).iter().cloned());
         }
     }
     seen
@@ -1605,8 +1652,9 @@ fn plan016(t: &mut Tables<'_>, uses: &HashMap<String, BTreeSet<String>>) {
             continue;
         };
         let mut run = BTreeSet::new();
+        let mut seen = BTreeSet::new();
         for k in keys {
-            steps_run(t, uses, k, &mut run);
+            steps_run(t, uses, k, &mut seen, &mut run);
         }
         let bad = hazardous(t, &run, false);
         if !bad.is_empty() {
@@ -1619,19 +1667,19 @@ fn plan016(t: &mut Tables<'_>, uses: &HashMap<String, BTreeSet<String>>) {
         }
     }
     let mut ambient: Vec<(Rec, &crate::plan::Policy, Vec<String>)> = Vec::new();
+    let mut plain_by_system: HashMap<String, Vec<String>> = HashMap::new();
+    for (k, sr) in &t.scenarios {
+        if override_of(t, k).is_none()
+            && let Some(sys) = system_of(t, &sr.rec)
+        {
+            plain_by_system.entry(sys).or_default().push(k.clone());
+        }
+    }
     for (srec, sys) in t.system_decls.values() {
         let Some(a) = ambient_of(&sys.clauses) else {
             continue;
         };
-        let roots: Vec<String> = t
-            .scenarios
-            .iter()
-            .filter(|(k, sr)| {
-                system_of(t, &sr.rec).as_deref() == Some(srec.full.as_str())
-                    && override_of(t, k).is_none()
-            })
-            .map(|(k, _)| k.clone())
-            .collect();
+        let roots = plain_by_system.remove(&srec.full).unwrap_or_default();
         ambient.push((srec.clone(), &a.policy, roots));
     }
     for (k, sr) in &t.scenarios {
@@ -1640,14 +1688,19 @@ fn plan016(t: &mut Tables<'_>, uses: &HashMap<String, BTreeSet<String>>) {
         }
     }
     for (rec, policy, roots) in ambient {
-        for p in policy_chain(policy)
+        let retries: Vec<&crate::plan::Policy> = policy_chain(policy)
             .into_iter()
             .filter(|p| p.action.text == "retry")
-        {
-            let mut run = BTreeSet::new();
-            for sc in include_closure(t, roots.clone()) {
-                steps_run(t, uses, &sc, &mut run);
-            }
+            .collect();
+        if retries.is_empty() {
+            continue;
+        }
+        let mut run = BTreeSet::new();
+        let mut seen = BTreeSet::new();
+        for sc in include_closure(t, roots) {
+            steps_run(t, uses, &sc, &mut seen, &mut run);
+        }
+        for p in retries {
             let bad = hazardous(t, &run, true);
             if !bad.is_empty() {
                 let msg = format!(
@@ -1991,8 +2044,8 @@ fn applying_policies<'a>(t: &Tables<'a>, rec: &Rec) -> Vec<&'a crate::plan::Poli
     let mut seen: BTreeSet<String> = BTreeSet::from([rec.full.clone()]);
     let mut todo = vec![rec.full.clone()];
     while let Some(cur) = todo.pop() {
-        for (from, to) in &t.includes {
-            if *to == cur && seen.insert(from.clone()) {
+        for from in t.includers(&cur) {
+            if seen.insert(from.clone()) {
                 out.extend(override_of(t, from));
                 todo.push(from.clone());
             }
@@ -2469,5 +2522,56 @@ mod tests {
     #[test]
     fn marker_not_extending_prefix_by_name_alone_is_rejected() {
         assert_eq!(marker_target(&set(&["web"]), &m("web_app"), "web"), None);
+    }
+
+    fn chain_tables(n: usize) -> Tables<'static> {
+        let mut t = Tables::default();
+        for i in 0..n {
+            t.includes.push((format!("s{i}"), format!("s{}", i + 1)));
+        }
+        t.index_includes();
+        t
+    }
+
+    // frob:tests include_closure
+    #[test]
+    fn include_closure_of_a_long_chain_reaches_every_scenario() {
+        let t = chain_tables(5000);
+        assert_eq!(include_closure(&t, vec!["s0".to_owned()]).len(), 5001);
+    }
+
+    // frob:tests include_closure
+    #[test]
+    fn include_closure_terminates_on_an_include_cycle() {
+        let mut t = chain_tables(3);
+        t.includes.push(("s3".to_owned(), "s0".to_owned()));
+        t.index_includes();
+        assert_eq!(include_closure(&t, vec!["s1".to_owned()]).len(), 4);
+    }
+
+    // frob:tests Tables.includers
+    #[test]
+    fn includers_lists_the_direct_includers_only() {
+        let t = chain_tables(3);
+        assert_eq!(t.includers("s2"), ["s1".to_owned()]);
+        assert!(t.includers("s0").is_empty());
+    }
+
+    // frob:tests related_any
+    #[test]
+    fn a_name_relates_to_itself_its_descendants_and_its_ancestors() {
+        let realized = set(&["sys.goal.v1"]);
+        assert!(related_any("sys.goal.v1", &realized));
+        assert!(related_any("sys.goal", &realized));
+        assert!(related_any("sys.goal.v1.deep", &realized));
+    }
+
+    // frob:tests related_any
+    #[test]
+    fn a_name_sharing_only_a_textual_prefix_is_unrelated() {
+        let realized = set(&["sys.goal.v1"]);
+        assert!(!related_any("sys.goal.v", &realized));
+        assert!(!related_any("sys.goa", &realized));
+        assert!(!related_any("other", &realized));
     }
 }
