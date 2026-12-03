@@ -16,7 +16,7 @@
 // frob:ticket 01M4D955ZSR7MHM6TXXD49JJ4V
 // frob:ticket 01M6VRR46TR8D8C4TG0GYNK2NK
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use gob_languages::{Language, ParseLimits, ParseResult, parse};
 use gob_text::TextRange;
@@ -192,6 +192,9 @@ fn bound_name(node: Node<'_>, src: &str) -> Option<String> {
     }
 }
 
+/// Declared type text per receiver name, filled on first use while one class is scanned.
+type TypeMemo = HashMap<String, Option<String>>;
+
 /// Per-class facts the acquire filter needs.
 struct ClassFacts {
     methods: HashSet<String>,
@@ -278,12 +281,22 @@ pub(crate) fn declared_type(class: Node<'_>, name: &str, src: &str) -> Option<St
 }
 
 /// How sure the acquire is: a typed receiver is certain, a name hint is Unknown, else not an acquire.
-fn gate(pair: &Pair, receiver: &str, class: Node<'_>, src: &str) -> Option<Certainty> {
+///
+/// Looking a declared type up walks the whole class, so `declared` remembers each name's answer: one walk per distinct receiver name, not per acquire.
+fn gate(
+    pair: &Pair,
+    receiver: &str,
+    (class, declared): (Node<'_>, &mut TypeMemo),
+    src: &str,
+) -> Option<Certainty> {
     let Some(hint) = pair.type_hint else {
         return Some(Certainty::Certain);
     };
     let last = last_segment(receiver);
-    if declared_type(class, last, src).is_some_and(|t| t.contains(hint)) {
+    let ty = declared
+        .entry(last.to_owned())
+        .or_insert_with(|| declared_type(class, last, src));
+    if ty.as_deref().is_some_and(|t| t.contains(hint)) {
         return Some(Certainty::Certain);
     }
     let lower = last.to_lowercase();
@@ -315,7 +328,11 @@ fn event_acquire<'t>(n: Node<'t>, facts: &ClassFacts, src: &str) -> Option<Acqui
     })
 }
 
-fn call_acquire<'t>(n: Node<'t>, class: Node<'t>, src: &str) -> Option<Acquire<'t>> {
+fn call_acquire<'t>(
+    n: Node<'t>,
+    class_types: (Node<'t>, &mut TypeMemo),
+    src: &str,
+) -> Option<Acquire<'t>> {
     if n.kind() != "invocation_expression" {
         return None;
     }
@@ -326,7 +343,7 @@ fn call_acquire<'t>(n: Node<'t>, class: Node<'t>, src: &str) -> Option<Acquire<'
         }
         Start::Event => false,
     })?;
-    let certainty = gate(pair, &call.receiver, class, src)?;
+    let certainty = gate(pair, &call.receiver, class_types, src)?;
     Some(Acquire {
         pair,
         node: n,
@@ -341,14 +358,17 @@ fn call_acquire<'t>(n: Node<'t>, class: Node<'t>, src: &str) -> Option<Acquire<'
 /// Acquires in the body of one setup root, skipping nested functions.
 fn acquires_in<'t>(
     body: Node<'t>,
-    class: Node<'t>,
+    class_types: (Node<'t>, &mut TypeMemo),
     facts: &ClassFacts,
     src: &str,
 ) -> Vec<Acquire<'t>> {
     let mut out = Vec::new();
+    let (class, declared) = class_types;
     let mut stack = vec![body];
     while let Some(n) = stack.pop() {
-        if let Some(a) = event_acquire(n, facts, src).or_else(|| call_acquire(n, class, src)) {
+        if let Some(a) =
+            event_acquire(n, facts, src).or_else(|| call_acquire(n, (class, &mut *declared), src))
+        {
             out.push(a);
         }
         stack.extend(
@@ -375,6 +395,7 @@ fn scan_class(class: Node<'_>, src: &str, spans: &[(usize, usize)], out: &mut Ve
     let partial = is_partial(class, src);
     let methods = unity_model::gated(methods_of(body, src), spans);
     let facts = class_facts(body, src);
+    let mut declared = TypeMemo::new();
     let rels = releases(&methods, src);
     let teardown = methods
         .iter()
@@ -388,7 +409,7 @@ fn scan_class(class: Node<'_>, src: &str, spans: &[(usize, usize)], out: &mut Ve
         let Some(mbody) = m.child_by_field_name("body") else {
             continue;
         };
-        for a in acquires_in(mbody, class, &facts, src) {
+        for a in acquires_in(mbody, (class, &mut declared), &facts, src) {
             if let Some((mut certainty, reason)) = judge(&a, &rels, teardown.is_some(), src) {
                 // The release may sit in another part of a partial class, which this file cannot see.
                 if partial {

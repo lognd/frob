@@ -17,7 +17,8 @@ fn grant(node: &str, atom: &str, files: &[&str], reason: bool) -> GrantFacts {
         files: files
             .iter()
             .map(|f| (*f).to_owned())
-            .collect::<BTreeSet<_>>(),
+            .collect::<BTreeSet<_>>()
+            .into(),
         has_reason: reason,
         file: "a.grmb".into(),
         until: None,

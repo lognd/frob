@@ -209,7 +209,10 @@ impl TrainCloser<'_> {
                     return Ok(());
                 }
                 tracing::warn!(attempt, "base moved during the fast-forward");
-            } else if retrying && self.fold_ledger_move(run, base_oid)? {
+            } else if retrying
+                && started.elapsed() < budget
+                && self.fold_ledger_move(run, base_oid)?
+            {
                 continue;
             } else if !retrying {
                 return Err(stale(self.base, None));
@@ -381,7 +384,12 @@ impl TrainCloser<'_> {
                     let one = self.items(&[m], &defaults, candidate_hex)?;
                     match self.ledger.close_batch(&one) {
                         Ok(applied) => {
-                            let a = &applied[0];
+                            let a = applied.first().ok_or_else(|| {
+                                LandError::Config(format!(
+                                    "closing {} returned no result for the one item sent",
+                                    m.id
+                                ))
+                            })?;
                             self.landed(run, m, a.already)?;
                             commit = commit.or(a.commit);
                         }
@@ -790,6 +798,34 @@ mod tests {
                 == Some(f.repo.rev_parse(&cand).expect("cand")),
             "the original candidate is in the base after the fold, tip {tip}"
         );
+    }
+
+    // frob:ticket 01M4Z1N93S11HX3DGGKBJF5WGP
+    // frob:tests crates/frob-land/src/train_close.rs::TrainCloser.close_run
+    #[test]
+    fn a_spent_budget_stops_the_ledger_fold_loop() {
+        let f = Fix::new();
+        let id = f.ticket("t", TicketType::Docs);
+        let cand = f.candidate();
+        let mut run = f.run(&cand, &[id]);
+        let root = f.root.clone();
+        let mut opts = LandOptions {
+            wait_secs: 5,
+            ..LandOptions::default()
+        };
+        opts.retry.budget = Some(Duration::ZERO);
+        opts.retry.before_attempt = Some(Arc::new(move |attempt| {
+            if attempt == 1 {
+                open_ledger(&root)
+                    .new_ticket(NewTicket::new("racer", TicketType::Docs))
+                    .expect("racing ledger write");
+            }
+        }));
+        let err = f
+            .closer(&opts)
+            .close_run(&mut run, &f.members(&[id]))
+            .expect_err("stale");
+        assert_eq!(refusal_code(err), CODE_STALE);
     }
 
     // frob:ticket 01M4Z1N93S11HX3DGGKBJF5WGP

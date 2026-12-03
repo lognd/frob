@@ -674,19 +674,35 @@ impl<'a> Driver<'a> {
         if matches!(phase, Phase::Advanced | Phase::Closing) {
             let queue = self.site.store.queue()?;
             let mut loaded: Vec<Chosen> = Vec::new();
+            let mut skipped: Vec<String> = Vec::new();
             for m in run
                 .members
                 .iter()
                 .filter(|m| m.status == MemberStatus::Green)
             {
-                if let Some(Ok(c)) = queue
+                match queue
                     .iter()
                     .find(|e| e.id == m.id)
                     .map(|e| self.load(e))
                     .transpose()?
                 {
-                    loaded.push(c);
+                    Some(Ok(c)) => loaded.push(c),
+                    Some(Err(unfit)) => {
+                        let why = match unfit {
+                            Unfit::Closed => "already closed".to_owned(),
+                            Unfit::Evict(reason) => reason,
+                        };
+                        tracing::warn!(ticket = %m.id, why, "pending train member could not be reloaded");
+                        skipped.push(format!("{}: {why}", m.id));
+                    }
+                    None => {
+                        tracing::warn!(ticket = %m.id, "pending train member is no longer queued");
+                        skipped.push(format!("{}: no longer queued", m.id));
+                    }
                 }
+            }
+            if let Some(e) = unloadable_error(&run.id, &skipped) {
+                return Err(e);
             }
             let refs: Vec<&Chosen> = loaded.iter().collect();
             let mut report = RoundReport {
@@ -883,6 +899,18 @@ fn member_of(c: &Chosen) -> CandidateMember {
         scope: c.scope.clone(),
         oid: c.entry.head_oid.clone(),
     }
+}
+
+/// The refusal for pending members recovery could not reload, naming how many; `None` when every one loaded.
+fn unloadable_error(run_id: &str, skipped: &[String]) -> Option<LandError> {
+    if skipped.is_empty() {
+        return None;
+    }
+    Some(LandError::Config(format!(
+        "run {run_id} has {} pending member(s) that could not be reloaded: {}",
+        skipped.len(),
+        skipped.join("; ")
+    )))
 }
 
 /// The refusal for a member whose close failed after the base advanced.
@@ -1312,5 +1340,26 @@ fn result_to_outcome(
             format!("the land train dropped {handle}: {reason}"),
             "fix the cause and run `frob land --train` again",
         )),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:tests crates/frob-land/src/train.rs::unloadable_error
+    #[test]
+    fn no_skipped_members_is_no_error() {
+        assert!(unloadable_error("r1", &[]).is_none());
+    }
+
+    // frob:tests crates/frob-land/src/train.rs::unloadable_error
+    #[test]
+    fn skipped_members_are_counted_in_the_error() {
+        let skipped = vec!["a: gone".to_owned(), "b: closed".to_owned()];
+        let e = unloadable_error("r1", &skipped).expect("error");
+        let text = e.to_string();
+        assert!(text.contains("2 pending member(s)"), "{text}");
+        assert!(text.contains("a: gone; b: closed"), "{text}");
     }
 }

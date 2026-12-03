@@ -42,6 +42,27 @@ impl LengthKind {
     }
 }
 
+/// True when `text` is one function call: its opening parenthesis closes at the very last character, so `calc(1px) calc(2px)` is two values, not one.
+fn is_one_call(text: &str) -> bool {
+    let mut depth = 0_usize;
+    for (at, b) in text.bytes().enumerate() {
+        match b {
+            b'(' => depth += 1,
+            b')' => {
+                let Some(left) = depth.checked_sub(1) else {
+                    return false;
+                };
+                depth = left;
+                if depth == 0 {
+                    return at + 1 == text.len();
+                }
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
 /// A parsed CSS length: the `raw` text, an optional px value, and its kind.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Length {
@@ -82,6 +103,7 @@ impl Length {
             && lowered.starts_with("calc(")
             && lowered.ends_with(')')
             && !lowered.contains('\n')
+            && is_one_call(&lowered)
         {
             return Ok(make(None, LengthKind::Calc));
         }
@@ -96,7 +118,13 @@ impl Length {
                 Err(LengthError::UnitlessNonzero(candidate.to_owned()))
             }
             "px" => Ok(make(Some(value), LengthKind::Px)),
-            "rem" => Ok(make(Some(value * root_font_size), LengthKind::Rem)),
+            "rem" if (value * root_font_size).is_finite() => {
+                Ok(make(Some(value * root_font_size), LengthKind::Rem))
+            }
+            "rem" => {
+                tracing::debug!(raw = text, "length parse reject: rem overflows a double");
+                Err(LengthError::Unrecognized(candidate.to_owned()))
+            }
             "%" => Ok(make(None, LengthKind::Percent)),
             u if OTHER_UNITS.contains(&u) => Ok(make(None, LengthKind::Other)),
             u if u.bytes().all(|b| b.is_ascii_alphabetic()) => {
@@ -111,5 +139,26 @@ impl Length {
                 Err(LengthError::Unrecognized(candidate.to_owned()))
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:tests crates/crunk-values/src/length.rs::Length.parse
+    #[test]
+    fn two_calc_calls_are_not_one_calc_length() {
+        assert!(Length::parse("calc(1px) calc(2px)", 16.0).is_err());
+        let nested = Length::parse("calc(1px + (2px * 3))", 16.0).expect("one call");
+        assert_eq!(nested.kind, LengthKind::Calc);
+    }
+
+    // frob:tests crates/crunk-values/src/length.rs::Length.parse
+    #[test]
+    fn a_rem_length_that_overflows_a_double_is_refused() {
+        let huge = format!("{}rem", "9".repeat(308));
+        assert!(Length::parse(&huge, 16.0).is_err());
+        assert_eq!(Length::parse("2rem", 16.0).expect("ok").px, Some(32.0));
     }
 }

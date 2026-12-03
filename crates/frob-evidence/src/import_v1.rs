@@ -1017,16 +1017,58 @@ fn check_merge(to: &Path, rendered: &[Rendered]) -> Result<(), ImportError> {
     }
 }
 
+/// Create the directory `dir` under an already-vetted parent, refusing a symlink or a non-directory in its place.
+///
+/// The import writes into a ledger directory other people may share: a symlinked
+/// component would redirect the writes outside the target, so it is refused
+/// rather than followed.
+fn ensure_plain_dir(dir: &Path) -> Result<(), ImportError> {
+    match std::fs::symlink_metadata(dir) {
+        Ok(meta) if meta.file_type().is_dir() => Ok(()),
+        Ok(meta) => {
+            let what = if meta.file_type().is_symlink() {
+                "a symlink"
+            } else {
+                "not a directory"
+            };
+            Err(ImportError::Io {
+                path: gob_path::Shown::with_home(dir, None).to_string(),
+                message: format!("{what}; refusing to write through it"),
+            })
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            std::fs::create_dir(dir).map_err(|e| io_err(dir, &e))
+        }
+        Err(e) => Err(io_err(dir, &e)),
+    }
+}
+
+/// Write `text` to the file `path`, refusing to follow a symlink already there.
+fn write_plain_file(path: &Path, text: &str) -> Result<(), ImportError> {
+    match std::fs::symlink_metadata(path) {
+        Ok(meta) if meta.file_type().is_symlink() => {
+            return Err(ImportError::Io {
+                path: gob_path::Shown::with_home(path, None).to_string(),
+                message: "a symlink; refusing to write through it".to_owned(),
+            });
+        }
+        Ok(_) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(io_err(path, &e)),
+    }
+    std::fs::write(path, text).map_err(|e| io_err(path, &e))
+}
+
 fn write_tree(to: &Path, tickets: &[Rendered]) -> Result<(), ImportError> {
+    std::fs::create_dir_all(to).map_err(|e| io_err(to, &e))?;
     for t in tickets {
         let dir = to.join(t.id.to_string());
         let events = dir.join("events");
-        std::fs::create_dir_all(&events).map_err(|e| io_err(&events, &e))?;
-        let md = dir.join("ticket.md");
-        std::fs::write(&md, &t.ticket_md).map_err(|e| io_err(&md, &e))?;
+        ensure_plain_dir(&dir)?;
+        ensure_plain_dir(&events)?;
+        write_plain_file(&dir.join("ticket.md"), &t.ticket_md)?;
         for (id, text) in &t.events {
-            let path = events.join(format!("{id}.toml"));
-            std::fs::write(&path, text).map_err(|e| io_err(&path, &e))?;
+            write_plain_file(&events.join(format!("{id}.toml")), text)?;
         }
     }
     tracing::info!(tickets = tickets.len(), to = ?to, "v2 tree written");
@@ -1359,4 +1401,106 @@ fn counts_text(counts: &BTreeMap<String, usize>) -> String {
         .map(|(k, v)| format!("{k} {v}"))
         .collect::<Vec<_>>()
         .join(", ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// One rendered ticket with one event, ids minted from fixed seconds.
+    fn rendered() -> Rendered {
+        let id = TicketId::from_ulid(mint(1_700_000_000, 1).expect("ticket ulid"));
+        let event = EventId::from_ulid(mint(1_700_000_001, 1).expect("event ulid"));
+        Rendered {
+            v1_id: "T-1".to_owned(),
+            id,
+            ticket_md: "ticket text
+"
+            .to_owned(),
+            events: vec![(
+                event,
+                "event text
+"
+                .to_owned(),
+            )],
+        }
+    }
+
+    // frob:tests crates/frob-evidence/src/import_v1.rs::write_tree
+    #[test]
+    fn a_plain_target_receives_the_ticket_and_its_events() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let to = tmp.path().join("ledger");
+        let r = rendered();
+        write_tree(&to, std::slice::from_ref(&r)).expect("write");
+        let dir = to.join(r.id.to_string());
+        assert_eq!(
+            std::fs::read_to_string(dir.join("ticket.md")).expect("ticket"),
+            "ticket text
+"
+        );
+        let event = dir.join("events").join(format!("{}.toml", r.events[0].0));
+        assert_eq!(
+            std::fs::read_to_string(event).expect("event"),
+            "event text
+"
+        );
+    }
+
+    // frob:tests crates/frob-evidence/src/import_v1.rs::ensure_plain_dir
+    #[test]
+    fn a_file_in_place_of_a_directory_is_refused() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let path = tmp.path().join("events");
+        std::fs::write(&path, "x").expect("file");
+        let err = ensure_plain_dir(&path).expect_err("a file is not a directory");
+        assert!(err.to_string().contains("not a directory"), "{err}");
+    }
+
+    #[cfg(unix)]
+    // frob:tests crates/frob-evidence/src/import_v1.rs::write_tree
+    #[test]
+    fn a_symlinked_ticket_directory_is_not_written_through() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let to = tmp.path().join("ledger");
+        let outside = tmp.path().join("outside");
+        std::fs::create_dir_all(&to).expect("to");
+        std::fs::create_dir_all(&outside).expect("outside");
+        let r = rendered();
+        std::os::unix::fs::symlink(&outside, to.join(r.id.to_string())).expect("symlink");
+        let err = write_tree(&to, std::slice::from_ref(&r)).expect_err("symlink refused");
+        assert!(err.to_string().contains("a symlink"), "{err}");
+        assert_eq!(
+            std::fs::read_dir(&outside).expect("outside").count(),
+            0,
+            "nothing landed outside the target"
+        );
+    }
+
+    #[cfg(unix)]
+    // frob:tests crates/frob-evidence/src/import_v1.rs::write_plain_file
+    #[test]
+    fn a_symlinked_event_file_is_not_written_through() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let victim = tmp.path().join("victim.txt");
+        std::fs::write(
+            &victim, "keep
+",
+        )
+        .expect("victim");
+        let link = tmp.path().join("ticket.md");
+        std::os::unix::fs::symlink(&victim, &link).expect("symlink");
+        let err = write_plain_file(
+            &link,
+            "overwritten
+",
+        )
+        .expect_err("symlink refused");
+        assert!(err.to_string().contains("a symlink"), "{err}");
+        assert_eq!(
+            std::fs::read_to_string(&victim).expect("read"),
+            "keep
+"
+        );
+    }
 }

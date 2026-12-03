@@ -175,3 +175,13 @@ fn unity_release_found_through_a_helper_chain_and_many_methods() {
     );
     assert!(sites(&body).is_empty());
 }
+
+// frob:tests crates/grimble-lints/src/unity.rs::scan
+#[test]
+fn unity_every_typed_acquire_on_one_receiver_is_reported_with_one_verdict() {
+    let calls = "jump.Enable(); ".repeat(200);
+    let body = format!("InputAction jump; void OnEnable() {{ {calls} }} void OnDisable() {{}}");
+    let found = reasons(&body);
+    assert_eq!(found.len(), 200);
+    assert!(found.iter().all(|r| r.1 == Certainty::Certain));
+}

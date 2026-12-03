@@ -1986,6 +1986,9 @@ fn leave_worktree(wt_path: &Path, primary: &Path) {
 /// Suffix of a worktree directory renamed aside and waiting for its background deletion.
 const REMOVING_SUFFIX: &str = ".removing";
 
+/// File written inside a worktree just before it is renamed aside: only directories carrying it are swept, so an unrelated `*.removing` sibling is never deleted.
+const REMOVING_MARKER: &str = ".frob-removing";
+
 /// Sweep earlier `.removing` leftovers, then rename `wt_path` aside in one step and delete it on a background thread.
 ///
 /// Deleting a worktree with a large build directory took 4-9 s of the land
@@ -2002,6 +2005,10 @@ fn detach_worktree(wt_path: &Path) -> bool {
     let mut aside_name = name.to_os_string();
     aside_name.push(REMOVING_SUFFIX);
     let aside = parent.join(aside_name);
+    if let Err(e) = std::fs::write(wt_path.join(REMOVING_MARKER), b"frob land\n") {
+        tracing::warn!(error = %e, "worktree not marked for removal; removing it through git");
+        return false;
+    }
     if let Err(e) = std::fs::rename(wt_path, &aside) {
         tracing::warn!(error = %e, "worktree not renamed aside; removing it through git");
         return false;
@@ -2011,7 +2018,7 @@ fn detach_worktree(wt_path: &Path) -> bool {
     true
 }
 
-/// Delete every `*.removing` directory directly under `parent`; failures are logged.
+/// Delete every `*.removing` directory directly under `parent` that carries this tool's marker; failures are logged.
 fn sweep_removing(parent: &Path) {
     let Ok(entries) = std::fs::read_dir(parent) else {
         return;
@@ -2023,7 +2030,12 @@ fn sweep_removing(parent: &Path) {
         {
             continue;
         }
-        remove_aside(&e.path());
+        let dir = e.path();
+        if !dir.join(REMOVING_MARKER).is_file() {
+            tracing::debug!(dir = %Shown::of(&dir), "leaving a .removing directory this tool did not mark");
+            continue;
+        }
+        remove_aside(&dir);
     }
 }
 
@@ -2344,6 +2356,7 @@ mod tests {
         std::fs::create_dir_all(wt.join("src")).expect("mkdir");
         let stale = tmp.path().join(format!("old{REMOVING_SUFFIX}"));
         std::fs::create_dir_all(&stale).expect("stale");
+        std::fs::write(stale.join(REMOVING_MARKER), "").expect("marker");
         assert!(detach_worktree(&wt));
         assert!(!wt.exists(), "the worktree path is free immediately");
         assert!(
@@ -2352,6 +2365,25 @@ mod tests {
         );
         sweep_removing(tmp.path());
         assert!(!tmp.path().join(format!("wt{REMOVING_SUFFIX}")).exists());
+    }
+
+    // frob:ticket 01M4D6NFCDSW5E4FD9X8J3BE8W
+    // frob:tests crates/frob-land/src/land.rs::sweep_removing
+    #[test]
+    fn the_sweep_spares_a_removing_directory_without_the_marker() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let foreign = tmp.path().join(format!("mine{REMOVING_SUFFIX}"));
+        std::fs::create_dir_all(&foreign).expect("foreign");
+        std::fs::write(foreign.join("keep.txt"), "x").expect("file");
+        let ours = tmp.path().join(format!("ours{REMOVING_SUFFIX}"));
+        std::fs::create_dir_all(&ours).expect("ours");
+        std::fs::write(ours.join(REMOVING_MARKER), "").expect("marker");
+        sweep_removing(tmp.path());
+        assert!(
+            foreign.join("keep.txt").exists(),
+            "the foreign directory survives"
+        );
+        assert!(!ours.exists(), "the marked directory is deleted");
     }
 
     // frob:ticket 01M4HNYRZA7ASMMR6388BJN9BQ

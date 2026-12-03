@@ -18,6 +18,7 @@
 // frob:ticket 01M5XNNJTK08K3CB98MCT14W34
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use gob_walk::{Selector, WalkResult, select_breadth};
 use grimble_model::ast::EntityKind;
@@ -38,8 +39,8 @@ pub struct GrantFacts {
     pub at: Option<String>,
     /// The `owns` selector texts of the grant's node: the scope of a grant without `at`.
     pub owns: Vec<String>,
-    /// The files the grant covers in the evaluated walk.
-    pub files: BTreeSet<String>,
+    /// The files the grant covers in the evaluated walk; grants with the same `at` (or none) share one set.
+    pub files: Arc<BTreeSet<String>>,
     /// True when the grant states a `because=` or `ticket=` reason.
     pub has_reason: bool,
     /// The .grmb file the grant is written in.
@@ -100,21 +101,21 @@ pub fn facts(model: &Model, walk: &WalkResult) -> Vec<GrantFacts> {
             .clauses_of(Role::Owns)
             .filter_map(|c| c.selector.as_ref())
             .collect();
-        let owned = files_of(&owns, walk);
+        let owned = Arc::new(files_of(&owns, walk));
         let owns_text: Vec<String> = e
             .clauses_of(Role::Owns)
             .filter_map(|c| c.selector_text.as_ref())
             .map(|t| t.trim().to_owned())
             .collect();
-        let mut by_at: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
+        let mut by_at: BTreeMap<&str, Arc<BTreeSet<String>>> = BTreeMap::new();
         for g in &e.grants {
             let files = match (&g.at, g.at_text.as_deref()) {
                 (Some(sel), Some(text)) => by_at
                     .entry(text)
-                    .or_insert_with(|| files_of(&[sel], walk))
+                    .or_insert_with(|| Arc::new(files_of(&[sel], walk)))
                     .clone(),
-                (Some(sel), None) => files_of(&[sel], walk),
-                (None, _) => owned.clone(),
+                (Some(sel), None) => Arc::new(files_of(&[sel], walk)),
+                (None, _) => Arc::clone(&owned),
             };
             out.push(GrantFacts {
                 node: e.anchor.clone(),

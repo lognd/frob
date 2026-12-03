@@ -74,8 +74,32 @@ pub(crate) fn all_regenerable(globs: &Regenerable, paths: &[String]) -> Result<b
 // frob:ticket 01M50C2K3H0STZWFR5P29BWY8G
 ///
 /// The merge is aborted and a refusal returned when a lockfile has no offline
-/// resolver or the resolver fails.
+/// resolver or the resolver fails; any other error (a spawn failure, a bad
+/// glob) aborts the merge too, so a failed resolve never leaves one in progress.
 pub(crate) fn resolve(
+    wt: &Repo,
+    wt_path: &Path,
+    base: &str,
+    globs: &Regenerable,
+    paths: &[String],
+) -> Result<String, LandError> {
+    let out = resolve_steps(wt, wt_path, base, globs, paths);
+    if out.is_err() {
+        abort_merge(wt, wt_path);
+    }
+    out
+}
+
+/// Abort the merge in progress at `wt_path`; the outcome is logged, never raised, so the original error stays the one reported.
+fn abort_merge(wt: &Repo, wt_path: &Path) {
+    match git(wt, wt_path, &["merge", "--abort"]) {
+        Ok(run) => tracing::warn!(aborted = run.ok(), "lockfile conflict unresolved"),
+        Err(e) => tracing::error!(error = %e, "merge abort failed"),
+    }
+}
+
+/// The resolution steps of [`resolve`]; the caller aborts the merge when this fails.
+fn resolve_steps(
     wt: &Repo,
     wt_path: &Path,
     base: &str,
@@ -86,16 +110,11 @@ pub(crate) fn resolve(
     let (generated_paths, paths): (Vec<String>, Vec<String>) =
         paths.iter().cloned().partition(|p| generated.is_match(p));
     let paths = paths.as_slice();
-    let abort = |why: String, remedy: String| -> LandError {
-        match git(wt, wt_path, &["merge", "--abort"]) {
-            Ok(run) => tracing::warn!(aborted = run.ok(), "lockfile conflict unresolved"),
-            Err(e) => tracing::error!(error = %e, "merge abort failed"),
-        }
-        needs_action(CODE_LOCKFILE, why, remedy)
-    };
+    let refuse =
+        |why: String, remedy: String| -> LandError { needs_action(CODE_LOCKFILE, why, remedy) };
     for path in paths {
         if file_name(path) != "Cargo.lock" {
-            return Err(abort(
+            return Err(refuse(
                 format!("merging {base} conflicts in {path}, a lockfile with no offline resolver"),
                 format!(
                     "git -C {} merge {base}, regenerate {path} with your package manager, commit, then frob land again",
@@ -107,7 +126,7 @@ pub(crate) fn resolve(
     for path in paths {
         let taken = git(wt, wt_path, &["checkout", "--theirs", "--", path])?;
         if !taken.ok() {
-            return Err(abort(
+            return Err(refuse(
                 format!("taking the {base} side of {path} failed: {}", taken.text),
                 format!(
                     "git -C {} merge {base} and resolve by hand",
@@ -123,7 +142,7 @@ pub(crate) fn resolve(
         )?;
         tracing::info!(path, ok = regen.ok(), "Cargo.lock regenerated offline");
         if !regen.ok() {
-            return Err(abort(
+            return Err(refuse(
                 format!(
                     "regenerating {path} with `cargo metadata --offline` failed: {}",
                     regen.text
@@ -139,7 +158,7 @@ pub(crate) fn resolve(
         git(wt, wt_path, &add)?;
     }
     if !generated_paths.is_empty() {
-        regenerate(wt, wt_path, base, globs, &generated_paths, &abort)?;
+        regenerate(wt, wt_path, base, globs, &generated_paths)?;
     }
     // Explicit identity so the merge commit never depends on ambient git config (CI has none).
     let commit = git(
@@ -155,7 +174,7 @@ pub(crate) fn resolve(
         ],
     )?;
     if !commit.ok() {
-        return Err(abort(
+        return Err(refuse(
             format!("committing the lockfile merge failed: {}", commit.text),
             format!(
                 "git -C {} merge {base} and resolve by hand",
@@ -178,7 +197,6 @@ fn regenerate(
     base: &str,
     globs: &Regenerable,
     generated_paths: &[String],
-    abort: &dyn Fn(String, String) -> LandError,
 ) -> Result<(), LandError> {
     let by_hand = format!(
         "git -C {} merge {base}, run `cargo dev gen all`, commit, then frob land again",
@@ -187,8 +205,7 @@ fn regenerate(
     for path in generated_paths {
         let taken = git(wt, wt_path, &["checkout", "--theirs", "--", path])?;
         if !taken.ok() {
-            return Err(abort_with(
-                abort,
+            return Err(needs_action(
                 CODE_GENERATED,
                 format!("taking the {base} side of {path} failed: {}", taken.text),
                 by_hand,
@@ -201,8 +218,7 @@ fn regenerate(
         "generated files regenerated on the merged tree"
     );
     if !regen.ok() {
-        return Err(abort_with(
-            abort,
+        return Err(needs_action(
             CODE_GENERATED,
             format!(
                 "`cargo dev gen all` on the merged tree failed: {}",
@@ -215,8 +231,7 @@ fn regenerate(
         let spec = format!(":(glob){glob}");
         let add = git(wt, wt_path, &["add", "-A", "--", &spec])?;
         if !add.ok() {
-            return Err(abort_with(
-                abort,
+            return Err(needs_action(
                 CODE_GENERATED,
                 format!("staging {glob} failed: {}", add.text),
                 by_hand,
@@ -226,19 +241,85 @@ fn regenerate(
     Ok(())
 }
 
-/// Run the merge-aborting closure, then swap its error's code for `code`.
-fn abort_with(
-    abort: &dyn Fn(String, String) -> LandError,
-    code: &str,
-    why: String,
-    remedy: String,
-) -> LandError {
-    // The abort closure returns the error it would raise; only its side effect is wanted.
-    let aborted = abort(String::new(), String::new());
-    tracing::debug!(error = %aborted, "merge aborted before reporting the lockfile conflict");
-    needs_action(code, why, remedy)
-}
-
 fn file_name(path: &str) -> &str {
     path.rsplit('/').next().unwrap_or(path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Run git in `dir`, requiring success.
+    fn git_ok(repo: &Repo, dir: &Path, args: &[&str]) {
+        let run = git(repo, dir, args).expect("spawn git");
+        assert!(run.ok(), "git {args:?}: {}", run.text);
+    }
+
+    /// Commit `body` as `f.txt` on the current branch of `dir`.
+    fn commit_f(repo: &Repo, dir: &Path, body: &str) {
+        std::fs::write(dir.join("f.txt"), body).expect("write");
+        git_ok(repo, dir, &["add", "f.txt"]);
+        git_ok(repo, dir, &["commit", "-q", "-m", body]);
+    }
+
+    /// A repo whose `main` is mid-merge of `other` with `f.txt` conflicted.
+    fn merging_repo() -> (tempfile::TempDir, Repo) {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let dir = tmp.path();
+        let repo = Repo::init(dir).expect("init");
+        git_ok(&repo, dir, &["symbolic-ref", "HEAD", "refs/heads/main"]);
+        git_ok(&repo, dir, &["config", "user.name", "T"]);
+        git_ok(&repo, dir, &["config", "user.email", "t@example.com"]);
+        commit_f(
+            &repo, dir, "root
+",
+        );
+        git_ok(&repo, dir, &["branch", "other"]);
+        commit_f(
+            &repo,
+            dir,
+            "main side
+",
+        );
+        git_ok(&repo, dir, &["checkout", "-q", "other"]);
+        commit_f(
+            &repo,
+            dir,
+            "other side
+",
+        );
+        git_ok(&repo, dir, &["checkout", "-q", "main"]);
+        let merged = git(&repo, dir, &["merge", "other"]).expect("spawn git");
+        assert!(!merged.ok(), "the fixture merge must conflict");
+        (tmp, repo)
+    }
+
+    // frob:tests crates/frob-land/src/lockfile.rs::resolve
+    #[test]
+    fn an_error_before_any_step_still_aborts_the_merge() {
+        let (tmp, repo) = merging_repo();
+        assert!(repo.git_dir().join("MERGE_HEAD").exists());
+        let globs = Regenerable {
+            shared: Vec::new(),
+            generated: vec!["[".to_owned()],
+        };
+        let err = resolve(&repo, tmp.path(), "other", &globs, &["f.txt".to_owned()])
+            .expect_err("a bad glob is an error");
+        assert!(matches!(err, LandError::Config(_)), "{err}");
+        assert!(
+            !repo.git_dir().join("MERGE_HEAD").exists(),
+            "no merge is left in progress"
+        );
+    }
+
+    // frob:tests crates/frob-land/src/lockfile.rs::resolve
+    #[test]
+    fn a_lockfile_without_a_resolver_aborts_the_merge() {
+        let (tmp, repo) = merging_repo();
+        let globs = Regenerable::default();
+        let err = resolve(&repo, tmp.path(), "other", &globs, &["f.txt".to_owned()])
+            .expect_err("no resolver");
+        assert!(err.to_string().contains("no offline resolver"), "{err}");
+        assert!(!repo.git_dir().join("MERGE_HEAD").exists());
+    }
 }
