@@ -29,6 +29,8 @@ use crate::{DUP, DUP_INDEX, DUP_RENAMED, Verdict};
 
 /// Tokens over the whole walk beyond which the pass reports itself unresolved (never silently skipped), so a huge repo cannot stall a check.
 const MAX_TOTAL_TOKENS: usize = 8_000_000;
+/// Token comparisons hashing every window may cost (windows times window size) before the pass reports itself unresolved: a window size close to the file size is quadratic.
+const MAX_WINDOW_WORK: usize = 1_000_000_000;
 /// Sites listed in a message before it says "and N more".
 const LISTED_SITES: usize = 12;
 /// Adapter language tags whose files are lexed.
@@ -287,19 +289,24 @@ pub(crate) fn check(
             ));
         }
     }
-    let (mut findings, examined) =
-        check_texts(&texts, min_tokens, min_occurrences, index, MAX_TOTAL_TOKENS);
+    let (mut findings, examined) = check_texts(
+        &texts,
+        min_tokens,
+        min_occurrences,
+        index,
+        (MAX_TOTAL_TOKENS, MAX_WINDOW_WORK),
+    );
     findings.extend(unreadable);
     (findings, examined)
 }
 
-/// [`check`] over files already read; `max_tokens` bounds the whole walk.
+/// [`check`] over files already read; `limits` bounds the whole walk's tokens and its window hashing work.
 fn check_texts(
     texts: &[(&str, bool, String)],
     min_tokens: usize,
     min_occurrences: usize,
     index: Option<&Path>,
-    max_tokens: usize,
+    (max_tokens, max_work): (usize, usize),
 ) -> (Vec<Verdict>, usize) {
     let files: Vec<Vec<Tok<'_>>> = texts.iter().map(|(_, h, t)| tokens(t, *h)).collect();
     let total: usize = files.iter().map(Vec::len).sum();
@@ -311,14 +318,24 @@ fn check_texts(
         );
         // Nothing was examined, so the subject count is 0 and the verdict says why.
         return (
-            vec![Verdict::unresolved(
-                DUP,
-                UnresolvedReason::ExpansionBudget,
-                (texts.first().map_or("", |t| t.0), (0, 0)),
+            vec![over_budget(
+                texts,
                 format!(
                     "DUP001 did not examine the repository: {total} tokens exceed the limit of {max_tokens}, so no duplicate-code check ran; raise the limit or narrow the walk"
                 ),
-                "budget".to_owned(),
+            )],
+            0,
+        );
+    }
+    let work = window_work(&files, min_tokens);
+    if work > max_work {
+        tracing::warn!(work, "DUP001 not examined: windows too costly to hash");
+        return (
+            vec![over_budget(
+                texts,
+                format!(
+                    "DUP001 did not examine the repository: hashing every window of {min_tokens} tokens would cost {work} steps, over the limit of {max_work}; lower dup_min_tokens or narrow the walk"
+                ),
             )],
             0,
         );
@@ -338,6 +355,32 @@ fn check_texts(
     (findings, texts.len())
 }
 
+/// The `ExpansionBudget` verdict that says the pass did not run, anchored at the first file.
+fn over_budget(texts: &[(&str, bool, String)], message: String) -> Verdict {
+    Verdict::unresolved(
+        DUP,
+        UnresolvedReason::ExpansionBudget,
+        (texts.first().map_or("", |t| t.0), (0, 0)),
+        message,
+        "budget".to_owned(),
+    )
+}
+
+/// Token steps hashing every window of `m` tokens costs over `files` (windows times `m`, saturating).
+fn window_work(files: &[Vec<Tok<'_>>], m: usize) -> usize {
+    files
+        .iter()
+        .filter(|t| m > 0 && t.len() >= m)
+        .fold(0, |sum: usize, t| {
+            sum.saturating_add((t.len() - m + 1).saturating_mul(m))
+        })
+}
+
+/// The window count an entry for `len` tokens must hold: one window per start position.
+fn window_count(len: usize, m: usize) -> usize {
+    if m == 0 || len < m { 0 } else { len - m + 1 }
+}
+
 /// The window hashes of every file, through the shared index when `index` names a directory.
 fn window_keys_for(
     texts: &[(&str, bool, String)],
@@ -353,7 +396,16 @@ fn window_keys_for(
         .iter()
         .zip(files)
         .map(|((_, hash_style, text), toks)| {
-            store.windows(text, *hash_style, m, || window_keys(toks, m))
+            let keys = store.windows(text, *hash_style, m, || window_keys(toks, m))?;
+            // A planted entry can carry a valid checksum yet the wrong shape; reading it would index out of range.
+            let want = window_count(toks.len(), m);
+            if keys.iter().any(|rung| rung.len() != want) {
+                return Err(IndexError::Corrupt(
+                    dir.to_owned(),
+                    "an entry holds the wrong number of windows for its file".into(),
+                ));
+            }
+            Ok(keys)
         })
         .collect()
 }
@@ -475,13 +527,13 @@ mod tests {
             ("a.rs", false, BLOCK.repeat(3)),
             ("b.rs", false, BLOCK.repeat(3)),
         ];
-        let (found, examined) = check_texts(&texts, 10, 3, None, 20);
+        let (found, examined) = check_texts(&texts, 10, 3, None, (20, usize::MAX));
         assert_eq!(examined, 0);
         assert_eq!(found.len(), 1, "{found:?}");
         assert_eq!(found[0].severity, Severity::Unresolved);
         assert!(found[0].message.contains("did not examine"));
         // Within the budget the same walk is examined and finds the copies.
-        let (found, examined) = check_texts(&texts, 10, 3, None, 1_000_000);
+        let (found, examined) = check_texts(&texts, 10, 3, None, (1_000_000, usize::MAX));
         assert_eq!(examined, 2);
         assert!(found.iter().all(|v| v.severity != Severity::Unresolved));
     }
@@ -494,5 +546,47 @@ mod tests {
         assert!(find_clones(&files, 10, 1).is_empty());
         assert!(find_clones(&files, 500, 3).is_empty());
         assert!(find_clones(&[], 10, 3).is_empty());
+    }
+
+    // frob:tests crates/grimble-arch/src/dup.rs::window_keys_for
+    #[test]
+    fn an_entry_of_the_wrong_shape_fails_closed_instead_of_indexing_out_of_range() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("ix");
+        let texts = vec![("a.rs", false, BLOCK.to_owned())];
+        let files: Vec<Vec<Tok<'_>>> = texts.iter().map(|(_, h, t)| tokens(t, *h)).collect();
+        // Plant an entry under this file's key that holds one window, with a valid checksum.
+        DupIndex::open(&dir)
+            .unwrap()
+            .windows(BLOCK, false, 10, || [vec![1], vec![2], vec![3]])
+            .unwrap();
+        let err = window_keys_for(&texts, &files, 10, Some(&dir)).unwrap_err();
+        assert!(matches!(err, IndexError::Corrupt(..)), "{err:?}");
+        let (found, _) = check_texts(&texts, 10, 3, Some(&dir), (1_000_000, usize::MAX));
+        assert_eq!(found[0].rule, DUP_INDEX);
+    }
+
+    // frob:tests crates/grimble-arch/src/dup.rs::window_work
+    #[test]
+    fn a_window_size_near_the_file_size_is_over_the_work_budget() {
+        let texts = vec![(
+            "a.rs",
+            false,
+            "a = b + c;
+"
+            .repeat(400),
+        )];
+        let files: Vec<Vec<Tok<'_>>> = texts.iter().map(|(_, h, t)| tokens(t, *h)).collect();
+        assert_eq!(files[0].len(), 2400);
+        assert_eq!(window_work(&files, 1000), 1401 * 1000);
+        assert_eq!(window_work(&files, 3000), 0);
+        assert_eq!(window_work(&files, usize::MAX), 0);
+        let (found, examined) = check_texts(&texts, 1000, 3, None, (1_000_000, 1_000_000));
+        assert_eq!(examined, 0);
+        assert_eq!(found[0].severity, Severity::Unresolved);
+        assert!(found[0].message.contains("lower dup_min_tokens"));
+        let (found, examined) = check_texts(&texts, 1000, 3, None, (1_000_000, 2_000_000));
+        assert_eq!(examined, texts.len());
+        assert!(found.iter().all(|v| v.severity != Severity::Unresolved));
     }
 }

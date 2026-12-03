@@ -31,6 +31,10 @@
 //!   files outside tests, ignores comments and imports, and its thresholds are constants.
 //! - The pass reads one graph. `DUP001` window hashes are cached in a content-addressed index under
 //!   the git common dir, shared by all worktrees; a damaged index fails closed as `DUP003`.
+//! - The index is content addressed and checksummed, not authenticated: a checksum catches damage, not a
+//!   writer. Anyone who can write under the git common dir can also read any key kept there, so a MAC
+//!   would add no protection; a planted entry that carries a valid checksum can hide or forge a clone.
+//!   The common dir is trusted like `.git/hooks`; delete `<common>/frob/dup-index` to discard it.
 
 // frob:ticket 01M3Z7141TW2H3HXJRK1QBHP7T
 

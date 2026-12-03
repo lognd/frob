@@ -28,13 +28,17 @@ pub(crate) fn in_test(
     parents: &BTreeMap<String, String>,
 ) -> bool {
     let mut cur = key;
-    while !tests.contains(cur) {
+    // A parent chain longer than the map is a cycle: a malformed graph must not hang the pass.
+    for _ in 0..=parents.len() {
+        if tests.contains(cur) {
+            return true;
+        }
         match parents.get(cur) {
             Some(p) => cur = p,
             None => return false,
         }
     }
-    true
+    false
 }
 
 /// The last segment of a spelled callee (`a::b`, `a.b`).
@@ -147,7 +151,7 @@ fn value_fanout(graph: &SymbolGraph) -> BTreeMap<(String, String), usize> {
 /// True when `key` or a unit enclosing it is in `dead`: what a dead unit calls is not a use.
 fn inside_dead(key: &str, dead: &BTreeSet<String>, parents: &BTreeMap<String, String>) -> bool {
     let mut cur = key;
-    loop {
+    for _ in 0..=parents.len() {
         if dead.contains(undup(cur)) {
             return true;
         }
@@ -156,6 +160,7 @@ fn inside_dead(key: &str, dead: &BTreeSet<String>, parents: &BTreeMap<String, St
             None => return false,
         }
     }
+    false
 }
 
 /// How each unit is reached, and the names spelled by unresolved calls; edges leaving a `dead` unit are ignored.
@@ -317,4 +322,32 @@ fn judge(
         }
     }
     (findings, candidates.len())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Two units that name each other as parent.
+    fn cycle() -> BTreeMap<String, String> {
+        [("a", "b"), ("b", "a")]
+            .map(|(c, p)| (c.to_owned(), p.to_owned()))
+            .into()
+    }
+
+    // frob:tests crates/grimble-arch/src/dead.rs::in_test
+    #[test]
+    fn a_parent_cycle_ends_the_test_walk_instead_of_hanging() {
+        assert!(!in_test("a", &BTreeSet::new(), &cycle()));
+        let tests: BTreeSet<String> = ["b".to_owned()].into();
+        assert!(in_test("a", &tests, &cycle()));
+    }
+
+    // frob:tests crates/grimble-arch/src/dead.rs::inside_dead
+    #[test]
+    fn a_parent_cycle_ends_the_dead_walk_instead_of_hanging() {
+        assert!(!inside_dead("a", &BTreeSet::new(), &cycle()));
+        let dead: BTreeSet<String> = ["b".to_owned()].into();
+        assert!(inside_dead("a", &dead, &cycle()));
+    }
 }
