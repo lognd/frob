@@ -115,16 +115,12 @@ fn branch_api_changes(
     Some(out)
 }
 
-#[allow(
-    clippy::disallowed_methods,
-    reason = "compares the working tree against the merge-base blob; the walk is not involved"
-)]
 /// Whether the public surface of Rust file `path` differs from its merge-base blob; unreadable counts as changed.
 fn surface_changed(repo: &Repo, root: &std::path::Path, from: &str, path: &str) -> bool {
     let before = repo.read_blob_at(from, path);
-    let now = std::fs::read_to_string(root.join(path));
+    let now = gob_fs::read_regular_capped(&root.join(path), gob_fs::MAX_CONFIG_BYTES);
     match (before, now) {
-        (Ok(Some(b)), Ok(n)) => {
+        (Ok(Some(b)), Ok(Some(n))) => {
             String::from_utf8(b).map_or(true, |b| public_surface_differs(&b, &n))
         }
         _ => true,

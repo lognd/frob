@@ -117,12 +117,12 @@ impl DupIndex {
         let path = self
             .dir
             .join(format!("{}.win", entry_key(text, hash_style, m)));
-        match read_bounded(&path) {
-            Ok(bytes) => {
+        match gob_fs::read_regular_capped_bytes(&path, MAX_ENTRY_BYTES) {
+            Ok(Some(bytes)) => {
                 tracing::trace!(path = %gob_path::Shown::of(&path), "DUP index hit");
                 decode(&bytes).map_err(|why| IndexError::Corrupt(path, why))
             }
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            Ok(None) => {
                 let windows = compute();
                 tracing::debug!(path = %gob_path::Shown::of(&path), "DUP index miss; storing");
                 gob_fs::write_atomic(&path, &encode(&windows))
@@ -132,21 +132,6 @@ impl DupIndex {
             Err(e) => Err(IndexError::Io(path, e.to_string())),
         }
     }
-}
-
-/// The bytes of the entry at `path`, refusing one longer than [`MAX_ENTRY_BYTES`].
-fn read_bounded(path: &Path) -> std::io::Result<Vec<u8>> {
-    use std::io::Read;
-    let file = std::fs::File::open(path)?;
-    let mut bytes = Vec::new();
-    file.take(MAX_ENTRY_BYTES + 1).read_to_end(&mut bytes)?;
-    if bytes.len() as u64 > MAX_ENTRY_BYTES {
-        return Err(std::io::Error::new(
-            std::io::ErrorKind::InvalidData,
-            "entry exceeds the size cap",
-        ));
-    }
-    Ok(bytes)
 }
 
 /// Evict the oldest `.win` entries of `dir` until the rest total at most `cap` bytes.
@@ -330,16 +315,6 @@ mod tests {
             dir.join(MANIFEST_FILE).exists(),
             "the manifest is never evicted"
         );
-    }
-
-    // frob:tests crates/grimble-arch/src/dup_index.rs::read_bounded
-    #[test]
-    fn an_entry_is_read_back_whole_and_a_missing_one_errors() {
-        let tmp = tempfile::tempdir().unwrap();
-        let p = tmp.path().join("e.win");
-        std::fs::write(&p, b"abc").unwrap();
-        assert_eq!(read_bounded(&p).unwrap(), b"abc");
-        assert!(read_bounded(&tmp.path().join("none")).is_err());
     }
 
     // frob:tests crates/grimble-arch/src/dup_index.rs::dir_for

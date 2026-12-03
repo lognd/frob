@@ -60,6 +60,19 @@ pub fn read_regular_capped(path: &Path, cap: u64) -> io::Result<Option<String>> 
     read_capped(path, cap).map(Some)
 }
 
+/// The bytes of the regular file at `path`, read at most `cap` bytes, or `None` when the file
+/// does not exist; the byte-level twin of [`read_regular_capped`] for binary stores and digests.
+///
+/// # Errors
+/// [`io::ErrorKind::InvalidInput`] for a non-regular or oversized file, and any I/O error other
+/// than "not found".
+pub fn read_regular_capped_bytes(path: &Path, cap: u64) -> io::Result<Option<Vec<u8>>> {
+    if !check_regular_within(path, cap)? {
+        return Ok(None);
+    }
+    read_capped_bytes(path, cap).map(Some)
+}
+
 /// The most a repository configuration or manifest file is read by [`read_repo_file_capped`] callers.
 pub const MAX_CONFIG_BYTES: u64 = 16 * 1024 * 1024;
 
@@ -123,18 +136,24 @@ fn over_cap(cap: u64) -> io::Error {
     )
 }
 
-/// Read the file at `path` as UTF-8, never more than `cap` bytes.
-fn read_capped(path: &Path, cap: u64) -> io::Result<String> {
+/// Read the file at `path`, never more than `cap` bytes.
+fn read_capped_bytes(path: &Path, cap: u64) -> io::Result<Vec<u8>> {
     use io::Read as _;
-    let mut text = String::new();
+    let mut bytes = Vec::new();
     // the limit holds even if the file grows between the metadata call and the read
     fs::File::open(path)?
         .take(cap.saturating_add(1))
-        .read_to_string(&mut text)?;
-    if u64::try_from(text.len()).unwrap_or(u64::MAX) > cap {
+        .read_to_end(&mut bytes)?;
+    if u64::try_from(bytes.len()).unwrap_or(u64::MAX) > cap {
         return Err(over_cap(cap));
     }
-    Ok(text)
+    Ok(bytes)
+}
+
+/// Read the file at `path` as UTF-8, never more than `cap` bytes.
+fn read_capped(path: &Path, cap: u64) -> io::Result<String> {
+    String::from_utf8(read_capped_bytes(path, cap)?)
+        .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
 }
 
 /// Treat "not found" as success, pass every other outcome through.
@@ -220,6 +239,33 @@ mod tests {
         );
         fs::write(&f, "0123456789x").unwrap();
         assert!(read_regular_capped(&f, 10).is_err());
+    }
+
+    // frob:tests crates/gob-fs/src/ensure.rs::read_regular_capped_bytes
+    #[test]
+    fn a_capped_byte_read_returns_binary_content_and_none_when_absent() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(
+            read_regular_capped_bytes(&dir.path().join("none"), 4).unwrap(),
+            None
+        );
+        let f = dir.path().join("f");
+        fs::write(&f, [0u8, 255, 1, 2]).unwrap();
+        assert_eq!(
+            read_regular_capped_bytes(&f, 4).unwrap(),
+            Some(vec![0, 255, 1, 2])
+        );
+    }
+
+    // frob:tests crates/gob-fs/src/ensure.rs::read_regular_capped_bytes
+    #[test]
+    fn a_capped_byte_read_refuses_oversize_and_directories() {
+        let dir = tempfile::tempdir().unwrap();
+        let f = dir.path().join("f");
+        fs::write(&f, [0u8; 5]).unwrap();
+        assert!(read_regular_capped_bytes(&f, 4).is_err());
+        let err = read_regular_capped_bytes(dir.path(), 4).unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::InvalidInput);
     }
 
     // frob:tests crates/gob-fs/src/ensure.rs::read_repo_file_capped

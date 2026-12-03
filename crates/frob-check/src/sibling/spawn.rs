@@ -132,20 +132,24 @@ fn cache_key(run: &Run) -> Option<gob_cache::ArtifactKey> {
     })
 }
 
-/// The content digest of the sibling hook binary, `None` for a non-hook program or an unreadable file.
-#[allow(
-    clippy::disallowed_methods,
-    reason = "the sibling binary is hashed from disk; it is not a walked file"
-)]
+/// The most of a sibling hook binary that is hashed; a bigger file is not trusted as a cache key.
+const MAX_HOOK_BINARY_BYTES: u64 = 512 * 1024 * 1024;
+
+/// The content digest of the sibling hook binary, `None` for a non-hook program, an unreadable
+/// file or one over [`MAX_HOOK_BINARY_BYTES`] (the run then simply is not cached).
 fn binary_digest(run: &Run) -> Option<String> {
     let Program::Hook { path } = &run.program else {
         return None;
     };
-    Some(
-        blake3::hash(&std::fs::read(path).ok()?)
-            .to_hex()
-            .to_string(),
-    )
+    file_digest_within(path, MAX_HOOK_BINARY_BYTES)
+}
+
+/// The blake3 digest of the file at `path`, `None` when it is absent, unreadable or longer than `cap`.
+fn file_digest_within(path: &std::path::Path, cap: u64) -> Option<String> {
+    let bytes = gob_fs::read_regular_capped_bytes(path, cap)
+        .ok()
+        .flatten()?;
+    Some(blake3::hash(&bytes).to_hex().to_string())
 }
 
 /// The digest of what the run asks: tree, product, argv and compute digest.
@@ -431,6 +435,28 @@ fn check_version(declared: &str) -> Result<(), Failure> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // frob:tests crates/frob-check/src/sibling/spawn.rs::file_digest_within
+    #[test]
+    fn a_file_within_the_cap_is_hashed() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let f = dir.path().join("hook");
+        std::fs::write(&f, b"abcd").expect("write");
+        assert_eq!(
+            file_digest_within(&f, 4),
+            Some(blake3::hash(b"abcd").to_hex().to_string())
+        );
+    }
+
+    // frob:tests crates/frob-check/src/sibling/spawn.rs::file_digest_within
+    #[test]
+    fn a_file_over_the_cap_or_absent_has_no_digest() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let f = dir.path().join("hook");
+        std::fs::write(&f, b"abcde").expect("write");
+        assert_eq!(file_digest_within(&f, 4), None);
+        assert_eq!(file_digest_within(&dir.path().join("none"), 4), None);
+    }
 
     // frob:ticket 01M4GTQHDX66EA94YZGJMHTP2N
     #[test]
