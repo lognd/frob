@@ -1138,7 +1138,10 @@ pub fn ignore_inside_repo(primary: &Path, parent: &Path, path: &Path, common: &P
         tracing::debug!(path = %Shown::of(path), "worktree lies outside the checkout; nothing to ignore");
         return false;
     };
-    let tracked = std::fs::read_to_string(primary.join(".gitignore")).unwrap_or_default();
+    let tracked = gob_fs::read_repo_file_capped(primary, ".gitignore", gob_fs::MAX_CONFIG_BYTES)
+        .ok()
+        .flatten()
+        .unwrap_or_default();
     let bare = line.trim_end_matches('/');
     if tracked
         .lines()

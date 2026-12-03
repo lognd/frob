@@ -117,10 +117,21 @@ pub fn toolchain_key(rustup: Option<&str>, file: Option<&str>) -> String {
 /// The toolchain key for the checkout at `root`, reading its toolchain file when rustup names none.
 fn checkout_toolchain(root: &Path) -> String {
     let rustup = std::env::var(RUSTUP_VAR).ok();
-    let file = ["rust-toolchain.toml", "rust-toolchain"]
+    toolchain_key(rustup.as_deref(), toolchain_file(root).as_deref())
+}
+
+/// Most a repository's toolchain file is read; a larger one is data to ignore, not to buffer.
+const MAX_TOOLCHAIN_FILE_BYTES: u64 = 64 * 1024;
+
+/// The text of the checkout's toolchain file; a linked, non-regular, oversized or unreadable one reads as absent.
+fn toolchain_file(root: &Path) -> Option<String> {
+    ["rust-toolchain.toml", "rust-toolchain"]
         .iter()
-        .find_map(|name| std::fs::read_to_string(root.join(name)).ok());
-    toolchain_key(rustup.as_deref(), file.as_deref())
+        .find_map(|name| {
+            gob_fs::read_repo_file_capped(root, name, MAX_TOOLCHAIN_FILE_BYTES)
+                .ok()
+                .flatten()
+        })
 }
 
 /// Export the shared `CARGO_TARGET_DIR` for the checkout at `root` to every cargo stage this process runs.
@@ -172,6 +183,36 @@ fn export_unless_explicit(root: &Path, explicit: bool) -> Exported {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_oversized_toolchain_file_reads_as_absent() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let big = format!(
+            "nightly
+{}",
+            "#".repeat(70_000)
+        );
+        std::fs::write(dir.path().join("rust-toolchain"), big).expect("write");
+        assert_eq!(toolchain_file(dir.path()), None);
+    }
+
+    #[test]
+    fn a_small_toolchain_file_is_read() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        std::fs::write(
+            dir.path().join("rust-toolchain"),
+            "nightly
+",
+        )
+        .expect("write");
+        assert_eq!(
+            toolchain_file(dir.path()).as_deref(),
+            Some(
+                "nightly
+"
+            )
+        );
+    }
 
     // frob:tests crates/frob-worktree/src/shared_target.rs::shared_target_dir
     #[test]

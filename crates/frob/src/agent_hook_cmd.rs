@@ -92,12 +92,26 @@ impl Command for AgentHook {
 
 /// Read all of stdin; a terminal counts as an empty payload.
 fn read_stdin() -> Result<String, String> {
-    let mut stdin = std::io::stdin();
+    let stdin = std::io::stdin();
     if stdin.is_terminal() {
         return Ok(String::new());
     }
+    read_capped(stdin, MAX_HOOK_BYTES)
+}
+
+/// Largest hook payload read from stdin; a bigger one is refused rather than buffered.
+const MAX_HOOK_BYTES: u64 = 16 << 20;
+
+/// All of `input` as text, refusing more than `cap` bytes.
+fn read_capped(input: impl Read, cap: u64) -> Result<String, String> {
     let mut text = String::new();
-    stdin.read_to_string(&mut text).map_err(|e| e.to_string())?;
+    input
+        .take(cap.saturating_add(1))
+        .read_to_string(&mut text)
+        .map_err(|e| e.to_string())?;
+    if text.len() as u64 > cap {
+        return Err(format!("payload is larger than {cap} bytes"));
+    }
     Ok(text)
 }
 
@@ -196,5 +210,20 @@ fn session_reply(event: Event, facts: &BriefInput, cfg: &FrobConfig, input: &Hoo
             "{one_line} is still leased; run `frob check --ticket` and `frob land` when done"
         )),
         Event::PreBash | Event::PreRead => hook::allow(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::read_capped;
+
+    #[test]
+    fn a_payload_within_the_cap_is_read_whole() {
+        assert_eq!(read_capped(&b"abcd"[..], 4), Ok("abcd".to_owned()));
+    }
+
+    #[test]
+    fn a_payload_past_the_cap_is_refused() {
+        assert!(read_capped(&b"abcde"[..], 4).is_err());
     }
 }
