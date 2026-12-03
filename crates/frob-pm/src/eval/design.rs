@@ -10,11 +10,13 @@
 use std::collections::BTreeSet;
 
 use frob_ledger::Ledger;
-use frob_ledger::design::{DesignGraph, Overlay, overlay};
+use frob_ledger::design::{DesignGraph, DesignStatus, Overlay, overlay};
+use frob_ledger::model::Outcome;
 use gob_rules::{Finding, RuleId, Severity};
 
 use crate::eval::id_of;
 use crate::rules::pm037::Pm037;
+use crate::rules::pm038::Pm038;
 use crate::rules::pm039::Pm039;
 
 fn rule_id() -> RuleId {
@@ -93,6 +95,56 @@ pub fn pm037(
     out
 }
 
+/// Flag every ticket closed `done` that implements an entity whose `status_hi` is still `declared`.
+///
+/// The close guard `design_bound` refuses such a close up front; this rule is the audit of the
+/// ledger as it stands, which catches a ticket that reached `done` another way (a land, a manual
+/// edit, a design that changed after the close). An `implements` link the graph cannot resolve is
+/// not this rule's concern (the guard reports it at close time), so it is skipped.
+pub fn pm038(
+    graph: &DesignGraph,
+    links: &[(frob_ledger::design::TicketFacts, Vec<String>)],
+) -> Vec<Finding> {
+    let mut out = Vec::new();
+    for (facts, implements) in links {
+        if facts.outcome != Some(Outcome::Done) {
+            continue;
+        }
+        for link in implements {
+            let Ok(entity) = graph.validate(link) else {
+                continue;
+            };
+            if entity.status_hi != Some(DesignStatus::Declared) {
+                continue;
+            }
+            tracing::debug!(ticket = %facts.id, anchor = %entity.anchor, "PM038: done ticket implements a declared entity");
+            out.push(Finding::new(
+                id_of::<Pm038>(),
+                Severity::Error,
+                None,
+                format!(
+                    "ticket {} closed done but implements `{link}` whose status_hi is still declared; bind the entity (realize it with a frob:ticket directive and evidence), or reopen the ticket",
+                    facts.id
+                ),
+                &facts.id.to_string(),
+            ));
+        }
+    }
+    out
+}
+
+/// Read the `implements` links from `ledger` and run [`pm038`]; empty when no ticket implements anything.
+///
+/// # Errors
+///
+/// The ledger read failure rendered as text.
+pub fn evaluate_pm038(ledger: &Ledger, graph: &DesignGraph) -> Result<Vec<Finding>, String> {
+    let links = ledger.design_links().map_err(|e| e.to_string())?;
+    let out = pm038(graph, &links);
+    tracing::info!(findings = out.len(), "PM038 evaluated");
+    Ok(out)
+}
+
 /// Read the `implements` links from `ledger` and run [`pm037`]; empty when no live ticket implements anything.
 ///
 /// # Errors
@@ -130,6 +182,58 @@ mod tests {
         let found = pm037(&graph, &[(facts, vec!["design:impl/a.b".to_owned()])]);
         assert_eq!(found.len(), 1);
         assert!(found[0].message.contains("impl/a.c"));
+    }
+
+    const GRAPH_HI: &str = r#"{"schema":"grimble.graph/1","entities":[{"anchor":"impl/a.b","kind":"impl","status":"declared","status_hi":"declared","name":"B"},{"anchor":"impl/a.c","kind":"impl","status":"bound","status_hi":"bound","name":"C"}],"obligations":[],"edges":[]}"#;
+
+    fn facts(outcome: Option<Outcome>) -> TicketFacts {
+        TicketFacts {
+            id: TicketId::mint(),
+            category: Category::Done,
+            outcome,
+        }
+    }
+
+    // frob:tests crates/frob-pm/src/eval/design.rs::pm038
+    #[test]
+    fn a_done_ticket_on_a_declared_entity_fires() {
+        let graph = DesignGraph::from_json(GRAPH_HI).expect("graph");
+        let found = pm038(
+            &graph,
+            &[(
+                facts(Some(Outcome::Done)),
+                vec!["design:impl/a.b".to_owned()],
+            )],
+        );
+        assert_eq!(found.len(), 1);
+        assert!(found[0].message.contains("impl/a.b"));
+    }
+
+    // frob:tests crates/frob-pm/src/eval/design.rs::pm038
+    #[test]
+    fn a_done_ticket_on_a_bound_entity_is_silent() {
+        let graph = DesignGraph::from_json(GRAPH_HI).expect("graph");
+        let links = [(
+            facts(Some(Outcome::Done)),
+            vec!["design:impl/a.c".to_owned()],
+        )];
+        assert!(pm038(&graph, &links).is_empty());
+    }
+
+    // frob:tests crates/frob-pm/src/eval/design.rs::pm038
+    #[test]
+    fn a_ticket_not_done_or_on_an_unknown_anchor_is_silent() {
+        let graph = DesignGraph::from_json(GRAPH_HI).expect("graph");
+        let open = (facts(None), vec!["design:impl/a.b".to_owned()]);
+        let wont = (
+            facts(Some(Outcome::WontFix)),
+            vec!["design:impl/a.b".to_owned()],
+        );
+        let unknown = (
+            facts(Some(Outcome::Done)),
+            vec!["design:impl/missing".to_owned()],
+        );
+        assert!(pm038(&graph, &[open, wont, unknown]).is_empty());
     }
 
     // frob:tests crates/frob-pm/src/eval/design.rs::pm039

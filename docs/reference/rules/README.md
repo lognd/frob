@@ -165,7 +165,7 @@
 | [CRAFT007](CRAFT007.md) | elevation-system | error | manual | P+ | false | Shadows share one light. |
 | [CRAFT008](CRAFT008.md) | semantic-roles-complete | error | manual | P+ | false | The default preset declares danger, warning and success roles beside `body`, so a fresh init is |
 | [CRAFT009](CRAFT009.md) | real-content | error | manual | P+ | false | A scene shows real content, not a stand-in. |
-| [CRAFT010](CRAFT010.md) | motion-policy | error | manual | P+ | false | Flags, once, a project whose stylesheets declare no `transition`, `animation` or `@keyframes` at all (the motion policy was deleted), and, once, a project that has motion but no `prefers-reduced-motion` media query. Advisory. |
+| [CRAFT010](CRAFT010.md) | motion-policy | error | manual | P+ | false | Flags, once, a project whose stylesheets declare no `transition`, `animation` or `@keyframes` at all and apply no Tailwind `transition` or `animate-` utility (the motion policy was deleted), and, once, a project that has motion but no `prefers-reduced-motion` media query and no Tailwind `motion-reduce:` or `motion-safe:` variant. Advisory. |
 | [CRAFT011](CRAFT011.md) | optical-alignment | error | manual | P+ | false | An icon beside a label is centred on it. |
 | [CRAFT012](CRAFT012.md) | intent-coverage | error | manual | P+ | false | Most styling values come from tokens. |
 | [CRAFT013](CRAFT013.md) | voice-file-present | error | manual | P+ | false | A scene that references a copy key needs the project's voice file; the clean case adds |
@@ -476,6 +476,7 @@
 | [PM034](PM034.md) | milestone-member-outside-epics | error | manual | P- | false | A ticket claims a milestone that its epic ancestry does not reach. |
 | [PM036](PM036.md) | cycle-overdue | error | manual | P- | false | An active cycle is past its end date and has not been closed. |
 | [PM037](PM037.md) | obligation-unplanned | error | manual | P- | false | A design obligation has no live implementing ticket. |
+| [PM038](PM038.md) | implements-declared | error | manual | P- | false | A ticket closed done while an entity it implements is still declared at `status_hi`. |
 | [PM039](PM039.md) | done-untouched | error | manual | P- | false | A ticket closed done without touching anything bound to the design it implements. |
 
 ## PROC

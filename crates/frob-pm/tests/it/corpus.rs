@@ -116,6 +116,8 @@ fn add_cycle(ledger: &Ledger, o: &BTreeMap<&str, &str>, closed: bool) -> frob_pm
 /// The fixed design graph PM037 blocks run against: two declared impls, each with an unbound obligation.
 const PM037_GRAPH: &str = r#"{"schema":"grimble.graph/1","entities":[{"anchor":"impl/a.b","kind":"impl","status":"declared","status_hi":null,"name":"B"},{"anchor":"impl/a.c","kind":"impl","status":"declared","status_hi":null,"name":"C"}],"obligations":[{"rule":"PLAN001","kind":"unbound_impl","anchor":"impl/a.b","detail":"d"},{"rule":"PLAN001","kind":"unbound_impl","anchor":"impl/a.c","detail":"d"}],"edges":[]}"#;
 
+const PM038_GRAPH: &str = r#"{"schema":"grimble.graph/1","entities":[{"anchor":"impl/a.b","kind":"impl","status":"declared","status_hi":"declared","name":"B"},{"anchor":"impl/a.c","kind":"impl","status":"bound","status_hi":"bound","name":"C"}],"obligations":[],"edges":[]}"#;
+
 /// `PM036` over the ledger's cycles.
 fn pm036_findings(ledger: &Ledger) -> Vec<Finding> {
     // frob:tests crates/frob-pm/src/eval/cycle.rs::pm036
@@ -258,8 +260,13 @@ fn build(case: &Case) -> Built {
                 let t = new_ticket(&w, &o, &keys);
                 let id = ledger.new_ticket(t).expect("ticket").ticket.front.id;
                 if o.get("state") == Some(&"done") {
+                    let outcome = if o.get("outcome") == Some(&"done") {
+                        Outcome::Done
+                    } else {
+                        Outcome::Fixed
+                    };
                     ledger
-                        .transition(id, Category::Done, Some(Outcome::Fixed), None)
+                        .transition(id, Category::Done, Some(outcome), None)
                         .expect("done");
                 }
                 if o.get("state") == Some(&"in_progress") {
@@ -435,6 +442,17 @@ fn dispatch(case: &Case, built: &Built) -> frob_pm::Result<Vec<Finding>> {
             }
         });
     }
+    if case.rule.to_string() == "PM038" {
+        // frob:tests crates/frob-pm/src/eval/design.rs::evaluate_pm038
+        let graph =
+            frob_ledger::design::DesignGraph::from_json(PM038_GRAPH).expect("fixed graph parses");
+        return frob_pm::eval::design::evaluate_pm038(ledger, &graph).map_err(|message| {
+            frob_pm::PmError::Malformed {
+                path: "pm038".to_owned(),
+                message,
+            }
+        });
+    }
     if case.rule.to_string() == "PM031" {
         // frob:tests crates/frob-pm/src/legacy/good_first.rs::missing_parts
         // frob:tests crates/frob-pm/src/legacy/good_first.rs::evaluate
@@ -501,6 +519,7 @@ corpus_file!(pm033, "pm033.md");
 corpus_file!(pm034, "pm034.md");
 corpus_file!(pm036, "pm036.md");
 corpus_file!(pm037, "pm037.md");
+corpus_file!(pm038, "pm038.md");
 corpus_file!(pm008, "pm008.md");
 corpus_file!(pm009, "pm009.md");
 
@@ -521,7 +540,7 @@ fn every_corpus_file_has_a_test() {
         [
             "pm001.md", "pm002.md", "pm003.md", "pm004.md", "pm005.md", "pm006.md", "pm007.md",
             "pm008.md", "pm009.md", "pm010.md", "pm011.md", "pm012.md", "pm013.md", "pm031.md",
-            "pm032.md", "pm033.md", "pm034.md", "pm036.md", "pm037.md"
+            "pm032.md", "pm033.md", "pm034.md", "pm036.md", "pm037.md", "pm038.md"
         ],
         "corpus files and corpus_file! lines must match"
     );

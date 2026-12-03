@@ -55,6 +55,7 @@ static PAGES: &[Page] = gob_cli::rule_pages![
     "PM007",
     "PM036",
     "PM037",
+    "PM038",
     "PM039",
     "PM033",
     "PM010",

@@ -15,6 +15,8 @@ pub mod pm034;
 pub mod pm036;
 /// Rule `PM037`.
 pub mod pm037;
+/// Rule `PM038`.
+pub mod pm038;
 /// Rule `PM039`.
 pub mod pm039;
 
@@ -28,6 +30,7 @@ pub const METAS: &[&gob_rules::RuleDef] = &[
     <pm034::Pm034 as gob_rules::RuleDecl>::DEF,
     <pm036::Pm036 as gob_rules::RuleDecl>::DEF,
     <pm037::Pm037 as gob_rules::RuleDecl>::DEF,
+    <pm038::Pm038 as gob_rules::RuleDecl>::DEF,
     <pm039::Pm039 as gob_rules::RuleDecl>::DEF,
 ];
 
@@ -57,6 +60,7 @@ where
     pm034::Pm034: gob_rules::RelayRule<P>,
     pm036::Pm036: gob_rules::RelayRule<P>,
     pm037::Pm037: gob_rules::RelayRule<P>,
+    pm038::Pm038: gob_rules::RelayRule<P>,
     pm039::Pm039: gob_rules::RelayRule<P>,
 {
     let mut rules = Vec::new();
@@ -67,6 +71,7 @@ where
     rules.push(gob_rules::BoundRule::relay(pm034::Pm034));
     rules.push(gob_rules::BoundRule::relay(pm036::Pm036));
     rules.push(gob_rules::BoundRule::relay(pm037::Pm037));
+    rules.push(gob_rules::BoundRule::relay(pm038::Pm038));
     rules.push(gob_rules::BoundRule::relay(pm039::Pm039));
     rules
 }

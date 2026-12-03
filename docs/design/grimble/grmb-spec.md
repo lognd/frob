@@ -1945,10 +1945,11 @@ supervising node no construct can name, D177) are retired and reserved.
 
 ### 16.5 PM: the frob join (frob-pm; ids after PM036; PM042, PM044, PM045 unused R1 proposals)
 
-Implementation status (audit round 25): PM037 and PM039 are registered rules
-with a generated page. PM038 is implemented as the close guard `design_bound`
+Implementation status (audit round 26): PM037, PM038 and PM039 are registered
+rules with a generated page. PM038 is both the close guard `design_bound`
 (`frob-ledger` `design.rs`, which reports the code `PM038` in its guard
-failure) and is not a registry rule, so it has no generated page. PM040, PM041,
+failure) and a registry rule that audits tickets already closed `done` over an
+entity still `declared`. PM040, PM041,
 PM043 and PM046-PM049 are specified but not yet implemented (no rule, no guard,
 no page). Severities in the table are the pre-6.1.1 targets: `Warn` and
 `Advisory` are retired (shared/rules.md 6.1.1), so an implemented rule is an
