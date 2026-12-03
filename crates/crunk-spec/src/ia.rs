@@ -109,20 +109,28 @@ impl Sitemap {
     /// The routes reachable from home over parent-to-child and `links` edges, home included.
     #[must_use]
     pub fn reachable(&self) -> HashSet<&str> {
+        let mut children: HashMap<&str, Vec<&str>> = HashMap::new();
+        let mut links: HashMap<&str, Vec<&str>> = HashMap::new();
+        for page in &self.pages {
+            if let Some(parent) = page.parent.as_deref() {
+                children
+                    .entry(parent)
+                    .or_default()
+                    .push(page.route.as_str());
+            }
+            links
+                .entry(page.route.as_str())
+                .or_default()
+                .extend(page.links.iter().map(String::as_str));
+        }
         let mut seen: HashSet<&str> = HashSet::new();
         let mut stack = vec![self.home.as_str()];
         while let Some(route) = stack.pop() {
             if !seen.insert(route) {
                 continue;
             }
-            for page in &self.pages {
-                if page.parent.as_deref() == Some(route) {
-                    stack.push(page.route.as_str());
-                }
-                if page.route == route {
-                    stack.extend(page.links.iter().map(String::as_str));
-                }
-            }
+            stack.extend(children.get(route).into_iter().flatten().copied());
+            stack.extend(links.get(route).into_iter().flatten().copied());
         }
         seen
     }

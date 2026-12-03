@@ -122,12 +122,26 @@ pub fn load_screen_files(root: &Path) -> (Vec<ScreenConfig>, Vec<LoadProblem>) {
             }),
         }
     }
-    names.sort();
+    let (names, left_out) = crate::read_file::cap_names(names);
+    if left_out > 0 {
+        problems.push(LoadProblem {
+            path: SCREENS_DIR.to_owned(),
+            message: crate::read_file::left_out_message(left_out),
+        });
+    }
+    let mut budget = crate::read_file::ByteBudget::for_dir();
     let mut screens = Vec::new();
     for name in names {
         let rel = format!("{SCREENS_DIR}/{name}");
         let parsed = crate::read_file::read_design_file(&dir.join(&name))
             .map_err(|err| format!("screen file unreadable: {err}"))
+            .and_then(|text| {
+                if budget.take(text.len()) {
+                    Ok(text)
+                } else {
+                    Err(crate::read_file::over_budget_message())
+                }
+            })
             .and_then(|text| {
                 parse_screen_file(&text).map_err(|err| format!("screen file invalid: {err}"))
             });

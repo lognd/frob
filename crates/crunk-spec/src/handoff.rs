@@ -6,6 +6,7 @@
 
 // frob:ticket 01M5XCZ18GTA7MKKF4Z0MD95W3
 
+use std::collections::HashSet;
 use std::path::Path;
 
 use serde::Deserialize;
@@ -87,14 +88,22 @@ pub fn load_comments(root: &Path) -> (Vec<Comment>, Vec<String>) {
         tracing::debug!("no review directory");
         return (Vec::new(), Vec::new());
     };
-    let mut names: Vec<String> = entries
+    let names: Vec<String> = entries
         .filter_map(Result::ok)
         .filter_map(|e| e.file_name().into_string().ok())
         .filter(|n| Path::new(n).extension().is_some_and(|x| x == "toml"))
         .collect();
-    names.sort();
+    let (names, left_out) = crate::read_file::cap_names(names);
     let mut comments: Vec<Comment> = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
     let mut problems = Vec::new();
+    if left_out > 0 {
+        problems.push(format!(
+            "{REVIEW_DIR}: {}",
+            crate::read_file::left_out_message(left_out)
+        ));
+    }
+    let mut budget = crate::read_file::ByteBudget::for_dir();
     for name in names {
         let rel = format!("{REVIEW_DIR}/{name}");
         let text = match crate::read_file::read_design_file(&dir.join(&name)) {
@@ -104,13 +113,20 @@ pub fn load_comments(root: &Path) -> (Vec<Comment>, Vec<String>) {
                 continue;
             }
         };
+        if !budget.take(text.len()) {
+            problems.push(format!(
+                "{rel}: {}",
+                crate::read_file::over_budget_message()
+            ));
+            continue;
+        }
         match parse_review_file(&text) {
             Ok(rows) => {
                 for c in rows {
-                    if comments.iter().any(|o| o.id == c.id) {
-                        problems.push(format!("{rel}: duplicate comment id `{}`", c.id));
-                    } else {
+                    if seen.insert(c.id.clone()) {
                         comments.push(c);
+                    } else {
+                        problems.push(format!("{rel}: duplicate comment id `{}`", c.id));
                     }
                 }
             }

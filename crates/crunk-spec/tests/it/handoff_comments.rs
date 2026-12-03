@@ -58,3 +58,22 @@ fn a_malformed_review_file_and_a_repeated_id_are_reported_not_dropped() {
     assert!(problems.iter().any(|p| p.contains("typo.toml")));
     assert!(problems.iter().any(|p| p.contains("duplicate comment id")));
 }
+
+// frob:tests crates/crunk-spec/src/handoff.rs::load_comments
+#[test]
+fn a_directory_past_the_file_cap_reads_the_first_files_and_reports_the_rest() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let review = dir.path().join("design/review");
+    std::fs::create_dir_all(&review).expect("mkdir");
+    for i in 0..1_003 {
+        std::fs::write(
+            review.join(format!("f{i:05}.toml")),
+            format!("[[comment]]\nid = \"c{i}\"\nscreen = \"home\"\n"),
+        )
+        .expect("write");
+    }
+    let (comments, problems) = load_comments(dir.path());
+    assert_eq!(comments.len(), 1_000);
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert!(problems[0].contains("3 more file(s)"), "{problems:?}");
+}

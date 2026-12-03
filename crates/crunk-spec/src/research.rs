@@ -277,11 +277,24 @@ fn read_dir_files(
             }
         }
     }
-    names.sort();
+    let (names, left_out) = crate::read_file::cap_names(names);
+    if left_out > 0 {
+        problems.push(ResearchProblem {
+            path: dir.to_owned(),
+            line: None,
+            message: crate::read_file::left_out_message(left_out),
+        });
+    }
+    let mut budget = crate::read_file::ByteBudget::for_dir();
     let mut out = Vec::new();
     for name in names {
         let rel = format!("{dir}/{name}");
         match crate::read_file::read_design_file(&root.join(&rel)) {
+            Ok(text) if !budget.take(text.len()) => problems.push(ResearchProblem {
+                path: rel,
+                line: None,
+                message: crate::read_file::over_budget_message(),
+            }),
             Ok(text) => out.push((rel, text)),
             Err(err) => {
                 tracing::warn!(path = %rel, %err, "research file unreadable");

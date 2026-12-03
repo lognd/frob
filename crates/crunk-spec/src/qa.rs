@@ -211,12 +211,20 @@ pub(crate) fn load_dir<T>(
         tracing::debug!(dir, "no qa directory");
         return Vec::new();
     };
-    let mut names: Vec<String> = entries
+    let names: Vec<String> = entries
         .filter_map(Result::ok)
         .filter_map(|e| e.file_name().into_string().ok())
         .filter(|n| Path::new(n).extension().is_some_and(|x| x == "toml"))
         .collect();
-    names.sort();
+    let (names, left_out) = crate::read_file::cap_names(names);
+    if left_out > 0 {
+        problems.push(ResearchProblem {
+            path: dir.to_owned(),
+            line: None,
+            message: crate::read_file::left_out_message(left_out),
+        });
+    }
+    let mut budget = crate::read_file::ByteBudget::for_dir();
     let mut seen = BTreeSet::new();
     let mut out = Vec::new();
     for name in names {
@@ -236,6 +244,10 @@ pub(crate) fn load_dir<T>(
                 continue;
             }
         };
+        if !budget.take(text.len()) {
+            problem(crate::read_file::over_budget_message(), None);
+            continue;
+        }
         match parse(&text) {
             Ok(item) if seen.insert(screen_of(&item).to_owned()) => out.push((path.clone(), item)),
             Ok(item) => problem(format!("duplicate {key_name} `{}`", screen_of(&item)), None),
