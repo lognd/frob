@@ -225,6 +225,9 @@ impl Canonical for Row<'_> {
 }
 
 /// Folds `engine` into a stored key so two engines never share a row.
+/// Removes an artifact row only while it still carries the MAC that failed verification.
+const DELETE_ARTIFACT: &str = "DELETE FROM artifacts WHERE key = ?1 AND mac IS ?2";
+
 fn scoped(engine: &str, key: &str) -> String {
     format!("{engine}|{key}")
 }
@@ -486,10 +489,21 @@ impl Cache {
             return Some(payload);
         }
         tracing::warn!(table, "cache row failed MAC verification; discarded");
+        self.discard_unverified(table, delete, args, stored.as_deref());
+        None
+    }
+
+    /// Deletes the row only while it still carries the `stored` MAC that failed verification.
+    fn discard_unverified(
+        &self,
+        table: &str,
+        delete: &str,
+        args: &[&dyn rusqlite::ToSql],
+        stored: Option<&[u8]>,
+    ) {
         let mut guarded = args.to_vec();
         guarded.push(&stored);
         self.with(table, |c| c.prepare_cached(delete)?.execute(&guarded[..]));
-        None
     }
 
     /// Looks up an artifact; any failure reads as a miss.
@@ -498,7 +512,7 @@ impl Cache {
         self.get_signed(
             "artifacts",
             "SELECT bytes, mac FROM artifacts WHERE key = ?1",
-            "DELETE FROM artifacts WHERE key = ?1 AND mac IS ?2",
+            DELETE_ARTIFACT,
             &[&row_key],
             &[row_key.as_bytes(), key.producer_identity.as_bytes()],
         )
@@ -972,6 +986,22 @@ mod tests {
             })
             .unwrap();
         assert!(cache.get_repo_rule("g", "R").is_none());
+    }
+
+    // frob:ticket 01M3ZX7TWB2H5WHD27FH2DAC49
+    // frob:tests crates/gob-cache/src/lib.rs::Cache.get_artifact
+    #[test]
+    fn a_peers_valid_row_survives_a_discard_decided_on_the_stale_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = Cache::open(dir.path());
+        let k = ArtifactKey {
+            content_digest: "c".into(),
+            producer_identity: "p".into(),
+        };
+        // This reader saw a row with no MAC, then a peer replaced it with a valid one.
+        cache.put_artifact(&k, b"peer");
+        cache.discard_unverified("artifacts", DELETE_ARTIFACT, &[&k.row_key()], None);
+        assert_eq!(cache.get_artifact(&k).as_deref(), Some(&b"peer"[..]));
     }
 
     // frob:tests crates/gob-cache/src/lib.rs::Cache.engine
