@@ -102,6 +102,12 @@ fn side_mut<T>(r: &mut Rect<T>, s: Side) -> &mut T {
     }
 }
 
+/// Most explicit tracks one axis may expand to (and the largest grid span or line index): the
+/// solver allocates a cell per row-column pair, so an unbounded `repeat()` count is a memory bomb.
+const MAX_GRID_TRACKS: usize = 1_000;
+/// [`MAX_GRID_TRACKS`] as the `u16` bound of spans and line indices.
+const MAX_GRID_TRACKS_U16: u16 = 1_000;
+
 /// Layout properties recognised but not mapped yet; they produce a finding.
 const UNMAPPED: &[&str] = &["grid-template", "grid"];
 
@@ -814,6 +820,36 @@ impl<'a> Mapper<'a> {
             .collect()
     }
 
+    /// Refuses a template that expands to more than [`MAX_GRID_TRACKS`] explicit tracks: the solver
+    /// allocates a cell per row-column pair, so `repeat(65535, 1px)` on both axes is a memory bomb.
+    fn check_track_count(
+        &self,
+        prop: &str,
+        value: &str,
+        parts: &[GridTemplateComponent<String>],
+    ) -> Result<(), StyleError> {
+        let total = parts.iter().fold(0usize, |sum, part| {
+            sum.saturating_add(match part {
+                GridTemplateComponent::Single(_) => 1,
+                GridTemplateComponent::Repeat(r) => {
+                    let times = match r.count {
+                        RepetitionCount::Count(c) => usize::from(c),
+                        RepetitionCount::AutoFill | RepetitionCount::AutoFit => 1,
+                    };
+                    times.saturating_mul(r.tracks.len())
+                }
+            })
+        });
+        if total > MAX_GRID_TRACKS {
+            return Err(self.bad(
+                prop,
+                value,
+                format!("a track list may expand to at most {MAX_GRID_TRACKS} tracks"),
+            ));
+        }
+        Ok(())
+    }
+
     /// Parse a track list; also returns the per-line names (one entry per line, empty when no
     /// `[name]` was written).
     fn template(&self, prop: &str, value: &str) -> Result<TemplateParts, StyleError> {
@@ -856,6 +892,7 @@ impl<'a> Mapper<'a> {
                 out.push(GridTemplateComponent::Single(self.track(prop, value, t)?));
             }
         }
+        self.check_track_count(prop, value, &out)?;
         let mut line_names: Vec<Vec<String>> = Vec::new();
         if !named.is_empty() {
             line_names.resize(out.len() + 1, Vec::new());
@@ -1035,11 +1072,17 @@ impl<'a> Mapper<'a> {
                 Ok(GridPlacement::NamedSpan((*n).to_owned(), 1))
             }
             ["span", n] | [n, "span"] => match n.parse::<u16>() {
-                Ok(s) if s >= 1 => Ok(GridPlacement::from_span(s)),
-                _ => Err(self.bad(prop, value, "span must be a positive integer")),
+                Ok(s) if (1..=MAX_GRID_TRACKS_U16).contains(&s) => Ok(GridPlacement::from_span(s)),
+                _ => Err(self.bad(
+                    prop,
+                    value,
+                    "span must be a positive integer within the track limit",
+                )),
             },
             ["span", n, name] | [n, "span", name] | ["span", name, n] | [name, "span", n]
-                if is_ident(name) && n.parse::<u16>().is_ok_and(|s| s >= 1) =>
+                if is_ident(name)
+                    && n.parse::<u16>()
+                        .is_ok_and(|s| (1..=MAX_GRID_TRACKS_U16).contains(&s)) =>
             {
                 Ok(GridPlacement::NamedSpan(
                     (*name).to_owned(),
@@ -1048,10 +1091,20 @@ impl<'a> Mapper<'a> {
             }
             [n] if is_ident(n) => Ok(GridPlacement::NamedLine((*n).to_owned(), 0)),
             [n] => match n.parse::<i16>() {
-                Ok(l) if l != 0 => Ok(GridPlacement::from_line_index(l)),
-                _ => Err(self.bad(prop, value, "line must be a non-zero integer or a name")),
+                Ok(l) if l != 0 && l.unsigned_abs() <= MAX_GRID_TRACKS_U16 => {
+                    Ok(GridPlacement::from_line_index(l))
+                }
+                _ => Err(self.bad(
+                    prop,
+                    value,
+                    "line must be a name or a non-zero integer within the track limit",
+                )),
             },
-            [name, n] | [n, name] if is_ident(name) && n.parse::<i16>().is_ok_and(|i| i != 0) => {
+            [name, n] | [n, name]
+                if is_ident(name)
+                    && n.parse::<i16>()
+                        .is_ok_and(|i| i != 0 && i.unsigned_abs() <= MAX_GRID_TRACKS_U16) =>
+            {
                 Ok(GridPlacement::NamedLine(
                     (*name).to_owned(),
                     n.parse().unwrap_or(1),

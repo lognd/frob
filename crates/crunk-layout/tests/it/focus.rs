@@ -386,3 +386,23 @@ fn a_group_with_an_unsolved_member_keeps_document_order() {
     let g = FocusGraph::from_solved(&doc, &solved(vec![solved_node("a", 0.0, 0.0)]));
     assert_eq!(moves(&g, "a", Direction::Down).as_deref(), Some("b"));
 }
+
+// frob:tests FocusGraph.from_solved
+#[test]
+fn a_group_past_the_geometry_limit_keeps_document_order() {
+    let count: u16 = 2_001;
+    let html = (0..count)
+        .map(|i| format!("<button data-id=\"b{i}\"></button>"))
+        .collect::<Vec<_>>()
+        .join(
+            "
+",
+        );
+    let boxes: Vec<SolvedNode> = (0..count)
+        .map(|i| solved_node(&format!("b{i}"), f32::from(i) * 20.0, 0.0))
+        .collect();
+    let doc = parse_scene_html(&html).expect("parses");
+    let g = FocusGraph::from_solved(&doc, &solved(boxes));
+    assert_eq!(moves(&g, "b0", Direction::Right), None);
+    assert_eq!(moves(&g, "b0", Direction::Down).as_deref(), Some("b1"));
+}

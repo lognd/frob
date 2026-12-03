@@ -169,6 +169,10 @@ pub struct FocusGraph {
 }
 
 /// Solved box centres by `data-id`.
+/// Largest group whose moves are derived from solved geometry: that derivation compares every
+/// member with every other, so a bigger group keeps its document-order moves.
+const MAX_GEOMETRIC_MEMBERS: usize = 2_000;
+
 type Centers = HashMap<String, (f32, f32)>;
 
 /// An in-progress focus group.
@@ -255,7 +259,9 @@ impl FocusGraph {
         for (key, members) in group_members(doc, &node_of) {
             let group = graph.read_group(doc, key, members);
             match centers.and_then(|c| graph.member_centers(&group, c)) {
-                Some(points) if group.columns.is_none() => {
+                Some(points)
+                    if group.columns.is_none() && points.len() <= MAX_GEOMETRIC_MEMBERS =>
+                {
                     geometric_edges(&group, &points, &explicit, &mut edges);
                 }
                 _ => implicit_edges(&group, &explicit, &mut edges),

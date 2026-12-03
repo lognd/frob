@@ -621,3 +621,36 @@ fn an_overflowing_rem_length_is_a_bad_value() {
     let r = try_map("width:3e38rem", &TokenMap::new(), ParentCtx::DEFINITE);
     assert!(matches!(r, Err(StyleError::BadValue { .. })));
 }
+
+// frob:tests crates/crunk-layout/src/style/map.rs::map_declarations
+#[test]
+fn a_repeat_count_that_expands_past_the_track_limit_is_a_bad_value() {
+    for css in [
+        "grid-template-columns:repeat(65535, 1px)",
+        "grid-template-rows:repeat(600, 1px 1px)",
+    ] {
+        let err = try_map(css, &TokenMap::new(), ParentCtx::DEFINITE).unwrap_err();
+        assert!(matches!(err, StyleError::BadValue { .. }), "{css}");
+    }
+}
+
+// frob:tests crates/crunk-layout/src/style/map.rs::map_declarations
+#[test]
+fn a_repeat_count_within_the_track_limit_still_maps() {
+    let m = map("grid-template-columns:repeat(1000, 1px)");
+    assert_eq!(m.style.grid_template_columns.len(), 1);
+}
+
+// frob:tests crates/crunk-layout/src/style/map.rs::map_declarations
+#[test]
+fn a_grid_span_or_line_past_the_track_limit_is_a_bad_value() {
+    for css in [
+        "grid-column:span 65535",
+        "grid-row:30000",
+        "grid-column:1 / -5000",
+        "grid-column:a span 2000",
+    ] {
+        let err = try_map(css, &TokenMap::new(), ParentCtx::DEFINITE).unwrap_err();
+        assert!(matches!(err, StyleError::BadValue { .. }), "{css}");
+    }
+}
