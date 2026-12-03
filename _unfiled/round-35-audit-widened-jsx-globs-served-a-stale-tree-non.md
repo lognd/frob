@@ -4,7 +4,8 @@ title = "Round 35 audit: widened jsx globs served a stale tree, non-finite scene
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-03T23:57:03Z"
-updated = "2026-12-03T23:57:03Z"
+updated = "2026-12-03T23:57:08Z"
 +++
