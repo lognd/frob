@@ -1,6 +1,6 @@
 //! The DRIFT and AFFECT evaluators and their entry points; the rule declarations are in `rules/`.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use gob_cache::Cache;
@@ -124,27 +124,46 @@ pub(crate) fn drift001(inputs: &Inputs) -> Vec<Raw> {
     out
 }
 
-fn nearest_heading<'g>(inputs: &'g Inputs, target: &Symref) -> Option<(&'g str, usize)> {
-    let want = target.name()?;
-    inputs
+/// The heading slugs of every markdown file, grouped by path.
+type Headings<'g> = HashMap<&'g str, Vec<&'g str>>;
+
+fn headings_by_path(inputs: &Inputs) -> Headings<'_> {
+    let mut out: Headings<'_> = HashMap::new();
+    for r in inputs
         .graph
         .records()
-        .filter(|r| r.kind == SymbolKind::Heading && r.symref.path() == target.path())
-        .filter_map(|r| r.symref.name())
-        .map(|slug| (slug, strsim::levenshtein(slug, want)))
+        .filter(|r| r.kind == SymbolKind::Heading)
+    {
+        if let Some(slug) = r.symref.name() {
+            out.entry(r.symref.path()).or_default().push(slug);
+        }
+    }
+    out
+}
+
+fn nearest_heading<'g>(headings: &Headings<'g>, target: &Symref) -> Option<(&'g str, usize)> {
+    let want = target.name()?;
+    headings
+        .get(target.path())?
+        .iter()
+        .map(|slug| (*slug, strsim::levenshtein(slug, want)))
         .min_by_key(|(slug, dist)| (*dist, *slug))
 }
 
 pub(crate) fn drift002(inputs: &Inputs) -> Vec<Raw> {
     let meta = Drift002::DEF;
     let mut out = Vec::new();
+    // Built on the first broken target, so each one costs its own file's headings, not all records.
+    let headings = std::cell::OnceCell::new();
     for d in &inputs.docs {
         if inputs.graph.get(&d.target).is_some() {
             continue;
         }
         let mut hint = if inputs.graph.get(&Symref::file(d.target.path())).is_none() {
             format!("the file `{}` is not in the repository", d.target.path())
-        } else if let Some((slug, dist)) = nearest_heading(inputs, &d.target) {
+        } else if let Some((slug, dist)) =
+            nearest_heading(headings.get_or_init(|| headings_by_path(inputs)), &d.target)
+        {
             format!(
                 "nearest heading is `{}#{slug}` (edit distance {dist})",
                 d.target.path()

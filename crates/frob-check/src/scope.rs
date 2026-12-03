@@ -1,9 +1,11 @@
 //! `--ticket` scoping: the ticket's files plus dependents, and the diff-based rules.
 
+use std::cell::OnceCell;
 use std::collections::{BTreeSet, HashMap};
 
 use frob_lease::{Holder, Lease, LeaseConfig, LeaseStore, overlap::glob_set, scope001};
 use frob_ledger::{Ledger, LedgerConfig, RefMode, TicketId};
+use globset::GlobSet;
 use gob_git::{GitError, RelPath, Repo, TreeRef};
 use gob_rules::{Finding, RuleDecl, RuleId, Severity};
 use gob_symbols::{Admit, CallEdge, CallQualifier, SymbolGraph, SymbolRecord};
@@ -24,7 +26,12 @@ pub struct TicketScope {
     pub shared_files: Vec<String>,
     /// What the branch changed since `base`; `None` when the diff could not be read.
     pub changes: Option<BranchChanges>,
+    /// The compiled lease-scope and shared-file globs, built on first use by [`Self::edits_allowed`].
+    edit_globs: OnceCell<EditGlobs>,
 }
+
+/// The lease-scope globs and the shared-file globs; a set that does not compile matches nothing.
+type EditGlobs = (Option<GlobSet>, Option<GlobSet>);
 
 impl ScopeView for TicketScope {
     fn label(&self) -> &str {
@@ -58,8 +65,14 @@ impl TicketScope {
         let Some(lease) = &self.lease else {
             return self.files.contains(path);
         };
-        let matches = |globs: &[String]| glob_set(globs).is_ok_and(|set| set.is_match(path));
-        matches(&lease.scope) || matches(&self.shared_files)
+        let (scope, shared) = self.edit_globs.get_or_init(|| {
+            (
+                glob_set(&lease.scope).ok(),
+                glob_set(&self.shared_files).ok(),
+            )
+        });
+        let hit = |set: &Option<GlobSet>| set.as_ref().is_some_and(|s| s.is_match(path));
+        hit(scope) || hit(shared)
     }
 }
 
@@ -243,6 +256,7 @@ pub(crate) fn resolve_diff(
         files,
         shared_files: Vec::new(),
         changes,
+        edit_globs: OnceCell::new(),
     })
 }
 
@@ -323,6 +337,7 @@ pub(crate) fn resolve(
         files,
         shared_files,
         changes,
+        edit_globs: OnceCell::new(),
     })
 }
 
@@ -607,6 +622,7 @@ mod tests {
             files: BTreeSet::from(["src/dep.rs".to_owned()]),
             shared_files: vec!["Cargo.lock".to_owned()],
             changes: None,
+            edit_globs: OnceCell::new(),
         };
         assert!(scope.fix_allows("src/in/a.rs"));
         assert!(scope.fix_allows("Cargo.lock"));

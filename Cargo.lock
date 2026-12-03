@@ -1261,6 +1261,7 @@ dependencies = [
  "frob-release",
  "frob-tests",
  "frob-worktree",
+ "globset",
  "gob-cache",
  "gob-caps",
  "gob-check",
