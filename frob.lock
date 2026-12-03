@@ -5711,6 +5711,17 @@ acked_by = "lognd <logan@logandapp.com>"
 acked_at = "2026-11-08T01:16:14.275533318Z"
 
 [[symbol]]
+identity = "crates/grimble-bind/tests/it/shrink_apply.rs::a_symlinked_model_file_is_refused_and_its_target_is_left_alone"
+symref = "crates/grimble-bind/tests/it/shrink_apply.rs::a_symlinked_model_file_is_refused_and_its_target_is_left_alone"
+sig = "583dadeeeb3515fbf7c9c55a5f5c059d8af2b364937aa0bf9cd24c8251bca5eb"
+body = "595ab36db1d040cd122b7ef0ef96d3f08920a831b6e6ff5c270d64632d636fc2"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "69c74da0b344afa64b6588df49bcc4897c6ec8916f9dde72ea155829ac468e11"
+contract = "969161b8ca7f3efd0acffba7b0cb188f996bc7ca71fb3138fdac3ac18d78a8a7"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-03T19:54:24.7402689Z"
+
+[[symbol]]
 identity = "crates/grimble-bind/tests/it/shrink_owns.rs::plan_for"
 symref = "crates/grimble-bind/tests/it/shrink_owns.rs::plan_for"
 sig = "fa4361fc290f6c7924111a68507874947b9b269cc2112b1f5336ac6ea699c23c"
