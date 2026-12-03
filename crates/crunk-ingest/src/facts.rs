@@ -31,8 +31,24 @@ fn var_name(src: &str, tok: &Tok) -> Option<String> {
         .map(|t| unescape(t.text(src)))
 }
 
-/// Every `var(--name)` nested in the arguments of `tok`, at any function depth.
+/// How many function levels [`nested_var_refs`] descends: each level re-tokenizes its arguments,
+/// so unbounded nesting is quadratic work and a stack overflow on adversarial input.
+const MAX_NESTING: usize = 64;
+
+/// Every `var(--name)` nested in the arguments of `tok`, down to [`MAX_NESTING`] function levels.
 fn nested_var_refs(src: &str, tok: &Tok, out: &mut Vec<LocatedVarRef>) {
+    nested_var_refs_at(src, tok, out, 0);
+}
+
+/// [`nested_var_refs`] at function depth `depth`.
+fn nested_var_refs_at(src: &str, tok: &Tok, out: &mut Vec<LocatedVarRef>, depth: usize) {
+    if depth >= MAX_NESTING {
+        tracing::debug!(
+            depth,
+            "value facts: nesting too deep; inner var() references skipped"
+        );
+        return;
+    }
     for arg in inner_tokens(src, tok) {
         if arg.kind != Kind::Function {
             continue;
@@ -45,7 +61,7 @@ fn nested_var_refs(src: &str, tok: &Tok, out: &mut Vec<LocatedVarRef>) {
                 });
             }
         } else {
-            nested_var_refs(src, &arg, out);
+            nested_var_refs_at(src, &arg, out, depth + 1);
         }
     }
 }
@@ -234,6 +250,17 @@ mod tests {
         assert!(f.unreadable_colors.is_empty());
         assert_eq!(f.var_refs.len(), 1);
         assert_eq!(f.var_refs[0].name, "--color-ink");
+    }
+
+    // frob:tests crates/crunk-ingest/src/facts.rs::value_facts
+    #[test]
+    fn absurdly_nested_functions_end_without_exhausting_the_stack() {
+        let deep = 20_000;
+        let src = format!("{}var(--x){}", "a(".repeat(deep), ")".repeat(deep));
+        let f = value_facts(&src, 0, 16.0);
+        assert!(f.var_refs.is_empty());
+        let shallow = value_facts("a(b(var(--x)))", 0, 16.0);
+        assert_eq!(shallow.var_refs.len(), 1);
     }
 
     // frob:tests crates/crunk-ingest/src/facts.rs::value_facts

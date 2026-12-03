@@ -26,8 +26,8 @@ mod semaphore;
 pub use cmdline::{Arg, Shell, command_line};
 pub use counter::{SpawnCount, assert_spawns};
 pub use discover::{
-    Origin, Platform, Sibling, beside_dirs, executable_names, find_sibling, plan, tool_env_dirs,
-    tool_env_roots,
+    Origin, Platform, Sibling, beside_dirs, executable_names, find_sibling, path_dirs, plan,
+    tool_env_dirs, tool_env_roots,
 };
 pub use env::{BASELINE, EnvPolicy, is_secret_shaped};
 pub use error::ExecError;

@@ -806,6 +806,7 @@ fn unregistered_removing_leftovers_are_swept_and_registered_ones_kept() {
     let registered = fx.worktree("LIVE001.removing");
     let stale = fx.parent.join("OLD001.removing");
     write(&stale.join("target").join("big.bin"), 4096, 10);
+    write(&stale.join(frob_worktree::gc::removing::MARKER), 1, 10);
     let oracle = Oracle::default();
     let dry = ctx(&fx, &oracle).run(Mode::DryRun);
     assert!(stale.exists(), "a dry run deletes nothing");
@@ -814,6 +815,36 @@ fn unregistered_removing_leftovers_are_swept_and_registered_ones_kept() {
     assert!(!stale.exists(), "{report:?}");
     assert!(registered.exists(), "a registered worktree is never swept");
     assert!(report.actions.iter().any(|a| a.category == "removing"));
+}
+
+// frob:tests crates/frob-worktree/src/gc/removing.rs::leftovers
+// frob:tests crates/frob-worktree/src/gc/pass.rs::run
+#[cfg(unix)]
+#[test]
+fn an_unmarked_removing_directory_is_never_swept() {
+    let fx = Fixture::new();
+    let foreign = fx.parent.join("USER001.removing");
+    write(&foreign.join("notes.txt"), 64, 10);
+    let oracle = Oracle::default();
+    let report = ctx(&fx, &oracle).run(sweep_mode());
+    assert!(foreign.join("notes.txt").exists(), "{report:?}");
+    assert!(!report.actions.iter().any(|a| a.category == "removing"));
+}
+
+// frob:tests crates/frob-worktree/src/gc/removing.rs::marked
+#[test]
+fn a_directory_is_marked_only_by_a_regular_marker_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let bare = dir.path().join("bare.removing");
+    let tagged = dir.path().join("tagged.removing");
+    let nested = dir.path().join("nested.removing");
+    std::fs::create_dir_all(&bare).unwrap();
+    std::fs::create_dir_all(&tagged).unwrap();
+    std::fs::create_dir_all(nested.join(frob_worktree::gc::removing::MARKER)).unwrap();
+    std::fs::write(tagged.join(frob_worktree::gc::removing::MARKER), "x").unwrap();
+    assert!(!frob_worktree::gc::removing::marked(&bare));
+    assert!(frob_worktree::gc::removing::marked(&tagged));
+    assert!(!frob_worktree::gc::removing::marked(&nested));
 }
 
 /// The current wall time through the one clock, as a `SystemTime` for file-time arithmetic.

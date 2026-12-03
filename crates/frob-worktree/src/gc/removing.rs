@@ -13,7 +13,15 @@ use super::scan::scan;
 /// Suffix of a worktree directory renamed aside and waiting for its deletion.
 pub const SUFFIX: &str = ".removing";
 
-/// Every `*.removing` directory directly under `parent` that no registered worktree names.
+/// File `frob land` writes into a worktree just before renaming it to `*.removing`; only directories carrying it are ours to delete.
+pub const MARKER: &str = ".frob-removing";
+
+/// Whether `dir` carries the removal marker, proving a land renamed it aside rather than an unrelated `*.removing` directory.
+pub fn marked(dir: &Path) -> bool {
+    std::fs::symlink_metadata(dir.join(MARKER)).is_ok_and(|m| m.is_file())
+}
+
+/// Every marked `*.removing` directory directly under `parent` that no registered worktree names.
 pub fn leftovers(repo: &Repo, parent: &Path) -> Vec<PathBuf> {
     let Ok(entries) = std::fs::read_dir(parent) else {
         return Vec::new();
@@ -31,6 +39,7 @@ pub fn leftovers(repo: &Repo, parent: &Path) -> Vec<PathBuf> {
         .filter(|e| crate::pathtext::name_text(&e.file_name()).ends_with(SUFFIX))
         .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()))
         .map(|e| e.path())
+        .filter(|p| marked(p))
         .filter(|p| !registered.contains(&canon(p)))
         .collect();
     out.sort();

@@ -86,7 +86,8 @@ impl Program {
 
 /// Reject empty names and names containing path separators.
 pub(crate) fn bare_name(name: &str) -> Result<&str, ExecError> {
-    if name.is_empty() || name.contains(['/', '\\']) {
+    // On Windows `C:tool` is a drive-relative path, not a bare name.
+    if name.is_empty() || name.contains(['/', '\\']) || (cfg!(windows) && name.contains(':')) {
         return Err(ExecError::NotAllowed {
             program: name.to_owned(),
         });

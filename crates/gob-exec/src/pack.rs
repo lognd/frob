@@ -50,8 +50,10 @@ impl ProcessPack {
 
 /// The `blake3:` digest of the file at `path`; `None` when it cannot be read.
 pub fn digest_file(path: &Path) -> Option<String> {
-    let bytes = std::fs::read(path).ok()?;
-    Some(format!("blake3:{}", blake3::hash(&bytes).to_hex()))
+    let mut hasher = blake3::Hasher::new();
+    // Streamed: a pack binary may be large, and it is re-hashed before every spawn.
+    hasher.update_reader(std::fs::File::open(path).ok()?).ok()?;
+    Some(format!("blake3:{}", hasher.finalize().to_hex()))
 }
 
 /// Resolve `name` against the `search` path list to a pack outside `root`.

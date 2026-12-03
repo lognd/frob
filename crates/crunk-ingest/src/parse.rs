@@ -270,12 +270,28 @@ fn strip_important(src: &str, toks: &mut Vec<Tok>) {
 
 /// The first literal `min-width` and `max-width` px values among `toks`, descending into `(...)`.
 fn feature_widths(src: &str, toks: &[Tok]) -> (Option<f64>, Option<f64>) {
+    feature_widths_at(src, toks, 0)
+}
+
+/// How many parenthesis levels [`feature_widths`] descends: each level re-tokenizes its contents,
+/// so unbounded nesting is quadratic work and a stack overflow on adversarial input.
+const MAX_FEATURE_DEPTH: usize = 32;
+
+/// [`feature_widths`] at parenthesis depth `depth`.
+fn feature_widths_at(src: &str, toks: &[Tok], depth: usize) -> (Option<f64>, Option<f64>) {
+    if depth >= MAX_FEATURE_DEPTH {
+        tracing::debug!(
+            depth,
+            "ingest: media query nested too deep; inner features skipped"
+        );
+        return (None, None);
+    }
     let (mut min_px, mut max_px) = (None, None);
     for (i, tok) in toks.iter().enumerate() {
         match tok.kind {
             Kind::Block('(') => {
                 let inner = inner_tokens(src, tok);
-                let (a, b) = feature_widths(src, &inner);
+                let (a, b) = feature_widths_at(src, &inner, depth + 1);
                 min_px = min_px.or(a);
                 max_px = max_px.or(b);
             }
@@ -442,4 +458,25 @@ pub fn parse_css_source(
         "ingest: css parsed"
     );
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:tests crates/crunk-ingest/src/parse.rs::media_query
+    #[test]
+    fn a_width_bound_is_read_through_parentheses() {
+        let q = media_query("screen and ((min-width: 640px) and (max-width: 1024px))", 3);
+        assert_eq!((q.min_px, q.max_px), (Some(640.0), Some(1024.0)));
+    }
+
+    // frob:tests crates/crunk-ingest/src/parse.rs::media_query
+    #[test]
+    fn absurdly_nested_parentheses_end_without_a_width() {
+        let deep = 20_000;
+        let prelude = format!("{}min-width: 1px{}", "(".repeat(deep), ")".repeat(deep));
+        let q = media_query(&prelude, 1);
+        assert_eq!((q.min_px, q.max_px), (None, None));
+    }
 }

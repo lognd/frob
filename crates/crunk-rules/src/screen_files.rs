@@ -67,14 +67,13 @@ pub const fn required_states(kind: ScreenKind) -> &'static [&'static str] {
 /// every token in `tokens` (in name order), so changing a token invalidates the hash. A token
 /// that does not resolve contributes its name only.
 ///
-/// # Panics
-/// Never in practice: a `ScreenConfig` always serializes to JSON.
+/// A `ScreenConfig` always serializes to JSON; were it ever not, its debug form is hashed instead of panicking.
 #[must_use]
 pub fn content_hash(screen: &ScreenConfig, tokens: &TokenLookup) -> String {
     let mut body = screen.clone();
     body.status = None;
     body.content_hash = None;
-    let json = serde_json::to_string(&body).expect("a screen serializes to JSON");
+    let json = serde_json::to_string(&body).unwrap_or_else(|_| format!("{body:?}"));
     let mut hasher = blake3::Hasher::new();
     hasher.update(json.as_bytes());
     for name in tokens.names() {

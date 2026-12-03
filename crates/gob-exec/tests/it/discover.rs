@@ -187,3 +187,30 @@ fn a_directory_that_is_not_a_venv_or_lacks_the_tool_is_never_searched() {
     let probe = existing(&no_exe.iter().collect::<Vec<_>>());
     assert!(gob_exec::tool_env_dirs(Platform::Windows, &exe, &env, &probe).is_empty());
 }
+
+// frob:tests crates/gob-exec/src/discover.rs::path_dirs
+#[test]
+fn path_dirs_keeps_only_absolute_entries() {
+    let abs = std::env::temp_dir();
+    let joined = std::env::join_paths([
+        PathBuf::new(),
+        PathBuf::from("bin"),
+        PathBuf::from("."),
+        abs.clone(),
+    ])
+    .expect("joinable");
+    assert_eq!(gob_exec::path_dirs(&joined), vec![abs]);
+}
+
+// frob:tests crates/gob-exec/src/program.rs::Program.resolve
+#[cfg(windows)]
+#[test]
+fn a_drive_relative_tool_name_is_not_allowed() {
+    let program = gob_exec::Program::Tool {
+        name: "C:tool".to_owned(),
+    };
+    assert!(matches!(
+        program.resolve(),
+        Err(gob_exec::ExecError::NotAllowed { .. })
+    ));
+}

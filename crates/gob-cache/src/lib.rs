@@ -224,10 +224,10 @@ impl Canonical for Row<'_> {
     }
 }
 
-/// Folds `engine` into a stored key so two engines never share a row.
 /// Removes an artifact row only while it still carries the MAC that failed verification.
 const DELETE_ARTIFACT: &str = "DELETE FROM artifacts WHERE key = ?1 AND mac IS ?2";
 
+/// Folds `engine` into a stored key so two engines never share a row.
 fn scoped(engine: &str, key: &str) -> String {
     format!("{engine}|{key}")
 }
@@ -676,7 +676,8 @@ impl Cache {
     // frob:ticket 01M69111N328P45MG4C0NTRDJF
     pub fn prune_older_than(&self, days: u64) -> Pruned {
         let secs = i64::try_from(days.saturating_mul(86_400)).unwrap_or(i64::MAX);
-        let cutoff = self.clock.now().unix().saturating_sub(secs);
+        // Clamped at the epoch so a huge `days` still reaches rows dated 0 (written before rows were dated).
+        let cutoff = self.clock.now().unix().saturating_sub(secs).max(0);
         let pruned = self
             .with("prune_older_than", |c| {
                 let old = |table: &str| -> rusqlite::Result<u64> {
@@ -844,6 +845,19 @@ mod tests {
         let gone = cache.prune_older_than(0);
         assert_eq!((gone.findings, gone.repo_rule), (1, 1));
         assert_eq!(cache.stats().findings, 0);
+    }
+
+    // frob:tests crates/gob-cache/src/lib.rs::Cache.prune_older_than
+    #[test]
+    fn prune_older_than_reaches_undated_rows_whatever_the_age() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = Cache::open(dir.path());
+        cache.put_findings(&fkey(), b"a");
+        let undated = cache.with("undate", |c| {
+            c.execute("UPDATE findings SET created_at = 0", [])
+        });
+        assert_eq!(undated, Some(1));
+        assert_eq!(cache.prune_older_than(u64::MAX).findings, 1);
     }
 
     // frob:tests crates/gob-cache/src/lib.rs::Cache.prune_older_than

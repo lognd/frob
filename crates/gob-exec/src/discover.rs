@@ -192,6 +192,16 @@ fn same_file(a: &Path, b: &Path) -> bool {
     }
 }
 
+/// The absolute directories of a `PATH` value, in order.
+///
+/// An empty or relative entry means "the current directory" to a shell, which here is the work
+/// tree: a binary planted there must never be discovered as a sibling, so those entries are dropped.
+pub fn path_dirs(path: &OsStr) -> Vec<PathBuf> {
+    std::env::split_paths(path)
+        .filter(|d| d.is_absolute())
+        .collect()
+}
+
 /// Find the sibling binary `name`: beside the running executable first, then on `PATH`.
 ///
 /// # Errors
@@ -216,8 +226,8 @@ pub fn find_sibling(name: &str) -> Result<Sibling, ExecError> {
                 .collect::<Vec<_>>(),
         );
     }
-    let on_path: Vec<PathBuf> = std::env::var_os("PATH")
-        .map(|p| std::env::split_paths(&p).collect())
+    let on_path = std::env::var_os("PATH")
+        .map(|p| path_dirs(&p))
         .unwrap_or_default();
     let (near, far) = plan(
         Platform::host(),

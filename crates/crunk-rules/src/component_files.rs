@@ -127,14 +127,13 @@ impl TokenLookup {
 /// order), so changing a token a component binds invalidates the hash. A token that does not
 /// resolve contributes its name only.
 ///
-/// # Panics
-/// Never in practice: a `ComponentConfig` always serializes to JSON.
+/// A `ComponentConfig` always serializes to JSON; were it ever not, its debug form is hashed instead of panicking.
 #[must_use]
 pub fn component_hash(component: &ComponentConfig, tokens: &TokenLookup) -> String {
     let mut body = component.clone();
     body.status = None;
     body.content_hash = None;
-    let json = serde_json::to_string(&body).expect("a component serializes to JSON");
+    let json = serde_json::to_string(&body).unwrap_or_else(|_| format!("{body:?}"));
     let mut hasher = blake3::Hasher::new();
     hasher.update(json.as_bytes());
     let mut names: Vec<&str> = component

@@ -24,6 +24,10 @@ pub const PRODUCER: &str = "crunk-tailwind-runtime/universe-1";
 /// How many levels of relative imports the source closure follows.
 const MAX_DEPTH: usize = 6;
 
+/// Most bytes read from one source file, for its scan and for the key; a larger file is cut here
+/// and its full length joins the key, so growing it still changes the entry.
+const MAX_SOURCE_BYTES: u64 = 8 * 1024 * 1024;
+
 /// Extensions tried for an extension-less relative import.
 const EXTENSIONS: [&str; 7] = ["", ".ts", ".js", ".mjs", ".cjs", ".json", ".css"];
 
@@ -40,11 +44,18 @@ pub(crate) fn universe_key(version: TailwindVersion, sources: &[PathBuf]) -> Art
     material.extend_from_slice(PRODUCER.as_bytes());
     material.extend_from_slice(&version.major().to_le_bytes());
     for path in source_closure(sources) {
-        material.extend_from_slice(path.to_string_lossy().as_bytes());
-        match std::fs::read(&path) {
-            Ok(bytes) => material.extend_from_slice(&bytes),
+        let name = path.to_string_lossy();
+        // Length-prefixed fields, so a file boundary cannot be shifted to forge another key.
+        material.extend_from_slice(&u64::try_from(name.len()).unwrap_or(u64::MAX).to_le_bytes());
+        material.extend_from_slice(name.as_bytes());
+        match read_bounded(&path) {
+            Ok((bytes, full_len)) => {
+                material.extend_from_slice(&full_len.to_le_bytes());
+                material.extend_from_slice(&bytes);
+            }
             Err(e) => {
                 tracing::debug!(path = %path.display(), error = %e, "unreadable cache source hashes as empty");
+                material.extend_from_slice(&0_u64.to_le_bytes());
             }
         }
     }
@@ -70,6 +81,16 @@ pub(crate) fn store(cache: &Cache, key: &ArtifactKey, universe: &Universe) {
     }
 }
 
+/// The first [`MAX_SOURCE_BYTES`] of `path` and the file's full length.
+fn read_bounded(path: &Path) -> std::io::Result<(Vec<u8>, u64)> {
+    use std::io::Read as _;
+    let file = std::fs::File::open(path)?;
+    let full_len = file.metadata()?.len();
+    let mut bytes = Vec::new();
+    file.take(MAX_SOURCE_BYTES).read_to_end(&mut bytes)?;
+    Ok((bytes, full_len))
+}
+
 /// `sources` plus every existing relative file they reference, transitively, sorted.
 fn source_closure(sources: &[PathBuf]) -> BTreeSet<PathBuf> {
     let mut seen: BTreeSet<PathBuf> = BTreeSet::new();
@@ -80,9 +101,10 @@ fn source_closure(sources: &[PathBuf]) -> BTreeSet<PathBuf> {
             if !seen.insert(path.clone()) {
                 continue;
             }
-            let Ok(text) = std::fs::read_to_string(&path) else {
+            let Ok((bytes, _)) = read_bounded(&path) else {
                 continue;
             };
+            let text = String::from_utf8_lossy(&bytes);
             let dir = path.parent().unwrap_or(Path::new("."));
             for spec in relative_specifiers(&text) {
                 if let Some(found) = resolve_relative(dir, &spec) {
@@ -123,10 +145,12 @@ pub(crate) fn relative_specifiers(text: &str) -> Vec<String> {
 
 fn resolve_relative(dir: &Path, spec: &str) -> Option<PathBuf> {
     let base = dir.join(spec);
-    EXTENSIONS
+    let found = EXTENSIONS
         .iter()
         .map(|ext| PathBuf::from(format!("{}{ext}", base.display())))
-        .find(|p| p.is_file())
+        .find(|p| p.is_file())?;
+    // Canonical, so `./a`, `./x/../a` and a symlink to it are one file and the closure cannot fan out over spellings.
+    Some(gob_fs::canonical(&found).unwrap_or(found))
 }
 
 #[cfg(test)]
@@ -157,5 +181,29 @@ mod tests {
         assert_ne!(before, after);
         let other_version = universe_key(TailwindVersion::V3, std::slice::from_ref(&config));
         assert_ne!(after, other_version);
+    }
+
+    // frob:tests crates/crunk-tailwind/src/runtime/cache.rs::source_closure
+    #[test]
+    fn spellings_of_one_import_are_one_file_in_the_closure() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir(dir.path().join("sub")).unwrap();
+        let config = dir.path().join("tailwind.config.ts");
+        std::fs::write(
+            &config,
+            "import a from \"./theme.json\"; import b from \"./sub/../theme.json\";",
+        )
+        .unwrap();
+        std::fs::write(dir.path().join("theme.json"), "{}").unwrap();
+        assert_eq!(source_closure(std::slice::from_ref(&config)).len(), 2);
+    }
+
+    // frob:tests crates/crunk-tailwind/src/runtime/cache.rs::read_bounded
+    #[test]
+    fn a_read_returns_the_whole_file_length_with_the_bytes_read() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("a.json");
+        std::fs::write(&file, b"{\"a\":1}").unwrap();
+        assert_eq!(read_bounded(&file).unwrap(), (b"{\"a\":1}".to_vec(), 7));
     }
 }

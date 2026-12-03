@@ -1984,10 +1984,10 @@ fn leave_worktree(wt_path: &Path, primary: &Path) {
 }
 
 /// Suffix of a worktree directory renamed aside and waiting for its background deletion.
-const REMOVING_SUFFIX: &str = ".removing";
+const REMOVING_SUFFIX: &str = frob_worktree::gc::removing::SUFFIX;
 
 /// File written inside a worktree just before it is renamed aside: only directories carrying it are swept, so an unrelated `*.removing` sibling is never deleted.
-const REMOVING_MARKER: &str = ".frob-removing";
+const REMOVING_MARKER: &str = frob_worktree::gc::removing::MARKER;
 
 /// Sweep earlier `.removing` leftovers, then rename `wt_path` aside in one step and delete it on a background thread.
 ///

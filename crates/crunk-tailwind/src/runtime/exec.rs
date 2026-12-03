@@ -101,11 +101,12 @@ impl Exec {
         })
     }
 
-    /// Write the embedded helper under a content-hash name (once per content).
+    /// Write the embedded helper under a content-hash name (once per content; a file there with other bytes is replaced).
     fn materialize_helper(&self) -> Result<PathBuf, RuntimeError> {
         let key = Digest::of(HELPER_SOURCE.as_bytes()).to_string();
         let path = self.work_dir.join(format!("helper-{}.mjs", &key[..16]));
-        if path.is_file() {
+        // Compared by content, so a truncated or replaced file under the hash name is rewritten, never run.
+        if std::fs::read(&path).is_ok_and(|found| found == HELPER_SOURCE.as_bytes()) {
             return Ok(path);
         }
         self.write_file(&path, HELPER_SOURCE.as_bytes())?;
@@ -149,4 +150,29 @@ impl Exec {
 /// The first 2000 characters of a stream, for error text.
 fn excerpt(text: &str) -> String {
     text.chars().take(2000).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn exec_in(dir: &Path) -> Exec {
+        Exec {
+            node: "node".to_owned(),
+            timeout: Duration::from_secs(1),
+            output_cap: 1024,
+            work_dir: dir.to_path_buf(),
+        }
+    }
+
+    // frob:tests crates/crunk-tailwind/src/runtime/exec.rs::Exec.materialize_helper
+    #[test]
+    fn a_corrupted_helper_under_the_hash_name_is_rewritten() {
+        let dir = tempfile::tempdir().unwrap();
+        let exec = exec_in(dir.path());
+        let path = exec.materialize_helper().unwrap();
+        std::fs::write(&path, "tampered").unwrap();
+        assert_eq!(exec.materialize_helper().unwrap(), path);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), HELPER_SOURCE);
+    }
 }
