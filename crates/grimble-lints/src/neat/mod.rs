@@ -255,9 +255,10 @@ fn scan_tree(
         by_name.entry(u.name.as_str()).or_insert(u);
     }
     let mut report = Report::default();
+    let mut cache = effects::EffectsCache::default();
     for u in &units {
         if let Some(ceiling) = u.ceiling() {
-            let answer = effects::effects(u, &by_name, text, options);
+            let answer = effects::effects(u, &by_name, text, options, &mut cache);
             let verdict = effects::verdict(&answer, &ceiling);
             tracing::debug!(unit = %u.name, ?verdict, "neat010 claim checked");
             report.claims.push(ClaimResult {

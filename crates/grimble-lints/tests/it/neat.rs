@@ -53,6 +53,30 @@ fn a_local_callee_contributes_its_effects_transitively() {
     );
 }
 
+// frob:tests crates/grimble-lints/src/neat/effects.rs::effects
+#[test]
+fn units_sharing_a_callee_each_get_its_effects_from_the_cache() {
+    let r = run("// frob:pure
+fn a() { c() }
+// frob:pure
+fn b() { c() }
+// frob:pure
+fn d() { e() }
+fn c() { let _ = std::env::var(\"X\"); }
+fn e() {}
+");
+    let verdicts: Vec<Verdict> = r.claims.iter().map(|c| c.verdict).collect();
+    assert_eq!(
+        verdicts,
+        vec![
+            Verdict::Contradicted,
+            Verdict::Contradicted,
+            Verdict::Verified
+        ],
+        "{r:?}"
+    );
+}
+
 // frob:tests crates/grimble-lints/src/neat/mod.rs::scan
 #[test]
 fn shell_units_and_declared_atoms_are_not_flagged() {

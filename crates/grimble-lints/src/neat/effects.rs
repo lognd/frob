@@ -67,44 +67,76 @@ pub struct EffectSet {
 /// The units of a file by name; the first of a repeated name wins, as a linear lookup would.
 pub type UnitIndex<'a, 't> = HashMap<&'a str, &'a Unit<'t>>;
 
+/// What one unit's own body contributes: its atoms, whether a callee was unknown, and the local
+/// functions it calls.
+struct Summary<'a, 't> {
+    atoms: BTreeSet<Atom>,
+    open: bool,
+    locals: Vec<&'a Unit<'t>>,
+}
+
+/// Per-file memo of unit bodies already read and of effect closures already finished, so each
+/// claimed unit does not re-read every callee body.
+#[derive(Default)]
+pub struct EffectsCache<'a, 't> {
+    summaries: HashMap<String, Summary<'a, 't>>,
+    closures: HashMap<String, EffectSet>,
+}
+
 /// The effects of `unit`: Exact when every callee resolved, else Bounds with an open `hi`.
 ///
 /// The callee walk keeps a worklist rather than recursing, so a long chain of local calls cannot
-/// overflow the stack.
-pub fn effects(
-    unit: &Unit<'_>,
-    all: &UnitIndex<'_, '_>,
+/// overflow the stack. `cache` carries the unit summaries and finished closures across the calls
+/// of one file.
+pub fn effects<'a, 't>(
+    unit: &'a Unit<'t>,
+    all: &UnitIndex<'a, 't>,
     src: &str,
     options: &Options,
+    cache: &mut EffectsCache<'a, 't>,
 ) -> Answer<EffectSet> {
     let mut atoms = BTreeSet::new();
     let mut open = false;
     let mut seen = BTreeSet::new();
-    let mut work = vec![unit];
+    let canonical = all
+        .get(unit.name.as_str())
+        .is_some_and(|c| std::ptr::eq(*c, unit));
+    let mut work = Vec::new();
+    if canonical {
+        work.push(unit);
+    } else {
+        // a repeated name: the cache holds the first unit of that name, not this one
+        seen.insert(unit.name.clone());
+        let own = summarize(unit, all, src, options);
+        atoms.extend(own.atoms.iter().copied());
+        open |= own.open;
+        work.extend(own.locals.iter().copied());
+    }
     while let Some(u) = work.pop() {
         if !seen.insert(u.name.clone()) {
             continue;
         }
-        let Some(body) = u.node.child_by_field_name("body") else {
+        if let Some(done) = cache.closures.get(&u.name) {
+            atoms.extend(done.atoms.iter().copied());
+            open |= done.open;
             continue;
-        };
-        let mut stack = vec![body];
-        while let Some(n) = stack.pop() {
-            if n.kind() == "call_expression"
-                && let Some(f) = n.child_by_field_name("function")
-            {
-                match resolve(&src[f.byte_range()], f.kind(), all, options) {
-                    Resolved::Atom(a) => {
-                        atoms.insert(a);
-                    }
-                    Resolved::Local(local) => work.push(local),
-                    Resolved::Skip => {}
-                    Resolved::Open => open = true,
-                }
-            }
-            let mut cur = n.walk();
-            stack.extend(n.children(&mut cur));
         }
+        let summary = cache
+            .summaries
+            .entry(u.name.clone())
+            .or_insert_with(|| summarize(u, all, src, options));
+        atoms.extend(summary.atoms.iter().copied());
+        open |= summary.open;
+        work.extend(summary.locals.iter().copied());
+    }
+    if canonical {
+        cache.closures.insert(
+            unit.name.clone(),
+            EffectSet {
+                atoms: atoms.clone(),
+                open,
+            },
+        );
     }
     if open {
         Answer::Bounds {
@@ -117,6 +149,41 @@ pub fn effects(
     } else {
         Answer::Exact(EffectSet { atoms, open: false })
     }
+}
+
+/// The atoms, openness and local callees of the body of `u` alone.
+fn summarize<'a, 't>(
+    u: &Unit<'t>,
+    all: &UnitIndex<'a, 't>,
+    src: &str,
+    options: &Options,
+) -> Summary<'a, 't> {
+    let mut out = Summary {
+        atoms: BTreeSet::new(),
+        open: false,
+        locals: Vec::new(),
+    };
+    let Some(body) = u.node.child_by_field_name("body") else {
+        return out;
+    };
+    let mut stack = vec![body];
+    while let Some(n) = stack.pop() {
+        if n.kind() == "call_expression"
+            && let Some(f) = n.child_by_field_name("function")
+        {
+            match resolve(&src[f.byte_range()], f.kind(), all, options) {
+                Resolved::Atom(a) => {
+                    out.atoms.insert(a);
+                }
+                Resolved::Local(local) => out.locals.push(local),
+                Resolved::Skip => {}
+                Resolved::Open => out.open = true,
+            }
+        }
+        let mut cur = n.walk();
+        stack.extend(n.children(&mut cur));
+    }
+    out
 }
 
 /// What a call resolves to.

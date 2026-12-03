@@ -106,10 +106,15 @@ pub fn facts(model: &Model, walk: &WalkResult) -> Vec<GrantFacts> {
             .filter_map(|c| c.selector_text.as_ref())
             .map(|t| t.trim().to_owned())
             .collect();
+        let mut by_at: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
         for g in &e.grants {
-            let files = match &g.at {
-                Some(sel) => files_of(&[sel], walk),
-                None => owned.clone(),
+            let files = match (&g.at, g.at_text.as_deref()) {
+                (Some(sel), Some(text)) => by_at
+                    .entry(text)
+                    .or_insert_with(|| files_of(&[sel], walk))
+                    .clone(),
+                (Some(sel), None) => files_of(&[sel], walk),
+                (None, _) => owned.clone(),
             };
             out.push(GrantFacts {
                 node: e.anchor.clone(),
