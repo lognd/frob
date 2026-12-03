@@ -882,7 +882,7 @@ fn scan_resolved(cx: &Cx<'_>, uses: &mut Uses) {
     let mut vocabs: BTreeMap<String, Vec<(&str, BTreeSet<&str>)>> = BTreeMap::new();
     let reaching = module_reaching(cx, &files);
     let mut prepared = prepare_path_uses(cx, &files, &reaching);
-    let mut alls = StarAlls::default();
+    let mut stars = StarSets::default();
     let mut modules = Modules::default();
     let mut rust_modules = RustModules::default();
     let mut added = 0usize;
@@ -917,7 +917,7 @@ fn scan_resolved(cx: &Cx<'_>, uses: &mut Uses) {
                 continue;
             }
             let star = (!pu.wildcards.is_empty())
-                .then(|| resolve_star(cx, &mut alls, path, &code.language, vocab, &pu));
+                .then(|| resolve_star(cx, &mut stars, path, &code.language, vocab, &pu));
             // a path may be rewritten by a repository module's own re-exports (Python modules,
             // Rust modules, type aliases and `mod x;` files; ticket 01M64230DV9KGPE0JH2D37NDVN)
             let variants = if star.is_none() && !pu.computed {
@@ -1258,9 +1258,9 @@ fn star_repo_file(cx: &Cx<'_>, importer: &str, module: &str) -> Option<String> {
 
 /// Each wildcard-imported module's `__all__`, read and parsed once however many uses name it.
 #[derive(Default)]
-struct StarAlls(HashMap<String, Option<BTreeSet<String>>>);
+struct StarSets(HashMap<String, Option<BTreeSet<String>>>);
 
-impl StarAlls {
+impl StarSets {
     /// The `__all__` of `file` (`None` when absent or unreadable), loaded by `load` on first request.
     fn all_with(
         &mut self,
@@ -1272,11 +1272,11 @@ impl StarAlls {
 }
 
 /// What the repository module at `file` exports under `name` to a wildcard importer.
-fn star_export(cx: &Cx<'_>, alls: &mut StarAlls, file: &str, name: &str) -> StarExport {
+fn star_export(cx: &Cx<'_>, stars: &mut StarSets, file: &str, name: &str) -> StarExport {
     let Some(code) = cx.code.file(file) else {
         return StarExport::Maybe;
     };
-    let listed = alls
+    let listed = stars
         .all_with(file, || {
             code.source().and_then(|src| gob_symbols::python_all(&src))
         })
@@ -1307,7 +1307,7 @@ fn star_export(cx: &Cx<'_>, alls: &mut StarAlls, file: &str, name: &str) -> Star
 /// the written path is reported, uncertain, never dropped silently.
 fn resolve_star<'a>(
     cx: &Cx<'_>,
-    alls: &mut StarAlls,
+    stars: &mut StarSets,
     importer: &str,
     lang: &str,
     vocab: &'a [(&'a str, BTreeSet<&'a str>)],
@@ -1324,7 +1324,7 @@ fn resolve_star<'a>(
     let mut known: Vec<&str> = Vec::new();
     for m in &pu.wildcards {
         if let Some(file) = star_repo_file(cx, importer, m) {
-            match star_export(cx, alls, &file, head) {
+            match star_export(cx, stars, &file, head) {
                 StarExport::Excluded => {
                     tracing::debug!(module = %m, name = head, "wildcard module does not export the name");
                 }
@@ -5188,14 +5188,14 @@ mod relevance_tests {
 mod memo_tests {
     use super::*;
 
-    // frob:tests crates/grimble-bind/src/caps.rs::StarAlls.all_with
+    // frob:tests crates/grimble-bind/src/caps.rs::StarSets.all_with
     /// A module's `__all__` is loaded once however many names are asked of it.
     #[test]
     fn star_all_loads_once_per_module() {
-        let mut alls = StarAlls::default();
+        let mut stars = StarSets::default();
         let mut loads = 0usize;
         for _ in 0..5 {
-            let all = alls.all_with("m.py", || {
+            let all = stars.all_with("m.py", || {
                 loads += 1;
                 Some(BTreeSet::from(["a".to_owned()]))
             });
@@ -5207,10 +5207,10 @@ mod memo_tests {
     /// A module without a readable `__all__` is remembered as such, not re-read.
     #[test]
     fn star_all_remembers_an_absent_list() {
-        let mut alls = StarAlls::default();
+        let mut stars = StarSets::default();
         let mut loads = 0usize;
         for _ in 0..3 {
-            let all = alls.all_with("m.py", || {
+            let all = stars.all_with("m.py", || {
                 loads += 1;
                 None
             });
