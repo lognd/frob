@@ -167,7 +167,7 @@ jobs:
           prefix-key: v1-rust
       - uses: taiki-e/install-action@ab6895351a88b908e96a4697860d4ffea5e57dbe # v2.87.27
         with:
-          tool: nextest
+          tool: nextest,cargo-insta@1.48.0,cargo-deny@0.19.9,cargo-shear@1.14.0,typos@1.50.3
       # The tests need a python3 on PATH; pytest itself comes from uv (pip is refused on PEP 668 hosts).
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
@@ -204,8 +204,6 @@ jobs:
         run: cargo $DEV ci --step docs
       - name: Install pinned pytest with uv (pytest-backed tests must not skip)
         run: cargo $DEV ci --step pytest
-      - name: Install cargo-insta (nextest step runs through it)
-        run: cargo install --locked cargo-insta --version 1.48.0
       - name: Snapshot hygiene (no pending snapshot files)
         if: runner.os == 'Linux'
         run: cargo dev ci --step snapshots
@@ -252,15 +250,6 @@ jobs:
       - name: Fetch actionlint (version from frob.toml)
         if: runner.os == 'Linux'
         run: cargo dev ci --step actionlint
-      - name: Install cargo-deny (deny step)
-        if: runner.os == 'Linux'
-        run: cargo install --locked cargo-deny --version 0.19.9
-      - name: Install cargo-shear (shear step)
-        if: runner.os == 'Linux'
-        run: cargo install --locked cargo-shear --version 1.14.0
-      - name: Install typos (typos step)
-        if: runner.os == 'Linux'
-        run: cargo install --locked typos-cli --version 1.50.3
       - name: cargo-deny (advisories, licenses, bans, sources)
         if: runner.os == 'Linux'
         run: cargo dev ci --step deny

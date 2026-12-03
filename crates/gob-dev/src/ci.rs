@@ -69,7 +69,7 @@ pub enum Prerequisite {
     SystemTool {
         /// Executable name looked up on `PATH`.
         tool: &'static str,
-        /// Exact install command (Debian/Ubuntu), printed on failure and required in `ci.yml`.
+        /// Exact install command (Debian/Ubuntu) or `taiki-e/install-action` tool spec (`name@version`), printed on failure and required in `ci.yml`.
         install: &'static str,
     },
 }
@@ -279,7 +279,7 @@ pub const CARGO_INSTA_VERSION: &str = "1.48.0";
 /// `cargo-insta` on `PATH`, installed by `ci.yml` at [`CARGO_INSTA_VERSION`].
 pub const CARGO_INSTA: Prerequisite = Prerequisite::SystemTool {
     tool: "cargo-insta",
-    install: "cargo install --locked cargo-insta --version 1.48.0",
+    install: "cargo-insta@1.48.0",
 };
 
 /// Shell fragment that fails (naming each file) when a `.snap.new` or `.pending-snap` file is
@@ -373,12 +373,12 @@ pub const TYPOS_VERSION: &str = "1.50.3";
 /// `cargo-deny` on `PATH`, installed by `ci.yml` at [`CARGO_DENY_VERSION`].
 pub const CARGO_DENY: Prerequisite = Prerequisite::SystemTool {
     tool: "cargo-deny",
-    install: "cargo install --locked cargo-deny --version 0.19.9",
+    install: "cargo-deny@0.19.9",
 };
 /// `cargo-shear` on `PATH`, installed by `ci.yml` at [`CARGO_SHEAR_VERSION`].
 pub const CARGO_SHEAR: Prerequisite = Prerequisite::SystemTool {
     tool: "cargo-shear",
-    install: "cargo install --locked cargo-shear --version 1.14.0",
+    install: "cargo-shear@1.14.0",
 };
 /// Pinned `cargo-fuzz` version (the nightly fuzz job installs the same one).
 pub const CARGO_FUZZ_VERSION: &str = "0.12.0";
@@ -391,7 +391,7 @@ pub const CARGO_FUZZ: Prerequisite = Prerequisite::SystemTool {
 /// `typos` on `PATH`, installed by `ci.yml` at [`TYPOS_VERSION`].
 pub const TYPOS: Prerequisite = Prerequisite::SystemTool {
     tool: "typos",
-    install: "cargo install --locked typos-cli --version 1.50.3",
+    install: "typos@1.50.3",
 };
 
 /// True when `rust-version` names the pinned toolchain's own minor series (`1.98` vs `1.98.0`),
