@@ -71,9 +71,7 @@ fn parse_style(text: &str) -> BTreeMap<String, String> {
 fn is_zero(value: &str) -> bool {
     let v = value.trim();
     v == "none"
-        || v.strip_suffix("px")
-            .or_else(|| v.strip_suffix("rem"))
-            .unwrap_or(v)
+        || v.trim_end_matches(|c: char| c.is_ascii_alphabetic() || c == '%')
             .parse::<f64>()
             .is_ok_and(|n| n == 0.0)
 }
@@ -330,20 +328,26 @@ pub fn identical_cards(view: &SceneView<'_>) -> Vec<Tell> {
                 roles.starts_with("ihp")
             })
             .collect();
-        if group.len() < TRIO {
-            continue;
+        let mut by_shape: Vec<(String, Vec<usize>)> = Vec::new();
+        for c in group {
+            let shape = view.signature(c);
+            match by_shape.iter_mut().find(|(s, _)| *s == shape) {
+                Some((_, members)) => members.push(c),
+                None => by_shape.push((shape, vec![c])),
+            }
         }
-        let first = view.signature(group[0]);
-        if group.iter().all(|&c| view.signature(c) == first) && view.same_size(&group) {
-            tracing::debug!(count = group.len(), "SLOP020: identical icon cards");
-            tells.push(Tell {
-                offset: view.el(group[0]).offset,
-                message: format!(
-                    "{} identical icon, heading, paragraph cards starting at {}; vary the trio or make one the lead",
-                    group.len(),
-                    view.label(group[0])
-                ),
-            });
+        for (_, group) in by_shape {
+            if group.len() >= TRIO && view.same_size(&group) {
+                tracing::debug!(count = group.len(), "SLOP020: identical icon cards");
+                tells.push(Tell {
+                    offset: view.el(group[0]).offset,
+                    message: format!(
+                        "{} identical icon, heading, paragraph cards starting at {}; vary the trio or make one the lead",
+                        group.len(),
+                        view.label(group[0])
+                    ),
+                });
+            }
         }
     }
     tells
@@ -461,8 +465,7 @@ pub fn flat_rhythm(view: &SceneView<'_>) -> Vec<Tell> {
             });
         }
     }
-    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
-    let mut first_at: Option<usize> = None;
+    let mut counts: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
     for (i, style) in view.styles.iter().enumerate() {
         for (prop, value) in style {
             let spacing = ["padding", "margin", "gap", "row-gap", "column-gap"]
@@ -475,13 +478,12 @@ pub fn flat_rhythm(view: &SceneView<'_>) -> Vec<Tell> {
                 .split_whitespace()
                 .filter(|t| !is_zero(t) && *t != "auto")
             {
-                *counts.entry(token).or_default() += 1;
-                first_at.get_or_insert(i);
+                counts.entry(token).or_insert((0, i)).0 += 1;
             }
         }
     }
-    let total: usize = counts.values().sum();
-    if let (Some((value, top)), Some(at)) = (counts.iter().max_by_key(|(_, n)| **n), first_at)
+    let total: usize = counts.values().map(|(n, _)| n).sum();
+    if let Some((value, (top, at))) = counts.iter().max_by_key(|(_, (n, _))| *n)
         && total >= SPACING_MIN_DECLS
     {
         #[allow(clippy::cast_precision_loss, reason = "a handful of declarations")]
@@ -489,7 +491,7 @@ pub fn flat_rhythm(view: &SceneView<'_>) -> Vec<Tell> {
         if share > SPACING_DOMINANCE {
             tracing::debug!(%value, share, "SLOP028: one spacing value");
             tells.push(Tell {
-                offset: view.el(at).offset,
+                offset: view.el(*at).offset,
                 message: format!(
                     "{top} of {total} spacing values are {value}; use more than one step so groups read apart"
                 ),

@@ -185,3 +185,40 @@ fn card_nesting_counts_a_long_chain_of_cards() {
     let found = card_nesting(&SceneView::new(&facts.files[0]));
     assert_eq!(found.len(), depth - 2);
 }
+
+fn tells_of(html: &str, tell: fn(&SceneView<'_>) -> Vec<Tell>) -> Vec<Tell> {
+    let host = support::project(FILE, html, None);
+    let facts = host.scene_docs.as_ref().expect("scene facts");
+    tell(&SceneView::new(&facts.files[0]))
+}
+
+// frob:tests crates/crunk-rules/src/slop_layout.rs::identical_cards
+#[test]
+fn identical_cards_fire_when_a_different_card_sits_among_the_trio() {
+    let card = "<div><i></i><h3>t</h3><p>x</p></div>";
+    let odd = "<div><i></i><h3>t</h3><p>x</p><a></a></div>";
+    let html = format!("<section>{}{odd}</section>\n", card.repeat(3));
+    assert_eq!(tells_of(&html, identical_cards).len(), 1);
+}
+
+// frob:tests crates/crunk-rules/src/slop_layout.rs::flat_rhythm
+#[test]
+fn flat_rhythm_anchors_at_the_first_use_of_the_dominant_value() {
+    let one = "<div style=\"padding:16px\"></div>";
+    let html = format!(
+        "<div style=\"padding:8px\">{}<div style=\"margin:16px\"></div></div>\n",
+        one.repeat(5)
+    );
+    let found = tells_of(&html, flat_rhythm);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(Some(found[0].offset), html.find(one));
+}
+
+// frob:tests crates/crunk-rules/src/slop_layout.rs::flat_rhythm
+#[test]
+fn flat_rhythm_ignores_a_zero_in_any_unit() {
+    let one = "<div style=\"padding:16px\"></div>";
+    let zero = "<div style=\"margin:0em\"></div>";
+    let html = format!("<div>{}{}</div>\n", one.repeat(5), zero.repeat(5));
+    assert_eq!(tells_of(&html, flat_rhythm).len(), 1);
+}

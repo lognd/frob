@@ -11,7 +11,7 @@ use gob_rules::{Out, RepoRule, rule};
 use crate::host::{CrunkHost, missing_inputs};
 use crate::sheets::site_path;
 use crate::slop;
-use crate::typography::split_family_stack;
+use crate::typography::{font_face_ranges, split_family_stack};
 
 /// Substrings of a source that mean fonts are loaded by a service or build step.
 const LOADERS: &[&str] = &[
@@ -119,19 +119,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Slop011 {
     }
 }
 
-/// Byte ranges `(from, to)` of the `@font-face { ... }` blocks of `source`.
-fn font_face_ranges(source: &str) -> Vec<(usize, usize)> {
-    source
-        .match_indices("@font-face")
-        .filter_map(|(at, _)| {
-            let open = source[at..].find('{')? + at;
-            let close = source[open..].find('}')? + open;
-            Some((open, close))
-        })
-        .collect()
-}
-
-/// The lowercased, unquoted families the `@font-face` blocks of `source` define.
+/// The first family each `@font-face` block of `source` declares.
 fn font_face_families(source: &str) -> Vec<String> {
     font_face_ranges(source)
         .into_iter()

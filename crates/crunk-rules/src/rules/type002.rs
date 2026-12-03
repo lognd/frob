@@ -12,7 +12,7 @@ use gob_rules::{Measured, Out, RepoRule, rule};
 
 use crate::host::{CrunkHost, missing_inputs};
 use crate::sheets::{examined_sheets, site_path};
-use crate::typography::{effective_stacks, split_family_stack};
+use crate::typography::{effective_stacks, font_face_ranges, is_css_wide, split_family_stack};
 
 /// A `font-family` stack that is not a prefix of any declared stack.
 #[derive(Debug, Clone, Copy, Default)]
@@ -39,12 +39,21 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Type002 {
         let stacks = effective_stacks(spec);
         for sheet in &styles.sheets {
             let path = site_path(spec, &sheet.path);
+            let faces = font_face_ranges(&sheet.source);
             let families = sheet
                 .declarations
                 .iter()
-                .filter(|d| d.prop == "font-family");
+                .filter(|d| d.prop == "font-family")
+                .filter(|d| {
+                    !faces
+                        .iter()
+                        .any(|(from, to)| (*from..*to).contains(&d.span.0))
+                });
             for decl in families.filter(|d| d.var_refs.is_empty()) {
                 let stack = split_family_stack(&decl.value);
+                if is_css_wide(&stack) {
+                    continue;
+                }
                 if stacks.values().any(|declared| declared.starts_with(&stack)) {
                     continue;
                 }

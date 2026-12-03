@@ -86,3 +86,26 @@ fn type003_names_the_weight_and_the_declared_ones_and_is_a_warning() {
     assert_eq!(found[0].severity, Severity::Error);
     assert!(support::run::<Type003>(&css("h1 { font-weight: var(--w); }\n")).is_empty());
 }
+
+// frob:tests crates/crunk-rules/src/rules/type002.rs::Type002
+#[test]
+fn a_css_wide_keyword_is_not_an_undeclared_stack() {
+    let host = css("a { font-family: inherit; }\nb { font-family: INITIAL; }\n");
+    assert!(support::run::<Type002>(&host).is_empty());
+}
+
+// frob:tests crates/crunk-rules/src/rules/type002.rs::Type002
+#[test]
+fn an_at_font_face_family_is_a_face_name_not_a_stack() {
+    let host = css("@font-face { font-family: \"Playfair\"; src: url(p.woff2); }\n");
+    assert!(support::run::<Type002>(&host).is_empty());
+}
+
+// frob:tests crates/crunk-rules/src/rules/type002.rs::Type002
+#[test]
+fn an_undeclared_stack_outside_a_font_face_still_fires() {
+    let host = css(
+        "@font-face { font-family: \"Playfair\"; src: url(p.woff2); }\na { font-family: papyrus; }\n",
+    );
+    assert_eq!(support::run::<Type002>(&host).len(), 1);
+}

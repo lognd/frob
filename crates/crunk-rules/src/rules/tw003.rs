@@ -14,6 +14,29 @@ use crate::tailwind::{alpha_parts, category_split, missing_facts};
 /// The placeholder a theme mapping needs to honour an alpha modifier.
 const ALPHA_VALUE_PLACEHOLDER: &str = "<alpha-value>";
 
+/// Categories whose `/<digits>` suffix is a fraction of a length (`w-1/2`), never an alpha modifier.
+const FRACTION_CATEGORIES: &[&str] = &[
+    "w",
+    "h",
+    "min",
+    "max",
+    "size",
+    "basis",
+    "inset",
+    "top",
+    "right",
+    "bottom",
+    "left",
+    "translate",
+    "p",
+    "m",
+    "gap",
+    "space",
+    "col",
+    "row",
+    "grid",
+];
+
 /// An alpha-modified utility over a theme colour that cannot take alpha.
 #[derive(Debug, Clone, Copy, Default)]
 #[rule(
@@ -44,9 +67,12 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Tw003 {
                 let Some((stem, _)) = alpha_parts(&utility.name) else {
                     continue;
                 };
-                let Some((_, key)) = category_split(stem) else {
+                let Some((category, key)) = category_split(stem) else {
                     continue;
                 };
+                if FRACTION_CATEGORIES.contains(&category) {
+                    continue;
+                }
                 let Some(mapping) = facts.theme.get(key) else {
                     continue;
                 };

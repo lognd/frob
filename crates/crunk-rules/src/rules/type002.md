@@ -8,7 +8,7 @@ Font families must come from the declared stacks. Each block is one source file 
 
 Flags a `font-family` value whose members, compared case-insensitively and without quotes, are not
 a prefix of any declared `[typography.stacks]` entry (of the single stack made of `families` when
-none is declared). A value that uses `var()` is taken to come from the tokens and is not judged.
+none is declared). A value that uses `var()` is taken to come from the tokens and is not judged, a lone CSS-wide keyword (`inherit`, `initial`, `unset`, `revert`) names no family, and a `font-family` inside `@font-face` names a face, not a stack.
 The rule is not fixable: choosing the replacement stack is a design decision.
 
 ## Why it matters

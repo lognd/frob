@@ -275,3 +275,26 @@ fn the_tw_rules_need_collected_tailwind_facts() {
         Some("no Tailwind facts were collected".to_owned())
     );
 }
+
+// frob:tests crates/crunk-rules/src/rules/tw003.rs::Tw003
+#[test]
+fn a_width_fraction_is_not_an_alpha_modifier() {
+    let host = tsx("w-1/2", None);
+    let theme = indexmap::IndexMap::from([("1".to_owned(), "0.25rem".to_owned())]);
+    let facts = TailwindFacts::new(&host.spec, theme, Vec::new(), None);
+    let wrapped = Silent(&host, &facts);
+    assert!(gob_rules::run_repo::<Tw003, Silent<'_>>(&Tw003, &wrapped).is_empty());
+}
+
+// frob:tests crates/crunk-rules/src/rules/tw003.rs::Tw003
+#[test]
+fn a_colour_alpha_modifier_on_a_plain_mapping_still_fires() {
+    let host = tsx("bg-brand/50", None);
+    let theme = indexmap::IndexMap::from([("brand".to_owned(), "#2f6fed".to_owned())]);
+    let facts = TailwindFacts::new(&host.spec, theme, Vec::new(), None);
+    let wrapped = Silent(&host, &facts);
+    assert_eq!(
+        gob_rules::run_repo::<Tw003, Silent<'_>>(&Tw003, &wrapped).len(),
+        1
+    );
+}

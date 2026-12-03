@@ -68,3 +68,21 @@ pub fn weight_of(value: &str) -> Weight {
     raw.parse::<i64>()
         .map_or(Weight::Unparseable, Weight::Numeric)
 }
+
+/// The byte ranges of the `{ ... }` bodies of every `@font-face` rule in `source`.
+pub fn font_face_ranges(source: &str) -> Vec<(usize, usize)> {
+    source
+        .match_indices("@font-face")
+        .filter_map(|(at, _)| {
+            let open = source[at..].find('{')? + at;
+            let close = source[open..].find('}')? + open;
+            Some((open, close))
+        })
+        .collect()
+}
+
+/// True when `stack` is a lone CSS-wide keyword (`inherit`, `initial`, `unset`, `revert`,
+/// `revert-layer`): it names no family, so there is no stack to judge.
+pub fn is_css_wide(stack: &[String]) -> bool {
+    matches!(stack, [only] if EXEMPT_KEYWORDS.contains(&only.as_str()) && !matches!(only.as_str(), "bolder" | "lighter"))
+}
