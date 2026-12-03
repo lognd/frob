@@ -106,53 +106,77 @@ fn reachable<'a>(
 
 /// Reachability, dead-end, error-path and branch findings for one flow.
 fn check_flow(path: &str, flow: &FlowFile, notes: &FlowNotes) -> Vec<FlowFinding> {
-    let finding = |issue, subject: &str, message: String| FlowFinding {
-        issue,
-        path: path.to_owned(),
-        subject: subject.to_owned(),
-        message,
-    };
-    let mut out = Vec::new();
     let by_source = outgoing_edges(flow);
     let reached = reachable(flow, &by_source);
     let mut sorted: Vec<&String> = flow.nodes.iter().collect();
     sorted.sort();
-    for node in sorted {
-        if !reached.contains(node.as_str()) {
-            tracing::debug!(%path, %node, "flow state unreachable");
-            out.push(finding(
-                FlowIssue::Unreachable,
+    sorted
+        .into_iter()
+        .flat_map(|node| {
+            let outgoing: &[&FlowEdge] = by_source.get(node.as_str()).map_or(&[], Vec::as_slice);
+            let state = FlowState {
+                path,
                 node,
-                format!("state `{node}` is unreachable from the entry"),
-            ));
-        }
-        let outgoing: &[&FlowEdge] = by_source.get(node.as_str()).map_or(&[], Vec::as_slice);
-        let single = flow.nodes.len() == 1;
-        if outgoing.is_empty() && !single && !notes.terminal.contains(node) {
-            tracing::debug!(%path, %node, "flow dead end");
+                outgoing,
+                reached: reached.contains(node.as_str()),
+                single: flow.nodes.len() == 1,
+            };
+            node_findings(&state, notes)
+        })
+        .collect()
+}
+
+/// One flow state as `check_flow` sees it.
+struct FlowState<'a> {
+    path: &'a str,
+    node: &'a str,
+    outgoing: &'a [&'a FlowEdge],
+    reached: bool,
+    single: bool,
+}
+
+/// The findings for one state: unreachable, dead end, no error path, missing decision branches.
+fn node_findings(state: &FlowState<'_>, notes: &FlowNotes) -> Vec<FlowFinding> {
+    let FlowState {
+        path,
+        node,
+        outgoing,
+        reached,
+        single,
+    } = *state;
+    let finding = |issue, message: String| FlowFinding {
+        issue,
+        path: path.to_owned(),
+        subject: node.to_owned(),
+        message,
+    };
+    let mut out = Vec::new();
+    if !reached {
+        tracing::debug!(%path, %node, "flow state unreachable");
+        out.push(finding(
+            FlowIssue::Unreachable,
+            format!("state `{node}` is unreachable from the entry"),
+        ));
+    }
+    if outgoing.is_empty() && !single && !notes.terminal.contains(node) {
+        tracing::debug!(%path, %node, "flow dead end");
+        out.push(finding(
+            FlowIssue::DeadEnd,
+            format!("state `{node}` is a dead end; add an edge or mark it terminal"),
+        ));
+    }
+    if notes.fallible.contains(node) && !outgoing.iter().any(|e| is_error_state(&e.to)) {
+        out.push(finding(
+            FlowIssue::NoErrorPath,
+            format!("fallible state `{node}` has no error path"),
+        ));
+    }
+    for branch in notes.decisions.get(node).into_iter().flatten() {
+        if !outgoing.iter().any(|e| &e.trigger == branch) {
             out.push(finding(
-                FlowIssue::DeadEnd,
-                node,
-                format!("state `{node}` is a dead end; add an edge or mark it terminal"),
+                FlowIssue::MissingBranch,
+                format!("decision `{node}` has no `{branch}` branch"),
             ));
-        }
-        if notes.fallible.contains(node) && !outgoing.iter().any(|e| is_error_state(&e.to)) {
-            out.push(finding(
-                FlowIssue::NoErrorPath,
-                node,
-                format!("fallible state `{node}` has no error path"),
-            ));
-        }
-        if let Some(branches) = notes.decisions.get(node) {
-            for branch in branches {
-                if !outgoing.iter().any(|e| &e.trigger == branch) {
-                    out.push(finding(
-                        FlowIssue::MissingBranch,
-                        node,
-                        format!("decision `{node}` has no `{branch}` branch"),
-                    ));
-                }
-            }
         }
     }
     out

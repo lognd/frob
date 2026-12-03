@@ -5,7 +5,7 @@
 //! literal separator (`PATH002`), and a path interpolated into one command-line string
 //! (`PATH003`). `PATH002` and `PATH003` need the path-conversion roles of a language
 //! ([`has_conversion_roles`]); for any other code language the [`Report`] lists them as
-//! unresolved instead of silently clean. Every site is an Error (rules.md section 6.1.1); the
+//! unresolved instead of silently clean. Every site is an Error (docs/design/shared/rules.md section 6.1); the
 //! pipeline in `pass` carries that severity.
 //!
 //! `PATH001` discovery runs through the universal model (`gob_symbols::model_of_source_at`):

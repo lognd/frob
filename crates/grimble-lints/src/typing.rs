@@ -2,7 +2,7 @@
 //!
 //! The check is textual over one config file (`tsconfig.json`, a `.csproj`, `pyproject.toml`);
 //! it only reports sites naming the exact key to set. Every finding is an Error
-//! (rules.md section 6.1.1).
+//! (docs/design/shared/rules.md section 6.1).
 
 // frob:ticket 01M4D95N49XQ50SFQNHS82E1JG
 

@@ -519,11 +519,16 @@ mod tests {
 
     // frob:tests crates/crunk-check/src/ugui.rs::literals
     #[test]
-    fn a_literal_hit_carries_no_unresolved_reason_and_a_computed_one_does() {
+    fn a_literal_hit_carries_no_unresolved_reason() {
         let literal = literals("PrefabUtility.X(); var c = new Color(1, 0, 0);");
         assert_eq!(literal.len(), 1);
         assert!(!literal[0].unresolved);
         assert_eq!(literal[0].reason, None);
+    }
+
+    // frob:tests crates/crunk-check/src/ugui.rs::literals
+    #[test]
+    fn a_computed_hit_carries_the_computed_color_reason() {
         let computed = literals("PrefabUtility.X(); var c = Color.Lerp(a, b, t);");
         assert_eq!(computed.len(), 1);
         assert!(computed[0].unresolved);

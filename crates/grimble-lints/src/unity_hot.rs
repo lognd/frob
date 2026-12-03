@@ -18,7 +18,7 @@
 //! A lazy cache is exempt: assigning a field from the lookup or allocation under an `if` whose
 //! condition tests null (or negates), or with `??=`, runs once. Lambda bodies inside a hot method
 //! are scanned, since they usually run in that frame. Zero allocation as a global target is
-//! contested, hence a project turns the rules off with `[rules.<id>] severity = "off"` (rules.md section 6.1.1).
+//! contested, hence a project turns the rules off with `[rules.<id>] severity = "off"` (docs/design/shared/rules.md section 6.1).
 
 // frob:ticket 01M4D94YT06MB8AJ41XCC940D3
 // frob:ticket 01M6VRR46TR8D8C4TG0GYNK2NK

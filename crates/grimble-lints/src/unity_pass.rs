@@ -2,7 +2,7 @@
 //! [`PathFinding`].
 //!
 //! UNITY findings share the PATH finding and report shapes, so the product converts all of them the
-//! same way. All four rules report as Error (rules.md section 6.1.1; zero allocation as a global target is
+//! same way. All four rules report as Error (docs/design/shared/rules.md section 6.1; zero allocation as a global target is
 //! contested, so a project may turn `UNITY201` and `UNITY202` off); a site the
 //! syntax cannot decide is Unresolved, never a guessed verdict.
 //!

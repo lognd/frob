@@ -3,7 +3,6 @@
 // frob:ticket 01M4YZCC0PBYFW8CSBB8ERKFXE
 
 use crunk_gallery::router::{RouterError, parse_routes};
-use std::fmt::Write as _;
 
 const OBJECT: &str = include_str!("../fixtures/router/object.tsx");
 const JSX: &str = include_str!("../fixtures/router/jsx.tsx");
@@ -98,13 +97,24 @@ fn deep_plain_nesting_parses() {
     assert_eq!(parse_routes(&deep).expect("deep"), ["/a"]);
 }
 
+/// `n` route objects whose paths repeat every 10 000 entries.
+fn repeating_routes(n: usize) -> String {
+    let body: String = (0..n)
+        .map(|i| {
+            [
+                "{ path: \"/r",
+                &(i % 10_000).to_string(),
+                "\", element: x },",
+            ]
+            .concat()
+        })
+        .collect();
+    format!("[{body}]")
+}
+
 // frob:tests parse_routes
 #[test]
 fn many_duplicate_routes_collapse() {
-    let mut many = String::new();
-    for i in 0..20_000 {
-        let _ = write!(many, "{{ path: \"/r{}\", element: x }},", i % 10_000);
-    }
-    let routes = parse_routes(&format!("[{many}]")).expect("many");
+    let routes = parse_routes(&repeating_routes(20_000)).expect("many");
     assert_eq!(routes.len(), 10_000, "duplicates collapse");
 }
