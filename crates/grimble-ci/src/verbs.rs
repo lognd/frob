@@ -557,11 +557,12 @@ fn split_line(line: &str) -> Vec<Vec<String>> {
             }
             '$' if peek(1) == Some('{') => {
                 let close = if peek(2) == Some('{') { "}}" } else { "}" };
-                let tail: String = chars[i..].iter().collect();
-                let len = tail.find(close).map_or(tail.len(), |p| p + close.len());
-                let take = tail[..len].chars().count();
-                cur.get_or_insert_with(String::new).push_str(&tail[..len]);
-                i += take - 1;
+                let close: Vec<char> = close.chars().collect();
+                let end = (i..chars.len())
+                    .find(|&j| chars[j..].starts_with(&close))
+                    .map_or(chars.len(), |j| j + close.len());
+                cur.get_or_insert_with(String::new).extend(&chars[i..end]);
+                i = end - 1;
             }
             '#' if cur.is_none() => break,
             c if c.is_whitespace() => flush(&mut cur, &mut words),

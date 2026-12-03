@@ -171,11 +171,18 @@ pub(crate) fn stages(text: &str) -> Vec<Stage> {
     out
 }
 
+/// The longest image reference substitution may build; a longer one is left as the last step made it.
+const MAX_IMAGE_LEN: usize = 8192;
+
 /// `image` with each `$NAME` or `${NAME}` that a global `ARG` gives a default replaced by it; a
 /// name without a default stays, so the reference is still seen as unresolved.
 fn substitute(image: &str, args: &[(String, String)]) -> String {
     let mut out = image.to_owned();
     for (name, value) in args.iter().rev().filter(|(_, v)| !v.is_empty()) {
+        if out.len() > MAX_IMAGE_LEN {
+            // ARG defaults that name each other can double the text per ARG; stop growing.
+            break;
+        }
         out = out.replace(&format!("${{{name}}}"), value);
         let bare = format!("${name}");
         let mut next = String::new();
@@ -211,5 +218,26 @@ pub(crate) fn split_ref(image: &str) -> (&str, Option<&str>, Option<&str>) {
     match last.rsplit_once(':') {
         Some((_, tag)) => (&rest[..rest.len() - tag.len() - 1], Some(tag), digest),
         None => (rest, None, digest),
+    }
+}
+
+#[cfg(test)]
+mod substitute_tests {
+    use super::{MAX_IMAGE_LEN, substitute};
+
+    #[test]
+    fn defaults_that_double_each_other_stop_growing_at_the_cap() {
+        let mut args = vec![("A0".to_owned(), "x".to_owned())];
+        for i in 1..40 {
+            args.push((format!("A{i}"), format!("${{A{}}}${{A{}}}", i - 1, i - 1)));
+        }
+        let out = substitute("${A39}", &args);
+        assert!(out.len() < 4 * MAX_IMAGE_LEN, "{}", out.len());
+    }
+
+    #[test]
+    fn a_plain_default_is_still_substituted() {
+        let args = vec![("V".to_owned(), "1.80".to_owned())];
+        assert_eq!(substitute("rust:$V", &args), "rust:1.80");
     }
 }

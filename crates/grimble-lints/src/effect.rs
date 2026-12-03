@@ -396,9 +396,12 @@ fn releases_in<'t>(cleanup: Node<'t>, src: &str) -> Vec<Release<'t>> {
 fn signal_owner(arg: &str) -> Option<String> {
     let i = arg.find(".signal")?;
     let head = &arg[..i];
+    // Step over the whole delimiter char: it may be multi-byte, and `p + 1` would split it.
     let start = head
-        .rfind(|c: char| !(c.is_alphanumeric() || c == '_' || c == '$' || c == '.'))
-        .map_or(0, |p| p + 1);
+        .char_indices()
+        .rev()
+        .find(|&(_, c)| !(c.is_alphanumeric() || c == '_' || c == '$' || c == '.'))
+        .map_or(0, |(p, c)| p + c.len_utf8());
     let owner = &head[start..];
     (!owner.is_empty()).then(|| normalise(owner))
 }
@@ -583,4 +586,16 @@ pub fn scan(language: Language, text: &str) -> Result<Vec<Site>, ScanError> {
         "unpaired effect acquires scanned"
     );
     Ok(sites)
+}
+
+#[cfg(test)]
+mod owner_tests {
+    use super::signal_owner;
+
+    #[test]
+    fn a_multibyte_delimiter_before_the_owner_does_not_split_a_char() {
+        assert_eq!(signal_owner("\u{2192}ctrl.signal").as_deref(), Some("ctrl"));
+        assert_eq!(signal_owner("{ signal: c.signal }").as_deref(), Some("c"));
+        assert_eq!(signal_owner("\u{2019}.signal"), None);
+    }
 }
