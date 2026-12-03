@@ -93,13 +93,37 @@ fn is_generic(name: &str) -> bool {
     )
 }
 
-fn size(el: ElementRef<'_>, prop: &str, value: &str, parent_px: f32) -> Result<f32, SolveError> {
-    match parse_len(value) {
-        Ok(Len::Px(v)) if v >= 0.0 => Ok(v),
-        Ok(Len::Pct(v)) if v >= 0.0 => Ok(parent_px * v),
-        Ok(_) => Err(bad(el, prop, value, "must be a non-negative length")),
-        Err(reason) => Err(bad(el, prop, value, &reason)),
+/// Largest font size a declaration may resolve to, px; beyond it the text engine and the f32
+/// output arithmetic stop being meaningful.
+const MAX_FONT_PX: f32 = 10_000.0;
+/// Largest absolute letter spacing, px.
+const MAX_SPACING_PX: f32 = 10_000.0;
+/// Largest line height, as a multiple of the font size.
+const MAX_LINE_HEIGHT: f32 = 1_000.0;
+
+/// `v` when finite and at most `max` in magnitude, else a bad-value error naming the limit.
+fn capped(
+    el: ElementRef<'_>,
+    prop: &str,
+    value: &str,
+    v: f32,
+    max: f32,
+) -> Result<f32, SolveError> {
+    if v.is_finite() && v.abs() <= max {
+        Ok(v)
+    } else {
+        Err(bad(el, prop, value, &format!("exceeds the limit of {max}")))
     }
+}
+
+fn size(el: ElementRef<'_>, prop: &str, value: &str, parent_px: f32) -> Result<f32, SolveError> {
+    let px = match parse_len(value) {
+        Ok(Len::Px(v)) if v >= 0.0 => v,
+        Ok(Len::Pct(v)) if v >= 0.0 => parent_px * v,
+        Ok(_) => return Err(bad(el, prop, value, "must be a non-negative length")),
+        Err(reason) => return Err(bad(el, prop, value, &reason)),
+    };
+    capped(el, prop, value, px, MAX_FONT_PX)
 }
 
 fn spacing(el: ElementRef<'_>, prop: &str, value: &str) -> Result<f32, SolveError> {
@@ -107,7 +131,7 @@ fn spacing(el: ElementRef<'_>, prop: &str, value: &str) -> Result<f32, SolveErro
         return Ok(0.0);
     }
     match parse_len(value) {
-        Ok(Len::Px(v)) => Ok(v),
+        Ok(Len::Px(v)) => capped(el, prop, value, v, MAX_SPACING_PX),
         Ok(_) => Err(bad(el, prop, value, "must be a length")),
         Err(reason) => Err(bad(el, prop, value, &reason)),
     }
@@ -123,17 +147,19 @@ fn line_height(
     if value == "normal" {
         return Ok(1.2);
     }
-    if let Ok(n) = value.parse::<f32>() {
-        return if n.is_finite() && n >= 0.0 {
-            Ok(n)
+    let multiple = if let Ok(n) = value.parse::<f32>() {
+        if n.is_finite() && n >= 0.0 {
+            n
         } else {
-            Err(bad(el, prop, value, "must be a non-negative number"))
-        };
-    }
-    match parse_len(value) {
-        Ok(Len::Px(v)) if size_px > 0.0 && v >= 0.0 => Ok(v / size_px),
-        Ok(Len::Pct(v)) if v >= 0.0 => Ok(v),
-        Ok(_) => Err(bad(el, prop, value, "must be a non-negative length")),
-        Err(reason) => Err(bad(el, prop, value, &reason)),
-    }
+            return Err(bad(el, prop, value, "must be a non-negative number"));
+        }
+    } else {
+        match parse_len(value) {
+            Ok(Len::Px(v)) if size_px > 0.0 && v >= 0.0 => v / size_px,
+            Ok(Len::Pct(v)) if v >= 0.0 => v,
+            Ok(_) => return Err(bad(el, prop, value, "must be a non-negative length")),
+            Err(reason) => return Err(bad(el, prop, value, &reason)),
+        }
+    };
+    capped(el, prop, value, multiple, MAX_LINE_HEIGHT)
 }

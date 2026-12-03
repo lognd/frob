@@ -9,6 +9,14 @@ use crate::text::TextError;
 /// Why a scene could not be solved.
 #[derive(Debug, thiserror::Error)]
 pub enum SolveError {
+    /// The viewport is NaN, infinite, negative or larger than the solver accepts.
+    #[error("viewport {width} x {height} is not a finite size between 0 and {max}", max = super::MAX_VIEWPORT_PX)]
+    BadViewport {
+        /// The width as given.
+        width: f32,
+        /// The height as given.
+        height: f32,
+    },
     /// SCENE002 holds (duplicate or missing `data-id`): the context is not solved.
     #[error("SCENE002: context not solved: {}", .0.join("; "))]
     Refused(Vec<String>),

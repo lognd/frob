@@ -281,3 +281,49 @@ fn solve_scene_defaults_to_border_box_so_full_width_with_padding_fits() {
     assert!((w("c") - 300.0).abs() < 0.01);
     assert!((w("x") - 340.0).abs() < 0.01);
 }
+
+// frob:tests crates/crunk-layout/src/solve/mod.rs::solve_scene_html
+#[test]
+fn solve_scene_refuses_a_nan_infinite_negative_or_huge_viewport() {
+    for vp in [
+        (f32::NAN, 600.0),
+        (800.0, f32::INFINITY),
+        (-1.0, 600.0),
+        (800.0, f32::NEG_INFINITY),
+        (1.0e9, 600.0),
+    ] {
+        let err = solve_at(SCENE, &TokenMap::new(), vp).unwrap_err();
+        assert!(matches!(err, SolveError::BadViewport { .. }), "{vp:?}");
+    }
+}
+
+// frob:tests crates/crunk-layout/src/solve/mod.rs::solve_scene_html
+#[test]
+fn solve_scene_refuses_an_absurd_font_size_instead_of_overflowing() {
+    for style in [
+        "font-size:1e30px",
+        "font-size:20000px",
+        "line-height:100000",
+        "letter-spacing:1e20px",
+    ] {
+        let html = format!(r#"<p data-id="t" style="{style}">x</p>"#);
+        let err = solve(&html).unwrap_err();
+        assert!(matches!(err, SolveError::Style(_)), "{style}: {err}");
+    }
+}
+
+// frob:tests crates/crunk-layout/src/solve/mod.rs::solve_scene_html
+#[test]
+fn solve_scene_a_zero_width_parent_still_solves_with_finite_children() {
+    let s = solve(
+        r#"<div data-id="p" style="display:flex;width:0px;height:0px"><p data-id="c" style="flex:1 1 0px">word</p></div>"#,
+    )
+    .unwrap();
+    assert!(
+        s.doc
+            .nodes
+            .iter()
+            .all(|n| n.width.is_finite() && n.height.is_finite())
+    );
+    assert!(s.doc.nodes.iter().any(|n| n.id == "p" && n.zero_size));
+}

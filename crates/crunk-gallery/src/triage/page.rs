@@ -38,13 +38,37 @@ pub fn escape(text: &str) -> String {
     out
 }
 
+/// `text` as a JavaScript string literal that is also safe inside an inline `<script>`: no raw
+/// `<` (so no `</script>` or `<!--`), `>`, `&`, control character or line separator.
+pub fn js_string(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() + 2);
+    out.push('"');
+    for c in text.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            c if c.is_control() || matches!(c, '<' | '>' | '&' | '\u{2028}' | '\u{2029}') => {
+                let mut units = [0u16; 2];
+                for unit in c.encode_utf16(&mut units) {
+                    write!(out, "\\u{unit:04x}").ok();
+                }
+            }
+            other => out.push(other),
+        }
+    }
+    out.push('"');
+    out
+}
+
 /// The contact sheet for `tiles`; `token` authorises the page's verdict requests.
 pub fn render(tiles: &[Tile], token: &str) -> String {
     let mut body = String::new();
+    let url_token = escape(token);
+    let token = js_string(token);
     for (i, t) in tiles.iter().enumerate() {
         let status = t.status.map_or("pending", status_name);
         let img = if t.rendered {
-            format!("<img src=\"/img/{i}?t={}\" alt=\"\">", escape(token))
+            format!("<img src=\"/img/{i}?t={url_token}\" alt=\"\">")
         } else {
             "<div class=\"none\">not rendered</div>".to_owned()
         };
@@ -64,7 +88,7 @@ figure{{margin:0;border:3px solid #999;padding:4px}}figure img{{width:100%}}figu
 figure:focus{{outline:3px solid #36f}}.none{{padding:2em;color:#777}}</style></head><body>\
 <h1>crunk gallery triage</h1><p>Arrows move, <b>a</b> approve, <b>r</b> reject, <b>p</b> pending.</p>\
 <button id=\"done\">Finish</button><main>\n{body}</main>\
-<script>const T={token:?};\
+<script>const T={token};\
 const f=()=>[...document.querySelectorAll('figure')];\
 async function v(el,s){{const r=await fetch('/verdict',{{method:'POST',headers:{{'X-Triage-Token':T}},body:JSON.stringify({{index:+el.dataset.i,status:s}})}});\
 if(r.ok){{el.className=s;el.querySelector('b').textContent=s}}}}\

@@ -36,8 +36,8 @@ use tracing::{debug, info, warn};
 use crate::cells::Cell;
 use crate::render::playwright::{self, WORK_DIR};
 use crate::render::{
-    RenderError, RenderOptions, Resolved, arg, remove_stale, render_env, require_success, resolve,
-    spec_for,
+    RenderError, RenderOptions, Resolved, arg, cell_stem, remove_stale, render_env,
+    require_success, resolve, spec_for,
 };
 
 /// The Node script, shipped inside the crate and written next to the artifacts at capture time.
@@ -226,12 +226,7 @@ fn plan_capture<'a>(spec: &'a DesignSpec, cell: &Cell) -> Result<Plan<'a>, Boxes
             platform: cell.platform.clone(),
         });
     };
-    let stem = format!("{}__{}__{}", cell.screen, cell.state, cell.platform);
-    if stem.contains(['/', '\\']) {
-        return Err(
-            RenderError::BadCell(format!("cell `{stem}` cannot be used in a file name")).into(),
-        );
-    }
+    let stem = cell_stem(cell)?;
     Ok(Plan {
         resolved,
         web,

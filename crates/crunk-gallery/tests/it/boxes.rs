@@ -20,11 +20,15 @@ const CMD: &str = "[[platform]]\nid = \"shot\"\nrenderer = \"command\"\ncommand 
 const DOC: &str = r#"{"version":1,"viewport_width":800,"viewport_height":600,"nodes":[{"id":"a","parent":null,"kind":"box","x":0,"y":0,"width":800,"height":40},{"id":"b","parent":"a","kind":"text","x":0,"y":0,"width":0,"height":0,"hidden":true}],"focus_order":["a"],"missing":["c"]}"#;
 
 fn spec(dir: &Path, platform: &str) -> DesignSpec {
+    spec_with_screen(dir, platform, "home")
+}
+
+fn spec_with_screen(dir: &Path, platform: &str, screen: &str) -> DesignSpec {
     let text = format!(
         "[project]\ncss_root = \".\"\ntokens_file = \"t.css\"\nroot_font_size = 10\n\n\
          [palette]\na = \"white\"\n\n[scales]\nspacing = [1]\nfont_sizes = [10]\n\n\
          [typography]\nfamilies = [\"x\"]\nweights = [400]\n\n[org]\nbuckets = [\"b\"]\n\n\
-         {platform}\n\n[[screen]]\nid = \"home\"\nentry = \"/\"\n\n\
+         {platform}\n\n[[screen]]\nid = \"{screen}\"\nentry = \"/\"\n\n\
          [[screen.states]]\nid = \"default\"\n"
     );
     parse_spec(&text, &dir.join("design.toml"), dir).expect("spec parses")
@@ -155,4 +159,17 @@ fn unaccounted_requested_id_is_a_bad_report() {
     assert!(parse_boxes(DOC, &["a", "c"].map(str::to_owned)).is_ok());
     assert!(parse_boxes("nope", &[]).is_err());
     assert!(parse_boxes(&DOC.replace("\"version\":1", "\"version\":2"), &[]).is_err());
+}
+
+// frob:tests crates/crunk-gallery/src/boxes.rs::capture_boxes
+#[test]
+fn a_cell_id_with_dot_dot_is_refused_before_any_file_is_named() {
+    let dir = tempfile::tempdir().expect("dir");
+    let d = spec_with_screen(dir.path(), WEB, "a..b");
+    let opts = RenderOptions::new(dir.path().join("art"));
+    let err = capture_boxes(&d, &enumerate(&d)[0], &[], &opts).expect_err("bad id");
+    assert!(
+        matches!(err, BoxesError::Render(RenderError::BadCell(_))),
+        "{err}"
+    );
 }

@@ -36,15 +36,17 @@ pub const TRUST_NOTICE: &str = "rendering executes project code (pages and init 
 pub(crate) const MAX_READ_BYTES: u64 = 64 * 1024 * 1024;
 
 // frob:ticket 01M7X35VAR5GZ8AQ5NGPAD8WST
-/// Read the regular file at `path`, refusing one larger than [`MAX_READ_BYTES`] before loading it.
+/// Read the regular file at `path`, refusing one larger than [`MAX_READ_BYTES`] before loading it,
+/// a symbolic link, and anything that is not a regular file (a FIFO would block the read forever).
 pub(crate) fn read_capped(path: &Path) -> std::io::Result<Vec<u8>> {
-    let len = std::fs::metadata(path)?.len();
-    if len > MAX_READ_BYTES {
-        return Err(std::io::Error::other(format!(
-            "file is {len} bytes, over the {MAX_READ_BYTES} byte read cap"
-        )));
+    if std::fs::symlink_metadata(path)?.is_symlink() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "a symbolic link is not read",
+        ));
     }
-    std::fs::read(path)
+    gob_fs::read_regular_capped_bytes(path, MAX_READ_BYTES)?
+        .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "no such file"))
 }
 
 // frob:ticket 01M7X35VAR5GZ8AQ5NGPAD8WST
@@ -413,11 +415,15 @@ mod tests {
     }
 
     fn spec_with(platform: &str, dir: &Path) -> DesignSpec {
+        spec_entry(platform, "/", dir)
+    }
+
+    fn spec_entry(platform: &str, entry: &str, dir: &Path) -> DesignSpec {
         let text = format!(
             "[project]\ncss_root = \".\"\ntokens_file = \"t.css\"\nroot_font_size = 10\n\n\
              [palette]\na = \"white\"\n\n[scales]\nspacing = [1]\nfont_sizes = [10]\n\n\
              [typography]\nfamilies = [\"x\"]\nweights = [400]\n\n[org]\nbuckets = [\"b\"]\n\n\
-             {platform}\n\n[[screen]]\nid = \"home\"\nentry = \"/\"\n\n\
+             {platform}\n\n[[screen]]\nid = \"home\"\nentry = \"{entry}\"\n\n\
              [[screen.states]]\nid = \"default\"\n"
         );
         parse_spec(&text, &dir.join("design.toml"), dir).expect("spec parses")
@@ -495,5 +501,69 @@ mod tests {
             .expect("sparse file");
         assert!(read_capped(&big).is_err());
         assert!(read_text_capped(&big).is_err());
+    }
+
+    const WEB_PLATFORM: &str = "[[platform]]\nid = \"desk\"\nrenderer = \"web\"\nengine = \"chromium\"\nviewport = { width = 800, height = 600 }\nbase_url = \"http://localhost:1\"\n";
+
+    fn entry_url_of(entry: &str) -> Result<String, RenderError> {
+        let dir = tempfile::tempdir().expect("dir");
+        let spec = spec_entry(WEB_PLATFORM, entry, dir.path());
+        let resolved = resolve(&spec, &cell("home", "default", "desk")).expect("resolves");
+        let RendererParams::Web(web) = &resolved.platform.params else {
+            panic!("a web platform");
+        };
+        playwright::entry_url(&resolved, web)
+    }
+
+    // frob:ticket 01M7X35VAR5GZ8AQ5NGPAD8WST
+    #[test]
+    fn an_entry_with_a_script_or_data_scheme_is_refused() {
+        for bad in [
+            "javascript://x%0Aalert(1)",
+            "data://text/html,hi",
+            "chrome://gpu",
+        ] {
+            assert!(
+                matches!(entry_url_of(bad), Err(RenderError::BadCell(_))),
+                "{bad}"
+            );
+        }
+    }
+
+    // frob:ticket 01M7X35VAR5GZ8AQ5NGPAD8WST
+    #[test]
+    fn http_https_and_file_entries_pass_through_unchanged() {
+        for ok in ["http://a/b", "HTTPS://a/b", "file:///tmp/p.html"] {
+            assert_eq!(entry_url_of(ok).expect("allowed"), ok);
+        }
+    }
+
+    // frob:ticket 01M7X35VAR5GZ8AQ5NGPAD8WST
+    #[test]
+    fn a_path_that_only_contains_a_scheme_later_joins_the_base_url() {
+        assert_eq!(
+            entry_url_of("/go?next=http://x").expect("joined"),
+            "http://localhost:1/go?next=http://x"
+        );
+    }
+
+    // frob:ticket 01M7X35VAR5GZ8AQ5NGPAD8WST
+    #[test]
+    fn a_directory_is_not_read_as_an_artifact() {
+        let dir = tempfile::tempdir().expect("dir");
+        let err = read_capped(dir.path()).expect_err("a directory");
+        assert_eq!(err.kind(), std::io::ErrorKind::InvalidInput);
+    }
+
+    // frob:ticket 01M7X35VAR5GZ8AQ5NGPAD8WST
+    #[cfg(unix)]
+    #[test]
+    fn a_symlinked_artifact_is_refused() {
+        let dir = tempfile::tempdir().expect("dir");
+        let real = dir.path().join("real.png");
+        std::fs::write(&real, "x").expect("write");
+        let link = dir.path().join("link.png");
+        std::os::unix::fs::symlink(&real, &link).expect("symlink");
+        assert!(read_capped(&link).is_err());
     }
 }

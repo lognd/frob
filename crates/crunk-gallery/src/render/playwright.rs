@@ -57,11 +57,36 @@ pub(crate) fn probe(runner: &Runner, opts: &RenderOptions, root: &Path) -> Resul
     }
 }
 
+/// URL schemes a screen entry may name; `javascript:`, `data:`, `chrome:` and the like are refused.
+const ALLOWED_SCHEMES: &[&str] = &["http", "https", "file"];
+
+/// The scheme of `entry` when it starts with `<scheme>://`; a path that merely contains `://`
+/// later (`/go?next=http://x`) has none.
+fn url_scheme(entry: &str) -> Option<&str> {
+    let (scheme, _) = entry.split_once("://")?;
+    let mut chars = scheme.chars();
+    let valid = chars.next().is_some_and(|c| c.is_ascii_alphabetic())
+        && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'));
+    valid.then_some(scheme)
+}
+
 /// The absolute URL of the screen entry: the entry itself, or it joined onto the platform `base_url`.
-fn entry_url(resolved: &Resolved<'_>, web: &WebRendererParams) -> Result<String, RenderError> {
+pub(crate) fn entry_url(
+    resolved: &Resolved<'_>,
+    web: &WebRendererParams,
+) -> Result<String, RenderError> {
     let entry = &resolved.screen.entry;
-    if entry.contains("://") {
-        return Ok(entry.clone());
+    if let Some(scheme) = url_scheme(entry) {
+        return if ALLOWED_SCHEMES
+            .iter()
+            .any(|s| scheme.eq_ignore_ascii_case(s))
+        {
+            Ok(entry.clone())
+        } else {
+            Err(RenderError::BadCell(format!(
+                "entry `{entry}` uses the scheme `{scheme}`; only http, https and file pages are rendered"
+            )))
+        };
     }
     let base = web.base_url.as_deref().ok_or_else(|| {
         RenderError::BadCell(format!(

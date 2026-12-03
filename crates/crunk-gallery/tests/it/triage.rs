@@ -269,3 +269,39 @@ fn load_or_empty_refuses_a_manifest_over_the_read_cap() {
     let err = store::load_or_empty(&big).expect_err("over the cap");
     assert!(err.to_string().contains("read cap"), "{err}");
 }
+
+/// A backslash-`u` escape of four hex digits, as the page writes it.
+fn uesc(hex: &str) -> String {
+    format!("{}u{hex}", char::from(92u8))
+}
+
+// frob:tests crates/crunk-gallery/src/triage/page.rs::js_string
+#[test]
+fn the_token_literal_cannot_close_the_script_element() {
+    let lit = crunk_gallery::triage::page::js_string("a</script><!--");
+    let want = format!(
+        "\"a{}/script{}{}!--\"",
+        uesc("003c"),
+        uesc("003e"),
+        uesc("003c")
+    );
+    assert_eq!(lit, want);
+}
+
+// frob:tests crates/crunk-gallery/src/triage/page.rs::js_string
+#[test]
+fn the_token_literal_escapes_quotes_backslashes_and_line_separators() {
+    let sep = char::from_u32(0x2028).expect("a scalar value");
+    let lit = crunk_gallery::triage::page::js_string(&format!("\"\\{sep}\n"));
+    let bs = char::from(92u8);
+    let want = format!("\"{bs}\"{bs}{bs}{}{}\"", uesc("2028"), uesc("000a"));
+    assert_eq!(lit, want);
+}
+
+// frob:tests crates/crunk-gallery/src/triage/page.rs::render
+#[test]
+fn a_hostile_token_stays_inside_the_script_literal_of_the_page() {
+    let html = crunk_gallery::triage::page::render(&[], "x</script><script>alert(1)");
+    assert_eq!(html.matches("</script>").count(), 1);
+    assert_eq!(html.matches("<script>").count(), 1);
+}

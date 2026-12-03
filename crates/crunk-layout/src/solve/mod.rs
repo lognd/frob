@@ -49,6 +49,7 @@ pub struct Solved {
 /// Solve `doc` at `viewport` (width, height in px) with `tokens`, measuring text with `fonts`.
 ///
 /// # Errors
+/// [`SolveError::BadViewport`] for a NaN, infinite, negative or over-large viewport,
 /// [`SolveError::Refused`] on a duplicate or missing `data-id`, [`SolveError::StylesheetNotApplied`]
 /// on a `<style>` with unsupported selectors or `@media`, [`SolveError::Style`] on an
 /// unmappable style, [`SolveError::Text`] on a font outside the bundle, and engine or output
@@ -59,6 +60,7 @@ pub fn solve_scene_html(
     viewport: (f32, f32),
     fonts: &mut TextMeasurer,
 ) -> Result<Solved, SolveError> {
+    check_viewport(viewport)?;
     let spawned = std::thread::scope(|scope| {
         std::thread::Builder::new()
             .name("crunk-solve".to_owned())
@@ -72,6 +74,23 @@ pub fn solve_scene_html(
         Err(e) => Err(SolveError::Engine(format!(
             "cannot start solver thread: {e}"
         ))),
+    }
+}
+
+/// Largest viewport side the solver accepts, px; far beyond any screen, small enough that the f32
+/// arithmetic of nested boxes stays exact to the 1/64 px output grid.
+pub const MAX_VIEWPORT_PX: f32 = 100_000.0;
+
+/// Refuses a viewport side that is NaN, infinite, negative or over [`MAX_VIEWPORT_PX`].
+fn check_viewport(viewport: (f32, f32)) -> Result<(), SolveError> {
+    let ok = |v: f32| v.is_finite() && (0.0..=MAX_VIEWPORT_PX).contains(&v);
+    if ok(viewport.0) && ok(viewport.1) {
+        Ok(())
+    } else {
+        Err(SolveError::BadViewport {
+            width: viewport.0,
+            height: viewport.1,
+        })
     }
 }
 
