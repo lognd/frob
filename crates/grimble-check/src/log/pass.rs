@@ -119,28 +119,82 @@ fn scan_one(p: &Prepared<'_>, ctx: &FileCtx<'_>, cat: &Catalogue) -> Option<File
     })
 }
 
-/// True when the half-open byte range `[start, end)` overlaps any range in `covered`; a call with
-/// no known span (`end <= start`) never counts as covered, so it is reported rather than hidden.
-pub(crate) fn is_covered(covered: &[(usize, usize)], start: usize, end: usize) -> bool {
-    end > start
-        && covered
-            .iter()
-            .any(|&(a, b)| a < end && start < b.max(a + 1))
+/// Half-open ranges kept sorted by start with a running maximum of their ends, so "does anything
+/// overlap `[lo, hi)`" is one binary search instead of a scan of every range.
+struct Spans {
+    starts: Vec<usize>,
+    reach: Vec<usize>,
 }
 
-/// True when a call with no byte span (`end <= start`) sits on a line that any `covered` range
+impl Spans {
+    fn new(mut ranges: Vec<(usize, usize)>) -> Self {
+        ranges.sort_unstable();
+        let mut reach = Vec::with_capacity(ranges.len());
+        let mut top = 0;
+        for &(_, end) in &ranges {
+            top = top.max(end);
+            reach.push(top);
+        }
+        Self {
+            starts: ranges.into_iter().map(|r| r.0).collect(),
+            reach,
+        }
+    }
+
+    /// True when some range `[a, e)` has `a < hi` and `lo < e`.
+    fn overlaps(&self, lo: usize, hi: usize) -> bool {
+        let n = self.starts.partition_point(|&a| a < hi);
+        n > 0 && self.reach[n - 1] > lo
+    }
+}
+
+/// The byte ranges the scanner hit or flagged in one file, indexed once for the overlap queries
+/// of every model call in the file (by byte span, or by line when the adapter records no span).
+pub(crate) struct Covered {
+    bytes: Spans,
+    lines: Spans,
+}
+
+impl Covered {
+    /// Index `ranges` of `text`.
+    pub(crate) fn new(text: &str, ranges: &[(usize, usize)]) -> Self {
+        let newlines: Vec<usize> = text.match_indices('\n').map(|(i, _)| i).collect();
+        let line_of = |at: usize| {
+            if text.is_char_boundary(at) {
+                u32::try_from(newlines.partition_point(|&n| n < at))
+                    .unwrap_or(u32::MAX)
+                    .saturating_add(1)
+            } else {
+                0
+            }
+        };
+        let byte_spans = ranges.iter().map(|&(a, b)| (a, b.max(a + 1))).collect();
+        let line_spans = ranges
+            .iter()
+            .map(|&(a, b)| {
+                let (first, last) = (line_of(a), line_of(b.max(a)));
+                (first as usize, (last as usize).saturating_add(1))
+            })
+            .collect();
+        Self {
+            bytes: Spans::new(byte_spans),
+            lines: Spans::new(line_spans),
+        }
+    }
+}
+
+/// True when the half-open byte range `[start, end)` overlaps any covered range; a call with
+/// no known span (`end <= start`) never counts as covered, so it is reported rather than hidden.
+pub(crate) fn is_covered(covered: &Covered, start: usize, end: usize) -> bool {
+    end > start && covered.bytes.overlaps(start, end)
+}
+
+/// True when a call with no byte span (`end <= start`) sits on a line that any covered range
 /// touches; the finest overlap available for an adapter that records lines but no spans.
-pub(crate) fn line_covered(text: &str, covered: &[(usize, usize)], line: u32) -> bool {
-    let line_of = |at: usize| {
-        text.get(..at).map_or(0, |t| {
-            u32::try_from(t.matches('\n').count())
-                .unwrap_or(u32::MAX)
-                .saturating_add(1)
-        })
-    };
+pub(crate) fn line_covered(covered: &Covered, line: u32) -> bool {
     covered
-        .iter()
-        .any(|&(a, b)| (line_of(a)..=line_of(b.max(a))).contains(&line))
+        .lines
+        .overlaps(line as usize, (line as usize).saturating_add(1))
 }
 
 /// Cross-check a scanner against the universal model: a call `U` resolves to direct output at a
@@ -148,20 +202,21 @@ pub(crate) fn line_covered(text: &str, covered: &[(usize, usize)], line: u32) ->
 /// Matching is by byte overlap, so a second call on a line the scanner reported is still caught.
 fn cross_check(p: &Prepared<'_>, scan: &FileScan, group: &Group, report: &mut PathReport) {
     let text = p.file.text;
-    let covered: Vec<(usize, usize)> = scan
+    let ranges: Vec<(usize, usize)> = scan
         .hits
         .iter()
         .map(|h| (h.start, h.end))
         .chain(scan.unresolved.iter().map(|u| (u.start, u.end)))
         .chain(scan.cleared.iter().copied())
         .collect();
+    let covered = Covered::new(text, &ranges);
     for (i, u) in output_calls(p.gid, p.file.path, text, group)
         .into_iter()
         .filter(|u| {
             if u.end > u.start {
                 !is_covered(&covered, u.start, u.end)
             } else {
-                !line_covered(text, &covered, u.line)
+                !line_covered(&covered, u.line)
             }
         })
         .enumerate()
@@ -196,11 +251,11 @@ fn cross_check(p: &Prepared<'_>, scan: &FileScan, group: &Group, report: &mut Pa
 
 /// True when the scanner already hit or flagged the model call `u` (by byte span, or by line
 /// when the adapter records no span).
-fn call_covered(text: &str, covered: &[(usize, usize)], u: &UCall) -> bool {
+fn call_covered(covered: &Covered, u: &UCall) -> bool {
     if u.end > u.start {
         is_covered(covered, u.start, u.end)
     } else {
-        line_covered(text, covered, u.line)
+        line_covered(covered, u.line)
     }
 }
 
@@ -210,22 +265,17 @@ fn uncovered_mode_calls(
     path: &str,
     text: &str,
     group: &Group,
-    covered: &[(usize, usize)],
+    covered: &Covered,
 ) -> Vec<UCall> {
     mode_unresolved_calls(gid, path, text, group)
         .into_iter()
-        .filter(|u| !call_covered(text, covered, u))
+        .filter(|u| !call_covered(covered, u))
         .collect()
 }
 
 /// Report mode-aware calls whose mode argument `U` cannot decide as LOG001 Unresolved, unless the
 /// scanner already accounts for them: whether they open for writing is unknown, never clean.
-fn cross_check_modes(
-    p: &Prepared<'_>,
-    covered: &[(usize, usize)],
-    group: &Group,
-    report: &mut PathReport,
-) {
+fn cross_check_modes(p: &Prepared<'_>, covered: &Covered, group: &Group, report: &mut PathReport) {
     let text = p.file.text;
     for (i, u) in uncovered_mode_calls(p.gid, p.file.path, text, group, covered)
         .into_iter()
@@ -465,7 +515,7 @@ mod tests {
     #[test]
     fn coverage_is_by_byte_overlap_not_line() {
         // `print(1); print(2)`: the scanner hit only the first call, bytes 0..8.
-        let covered = [(0, 8)];
+        let covered = Covered::new("print(1); print(2)", &[(0, 8)]);
         assert!(is_covered(&covered, 0, 8));
         assert!(!is_covered(&covered, 10, 18), "same line, other bytes");
         assert!(
@@ -478,8 +528,42 @@ mod tests {
     #[test]
     fn spanless_calls_are_covered_by_line() {
         let text = "a\nbb\nccc\n";
-        assert!(line_covered(text, &[(2, 4)], 2));
-        assert!(!line_covered(text, &[(2, 4)], 3));
+        let covered = Covered::new(text, &[(2, 4)]);
+        assert!(line_covered(&covered, 2));
+        assert!(!line_covered(&covered, 3));
+    }
+
+    // frob:tests crates/grimble-check/src/log/pass.rs::is_covered
+    #[test]
+    fn many_covered_ranges_answer_each_overlap_query_exactly() {
+        let ranges: Vec<(usize, usize)> = (0..5000).map(|i| (i * 10, i * 10 + 4)).collect();
+        let covered = Covered::new("", &ranges);
+        assert!(is_covered(&covered, 49_990, 49_995));
+        assert!(
+            !is_covered(&covered, 49_994, 50_000),
+            "gap after the last range"
+        );
+        assert!(!is_covered(&covered, 4, 10), "gap between ranges");
+        assert!(is_covered(&covered, 3, 11), "spans two ranges");
+    }
+
+    // frob:tests crates/grimble-check/src/log/pass.rs::is_covered
+    #[test]
+    fn a_long_range_covers_calls_past_shorter_ranges_that_follow_it() {
+        let covered = Covered::new("", &[(0, 1000), (10, 12), (20, 22)]);
+        assert!(is_covered(&covered, 500, 501));
+        assert!(!is_covered(&covered, 1000, 1001));
+    }
+
+    // frob:tests crates/grimble-check/src/log/pass.rs::line_covered
+    #[test]
+    fn a_range_spanning_lines_covers_each_of_them() {
+        let text = "a\nb\nc\nd\n";
+        let covered = Covered::new(text, &[(2, 5)]);
+        assert!(line_covered(&covered, 2));
+        assert!(line_covered(&covered, 3));
+        assert!(!line_covered(&covered, 1));
+        assert!(!line_covered(&covered, 4));
     }
 
     // frob:tests crates/grimble-check/src/log/pass.rs::analyze
@@ -527,8 +611,9 @@ mod tests {
     // frob:tests crates/grimble-check/src/log/pass.rs::is_covered
     #[test]
     fn unknown_span_is_never_covered() {
-        assert!(!is_covered(&[(0, 100)], 5, 5));
-        assert!(!is_covered(&[(0, 100)], 0, 0));
+        let covered = Covered::new("", &[(0, 100)]);
+        assert!(!is_covered(&covered, 5, 5));
+        assert!(!is_covered(&covered, 0, 0));
     }
 
     // frob:tests crates/grimble-check/src/log/pass.rs::analyze
@@ -557,9 +642,9 @@ mod tests {
         let cat = Catalogue::builtin().expect("catalogue");
         let group = cat.groups.get("python").expect("python group");
         let text = "def f(p, m):\n    open(p, m)\n";
-        let all = uncovered_mode_calls("python", "a.py", text, group, &[]);
+        let all = uncovered_mode_calls("python", "a.py", text, group, &Covered::new(text, &[]));
         assert_eq!(all.len(), 1, "undecidable mode must be listed");
-        let covered = [(all[0].start, all[0].end)];
+        let covered = Covered::new(text, &[(all[0].start, all[0].end)]);
         let none = uncovered_mode_calls("python", "a.py", text, group, &covered);
         assert!(none.is_empty(), "scanner-covered call is not duplicated");
     }
@@ -570,6 +655,7 @@ mod tests {
         let cat = Catalogue::builtin().expect("catalogue");
         let group = cat.groups.get("python").expect("python group");
         let text = "def f(p):\n    open(p, \"r\")\n";
-        assert!(uncovered_mode_calls("python", "a.py", text, group, &[]).is_empty());
+        let none = Covered::new(text, &[]);
+        assert!(uncovered_mode_calls("python", "a.py", text, group, &none).is_empty());
     }
 }
