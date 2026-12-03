@@ -1,0 +1,8 @@
+kind = "create"
+title = "Round 35 audit: widened jsx globs served a stale tree, non-finite scene percentages, unbounded tailwind eval, GX016 on a zero-height viewport, screen ack recorded one state"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-03T23:57:03Z"
+actor = "lognd"
+rev = 1
