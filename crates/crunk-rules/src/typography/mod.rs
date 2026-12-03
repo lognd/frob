@@ -86,3 +86,27 @@ pub fn font_face_ranges(source: &str) -> Vec<(usize, usize)> {
 pub fn is_css_wide(stack: &[String]) -> bool {
     matches!(stack, [only] if EXEMPT_KEYWORDS.contains(&only.as_str()) && !matches!(only.as_str(), "bolder" | "lighter"))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:tests crates/crunk-rules/src/typography/mod.rs::font_face_ranges
+    #[test]
+    fn font_face_ranges_cover_each_body_and_skip_an_unclosed_rule() {
+        let css = "@font-face { font-family: A; } p { color: red; } @font-face { font-family: B; ";
+        let ranges = font_face_ranges(css);
+        assert_eq!(ranges.len(), 1);
+        assert_eq!(&css[ranges[0].0..=ranges[0].1], "{ font-family: A; }");
+    }
+
+    // frob:tests crates/crunk-rules/src/typography/mod.rs::is_css_wide
+    #[test]
+    fn a_lone_css_wide_keyword_is_css_wide_and_a_family_or_weight_word_is_not() {
+        let stack = |s: &str| vec![s.to_owned()];
+        assert!(is_css_wide(&stack("inherit")));
+        assert!(!is_css_wide(&stack("bolder")));
+        assert!(!is_css_wide(&stack("Inter")));
+        assert!(!is_css_wide(&["inherit".to_owned(), "serif".to_owned()]));
+    }
+}

@@ -655,7 +655,7 @@ mod tests {
         let cat = Catalogue::builtin().expect("catalogue");
         let group = cat.groups.get("python").expect("python group");
         let text = "def f(p):\n    open(p, \"r\")\n";
-        let none = Covered::new(text, &[]);
-        assert!(uncovered_mode_calls("python", "a.py", text, group, &none).is_empty());
+        let calls = uncovered_mode_calls("python", "a.py", text, group, &Covered::new(text, &[]));
+        assert!(calls.is_empty());
     }
 }
