@@ -165,7 +165,11 @@ fn unaccounted_requested_id_is_a_bad_report() {
 #[test]
 fn a_cell_id_with_dot_dot_is_refused_before_any_file_is_named() {
     let dir = tempfile::tempdir().expect("dir");
-    let d = spec_with_screen(dir.path(), WEB, "a..b");
+    // The spec loader already refuses such an id, so a hostile id is planted after parsing.
+    let mut d = spec(dir.path(), WEB);
+    let mut screen = d.screens.shift_remove("home").expect("home screen");
+    screen.id = "a..b".to_owned();
+    d.screens.insert("a..b".to_owned(), screen);
     let opts = RenderOptions::new(dir.path().join("art"));
     let err = capture_boxes(&d, &enumerate(&d)[0], &[], &opts).expect_err("bad id");
     assert!(

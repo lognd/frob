@@ -133,7 +133,7 @@ fn an_apostrophe_line_is_counted_once_in_the_reported_line() {
 // frob:tests parse_routes
 #[test]
 fn a_string_continued_over_an_escaped_newline_counts_its_lines() {
-    let src = "const a = \"x\\ny\";\n<Route path={ROUTES} />\n";
+    let src = "const a = \"x\\\ny\";\n<Route path={ROUTES} />\n";
     let err = parse_routes(src).unwrap_err();
     assert!(
         matches!(err, RouterError::UnsupportedPath { line: 3, .. }),
