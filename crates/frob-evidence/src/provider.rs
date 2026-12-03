@@ -1626,7 +1626,14 @@ pub fn require_committed(ws: &Workspace, path: &str) -> Result<()> {
     if repo.rev_parse("HEAD").is_err() {
         return refuse("is not committed (the repository has no commit yet)");
     }
-    match repo.read_blob_at("HEAD", rel)? {
+    // A committed blob over the evidence cap cannot equal a disk file read under that cap.
+    let committed = match repo.read_blob_at_capped("HEAD", rel, MAX_FILE_EVIDENCE_BYTES) {
+        Err(gob_git::GitError::BlobTooLarge { .. }) => {
+            return refuse("differs from its committed content (it is modified)");
+        }
+        other => other?,
+    };
+    match committed {
         None => refuse("is not tracked at HEAD (it is untracked, gitignored or only staged)"),
         Some(committed) if committed != disk => {
             refuse("differs from its committed content (it is modified)")

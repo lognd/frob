@@ -83,9 +83,9 @@ fn member_dir(root: &Path, text: &str) -> Result<(PathBuf, bool), String> {
 /// [`ConfigError`] when the root manifest cannot be read or its members are invalid.
 pub fn nested_config_dirs(root: &Path, file_name: &str) -> Result<Vec<PathBuf>, ConfigError> {
     let manifest_path = root.join(file_name);
-    let text = match std::fs::read_to_string(&manifest_path) {
-        Ok(text) => text,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+    let text = match gob_fs::read_regular_capped(&manifest_path, gob_fs::MAX_CONFIG_BYTES) {
+        Ok(Some(text)) => text,
+        Ok(None) => return Ok(Vec::new()),
         Err(source) => {
             return Err(ConfigError::Io {
                 path: manifest_path,
@@ -158,6 +158,17 @@ mod tests {
         assert!(matches!(
             nested_config_dirs(dir.path(), "grimble.toml"),
             Err(ConfigError::Invalid { .. })
+        ));
+    }
+
+    #[test]
+    fn an_oversized_root_manifest_is_an_io_error() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = std::fs::File::create(dir.path().join("grimble.toml")).unwrap();
+        file.set_len(gob_fs::MAX_CONFIG_BYTES + 1).unwrap();
+        assert!(matches!(
+            nested_config_dirs(dir.path(), "grimble.toml"),
+            Err(ConfigError::Io { .. })
         ));
     }
 }

@@ -450,7 +450,7 @@ fn with_culprit(
 /// `E-CONFIG` when the file is not UTF-8 or the table is invalid; git read failures.
 pub(crate) fn read_config(wt: &Repo, base: &str) -> Result<LandConfig, LandError> {
     let base_ref = format!("refs/heads/{base}");
-    let text = match wt.read_blob_at(&base_ref, "frob.toml")? {
+    let text = match wt.read_blob_at_capped(&base_ref, "frob.toml", gob_fs::MAX_CONFIG_BYTES)? {
         Some(bytes) => String::from_utf8(bytes)
             .map_err(|e| LandError::Config(format!("{base}:frob.toml is not UTF-8: {e}")))?,
         None => String::new(),

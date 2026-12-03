@@ -294,7 +294,7 @@ impl PmConfig {
 // frob:ticket 01M4GWKEMB266C6GTFEP4R3G7W
 fn blob_at(root: &Path, rev: &str) -> Option<String> {
     let repo = gob_git::Repo::discover(root).ok()?;
-    match repo.read_blob_at(rev, "frob.toml") {
+    match repo.read_blob_at_capped(rev, "frob.toml", gob_fs::MAX_CONFIG_BYTES) {
         Ok(Some(bytes)) => String::from_utf8(bytes).ok(),
         Ok(None) => None,
         Err(e) => {

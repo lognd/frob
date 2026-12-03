@@ -11,7 +11,7 @@
 //! meets any live holder is refused and exits.
 
 use std::fs::OpenOptions;
-use std::io::{Read, Write};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -200,16 +200,11 @@ fn settle_grave(path: &Path, grave: &Path, verdict: GraveVerdict) -> std::io::Re
     std::fs::remove_file(grave)
 }
 
-#[allow(
-    clippy::disallowed_methods,
-    reason = "the lock file is run state under .frob/, not walked content"
-)]
+/// The most a check lock record may hold: a holder is a few fields, so anything larger is not one.
+const MAX_HOLDER_BYTES: u64 = 64 * 1024;
+
 fn read_holder(path: &Path) -> Option<LockHolder> {
-    let mut text = String::new();
-    std::fs::File::open(path)
-        .ok()?
-        .read_to_string(&mut text)
-        .ok()?;
+    let text = gob_fs::read_regular_capped(path, MAX_HOLDER_BYTES).ok()??;
     serde_json::from_str(&text).ok()
 }
 

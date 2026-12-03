@@ -74,7 +74,8 @@ pub fn repo_identity(root: &Path) -> RepoIdentity {
 
 /// The `[[check.tool]]` stages declared in `frob.toml` at `base_ref`, read from git objects.
 ///
-/// A missing file, an unreadable ref or an invalid file yields no stages, which trusts nothing.
+/// A missing file, an unreadable ref, an invalid file or one over the config read cap yields no
+/// stages, which trusts nothing.
 #[must_use]
 pub fn stages_at(root: &Path, base_ref: &str) -> Vec<ToolStage> {
     table_at(root, base_ref).map(|t| t.tool).unwrap_or_default()
@@ -91,10 +92,11 @@ pub fn setup_at(root: &Path, base_ref: &str) -> Vec<String> {
 
 /// The `[check]` table of `frob.toml` at `base_ref`; `None` when missing or invalid.
 fn table_at(root: &Path, base_ref: &str) -> Option<CheckTable> {
-    let Some(bytes) = Repo::discover(root)
-        .ok()
-        .and_then(|r| r.read_blob_at(base_ref, "frob.toml").ok().flatten())
-    else {
+    let Some(bytes) = Repo::discover(root).ok().and_then(|r| {
+        r.read_blob_at_capped(base_ref, "frob.toml", gob_fs::MAX_CONFIG_BYTES)
+            .ok()
+            .flatten()
+    }) else {
         tracing::info!(
             base_ref,
             "no frob.toml at the base ref; no tool stage is trusted"

@@ -85,7 +85,8 @@ pub struct LivePack {
 /// # Errors
 /// [`TrustFromError`] when the ref does not resolve or the lock is malformed.
 pub fn load(repo: &Repo, base_ref: &str, lock_path: &str) -> Result<BaseRefTrust, TrustFromError> {
-    let Some(bytes) = repo.read_blob_at(base_ref, lock_path)? else {
+    let Some(bytes) = repo.read_blob_at_capped(base_ref, lock_path, gob_fs::MAX_CONFIG_BYTES)?
+    else {
         info!(
             base_ref,
             lock_path, "no pack lock at base ref; trusting nothing"

@@ -446,3 +446,22 @@ fn facet_names_are_lowercase_words() {
     assert_eq!(Facet::Body.name(), "body");
     assert_eq!(Facet::Doc.name(), "doc");
 }
+
+#[test]
+fn an_oversized_frob_lock_is_refused_unread() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("frob.lock");
+    let file = std::fs::File::create(&path).unwrap();
+    file.set_len(gob_fs::MAX_CONFIG_BYTES + 1).unwrap();
+    let err = LockFile::load(&path).unwrap_err();
+    assert!(matches!(err, LockError::Io { .. }), "{err}");
+}
+
+#[test]
+fn a_directory_named_frob_lock_is_an_io_error_not_an_empty_lock() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("frob.lock");
+    std::fs::create_dir(&path).unwrap();
+    let err = LockFile::load(&path).unwrap_err();
+    assert!(matches!(err, LockError::Io { .. }), "{err}");
+}

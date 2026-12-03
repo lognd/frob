@@ -698,19 +698,19 @@ impl LockFile {
         Ok(text)
     }
 
-    /// Reads `path`; a missing file is an empty lock, not an error.
+    /// Reads `path` (a regular file of at most `gob_fs::MAX_CONFIG_BYTES`); a missing file is an empty lock, not an error.
     ///
     /// # Errors
     ///
-    /// [`LockError::Io`] for read failures other than not-found, plus parse errors.
+    /// [`LockError::Io`] for read failures other than not-found (a directory or an oversized file included), plus parse errors.
     pub fn load(path: &Path) -> Result<Self, LockError> {
-        match std::fs::read_to_string(path) {
-            Ok(text) => {
+        match gob_fs::read_regular_capped(path, gob_fs::MAX_CONFIG_BYTES) {
+            Ok(Some(text)) => {
                 let lock = Self::parse(&text, path)?;
                 tracing::debug!(path = ?path, entries = lock.entries.len(), "lock loaded");
                 Ok(lock)
             }
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            Ok(None) => {
                 tracing::debug!(path = ?path, "no lock file; empty lock");
                 Ok(Self::default())
             }

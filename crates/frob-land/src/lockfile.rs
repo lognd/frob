@@ -45,7 +45,7 @@ pub(crate) struct Regenerable {
 /// authority land merges toward, so its committed file decides.
 pub(crate) fn committed_regenerable(wt: &Repo, base: &str) -> Result<Regenerable, LandError> {
     let label = Path::new("frob.toml");
-    let text = match wt.read_blob_at(base, "frob.toml")? {
+    let text = match wt.read_blob_at_capped(base, "frob.toml", gob_fs::MAX_CONFIG_BYTES)? {
         Some(bytes) => String::from_utf8(bytes)
             .map_err(|e| LandError::Config(format!("{base}:frob.toml is not UTF-8: {e}")))?,
         None => String::new(),

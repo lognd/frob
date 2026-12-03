@@ -114,7 +114,7 @@ impl LeaseConfig {
         rev: &str,
     ) -> Result<Self, ConfigError> {
         let local = Self::load(root)?;
-        let text = match repo.read_blob_at(rev, "frob.toml") {
+        let text = match repo.read_blob_at_capped(rev, "frob.toml", gob_fs::MAX_CONFIG_BYTES) {
             Ok(blob) => blob.and_then(|b| String::from_utf8(b).ok()),
             Err(e) => {
                 tracing::debug!(rev, error = %e, "base-ref frob.toml unavailable; using the worktree copy");

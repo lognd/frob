@@ -657,7 +657,7 @@ fn load_baselines(
     let base = gob_git::Repo::discover_shared(root)
         .ok()
         .and_then(|repo| {
-            repo.read_blob_at(base_ref, gob_rules::BASELINE_FILE)
+            repo.read_blob_at_capped(base_ref, gob_rules::BASELINE_FILE, gob_fs::MAX_CONFIG_BYTES)
                 .inspect_err(|err| tracing::debug!(%err, base_ref, "no baseline at the base ref"))
                 .ok()
                 .flatten()
