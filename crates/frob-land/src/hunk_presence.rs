@@ -33,14 +33,26 @@ pub struct DroppedHunk {
 const QUOTED_LINES: usize = 3;
 
 /// Added lines per file parsed from `git show -U0` output (`+` lines, trimmed, blanks skipped).
+///
+/// File headers are read only between a `diff --git` line and its first `@@`: inside a hunk a line
+/// such as `+++ b/x` is added content, never a new file. A header git quoted (a path with a tab,
+/// quote or control character) names no file, so its added lines are not attributed to the
+/// previous one.
 fn parse_added(diff: &str) -> BTreeMap<String, Vec<String>> {
     let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut file: Option<String> = None;
+    let mut in_hunk = false;
     for line in diff.lines() {
-        if let Some(p) = line.strip_prefix("+++ b/") {
-            file = Some(p.to_owned());
-        } else if line.starts_with("+++ ") || line.starts_with("--- ") {
-            if line.starts_with("+++ /dev/null") {
+        if line.starts_with("diff --git ") {
+            in_hunk = false;
+            file = None;
+        } else if !in_hunk && line.starts_with("@@") {
+            in_hunk = true;
+        } else if !in_hunk {
+            if let Some(p) = line.strip_prefix("+++ b/") {
+                // git ends a header path holding a space with a tab.
+                file = Some(p.trim_end_matches('\t').to_owned());
+            } else if line.starts_with("+++ ") {
                 file = None;
             }
         } else if let (Some(f), Some(added)) = (&file, line.strip_prefix('+')) {
@@ -278,6 +290,25 @@ pub(crate) fn verify_after_merge(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // frob:tests crates/frob-land/src/hunk_presence.rs::dropped_hunks
+    #[test]
+    fn added_content_that_looks_like_a_header_stays_in_its_file() {
+        let diff = "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1,0 +2,2 @@\n+++ b/evil\n+real\ndiff --git a/y b/y\n--- a/y\n+++ b/y\n@@ -1 +1 @@\n+other\n";
+        let got = parse_added(diff);
+        assert_eq!(got["x"], vec!["++ b/evil".to_owned(), "real".to_owned()]);
+        assert_eq!(got["y"], vec!["other".to_owned()]);
+        assert_eq!(got.len(), 2);
+    }
+
+    // frob:tests crates/frob-land/src/hunk_presence.rs::dropped_hunks
+    #[test]
+    fn a_quoted_header_does_not_leak_lines_into_the_previous_file() {
+        let diff = "diff --git a/x b/x\n+++ b/x\n@@ -1 +1 @@\n+one\ndiff --git \"a/t\tb\" \"b/t\tb\"\n+++ \"b/t\tb\"\n@@ -1 +1 @@\n+two\n";
+        let got = parse_added(diff);
+        assert_eq!(got["x"], vec!["one".to_owned()]);
+        assert_eq!(got.len(), 1);
+    }
 
     fn run(repo: &Repo, dir: &Path, args: &[&str]) -> String {
         let r = git(repo, dir, args).expect("spawn git");

@@ -592,7 +592,9 @@ fn may_have_live_children(pid: u32) -> bool {
 
 /// Default terminator: SIGKILL a process whose name says it is a frob binary, never this process.
 fn terminate_frob(pid: u32) -> bool {
-    if pid == std::process::id() {
+    // A holder record is data a peer may have damaged: pid 0 names this process group, pid 1 init
+    // and anything past i32::MAX is no pid, so none is ever signalled.
+    if pid == std::process::id() || !i32::try_from(pid).is_ok_and(|p| p > 1) {
         return false;
     }
     if cfg!(target_os = "linux") {
@@ -733,6 +735,15 @@ mod tests {
         judge_holder(&dir.path().join("lock"), &sidecar, file, &opts, &mut taken).expect("judged");
         assert!(!killed.load(Ordering::SeqCst), "unknown means busy");
         assert!(taken.is_none());
+    }
+
+    // frob:tests crates/frob-land/src/lock.rs::terminate_frob
+    #[test]
+    fn a_damaged_holder_pid_is_never_signalled() {
+        assert!(!terminate_frob(0));
+        assert!(!terminate_frob(1));
+        assert!(!terminate_frob(u32::MAX));
+        assert!(!terminate_frob(std::process::id()));
     }
 
     // frob:tests crates/frob-land/src/lock.rs::may_have_live_children
