@@ -4,7 +4,8 @@ title = "Hardening round 34: gc sweeps only marked removing dirs; tailwind, inge
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-03T23:30:26Z"
-updated = "2026-12-03T23:30:26Z"
+updated = "2026-12-03T23:36:11Z"
 +++
