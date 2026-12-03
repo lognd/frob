@@ -26,6 +26,7 @@ gob-symbols = { version = "0.532.0", path = "../gob-symbols" }
 gob-time = { version = "0.532.0", path = "../gob-time" }
 gob-text = { version = "0.532.0", path = "../gob-text" }
 gob-walk = { version = "0.532.0", path = "../gob-walk" }
+gob-fs = { version = "0.532.0", path = "../gob-fs" }
 grimble-capabilities = { version = "0.532.0", path = "../grimble-capabilities" }
 grimble-model = { version = "0.532.0", path = "../grimble-model" }
 postcard = { version = "1", default-features = false, features = ["use-std"] }
@@ -37,6 +38,5 @@ tracing = "0.1"
 tree-sitter = "=0.27.0"
 
 [dev-dependencies]
-gob-fs = { version = "0.532.0", path = "../gob-fs" }
 gob-mdtest = { path = "../gob-mdtest" }
 tempfile = "3"

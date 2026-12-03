@@ -78,11 +78,16 @@ fn end_of(cx: &Cx<'_>, symref: &str) -> End {
     }
 }
 
+/// How many edges cross one owner pair, and the first few as `(file, text)`.
+type Crossing = (usize, Vec<(String, String)>);
+
 /// Edges grouped by what they say, before findings are written.
 #[derive(Default)]
 struct Tally {
-    /// Undeclared owner pairs with the edges that cross them.
-    crossing: BTreeMap<(String, String), Vec<(String, String)>>,
+    /// Undeclared owner pairs with how many edges cross them and the first few as `(file, text)`.
+    crossing: BTreeMap<(String, String), Crossing>,
+    /// Owner pairs a flow joins, in both directions.
+    declared: BTreeSet<(String, String)>,
     /// Unresolved edges per (reason, owner label) with example texts.
     soft: BTreeMap<(&'static str, String), (Reason, usize, Vec<String>)>,
     /// Callers that already carry an Unresolved for a call: one per caller names the reason.
@@ -117,14 +122,20 @@ fn spell(edge: &StatusEdge) -> String {
     format!("{} -> {to}", edge.from)
 }
 
-fn declared(model: &Model, from: &str, to: &str) -> bool {
-    model.entities.values().any(|e| {
-        e.kind == EntityKind::Flow
-            && e.ends.as_ref().is_some_and(|(a, b)| {
-                let (a, b) = (a.as_deref(), b.as_deref());
-                (a == Some(from) && b == Some(to)) || (a == Some(to) && b == Some(from))
-            })
-    })
+/// Every owner pair some flow joins, spelled in both directions.
+fn declared_pairs(model: &Model) -> BTreeSet<(String, String)> {
+    let mut out = BTreeSet::new();
+    for e in model
+        .entities
+        .values()
+        .filter(|e| e.kind == EntityKind::Flow)
+    {
+        if let Some((Some(a), Some(b))) = &e.ends {
+            out.insert((a.clone(), b.clone()));
+            out.insert((b.clone(), a.clone()));
+        }
+    }
+    out
 }
 
 fn classify(cx: &Cx<'_>, edge: &StatusEdge, out: &mut Output, t: &mut Tally) {
@@ -152,7 +163,7 @@ fn classify(cx: &Cx<'_>, edge: &StatusEdge, out: &mut Output, t: &mut Tally) {
     match (&from, to_end) {
         (_, End::Foreign) => {}
         (End::Node(a), End::Node(b)) => {
-            if a == &b || declared(cx.model, a, &b) {
+            if a == &b || t.declared.contains(&(a.clone(), b.clone())) {
                 return;
             }
             if edge.kind == EdgeKind::Calls && edge.status != EdgeStatus::Must {
@@ -171,10 +182,11 @@ fn classify(cx: &Cx<'_>, edge: &StatusEdge, out: &mut Output, t: &mut Tally) {
                 return;
             }
             if edge.status == EdgeStatus::Must {
-                t.crossing
-                    .entry((a.clone(), b))
-                    .or_default()
-                    .push((edge.from.path().to_owned(), spell(edge)));
+                let (n, shown) = t.crossing.entry((a.clone(), b)).or_default();
+                *n += 1;
+                if shown.len() < EXAMPLES {
+                    shown.push((edge.from.path().to_owned(), spell(edge)));
+                }
             } else {
                 t.soft(Reason::UnresolvedEdge, owner_label, spell(edge));
             }
@@ -206,7 +218,10 @@ pub fn sys013(cx: &Cx<'_>, out: &mut Output) {
         return;
     }
     let graph = cx.graph;
-    let mut t = Tally::default();
+    let mut t = Tally {
+        declared: declared_pairs(cx.model),
+        ..Tally::default()
+    };
     let mut seen = BTreeSet::new();
     for edge in graph.edges_with_status().iter().filter(|e| is_subject(e)) {
         if seen.insert((
@@ -218,11 +233,9 @@ pub fn sys013(cx: &Cx<'_>, out: &mut Output) {
             classify(cx, edge, out, &mut t);
         }
     }
-    for ((a, b), edges) in t.crossing {
-        let n = edges.len();
+    for ((a, b), (n, edges)) in t.crossing {
         let shown = edges
             .iter()
-            .take(EXAMPLES)
             .map(|(_, e)| e.as_str())
             .collect::<Vec<_>>()
             .join("; ");

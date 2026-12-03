@@ -25,7 +25,7 @@
 // frob:ticket 01M3ZPNT7KCE66E6SAKV4E149M
 // frob:ticket 01M404FZ1G52F6QMYYGS3AFCP4
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use gob_lock::{LockEntry, LockFile};
 use gob_rules::Severity;
@@ -53,6 +53,44 @@ pub struct DriftCx<'a> {
     pub contracts: &'a BTreeMap<String, FlowContract>,
     /// A Body with fewer atoms than this cannot be paired as a rename (binding.md 5.4 item 3).
     pub rename_min_tokens: usize,
+}
+
+/// The most rename candidates one SYS008 message names; the rest are summarized.
+const MAX_CANDIDATES: usize = 8;
+
+/// The rows of B grouped by entity and by identity, so a lookup per flow or per symbol does not
+/// rescan every row.
+pub(crate) struct RowIndex<'a> {
+    by_entity: HashMap<&'a str, Vec<&'a Row>>,
+    by_identity: HashMap<&'a str, Vec<&'a Row>>,
+}
+
+impl<'a> RowIndex<'a> {
+    /// Group `rows` once.
+    pub(crate) fn new(rows: &'a [Row]) -> Self {
+        let mut by_entity: HashMap<&str, Vec<&Row>> = HashMap::new();
+        let mut by_identity: HashMap<&str, Vec<&Row>> = HashMap::new();
+        for r in rows {
+            by_entity.entry(r.entity.as_str()).or_default().push(r);
+            if let Some(id) = r.identity.as_deref() {
+                by_identity.entry(id).or_default().push(r);
+            }
+        }
+        Self {
+            by_entity,
+            by_identity,
+        }
+    }
+
+    /// The rows of `entity`, in row order.
+    pub(crate) fn of_entity(&self, entity: &str) -> &[&'a Row] {
+        self.by_entity.get(entity).map_or(&[], Vec::as_slice)
+    }
+
+    /// The rows bound to `identity`, in row order.
+    pub(crate) fn of_identity(&self, identity: &str) -> &[&'a Row] {
+        self.by_identity.get(identity).map_or(&[], Vec::as_slice)
+    }
 }
 
 fn short(d: &str) -> &str {
@@ -98,22 +136,40 @@ fn unacked_by_body(cx: &DriftCx<'_>) -> BTreeMap<String, Vec<String>> {
     idx
 }
 
-/// True when a new same-language symbol has an Unknown Body, or an unreadable file could hold one.
-fn hidden_candidate(cx: &DriftCx<'_>, gone: &str) -> bool {
-    let ext = extension(path_of(gone));
-    cx.live.unreadable.iter().any(|p| extension(p) == ext)
-        || cx.live.symbols.iter().any(|(k, l)| {
-            !cx.lock.entries.contains_key(k)
-                && extension(&l.path) == ext
-                && l.unknown.iter().any(|u| u == "body")
-        })
+/// Work shared by every gone entry of one evaluation, each piece computed on first use.
+#[derive(Default)]
+struct Scratch {
+    /// New identities indexed by Body digest.
+    by_body: Option<BTreeMap<String, Vec<String>>>,
+    /// Extensions where an unreadable file or a new symbol with an Unknown Body could hide a unit.
+    hidden_exts: Option<HashSet<String>>,
+    /// Body token counts of candidate symrefs.
+    tokens: HashMap<String, usize>,
+}
+
+/// The extensions of files that hide a unit a gone symbol could have moved into.
+fn hidden_extensions(cx: &DriftCx<'_>) -> HashSet<String> {
+    cx.live
+        .unreadable
+        .iter()
+        .map(|p| extension(p).to_owned())
+        .chain(
+            cx.live
+                .symbols
+                .iter()
+                .filter(|(k, l)| {
+                    !cx.lock.entries.contains_key(*k) && l.unknown.iter().any(|u| u == "body")
+                })
+                .map(|(_, l)| extension(&l.path).to_owned()),
+        )
+        .collect()
 }
 
 fn sys007_symbol(
     cx: &DriftCx<'_>,
     key: &str,
     e: &LockEntry,
-    by_body: &mut Option<BTreeMap<String, Vec<String>>>,
+    scratch: &mut Scratch,
     out: &mut Output,
     hidden_gone: &mut BTreeSet<String>,
 ) {
@@ -153,6 +209,23 @@ fn sys007_symbol(
         }
         return;
     }
+    sys007_gone(cx, key, e, scratch, out, hidden_gone);
+}
+
+/// A symbol acked but no longer live: a rename (SYS008), a hidden unit, or gone.
+fn sys007_gone(
+    cx: &DriftCx<'_>,
+    key: &str,
+    e: &LockEntry,
+    scratch: &mut Scratch,
+    out: &mut Output,
+    hidden_gone: &mut BTreeSet<String>,
+) {
+    let Scratch {
+        by_body,
+        hidden_exts,
+        tokens,
+    } = scratch;
     let idx = by_body.get_or_insert_with(|| unacked_by_body(cx));
     let candidates: Vec<&str> = idx
         .get(&e.body)
@@ -161,20 +234,32 @@ fn sys007_symbol(
         .map(String::as_str)
         .filter(|c| {
             extension(path_of(c)) == extension(path_of(key))
-                && cx
-                    .live
-                    .symbols
-                    .get(*c)
-                    .is_some_and(|l| body_tokens(cx.code, &l.path, c) >= cx.rename_min_tokens)
+                && cx.live.symbols.get(*c).is_some_and(|l| {
+                    *tokens
+                        .entry((*c).to_owned())
+                        .or_insert_with(|| body_tokens(cx.code, &l.path, c))
+                        >= cx.rename_min_tokens
+                })
         })
+        .take(MAX_CANDIDATES + 1)
         .collect();
     if !candidates.is_empty() {
+        let more = if candidates.len() > MAX_CANDIDATES {
+            " and more"
+        } else {
+            ""
+        };
+        let shown = candidates
+            .iter()
+            .take(MAX_CANDIDATES)
+            .copied()
+            .collect::<Vec<_>>()
+            .join(", ");
         out.fire(
             "SYS008",
             Severity::Error,
             format!(
-                "{key} is gone and its Body now appears at {}; if it is a rename run `grimble ack --rename {key} {}`",
-                candidates.join(", "),
+                "{key} is gone and its Body now appears at {shown}{more}; if it is a rename run `grimble ack --rename {key} {}`",
                 candidates[0]
             ),
             key,
@@ -182,7 +267,8 @@ fn sys007_symbol(
         );
         return;
     }
-    if hidden_candidate(cx, key) {
+    let exts = hidden_exts.get_or_insert_with(|| hidden_extensions(cx));
+    if exts.contains(extension(path_of(key))) {
         hidden_gone.insert(key.to_owned());
         out.unresolved(
             "SYS007",
@@ -222,15 +308,17 @@ pub(crate) enum End {
 /// The end of `flow` in `role`: the Must identity (the `recorded` one when it is among several)
 /// and its Contract digest, or why that cannot be said.
 pub(crate) fn live_end(
-    rows: &[Row],
+    ix: &RowIndex<'_>,
     live: &Live,
     flow: &str,
     role: Role,
     recorded: Option<&str>,
 ) -> End {
-    let rows: Vec<&Row> = rows
+    let rows: Vec<&Row> = ix
+        .of_entity(flow)
         .iter()
-        .filter(|r| r.entity == flow && r.role == role)
+        .copied()
+        .filter(|r| r.role == role)
         .collect();
     if rows.is_empty() {
         return End::Absent;
@@ -293,10 +381,12 @@ pub(crate) enum Shape {
 }
 
 /// The live Contract digest of the one `shape` identity of the contract entity `contract`.
-pub(crate) fn live_shape(rows: &[Row], live: &Live, contract: &str) -> Shape {
-    let rows: Vec<&Row> = rows
+pub(crate) fn live_shape(ix: &RowIndex<'_>, live: &Live, contract: &str) -> Shape {
+    let rows: Vec<&Row> = ix
+        .of_entity(contract)
         .iter()
-        .filter(|r| r.entity == contract && r.role == Role::Shape)
+        .copied()
+        .filter(|r| r.role == Role::Shape)
         .collect();
     if rows.is_empty() {
         return Shape::Absent;
@@ -398,13 +488,13 @@ fn shape_skew(sp: &str, sc: &str, live: &str, why: &mut Vec<String>) -> bool {
     sp == live && sc != live
 }
 
-fn sys006(cx: &DriftCx<'_>, key: &str, out: &mut Output) {
+fn sys006(cx: &DriftCx<'_>, ix: &RowIndex<'_>, key: &str, out: &mut Output) {
     let Some(fe) = cx.lock.flows.get(key) else {
         return;
     };
-    let (rows, live) = (cx.rows, cx.live);
-    let p = live_end(rows, live, key, Role::Producer, Some(&fe.producer.identity));
-    let c = live_end(rows, live, key, Role::Consumer, Some(&fe.consumer.identity));
+    let live = cx.live;
+    let p = live_end(ix, live, key, Role::Producer, Some(&fe.producer.identity));
+    let c = live_end(ix, live, key, Role::Consumer, Some(&fe.consumer.identity));
     let (
         End::Exact {
             identity: pi,
@@ -449,7 +539,7 @@ fn sys006(cx: &DriftCx<'_>, key: &str, out: &mut Output) {
         &fe.consumer.shape_contract,
         contract,
     ) {
-        match live_shape(rows, live, &k.anchor) {
+        match live_shape(ix, live, &k.anchor) {
             Shape::Exact(sl) => {
                 if sp != sc || *sl != **sp || *sl != **sc {
                     let _ = shape_skew(sp, sc, &sl, &mut why);
@@ -529,8 +619,9 @@ pub fn evaluate(cx: &DriftCx<'_>, out: &mut Output) {
         return;
     }
     sys007_entries(cx, out);
+    let ix = RowIndex::new(cx.rows);
     for key in cx.lock.flows.keys() {
-        sys006(cx, key, out);
+        sys006(cx, &ix, key, out);
     }
     tracing::info!(
         entries = cx.lock.entries.len(),
@@ -541,10 +632,10 @@ pub fn evaluate(cx: &DriftCx<'_>, out: &mut Output) {
 
 /// Check every lock entry for SYS007 and report the unseen remainder of gone identities.
 fn sys007_entries(cx: &DriftCx<'_>, out: &mut Output) {
-    let mut by_body = None;
+    let mut scratch = Scratch::default();
     let mut hidden_gone = BTreeSet::new();
     for (key, e) in &cx.lock.entries {
-        sys007_symbol(cx, key, e, &mut by_body, out, &mut hidden_gone);
+        sys007_symbol(cx, key, e, &mut scratch, out, &mut hidden_gone);
     }
     if !hidden_gone.is_empty() {
         out.unresolved(

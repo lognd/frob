@@ -187,7 +187,10 @@ fn nearest_site<'a>(sites: &'a [OwnsSite], dir: &str) -> Option<&'a OwnsSite> {
 
 /// The text of the line holding byte `at`, its start offset and its leading whitespace.
 fn line_start_after(text: &str, at: usize) -> (usize, String) {
-    let at = at.min(text.len());
+    let mut at = at.min(text.len());
+    while !text.is_char_boundary(at) {
+        at -= 1;
+    }
     let ls = text[..at].rfind('\n').map_or(0, |i| i + 1);
     let indent: String = text[ls..]
         .chars()
@@ -426,18 +429,39 @@ pub enum ShrinkError {
     },
 }
 
+/// `root/file` when `file` stays inside `root` and no existing component of it is a symbolic link.
+fn checked_target(root: &Path, file: &str) -> std::io::Result<std::path::PathBuf> {
+    let refuse = |why: &'static str| std::io::Error::new(std::io::ErrorKind::InvalidInput, why);
+    let mut at = root.to_path_buf();
+    for part in Path::new(file).components() {
+        let std::path::Component::Normal(name) = part else {
+            return Err(refuse(
+                "a model file path must be relative and stay inside the root",
+            ));
+        };
+        at.push(name);
+        if std::fs::symlink_metadata(&at).is_ok_and(|m| m.is_symlink()) {
+            return Err(refuse("a symbolic link on the path of a model file"));
+        }
+    }
+    Ok(at)
+}
+
 impl Plan {
     /// Write every edited file under `root`; the only mutating step, never reached on a dry run.
     ///
     /// # Errors
     ///
-    /// [`ShrinkError::Write`] for the first file that cannot be written.
+    /// [`ShrinkError::Write`] for the first file that cannot be written, including one whose path
+    /// leaves `root` or crosses a symbolic link.
     pub fn apply(&self, root: &Path) -> Result<(), ShrinkError> {
         for (file, text) in &self.edited {
-            std::fs::write(root.join(file), text).map_err(|source| ShrinkError::Write {
+            let fail = |source| ShrinkError::Write {
                 file: file.clone(),
                 source,
-            })?;
+            };
+            let at = checked_target(root, file).map_err(fail)?;
+            gob_fs::write_atomic(&at, text.as_bytes()).map_err(fail)?;
             tracing::info!(%file, "shrunk model written");
         }
         Ok(())

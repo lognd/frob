@@ -41,6 +41,7 @@ mod profile_config;
 mod rules;
 mod rules_bind;
 mod rust_twins_owned;
+mod shrink_apply;
 mod shrink_owns;
 mod sys013_python;
 mod sys015_derived;

@@ -3,8 +3,8 @@
 
 // frob:ticket 01M3Z71450ZE377RBK3EG1XSWC
 
-use std::cell::RefCell;
-use std::collections::{BTreeMap, HashMap};
+use std::cell::{OnceCell, RefCell};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::rc::Rc;
 
 use gob_ir::{UnitIndex, owner_of_unit_in, select};
@@ -68,6 +68,8 @@ pub fn hidden_reason(f: &CodeFile) -> Option<Reason> {
 struct FileUnits {
     units: Vec<Unit>,
     by_symref: HashMap<String, Vec<usize>>,
+    /// The table-row anchors of a markdown file, scanned on first use.
+    rows: OnceCell<HashSet<String>>,
 }
 
 impl FileUnits {
@@ -78,7 +80,11 @@ impl FileUnits {
         for (i, u) in units.iter().enumerate() {
             by_symref.entry(u.symref.clone()).or_default().push(i);
         }
-        Self { units, by_symref }
+        Self {
+            units,
+            by_symref,
+            rows: OnceCell::new(),
+        }
     }
 
     /// The first unit spelled `symref`, in document order.
@@ -109,11 +115,11 @@ impl UnitCache {
 }
 
 /// The table-row ids of a markdown `file` that `text` (`path#anchor` or `path::anchor`) names.
-fn row_hits(file: &CodeFile, units: &[crate::code::Unit], text: &str) -> Vec<UnitHit> {
+fn row_hits(file: &CodeFile, fu: &FileUnits, text: &str) -> Vec<UnitHit> {
     let Some(anchor) = row_anchor(file, text) else {
         return Vec::new();
     };
-    row_hit_at(file, units, anchor)
+    row_hit_at(file, fu, anchor)
 }
 
 /// The anchor part of `text` when `file` is markdown and the anchor is non-empty.
@@ -124,16 +130,19 @@ fn row_anchor<'t>(file: &CodeFile, text: &'t str) -> Option<&'t str> {
 }
 
 /// The table-row hit for `anchor` in the markdown `file`, or none when no row carries it.
-fn row_hit_at(file: &CodeFile, units: &[crate::code::Unit], anchor: &str) -> Vec<UnitHit> {
+fn row_hit_at(file: &CodeFile, fu: &FileUnits, anchor: &str) -> Vec<UnitHit> {
     let prefix = format!("{}::", file.path);
-    let headings: Vec<String> = units
-        .iter()
-        .filter_map(|u| u.symref.strip_prefix(&prefix).map(str::to_owned))
-        .collect();
-    let Some(src) = file.source() else {
-        return Vec::new();
-    };
-    if !row_anchors(&src, &headings).iter().any(|a| a == anchor) {
+    let rows = fu.rows.get_or_init(|| {
+        let headings: Vec<String> = fu
+            .units
+            .iter()
+            .filter_map(|u| u.symref.strip_prefix(&prefix).map(str::to_owned))
+            .collect();
+        file.source()
+            .map(|src| row_anchors(&src, &headings).into_iter().collect())
+            .unwrap_or_default()
+    });
+    if !rows.contains(anchor) {
         return Vec::new();
     }
     tracing::debug!(path = %file.path, anchor, "ref resolved to a table-row id");
@@ -142,6 +151,22 @@ fn row_hit_at(file: &CodeFile, units: &[crate::code::Unit], anchor: &str) -> Vec
         kind: ROW_KIND.to_owned(),
         status: Status::Must,
     }]
+}
+
+/// How many ambiguous identities one message names before it says how many more there are.
+const MAX_LISTED: usize = 8;
+
+/// The identities of `hits` as one message list, capped so a wide ambiguity stays one short line.
+fn listed(hits: &[UnitHit]) -> String {
+    let names: Vec<&str> = hits
+        .iter()
+        .take(MAX_LISTED)
+        .map(|h| h.symref.as_str())
+        .collect();
+    match hits.len().saturating_sub(MAX_LISTED) {
+        0 => names.join(", "),
+        more => format!("{} and {more} more", names.join(", ")),
+    }
 }
 
 /// Resolve `text` (`path::qualname` or `path#slug`): exact spelling, then the unique-suffix rule.
@@ -182,20 +207,21 @@ fn resolve_cached(code: &Code, cache: &UnitCache, text: &str) -> Resolution {
     let mut hits = exact;
     hits.dedup_by(|a, b| a.symref == b.symref);
     if hits.is_empty() {
-        hits = row_hits(file, units, text);
+        hits = row_hits(file, &fu, text);
     }
     if hits.is_empty()
         && let (Some(folded), Ok(sel)) = (file.folded(), Selector::parse(&format!("{text:?}")))
     {
         let m = select(&sel, &folded.term, &folded.scopes, &code.walk);
-        let index = UnitIndex::new(&folded.term);
+        let index = (!m.matches.is_empty()).then(|| UnitIndex::new(&folded.term));
         hits = m
             .matches
             .into_iter()
             .map(|u| {
                 let node = index
-                    .parts(&u.symref)
-                    .first()
+                    .iter()
+                    .flat_map(|ix| ix.parts(&u.symref))
+                    .next()
                     .map(|&n| unit_kind(&folded.term, n))
                     .unwrap_or_default();
                 UnitHit {
@@ -481,7 +507,7 @@ fn ref_clause(
         }
         Resolution::Ambiguous(hits) => {
             result.files_matched = 1;
-            let names: Vec<&str> = hits.iter().map(|h| h.symref.as_str()).collect();
+            let names = listed(&hits);
             rel.findings.push(BindFinding {
                 rule: "SYS003",
                 severity: Severity::Error,
@@ -489,8 +515,7 @@ fn ref_clause(
                 range: at.map(|(_, r)| r),
                 message: format!(
                     "ambiguous-operand: `{text}` in {} names several identities: {}",
-                    clause.anchor,
-                    names.join(", ")
+                    clause.anchor, names
                 ),
                 reason: None,
                 required: false,
@@ -675,14 +700,10 @@ fn code_directive(
             status: Status::Must,
         }),
         Resolution::Ambiguous(hits) => {
-            let names: Vec<&str> = hits.iter().map(|h| h.symref.as_str()).collect();
+            let names = listed(&hits);
             rel.findings.push(operand_finding(
                 "ambiguous-operand",
-                &format!(
-                    "`{}` names several identities: {}",
-                    d.operand,
-                    names.join(", ")
-                ),
+                &format!("`{}` names several identities: {}", d.operand, names),
                 &d.file,
                 range,
             ));
@@ -754,14 +775,10 @@ fn model_directives(model: &Model, code: &Code, cache: &UnitCache, rel: &mut Rel
                 rel,
             ),
             Resolution::Ambiguous(hits) => {
-                let names: Vec<&str> = hits.iter().map(|h| h.symref.as_str()).collect();
+                let names = listed(&hits);
                 rel.findings.push(operand_finding(
                     "ambiguous-operand",
-                    &format!(
-                        "`{}` names several identities: {}",
-                        x.symref,
-                        names.join(", ")
-                    ),
+                    &format!("`{}` names several identities: {}", x.symref, names),
                     &x.file,
                     range,
                 ));
@@ -867,8 +884,33 @@ mod tests {
 
     use grimble_model::ModelFiles;
 
-    use super::build;
+    use super::{MAX_LISTED, UnitHit, build, listed};
     use crate::code::Code;
+    use crate::types::Status;
+
+    fn hits(n: usize) -> Vec<UnitHit> {
+        (0..n)
+            .map(|i| UnitHit {
+                symref: format!("a.py::f{i}"),
+                kind: "fn".to_owned(),
+                status: Status::Must,
+            })
+            .collect()
+    }
+
+    // frob:tests crates/grimble-bind/src/relation.rs::listed
+    #[test]
+    fn a_short_ambiguity_names_every_identity() {
+        assert_eq!(listed(&hits(2)), "a.py::f0, a.py::f1");
+    }
+
+    // frob:tests crates/grimble-bind/src/relation.rs::listed
+    #[test]
+    fn a_wide_ambiguity_names_the_first_few_and_counts_the_rest() {
+        let text = listed(&hits(MAX_LISTED + 5));
+        assert!(text.ends_with(" and 5 more"), "{text}");
+        assert_eq!(text.matches("a.py::f").count(), MAX_LISTED);
+    }
 
     fn write_file(root: &Path, rel: &str, text: &str) {
         let p = root.join(rel);

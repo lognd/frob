@@ -7,6 +7,7 @@
 
 // frob:ticket 01M4FDBBXG990QVX35HERF5VCQ
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
 use grimble_model::plan_index::{PlanEdge, PlanNode};
@@ -56,7 +57,14 @@ pub(crate) struct Cx<'a> {
     leaves: BTreeMap<&'a str, Vec<&'a str>>,
     /// Impls by `(step, scenario)`.
     impls: BTreeMap<(String, Option<String>), Vec<&'a PlanNode>>,
+    /// Leaf goal anchor to the scenarios that realize a goal at or above it, in anchor order.
+    covering_of: BTreeMap<&'a str, Vec<&'a PlanNode>>,
+    /// Statuses of finished scenario bases per `(anchor, hi)`: a diamond of includes is walked once.
+    base_memo: RefCell<BTreeMap<(String, bool), St>>,
 }
+
+/// How deep a scenario's includes are followed before the rest counts as declared.
+const MAX_INCLUDE_DEPTH: usize = 1000;
 
 impl<'a> Cx<'a> {
     fn build(model: &'a Model, rel: &'a Relation) -> Self {
@@ -90,11 +98,24 @@ impl<'a> Cx<'a> {
                     .push(n);
             }
         }
+        let mut covering_of: BTreeMap<&str, Vec<&PlanNode>> = BTreeMap::new();
+        for s in nodes.values().filter(|n| n.kind == "scenario") {
+            for g in &s.realizes {
+                for leaf in leaves.get(g.as_str()).into_iter().flatten() {
+                    let list = covering_of.entry(leaf).or_default();
+                    if list.last().is_none_or(|l| l.anchor != s.anchor) {
+                        list.push(s);
+                    }
+                }
+            }
+        }
         Self {
             nodes,
             results,
             leaves,
             impls,
+            covering_of,
+            base_memo: RefCell::new(BTreeMap::new()),
         }
     }
 
@@ -161,17 +182,29 @@ impl<'a> Cx<'a> {
             .map_or(&[], Vec::as_slice)
     }
 
-    fn step_status(&self, step: &str, hi: bool) -> St {
+    /// Every impl of `step`, specific to a scenario or `for *`.
+    fn step_impls<'s>(&'s self, step: &'s str) -> impl Iterator<Item = &'a PlanNode> + 's {
         self.impls
-            .iter()
-            .filter(|((s, _), _)| s == step)
-            .flat_map(|(_, v)| v.iter())
+            .range((step.to_owned(), None)..)
+            .take_while(move |((s, _), _)| s == step)
+            .flat_map(|(_, v)| v.iter().copied())
+    }
+
+    fn step_status(&self, step: &str, hi: bool) -> St {
+        self.step_impls(step)
             .map(|i| self.artifact(i, hi))
             .min()
             .unwrap_or(St::Declared)
     }
 
     fn scenario_base(&self, n: &PlanNode, hi: bool, seen: &mut BTreeSet<String>) -> St {
+        if let Some(done) = self.base_memo.borrow().get(&(n.anchor.clone(), hi)) {
+            return *done;
+        }
+        if seen.len() >= MAX_INCLUDE_DEPTH {
+            tracing::warn!(anchor = %n.anchor, "scenario includes nest too deep; the rest counts as declared");
+            return St::Declared;
+        }
         if !seen.insert(n.anchor.clone()) {
             return St::Declared;
         }
@@ -192,7 +225,11 @@ impl<'a> Cx<'a> {
             }
         }
         seen.remove(&n.anchor);
-        parts.into_iter().min().unwrap_or(St::Declared)
+        let base = parts.into_iter().min().unwrap_or(St::Declared);
+        self.base_memo
+            .borrow_mut()
+            .insert((n.anchor.clone(), hi), base);
+        base
     }
 
     fn cap(&self, n: &PlanNode, base: St, hi: bool) -> St {
@@ -209,19 +246,8 @@ impl<'a> Cx<'a> {
     }
 
     /// Scenarios that cover the goal leaf `leaf`.
-    fn covering(&self, leaf: &str) -> Vec<&'a PlanNode> {
-        self.nodes
-            .values()
-            .copied()
-            .filter(|s| s.kind == "scenario")
-            .filter(|s| {
-                s.realizes.iter().any(|g| {
-                    self.leaves
-                        .get(g.as_str())
-                        .is_some_and(|l| l.contains(&leaf))
-                })
-            })
-            .collect()
+    fn covering(&self, leaf: &str) -> &[&'a PlanNode] {
+        self.covering_of.get(leaf).map_or(&[], Vec::as_slice)
     }
 
     fn leaf_goal(&self, leaf: &PlanNode, hi: bool) -> St {
@@ -299,17 +325,20 @@ impl<'a> Cx<'a> {
         seen: &mut BTreeSet<String>,
         out: &mut BTreeMap<String, &'a PlanNode>,
     ) {
-        if !seen.insert(n.anchor.clone()) {
-            return;
-        }
-        for step in &n.uses {
-            for i in self.impls_of(step, &n.anchor) {
-                out.insert(i.anchor.clone(), i);
+        let mut stack = vec![n];
+        while let Some(n) = stack.pop() {
+            if !seen.insert(n.anchor.clone()) {
+                continue;
             }
-        }
-        for inc in &n.includes {
-            if let Some(i) = self.nodes.get(inc.as_str()) {
-                self.scenario_impls(i, seen, out);
+            for step in &n.uses {
+                for i in self.impls_of(step, &n.anchor) {
+                    out.insert(i.anchor.clone(), i);
+                }
+            }
+            for inc in &n.includes {
+                if let Some(i) = self.nodes.get(inc.as_str()) {
+                    stack.push(i);
+                }
             }
         }
     }
@@ -542,19 +571,23 @@ impl<'a> Cx<'a> {
 
     /// How the scenario `sc` starts, following leading includes.
     fn trigger(&self, sc: &str, seen: &mut BTreeSet<String>) -> Trigger {
-        if !seen.insert(sc.to_owned()) {
-            return Trigger::Unknown;
-        }
-        let Some(first) = self.nodes.get(sc).and_then(|n| n.first.as_deref()) else {
-            return Trigger::Unknown;
-        };
-        if first.starts_with("scenario/") {
-            return self.trigger(first, seen);
-        }
-        match self.owner_kind(first) {
-            Some("timer" | "device") => Trigger::Timed,
-            Some(_) => Trigger::Other,
-            None => Trigger::Unknown,
+        let mut at = sc;
+        loop {
+            if !seen.insert(at.to_owned()) {
+                return Trigger::Unknown;
+            }
+            let Some(first) = self.nodes.get(at).and_then(|n| n.first.as_deref()) else {
+                return Trigger::Unknown;
+            };
+            if first.starts_with("scenario/") {
+                at = first;
+                continue;
+            }
+            return match self.owner_kind(first) {
+                Some("timer" | "device") => Trigger::Timed,
+                Some(_) => Trigger::Other,
+                None => Trigger::Unknown,
+            };
         }
     }
 
@@ -696,12 +729,7 @@ impl Cx<'_> {
         step: &str,
         variant: &str,
     ) -> Vec<&'s str> {
-        let step_impls: Vec<&PlanNode> = self
-            .impls
-            .iter()
-            .filter(|((s, _), _)| s == step)
-            .flat_map(|(_, v)| v.iter().copied())
-            .collect();
+        let step_impls: Vec<&PlanNode> = self.step_impls(step).collect();
         sc.clauses
             .iter()
             .chain(step_impls.iter().flat_map(|i| i.clauses.iter()))
