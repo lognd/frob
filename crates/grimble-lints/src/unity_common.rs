@@ -97,10 +97,26 @@ fn tokens(cond: &str) -> Option<Vec<String>> {
 struct Cond<'a> {
     toks: Vec<String>,
     pos: usize,
+    depth: usize,
     defines: &'a [(&'a str, bool)],
 }
 
+/// The deepest `!` and parenthesis nesting a condition may have; real conditions nest a few levels,
+/// and a longer run is a hostile line that would otherwise overflow the stack.
+const MAX_COND_DEPTH: usize = 64;
+
 impl Cond<'_> {
+    /// Runs `inner` one nesting level deeper; `None` (Unknown) past [`MAX_COND_DEPTH`].
+    fn nested(&mut self, inner: fn(&mut Self) -> Option<Tri>) -> Option<Tri> {
+        if self.depth >= MAX_COND_DEPTH {
+            return None;
+        }
+        self.depth += 1;
+        let out = inner(self);
+        self.depth -= 1;
+        out
+    }
+
     fn peek(&self) -> Option<&str> {
         self.toks.get(self.pos).map(String::as_str)
     }
@@ -127,9 +143,9 @@ impl Cond<'_> {
         let tok = self.peek()?.to_owned();
         self.pos += 1;
         match tok.as_str() {
-            "!" => Some(self.unary()?.not()),
+            "!" => Some(self.nested(Self::unary)?.not()),
             "(" => {
-                let v = self.or()?;
+                let v = self.nested(Self::or)?;
                 (self.peek() == Some(")")).then(|| self.pos += 1)?;
                 Some(v)
             }
@@ -154,6 +170,7 @@ pub(crate) fn eval_condition(cond: &str, defines: &[(&str, bool)]) -> Tri {
     let mut c = Cond {
         toks,
         pos: 0,
+        depth: 0,
         defines,
     };
     match c.or() {
@@ -163,32 +180,39 @@ pub(crate) fn eval_condition(cond: &str, defines: &[(&str, bool)]) -> Tri {
 }
 
 /// The nodes a (possibly preprocessor) child stands for: the live branches of `#if` chains.
+///
+/// Walks the nested chains with an explicit stack, in source order, so a file of thousands of
+/// nested `#if` lines (no brackets, so the parse pre-scan lets it through) cannot overflow the
+/// stack of the thread scanning it.
 fn expand<'t>(n: Node<'t>, src: &str, defines: &[(&str, bool)]) -> Vec<Node<'t>> {
-    match n.kind() {
-        "preproc_if" | "preproc_elif" => {
-            let cond = n.child_by_field_name("condition");
-            let alt = n.child_by_field_name("alternative");
-            let tri = cond.map_or(Tri::Unknown, |c| eval_condition(node_text(c, src), defines));
-            tracing::debug!(?tri, "preprocessor condition evaluated");
-            let mut out = Vec::new();
-            if tri != Tri::False {
-                out.extend(named_children(n).into_iter().filter(|c| {
-                    Some(c.id()) != cond.map(|x| x.id()) && Some(c.id()) != alt.map(|x| x.id())
-                }));
+    let mut out = Vec::new();
+    let mut stack = vec![n];
+    while let Some(n) = stack.pop() {
+        let mut next: Vec<Node<'t>> = Vec::new();
+        match n.kind() {
+            "preproc_if" | "preproc_elif" => {
+                let cond = n.child_by_field_name("condition");
+                let alt = n.child_by_field_name("alternative");
+                let tri = cond.map_or(Tri::Unknown, |c| eval_condition(node_text(c, src), defines));
+                tracing::debug!(?tri, "preprocessor condition evaluated");
+                if tri != Tri::False {
+                    next.extend(named_children(n).into_iter().filter(|c| {
+                        Some(c.id()) != cond.map(|x| x.id()) && Some(c.id()) != alt.map(|x| x.id())
+                    }));
+                }
+                if tri != Tri::True {
+                    next.extend(alt);
+                }
             }
-            if tri != Tri::True {
-                out.extend(alt);
+            "preproc_else" => next.extend(named_children(n)),
+            _ => {
+                out.push(n);
+                continue;
             }
-            out.into_iter()
-                .flat_map(|c| expand(c, src, defines))
-                .collect()
         }
-        "preproc_else" => named_children(n)
-            .into_iter()
-            .flat_map(|c| expand(c, src, defines))
-            .collect(),
-        _ => vec![n],
+        stack.extend(next.into_iter().rev());
     }
+    out
 }
 
 /// The named children of `n` with every `#if` chain replaced by its live branches.
@@ -246,4 +270,25 @@ pub(crate) fn methods<'t>(body: Node<'t>, src: &str) -> Vec<(String, Node<'t>)> 
             ))
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:tests crates/grimble-lints/src/unity_common.rs::eval_condition
+    #[test]
+    fn nesting_within_the_cap_still_evaluates() {
+        let cond = format!("{}A{}", "(!".repeat(20), ")".repeat(20));
+        assert_eq!(eval_condition(&cond, &[("A", true)]), Tri::True);
+    }
+
+    // frob:tests crates/grimble-lints/src/unity_common.rs::eval_condition
+    #[test]
+    fn a_hostile_run_of_nots_or_parentheses_is_unknown_not_a_stack_overflow() {
+        let nots = format!("{}A", "!".repeat(200_000));
+        assert_eq!(eval_condition(&nots, &[("A", true)]), Tri::Unknown);
+        let parens = format!("{}A{}", "(".repeat(200_000), ")".repeat(200_000));
+        assert_eq!(eval_condition(&parens, &[("A", true)]), Tri::Unknown);
+    }
 }

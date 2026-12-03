@@ -82,3 +82,35 @@ fn non_csharp_files_are_ignored() {
     assert!(r.findings.is_empty());
     assert!(r.not_applicable.contains_key("UNITY201"));
 }
+
+// frob:tests crates/grimble-lints/src/unity_pass.rs::analyze
+#[test]
+fn thousands_of_nested_preprocessor_lines_neither_overflow_nor_hide_the_method() {
+    let depth = 3_000;
+    let body = format!(
+        "{}void Update() {{ var r = GetComponent<Rigidbody>(); }}\n{}",
+        "#if A\n".repeat(depth),
+        "#endif\n".repeat(depth)
+    );
+    let src = unity(&body);
+    let r = analyze(&[cs(&src)]);
+    assert_eq!(r.findings.len(), 1, "{:?}", r.findings);
+    assert_eq!(r.findings[0].rule, "UNITY201");
+}
+
+// frob:tests crates/grimble-lints/src/unity_pass.rs::analyze
+#[test]
+fn a_finding_after_many_lines_reports_its_own_line() {
+    let filler = "// pad\n".repeat(300);
+    let src =
+        format!("{HEADER}{filler}void Update() {{ var r = GetComponent<Rigidbody>(); }}\n}}\n");
+    let r = analyze(&[cs(&src)]);
+    assert_eq!(r.findings.len(), 1);
+    assert!(
+        r.findings[0]
+            .anchor
+            .ends_with("var r = GetComponent<Rigidbody>(); }"),
+        "{}",
+        r.findings[0].anchor
+    );
+}

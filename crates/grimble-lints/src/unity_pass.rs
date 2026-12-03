@@ -42,12 +42,16 @@ pub(crate) fn is_unity_source(text: &str) -> bool {
 }
 
 /// Convert one scan finding of `f` into a pass verdict.
-fn verdict(f: &PathFile<'_>, lines: &[&str], found: &Finding) -> UnityFinding {
+fn verdict(
+    f: &PathFile<'_>,
+    (lines, newlines): (&[&str], &[usize]),
+    found: &Finding,
+) -> UnityFinding {
     let range = (
         u32::from(found.range.start()) as usize,
         u32::from(found.range.end()) as usize,
     );
-    let line = f.text[..range.0].bytes().filter(|b| *b == b'\n').count();
+    let line = newlines.partition_point(|at| *at < range.0);
     let line_text = lines.get(line).copied().unwrap_or("");
     let (severity, reason) = match found.certainty {
         Certainty::Certain => (Severity::Error, None),
@@ -70,9 +74,16 @@ fn push_findings(report: &mut UnityReport, f: &PathFile<'_>, found: &[Finding]) 
         return;
     }
     let lines: Vec<&str> = f.text.lines().collect();
+    // Where each line break sits, so a finding's line is a lookup rather than a rescan of the file.
+    let newlines: Vec<usize> = f
+        .text
+        .bytes()
+        .enumerate()
+        .filter_map(|(at, b)| (b == b'\n').then_some(at))
+        .collect();
     report
         .findings
-        .extend(found.iter().map(|x| verdict(f, &lines, x)));
+        .extend(found.iter().map(|x| verdict(f, (&lines, &newlines), x)));
 }
 
 /// Run `UNITY201` and `UNITY202` over the Unity C# files of `files`.
