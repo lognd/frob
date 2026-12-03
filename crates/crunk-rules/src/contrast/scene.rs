@@ -82,8 +82,10 @@ struct State {
     size: f64,
     /// Whether the font weight is bold.
     bold: bool,
-    /// Whether the element is not painted (`display: none`, `visibility: hidden`).
+    /// Whether the element or an ancestor is `display: none`; no descendant can undo it.
     hidden: bool,
+    /// Whether `visibility` is `hidden`; a descendant that sets `visibility: visible` is painted.
+    invisible: bool,
 }
 
 impl State {
@@ -94,6 +96,7 @@ impl State {
         size: DEFAULT_PX,
         bold: false,
         hidden: false,
+        invisible: false,
     };
 }
 
@@ -224,7 +227,7 @@ pub fn measure_scene(doc: &SceneDoc, tokens: &TokenMap) -> SceneContrast {
         states.push(state);
         let holds_text =
             !el.text.is_empty() && !NO_TEXT_TAGS.contains(&el.tag.to_ascii_lowercase().as_str());
-        if !holds_text || state.hidden || is_inactive(el) {
+        if !holds_text || state.hidden || state.invisible || is_inactive(el) {
             continue;
         }
         let (Some(color), Some(backdrop)) = (state.color, state.backdrop) else {
@@ -311,12 +314,14 @@ fn element_state(decls: &[(String, String)], tokens: &TokenMap, parent: State) -
             {
                 state.hidden = true;
             }
-            "visibility"
-                if value.as_deref().is_some_and(|v| {
-                    v.eq_ignore_ascii_case("hidden") || v.eq_ignore_ascii_case("collapse")
-                }) =>
-            {
-                state.hidden = true;
+            "visibility" => {
+                if let Some(v) = value.as_deref() {
+                    if v.eq_ignore_ascii_case("hidden") || v.eq_ignore_ascii_case("collapse") {
+                        state.invisible = true;
+                    } else if v.eq_ignore_ascii_case("visible") {
+                        state.invisible = false;
+                    }
+                }
             }
             _ => {}
         }

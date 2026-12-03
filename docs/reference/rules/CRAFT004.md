@@ -24,7 +24,7 @@ Custom fonts are shipped with `@font-face` and a fallback metric match.
 
 ## What it does
 
-Flags a custom family named in `font-family` or a `--font*` property with no `@font-face` in the project, an `@font-face` without `font-display` or `unicode-range`, and, once, a set of faces none of which has a metric override (`size-adjust`, `ascent-override` or `descent-override`). System and generic stacks need nothing. Comments and strings are ignored. Advisory.
+Flags a custom family named in `font-family` or a `--font*` property (the first family of each declaration) that no `@font-face` in the project names, one finding per family, an `@font-face` without `font-display` or `unicode-range`, and, once, a set of faces none of which has a metric override (`size-adjust`, `ascent-override` or `descent-override`). System and generic stacks need nothing. Comments and strings are ignored. Advisory.
 
 ## Why it matters
 

@@ -24,7 +24,7 @@ A scene node stays inside its parent's rectangle. Each block is one scene docume
 
 ## What it does
 
-Fires for each solved node whose rectangle extends more than half a pixel beyond its parent's on any side. The root has no parent and is judged by LAYOUT003 against the viewport. A project with no scene files is not judged.
+Fires for each solved node whose rectangle extends more than half a pixel beyond its parent's on any side. An absolutely positioned or fixed node (an overlay, a badge, a tooltip) is out of flow and is not judged, and neither is a child of a parent that clips (`overflow` other than `visible`), since that spill is scrolled or cut on purpose. The root has no parent and is judged by LAYOUT003 against the viewport. A project with no scene files is not judged.
 
 ## Why it matters
 

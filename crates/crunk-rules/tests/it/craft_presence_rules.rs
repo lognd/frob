@@ -14,6 +14,7 @@ use crunk_rules::rules::craft004::Craft004;
 use crunk_rules::rules::craft005::Craft005;
 use crunk_rules::rules::craft007::Craft007;
 use crunk_rules::rules::craft009::Craft009;
+use crunk_rules::rules::craft010::Craft010;
 use crunk_rules::rules::craft011::Craft011;
 use crunk_rules::rules::craft012::Craft012;
 use gob_rules::{RepoRule, RuleDecl, Severity};
@@ -176,6 +177,36 @@ fn fonts_fire_without_a_complete_face_and_are_quiet_for_system_stacks() {
     ] {
         assert!(run::<Craft004>(CSS, quiet, None).is_empty(), "{quiet}");
     }
+}
+
+// frob:tests crates/crunk-rules/src/rules/craft004.rs::Craft004
+#[test]
+fn a_face_for_another_family_does_not_cover_a_custom_family() {
+    let css = "@font-face { font-family: \"Inter\"; src: url(a.woff2); font-display: swap; unicode-range: U+0000-00FF; size-adjust: 100%; }
+body { font-family: \"Inter\"; }
+h1 { font-family: \"Playfair\", serif; }
+";
+    let found = run::<Craft004>(CSS, css, None);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].contains("playfair"), "{found:?}");
+}
+
+// frob:tests crates/crunk-rules/src/rules/craft010.rs::Craft010
+#[test]
+fn a_tailwind_transition_is_motion_and_needs_a_reduced_motion_variant() {
+    let bare = "export const A = () => <div className=\"transition-colors p-4\" />;
+";
+    let found = run::<Craft010>("src/A.tsx", bare, None);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].contains("reduced-motion"), "{found:?}");
+}
+
+// frob:tests crates/crunk-rules/src/rules/craft010.rs::Craft010
+#[test]
+fn a_motion_reduce_variant_is_the_reduced_motion_twin() {
+    let twin = "export const A = () => <div className=\"transition-colors motion-reduce:transition-none\" />;
+";
+    assert!(run::<Craft010>("src/A.tsx", twin, None).is_empty());
 }
 
 // frob:tests crates/crunk-rules/src/rules/craft007.rs::Craft007

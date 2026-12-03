@@ -97,6 +97,28 @@ fn contrast002_skips_disabled_and_hidden_text() {
     assert!(m.is_empty(), "{m:?}");
 }
 
+// frob:tests crates/crunk-rules/src/contrast/scene.rs::measure_scene
+// frob:tests crates/crunk-rules/src/rules/contrast002.rs::Contrast002
+#[test]
+fn contrast002_judges_a_visible_child_of_a_hidden_parent() {
+    let m = messages::<Contrast002>(
+        "<div data-id=\"r\" style=\"visibility:hidden\"><p data-id=\"a\" style=\"visibility:visible;color:#eeeeee\">Hi</p></div>
+",
+    );
+    assert_eq!(m.len(), 1, "{m:?}");
+}
+
+// frob:tests crates/crunk-rules/src/contrast/scene.rs::measure_scene
+// frob:tests crates/crunk-rules/src/rules/contrast002.rs::Contrast002
+#[test]
+fn contrast002_never_judges_a_child_of_a_display_none_parent() {
+    let m = messages::<Contrast002>(
+        "<div data-id=\"r\" style=\"display:none\"><p data-id=\"a\" style=\"visibility:visible;color:#eeeeee\">Hi</p></div>
+",
+    );
+    assert!(m.is_empty(), "{m:?}");
+}
+
 // frob:tests crates/crunk-rules/src/scene_docs.rs::SceneDocFacts.tokens_in
 // frob:tests crates/crunk-rules/src/rules/contrast002.rs::Contrast002
 #[test]
@@ -124,6 +146,26 @@ fn contrast002_is_quiet_with_no_scene_documents() {
 fn a11y001_accepts_a_label_for_and_a_wrapping_label() {
     let m = messages::<A11y001>(
         "<label for=\"n\">Name</label><input id=\"n\" type=\"text\"><label>Email <input type=\"text\"></label>\n",
+    );
+    assert!(m.is_empty(), "{m:?}");
+}
+
+// frob:tests crates/crunk-rules/src/rules/a11y001.rs::A11y001
+#[test]
+fn a11y001_does_not_take_a_name_from_an_empty_label() {
+    let m = messages::<A11y001>(
+        "<label data-id=\"l\" for=\"q\"></label><input data-id=\"q\" id=\"q\" type=\"text\">
+",
+    );
+    assert_eq!(m.len(), 1, "{m:?}");
+}
+
+// frob:tests crates/crunk-rules/src/rules/a11y001.rs::A11y001
+#[test]
+fn a11y001_does_not_judge_a_control_inside_an_aria_hidden_container() {
+    let m = messages::<A11y001>(
+        "<div data-id=\"r\" aria-hidden=\"true\"><button data-id=\"b\"></button></div>
+",
     );
     assert!(m.is_empty(), "{m:?}");
 }

@@ -100,13 +100,31 @@ fn subtree_named(doc: &SceneDoc) -> Vec<bool> {
     named
 }
 
-/// The `id`s some `<label for>` points at.
-fn labelled_ids(doc: &SceneDoc) -> HashSet<&str> {
+/// The `id`s some `<label for>` with a name of its own points at; an empty label names nothing.
+fn labelled_ids<'a>(doc: &'a SceneDoc, named: &[bool]) -> HashSet<&'a str> {
     doc.elements
         .iter()
-        .filter(|e| e.tag.eq_ignore_ascii_case("label"))
-        .filter_map(|e| attr(e, "for"))
+        .enumerate()
+        .filter(|(index, e)| e.tag.eq_ignore_ascii_case("label") && named[*index])
+        .filter_map(|(_, e)| attr(e, "for"))
         .collect()
+}
+
+/// Whether `el` or an ancestor is `aria-hidden="true"`: nothing under it is announced.
+fn inside_hidden(doc: &SceneDoc, index: usize) -> bool {
+    let mut at = Some(index);
+    let mut steps = 0usize;
+    while let Some(i) = at.filter(|i| *i <= index) {
+        if attr(&doc.elements[i], "aria-hidden") == Some("true") {
+            return true;
+        }
+        steps += 1;
+        if steps > doc.elements.len() {
+            break;
+        }
+        at = doc.elements[i].parent;
+    }
+    false
 }
 
 /// Whether some ancestor of element `index` is a `<label>` that names it.
@@ -134,9 +152,9 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for A11y001 {
         for file in &facts.files {
             let doc = &file.doc;
             let named = subtree_named(doc);
-            let labelled = labelled_ids(doc);
+            let labelled = labelled_ids(doc, &named);
             for (index, el) in doc.elements.iter().enumerate() {
-                if !needs_name(el) || named[index] {
+                if !needs_name(el) || named[index] || inside_hidden(doc, index) {
                     continue;
                 }
                 if attr(el, "id").is_some_and(|id| labelled.contains(id)) {

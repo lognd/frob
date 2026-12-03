@@ -76,6 +76,23 @@ struct Face {
     path: String,
     offset: usize,
     props: Vec<String>,
+    /// The lowercased, unquoted `font-family` the face declares, when it declares one.
+    family: Option<String>,
+}
+
+/// The family an `@font-face` body declares: its `font-family` value, lowercased and unquoted.
+fn face_family(body: &str) -> Option<String> {
+    body.trim_matches(|c: char| c == '{' || c == '}' || c.is_whitespace())
+        .split(';')
+        .filter_map(|part| part.split_once(':'))
+        .find(|(prop, _)| prop.trim().eq_ignore_ascii_case("font-family"))
+        .map(|(_, value)| {
+            value
+                .trim()
+                .trim_matches(['"', '\''])
+                .trim()
+                .to_ascii_lowercase()
+        })
 }
 
 /// Every `@font-face` block of `sheet`, comments and strings masked out.
@@ -92,6 +109,7 @@ fn faces(spec: &crunk_spec::DesignSpec, sheet: &Stylesheet) -> Vec<Face> {
             path: site_path(spec, &sheet.path),
             offset: b.selector.0,
             props: body_props(b.body_text(&masked)),
+            family: face_family(b.body_text(&sheet.source)),
         })
         .collect()
 }
@@ -118,19 +136,21 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Craft004 {
         let (Some(spec), Some(styles)) = (host.spec(), host.styles()) else {
             return;
         };
-        let used = judged_sheets(styles).find_map(|sheet| {
-            sheet
+        let mut used: Vec<(&Stylesheet, usize, String)> = Vec::new();
+        for sheet in judged_sheets(styles) {
+            for decl in sheet
                 .declarations
                 .iter()
                 .filter(|d| d.prop == "font-family" || d.prop.starts_with("--font"))
-                .find_map(|d| {
-                    custom_families(&d.value)
-                        .into_iter()
-                        .next()
-                        .map(|family| (sheet, d.span.0, family))
-                })
-        });
-        let Some((sheet, offset, family)) = used else {
+            {
+                if let Some(family) = custom_families(&decl.value).into_iter().next()
+                    && !used.iter().any(|(_, _, seen)| *seen == family)
+                {
+                    used.push((sheet, decl.span.0, family));
+                }
+            }
+        }
+        let Some((sheet, offset, family)) = used.first() else {
             tracing::debug!("CRAFT004: only system fonts in use");
             return;
         };
@@ -139,13 +159,23 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Craft004 {
             tracing::debug!(family, "CRAFT004: no @font-face");
             out.fire_in(
                 &site_path(spec, &sheet.path),
-                offset,
+                *offset,
                 format!(
                     "font family `{family}` has no `@font-face`: ship the font file with an \
                      `@font-face` rule (with `font-display` and `unicode-range`)"
                 ),
             );
             return;
+        }
+        for (sheet, offset, family) in &used {
+            if !faces.iter().any(|f| f.family.as_deref() == Some(family)) {
+                tracing::debug!(family, "CRAFT004: family has no @font-face of its own");
+                out.fire_in(
+                    &site_path(spec, &sheet.path),
+                    *offset,
+                    format!("font family `{family}` has no `@font-face` naming it"),
+                );
+            }
         }
         for face in &faces {
             let missing: Vec<&str> = ["font-display", "unicode-range"]

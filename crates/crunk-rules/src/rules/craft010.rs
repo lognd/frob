@@ -6,6 +6,7 @@
 
 // frob:ticket 01M4CXT7KWGP62H0CRCDTBY8Q0
 
+use crunk_ingest::Stylesheet;
 use gob_rules::{Out, RepoRule, rule};
 
 use crate::host::{CrunkHost, missing_inputs};
@@ -14,6 +15,35 @@ use crate::slop;
 
 /// Declaration property prefixes that make motion.
 const MOTION_PROPS: [&str; 2] = ["transition", "animation"];
+
+/// Whether a Tailwind utility is motion: `transition`, `transition-*` or `animate-*`.
+fn is_motion_utility(name: &str) -> bool {
+    name == "transition" || name.starts_with("transition-") || name.starts_with("animate-")
+}
+
+/// Whether a sheet declares or applies motion.
+fn has_motion(sheet: &Stylesheet) -> bool {
+    sheet.source.contains("@keyframes")
+        || sheet
+            .declarations
+            .iter()
+            .any(|d| MOTION_PROPS.iter().any(|p| d.prop.starts_with(p)))
+        || sheet.utilities.iter().any(|u| is_motion_utility(&u.name))
+}
+
+/// Whether a sheet softens motion for `prefers-reduced-motion`: a media query, or a Tailwind
+/// `motion-reduce:` or `motion-safe:` variant.
+fn has_twin(sheet: &Stylesheet) -> bool {
+    sheet
+        .media_queries
+        .iter()
+        .any(|m| m.prelude.contains("prefers-reduced-motion"))
+        || sheet.utilities.iter().any(|u| {
+            u.variants
+                .iter()
+                .any(|v| v == "motion-reduce" || v == "motion-safe")
+        })
+}
 
 /// No motion declared anywhere, or motion declared with no reduced-motion twin.
 #[derive(Debug, Clone, Copy, Default)]
@@ -41,13 +71,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Craft010 {
         let Some(first) = sheets.first() else {
             return;
         };
-        let has_motion = sheets.iter().any(|s| {
-            s.source.contains("@keyframes")
-                || s.declarations
-                    .iter()
-                    .any(|d| MOTION_PROPS.iter().any(|p| d.prop.starts_with(p)))
-        });
-        if !has_motion {
+        if !sheets.iter().any(|s| has_motion(s)) {
             tracing::debug!("CRAFT010: no motion declared");
             out.fire_in(
                 &site_path(spec, &first.path),
@@ -58,12 +82,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Craft010 {
             );
             return;
         }
-        let has_twin = sheets.iter().any(|s| {
-            s.media_queries
-                .iter()
-                .any(|m| m.prelude.contains("prefers-reduced-motion"))
-        });
-        if !has_twin {
+        if !sheets.iter().any(|s| has_twin(s)) {
             tracing::debug!("CRAFT010: motion without a reduced-motion twin");
             out.fire_in(
                 &site_path(spec, &first.path),

@@ -22,7 +22,7 @@
 
 ## What it does
 
-Flags, once, a project whose stylesheets declare no `transition`, `animation` or `@keyframes` at all (the motion policy was deleted), and, once, a project that has motion but no `prefers-reduced-motion` media query. Advisory.
+Flags, once, a project whose stylesheets declare no `transition`, `animation` or `@keyframes` at all and apply no Tailwind `transition` or `animate-` utility (the motion policy was deleted), and, once, a project that has motion but no `prefers-reduced-motion` media query and no Tailwind `motion-reduce:` or `motion-safe:` variant. Advisory.
 
 ## Why it matters
 

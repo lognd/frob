@@ -24,7 +24,7 @@ Sibling scene nodes do not cover one another. Each block is one scene document (
 
 ## What it does
 
-Fires for each pair of siblings whose rectangles intersect by more than half a pixel in both directions. Touching edges are not an overlap. A project with no scene files is not judged.
+Fires for each pair of siblings whose rectangles intersect by more than half a pixel in both directions. Touching edges are not an overlap. An absolutely positioned or fixed sibling is out of flow and is not judged, and inside a clipping ancestor (`overflow` other than `visible`) only the part of an overlap the ancestor leaves visible counts. A project with no scene files is not judged.
 
 ## Why it matters
 
