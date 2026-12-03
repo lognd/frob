@@ -84,6 +84,7 @@ pub(crate) struct Erased {
 }
 
 /// One registered verb with its type-erased entry points.
+#[derive(Clone)]
 pub(crate) struct Registered {
     pub meta: &'static CommandMeta,
     pub configure: fn(clap::Command) -> clap::Command,

@@ -13,8 +13,11 @@
 
 use std::ffi::OsString;
 use std::io::{BufRead, Write};
-use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, mpsc};
+use std::time::Duration;
 
 use clap::{Arg, ArgAction, ArgMatches};
 use gob_serve::{
@@ -27,12 +30,23 @@ use crate::cli::Cli;
 use crate::command::Command;
 use crate::context::Context;
 use crate::error::{CliError, Outcome};
+use crate::render::Execution;
 
 /// Largest repeat count a `Count` flag accepts (`-vvv` style); a bigger one would only allocate argv.
 const MAX_COUNT: u64 = 16;
 
 /// Most values one repeated argument may carry.
 const MAX_MANY: usize = 256;
+
+/// Most timed-out tool calls that may still be running at once; past this every call is refused
+/// until one finishes, so a hung verb cannot pile up threads.
+const MAX_ABANDONED_CALLS: usize = 4;
+
+/// What a session allows each tool call: how long to wait, and how many abandoned calls are alive.
+struct Budget {
+    limit: Duration,
+    running: Arc<AtomicUsize>,
+}
 
 /// Verbs never offered as tools even though they are `read_only`: `agent hook` reads the hook
 /// payload from the process stdin, which the serve loop itself holds, and records telemetry.
@@ -358,15 +372,38 @@ impl Cli {
         out: &mut W,
         cwd: &Path,
     ) -> Result<(), ServeError> {
+        self.serve_mcp_bounded(input, out, cwd, gob_serve::DEFAULT_CALL_TIMEOUT)
+    }
+
+    /// [`Cli::serve_mcp`] with each tool call bounded to `limit`: a call still running then is
+    /// reported as a tool error and left to finish on a detached thread, so one hung verb cannot
+    /// wedge the session.
+    ///
+    /// # Errors
+    ///
+    /// [`ServeError::Io`] when reading a request or writing a reply fails.
+    pub fn serve_mcp_bounded<R: BufRead, W: Write>(
+        &self,
+        input: R,
+        out: &mut W,
+        cwd: &Path,
+        limit: Duration,
+    ) -> Result<(), ServeError> {
         let tools = self.mcp_tools();
+        let budget = Budget {
+            limit,
+            running: Arc::new(AtomicUsize::new(0)),
+        };
         tracing::info!(tools = tools.len(), "mcp server ready");
-        gob_serve::serve_lines(input, out, |line| self.mcp_reply(&tools, line, cwd))?;
+        gob_serve::serve_lines(input, out, |line| {
+            self.mcp_reply(&tools, line, cwd, &budget)
+        })?;
         tracing::info!("mcp server: stdin closed, exiting");
         Ok(())
     }
 
     /// The reply to one request line, or `None` for a notification.
-    fn mcp_reply(&self, tools: &[Tool], line: &str, cwd: &Path) -> Option<Value> {
+    fn mcp_reply(&self, tools: &[Tool], line: &str, cwd: &Path, budget: &Budget) -> Option<Value> {
         let Request { id, method, params } = match parse_request(line) {
             Ok(r) => r,
             Err(reply) => return Some(reply),
@@ -385,7 +422,9 @@ impl Cli {
             "tools/list" => json!({ "tools": tools.iter().map(Tool::listing).collect::<Vec<_>>() }),
             "tools/call" => {
                 // A panic in one verb must not take the whole session down.
-                let called = catch_unwind(AssertUnwindSafe(|| self.mcp_call(tools, &params, cwd)));
+                let called = catch_unwind(AssertUnwindSafe(|| {
+                    self.mcp_call(tools, &params, cwd, budget)
+                }));
                 match called {
                     Ok(Ok(v)) => v,
                     Ok(Err(message)) => {
@@ -407,7 +446,13 @@ impl Cli {
     }
 
     /// Run one `tools/call`: the result text is the CLI's JSON envelope for the verb.
-    fn mcp_call(&self, tools: &[Tool], params: &Value, cwd: &Path) -> Result<Value, String> {
+    fn mcp_call(
+        &self,
+        tools: &[Tool],
+        params: &Value,
+        cwd: &Path,
+        budget: &Budget,
+    ) -> Result<Value, String> {
         let name = params
             .get("name")
             .and_then(Value::as_str)
@@ -424,7 +469,15 @@ impl Cli {
         };
         let argv = argv_of(tool, given)?;
         tracing::info!(tool = name, "mcp tool call");
-        let exec = self.execute(argv, Some(cwd), false);
+        let exec = match self.execute_bounded(argv, cwd, budget) {
+            Ok(exec) => exec,
+            Err(message) => {
+                return Ok(json!({
+                    "content": [{ "type": "text", "text": message }],
+                    "isError": true,
+                }));
+            }
+        };
         let text = if exec.stdout.is_empty() {
             exec.stderr
         } else {
@@ -435,5 +488,46 @@ impl Cli {
             "content": [{ "type": "text", "text": text.trim_end() }],
             "isError": exec.exit >= 2,
         }))
+    }
+
+    /// Run one verb on its own thread and wait for it at most the budget's limit.
+    ///
+    /// An unfinished call is abandoned (a thread cannot be cancelled) and counted until it ends;
+    /// a panic in the verb is re-raised on the serving thread.
+    fn execute_bounded(
+        &self,
+        argv: Vec<OsString>,
+        cwd: &Path,
+        budget: &Budget,
+    ) -> Result<Execution, String> {
+        if budget.running.load(Ordering::SeqCst) >= MAX_ABANDONED_CALLS {
+            return Err("earlier timed-out tool calls are still running".to_owned());
+        }
+        let (tx, rx) = mpsc::channel();
+        budget.running.fetch_add(1, Ordering::SeqCst);
+        let (cli, cwd, alive) = (self.clone(), cwd.to_path_buf(), Arc::clone(&budget.running));
+        let spawned = std::thread::Builder::new()
+            .name("mcp-call".to_owned())
+            .spawn(move || {
+                let out = catch_unwind(AssertUnwindSafe(|| cli.execute(argv, Some(&cwd), false)));
+                // A send fails only when the caller already gave up on this call.
+                tx.send(out).ok();
+                alive.fetch_sub(1, Ordering::SeqCst);
+            });
+        if let Err(e) = spawned {
+            budget.running.fetch_sub(1, Ordering::SeqCst);
+            return Err(format!("cannot start the tool call: {e}"));
+        }
+        match rx.recv_timeout(budget.limit) {
+            Ok(Ok(exec)) => Ok(exec),
+            Ok(Err(payload)) => resume_unwind(payload),
+            Err(_) => {
+                tracing::warn!("mcp: tool call timed out");
+                Err(format!(
+                    "tool call did not finish within {} s and was abandoned",
+                    budget.limit.as_secs()
+                ))
+            }
+        }
     }
 }

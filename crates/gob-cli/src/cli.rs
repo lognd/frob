@@ -16,6 +16,7 @@ use crate::schema_cmd::SchemaCmd;
 use crate::serve::ServeCmd;
 
 /// A product's command-line root: global flags plus its registered verbs.
+#[derive(Clone)]
 pub struct Cli {
     pub(crate) product: &'static str,
     pub(crate) version: &'static str,

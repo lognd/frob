@@ -169,6 +169,60 @@ impl Command for Boom {
     }
 }
 
+/// Held by a test while its `thing hang` calls must stay unfinished.
+static GATE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// A read-only verb that waits on [`GATE`], to prove a hung call cannot wedge the session.
+#[derive(Debug, Default, Command)]
+#[command(
+    verb = "thing hang",
+    product = "dummy",
+    idempotent = true,
+    read_only,
+    exits(ok, usage)
+)]
+struct Hang;
+
+impl Command for Hang {
+    type Data = ();
+    fn from_matches(_: &ArgMatches) -> Result<Self, CliError> {
+        Ok(Self)
+    }
+    fn run(&self, _: &Context) -> Outcome<()> {
+        drop(GATE.lock());
+        Ok(Payload::new(()))
+    }
+}
+
+/// Send `n` hanging calls then a ping under a 1 ms limit and return the replies.
+fn hang_session(n: u64) -> Vec<Value> {
+    let mut lines: Vec<String> = (1..=n)
+        .map(|id| {
+            json!({"jsonrpc":"2.0","id":id,"method":"tools/call","params":{"name":"dummy_thing_hang"}})
+                .to_string()
+        })
+        .collect();
+    lines.push(json!({"jsonrpc":"2.0","id":99,"method":"ping"}).to_string());
+    let mut out = Vec::new();
+    Cli::new("dummy", "1.2.3")
+        .register::<Hang>()
+        .serve_mcp_bounded(
+            Cursor::new(lines.join(
+                "
+",
+            )),
+            &mut out,
+            &std::env::temp_dir(),
+            std::time::Duration::from_millis(1),
+        )
+        .expect("serve ends at EOF");
+    String::from_utf8(out)
+        .expect("utf8")
+        .lines()
+        .map(|l| serde_json::from_str(l).expect("reply is JSON"))
+        .collect()
+}
+
 fn cli() -> Cli {
     Cli::new("dummy", "1.2.3")
         .register::<Peek>()
@@ -426,4 +480,36 @@ fn a_panicking_verb_is_an_internal_error_and_the_session_continues() {
     ]);
     assert_eq!(replies[0]["error"]["code"], -32603, "{replies:?}");
     assert_eq!(replies[1]["result"], json!({}));
+}
+
+// frob:ticket 01M8MR0M1XS5S179PFAGZXH0SH
+#[test]
+// frob:tests crates/gob-cli/src/serve.rs::Cli.serve_mcp_bounded
+fn a_call_past_its_limit_is_a_tool_error_and_the_session_continues() {
+    let held = GATE.lock().expect("gate");
+    let replies = hang_session(1);
+    drop(held);
+    assert_eq!(replies[0]["result"]["isError"], true, "{replies:?}");
+    assert!(
+        replies[0]["result"]["content"][0]["text"]
+            .as_str()
+            .is_some_and(|t| t.contains("abandoned")),
+        "{replies:?}"
+    );
+    assert_eq!(replies[1]["result"], json!({}));
+}
+
+// frob:ticket 01M8MR0M1XS5S179PFAGZXH0SH
+#[test]
+// frob:tests crates/gob-cli/src/serve.rs::Cli.serve_mcp_bounded
+fn calls_are_refused_while_too_many_abandoned_calls_still_run() {
+    let held = GATE.lock().expect("gate");
+    let replies = hang_session(5);
+    drop(held);
+    assert!(
+        replies[4]["result"]["content"][0]["text"]
+            .as_str()
+            .is_some_and(|t| t.contains("still running")),
+        "{replies:?}"
+    );
 }
