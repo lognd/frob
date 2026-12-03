@@ -258,8 +258,8 @@ fn card(s: &Summary, input: &Input, stale: bool) -> Card {
 /// Build the board from `input`: sort tickets into the lane and columns, take counts and limits from the WIP count.
 pub fn build(input: &Input) -> Board {
     let lane_open = input.limits.expedite_max > 0;
-    let stale_ids: Vec<TicketId> = input.wip.stale.iter().map(|s| s.id).collect();
-    let ready_ids: Vec<TicketId> = input.wip.ready.iter().map(|s| s.id).collect();
+    let stale_ids: BTreeSet<TicketId> = input.wip.stale.iter().map(|s| s.id).collect();
+    let ready_ids: BTreeSet<TicketId> = input.wip.ready.iter().map(|s| s.id).collect();
     let shown: Vec<&Summary> = input
         .tickets
         .iter()
@@ -397,14 +397,21 @@ fn ascii(s: &str) -> String {
         .collect()
 }
 
-/// `s` cut to `width`, ending in `..` when it was cut.
+/// `s` cut to `width` bytes, ending in `..` when it was cut; the cut never splits a character.
 fn fit(s: &str, width: usize) -> String {
+    let head = |n: usize| {
+        let mut end = n.min(s.len());
+        while !s.is_char_boundary(end) {
+            end -= 1;
+        }
+        &s[..end]
+    };
     if s.len() <= width {
         s.to_owned()
     } else if width <= 2 {
-        s[..width].to_owned()
+        head(width).to_owned()
     } else {
-        format!("{}..", &s[..width - 2])
+        format!("{}..", head(width - 2))
     }
 }
 
@@ -464,7 +471,7 @@ fn marks(c: &Card) -> String {
         parts.push("FLAPPING".to_owned());
     }
     if let Some(d) = &c.due {
-        parts.push(format!("due {}", &d[..d.len().min(10)]));
+        parts.push(format!("due {}", d.get(..10).unwrap_or(d)));
     }
     parts.join(" ")
 }
@@ -881,5 +888,11 @@ mod tests {
             vec!["one two", "three f.."]
         );
         assert_eq!(ascii("caf\u{e9}\tx"), "caf? x");
+    }
+
+    #[test]
+    fn fit_never_splits_a_multibyte_character() {
+        assert_eq!(fit("caf\u{e9}caf\u{e9}", 6), "caf..");
+        assert_eq!(fit("\u{e9}\u{e9}\u{e9}", 1), "");
     }
 }

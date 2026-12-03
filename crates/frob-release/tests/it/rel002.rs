@@ -176,3 +176,18 @@ fn wheel_finding_names_the_pyproject_package_and_python_only_is_not_applicable()
         e.findings
     );
 }
+
+#[test]
+fn a_member_path_that_leaves_the_repository_is_unresolved() {
+    // frob:tests crates/frob-release/src/rel002.rs::evaluate
+    let d = tempfile::tempdir().unwrap();
+    write(
+        d.path(),
+        "Cargo.toml",
+        "[workspace]\nmembers = [\"../outside\"]\n[workspace.package]\nversion = \"0.1.0\"\n",
+    );
+    let e = evaluate(d.path());
+    assert_eq!(e.findings.len(), 1, "{:?}", e.findings);
+    assert_eq!(e.findings[0].severity, Severity::Unresolved);
+    assert!(e.findings[0].message.contains("leaves the repository"));
+}

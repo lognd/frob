@@ -72,7 +72,9 @@ fn rule_id() -> RuleId {
 }
 
 pub(crate) fn read_table(path: &Path) -> Result<Table, ManifestError> {
-    let text = std::fs::read_to_string(path).map_err(|e| ManifestError::Read(e.to_string()))?;
+    let text = gob_fs::read_regular_capped(path, gob_fs::MAX_CONFIG_BYTES)
+        .map_err(|e| ManifestError::Read(e.to_string()))?
+        .ok_or_else(|| ManifestError::Read("no such file".to_owned()))?;
     text.parse::<Table>()
         .map_err(|e| ManifestError::Parse(e.to_string().replace('\n', " ")))
 }
@@ -111,6 +113,14 @@ fn mismatch(kind: &str, name: &str, manifest: &str, version: &str, expected: &st
 
 /// Expand one `[workspace] members` entry; only literal paths and a trailing `/*` are supported.
 fn expand(root: &Path, pattern: &str) -> Result<Vec<String>, ManifestError> {
+    if Path::new(pattern).is_absolute()
+        || pattern.starts_with(['/', '\\'])
+        || pattern.split(['/', '\\']).any(|part| part == "..")
+    {
+        return Err(ManifestError::Shape(format!(
+            "workspace member pattern `{pattern}` leaves the repository; release tooling edits only manifests under the root"
+        )));
+    }
     let Some(parent) = pattern.strip_suffix("/*") else {
         if pattern.contains(['*', '?', '[']) {
             return Err(ManifestError::Shape(format!(

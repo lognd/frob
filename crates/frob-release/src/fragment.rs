@@ -39,6 +39,9 @@ pub struct Fragment {
     pub text: String,
 }
 
+/// The most a fragment file is read: a fragment is one or two sentences.
+const MAX_FRAGMENT_BYTES: u64 = 64 * 1024;
+
 /// Maps a ticket ULID to its display handle; `None` when the ledger has no such ticket.
 pub trait TicketResolver {
     /// The `~HANDLE` of the ticket, or `None` when it does not exist.
@@ -158,6 +161,11 @@ pub(crate) fn parse_one(
             file: file.to_owned(),
         });
     }
+    if text.starts_with('#') || text.contains("<!--") {
+        return Err(FragmentError::Markup {
+            file: file.to_owned(),
+        });
+    }
     Ok(Fragment {
         file: file.to_owned(),
         ulid,
@@ -174,12 +182,20 @@ fn read_one(
     name: &str,
     resolver: &dyn TicketResolver,
 ) -> Result<Fragment, FragmentError> {
-    match fs::read_to_string(dir.join(name)) {
-        Ok(body) => parse_one(name, &body, resolver),
-        Err(e) => Err(FragmentError::Unreadable {
-            file: name.to_owned(),
-            reason: e.to_string(),
-        }),
+    let unreadable = |reason: String| FragmentError::Unreadable {
+        file: name.to_owned(),
+        reason,
+    };
+    let path = dir.join(name);
+    if fs::symlink_metadata(&path).is_ok_and(|m| m.is_symlink()) {
+        return Err(unreadable(
+            "a symbolic link is not followed out of changelog.d".to_owned(),
+        ));
+    }
+    match gob_fs::read_regular_capped(&path, MAX_FRAGMENT_BYTES) {
+        Ok(Some(body)) => parse_one(name, &body, resolver),
+        Ok(None) => Err(unreadable("the file vanished while reading".to_owned())),
+        Err(e) => Err(unreadable(e.to_string())),
     }
 }
 

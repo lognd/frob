@@ -79,6 +79,14 @@ pub enum FragmentError {
         /// Byte offset of the first offender.
         at: usize,
     },
+    /// The text would be read as structure of the compiled file, not as a sentence.
+    #[error(
+        "changelog.d/{file}: the text starts with `#` or holds an HTML comment opener, which the compiled CHANGELOG.md would read as a heading or marker; reword it"
+    )]
+    Markup {
+        /// File name inside changelog.d.
+        file: String,
+    },
     /// The file could not be read.
     #[error("changelog.d/{file}: cannot read ({reason})")]
     Unreadable {
@@ -101,6 +109,7 @@ impl FragmentError {
             | Self::SecondNotice { file, .. }
             | Self::Empty { file }
             | Self::NonAscii { file, .. }
+            | Self::Markup { file }
             | Self::Unreadable { file, .. } => file,
         }
     }

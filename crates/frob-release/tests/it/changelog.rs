@@ -249,6 +249,32 @@ fn bad_version_and_non_ascii_are_refused() {
 }
 
 #[test]
+fn a_notice_that_would_read_as_a_heading_is_refused() {
+    // frob:tests crates/frob-release/src/fragment.rs::read_all
+    let d = repo();
+    frag(
+        d.path(),
+        &format!("{A}.notice.md"),
+        "## 9.9.9 - 2026-01-01\n",
+    );
+    let err = run(d.path(), &opts(Mode::Check), &resolver)
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("heading or marker"), "{err}");
+}
+
+#[test]
+fn an_oversized_fragment_is_refused_not_read() {
+    // frob:tests crates/frob-release/src/fragment.rs::read_all
+    let d = repo();
+    frag(d.path(), &format!("{A}.fixed.md"), &"a".repeat(70_000));
+    let err = run(d.path(), &opts(Mode::Check), &resolver)
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("read cap"), "{err}");
+}
+
+#[test]
 fn near_miss_product_prefix_is_refused_with_a_suggestion_but_plain_words_pass() {
     // frob:tests crates/frob-release/src/fragment.rs::read_all
     let d = tempfile::tempdir().unwrap();
@@ -437,4 +463,26 @@ fn capability_atoms_first_shipped_in_a_release_are_listed_in_its_notes_only() {
     later.version = "0.533.0-dev".into();
     let s = run(d.path(), &later, &resolver).unwrap().section.unwrap();
     assert!(!s.contains("Newly live capabilities"), "{s}");
+}
+
+#[test]
+fn an_impossible_date_or_a_zero_padded_version_is_refused() {
+    // frob:tests crates/frob-release/src/error.rs::ReleaseError
+    let d = repo();
+    let bad_date = Options {
+        date: "2026-13-45".into(),
+        ..opts(Mode::Check)
+    };
+    assert!(matches!(
+        run(d.path(), &bad_date, &resolver),
+        Err(ReleaseError::InvalidDate(_))
+    ));
+    let padded = Options {
+        version: "01.2.3".into(),
+        ..opts(Mode::Check)
+    };
+    assert!(matches!(
+        run(d.path(), &padded, &resolver),
+        Err(ReleaseError::InvalidVersion(_))
+    ));
 }

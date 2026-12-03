@@ -65,25 +65,22 @@ pub struct Outcome {
 }
 
 fn valid_version(v: &str) -> bool {
-    let (core, pre) = v.split_once('-').map_or((v, None), |(c, p)| (c, Some(p)));
-    let nums: Vec<&str> = core.split('.').collect();
-    nums.len() == 3
-        && nums
-            .iter()
-            .all(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
-        && pre.is_none_or(|p| {
-            !p.is_empty() && p.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'.')
-        })
+    // Semver proper (no leading zeros, no empty identifiers), without build metadata: the version names a tag.
+    semver::Version::parse(v).is_ok_and(|p| p.build.is_empty())
 }
 
 fn valid_date(d: &str) -> bool {
-    let mut parts = d.split('-');
-    let widths = [4usize, 2, 2];
-    widths.iter().all(|w| {
-        parts
-            .next()
-            .is_some_and(|p| p.len() == *w && p.bytes().all(|c| c.is_ascii_digit()))
-    }) && parts.next().is_none()
+    let parts: Vec<&str> = d.split('-').collect();
+    let [year, month, day] = parts[..] else {
+        return false;
+    };
+    let digits = |p: &str, width: usize| p.len() == width && p.bytes().all(|c| c.is_ascii_digit());
+    let in_range = |p: &str, max: u32| p.parse::<u32>().is_ok_and(|n| (1..=max).contains(&n));
+    digits(year, 4)
+        && digits(month, 2)
+        && digits(day, 2)
+        && in_range(month, 12)
+        && in_range(day, 31)
 }
 
 fn io(op: &'static str, path: &Path, e: &std::io::Error) -> ReleaseError {

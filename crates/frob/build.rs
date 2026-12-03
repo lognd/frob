@@ -22,9 +22,22 @@ fn git(args: &[&str]) -> Option<String> {
     if text.is_empty() { None } else { Some(text) }
 }
 
+/// Whether tag `v<version>` (lightweight or annotated) names exactly HEAD. Unlike
+/// `git describe --exact-match`, this still answers when HEAD carries several tags.
+fn head_is_tagged(version: &str) -> bool {
+    let tag = format!("refs/tags/v{version}^{{commit}}");
+    match (
+        git(&["rev-parse", "-q", "--verify", &tag]),
+        git(&["rev-parse", "HEAD"]),
+    ) {
+        (Some(t), Some(h)) => t == h,
+        _ => false,
+    }
+}
+
 /// Ask cargo to rerun when HEAD or the branch it points at moves.
 fn watch_head() {
-    for spec in ["HEAD"] {
+    for spec in ["HEAD", "packed-refs", "refs/tags"] {
         if let Some(p) = git(&["rev-parse", "--git-path", spec]) {
             println!("cargo:rerun-if-changed={p}");
         }
@@ -46,8 +59,7 @@ fn main() {
         .filter(|s| !s.is_empty())
         .or_else(|| git(&["rev-parse", "--short=9", "HEAD"]));
     let release_profile = std::env::var("PROFILE").is_ok_and(|p| p == "release");
-    let on_tag = git(&["describe", "--exact-match", "--tags", "HEAD"])
-        .is_some_and(|t| t == format!("v{version}"));
+    let on_tag = head_is_tagged(&version);
     let full = match sha {
         Some(sha) if !(release_profile && on_tag) => format!("{version}-dev+{sha}"),
         _ => version,
