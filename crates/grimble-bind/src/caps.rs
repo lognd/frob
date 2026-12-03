@@ -1741,10 +1741,10 @@ fn propagate_cross_node(cx: &Cx<'_>, uses: &mut Uses) {
     // Every per-use fact the carry loop compares is interned to an integer once, so the loop
     // over (edges x reached uses) does no string work for a use it drops or has already carried.
     let mut strings = Interner::default();
-    let mut owners: Vec<Owner> = Vec::new();
+    let mut owners = OwnerTable::default();
     let unit_owners: Vec<Option<usize>> = direct
         .iter()
-        .map(|u| owner_of_use(cx, &u.unit, &u.file).map(|o| owner_index(&mut owners, o)))
+        .map(|u| owner_of_use(cx, &u.unit, &u.file).map(|o| owners.index(o)))
         .collect();
     let atom_ids: Vec<u32> = direct.iter().map(|u| strings.id(&u.atom)).collect();
     let site_ids: Vec<u32> = direct.iter().map(|u| strings.id(&u.site())).collect();
@@ -1770,7 +1770,7 @@ fn propagate_cross_node(cx: &Cx<'_>, uses: &mut Uses) {
             let reached = walk.closure(&edge.to, edge.proven, &mut |target| {
                 expand_target(cx, &by_file, &hops, target)
             });
-            let caller_id = owner_index(&mut owners, caller);
+            let caller_id = owners.index(caller);
             pairs += reached.len();
             let unit_id = strings.id(&edge.unit);
             let text_id = strings.id(&edge.text);
@@ -1813,7 +1813,7 @@ fn propagate_cross_node(cx: &Cx<'_>, uses: &mut Uses) {
         "capability uses carried across calls into other nodes"
     );
     for (owner, u) in carried {
-        route(uses, &owners[owner], u);
+        route(uses, owners.get(owner), u);
     }
 }
 
@@ -1836,12 +1836,46 @@ impl Interner {
     }
 }
 
-/// The index of `owner` in `owners`, appending it on first sight (owners are few).
-fn owner_index(owners: &mut Vec<Owner>, owner: Owner) -> usize {
-    owners.iter().position(|o| *o == owner).unwrap_or_else(|| {
-        owners.push(owner);
-        owners.len() - 1
-    })
+/// The distinct owners met while carrying uses, each with a small stable index.
+#[derive(Default)]
+struct OwnerTable {
+    list: Vec<Owner>,
+    ids: HashMap<String, usize>,
+}
+
+impl OwnerTable {
+    /// The index of `owner`, appending it on first sight (one hash lookup, however many owners).
+    fn index(&mut self, owner: Owner) -> usize {
+        let key = owner_key(&owner);
+        if let Some(&i) = self.ids.get(&key) {
+            return i;
+        }
+        self.list.push(owner);
+        let i = self.list.len() - 1;
+        self.ids.insert(key, i);
+        i
+    }
+
+    /// The owner at index `i`, as returned by [`OwnerTable::index`].
+    fn get(&self, i: usize) -> &Owner {
+        &self.list[i]
+    }
+}
+
+/// A string that is equal for two owners exactly when the owners are equal.
+fn owner_key(owner: &Owner) -> String {
+    let names = |ns: &BTreeSet<gob_walk::EntityName>| {
+        ns.iter()
+            .map(gob_walk::EntityName::as_str)
+            .collect::<Vec<_>>()
+            .join("\x1f")
+    };
+    match owner {
+        Owner::Must(n) => format!("M\x1f{}", n.as_str()),
+        Owner::May(ns) => format!("m\x1f{}", names(ns)),
+        Owner::Unknown(ns) => format!("u\x1f{}", names(ns)),
+        Owner::Foreign => "f".to_owned(),
+    }
 }
 
 /// A call-graph target: the callee file and qualname segments.
@@ -2449,10 +2483,15 @@ fn call_arg_texts(src: &str, offset: usize) -> Option<Vec<String>> {
 /// Refine one Rust use of an `OpenOptions` builder by its flags (ticket 01M5XNNHY7KZDKBZKK2MM08TTF); returns
 /// whether to keep `u`. The builder constructors sit in both `fs.read` and `fs.write` vocabulary, so
 /// each half is kept, dropped, or re-added as a May use per the proven flags.
-fn refine_open_options(code: &CodeFile, u: &Use, added: &mut Vec<Use>) -> bool {
+fn refine_open_options(
+    code: &CodeFile,
+    sources: &mut Sources,
+    u: &Use,
+    added: &mut Vec<Use>,
+) -> bool {
     use argdet::Tri;
     let is_builder = u.callee.ends_with("OpenOptions::new") || u.callee.ends_with("File::options");
-    let (true, Some(src)) = (is_builder, code.source()) else {
+    let (true, Some(src)) = (is_builder, is_builder.then(|| sources.of(code)).flatten()) else {
         return true;
     };
     let site = match (u.offset, u.line) {
@@ -2460,7 +2499,7 @@ fn refine_open_options(code: &CodeFile, u: &Use, added: &mut Vec<Use>) -> bool {
         (None, Some(line)) => argdet::Site::Line(line, &u.callee),
         (None, None) => return true,
     };
-    let Some(v) = argdet::rust_open_options(&src, site) else {
+    let Some(v) = argdet::rust_open_options(src, site) else {
         return true;
     };
     tracing::debug!(file = %u.file, ?site, atom = %u.atom, ?v, "open-options flags");
@@ -2481,12 +2520,27 @@ fn refine_open_options(code: &CodeFile, u: &Use, added: &mut Vec<Use>) -> bool {
     }
 }
 
+/// Source texts read from disk at most once per file, however many uses of the file are refined.
+#[derive(Default)]
+struct Sources(HashMap<String, Option<String>>);
+
+impl Sources {
+    /// The source of `code`, read on first request; `None` when unreadable.
+    fn of(&mut self, code: &CodeFile) -> Option<&str> {
+        self.0
+            .entry(code.path.clone())
+            .or_insert_with(|| code.source())
+            .as_deref()
+    }
+}
+
 /// Make a Python `open` mode-aware (ticket 01M4HYH9CDNJSYEZQGKRZA7WX2): `open(p, 'w')` is `fs.write` and no longer
 /// `fs.read` (unless the mode also reads), and a mode that is not a literal adds a May `fs.write`
 /// beside the read. A use whose call cannot be found on its line stays a plain read.
 fn refine_open_modes(cx: &Cx<'_>, uses: &mut Uses) {
     let mut parsed: BTreeMap<String, BTreeMap<(u32, String), Vec<gob_symbols::CallArgs>>> =
         BTreeMap::new();
+    let mut sources = Sources::default();
     let (mut writes, mut mays) = (0usize, 0usize);
     let mut refine = |bucket: &mut Vec<Use>| -> Vec<Use> {
         let mut added = Vec::new();
@@ -2495,7 +2549,7 @@ fn refine_open_modes(cx: &Cx<'_>, uses: &mut Uses) {
                 return true;
             };
             if code.language == "rust" {
-                return refine_open_options(code, u, &mut added);
+                return refine_open_options(code, &mut sources, u, &mut added);
             }
             if u.atom != "fs.read" || last_segment(&u.callee) != "open" || code.language != "python"
             {
@@ -2529,7 +2583,7 @@ fn refine_open_modes(cx: &Cx<'_>, uses: &mut Uses) {
             }
             let receiver = !matches!(u.callee.as_str(), "open" | "io.open" | "codecs.open");
             let os_open = u.callee == "os.open";
-            let src = if os_open { code.source() } else { None };
+            let src = if os_open { sources.of(code) } else { None };
             let modes: Vec<OpenMode> = cands
                 .iter()
                 .map(|c| match (os_open, &src) {
@@ -3054,13 +3108,20 @@ fn env_level(cx: &Cx<'_>, e: &crate::model::Entity, atom: &str, us: &[&Use]) -> 
         return (level, String::new());
     }
     let mut worst = EnvRead::Plain;
+    // each file is read and split into lines once, not once per use
+    let mut lines: HashMap<&str, Vec<String>> = HashMap::new();
     for u in us {
         let text = u
             .line
             .and_then(|l| {
-                let src = cx.code.file(&u.file)?.source()?;
                 let n = usize::try_from(l).ok()?.checked_sub(1)?;
-                src.lines().nth(n).map(str::to_owned)
+                let file = lines.entry(u.file.as_str()).or_insert_with(|| {
+                    cx.code
+                        .file(&u.file)
+                        .and_then(crate::code::CodeFile::source)
+                        .map_or_else(Vec::new, |src| src.lines().map(str::to_owned).collect())
+                });
+                file.get(n).cloned()
             })
             .unwrap_or_default();
         let read = match classify_env_line(&text) {
@@ -4306,6 +4367,62 @@ mod walk_tests {
 #[cfg(test)]
 mod cell_tests {
     use super::*;
+
+    fn names(ns: &[&str]) -> BTreeSet<gob_walk::EntityName> {
+        ns.iter().map(|n| gob_walk::EntityName::from(*n)).collect()
+    }
+
+    // frob:tests crates/grimble-bind/src/caps.rs::OwnerTable.index
+    // frob:tests crates/grimble-bind/src/caps.rs::OwnerTable.get
+    /// Equal owners share one index and distinct owners get distinct ones, in first-seen order.
+    #[test]
+    fn the_owner_table_indexes_equal_owners_once() {
+        let mut table = OwnerTable::default();
+        let a = table.index(Owner::Must("a".into()));
+        let b = table.index(Owner::Foreign);
+        assert_eq!(table.index(Owner::Must("a".into())), a);
+        assert_eq!(table.index(Owner::Foreign), b);
+        assert_eq!((a, b), (0, 1));
+        assert_eq!(table.get(a), &Owner::Must("a".into()));
+    }
+
+    // frob:tests crates/grimble-bind/src/caps.rs::owner_key
+    /// Owners of different kinds or members never share a key, even over the same entity names.
+    #[test]
+    fn the_owner_key_separates_kinds_and_members() {
+        let keys = [
+            owner_key(&Owner::Must("a".into())),
+            owner_key(&Owner::May(names(&["a"]))),
+            owner_key(&Owner::Unknown(names(&["a"]))),
+            owner_key(&Owner::May(names(&["a", "b"]))),
+            owner_key(&Owner::May(names(&["ab"]))),
+            owner_key(&Owner::Foreign),
+        ];
+        let distinct: BTreeSet<&String> = keys.iter().collect();
+        assert_eq!(distinct.len(), keys.len(), "{keys:?}");
+    }
+
+    // frob:tests crates/grimble-bind/src/caps.rs::Sources.of
+    /// A file's source is read once: a later change on disk is not seen, and a missing file stays unreadable.
+    #[test]
+    fn sources_are_read_once_per_file() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("src")).unwrap();
+        // frob:accept LOG001 because="test fixture writes a temp source file, not log output"
+        std::fs::write(dir.path().join("src/a.py"), "x = 1
+").unwrap();
+        let walked = gob_walk::walk(dir.path(), &gob_walk::WalkConfig::default()).unwrap();
+        let code = crate::code::Code::build(dir.path(), &walked.files);
+        let file = code.file("src/a.py").expect("indexed");
+        let mut sources = Sources::default();
+        assert_eq!(sources.of(file), Some("x = 1
+"));
+        // frob:accept LOG001 because="test fixture rewrites a temp source file, not log output"
+        std::fs::write(dir.path().join("src/a.py"), "x = 2
+").unwrap();
+        assert_eq!(sources.of(file), Some("x = 1
+"));
+    }
 
     // frob:ticket 01M6H40PZZE3V5ZA9DD3T6JNG5
     // frob:tests crates/grimble-bind/src/caps.rs::grant_cells
