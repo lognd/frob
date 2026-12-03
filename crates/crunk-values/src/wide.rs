@@ -261,6 +261,9 @@ fn clip(rgb: [f64; 3]) -> [f64; 3] {
 /// CSS Color 4 gamut mapping (section 13.2): reduce OKLCH chroma until the clipped color is
 /// within a just-noticeable difference of the candidate. Input and output are linear sRGB.
 fn gamut_map(origin: [f64; 3]) -> [f64; 3] {
+    // A chroma large enough to overflow the cube in the OKLab conversion arrives as an infinity or
+    // a NaN, and a bisection over an infinite range never narrows.
+    let origin = origin.map(|v| if v.is_nan() { 0.0 } else { v.clamp(-1e6, 1e6) });
     let [l, a, b] = linear_srgb_to_oklab(origin);
     if l >= 1.0 {
         return [1.0; 3];

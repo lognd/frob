@@ -170,3 +170,20 @@ fn parse_never_panics_on_junk() {
     }
     assert!(parsed < 2 * 5000, "junk must not parse every time");
 }
+
+// frob:tests Color.parse
+#[test]
+fn an_oklch_chroma_too_long_for_a_double_is_an_error_and_a_huge_finite_one_maps() {
+    let overlong = format!("oklch(0.5 {} 30)", "9".repeat(400));
+    assert!(Color::parse(&overlong).is_err(), "{overlong}");
+    let huge = format!("oklch(0.5 1{} 30)", "0".repeat(300));
+    let mapped = Color::parse(&huge).expect("finite chroma parses");
+    assert!(mapped.r.is_finite() && mapped.g.is_finite() && mapped.b.is_finite());
+}
+
+// frob:tests Length.parse
+#[test]
+fn a_length_too_long_for_a_double_is_an_error() {
+    let overlong = format!("{}px", "9".repeat(400));
+    assert!(Length::parse(&overlong, 16.0).is_err());
+}
