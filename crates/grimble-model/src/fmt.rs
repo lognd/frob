@@ -149,7 +149,9 @@ fn wrap(line: &str, indent: usize) -> String {
     let mut width_base = 0;
     while chars.len() - start + width_base > WRAP_COLUMN {
         let limit = start + WRAP_COLUMN - width_base;
-        let Some(&b) = breaks.iter().rev().find(|&&b| b > start && b <= limit) else {
+        // `breaks` ascends: binary-search the last one within the limit instead of scanning
+        let upto = breaks.partition_point(|&b| b <= limit);
+        let Some(&b) = breaks[..upto].last().filter(|&&b| b > start) else {
             break;
         };
         out.extend(&chars[start..b]);
@@ -417,6 +419,18 @@ mod tests {
 
     fn fmt(src: &str) -> String {
         format_file(&parse_file("t.grmb", src.as_bytes())).expect("formats")
+    }
+
+    /// A line of thousands of break points wraps to the column without losing any text.
+    #[test]
+    fn wrap_breaks_a_very_long_line_and_keeps_every_character() {
+        let line = format!("  {}", vec!["\"a\""; 3000].join(" | "));
+        let wrapped = wrap(&line, 2);
+        let rows: Vec<&str> = wrapped.lines().collect();
+        assert!(rows.len() > 100);
+        assert!(rows.iter().all(|r| r.chars().count() <= WRAP_COLUMN));
+        let squash = |t: &str| t.split_whitespace().collect::<String>();
+        assert_eq!(squash(&wrapped), squash(&line));
     }
 
     #[test]

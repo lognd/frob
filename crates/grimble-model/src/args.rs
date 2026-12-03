@@ -427,28 +427,67 @@ fn validate_path(arg: &str) -> Result<(), String> {
 }
 
 /// `*` and `?` within one segment.
+///
+/// Iterative with one backtrack point (the latest `*`), so a pattern of many stars costs
+/// `O(pattern * text)` and cannot be made to backtrack exponentially by adversarial input.
 fn seg_match(pat: &[char], s: &[char]) -> bool {
-    match pat.split_first() {
-        None => s.is_empty(),
-        Some(('*', rest)) => (0..=s.len()).any(|i| seg_match(rest, &s[i..])),
-        Some(('?', rest)) => s.split_first().is_some_and(|(_, t)| seg_match(rest, t)),
-        Some((c, rest)) => s
-            .split_first()
-            .is_some_and(|(d, t)| d == c && seg_match(rest, t)),
+    let (mut p, mut i) = (0usize, 0usize);
+    let mut star: Option<(usize, usize)> = None;
+    while i < s.len() {
+        match pat.get(p) {
+            Some('*') => {
+                star = Some((p, i));
+                p += 1;
+            }
+            Some(c) if *c == '?' || *c == s[i] => {
+                p += 1;
+                i += 1;
+            }
+            _ => {
+                let Some((sp, si)) = star else {
+                    return false;
+                };
+                p = sp + 1;
+                i = si + 1;
+                star = Some((sp, si + 1));
+            }
+        }
     }
+    pat[p..].iter().all(|c| *c == '*')
 }
 
 /// Segment-wise glob where a `**` segment matches zero or more segments.
+///
+/// Iterative with one backtrack point (the latest `**`), `O(pattern * path)` segment matches.
 fn glob_match(pat: &[String], segs: &[String]) -> bool {
-    match pat.split_first() {
-        None => segs.is_empty(),
-        Some((p, rest)) if p == "**" => (0..=segs.len()).any(|i| glob_match(rest, &segs[i..])),
-        Some((p, rest)) => segs.split_first().is_some_and(|(s, t)| {
-            let pc: Vec<char> = p.chars().collect();
-            let sc: Vec<char> = s.chars().collect();
-            seg_match(&pc, &sc) && glob_match(rest, t)
-        }),
+    let seg_ok = |p: &str, s: &str| {
+        let pc: Vec<char> = p.chars().collect();
+        let sc: Vec<char> = s.chars().collect();
+        seg_match(&pc, &sc)
+    };
+    let (mut p, mut i) = (0usize, 0usize);
+    let mut star: Option<(usize, usize)> = None;
+    while i < segs.len() {
+        match pat.get(p) {
+            Some(g) if g == "**" => {
+                star = Some((p, i));
+                p += 1;
+            }
+            Some(g) if seg_ok(g, &segs[i]) => {
+                p += 1;
+                i += 1;
+            }
+            _ => {
+                let Some((sp, si)) = star else {
+                    return false;
+                };
+                p = sp + 1;
+                i = si + 1;
+                star = Some((sp, si + 1));
+            }
+        }
     }
+    pat[p..].iter().all(|g| g == "**")
 }
 
 fn judge_path(grant: &str, observed: &str) -> Judgement {
@@ -627,6 +666,33 @@ fn judge_host(grant: &str, observed: &str) -> Judgement {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // frob:tests crates/grimble-model/src/args.rs::judge
+    /// Many stars against a long near-miss name settle by one pass, not by exponential backtracking.
+    #[test]
+    fn a_pattern_of_many_stars_is_decided_without_backtracking_blowup() {
+        let j = |g: &str, o: &str| judge(ArgKind::Path, g, o);
+        let grant = format!("{}b", "*a".repeat(40));
+        assert_eq!(j(&grant, &"a".repeat(80)), Judgement::NoMatch);
+        assert_eq!(j(&grant, &format!("{}b", "a".repeat(80))), Judgement::Match);
+        let segs = format!("{}x", "**/a/".repeat(40));
+        let deep = vec!["a"; 80].join("/");
+        assert_eq!(j(&segs, &deep), Judgement::NoMatch);
+        assert_eq!(j(&segs, &format!("{deep}/x")), Judgement::Match);
+    }
+
+    // frob:tests crates/grimble-model/src/args.rs::judge
+    /// `*` and `?` keep their meaning inside one segment after the rewrite.
+    #[test]
+    fn segment_wildcards_keep_their_meaning() {
+        let j = |g, o| judge(ArgKind::Path, g, o);
+        assert_eq!(j("d/a?c*.rs", "d/abc.rs"), Judgement::Match);
+        assert_eq!(j("d/a?c*.rs", "d/ac.rs"), Judgement::NoMatch);
+        assert_eq!(j("d/*x*", "d/x"), Judgement::Match);
+        assert_eq!(j("d/**/f", "d/f"), Judgement::Match);
+        assert_eq!(j("d/**/f", "d/a/b/f"), Judgement::Match);
+        assert_eq!(j("d/**/f", "d/a/b/g"), Judgement::NoMatch);
+    }
 
     // frob:tests crates/grimble-model/src/args.rs::judge
     #[test]
