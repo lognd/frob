@@ -1023,39 +1023,46 @@ fn check_merge(to: &Path, rendered: &[Rendered]) -> Result<(), ImportError> {
 /// component would redirect the writes outside the target, so it is refused
 /// rather than followed.
 fn ensure_plain_dir(dir: &Path) -> Result<(), ImportError> {
-    match std::fs::symlink_metadata(dir) {
-        Ok(meta) if meta.file_type().is_dir() => Ok(()),
-        Ok(meta) => {
-            let what = if meta.file_type().is_symlink() {
-                "a symlink"
-            } else {
-                "not a directory"
-            };
-            Err(ImportError::Io {
-                path: gob_path::Shown::with_home(dir, None).to_string(),
-                message: format!("{what}; refusing to write through it"),
-            })
-        }
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            std::fs::create_dir(dir).map_err(|e| io_err(dir, &e))
-        }
+    match std::fs::create_dir(dir) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => verify_plain_dir(dir),
         Err(e) => Err(io_err(dir, &e)),
+    }
+}
+
+/// Confirm `dir` is a real directory, not a symlink or a file in its place.
+fn verify_plain_dir(dir: &Path) -> Result<(), ImportError> {
+    let meta = std::fs::symlink_metadata(dir).map_err(|e| io_err(dir, &e))?;
+    if meta.file_type().is_dir() {
+        return Ok(());
+    }
+    let what = if meta.file_type().is_symlink() {
+        "a symlink"
+    } else {
+        "not a directory"
+    };
+    Err(ImportError::Io {
+        path: gob_path::Shown::with_home(dir, None).to_string(),
+        message: format!("{what}; refusing to write through it"),
+    })
+}
+
+/// Refuse `path` when it is already a symlink; a missing path is fine.
+fn refuse_symlink(path: &Path) -> Result<(), ImportError> {
+    match std::fs::symlink_metadata(path) {
+        Ok(meta) if meta.file_type().is_symlink() => Err(ImportError::Io {
+            path: gob_path::Shown::with_home(path, None).to_string(),
+            message: "a symlink; refusing to write through it".to_owned(),
+        }),
+        Ok(_) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(io_err(path, &e)),
     }
 }
 
 /// Write `text` to the file `path`, refusing to follow a symlink already there.
 fn write_plain_file(path: &Path, text: &str) -> Result<(), ImportError> {
-    match std::fs::symlink_metadata(path) {
-        Ok(meta) if meta.file_type().is_symlink() => {
-            return Err(ImportError::Io {
-                path: gob_path::Shown::with_home(path, None).to_string(),
-                message: "a symlink; refusing to write through it".to_owned(),
-            });
-        }
-        Ok(_) => {}
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-        Err(e) => return Err(io_err(path, &e)),
-    }
+    refuse_symlink(path)?;
     std::fs::write(path, text).map_err(|e| io_err(path, &e))
 }
 
