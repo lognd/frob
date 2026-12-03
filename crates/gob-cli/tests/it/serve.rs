@@ -482,13 +482,19 @@ fn a_panicking_verb_is_an_internal_error_and_the_session_continues() {
     assert_eq!(replies[1]["result"], json!({}));
 }
 
+/// `hang_session(n)` run while holding the gate, so no other hanging session overlaps it.
+fn gated_hang_session(n: u64) -> Vec<Value> {
+    let held = GATE.lock().expect("gate");
+    let replies = hang_session(n);
+    drop(held);
+    replies
+}
+
 // frob:ticket 01M8MR0M1XS5S179PFAGZXH0SH
 #[test]
 // frob:tests crates/gob-cli/src/serve.rs::Cli.serve_mcp_bounded
 fn a_call_past_its_limit_is_a_tool_error() {
-    let held = GATE.lock().expect("gate");
-    let replies = hang_session(1);
-    drop(held);
+    let replies = gated_hang_session(1);
     assert_eq!(replies[0]["result"]["isError"], true, "{replies:?}");
     assert!(
         replies[0]["result"]["content"][0]["text"]
@@ -502,9 +508,7 @@ fn a_call_past_its_limit_is_a_tool_error() {
 #[test]
 // frob:tests crates/gob-cli/src/serve.rs::Cli.serve_mcp_bounded
 fn the_session_continues_after_a_call_past_its_limit() {
-    let held = GATE.lock().expect("gate");
-    let replies = hang_session(1);
-    drop(held);
+    let replies = gated_hang_session(1);
     assert_eq!(replies[1]["result"], json!({}));
 }
 
@@ -512,9 +516,7 @@ fn the_session_continues_after_a_call_past_its_limit() {
 #[test]
 // frob:tests crates/gob-cli/src/serve.rs::Cli.serve_mcp_bounded
 fn calls_are_refused_while_too_many_abandoned_calls_still_run() {
-    let held = GATE.lock().expect("gate");
-    let replies = hang_session(5);
-    drop(held);
+    let replies = gated_hang_session(5);
     assert!(
         replies[4]["result"]["content"][0]["text"]
             .as_str()
