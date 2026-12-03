@@ -294,16 +294,20 @@ mod imp {
             rejected: 0,
             pending: 0,
         };
+        let mut first_row: std::collections::HashMap<
+            (&str, &str, &str),
+            &crunk_gallery::manifest::Entry,
+        > = std::collections::HashMap::new();
+        for e in &done.manifest.entries {
+            if let Some(state) = e.state.as_deref() {
+                first_row
+                    .entry((&e.screen, &e.platform, state))
+                    .or_insert(e);
+            }
+        }
         for c in &cells {
-            let status = done
-                .manifest
-                .entries
-                .iter()
-                .find(|e| {
-                    e.screen == c.screen
-                        && e.platform == c.platform
-                        && e.state.as_deref() == Some(c.state.as_str())
-                })
+            let status = first_row
+                .get(&(c.screen.as_str(), c.platform.as_str(), c.state.as_str()))
                 .and_then(|e| e.verdict.as_ref())
                 .map_or(Status::Pending, |v| v.status);
             match status {
@@ -350,8 +354,9 @@ mod imp {
                 refusal("E-GALLERY-ROUTER", &e.to_string())
             })?;
             tracing::info!(path = %rpath.display(), routes = found.len(), "gallery check: routes from router");
+            let mut known: std::collections::HashSet<String> = routes.iter().cloned().collect();
             for r in found {
-                if !routes.contains(&r) {
+                if known.insert(r.clone()) {
                     routes.push(r);
                 }
             }

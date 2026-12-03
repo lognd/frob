@@ -118,3 +118,35 @@ fn many_duplicate_routes_collapse() {
     let routes = parse_routes(&repeating_routes(20_000)).expect("many");
     assert_eq!(routes.len(), 10_000, "duplicates collapse");
 }
+
+// frob:tests parse_routes
+#[test]
+fn an_apostrophe_line_is_counted_once_in_the_reported_line() {
+    let src = "<p>don't\n</p>\n<Route path={ROUTES} />\n";
+    let err = parse_routes(src).unwrap_err();
+    assert!(
+        matches!(err, RouterError::UnsupportedPath { line: 3, .. }),
+        "{err}"
+    );
+}
+
+// frob:tests parse_routes
+#[test]
+fn a_string_continued_over_an_escaped_newline_counts_its_lines() {
+    let src = "const a = \"x\\ny\";\n<Route path={ROUTES} />\n";
+    let err = parse_routes(src).unwrap_err();
+    assert!(
+        matches!(err, RouterError::UnsupportedPath { line: 3, .. }),
+        "{err}"
+    );
+}
+
+// frob:tests parse_routes
+#[test]
+fn nesting_that_joins_past_the_path_cap_is_an_error() {
+    let mut src = String::new();
+    for _ in 0..3_000 {
+        src.push_str("<Route path=\"abc\">");
+    }
+    assert_eq!(parse_routes(&src), Err(RouterError::PathTooLong));
+}

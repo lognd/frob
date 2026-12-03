@@ -15,6 +15,9 @@ use std::collections::HashSet;
 
 use thiserror::Error;
 
+/// The longest absolute route path, in bytes, that nesting may build; each frame holds its own copy.
+pub const MAX_ROUTE_PATH: usize = 4096;
+
 /// Why a router source yielded no routes.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum RouterError {
@@ -28,6 +31,11 @@ pub enum RouterError {
         /// What was found instead of a literal.
         reason: String,
     },
+    /// Nested route paths join to more than [`MAX_ROUTE_PATH`] bytes.
+    #[error(
+        "a route path passes {MAX_ROUTE_PATH} bytes once its parents are joined; pass the routes with --route instead"
+    )]
+    PathTooLong,
     /// The source declares no route with a path.
     #[error("no route paths found in the router source; pass them with --route instead")]
     NoRoutes,
@@ -77,6 +85,9 @@ fn tokenize(src: &str) -> Vec<(Tok, usize)> {
                 while i < chars.len() {
                     let d = chars[i];
                     if d == '\\' {
+                        if chars.get(i + 1) == Some(&'\n') {
+                            line += 1;
+                        }
                         text.extend(chars.get(i + 1));
                         i += 2;
                         continue;
@@ -87,11 +98,12 @@ fn tokenize(src: &str) -> Vec<(Tok, usize)> {
                         break;
                     }
                     if d == '\n' {
-                        line += 1;
-                        // An unterminated quote is JSX text (an apostrophe), not a string.
+                        // An unterminated quote is JSX text (an apostrophe), not a string; the
+                        // newline is left for the main loop to count.
                         if c != '`' {
                             break;
                         }
+                        line += 1;
                     }
                     if c == '`' && d == '$' && chars.get(i + 1) == Some(&'{') {
                         interp = true;
@@ -317,6 +329,9 @@ pub fn parse_routes(src: &str) -> Result<Vec<String>, RouterError> {
             (Some(path), true) => Some(join(&base, path)),
             _ => None,
         };
+        if here.as_ref().is_some_and(|h| h.len() > MAX_ROUTE_PATH) {
+            return Err(RouterError::PathTooLong);
+        }
         if let Some(h) = &here {
             let norm = if h.len() > 1 {
                 h.trim_end_matches('/')

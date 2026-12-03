@@ -7,6 +7,8 @@
 
 // frob:ticket 01M43ATDG0RG5DP9PVFAKETJJH
 
+use std::collections::HashMap;
+
 use serde_json::Value;
 
 use crate::schema::{self, Located};
@@ -75,6 +77,43 @@ impl Manifest {
         let mut rows = self.entries.iter().filter(hit);
         let exact = rows.clone().find(|e| e.state.as_deref() == Some(state));
         exact.or_else(|| rows.find(|e| e.state.is_none()))
+    }
+
+    /// A lookup over this manifest that answers [`Manifest::find`] in constant time, for callers
+    /// that look up every cell of a large grid.
+    #[must_use]
+    pub fn index(&self) -> ManifestIndex<'_> {
+        let mut exact: HashMap<(&str, &str, &str), &Entry> = HashMap::new();
+        let mut wildcard: HashMap<(&str, &str), &Entry> = HashMap::new();
+        for e in &self.entries {
+            match e.state.as_deref() {
+                Some(state) => {
+                    exact.entry((&e.screen, state, &e.platform)).or_insert(e);
+                }
+                None => {
+                    wildcard.entry((&e.screen, &e.platform)).or_insert(e);
+                }
+            }
+        }
+        ManifestIndex { exact, wildcard }
+    }
+}
+
+/// A [`Manifest`] keyed for lookup; the first row wins, as in [`Manifest::find`].
+#[derive(Debug)]
+pub struct ManifestIndex<'a> {
+    exact: HashMap<(&'a str, &'a str, &'a str), &'a Entry>,
+    wildcard: HashMap<(&'a str, &'a str), &'a Entry>,
+}
+
+impl<'a> ManifestIndex<'a> {
+    /// The entry covering `(screen, state, platform)`; an exact state wins over a v1 wildcard.
+    #[must_use]
+    pub fn find(&self, screen: &str, state: &str, platform: &str) -> Option<&'a Entry> {
+        self.exact
+            .get(&(screen, state, platform))
+            .or_else(|| self.wildcard.get(&(screen, platform)))
+            .copied()
     }
 }
 
@@ -175,4 +214,57 @@ pub fn parse(source: &str) -> Result<Manifest, ManifestError> {
         .unwrap_or_default();
     tracing::debug!(version, entries = entries.len(), "gallery manifest parsed");
     Ok(Manifest { version, entries })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn row(state: Option<&str>, render: bool) -> Entry {
+        Entry {
+            screen: "home".to_owned(),
+            state: state.map(str::to_owned),
+            platform: "web".to_owned(),
+            render: render.then(|| Render {
+                path: "r.png".to_owned(),
+                sha256: None,
+            }),
+            verdict: None,
+        }
+    }
+
+    // frob:tests Manifest.find
+    // frob:tests Manifest.index
+    // frob:tests ManifestIndex.find
+    #[test]
+    fn the_index_answers_like_find_first_exact_then_first_wildcard() {
+        let manifest = Manifest {
+            version: 2,
+            entries: vec![
+                row(None, false),
+                row(Some("hover"), true),
+                row(Some("hover"), false),
+                row(None, true),
+            ],
+        };
+        let index = manifest.index();
+        for state in ["hover", "default"] {
+            assert_eq!(
+                index.find("home", state, "web"),
+                manifest.find("home", state, "web"),
+                "{state}"
+            );
+        }
+        assert!(
+            index
+                .find("home", "hover", "web")
+                .is_some_and(|e| e.render.is_some())
+        );
+        assert!(
+            index
+                .find("home", "default", "web")
+                .is_some_and(|e| e.render.is_none())
+        );
+        assert_eq!(index.find("home", "hover", "ios"), None);
+    }
 }

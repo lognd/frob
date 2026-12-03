@@ -12,6 +12,8 @@
 
 // frob:ticket 01M43ATDG0RG5DP9PVFAKETJJH
 
+use std::collections::HashSet;
+
 use crunk_spec::{DesignSpec, Severity};
 use gob_time::Day;
 use serde::Serialize;
@@ -63,10 +65,11 @@ pub fn check_cells(
     manifest: &Manifest,
     today: Day,
 ) -> Vec<Finding> {
+    let index = manifest.index();
     let mut out = Vec::new();
     for cell in cells {
         let label = format!("{}/{} on {}", cell.screen, cell.state, cell.platform);
-        let entry = manifest.find(&cell.screen, &cell.state, &cell.platform);
+        let entry = index.find(&cell.screen, &cell.state, &cell.platform);
         let rendered = entry.is_some_and(|e| e.render.is_some());
         if !rendered {
             out.extend(finding(
@@ -137,7 +140,7 @@ pub fn normalize_route(route: &str) -> String {
 ///
 /// The `*` catch-all never needs a screen.
 pub fn check_routes(spec: &DesignSpec, routes: &[String]) -> Vec<Finding> {
-    let covered: Vec<String> = spec
+    let covered: HashSet<String> = spec
         .screens
         .values()
         .map(|s| normalize_route(&s.entry))
