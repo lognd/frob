@@ -16,7 +16,7 @@
 // frob:ticket 01M4D94ZPDYBATXNCVY3XRQ6RM
 // frob:ticket 01M6VRR46TR8D8C4TG0GYNK2NK
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use gob_languages::Language;
 use tree_sitter::Node;
@@ -183,8 +183,8 @@ fn callee(call: Node<'_>, src: &str) -> Option<String> {
 fn judge(
     n: Node<'_>,
     guarded: bool,
-    class: Node<'_>,
-    facts: &BodyFacts,
+    (class, facts): (Node<'_>, &BodyFacts),
+    kinds: &mut HashMap<String, Receiver>,
     src: &str,
 ) -> Option<Finding> {
     let range = span(n.start_byte(), n.end_byte());
@@ -232,7 +232,11 @@ fn judge(
         return None;
     }
     let what = format!("{}.{}", recv, call.name);
-    match classify(recv, class, src) {
+    // Judging a receiver walks the whole class, so each distinct receiver is judged once.
+    let kind = *kinds
+        .entry(recv.to_owned())
+        .or_insert_with(|| classify(recv, class, src));
+    match kind {
         Receiver::Body => found(Certainty::Certain, &what),
         Receiver::Unresolved if is_force => found(Certainty::Unknown, &what),
         Receiver::Unresolved | Receiver::Other => None,
@@ -247,6 +251,7 @@ fn scan_class(class: Node<'_>, src: &str, spans: &[(usize, usize)], out: &mut Ve
     let methods = unity_model::gated(methods(body, src), spans);
     let facts = body_facts(class, src);
     let mut seen: HashSet<(String, bool)> = HashSet::new();
+    let mut kinds: HashMap<String, Receiver> = HashMap::new();
     let mut work: Vec<(Node<'_>, bool)> = methods
         .iter()
         .filter(|(name, _)| FRAME_ROOTS.contains(&name.as_str()))
@@ -258,7 +263,7 @@ fn scan_class(class: Node<'_>, src: &str, spans: &[(usize, usize)], out: &mut Ve
         };
         let mut stack = vec![(mbody, guard)];
         while let Some((n, g)) = stack.pop() {
-            out.extend(judge(n, g, class, &facts, src));
+            out.extend(judge(n, g, (class, &facts), &mut kinds, src));
             if n.kind() == "invocation_expression"
                 && let Some(name) = callee(n, src)
                 && let Some((_, m)) = methods.iter().find(|(mn, _)| *mn == name)
@@ -296,7 +301,7 @@ pub fn scan(language: Language, src: &str) -> Result<Vec<Finding>, ScanError> {
             scan_class(n, src, &spans, &mut out);
         }
     })?;
-    out.sort_by_key(|f| f.range.start());
+    out.sort_by_key(|f| (f.range.start(), f.range.end()));
     out.dedup_by_key(|f| f.range);
     tracing::debug!(findings = out.len(), "per-frame physics scanned");
     Ok(out)

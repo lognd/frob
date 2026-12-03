@@ -34,8 +34,8 @@ use crate::candidate::{CandidateMember, Skipped, build_candidate, scopes_overlap
 use crate::error::{LandError, needs_action};
 use crate::hunk_presence::{self, DroppedHunk};
 use crate::land::{
-    Begun, Preconditions, already_done, base_ref, begin, blank_outcome, finish_member, land,
-    preconditions, primary_root, push_base, push_ledger,
+    Begun, Preconditions, already_done, base_ref, begin, blank_outcome, branch_ref, finish_member,
+    land, preconditions, primary_root, push_base, push_ledger,
 };
 use crate::lock::{CODE_LOCKED, LandLock};
 use crate::plan::{LandOptions, LandOutcome};
@@ -371,7 +371,7 @@ impl<'a> Driver<'a> {
                     .to_owned(),
             )));
         };
-        let head = pre.wt.rev_parse(&pre.branch)?;
+        let head = pre.wt.rev_parse(&branch_ref(&pre.branch))?;
         let head_text = head.to_string();
         if head_text != entry.head_oid {
             return Ok(Err(Unfit::Evict(format!(
@@ -1053,12 +1053,12 @@ pub fn train_drop(
             "frob train status",
         ));
     }
-    let in_flight = site
-        .store
-        .status()?
-        .run
-        .is_some_and(|r| r.phase != Phase::Done && r.members.iter().any(|m| m.id == id))
-        && site.store.status()?.live;
+    // One read: two reads could see two different runs.
+    let status = site.store.status()?;
+    let in_flight = status.live
+        && status
+            .run
+            .is_some_and(|r| r.phase != Phase::Done && r.members.iter().any(|m| m.id == id));
     if in_flight {
         return Err(needs_action(
             "E-TRAIN-IN-FLIGHT",
@@ -1134,7 +1134,7 @@ pub fn enqueue(
         ..
     } = begun;
     let pre = preconditions(repo, &cwd_root, here, &leases, &view, &base, opts)?;
-    let head = pre.wt.rev_parse(&pre.branch)?;
+    let head = pre.wt.rev_parse(&branch_ref(&pre.branch))?;
     let rules = enqueue_rules(&pre)?;
     let store = TrainStore::new(pre.repo.common_dir());
     store.clear_result(&id)?;

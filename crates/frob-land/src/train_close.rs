@@ -275,7 +275,7 @@ impl TrainCloser<'_> {
 
     /// When the base moved only by ledger commits, merge it into the candidate (a clean merge cannot change the verdict); true when folded.
     fn fold_ledger_move(&self, run: &mut TrainRun, base_oid: Oid) -> Result<bool, LandError> {
-        let prefix = format!("{}/", self.ledger.config().dir);
+        let prefix = ledger_prefix(&self.ledger.config().dir);
         let old = self.repo.rev_parse(&run.base_oid)?;
         if self.repo.merge_base(&run.base_oid, &base_oid.to_string())? != Some(old) {
             return Ok(false);
@@ -479,6 +479,11 @@ impl TrainCloser<'_> {
     }
 }
 
+/// The path prefix every file of the ledger directory `dir` starts with; a trailing slash in `dir` is ignored.
+fn ledger_prefix(dir: &str) -> String {
+    format!("{}/", dir.trim_end_matches('/'))
+}
+
 /// The stale-base refusal; `gave_up_after` is the attempt count when the `--wait` budget ran out.
 fn stale(base: &str, gave_up_after: Option<u32>) -> LandError {
     let message = match gave_up_after {
@@ -495,6 +500,12 @@ fn stale(base: &str, gave_up_after: Option<u32>) -> LandError {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_trailing_slash_in_the_ledger_dir_gives_one_separator() {
+        assert_eq!(ledger_prefix("tickets/"), "tickets/");
+        assert_eq!(ledger_prefix("tickets"), "tickets/");
+    }
+
     use std::path::PathBuf;
     use std::sync::Arc;
 

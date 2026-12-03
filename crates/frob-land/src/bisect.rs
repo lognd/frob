@@ -144,7 +144,17 @@ impl<R: Runner> Planner<'_, R> {
                     Verdict::Red(ev) => ev,
                 },
             };
-            let suspects = if first { suspects() } else { Vec::new() };
+            // Only members of the batch, once each, in batch order: a stray name must never reach a check or the landable set.
+            let suspects: Vec<String> = if first {
+                let named = suspects();
+                pending
+                    .iter()
+                    .filter(|h| named.contains(h))
+                    .cloned()
+                    .collect()
+            } else {
+                Vec::new()
+            };
             if first && !suspects.is_empty() && suspects.len() < pending.len() {
                 let rest: Vec<String> = pending
                     .iter()
@@ -421,6 +431,17 @@ mod tests {
         assert!(p.culprits.is_empty() && p.landable.is_empty());
         assert_eq!(p.unchecked, b);
         assert!(p.fault.is_some());
+    }
+
+    // frob:tests plan
+    #[test]
+    fn suspects_outside_the_batch_are_ignored() {
+        let b = batch(4);
+        let ghosts = vec!["ghost".to_owned(), b[2].clone(), b[2].clone()];
+        let p = plan(&b, &ghosts, &fake(&b, &[2]));
+        assert_eq!(p.landable, vec![b[0].clone(), b[1].clone(), b[3].clone()]);
+        assert_eq!(p.culprits.len(), 1);
+        assert_eq!(p.culprits[0].handle, b[2]);
     }
 
     // frob:tests plan

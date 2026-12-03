@@ -165,16 +165,47 @@ impl<B: CandidateBackend> CandidateChecker<B> {
         Ok(found)
     }
 
-    /// The member whose diff alone contains the finding's path, if exactly one does.
-    fn attribute(&self, subset: &[String], note: &FindingNote) -> Option<String> {
-        let path = note.path.as_ref()?;
-        let mut hits = subset
-            .iter()
-            .filter_map(|h| self.info(h))
-            .filter(|m| m.paths.contains(path));
-        let first = hits.next()?;
-        hits.next().is_none().then(|| first.handle.clone())
+    /// Each path of the subset's diffs mapped to the one member whose diff holds it; `None` when several do.
+    fn path_owners(&self, subset: &[String]) -> HashMap<&str, Option<&str>> {
+        let mut owners: HashMap<&str, Option<&str>> = HashMap::new();
+        for m in subset.iter().filter_map(|h| self.info(h)) {
+            for p in &m.paths {
+                owners
+                    .entry(p.as_str())
+                    .and_modify(|o| {
+                        if *o != Some(m.handle.as_str()) {
+                            *o = None;
+                        }
+                    })
+                    .or_insert(Some(m.handle.as_str()));
+            }
+        }
+        owners
     }
+}
+
+/// The member whose diff alone contains the finding's path, if exactly one does.
+fn owner_of(owners: &HashMap<&str, Option<&str>>, note: &FindingNote) -> Option<String> {
+    let path = note.path.as_deref()?;
+    owners.get(path).copied().flatten().map(str::to_owned)
+}
+
+/// Most evidence lines a red verdict carries; the rest are counted, not listed.
+const MAX_EVIDENCE_LINES: usize = 50;
+
+/// Join evidence lines with `; `, listing at most [`MAX_EVIDENCE_LINES`] and counting the rest.
+fn join_evidence(lines: &[String]) -> String {
+    let Some(rest) = lines
+        .len()
+        .checked_sub(MAX_EVIDENCE_LINES)
+        .filter(|r| *r > 0)
+    else {
+        return lines.join("; ");
+    };
+    format!(
+        "{}; and {rest} more findings",
+        lines[..MAX_EVIDENCE_LINES].join("; ")
+    )
 }
 
 /// Turn any displayable failure into a [`CheckFault`].
@@ -209,7 +240,7 @@ impl<B: CandidateBackend> Runner for CandidateChecker<B> {
         }
         if !evidence.is_empty() {
             tracing::warn!(red = evidence.len(), "train candidate red on member rules");
-            return Ok(Verdict::Red(evidence.join("; ")));
+            return Ok(Verdict::Red(join_evidence(&evidence)));
         }
         self.bump(|s| s.union_runs += 1);
         let found = self.backend.union_run(subset)?;
@@ -218,25 +249,19 @@ impl<B: CandidateBackend> Runner for CandidateChecker<B> {
             return Ok(Verdict::Green);
         }
         tracing::warn!(red = found.len(), "train candidate red on the union run");
+        let owners = self.path_owners(subset);
+        let found: Vec<(Option<String>, &FindingNote)> =
+            found.iter().map(|n| (owner_of(&owners, n), n)).collect();
         *self
             .attributed
             .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner) = found
-            .iter()
-            .filter_map(|n| self.attribute(subset, n))
-            .collect();
+            .unwrap_or_else(std::sync::PoisonError::into_inner) =
+            found.iter().filter_map(|(o, _)| o.clone()).collect();
         let lines: Vec<String> = found
             .iter()
-            .map(|n| {
-                line(
-                    &self
-                        .attribute(subset, n)
-                        .unwrap_or_else(|| "union".to_owned()),
-                    n,
-                )
-            })
+            .map(|(o, n)| line(o.as_deref().unwrap_or("union"), n))
             .collect();
-        Ok(Verdict::Red(lines.join("; ")))
+        Ok(Verdict::Red(join_evidence(&lines)))
     }
 }
 
@@ -474,6 +499,57 @@ mod tests {
         };
         assert!(ev.contains("[B] R1 b/y.rs: bad"), "{ev}");
         assert!(ev.contains("[union] R1 -: bad"), "{ev}");
+    }
+
+    // frob:tests crates/frob-land/src/train_check.rs::check
+    #[test]
+    fn a_path_in_two_members_diffs_is_not_attributed() {
+        let fake = Fake {
+            union: vec![note(Some("shared.rs"))],
+            ..Fake::default()
+        };
+        let ms = vec![
+            info("A", "a/**", &["shared.rs"]),
+            info("B", "b/**", &["shared.rs", "shared.rs"]),
+        ];
+        let c = CandidateChecker::new(&fake, ms);
+        let Ok(Verdict::Red(ev)) = c.check(&set(&["A", "B"])) else {
+            panic!("expected red")
+        };
+        assert!(ev.contains("[union] R1 shared.rs: bad"), "{ev}");
+        assert!(c.suspects().is_empty());
+    }
+
+    #[test]
+    fn a_path_listed_twice_by_one_member_is_attributed() {
+        let fake = Fake {
+            union: vec![note(Some("a/x.rs"))],
+            ..Fake::default()
+        };
+        let ms = vec![info("A", "a/**", &["a/x.rs", "a/x.rs"])];
+        let c = CandidateChecker::new(&fake, ms);
+        let Ok(Verdict::Red(ev)) = c.check(&set(&["A"])) else {
+            panic!("expected red")
+        };
+        assert!(ev.contains("[A] R1 a/x.rs: bad"), "{ev}");
+    }
+
+    #[test]
+    fn long_evidence_is_counted_past_the_cap() {
+        let lines: Vec<String> = (0..MAX_EVIDENCE_LINES + 3)
+            .map(|i| format!("l{i}"))
+            .collect();
+        let joined = join_evidence(&lines);
+        assert!(joined.ends_with("; and 3 more findings"), "{joined}");
+        assert!(
+            joined.contains("l49") && !joined.contains("l50"),
+            "{joined}"
+        );
+    }
+
+    #[test]
+    fn short_evidence_is_joined_whole() {
+        assert_eq!(join_evidence(&set(&["a", "b"])), "a; b");
     }
 
     // frob:tests crates/frob-land/src/train_check.rs::check

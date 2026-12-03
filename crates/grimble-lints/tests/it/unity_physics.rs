@@ -90,3 +90,12 @@ fn unresolved_receivers_are_unknown_or_skipped() {
         [Certainty::Certain]
     );
 }
+
+// frob:tests crates/grimble-lints/src/unity_physics.rs::scan
+#[test]
+fn every_call_on_one_receiver_is_reported_with_the_same_verdict() {
+    let calls = "rb.AddForce(v); ".repeat(500);
+    let found = hits(&format!("void Update() {{ {calls} }}"));
+    assert_eq!(found.len(), 500);
+    assert!(found.iter().all(|c| *c == Certainty::Certain));
+}

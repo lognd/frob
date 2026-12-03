@@ -232,7 +232,7 @@ fn merge_or_assume(
     opts: &LandOptions,
 ) -> Result<(Option<String>, bool), LandError> {
     let mut base_merge = None;
-    let fork = wt.merge_base(&base_ref(base), branch)?;
+    let fork = wt.merge_base(&base_ref(base), &branch_ref(branch))?;
     let mut base_merged = fork == Some(base_oid);
     if !base_merged && !opts.dry_run {
         if let Some(l) = lock {
@@ -481,7 +481,7 @@ fn prepare(
 impl Ready {
     /// The dry-run result: the ordered plan and its digest, nothing changed.
     fn planned(mut self, opts: &LandOptions) -> Result<LandOutcome, LandError> {
-        let head = self.wt.rev_parse(&self.branch)?.to_string();
+        let head = self.wt.rev_parse(&branch_ref(&self.branch))?.to_string();
         let base_oid = self.wt.rev_parse(&base_ref(&self.base))?.to_string();
         self.out.plan = steps(&PlanInputs {
             id: self.id,
@@ -1584,7 +1584,9 @@ pub(crate) struct Publish<'a> {
 impl Publish<'_> {
     /// True when the base moved past the branch fork only by ledger commits, so the land folds them without `--wait`.
     fn moved_by_ledger_only(&self, dir: &str) -> Result<bool, LandError> {
-        let fork = self.wt.merge_base(&base_ref(self.base), self.branch)?;
+        let fork = self
+            .wt
+            .merge_base(&base_ref(self.base), &branch_ref(self.branch))?;
         let now = self.wt.rev_parse(&base_ref(self.base))?;
         let only = ledger_only_ahead(self.wt, fork, now, dir)?;
         tracing::info!(base = self.base, only, "stale base: ledger-only move check");
@@ -1638,7 +1640,9 @@ impl Publish<'_> {
             "base moved while landing; retrying"
         );
         std::thread::sleep(pause);
-        let had = self.wt.merge_base(&base_ref(self.base), self.branch)?;
+        let had = self
+            .wt
+            .merge_base(&base_ref(self.base), &branch_ref(self.branch))?;
         let wt_path = self
             .wt
             .work_dir()
@@ -1675,7 +1679,8 @@ impl Publish<'_> {
         before: impl FnOnce() -> Result<(), LandError>,
     ) -> Result<Oid, LandError> {
         let base_oid = self.wt.rev_parse(&base_ref(self.base))?;
-        if self.wt.merge_base(&base_ref(self.base), self.branch)? != Some(base_oid) {
+        let branch_full = branch_ref(self.branch);
+        if self.wt.merge_base(&base_ref(self.base), &branch_full)? != Some(base_oid) {
             return Err(self.stale(None));
         }
         if ledger_on_branch {
@@ -1686,7 +1691,7 @@ impl Publish<'_> {
             .list_worktrees()?
             .into_iter()
             .find(|w| w.branch.as_deref() == Some(self.base));
-        let head = self.wt.rev_parse(self.branch)?;
+        let head = self.wt.rev_parse(&branch_full)?;
         if head == base_oid {
             tracing::info!(base = self.base, "base already at the ticket tip");
             return Ok(head);
@@ -1743,6 +1748,11 @@ pub(crate) fn jitter(policy: &RetryPolicy, attempt: u32, salt: &str) -> Duration
 /// The full ref name of the base branch: resolved by full name, never by a DWIM short name that a concurrent ref change can make ambiguous or stale.
 pub(crate) fn base_ref(base: &str) -> String {
     format!("refs/heads/{base}")
+}
+
+/// The full ref name of a local branch: by full name, so a tag of the same name can never stand in for it.
+pub(crate) fn branch_ref(branch: &str) -> String {
+    format!("refs/heads/{branch}")
 }
 
 /// Append the `land` event for `branch`, whose commit falls back to the base tip when the branch ref is gone.
@@ -2038,9 +2048,13 @@ fn remove_worktree(
 ) -> bool {
     leave_worktree(wt_path, primary);
     let path = Shown::with_home(wt_path, None).to_string();
-    let merged = repo
-        .rev_parse(branch)
-        .is_ok_and(|b| repo.merge_base(&base_ref(base), branch).ok().flatten() == Some(b));
+    let branch_full = branch_ref(branch);
+    let merged = repo.rev_parse(&branch_full).is_ok_and(|b| {
+        repo.merge_base(&base_ref(base), &branch_full)
+            .ok()
+            .flatten()
+            == Some(b)
+    });
     let mut cleanup: Vec<(&str, Vec<&str>)> = if detach_worktree(wt_path) {
         vec![("worktree prune", vec!["worktree", "prune"])]
     } else {
@@ -2085,6 +2099,53 @@ mod tests {
     /// Overwrite `m.txt` under `d` with `body`.
     fn write_m(d: &Path, body: &str) {
         std::fs::write(d.join("m.txt"), body).expect("write");
+    }
+
+    /// A repo with `dev` at c1, `feat` one commit ahead, and a tag also named `feat` at c1; `feat` is checked out.
+    fn shadowed_branch_fixture() -> (tempfile::TempDir, Repo) {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let repo = Repo::init(tmp.path()).expect("init");
+        let d = tmp.path();
+        run_git(&repo, d, &["config", "user.name", "T"]);
+        run_git(&repo, d, &["config", "user.email", "t@example.com"]);
+        run_git(&repo, d, &["checkout", "-q", "-b", "dev"]);
+        write_m(
+            d, "one
+",
+        );
+        run_git(&repo, d, &["add", "m.txt"]);
+        run_git(&repo, d, &["commit", "-q", "-m", "c1"]);
+        run_git(&repo, d, &["tag", "feat"]);
+        run_git(&repo, d, &["checkout", "-q", "-b", "feat"]);
+        write_m(
+            d, "two
+",
+        );
+        run_git(&repo, d, &["commit", "-q", "-am", "c2"]);
+        (tmp, repo)
+    }
+
+    // frob:tests crates/frob-land/src/land.rs::branch_ref
+    #[test]
+    fn advance_publishes_the_branch_not_a_tag_of_the_same_name() {
+        let (tmp, repo) = shadowed_branch_fixture();
+        let publish = Publish {
+            repo: &repo,
+            wt: &repo,
+            primary: tmp.path(),
+            base: "dev",
+            branch: "feat",
+            handle: "~X",
+        };
+        let oid = publish.advance(false, || Ok(())).expect("advance");
+        let tip = repo.rev_parse(&branch_ref("feat")).expect("feat tip");
+        assert_eq!(oid, tip);
+        assert_eq!(repo.rev_parse(&base_ref("dev")).expect("dev"), tip);
+    }
+
+    #[test]
+    fn branch_ref_names_the_heads_namespace() {
+        assert_eq!(branch_ref("ticket/x"), "refs/heads/ticket/x");
     }
 
     /// A stacked successor whose base squash-landed, in a fresh repo: `dev` carries A1 squashed, HEAD is A2.
