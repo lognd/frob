@@ -117,7 +117,7 @@ fn branch_api_changes(
 
 /// Whether the public surface of Rust file `path` differs from its merge-base blob; unreadable counts as changed.
 fn surface_changed(repo: &Repo, root: &std::path::Path, from: &str, path: &str) -> bool {
-    let before = repo.read_blob_at(from, path);
+    let before = repo.read_blob_at_capped(from, path, gob_fs::MAX_CONFIG_BYTES);
     let now = gob_fs::read_regular_capped(&root.join(path), gob_fs::MAX_CONFIG_BYTES);
     match (before, now) {
         (Ok(Some(b)), Ok(Some(n))) => {
@@ -687,5 +687,88 @@ mod tests {
                 assert_eq!(left.len(), 2);
             }
         }
+    }
+
+    /// A repository whose `main` holds `blob` as `a.rs`, with the working file at `dir/a.rs` left to the caller.
+    fn repo_with_blob(dir: &std::path::Path, blob: Vec<u8>) -> Repo {
+        let repo = Repo::init(dir).expect("init");
+        let git_dir = repo.git_dir().to_path_buf();
+        let cfg = std::fs::read_to_string(git_dir.join("config")).expect("config");
+        std::fs::write(
+            git_dir.join("config"),
+            format!(
+                "{cfg}[user]
+	name = T
+	email = t@example.com
+"
+            ),
+        )
+        .expect("identity");
+        drop(repo);
+        let repo = Repo::discover(dir).expect("discover");
+        repo.commit_paths(
+            "refs/heads/main",
+            &[(RelPath::new("a.rs").expect("path"), Some(blob))],
+            "root",
+            &CommitOptions::default(),
+        )
+        .expect("root");
+        repo
+    }
+
+    // frob:tests crates/frob-check/src/scope.rs::surface_changed
+    /// A working file over `MAX_CONFIG_BYTES` is unreadable and so counts as changed; a small identical one does not.
+    #[test]
+    fn an_oversized_working_file_counts_as_changed() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let repo = repo_with_blob(
+            dir.path(),
+            b"pub fn f() {}
+"
+            .to_vec(),
+        );
+        let file = dir.path().join("a.rs");
+        std::fs::write(
+            &file,
+            b"pub fn f() {}
+",
+        )
+        .expect("small");
+        assert!(!surface_changed(
+            &repo,
+            dir.path(),
+            "refs/heads/main",
+            "a.rs"
+        ));
+        let big = std::fs::File::create(&file).expect("create");
+        big.set_len(gob_fs::MAX_CONFIG_BYTES + 1).expect("grow");
+        drop(big);
+        assert!(surface_changed(
+            &repo,
+            dir.path(),
+            "refs/heads/main",
+            "a.rs"
+        ));
+    }
+
+    // frob:tests crates/frob-check/src/scope.rs::surface_changed
+    /// A merge-base blob over `MAX_CONFIG_BYTES` is refused unread and counts as changed.
+    #[test]
+    fn an_oversized_base_blob_counts_as_changed() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let len = usize::try_from(gob_fs::MAX_CONFIG_BYTES).expect("cap") + 1;
+        let repo = repo_with_blob(dir.path(), vec![b' '; len]);
+        std::fs::write(
+            dir.path().join("a.rs"),
+            b"pub fn f() {}
+",
+        )
+        .expect("small");
+        assert!(surface_changed(
+            &repo,
+            dir.path(),
+            "refs/heads/main",
+            "a.rs"
+        ));
     }
 }
