@@ -6,7 +6,7 @@ use frob_lease::{Holder, Lease, LeaseConfig, LeaseStore, overlap::glob_set, scop
 use frob_ledger::{Ledger, LedgerConfig, RefMode, TicketId};
 use gob_git::{GitError, RelPath, Repo, TreeRef};
 use gob_rules::{Finding, RuleDecl, RuleId, Severity};
-use gob_symbols::{Admit, CallEdge, SymbolGraph, SymbolRecord};
+use gob_symbols::{Admit, CallEdge, CallQualifier, SymbolGraph, SymbolRecord};
 
 use gob_check::{BranchChanges, CheckError, ScopeView, Snapshot, public_surface_differs};
 
@@ -148,7 +148,8 @@ fn dependents(graph: &SymbolGraph) -> HashMap<String, BTreeSet<String>> {
             by_name.entry(name).or_default().push(rec);
         }
     }
-    let mut unqualified: std::collections::HashSet<(&str, &str)> = std::collections::HashSet::new();
+    let mut seen: std::collections::HashSet<(&str, &str, Option<&CallQualifier>)> =
+        std::collections::HashSet::new();
     for edge in graph.call_edges() {
         match edge {
             CallEdge::Resolved { caller, callee } => add(callee.path(), caller.path()),
@@ -162,8 +163,8 @@ fn dependents(graph: &SymbolGraph) -> HashMap<String, BTreeSet<String>> {
                 name,
                 qualifier,
             } => {
-                // An unqualified call of one name from one file adds the same dependents each time.
-                if qualifier.is_none() && !unqualified.insert((caller.path(), name.as_str())) {
+                // The same call (name and qualifier) from one file adds the same dependents each time.
+                if !seen.insert((caller.path(), name.as_str(), qualifier.as_ref())) {
                     continue;
                 }
                 for rec in by_name.get(name.as_str()).into_iter().flatten() {

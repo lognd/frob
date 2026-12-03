@@ -9,7 +9,7 @@
 use std::path::Path;
 
 use crate::scrub::{OTHER_HOME, PathScrub};
-use frob_ledger::privacy::{find_home_path, find_home_root};
+use frob_ledger::privacy::{find_home_path, replace_home_roots};
 use frob_ledger::redact::RuleSet;
 
 use super::{ImportError, V1Ticket};
@@ -59,10 +59,7 @@ impl Sanitizer {
 
     /// `text` redacted, noting in `touched` what was changed.
     pub fn text(&self, text: &str, touched: &mut Touched) -> String {
-        let mut out = self.scrub.apply(text);
-        while let Some(range) = find_home_root(out.as_bytes()) {
-            out.replace_range(range, OTHER_HOME);
-        }
+        let out = replace_home_roots(&self.scrub.apply(text), OTHER_HOME);
         if out != text {
             touched.paths = true;
         }

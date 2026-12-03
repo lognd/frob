@@ -1,5 +1,6 @@
 //! frob's per-file checks: the obligation rules and the link-target side input of `DOC002`.
 
+use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
@@ -38,6 +39,11 @@ fn normalize(base_dir: &Path, rel: &str) -> Option<PathBuf> {
     Some(out)
 }
 
+/// The longest link destination, in characters, that [`link_destinations`] reads; a longer one
+/// names no path a filesystem could hold and is skipped, so a file of unclosed `](` cannot make
+/// the scan quadratic.
+const MAX_LINK_CHARS: usize = 4096;
+
 /// Destinations of inline links (`](dest)`) written in `text`, over-approximated.
 fn link_destinations(text: &str) -> Vec<&str> {
     let mut out = Vec::new();
@@ -45,11 +51,17 @@ fn link_destinations(text: &str) -> Vec<&str> {
     while let Some(p) = rest.find("](") {
         rest = &rest[p + 2..];
         let body = rest.strip_prefix('<').unwrap_or(rest);
-        let end = body
-            .find(|c: char| c == ')' || c == '>' || c.is_whitespace())
-            .unwrap_or(body.len());
-        if end > 0 {
-            out.push(&body[..end]);
+        let mut scanned = body.char_indices();
+        let end = scanned
+            .by_ref()
+            .take(MAX_LINK_CHARS)
+            .find(|(_, c)| matches!(c, ')' | '>') || c.is_whitespace())
+            .map(|(i, _)| i);
+        match end {
+            Some(0) => {}
+            Some(end) => out.push(&body[..end]),
+            None if scanned.next().is_none() && !body.is_empty() => out.push(body),
+            None => {}
         }
     }
     out
@@ -62,13 +74,18 @@ fn link_destinations(text: &str) -> Vec<&str> {
 /// can still satisfy a link), `escape` when it leaves the repository.
 pub(crate) fn link_target_digest(ctx: &SharedCtx<'_, Frob>, path: &str, text: &str) -> String {
     let base_dir = Path::new(path).parent().unwrap_or_else(|| Path::new(""));
-    let mut parts: Vec<String> = Vec::new();
+    let mut targets: BTreeSet<&str> = BTreeSet::new();
     for dest in link_destinations(text) {
         let no_query = dest.split('?').next().unwrap_or(dest);
         let target = no_query.split('#').next().unwrap_or(no_query);
         if target.is_empty() || target.contains("://") || target.starts_with("mailto:") {
             continue;
         }
+        targets.insert(target);
+    }
+    // One state per distinct target: a file repeating a link does not repeat its filesystem probe.
+    let mut parts: Vec<String> = Vec::new();
+    for target in targets {
         let state = match normalize(base_dir, target) {
             None => "escape".to_owned(),
             Some(p) => {
@@ -86,8 +103,6 @@ pub(crate) fn link_target_digest(ctx: &SharedCtx<'_, Frob>, path: &str, text: &s
         };
         parts.push(format!("{target}={state}"));
     }
-    parts.sort();
-    parts.dedup();
     blake3::hash(parts.join("\n").as_bytes())
         .to_hex()
         .to_string()
@@ -159,4 +174,34 @@ impl FileCheck<Frob> for ObligationFileCheck {
 /// The checks every run carries before the caller's extras.
 pub(crate) fn builtin_checks() -> Vec<Arc<dyn FileCheck<Frob>>> {
     vec![Arc::new(ObligationFileCheck)]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:tests crates/frob-check/src/filecheck.rs::link_target_digest
+    #[test]
+    fn link_destinations_reads_each_destination_and_stops_at_its_end() {
+        let got = link_destinations("[a](x.md) [b](<y z.md>) [c](d.md \"t\") ]( ](");
+        assert_eq!(got, vec!["x.md", "y", "d.md"]);
+    }
+
+    // frob:tests crates/frob-check/src/filecheck.rs::link_target_digest
+    #[test]
+    fn a_destination_past_the_cap_is_skipped_and_the_rest_still_read() {
+        let long = "a".repeat(MAX_LINK_CHARS + 1);
+        let text = format!("[x]({long}) [y](ok.md)");
+        assert_eq!(link_destinations(&text), vec!["ok.md"]);
+        let unclosed = "](".repeat(10_000);
+        let all = link_destinations(&unclosed);
+        assert!(all.len() < 5_000, "{}", all.len());
+        assert!(all.iter().all(|d| d.len() <= MAX_LINK_CHARS));
+    }
+
+    // frob:tests crates/frob-check/src/filecheck.rs::link_target_digest
+    #[test]
+    fn a_trailing_unclosed_destination_within_the_cap_is_kept() {
+        assert_eq!(link_destinations("[x](tail.md"), vec!["tail.md"]);
+    }
 }

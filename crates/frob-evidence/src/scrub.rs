@@ -10,7 +10,7 @@
 
 use std::path::{Path, PathBuf};
 
-use frob_ledger::privacy::{find_home_root, find_worktree_dir};
+use frob_ledger::privacy::{replace_home_roots, replace_worktree_dirs};
 use gob_git::Repo;
 
 // frob:ticket 01M41PM9TCJ8MJQREJ733PZ67A
@@ -195,21 +195,12 @@ fn local_path(url: &str) -> Option<PathBuf> {
 // frob:ticket 01M41VT71KGG1AXT491SKCPWMA
 /// Collapse every absolute path (Unix or Windows style) ending at the directory `dir` to `dir` itself.
 fn rewrite_worktree_dirs(text: &str, dir: &str) -> String {
-    let mut out = text.to_owned();
-    while let Some(range) = find_worktree_dir(out.as_bytes(), dir) {
-        out.replace_range(range, dir);
-    }
-    out
+    replace_worktree_dirs(text, dir)
 }
 
 /// Replace every remaining `/home/<name>` style root by [`OTHER_HOME`], keeping the rest of the path.
 fn rewrite_foreign_homes(text: &str) -> String {
-    let mut out = text.to_owned();
-    // Rescan the whole text each time so a hit is judged with the byte before it.
-    while let Some(range) = find_home_root(out.as_bytes()) {
-        out.replace_range(range, OTHER_HOME);
-    }
-    out
+    replace_home_roots(text, OTHER_HOME)
 }
 
 /// The spellings of `root` worth matching: as given, canonical, with `/` separators and with doubled backslashes.

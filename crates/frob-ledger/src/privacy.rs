@@ -43,10 +43,15 @@ const CLEAN_SCAN_VERSION: &str = "v1";
 /// Unix form must start an absolute path (the byte before it does not continue a
 /// path), so `crates/root/` and `../home/x/` are not hits.
 pub fn find_home_path(bytes: &[u8]) -> Option<(usize, &'static str)> {
-    for (i, &b) in bytes.iter().enumerate() {
+    find_home_path_from(bytes, 0)
+}
+
+/// [`find_home_path`] over `bytes[from..]`, judging each hit by the bytes before it too; a hit never starts before `from`.
+fn find_home_path_from(bytes: &[u8], from: usize) -> Option<(usize, &'static str)> {
+    for (i, &b) in bytes.iter().enumerate().skip(from) {
         let hit = match b {
             b'/' if starts_path(bytes, i) => unix_hit(&bytes[i..]),
-            b':' if i > 0 && bytes[i - 1].is_ascii_alphabetic() => windows_hit(&bytes[i + 1..]),
+            b':' if i > from && bytes[i - 1].is_ascii_alphabetic() => windows_hit(&bytes[i + 1..]),
             _ => None,
         };
         if let Some(kind) = hit {
@@ -62,7 +67,12 @@ pub fn find_home_path(bytes: &[u8]) -> Option<(usize, &'static str)> {
 ///
 /// The same hits as [`find_home_path`]; a repair replaces exactly this range so the rest of the path survives.
 pub fn find_home_root(bytes: &[u8]) -> Option<std::ops::Range<usize>> {
-    let (start, kind) = find_home_path(bytes)?;
+    find_home_root_from(bytes, 0)
+}
+
+/// [`find_home_root`] over `bytes[from..]`.
+fn find_home_root_from(bytes: &[u8], from: usize) -> Option<std::ops::Range<usize>> {
+    let (start, kind) = find_home_path_from(bytes, from)?;
     if kind == "/root/" {
         return Some(start..start + ROOT_HOME.len());
     }
@@ -81,8 +91,17 @@ pub fn find_home_root(bytes: &[u8]) -> Option<std::ops::Range<usize>> {
 /// recognised by its component pattern, so it matches whichever host wrote it. `dir` must be followed by a
 /// separator or the end of a name; `app-wt-x` and `my-app-wt` are not hits.
 pub fn find_worktree_dir(bytes: &[u8], dir: &str) -> Option<std::ops::Range<usize>> {
+    find_worktree_dir_from(bytes, dir, 0)
+}
+
+/// [`find_worktree_dir`] over `bytes[floor..]`: no hit starts before `floor`, and a path run that
+/// reaches `floor` from a path byte before it (the tail of an earlier rewrite) is not a root.
+fn find_worktree_dir_from(bytes: &[u8], dir: &str, floor: usize) -> Option<std::ops::Range<usize>> {
     let d = dir.as_bytes();
-    let mut from = 0;
+    if d.is_empty() {
+        return None;
+    }
+    let mut from = floor;
     while let Some(rel) = find_sub(&bytes[from..], d) {
         let at = from + rel;
         from = at + 1;
@@ -92,7 +111,7 @@ pub fn find_worktree_dir(bytes: &[u8], dir: &str) -> Option<std::ops::Range<usiz
         }
         let mut start = at;
         // bounded: a hostile run of path bytes must not make every hit rescan the whole run
-        while start > 0 && at - start < MAX_PATH_SPAN && is_path_byte(bytes[start - 1]) {
+        while start > floor && at - start < MAX_PATH_SPAN && is_path_byte(bytes[start - 1]) {
             start -= 1;
         }
         if start > 0 && is_path_byte(bytes[start - 1]) {
@@ -103,6 +122,38 @@ pub fn find_worktree_dir(bytes: &[u8], dir: &str) -> Option<std::ops::Range<usiz
         }
     }
     None
+}
+
+/// `text` with every absolute home root (see [`find_home_root`]) replaced by `with`, in one pass.
+///
+/// What a repair gets from rescanning after each replacement, without the quadratic rescans of a
+/// transcript that holds many such paths.
+pub fn replace_home_roots(text: &str, with: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut out = String::with_capacity(text.len());
+    let mut pos = 0;
+    while let Some(range) = find_home_root_from(bytes, pos) {
+        out.push_str(&text[pos..range.start]);
+        out.push_str(with);
+        pos = range.end;
+    }
+    out.push_str(&text[pos..]);
+    out
+}
+
+/// `text` with every absolute path ending at the directory `dir` (see [`find_worktree_dir`])
+/// collapsed to `dir`, in one pass.
+pub fn replace_worktree_dirs(text: &str, dir: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut out = String::with_capacity(text.len());
+    let mut pos = 0;
+    while let Some(range) = find_worktree_dir_from(bytes, dir, pos) {
+        out.push_str(&text[pos..range.start]);
+        out.push_str(dir);
+        pos = range.end;
+    }
+    out.push_str(&text[pos..]);
+    out
 }
 
 fn find_sub(hay: &[u8], needle: &[u8]) -> Option<usize> {
@@ -330,5 +381,56 @@ impl Ledger {
         }
         tracing::info!(findings = out.len(), "ledger private-term scan finished");
         Ok(out)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A `/home/<name>` root spelled from parts so this file holds no literal home path.
+    fn home(name: &str) -> String {
+        format!("/{}/{name}", "home")
+    }
+
+    // frob:tests crates/frob-ledger/src/privacy.rs::replace_home_roots
+    #[test]
+    fn every_home_root_is_replaced_and_the_rest_of_each_path_kept() {
+        let text = format!("a {0}/x b {1}/y/z c {0}/", home("ann"), home("bob"));
+        assert_eq!(replace_home_roots(&text, "~o"), "a ~o/x b ~o/y/z c ~o/");
+    }
+
+    // frob:tests crates/frob-ledger/src/privacy.rs::replace_home_roots
+    #[test]
+    fn a_text_of_many_home_roots_is_replaced_in_one_pass() {
+        let one = format!("{}/p ", home("u"));
+        let text = one.repeat(5000);
+        let got = replace_home_roots(&text, "~o");
+        assert_eq!(got, "~o/p ".repeat(5000));
+        assert_eq!(
+            replace_home_roots(&got, "~o"),
+            got,
+            "a second pass is a no-op"
+        );
+    }
+
+    // frob:tests crates/frob-ledger/src/privacy.rs::replace_worktree_dirs
+    #[test]
+    fn worktree_paths_collapse_to_the_directory_name_each() {
+        let text = format!(
+            "{0}/p/app-wt/T1 and {0}/q/app-wt/T2/x and app-wt/T3",
+            home("a")
+        );
+        assert_eq!(
+            replace_worktree_dirs(&text, "app-wt"),
+            "app-wt/T1 and app-wt/T2/x and app-wt/T3"
+        );
+    }
+
+    // frob:tests crates/frob-ledger/src/privacy.rs::find_worktree_dir
+    #[test]
+    fn an_empty_directory_name_matches_nothing() {
+        assert_eq!(find_worktree_dir(b"/a/b", ""), None);
+        assert_eq!(replace_worktree_dirs("/a/b", ""), "/a/b");
     }
 }

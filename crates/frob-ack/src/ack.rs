@@ -1,6 +1,6 @@
 //! Recording acknowledgements in `frob.lock` and committing them.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 
 use gob_git::{CommitOptions, RelPath, Repo};
@@ -8,7 +8,7 @@ use gob_lock::{Current, CurrentSymbol, FacetSet, LockTarget, Plan, PlanOptions, 
 use gob_symbols::{SymbolRecord, Symref};
 
 use crate::error::AckError;
-use crate::inputs::{Inputs, PRODUCT, section_digest};
+use crate::inputs::{DocDirective, Inputs, PRODUCT, section_digest};
 
 /// What [`ack`] did.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -59,13 +59,27 @@ fn doc_bound(inputs: &Inputs) -> impl Iterator<Item = &SymbolRecord> {
         .filter_map(|d| inputs.graph.get(&d.symbol))
 }
 
+/// The `frob:doc` directives of `inputs` grouped by the symbol they bind, so one ack does not
+/// rescan every directive for every symbol it looks at.
+fn bindings_by_symbol(inputs: &Inputs) -> HashMap<&Symref, Vec<&DocDirective>> {
+    let mut by: HashMap<&Symref, Vec<&DocDirective>> = HashMap::new();
+    for d in &inputs.docs {
+        by.entry(&d.symbol).or_default().push(d);
+    }
+    by
+}
+
 /// The ack-relevant state of `rec` now: facets and bound doc section digests.
-fn current_of(inputs: &Inputs, rec: &SymbolRecord) -> CurrentSymbol {
+fn current_of(
+    inputs: &Inputs,
+    bindings: &HashMap<&Symref, Vec<&DocDirective>>,
+    rec: &SymbolRecord,
+) -> CurrentSymbol {
     let d = &rec.digests;
-    let targets = inputs
-        .docs
-        .iter()
-        .filter(|b| b.symbol == rec.symref)
+    let targets = bindings
+        .get(&rec.symref)
+        .into_iter()
+        .flatten()
         .filter_map(|b| {
             inputs.graph.get(&b.target).map(|t| LockTarget {
                 target: b.target.to_string(),
@@ -117,6 +131,7 @@ pub fn plan_ack(
     if all {
         selected.extend(doc_bound(&inputs));
     }
+    let bindings = bindings_by_symbol(&inputs);
     let mut current = Current::default();
     let lock_known = inputs
         .lock
@@ -127,7 +142,7 @@ pub fn plan_ack(
     for rec in selected.iter().copied().chain(lock_known) {
         current
             .symbols
-            .insert(rec.symref.to_string(), current_of(&inputs, rec));
+            .insert(rec.symref.to_string(), current_of(&inputs, &bindings, rec));
     }
     let keys: Vec<String> = selected
         .iter()
