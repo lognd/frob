@@ -214,4 +214,28 @@ mod tests {
         assert!(r.sites.is_empty());
         assert_eq!(r.unresolved, [Kind::LocalClockRead, Kind::NaiveAwareMix]);
     }
+
+    // frob:tests crates/grimble-lints/src/time.rs::scan
+    #[test]
+    fn a_long_chain_of_reassignments_is_followed_to_the_sink() {
+        let mut src =
+            String::from("from datetime import datetime\ndef f():\n    t0 = datetime.now()\n");
+        src.extend((1..20_000).map(|i| format!("    t{i} = t{}\n", i - 1)));
+        src.push_str("    save(t19999)\n");
+        let r = scan(Language::Python, &src).expect("parses");
+        assert_eq!(r.sites.len(), 1);
+        assert_eq!(r.sites[0].kind, Kind::LocalClockRead);
+        assert_eq!(r.sites[0].line, 3);
+    }
+
+    // frob:tests crates/grimble-lints/src/time.rs::scan
+    #[test]
+    fn many_displayed_reads_leave_only_the_stored_one() {
+        let mut src = String::from("from datetime import datetime\ndef f():\n");
+        src.extend((0..5_000).map(|i| format!("    t{i} = datetime.now()\n    print(t{i})\n")));
+        src.push_str("    kept = datetime.now()\n    save(kept)\n");
+        let r = scan(Language::Python, &src).expect("parses");
+        assert_eq!(r.sites.len(), 1);
+        assert_eq!(r.sites[0].line, 10_003);
+    }
 }

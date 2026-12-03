@@ -85,3 +85,66 @@ fn defaults_keep_the_off_rules_quiet() {
     .expect("parses");
     assert!(!fires(&bug, Rule::MagicValue));
 }
+
+// frob:tests crates/grimble-lints/src/neat/mod.rs::scan
+#[test]
+fn a_body_nested_past_the_parse_cap_is_refused_before_any_walk() {
+    let n = 20_000;
+    let src = format!(
+        "fn f(x: bool) {{ {}{} }}\n",
+        "if x { ".repeat(n),
+        "}".repeat(n)
+    );
+    let err = scan(Language::Rust, &src, &opts()).expect_err("too deep to parse");
+    assert!(err.to_string().contains("over the cap"), "{err}");
+}
+
+// frob:tests crates/grimble-lints/src/neat/mod.rs::scan
+#[test]
+fn the_first_unit_sharing_enough_parameters_is_the_named_twin() {
+    let src = "fn a(x: u8, y: u8, z: u8) {}\nfn b(x: u8, y: u8, z: u8) {}\nfn c(x: u8, y: u8, z: u8, w: u8) {}\n";
+    let r = run(src);
+    let msgs: Vec<&str> = r
+        .findings
+        .iter()
+        .filter(|f| f.rule == Rule::ParamObjectCandidate)
+        .map(|f| f.message.as_str())
+        .collect();
+    assert_eq!(msgs.len(), 3, "{msgs:?}");
+    assert!(
+        msgs[0].starts_with("`a` repeats 3+ parameters of `b`"),
+        "{msgs:?}"
+    );
+    assert!(
+        msgs[1].starts_with("`b` repeats 3+ parameters of `a`"),
+        "{msgs:?}"
+    );
+    assert!(
+        msgs[2].starts_with("`c` repeats 3+ parameters of `a`"),
+        "{msgs:?}"
+    );
+}
+
+// frob:tests crates/grimble-lints/src/neat/effects.rs::effects
+#[test]
+fn a_long_chain_of_local_calls_still_reaches_the_ambient_call() {
+    let n = 20_000;
+    let mut src = String::from("// frob:honest\nfn f0() { f1(); }\n");
+    src.extend((1..n).map(|i| format!("fn f{i}() {{ f{}(); }}\n", i + 1)));
+    src.extend([format!("fn f{n}() {{ let _ = std::env::var(\"X\"); }}\n")]);
+    let r = run(&src);
+    assert!(fires(&r, Rule::EffectCeilingExceeded), "{:?}", r.claims);
+}
+
+// frob:tests crates/grimble-lints/src/neat/shape.rs::param_object_candidates
+#[test]
+fn many_units_sharing_one_parameter_do_not_make_twins() {
+    let mut src = String::new();
+    src.extend((0..3_000).map(|i| format!("fn u{i}(shared: u8, own{i}: u8) {{}}\n")));
+    let r = run(&src);
+    assert!(
+        !fires(&r, Rule::ParamObjectCandidate),
+        "{} findings",
+        r.findings.len()
+    );
+}

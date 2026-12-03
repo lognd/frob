@@ -1,6 +1,6 @@
 //! Whether a datetime value escapes display: stored, compared, returned or sent.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 use tree_sitter::Node;
 
@@ -10,6 +10,16 @@ use super::vocab::{
 use crate::syntax::{Lang, children, idents, text};
 
 use super::Flow;
+
+/// Where the value of an expression ends up.
+enum Fate<'t> {
+    /// Stored, compared, returned or sent.
+    Escapes,
+    /// Only shown, converted or dropped.
+    Shown,
+    /// Bound to the names of a `let` or assignment: the node and its target field.
+    Bound(Node<'t>, &'static str),
+}
 
 /// What a method or field access does to the value it is called on.
 pub(super) enum Climb<'t> {
@@ -23,11 +33,31 @@ pub(super) enum Climb<'t> {
 
 impl<'t> Flow<'t, '_, '_> {
     /// True when the value of `node` is stored, compared, returned or sent rather than only shown.
+    ///
+    /// A value bound to a name is followed through every use of that name on a worklist (each
+    /// name once), so a long chain of reassignments cannot overflow the call stack.
     pub(super) fn escapes(&self, node: Node<'t>, seen: &mut BTreeSet<String>) -> bool {
+        let mut work = vec![node];
+        while let Some(start) = work.pop() {
+            match self.climb_value(start) {
+                Fate::Escapes => return true,
+                Fate::Shown => {}
+                Fate::Bound(bind, field) => {
+                    if self.bound_uses(bind, field, seen, &mut work) {
+                        return true;
+                    }
+                }
+            }
+        }
+        false
+    }
+
+    /// Follow the value of `node` up its expression until it is shown, escapes or is bound to a name.
+    fn climb_value(&self, node: Node<'t>) -> Fate<'t> {
         let mut cur = node;
         loop {
             let Some(p) = cur.parent() else {
-                return false;
+                return Fate::Shown;
             };
             match (self.lang, p.kind()) {
                 (
@@ -48,51 +78,51 @@ impl<'t> Flow<'t, '_, '_> {
                     if matches!(op, "+" | "-" | "*" | "/") {
                         cur = p;
                     } else {
-                        return true;
+                        return Fate::Escapes;
                     }
                 }
-                (_, "expression_statement") => return false,
+                (_, "expression_statement") => return Fate::Shown,
                 (Lang::Python, "attribute") | (Lang::Rust, "field_expression") => {
                     match self.climb_method(p) {
                         Climb::Call(next) => cur = next,
-                        Climb::Converted => return false,
+                        Climb::Converted => return Fate::Shown,
                         Climb::Field => cur = p,
                     }
                 }
                 (_, "argument_list" | "arguments") => {
                     let Some(call) = p.parent() else {
-                        return true;
+                        return Fate::Escapes;
                     };
                     match self.call_role(call) {
-                        Role::Display => return false,
+                        Role::Display => return Fate::Shown,
                         Role::Pass => cur = call,
-                        Role::Sink => return true,
+                        Role::Sink => return Fate::Escapes,
                     }
                 }
                 (Lang::Rust, "token_tree") => {
                     let Some(mac) = p.parent().filter(|m| m.kind() == "macro_invocation") else {
-                        return true;
+                        return Fate::Escapes;
                     };
                     let name = mac
                         .child_by_field_name("macro")
                         .map_or("", |m| text(m, self.src));
                     let name = name.rsplit("::").next().unwrap_or(name);
                     if RUST_DISPLAY.contains(&name) {
-                        return false;
+                        return Fate::Shown;
                     }
                     if RUST_PASS.contains(&name) {
                         cur = mac;
                     } else {
-                        return true;
+                        return Fate::Escapes;
                     }
                 }
                 (Lang::Python, "assignment") if p.child_by_field_name("right") == Some(cur) => {
-                    return self.bound_escapes(p, "left", seen);
+                    return Fate::Bound(p, "left");
                 }
                 (Lang::Rust, "let_declaration") if p.child_by_field_name("value") == Some(cur) => {
-                    return self.bound_escapes(p, "pattern", seen);
+                    return Fate::Bound(p, "pattern");
                 }
-                _ => return true,
+                _ => return Fate::Escapes,
             }
         }
     }
@@ -143,12 +173,14 @@ impl<'t> Flow<'t, '_, '_> {
         }
     }
 
-    /// True when any use of the names bound by `bind.<field>` escapes display.
-    pub(super) fn bound_escapes(
+    /// Queue every use of the names bound by `bind.<field>` not seen yet; true when the target
+    /// is stored by definition (an attribute, subscript or field).
+    fn bound_uses(
         &self,
         bind: Node<'t>,
         field: &str,
         seen: &mut BTreeSet<String>,
+        work: &mut Vec<Node<'t>>,
     ) -> bool {
         let Some(target) = bind.child_by_field_name(field) else {
             return true;
@@ -157,32 +189,36 @@ impl<'t> Flow<'t, '_, '_> {
             target.kind(),
             "identifier" | "tuple_pattern" | "pattern_list" | "tuple"
         ) {
-            // An attribute, subscript or field target is stored by definition.
             return true;
         }
         let mut names = Vec::new();
         idents(target, self.src, &mut names);
-        let mut uses = Vec::new();
         for name in names {
-            if seen.insert(name.clone()) {
-                self.collect_uses(self.scope, &name, &mut uses);
+            if seen.insert(name.clone())
+                && let Some(uses) = self.use_index().get(&name)
+            {
+                work.extend(uses.iter().copied());
             }
         }
-        uses.into_iter().any(|u| self.escapes(u, seen))
+        false
     }
 
-    /// Every identifier named `name` under `node` that is a use, not a binding target.
-    pub(super) fn collect_uses(&self, node: Node<'t>, name: &str, out: &mut Vec<Node<'t>>) {
-        if node.kind() == "identifier"
-            && text(node, self.src) == name
-            && !Self::is_target(node)
-            && !Self::is_member_name(node)
-        {
-            out.push(node);
-        }
-        for c in children(node) {
-            self.collect_uses(c, name, out);
-        }
+    /// Every identifier under the scope that is a use, not a binding target, by name, in source order.
+    fn use_index(&self) -> &HashMap<String, Vec<Node<'t>>> {
+        self.uses.get_or_init(|| {
+            let mut index: HashMap<String, Vec<Node<'t>>> = HashMap::new();
+            let mut stack = vec![self.scope];
+            while let Some(n) = stack.pop() {
+                if n.kind() == "identifier" && !Self::is_target(n) && !Self::is_member_name(n) {
+                    index
+                        .entry(text(n, self.src).to_owned())
+                        .or_default()
+                        .push(n);
+                }
+                stack.extend(children(n).into_iter().rev());
+            }
+            index
+        })
     }
 
     /// True when `ident` names a path segment, attribute or keyword, not a variable.

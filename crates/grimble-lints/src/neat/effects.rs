@@ -2,7 +2,7 @@
 
 // frob:ticket 01M3Z7151078ZAM6AM1GFWC6QP
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 use gob_ir::Answer;
 
@@ -64,17 +64,48 @@ pub struct EffectSet {
     pub open: bool,
 }
 
+/// The units of a file by name; the first of a repeated name wins, as a linear lookup would.
+pub type UnitIndex<'a, 't> = HashMap<&'a str, &'a Unit<'t>>;
+
 /// The effects of `unit`: Exact when every callee resolved, else Bounds with an open `hi`.
+///
+/// The callee walk keeps a worklist rather than recursing, so a long chain of local calls cannot
+/// overflow the stack.
 pub fn effects(
     unit: &Unit<'_>,
-    all: &[Unit<'_>],
+    all: &UnitIndex<'_, '_>,
     src: &str,
     options: &Options,
 ) -> Answer<EffectSet> {
     let mut atoms = BTreeSet::new();
     let mut open = false;
     let mut seen = BTreeSet::new();
-    collect(unit, all, src, options, &mut seen, &mut atoms, &mut open);
+    let mut work = vec![unit];
+    while let Some(u) = work.pop() {
+        if !seen.insert(u.name.clone()) {
+            continue;
+        }
+        let Some(body) = u.node.child_by_field_name("body") else {
+            continue;
+        };
+        let mut stack = vec![body];
+        while let Some(n) = stack.pop() {
+            if n.kind() == "call_expression"
+                && let Some(f) = n.child_by_field_name("function")
+            {
+                match resolve(&src[f.byte_range()], f.kind(), all, options) {
+                    Resolved::Atom(a) => {
+                        atoms.insert(a);
+                    }
+                    Resolved::Local(local) => work.push(local),
+                    Resolved::Skip => {}
+                    Resolved::Open => open = true,
+                }
+            }
+            let mut cur = n.walk();
+            stack.extend(n.children(&mut cur));
+        }
+    }
     if open {
         Answer::Bounds {
             lo: EffectSet {
@@ -88,73 +119,42 @@ pub fn effects(
     }
 }
 
-fn collect(
-    unit: &Unit<'_>,
-    all: &[Unit<'_>],
-    src: &str,
-    options: &Options,
-    seen: &mut BTreeSet<String>,
-    atoms: &mut BTreeSet<Atom>,
-    open: &mut bool,
-) {
-    if !seen.insert(unit.name.clone()) {
-        return;
-    }
-    let Some(body) = unit.node.child_by_field_name("body") else {
-        return;
-    };
-    let mut stack = vec![body];
-    while let Some(n) = stack.pop() {
-        if n.kind() == "call_expression"
-            && let Some(f) = n.child_by_field_name("function")
-        {
-            resolve(
-                &src[f.byte_range()],
-                f.kind(),
-                all,
-                src,
-                options,
-                seen,
-                atoms,
-                open,
-            );
-        }
-        let mut cur = n.walk();
-        stack.extend(n.children(&mut cur));
-    }
+/// What a call resolves to.
+enum Resolved<'a, 't> {
+    /// A vocabulary atom.
+    Atom(Atom),
+    /// A function of the same file to walk next.
+    Local(&'a Unit<'t>),
+    /// A constructor: no effect.
+    Skip,
+    /// Unknown callee: the answer is only an upper bound.
+    Open,
 }
 
-#[allow(clippy::too_many_arguments)] // one recursion state, split would only rename it
-fn resolve(
+fn resolve<'a, 't>(
     callee: &str,
     kind: &str,
-    all: &[Unit<'_>],
-    src: &str,
+    all: &UnitIndex<'a, 't>,
     options: &Options,
-    seen: &mut BTreeSet<String>,
-    atoms: &mut BTreeSet<Atom>,
-    open: &mut bool,
-) {
+) -> Resolved<'a, 't> {
     let path: String = callee.split_whitespace().collect();
     if let Some((_, atom)) = options
         .vocabulary
         .iter()
         .find(|(key, _)| matches(key, &path))
     {
-        atoms.insert(*atom);
-        return;
+        return Resolved::Atom(*atom);
     }
     let last = path.rsplit("::").next().unwrap_or(&path);
     if last.chars().next().is_some_and(char::is_uppercase) {
-        return; // a tuple struct or variant constructor
+        return Resolved::Skip; // a tuple struct or variant constructor
     }
     if kind == "identifier"
-        && let Some(local) = all.iter().find(|u| u.name == path)
+        && let Some(local) = all.get(path.as_str())
     {
-        collect(local, all, src, options, seen, atoms, open);
-        return;
+        return Resolved::Local(local);
     }
-    *open = true;
+    Resolved::Open
 }
 
 /// The ambient calls the unit's own body makes (not its callees'), as call node and atom.

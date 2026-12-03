@@ -98,6 +98,7 @@ pub(super) fn scan_time<'t>(
             scope,
             aliases: &aliases,
             classes: BTreeMap::new(),
+            uses: std::cell::OnceCell::new(),
             out: Vec::new(),
         };
         f.visit_time(scope);
@@ -172,6 +173,7 @@ struct Flow<'t, 's, 'a> {
     scope: Node<'t>,
     aliases: &'a BTreeMap<String, String>,
     classes: BTreeMap<String, Class>,
+    uses: std::cell::OnceCell<std::collections::HashMap<String, Vec<Node<'t>>>>,
     out: Vec<Raw<'t>>,
 }
 

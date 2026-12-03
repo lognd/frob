@@ -249,10 +249,15 @@ fn scan_tree(
         }
     }
     let globals = shape::mutable_globals(tree.root(), text);
+    let mut by_name: std::collections::HashMap<&str, &unit::Unit<'_>> =
+        std::collections::HashMap::new();
+    for u in &units {
+        by_name.entry(u.name.as_str()).or_insert(u);
+    }
     let mut report = Report::default();
     for u in &units {
         if let Some(ceiling) = u.ceiling() {
-            let answer = effects::effects(u, &units, text, options);
+            let answer = effects::effects(u, &by_name, text, options);
             let verdict = effects::verdict(&answer, &ceiling);
             tracing::debug!(unit = %u.name, ?verdict, "neat010 claim checked");
             report.claims.push(ClaimResult {
@@ -296,12 +301,12 @@ fn scan_tree(
         }
     }
     if options.param_object_params > 0 {
+        let by_node: std::collections::HashMap<usize, &unit::Unit<'_>> =
+            units.iter().map(|u| (u.node.id(), u)).collect();
         for raw in shape::param_object_candidates(&units, text, options.param_object_params) {
-            let owner = units
-                .iter()
-                .find(|u| u.node == raw.node)
-                .expect("raw points at a unit");
-            report.findings.push(finding(tree, owner, raw));
+            if let Some(owner) = by_node.get(&raw.node.id()) {
+                report.findings.push(finding(tree, owner, raw));
+            }
         }
     }
     report.findings.sort_by_key(|f| (f.range.start(), f.rule));

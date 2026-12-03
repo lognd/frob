@@ -3,7 +3,7 @@
 
 // frob:ticket 01M59QKE60PDB1GDWTDEBAQ4JG
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 use tree_sitter::Node;
 
@@ -80,38 +80,36 @@ fn param_pairs(unit: &Unit<'_>, src: &str) -> BTreeSet<(String, String)> {
         .collect()
 }
 
-/// Deepest branch nesting under `n` and the node that reaches it.
+/// Deepest branch nesting under `n` and the node that reaches it; the walk keeps its own stack,
+/// so a deeply nested body cannot overflow the call stack.
 fn deepest(n: Node<'_>, depth: usize) -> (usize, Node<'_>) {
-    let here = if BRANCHES.contains(&n.kind()) && !is_else_if(n) {
-        depth + 1
-    } else {
-        depth
-    };
-    let mut best = (here, n);
-    let mut cur = n.walk();
-    for c in n.children(&mut cur) {
-        let found = deepest(c, here);
-        if found.0 > best.0 {
-            best = found;
+    let mut best = (depth, n);
+    let mut stack = vec![(n, depth)];
+    while let Some((node, d)) = stack.pop() {
+        let here = if BRANCHES.contains(&node.kind()) && !is_else_if(node) {
+            d + 1
+        } else {
+            d
+        };
+        if here > best.0 {
+            best = (here, node);
         }
+        let mut cur = node.walk();
+        let kids: Vec<Node<'_>> = node.children(&mut cur).collect();
+        stack.extend(kids.into_iter().rev().map(|c| (c, here)));
     }
     best
 }
 
-/// Sonar-style cognitive complexity of `n` at nesting `level`.
-fn cognitive(n: Node<'_>, src: &str, level: usize) -> usize {
-    let mut total = 0;
-    let mut next = level;
+/// The cognitive cost one node adds at nesting `level`, and the level its children sit at.
+fn cognitive_step(n: Node<'_>, src: &str, level: usize) -> (usize, usize) {
     match n.kind() {
-        k if BRANCHES.contains(&k) => {
-            total += if is_else_if(n) { 1 } else { 1 + level };
-            next = level + 1;
-        }
+        k if BRANCHES.contains(&k) => (if is_else_if(n) { 1 } else { 1 + level }, level + 1),
         "else_clause"
             if n.named_child(0)
                 .is_some_and(|c| c.kind() != "if_expression") =>
         {
-            total += 1;
+            (1, level)
         }
         "binary_expression" => {
             let op = n
@@ -124,23 +122,45 @@ fn cognitive(n: Node<'_>, src: &str, level: usize) -> usize {
                             .map(|o| &src[o.byte_range()])
                             == op
                 });
-                total += usize::from(!same_parent);
+                (usize::from(!same_parent), level)
+            } else {
+                (0, level)
             }
         }
-        _ => {}
+        _ => (0, level),
     }
-    let mut cur = n.walk();
-    for c in n.children(&mut cur) {
-        total += cognitive(c, src, next);
+}
+
+/// Sonar-style cognitive complexity of `n` at nesting `level` (an explicit stack, no recursion).
+fn cognitive(n: Node<'_>, src: &str, level: usize) -> usize {
+    let mut total = 0;
+    let mut stack = vec![(n, level)];
+    while let Some((node, lvl)) = stack.pop() {
+        let (add, next) = cognitive_step(node, src, lvl);
+        total += add;
+        let mut cur = node.walk();
+        stack.extend(node.children(&mut cur).map(|c| (c, next)));
     }
     total
+}
+
+fn is_statement(n: Node<'_>) -> bool {
+    matches!(n.kind(), "expression_statement" | "let_declaration")
 }
 
 fn statements(body: Node<'_>) -> usize {
     descendants(body)
         .into_iter()
-        .filter(|n| matches!(n.kind(), "expression_statement" | "let_declaration"))
+        .filter(|n| is_statement(*n))
         .count()
+}
+
+/// Statements inside `body`, counted from the sorted start offsets of every statement of the
+/// enclosing unit, so nested loops do not each rewalk their subtree.
+fn statements_within(starts: &[usize], body: Node<'_>) -> usize {
+    let lo = starts.partition_point(|s| *s < body.start_byte());
+    let hi = starts.partition_point(|s| *s < body.end_byte());
+    hi - lo
 }
 
 fn section_comment(text: &str) -> bool {
@@ -329,11 +349,18 @@ fn body_findings<'t>(
         return;
     }
     let all = descendants(body);
+    let statement_starts: Vec<usize> = all
+        .iter()
+        .filter(|n| is_statement(**n))
+        .map(Node::start_byte)
+        .collect();
     let mut sections = Vec::new();
     for n in &all {
         match n.kind() {
             k if LOOPS.contains(&k) && options.raw_loop_statements > 0 => {
-                let size = n.child_by_field_name("body").map_or(0, statements);
+                let size = n
+                    .child_by_field_name("body")
+                    .map_or(0, |b| statements_within(&statement_starts, b));
                 if size > options.raw_loop_statements {
                     out.push(Raw {
                         rule: Rule::RawLoop,
@@ -384,15 +411,33 @@ fn body_findings<'t>(
 }
 
 /// `NEAT008`: units that repeat the same `min` or more `(name, type)` parameters.
+///
+/// Candidates come from an index of unit numbers per parameter pair: a twin of a unit with `k`
+/// pairs shares at least one of any `k - min + 1` of them, so only the rarest of those lists are
+/// walked and each candidate is then checked by its true intersection.
 pub fn param_object_candidates<'t>(units: &[Unit<'t>], src: &str, min: usize) -> Vec<Raw<'t>> {
     let pairs: Vec<_> = units.iter().map(|u| param_pairs(u, src)).collect();
+    let mut index: HashMap<&(String, String), Vec<usize>> = HashMap::new();
+    for (i, set) in pairs.iter().enumerate() {
+        for p in set {
+            index.entry(p).or_default().push(i);
+        }
+    }
     let mut out = Vec::new();
     for (i, u) in units.iter().enumerate() {
-        let twin = pairs
-            .iter()
-            .enumerate()
-            .find(|(j, p)| *j != i && min > 0 && p.intersection(&pairs[i]).count() >= min);
-        if let Some((j, _)) = twin {
+        if min == 0 || pairs[i].len() < min {
+            continue;
+        }
+        let mut lists: Vec<&Vec<usize>> = pairs[i].iter().filter_map(|p| index.get(p)).collect();
+        lists.sort_by_key(|l| l.len());
+        lists.truncate(pairs[i].len() - min + 1);
+        let twin = lists
+            .into_iter()
+            .flatten()
+            .copied()
+            .filter(|j| *j != i && pairs[*j].intersection(&pairs[i]).count() >= min)
+            .min();
+        if let Some(j) = twin {
             out.push(Raw {
                 rule: Rule::ParamObjectCandidate,
                 node: u.node,
