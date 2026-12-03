@@ -3503,14 +3503,13 @@ acked_at = "2026-11-06T23:40:08.806263252Z"
 [[symbol]]
 identity = "crates/frob-pm/src/rules/mod.rs::bind"
 symref = "crates/frob-pm/src/rules/mod.rs::bind"
-sig = "0e5e48ea82c4f2f62fc4275d245557656e61393e7a749186cd5c461342ee43d0"
-body = "7a8d28b5e5e751c90b364a8f316a13ea1e91f0b0d2159edfaeafd37796aec4a8"
+sig = "d7f2d74eb7210f3f3fe2e48fcc520329dd7e66f44cd633268bd606b8bb7101ac"
+body = "4c5cac9067f5aaf381f7a7fa7dd4c6161b6a47e46ee61c5c099a18b9711f6d38"
 doc = "5009ce70476fde9e8ed235a33ed671fa3f52f1ac4b9320dc0f5e133f4c8af22b"
 attr = "4c7cff63e460ffe430cccf3dd5f8627a2f7b04e06ee9a36938ac5e883946c228"
-contract = "42ff907f5b85dcf827a8e3dc70e4b08921ddc822cd7ff90aaee139cf75a854b3"
+contract = "c4d1a06ad7d4e2077217d1ba6b92463dec99f43374b22d76ebf8df4969c32aa9"
 acked_by = "lognd <logan@logandapp.com>"
-acked_at = "2026-11-20T03:13:30.5910539Z"
-reason = "reviewed: generated bind() gained #[allow(clippy::too_many_lines)] only (~G76M9WS)"
+acked_at = "2026-12-03T04:06:24.1987285Z"
 
 [[symbol]]
 identity = "crates/frob-pm/tests/it/host.rs::bind_yields_one_relay_per_pm_rule"
