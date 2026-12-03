@@ -153,8 +153,20 @@ fn ci_installs_no_unpinned_cargo_tools_beyond_nextest() {
         .filter_map(|l| l.trim().strip_prefix("tool:").map(|v| v.trim().to_owned()))
         .collect();
     // One install per job that runs tests (rust, crunk, crunk-node).
+    // Every other tool must carry an exact `name@MAJOR.MINOR.PATCH` pin (the gob-dev `install:`
+    // data holds the same specs and its own test ties them to ci.yml).
+    let pinned = |item: &str| {
+        item == "nextest"
+            || item.split_once('@').is_some_and(|(name, ver)| {
+                !name.is_empty()
+                    && ver.split('.').count() == 3
+                    && ver
+                        .split('.')
+                        .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
+            })
+    };
     assert!(
-        !tools.is_empty() && tools.iter().all(|t| t == "nextest"),
+        !tools.is_empty() && tools.iter().all(|t| t.split(',').all(|i| pinned(i.trim()))),
         "{tools:?}"
     );
 }
