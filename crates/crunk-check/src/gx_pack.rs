@@ -263,10 +263,32 @@ fn hud_safe_area(game: &GameConfig, scenes: &SceneFacts) -> Vec<Verdict> {
     out
 }
 
+/// The factor that scales a scene extent of `viewport` pixels to `target` pixels; `None` when the
+/// scene extent is zero, negative or not finite, which would turn every coordinate into NaN.
+fn viewport_scale(target: u32, viewport: f32) -> Option<f32> {
+    (viewport.is_finite() && viewport > 0.0).then(|| px(target) / viewport)
+}
+
 /// The content nodes of `file` that leave the safe area of `profile`.
 fn outside_safe_area(file: &SceneFile, profile: &GameProfile) -> Vec<Verdict> {
-    let sx = px(profile.width) / file.solve.viewport_width;
-    let sy = px(profile.height) / file.solve.viewport_height;
+    let (Some(sx), Some(sy)) = (
+        viewport_scale(profile.width, file.solve.viewport_width),
+        viewport_scale(profile.height, file.solve.viewport_height),
+    ) else {
+        tracing::debug!(scene = %file.path, "GX015: viewport has no positive size");
+        return vec![Verdict::unresolved(
+            "GX015",
+            Anchor::Scene {
+                path: file.path.clone(),
+                offset: 0,
+            },
+            "degenerate-viewport",
+            format!(
+                "the scene viewport is {} by {}; GX015 cannot scale the HUD to profile `{}`",
+                file.solve.viewport_width, file.solve.viewport_height, profile.id
+            ),
+        )];
+    };
     let (w, h) = (px(profile.width), px(profile.height));
     let pct = safe_pct(profile) / 100.0;
     let (left, top, right, bottom) = (w * pct, h * pct, w * (1.0 - pct), h * (1.0 - pct));
@@ -606,4 +628,61 @@ pub fn group() -> RepoGroup<Crunk> {
 #[allow(clippy::cast_precision_loss)]
 fn px(value: u32) -> f32 {
     value as f32
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crunk_ingest::scene::{parse_scene, solve_scene};
+
+    const HUD: &str = r#"{"viewport":{"width":1920,"height":1080},"root":{"id":"root","kind":"box","style":{"width":1920,"height":1080},"children":[{"id":"pause","kind":"box","interactive":true,"style":{"width":200,"height":60}}]}}"#;
+
+    fn hud_file() -> SceneFile {
+        let scene = parse_scene(HUD).expect("scene parses");
+        let solve = solve_scene(&scene).expect("scene solves");
+        SceneFile {
+            path: "design/scenes/hud.scene.json".to_owned(),
+            text: HUD.to_owned(),
+            scene,
+            solve,
+        }
+    }
+
+    fn tv() -> GameProfile {
+        GameProfile {
+            id: "tv".to_owned(),
+            kind: "console".to_owned(),
+            width: 1920,
+            height: 1080,
+            safe_area_pct: None,
+            min_text_px: None,
+        }
+    }
+
+    // frob:tests crates/crunk-check/src/gx_pack.rs::outside_safe_area
+    #[test]
+    fn a_corner_button_fires_at_a_sound_viewport() {
+        let out = outside_safe_area(&hud_file(), &tv());
+        assert_eq!(out.len(), 1, "{out:?}");
+        assert_eq!(out[0].unresolved, None);
+    }
+
+    // frob:tests crates/crunk-check/src/gx_pack.rs::outside_safe_area
+    #[test]
+    fn a_zero_width_viewport_is_unresolved_not_nan_clean() {
+        let mut file = hud_file();
+        file.solve.viewport_width = 0.0;
+        let out = outside_safe_area(&file, &tv());
+        assert_eq!(out.len(), 1, "{out:?}");
+        assert_eq!(out[0].unresolved, Some("degenerate-viewport"));
+    }
+
+    // frob:tests crates/crunk-check/src/gx_pack.rs::viewport_scale
+    #[test]
+    fn only_a_positive_finite_viewport_has_a_scale() {
+        assert_eq!(viewport_scale(1920, 960.0), Some(2.0));
+        assert_eq!(viewport_scale(1920, 0.0), None);
+        assert_eq!(viewport_scale(1920, f32::NAN), None);
+        assert_eq!(viewport_scale(1920, -4.0), None);
+    }
 }

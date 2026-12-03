@@ -117,6 +117,16 @@ impl CrunkHost for CrunkInputs {
     }
 }
 
+/// The digest bytes of `value`: its JSON, or when it cannot serialize a marker plus its debug form,
+/// so a spec that fails to serialize still changes the digest when it changes and never collapses
+/// to an empty contribution that would keep a stale cached result alive.
+fn digest_bytes<T: serde::Serialize + std::fmt::Debug>(value: &T) -> Vec<u8> {
+    serde_json::to_vec(value).unwrap_or_else(|err| {
+        tracing::warn!(%err, "digest input does not serialize; digesting its debug form");
+        format!("unserializable:{value:?}").into_bytes()
+    })
+}
+
 /// The host the declared rules judge: crunk's inputs.
 fn host<'a>(_: &'a Crunk, snap: &'a Snapshot<Crunk>) -> &'a (dyn CrunkHost + 'static) {
     &snap.inputs
@@ -285,7 +295,7 @@ impl Product for Crunk {
     fn repo_digest(&self, snap: &Snapshot<Self>) -> Vec<u8> {
         let mut digest = format!("crunk/rules/11/ingest/{INGEST_VERSION}").into_bytes();
         if let Some(spec) = &snap.inputs.spec {
-            digest.extend(serde_json::to_vec(spec).unwrap_or_default());
+            digest.extend(digest_bytes(spec));
         }
         if let Some(facts) = &snap.inputs.tailwind {
             digest.extend(facts.fingerprint().into_bytes());
@@ -365,5 +375,33 @@ impl Product for Crunk {
             findings,
             suppressed,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[derive(Debug)]
+    struct Unserializable(u8);
+
+    impl serde::Serialize for Unserializable {
+        fn serialize<S: serde::Serializer>(&self, _: S) -> Result<S::Ok, S::Error> {
+            Err(serde::ser::Error::custom(format!("refused {}", self.0)))
+        }
+    }
+
+    // frob:tests crates/crunk-check/src/product.rs::digest_bytes
+    #[test]
+    fn a_value_that_cannot_serialize_still_contributes_its_content() {
+        let one = digest_bytes(&Unserializable(1));
+        assert!(!one.is_empty());
+        assert_ne!(one, digest_bytes(&Unserializable(2)));
+    }
+
+    // frob:tests crates/crunk-check/src/product.rs::digest_bytes
+    #[test]
+    fn a_serializable_value_digests_as_its_json() {
+        assert_eq!(digest_bytes(&[1, 2]), b"[1,2]".to_vec());
     }
 }
