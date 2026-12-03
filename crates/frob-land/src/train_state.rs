@@ -614,19 +614,35 @@ fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<Option<T>, L
         .map_err(|e| LandError::Config(format!("{}: {e}", Shown::of(path))))
 }
 
+/// The most `.json` files one train state directory contributes; the rest are ignored.
+const MAX_STATE_FILES: usize = 100_000;
+
 fn read_dir_json<T: serde::de::DeserializeOwned>(dir: &Path) -> Result<Vec<T>, LandError> {
+    read_dir_json_capped(dir, MAX_STATE_FILES)
+}
+
+fn read_dir_json_capped<T: serde::de::DeserializeOwned>(
+    dir: &Path,
+    max_files: usize,
+) -> Result<Vec<T>, LandError> {
     let read = match std::fs::read_dir(dir) {
         Ok(r) => r,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
         Err(e) => return Err(LandError::io(format!("listing {}", Shown::of(dir)), e)),
     };
     let mut out = Vec::new();
+    let mut seen = 0usize;
     for entry in read {
         let path = entry
             .map_err(|e| LandError::io(format!("listing {}", Shown::of(dir)), e))?
             .path();
         if path.extension().is_none_or(|x| x != "json") {
             continue;
+        }
+        seen += 1;
+        if seen > max_files {
+            tracing::warn!(dir = %Shown::of(dir), max_files, "train state directory holds too many files; the rest are ignored");
+            break;
         }
         match read_json::<T>(&path) {
             Ok(Some(v)) => out.push(v),
@@ -680,6 +696,20 @@ mod tests {
         store.save_run(&mut r).unwrap();
         assert_eq!(store.load_run().unwrap().unwrap(), r);
         assert_state_matches_schema(&store);
+    }
+
+    // frob:tests crates/frob-land/src/train_state.rs::read_dir_json_capped
+    #[test]
+    fn state_directory_listing_stops_at_the_file_cap() {
+        let dir = tempfile::tempdir().unwrap();
+        for i in 0..5 {
+            std::fs::write(dir.path().join(format!("{i}.json")), "1").unwrap();
+        }
+        std::fs::write(dir.path().join("skip.txt"), "1").unwrap();
+        let got: Vec<u32> = read_dir_json_capped(dir.path(), 3).unwrap();
+        assert_eq!(got.len(), 3);
+        let all: Vec<u32> = read_dir_json_capped(dir.path(), 10).unwrap();
+        assert_eq!(all.len(), 5);
     }
 
     /// Assert the stored state document only has schema keys and carries every required one.

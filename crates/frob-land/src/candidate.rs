@@ -132,9 +132,7 @@ pub fn partition_trains(
     let mut trains: Vec<Vec<CandidateMember>> = Vec::new();
     'next: for m in members {
         for train in &mut trains {
-            if !train.iter().try_fold(false, |acc, t| {
-                scopes_overlap(&t.scope, &m.scope).map(|o| acc || o)
-            })? {
+            if !overlaps_any(train, &m)? {
                 train.push(m);
                 continue 'next;
             }
@@ -143,6 +141,16 @@ pub fn partition_trains(
         trains.push(vec![m]);
     }
     Ok(trains)
+}
+
+/// True when `m` overlaps any member of `train`, stopping at the first that does.
+fn overlaps_any(train: &[CandidateMember], m: &CandidateMember) -> Result<bool, LandError> {
+    for t in train {
+        if scopes_overlap(&t.scope, &m.scope)? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// True when any glob of `a` may overlap any glob of `b` (the one scope-overlap test of the train).
