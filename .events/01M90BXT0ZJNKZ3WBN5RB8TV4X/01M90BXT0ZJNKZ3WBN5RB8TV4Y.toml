@@ -1,0 +1,8 @@
+kind = "create"
+title = "gob-pattern: a pattern rule mixed with combinators or an unbound constraint is accepted and silently half-applied"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-04T11:09:42Z"
+actor = "lognd"
+rev = 1
