@@ -11,6 +11,7 @@ mod gx_corpus;
 mod has_config;
 mod hullbreach_game_ui;
 mod opaque;
+mod research_clock;
 mod review;
 mod rule_coverage;
 mod scene_docs;

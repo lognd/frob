@@ -60,6 +60,9 @@ pub struct CrunkInputs {
     // frob:ticket 01M7HC8TXG8C5YBWXB8FP71BSA
     /// The authored `design/flows/*.flow.toml` files (cross-scene GX002/GX003's input).
     pub flows: Option<crunk_rules::flow_files::FlowFacts>,
+    // frob:ticket 01M912BCVEZBNHAVBT4J83C68P
+    /// Today as the run's clock reads it; `None` when no clock was given, which leaves the checks that compare a date (UX009, UX012) silent.
+    pub today: Option<gob_time::Day>,
     /// The repository `frob-baseline.toml`; tables of other products' rules never match a crunk finding.
     pub baseline: gob_rules::Baseline,
 }
@@ -154,11 +157,14 @@ fn waiver_exceptions(snap: &Snapshot<Crunk>) -> Vec<BoundException> {
 }
 
 /// The crunk product driving the shared check pipeline.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct Crunk {
     // frob:ticket 01M7AV37ZMX53C3NNTGFA8TB2V
     /// `--static`: never run the project's Tailwind, whatever `[tailwind] engine` says.
     pub static_tailwind: bool,
+    // frob:ticket 01M912BCVEZBNHAVBT4J83C68P
+    /// The clock the date-dependent checks read once per run; `None` gives them no date.
+    pub clock: Option<Arc<dyn gob_time::Clock>>,
 }
 
 impl Product for Crunk {
@@ -269,6 +275,7 @@ impl Product for Crunk {
                 components,
                 renders,
                 flows,
+                today: self.clock.as_ref().map(|clock| clock.today()),
                 baseline,
             },
             findings: Vec::new(),
@@ -289,6 +296,7 @@ impl Product for Crunk {
             crate::gx_pack::group(),
             crate::route_a11y::group(),
             crate::design_cycle::group(),
+            crate::research_pack::group(),
         ]
     }
 
@@ -343,6 +351,7 @@ impl Product for Crunk {
         }
         digest.extend(crate::route_a11y::fingerprint(snap));
         digest.extend(crate::design_cycle::fingerprint(snap));
+        digest.extend(crate::research_pack::fingerprint(snap));
         digest
     }
 

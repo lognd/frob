@@ -147,6 +147,8 @@ fn red_lints(root: &Path, file: &str) -> Result<Vec<String>, StatusError> {
         ticket_scope: None,
         static_tailwind: true,
         gate: gob_rules::Gate::resolve(None, None),
+        // frob:ticket 01M912BCVEZBNHAVBT4J83C68P
+        clock: None,
     };
     let run = crunk_check::run_to_tier(root, &opts, crunk_check::Tier::default())
         .map_err(|e| StatusError::Load(e.to_string()))?;

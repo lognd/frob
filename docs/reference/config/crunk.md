@@ -137,7 +137,7 @@ The `[packs]` table: which std packs are on (all opt-in, off by default).
 | Key | Type | Required | Default | Doc |
 |---|---|---|---|---|
 | `crunk_web` | `bool` | no | `false` | Run the crunk-web pack (A11Y, SEO, LAUNCH and WEBPERF rules in GRL). |
-| `design_cycle` | `bool` | no | `false` | Run the design-cycle pack (UX001 route has a screen, UX002 flow dead end, UX003 flow unreachable, UX004 flow motion, UX005 QA evidence, UX006 flow error path, UX007 flow branches). |
+| `design_cycle` | `bool` | no | `false` | Run the design-cycle pack (UX001 route has a screen, UX002 flow dead end, UX003 flow unreachable, UX004 flow motion, UX005 QA evidence, UX006 flow error path, UX007 flow branches, UX008 research evidence, UX009 research staleness, UX010 metric step events, UX011 experiment guardrails, UX012 experiment age). |
 
 ## `[palette]`
 

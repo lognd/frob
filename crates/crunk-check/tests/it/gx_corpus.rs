@@ -34,11 +34,20 @@ fn runner(case: &gob_mdtest::Case) -> Vec<gob_rules::Finding> {
     // frob:tests crates/crunk-check/src/design_cycle.rs::Ux007
     // frob:tests crates/crunk-check/src/design_cycle.rs::group
     // frob:tests crates/crunk-check/src/design_cycle.rs::fingerprint
+    // frob:ticket 01M912BCVEZBNHAVBT4J83C68P
+    // frob:tests crates/crunk-check/src/research_pack.rs::Ux008
+    // frob:tests crates/crunk-check/src/research_pack.rs::Ux009
+    // frob:tests crates/crunk-check/src/research_pack.rs::Ux010
+    // frob:tests crates/crunk-check/src/research_pack.rs::Ux011
+    // frob:tests crates/crunk-check/src/research_pack.rs::Ux012
+    // frob:tests crates/crunk-check/src/research_pack.rs::group
+    // frob:tests crates/crunk-check/src/research_pack.rs::fingerprint
     // frob:tests crates/crunk-check/src/route_a11y.rs::A11y104
     // frob:tests crates/crunk-check/src/route_a11y.rs::group
     // frob:tests crates/crunk-check/src/route_a11y.rs::fingerprint
     // frob:tests crates/crunk-check/src/route_a11y.rs::to_unresolved
     let dir = tempfile::tempdir().expect("tempdir");
+    let mut top = String::new();
     let mut config = crunk_spec::presets::preset("default")
         .expect("default preset")
         .to_string();
@@ -54,13 +63,15 @@ fn runner(case: &gob_mdtest::Case) -> Vec<gob_rules::Finding> {
     }
     for (name, text) in sources {
         if name == CONFIG {
+            let (head, rest) = split_top_level(text);
+            top.push_str(head);
             config.push('\n');
-            config.push_str(text);
+            config.push_str(rest);
         } else {
             write_source(dir.path(), name, text);
         }
     }
-    std::fs::write(dir.path().join(CONFIG), config).expect("write config");
+    std::fs::write(dir.path().join(CONFIG), format!("{top}{config}")).expect("write config");
     run(dir.path(), &CheckOptions::default())
         .expect("run")
         .report
@@ -68,6 +79,17 @@ fn runner(case: &gob_mdtest::Case) -> Vec<gob_rules::Finding> {
         .into_iter()
         .filter(|f| f.rule.as_str() == case.rule.as_str())
         .collect()
+}
+
+/// `text` split into its leading top-level keys (before the first table header) and the rest, so a
+/// case can set a top-level key such as `phase` ahead of the preset's tables.
+fn split_top_level(text: &str) -> (&str, &str) {
+    let at = if text.starts_with('[') {
+        Some(0)
+    } else {
+        text.find("\n[").map(|i| i + 1)
+    };
+    at.map_or((text, ""), |i| text.split_at(i))
 }
 
 /// Write one corpus source file under `root`, creating its parent directories.

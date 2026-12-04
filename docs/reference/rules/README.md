@@ -737,6 +737,11 @@
 | [UX005](UX005.md) | qa-evidence | error | manual | P+ | false | A QA artifact records a failure, a missing owner or evidence, or an uncovered screen. |
 | [UX006](UX006.md) | flow-no-error-path | error | manual | P+ | false | A flow state marked fallible has no edge into an error state. |
 | [UX007](UX007.md) | flow-missing-branch | error | manual | P+ | false | A flow decision state lacks an outgoing edge for one of its declared branches. |
+| [UX008](UX008.md) | research-evidence | error | manual | P+ | false | A persona or journey cites no research, or something that does not exist. |
+| [UX009](UX009.md) | research-stale | error | manual | P+ | false | A research note is older than the staleness window. |
+| [UX010](UX010.md) | metric-step-event | error | manual | P+ | false | A flow step has no analytics event, in a live project. |
+| [UX011](UX011.md) | experiment-guardrail | error | manual | P+ | false | An experiment has no guardrail metric, or one that does not exist, in a live project. |
+| [UX012](UX012.md) | experiment-stale | error | manual | P+ | false | An experiment has run past its maximum age, in a live project. |
 
 ## VET
 

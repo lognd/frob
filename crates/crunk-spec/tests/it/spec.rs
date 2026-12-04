@@ -1413,3 +1413,20 @@ fn configured_paths_may_not_leave_the_project() {
     ));
     assert!(detail(&e).contains("tokens_file"), "{}", detail(&e));
 }
+
+// frob:ticket 01M912BCVEZBNHAVBT4J83C68P
+// frob:tests crates/crunk-spec/src/load.rs::parse_spec
+#[test]
+fn a_declared_phase_is_an_accepted_top_level_key() {
+    let spec = ok(&format!("phase = \"live\"\n{}", full()));
+    assert_eq!(spec.project.css_root, "styles");
+}
+
+// frob:ticket 01M912BCVEZBNHAVBT4J83C68P
+// frob:tests crates/crunk-spec/src/load.rs::parse_spec
+#[test]
+fn an_unknown_phase_is_refused_with_the_four_values() {
+    let e = err(&format!("phase = \"gamma\"\n{}", full()));
+    assert_eq!(e.key(), Some("phase"));
+    assert!(detail(&e).contains("live"), "{}", detail(&e));
+}

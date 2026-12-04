@@ -372,7 +372,18 @@ over `crunk_rules::ux`, run by `crunk check` through `crunk_check::design_cycle`
 | UX | UX003 | every state of a flow is reachable from the flow's first state |
 | UX | UX004 | every `motion` on a flow edge is a duration token within `[tokens] max_duration_ms` with a reduced-motion twin, and every edge targets a declared state; Unresolved (`motion-tokens-missing`) when motion is used but no duration token exists |
 | UX | UX005 | QA artifacts under `design/qa/`: no failed walkthrough step, an owner on every major heuristic finding, evidence on every finding, heuristic coverage of every screen; an unparseable QA file is Unresolved (`qa-file-invalid`) |
+| UX | UX006 | every state a flow lists in `fallible` has an edge into an `error*` or `fail*` state |
+| UX | UX007 | every trigger a flow lists for a `[decisions]` state has an outgoing edge |
+| UX | UX008 | every persona and journey under `design/personas` and `design/journeys` cites research that exists under `design/research`, and a journey names a persona that exists; an unparseable file is Unresolved (`research-file-invalid`) |
+| UX | UX009 | no research note is more than 365 days old, judged against the date of the run's clock |
+| UX | UX010 | at `phase = "live"`, every step of a flow has a metric under `design/metrics` that names an analytics `event` for it; an unparseable file is Unresolved (`metric-file-invalid`) |
+| UX | UX011 | at `phase = "live"`, every experiment under `design/experiments` names a `guardrail` that is a declared metric |
+| UX | UX012 | at `phase = "live"`, no experiment has run past its `max_age_days`, judged against the date of the run's clock |
 
-The remaining checks in `crunk_rules::ux` (screen without route, depth, labels, error paths, branches,
-wire-fidelity brand tokens and research evidence) are not yet surfaced as rules: the first need author
-annotations the flow format does not carry yet and the last needs a clock.
+UX009 and UX012 compare a date, so `crunk check` reads the clock once per run (the system clock; a
+test or an embedding caller passes `CheckOptions::clock`) and a run with no clock leaves them silent.
+Not checked yet, because the design files do not carry the input: that a screen cites a persona or
+job, that a metric's `goal` is a declared goal and that an experiment variant is a declared
+component variant. The remaining checks in `crunk_rules::ux` (screen without route, depth, labels
+and wire-fidelity brand tokens) are not yet surfaced as rules: they need author annotations the
+flow and scene formats do not carry yet.

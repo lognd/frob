@@ -160,6 +160,8 @@ impl Product for CrunkProduct {
                 ticket_scope: opts.ticket_scope.clone(),
                 // frob:ticket 01M7AV37ZMX53C3NNTGFA8TB2V
                 static_tailwind: gate_args.as_ref().is_some_and(|a| a.static_tailwind),
+                // frob:ticket 01M912BCVEZBNHAVBT4J83C68P
+                clock: None,
                 // frob:ticket 01M4CXSM408E7A05DWKENDB7V4
                 gate: match gob_cli::parse::<GateArgs>(matches)
                     .ok()

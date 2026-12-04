@@ -1352,7 +1352,7 @@
         },
         "design_cycle": {
           "default": false,
-          "description": "Run the design-cycle pack (UX001 route has a screen, UX002 flow dead end, UX003 flow unreachable, UX004 flow motion, UX005 QA evidence, UX006 flow error path, UX007 flow branches).",
+          "description": "Run the design-cycle pack (UX001 route has a screen, UX002 flow dead end, UX003 flow unreachable, UX004 flow motion, UX005 QA evidence, UX006 flow error path, UX007 flow branches, UX008 research evidence, UX009 research staleness, UX010 metric step events, UX011 experiment guardrails, UX012 experiment age).",
           "type": "boolean"
         }
       },

@@ -18,6 +18,9 @@
 //!   into a state named `error*` or `fail*`.
 //! - UX007 `flow-missing-branch`: a `[decisions]` state with no outgoing edge for one of its
 //!   listed trigger branches.
+//!
+//! UX008 to UX012, the research and post-launch rules that read a date, are in
+//! [`crate::research_pack`].
 
 // frob:ticket 01M4CXSFVWX6H3PNV29ZTQ7YT9
 
@@ -143,7 +146,7 @@ pub struct Ux007;
 const TERMINAL_STATES: [&str; 6] = ["done", "end", "exit", "complete", "completed", "success"];
 
 /// True when the pack is switched on for this project.
-fn enabled(snap: &Snapshot<Crunk>) -> bool {
+pub(crate) fn enabled(snap: &Snapshot<Crunk>) -> bool {
     snap.inputs
         .spec
         .as_ref()
@@ -251,7 +254,7 @@ fn ia_findings(snap: &Snapshot<Crunk>, files: &mut FileInterner) -> Vec<Finding>
 }
 
 /// A zero-width span at the start of `path`.
-fn file_span(files: &mut FileInterner, path: &str) -> Span {
+pub(crate) fn file_span(files: &mut FileInterner, path: &str) -> Span {
     Span::new(
         files.intern(path),
         TextRange::at(TextSize::from(0), TextSize::from(0)),

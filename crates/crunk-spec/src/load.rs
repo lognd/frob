@@ -36,6 +36,9 @@ pub const OWN_TABLES: &[&str] = &[
     "rules",
 ];
 
+/// The one top-level key that is a value, not a table: the project phase (`crate::phase`).
+const PHASE_KEY: &str = "phase";
+
 // test_ok spec_required_sections
 // [project]
 // css_root = "styles"
@@ -318,9 +321,11 @@ pub fn parse_spec(text: &str, source: &Path, root: &Path) -> Result<DesignSpec, 
     spec
 }
 
-/// Names a top-level key may take: crunk's own tables and every table a linked crate registered.
+/// Names a top-level key may take: crunk's own tables, the `phase` key, and every table a linked
+/// crate registered.
 fn allowed_top_level() -> Vec<String> {
     let mut names: Vec<String> = OWN_TABLES.iter().map(|s| (*s).to_owned()).collect();
+    names.push(PHASE_KEY.to_owned());
     for table in gob_config::frob_tables() {
         let head = table.table.split('.').next().unwrap_or_default().to_owned();
         if !names.contains(&head) {
@@ -457,6 +462,9 @@ impl<'a> Ctx<'a> {
             if !self.doc.as_table().contains_key(name) {
                 return Err(self.invalid(None, format!("missing required section [{name}]")));
             }
+        }
+        if self.doc.as_table().contains_key(PHASE_KEY) {
+            crate::phase::read_phase(self.text, &self.source)?;
         }
         Ok(())
     }

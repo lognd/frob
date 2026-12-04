@@ -25,6 +25,7 @@ mod product;
 pub mod product_rules;
 pub mod render_ledger;
 pub mod report;
+pub mod research_pack;
 pub mod review;
 pub mod route_a11y;
 pub mod sibling;
@@ -63,6 +64,9 @@ pub struct CheckOptions {
     // frob:ticket 01M7AV37ZMX53C3NNTGFA8TB2V
     /// `--static`: never execute repository JavaScript (Tailwind stays unresolved).
     pub static_tailwind: bool,
+    // frob:ticket 01M912BCVEZBNHAVBT4J83C68P
+    /// The clock the date-dependent checks read; `None` reads the system clock once for the run.
+    pub clock: Option<std::sync::Arc<dyn gob_time::Clock>>,
 }
 
 /// Everything one run produced, enough to build the document and the verbs' views.
@@ -133,8 +137,14 @@ fn not_in_gate<'a>(
 /// As [`run`].
 pub fn run_to_tier(root: &Path, opts: &CheckOptions, tier: Tier) -> Result<CrunkRun, CheckError> {
     let started = Instant::now();
+    // frob:ticket 01M912BCVEZBNHAVBT4J83C68P
+    let clock = opts
+        .clock
+        .clone()
+        .unwrap_or_else(|| std::sync::Arc::new(gob_time::SystemClock::pin()));
     let crunk = Crunk {
         static_tailwind: opts.static_tailwind,
+        clock: Some(clock),
     };
     let (compute, source) = ComputeTable::load_for_product(root, PRODUCT)?;
     tracing::debug!(source, "crunk compute knobs resolved");
