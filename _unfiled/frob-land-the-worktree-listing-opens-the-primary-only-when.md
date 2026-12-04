@@ -1,0 +1,10 @@
++++
+id = "01M90WQS46RCAEW7ZMYCV608Z1"
+title = "frob-land: the worktree listing opens the primary only when the invoking handle cannot list"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-04T16:03:30Z"
+updated = "2026-12-04T16:03:30Z"
++++

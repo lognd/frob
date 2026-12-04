@@ -1,0 +1,8 @@
+kind = "create"
+title = "frob-land: the worktree listing opens the primary only when the invoking handle cannot list"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-04T16:03:30Z"
+actor = "lognd"
+rev = 1
