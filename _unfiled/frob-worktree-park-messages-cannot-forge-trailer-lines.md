@@ -4,7 +4,8 @@ title = "frob-worktree: park messages cannot forge trailer lines, commit_facts e
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T13:41:22Z"
-updated = "2026-12-04T13:41:22Z"
+updated = "2026-12-04T13:41:28Z"
 +++
