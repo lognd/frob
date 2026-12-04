@@ -1,0 +1,8 @@
+kind = "create"
+title = "frob-land: the e2e loop reports the land warnings when the ticket branch is not removed"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-04T15:19:26Z"
+actor = "lognd"
+rev = 1
