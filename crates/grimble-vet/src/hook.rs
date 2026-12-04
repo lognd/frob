@@ -111,14 +111,17 @@ fn parse_simple(cmd: &str, depth: usize) -> Vec<InstallRequest> {
 
 /// The text after the `-c` flag when `tokens` run a shell, else `None`.
 fn shell_script(tokens: &[&str]) -> Option<String> {
-    let program = tokens.first().map(|t| base_name(t))?;
-    if !SHELLS.contains(&program) {
-        return None;
-    }
-    let at = tokens
-        .iter()
-        .position(|t| t.starts_with('-') && !t.starts_with("--") && t.contains('c'))?;
+    let at = shell_c_flag(tokens)?;
     Some(tokens[at + 1..].join(" "))
+}
+
+/// The index of the `-c` flag when `tokens` run a shell, else `None`.
+fn shell_c_flag(tokens: &[&str]) -> Option<usize> {
+    let program = tokens.first().map(|t| base_name(t))?;
+    SHELLS.contains(&program).then_some(())?;
+    tokens
+        .iter()
+        .position(|t| t.starts_with('-') && !t.starts_with("--") && t.contains('c'))
 }
 
 /// The registry crates `tokens` install when they are `cargo add|install ..`.
