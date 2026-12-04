@@ -4,7 +4,8 @@ title = "round 36: capped config reads, tailwind state dir outside the repo, pro
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T00:16:20Z"
-updated = "2026-12-04T00:16:20Z"
+updated = "2026-12-04T00:16:26Z"
 +++
