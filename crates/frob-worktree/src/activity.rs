@@ -182,7 +182,10 @@ fn corrupt_path(path: &Path) -> std::path::PathBuf {
 // frob:ticket 01M9120FW6VJCD5M5JV1T6VRGP
 fn set_aside(path: &Path) {
     let aside = corrupt_path(path);
-    if let Err(e) = std::fs::rename(path, &aside) {
+    let moved = std::fs::read(path)
+        .and_then(|bytes| gob_fs::write_atomic(&aside, &bytes))
+        .and_then(|()| std::fs::remove_file(path));
+    if let Err(e) = moved {
         tracing::warn!(path = %gob_path::Shown::of(path), error = %e, "could not set the corrupt observations aside");
     }
 }
