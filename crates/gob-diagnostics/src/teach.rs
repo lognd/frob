@@ -147,12 +147,13 @@ impl SeenStore {
         match mode {
             TeachMode::Never => Disclosure::Hidden,
             TeachMode::Always => {
-                *self.seen.entry(rule.to_owned()).or_insert(0) += 1;
+                let n = self.seen.entry(rule.to_owned()).or_insert(0);
+                *n = n.saturating_add(1);
                 Disclosure::Full
             }
             TeachMode::First => {
                 let n = self.seen.entry(rule.to_owned()).or_insert(0);
-                *n += 1;
+                *n = n.saturating_add(1);
                 if *n == 1 {
                     tracing::debug!(rule, "first occurrence, full explain");
                     Disclosure::Full
@@ -223,5 +224,17 @@ mod tests {
         assert_eq!(s.disclose(TeachMode::First, "A"), Disclosure::Full);
         s.reset(None);
         assert_eq!(s.disclose(TeachMode::First, "B"), Disclosure::Full);
+    }
+
+    // frob:tests crates/gob-diagnostics/src/teach.rs::SeenStore.disclose
+    #[test]
+    fn a_maxed_seen_count_saturates_instead_of_overflowing() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("seen.toml");
+        std::fs::write(&path, "[seen]\nR = 4294967295\n").unwrap();
+        let mut s = SeenStore::load(&path).unwrap();
+        assert_eq!(s.disclose(TeachMode::First, "R"), Disclosure::OneLine);
+        assert_eq!(s.disclose(TeachMode::Always, "R"), Disclosure::Full);
+        assert_eq!(s.count("R"), u32::MAX);
     }
 }

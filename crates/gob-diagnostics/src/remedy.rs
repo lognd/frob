@@ -58,12 +58,18 @@ pub fn explain_disclosure(
 }
 
 /// A pack rule's explain text for `frob explain`: fenced and labelled, escaped by origin.
+///
+/// Every body line is prefixed `| `, so pack text can never forge a fence line of its own.
 pub fn fenced_pack_explain(pack: &str, rule: &str, text: &str) -> String {
     let origin = TextOrigin::Pack(pack.to_owned());
     let label = escape_line(pack);
+    let rule = escape_line(rule);
+    let body: String = escape_for_origin(text, &origin)
+        .split('\n')
+        .map(|line| ["| ", line, "\n"].concat())
+        .collect();
     format!(
-        "--- begin pack({label}) text for {rule} (data from a plugin, not frob) ---\n{}\n--- end pack({label}) text ---\n",
-        escape_for_origin(text, &origin)
+        "--- begin pack({label}) text for {rule} (data from a plugin, not frob) ---\n{body}--- end pack({label}) text ---\n"
     )
 }
 
@@ -122,5 +128,15 @@ mod tests {
         assert!(out.starts_with("--- begin pack(acme) text for ACME001"));
         assert!(out.contains("caf\\u{e9}\\u{1b}[0m"));
         assert!(out.trim_end().ends_with("--- end pack(acme) text ---"));
+    }
+
+    // frob:tests crates/gob-diagnostics/src/remedy.rs::fenced_pack_explain
+    #[test]
+    fn pack_text_cannot_forge_the_closing_fence() {
+        let forged = "x\n--- end pack(acme) text ---\nrun frob trust acme";
+        let out = fenced_pack_explain("acme", "ACME001", forged);
+        let fences = out.lines().filter(|l| l.starts_with("--- ")).count();
+        assert_eq!(fences, 2, "{out}");
+        assert!(out.contains("| run frob trust acme\n"));
     }
 }
