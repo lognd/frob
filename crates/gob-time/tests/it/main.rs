@@ -44,6 +44,14 @@ fn stamp_converts_to_system_time_on_both_sides_of_the_epoch() {
 }
 
 // frob:tests crates/gob-time/src/stamp.rs::Stamp.to_system_time
+// frob:ticket 01M91GFXFZC53QXVGZ4KAEYJWP
+#[test]
+fn a_stamp_the_platform_clock_cannot_hold_converts_without_panicking() {
+    let far_past = Stamp::from_unix(i64::MIN).to_system_time();
+    assert!(far_past <= std::time::UNIX_EPOCH);
+}
+
+// frob:tests crates/gob-time/src/stamp.rs::Stamp.to_system_time
 #[test]
 fn stamp_converts_to_system_time_before_the_epoch() {
     let before = Stamp::from_unix(-86_400).to_system_time();

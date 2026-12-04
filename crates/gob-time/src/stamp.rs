@@ -41,12 +41,19 @@ impl Stamp {
     }
 
     /// The same instant as a [`SystemTime`], for comparing with file times.
+    ///
+    /// A platform clock covers less than a stamp does (Windows starts in 1601), so an instant it
+    /// cannot hold saturates at the epoch instead of panicking.
+    // frob:ticket 01M91GFXFZC53QXVGZ4KAEYJWP
     pub fn to_system_time(self) -> SystemTime {
         let secs = self.unix();
-        match u64::try_from(secs) {
-            Ok(s) => SystemTime::UNIX_EPOCH + Duration::from_secs(s),
-            Err(_) => SystemTime::UNIX_EPOCH - Duration::from_secs(secs.unsigned_abs()),
-        }
+        let offset = Duration::from_secs(secs.unsigned_abs());
+        let moved = if secs >= 0 {
+            SystemTime::UNIX_EPOCH.checked_add(offset)
+        } else {
+            SystemTime::UNIX_EPOCH.checked_sub(offset)
+        };
+        moved.unwrap_or(SystemTime::UNIX_EPOCH)
     }
 
     /// The instant `secs` seconds later (earlier when negative), saturating at jiff's range.
