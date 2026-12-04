@@ -1,0 +1,8 @@
+kind = "create"
+title = "gob-path: a .git component spelled with ignorable Unicode (macOS HFS+) passes RelPath"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-04T21:49:13Z"
+actor = "lognd"
+rev = 1
