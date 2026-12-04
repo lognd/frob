@@ -4,7 +4,8 @@ title = "LOG001 misses output when a local shadows a macro, a method shares a bu
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T09:40:23Z"
-updated = "2026-12-04T09:40:23Z"
+updated = "2026-12-04T09:40:30Z"
 +++
