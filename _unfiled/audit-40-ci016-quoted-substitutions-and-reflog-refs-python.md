@@ -4,7 +4,8 @@ title = "Audit 40: CI016 quoted substitutions and reflog refs, python receiver t
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T01:30:15Z"
-updated = "2026-12-04T01:30:15Z"
+updated = "2026-12-04T01:30:21Z"
 +++
