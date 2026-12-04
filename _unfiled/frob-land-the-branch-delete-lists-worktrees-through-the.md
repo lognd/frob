@@ -4,7 +4,8 @@ title = "frob-land: the branch delete lists worktrees through the removed worktr
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T15:38:27Z"
-updated = "2026-12-04T15:38:27Z"
+updated = "2026-12-04T15:38:29Z"
 +++
