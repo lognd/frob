@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble-bind PLAN008 page reachability is linear and the LOG001 universal witness reads handle-flow bindings once per file"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-04T02:52:27Z"
+actor = "lognd"
+rev = 1
