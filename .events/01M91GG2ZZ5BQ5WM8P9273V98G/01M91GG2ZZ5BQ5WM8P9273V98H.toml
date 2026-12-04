@@ -1,0 +1,8 @@
+kind = "create"
+title = "crunk-scene selectors resolve candidates through a per-document tag, id and class index"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-04T21:48:50Z"
+actor = "lognd"
+rev = 1
