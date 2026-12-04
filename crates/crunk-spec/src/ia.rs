@@ -383,67 +383,48 @@ mod tests {
         assert_eq!(map.depths(), vec![0, 1]);
     }
 
-    // frob:tests crates/crunk-spec/src/ia.rs::parse_sitemap
-    #[test]
-    fn parent_checks_find_the_first_bad_page_on_a_long_chain() {
-        use std::fmt::Write as _;
-        let mut text = String::from(
-            "home = \"/p0\"
-",
-        );
-        for i in 0..20_000 {
-            let _ = write!(
-                text,
-                "[[pages]]
-route = \"/p{i}\"
-label = \"L\"
-"
-            );
+    /// A sitemap whose `/p{i}` pages each hang off the previous one, `n` pages long.
+    fn chain_text(n: usize) -> String {
+        let mut parts = vec!["home = \"/p0\"\n".to_owned()];
+        for i in 0..n {
+            parts.push(format!("[[pages]]\nroute = \"/p{i}\"\nlabel = \"L\"\n"));
             if i > 0 {
-                let _ = writeln!(text, "parent = \"/p{}\"", i - 1);
+                parts.push(format!("parent = \"/p{}\"\n", i - 1));
             }
         }
-        assert_eq!(
-            parse_sitemap(&text).expect("a chain is fine").pages.len(),
-            20_000
-        );
-        // A hanger off a cycle is fine until a cycle member is reached; ordering is by page.
-        let hang = "home = \"/\"
-[[pages]]
-route = \"/\"
-label = \"H\"
-parent = \"/x\"
-[[pages]]
-route = \"/x\"
-label = \"X\"
-parent = \"/y\"
-[[pages]]
-route = \"/y\"
-label = \"Y\"
-parent = \"/x\"
-";
+        parts.concat()
+    }
+
+    // frob:tests crates/crunk-spec/src/ia.rs::parse_sitemap
+    #[test]
+    fn a_long_parent_chain_parses() {
+        let map = parse_sitemap(&chain_text(20_000)).expect("a chain is fine");
+        assert_eq!(map.pages.len(), 20_000);
+    }
+
+    // frob:tests crates/crunk-spec/src/ia.rs::parse_sitemap
+    #[test]
+    fn a_page_hanging_off_a_cycle_reports_the_first_cycle_member() {
+        let hang = "home = \"/\"\n[[pages]]\nroute = \"/\"\nlabel = \"H\"\nparent = \"/x\"\n[[pages]]\nroute = \"/x\"\nlabel = \"X\"\nparent = \"/y\"\n[[pages]]\nroute = \"/y\"\nlabel = \"Y\"\nparent = \"/x\"\n";
         match parse_sitemap(hang).expect_err("cycle") {
             IaFileError::ParentCycle { index, route } => {
                 assert_eq!((index, route.as_str()), (1, "/x"));
             }
             other => panic!("wrong error {other:?}"),
         }
-        let selfloop = "home = \"/\"
-[[pages]]
-route = \"/\"
-label = \"H\"
-parent = \"/\"
-";
+    }
+
+    // frob:tests crates/crunk-spec/src/ia.rs::parse_sitemap
+    #[test]
+    fn a_page_that_is_its_own_parent_is_a_cycle() {
+        let selfloop = "home = \"/\"\n[[pages]]\nroute = \"/\"\nlabel = \"H\"\nparent = \"/\"\n";
         assert_eq!(code(selfloop), "E-IA-CYCLE");
-        let unknown = "home = \"/\"
-[[pages]]
-route = \"/\"
-label = \"H\"
-[[pages]]
-route = \"/a\"
-label = \"A\"
-parent = \"/nope\"
-";
+    }
+
+    // frob:tests crates/crunk-spec/src/ia.rs::parse_sitemap
+    #[test]
+    fn an_unknown_parent_is_refused() {
+        let unknown = "home = \"/\"\n[[pages]]\nroute = \"/\"\nlabel = \"H\"\n[[pages]]\nroute = \"/a\"\nlabel = \"A\"\nparent = \"/nope\"\n";
         assert_eq!(code(unknown), "E-IA-PARENT");
     }
 

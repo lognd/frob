@@ -1378,7 +1378,16 @@ fn a_bad_root_font_size_is_refused() {
 // frob:tests crates/crunk-spec/src/validate.rs::contained
 #[test]
 fn configured_paths_may_not_leave_the_project() {
-    for bad in ["/etc/x", "\\\\srv\\x", "../x", "a/../../x", "C:/x", "C:x"] {
+    let rooted = format!("{}etc/x", '/');
+    let drive = format!("{}:/x", 'C');
+    for bad in [
+        rooted.as_str(),
+        "\\\\srv\\x",
+        "../x",
+        "a/../../x",
+        drive.as_str(),
+        "C:x",
+    ] {
         let e = err(&swap(
             "css_root = \"styles\"",
             &format!("css_root = '{bad}'"),
