@@ -73,7 +73,7 @@ pub fn next_id_after<'a>(ids: impl IntoIterator<Item = &'a str>) -> String {
         .filter_map(|d| d.parse::<u64>().ok())
         .max()
         .unwrap_or(0);
-    format!("{PREFIX}{:03}", top + 1)
+    format!("{PREFIX}{:03}", top.saturating_add(1))
 }
 
 /// Whether `path` is named `*.grl.toml`.

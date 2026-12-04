@@ -7,7 +7,7 @@
 
 // frob:ticket 01M4PPRHCTN3TZ0TJF8NRQ4KHD
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 
 use gob_languages::{Language, ParseLimits, ParseResult, ParsedTree, parse};
@@ -103,6 +103,28 @@ fn rewrite(pattern: &str) -> String {
         let ch = pattern[i..].chars().next().unwrap_or(' ');
         out.push(ch);
         i += ch.len_utf8();
+    }
+    out
+}
+
+/// The names of the `$X` and `$$$X` metavariables a pattern writes.
+pub fn metavariables(pattern: &str) -> BTreeSet<String> {
+    let b = pattern.as_bytes();
+    let mut out = BTreeSet::new();
+    let mut i = 0;
+    while i < b.len() {
+        let dollars = if b[i] == b'$' {
+            b[i..].iter().take_while(|&&c| c == b'$').count()
+        } else {
+            0
+        };
+        let name = ident_len(&b[i + dollars..]);
+        if (dollars == 1 || dollars == 3) && name > 0 {
+            out.insert(pattern[i + dollars..i + dollars + name].to_owned());
+            i += dollars + name;
+        } else {
+            i += 1;
+        }
     }
     out
 }

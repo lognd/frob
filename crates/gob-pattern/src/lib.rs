@@ -65,6 +65,15 @@ pub enum PatternError {
     /// `constraints` was set on a rule table without a `pattern`.
     #[error("`constraints` needs the rule table to set `pattern`")]
     ConstraintsWithoutPattern,
+    /// A `constraints` key names a metavariable the pattern never binds, so the rule could never fire.
+    #[error("constraint on `${0}` which the pattern does not bind")]
+    UnboundConstraint(String),
+    /// A `pattern` shares its table with another matcher or sits inside a combinator, where
+    /// source matching would silently ignore the rest.
+    #[error(
+        "a `pattern` must be the only matcher of the top rule table (only `constraints` may join it)"
+    )]
+    PatternMisplaced,
 }
 
 /// A per-metavariable test on a grammar pattern: the captured node's kind and/or text.
@@ -163,10 +172,28 @@ impl RuleFile {
         file.rule.validate()?;
         if file.rule.pattern.is_some() {
             file.compile_pattern()?;
+            file.check_constraint_names()?;
         } else if file.fix.is_some() {
             return Err(PatternError::FixWithoutPattern);
         }
+        if file.rule.pattern_misplaced() {
+            return Err(PatternError::PatternMisplaced);
+        }
         Ok(file)
+    }
+
+    /// Every `constraints` key must be a metavariable the top pattern binds.
+    fn check_constraint_names(&self) -> Result<(), PatternError> {
+        let bound = self
+            .rule
+            .pattern
+            .as_deref()
+            .map(grammar::metavariables)
+            .unwrap_or_default();
+        match self.rule.constraints.keys().find(|k| !bound.contains(*k)) {
+            Some(name) => Err(PatternError::UnboundConstraint(name.clone())),
+            None => Ok(()),
+        }
     }
 
     /// Compile the top-level pattern for the rule's language, if there is one.
@@ -227,8 +254,8 @@ impl RuleFile {
 }
 
 impl Rule {
-    fn validate(&self) -> Result<(), PatternError> {
-        let nested = self.all.iter().chain(&self.any);
+    /// The rules nested directly under this table's combinators.
+    fn nested(&self) -> impl Iterator<Item = &Self> {
         let boxed = [
             &self.not,
             &self.inside,
@@ -237,7 +264,30 @@ impl Rule {
             &self.precedes,
         ]
         .into_iter()
-        .flatten();
+        .flatten()
+        .map(|r| &**r);
+        self.all.iter().chain(&self.any).chain(boxed)
+    }
+
+    /// Whether this table sets a matcher or combinator other than `pattern` and `constraints`.
+    fn sets_other_matchers(&self) -> bool {
+        self.kind.is_some()
+            || self.role.is_some()
+            || self.callee.is_some()
+            || self.regex.is_some()
+            || self.nested().next().is_some()
+    }
+
+    /// Whether a `pattern` is anywhere but alone in the top table; source matching would ignore
+    /// the other keys and a U-term walk never holds on a nested `pattern`.
+    fn pattern_misplaced(&self) -> bool {
+        (self.pattern.is_some() && self.sets_other_matchers())
+            || self
+                .nested()
+                .any(|r| r.pattern.is_some() || r.pattern_misplaced())
+    }
+
+    fn validate(&self) -> Result<(), PatternError> {
         if let Some(r) = &self.regex {
             compile_regex(r)?;
         }
@@ -254,10 +304,10 @@ impl Rule {
             || self.kind.is_some()
             || self.role.is_some()
             || self.callee.is_some();
-        if !leaf && nested.clone().next().is_none() && boxed.clone().next().is_none() {
+        if !leaf && self.nested().next().is_none() {
             return Err(PatternError::EmptyRule);
         }
-        for r in nested.chain(boxed.map(|r| &**r)) {
+        for r in self.nested() {
             r.validate()?;
         }
         Ok(())

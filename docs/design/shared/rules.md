@@ -350,9 +350,11 @@ output:
    (and `POL` ticket/doc predicates under `[[policy]]` in `frob.toml`),
    in the ast-grep shape. Milestone 2 or later (D36):
    a `pattern` with metavariables (`$X`, `$$$ARGS`) written in the
-   target language's own syntax, combinators `all`, `any`, `not`,
-   `inside`, `has`, `follows`, `precedes`, `regex`, `kind`, plus
-   constraints on metavariables and an optional `fix` template.
+   target language's own syntax, constraints on metavariables and an
+   optional `fix` template. A `pattern` is the only matcher of its rule table
+   (only `constraints` may join it; the combinators `all`, `any`, `not`,
+   `inside`, `has`, `follows`, `precedes`, `regex`, `kind` belong to level 2
+   and a rule file that mixes them with `pattern` is rejected at load).
    Example, Python only:
 
    ```toml
@@ -361,7 +363,7 @@ output:
    language = "python"
    severity = "error"      # TOML spells the Severity enum in lowercase
    message = "use the module logger, not print"
-   rule = { pattern = "print($$$ARGS)", not = { inside = { kind = "decorated_definition", has = { pattern = "@cli" } } } }
+   rule = { pattern = "print($$$ARGS)" }
    fix = "_log.info($$$ARGS)"
    ```
 

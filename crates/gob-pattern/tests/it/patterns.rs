@@ -165,3 +165,61 @@ fn next_id_after_pads_and_ignores_foreign_ids() {
     assert_eq!(next_id_after(["GPOL009", "POL500", "GPOLx"]), "GPOL010");
     assert_eq!(next_id_after(["GPOL999"]), "GPOL1000");
 }
+
+// frob:tests crates/gob-pattern/src/lib.rs::parse
+#[test]
+fn a_pattern_beside_a_combinator_is_rejected_not_silently_half_applied() {
+    let beside = RULE.replace(
+        "rule = { pattern = \"print($$$ARGS)\" }",
+        "rule = { pattern = \"print($$$ARGS)\", not = { kind = \"decorated_definition\" } }",
+    );
+    assert_eq!(
+        RuleFile::parse(&beside),
+        Err(PatternError::PatternMisplaced)
+    );
+}
+
+// frob:tests crates/gob-pattern/src/lib.rs::parse
+#[test]
+fn a_pattern_nested_in_a_combinator_is_rejected() {
+    let nested = RULE
+        .replace("language = \"python\"", "language = \"*\"")
+        .replace("fix = \"logger.info($$$ARGS)\"\n", "")
+        .replace(
+            "rule = { pattern = \"print($$$ARGS)\" }",
+            "rule = { kind = \"call\", has = { pattern = \"print($$$ARGS)\" } }",
+        );
+    assert_eq!(
+        RuleFile::parse(&nested),
+        Err(PatternError::PatternMisplaced)
+    );
+}
+
+// frob:tests crates/gob-pattern/src/lib.rs::parse
+#[test]
+fn a_constraint_on_a_name_the_pattern_never_binds_is_rejected() {
+    let typo = CONSTRAINED.replace("constraints = { A =", "constraints = { B =");
+    assert_eq!(
+        RuleFile::parse(&typo),
+        Err(PatternError::UnboundConstraint("B".to_owned()))
+    );
+}
+
+// frob:tests crates/gob-pattern/src/grammar.rs::metavariables
+#[test]
+fn metavariables_lists_single_and_multi_names_only() {
+    let names: Vec<_> = gob_pattern::grammar::metavariables("f($A, $$$REST, $$X, $lower, $$$)")
+        .into_iter()
+        .collect();
+    assert_eq!(names, ["A", "REST", "X"]);
+}
+
+// frob:tests crates/gob-pattern/src/authoring.rs::next_id_after
+#[test]
+fn next_id_after_the_largest_representable_id_does_not_overflow() {
+    use gob_pattern::authoring::next_id_after;
+    assert_eq!(
+        next_id_after(["GPOL18446744073709551615"]),
+        "GPOL18446744073709551615"
+    );
+}
