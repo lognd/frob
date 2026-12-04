@@ -14,7 +14,7 @@ use gob_walk::Glob;
 use grimble_lints::pass::{PathFile, PathFinding, PathReport};
 
 use super::catalogue::{Catalogue, Group};
-use super::engine::{FileCtx, FileScan, Project, State, SymPath, logging_roots};
+use super::engine::{FileCtx, FileScan, Project, State, SymPath, logging_roots, too_deep};
 use super::universal::{UCall, mode_unresolved_calls, output_calls};
 use super::{
     LOG001, LOG002, lang_bash, lang_c, lang_csharp, lang_java, lang_js, lang_python, lang_rust,
@@ -306,6 +306,21 @@ fn cross_check_modes(p: &Prepared<'_>, covered: &Covered, group: &Group, report:
     }
 }
 
+// frob:ticket 01M9124M6WX9MA4SGW3GNQHW1X
+/// The unresolved finding for a file whose syntax tree is deeper than the scanners walk.
+fn too_deep_finding(f: &PathFile<'_>) -> PathFinding {
+    PathFinding {
+        rule: LOG001,
+        severity: Severity::Unresolved,
+        file: f.path.to_owned(),
+        range: (0, f.text.len()),
+        message: "the syntax tree nests too deeply to scan (a very long member or operator chain),                   so its direct output cannot be resolved statically;                   Agents: split the chain into statements.                   Humans: waive with `frob:waive LOG001 <reason>`."
+            .to_owned(),
+        reason: Some(UnresolvedReason::Fidelity),
+        anchor: format!("{}:too-deep", f.path),
+    }
+}
+
 /// Run LOG001 and LOG002 over `files` with `opts`.
 #[allow(
     clippy::too_many_lines,
@@ -337,6 +352,10 @@ pub fn analyze(files: &[PathFile<'_>], opts: &LogOptions) -> PathReport {
             tracing::debug!(file = f.path, "log pass skipped an unparsable file");
             continue;
         };
+        if too_deep(tree.root()) {
+            report.findings.push(too_deep_finding(f));
+            continue;
+        }
         prepared.push(Prepared {
             file: f,
             tree,

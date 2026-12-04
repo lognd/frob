@@ -574,3 +574,76 @@ fn cpp_a_using_declaration_list_binds_every_name() {
         ["c.cpp-streams"]
     );
 }
+
+/// How many findings of `text` are the too-deep report.
+fn too_deep_count(path: &str, language: Language, text: &str) -> usize {
+    run(path, language, text)
+        .into_iter()
+        .filter(|(_, a)| a.ends_with(":too-deep"))
+        .count()
+}
+
+// frob:ticket 01M9124M6WX9MA4SGW3GNQHW1X
+// frob:tests crates/grimble-check/src/log/pass.rs::analyze
+// frob:tests crates/grimble-check/src/log/engine.rs::too_deep
+#[test]
+fn a_very_long_member_chain_is_unresolved_not_a_stack_overflow() {
+    let py = format!("a{}\n", ".b".repeat(5000));
+    let js = format!("a{};\n", ".b".repeat(5000));
+    assert_eq!(too_deep_count("a.py", Language::Python, &py), 1);
+    assert_eq!(too_deep_count("a.js", Language::JavaScript, &js), 1);
+}
+
+// frob:ticket 01M9124M6WX9MA4SGW3GNQHW1X
+// frob:tests crates/grimble-check/src/log/pass.rs::analyze
+#[test]
+fn a_member_chain_within_the_depth_bound_is_still_scanned() {
+    let py = format!("import sys\nsys{}.stdout.write('x')\n", ".b".repeat(50));
+    assert_eq!(too_deep_count("a.py", Language::Python, &py), 0);
+    let js = format!("console.log('x'){};\n", ".b".repeat(50));
+    assert_eq!(atoms("a.js", Language::JavaScript, &js).len(), 1);
+}
+
+// frob:ticket 01M9124MKDT2YVSMZ11NC8YGJ6
+// frob:tests crates/grimble-check/src/log/pass.rs::analyze
+#[test]
+fn a_rust_block_of_many_lets_is_scanned_and_each_handle_is_judged_on_its_own_uses() {
+    let lets = "    let v = 1;
+"
+    .repeat(300);
+    let mut body = format!(
+        "use std::io::{{Write, IsTerminal}};
+fn f() {{
+{lets}"
+    );
+    body.push_str("    let q = std::io::stdout();\n    let _t = q.is_terminal();\n");
+    body.push_str("    let w = std::io::stdout().lock();\n    writeln!(w, \"x\").ok();\n}\n");
+    let hits = atoms("a.rs", Language::Rust, &body);
+    assert_eq!(hits, ["rust.io-stdout"], "{hits:?}");
+}
+
+// frob:ticket 01M9124N08SQ64ZYKJS0SWB849
+// frob:tests crates/grimble-check/src/log/pass.rs::analyze
+#[test]
+fn exec_source_sees_the_caller_scope_and_leaves_no_binding_behind() {
+    let py = |t: &str| atoms("a.py", Language::Python, t);
+    assert_eq!(py("import sys\nexec(\"sys.stdout.write('x')\")\n").len(), 1);
+    assert!(py("exec(\"p = print\")\np('x')\n").is_empty());
+    assert_eq!(py("exec(\"p = print\")\nprint('x')\n").len(), 1);
+    let many = "import sys\n".to_owned() + &"exec(\"sys.stdout.write('x')\")\n".repeat(200);
+    assert_eq!(py(&many).len(), 200);
+}
+
+// frob:ticket 01M9124NCWDT0SQGXNZJHGCMF0
+// frob:tests crates/grimble-check/src/log/pass.rs::analyze
+#[test]
+fn bash_printf_dash_v_is_only_the_first_operand_and_redirect_words_follow_the_shell() {
+    assert!(sh("printf -vx '%s' hi\n").is_empty());
+    assert!(sh("command printf -v x '%s' hi\n").is_empty());
+    assert_eq!(sh("printf '%s\n' -v\n"), ["sh.printf"]);
+    assert_eq!(sh("printf -- -v\n"), ["sh.printf"]);
+    assert_eq!(sh("echo hi >&/dev/stderr\n"), ["sh.stderr-redirect"]);
+    assert_eq!(sh("echo hi >&2-\n"), ["sh.stderr-redirect"]);
+    assert!(sh("echo hi >&-\n").is_empty());
+    assert!(sh("echo hi >&out.txt\n").is_empty());
+}

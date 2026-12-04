@@ -12,6 +12,11 @@ use super::catalogue::{Args, Group};
 /// The longest re-export chain `Project::link` follows.
 const MAX_LINK_DEPTH: usize = 32;
 
+/// The deepest syntax tree a scanner walks: the scanners recurse over the tree, and a long member
+/// or operator chain with no brackets is as deep as it is long, so a deeper file is reported
+/// unresolved instead of overflowing the stack.
+pub const MAX_SCAN_DEPTH: usize = 256;
+
 /// A resolved symbol path as dotted segments (`["sys", "stdout"]`).
 pub type SymPath = Vec<String>;
 
@@ -177,6 +182,17 @@ pub struct State<'a> {
     pub inherited_open: bool,
     /// Python: how deep inside `exec`/`eval` constant source this scan is (0 for a real file).
     pub eval_depth: u8,
+    /// Rust: per block (by node id), the last use and last non-query use of each identifier.
+    pub block_uses: BTreeMap<usize, BTreeMap<String, UseSpan>>,
+}
+
+/// Where an identifier is used within one block, as byte offsets of its uses.
+#[derive(Debug, Clone, Copy)]
+pub struct UseSpan {
+    /// Start of the last use.
+    pub last_use: usize,
+    /// Start of the last use that is not a terminal query.
+    pub last_other: Option<usize>,
 }
 
 impl<'a> State<'a> {
@@ -198,6 +214,7 @@ impl<'a> State<'a> {
             with_scopes: Vec::new(),
             inherited_open: false,
             eval_depth: 0,
+            block_uses: BTreeMap::new(),
         }
     }
 
@@ -412,6 +429,29 @@ impl<'a> State<'a> {
             cleared: self.cleared,
             logging_seen: self.logging_seen,
             exports,
+        }
+    }
+}
+
+// frob:ticket 01M9124M6WX9MA4SGW3GNQHW1X
+/// True when the syntax tree under `root` is deeper than [`MAX_SCAN_DEPTH`]; an iterative walk.
+#[must_use]
+pub fn too_deep(root: Node<'_>) -> bool {
+    let mut cur = root.walk();
+    let mut depth = 0usize;
+    loop {
+        if cur.goto_first_child() {
+            depth += 1;
+            if depth > MAX_SCAN_DEPTH {
+                return true;
+            }
+            continue;
+        }
+        while !cur.goto_next_sibling() {
+            if !cur.goto_parent() {
+                return false;
+            }
+            depth -= 1;
         }
     }
 }

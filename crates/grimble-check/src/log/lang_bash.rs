@@ -59,6 +59,7 @@ pub fn scan(mut st: State<'_>, root: Node<'_>) -> FileScan {
     st.finish()
 }
 
+// frob:ticket 01M9124NCWDT0SQGXNZJHGCMF0
 /// Classify the text of one `file_redirect`.
 fn classify(text: &str) -> Redirect {
     let t = text.trim();
@@ -87,8 +88,19 @@ fn classify(text: &str) -> Redirect {
     if dest.contains('$') && to_fd1 && (dup || std_fd_dir) {
         return Redirect::Dynamic;
     }
+    // `>&word` with a non-numeric word is `&>word`; `>&2-` moves the descriptor; `>&-` closes it.
+    let moved = dest.strip_suffix('-').unwrap_or(dest);
+    if dup && moved.is_empty() {
+        // a closed stdout writes nowhere, like a file
+        return if to_fd1 {
+            Redirect::ToFile
+        } else {
+            Redirect::Other
+        };
+    }
+    let dup = dup && moved.bytes().all(|b| b.is_ascii_digit());
     if dup {
-        return match (fd, dest) {
+        return match (fd, moved) {
             ("2", "1") => Redirect::Merge,
             ("" | "1", "1") => Redirect::ToStdout,
             ("" | "1", "2") => Redirect::ToStderr,
@@ -133,6 +145,26 @@ fn resolve_name(raw: &str, args: &[&str]) -> (String, bool) {
         Some(t) => (t.to_owned(), true),
         None => (name.to_owned(), bypass),
     }
+}
+
+// frob:ticket 01M9124NCWDT0SQGXNZJHGCMF0
+/// The words after the command a simple command really runs: past `command` or `builtin`, they
+/// follow the resolved name (`command printf -v x`), otherwise they are every word after the name.
+fn command_operands<'a>(raw: &str, name: &str, words: &[&'a str]) -> Vec<&'a str> {
+    if unquote_word(raw) == name {
+        return words.to_vec();
+    }
+    let at = words.iter().position(|w| unquote_word(w) == name);
+    at.map_or_else(Vec::new, |i| words[i + 1..].to_vec())
+}
+
+// frob:ticket 01M9124NCWDT0SQGXNZJHGCMF0
+/// True when `printf`'s own option is `-v`, `-vNAME` as the first operand (it assigns to a
+/// variable); `-v` later is the format or an argument, which still prints.
+fn printf_to_variable(operands: &[&str]) -> bool {
+    operands
+        .first()
+        .is_some_and(|w| unquote_word(w).starts_with("-v"))
 }
 
 impl Walk {
@@ -261,6 +293,7 @@ impl Walk {
             .map(|c| st.txt(c))
             .collect();
         let (name, bypass) = resolve_name(raw_name, &arg_text);
+        let operands = command_operands(raw_name, &name, &arg_text);
         let exec = raw_name == "exec";
         let own: Vec<Node<'_>> = kids(n)
             .into_iter()
@@ -273,11 +306,6 @@ impl Walk {
                 .chars()
                 .all(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | '.' | ':'));
         if plain && !inner.captured {
-            let args: Vec<&str> = kids(n)
-                .into_iter()
-                .filter(|c| Some(c.id()) != name_node.map(|x| x.id()) && c.kind() == "word")
-                .map(|c| st.txt(c))
-                .collect();
             let path = vec![name.clone()];
             match st.lookup(&name).filter(|_| !bypass) {
                 Some(Binding::Opaque) => {
@@ -287,7 +315,7 @@ impl Walk {
                 }
                 _ if name == "logger" => st.note(&path),
                 _ if name == "printf" => {
-                    if !args.contains(&"-v") {
+                    if !printf_to_variable(&operands) {
                         st.hit_atom(n, PRINTF, &path);
                     }
                 }

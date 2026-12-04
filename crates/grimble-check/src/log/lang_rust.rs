@@ -2,10 +2,12 @@
 
 // frob:ticket 01M5XMR67K19SFAWNTDJKKJPTT
 
+use std::collections::BTreeMap;
+
 use tree_sitter::Node;
 
 use super::catalogue::{ArgInfo, Args};
-use super::engine::{Binding, FileScan, State, SymPath, all_kids, kids};
+use super::engine::{Binding, FileScan, State, SymPath, UseSpan, all_kids, kids};
 
 /// Scan one parsed Rust file.
 pub fn scan(mut st: State<'_>, root: Node<'_>) -> FileScan {
@@ -500,41 +502,53 @@ fn locked_std_handle(st: &mut State<'_>, v: Node<'_>) -> Option<&'static str> {
 }
 
 /// True when `name`, bound by `let_node`, has at least one use that is not a terminal query.
-fn written_through(st: &State<'_>, let_node: Node<'_>, name: &str) -> bool {
-    let mut uses = 0usize;
-    let mut all_queries = true;
-    let mut sib = let_node.next_named_sibling();
-    while let Some(s) = sib {
-        tally_uses(st, s, name, &mut uses, &mut all_queries);
-        sib = s.next_named_sibling();
-    }
-    uses > 0 && !all_queries
+fn written_through(st: &mut State<'_>, let_node: Node<'_>, name: &str) -> bool {
+    let (used, all_queries) = later_uses(st, let_node, name);
+    used && !all_queries
 }
 
 /// True when `name`, bound by `let_node`, is used afterwards and every use is a terminal query
 /// (`name.is_terminal()`, `name.lock()`, or an argument of `is_tty(&name)`), so its obtain writes nothing.
-fn only_queried(st: &State<'_>, let_node: Node<'_>, name: &str) -> bool {
-    let mut uses = 0usize;
-    let mut all_queries = true;
-    let mut sib = let_node.next_named_sibling();
-    while let Some(s) = sib {
-        tally_uses(st, s, name, &mut uses, &mut all_queries);
-        sib = s.next_named_sibling();
-    }
-    uses > 0 && all_queries
+fn only_queried(st: &mut State<'_>, let_node: Node<'_>, name: &str) -> bool {
+    let (used, all_queries) = later_uses(st, let_node, name);
+    used && all_queries
 }
 
-/// Count identifier uses of `name` under `n` and clear `all_queries` on any non-query use.
-fn tally_uses(st: &State<'_>, n: Node<'_>, name: &str, uses: &mut usize, all_queries: &mut bool) {
-    if n.kind() == "identifier" && st.txt(n) == name {
-        *uses += 1;
-        if !is_query_use(st, n) {
-            *all_queries = false;
-        }
+// frob:ticket 01M9124MKDT2YVSMZ11NC8YGJ6
+/// Whether `name` is used after `let_node` in its block, and whether every such use is a terminal
+/// query. The uses of every name in the block are indexed once, so a block of many `let`s costs
+/// one walk rather than one walk per `let`.
+fn later_uses(st: &mut State<'_>, let_node: Node<'_>, name: &str) -> (bool, bool) {
+    let Some(block) = let_node.parent() else {
+        return (false, true);
+    };
+    if !st.block_uses.contains_key(&block.id()) {
+        let mut index = BTreeMap::new();
+        index_uses(st, block, &mut index);
+        st.block_uses.insert(block.id(), index);
+    }
+    let after = let_node.end_byte();
+    let span = st.block_uses.get(&block.id()).and_then(|m| m.get(name));
+    let used = span.is_some_and(|u| u.last_use >= after);
+    let other = span.is_some_and(|u| u.last_other.is_some_and(|o| o >= after));
+    (used, !other)
+}
+
+/// Record the last use and last non-query use of every identifier under `n`.
+fn index_uses(st: &State<'_>, n: Node<'_>, index: &mut BTreeMap<String, UseSpan>) {
+    if n.kind() == "identifier" {
+        let at = n.start_byte();
+        let other = (!is_query_use(st, n)).then_some(at);
+        let span = index.entry(st.txt(n).to_owned()).or_insert(UseSpan {
+            last_use: at,
+            last_other: None,
+        });
+        span.last_use = span.last_use.max(at);
+        span.last_other = span.last_other.max(other);
         return;
     }
     for c in all_kids(n) {
-        tally_uses(st, c, name, uses, all_queries);
+        index_uses(st, c, index);
     }
 }
 

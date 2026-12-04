@@ -9,7 +9,7 @@ use gob_languages::{Language, ParseLimits, ParseResult, parse};
 use tree_sitter::Node;
 
 use super::catalogue::{ArgInfo, Args};
-use super::engine::{Binding, FileScan, Lit, State, SymPath, kids};
+use super::engine::{Binding, FileScan, Lit, State, SymPath, kids, too_deep};
 
 /// Roots whose `getattr(<root>, <non-literal>)` is reported as an unresolved dynamic form.
 const DYNAMIC_ROOTS: &[&str] = &["sys", "builtins", "os", "subprocess"];
@@ -498,6 +498,7 @@ fn eval_arg_source(st: &mut State<'_>, arg: Node<'_>) -> Option<String> {
     const_str(st, *kids(arg.child_by_field_name("arguments")?).first()?)
 }
 
+// frob:ticket 01M9124N08SQ64ZYKJS0SWB849
 /// Resolve `exec`/`eval` of constant source by scanning that source as Python in the current
 /// scope; hits land on the call, and a non-constant or unparsable source is reported unresolved.
 fn eval_source(st: &mut State<'_>, call: Node<'_>, args: Node<'_>) {
@@ -524,16 +525,35 @@ fn eval_source(st: &mut State<'_>, call: Node<'_>, args: Node<'_>) {
         st.unres(call, "exec or eval of constant source that does not parse");
         return;
     }
+    if too_deep(tree.root()) {
+        st.unres(
+            call,
+            "exec or eval of constant source that nests too deeply",
+        );
+        return;
+    }
     tracing::debug!(file = %st.ctx.path, depth = st.eval_depth, "following exec/eval constant source");
     let mut inner = State::new(st.group, st.ctx, &text);
-    if let Some(ns) = explicit_namespace(st, args) {
+    let kept = if let Some(ns) = explicit_namespace(st, args) {
         inner.frames = vec![ns];
+        None
     } else {
-        inner.frames.clone_from(&st.frames);
-        inner.globs.clone_from(&st.globs);
-    }
+        // Lend the caller scope instead of cloning it, so many exec calls do not each copy
+        // every binding; the source's own bindings land in an extra frame that is dropped.
+        let depth = (st.frames.len(), st.globs.len());
+        inner.frames = std::mem::take(&mut st.frames);
+        inner.push();
+        inner.globs = std::mem::take(&mut st.globs);
+        Some(depth)
+    };
     inner.eval_depth = st.eval_depth + 1;
     stmts(&mut inner, tree.root());
+    if let Some(depth) = kept {
+        st.frames = std::mem::take(&mut inner.frames);
+        st.frames.truncate(depth.0);
+        st.globs = std::mem::take(&mut inner.globs);
+        st.globs.truncate(depth.1);
+    }
     let scan = inner.finish_nested();
     st.logging_seen |= scan.logging_seen;
     for h in scan.hits {
