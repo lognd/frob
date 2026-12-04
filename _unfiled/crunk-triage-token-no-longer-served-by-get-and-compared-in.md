@@ -4,7 +4,8 @@ title = "crunk triage token no longer served by GET / and compared in constant t
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T21:48:44Z"
-updated = "2026-12-04T21:48:44Z"
+updated = "2026-12-04T21:48:57Z"
 +++
