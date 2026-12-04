@@ -15,9 +15,12 @@ pub struct Percentiles {
     pub p95: f64,
 }
 
-/// The `p` quantile (0..=1) of `sorted` ascending, `None` when empty.
+/// The `p` quantile (0..=1) of `sorted` ascending, `None` when empty or when `p` is NaN.
 pub fn quantile(sorted: &[f64], p: f64) -> Option<f64> {
     let last = sorted.len().checked_sub(1)?;
+    if p.is_nan() {
+        return None;
+    }
     #[allow(clippy::cast_precision_loss)]
     let pos = p.clamp(0.0, 1.0) * last as f64;
     // Truncation intended: floor of a non-negative position inside the slice.
@@ -26,6 +29,9 @@ pub fn quantile(sorted: &[f64], p: f64) -> Option<f64> {
     let hi = (lo + 1).min(last);
     #[allow(clippy::cast_precision_loss)]
     let frac = pos - lo as f64;
+    if frac <= 0.0 {
+        return Some(sorted[lo]);
+    }
     Some(sorted[lo] + (sorted[hi] - sorted[lo]) * frac)
 }
 
@@ -53,5 +59,17 @@ mod tests {
         assert!((p.p85 - 8.65).abs() < 1e-9);
         assert!((p.p95 - 9.55).abs() < 1e-9);
         assert!(percentiles(&[]).is_none());
+    }
+
+    #[test]
+    fn a_nan_rank_has_no_quantile() {
+        // frob:tests crates/frob-metrics/src/percentile.rs::quantile
+        assert_eq!(quantile(&[1.0, 2.0], f64::NAN), None);
+    }
+
+    #[test]
+    fn an_exact_rank_is_not_polluted_by_its_neighbour() {
+        // frob:tests crates/frob-metrics/src/percentile.rs::quantile
+        assert_eq!(quantile(&[1.0, f64::INFINITY], 0.0), Some(1.0));
     }
 }

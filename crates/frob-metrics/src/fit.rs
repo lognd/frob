@@ -75,19 +75,21 @@ const T975_EXACT: [f64; 30] = [
     2.052, 2.048, 2.045, 2.042,
 ];
 
+/// The tabulated 97.5% Student-t quantile for `dof` (rounded), or `None` beyond the table.
+fn t975_table(dof: f64) -> Option<f64> {
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let index = (dof.round() as usize).checked_sub(1)?;
+    T975_EXACT.get(index).copied()
+}
+
 /// The 97.5% Student-t quantile for `dof` degrees of freedom: the table up to 30, else the
 /// Cornish-Fisher expansion about the normal.
 fn t975(dof: f64) -> f64 {
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-    let exact = (dof.round() as usize)
-        .checked_sub(1)
-        .and_then(|i| T975_EXACT.get(i));
-    if let Some(&t) = exact {
-        return t;
-    }
-    let z = Z975;
-    let (z3, z5) = (z.powi(3), z.powi(5));
-    z + (z3 + z) / (4.0 * dof) + (5.0 * z5 + 16.0 * z3 + 3.0 * z) / (96.0 * dof * dof)
+    t975_table(dof).unwrap_or_else(|| {
+        let z = Z975;
+        let (z3, z5) = (z.powi(3), z.powi(5));
+        z + (z3 + z) / (4.0 * dof) + (5.0 * z5 + 16.0 * z3 + 3.0 * z) / (96.0 * dof * dof)
+    })
 }
 
 /// Fit `(points, cost)` samples on the log scale.

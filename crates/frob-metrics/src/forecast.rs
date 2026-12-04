@@ -9,6 +9,8 @@
 //! [`forecast_line`] is the single renderer `release status` and `ticket show` both print.
 // frob:ticket 01M48Q2AQXY69YKK3D2DC05ZWR
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -130,7 +132,7 @@ impl Rng {
 
 /// The finished, sized tickets inside the trailing history window as `(points, done_at)`.
 fn window_finished(facts: &[TicketFact], now: i64) -> Vec<(f64, i64)> {
-    let since = now - i64::try_from(HISTORY_WEEKS).unwrap_or(8) * 7 * DAY_SECS;
+    let since = now.saturating_sub(i64::try_from(HISTORY_WEEKS).unwrap_or(8) * 7 * DAY_SECS);
     facts
         .iter()
         .filter(|f| f.state == TicketState::Finished)
@@ -143,7 +145,7 @@ fn window_finished(facts: &[TicketFact], now: i64) -> Vec<(f64, i64)> {
 fn weekly_points(finished: &[(f64, i64)], now: i64) -> Vec<f64> {
     let mut weeks = vec![0.0; HISTORY_WEEKS];
     for (pts, done) in finished {
-        let ago = usize::try_from((now - done) / (7 * DAY_SECS)).unwrap_or(0);
+        let ago = usize::try_from(now.saturating_sub(*done) / (7 * DAY_SECS)).unwrap_or(0);
         if let Some(slot) = weeks.get_mut(HISTORY_WEEKS - 1 - ago.min(HISTORY_WEEKS - 1)) {
             *slot += pts;
         }
@@ -158,49 +160,67 @@ fn cycle_samples(facts: &[TicketFact]) -> Vec<f64> {
         .iter()
         .filter(|f| f.state == TicketState::Finished)
         .filter_map(|f| Some((f.started?, f.done_at?)))
-        .map(|(s, d)| (d - s).max(0) as f64 / DAY_SECS as f64)
+        .map(|(s, d)| d.saturating_sub(s).max(0) as f64 / DAY_SECS as f64)
         .collect()
 }
 
 /// The length of the longest path through `blocked_by` edges `(ticket, blocker)`, counting tickets; cycles are cut.
+///
+/// Iterative, so a very long chain cannot overflow the stack, and each ticket's blockers are
+/// indexed once so the walk is linear in the number of edges.
 pub fn longest_chain(blocked_by: &[(String, String)]) -> u32 {
-    fn depth<'a>(
-        t: &'a str,
-        edges: &'a [(String, String)],
-        stack: &mut Vec<&'a str>,
-        memo: &mut std::collections::BTreeMap<&'a str, u32>,
-    ) -> u32 {
-        if let Some(d) = memo.get(t) {
-            return *d;
-        }
-        if stack.contains(&t) {
-            tracing::warn!(ticket = t, "blocked-by cycle ignored in chain length");
-            return 0;
-        }
-        stack.push(t);
-        let below = edges
-            .iter()
-            .filter(|(a, _)| a == t)
-            .map(|(_, b)| depth(b, edges, stack, memo))
-            .max()
-            .unwrap_or(0);
-        stack.pop();
-        memo.insert(t, below + 1);
-        below + 1
+    let mut blockers: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for (ticket, blocker) in blocked_by {
+        blockers.entry(ticket).or_default().push(blocker);
     }
-    let mut memo = std::collections::BTreeMap::new();
-    blocked_by
-        .iter()
-        .map(|(a, _)| depth(a, blocked_by, &mut Vec::new(), &mut memo))
-        .max()
-        .unwrap_or(0)
+    let mut depth: BTreeMap<&str, u32> = BTreeMap::new();
+    for root in blockers.keys() {
+        if !depth.contains_key(root) {
+            walk_chain(root, &blockers, &mut depth);
+        }
+    }
+    depth.values().copied().max().unwrap_or(0)
+}
+
+/// Depth-first from `root`, recording in `depth` the chain length starting at each ticket reached.
+fn walk_chain<'a>(
+    root: &'a str,
+    blockers: &BTreeMap<&'a str, Vec<&'a str>>,
+    depth: &mut BTreeMap<&'a str, u32>,
+) {
+    // Each frame is (ticket, next blocker to visit, longest chain below it so far).
+    let mut stack: Vec<(&str, usize, u32)> = vec![(root, 0, 0)];
+    let mut on_path: BTreeSet<&str> = BTreeSet::from([root]);
+    while let Some(frame) = stack.last_mut() {
+        let (ticket, next) = (frame.0, frame.1);
+        if let Some(&blocker) = blockers.get(ticket).and_then(|b| b.get(next)) {
+            frame.1 += 1;
+            if let Some(&d) = depth.get(blocker) {
+                frame.2 = frame.2.max(d);
+            } else if on_path.contains(blocker) {
+                tracing::warn!(ticket = blocker, "blocked-by cycle ignored in chain length");
+            } else {
+                on_path.insert(blocker);
+                stack.push((blocker, 0, 0));
+            }
+        } else {
+            let len = frame.2.saturating_add(1);
+            stack.pop();
+            on_path.remove(ticket);
+            depth.insert(ticket, len);
+            if let Some(parent) = stack.last_mut() {
+                parent.2 = parent.2.max(len);
+            }
+        }
+    }
 }
 
 /// The open work among `facts` whose handle is in `open`, with the dependency chain length given.
 pub fn workload(facts: &[TicketFact], open: &[String], chain_len: u32) -> Workload {
+    let listed: BTreeSet<&str> = open.iter().map(String::as_str).collect();
     let mine = facts
         .iter()
-        .filter(|f| f.state == TicketState::Open && open.contains(&f.handle));
+        .filter(|f| f.state == TicketState::Open && listed.contains(f.handle.as_str()));
     let (mut sized, mut unsized_n) = (0, 0);
     for f in mine {
         match f.points {
@@ -464,6 +484,37 @@ mod tests {
             3
         );
         assert_eq!(longest_chain(&[e("~A", "~B"), e("~B", "~A")]), 2);
+    }
+
+    #[test]
+    fn a_very_long_chain_is_measured_without_recursion() {
+        // frob:tests crates/frob-metrics/src/forecast.rs::longest_chain
+        let edges: Vec<(String, String)> = (0..200_000)
+            .map(|i| (format!("~{i:07}"), format!("~{:07}", i + 1)))
+            .collect();
+        assert_eq!(longest_chain(&edges), 200_001);
+    }
+
+    /// A finished ticket whose start and finish are the extremes of `i64`.
+    fn extreme_fact() -> TicketFact {
+        let mut fact = done(1);
+        fact.started = Some(i64::MIN);
+        fact.done_at = Some(i64::MAX);
+        fact
+    }
+
+    #[test]
+    fn an_extreme_cycle_time_does_not_overflow() {
+        // frob:tests crates/frob-metrics/src/forecast.rs::forecast
+        let cycles = cycle_samples(&[extreme_fact()]);
+        assert_eq!(cycles.len(), 1);
+        assert!(cycles[0].is_finite());
+    }
+
+    #[test]
+    fn an_extreme_now_does_not_overflow_the_window() {
+        // frob:tests crates/frob-metrics/src/forecast.rs::forecast
+        assert!(window_finished(&[extreme_fact()], i64::MIN).is_empty());
     }
 
     #[test]
