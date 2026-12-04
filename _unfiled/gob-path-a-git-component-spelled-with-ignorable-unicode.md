@@ -4,7 +4,8 @@ title = "gob-path: a .git component spelled with ignorable Unicode (macOS HFS+) 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-04T21:49:13Z"
-updated = "2026-12-04T21:49:13Z"
+updated = "2026-12-04T21:49:17Z"
 +++
