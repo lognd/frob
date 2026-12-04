@@ -4,7 +4,8 @@ title = "grimble-bind PLAN008 page reachability is linear and the LOG001 univers
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T02:52:27Z"
-updated = "2026-12-04T02:52:27Z"
+updated = "2026-12-04T02:52:34Z"
 +++
