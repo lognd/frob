@@ -30,21 +30,37 @@ const STACK_PER_LEVEL: usize = 64 * 1024;
 // frob:ticket 01M4VWZZ1R3MK67F1ZBB33SE5T
 const STACK_CAP: usize = 2 << 30;
 
-/// Maximum syntax depth under `root`, measured with an explicit cursor (no recursion).
+/// Node kinds whose later siblings lower nested inside them (a Rust `let` scopes the rest of its
+/// block), so each one deepens the recursion by one level although the syntax stays flat.
+// frob:ticket 01M913N9X19WR20HC1ANKY7NFP
+const CHAINED_KINDS: [&str; 2] = ["let_declaration", "function_item"];
+
+/// Maximum lowering depth under `root`: syntax depth plus the chained siblings above each node.
+///
+/// Measured with an explicit cursor (no recursion).
 // frob:ticket 01M4VWZZ1R3MK67F1ZBB33SE5T
+// frob:ticket 01M913N9X19WR20HC1ANKY7NFP
 pub(crate) fn syntax_depth(root: tree_sitter::Node<'_>) -> usize {
     let mut cur = root.walk();
-    let (mut depth, mut max) = (0usize, 0usize);
+    // `chained[level]` counts the chained siblings met so far at that level; `extra` is their sum.
+    let mut chained = vec![0usize];
+    let (mut depth, mut extra, mut max) = (0usize, 0usize, 0usize);
     loop {
+        if CHAINED_KINDS.contains(&cur.node().kind()) {
+            chained[depth] += 1;
+            extra += 1;
+        }
+        max = max.max(depth + extra);
         if cur.goto_first_child() {
             depth += 1;
-            max = max.max(depth);
+            chained.push(0);
             continue;
         }
         while !cur.goto_next_sibling() {
             if !cur.goto_parent() {
                 return max;
             }
+            extra -= chained.pop().unwrap_or(0);
             depth -= 1;
         }
     }

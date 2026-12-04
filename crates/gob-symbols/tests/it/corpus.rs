@@ -228,6 +228,68 @@ fn rust_five_thousand_levels_lower_on_a_small_caller_stack_without_depth_limit()
     );
 }
 
+// frob:ticket 01M913N9X19WR20HC1ANKY7NFP
+// frob:tests crates/gob-symbols/src/fold.rs::fold_adapter_tree
+#[test]
+fn rust_three_thousand_consecutive_lets_fold_on_a_one_mebibyte_stack() {
+    let lets = "    let v = 1;
+"
+    .repeat(3000);
+    let src = format!(
+        "fn many() {{
+{lets}    callee();
+}}
+fn callee() {{}}
+"
+    );
+    let run = std::thread::Builder::new()
+        .stack_size(1 << 20)
+        .spawn(move || fold_file(&entry("lets.rs", &src), &src).map(|f| f.file.calls.len()))
+        .unwrap();
+    let calls = run.join().expect("no stack overflow").expect("fold");
+    assert_eq!(calls, 1, "the call after the let chain is still found");
+}
+
+// frob:ticket 01M913N9X19WR20HC1ANKY7NFP
+// frob:tests crates/gob-symbols/src/fold.rs::fold_adapter_tree
+#[test]
+fn a_fifty_thousand_term_sum_folds_in_every_language_without_overflow() {
+    let sum = |n: usize| vec!["1"; n].join(" + ");
+    let cases = [
+        (
+            "sum.rs",
+            format!(
+                "fn f() {{ let x = {}; }}
+",
+                sum(50_000)
+            ),
+        ),
+        (
+            "sum.py",
+            format!(
+                "x = {}
+",
+                sum(50_000)
+            ),
+        ),
+        (
+            "sum.ts",
+            format!(
+                "const x = {};
+",
+                sum(50_000)
+            ),
+        ),
+    ];
+    for (path, src) in cases {
+        let run = std::thread::Builder::new()
+            .stack_size(1 << 20)
+            .spawn(move || fold_file(&entry(path, &src), &src).is_ok())
+            .unwrap();
+        assert!(run.join().expect("no stack overflow"), "{path} folds");
+    }
+}
+
 /// A `deep` fn whose body nests `depth` blocks around one call to `callee`.
 fn deep_source(depth: usize) -> String {
     let mut src = String::from("fn deep() { ");
