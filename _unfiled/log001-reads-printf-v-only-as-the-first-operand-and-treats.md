@@ -4,7 +4,8 @@ title = "LOG001 reads printf -v only as the first operand, and treats >&word, >&
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-04T17:37:55Z"
-updated = "2026-12-04T17:37:55Z"
+updated = "2026-12-04T17:38:04Z"
 +++
