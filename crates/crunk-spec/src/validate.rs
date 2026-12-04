@@ -695,11 +695,13 @@ fn command_params(p: &RawPlatform, at: &[Seg]) -> Res<CommandRendererParams> {
     })
 }
 
+// frob:ticket 01M91AVGMR77BG951ZRM8S495S
 /// `[[platform]]`: unique ids, known renderers, renderer-specific params.
 pub(crate) fn platforms(raw: &[RawPlatform]) -> Res<IndexMap<String, PlatformConfig>> {
     let mut out: IndexMap<String, PlatformConfig> = IndexMap::new();
     for (i, p) in raw.iter().enumerate() {
         let at = vec![key("platform"), Seg::Idx(i)];
+        check_id(extend(&at, vec![key("id")]), "platform", &p.id)?;
         if out.contains_key(&p.id) {
             return Err(fail(
                 extend(&at, vec![key("id")]),

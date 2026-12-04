@@ -1430,3 +1430,31 @@ fn an_unknown_phase_is_refused_with_the_four_values() {
     assert_eq!(e.key(), Some("phase"));
     assert!(detail(&e).contains("live"), "{}", detail(&e));
 }
+
+// frob:ticket 01M91AVGMR77BG951ZRM8S495S
+// frob:tests crates/crunk-spec/src/validate.rs::platforms
+#[test]
+fn a_platform_id_that_climbs_out_of_a_directory_is_refused() {
+    let e = err(&with(
+        "[[platform]]\nid = \"../../evil\"\nrenderer = \"web\"\nengine = \"chromium\"\nviewport = { width = 1280, height = 800 }\n",
+    ));
+    assert!(
+        detail(&e).contains("platform id must match"),
+        "{}",
+        detail(&e)
+    );
+}
+
+// frob:ticket 01M91AVGMR77BG951ZRM8S495S
+// frob:tests crates/crunk-spec/src/validate.rs::platforms
+#[test]
+fn a_platform_id_with_an_uppercase_letter_is_refused() {
+    let e = err(&with(
+        "[[platform]]\nid = \"Desk\"\nrenderer = \"web\"\nengine = \"chromium\"\nviewport = { width = 1280, height = 800 }\n",
+    ));
+    assert!(
+        detail(&e).contains("platform id must match"),
+        "{}",
+        detail(&e)
+    );
+}
