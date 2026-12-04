@@ -4,7 +4,8 @@ title = "Audit 41: advisory refresh stamp is validated and atomic, strip_declass
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T01:41:35Z"
-updated = "2026-12-04T01:41:35Z"
+updated = "2026-12-04T01:41:41Z"
 +++
