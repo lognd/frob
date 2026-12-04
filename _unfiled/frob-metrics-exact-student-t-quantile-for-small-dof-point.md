@@ -4,7 +4,8 @@ title = "frob-metrics: exact Student-t quantile for small dof; point totals and 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T11:29:16Z"
-updated = "2026-12-04T11:29:16Z"
+updated = "2026-12-04T11:29:24Z"
 +++
