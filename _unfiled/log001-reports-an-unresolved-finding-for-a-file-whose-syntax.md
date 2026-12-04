@@ -4,7 +4,8 @@ title = "LOG001 reports an unresolved finding for a file whose syntax tree nests
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-04T17:37:54Z"
-updated = "2026-12-04T17:37:54Z"
+updated = "2026-12-04T17:38:02Z"
 +++
