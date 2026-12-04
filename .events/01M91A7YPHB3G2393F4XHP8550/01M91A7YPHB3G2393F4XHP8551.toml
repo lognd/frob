@@ -1,0 +1,8 @@
+kind = "create"
+title = "frob-ledger branch scan lets a later file shadow a ticket id and has no overall read bound"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-04T19:59:32Z"
+actor = "lognd"
+rev = 1
