@@ -26,3 +26,14 @@ fn a_linked_worktree_and_its_primary_share_one_common_dir_and_a_plain_dir_has_no
     std::fs::create_dir_all(&plain).unwrap();
     assert_eq!(git_common_dir(&plain), None);
 }
+
+// frob:tests crates/gob-fs/src/gitdir.rs::git_common_dir
+// frob:ticket 01M91GFH3CTB77GY2E6YVFF26Y
+#[test]
+fn an_oversized_dot_git_file_is_not_a_pointer() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut text = String::from("gitdir: ");
+    text.push_str(&"x".repeat(100 * 1024));
+    std::fs::write(dir.path().join(".git"), text).unwrap();
+    assert_eq!(git_common_dir(dir.path()), None);
+}

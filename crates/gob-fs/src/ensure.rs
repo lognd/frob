@@ -84,8 +84,10 @@ pub const MAX_CONFIG_BYTES: u64 = 16 * 1024 * 1024;
 /// [`read_regular_capped`].
 ///
 /// # Errors
-/// [`io::ErrorKind::InvalidInput`] for a linked component, a non-regular or oversized file, plus
+/// [`io::ErrorKind::InvalidInput`] for a linked component, a `..`, rooted or drive-prefixed `rel`
+/// (which would leave `root`), a non-regular or oversized file, plus
 /// the errors of [`read_regular_capped`].
+// frob:ticket 01M91GFH3CTB77GY2E6YVFF26Y
 pub fn read_repo_file_capped(
     root: &Path,
     rel: impl AsRef<Path>,
@@ -93,6 +95,16 @@ pub fn read_repo_file_capped(
 ) -> io::Result<Option<String>> {
     let mut at = root.to_path_buf();
     for part in rel.as_ref().components() {
+        match part {
+            std::path::Component::Normal(_) => {}
+            std::path::Component::CurDir => continue,
+            _ => {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "a repository file path must stay below its root (no `..`, root or drive)",
+                ));
+            }
+        }
         at.push(part);
         match fs::symlink_metadata(&at) {
             Ok(meta) if meta.is_symlink() => {
@@ -166,6 +178,10 @@ fn absent_is_ok(done: io::Result<()>) -> io::Result<()> {
 
 /// Recursively copy the directory `from` into `to`, creating `to` and every subdirectory.
 ///
+/// A linked directory is never descended into (a link to an ancestor would recurse until the stack
+/// overflows, and a link out of the tree would copy what lies outside it): copying it is the
+/// error `fs::copy` reports for a directory.
+///
 /// # Errors
 /// The first I/O error met while reading `from` or writing `to`.
 pub fn copy_tree(from: &Path, to: &Path) -> io::Result<()> {
@@ -184,8 +200,13 @@ fn entry_name(path: &Path) -> &std::ffi::OsStr {
 }
 
 /// The copy step for `src`: recurse into a directory, copy a file.
+// frob:ticket 01M91GFH3CTB77GY2E6YVFF26Y
 fn copier_for(src: &Path) -> fn(&Path, &Path) -> io::Result<()> {
-    if src.is_dir() { copy_tree } else { copy_file }
+    if crate::is_real_dir(src) {
+        copy_tree
+    } else {
+        copy_file
+    }
 }
 
 /// Copy the single file `from` to `to`.
@@ -286,6 +307,29 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         fs::write(dir.path().join("f"), "0123456789").unwrap();
         assert!(read_repo_file_capped(dir.path(), "f", 9).is_err());
+    }
+
+    // frob:tests crates/gob-fs/src/ensure.rs::read_repo_file_capped
+    // frob:ticket 01M91GFH3CTB77GY2E6YVFF26Y
+    #[test]
+    fn a_repo_file_path_that_leaves_the_root_is_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("repo");
+        fs::create_dir_all(root.join("a")).unwrap();
+        fs::write(dir.path().join("secret"), "s").unwrap();
+        let err = read_repo_file_capped(&root, "a/../../secret", 16).unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::InvalidInput);
+    }
+
+    // frob:tests crates/gob-fs/src/ensure.rs::copy_tree
+    // frob:ticket 01M91GFH3CTB77GY2E6YVFF26Y
+    #[cfg(unix)]
+    #[test]
+    fn copy_tree_does_not_follow_a_link_to_an_ancestor() {
+        let src = tempfile::tempdir().unwrap();
+        let dst = tempfile::tempdir().unwrap();
+        std::os::unix::fs::symlink(src.path(), src.path().join("loop")).unwrap();
+        assert!(copy_tree(src.path(), &dst.path().join("out")).is_err());
     }
 
     // frob:tests crates/gob-fs/src/ensure.rs::read_repo_file_capped
