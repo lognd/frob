@@ -103,6 +103,7 @@ fn run_four_sleeps(runner: &Runner) -> Vec<gob_exec::Output> {
     })
 }
 
+// frob:tests crates/gob-exec/src/runner.rs::Runner.spawn_count
 #[test]
 fn concurrency_is_bounded_by_jobs() {
     let runner = Runner::new(Limits { jobs: 2 });

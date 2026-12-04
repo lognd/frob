@@ -396,6 +396,15 @@ mod tests {
     }
 
     // frob:tests crates/crunk-spec/src/ia.rs::parse_sitemap
+    // frob:tests crates/crunk-spec/src/ia.rs::Sitemap.page
+    #[test]
+    fn a_sitemap_finds_a_page_by_its_exact_route() {
+        let map = parse_sitemap(GOOD).expect("parses");
+        assert_eq!(map.page("/a").map(|p| p.label.as_str()), Some("A"));
+        assert!(map.page("/missing").is_none());
+    }
+
+    // frob:tests crates/crunk-spec/src/ia.rs::parse_sitemap
     #[test]
     fn a_long_parent_chain_parses() {
         let map = parse_sitemap(&chain_text(20_000)).expect("a chain is fine");

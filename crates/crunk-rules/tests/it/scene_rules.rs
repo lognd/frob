@@ -85,6 +85,15 @@ fn scene_doc_facts_load_label_and_fingerprint_change_with_the_text() {
     assert_ne!(fa.fingerprint(), fb.fingerprint());
 }
 
+// frob:tests crates/crunk-rules/src/scene_docs.rs::SceneDocFile.tokens
+#[test]
+fn a_scene_doc_file_exposes_the_default_mode_token_map() {
+    let host = support::project(FILE, "<div data-id=\"a\"></div>\n", None);
+    let file = &host.scene_docs.as_ref().unwrap().files[0];
+    let ink = file.tokens().get("--color-ink");
+    assert_eq!(ink, Some("#1a1a1a"), "{:?}", file.tokens());
+}
+
 fn run_messages<R>(text: &str) -> Vec<String>
 where
     R: gob_rules::RepoRule<support::Project> + Default,

@@ -188,6 +188,8 @@ fn explain_rule_id_prints_each_tells_date_and_source() {
 }
 
 // frob:tests crates/crunk/src/explain.rs::Explain
+// frob:tests crates/crunk/src/rule.rs::rule_doc
+// frob:tests crates/crunk/src/rule.rs::rule_doc_lines
 #[test]
 fn explain_a_rule_id_prints_the_rule_page_not_a_token_error() {
     // frob:ticket 01M8MMBXAKHZJA9NEXXNXZZ1JN

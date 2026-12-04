@@ -176,7 +176,8 @@ fn visit(st: &mut State<'_>, n: Node<'_>) {
                     st.inherited_open = true;
                 }
             }
-            for c in kids(n) {
+            let declared = n.child_by_field_name("name").map(|d| d.id());
+            for c in kids(n).into_iter().filter(|c| Some(c.id()) != declared) {
                 visit(st, c);
             }
             st.inherited_open = saved;

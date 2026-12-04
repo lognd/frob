@@ -106,6 +106,35 @@ fn classify(text: &str) -> Redirect {
     }
 }
 
+/// Strip one layer of quoting or a leading backslash from a command word (`\echo`, `'echo'`).
+fn unquote_word(raw: &str) -> &str {
+    let t = raw.strip_prefix('\\').unwrap_or(raw);
+    for q in ['\'', '"'] {
+        if let Some(inner) = t.strip_prefix(q).and_then(|r| r.strip_suffix(q)) {
+            return inner;
+        }
+    }
+    t
+}
+
+/// The command a simple command really runs, and whether it skips function lookup. Quoting the
+/// name does not change what runs; `command` and `builtin` run the next word, bypassing
+/// functions (`command -v` and `-V` only query, so they run nothing).
+fn resolve_name(raw: &str, args: &[&str]) -> (String, bool) {
+    let name = unquote_word(raw);
+    let bypass = raw.starts_with('\\');
+    if !matches!(name, "command" | "builtin") {
+        return (name.to_owned(), bypass);
+    }
+    let mut rest = args.iter().map(|a| unquote_word(a));
+    let target = rest.find(|a| *a != "-p" && *a != "--");
+    match target {
+        Some(t) if t.starts_with('-') => (String::new(), true),
+        Some(t) => (t.to_owned(), true),
+        None => (name.to_owned(), bypass),
+    }
+}
+
 impl Walk {
     fn visit(&mut self, st: &mut State<'_>, n: Node<'_>, cx: Cx) {
         match n.kind() {
@@ -222,13 +251,23 @@ impl Walk {
     /// One simple command: resolve its name, report output, then walk its arguments.
     fn command(&mut self, st: &mut State<'_>, n: Node<'_>, cx: Cx, outer: &[Node<'_>]) {
         let name_node = n.child_by_field_name("name");
-        let name = name_node.map(|c| st.txt(c).to_owned()).unwrap_or_default();
+        let raw_name = name_node.map(|c| st.txt(c)).unwrap_or_default();
+        let arg_text: Vec<&str> = kids(n)
+            .into_iter()
+            .filter(|c| {
+                Some(c.id()) != name_node.map(|x| x.id())
+                    && matches!(c.kind(), "word" | "string" | "raw_string")
+            })
+            .map(|c| st.txt(c))
+            .collect();
+        let (name, bypass) = resolve_name(raw_name, &arg_text);
+        let exec = raw_name == "exec";
         let own: Vec<Node<'_>> = kids(n)
             .into_iter()
             .filter(|c| c.kind() == "file_redirect")
             .collect();
         let all: Vec<Node<'_>> = outer.iter().copied().chain(own).collect();
-        let inner = Self::report(st, &all, cx, name == "exec");
+        let inner = Self::report(st, &all, cx, exec);
         let plain = !name.is_empty()
             && name
                 .chars()
@@ -240,7 +279,7 @@ impl Walk {
                 .map(|c| st.txt(c))
                 .collect();
             let path = vec![name.clone()];
-            match st.lookup(&name) {
+            match st.lookup(&name).filter(|_| !bypass) {
                 Some(Binding::Opaque) => {
                     if self.wrappers.contains(&name) {
                         st.hit_atom(n, DIE, &path);

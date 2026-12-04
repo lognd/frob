@@ -157,6 +157,26 @@ fn bash_echo_printf_and_redirects() {
 
 // frob:tests crates/grimble-check/src/log/pass.rs::analyze
 #[test]
+fn bash_command_builtin_backslash_and_quoted_names_still_echo() {
+    assert_eq!(sh("command echo hi\n"), ["sh.echo"]);
+    assert_eq!(sh("builtin echo hi\n"), ["sh.echo"]);
+    assert_eq!(sh("command -p printf '%s' hi\n"), ["sh.printf"]);
+    assert_eq!(sh("\\echo hi\n"), ["sh.echo"]);
+    assert_eq!(sh("'echo' hi\n"), ["sh.echo"]);
+    assert_eq!(sh("\"echo\" hi\n"), ["sh.echo"]);
+}
+
+// frob:tests crates/grimble-check/src/log/pass.rs::analyze
+#[test]
+fn bash_command_query_and_captured_evasions_stay_clean() {
+    assert!(sh("command -v echo\n").is_empty());
+    assert!(sh("x=$(command echo hi)\n").is_empty());
+    assert!(sh("\\echo hi > out.txt\n").is_empty());
+    assert!(sh("echo() { :; }\n'echo' hi\n").is_empty());
+}
+
+// frob:tests crates/grimble-check/src/log/pass.rs::analyze
+#[test]
 fn bash_captured_and_redirected_output_is_clean() {
     assert!(sh("x=$(echo hi)\n").is_empty());
     assert!(sh("echo hi | grep h\n").is_empty());

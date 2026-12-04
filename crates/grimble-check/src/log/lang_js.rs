@@ -260,18 +260,62 @@ fn module_path(st: &State<'_>, spec: &str) -> SymPath {
     out
 }
 
+/// The code point a `\x` or `\u` escape names; `chars` sits just past the letter.
+fn numeric_escape(
+    kind: char,
+    chars: &mut std::iter::Peekable<std::str::Chars<'_>>,
+) -> Option<char> {
+    let digits: String = if kind == 'u' && chars.peek() == Some(&'{') {
+        chars.next();
+        chars.by_ref().take_while(|c| *c != '}').collect()
+    } else {
+        let width = if kind == 'x' { 2 } else { 4 };
+        chars.by_ref().take(width).collect()
+    };
+    char::from_u32(u32::from_str_radix(&digits, 16).ok()?)
+}
+
+/// The text a JS string body denotes once its escape sequences are decoded.
+fn unescape(raw: &str) -> String {
+    let mut out = String::new();
+    let mut chars = raw.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        let Some(e) = chars.next() else { break };
+        match e {
+            'n' => out.push('\n'),
+            't' => out.push('\t'),
+            'r' => out.push('\r'),
+            'b' => out.push('\u{8}'),
+            'f' => out.push('\u{c}'),
+            'v' => out.push('\u{b}'),
+            '0' => out.push('\0'),
+            'x' | 'u' => out.extend(numeric_escape(e, &mut chars)),
+            '\r' => {
+                chars.next_if_eq(&'\n');
+            }
+            '\n' => {}
+            other => out.push(other),
+        }
+    }
+    out
+}
+
 fn string_text(st: &State<'_>, n: Node<'_>) -> Option<String> {
     match n.kind() {
         "string" => Some(
             kids(n)
                 .into_iter()
-                .filter(|c| c.kind() == "string_fragment")
-                .map(|c| st.txt(c))
+                .filter(|c| matches!(c.kind(), "string_fragment" | "escape_sequence"))
+                .map(|c| unescape(st.txt(c)))
                 .collect(),
         ),
         "template_string" if !kids(n).iter().any(|c| c.kind() == "template_substitution") => {
             let t = st.txt(n);
-            Some(t.trim_matches('`').to_owned())
+            Some(unescape(t.trim_matches('`')))
         }
         _ => None,
     }

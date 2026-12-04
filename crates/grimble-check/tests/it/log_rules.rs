@@ -428,6 +428,31 @@ fn js_log_computed_members_resolve_or_report() {
     assert_eq!(js_log("const o = {};\no[k] = 1;\n"), (0, 0));
 }
 
+// frob:tests crates/grimble-check/src/log/lang_js.rs::scan
+#[test]
+fn js_log_escaped_literal_member_names_are_decoded() {
+    assert_eq!(js_log("console['l\\x6fg']('x');\n"), (1, 0));
+    assert_eq!(js_log("console['l\\u006fg']('x');\n"), (1, 0));
+    assert_eq!(js_log("console['l\\u{6f}g']('x');\n"), (1, 0));
+    assert_eq!(js_log("console[`l\\x6fg`]('x');\n"), (1, 0));
+    assert_eq!(js_log("console['l\\x6fgx']('x');\n"), (0, 0));
+}
+
+// frob:tests crates/grimble-check/src/log/lang_csharp.rs::scan
+#[test]
+fn csharp_a_class_named_like_a_static_import_member_is_not_a_reference() {
+    hits(
+        "A.cs",
+        "using static System.Console;\nclass WriteLine { }\n",
+        0,
+    );
+    hits(
+        "A.cs",
+        "using static System.Console;\nclass WriteLine { void F() { WriteLine(\"x\"); } }\n",
+        1,
+    );
+}
+
 // frob:ticket 01M64230KYDRZ7V51SECS763EX
 // frob:tests crates/grimble-check/src/log/lang_js.rs::scan
 #[test]
