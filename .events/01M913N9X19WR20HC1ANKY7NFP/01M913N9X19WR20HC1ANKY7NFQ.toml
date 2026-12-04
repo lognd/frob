@@ -1,0 +1,8 @@
+kind = "create"
+title = "Rust fold overflows the stack on a long run of consecutive let statements"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-04T18:04:29Z"
+actor = "lognd"
+rev = 1
