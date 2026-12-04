@@ -38,7 +38,17 @@ pub enum GrammarError {
     /// A fix template names a metavariable the pattern never binds.
     #[error("fix uses `${0}` which the pattern does not bind")]
     UnboundInFix(String),
+    /// Matching the pattern at one node took more steps than [`MATCH_BUDGET`] (many `$$$`
+    /// metavariables against a long sibling list); the search stopped rather than hang.
+    #[error(
+        "the pattern is too ambiguous to match here (more than {} steps)",
+        MATCH_BUDGET
+    )]
+    TooComplex,
 }
+
+/// The most matching steps spent on one candidate node before the search gives up.
+const MATCH_BUDGET: usize = 200_000;
 
 /// What one metavariable captured: its source text.
 pub type Bindings = BTreeMap<String, String>;
@@ -215,7 +225,13 @@ impl Pattern {
             if n.kind() == core.kind() {
                 let mut b = Bindings::new();
                 let mut kinds = Bindings::new();
-                if self.node_matches(core, n, source, &mut b, &mut kinds) {
+                let mut budget = MATCH_BUDGET;
+                let hit = self.node_matches(core, n, source, &mut b, &mut kinds, &mut budget);
+                if !hit && budget == 0 {
+                    tracing::warn!(at = n.start_byte(), "pattern match budget exhausted");
+                    return Err(GrammarError::TooComplex);
+                }
+                if hit {
                     out.push(Match {
                         range: n.start_byte()..n.end_byte(),
                         bindings: b,
@@ -250,6 +266,7 @@ impl Pattern {
         src: &str,
         b: &mut Bindings,
         kinds: &mut Bindings,
+        budget: &mut usize,
     ) -> bool {
         if p.child_count() == 0 {
             if let Some((false, name)) = marker(self.pat_text(p)) {
@@ -263,7 +280,7 @@ impl Pattern {
         }
         let ps = parts(p);
         let ts = parts(t);
-        self.seq_matches(&ps, &ts, src, b, kinds)
+        self.seq_matches(&ps, &ts, src, b, kinds, budget)
     }
 
     fn seq_matches(
@@ -273,7 +290,12 @@ impl Pattern {
         src: &str,
         b: &mut Bindings,
         kinds: &mut Bindings,
+        budget: &mut usize,
     ) -> bool {
+        if *budget == 0 {
+            return false;
+        }
+        *budget -= 1;
         let Some((&p, prest)) = ps.split_first() else {
             return ts.is_empty();
         };
@@ -287,7 +309,7 @@ impl Pattern {
                     _ => "",
                 };
                 if bind(&mut trial, name, text)
-                    && self.seq_matches(prest, &ts[k..], src, &mut trial, kinds)
+                    && self.seq_matches(prest, &ts[k..], src, &mut trial, kinds, budget)
                 {
                     *b = trial;
                     return true;
@@ -299,8 +321,8 @@ impl Pattern {
             return false;
         };
         let mut trial = b.clone();
-        if self.node_matches(p, t, src, &mut trial, kinds)
-            && self.seq_matches(prest, trest, src, &mut trial, kinds)
+        if self.node_matches(p, t, src, &mut trial, kinds, budget)
+            && self.seq_matches(prest, trest, src, &mut trial, kinds, budget)
         {
             *b = trial;
             return true;
@@ -401,49 +423,42 @@ fn name_anonymous(pattern: &str) -> String {
 }
 
 /// Append `node` and the shown part of its subtree to `out` in preorder.
+///
+/// Walks with an explicit stack, so a deeply nested snippet cannot overflow the call stack. Tokens
+/// show too under an error node, where they are what the parser saw.
 fn collect_tree(node: Node<'_>, depth: usize, text: &str, out: &mut Vec<TreeNode>) {
-    collect_under(node, depth, text, false, out);
-}
-
-/// [`collect_tree`] with `in_error` set when an ancestor is an error node, where tokens show too.
-fn collect_under(
-    node: Node<'_>,
-    depth: usize,
-    text: &str,
-    in_error: bool,
-    out: &mut Vec<TreeNode>,
-) {
-    let leaf = node.child_count() == 0;
-    let raw = &text[node.start_byte()..node.end_byte()];
-    let hole = leaf.then(|| marker(raw)).flatten();
-    let shown = node.is_named() || node.is_error() || node.is_missing() || in_error;
-    if shown {
-        let kind = match (hole.is_some(), node.is_named() || node.is_error()) {
-            (true, _) => "hole".to_owned(),
-            (false, true) => node.kind().to_owned(),
-            (false, false) => "token".to_owned(),
-        };
-        out.push(TreeNode {
-            depth,
-            kind,
-            text: match hole {
-                Some((multi, name)) => Some(hole_text(multi, name)),
-                None => leaf.then(|| raw.to_owned()),
-            },
-        });
-    }
-    let mut cur = node.walk();
-    for c in node.children(&mut cur) {
-        // Anonymous tokens are noise except under an error, where they are what the parser saw.
-        if c.is_named() || in_error || node.is_error() || c.is_error() || c.is_missing() {
-            collect_under(
-                c,
-                depth + usize::from(shown),
-                text,
-                in_error || node.is_error(),
-                out,
-            );
+    let mut stack = vec![(node, depth, false)];
+    while let Some((n, at, in_error)) = stack.pop() {
+        let leaf = n.child_count() == 0;
+        let raw = &text[n.start_byte()..n.end_byte()];
+        let hole = leaf.then(|| marker(raw)).flatten();
+        let shown = n.is_named() || n.is_error() || n.is_missing() || in_error;
+        if shown {
+            let kind = match (hole.is_some(), n.is_named() || n.is_error()) {
+                (true, _) => "hole".to_owned(),
+                (false, true) => n.kind().to_owned(),
+                (false, false) => "token".to_owned(),
+            };
+            out.push(TreeNode {
+                depth: at,
+                kind,
+                text: match hole {
+                    Some((multi, name)) => Some(hole_text(multi, name)),
+                    None => leaf.then(|| raw.to_owned()),
+                },
+            });
         }
+        let below_error = in_error || n.is_error();
+        let mut cur = n.walk();
+        let kids: Vec<_> = n
+            .children(&mut cur)
+            .filter(|c| c.is_named() || below_error || c.is_error() || c.is_missing())
+            .collect();
+        stack.extend(
+            kids.into_iter()
+                .rev()
+                .map(|c| (c, at + usize::from(shown), below_error)),
+        );
     }
 }
 

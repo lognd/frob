@@ -324,7 +324,7 @@ impl Rule {
                 .is_none_or(|k| m.kinds.get(name).is_some_and(|got| got == k))
                 && c.regex
                     .as_deref()
-                    .is_none_or(|r| compile_regex(r).is_ok_and(|re| re.is_match(text)))
+                    .is_none_or(|r| cached_regex(r).is_some_and(|re| re.is_match(text)))
         })
     }
 
@@ -365,7 +365,7 @@ impl Rule {
                 .as_ref()
                 .is_none_or(|r| siblings(term, at, false).any(|s| r.matches(term, s)))
             && self.regex.as_deref().is_none_or(|r| {
-                text_of(node).is_some_and(|t| compile_regex(r).is_ok_and(|re| re.is_match(t)))
+                text_of(node).is_some_and(|t| cached_regex(r).is_some_and(|re| re.is_match(t)))
             })
     }
 }
@@ -375,6 +375,33 @@ fn compile_regex(pattern: &str) -> Result<Regex, PatternError> {
     Regex::new(pattern).map_err(|e| PatternError::BadRegex {
         pattern: pattern.to_owned(),
         reason: e.to_string(),
+    })
+}
+
+/// The most distinct regexes remembered per thread before the memo is emptied.
+const REGEX_MEMO_CAP: usize = 256;
+
+thread_local! {
+    /// Compiled regexes by source text; `None` records one that does not compile.
+    static REGEX_MEMO: std::cell::RefCell<BTreeMap<String, Option<Regex>>> =
+        const { std::cell::RefCell::new(BTreeMap::new()) };
+}
+
+/// [`compile_regex`] remembered per thread, so matching many nodes compiles each regex once.
+///
+/// `None` when the pattern is invalid (load-time validation reports that; matching just fails).
+fn cached_regex(pattern: &str) -> Option<Regex> {
+    REGEX_MEMO.with(|memo| {
+        let mut memo = memo.borrow_mut();
+        if let Some(hit) = memo.get(pattern) {
+            return hit.clone();
+        }
+        if memo.len() >= REGEX_MEMO_CAP {
+            memo.clear();
+        }
+        let compiled = compile_regex(pattern).ok();
+        memo.insert(pattern.to_owned(), compiled.clone());
+        compiled
     })
 }
 

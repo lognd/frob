@@ -1,6 +1,6 @@
 //! Grammar-level patterns, metavariables and fixes (frob:ticket 01M4PPRHCTN3TZ0TJF8NRQ4KHD).
 
-use gob_pattern::grammar::{Pattern, apply};
+use gob_pattern::grammar::{GrammarError, Pattern, apply};
 use gob_pattern::{PatternError, RuleFile};
 
 const RULE: &str = r#"
@@ -222,4 +222,21 @@ fn next_id_after_the_largest_representable_id_does_not_overflow() {
         next_id_after(["GPOL18446744073709551615"]),
         "GPOL18446744073709551615"
     );
+}
+
+// frob:tests crates/gob-pattern/src/grammar.rs::find
+#[test]
+fn many_multi_metavariables_over_a_long_list_stop_with_an_error() {
+    let p = Pattern::compile("python", "f($$$A, $$$B, $$$C, $$$D, $$$E, $$$F, $$$G, zzz)").unwrap();
+    let args = vec!["a"; 40].join(", ");
+    let err = p.find(&format!("f({args})\n")).unwrap_err();
+    assert_eq!(err, GrammarError::TooComplex);
+}
+
+// frob:tests crates/gob-pattern/src/grammar.rs::find
+#[test]
+fn several_multi_metavariables_still_match_a_short_list() {
+    let p = Pattern::compile("python", "f($$$A, $$$B, zzz)").unwrap();
+    assert_eq!(p.find("f(a, b, zzz)\n").unwrap().len(), 1);
+    assert!(p.find("f(a, b, c)\n").unwrap().is_empty());
 }
