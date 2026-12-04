@@ -454,13 +454,22 @@ impl Document {
         Ok(doc)
     }
 
+    // frob:ticket 01M91A83MWN5NA83SQPPAXDBY6
     /// Read and validate the DTCG file at `path`.
     ///
     /// # Errors
     ///
     /// [`DtcgError::Io`] when unreadable, otherwise as [`Document::parse`].
     pub fn read(path: &Path) -> Result<Self, DtcgError> {
-        let text = std::fs::read_to_string(path).map_err(|e| io_error("read", path, &e))?;
+        let text = gob_fs::read_regular_capped(path, gob_fs::MAX_CONFIG_BYTES)
+            .map_err(|e| io_error("read", path, &e))?
+            .ok_or_else(|| {
+                io_error(
+                    "read",
+                    path,
+                    &std::io::Error::from(std::io::ErrorKind::NotFound),
+                )
+            })?;
         tracing::debug!(path = %path.to_string_lossy(), bytes = text.len(), "dtcg: file read");
         Self::parse(&text)
     }

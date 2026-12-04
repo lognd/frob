@@ -215,10 +215,10 @@ pub fn parity_of(
     found
 }
 
+// frob:ticket 01M91A83MWN5NA83SQPPAXDBY6
 fn read_optional(path: &std::path::Path) -> Result<Option<String>, ExportError> {
-    match std::fs::read_to_string(path) {
-        Ok(text) => Ok(Some(text)),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+    match gob_fs::read_regular_capped(path, gob_fs::MAX_CONFIG_BYTES) {
+        Ok(text) => Ok(text),
         Err(source) => Err(ExportError::Read {
             path: path.to_owned(),
             source,

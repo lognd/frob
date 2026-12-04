@@ -213,3 +213,19 @@ fn compile_refuses_cyclic_ref_pointer() {
         .expect_err("refused");
     assert!(err.to_string().contains("cyclic"), "{err}");
 }
+
+// frob:tests crates/crunk-tokens/src/interchange.rs::Document.read
+#[test]
+fn reading_a_directory_as_the_token_file_is_an_io_error() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let err = Document::read(dir.path()).expect_err("a directory is not a token file");
+    assert!(matches!(err, DtcgError::Io { .. }), "{err}");
+}
+
+// frob:tests crates/crunk-tokens/src/interchange.rs::Document.read
+#[test]
+fn reading_a_missing_token_file_is_an_io_error() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let err = Document::read(&dir.path().join("absent.json")).expect_err("missing");
+    assert!(matches!(err, DtcgError::Io { .. }), "{err}");
+}

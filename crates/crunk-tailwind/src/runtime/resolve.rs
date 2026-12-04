@@ -25,6 +25,7 @@ pub fn find_tailwindcss_dir(project_root: &Path) -> Option<PathBuf> {
     None
 }
 
+// frob:ticket 01M91A83MWN5NA83SQPPAXDBY6
 /// The `version` string of `<tailwindcss_dir>/package.json`.
 ///
 /// # Errors
@@ -32,8 +33,9 @@ pub fn find_tailwindcss_dir(project_root: &Path) -> Option<PathBuf> {
 /// A description when the file is missing, not JSON, or has no string `version`.
 pub fn read_version(tailwindcss_dir: &Path) -> Result<String, String> {
     let path = tailwindcss_dir.join("package.json");
-    let text = std::fs::read_to_string(&path)
-        .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+    let text = gob_fs::read_regular_capped(&path, gob_fs::MAX_CONFIG_BYTES)
+        .map_err(|e| format!("cannot read {}: {e}", path.display()))?
+        .ok_or_else(|| format!("cannot read {}: not found", path.display()))?;
     let json: serde_json::Value =
         serde_json::from_str(&text).map_err(|e| format!("{} is not JSON: {e}", path.display()))?;
     json.get("version")
@@ -85,5 +87,17 @@ mod tests {
         assert_eq!(read_version(&found).unwrap(), "4.1.0");
         std::fs::write(tw.join("package.json"), "not json").unwrap();
         assert!(read_version(&tw).unwrap_err().contains("not JSON"));
+    }
+
+    // frob:tests crates/crunk-tailwind/src/runtime/resolve.rs::read_version
+    #[test]
+    fn a_directory_named_package_json_is_not_read() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::create_dir(root.path().join("package.json")).unwrap();
+        assert!(
+            read_version(root.path())
+                .unwrap_err()
+                .contains("cannot read")
+        );
     }
 }

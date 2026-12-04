@@ -186,11 +186,11 @@ fn banner_only_drift(disk: &str, expected: &str) -> bool {
         && disk_lines[banner_index] != expected_lines[banner_index]
 }
 
+// frob:ticket 01M91A83MWN5NA83SQPPAXDBY6
 /// Read `path` as UTF-8; `Ok(None)` when it does not exist.
 fn read_optional(path: &Path) -> Result<Option<String>, ExportError> {
-    match std::fs::read_to_string(path) {
-        Ok(text) => Ok(Some(text)),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+    match gob_fs::read_regular_capped(path, gob_fs::MAX_CONFIG_BYTES) {
+        Ok(text) => Ok(text),
         Err(source) => {
             tracing::warn!(path = %path.display(), error = %source, "tokens check cannot read file");
             Err(ExportError::Read {
@@ -278,5 +278,19 @@ mod tests {
         assert_eq!((d.status, d.banner_only), (Status::Drifted, false));
         assert_eq!(compare(&want, None).status, Status::Missing);
         assert_eq!(compare(&want, Some(&want.content)).status, Status::Clean);
+    }
+
+    // frob:tests crates/crunk-tokens/src/export/drift.rs::read_optional
+    #[test]
+    fn a_directory_in_place_of_a_target_file_is_a_read_error_not_a_missing_file() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(read_optional(dir.path()).is_err());
+    }
+
+    // frob:tests crates/crunk-tokens/src/export/drift.rs::read_optional
+    #[test]
+    fn an_absent_target_file_reads_as_none() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(read_optional(&dir.path().join("gone.css")).unwrap(), None);
     }
 }

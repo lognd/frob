@@ -79,8 +79,11 @@ fn walk(dir: &Path, depth: usize, tsx: &mut bool, jsx: &mut bool) {
     }
 }
 
+// frob:ticket 01M91A83MWN5NA83SQPPAXDBY6
 fn package_has_dep(root: &Path, dep: &str) -> bool {
-    let Ok(text) = std::fs::read_to_string(root.join("package.json")) else {
+    let Ok(Some(text)) =
+        gob_fs::read_regular_capped(&root.join("package.json"), gob_fs::MAX_CONFIG_BYTES)
+    else {
         return false;
     };
     let Ok(doc) = serde_json::from_str::<serde_json::Value>(&text) else {
