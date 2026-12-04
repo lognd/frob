@@ -4,7 +4,8 @@ title = "gob-git: blob and worktree reads without a cap allocate a whole object 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T21:49:47Z"
-updated = "2026-12-04T21:49:47Z"
+updated = "2026-12-04T21:49:53Z"
 +++
