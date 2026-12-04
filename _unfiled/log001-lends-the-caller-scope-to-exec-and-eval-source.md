@@ -4,7 +4,8 @@ title = "LOG001 lends the caller scope to exec and eval source instead of clonin
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-04T17:37:55Z"
-updated = "2026-12-04T17:37:55Z"
+updated = "2026-12-04T17:38:03Z"
 +++
