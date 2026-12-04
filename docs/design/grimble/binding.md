@@ -852,9 +852,10 @@ One rule with a `kind` attribute on each finding. All kinds fire from `lo`:
   `grimble status`, not a finding here).
 - Versioning: `versioning compat=` of the contract (grmb-spec 4.3) says what
   skew is ALLOWED to be: with `compat=backward` and a consumer ack behind,
-  the finding is Warn (the producer may have moved forward); with
-  `compat=none` or unspecified it is Error. The versioning attributes never
-  change whether skew exists, only its severity.
+  the finding is meant to be Warn (the producer may have moved forward); with
+  `compat=none` or unspecified it is Error. The severity model has no Warn
+  yet, so every SYS006 skew is an Error today. The versioning attributes
+  never change whether skew exists, only its (intended) severity.
 - Required mark: yes (`must_measure`): an acked flow whose every contract
   facet became Unknown (a language downgrade) must not pass.
 
@@ -1515,8 +1516,9 @@ producer at Must (a literal path), shape Must, consumer Must once
 records two flow entries; the Contract facet of `SiblingDoc` (its normalized
 fields and types) is `shape_contract` in both. Adding a field to `SiblingDoc`
 changes `S_live`: SYS006 fires on both ends ("both behind"), naming the
-digests, and `compat=backward` lowers it to Warn for the consumer end only if
-the consumer ack is the one behind the producer's. The body of `emit` changing
+digests, and `compat=backward` is meant to lower it to Warn for the consumer
+end only if the consumer ack is the one behind the producer's (today it stays
+an Error). The body of `emit` changing
 without the shape changing is SYS007 (Body facet), not SYS006.
 
 ### 9.2 A Python service calling a Rust library over FFI

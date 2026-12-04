@@ -522,6 +522,9 @@ struct Analyzer<'a, 't> {
     uses: HashMap<String, BTreeSet<String>>,
 }
 
+/// The deepest chain of nested scenario includes the analysis follows (a bound on recursion, like the parser's `MAX_NESTING`).
+const MAX_INCLUDE_DEPTH: usize = 32;
+
 impl Analyzer<'_, '_> {
     fn raise(&mut self, rule: &'static str, rec: &Rec, span: Span, message: String) {
         self.t.raise(rule, rec, span, message);
@@ -601,6 +604,14 @@ impl Analyzer<'_, '_> {
         }
         let sc_ref: &Scenario = self.t.scenarios.get(key)?.sc;
         let rec = self.t.scenarios.get(key)?.rec.clone();
+        if self.busy.len() >= MAX_INCLUDE_DEPTH {
+            let msg = format!(
+                "scenario `{}` sits under more than {MAX_INCLUDE_DEPTH} nested includes; flatten the include chain",
+                sc_ref.name.text
+            );
+            self.raise("MDL026", &rec, sc_ref.name.span, msg);
+            return None;
+        }
         self.busy.insert(key.to_owned());
         tracing::debug!(scenario = key, "typing scenario");
         for r in &sc_ref.realizes {

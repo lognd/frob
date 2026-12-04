@@ -202,3 +202,84 @@ fn lone_title_still_folds_to_the_doc_attr() {
     assert_eq!(dump.matches("decl:attr name=doc").count(), 1, "{dump}");
     assert!(dump.contains("\"T\""), "{dump}");
 }
+
+/// A model whose scenarios `s0 .. s{n-1}` each include the next, the last ending ok.
+fn include_chain(n: usize) -> String {
+    let mut parts = vec![format!(
+        "{H}system s {{\n  actor u : human;\n  step u.go;\n"
+    )];
+    for i in 0..n {
+        let body = if i + 1 < n {
+            format!("u.go -> include s{} -> end ok;", i + 1)
+        } else {
+            "u.go -> end ok;".to_owned()
+        };
+        parts.push(format!("  scenario s{i} {{\n    {body}\n  }}\n"));
+    }
+    parts.push("}\n".to_owned());
+    parts.concat()
+}
+
+fn nested_include_findings(n: usize) -> Vec<String> {
+    let model = grimble_model::ModelFiles::new()
+        .with_file("design/model.grmb", include_chain(n).into_bytes())
+        .with_root("design/model.grmb");
+    grimble_model::check_model(&model)
+        .into_iter()
+        .filter(|f| f.rule.to_string() == "MDL026")
+        .map(|f| f.message)
+        .collect()
+}
+
+#[test]
+// frob:tests crates/grimble-model/src/plan_check.rs::plan_findings
+fn a_short_include_chain_is_not_reported() {
+    let got = nested_include_findings(10);
+    assert!(
+        got.iter().all(|m| !m.contains("nested includes")),
+        "{got:?}"
+    );
+}
+
+#[test]
+// frob:tests crates/grimble-model/src/plan_check.rs::plan_findings
+fn an_include_chain_past_the_depth_bound_is_reported_not_recursed() {
+    let got = nested_include_findings(200);
+    assert!(got.iter().any(|m| m.contains("nested includes")), "{got:?}");
+}
+
+/// A scenario whose main chain retries `n` times, each `else` holding the next retry.
+fn retry_else_chain(n: usize) -> String {
+    let mut chain = String::from("u.go -> ");
+    for _ in 0..n {
+        chain.push_str("retry go max 2 else ");
+    }
+    chain.push_str("end ok;");
+    format!(
+        "{H}system s {{\n  actor u : human;\n  step u.go;\n  scenario sc {{\n    {chain}\n  }}\n}}\n"
+    )
+}
+
+fn nesting_messages(src: &str) -> Vec<String> {
+    parse(src)
+        .diags
+        .iter()
+        .filter(|d| d.message.contains("nest at most"))
+        .map(|d| d.message.clone())
+        .collect()
+}
+
+#[test]
+// frob:tests crates/grimble-model/src/parse.rs::parse_file
+fn a_shallow_retry_else_chain_parses_without_a_nesting_diagnostic() {
+    let got = nesting_messages(&retry_else_chain(5));
+    assert!(got.is_empty(), "{got:?}");
+}
+
+#[test]
+// frob:tests crates/grimble-model/src/parse.rs::parse_file
+fn a_retry_else_chain_past_the_bound_is_a_nesting_diagnostic() {
+    let got = nesting_messages(&retry_else_chain(5000));
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert!(got[0].contains("retry"), "{got:?}");
+}

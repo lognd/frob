@@ -710,7 +710,16 @@ impl Parser<'_> {
             None
         };
         let otherwise = if self.eat_kw("else") {
-            Some(Box::new(self.chain()?))
+            if self.depth >= MAX_NESTING {
+                return fail(
+                    self.peek().span,
+                    format!("`retry ... else` chains nest at most {MAX_NESTING} deep"),
+                );
+            }
+            self.depth += 1;
+            let chain = self.chain();
+            self.depth -= 1;
+            Some(Box::new(chain?))
         } else {
             None
         };

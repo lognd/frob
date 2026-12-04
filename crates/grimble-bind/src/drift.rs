@@ -14,12 +14,9 @@
 //! entry carry a `shape_contract` and the flow names a contract: with `S_p`, `S_c` the recorded
 //! digests and `S_live` the Contract facet of the contract's one Must shape identity, it fires
 //! when `S_p != S_c`, `S_live != S_p` or `S_live != S_c`; a non-Exact `S_live` is Unresolved.
-//! The severity is `Warn` only when the contract writes `versioning compat=backward` and every
-//! comparison that fired shows nothing but a consumer behind a producer that moved forward
-//! (end mode: the producer end changed since a consistent ack while the consumer end did not;
-//! shape mode: `S_p == S_live != S_c`). Any other skew, and any skew under `compat=none`,
-//! `forward`, `full` or no `versioning`, is an `Error`; `compat` never decides whether skew
-//! exists.
+//! The severity is always `Error` today: the severity model has no `Warn`, so `versioning
+//! compat=backward` does not yet lower a consumer-behind skew (binding.md 6.6 names the intended
+//! `Warn`). `compat` never decides whether skew exists.
 
 // frob:ticket 01M3Z714820D1SK6X44T9R1B70
 // frob:ticket 01M3ZPNT7KCE66E6SAKV4E149M

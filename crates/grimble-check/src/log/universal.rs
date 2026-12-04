@@ -193,16 +193,21 @@ fn flow_info(expr: &str, sep: &str, fs: &FileSymbols, flow: &BTreeMap<String, St
 
 /// The arguments of the call occupying `start..end` of `text`, read from its source span (the
 /// U query for `when`, `mode_arg` and `capture-kwarg` conditions); empty when the span is unknown.
-fn call_args(text: &str, start: usize, end: usize, sep: &str, fs: &FileSymbols) -> Args {
+fn call_args(
+    text: &str,
+    span: (usize, usize),
+    sep: &str,
+    fs: &FileSymbols,
+    flow: &BTreeMap<String, String>,
+) -> Args {
     let mut args = Args::default();
-    let Some(span) = text.get(start..end) else {
+    let Some(span) = text.get(span.0..span.1) else {
         return args;
     };
-    let flow = flow_bindings(text);
     for raw in split_args(span) {
         match split_kwarg(&raw) {
-            Some((k, v)) => args.kw.push((k.to_owned(), flow_info(v, sep, fs, &flow))),
-            None => args.pos.push(flow_info(&raw, sep, fs, &flow)),
+            Some((k, v)) => args.kw.push((k.to_owned(), flow_info(v, sep, fs, flow))),
+            None => args.pos.push(flow_info(&raw, sep, fs, flow)),
         }
     }
     args
@@ -258,6 +263,7 @@ fn sites(gid: &str, sep: &str, text: &str, fs: &FileSymbols) -> Vec<Site> {
         .iter()
         .filter_map(|s| s.symref.segments().last().map(String::as_str))
         .collect();
+    let flow = flow_bindings(text);
     let mut out = Vec::new();
     for c in &fs.calls {
         if c.method
@@ -283,7 +289,7 @@ fn sites(gid: &str, sep: &str, text: &str, fs: &FileSymbols) -> Vec<Site> {
         out.push(Site {
             line: c.line,
             span: (c.start, c.end),
-            args: call_args(text, c.start, c.end, sep, fs),
+            args: call_args(text, (c.start, c.end), sep, fs, &flow),
             paths,
         });
     }
@@ -518,6 +524,17 @@ mod tests {
         let got = calls("python", "a.py", src);
         assert_eq!(got.len(), 1, "{got:?}");
         assert_eq!(got[0].0, 3);
+    }
+
+    // frob:tests crates/grimble-check/src/log/universal.rs::output_calls
+    #[test]
+    fn handle_flow_resolves_every_call_of_a_large_file() {
+        let mut src = String::from("import os\nfd = 1\n");
+        for _ in 0..500 {
+            src.push_str("os.write(fd, b'x')\n");
+        }
+        let got = calls("python", "a.py", &src);
+        assert_eq!(got.len(), 500, "{}", got.len());
     }
 
     // frob:tests crates/grimble-check/src/log/universal.rs::output_calls

@@ -606,25 +606,29 @@ impl<'a> Cx<'a> {
 
     /// Pages reachable from an entry page along `from` edges (grmb-spec 12.7).
     fn reach(&self) -> BTreeSet<&'a str> {
-        let mut reach: BTreeSet<&str> = self
+        let mut children: BTreeMap<&str, Vec<&'a str>> = BTreeMap::new();
+        for n in self.nodes.values().filter(|n| n.kind == "page") {
+            for f in &n.from {
+                children
+                    .entry(f.as_str())
+                    .or_default()
+                    .push(n.anchor.as_str());
+            }
+        }
+        let mut reach: BTreeSet<&str> = BTreeSet::new();
+        let mut work: Vec<&str> = self
             .nodes
             .values()
             .filter(|n| n.kind == "page" && n.entry)
             .map(|n| n.anchor.as_str())
             .collect();
-        loop {
-            let more: Vec<&str> = self
-                .nodes
-                .values()
-                .filter(|n| n.kind == "page" && !reach.contains(n.anchor.as_str()))
-                .filter(|n| n.from.iter().any(|f| reach.contains(f.as_str())))
-                .map(|n| n.anchor.as_str())
-                .collect();
-            if more.is_empty() {
-                return reach;
+        while let Some(page) = work.pop() {
+            if !reach.insert(page) {
+                continue;
             }
-            reach.extend(more);
+            work.extend(children.get(page).into_iter().flatten().copied());
         }
+        reach
     }
 }
 
