@@ -4,7 +4,8 @@ title = "Comment attachment and model clause checks are quadratic; token export 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T03:26:49Z"
-updated = "2026-12-04T03:26:49Z"
+updated = "2026-12-04T03:26:56Z"
 +++
