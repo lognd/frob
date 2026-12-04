@@ -4,7 +4,8 @@ title = "crunk-scene selectors resolve candidates through a per-document tag, id
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T21:48:50Z"
-updated = "2026-12-04T21:48:50Z"
+updated = "2026-12-04T21:48:58Z"
 +++
