@@ -1,0 +1,8 @@
+kind = "create"
+title = "crunk-spec tests assert one case each"
+type = "chore"
+category = "todo"
+priority = "medium"
+at = "2026-12-04T21:48:51Z"
+actor = "lognd"
+rev = 1
