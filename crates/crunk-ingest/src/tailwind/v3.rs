@@ -9,6 +9,7 @@
 
 // frob:ticket 01M43ARZ3VCNDX20C9BZZCCYHY
 
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
@@ -78,7 +79,12 @@ struct Eval<'a> {
     base_dir: Option<&'a Path>,
     consts: HashMap<String, Node<'a>>,
     imports: HashMap<String, String>,
+    /// Remaining node evaluations; shared constants can fan out exponentially.
+    budget: Cell<usize>,
 }
+
+/// The most node evaluations one config may spend before the rest reads as unknown.
+const EVAL_BUDGET: usize = 1_000_000;
 
 fn text<'a>(src: &'a str, node: Node<'_>) -> &'a str {
     &src[node.start_byte()..node.end_byte()]
@@ -109,6 +115,7 @@ pub fn read_v3(source: &str, config_path: Option<&Path>) -> V3Read {
         base_dir: config_path.and_then(Path::parent),
         consts: HashMap::new(),
         imports: HashMap::new(),
+        budget: Cell::new(EVAL_BUDGET),
     };
     ev.collect_top_level(root);
     let Some(config) = ev.config_expression(root) else {
@@ -290,6 +297,11 @@ impl<'a> Eval<'a> {
         if depth > MAX_DEPTH {
             return Val::Unknown;
         }
+        let left = self.budget.get();
+        if left == 0 {
+            return Val::Unknown;
+        }
+        self.budget.set(left - 1);
         match node.kind() {
             "string" => Val::Str(string_value(self.src, node)),
             "template_string" => {

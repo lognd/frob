@@ -233,6 +233,30 @@ fn an_ack_by_an_unlisted_person_or_a_rejection_without_a_note_is_refused() {
     );
 }
 
+// frob:tests crates/crunk-check/src/review.rs::record
+#[test]
+fn acking_a_screen_id_records_every_state_of_that_screen() {
+    let dir = project("#2f6fed", "[[screen.states]]\nid = \"hover\"\n");
+    let spec = crunk_spec::load_spec(dir.path()).expect("spec");
+    let subjects = review::subjects(&spec).expect("subjects");
+    assert_eq!(subjects.len(), 2, "{subjects:?}");
+    let mut lock = LockFile::default();
+    let req = AckRequest {
+        subjects: vec!["home".to_owned()],
+        all_stale: false,
+        verdict: ReviewVerdict::Approved,
+        reviewer: "Alice <alice@example.com>".to_owned(),
+        at: "t".to_owned(),
+        note: None,
+        non_interactive: false,
+    };
+    let recorded = review::record(&mut lock, &spec, &subjects, &req).expect("record");
+    assert_eq!(recorded.len(), 2, "{recorded:?}");
+    for subject in &subjects {
+        assert!(lock.reviews.contains_key(&subject.id), "{}", subject.id);
+    }
+}
+
 fn git(dir: &Path, args: &[&str]) {
     let out = std::process::Command::new("git")
         .args(["-c", "user.name=T", "-c", "user.email=t@example.com"])

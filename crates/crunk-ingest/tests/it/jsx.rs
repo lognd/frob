@@ -610,3 +610,38 @@ fn numeric_style_values_follow_gob_symbols_numeric_raw() {
     assert!(by("--gap").lengths.is_empty());
     assert!(by("opacity").lengths.is_empty());
 }
+
+// frob:tests crates/crunk-ingest/src/jsx/project.rs::ingest
+#[test]
+fn widening_the_globs_over_unchanged_sources_does_not_serve_the_stale_tree() {
+    let (_dir, mut spec) = common::synthetic_jsx(
+        &["web/A.tsx"],
+        &[
+            (
+                "web/A.tsx",
+                "export const A = () => <b className=\"p-4\" />;\n",
+            ),
+            (
+                "web/B.tsx",
+                "export const B = () => <b className=\"flex\" />;\n",
+            ),
+        ],
+    );
+    let cache_dir = tempfile::tempdir().unwrap();
+    let cache = Cache::open(cache_dir.path());
+    let first = ingest_tree(&spec, &cache).unwrap();
+    assert_eq!(jsx_sheet_count(&first), 1);
+    spec.jsx.globs = vec!["web/**/*.tsx".to_owned()];
+    let second = ingest_tree(&spec, &cache).unwrap();
+    assert_eq!(jsx_sheet_count(&second), 2, "the widened glob sees B");
+    assert_eq!(second.stats.jsx_cached, 0);
+}
+
+fn jsx_sheet_count(ingested: &crunk_ingest::Ingested) -> usize {
+    ingested
+        .styles
+        .sheets
+        .iter()
+        .filter(|s| s.bucket == Some(Bucket::Jsx))
+        .count()
+}

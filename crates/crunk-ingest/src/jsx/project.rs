@@ -125,9 +125,15 @@ fn diagnostic(path: &Path, message: String) -> ParseDiagnostic {
     }
 }
 
-/// The digest of the whole TS source tree plus the settings that shape the output.
-fn tree_key(sources: &[Source], root_font_size: f64) -> ArtifactKey {
+/// The digest of the whole TS source tree, the candidate set the globs select, and the
+/// settings that shape the output.
+fn tree_key(sources: &[Source], candidates: &[&Source], root_font_size: f64) -> ArtifactKey {
     let mut bytes = Vec::new();
+    for c in candidates {
+        bytes.extend_from_slice(c.relative.as_bytes());
+        bytes.push(1);
+    }
+    bytes.push(0);
     for s in sources {
         bytes.extend_from_slice(s.relative.as_bytes());
         bytes.push(0);
@@ -201,7 +207,7 @@ pub(crate) fn ingest(
     if candidates.is_empty() {
         return Ok(out);
     }
-    let key = tree_key(&sources, spec.project.root_font_size);
+    let key = tree_key(&sources, &candidates, spec.project.root_font_size);
     let cached = cache
         .get_artifact(&key)
         .and_then(|b| serde_json::from_slice::<CachedTree>(&b).ok());

@@ -453,3 +453,18 @@ fn a_real_project_ingests_when_one_is_named() {
         "the node engine yields entries or says why not: {theme:?}"
     );
 }
+
+// frob:tests crates/crunk-ingest/src/tailwind/v3.rs::read_v3
+#[test]
+fn v3_shared_constants_cannot_fan_out_past_the_eval_budget() {
+    let lines: Vec<String> = (0..28)
+        .map(|i| format!("const a{i} = {{ x: a{}, y: a{} }};", i + 1, i + 1))
+        .collect();
+    let mut text = lines.join("\n");
+    text.push('\n');
+    text.push_str("const a28 = \"1px\";\n");
+    text.push_str("export default { theme: { colors: { primary: \"#282828\", bomb: a0 } } };");
+    let theme = static_theme(&text);
+    assert_eq!(theme["primary"], "#282828");
+    assert!(!theme.contains_key("bomb"));
+}

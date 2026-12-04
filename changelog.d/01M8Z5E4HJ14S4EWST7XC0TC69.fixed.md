@@ -1,0 +1,1 @@
+Widening the jsx globs over unchanged sources no longer serves the stale cached tree, a non-finite scene percentage is a bad dimension, a tailwind config's shared constants can no longer fan out without bound, GX016 reports a zero-height viewport as unresolved, and acking a screen id records every state of that screen.

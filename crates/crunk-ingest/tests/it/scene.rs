@@ -70,3 +70,18 @@ fn interactive_and_safe_area_parse_and_default_off() {
             .expect("parses");
     assert!(plain.safe_area.abs() < f32::EPSILON);
 }
+
+// frob:tests parse_scene
+#[test]
+fn non_finite_percentages_are_bad_dimensions() {
+    for value in ["NaN%", "inf%", "-inf%"] {
+        let json = format!(
+            r#"{{"viewport":{{"width":10,"height":10}},"root":{{"id":"r","kind":"box","style":{{"width":"{value}"}}}}}}"#
+        );
+        let scene = parse_scene(&json).unwrap();
+        assert!(
+            matches!(solve_scene(&scene), Err(SceneError::BadDimension { .. })),
+            "{value}"
+        );
+    }
+}

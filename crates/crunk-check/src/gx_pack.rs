@@ -350,7 +350,21 @@ fn text_size(game: &GameConfig, scenes: &SceneFacts) -> Vec<Verdict> {
         };
         let min = px(min_1080) * px(profile.height) / REFERENCE_HEIGHT;
         for file in &scenes.files {
-            let scale = px(profile.height) / file.scene.viewport.height;
+            let Some(scale) = viewport_scale(profile.height, file.scene.viewport.height) else {
+                out.push(Verdict::unresolved(
+                    "GX016",
+                    Anchor::Scene {
+                        path: file.path.clone(),
+                        offset: 0,
+                    },
+                    "degenerate-viewport",
+                    format!(
+                        "the scene viewport is {} high; GX016 cannot scale text to profile `{}`",
+                        file.scene.viewport.height, profile.id
+                    ),
+                ));
+                continue;
+            };
             let mut nodes = Vec::new();
             text_nodes(&file.scene.root, &mut nodes);
             for node in nodes {
@@ -673,6 +687,25 @@ mod tests {
         let mut file = hud_file();
         file.solve.viewport_width = 0.0;
         let out = outside_safe_area(&file, &tv());
+        assert_eq!(out.len(), 1, "{out:?}");
+        assert_eq!(out[0].unresolved, Some("degenerate-viewport"));
+    }
+
+    // frob:tests crates/crunk-check/src/gx_pack.rs::text_size
+    #[test]
+    fn a_zero_height_viewport_leaves_text_size_unresolved_not_silently_clean() {
+        let mut file = hud_file();
+        file.scene.viewport.height = 0.0;
+        let game = GameConfig {
+            coverage: Vec::new(),
+            profiles: vec![tv()],
+            devices: Vec::new(),
+            actions: Vec::new(),
+            colour_blind_modes: Vec::new(),
+            glyph_height_pct: None,
+            subtitles: None,
+        };
+        let out = text_size(&game, &SceneFacts { files: vec![file] });
         assert_eq!(out.len(), 1, "{out:?}");
         assert_eq!(out[0].unresolved, Some("degenerate-viewport"));
     }

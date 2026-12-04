@@ -87,6 +87,9 @@ fn dimension(id: &str, dim: Option<&Dim>) -> Result<Dimension, SceneError> {
                 .trim()
                 .parse()
                 .map_err(|_| bad())?;
+            if !pct.is_finite() {
+                return Err(bad());
+            }
             Ok(Dimension::percent(pct / 100.0))
         }
     }

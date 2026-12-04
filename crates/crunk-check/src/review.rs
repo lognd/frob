@@ -565,11 +565,15 @@ fn choose_subjects<'a>(
 ) -> Result<Vec<&'a Subject>, AckRefusal> {
     let mut chosen: Vec<&Subject> = Vec::new();
     for id in &req.subjects {
-        let s = subjects
-            .iter()
-            .find(|s| &s.id == id || s.screen == *id)
-            .ok_or_else(|| AckRefusal::UnknownSubject(id.clone()))?;
-        chosen.push(s);
+        let exact = subjects.iter().find(|s| &s.id == id);
+        let named: Vec<&Subject> = match exact {
+            Some(s) => vec![s],
+            None => subjects.iter().filter(|s| s.screen == *id).collect(),
+        };
+        if named.is_empty() {
+            return Err(AckRefusal::UnknownSubject(id.clone()));
+        }
+        chosen.extend(named);
     }
     if req.all_stale {
         chosen.extend(subjects.iter().filter(|s| {
