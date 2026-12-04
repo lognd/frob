@@ -541,16 +541,19 @@ mod tests {
     }
 
     fn git(dir: &Path, args: &[&str]) {
-        let st = std::process::Command::new("git")
-            .args(args)
-            .current_dir(dir)
-            .env("GIT_AUTHOR_NAME", "t")
-            .env("GIT_AUTHOR_EMAIL", "t@t")
-            .env("GIT_COMMITTER_NAME", "t")
-            .env("GIT_COMMITTER_EMAIL", "t@t")
-            .status()
+        let mut spec = gob_git::git_spec(dir, args, Duration::from_secs(60));
+        for (key, value) in [
+            ("GIT_AUTHOR_NAME", "t"),
+            ("GIT_AUTHOR_EMAIL", "t@t"),
+            ("GIT_COMMITTER_NAME", "t"),
+            ("GIT_COMMITTER_EMAIL", "t@t"),
+        ] {
+            spec.env.push((key.to_owned(), value.to_owned()));
+        }
+        let out = gob_exec::Runner::new(gob_exec::Limits { jobs: 1 })
+            .run(&spec)
             .expect("git");
-        assert!(st.success(), "git {args:?}");
+        assert_eq!(out.status, gob_exec::Outcome::Exited(0), "git {args:?}");
     }
 
     /// A clone whose `origin` is a local repo with branch `main`; returns (guard, clone path).

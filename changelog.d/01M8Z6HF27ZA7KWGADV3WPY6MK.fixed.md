@@ -1,0 +1,1 @@
+Tailwind config reads are size-capped, the Tailwind runtime state directory never falls back into the repository, the process-spawn scan no longer misses spawns after a comment marker inside a string literal, review and report rendering are linear and escape backticks, and a multibyte space in a background shorthand no longer panics.

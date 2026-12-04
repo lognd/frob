@@ -16,6 +16,9 @@ use serde::{Deserialize, Serialize};
 /// Environment variable that suppresses the printed notice (the acknowledgement is still kept).
 pub const QUIET_ENV: &str = "CRUNK_QUIET_EXEC_NOTICE";
 
+/// The most bytes read back from an acknowledgement record.
+const MAX_ACK_BYTES: u64 = 64 * 1024;
+
 /// The recorded acknowledgement of one project.
 #[derive(Debug, Serialize, Deserialize)]
 struct Ack {
@@ -82,8 +85,9 @@ pub fn first_run(
     let record = ack_path(state, project_root);
     let resolved = gob_exec::canonical(config_path).unwrap_or_else(|_| config_path.to_path_buf());
     let resolved = resolved.to_string_lossy().into_owned();
-    let previous = std::fs::read_to_string(&record)
+    let previous = gob_fs::read_regular_capped(&record, MAX_ACK_BYTES)
         .ok()
+        .flatten()
         .and_then(|t| serde_json::from_str::<Ack>(&t).ok());
     if previous.is_some_and(|a| a.config_path == resolved) {
         tracing::debug!(root = %project_root.display(), "exec notice already acknowledged");
@@ -159,6 +163,21 @@ mod tests {
         );
         assert!(first_run(state.path(), project.path(), &a, "node", false).is_none());
         assert!(first_run(state.path(), project.path(), &b, "node", false).is_some());
+    }
+
+    // frob:tests crates/crunk-tailwind/src/runtime/notice.rs::first_run
+    #[test]
+    fn an_oversized_record_is_not_trusted_and_the_notice_shows_again() {
+        let state = tempfile::tempdir().unwrap();
+        let project = tempfile::tempdir().unwrap();
+        let a = project.path().join("a.config.js");
+        std::fs::write(&a, "").unwrap();
+        assert!(first_run(state.path(), project.path(), &a, "node", false).is_some());
+        let record = ack_path(state.path(), project.path());
+        let padding = " ".repeat(2 * usize::try_from(MAX_ACK_BYTES).unwrap());
+        let body = std::fs::read_to_string(&record).unwrap();
+        std::fs::write(&record, format!("{body}{padding}")).unwrap();
+        assert!(first_run(state.path(), project.path(), &a, "node", false).is_some());
     }
 
     // frob:tests crates/crunk-tailwind/src/runtime/notice.rs::first_run

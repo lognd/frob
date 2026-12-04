@@ -45,3 +45,16 @@ pub use ingest::{
 };
 pub use v3::{Entry, V3Read, Val, read_v3};
 pub use v4::{V4Read, read_v4, split_namespace};
+
+/// The most bytes read from a Tailwind config, a CSS entry or a JSON import; the files are project data.
+const MAX_CONFIG_BYTES: u64 = 4 * 1024 * 1024;
+
+/// The UTF-8 text of the regular file at `path`, at most [`MAX_CONFIG_BYTES`].
+///
+/// # Errors
+/// [`std::io::ErrorKind::NotFound`] when the file is absent, and the capped reader's error for a
+/// non-regular, oversized or non-UTF-8 file.
+fn read_config_capped(path: &std::path::Path) -> std::io::Result<String> {
+    gob_fs::read_regular_capped(path, MAX_CONFIG_BYTES)?
+        .ok_or_else(|| std::io::Error::from(std::io::ErrorKind::NotFound))
+}

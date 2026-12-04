@@ -38,6 +38,25 @@ pub fn report_v2(run: &CrunkRun, document: &Value) -> Value {
     })
 }
 
+/// `text` as one Markdown code span: a fence one backtick longer than the longest run inside it,
+/// padded when the text starts or ends with a backtick, with newlines folded to spaces.
+fn code_span(text: &str) -> String {
+    let flat = text.replace(['\n', '\r'], " ");
+    let mut longest = 0usize;
+    let mut run = 0usize;
+    for c in flat.chars() {
+        run = if c == '`' { run + 1 } else { 0 };
+        longest = longest.max(run);
+    }
+    let fence = "`".repeat(longest + 1);
+    let pad = if flat.starts_with('`') || flat.ends_with('`') {
+        " "
+    } else {
+        ""
+    };
+    format!("{fence}{pad}{flat}{pad}{fence}")
+}
+
 /// The Markdown report: a heading, the counts, then one bullet per finding grouped by file.
 pub fn markdown(run: &CrunkRun, document: &Value) -> String {
     let c = counts(run);
@@ -57,15 +76,15 @@ pub fn markdown(run: &CrunkRun, document: &Value) -> String {
         out.push_str("No findings.\n");
     }
     for (file, findings) in by_file {
-        writeln!(out, "## `{file}`\n").ok();
+        writeln!(out, "## {}\n", code_span(&file)).ok();
         for f in findings {
             let line = f["line"]
                 .as_u64()
                 .map_or(String::new(), |l| format!(":{l}"));
             writeln!(
                 out,
-                "- `{}` {}{} {}",
-                f["rule"].as_str().unwrap_or("?"),
+                "- {} {}{} {}",
+                code_span(f["rule"].as_str().unwrap_or("?")),
                 f["severity"].as_str().unwrap_or("?"),
                 line,
                 f["message"].as_str().unwrap_or("").replace('\n', " "),
@@ -106,4 +125,18 @@ pub fn contrast(run: &CrunkRun) -> Result<Value, String> {
         .collect();
     tracing::debug!(modes = modes.len(), "contrast table built");
     Ok(json!({"model": "wcag", "modes": modes}))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::code_span;
+
+    // frob:tests crates/crunk-check/src/report.rs::code_span
+    #[test]
+    fn a_backtick_in_a_name_does_not_end_the_code_span() {
+        assert_eq!(code_span("src/a.css"), "`src/a.css`");
+        assert_eq!(code_span("a`b"), "``a`b``");
+        assert_eq!(code_span("`a``"), "``` `a`` ```");
+        assert_eq!(code_span("a\nb"), "`a b`");
+    }
 }

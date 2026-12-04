@@ -79,12 +79,40 @@ struct Eval<'a> {
     base_dir: Option<&'a Path>,
     consts: HashMap<String, Node<'a>>,
     imports: HashMap<String, String>,
+    /// The 1-based line of the first `key:` / `"key":` / `'key':` per key, built once.
+    key_lines: HashMap<String, u32>,
     /// Remaining node evaluations; shared constants can fan out exponentially.
     budget: Cell<usize>,
 }
 
 /// The most node evaluations one config may spend before the rest reads as unknown.
 const EVAL_BUDGET: usize = 1_000_000;
+
+/// The object key a line opens (`key:`, `"key":` or `'key':`), if any.
+fn leading_key(line: &str) -> Option<&str> {
+    let t = line.trim_start();
+    let quote = t.chars().next().filter(|c| matches!(c, '"' | '\''));
+    if let Some(q) = quote {
+        let inner = &t[1..];
+        let end = inner.find(q)?;
+        let rest = inner[end + 1..].trim_start();
+        return rest.starts_with(':').then(|| &inner[..end]);
+    }
+    let colon = t.find(':')?;
+    Some(t[..colon].trim_end())
+}
+
+/// The 1-based line of the first occurrence of each object key in `src`.
+fn first_key_lines(src: &str) -> HashMap<String, u32> {
+    let mut out = HashMap::new();
+    for (i, line) in src.lines().enumerate() {
+        if let Some(key) = leading_key(line) {
+            out.entry(key.to_owned())
+                .or_insert_with(|| u32::try_from(i + 1).unwrap_or(u32::MAX));
+        }
+    }
+    out
+}
 
 fn text<'a>(src: &'a str, node: Node<'_>) -> &'a str {
     &src[node.start_byte()..node.end_byte()]
@@ -115,6 +143,7 @@ pub fn read_v3(source: &str, config_path: Option<&Path>) -> V3Read {
         base_dir: config_path.and_then(Path::parent),
         consts: HashMap::new(),
         imports: HashMap::new(),
+        key_lines: first_key_lines(source),
         budget: Cell::new(EVAL_BUDGET),
     };
     ev.collect_top_level(root);
@@ -186,21 +215,7 @@ fn push(out: &mut V3Read, section: Option<&str>, key: &str, value: String, ev: &
 impl<'a> Eval<'a> {
     /// 1-based line of the first occurrence of `key` as an object key (best effort).
     fn line_of_key(&self, key: &str) -> u32 {
-        for (i, line) in self.src.lines().enumerate() {
-            let t = line.trim_start();
-            let quoted = [format!("\"{key}\""), format!("'{key}'")];
-            let bare_hit = t
-                .strip_prefix(key)
-                .is_some_and(|r| r.trim_start().starts_with(':'));
-            let quoted_hit = quoted.iter().any(|q| {
-                t.strip_prefix(q.as_str())
-                    .is_some_and(|r| r.trim_start().starts_with(':'))
-            });
-            if bare_hit || quoted_hit {
-                return u32::try_from(i + 1).unwrap_or(u32::MAX);
-            }
-        }
-        1
+        self.key_lines.get(key).copied().unwrap_or(1)
     }
 
     /// Record top-level `const NAME = expr` declarations and imports.
@@ -503,7 +518,7 @@ impl<'a> Eval<'a> {
             return Val::Unknown;
         };
         let path: PathBuf = dir.join(specifier);
-        match std::fs::read_to_string(&path) {
+        match super::read_config_capped(&path) {
             Ok(body) => match serde_json::from_str::<serde_json::Value>(&body) {
                 Ok(json) => from_json(&json),
                 Err(e) => {

@@ -9,7 +9,7 @@
 use std::path::{Path, PathBuf};
 
 use gob_path::Shown;
-use tracing::debug;
+use tracing::{debug, warn};
 use walkdir::WalkDir;
 
 /// Names under a `process` path that spawn or drive a child process.
@@ -70,14 +70,28 @@ pub fn scan(root: &Path, spawners: &[String]) -> Vec<Proc001Hit> {
         if src != "src" || spawners.contains(&krate) {
             continue;
         }
-        let Ok(text) = std::fs::read_to_string(path) else {
-            debug!(path = ?path, "unreadable file skipped");
+        let Some(text) = read_source(path) else {
             continue;
         };
         hits.extend(scan_text(path, &text));
     }
     debug!(hits = hits.len(), "proc001 scan done");
     hits
+}
+
+/// The most bytes of one source file the scan reads.
+const MAX_SOURCE_BYTES: u64 = 16 * 1024 * 1024;
+
+/// The text of the source file at `path`; `None` (logged) when it is unreadable, not UTF-8 or past
+/// [`MAX_SOURCE_BYTES`].
+fn read_source(path: &Path) -> Option<String> {
+    match gob_fs::read_regular_capped(path, MAX_SOURCE_BYTES) {
+        Ok(text) => text,
+        Err(e) => {
+            warn!(path = ?path, error = %e, "source file skipped by the process-spawn scan");
+            None
+        }
+    }
 }
 
 /// Whether `c` can be part of a path segment.
@@ -102,13 +116,15 @@ fn names_spawn(rest: &str) -> bool {
 
 /// Scan one file's text, skipping comments; only spawning APIs match.
 pub fn scan_text(path: &Path, text: &str) -> Vec<Proc001Hit> {
-    let mut in_block = false;
+    let mut lex = Lex::default();
     let code: Vec<String> = text
         .lines()
-        .map(|raw| strip_comments(raw, &mut in_block))
+        .map(|raw| strip_comments(raw, &mut lex))
         .collect();
     let joined = code.join("\n");
     let bytes = joined.as_bytes();
+    let line_ends: Vec<usize> = joined.match_indices('\n').map(|(i, _)| i).collect();
+    let source: Vec<&str> = text.lines().collect();
     let mut hits = Vec::new();
     let mut last_line = 0;
     for (at, _) in joined.match_indices("process::") {
@@ -119,53 +135,153 @@ pub fn scan_text(path: &Path, text: &str) -> Vec<Proc001Hit> {
         while start > 0 && is_path_char(bytes[start - 1]) {
             start -= 1;
         }
-        let line = joined[..start].matches('\n').count();
+        let line = line_ends.partition_point(|&end| end < start);
         if line == last_line && !hits.is_empty() {
             continue;
         }
         last_line = line;
-        let col = start - joined[..start].rfind('\n').map_or(0, |n| n + 1);
+        let line_start = line.checked_sub(1).map_or(0, |prev| line_ends[prev] + 1);
         hits.push(Proc001Hit {
             path: path.to_path_buf(),
             line: line + 1,
-            col: col + 1,
-            text: text.lines().nth(line).unwrap_or("").trim().to_owned(),
+            col: start - line_start + 1,
+            text: source.get(line).map_or("", |l| l.trim()).to_owned(),
         });
     }
     hits
 }
 
-/// Blank out comment text in `line`, tracking `/* */` state across lines.
+/// A string literal the comment stripper is inside.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Quote {
+    /// `"..."`, where a backslash escapes the next char.
+    Plain,
+    /// `r#"..."#` with this many hashes: no escapes, closed by a quote and the same hashes.
+    Raw(usize),
+}
+
+/// Where the comment stripper is between lines: inside a `/* */` comment or a string literal.
+#[derive(Debug, Default)]
+struct Lex {
+    in_block: bool,
+    string: Option<Quote>,
+}
+
+/// The raw string opener at `b[0]` (`r"`, `r#"`, `r##"` ...) as its byte length and hash count;
+/// `before` is the byte ahead of `b`, which must not continue an identifier.
+fn raw_opener(before: Option<u8>, b: &[u8]) -> Option<(usize, usize)> {
+    let ident = |c: u8| c.is_ascii_alphanumeric() || c == b'_';
+    if b.first() != Some(&b'r') || before.is_some_and(ident) {
+        return None;
+    }
+    let hashes = b[1..].iter().take_while(|&&c| c == b'#').count();
+    (b.get(1 + hashes) == Some(&b'"')).then_some((hashes + 2, hashes))
+}
+
+/// Length in bytes of the char literal (`'x'`, `'\n'`, `'"'`) starting at `b[0]`, 0 when `b` starts
+/// a lifetime or anything else.
+fn char_literal_len(b: &[u8]) -> usize {
+    match b {
+        [b'\'', b'\\', rest @ ..] => rest
+            .iter()
+            .skip(1)
+            .position(|&c| c == b'\'')
+            .map_or(0, |end| end + 4),
+        [b'\'', first, rest @ ..] if *first != b'\'' => {
+            let width = utf8_width(*first);
+            if rest.get(width - 1) == Some(&b'\'') {
+                width + 2
+            } else {
+                0
+            }
+        }
+        _ => 0,
+    }
+}
+
+/// Bytes of the UTF-8 sequence that starts with `lead`.
+fn utf8_width(lead: u8) -> usize {
+    match lead {
+        0xF0..=0xFF => 4,
+        0xE0..=0xEF => 3,
+        0xC0..=0xDF => 2,
+        _ => 1,
+    }
+}
+
+/// Blank out comment text in `line`, tracking `/* */` and string state across lines.
 ///
-/// Comment bytes become spaces so columns stay aligned with the source.
-fn strip_comments(line: &str, in_block: &mut bool) -> String {
+/// Comment bytes become spaces so columns stay aligned with the source; a `//` or `/*` inside a
+/// string or char literal is not a comment, and the literal's own text is kept.
+fn strip_comments(line: &str, lex: &mut Lex) -> String {
     let b = line.as_bytes();
     let mut out = String::with_capacity(line.len());
     let mut i = 0;
     while i < b.len() {
-        if *in_block {
+        if lex.in_block {
             if b[i..].starts_with(b"*/") {
-                *in_block = false;
+                lex.in_block = false;
                 out.push_str("  ");
                 i += 2;
             } else {
                 out.push(' ');
                 i += 1;
             }
+            continue;
+        }
+        let step = if let Some(quote) = lex.string {
+            string_step(&b[i..], quote, lex)
         } else if b[i..].starts_with(b"/*") {
-            *in_block = true;
+            lex.in_block = true;
             out.push_str("  ");
             i += 2;
+            continue;
         } else if b[i..].starts_with(b"//") {
             out.extend(std::iter::repeat_n(' ', b.len() - i));
             break;
         } else {
-            let ch = line[i..].chars().next().unwrap_or(' ');
-            out.push(ch);
-            i += ch.len_utf8();
-        }
+            code_step(line, i, lex)
+        };
+        out.push_str(&line[i..i + step]);
+        i += step;
     }
     out
+}
+
+/// Bytes of code at `line[i..]` to keep as one unit, opening a string when one starts there.
+fn code_step(line: &str, i: usize, lex: &mut Lex) -> usize {
+    let b = line.as_bytes();
+    let before = i.checked_sub(1).map(|p| b[p]);
+    if let Some((len, hashes)) = raw_opener(before, &b[i..]) {
+        lex.string = Some(Quote::Raw(hashes));
+        return len;
+    }
+    if b[i] == b'"' {
+        lex.string = Some(Quote::Plain);
+        return 1;
+    }
+    match char_literal_len(&b[i..]) {
+        0 => line[i..].chars().next().map_or(1, char::len_utf8),
+        n => n,
+    }
+}
+
+/// Bytes the string literal consumes at `b[0]`: an escape pair, the closer, or one char.
+fn string_step(b: &[u8], quote: Quote, lex: &mut Lex) -> usize {
+    match (quote, b[0]) {
+        (Quote::Plain, b'\\') => (1 + b.get(1).map_or(0, |&c| utf8_width(c))).min(b.len()),
+        (Quote::Plain, b'"') => {
+            lex.string = None;
+            1
+        }
+        (Quote::Raw(hashes), b'"')
+            if b[1..].iter().take_while(|&&c| c == b'#').count() >= hashes =>
+        {
+            lex.string = None;
+            1 + hashes
+        }
+        (_, lead) => utf8_width(lead).min(b.len()),
+    }
 }
 
 #[cfg(test)]
@@ -217,5 +333,33 @@ mod tests {
         assert!(hits[0].path.ends_with("other/src/lib.rs"));
         assert_eq!((hits[0].line, hits[0].col), (1, 5));
         assert!(none.is_empty(), "no declared spawners means no policy");
+    }
+
+    // frob:tests crates/gob-exec/src/proc001.rs::scan_text
+    #[test]
+    fn a_comment_marker_inside_a_literal_does_not_hide_a_spawn() {
+        let src = "let _ = \"//\"; std::process::Command::new(\"a\");\nlet _ = r#\"/* \"#; std::process::Command::new(\"b\");\nlet c = '\"'; std::process::Command::new(\"c\");\nlet d = \"\u{e9}\"; /* x */ std::process::Command::new(\"d\");\n";
+        let lines: Vec<_> = scan_text(Path::new("x.rs"), src)
+            .iter()
+            .map(|h| h.line)
+            .collect();
+        assert_eq!(lines, vec![1, 2, 3, 4]);
+    }
+
+    // frob:tests crates/gob-exec/src/proc001.rs::scan_text
+    #[test]
+    fn an_odd_quote_inside_a_raw_string_does_not_leak_past_it() {
+        let src = "let s = r#\"a \" b\"#;\n// std::process::Command in a comment\nlet t = \"\\u{e9}\";\n// std::process::Command again\n";
+        assert!(scan_text(Path::new("x.rs"), src).is_empty());
+    }
+
+    // frob:tests crates/gob-exec/src/proc001.rs::scan_text
+    #[test]
+    fn every_line_of_a_large_file_reports_its_own_position() {
+        let src = "  std::process::Command::new(\"a\");\n".repeat(2000);
+        let hits = scan_text(Path::new("x.rs"), &src);
+        assert_eq!(hits.len(), 2000);
+        assert_eq!((hits[1999].line, hits[1999].col), (2000, 3));
+        assert_eq!(hits[1999].text, "std::process::Command::new(\"a\");");
     }
 }

@@ -26,7 +26,7 @@ pub mod notice;
 mod protocol;
 pub mod resolve;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -189,11 +189,7 @@ impl Runtime {
     }
 
     fn state_dir(&self) -> PathBuf {
-        self.options
-            .state_dir
-            .clone()
-            .or_else(notice::state_base)
-            .unwrap_or_else(|| self.project_root.join(".crunk").join("state"))
+        resolve_state_dir(self.options.state_dir.as_deref(), notice::state_base())
     }
 
     fn exec(&self) -> Exec {
@@ -296,9 +292,10 @@ impl Runtime {
         };
         let key = cache::universe_key(version, &Self::cache_sources(sources));
         let mut universe = cache::load(&self.cache, &key);
+        let mut asked = BTreeSet::new();
         let missing: Vec<String> = candidates
             .iter()
-            .filter(|c| !universe.classes.contains_key(*c))
+            .filter(|c| !universe.classes.contains_key(*c) && asked.insert(*c))
             .cloned()
             .collect();
         let mut config_path = None;
@@ -403,6 +400,16 @@ impl Runtime {
     }
 }
 
+/// The state directory: the explicit one, else the user's `base`, else a directory under the
+/// system temp dir. Never a path inside the project: a repository must not be able to pre-write
+/// the notice acknowledgement or the helper the runtime then executes.
+fn resolve_state_dir(explicit: Option<&Path>, base: Option<PathBuf>) -> PathBuf {
+    explicit
+        .map(Path::to_path_buf)
+        .or(base)
+        .unwrap_or_else(|| std::env::temp_dir().join("crunk").join("state"))
+}
+
 /// The response when the helper said `ok`, else the helper's own error.
 fn ok_response(response: Response) -> Result<Response, RuntimeError> {
     if response.ok {
@@ -411,5 +418,24 @@ fn ok_response(response: Response) -> Result<Response, RuntimeError> {
         let error = response.error.unwrap_or_else(|| "(no message)".to_owned());
         tracing::warn!(%error, "tailwind helper reported an error");
         Err(RuntimeError::HelperReported { error })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:tests crates/crunk-tailwind/src/runtime/mod.rs::resolve_state_dir
+    #[test]
+    fn the_state_dir_prefers_explicit_then_user_base_and_never_the_project() {
+        let explicit = Path::new("explicit");
+        let base = Some(PathBuf::from("base"));
+        assert_eq!(
+            resolve_state_dir(Some(explicit), base.clone()),
+            PathBuf::from("explicit")
+        );
+        assert_eq!(resolve_state_dir(None, base), PathBuf::from("base"));
+        let fallback = resolve_state_dir(None, None);
+        assert!(fallback.starts_with(std::env::temp_dir()), "{fallback:?}");
     }
 }

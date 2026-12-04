@@ -169,7 +169,7 @@ fn static_v4(text: &str, config_path: Option<&Path>, out: &mut TailwindTheme) {
 
 /// The v3 theme of the `@config` target at `path`, or `None` (logged) when it is unreadable.
 fn read_bridged(path: &Path) -> Option<TailwindTheme> {
-    let body = std::fs::read_to_string(path)
+    let body = super::read_config_capped(path)
         .inspect_err(|e| {
             tracing::info!(
                 path = %path.display(),
@@ -188,7 +188,7 @@ fn read_config_text(path: Option<&Path>, diagnostics: &mut Vec<String>) -> Strin
     let Some(p) = path else {
         return String::new();
     };
-    std::fs::read_to_string(p).unwrap_or_else(|e| {
+    super::read_config_capped(p).unwrap_or_else(|e| {
         diagnostics.push(if e.kind() == std::io::ErrorKind::NotFound {
             format!(
                 "tailwind config {} does not exist; Tailwind theme judgments use the self-derived theme only",

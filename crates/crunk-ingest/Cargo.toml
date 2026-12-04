@@ -21,6 +21,7 @@ crunk-values = { version = "0.532.0", path = "../crunk-values" }
 gob-cache = { version = "0.532.0", path = "../gob-cache" }
 gob-path = { version = "0.532.0", path = "../gob-path" }
 gob-exec = { version = "0.532.0", path = "../gob-exec" }
+gob-fs = { version = "0.532.0", path = "../gob-fs" }
 gob-directives = { version = "0.532.0", path = "../gob-directives" }
 gob-ir = { version = "0.532.0", path = "../gob-ir" }
 gob-languages = { version = "0.532.0", path = "../gob-languages" }
@@ -36,6 +37,5 @@ tracing = "0.1"
 taffy = { version = "0.15", default-features = false, features = ["std", "taffy_tree", "flexbox", "block_layout", "content_size"] }
 
 [dev-dependencies]
-gob-fs = { version = "0.532.0", path = "../gob-fs" }
 gob-git = { version = "0.532.0", path = "../gob-git" }
 tempfile = "3"

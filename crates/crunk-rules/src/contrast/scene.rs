@@ -166,7 +166,7 @@ fn shorthand_colour(value: &str) -> Option<Color> {
             ')' => depth = depth.saturating_sub(1),
             c if c.is_whitespace() && depth == 0 => {
                 parts.push(&value[start..i]);
-                start = i + 1;
+                start = i + c.len_utf8();
             }
             _ => {}
         }
@@ -336,4 +336,18 @@ fn element_state(decls: &[(String, String)], tokens: &TokenMap, parent: State) -
         Layer::Unknown => None,
     };
     state
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:tests crates/crunk-rules/src/contrast/scene.rs::shorthand_colour
+    #[test]
+    fn a_multibyte_space_in_a_background_shorthand_does_not_split_a_character() {
+        let found = shorthand_colour("no-repeat\u{a0}#ff0000 center");
+        assert_eq!(found, Color::parse("#ff0000").ok());
+        let wide = shorthand_colour("rgb(1,2,3)\u{3000}");
+        assert_eq!(wide, Color::parse("rgb(1,2,3)").ok());
+    }
 }

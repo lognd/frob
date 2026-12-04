@@ -4,9 +4,10 @@
 
 // frob:ticket 01M4CXSM408E7A05DWKENDB7V4
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use crunk_rules::review::{AckSignature, ReviewFacts, Subject, judge};
@@ -32,6 +33,9 @@ pub trait SignatureSource {
 #[derive(Debug, Clone)]
 pub struct GitSignatures {
     root: PathBuf,
+    /// The parsed `crunk.lock` per commit hash (a commit never changes), shared by clones, so one
+    /// commit is read once however many subjects ask.
+    locks: Arc<Mutex<HashMap<String, Option<Arc<LockFile>>>>>,
 }
 
 impl GitSignatures {
@@ -39,6 +43,7 @@ impl GitSignatures {
     pub fn new(root: &Path) -> Self {
         Self {
             root: root.to_path_buf(),
+            locks: Arc::default(),
         }
     }
 
@@ -65,14 +70,33 @@ impl GitSignatures {
         }
     }
 
-    /// The `subject` row of `crunk.lock` as committed in `commit`, if it parses and has one.
-    fn entry_at(&self, commit: &str, subject: &str) -> Option<ReviewEntry> {
+    /// The `crunk.lock` committed in `commit` when it parses, read from git once per commit.
+    fn lock_at(&self, commit: &str) -> Option<Arc<LockFile>> {
+        let cached = self
+            .locks
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(commit)
+            .cloned();
+        if let Some(hit) = cached {
+            return hit;
+        }
         let name = gob_lock::file_name(crate::PRODUCT);
+        // A failed git run is not memoized: it may be transient, a parsed commit never changes.
         let text = self
             .git(vec!["show".to_owned(), format!("{commit}:{name}")])
             .ok()?;
-        let lock = LockFile::parse(&text, Path::new(&name)).ok()?;
-        lock.reviews.get(subject).cloned()
+        let parsed = LockFile::parse(&text, Path::new(&name)).ok().map(Arc::new);
+        self.locks
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(commit.to_owned(), parsed.clone());
+        parsed
+    }
+
+    /// The `subject` row of `crunk.lock` as committed in `commit`, if it parses and has one.
+    fn entry_at(&self, commit: &str, subject: &str) -> Option<ReviewEntry> {
+        self.lock_at(commit)?.reviews.get(subject).cloned()
     }
 }
 
@@ -251,14 +275,35 @@ fn digest_input(path: &Path) -> Result<Vec<u8>, Vec<u8>> {
     read_review_bytes(path).map_err(|err| format!("unreadable:{:?}", err.kind()).into_bytes())
 }
 
-/// True when `text` mentions the custom property `name` as a whole identifier.
-fn mentions(text: &str, name: &str) -> bool {
-    text.match_indices(name).any(|(i, _)| {
-        !text[i + name.len()..]
-            .chars()
-            .next()
-            .is_some_and(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
-    })
+/// Whether `c` continues a custom-property identifier.
+fn is_ident_char(c: char) -> bool {
+    c.is_ascii_alphanumeric() || c == '-' || c == '_'
+}
+
+/// The distinct `names` that `text` mentions as a whole identifier (not followed by an identifier
+/// character), found in one pass over the text rather than one scan per name.
+fn mentioned_names<'a>(text: &str, names: &[&'a str]) -> BTreeSet<&'a str> {
+    let (plain, exotic): (Vec<&str>, Vec<&str>) = names
+        .iter()
+        .copied()
+        .partition(|n| n.chars().all(is_ident_char));
+    let lengths: BTreeSet<usize> = plain.iter().map(|n| n.len()).collect();
+    let mut suffixes: BTreeSet<&str> = BTreeSet::new();
+    for run in text.split(|c: char| !is_ident_char(c)) {
+        for &len in lengths.range(..=run.len()) {
+            suffixes.insert(&run[run.len() - len..]);
+        }
+    }
+    let mut found: BTreeSet<&str> = plain.into_iter().filter(|n| suffixes.contains(n)).collect();
+    found.extend(exotic.into_iter().filter(|name| {
+        text.match_indices(name).any(|(i, _)| {
+            !text[i + name.len()..]
+                .chars()
+                .next()
+                .is_some_and(is_ident_char)
+        })
+    }));
+    found
 }
 
 /// Platform ids a screen applies to, as input digests (`applies_to` ids and `tag:` entries).
@@ -324,8 +369,10 @@ pub fn subjects(spec: &DesignSpec) -> Result<Vec<Subject>, String> {
                 }
             }
         }
+        let names: Vec<&str> = tokens.iter().map(|t| t.name.as_str()).collect();
+        let mentioned = mentioned_names(&text, &names);
         for token in tokens.iter() {
-            if declared.is_some() && !mentions(&text, &token.name) {
+            if declared.is_some() && !mentioned.contains(token.name.as_str()) {
                 continue;
             }
             let mut canon = format!(
@@ -591,6 +638,29 @@ fn choose_subjects<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // frob:tests crates/crunk-check/src/review.rs::GitSignatures.lock_at
+    #[test]
+    fn a_commit_is_read_from_git_only_once() {
+        let sigs = GitSignatures::new(Path::new("no-such-repository-root"));
+        assert!(sigs.lock_at("abc123").is_none(), "git cannot read it");
+        let seeded = Arc::new(LockFile::default());
+        sigs.locks
+            .lock()
+            .expect("lock")
+            .insert("abc123".to_owned(), Some(Arc::clone(&seeded)));
+        let again = sigs.lock_at("abc123").expect("served from the memo");
+        assert!(Arc::ptr_eq(&again, &seeded));
+    }
+
+    // frob:tests crates/crunk-check/src/review.rs::mentioned_names
+    #[test]
+    fn a_name_counts_only_as_a_whole_identifier() {
+        let text = "a{color:var(--c);x:var(--cc-d);y:var(--é)} b{--é2:1}";
+        let found = mentioned_names(text, &["--c", "--cc", "--cc-d", "--é", "--e", "--é2"]);
+        let expected: BTreeSet<&str> = ["--c", "--cc-d", "--é", "--é2"].into_iter().collect();
+        assert_eq!(found, expected);
+    }
 
     // frob:tests crates/crunk-check/src/review.rs::digest_input
     // frob:ticket 01M8NH60JBERPBBR7YD0WK0V19

@@ -43,7 +43,7 @@ fn normalize(path: &Path) -> PathBuf {
 
 /// Whether the CSS file at `path` is a v4 entry; with `config` also requires its `@config` to name it.
 fn is_entry(path: &Path, config: Option<&Path>) -> bool {
-    let Some(read) = std::fs::read_to_string(path)
+    let Some(read) = super::read_config_capped(path)
         .ok()
         .and_then(|text| read_v4(&text).ok())
     else {

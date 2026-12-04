@@ -468,3 +468,79 @@ fn v3_shared_constants_cannot_fan_out_past_the_eval_budget() {
     assert_eq!(theme["primary"], "#282828");
     assert!(!theme.contains_key("bomb"));
 }
+
+/// A config in `dir` that imports `./t.json` and reads the `brand` colour from it.
+fn json_import_config(dir: &Path) -> PathBuf {
+    write(
+        dir,
+        "tailwind.config.js",
+        "import t from \"./t.json\";\nexport default { theme: { colors: { brand: t.brand } } };",
+    );
+    dir.join("tailwind.config.js")
+}
+
+// frob:tests crates/crunk-ingest/src/tailwind/v3.rs::read_v3
+#[test]
+fn v3_reads_a_small_json_import() {
+    let dir = tempfile::tempdir().unwrap();
+    let config = json_import_config(dir.path());
+    write(dir.path(), "t.json", "{\"brand\": \"#123456\"}");
+    let text = std::fs::read_to_string(&config).unwrap();
+    let theme = parse_tailwind_config(&text, Some(&config), None);
+    assert_eq!(
+        theme.entries.get("brand").map(String::as_str),
+        Some("#123456")
+    );
+}
+
+// frob:tests crates/crunk-ingest/src/tailwind/v3.rs::read_v3
+#[test]
+fn v3_leaves_out_a_json_import_past_the_read_cap() {
+    let dir = tempfile::tempdir().unwrap();
+    let config = json_import_config(dir.path());
+    let padding = " ".repeat(5 * 1024 * 1024);
+    write(
+        dir.path(),
+        "t.json",
+        &format!("{{\"brand\": \"#123456\"{padding}}}"),
+    );
+    let text = std::fs::read_to_string(&config).unwrap();
+    let theme = parse_tailwind_config(&text, Some(&config), None);
+    assert!(!theme.entries.contains_key("brand"));
+    assert_eq!(theme.unresolved, ["brand"]);
+}
+
+// frob:tests crates/crunk-ingest/src/tailwind/ingest.rs::parse_tailwind_config
+#[test]
+fn a_config_file_past_the_read_cap_is_reported_not_slurped() {
+    let dir = tempfile::tempdir().unwrap();
+    let padding = "/".repeat(5 * 1024 * 1024);
+    write(
+        dir.path(),
+        "tailwind.config.js",
+        &format!("export default {{ theme: {{}} }};\n// {padding}"),
+    );
+    let spec = spec_in(dir.path(), "[tailwind]\nconfig = \"tailwind.config.js\"\n");
+    let theme = ingest_tailwind(&spec, Engine::Static);
+    assert!(theme.entries.is_empty());
+    assert!(
+        theme.diagnostics.iter().any(|d| d.contains("unreadable")),
+        "{:?}",
+        theme.diagnostics
+    );
+}
+
+// frob:tests crates/crunk-ingest/src/tailwind/v3.rs::read_v3
+#[test]
+fn v3_entries_carry_the_line_of_the_first_matching_key() {
+    let read = crunk_ingest::tailwind::read_v3(
+        "export default { theme: {\n  colors: {\n    'one': \"#111\",\n    \"two\" : \"#222\",\n    three: \"#333\",\n  },\n  spacing: {\n    three: \"3px\",\n  },\n} };",
+        None,
+    );
+    let lines: Vec<(&str, u32)> = read
+        .entries
+        .iter()
+        .map(|e| (e.key.as_str(), e.line))
+        .collect();
+    assert_eq!(lines, [("one", 3), ("two", 4), ("three", 5), ("three", 5)]);
+}
