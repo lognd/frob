@@ -30,7 +30,7 @@ pub use fallback::MergeOutcome;
 pub use git_spec::git_spec;
 pub use gob_path::PathError;
 pub use ledger::{CommitOptions, CommitOutcome, UnsyncedCheckout};
-pub use read::{Head, Repo, WorktreeInfo};
+pub use read::{Head, MAX_READ_BYTES, Repo, WorktreeInfo};
 pub use relpath::RelPath;
 pub use remote::{
     RemoteProbe, RemoteRef, RemoteRun, batch_ssh_command, is_push_rejection, parse_head_symref,

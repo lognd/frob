@@ -10,13 +10,24 @@ use std::sync::{Arc, OnceLock};
 use gix::filter::plumbing::pipeline::convert::ToGitOutcome;
 use tracing::{debug, trace};
 
-use crate::read::odb_err;
+use crate::read::{MAX_READ_BYTES, odb_err};
 use crate::{GitError, Repo};
+
+/// The refusal for a worktree file past [`MAX_READ_BYTES`].
+// frob:ticket 01M91GHTHD2TSJ533YXS83PNXB
+fn over_cap(cap: u64) -> std::io::Error {
+    std::io::Error::new(
+        std::io::ErrorKind::InvalidInput,
+        format!("larger than the {cap}-byte read cap"),
+    )
+}
 
 /// A reader that converts worktree files to their git representation, reusing one filter pipeline.
 ///
 /// Obtained from [`WorktreeSource::with_reader`] or [`Repo::with_worktree_reader`];
 /// building the pipeline loads the index and attributes, so read many files per reader.
+/// A file past [`MAX_READ_BYTES`], before or after its clean filter, is an error rather than an
+/// allocation of whatever size the checkout holds.
 pub struct WorktreeReader<'r> {
     root: &'r Path,
     prefix: &'r str,
@@ -80,8 +91,15 @@ impl WorktreeReader<'_> {
     ///
     /// # Errors
     /// [`GitError::BadPath`] when `rel` is absolute or climbs out of the root with `..`,
-    /// [`GitError::Io`] on unreadable files, [`GitError::Index`] when the filter pipeline fails.
+    /// [`GitError::Io`] on unreadable files or a file past [`MAX_READ_BYTES`],
+    /// [`GitError::Index`] when the filter pipeline fails.
     pub fn read(&mut self, rel: &str) -> Result<Option<Vec<u8>>, GitError> {
+        self.read_within(rel, MAX_READ_BYTES)
+    }
+
+    /// [`WorktreeReader::read`] with `cap` as the most a file may be, before or after its filter.
+    // frob:ticket 01M91GHTHD2TSJ533YXS83PNXB
+    fn read_within(&mut self, rel: &str, cap: u64) -> Result<Option<Vec<u8>>, GitError> {
         use std::io::Read;
         if !stays_under_root(rel) {
             return Err(GitError::BadPath(rel.to_owned()));
@@ -110,6 +128,9 @@ impl WorktreeReader<'_> {
         if !meta.is_file() {
             return Ok(None);
         }
+        if meta.len() > cap {
+            return Err(ctx(over_cap(cap)));
+        }
         let file = std::fs::File::open(&full).map_err(ctx)?;
         let live = self.live()?;
         let outcome = live
@@ -117,14 +138,19 @@ impl WorktreeReader<'_> {
             .convert_to_git(file, Path::new(&git_rel), &live.state)
             .map_err(|e| GitError::Index(e.to_string()))?;
         let mut out = Vec::new();
+        // the limit also holds for a file that grew since `metadata` and for a filter that expands it
         match outcome {
-            ToGitOutcome::Unchanged(mut f) => f.read_to_end(&mut out).map_err(ctx)?,
+            ToGitOutcome::Unchanged(f) => f.take(cap + 1).read_to_end(&mut out),
             ToGitOutcome::Buffer(b) => {
                 out.extend_from_slice(b);
-                b.len()
+                Ok(b.len())
             }
-            ToGitOutcome::Process(mut r) => r.read_to_end(&mut out).map_err(ctx)?,
-        };
+            ToGitOutcome::Process(r) => r.take(cap + 1).read_to_end(&mut out),
+        }
+        .map_err(ctx)?;
+        if u64::try_from(out.len()).unwrap_or(u64::MAX) > cap {
+            return Err(ctx(over_cap(cap)));
+        }
         Ok(Some(out))
     }
 }
@@ -268,5 +294,25 @@ impl Repo {
     /// unreadable files, [`GitError::Index`] when the filter pipeline fails.
     pub fn worktree_content_as_git(&self, rel: &str) -> Result<Option<Vec<u8>>, GitError> {
         self.with_worktree_reader(|r| r.read(rel))?
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:tests crates/gob-git/src/content.rs::WorktreeReader.read
+    // frob:ticket 01M91GHTHD2TSJ533YXS83PNXB
+    #[test]
+    fn a_worktree_file_over_the_cap_is_an_error_not_an_allocation() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let repo = Repo::init(dir.path()).expect("init");
+        std::fs::write(dir.path().join("big.txt"), "0123456789").expect("write");
+        let read = |cap| {
+            repo.with_worktree_reader(|r| r.read_within("big.txt", cap))
+                .expect("reader")
+        };
+        assert_eq!(read(10).expect("at the cap").map(|b| b.len()), Some(10));
+        assert!(read(9).is_err());
     }
 }

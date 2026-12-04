@@ -45,6 +45,10 @@ impl std::fmt::Debug for Repo {
 }
 
 /// Decoded-object cache size for every opened handle (trees and commits re-read by ledger walks).
+/// The default most a blob or worktree file is read into memory by the entry points that take no cap
+/// (256 MiB); the `_capped` variants take the caller's own limit.
+pub const MAX_READ_BYTES: u64 = 256 * 1024 * 1024;
+
 const OBJECT_CACHE_BYTES: usize = 64 * 1024 * 1024;
 
 pub(crate) fn rev_err(spec: &str, e: impl std::fmt::Display) -> GitError {
@@ -254,9 +258,11 @@ impl Repo {
     /// The contents of `path` at `rev`, or `None` when absent there.
     ///
     /// # Errors
-    /// [`GitError::Rev`] when `rev` does not resolve; [`GitError::Odb`] on read failure.
+    /// [`GitError::Rev`] when `rev` does not resolve; [`GitError::Odb`] on read failure;
+    /// [`GitError::BlobTooLarge`] past [`MAX_READ_BYTES`].
+    // frob:ticket 01M91GHTHD2TSJ533YXS83PNXB
     pub fn read_blob_at(&self, rev: &str, path: &str) -> Result<Option<Vec<u8>>, GitError> {
-        self.read_blob_at_capped(rev, path, u64::MAX)
+        self.read_blob_at_capped(rev, path, MAX_READ_BYTES)
     }
 
     /// [`Self::read_blob_at`], refusing a blob larger than `cap` bytes before inflating it.
@@ -299,9 +305,11 @@ impl Repo {
     /// The contents of the blob `oid`, with no tree lookup.
     ///
     /// # Errors
-    /// [`GitError::Odb`] when the object is missing or not a blob.
+    /// [`GitError::Odb`] when the object is missing or not a blob; [`GitError::BlobTooLarge`] past
+    /// [`MAX_READ_BYTES`].
+    // frob:ticket 01M91GHTHD2TSJ533YXS83PNXB
     pub fn read_blob(&self, oid: &Oid) -> Result<Vec<u8>, GitError> {
-        self.read_blob_capped(oid, u64::MAX)
+        self.read_blob_capped(oid, MAX_READ_BYTES)
     }
 
     /// [`Self::read_blob`], refusing a blob larger than `cap` bytes before inflating it.
@@ -321,10 +329,12 @@ impl Repo {
     /// (inflate dominates a packed ledger read). This is the hot path of ledger reindex.
     ///
     /// # Errors
-    /// [`GitError::Odb`] when any object is missing or not a blob; nothing is returned partially.
+    /// [`GitError::Odb`] when any object is missing or not a blob, [`GitError::BlobTooLarge`] for one
+    /// past [`MAX_READ_BYTES`]; nothing is returned partially.
     // frob:ticket 01M5JCT8CXN20B2GJHAE5JDHHC
+    // frob:ticket 01M91GHTHD2TSJ533YXS83PNXB
     pub fn read_blobs(&self, oids: &[Oid]) -> Result<Vec<Vec<u8>>, GitError> {
-        self.read_blobs_capped(oids, u64::MAX)
+        self.read_blobs_capped(oids, MAX_READ_BYTES)
     }
 
     /// [`Self::read_blobs`], refusing any blob larger than `cap` bytes before inflating it.
