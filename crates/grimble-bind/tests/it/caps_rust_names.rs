@@ -284,3 +284,12 @@ fn rust_resolve_cap_r06_include_str_and_env_are_not_code() {
     )]);
     assert!(f.is_empty(), "{f:?}");
 }
+
+// frob:tests crates/grimble-bind/src/caps.rs::evaluate
+#[test]
+fn rust_resolve_cap_r06_self_including_file_stays_unresolved() {
+    let src = "include!(\"lib.rs\");\n".repeat(150);
+    let f = cap001(&[("src/a/lib.rs", src.as_str())]);
+    assert!(!f.is_empty(), "a runaway include must be reported: {f:?}");
+    assert!(f.iter().all(|(_, certain)| !certain), "{f:?}");
+}

@@ -146,7 +146,8 @@ fn pipe_to_shell(
     if cfg
         .allow_pipe_hosts
         .iter()
-        .any(|h| host == *h || host.ends_with(&format!(".{h}")))
+        .map(|h| h.to_ascii_lowercase())
+        .any(|h| host == h || host.ends_with(&format!(".{h}")))
     {
         tracing::debug!(path, host, "DK004 allows this host");
         return;
@@ -220,11 +221,12 @@ fn first_url(s: &str) -> String {
         .to_owned()
 }
 
-/// The host of a URL (`?` stays `?`).
+/// The host of a URL, lower case, as a client reads it: the authority ends at the first `/`, `?`,
+/// `#` or backslash, and any `user:password@` before the host is dropped (`?` stays `?`).
 fn url_host(url: &str) -> String {
     let rest = url.split_once("://").map_or(url, |(_, r)| r);
-    rest.split(['/', ':', '?'])
-        .next()
-        .unwrap_or(rest)
-        .to_owned()
+    let authority = rest.split(['/', '?', '#', '\\']).next().unwrap_or(rest);
+    let host_port = authority.rsplit_once('@').map_or(authority, |(_, h)| h);
+    let host = host_port.split(':').next().unwrap_or(host_port);
+    host.to_ascii_lowercase()
 }

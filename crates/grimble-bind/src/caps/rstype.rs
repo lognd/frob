@@ -104,10 +104,16 @@ struct Cx<'s> {
     mods: BTreeSet<String>,
     items: Scope,
     out: Vec<TypedCall>,
+    /// Alias expansions still allowed in this file (see [`EXPANSION_BUDGET`]).
+    budget: std::cell::Cell<u32>,
 }
 
 /// The max depth type aliases are expanded to, so a recursive alias cannot loop.
 const ALIAS_DEPTH: u8 = 8;
+
+/// The alias expansions one file may spend. Expanding an alias also expands the aliases applied in
+/// its arguments, so a fan-out of `n` costs `n` to the power of [`ALIAS_DEPTH`] without a cap.
+const EXPANSION_BUDGET: u32 = 20_000;
 
 /// Constructor names whose result is the type they are called on.
 const CTORS: [&str; 5] = [
@@ -172,6 +178,7 @@ pub(super) fn typed_calls(src: &str) -> Vec<TypedCall> {
         mods: BTreeSet::new(),
         items: Scope::new(),
         out: Vec::new(),
+        budget: std::cell::Cell::new(EXPANSION_BUDGET),
     };
     cx.collect(root, false);
     cx.collect_sigs(root, &SigCx::default());
@@ -914,6 +921,11 @@ impl<'s> Cx<'s> {
             tracing::debug!("type alias expansion too deep");
             return None;
         }
+        let Some(left) = self.budget.get().checked_sub(1) else {
+            tracing::debug!("type alias expansion budget spent; the type is unproven");
+            return Some(Ty::Unproven);
+        };
+        self.budget.set(left);
         let target = alias.target?;
         let supplied = type_args(args);
         let mut inner = Tcx {
@@ -987,5 +999,33 @@ fn flatten_use(src: &str, n: Node<'_>, prefix: &[String], out: &mut BTreeMap<Str
             }
         }
         _ => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A self-applying alias whose every argument applies it again: `n` to the depth cap calls.
+    fn fan_out_alias(n: usize) -> String {
+        let params = (0..n)
+            .map(|i| format!("T{i}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let inner = format!("A<{params}>");
+        let args = vec![inner; n].join(", ");
+        let spelled = vec!["u8"; n].join(", ");
+        format!("type A<{params}> = A<{args}>;\nfn f(x: A<{spelled}>) {{ x.run(); }}\n")
+    }
+
+    // frob:tests crates/grimble-bind/src/caps/rstype.rs::typed_calls
+    #[test]
+    fn a_fan_out_of_aliases_ends_unproven() {
+        let calls = typed_calls(&fan_out_alias(12));
+        let seen: Vec<(&str, Option<&str>)> = calls
+            .iter()
+            .map(|c| (c.method.as_str(), c.ty.as_deref()))
+            .collect();
+        assert_eq!(seen, vec![("run", None)]);
     }
 }

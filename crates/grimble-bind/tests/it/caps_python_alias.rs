@@ -105,3 +105,44 @@ fn p03_a_computed_builtin_lookup_is_unresolved_never_clean() {
         "{f:?}"
     );
 }
+
+/// Eight layers of three modules, each re-exporting `x` from every module of the next layer, the
+/// last layer binding it from `subprocess.run`; a caller imports `x` from the first layer.
+fn layered_reexports() -> Vec<(String, String)> {
+    let mut files = Vec::new();
+    for layer in 0..7 {
+        for m in 0..3 {
+            let src = (0..3)
+                .map(|j| format!("from l{}_{j} import x\n", layer + 1))
+                .collect::<Vec<_>>()
+                .concat();
+            files.push((format!("src/l{layer}_{m}.py"), src));
+        }
+    }
+    for m in 0..3 {
+        files.push((
+            format!("src/l7_{m}.py"),
+            "from subprocess import run as x\n".to_owned(),
+        ));
+    }
+    files.push((
+        "src/user.py".to_owned(),
+        "from l0_0 import x\n\n\ndef go():\n    x(['ls'])\n".to_owned(),
+    ));
+    files
+}
+
+// frob:tests crates/grimble-bind/src/caps.rs::evaluate
+#[test]
+fn a_wide_reexport_chain_still_reports_the_spawn_as_unproven() {
+    let owned = layered_reexports();
+    let files: Vec<(&str, &str)> = owned
+        .iter()
+        .map(|(p, s)| (p.as_str(), s.as_str()))
+        .collect();
+    let found = cap001(&files);
+    let spawn_unproven = found
+        .iter()
+        .any(|(atom, certain)| atom.starts_with("process.spawn") && !certain);
+    assert!(spawn_unproven, "{found:?}");
+}

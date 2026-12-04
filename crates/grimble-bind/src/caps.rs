@@ -1187,18 +1187,7 @@ fn included_uses(
         });
         let Some(nested) = nested else {
             tracing::debug!(file, line = inc.line, target = %inc.target, "include! target unreadable; unresolved");
-            out.push(gob_symbols::PathUse {
-                offset: inc.offset,
-                line: inc.line,
-                spelled: "include!".to_owned(),
-                path: String::new(),
-                call: true,
-                dynamic: true,
-                external_root: false,
-                computed: true,
-                wildcards: Vec::new(),
-                maybe: false,
-            });
+            out.push(unresolved_include(inc.offset, inc.line));
             continue;
         };
         tracing::debug!(
@@ -1213,8 +1202,36 @@ fn included_uses(
             pu.line = inc.line;
             out.push(pu);
         }
+        if out.len() > MAX_INCLUDED_USES {
+            tracing::debug!(
+                file,
+                line = inc.line,
+                "include! expansion too large; unresolved"
+            );
+            return vec![unresolved_include(inc.offset, inc.line)];
+        }
     }
     out
+}
+
+/// The most uses one file's `include!` expansion may hold before it collapses to one unresolved
+/// use: a file that includes itself, or a diamond of includes, grows as the fan-out to the depth.
+const MAX_INCLUDED_USES: usize = 10_000;
+
+/// The one computed (Unresolved) use standing for an `include!` whose code cannot be followed.
+fn unresolved_include(offset: usize, line: u32) -> gob_symbols::PathUse {
+    gob_symbols::PathUse {
+        offset,
+        line,
+        spelled: "include!".to_owned(),
+        path: String::new(),
+        call: true,
+        dynamic: true,
+        external_root: false,
+        computed: true,
+        wildcards: Vec::new(),
+        maybe: false,
+    }
 }
 
 /// How a name bound by `from m import *` resolves (ticket G68NRS1).

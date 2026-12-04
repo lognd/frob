@@ -19,6 +19,10 @@ use super::{Cx, star_repo_file};
 /// Deepest chain of re-exports followed before the path is left as written (unproven).
 const MAX_DEPTH: usize = 8;
 
+/// Most bindings one lookup may follow: several origins per name multiply along a chain, so the
+/// depth cap alone leaves the walk exponential. The rest is left as written (unproven).
+const MAX_STEPS: usize = 512;
+
 /// One symbol a use path may denote after following repository re-exports.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct Origin {
@@ -31,6 +35,8 @@ pub(super) struct Origin {
 /// Parsed module-level bindings of repository Python files, cached per file.
 #[derive(Default)]
 pub(super) struct Modules {
+    /// Walk steps left in the current lookup.
+    steps: usize,
     cache: BTreeMap<String, Option<PythonModule>>,
 }
 
@@ -53,6 +59,7 @@ impl Modules {
     /// Every symbol `path`, written in `importer`, may denote once repository re-exports are
     /// followed. Empty when the name is defined by a repository module (a repository item).
     pub(super) fn origins(&mut self, cx: &Cx<'_>, importer: &str, path: &str) -> Vec<Origin> {
+        self.steps = MAX_STEPS;
         self.walk(cx, importer, path, 0, &mut BTreeSet::new())
     }
 
@@ -71,7 +78,9 @@ impl Modules {
             }]
         };
         let key = (importer.to_owned(), path.to_owned());
-        if depth >= MAX_DEPTH || active.contains(&key) {
+        let spent = self.steps == 0;
+        self.steps = self.steps.saturating_sub(1);
+        if depth >= MAX_DEPTH || spent || active.contains(&key) {
             tracing::debug!(importer, path, depth, "re-export chain too deep or cyclic");
             return as_written(true);
         }

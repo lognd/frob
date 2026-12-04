@@ -22,6 +22,10 @@ pub(super) use super::python_modules::Origin;
 /// Deepest chain of re-exports followed before the path is left as written (unproven).
 const MAX_DEPTH: usize = 8;
 
+/// Most bindings one lookup may follow: several origins per name multiply along a chain, so the
+/// depth cap alone leaves the walk exponential. The rest is left as written (unproven).
+const MAX_STEPS: usize = 512;
+
 /// A module of the repository: a file, then the inline modules nested in it.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 struct Loc {
@@ -42,6 +46,8 @@ impl Loc {
 /// Parsed module trees of repository Rust files, cached per file.
 #[derive(Default)]
 pub(super) struct RustModules {
+    /// Walk steps left in the current lookup.
+    steps: usize,
     cache: BTreeMap<String, Option<RustModule>>,
 }
 
@@ -70,6 +76,7 @@ impl RustModules {
     /// Every symbol `path`, written in the file module of `importer`, may denote once repository
     /// re-exports are followed. Empty when the name is defined by a repository module.
     pub(super) fn origins(&mut self, cx: &Cx<'_>, importer: &str, path: &str) -> Vec<Origin> {
+        self.steps = MAX_STEPS;
         self.walk(
             cx,
             &Loc::root(importer),
@@ -96,7 +103,9 @@ impl RustModules {
             }]
         };
         let key = (loc.clone(), path.to_owned());
-        if depth >= MAX_DEPTH || active.contains(&key) {
+        let spent = self.steps == 0;
+        self.steps = self.steps.saturating_sub(1);
+        if depth >= MAX_DEPTH || spent || active.contains(&key) {
             tracing::debug!(file = %loc.file, path, depth, "re-export chain too deep or cyclic");
             return as_written(true);
         }

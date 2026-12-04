@@ -1,0 +1,1 @@
+The capability scan now ends include!, type-alias and re-export fan-out as unproven instead of growing without bound, and the DK004 pipe-host allow-list reads the real host after any user:password@ prefix.
