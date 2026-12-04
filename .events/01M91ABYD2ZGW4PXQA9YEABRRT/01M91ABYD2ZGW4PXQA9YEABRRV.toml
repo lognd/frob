@@ -1,0 +1,8 @@
+kind = "create"
+title = "crunk-scene walks the whole parent chain for every element to find an enclosing svg, and scans every at-rule for every style rule"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-04T20:01:43Z"
+actor = "lognd"
+rev = 1
