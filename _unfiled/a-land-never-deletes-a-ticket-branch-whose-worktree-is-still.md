@@ -4,7 +4,8 @@ title = "A land never deletes a ticket branch whose worktree is still there, and
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T13:07:39Z"
-updated = "2026-12-04T13:07:39Z"
+updated = "2026-12-04T13:07:50Z"
 +++
