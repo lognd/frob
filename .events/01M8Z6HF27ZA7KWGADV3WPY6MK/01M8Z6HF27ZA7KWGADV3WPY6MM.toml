@@ -1,0 +1,8 @@
+kind = "create"
+title = "round 36: capped config reads, tailwind state dir outside the repo, proc001 literal-aware scan, review and report fixes, background shorthand multibyte panic"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-04T00:16:20Z"
+actor = "lognd"
+rev = 1
