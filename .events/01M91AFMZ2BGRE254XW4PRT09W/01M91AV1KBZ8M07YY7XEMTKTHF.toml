@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "the scene parser already caps element nesting at 256 levels, so the solver never sees a deeper tree"
+at = "2026-12-04T20:09:57Z"
+actor = "lognd"
+rev = 1
