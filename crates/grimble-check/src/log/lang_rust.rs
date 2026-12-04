@@ -227,11 +227,16 @@ fn visit(st: &mut State<'_>, n: Node<'_>) {
     }
 }
 
+/// The frame key a `macro_rules!` definition binds, apart from the value of the same name.
+fn macro_key(name: &str) -> String {
+    format!("{name}!")
+}
+
 /// Bind a `macro_rules!` name as opaque and scan each rule body for output.
 fn do_macro_def(st: &mut State<'_>, n: Node<'_>) {
     if let Some(name) = n.child_by_field_name("name") {
-        let name = st.txt(name).to_owned();
-        st.bind(&name, Binding::Opaque);
+        let key = macro_key(st.txt(name));
+        st.bind(&key, Binding::Opaque);
     }
     // A macro_rules body that expands to output is reported at the definition, like a
     // C `#define`; its invocations are opaque.
@@ -399,7 +404,20 @@ fn tokens(st: &mut State<'_>, tt: Node<'_>) {
 
 fn resolve_parts(st: &State<'_>, parts: &[String], is_macro: bool) -> Option<SymPath> {
     let (head, rest) = parts.split_first()?;
-    let mut base = match st.lookup(head) {
+    if is_macro && rest.is_empty() && st.lookup(&macro_key(head)).is_some() {
+        return None;
+    }
+    // A macro name and the head of a `::` path live outside the value namespace, so a local
+    // variable or function of the same name does not shadow them.
+    let bound = if is_macro || !rest.is_empty() {
+        st.frames.iter().rev().find_map(|f| {
+            f.get(head.as_str())
+                .filter(|b| matches!(b, Binding::Alias(_)))
+        })
+    } else {
+        st.lookup(head)
+    };
+    let mut base = match bound {
         Some(Binding::Alias(p)) => p.clone(),
         Some(Binding::Opaque | Binding::Lit(_)) => return None,
         None => unbound(st, head, is_macro && rest.is_empty()),
@@ -520,6 +538,13 @@ fn tally_uses(st: &State<'_>, n: Node<'_>, name: &str, uses: &mut usize, all_que
     }
 }
 
+/// True when a `.lock()` call's guard is dropped on the spot: written through, bound or chained
+/// onto, the lock is a write path rather than a query.
+fn lock_is_discarded(call: Node<'_>) -> bool {
+    call.parent()
+        .is_some_and(|p| p.kind() == "expression_statement")
+}
+
 /// True when the identifier `id` is the receiver of a query method or the argument of a query fn.
 fn is_query_use(st: &State<'_>, id: Node<'_>) -> bool {
     let Some(mut parent) = id.parent() else {
@@ -528,11 +553,16 @@ fn is_query_use(st: &State<'_>, id: Node<'_>) -> bool {
     if parent.kind() == "field_expression" {
         let is_recv = parent.child_by_field_name("value").map(|v| v.id()) == Some(id.id());
         let field = parent.child_by_field_name("field").map(|f| st.txt(f));
-        let is_call = parent.parent().is_some_and(|g| {
+        let call = parent.parent().filter(|g| {
             g.kind() == "call_expression"
                 && g.child_by_field_name("function").map(|f| f.id()) == Some(parent.id())
         });
-        return is_recv && is_call && matches!(field, Some("is_terminal" | "lock"));
+        return is_recv
+            && match field {
+                Some("is_terminal") => call.is_some(),
+                Some("lock") => call.is_some_and(lock_is_discarded),
+                _ => false,
+            };
     }
     if parent.kind() == "reference_expression" {
         let Some(p) = parent.parent() else {

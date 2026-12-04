@@ -441,3 +441,116 @@ fn python_file_handle_destinations_are_advisory_and_std_ones_report() {
         ["py.json-dump"]
     );
 }
+
+// frob:ticket 01M906T8SDXGGSWHCCJH0FTE3D
+// frob:tests crates/grimble-check/src/log/lang_rust.rs::resolve_parts
+#[test]
+fn rust_a_local_value_does_not_shadow_a_macro_or_a_path_head() {
+    let rs = |t: &str| atoms("a.rs", Language::Rust, t);
+    assert_eq!(
+        rs("fn f() { let print = 1; print!(\"{}\", print); }"),
+        ["rust.print"]
+    );
+    assert_eq!(
+        rs("fn std() {} fn f() { std::println!(\"x\"); }"),
+        ["rust.println"]
+    );
+    assert!(rs("macro_rules! print { () => {}; } fn f() { print!(); }").is_empty());
+}
+
+// frob:ticket 01M906T8SDXGGSWHCCJH0FTE3D
+// frob:tests crates/grimble-check/src/log/lang_rust.rs::is_query_use
+#[test]
+fn rust_a_stored_handle_locked_for_writing_keeps_its_obtain_reported() {
+    let rs = |t: &str| atoms("a.rs", Language::Rust, t);
+    assert_eq!(
+        rs(
+            "use std::io::Write; fn f() { let o = std::io::stdout(); let mut l = o.lock(); writeln!(l, \"x\").ok(); }"
+        ),
+        ["rust.io-stdout"]
+    );
+    assert_eq!(
+        rs(
+            "use std::io::Write; fn f() { let o = std::io::stderr(); o.lock().write_all(b\"x\").ok(); }"
+        ),
+        ["rust.io-stderr"]
+    );
+}
+
+// frob:ticket 01M906T8SDXGGSWHCCJH0FTE3D
+// frob:tests crates/grimble-check/src/log/lang_python.rs::visit
+#[test]
+fn python_a_method_name_does_not_shadow_the_builtin_inside_its_own_body() {
+    let py = |t: &str| atoms("a.py", Language::Python, t);
+    assert_eq!(
+        py("class C:\n    def print(self, m):\n        print(m)\n"),
+        ["py.print"]
+    );
+    assert!(py("def print(m):\n    pass\nprint(1)\n").is_empty());
+}
+
+/// A class named `name` whose only base is the type named `base`.
+fn class_over(name: &str, base: &str) -> super::lang_csharp::ClassDecl {
+    super::lang_csharp::ClassDecl {
+        name: name.to_owned(),
+        own_print: false,
+        bases: vec![vec![base.to_owned()]],
+    }
+}
+
+// frob:ticket 01M906T8SDXGGSWHCCJH0FTE3D
+// frob:tests crates/grimble-check/src/log/lang_csharp.rs::seed
+#[test]
+fn csharp_a_long_inheritance_chain_listed_in_reverse_is_closed_over_monobehaviour() {
+    let mut project = super::engine::Project::default();
+    let mut classes: Vec<_> = (0..300)
+        .map(|i| class_over(&format!("C{}", i + 1), &format!("C{i}")))
+        .collect();
+    classes.reverse();
+    classes.push(super::lang_csharp::ClassDecl {
+        name: "C0".to_owned(),
+        own_print: false,
+        bases: vec![vec!["UnityEngine".to_owned(), "MonoBehaviour".to_owned()]],
+    });
+    let decls = super::lang_csharp::Decls {
+        classes,
+        externs: Vec::new(),
+    };
+    super::lang_csharp::seed(&mut project, &[decls]);
+    assert_eq!(project.mono.len(), 301);
+    assert!(project.mono.contains("C300") && project.mono.contains("C0"));
+    assert!(project.open_bases.is_empty());
+}
+
+// frob:ticket 01M906T8SDXGGSWHCCJH0FTE3D
+// frob:tests crates/grimble-check/src/log/lang_csharp.rs::seed
+#[test]
+fn csharp_a_class_over_an_unseen_base_opens_its_descendants() {
+    let mut project = super::engine::Project::default();
+    let decls = super::lang_csharp::Decls {
+        classes: vec![
+            class_over("Leaf", "Mid"),
+            class_over("Mid", "Root"),
+            class_over("Root", "ThirdPartyBase"),
+        ],
+        externs: Vec::new(),
+    };
+    super::lang_csharp::seed(&mut project, &[decls]);
+    let open: Vec<&str> = project.open_bases.iter().map(String::as_str).collect();
+    assert_eq!(open, ["Leaf", "Mid", "Root"]);
+    assert!(project.mono.is_empty());
+}
+
+// frob:ticket 01M906T8SDXGGSWHCCJH0FTE3D
+// frob:tests crates/grimble-check/src/log/lang_c.rs::using
+#[test]
+fn cpp_a_using_declaration_list_binds_every_name() {
+    assert_eq!(
+        cpp("using std::cout, std::cerr;\nvoid f(){ cerr << 1; }"),
+        ["c.cpp-streams"]
+    );
+    assert_eq!(
+        cpp("using std::cout, std::cerr;\nvoid f(){ cout << 1; }"),
+        ["c.cpp-streams"]
+    );
+}

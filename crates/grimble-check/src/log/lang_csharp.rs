@@ -707,42 +707,76 @@ fn simple(p: &SymPath) -> &str {
     p.last().map_or("", String::as_str)
 }
 
+/// Whether `b` is the path of Unity's `MonoBehaviour`.
+fn is_mono_path(b: &SymPath) -> bool {
+    b.iter()
+        .map(String::as_str)
+        .eq(["UnityEngine", "MonoBehaviour"])
+}
+
+/// Whether the first base of `c` is a class neither the project nor the language accounts for.
+fn first_base_unseen(c: &ClassDecl, known: &std::collections::BTreeSet<&str>) -> bool {
+    c.bases.first().is_some_and(|b| {
+        let n = simple(b);
+        let iface =
+            n.len() > 1 && n.starts_with('I') && n.chars().nth(1).is_some_and(char::is_uppercase);
+        !iface && !is_mono_path(b) && !known.contains(n) && n != "object"
+    })
+}
+
+/// Every class keyed by the simple name of each base it lists.
+fn children_of<'a>(classes: &[&'a ClassDecl]) -> BTreeMap<&'a str, Vec<&'a ClassDecl>> {
+    let mut out: BTreeMap<&str, Vec<&ClassDecl>> = BTreeMap::new();
+    for c in classes {
+        for b in &c.bases {
+            out.entry(simple(b)).or_default().push(c);
+        }
+    }
+    out
+}
+
+/// Close `set` over inheritance: every class listing a member of `set` as a base joins it, found
+/// by walking from the `queue` of new members so each class is visited once.
+fn spread<'a>(
+    set: &mut std::collections::BTreeSet<String>,
+    mut queue: Vec<&'a str>,
+    children: &BTreeMap<&str, Vec<&'a ClassDecl>>,
+) {
+    while let Some(name) = queue.pop() {
+        for c in children.get(name).into_iter().flatten() {
+            if set.insert(c.name.clone()) {
+                queue.push(c.name.as_str());
+            }
+        }
+    }
+}
+
 /// Fill the project-wide C# facts from every file's declarations: the MonoBehaviour-derived class
 /// set (closed over project inheritance), classes with unseen bases, and class-qualified externs.
 pub fn seed(project: &mut Project, files: &[Decls]) {
     let classes: Vec<&ClassDecl> = files.iter().flat_map(|d| &d.classes).collect();
-    let is_mono_path = |p: &SymPath| {
-        p.iter()
-            .map(String::as_str)
-            .eq(["UnityEngine", "MonoBehaviour"])
-    };
     let known: std::collections::BTreeSet<&str> = classes.iter().map(|c| c.name.as_str()).collect();
-    loop {
-        let mut grew = false;
-        for c in &classes {
-            let derives = c
-                .bases
-                .iter()
-                .any(|b| is_mono_path(b) || project.mono.contains(simple(b)));
-            if derives && project.mono.insert(c.name.clone()) {
-                grew = true;
-            }
-            let unseen = c.bases.iter().enumerate().any(|(i, b)| {
-                let n = simple(b);
-                let iface = n.len() > 1
-                    && n.starts_with('I')
-                    && n.chars().nth(1).is_some_and(char::is_uppercase);
-                i == 0 && !iface && !is_mono_path(b) && !known.contains(n) && n != "object"
-                    || project.open_bases.contains(n)
-            });
-            if unseen && project.open_bases.insert(c.name.clone()) {
-                grew = true;
-            }
+    let children = children_of(&classes);
+    let mut mono_new = Vec::new();
+    let mut open_new = Vec::new();
+    for c in &classes {
+        let derives = c
+            .bases
+            .iter()
+            .any(|b| is_mono_path(b) || project.mono.contains(simple(b)));
+        if derives && project.mono.insert(c.name.clone()) {
+            mono_new.push(c.name.as_str());
         }
-        if !grew {
-            break;
+        let unseen = first_base_unseen(c, &known)
+            || c.bases
+                .iter()
+                .any(|b| project.open_bases.contains(simple(b)));
+        if unseen && project.open_bases.insert(c.name.clone()) {
+            open_new.push(c.name.as_str());
         }
     }
+    spread(&mut project.mono, mono_new, &children);
+    spread(&mut project.open_bases, open_new, &children);
     for e in files.iter().flat_map(|d| &d.externs) {
         if let Ok(p) = &e.target {
             project

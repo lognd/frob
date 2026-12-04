@@ -291,8 +291,10 @@ path is not reported as an `io::stdout` obtain. An obtain passed straight to
 a terminal-query function (`is_tty(&io::stdout())`, `is_terminal`, `isatty`)
 is not reported either, and neither is a stored handle
 (`let o = io::stdout(); o.is_terminal()`) whose every later use in the block
-is such a query (`.is_terminal()`, `.lock()`, or an argument of a query
-function); any other use of the handle keeps the obtain reported.
+is such a query (`.is_terminal()`, a `.lock()` whose guard is dropped on the
+spot, or an argument of a query function); any other use of the handle,
+including a lock whose guard is bound or chained onto, keeps the obtain
+reported.
 
 ```toml output-atoms
 language = "rust"

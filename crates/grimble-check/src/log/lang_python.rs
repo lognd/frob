@@ -121,9 +121,13 @@ fn visit<'t>(st: &mut State<'_>, n: Node<'t>, d: &mut Vec<Node<'t>>) {
             if let Some(sup) = n.child_by_field_name("superclasses") {
                 visit(st, sup, d);
             }
+            // Methods run after the class frame is popped: a class scope is not visible from
+            // inside its methods, so `def print(self): print(..)` calls the builtin.
             st.push();
             if let Some(body) = n.child_by_field_name("body") {
-                stmts(st, body);
+                for c in kids(body) {
+                    visit(st, c, d);
+                }
             }
             st.pop();
         }

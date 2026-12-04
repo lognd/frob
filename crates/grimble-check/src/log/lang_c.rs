@@ -193,13 +193,16 @@ fn using(st: &mut State<'_>, n: Node<'_>) {
     } else if rest.contains('<') || rest.contains('=') {
         // `using T = ...;` alias declarations and templates are not followed
     } else {
-        let path: SymPath = rest
-            .split("::")
-            .filter(|s| !s.is_empty())
-            .map(|s| s.trim().to_owned())
-            .collect();
-        if let Some(last) = path.last().cloned() {
-            st.bind(&last, Binding::Alias(path));
+        // C++17 `using std::cout, std::cerr;` names several declarations at once.
+        for decl in rest.split(',') {
+            let path: SymPath = decl
+                .split("::")
+                .filter(|s| !s.trim().is_empty())
+                .map(|s| s.trim().to_owned())
+                .collect();
+            if let Some(last) = path.last().cloned() {
+                st.bind(&last, Binding::Alias(path));
+            }
         }
     }
 }
