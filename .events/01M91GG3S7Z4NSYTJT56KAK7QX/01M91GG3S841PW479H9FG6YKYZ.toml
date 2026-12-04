@@ -1,0 +1,8 @@
+kind = "create"
+title = "crunk-spec session and mock_set ids are plain names"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-04T21:48:51Z"
+actor = "lognd"
+rev = 1
