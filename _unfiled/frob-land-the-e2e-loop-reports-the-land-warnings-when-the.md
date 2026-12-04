@@ -4,7 +4,8 @@ title = "frob-land: the e2e loop reports the land warnings when the ticket branc
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-04T15:19:26Z"
-updated = "2026-12-04T15:19:26Z"
+updated = "2026-12-04T15:19:28Z"
 +++
