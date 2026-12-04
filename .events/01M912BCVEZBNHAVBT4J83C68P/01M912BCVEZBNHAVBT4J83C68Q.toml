@@ -1,0 +1,8 @@
+kind = "create"
+title = "crunk check runs the research-evidence and post-launch metric checks as UX008 to UX012, with the date from an injected clock"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-04T17:41:36Z"
+actor = "lognd"
+rev = 1
