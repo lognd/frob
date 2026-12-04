@@ -1,0 +1,10 @@
++++
+id = "01M8ZDKPMRDJGCQ52ME7A8DD0D"
+title = "grimble-ci and grimble-vet checks missed quoted, wrapped, bracketed and flag-separated spellings"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-04T02:19:54Z"
+updated = "2026-12-04T02:19:54Z"
++++
