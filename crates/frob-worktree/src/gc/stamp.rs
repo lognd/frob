@@ -33,9 +33,13 @@ pub struct Stamp {
 
 impl Stamp {
     /// True when no pass ran within `interval_secs` before `now_unix`.
+    ///
+    /// A stamp from the future (clock skew, a corrupt file) is due too: trusting it would suppress every pass until the clock caught up.
     pub fn due(&self, now_unix: i64, interval_secs: u64) -> bool {
         let interval = i64::try_from(interval_secs).unwrap_or(i64::MAX);
-        self.last_run_unix == 0 || now_unix.saturating_sub(self.last_run_unix) >= interval
+        self.last_run_unix == 0
+            || self.last_run_unix > now_unix
+            || now_unix.saturating_sub(self.last_run_unix) >= interval
     }
 }
 
@@ -69,4 +73,22 @@ pub fn save(common_dir: &Path, stamp: &Stamp) -> Result<(), String> {
     gob_fs::write_atomic(&p, json.as_bytes()).map_err(|e| format!("{}: {e}", Shown::of(&p)))?;
     tracing::debug!(path = %Shown::of(&p), "gc stamp saved");
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:tests crates/frob-worktree/src/gc/stamp.rs::Stamp.due
+    #[test]
+    fn a_stamp_from_the_future_is_due_and_a_recent_one_is_not() {
+        let at = |last_run_unix| Stamp {
+            last_run_unix,
+            ..Stamp::default()
+        };
+        assert!(at(0).due(1_000, 600));
+        assert!(!at(900).due(1_000, 600));
+        assert!(at(300).due(1_000, 600));
+        assert!(at(5_000).due(1_000, 600));
+    }
 }

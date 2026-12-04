@@ -434,7 +434,7 @@ impl Workspace<'_> {
         wait_secs: u64,
     ) -> Result<(Lease, bool, Option<Holder>), WorktreeError> {
         let id = taking.id;
-        let deadline = std::time::Instant::now() + Duration::from_secs(wait_secs);
+        let deadline = wait_deadline(std::time::Instant::now(), wait_secs);
         let cap = Duration::from_secs(self.leases.config().waiter_ttl_secs.max(3) / 3)
             .min(Duration::from_secs(2));
         let mut pause = Duration::from_millis(50);
@@ -890,6 +890,19 @@ fn ledger_relative(path: &Path, base: &Path) -> String {
     names[keep..].join("/")
 }
 
+/// Longest `--wait` honoured; a larger value would overflow `Instant`.
+const MAX_WAIT_SECS: u64 = 365 * 86_400;
+
+/// The instant a wait that began at `now` gives up, for `wait_secs` (capped at a year).
+fn wait_deadline(now: std::time::Instant, wait_secs: u64) -> std::time::Instant {
+    now + Duration::from_secs(wait_secs.min(MAX_WAIT_SECS))
+}
+
+/// The wall-clock time `commit_secs` after the Unix epoch, `None` when it is out of range.
+fn commit_time(commit_secs: u64) -> Option<std::time::SystemTime> {
+    std::time::UNIX_EPOCH.checked_add(Duration::from_secs(commit_secs))
+}
+
 /// Set the mtime of every tracked file of the checkout at `root` that is newer than its HEAD commit back to the commit time; returns how many files were aged.
 ///
 /// Cargo freshness compares source mtimes with the build's dep-info, so a checkout made after the last
@@ -906,7 +919,10 @@ pub fn normalize_mtimes(repo: &Repo, root: &Path) -> usize {
     let Some(listing) = git_out(repo, root, &["ls-files", "-z"]) else {
         return 0;
     };
-    let when = std::time::UNIX_EPOCH + std::time::Duration::from_secs(commit_secs);
+    let Some(when) = commit_time(commit_secs) else {
+        tracing::debug!(commit_secs, "commit time out of range; mtimes left alone");
+        return 0;
+    };
     let mut aged = 0;
     for rel in listing.split('\0').filter(|r| !r.is_empty()) {
         let file = root.join(rel);
@@ -1167,4 +1183,31 @@ pub fn ignore_inside_repo(primary: &Path, parent: &Path, path: &Path, common: &P
         return false;
     }
     exclude_line(common, &line)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:tests wait_deadline
+    #[test]
+    fn a_huge_wait_is_capped_instead_of_overflowing() {
+        let now = std::time::Instant::now();
+        assert_eq!(wait_deadline(now, 0), now);
+        assert_eq!(wait_deadline(now, 5), now + Duration::from_secs(5));
+        assert_eq!(
+            wait_deadline(now, u64::MAX),
+            now + Duration::from_secs(MAX_WAIT_SECS)
+        );
+    }
+
+    // frob:tests commit_time
+    #[test]
+    fn an_out_of_range_commit_time_is_none() {
+        assert_eq!(
+            commit_time(7),
+            Some(std::time::UNIX_EPOCH + Duration::from_secs(7))
+        );
+        assert_eq!(commit_time(u64::MAX), None);
+    }
 }
