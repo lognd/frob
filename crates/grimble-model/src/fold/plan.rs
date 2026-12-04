@@ -296,7 +296,7 @@ impl Folder<'_> {
                             };
                             n_chain += 1;
                             self.anchors.insert(*id, a.clone());
-                            self.chain_arm_anchors(c, &a);
+                            self.chain_arm_anchors(c, &anchor);
                             let mut n = attr(
                                 "chain",
                                 c.span,
@@ -379,11 +379,6 @@ impl Folder<'_> {
 
     /// Registers the anchors of the arms nested in `c` as `arm[OWNER.STEP.VARIANT]`.
     fn chain_arm_anchors(&mut self, c: &Chain, scenario_anchor: &str) {
-        let scenario_anchor = scenario_anchor
-            .split("/chain")
-            .next()
-            .unwrap_or(scenario_anchor)
-            .to_owned();
         if let Tail::Match { elem, arms } = &c.tail {
             for arm in arms {
                 let owner = elem.path().dotted();
@@ -394,14 +389,14 @@ impl Folder<'_> {
                 };
                 self.anchors
                     .insert(arm.id, format!("{scenario_anchor}/arm[{tail}]"));
-                self.chain_arm_anchors(&arm.chain, &scenario_anchor);
+                self.chain_arm_anchors(&arm.chain, scenario_anchor);
             }
         }
         if let Tail::Retry {
             otherwise: Some(o), ..
         } = &c.tail
         {
-            self.chain_arm_anchors(o, &scenario_anchor);
+            self.chain_arm_anchors(o, scenario_anchor);
         }
     }
 

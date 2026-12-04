@@ -317,6 +317,8 @@ struct Walk<'t> {
     ctx: Vec<String>,
     uses: Vec<String>,
     includes: Vec<String>,
+    seen_uses: BTreeSet<String>,
+    seen_includes: BTreeSet<String>,
     edges: BTreeSet<PlanEdge>,
     scenario: String,
 }
@@ -327,7 +329,7 @@ impl Walk<'_> {
         match e {
             Elem::Step(p) => {
                 let a = lookup(&self.t.steps, &self.ctx, p)?;
-                if !self.uses.contains(&a) {
+                if self.seen_uses.insert(a.clone()) {
                     self.uses.push(a.clone());
                 }
                 if let Some(from) = prev.take() {
@@ -343,7 +345,7 @@ impl Walk<'_> {
             }
             Elem::Include(p) => {
                 let a = lookup(&self.t.scenarios, &self.ctx, p)?;
-                if !self.includes.contains(&a) {
+                if self.seen_includes.insert(a.clone()) {
                     self.includes.push(a.clone());
                 }
                 self.edges.insert(PlanEdge {
@@ -498,6 +500,8 @@ impl Build<'_, '_> {
             ctx: r.ctx.clone(),
             uses: Vec::new(),
             includes: Vec::new(),
+            seen_uses: BTreeSet::new(),
+            seen_includes: BTreeSet::new(),
             edges: BTreeSet::new(),
             scenario: anchor.clone(),
         };

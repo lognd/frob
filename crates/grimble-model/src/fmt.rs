@@ -230,29 +230,50 @@ impl Printer<'_> {
     }
 
     fn write_comments(&mut self, ids: &[usize], indent: usize) {
+        let text = self.comment_block(ids, indent);
+        self.out.push_str(&text);
+    }
+
+    /// The printed lines of comments `ids` at `indent`: plain comments first, then doc comments.
+    fn comment_block(&self, ids: &[usize], indent: usize) -> String {
         let pad = " ".repeat(indent);
+        let mut out = String::new();
         for &i in ids {
             let c = &self.f.comments[i];
             if c.kind != CommentKind::Doc {
-                self.out.push_str(&pad);
-                self.out.push_str(&c.text);
-                self.out.push('\n');
+                out.push_str(&pad);
+                out.push_str(&c.text);
+                out.push('\n');
             }
         }
         for &i in ids {
             let c = &self.f.comments[i];
             if c.kind == CommentKind::Doc {
-                self.out.push_str(&pad);
+                out.push_str(&pad);
                 let t = c.doc_text();
                 if t.is_empty() {
-                    self.out.push_str("///");
+                    out.push_str("///");
                 } else {
-                    self.out.push_str("/// ");
-                    self.out.push_str(t);
+                    out.push_str("/// ");
+                    out.push_str(t);
                 }
-                self.out.push('\n');
+                out.push('\n');
             }
         }
+        out
+    }
+
+    /// The comments attached to target `id`, printed at `indent`, minus the pinned banners.
+    fn lead_comments(&self, id: usize, indent: usize) -> String {
+        let own: Vec<usize> = self
+            .f
+            .attachments
+            .of(id)
+            .iter()
+            .copied()
+            .filter(|i| !self.pinned.contains(i))
+            .collect();
+        self.comment_block(&own, indent)
     }
 
     fn file(&mut self) {

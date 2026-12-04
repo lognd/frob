@@ -150,8 +150,11 @@ fn elem_text(e: &Elem) -> String {
     }
 }
 
+/// Renders the comments attached to a target id at an indent (arms print theirs through this).
+type Lead<'a> = &'a dyn Fn(usize, usize) -> String;
+
 /// The lines of a chain's inline tail (`end ...` or `retry ...`) as one string.
-fn terminal_text(t: &Tail, out: &mut String, indent: usize) {
+fn terminal_text(t: &Tail, out: &mut String, indent: usize, lead: Lead<'_>) {
     match t {
         Tail::Open(e) => out.push_str(&elem_text(e)),
         Tail::Sorry(d) => out.push_str(&debt_text(d)),
@@ -179,12 +182,12 @@ fn terminal_text(t: &Tail, out: &mut String, indent: usize) {
             }
             if let Some(c) = otherwise {
                 out.push_str(" else ");
-                chain_text(c, out, indent);
+                chain_text(c, out, indent, lead);
             }
         }
         Tail::Match { elem, arms } => {
             writeln!(out, "{} => {{", elem_text(elem)).ok();
-            arms_text(arms, out, indent + 2);
+            arms_text(arms, out, indent + 2, lead);
             out.push_str(&" ".repeat(indent));
             out.push('}');
         }
@@ -192,7 +195,7 @@ fn terminal_text(t: &Tail, out: &mut String, indent: usize) {
 }
 
 /// A chain as text: links one per line with the link token leading, continuation two spaces in.
-fn chain_text(c: &Chain, out: &mut String, indent: usize) {
+fn chain_text(c: &Chain, out: &mut String, indent: usize, lead: Lead<'_>) {
     let base = if c.links.is_empty() {
         indent
     } else {
@@ -210,7 +213,7 @@ fn chain_text(c: &Chain, out: &mut String, indent: usize) {
     if let Some(h) = pending {
         push_hop(out, &pad, h);
     }
-    terminal_text(&c.tail, out, base);
+    terminal_text(&c.tail, out, base, lead);
 }
 
 /// Starts a new chain line: the padding, then the link token.
@@ -227,7 +230,7 @@ fn pattern_key(a: &Arm) -> (bool, String) {
 }
 
 /// Arms sorted by printed pattern with `_` last, arrows aligned; each arm ends in `;` unless a brace.
-fn arms_text(arms: &[Arm], out: &mut String, indent: usize) {
+fn arms_text(arms: &[Arm], out: &mut String, indent: usize, lead: Lead<'_>) {
     let mut sorted: Vec<&Arm> = arms.iter().collect();
     sorted.sort_by_key(|a| pattern_key(a));
     let width = sorted
@@ -240,7 +243,8 @@ fn arms_text(arms: &[Arm], out: &mut String, indent: usize) {
         let pat = a.pattern.written();
         let fill = " ".repeat(width - pat.chars().count());
         let mut body = String::new();
-        chain_text(&a.chain, &mut body, indent);
+        chain_text(&a.chain, &mut body, indent, lead);
+        out.push_str(&lead(a.id, indent));
         write!(out, "{pad}{pat}{fill} {} {body}", a.arrow.text()).ok();
         if !a.chain.ends_with_brace() {
             out.push(';');
@@ -254,7 +258,7 @@ impl Printer<'_> {
     fn chain_stmt(&mut self, c: &Chain, id: usize, indent: usize) {
         self.comments(self.f.attachments.of(id), indent);
         let mut text = String::new();
-        chain_text(c, &mut text, indent);
+        chain_text(c, &mut text, indent, &|id, n| self.lead_comments(id, n));
         if !c.ends_with_brace() {
             text.push(';');
         }
@@ -271,13 +275,19 @@ impl Printer<'_> {
             .collect();
         sorted.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
         for (_, text, c) in sorted {
-            self.comments(self.f.attachments.of(c.id), indent);
             match &c.kind {
-                PClauseKind::Chain(ws) => self.chain_block(ws, indent),
+                // `head_body` prints the clause's own comments.
                 PClauseKind::Ambient(a) if a.braced => {
                     self.head_body(c.id, &text, true, &a.clauses, indent);
                 }
-                _ => self.line(indent, &format!("{text};")),
+                PClauseKind::Chain(ws) => {
+                    self.comments(self.f.attachments.of(c.id), indent);
+                    self.chain_block(ws, indent);
+                }
+                _ => {
+                    self.comments(self.f.attachments.of(c.id), indent);
+                    self.line(indent, &format!("{text};"));
+                }
             }
         }
     }
@@ -394,7 +404,7 @@ impl Printer<'_> {
             // a lone `sorry` is the whole-body form (grmb-spec 15.3)
             self.comments(self.f.attachments.of(*id), indent);
             let mut t = String::new();
-            chain_text(c, &mut t, indent);
+            chain_text(c, &mut t, indent, &|id, n| self.lead_comments(id, n));
             self.line(indent, &format!("{head} {t};"));
             return;
         }
@@ -406,7 +416,9 @@ impl Printer<'_> {
                 ScMember::Handle(h) => {
                     self.comments(self.f.attachments.of(h.id), indent + 2);
                     let mut body = String::new();
-                    arms_text(&h.arms, &mut body, indent + 4);
+                    arms_text(&h.arms, &mut body, indent + 4, &|id, n| {
+                        self.lead_comments(id, n)
+                    });
                     self.out.push_str(&" ".repeat(indent + 2));
                     self.out.push_str("handle {\n");
                     self.out.push_str(&body);

@@ -263,6 +263,10 @@ struct Folder<'a> {
     f: &'a ParsedFile,
     prefix: String,
     hits: Vec<DirectiveHit>,
+    /// Positions in `hits` of each comment's directives, in hit order.
+    hits_by_comment: BTreeMap<usize, Vec<usize>>,
+    /// The smallest target id each comment attaches to.
+    target_by_comment: BTreeMap<usize, usize>,
     anchors: BTreeMap<usize, String>,
 }
 
@@ -275,10 +279,22 @@ struct Folder<'a> {
 /// [`TermError`] only if the fold builds an ill-formed term (a bug in this module).
 pub fn fold_file(file: &ParsedFile, mount: &str) -> Result<FoldedFile, TermError> {
     let hits = scan(&file.comments);
+    let mut hits_by_comment: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+    for (i, h) in hits.iter().enumerate() {
+        hits_by_comment.entry(h.comment).or_default().push(i);
+    }
+    let mut target_by_comment: BTreeMap<usize, usize> = BTreeMap::new();
+    for (id, cs) in &file.attachments.by_target {
+        for c in cs {
+            target_by_comment.entry(*c).or_insert(*id);
+        }
+    }
     let mut fo = Folder {
         f: file,
         prefix: mount.to_owned(),
         hits,
+        hits_by_comment,
+        target_by_comment,
         anchors: BTreeMap::new(),
     };
     let tree = fo.file_tree();
@@ -408,12 +424,7 @@ impl Folder<'_> {
     }
 
     fn target_of(&self, hit: &DirectiveHit) -> Option<usize> {
-        self.f
-            .attachments
-            .by_target
-            .iter()
-            .find(|(_, cs)| cs.contains(&hit.comment))
-            .map(|(id, _)| *id)
+        self.target_by_comment.get(&hit.comment).copied()
     }
 
     /// True when target `id` has a `///` doc comment attached (its Doc facet, grmb-spec 2.3).
@@ -454,14 +465,20 @@ impl Folder<'_> {
                 out.push(T::new(Operator::comment(&c.text), c.span, vec![]));
             }
         }
-        for h in &self.hits {
-            if comments.contains(&h.comment) {
-                out.push(attr(
-                    &h.qualified(),
-                    h.span,
-                    vec![lit("directive", &h.args, h.span)],
-                ));
-            }
+        let mut found: Vec<usize> = comments
+            .iter()
+            .filter_map(|c| self.hits_by_comment.get(c))
+            .flatten()
+            .copied()
+            .collect();
+        found.sort_unstable();
+        found.dedup();
+        for h in found.into_iter().map(|i| &self.hits[i]) {
+            out.push(attr(
+                &h.qualified(),
+                h.span,
+                vec![lit("directive", &h.args, h.span)],
+            ));
         }
         out
     }
