@@ -4,7 +4,8 @@ title = "frob-worktree, frob-land: four full-check lint errors in round 55-56 co
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-04T16:50:35Z"
-updated = "2026-12-04T16:50:35Z"
+updated = "2026-12-04T16:50:37Z"
 +++
