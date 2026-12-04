@@ -1,0 +1,8 @@
+kind = "create"
+title = "gob-pattern match budget and regex memo"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-04T11:51:35Z"
+actor = "lognd"
+rev = 1

@@ -1,0 +1,10 @@
++++
+id = "01M90EAFZ7FAEAHXCYHZJ1JT3R"
+title = "gob-pattern match budget and regex memo"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-04T11:51:35Z"
+updated = "2026-12-04T11:51:35Z"
++++
