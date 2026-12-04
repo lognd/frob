@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble-lints effects() is linear on long call chains, a NaN colour ranks last in Palette::nearest, and crunk rules build their lookups once"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-04T00:57:51Z"
+actor = "lognd"
+rev = 1
