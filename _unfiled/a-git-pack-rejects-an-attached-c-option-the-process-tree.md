@@ -4,7 +4,8 @@ title = "a git pack rejects an attached -c option, the process tree walk is line
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T12:44:41Z"
-updated = "2026-12-04T12:44:41Z"
+updated = "2026-12-04T12:44:46Z"
 +++
