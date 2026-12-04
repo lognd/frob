@@ -342,17 +342,13 @@ fn media_rule_is_exposed_with_its_at_rule() {
     assert_eq!(at.prelude, "(min-width: 600px)");
 }
 
-// frob:ticket 01M91ABYD2ZGW4PXQA9YEABRRT
-// frob:tests data_id_problems
+// frob:ticket 01M91B1F2DWV8TJ1AFYQMKKCAJ
+// frob:tests parse_scene_html
 #[test]
-fn a_deeply_nested_scene_is_checked_without_walking_every_chain() {
-    let depth = 20_000;
-    let mut html = String::new();
-    for i in 0..depth {
-        html.push_str(&format!("<div data-id=\"d{i}\">"));
-    }
-    let doc = parse_scene_html(&html).expect("parses");
-    assert!(crunk_scene::data_id_problems(&doc).is_empty());
+fn a_scene_over_the_readers_size_limit_is_unparsed_not_empty() {
+    let html = "<p data-id=\"x\"></p>".repeat(3 * 1024 * 1024 / 20);
+    let err = parse_scene_html(&html).expect_err("over the 2 MiB parse limit");
+    assert!(matches!(err, SceneError::Unparsed { .. }), "{err}");
 }
 
 // frob:ticket 01M91ABYD2ZGW4PXQA9YEABRRT

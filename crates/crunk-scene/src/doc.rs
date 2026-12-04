@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use gob_ir::{Location, Model, NodeId, const_value::Value, markup, style};
-use gob_symbols::fold_file;
+use gob_symbols::{ParseStatus, fold_file};
 use gob_walk::{Digest, FileEntry, LanguageHint};
 
 use crate::dialect::KNOWN_TAGS;
@@ -23,6 +23,13 @@ pub enum SceneError {
     NotUtf8 {
         /// Offset of the first invalid byte.
         offset: usize,
+    },
+    /// The HTML reader produced no tree at all (the text is over its parse size limit, past its
+    /// time budget, or otherwise unreadable), so nothing about the scene is known.
+    #[error("cannot read the scene: {reason}")]
+    Unparsed {
+        /// Why the reader gave up, in its own words.
+        reason: String,
     },
     /// The HTML adapter built an ill-formed term (an adapter bug).
     #[error("cannot fold the scene: {0}")]
@@ -168,7 +175,9 @@ pub fn parse_scene_bytes(bytes: &[u8]) -> Result<SceneDoc, SceneError> {
 ///
 /// # Errors
 ///
-/// [`SceneError::Fold`] when the HTML adapter builds an ill-formed term (an adapter bug).
+/// [`SceneError::Unparsed`] when the reader produces no tree, [`SceneError::Fold`] when the HTML
+/// adapter builds an ill-formed term (an adapter bug).
+// frob:ticket 01M91B1F2DWV8TJ1AFYQMKKCAJ
 pub fn parse_scene_html(text: &str) -> Result<SceneDoc, SceneError> {
     if text.trim().is_empty() {
         tracing::debug!("scene is empty");
@@ -181,6 +190,12 @@ pub fn parse_scene_html(text: &str) -> Result<SceneDoc, SceneError> {
         language: LanguageHint::from_path("scene.html"),
     };
     let folded = fold_file(&entry, text).map_err(|e| SceneError::Fold(e.to_string()))?;
+    if let ParseStatus::Failed { reason } = &folded.file.parse_status {
+        tracing::warn!(%reason, "scene could not be parsed");
+        return Err(SceneError::Unparsed {
+            reason: reason.clone(),
+        });
+    }
     let model = Model::new(folded.term, folded.scopes);
     let lines = LineIndex::of(text);
 
