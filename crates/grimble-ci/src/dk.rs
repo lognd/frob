@@ -183,11 +183,21 @@ fn command_word(cmd: &str) -> &str {
 
 /// True for a shell (or script interpreter) a download is piped into.
 fn is_shell(word: &str) -> bool {
+    let word = word.trim_matches(['"', '\'', ')', '`']);
     let base = word.rsplit('/').next().unwrap_or(word);
     matches!(
         base,
         "sh" | "bash" | "zsh" | "dash" | "ash" | "python" | "python3" | "perl" | "ruby" | "node"
     )
+}
+
+/// True when `left` (one command's text before a pipe) runs `curl`/`wget`, either directly or as the
+/// start of a quoted script such as `sh -c "curl ... `.
+fn is_download(left: &str) -> bool {
+    let quoted = left.rsplit(['"', '\'']).next().unwrap_or("");
+    [left, quoted]
+        .iter()
+        .any(|c| matches!(command_word(c), "curl" | "wget"))
 }
 
 /// The URL (or the word `?`) of a download piped into, or substituted into, a shell.
@@ -196,8 +206,7 @@ fn piped_download(args: &str) -> Option<String> {
     let segs: Vec<&str> = flat.split('|').collect();
     for pair in segs.windows(2) {
         let left = pair[0].rsplit(['&', ';']).next().unwrap_or("");
-        let dl = matches!(command_word(left), "curl" | "wget");
-        if dl && is_shell(command_word(pair[1].trim_start_matches(['&', ';']))) {
+        if is_download(left) && is_shell(command_word(pair[1].trim_start_matches(['&', ';']))) {
             return Some(first_url(left));
         }
     }

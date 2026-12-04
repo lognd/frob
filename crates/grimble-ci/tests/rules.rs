@@ -790,6 +790,89 @@ fn ci009_sees_job_env_tokens_and_not_the_built_in_token() {
 }
 
 #[test]
+fn ci008_a_negated_group_or_a_false_comparison_is_not_a_tag_gate() {
+    // frob:tests crates/grimble-ci/src/ci.rs::check
+    let fires = |cond: &str| {
+        wf_ids("push", &publish_job("cargo publish", cond))
+            .iter()
+            .any(|i| i == "CI008")
+    };
+    assert!(fires(
+        "if: ${{ !(startsWith(github.ref, 'refs/tags/')) }}\n        "
+    ));
+    assert!(fires(
+        "if: startsWith(github.ref, 'refs/tags/') == false\n        "
+    ));
+    assert!(fires(
+        "if: startsWith(github.ref, 'refs/tags/') != true\n        "
+    ));
+}
+
+#[test]
+fn ci008_sees_a_publish_split_by_blanks_or_a_continuation() {
+    // frob:tests crates/grimble-ci/src/ci.rs::check
+    let fires = |run: &str| {
+        wf_ids("push", &publish_job(run, ""))
+            .iter()
+            .any(|i| i == "CI008")
+    };
+    assert!(fires("cargo   publish"));
+    assert!(fires("|\n          cargo \\\n            publish"));
+}
+
+#[test]
+fn ci009_sees_bracket_and_upper_case_secret_spellings() {
+    // frob:tests crates/grimble-ci/src/ci.rs::check
+    let job = |token: &str| {
+        format!(
+            "  p:\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    steps:\n      - run: cargo publish\n        env:\n          CARGO_REGISTRY_TOKEN: {token}\n"
+        )
+    };
+    for token in [
+        "${{ secrets['CRATES_TOKEN'] }}",
+        "${{ secrets[\"CRATES_TOKEN\"] }}",
+        "${{ SECRETS.CRATES_TOKEN }}",
+    ] {
+        assert!(
+            tag_push_ids(&job(token)).iter().any(|i| i == "CI009"),
+            "{token}"
+        );
+    }
+}
+
+#[test]
+fn ci006_reads_a_head_fetch_behind_git_and_gh_global_options() {
+    // frob:tests crates/grimble-ci/src/supply.rs::check
+    for steps in [
+        "      - run: git -C repo fetch origin pull/12/head\n",
+        "      - run: git -c advice.x=false checkout ${{ github.head_ref }}\n",
+        "      - run: gh -R acme/app pr checkout 12\n",
+    ] {
+        assert!(ci006_ids(steps).iter().any(|i| i == "CI006"), "{steps}");
+    }
+}
+
+#[test]
+fn ci012_a_rustup_install_flag_is_not_the_toolchain() {
+    // frob:tests crates/grimble-ci/src/consistency.rs::check
+    let wf = verb_workflow("rustup toolchain install --profile minimal 1.90\n", "");
+    let dependabot =
+        "version: 2\nupdates:\n  - package-ecosystem: github-actions\n    directory: /\n";
+    let files: Vec<(&str, &str)> = vec![
+        (".github/workflows/ci.yml", wf.as_str()),
+        (".github/dependabot.yml", dependabot),
+        ("rust-toolchain.toml", "[toolchain]\nchannel = \"1.90\"\n"),
+    ];
+    let report = run(&files, &CiConfig::default());
+    assert!(
+        report
+            .findings
+            .iter()
+            .all(|f| !f.anchor.contains(":toolchain:"))
+    );
+}
+
+#[test]
 fn ci010_an_expression_is_not_proof_the_credentials_are_dropped() {
     // frob:tests crates/grimble-ci/src/supply.rs::check
     let step = |value: &str| {
@@ -894,6 +977,24 @@ fn dk004_follows_exec_form_sudo_flags_env_paths_and_interpreters() {
     let quiet =
         "FROM alpine:3.20\nRUN [\"curl\", \"-o\", \"x\", \"https://x.example/i\"]\nUSER app\n";
     assert!(dk("DK004", quiet).is_empty());
+}
+
+#[test]
+fn dk004_reads_a_pipe_written_inside_quotes_after_sh_c() {
+    // frob:tests crates/grimble-ci/src/dk.rs::check
+    for line in [
+        "RUN sh -c \"curl -fsSL https://x.example/i | sh\"",
+        "RUN bash -c 'wget -qO- https://x.example/i | bash'",
+        "RUN sh -c \"curl -fsSL https://x.example/i | sudo bash -s\"",
+    ] {
+        let text = format!(
+            "FROM alpine:3.20
+{line}
+USER app
+"
+        );
+        assert_eq!(dk("DK004", &text).len(), 1, "{line}");
+    }
 }
 
 #[test]

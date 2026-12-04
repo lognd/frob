@@ -199,18 +199,34 @@ pub(crate) fn names_head(text: &str) -> bool {
             .any(|(norm, _)| HEAD_MARKERS.iter().any(|m| norm.contains(m)))
 }
 
+/// The words of `args` that are neither flags nor the value of one of `value_flags`
+/// (`-C dir fetch` has the one word `fetch`).
+fn positional_words(args: &[String], value_flags: &[&str]) -> Vec<String> {
+    let mut words = Vec::new();
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        if value_flags.contains(&a.as_str()) {
+            it.next();
+        } else if !a.starts_with('-') {
+            words.push(a.clone());
+        }
+    }
+    words
+}
+
 /// True when a shell command in a `run:` script fetches or checks out the pull request head.
 fn script_checks_out_head(script: &str) -> bool {
     let (found, _) = calls(script, &["git", "gh"]);
     found.iter().any(|call| {
         if call.name() == "gh" {
-            let mut words = call.args.iter().filter(|a| !a.starts_with('-'));
+            let mut words = positional_words(&call.args, &["-R", "--repo"]).into_iter();
             return words.next().is_some_and(|w| w == "pr")
                 && words.next().is_some_and(|w| w == "checkout");
         }
-        call.verb().is_some_and(|v| {
+        let git_words = positional_words(&call.args, &["-C", "-c", "--git-dir", "--work-tree"]);
+        git_words.first().is_some_and(|v| {
             matches!(
-                v,
+                v.as_str(),
                 "checkout" | "fetch" | "switch" | "pull" | "merge" | "cherry-pick"
             )
         }) && call

@@ -181,14 +181,19 @@ fn timeouts(wf: &Workflow<'_>, jobs: &[Job<'_>], cfg: &CiConfig, out: &mut Vec<V
 /// A publish a step performs: (registry, supports trusted publishing, matched text).
 fn publish_of(step: &Value) -> Option<(&'static str, bool, &'static str)> {
     if let Some(uses) = uses_of(step)
-        && let Some((p, r, t)) = PUBLISH_ACTIONS.iter().find(|(p, _, _)| uses.starts_with(p))
+        && let Some((p, r, t)) = PUBLISH_ACTIONS
+            .iter()
+            .find(|(p, _, _)| uses.trim().to_ascii_lowercase().starts_with(p))
     {
         return Some((r, *t, p));
     }
     let run = run_of(step)?;
-    // A comment line or a `--dry-run` publishes nothing.
-    run.lines()
-        .map(str::trim)
+    // A comment line or a `--dry-run` publishes nothing; a line continuation or a run of blanks
+    // between the words (`cargo \` then `publish`) still names the command.
+    run.replace("\\\r\n", " ")
+        .replace("\\\n", " ")
+        .lines()
+        .map(|l| l.split_whitespace().collect::<Vec<_>>().join(" "))
         .filter(|l| !l.starts_with('#') && !l.contains("--dry-run"))
         .find_map(|line| {
             PUBLISH_COMMANDS
@@ -242,6 +247,9 @@ fn tag_condition(cond: &str) -> bool {
         "!contains(",
         "github.ref!=",
         "github.ref_type!=",
+        "!(",
+        "==false",
+        "!=true",
         "||",
     ]
     .iter()
@@ -260,8 +268,17 @@ fn tag_condition(cond: &str) -> bool {
 /// The token-like secret names (`NAME` of `secrets.NAME`) mentioned in `text`.
 fn token_secrets(text: &str) -> Vec<String> {
     let mut found = Vec::new();
-    for (at, _) in text.match_indices("secrets.") {
-        let name: String = text[at + 8..]
+    // Contexts are case-insensitive and `secrets['NAME']` reads the same secret as `secrets.NAME`;
+    // the lowercase copy keeps every byte offset of `text`.
+    let lower = text.to_ascii_lowercase();
+    let reads = lower.match_indices("secrets.").map(|(at, _)| at + 8).chain(
+        lower
+            .match_indices("secrets[")
+            .map(|(at, _)| at + 8)
+            .map(|at| at + usize::from(lower[at..].starts_with(['\'', '"']))),
+    );
+    for start in reads {
+        let name: String = text[start..]
             .chars()
             .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
             .collect();

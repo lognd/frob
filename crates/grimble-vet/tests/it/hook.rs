@@ -113,3 +113,50 @@ fn unpinned_blocks_an_unfixed_advisory() {
     let bad = vet_command("cargo add deadcrate", &allow(&["deadcrate"]), &snapshot());
     assert_eq!(bad.errors(), 1);
 }
+
+#[test]
+fn reads_an_install_behind_env_assignments_and_wrappers() {
+    // frob:tests crates/grimble-vet/src/hook.rs::parse_install
+    for line in [
+        "RUSTFLAGS=-Cdebuginfo=0 cargo add evil",
+        "env FOO=1 cargo add evil",
+        "sudo -E cargo add evil",
+        "time cargo add evil",
+    ] {
+        let names: Vec<_> = parse_install(line).into_iter().map(|i| i.name).collect();
+        assert_eq!(names, ["evil"], "{line}");
+    }
+}
+
+#[test]
+fn reads_an_install_inside_a_subshell_or_a_shell_script() {
+    // frob:tests crates/grimble-vet/src/hook.rs::parse_install
+    for line in [
+        "(cargo add evil)",
+        "echo $(cargo add evil)",
+        "bash -c 'cargo add evil'",
+        "sh -lc \"cargo add evil\"",
+    ] {
+        let names: Vec<_> = parse_install(line).into_iter().map(|i| i.name).collect();
+        assert_eq!(names, ["evil"], "{line}");
+    }
+}
+
+#[test]
+fn a_shell_script_nested_past_the_limit_is_not_read_further() {
+    // frob:tests crates/grimble-vet/src/hook.rs::parse_install
+    let deep = format!("{}cargo add evil", "bash -c ".repeat(9));
+    assert!(parse_install(&deep).is_empty());
+}
+
+#[test]
+fn an_exact_version_with_an_equals_sign_still_meets_its_advisory() {
+    // frob:tests crates/grimble-vet/src/hook.rs::vet_command
+    let rep = vet_command(
+        "cargo add badcrate@=1.0.0",
+        &allow(&["badcrate"]),
+        &snapshot(),
+    );
+    assert_eq!(rep.findings.len(), 1);
+    assert_eq!(rep.findings[0].rule, Rule::Advisory);
+}

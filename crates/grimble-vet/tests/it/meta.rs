@@ -124,3 +124,27 @@ fn the_install_hook_flags_a_typosquat() {
     let report = vet_command("cargo add serd", &allow, &Snapshot::default());
     assert!(!report.findings.iter().any(|f| f.rule == Rule::Typosquat));
 }
+
+#[test]
+fn a_licence_expression_with_leftover_words_is_not_allowed() {
+    // frob:tests crates/grimble-vet/src/meta.rs::licence_allowed
+    let a = vec!["MIT".to_owned()];
+    assert!(!licence_allowed("MIT GPL-3.0-only", &a));
+    assert!(!licence_allowed("MIT ) GPL-3.0-only", &a));
+}
+
+#[test]
+fn a_deeply_nested_licence_expression_is_rejected_without_overflow() {
+    // frob:tests crates/grimble-vet/src/meta.rs::licence_allowed
+    let a = vec!["MIT".to_owned()];
+    let deep = format!("{}MIT{}", "(".repeat(100_000), ")".repeat(100_000));
+    assert!(!licence_allowed(&deep, &a));
+}
+
+#[test]
+fn a_date_past_the_end_of_its_month_does_not_parse() {
+    // frob:tests crates/grimble-vet/src/meta.rs::parse_date
+    assert_eq!(parse_date("2023-02-29"), None);
+    assert_eq!(parse_date("2024-04-31"), None);
+    assert!(parse_date("2024-02-29").is_some());
+}

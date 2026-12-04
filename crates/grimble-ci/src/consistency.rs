@@ -173,13 +173,26 @@ fn rustup_toolchain(run: &str) -> Option<String> {
         };
         let rest = &words[at + 1..];
         let tail = match rest {
-            ["default", t, ..] | ["toolchain", "install", t, ..] | ["override", "set", t, ..] => {
-                Some(*t)
-            }
+            ["default", args @ ..]
+            | ["toolchain", "install", args @ ..]
+            | ["override", "set", args @ ..] => first_positional(args),
             _ => None,
         };
         if let Some(t) = tail {
             return Some(t.to_owned());
+        }
+    }
+    None
+}
+
+/// The first word of `args` that is not a flag or a flag's value (`--profile minimal 1.80` is `1.80`).
+fn first_positional<'a>(args: &[&'a str]) -> Option<&'a str> {
+    let mut it = args.iter().copied();
+    while let Some(a) = it.next() {
+        if matches!(a, "--profile" | "-c" | "--component" | "-t" | "--target") {
+            it.next();
+        } else if !a.starts_with('-') {
+            return Some(a);
         }
     }
     None

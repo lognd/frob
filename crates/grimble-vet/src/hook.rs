@@ -22,7 +22,7 @@ pub struct InstallRequest {
 }
 
 /// Flags of `cargo add` / `cargo install` that consume the next token as their value.
-const VALUE_FLAGS: [&str; 17] = [
+const VALUE_FLAGS: [&str; 23] = [
     "-F",
     "--features",
     "--git",
@@ -40,20 +40,95 @@ const VALUE_FLAGS: [&str; 17] = [
     "-p",
     "--package",
     "--index",
+    "--config",
+    "--profile",
+    "--target-dir",
+    "-j",
+    "--jobs",
+    "-Z",
 ];
 
-/// Split a shell line into simple commands at `&&`, `||`, `;`, `|`, `&` and newlines.
+/// Split a shell line into simple commands at `&&`, `||`, `;`, `|`, `&`, newlines, subshell
+/// parentheses and backquotes.
 fn simple_commands(line: &str) -> Vec<&str> {
-    line.split(['&', '|', ';', '\n'])
+    line.split(['&', '|', ';', '\n', '(', ')', '`'])
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .collect()
 }
 
+/// Programs that run the command after them (`sudo cargo add x`).
+const WRAPPERS: [&str; 7] = ["env", "sudo", "time", "command", "nohup", "exec", "nice"];
+
+/// Shells whose `-c` argument is a script of its own.
+const SHELLS: [&str; 5] = ["bash", "sh", "zsh", "dash", "ksh"];
+
+/// How deep `sh -c '..'` scripts nest before the hook stops reading them.
+const MAX_NESTING: usize = 4;
+
+/// True for a `NAME=value` word (a leading environment assignment).
+fn is_assignment(tok: &str) -> bool {
+    tok.split_once('=').is_some_and(|(name, _)| {
+        name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+            && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+    })
+}
+
+/// The tokens of `cmd` past leading `NAME=value` words, wrappers and their flags, the shell
+/// braces and quotes.
+fn command_tokens(cmd: &str) -> Vec<&str> {
+    let mut tokens: Vec<&str> = cmd
+        .split_whitespace()
+        .map(|t| t.trim_matches(['"', '\'', '{', '}']))
+        .filter(|t| !t.is_empty())
+        .collect();
+    let mut skip = 0;
+    while let Some(tok) = tokens.get(skip) {
+        if is_assignment(tok) || WRAPPERS.contains(tok) || (skip > 0 && tok.starts_with('-')) {
+            skip += 1;
+        } else {
+            break;
+        }
+    }
+    tokens.drain(..skip);
+    tokens
+}
+
+/// The file name of a program word (`cargo` of `/usr/bin/cargo`).
+fn base_name(program: &str) -> &str {
+    program.rsplit(['/', '\\']).next().unwrap_or(program)
+}
+
 /// The registry crates one simple command installs; empty when it is not `cargo add|install`.
-fn parse_simple(cmd: &str) -> Vec<InstallRequest> {
-    let mut tokens = cmd.split_whitespace().map(|t| t.trim_matches(['"', '\'']));
-    if tokens.next() != Some("cargo") {
+fn parse_simple(cmd: &str, depth: usize) -> Vec<InstallRequest> {
+    let all = command_tokens(cmd);
+    match shell_script(&all) {
+        Some(script) if depth < MAX_NESTING => parse_depth(&script, depth + 1),
+        Some(_) => Vec::new(),
+        None => cargo_installs(cmd, &all),
+    }
+}
+
+/// The text after the `-c` flag when `tokens` run a shell, else `None`.
+fn shell_script(tokens: &[&str]) -> Option<String> {
+    let program = tokens.first().map(|t| base_name(t))?;
+    if !SHELLS.contains(&program) {
+        return None;
+    }
+    let at = tokens
+        .iter()
+        .position(|t| t.starts_with('-') && !t.starts_with("--") && t.contains('c'))?;
+    Some(tokens[at + 1..].join(" "))
+}
+
+/// The registry crates `tokens` install when they are `cargo add|install ..`.
+fn cargo_installs(cmd: &str, tokens: &[&str]) -> Vec<InstallRequest> {
+    let mut tokens = tokens.iter().copied();
+    let is_cargo = tokens
+        .next()
+        .map(base_name)
+        .is_some_and(|t| t == "cargo" || t == "cargo.exe");
+    if !is_cargo {
         return Vec::new();
     }
     let mut tokens = tokens.skip_while(|t| t.starts_with('+')); // toolchain override
@@ -73,7 +148,7 @@ fn parse_simple(cmd: &str) -> Vec<InstallRequest> {
             tokens.next();
         } else if VALUE_FLAGS.contains(&tok) {
             tokens.next();
-        } else if tok.starts_with('-') || tok.contains('=') {
+        } else if tok.starts_with('-') || (tok.contains('=') && !tok.contains('@')) {
             // boolean flag, or `--flag=value`
         } else {
             let (name, version) = match tok.split_once('@') {
@@ -96,12 +171,17 @@ fn parse_simple(cmd: &str) -> Vec<InstallRequest> {
     out
 }
 
+/// [`parse_install`] with the nesting of `sh -c` scripts counted.
+fn parse_depth(command: &str, depth: usize) -> Vec<InstallRequest> {
+    simple_commands(command)
+        .into_iter()
+        .flat_map(|c| parse_simple(c, depth))
+        .collect()
+}
+
 /// Parse `command` into the registry crates it would install (empty for any other command).
 pub fn parse_install(command: &str) -> Vec<InstallRequest> {
-    let out: Vec<_> = simple_commands(command)
-        .into_iter()
-        .flat_map(parse_simple)
-        .collect();
+    let out = parse_depth(command, 0);
     tracing::debug!(requests = out.len(), "hook command parsed");
     out
 }
@@ -152,7 +232,11 @@ pub fn vet_command(command: &str, allow: &Allowlist, snapshot: &Snapshot) -> Vet
                 fixed: Vec::new(),
             });
         }
-        let advisories = match r.version.as_deref().map(Version::parse) {
+        let advisories = match r
+            .version
+            .as_deref()
+            .map(|v| Version::parse(v.trim_start_matches('=')))
+        {
             Some(Ok(v)) => snapshot.affecting(&r.name, &v),
             Some(Err(_)) => Vec::new(),
             None => snapshot.unfixed(&r.name),

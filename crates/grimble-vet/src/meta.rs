@@ -101,7 +101,13 @@ pub fn parse_date(text: &str) -> Option<i64> {
     let y: i64 = parts.next()?.parse().ok()?;
     let m: i64 = parts.next()?.parse().ok()?;
     let d: i64 = parts.next()?.get(..2)?.parse().ok()?;
-    ((0..=9999).contains(&y) && (1..=12).contains(&m) && (1..=31).contains(&d))
+    let longest = match m {
+        2 if y % 4 == 0 && (y % 100 != 0 || y % 400 == 0) => 29,
+        2 => 28,
+        4 | 6 | 9 | 11 => 30,
+        _ => 31,
+    };
+    ((0..=9999).contains(&y) && (1..=12).contains(&m) && (1..=longest).contains(&d))
         .then(|| days_from_civil(y, m, d))
 }
 
@@ -119,8 +125,14 @@ fn tokens(expr: &str) -> Vec<String> {
 struct Spdx<'a> {
     toks: Vec<String>,
     pos: usize,
+    /// How many parentheses are open.
+    depth: usize,
     allowed: &'a [String],
 }
+
+/// How deep parentheses nest before an expression is judged unsatisfiable (an adversarial file
+/// must not exhaust the stack).
+const MAX_SPDX_DEPTH: usize = 64;
 
 impl Spdx<'_> {
     /// The next token without consuming it.
@@ -153,9 +165,15 @@ impl Spdx<'_> {
     /// A parenthesised expression or a licence id with optional `+` and `WITH exception`.
     fn atom(&mut self) -> bool {
         match self.peek() {
+            Some("(") if self.depth >= MAX_SPDX_DEPTH => {
+                self.pos = self.toks.len();
+                false
+            }
             Some("(") => {
                 self.pos += 1;
+                self.depth += 1;
                 let ok = self.expr();
+                self.depth -= 1;
                 if self.peek() == Some(")") {
                     self.pos += 1;
                 }
@@ -179,9 +197,11 @@ pub fn licence_allowed(expr: &str, allowed: &[String]) -> bool {
     let mut spdx = Spdx {
         toks: tokens(expr),
         pos: 0,
+        depth: 0,
         allowed,
     };
-    spdx.expr()
+    // Words left over (`MIT GPL-3.0-only`, a stray `)`) are not an expression.
+    spdx.expr() && spdx.pos >= spdx.toks.len()
 }
 
 /// Build a finding of `rule` for `p`.
