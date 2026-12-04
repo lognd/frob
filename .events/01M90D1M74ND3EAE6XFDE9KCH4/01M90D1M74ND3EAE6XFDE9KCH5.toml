@@ -1,0 +1,8 @@
+kind = "create"
+title = "gob-diagnostics: pack explain cannot forge its closing fence; seen count saturates"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-04T11:29:16Z"
+actor = "lognd"
+rev = 1
