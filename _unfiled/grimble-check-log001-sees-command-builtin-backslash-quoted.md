@@ -1,0 +1,10 @@
++++
+id = "01M9095V7KDH3YS874JHQPJ62P"
+title = "grimble-check: LOG001 sees command/builtin/backslash/quoted echo, decodes JS string escapes and ignores a C# class's own name"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-04T10:21:40Z"
+updated = "2026-12-04T10:21:40Z"
++++
