@@ -149,3 +149,42 @@ fn validate_component_refuses_platform_hostile_names() {
     assert!(validate_component("a\0b").is_err());
     assert!(validate_component("trail.").is_err());
 }
+
+// frob:tests crates/gob-path/src/relpath.rs::RelPath
+#[test]
+fn the_git_directory_is_refused_in_any_case_and_by_short_name() {
+    for bad in [
+        ".git",
+        ".GIT",
+        ".Git",
+        "a/.gIt/hooks",
+        "GIT~1",
+        "x/git~1/config",
+    ] {
+        assert_eq!(
+            RelPath::new(bad),
+            Err(PathError::Invalid(bad.to_owned())),
+            "{bad}"
+        );
+    }
+    assert!(RelPath::new(".github/ci.yml").is_ok());
+    assert!(RelPath::new("git~12").is_ok());
+}
+
+// frob:tests crates/gob-path/src/style.rs::validate_component
+#[test]
+fn console_handles_and_superscript_device_numbers_are_reserved() {
+    for bad in ["CONIN$", "conout$.txt", "COM\u{b9}", "lpt\u{b3}.log"] {
+        assert!(
+            matches!(
+                validate_component(bad),
+                Err(PathError::BadComponent {
+                    reason: "reserved device name",
+                    ..
+                })
+            ),
+            "{bad}"
+        );
+    }
+    assert!(validate_component("com10").is_ok());
+}

@@ -23,7 +23,7 @@ impl Day {
         Self(at.timestamp().to_zoned(jiff::tz::TimeZone::UTC).date())
     }
 
-    /// The UTC calendar day of Unix time `secs`; the epoch day when out of range.
+    /// The UTC calendar day of Unix time `secs`, clamped into the calendar's range.
     pub fn from_unix(secs: i64) -> Self {
         Self::of(Stamp::from_unix(secs))
     }
@@ -34,10 +34,9 @@ impl Day {
     ///
     /// A message when the shifted date is out of range.
     pub fn plus_days(self, days: i64) -> Result<Self, String> {
-        self.0
-            .checked_add(jiff::Span::new().days(days))
-            .map(Self)
-            .map_err(|e| format!("{self} plus {days} days is out of range: {e}"))
+        let out_of_range = |e: jiff::Error| format!("{self} plus {days} days is out of range: {e}");
+        let span = jiff::Span::new().try_days(days).map_err(out_of_range)?;
+        self.0.checked_add(span).map(Self).map_err(out_of_range)
     }
 
     /// Whole days from `earlier` to this day (negative when `earlier` is later).

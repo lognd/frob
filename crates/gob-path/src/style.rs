@@ -72,7 +72,7 @@ fn split_with<E: Utf8Encoding>(s: &str, fold: bool) -> Option<Split> {
     Some(Split { anchor, names })
 }
 
-const RESERVED: [&str; 4] = ["con", "prn", "aux", "nul"];
+const RESERVED: [&str; 6] = ["con", "prn", "aux", "nul", "conin$", "conout$"];
 
 /// Refuse a component that is invalid on any supported platform, naming the component and the platform.
 ///
@@ -101,8 +101,9 @@ pub fn validate_component(c: &str) -> Result<(), PathError> {
     }
     let stem = c.split('.').next().unwrap_or(c).trim_end().to_lowercase();
     let numbered = |p: &str| {
-        stem.strip_prefix(p)
-            .is_some_and(|n| matches!(n.as_bytes(), [b'1'..=b'9']))
+        stem.strip_prefix(p).is_some_and(|n| {
+            matches!(n.as_bytes(), [b'1'..=b'9']) || matches!(n, "\u{b9}" | "\u{b2}" | "\u{b3}")
+        })
     };
     if RESERVED.contains(&stem.as_str()) || numbered("com") || numbered("lpt") {
         return bad("windows", "reserved device name");

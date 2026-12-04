@@ -248,3 +248,22 @@ fn whole_second_text_drops_the_fraction_and_seconds_truncates() {
     assert_eq!(s.seconds().precise(), "2026-10-03T23:11:28Z");
     assert!(s > s.seconds());
 }
+
+// frob:tests crates/gob-time/src/stamp.rs::from_unix
+// frob:tests crates/gob-time/src/stamp.rs::plus_seconds
+#[test]
+fn a_far_future_shift_saturates_instead_of_wrapping_to_the_epoch() {
+    let far = boundary().plus_seconds(i64::MAX);
+    assert!(far > boundary(), "{far}");
+    assert_eq!(far, Stamp::from_unix(i64::MAX));
+    assert!(Stamp::from_unix(i64::MIN) < Stamp::from_unix(0));
+}
+
+// frob:tests crates/gob-time/src/day.rs::plus_days
+#[test]
+fn a_huge_day_shift_is_an_error_not_a_panic() {
+    let day: Day = "2026-10-05".parse().expect("day");
+    assert!(day.plus_days(i64::MAX).is_err());
+    assert!(day.plus_days(i64::MIN).is_err());
+    assert!(day.plus_days(10_000_000).is_err());
+}

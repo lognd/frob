@@ -19,7 +19,9 @@ pub struct Stamp(Timestamp);
 impl Stamp {
     /// An instant from Unix seconds (clamped into jiff's range).
     pub fn from_unix(secs: i64) -> Self {
-        Self(Timestamp::from_second(secs).unwrap_or(Timestamp::UNIX_EPOCH))
+        let range = Timestamp::MIN.as_second()..=Timestamp::MAX.as_second();
+        let clamped = secs.clamp(*range.start(), *range.end());
+        Self(Timestamp::from_second(clamped).unwrap_or(Timestamp::UNIX_EPOCH))
     }
 
     /// This instant truncated to whole seconds, the precision of ledger, lease and evidence files.

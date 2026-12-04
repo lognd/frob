@@ -7,6 +7,12 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use crate::style::PathStyle;
 use crate::{PathError, validate_component};
 
+/// Whether `c` names the git directory on a case-insensitive filesystem (`.git`, `.GIT`) or by
+/// its NTFS short name (`GIT~1`).
+fn names_git_dir(c: &str) -> bool {
+    c.eq_ignore_ascii_case(".git") || c.eq_ignore_ascii_case("git~1")
+}
+
 /// A slash-separated, repo-relative path with no `.`, `..`, empty or absolute components.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct RelPath(String);
@@ -24,7 +30,7 @@ impl RelPath {
             && !s.contains('\\')
             && !s.contains('\0')
             && s.split('/')
-                .all(|c| !c.is_empty() && c != "." && c != ".." && c != ".git");
+                .all(|c| !c.is_empty() && c != "." && c != ".." && !names_git_dir(c));
         if !ok {
             tracing::debug!(path = %s, "refused repo-relative path");
             return Err(PathError::Invalid(s));
