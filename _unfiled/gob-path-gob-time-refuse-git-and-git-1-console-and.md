@@ -4,7 +4,8 @@ title = "gob-path/gob-time: refuse .GIT and GIT~1, console and superscript devic
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T11:29:15Z"
-updated = "2026-12-04T11:29:15Z"
+updated = "2026-12-04T11:29:23Z"
 +++
