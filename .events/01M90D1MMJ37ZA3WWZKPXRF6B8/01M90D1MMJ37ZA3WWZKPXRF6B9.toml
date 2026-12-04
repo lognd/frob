@@ -1,0 +1,8 @@
+kind = "create"
+title = "frob-metrics: exact Student-t quantile for small dof; point totals and forecast dates saturate"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-04T11:29:16Z"
+actor = "lognd"
+rev = 1
