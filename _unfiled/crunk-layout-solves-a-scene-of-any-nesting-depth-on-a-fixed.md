@@ -4,7 +4,8 @@ title = "crunk-layout solves a scene of any nesting depth on a fixed-size stack,
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T20:03:44Z"
-updated = "2026-12-04T20:03:44Z"
+updated = "2026-12-04T20:03:52Z"
 +++
