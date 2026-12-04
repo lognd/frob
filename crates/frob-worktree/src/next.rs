@@ -16,8 +16,8 @@ use frob_ledger::claim_agent::{ActivityTimes, observation_for};
 use frob_ledger::claim_hold::{
     ClaimRecord, Pause, blocker_since, detect_pauses, effective_observation,
 };
-use frob_ledger::claim_window::{ClaimWindows, EVICT_NOTE_MARKER, HolderKind, IdleStatus};
-use frob_ledger::event::{Event, EventBody, LeaseData, LeaseOp};
+use frob_ledger::claim_window::{ClaimWindows, HolderKind, IdleStatus};
+use frob_ledger::event::{Event, EventBody, LeaseOp};
 use frob_ledger::guards::NoLeases;
 use frob_ledger::model::{Category, LinkKind};
 use gob_diagnostics::{Refusal, RefusalClass, RemedyCommand};
@@ -27,7 +27,7 @@ use crate::claim::{E_CLAIM_LOST, remote_claim, sync_settings};
 use crate::cycle_gate::NOT_IN_CYCLE_CODE;
 use crate::error::WorktreeError;
 use crate::evict::{
-    EvictContext, EvictOutcome, EvictRequest, check_evictable, evict, evictions_today,
+    EvictContext, EvictOutcome, EvictRequest, ParkRecord, check_evictable, evict, evictions_today,
     since_reclaim,
 };
 use crate::work::{Started, WorkOptions, Workspace};
@@ -482,29 +482,26 @@ impl Workspace<'_> {
                     if let Err(e) = observed.save(&path) {
                         tracing::warn!(error = %e, "could not save the observation file");
                     }
-                    self.leases.release(lease.ticket, None)?;
-                    self.ledger.append(
+                    let parked_record = ParkRecord {
+                        handle: req.handle.clone(),
+                        evictor: req.evictor.clone(),
+                        holder: req.holder.clone(),
+                        observed: req.observed.clone(),
+                        idle_secs: ctx.idle_secs,
+                        window_secs: req.window_secs,
+                        reason: req.reason.clone(),
+                    };
+                    // The remote claim is already gone: do both local steps, then report the first failure.
+                    let released = self.leases.release(lease.ticket, None);
+                    let recorded = self.record_eviction(
                         lease.ticket,
-                        EventBody::Lease(LeaseData {
-                            op: LeaseOp::Evict,
-                            holder: Some(lease.holder.actor.clone()),
-                            observed: Some(req.observed.clone()),
-                            parked: Some(parked.clone()),
-                            tip: None,
-                            idle_secs: Some(ctx.idle_secs),
-                            window_secs: Some(req.window_secs),
-                            reason: Some(req.reason.clone()),
-                            clone_id: None,
-                            agent: None,
-                            branch: None,
-                        }),
-                    )?;
-                    let note = format!(
-                        "{EVICT_NOTE_MARKER}{} after {}s idle; work parked at {parked} (frob work {handle} --from {parked})",
-                        lease.holder.actor, ctx.idle_secs
+                        &handle,
+                        &parked_record,
+                        &parked,
+                        &req.reason,
                     );
-                    self.ledger
-                        .transition(lease.ticket, Category::Todo, None, Some(note))?;
+                    released?;
+                    recorded?;
                     return Ok(Some(Evicted {
                         handle,
                         holder: lease.holder.actor,
@@ -525,6 +522,7 @@ impl Workspace<'_> {
 mod tests {
     use super::*;
     use frob_ledger::claim_hold::reclaim_event;
+    use frob_ledger::event::LeaseData;
     use gob_time::Stamp;
 
     fn lease_ev(at: i64, body: EventBody) -> Event {

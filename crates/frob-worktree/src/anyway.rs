@@ -21,6 +21,29 @@ const MARKER: &str = "worked over claim";
 
 const SEP: &str = " | ";
 
+/// `glob` with the characters the note format uses as delimiters (`%`, `,`, `|`) percent-escaped.
+// frob:ticket 01M9120GSSECC634PDT84EFYY2
+fn escape_glob(glob: &str) -> String {
+    let mut out = String::with_capacity(glob.len());
+    for c in glob.chars() {
+        match c {
+            '%' => out.push_str("%25"),
+            ',' => out.push_str("%2C"),
+            '|' => out.push_str("%7C"),
+            other => out.push(other),
+        }
+    }
+    out
+}
+
+/// The inverse of `escape_glob`; any other `%` is kept as written.
+// frob:ticket 01M9120GSSECC634PDT84EFYY2
+fn unescape_glob(text: &str) -> String {
+    text.replace("%2C", ",")
+        .replace("%7C", "|")
+        .replace("%25", "%")
+}
+
 /// A reasoned, scoped, expiring way past someone else's claim.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Anyway {
@@ -49,10 +72,15 @@ impl Note {
     /// The comment body that records an escape over `branch` taken at `now` (unix seconds).
     #[must_use]
     pub fn render(anyway: &Anyway, branch: &str, tip: &str, now: i64) -> String {
-        let expires = now + i64::from(anyway.expiry_days) * 86_400;
+        let expires = now.saturating_add(i64::from(anyway.expiry_days).saturating_mul(86_400));
         format!(
             "{MARKER}{SEP}{branch} at {tip}{SEP}{expires}{SEP}{}{SEP}{}",
-            anyway.scope.join(","),
+            anyway
+                .scope
+                .iter()
+                .map(|g| escape_glob(g))
+                .collect::<Vec<_>>()
+                .join(","),
             anyway.reason
         )
     }
@@ -70,7 +98,7 @@ impl Note {
             .next()?
             .split(',')
             .filter(|g| !g.is_empty())
-            .map(str::to_owned)
+            .map(unescape_glob)
             .collect();
         let reason = parts.next()?.to_owned();
         Some(Self {
@@ -165,6 +193,26 @@ mod tests {
         assert_eq!(note.expires, 1000 + 2 * 86_400);
         assert_eq!(note.scope, vec!["crates/x/**".to_owned()]);
         assert_eq!(note.reason, "owner away | urgent");
+    }
+
+    // frob:ticket 01M9120GSSECC634PDT84EFYY2
+    // frob:tests Note.render
+    // frob:tests Note.parse
+    // frob:tests escape_glob
+    // frob:tests unescape_glob
+    #[test]
+    fn globs_with_delimiters_round_trip() {
+        let anyway = Anyway {
+            scope: vec![
+                "src/{a,b}/**".to_owned(),
+                "x | y".to_owned(),
+                "100%25".to_owned(),
+            ],
+            ..sample()
+        };
+        let note = Note::parse(&Note::render(&anyway, "ticket/abc", "d", 0)).expect("parses");
+        assert_eq!(note.scope, anyway.scope);
+        assert_eq!(note.reason, anyway.reason);
     }
 
     // frob:tests Note.parse

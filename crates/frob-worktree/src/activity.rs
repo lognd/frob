@@ -169,16 +169,46 @@ pub fn classify_claim_event(event: &Event, holder: &str) -> Option<ActivityKind>
     }
 }
 
+/// Where a corrupt observation file at `path` is moved: the same name with `.corrupt` appended.
+// frob:ticket 01M9120FW6VJCD5M5JV1T6VRGP
+#[must_use]
+fn corrupt_path(path: &Path) -> std::path::PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(".corrupt");
+    std::path::PathBuf::from(name)
+}
+
+/// Move the corrupt observation file at `path` to `corrupt_path`; a failure is logged.
+// frob:ticket 01M9120FW6VJCD5M5JV1T6VRGP
+fn set_aside(path: &Path) {
+    let aside = corrupt_path(path);
+    if let Err(e) = std::fs::rename(path, &aside) {
+        tracing::warn!(path = %gob_path::Shown::of(path), error = %e, "could not set the corrupt observations aside");
+    }
+}
+
 impl ObservedClaims {
-    /// Read the state at `path`; a missing or unreadable file is an empty state (a fresh clone).
+    /// Read the state at `path`; a missing file is an empty state (a fresh clone).
+    ///
+    /// A file that exists but cannot be read or parsed is moved aside to `corrupt_path` (so the
+    /// next save does not destroy the eviction history in it) and treated as empty.
     #[must_use]
+    // frob:ticket 01M9120FW6VJCD5M5JV1T6VRGP
     pub fn load(path: &Path) -> Self {
-        let Ok(text) = std::fs::read_to_string(path) else {
-            tracing::debug!(path = %gob_path::Shown::of(path), "no claim observations yet");
-            return Self::default();
+        let text = match std::fs::read_to_string(path) {
+            Ok(text) => text,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                tracing::debug!(path = %gob_path::Shown::of(path), "no claim observations yet");
+                return Self::default();
+            }
+            Err(e) => {
+                tracing::warn!(path = %gob_path::Shown::of(path), error = %e, "claim observations unreadable; starting empty");
+                return Self::default();
+            }
         };
         toml::from_str(&text).unwrap_or_else(|e| {
-            tracing::warn!(path = %gob_path::Shown::of(path), error = %e, "claim observations unreadable; starting empty");
+            tracing::warn!(path = %gob_path::Shown::of(path), error = %e, "claim observations corrupt; setting aside and starting empty");
+            set_aside(path);
             Self::default()
         })
     }
@@ -448,6 +478,20 @@ mod tests {
         o.observe_tip("T", "t1", &[facts("ann", false, false)], &bots(), 7);
         o.save(&path).unwrap();
         assert_eq!(ObservedClaims::load(&path), o);
+    }
+
+    // frob:ticket 01M9120FW6VJCD5M5JV1T6VRGP
+    // frob:tests crates/frob-worktree/src/activity.rs::ObservedClaims.load
+    // frob:tests crates/frob-worktree/src/activity.rs::corrupt_path
+    #[test]
+    fn a_corrupt_file_is_set_aside_not_overwritten() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(OBSERVED_FILE);
+        std::fs::write(&path, "not [ toml").unwrap();
+        assert_eq!(ObservedClaims::load(&path), ObservedClaims::default());
+        assert!(!path.exists());
+        let kept = std::fs::read_to_string(corrupt_path(&path)).unwrap();
+        assert_eq!(kept, "not [ toml");
     }
 
     // frob:tests crates/frob-worktree/src/activity.rs::parse_log

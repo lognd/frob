@@ -129,7 +129,8 @@ pub fn prior_eviction_ages(events: &[Event], holder: &str, now: i64) -> Vec<u64>
 
 impl Workspace<'_> {
     /// Write the ledger side of an eviction: the `lease` op `evict` event, then in-progress to todo with a note naming the previous holder.
-    fn record_eviction(
+    // frob:ticket 01M9120H6RJBGM30HJ12WSBQF5
+    pub(crate) fn record_eviction(
         &self,
         id: TicketId,
         handle: &str,

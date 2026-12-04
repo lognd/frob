@@ -629,7 +629,9 @@ impl Workspace<'_> {
         let repo = self.ledger.repo();
         let exists = path.join(".git").exists();
         if !exists {
-            if path.exists() && std::fs::read_dir(path).is_ok_and(|mut d| d.next().is_some()) {
+            let occupied = dir_occupied(path)
+                .map_err(|e| WorktreeError::Config(format!("reading {}: {e}", Shown::of(path))))?;
+            if occupied {
                 return Err(WorktreeError::PathExists(path.clone()));
             }
             if let Some(parent) = path.parent() {
@@ -1080,6 +1082,19 @@ fn link_build_dir(common: &Path, checkout: &Path, name: &str) {
     tracing::debug!(shared = %Shown::of(&shared), checkout = %Shown::of(checkout), "build directory sharing is unix-only");
 }
 
+/// Whether `path` is a directory holding at least one entry; false when it does not exist.
+///
+/// # Errors
+/// The read error when the directory exists but cannot be listed, so the caller never treats it as empty.
+// frob:ticket 01M9120GCZAERH8BEK1FJ7HGB4
+fn dir_occupied(path: &Path) -> std::io::Result<bool> {
+    match std::fs::read_dir(path) {
+        Ok(mut entries) => Ok(entries.next().is_some()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(e),
+    }
+}
+
 /// Make git ignore a `/target` entry of any kind: the `target/` pattern of a `.gitignore` matches
 /// directories only, so the shared-build symlink would show as an untracked file (and as a SCOPE001 target).
 fn exclude_target(common: &Path) {
@@ -1188,6 +1203,20 @@ pub fn ignore_inside_repo(primary: &Path, parent: &Path, path: &Path, common: &P
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // frob:ticket 01M9120GCZAERH8BEK1FJ7HGB4
+    // frob:tests dir_occupied
+    #[test]
+    fn a_directory_is_occupied_only_when_it_has_entries() {
+        let dir = tempfile::tempdir().unwrap();
+        let sub = dir.path().join("wt");
+        assert!(!dir_occupied(&sub).unwrap());
+        std::fs::create_dir(&sub).unwrap();
+        assert!(!dir_occupied(&sub).unwrap());
+        std::fs::write(sub.join("f"), "x").unwrap();
+        assert!(dir_occupied(&sub).unwrap());
+        assert!(dir_occupied(&sub.join("f")).is_err());
+    }
 
     // frob:tests wait_duration
     #[test]
