@@ -812,12 +812,15 @@ fn split_ci_findings(
     };
     let mut tools: BTreeMap<CiPair, Vec<u32>> = BTreeMap::new();
     let mut natives: BTreeMap<CiPair, Vec<usize>> = BTreeMap::new();
+    // One lookup per finding instead of a scan of every native verdict.
+    let native_keys: BTreeSet<(&str, &str, &str)> = ci
+        .findings
+        .iter()
+        .map(|n| (n.rule, n.file.as_str(), n.message.as_str()))
+        .collect();
     for (i, f) in raw.iter().enumerate().filter(|(_, f)| is_ci(f)) {
         let path = finding_path(f, files);
-        let is_native = ci
-            .findings
-            .iter()
-            .any(|n| n.rule == f.rule.as_str() && n.file == path && n.message == f.message);
+        let is_native = native_keys.contains(&(f.rule.as_str(), path.as_str(), f.message.as_str()));
         let pair = (f.rule.as_str().to_owned(), path);
         if is_native {
             natives.entry(pair).or_default().push(i);

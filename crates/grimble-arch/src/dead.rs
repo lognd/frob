@@ -163,16 +163,34 @@ fn inside_dead(key: &str, dead: &BTreeSet<String>, parents: &BTreeMap<String, St
     false
 }
 
+/// How many candidates each name-only call site and each function-value reference may mean.
+///
+/// Both depend only on the graph, so the dead-cluster rounds share one copy.
+struct Fanouts {
+    /// Per name-only call site (see [`name_only_fanout`]).
+    name_only: BTreeMap<(String, Option<u32>, Option<String>), usize>,
+    /// Per referring unit and spelled name (see [`value_fanout`]).
+    value: BTreeMap<(String, String), usize>,
+}
+
+/// The fan-outs of `graph`, computed once.
+fn fanouts_of(graph: &SymbolGraph) -> Fanouts {
+    Fanouts {
+        name_only: name_only_fanout(graph),
+        value: value_fanout(graph),
+    }
+}
+
 /// How each unit is reached, and the names spelled by unresolved calls; edges leaving a `dead` unit are ignored.
 fn reach_of<'g>(
     graph: &'g SymbolGraph,
     dead: &BTreeSet<String>,
     parents: &BTreeMap<String, String>,
+    fanouts: &Fanouts,
 ) -> (BTreeMap<String, Reach>, BTreeSet<&'g str>) {
     let mut reach: BTreeMap<String, Reach> = BTreeMap::new();
     let mut spelled: BTreeSet<&str> = BTreeSet::new();
-    let fanout = name_only_fanout(graph);
-    let value_fanout = value_fanout(graph);
+    let (fanout, value_fanout) = (&fanouts.name_only, &fanouts.value);
     for e in graph.edges_with_status() {
         if !matches!(
             e.kind,
@@ -249,8 +267,9 @@ fn settled_reach<'g>(
         .iter()
         .map(|r| undup(&r.symref.to_string()).to_owned())
         .collect();
+    let fanouts = fanouts_of(graph);
     for _ in 0..MAX_ROUNDS {
-        let (reach, spelled) = reach_of(graph, &dead, &parents);
+        let (reach, spelled) = reach_of(graph, &dead, &parents, &fanouts);
         let revived: Vec<String> = candidates
             .iter()
             .filter(|r| dead.contains(undup(&r.symref.to_string())))
@@ -269,7 +288,7 @@ fn settled_reach<'g>(
         }
     }
     tracing::warn!("DEAD001 dead-cluster search did not settle; counting every edge");
-    reach_of(graph, &BTreeSet::new(), &parents)
+    reach_of(graph, &BTreeSet::new(), &parents, &fanouts)
 }
 
 /// Verdicts for each candidate given how it is reached.

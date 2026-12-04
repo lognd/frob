@@ -115,16 +115,13 @@ fn ident_prefix(toks: &[Tok<'_>]) -> Vec<usize> {
 
 /// The hash of one window at `rung`.
 fn window_key(window: &[Tok<'_>], rung: Rung) -> u128 {
-    let mut local: Vec<&str> = Vec::new();
+    let mut local: HashMap<&str, u64> = HashMap::new();
     let (mut a, mut b) = (0_u64, 0x9e37_79b9_7f4a_7c15_u64);
     for t in window {
         let v = match (rung, t.kind) {
             (Rung::Renamed, Kind::Ident) => {
-                let idx = local.iter().position(|n| *n == t.text).unwrap_or_else(|| {
-                    local.push(t.text);
-                    local.len() - 1
-                });
-                0x1000_0000_0000_0000 + idx as u64
+                let next = local.len() as u64;
+                0x1000_0000_0000_0000 + *local.entry(t.text).or_insert(next)
             }
             (Rung::Shape, Kind::Ident) => 0x2000_0000_0000_0001,
             (Rung::Shape, Kind::Number | Kind::Str) => 0x2000_0000_0000_0002,
@@ -308,25 +305,26 @@ fn check_texts(
     index: Option<&Path>,
     (max_tokens, max_work): (usize, usize),
 ) -> (Vec<Verdict>, usize) {
-    let files: Vec<Vec<Tok<'_>>> = texts.iter().map(|(_, h, t)| tokens(t, *h)).collect();
-    let total: usize = files.iter().map(Vec::len).sum();
-    if total > max_tokens {
-        tracing::warn!(
-            total,
-            max_tokens,
-            "DUP001 not examined: too many tokens in the walk"
-        );
-        // Nothing was examined, so the subject count is 0 and the verdict says why.
-        return (
-            vec![over_budget(
-                texts,
-                format!(
-                    "DUP001 did not examine the repository: {total} tokens exceed the limit of {max_tokens}, so no duplicate-code check ran; raise the limit or narrow the walk"
-                ),
-            )],
-            0,
-        );
-    }
+    let files = match lex_within(texts, max_tokens) {
+        Ok(files) => files,
+        Err(total) => {
+            tracing::warn!(
+                total,
+                max_tokens,
+                "DUP001 not examined: too many tokens in the walk"
+            );
+            // Nothing was examined, so the subject count is 0 and the verdict says why.
+            return (
+                vec![over_budget(
+                    texts,
+                    format!(
+                        "DUP001 did not examine the repository: at least {total} tokens exceed the limit of {max_tokens}, so no duplicate-code check ran; raise the limit or narrow the walk"
+                    ),
+                )],
+                0,
+            );
+        }
+    };
     let work = window_work(&files, min_tokens);
     if work > max_work {
         tracing::warn!(work, "DUP001 not examined: windows too costly to hash");
@@ -353,6 +351,26 @@ fn check_texts(
         .map(|c| finding(&c, texts, &files))
         .collect();
     (findings, texts.len())
+}
+
+/// The token stream of every file, or the token count reached when the walk passed `max_tokens`.
+///
+/// Lexing stops at the first file that crosses the limit, so a huge walk never holds every stream.
+fn lex_within<'a>(
+    texts: &'a [(&str, bool, String)],
+    max_tokens: usize,
+) -> Result<Vec<Vec<Tok<'a>>>, usize> {
+    let mut total = 0_usize;
+    let mut files = Vec::with_capacity(texts.len());
+    for (_, hash_style, text) in texts {
+        let toks = tokens(text, *hash_style);
+        total = total.saturating_add(toks.len());
+        if total > max_tokens {
+            return Err(total);
+        }
+        files.push(toks);
+    }
+    Ok(files)
 }
 
 /// The `ExpansionBudget` verdict that says the pass did not run, anchored at the first file.
@@ -564,6 +582,34 @@ mod tests {
         assert!(matches!(err, IndexError::Corrupt(..)), "{err:?}");
         let (found, _) = check_texts(&texts, 10, 3, Some(&dir), (1_000_000, usize::MAX));
         assert_eq!(found[0].rule, DUP_INDEX);
+    }
+
+    // frob:tests crates/grimble-arch/src/dup.rs::lex_within
+    #[test]
+    fn lexing_stops_at_the_file_that_crosses_the_token_limit() {
+        let texts = vec![
+            ("a.rs", false, BLOCK.to_owned()),
+            ("b.rs", false, BLOCK.repeat(50)),
+            ("c.rs", false, BLOCK.to_owned()),
+        ];
+        let one = tokens(BLOCK, false).len();
+        assert_eq!(lex_within(&texts, usize::MAX).map(|f| f.len()), Ok(3));
+        assert_eq!(lex_within(&texts, one * 52).map(|f| f.len()), Ok(3));
+        assert_eq!(lex_within(&texts, one * 50).map(|f| f.len()), Err(one * 51));
+    }
+
+    // frob:tests crates/grimble-arch/src/dup.rs::window_key
+    #[test]
+    fn a_renamed_window_of_many_distinct_names_hashes_alike() {
+        let names = |prefix: &str| -> String {
+            let words: Vec<String> = (0..3000).map(|i| format!("{prefix}{i} ")).collect();
+            words.concat()
+        };
+        let (left, right) = (names("alpha"), names("omega"));
+        let (l, r) = (tokens(&left, false), tokens(&right, false));
+        assert_eq!(l.len(), 3000);
+        assert_eq!(window_key(&l, Rung::Renamed), window_key(&r, Rung::Renamed));
+        assert_ne!(window_key(&l, Rung::Exact), window_key(&r, Rung::Exact));
     }
 
     // frob:tests crates/grimble-arch/src/dup.rs::window_work
