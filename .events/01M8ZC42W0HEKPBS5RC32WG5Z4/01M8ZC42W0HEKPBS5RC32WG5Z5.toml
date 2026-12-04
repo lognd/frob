@@ -1,0 +1,8 @@
+kind = "create"
+title = "Capability scan bounds include!, alias and re-export fan-out; DK004 host allow-list ignores userinfo"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-04T01:53:53Z"
+actor = "lognd"
+rev = 1
