@@ -87,13 +87,11 @@ fn shell_units_and_declared_atoms_are_not_flagged() {
 
 /// `n` pure functions each calling the next; the last one reads the environment.
 fn chain(n: usize) -> String {
-    use std::fmt::Write as _;
-    let mut src = String::new();
-    for i in 0..n {
-        let _ = write!(src, "// frob:pure\nfn f{i}() {{ f{}() }}\n", i + 1);
-    }
-    let _ = writeln!(src, "fn f{n}() {{ let _ = std::env::var(\"X\"); }}");
-    src
+    let links: Vec<String> = (0..n)
+        .map(|i| format!("// frob:pure\nfn f{i}() {{ f{}() }}\n", i + 1))
+        .collect();
+    let end = format!("fn f{n}() {{ let _ = std::env::var(\"X\"); }}\n");
+    [links.concat(), end].concat()
 }
 
 // frob:tests crates/grimble-lints/src/neat/effects.rs::effects
