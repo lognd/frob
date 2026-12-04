@@ -1,0 +1,1 @@
+A git process pack now refuses an attached -c option and a git.exe pack, the process-tree walk is linear, the pack digest is verified at spawn time, and a merged branch is deleted only at the tip that was verified, so a later commit is not lost.

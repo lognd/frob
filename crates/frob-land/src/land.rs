@@ -2049,6 +2049,7 @@ fn remove_aside(dir: &Path) {
     }
 }
 
+// frob:ticket 01M90HBQ1J7Z5ZMXZR0Y0VT1JE
 /// Remove the worktree and its (now merged) branch; failures are warnings because the land is done.
 fn remove_worktree(
     repo: &Repo,
@@ -2061,12 +2062,14 @@ fn remove_worktree(
     leave_worktree(wt_path, primary);
     let path = Shown::with_home(wt_path, None).to_string();
     let branch_full = branch_ref(branch);
-    let merged = repo.rev_parse(&branch_full).is_ok_and(|b| {
+    let tip = repo.rev_parse(&branch_full).ok().filter(|b| {
         repo.merge_base(&base_ref(base), &branch_full)
             .ok()
             .flatten()
-            == Some(b)
+            == Some(*b)
     });
+    let merged = tip.is_some();
+    let tip_text = tip.map(|t| t.to_string()).unwrap_or_default();
     let mut cleanup: Vec<(&str, Vec<&str>)> = if detach_worktree(wt_path) {
         vec![("worktree prune", vec!["worktree", "prune"])]
     } else {
@@ -2076,7 +2079,11 @@ fn remove_worktree(
         )]
     };
     if merged {
-        cleanup.push(("branch delete", vec!["branch", "-D", branch]));
+        // Delete only at the verified tip: a commit pushed to the branch since is not discarded.
+        cleanup.push((
+            "branch delete",
+            vec!["update-ref", "-d", &branch_full, &tip_text],
+        ));
     } else {
         warnings.push(format!(
             "{branch} is not contained in {base}; the branch was kept"

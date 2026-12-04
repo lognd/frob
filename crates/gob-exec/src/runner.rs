@@ -158,7 +158,6 @@ impl Runner {
         cwd: Option<PathBuf>,
         timeout: Duration,
     ) -> Result<Output, ExecError> {
-        pack.verify()?;
         if passes_git_config(&pack.name, &args) {
             warn!(program = %pack.name, "-c passthrough refused for a process pack");
             return Err(ExecError::NotAllowed {
@@ -175,7 +174,11 @@ impl Runner {
             timeout,
             capture: true,
         };
-        self.run_with_env(&spec, &EnvPolicy::scrubbed(PACK_ENV.iter().copied()))
+        self.run_checked(
+            &spec,
+            &EnvPolicy::scrubbed(PACK_ENV.iter().copied()),
+            Some(pack),
+        )
     }
 
     /// Like [`Runner::run`], with the child environment built by `env`: the parent's whole
@@ -185,11 +188,27 @@ impl Runner {
     /// # Errors
     /// The errors of [`Runner::run`].
     pub fn run_with_env(&self, spec: &Spec, env: &EnvPolicy) -> Result<Output, ExecError> {
+        self.run_checked(spec, env, None)
+    }
+
+    /// [`Runner::run_with_env`], re-hashing `pack` after the pool slot is held so the digest
+    /// check is the last step before the spawn (a binary swapped while this call waited for a
+    /// slot is caught). What remains is the few instructions between hashing the file and the OS
+    /// opening it: closing that needs an exec-by-descriptor primitive, which needs `unsafe`.
+    fn run_checked(
+        &self,
+        spec: &Spec,
+        env: &EnvPolicy,
+        pack: Option<&ProcessPack>,
+    ) -> Result<Output, ExecError> {
         let label = spec.program.label();
         let span = tracing::info_span!("exec.spawn", program = %label);
         let _enter = span.enter();
         let exe = self.vet(spec)?;
         let _permit = self.sem.acquire();
+        if let Some(pack) = pack {
+            pack.verify()?;
+        }
 
         let mut cmd = base_command(&exe, spec, env);
         if spec.capture || matches!(spec.program, Program::Pack { .. }) {
@@ -282,12 +301,15 @@ impl Runner {
     }
 }
 
-/// Whether `args` would hand a `git` pack configuration (`-c name=value`, `--config-env=...`).
+/// Whether `args` would hand a `git` pack configuration (`-c name=value`, the attached `-cname=value`, `--config-env=...`).
+///
+/// `program` may be the Windows `git.exe` spelling.
 fn passes_git_config(program: &str, args: &[String]) -> bool {
-    program == "git"
+    let is_git = program.eq_ignore_ascii_case("git") || program.eq_ignore_ascii_case("git.exe");
+    is_git
         && args
             .iter()
-            .any(|a| a == "-c" || a.starts_with("-c=") || a.starts_with("--config-env"))
+            .any(|a| a.starts_with("-c") || a.starts_with("--config-env"))
 }
 
 /// Process-wide environment additions applied to every child, under the `Spec::env` ones.
@@ -493,16 +515,25 @@ fn descendants(root: i32) -> Vec<i32> {
         .flatten()
         .filter_map(|entry| proc_parent(&entry))
         .collect();
+    tree_of(&parent_of, root)
+}
+
+/// Every pid below `root` in `(pid, ppid)` pairs, breadth first, in time linear in the table.
+#[cfg(any(target_os = "linux", test))]
+fn tree_of(parent_of: &[(i32, i32)], root: i32) -> Vec<i32> {
+    let mut children: std::collections::HashMap<i32, Vec<i32>> = std::collections::HashMap::new();
+    for &(pid, ppid) in parent_of {
+        children.entry(ppid).or_default().push(pid);
+    }
+    let mut seen = std::collections::HashSet::from([root]);
     let mut found = vec![root];
     let mut i = 0;
-    while i < found.len() {
-        let cur = found[i];
-        found.extend(
-            parent_of
-                .iter()
-                .filter(|&&(_, pp)| pp == cur)
-                .map(|&(p, _)| p),
-        );
+    while let Some(&cur) = found.get(i) {
+        for &child in children.get(&cur).into_iter().flatten() {
+            if seen.insert(child) {
+                found.push(child);
+            }
+        }
         i += 1;
     }
     found.remove(0);
@@ -591,8 +622,26 @@ mod taskkill {
 #[cfg(test)]
 mod tests {
     use super::taskkill::{Kill, args, classify};
-    use super::{Program, Runner, Spec, passes_git_config};
+    use super::{Program, Runner, Spec, passes_git_config, tree_of};
     use crate::Limits;
+
+    // frob:ticket 01M90HBQ1J7Z5ZMXZR0Y0VT1JE
+    // frob:tests crates/gob-exec/src/runner.rs::tree_of
+    #[test]
+    fn the_process_tree_is_walked_once_and_survives_a_cycle() {
+        let table = [(10, 1), (11, 10), (12, 10), (13, 11), (20, 2), (1, 13)];
+        assert_eq!(tree_of(&table, 10), vec![11, 12, 13, 1]);
+        assert_eq!(tree_of(&table, 99), Vec::<i32>::new());
+    }
+
+    // frob:tests crates/gob-exec/src/runner.rs::passes_git_config
+    #[test]
+    fn an_attached_c_option_and_a_git_exe_pack_are_caught() {
+        let args = |a: &[&str]| a.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        assert!(passes_git_config("git", &args(&["-ccore.pager=x", "log"])));
+        assert!(passes_git_config("git.exe", &args(&["-c", "a.b=c"])));
+        assert!(!passes_git_config("git.exe", &args(&["status"])));
+    }
 
     // frob:tests crates/gob-exec/src/runner.rs::Runner.run_pack
     #[test]

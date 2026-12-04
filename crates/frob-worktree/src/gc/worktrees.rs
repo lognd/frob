@@ -195,6 +195,7 @@ fn is_pushed(env: &WorktreeEnv<'_>, branch: &str) -> bool {
     }
 }
 
+// frob:ticket 01M90HBQ1J7Z5ZMXZR0Y0VT1JE
 /// Remove the worktree of a [`Decision::Remove`] candidate; returns the bytes it held.
 ///
 /// # Errors
@@ -222,7 +223,23 @@ pub fn remove(env: &WorktreeEnv<'_>, cand: &Candidate) -> Result<u64, String> {
     }
     tracing::info!(path = %Shown::of(&canon), bytes, "gc removed worktree");
     if *delete_branch {
-        match git(env.repo, env.primary, &["branch", "-D", branch]) {
+        // Re-check the merge and delete against the tip just verified, so a commit made after the
+        // decision (the worktree is gone, but the branch is not) is never discarded.
+        let full = format!("refs/heads/{branch}");
+        let verified = env
+            .repo
+            .rev_parse(&full)
+            .ok()
+            .filter(|_| is_merged(env, branch));
+        let Some(tip) = verified else {
+            tracing::warn!(branch, "gc kept the branch: it is no longer merged");
+            return Ok(bytes);
+        };
+        match git(
+            env.repo,
+            env.primary,
+            &["update-ref", "-d", &full, &tip.to_string()],
+        ) {
             Ok((0, _)) => tracing::info!(branch, "gc deleted merged ticket branch"),
             Ok((_, o)) => tracing::warn!(branch, output = %o.trim(), "gc kept the branch"),
             Err(e) => tracing::warn!(branch, error = %e, "gc kept the branch"),
