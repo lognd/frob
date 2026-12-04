@@ -4,7 +4,8 @@ title = "crunk check runs the research-evidence and post-launch metric checks as
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-04T17:41:36Z"
-updated = "2026-12-04T17:41:36Z"
+updated = "2026-12-04T17:41:48Z"
 +++
