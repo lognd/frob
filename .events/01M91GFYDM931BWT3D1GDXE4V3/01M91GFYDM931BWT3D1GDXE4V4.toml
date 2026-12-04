@@ -1,0 +1,8 @@
+kind = "create"
+title = "crunk triage token no longer served by GET / and compared in constant time"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-04T21:48:44Z"
+actor = "lognd"
+rev = 1
