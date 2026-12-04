@@ -148,7 +148,7 @@ fn contact_sheet_serves_and_verdicts_reach_the_manifest() {
     let (addr, t) = spawn_server(s);
     let page = http(addr, "GET", "/", None, "");
     assert!(page.contains("200 OK") && page.contains("home"), "{page}");
-    let img = http(addr, "GET", "/img/0?t=tok", None, "");
+    let img = http(addr, "GET", "/img/0", Some("tok"), "");
     assert!(img.contains("image/png"), "{img}");
     let v = http(
         addr,
@@ -206,10 +206,8 @@ fn image_paths_never_escape_the_artifacts_dir() {
     let dir = tempfile::tempdir().expect("tmp");
     let mut s = session(dir.path(), "tok");
     s.manifest.entries[0].render.as_mut().expect("render").path = "../secret.png".into();
-    assert_eq!(
-        handle(&mut s, &req("GET", "/img/0?t=tok", &[], "")).status,
-        404
-    );
+    let ok = [("x-triage-token", "tok")];
+    assert_eq!(handle(&mut s, &req("GET", "/img/0", &ok, "")).status, 404);
 }
 
 #[test]
@@ -270,38 +268,69 @@ fn load_or_empty_refuses_a_manifest_over_the_read_cap() {
     assert!(err.to_string().contains("read cap"), "{err}");
 }
 
-/// A backslash-`u` escape of four hex digits, as the page writes it.
-fn uesc(hex: &str) -> String {
-    format!("{}u{hex}", char::from(92u8))
-}
-
-// frob:tests crates/crunk-gallery/src/triage/page.rs::js_string
+// frob:tests crates/crunk-gallery/src/triage/page.rs::render
+// frob:tests crates/crunk-gallery/src/triage/server.rs::handle
 #[test]
-fn the_token_literal_cannot_close_the_script_element() {
-    let lit = crunk_gallery::triage::page::js_string("a</script><!--");
-    let want = format!(
-        "\"a{}/script{}{}!--\"",
-        uesc("003c"),
-        uesc("003e"),
-        uesc("003c")
-    );
-    assert_eq!(lit, want);
-}
-
-// frob:tests crates/crunk-gallery/src/triage/page.rs::js_string
-#[test]
-fn the_token_literal_escapes_quotes_backslashes_and_line_separators() {
-    let sep = char::from_u32(0x2028).expect("a scalar value");
-    let lit = crunk_gallery::triage::page::js_string(&format!("\"\\{sep}\n"));
-    let bs = char::from(92u8);
-    let want = format!("\"{bs}\"{bs}{bs}{}{}\"", uesc("2028"), uesc("000a"));
-    assert_eq!(lit, want);
+fn the_page_served_to_any_local_process_carries_no_token() {
+    let dir = tempfile::tempdir().expect("tmp");
+    let mut s = session(dir.path(), "secrettokensecrettokensecrettoken00");
+    let page = handle(&mut s, &req("GET", "/", &[], ""));
+    assert_eq!(page.status, 200);
+    let html = String::from_utf8(page.body).expect("utf-8");
+    assert!(!html.contains("secrettoken"), "{html}");
+    assert!(html.contains("location.hash"), "{html}");
 }
 
 // frob:tests crates/crunk-gallery/src/triage/page.rs::render
 #[test]
-fn a_hostile_token_stays_inside_the_script_literal_of_the_page() {
-    let html = crunk_gallery::triage::page::render(&[], "x</script><script>alert(1)");
+fn the_page_keeps_one_inline_script() {
+    let html = crunk_gallery::triage::page::render(&[]);
     assert_eq!(html.matches("</script>").count(), 1);
     assert_eq!(html.matches("<script>").count(), 1);
+}
+
+// frob:tests crates/crunk-gallery/src/triage/server.rs::handle
+#[test]
+fn a_token_in_the_query_string_is_not_accepted() {
+    let dir = tempfile::tempdir().expect("tmp");
+    let mut s = session(dir.path(), "tok");
+    assert_eq!(
+        handle(&mut s, &req("GET", "/img/0?t=tok", &[], "")).status,
+        403
+    );
+}
+
+// frob:tests crates/crunk-gallery/src/triage/server.rs::handle
+#[test]
+fn a_token_that_only_starts_like_the_real_one_is_refused() {
+    let dir = tempfile::tempdir().expect("tmp");
+    let mut s = session(dir.path(), "tokenvalue");
+    let prefix = [("x-triage-token", "token")];
+    assert_eq!(
+        handle(&mut s, &req("GET", "/img/0", &prefix, "")).status,
+        403
+    );
+}
+
+// frob:tests crates/crunk-gallery/src/triage/server.rs::accept_token
+#[test]
+fn a_supplied_token_of_32_letters_and_digits_is_accepted() {
+    let given = "a1".repeat(16);
+    assert_eq!(
+        crunk_gallery::triage::server::accept_token(&given).expect("accepted"),
+        given
+    );
+}
+
+// frob:tests crates/crunk-gallery/src/triage/server.rs::accept_token
+#[test]
+fn a_short_supplied_token_is_refused() {
+    assert!(crunk_gallery::triage::server::accept_token("abc123").is_err());
+}
+
+// frob:tests crates/crunk-gallery/src/triage/server.rs::accept_token
+#[test]
+fn a_supplied_token_with_a_url_unsafe_character_is_refused() {
+    let given = format!("{}#", "a".repeat(32));
+    assert!(crunk_gallery::triage::server::accept_token(&given).is_err());
 }

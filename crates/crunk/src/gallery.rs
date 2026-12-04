@@ -148,11 +148,12 @@ mod imp {
     use crunk_gallery::cells::{Cell, CellFilter};
     use crunk_gallery::manifest::Status;
     use crunk_gallery::render::{RenderOptions, render as render_cells};
-    use crunk_gallery::triage::server::{Session, bind, new_token, serve};
+    use crunk_gallery::triage::server::{Session, accept_token, bind, new_token, serve};
     use crunk_gallery::triage::store::{self, Reviewer};
     use crunk_spec::DesignSpec;
     use gob_cli::Payload;
     use gob_diagnostics::RemedyCommand;
+    use std::io::Write as _;
     use std::path::PathBuf;
 
     /// Locate the project root and load its design spec.
@@ -255,6 +256,7 @@ mod imp {
         })
     }
 
+    // frob:ticket 01M91GFYDM931BWT3D1GDXE4V3
     /// Serve the contact sheet until the reviewer finishes, saving every verdict.
     pub(super) fn triage(cmd: &GalleryTriage, ctx: &Context) -> Outcome<TriageData> {
         let (root, spec) = load(ctx)?;
@@ -267,6 +269,16 @@ mod imp {
             .reviewer
             .clone()
             .unwrap_or_else(|| crunk_check::review::current_identity(&root));
+        // The token is the session's only secret: a caller may supply it in the environment (never
+        // argv, which other processes can list); otherwise a random one is minted.
+        let token = match ctx.env.get("CRUNK_TRIAGE_TOKEN") {
+            Some(given) => accept_token(&given).map_err(|e| {
+                refusal("E-GALLERY-TOKEN", &e.to_string()).with_remedy(
+                    "unset CRUNK_TRIAGE_TOKEN or give it 32 or more letters and digits",
+                )
+            })?,
+            None => new_token().map_err(CliError::internal)?,
+        };
         let session = Session {
             cells: cells.clone(),
             manifest,
@@ -277,7 +289,7 @@ mod imp {
                 today: ctx.clock.today(),
                 expires_in_days: a.expires_in,
             },
-            token: new_token().map_err(CliError::internal)?,
+            token: token.clone(),
             done: false,
         };
         let listener = bind(a.port).map_err(|e| {
@@ -286,7 +298,14 @@ mod imp {
         })?;
         let addr = listener.local_addr().map_err(CliError::internal)?;
         let address = format!("http://{addr}/");
-        tracing::info!(%address, "gallery triage: contact sheet serving; press Finish in the page to save and exit");
+        // The token travels in the URL fragment, which a browser never sends to any server, so only
+        // whoever sees this terminal can open the sheet; it stays out of the log and the payload.
+        writeln!(
+            std::io::stderr(),
+            "crunk gallery triage: open {address}#t={token} (press Finish in the page to save and exit)"
+        )
+        .map_err(CliError::internal)?;
+        tracing::info!(%address, "gallery triage: contact sheet serving");
         let done = serve(&listener, session).map_err(CliError::internal)?;
         let mut data = TriageData {
             address,

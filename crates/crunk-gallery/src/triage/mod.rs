@@ -7,7 +7,7 @@
 //! `tokio` stays confined to the serve crates (docs/design/shared/charter.md section 4.6).
 //!
 //! The server is a local, single-user tool and defends itself accordingly: it binds loopback
-//! only, every request must carry the random per-run token, the `Host` header must name the
+//! only, every API request must carry the random per-run token in a header (handed to the reviewer in the launch URL's fragment, never served by the page), the `Host` header must name the
 //! loopback address (DNS rebinding) and a cross-origin `POST` is refused.
 
 // frob:ticket 01M43ATE06MNRNVJJ314KW24RJ

@@ -8,6 +8,8 @@ use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::time::Duration;
 
+use subtle::ConstantTimeEq;
+
 use super::TriageError;
 use super::page::{self, Tile};
 use super::store::{self, Reviewer};
@@ -29,7 +31,8 @@ pub struct Session {
     pub artifacts: PathBuf,
     /// Who the verdicts are attributed to.
     pub reviewer: Reviewer,
-    /// Random per-run secret every request must carry.
+    /// Random per-run secret every API request must carry in `X-Triage-Token`; it is handed to
+    /// the reviewer in the launch URL's fragment and never served by the page.
     pub token: String,
     /// Set once the reviewer pressed Finish.
     pub done: bool,
@@ -79,13 +82,6 @@ impl Request {
     fn path(&self) -> &str {
         self.target.split('?').next().unwrap_or("")
     }
-    fn query_token(&self) -> Option<&str> {
-        self.target
-            .split_once('?')?
-            .1
-            .split('&')
-            .find_map(|kv| kv.strip_prefix("t="))
-    }
 }
 
 fn tiles(s: &Session) -> Vec<Tile> {
@@ -115,10 +111,16 @@ fn host_ok(req: &Request) -> bool {
     })
 }
 
+// frob:ticket 01M91GFYDM931BWT3D1GDXE4V3
+/// Whether the request carries the session token in its `X-Triage-Token` header, compared in
+/// constant time. The token is never read from the URL: a query string lands in logs and history.
 fn token_ok(req: &Request, token: &str) -> bool {
-    req.header("x-triage-token").or_else(|| req.query_token()) == Some(token)
+    req.header("x-triage-token").is_some_and(|presented| {
+        !presented.is_empty() && bool::from(presented.as_bytes().ct_eq(token.as_bytes()))
+    })
 }
 
+// frob:ticket 01M91GFYDM931BWT3D1GDXE4V3
 /// Answer `req` against `session`; pure apart from saving the manifest on a verdict.
 pub fn handle(session: &mut Session, req: &Request) -> Response {
     if !host_ok(req) {
@@ -143,7 +145,7 @@ pub fn handle(session: &mut Session, req: &Request) -> Response {
         ("GET", "/") => Response {
             status: 200,
             content_type: "text/html; charset=utf-8",
-            body: page::render(&tiles(session), &session.token).into_bytes(),
+            body: page::render(&tiles(session)).into_bytes(),
         },
         ("GET", p) if p.starts_with("/img/") => {
             if !token_ok(req, &session.token) {
@@ -286,7 +288,7 @@ fn write_response(stream: &mut TcpStream, r: &Response) {
         _ => "Conflict",
     };
     let head = format!(
-        "HTTP/1.1 {} {reason}\r\nContent-Type: {}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n",
+        "HTTP/1.1 {} {reason}\r\nContent-Type: {}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob:; connect-src 'self'\r\nConnection: close\r\n\r\n",
         r.status,
         r.content_type,
         r.body.len()
@@ -295,6 +297,26 @@ fn write_response(stream: &mut TcpStream, r: &Response) {
         .write_all(head.as_bytes())
         .and_then(|()| stream.write_all(&r.body))
         .ok();
+}
+
+// frob:ticket 01M91GFYDM931BWT3D1GDXE4V3
+/// The shortest token [`accept_token`] takes: as long as a generated one.
+const MIN_TOKEN: usize = 32;
+
+/// A caller-supplied token (`CRUNK_TRIAGE_TOKEN`) when it is as strong as a generated one: at
+/// least 32 ASCII letters or digits, so it is also safe in a URL fragment.
+///
+/// # Errors
+///
+/// [`TriageError::Invalid`] when it is too short or holds anything but ASCII letters and digits.
+pub fn accept_token(candidate: &str) -> Result<String, TriageError> {
+    if candidate.len() >= MIN_TOKEN && candidate.bytes().all(|b| b.is_ascii_alphanumeric()) {
+        Ok(candidate.to_owned())
+    } else {
+        Err(TriageError::Invalid(format!(
+            "a triage token needs at least {MIN_TOKEN} ASCII letters or digits"
+        )))
+    }
 }
 
 /// A fresh random token (32 hex digits) for one triage session.

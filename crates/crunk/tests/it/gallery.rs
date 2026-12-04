@@ -131,12 +131,17 @@ fn http(port: u16, method: &str, target: &str, token: Option<&str>, body: &str) 
 
 /// Run `crunk gallery triage` for the project at `root` on `port` in a thread.
 #[cfg(feature = "gallery")]
-fn spawn_triage(root: &Path, port: u16) -> std::thread::JoinHandle<(i32, String, String)> {
+fn spawn_triage(
+    root: &Path,
+    port: u16,
+    token: &str,
+) -> std::thread::JoinHandle<(i32, String, String)> {
     let path = root.to_path_buf();
     let p = port.to_string();
+    let env = gob_cli::Env::process().with("CRUNK_TRIAGE_TOKEN", token);
     std::thread::spawn(move || {
-        crunk(
-            &path,
+        gob_cli::run_for_test_with_env(
+            &crunk::cli(),
             &[
                 "gallery",
                 "triage",
@@ -146,6 +151,8 @@ fn spawn_triage(root: &Path, port: u16) -> std::thread::JoinHandle<(i32, String,
                 "--reviewer",
                 "ada",
             ],
+            &path,
+            env,
         )
     })
 }
@@ -189,32 +196,31 @@ fn triage_serves_a_contact_sheet_and_saves_verdicts_to_the_manifest() {
     .expect("manifest");
     // Port 0 reports the bound port only after the server exits, so a free port is probed and
     // the server is retried when another process takes it first (E-GALLERY-PORT).
+    let token = "t0ken".repeat(8);
     let (server, port, page) = (0..5)
         .find_map(|_| {
             let port = {
                 let l = std::net::TcpListener::bind(("127.0.0.1", 0)).expect("probe");
                 l.local_addr().expect("addr").port()
             };
-            let server = spawn_triage(dir.path(), port);
+            let server = spawn_triage(dir.path(), port, &token);
             wait_for_page(port, &server).map(|page| (server, port, page))
         })
         .expect("a triage server came up on some free port");
-    let token = page
-        .split("const T=\"")
-        .nth(1)
-        .and_then(|r| r.split('"').next())
-        .expect("token")
-        .to_owned();
+    assert!(
+        !page.contains(&token),
+        "the served page must not disclose the token"
+    );
     let v = http(
         port,
         "POST",
         "/verdict",
-        Some(&token),
+        Some(token.as_str()),
         r#"{"index":0,"status":"approved"}"#,
     )
     .expect("verdict");
     assert!(v.contains("200 OK"), "{v}");
-    http(port, "POST", "/done", Some(&token), "").expect("done");
+    http(port, "POST", "/done", Some(token.as_str()), "").expect("done");
     let (code, out, err) = server.join().expect("join");
     assert_eq!(code, 0, "{out} {err}");
     let saved: Value = serde_json::from_str(

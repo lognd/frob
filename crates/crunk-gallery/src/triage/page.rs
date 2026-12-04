@@ -38,37 +38,17 @@ pub fn escape(text: &str) -> String {
     out
 }
 
-/// `text` as a JavaScript string literal that is also safe inside an inline `<script>`: no raw
-/// `<` (so no `</script>` or `<!--`), `>`, `&`, control character or line separator.
-pub fn js_string(text: &str) -> String {
-    let mut out = String::with_capacity(text.len() + 2);
-    out.push('"');
-    for c in text.chars() {
-        match c {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            c if c.is_control() || matches!(c, '<' | '>' | '&' | '\u{2028}' | '\u{2029}') => {
-                let mut units = [0u16; 2];
-                for unit in c.encode_utf16(&mut units) {
-                    write!(out, "\\u{unit:04x}").ok();
-                }
-            }
-            other => out.push(other),
-        }
-    }
-    out.push('"');
-    out
-}
-
-/// The contact sheet for `tiles`; `token` authorises the page's verdict requests.
-pub fn render(tiles: &[Tile], token: &str) -> String {
+// frob:ticket 01M91GFYDM931BWT3D1GDXE4V3
+/// The contact sheet for `tiles`. The page carries no secret: its script reads the session token
+/// from the URL fragment (`#t=...`, which the browser never sends to any server), drops it from
+/// the address bar and presents it as the `X-Triage-Token` header on every request, images
+/// included (they are fetched and shown from blob URLs).
+pub fn render(tiles: &[Tile]) -> String {
     let mut body = String::new();
-    let url_token = escape(token);
-    let token = js_string(token);
     for (i, t) in tiles.iter().enumerate() {
         let status = t.status.map_or("pending", status_name);
         let img = if t.rendered {
-            format!("<img src=\"/img/{i}?t={url_token}\" alt=\"\">")
+            format!("<img data-src=\"/img/{i}\" alt=\"\">")
         } else {
             "<div class=\"none\">not rendered</div>".to_owned()
         };
@@ -88,7 +68,7 @@ figure{{margin:0;border:3px solid #999;padding:4px}}figure img{{width:100%}}figu
 figure:focus{{outline:3px solid #36f}}.none{{padding:2em;color:#777}}</style></head><body>\
 <h1>crunk gallery triage</h1><p>Arrows move, <b>a</b> approve, <b>r</b> reject, <b>p</b> pending.</p>\
 <button id=\"done\">Finish</button><main>\n{body}</main>\
-<script>const T={token};\
+<script>const T=new URLSearchParams(location.hash.slice(1)).get('t')||'';history.replaceState(null,'',location.pathname);\
 const f=()=>[...document.querySelectorAll('figure')];\
 async function v(el,s){{const r=await fetch('/verdict',{{method:'POST',headers:{{'X-Triage-Token':T}},body:JSON.stringify({{index:+el.dataset.i,status:s}})}});\
 if(r.ok){{el.className=s;el.querySelector('b').textContent=s}}}}\
@@ -97,6 +77,6 @@ if(e.key==='ArrowRight')i=Math.min(l.length-1,i+1);else if(e.key==='ArrowLeft')i
 else if(i>=0&&e.key==='a')v(l[i],'approved');else if(i>=0&&e.key==='r')v(l[i],'rejected');else if(i>=0&&e.key==='p')v(l[i],'pending');else return;\
 if(l[i])l[i].focus()}});\
 document.getElementById('done').onclick=async()=>{{await fetch('/done',{{method:'POST',headers:{{'X-Triage-Token':T}}}});document.body.append(' Saved. You can close this tab.')}};\
-if(f()[0])f()[0].focus();</script></body></html>\n",
+document.querySelectorAll('img[data-src]').forEach(async m=>{{const r=await fetch(m.dataset.src,{{headers:{{'X-Triage-Token':T}}}});if(r.ok)m.src=URL.createObjectURL(await r.blob())}});if(f()[0])f()[0].focus();</script></body></html>\n",
     )
 }
