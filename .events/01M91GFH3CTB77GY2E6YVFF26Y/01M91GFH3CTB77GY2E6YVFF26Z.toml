@@ -1,0 +1,8 @@
+kind = "create"
+title = "gob-fs: a repo file path with .. leaves its root; a copied tree follows links; the .git pointer file is read unbounded"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-04T21:48:32Z"
+actor = "lognd"
+rev = 1
