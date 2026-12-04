@@ -142,8 +142,11 @@ pub fn merged_document(
 ) -> Result<(String, MergeReport)> {
     let mut events = disk;
     let mut from_extra = 0;
+    // frob:ticket 01M915H6S7V0YZ9C9Y0ASNFYG9
+    let mut known: std::collections::BTreeSet<crate::id::EventId> =
+        events.iter().map(|x| x.id).collect();
     for e in extra {
-        if !events.iter().any(|x| x.id == e.id) {
+        if known.insert(e.id) {
             events.push(e);
             from_extra += 1;
         }

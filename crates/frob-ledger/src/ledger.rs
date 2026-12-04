@@ -1323,6 +1323,28 @@ impl Ledger {
         verb: &str,
         batch: &[(TicketId, Vec<Event>)],
     ) -> Result<Vec<Applied>> {
+        // frob:ticket 01M915H5Z02AKW0VCE80631WNR
+        // The files are re-folded from one tip and commit only on it; a writer that got in between
+        // sends us back to re-fold, so its events are never overwritten by a stale rendered file.
+        for attempt in 0..TIP_RETRIES {
+            match self.commit_events_many_once(verb, batch) {
+                Err(LedgerError::Git(gob_git::GitError::TipMoved { .. })) => {
+                    tracing::debug!(attempt, "ledger tip moved; re-folding the batch");
+                    std::thread::sleep(tip_backoff(attempt));
+                }
+                other => return other,
+            }
+        }
+        Err(tip_exhausted(self.ledger_ref().unwrap_or_default()))
+    }
+
+    /// One attempt of [`Self::commit_events_many`], on the tip read here.
+    // frob:ticket 01M915H5Z02AKW0VCE80631WNR
+    fn commit_events_many_once(
+        &self,
+        verb: &str,
+        batch: &[(TicketId, Vec<Event>)],
+    ) -> Result<Vec<Applied>> {
         self.ledger_write_ref()?;
         for ev in batch.iter().flat_map(|(_, evs)| evs) {
             self.refuse_private(&ev.to_toml()?)?;
@@ -1338,8 +1360,9 @@ impl Ledger {
             .to_string();
         let mut changes = Vec::new();
         let mut folded: Vec<(Ticket, String, Vec<Event>)> = Vec::new();
+        let mut seen = BTreeSet::new();
         for (id, new) in batch {
-            if folded.iter().any(|(t, _, _)| t.front.id == *id) {
+            if !seen.insert(*id) {
                 return Err(LedgerError::invalid(format!(
                     "ticket {id} listed twice in one batch commit"
                 )));
@@ -1372,9 +1395,11 @@ impl Ledger {
             cas_retries: self.cfg.cas_retries,
             author: None,
         };
+        #[cfg(test)]
+        tests::run_before_batch_commit(self);
         let out = self
             .repo
-            .commit_paths(&ref_name, &changes, &message, &opts)?;
+            .commit_paths_expecting(&ref_name, tip, &changes, &message, &opts)?;
         tracing::info!(verb, tickets = folded.len(), commit = %out.oid, retries = out.retries, "ledger batch commit");
         let warnings = unsynced_warnings(&out.unsynced);
         Ok(folded
@@ -1576,6 +1601,15 @@ mod tests {
         pub(super) static FAIL_AFTER_COMMIT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
         /// Makes every reconcile attempt look overtaken by a concurrent writer.
         pub(super) static LOSE_RACES: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+        /// Runs once just before a batch commit's compare-and-swap, to land a concurrent writer.
+        pub(super) static BEFORE_BATCH_COMMIT: std::cell::Cell<Option<fn(&Ledger)>> = const { std::cell::Cell::new(None) };
+    }
+
+    /// Run (and clear) the [`BEFORE_BATCH_COMMIT`] hook of this thread.
+    pub(super) fn run_before_batch_commit(ledger: &Ledger) {
+        if let Some(hook) = BEFORE_BATCH_COMMIT.with(std::cell::Cell::take) {
+            hook(ledger);
+        }
     }
 
     /// A temporary repository on `main` with a root commit, an identity and an open ledger.
@@ -1674,6 +1708,53 @@ mod tests {
             ),
             "{err}"
         );
+    }
+
+    /// The concurrent writer of the batch-commit test: aliases the first ticket.
+    fn alias_the_first_ticket(ledger: &Ledger) {
+        let first = *ledger.ticket_ids().expect("ids").first().expect("a ticket");
+        ledger.add_alias(first, "RACE-1").expect("alias");
+    }
+
+    // frob:ticket 01M915H5Z02AKW0VCE80631WNR
+    // frob:tests crates/frob-ledger/src/ledger.rs::Ledger
+    #[test]
+    fn a_batch_commit_that_loses_the_tip_refolds_instead_of_overwriting() {
+        let (_dir, ledger) = fixture();
+        let ids: Vec<TicketId> = (0..2)
+            .map(|i| {
+                ledger
+                    .new_ticket(crate::ops::NewTicket::new(
+                        format!("T{i}"),
+                        crate::model::TicketType::Task,
+                    ))
+                    .expect("new")
+                    .ticket
+                    .front
+                    .id
+            })
+            .collect();
+        let items: Vec<crate::ops::BatchClose<'_>> = ids
+            .iter()
+            .map(|id| crate::ops::BatchClose {
+                id: *id,
+                before: Vec::new(),
+                outcome: crate::model::Outcome::Done,
+                reason: None,
+                guards: Vec::new(),
+            })
+            .collect();
+        BEFORE_BATCH_COMMIT.with(|c| c.set(Some(alias_the_first_ticket)));
+        let closed = ledger.close_batch(&items).expect("closed");
+        assert_eq!(closed.len(), 2);
+        let raced = *ledger.ticket_ids().expect("ids").first().expect("a ticket");
+        assert!(
+            ledger.reconcile(raced).expect("reconcile").is_none(),
+            "the rendered file already holds the concurrent alias"
+        );
+        let shown = ledger.show(raced).expect("show").ticket;
+        assert!(shown.front.aliases.contains(&"RACE-1".to_owned()));
+        assert_eq!(shown.front.category, crate::model::Category::Done);
     }
 
     fn items(n: usize) -> Vec<(EventId, String, Vec<u8>)> {

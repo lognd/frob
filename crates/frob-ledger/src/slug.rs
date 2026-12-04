@@ -64,10 +64,33 @@ pub fn slugify(title: &str, handle: &str) -> String {
         }
     }
     let slug = cut_on_word(&out, SLUG_MAX_LEN);
-    if slug.is_empty() {
-        handle.trim_start_matches('~').to_owned()
+    let stem = if slug.is_empty() {
+        handle.trim_start_matches('~')
     } else {
-        slug.to_owned()
+        slug
+    };
+    if is_reserved_device_name(stem) {
+        format!("{stem}-ticket")
+    } else {
+        stem.to_owned()
+    }
+}
+
+/// Whether `stem` cannot be a whole file or directory name: a name Windows reserves for a device
+/// (`con`, `nul`, `com1`, ...), with or without an extension, or `epic`, which on a
+/// case-insensitive checkout is the same file as a top epic's `EPIC.md`.
+// frob:ticket 01M915H6CY44QKD7SNHKGXXGWM
+fn is_reserved_device_name(stem: &str) -> bool {
+    let lower = stem.to_ascii_lowercase();
+    let base = lower.split('.').next().unwrap_or_default();
+    match base {
+        "con" | "prn" | "aux" | "nul" | "conin$" | "conout$" | "epic" => true,
+        _ => {
+            base.len() == 4
+                && (base.starts_with("com") || base.starts_with("lpt"))
+                && base.as_bytes()[3].is_ascii_digit()
+                && base.as_bytes()[3] != b'0'
+        }
     }
 }
 
@@ -99,6 +122,20 @@ mod tests {
             slugify("Parser rewrite: faster, safer (v2)!", "~NRTFCH7"),
             "parser-rewrite-faster-safer-v2"
         );
+    }
+
+    // frob:ticket 01M915H6CY44QKD7SNHKGXXGWM
+    #[test]
+    fn a_windows_device_name_never_becomes_a_whole_slug() {
+        assert_eq!(slugify("CON", "abc1234"), "con-ticket");
+        assert_eq!(slugify("Aux", "abc1234"), "aux-ticket");
+        assert_eq!(slugify("com1", "abc1234"), "com1-ticket");
+        assert_eq!(slugify("LPT9", "abc1234"), "lpt9-ticket");
+        assert_eq!(slugify("!!!", "~nul"), "nul-ticket");
+        assert_eq!(slugify("console", "abc1234"), "console");
+        assert_eq!(slugify("com10", "abc1234"), "com10");
+        assert_eq!(slugify("con x", "abc1234"), "con-x");
+        assert_eq!(slugify("Epic", "abc1234"), "epic-ticket");
     }
 
     // frob:ticket 01M3ZX82FBZHFCX6P69NRTFCH7

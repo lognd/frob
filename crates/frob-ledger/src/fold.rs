@@ -149,6 +149,9 @@ fn remap_through(later: &[&Event], accepts: &[usize]) -> Vec<Option<usize>> {
                 None => None,
             });
         }
+        if now.iter().all(Option::is_none) {
+            break;
+        }
     }
     now
 }
@@ -176,13 +179,26 @@ fn bind_acceptance(t: &mut Ticket, events: &[Event]) {
     // frob:ticket 01M8M95BCV3XBEZPT3VBH3Q33S
     // The newest record for a criterion decides, whatever its provider or reference.
     let mut latest: std::collections::BTreeMap<usize, bool> = std::collections::BTreeMap::new();
+    // frob:ticket 01M915H6S7V0YZ9C9Y0ASNFYG9
+    // Only acceptance edits move positions: collect them once, with where they sit in fold order,
+    // so an evidence event walks the edits after it and not every event after it.
+    let edits: Vec<(usize, &Event)> = ordered
+        .iter()
+        .enumerate()
+        .filter(|(_, e)| matches!(&e.body, EventBody::Field(c) if c.field == "acceptance"))
+        .map(|(i, e)| (i, *e))
+        .collect();
+    let edit_events: Vec<&Event> = edits.iter().map(|(_, e)| *e).collect();
     for (i, ev) in ordered.iter().enumerate() {
         let EventBody::Evidence(data) = &ev.body else {
             continue;
         };
         let passes = evidence_passes(data);
-        // The events are sorted once above; each evidence event looks only at what follows it.
-        for now in remap_through(&ordered[i + 1..], &data.accepts)
+        let first_later = edits.partition_point(|(at, _)| *at <= i);
+        let mut accepts = data.accepts.clone();
+        accepts.sort_unstable();
+        accepts.dedup();
+        for now in remap_through(&edit_events[first_later..], &accepts)
             .into_iter()
             .flatten()
         {
@@ -240,13 +256,18 @@ fn apply_link(t: &mut Ticket, c: &LinkData) {
     };
     let links = &mut t.front.links;
     match c.op {
+        // The list starts sorted and deduplicated and stays so; a search keeps a long run of
+        // link events from rescanning and re-sorting it each time.
         LinkOp::Add => {
-            if !links.contains(&link) {
-                links.push(link);
-                links.sort();
+            if let Err(at) = links.binary_search(&link) {
+                links.insert(at, link);
             }
         }
-        LinkOp::Remove => links.retain(|l| *l != link),
+        LinkOp::Remove => {
+            if let Ok(at) = links.binary_search(&link) {
+                links.remove(at);
+            }
+        }
     }
 }
 
@@ -276,6 +297,9 @@ pub fn fold(id: TicketId, events: &[Event]) -> Result<Folded> {
     let mut ticket = initial(id, first.at, &first.actor, create);
     let mut conflicts = Vec::new();
     let mut last = first.at;
+    // frob:ticket 01M915H6S7V0YZ9C9Y0ASNFYG9
+    let mut aliases: std::collections::BTreeSet<String> =
+        ticket.front.aliases.iter().cloned().collect();
     for ev in iter {
         match &ev.body {
             EventBody::Create(_) => {
@@ -284,11 +308,16 @@ pub fn fold(id: TicketId, events: &[Event]) -> Result<Folded> {
                     format!("event {} is a second `create`", ev.id),
                 ));
             }
-            EventBody::Field(c) => apply_field(id, &mut ticket, ev, c, &mut conflicts)?,
+            EventBody::Field(c) => {
+                apply_field(id, &mut ticket, ev, c, &mut conflicts)?;
+                if c.field == "aliases" {
+                    aliases = ticket.front.aliases.iter().cloned().collect();
+                }
+            }
             EventBody::Transition(c) => apply_transition(id, &mut ticket, ev, c, &mut conflicts)?,
             EventBody::Link(c) => apply_link(&mut ticket, c),
             EventBody::AddAlias(c) => {
-                if !ticket.front.aliases.contains(&c.alias) {
+                if aliases.insert(c.alias.clone()) {
                     ticket.front.aliases.push(c.alias.clone());
                 }
             }
@@ -377,6 +406,49 @@ mod tests {
                 moved: None,
             }),
         )
+    }
+
+    fn link_event(op: crate::model::LinkOp, target: TicketId) -> Event {
+        Event::new(
+            gob_time::Stamp::from_unix(1_800_000_000),
+            "a",
+            EventBody::Link(LinkData {
+                op,
+                link: crate::model::LinkKind::Blocks,
+                target,
+            }),
+        )
+    }
+
+    fn alias_event(alias: &str) -> Event {
+        Event::new(
+            gob_time::Stamp::from_unix(1_800_000_000),
+            "a",
+            EventBody::AddAlias(crate::event::AliasData {
+                alias: alias.into(),
+            }),
+        )
+    }
+
+    // frob:ticket 01M915H6S7V0YZ9C9Y0ASNFYG9
+    #[test]
+    fn links_and_aliases_stay_sorted_and_unique_through_a_long_run_of_events() {
+        use crate::model::LinkOp::{Add, Remove};
+        let id = TicketId::mint();
+        let targets: Vec<TicketId> = (0..50).map(|_| TicketId::mint()).collect();
+        let mut evs = vec![create_event("logan")];
+        for t in targets.iter().rev().chain(targets.iter()) {
+            evs.push(link_event(Add, *t));
+            evs.push(alias_event("K-1"));
+        }
+        evs.push(link_event(Remove, targets[7]));
+        evs.push(link_event(Remove, targets[7]));
+        let ticket = fold(id, &evs).expect("fold").ticket;
+        let mut want: Vec<TicketId> = targets.clone();
+        want.retain(|t| *t != targets[7]);
+        let got: Vec<TicketId> = ticket.front.links.iter().map(|l| l.target).collect();
+        assert_eq!(got, want);
+        assert_eq!(ticket.front.aliases, vec!["K-1".to_owned()]);
     }
 
     #[test]

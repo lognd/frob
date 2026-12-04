@@ -168,11 +168,11 @@ mod tests {
     #[test]
     fn same_slug_in_different_directories_is_left_alone() {
         // frob:tests crates/frob-ledger/src/path_fn.rs::ticket_paths
-        let e = t(TicketType::Epic, "Epic", None);
+        let e = t(TicketType::Epic, "Platform", None);
         let a = t(TicketType::Task, "Same", Some(e.id));
         let b = t(TicketType::Task, "Same", None);
         let paths = ticket_paths(&[e, a.clone(), b.clone()], 7);
-        assert_eq!(paths[&a.id], "epic/same.md");
+        assert_eq!(paths[&a.id], "platform/same.md");
         assert_eq!(paths[&b.id], "_unfiled/same.md");
     }
 
