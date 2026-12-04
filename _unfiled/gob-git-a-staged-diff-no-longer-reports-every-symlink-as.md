@@ -4,7 +4,8 @@ title = "gob-git: a staged-diff no longer reports every symlink as added and a w
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T12:38:29Z"
-updated = "2026-12-04T12:38:29Z"
+updated = "2026-12-04T12:38:36Z"
 +++
