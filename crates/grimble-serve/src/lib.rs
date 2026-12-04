@@ -10,6 +10,7 @@
 // frob:ticket 01M3Z714XYJEHXHNWXKVXAYFQJ
 // frob:ticket 01M5M682VX5JMQ8076X42VGPKQ
 
+use std::collections::{HashMap, HashSet};
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 
@@ -48,12 +49,20 @@ fn no_arguments() -> Value {
     json!({ "type": "object", "properties": {}, "additionalProperties": false })
 }
 
+// frob:ticket 01M91GG3CHPK89R67Y53WH24AR
 /// The `explore` payload: the entity anchored at `id`, its binding rows and its neighbours.
 ///
 /// Neighbours are the entities joined to `id` by a planning edge in either direction.
 fn explore(run: &GrimbleRun, id: &str) -> Result<Value, String> {
     let entities = entities_json(run);
-    let find = |anchor: &str| entities.iter().find(|e| e["anchor"] == anchor).cloned();
+    // First entity per anchor, so every lookup below is one map probe.
+    let mut by_anchor: HashMap<&str, &Value> = HashMap::new();
+    for e in &entities {
+        if let Some(a) = e["anchor"].as_str() {
+            by_anchor.entry(a).or_insert(e);
+        }
+    }
+    let find = |anchor: &str| by_anchor.get(anchor).map(|e| (*e).clone());
     let Some(node) = find(id) else {
         tracing::warn!(id, "explore: unknown node");
         return Err(format!("unknown node `{id}`"));
@@ -65,14 +74,16 @@ fn explore(run: &GrimbleRun, id: &str) -> Result<Value, String> {
         .filter(|e| e["from"] == id || e["to"] == id)
         .collect();
     let mut neighbours: Vec<Value> = Vec::new();
+    let mut seen: HashSet<&str> = HashSet::new();
     for edge in &edges {
         let other = if edge["from"] == id {
             &edge["to"]
         } else {
             &edge["from"]
         };
-        if let Some(n) = other.as_str().and_then(find)
-            && !neighbours.contains(&n)
+        if let Some(anchor) = other.as_str()
+            && seen.insert(anchor)
+            && let Some(n) = find(anchor)
         {
             neighbours.push(n);
         }
