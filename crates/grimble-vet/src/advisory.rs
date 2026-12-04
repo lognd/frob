@@ -262,14 +262,11 @@ fn check_stamp_date(as_of: &str) -> Result<(), VetError> {
     }
 }
 
-/// Write the stamp into `dest` through a temp file and a rename, so a crash never leaves a torn
-/// stamp.
+/// Write the stamp into `dest` atomically, so a crash never leaves a torn stamp.
 fn write_stamp(dest: &Path, as_of: &str, count: usize) -> Result<(), VetError> {
     let stamp = dest.join(STAMP_FILE);
-    let tmp = dest.join(format!("{STAMP_FILE}.tmp"));
     let body = format!("as_of = \"{as_of}\"\ncount = {count}\n");
-    std::fs::write(&tmp, body).map_err(|e| io(&tmp, &e))?;
-    std::fs::rename(&tmp, &stamp).map_err(|e| io(&stamp, &e))
+    gob_fs::write_atomic(&stamp, body.as_bytes()).map_err(|e| io(&stamp, &e))
 }
 
 /// Refresh the snapshot at `dest` from an advisory-db checkout at `source`, then stamp it `as_of`.
