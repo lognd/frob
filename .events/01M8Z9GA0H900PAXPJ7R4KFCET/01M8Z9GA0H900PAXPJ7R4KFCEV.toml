@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble-bind: a concatenated env name no longer reads as a plain variable, and shrink skips directory names that would break its owns literal"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-04T01:08:08Z"
+actor = "lognd"
+rev = 1
