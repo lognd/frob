@@ -1,0 +1,1 @@
+CI016 now reads a frob command substituted inside double quotes and a trust-from ref spelled as a reflog or upstream head, the Python receiver typing no longer blows up on a self-referential division chain, and the model lexer rejects line separators, the tag block and blank filler characters.

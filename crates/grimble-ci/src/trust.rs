@@ -89,8 +89,8 @@ fn classify(value: &str) -> RefKind {
         };
     }
     // `HEAD~1`, `HEAD^` and `@` still name the checked-out head.
-    let stem = value.split(['~', '^']).next().unwrap_or(value);
-    let is_head_ref = stem == "@" || HEAD_REFS.iter().any(|h| h.eq_ignore_ascii_case(stem));
+    let stem = value.split(['~', '^', '@']).next().unwrap_or(value);
+    let is_head_ref = stem.is_empty() || HEAD_REFS.iter().any(|h| h.eq_ignore_ascii_case(stem));
     if is_head_ref || lower.contains("refs/pull/") || lower.starts_with("pull/") {
         RefKind::Head
     } else {

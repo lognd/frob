@@ -420,6 +420,46 @@ fn ci016_edge_cases() {
 }
 
 #[test]
+fn ci016_reads_commands_substituted_inside_quotes() {
+    // frob:tests crates/grimble-ci/src/lib.rs::analyze
+    let fires = |s: &str| prt_ids(s, "").iter().any(|i| i == "CI016");
+    for s in [
+        "x=\"$(frob check)\"",
+        "echo \"got `frob check`\"",
+        "echo \"$(echo $(frob trust))\"",
+        "echo \"$(sudo frob check --trust-from HEAD)\"",
+    ] {
+        assert!(fires(s), "{s:?}");
+    }
+}
+
+#[test]
+fn ci016_clears_quoted_substitutions_that_trust_a_protected_ref() {
+    // frob:tests crates/grimble-ci/src/lib.rs::analyze
+    let fires = |s: &str| prt_ids(s, "").iter().any(|i| i == "CI016");
+    for s in [
+        "x=\"$(frob check --trust-from origin/main)\"",
+        "echo \"$(date) frob check\"",
+        "echo '$(frob check)'",
+    ] {
+        assert!(!fires(s), "{s:?}");
+    }
+}
+
+#[test]
+fn ci016_head_reflog_and_upstream_refs_name_the_head() {
+    // frob:tests crates/grimble-ci/src/lib.rs::analyze
+    let fires = |s: &str| prt_ids(s, "").iter().any(|i| i == "CI016");
+    for s in [
+        "frob check --trust-from=HEAD@{1}",
+        "frob check --trust-from @{u}",
+        "frob check --trust-from FETCH_HEAD@{0}",
+    ] {
+        assert!(fires(s), "{s:?}");
+    }
+}
+
+#[test]
 fn ci013_to_ci015_edge_cases() {
     let sha = "a".repeat(40);
     let call =

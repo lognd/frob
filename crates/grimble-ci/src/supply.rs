@@ -6,6 +6,8 @@
 
 // frob:ticket 01M5F010QB00AR00D4HYVYYPWH
 
+use std::collections::HashSet;
+
 use crate::yaml::Value;
 use gob_rules::Severity;
 
@@ -354,13 +356,14 @@ fn injections(wf: &Workflow<'_>, jobs: &[Job<'_>], cfg: &CiConfig, out: &mut Vec
             };
             let mut narrow: Vec<&str> = Vec::new();
             let mut broad: Vec<&str> = Vec::new();
+            let mut seen: HashSet<&str> = HashSet::new();
             for (token, raw) in expressions(&script).into_iter().flat_map(|e| tokens(e)) {
                 let bucket = match reach_of(&token, cfg) {
                     Some(Reach::Narrow) => &mut narrow,
                     Some(Reach::Broad) => &mut broad,
                     None => continue,
                 };
-                if !bucket.contains(&raw) {
+                if seen.insert(raw) {
                     bucket.push(raw);
                 }
             }

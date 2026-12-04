@@ -314,6 +314,14 @@ fn collect_calls(script: &str, programs: &[&str], depth: usize, found: &mut Vec<
             found.push(call);
         }
     }
+    let nested = if depth < MAX_NESTING {
+        scan.substitutions.len()
+    } else {
+        0
+    };
+    for inner in scan.substitutions.iter().take(nested) {
+        open |= collect_calls(inner, programs, depth + 1, found);
+    }
     open
 }
 
@@ -420,6 +428,9 @@ struct Scan {
     commands: Vec<Vec<String>>,
     /// True when a heredoc opened and the script ended before its delimiter.
     open_heredoc: bool,
+    /// The bodies of `$( )` and backtick substitutions inside double quotes, which the word
+    /// split reads as plain text.
+    substitutions: Vec<String>,
 }
 
 /// The simple commands of a script as word lists: continuations joined, heredoc bodies and
@@ -434,6 +445,7 @@ fn scan_commands(script: &str) -> Scan {
         .replace(&format!("{CONTINUATION}\r\n"), "")
         .replace(&format!("{CONTINUATION}\n"), "");
     let mut out = Vec::new();
+    let mut live = String::new();
     let mut heredoc: Option<String> = None;
     for line in joined.lines() {
         if let Some(delim) = &heredoc {
@@ -443,12 +455,64 @@ fn scan_commands(script: &str) -> Scan {
             continue;
         }
         out.extend(split_line(line));
+        live.push_str(line);
+        live.push('\n');
         heredoc = heredoc_delimiter(line);
     }
     Scan {
         commands: out,
         open_heredoc: heredoc.is_some(),
+        substitutions: quoted_substitutions(&live),
     }
+}
+
+/// The bodies of the `$( )` and backtick substitutions that sit inside double quotes in `text`.
+fn quoted_substitutions(text: &str) -> Vec<String> {
+    let chars: Vec<char> = text.chars().collect();
+    let mut found = Vec::new();
+    let mut quote: Option<char> = None;
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        match (quote, c) {
+            (Some('\''), '\'') | (Some('"'), '"') => quote = None,
+            (Some('\''), _) => {}
+            (_, CONTINUATION) => i += 1,
+            (None, '\'' | '"') => quote = Some(c),
+            (Some(_), '$') if chars.get(i + 1) == Some(&'(') => {
+                let end = substitution_end(&chars, i + 2);
+                found.push(chars[i + 2..end].iter().collect());
+                i = end;
+            }
+            (Some(_), '`') => {
+                let end = chars[i + 1..]
+                    .iter()
+                    .position(|x| *x == '`')
+                    .map_or(chars.len(), |at| i + 1 + at);
+                found.push(chars[i + 1..end].iter().collect());
+                i = end;
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    found
+}
+
+/// The index of the `)` that closes a `$(` whose body starts at `from`, else the end of `chars`.
+fn substitution_end(chars: &[char], from: usize) -> usize {
+    let mut depth = 1_usize;
+    for (offset, c) in chars[from..].iter().enumerate() {
+        match c {
+            '(' => depth += 1,
+            ')' => depth -= 1,
+            _ => {}
+        }
+        if depth == 0 {
+            return from + offset;
+        }
+    }
+    chars.len()
 }
 
 /// The delimiter of a `<<EOF` / `<<-'EOF'` heredoc opened on `line`. A `<<` inside quotes, a

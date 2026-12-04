@@ -223,16 +223,26 @@ fn is_ident_cont(b: u8) -> bool {
 const AUTHORITY_WORDS: [&str; 5] = ["may", "provides", "forbid", "ceiling", "accept"];
 
 /// True for characters that change how text reads without being visible: bidirectional controls,
-/// zero-width characters and the byte-order mark (audit 16 F7, "Trojan Source").
+/// zero-width characters, the byte-order mark (audit 16 F7, "Trojan Source"), the soft hyphen,
+/// blank fillers and Mongolian selectors, the line and paragraph separators (a reader's editor
+/// breaks the line where the lexer does not) and the unicode tag block (invisible text).
 fn is_hidden_char(c: char) -> bool {
     matches!(
         c,
-        '\u{061C}'
+        '\u{00AD}'
+            | '\u{034F}'
+            | '\u{061C}'
+            | '\u{115F}'..='\u{1160}'
+            | '\u{17B4}'..='\u{17B5}'
+            | '\u{180B}'..='\u{180E}'
             | '\u{200B}'..='\u{200F}'
-            | '\u{202A}'..='\u{202E}'
+            | '\u{2028}'..='\u{202E}'
             | '\u{2060}'..='\u{2064}'
             | '\u{2066}'..='\u{2069}'
+            | '\u{3164}'
             | '\u{FEFF}'
+            | '\u{FFA0}'
+            | '\u{E0000}'..='\u{E007F}'
     ) || c.is_control() && !matches!(c, '\n' | '\r' | '\t')
 }
 
@@ -704,6 +714,20 @@ mod tests {
         let two = lex("may a; may b;\nmay c;\n");
         assert_eq!(two.diags.len(), 1, "{:?}", two.diags);
         assert!(lex("node n {\n  may a;\n  may b;\n}\n").diags.is_empty());
+    }
+
+    // frob:tests crates/grimble-model/src/lex.rs::lex
+    #[test]
+    fn line_separators_and_tag_characters_are_lexer_errors() {
+        for (text, code) in [
+            ("// a\u{2028}may b;\n", "U+2028"),
+            ("// a\u{e0041}b\n", "U+E0041"),
+            ("// a\u{ad}b\n", "U+00AD"),
+            ("may a\u{3164}b;\n", "U+3164"),
+        ] {
+            let l = lex(text);
+            assert!(l.diags.iter().any(|d| d.message.contains(code)), "{text:?}");
+        }
     }
 
     // frob:tests crates/grimble-model/src/lex.rs::ident

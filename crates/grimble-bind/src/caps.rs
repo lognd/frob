@@ -419,6 +419,12 @@ mod pytype {
         c.is_alphanumeric() || c == '_'
     }
 
+    /// The names already resolved in one query, with their answers.
+    pub(super) type Memo = std::collections::HashMap<String, bool>;
+
+    /// How many continuation lines one assignment's right-hand side may span.
+    const MAX_RHS_LINES: usize = 200;
+
     /// The index just past the bracket group opening at byte `at` of `s`, honouring quotes.
     fn skip_group(s: &str, at: usize) -> Option<usize> {
         let mut depth = 0usize;
@@ -510,7 +516,7 @@ mod pytype {
     }
 
     /// The right-hand sides and annotations evidencing `name` in `src`: `(is_path, is_evidence)`.
-    fn evidence(src: &str, name: &str, depth: usize) -> Vec<bool> {
+    fn evidence(src: &str, name: &str, depth: usize, memo: &mut Memo) -> Vec<bool> {
         let mut out = Vec::new();
         let mut lines = src.lines().peekable();
         while let Some(line) = lines.next() {
@@ -544,16 +550,15 @@ mod pytype {
                 }
             }
             let mut rhs = rest.unwrap_or("").to_owned();
-            while skip_group_balanced(&rhs).is_none() {
-                match lines.next() {
-                    Some(l) => {
-                        rhs.push(' ');
-                        rhs.push_str(l.trim());
-                    }
-                    None => break,
+            for _ in 0..MAX_RHS_LINES {
+                if skip_group_balanced(&rhs).is_some() {
+                    break;
                 }
+                let Some(l) = lines.next() else { break };
+                rhs.push(' ');
+                rhs.push_str(l.trim());
             }
-            out.push(is_path_expr(src, &rhs, depth + 1));
+            out.push(is_path_expr(src, &rhs, depth + 1, memo));
         }
         // `name: Path` inside a single-line signature
         for pat in [format!("{name}: Path"), format!("{name}: pathlib.Path")] {
@@ -588,7 +593,7 @@ mod pytype {
     }
 
     /// True when the expression `expr` evaluates to a `pathlib.Path` as far as `src` shows.
-    pub(super) fn is_path_expr(src: &str, expr: &str, depth: usize) -> bool {
+    pub(super) fn is_path_expr(src: &str, expr: &str, depth: usize, memo: &mut Memo) -> bool {
         if depth > 4 || !src.contains("pathlib") {
             return false;
         }
@@ -598,20 +603,37 @@ mod pytype {
             .strip_prefix('(')
             .filter(|_| skip_group(e, 0) == Some(e.len()))
         {
-            return is_path_expr(src, inner.strip_suffix(')').unwrap_or(inner), depth + 1);
+            return is_path_expr(
+                src,
+                inner.strip_suffix(')').unwrap_or(inner),
+                depth + 1,
+                memo,
+            );
         }
         let parts = split_div(e);
         if parts.len() > 1 {
-            return parts.iter().any(|p| is_path_expr(src, p, depth + 1));
+            return parts.iter().any(|p| is_path_expr(src, p, depth + 1, memo));
         }
         if path_chain(e) {
             return true;
         }
         if !e.is_empty() && e.chars().all(is_ident) {
-            let ev = evidence(src, e, depth);
-            return !ev.is_empty() && ev.iter().all(|p| *p);
+            return name_is_path(src, e, depth, memo);
         }
         false
+    }
+
+    /// Whether the name `e` is a `Path`, resolved once per query: a name met again (a cycle, or a
+    /// sibling that names it) takes the answer already made, `false` while it is being resolved.
+    fn name_is_path(src: &str, e: &str, depth: usize, memo: &mut Memo) -> bool {
+        if let Some(known) = memo.get(e) {
+            return *known;
+        }
+        memo.insert(e.to_owned(), false);
+        let ev = evidence(src, e, depth, memo);
+        let verdict = !ev.is_empty() && ev.iter().all(|p| *p);
+        memo.insert(e.to_owned(), verdict);
+        verdict
     }
 }
 
@@ -1650,7 +1672,7 @@ fn observe(cx: &Cx<'_>) -> Uses {
                     .entry(path.to_owned())
                     .or_insert_with(|| code.source())
                     .as_deref()
-                    .is_some_and(|src| pytype::is_path_expr(src, recv, 0))
+                    .is_some_and(|src| pytype::is_path_expr(src, recv, 0, &mut pytype::Memo::new()))
         };
         let vocab = vocabs
             .entry(code.language.clone())
@@ -5253,5 +5275,41 @@ mod memo_tests {
         });
         assert!(other.is_none());
         assert_eq!(builds, 2);
+    }
+}
+
+#[cfg(test)]
+mod pytype_tests {
+    use super::*;
+
+    /// Whether `expr` is a `Path` in `src`, from a fresh query.
+    fn is_path(src: &str, expr: &str) -> bool {
+        pytype::is_path_expr(src, expr, 0, &mut pytype::Memo::new())
+    }
+
+    // frob:tests crates/grimble-bind/src/caps.rs::is_path_expr
+    /// A name assigned from a long chain of itself resolves once, to not a `Path`.
+    #[test]
+    fn a_name_divided_by_itself_is_not_a_path() {
+        let chain = vec!["a"; 120].join(" / ");
+        let src = format!("import pathlib\na = {chain}\n");
+        assert!(!is_path(&src, "a"));
+    }
+
+    // frob:tests crates/grimble-bind/src/caps.rs::is_path_expr
+    /// A name divided from a `Path` name is a `Path`.
+    #[test]
+    fn a_name_divided_from_a_path_is_a_path() {
+        let src = "import pathlib\nbase = pathlib.Path(\"x\")\nq = base / \"y\"\n";
+        assert!(is_path(src, "q"));
+    }
+
+    // frob:tests crates/grimble-bind/src/caps.rs::is_path_expr
+    /// A right-hand side that never closes its bracket stops at its line cap, so a later assignment still reads.
+    #[test]
+    fn an_unclosed_right_hand_side_is_read_to_its_cap() {
+        let body = "x\n".repeat(500);
+        let src = format!("import pathlib\na = pathlib.Path(\n{body}b = pathlib.Path(\"x\")\n");
+        assert!(is_path(&src, "b"));
     }
 }
