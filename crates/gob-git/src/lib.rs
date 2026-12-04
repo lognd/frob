@@ -34,7 +34,7 @@ pub use read::{Head, Repo, WorktreeInfo};
 pub use relpath::RelPath;
 pub use remote::{
     RemoteProbe, RemoteRef, RemoteRun, batch_ssh_command, is_push_rejection, parse_head_symref,
-    parse_ls_remote, validate_remote,
+    parse_ls_remote, validate_branch, validate_remote,
 };
 pub use session::DiscoverScope;
 pub use spawn::SpawnClass;

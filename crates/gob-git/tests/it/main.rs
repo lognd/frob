@@ -2,6 +2,7 @@
 // frob:ticket 01M5AH5JNAB2APDDP317HGFM86
 mod discover_scope;
 mod git_spec;
+mod index_diff;
 mod ledger;
 mod read_blobs;
 mod shallow_overlay;

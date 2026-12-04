@@ -68,9 +68,9 @@ impl Repo {
             .map_err(|e| GitError::Ref(e.to_string()))?
             .is_some();
         let args: Vec<&str> = if exists {
-            vec!["worktree", "add", &p, branch]
+            vec!["worktree", "add", "--", &p, branch]
         } else {
-            vec!["worktree", "add", "-b", branch, &p, start_point]
+            vec!["worktree", "add", "-b", branch, "--", &p, start_point]
         };
         let (code, text) = self.run_git(SpawnClass::GitWorktreeAdd, cwd, &args)?;
         if code == 0 {
@@ -117,7 +117,7 @@ impl Repo {
         let (code, text) = self.run_git(
             SpawnClass::GitMerge,
             into_worktree,
-            &["merge", "--no-edit", branch],
+            &["merge", "--no-edit", "--", branch],
         )?;
         if code == 0 {
             return Ok(if ff {
@@ -190,6 +190,7 @@ impl Repo {
     // frob:ticket 01M8MR4X2T05MNY56DRJ45Q4M7
     pub fn fetch_branch(&self, remote: &str, branch: &str) -> Result<(), GitError> {
         crate::remote::check_remote(remote)?;
+        crate::remote::check_branch(branch)?;
         let cwd: PathBuf = self
             .work_dir()
             .unwrap_or_else(|| self.git_dir())

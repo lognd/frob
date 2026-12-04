@@ -124,6 +124,34 @@ pub(crate) fn check_remote(remote: &str) -> Result<(), GitError> {
     })
 }
 
+/// Refuse a branch name that would change the shape of the refspec built from it.
+///
+/// `:` splits a refspec, `*` makes it a pattern, and the rest are not allowed in a ref name at all.
+///
+/// # Errors
+/// The reason the value is refused.
+pub fn validate_branch(branch: &str) -> Result<(), String> {
+    if branch.is_empty() || branch.starts_with('-') {
+        return Err("it is empty or starts with `-`".to_owned());
+    }
+    if branch.contains("..") || branch.contains("@{") {
+        return Err("it contains `..` or `@{`".to_owned());
+    }
+    let bad = |c: char| c.is_control() || c.is_whitespace() || ":*?[\\^~".contains(c);
+    if branch.chars().any(bad) {
+        return Err("it contains a character a ref name cannot hold".to_owned());
+    }
+    Ok(())
+}
+
+/// [`validate_branch`] as the error of a git spawn that has not happened.
+pub(crate) fn check_branch(branch: &str) -> Result<(), GitError> {
+    validate_branch(branch).map_err(|detail| GitError::Spawn {
+        args: "branch".to_owned(),
+        detail: format!("branch `{branch}` refused before any git spawn: {detail}"),
+    })
+}
+
 /// Whether `text` (git push stderr) says the remote refused the update because the ref moved.
 #[must_use]
 pub fn is_push_rejection(text: &str) -> bool {
@@ -355,6 +383,33 @@ mod tests {
         );
         assert!(repo.push("--receive-pack=x", "a:b").is_err());
         assert!(repo.fetch_branch("--upload-pack=x", "main").is_err());
+    }
+
+    // frob:tests crates/gob-git/src/remote.rs::validate_branch
+    #[test]
+    fn a_branch_that_would_reshape_a_refspec_is_refused() {
+        for bad in ["", "-x", "a:b", "a*", "a b", "a..b", "a\\b", "a@{1}", "a^"] {
+            assert!(validate_branch(bad).is_err(), "{bad:?}");
+        }
+        for good in ["main", "ticket/01ABC", "feature-x.y"] {
+            assert!(validate_branch(good).is_ok(), "{good}");
+        }
+    }
+
+    // frob:tests crates/gob-git/src/remote.rs::check_branch
+    #[test]
+    fn fetch_branch_refuses_a_refspec_shaped_branch_before_spawning() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let Ok(repo) = crate::Repo::init(dir.path()) else {
+            return;
+        };
+        let err = repo
+            .fetch_branch("origin", "a:refs/heads/b")
+            .expect_err("refused");
+        assert!(
+            err.to_string().contains("refused before any git spawn"),
+            "{err}"
+        );
     }
 
     #[test]

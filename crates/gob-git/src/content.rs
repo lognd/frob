@@ -24,6 +24,8 @@ pub struct WorktreeReader<'r> {
     repo: &'r OnceCell<gix::Repository>,
     shared: &'r SharedRepo,
     live: Option<Live<'r>>,
+    /// Directories already seen to be real directories (not links), so a run of reads stats each once.
+    plain_dirs: std::collections::HashSet<PathBuf>,
 }
 
 /// The process-wide repository of a [`WorktreeSource`]: opened once, its index loaded once.
@@ -84,13 +86,17 @@ impl WorktreeReader<'_> {
         if !stays_under_root(rel) {
             return Err(GitError::BadPath(rel.to_owned()));
         }
+        let ctx = |e: std::io::Error| GitError::io(format!("reading {rel}"), e);
+        // Git tracks a linked directory as one symlink entry, so nothing below it is a path of this checkout.
+        if self.below_a_link(rel).map_err(ctx)? {
+            return Ok(None);
+        }
         let full = self.root.join(rel);
         let git_rel = if self.prefix.is_empty() {
             rel.to_owned()
         } else {
             format!("{}/{rel}", self.prefix)
         };
-        let ctx = |e: std::io::Error| GitError::io(format!("reading {rel}"), e);
         let meta = match std::fs::symlink_metadata(&full) {
             Ok(m) => m,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
@@ -120,6 +126,39 @@ impl WorktreeReader<'_> {
             ToGitOutcome::Process(mut r) => r.read_to_end(&mut out).map_err(ctx)?,
         };
         Ok(Some(out))
+    }
+}
+
+impl WorktreeReader<'_> {
+    /// Whether a directory above the last component of `rel` is a symlink or junction.
+    ///
+    /// Following one would read files outside the checkout. A directory that does not exist is not
+    /// a link; the caller's own lookup of the file reports it absent.
+    fn below_a_link(&mut self, rel: &str) -> std::io::Result<bool> {
+        let mut names: Vec<_> = Path::new(rel)
+            .components()
+            .filter_map(|c| match c {
+                std::path::Component::Normal(n) => Some(n.to_owned()),
+                _ => None,
+            })
+            .collect();
+        names.pop();
+        let mut dir = self.root.to_path_buf();
+        for name in names {
+            dir.push(name);
+            if self.plain_dirs.contains(&dir) {
+                continue;
+            }
+            match std::fs::symlink_metadata(&dir) {
+                Ok(m) if m.file_type().is_symlink() => return Ok(true),
+                Ok(_) => {
+                    self.plain_dirs.insert(dir.clone());
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(false)
     }
 }
 
@@ -187,6 +226,7 @@ impl WorktreeSource {
             repo: &repo,
             shared: &self.shared,
             live: None,
+            plain_dirs: std::collections::HashSet::new(),
         };
         f(&mut reader)
     }

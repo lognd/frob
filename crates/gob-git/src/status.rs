@@ -144,7 +144,7 @@ impl Repo {
             GitError::Unsupported(format!("{from:?} is only valid as the new side"))
         })?;
         let mut out = match to {
-            TreeRef::Index => diff_maps(&Self::flatten_tree(&old)?, &self.index_map()?),
+            TreeRef::Index => diff_maps(&Self::flatten_entries(&old)?, &self.index_map()?),
             TreeRef::WorkTree => match self.diff_to_worktree(&old) {
                 Ok(v) => v,
                 Err(first) => self.diff_to_worktree_incomplete(&old, first)?,
@@ -227,12 +227,24 @@ impl Repo {
     }
 
     pub(crate) fn flatten_tree(tree: &gix::Tree<'_>) -> Result<TreeMap, GitError> {
+        Self::flatten_matching(tree, |mode| mode.is_blob())
+    }
+
+    /// Every non-tree entry of `tree` (files, symlinks and submodule commits), the same set the index holds.
+    fn flatten_entries(tree: &gix::Tree<'_>) -> Result<TreeMap, GitError> {
+        Self::flatten_matching(tree, |mode| !mode.is_tree())
+    }
+
+    fn flatten_matching(
+        tree: &gix::Tree<'_>,
+        keep: impl Fn(gix::object::tree::EntryMode) -> bool,
+    ) -> Result<TreeMap, GitError> {
         let mut rec = gix::traverse::tree::Recorder::default();
         tree.traverse().breadthfirst(&mut rec).map_err(odb_err)?;
         Ok(rec
             .records
             .into_iter()
-            .filter(|e| e.mode.is_blob())
+            .filter(|e| keep(e.mode))
             .map(|e| {
                 (
                     e.filepath.to_str_lossy().into_owned(),
@@ -284,7 +296,7 @@ impl Repo {
                     } else {
                         missing.push(format!("{path}/"));
                     }
-                } else if mode.is_blob() {
+                } else {
                     files.insert(
                         path,
                         (

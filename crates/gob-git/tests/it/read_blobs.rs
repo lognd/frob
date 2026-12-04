@@ -170,3 +170,37 @@ fn a_worktree_read_cannot_leave_the_checkout() {
         assert_eq!(err.code(), "E-GIT-PATH", "{bad}");
     }
 }
+
+/// Make `link` a directory link to `target`; false when the host refuses (an unprivileged Windows user).
+fn link_dir(target: &std::path::Path, link: &std::path::Path) -> bool {
+    #[cfg(unix)]
+    let made = std::os::unix::fs::symlink(target, link);
+    #[cfg(windows)]
+    let made = std::os::windows::fs::symlink_dir(target, link);
+    made.is_ok()
+}
+
+#[test]
+// frob:tests crates/gob-git/src/content.rs::Repo.worktree_content_as_git
+fn a_worktree_read_does_not_follow_a_linked_directory() {
+    let outer = tempfile::tempdir().unwrap();
+    let inner = outer.path().join("repo");
+    let elsewhere = outer.path().join("elsewhere");
+    std::fs::create_dir_all(&inner).unwrap();
+    std::fs::create_dir_all(&elsewhere).unwrap();
+    std::fs::write(elsewhere.join("secret.txt"), "s\n").unwrap();
+    std::fs::create_dir(inner.join("real")).unwrap();
+    std::fs::write(inner.join("real").join("f.txt"), "f\n").unwrap();
+    if !link_dir(&elsewhere, &inner.join("ext")) {
+        return;
+    }
+    let repo = Repo::init(&inner).unwrap();
+    assert_eq!(
+        repo.worktree_content_as_git("ext/secret.txt").unwrap(),
+        None
+    );
+    assert_eq!(
+        repo.worktree_content_as_git("real/f.txt").unwrap(),
+        Some(b"f\n".to_vec())
+    );
+}
