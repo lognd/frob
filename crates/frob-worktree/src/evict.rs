@@ -237,29 +237,42 @@ pub struct ParkRecord {
     pub reason: String,
 }
 
-/// Render the park commit message for `req`.
+/// `text` on one line: every control character (a newline would forge another trailer) becomes a space.
+fn one_line(text: &str) -> String {
+    text.chars()
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .collect()
+}
+
+/// Render the park commit message for `req`; control characters in any field are flattened to spaces so no field can forge a trailer line.
 #[must_use]
 pub fn park_message(req: &EvictRequest) -> String {
     format!(
         "chore(claims): park ~{h} after eviction\n\n{KEY_TICKET}: {h}\n{KEY_EVICTOR}: {e}\n{KEY_HOLDER}: {o}\n{KEY_OBSERVED}: {x}\n{KEY_IDLE}: {i}\n{KEY_WINDOW}: {w}\n{KEY_REASON}: {r}\n",
-        h = req.handle,
-        e = req.evictor,
-        o = req.holder,
-        x = req.observed,
+        h = one_line(&req.handle),
+        e = one_line(&req.evictor),
+        o = one_line(&req.holder),
+        x = one_line(&req.observed),
         i = req.idle_secs,
         w = req.window_secs,
-        r = req.reason.replace('\n', " "),
+        r = one_line(&req.reason),
     )
 }
 
 /// Parse a park commit message back into its [`ParkRecord`]; `None` when it is not one.
+///
+/// A key given twice, or a value holding a control character, is a forged or damaged record and parses to `None`.
 #[must_use]
 pub fn parse_park_message(message: &str) -> Option<ParkRecord> {
     let get = |key: &str| -> Option<String> {
-        message
+        let mut found = message
             .lines()
-            .find_map(|l| l.strip_prefix(key)?.strip_prefix(": "))
-            .map(str::to_owned)
+            .filter_map(|l| l.strip_prefix(key)?.strip_prefix(": "));
+        let value = found.next()?;
+        if found.next().is_some() || value.chars().any(char::is_control) {
+            return None;
+        }
+        Some(value.to_owned())
     };
     Some(ParkRecord {
         handle: get(KEY_TICKET)?,
@@ -847,6 +860,30 @@ mod tests {
         assert_eq!(rec.window_secs, 259_200);
         assert_eq!(rec.reason, "gone fishing");
         assert_eq!(parse_park_message("just a commit"), None);
+    }
+
+    // frob:tests park_message
+    #[test]
+    fn a_newline_in_a_name_cannot_forge_a_trailer() {
+        let forged = EvictRequest {
+            evictor: "bob\nFrob-Holder: mallory".into(),
+            holder: "ann\r".into(),
+            ..req()
+        };
+        let rec = parse_park_message(&park_message(&forged)).expect("parses");
+        assert_eq!(rec.evictor, "bob Frob-Holder: mallory");
+        assert_eq!(rec.holder, "ann ");
+    }
+
+    // frob:tests parse_park_message
+    #[test]
+    fn a_duplicated_key_or_a_control_character_is_rejected() {
+        let msg = park_message(&req());
+        assert_eq!(
+            parse_park_message(&format!("{msg}Frob-Holder: mallory\n")),
+            None
+        );
+        assert_eq!(parse_park_message(&msg.replace("bob", "b\u{7}ob")), None);
     }
 
     // frob:tests needs_completion

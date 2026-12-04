@@ -7,7 +7,8 @@
 //! claim itself (the branch) is never undone by a ledger hiccup.
 
 use std::fs;
-use std::path::PathBuf;
+use std::io::Write;
+use std::path::{Path, PathBuf};
 
 use frob_ledger::claim_hold::{ClaimStamp, claim_event};
 use frob_ledger::event::LeaseOp;
@@ -25,28 +26,76 @@ fn clone_id_path(repo: &Repo) -> PathBuf {
     repo.common_dir().join("frob").join(CLONE_ID_FILE)
 }
 
+/// The id saved in `path`, `None` when the file is missing, unreadable or blank.
+fn read_saved(path: &Path) -> Option<String> {
+    let text = fs::read_to_string(path).ok()?;
+    let text = text.trim();
+    (!text.is_empty()).then(|| text.to_owned())
+}
+
+/// Create `path` exclusively holding `id`, so of several racing creators exactly one succeeds.
+///
+/// # Errors
+/// [`std::io::ErrorKind::AlreadyExists`] when another creator won; any other I/O failure.
+fn create_exclusive(path: &Path, id: &str) -> std::io::Result<()> {
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir)?;
+    }
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)?;
+    file.write_all(format!("{id}\n").as_bytes())
+}
+
+/// How many times to re-read a file another creator may still be writing.
+const READ_ATTEMPTS: u32 = 200;
+
+/// The id a racing creator saved at `path`, re-read while it may still be mid-write.
+fn await_saved(path: &Path) -> Option<String> {
+    for _ in 0..READ_ATTEMPTS {
+        if let Some(id) = read_saved(path) {
+            return Some(id);
+        }
+        std::thread::yield_now();
+    }
+    None
+}
+
 /// This clone's stable id, minted and saved on first use; never derived from a path or host name.
 ///
+/// The id file is created exclusively, so concurrent first calls agree on one id: the loser of the
+/// race reads the winner's. A blank file (a crash between create and write) is replaced atomically.
 /// When the id cannot be saved a fresh one is returned each call (logged), which only weakens the audit trail.
 #[must_use]
 pub fn clone_id(repo: &Repo) -> String {
     let path = clone_id_path(repo);
-    if let Ok(text) = fs::read_to_string(&path) {
-        let text = text.trim();
-        if !text.is_empty() {
-            return text.to_owned();
-        }
+    if let Some(id) = read_saved(&path) {
+        return id;
     }
     let id = EventId::mint().to_string();
-    let saved = path
-        .parent()
-        .map_or(Ok(()), fs::create_dir_all)
-        .and_then(|()| fs::write(&path, format!("{id}\n")));
-    match saved {
-        Ok(()) => tracing::info!(clone_id = %id, "minted clone id"),
-        Err(e) => tracing::warn!(error = %e, "could not save the clone id; using a one-off"),
+    match create_exclusive(&path, &id) {
+        Ok(()) => {
+            tracing::info!(clone_id = %id, "minted clone id");
+            id
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+            if let Some(winner) = await_saved(&path) {
+                return winner;
+            }
+            match gob_fs::write_atomic(&path, format!("{id}\n").as_bytes()) {
+                Ok(()) => tracing::info!(clone_id = %id, "replaced a blank clone id file"),
+                Err(e) => {
+                    tracing::warn!(error = %e, "could not save the clone id; using a one-off");
+                }
+            }
+            id
+        }
+        Err(e) => {
+            tracing::warn!(error = %e, "could not save the clone id; using a one-off");
+            id
+        }
     }
-    id
 }
 
 /// Which lease op a publication outcome records, `None` when nothing was claimed (lost, or unpublished until a sync).
@@ -140,5 +189,53 @@ pub fn push_ledger(ledger: &Ledger) -> Option<String> {
             tracing::warn!(outcome = ?other, "ledger push after the claim did not land");
             Some("the claim event is recorded locally; a sync will push the ledger".to_owned())
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn fresh() -> (tempfile::TempDir, Repo) {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = Repo::init(dir.path()).unwrap();
+        (dir, repo)
+    }
+
+    // frob:tests clone_id
+    #[test]
+    fn concurrent_first_calls_agree_on_one_id() {
+        let (dir, repo) = fresh();
+        let ids: Vec<String> = std::thread::scope(|s| {
+            let calls: Vec<_> = (0..8)
+                .map(|_| s.spawn(|| clone_id(&Repo::discover(dir.path()).unwrap())))
+                .collect();
+            calls.into_iter().map(|c| c.join().unwrap()).collect()
+        });
+        assert!(ids.iter().all(|i| *i == ids[0]), "{ids:?}");
+        assert_eq!(clone_id(&repo), ids[0]);
+    }
+
+    // frob:tests clone_id
+    #[test]
+    fn a_blank_id_file_is_replaced_and_then_kept() {
+        let (_dir, repo) = fresh();
+        let path = clone_id_path(&repo);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, "\n").unwrap();
+        let id = clone_id(&repo);
+        assert_eq!(fs::read_to_string(&path).unwrap(), format!("{id}\n"));
+        assert_eq!(clone_id(&repo), id);
+    }
+
+    // frob:tests create_exclusive
+    #[test]
+    fn the_second_exclusive_create_loses_and_leaves_the_first() {
+        let (dir, _repo) = fresh();
+        let path = dir.path().join("id");
+        create_exclusive(&path, "first").unwrap();
+        let err = create_exclusive(&path, "second").unwrap_err();
+        assert_eq!(err.kind(), std::io::ErrorKind::AlreadyExists);
+        assert_eq!(fs::read_to_string(&path).unwrap(), "first\n");
     }
 }

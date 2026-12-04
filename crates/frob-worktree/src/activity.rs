@@ -302,6 +302,8 @@ pub fn commit_facts(
     .map(|s| (*s).to_owned())
     .collect();
     args.push(WALK_LIMIT.to_string());
+    // `tip` is remote-controlled text: after this, git takes it as a revision, never an option.
+    args.push("--end-of-options".to_owned());
     args.push(tip.to_owned());
     if let Some(s) = since.filter(|s| repo.rev_parse(s).is_ok()) {
         args.push(format!("^{s}"));
@@ -492,6 +494,20 @@ mod tests {
         assert!(observed_path(&repo).ends_with("frob/claims-observed.toml"));
         let since = commit_facts(&repo, "HEAD", Some("HEAD~2")).unwrap();
         assert_eq!(since.len(), 2);
+    }
+
+    // frob:tests crates/frob-worktree/src/activity.rs::commit_facts
+    #[test]
+    fn a_tip_that_looks_like_an_option_is_not_taken_as_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = Repo::init(dir.path()).unwrap();
+        run_git(
+            &repo,
+            dir.path(),
+            &["commit", "-q", "--allow-empty", "-m", "one"],
+        );
+        let err = commit_facts(&repo, "--all", None).unwrap_err();
+        assert!(err.contains("--all"), "{err}");
     }
 
     /// Run git as `ann` in `cwd` through the repo's runner and assert it exits cleanly.
