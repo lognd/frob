@@ -10,7 +10,7 @@ use gob_symbols::{ParseStatus, fold_file};
 use gob_walk::{Digest, FileEntry, LanguageHint};
 
 use crate::dialect::KNOWN_TAGS;
-use crate::rules::match_selector;
+use crate::rules::{ElementIndex, match_selector};
 
 /// The attribute that gives an element its stable identity.
 const DATA_ID: &str = "data-id";
@@ -315,11 +315,12 @@ fn rules_of(model: &Model, lines: &LineIndex, elements: &[SceneElement]) -> Vec<
     for (i, a) in style::at_rules(model).into_iter().enumerate() {
         at_nodes.entry(a.node).or_insert(i);
     }
+    let index = ElementIndex::new(elements);
     let mut rules: Vec<SceneRule> = style::style_rules(model)
         .into_iter()
         .map(|r| {
             let selector = r.selector.trim().to_owned();
-            let found = match_selector(elements, &selector);
+            let found = match_selector(&index, &selector);
             if found.is_none() {
                 tracing::debug!(%selector, "selector outside the supported subset");
             }
