@@ -2109,7 +2109,12 @@ fn delete_merged_branch(
 ) -> bool {
     // `update-ref -d` (unlike `branch -d`) does not look at other worktrees, so ask first.
     match repo.list_worktrees() {
-        Ok(all) if all.iter().any(|w| w.branch.as_deref() == Some(branch)) => {
+        // A registration whose directory is gone (renamed aside, not yet pruned) holds nothing.
+        Ok(all)
+            if all
+                .iter()
+                .any(|w| w.branch.as_deref() == Some(branch) && w.path.is_dir()) =>
+        {
             warnings.push(format!(
                 "{branch} is checked out in another worktree; the branch was kept"
             ));
@@ -2238,6 +2243,32 @@ mod tests {
     fn a_branch_no_worktree_holds_is_deleted_at_its_tip() {
         let (tmp, repo) = shadowed_branch_fixture();
         run_git(&repo, tmp.path(), &["checkout", "-q", "dev"]);
+        let tip = repo.rev_parse(&branch_ref("feat")).expect("feat tip");
+        let mut warnings = Vec::new();
+        assert!(delete_merged_branch(
+            &repo,
+            tmp.path(),
+            "feat",
+            tip,
+            &mut warnings
+        ));
+        assert!(repo.rev_parse(&branch_ref("feat")).is_err());
+        assert!(warnings.is_empty(), "{warnings:?}");
+    }
+
+    // frob:tests crates/frob-land/src/land.rs::delete_merged_branch
+    #[test]
+    fn a_worktree_renamed_aside_no_longer_holds_its_branch() {
+        let (tmp, repo) = shadowed_branch_fixture();
+        run_git(&repo, tmp.path(), &["checkout", "-q", "dev"]);
+        let wt = tmp.path().join("wt");
+        let wt_arg = Shown::with_home(&wt, None).to_string();
+        run_git(
+            &repo,
+            tmp.path(),
+            &["worktree", "add", "-q", &wt_arg, "feat"],
+        );
+        std::fs::rename(&wt, tmp.path().join("wt.removing")).expect("rename aside");
         let tip = repo.rev_parse(&branch_ref("feat")).expect("feat tip");
         let mut warnings = Vec::new();
         assert!(delete_merged_branch(
