@@ -51,7 +51,8 @@ impl EnvSnapshot {
     }
 
     fn truthy(&self, key: &str) -> bool {
-        self.get(key).is_some_and(|v| !v.is_empty() && v != "0")
+        self.get(key)
+            .is_some_and(|v| !v.is_empty() && v != "0" && !v.eq_ignore_ascii_case("false"))
     }
 }
 
@@ -98,11 +99,16 @@ impl Capabilities {
         let dumb = env.get("TERM").map_or(cfg!(unix), |t| t == "dumb");
         let no_color = env.non_empty("NO_COLOR");
         let forced = env.truthy("CLICOLOR_FORCE") || env.truthy("FORCE_COLOR");
-        let ci = env.get("CI").is_some_and(|v| v != "0" && v != "false");
+        let ci = env.truthy("CI");
         let color_for = |tty: bool| !no_color && !dumb && (tty || forced);
         let width = streams
             .width
-            .or_else(|| env.get("COLUMNS").and_then(|c| c.parse().ok()))
+            .filter(|w| *w > 0)
+            .or_else(|| {
+                env.get("COLUMNS")
+                    .and_then(|c| c.trim().parse().ok())
+                    .filter(|w| *w > 0)
+            })
             .unwrap_or(DEFAULT_WIDTH);
         let caps = Self {
             stdout: StreamCaps {

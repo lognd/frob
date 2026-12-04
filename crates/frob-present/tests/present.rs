@@ -123,6 +123,36 @@ fn detect_force_colour_applies_when_piped_but_not_with_no_color() {
     assert!(!c.stdout.color);
 }
 
+// frob:tests crates/gob-term/src/caps.rs::Capabilities
+#[test]
+fn detect_force_colour_false_is_not_forcing() {
+    for v in ["false", "FALSE", "False"] {
+        let c = caps(&[("TERM", "xterm"), ("FORCE_COLOR", v)], false, false);
+        assert!(!c.stdout.color, "{v}");
+    }
+}
+
+// frob:tests crates/gob-term/src/caps.rs::Capabilities
+#[test]
+fn detect_empty_ci_is_not_ci() {
+    assert!(!caps(&[("TERM", "xterm"), ("CI", "")], true, true).ci);
+}
+
+// frob:tests crates/gob-term/src/caps.rs::Capabilities
+#[test]
+fn detect_zero_width_falls_back_to_80() {
+    assert_eq!(caps(&[("COLUMNS", "0")], true, true).width, 80);
+    let c = Capabilities::detect(
+        &EnvSnapshot::from_pairs([("COLUMNS", "100")]),
+        StreamFacts {
+            stdout_tty: true,
+            stderr_tty: true,
+            width: Some(0),
+        },
+    );
+    assert_eq!(c.width, 100);
+}
+
 #[test]
 fn detect_ci_colours_but_does_not_redraw() {
     let c = caps(&[("TERM", "xterm"), ("CI", "true")], true, true);

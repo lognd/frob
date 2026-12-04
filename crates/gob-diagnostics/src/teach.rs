@@ -132,7 +132,7 @@ impl SeenStore {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir).map_err(io)?;
         }
-        std::fs::write(path, toml::to_string(self)?).map_err(io)?;
+        gob_fs::write_atomic(path, toml::to_string(self)?.as_bytes()).map_err(io)?;
         tracing::debug!(path = %gob_path::Shown::of(path), "seen file saved");
         Ok(())
     }

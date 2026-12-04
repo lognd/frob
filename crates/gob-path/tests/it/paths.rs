@@ -171,6 +171,21 @@ fn the_git_directory_is_refused_in_any_case_and_by_short_name() {
     assert!(RelPath::new("git~12").is_ok());
 }
 
+// frob:tests crates/gob-path/src/relpath.rs::RelPath
+#[test]
+fn names_that_merely_resemble_the_git_directory_are_accepted() {
+    for ok in [
+        ".gitignore",
+        ".github",
+        ".gitattributes",
+        "foo.git",
+        "a/.gitmodules",
+        "gitx/.git-keep",
+    ] {
+        assert!(RelPath::new(ok).is_ok(), "{ok}");
+    }
+}
+
 // frob:tests crates/gob-path/src/style.rs::validate_component
 #[test]
 fn console_handles_and_superscript_device_numbers_are_reserved() {

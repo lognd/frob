@@ -81,8 +81,9 @@ pub fn slash_text(text: &str) -> String {
 
 /// Undo [`Shown`]'s home folding: text starting `~` or `~/` becomes a path under `home`.
 ///
-/// Any other text is returned as is, so a stored verbatim path passes through unchanged. With no
-/// `home` a `~`-form is returned unexpanded.
+/// Extra slashes after the `~` are ignored, so `~//etc` stays under `home` rather than naming the
+/// absolute `/etc`. Any other text is returned as is, so a stored verbatim path passes through
+/// unchanged. With no `home` a `~`-form is returned unexpanded.
 // frob:ticket 01M8M95CTPP0NA4GAYKSKFXSKM
 pub fn expand_home(text: &str, home: Option<&Path>) -> std::path::PathBuf {
     let Some(home) = home.filter(|h| !h.as_os_str().is_empty()) else {
@@ -92,8 +93,24 @@ pub fn expand_home(text: &str, home: Option<&Path>) -> std::path::PathBuf {
         return home.to_path_buf();
     }
     match text.strip_prefix(HOME_PREFIX) {
-        Some(rest) => home.join(rest),
+        Some(rest) => join_under(home, rest.trim_start_matches('/'), text),
         None => std::path::PathBuf::from(text),
+    }
+}
+
+/// `home` joined with `rest`, or `text` verbatim when `rest` would escape it by being anchored
+/// (a drive prefix or root such as `C:x`), since `Path::join` lets an anchored path replace `home`.
+fn join_under(home: &Path, rest: &str, text: &str) -> std::path::PathBuf {
+    let anchored = Path::new(rest).components().any(|c| {
+        matches!(
+            c,
+            std::path::Component::Prefix(_) | std::path::Component::RootDir
+        )
+    });
+    if anchored {
+        std::path::PathBuf::from(text)
+    } else {
+        home.join(rest)
     }
 }
 
@@ -125,5 +142,12 @@ mod expand_tests {
         assert_eq!(expand_home("~", Some(home)), home);
         assert_eq!(expand_home("other/x", Some(home)), Path::new("other/x"));
         assert_eq!(expand_home("~/x", None), Path::new("~/x"));
+    }
+
+    // frob:tests crates/gob-path/src/shown.rs::expand_home
+    #[test]
+    fn expand_home_keeps_a_doubled_separator_under_home() {
+        let home = Path::new("fakehome");
+        assert_eq!(expand_home("~//etc", Some(home)), home.join("etc"));
     }
 }

@@ -11,6 +11,7 @@ authors.workspace = true
 [dependencies]
 anstream = "0.6"
 anstyle = "1"
+gob-fs = { version = "0.532.0", path = "../gob-fs" }
 gob-path = { version = "0.532.0", path = "../gob-path" }
 gob-rules = { version = "0.532.0", path = "../gob-rules" }
 gob-text = { version = "0.532.0", path = "../gob-text" }
