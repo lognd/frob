@@ -1,0 +1,8 @@
+kind = "create"
+title = "LOG001 reads printf -v only as the first operand, and treats >&word, >&2- and >&- redirects as the shell does"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-04T17:37:55Z"
+actor = "lognd"
+rev = 1
