@@ -1,0 +1,9 @@
+kind = "create"
+title = "crunk.toml accepts non-finite numbers, escaping paths and repeated state ids, and the sitemap parent check is quadratic"
+type = "bug"
+category = "todo"
+priority = "medium"
+scope = ["crates/crunk-spec"]
+at = "2026-12-04T03:12:57Z"
+actor = "lognd"
+rev = 1
