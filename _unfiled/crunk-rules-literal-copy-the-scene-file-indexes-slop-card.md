@@ -4,7 +4,8 @@ title = "crunk-rules: literal_copy, the scene file indexes, SLOP card shapes and
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T00:41:28Z"
-updated = "2026-12-04T00:41:28Z"
+updated = "2026-12-04T00:41:35Z"
 +++
