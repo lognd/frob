@@ -989,3 +989,29 @@ fn commit_merge_syncs_a_checked_out_ref() {
     );
     assert!(repo.status(&StatusOptions::default()).unwrap().is_empty());
 }
+
+/// Link `link` to the directory `target`; false when this account may not create links.
+fn link_dir(target: &Path, link: &Path) -> bool {
+    #[cfg(unix)]
+    let made = std::os::unix::fs::symlink(target, link);
+    #[cfg(windows)]
+    let made = std::os::windows::fs::symlink_dir(target, link);
+    made.is_ok()
+}
+
+// frob:ticket 01M91GHT3W1984VZD0BQ0XV075
+// frob:tests crates/gob-git/src/ledger.rs::Repo.commit_paths
+#[test]
+fn a_checkout_sync_does_not_write_through_a_linked_directory() {
+    let (dir, repo) = fixture();
+    let outside = tempfile::tempdir().unwrap();
+    if !link_dir(outside.path(), &dir.path().join("linked")) {
+        return; // creating links needs a privilege this account lacks
+    }
+    let outcome = repo
+        .commit_paths(MAIN, &[change("linked/pwn.md", "x\n")], "through", &opts())
+        .unwrap();
+    assert!(!outside.path().join("pwn.md").exists());
+    assert_eq!(outcome.unsynced.len(), 1);
+    assert_eq!(outcome.unsynced[0].paths_superseded, ["linked/pwn.md"]);
+}

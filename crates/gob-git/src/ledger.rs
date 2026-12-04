@@ -858,6 +858,12 @@ impl Repo {
                 superseded.push(p.path.to_string());
                 continue;
             }
+            // frob:ticket 01M91GHT3W1984VZD0BQ0XV075
+            if crosses_link(root, p.path)? {
+                warn!(path = %p.path, "a linked directory lies on the path; checkout sync skipped for path");
+                superseded.push(p.path.to_string());
+                continue;
+            }
             let rel: &BString = &p.path.as_str().into();
             let disk = root.join(p.path.as_str());
             index.remove_entries(|_, path, _| path == rel.as_bstr());
@@ -919,6 +925,29 @@ fn write_index(index: &mut gix::index::File, lock: gix::lock::File) -> Result<()
     Ok(())
 }
 
+/// Whether a directory on the way from `root` to `rel` is a link (a symlink, or on Windows a junction).
+///
+/// A write or delete through a linked directory lands wherever the link points, possibly outside the
+/// checkout, so the path is not synced. The file itself may be a link: replacing or removing it
+/// touches the link, never its target.
+// frob:ticket 01M91GHT3W1984VZD0BQ0XV075
+fn crosses_link(root: &Path, rel: &RelPath) -> Result<bool, GitError> {
+    let mut dir = root.to_path_buf();
+    let mut names: Vec<&str> = rel.as_str().split('/').collect();
+    names.pop();
+    for name in names {
+        dir.push(name);
+        match std::fs::symlink_metadata(&dir) {
+            Ok(m) if m.file_type().is_symlink() => return Ok(true),
+            Ok(_) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+            Err(e) => return Err(GitError::io(format!("stat {rel}"), e)),
+        }
+    }
+    Ok(false)
+}
+
+// frob:ticket 01M91GHT3W1984VZD0BQ0XV075
 fn write_file(path: &Path, bytes: &[u8], exec: bool) -> Result<(), GitError> {
     gob_fs::ensure_parent(path).map_err(|e| {
         GitError::io(
@@ -926,7 +955,7 @@ fn write_file(path: &Path, bytes: &[u8], exec: bool) -> Result<(), GitError> {
             e,
         )
     })?;
-    std::fs::write(path, bytes).map_err(|e| {
+    gob_fs::write_atomic(path, bytes).map_err(|e| {
         GitError::io(
             format!("writing {}", gob_path::Shown::with_home(path, None)),
             e,
