@@ -1,0 +1,8 @@
+kind = "create"
+title = "gob-path/gob-time: refuse .GIT and GIT~1, console and superscript device names, clamp far-future stamps, fallible day shifts"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-04T11:29:15Z"
+actor = "lognd"
+rev = 1
