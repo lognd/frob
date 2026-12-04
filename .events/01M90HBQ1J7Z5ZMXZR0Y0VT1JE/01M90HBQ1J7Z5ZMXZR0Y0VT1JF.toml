@@ -1,0 +1,8 @@
+kind = "create"
+title = "a git pack rejects an attached -c option, the process tree walk is linear, the pack digest is verified at spawn, and a branch is deleted only at its verified tip"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-04T12:44:41Z"
+actor = "lognd"
+rev = 1
