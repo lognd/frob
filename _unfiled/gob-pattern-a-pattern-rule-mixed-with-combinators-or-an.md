@@ -4,7 +4,8 @@ title = "gob-pattern: a pattern rule mixed with combinators or an unbound constr
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T11:09:42Z"
-updated = "2026-12-04T11:09:42Z"
+updated = "2026-12-04T11:09:48Z"
 +++
