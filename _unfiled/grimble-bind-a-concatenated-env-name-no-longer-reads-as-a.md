@@ -4,7 +4,8 @@ title = "grimble-bind: a concatenated env name no longer reads as a plain variab
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T01:08:08Z"
-updated = "2026-12-04T01:08:08Z"
+updated = "2026-12-04T01:08:14Z"
 +++
