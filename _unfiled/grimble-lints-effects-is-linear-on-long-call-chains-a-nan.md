@@ -4,7 +4,8 @@ title = "grimble-lints effects() is linear on long call chains, a NaN colour ran
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T00:57:51Z"
-updated = "2026-12-04T00:57:51Z"
+updated = "2026-12-04T00:57:57Z"
 +++
