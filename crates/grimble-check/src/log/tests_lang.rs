@@ -587,20 +587,50 @@ fn too_deep_count(path: &str, language: Language, text: &str) -> usize {
 // frob:tests crates/grimble-check/src/log/pass.rs::analyze
 // frob:tests crates/grimble-check/src/log/engine.rs::too_deep
 #[test]
-fn a_very_long_member_chain_is_unresolved_not_a_stack_overflow() {
-    let py = format!("a{}\n", ".b".repeat(5000));
-    let js = format!("a{};\n", ".b".repeat(5000));
+fn a_very_long_python_member_chain_is_unresolved_not_a_stack_overflow() {
+    let py = format!(
+        "a{}
+",
+        ".b".repeat(5000)
+    );
     assert_eq!(too_deep_count("a.py", Language::Python, &py), 1);
+}
+
+// frob:ticket 01M9124M6WX9MA4SGW3GNQHW1X
+// frob:tests crates/grimble-check/src/log/pass.rs::analyze
+// frob:tests crates/grimble-check/src/log/engine.rs::too_deep
+#[test]
+fn a_very_long_javascript_member_chain_is_unresolved_not_a_stack_overflow() {
+    let js = format!(
+        "a{};
+",
+        ".b".repeat(5000)
+    );
     assert_eq!(too_deep_count("a.js", Language::JavaScript, &js), 1);
 }
 
 // frob:ticket 01M9124M6WX9MA4SGW3GNQHW1X
 // frob:tests crates/grimble-check/src/log/pass.rs::analyze
 #[test]
-fn a_member_chain_within_the_depth_bound_is_still_scanned() {
-    let py = format!("import sys\nsys{}.stdout.write('x')\n", ".b".repeat(50));
+fn a_python_member_chain_within_the_depth_bound_is_still_scanned() {
+    let py = format!(
+        "import sys
+sys{}.stdout.write('x')
+",
+        ".b".repeat(50)
+    );
     assert_eq!(too_deep_count("a.py", Language::Python, &py), 0);
-    let js = format!("console.log('x'){};\n", ".b".repeat(50));
+}
+
+// frob:ticket 01M9124M6WX9MA4SGW3GNQHW1X
+// frob:tests crates/grimble-check/src/log/pass.rs::analyze
+#[test]
+fn a_javascript_member_chain_within_the_depth_bound_is_still_scanned() {
+    let js = format!(
+        "console.log('x'){};
+",
+        ".b".repeat(50)
+    );
     assert_eq!(atoms("a.js", Language::JavaScript, &js).len(), 1);
 }
 
