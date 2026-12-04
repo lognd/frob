@@ -4,7 +4,8 @@ title = "grmb fmt duplicated a comment before a braced ambient and dropped comme
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T09:22:41Z"
-updated = "2026-12-04T09:22:41Z"
+updated = "2026-12-04T09:22:47Z"
 +++
