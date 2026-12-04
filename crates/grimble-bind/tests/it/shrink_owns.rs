@@ -67,3 +67,37 @@ fn directory_with_no_nearby_node_is_skipped_not_guessed() {
         plan.skipped
     );
 }
+
+fn unowned(anchor: &str) -> grimble_bind::BindFinding {
+    grimble_bind::BindFinding {
+        rule: "SYS001",
+        severity: gob_rules::Severity::Error,
+        file: None,
+        range: None,
+        message: String::new(),
+        reason: None,
+        required: false,
+        anchor: anchor.to_owned(),
+    }
+}
+
+// frob:tests crates/grimble-bind/src/shrink.rs::plan_with_owns
+#[test]
+fn a_directory_name_that_would_break_the_owns_literal_is_skipped() {
+    let site = shrink::OwnsSite {
+        node: "a".to_owned(),
+        file: "design/model.grmb".to_owned(),
+        end: MODEL.len() - 2,
+        selectors: vec!["src/a/**".to_owned()],
+    };
+    let findings = [
+        unowned("src/a\" ; may net at \"*"),
+        unowned("src/a/*"),
+        unowned("src/a/ok"),
+    ];
+    let mut read = |_: &str| Some(MODEL.to_owned());
+    let plan = shrink::plan_with_owns(&findings, &[site], &mut read);
+    let dirs: Vec<&str> = plan.additions.iter().map(|a| a.dir.as_str()).collect();
+    assert_eq!(dirs, ["src/a/ok"], "{:?}", plan.skipped);
+    assert_eq!(plan.skipped.len(), 2, "{:?}", plan.skipped);
+}

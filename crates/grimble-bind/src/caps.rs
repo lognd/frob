@@ -3086,8 +3086,20 @@ fn classify_env_line(line: &str) -> EnvRead {
     };
     // A subscript or call argument names one variable only as a quoted literal; a computed name
     // (`os.environ[k]`, `getenv(name)`) could be any variable, so it reads as the whole environment.
+    // The literal must also end right after the name: `getenv("AWS_" + suffix)` or a template
+    // `${}` splice builds a name the line does not spell, so it reads as the whole environment.
     let arg = |rest: &str| {
-        if rest.trim_start().starts_with(['"', '\'', '`']) {
+        let rest = rest.trim_start();
+        let Some(q) = rest
+            .chars()
+            .next()
+            .filter(|c| matches!(c, '"' | '\'' | '`'))
+        else {
+            return EnvRead::Whole;
+        };
+        let body = &rest[1..];
+        let after = body[env_name(body).len()..].strip_prefix(q);
+        if after.is_some_and(|a| a.trim_start().starts_with([']', ')', ','])) {
             named(rest)
         } else {
             EnvRead::Whole
@@ -4783,6 +4795,9 @@ def go():
             ("os.environ[name]", EnvRead::Whole),
             ("os.getenv(name)", EnvRead::Whole),
             ("os.environ.get(key, \"x\")", EnvRead::Whole),
+            ("os.getenv(\"AWS_\" + suffix)", EnvRead::Whole),
+            ("process.env[`TOKEN_${n}`]", EnvRead::Whole),
+            ("os.environ.get(\"HOME\", \"x\")", EnvRead::Plain),
         ] {
             assert_eq!(classify_env_line(line), want, "{line}");
         }

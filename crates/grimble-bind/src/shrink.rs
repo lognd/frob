@@ -257,6 +257,13 @@ pub fn prompt_excuse(
     }
 }
 
+/// True when `dir` can sit inside an `owns "<dir>/**"` literal as one plain path: no quote,
+/// backslash, control character or glob metacharacter that would end the string or widen it.
+fn safe_owns_dir(dir: &str) -> bool {
+    !dir.chars()
+        .any(|c| c.is_control() || matches!(c, '"' | '\\' | '*' | '?' | '[' | '{'))
+}
+
 /// [`plan_with_owns`] where `decide` may return a reason to keep a grant: it then stays and an
 /// `// kept` comment is written after it rather than the grant being removed.
 pub fn plan_with_decider(
@@ -328,6 +335,12 @@ pub fn plan_with_decider(
     {
         let dir = f.anchor.as_str();
         if dir == "." || !seen.insert(dir.to_owned()) {
+            continue;
+        }
+        if !safe_owns_dir(dir) {
+            tracing::warn!(%dir, "directory name cannot be written as an owns literal; owns not proposed");
+            out.skipped
+                .push(format!("{dir:?}: not a plain directory name"));
             continue;
         }
         let Some(site) = nearest_site(sites, dir) else {
