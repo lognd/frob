@@ -4,7 +4,8 @@ title = "gob-git: a ledger checkout sync writes and deletes through a linked dir
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-04T21:49:46Z"
-updated = "2026-12-04T21:49:46Z"
+updated = "2026-12-04T21:49:52Z"
 +++
