@@ -1,0 +1,8 @@
+kind = "create"
+title = "An idle-agent eviction records and releases independently of a failed step"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-04T17:35:40Z"
+actor = "lognd"
+rev = 1
