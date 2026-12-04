@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble-serve explore looks entities up through maps and sets"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-04T21:48:50Z"
+actor = "lognd"
+rev = 1
