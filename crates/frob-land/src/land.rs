@@ -2107,9 +2107,12 @@ fn delete_merged_branch(
     tip: Oid,
     warnings: &mut Vec<String>,
 ) -> bool {
-    // `update-ref -d` (unlike `branch -d`) does not look at other worktrees, so ask first. Ask through the
-    // primary checkout: `repo` may have been opened inside the worktree that was just removed.
-    match Repo::discover(primary).and_then(|main| main.list_worktrees()) {
+    // `update-ref -d` (unlike `branch -d`) does not look at other worktrees, so ask first. `repo` may have been
+    // opened inside the worktree that was just removed and then cannot list; the primary checkout can.
+    match repo
+        .list_worktrees()
+        .or_else(|_| Repo::discover(primary).and_then(|main| main.list_worktrees()))
+    {
         // A registration whose directory is gone (renamed aside, not yet pruned) holds nothing.
         Ok(all)
             if all
