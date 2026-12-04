@@ -136,6 +136,7 @@ fn paths(tickets: &BTreeMap<TicketId, Ticket>) -> BTreeMap<TicketId, String> {
 
 impl Ledger {
     /// Read the legacy ledger at its tip into a [`Source`].
+    // frob:ticket 01M91AAH7FTKCRJCEXS4ZW20G1
     fn read_source(&self) -> Result<Source> {
         let ref_name = self.ledger_ref()?;
         let tip = self
@@ -150,11 +151,17 @@ impl Ledger {
         };
         let mut docs: BTreeMap<TicketId, String> = BTreeMap::new();
         let mut unknown = Vec::new();
-        for (rel, oid) in self.list_blobs(&format!("{tip}:{dir}"))? {
+        let mut budget = crate::ledger::BranchBudget::scan();
+        let blobs = self.list_blobs(&format!("{tip}:{dir}"))?;
+        budget.charge_files(blobs.len())?;
+        for (rel, oid) in blobs {
             let parts: Vec<&str> = rel.split('/').collect();
-            let bytes = || {
-                self.repo()
-                    .read_blob_capped(&oid, crate::ledger::MAX_BLOB_BYTES)
+            let mut bytes = || -> Result<Vec<u8>> {
+                let read = self
+                    .repo()
+                    .read_blob_capped(&oid, crate::ledger::MAX_BLOB_BYTES)?;
+                budget.charge_bytes(read.len())?;
+                Ok(read)
             };
             let tid = parts[0].parse::<TicketId>().ok();
             match (parts.as_slice(), tid) {
@@ -188,8 +195,13 @@ impl Ledger {
         for (id, raw) in &src.events {
             let mut events = Vec::with_capacity(raw.len());
             for (eid, bytes) in raw {
-                let text = String::from_utf8_lossy(bytes);
-                events.push(Event::parse(*eid, &text)?);
+                let text = std::str::from_utf8(bytes).map_err(|_| {
+                    LedgerError::malformed(
+                        format!("{}/{id}/events/{eid}.toml", self.config().dir),
+                        "not valid UTF-8",
+                    )
+                })?;
+                events.push(Event::parse(*eid, text)?);
             }
             sort_events(&mut events);
             let folded = fold(*id, &events)?.ticket;
@@ -352,6 +364,7 @@ impl Ledger {
         Ok((pages, mapping))
     }
 
+    // frob:ticket 01M91AAH7FTKCRJCEXS4ZW20G1
     /// Read every planned file back from `branch_ref` and compare bytes; any difference is an error.
     fn verify_branch(&self, branch_ref: &str, planned: &[(String, Vec<u8>)]) -> Result<()> {
         let tip = self.repo.rev_parse(branch_ref)?;
@@ -372,9 +385,10 @@ impl Ledger {
                 )));
             }
         }
+        let planned_paths: BTreeSet<&str> = planned.iter().map(|(q, _)| q.as_str()).collect();
         let extra = found
             .keys()
-            .filter(|p| !planned.iter().any(|(q, _)| q == *p))
+            .filter(|p| !planned_paths.contains(p.as_str()))
             .filter(|p| !matches!(p.as_str(), "README.md" | ".gitattributes"))
             .count();
         if extra > 0 {

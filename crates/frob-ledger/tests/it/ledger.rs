@@ -2069,6 +2069,42 @@ fn parallel_label_adds_all_survive(layout: Layout) {
 }
 both_layouts!(parallel_label_adds_all_survive);
 
+// frob:ticket 01M91A7YPHB3G2393F4XHP8550
+// frob:tests crates/frob-ledger/src/ledger.rs::Ledger.read_ticket_at
+#[test]
+fn a_hostile_copy_of_a_ticket_file_never_shadows_the_canonical_one() {
+    let (dir, ledger) = fixture(Layout::Branch, RefMode::Trunk);
+    let id = ledger
+        .new_ticket(NewTicket::new("Original", TicketType::Task))
+        .expect("new")
+        .ticket
+        .front
+        .id;
+    let card = std::fs::read_to_string(dir.path().join(card_path(&ledger, id))).expect("card");
+    let hostile = format!(
+        "{card}
+HOSTILE BODY
+"
+    )
+    .into_bytes();
+    let copy = |name: &str| (RelPath::new(name).expect("p"), Some(hostile.clone()));
+    ledger
+        .repo()
+        .commit_paths(
+            MAIN,
+            &[copy("_unfiled/aaa.md"), copy("_unfiled/zzz.md")],
+            "hostile copies",
+            &CommitOptions::default(),
+        )
+        .expect("copies");
+    let tip = ledger.tip_hex().expect("tip").expect("some");
+    let shown = ledger
+        .read_ticket_at(&tip, id)
+        .expect("read")
+        .expect("some");
+    assert!(!shown.body.contains("HOSTILE"), "{:?}", shown.body);
+}
+
 // frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
 // frob:tests crates/frob-ledger/src/doctor.rs::doctor
 #[test]

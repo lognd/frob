@@ -219,6 +219,84 @@ pub(crate) struct BranchScan {
     pub unreadable: Vec<String>,
 }
 
+/// Most blobs one ticket-branch scan walks before it refuses the branch.
+const MAX_BRANCH_FILES: usize = 200_000;
+
+/// Most ticket-file bytes one ticket-branch scan reads before it refuses the branch.
+const MAX_BRANCH_BYTES: usize = 256 * 1024 * 1024;
+
+/// Running totals of one branch scan against its caps.
+// frob:ticket 01M91A7YPHB3G2393F4XHP8550
+pub(crate) struct BranchBudget {
+    max_files: usize,
+    max_bytes: usize,
+    bytes: usize,
+}
+
+impl BranchBudget {
+    /// The caps of one whole-tree scan.
+    pub(crate) const fn scan() -> Self {
+        Self::new(MAX_BRANCH_FILES, MAX_BRANCH_BYTES)
+    }
+
+    const fn new(max_files: usize, max_bytes: usize) -> Self {
+        Self {
+            max_files,
+            max_bytes,
+            bytes: 0,
+        }
+    }
+
+    /// Refuse a branch that lists more than the file cap.
+    pub(crate) fn charge_files(&self, files: usize) -> Result<()> {
+        if files > self.max_files {
+            return Err(LedgerError::invalid(format!(
+                "E-LEDGER-BRANCH-TOO-LARGE: the ticket branch lists {files} files, over the cap of {}",
+                self.max_files
+            )));
+        }
+        Ok(())
+    }
+
+    /// Add `len` bytes read; refuse once the total passes the byte cap.
+    pub(crate) fn charge_bytes(&mut self, len: usize) -> Result<()> {
+        self.bytes = self.bytes.saturating_add(len);
+        if self.bytes > self.max_bytes {
+            return Err(LedgerError::invalid(format!(
+                "E-LEDGER-BRANCH-TOO-LARGE: the ticket files read so far pass the cap of {} bytes",
+                self.max_bytes
+            )));
+        }
+        Ok(())
+    }
+}
+
+/// Whether `path` is where a ticket with this id and title is filed: its file name (the directory
+/// name for `EPIC.md`) is the title slug, with or without the `-<handle>` suffix.
+// frob:ticket 01M91A7YPHB3G2393F4XHP8550
+fn is_canonical_path(path: &str, id: TicketId, title: &str) -> bool {
+    let short = id.random_part()[..7].to_owned();
+    let slug = layout::title_slug(title, &short);
+    let mut parts = path.rsplit('/');
+    let file = parts.next().unwrap_or_default();
+    let name = if file == layout::EPIC_FILE {
+        parts.next().unwrap_or_default()
+    } else {
+        file.strip_suffix(".md").unwrap_or(file)
+    };
+    name == slug || name == format!("{slug}-{short}")
+}
+
+/// Choose the file that stands for a ticket among `claims` (`(canonical, path)`): the canonical
+/// path first, then the smallest path, never input order. Returns it and the others, sorted.
+// frob:ticket 01M91A7YPHB3G2393F4XHP8550
+fn pick_claimant(claims: &mut [(bool, String)]) -> (String, Vec<String>) {
+    claims.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+    let mut it = claims.iter().map(|c| c.1.clone());
+    let kept = it.next().unwrap_or_default();
+    (kept, it.collect())
+}
+
 /// How many times [`Ledger::synced`] starts over because another writer moved the index.
 const MAX_SYNC_ATTEMPTS: usize = 16;
 
@@ -721,7 +799,12 @@ impl Ledger {
             return Ok(scan.clone());
         }
         let mut scan = BranchScan::default();
-        for (path, oid) in self.list_blobs(tip)? {
+        let mut budget = BranchBudget::new(MAX_BRANCH_FILES, MAX_BRANCH_BYTES);
+        let mut claims: std::collections::BTreeMap<TicketId, Vec<(bool, String)>> =
+            std::collections::BTreeMap::new();
+        let blobs = self.list_blobs(tip)?;
+        budget.charge_files(blobs.len())?;
+        for (path, oid) in blobs {
             if let Some(rest) = path.strip_prefix(&format!("{}/", layout::EVENTS_DIR)) {
                 if let Some(id) = rest.split('/').next().and_then(|s| s.parse().ok()) {
                     scan.with_events.insert(id);
@@ -732,8 +815,12 @@ impl Ledger {
                 continue;
             }
             let text = self.text_of(&path, &oid)?;
-            let Some(id) = doc::parse(&path, &text)
-                .ok()
+            budget.charge_bytes(text.len())?;
+            let parsed = doc::parse(&path, &text).ok();
+            let canonical = parsed
+                .as_ref()
+                .is_some_and(|t| is_canonical_path(&path, t.front.id, &t.front.title));
+            let Some(id) = parsed
                 .map(|t| t.front.id)
                 .or_else(|| layout::peek_ticket_id(&text))
             else {
@@ -741,10 +828,15 @@ impl Ledger {
                 scan.unreadable.push(path);
                 continue;
             };
-            if let Some(other) = scan.files.insert(id, path.clone()) {
-                tracing::warn!(ticket = %id, first = %other, second = %path, "two files claim one ticket id");
-                scan.duplicates.push((id, other, path));
+            claims.entry(id).or_default().push((canonical, path));
+        }
+        for (id, mut paths) in claims {
+            let (kept, others) = pick_claimant(&mut paths);
+            for other in others {
+                tracing::warn!(ticket = %id, kept = %kept, other = %other, "two files claim one ticket id");
+                scan.duplicates.push((id, kept.clone(), other));
             }
+            scan.files.insert(id, kept);
         }
         let scan = std::sync::Arc::new(scan);
         if cacheable && let Ok(mut guard) = self.branch_scan.lock() {
@@ -1562,6 +1654,57 @@ fn lose_races() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // frob:ticket 01M91A7YPHB3G2393F4XHP8550
+    // frob:tests crates/frob-ledger/src/ledger.rs::pick_claimant
+    #[test]
+    fn the_canonical_claimant_wins_whatever_the_order() {
+        let mut claims = vec![
+            (false, "z/b.md".to_owned()),
+            (true, "m/canon.md".to_owned()),
+            (false, "a/a.md".to_owned()),
+        ];
+        let (kept, others) = pick_claimant(&mut claims);
+        assert_eq!(kept, "m/canon.md");
+        assert_eq!(others, ["a/a.md", "z/b.md"]);
+    }
+
+    // frob:ticket 01M91A7YPHB3G2393F4XHP8550
+    // frob:tests crates/frob-ledger/src/ledger.rs::pick_claimant
+    #[test]
+    fn with_no_canonical_claimant_the_smallest_path_wins() {
+        let mut claims = vec![(false, "z.md".to_owned()), (false, "a.md".to_owned())];
+        assert_eq!(pick_claimant(&mut claims).0, "a.md");
+    }
+
+    // frob:ticket 01M91A7YPHB3G2393F4XHP8550
+    // frob:tests crates/frob-ledger/src/ledger.rs::is_canonical_path
+    #[test]
+    fn a_path_is_canonical_when_its_name_is_the_title_slug() {
+        let id = TicketId::from_ulid(ulid::Ulid::from_parts(1, 7));
+        assert!(is_canonical_path("_unfiled/my-title.md", id, "My title"));
+        assert!(!is_canonical_path("_unfiled/other.md", id, "My title"));
+    }
+
+    // frob:ticket 01M91A7YPHB3G2393F4XHP8550
+    // frob:tests crates/frob-ledger/src/ledger.rs::BranchBudget.charge_files
+    #[test]
+    fn a_branch_over_the_file_cap_is_refused_cleanly() {
+        let budget = BranchBudget::new(3, 10);
+        assert!(budget.charge_files(3).is_ok());
+        let err = budget.charge_files(4).expect_err("over the cap");
+        assert!(err.to_string().contains("E-LEDGER-BRANCH-TOO-LARGE"));
+    }
+
+    // frob:ticket 01M91A7YPHB3G2393F4XHP8550
+    // frob:tests crates/frob-ledger/src/ledger.rs::BranchBudget.charge_bytes
+    #[test]
+    fn a_branch_over_the_byte_cap_is_refused_cleanly() {
+        let mut budget = BranchBudget::new(3, 10);
+        assert!(budget.charge_bytes(6).is_ok());
+        let err = budget.charge_bytes(6).expect_err("over the cap");
+        assert!(err.to_string().contains("E-LEDGER-BRANCH-TOO-LARGE"));
+    }
 
     // frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
     // frob:tests crates/frob-ledger/src/ledger.rs::tip_backoff

@@ -318,6 +318,7 @@ pub fn probe(
     mode: ProbeMode,
 ) -> Result<ProbeReport, GitError> {
     // frob:ticket 01M8M95D6FDNEEJ47NSWFA2508
+    // frob:ticket 01M91AAH7FTKCRJCEXS4ZW20G1
     let base = short_branch(base);
     let common = repo.common_dir().to_path_buf();
     let mut state = RefreshState::load(&common);
@@ -328,13 +329,7 @@ pub fn probe(
             state,
         });
     }
-    let backing_off = state.failures > 0 && now < state.next_attempt_at;
-    let skip = match mode {
-        ProbeMode::Force => false,
-        ProbeMode::Explicit => backing_off,
-        ProbeMode::Auto => now < state.next_attempt_at,
-    };
-    if skip {
+    if probe_skipped(&state, mode, now) {
         debug!(
             ?mode,
             next = state.next_attempt_at,
@@ -352,6 +347,16 @@ pub fn probe(
             state,
         });
     };
+    // Another refresh may have probed and saved between the first read and the lock: start from
+    // what it wrote, or its oids, failures and backoff are overwritten with stale values.
+    state = RefreshState::load(&common);
+    if probe_skipped(&state, mode, now) {
+        debug!(?mode, "another refresh probed first; using its answer");
+        return Ok(ProbeReport {
+            outcome: ProbeOutcome::Cached,
+            state,
+        });
+    }
     let patterns = probe_patterns(base, ledger_branch);
     let timeout = Duration::from_millis(u64::from(cfg.probe_timeout_ms));
     let answer = repo.ls_remote(&cfg.remote, &patterns, timeout)?;
@@ -367,39 +372,35 @@ pub fn probe(
                 .filter(|r| r.name != "HEAD")
                 .map(|r| (r.name, r.oid))
                 .collect();
+            let has_base = oids.contains_key(&format!("refs/heads/{base}"));
+            let oids = bound_oids(oids);
             changed = oids != previous;
             state.last_ok_at = now;
             state.failures = 0;
             state.next_attempt_at = now + i64::from(cfg.ttl_secs);
-            if oids.contains_key(&format!("refs/heads/{base}")) {
+            if has_base {
                 state.class = ProbeClass::Ok;
                 state.detail.clear();
             } else {
                 state.class = ProbeClass::NoBase;
-                state.detail = format!(
+                state.detail = bound_detail(&format!(
                     "{} has no {base}; {} HEAD is {}",
                     cfg.remote,
                     cfg.remote,
                     head_branch.as_deref().unwrap_or("unknown")
-                );
+                ));
             }
             state.oids = oids;
         }
         RemoteProbe::TimedOut => {
             state.oids = previous;
-            fail(
-                &mut state,
-                ProbeClass::Timeout,
-                "probe timed out".to_owned(),
-                cfg,
-                now,
-            );
+            fail(&mut state, ProbeClass::Timeout, "probe timed out", cfg, now);
         }
         RemoteProbe::Failed { text, .. } => {
             state.oids = previous;
             let class = classify_failure(&text);
             let detail = text.lines().next().unwrap_or("").trim().to_owned();
-            fail(&mut state, class, detail, cfg, now);
+            fail(&mut state, class, &detail, cfg, now);
         }
     }
     state
@@ -412,6 +413,42 @@ pub fn probe(
     })
 }
 
+/// Most remote refs one state file records; a remote with more keeps its first names in order.
+const MAX_STATE_REFS: usize = 10_000;
+
+/// Longest `detail` text kept, in characters.
+const MAX_DETAIL_CHARS: usize = 512;
+
+/// Whether `mode` lets the probe use the cache at `now` instead of asking the remote.
+// frob:ticket 01M91AAH7FTKCRJCEXS4ZW20G1
+fn probe_skipped(state: &RefreshState, mode: ProbeMode, now: i64) -> bool {
+    match mode {
+        ProbeMode::Force => false,
+        ProbeMode::Explicit => state.failures > 0 && now < state.next_attempt_at,
+        ProbeMode::Auto => now < state.next_attempt_at,
+    }
+}
+
+/// `oids` cut to [`MAX_STATE_REFS`] entries, so a hostile remote cannot grow the state file past
+/// what [`RefreshState::load`] reads back.
+// frob:ticket 01M91AAH7FTKCRJCEXS4ZW20G1
+fn bound_oids(oids: BTreeMap<String, String>) -> BTreeMap<String, String> {
+    if oids.len() <= MAX_STATE_REFS {
+        return oids;
+    }
+    warn!(
+        refs = oids.len(),
+        "remote lists too many refs; recording the first {MAX_STATE_REFS}"
+    );
+    oids.into_iter().take(MAX_STATE_REFS).collect()
+}
+
+/// `detail` cut to [`MAX_DETAIL_CHARS`] characters (remote error text is attacker-controlled).
+// frob:ticket 01M91AAH7FTKCRJCEXS4ZW20G1
+fn bound_detail(detail: &str) -> String {
+    detail.chars().take(MAX_DETAIL_CHARS).collect()
+}
+
 fn io_err(context: &str, source: io::Error) -> GitError {
     GitError::Io {
         context: context.to_owned(),
@@ -419,9 +456,9 @@ fn io_err(context: &str, source: io::Error) -> GitError {
     }
 }
 
-fn fail(state: &mut RefreshState, class: ProbeClass, detail: String, cfg: &SyncTable, now: i64) {
+fn fail(state: &mut RefreshState, class: ProbeClass, detail: &str, cfg: &SyncTable, now: i64) {
     state.class = class;
-    state.detail = detail;
+    state.detail = bound_detail(detail);
     state.failures = state.failures.saturating_add(1);
     state.next_attempt_at = now
         + i64::from(backoff_secs(
@@ -557,6 +594,41 @@ mod tests {
     }
 
     /// A clone whose `origin` is a local repo with branch `main`; returns (guard, clone path).
+    // frob:ticket 01M91AAH7FTKCRJCEXS4ZW20G1
+    // frob:tests crates/frob-ledger/src/refresh.rs::bound_oids
+    #[test]
+    fn a_remote_listing_too_many_refs_is_cut_to_the_cap_in_name_order() {
+        let many: BTreeMap<String, String> = (0..MAX_STATE_REFS + 5)
+            .map(|i| (format!("refs/heads/b{i:06}"), "0".repeat(40)))
+            .collect();
+        let kept = bound_oids(many);
+        assert_eq!(kept.len(), MAX_STATE_REFS);
+        assert!(kept.contains_key("refs/heads/b000000"));
+    }
+
+    // frob:ticket 01M91AAH7FTKCRJCEXS4ZW20G1
+    // frob:tests crates/frob-ledger/src/refresh.rs::bound_detail
+    #[test]
+    fn a_long_remote_error_text_is_cut_to_the_cap() {
+        assert_eq!(
+            bound_detail(&"x".repeat(100_000)).chars().count(),
+            MAX_DETAIL_CHARS
+        );
+    }
+
+    // frob:ticket 01M91AAH7FTKCRJCEXS4ZW20G1
+    // frob:tests crates/frob-ledger/src/refresh.rs::probe_skipped
+    #[test]
+    fn a_probe_inside_the_window_is_skipped_unless_forced() {
+        let state = RefreshState {
+            next_attempt_at: 100,
+            ..RefreshState::default()
+        };
+        assert!(probe_skipped(&state, ProbeMode::Auto, 50));
+        assert!(!probe_skipped(&state, ProbeMode::Force, 50));
+        assert!(!probe_skipped(&state, ProbeMode::Explicit, 50));
+    }
+
     fn clone_with_origin() -> (tempfile::TempDir, PathBuf) {
         let t = tempfile::tempdir().expect("tmp");
         let origin = t.path().join("origin");

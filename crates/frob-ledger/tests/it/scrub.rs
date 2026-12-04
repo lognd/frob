@@ -131,6 +131,56 @@ fn fixture() -> Fixture {
     Fixture { ledger, id, old_ev }
 }
 
+/// A writer landing between the scrub's plan and its commit is not overwritten by the stale rewrite.
+// frob:ticket 01M91AAH7FTKCRJCEXS4ZW20G1
+// frob:tests crates/frob-ledger/src/scrub.rs::Ledger.scrub_traced
+#[test]
+fn a_concurrent_edit_during_a_scrub_survives_it() {
+    let f = fixture();
+    let path = format!("tickets/{}/ticket.md", f.id);
+    let landed = std::cell::Cell::new(false);
+    let mut interleave = || {
+        if landed.replace(true) {
+            return;
+        }
+        let at = tip(&f.ledger);
+        let cur = f
+            .ledger
+            .repo()
+            .read_blob_at(&at, &path)
+            .expect("read")
+            .expect("card");
+        let mut edited = cur;
+        edited.extend_from_slice(
+            b"
+CONCURRENT EDIT
+",
+        );
+        f.ledger
+            .repo()
+            .commit_paths(
+                "refs/heads/main",
+                &[(RelPath::new(path.clone()).expect("path"), Some(edited))],
+                "concurrent edit",
+                &CommitOptions::default(),
+            )
+            .expect("concurrent commit");
+    };
+    let report = f
+        .ledger
+        .scrub_traced(&tools(), &mut interleave)
+        .expect("scrub");
+    assert!(report.commit.is_some(), "{report:?}");
+    let card = f
+        .ledger
+        .repo()
+        .read_blob_at(&tip(&f.ledger), &path)
+        .expect("read")
+        .expect("card");
+    let card = String::from_utf8(card).expect("utf8");
+    assert!(card.contains("CONCURRENT EDIT"), "lost update: {card}");
+}
+
 /// One commit scrubs the files, every digest still covers its text, the fold is the same but for the text, and TICK004 is silent.
 // frob:tests crates/frob-ledger/src/scrub.rs::Ledger.scrub
 #[test]

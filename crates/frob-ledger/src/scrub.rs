@@ -22,7 +22,7 @@ use std::collections::BTreeMap;
 use gob_git::{CommitOptions, RelPath};
 
 use crate::doc;
-use crate::error::Result;
+use crate::error::{LedgerError, Result};
 use crate::event::{DigestChange, Event, EventBody, ScrubData};
 use crate::fold::fold;
 use crate::id::TicketId;
@@ -85,7 +85,47 @@ impl Ledger {
     /// # Errors
     ///
     /// Git read or commit failures, or a ticket whose scrubbed events no longer fold.
+    // frob:ticket 01M91AAH7FTKCRJCEXS4ZW20G1
     pub fn scrub(&self, tools: &ScrubTools<'_>) -> Result<ScrubReport> {
+        self.scrub_traced(tools, &mut || {})
+    }
+
+    /// [`Self::scrub`] with `after_plan()` invoked once per attempt after the rewrite is planned and
+    /// before it is committed; tests use it to land a concurrent writer deterministically.
+    ///
+    /// The commit lands only on the tip the plan was read from; when another writer moved the ref
+    /// the whole scan is redone over the new tip, so a concurrent edit is never overwritten with a
+    /// stale rewrite.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::scrub`], and a tip-race error when every attempt lost the race.
+    // frob:ticket 01M91AAH7FTKCRJCEXS4ZW20G1
+    pub fn scrub_traced(
+        &self,
+        tools: &ScrubTools<'_>,
+        after_plan: &mut dyn FnMut(),
+    ) -> Result<ScrubReport> {
+        for attempt in 0..crate::ledger::TIP_RETRIES {
+            match self.scrub_once(tools, after_plan) {
+                Err(LedgerError::Git(gob_git::GitError::TipMoved { .. })) => {
+                    tracing::debug!(attempt, "ledger tip moved during a scrub; scanning again");
+                    std::thread::sleep(crate::ledger::tip_backoff(attempt));
+                }
+                other => return other,
+            }
+        }
+        Err(crate::ledger::tip_exhausted(
+            self.ledger_write_ref().unwrap_or_default(),
+        ))
+    }
+
+    /// One scan-and-commit pass of [`Self::scrub_traced`] over the tip it reads.
+    fn scrub_once(
+        &self,
+        tools: &ScrubTools<'_>,
+        after_plan: &mut dyn FnMut(),
+    ) -> Result<ScrubReport> {
         let rules = self.redaction()?.clone().with_home_path();
         let mut report = ScrubReport::default();
         let ref_name = self.ledger_write_ref()?;
@@ -99,9 +139,13 @@ impl Ledger {
         let mut changes: Vec<(RelPath, Option<Vec<u8>>)> = Vec::new();
         let mut touched: BTreeMap<TicketId, Touched> = BTreeMap::new();
         let mut others: Vec<String> = Vec::new();
-        for (rel, oid) in self.list_blobs(&spec)? {
+        let mut budget = crate::ledger::BranchBudget::scan();
+        let blobs = self.list_blobs(&spec)?;
+        budget.charge_files(blobs.len())?;
+        for (rel, oid) in blobs {
             let path = format!("{prefix}{rel}");
             let bytes = self.blob_bytes(&oid)?;
+            budget.charge_bytes(bytes.len())?;
             let fired = rules.hits(&bytes);
             if fired.is_empty() {
                 continue;
@@ -144,9 +188,45 @@ impl Ledger {
             );
             return Ok(report);
         }
+        self.audit_touched(&hex, &touched, &mut changes, &mut report)?;
+        let message = format!(
+            "tickets(scrub): home paths and private terms removed from {} files ({} tickets, {} digests recomputed)",
+            report.files.len(),
+            report.tickets.len(),
+            report.digests
+        );
+        let opts = CommitOptions {
+            cas_retries: self.config().cas_retries,
+            author: None,
+        };
+        after_plan();
+        let out =
+            self.repo()
+                .commit_paths_expecting(&ref_name, Some(tip), &changes, &message, &opts)?;
+        tracing::info!(
+            commit = %out.oid,
+            files = report.files.len(),
+            tickets = report.tickets.len(),
+            digests = report.digests,
+            others = others.len(),
+            unresolved = report.unresolved.len(),
+            "ledger scrubbed in one commit"
+        );
+        report.commit = Some(out.oid.to_string());
+        Ok(report)
+    }
+
+    /// Settle each touched ticket and add its audit-only `scrub` event to `changes`.
+    fn audit_touched(
+        &self,
+        hex: &str,
+        touched: &BTreeMap<TicketId, Touched>,
+        changes: &mut Vec<(RelPath, Option<Vec<u8>>)>,
+        report: &mut ScrubReport,
+    ) -> Result<()> {
         let actor = self.actor()?;
-        for (id, t) in &touched {
-            self.settle_ticket(&hex, *id, t, &mut changes)?;
+        for (id, t) in touched {
+            self.settle_ticket(hex, *id, t, changes)?;
             let ev = Event::new(
                 self.now(),
                 &actor,
@@ -162,30 +242,7 @@ impl Ledger {
             ));
             report.tickets.push(*id);
         }
-        let message = format!(
-            "tickets(scrub): home paths and private terms removed from {} files ({} tickets, {} digests recomputed)",
-            report.files.len(),
-            report.tickets.len(),
-            report.digests
-        );
-        let opts = CommitOptions {
-            cas_retries: self.config().cas_retries,
-            author: None,
-        };
-        let out = self
-            .repo()
-            .commit_paths(&ref_name, &changes, &message, &opts)?;
-        tracing::info!(
-            commit = %out.oid,
-            files = report.files.len(),
-            tickets = report.tickets.len(),
-            digests = report.digests,
-            others = others.len(),
-            unresolved = report.unresolved.len(),
-            "ledger scrubbed in one commit"
-        );
-        report.commit = Some(out.oid.to_string());
-        Ok(report)
+        Ok(())
     }
 
     /// Make `ticket.md` of `id` agree with the fold of its scrubbed events, when it agreed with the unscrubbed fold.
