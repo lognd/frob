@@ -4,7 +4,8 @@ title = "grimble-serve explore looks entities up through maps and sets"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T21:48:50Z"
-updated = "2026-12-04T21:48:50Z"
+updated = "2026-12-04T21:48:59Z"
 +++
