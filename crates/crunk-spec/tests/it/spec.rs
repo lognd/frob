@@ -1380,9 +1380,10 @@ fn a_bad_root_font_size_is_refused() {
 fn configured_paths_may_not_leave_the_project() {
     let rooted = format!("{}etc/x", '/');
     let drive = format!("{}:/x", 'C');
+    let unc = format!("{0}{0}srv{0}x", '\\');
     for bad in [
         rooted.as_str(),
-        "\\\\srv\\x",
+        unc.as_str(),
         "../x",
         "a/../../x",
         drive.as_str(),
