@@ -4,7 +4,8 @@ title = "An escape note keeps scope globs holding commas or pipes"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-04T17:35:40Z"
-updated = "2026-12-04T17:35:40Z"
+updated = "2026-12-04T17:35:48Z"
 +++
