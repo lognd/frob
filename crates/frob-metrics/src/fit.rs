@@ -67,8 +67,24 @@ pub struct SizePrediction {
     pub median_per_point: f64,
 }
 
-/// The 97.5% Student-t quantile for `dof` degrees of freedom (Cornish-Fisher expansion about the normal).
+/// The 97.5% Student-t quantile for 1 to 30 degrees of freedom, from the standard table; the
+/// expansion below is badly wrong (about 5 against 12.7 at one degree) until the dof is large.
+const T975_EXACT: [f64; 30] = [
+    12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.160,
+    2.145, 2.131, 2.120, 2.110, 2.101, 2.093, 2.086, 2.080, 2.074, 2.069, 2.064, 2.060, 2.056,
+    2.052, 2.048, 2.045, 2.042,
+];
+
+/// The 97.5% Student-t quantile for `dof` degrees of freedom: the table up to 30, else the
+/// Cornish-Fisher expansion about the normal.
 fn t975(dof: f64) -> f64 {
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let exact = (dof.round() as usize)
+        .checked_sub(1)
+        .and_then(|i| T975_EXACT.get(i));
+    if let Some(&t) = exact {
+        return t;
+    }
     let z = Z975;
     let (z3, z5) = (z.powi(3), z.powi(5));
     z + (z3 + z) / (4.0 * dof) + (5.0 * z5 + 16.0 * z3 + 3.0 * z) / (96.0 * dof * dof)
@@ -216,6 +232,19 @@ mod tests {
             fit(&[(1.0, 2.0), (2.0, 0.0), (3.0, 1.0)]),
             Err(FitError::NonPositive { index: 1, .. })
         ));
+    }
+
+    // frob:tests crates/frob-metrics/src/fit.rs::fit
+    #[test]
+    fn three_samples_use_the_exact_t_quantile_for_one_degree_of_freedom() {
+        let f = fit(&[(1.0, 2.0), (2.0, 5.0), (4.0, 6.0)]).expect("fits");
+        let (lo, hi) = f.b_interval.expect("slope present");
+        let xs = [0.0_f64, 2.0_f64.ln(), 4.0_f64.ln()];
+        let xbar = xs.iter().sum::<f64>() / 3.0;
+        let sxx = xs.iter().map(|x| (x - xbar).powi(2)).sum::<f64>();
+        let ratio = (hi - lo) / 2.0 / (f.sigma / sxx.sqrt());
+        assert!((ratio - 12.706).abs() < 1e-6, "t = {ratio}");
+        assert!((t975(31.0) - 2.0395).abs() < 1e-3);
     }
 
     #[test]

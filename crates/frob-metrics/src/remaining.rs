@@ -34,10 +34,10 @@ pub struct Remaining {
 
 /// Add one open ticket to `row`.
 fn add(row: &mut RemainingRow, fact: &TicketFact) {
-    row.tickets += 1;
+    row.tickets = row.tickets.saturating_add(1);
     match fact.points {
-        Some(p) => row.points += p,
-        None => row.unestimated += 1,
+        Some(p) => row.points = row.points.saturating_add(p),
+        None => row.unestimated = row.unestimated.saturating_add(1),
     }
 }
 
@@ -117,6 +117,18 @@ mod tests {
             done_at: None,
             tokens: None,
         }
+    }
+
+    // frob:tests crates/frob-metrics/src/remaining.rs::remaining
+    #[test]
+    fn huge_point_totals_saturate_instead_of_overflowing() {
+        let facts = [
+            fact("~A", Some(u32::MAX), TicketState::Open, Some("~E1")),
+            fact("~B", Some(7), TicketState::Open, Some("~E1")),
+        ];
+        let r = remaining(&facts, &[]);
+        assert_eq!((r.total.points, r.total.tickets), (u32::MAX, 2));
+        assert_eq!(r.by_epic[0].points, u32::MAX);
     }
 
     #[test]

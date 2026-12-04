@@ -204,7 +204,7 @@ pub fn workload(facts: &[TicketFact], open: &[String], chain_len: u32) -> Worklo
     let (mut sized, mut unsized_n) = (0, 0);
     for f in mine {
         match f.points {
-            Some(p) => sized += p,
+            Some(p) => sized = u32::saturating_add(sized, p),
             None => unsized_n += 1,
         }
     }
@@ -284,7 +284,11 @@ pub fn forecast(input: &ForecastInput<'_>) -> Figure<Forecast> {
             p95: 0.0,
         });
         #[allow(clippy::cast_possible_truncation)]
-        let date = |d: f64| ymd(input.now + (d.ceil() as i64) * DAY_SECS);
+        let date = |d: f64| {
+            ymd(input
+                .now
+                .saturating_add((d.ceil() as i64).saturating_mul(DAY_SECS)))
+        };
         tracing::info!(trials = input.trials, p50 = p.p50, p85 = p.p85, p95 = p.p95, risk = ?risk, "forecast computed");
         Forecast {
             trials: input.trials,
