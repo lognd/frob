@@ -8,6 +8,8 @@ use crunk_ingest::scene::{
     LayoutSolve, NodeKind, Scene, SceneNode, SolvedNode, parse_scene, solve_scene,
 };
 use crunk_spec::DesignSpec;
+use std::collections::HashMap;
+use std::sync::OnceLock;
 
 use crate::sheets::site_path;
 
@@ -28,23 +30,34 @@ pub struct SceneFile {
     pub scene: Scene,
     /// The solved absolute rectangles, preorder.
     pub solve: LayoutSolve,
+    /// Whether each node id is flagged interactive (first node of an id wins), built on first use.
+    interactive: OnceLock<HashMap<String, bool>>,
 }
 
 impl SceneFile {
+    /// A scene file from its parts.
+    pub fn new(path: String, text: String, scene: Scene, solve: LayoutSolve) -> Self {
+        Self {
+            path,
+            text,
+            scene,
+            solve,
+            interactive: OnceLock::new(),
+        }
+    }
+
     /// The solved node with `id`, if the scene has one.
     pub fn solved(&self, id: &str) -> Option<&SolvedNode> {
         self.solve.nodes.iter().find(|n| n.id == id)
     }
 
-    /// Whether the scene node `id` is flagged interactive.
+    /// Whether the scene node `id` is flagged interactive (the first node of that id decides).
     pub fn is_interactive(&self, id: &str) -> bool {
-        fn find<'a>(node: &'a SceneNode, id: &str) -> Option<&'a SceneNode> {
-            if node.id == id {
-                return Some(node);
-            }
-            node.children.iter().find_map(|c| find(c, id))
-        }
-        find(&self.scene.root, id).is_some_and(|n| n.interactive)
+        self.interactive
+            .get_or_init(|| interactive_by_id(&self.scene.root))
+            .get(id)
+            .copied()
+            .unwrap_or(false)
     }
 
     /// Whether the solved node `n` is a text run or an interactive target (what the safe area
@@ -58,6 +71,17 @@ impl SceneFile {
     pub fn offset_of(&self, id: &str) -> usize {
         self.text.find(&format!("\"{id}\"")).unwrap_or(0)
     }
+}
+
+/// Whether each node id under `root` is flagged interactive, in preorder with the first node of an id winning.
+fn interactive_by_id(root: &SceneNode) -> HashMap<String, bool> {
+    let mut by_id = HashMap::new();
+    let mut stack = vec![root];
+    while let Some(node) = stack.pop() {
+        by_id.entry(node.id.clone()).or_insert(node.interactive);
+        stack.extend(node.children.iter().rev());
+    }
+    by_id
 }
 
 /// Every authored scene file of a project that parsed and solved, sorted by path.
@@ -100,12 +124,7 @@ impl SceneFacts {
                     .inspect_err(|err| tracing::warn!(path = %rel, %err, "scene does not solve; skipped"))
                     .ok()?;
                 tracing::debug!(path = %rel, nodes = solve.nodes.len(), "scene solved");
-                Some(SceneFile {
-                    path: rel,
-                    text,
-                    scene,
-                    solve,
-                })
+                Some(SceneFile::new(rel, text, scene, solve))
             })
             .collect();
         Self { files }
@@ -140,18 +159,19 @@ mod tests {
     fn file(text: &str) -> SceneFile {
         let scene = parse_scene(text).expect("parses");
         let solve = solve_scene(&scene).expect("solves");
-        SceneFile {
-            path: "design/scenes/a.scene.json".into(),
-            text: text.into(),
+        SceneFile::new(
+            "design/scenes/a.scene.json".into(),
+            text.into(),
             scene,
             solve,
-        }
+        )
     }
 
     const TEXT: &str = r#"{"viewport":{"width":100,"height":100},"root":{"id":"r","kind":"box",
         "style":{"width":100,"height":100},
         "children":[{"id":"btn","kind":"box","interactive":true,"style":{"width":10,"height":10}}]}}"#;
 
+    // frob:tests crates/crunk-rules/src/scene_files.rs::SceneFile.new
     // frob:tests crates/crunk-rules/src/scene_files.rs::SceneFile.is_interactive
     // frob:tests crates/crunk-rules/src/scene_files.rs::SceneFile.solved
     // frob:tests crates/crunk-rules/src/scene_files.rs::SceneFile.offset_of
@@ -174,5 +194,20 @@ mod tests {
         let b = SceneFacts { files: vec![] };
         assert_ne!(a.fingerprint(), b.fingerprint());
         assert_eq!(a.fingerprint(), a.fingerprint());
+    }
+
+    // frob:tests crates/crunk-rules/src/scene_files.rs::SceneFile.is_interactive
+    #[test]
+    fn the_first_node_of_a_duplicated_id_decides_interactivity() {
+        let text = concat!(
+            r#"{"viewport":{"width":100,"height":100},"root":{"id":"r","kind":"box","#,
+            r#""style":{"width":100,"height":100},"children":["#,
+            r#"{"id":"a","kind":"box","style":{"width":10,"height":10},"children":["#,
+            r#"{"id":"dup","kind":"box","interactive":true,"style":{"width":5,"height":5}}]},"#,
+            r#"{"id":"dup","kind":"box","style":{"width":10,"height":10}}]}}"#
+        );
+        let f = file(text);
+        assert!(f.is_interactive("dup"));
+        assert!(!f.is_interactive("a"));
     }
 }

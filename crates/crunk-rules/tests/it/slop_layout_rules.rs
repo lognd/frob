@@ -86,6 +86,39 @@ fn uniform_density_fires_on_even_density_only() {
     assert_fires_then_clean(include_str!("../../src/rules/slop029.md"), uniform_density);
 }
 
+/// Three nested divs, each with a background and a rounded corner and `edge` as its only edge declaration.
+fn nested_cards(edge: &str) -> String {
+    let style = format!("background:#fff;border-radius:4px;{edge}");
+    format!(
+        "<div style=\"{style}\"><div style=\"{style}\"><div style=\"{style}\"></div></div></div>\n"
+    )
+}
+
+/// How many nesting tells `edge` produces on three nested rounded, filled divs.
+fn nesting_tells_for(edge: &str) -> usize {
+    let host = support::project(FILE, &nested_cards(edge), None);
+    let facts = host.scene_docs.as_ref().expect("scene facts");
+    card_nesting(&SceneView::new(&facts.files[0])).len()
+}
+
+// frob:tests crates/crunk-rules/src/slop_layout.rs::card_nesting
+#[test]
+fn a_drawn_border_makes_the_nested_divs_cards() {
+    assert_eq!(nesting_tells_for("border:1px solid #ccc"), 1);
+}
+
+// frob:tests crates/crunk-rules/src/slop_layout.rs::card_nesting
+#[test]
+fn a_zero_width_border_shorthand_is_not_a_card_edge() {
+    assert_eq!(nesting_tells_for("border:0 solid #ccc"), 0);
+}
+
+// frob:tests crates/crunk-rules/src/slop_layout.rs::card_nesting
+#[test]
+fn a_table_border_property_is_not_a_card_edge() {
+    assert_eq!(nesting_tells_for("border-collapse:collapse"), 0);
+}
+
 // frob:ticket 01M7AV3827P32YDAGDXDVS8CWV
 const TOKEN_SCENE: &str = "<div data-id=\"outer\" style=\"width:10px;height:50px\"><div data-id=\"inner\" style=\"width:var(--space-16);height:10px\"></div></div>\n";
 // frob:ticket 01M7AV3827P32YDAGDXDVS8CWV

@@ -106,7 +106,10 @@ impl Exec {
         let key = Digest::of(HELPER_SOURCE.as_bytes()).to_string();
         let path = self.work_dir.join(format!("helper-{}.mjs", &key[..16]));
         // Compared by content, so a truncated or replaced file under the hash name is rewritten, never run.
-        if std::fs::read(&path).is_ok_and(|found| found == HELPER_SOURCE.as_bytes()) {
+        // The read is capped one byte past the helper's length, so a huge or non-regular file there is never slurped.
+        let cap = u64::try_from(HELPER_SOURCE.len()).map_or(u64::MAX, |n| n.saturating_add(1));
+        let found = gob_fs::read_regular_capped_bytes(&path, cap);
+        if found.is_ok_and(|bytes| bytes.as_deref() == Some(HELPER_SOURCE.as_bytes())) {
             return Ok(path);
         }
         self.write_file(&path, HELPER_SOURCE.as_bytes())?;
@@ -174,5 +177,29 @@ mod tests {
         std::fs::write(&path, "tampered").unwrap();
         assert_eq!(exec.materialize_helper().unwrap(), path);
         assert_eq!(std::fs::read_to_string(&path).unwrap(), HELPER_SOURCE);
+    }
+
+    // frob:tests crates/crunk-tailwind/src/runtime/exec.rs::Exec.materialize_helper
+    #[test]
+    fn an_oversized_helper_under_the_hash_name_is_rewritten() {
+        let dir = tempfile::tempdir().unwrap();
+        let exec = exec_in(dir.path());
+        let path = exec.materialize_helper().unwrap();
+        let mut padded = HELPER_SOURCE.to_owned();
+        padded.push_str(&"x".repeat(4096));
+        std::fs::write(&path, padded).unwrap();
+        assert_eq!(exec.materialize_helper().unwrap(), path);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), HELPER_SOURCE);
+    }
+
+    // frob:tests crates/crunk-tailwind/src/runtime/exec.rs::Exec.materialize_helper
+    #[test]
+    fn a_directory_under_the_hash_name_is_not_read_as_the_helper() {
+        let dir = tempfile::tempdir().unwrap();
+        let exec = exec_in(dir.path());
+        let path = exec.materialize_helper().unwrap();
+        std::fs::remove_file(&path).unwrap();
+        std::fs::create_dir(&path).unwrap();
+        assert!(exec.materialize_helper().is_err());
     }
 }

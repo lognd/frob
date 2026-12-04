@@ -177,7 +177,11 @@ impl SceneDocFile {
     /// A label for the element that holds byte `offset`: its `data-id`, else its tag, else the
     /// scene itself (the nearest start tag at or before the offset).
     pub fn element_label(&self, offset: usize) -> String {
-        let holder = self.doc.elements.iter().rfind(|e| e.offset <= offset);
+        // Start tags are in document order, so the holder is the last one at or before `offset`.
+        let after = self.doc.elements.partition_point(|e| e.offset <= offset);
+        let holder = after
+            .checked_sub(1)
+            .and_then(|at| self.doc.elements.get(at));
         match holder {
             Some(e) => match &e.data_id {
                 Some(id) => format!("data-id '{id}'"),
@@ -328,10 +332,10 @@ pub fn focus_findings<H: crate::CrunkHost + ?Sized, R: gob_rules::RuleDecl>(
 /// default selection to land on (the cross-scene half of GX004).
 #[must_use]
 pub fn blind_arrival_scenes(atlas: &crunk_layout::FocusAtlas) -> Vec<usize> {
+    let entered: std::collections::BTreeSet<usize> =
+        atlas.links.iter().map(|&(_, to)| to).collect();
     (0..atlas.scenes.len())
-        .filter(|&i| {
-            atlas.scenes[i].graph.nodes.is_empty() && atlas.links.iter().any(|&(_, to)| to == i)
-        })
+        .filter(|i| atlas.scenes[*i].graph.nodes.is_empty() && entered.contains(i))
         .collect()
 }
 

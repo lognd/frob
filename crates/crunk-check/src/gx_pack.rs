@@ -654,12 +654,12 @@ mod tests {
     fn hud_file() -> SceneFile {
         let scene = parse_scene(HUD).expect("scene parses");
         let solve = solve_scene(&scene).expect("scene solves");
-        SceneFile {
-            path: "design/scenes/hud.scene.json".to_owned(),
-            text: HUD.to_owned(),
+        SceneFile::new(
+            "design/scenes/hud.scene.json".to_owned(),
+            HUD.to_owned(),
             scene,
             solve,
-        }
+        )
     }
 
     fn tv() -> GameProfile {

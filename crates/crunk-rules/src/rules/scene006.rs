@@ -38,6 +38,8 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Scene006 {
         };
         for file in &facts.files {
             let elements = &file.doc.elements;
+            let parents: std::collections::BTreeSet<usize> =
+                elements.iter().filter_map(|e| e.parent).collect();
             for (index, el) in elements.iter().enumerate() {
                 let Some((_, key)) = el.attributes.iter().find(|(name, _)| name == COPY_ATTR)
                 else {
@@ -46,7 +48,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Scene006 {
                 if VOID_TAGS.contains(&el.tag.to_ascii_lowercase().as_str()) {
                     continue;
                 }
-                let has_child = elements.iter().any(|e| e.parent == Some(index));
+                let has_child = parents.contains(&index);
                 if !el.text.is_empty() || has_child {
                     continue;
                 }

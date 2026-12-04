@@ -137,6 +137,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Craft004 {
             return;
         };
         let mut used: Vec<(&Stylesheet, usize, String)> = Vec::new();
+        let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
         for sheet in judged_sheets(styles) {
             for decl in sheet
                 .declarations
@@ -144,7 +145,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Craft004 {
                 .filter(|d| d.prop == "font-family" || d.prop.starts_with("--font"))
             {
                 if let Some(family) = custom_families(&decl.value).into_iter().next()
-                    && !used.iter().any(|(_, _, seen)| *seen == family)
+                    && seen.insert(family.clone())
                 {
                     used.push((sheet, decl.span.0, family));
                 }
@@ -167,8 +168,10 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Craft004 {
             );
             return;
         }
+        let named: std::collections::HashSet<&str> =
+            faces.iter().filter_map(|f| f.family.as_deref()).collect();
         for (sheet, offset, family) in &used {
-            if !faces.iter().any(|f| f.family.as_deref() == Some(family)) {
+            if !named.contains(family.as_str()) {
                 tracing::debug!(family, "CRAFT004: family has no @font-face of its own");
                 out.fire_in(
                     &site_path(spec, &sheet.path),

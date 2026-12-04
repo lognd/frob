@@ -77,8 +77,9 @@ pub fn check_gx_files(set: &GameSet, ctx: &GxFileContext) -> Vec<GxFileFinding> 
         })
         .collect();
     if let Some(ftue) = &set.ftue {
+        let covered: BTreeSet<&str> = ftue.entries.iter().map(|e| e.mechanic.as_str()).collect();
         for m in &ctx.mechanics {
-            if !ftue.entries.iter().any(|e| e.mechanic == *m) {
+            if !covered.contains(m.as_str()) {
                 out.push(finding(
                     GxFileIssue::NoFtue,
                     gf::FTUE_FILE,

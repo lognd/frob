@@ -76,6 +76,15 @@ fn is_zero(value: &str) -> bool {
             .is_ok_and(|n| n == 0.0)
 }
 
+/// Whether the property `name` draws a border edge: a `border` property other than the corner
+/// radius and the table-layout ones, which draw nothing.
+fn is_border_edge(name: &str) -> bool {
+    name.starts_with("border")
+        && !["border-radius", "border-collapse", "border-spacing"]
+            .iter()
+            .any(|skip| name.starts_with(skip))
+}
+
 impl<'a> SceneView<'a> {
     /// Index `file`, solving it (cached on the file) for the geometry-backed tells.
     pub fn new(file: &'a SceneDocFile) -> Self {
@@ -164,9 +173,9 @@ impl<'a> SceneView<'a> {
         let has = |p: &str| self.style(i, p).is_some_and(|v| !is_zero(v));
         let ground = has("background") || has("background-color");
         let edge = has("box-shadow")
-            || self.styles[i].iter().any(|(k, v)| {
-                k.starts_with("border") && !k.starts_with("border-radius") && !is_zero(v)
-            });
+            || self.styles[i]
+                .iter()
+                .any(|(k, v)| is_border_edge(k) && !v.split_whitespace().any(is_zero));
         ground && edge && has("border-radius")
     }
 
@@ -328,15 +337,7 @@ pub fn identical_cards(view: &SceneView<'_>) -> Vec<Tell> {
                 roles.starts_with("ihp")
             })
             .collect();
-        let mut by_shape: Vec<(String, Vec<usize>)> = Vec::new();
-        for c in group {
-            let shape = view.signature(c);
-            match by_shape.iter_mut().find(|(s, _)| *s == shape) {
-                Some((_, members)) => members.push(c),
-                None => by_shape.push((shape, vec![c])),
-            }
-        }
-        for (_, group) in by_shape {
+        for group in group_by_shape(view, group) {
             if group.len() >= TRIO && view.same_size(&group) {
                 tracing::debug!(count = group.len(), "SLOP020: identical icon cards");
                 tells.push(Tell {
@@ -351,6 +352,20 @@ pub fn identical_cards(view: &SceneView<'_>) -> Vec<Tell> {
         }
     }
     tells
+}
+
+/// `group` split by subtree structure, each part in sibling order, parts in order of first appearance.
+fn group_by_shape(view: &SceneView<'_>, group: Vec<usize>) -> Vec<Vec<usize>> {
+    let mut slot_of: HashMap<String, usize> = HashMap::new();
+    let mut parts: Vec<Vec<usize>> = Vec::new();
+    for c in group {
+        let slot = *slot_of.entry(view.signature(c)).or_insert_with(|| {
+            parts.push(Vec::new());
+            parts.len() - 1
+        });
+        parts[slot].push(c);
+    }
+    parts
 }
 
 /// SLOP021: a card nested three deep in cards, or a section whose children are mostly cards.
