@@ -1,0 +1,8 @@
+kind = "create"
+title = "A hostile ticket with many link, alias, evidence or duplicate events folds and merges in near-linear time"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-04T18:37:12Z"
+actor = "lognd"
+rev = 1
