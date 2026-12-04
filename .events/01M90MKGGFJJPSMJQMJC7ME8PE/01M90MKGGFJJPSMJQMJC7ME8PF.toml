@@ -1,0 +1,8 @@
+kind = "create"
+title = "frob-worktree: huge --wait, commit date or gc time limit no longer panics, and a future gc stamp no longer suppresses gc"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-04T13:41:22Z"
+actor = "lognd"
+rev = 1
