@@ -4,7 +4,8 @@ title = "Capability scan bounds include!, alias and re-export fan-out; DK004 hos
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T01:53:53Z"
-updated = "2026-12-04T01:53:53Z"
+updated = "2026-12-04T01:54:00Z"
 +++
