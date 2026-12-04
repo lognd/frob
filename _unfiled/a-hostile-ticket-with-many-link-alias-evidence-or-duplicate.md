@@ -4,7 +4,8 @@ title = "A hostile ticket with many link, alias, evidence or duplicate events fo
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T18:37:12Z"
-updated = "2026-12-04T18:37:12Z"
+updated = "2026-12-04T18:41:13Z"
 +++
