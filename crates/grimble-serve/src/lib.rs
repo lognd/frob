@@ -87,6 +87,21 @@ fn explore(run: &GrimbleRun, id: &str) -> Result<Value, String> {
     }))
 }
 
+/// The `id` argument `explore` needs (`None` for the other tools), checked before any model run.
+fn explore_id<'a>(
+    name: &str,
+    arguments: &'a Map<String, Value>,
+) -> Result<Option<&'a str>, String> {
+    if name != "explore" {
+        return Ok(None);
+    }
+    arguments
+        .get("id")
+        .and_then(Value::as_str)
+        .map(Some)
+        .ok_or_else(|| "`explore` needs a string `id`".to_owned())
+}
+
 impl Tools for GrimbleTools {
     fn list(&self) -> Vec<ToolSpec> {
         vec![
@@ -117,25 +132,22 @@ impl Tools for GrimbleTools {
     }
 
     fn call(&self, name: &str, arguments: &Map<String, Value>) -> Result<Value, String> {
+        if !matches!(name, "check" | "graph" | "explore") {
+            return Err(format!("unknown tool `{name}`"));
+        }
         let allowed = if name == "explore" { "id" } else { "" };
         if let Some(key) = arguments.keys().find(|k| k.as_str() != allowed) {
             return Err(format!("unknown argument `{key}` for `{name}`"));
         }
+        let id = explore_id(name, arguments)?;
         let run = self.run()?;
-        match name {
-            "check" => Ok(sibling_document(&run)),
-            "graph" => Ok(json!({
+        match id {
+            Some(id) => explore(&run, id),
+            None if name == "check" => Ok(sibling_document(&run)),
+            None => Ok(json!({
                 "nodes": run.view.entities_json(),
                 "edges": run.bindings,
             })),
-            "explore" => {
-                let id = arguments
-                    .get("id")
-                    .and_then(Value::as_str)
-                    .ok_or_else(|| "`explore` needs a string `id`".to_owned())?;
-                explore(&run, id)
-            }
-            other => Err(format!("unknown tool `{other}`")),
         }
     }
 }

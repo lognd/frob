@@ -33,6 +33,7 @@ fn dates_parse_to_day_counts() {
     assert_eq!(parse_date("2000-03-01"), Some(11_017));
     assert_eq!(parse_date("2026-13-01"), None);
     assert_eq!(parse_date("nope"), None);
+    assert_eq!(parse_date("9223372036854775807-01-01"), None);
 }
 
 /// A registry package named `name` at `version`.

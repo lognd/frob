@@ -283,41 +283,52 @@ fn find_assign_eq(line: &str) -> Option<usize> {
 
 /// Blank every `decl(...)` call of a declassify symbol (balanced parentheses) out of `expr`.
 fn strip_declassified(expr: &str, declassify: &BTreeSet<String>) -> String {
-    let mut text = expr.to_owned();
-    for name in declassify {
-        let needle = format!("{name}(");
-        let mut from = 0usize;
-        while let Some(rel) = text[from..].find(&needle) {
-            let at = from + rel;
-            let boundary = text[..at]
-                .chars()
-                .next_back()
-                .is_none_or(|c| !(c.is_alphanumeric() || c == '_'));
-            if !boundary {
-                from = at + needle.len();
-                continue;
-            }
-            let open = at + needle.len() - 1;
-            let mut depth = 0i32;
-            let mut end = text.len();
-            for (i, c) in text[open..].char_indices() {
-                match c {
-                    '(' => depth += 1,
-                    ')' => {
-                        depth -= 1;
-                        if depth == 0 {
-                            end = open + i + 1;
-                            break;
-                        }
-                    }
-                    _ => {}
+    declassify
+        .iter()
+        .fold(expr.to_owned(), |text, name| blank_calls(&text, name))
+}
+
+/// `text` with each call of `name` replaced by spaces of the same byte length, in one pass.
+fn blank_calls(text: &str, name: &str) -> String {
+    let needle = format!("{name}(");
+    let mut out = String::with_capacity(text.len());
+    let mut from = 0usize;
+    while let Some(rel) = text[from..].find(&needle) {
+        let at = from + rel;
+        let boundary = text[..at]
+            .chars()
+            .next_back()
+            .is_none_or(|c| !(c.is_alphanumeric() || c == '_'));
+        if !boundary {
+            out.push_str(&text[from..at + needle.len()]);
+            from = at + needle.len();
+            continue;
+        }
+        let end = call_end(text, at + needle.len() - 1);
+        out.push_str(&text[from..at]);
+        out.push_str(&" ".repeat(end - at));
+        from = end;
+    }
+    out.push_str(&text[from..]);
+    out
+}
+
+/// The byte index just past the parenthesis closing the one at `open` (the text's end if unclosed).
+fn call_end(text: &str, open: usize) -> usize {
+    let mut depth = 0i32;
+    for (i, c) in text[open..].char_indices() {
+        match c {
+            '(' => depth += 1,
+            ')' => {
+                depth -= 1;
+                if depth == 0 {
+                    return open + i + 1;
                 }
             }
-            text.replace_range(at..end, &" ".repeat(end - at));
-            from = at;
+            _ => {}
         }
     }
-    text
+    text.len()
 }
 
 /// The secret environment variable `expr` reads inline, or the origin of a tainted name it uses.
@@ -462,5 +473,25 @@ mod tests {
     fn taint_is_scoped_and_reassignable() {
         let src = "def a():\n    t = os.environ[\"X_SECRET\"]\n    t = \"x\"\n    print(t)\ndef b():\n    print(t)\n";
         assert!(scan_source(src, true, &decl()).is_empty());
+    }
+
+    // frob:tests crates/grimble-bind/src/caps/taint.rs::strip_declassified
+    /// Every declassify call is blanked, keeping the byte length and the text around it.
+    #[test]
+    fn strip_declassified_blanks_each_call_in_place() {
+        let names: BTreeSet<String> = ["redact".to_owned()].into();
+        let out = strip_declassified("a redact(x) b xredact(y) redact(z(1)) c", &names);
+        let want = format!("a {} b xredact(y) {} c", " ".repeat(9), " ".repeat(12));
+        assert_eq!(out, want);
+    }
+
+    // frob:tests crates/grimble-bind/src/caps/taint.rs::strip_declassified
+    /// Thousands of calls on one line are all blanked.
+    #[test]
+    fn strip_declassified_handles_many_calls() {
+        let names: BTreeSet<String> = ["redact".to_owned()].into();
+        let line = "redact(a);".repeat(20_000);
+        let out = strip_declassified(&line, &names);
+        assert_eq!(out, "         ;".repeat(20_000));
     }
 }

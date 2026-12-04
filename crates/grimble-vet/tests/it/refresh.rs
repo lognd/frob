@@ -58,6 +58,34 @@ fn refresh_ignores_non_advisory_files() {
 }
 
 #[test]
+fn refresh_refuses_a_date_that_would_break_the_stamp() {
+    // frob:tests crates/grimble-vet/src/advisory.rs::refresh
+    let src = tempfile::tempdir().unwrap();
+    let dst = tempfile::tempdir().unwrap();
+    put(
+        src.path(),
+        "crates/a/RUSTSEC-2099-0001.toml",
+        &adv("RUSTSEC-2099-0001", "a"),
+    );
+    let forged = "2026-11-06\"\nas_of = \"1999-01-01";
+    let outcome = (
+        refresh(src.path(), dst.path(), forged).is_err(),
+        stamp_as_of(dst.path()),
+        dst.path().join("crates").exists(),
+    );
+    assert_eq!(outcome, (true, None, false));
+}
+
+#[test]
+fn refresh_leaves_no_temp_stamp_behind() {
+    // frob:tests crates/grimble-vet/src/advisory.rs::refresh
+    let src = tempfile::tempdir().unwrap();
+    let dst = tempfile::tempdir().unwrap();
+    refresh(src.path(), dst.path(), "2026-11-06").unwrap();
+    assert!(!dst.path().join("SNAPSHOT.toml.tmp").exists());
+}
+
+#[test]
 fn refresh_with_a_bad_advisory_leaves_dest_untouched() {
     // frob:tests crates/grimble-vet/src/advisory.rs::refresh
     let src = tempfile::tempdir().unwrap();

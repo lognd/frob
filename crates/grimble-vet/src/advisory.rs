@@ -244,6 +244,34 @@ fn copy_all(files: &[(PathBuf, PathBuf)], dest: &Path) -> Result<(), VetError> {
     })
 }
 
+/// Refuse an `as_of` that is not a plain `YYYY-MM-DD` date, so it cannot break out of the stamp's
+/// quoted TOML string.
+fn check_stamp_date(as_of: &str) -> Result<(), VetError> {
+    let shaped = as_of.len() == 10
+        && as_of.bytes().enumerate().all(|(i, b)| match i {
+            4 | 7 => b == b'-',
+            _ => b.is_ascii_digit(),
+        });
+    if shaped {
+        Ok(())
+    } else {
+        Err(VetError::Parse {
+            what: "as_of".to_owned(),
+            message: "the snapshot date must be YYYY-MM-DD".to_owned(),
+        })
+    }
+}
+
+/// Write the stamp into `dest` through a temp file and a rename, so a crash never leaves a torn
+/// stamp.
+fn write_stamp(dest: &Path, as_of: &str, count: usize) -> Result<(), VetError> {
+    let stamp = dest.join(STAMP_FILE);
+    let tmp = dest.join(format!("{STAMP_FILE}.tmp"));
+    let body = format!("as_of = \"{as_of}\"\ncount = {count}\n");
+    std::fs::write(&tmp, body).map_err(|e| io(&tmp, &e))?;
+    std::fs::rename(&tmp, &stamp).map_err(|e| io(&stamp, &e))
+}
+
 /// Refresh the snapshot at `dest` from an advisory-db checkout at `source`, then stamp it `as_of`.
 ///
 /// Every advisory in `source` is parsed first (a bad one aborts before `dest` is touched), then
@@ -252,8 +280,9 @@ fn copy_all(files: &[(PathBuf, PathBuf)], dest: &Path) -> Result<(), VetError> {
 ///
 /// # Errors
 /// [`VetError::Io`] when a directory or file cannot be read or written; [`VetError::Parse`] when a
-/// source advisory is invalid.
+/// source advisory is invalid or `as_of` is not a `YYYY-MM-DD` date.
 pub fn refresh(source: &Path, dest: &Path, as_of: &str) -> Result<RefreshReport, VetError> {
+    check_stamp_date(as_of)?;
     let mut files = Vec::new();
     collect_files(source, Path::new(""), 0, &mut files)?;
     for (_, path) in &files {
@@ -263,11 +292,9 @@ pub fn refresh(source: &Path, dest: &Path, as_of: &str) -> Result<RefreshReport,
     collect_existing(dest, &mut old)?;
     let stale = stale_files(&files, &old);
     let removed = stale.len();
-    remove_all(&stale)?;
     copy_all(&files, dest)?;
-    let stamp = dest.join(STAMP_FILE);
-    let body = format!("as_of = \"{as_of}\"\ncount = {}\n", files.len());
-    std::fs::write(&stamp, body).map_err(|e| io(&stamp, &e))?;
+    remove_all(&stale)?;
+    write_stamp(dest, as_of, files.len())?;
     tracing::info!(copied = files.len(), removed, as_of, dest = %Shown::of(dest), "advisory snapshot refreshed");
     Ok(RefreshReport {
         copied: files.len(),

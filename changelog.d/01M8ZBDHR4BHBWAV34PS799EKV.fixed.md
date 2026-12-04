@@ -1,0 +1,1 @@
+The advisory snapshot refresh now rejects a date that is not YYYY-MM-DD, copies before it prunes and writes its stamp atomically, taint stripping of declassify calls is linear on long lines, and an unknown MCP tool is refused before the model check runs.

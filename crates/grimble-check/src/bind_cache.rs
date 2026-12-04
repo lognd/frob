@@ -184,7 +184,7 @@ impl BindSummary {
                     Some(code) => Some(Reason::from_code(code)?),
                     None => None,
                 },
-                required: f["required"].as_bool().unwrap_or(false),
+                required: f["required"].as_bool()?,
                 anchor: f["anchor"].as_str()?.to_owned(),
             });
         }

@@ -505,3 +505,28 @@ fn an_unweakened_run_has_no_header_and_no_array() {
         assert!(sibling_document(&r).get("weakened_by_config").is_none());
     }
 }
+
+// frob:tests crates/grimble-check/src/bind_cache.rs::BindSummary.decode
+#[test]
+fn a_finding_without_its_required_flag_is_not_decoded() {
+    use grimble_bind::BindFinding;
+    use grimble_check::bind_cache::BindSummary;
+    let mut s = BindSummary::default();
+    s.findings.push(BindFinding {
+        rule: "SYS001",
+        severity: gob_rules::Severity::Error,
+        file: None,
+        range: None,
+        message: "m".to_owned(),
+        reason: None,
+        required: true,
+        anchor: "a".to_owned(),
+    });
+    let mut doc: serde_json::Value = serde_json::from_slice(&s.encode()).unwrap();
+    doc["findings"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("required");
+    let bytes = serde_json::to_vec(&doc).unwrap();
+    assert_eq!(BindSummary::decode(&bytes), None);
+}

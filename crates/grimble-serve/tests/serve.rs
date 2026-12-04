@@ -186,3 +186,19 @@ fn explore_of_an_unknown_node_is_a_tool_error() {
     let reply = call_on_model("explore", &json!({ "id": "goal/nope" }));
     assert_eq!(reply["result"]["isError"], true, "{reply}");
 }
+
+// frob:tests crates/grimble-serve/src/lib.rs::GrimbleTools.call
+#[test]
+fn an_unknown_tool_is_refused_before_any_model_check() {
+    let tools = grimble_serve::GrimbleTools::new(std::path::Path::new("no/such/root"));
+    let err = gob_serve::Tools::call(&tools, "nope", &serde_json::Map::new()).unwrap_err();
+    assert_eq!(err, "unknown tool `nope`");
+}
+
+// frob:tests crates/grimble-serve/src/lib.rs::GrimbleTools.call
+#[test]
+fn explore_without_an_id_is_refused_before_any_model_check() {
+    let tools = grimble_serve::GrimbleTools::new(std::path::Path::new("no/such/root"));
+    let err = gob_serve::Tools::call(&tools, "explore", &serde_json::Map::new()).unwrap_err();
+    assert_eq!(err, "`explore` needs a string `id`");
+}
