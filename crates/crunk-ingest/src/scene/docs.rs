@@ -157,7 +157,9 @@ pub fn load_scene_docs(root: &Path, scenes_dir: &str) -> SceneDocLoad {
             Err(err) => {
                 let kind = match err {
                     SceneError::NotUtf8 { .. } => SceneDocProblemKind::NotUtf8,
-                    SceneError::Fold(_) | SceneError::Unparsed { .. } => SceneDocProblemKind::Unparsable,
+                    SceneError::Fold(_) | SceneError::Unparsed { .. } => {
+                        SceneDocProblemKind::Unparsable
+                    }
                 };
                 load.problems.push(problem(&path, kind, err.to_string()));
                 continue;

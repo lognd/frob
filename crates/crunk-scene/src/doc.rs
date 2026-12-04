@@ -171,6 +171,17 @@ pub fn parse_scene_bytes(bytes: &[u8]) -> Result<SceneDoc, SceneError> {
     }
 }
 
+/// Refuse a file the reader produced no tree for, so it is not mistaken for an empty scene.
+fn refuse_failed_parse(status: &ParseStatus) -> Result<(), SceneError> {
+    if let ParseStatus::Failed { reason } = status {
+        tracing::warn!(%reason, "scene could not be parsed");
+        return Err(SceneError::Unparsed {
+            reason: reason.clone(),
+        });
+    }
+    Ok(())
+}
+
 /// Parse a scene's text. Malformed markup or CSS never fails: the adapter keeps the partial parse.
 ///
 /// # Errors
@@ -190,12 +201,7 @@ pub fn parse_scene_html(text: &str) -> Result<SceneDoc, SceneError> {
         language: LanguageHint::from_path("scene.html"),
     };
     let folded = fold_file(&entry, text).map_err(|e| SceneError::Fold(e.to_string()))?;
-    if let ParseStatus::Failed { reason } = &folded.file.parse_status {
-        tracing::warn!(%reason, "scene could not be parsed");
-        return Err(SceneError::Unparsed {
-            reason: reason.clone(),
-        });
-    }
+    refuse_failed_parse(&folded.file.parse_status)?;
     let model = Model::new(folded.term, folded.scopes);
     let lines = LineIndex::of(text);
 
