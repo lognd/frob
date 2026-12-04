@@ -4,7 +4,8 @@ title = "gob-diagnostics: pack explain cannot forge its closing fence; seen coun
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T11:29:16Z"
-updated = "2026-12-04T11:29:16Z"
+updated = "2026-12-04T11:29:24Z"
 +++
