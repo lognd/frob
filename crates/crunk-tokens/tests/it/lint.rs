@@ -122,3 +122,27 @@ button = { value = "{color.ink}", tier = "component" }
     assert_eq!(skips[0].1.key, "color.ink");
     assert!(lint::tier_skips(&parse(SOURCE, "t.toml").unwrap()).is_empty());
 }
+
+// frob:tests crates/crunk-tokens/src/lint.rs::near_duplicates
+#[test]
+fn near_duplicates_pairs_each_token_with_the_earliest_it_repeats() {
+    let source = "[space]
+a = \"4px\"
+b = \"4px\"
+c = \"4px\"
+d = \"4px\"
+";
+    let set = parse(source, "t.toml").unwrap();
+    let pairs: Vec<(&str, &str)> = lint::near_duplicates(&set, 5.0)
+        .iter()
+        .map(|(a, b)| (a.key.as_str(), b.key.as_str()))
+        .collect();
+    assert_eq!(
+        pairs,
+        vec![
+            ("space.a", "space.b"),
+            ("space.a", "space.c"),
+            ("space.a", "space.d")
+        ]
+    );
+}

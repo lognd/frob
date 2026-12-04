@@ -46,15 +46,25 @@ impl<'a> Palette<'a> {
     }
 
     /// The closest palette entry by `deltaE_OK` and that distance (scaled by 100, so 2 is about one
-    /// just-noticeable difference), first on ties; `None` for an empty palette.
+    /// just-noticeable difference), first on ties; `None` for an empty palette. A colour with a
+    /// non-finite channel has no distance, so it ranks after every entry that has one.
     pub fn nearest(&self, color: Color) -> Option<(&'a str, f64)> {
         self.entries
             .iter()
-            .map(|(n, c)| (*n, color.delta_e_ok(*c) * DELTA_SCALE))
+            .map(|(n, c)| (*n, finite_or_far(color.delta_e_ok(*c) * DELTA_SCALE)))
             .fold(None, |best: Option<(&str, f64)>, cur| match best {
                 Some(b) if b.1 <= cur.1 => Some(b),
                 _ => Some(cur),
             })
+    }
+}
+
+/// `distance`, or infinity when it is not a number (a non-finite channel), so it sorts last.
+fn finite_or_far(distance: f64) -> f64 {
+    if distance.is_nan() {
+        f64::INFINITY
+    } else {
+        distance
     }
 }
 
@@ -79,4 +89,27 @@ pub fn off_palette_message(
         message.push_str("; beyond color_tolerance, so no automatic replacement");
     }
     message
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:tests crates/crunk-rules/src/color/mod.rs::Palette.nearest
+    #[test]
+    fn a_non_finite_colour_ranks_after_every_measurable_entry() {
+        let bad = Color {
+            r: f64::NAN,
+            g: 0.0,
+            b: 0.0,
+            a: 1.0,
+        };
+        let palette = Palette::new(vec![("--a", Color::new(0.0, 0.0, 0.0, 1.0)), ("--b", bad)]);
+        let (name, _) = palette
+            .nearest(Color::new(0.1, 0.1, 0.1, 1.0))
+            .expect("entry");
+        assert_eq!(name, "--a");
+        let (_, far) = palette.nearest(bad).expect("entry");
+        assert!(far.is_infinite(), "{far}");
+    }
 }

@@ -31,6 +31,16 @@ use crate::typography::{effective_stacks, font_face_ranges, is_css_wide, split_f
 )]
 pub struct Type002;
 
+/// Whether `at` falls inside one of the `@font-face` bodies in `faces` (source order, so
+/// non-overlapping and sorted by start).
+fn in_font_face(faces: &[(usize, usize)], at: usize) -> bool {
+    let before = faces.partition_point(|(from, _)| *from <= at);
+    before
+        .checked_sub(1)
+        .and_then(|i| faces.get(i))
+        .is_some_and(|(from, to)| (*from..*to).contains(&at))
+}
+
 impl<P: ?Sized + CrunkHost> RepoRule<P> for Type002 {
     fn check(&self, host: &P, out: &mut Out<'_, Self>) {
         let (Some(spec), Some(styles)) = (host.spec(), host.styles()) else {
@@ -44,11 +54,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Type002 {
                 .declarations
                 .iter()
                 .filter(|d| d.prop == "font-family")
-                .filter(|d| {
-                    !faces
-                        .iter()
-                        .any(|(from, to)| (*from..*to).contains(&d.span.0))
-                });
+                .filter(|d| !in_font_face(&faces, d.span.0));
             for decl in families.filter(|d| d.var_refs.is_empty()) {
                 let stack = split_family_stack(&decl.value);
                 if is_css_wide(&stack) {
@@ -76,5 +82,25 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Type002 {
 impl<P: ?Sized + CrunkHost> Measured<P> for Type002 {
     fn subjects(&self, host: &P) -> usize {
         host.styles().map_or(0, examined_sheets)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::in_font_face;
+
+    // frob:tests crates/crunk-rules/src/rules/type002.rs::in_font_face
+    #[test]
+    fn in_font_face_is_true_only_inside_a_body() {
+        let faces = [(10, 20), (40, 50)];
+        let inside: Vec<bool> = [5, 10, 19, 20, 30, 45, 50, 60]
+            .iter()
+            .map(|at| in_font_face(&faces, *at))
+            .collect();
+        assert_eq!(
+            inside,
+            [false, true, true, false, false, true, false, false]
+        );
+        assert!(!in_font_face(&[], 3));
     }
 }

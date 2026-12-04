@@ -1156,14 +1156,17 @@ fn nearest_hint(cx: &Cx<'_>, c: &crate::model::Clause) -> String {
         .strip_prefix('[')
         .and_then(|w| w.strip_suffix(']'))
         .unwrap_or(want);
+    let wanted = want.chars().count();
+    let reach = (wanted / 2).max(3);
     let best = gob_walk::select_files(sel, &cx.code.walk)
         .iter()
         .filter_map(|m| cx.code.file(&m.path))
         .flat_map(real_ids)
+        .filter(|(q, _)| q.chars().count().abs_diff(wanted) <= reach)
         .map(|(q, spelled)| (edit_distance(want, &q), spelled))
         .min_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
     match best {
-        Some((d, spelled)) if d <= (want.chars().count() / 2).max(3) => {
+        Some((d, spelled)) if d <= reach => {
             tracing::debug!(clause = %c.anchor, %spelled, d, "nearest real id");
             format!("; nearest real id: `{spelled}`")
         }

@@ -115,18 +115,20 @@ pub fn unused<'a>(set: &'a TokenSet, used: &BTreeSet<String>) -> Vec<&'a Token> 
 
 /// Pairs of tokens with different names and a near-identical literal value: colours within
 /// `tolerance` of each other, and identical dimensions or durations. Aliases are skipped (they
-/// repeat their target by design).
+/// repeat their target by design). Each token pairs with the earliest token it repeats, so a set
+/// of `n` equal tokens yields `n - 1` pairs rather than `n * (n - 1) / 2`.
 pub fn near_duplicates(set: &TokenSet, tolerance: f64) -> Vec<(&Token, &Token)> {
     let literals: Vec<&Token> = set
         .iter()
         .filter(|t| !matches!(t.value, TokenValue::Alias(_)))
         .collect();
     let mut found = Vec::new();
-    for (i, a) in literals.iter().enumerate() {
-        for b in &literals[i + 1..] {
-            if values_alike(&a.value, &b.value, tolerance) {
-                found.push((*a, *b));
-            }
+    for (i, b) in literals.iter().enumerate() {
+        let earlier = literals[..i]
+            .iter()
+            .find(|a| values_alike(&a.value, &b.value, tolerance));
+        if let Some(a) = earlier {
+            found.push((*a, *b));
         }
     }
     found

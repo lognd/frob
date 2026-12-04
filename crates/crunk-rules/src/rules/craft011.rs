@@ -92,6 +92,18 @@ fn is_aligned(el: &SceneElement) -> bool {
 )]
 pub struct Craft011;
 
+/// The children of each element by its index, built in one pass so a scene of many containers is
+/// not rescanned once per container.
+fn children_by_parent(elements: &[SceneElement]) -> Vec<Vec<&SceneElement>> {
+    let mut by_parent: Vec<Vec<&SceneElement>> = vec![Vec::new(); elements.len()];
+    for el in elements {
+        if let Some(kids) = el.parent.and_then(|p| by_parent.get_mut(p)) {
+            kids.push(el);
+        }
+    }
+    by_parent
+}
+
 impl<P: ?Sized + CrunkHost> RepoRule<P> for Craft011 {
     fn check(&self, host: &P, out: &mut Out<'_, Self>) {
         let Some(facts) = host.scene_docs() else {
@@ -99,12 +111,12 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Craft011 {
         };
         for file in &facts.files {
             let elements = &file.doc.elements;
+            let by_parent = children_by_parent(elements);
             for (at, container) in elements.iter().enumerate() {
                 if !is_flex(container) || is_column(container) || is_aligned(container) {
                     continue;
                 }
-                let children: Vec<&SceneElement> =
-                    elements.iter().filter(|e| e.parent == Some(at)).collect();
+                let children = &by_parent[at];
                 let icon = children.iter().any(|c| is_icon(c));
                 let label = !container.text.is_empty()
                     || children.iter().any(|c| !is_icon(c) && has_label(c));

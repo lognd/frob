@@ -31,7 +31,6 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Comp001 {
             let c = &file.component;
             let mut seen: HashSet<&str> = HashSet::new();
             for prop in &c.props {
-                let at = file.offset_of(&format!("name = \"{}\"", prop.name));
                 let mut problems: Vec<String> = Vec::new();
                 if prop.name.trim().is_empty() {
                     problems.push("has a blank name".to_owned());
@@ -64,6 +63,10 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Comp001 {
                 {
                     problems.push(format!("has min {min} above max {max}"));
                 }
+                if problems.is_empty() {
+                    continue;
+                }
+                let at = file.offset_of(&format!("name = \"{}\"", prop.name));
                 for problem in problems {
                     tracing::debug!(path = %file.path, prop = %prop.name, "COMP001: {problem}");
                     out.fire_in(

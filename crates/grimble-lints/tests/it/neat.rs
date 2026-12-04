@@ -84,3 +84,43 @@ fn shell_units_and_declared_atoms_are_not_flagged() {
     assert!(r.findings.is_empty());
     assert_eq!(r.claims[0].verdict, Verdict::Verified);
 }
+
+/// `n` pure functions each calling the next; the last one reads the environment.
+fn chain(n: usize) -> String {
+    use std::fmt::Write as _;
+    let mut src = String::new();
+    for i in 0..n {
+        let _ = write!(src, "// frob:pure\nfn f{i}() {{ f{}() }}\n", i + 1);
+    }
+    let _ = writeln!(src, "fn f{n}() {{ let _ = std::env::var(\"X\"); }}");
+    src
+}
+
+// frob:tests crates/grimble-lints/src/neat/effects.rs::effects
+#[test]
+fn a_long_call_chain_gives_every_link_the_effects_at_its_end() {
+    let r = run(&chain(1500));
+    assert_eq!(r.claims.len(), 1500);
+    assert!(
+        r.claims.iter().all(|c| c.verdict == Verdict::Contradicted),
+        "every link reaches the environment read"
+    );
+}
+
+// frob:tests crates/grimble-lints/src/neat/effects.rs::effects
+#[test]
+fn mutually_recursive_callees_share_the_effects_of_their_cycle() {
+    let r = run("// frob:pure
+fn a() { b() }
+fn b() { c(); a() }
+fn c() { b(); let _ = std::env::var(\"X\"); }
+// frob:pure
+fn d() { d() }
+");
+    let verdicts: Vec<Verdict> = r.claims.iter().map(|c| c.verdict).collect();
+    assert_eq!(
+        verdicts,
+        vec![Verdict::Contradicted, Verdict::Verified],
+        "{r:?}"
+    );
+}

@@ -39,13 +39,32 @@ use crate::tailwind::{
 )]
 pub struct Tw001;
 
-fn zindex_message(spec: &DesignSpec, utility: &str, decls: &[ClassDeclaration]) -> Option<String> {
+/// What every utility of a run is judged against, built once rather than per utility.
+struct Basis<'a> {
+    spec: &'a DesignSpec,
+    palette: Palette<'a>,
+    /// The declared layer z-indexes, sorted.
+    layers: Vec<i64>,
+}
+
+impl<'a> Basis<'a> {
+    fn new(spec: &'a DesignSpec) -> Self {
+        let mut layers: Vec<i64> = spec.layers.values().copied().collect();
+        layers.sort_unstable();
+        Self {
+            spec,
+            palette: Palette::new(spec.palette.iter().map(|(n, c)| (n.as_str(), *c)).collect()),
+            layers,
+        }
+    }
+}
+
+fn zindex_message(basis: &Basis<'_>, utility: &str, decls: &[ClassDeclaration]) -> Option<String> {
     let value = decls
         .iter()
         .find(|d| d.property == "z-index")
         .and_then(|d| d.value.parse::<i64>().ok())?;
-    let mut declared: Vec<i64> = spec.layers.values().copied().collect();
-    declared.sort_unstable();
+    let declared = &basis.layers;
     if declared.contains(&value) {
         return None;
     }
@@ -54,13 +73,12 @@ fn zindex_message(spec: &DesignSpec, utility: &str, decls: &[ClassDeclaration]) 
     ))
 }
 
-fn color_message(spec: &DesignSpec, utility: &str, color: Color) -> Option<String> {
-    let palette = Palette::new(spec.palette.iter().map(|(n, c)| (n.as_str(), *c)).collect());
-    if palette.conforms(color) {
+fn color_message(basis: &Basis<'_>, utility: &str, color: Color) -> Option<String> {
+    if basis.palette.conforms(color) {
         return None;
     }
-    let (name, distance) = palette.nearest(color)?;
-    let token = color_token(&spec.tokens, name);
+    let (name, distance) = basis.palette.nearest(color)?;
+    let token = color_token(&basis.spec.tokens, name);
     Some(format!(
         "arbitrary value '{utility}' is not a palette color; nearest is {token} (distance {distance:.2})"
     ))
@@ -100,21 +118,21 @@ fn length_message(
 }
 
 fn judge(
-    spec: &DesignSpec,
+    basis: &Basis<'_>,
     utility: &str,
     prefix: &str,
     decls: &[ClassDeclaration],
 ) -> Option<String> {
     if ZINDEX_PREFIXES.contains(&prefix) {
-        return zindex_message(spec, utility, decls);
+        return zindex_message(basis, utility, decls);
     }
     if let Some(color) = decls.iter().find_map(|d| Color::parse(&d.value).ok()) {
-        return color_message(spec, utility, color);
+        return color_message(basis, utility, color);
     }
     if !LENGTH_PREFIXES.contains(&prefix) {
         return None;
     }
-    length_message(spec, utility, prefix, decls)
+    length_message(basis.spec, utility, prefix, decls)
 }
 
 impl<P: ?Sized + CrunkHost> RepoRule<P> for Tw001 {
@@ -123,6 +141,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Tw001 {
         else {
             return;
         };
+        let basis = Basis::new(spec);
         for sheet in &styles.sheets {
             let path = site_path(spec, &sheet.path);
             let lines = LineStarts::new(&sheet.source);
@@ -140,7 +159,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Tw001 {
                     }
                     ClassState::Invalid => {}
                     ClassState::Valid(decls) => {
-                        if let Some(message) = judge(spec, &utility.name, prefix, decls) {
+                        if let Some(message) = judge(&basis, &utility.name, prefix, decls) {
                             tracing::debug!(%path, line = utility.line, name = %utility.name, "TW001: off-design arbitrary value");
                             out.fire_in(&path, offset, message);
                         }

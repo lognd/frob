@@ -85,9 +85,10 @@ pub struct EffectsCache<'a, 't> {
 
 /// The effects of `unit`: Exact when every callee resolved, else Bounds with an open `hi`.
 ///
-/// The callee walk keeps a worklist rather than recursing, so a long chain of local calls cannot
-/// overflow the stack. `cache` carries the unit summaries and finished closures across the calls
-/// of one file.
+/// The callee graph is closed with an iterative Tarjan pass that memoizes the closure of every
+/// function it reaches, so a long chain of local calls neither overflows the stack nor is walked
+/// again from each of its links. `cache` carries the unit summaries and finished closures across
+/// the calls of one file.
 pub fn effects<'a, 't>(
     unit: &'a Unit<'t>,
     all: &UnitIndex<'a, 't>,
@@ -95,59 +96,181 @@ pub fn effects<'a, 't>(
     options: &Options,
     cache: &mut EffectsCache<'a, 't>,
 ) -> Answer<EffectSet> {
-    let mut atoms = BTreeSet::new();
-    let mut open = false;
-    let mut seen = BTreeSet::new();
     let canonical = all
         .get(unit.name.as_str())
         .is_some_and(|c| std::ptr::eq(*c, unit));
-    let mut work = Vec::new();
-    if canonical {
-        work.push(unit);
+    let set = if canonical {
+        close(unit, all, src, options, cache)
     } else {
         // a repeated name: the cache holds the first unit of that name, not this one
-        seen.insert(unit.name.clone());
         let own = summarize(unit, all, src, options);
-        atoms.extend(own.atoms.iter().copied());
-        open |= own.open;
-        work.extend(own.locals.iter().copied());
-    }
-    while let Some(u) = work.pop() {
-        if !seen.insert(u.name.clone()) {
-            continue;
+        let mut set = EffectSet {
+            atoms: own.atoms.clone(),
+            open: own.open,
+        };
+        for local in own.locals.iter().filter(|l| l.name != unit.name) {
+            let done = close(local, all, src, options, cache);
+            set.atoms.extend(done.atoms.iter().copied());
+            set.open |= done.open;
         }
-        if let Some(done) = cache.closures.get(&u.name) {
-            atoms.extend(done.atoms.iter().copied());
-            open |= done.open;
-            continue;
-        }
-        let summary = cache
-            .summaries
-            .entry(u.name.clone())
-            .or_insert_with(|| summarize(u, all, src, options));
-        atoms.extend(summary.atoms.iter().copied());
-        open |= summary.open;
-        work.extend(summary.locals.iter().copied());
-    }
-    if canonical {
-        cache.closures.insert(
-            unit.name.clone(),
-            EffectSet {
-                atoms: atoms.clone(),
-                open,
-            },
-        );
-    }
-    if open {
+        set
+    };
+    answer_of(set)
+}
+
+/// The answer a closed effect set gives: Exact when no callee was unknown, else Bounds.
+fn answer_of(set: EffectSet) -> Answer<EffectSet> {
+    if set.open {
         Answer::Bounds {
             lo: EffectSet {
-                atoms: atoms.clone(),
+                atoms: set.atoms.clone(),
                 open: false,
             },
-            hi: EffectSet { atoms, open: true },
+            hi: set,
         }
     } else {
-        Answer::Exact(EffectSet { atoms, open: false })
+        Answer::Exact(set)
+    }
+}
+
+/// One function on the Tarjan walk and the next of its local callees to visit.
+struct Frame {
+    name: String,
+    next: usize,
+}
+
+/// Tarjan bookkeeping of one closure pass.
+#[derive(Default)]
+struct Walk {
+    index: HashMap<String, usize>,
+    low: HashMap<String, usize>,
+    on_stack: BTreeSet<String>,
+    stack: Vec<String>,
+    frames: Vec<Frame>,
+}
+
+impl Walk {
+    fn enter(&mut self, name: &str) {
+        let at = self.index.len();
+        self.index.insert(name.to_owned(), at);
+        self.low.insert(name.to_owned(), at);
+        self.on_stack.insert(name.to_owned());
+        self.stack.push(name.to_owned());
+        self.frames.push(Frame {
+            name: name.to_owned(),
+            next: 0,
+        });
+    }
+
+    fn lower(&mut self, name: &str, to: usize) {
+        if let Some(low) = self.low.get_mut(name) {
+            *low = (*low).min(to);
+        }
+    }
+}
+
+/// The closed effect set of `root`, memoizing the closure of every function reached from it.
+fn close<'a, 't>(
+    root: &'a Unit<'t>,
+    all: &UnitIndex<'a, 't>,
+    src: &str,
+    options: &Options,
+    cache: &mut EffectsCache<'a, 't>,
+) -> EffectSet {
+    if !cache.closures.contains_key(&root.name) {
+        let mut walk = Walk::default();
+        visit(root, all, src, options, cache, &mut walk);
+        while let Some(frame) = walk.frames.last() {
+            let name = frame.name.clone();
+            let child = cache
+                .summaries
+                .get(&name)
+                .and_then(|s| s.locals.get(frame.next))
+                .copied();
+            if let Some(frame) = walk.frames.last_mut() {
+                frame.next += 1;
+            }
+            match child {
+                Some(c) => step(c, &name, all, src, options, cache, &mut walk),
+                None => finish(&name, cache, &mut walk),
+            }
+        }
+    }
+    cache.closures.get(&root.name).cloned().unwrap_or_default()
+}
+
+/// Enter `u`: read its body once and push it on the walk.
+fn visit<'a, 't>(
+    u: &'a Unit<'t>,
+    all: &UnitIndex<'a, 't>,
+    src: &str,
+    options: &Options,
+    cache: &mut EffectsCache<'a, 't>,
+    walk: &mut Walk,
+) {
+    cache
+        .summaries
+        .entry(u.name.clone())
+        .or_insert_with(|| summarize(u, all, src, options));
+    walk.enter(&u.name);
+}
+
+/// Follow the call from `from` to `c`: descend into a new function, or lower `from`'s lowlink.
+fn step<'a, 't>(
+    c: &'a Unit<'t>,
+    from: &str,
+    all: &UnitIndex<'a, 't>,
+    src: &str,
+    options: &Options,
+    cache: &mut EffectsCache<'a, 't>,
+    walk: &mut Walk,
+) {
+    if cache.closures.contains_key(&c.name) {
+        return;
+    }
+    match walk.index.get(&c.name).copied() {
+        None => visit(c, all, src, options, cache, walk),
+        Some(at) if walk.on_stack.contains(&c.name) => walk.lower(from, at),
+        Some(_) => {}
+    }
+}
+
+/// Leave `name`: when it roots a strongly connected component, close the whole component.
+fn finish(name: &str, cache: &mut EffectsCache<'_, '_>, walk: &mut Walk) {
+    walk.frames.pop();
+    let low = walk.low.get(name).copied().unwrap_or_default();
+    if walk.index.get(name).copied() == Some(low) {
+        let at = walk.stack.iter().rposition(|n| n == name).unwrap_or(0);
+        let members = walk.stack.split_off(at);
+        for m in &members {
+            walk.on_stack.remove(m);
+        }
+        close_component(&members, cache);
+    }
+    if let Some(parent) = walk.frames.last().map(|f| f.name.clone()) {
+        walk.lower(&parent, low);
+    }
+}
+
+/// Record one closure for every member of a component: their own atoms plus each outside callee's.
+fn close_component(members: &[String], cache: &mut EffectsCache<'_, '_>) {
+    let inside: BTreeSet<&String> = members.iter().collect();
+    let mut set = EffectSet::default();
+    for m in members {
+        let Some(summary) = cache.summaries.get(m) else {
+            continue;
+        };
+        set.atoms.extend(summary.atoms.iter().copied());
+        set.open |= summary.open;
+        for local in summary.locals.iter().filter(|l| !inside.contains(&l.name)) {
+            if let Some(done) = cache.closures.get(&local.name) {
+                set.atoms.extend(done.atoms.iter().copied());
+                set.open |= done.open;
+            }
+        }
+    }
+    for m in members {
+        cache.closures.insert(m.clone(), set.clone());
     }
 }
 
