@@ -4,7 +4,8 @@ title = "gob-term, gob-path and gob-diagnostics edge cases"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T11:51:25Z"
-updated = "2026-12-04T11:51:25Z"
+updated = "2026-12-04T11:51:35Z"
 +++
