@@ -4,7 +4,8 @@ title = "grimble-check: LOG001 sees command/builtin/backslash/quoted echo, decod
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T10:21:40Z"
-updated = "2026-12-04T10:21:40Z"
+updated = "2026-12-04T10:21:45Z"
 +++
