@@ -4,7 +4,8 @@ title = "crunk-scene walks the whole parent chain for every element to find an e
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T20:01:43Z"
-updated = "2026-12-04T20:01:43Z"
+updated = "2026-12-04T20:01:47Z"
 +++
