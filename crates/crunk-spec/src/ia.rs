@@ -270,34 +270,62 @@ fn check_pages(map: &Sitemap) -> Result<(), IaFileError> {
     Ok(())
 }
 
+// frob:ticket 01M8ZGMV2TKTKK95J8ZMFQ2F2D
+/// Routes that sit on a parent cycle, found with one coloured walk over the parent links.
+fn routes_on_cycles<'a>(parents: &HashMap<&'a str, &'a str>) -> HashSet<&'a str> {
+    // Visited routes: in the trail being walked or settled by an earlier walk.
+    let mut seen: HashSet<&str> = HashSet::new();
+    let mut on_cycle: HashSet<&str> = HashSet::new();
+    for &start in parents.keys() {
+        let mut trail: Vec<&str> = Vec::new();
+        let mut at = start;
+        let mut revisited = false;
+        loop {
+            if !seen.insert(at) {
+                revisited = true;
+                break;
+            }
+            trail.push(at);
+            match parents.get(at) {
+                Some(&next) => at = next,
+                None => break,
+            }
+        }
+        // The walk stopped on a route already seen: it closed a cycle only when that route is
+        // in this walk's own trail.
+        if revisited && let Some(from) = trail.iter().position(|r| *r == at) {
+            on_cycle.extend(trail.iter().skip(from).copied());
+        }
+    }
+    on_cycle
+}
+
 /// Check every parent names a page and no parent chain loops.
+///
+/// Linear: a route set answers "is this a page" in one lookup and the cycles are found once, so a
+/// long chain of pages costs one step each, not one chain walk each.
 fn check_parents(map: &Sitemap) -> Result<(), IaFileError> {
+    let routes: HashSet<&str> = map.pages.iter().map(|p| p.route.as_str()).collect();
     let parents: HashMap<&str, &str> = map
         .pages
         .iter()
         .filter_map(|p| p.parent.as_deref().map(|par| (p.route.as_str(), par)))
         .collect();
+    let on_cycle = routes_on_cycles(&parents);
     for (index, page) in map.pages.iter().enumerate() {
         if let Some(parent) = page.parent.as_deref()
-            && map.page(parent).is_none()
+            && !routes.contains(parent)
         {
             return Err(IaFileError::UnknownParent {
                 index,
                 parent: parent.to_owned(),
             });
         }
-        let mut at = page.route.as_str();
-        for _ in 0..=map.pages.len() {
-            match parents.get(at) {
-                Some(next) => at = next,
-                None => break,
-            }
-            if at == page.route {
-                return Err(IaFileError::ParentCycle {
-                    index,
-                    route: page.route.clone(),
-                });
-            }
+        if on_cycle.contains(page.route.as_str()) {
+            return Err(IaFileError::ParentCycle {
+                index,
+                route: page.route.clone(),
+            });
         }
     }
     Ok(())
@@ -353,6 +381,70 @@ mod tests {
     fn a_good_sitemap_measures_depth() {
         let map = parse_sitemap(GOOD).expect("parses");
         assert_eq!(map.depths(), vec![0, 1]);
+    }
+
+    // frob:tests crates/crunk-spec/src/ia.rs::parse_sitemap
+    #[test]
+    fn parent_checks_find_the_first_bad_page_on_a_long_chain() {
+        use std::fmt::Write as _;
+        let mut text = String::from(
+            "home = \"/p0\"
+",
+        );
+        for i in 0..20_000 {
+            let _ = write!(
+                text,
+                "[[pages]]
+route = \"/p{i}\"
+label = \"L\"
+"
+            );
+            if i > 0 {
+                let _ = writeln!(text, "parent = \"/p{}\"", i - 1);
+            }
+        }
+        assert_eq!(
+            parse_sitemap(&text).expect("a chain is fine").pages.len(),
+            20_000
+        );
+        // A hanger off a cycle is fine until a cycle member is reached; ordering is by page.
+        let hang = "home = \"/\"
+[[pages]]
+route = \"/\"
+label = \"H\"
+parent = \"/x\"
+[[pages]]
+route = \"/x\"
+label = \"X\"
+parent = \"/y\"
+[[pages]]
+route = \"/y\"
+label = \"Y\"
+parent = \"/x\"
+";
+        match parse_sitemap(hang).expect_err("cycle") {
+            IaFileError::ParentCycle { index, route } => {
+                assert_eq!((index, route.as_str()), (1, "/x"));
+            }
+            other => panic!("wrong error {other:?}"),
+        }
+        let selfloop = "home = \"/\"
+[[pages]]
+route = \"/\"
+label = \"H\"
+parent = \"/\"
+";
+        assert_eq!(code(selfloop), "E-IA-CYCLE");
+        let unknown = "home = \"/\"
+[[pages]]
+route = \"/\"
+label = \"H\"
+[[pages]]
+route = \"/a\"
+label = \"A\"
+parent = \"/nope\"
+";
+        assert_eq!(code(unknown), "E-IA-PARENT");
     }
 
     // frob:tests crates/crunk-spec/src/ia.rs::Sitemap.depths

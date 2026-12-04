@@ -1,0 +1,1 @@
+crunk.toml now refuses NaN and infinite scale entries, role floors, tolerances and platform throttles, a one-sided or overlapping tokens header, repeated state ids inside a screen, a non-positive root_font_size and any configured path that is absolute or climbs out of the project, and the sitemap parent and cycle check is linear in the number of pages.

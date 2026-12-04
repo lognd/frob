@@ -523,8 +523,14 @@ impl<'a> Ctx<'a> {
         validate::typography(&typography)?;
         validate::org(&org)?;
         let lint = validate::lint(raw.lint.as_ref().map(|t| &t.entries))?;
-        let tokens = validate::tokens(&raw.tokens.unwrap_or_default())?;
+        validate::project(&project)?;
+        let raw_tokens = raw.tokens.unwrap_or_default();
+        validate::contained(&["tokens", "json_file"], &raw_tokens.json_file)?;
+        let tokens = validate::tokens(&raw_tokens)?;
         let tailwind = raw.tailwind.unwrap_or_default();
+        validate::contained(&["tailwind", "config"], &tailwind.config)?;
+        validate::contained(&["tailwind", "css_entry"], &tailwind.css_entry)?;
+        validate::contained(&["tailwind", "tokens_file"], &tailwind.tokens_file)?;
         let breakpoints = validate::breakpoints(
             raw.breakpoints.as_ref().map(|t| &t.entries),
             !tailwind.config.is_empty(),

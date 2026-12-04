@@ -111,8 +111,9 @@ pub(crate) fn nearest<'a>(
         .map(|(_, c)| c.to_owned())
 }
 
+// frob:ticket 01M8ZGMV2TKTKK95J8ZMFQ2F2D
 fn ascending(values: &[f64]) -> bool {
-    values.windows(2).all(|w| w[0] < w[1])
+    values.iter().all(|v| v.is_finite()) && values.windows(2).all(|w| w[0] < w[1])
 }
 
 fn check_scale(table: &str, name: &str, values: &[f64], required: bool) -> Res<()> {
@@ -209,10 +210,69 @@ fn check_prefix(name: &str, value: &str, allow_empty: bool) -> Res<()> {
     }
 }
 
+// frob:ticket 01M8ZGMV2TKTKK95J8ZMFQ2F2D
+/// Whether `rel` is rooted or carries a drive or UNC prefix, so a join would discard its base.
+fn anchored(rel: &str) -> bool {
+    std::path::Path::new(rel).has_root() || rel.starts_with(['/', '\\']) || rel.contains(':')
+}
+
+/// Whether `rel` never climbs above its start with `..`.
+fn never_climbs_out(rel: &str) -> bool {
+    let mut depth: usize = 0;
+    for part in rel.split(['/', '\\']) {
+        match part {
+            "" | "." => {}
+            ".." => match depth.checked_sub(1) {
+                Some(d) => depth = d,
+                None => return false,
+            },
+            _ => depth += 1,
+        }
+    }
+    true
+}
+
+fn outside(at: &[&str], rel: &str) -> Problem {
+    fail(
+        keys(at),
+        format!("`{rel}` must be a relative path that stays inside the project"),
+    )
+}
+
+/// A configured path that is written to or read from: empty (off) or inside the project.
+pub(crate) fn contained(at: &[&str], rel: &str) -> Res<()> {
+    if anchored(rel) || !never_climbs_out(rel) {
+        return Err(outside(at, rel));
+    }
+    Ok(())
+}
+
+/// `[project]`: the root font size is a positive finite number and the paths stay inside. The
+/// tokens file resolves against `css_root`, so it may climb out of that directory but not out of
+/// the project.
+pub(crate) fn project(p: &crate::table::ProjectConfig) -> Res<()> {
+    if !(p.root_font_size.is_finite() && p.root_font_size > 0.0) {
+        return Err(fail(
+            keys(&["project", "root_font_size"]),
+            "root_font_size must be a finite number greater than 0",
+        ));
+    }
+    contained(&["project", "css_root"], &p.css_root)?;
+    let at = ["project", "tokens_file"];
+    if anchored(&p.tokens_file) || !never_climbs_out(&format!("{}/{}", p.css_root, p.tokens_file)) {
+        return Err(outside(&at, &p.tokens_file));
+    }
+    Ok(())
+}
+
+// frob:ticket 01M8ZGMV2TKTKK95J8ZMFQ2F2D
 fn check_header(value: &str) -> Res<()> {
     let path = keys(&["tokens", "header"]);
     if value.is_empty() {
         return Ok(());
+    }
+    if value.len() < 4 && !value.is_empty() {
+        return Err(fail(path, "header must be a complete '/* ... */' comment"));
     }
     if !value.starts_with("/*") {
         return Err(fail(path, "header must start with '/*'"));
@@ -387,7 +447,7 @@ pub(crate) fn roles(
                 ));
             }
         }
-        if floor <= 0.0 {
+        if !(floor.is_finite() && floor > 0.0) {
             return Err(fail(path, "floor must be > 0"));
         }
         out.insert(
@@ -430,7 +490,7 @@ pub(crate) fn lint(raw: Option<&IndexMap<String, Dyn>>) -> Res<LintConfig> {
             }
             "color_tolerance" => {
                 let v = number(path.clone(), value)?;
-                if v <= 0.0 {
+                if !(v.is_finite() && v > 0.0) {
                     return Err(fail(path, "color_tolerance must be greater than 0"));
                 }
                 out.color_tolerance = v;
@@ -579,14 +639,14 @@ fn web_params(p: &RawPlatform, at: &[Seg]) -> Res<WebRendererParams> {
         ));
     }
     let device_scale = p.device_scale.unwrap_or(1.0);
-    if device_scale <= 0.0 {
+    if !(device_scale.is_finite() && device_scale > 0.0) {
         return Err(fail(
             field("device_scale"),
             "device_scale must be greater than 0",
         ));
     }
     if let Some(cpu) = p.cpu_throttle
-        && cpu < 1.0
+        && !(cpu.is_finite() && cpu >= 1.0)
     {
         return Err(fail(
             field("cpu_throttle"),
@@ -595,10 +655,11 @@ fn web_params(p: &RawPlatform, at: &[Seg]) -> Res<WebRendererParams> {
     }
     if let Some(net) = &p.network_throttle {
         let path = field("network_throttle");
-        if net.download <= 0.0 || net.upload <= 0.0 {
+        let positive = |v: f64| v.is_finite() && v > 0.0;
+        if !positive(net.download) || !positive(net.upload) {
             return Err(fail(path, "download and upload must be greater than 0"));
         }
-        if net.latency < 0.0 {
+        if !(net.latency.is_finite() && net.latency >= 0.0) {
             return Err(fail(path, "latency must be at least 0"));
         }
     }
@@ -863,9 +924,16 @@ pub(crate) fn screens(
             &extend(&at, vec![key("applies_to")]),
         )?;
         let state_ids: HashSet<&str> = screen.states.iter().map(|s| s.id.as_str()).collect();
+        let mut seen_states: HashSet<&str> = HashSet::new();
         for (j, state) in screen.states.iter().enumerate() {
             let sat = extend(&at, vec![key("states"), Seg::Idx(j)]);
             check_id(extend(&sat, vec![key("id")]), "state", &state.id)?;
+            if !seen_states.insert(state.id.as_str()) {
+                return Err(fail(
+                    extend(&sat, vec![key("id")]),
+                    format!("duplicate state id `{}`", state.id),
+                ));
+            }
             state_local(state, &sat)?;
             let state_platforms = platforms.resolve(
                 state.applies_to.as_ref(),

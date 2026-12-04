@@ -1247,3 +1247,159 @@ fn unreadable_screen_file_is_recorded_not_skipped() {
     assert_eq!(problems.len(), 1);
     assert!(problems[0].message.contains("unreadable"), "{problems:?}");
 }
+
+// frob:tests crates/crunk-spec/src/validate.rs::scales
+#[test]
+fn a_non_finite_scale_entry_is_refused_even_alone() {
+    for bad in ["nan", "inf", "-inf"] {
+        let e = err(&swap("radii = [0, 4, 8, 16]", &format!("radii = [{bad}]")));
+        assert!(
+            detail(&e).contains("[scales].radii"),
+            "{bad}: {}",
+            detail(&e)
+        );
+        let e = err(&swap(
+            "radii = [0, 4, 8, 16]",
+            &format!("radii = [0, 4]\nsizes = [{bad}]"),
+        ));
+        assert!(
+            detail(&e).contains("[scales].sizes"),
+            "{bad}: {}",
+            detail(&e)
+        );
+    }
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::roles
+#[test]
+fn a_nan_role_floor_is_refused() {
+    for bad in ["nan", "inf", "-1"] {
+        let e = err(&swap(
+            "body = [\"ink\", \"paper\"]",
+            &format!("body = {{ pair = [\"ink\", \"paper\"], floor = {bad} }}"),
+        ));
+        assert!(
+            detail(&e).contains("floor must be > 0"),
+            "{bad}: {}",
+            detail(&e)
+        );
+    }
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::lint
+#[test]
+fn a_non_finite_color_tolerance_is_refused() {
+    for bad in ["nan", "inf", "0"] {
+        let e = err(&swap(
+            "color_tolerance = 8.0",
+            &format!("color_tolerance = {bad}"),
+        ));
+        assert!(
+            detail(&e).contains("color_tolerance must be greater than 0"),
+            "{bad}: {}",
+            detail(&e)
+        );
+    }
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::platforms
+#[test]
+fn non_finite_platform_params_are_refused() {
+    let base = |extra: &str| {
+        with(&format!(
+            "[[platform]]\nid = \"a\"\nrenderer = \"web\"\nengine = \"chromium\"\nviewport = {{ width = 10, height = 10 }}\n{extra}\n"
+        ))
+    };
+    for (extra, needle) in [
+        ("device_scale = nan", "device_scale"),
+        ("device_scale = inf", "device_scale"),
+        ("cpu_throttle = nan", "cpu_throttle"),
+        ("cpu_throttle = inf", "cpu_throttle"),
+        (
+            "network_throttle = { download = nan, upload = 1 }",
+            "download and upload",
+        ),
+        (
+            "network_throttle = { download = 1, upload = 1, latency = nan }",
+            "latency",
+        ),
+    ] {
+        let e = err(&base(extra));
+        assert!(detail(&e).contains(needle), "{extra}: {}", detail(&e));
+    }
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::tokens
+#[test]
+fn a_header_that_is_only_an_opener_overlapping_its_closer_is_refused() {
+    for header in ["/*/", "/*", "*/"] {
+        let e = err(&with(&format!("[tokens]\nheader = \"{header}\"")));
+        assert!(
+            detail(&e).contains("header must"),
+            "{header}: {}",
+            detail(&e)
+        );
+    }
+    assert_eq!(
+        ok(&with("[tokens]\nheader = \"/**/\"")).tokens.header,
+        "/**/"
+    );
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::screens
+#[test]
+fn a_repeated_inline_state_id_is_refused() {
+    let e = err(&gallery(
+        "[[screen]]\nid = \"home\"\nentry = \"/\"\n[[screen.states]]\nid = \"a\"\n[[screen.states]]\nid = \"a\"\n",
+    ));
+    assert!(
+        detail(&e).contains("duplicate state id `a`"),
+        "{}",
+        detail(&e)
+    );
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::project
+#[test]
+fn a_bad_root_font_size_is_refused() {
+    for bad in ["0", "-16", "nan", "inf"] {
+        let e = err(&swap(
+            "root_font_size = 16",
+            &format!("root_font_size = {bad}"),
+        ));
+        assert!(
+            detail(&e).contains("root_font_size"),
+            "{bad}: {}",
+            detail(&e)
+        );
+    }
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::contained
+#[test]
+fn configured_paths_may_not_leave_the_project() {
+    for bad in ["/etc/x", "\\\\srv\\x", "../x", "a/../../x", "C:/x", "C:x"] {
+        let e = err(&swap(
+            "css_root = \"styles\"",
+            &format!("css_root = '{bad}'"),
+        ));
+        assert!(detail(&e).contains("css_root"), "{bad}: {}", detail(&e));
+        let e = err(&with(&format!("[tokens]\njson_file = '{bad}'")));
+        assert!(detail(&e).contains("json_file"), "{bad}: {}", detail(&e));
+        let e = err(&with(&format!("[tailwind]\ntokens_file = '{bad}'")));
+        assert!(detail(&e).contains("tokens_file"), "{bad}: {}", detail(&e));
+    }
+    let spec = ok(&swap("css_root = \"styles\"", "css_root = \"a/../b/./c\""));
+    assert_eq!(spec.project.css_root, "a/../b/./c");
+    // The tokens file resolves against css_root, so it may climb out of it but not the project.
+    let e = err(&swap(
+        "tokens_file = \"tokens.css\"",
+        "tokens_file = \"../../up.css\"",
+    ));
+    assert!(detail(&e).contains("tokens_file"), "{}", detail(&e));
+    let e = err(&swap(
+        "tokens_file = \"tokens.css\"",
+        "tokens_file = '/abs.css'",
+    ));
+    assert!(detail(&e).contains("tokens_file"), "{}", detail(&e));
+}
