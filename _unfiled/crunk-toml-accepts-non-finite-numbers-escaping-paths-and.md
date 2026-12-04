@@ -4,8 +4,9 @@ title = "crunk.toml accepts non-finite numbers, escaping paths and repeated stat
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T03:12:57Z"
-updated = "2026-12-04T03:12:57Z"
+updated = "2026-12-04T03:13:04Z"
 scope = ["crates/crunk-spec"]
 +++
