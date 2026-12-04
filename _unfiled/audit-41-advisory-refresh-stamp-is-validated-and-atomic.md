@@ -1,0 +1,10 @@
++++
+id = "01M8ZBDHR4BHBWAV34PS799EKV"
+title = "Audit 41: advisory refresh stamp is validated and atomic, strip_declassified is linear, unknown MCP tool skips the model check"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-04T01:41:35Z"
+updated = "2026-12-04T01:41:35Z"
++++
