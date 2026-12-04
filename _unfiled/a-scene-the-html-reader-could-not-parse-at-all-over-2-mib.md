@@ -4,6 +4,7 @@ title = "a scene the HTML reader could not parse at all (over 2 MiB, timed out, 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T20:13:28Z"
 updated = "2026-12-04T20:13:28Z"
