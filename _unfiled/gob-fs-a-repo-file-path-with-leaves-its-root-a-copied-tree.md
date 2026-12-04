@@ -4,7 +4,8 @@ title = "gob-fs: a repo file path with .. leaves its root; a copied tree follows
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-04T21:48:32Z"
-updated = "2026-12-04T21:48:32Z"
+updated = "2026-12-04T21:48:37Z"
 +++
