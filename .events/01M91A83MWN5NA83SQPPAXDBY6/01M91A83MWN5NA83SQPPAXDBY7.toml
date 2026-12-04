@@ -1,0 +1,8 @@
+kind = "create"
+title = "crunk reads a repository file (DTCG tokens, token export drift and parity, tailwind package.json, init detect) with no size cap or file-kind check"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-04T19:59:37Z"
+actor = "lognd"
+rev = 1
