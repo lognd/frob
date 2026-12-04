@@ -1070,10 +1070,26 @@ fn exclude_target(common: &Path) {
     exclude_line(common, "/target");
 }
 
+/// The text of `path`, empty when it does not exist; `None` (logged) when it exists but cannot be read, so the caller never overwrites what it could not see.
+fn read_existing_text(path: &Path) -> Option<String> {
+    match std::fs::read_to_string(path) {
+        Ok(text) => Some(text),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Some(String::new()),
+        Err(e) => {
+            tracing::warn!(path = %Shown::of(path), error = %e, "git exclude unreadable; left untouched");
+            None
+        }
+    }
+}
+
 /// Append `line` to `<common>/info/exclude` unless an identical line is already there; true when it was added.
+///
+/// An exclude file that cannot be read (for instance one holding non-UTF-8 patterns) is left exactly as it is.
 fn exclude_line(common: &Path, line: &str) -> bool {
     let path = common.join("info").join("exclude");
-    let text = std::fs::read_to_string(&path).unwrap_or_default();
+    let Some(text) = read_existing_text(&path) else {
+        return false;
+    };
     if text.lines().any(|l| l.trim() == line) {
         return false;
     }
@@ -1083,8 +1099,8 @@ fn exclude_line(common: &Path, line: &str) -> bool {
     }
     next.push_str(line);
     next.push('\n');
-    let result =
-        std::fs::create_dir_all(common.join("info")).and_then(|()| std::fs::write(&path, next));
+    let result = std::fs::create_dir_all(common.join("info"))
+        .and_then(|()| gob_fs::write_atomic(&path, next.as_bytes()));
     match result {
         Ok(()) => {
             tracing::info!(path = %Shown::of(&path), line, "added a git exclude");

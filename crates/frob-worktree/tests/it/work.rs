@@ -1650,6 +1650,25 @@ fn a_worktree_dir_that_escapes_the_repository_adds_no_ignore_line() {
     assert!(!exclude_text(&fx).contains(".."), "{}", exclude_text(&fx));
 }
 
+// frob:ticket 01M90JNS3FE2KTK9187EAZE9S8
+// frob:tests crates/frob-worktree/src/work.rs::ignore_inside_repo
+#[test]
+fn an_unreadable_exclude_file_is_left_exactly_as_it_was() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let primary = tmp.path().join("repo");
+    let common = tmp.path().join("common");
+    std::fs::create_dir_all(&primary).expect("primary");
+    std::fs::create_dir_all(common.join("info")).expect("info");
+    let original: &[u8] = b"/keep-me\n\xff\xfe-latin1\n";
+    std::fs::write(common.join("info").join("exclude"), original).expect("exclude");
+    let parent = primary.join(".worktrees");
+    let added =
+        frob_worktree::work::ignore_inside_repo(&primary, &parent, &parent.join("a"), &common);
+    assert!(!added);
+    let after = std::fs::read(common.join("info").join("exclude")).expect("read");
+    assert_eq!(after, original);
+}
+
 // frob:ticket 01M4CTV1F6JTX89DKB1QKDYH7A
 // frob:tests crates/frob-worktree/src/work.rs::ignore_line
 #[test]

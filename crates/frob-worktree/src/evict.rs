@@ -205,7 +205,7 @@ pub fn next_parked_seq(existing: &[String], handle: &str) -> u32 {
         .iter()
         .filter_map(|r| parked_seq(r, handle))
         .max()
-        .map_or(1, |n| n + 1)
+        .map_or(1, |n| n.saturating_add(1))
 }
 
 /// The newest parked ref for `handle` among `existing`, when any.
@@ -383,7 +383,7 @@ pub fn evict(repo: &Repo, req: &EvictRequest) -> Result<EvictOutcome, WorktreeEr
             }
             RemoteRun::Rejected(_) => {
                 tracing::debug!(parked = %name, "parked name taken; trying the next");
-                n += 1;
+                n = n.saturating_add(1);
             }
             RemoteRun::TimedOut => return Ok(EvictOutcome::Offline("the push timed out".into())),
             RemoteRun::Failed { text, .. } => return Ok(EvictOutcome::Offline(text)),
@@ -536,7 +536,7 @@ pub fn evictions_today(evicted_at: &[i64], now: i64, utc_offset_secs: i64) -> u3
 
 /// The local day number (days since the epoch) of epoch-second `t` in a zone `utc_offset_secs` east of UTC.
 fn local_day(t: i64, utc_offset_secs: i64) -> i64 {
-    (t + utc_offset_secs).div_euclid(DAY_SECS)
+    t.saturating_add(utc_offset_secs).div_euclid(DAY_SECS)
 }
 
 /// Evictions an actor may still perform today under `evict_rate`.
@@ -795,6 +795,21 @@ mod tests {
         ];
         let codes: std::collections::BTreeSet<_> = all.iter().map(|r| r.describe().0).collect();
         assert_eq!(codes.len(), all.len());
+    }
+
+    // frob:ticket 01M90JNS3FE2KTK9187EAZE9S8
+    // frob:tests evictions_today
+    #[test]
+    fn a_corrupt_eviction_time_cannot_overflow_the_day_count() {
+        assert_eq!(evictions_today(&[i64::MAX], 0, 3_600), 0);
+    }
+
+    // frob:ticket 01M90JNS3FE2KTK9187EAZE9S8
+    // frob:tests next_parked_seq
+    #[test]
+    fn next_parked_seq_saturates_at_the_largest_taken_name() {
+        let refs = vec!["refs/heads/parked/ABC-4294967295".to_owned()];
+        assert_eq!(next_parked_seq(&refs, "ABC"), u32::MAX);
     }
 
     // frob:tests parked_name

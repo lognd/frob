@@ -44,7 +44,7 @@ pub fn next_index<S: AsRef<str>>(names: &[S], handle: &str) -> u32 {
         .iter()
         .filter_map(|n| n.as_ref().strip_prefix(&prefix)?.parse::<u32>().ok())
         .max()
-        .map_or(1, |m| m + 1)
+        .map_or(1, |m| m.saturating_add(1))
 }
 
 /// The existing `parked/<handle>-*` ref names on `remote`; empty when the remote did not answer.
@@ -119,7 +119,7 @@ fn push_parked(
             }
             Ok(RemoteRun::Rejected(_)) => {
                 tracing::debug!(%name, "parked index taken; trying the next");
-                n += 1;
+                n = n.saturating_add(1);
             }
             Ok(other) => {
                 tracing::warn!(%name, outcome = ?other, "could not park local commits");
@@ -197,5 +197,13 @@ mod tests {
             "refs/heads/parked/ab-x",
         ];
         assert_eq!(next_index(&names, "ab"), 4);
+    }
+
+    // frob:ticket 01M90JNS3FE2KTK9187EAZE9S8
+    // frob:tests crates/frob-worktree/src/claim_park.rs::next_index
+    #[test]
+    fn next_index_saturates_at_the_largest_taken_name() {
+        let names = ["refs/heads/parked/ab-4294967295"];
+        assert_eq!(next_index(&names, "ab"), u32::MAX);
     }
 }

@@ -2051,6 +2051,8 @@ fn remove_aside(dir: &Path) {
 
 // frob:ticket 01M90HBQ1J7Z5ZMXZR0Y0VT1JE
 /// Remove the worktree and its (now merged) branch; failures are warnings because the land is done.
+///
+/// The branch is deleted only when the worktree is really gone and no remaining worktree has it checked out.
 fn remove_worktree(
     repo: &Repo,
     primary: &Path,
@@ -2060,7 +2062,6 @@ fn remove_worktree(
     warnings: &mut Vec<String>,
 ) -> bool {
     leave_worktree(wt_path, primary);
-    let path = Shown::with_home(wt_path, None).to_string();
     let branch_full = branch_ref(branch);
     let tip = repo.rev_parse(&branch_full).ok().filter(|b| {
         repo.merge_base(&base_ref(base), &branch_full)
@@ -2068,42 +2069,94 @@ fn remove_worktree(
             .flatten()
             == Some(*b)
     });
-    let merged = tip.is_some();
-    let tip_text = tip.map(|t| t.to_string()).unwrap_or_default();
-    let mut cleanup: Vec<(&str, Vec<&str>)> = if detach_worktree(wt_path) {
-        vec![("worktree prune", vec!["worktree", "prune"])]
-    } else {
-        vec![(
-            "worktree remove",
-            vec!["worktree", "remove", "--force", &path],
-        )]
-    };
-    if merged {
-        // Delete only at the verified tip: a commit pushed to the branch since is not discarded.
-        cleanup.push((
-            "branch delete",
-            vec!["update-ref", "-d", &branch_full, &tip_text],
-        ));
-    } else {
+    let gone = drop_worktree(repo, primary, wt_path, warnings);
+    let Some(tip) = tip else {
         warnings.push(format!(
             "{branch} is not contained in {base}; the branch was kept"
         ));
+        return gone;
+    };
+    if !gone {
+        warnings.push(format!(
+            "the worktree could not be removed; the branch {branch} was kept"
+        ));
+        return false;
     }
-    let mut ok = true;
-    for (label, args) in cleanup {
-        match git(repo, primary, &args) {
-            Ok(r) if r.ok() => tracing::info!(label, "land cleanup step done"),
-            Ok(r) => {
-                ok = false;
-                warnings.push(format!("{label} failed: {}", r.text));
-            }
-            Err(e) => {
-                ok = false;
-                warnings.push(format!("{label} failed: {e}"));
-            }
+    delete_merged_branch(repo, primary, branch, tip, warnings)
+}
+
+/// Remove the worktree directory (aside, or through git); false, with a warning, when it failed.
+fn drop_worktree(repo: &Repo, primary: &Path, wt_path: &Path, warnings: &mut Vec<String>) -> bool {
+    let path = Shown::with_home(wt_path, None).to_string();
+    let (label, args) = if detach_worktree(wt_path) {
+        ("worktree prune", vec!["worktree", "prune"])
+    } else {
+        (
+            "worktree remove",
+            vec!["worktree", "remove", "--force", &path],
+        )
+    };
+    run_cleanup(repo, primary, label, &args, warnings)
+}
+
+/// Delete `branch` at the verified `tip`, unless a remaining worktree has it checked out; false when it was kept or failed.
+fn delete_merged_branch(
+    repo: &Repo,
+    primary: &Path,
+    branch: &str,
+    tip: Oid,
+    warnings: &mut Vec<String>,
+) -> bool {
+    // `update-ref -d` (unlike `branch -d`) does not look at other worktrees, so ask first.
+    match repo.list_worktrees() {
+        Ok(all) if all.iter().any(|w| w.branch.as_deref() == Some(branch)) => {
+            warnings.push(format!(
+                "{branch} is checked out in another worktree; the branch was kept"
+            ));
+            return false;
+        }
+        Ok(_) => {}
+        Err(e) => {
+            warnings.push(format!(
+                "worktrees not listed ({e}); the branch {branch} was kept"
+            ));
+            return false;
         }
     }
-    ok
+    // Delete only at the verified tip: a commit pushed to the branch since is not discarded.
+    let tip_text = tip.to_string();
+    let full = branch_ref(branch);
+    run_cleanup(
+        repo,
+        primary,
+        "branch delete",
+        &["update-ref", "-d", &full, &tip_text],
+        warnings,
+    )
+}
+
+/// Run one cleanup git command; a failure is a warning and false.
+fn run_cleanup(
+    repo: &Repo,
+    primary: &Path,
+    label: &str,
+    args: &[&str],
+    warnings: &mut Vec<String>,
+) -> bool {
+    match git(repo, primary, args) {
+        Ok(r) if r.ok() => {
+            tracing::info!(label, "land cleanup step done");
+            true
+        }
+        Ok(r) => {
+            warnings.push(format!("{label} failed: {}", r.text));
+            false
+        }
+        Err(e) => {
+            warnings.push(format!("{label} failed: {e}"));
+            false
+        }
+    }
 }
 
 #[cfg(test)]
@@ -2160,6 +2213,42 @@ mod tests {
         let tip = repo.rev_parse(&branch_ref("feat")).expect("feat tip");
         assert_eq!(oid, tip);
         assert_eq!(repo.rev_parse(&base_ref("dev")).expect("dev"), tip);
+    }
+
+    // frob:tests crates/frob-land/src/land.rs::delete_merged_branch
+    #[test]
+    fn a_branch_checked_out_in_a_worktree_is_not_deleted() {
+        let (tmp, repo) = shadowed_branch_fixture();
+        let tip = repo.rev_parse(&branch_ref("feat")).expect("feat tip");
+        let mut warnings = Vec::new();
+        assert!(!delete_merged_branch(
+            &repo,
+            tmp.path(),
+            "feat",
+            tip,
+            &mut warnings
+        ));
+        assert_eq!(repo.rev_parse(&branch_ref("feat")).ok(), Some(tip));
+        assert_eq!(warnings.len(), 1);
+        assert!(warnings[0].contains("checked out"), "{warnings:?}");
+    }
+
+    // frob:tests crates/frob-land/src/land.rs::delete_merged_branch
+    #[test]
+    fn a_branch_no_worktree_holds_is_deleted_at_its_tip() {
+        let (tmp, repo) = shadowed_branch_fixture();
+        run_git(&repo, tmp.path(), &["checkout", "-q", "dev"]);
+        let tip = repo.rev_parse(&branch_ref("feat")).expect("feat tip");
+        let mut warnings = Vec::new();
+        assert!(delete_merged_branch(
+            &repo,
+            tmp.path(),
+            "feat",
+            tip,
+            &mut warnings
+        ));
+        assert!(repo.rev_parse(&branch_ref("feat")).is_err());
+        assert!(warnings.is_empty(), "{warnings:?}");
     }
 
     #[test]
