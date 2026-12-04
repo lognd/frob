@@ -38,7 +38,7 @@ pub enum GrammarError {
     /// A fix template names a metavariable the pattern never binds.
     #[error("fix uses `${0}` which the pattern does not bind")]
     UnboundInFix(String),
-    /// Matching the pattern at one node took more steps than [`MATCH_BUDGET`] (many `$$$`
+    /// Matching the pattern at one node took more steps than the match budget (200,000; many `$$$`
     /// metavariables against a long sibling list); the search stopped rather than hang.
     #[error(
         "the pattern is too ambiguous to match here (more than {} steps)",
