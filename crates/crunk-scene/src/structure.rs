@@ -62,25 +62,28 @@ pub struct Scene004 {
     pub line: u32,
 }
 
-/// Whether `element` sits inside an `<svg>` (graphics content the dialect does not model).
-fn inside_svg(doc: &SceneDoc, element: &SceneElement) -> bool {
-    let mut at = element.parent;
-    while let Some(i) = at {
-        let parent = &doc.elements[i];
-        if parent.tag.eq_ignore_ascii_case("svg") {
-            return true;
-        }
-        at = parent.parent;
+// frob:ticket 01M91ABYD2ZGW4PXQA9YEABRRT
+/// For each element of `doc`, whether it sits inside an `<svg>` (graphics content the dialect does
+/// not model). One pass in source order, where a parent always precedes its children, so a deeply
+/// nested scene costs a step per element rather than a walk up the whole chain for each.
+fn inside_svg_flags(doc: &SceneDoc) -> Vec<bool> {
+    let mut flags: Vec<bool> = Vec::with_capacity(doc.elements.len());
+    for (i, element) in doc.elements.iter().enumerate() {
+        let inside = element
+            .parent
+            .filter(|p| *p < i)
+            .is_some_and(|p| flags[p] || doc.elements[p].tag.eq_ignore_ascii_case("svg"));
+        flags.push(inside);
     }
-    false
+    flags
 }
 
 /// Whether an element must carry a `data-id`: HTML and component elements outside the scaffolding
 /// tags and outside `<svg>` content. Unknown tags are SCENE003's.
-fn needs_data_id(doc: &SceneDoc, element: &SceneElement) -> bool {
+fn needs_data_id(element: &SceneElement, inside_svg: bool) -> bool {
     element.kind != ElementKind::Unknown
         && !SCAFFOLD_TAGS.contains(&element.tag.to_ascii_lowercase().as_str())
-        && !inside_svg(doc, element)
+        && !inside_svg
 }
 
 /// Elements missing a `data-id` (absent, empty or blank) or repeating one, in source order. A
@@ -88,8 +91,9 @@ fn needs_data_id(doc: &SceneDoc, element: &SceneElement) -> bool {
 pub fn data_id_problems(doc: &SceneDoc) -> Vec<Scene002> {
     let mut first: HashMap<&str, u32> = HashMap::new();
     let mut out = Vec::new();
-    for el in &doc.elements {
-        if !needs_data_id(doc, el) {
+    let in_svg = inside_svg_flags(doc);
+    for (el, inside) in doc.elements.iter().zip(in_svg) {
+        if !needs_data_id(el, inside) {
             continue;
         }
         let problem = match el.data_id.as_deref().map(str::trim) {
@@ -121,9 +125,12 @@ pub fn data_id_problems(doc: &SceneDoc) -> Vec<Scene002> {
 /// Elements whose tag is neither a dialect HTML tag nor a component, in source order; `<svg>`
 /// content is skipped.
 pub fn unknown_tags(doc: &SceneDoc) -> Vec<Scene003> {
+    let in_svg = inside_svg_flags(doc);
     doc.elements
         .iter()
-        .filter(|e| e.kind == ElementKind::Unknown && !inside_svg(doc, e))
+        .zip(in_svg)
+        .filter(|(e, inside)| e.kind == ElementKind::Unknown && !inside)
+        .map(|(e, _)| e)
         .map(|e| {
             tracing::debug!(tag = %e.tag, line = e.line, "SCENE003: unknown tag");
             Scene003 {

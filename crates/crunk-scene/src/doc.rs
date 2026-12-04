@@ -286,9 +286,14 @@ fn at_rule_sites_of(model: &Model, lines: &LineIndex) -> Vec<SceneAtRule> {
 }
 
 // frob:ticket 01M5XDN67KE9HCKFSX3CDS3X1G
+// frob:ticket 01M91ABYD2ZGW4PXQA9YEABRRT
 /// Every style rule of the model with its matched elements and enclosing at-rule, in source order.
 fn rules_of(model: &Model, lines: &LineIndex, elements: &[SceneElement]) -> Vec<SceneRule> {
-    let at_nodes: Vec<NodeId> = style::at_rules(model).into_iter().map(|a| a.node).collect();
+    // First occurrence wins, as a front-to-back search of the at-rule list would.
+    let mut at_nodes: HashMap<NodeId, usize> = HashMap::new();
+    for (i, a) in style::at_rules(model).into_iter().enumerate() {
+        at_nodes.entry(a.node).or_insert(i);
+    }
     let mut rules: Vec<SceneRule> = style::style_rules(model)
         .into_iter()
         .map(|r| {
@@ -301,7 +306,7 @@ fn rules_of(model: &Model, lines: &LineIndex, elements: &[SceneElement]) -> Vec<
                 .term()
                 .ancestors(r.node)
                 .into_iter()
-                .find_map(|a| at_nodes.iter().position(|&n| n == a));
+                .find_map(|a| at_nodes.get(&a).copied());
             let offset = start_of(model, r.node).unwrap_or(0);
             SceneRule {
                 supported: found.is_some(),

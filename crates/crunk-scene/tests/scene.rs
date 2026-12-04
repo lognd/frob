@@ -341,3 +341,29 @@ fn media_rule_is_exposed_with_its_at_rule() {
     assert_eq!(at.name, "media");
     assert_eq!(at.prelude, "(min-width: 600px)");
 }
+
+// frob:ticket 01M91ABYD2ZGW4PXQA9YEABRRT
+// frob:tests data_id_problems
+#[test]
+fn a_deeply_nested_scene_is_checked_without_walking_every_chain() {
+    let depth = 20_000;
+    let mut html = String::new();
+    for i in 0..depth {
+        html.push_str(&format!("<div data-id=\"d{i}\">"));
+    }
+    let doc = parse_scene_html(&html).expect("parses");
+    assert!(crunk_scene::data_id_problems(&doc).is_empty());
+}
+
+// frob:ticket 01M91ABYD2ZGW4PXQA9YEABRRT
+// frob:tests data_id_problems
+#[test]
+fn elements_nested_below_an_svg_need_no_data_id() {
+    let doc =
+        parse_scene_html("<svg data-id=\"s\"><g><path></path></g></svg><p></p>").expect("parses");
+    let missing: Vec<_> = crunk_scene::data_id_problems(&doc)
+        .into_iter()
+        .map(|p| p.tag)
+        .collect();
+    assert_eq!(missing, ["p"]);
+}
