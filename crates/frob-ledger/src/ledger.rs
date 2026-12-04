@@ -277,14 +277,20 @@ impl BranchBudget {
 fn is_canonical_path(path: &str, id: TicketId, title: &str) -> bool {
     let short = id.random_part()[..7].to_owned();
     let slug = layout::title_slug(title, &short);
+    let name = filed_stem(path);
+    name == slug || name == format!("{slug}-{short}")
+}
+
+/// The name a ticket file is filed under: its file stem, or the directory name for `EPIC.md`.
+// frob:ticket 01M91A7YPHB3G2393F4XHP8550
+fn filed_stem(path: &str) -> &str {
     let mut parts = path.rsplit('/');
     let file = parts.next().unwrap_or_default();
-    let name = if file == layout::EPIC_FILE {
+    if file == layout::EPIC_FILE {
         parts.next().unwrap_or_default()
     } else {
         file.strip_suffix(".md").unwrap_or(file)
-    };
-    name == slug || name == format!("{slug}-{short}")
+    }
 }
 
 /// Choose the file that stands for a ticket among `claims` (`(canonical, path)`): the canonical
