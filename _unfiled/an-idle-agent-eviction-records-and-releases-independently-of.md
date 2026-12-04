@@ -4,7 +4,8 @@ title = "An idle-agent eviction records and releases independently of a failed s
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-04T17:35:40Z"
-updated = "2026-12-04T17:35:40Z"
+updated = "2026-12-04T17:35:49Z"
 +++
