@@ -2107,8 +2107,9 @@ fn delete_merged_branch(
     tip: Oid,
     warnings: &mut Vec<String>,
 ) -> bool {
-    // `update-ref -d` (unlike `branch -d`) does not look at other worktrees, so ask first.
-    match repo.list_worktrees() {
+    // `update-ref -d` (unlike `branch -d`) does not look at other worktrees, so ask first. Ask through the
+    // primary checkout: `repo` may have been opened inside the worktree that was just removed.
+    match Repo::discover(primary).and_then(|main| main.list_worktrees()) {
         // A registration whose directory is gone (renamed aside, not yet pruned) holds nothing.
         Ok(all)
             if all
@@ -2273,6 +2274,34 @@ mod tests {
         let mut warnings = Vec::new();
         assert!(delete_merged_branch(
             &repo,
+            tmp.path(),
+            "feat",
+            tip,
+            &mut warnings
+        ));
+        assert!(repo.rev_parse(&branch_ref("feat")).is_err());
+        assert!(warnings.is_empty(), "{warnings:?}");
+    }
+
+    // frob:tests crates/frob-land/src/land.rs::delete_merged_branch
+    #[test]
+    fn a_handle_opened_in_the_removed_worktree_still_deletes_the_branch() {
+        let (tmp, repo) = shadowed_branch_fixture();
+        run_git(&repo, tmp.path(), &["checkout", "-q", "dev"]);
+        let wt = tmp.path().join("wt");
+        let wt_arg = Shown::with_home(&wt, None).to_string();
+        run_git(
+            &repo,
+            tmp.path(),
+            &["worktree", "add", "-q", &wt_arg, "feat"],
+        );
+        let inside = Repo::discover(&wt).expect("discover in worktree");
+        std::fs::rename(&wt, tmp.path().join("wt.removing")).expect("rename aside");
+        run_git(&repo, tmp.path(), &["worktree", "prune"]);
+        let tip = repo.rev_parse(&branch_ref("feat")).expect("feat tip");
+        let mut warnings = Vec::new();
+        assert!(delete_merged_branch(
+            &inside,
             tmp.path(),
             "feat",
             tip,
