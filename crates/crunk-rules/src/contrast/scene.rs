@@ -347,6 +347,11 @@ mod tests {
     fn a_multibyte_space_in_a_background_shorthand_does_not_split_a_character() {
         let found = shorthand_colour("no-repeat\u{a0}#ff0000 center");
         assert_eq!(found, Color::parse("#ff0000").ok());
+    }
+
+    // frob:tests crates/crunk-rules/src/contrast/scene.rs::shorthand_colour
+    #[test]
+    fn an_ideographic_space_after_a_colour_function_does_not_split_a_character() {
         let wide = shorthand_colour("rgb(1,2,3)\u{3000}");
         assert_eq!(wide, Color::parse("rgb(1,2,3)").ok());
     }

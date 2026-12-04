@@ -167,11 +167,14 @@ struct Lex {
     string: Option<Quote>,
 }
 
-/// The raw string opener at `b[0]` (`r"`, `r#"`, `r##"` ...) as its byte length and hash count;
-/// `before` is the byte ahead of `b`, which must not continue an identifier.
-fn raw_opener(before: Option<u8>, b: &[u8]) -> Option<(usize, usize)> {
-    let ident = |c: u8| c.is_ascii_alphanumeric() || c == b'_';
-    if b.first() != Some(&b'r') || before.is_some_and(ident) {
+/// Whether `before`, the byte ahead of a token, would make that token the tail of an identifier.
+fn continues_ident(before: Option<u8>) -> bool {
+    before.is_some_and(|c| c.is_ascii_alphanumeric() || c == b'_')
+}
+
+/// The raw string opener at `b[0]` (`r"`, `r#"`, `r##"` ...) as its byte length and hash count.
+fn raw_opener(b: &[u8]) -> Option<(usize, usize)> {
+    if b.first() != Some(&b'r') {
         return None;
     }
     let hashes = b[1..].iter().take_while(|&&c| c == b'#').count();
@@ -252,7 +255,7 @@ fn strip_comments(line: &str, lex: &mut Lex) -> String {
 fn code_step(line: &str, i: usize, lex: &mut Lex) -> usize {
     let b = line.as_bytes();
     let before = i.checked_sub(1).map(|p| b[p]);
-    if let Some((len, hashes)) = raw_opener(before, &b[i..]) {
+    if let Some((len, hashes)) = raw_opener(&b[i..]).filter(|_| !continues_ident(before)) {
         lex.string = Some(Quote::Raw(hashes));
         return len;
     }
