@@ -259,6 +259,11 @@ mod tests {
         let src = format!("{}var(--x){}", "a(".repeat(deep), ")".repeat(deep));
         let f = value_facts(&src, 0, 16.0);
         assert!(f.var_refs.is_empty());
+    }
+
+    // frob:tests crates/crunk-ingest/src/facts.rs::value_facts
+    #[test]
+    fn a_shallow_nest_of_functions_still_finds_its_var() {
         let shallow = value_facts("a(b(var(--x)))", 0, 16.0);
         assert_eq!(shallow.var_refs.len(), 1);
     }
