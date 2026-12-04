@@ -113,22 +113,49 @@ fn unknown_key_without_a_close_match_has_no_suggestion() {
     assert_eq!(e.suggestion(), None);
 }
 
+fn unknown_key_in_fixed_table(table: &str) {
+    let text = if table == "scales" || table == "typography" || table == "org" {
+        swap(&format!("[{table}]\n"), &format!("[{table}]\nbogus = 1\n"))
+    } else {
+        with(&format!("[{table}]\nbogus = 1"))
+    };
+    let e = err(&text);
+    assert_eq!(e.key(), Some("bogus"), "[{table}]");
+    assert!(
+        detail(&e).starts_with(&format!("[{table}]")),
+        "{}",
+        detail(&e)
+    );
+}
+
 #[test]
-fn unknown_key_inside_every_fixed_table_is_rejected() {
-    for table in ["scales", "typography", "org", "jsx", "tailwind", "tokens"] {
-        let text = if table == "scales" || table == "typography" || table == "org" {
-            swap(&format!("[{table}]\n"), &format!("[{table}]\nbogus = 1\n"))
-        } else {
-            with(&format!("[{table}]\nbogus = 1"))
-        };
-        let e = err(&text);
-        assert_eq!(e.key(), Some("bogus"), "[{table}]");
-        assert!(
-            detail(&e).starts_with(&format!("[{table}]")),
-            "{}",
-            detail(&e)
-        );
-    }
+fn unknown_key_inside_scales_is_rejected() {
+    unknown_key_in_fixed_table("scales");
+}
+
+#[test]
+fn unknown_key_inside_typography_is_rejected() {
+    unknown_key_in_fixed_table("typography");
+}
+
+#[test]
+fn unknown_key_inside_org_is_rejected() {
+    unknown_key_in_fixed_table("org");
+}
+
+#[test]
+fn unknown_key_inside_jsx_is_rejected() {
+    unknown_key_in_fixed_table("jsx");
+}
+
+#[test]
+fn unknown_key_inside_tailwind_is_rejected() {
+    unknown_key_in_fixed_table("tailwind");
+}
+
+#[test]
+fn unknown_key_inside_tokens_is_rejected() {
+    unknown_key_in_fixed_table("tokens");
 }
 
 #[test]
@@ -209,37 +236,65 @@ fn role_pair_floor_defaults_and_extended_form() {
     assert!((spec.roles["body"].floor - 3.0).abs() < f64::EPSILON);
 }
 
+fn malformed_role_names_the_role(value: &str, needle: &str) {
+    let e = err(&swap(
+        "body = [\"ink\", \"paper\"]",
+        &format!("body = {value}"),
+    ));
+    assert!(
+        detail(&e).contains("[palette.roles") && detail(&e).contains("body"),
+        "{value}: {}",
+        detail(&e)
+    );
+    assert!(detail(&e).contains(needle), "{value}: {}", detail(&e));
+}
+
 #[test]
-fn malformed_roles_name_the_role() {
-    for (value, needle) in [
-        (
-            "{ pair = [\"ink\", \"paper\"], floor = \"x\" }",
-            "floor must be a number",
-        ),
-        (
-            "{ pair = [\"ink\", \"paper\"], floor = 0 }",
-            "floor must be > 0",
-        ),
-        ("{ floor = 3 }", "table form needs `pair`"),
-        (
-            "{ pair = [\"ink\", \"paper\"], flor = 3 }",
-            "unknown key `flor`",
-        ),
-        ("\"ink\"", "must be a [foreground, background] pair or"),
-        ("[\"ink\"]", "must be a [foreground, background] pair"),
-        ("[\"ink\", 1]", "names must be strings"),
-    ] {
-        let e = err(&swap(
-            "body = [\"ink\", \"paper\"]",
-            &format!("body = {value}"),
-        ));
-        assert!(
-            detail(&e).contains("[palette.roles") && detail(&e).contains("body"),
-            "{value}: {}",
-            detail(&e)
-        );
-        assert!(detail(&e).contains(needle), "{value}: {}", detail(&e));
-    }
+fn a_non_numeric_role_floor_names_the_role() {
+    malformed_role_names_the_role(
+        "{ pair = [\"ink\", \"paper\"], floor = \"x\" }",
+        "floor must be a number",
+    );
+}
+
+#[test]
+fn a_zero_role_floor_names_the_role() {
+    malformed_role_names_the_role(
+        "{ pair = [\"ink\", \"paper\"], floor = 0 }",
+        "floor must be > 0",
+    );
+}
+
+#[test]
+fn a_role_table_without_a_pair_names_the_role() {
+    malformed_role_names_the_role("{ floor = 3 }", "table form needs `pair`");
+}
+
+#[test]
+fn a_role_table_with_an_unknown_key_names_the_role() {
+    malformed_role_names_the_role(
+        "{ pair = [\"ink\", \"paper\"], flor = 3 }",
+        "unknown key `flor`",
+    );
+}
+
+#[test]
+fn a_bare_string_role_names_the_role() {
+    malformed_role_names_the_role("\"ink\"", "must be a [foreground, background] pair or");
+}
+
+#[test]
+fn a_one_name_role_pair_names_the_role() {
+    malformed_role_names_the_role("[\"ink\"]", "must be a [foreground, background] pair");
+}
+
+#[test]
+fn a_role_pair_with_a_number_names_the_role() {
+    malformed_role_names_the_role("[\"ink\", 1]", "names must be strings");
+}
+
+#[test]
+fn a_misspelt_role_floor_key_suggests_floor() {
     let e = err(&swap(
         "body = [\"ink\", \"paper\"]",
         "body = { pair = [\"ink\", \"paper\"], flor = 3 }",
@@ -398,24 +453,46 @@ fn org_values_and_defaults_part_4() {
     );
 }
 
-#[test]
-fn missing_required_section_is_named() {
-    for section in ["project", "palette", "scales", "typography", "org"] {
-        let start = full().find(&format!("[{section}]")).unwrap();
-        let rest = &full()[start + 1..];
-        let end = rest.find("\n[").map_or(full().len(), |i| start + 1 + i + 1);
-        let mut text = full().to_owned();
-        text.replace_range(start..end, "");
-        if section == "palette" {
-            text = text.replace("[palette.roles]\nbody = [\"ink\", \"paper\"]\n", "");
-        }
-        let e = err(&text);
-        assert!(
-            detail(&e).contains(&format!("missing required section [{section}]")),
-            "{section}: {}",
-            detail(&e)
-        );
+fn missing_required_section_names_it(section: &str) {
+    let start = full().find(&format!("[{section}]")).unwrap();
+    let rest = &full()[start + 1..];
+    let end = rest.find("\n[").map_or(full().len(), |i| start + 1 + i + 1);
+    let mut text = full().to_owned();
+    text.replace_range(start..end, "");
+    if section == "palette" {
+        text = text.replace("[palette.roles]\nbody = [\"ink\", \"paper\"]\n", "");
     }
+    let e = err(&text);
+    assert!(
+        detail(&e).contains(&format!("missing required section [{section}]")),
+        "{section}: {}",
+        detail(&e)
+    );
+}
+
+#[test]
+fn a_missing_project_section_is_named() {
+    missing_required_section_names_it("project");
+}
+
+#[test]
+fn a_missing_palette_section_is_named() {
+    missing_required_section_names_it("palette");
+}
+
+#[test]
+fn a_missing_scales_section_is_named() {
+    missing_required_section_names_it("scales");
+}
+
+#[test]
+fn a_missing_typography_section_is_named() {
+    missing_required_section_names_it("typography");
+}
+
+#[test]
+fn a_missing_org_section_is_named() {
+    missing_required_section_names_it("org");
 }
 
 #[test]
@@ -467,10 +544,31 @@ fn tokens_defaults_and_prefix_rules() {
 fn tokens_defaults_and_prefix_rules_part_2() {
     let e = err(&with("[tokens.prefixes]\ncolor = \"Bad_Prefix\""));
     assert!(detail(&e).contains("[tokens.prefixes].color"));
-    for key in ["space", "font_size", "radius", "size"] {
-        let e = err(&with(&format!("[tokens.prefixes]\n{key} = \"\"")));
-        assert!(detail(&e).contains("prefix must not be empty"), "{key}");
-    }
+}
+
+fn empty_token_prefix_is_refused(key: &str) {
+    let e = err(&with(&format!("[tokens.prefixes]\n{key} = \"\"")));
+    assert!(detail(&e).contains("prefix must not be empty"), "{key}");
+}
+
+#[test]
+fn an_empty_space_token_prefix_is_refused() {
+    empty_token_prefix_is_refused("space");
+}
+
+#[test]
+fn an_empty_font_size_token_prefix_is_refused() {
+    empty_token_prefix_is_refused("font_size");
+}
+
+#[test]
+fn an_empty_radius_token_prefix_is_refused() {
+    empty_token_prefix_is_refused("radius");
+}
+
+#[test]
+fn an_empty_size_token_prefix_is_refused() {
+    empty_token_prefix_is_refused("size");
 }
 
 #[test]
@@ -500,14 +598,26 @@ fn tokens_header_and_json_file() {
     ));
     assert_eq!(spec.tokens.header, "/* keep */");
     assert_eq!(spec.tokens.json_file, "tokens.json");
-    for (header, needle) in [
-        ("bare", "must start with '/*'"),
-        ("/* open", "must end with '*/'"),
-        ("/* a */ b */", "interior '*/'"),
-    ] {
-        let e = err(&with(&format!("[tokens]\nheader = \"{header}\"")));
-        assert!(detail(&e).contains(needle), "{header}: {}", detail(&e));
-    }
+}
+
+fn bad_tokens_header_is_refused(header: &str, needle: &str) {
+    let e = err(&with(&format!("[tokens]\nheader = \"{header}\"")));
+    assert!(detail(&e).contains(needle), "{header}: {}", detail(&e));
+}
+
+#[test]
+fn a_tokens_header_without_an_opener_is_refused() {
+    bad_tokens_header_is_refused("bare", "must start with '/*'");
+}
+
+#[test]
+fn a_tokens_header_without_a_closer_is_refused() {
+    bad_tokens_header_is_refused("/* open", "must end with '*/'");
+}
+
+#[test]
+fn a_tokens_header_with_an_interior_closer_is_refused() {
+    bad_tokens_header_is_refused("/* a */ b */", "interior '*/'");
 }
 
 #[test]
@@ -804,28 +914,41 @@ fn platform_errors_are_named_and_located_part_9() {
     assert_eq!(e.key(), Some("bogus"));
 }
 
+fn bad_numeric_platform_param_is_refused(extra: &str, needle: &str) {
+    let e = err(&with(&format!(
+        "[[platform]]\nid = \"a\"\nrenderer = \"web\"\nengine = \"chromium\"\nviewport = {{ width = 10, height = 10 }}\n{extra}\n"
+    )));
+    assert!(detail(&e).contains(needle), "{extra}: {}", detail(&e));
+}
+
 #[test]
-fn platform_numeric_params_are_range_checked() {
-    let base = |extra: &str| {
-        with(&format!(
-            "[[platform]]\nid = \"a\"\nrenderer = \"web\"\nengine = \"chromium\"\nviewport = {{ width = 10, height = 10 }}\n{extra}\n"
-        ))
-    };
-    for (extra, needle) in [
-        ("device_scale = 0", "device_scale"),
-        ("cpu_throttle = 0.5", "cpu_throttle"),
-        (
-            "network_throttle = { download = 0, upload = 1 }",
-            "download and upload",
-        ),
-        (
-            "network_throttle = { download = 1, upload = 1, latency = -1 }",
-            "latency",
-        ),
-    ] {
-        let e = err(&base(extra));
-        assert!(detail(&e).contains(needle), "{extra}: {}", detail(&e));
-    }
+fn a_zero_device_scale_is_refused() {
+    bad_numeric_platform_param_is_refused("device_scale = 0", "device_scale");
+}
+
+#[test]
+fn a_sub_one_cpu_throttle_is_refused() {
+    bad_numeric_platform_param_is_refused("cpu_throttle = 0.5", "cpu_throttle");
+}
+
+#[test]
+fn a_zero_network_download_is_refused() {
+    bad_numeric_platform_param_is_refused(
+        "network_throttle = { download = 0, upload = 1 }",
+        "download and upload",
+    );
+}
+
+#[test]
+fn a_negative_network_latency_is_refused() {
+    bad_numeric_platform_param_is_refused(
+        "network_throttle = { download = 1, upload = 1, latency = -1 }",
+        "latency",
+    );
+}
+
+#[test]
+fn a_zero_viewport_width_is_refused() {
     assert!(detail(&err(&with("[[platform]]\nid = \"a\"\nrenderer = \"web\"\nengine = \"chromium\"\nviewport = { width = 0, height = 10 }\n"))).contains("viewport"));
 }
 
@@ -836,57 +959,92 @@ fn screens_resolve_tags_and_report_dangling_references() {
     assert_eq!(spec.screens["home"].states.len(), 2);
 }
 
+fn bad_screen_body_is_refused(body: &str, needle: &str) {
+    let e = err(&gallery(&format!(
+        "[[screen]]\nid = \"home\"\nentry = \"/\"\n{body}"
+    )));
+    assert!(detail(&e).contains(needle), "{needle}: {}", detail(&e));
+    assert!(e.location().is_some(), "{needle} is located");
+}
+
 #[test]
-fn screens_resolve_tags_and_report_dangling_references_part_2() {
-    let cases = [
-        (
-            "applies_to = [\"ghost\"]\n[[screen.states]]\nid = \"a\"\n",
-            "undeclared platform id `ghost`",
-        ),
-        (
-            "applies_to = [\"tag:zz\"]\n[[screen.states]]\nid = \"a\"\n",
-            "unknown tag `tag:zz`",
-        ),
-        (
-            "applies_to = [\"desk\"]\n[[screen.states]]\nid = \"a\"\napplies_to = [\"mob\"]\n",
-            "not a subset of the screen's",
-        ),
-        (
-            "[[screen.states]]\nid = \"a\"\nsession = \"s\"\n",
-            "dangling session id `s`",
-        ),
-        (
-            "[[screen.states]]\nid = \"a\"\nmock = \"m\"\n",
-            "dangling mock id `m`",
-        ),
-        (
-            "[[screen.states]]\nid = \"a\"\ndiff_against = \"z\"\n",
-            "dangling sibling state id `z`",
-        ),
-        (
-            "[[screen.states]]\nid = \"a\"\nactions = [{ kind = \"click\", selector = \"\" }]\n",
-            "selector must not be empty",
-        ),
-        (
-            "[[screen.states]]\nid = \"a\"\nnetwork = [{ url_pattern = \"u\", action = \"status\", status = 99 }]\n",
-            "valid HTTP status",
-        ),
-        (
-            "[[screen.states]]\nid = \"a\"\nnetwork = [{ url_pattern = \"u\", action = \"delay\", delay_ms = 0 }]\n",
-            "delay_ms must be greater than 0",
-        ),
-        (
-            "[[screen.states]]\nid = \"a\"\nactions = [{ kind = \"wait_for\", selector = \"x\", timeout_ms = 0 }]\n",
-            "timeout_ms must be greater than 0",
-        ),
-    ];
-    for (body, needle) in cases {
-        let e = err(&gallery(&format!(
-            "[[screen]]\nid = \"home\"\nentry = \"/\"\n{body}"
-        )));
-        assert!(detail(&e).contains(needle), "{needle}: {}", detail(&e));
-        assert!(e.location().is_some(), "{needle} is located");
-    }
+fn an_undeclared_applies_to_platform_is_refused() {
+    bad_screen_body_is_refused(
+        "applies_to = [\"ghost\"]\n[[screen.states]]\nid = \"a\"\n",
+        "undeclared platform id `ghost`",
+    );
+}
+
+#[test]
+fn an_unknown_applies_to_tag_is_refused() {
+    bad_screen_body_is_refused(
+        "applies_to = [\"tag:zz\"]\n[[screen.states]]\nid = \"a\"\n",
+        "unknown tag `tag:zz`",
+    );
+}
+
+#[test]
+fn a_state_platform_outside_the_screen_set_is_refused() {
+    bad_screen_body_is_refused(
+        "applies_to = [\"desk\"]\n[[screen.states]]\nid = \"a\"\napplies_to = [\"mob\"]\n",
+        "not a subset of the screen's",
+    );
+}
+
+#[test]
+fn a_dangling_session_id_is_refused() {
+    bad_screen_body_is_refused(
+        "[[screen.states]]\nid = \"a\"\nsession = \"s\"\n",
+        "dangling session id `s`",
+    );
+}
+
+#[test]
+fn a_dangling_mock_id_is_refused() {
+    bad_screen_body_is_refused(
+        "[[screen.states]]\nid = \"a\"\nmock = \"m\"\n",
+        "dangling mock id `m`",
+    );
+}
+
+#[test]
+fn a_dangling_diff_against_id_is_refused() {
+    bad_screen_body_is_refused(
+        "[[screen.states]]\nid = \"a\"\ndiff_against = \"z\"\n",
+        "dangling sibling state id `z`",
+    );
+}
+
+#[test]
+fn an_empty_action_selector_is_refused() {
+    bad_screen_body_is_refused(
+        "[[screen.states]]\nid = \"a\"\nactions = [{ kind = \"click\", selector = \"\" }]\n",
+        "selector must not be empty",
+    );
+}
+
+#[test]
+fn an_out_of_range_network_status_is_refused() {
+    bad_screen_body_is_refused(
+        "[[screen.states]]\nid = \"a\"\nnetwork = [{ url_pattern = \"u\", action = \"status\", status = 99 }]\n",
+        "valid HTTP status",
+    );
+}
+
+#[test]
+fn a_zero_network_delay_is_refused() {
+    bad_screen_body_is_refused(
+        "[[screen.states]]\nid = \"a\"\nnetwork = [{ url_pattern = \"u\", action = \"delay\", delay_ms = 0 }]\n",
+        "delay_ms must be greater than 0",
+    );
+}
+
+#[test]
+fn a_zero_wait_for_timeout_is_refused() {
+    bad_screen_body_is_refused(
+        "[[screen.states]]\nid = \"a\"\nactions = [{ kind = \"wait_for\", selector = \"x\", timeout_ms = 0 }]\n",
+        "timeout_ms must be greater than 0",
+    );
 }
 
 #[test]
@@ -905,22 +1063,84 @@ fn screens_resolve_tags_and_report_dangling_references_part_4() {
     assert_eq!(e.kind(), SpecErrorKind::Invalid);
 }
 
+fn hostile_screen_id_is_refused(bad: &str) {
+    let e = err(&gallery(&format!(
+        "[[screen]]\nid = \"{bad}\"\nentry = \"/\"\n[[screen.states]]\nid = \"a\"\n"
+    )));
+    assert!(
+        detail(&e).contains("screen id must match"),
+        "{bad}: {}",
+        detail(&e)
+    );
+}
+
 // frob:ticket 01M8MRHCHWA5AYS2FV1SNPHJNN
 // frob:tests crates/crunk-spec/src/validate.rs::valid_id
 #[test]
-fn hostile_screen_and_state_ids_are_refused() {
-    for bad in [
-        "../evil", "a/b", "a\\\\b", "..", "a..b", "Home", "-x", ".x", "",
-    ] {
-        let e = err(&gallery(&format!(
-            "[[screen]]\nid = \"{bad}\"\nentry = \"/\"\n[[screen.states]]\nid = \"a\"\n"
-        )));
-        assert!(
-            detail(&e).contains("screen id must match"),
-            "{bad}: {}",
-            detail(&e)
-        );
-    }
+fn a_screen_id_that_climbs_out_is_refused() {
+    hostile_screen_id_is_refused("../evil");
+}
+
+// frob:ticket 01M8MRHCHWA5AYS2FV1SNPHJNN
+// frob:tests crates/crunk-spec/src/validate.rs::valid_id
+#[test]
+fn a_screen_id_with_a_slash_is_refused() {
+    hostile_screen_id_is_refused("a/b");
+}
+
+// frob:ticket 01M8MRHCHWA5AYS2FV1SNPHJNN
+// frob:tests crates/crunk-spec/src/validate.rs::valid_id
+#[test]
+fn a_screen_id_with_a_backslash_is_refused() {
+    hostile_screen_id_is_refused("a\\\\b");
+}
+
+// frob:ticket 01M8MRHCHWA5AYS2FV1SNPHJNN
+// frob:tests crates/crunk-spec/src/validate.rs::valid_id
+#[test]
+fn a_screen_id_of_two_dots_is_refused() {
+    hostile_screen_id_is_refused("..");
+}
+
+// frob:ticket 01M8MRHCHWA5AYS2FV1SNPHJNN
+// frob:tests crates/crunk-spec/src/validate.rs::valid_id
+#[test]
+fn a_screen_id_with_a_dot_run_is_refused() {
+    hostile_screen_id_is_refused("a..b");
+}
+
+// frob:ticket 01M8MRHCHWA5AYS2FV1SNPHJNN
+// frob:tests crates/crunk-spec/src/validate.rs::valid_id
+#[test]
+fn a_capitalised_screen_id_is_refused() {
+    hostile_screen_id_is_refused("Home");
+}
+
+// frob:ticket 01M8MRHCHWA5AYS2FV1SNPHJNN
+// frob:tests crates/crunk-spec/src/validate.rs::valid_id
+#[test]
+fn a_screen_id_starting_with_a_dash_is_refused() {
+    hostile_screen_id_is_refused("-x");
+}
+
+// frob:ticket 01M8MRHCHWA5AYS2FV1SNPHJNN
+// frob:tests crates/crunk-spec/src/validate.rs::valid_id
+#[test]
+fn a_screen_id_starting_with_a_dot_is_refused() {
+    hostile_screen_id_is_refused(".x");
+}
+
+// frob:ticket 01M8MRHCHWA5AYS2FV1SNPHJNN
+// frob:tests crates/crunk-spec/src/validate.rs::valid_id
+#[test]
+fn an_empty_screen_id_is_refused() {
+    hostile_screen_id_is_refused("");
+}
+
+// frob:ticket 01M8MRHCHWA5AYS2FV1SNPHJNN
+// frob:tests crates/crunk-spec/src/validate.rs::valid_id
+#[test]
+fn a_state_id_that_climbs_out_is_refused() {
     let e = err(&gallery(
         "[[screen]]\nid = \"home\"\nentry = \"/\"\n[[screen.states]]\nid = \"../x\"\n",
     ));
@@ -948,6 +1168,38 @@ fn rosters_and_duplicate_ids() {
     assert!(detail(&e).contains("duplicate session id `s`"));
     let dup = "[[mock_set]]\nid = \"s\"\n";
     assert!(detail(&err(&with(&format!("{dup}{dup}")))).contains("duplicate mock_set id"));
+}
+
+// frob:ticket 01M91GG3S7Z4NSYTJT56KAK7QX
+// frob:tests crates/crunk-spec/src/validate.rs::rosters
+#[test]
+fn a_session_id_that_climbs_out_of_a_directory_is_refused() {
+    let e = err(&with(
+        "[[session]]
+id = \"../../evil\"
+",
+    ));
+    assert!(
+        detail(&e).contains("session id must match"),
+        "{}",
+        detail(&e)
+    );
+}
+
+// frob:ticket 01M91GG3S7Z4NSYTJT56KAK7QX
+// frob:tests crates/crunk-spec/src/validate.rs::rosters
+#[test]
+fn a_mock_set_id_with_a_separator_is_refused() {
+    let e = err(&with(
+        "[[mock_set]]
+id = \"a/b\"
+",
+    ));
+    assert!(
+        detail(&e).contains("mock_set id must match"),
+        "{}",
+        detail(&e)
+    );
 }
 
 #[test]
@@ -1248,98 +1500,181 @@ fn unreadable_screen_file_is_recorded_not_skipped() {
     assert!(problems[0].message.contains("unreadable"), "{problems:?}");
 }
 
+fn non_finite_scale_entry_is_refused(bad: &str) {
+    let e = err(&swap("radii = [0, 4, 8, 16]", &format!("radii = [{bad}]")));
+    assert!(
+        detail(&e).contains("[scales].radii"),
+        "{bad}: {}",
+        detail(&e)
+    );
+    let e = err(&swap(
+        "radii = [0, 4, 8, 16]",
+        &format!("radii = [0, 4]\nsizes = [{bad}]"),
+    ));
+    assert!(
+        detail(&e).contains("[scales].sizes"),
+        "{bad}: {}",
+        detail(&e)
+    );
+}
+
 // frob:tests crates/crunk-spec/src/validate.rs::scales
 #[test]
-fn a_non_finite_scale_entry_is_refused_even_alone() {
-    for bad in ["nan", "inf", "-inf"] {
-        let e = err(&swap("radii = [0, 4, 8, 16]", &format!("radii = [{bad}]")));
-        assert!(
-            detail(&e).contains("[scales].radii"),
-            "{bad}: {}",
-            detail(&e)
-        );
-        let e = err(&swap(
-            "radii = [0, 4, 8, 16]",
-            &format!("radii = [0, 4]\nsizes = [{bad}]"),
-        ));
-        assert!(
-            detail(&e).contains("[scales].sizes"),
-            "{bad}: {}",
-            detail(&e)
-        );
-    }
+fn a_nan_scale_entry_is_refused_even_alone() {
+    non_finite_scale_entry_is_refused("nan");
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::scales
+#[test]
+fn a_inf_scale_entry_is_refused_even_alone() {
+    non_finite_scale_entry_is_refused("inf");
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::scales
+#[test]
+fn a_negative_inf_scale_entry_is_refused_even_alone() {
+    non_finite_scale_entry_is_refused("-inf");
+}
+
+fn bad_role_floor_is_refused(bad: &str) {
+    let e = err(&swap(
+        "body = [\"ink\", \"paper\"]",
+        &format!("body = {{ pair = [\"ink\", \"paper\"], floor = {bad} }}"),
+    ));
+    assert!(
+        detail(&e).contains("floor must be > 0"),
+        "{bad}: {}",
+        detail(&e)
+    );
 }
 
 // frob:tests crates/crunk-spec/src/validate.rs::roles
 #[test]
 fn a_nan_role_floor_is_refused() {
-    for bad in ["nan", "inf", "-1"] {
-        let e = err(&swap(
-            "body = [\"ink\", \"paper\"]",
-            &format!("body = {{ pair = [\"ink\", \"paper\"], floor = {bad} }}"),
-        ));
-        assert!(
-            detail(&e).contains("floor must be > 0"),
-            "{bad}: {}",
-            detail(&e)
-        );
-    }
+    bad_role_floor_is_refused("nan");
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::roles
+#[test]
+fn a_infinite_role_floor_is_refused() {
+    bad_role_floor_is_refused("inf");
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::roles
+#[test]
+fn a_negative_role_floor_is_refused() {
+    bad_role_floor_is_refused("-1");
+}
+
+fn bad_color_tolerance_is_refused(bad: &str) {
+    let e = err(&swap(
+        "color_tolerance = 8.0",
+        &format!("color_tolerance = {bad}"),
+    ));
+    assert!(
+        detail(&e).contains("color_tolerance must be greater than 0"),
+        "{bad}: {}",
+        detail(&e)
+    );
 }
 
 // frob:tests crates/crunk-spec/src/validate.rs::lint
 #[test]
-fn a_non_finite_color_tolerance_is_refused() {
-    for bad in ["nan", "inf", "0"] {
-        let e = err(&swap(
-            "color_tolerance = 8.0",
-            &format!("color_tolerance = {bad}"),
-        ));
-        assert!(
-            detail(&e).contains("color_tolerance must be greater than 0"),
-            "{bad}: {}",
-            detail(&e)
-        );
-    }
+fn a_nan_color_tolerance_is_refused() {
+    bad_color_tolerance_is_refused("nan");
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::lint
+#[test]
+fn a_infinite_color_tolerance_is_refused() {
+    bad_color_tolerance_is_refused("inf");
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::lint
+#[test]
+fn a_zero_color_tolerance_is_refused() {
+    bad_color_tolerance_is_refused("0");
+}
+
+fn non_finite_platform_param_is_refused(extra: &str, needle: &str) {
+    let e = err(&with(&format!(
+        "[[platform]]\nid = \"a\"\nrenderer = \"web\"\nengine = \"chromium\"\nviewport = {{ width = 10, height = 10 }}\n{extra}\n"
+    )));
+    assert!(detail(&e).contains(needle), "{extra}: {}", detail(&e));
 }
 
 // frob:tests crates/crunk-spec/src/validate.rs::platforms
 #[test]
-fn non_finite_platform_params_are_refused() {
-    let base = |extra: &str| {
-        with(&format!(
-            "[[platform]]\nid = \"a\"\nrenderer = \"web\"\nengine = \"chromium\"\nviewport = {{ width = 10, height = 10 }}\n{extra}\n"
-        ))
-    };
-    for (extra, needle) in [
-        ("device_scale = nan", "device_scale"),
-        ("device_scale = inf", "device_scale"),
-        ("cpu_throttle = nan", "cpu_throttle"),
-        ("cpu_throttle = inf", "cpu_throttle"),
-        (
-            "network_throttle = { download = nan, upload = 1 }",
-            "download and upload",
-        ),
-        (
-            "network_throttle = { download = 1, upload = 1, latency = nan }",
-            "latency",
-        ),
-    ] {
-        let e = err(&base(extra));
-        assert!(detail(&e).contains(needle), "{extra}: {}", detail(&e));
-    }
+fn a_nan_device_scale_is_refused() {
+    non_finite_platform_param_is_refused("device_scale = nan", "device_scale");
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::platforms
+#[test]
+fn an_infinite_device_scale_is_refused() {
+    non_finite_platform_param_is_refused("device_scale = inf", "device_scale");
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::platforms
+#[test]
+fn a_nan_cpu_throttle_is_refused() {
+    non_finite_platform_param_is_refused("cpu_throttle = nan", "cpu_throttle");
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::platforms
+#[test]
+fn an_infinite_cpu_throttle_is_refused() {
+    non_finite_platform_param_is_refused("cpu_throttle = inf", "cpu_throttle");
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::platforms
+#[test]
+fn a_nan_network_download_is_refused() {
+    non_finite_platform_param_is_refused(
+        "network_throttle = { download = nan, upload = 1 }",
+        "download and upload",
+    );
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::platforms
+#[test]
+fn a_nan_network_latency_is_refused() {
+    non_finite_platform_param_is_refused(
+        "network_throttle = { download = 1, upload = 1, latency = nan }",
+        "latency",
+    );
+}
+
+fn overlapping_tokens_header_is_refused(header: &str) {
+    let e = err(&with(&format!("[tokens]\nheader = \"{header}\"")));
+    assert!(
+        detail(&e).contains("header must"),
+        "{header}: {}",
+        detail(&e)
+    );
 }
 
 // frob:tests crates/crunk-spec/src/validate.rs::tokens
 #[test]
-fn a_header_that_is_only_an_opener_overlapping_its_closer_is_refused() {
-    for header in ["/*/", "/*", "*/"] {
-        let e = err(&with(&format!("[tokens]\nheader = \"{header}\"")));
-        assert!(
-            detail(&e).contains("header must"),
-            "{header}: {}",
-            detail(&e)
-        );
-    }
+fn a_header_that_is_an_opener_and_a_slash_is_refused() {
+    overlapping_tokens_header_is_refused("/*/");
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::tokens
+#[test]
+fn a_header_that_is_a_bare_opener_is_refused() {
+    overlapping_tokens_header_is_refused("/*");
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::tokens
+#[test]
+fn a_header_that_is_a_bare_closer_is_refused() {
+    overlapping_tokens_header_is_refused("*/");
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::tokens
+#[test]
+fn a_header_that_is_an_empty_comment_is_accepted() {
     assert_eq!(
         ok(&with("[tokens]\nheader = \"/**/\"")).tokens.header,
         "/**/"
@@ -1359,54 +1694,111 @@ fn a_repeated_inline_state_id_is_refused() {
     );
 }
 
+fn bad_root_font_size_is_refused(bad: &str) {
+    let e = err(&swap(
+        "root_font_size = 16",
+        &format!("root_font_size = {bad}"),
+    ));
+    assert!(
+        detail(&e).contains("root_font_size"),
+        "{bad}: {}",
+        detail(&e)
+    );
+}
+
 // frob:tests crates/crunk-spec/src/validate.rs::project
 #[test]
-fn a_bad_root_font_size_is_refused() {
-    for bad in ["0", "-16", "nan", "inf"] {
-        let e = err(&swap(
-            "root_font_size = 16",
-            &format!("root_font_size = {bad}"),
-        ));
-        assert!(
-            detail(&e).contains("root_font_size"),
-            "{bad}: {}",
-            detail(&e)
-        );
-    }
+fn a_zero_root_font_size_is_refused() {
+    bad_root_font_size_is_refused("0");
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::project
+#[test]
+fn a_negative_root_font_size_is_refused() {
+    bad_root_font_size_is_refused("-16");
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::project
+#[test]
+fn a_nan_root_font_size_is_refused() {
+    bad_root_font_size_is_refused("nan");
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::project
+#[test]
+fn a_infinite_root_font_size_is_refused() {
+    bad_root_font_size_is_refused("inf");
+}
+
+fn escaping_path_is_refused_everywhere(bad: &str) {
+    let e = err(&swap(
+        "css_root = \"styles\"",
+        &format!("css_root = '{bad}'"),
+    ));
+    assert!(detail(&e).contains("css_root"), "{bad}: {}", detail(&e));
+    let e = err(&with(&format!("[tokens]\njson_file = '{bad}'")));
+    assert!(detail(&e).contains("json_file"), "{bad}: {}", detail(&e));
+    let e = err(&with(&format!("[tailwind]\ntokens_file = '{bad}'")));
+    assert!(detail(&e).contains("tokens_file"), "{bad}: {}", detail(&e));
 }
 
 // frob:tests crates/crunk-spec/src/validate.rs::contained
 #[test]
-fn configured_paths_may_not_leave_the_project() {
-    let rooted = format!("{}etc/x", '/');
-    let drive = format!("{}:/x", 'C');
-    let unc = format!("{0}{0}srv{0}x", '\\');
-    for bad in [
-        rooted.as_str(),
-        unc.as_str(),
-        "../x",
-        "a/../../x",
-        drive.as_str(),
-        "C:x",
-    ] {
-        let e = err(&swap(
-            "css_root = \"styles\"",
-            &format!("css_root = '{bad}'"),
-        ));
-        assert!(detail(&e).contains("css_root"), "{bad}: {}", detail(&e));
-        let e = err(&with(&format!("[tokens]\njson_file = '{bad}'")));
-        assert!(detail(&e).contains("json_file"), "{bad}: {}", detail(&e));
-        let e = err(&with(&format!("[tailwind]\ntokens_file = '{bad}'")));
-        assert!(detail(&e).contains("tokens_file"), "{bad}: {}", detail(&e));
-    }
+fn configured_paths_may_not_be_a_rooted_path() {
+    escaping_path_is_refused_everywhere(&format!("{}etc/x", '/'));
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::contained
+#[test]
+fn configured_paths_may_not_be_a_unc_path() {
+    escaping_path_is_refused_everywhere(&format!("{0}{0}srv{0}x", '\\'));
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::contained
+#[test]
+fn configured_paths_may_not_be_a_parent_path() {
+    escaping_path_is_refused_everywhere("../x");
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::contained
+#[test]
+fn configured_paths_may_not_be_a_path_that_climbs_after_a_segment() {
+    escaping_path_is_refused_everywhere("a/../../x");
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::contained
+#[test]
+fn configured_paths_may_not_be_a_drive_path() {
+    escaping_path_is_refused_everywhere(&format!("{}:/x", 'C'));
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::contained
+#[test]
+fn configured_paths_may_not_be_a_drive_relative_path() {
+    escaping_path_is_refused_everywhere("C:x");
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::contained
+#[test]
+fn a_css_root_that_stays_inside_the_project_is_kept() {
     let spec = ok(&swap("css_root = \"styles\"", "css_root = \"a/../b/./c\""));
     assert_eq!(spec.project.css_root, "a/../b/./c");
-    // The tokens file resolves against css_root, so it may climb out of it but not the project.
+}
+
+// The tokens file resolves against css_root, so it may climb out of it but not the project.
+// frob:tests crates/crunk-spec/src/validate.rs::contained
+#[test]
+fn a_tokens_file_may_not_climb_out_of_the_project() {
     let e = err(&swap(
         "tokens_file = \"tokens.css\"",
         "tokens_file = \"../../up.css\"",
     ));
     assert!(detail(&e).contains("tokens_file"), "{}", detail(&e));
+}
+
+// frob:tests crates/crunk-spec/src/validate.rs::contained
+#[test]
+fn an_absolute_tokens_file_is_refused() {
     let e = err(&swap(
         "tokens_file = \"tokens.css\"",
         "tokens_file = '/abs.css'",

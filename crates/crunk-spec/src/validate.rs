@@ -750,10 +750,12 @@ pub(crate) fn platforms(raw: &[RawPlatform]) -> Res<IndexMap<String, PlatformCon
     Ok(out)
 }
 
-/// `[[session]]` and `[[mock_set]]`: unique ids.
+// frob:ticket 01M91GG3S7Z4NSYTJT56KAK7QX
+/// `[[session]]` and `[[mock_set]]`: plain unique ids.
 pub(crate) fn rosters(table: &str, raw: &[RosterEntry]) -> Res<IndexMap<String, RosterEntry>> {
     let mut out = IndexMap::new();
     for (i, entry) in raw.iter().enumerate() {
+        check_id(vec![key(table), Seg::Idx(i), key("id")], table, &entry.id)?;
         if out.contains_key(&entry.id) {
             return Err(fail(
                 vec![key(table), Seg::Idx(i), key("id")],
