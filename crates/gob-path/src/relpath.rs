@@ -9,8 +9,18 @@ use crate::{PathError, validate_component};
 
 /// Whether `c` names the git directory on a case-insensitive filesystem (`.git`, `.GIT`) or by
 /// its NTFS short name (`GIT~1`).
+// frob:ticket 01M91GGT20XZ215NT09DVY3ZEY
 fn names_git_dir(c: &str) -> bool {
-    c.eq_ignore_ascii_case(".git") || c.eq_ignore_ascii_case("git~1")
+    let visible: String = c.chars().filter(|ch| !is_hfs_ignorable(*ch)).collect();
+    visible.eq_ignore_ascii_case(".git") || visible.eq_ignore_ascii_case("git~1")
+}
+
+/// Whether macOS HFS+ drops `ch` when it compares names, so a `.git` with one inside still opens `.git` there.
+const fn is_hfs_ignorable(ch: char) -> bool {
+    matches!(
+        ch,
+        '\u{200c}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{206a}'..='\u{206f}' | '\u{feff}'
+    )
 }
 
 /// A slash-separated, repo-relative path with no `.`, `..`, empty or absolute components.

@@ -151,6 +151,19 @@ fn validate_component_refuses_platform_hostile_names() {
 }
 
 // frob:tests crates/gob-path/src/relpath.rs::RelPath
+// frob:ticket 01M91GGT20XZ215NT09DVY3ZEY
+#[test]
+fn a_git_directory_spelled_with_hfs_ignorable_characters_is_refused() {
+    for bad in [".g\u{200c}it", "a/\u{feff}.git/x", ".gi\u{202e}t"] {
+        assert_eq!(
+            RelPath::new(bad),
+            Err(PathError::Invalid(bad.to_owned())),
+            "{bad}"
+        );
+    }
+}
+
+// frob:tests crates/gob-path/src/relpath.rs::RelPath
 #[test]
 fn the_git_directory_is_refused_in_any_case_and_by_short_name() {
     for bad in [
