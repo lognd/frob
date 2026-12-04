@@ -303,6 +303,14 @@ fn is_rev_error(e: &gob_git::GitError) -> bool {
 /// How many times a missing ref is re-read before it is believed absent.
 const REF_READ_ATTEMPTS: u32 = 6;
 
+/// The growing pause between re-reads of a missing ref; none after the last attempt.
+fn pause_after_ref_miss(name: &str, attempt: u32) {
+    if attempt + 1 < REF_READ_ATTEMPTS {
+        tracing::debug!(ref_name = %name, attempt, "ref unreadable; re-reading in case pack-refs raced");
+        std::thread::sleep(std::time::Duration::from_millis(10 << attempt));
+    }
+}
+
 /// How many times a write re-plans over a moved ledger tip before giving up.
 // frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
 pub(crate) const TIP_RETRIES: u32 = 200;
@@ -516,10 +524,7 @@ impl Ledger {
             if self.repo.rev_parse(name).is_ok() {
                 return true;
             }
-            if attempt + 1 < REF_READ_ATTEMPTS {
-                tracing::debug!(ref_name = %name, attempt, "ref unreadable; re-reading in case pack-refs raced");
-                std::thread::sleep(std::time::Duration::from_millis(10 << attempt));
-            }
+            pause_after_ref_miss(name, attempt);
         }
         false
     }
@@ -575,12 +580,21 @@ impl Ledger {
         }
     }
 
+    /// The commit `ref_name` points at, or `None` once it has stayed unreadable for every re-read.
+    ///
+    /// A miss is re-read a few times: a concurrent `git pack-refs` writes `packed-refs` then deletes
+    /// the loose ref, so a reader can see an existing ref absent for an instant, and believing that
+    /// miss makes the whole ledger look empty (every ticket "not found").
+    // frob:ticket 01M8ZTJFPYAPBMT6536SGR8MGJ
     pub(crate) fn tip_of(&self, ref_name: &str) -> Result<Option<Oid>> {
-        match self.repo.rev_parse(ref_name) {
-            Ok(oid) => Ok(Some(oid)),
-            Err(e) if is_rev_error(&e) => Ok(None),
-            Err(e) => Err(e.into()),
+        for attempt in 0..REF_READ_ATTEMPTS {
+            match self.repo.rev_parse(ref_name) {
+                Ok(oid) => return Ok(Some(oid)),
+                Err(e) if is_rev_error(&e) => pause_after_ref_miss(ref_name, attempt),
+                Err(e) => return Err(e.into()),
+            }
         }
+        Ok(None)
     }
 
     /// The tree of the tickets directory at `tip`, if it exists.
