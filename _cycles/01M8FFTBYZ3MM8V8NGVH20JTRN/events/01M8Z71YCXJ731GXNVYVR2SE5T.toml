@@ -1,0 +1,6 @@
+kind = "cycle"
+op = "retro"
+text = "Hardening rounds 27-36 over grimble, crunk and frob: bounded reads and nesting, linear-time passes, symlink and marker guards, and ack and lint fixes. CI reached green on the 533 branch (frob check at 0 errors). Went well: parallel implementers with local frob check before push. Went badly: local frob check missed COH002/ERR001 that CI caught, costing a cycle; apt MinGW step flake. Next: remaining unread crunk-rules files, release prerequisites and the human-gated tickets."
+at = "2026-12-04T00:25:10Z"
+actor = "lognd"
+rev = 1
