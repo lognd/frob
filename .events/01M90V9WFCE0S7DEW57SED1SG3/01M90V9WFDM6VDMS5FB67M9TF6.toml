@@ -1,0 +1,8 @@
+kind = "create"
+title = "frob-land: the branch delete lists worktrees through the removed worktree's repository"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-04T15:38:27Z"
+actor = "lognd"
+rev = 1

@@ -1,0 +1,10 @@
++++
+id = "01M90V9WFCE0S7DEW57SED1SG3"
+title = "frob-land: the branch delete lists worktrees through the removed worktree's repository"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-04T15:38:27Z"
+updated = "2026-12-04T15:38:27Z"
++++
