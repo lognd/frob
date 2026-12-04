@@ -268,7 +268,10 @@ fn full_loop_in(branch: &str, orphan: bool) {
         Shown::of(&wt)
     );
     let branches = git(root, &["branch", "--list", "ticket/*"]);
-    assert!(branches.is_empty(), "ticket branch removed: {branches}");
+    assert!(
+        branches.is_empty(),
+        "ticket branch removed: {branches} (land warnings: {land_warnings})"
+    );
 
     if orphan {
         // the ledger commits (new, work, evidence, close) never touched the code branch
