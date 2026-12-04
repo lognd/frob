@@ -4,7 +4,8 @@ title = "frob-land: the worktree listing opens the primary only when the invokin
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-04T16:03:30Z"
-updated = "2026-12-04T16:03:30Z"
+updated = "2026-12-04T16:03:32Z"
 +++
