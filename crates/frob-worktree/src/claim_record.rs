@@ -38,9 +38,8 @@ fn read_saved(path: &Path) -> Option<String> {
 /// # Errors
 /// [`std::io::ErrorKind::AlreadyExists`] when another creator won; any other I/O failure.
 fn create_exclusive(path: &Path, id: &str) -> std::io::Result<()> {
-    if let Some(dir) = path.parent() {
-        fs::create_dir_all(dir)?;
-    }
+    // A path without a parent is a bare name: the empty directory is the current one and exists.
+    fs::create_dir_all(path.parent().unwrap_or_else(|| Path::new("")))?;
     let mut file = fs::OpenOptions::new()
         .write(true)
         .create_new(true)

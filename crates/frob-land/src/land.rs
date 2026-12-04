@@ -2238,6 +2238,15 @@ mod tests {
             &mut warnings
         ));
         assert_eq!(repo.rev_parse(&branch_ref("feat")).ok(), Some(tip));
+    }
+
+    // frob:tests crates/frob-land/src/land.rs::delete_merged_branch
+    #[test]
+    fn keeping_a_branch_a_worktree_holds_is_a_warning() {
+        let (tmp, repo) = shadowed_branch_fixture();
+        let tip = repo.rev_parse(&branch_ref("feat")).expect("feat tip");
+        let mut warnings = Vec::new();
+        delete_merged_branch(&repo, tmp.path(), "feat", tip, &mut warnings);
         assert_eq!(warnings.len(), 1);
         assert!(warnings[0].contains("checked out"), "{warnings:?}");
     }

@@ -434,7 +434,7 @@ impl Workspace<'_> {
         wait_secs: u64,
     ) -> Result<(Lease, bool, Option<Holder>), WorktreeError> {
         let id = taking.id;
-        let deadline = wait_deadline(std::time::Instant::now(), wait_secs);
+        let deadline = std::time::Instant::now() + wait_duration(wait_secs);
         let cap = Duration::from_secs(self.leases.config().waiter_ttl_secs.max(3) / 3)
             .min(Duration::from_secs(2));
         let mut pause = Duration::from_millis(50);
@@ -893,9 +893,9 @@ fn ledger_relative(path: &Path, base: &Path) -> String {
 /// Longest `--wait` honoured; a larger value would overflow `Instant`.
 const MAX_WAIT_SECS: u64 = 365 * 86_400;
 
-/// The instant a wait that began at `now` gives up, for `wait_secs` (capped at a year).
-fn wait_deadline(now: std::time::Instant, wait_secs: u64) -> std::time::Instant {
-    now + Duration::from_secs(wait_secs.min(MAX_WAIT_SECS))
+/// How long a wait of `wait_secs` lasts, capped at a year.
+fn wait_duration(wait_secs: u64) -> Duration {
+    Duration::from_secs(wait_secs.min(MAX_WAIT_SECS))
 }
 
 /// The wall-clock time `commit_secs` after the Unix epoch, `None` when it is out of range.
@@ -1189,16 +1189,12 @@ pub fn ignore_inside_repo(primary: &Path, parent: &Path, path: &Path, common: &P
 mod tests {
     use super::*;
 
-    // frob:tests wait_deadline
+    // frob:tests wait_duration
     #[test]
     fn a_huge_wait_is_capped_instead_of_overflowing() {
-        let now = std::time::Instant::now();
-        assert_eq!(wait_deadline(now, 0), now);
-        assert_eq!(wait_deadline(now, 5), now + Duration::from_secs(5));
-        assert_eq!(
-            wait_deadline(now, u64::MAX),
-            now + Duration::from_secs(MAX_WAIT_SECS)
-        );
+        assert_eq!(wait_duration(0), Duration::ZERO);
+        assert_eq!(wait_duration(5), Duration::from_secs(5));
+        assert_eq!(wait_duration(u64::MAX), Duration::from_secs(MAX_WAIT_SECS));
     }
 
     // frob:tests commit_time

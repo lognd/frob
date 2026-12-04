@@ -143,9 +143,9 @@ struct Deadline {
 /// Longest time limit honoured: a repo-controlled `[gc] time_limit_secs` this large would overflow `Instant`.
 const MAX_TIME_LIMIT_SECS: u64 = 365 * 86_400;
 
-/// The instant a pass that began at `started` must stop by, for a limit of `limit_secs` (at least 1, at most a year).
-fn deadline_at(started: Instant, limit_secs: u64) -> Instant {
-    started + Duration::from_secs(limit_secs.clamp(1, MAX_TIME_LIMIT_SECS))
+/// How long a pass may run for a limit of `limit_secs`: at least 1 second, at most a year.
+fn limit_duration(limit_secs: u64) -> Duration {
+    Duration::from_secs(limit_secs.clamp(1, MAX_TIME_LIMIT_SECS))
 }
 
 impl Deadline {
@@ -243,7 +243,7 @@ pub fn run(env: &Env<'_>, mode: Mode) -> Report {
         env,
         dry,
         deadline: Deadline {
-            at: deadline_at(started, env.config.time_limit_secs),
+            at: started + limit_duration(env.config.time_limit_secs),
             hit: false,
         },
         report,
@@ -671,15 +671,14 @@ fn collect_artifacts(run: &mut Run<'_>, common: &Path, jail: &Jail) {
 mod tests {
     use super::*;
 
-    // frob:tests deadline_at
+    // frob:tests limit_duration
     #[test]
     fn a_huge_time_limit_is_clamped_instead_of_overflowing() {
-        let start = Instant::now();
-        assert_eq!(deadline_at(start, 0), start + Duration::from_secs(1));
-        assert_eq!(deadline_at(start, 30), start + Duration::from_secs(30));
+        assert_eq!(limit_duration(0), Duration::from_secs(1));
+        assert_eq!(limit_duration(30), Duration::from_secs(30));
         assert_eq!(
-            deadline_at(start, u64::MAX),
-            start + Duration::from_secs(MAX_TIME_LIMIT_SECS)
+            limit_duration(u64::MAX),
+            Duration::from_secs(MAX_TIME_LIMIT_SECS)
         );
     }
 }
