@@ -1,0 +1,10 @@
++++
+id = "01M90MKGXXN021EAP8ESYK156M"
+title = "frob-worktree: park messages cannot forge trailer lines, commit_facts ends options before the tip, and clone_id is race-safe"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-04T13:41:22Z"
+updated = "2026-12-04T13:41:22Z"
++++
