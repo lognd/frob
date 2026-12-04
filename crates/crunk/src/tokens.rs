@@ -152,6 +152,9 @@ pub(crate) fn export_error(err: ExportError) -> CliError {
         ExportError::Token(e) => refusal("E-TOKENS", &e.to_string())
             .with_remedy("rename one of the colliding entries in crunk.toml")
             .into(),
+        ExportError::Outside { .. } => refusal("E-TOKENS-OUTSIDE", &err.to_string())
+            .with_remedy("point the generated file paths at a location inside the project root")
+            .into(),
         ExportError::Read { .. } | ExportError::Write { .. } => {
             refusal("E-TOKENS-IO", &err.to_string())
                 .with_remedy("fix the path or its permissions, then rerun")

@@ -315,3 +315,14 @@ fn a_clean_project_has_no_orphan_warning() {
     let report = write_all(&spec).unwrap();
     assert!(report.warnings.is_empty(), "{:?}", report.warnings);
 }
+
+// frob:tests crates/crunk-tokens/src/export/write.rs::write_all
+#[test]
+fn a_file_resolving_outside_the_root_is_refused_before_anything_is_written() {
+    let (dir, mut spec) = project();
+    spec.tokens.json_file = "../escaped/tokens.json".to_owned();
+    let err = write_all(&spec).unwrap_err();
+    assert!(matches!(err, ExportError::Outside { .. }), "{err}");
+    assert!(!dir.path().join("styles/tokens.css").exists());
+    assert!(!dir.path().join("../escaped").exists());
+}

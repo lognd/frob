@@ -1,10 +1,11 @@
 //! Writing the generated files atomically, and the shared export error.
 
+// frob:ticket 01M8ZHE7TABREK8G87Q3R90XTE
 // frob:ticket 01M43ARZH9F9MCPJCKXM635E0X
 
 use std::path::{Path, PathBuf};
 
-use crunk_spec::DesignSpec;
+use crunk_spec::{DesignSpec, normalize_join};
 use serde::Serialize;
 
 use super::Target;
@@ -25,6 +26,14 @@ pub enum ExportError {
         /// The OS error.
         #[source]
         source: std::io::Error,
+    },
+    /// A generated file resolves outside the project root, so nothing was written.
+    #[error("refusing to write {} outside the project root {}", path.display(), root.display())]
+    Outside {
+        /// The file the spec resolved to.
+        path: PathBuf,
+        /// The project root it must stay inside.
+        root: PathBuf,
     },
     /// A generated file could not be written.
     #[error("cannot write {}: {source}", path.display())]
@@ -61,11 +70,13 @@ pub struct WrittenFile {
 ///
 /// # Errors
 ///
-/// [`ExportError::Token`] for a colliding token name, [`ExportError::Write`] when a file cannot
-/// be written (files written before it stay written; each write is atomic).
+/// [`ExportError::Token`] for a colliding token name, [`ExportError::Outside`] (before anything is
+/// written) when a configured file resolves outside the project root, [`ExportError::Write`] when
+/// a file cannot be written (files written before it stay written; each write is atomic).
 pub fn write_all(spec: &DesignSpec) -> Result<WriteReport, ExportError> {
     let tokens = TokenSet::from_spec_with_authored(spec)?;
     let rendered = render_managed_with(spec, &tokens);
+    ensure_inside_root(spec, &rendered)?;
     let mut written = Vec::with_capacity(rendered.len());
     for file in &rendered {
         write_one(file)?;
@@ -81,6 +92,22 @@ pub fn write_all(spec: &DesignSpec) -> Result<WriteReport, ExportError> {
     };
     tracing::info!(files = report.written.len(), "tokens written");
     Ok(report)
+}
+
+/// Every file must lie under the project root (compared lexically after collapsing `.`/`..`), so
+/// a spec built in memory without the loader's checks cannot steer a write elsewhere.
+fn ensure_inside_root(spec: &DesignSpec, files: &[Rendered]) -> Result<(), ExportError> {
+    let root = normalize_join(&spec.root, "");
+    match files
+        .iter()
+        .find(|f| !normalize_join(&f.path, "").starts_with(&root))
+    {
+        Some(file) => Err(ExportError::Outside {
+            path: file.path.clone(),
+            root,
+        }),
+        None => Ok(()),
+    }
 }
 
 fn write_one(file: &Rendered) -> Result<(), ExportError> {

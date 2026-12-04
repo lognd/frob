@@ -6,6 +6,7 @@
 //! small and LL(1), so a hand-written parser gives that recovery without the cost of
 //! a generated grammar, a C toolchain dependency and an ABI to pin.
 
+// frob:ticket 01M8ZHE7TABREK8G87Q3R90XTE
 // frob:ticket 01M3Z713VGKF4Z0JJ3263XJMC3
 
 use std::collections::BTreeMap;
@@ -1408,60 +1409,132 @@ pub fn is_rule_token(s: &str) -> bool {
     letters > 0 && letters < s.len() && s.bytes().skip(letters).all(|b| b.is_ascii_digit())
 }
 
-/// Rule 2 of grmb-spec 8.1: the item whose `;` or opening `{` ends closest before `c` on its line.
-fn trailing_target(targets: &[Target], c: &Comment, src: &str) -> Option<usize> {
-    let mut best: Option<(usize, usize)> = None;
-    for t in targets {
-        for anchor in [t.end, t.head_end] {
-            let same_line = src
-                .get(anchor..c.span.start)
-                .is_some_and(|gap| !gap.contains('\n'));
-            if anchor <= c.span.start && same_line && best.is_none_or(|(a, _)| anchor > a) {
-                best = Some((anchor, t.id));
-            }
-        }
-    }
-    best.map(|(_, id)| id)
+/// Position lookups over the registered targets, so binding a comment is a search, not a scan of
+/// every target (a file of N comments and N targets must not cost N squared).
+struct AttachIndex {
+    /// Every `end` and `head_end`, ordered by position then registration order: `(anchor, id)`.
+    anchors: Vec<(usize, usize)>,
+    /// For each start offset the id of the outermost target (the last of equal ends) there.
+    by_start: BTreeMap<usize, (usize, usize)>,
+    /// For each closing `}` offset the first target it closes.
+    by_close: BTreeMap<usize, usize>,
+    /// Target indices by start ascending, outer before inner, earlier registration innermost.
+    nesting: Vec<usize>,
 }
 
-/// Rules 1 and 3 of grmb-spec 8.1: the outermost item starting at the next token, or the
-/// entity whose closing `}` is the next token.
-fn leading_target(targets: &[Target], next: &Token) -> Option<usize> {
-    targets
-        .iter()
-        .filter(|t| t.start == next.span.start)
-        .max_by_key(|t| t.end)
-        .map(|t| t.id)
-        .or_else(|| {
+impl AttachIndex {
+    fn new(targets: &[Target]) -> Self {
+        let mut anchors: Vec<(usize, usize, usize)> = Vec::with_capacity(targets.len() * 2);
+        let mut by_start: BTreeMap<usize, (usize, usize)> = BTreeMap::new();
+        let mut by_close = BTreeMap::new();
+        for (i, t) in targets.iter().enumerate() {
+            anchors.push((t.end, i, t.id));
+            anchors.push((t.head_end, i, t.id));
+            let slot = by_start.entry(t.start).or_insert((t.end, t.id));
+            if t.end >= slot.0 {
+                *slot = (t.end, t.id);
+            }
+            if let Some(close) = t.close {
+                by_close.entry(close).or_insert(t.id);
+            }
+        }
+        anchors.sort_by_key(|&(anchor, i, _)| (anchor, i));
+        let mut nesting: Vec<usize> = (0..targets.len()).collect();
+        nesting.sort_by_key(|&i| {
+            (
+                targets[i].start,
+                std::cmp::Reverse(targets[i].end),
+                std::cmp::Reverse(i),
+            )
+        });
+        Self {
+            anchors: anchors.into_iter().map(|(a, _, id)| (a, id)).collect(),
+            by_start,
+            by_close,
+            nesting,
+        }
+    }
+
+    /// Rule 2 of grmb-spec 8.1: the item whose `;` or opening `{` ends closest before `c` on its
+    /// line (the first registered when several end at the same place).
+    fn trailing(&self, c: &Comment, src: &str) -> Option<usize> {
+        let upto = self.anchors.partition_point(|&(a, _)| a <= c.span.start);
+        let nearest = self.anchors.get(upto.checked_sub(1)?)?.0;
+        let same_line = src
+            .get(nearest..c.span.start)
+            .is_some_and(|gap| !gap.contains('\n'));
+        let first = self.anchors.partition_point(|&(a, _)| a < nearest);
+        same_line.then(|| self.anchors[first].1)
+    }
+
+    /// Rules 1 and 3 of grmb-spec 8.1: the outermost item starting at the next token, or the
+    /// entity whose closing `}` is the next token.
+    fn leading(&self, next: &Token) -> Option<usize> {
+        let at = next.span.start;
+        self.by_start.get(&at).map(|&(_, id)| id).or_else(|| {
             (next.tok == Tok::P(Punct::RBrace))
-                .then(|| targets.iter().find(|t| t.close == Some(next.span.start)))
+                .then(|| self.by_close.get(&at).copied())
                 .flatten()
-                .map(|t| t.id)
         })
+    }
+}
+
+/// The innermost target around a comment: comments arrive in source order, so one stack of the
+/// still-open targets answers every query (targets nest like the syntax tree they came from).
+struct Enclosing<'a> {
+    targets: &'a [Target],
+    nesting: &'a [usize],
+    next: usize,
+    open: Vec<usize>,
+}
+
+impl<'a> Enclosing<'a> {
+    fn new(targets: &'a [Target], nesting: &'a [usize]) -> Self {
+        Self {
+            targets,
+            nesting,
+            next: 0,
+            open: Vec::new(),
+        }
+    }
+
+    fn innermost(&mut self, c: &Comment) -> Option<usize> {
+        while let Some(&i) = self.nesting.get(self.next) {
+            if self.targets[i].start >= c.span.start {
+                break;
+            }
+            self.open.push(i);
+            self.next += 1;
+        }
+        while let Some(&i) = self.open.last() {
+            if self.targets[i].end >= c.span.end {
+                return Some(self.targets[i].id);
+            }
+            self.open.pop();
+        }
+        None
+    }
 }
 
 /// Binds comments to targets by the rules of grmb-spec 8.1.
 fn attach(targets: &[Target], toks: &[Token], comments: &[Comment], src: &str) -> Attachments {
     let mut out = Attachments::default();
     let mut by: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+    let index = AttachIndex::new(targets);
+    let mut enclosing = Enclosing::new(targets, &index.nesting);
     for (ci, c) in comments.iter().enumerate() {
         let mut bound = if c.kind == CommentKind::Doc {
             None
         } else {
-            trailing_target(targets, c, src)
+            index.trailing(c, src)
         };
-        if bound.is_none()
-            && let Some(next) = toks.iter().find(|t| t.span.start >= c.span.end)
-        {
-            bound = leading_target(targets, next);
+        if bound.is_none() {
+            let at = toks.partition_point(|t| t.span.start < c.span.end);
+            bound = toks.get(at).and_then(|next| index.leading(next));
         }
         // Inside a statement: the innermost enclosing target.
         if bound.is_none() {
-            bound = targets
-                .iter()
-                .filter(|t| t.start < c.span.start && c.span.end <= t.end)
-                .min_by_key(|t| t.end - t.start)
-                .map(|t| t.id);
+            bound = enclosing.innermost(c);
         }
         match bound {
             Some(id) => by.entry(id).or_default().push(ci),
@@ -1553,5 +1626,52 @@ mod tests {
             texts(e.clauses[0].id),
             ["// before clause", "// after clause"]
         );
+    }
+
+    // frob:tests crates/grimble-model/src/parse.rs::parse_file
+    #[test]
+    fn a_comment_inside_a_statement_binds_to_the_innermost_clause() {
+        let body = "  owns // c
+ \"x\";
+"
+        .repeat(300);
+        let src = format!(
+            "grimble = \"2\";
+module m;
+namespace n {{
+node a : trusted {{
+{body}}}
+}}
+"
+        );
+        let f = parse(&src);
+        let Item::Namespace(ns) = &f.items[0] else {
+            panic!("namespace");
+        };
+        let Item::Entity(e) = &ns.items[0] else {
+            panic!("entity");
+        };
+        assert_eq!(e.clauses.len(), 300);
+        assert!(e.clauses.iter().all(|c| f.attachments.of(c.id).len() == 1));
+        assert!(f.attachments.of(e.id).is_empty());
+        assert!(f.attachments.file.is_empty());
+    }
+
+    // frob:tests crates/grimble-model/src/parse.rs::parse_file
+    #[test]
+    fn a_trailing_comment_binds_to_the_nearest_end_on_its_line_only() {
+        let src = "grimble = \"2\";
+module m;
+node a : trusted {
+  owns \"x\";
+  // own line
+}
+";
+        let f = parse(src);
+        let Item::Entity(e) = &f.items[0] else {
+            panic!("entity");
+        };
+        assert!(f.attachments.of(e.clauses[0].id).is_empty());
+        assert_eq!(f.attachments.of(e.id).len(), 1);
     }
 }

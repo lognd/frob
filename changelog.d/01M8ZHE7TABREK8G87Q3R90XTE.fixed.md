@@ -1,0 +1,1 @@
+grimble-model comment attachment and the MDL005, MDL008, MDL013, MDL014 and MDL017 clause checks no longer rescan per clause, and crunk-tokens refuses (ExportError::Outside) to write a generated file that resolves outside the project root.

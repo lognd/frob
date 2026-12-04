@@ -17,6 +17,7 @@ mod planning;
 mod policy;
 mod provides;
 mod python_ffi_atom;
+mod repeated_clauses;
 mod roundtrip;
 mod rules;
 mod selector_depth;

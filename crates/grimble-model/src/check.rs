@@ -1,5 +1,6 @@
 //! The MDL checks (grmb-spec 11) over the AST and the loaded model.
 
+// frob:ticket 01M8ZHE7TABREK8G87Q3R90XTE
 // frob:ticket 01M4FGXTB8T0F8AHNN604XCAZV
 // frob:ticket 01M4FGXVQTN5NJ0JBGWAMVHK82
 // frob:ticket 01M3Z713VGKF4Z0JJ3263XJMC3
@@ -401,16 +402,34 @@ struct NoFile {
     text: String,
     /// `path:line` of each clause, in encounter order.
     sites: Vec<String>,
+    /// The same sites as a set, so a repeated one is found without scanning `sites`.
+    site_set: BTreeSet<String>,
 }
 
-/// The 1-based line of byte offset `at` in `text`.
-fn line_at(text: &str, at: usize) -> usize {
-    text.as_bytes()
-        .iter()
-        .take(at)
-        .filter(|b| **b == b'\n')
-        .count()
-        + 1
+/// The globs the `owns` clauses of each node name cover, over its declarations and extensions;
+/// `None` for a name with an `owns` that is not a plain glob or a union of globs.
+fn owned_globs(idx: &Index<'_>) -> BTreeMap<String, Option<Vec<gob_walk::Glob>>> {
+    let mut by_full: BTreeMap<String, Option<Vec<gob_walk::Glob>>> = BTreeMap::new();
+    for r in idx.entities.iter().chain(idx.extensions.iter()) {
+        if r.entity.kind != EntityKind::Node {
+            continue;
+        }
+        let slot = by_full
+            .entry(r.full.clone())
+            .or_insert_with(|| Some(Vec::new()));
+        for oc in &r.entity.clauses {
+            let ClauseKind::Owns(sel) = &oc.kind else {
+                continue;
+            };
+            match (&sel.parsed, slot.as_mut()) {
+                (Ok(parsed), Some(globs)) if plain_globs(parsed.root()) => {
+                    collect_globs(parsed.root(), globs);
+                }
+                _ => *slot = None,
+            }
+        }
+    }
+    by_full
 }
 
 struct Checker<'a> {
@@ -424,6 +443,15 @@ struct Checker<'a> {
     no_file: Vec<NoFile>,
     /// Index into `no_file` by selector text and exception scope.
     no_file_idx: BTreeMap<(String, Option<String>), usize>,
+    /// True when the model declares a `pack` entity (a pack may add node kinds).
+    has_pack: bool,
+    /// The `ref` id of the first `pack` entity of each name (`None` when it writes none).
+    pack_refs: BTreeMap<String, Option<String>>,
+    /// The globs every `owns` of a node's declarations and extensions names, by full name; `None`
+    /// when some `owns` is not a plain glob or union of globs (undecidable).
+    owns_by_full: BTreeMap<String, Option<Vec<gob_walk::Glob>>>,
+    /// Byte offset of each line start, by file index, built when a site needs a line number.
+    line_starts: BTreeMap<usize, Vec<usize>>,
 }
 
 impl<'a> Checker<'a> {
@@ -433,16 +461,53 @@ impl<'a> Checker<'a> {
             Registry::global().iter().map(|m| m.id.to_owned()).collect();
         known_rules.extend(crate::rules::METAS.iter().map(|d| d.id.to_owned()));
         known_rules.extend(input.extra_rules.iter().cloned());
+        let idx = Index::build(root);
+        let has_pack = idx
+            .entities
+            .iter()
+            .any(|x| x.entity.kind == EntityKind::Pack);
+        let mut pack_refs: BTreeMap<String, Option<String>> = BTreeMap::new();
+        for e in idx
+            .entities
+            .iter()
+            .filter(|x| x.entity.kind == EntityKind::Pack)
+        {
+            pack_refs
+                .entry(e.entity.name.text.clone())
+                .or_insert_with(|| pack_id(e.entity).map(str::to_owned));
+        }
+        let owns_by_full = owned_globs(&idx);
         Self {
             input,
             root,
-            idx: Index::build(root),
+            idx,
             ids,
             out: Vec::new(),
             known_rules,
             no_file: Vec::new(),
             no_file_idx: BTreeMap::new(),
+            has_pack,
+            pack_refs,
+            owns_by_full,
+            line_starts: BTreeMap::new(),
         }
+    }
+
+    /// The 1-based line of byte offset `at` in file `file`, from a per-file table of line starts.
+    fn line_of(&mut self, file: usize, at: usize) -> usize {
+        let root = self.root;
+        let starts = self.line_starts.entry(file).or_insert_with(|| {
+            let text = &root.files[file].parsed.text;
+            let mut v = vec![0];
+            v.extend(
+                text.bytes()
+                    .enumerate()
+                    .filter(|(_, b)| *b == b'\n')
+                    .map(|(i, _)| i + 1),
+            );
+            v
+        });
+        starts.partition_point(|&st| st <= at)
     }
 
     fn raise(
@@ -539,13 +604,14 @@ impl<'a> Checker<'a> {
 
     /// Record a selector with no walk file; clauses writing the same selector share one finding.
     fn note_no_file(&mut self, rec: &EntityRec<'_>, sel: &Sel, text: String, anchor: &str) {
-        let parsed = &self.root.files[rec.file].parsed;
-        let site = format!("{}:{}", parsed.path, line_at(&parsed.text, sel.span.start));
+        let line = self.line_of(rec.file, sel.span.start);
+        let site = format!("{}:{line}", self.root.files[rec.file].parsed.path);
         let key = (text.clone(), self.mdl005_scope(rec));
         if let Some(&i) = self.no_file_idx.get(&key) {
             tracing::debug!(selector = %text, %site, "selector with no file repeated; folded into one MDL005");
-            if !self.no_file[i].sites.contains(&site) {
-                self.no_file[i].sites.push(site);
+            let entry = &mut self.no_file[i];
+            if entry.site_set.insert(site.clone()) {
+                entry.sites.push(site);
             }
             return;
         }
@@ -555,6 +621,7 @@ impl<'a> Checker<'a> {
             span: sel.span,
             anchor: anchor.to_owned(),
             text,
+            site_set: BTreeSet::from([site.clone()]),
             sites: vec![site],
         });
     }
@@ -962,17 +1029,12 @@ impl<'a> Checker<'a> {
                         .values()
                         .any(|pin| pin.atoms.contains(&atom.name))
             }
-            Some(p) => {
-                let declared = self
-                    .idx
-                    .entities
-                    .iter()
-                    .find(|e| e.entity.kind == EntityKind::Pack && e.entity.name.text == *p);
-                declared
-                    .and_then(|e| pack_id(e.entity))
-                    .and_then(|id| self.input.packs.get(id))
-                    .is_some_and(|pin| pin.atoms.contains(&atom.name))
-            }
+            Some(p) => self
+                .pack_refs
+                .get(p)
+                .and_then(Option::as_deref)
+                .and_then(|id| self.input.packs.get(id))
+                .is_some_and(|pin| pin.atoms.contains(&atom.name)),
         };
         if !known {
             self.raise(
@@ -1034,25 +1096,9 @@ impl<'a> Checker<'a> {
         if provided.is_empty() {
             return;
         }
-        let mut owned = Vec::new();
-        for r in self
-            .idx
-            .entities
-            .iter()
-            .chain(self.idx.extensions.iter())
-            .filter(|r| r.entity.kind == EntityKind::Node && r.full == rec.full)
-        {
-            for oc in &r.entity.clauses {
-                let ClauseKind::Owns(sel) = &oc.kind else {
-                    continue;
-                };
-                let Ok(parsed) = &sel.parsed else { return };
-                if !plain_globs(parsed.root()) {
-                    return;
-                }
-                collect_globs(parsed.root(), &mut owned);
-            }
-        }
+        let Some(Some(owned)) = self.owns_by_full.get(&rec.full) else {
+            return;
+        };
         let covered = |g: &gob_walk::Glob| {
             owned.iter().any(|o| {
                 o.matches_path(g.path())
@@ -1060,7 +1106,11 @@ impl<'a> Checker<'a> {
                         || g.qual().is_some() && o.matches_qual(&g.qual_segments()))
             })
         };
-        if let Some(bad) = provided.iter().find(|g| !covered(g)) {
+        let bad = provided
+            .iter()
+            .find(|g| !covered(g))
+            .map(|g| g.text().clone());
+        if let Some(bad) = bad {
             self.raise(
                 "MDL008",
                 None,
@@ -1069,7 +1119,7 @@ impl<'a> Checker<'a> {
                 format!(
                     "`provides {} via` names `{}`, which node `{}` does not own",
                     p.atom.written(),
-                    bad.text(),
+                    bad,
                     rec.full
                 ),
                 anchor,
@@ -1324,9 +1374,9 @@ impl<'a> Checker<'a> {
 
     fn clauses(&mut self, rec: &EntityRec<'_>, anchor: &str, extension: bool) {
         let e = rec.entity;
-        let mut seen: Vec<(String, String, Span)> = Vec::new();
+        let mut seen: BTreeMap<(&str, String), Span> = BTreeMap::new();
         let mut scalar_seen: BTreeSet<String> = BTreeSet::new();
-        let mut attr_keys: Vec<(String, String)> = Vec::new();
+        let mut attr_keys: BTreeMap<&str, String> = BTreeMap::new();
         for c in &e.clauses {
             let key = clause_key(&c.kind);
             let canon = clause_text(&c.kind);
@@ -1374,7 +1424,7 @@ impl<'a> Checker<'a> {
                     .as_ref()
                     .map(|v| crate::text::value_text(&v.value))
                     .unwrap_or_default();
-                if let Some((_, prev)) = attr_keys.iter().find(|(pk, _)| *pk == k.text) {
+                if let Some(prev) = attr_keys.get(k.text.as_str()) {
                     if *prev != txt {
                         self.raise(
                             "MDL008",
@@ -1386,17 +1436,17 @@ impl<'a> Checker<'a> {
                         );
                     }
                 } else {
-                    attr_keys.push((k.text.clone(), txt));
+                    attr_keys.insert(k.text.as_str(), txt);
                 }
             }
             if is_list(key)
                 && !matches!(c.kind, ClauseKind::Link(_))
-                && let Some((_, _, first)) = seen.iter().find(|(k, t, _)| k == key && *t == canon)
+                && let Some(first) = seen.get(&(key, canon.clone()))
             {
                 let msg = format!("`{canon}` repeats the clause at bytes {first}");
                 self.raise("MDL017", None, rec.file, c.span, msg, anchor);
             }
-            seen.push((key.to_owned(), canon, c.span));
+            seen.entry((key, canon)).or_insert(c.span);
             self.clause(rec, c, anchor);
         }
     }
@@ -1528,12 +1578,7 @@ impl<'a> Checker<'a> {
                         }
                     }
                 }
-                let has_pack = self
-                    .idx
-                    .entities
-                    .iter()
-                    .any(|x| x.entity.kind == EntityKind::Pack);
-                if !has_pack && !NODE_KINDS.contains(&i.text.as_str()) {
+                if !self.has_pack && !NODE_KINDS.contains(&i.text.as_str()) {
                     self.raise(
                         "MDL009",
                         None,
@@ -1952,10 +1997,10 @@ impl<'a> Checker<'a> {
             }
         }
         // frob:ticket 01M8MRTCNNMQX8XJKW2JPWCPHW
-        let mut seen: Vec<&str> = Vec::new();
+        let mut seen: BTreeSet<&str> = BTreeSet::new();
         for a in &x.attrs {
             let k = a.key.text.as_str();
-            if seen.contains(&k) {
+            if !seen.insert(k) {
                 self.raise(
                     "MDL013",
                     None,
@@ -1966,7 +2011,6 @@ impl<'a> Checker<'a> {
                 );
                 continue;
             }
-            seen.push(k);
             if !required.contains(&k) && !optional.contains(&k) {
                 self.raise(
                     "MDL013",
@@ -2109,13 +2153,13 @@ impl<'a> Checker<'a> {
                 self.raise("MDL014", None, rec.file, s.span, msg, anchor);
             }
         }
-        let mut seen: Vec<String> = Vec::new();
+        let mut seen: BTreeSet<String> = BTreeSet::new();
         for c in &e.clauses {
             let ClauseKind::Link(l) = &c.kind else {
                 continue;
             };
             let text = clause_text(&c.kind);
-            if seen.contains(&text) {
+            if !seen.insert(text.clone()) {
                 self.raise(
                     "MDL014",
                     None,
@@ -2126,7 +2170,6 @@ impl<'a> Checker<'a> {
                 );
                 continue;
             }
-            seen.push(text);
             self.vmodel_link(rec, anchor, c, l, kind.as_deref());
         }
     }
