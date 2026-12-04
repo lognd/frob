@@ -153,7 +153,6 @@ mod imp {
     use crunk_spec::DesignSpec;
     use gob_cli::Payload;
     use gob_diagnostics::RemedyCommand;
-    use std::io::Write as _;
     use std::path::PathBuf;
 
     /// Locate the project root and load its design spec.
@@ -299,12 +298,12 @@ mod imp {
         let addr = listener.local_addr().map_err(CliError::internal)?;
         let address = format!("http://{addr}/");
         // The token travels in the URL fragment, which a browser never sends to any server, so only
-        // whoever sees this terminal can open the sheet; it stays out of the log and the payload.
-        writeln!(
-            std::io::stderr(),
+        // whoever sees this terminal can open the sheet. Warn level reaches the terminal at the
+        // default verbosity; the address is also logged without the token, and the payload never
+        // carries it.
+        tracing::warn!(
             "crunk gallery triage: open {address}#t={token} (press Finish in the page to save and exit)"
-        )
-        .map_err(CliError::internal)?;
+        );
         tracing::info!(%address, "gallery triage: contact sheet serving");
         let done = serve(&listener, session).map_err(CliError::internal)?;
         let mut data = TriageData {
