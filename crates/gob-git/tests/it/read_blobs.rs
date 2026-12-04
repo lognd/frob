@@ -153,3 +153,20 @@ fn capped_reads_refuse_an_oversized_blob_from_its_header() {
         assert!(err.to_string().contains("10 byte read cap"));
     }
 }
+
+#[test]
+// frob:tests crates/gob-git/src/content.rs::Repo.worktree_content_as_git
+fn a_worktree_read_cannot_leave_the_checkout() {
+    let outer = tempfile::tempdir().unwrap();
+    let inner = outer.path().join("repo");
+    std::fs::create_dir(&inner).unwrap();
+    std::fs::write(outer.path().join("secret.txt"), "s\n").unwrap();
+    let repo = Repo::init(&inner).unwrap();
+    let absolute = gob_path::exact_text(&outer.path().join("secret.txt"))
+        .unwrap()
+        .to_owned();
+    for bad in ["../secret.txt", "a/../../secret.txt", absolute.as_str()] {
+        let err = repo.worktree_content_as_git(bad).unwrap_err();
+        assert_eq!(err.code(), "E-GIT-PATH", "{bad}");
+    }
+}

@@ -77,9 +77,13 @@ impl WorktreeReader<'_> {
     /// `core.eol`, `.gitattributes` text/eol, configured filters).
     ///
     /// # Errors
+    /// [`GitError::BadPath`] when `rel` is absolute or climbs out of the root with `..`,
     /// [`GitError::Io`] on unreadable files, [`GitError::Index`] when the filter pipeline fails.
     pub fn read(&mut self, rel: &str) -> Result<Option<Vec<u8>>, GitError> {
         use std::io::Read;
+        if !stays_under_root(rel) {
+            return Err(GitError::BadPath(rel.to_owned()));
+        }
         let full = self.root.join(rel);
         let git_rel = if self.prefix.is_empty() {
             rel.to_owned()
@@ -117,6 +121,16 @@ impl WorktreeReader<'_> {
         };
         Ok(Some(out))
     }
+}
+
+/// Whether `rel` names a path below the source root: no root, drive prefix or `..` component.
+fn stays_under_root(rel: &str) -> bool {
+    Path::new(rel).components().all(|c| {
+        matches!(
+            c,
+            std::path::Component::Normal(_) | std::path::Component::CurDir
+        )
+    })
 }
 
 /// A thread-safe handle on a worktree directory inside a git checkout; opens a fresh reader per use.

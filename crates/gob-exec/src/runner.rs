@@ -159,7 +159,7 @@ impl Runner {
         timeout: Duration,
     ) -> Result<Output, ExecError> {
         pack.verify()?;
-        if pack.name == "git" && args.iter().any(|a| a == "-c" || a.starts_with("-c=")) {
+        if passes_git_config(&pack.name, &args) {
             warn!(program = %pack.name, "-c passthrough refused for a process pack");
             return Err(ExecError::NotAllowed {
                 program: format!("{} -c", pack.name),
@@ -282,6 +282,14 @@ impl Runner {
     }
 }
 
+/// Whether `args` would hand a `git` pack configuration (`-c name=value`, `--config-env=...`).
+fn passes_git_config(program: &str, args: &[String]) -> bool {
+    program == "git"
+        && args
+            .iter()
+            .any(|a| a == "-c" || a.starts_with("-c=") || a.starts_with("--config-env"))
+}
+
 /// Process-wide environment additions applied to every child, under the `Spec::env` ones.
 static AMBIENT_ENV: std::sync::Mutex<Vec<(String, String)>> = std::sync::Mutex::new(Vec::new());
 
@@ -296,7 +304,7 @@ pub fn set_ambient_env(name: &str, value: &str) {
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     guard.retain(|(k, _)| k != name);
     guard.push((name.to_owned(), value.to_owned()));
-    debug!(name, value, "ambient child environment set");
+    debug!(name, "ambient child environment set");
 }
 
 /// A snapshot of the ambient environment additions.
@@ -583,8 +591,21 @@ mod taskkill {
 #[cfg(test)]
 mod tests {
     use super::taskkill::{Kill, args, classify};
-    use super::{Program, Runner, Spec};
+    use super::{Program, Runner, Spec, passes_git_config};
     use crate::Limits;
+
+    // frob:tests crates/gob-exec/src/runner.rs::Runner.run_pack
+    #[test]
+    fn git_config_arguments_to_a_git_pack_are_detected() {
+        let args = |a: &[&str]| a.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        assert!(passes_git_config("git", &args(&["-c", "core.pager=x"])));
+        assert!(passes_git_config(
+            "git",
+            &args(&["--config-env=a.b=V", "log"])
+        ));
+        assert!(!passes_git_config("git", &args(&["log", "--oneline"])));
+        assert!(!passes_git_config("ruff", &args(&["-c", "x"])));
+    }
 
     // frob:ticket 01M8NH6KBFG3AN8Z0H9CADBMFV
     // frob:tests crates/gob-exec/src/program.rs::Program.for_command
