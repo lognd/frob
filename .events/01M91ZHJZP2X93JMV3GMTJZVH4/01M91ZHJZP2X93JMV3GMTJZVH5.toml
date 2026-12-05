@@ -1,0 +1,8 @@
+kind = "create"
+title = "Snippet rendering windows an over-long line"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T02:11:48Z"
+actor = "lognd"
+rev = 1
