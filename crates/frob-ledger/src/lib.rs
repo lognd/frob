@@ -115,5 +115,5 @@ pub use error::{Candidate, LedgerError, Result};
 pub use host::{LedgerHost, LedgerView, evaluation_failed};
 pub use id::{EventId, TicketId};
 pub use layout::Layout;
-pub use ledger::{Applied, Ledger, LedgerConfig, RefMode};
+pub use ledger::{Applied, BadEvent, EventReads, Ledger, LedgerConfig, RefMode};
 pub use ops::BatchClose;

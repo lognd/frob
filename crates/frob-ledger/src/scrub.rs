@@ -101,6 +101,7 @@ impl Ledger {
     ///
     /// As [`Self::scrub`], and a tip-race error when every attempt lost the race.
     // frob:ticket 01M91AAH7FTKCRJCEXS4ZW20G1
+    // frob:ticket 01M92B483BDM4JKCKBEDFHEGZM
     pub fn scrub_traced(
         &self,
         tools: &ScrubTools<'_>,
@@ -115,9 +116,14 @@ impl Ledger {
                 other => return other,
             }
         }
-        Err(crate::ledger::tip_exhausted(
-            self.ledger_write_ref().unwrap_or_default(),
-        ))
+        let ref_name = self.ledger_write_ref().unwrap_or_default();
+        // frob:ticket 01M92B483BDM4JKCKBEDFHEGZM
+        tracing::error!(
+            %ref_name,
+            attempts = crate::ledger::TIP_RETRIES,
+            "scrub gave up: the ledger tip moved under every attempt; nothing was rewritten, run it again"
+        );
+        Err(crate::ledger::tip_exhausted(ref_name))
     }
 
     /// One scan-and-commit pass of [`Self::scrub_traced`] over the tip it reads.

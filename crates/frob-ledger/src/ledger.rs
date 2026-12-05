@@ -46,8 +46,8 @@ fn chunked(items: Vec<EventItem>, workers: usize) -> Vec<Vec<EventItem>> {
     parts
 }
 
-/// Parse each chunk on its own scoped thread, returning the per-chunk results in order.
-fn parse_in_threads(parts: Vec<Vec<EventItem>>) -> Vec<Result<Vec<Event>>> {
+/// Parse each chunk on its own scoped thread, returning the per-file results of each chunk in order.
+fn parse_in_threads(parts: Vec<Vec<EventItem>>) -> Vec<Vec<Result<Event>>> {
     std::thread::scope(|scope| {
         let handles: Vec<_> = parts
             .into_iter()
@@ -55,7 +55,7 @@ fn parse_in_threads(parts: Vec<Vec<EventItem>>) -> Vec<Result<Vec<Event>>> {
                 scope.spawn(move || {
                     part.into_iter()
                         .map(|(eid, path, bytes)| parse_event_file(eid, &path, bytes))
-                        .collect::<Result<Vec<Event>>>()
+                        .collect::<Vec<Result<Event>>>()
                 })
             })
             .collect();
@@ -66,11 +66,9 @@ fn parse_in_threads(parts: Vec<Vec<EventItem>>) -> Vec<Result<Vec<Event>>> {
     })
 }
 
-// frob:ticket 01M4H6C8C673JAX10ZMJD1T9DP
-/// Parse `(id, path, bytes)` triples in order, spreading large batches over several threads.
-///
-/// Returns the events in input order; the first failure in input order wins, as in a serial loop.
-fn parse_events_batch(items: Vec<(EventId, String, Vec<u8>)>) -> Result<Vec<Event>> {
+// frob:ticket 01M92B47A6WAQYJRJ2V6R7TMMT
+/// Parse `(id, path, bytes)` triples, one result per input in input order, spreading large batches over several threads.
+fn parse_events_each(items: Vec<EventItem>) -> Vec<Result<Event>> {
     let workers = if items.len() < PARALLEL_MIN_EVENTS {
         1
     } else {
@@ -84,17 +82,36 @@ fn parse_events_batch(items: Vec<(EventId, String, Vec<u8>)>) -> Result<Vec<Even
             .map(|(eid, path, bytes)| parse_event_file(eid, &path, bytes))
             .collect();
     }
-    let results = parse_in_threads(chunked(items, workers));
-    let mut out = Vec::new();
-    for part in results {
-        out.extend(part?);
-    }
+    let out: Vec<Result<Event>> = parse_in_threads(chunked(items, workers))
+        .into_iter()
+        .flatten()
+        .collect();
     tracing::debug!(
         count = out.len(),
         workers,
         "events parsed in one parallel batch"
     );
-    Ok(out)
+    out
+}
+
+/// One event file that could not be read, with the path to report.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BadEvent {
+    /// The ticket whose events directory holds the file.
+    pub ticket: TicketId,
+    /// The file's path in the ledger tree.
+    pub path: String,
+    /// Why it did not parse.
+    pub message: String,
+}
+
+/// The events read for a set of tickets, plus the files that were skipped.
+#[derive(Debug, Clone, Default)]
+pub struct EventReads {
+    /// Each wanted ticket's readable events, in fold order.
+    pub events: BTreeMap<TicketId, Vec<Event>>,
+    /// Event files that did not parse, in tree order; none of them is in `events`.
+    pub bad: Vec<BadEvent>,
 }
 
 const EMPTY_TREE: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
@@ -939,30 +956,45 @@ impl Ledger {
 
     /// Read the events of every ticket in `ids` at commit `tip` with one walk of the tree.
     ///
-    /// Tickets without event files map to an empty list; events are in fold order.
+    /// Tickets without event files map to an empty list; events are in fold order. An event file
+    /// that does not parse is skipped with a warning naming its path, so one bad file does not
+    /// hide the events of any ticket; [`Self::read_events_report_at`] returns those files too.
     ///
     /// # Errors
     ///
-    /// Git read failures or a malformed event file.
+    /// Git read failures.
     // frob:ticket 01M4BH8WMBDTAT4R0ST9VT321D
+    // frob:ticket 01M92B47A6WAQYJRJ2V6R7TMMT
     pub fn read_events_many_at(
         &self,
         tip: &str,
         ids: &BTreeSet<TicketId>,
     ) -> Result<BTreeMap<TicketId, Vec<Event>>> {
+        Ok(self.read_events_report_at(tip, ids)?.events)
+    }
+
+    /// [`Self::read_events_many_at`] that also returns the event files it skipped, with their paths.
+    ///
+    /// # Errors
+    ///
+    /// Git read failures of the walk or of the blobs themselves, not of one file's contents.
+    // frob:ticket 01M92B47A6WAQYJRJ2V6R7TMMT
+    pub fn read_events_report_at(&self, tip: &str, ids: &BTreeSet<TicketId>) -> Result<EventReads> {
         let spec = match self.layout {
             Layout::Dir => format!("{tip}:{}", self.cfg.dir),
             Layout::Branch => format!("{tip}^{{tree}}"),
         };
-        let mut out: BTreeMap<TicketId, Vec<Event>> =
-            ids.iter().map(|id| (*id, Vec::new())).collect();
+        let mut out = EventReads {
+            events: ids.iter().map(|id| (*id, Vec::new())).collect(),
+            bad: Vec::new(),
+        };
         // Select the wanted event files from the one walk, then inflate them in one batch.
         let mut picked: Vec<(TicketId, EventId, String, Oid)> = Vec::new();
         for (path, oid) in self.list_blobs(&spec)? {
             let Some((id, name)) = self.event_path_parts(&path) else {
                 continue;
             };
-            if !out.contains_key(&id) {
+            if !out.events.contains_key(&id) {
                 continue;
             }
             let Some(stem) = name.strip_suffix(".toml") else {
@@ -979,21 +1011,41 @@ impl Ledger {
         let blobs = self
             .repo
             .read_blobs_capped(&oids, crate::ledger::MAX_BLOB_BYTES)?;
-        let owners: Vec<TicketId> = picked.iter().map(|(id, ..)| *id).collect();
+        let owners: Vec<(TicketId, String)> = picked
+            .iter()
+            .map(|(id, _, path, _)| (*id, path.clone()))
+            .collect();
         let items = picked
             .into_iter()
             .zip(blobs)
             .map(|((_, eid, path, _), bytes)| (eid, path, bytes))
             .collect();
-        for (id, event) in owners.into_iter().zip(parse_events_batch(items)?) {
-            if let Some(events) = out.get_mut(&id) {
-                events.push(event);
+        for ((ticket, path), parsed) in owners.into_iter().zip(parse_events_each(items)) {
+            match parsed {
+                Ok(event) => {
+                    if let Some(events) = out.events.get_mut(&ticket) {
+                        events.push(event);
+                    }
+                }
+                Err(e) => {
+                    tracing::warn!(%ticket, %path, error = %e, "skipping a malformed event file");
+                    out.bad.push(BadEvent {
+                        ticket,
+                        path,
+                        message: e.to_string(),
+                    });
+                }
             }
         }
-        for events in out.values_mut() {
+        for events in out.events.values_mut() {
             crate::event::sort_events(events);
         }
-        tracing::debug!(tickets = ids.len(), files, "events walked once");
+        tracing::debug!(
+            tickets = ids.len(),
+            files,
+            bad = out.bad.len(),
+            "events walked once"
+        );
         Ok(out)
     }
 
@@ -1917,36 +1969,43 @@ mod tests {
             .collect()
     }
 
-    // frob:tests parse_events_batch
+    // frob:tests parse_events_each
     #[test]
     fn a_parallel_batch_keeps_input_order() {
         let input = items(PARALLEL_MIN_EVENTS * 3 + 7);
         let ids: Vec<EventId> = input.iter().map(|(id, ..)| *id).collect();
-        let got = parse_events_batch(input).expect("parse");
+        let got = parse_events_each(input)
+            .into_iter()
+            .collect::<Result<Vec<_>>>()
+            .expect("parse");
         assert_eq!(got.iter().map(|e| e.id).collect::<Vec<_>>(), ids);
     }
 
-    // frob:tests parse_events_batch
+    // frob:tests parse_events_each
     #[test]
     fn the_first_failure_in_input_order_is_reported() {
         let mut input = items(PARALLEL_MIN_EVENTS * 2);
         input[10].2 = b"kind = \"x\"\n".to_vec();
         input[PARALLEL_MIN_EVENTS + 5].2 = vec![0xff];
-        let err = parse_events_batch(input).expect_err("bad file");
+        let err = parse_events_each(input)
+            .into_iter()
+            .collect::<Result<Vec<_>>>()
+            .expect_err("bad file");
         assert!(err.to_string().contains("events/"), "{err}");
     }
 
-    // frob:tests parse_events_batch
+    // frob:tests parse_events_each
     #[test]
     fn a_small_batch_and_an_empty_batch_parse_serially() {
-        assert_eq!(parse_events_batch(items(3)).expect("parse").len(), 3);
-        assert!(parse_events_batch(Vec::new()).expect("parse").is_empty());
+        assert_eq!(parse_events_each(items(3)).len(), 3);
+        assert!(parse_events_each(Vec::new()).is_empty());
     }
 
-    // frob:tests parse_events_batch
+    // frob:tests parse_events_each
     #[test]
     fn invalid_utf8_names_the_path() {
-        let err = parse_events_batch(vec![(EventId::mint(), "bad.toml".to_owned(), vec![0xff])])
+        let err = parse_events_each(vec![(EventId::mint(), "bad.toml".to_owned(), vec![0xff])])
+            .remove(0)
             .expect_err("utf8");
         assert!(err.to_string().contains("bad.toml"), "{err}");
     }

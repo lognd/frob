@@ -33,12 +33,13 @@ fn basic_string(s: &str) -> String {
     out
 }
 
+// frob:ticket 01M92B47Q96K6YXR2TZ4S86GQN
 /// Replace every string in `v` that holds a fence line by a unique placeholder, recording the real text.
-fn hide_fence_strings(v: &mut toml::Value, prefix: &str, hidden: &mut Vec<(String, String)>) {
+fn hide_fence_strings(v: &mut toml::Value, prefix: &str, hidden: &mut Vec<String>) {
     match v {
         toml::Value::String(s) if has_fence_line(s) => {
             let ph = format!("{prefix}{}", hidden.len());
-            hidden.push((ph.clone(), std::mem::replace(s, ph)));
+            hidden.push(std::mem::replace(s, ph));
         }
         toml::Value::Array(a) => a
             .iter_mut()
@@ -51,21 +52,60 @@ fn hide_fence_strings(v: &mut toml::Value, prefix: &str, hidden: &mut Vec<(Strin
     }
 }
 
+// frob:ticket 01M92B47Q96K6YXR2TZ4S86GQN
+/// A placeholder prefix that `front` does not contain: the base plus one more `x` than any run in `front`.
+fn unused_prefix(front: &str) -> String {
+    const BASE: &str = "frob-fence-";
+    let longest = front
+        .match_indices(BASE)
+        .map(|(at, _)| {
+            front[at + BASE.len()..]
+                .bytes()
+                .take_while(|b| *b == b'x')
+                .count()
+        })
+        .max()
+        .unwrap_or(0);
+    format!("{BASE}{}", "x".repeat(longest + 1))
+}
+
+// frob:ticket 01M92B47Q96K6YXR2TZ4S86GQN
+/// `out` with each quoted placeholder (`"<prefix><n>"`) swapped for `hidden[n]` as a single-line string, in one pass.
+fn restore_hidden(out: &str, prefix: &str, hidden: &[String]) -> String {
+    let needle = format!("\"{prefix}");
+    let mut res = String::with_capacity(out.len());
+    let mut rest = out;
+    while let Some(at) = rest.find(&needle) {
+        res.push_str(&rest[..at]);
+        let tail = &rest[at + needle.len()..];
+        let digits = tail.bytes().take_while(u8::is_ascii_digit).count();
+        let real = tail[digits..]
+            .starts_with('"')
+            .then(|| tail[..digits].parse::<usize>().ok())
+            .flatten()
+            .and_then(|n| hidden.get(n));
+        if let Some(real) = real {
+            res.push_str(&basic_string(real));
+            rest = &tail[digits + 1..];
+        } else {
+            res.push_str(&needle);
+            rest = tail;
+        }
+    }
+    res.push_str(rest);
+    res
+}
+
+// frob:ticket 01M92B47Q96K6YXR2TZ4S86GQN
 /// Rewrite `front` so no line equals the fence: strings holding one become single-line escaped strings.
 fn escape_fence_lines(front: &str) -> Option<String> {
     let mut table: toml::Table = toml::from_str(front).ok()?;
-    let mut prefix = String::from("frob-fence-");
-    while front.contains(&prefix) {
-        prefix.push('x');
-    }
+    let prefix = unused_prefix(front);
     let mut hidden = Vec::new();
     for (_, v) in &mut table {
         hide_fence_strings(v, &prefix, &mut hidden);
     }
-    let mut out = toml::to_string(&table).ok()?;
-    for (ph, real) in hidden {
-        out = out.replacen(&format!("\"{ph}\""), &basic_string(&real), 1);
-    }
+    let out = restore_hidden(&toml::to_string(&table).ok()?, &prefix, &hidden);
     tracing::debug!("escaped fence-equal lines in ticket frontmatter strings");
     Some(out)
 }
@@ -271,5 +311,39 @@ mod tests {
     fn missing_fence_is_malformed() {
         assert!(parse("t", "no fence").is_err());
         assert!(parse("t", "+++\ntitle = 'x'\n").is_err());
+    }
+
+    // frob:tests escape_fence_lines
+    #[test]
+    fn many_fence_strings_escape_in_one_pass_and_round_trip() {
+        let mut t = sample();
+        t.front.labels = (0..3000)
+            .map(|i| {
+                format!(
+                    "{i}
++++
+frob-fence-{i}"
+                )
+            })
+            .collect();
+        t.front.scope = vec![
+            "frob-fence-xx
++++"
+            .into(),
+            "\"frob-fence-0\"".into(),
+        ];
+        let start = std::time::Instant::now();
+        let text = render(&t).expect("render");
+        assert!(start.elapsed() < std::time::Duration::from_secs(5));
+        assert_eq!(text.lines().filter(|l| l.trim_end() == "+++").count(), 2);
+        assert_eq!(parse("t", &text).expect("parse"), t);
+    }
+
+    // frob:tests unused_prefix
+    #[test]
+    fn the_prefix_outgrows_every_run_of_x_in_the_front() {
+        let front = "a = \"frob-fence-xxx frob-fence-\"";
+        assert!(!front.contains(&unused_prefix(front)));
+        assert_eq!(unused_prefix("none"), "frob-fence-x");
     }
 }

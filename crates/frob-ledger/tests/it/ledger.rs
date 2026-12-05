@@ -2159,6 +2159,65 @@ fn doctor_reports_duplicate_ids_and_unreadable_files_and_skips_generated_indexes
     );
 }
 
+// frob:ticket 01M92B47A6WAQYJRJ2V6R7TMMT
+// frob:tests crates/frob-ledger/src/ledger.rs::Ledger.read_events_report_at
+// frob:tests crates/frob-ledger/src/ops.rs::Ledger.events_many
+// frob:tests crates/frob-ledger/src/doctor.rs::doctor
+#[test]
+fn one_malformed_event_file_is_skipped_reported_and_hides_no_ticket() {
+    let (_dir, ledger) = fixture(Layout::Branch, RefMode::Trunk);
+    let mut ids = std::collections::BTreeSet::new();
+    for title in ["Sound", "Damaged"] {
+        let id = ledger
+            .new_ticket(NewTicket::new(title, TicketType::Task))
+            .expect("new")
+            .ticket
+            .front
+            .id;
+        ids.insert(id);
+    }
+    let sound = *ids.first().expect("one");
+    let damaged = *ids.last().expect("two");
+    let bad_path = format!(
+        "{}/{}.toml",
+        frob_ledger::layout::branch_events_dir(damaged),
+        frob_ledger::EventId::mint()
+    );
+    ledger
+        .repo()
+        .commit_paths(
+            MAIN,
+            &[(
+                RelPath::new(bad_path.clone()).expect("path"),
+                Some(
+                    b"this is = not [valid
+"
+                    .to_vec(),
+                ),
+            )],
+            "damaged event",
+            &CommitOptions::default(),
+        )
+        .expect("commit");
+    let tip = ledger.tip_hex().expect("tip").expect("some");
+    let reads = ledger.read_events_report_at(&tip, &ids).expect("report");
+    assert_eq!(reads.bad.len(), 1, "{:?}", reads.bad);
+    assert_eq!(reads.bad[0].ticket, damaged);
+    assert_eq!(reads.bad[0].path, bad_path);
+    assert_eq!(reads.events[&sound].len(), 1);
+    assert_eq!(reads.events[&damaged].len(), 1);
+    assert_eq!(ledger.events_many(&ids).expect("events_many").len(), 2);
+    let report = ledger.doctor(false).expect("doctor");
+    assert!(
+        report
+            .issues
+            .iter()
+            .any(|i| i.code == "E-DOCTOR-UNREADABLE" && i.message.contains(&bad_path)),
+        "{:?}",
+        report.issues
+    );
+}
+
 // frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
 // frob:tests crates/frob-ledger/src/ops.rs::Ledger.update
 /// Sixteen handles each add four labels one after another on the branch layout, sharing one index

@@ -137,7 +137,12 @@ impl Ledger {
         // One tree walk each for every card and every event; a failed bulk read falls back to
         // per-ticket reads, which report the unreadable ticket individually.
         let mut cards = self.read_tickets_many_at(&hex, &ids).ok();
-        let mut event_sets = self.read_events_many_at(&hex, &known).ok();
+        // frob:ticket 01M92B47A6WAQYJRJ2V6R7TMMT
+        // A malformed event file is reported with its path; the ticket's other events still fold.
+        let mut event_sets = self.read_events_report_at(&hex, &known).ok().map(|reads| {
+            report.issues.extend(reads.bad.iter().map(bad_event_issue));
+            reads.events
+        });
         tracing::debug!(
             bulk_cards = cards.is_some(),
             bulk_events = event_sets.is_some(),
@@ -331,6 +336,16 @@ impl Ledger {
                 false
             }
         }
+    }
+}
+
+// frob:ticket 01M92B47A6WAQYJRJ2V6R7TMMT
+/// The doctor issue for one skipped event file, naming its path.
+fn bad_event_issue(bad: &crate::ledger::BadEvent) -> Issue {
+    Issue {
+        code: "E-DOCTOR-UNREADABLE".to_owned(),
+        ticket: bad.ticket,
+        message: format!("event file `{}` is unreadable: {}", bad.path, bad.message),
     }
 }
 
