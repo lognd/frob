@@ -3635,10 +3635,22 @@ mod tests {
     // frob:ticket 01M92Y1HQ84PWG07W9MZB69V06
     #[test]
     fn an_ampersand_without_a_near_semicolon_stays_literal() {
-        assert_eq!(xml_unescape("a &amp; b &#x41;&#66; &lt;"), "a & b AB <");
         let far = format!("&{};", "x".repeat(40));
         assert_eq!(xml_unescape(&far), far);
+    }
+
+    // frob:tests crates/frob-evidence/src/provider.rs::xml_unescape
+    // frob:ticket 01M92Y1HQ84PWG07W9MZB69V06
+    #[test]
+    fn a_long_run_of_ampersands_decodes_only_the_last_entity() {
         let many = format!("{}&amp;", "&".repeat(2000));
         assert_eq!(xml_unescape(&many), format!("{}&", "&".repeat(2000)));
+    }
+
+    // frob:tests crates/frob-evidence/src/provider.rs::xml_unescape
+    // frob:ticket 01M92Y1HQ84PWG07W9MZB69V06
+    #[test]
+    fn named_and_numeric_entities_still_decode() {
+        assert_eq!(xml_unescape("a &amp; b &#x41;&#66; &lt;"), "a & b AB <");
     }
 }
