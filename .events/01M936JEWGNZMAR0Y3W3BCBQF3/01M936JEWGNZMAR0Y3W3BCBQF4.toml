@@ -1,0 +1,8 @@
+kind = "create"
+title = "check accepts a tickets.dir that holds source code and so skips directive scanning of it"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T13:33:51Z"
+actor = "lognd"
+rev = 1
