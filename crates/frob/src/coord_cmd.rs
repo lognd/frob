@@ -113,8 +113,11 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         assert!(live_check(dir.path(), None).is_none());
         std::fs::create_dir(dir.path().join(".frob")).unwrap();
+        let started = gob_time::Clock::now(&gob_time::SystemClock).unix();
         let body = |pid: u32| {
-            format!(r#"{{"pid":{pid},"started":7,"argv":["frob","check"],"speculative":false}}"#)
+            format!(
+                r#"{{"pid":{pid},"started":{started},"argv":["frob","check"],"speculative":false}}"#
+            )
         };
         // pid u32::MAX - 1 is never a live process. Liveness is only probed on Linux (elsewhere
         // every holder is assumed alive so a lock is never stolen), so the dead-holder half
@@ -129,7 +132,10 @@ mod tests {
         )
         .unwrap();
         let c = live_check(dir.path(), Some("b".into())).unwrap();
-        assert_eq!((c.pid, c.started), (std::process::id(), 7));
+        assert_eq!(
+            (i64::from(c.pid), i64::try_from(c.started).unwrap()),
+            (i64::from(std::process::id()), started)
+        );
         assert_eq!(c.argv, ["frob", "check"]);
     }
 }

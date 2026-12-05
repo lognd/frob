@@ -542,6 +542,33 @@ fn stage_done<T>(timing: &mut gob_check::Timing, name: &str, started: Instant, o
     out
 }
 
+/// The roles for ledger dir `dir`, or roles that classify nothing as ledger when `dir` holds source code.
+///
+/// A ledger holds markdown, TOML and YAML; a `[tickets] dir` such as `src` or `crates` that
+/// contains code in any other language would exempt that code from directive scanning, so it is
+/// refused with a warning and every file keeps being scanned.
+// frob:ticket 01M936JEWGNZMAR0Y3W3BCBQF3
+fn ledger_roles<'a>(dir: &str, paths: impl Iterator<Item = &'a str>) -> Roles {
+    let roles = Roles::new(dir);
+    let swallowed = paths
+        .filter(|p| !roles.role(p).scans_directives())
+        .find(|p| {
+            Language::detect(p)
+                .is_some_and(|l| !matches!(l, Language::Markdown | Language::Toml | Language::Yaml))
+        });
+    match swallowed {
+        Some(path) => {
+            tracing::warn!(
+                dir,
+                path,
+                "[tickets] dir holds source code; no file is classified as ledger"
+            );
+            Roles::new("")
+        }
+        None => roles,
+    }
+}
+
 /// Scan every file's directives (cache-aware), then load the lock and the doc pairs.
 fn scan_stage(cx: &mut CollectCx<'_>, opts: &CheckOptions) -> Result<ScanStage, CheckError> {
     let core = cx.core;
@@ -554,7 +581,10 @@ fn scan_stage(cx: &mut CollectCx<'_>, opts: &CheckOptions) -> Result<ScanStage, 
             LedgerConfig::default()
         })
     });
-    let roles = Roles::new(&ledger_cfg.dir);
+    let roles = ledger_roles(
+        &ledger_cfg.dir,
+        core.entries.iter().map(|e| e.path.as_str()),
+    );
     let outcomes: Vec<ScanOutcome> = core
         .entries
         .par_iter()
@@ -827,5 +857,26 @@ mod group_tests {
             assert_eq!(records.iter().collect::<Vec<_>>(), expected, "source order");
         }
         assert!(grouped.len() >= 2 || all.iter().all(|d| d.span.file == all[0].span.file));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:ticket 01M936JEWGNZMAR0Y3W3BCBQF3
+    // frob:tests crates/frob-check/src/snapshot.rs::ledger_roles
+    #[test]
+    fn a_ledger_dir_holding_source_code_is_not_trusted_as_ledger() {
+        let roles = ledger_roles("src", ["src/lib.rs", "docs/a.md"].into_iter());
+        assert!(roles.role("src/lib.rs").scans_directives());
+    }
+
+    // frob:ticket 01M936JEWGNZMAR0Y3W3BCBQF3
+    // frob:tests crates/frob-check/src/snapshot.rs::ledger_roles
+    #[test]
+    fn a_ledger_dir_of_tickets_stays_ledger() {
+        let roles = ledger_roles("tickets", ["tickets/A/ticket.md", "src/lib.rs"].into_iter());
+        assert!(!roles.role("tickets/A/ticket.md").scans_directives());
     }
 }

@@ -65,21 +65,31 @@ fn commit_staged(wt: &Repo, wt_path: &Path, removed: usize) -> Result<(), LandEr
     Ok(())
 }
 
-/// The text of the baseline file at `base_oid`, or `None` when the base has none.
 /// The most `frob-baseline.toml` is read for a prune.
 const MAX_BASELINE_BYTES: u64 = 8 * 1024 * 1024;
 
-fn base_baseline_text(
-    wt: &Repo,
-    wt_path: &Path,
-    base_oid: &str,
-) -> Result<Option<String>, LandError> {
-    let shown = git(
-        wt,
-        wt_path,
-        &["show", &format!("{base_oid}:{BASELINE_FILE}")],
-    )?;
-    Ok(shown.ok().then_some(shown.stdout))
+/// The text of the baseline file at `base_oid`, or `None` when the base has none.
+///
+/// # Errors
+///
+/// `E-LAND-BASELINE` when the base does not resolve, the blob is over the cap or is not UTF-8:
+/// only a base that really lacks the file reads as having none, so a failed read never skips the base intersection.
+// frob:ticket 01M936NA9CHTBP6YXWEX48MGWX
+fn base_baseline_text(wt: &Repo, base_oid: &str) -> Result<Option<String>, LandError> {
+    let refuse = |why: String| {
+        needs_action(
+            CODE_BASELINE,
+            format!("{BASELINE_FILE} at {base_oid} cannot be read: {why}"),
+            "frob refresh, then frob land again",
+        )
+    };
+    match wt.read_blob_at_capped(base_oid, BASELINE_FILE, MAX_BASELINE_BYTES) {
+        Ok(Some(bytes)) => String::from_utf8(bytes)
+            .map(Some)
+            .map_err(|e| refuse(e.to_string())),
+        Ok(None) => Ok(None),
+        Err(e) => Err(refuse(e.to_string())),
+    }
 }
 
 /// Prune the baseline of a land-train candidate: one full unscoped check of the candidate tree, then the merge-tree prune.
@@ -151,7 +161,7 @@ pub(crate) fn prune_on_merge_tree(
             ));
         }
     };
-    let base_text = base_baseline_text(wt, wt_path, base_oid)?;
+    let base_text = base_baseline_text(wt, base_oid)?;
     let refuse = |e: BaselineError| {
         needs_action(
             CODE_BASELINE,
@@ -179,6 +189,16 @@ pub(crate) fn prune_on_merge_tree(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // frob:ticket 01M936NA9CHTBP6YXWEX48MGWX
+    // frob:tests crates/frob-land/src/baseline_prune.rs::base_baseline_text
+    #[test]
+    fn a_base_that_does_not_resolve_is_refused_not_read_as_having_no_baseline() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let repo = Repo::init(dir.path()).expect("init");
+        let err = base_baseline_text(&repo, "refs/heads/nope").expect_err("refused");
+        assert!(err.to_string().contains(CODE_BASELINE), "{err}");
+    }
 
     fn input() -> PruneInput {
         PruneInput {

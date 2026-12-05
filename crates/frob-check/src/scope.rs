@@ -61,9 +61,14 @@ impl ScopeView for TicketScope {
 impl TicketScope {
     /// Whether `--fix` may edit `path`: it matches the lease globs or a shared file, or (a diff
     /// scope, which has no lease) it is one of the files the diff names; dependents never count.
+    // frob:ticket 01M936KK8RKA3MP88GM4HTXCMT
     pub(crate) fn edits_allowed(&self, path: &str) -> bool {
         let Some(lease) = &self.lease else {
-            return self.files.contains(path);
+            // `files` holds the dependents too (and every file when the diff was unreadable), so only the diff itself counts.
+            return self
+                .changes
+                .as_ref()
+                .is_some_and(|c| c.files.contains(path));
         };
         let (scope, shared) = self.edit_globs.get_or_init(|| {
             (
@@ -638,6 +643,44 @@ mod tests {
     }
 
     use super::*;
+
+    // frob:ticket 01M936KK8RKA3MP88GM4HTXCMT
+    // frob:tests crates/frob-check/src/scope.rs::TicketScope.edits_allowed
+    #[test]
+    fn a_diff_scope_fix_edits_only_the_files_the_diff_names() {
+        use gob_check::ScopeView;
+        let mut changes = BranchChanges::default();
+        changes.files.insert("src/a.rs".to_owned());
+        let scope = TicketScope {
+            handle: "diff:main".to_owned(),
+            lease: None,
+            files: BTreeSet::from(["src/a.rs".to_owned(), "src/dep.rs".to_owned()]),
+            shared_files: Vec::new(),
+            changes: Some(changes),
+            edit_globs: OnceCell::new(),
+        };
+        assert!(scope.fix_allows("src/a.rs"));
+        assert!(
+            !scope.fix_allows("src/dep.rs"),
+            "dependents are not editable"
+        );
+    }
+
+    // frob:ticket 01M936KK8RKA3MP88GM4HTXCMT
+    // frob:tests crates/frob-check/src/scope.rs::TicketScope.edits_allowed
+    #[test]
+    fn a_diff_scope_with_an_unreadable_diff_allows_no_fix_edit() {
+        use gob_check::ScopeView;
+        let scope = TicketScope {
+            handle: "diff:main".to_owned(),
+            lease: None,
+            files: BTreeSet::from(["src/a.rs".to_owned()]),
+            shared_files: Vec::new(),
+            changes: None,
+            edit_globs: OnceCell::new(),
+        };
+        assert!(!scope.fix_allows("src/a.rs"));
+    }
     use frob_ledger::model::TicketType;
     use frob_ledger::ops::NewTicket;
     use gob_git::CommitOptions;

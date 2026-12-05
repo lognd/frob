@@ -231,15 +231,25 @@ fn read_holder(path: &Path) -> Option<LockHolder> {
     serde_json::from_str(&text).ok()
 }
 
-/// The live full-check holder in the worktree at `root`, or `None` when no lock exists or its holder is dead.
+/// The live full-check holder in the worktree at `root`, or `None` when no lock exists or its holder is stale.
 ///
+/// A holder is stale by the same judgement `acquire` reclaims by (dead pid, forged start stamp,
+/// or a record older than the lock age), so a forged or pid-reused lock is not listed as live.
 /// Read-only: unlike `acquire` it never reclaims a stale lock.
 #[must_use]
+// frob:ticket 01M936ER8SDCFC86NMH8ZB97XY
 pub fn live_holder(root: &Path) -> Option<LockHolder> {
+    let now = u64::try_from(gob_time::Clock::now(&gob_time::SystemClock).unix()).unwrap_or(0);
+    live_holder_at(root, now)
+}
+
+/// [`live_holder`] judged at `now` (unix seconds).
+// frob:ticket 01M936ER8SDCFC86NMH8ZB97XY
+fn live_holder_at(root: &Path, now: u64) -> Option<LockHolder> {
     let holder = read_holder(&root.join(".frob").join(LOCK_FILE))?;
-    let alive = pid_alive(holder.pid);
-    tracing::debug!(pid = holder.pid, alive, root = ?root, "check lock inspected");
-    alive.then_some(holder)
+    let stale = holder_is_stale(&holder, now);
+    tracing::debug!(pid = holder.pid, stale, root = ?root, "check lock inspected");
+    (!stale).then_some(holder)
 }
 
 /// Take the full-check lock for `root` as process `pid`; refuses within one read when a live holder exists.
@@ -409,7 +419,7 @@ fn claim_loop(
 mod tests {
     use super::{
         LOCK_FILE, LockError, LockHolder, Role, acquire, acquire_waiting, discard_stale_lock,
-        ensure_state_dir, holder_is_stale,
+        ensure_state_dir, holder_is_stale, live_holder_at,
     };
     use std::io::Read as _;
     use std::time::Duration;
@@ -439,6 +449,27 @@ mod tests {
 
     fn argv() -> Vec<String> {
         vec!["frob".into(), "check".into()]
+    }
+
+    // frob:ticket 01M936ER8SDCFC86NMH8ZB97XY
+    // frob:tests crates/frob-check/src/concurrent.rs::live_holder
+    #[test]
+    fn live_holder_ignores_a_lock_older_than_the_lock_age() {
+        let dir = tempfile::tempdir().unwrap();
+        let lock = acquire(
+            dir.path(),
+            std::process::id(),
+            &argv(),
+            false,
+            Role::Explicit,
+            &clock(),
+        )
+        .unwrap();
+        let started = 1_000_000;
+        assert!(live_holder_at(dir.path(), started + 60).is_some());
+        let aged = started + super::MAX_LOCK_AGE.as_secs() + 1;
+        assert!(live_holder_at(dir.path(), aged).is_none());
+        drop(lock);
     }
 
     // frob:tests crates/frob-check/src/concurrent.rs::acquire

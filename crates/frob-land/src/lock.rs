@@ -212,7 +212,7 @@ impl LandLock {
         let mut file = open_lock(&path)?;
         let start = Instant::now();
         let mut last_judged: Option<Instant> = None;
-        let mut taken_over: Option<Instant> = None;
+        let mut taken_over: Option<(u32, Instant)> = None;
         loop {
             match file.try_lock() {
                 Ok(()) => break,
@@ -455,13 +455,40 @@ fn read_record(sidecar: &Path) -> Option<HolderRecord> {
     serde_json::from_str(text.trim()).ok()
 }
 
+/// What a waiter that judged a holder stale does when it looks again.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Takeover {
+    /// The grace is still running.
+    Wait,
+    /// The judged holder still pins the lock past the grace: replace the lock file.
+    Replace,
+    /// The sidecar now names another holder: the judgement no longer applies.
+    Forget,
+}
+
+/// The next step of a takeover judged against `judged` that began `since` ago, with `current` now in the sidecar.
+///
+/// Only the holder that was judged stale may have its lock file replaced; a successor that
+/// legitimately took the lock after the old holder died is never evicted by a stale judgement.
+// frob:ticket 01M936G84P44950ZZ24Z8NT3D4
+fn takeover_step(judged: u32, since: Duration, current: u32) -> Takeover {
+    if judged != current {
+        Takeover::Forget
+    } else if since >= KILL_GRACE {
+        Takeover::Replace
+    } else {
+        Takeover::Wait
+    }
+}
+
 /// Judge the current holder; terminate a stale one and, when it still pins the lock, replace the lock file.
+// frob:ticket 01M936G84P44950ZZ24Z8NT3D4
 fn judge_holder(
     path: &Path,
     sidecar: &Path,
     file: File,
     opts: &LockOptions,
-    taken_over: &mut Option<Instant>,
+    taken_over: &mut Option<(u32, Instant)>,
 ) -> Result<File, LandError> {
     let Some(record) = read_record(sidecar) else {
         return Ok(file);
@@ -472,24 +499,36 @@ fn judge_holder(
     let busy = alive && !matches!(probe_children(record.pid), ChildProbe::None);
     // Saturating: `FROB_LAND_STALL_SECS=18446744073709551615` must not overflow the doubling.
     let stale = alive && !busy && Duration::from_secs(idle) >= opts.stall_after.saturating_mul(2);
-    if let Some(at) = taken_over {
-        if at.elapsed() >= KILL_GRACE {
-            tracing::warn!(
-                pid = record.pid,
-                "stale holder still pins the lock; replacing the lock file"
-            );
-            *taken_over = None;
-            return replace_lock(path, sidecar, &file);
+    if let Some((judged, at)) = *taken_over {
+        match takeover_step(judged, at.elapsed(), record.pid) {
+            Takeover::Wait => {}
+            Takeover::Forget => {
+                tracing::info!(
+                    judged,
+                    now = record.pid,
+                    "the judged holder is gone and another holds the lock; takeover dropped"
+                );
+                *taken_over = None;
+            }
+            Takeover::Replace => {
+                tracing::warn!(
+                    pid = record.pid,
+                    "stale holder still pins the lock; replacing the lock file"
+                );
+                *taken_over = None;
+                return replace_lock(path, sidecar, &file);
+            }
         }
         return Ok(file);
     }
     if !alive {
         tracing::warn!(pid = record.pid, stage = %record.stage, "land lock holder is dead but the lock is pinned; taking over");
-        *taken_over = Some(
+        *taken_over = Some((
+            record.pid,
             Instant::now()
                 .checked_sub(KILL_GRACE)
                 .unwrap_or_else(Instant::now),
-        );
+        ));
     } else if stale {
         tracing::warn!(
             pid = record.pid,
@@ -503,7 +542,7 @@ fn judge_holder(
             signalled,
             "stale holder terminate attempted"
         );
-        *taken_over = Some(Instant::now());
+        *taken_over = Some((record.pid, Instant::now()));
     }
     Ok(file)
 }
@@ -788,5 +827,20 @@ mod tests {
         let before = again.metadata().expect("meta").ino();
         let fresh = replace_lock(&lock, &sidecar, &again).expect("replace");
         assert_ne!(fresh.metadata().expect("meta").ino(), before);
+    }
+
+    // frob:ticket 01M936G84P44950ZZ24Z8NT3D4
+    // frob:tests crates/frob-land/src/lock.rs::takeover_step
+    #[test]
+    fn a_takeover_never_replaces_the_lock_of_a_different_holder() {
+        assert_eq!(takeover_step(7, KILL_GRACE, 8), Takeover::Forget);
+        assert_eq!(takeover_step(7, KILL_GRACE, 7), Takeover::Replace);
+    }
+
+    // frob:ticket 01M936G84P44950ZZ24Z8NT3D4
+    // frob:tests crates/frob-land/src/lock.rs::takeover_step
+    #[test]
+    fn a_takeover_waits_out_the_grace() {
+        assert_eq!(takeover_step(7, Duration::ZERO, 7), Takeover::Wait);
     }
 }
