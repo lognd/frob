@@ -235,6 +235,20 @@ fn a_grid_group_resolves_neighbours_along_both_axes() {
     assert!(g.unreachable().is_empty());
 }
 
+// frob:ticket 01M93KKGY9PPX62TVP5P7294H7
+fn huge_grid(columns: &str) -> String {
+    GRID.replace("repeat(2, 1fr)", &format!("repeat({columns}, 1fr)"))
+}
+
+// frob:ticket 01M93KKGY9PPX62TVP5P7294H7
+// frob:tests crates/crunk-layout/src/focus.rs::grid_edges
+#[test]
+fn a_grid_with_an_enormous_column_count_is_one_row() {
+    let g = graph(&huge_grid(&usize::MAX.to_string()));
+    assert_eq!(moves(&g, "a", Direction::Right).as_deref(), Some("b"));
+    assert_eq!(moves(&g, "a", Direction::Down), None);
+}
+
 // frob:tests FocusGraph.traps
 #[test]
 fn nodes_inside_a_modal_are_not_traps() {

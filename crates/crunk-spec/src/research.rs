@@ -26,6 +26,9 @@ fn days_in_month(year: i64, month: u32) -> u32 {
     }
 }
 
+/// The largest year a [`Date`] holds: four digits, so day counts stay far from overflow.
+const MAX_YEAR: i64 = 9999;
+
 /// A calendar date, `YYYY-MM-DD`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Date {
@@ -35,7 +38,8 @@ pub struct Date {
 }
 
 impl Date {
-    /// Parse `YYYY-MM-DD`; `None` for any other shape or an impossible month or day.
+    /// Parse `YYYY-MM-DD`; `None` for any other shape, a year past 9999 or an impossible month or day.
+    // frob:ticket 01M93KKHA2APG6CC5D3JVG0B1N
     #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
         let mut parts = text.trim().split('-');
@@ -43,6 +47,7 @@ impl Date {
         let month: u32 = parts.next()?.parse().ok()?;
         let day: u32 = parts.next()?.parse().ok()?;
         if parts.next().is_some()
+            || !(0..=MAX_YEAR).contains(&year)
             || !(1..=12).contains(&month)
             || !(1..=days_in_month(year, month)).contains(&day)
         {
@@ -423,6 +428,14 @@ mod tests {
         let b = Date::parse("2026-02-01").expect("b");
         assert_eq!(a.days() - b.days(), 28);
         assert_eq!(Date::parse("1970-01-01").expect("epoch").days(), 0);
+    }
+
+    // frob:ticket 01M93KKHA2APG6CC5D3JVG0B1N
+    // frob:tests crates/crunk-spec/src/research.rs::Date
+    #[test]
+    fn a_year_past_four_digits_is_none() {
+        assert_eq!(Date::parse("9223372036854775807-01-01"), None);
+        assert_eq!(Date::parse("10000-01-01"), None);
     }
 
     // frob:tests crates/crunk-spec/src/research.rs::Date

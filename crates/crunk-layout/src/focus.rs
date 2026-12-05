@@ -502,6 +502,13 @@ fn implicit_edges(
     }
 }
 
+// frob:ticket 01M93KKGY9PPX62TVP5P7294H7
+/// The column count a grid of `members` items can use: a count past the item count is one row.
+fn usable_columns(columns: usize, members: usize) -> usize {
+    columns.min(members).max(1)
+}
+
+// frob:ticket 01M93KKGY9PPX62TVP5P7294H7
 /// Add the four-way moves of a grid `group` of `columns` columns, except where authored.
 fn grid_edges(
     group: &Group,
@@ -510,6 +517,7 @@ fn grid_edges(
     edges: &mut BTreeSet<FocusEdge>,
 ) {
     let n = group.members.len();
+    let columns = usable_columns(columns, n);
     let wrap = group.wrap == WrapMode::Wrap;
     for i in 0..n {
         let (row, col) = (i / columns, i % columns);

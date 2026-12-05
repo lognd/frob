@@ -1,8 +1,45 @@
 //! A remedy as data: product, verb path, flags and placeholder arguments, rendered to text on demand.
 // frob:ticket 01M4118NGH127F6DGVGS4GVE49
 
+use std::borrow::Cow;
+
 use schemars::JsonSchema;
 use serde::Serialize;
+
+// frob:ticket 01M93KKHP9NKPWQHQD1PW7GSHF
+/// True for a `<placeholder>` the caller is to fill in: angle brackets around words, with no shell syntax.
+fn is_placeholder(word: &str) -> bool {
+    word.strip_prefix('<')
+        .and_then(|rest| rest.strip_suffix('>'))
+        .is_some_and(|inner| {
+            !inner.is_empty()
+                && inner
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, ' ' | '_' | '-' | '.'))
+        })
+}
+
+// frob:ticket 01M93KKHP9NKPWQHQD1PW7GSHF
+/// True when `word` is one plain shell word that needs no quoting.
+fn is_plain_word(word: &str) -> bool {
+    !word.is_empty()
+        && word.chars().all(|c| {
+            c.is_ascii_alphanumeric()
+                || matches!(
+                    c,
+                    '_' | '-' | '.' | '/' | ':' | '=' | '@' | '%' | '+' | ',' | '~'
+                )
+        })
+}
+
+// frob:ticket 01M93KKHP9NKPWQHQD1PW7GSHF
+/// `word` as one shell word: placeholders and plain words as they are, anything else single-quoted.
+fn shell_word(word: &str) -> Cow<'_, str> {
+    if is_placeholder(word) || is_plain_word(word) {
+        return Cow::Borrowed(word);
+    }
+    Cow::Owned(format!("'{}'", word.replace('\'', "'\\''")))
+}
 
 /// A runnable command a refusal points at, kept structured so tests and agents can check it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
@@ -70,18 +107,25 @@ impl RemedyCommand {
     }
 
     /// The command as the text a person would paste: `product verb args --flag value`.
+    ///
+    /// An argument or value that is not a plain word or a `<placeholder>` is single-quoted.
+    // frob:ticket 01M93KKHP9NKPWQHQD1PW7GSHF
     pub fn render(&self) -> String {
         let mut out = self.product.clone();
-        for w in self.verb.iter().chain(&self.args) {
+        for w in &self.verb {
             out.push(' ');
             out.push_str(w);
+        }
+        for a in &self.args {
+            out.push(' ');
+            out.push_str(&shell_word(a));
         }
         for f in &self.flags {
             out.push_str(" --");
             out.push_str(&f.name);
             if let Some(v) = &f.value {
                 out.push(' ');
-                out.push_str(v);
+                out.push_str(&shell_word(v));
             }
         }
         out
@@ -101,5 +145,21 @@ mod tests {
             .switch("force");
         assert_eq!(c.render(), "frob requeue <t> --reason <why> --force");
         assert_eq!(c.verb_path(), "requeue");
+    }
+
+    // frob:ticket 01M93KKHP9NKPWQHQD1PW7GSHF
+    // frob:tests crates/gob-diagnostics/src/command.rs::render
+    #[test]
+    fn an_argument_with_shell_syntax_is_quoted() {
+        let c = RemedyCommand::new("frob", "cycle show").arg("a; rm -rf x");
+        assert_eq!(c.render(), "frob cycle show 'a; rm -rf x'");
+    }
+
+    // frob:ticket 01M93KKHP9NKPWQHQD1PW7GSHF
+    // frob:tests crates/gob-diagnostics/src/command.rs::render
+    #[test]
+    fn a_flag_value_with_a_quote_is_escaped() {
+        let c = RemedyCommand::new("frob", "ticket list").flag("parent", "it's");
+        assert_eq!(c.render(), "frob ticket list --parent 'it'\\''s'");
     }
 }
