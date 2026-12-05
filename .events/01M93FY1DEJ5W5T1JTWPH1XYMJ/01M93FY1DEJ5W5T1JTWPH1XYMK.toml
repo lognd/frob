@@ -1,0 +1,8 @@
+kind = "create"
+title = "attestation record without an attestation block counted as measured"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T16:17:27Z"
+actor = "lognd"
+rev = 1
