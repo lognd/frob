@@ -4,7 +4,8 @@ title = "grimble check: report an unparsable file as unresolved instead of skipp
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-05T05:34:17Z"
-updated = "2026-12-05T05:34:17Z"
+updated = "2026-12-05T05:34:22Z"
 +++
