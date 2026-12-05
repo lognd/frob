@@ -1,0 +1,8 @@
+kind = "create"
+title = "gob-path: expanding a home-relative path cannot escape home and a relative path has a length bound"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T00:01:43Z"
+actor = "lognd"
+rev = 1
