@@ -4,7 +4,8 @@ title = "gob-time: stamps keep their sub-seconds and a bad display offset is mar
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-05T00:01:43Z"
-updated = "2026-12-05T00:01:43Z"
+updated = "2026-12-05T00:01:50Z"
 +++
