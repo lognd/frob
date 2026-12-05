@@ -4,7 +4,8 @@ title = "gob-fs: atomic write uses a short temp name, cleans up on every error p
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-05T00:01:42Z"
-updated = "2026-12-05T00:01:42Z"
+updated = "2026-12-05T00:01:49Z"
 +++
