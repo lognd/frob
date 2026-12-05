@@ -4,7 +4,8 @@ title = "coverage and design source scans read symlinked or unbounded files whol
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-05T00:04:39Z"
-updated = "2026-12-05T00:04:39Z"
+updated = "2026-12-05T00:04:48Z"
 +++
