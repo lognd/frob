@@ -1,0 +1,8 @@
+kind = "create"
+title = "gob-time: stamps keep their sub-seconds and a bad display offset is marked rather than silently shown as UTC"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T00:01:43Z"
+actor = "lognd"
+rev = 1
