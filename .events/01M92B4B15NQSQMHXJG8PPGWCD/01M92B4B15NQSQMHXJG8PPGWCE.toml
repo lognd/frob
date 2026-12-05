@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble LOG scan: follow eval and sh -c literals, report dynamic ones unresolved"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T05:34:16Z"
+actor = "lognd"
+rev = 1
