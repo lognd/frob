@@ -4,7 +4,8 @@ title = "crunk-check: GX014 misses UnityEngine-qualified colours"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-05T16:19:11Z"
-updated = "2026-12-05T16:19:11Z"
+updated = "2026-12-05T16:19:16Z"
 +++
