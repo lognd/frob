@@ -98,6 +98,7 @@ fn abort_merge(wt: &Repo, wt_path: &Path) {
     }
 }
 
+// frob:ticket 01M93FZ0NYK1PKZHAJZGJ4Y5FT
 /// The resolution steps of [`resolve`]; the caller aborts the merge when this fails.
 fn resolve_steps(
     wt: &Repo,
@@ -153,9 +154,7 @@ fn resolve_steps(
                 ),
             ));
         }
-        let mut add = vec!["add", "--"];
-        add.push(path);
-        git(wt, wt_path, &add)?;
+        stage_lockfile(wt, wt_path, base, path)?;
     }
     if !generated_paths.is_empty() {
         regenerate(wt, wt_path, base, globs, &generated_paths)?;
@@ -188,6 +187,23 @@ fn resolve_steps(
         "conflicts resolved by regeneration"
     );
     Ok("merged (lockfile regenerated)".to_owned())
+}
+
+// frob:ticket 01M93FZ0NYK1PKZHAJZGJ4Y5FT
+/// Stage the regenerated lockfile `path`; a failed `git add` refuses, so the merge is never committed with the conflict still unmerged.
+fn stage_lockfile(wt: &Repo, wt_path: &Path, base: &str, path: &str) -> Result<(), LandError> {
+    let added = git(wt, wt_path, &["add", "--", path])?;
+    if added.ok() {
+        return Ok(());
+    }
+    Err(needs_action(
+        CODE_LOCKFILE,
+        format!("staging the regenerated {path} failed: {}", added.text),
+        format!(
+            "git -C {} merge {base} and resolve by hand",
+            Shown::of(wt_path)
+        ),
+    ))
 }
 
 /// Take the base side of each generated conflict, re-run `cargo dev gen all` on the merged tree and stage what it wrote.
@@ -310,6 +326,16 @@ mod tests {
             !repo.git_dir().join("MERGE_HEAD").exists(),
             "no merge is left in progress"
         );
+    }
+
+    // frob:ticket 01M93FZ0NYK1PKZHAJZGJ4Y5FT
+    // frob:tests crates/frob-land/src/lockfile.rs::stage_lockfile
+    #[test]
+    fn a_failed_git_add_of_the_lockfile_is_refused() {
+        let (tmp, repo) = merging_repo();
+        let err = stage_lockfile(&repo, tmp.path(), "other", "missing/Cargo.lock")
+            .expect_err("nothing to stage");
+        assert!(err.to_string().contains("staging the regenerated"), "{err}");
     }
 
     // frob:tests crates/frob-land/src/lockfile.rs::resolve

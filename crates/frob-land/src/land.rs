@@ -581,6 +581,7 @@ impl Ready {
         Ok(self.finish(leases, opts, oid, &actor))
     }
 
+    // frob:ticket 01M93G3TA1XNFDY6PFZZKTAFAV
     /// Push, record and close, release the lease and clean up once the base advanced to `oid`.
     pub(crate) fn finish(
         mut self,
@@ -648,11 +649,9 @@ impl Ready {
         } else if let Some(siblings) = shared_with(leases, self.id, &self.wt_path) {
             // frob:ticket 01M1QDTYR2FFF5HYHVZP2W1WMP
             tracing::info!(ticket = %self.id, ?siblings, "series worktree kept for its sibling tickets");
-            self.out.warnings.push(format!(
-                "the worktree and branch {} were kept: {} sibling ticket(s) still hold leases on it; the last land removes it",
-                self.branch,
-                siblings.len()
-            ));
+            self.out
+                .warnings
+                .push(kept_for_siblings_note(&self.branch, &siblings));
         } else if !opts.keep_worktree && self.wt_path != self.primary {
             self.out.worktree_removed = remove_worktree(
                 &self.repo,
@@ -1189,11 +1188,20 @@ fn check_merge_kept_hunks(
 }
 
 // frob:ticket 01M7ATYETF63DD8V49QW6C7VZ0
+// frob:ticket 01M93G1S1A9TV1NEE1DTTK0PYT
 /// Hard-reset the ticket branch in its worktree to `pre`, undoing a refused base merge.
+///
+/// A reset that fails is an error: the bad merge would stay on the branch and a retry would land it.
 fn reset_branch_to(wt: &Repo, wt_path: &Path, pre: Oid) -> Result<(), LandError> {
     let reset = git(wt, wt_path, &["reset", "--hard", &pre.to_string()])?;
     tracing::warn!(%pre, reset = reset.ok(), "hunk-presence refusal: ticket branch reset to its pre-merge head");
-    Ok(())
+    if reset.ok() {
+        return Ok(());
+    }
+    Err(LandError::Config(format!(
+        "could not reset the ticket branch to {pre} after the base merge dropped its hunks: {}",
+        reset.text
+    )))
 }
 
 /// Merge `base` into the ticket branch inside its worktree; conflicts are listed (`E-LAND-CONFLICT`) and the merge aborted.
@@ -1938,16 +1946,44 @@ fn sharing_tickets<'a>(
 }
 
 // frob:ticket 01M1QDTYR2FFF5HYHVZP2W1WMP
-/// The sibling tickets still holding a live lease on `id`'s worktree; a snapshot failure counts as none.
+// frob:ticket 01M93G3TA1XNFDY6PFZZKTAFAV
+/// The sibling tickets still holding a live lease on `id`'s worktree; a snapshot failure counts as sharing with an unknown set.
 fn shared_with(leases: &LeaseStore, id: TicketId, wt_path: &Path) -> Option<Vec<TicketId>> {
-    let live = leases
-        .live_snapshot()
-        .inspect_err(|e| tracing::warn!(error = %e, "lease snapshot failed; treating the worktree as unshared"))
-        .ok()?;
-    sharing_tickets(
-        live.iter().map(|l| (l.ticket, l.holder.worktree.as_path())),
-        id,
-        wt_path,
+    let held = leases.live_snapshot().map(|live| {
+        live.iter()
+            .map(|l| (l.ticket, l.holder.worktree.clone()))
+            .collect::<Vec<_>>()
+    });
+    sharing_or_unknown(held, id, wt_path)
+}
+
+// frob:ticket 01M93G3TA1XNFDY6PFZZKTAFAV
+/// [`sharing_tickets`] over a lease snapshot; a failed snapshot is `Some(empty)`, so the worktree is kept rather than removed from under a sibling.
+fn sharing_or_unknown<E: std::fmt::Display>(
+    held: Result<Vec<(TicketId, PathBuf)>, E>,
+    id: TicketId,
+    wt_path: &Path,
+) -> Option<Vec<TicketId>> {
+    match held {
+        Ok(held) => sharing_tickets(held.iter().map(|(t, p)| (*t, p.as_path())), id, wt_path),
+        Err(e) => {
+            tracing::warn!(error = %e, "lease snapshot failed; keeping the worktree in case a sibling ticket holds it");
+            Some(Vec::new())
+        }
+    }
+}
+
+// frob:ticket 01M93G3TA1XNFDY6PFZZKTAFAV
+/// The warning for a worktree kept for `siblings` (empty when the lease snapshot failed and sharing could not be ruled out).
+fn kept_for_siblings_note(branch: &str, siblings: &[TicketId]) -> String {
+    if siblings.is_empty() {
+        return format!(
+            "the worktree and branch {branch} were kept: the lease snapshot failed, so sibling tickets could not be ruled out"
+        );
+    }
+    format!(
+        "the worktree and branch {branch} were kept: {} sibling ticket(s) still hold leases on it; the last land removes it",
+        siblings.len()
     )
 }
 
@@ -2204,6 +2240,16 @@ mod tests {
         );
         run_git(&repo, d, &["commit", "-q", "-am", "c2"]);
         (tmp, repo)
+    }
+
+    // frob:ticket 01M93G1S1A9TV1NEE1DTTK0PYT
+    // frob:tests crates/frob-land/src/land.rs::reset_branch_to
+    #[test]
+    fn a_failed_reset_of_the_ticket_branch_is_an_error() {
+        let (tmp, repo) = shadowed_branch_fixture();
+        let missing = Oid::from_hex(&[b'a'; 40]).expect("hex");
+        let err = reset_branch_to(&repo, tmp.path(), missing).expect_err("no such commit");
+        assert!(err.to_string().contains("could not reset"), "{err}");
     }
 
     // frob:tests crates/frob-land/src/land.rs::branch_ref
@@ -2673,6 +2719,22 @@ mod tests {
         assert_eq!(sharing_tickets(holders, a, series), Some(vec![b]));
         assert_eq!(sharing_tickets([(a, series), (c, other)], a, series), None);
         assert_eq!(sharing_tickets([(a, series)], a, series), None);
+    }
+
+    // frob:ticket 01M93G3TA1XNFDY6PFZZKTAFAV
+    // frob:tests crates/frob-land/src/land.rs::sharing_or_unknown
+    #[test]
+    fn a_failed_lease_snapshot_keeps_the_worktree() {
+        let held: Result<Vec<(TicketId, PathBuf)>, String> = Err("boom".to_owned());
+        let kept = sharing_or_unknown(held, TicketId::mint(), Path::new("/wt/series"));
+        assert_eq!(kept, Some(Vec::new()));
+    }
+
+    // frob:ticket 01M93G3TA1XNFDY6PFZZKTAFAV
+    // frob:tests crates/frob-land/src/land.rs::kept_for_siblings_note
+    #[test]
+    fn the_kept_note_says_when_sharing_could_not_be_ruled_out() {
+        assert!(kept_for_siblings_note("b", &[]).contains("lease snapshot failed"));
     }
 
     // frob:ticket 01M5ED9XX1V96EW1F9J9ZK069N

@@ -296,7 +296,10 @@ fn merge_all(
 }
 
 // frob:ticket 01M5EBD69XGVCXJST8HDSMXVR6
+// frob:ticket 01M93G1T86BKJHB6WPSF72BEMA
 /// After merging `m` onto the candidate tip `pre`: skip it (candidate reset to `pre`) if the merge dropped its own hunks.
+///
+/// A reset that fails is an error: the skipped member's lossy merge would stay in the candidate.
 fn verify_member(
     repo: &Repo,
     dir: &Path,
@@ -311,8 +314,8 @@ fn verify_member(
     if dropped.is_empty() {
         return Ok(Ok(()));
     }
-    let reset = git(repo, dir, &["reset", "--hard", pre])?;
-    tracing::warn!(handle = %m.handle, hunks = dropped.len(), reset = reset.ok(), "candidate merge dropped member hunks; skipped");
+    reset_candidate(repo, dir, pre, m)?;
+    tracing::warn!(handle = %m.handle, hunks = dropped.len(), "candidate merge dropped member hunks; skipped");
     let detail: Vec<String> = dropped
         .iter()
         .map(|d| format!("{} `{}`", d.path, d.lines.join("` / `")))
@@ -320,6 +323,24 @@ fn verify_member(
     Ok(Err(format!(
         "merging into the candidate dropped its own lines: {}",
         detail.join("; ")
+    )))
+}
+
+// frob:ticket 01M93G1T86BKJHB6WPSF72BEMA
+/// Hard-reset the candidate checkout to `pre`, undoing the merge of the skipped member `m`; a failed reset is an error.
+fn reset_candidate(
+    repo: &Repo,
+    dir: &Path,
+    pre: &str,
+    m: &CandidateMember,
+) -> Result<(), LandError> {
+    let reset = git(repo, dir, &["reset", "--hard", pre])?;
+    if reset.ok() {
+        return Ok(());
+    }
+    Err(LandError::Config(format!(
+        "could not reset the candidate to {pre} after skipping {}: {}",
+        m.handle, reset.text
     )))
 }
 
@@ -567,6 +588,20 @@ mod tests {
         );
         assert!(err.is_err());
         assert_eq!(refs(dir.path()), "");
+    }
+
+    // frob:ticket 01M93G1T86BKJHB6WPSF72BEMA
+    // frob:tests crates/frob-land/src/candidate.rs::reset_candidate
+    #[test]
+    fn a_failed_candidate_reset_is_an_error() {
+        let (dir, repo, _base) = fixture(&[(
+            "ticket-x", "a.txt", "x
+",
+        )]);
+        let m = member(dir.path(), "x", "a.txt");
+        let missing = "a".repeat(40);
+        let err = reset_candidate(&repo, dir.path(), &missing, &m).expect_err("no such commit");
+        assert!(err.to_string().contains("could not reset"), "{err}");
     }
 
     // frob:ticket 01M4Z1MYPEJ6HDVBJVPDVHR8MA

@@ -25,6 +25,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::error::LandError;
+use crate::lock::LandLock;
 use crate::plan::LandOptions;
 use crate::ratchet::FindingNote;
 use gob_exec::pid_alive;
@@ -363,6 +364,7 @@ pub struct TrainStatus {
 #[derive(Debug, Clone)]
 pub struct TrainStore {
     dir: PathBuf,
+    common: PathBuf,
 }
 
 impl TrainStore {
@@ -370,6 +372,7 @@ impl TrainStore {
     pub fn new(common_dir: &Path) -> Self {
         Self {
             dir: common_dir.join("frob").join("train"),
+            common: common_dir.to_path_buf(),
         }
     }
 
@@ -502,17 +505,20 @@ impl TrainStore {
         remove_file(&self.results_dir().join(format!("{id}.json")))
     }
 
+    // frob:ticket 01M93FZ1PZM9BRSNWDBK6C7GRP
     /// Keep only the `keep` most recently finished results; returns how many were removed.
+    ///
+    /// Each stale result is removed by the file it was read from, never by the id it names.
     ///
     /// # Errors
     ///
     /// `E-LAND-IO` when listing or removal fails.
     pub fn prune_results(&self, keep: usize) -> Result<usize, LandError> {
-        let mut all: Vec<TicketResult> = read_dir_json(&self.results_dir())?;
-        all.sort_by_key(|r| std::cmp::Reverse((r.finished, r.id)));
+        let mut all: Vec<(PathBuf, TicketResult)> = read_dir_entries(&self.results_dir())?;
+        all.sort_by_key(|(_, r)| std::cmp::Reverse((r.finished, r.id)));
         let stale = all.split_off(keep.min(all.len()));
-        for r in &stale {
-            remove_file(&self.results_dir().join(format!("{}.json", r.id)))?;
+        for (path, _) in &stale {
+            remove_file(path)?;
         }
         if !stale.is_empty() {
             tracing::info!(removed = stale.len(), keep, "train results pruned");
@@ -548,6 +554,24 @@ impl TrainStore {
         write_json(&self.batch_path(), batch)
     }
 
+    // frob:ticket 01M93FZ2P5VNXXBTNPT5TV4PKB
+    /// True when `owner`'s process is alive and the land lock, which a driver holds for its whole life, is held.
+    ///
+    /// A pid alone proves nothing once the operating system hands it to an unrelated process, so a
+    /// live pid with a free lock is a dead driver. When the lock cannot be read the pid decides.
+    fn driver_alive(&self, owner: &TrainOwner) -> bool {
+        if !pid_alive(owner.pid) {
+            return false;
+        }
+        match LandLock::status(&self.common, &SystemClock) {
+            Ok(lock) => lock.held,
+            Err(e) => {
+                tracing::warn!(error = %e, "land lock unreadable; trusting the driver pid");
+                true
+            }
+        }
+    }
+
     /// Report the train: live, stale and resumable, without taking anything over.
     ///
     /// # Errors
@@ -556,7 +580,7 @@ impl TrainStore {
     pub fn status(&self) -> Result<TrainStatus, LandError> {
         let run = self.load_run()?;
         let queued = self.queue()?.len();
-        let live = run.as_ref().is_some_and(|r| pid_alive(r.owner.pid));
+        let live = run.as_ref().is_some_and(|r| self.driver_alive(&r.owner));
         let stale = run.as_ref().is_some_and(|r| r.phase != Phase::Done) && !live;
         let summary = match (&run, live, stale) {
             (None, _, _) => format!("no train in flight, {queued} queued"),
@@ -625,6 +649,23 @@ fn read_dir_json_capped<T: serde::de::DeserializeOwned>(
     dir: &Path,
     max_files: usize,
 ) -> Result<Vec<T>, LandError> {
+    let entries = read_dir_entries_capped(dir, max_files)?;
+    Ok(entries.into_iter().map(|(_, v)| v).collect())
+}
+
+// frob:ticket 01M93FZ1PZM9BRSNWDBK6C7GRP
+/// The parsed `.json` files of `dir` with the path each was read from.
+fn read_dir_entries<T: serde::de::DeserializeOwned>(
+    dir: &Path,
+) -> Result<Vec<(PathBuf, T)>, LandError> {
+    read_dir_entries_capped(dir, MAX_STATE_FILES)
+}
+
+// frob:ticket 01M93FZ1PZM9BRSNWDBK6C7GRP
+fn read_dir_entries_capped<T: serde::de::DeserializeOwned>(
+    dir: &Path,
+    max_files: usize,
+) -> Result<Vec<(PathBuf, T)>, LandError> {
     let read = match std::fs::read_dir(dir) {
         Ok(r) => r,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
@@ -645,7 +686,7 @@ fn read_dir_json_capped<T: serde::de::DeserializeOwned>(
             break;
         }
         match read_json::<T>(&path) {
-            Ok(Some(v)) => out.push(v),
+            Ok(Some(v)) => out.push((path, v)),
             Ok(None) => {}
             Err(e) => {
                 tracing::warn!(path = %Shown::of(&path), error = %e, "unreadable train file skipped");
@@ -768,6 +809,8 @@ mod tests {
     fn crashed_driver_is_reported_stale_and_resumable() {
         let dir = tempfile::tempdir().unwrap();
         let store = TrainStore::new(dir.path());
+        let _driver =
+            LandLock::acquire(dir.path(), std::time::Duration::ZERO, "test driver").unwrap();
         let mut live = run();
         store.save_run(&mut live).unwrap();
         let s = store.status().unwrap();
@@ -783,6 +826,43 @@ mod tests {
         assert!(s.summary.contains("stale"));
         store.clear_run().unwrap();
         assert!(!store.status().unwrap().stale);
+    }
+
+    // frob:ticket 01M93FZ2P5VNXXBTNPT5TV4PKB
+    // frob:tests crates/frob-land/src/train_state.rs::TrainStore.driver_alive
+    #[test]
+    fn a_live_pid_without_the_land_lock_is_a_dead_driver() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = TrainStore::new(dir.path());
+        let mut reused = run();
+        store.save_run(&mut reused).unwrap();
+        let s = store.status().unwrap();
+        assert!(s.stale && !s.live, "{}", s.summary);
+    }
+
+    // frob:ticket 01M93FZ1PZM9BRSNWDBK6C7GRP
+    // frob:tests crates/frob-land/src/train_state.rs::TrainStore.prune_results
+    #[test]
+    fn pruning_removes_the_stale_file_not_the_file_its_id_names() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = TrainStore::new(dir.path());
+        let result = |finished| TicketResult {
+            schema_version: SCHEMA_VERSION,
+            id: TicketId::mint(),
+            run: "RUN1".into(),
+            status: MemberStatus::Landed,
+            reason: None,
+            finished,
+        };
+        let kept = result(100);
+        store.put_result(&kept).unwrap();
+        let stray = TicketResult {
+            finished: 1,
+            ..kept.clone()
+        };
+        write_json(&store.results_dir().join("stray.json"), &stray).unwrap();
+        assert_eq!(store.prune_results(1).unwrap(), 1);
+        assert!(store.result(&kept.id).unwrap().is_some());
     }
 
     // frob:tests crates/frob-land/src/train_state.rs::resume_phase

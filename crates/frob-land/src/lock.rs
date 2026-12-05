@@ -289,9 +289,13 @@ impl LandLock {
 
     /// Read the lock's state without taking it: who holds it, at which stage, for how long.
     ///
+    /// A free lock has no holder: a sidecar left behind by a crashed land names nobody, so `alive`,
+    /// `age_secs` and `idle_secs` are all zero then.
+    ///
     /// # Errors
     ///
     /// I/O failures opening the lock file.
+    // frob:ticket 01M93FYZPMQVTM8D94QR85FC99
     pub fn status(common_dir: &Path, clock: &dyn Clock) -> Result<LockStatus, LandError> {
         let common_dir = resolve_common_dir(common_dir);
         let common_dir = common_dir.as_path();
@@ -311,6 +315,7 @@ impl LandLock {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => false,
             Err(e) => return Err(LandError::io(format!("opening {}", Shown::of(&path)), e)),
         };
+        let record = record.filter(|_| held);
         let now = clock.now().unix();
         let alive = record.as_ref().is_some_and(|r| pid_alive(r.pid));
         let (age_secs, idle_secs) = record.as_ref().map_or((0, 0), |r| {
@@ -335,7 +340,7 @@ impl LandLock {
         };
         Ok(LockStatus {
             held,
-            record: if held { record } else { None },
+            record,
             alive,
             age_secs,
             idle_secs,
@@ -780,6 +785,26 @@ mod tests {
         judge_holder(&dir.path().join("lock"), &sidecar, file, &opts, &mut taken).expect("judged");
         assert!(!killed.load(Ordering::SeqCst), "unknown means busy");
         assert!(taken.is_none());
+    }
+
+    // frob:ticket 01M93FYZPMQVTM8D94QR85FC99
+    // frob:tests crates/frob-land/src/lock.rs::LandLock.status
+    #[test]
+    fn a_free_lock_reports_no_live_holder_from_a_leftover_sidecar() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        std::fs::create_dir_all(LandLock::path(dir.path()).parent().expect("parent"))
+            .expect("mkdir");
+        let record = HolderRecord {
+            pid: std::process::id(),
+            holder: "x".to_owned(),
+            started: 5,
+            stage: "check".to_owned(),
+            progress: 6,
+            build: "debug".to_owned(),
+        };
+        write_record(&LandLock::sidecar_path(dir.path()), &record).expect("record");
+        let status = LandLock::status(dir.path(), &SystemClock::pin()).expect("status");
+        assert!(!status.held && !status.alive, "{}", status.summary);
     }
 
     // frob:tests crates/frob-land/src/lock.rs::terminate_frob
