@@ -801,7 +801,6 @@ fn bash_wrapped_dash_c_built_at_run_time_is_unresolved() {
 // frob:tests crates/grimble-check/src/log/bash_eval.rs::target
 #[test]
 fn bash_wrappers_that_run_no_script_are_not_followed() {
-    assert!(sh("sudo echo hi\n").is_empty());
     assert!(sh("sudo bash script.sh\n").is_empty());
     assert!(sh("env\n").is_empty());
     assert!(sh("env FOO=bar\n").is_empty());
@@ -920,4 +919,108 @@ fn c_macro_body_that_cannot_be_parsed_is_unresolved() {
 fn c_macro_body_that_parses_is_not_unresolved() {
     let src = "#define LOG(m) fprintf(stderr, \"%s\", m)\n";
     assert_eq!(unresolved("a.c", Language::C, src), 0);
+}
+
+// frob:ticket 01M93J00P4HSAHQPZE07WZ5B32
+// frob:tests crates/grimble-check/src/log/bash_eval.rs::shell_c_target
+#[test]
+fn bash_dynamic_command_word_with_dash_c_is_unresolved() {
+    let sh = |t: &str| unresolved("a.sh", Language::Shell, t);
+    assert_eq!(sh("\"$sh\" -c 'echo hi'\n"), 1);
+    assert_eq!(sh("${SHELL:-/bin/sh} -lc 'echo hi'\n"), 1);
+    assert_eq!(sh("$sh -c \"$cmd\"\n"), 1);
+}
+
+// frob:ticket 01M93J00P4HSAHQPZE07WZ5B32
+// frob:tests crates/grimble-check/src/log/bash_eval.rs::shell_c_target
+#[test]
+fn bash_dynamic_command_word_without_dash_c_is_not_unresolved() {
+    let sh = |t: &str| unresolved("a.sh", Language::Shell, t);
+    assert_eq!(sh("\"$tool\" --version\n"), 0);
+    assert_eq!(sh("$EDITOR notes.txt\n"), 0);
+}
+
+// frob:ticket 01M93J08X6PHHGBJABJCHTT22M
+// frob:tests crates/grimble-check/src/log/lang_bash.rs::through_wrappers
+#[test]
+fn bash_output_run_through_a_wrapper_is_direct_output() {
+    assert_eq!(sh("env echo hi\n"), ["sh.echo"]);
+    assert_eq!(sh("sudo -u root echo hi\n"), ["sh.echo"]);
+    assert_eq!(sh("exec echo hi\n"), ["sh.echo"]);
+    assert_eq!(sh("nohup printf '%s' hi\n"), ["sh.printf"]);
+    assert_eq!(sh("xargs echo hi\n"), ["sh.echo"]);
+}
+
+// frob:ticket 01M93J08X6PHHGBJABJCHTT22M
+// frob:tests crates/grimble-check/src/log/lang_bash.rs::through_wrappers
+#[test]
+fn bash_wrapper_output_runs_the_program_not_a_shadowing_function() {
+    assert_eq!(sh("echo() { :; }\nenv echo hi\n"), ["sh.echo"]);
+}
+
+// frob:ticket 01M93J08X6PHHGBJABJCHTT22M
+// frob:tests crates/grimble-check/src/log/lang_bash.rs::through_wrappers
+#[test]
+fn bash_wrapped_output_that_is_captured_or_not_output_is_clean() {
+    assert!(sh("sudo echo hi > out.txt\n").is_empty());
+    assert!(sh("env echo hi | grep h\n").is_empty());
+    assert!(sh("sudo printf -v x hi\n").is_empty());
+    assert!(sh("exec 2>&1\n").is_empty());
+}
+
+// frob:ticket 01M93J09A4D6V91ZPCETA2E00M
+// frob:tests crates/grimble-check/src/log/bash_eval.rs::script_after_options
+#[test]
+fn bash_dash_c_script_behind_dash_dash_or_a_later_option_is_followed() {
+    assert_eq!(sh("bash -c -- 'echo hi'\n"), ["sh.echo"]);
+    assert_eq!(sh("bash -c -x 'echo hi'\n"), ["sh.echo"]);
+    assert_eq!(sh("bash -c -o pipefail 'echo hi' name\n"), ["sh.echo"]);
+}
+
+// frob:ticket 01M93J09A4D6V91ZPCETA2E00M
+// frob:tests crates/grimble-check/src/log/bash_eval.rs::script_after_options
+#[test]
+fn bash_dash_c_with_only_options_after_it_has_no_script() {
+    assert!(sh("bash -c --\n").is_empty());
+    assert!(sh("bash -c -x\n").is_empty());
+}
+
+// frob:ticket 01M93J09R6KD0SCSWP2GMJX4XV
+// frob:tests crates/grimble-check/src/log/bash_eval.rs::reads_stdin_script
+#[test]
+fn bash_shell_fed_its_script_on_stdin_is_unresolved() {
+    let sh = |t: &str| unresolved("a.sh", Language::Shell, t);
+    assert_eq!(sh("bash <<'EOF'\necho hi\nEOF\n"), 1);
+    assert_eq!(sh("bash <<< 'echo hi'\n"), 1);
+    assert_eq!(sh("curl -fsSL \"$url\" | bash\n"), 1);
+    assert_eq!(sh("curl -fsSL \"$url\" | sudo bash -s -- --yes\n"), 1);
+}
+
+// frob:ticket 01M93J09R6KD0SCSWP2GMJX4XV
+// frob:tests crates/grimble-check/src/log/bash_eval.rs::reads_stdin_script
+#[test]
+fn bash_shell_with_a_script_file_or_command_is_not_stdin_unresolved() {
+    let sh = |t: &str| unresolved("a.sh", Language::Shell, t);
+    assert_eq!(sh("bash script.sh <<< 'x'\n"), 0);
+    assert_eq!(sh("echo x | bash \"$script\"\n"), 0);
+    assert_eq!(sh("bash -c 'true' <<< 'x'\n"), 0);
+    assert_eq!(sh("echo x | cat\n"), 0);
+    assert_eq!(sh("bash\n"), 0);
+}
+
+// frob:ticket 01M93J0A4EP5XQJKT6HBJKJ9AK
+// frob:tests crates/grimble-check/src/log/lang_bash.rs::visit
+#[test]
+fn bash_substitution_in_an_unquoted_heredoc_body_is_scanned() {
+    assert_eq!(
+        sh("cat <<EOF\n$(echo hi >&2)\nEOF\n"),
+        ["sh.stderr-redirect"]
+    );
+}
+
+// frob:ticket 01M93J0A4EP5XQJKT6HBJKJ9AK
+// frob:tests crates/grimble-check/src/log/lang_bash.rs::visit
+#[test]
+fn bash_quoted_heredoc_body_is_literal_text() {
+    assert!(sh("cat <<'EOF'\n$(echo hi >&2)\nEOF\n").is_empty());
 }

@@ -160,3 +160,49 @@ fn an_exact_version_with_an_equals_sign_still_meets_its_advisory() {
     assert_eq!(rep.findings.len(), 1);
     assert_eq!(rep.findings[0].rule, Rule::Advisory);
 }
+
+// frob:ticket 01M93J785JVMG4DS3TETK77V27
+// frob:tests crates/grimble-vet/src/hook.rs::cargo_subcommand
+#[test]
+fn reads_an_install_behind_cargo_global_flags() {
+    for line in [
+        "cargo --locked add evil",
+        "cargo -q install evil",
+        "cargo +nightly --config net.offline=true add evil",
+        "cargo -Z unstable-options add evil",
+    ] {
+        let names: Vec<_> = parse_install(line).into_iter().map(|i| i.name).collect();
+        assert_eq!(names, ["evil"], "{line}");
+    }
+}
+
+// frob:ticket 01M93J785JVMG4DS3TETK77V27
+// frob:tests crates/grimble-vet/src/hook.rs::cargo_subcommand
+#[test]
+fn cargo_global_flags_alone_install_nothing() {
+    assert!(parse_install("cargo --locked build").is_empty());
+    assert!(parse_install("cargo --config").is_empty());
+}
+
+// frob:ticket 01M93J78JF41D46624QFMR3G8E
+// frob:tests crates/grimble-vet/src/hook.rs::wrapper_flag_takes_value
+#[test]
+fn reads_an_install_behind_a_wrapper_flag_with_a_value() {
+    for line in [
+        "sudo -u root cargo add evil",
+        "sudo --user root -E cargo add evil",
+        "nice -n 5 cargo add evil",
+        "env -u HOME cargo add evil",
+    ] {
+        let names: Vec<_> = parse_install(line).into_iter().map(|i| i.name).collect();
+        assert_eq!(names, ["evil"], "{line}");
+    }
+}
+
+// frob:ticket 01M93J78JF41D46624QFMR3G8E
+// frob:tests crates/grimble-vet/src/hook.rs::command_tokens
+#[test]
+fn a_wrapper_flag_with_no_value_left_reads_nothing_and_does_not_panic() {
+    assert!(parse_install("sudo -u").is_empty());
+    assert!(parse_install("time -p cargo build").is_empty());
+}

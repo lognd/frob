@@ -115,7 +115,7 @@ fn dash_c_operand(src: &str, words: &[Node<'_>]) -> Operand {
             return if dynamic {
                 Operand::Unknown
             } else {
-                Operand::At(i + 1)
+                Operand::At(script_after_options(src, words, i + 1))
             };
         }
         // `-o NAME` and `-O NAME` take the next word as their operand
@@ -126,6 +126,30 @@ fn dash_c_operand(src: &str, words: &[Node<'_>]) -> Operand {
         };
     }
     Operand::Absent
+}
+
+// frob:ticket 01M93J09A4D6V91ZPCETA2E00M
+/// The index of the `-c` script among `words` from `from` on: past any further options and a
+/// `--`, because the shell still reads options after `-c` (`bash -c -- 'cmd'`, `bash -c -x 'cmd'`).
+fn script_after_options(src: &str, words: &[Node<'_>], from: usize) -> usize {
+    let mut at = from;
+    while let Some(w) = words.get(at) {
+        let Some(flag) = literal(src, *w) else {
+            break;
+        };
+        if flag == "--" {
+            return at + 1;
+        }
+        if flag.len() < 2 || !flag.starts_with(['-', '+']) {
+            break;
+        }
+        at += if matches!(flag.as_str(), "-o" | "+o" | "-O" | "+O") {
+            2
+        } else {
+            1
+        };
+    }
+    at
 }
 
 // frob:ticket 01M92MMKRYSXCYA9A84SBEV35N
@@ -435,6 +459,59 @@ fn split_target(script: &str) -> Target {
     target(script, &script[name.byte_range()], &args)
 }
 
+// frob:ticket 01M93J08X6PHHGBJABJCHTT22M
+/// The command a wrapper (`env`, `sudo`, `exec`, `nohup`, `xargs`, ...) really runs and its words,
+/// `None` when `name` is no wrapper or the command it runs is not static.
+#[must_use]
+pub fn wrapped_run<'t>(
+    src: &str,
+    name: &str,
+    words: &[Node<'t>],
+) -> Option<(String, Vec<Node<'t>>)> {
+    match peel(src, name, words) {
+        Peeled::Run(head, rest) if head != name => Some((head, rest)),
+        _ => None,
+    }
+}
+
+// frob:ticket 01M93J09R6KD0SCSWP2GMJX4XV
+/// True when the shell options `words` name no script file, so the shell reads its script from
+/// standard input; a word built at run time is taken as a script file.
+fn takes_stdin_script(src: &str, words: &[Node<'_>]) -> bool {
+    let mut from_stdin = false;
+    let mut i = 0;
+    while let Some(w) = words.get(i) {
+        let Some(flag) = literal(src, *w) else {
+            return from_stdin;
+        };
+        if flag == "--" {
+            return from_stdin || i + 1 >= words.len();
+        }
+        if flag.len() < 2 || !flag.starts_with(['-', '+']) {
+            return from_stdin;
+        }
+        from_stdin |= flag.starts_with('-') && !flag.starts_with("--") && flag[1..].contains('s');
+        // `-o NAME` and `-O NAME` take the next word as their operand
+        i += if matches!(flag.as_str(), "-o" | "+o" | "-O" | "+O") {
+            2
+        } else {
+            1
+        };
+    }
+    true
+}
+
+// frob:ticket 01M93J09R6KD0SCSWP2GMJX4XV
+/// True when the command `name words..` is a shell that reads its script from standard input.
+#[must_use]
+pub fn reads_stdin_script(src: &str, name: &str, words: &[Node<'_>]) -> bool {
+    let Peeled::Run(head, rest) = peel(src, name, words) else {
+        return false;
+    };
+    let base = head.rsplit('/').next().unwrap_or(&head);
+    SHELLS.contains(&base) && takes_stdin_script(src, &rest)
+}
+
 // frob:ticket 01M92MMKRYSXCYA9A84SBEV35N
 /// Which script the command `name words..` runs from a string. `words` are its argument nodes.
 #[must_use]
@@ -463,10 +540,19 @@ fn eval_target(src: &str, rest: &[Node<'_>]) -> Target {
     }
 }
 
+// frob:ticket 01M93J00P4HSAHQPZE07WZ5B32
+/// True when the command word is built at run time (`"$sh"`, `${SHELL:-sh}`).
+fn built_at_run_time(word: &str) -> bool {
+    word.contains(['$', '`'])
+}
+
 // frob:ticket 01M92MMKRYSXCYA9A84SBEV35N
-/// The script a shell `-c` runs, when the command is a shell at all.
+// frob:ticket 01M93J00P4HSAHQPZE07WZ5B32
+/// The script a shell `-c` runs, when the command is a shell at all; a command word built at run
+/// time with a `-c` flag may be one, so it is unresolved.
 fn shell_c_target(src: &str, base: &str, rest: &[Node<'_>]) -> Target {
-    if !SHELLS.contains(&base) {
+    let known = SHELLS.contains(&base);
+    if !known && !built_at_run_time(base) {
         return Target::None;
     }
     let at = match dash_c_operand(src, rest) {
@@ -474,6 +560,9 @@ fn shell_c_target(src: &str, base: &str, rest: &[Node<'_>]) -> Target {
         Operand::Absent => return Target::None,
         Operand::Unknown => return Target::Dynamic("a shell -c behind a word built at run time"),
     };
+    if !known {
+        return Target::Dynamic("a command word built at run time with a -c flag");
+    }
     match rest.get(at).map(|w| literal(src, *w)) {
         Some(Some(script)) => Target::Literal {
             script,
@@ -485,9 +574,14 @@ fn shell_c_target(src: &str, base: &str, rest: &[Node<'_>]) -> Target {
 }
 
 // frob:ticket 01M92MMKRYSXCYA9A84SBEV35N
+// frob:ticket 01M93J00P4HSAHQPZE07WZ5B32
 /// Which script the real command `head rest..` runs from a string.
 fn run_target(src: &str, head: &str, rest: &[Node<'_>]) -> Target {
-    let base = head.rsplit('/').next().unwrap_or(head);
+    let base = if built_at_run_time(head) {
+        head
+    } else {
+        head.rsplit('/').next().unwrap_or(head)
+    };
     match base {
         "eval" => eval_target(src, rest),
         "su" => su_script(src, rest),

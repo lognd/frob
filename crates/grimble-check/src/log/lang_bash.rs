@@ -10,7 +10,7 @@ use std::collections::BTreeSet;
 use gob_languages::{Language, ParseLimits, ParseResult, parse};
 use tree_sitter::Node;
 
-use super::bash_eval::{Target, target};
+use super::bash_eval::{Target, reads_stdin_script, target, wrapped_run};
 use super::catalogue::Args;
 use super::engine::{Binding, FileScan, Hit, State, bind_named, kids, name_field, too_deep};
 
@@ -25,9 +25,11 @@ const FD_WRITE: &str = "sh.fd-write";
 const DIE: &str = "sh.die";
 
 /// Whether the stdout of the command being visited is captured, piped or redirected.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default)]
 struct Cx {
     captured: bool,
+    /// Whether the command's stdin is a pipe, heredoc or herestring.
+    stdin_fed: bool,
 }
 
 /// What one redirection does, as far as output is concerned.
@@ -60,7 +62,7 @@ pub fn scan(mut st: State<'_>, root: Node<'_>) -> FileScan {
     let mut w = Walk {
         wrappers: BTreeSet::new(),
     };
-    w.visit(&mut st, root, Cx { captured: false });
+    w.visit(&mut st, root, Cx::default());
     tracing::debug!(file = %st.ctx.path, hits = st.hits.len(), "bash scan done");
     st.finish()
 }
@@ -186,19 +188,67 @@ fn argument_nodes(n: Node<'_>) -> Vec<Node<'_>> {
     kids(n)
         .into_iter()
         .filter(|c| {
-            Some(c.id()) != name && !matches!(c.kind(), "file_redirect" | "variable_assignment")
+            Some(c.id()) != name
+                && !matches!(
+                    c.kind(),
+                    "file_redirect"
+                        | "variable_assignment"
+                        | "herestring_redirect"
+                        | "heredoc_redirect"
+                )
         })
         .collect()
 }
 
+// frob:ticket 01M93J09R6KD0SCSWP2GMJX4XV
+/// True when the statement `n` has a heredoc or herestring redirect, so its stdin is text.
+fn feeds_stdin(n: Node<'_>) -> bool {
+    kids(n)
+        .iter()
+        .any(|c| matches!(c.kind(), "heredoc_redirect" | "herestring_redirect"))
+}
+
+// frob:ticket 01M93J08X6PHHGBJABJCHTT22M
+/// The command a simple command really runs (past `command`, `builtin` and the wrappers), whether
+/// it skips function lookup, and the words after it.
+fn real_command<'a>(
+    st: &State<'a>,
+    n: Node<'_>,
+    raw_name: &str,
+    args: &[&'a str],
+) -> (String, bool, Vec<&'a str>) {
+    let (name, bypass) = resolve_name(raw_name, args);
+    if let Some((head, operands)) = through_wrappers(st, n, &name) {
+        return (head, true, operands);
+    }
+    let operands = command_operands(raw_name, &name, args);
+    (name, bypass, operands)
+}
+
+// frob:ticket 01M93J08X6PHHGBJABJCHTT22M
+/// The command a simple command really runs once `env`, `sudo`, `exec`, `nohup` and `xargs` are
+/// peeled, with its operands; these run the command itself, never a function of the same name.
+fn through_wrappers<'a>(st: &State<'a>, n: Node<'_>, name: &str) -> Option<(String, Vec<&'a str>)> {
+    let (head, rest) = wrapped_run(st.src, name, &argument_nodes(n))?;
+    Some((head, rest.iter().map(|w| st.txt(*w)).collect()))
+}
+
 impl Walk {
+    /// The context of a command substitution: its output is captured and nothing feeds its stdin.
+    fn substituted() -> Cx {
+        Cx {
+            captured: true,
+            stdin_fed: false,
+        }
+    }
+
     fn visit(&mut self, st: &mut State<'_>, n: Node<'_>, cx: Cx) {
         match n.kind() {
             "comment" | "heredoc_body" | "string" | "raw_string" | "ansi_c_string" => {
-                // substitutions inside strings still run (captured)
-                if n.kind() == "string" {
+                // substitutions inside strings and heredoc bodies still run (captured)
+                if matches!(n.kind(), "string" | "heredoc_body") {
                     for c in kids(n) {
-                        self.visit(st, c, Cx { captured: true });
+                        self.visit(st, c, Self::substituted());
                     }
                 }
             }
@@ -207,7 +257,7 @@ impl Walk {
                 st.push();
                 for c in kids(n) {
                     if c.kind() != "word" {
-                        self.visit(st, c, Cx { captured: false });
+                        self.visit(st, c, Cx::default());
                     }
                 }
                 st.pop();
@@ -221,7 +271,7 @@ impl Walk {
             }
             "command_substitution" | "process_substitution" => {
                 for c in kids(n) {
-                    self.visit(st, c, Cx { captured: true });
+                    self.visit(st, c, Self::substituted());
                 }
             }
             "pipeline" => {
@@ -230,6 +280,7 @@ impl Walk {
                 for (i, c) in parts.into_iter().enumerate() {
                     let inner = Cx {
                         captured: cx.captured || i != last,
+                        stdin_fed: cx.stdin_fed || i > 0,
                     };
                     self.visit(st, c, inner);
                 }
@@ -247,6 +298,10 @@ impl Walk {
     /// A statement with redirections: report std-stream targets, then visit the body captured
     /// when stdout is redirected.
     fn redirected(&mut self, st: &mut State<'_>, n: Node<'_>, cx: Cx) {
+        let cx = Cx {
+            stdin_fed: cx.stdin_fed || feeds_stdin(n),
+            ..cx
+        };
         let redirects: Vec<Node<'_>> = kids(n)
             .into_iter()
             .filter(|c| c.kind() == "file_redirect")
@@ -301,6 +356,7 @@ impl Walk {
         }
         Cx {
             captured: cx.captured || fd1_away || to_file,
+            ..cx
         }
     }
 
@@ -317,15 +373,18 @@ impl Walk {
             })
             .map(|c| st.txt(c))
             .collect();
-        let (name, bypass) = resolve_name(raw_name, &arg_text);
-        let operands = command_operands(raw_name, &name, &arg_text);
-        let exec = raw_name == "exec";
+        let (name, bypass, operands) = real_command(st, n, raw_name, &arg_text);
+        let exec = raw_name == "exec" && name == "exec";
         let own: Vec<Node<'_>> = kids(n)
             .into_iter()
             .filter(|c| c.kind() == "file_redirect")
             .collect();
         let all: Vec<Node<'_>> = outer.iter().copied().chain(own).collect();
         let inner = Self::report(st, &all, cx, exec);
+        let inner = Cx {
+            stdin_fed: inner.stdin_fed || feeds_stdin(n),
+            ..inner
+        };
         self.follow_script(st, n, may_run_builtin(st, &name, bypass), inner);
         let plain = !name.is_empty()
             && name
@@ -370,12 +429,25 @@ impl Walk {
             return;
         }
         let raw = unquote_word(st.txt(name_node)).to_owned();
-        match target(st.src, &raw, &argument_nodes(n)) {
+        match Self::script_target(st, n, &raw, cx) {
             Target::None => {}
             Target::Dynamic(what) => st.unres(n, what),
             Target::Literal { script, same_shell } => {
                 self.scan_script(st, n, &script, same_shell, cx);
             }
+        }
+    }
+
+    // frob:ticket 01M93J09R6KD0SCSWP2GMJX4XV
+    /// Which script the command runs: a shell fed its script on standard input (a pipe, heredoc
+    /// or herestring) runs text the scan cannot follow, so it is unresolved.
+    fn script_target(st: &State<'_>, n: Node<'_>, raw: &str, cx: Cx) -> Target {
+        let words = argument_nodes(n);
+        match target(st.src, raw, &words) {
+            Target::None if cx.stdin_fed && reads_stdin_script(st.src, raw, &words) => {
+                Target::Dynamic("a shell that reads its script from standard input")
+            }
+            found => found,
         }
     }
 

@@ -74,6 +74,7 @@ fn is_assignment(tok: &str) -> bool {
     })
 }
 
+// frob:ticket 01M93J78JF41D46624QFMR3G8E
 /// The tokens of `cmd` past leading `NAME=value` words, wrappers and their flags, the shell
 /// braces and quotes.
 fn command_tokens(cmd: &str) -> Vec<&str> {
@@ -83,15 +84,36 @@ fn command_tokens(cmd: &str) -> Vec<&str> {
         .filter(|t| !t.is_empty())
         .collect();
     let mut skip = 0;
+    let mut wrapper = "";
     while let Some(tok) = tokens.get(skip) {
-        if is_assignment(tok) || WRAPPERS.contains(tok) || (skip > 0 && tok.starts_with('-')) {
+        if let Some(w) = WRAPPERS.iter().find(|w| *w == tok) {
+            wrapper = w;
             skip += 1;
+        } else if is_assignment(tok) {
+            skip += 1;
+        } else if skip > 0 && tok.starts_with('-') {
+            skip += 1 + usize::from(wrapper_flag_takes_value(wrapper, tok));
         } else {
             break;
         }
     }
-    tokens.drain(..skip);
+    tokens.drain(..skip.min(tokens.len()));
     tokens
+}
+
+// frob:ticket 01M93J78JF41D46624QFMR3G8E
+/// True when `flag` of `wrapper` takes the next token as its value (`sudo -u root`, `nice -n 5`).
+fn wrapper_flag_takes_value(wrapper: &str, flag: &str) -> bool {
+    let valued: &[&str] = match wrapper {
+        "sudo" => &[
+            "-u", "-g", "-h", "-p", "-C", "-D", "-R", "-T", "-U", "--user", "--group", "--host",
+            "--prompt", "--chdir", "--chroot",
+        ],
+        "env" => &["-u", "-C", "--unset", "--chdir"],
+        "nice" => &["-n", "--adjustment"],
+        _ => &[],
+    };
+    valued.contains(&flag)
 }
 
 /// The file name of a program word (`cargo` of `/usr/bin/cargo`).
@@ -124,6 +146,21 @@ fn shell_c_flag(tokens: &[&str]) -> Option<usize> {
         .position(|t| t.starts_with('-') && !t.starts_with("--") && t.contains('c'))
 }
 
+// frob:ticket 01M93J785JVMG4DS3TETK77V27
+/// The cargo subcommand among `tokens`, past a toolchain override (`+nightly`) and global flags
+/// (`--locked`, `-q`, `--config KEY=VALUE`).
+fn cargo_subcommand<'a>(tokens: &mut impl Iterator<Item = &'a str>) -> Option<&'a str> {
+    while let Some(tok) = tokens.next() {
+        if matches!(tok, "--config" | "-Z" | "--color" | "-C") {
+            tokens.next();
+        } else if !tok.starts_with(['+', '-']) {
+            return Some(tok);
+        }
+    }
+    None
+}
+
+// frob:ticket 01M93J785JVMG4DS3TETK77V27
 /// The registry crates `tokens` install when they are `cargo add|install ..`.
 fn cargo_installs(cmd: &str, tokens: &[&str]) -> Vec<InstallRequest> {
     let mut tokens = tokens.iter().copied();
@@ -134,8 +171,7 @@ fn cargo_installs(cmd: &str, tokens: &[&str]) -> Vec<InstallRequest> {
     if !is_cargo {
         return Vec::new();
     }
-    let mut tokens = tokens.skip_while(|t| t.starts_with('+')); // toolchain override
-    if !matches!(tokens.next(), Some("add" | "install")) {
+    if !matches!(cargo_subcommand(&mut tokens), Some("add" | "install")) {
         return Vec::new();
     }
     let mut out = Vec::new();

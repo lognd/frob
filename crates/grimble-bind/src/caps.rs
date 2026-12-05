@@ -3105,6 +3105,7 @@ fn env_secret_name(name: &str) -> bool {
         .any(|f| up.contains(f))
 }
 
+// frob:ticket 01M93J9RF1M8GR45T5SXDGQ3Z7
 /// Classifies the environment access on one source line; the worst reading wins.
 fn classify_env_line(line: &str) -> EnvRead {
     let mut worst = EnvRead::Plain;
@@ -3137,7 +3138,10 @@ fn classify_env_line(line: &str) -> EnvRead {
             return EnvRead::Whole;
         };
         let body = &rest[1..];
-        let after = body[env_name(body).len()..].strip_prefix(q);
+        let spelled = body
+            .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+            .unwrap_or(body.len());
+        let after = body[spelled..].strip_prefix(q);
         if after.is_some_and(|a| a.trim_start().starts_with([']', ')', ','])) {
             named(rest)
         } else {
@@ -4840,6 +4844,15 @@ def go():
         ] {
             assert_eq!(classify_env_line(line), want, "{line}");
         }
+    }
+
+    // frob:ticket 01M93J9RF1M8GR45T5SXDGQ3Z7
+    // frob:tests crates/grimble-bind/src/caps.rs::classify_env_line
+    /// A multibyte space inside a quoted name reads as the whole environment, without a panic.
+    #[test]
+    fn a_multibyte_space_in_a_quoted_env_name_does_not_panic() {
+        let line = "os.environ[\"\u{a0}x\"]";
+        assert_eq!(classify_env_line(line), EnvRead::Whole);
     }
 
     // frob:ticket 01M8MA2YN20NS2TT93C2A59NJG
