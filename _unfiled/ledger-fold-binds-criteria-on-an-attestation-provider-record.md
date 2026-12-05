@@ -4,7 +4,8 @@ title = "ledger fold binds criteria on an attestation-provider record with no at
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-05T16:17:28Z"
-updated = "2026-12-05T16:17:28Z"
+updated = "2026-12-05T16:17:35Z"
 +++
