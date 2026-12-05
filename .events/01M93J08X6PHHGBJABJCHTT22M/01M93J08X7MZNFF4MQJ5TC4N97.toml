@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble-check: output run through env, sudo, exec, nohup or xargs is skipped instead of reported as direct output"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T16:53:38Z"
+actor = "lognd"
+rev = 1
