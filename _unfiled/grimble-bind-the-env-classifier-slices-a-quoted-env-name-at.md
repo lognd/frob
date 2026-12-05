@@ -4,7 +4,8 @@ title = "grimble-bind: the env classifier slices a quoted env name at a byte off
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-05T16:58:49Z"
-updated = "2026-12-05T16:58:49Z"
+updated = "2026-12-05T16:58:51Z"
 +++
