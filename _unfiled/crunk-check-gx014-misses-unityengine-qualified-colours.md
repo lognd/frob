@@ -1,0 +1,10 @@
++++
+id = "01M93G16CPDSY5EBED3QA9ABHC"
+title = "crunk-check: GX014 misses UnityEngine-qualified colours"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-05T16:19:11Z"
+updated = "2026-12-05T16:19:11Z"
++++
