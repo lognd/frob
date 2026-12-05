@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble-vet: a wrapper's value flag (sudo -u root cargo add evil, nice -n 5 cargo add evil) hides the install from the hook"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T16:57:27Z"
+actor = "lognd"
+rev = 1
