@@ -204,3 +204,41 @@ fn rules_reach_every_matching_element_in_order_and_inline_wins() {
     assert_eq!(node("n7").style.size.height, taffy::Dimension::length(5.0));
     assert_eq!(wide("inl"), taffy::Dimension::length(7.0));
 }
+
+// frob:tests style_scene
+#[test]
+fn only_the_style_block_holding_unapplied_rules_is_reported() {
+    let html = "<style>.a { width: 4px }</style><div data-id=\"r\" class=\"a\"></div>\
+<style>.a > .b { width: 9px }</style><div data-id=\"s\"></div>\
+<style>.a { height: 4px }</style>";
+    let doc = parse_scene_html(html).expect("parses");
+    let scene = style_scene(&doc, &TokenMap::new(), ParentCtx::DEFINITE).expect("styles");
+    let hits: Vec<u32> = scene
+        .findings
+        .iter()
+        .filter(|f| f.kind == FindingKind::StylesheetNotApplied)
+        .map(|f| f.line)
+        .collect();
+    assert_eq!(hits.len(), 1);
+}
+
+// frob:tests style_scene
+#[test]
+fn many_clean_style_blocks_report_nothing() {
+    let blocks: Vec<String> = (0..300)
+        .map(|i| {
+            format!(
+                "<style>.c{i} {{ width: 4px }}</style><div data-id=\"d{i}\" class=\"c{i}\"></div>"
+            )
+        })
+        .collect();
+    let html = blocks.join("");
+    let doc = parse_scene_html(&html).expect("parses");
+    let scene = style_scene(&doc, &TokenMap::new(), ParentCtx::DEFINITE).expect("styles");
+    assert!(
+        scene
+            .findings
+            .iter()
+            .all(|f| f.kind != FindingKind::StylesheetNotApplied)
+    );
+}

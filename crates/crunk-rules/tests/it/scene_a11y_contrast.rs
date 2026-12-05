@@ -224,3 +224,33 @@ fn layout005_sizes_an_html_link_and_a_tabindex_target() {
     );
     assert_eq!(m.len(), 2, "{m:?}");
 }
+
+// frob:tests crates/crunk-rules/src/rules/a11y001.rs::A11y001
+#[test]
+fn a11y001_carries_aria_hidden_and_a_wrapping_label_down_several_levels() {
+    let hidden = messages::<A11y001>(
+        "<div aria-hidden=\"true\"><div><section><button data-id=\"b\"></button></section></div></div>\n",
+    );
+    assert!(hidden.is_empty(), "{hidden:?}");
+    let wrapped = messages::<A11y001>(
+        "<label>Email <div><span><input data-id=\"i\" type=\"text\"></span></div></label>\n",
+    );
+    assert!(wrapped.is_empty(), "{wrapped:?}");
+    let bare = messages::<A11y001>(
+        "<label><div><span><input data-id=\"i\" type=\"text\"></span></div></label>\n",
+    );
+    assert_eq!(bare.len(), 1, "{bare:?}");
+}
+
+// frob:tests crates/crunk-rules/src/rules/a11y001.rs::A11y001
+#[test]
+fn a11y001_judges_a_deeply_nested_scene_without_failing() {
+    let depth = 200;
+    let text = format!(
+        "{}<button data-id=\"b\"></button>{}\n",
+        "<div>".repeat(depth),
+        "</div>".repeat(depth)
+    );
+    let m = messages::<A11y001>(&text);
+    assert_eq!(m.len(), 1, "{m:?}");
+}

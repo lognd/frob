@@ -110,38 +110,26 @@ fn labelled_ids<'a>(doc: &'a SceneDoc, named: &[bool]) -> HashSet<&'a str> {
         .collect()
 }
 
-/// Whether `el` or an ancestor is `aria-hidden="true"`: nothing under it is announced.
-fn inside_hidden(doc: &SceneDoc, index: usize) -> bool {
-    let mut at = Some(index);
-    let mut steps = 0usize;
-    while let Some(i) = at.filter(|i| *i <= index) {
-        if attr(&doc.elements[i], "aria-hidden") == Some("true") {
-            return true;
-        }
-        steps += 1;
-        if steps > doc.elements.len() {
-            break;
-        }
-        at = doc.elements[i].parent;
+/// Per element: whether it or an ancestor is `aria-hidden="true"` (nothing under it is announced),
+/// and whether an ancestor is a `<label>` with a name of its own. A parent always precedes its
+/// children, so one forward pass hands each fact down instead of walking up from every control.
+// frob:ticket 01M92R3V3NYSTX8AHXJ3D5PC1P
+fn ancestor_facts(doc: &SceneDoc, named: &[bool]) -> Vec<(bool, bool)> {
+    let mut facts: Vec<(bool, bool)> = Vec::with_capacity(doc.elements.len());
+    for (index, el) in doc.elements.iter().enumerate() {
+        let (up_hidden, up_label) = el
+            .parent
+            .filter(|p| *p < index)
+            .map_or((false, false), |p| {
+                let wraps = doc.elements[p].tag.eq_ignore_ascii_case("label") && named[p];
+                (facts[p].0, facts[p].1 || wraps)
+            });
+        facts.push((
+            up_hidden || attr(el, "aria-hidden") == Some("true"),
+            up_label,
+        ));
     }
-    false
-}
-
-/// Whether some ancestor of element `index` is a `<label>` that names it.
-fn inside_named_label(doc: &SceneDoc, index: usize, named: &[bool]) -> bool {
-    let mut at = doc.elements[index].parent;
-    let mut steps = 0usize;
-    while let Some(p) = at.filter(|p| *p < index) {
-        if doc.elements[p].tag.eq_ignore_ascii_case("label") && named[p] {
-            return true;
-        }
-        steps += 1;
-        if steps > doc.elements.len() {
-            break;
-        }
-        at = doc.elements[p].parent;
-    }
-    false
+    facts
 }
 
 impl<P: ?Sized + CrunkHost> RepoRule<P> for A11y001 {
@@ -153,14 +141,15 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for A11y001 {
             let doc = &file.doc;
             let named = subtree_named(doc);
             let labelled = labelled_ids(doc, &named);
+            let facts = ancestor_facts(doc, &named);
             for (index, el) in doc.elements.iter().enumerate() {
-                if !needs_name(el) || named[index] || inside_hidden(doc, index) {
+                if !needs_name(el) || named[index] || facts[index].0 {
                     continue;
                 }
                 if attr(el, "id").is_some_and(|id| labelled.contains(id)) {
                     continue;
                 }
-                if inside_named_label(doc, index, &named) {
+                if facts[index].1 {
                     continue;
                 }
                 tracing::debug!(path = %file.path, tag = %el.tag, "A11Y001: no accessible name");

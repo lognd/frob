@@ -54,6 +54,7 @@ pub struct StyledScene {
 ///
 /// # Errors
 /// Every [`StyleError`] found (one per offending element or declaration), not just the first.
+// frob:ticket 01M92QZE929YDA1FRMXQ6W5ZKW
 pub fn style_scene(
     doc: &SceneDoc,
     tokens: &TokenMap,
@@ -65,11 +66,13 @@ pub fn style_scene(
     let mut anchor: Vec<Option<usize>> = Vec::with_capacity(doc.elements.len());
     let mut seen: BTreeMap<String, u32> = BTreeMap::new();
     let table = element_decls_all(doc);
-    let applied = applied_decls(doc);
+    let unapplied = unapplied_offsets(doc, &applied_decls(doc));
+    let mut element_offsets: Vec<usize> = doc.elements.iter().map(|e| e.offset).collect();
+    element_offsets.sort_unstable();
     for (i, el) in doc.elements.iter().enumerate() {
         let up = el.parent.filter(|p| *p < i).and_then(|p| anchor[p]);
         let line = el.line;
-        if el.tag == "style" && stylesheet_has_unapplied(doc, i, &applied) {
+        if el.tag == "style" && stylesheet_has_unapplied(doc, i, &unapplied, &element_offsets) {
             tracing::warn!(line, "`<style>` rules found; the solver cannot apply them");
             out.findings.push(StyleFinding {
                 kind: FindingKind::StylesheetNotApplied,
@@ -299,25 +302,40 @@ fn rule_decls(doc: &SceneDoc) -> BTreeMap<usize, Vec<usize>> {
     out
 }
 
+/// Sorted byte offsets of everything the solver does not apply: at-rules, and declarations outside
+/// every applied rule.
+// frob:ticket 01M92QZE929YDA1FRMXQ6W5ZKW
+fn unapplied_offsets(doc: &SceneDoc, applied: &BTreeSet<usize>) -> Vec<usize> {
+    let mut out: Vec<usize> = doc.at_rule_sites.iter().map(|a| a.offset).collect();
+    out.extend(
+        doc.declarations
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| !applied.contains(i))
+            .map(|(_, d)| d.offset),
+    );
+    out.sort_unstable();
+    out
+}
+
 /// Whether the `<style>` element at `idx` holds anything the solver does not apply: an at-rule, or
 /// a declaration outside every applied rule (an unsupported selector's body, a bare declaration).
-fn stylesheet_has_unapplied(doc: &SceneDoc, idx: usize, applied: &BTreeSet<usize>) -> bool {
+/// `unapplied` and `element_offsets` are sorted, so each element costs two binary searches.
+// frob:ticket 01M92QZE929YDA1FRMXQ6W5ZKW
+fn stylesheet_has_unapplied(
+    doc: &SceneDoc,
+    idx: usize,
+    unapplied: &[usize],
+    element_offsets: &[usize],
+) -> bool {
     let start = doc.elements[idx].offset;
-    let end = doc
-        .elements
-        .iter()
-        .map(|e| e.offset)
-        .filter(|o| *o > start)
-        .min()
+    let end = element_offsets
+        .get(element_offsets.partition_point(|o| *o <= start))
+        .copied()
         .unwrap_or(usize::MAX);
-    let inside = |o: usize| o > start && o < end;
-    if doc.at_rule_sites.iter().any(|a| inside(a.offset)) {
-        return true;
-    }
-    doc.declarations
-        .iter()
-        .enumerate()
-        .any(|(i, d)| inside(d.offset) && !applied.contains(&i))
+    unapplied
+        .get(unapplied.partition_point(|o| *o <= start))
+        .is_some_and(|o| *o < end)
 }
 
 /// Every declaration index some applied rule owns.
