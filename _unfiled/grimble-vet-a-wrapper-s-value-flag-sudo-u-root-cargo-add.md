@@ -4,7 +4,8 @@ title = "grimble-vet: a wrapper's value flag (sudo -u root cargo add evil, nice 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-05T16:57:27Z"
-updated = "2026-12-05T16:57:27Z"
+updated = "2026-12-05T16:57:28Z"
 +++
