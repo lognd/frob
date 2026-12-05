@@ -1,0 +1,8 @@
+kind = "create"
+title = "gob-diagnostics: RemedyCommand::render leaves spaces and shell metacharacters in args and flag values unquoted"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T17:21:38Z"
+actor = "lognd"
+rev = 1
