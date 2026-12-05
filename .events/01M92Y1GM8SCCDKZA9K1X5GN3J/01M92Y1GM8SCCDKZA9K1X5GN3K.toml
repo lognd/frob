@@ -1,0 +1,8 @@
+kind = "create"
+title = "unity asmdef path with .. or absolute form selects a project outside the repository"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T11:04:47Z"
+actor = "lognd"
+rev = 1
