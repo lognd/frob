@@ -105,28 +105,12 @@ fn sync_parent(path: &Path) -> io::Result<()> {
 
 /// Rename the staged file over `target`.
 ///
-/// On Windows a read-only target refuses the replace; the flag is cleared on the target once and
-/// the rename retried, so the content is committed rather than left staged.
+/// On Windows a read-only target refuses the replace. That is a deliberate protection, so the
+/// refusal is returned as it is and the caller's cleanup removes the staged file; the flag is
+/// never cleared on the caller's behalf.
 // frob:ticket 01M91R3CK132XR0HR8M020Q3PJ
 fn commit_staged(tmp: &Path, target: &Path) -> io::Result<()> {
-    match fs::rename(tmp, target) {
-        #[cfg(windows)]
-        Err(err) if err.kind() == io::ErrorKind::PermissionDenied => {
-            clear_readonly(target)?;
-            fs::rename(tmp, target)
-        }
-        done => done,
-    }
-}
-
-/// Clear the read-only attribute of `target` when it is set (Windows only needs this).
-#[cfg(windows)]
-fn clear_readonly(target: &Path) -> io::Result<()> {
-    let meta = fs::metadata(target)?;
-    let mut perms = meta.permissions();
-    #[allow(clippy::permissions_set_readonly_false)]
-    perms.set_readonly(false);
-    fs::set_permissions(target, perms)
+    fs::rename(tmp, target)
 }
 
 /// Shared body: stage, sync, rename, sync the parent, clean up on failure.
@@ -246,16 +230,17 @@ mod tests {
 
     // frob:tests crates/gob-fs/src/lib.rs::write_atomic
     // frob:ticket 01M91R3CK132XR0HR8M020Q3PJ
+    #[cfg(windows)]
     #[test]
-    fn a_read_only_target_is_replaced_and_leaves_no_temp_file() {
+    fn a_read_only_target_is_refused_untouched_and_leaves_no_temp_file() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("ro.txt");
         fs::write(&path, "old").unwrap();
         let mut perms = fs::metadata(&path).unwrap().permissions();
         perms.set_readonly(true);
         fs::set_permissions(&path, perms).unwrap();
-        write_atomic(&path, b"new").unwrap();
-        assert_eq!(fs::read_to_string(&path).unwrap(), "new");
+        assert!(write_atomic(&path, b"new").is_err());
+        assert_eq!(fs::read_to_string(&path).unwrap(), "old");
         assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
     }
 
