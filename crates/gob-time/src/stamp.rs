@@ -87,6 +87,11 @@ impl FromStr for Stamp {
     }
 }
 
+/// Serializes the whole-second text, dropping any sub-second fraction **by design**: ledger,
+/// lease and evidence files are hashed and compared as text, so their stamps are second-precision
+/// and a round trip through serde is [`Stamp::seconds`]. Use [`Stamp::precise`] where the
+/// fraction must survive.
+// frob:ticket 01M91R3DP6EG5C3Z2N8ZF6KD2D
 impl Serialize for Stamp {
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         s.collect_str(self)

@@ -19,6 +19,10 @@ impl Shown {
     }
 
     /// `at` at a fixed offset east of UTC in seconds; deterministic, for tests and fixed-zone output.
+    ///
+    /// An offset outside the range a zone can hold (about +-26 hours) is not hidden: the text
+    /// shows the instant in UTC followed by `(offset <n>s out of range)`.
+    // frob:ticket 01M91R3DP6EG5C3Z2N8ZF6KD2D
     pub fn at_offset(at: Stamp, seconds_east: i32) -> Self {
         Self {
             at,
@@ -36,14 +40,17 @@ impl Shown {
 
 impl fmt::Display for Shown {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let tz = match self.offset {
+        let (tz, marker) = match self.offset {
             Some(secs) => match jiff::tz::Offset::from_seconds(secs) {
-                Ok(o) => jiff::tz::TimeZone::fixed(o),
-                Err(_) => jiff::tz::TimeZone::UTC,
+                Ok(o) => (jiff::tz::TimeZone::fixed(o), String::new()),
+                Err(_) => (
+                    jiff::tz::TimeZone::UTC,
+                    format!(" (offset {secs}s out of range)"),
+                ),
             },
-            None => crate::wall::local_zone(),
+            None => (crate::wall::local_zone(), String::new()),
         };
         let zoned = self.at.timestamp().to_zoned(tz);
-        write!(f, "{}", zoned.strftime("%Y-%m-%d %H:%M:%S %:z"))
+        write!(f, "{}{marker}", zoned.strftime("%Y-%m-%d %H:%M:%S %:z"))
     }
 }

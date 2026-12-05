@@ -275,3 +275,29 @@ fn a_huge_day_shift_is_an_error_not_a_panic() {
     assert!(day.plus_days(i64::MIN).is_err());
     assert!(day.plus_days(10_000_000).is_err());
 }
+
+// frob:tests crates/gob-time/src/shown.rs::Shown.at_offset
+// frob:ticket 01M91R3DP6EG5C3Z2N8ZF6KD2D
+#[test]
+fn an_out_of_range_offset_is_marked_not_silently_utc() {
+    let text = Shown::at_offset(boundary(), i32::MAX).to_string();
+    assert_eq!(
+        text,
+        format!(
+            "2026-10-05 00:06:00 +00:00 (offset {}s out of range)",
+            i32::MAX
+        )
+    );
+}
+
+// frob:tests crates/gob-time/src/stamp.rs::Stamp
+// frob:ticket 01M91R3DP6EG5C3Z2N8ZF6KD2D
+#[test]
+fn serde_text_is_whole_seconds_by_design_and_precise_keeps_the_fraction() {
+    let fine: Stamp = "2026-10-05T00:06:00.25Z".parse().expect("stamp");
+    assert_eq!(
+        serde_json::to_string(&fine).expect("json"),
+        "\"2026-10-05T00:06:00Z\""
+    );
+    assert_eq!(fine.precise(), "2026-10-05T00:06:00.25Z");
+}
