@@ -95,15 +95,19 @@ pub struct SeenStore {
     seen: BTreeMap<String, u32>,
 }
 
+/// The most bytes of `.frob/seen.toml` that are read; a larger file, a FIFO or a directory is an I/O error.
+const MAX_SEEN_BYTES: u64 = 1024 * 1024;
+
 impl SeenStore {
     /// Load the store at `path`; a missing file is an empty store.
     ///
     /// # Errors
     /// [`TeachError::Io`] on a read failure, [`TeachError::Parse`] on malformed content.
+    // frob:ticket 01M91ZHNME6FFSXY6587AWKN9W
     pub fn load(path: &Path) -> Result<Self, TeachError> {
-        let text = match std::fs::read_to_string(path) {
-            Ok(t) => t,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+        let text = match gob_fs::read_regular_capped(path, MAX_SEEN_BYTES) {
+            Ok(Some(t)) => t,
+            Ok(None) => {
                 tracing::debug!(path = %gob_path::Shown::of(path), "no seen file, starting empty");
                 return Ok(Self::default());
             }
@@ -236,5 +240,27 @@ mod tests {
         assert_eq!(s.disclose(TeachMode::First, "R"), Disclosure::OneLine);
         assert_eq!(s.disclose(TeachMode::Always, "R"), Disclosure::Full);
         assert_eq!(s.count("R"), u32::MAX);
+    }
+
+    // frob:ticket 01M91ZHNME6FFSXY6587AWKN9W
+    // frob:tests crates/gob-diagnostics/src/teach.rs::SeenStore.load
+    #[test]
+    fn an_oversized_seen_file_is_an_io_error_not_a_full_read() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("seen.toml");
+        let big = vec![b'#'; usize::try_from(MAX_SEEN_BYTES).unwrap() + 1];
+        std::fs::write(&path, big).unwrap();
+        assert!(matches!(SeenStore::load(&path), Err(TeachError::Io { .. })));
+    }
+
+    // frob:ticket 01M91ZHNME6FFSXY6587AWKN9W
+    // frob:tests crates/gob-diagnostics/src/teach.rs::SeenStore.load
+    #[test]
+    fn a_non_regular_seen_path_is_an_io_error() {
+        let tmp = tempfile::tempdir().unwrap();
+        assert!(matches!(
+            SeenStore::load(tmp.path()),
+            Err(TeachError::Io { .. })
+        ));
     }
 }
