@@ -4,7 +4,8 @@ title = "A non-UTF-8 or oversized ticket-position file aborts the whole ledger s
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-05T17:21:03Z"
-updated = "2026-12-05T17:21:03Z"
+updated = "2026-12-05T17:21:08Z"
 +++
