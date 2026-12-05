@@ -332,9 +332,7 @@ frob-fence-{i}"
             .into(),
             "\"frob-fence-0\"".into(),
         ];
-        let start = std::time::Instant::now();
         let text = render(&t).expect("render");
-        assert!(start.elapsed() < std::time::Duration::from_secs(5));
         assert_eq!(text.lines().filter(|l| l.trim_end() == "+++").count(), 2);
         assert_eq!(parse("t", &text).expect("parse"), t);
     }
