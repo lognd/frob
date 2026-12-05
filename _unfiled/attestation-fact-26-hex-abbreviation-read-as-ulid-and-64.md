@@ -4,7 +4,8 @@ title = "attestation fact: 26-hex abbreviation read as ULID and 64-digit sha256 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-05T16:17:25Z"
-updated = "2026-12-05T16:17:25Z"
+updated = "2026-12-05T16:17:34Z"
 +++
