@@ -1,0 +1,8 @@
+kind = "create"
+title = "frob-land host-land fingerprint uses blake3 and the trailer scan is bounded"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T02:13:10Z"
+actor = "lognd"
+rev = 1
