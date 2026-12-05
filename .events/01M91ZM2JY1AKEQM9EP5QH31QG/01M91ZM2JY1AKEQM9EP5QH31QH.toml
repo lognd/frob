@@ -1,0 +1,8 @@
+kind = "create"
+title = "frob-land hunk-presence reports git failures instead of an empty file and caches blobs"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T02:13:09Z"
+actor = "lognd"
+rev = 1

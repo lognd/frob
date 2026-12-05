@@ -1,0 +1,10 @@
++++
+id = "01M91ZM2JY1AKEQM9EP5QH31QG"
+title = "frob-land hunk-presence reports git failures instead of an empty file and caches blobs"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-05T02:13:09Z"
+updated = "2026-12-05T02:13:09Z"
++++
