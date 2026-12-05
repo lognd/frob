@@ -334,3 +334,21 @@ fn a_flow_that_loops_back_to_home_satisfies_gx002_and_gx003_with_state_scenes() 
         assert!(m.is_empty(), "{m:?}");
     }
 }
+
+// frob:ticket 01M92Y5X42AFZPXDJKYZKNJNSK
+// frob:tests crates/crunk-rules/src/rules/gx004.rs::Gx004
+#[test]
+fn gx004_flags_a_default_on_any_disabled_control_and_not_on_an_enabled_one() {
+    let dead = "<button data-id=\"a\"></button>
+<button data-id=\"b\" disabled=\"false\" data-focus-default></button>
+";
+    let m = msgs::<Gx004>(dead);
+    assert!(
+        m.iter().any(|x| x.contains("not focusable or is disabled")),
+        "{m:?}"
+    );
+    let live = "<button data-id=\"a\" data-focus-default></button>
+<button data-id=\"b\" aria-disabled=\"false\"></button>
+";
+    assert!(msgs::<Gx004>(live).is_empty());
+}

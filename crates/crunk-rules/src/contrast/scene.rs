@@ -205,11 +205,14 @@ fn colour_layer(colour: Color) -> Layer {
     }
 }
 
-/// An element's own `disabled` or `aria-disabled`: inactive controls are exempt from contrast.
+// frob:ticket 01M92Y5QEQVGQH5ZS5703Z698C
+/// An element's own `disabled` or `aria-disabled`: inactive controls are exempt from contrast. In
+/// HTML the mere presence of `disabled` disables a control, whatever its value; `aria-disabled`
+/// follows ARIA, where only `true` counts.
 fn is_inactive(el: &crunk_scene::SceneElement) -> bool {
-    el.attributes.iter().any(|(name, value)| {
-        (name == "disabled" && value != "false") || (name == "aria-disabled" && value == "true")
-    })
+    el.attributes
+        .iter()
+        .any(|(name, value)| name == "disabled" || (name == "aria-disabled" && value == "true"))
 }
 
 /// Judge every text element of `doc`, reading `var()` through `tokens`.
@@ -341,6 +344,43 @@ fn element_state(decls: &[(String, String)], tokens: &TokenMap, parent: State) -
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn element_with(attributes: &[(&str, &str)]) -> crunk_scene::SceneElement {
+        crunk_scene::SceneElement {
+            tag: "button".to_owned(),
+            kind: crunk_scene::ElementKind::Html,
+            data_id: None,
+            attributes: attributes
+                .iter()
+                .map(|(n, v)| ((*n).to_owned(), (*v).to_owned()))
+                .collect(),
+            parent: None,
+            text: vec!["Go".to_owned()],
+            offset: 0,
+            line: 1,
+        }
+    }
+
+    // frob:ticket 01M92Y5QEQVGQH5ZS5703Z698C
+    // frob:tests crates/crunk-rules/src/contrast/scene.rs::is_inactive
+    #[test]
+    fn any_disabled_attribute_is_inactive_whatever_its_value() {
+        for value in ["true", "", "false", "disabled"] {
+            assert!(
+                is_inactive(&element_with(&[("disabled", value)])),
+                "{value}"
+            );
+        }
+    }
+
+    // frob:ticket 01M92Y5QEQVGQH5ZS5703Z698C
+    // frob:tests crates/crunk-rules/src/contrast/scene.rs::is_inactive
+    #[test]
+    fn aria_disabled_is_inactive_only_when_true() {
+        assert!(is_inactive(&element_with(&[("aria-disabled", "true")])));
+        assert!(!is_inactive(&element_with(&[("aria-disabled", "false")])));
+        assert!(!is_inactive(&element_with(&[])));
+    }
 
     // frob:tests crates/crunk-rules/src/contrast/scene.rs::shorthand_colour
     #[test]

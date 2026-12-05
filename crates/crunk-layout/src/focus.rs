@@ -642,14 +642,13 @@ const TARGET_ROLES: &[&str] = &[
 ];
 
 // frob:ticket 01M8MRHBRBN718TS73CWDWDRSK
+// frob:ticket 01M92Y5QEQVGQH5ZS5703Z698C
 /// Whether an element is a pointer target a user must be able to hit (WCAG 2.5.8): a native
 /// control, a known interactive component, an element with a button-like `role` or any `tabindex`.
 /// An inactive one (`disabled`, `aria-disabled="true"`) is exempt, as is a hidden input.
 #[must_use]
 pub fn is_target(el: &SceneElement) -> bool {
-    if attr(el, "disabled").is_some_and(|v| v != "false")
-        || attr(el, "aria-disabled") == Some("true")
-    {
+    if is_inactive(el) {
         return false;
     }
     if attr(el, "tabindex").is_some() {
@@ -670,12 +669,17 @@ pub fn is_target(el: &SceneElement) -> bool {
     }
 }
 
+// frob:ticket 01M92Y5QEQVGQH5ZS5703Z698C
+/// Whether an element is switched off: in HTML the mere presence of `disabled` disables a control
+/// whatever its value, while `aria-disabled` follows ARIA and counts only when `true`.
+fn is_inactive(el: &SceneElement) -> bool {
+    attr(el, "disabled").is_some() || attr(el, "aria-disabled") == Some("true")
+}
+
+// frob:ticket 01M92Y5QEQVGQH5ZS5703Z698C
 /// Whether an element is in the focus graph.
 fn is_focusable(el: &SceneElement) -> bool {
-    if attr(el, "disabled").is_some_and(|v| v != "false")
-        || attr(el, "aria-disabled") == Some("true")
-        || attr(el, "data-focusable") == Some("false")
-    {
+    if is_inactive(el) || attr(el, "data-focusable") == Some("false") {
         return false;
     }
     let tabindex = attr(el, "tabindex").and_then(|v| v.trim().parse::<i32>().ok());

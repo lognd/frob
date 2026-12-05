@@ -10,7 +10,7 @@ use crunk_rules::host::{component_subjects, missing_component_inputs};
 use crunk_rules::rules::{
     comp001::Comp001, comp002::Comp002, comp003::Comp003, comp004::Comp004, comp005::Comp005,
     comp006::Comp006, comp007::Comp007, comp008::Comp008, comp009::Comp009, state001::State001,
-    state007::State007,
+    state002::State002, state003::State003, state006::State006, state007::State007,
 };
 use gob_rules::{Finding, Measured, RepoRule};
 
@@ -331,4 +331,74 @@ fn many_unrendered_combinations_are_named_then_counted() {
 fn state007_is_inapplicable_on_a_component_only_project() {
     let host = project("name = \"b\"\n");
     assert!(State007.inapplicable(&host).is_some());
+}
+
+/// A component of `kind` that declares only the states in `ids`.
+fn kinded(kind: &str, ids: &[&str]) -> String {
+    let mut text = format!(
+        "name = \"b\"
+kinds = [\"{kind}\"]
+"
+    );
+    for id in ids {
+        text.push_str(
+            "[[states]]
+id = \"",
+        );
+        text.push_str(id);
+        text.push_str(
+            "\"
+",
+        );
+    }
+    text
+}
+
+// frob:ticket 01M92Y5WNDHMEK6WS49JX4XFCK
+// frob:tests crates/crunk-rules/src/rules/state002.rs::State002
+#[test]
+fn a_data_bound_component_missing_states_fires_and_a_complete_one_is_clean() {
+    let m = messages::<State002>(&kinded("data_bound", &["loading", "empty"]));
+    assert_eq!(m.len(), 1, "{m:?}");
+    assert!(m[0].contains("error") && m[0].contains("partial"), "{m:?}");
+    let full = kinded("data_bound", &["loading", "empty", "error", "partial"]);
+    assert!(messages::<State002>(&full).is_empty());
+}
+
+// frob:ticket 01M92Y5WNDHMEK6WS49JX4XFCK
+// frob:tests crates/crunk-rules/src/rules/state003.rs::State003
+#[test]
+fn a_form_component_missing_states_fires_and_a_complete_one_is_clean() {
+    let m = messages::<State003>(&kinded("form", &["error"]));
+    assert_eq!(m.len(), 1, "{m:?}");
+    assert!(
+        m[0].contains("success") && m[0].contains("validation"),
+        "{m:?}"
+    );
+    let full = kinded("form", &["error", "success", "validation"]);
+    assert!(messages::<State003>(&full).is_empty());
+}
+
+// frob:ticket 01M92Y5WNDHMEK6WS49JX4XFCK
+// frob:tests crates/crunk-rules/src/rules/state006.rs::State006
+#[test]
+fn a_game_component_missing_states_fires_and_a_complete_one_is_clean() {
+    let m = messages::<State006>(&kinded("game", &["menu-default", "pause"]));
+    assert_eq!(m.len(), 1, "{m:?}");
+    assert!(m[0].contains("death") && m[0].contains("low-hull"), "{m:?}");
+    let full = kinded(
+        "game",
+        &["menu-default", "pause", "disconnect", "low-hull", "death"],
+    );
+    assert!(messages::<State006>(&full).is_empty());
+}
+
+// frob:ticket 01M92Y5WNDHMEK6WS49JX4XFCK
+// frob:tests crates/crunk-rules/src/rules/state002.rs::State002
+#[test]
+fn a_component_that_lists_a_different_kind_is_not_judged_by_a_state_rule() {
+    let text = kinded("interactive", &[]);
+    assert!(messages::<State002>(&text).is_empty());
+    assert!(messages::<State003>(&text).is_empty());
+    assert!(messages::<State006>(&text).is_empty());
 }

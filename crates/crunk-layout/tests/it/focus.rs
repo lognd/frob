@@ -137,6 +137,34 @@ fn disabled_elements_leave_the_graph_and_dead_defaults_are_recorded() {
     assert_eq!(g.dead_defaults.len(), 1);
 }
 
+// frob:ticket 01M92Y5QEQVGQH5ZS5703Z698C
+// frob:tests FocusGraph.from_scene
+#[test]
+fn any_disabled_attribute_leaves_the_graph_but_aria_disabled_false_stays() {
+    let g = graph(
+        "<button data-id=\"a\" disabled=\"false\"></button>
+<button data-id=\"b\" disabled=\"\"></button>
+<button data-id=\"c\" aria-disabled=\"false\"></button>
+<button data-id=\"d\"></button>",
+    );
+    assert_eq!(
+        names(&g, &(0..g.nodes.len()).collect::<Vec<_>>()),
+        vec!["c", "d"]
+    );
+}
+
+// frob:ticket 01M92Y5QEQVGQH5ZS5703Z698C
+// frob:tests is_target
+#[test]
+fn a_disabled_attribute_of_any_value_is_not_a_pointer_target() {
+    let doc = parse_scene_html(
+        "<button disabled=\"false\"></button><button disabled></button><button aria-disabled=\"false\"></button>",
+    )
+    .expect("parses");
+    let targets: Vec<bool> = doc.elements.iter().map(crunk_layout::is_target).collect();
+    assert_eq!(targets, vec![false, false, true]);
+}
+
 // frob:tests FocusGraph.entries
 #[test]
 fn empty_scenes_and_missing_defaults_fall_back_sensibly() {

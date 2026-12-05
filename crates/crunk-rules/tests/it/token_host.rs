@@ -125,3 +125,35 @@ fn a_token_file_that_does_not_compile_or_merge_is_a_token002_error() {
     let (_d, fine) = project(&[("a.toml", "[color]\nbrand = \"#101010\"\n")]);
     assert!(run(&fine).is_empty());
 }
+
+// frob:ticket 01M92Y5X42AFZPXDJKYZKNJNSK
+// frob:tests crates/crunk-rules/src/rules/token009.rs::Token009
+#[test]
+fn a_token_aliasing_a_deprecated_token_fires_once_and_a_live_target_is_clean() {
+    use crunk_rules::rules::token009::Token009;
+    let run = |host: &Host| gob_rules::run_repo::<Token009, Host>(&Token009, host);
+    let (_d, aliased) = project(&[(
+        "a.toml",
+        "[color.ink]
+value = \"#101820\"
+deprecated = \"use color.text\"
+[color.body]
+value = \"{color.ink}\"
+",
+    )]);
+    let found = run(&aliased);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(
+        found[0].message.contains("aliases deprecated") && found[0].message.contains("color.text"),
+        "{found:?}"
+    );
+    let (_d, live) = project(&[(
+        "a.toml",
+        "[color.ink]
+value = \"#101820\"
+[color.body]
+value = \"{color.ink}\"
+",
+    )]);
+    assert!(run(&live).is_empty());
+}
