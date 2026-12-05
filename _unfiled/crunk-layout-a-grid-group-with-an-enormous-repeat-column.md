@@ -4,7 +4,8 @@ title = "crunk-layout: a grid group with an enormous repeat() column count overf
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-05T17:21:37Z"
-updated = "2026-12-05T17:21:37Z"
+updated = "2026-12-05T17:21:44Z"
 +++
