@@ -1,0 +1,8 @@
+kind = "create"
+title = "check --trust-from opens the repository and spawns git several times to read one frob.toml"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T00:03:54Z"
+actor = "lognd"
+rev = 1
