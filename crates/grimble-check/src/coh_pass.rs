@@ -18,7 +18,7 @@ use gob_rules::{Severity, UnresolvedReason};
 use gob_symbols::{Folded, fold_file};
 use gob_walk::{Digest, FileEntry, LanguageHint};
 use grimble_lints::lang::{is_code, script_family, tag};
-use grimble_lints::pass::{PathFile, PathFinding, PathReport};
+use grimble_lints::pass::{PathFile, PathFinding, PathReport, unparsable_file};
 use rayon::prelude::*;
 
 use crate::coh001::{Coh001, CohOptions, coh001};
@@ -181,7 +181,26 @@ where
     judged_files.into_par_iter().filter_map(&fold).collect()
 }
 
-/// Fold every file COH can judge; an unparsable file is skipped.
+// frob:ticket 01M92B4BCFYRFHDE5D5KYX3RD6
+/// Push one Unresolved finding per COH rule for each judged file that did not fold, so an
+/// unparsable file is named rather than counted clean.
+fn report_unfolded(files: &[PathFile<'_>], parsed: &[Parsed<'_>], report: &mut PathReport) {
+    let folded: std::collections::BTreeSet<&str> = parsed.iter().map(|p| p.file.path).collect();
+    for f in files
+        .iter()
+        .filter(|f| judged(f.language) && !folded.contains(f.path))
+    {
+        for rule in [COH001, COH002, COH003, COH004] {
+            report.findings.push(unparsable_file(
+                rule,
+                f.path,
+                &"the file could not be parsed",
+            ));
+        }
+    }
+}
+
+/// Fold every file COH can judge; an unparsable file is skipped here and reported by the caller.
 fn fold_judged<'a>(files: &'a [PathFile<'a>]) -> Vec<Parsed<'a>> {
     fold_judged_with(files, fold_one)
 }
@@ -422,12 +441,14 @@ fn report_unplaced(unplaced: &[(String, Vec<String>)], layered: bool) {
     }
 }
 
+// frob:ticket 01M92B4BCFYRFHDE5D5KYX3RD6
 /// Run COH001 to COH004 over `files` with `opts`.
 pub fn analyze(files: &[PathFile<'_>], opts: &CohPassOptions) -> PathReport {
     let mut report = PathReport::default();
     let parsed = fold_judged(files);
     let examined = parsed.len();
     report_unjudged(files, &mut report);
+    report_unfolded(files, &parsed, &mut report);
     let defs: Vec<_> = parsed
         .iter()
         .map(|p| definitions(p.file.path, &p.folded))
@@ -594,5 +615,26 @@ mod tests {
             assert!(judged(l), "{l:?}");
         }
         assert!(!judged(Language::Go));
+    }
+
+    /// A judged file that did not fold is reported for every COH rule, naming it.
+    // frob:ticket 01M92B4BCFYRFHDE5D5KYX3RD6
+    // frob:tests crates/grimble-check/src/coh_pass.rs::report_unfolded
+    #[test]
+    fn an_unfolded_file_is_unresolved_for_every_coh_rule() {
+        let files = [PathFile {
+            path: "big.rs",
+            language: Language::Rust,
+            text: "fn f() {}",
+        }];
+        let mut report = PathReport::default();
+        report_unfolded(&files, &[], &mut report);
+        let rules: Vec<&str> = report
+            .findings
+            .iter()
+            .filter(|f| f.severity == Severity::Unresolved && f.file == "big.rs")
+            .map(|f| f.rule)
+            .collect();
+        assert_eq!(rules, [COH001, COH002, COH003, COH004]);
     }
 }

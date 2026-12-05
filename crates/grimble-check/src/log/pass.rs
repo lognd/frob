@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use gob_languages::{Language, ParseLimits, ParseResult, ParsedTree, parse};
 use gob_rules::{Severity, UnresolvedReason};
 use gob_walk::Glob;
-use grimble_lints::pass::{PathFile, PathFinding, PathReport};
+use grimble_lints::pass::{PathFile, PathFinding, PathReport, unparsable_file};
 
 use super::catalogue::{Catalogue, Group};
 use super::engine::{FileCtx, FileScan, Project, State, SymPath, logging_roots, too_deep};
@@ -306,6 +306,12 @@ fn cross_check_modes(p: &Prepared<'_>, covered: &Covered, group: &Group, report:
     }
 }
 
+// frob:ticket 01M92B4BCFYRFHDE5D5KYX3RD6
+/// True when LOG never judges `path`: a test file or one under an `exempt` glob.
+fn is_exempt(path: &str, exempt: &[Glob]) -> bool {
+    grimble_lints::path::is_test_path(path) || exempt.iter().any(|g| g.matches_path(path))
+}
+
 // frob:ticket 01M9124M6WX9MA4SGW3GNQHW1X
 /// The unresolved finding for a file whose syntax tree is deeper than the scanners walk.
 fn too_deep_finding(f: &PathFile<'_>) -> PathFinding {
@@ -326,6 +332,7 @@ fn too_deep_finding(f: &PathFile<'_>) -> PathFinding {
     clippy::too_many_lines,
     reason = "one linear pass: parse, scan rounds, then findings"
 )]
+// frob:ticket 01M92B4BCFYRFHDE5D5KYX3RD6
 pub fn analyze(files: &[PathFile<'_>], opts: &LogOptions) -> PathReport {
     let mut report = PathReport::default();
     let cat = match Catalogue::builtin() {
@@ -348,9 +355,16 @@ pub fn analyze(files: &[PathFile<'_>], opts: &LogOptions) -> PathReport {
         let Some(gid) = group_of(f.language) else {
             continue;
         };
-        let ParseResult::Parsed(tree) = parse(f.language, f.text, &limits) else {
-            tracing::debug!(file = f.path, "log pass skipped an unparsable file");
-            continue;
+        let tree = match parse(f.language, f.text, &limits) {
+            ParseResult::Parsed(tree) => tree,
+            ParseResult::Unresolved(u) => {
+                if !is_exempt(f.path, &exempt) {
+                    report
+                        .findings
+                        .push(unparsable_file(LOG001, f.path, &u.reason));
+                }
+                continue;
+            }
         };
         if too_deep(tree.root()) {
             report.findings.push(too_deep_finding(f));
@@ -361,8 +375,7 @@ pub fn analyze(files: &[PathFile<'_>], opts: &LogOptions) -> PathReport {
             tree,
             gid,
             module: modules.iter().any(|g| g.matches_path(f.path)),
-            exempt: grimble_lints::path::is_test_path(f.path)
-                || exempt.iter().any(|g| g.matches_path(f.path)),
+            exempt: is_exempt(f.path, &exempt),
         });
     }
     if prepared.is_empty() {

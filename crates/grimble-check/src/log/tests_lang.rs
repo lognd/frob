@@ -677,3 +677,82 @@ fn bash_printf_dash_v_is_only_the_first_operand_and_redirect_words_follow_the_sh
     assert!(sh("echo hi >&-\n").is_empty());
     assert!(sh("echo hi >&out.txt\n").is_empty());
 }
+
+// frob:ticket 01M92B4B15NQSQMHXJG8PPGWCD
+// frob:tests crates/grimble-check/src/log/lang_bash.rs::scan_script
+#[test]
+fn bash_eval_and_shell_dash_c_literals_are_followed() {
+    assert_eq!(sh("eval 'echo hi'\n"), ["sh.echo"]);
+    assert_eq!(sh("eval echo hi\n"), ["sh.echo"]);
+    assert_eq!(sh("eval \"echo 'hi there'\"\n"), ["sh.echo"]);
+    assert_eq!(sh("bash -c 'echo hi'\n"), ["sh.echo"]);
+    assert_eq!(sh("sh -ec \"printf '%s' hi\"\n"), ["sh.printf"]);
+    assert_eq!(sh("bash -o pipefail -c 'echo hi' name arg\n"), ["sh.echo"]);
+    assert_eq!(sh("exec bash -c 'echo hi'\n"), ["sh.echo"]);
+    assert_eq!(sh("command eval 'echo hi'\n"), ["sh.echo"]);
+    assert_eq!(sh("eval eval echo hi\n"), ["sh.echo"]);
+}
+
+// frob:ticket 01M92B4B15NQSQMHXJG8PPGWCD
+// frob:tests crates/grimble-check/src/log/lang_bash.rs::scan_script
+#[test]
+fn bash_followed_scripts_keep_the_capture_and_redirect_rules() {
+    assert!(sh("x=$(eval 'echo hi')\n").is_empty());
+    assert!(sh("bash -c 'echo hi' > out.txt\n").is_empty());
+    assert!(sh("bash -c 'echo hi | grep h'\n").is_empty());
+    assert_eq!(sh("bash -c 'echo hi >&2'\n"), ["sh.stderr-redirect"]);
+}
+
+// frob:ticket 01M92B4B15NQSQMHXJG8PPGWCD
+// frob:tests crates/grimble-check/src/log/bash_eval.rs::target
+#[test]
+fn bash_dash_c_without_a_script_and_script_files_are_not_followed() {
+    assert!(sh("bash script.sh\n").is_empty());
+    assert!(sh("bash \"$script\"\n").is_empty());
+    assert!(sh("bash -x script.sh 'echo hi'\n").is_empty());
+    assert!(sh("eval\n").is_empty());
+    assert!(sh("echo() { :; }\neval 'echo hi'\n").is_empty());
+    assert!(sh("command -v eval\n").is_empty());
+}
+
+// frob:ticket 01M92B4B15NQSQMHXJG8PPGWCD
+// frob:tests crates/grimble-check/src/log/bash_eval.rs::target
+#[test]
+fn bash_eval_and_dash_c_built_at_run_time_are_unresolved() {
+    let sh = |t: &str| unresolved("a.sh", Language::Shell, t);
+    assert_eq!(sh("eval \"echo $x\"\n"), 1);
+    assert_eq!(sh("eval \"$cmd\"\n"), 1);
+    assert_eq!(sh("eval echo *.txt\n"), 1);
+    assert_eq!(sh("bash -c \"$cmd\"\n"), 1);
+    assert_eq!(sh("sh -c \"echo $x\"\n"), 1);
+    assert_eq!(sh("eval 'echo hi'\n"), 0);
+}
+
+// frob:ticket 01M92B4B15NQSQMHXJG8PPGWCD
+// frob:tests crates/grimble-check/src/log/lang_bash.rs::scan_script
+#[test]
+fn bash_eval_of_a_script_that_does_not_parse_is_unresolved() {
+    let sh = |t: &str| unresolved("a.sh", Language::Shell, t);
+    assert_eq!(sh("eval 'if then((('\n"), 1);
+}
+
+// frob:ticket 01M92B4B15NQSQMHXJG8PPGWCD
+// frob:tests crates/grimble-check/src/log/lang_bash.rs::scan_script
+#[test]
+fn bash_eval_nesting_is_followed_to_a_bound_then_unresolved() {
+    let deep = format!("{}echo hi\n", "eval ".repeat(8));
+    assert_eq!(unresolved("a.sh", Language::Shell, &deep), 1);
+    assert!(!sh(&deep).contains(&"sh.echo".to_owned()));
+}
+
+// frob:ticket 01M92B4BCFYRFHDE5D5KYX3RD6
+// frob:tests crates/grimble-check/src/log/pass.rs::analyze
+#[test]
+fn an_unparsable_file_is_reported_unresolved_naming_it() {
+    let huge = "#".repeat(3 * 1024 * 1024);
+    let out = run("big.sh", Language::Shell, &huge);
+    assert_eq!(
+        out,
+        [("LOG001".to_owned(), "big.sh:unscannable:LOG001".to_owned())]
+    );
+}

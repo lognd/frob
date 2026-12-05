@@ -6,6 +6,7 @@
 
 // frob:ticket 01M5XMR67K19SFAWNTDJKKJPTT
 
+pub mod bash_eval;
 pub mod catalogue;
 pub mod engine;
 pub mod lang_bash;

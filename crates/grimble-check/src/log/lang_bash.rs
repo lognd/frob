@@ -3,13 +3,19 @@
 //! substitution, pipelines, file redirects) and own functions shadowing.
 
 // frob:ticket 01M63G1MW58WP8VBQ7T6NKDAMD
+// frob:ticket 01M92B4B15NQSQMHXJG8PPGWCD
 
 use std::collections::BTreeSet;
 
+use gob_languages::{Language, ParseLimits, ParseResult, parse};
 use tree_sitter::Node;
 
+use super::bash_eval::{Target, target};
 use super::catalogue::Args;
-use super::engine::{Binding, FileScan, State, bind_named, kids, name_field};
+use super::engine::{Binding, FileScan, Hit, State, bind_named, kids, name_field, too_deep};
+
+/// How many `eval` / `-c` layers of literal script are followed before reporting unresolved.
+const MAX_EVAL_DEPTH: u8 = 4;
 
 /// Atom ids the scanner reports itself.
 const PRINTF: &str = "sh.printf";
@@ -167,6 +173,24 @@ fn printf_to_variable(operands: &[&str]) -> bool {
         .is_some_and(|w| unquote_word(w).starts_with("-v"))
 }
 
+// frob:ticket 01M92B4B15NQSQMHXJG8PPGWCD
+/// True when `name` may run the shell builtin or program: not a user function that shadows it.
+fn may_run_builtin(st: &State<'_>, name: &str, bypass: bool) -> bool {
+    bypass || !matches!(st.lookup(name), Some(Binding::Opaque))
+}
+
+// frob:ticket 01M92B4B15NQSQMHXJG8PPGWCD
+/// The argument nodes of a simple command: everything but its name, redirects and assignments.
+fn argument_nodes(n: Node<'_>) -> Vec<Node<'_>> {
+    let name = n.child_by_field_name("name").map(|c| c.id());
+    kids(n)
+        .into_iter()
+        .filter(|c| {
+            Some(c.id()) != name && !matches!(c.kind(), "file_redirect" | "variable_assignment")
+        })
+        .collect()
+}
+
 impl Walk {
     fn visit(&mut self, st: &mut State<'_>, n: Node<'_>, cx: Cx) {
         match n.kind() {
@@ -281,6 +305,7 @@ impl Walk {
     }
 
     /// One simple command: resolve its name, report output, then walk its arguments.
+    // frob:ticket 01M92B4B15NQSQMHXJG8PPGWCD
     fn command(&mut self, st: &mut State<'_>, n: Node<'_>, cx: Cx, outer: &[Node<'_>]) {
         let name_node = n.child_by_field_name("name");
         let raw_name = name_node.map(|c| st.txt(c)).unwrap_or_default();
@@ -301,6 +326,7 @@ impl Walk {
             .collect();
         let all: Vec<Node<'_>> = outer.iter().copied().chain(own).collect();
         let inner = Self::report(st, &all, cx, exec);
+        self.follow_script(st, n, may_run_builtin(st, &name, bypass), inner);
         let plain = !name.is_empty()
             && name
                 .chars()
@@ -330,6 +356,89 @@ impl Walk {
             if Some(c.id()) != name_node.map(|x| x.id()) && c.kind() != "file_redirect" {
                 self.visit(st, c, inner);
             }
+        }
+    }
+
+    // frob:ticket 01M92B4B15NQSQMHXJG8PPGWCD
+    /// Follow the script an `eval` or `sh -c` command runs: scan a literal one with the rules of
+    /// the file it sits in, and report one built at run time as unresolved.
+    fn follow_script(&mut self, st: &mut State<'_>, n: Node<'_>, runs: bool, cx: Cx) {
+        let Some(name_node) = n.child_by_field_name("name") else {
+            return;
+        };
+        if !runs {
+            return;
+        }
+        let raw = unquote_word(st.txt(name_node)).to_owned();
+        match target(st.src, &raw, &argument_nodes(n)) {
+            Target::None => {}
+            Target::Dynamic(what) => st.unres(n, what),
+            Target::Literal { script, same_shell } => {
+                self.scan_script(st, n, &script, same_shell, cx);
+            }
+        }
+    }
+
+    // frob:ticket 01M92B4B15NQSQMHXJG8PPGWCD
+    /// Parse `script` as shell and scan it: hits land on the `call` that ran it, and a script
+    /// that does not parse or nests too deeply is reported unresolved.
+    fn scan_script(
+        &mut self,
+        st: &mut State<'_>,
+        call: Node<'_>,
+        script: &str,
+        same_shell: bool,
+        cx: Cx,
+    ) {
+        if st.eval_depth >= MAX_EVAL_DEPTH {
+            st.unres(call, "eval or shell -c nested too deeply to follow");
+            return;
+        }
+        let ParseResult::Parsed(tree) = parse(Language::Shell, script, &ParseLimits::default())
+        else {
+            st.unres(call, "eval or shell -c of a script that does not parse");
+            return;
+        };
+        let root = tree.root();
+        if root.has_error() {
+            st.unres(call, "eval or shell -c of a script that does not parse");
+            return;
+        }
+        if too_deep(root) {
+            st.unres(call, "eval or shell -c of a script that nests too deeply");
+            return;
+        }
+        tracing::debug!(file = %st.ctx.path, depth = st.eval_depth, "following eval or shell -c script");
+        let mut inner = State::new(st.group, st.ctx, script);
+        inner.eval_depth = st.eval_depth + 1;
+        let mut walk = Walk {
+            wrappers: BTreeSet::new(),
+        };
+        // `eval` runs in the calling shell: lend its scope (functions shadow, wrappers wrap)
+        // and take it back with the script's own bindings dropped.
+        let kept = same_shell.then_some(st.frames.len());
+        if same_shell {
+            inner.frames = std::mem::take(&mut st.frames);
+            inner.push();
+            walk.wrappers.clone_from(&self.wrappers);
+        }
+        bind_named(&mut inner, root, "function_definition", &name_field);
+        walk.visit(&mut inner, root, cx);
+        if let Some(depth) = kept {
+            st.frames = std::mem::take(&mut inner.frames);
+            st.frames.truncate(depth);
+        }
+        let scan = inner.finish_nested();
+        st.logging_seen |= scan.logging_seen;
+        for h in scan.hits {
+            st.hits.push(Hit {
+                start: call.start_byte(),
+                end: call.end_byte(),
+                ..h
+            });
+        }
+        for u in scan.unresolved {
+            st.unres(call, &u.what);
         }
     }
 }

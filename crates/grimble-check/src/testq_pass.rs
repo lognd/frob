@@ -13,7 +13,7 @@ use std::path::Path;
 
 use gob_languages::Language;
 use gob_rules::{Severity, UnresolvedReason};
-use grimble_lints::pass::{PathFile, PathFinding, PathReport};
+use grimble_lints::pass::{PathFile, PathFinding, PathReport, unparsable_file};
 use grimble_lints::res::Certainty;
 use grimble_lints::testq::{self, Kind};
 use rayon::prelude::*;
@@ -109,6 +109,17 @@ fn site_finding(f: &PathFile<'_>, site: &testq::Site, lines: &[&str]) -> PathFin
     }
 }
 
+// frob:ticket 01M92B4BCFYRFHDE5D5KYX3RD6
+/// The rules a file the scanner cannot parse goes unjudged for.
+fn unjudged_rules(opts: TestqOptions) -> Vec<&'static str> {
+    let mut rules = vec![TESTQ001, TESTQ002];
+    if opts.control_flow {
+        rules.push(TESTQ003);
+    }
+    rules
+}
+
+// frob:ticket 01M92B4BCFYRFHDE5D5KYX3RD6
 /// Run `TESTQ001` to `TESTQ003` over `files`.
 pub fn analyze(files: &[PathFile<'_>], opts: TestqOptions) -> PathReport {
     let mut report = PathReport::default();
@@ -125,7 +136,9 @@ pub fn analyze(files: &[PathFile<'_>], opts: TestqOptions) -> PathReport {
         let scanned = match scanned {
             Ok(r) => r,
             Err(err) => {
-                tracing::debug!(file = f.path, %err, "testq scan skipped an unparsable file");
+                for rule in unjudged_rules(opts) {
+                    report.findings.push(unparsable_file(rule, f.path, &err));
+                }
                 continue;
             }
         };
@@ -192,4 +205,33 @@ pub fn analyze(files: &[PathFile<'_>], opts: TestqOptions) -> PathReport {
         "testq pass done"
     );
     report
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A test file too big to scan is reported Unresolved for each TESTQ rule, naming it.
+    // frob:ticket 01M92B4BCFYRFHDE5D5KYX3RD6
+    // frob:tests crates/grimble-check/src/testq_pass.rs::analyze
+    #[test]
+    fn an_unscannable_test_file_is_unresolved_not_skipped() {
+        let huge = format!(
+            "# {}\ndef test_a():\n    assert 1\n",
+            "x".repeat(3 * 1024 * 1024)
+        );
+        let files = [PathFile {
+            path: "tests/test_big.py",
+            language: Language::Python,
+            text: &huge,
+        }];
+        let report = analyze(&files, TestqOptions::default());
+        let rules: Vec<&str> = report
+            .findings
+            .iter()
+            .filter(|f| f.severity == Severity::Unresolved && f.file == "tests/test_big.py")
+            .map(|f| f.rule)
+            .collect();
+        assert_eq!(rules, [TESTQ001, TESTQ002]);
+    }
 }
