@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble-check: a dynamic command word in first position with a -c flag is skipped silently instead of unresolved"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T16:53:29Z"
+actor = "lognd"
+rev = 1
