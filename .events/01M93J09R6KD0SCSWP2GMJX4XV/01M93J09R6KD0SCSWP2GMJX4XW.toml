@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble-check: a shell that reads its script from a heredoc, herestring or pipe is skipped silently instead of unresolved"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T16:53:39Z"
+actor = "lognd"
+rev = 1
