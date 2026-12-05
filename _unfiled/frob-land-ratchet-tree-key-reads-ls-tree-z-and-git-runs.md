@@ -4,7 +4,8 @@ title = "frob-land ratchet tree key reads ls-tree -z and git runs expose stdout 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-05T02:13:10Z"
-updated = "2026-12-05T02:13:10Z"
+updated = "2026-12-05T02:13:19Z"
 +++
