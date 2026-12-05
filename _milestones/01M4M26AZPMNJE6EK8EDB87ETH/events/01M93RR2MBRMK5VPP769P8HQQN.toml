@@ -1,0 +1,6 @@
+kind = "override"
+version = "0.533.0"
+reason = "Release owner chose to ship crunk with the 0.533.0 milestone criteria not yet bound; ticket-epic criteria remain open and are tracked on the ledger"
+at = "2026-12-05T18:51:02Z"
+actor = "lognd"
+rev = 1
