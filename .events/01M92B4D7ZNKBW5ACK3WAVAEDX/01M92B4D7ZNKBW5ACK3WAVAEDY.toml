@@ -1,0 +1,8 @@
+kind = "create"
+title = "frob-check, frob-land: a failed lock restore by hard link is silently discarded"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T05:34:19Z"
+actor = "lognd"
+rev = 1
