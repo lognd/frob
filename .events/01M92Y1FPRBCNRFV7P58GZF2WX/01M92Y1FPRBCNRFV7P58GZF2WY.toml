@@ -1,0 +1,8 @@
+kind = "create"
+title = "import-v1 ticket number past 48 bits overflows or truncates the minted ULID"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T11:04:46Z"
+actor = "lognd"
+rev = 1
