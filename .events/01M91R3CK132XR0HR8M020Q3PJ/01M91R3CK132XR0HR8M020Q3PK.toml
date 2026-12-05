@@ -1,0 +1,8 @@
+kind = "create"
+title = "gob-fs: atomic write uses a short temp name, cleans up on every error path and does not fail for content already in place"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T00:01:42Z"
+actor = "lognd"
+rev = 1
