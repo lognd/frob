@@ -12,7 +12,6 @@
 //! on the base since; an equal fingerprint is a squash or single-commit rebase.
 
 use std::collections::BTreeMap;
-use std::hash::{DefaultHasher, Hash, Hasher};
 
 use frob_ledger::event::EventBody;
 use frob_ledger::index::ListFilter;
@@ -46,25 +45,29 @@ const RECORD_SEP: char = '\u{1e}';
 /// Most commits on the base scanned for a patch-id match, bounding cost on long histories.
 const PATCH_SCAN_LIMIT: &str = "--max-count=500";
 
+/// Most base commits scanned for `Frob-Ticket` trailers; an older host land is not recognised.
+const TRAILER_SCAN_LIMIT: usize = 20_000;
+
 /// A whitespace- and position-insensitive fingerprint of a unified diff (`git patch-id` in spirit); `None` for an empty change.
 // frob:ticket 01M5DT8FKY9HJW3R9Q4CZB283M
-fn patch_fingerprint(diff: &str) -> Option<u64> {
-    let mut hasher = DefaultHasher::new();
+fn patch_fingerprint(diff: &str) -> Option<blake3::Hash> {
+    let mut hasher = blake3::Hasher::new();
     let mut any = false;
     for line in diff.lines() {
         if !(line.starts_with('+') || line.starts_with('-')) {
             continue;
         }
         let squeezed: String = line.chars().filter(|c| !c.is_whitespace()).collect();
-        squeezed.hash(&mut hasher);
+        hasher.update(squeezed.as_bytes());
+        hasher.update(b"\n");
         any = true;
     }
-    any.then(|| hasher.finish())
+    any.then(|| hasher.finalize())
 }
 
 /// The newest commit in `git log -p` output (records led by [`RECORD_SEP`] and the sha) whose diff fingerprints to `target`.
 // frob:ticket 01M5DT8FKY9HJW3R9Q4CZB283M
-fn find_patch_match(log: &str, target: u64) -> Option<String> {
+fn find_patch_match(log: &str, target: blake3::Hash) -> Option<String> {
     log.split(RECORD_SEP).find_map(|record| {
         let (sha, diff) = record.split_once('\n')?;
         (patch_fingerprint(diff) == Some(target)).then(|| sha.trim().to_owned())
@@ -109,7 +112,7 @@ fn patch_match(
     if !diff.ok() {
         return Ok(None);
     }
-    let Some(target) = patch_fingerprint(&diff.text) else {
+    let Some(target) = patch_fingerprint(&diff.stdout) else {
         return Ok(None);
     };
     let range = format!("{mb}..{base_ref}");
@@ -132,23 +135,34 @@ fn patch_match(
     if !log.ok() {
         return Ok(None);
     }
-    let found = find_patch_match(&log.text, target);
+    let found = find_patch_match(&log.stdout, target);
     tracing::debug!(handle, found = ?found, "patch-id scan");
     Ok(found)
 }
 
-/// Ticket ulid to merge commit for every `base_ref` commit carrying the ticket trailer.
+/// Ticket ulid to merge commit for every `base_ref` commit carrying the ticket trailer, among the newest [`TRAILER_SCAN_LIMIT`].
 fn trailer_commits(
     repo: &gob_git::Repo,
     base_ref: &str,
 ) -> Result<BTreeMap<String, String>, LandError> {
+    trailer_commits_within(repo, base_ref, TRAILER_SCAN_LIMIT)
+}
+
+// frob:ticket 01M91ZM2Z4F4HRG3TNG10SP9D6
+/// [`trailer_commits`] over at most the newest `limit` commits of `base_ref`.
+fn trailer_commits_within(
+    repo: &gob_git::Repo,
+    base_ref: &str,
+    limit: usize,
+) -> Result<BTreeMap<String, String>, LandError> {
+    let max = format!("--max-count={limit}");
     let format =
         format!("--format=%H{FIELD_SEP}%(trailers:key={TRAILER_KEY},valueonly,separator=%x2c)");
     let grep = format!("--grep=^{TRAILER_KEY}: ");
     let run = git(
         repo,
         repo.work_dir().unwrap_or_else(|| repo.common_dir()),
-        &["log", &format, &grep, base_ref],
+        &["log", &max, &format, &grep, base_ref],
     )?;
     if !run.ok() {
         return Err(LandError::Config(format!(
@@ -156,7 +170,7 @@ fn trailer_commits(
             run.text
         )));
     }
-    Ok(parse_trailer_log(&run.text))
+    Ok(parse_trailer_log(&run.stdout))
 }
 
 /// Map each trailer ULID to the newest commit carrying it, from `git log` output of `<sha> US <values>` lines (newest first).
@@ -284,6 +298,30 @@ mod tests {
         assert_eq!(patch_fingerprint(a), patch_fingerprint(b));
         assert!(patch_fingerprint(a).is_some());
         assert_eq!(patch_fingerprint("diff --git a/x b/x\n"), None);
+    }
+
+    // frob:ticket 01M91ZM2Z4F4HRG3TNG10SP9D6
+    // frob:tests trailer_commits
+    #[test]
+    fn the_trailer_scan_stops_at_the_limit() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let (d, repo) = (tmp.path(), gob_git::Repo::init(tmp.path()).expect("init"));
+        for kv in [["user.name", "T"], ["user.email", "t@example.com"]] {
+            assert!(
+                git(&repo, d, &["config", kv[0], kv[1]])
+                    .expect("config")
+                    .ok()
+            );
+        }
+        for (i, id) in ["01AAA", "01BBB"].iter().enumerate() {
+            let msg = format!("c{i}\n\nFrob-Ticket: {id}");
+            let args = ["commit", "-q", "--allow-empty", "-m", msg.as_str()];
+            assert!(git(&repo, d, &args).expect("commit").ok());
+        }
+        let all = trailer_commits_within(&repo, "HEAD", 10).expect("all");
+        assert_eq!(all.len(), 2);
+        let newest = trailer_commits_within(&repo, "HEAD", 1).expect("one");
+        assert_eq!(newest.keys().collect::<Vec<_>>(), ["01BBB"]);
     }
 
     // frob:tests find_patch_match

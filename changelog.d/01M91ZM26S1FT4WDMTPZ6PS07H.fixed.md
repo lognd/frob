@@ -1,0 +1,1 @@
+The land gate for dangling ticket citations reads diff headers only outside hunks, using the hunk line counts, and pins the diff prefixes and path quoting, so an added line that looks like a header or a non-ASCII or noprefix path can no longer hide a citation.

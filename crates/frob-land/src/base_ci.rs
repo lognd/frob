@@ -342,7 +342,7 @@ fn history(wt: &Repo, cwd: &Path, base: &str) -> Vec<Commit> {
     let Ok(run) = run else {
         return Vec::new();
     };
-    run.text
+    run.stdout
         .lines()
         .filter_map(|l| l.split_once('\t'))
         .map(|(sha, subject)| Commit {

@@ -20,8 +20,10 @@ const TIMEOUT: Duration = Duration::from_secs(120);
 pub(crate) struct GitRun {
     /// Process exit code.
     pub code: i32,
-    /// Stdout followed by stderr.
+    /// Stdout followed by stderr; for messages. A parser reads [`GitRun::stdout`] so a stderr warning cannot corrupt it.
     pub text: String,
+    /// Stdout alone (trimmed), the text structured output is parsed from.
+    pub stdout: String,
 }
 
 impl GitRun {
@@ -116,6 +118,7 @@ fn spawn(repo: &Repo, cwd: &Path, program: Program, args: &[&str]) -> Result<Git
         Outcome::Exited(code) => Ok(GitRun {
             code,
             text: format!("{}{}", out.stdout, out.stderr).trim().to_owned(),
+            stdout: out.stdout.trim().to_owned(),
         }),
         other => Err(LandError::Config(format!(
             "{name} {}: {other:?}: {}",

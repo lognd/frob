@@ -7,8 +7,9 @@
 //! not. [`dropped_hunks`] compares, per file, the lines the ticket's own commits added and that the
 //! pre-merge tree held against the merged tree, and names every commit that lost lines.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
+use std::rc::Rc;
 
 use gob_git::Repo;
 use gob_path::Shown;
@@ -65,18 +66,96 @@ fn parse_added(diff: &str) -> BTreeMap<String, Vec<String>> {
     out
 }
 
-/// The trimmed non-empty lines of `rev:path`, or none when the file is absent there.
-fn lines_at(repo: &Repo, wt: &Path, rev: &str, path: &str) -> Result<BTreeSet<String>, LandError> {
+/// The trimmed non-empty lines of `rev:path`, read once per revision and path.
+struct Blobs<'a> {
+    /// Repository whose runner spawns git.
+    repo: &'a Repo,
+    /// Working directory the git commands run in.
+    wt: &'a Path,
+    /// Lines already read, by `(rev, path)`.
+    cache: HashMap<(String, String), Rc<BTreeSet<String>>>,
+}
+
+impl<'a> Blobs<'a> {
+    fn new(repo: &'a Repo, wt: &'a Path) -> Self {
+        Self {
+            repo,
+            wt,
+            cache: HashMap::new(),
+        }
+    }
+
+    // frob:ticket 01M91ZM2JY1AKEQM9EP5QH31QG
+    /// The lines of `rev:path`; empty when the file is absent at `rev`, an error when git cannot tell.
+    fn lines(&mut self, rev: &str, path: &str) -> Result<Rc<BTreeSet<String>>, LandError> {
+        let key = (rev.to_owned(), path.to_owned());
+        if let Some(hit) = self.cache.get(&key) {
+            return Ok(Rc::clone(hit));
+        }
+        let lines = Rc::new(read_lines(self.repo, self.wt, rev, path)?);
+        self.cache.insert(key, Rc::clone(&lines));
+        Ok(lines)
+    }
+}
+
+// frob:ticket 01M91ZM2JY1AKEQM9EP5QH31QG
+/// The trimmed non-empty lines of `rev:path`; none when the tree at `rev` has no such path.
+///
+/// A failed `git show` is an absent file only when `git ls-tree` lists the path nowhere; a missing
+/// object, a lock failure or a bad revision is an error rather than a silently empty file.
+fn read_lines(
+    repo: &Repo,
+    wt: &Path,
+    rev: &str,
+    path: &str,
+) -> Result<BTreeSet<String>, LandError> {
     let run = git(repo, wt, &["show", &format!("{rev}:{path}")])?;
     if !run.ok() {
+        let probe = git(repo, wt, &["ls-tree", "-z", "--name-only", rev, "--", path])?;
+        if !probe.ok() || !probe.stdout.is_empty() {
+            return Err(LandError::Config(format!(
+                "git show {rev}:{path} failed: {}",
+                run.text
+            )));
+        }
         return Ok(BTreeSet::new());
     }
     Ok(run
-        .text
+        .stdout
         .lines()
         .map(|l| l.trim().to_owned())
         .filter(|l| !l.is_empty())
         .collect())
+}
+
+// frob:ticket 01M91ZM2JY1AKEQM9EP5QH31QG
+/// The `-U0` patch of commit `sha` with fixed `a/` and `b/` prefixes and unquoted non-ASCII paths, or an error when git fails.
+fn commit_diff(repo: &Repo, wt: &Path, sha: &str) -> Result<String, LandError> {
+    let show = git(
+        repo,
+        wt,
+        &[
+            "-c",
+            "core.quotePath=false",
+            "show",
+            "--format=",
+            "-U0",
+            "--no-color",
+            "--no-ext-diff",
+            "--no-renames",
+            "--src-prefix=a/",
+            "--dst-prefix=b/",
+            sha,
+        ],
+    )?;
+    if show.ok() {
+        Ok(show.stdout)
+    } else {
+        Err(LandError::Config(format!(
+            "git show {sha} failed: {}",
+            show.text
+        )))
+    }
 }
 
 /// `git rev-list` output (`commit <sha>` / `<sha> <subject>` pairs) of the branch's own commits since `base`.
@@ -101,7 +180,7 @@ fn branch_commits(repo: &Repo, wt: &Path, base: &str, pre: &str) -> Result<Strin
             revs.text
         )));
     }
-    Ok(revs.text)
+    Ok(revs.stdout)
 }
 
 // frob:ticket 01M7AVDYTWT6TV0C7FFJ59JH0S
@@ -124,7 +203,7 @@ fn changed_paths(
         )));
     }
     Ok(run
-        .text
+        .stdout
         .split('\0')
         .filter(|p| !p.is_empty())
         .map(str::to_owned)
@@ -174,17 +253,18 @@ pub fn dropped_hunks(
         return Ok(Vec::new());
     }
     let revs = branch_commits(repo, wt, base, pre)?;
+    let mut blobs = Blobs::new(repo, wt);
     let mut dropped = Vec::new();
     for entry in revs.lines().filter(|l| !l.starts_with("commit ")) {
         let (sha, subject) = entry.split_once(' ').unwrap_or((entry, ""));
         if subject.starts_with("chore(tickets)") {
             continue;
         }
-        let show = git(repo, wt, &["show", "--format=", "-U0", "--no-color", sha])?;
-        for (path, added) in parse_added(&show.text) {
-            let before = lines_at(repo, wt, pre, &path)?;
-            let after = lines_at(repo, wt, merged, &path)?;
-            let on_base = lines_at(repo, wt, base, &path)?;
+        let diff = commit_diff(repo, wt, sha)?;
+        for (path, added) in parse_added(&diff) {
+            let before = blobs.lines(pre, &path)?;
+            let after = blobs.lines(merged, &path)?;
+            let on_base = blobs.lines(base, &path)?;
             let lost: Vec<String> = added
                 .into_iter()
                 .filter(|l| before.contains(l) && !after.contains(l) && !on_base.contains(l))
@@ -237,7 +317,12 @@ pub fn audit_merges(
         )));
     }
     let mut out = Vec::new();
-    for merge in merges.text.lines().map(str::trim).filter(|l| !l.is_empty()) {
+    for merge in merges
+        .stdout
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+    {
         out.extend(dropped_hunks(
             repo,
             wt,
@@ -308,6 +393,32 @@ mod tests {
         let got = parse_added(diff);
         assert_eq!(got["x"], vec!["one".to_owned()]);
         assert_eq!(got.len(), 1);
+    }
+
+    // frob:ticket 01M91ZM2JY1AKEQM9EP5QH31QG
+    // frob:tests crates/frob-land/src/hunk_presence.rs::dropped_hunks
+    #[test]
+    fn a_git_failure_is_an_error_and_not_an_empty_file() {
+        let (tmp, repo) = fixture();
+        let d = tmp.path();
+        let pre = run(&repo, d, &["rev-parse", "HEAD"]);
+        let missing = "0123456789012345678901234567890123456789";
+        let err = dropped_hunks(&repo, d, "dev", &pre, missing).expect_err("bad object");
+        assert!(err.to_string().contains(missing), "{err}");
+    }
+
+    // frob:ticket 01M91ZM2JY1AKEQM9EP5QH31QG
+    // frob:tests crates/frob-land/src/hunk_presence.rs::dropped_hunks
+    #[test]
+    fn an_absent_file_is_empty_and_a_blob_is_read_once() {
+        let (tmp, repo) = fixture();
+        let d = tmp.path();
+        let mut blobs = Blobs::new(&repo, d);
+        assert!(blobs.lines("HEAD", "nope.txt").expect("absent").is_empty());
+        let first = blobs.lines("HEAD", "m.txt").expect("present");
+        assert!(first.contains("B1"));
+        let again = blobs.lines("HEAD", "m.txt").expect("cached");
+        assert!(Rc::ptr_eq(&first, &again));
     }
 
     fn run(repo: &Repo, dir: &Path, args: &[&str]) -> String {

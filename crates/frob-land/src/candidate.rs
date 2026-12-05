@@ -334,7 +334,7 @@ fn moved_branch(repo: &Repo, dir: &Path, m: &CandidateMember) -> Result<Option<S
             &format!("refs/heads/{}^{{commit}}", m.branch),
         ],
     )?;
-    if now.ok() && now.text == m.oid {
+    if now.ok() && now.stdout == m.oid {
         return Ok(None);
     }
     Ok(Some(format!(
@@ -396,14 +396,14 @@ fn try_regenerate(
 /// The paths still unmerged in `dir` after a conflicted merge.
 fn conflicted_paths(repo: &Repo, dir: &Path) -> Result<Vec<String>, LandError> {
     let listed = git(repo, dir, &["diff", "--name-only", "--diff-filter=U"])?;
-    Ok(listed.text.lines().map(str::to_owned).collect())
+    Ok(listed.stdout.lines().map(str::to_owned).collect())
 }
 
 /// The oid of `HEAD` in `dir`.
 fn head(repo: &Repo, dir: &Path) -> Result<String, LandError> {
     let run = git(repo, dir, &["rev-parse", "HEAD"])?;
     if run.ok() {
-        Ok(run.text)
+        Ok(run.stdout)
     } else {
         Err(LandError::Config(format!("rev-parse HEAD: {}", run.text)))
     }

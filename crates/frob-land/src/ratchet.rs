@@ -116,13 +116,14 @@ fn cache_key_for(engine: &str, ledger: &LedgerConfig) -> String {
 ///
 /// # Errors
 /// Fails when `git ls-tree` cannot list `oid`.
+// frob:ticket 01M91ZM3BD3V6M4CD645PKDNQN
 pub fn code_tree_key(
     wt: &Repo,
     wt_path: &Path,
     oid: &str,
     ledger: &LedgerConfig,
 ) -> Result<String, LandError> {
-    let listing = git(wt, wt_path, &["ls-tree", "-r", oid])?;
+    let listing = git(wt, wt_path, &["ls-tree", "-r", "-z", oid])?;
     if !listing.ok() {
         return Err(LandError::Config(format!(
             "could not list base {oid}: {}",
@@ -131,11 +132,11 @@ pub fn code_tree_key(
     }
     let mut h = blake3::Hasher::new();
     let mut kept = 0_usize;
-    for line in listing.text.lines() {
+    for line in listing.stdout.split('\0').filter(|l| !l.is_empty()) {
         let path = line.split_once('\t').map_or("", |(_, p)| p);
         if !ledger.is_ledger_path(path) {
             h.update(line.as_bytes());
-            h.update(b"\n");
+            h.update(b"\0");
             kept += 1;
         }
     }
@@ -457,6 +458,40 @@ fn counts(notes: &[FindingNote]) -> HashMap<&str, usize> {
 #[cfg(test)]
 mod count_tests {
     use super::*;
+
+    // frob:ticket 01M91ZM3BD3V6M4CD645PKDNQN
+    // frob:tests crates/frob-land/src/ratchet.rs::code_tree_key
+    #[test]
+    fn the_tree_key_ignores_a_ledger_dir_whose_name_git_would_quote() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let (d, repo) = (tmp.path(), Repo::init(tmp.path()).expect("init"));
+        let cfg = LedgerConfig {
+            dir: "t\u{ef}ckets".to_owned(),
+            ..LedgerConfig::default()
+        };
+        let commit = |msg: &str| {
+            for args in [vec!["add", "-A"], vec!["commit", "-q", "-m", msg]] {
+                assert!(git(&repo, d, &args).expect("git").ok());
+            }
+        };
+        for kv in [["user.name", "T"], ["user.email", "t@example.com"]] {
+            assert!(
+                git(&repo, d, &["config", kv[0], kv[1]])
+                    .expect("config")
+                    .ok()
+            );
+        }
+        std::fs::write(d.join("code.rs"), "x\n").expect("code");
+        commit("code");
+        let before = code_tree_key(&repo, d, "HEAD", &cfg).expect("key");
+        std::fs::create_dir(d.join(&cfg.dir)).expect("ledger dir");
+        std::fs::write(d.join(&cfg.dir).join("a.md"), "t\n").expect("ledger file");
+        commit("ledger");
+        assert_eq!(code_tree_key(&repo, d, "HEAD", &cfg).expect("key"), before);
+        std::fs::write(d.join("code.rs"), "y\n").expect("code");
+        commit("code2");
+        assert_ne!(code_tree_key(&repo, d, "HEAD", &cfg).expect("key"), before);
+    }
 
     fn note(fp: &str) -> FindingNote {
         FindingNote {

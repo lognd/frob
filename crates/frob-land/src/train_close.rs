@@ -298,7 +298,7 @@ impl TrainCloser<'_> {
             &["merge-tree", "--write-tree", &candidate, &base_hex],
         )?;
         let Some(tree) = merged
-            .text
+            .stdout
             .lines()
             .next()
             .filter(|_| merged.ok())

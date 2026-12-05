@@ -79,7 +79,7 @@ fn base_baseline_text(
         wt_path,
         &["show", &format!("{base_oid}:{BASELINE_FILE}")],
     )?;
-    Ok(shown.ok().then_some(shown.text))
+    Ok(shown.ok().then_some(shown.stdout))
 }
 
 /// Prune the baseline of a land-train candidate: one full unscoped check of the candidate tree, then the merge-tree prune.
