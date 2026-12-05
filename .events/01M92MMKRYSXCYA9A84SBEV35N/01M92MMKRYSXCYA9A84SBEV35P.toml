@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble-check: follow env, sudo, xargs and su -c wrappers and report a dynamic word before -c"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T08:20:27Z"
+actor = "lognd"
+rev = 1
