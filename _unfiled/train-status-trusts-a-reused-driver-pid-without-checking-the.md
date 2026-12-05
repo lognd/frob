@@ -1,0 +1,10 @@
++++
+id = "01M93FZ2P5VNXXBTNPT5TV4PKB"
+title = "train status trusts a reused driver pid without checking the land lock"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-05T16:18:01Z"
+updated = "2026-12-05T16:18:01Z"
++++
