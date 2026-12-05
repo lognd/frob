@@ -149,6 +149,13 @@ pub fn validate_branch(branch: &str) -> Result<(), String> {
     if branch == "@" {
         return Err("it is the lone name `@`".to_owned());
     }
+    check_branch_chars(branch)?;
+    check_branch_components(branch)
+}
+
+/// The character-level rules of a branch name: no `..`, `@{`, control, space or refspec metas.
+// frob:ticket 01M91R3CYHZKMNNJK27QH11ZB9
+fn check_branch_chars(branch: &str) -> Result<(), String> {
     if branch.contains("..") || branch.contains("@{") {
         return Err("it contains `..` or `@{`".to_owned());
     }
@@ -156,6 +163,12 @@ pub fn validate_branch(branch: &str) -> Result<(), String> {
     if branch.chars().any(bad) {
         return Err("it contains a character a ref name cannot hold".to_owned());
     }
+    Ok(())
+}
+
+/// The structural rules of a branch name: no trailing `.`, no bad `/`-separated component.
+// frob:ticket 01M91R3CYHZKMNNJK27QH11ZB9
+fn check_branch_components(branch: &str) -> Result<(), String> {
     if branch.ends_with('.') {
         return Err("it ends with `.`".to_owned());
     }

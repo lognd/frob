@@ -135,9 +135,15 @@ fn open_regular_within(path: &Path, cap: u64) -> io::Result<Option<fs::File>> {
         Err(e) => return Err(e),
     };
     check_meta_within(&meta, cap)?;
+    open_checked(path, cap).map(Some)
+}
+
+/// Open `path` and re-check the opened handle's own type and size against `cap`.
+// frob:ticket 01M91R3BZZJFZMT64P9MK8WFJX
+fn open_checked(path: &Path, cap: u64) -> io::Result<fs::File> {
     let file = open_nonblocking(path)?;
     check_meta_within(&file.metadata()?, cap)?;
-    Ok(Some(file))
+    Ok(file)
 }
 
 /// Open `path` read-only without blocking on a FIFO (Unix); a plain open elsewhere.

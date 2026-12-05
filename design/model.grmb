@@ -38,6 +38,7 @@ node gob : trusted {
   may clock at "crates/gob-*/**" because="timing, cache expiry and backoff";
   may exit at "crates/gob-testsupport/src/bin/**" because="fake sibling binary exits with scripted codes";
   may process.spawn at "crates/gob-*/**" because="runs git and tools through the exec runner";
+  may ffi at "crates/gob-fs/src/ensure.rs::open_nonblocking" because="O_NONBLOCK keeps a FIFO swapped in for a file from hanging the open";
   may rng at "crates/gob-git/src/ledger.rs" because="RandomState seeds commit retry jitter, not secrets";
   may stdio.read at "crates/gob-*/**" because="CLI prompts and stdin payloads";
   may stdio.write at "crates/gob-*/**" because="CLI output";
