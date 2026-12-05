@@ -4,7 +4,8 @@ title = "TRX UnitTest parser panics on a close tag inside the opening tag"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-05T11:04:46Z"
-updated = "2026-12-05T11:04:46Z"
+updated = "2026-12-05T11:04:54Z"
 +++
