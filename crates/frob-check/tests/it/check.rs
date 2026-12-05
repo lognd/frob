@@ -1582,7 +1582,7 @@ fn ticket_json_keeps_every_finding_and_errors_outside_the_diff_print_in_full() {
     }
     assert_eq!(v["data"]["elsewhere"].as_array().map(Vec::len), Some(0));
 
-    // Failing on warnings makes the outside findings blocking: they print in full.
+    // Failing on errors makes the outside findings blocking: they print in full.
     let strict = [
         "check",
         "--ticket",
@@ -1591,7 +1591,7 @@ fn ticket_json_keeps_every_finding_and_errors_outside_the_diff_print_in_full() {
         "main",
         "--text",
         "--fail-on",
-        "warn",
+        "error",
     ];
     let (code, _, err) = gob_cli::run_for_test(&cli, &strict, dir.path());
     assert_eq!(code, 1);

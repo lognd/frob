@@ -458,11 +458,18 @@ impl Command for Check {
 
     fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
         let a = gob_cli::parse::<CheckArgs>(m)?;
+        // frob:ticket 01M91R61RWMQBBGTQ1ZAM4NM77
+        let fail_on = a
+            .fail_on
+            .as_deref()
+            .map(FailOn::parse_config)
+            .transpose()
+            .map_err(|e| CliError::Usage(format!("--fail-on: {e}")))?;
         Ok(Self {
             ticket: a.ticket,
             only: a.only,
             fix: a.fix,
-            fail_on: a.fail_on.as_deref().and_then(FailOn::parse),
+            fail_on,
             explain: a.explain,
             teach: a.teach.as_deref().map(TeachSelect::from_flag),
             timing: a.timing,
@@ -828,6 +835,28 @@ mod tests {
         };
         assert!(parse(&["check", "--skip-tools"]).tools.skip);
         assert!(!parse(&["check"]).tools.skip);
+    }
+
+    /// Parse `check` with `argv`, the way the binary does.
+    fn parse_check(argv: &[&str]) -> Result<Check, CliError> {
+        let cmd = <Check as Command>::configure(gob_cli::clap::Command::new("check"));
+        Check::from_matches(&cmd.get_matches_from(argv))
+    }
+
+    // frob:ticket 01M91R61RWMQBBGTQ1ZAM4NM77
+    // frob:tests crates/frob-check/src/verb.rs::Check
+    #[test]
+    fn a_retired_fail_on_spelling_is_a_usage_error_not_the_configured_gate() {
+        let err = parse_check(&["check", "--fail-on", "warn"]).expect_err("retired spelling");
+        assert!(matches!(err, CliError::Usage(ref m) if m.contains("no longer supported")));
+    }
+
+    // frob:ticket 01M91R61RWMQBBGTQ1ZAM4NM77
+    // frob:tests crates/frob-check/src/verb.rs::Check
+    #[test]
+    fn a_supported_fail_on_spelling_reaches_the_run() {
+        let check = parse_check(&["check", "--fail-on", "none"]).expect("parses");
+        assert_eq!(check.fail_on, Some(FailOn::None));
     }
 
     // frob:tests crates/frob-check/src/verb.rs::stage_profile
