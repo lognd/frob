@@ -1,0 +1,8 @@
+kind = "create"
+title = "frob-ledger: scrub gives up after its tip retries without logging"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T05:34:13Z"
+actor = "lognd"
+rev = 1
