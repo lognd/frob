@@ -1,0 +1,8 @@
+kind = "create"
+title = "Cover the component branch of STATE002 STATE003 STATE006 and the blank id of COMP003"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T11:07:10Z"
+actor = "lognd"
+rev = 1
