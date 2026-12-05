@@ -756,3 +756,56 @@ fn an_unparsable_file_is_reported_unresolved_naming_it() {
         [("LOG001".to_owned(), "big.sh:unscannable:LOG001".to_owned())]
     );
 }
+
+// frob:ticket 01M92MMKRYSXCYA9A84SBEV35N
+// frob:tests crates/grimble-check/src/log/bash_eval.rs::target
+#[test]
+fn bash_wrappers_env_sudo_xargs_and_su_dash_c_are_followed() {
+    assert_eq!(sh("env bash -c 'echo hi'\n"), ["sh.echo"]);
+    assert_eq!(sh("env -i FOO=bar sh -c 'echo hi'\n"), ["sh.echo"]);
+    assert_eq!(
+        sh("env -u HOME FOO=\"$x\" bash -c 'echo hi'\n"),
+        ["sh.echo"]
+    );
+    assert_eq!(sh("sudo bash -c 'echo hi'\n"), ["sh.echo"]);
+    assert_eq!(sh("sudo -u root -E sh -c 'echo hi'\n"), ["sh.echo"]);
+    assert_eq!(sh("sudo -nu root sh -c 'echo hi'\n"), ["sh.echo"]);
+    assert_eq!(sh("sudo env A=1 bash -c 'echo hi'\n"), ["sh.echo"]);
+    assert_eq!(
+        sh("/usr/bin/sudo --user root bash -c 'echo hi'\n"),
+        ["sh.echo"]
+    );
+    assert_eq!(sh("sudo -- bash -c 'echo hi'\n"), ["sh.echo"]);
+    assert_eq!(sh("xargs -n 1 sh -c 'echo hi'\n"), ["sh.echo"]);
+    assert_eq!(sh("xargs -I{} bash -c 'echo hi' _ {}\n"), ["sh.echo"]);
+    assert_eq!(sh("su -c 'echo hi'\n"), ["sh.echo"]);
+    assert_eq!(sh("su - root -c 'echo hi'\n"), ["sh.echo"]);
+    assert_eq!(sh("su -s /bin/sh root -c 'echo hi'\n"), ["sh.echo"]);
+}
+
+// frob:ticket 01M92MMKRYSXCYA9A84SBEV35N
+// frob:tests crates/grimble-check/src/log/bash_eval.rs::target
+#[test]
+fn bash_wrapped_dash_c_built_at_run_time_is_unresolved() {
+    let sh = |t: &str| unresolved("a.sh", Language::Shell, t);
+    assert_eq!(sh("sudo bash -c \"$cmd\"\n"), 1);
+    assert_eq!(sh("env X=1 sh -c \"echo $x\"\n"), 1);
+    assert_eq!(sh("xargs sh -c \"$cmd\"\n"), 1);
+    assert_eq!(sh("su -c \"$cmd\"\n"), 1);
+    assert_eq!(sh("bash $opts -c 'echo hi'\n"), 1);
+    assert_eq!(sh("sudo bash \"$flag\" -c 'echo hi'\n"), 1);
+    assert_eq!(sh("sudo bash -c 'echo hi'\n"), 0);
+}
+
+// frob:ticket 01M92MMKRYSXCYA9A84SBEV35N
+// frob:tests crates/grimble-check/src/log/bash_eval.rs::target
+#[test]
+fn bash_wrappers_that_run_no_script_are_not_followed() {
+    assert!(sh("sudo echo hi\n").is_empty());
+    assert!(sh("sudo bash script.sh\n").is_empty());
+    assert!(sh("env\n").is_empty());
+    assert!(sh("env FOO=bar\n").is_empty());
+    assert!(sh("xargs\n").is_empty());
+    assert!(sh("su root\n").is_empty());
+    assert!(sh("sudo bash \"$script\"\n").is_empty());
+}
