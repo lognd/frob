@@ -551,18 +551,21 @@ fn built_at_run_time(word: &str) -> bool {
 /// The script a shell `-c` runs, when the command is a shell at all; a command word built at run
 /// time with a `-c` flag may be one, so it is unresolved.
 fn shell_c_target(src: &str, base: &str, rest: &[Node<'_>]) -> Target {
-    let known = SHELLS.contains(&base);
-    if !known && !built_at_run_time(base) {
-        return Target::None;
+    if SHELLS.contains(&base) {
+        known_shell_target(src, rest)
+    } else {
+        unknown_word_target(base, src, rest)
     }
+}
+
+// frob:ticket 01M93J00P4HSAHQPZE07WZ5B32
+/// The script a known shell's `-c` flag runs.
+fn known_shell_target(src: &str, rest: &[Node<'_>]) -> Target {
     let at = match dash_c_operand(src, rest) {
         Operand::At(at) => at,
         Operand::Absent => return Target::None,
         Operand::Unknown => return Target::Dynamic("a shell -c behind a word built at run time"),
     };
-    if !known {
-        return Target::Dynamic("a command word built at run time with a -c flag");
-    }
     match rest.get(at).map(|w| literal(src, *w)) {
         Some(Some(script)) => Target::Literal {
             script,
@@ -570,6 +573,19 @@ fn shell_c_target(src: &str, base: &str, rest: &[Node<'_>]) -> Target {
         },
         Some(None) => Target::Dynamic("a shell -c script built at run time"),
         None => Target::None,
+    }
+}
+
+// frob:ticket 01M93J00P4HSAHQPZE07WZ5B32
+/// A command word that is not a known shell: unresolved only when it is built at run time and carries a `-c` flag.
+fn unknown_word_target(base: &str, src: &str, rest: &[Node<'_>]) -> Target {
+    if !built_at_run_time(base) {
+        return Target::None;
+    }
+    match dash_c_operand(src, rest) {
+        Operand::At(_) => Target::Dynamic("a command word built at run time with a -c flag"),
+        Operand::Unknown => Target::Dynamic("a shell -c behind a word built at run time"),
+        Operand::Absent => Target::None,
     }
 }
 
