@@ -4,6 +4,7 @@ title = "check --fix on a diff scope may edit dependents or any file when the di
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-05T13:34:28Z"
 updated = "2026-12-05T13:34:28Z"
