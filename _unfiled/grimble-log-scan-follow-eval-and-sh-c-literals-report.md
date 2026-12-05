@@ -4,7 +4,8 @@ title = "grimble LOG scan: follow eval and sh -c literals, report dynamic ones u
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-05T05:34:16Z"
-updated = "2026-12-05T05:34:16Z"
+updated = "2026-12-05T05:34:21Z"
 +++
