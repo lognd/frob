@@ -1,0 +1,10 @@
++++
+id = "01M93G15XM4XT13XRFGQKCCNA1"
+title = "crunk-rules: CRAFT004 message sites without a fire test"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-05T16:19:10Z"
+updated = "2026-12-05T16:19:10Z"
++++

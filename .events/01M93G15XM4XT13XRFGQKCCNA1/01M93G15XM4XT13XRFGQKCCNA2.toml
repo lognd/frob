@@ -1,0 +1,8 @@
+kind = "create"
+title = "crunk-rules: CRAFT004 message sites without a fire test"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T16:19:10Z"
+actor = "lognd"
+rev = 1
