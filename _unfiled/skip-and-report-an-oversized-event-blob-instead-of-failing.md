@@ -4,7 +4,8 @@ title = "Skip and report an oversized event blob instead of failing the whole ba
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-05T08:19:59Z"
-updated = "2026-12-05T08:19:59Z"
+updated = "2026-12-05T08:20:02Z"
 +++
