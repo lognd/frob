@@ -4,7 +4,8 @@ title = "train prune_results removes by the id inside a result file instead of i
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-05T16:18:00Z"
-updated = "2026-12-05T16:18:00Z"
+updated = "2026-12-05T16:18:01Z"
 +++
