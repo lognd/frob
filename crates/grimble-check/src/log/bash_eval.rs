@@ -7,6 +7,7 @@
 
 // frob:ticket 01M92B4B15NQSQMHXJG8PPGWCD
 
+use gob_languages::{Language, ParseLimits, ParseResult, parse};
 use tree_sitter::Node;
 
 use super::engine::kids;
@@ -270,37 +271,186 @@ fn su_script(src: &str, words: &[Node<'_>]) -> Target {
     Target::None
 }
 
-// frob:ticket 01M92MMKRYSXCYA9A84SBEV35N
+// frob:ticket 01M936GB3GGY4FHPHYF48GG84N
+/// What peeling the wrappers off a command leaves.
+enum Peeled<'t> {
+    /// The command runs nothing from a string, or only queries (`command -v`).
+    Nothing,
+    /// The command a wrapper runs is built at run time.
+    Dynamic(&'static str),
+    /// `env -S` split this string (with the words after it appended) into a command.
+    Split(String),
+    /// The word that really runs and the words after it.
+    Run(String, Vec<Node<'t>>),
+}
+
+// frob:ticket 01M936GB3GGY4FHPHYF48GG84N
+/// The index of the command a prefix word (`command`, `exec`, ...) runs among its words, `None`
+/// when it runs nothing or only queries (`command -v NAME`).
+fn prefix_command_at(src: &str, rest: &[Node<'_>]) -> Option<usize> {
+    let at = rest
+        .iter()
+        .position(|w| literal(src, *w).is_none_or(|t| !t.starts_with('-')))?;
+    let queries = rest[..at]
+        .iter()
+        .filter_map(|w| literal(src, *w))
+        .any(|f| !f.starts_with("--") && f.contains(['v', 'V']));
+    (!queries).then_some(at)
+}
+
+// frob:ticket 01M936GAPZJ3JQATPE7JT31R4T
+/// A string `env -S` splits into words, or one built at run time.
+enum EnvSplit {
+    /// The static text and the index of the first word after the operand.
+    Text(String, usize),
+    /// The operand is built at run time.
+    Dynamic,
+}
+
+// frob:ticket 01M936GAPZJ3JQATPE7JT31R4T
+/// The `-S` / `--split-string` operand of an `env` command, wherever its options stand.
+fn env_split(src: &str, words: &[Node<'_>]) -> Option<EnvSplit> {
+    let mut i = 0;
+    while let Some(w) = words.get(i) {
+        let raw = &src[w.byte_range()];
+        if is_assignment(raw) {
+            i += 1;
+            continue;
+        }
+        let flag = literal(src, *w)?;
+        if flag == "--" || flag.len() < 2 || !flag.starts_with('-') {
+            return None;
+        }
+        let attached = match flag.strip_prefix("--") {
+            Some("split-string") => Some(String::new()),
+            Some(long) => long.strip_prefix("split-string=").map(str::to_owned),
+            None => short_split_operand(&flag),
+        };
+        let Some(inline) = attached else {
+            i += option_width(&flag, "uCS", &["--unset", "--chdir"]);
+            continue;
+        };
+        if !inline.is_empty() || flag.contains('=') {
+            return Some(EnvSplit::Text(inline, i + 1));
+        }
+        return Some(match words.get(i + 1).map(|o| literal(src, *o)) {
+            Some(Some(text)) => EnvSplit::Text(text, i + 2),
+            _ => EnvSplit::Dynamic,
+        });
+    }
+    None
+}
+
+// frob:ticket 01M936GAPZJ3JQATPE7JT31R4T
+/// For a short option cluster whose argument letter is `S`: the text glued after it (empty when
+/// the operand is the next word). `None` when the cluster does not end in `-S`.
+fn short_split_operand(flag: &str) -> Option<String> {
+    let letters = flag.strip_prefix('-')?;
+    let (at, _) = letters.char_indices().find(|(_, c)| "uCS".contains(*c))?;
+    letters[at..].strip_prefix('S').map(str::to_owned)
+}
+
+// frob:ticket 01M936GAPZJ3JQATPE7JT31R4T
+/// The script text an `env -S` operand and the words after it make, `None` when the operand has
+/// a quote, expansion or operator `env` and the shell would read differently.
+fn split_script(src: &str, text: &str, after: &[Node<'_>]) -> Option<String> {
+    if text.contains([
+        '\'', '"', '\\', '$', '`', '#', ';', '|', '&', '<', '>', '(', ')', '\n',
+    ]) {
+        return None;
+    }
+    let mut script = text.to_owned();
+    for w in after {
+        script.push(' ');
+        script.push_str(&src[w.byte_range()]);
+    }
+    Some(script)
+}
+
+// frob:ticket 01M936GB3GGY4FHPHYF48GG84N
+// frob:ticket 01M936GAPZJ3JQATPE7JT31R4T
 /// Peel the prefix and wrapper words (`command`, `exec`, `env`, `sudo`, `xargs`, ...) off a
-/// command: the word that really runs and the words after it, or `None` when it is not a static
-/// word.
-fn peel<'t>(src: &str, name: &str, words: &[Node<'t>]) -> Option<(String, Vec<Node<'t>>)> {
+/// command: the word that really runs and the words after it.
+fn peel<'t>(src: &str, name: &str, words: &[Node<'t>]) -> Peeled<'t> {
     let mut head = name.to_owned();
     let mut rest = words.to_vec();
     for _ in 0..MAX_PREFIXES {
         let base = head.rsplit('/').next().unwrap_or(&head).to_owned();
+        if base == "env"
+            && let Some(split) = env_split(src, &rest)
+        {
+            return match split {
+                EnvSplit::Text(text, from) => split_script(src, &text, &rest[from..]).map_or(
+                    Peeled::Dynamic("an env -S string the scan cannot split"),
+                    Peeled::Split,
+                ),
+                EnvSplit::Dynamic => Peeled::Dynamic("an env -S string built at run time"),
+            };
+        }
         let at = if PREFIXES.contains(&head.as_str()) {
-            rest.iter()
-                .position(|w| literal(src, *w).is_none_or(|t| !t.starts_with('-')))?
+            match prefix_command_at(src, &rest) {
+                Some(at) => at,
+                None => return Peeled::Nothing,
+            }
         } else if let Some(at) = wrapper_command(src, &base, &rest) {
             at
         } else {
             break;
         };
-        head = literal(src, rest[at])?;
+        let Some(next) = literal(src, rest[at]) else {
+            return Peeled::Dynamic("a command word built at run time behind a wrapper");
+        };
+        head = next;
         rest.drain(..=at);
     }
-    Some((head, rest))
+    Peeled::Run(head, rest)
+}
+
+// frob:ticket 01M936GAPZJ3JQATPE7JT31R4T
+/// Which script the command `env -S` builds from `script` runs: the script is parsed as one
+/// command and judged like any other.
+fn split_target(script: &str) -> Target {
+    let ParseResult::Parsed(tree) = parse(Language::Shell, script, &ParseLimits::default()) else {
+        return Target::Dynamic("an env -S string that does not parse");
+    };
+    let root = tree.root();
+    if root.has_error() {
+        return Target::Dynamic("an env -S string that does not parse");
+    }
+    let Some(cmd) = kids(root).into_iter().find(|c| c.kind() == "command") else {
+        return Target::None;
+    };
+    let Some(name) = cmd.child_by_field_name("name") else {
+        return Target::None;
+    };
+    if kids(name).iter().any(|c| c.kind() != "word") || name.kind() != "command_name" {
+        return Target::Dynamic("an env -S command built at run time");
+    }
+    let args: Vec<Node<'_>> = kids(cmd)
+        .into_iter()
+        .filter(|c| {
+            c.id() != name.id() && !matches!(c.kind(), "file_redirect" | "variable_assignment")
+        })
+        .collect();
+    target(script, &script[name.byte_range()], &args)
 }
 
 // frob:ticket 01M92MMKRYSXCYA9A84SBEV35N
 /// Which script the command `name words..` runs from a string. `words` are its argument nodes.
 #[must_use]
 pub fn target(src: &str, name: &str, words: &[Node<'_>]) -> Target {
-    let Some((head, rest)) = peel(src, name, words) else {
-        return Target::None;
-    };
-    let base = head.rsplit('/').next().unwrap_or(&head);
+    match peel(src, name, words) {
+        Peeled::Nothing => Target::None,
+        Peeled::Dynamic(what) => Target::Dynamic(what),
+        Peeled::Split(script) => split_target(&script),
+        Peeled::Run(head, rest) => run_target(src, &head, &rest),
+    }
+}
+
+// frob:ticket 01M92MMKRYSXCYA9A84SBEV35N
+/// Which script the real command `head rest..` runs from a string.
+fn run_target(src: &str, head: &str, rest: &[Node<'_>]) -> Target {
+    let base = head.rsplit('/').next().unwrap_or(head);
     if base == "eval" {
         if rest.is_empty() {
             return Target::None;
@@ -315,12 +465,12 @@ pub fn target(src: &str, name: &str, words: &[Node<'_>]) -> Target {
         };
     }
     if base == "su" {
-        return su_script(src, &rest);
+        return su_script(src, rest);
     }
     if !SHELLS.contains(&base) {
         return Target::None;
     }
-    let at = match dash_c_operand(src, &rest) {
+    let at = match dash_c_operand(src, rest) {
         Operand::At(at) => at,
         Operand::Absent => return Target::None,
         Operand::Unknown => return Target::Dynamic("a shell -c behind a word built at run time"),

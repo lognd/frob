@@ -809,3 +809,115 @@ fn bash_wrappers_that_run_no_script_are_not_followed() {
     assert!(sh("su root\n").is_empty());
     assert!(sh("sudo bash \"$script\"\n").is_empty());
 }
+
+// frob:ticket 01M936GAPZJ3JQATPE7JT31R4T
+// frob:tests crates/grimble-check/src/log/bash_eval.rs::split_target
+#[test]
+fn bash_env_dash_s_split_string_is_followed_to_the_shell_it_runs() {
+    assert_eq!(sh("env -S 'bash -c' 'echo hi'\n"), ["sh.echo"]);
+    assert_eq!(sh("env -i -S'sh -c' 'echo hi'\n"), ["sh.echo"]);
+    assert_eq!(sh("env --split-string='bash -c' 'echo hi'\n"), ["sh.echo"]);
+    assert_eq!(sh("sudo env -S 'bash -c' 'echo hi'\n"), ["sh.echo"]);
+}
+
+// frob:ticket 01M936GAPZJ3JQATPE7JT31R4T
+// frob:tests crates/grimble-check/src/log/bash_eval.rs::split_target
+#[test]
+fn bash_env_dash_s_that_runs_no_script_is_not_followed() {
+    assert!(sh("env -S 'echo hi'\n").is_empty());
+    assert!(sh("env -S 'bash script.sh'\n").is_empty());
+    assert!(sh("env -S 'FOO=1'\n").is_empty());
+    assert!(sh("env -u X FOO=1 bash -c 'echo hi' | cat\n").is_empty());
+}
+
+// frob:ticket 01M936GAPZJ3JQATPE7JT31R4T
+// frob:tests crates/grimble-check/src/log/bash_eval.rs::split_script
+#[test]
+fn bash_env_dash_s_that_cannot_be_split_is_unresolved() {
+    let sh = |t: &str| unresolved("a.sh", Language::Shell, t);
+    assert_eq!(sh("env -S \"$str\" 'echo hi'\n"), 1);
+    assert_eq!(sh("env -S 'bash -c \"echo hi\"'\n"), 1);
+    assert_eq!(sh("env -S \"bash -c $x\"\n"), 1);
+    assert_eq!(sh("env -S 'bash -c; id' 'echo hi'\n"), 1);
+}
+
+// frob:ticket 01M936GAPZJ3JQATPE7JT31R4T
+// frob:tests crates/grimble-check/src/log/bash_eval.rs::split_script
+#[test]
+fn bash_env_dash_s_that_splits_cleanly_is_not_unresolved() {
+    let sh = |t: &str| unresolved("a.sh", Language::Shell, t);
+    assert_eq!(sh("env -S 'bash -c' 'echo hi'\n"), 0);
+    assert_eq!(sh("env -S 'echo hi'\n"), 0);
+}
+
+// frob:ticket 01M936GB3GGY4FHPHYF48GG84N
+// frob:tests crates/grimble-check/src/log/bash_eval.rs::peel
+#[test]
+fn bash_dynamic_command_word_behind_a_wrapper_is_unresolved() {
+    let sh = |t: &str| unresolved("a.sh", Language::Shell, t);
+    assert_eq!(sh("sudo \"$sh\" -c 'echo hi'\n"), 1);
+    assert_eq!(sh("env X=1 \"$sh\" -c 'echo hi'\n"), 1);
+    assert_eq!(sh("xargs \"$sh\" -c 'echo hi'\n"), 1);
+    assert_eq!(sh("sudo $opts bash -c 'echo hi'\n"), 1);
+    assert_eq!(sh("exec \"$sh\" -c 'echo hi'\n"), 1);
+}
+
+// frob:ticket 01M936GB3GGY4FHPHYF48GG84N
+// frob:tests crates/grimble-check/src/log/bash_eval.rs::peel
+#[test]
+fn bash_static_wrapped_commands_and_queries_stay_resolved() {
+    let sh = |t: &str| unresolved("a.sh", Language::Shell, t);
+    assert_eq!(sh("sudo bash -c 'echo hi'\n"), 0);
+    assert_eq!(sh("sudo echo \"$x\"\n"), 0);
+    assert_eq!(sh("command -v \"$tool\"\n"), 0);
+    assert_eq!(sh("exec\n"), 0);
+}
+
+// frob:ticket 01M936GBFZRZTYK9XE2DSMR346
+// frob:tests crates/grimble-check/src/log/lang_bash.rs::scan_script
+#[test]
+fn bash_a_function_defined_by_an_eval_shadows_the_builtin_after_it() {
+    // the shadowed `echo` is no direct output; the universal model still sees a call there, so
+    // the file is reported unresolved instead of clean
+    assert!(
+        !sh("eval 'echo() { true; }'
+echo hi
+")
+        .contains(&"sh.echo".to_owned())
+    );
+}
+
+// frob:ticket 01M936GBFZRZTYK9XE2DSMR346
+// frob:tests crates/grimble-check/src/log/lang_bash.rs::scan_script
+#[test]
+fn bash_a_wrapper_function_defined_by_an_eval_is_a_wrapper_for_the_caller() {
+    assert_eq!(
+        sh("eval 'die() { echo x >&2; }'
+die
+"),
+        ["sh.die", "sh.stderr-redirect"]
+    );
+}
+
+// frob:ticket 01M936GBFZRZTYK9XE2DSMR346
+// frob:tests crates/grimble-check/src/log/lang_bash.rs::scan_script
+#[test]
+fn bash_functions_defined_by_a_child_shell_do_not_reach_the_caller() {
+    assert_eq!(sh("bash -c 'echo() { true; }'\necho hi\n"), ["sh.echo"]);
+}
+
+// frob:ticket 01M936GBXNS7H5697EV4ERGGG5
+// frob:tests crates/grimble-check/src/log/lang_c.rs::define
+#[test]
+fn c_macro_body_that_cannot_be_parsed_is_unresolved() {
+    let deep = format!("#define M {}1{}\n", "(".repeat(256), ")".repeat(256));
+    assert_eq!(unresolved("a.c", Language::C, &deep), 1);
+}
+
+// frob:ticket 01M936GBXNS7H5697EV4ERGGG5
+// frob:tests crates/grimble-check/src/log/lang_c.rs::define
+#[test]
+fn c_macro_body_that_parses_is_not_unresolved() {
+    let src = "#define LOG(m) fprintf(stderr, \"%s\", m)\n";
+    assert_eq!(unresolved("a.c", Language::C, src), 0);
+}

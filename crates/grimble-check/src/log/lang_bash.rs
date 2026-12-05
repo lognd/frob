@@ -379,7 +379,16 @@ impl Walk {
         }
     }
 
+    // frob:ticket 01M936GBFZRZTYK9XE2DSMR346
+    /// Keep the functions an `eval` script defined: they stay defined in the calling shell.
+    fn carry_functions(st: &mut State<'_>, defined: std::collections::BTreeMap<String, Binding>) {
+        if let Some(outer) = st.frames.first_mut() {
+            outer.extend(defined);
+        }
+    }
+
     // frob:ticket 01M92B4B15NQSQMHXJG8PPGWCD
+    // frob:ticket 01M936GBFZRZTYK9XE2DSMR346
     /// Parse `script` as shell and scan it: hits land on the `call` that ran it, and a script
     /// that does not parse or nests too deeply is reported unresolved.
     fn scan_script(
@@ -426,7 +435,9 @@ impl Walk {
         walk.visit(&mut inner, root, cx);
         if let Some(depth) = kept {
             st.frames = std::mem::take(&mut inner.frames);
-            st.frames.truncate(depth);
+            let defined = st.frames.split_off(depth).into_iter().next();
+            Self::carry_functions(st, defined.unwrap_or_default());
+            self.wrappers.extend(walk.wrappers);
         }
         let scan = inner.finish_nested();
         st.logging_seen |= scan.logging_seen;

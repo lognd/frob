@@ -225,6 +225,7 @@ fn ns_alias(st: &mut State<'_>, n: Node<'_>) {
     }
 }
 
+// frob:ticket 01M936GBXNS7H5697EV4ERGGG5
 /// A `#define` body is re-parsed as a statement; its hits are reported at the define.
 fn define(st: &mut State<'_>, n: Node<'_>) {
     let Some(value) = n.child_by_field_name("value") else {
@@ -239,6 +240,7 @@ fn define(st: &mut State<'_>, n: Node<'_>) {
     let text = format!("void grimble_macro(void) {{ {} ; }}", body.trim());
     let ParseResult::Parsed(tree) = parse(Language::Cpp, &text, &ParseLimits::default()) else {
         tracing::debug!(file = %st.ctx.path, "macro body did not parse");
+        st.unres(n, "a macro body that cannot be parsed");
         return;
     };
     let mut inner = State::new(st.group, st.ctx, &text);
