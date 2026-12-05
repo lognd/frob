@@ -83,24 +83,6 @@ pub fn declared_at(root: &Path, base_ref: &str) -> (Vec<ToolStage>, Vec<String>)
         .unwrap_or_default()
 }
 
-/// The `[[check.tool]]` stages declared in `frob.toml` at `base_ref`, read from git objects.
-///
-/// A missing file, an unreadable ref, an invalid file or one over the config read cap yields no
-/// stages, which trusts nothing.
-#[must_use]
-pub fn stages_at(root: &Path, base_ref: &str) -> Vec<ToolStage> {
-    table_at(root, base_ref).map(|t| t.tool).unwrap_or_default()
-}
-
-/// The `[check] setup` lines declared in `frob.toml` at `base_ref`, read from git objects.
-#[must_use]
-// frob:ticket 01M8MR4W4BW7TE02BMRZQV2KKE
-pub fn setup_at(root: &Path, base_ref: &str) -> Vec<String> {
-    table_at(root, base_ref)
-        .map(|t| t.setup)
-        .unwrap_or_default()
-}
-
 /// The `[check]` table of `frob.toml` at `base_ref`; `None` when missing or invalid.
 fn table_at(root: &Path, base_ref: &str) -> Option<CheckTable> {
     let Some(bytes) = Repo::discover_shared(root).ok().and_then(|r| {
