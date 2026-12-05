@@ -4,7 +4,8 @@ title = "gob-path: expanding a home-relative path cannot escape home and a relat
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-05T00:01:43Z"
-updated = "2026-12-05T00:01:43Z"
+updated = "2026-12-05T00:01:50Z"
 +++
