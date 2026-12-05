@@ -1,0 +1,8 @@
+kind = "create"
+title = "profile: cycle assign and cycle list budgets recalibrated again as the ledger grew"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T10:10:20Z"
+actor = "lognd"
+rev = 1
