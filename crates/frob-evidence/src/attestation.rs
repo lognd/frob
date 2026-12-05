@@ -138,14 +138,27 @@ fn url_kind(fact: &str, rest: &str) -> Option<FactKind> {
 }
 
 // frob:ticket 01M93FXZFX89F9PVN8FCQAHY81
-/// A scheme-less fact: 7 to 64 hex digits (SHA-1 or SHA-256 ids and their abbreviations) is a commit, else a 26-character alphanumeric ULID is a ticket.
+/// A scheme-less fact: a commit id if it is hex, else a ticket id if it is a ULID.
 fn bare_kind(fact: &str) -> Option<FactKind> {
-    let hex = (7..=64).contains(&fact.len()) && fact.chars().all(|c| c.is_ascii_hexdigit());
-    if hex {
-        return Some(FactKind::Commit);
+    if is_commit_id(fact) {
+        Some(FactKind::Commit)
+    } else if is_ulid(fact) {
+        Some(FactKind::Ticket)
+    } else {
+        None
     }
-    let ulid = fact.len() == 26 && fact.chars().all(|c| c.is_ascii_alphanumeric());
-    ulid.then_some(FactKind::Ticket)
+}
+
+// frob:ticket 01M93FXZFX89F9PVN8FCQAHY81
+/// 7 to 64 hex digits: a SHA-1 or SHA-256 id or an abbreviation of one.
+fn is_commit_id(fact: &str) -> bool {
+    (7..=64).contains(&fact.len()) && fact.chars().all(|c| c.is_ascii_hexdigit())
+}
+
+// frob:ticket 01M93FXZFX89F9PVN8FCQAHY81
+/// Exactly 26 ASCII alphanumerics: a ULID ticket id.
+fn is_ulid(fact: &str) -> bool {
+    fact.len() == 26 && fact.chars().all(|c| c.is_ascii_alphanumeric())
 }
 
 /// Validate each fact's shape and, for commits and tickets, that it exists; returns them trimmed.
