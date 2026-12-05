@@ -5,7 +5,7 @@ use std::io::Write as _;
 
 use gob_diagnostics::{
     ColorChoice, Envelope, EnvelopeError, ExitCode, FindingRecord, MemorySources, Report,
-    TextOptions, TextOrigin, render_text,
+    TextOptions, TextOrigin, escape_text, render_text,
 };
 use gob_rules::Registry;
 use gob_term::{Capabilities, EnvSnapshot, Palette, Role, StreamFacts};
@@ -271,14 +271,19 @@ fn json_failure(verb: Option<&str>, err: &CliError, body: EnvelopeError, exit: i
 }
 
 /// The human failure text on stderr: code and message, findings detail, remedy, human-only note.
+///
+/// Every string here can carry text other people wrote (a config key, a tracked file name, a parse source
+/// line), so each goes through [`escape_text`] once, at this boundary: control, bidi and invisible characters
+/// become visible escapes and only newlines stay. JSON failure output keeps the exact strings.
+// frob:ticket 01M91ZHG4G0D1VSY0FCX3CNNZ3
 fn text_failure(err: &CliError, body: &EnvelopeError, style: &Style, exit: i32) -> Execution {
     let mut text = format!(
         "{}: {}\n",
-        style.paint(Role::Error, &format!("error[{}]", body.code)),
-        body.message
+        style.paint(Role::Error, &format!("error[{}]", escape_text(&body.code))),
+        escape_text(&body.message)
     );
     if let CliError::Findings(f) = err {
-        text.push_str(&f.detail);
+        text.push_str(&escape_text(&f.detail));
         text.push('\n');
     }
     // frob:ticket 01M8MRTDGQ0B11WWQ45XJB9SY4
@@ -289,10 +294,10 @@ fn text_failure(err: &CliError, body: &EnvelopeError, style: &Style, exit: i32) 
         _ => &[],
     };
     for w in warnings {
-        writeln!(text, "warning: {w}").ok();
+        writeln!(text, "warning: {}", escape_text(w)).ok();
     }
     if let Some(remedy) = &body.remedy {
-        writeln!(text, "  remedy: {remedy}").ok();
+        writeln!(text, "  remedy: {}", escape_text(remedy)).ok();
     }
     if body.requires_human {
         text.push_str(
@@ -423,6 +428,7 @@ pub(crate) fn emit(exec: &Execution) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use gob_diagnostics::{Refusal, RefusalClass};
     use gob_rules::{Audience, Finding};
 
     // frob:ticket 01M62W1RDJQXY7GD8CW13J001Y
@@ -597,5 +603,70 @@ mod tests {
         assert_eq!(v["data"]["n"], 1);
         let text = failure(Some("check"), &err, false);
         assert!(text.stderr.contains("TICK001 bad"));
+    }
+    /// Hostile text: a title rewrite, a clear-screen CSI and a bell.
+    const HOSTILE: &str = "x\u{1b}]0;pwn\u{7}y\u{1b}[2Jz";
+
+    fn assert_no_raw_terminal_bytes(stderr: &str) {
+        assert!(!stderr.contains('\u{1b}'), "{stderr:?}");
+        assert!(!stderr.contains('\u{7}'), "{stderr:?}");
+        assert!(stderr.contains(r"\u{1b}"), "{stderr:?}");
+    }
+
+    fn findings_failure(detail: &str, warnings: Vec<String>) -> CliError {
+        CliError::Findings(Box::new(FindingsFailure {
+            summary: "s".to_owned(),
+            detail: detail.to_owned(),
+            data: serde_json::json!({}),
+            findings: Vec::new(),
+            warnings,
+        }))
+    }
+
+    // frob:ticket 01M91ZHG4G0D1VSY0FCX3CNNZ3
+    #[test]
+    fn a_failure_message_never_prints_terminal_control_bytes() {
+        let err = CliError::Negative(HOSTILE.to_owned());
+        let exec = failure_styled(Some("v"), &err, false, &Style::plain());
+        assert_no_raw_terminal_bytes(&exec.stderr);
+    }
+
+    // frob:ticket 01M91ZHG4G0D1VSY0FCX3CNNZ3
+    #[test]
+    fn a_failure_detail_never_prints_terminal_control_bytes() {
+        let err = findings_failure(&format!("line one\n{HOSTILE}"), Vec::new());
+        let exec = failure_styled(Some("v"), &err, false, &Style::plain());
+        assert_no_raw_terminal_bytes(&exec.stderr);
+        assert!(exec.stderr.contains("line one\n"), "{:?}", exec.stderr);
+    }
+
+    // frob:ticket 01M91ZHG4G0D1VSY0FCX3CNNZ3
+    #[test]
+    fn a_failure_warning_never_prints_terminal_control_bytes() {
+        let err = findings_failure("d", vec![HOSTILE.to_owned()]);
+        let exec = failure_styled(Some("v"), &err, false, &Style::plain());
+        assert_no_raw_terminal_bytes(&exec.stderr);
+    }
+
+    // frob:ticket 01M91ZHG4G0D1VSY0FCX3CNNZ3
+    #[test]
+    fn a_failure_remedy_never_prints_terminal_control_bytes() {
+        let refusal = Refusal::new("E-X", RefusalClass::GuardNeedsAction, "m").with_remedy(HOSTILE);
+        let exec = failure_styled(
+            Some("v"),
+            &CliError::Refusal(refusal),
+            false,
+            &Style::plain(),
+        );
+        assert_no_raw_terminal_bytes(&exec.stderr);
+    }
+
+    // frob:ticket 01M91ZHG4G0D1VSY0FCX3CNNZ3
+    #[test]
+    fn a_json_failure_keeps_the_exact_message() {
+        let err = CliError::Negative(HOSTILE.to_owned());
+        let exec = failure_styled(Some("v"), &err, true, &Style::plain());
+        let v: Value = serde_json::from_str(&exec.stdout).unwrap();
+        assert_eq!(v["error"]["message"], HOSTILE);
     }
 }
