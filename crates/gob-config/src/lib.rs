@@ -62,7 +62,7 @@ pub use describe::{
 pub use error::ConfigError;
 pub use gob_macros::ConfigTable;
 pub use inventory;
-pub use ledger_dir::{DEFAULT_LEDGER_DIR, ledger_dir};
+pub use ledger_dir::{DEFAULT_LEDGER_DIR, ledger_dir, validate_ledger_dir};
 pub use load::{
     ConfigDocument, ConfigSource, Loaded, Provenance, file_reads, load, load_str, load_with,
 };

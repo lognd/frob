@@ -236,9 +236,14 @@ pub fn tour_settings(doc: &ConfigDocument) -> Result<TourSettings, ConfigError> 
 ///
 /// # Errors
 ///
-/// The [`ConfigError`] for an unknown or mistyped `[tickets]` or `[git]` key.
+/// The [`ConfigError`] for an unknown or mistyped `[tickets]` or `[git]` key, or a `[tickets] dir` that is empty, `.`, absolute or climbs with `..`.
+// frob:ticket 01M91ZM0H4CA6E29BADKT18N56
 pub fn ledger_config_from(doc: &ConfigDocument) -> Result<LedgerConfig, ConfigError> {
     let tickets = doc.table::<TicketsTable>()?.value;
+    gob_config::validate_ledger_dir(&tickets.dir).map_err(|message| ConfigError::Invalid {
+        table: "tickets".to_owned(),
+        message,
+    })?;
     let git = doc.table::<GitTable>()?.value;
     let tour = tour_settings(doc)?;
     Ok(LedgerConfig::from_tables(&tickets, &git, tour))
@@ -282,5 +287,21 @@ mod tests {
             .expect("toml");
         let sync = doc.table::<SyncTable>().expect("sync").value;
         assert_eq!(sync.fetch_timeout_ms, 42);
+    }
+
+    // frob:tests crates/frob-ledger/src/config.rs::ledger_config_from
+    #[test]
+    fn a_degenerate_tickets_dir_is_rejected_at_load() {
+        for bad in ["", ".", "..", "../x", "/abs", "a/./b"] {
+            let doc = ConfigDocument::parse(
+                &format!("[tickets]\ndir = \"{bad}\"\n"),
+                Path::new("frob.toml"),
+            )
+            .expect("toml");
+            assert!(
+                matches!(ledger_config_from(&doc), Err(ConfigError::Invalid { .. })),
+                "{bad}"
+            );
+        }
     }
 }

@@ -33,10 +33,28 @@ pub struct Roles {
 
 impl Roles {
     /// Roles for the ledger directory `ledger_dir` (relative to the repository root).
+    ///
+    /// A directory that is not a plain relative path (`.`, `..`, absolute, with an empty or backslash part) classifies nothing as
+    /// ledger, so a hostile `[tickets] dir` cannot exempt source files from directive scanning.
     #[must_use]
+    // frob:ticket 01M91ZM0H4CA6E29BADKT18N56
     pub fn new(ledger_dir: &str) -> Self {
+        let trimmed = ledger_dir.trim_matches('/');
+        let plain = !ledger_dir.starts_with('/')
+            && !trimmed.contains('\\')
+            && trimmed.split('/').all(|c| !matches!(c, "" | "." | ".."));
+        if !plain {
+            tracing::warn!(
+                dir = ledger_dir,
+                "ledger dir is not a plain relative path; no file is classified as ledger"
+            );
+        }
         Self {
-            ledger_dir: ledger_dir.trim_matches('/').to_owned(),
+            ledger_dir: if plain {
+                trimmed.to_owned()
+            } else {
+                String::new()
+            },
         }
     }
 
@@ -71,6 +89,18 @@ mod tests {
         assert_eq!(roles.role("src/tickets/x.rs"), FileRole::Source);
         assert_eq!(roles.role("tickets"), FileRole::Source);
         assert!(roles.role("src/lib.rs").scans_directives());
+    }
+
+    #[test]
+    fn a_degenerate_ledger_dir_classifies_nothing_as_ledger() {
+        for bad in [".", "./", "..", "../x", "a//b", "/abs", "a\\b", ""] {
+            assert_eq!(
+                Roles::new(bad).role("src/lib.rs"),
+                FileRole::Source,
+                "{bad}"
+            );
+            assert_eq!(Roles::new(bad).role("x/y.md"), FileRole::Source, "{bad}");
+        }
     }
 
     /// A temp repo whose `frob.toml` names `pm` as the ledger dir.

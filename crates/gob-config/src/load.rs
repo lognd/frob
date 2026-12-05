@@ -179,10 +179,16 @@ fn build<T: ConfigTable>(
         .collect();
     // Keys naming a nested table owned by another registered table are not ours.
     let child_prefix = format!("{}.", desc.table);
+    let child_tables: Vec<String> = crate::describe::product_tables(&desc.product)
+        .map(|d| d.table)
+        .filter(|t| t.starts_with(&child_prefix))
+        .collect();
     merged.retain(|key, _| {
         let child = format!("{child_prefix}{key}");
-        !crate::describe::product_tables(&desc.product)
-            .any(|d| d.table == child || d.table.starts_with(&format!("{child}.")))
+        let nested = format!("{child}.");
+        !child_tables
+            .iter()
+            .any(|t| *t == child || t.starts_with(&nested))
     });
     for key in merged.keys() {
         reject_unknown(&desc, key)?;

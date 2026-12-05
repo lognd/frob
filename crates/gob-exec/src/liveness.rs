@@ -46,15 +46,57 @@ fn probe(pid: u32) -> bool {
         }
         None => std::ffi::OsString::from("tasklist"),
     };
-    let out = Command::new(program)
+    let spawned = Command::new(program)
         .args(["/FI", &format!("PID eq {pid}"), "/NH", "/FO", "CSV"])
         .stdin(Stdio::null())
+        .stdout(Stdio::piped())
         .stderr(Stdio::null())
-        .output();
-    match out {
-        Ok(o) if o.status.success() => tasklist_lists(&o.stdout, pid),
-        _ => true,
+        .spawn();
+    match spawned {
+        Ok(child) => match wait_bounded(child, TASKLIST_TIMEOUT) {
+            Some(stdout) => tasklist_lists(&stdout, pid),
+            None => true,
+        },
+        Err(_) => true,
     }
+}
+
+/// The longest the `tasklist` probe may run before it counts as "alive".
+#[cfg(not(unix))]
+const TASKLIST_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// Stdout of a child that exited successfully within `limit`; `None` when it failed or was killed for overrunning.
+#[cfg(not(unix))]
+// frob:ticket 01M91ZM0YXWH26XYVQ06D8A937
+fn wait_bounded(mut child: std::process::Child, limit: std::time::Duration) -> Option<Vec<u8>> {
+    use std::io::Read;
+    let mut pipe = child.stdout.take()?;
+    // The reader thread ends when the child exits or is killed and the pipe closes.
+    let reader = std::thread::spawn(move || {
+        let mut buf = Vec::new();
+        pipe.read_to_end(&mut buf).ok().map(|_| buf)
+    });
+    let deadline = std::time::Instant::now() + limit;
+    let ok = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status.success(),
+            Ok(None) if std::time::Instant::now() < deadline => {
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+            _ => {
+                tracing::warn!("tasklist probe timed out or failed; treating the pid as alive");
+                if child.kill().is_err() {
+                    tracing::debug!("tasklist already gone when killed");
+                }
+                if child.wait().is_err() {
+                    tracing::debug!("tasklist not reaped");
+                }
+                break false;
+            }
+        }
+    };
+    let stdout = reader.join().ok().flatten();
+    if ok { stdout } else { None }
 }
 
 /// True when `tasklist /NH /FO CSV` output has a row whose second field is `pid`.

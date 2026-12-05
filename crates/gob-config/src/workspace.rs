@@ -26,6 +26,7 @@ fn parse_manifest(root: &Path, manifest: &str) -> Result<toml::Table, ConfigErro
 /// # Errors
 /// [`ConfigError`] when the manifest is not valid TOML, `members` is malformed,
 /// an entry escapes the root, or a wildcard directory cannot be read.
+// frob:ticket 01M91ZM044E5691H8X0D47QV19
 pub fn workspace_members(root: &Path, manifest: &str) -> Result<Vec<PathBuf>, ConfigError> {
     let table = parse_manifest(root, manifest)?;
     let invalid = |message: String| ConfigError::Invalid {
@@ -48,6 +49,12 @@ pub fn workspace_members(root: &Path, manifest: &str) -> Result<Vec<PathBuf>, Co
             .as_str()
             .ok_or_else(|| invalid("`members` entries must be strings".to_owned()))?;
         let (dir, wildcard) = member_dir(root, text).map_err(invalid)?;
+        if let Some(link) = first_symlink(root, &dir)? {
+            tracing::warn!(member = text, link = ?link, "workspace member goes through a symlink; rejected");
+            return Err(invalid(format!(
+                "member `{text}` goes through a symlink, which could load a config from outside the root"
+            )));
+        }
         if wildcard {
             out.extend(child_dirs(&dir)?);
         } else {
@@ -95,7 +102,10 @@ pub fn nested_config_dirs(root: &Path, file_name: &str) -> Result<Vec<PathBuf>, 
     };
     let dirs = workspace_members(root, &text)?
         .into_iter()
-        .filter(|d| d.join(file_name).is_file())
+        .map(|d| has_regular_file(&d, file_name).map(|has| has.then_some(d)))
+        .collect::<Result<Vec<_>, _>>()?
+        .into_iter()
+        .flatten()
         .collect::<Vec<_>>();
     for d in &dirs {
         tracing::debug!(dir = ?d, "nested config accepted via workspace members");
@@ -103,17 +113,57 @@ pub fn nested_config_dirs(root: &Path, file_name: &str) -> Result<Vec<PathBuf>, 
     Ok(dirs)
 }
 
-/// The sorted subdirectories of `dir`.
+/// The first symlink on the path from `root` down to `dir` (both under `root`), or `None`; a missing component ends the walk.
+// frob:ticket 01M91ZM044E5691H8X0D47QV19
+fn first_symlink(root: &Path, dir: &Path) -> Result<Option<PathBuf>, ConfigError> {
+    let rel = dir.strip_prefix(root).unwrap_or(dir);
+    let mut at = root.to_path_buf();
+    for part in rel.components() {
+        at.push(part);
+        match std::fs::symlink_metadata(&at) {
+            Ok(meta) if meta.file_type().is_symlink() => return Ok(Some(at)),
+            Ok(_) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(source) => return Err(ConfigError::Io { path: at, source }),
+        }
+    }
+    Ok(None)
+}
+
+/// Whether `dir/file_name` is a regular file, not following a symlink; a missing file is `false`.
+fn has_regular_file(dir: &Path, file_name: &str) -> Result<bool, ConfigError> {
+    let path = dir.join(file_name);
+    match std::fs::symlink_metadata(&path) {
+        Ok(meta) => Ok(meta.file_type().is_file()),
+        Err(e)
+            if matches!(
+                e.kind(),
+                std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory
+            ) =>
+        {
+            Ok(false)
+        }
+        Err(source) => Err(ConfigError::Io { path, source }),
+    }
+}
+
+/// The sorted real subdirectories of `dir`; symlinked children are skipped (logged) and a read error is surfaced.
+// frob:ticket 01M91ZM044E5691H8X0D47QV19
 fn child_dirs(dir: &Path) -> Result<Vec<PathBuf>, ConfigError> {
-    let read = std::fs::read_dir(dir).map_err(|source| ConfigError::Io {
+    let io = |source| ConfigError::Io {
         path: dir.to_path_buf(),
         source,
-    })?;
-    let mut kids: Vec<PathBuf> = read
-        .filter_map(Result::ok)
-        .map(|e| e.path())
-        .filter(|p| p.is_dir())
-        .collect();
+    };
+    let mut kids = Vec::new();
+    for entry in std::fs::read_dir(dir).map_err(io)? {
+        let entry = entry.map_err(io)?;
+        let kind = entry.file_type().map_err(io)?;
+        if kind.is_symlink() {
+            tracing::warn!(entry = ?entry.path(), "workspace wildcard skips a symlinked entry");
+        } else if kind.is_dir() {
+            kids.push(entry.path());
+        }
+    }
     kids.sort();
     Ok(kids)
 }
@@ -170,5 +220,59 @@ mod tests {
             nested_config_dirs(dir.path(), "grimble.toml"),
             Err(ConfigError::Io { .. })
         ));
+    }
+
+    // frob:tests crates/gob-config/src/workspace.rs::first_symlink
+    #[test]
+    fn a_missing_member_has_no_symlink_and_loads_nothing() {
+        let dir = tree("\"nope\"");
+        assert!(
+            nested_config_dirs(dir.path(), "grimble.toml")
+                .unwrap()
+                .is_empty()
+        );
+        assert_eq!(
+            first_symlink(dir.path(), &dir.path().join("nope")).unwrap(),
+            None
+        );
+    }
+
+    // frob:tests crates/gob-config/src/workspace.rs::has_regular_file
+    #[test]
+    fn a_directory_named_like_the_config_is_not_a_config() {
+        let dir = tree("\"vendor/dep\"");
+        std::fs::remove_file(dir.path().join("vendor/dep/grimble.toml")).unwrap();
+        std::fs::create_dir(dir.path().join("vendor/dep/grimble.toml")).unwrap();
+        assert!(
+            nested_config_dirs(dir.path(), "grimble.toml")
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    // frob:tests crates/gob-config/src/workspace.rs::child_dirs
+    #[test]
+    fn a_wildcard_lists_real_subdirectories_only() {
+        let dir = tree("\"vendor/*\"");
+        std::fs::write(dir.path().join("vendor/file.txt"), "").unwrap();
+        let got = nested_config_dirs(dir.path(), "grimble.toml").unwrap();
+        assert_eq!(got, vec![dir.path().join("vendor/dep")]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_symlinked_member_is_rejected_and_a_symlinked_wildcard_entry_skipped() {
+        let dir = tree("\"vendor/link\"");
+        let outside = tempfile::tempdir().unwrap();
+        std::fs::write(outside.path().join("grimble.toml"), "").unwrap();
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("vendor/link")).unwrap();
+        assert!(matches!(
+            nested_config_dirs(dir.path(), "grimble.toml"),
+            Err(ConfigError::Invalid { .. })
+        ));
+        let wild = tree("\"vendor/*\"");
+        std::os::unix::fs::symlink(outside.path(), wild.path().join("vendor/link")).unwrap();
+        let got = nested_config_dirs(wild.path(), "grimble.toml").unwrap();
+        assert_eq!(got, vec![wild.path().join("vendor/dep")]);
     }
 }
