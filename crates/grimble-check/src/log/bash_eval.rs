@@ -464,15 +464,8 @@ fn eval_target(src: &str, rest: &[Node<'_>]) -> Target {
 }
 
 // frob:ticket 01M92MMKRYSXCYA9A84SBEV35N
-/// Which script the real command `head rest..` runs from a string.
-fn run_target(src: &str, head: &str, rest: &[Node<'_>]) -> Target {
-    let base = head.rsplit('/').next().unwrap_or(head);
-    if base == "eval" {
-        return eval_target(src, rest);
-    }
-    if base == "su" {
-        return su_script(src, rest);
-    }
+/// The script a shell `-c` runs, when the command is a shell at all.
+fn shell_c_target(src: &str, base: &str, rest: &[Node<'_>]) -> Target {
     if !SHELLS.contains(&base) {
         return Target::None;
     }
@@ -488,5 +481,16 @@ fn run_target(src: &str, head: &str, rest: &[Node<'_>]) -> Target {
         },
         Some(None) => Target::Dynamic("a shell -c script built at run time"),
         None => Target::None,
+    }
+}
+
+// frob:ticket 01M92MMKRYSXCYA9A84SBEV35N
+/// Which script the real command `head rest..` runs from a string.
+fn run_target(src: &str, head: &str, rest: &[Node<'_>]) -> Target {
+    let base = head.rsplit('/').next().unwrap_or(head);
+    match base {
+        "eval" => eval_target(src, rest),
+        "su" => su_script(src, rest),
+        _ => shell_c_target(src, base, rest),
     }
 }
