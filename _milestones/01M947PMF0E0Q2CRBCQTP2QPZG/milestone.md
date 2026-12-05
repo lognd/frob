@@ -1,0 +1,8 @@
++++
+id = "01M947PMF0E0Q2CRBCQTP2QPZG"
+version = "0.533.1"
+goal = "Re-release of 0.533.0, which never published: the release wheel smoke and the frob build tag detection are fixed."
+state = "open"
+created = "2026-12-05T23:12:50Z"
+updated = "2026-12-05T23:12:50Z"
++++
