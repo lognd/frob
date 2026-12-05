@@ -4,7 +4,8 @@ title = "frob-ledger: one malformed event file fails the bulk event read of ever
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-05T05:34:13Z"
-updated = "2026-12-05T05:34:13Z"
+updated = "2026-12-05T05:34:18Z"
 +++
