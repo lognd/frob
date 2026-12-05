@@ -4,7 +4,8 @@ title = "train candidate ignores a failed reset after skipping a member whose me
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-05T16:19:31Z"
-updated = "2026-12-05T16:19:31Z"
+updated = "2026-12-05T16:19:32Z"
 +++
