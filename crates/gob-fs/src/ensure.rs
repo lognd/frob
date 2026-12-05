@@ -53,11 +53,11 @@ pub fn read_optional(path: &Path) -> io::Result<Option<String>> {
 /// # Errors
 /// [`io::ErrorKind::InvalidInput`] for a non-regular or oversized file, [`io::ErrorKind::InvalidData`]
 /// for non-UTF-8 content, and any I/O error other than "not found".
+// frob:ticket 01M91R3BZZJFZMT64P9MK8WFJX
 pub fn read_regular_capped(path: &Path, cap: u64) -> io::Result<Option<String>> {
-    if !check_regular_within(path, cap)? {
-        return Ok(None);
-    }
-    read_capped(path, cap).map(Some)
+    open_regular_within(path, cap)?
+        .map(|file| read_capped(file, cap))
+        .transpose()
 }
 
 /// The bytes of the regular file at `path`, read at most `cap` bytes, or `None` when the file
@@ -66,11 +66,11 @@ pub fn read_regular_capped(path: &Path, cap: u64) -> io::Result<Option<String>> 
 /// # Errors
 /// [`io::ErrorKind::InvalidInput`] for a non-regular or oversized file, and any I/O error other
 /// than "not found".
+// frob:ticket 01M91R3BZZJFZMT64P9MK8WFJX
 pub fn read_regular_capped_bytes(path: &Path, cap: u64) -> io::Result<Option<Vec<u8>>> {
-    if !check_regular_within(path, cap)? {
-        return Ok(None);
-    }
-    read_capped_bytes(path, cap).map(Some)
+    open_regular_within(path, cap)?
+        .map(|file| read_capped_bytes(file, cap))
+        .transpose()
 }
 
 /// The most a repository configuration or manifest file is read by [`read_repo_file_capped`] callers.
@@ -121,13 +121,39 @@ pub fn read_repo_file_capped(
     read_regular_capped(&at, cap)
 }
 
-/// Whether `path` exists as a regular file no larger than `cap`; `false` when it is absent.
-fn check_regular_within(path: &Path, cap: u64) -> io::Result<bool> {
+/// Open `path` for reading when it is a regular file no larger than `cap`; `None` when absent.
+///
+/// The type and size are checked twice: on the path first (so a directory is refused with a
+/// clear kind), then again on the opened handle, because the path can be swapped for a FIFO or
+/// device between the first check and the open. On Unix the open is non-blocking so a FIFO
+/// swapped in cannot hang it, and the handle's own metadata is the one that decides.
+// frob:ticket 01M91R3BZZJFZMT64P9MK8WFJX
+fn open_regular_within(path: &Path, cap: u64) -> io::Result<Option<fs::File>> {
     let meta = match fs::metadata(path) {
         Ok(m) => m,
-        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(false),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(e),
     };
+    check_meta_within(&meta, cap)?;
+    let file = open_nonblocking(path)?;
+    check_meta_within(&file.metadata()?, cap)?;
+    Ok(Some(file))
+}
+
+/// Open `path` read-only without blocking on a FIFO (Unix); a plain open elsewhere.
+fn open_nonblocking(path: &Path) -> io::Result<fs::File> {
+    let mut opts = fs::OpenOptions::new();
+    opts.read(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.custom_flags(libc::O_NONBLOCK);
+    }
+    opts.open(path)
+}
+
+/// Refuse metadata that is not a regular file or is past `cap`.
+fn check_meta_within(meta: &fs::Metadata, cap: u64) -> io::Result<()> {
     if !meta.is_file() {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
@@ -137,7 +163,7 @@ fn check_regular_within(path: &Path, cap: u64) -> io::Result<bool> {
     if meta.len() > cap {
         return Err(over_cap(cap));
     }
-    Ok(true)
+    Ok(())
 }
 
 /// The refusal for a file past the read cap.
@@ -148,23 +174,21 @@ fn over_cap(cap: u64) -> io::Error {
     )
 }
 
-/// Read the file at `path`, never more than `cap` bytes.
-fn read_capped_bytes(path: &Path, cap: u64) -> io::Result<Vec<u8>> {
+/// Read the whole of `file`, never more than `cap` bytes.
+fn read_capped_bytes(file: fs::File, cap: u64) -> io::Result<Vec<u8>> {
     use io::Read as _;
     let mut bytes = Vec::new();
     // the limit holds even if the file grows between the metadata call and the read
-    fs::File::open(path)?
-        .take(cap.saturating_add(1))
-        .read_to_end(&mut bytes)?;
+    file.take(cap.saturating_add(1)).read_to_end(&mut bytes)?;
     if u64::try_from(bytes.len()).unwrap_or(u64::MAX) > cap {
         return Err(over_cap(cap));
     }
     Ok(bytes)
 }
 
-/// Read the file at `path` as UTF-8, never more than `cap` bytes.
-fn read_capped(path: &Path, cap: u64) -> io::Result<String> {
-    String::from_utf8(read_capped_bytes(path, cap)?)
+/// Read `file` as UTF-8, never more than `cap` bytes.
+fn read_capped(file: fs::File, cap: u64) -> io::Result<String> {
+    String::from_utf8(read_capped_bytes(file, cap)?)
         .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
 }
 
@@ -229,6 +253,17 @@ mod tests {
             fs::read_to_string(dst.path().join("out/a/b/f.txt")).unwrap(),
             "x"
         );
+    }
+
+    // frob:tests crates/gob-fs/src/ensure.rs::text_matches
+    #[test]
+    fn text_matches_applies_the_predicate_and_counts_unreadable_as_false() {
+        let dir = tempfile::tempdir().unwrap();
+        let f = dir.path().join("f");
+        fs::write(&f, "needle").unwrap();
+        assert!(text_matches(&f, |t| t == "needle"));
+        assert!(!text_matches(&f, |t| t == "other"));
+        assert!(!text_matches(&dir.path().join("none"), |_| true));
     }
 
     #[test]

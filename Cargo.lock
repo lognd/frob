@@ -2901,6 +2901,7 @@ name = "gob-fs"
 version = "0.532.0"
 dependencies = [
  "gob-path",
+ "libc",
  "proptest",
  "tempfile",
  "tracing",

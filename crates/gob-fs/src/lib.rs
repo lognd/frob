@@ -48,14 +48,17 @@ enum Perms {
 }
 
 /// The sibling temp path a write of `path` stages into.
+///
+/// The name is derived from the process and a counter alone, never from the target's own name,
+/// so a target whose name is already at the OS limit still gets a temp name that fits.
+// frob:ticket 01M91R3CK132XR0HR8M020Q3PJ
 fn temp_sibling(path: &Path) -> PathBuf {
-    let mut tmp = path.as_os_str().to_owned();
-    tmp.push(format!(
+    let name = format!(
         ".frob-{}-{}.tmp",
         std::process::id(),
         SEQ.fetch_add(1, Ordering::Relaxed)
-    ));
-    PathBuf::from(tmp)
+    );
+    path.with_file_name(name)
 }
 
 /// Create the staged file exclusively with the requested permissions.
@@ -100,7 +103,34 @@ fn sync_parent(path: &Path) -> io::Result<()> {
     Ok(())
 }
 
+/// Rename the staged file over `target`.
+///
+/// On Windows a read-only target refuses the replace; the flag is cleared on the target once and
+/// the rename retried, so the content is committed rather than left staged.
+// frob:ticket 01M91R3CK132XR0HR8M020Q3PJ
+fn commit_staged(tmp: &Path, target: &Path) -> io::Result<()> {
+    match fs::rename(tmp, target) {
+        #[cfg(windows)]
+        Err(err) if err.kind() == io::ErrorKind::PermissionDenied => {
+            clear_readonly(target)?;
+            fs::rename(tmp, target)
+        }
+        done => done,
+    }
+}
+
+/// Clear the read-only attribute of `target` when it is set (Windows only needs this).
+#[cfg(windows)]
+fn clear_readonly(target: &Path) -> io::Result<()> {
+    let meta = fs::metadata(target)?;
+    let mut perms = meta.permissions();
+    #[allow(clippy::permissions_set_readonly_false)]
+    perms.set_readonly(false);
+    fs::set_permissions(target, perms)
+}
+
 /// Shared body: stage, sync, rename, sync the parent, clean up on failure.
+// frob:ticket 01M91R3CK132XR0HR8M020Q3PJ
 fn write_with(
     path: &Path,
     bytes: &[u8],
@@ -113,16 +143,19 @@ fn write_with(
         put(&mut file, bytes)?;
         file.sync_all()
     })();
-    let done = staged.and_then(|()| fs::rename(&tmp, path));
+    let done = staged.and_then(|()| commit_staged(&tmp, path));
     if let Err(err) = &done {
         tracing::warn!(path = ?path, %err, "atomic write failed; target untouched");
-        remove_file_if_present(&tmp).ok();
+        // every failure after the temp may exist removes it; a leftover is only logged
+        if let Err(rm) = remove_file_if_present(&tmp) {
+            tracing::warn!(tmp = ?tmp, err = %rm, "could not remove the staged temp file");
+        }
         return done;
     }
-    // The rename is committed; a failed directory sync is reported but the content is in place.
+    // The rename is committed and the content is in place; a failed directory sync only means
+    // the entry may not be durable yet, which is logged rather than reported as a failed write.
     if let Err(err) = sync_parent(path) {
-        tracing::warn!(path = ?path, %err, "parent directory sync failed after rename");
-        return Err(err);
+        tracing::warn!(path = ?path, %err, "parent directory sync failed after the rename committed");
     }
     tracing::debug!(path = ?path, bytes = bytes.len(), "atomic write committed");
     Ok(())
@@ -195,6 +228,32 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("f.txt");
         fs::write(&path, "old").unwrap();
+        write_atomic(&path, b"new").unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "new");
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    // frob:tests crates/gob-fs/src/lib.rs::write_atomic
+    // frob:ticket 01M91R3CK132XR0HR8M020Q3PJ
+    #[test]
+    fn a_target_name_at_the_os_limit_still_writes() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a".repeat(250));
+        write_atomic(&path, b"long").unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"long");
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    // frob:tests crates/gob-fs/src/lib.rs::write_atomic
+    // frob:ticket 01M91R3CK132XR0HR8M020Q3PJ
+    #[test]
+    fn a_read_only_target_is_replaced_and_leaves_no_temp_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("ro.txt");
+        fs::write(&path, "old").unwrap();
+        let mut perms = fs::metadata(&path).unwrap().permissions();
+        perms.set_readonly(true);
+        fs::set_permissions(&path, perms).unwrap();
         write_atomic(&path, b"new").unwrap();
         assert_eq!(fs::read_to_string(&path).unwrap(), "new");
         assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
