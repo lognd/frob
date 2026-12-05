@@ -1,6 +1,6 @@
 //! Bakes the build identity into `FROB_BUILD_VERSION` (the string `frob --version` prints).
 //!
-//! A release build (release profile, HEAD exactly on tag `v<version>`) and any build without a
+//! A release build (release profile, HEAD exactly on tag `frob-v<version>` or `v<version>`) and any build without a
 //! git checkout (a packaged source tree) report the bare release version; every other build
 //! reports `<version>-dev+<short sha>`, so two builds from different commits never share an
 //! identity (~821FN00).
@@ -22,17 +22,18 @@ fn git(args: &[&str]) -> Option<String> {
     if text.is_empty() { None } else { Some(text) }
 }
 
-/// Whether tag `v<version>` (lightweight or annotated) names exactly HEAD. Unlike
-/// `git describe --exact-match`, this still answers when HEAD carries several tags.
+/// Whether a release tag for `version` (`frob-v<version>`, or the bare `v<version>`; lightweight or
+/// annotated) names exactly HEAD. Unlike `git describe --exact-match`, this still answers when HEAD
+/// carries several tags.
+// frob:ticket 01M93XVQYBJCZY14EN2PVJ78G1
 fn head_is_tagged(version: &str) -> bool {
-    let tag = format!("refs/tags/v{version}^{{commit}}");
-    match (
-        git(&["rev-parse", "-q", "--verify", &tag]),
-        git(&["rev-parse", "HEAD"]),
-    ) {
-        (Some(t), Some(h)) => t == h,
-        _ => false,
-    }
+    let Some(head) = git(&["rev-parse", "HEAD"]) else {
+        return false;
+    };
+    ["frob-v", "v"].iter().any(|prefix| {
+        let tag = format!("refs/tags/{prefix}{version}^{{commit}}");
+        git(&["rev-parse", "-q", "--verify", &tag]).is_some_and(|t| t == head)
+    })
 }
 
 /// Ask cargo to rerun when HEAD or the branch it points at moves.
