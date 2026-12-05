@@ -205,10 +205,19 @@ fn excerpt(text: &str) -> String {
     out.chars().take(MAX_SHOWN).collect()
 }
 
+/// The colour constructors GX014 reads, bare and `UnityEngine`-qualified.
+const COLOR_CTORS: [&str; 4] = [
+    "new Color(",
+    "new Color32(",
+    "new UnityEngine.Color(",
+    "new UnityEngine.Color32(",
+];
+
+// frob:ticket 01M93G16CPDSY5EBED3QA9ABHC
 /// Push a hit for every `new Color(...)` / `new Color32(...)`: a literal fires, computed arguments are Unresolved.
 fn ctor_hits(text: &str, code: &str, hits: &mut Vec<Hit>) {
     let pairs = paren_pairs(code);
-    for ctor in ["new Color(", "new Color32("] {
+    for ctor in COLOR_CTORS {
         for (at, _) in code.match_indices(ctor) {
             let open = at + ctor.len() - 1;
             let Some(&close) = pairs.get(&open) else {
@@ -245,6 +254,29 @@ fn ctor_hits(text: &str, code: &str, hits: &mut Vec<Hit>) {
     }
 }
 
+// frob:ticket 01M93G16CPDSY5EBED3QA9ABHC
+/// Whether the `Color.` at byte `at` of `code` names `UnityEngine.Color`: not the tail of another
+/// identifier or member access, except the `UnityEngine.` namespace written out.
+fn is_color_receiver(code: &str, at: usize) -> bool {
+    let Some(&last) = code.as_bytes()[..at].last() else {
+        return true;
+    };
+    if is_ident(last) {
+        return false;
+    }
+    if last != b'.' {
+        return true;
+    }
+    code[..at - 1]
+        .strip_suffix("UnityEngine")
+        .is_some_and(|rest| {
+            rest.as_bytes()
+                .last()
+                .is_none_or(|&c| !is_ident(c) && c != b'.')
+        })
+}
+
+// frob:ticket 01M93G16CPDSY5EBED3QA9ABHC
 /// Every colour and font-size literal of a prefab generator `text` (empty for other files).
 pub(crate) fn literals(text: &str) -> Vec<Hit> {
     let head: String = text.lines().take(8).collect::<Vec<_>>().join("\n");
@@ -259,8 +291,7 @@ pub(crate) fn literals(text: &str) -> Vec<Hit> {
     let mut hits = Vec::new();
     ctor_hits(text, &code, &mut hits);
     for (at, _) in code.match_indices("Color.") {
-        let before_ok =
-            at == 0 || !(is_ident(code.as_bytes()[at - 1]) || code.as_bytes()[at - 1] == b'.');
+        let before_ok = is_color_receiver(&code, at);
         let rest = &code[at + 6..];
         let word: String = rest
             .chars()
@@ -515,6 +546,32 @@ mod tests {
         let shown = excerpt(&huge);
         assert_eq!(shown.chars().count(), MAX_SHOWN);
         assert!(shown.starts_with("x x x"));
+    }
+
+    // frob:ticket 01M93G16CPDSY5EBED3QA9ABHC
+    // frob:tests crates/crunk-check/src/ugui.rs::is_color_receiver
+    #[test]
+    fn a_namespace_qualified_named_colour_is_a_literal() {
+        let hits = literals("PrefabUtility.X(); var c = UnityEngine.Color.white;");
+        assert_eq!(hits.len(), 1);
+        assert!(hits[0].message.contains("`Color.white`"));
+    }
+
+    // frob:ticket 01M93G16CPDSY5EBED3QA9ABHC
+    // frob:tests crates/crunk-check/src/ugui.rs::is_color_receiver
+    #[test]
+    fn a_member_named_color_of_another_object_is_not_the_unity_colour() {
+        assert!(literals("PrefabUtility.X(); var c = theme.Color.white;").is_empty());
+        assert!(literals("PrefabUtility.X(); var c = MyUnityEngine.Color.white;").is_empty());
+    }
+
+    // frob:ticket 01M93G16CPDSY5EBED3QA9ABHC
+    // frob:tests crates/crunk-check/src/ugui.rs::ctor_hits
+    #[test]
+    fn a_namespace_qualified_colour_constructor_is_a_literal() {
+        let hits = literals("PrefabUtility.X(); var c = new UnityEngine.Color32(1, 2, 3, 255);");
+        assert_eq!(hits.len(), 1);
+        assert!(!hits[0].unresolved);
     }
 
     // frob:tests crates/crunk-check/src/ugui.rs::literals

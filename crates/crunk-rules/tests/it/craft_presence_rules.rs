@@ -191,6 +191,95 @@ h1 { font-family: \"Playfair\", serif; }
     assert!(found[0].contains("playfair"), "{found:?}");
 }
 
+// frob:ticket 01M93G15FN3B396A101RPDZ9FK
+// frob:tests crates/crunk-rules/src/rules/craft004.rs::Craft004
+#[test]
+fn a_font_size_or_weight_custom_property_is_not_a_family() {
+    for css in [
+        ":root { --font-size-base: 1rem; --font-weight-bold: 700; }
+",
+        ":root { --font-size-lg: calc(1rem + 2px); --font-features: \"liga\" 1; }
+",
+        ":root { --font-leading: 1.5; --font-scale: 1.25; }
+",
+        ":root { --font-base: 16px; --font-brand: calc(1rem + 2px); }
+",
+    ] {
+        assert!(run::<Craft004>(CSS, css, None).is_empty(), "{css}");
+    }
+}
+
+// frob:ticket 01M93G15FN3B396A101RPDZ9FK
+// frob:tests crates/crunk-rules/src/rules/craft004.rs::Craft004
+#[test]
+fn a_font_display_custom_property_still_names_a_family() {
+    let found = run::<Craft004>(
+        CSS,
+        ":root { --font-display: \"Playfair\", serif; }
+",
+        None,
+    );
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].contains("playfair"), "{found:?}");
+}
+
+// frob:ticket 01M93G15XM4XT13XRFGQKCCNA1
+// frob:tests crates/crunk-rules/src/rules/craft004.rs::Craft004
+#[test]
+fn a_family_with_no_face_at_all_asks_for_a_font_face_rule() {
+    let found = run::<Craft004>(
+        CSS,
+        "body { font-family: \"Inter\", sans-serif; }
+",
+        None,
+    );
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(
+        found[0].contains("`inter` has no `@font-face`: ship"),
+        "{found:?}"
+    );
+}
+
+// frob:ticket 01M93G15XM4XT13XRFGQKCCNA1
+// frob:tests crates/crunk-rules/src/rules/craft004.rs::Craft004
+#[test]
+fn a_face_without_unicode_range_names_only_that_property() {
+    let css = "@font-face { font-family: \"Inter\"; font-display: swap; size-adjust: 100%; }
+body { font-family: \"Inter\"; }
+";
+    let found = run::<Craft004>(CSS, css, None);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].ends_with("declares no unicode-range"), "{found:?}");
+}
+
+// frob:ticket 01M93G15XM4XT13XRFGQKCCNA1
+// frob:tests crates/crunk-rules/src/rules/craft004.rs::Craft004
+#[test]
+fn a_face_without_display_or_range_names_both_properties() {
+    let css = "@font-face { font-family: \"Inter\"; size-adjust: 100%; }
+body { font-family: \"Inter\"; }
+";
+    let found = run::<Craft004>(CSS, css, None);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(
+        found[0].contains("no font-display and unicode-range"),
+        "{found:?}"
+    );
+}
+
+// frob:ticket 01M93G15XM4XT13XRFGQKCCNA1
+// frob:tests crates/crunk-rules/src/rules/craft004.rs::Craft004
+#[test]
+fn faces_without_a_metric_override_ask_for_a_matched_fallback() {
+    let css =
+        "@font-face { font-family: \"Inter\"; font-display: swap; unicode-range: U+0000-00FF; }
+body { font-family: \"Inter\"; }
+";
+    let found = run::<Craft004>(CSS, css, None);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].contains("metric-matched fallback"), "{found:?}");
+}
+
 // frob:tests crates/crunk-rules/src/rules/craft010.rs::Craft010
 #[test]
 fn a_tailwind_transition_is_motion_and_needs_a_reduced_motion_variant() {

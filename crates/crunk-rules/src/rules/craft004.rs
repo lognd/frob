@@ -54,6 +54,49 @@ const SYSTEM_FAMILIES: &[&str] = &[
 /// The properties that stand in for a metric-matched fallback.
 const METRIC_OVERRIDES: &[&str] = &["size-adjust", "ascent-override", "descent-override"];
 
+/// Name segments that mark a `--font*` custom property as holding a size, weight or other
+/// non-family value, so its value is never read as a family list.
+const NON_FAMILY_SEGMENTS: &[&str] = &[
+    "size",
+    "weight",
+    "style",
+    "stretch",
+    "variant",
+    "feature",
+    "features",
+    "variation",
+    "settings",
+    "height",
+    "spacing",
+    "leading",
+    "tracking",
+    "smoothing",
+    "scale",
+    "ratio",
+    "kerning",
+];
+
+// frob:ticket 01M93G15FN3B396A101RPDZ9FK
+/// Whether `prop` holds a family list: `font-family`, or a `--font*` custom property whose name
+/// does not say it holds a size, weight or other non-family value.
+fn is_family_prop(prop: &str) -> bool {
+    prop == "font-family"
+        || (prop.starts_with("--font")
+            && !prop.split('-').any(|s| NON_FAMILY_SEGMENTS.contains(&s)))
+}
+
+// frob:ticket 01M93G15FN3B396A101RPDZ9FK
+/// Whether the unquoted list entry `raw` is a number, dimension or function rather than a family.
+fn is_numeric_or_call(raw: &str) -> bool {
+    let mut chars = raw.chars();
+    let numeric_start = |c: Option<char>| c.is_some_and(|c| c.is_ascii_digit() || c == '.');
+    let first = chars.next();
+    let numeric =
+        numeric_start(first) || (matches!(first, Some('+' | '-')) && numeric_start(chars.next()));
+    numeric || raw.contains('(')
+}
+
+// frob:ticket 01M93G15FN3B396A101RPDZ9FK
 /// The custom families a `font-family` value names, lowercased and unquoted.
 fn custom_families(value: &str) -> Vec<String> {
     if value.contains("var(") {
@@ -61,6 +104,10 @@ fn custom_families(value: &str) -> Vec<String> {
     }
     value
         .split(',')
+        .filter(|f| {
+            let raw = f.trim();
+            raw.starts_with(['"', '\'']) || !is_numeric_or_call(raw)
+        })
         .map(|f| {
             f.trim()
                 .trim_matches(['"', '\''])
@@ -132,6 +179,7 @@ fn faces(spec: &crunk_spec::DesignSpec, sheet: &Stylesheet) -> Vec<Face> {
 pub struct Craft004;
 
 impl<P: ?Sized + CrunkHost> RepoRule<P> for Craft004 {
+    // frob:ticket 01M93G15FN3B396A101RPDZ9FK
     fn check(&self, host: &P, out: &mut Out<'_, Self>) {
         let (Some(spec), Some(styles)) = (host.spec(), host.styles()) else {
             return;
@@ -142,7 +190,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Craft004 {
             for decl in sheet
                 .declarations
                 .iter()
-                .filter(|d| d.prop == "font-family" || d.prop.starts_with("--font"))
+                .filter(|d| is_family_prop(&d.prop))
             {
                 if let Some(family) = custom_families(&decl.value).into_iter().next()
                     && seen.insert(family.clone())
