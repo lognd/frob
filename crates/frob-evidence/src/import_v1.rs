@@ -368,11 +368,19 @@ pub struct ImportReport {
     pub private_rules_loaded: bool,
 }
 
+// frob:ticket 01M92Y1FPRBCNRFV7P58GZF2WX
 /// Mint a ULID for `unix_secs` plus `millis` milliseconds with a random tail.
+///
+/// A time that does not fit the 48 bits of a ULID is refused, never wrapped or truncated.
 fn mint(unix_secs: i64, millis: u64) -> Result<Ulid, ImportError> {
     let secs = u64::try_from(unix_secs)
         .map_err(|_| ticket_err("clock", format!("{unix_secs} is before the epoch")))?;
-    Ok(Ulid::from_parts(secs * 1000 + millis, Ulid::new().random()))
+    let ms = secs
+        .checked_mul(1000)
+        .and_then(|s| s.checked_add(millis))
+        .filter(|ms| *ms < 1 << Ulid::TIME_BITS)
+        .ok_or_else(|| ticket_err("clock", "the ticket number does not fit a ULID time"))?;
+    Ok(Ulid::from_parts(ms, Ulid::new().random()))
 }
 
 /// Unix seconds of `YYYY-MM-DD` at 00:00:00 UTC.
@@ -481,6 +489,7 @@ fn parse_v1(label: &str, text: &str, done_report: Option<String>) -> Result<V1Ti
     })
 }
 
+// frob:ticket 01M92Y1F7C9NCQX3J96Y707GWD
 /// Read every `T-<number>/ticket.md` under `from` (drafts and other names are skipped).
 fn read_v1(from: &Path) -> Result<Vec<V1Ticket>, ImportError> {
     let mut dirs: Vec<(u64, PathBuf)> = Vec::new();
@@ -499,7 +508,8 @@ fn read_v1(from: &Path) -> Result<Vec<V1Ticket>, ImportError> {
         let md = dir.join("ticket.md");
         let text = read_text(&md)?;
         let report_path = dir.join("done-report.md");
-        let report = gob_fs::read_optional(&report_path).map_err(|e| io_err(&report_path, &e))?;
+        let report = gob_fs::read_regular_capped(&report_path, gob_fs::MAX_CONFIG_BYTES)
+            .map_err(|e| io_err(&report_path, &e))?;
         out.push(parse_v1(
             &gob_path::Shown::with_home(&md, None).to_string(),
             &text,
@@ -1509,5 +1519,36 @@ mod tests {
             "keep
 "
         );
+    }
+
+    // frob:tests crates/frob-evidence/src/import_v1.rs::mint
+    // frob:ticket 01M92Y1FPRBCNRFV7P58GZF2WX
+    #[test]
+    fn a_ticket_number_past_the_ulid_time_range_is_refused() {
+        let err = mint(1_700_000_000, u64::MAX).expect_err("overflow is an error, not a panic");
+        assert!(err.to_string().contains("does not fit"), "{err}");
+        let err = mint(1_700_000_000, 1 << 48).expect_err("past 48 bits");
+        assert!(err.to_string().contains("does not fit"), "{err}");
+        assert!(mint(1_700_000_000, 42).is_ok());
+    }
+
+    // frob:tests crates/frob-evidence/src/import_v1.rs::read_v1
+    // frob:ticket 01M92Y1F7C9NCQX3J96Y707GWD
+    #[test]
+    fn an_oversized_done_report_is_refused_not_read() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let dir = tmp.path().join("T-0001");
+        std::fs::create_dir_all(&dir).expect("dir");
+        std::fs::write(
+            dir.join("ticket.md"),
+            "---
+---
+",
+        )
+        .expect("ticket");
+        let big = std::fs::File::create(dir.join("done-report.md")).expect("report");
+        big.set_len(gob_fs::MAX_CONFIG_BYTES + 1).expect("sparse");
+        let err = read_v1(tmp.path()).expect_err("over the cap");
+        assert!(matches!(err, ImportError::Io { .. }), "{err}");
     }
 }

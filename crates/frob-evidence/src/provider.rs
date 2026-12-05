@@ -188,15 +188,20 @@ pub struct Parsed {
     pub failed: Vec<String>,
     /// Skip, xfail and xpass outcomes, kept out of `tests` so they never satisfy evidence.
     pub non_passing: NonPassing,
+    /// Names already in `tests`, so a repeat is found without a scan.
+    seen_tests: std::collections::HashSet<String>,
+    /// Names already in `failed`.
+    seen_failed: std::collections::HashSet<String>,
 }
 
 impl Parsed {
+    // frob:ticket 01M92Y1H7SRK1BS7NMEBRC94RD
     /// Record `name` as executed, and as failed when `failed`; duplicates are ignored.
     fn note(&mut self, name: &str, failed: bool) {
-        if !self.tests.iter().any(|n| n == name) {
+        if self.seen_tests.insert(name.to_owned()) {
             self.tests.push(name.to_owned());
         }
-        if failed && !self.failed.iter().any(|n| n == name) {
+        if failed && self.seen_failed.insert(name.to_owned()) {
             tracing::warn!(test = name, "test failed");
             self.failed.push(name.to_owned());
         }
@@ -455,14 +460,24 @@ pub fn matched_no_tests(cap: &Capture) -> bool {
     cap.tests.is_empty() && (cap.exit_code == Some(4) || cap.transcript.contains("no tests to run"))
 }
 
+/// The longest reference (`&#x10FFFF;`) plus slack, in bytes.
+const MAX_ENTITY_LEN: usize = 12;
+
+// frob:ticket 01M92Y1HQ84PWG07W9MZB69V06
 /// Decode the XML character and entity references in an attribute value.
+///
+/// A reference ends within [`MAX_ENTITY_LEN`] bytes of its `&`; a `&` with no `;` that close is literal.
 fn xml_unescape(raw: &str) -> String {
     let mut out = String::with_capacity(raw.len());
     let mut rest = raw;
     while let Some(at) = rest.find('&') {
         out.push_str(&rest[..at]);
         rest = &rest[at..];
-        let Some(end) = rest.find(';') else { break };
+        let Some(end) = rest.bytes().take(MAX_ENTITY_LEN).position(|b| b == b';') else {
+            out.push('&');
+            rest = &rest[1..];
+            continue;
+        };
         let decoded = match &rest[1..end] {
             "lt" => Some('<'),
             "gt" => Some('>'),
@@ -833,7 +848,9 @@ pub fn run_pytest(
 /// Move every test pytest reported `XPASS` (the `-rX` summary) from `seen.tests` to `seen.non_passing.xpassed`.
 ///
 /// junit writes a non-strict xpass as a plain passing testcase, so only the transcript tells it apart.
+// frob:ticket 01M92Y1H7SRK1BS7NMEBRC94RD
 fn demote_xpass(seen: &mut Parsed, stdout: &str, prefix: &str) {
+    let mut moved = std::collections::HashSet::new();
     for id in stdout.lines().filter_map(|l| l.strip_prefix("XPASS ")) {
         let id = id.split(" - ").next().unwrap_or(id).trim();
         let id = if prefix.is_empty() {
@@ -841,12 +858,12 @@ fn demote_xpass(seen: &mut Parsed, stdout: &str, prefix: &str) {
         } else {
             format!("{prefix}/{id}")
         };
-        if let Some(at) = seen.tests.iter().position(|t| *t == id) {
-            seen.tests.remove(at);
+        if seen.seen_tests.contains(&id) && moved.insert(id.clone()) {
             tracing::info!(test = %id, "xpass is not evidence: counted apart");
             seen.non_passing.xpassed.push(id);
         }
     }
+    seen.tests.retain(|t| !moved.contains(t));
 }
 
 /// True when a pytest run collected no test (pytest exits 5), which is no measurement rather than a failure.
@@ -1713,6 +1730,7 @@ fn xml_element_text(body: &str, tag: &str) -> Option<String> {
 }
 
 // frob:ticket 01M44YQWY2SWCH7PS9F9W0WEA9
+// frob:ticket 01M92Y1G59CK31VS904AEHWKWC
 /// Map each `UnitTest` id of the TRX `TestDefinitions` to its `Namespace.Type.Method` name.
 ///
 /// `MSTest` writes `className` assembly-qualified (`Ns.Type, Assembly, Version=...`); nested types use `+`.
@@ -1723,7 +1741,9 @@ fn trx_definitions(xml: &str) -> std::collections::HashMap<String, String> {
         rest = &rest[at + "<UnitTest ".len()..];
         let Some(tag_end) = rest.find('>') else { break };
         let tag = &rest[..tag_end];
-        let close = rest.find("</UnitTest>").unwrap_or(rest.len());
+        let close = rest[tag_end..]
+            .find("</UnitTest>")
+            .map_or(rest.len(), |c| tag_end + c);
         let body = &rest[tag_end..close];
         let Some(id) = xml_attr(&format!(" {tag}"), "id") else {
             continue;
@@ -2289,8 +2309,14 @@ pub struct UnityTestRun<'a> {
 }
 
 // frob:ticket 01M44YR0AAJ0X0BGXX7F17DMKH
+// frob:ticket 01M92Y1GM8SCCDKZA9K1X5GN3J
 /// The nearest ancestor directory of `asmdef` (repo-relative) under `root` that holds `ProjectSettings/`, else `root`.
+///
+/// An absolute or `..` path names nothing inside the repository, so it selects `root`.
 pub fn unity_project_dir(root: &Path, asmdef: &str) -> PathBuf {
+    if gob_path::RelPath::new(asmdef.strip_prefix("./").unwrap_or(asmdef)).is_err() {
+        return root.to_path_buf();
+    }
     let mut dir = Path::new(asmdef).parent();
     while let Some(rel) = dir {
         let candidate = root.join(rel);
@@ -3562,5 +3588,57 @@ mod tests {
         for (tool, line) in ok {
             assert_eq!(denied_flag(tool, line), None, "{tool} {line}");
         }
+    }
+
+    // frob:tests crates/frob-evidence/src/provider.rs::trx_definitions
+    // frob:ticket 01M92Y1G59CK31VS904AEHWKWC
+    #[test]
+    fn a_unittest_close_tag_inside_the_opening_tag_does_not_panic() {
+        let xml = "<UnitTest </UnitTest><UnitTestResult testName=\"T.a\" outcome=\"Passed\" duration=\"0\"/>";
+        assert!(trx_definitions(xml).is_empty());
+        assert_eq!(parse_trx(xml).parsed.tests, ["T.a"]);
+    }
+
+    // frob:tests crates/frob-evidence/src/provider.rs::unity_project_dir
+    // frob:ticket 01M92Y1GM8SCCDKZA9K1X5GN3J
+    #[test]
+    fn an_asmdef_path_outside_the_repository_selects_the_repository_root() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let root = tmp.path().join("repo");
+        std::fs::create_dir_all(root.join("game/ProjectSettings")).expect("project");
+        std::fs::create_dir_all(tmp.path().join("outside/ProjectSettings")).expect("outside");
+        assert_eq!(
+            unity_project_dir(&root, "game/Assets/a.asmdef"),
+            root.join("game")
+        );
+        assert_eq!(unity_project_dir(&root, "../outside/a.asmdef"), root);
+        let absolute = tmp.path().join("outside/a.asmdef");
+        let absolute = Shown::with_home(&absolute, None).to_string();
+        assert_eq!(unity_project_dir(&root, &absolute), root);
+    }
+
+    // frob:tests crates/frob-evidence/src/provider.rs::demote_xpass
+    // frob:ticket 01M92Y1H7SRK1BS7NMEBRC94RD
+    #[test]
+    fn an_xpass_moves_once_and_keeps_the_order_of_the_rest() {
+        let mut seen = Parsed::default();
+        for name in ["a", "b", "c", "b"] {
+            seen.note(name, false);
+        }
+        assert_eq!(seen.tests, ["a", "b", "c"]);
+        demote_xpass(&mut seen, "XPASS b\nXPASS b - why\nXPASS a\nXPASS zz\n", "");
+        assert_eq!(seen.tests, ["c"]);
+        assert_eq!(seen.non_passing.xpassed, ["b", "a"]);
+    }
+
+    // frob:tests crates/frob-evidence/src/provider.rs::xml_unescape
+    // frob:ticket 01M92Y1HQ84PWG07W9MZB69V06
+    #[test]
+    fn an_ampersand_without_a_near_semicolon_stays_literal() {
+        assert_eq!(xml_unescape("a &amp; b &#x41;&#66; &lt;"), "a & b AB <");
+        let far = format!("&{};", "x".repeat(40));
+        assert_eq!(xml_unescape(&far), far);
+        let many = format!("{}&amp;", "&".repeat(2000));
+        assert_eq!(xml_unescape(&many), format!("{}&", "&".repeat(2000)));
     }
 }
