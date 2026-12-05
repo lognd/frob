@@ -448,21 +448,27 @@ pub fn target(src: &str, name: &str, words: &[Node<'_>]) -> Target {
 }
 
 // frob:ticket 01M92MMKRYSXCYA9A84SBEV35N
+/// The script an `eval` runs, joined from its literal words.
+fn eval_target(src: &str, rest: &[Node<'_>]) -> Target {
+    if rest.is_empty() {
+        return Target::None;
+    }
+    let parts: Option<Vec<String>> = rest.iter().map(|w| literal(src, *w)).collect();
+    match parts {
+        Some(p) => Target::Literal {
+            script: p.join(" "),
+            same_shell: true,
+        },
+        None => Target::Dynamic("eval of a script built at run time"),
+    }
+}
+
+// frob:ticket 01M92MMKRYSXCYA9A84SBEV35N
 /// Which script the real command `head rest..` runs from a string.
 fn run_target(src: &str, head: &str, rest: &[Node<'_>]) -> Target {
     let base = head.rsplit('/').next().unwrap_or(head);
     if base == "eval" {
-        if rest.is_empty() {
-            return Target::None;
-        }
-        let parts: Option<Vec<String>> = rest.iter().map(|w| literal(src, *w)).collect();
-        return match parts {
-            Some(p) => Target::Literal {
-                script: p.join(" "),
-                same_shell: true,
-            },
-            None => Target::Dynamic("eval of a script built at run time"),
-        };
+        return eval_target(src, rest);
     }
     if base == "su" {
         return su_script(src, rest);

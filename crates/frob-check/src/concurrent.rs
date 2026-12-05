@@ -451,25 +451,36 @@ mod tests {
         vec!["frob".into(), "check".into()]
     }
 
-    // frob:ticket 01M936ER8SDCFC86NMH8ZB97XY
-    // frob:tests crates/frob-check/src/concurrent.rs::live_holder
-    #[test]
-    fn live_holder_ignores_a_lock_older_than_the_lock_age() {
-        let dir = tempfile::tempdir().unwrap();
-        let lock = acquire(
-            dir.path(),
+    /// Take the lock under `dir` as this process, as a live run would.
+    fn held_lock(dir: &std::path::Path) -> impl Sized {
+        acquire(
+            dir,
             std::process::id(),
             &argv(),
             false,
             Role::Explicit,
             &clock(),
         )
-        .unwrap();
-        let started = 1_000_000;
-        assert!(live_holder_at(dir.path(), started + 60).is_some());
-        let aged = started + super::MAX_LOCK_AGE.as_secs() + 1;
+        .unwrap()
+    }
+
+    // frob:ticket 01M936ER8SDCFC86NMH8ZB97XY
+    // frob:tests crates/frob-check/src/concurrent.rs::live_holder
+    #[test]
+    fn live_holder_reports_a_fresh_lock() {
+        let dir = tempfile::tempdir().unwrap();
+        let _lock = held_lock(dir.path());
+        assert!(live_holder_at(dir.path(), 1_000_000 + 60).is_some());
+    }
+
+    // frob:ticket 01M936ER8SDCFC86NMH8ZB97XY
+    // frob:tests crates/frob-check/src/concurrent.rs::live_holder
+    #[test]
+    fn live_holder_ignores_a_lock_older_than_the_lock_age() {
+        let dir = tempfile::tempdir().unwrap();
+        let _lock = held_lock(dir.path());
+        let aged = 1_000_000 + super::MAX_LOCK_AGE.as_secs() + 1;
         assert!(live_holder_at(dir.path(), aged).is_none());
-        drop(lock);
     }
 
     // frob:tests crates/frob-check/src/concurrent.rs::acquire
