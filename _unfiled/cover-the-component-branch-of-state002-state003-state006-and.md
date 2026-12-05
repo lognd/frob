@@ -4,7 +4,8 @@ title = "Cover the component branch of STATE002 STATE003 STATE006 and the blank 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-05T11:07:10Z"
-updated = "2026-12-05T11:07:10Z"
+updated = "2026-12-05T11:07:15Z"
 +++
