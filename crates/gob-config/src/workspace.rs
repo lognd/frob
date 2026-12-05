@@ -27,6 +27,7 @@ fn parse_manifest(root: &Path, manifest: &str) -> Result<toml::Table, ConfigErro
 /// [`ConfigError`] when the manifest is not valid TOML, `members` is malformed,
 /// an entry escapes the root, or a wildcard directory cannot be read.
 // frob:ticket 01M91ZM044E5691H8X0D47QV19
+// frob:ticket 01M92QZBSBJJ7KM2W2WJ8C1AXW
 pub fn workspace_members(root: &Path, manifest: &str) -> Result<Vec<PathBuf>, ConfigError> {
     let table = parse_manifest(root, manifest)?;
     let invalid = |message: String| ConfigError::Invalid {
@@ -50,8 +51,18 @@ pub fn workspace_members(root: &Path, manifest: &str) -> Result<Vec<PathBuf>, Co
             .ok_or_else(|| invalid("`members` entries must be strings".to_owned()))?;
         out.extend(expand_member(root, text)?);
     }
+    out = distinct_members(root, out);
     tracing::debug!(count = out.len(), "workspace members expanded");
     Ok(out)
+}
+
+/// `dirs` without the root itself and without repeats (a directory listed twice, with a `./` prefix, or also matched by a wildcard), first occurrence kept.
+// frob:ticket 01M92QZBSBJJ7KM2W2WJ8C1AXW
+fn distinct_members(root: &Path, dirs: Vec<PathBuf>) -> Vec<PathBuf> {
+    let mut seen = std::collections::BTreeSet::new();
+    dirs.into_iter()
+        .filter(|d| d != root && seen.insert(d.clone()))
+        .collect()
 }
 
 /// The directories one `members` entry names: the directory itself, or its children for `/*`.
@@ -78,6 +89,7 @@ fn expand_member(root: &Path, text: &str) -> Result<Vec<PathBuf>, ConfigError> {
     }
 }
 
+// frob:ticket 01M92QZBSBJJ7KM2W2WJ8C1AXW
 /// The directory a `members` entry names under `root`, and whether it ends in `/*`; the message names a root escape.
 fn member_dir(root: &Path, text: &str) -> Result<(PathBuf, bool), String> {
     let (base, wildcard) = match text.strip_suffix("/*") {
@@ -94,7 +106,8 @@ fn member_dir(root: &Path, text: &str) -> Result<(PathBuf, bool), String> {
             "member `{text}` must be a relative path inside the root"
         ));
     }
-    Ok((root.join(rel), wildcard))
+    let plain: PathBuf = rel.components().collect();
+    Ok((root.join(plain), wildcard))
 }
 
 /// Directories whose nested `file_name` config loads as its own root: listed members that contain it.
@@ -268,6 +281,15 @@ mod tests {
     fn a_wildcard_lists_real_subdirectories_only() {
         let dir = tree("\"vendor/*\"");
         std::fs::write(dir.path().join("vendor/file.txt"), "").unwrap();
+        let got = nested_config_dirs(dir.path(), "grimble.toml").unwrap();
+        assert_eq!(got, vec![dir.path().join("vendor/dep")]);
+    }
+
+    // frob:tests crates/gob-config/src/workspace.rs::distinct_members
+    #[test]
+    fn a_repeated_or_root_member_loads_once() {
+        let list = r#""vendor/dep", "./vendor/dep", "vendor/*", ".", """#;
+        let dir = tree(list);
         let got = nested_config_dirs(dir.path(), "grimble.toml").unwrap();
         assert_eq!(got, vec![dir.path().join("vendor/dep")]);
     }
