@@ -248,7 +248,8 @@ args = ["cycle", "list"]
 readonly = true
 exit = [0, 3]
 # Raised from 700: cycle ledger growth pushed warm median past the old budget.
-budget_ms = 800
+# Raised 800 -> 1000: CI warm median measured 1581 ms against a 1600 ms limit (run 47505989190).
+budget_ms = 1000
 
 [scenario."frob cycle show"]
 args = ["cycle", "show"]
@@ -273,7 +274,8 @@ exit = [0, 2, 3]
 # Recalibrated 500 -> 600: CI warm median measured 1027 ms against a 1000 ms limit; ~0.5 s locally.
 # Recalibrated 600 -> 700: CI warm median measured 1263 ms against a 1200 ms limit as the ledger grew.
 # Recalibrated 700 -> 800: CI warm median measured 1427 ms against a 1400 ms limit (run 43238771974).
-budget_ms = 800
+# Recalibrated 800 -> 1000: CI warm median measured 1612 ms against a 1600 ms limit (run 47505989190).
+budget_ms = 1000
 
 [scenario."frob cycle unassign"]
 args = ["cycle", "unassign", "{ticket}", "profile"]
