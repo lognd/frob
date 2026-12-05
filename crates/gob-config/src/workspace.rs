@@ -48,21 +48,34 @@ pub fn workspace_members(root: &Path, manifest: &str) -> Result<Vec<PathBuf>, Co
         let text = entry
             .as_str()
             .ok_or_else(|| invalid("`members` entries must be strings".to_owned()))?;
-        let (dir, wildcard) = member_dir(root, text).map_err(invalid)?;
-        if let Some(link) = first_symlink(root, &dir)? {
-            tracing::warn!(member = text, link = ?link, "workspace member goes through a symlink; rejected");
-            return Err(invalid(format!(
-                "member `{text}` goes through a symlink, which could load a config from outside the root"
-            )));
-        }
-        if wildcard {
-            out.extend(child_dirs(&dir)?);
-        } else {
-            out.push(dir);
-        }
+        out.extend(expand_member(root, text)?);
     }
     tracing::debug!(count = out.len(), "workspace members expanded");
     Ok(out)
+}
+
+/// The directories one `members` entry names: the directory itself, or its children for `/*`.
+// frob:ticket 01M91ZM044E5691H8X0D47QV19
+fn expand_member(root: &Path, text: &str) -> Result<Vec<PathBuf>, ConfigError> {
+    let invalid = |message: String| ConfigError::Invalid {
+        table: "workspace".to_owned(),
+        message,
+    };
+    let (dir, wildcard) = member_dir(root, text).map_err(invalid)?;
+    if let Some(link) = first_symlink(root, &dir)? {
+        tracing::warn!(member = text, link = ?link, "workspace member goes through a symlink; rejected");
+        return Err(ConfigError::Invalid {
+            table: "workspace".to_owned(),
+            message: format!(
+                "member `{text}` goes through a symlink, which could load a config from outside the root"
+            ),
+        });
+    }
+    if wildcard {
+        child_dirs(&dir)
+    } else {
+        Ok(vec![dir])
+    }
 }
 
 /// The directory a `members` entry names under `root`, and whether it ends in `/*`; the message names a root escape.
