@@ -4,7 +4,8 @@ title = "land lock takeover replaces the lock file after the grace even when a d
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-05T13:32:38Z"
-updated = "2026-12-05T13:32:38Z"
+updated = "2026-12-05T13:32:50Z"
 +++
