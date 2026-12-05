@@ -28,6 +28,7 @@ pn = "pn"          # PN-prefixed rule ids and pn_* test names
 ba = "ba"          # short identifier in prop tests and design tables
 fo = "fo"          # short identifier in the grimble fold code
 caf = "caf"        # short identifier and cafe-style fixture word in tests
+ine = "ine"        # xargs short-flag letters "IneEdLsaP" in the grimble shell scan
 ket = "ket"        # fragment of an identifier/hash literal in tests and docs
 wya = "wya"        # fragment of a hash literal in release code
 wheres = "wheres"  # plural of a GRL `where` clause in the lowering code (gob-plan), not 'whereas'
