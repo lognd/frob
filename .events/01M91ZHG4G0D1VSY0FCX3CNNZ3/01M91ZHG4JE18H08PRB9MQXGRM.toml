@@ -1,0 +1,8 @@
+kind = "create"
+title = "Failure text escapes untrusted terminal control bytes"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T02:11:45Z"
+actor = "lognd"
+rev = 1
