@@ -1,0 +1,6 @@
+kind = "criterion"
+op = "add"
+text = "The release wheel smoke passes on every target and the tagged build reports the bare version."
+at = "2026-12-05T23:55:48Z"
+actor = "lognd"
+rev = 1

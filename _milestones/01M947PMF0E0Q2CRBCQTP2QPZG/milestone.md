@@ -6,4 +6,8 @@ state = "released"
 epics = ["01M94A56VZN8PNS47AZ4BJD9Y0"]
 created = "2026-12-05T23:12:50Z"
 updated = "2026-12-05T23:55:48Z"
+
+[[criteria]]
+text = "The release wheel smoke passes on every target and the tagged build reports the bare version."
+bound = false
 +++
