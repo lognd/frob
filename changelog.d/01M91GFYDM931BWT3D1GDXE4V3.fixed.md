@@ -1,1 +1,0 @@
-The crunk gallery triage token is no longer embedded in the page served at GET /: it is printed to the launching terminal as a URL fragment, sent only in the X-Triage-Token header (a query-string token is refused) and compared in constant time.

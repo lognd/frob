@@ -1,1 +1,0 @@
-A land now deletes the merged ticket branch only after its worktree is really gone and no remaining worktree has it checked out, a git exclude file that cannot be read is left untouched instead of being replaced by one line, and a remote parked ref numbered at the largest u32 no longer overflows the next parked name.

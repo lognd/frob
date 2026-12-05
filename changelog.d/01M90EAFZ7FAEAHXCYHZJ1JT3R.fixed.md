@@ -1,1 +1,0 @@
-A grammar pattern with many multi-metavariables stops with a too-ambiguous error instead of backtracking exponentially, rule regexes compile once per thread, and the tree view is built without recursion.

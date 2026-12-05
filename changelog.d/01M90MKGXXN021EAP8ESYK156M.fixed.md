@@ -1,1 +1,0 @@
-A park commit's trailer fields are flattened to one line and a duplicated or control-character field is rejected, the activity walk ends git options before the tip, and the clone id is created exclusively so concurrent first calls agree.

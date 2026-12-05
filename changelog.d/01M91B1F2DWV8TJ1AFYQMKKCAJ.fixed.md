@@ -1,1 +1,0 @@
-crunk reports a scene file the HTML reader cannot parse at all (over its 2 MiB parse limit, past its time budget or nested absurdly deep) as unparsable with the reader's reason, instead of as a scene with no elements.

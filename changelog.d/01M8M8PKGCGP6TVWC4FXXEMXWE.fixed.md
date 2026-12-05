@@ -1,1 +1,0 @@
-frob check reports the line and column of the git-normalized text its offsets were computed on, so a CRLF checkout under core.autocrlf no longer shifts findings by one line per ten and one column per line.

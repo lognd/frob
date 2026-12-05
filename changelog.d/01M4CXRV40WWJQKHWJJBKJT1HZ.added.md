@@ -1,1 +1,0 @@
-crunk-gallery's parity, VIS and axe checks are now exercised end to end by a render-corpus test over both engines, with any tier that did not run reported as not run; `crunk render --engine browser` is the only CLI surface for browser rendering.

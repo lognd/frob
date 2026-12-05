@@ -1,1 +1,0 @@
-An accept now has one shape, `accept RULE [atom=..] owner=ID until=DATE because="..."`: owner, a non-blank reason and an expiry within 90 days (`[grimble] accept_max_days`) are required, an accept that silences nothing is CAP009, an expired one is CAP007, and guard rules (CAP005, CAP006, CAP007, MDL008, MDL013, MDL016, SYS003) cannot be accepted.

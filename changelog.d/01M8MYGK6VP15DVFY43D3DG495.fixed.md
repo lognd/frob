@@ -1,1 +1,0 @@
-A capability `accept` written inside a `policy` is MDL013 instead of silently applying to nothing, a reserved word used as a name is reported once rather than at every reference, and the log noise for expired accepts and grants (already CAP007 findings) is demoted to debug.

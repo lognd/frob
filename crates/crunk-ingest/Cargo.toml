@@ -14,19 +14,19 @@ categories = ["web-programming", "parser-implementations"]
 workspace = true
 
 [dependencies]
-crunk-scene = { version = "0.532.0", path = "../crunk-scene" }
-crunk-spec = { version = "0.532.0", path = "../crunk-spec" }
-crunk-tailwind = { version = "0.532.0", path = "../crunk-tailwind" }
-crunk-values = { version = "0.532.0", path = "../crunk-values" }
-gob-cache = { version = "0.532.0", path = "../gob-cache" }
-gob-path = { version = "0.532.0", path = "../gob-path" }
-gob-exec = { version = "0.532.0", path = "../gob-exec" }
-gob-fs = { version = "0.532.0", path = "../gob-fs" }
-gob-directives = { version = "0.532.0", path = "../gob-directives" }
-gob-ir = { version = "0.532.0", path = "../gob-ir" }
-gob-languages = { version = "0.532.0", path = "../gob-languages" }
-gob-symbols = { version = "0.532.0", path = "../gob-symbols" }
-gob-walk = { version = "0.532.0", path = "../gob-walk" }
+crunk-scene = { version = "0.533.0", path = "../crunk-scene" }
+crunk-spec = { version = "0.533.0", path = "../crunk-spec" }
+crunk-tailwind = { version = "0.533.0", path = "../crunk-tailwind" }
+crunk-values = { version = "0.533.0", path = "../crunk-values" }
+gob-cache = { version = "0.533.0", path = "../gob-cache" }
+gob-path = { version = "0.533.0", path = "../gob-path" }
+gob-exec = { version = "0.533.0", path = "../gob-exec" }
+gob-fs = { version = "0.533.0", path = "../gob-fs" }
+gob-directives = { version = "0.533.0", path = "../gob-directives" }
+gob-ir = { version = "0.533.0", path = "../gob-ir" }
+gob-languages = { version = "0.533.0", path = "../gob-languages" }
+gob-symbols = { version = "0.533.0", path = "../gob-symbols" }
+gob-walk = { version = "0.533.0", path = "../gob-walk" }
 rayon = "1"
 indexmap = { version = "2", features = ["serde"] }
 serde = { version = "1", features = ["derive"] }
@@ -37,5 +37,5 @@ tracing = "0.1"
 taffy = { version = "0.15", default-features = false, features = ["std", "taffy_tree", "flexbox", "block_layout", "content_size"] }
 
 [dev-dependencies]
-gob-git = { version = "0.532.0", path = "../gob-git" }
+gob-git = { version = "0.533.0", path = "../gob-git" }
 tempfile = "3"

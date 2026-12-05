@@ -1,1 +1,0 @@
-CI016 follows `frob.exe`, `sudo`/`timeout`/`xargs` wrappers, `bash -c` and `cargo run`, ignores `<<` inside quotes and arithmetic, and an unreadable or unparsable workflow, Dockerfile, DUP001 file or LARGE001 file is Unresolved instead of skipped; CI006 reads bracket spellings of the head context; local pack names cannot climb out of `packs/`.

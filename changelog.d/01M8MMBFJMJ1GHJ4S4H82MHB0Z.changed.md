@@ -1,1 +1,0 @@
-Scene documents now solve border-box by default (the browser engine applies the same reset to scenes), so width:100% with padding no longer raises LAYOUT001; write box-sizing:content-box on an element to opt out.

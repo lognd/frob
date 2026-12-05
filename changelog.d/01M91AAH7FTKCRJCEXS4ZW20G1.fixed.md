@@ -1,1 +1,0 @@
-A ledger scrub now commits only on the tip it planned from and rescans when another writer moved it, a refresh re-reads the shared state after taking its lock, remote refs and error text are capped in the state file, and migrate and scrub refuse a ledger over the file or byte cap.

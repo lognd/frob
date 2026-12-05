@@ -9,11 +9,11 @@ rust-version.workspace = true
 authors.workspace = true
 
 [dependencies]
-gob-config = { version = "0.532.0", path = "../gob-config" }
-gob-git = { version = "0.532.0", path = "../gob-git" }
-gob-languages = { version = "0.532.0", path = "../gob-languages" }
-gob-symbols = { version = "0.532.0", path = "../gob-symbols" }
-gob-text = { version = "0.532.0", path = "../gob-text" }
+gob-config = { version = "0.533.0", path = "../gob-config" }
+gob-git = { version = "0.533.0", path = "../gob-git" }
+gob-languages = { version = "0.533.0", path = "../gob-languages" }
+gob-symbols = { version = "0.533.0", path = "../gob-symbols" }
+gob-text = { version = "0.533.0", path = "../gob-text" }
 thiserror = "2"
 tracing = "0.1"
 

@@ -1,1 +1,0 @@
-A `defer` or `hotfix` of CAP001 or CAP002 now needs `owner=` and an `until=` inside `[grimble] accept_max_days`, like an `accept`; a repeated key in an exception clause is MDL013, and a `kind test` node that owns a path naming no test is MDL008.

@@ -1,1 +1,0 @@
-frob gc sweeps only `.removing` directories carrying the `.frob-removing` marker; the tailwind cache bounds source reads and length-prefixes its key, a corrupted helper is rewritten, CSS nesting is depth-capped, process packs are hashed streaming, relative PATH entries and drive-relative tool names are refused, and cache pruning reaches undated rows.

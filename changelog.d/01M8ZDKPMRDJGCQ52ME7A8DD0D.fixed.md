@@ -1,1 +1,0 @@
-The CI rules and the install hook now see a download piped inside sh -c quotes, a negated tag gate, bracketed secrets, git -C and gh -R head fetches, env and sh -c wrapped installs, and reject over-nested or trailing-word licence expressions and impossible dates.

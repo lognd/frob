@@ -1,1 +1,0 @@
-A literal argument outside an argument-narrowed grant (`may env.read("HOME")` against `getenv("API_TOKEN")`) is a CAP001 Error even when the atom row is warn-level; AUTH, COOKIE, SESSION, PASS, PWD and BEARER names count as secret-class environment variables.

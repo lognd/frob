@@ -1,1 +1,0 @@
-Config files are read through a size cap and a regular-file check, `doc remap` writes atomically and refuses links, the evidence store must resolve inside the repository, and crunk runs on a large stack.

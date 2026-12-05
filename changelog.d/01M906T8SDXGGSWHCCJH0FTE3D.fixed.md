@@ -1,1 +1,0 @@
-LOG001 no longer misses output when a Rust local shares a macro or path-head name, a Python method shares a builtin name, a stored Rust std handle is locked for writing or a C++ using-declaration lists several names, and the C# base-class closure is linear.

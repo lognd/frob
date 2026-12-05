@@ -1,1 +1,0 @@
-A malformed review file now blocks `crunk status ID ready`; snapshot comparison ignores CRLF and never overwrites an unreadable baseline; `--out`, `--baselines`, `--scenes`, `--manifest` and `--router` stay inside the project root; the remaining spec readers are capped and refuse symlinks; `rename` fails on an unreadable file; `new` rejects Windows device names.

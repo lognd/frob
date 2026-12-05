@@ -1,1 +1,0 @@
-Concurrent ticket updates no longer lose edits: a write that finds the ledger moved re-plans over the new tip, so parallel --add-label or --add-scope calls all land; ticket doctor now reports duplicate ids and unreadable ticket files, ignores the generated indexes pages, and no longer prints a misleading zero finding count.

@@ -11,39 +11,39 @@ authors.workspace = true
 [dependencies]
 clap = { version = "4", features = ["derive"] }
 blake3 = "1"
-frob-ack = { version = "0.532.0", path = "../frob-ack" }
-frob-evidence = { version = "0.532.0", path = "../frob-evidence" }
-frob-lease = { version = "0.532.0", path = "../frob-lease" }
-frob-mirror = { version = "0.532.0", path = "../frob-mirror" }
-frob-ledger = { version = "0.532.0", path = "../frob-ledger" }
-frob-obligations = { version = "0.532.0", path = "../frob-obligations" }
-frob-present = { version = "0.532.0", path = "../frob-present" }
-frob-pm = { version = "0.532.0", path = "../frob-pm" }
-frob-release = { version = "0.532.0", path = "../frob-release" }
-frob-worktree = { version = "0.532.0", path = "../frob-worktree" }
-frob-tests = { version = "0.532.0", path = "../frob-tests" }
-gob-check = { version = "0.532.0", path = "../gob-check" }
-gob-path = { version = "0.532.0", path = "../gob-path" }
-gob-cache = { version = "0.532.0", path = "../gob-cache" }
-gob-cli = { version = "0.532.0", path = "../gob-cli" }
-gob-diagnostics = { version = "0.532.0", path = "../gob-diagnostics" }
-gob-fs = { version = "0.532.0", path = "../gob-fs" }
+frob-ack = { version = "0.533.0", path = "../frob-ack" }
+frob-evidence = { version = "0.533.0", path = "../frob-evidence" }
+frob-lease = { version = "0.533.0", path = "../frob-lease" }
+frob-mirror = { version = "0.533.0", path = "../frob-mirror" }
+frob-ledger = { version = "0.533.0", path = "../frob-ledger" }
+frob-obligations = { version = "0.533.0", path = "../frob-obligations" }
+frob-present = { version = "0.533.0", path = "../frob-present" }
+frob-pm = { version = "0.533.0", path = "../frob-pm" }
+frob-release = { version = "0.533.0", path = "../frob-release" }
+frob-worktree = { version = "0.533.0", path = "../frob-worktree" }
+frob-tests = { version = "0.533.0", path = "../frob-tests" }
+gob-check = { version = "0.533.0", path = "../gob-check" }
+gob-path = { version = "0.533.0", path = "../gob-path" }
+gob-cache = { version = "0.533.0", path = "../gob-cache" }
+gob-cli = { version = "0.533.0", path = "../gob-cli" }
+gob-diagnostics = { version = "0.533.0", path = "../gob-diagnostics" }
+gob-fs = { version = "0.533.0", path = "../gob-fs" }
 globset = "0.4"
-gob-directives = { version = "0.532.0", path = "../gob-directives" }
-gob-config = { version = "0.532.0", path = "../gob-config" }
-gob-exec = { version = "0.532.0", path = "../gob-exec" }
-gob-plan = { version = "0.532.0", path = "../gob-plan" }
-grimble-check = { version = "0.532.0", path = "../grimble-check" }
-gob-git = { version = "0.532.0", path = "../gob-git" }
-gob-languages = { version = "0.532.0", path = "../gob-languages" }
-gob-packs = { version = "0.532.0", path = "../gob-packs" }
-gob-lock = { version = "0.532.0", path = "../gob-lock" }
-gob-rules = { version = "0.532.0", path = "../gob-rules" }
-gob-time = { version = "0.532.0", path = "../gob-time" }
-gob-trust = { version = "0.532.0", path = "../gob-trust" }
-gob-symbols = { version = "0.532.0", path = "../gob-symbols" }
-gob-text = { version = "0.532.0", path = "../gob-text" }
-gob-walk = { version = "0.532.0", path = "../gob-walk" }
+gob-directives = { version = "0.533.0", path = "../gob-directives" }
+gob-config = { version = "0.533.0", path = "../gob-config" }
+gob-exec = { version = "0.533.0", path = "../gob-exec" }
+gob-plan = { version = "0.533.0", path = "../gob-plan" }
+grimble-check = { version = "0.533.0", path = "../grimble-check" }
+gob-git = { version = "0.533.0", path = "../gob-git" }
+gob-languages = { version = "0.533.0", path = "../gob-languages" }
+gob-packs = { version = "0.533.0", path = "../gob-packs" }
+gob-lock = { version = "0.533.0", path = "../gob-lock" }
+gob-rules = { version = "0.533.0", path = "../gob-rules" }
+gob-time = { version = "0.533.0", path = "../gob-time" }
+gob-trust = { version = "0.533.0", path = "../gob-trust" }
+gob-symbols = { version = "0.533.0", path = "../gob-symbols" }
+gob-text = { version = "0.533.0", path = "../gob-text" }
+gob-walk = { version = "0.533.0", path = "../gob-walk" }
 rayon = "1"
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
@@ -53,7 +53,7 @@ tracing = "0.1"
 thiserror = "2"
 
 [dev-dependencies]
-gob-caps = { version = "0.532.0", path = "../gob-caps" }
+gob-caps = { version = "0.533.0", path = "../gob-caps" }
 gob-mdtest = { path = "../gob-mdtest" }
 criterion = { version = "0.5", default-features = false }
 gob-testsupport = { path = "../gob-testsupport" }

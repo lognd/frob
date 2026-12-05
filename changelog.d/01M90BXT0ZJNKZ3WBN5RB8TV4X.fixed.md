@@ -1,1 +1,0 @@
-A gob-pattern rule file that mixes a pattern with another matcher or combinator, nests a pattern inside a combinator, or constrains a metavariable the pattern never binds is now rejected at load instead of silently ignoring the extra keys, and the next rule id no longer overflows at the largest id.

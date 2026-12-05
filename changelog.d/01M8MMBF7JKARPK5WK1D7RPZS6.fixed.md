@@ -1,1 +1,0 @@
-Tokens authored in design/tokens/*.toml now resolve in scene documents (crunk render, the LAYOUT and RESP rules) and in stylesheet var() checks, TOKEN004 counts var() reads in scenes as uses, and the undefined-token message names where to define one.

@@ -1,1 +1,0 @@
-DUP001 renamed-rung hashing is linear in window size, the token budget is enforced while lexing instead of after, DEAD001 builds its fanout tables once per run, and the CI-finding dedupe no longer rescans every native verdict.

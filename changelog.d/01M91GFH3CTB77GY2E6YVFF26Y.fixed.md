@@ -1,1 +1,0 @@
-A repository file read refuses a path that climbs out of its root with .., copying a tree no longer descends through a linked directory, and the .git pointer file and its commondir are read with a size cap.

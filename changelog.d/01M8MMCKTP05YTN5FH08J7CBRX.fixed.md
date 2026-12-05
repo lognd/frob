@@ -1,1 +1,0 @@
-The `E-GALLERY-NOT-BUILT` error of `crunk render --engine browser` now says the prebuilt archives and wheel omit the gallery feature, gives the build command and the Playwright install command, and names the solve-only fallback.

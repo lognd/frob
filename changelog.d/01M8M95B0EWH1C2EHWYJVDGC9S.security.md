@@ -1,1 +1,0 @@
-A [[check.tool]] stage from frob.toml runs under --trust-from only when an identical stage is declared in frob.toml at the ref (no digest or lock entry needed), and locally only after `frob trust --tools` grants its program; any other stage is a required Unresolved untrusted finding that fails the check without executing.

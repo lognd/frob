@@ -1,1 +1,0 @@
-Audit round 37: literal_copy, scene focus labels, SCENE006, CRAFT004, GX file checks and SLOP020 no longer rescan elements per hit, the scene file's interactive lookup is built once, the tailwind helper-file check reads at most one byte past the helper, and zero-width borders, border-collapse and border-spacing no longer make a card edge.

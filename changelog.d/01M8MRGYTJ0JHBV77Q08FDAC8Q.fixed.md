@@ -1,1 +1,0 @@
-crunk LAYOUT001 and LAYOUT002 no longer fire on absolutely or fixed positioned overlays, and a child inside a container with non-visible overflow is judged against the clip; the overlap sweep is sorted instead of quadratic, and token aliases resolve with a memo and a 32-level depth error.

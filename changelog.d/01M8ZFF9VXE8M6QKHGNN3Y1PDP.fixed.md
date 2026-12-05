@@ -1,1 +1,0 @@
-Grimble checks no longer go quadratic or recurse without bound on adversarial models: the LOG001 universal witness resolves handle flow once per file, PLAN008 page reachability is a linear worklist, and include chains and retry-else chains are depth-bounded with a finding instead of a stack overflow.

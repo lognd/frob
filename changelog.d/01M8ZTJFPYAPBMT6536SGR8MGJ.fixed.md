@@ -1,1 +1,0 @@
-A ledger read that raced a concurrent git pack-refs no longer sees the ticket ref vanish for an instant and report a false ticket-not-found: a missed ref tip is re-read a bounded number of times before it is believed absent.

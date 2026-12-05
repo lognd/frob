@@ -1,1 +1,0 @@
-grmb fmt now prints a comment before a braced ambient once instead of twice and keeps comments written before match arms, so formatting no longer grows or drops comments; arm directives also bind under a scenario in a system named chain.

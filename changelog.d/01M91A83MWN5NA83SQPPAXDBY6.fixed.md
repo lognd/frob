@@ -1,1 +1,0 @@
-crunk reads the DTCG token file, the token export drift and parity files, a project's tailwind package.json and the init package.json through the capped regular-file reader, so an oversized file, a FIFO or a directory is an error rather than a hang or an unbounded read.

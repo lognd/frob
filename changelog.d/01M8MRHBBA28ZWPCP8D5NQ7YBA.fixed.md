@@ -1,1 +1,0 @@
-The crunk scene dialect accepts inline text tags and paint-only or interaction properties, an unterminated start tag is reported with its byte offset and line, and a scene that does not solve logs its cause once with a short message per rule.

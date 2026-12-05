@@ -12,6 +12,6 @@ authors.workspace = true
 workspace = true
 
 [dependencies]
-gob-rules = { version = "0.532.0", path = "../gob-rules" }
-gob-text = { version = "0.532.0", path = "../gob-text" }
+gob-rules = { version = "0.533.0", path = "../gob-rules" }
+gob-text = { version = "0.533.0", path = "../gob-text" }
 tracing = "0.1"

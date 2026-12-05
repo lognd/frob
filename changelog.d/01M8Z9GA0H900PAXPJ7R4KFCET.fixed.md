@@ -1,1 +1,0 @@
-The env-read classifier reads a name built by concatenation or a template splice (getenv("AWS_" + x)) as a whole-environment read instead of a plain variable, and grimble shrink skips an unowned directory whose name holds a quote, backslash, control character or glob character instead of writing it into an owns clause.

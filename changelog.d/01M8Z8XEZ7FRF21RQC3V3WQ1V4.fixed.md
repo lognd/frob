@@ -1,1 +1,0 @@
-The grimble effects lint no longer goes quadratic on long call chains, a non-finite colour ranks last when looking for the nearest palette entry, near-duplicate tokens pair with the earliest match only, and the crunk rules build their palette, scene and font-face lookups once.

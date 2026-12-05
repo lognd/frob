@@ -1,1 +1,0 @@
-MCP serve no longer exposes `agent hook` (it re-locked the held stdin) and offers `check` only with a safe flag allow-list and `--skip-tools` forced; `grimble serve` is token-gated in every spelling, including with `--cwd` ahead of it, and honours `--cwd`.

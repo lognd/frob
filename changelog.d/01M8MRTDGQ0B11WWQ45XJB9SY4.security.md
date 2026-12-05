@@ -1,1 +1,0 @@
-`[rules.<id>] severity = "off"` is refused for every guard rule (MDL008, MDL013, MDL016, SYS003 and the CAP guards); any other rule switched off and an `accept_max_days` above 90 are listed in `weakened_by_config`, and a failed gate prints its warnings in text mode.

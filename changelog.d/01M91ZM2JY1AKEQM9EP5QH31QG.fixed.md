@@ -1,1 +1,0 @@
-The post-merge hunk-presence check now fails with an error when git cannot show a commit or a file instead of treating the file as empty, reads diffs with fixed prefixes, and shows each revision and path once.

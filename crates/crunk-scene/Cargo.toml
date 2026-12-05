@@ -11,9 +11,9 @@ keywords = ["html", "css", "design-system", "lint"]
 categories = ["web-programming", "parser-implementations"]
 
 [dependencies]
-gob-ir = { version = "0.532.0", path = "../gob-ir" }
-gob-symbols = { version = "0.532.0", path = "../gob-symbols" }
-gob-walk = { version = "0.532.0", path = "../gob-walk" }
+gob-ir = { version = "0.533.0", path = "../gob-ir" }
+gob-symbols = { version = "0.533.0", path = "../gob-symbols" }
+gob-walk = { version = "0.533.0", path = "../gob-walk" }
 thiserror = "2"
 tracing = "0.1"
 

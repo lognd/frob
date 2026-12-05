@@ -1,1 +1,0 @@
-A relative path now refuses .git in any case and by its GIT~1 short name, console and superscript device names are reserved, and an out-of-range timestamp clamps and a huge day shift errors instead of wrapping or panicking.

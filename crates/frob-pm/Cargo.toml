@@ -9,14 +9,14 @@ rust-version.workspace = true
 authors.workspace = true
 
 [dependencies]
-frob-ledger = { version = "0.532.0", path = "../frob-ledger" }
-gob-config = { version = "0.532.0", path = "../gob-config" }
-gob-fs = { version = "0.532.0", path = "../gob-fs" }
-gob-git = { version = "0.532.0", path = "../gob-git" }
-gob-path = { version = "0.532.0", path = "../gob-path" }
-gob-rules = { version = "0.532.0", path = "../gob-rules" }
-gob-time = { version = "0.532.0", path = "../gob-time" }
-gob-text = { version = "0.532.0", path = "../gob-text" }
+frob-ledger = { version = "0.533.0", path = "../frob-ledger" }
+gob-config = { version = "0.533.0", path = "../gob-config" }
+gob-fs = { version = "0.533.0", path = "../gob-fs" }
+gob-git = { version = "0.533.0", path = "../gob-git" }
+gob-path = { version = "0.533.0", path = "../gob-path" }
+gob-rules = { version = "0.533.0", path = "../gob-rules" }
+gob-time = { version = "0.533.0", path = "../gob-time" }
+gob-text = { version = "0.533.0", path = "../gob-text" }
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
 strsim = "0.11"
