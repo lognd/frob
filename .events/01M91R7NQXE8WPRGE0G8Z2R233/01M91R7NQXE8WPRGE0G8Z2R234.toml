@@ -1,0 +1,8 @@
+kind = "create"
+title = "evidence allowed_tools doc omits the git denials and read-only subcommand rule the code enforces"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T00:04:03Z"
+actor = "lognd"
+rev = 1
