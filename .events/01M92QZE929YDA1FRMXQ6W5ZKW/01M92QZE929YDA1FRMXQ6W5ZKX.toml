@@ -1,0 +1,8 @@
+kind = "create"
+title = "crunk-layout: style_scene rescans every element and declaration for each style element"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T09:18:47Z"
+actor = "lognd"
+rev = 1
