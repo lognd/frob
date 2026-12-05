@@ -402,3 +402,106 @@ fn a_component_that_lists_a_different_kind_is_not_judged_by_a_state_rule() {
     assert!(messages::<State003>(&text).is_empty());
     assert!(messages::<State006>(&text).is_empty());
 }
+
+const SIZE_AXIS: &str =
+    "name = \"b\"\n[[props]]\nname = \"size\"\nkind = \"enum\"\nvalues = [\"sm\"]\naxis = true\n";
+
+// frob:ticket 01M936FAACR2038BYVMM6S6S0P
+// frob:tests crates/crunk-rules/src/rules/comp002.rs::cover_cells
+#[test]
+fn a_variant_naming_an_unknown_axis_is_reported_by_name() {
+    let text = format!("{SIZE_AXIS}[[variants]]\naxes = {{ size = \"sm\", tone = \"a\" }}\n");
+    let m = messages::<Comp002>(&text);
+    assert!(
+        m.iter()
+            .any(|x| x == "component 'b' variant 1 names unknown axis 'tone'"),
+        "{m:?}"
+    );
+}
+
+// frob:ticket 01M936FAACR2038BYVMM6S6S0P
+// frob:tests crates/crunk-rules/src/rules/comp002.rs::cover_cells
+#[test]
+fn a_variant_omitting_an_axis_is_reported_by_name() {
+    let text = format!("{SIZE_AXIS}[[variants]]\naxes = {{ }}\n");
+    let m = messages::<Comp002>(&text);
+    assert!(
+        m.iter()
+            .any(|x| x == "component 'b' variant 1 sets no value for axis 'size'"),
+        "{m:?}"
+    );
+}
+
+const LOCKED: &str = "name = \"b\"\nstatus = \"ready\"\n";
+
+fn mapping(framework: &str, path: &str, export: &str) -> String {
+    format!(
+        "{LOCKED}[[code]]\nframework = \"{framework}\"\npath = \"{path}\"\nexport = \"{export}\"\n"
+    )
+}
+
+fn mapped_project(text: &str) -> support::Project {
+    support::project_files(FILE, text, &[("src/B.tsx", "export const B = 1;\n")], None)
+}
+
+fn mapped_messages(text: &str) -> Vec<String> {
+    support::run::<Comp007>(&mapped_project(text))
+        .into_iter()
+        .map(|f| f.message)
+        .collect()
+}
+
+// frob:ticket 01M936FAP140B3ERWJA4BJMBEC
+// frob:tests crates/crunk-rules/src/rules/comp007.rs::Comp007
+#[test]
+fn a_locked_component_without_code_says_so_by_name() {
+    assert_eq!(
+        messages::<Comp007>(LOCKED),
+        ["component 'b' is locked but has no [[code]] mapping"]
+    );
+}
+
+// frob:ticket 01M936FAP140B3ERWJA4BJMBEC
+// frob:tests crates/crunk-rules/src/rules/comp007.rs::Comp007
+#[test]
+fn a_blank_framework_is_reported_as_blank() {
+    assert_eq!(
+        mapped_messages(&mapping(" ", "src/B.tsx", "B")),
+        ["component 'b' code mapping 1 has a blank framework"]
+    );
+}
+
+// frob:ticket 01M936FAP140B3ERWJA4BJMBEC
+// frob:tests crates/crunk-rules/src/rules/comp007.rs::Comp007
+#[test]
+fn a_blank_export_is_reported_as_blank() {
+    assert_eq!(
+        mapped_messages(&mapping("react", "src/B.tsx", "")),
+        ["component 'b' code mapping 1 has a blank export"]
+    );
+}
+
+// frob:ticket 01M936FAP140B3ERWJA4BJMBEC
+// frob:tests crates/crunk-rules/src/rules/comp007.rs::Comp007
+#[test]
+fn a_blank_path_is_reported_blank_and_not_as_missing_on_disk() {
+    assert_eq!(
+        mapped_messages(&mapping("react", "", "B")),
+        ["component 'b' code mapping 1 has a blank path"]
+    );
+}
+
+// frob:ticket 01M936FAP140B3ERWJA4BJMBEC
+// frob:tests crates/crunk-rules/src/rules/comp007.rs::Comp007
+#[test]
+fn a_second_mapping_is_numbered_two_in_its_message() {
+    let text = format!(
+        "{}{}",
+        mapping("react", "src/B.tsx", "B"),
+        "[[code]]\nframework = \"vue\"\npath = \"src/B.tsx\"\nexport = \"\"\n"
+    );
+    assert_eq!(
+        mapped_messages(&text),
+        ["component 'b' code mapping 2 has a blank export"]
+    );
+}

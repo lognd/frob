@@ -388,3 +388,56 @@ fn rules_report_inapplicable_inputs_by_name() {
     let reason = RepoRule::<support::Project>::inapplicable(&Craft003, &host);
     assert!(reason.is_some_and(|r| r.contains("scene")));
 }
+
+const SCENE_IMG: &str = "<img data-id=\"hero\" src=\"h.png\"";
+
+// frob:ticket 01M936FB1PNT9JBSHMM4F4V6VW
+// frob:tests crates/crunk-rules/src/rules/craft009.rs::Craft009
+#[test]
+fn a_placeholder_content_key_is_named_in_its_message() {
+    let scene = "<h1 data-id=\"h\" data-copy=\"home.hero\">Hi</h1>\n";
+    let m = run::<Craft009>(SCENE, scene, Some("content-placeholder"));
+    assert_eq!(
+        m,
+        ["content key `home.hero` is blank or placeholder text: write the real copy"]
+    );
+}
+
+// frob:ticket 01M936FB1PNT9JBSHMM4F4V6VW
+// frob:tests crates/crunk-rules/src/rules/craft009.rs::Craft009
+#[test]
+fn an_empty_copy_key_message_names_the_attribute_and_line() {
+    let m = run::<Craft009>(SCENE, "\n<h1 data-id=\"h\" data-copy=\" \">Hi</h1>\n", None);
+    assert_eq!(
+        m,
+        ["an empty `data-copy` key on line 2: name the content key"]
+    );
+}
+
+// frob:ticket 01M936FB1PNT9JBSHMM4F4V6VW
+// frob:tests crates/crunk-rules/src/rules/craft009.rs::Craft009
+#[test]
+fn an_image_without_alt_gets_the_alt_message() {
+    let scene = format!("{SCENE_IMG} data-provenance=\"studio\">\n");
+    let m = run::<Craft009>(SCENE, &scene, None);
+    assert_eq!(m.len(), 1, "{m:?}");
+    assert!(m[0].contains("has no `alt`"), "{m:?}");
+}
+
+// frob:ticket 01M936FB1PNT9JBSHMM4F4V6VW
+// frob:tests crates/crunk-rules/src/rules/craft009.rs::Craft009
+#[test]
+fn an_image_without_provenance_gets_the_provenance_message() {
+    let scene = format!("{SCENE_IMG} alt=\"A team\">\n");
+    let m = run::<Craft009>(SCENE, &scene, None);
+    assert_eq!(m.len(), 1, "{m:?}");
+    assert!(m[0].contains("has no `data-provenance`"), "{m:?}");
+}
+
+// frob:ticket 01M936FB1PNT9JBSHMM4F4V6VW
+// frob:tests crates/crunk-rules/src/rules/craft009.rs::Craft009
+#[test]
+fn a_copy_keyed_alt_and_an_uppercase_tag_count_as_alt() {
+    let scene = "<IMG data-id=\"hero\" src=\"h.png\" data-copy-alt=\"home.hero\" data-provenance=\"studio\">\n";
+    assert!(run::<Craft009>(SCENE, scene, Some("content-en")).is_empty());
+}

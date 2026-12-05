@@ -117,3 +117,34 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Craft009 {
         missing_scene_doc_inputs(host)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:ticket 01M936FB1PNT9JBSHMM4F4V6VW
+    // frob:tests crates/crunk-rules/src/rules/craft009.rs::is_stand_in
+    #[test]
+    fn blank_and_whitespace_text_is_a_stand_in() {
+        assert!(is_stand_in("  	"));
+    }
+
+    // frob:ticket 01M936FB1PNT9JBSHMM4F4V6VW
+    // frob:tests crates/crunk-rules/src/rules/craft009.rs::is_stand_in
+    #[test]
+    fn each_placeholder_word_is_a_stand_in_in_any_case() {
+        for word in PLACEHOLDER_WORDS {
+            assert!(
+                is_stand_in(&format!("Add {} here", word.to_uppercase())),
+                "{word}"
+            );
+        }
+    }
+
+    // frob:ticket 01M936FB1PNT9JBSHMM4F4V6VW
+    // frob:tests crates/crunk-rules/src/rules/craft009.rs::is_stand_in
+    #[test]
+    fn a_word_merely_containing_a_placeholder_word_is_real_copy() {
+        assert!(!is_stand_in("Mastodon todos and lorems"));
+    }
+}
