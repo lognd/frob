@@ -86,6 +86,33 @@ pub struct StatusEntry {
     pub staged: bool,
 }
 
+const HEX: &[u8; 16] = b"0123456789abcdef";
+
+/// The `String` identity of a repository path given as raw bytes, injective over distinct names.
+///
+/// Valid UTF-8 is kept as it is. Each invalid byte becomes `U+FFFD`, `x` and two lowercase hex
+/// digits, and a literal `U+FFFD` is doubled, so two different non-UTF-8 names can never collapse
+/// into one key the way a lossy conversion would merge them.
+// frob:ticket 01M91R3CYHZKMNNJK27QH11ZB9
+pub(crate) fn path_key(raw: &[u8]) -> String {
+    let mut out = String::with_capacity(raw.len());
+    for chunk in raw.utf8_chunks() {
+        for ch in chunk.valid().chars() {
+            out.push(ch);
+            if ch == char::REPLACEMENT_CHARACTER {
+                out.push(ch);
+            }
+        }
+        for byte in chunk.invalid() {
+            out.push(char::REPLACEMENT_CHARACTER);
+            out.push('x');
+            out.push(char::from(HEX[usize::from(byte >> 4)]));
+            out.push(char::from(HEX[usize::from(byte & 15)]));
+        }
+    }
+    out
+}
+
 type TreeMap = BTreeMap<String, (Oid, bool)>;
 
 impl Repo {
@@ -218,7 +245,7 @@ impl Repo {
             };
             if let Some(kind) = kind {
                 out.push(ChangedPath {
-                    path: loc.to_str_lossy().into_owned(),
+                    path: path_key(loc.as_bytes()),
                     kind,
                 });
             }
@@ -247,7 +274,7 @@ impl Repo {
             .filter(|e| keep(e.mode))
             .map(|e| {
                 (
-                    e.filepath.to_str_lossy().into_owned(),
+                    path_key(e.filepath.as_bytes()),
                     (
                         e.oid,
                         e.mode.kind() == gix::object::tree::EntryKind::BlobExecutable,
@@ -268,7 +295,7 @@ impl Repo {
             .filter(|e| e.stage_raw() == 0)
             .map(|e| {
                 (
-                    e.path(&index).to_str_lossy().into_owned(),
+                    path_key(e.path(&index).as_bytes()),
                     (e.id, e.mode == gix::index::entry::Mode::FILE_EXECUTABLE),
                 )
             })
@@ -288,7 +315,7 @@ impl Repo {
             let t = obj.peel_to_tree().map_err(odb_err)?;
             for entry in t.iter() {
                 let entry = entry.map_err(odb_err)?;
-                let path = format!("{prefix}{}", entry.filename().to_str_lossy());
+                let path = format!("{prefix}{}", path_key(entry.filename().as_bytes()));
                 let mode = entry.mode();
                 if mode.is_tree() {
                     if self.gix.has_object(entry.oid()) {
@@ -428,8 +455,7 @@ fn collect_disk_state<E: std::fmt::Display>(
                     | C::Modification { location, .. }
                     | C::Rewrite { location, .. } => (location, true),
                 };
-                disk.entry(loc.to_str_lossy().into_owned())
-                    .or_insert(present);
+                disk.entry(path_key(loc.as_bytes())).or_insert(present);
             }
             gix::status::Item::IndexWorktree(W::Modification {
                 rela_path, status, ..
@@ -439,15 +465,15 @@ fn collect_disk_state<E: std::fmt::Display>(
                     EntryStatus::NeedsUpdate(_) => continue,
                     _ => true,
                 };
-                disk.insert(rela_path.to_str_lossy().into_owned(), present);
+                disk.insert(path_key(rela_path.as_bytes()), present);
             }
             gix::status::Item::IndexWorktree(W::DirectoryContents { entry, .. }) => {
                 if entry.status == gix::dir::entry::Status::Untracked {
-                    disk.insert(entry.rela_path.to_str_lossy().into_owned(), true);
+                    disk.insert(path_key(entry.rela_path.as_bytes()), true);
                 }
             }
             gix::status::Item::IndexWorktree(W::Rewrite { dirwalk_entry, .. }) => {
-                disk.insert(dirwalk_entry.rela_path.to_str_lossy().into_owned(), true);
+                disk.insert(path_key(dirwalk_entry.rela_path.as_bytes()), true);
             }
         }
     }
@@ -490,7 +516,7 @@ fn status_entry(item: &gix::status::Item) -> Option<StatusEntry> {
                 C::Rewrite { location, .. } => (location, StatusKind::Renamed),
             };
             Some(StatusEntry {
-                path: path.to_str_lossy().into_owned(),
+                path: path_key(path.as_bytes()),
                 kind,
                 staged: true,
             })
@@ -506,22 +532,45 @@ fn status_entry(item: &gix::status::Item) -> Option<StatusEntry> {
                 EntryStatus::NeedsUpdate(_) => return None,
             };
             Some(StatusEntry {
-                path: rela_path.to_str_lossy().into_owned(),
+                path: path_key(rela_path.as_bytes()),
                 kind,
                 staged: false,
             })
         }
         gix::status::Item::IndexWorktree(W::DirectoryContents { entry, .. }) => {
             (entry.status == gix::dir::entry::Status::Untracked).then(|| StatusEntry {
-                path: entry.rela_path.to_str_lossy().into_owned(),
+                path: path_key(entry.rela_path.as_bytes()),
                 kind: StatusKind::Untracked,
                 staged: false,
             })
         }
         gix::status::Item::IndexWorktree(W::Rewrite { dirwalk_entry, .. }) => Some(StatusEntry {
-            path: dirwalk_entry.rela_path.to_str_lossy().into_owned(),
+            path: path_key(dirwalk_entry.rela_path.as_bytes()),
             kind: StatusKind::Renamed,
             staged: false,
         }),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::path_key;
+
+    // frob:tests crates/gob-git/src/status.rs::path_key
+    #[test]
+    fn valid_utf8_names_are_kept_as_they_are() {
+        assert_eq!(path_key("dir/f\u{e9}.txt".as_bytes()), "dir/f\u{e9}.txt");
+    }
+
+    // frob:tests crates/gob-git/src/status.rs::path_key
+    #[test]
+    fn two_different_invalid_names_get_two_keys() {
+        assert_ne!(path_key(b"a\xff"), path_key(b"a\xfe"));
+    }
+
+    // frob:tests crates/gob-git/src/status.rs::path_key
+    #[test]
+    fn an_escaped_byte_never_equals_a_literal_replacement_character_name() {
+        assert_ne!(path_key(b"a\xff"), path_key("a\u{fffd}".as_bytes()));
     }
 }

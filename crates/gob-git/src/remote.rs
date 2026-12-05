@@ -37,15 +37,23 @@ pub enum RemoteProbe {
     },
 }
 
-/// Parse `git ls-remote` output (`<oid>\t<ref>` per line); malformed lines are skipped.
+/// True when `oid` is a full object id as hex: 40 digits (SHA-1) or 64 (SHA-256).
+fn is_hex_oid(oid: &str) -> bool {
+    matches!(oid.len(), 40 | 64) && oid.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+/// Parse `git ls-remote` output (`<oid>\t<ref>` per line); malformed lines, including ones whose
+/// object id is not a full hex id, are skipped.
 #[must_use]
+// frob:ticket 01M91R3CYHZKMNNJK27QH11ZB9
 pub fn parse_ls_remote(text: &str) -> Vec<RemoteRef> {
     text.lines()
         .filter_map(|l| {
             let (oid, name) = l.split_once('\t')?;
-            (!oid.is_empty() && !oid.starts_with("ref:") && !name.is_empty()).then(|| RemoteRef {
-                oid: oid.trim().to_owned(),
-                name: name.trim().to_owned(),
+            let (oid, name) = (oid.trim(), name.trim());
+            (is_hex_oid(oid) && !name.is_empty()).then(|| RemoteRef {
+                oid: oid.to_owned(),
+                name: name.to_owned(),
             })
         })
         .collect()
@@ -126,13 +134,20 @@ pub(crate) fn check_remote(remote: &str) -> Result<(), GitError> {
 
 /// Refuse a branch name that would change the shape of the refspec built from it.
 ///
-/// `:` splits a refspec, `*` makes it a pattern, and the rest are not allowed in a ref name at all.
+/// `:` splits a refspec, `*` makes it a pattern, and the rest are not allowed in a ref name at all;
+/// the structural rules follow `git check-ref-format`: no empty component (so no leading, trailing
+/// or doubled `/`), no component starting with `.` or ending in `.lock`, no trailing `.`, and not
+/// the lone name `@`.
 ///
 /// # Errors
 /// The reason the value is refused.
+// frob:ticket 01M91R3CYHZKMNNJK27QH11ZB9
 pub fn validate_branch(branch: &str) -> Result<(), String> {
     if branch.is_empty() || branch.starts_with('-') {
         return Err("it is empty or starts with `-`".to_owned());
+    }
+    if branch == "@" {
+        return Err("it is the lone name `@`".to_owned());
     }
     if branch.contains("..") || branch.contains("@{") {
         return Err("it contains `..` or `@{`".to_owned());
@@ -141,7 +156,100 @@ pub fn validate_branch(branch: &str) -> Result<(), String> {
     if branch.chars().any(bad) {
         return Err("it contains a character a ref name cannot hold".to_owned());
     }
+    if branch.ends_with('.') {
+        return Err("it ends with `.`".to_owned());
+    }
+    let bad_part = |part: &str| {
+        part.is_empty() || part.starts_with('.') || part.strip_suffix(".lock").is_some()
+    };
+    if branch.split('/').any(bad_part) {
+        return Err(
+            "it has an empty component or one that starts with `.` or ends with `.lock`".to_owned(),
+        );
+    }
     Ok(())
+}
+
+/// Refuse a ref or revision argument that git could read as an option or that carries whitespace,
+/// a control character, `..`, or `:` (which would reshape a refspec built from it).
+///
+/// Unlike [`validate_branch`] it admits revision syntax (`~`, `^`) and object ids, since a push
+/// source is often an object id; `what` names the argument in the reason.
+///
+/// # Errors
+/// The reason the value is refused.
+// frob:ticket 01M91R3CYHZKMNNJK27QH11ZB9
+pub(crate) fn validate_rev_arg(what: &str, value: &str) -> Result<(), String> {
+    if value.starts_with('-') {
+        return Err(format!(
+            "{what} starts with `-`, which git would read as an option"
+        ));
+    }
+    if value.chars().any(|c| c.is_control() || c.is_whitespace()) {
+        return Err(format!("{what} contains whitespace or a control character"));
+    }
+    if value.contains("..") || value.contains(':') || value.contains("@{") {
+        return Err(format!("{what} contains `..`, `:` or `@{{`"));
+    }
+    Ok(())
+}
+
+/// [`validate_rev_arg`] as the error of a git spawn that has not happened.
+pub(crate) fn check_rev_arg(what: &str, value: &str) -> Result<(), GitError> {
+    validate_rev_arg(what, value).map_err(|detail| GitError::Spawn {
+        args: what.to_owned(),
+        detail: format!("{what} `{value}` refused before any git spawn: {detail}"),
+    })
+}
+
+/// Refuse a push refspec (`[+]<src>:<dst>`, `<ref>` or `:<dst>`) whose sides could be read as
+/// options or carry whitespace, control characters or `..`.
+///
+/// # Errors
+/// The reason the value is refused.
+// frob:ticket 01M91R3CYHZKMNNJK27QH11ZB9
+pub(crate) fn validate_refspec(refspec: &str) -> Result<(), String> {
+    let body = refspec.strip_prefix('+').unwrap_or(refspec);
+    if body.is_empty() {
+        return Err("the refspec is empty".to_owned());
+    }
+    let (src, dst) = body.split_once(':').unwrap_or((body, ""));
+    if dst.contains(':') {
+        return Err("the refspec has more than one `:`".to_owned());
+    }
+    if body.starts_with('-') {
+        return Err("the refspec starts with `-`, which git would read as an option".to_owned());
+    }
+    if body.chars().any(|c| c.is_control() || c.is_whitespace()) {
+        return Err("the refspec contains whitespace or a control character".to_owned());
+    }
+    if body.contains("..") {
+        return Err("the refspec contains `..`".to_owned());
+    }
+    if src.starts_with('-') || dst.starts_with('-') {
+        return Err("a refspec side starts with `-`".to_owned());
+    }
+    Ok(())
+}
+
+/// [`validate_refspec`] as the error of a git spawn that has not happened.
+pub(crate) fn check_refspec(refspec: &str) -> Result<(), GitError> {
+    validate_refspec(refspec).map_err(|detail| GitError::Spawn {
+        args: "refspec".to_owned(),
+        detail: format!("refspec `{refspec}` refused before any git spawn: {detail}"),
+    })
+}
+
+/// The protocols a spawned network `git` may use; `ext::` and `fd::` (which run programs) are not
+/// among them, so a repository-config remote cannot execute a command.
+pub(crate) const ALLOWED_PROTOCOLS: &str = "file:git:http:https:ssh";
+
+/// The environment pair that restricts a spawned git network operation to [`ALLOWED_PROTOCOLS`].
+pub(crate) fn protocol_env() -> (String, String) {
+    (
+        "GIT_ALLOW_PROTOCOL".to_owned(),
+        ALLOWED_PROTOCOLS.to_owned(),
+    )
 }
 
 /// [`validate_branch`] as the error of a git spawn that has not happened.
@@ -226,6 +334,7 @@ impl Repo {
         spec.env = vec![
             ("GIT_TERMINAL_PROMPT".to_owned(), "0".to_owned()),
             ("GIT_SSH_COMMAND".to_owned(), ssh),
+            protocol_env(),
         ];
         spec
     }
@@ -309,6 +418,18 @@ impl Repo {
         timeout: Duration,
     ) -> Result<RemoteRun, GitError> {
         check_remote(remote)?;
+        // an empty source deletes the destination; the expected value is an object id or empty
+        if !src.is_empty() {
+            check_rev_arg("push source", src)?;
+        }
+        check_rev_arg("push destination", dst)?;
+        if dst.is_empty() {
+            return Err(GitError::Spawn {
+                args: "push destination".to_owned(),
+                detail: "push destination refused before any git spawn: it is empty".to_owned(),
+            });
+        }
+        check_rev_arg("expected value", expected.unwrap_or(""))?;
         let args = vec![
             "push".to_owned(),
             "--quiet".to_owned(),
@@ -325,20 +446,37 @@ impl Repo {
 mod tests {
     use super::*;
 
+    const OID_A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    const OID_B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+
+    // frob:tests crates/gob-git/src/remote.rs::parse_ls_remote
     #[test]
     fn parses_ls_remote_lines() {
-        let r = parse_ls_remote("abc\trefs/heads/main\ndef\tHEAD\nbroken\n");
+        let r = parse_ls_remote(&format!(
+            "{OID_A}\trefs/heads/main\n{OID_B}\tHEAD\nbroken\n"
+        ));
         assert_eq!(r.len(), 2);
         assert_eq!(r[0].name, "refs/heads/main");
-        assert_eq!(r[1].oid, "def");
+        assert_eq!(r[1].oid, OID_B);
     }
 
+    // frob:tests crates/gob-git/src/remote.rs::parse_ls_remote
+    // frob:ticket 01M91R3CYHZKMNNJK27QH11ZB9
+    #[test]
+    fn an_ls_remote_line_whose_oid_is_not_full_hex_is_skipped() {
+        let short = format!("abc\trefs/heads/a\n{OID_A}0\trefs/heads/b\n");
+        let nonhex = format!("{}\trefs/heads/c\n", "z".repeat(40));
+        assert!(parse_ls_remote(&short).is_empty());
+        assert!(parse_ls_remote(&nonhex).is_empty());
+    }
+
+    // frob:tests crates/gob-git/src/remote.rs::parse_head_symref
     #[test]
     fn parses_symref_head() {
-        let t = "ref: refs/heads/main\tHEAD\nabc\tHEAD\nabc\trefs/heads/main\n";
-        assert_eq!(parse_head_symref(t).as_deref(), Some("main"));
-        assert_eq!(parse_ls_remote(t).len(), 2);
-        assert_eq!(parse_head_symref("abc\tHEAD\n"), None);
+        let t = format!("ref: refs/heads/main\tHEAD\n{OID_A}\tHEAD\n{OID_A}\trefs/heads/main\n");
+        assert_eq!(parse_head_symref(&t).as_deref(), Some("main"));
+        assert_eq!(parse_ls_remote(&t).len(), 2);
+        assert_eq!(parse_head_symref(&format!("{OID_A}\tHEAD\n")), None);
     }
 
     // frob:ticket 01M8MR4X2T05MNY56DRJ45Q4M7
@@ -394,6 +532,84 @@ mod tests {
         for good in ["main", "ticket/01ABC", "feature-x.y"] {
             assert!(validate_branch(good).is_ok(), "{good}");
         }
+    }
+
+    // frob:tests crates/gob-git/src/remote.rs::validate_branch
+    // frob:ticket 01M91R3CYHZKMNNJK27QH11ZB9
+    #[test]
+    fn a_branch_git_check_ref_format_refuses_is_refused() {
+        for bad in [
+            "a/", "/a", "a//b", "a.lock", "a/b.lock", "@", "a.", ".a", "a/.b",
+        ] {
+            assert!(validate_branch(bad).is_err(), "{bad:?}");
+        }
+        for good in ["@x", "a.locks", "a/b", "v1.2"] {
+            assert!(validate_branch(good).is_ok(), "{good}");
+        }
+    }
+
+    // frob:tests crates/gob-git/src/remote.rs::validate_rev_arg
+    // frob:ticket 01M91R3CYHZKMNNJK27QH11ZB9
+    #[test]
+    fn an_option_like_or_spaced_revision_argument_is_refused() {
+        for bad in [
+            "-x", "--exec=y", "a b", "a
+b", "a..b", "a:b",
+        ] {
+            assert!(validate_rev_arg("x", bad).is_err(), "{bad:?}");
+        }
+        for good in ["main", "origin/main", "HEAD~1", OID_A] {
+            assert!(validate_rev_arg("x", good).is_ok(), "{good}");
+        }
+    }
+
+    // frob:tests crates/gob-git/src/remote.rs::validate_refspec
+    // frob:ticket 01M91R3CYHZKMNNJK27QH11ZB9
+    #[test]
+    fn a_hostile_push_refspec_is_refused() {
+        for bad in ["", "-f", "a:-b", "--delete", "a b:c", "a..b:c", "a:b:c"] {
+            assert!(validate_refspec(bad).is_err(), "{bad:?}");
+        }
+        for good in [
+            "refs/heads/x",
+            "+refs/heads/x:refs/heads/y",
+            ":refs/heads/gone",
+        ] {
+            assert!(validate_refspec(good).is_ok(), "{good}");
+        }
+    }
+
+    // frob:tests crates/gob-git/src/remote.rs::check_rev_arg
+    // frob:ticket 01M91R3CYHZKMNNJK27QH11ZB9
+    #[test]
+    fn push_and_worktree_add_refuse_hostile_arguments_before_spawning() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let Ok(repo) = crate::Repo::init(dir.path()) else {
+            return;
+        };
+        let t = Duration::from_secs(5);
+        assert!(repo.push("origin", "--delete").is_err());
+        assert!(
+            repo.push_cas("origin", "-x", "refs/heads/b", None, t)
+                .is_err()
+        );
+        assert!(repo.push_cas("origin", "a", "--b", None, t).is_err());
+        assert!(
+            repo.push_cas("origin", "a", "refs/heads/b", Some("--x"), t)
+                .is_err()
+        );
+        let path = dir.path().join("wt");
+        assert!(repo.worktree_add(&path, "-b", "main").is_err());
+        assert!(repo.worktree_add(&path, "ok", "--x").is_err());
+    }
+
+    // frob:tests crates/gob-git/src/remote.rs::protocol_env
+    // frob:ticket 01M91R3CYHZKMNNJK27QH11ZB9
+    #[test]
+    fn the_protocol_allow_list_has_no_program_running_transport() {
+        let (key, value) = protocol_env();
+        assert_eq!(key, "GIT_ALLOW_PROTOCOL");
+        assert!(!value.split(':').any(|p| p == "ext" || p == "fd"));
     }
 
     // frob:tests crates/gob-git/src/remote.rs::check_branch

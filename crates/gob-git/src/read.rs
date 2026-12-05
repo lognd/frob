@@ -2,6 +2,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use gix::bstr::ByteSlice;
 use gob_exec::{Limits, Runner};
@@ -49,6 +50,9 @@ impl std::fmt::Debug for Repo {
 /// (256 MiB); the `_capped` variants take the caller's own limit.
 pub const MAX_READ_BYTES: u64 = 256 * 1024 * 1024;
 
+/// The most one [`Repo::read_blobs_capped`] batch reads in total, however small each blob is.
+pub const MAX_BATCH_READ_BYTES: u64 = 1024 * 1024 * 1024;
+
 const OBJECT_CACHE_BYTES: usize = 64 * 1024 * 1024;
 
 pub(crate) fn rev_err(spec: &str, e: impl std::fmt::Display) -> GitError {
@@ -67,8 +71,9 @@ const PARALLEL_MIN_BLOBS: usize = 1024;
 /// Upper bound on reader threads, so a many-core host does not oversubscribe the disk cache.
 const MAX_READ_THREADS: usize = 8;
 
-/// Refuse the blob `oid` when its header says it is larger than `cap`, before any of it is inflated.
-fn check_blob_cap(gix: &gix::Repository, oid: &Oid, cap: u64) -> Result<(), GitError> {
+/// Refuse the blob `oid` when its header says it is larger than `cap`, before any of it is
+/// inflated; the header size is returned so a batch can total it without a second lookup.
+fn check_blob_cap(gix: &gix::Repository, oid: &Oid, cap: u64) -> Result<u64, GitError> {
     let size = gix.find_header(*oid).map_err(odb_err)?.size();
     if size > cap {
         return Err(GitError::BlobTooLarge {
@@ -77,16 +82,41 @@ fn check_blob_cap(gix: &gix::Repository, oid: &Oid, cap: u64) -> Result<(), GitE
             cap,
         });
     }
+    Ok(size)
+}
+
+/// Charge `size` bytes of the blob `oid` against the batch's shared `spent` total, refusing it
+/// once the running total would pass `budget` (the error reports the total as `size`).
+// frob:ticket 01M91R3CYHZKMNNJK27QH11ZB9
+fn charge_budget(spent: &AtomicU64, oid: &Oid, size: u64, budget: u64) -> Result<(), GitError> {
+    let total = spent
+        .fetch_add(size, Ordering::Relaxed)
+        .saturating_add(size);
+    if total > budget {
+        return Err(GitError::BlobTooLarge {
+            oid: oid.to_string(),
+            size: total,
+            cap: budget,
+        });
+    }
     Ok(())
 }
 
 /// Read `oids` in order from `gix` with one reused scratch buffer, refusing any blob over `cap`.
-fn read_blob_run(gix: &gix::Repository, oids: &[Oid], cap: u64) -> Result<Vec<Vec<u8>>, GitError> {
+// frob:ticket 01M91R3CYHZKMNNJK27QH11ZB9
+fn read_blob_run(
+    gix: &gix::Repository,
+    oids: &[Oid],
+    cap: u64,
+    spent: &AtomicU64,
+    budget: u64,
+) -> Result<Vec<Vec<u8>>, GitError> {
     use gix::prelude::FindExt;
     let mut scratch = Vec::new();
     let mut out = Vec::with_capacity(oids.len());
     for oid in oids {
-        check_blob_cap(gix, oid, cap)?;
+        let size = check_blob_cap(gix, oid, cap)?;
+        charge_budget(spent, oid, size, budget)?;
         let data = gix.objects.find(oid, &mut scratch).map_err(odb_err)?;
         if data.kind != gix::object::Kind::Blob {
             return Err(odb_err(format!(
@@ -342,6 +372,23 @@ impl Repo {
     /// # Errors
     /// As [`Self::read_blobs`], plus [`GitError::BlobTooLarge`] when any blob exceeds `cap`.
     pub fn read_blobs_capped(&self, oids: &[Oid], cap: u64) -> Result<Vec<Vec<u8>>, GitError> {
+        self.read_blobs_budgeted(oids, cap, MAX_BATCH_READ_BYTES)
+    }
+
+    /// [`Self::read_blobs_capped`] with an explicit `budget`: the blobs of one batch together may
+    /// not exceed `budget` bytes (by header size, checked before inflating), however many there are.
+    ///
+    /// # Errors
+    /// As [`Self::read_blobs_capped`], plus [`GitError::BlobTooLarge`] (reporting the running
+    /// total as its size and `budget` as its cap) when the batch passes the budget.
+    // frob:ticket 01M91R3CYHZKMNNJK27QH11ZB9
+    pub fn read_blobs_budgeted(
+        &self,
+        oids: &[Oid],
+        cap: u64,
+        budget: u64,
+    ) -> Result<Vec<Vec<u8>>, GitError> {
+        let spent = AtomicU64::new(0);
         let workers = if oids.len() < PARALLEL_MIN_BLOBS {
             1
         } else {
@@ -350,7 +397,7 @@ impl Repo {
                 .min(MAX_READ_THREADS)
         };
         if workers <= 1 {
-            return read_blob_run(&self.gix, oids, cap);
+            return read_blob_run(&self.gix, oids, cap, &spent, budget);
         }
         let shared = self.gix.clone().into_sync();
         let chunk = oids.len().div_ceil(workers);
@@ -359,7 +406,10 @@ impl Repo {
                 .chunks(chunk)
                 .map(|part| {
                     let shared = &shared;
-                    scope.spawn(move || read_blob_run(&shared.to_thread_local(), part, cap))
+                    let spent = &spent;
+                    scope.spawn(move || {
+                        read_blob_run(&shared.to_thread_local(), part, cap, spent, budget)
+                    })
                 })
                 .collect();
             handles

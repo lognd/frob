@@ -24,6 +24,7 @@ pub enum MergeOutcome {
 const TIMEOUT: Duration = Duration::from_secs(300);
 
 impl Repo {
+    // frob:ticket 01M91R3CYHZKMNNJK27QH11ZB9
     fn run_git(
         &self,
         class: SpawnClass,
@@ -31,7 +32,11 @@ impl Repo {
         args: &[&str],
     ) -> Result<(i32, String), GitError> {
         debug_assert!(class.is_git());
-        let spec = git_spec(cwd, args, TIMEOUT);
+        let mut spec = git_spec(cwd, args, TIMEOUT);
+        if matches!(class, SpawnClass::GitFetch | SpawnClass::GitPush) {
+            // a repository-config remote such as `ext::cmd` must not run a program
+            spec.env.push(crate::remote::protocol_env());
+        }
         let joined = args.join(" ");
         info!(class = class.label(), args = %joined, "spawn fallback");
         let out = self.runner.run(&spec).map_err(|e| GitError::Spawn {
@@ -53,13 +58,17 @@ impl Repo {
     /// gix 0.87 has no worktree-add write path.
     ///
     /// # Errors
-    /// [`GitError::Spawn`] when git is missing or exits non-zero.
+    /// [`GitError::Spawn`] when git is missing or exits non-zero, or when `branch` or
+    /// `start_point` is refused before any spawn (an option-like, whitespace or `..` value).
+    // frob:ticket 01M91R3CYHZKMNNJK27QH11ZB9
     pub fn worktree_add(
         &self,
         path: &Path,
         branch: &str,
         start_point: &str,
     ) -> Result<(), GitError> {
+        crate::remote::check_branch(branch)?;
+        crate::remote::check_rev_arg("start point", start_point)?;
         let cwd = self.work_dir().unwrap_or_else(|| self.git_dir());
         let p = gob_path::Shown::with_home(path, None).to_string();
         let exists = self
@@ -148,7 +157,7 @@ impl Repo {
             .entries()
             .iter()
             .filter(|e| e.stage_raw() != 0)
-            .map(|e| e.path(&index).to_str_lossy().into_owned())
+            .map(|e| crate::status::path_key(e.path(&index).as_bytes()))
             .collect();
         v.dedup();
         Ok(v)
@@ -161,8 +170,10 @@ impl Repo {
     /// # Errors
     /// [`GitError::Spawn`] when git is missing or the push is rejected.
     // frob:ticket 01M8MR4X2T05MNY56DRJ45Q4M7
+    // frob:ticket 01M91R3CYHZKMNNJK27QH11ZB9
     pub fn push(&self, remote: &str, refspec: &str) -> Result<(), GitError> {
         crate::remote::check_remote(remote)?;
+        crate::remote::check_refspec(refspec)?;
         let cwd: PathBuf = self
             .work_dir()
             .unwrap_or_else(|| self.git_dir())

@@ -1,0 +1,1 @@
+gob-git validates push, push_cas and worktree_add arguments, checks branch names like git check-ref-format, restricts spawned network git to safe protocols, requires hex object ids in ls-remote output, budgets batch blob reads in total, and keeps non-UTF-8 status paths distinct.
