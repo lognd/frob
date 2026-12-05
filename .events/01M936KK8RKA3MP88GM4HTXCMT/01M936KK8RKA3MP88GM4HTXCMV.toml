@@ -1,0 +1,8 @@
+kind = "create"
+title = "check --fix on a diff scope may edit dependents or any file when the diff is unreadable"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T13:34:28Z"
+actor = "lognd"
+rev = 1
