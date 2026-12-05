@@ -186,9 +186,40 @@ pub fn write_atomic_executable(path: &Path, bytes: &[u8]) -> io::Result<()> {
     write_with(path, bytes, Perms::Executable, Write::write_all)
 }
 
+/// Hard-link `from` to `to` without clobbering: a `to` that already exists is left as it is.
+///
+/// Used to put a moved-aside record back only when nothing new took its name meanwhile.
+///
+/// # Errors
+/// Any link failure other than `to` already existing.
+// frob:ticket 01M92B4D7ZNKBW5ACK3WAVAEDX
+pub fn link_no_clobber(from: &Path, to: &Path) -> io::Result<()> {
+    match fs::hard_link(from, to) {
+        Err(e) if e.kind() != io::ErrorKind::AlreadyExists => Err(e),
+        Ok(()) | Err(_) => Ok(()),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // frob:tests crates/gob-fs/src/lib.rs::link_no_clobber
+    // frob:ticket 01M92B4D7ZNKBW5ACK3WAVAEDX
+    #[test]
+    fn link_no_clobber_keeps_an_existing_target_and_reports_other_failures() {
+        let dir = tempfile::tempdir().unwrap();
+        let from = dir.path().join("from");
+        let to = dir.path().join("to");
+        fs::write(&from, "new").unwrap();
+        fs::write(&to, "held").unwrap();
+        link_no_clobber(&from, &to).unwrap();
+        assert_eq!(fs::read_to_string(&to).unwrap(), "held");
+        fs::remove_file(&to).unwrap();
+        link_no_clobber(&from, &to).unwrap();
+        assert_eq!(fs::read_to_string(&to).unwrap(), "new");
+        assert!(link_no_clobber(&dir.path().join("missing"), &dir.path().join("x")).is_err());
+    }
 
     // frob:tests crates/gob-fs/src/lib.rs::write_atomic_with
     #[test]

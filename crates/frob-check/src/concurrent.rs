@@ -34,6 +34,11 @@ const POLL: Duration = Duration::from_millis(100);
 const PARTIAL_WRITE_GRACE: Duration = Duration::from_millis(50);
 /// Attempts to claim a lock whose stale holder another run may be reclaiming at the same moment.
 const CLAIM_ATTEMPTS: usize = 3;
+/// How long a lock record stays believable: a full check never runs this long, so an older record
+/// (or one whose live-looking pid was forged or reused) is reclaimed.
+const MAX_LOCK_AGE: Duration = Duration::from_hours(12);
+/// How far past the clock a record's start stamp may sit before it is judged forged.
+const CLOCK_SKEW: Duration = Duration::from_hours(1);
 
 /// Who holds the check lock, as written to the lock file.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -138,7 +143,8 @@ fn release_lock(path: &Path, ours: &LockHolder) {
         return;
     }
     // An unreadable or foreign record is put back, never dropped.
-    let verdict = judge_grave(read_holder(&grave).as_ref(), Some(ours));
+    let now = u64::try_from(gob_time::Clock::now(&gob_time::SystemClock).unix()).unwrap_or(0);
+    let verdict = judge_grave(read_holder(&grave).as_ref(), Some(ours), now);
     if let Err(e) = settle_grave(path, &grave, verdict) {
         tracing::warn!(lock = ?grave, error = %e, "could not remove the released check lock");
     }
@@ -154,13 +160,16 @@ fn write_body(mut file: std::fs::File, body: &[u8]) -> std::io::Result<()> {
 /// The file is moved aside first and its content re-read there, so a live lock a racing
 /// reclaimer created after our judgement is put back instead of deleted. A failure
 /// surfaces on the next claim attempt.
-fn discard_stale_lock(path: &Path, judged: Option<&LockHolder>) {
+// frob:ticket 01M92B4D7ZNKBW5ACK3WAVAEDX
+fn discard_stale_lock(path: &Path, judged: Option<&LockHolder>, now: u64) {
     let grave = path.with_extension(format!("stale-{}", std::process::id()));
     if std::fs::rename(path, &grave).is_err() {
         return;
     }
-    let verdict = judge_grave(read_holder(&grave).as_ref(), judged);
-    settle_grave(path, &grave, verdict).ok();
+    let verdict = judge_grave(read_holder(&grave).as_ref(), judged, now);
+    if let Err(e) = settle_grave(path, &grave, verdict) {
+        tracing::warn!(lock = ?grave, error = %e, "could not settle the moved-aside check lock");
+    }
 }
 
 /// What to do with a lock file moved aside for discarding.
@@ -173,11 +182,16 @@ enum GraveVerdict {
 }
 
 /// Whether the record `now` read from the moved-aside file is the one `judged` stale.
-fn judge_grave(now: Option<&LockHolder>, judged: Option<&LockHolder>) -> GraveVerdict {
-    let same = match (now, judged) {
+// frob:ticket 01M92B4CFSD0DS3770736ME0NG
+fn judge_grave(
+    seen: Option<&LockHolder>,
+    judged: Option<&LockHolder>,
+    now: u64,
+) -> GraveVerdict {
+    let same = match (seen, judged) {
         (Some(a), Some(b)) => a.pid == b.pid && a.started == b.started,
         (None, None) => true,
-        (Some(a), None) => !pid_alive(a.pid),
+        (Some(a), None) => holder_is_stale(a, now),
         (None, Some(_)) => false,
     };
     if same {
@@ -191,13 +205,26 @@ fn judge_grave(now: Option<&LockHolder>, judged: Option<&LockHolder>) -> GraveVe
 ///
 /// # Errors
 ///
-/// The result of removing `grave`; a failure to restore the record is not reported.
+/// A failure to restore the record (the moved-aside file is then kept, never dropped), else the
+/// result of removing `grave`.
+// frob:ticket 01M92B4D7ZNKBW5ACK3WAVAEDX
 fn settle_grave(path: &Path, grave: &Path, verdict: GraveVerdict) -> std::io::Result<()> {
     if verdict == GraveVerdict::Restore {
         // Not the record we judged: restore it unless something new already took the name.
-        std::fs::hard_link(grave, path).ok();
+        gob_fs::link_no_clobber(grave, path)?;
     }
     std::fs::remove_file(grave)
+}
+
+/// Whether a lock record no longer deserves its lock at `now` (unix seconds).
+///
+/// A dead holder, a start stamp past the clock (forged) and a record older than [`MAX_LOCK_AGE`]
+/// (a forged or reused pid that looks alive) are all stale, so no record holds the lock forever.
+// frob:ticket 01M92B4CFSD0DS3770736ME0NG
+fn holder_is_stale(holder: &LockHolder, now: u64) -> bool {
+    let future = holder.started > now.saturating_add(CLOCK_SKEW.as_secs());
+    let ancient = now.saturating_sub(holder.started) > MAX_LOCK_AGE.as_secs();
+    future || ancient || !pid_alive(holder.pid)
 }
 
 /// The most a check lock record may hold: a holder is a few fields, so anything larger is not one.
@@ -257,10 +284,7 @@ fn acquire_waiting(
     max_wait: Duration,
 ) -> Result<CheckLock, LockError> {
     let dir = root.join(".frob");
-    std::fs::create_dir_all(&dir).map_err(|source| LockError::Io {
-        path: dir.join(LOCK_FILE),
-        source,
-    })?;
+    ensure_state_dir(&dir)?;
     let me = LockHolder {
         pid,
         started: u64::try_from(clock.now().unix()).unwrap_or(0),
@@ -276,6 +300,31 @@ fn acquire_waiting(
         });
     }
     claim_loop(&dir.join(LOCK_FILE), &me, role, max_wait)
+}
+
+/// Create the `.frob` state directory at `dir`, refusing one that is a symlink or other non-directory.
+///
+/// A linked `.frob` would carry the lock and the override log outside the repository.
+///
+/// # Errors
+///
+/// [`LockError::Io`] when `dir` exists but is not itself a directory, or cannot be created.
+// frob:ticket 01M92B4CW0ZTP1NDWWWSRA620F
+fn ensure_state_dir(dir: &Path) -> Result<(), LockError> {
+    let io = |source| LockError::Io {
+        path: dir.join(LOCK_FILE),
+        source,
+    };
+    if std::fs::symlink_metadata(dir).is_ok() && !gob_fs::is_real_dir(dir) {
+        return Err(io(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            format!(
+                "{} is a symlink or not a directory; refusing to write check state through it",
+                dir.display()
+            ),
+        )));
+    }
+    std::fs::create_dir_all(dir).map_err(io)
 }
 
 /// Log the `--allow-concurrent` override beside the lock so the bypass leaves a trail.
@@ -334,7 +383,7 @@ fn claim_loop(
                     holder = read_holder(path);
                 }
                 match holder {
-                    Some(h) if pid_alive(h.pid) => {
+                    Some(h) if !holder_is_stale(&h, me.started) => {
                         if role == Role::Explicit && h.speculative && Instant::now() < deadline {
                             tracing::info!(
                                 holder = h.pid,
@@ -347,7 +396,7 @@ fn claim_loop(
                     }
                     stale => {
                         tracing::warn!(holder = ?stale, "reclaiming a stale check lock");
-                        discard_stale_lock(path, stale.as_ref());
+                        discard_stale_lock(path, stale.as_ref(), me.started);
                         attempts += 1;
                     }
                 }
@@ -364,6 +413,7 @@ fn claim_loop(
 mod tests {
     use super::{
         LOCK_FILE, LockError, LockHolder, Role, acquire, acquire_waiting, discard_stale_lock,
+        ensure_state_dir, holder_is_stale,
     };
     use std::io::Read as _;
     use std::time::Duration;
@@ -626,9 +676,95 @@ mod tests {
             speculative: false,
         };
         std::fs::write(&path, serde_json::to_vec(&live).unwrap()).unwrap();
-        discard_stale_lock(&path, Some(&judged));
+        discard_stale_lock(&path, Some(&judged), 1_000_000);
         assert!(path.exists(), "the live lock must survive the reclaim");
-        discard_stale_lock(&path, Some(&live));
+        discard_stale_lock(&path, Some(&live), 1_000_000);
         assert!(!path.exists(), "the judged record is removed");
+    }
+
+    // frob:tests crates/frob-check/src/concurrent.rs::holder_is_stale
+    // frob:ticket 01M92B4CFSD0DS3770736ME0NG
+    #[test]
+    fn an_over_age_or_future_record_is_stale_even_with_a_live_pid() {
+        let record = |started| LockHolder {
+            pid: std::process::id(),
+            started,
+            argv: argv(),
+            speculative: false,
+        };
+        let now = 10_000_000;
+        assert!(holder_is_stale(&record(now - 13 * 3600), now));
+        assert!(holder_is_stale(&record(now + 2 * 3600), now));
+        assert!(!holder_is_stale(&record(now - 60), now));
+    }
+
+    // frob:tests crates/frob-check/src/concurrent.rs::acquire
+    // frob:ticket 01M92B4CFSD0DS3770736ME0NG
+    #[test]
+    fn a_forged_live_pid_record_with_an_ancient_stamp_is_reclaimed() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir(dir.path().join(".frob")).unwrap();
+        let forged = LockHolder {
+            pid: std::process::id(),
+            started: 1,
+            argv: argv(),
+            speculative: false,
+        };
+        let path = dir.path().join(".frob").join(LOCK_FILE);
+        std::fs::write(&path, serde_json::to_vec(&forged).unwrap()).unwrap();
+        let lock = acquire(dir.path(), 4242, &argv(), false, Role::Explicit, &clock());
+        assert!(lock.is_ok(), "an ancient record must not hold the lock");
+    }
+
+    // frob:tests crates/frob-check/src/concurrent.rs::acquire
+    // frob:ticket 01M92B4CFSD0DS3770736ME0NG
+    #[test]
+    fn an_unparsable_lock_file_is_reclaimed() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir(dir.path().join(".frob")).unwrap();
+        std::fs::write(dir.path().join(".frob").join(LOCK_FILE), "not json").unwrap();
+        let lock = acquire(dir.path(), 4242, &argv(), false, Role::Explicit, &clock());
+        assert!(lock.is_ok());
+    }
+
+    // frob:tests crates/frob-check/src/concurrent.rs::ensure_state_dir
+    // frob:ticket 01M92B4CW0ZTP1NDWWWSRA620F
+    #[test]
+    fn a_state_dir_that_is_a_file_or_link_is_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = dir.path().join(".frob");
+        std::fs::write(&state, "x").unwrap();
+        let err = ensure_state_dir(&state).unwrap_err();
+        assert!(err.to_string().contains("refusing"), "{err}");
+        std::fs::remove_file(&state).unwrap();
+        ensure_state_dir(&state).unwrap();
+        assert!(state.is_dir());
+    }
+
+    // frob:tests crates/frob-check/src/concurrent.rs::ensure_state_dir
+    // frob:ticket 01M92B4CW0ZTP1NDWWWSRA620F
+    #[cfg(unix)]
+    #[test]
+    fn a_symlinked_state_dir_is_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let state = dir.path().join(".frob");
+        std::os::unix::fs::symlink(outside.path(), &state).unwrap();
+        let err = acquire(dir.path(), 4242, &argv(), false, Role::Explicit, &clock()).unwrap_err();
+        assert!(matches!(err, LockError::Io { .. }));
+        assert!(!outside.path().join(LOCK_FILE).exists());
+    }
+
+    // frob:tests crates/frob-check/src/concurrent.rs::settle_grave
+    // frob:ticket 01M92B4D7ZNKBW5ACK3WAVAEDX
+    #[test]
+    fn a_restore_that_cannot_link_keeps_the_grave_and_reports() {
+        let dir = tempfile::tempdir().unwrap();
+        let grave = dir.path().join("grave");
+        std::fs::write(&grave, "{}").unwrap();
+        let path = dir.path().join("no-such-dir").join(LOCK_FILE);
+        let r = super::settle_grave(&path, &grave, super::GraveVerdict::Restore);
+        assert!(r.is_err());
+        assert!(grave.exists(), "the record is kept when it cannot be put back");
     }
 }

@@ -540,14 +540,20 @@ fn grave_is_ours(grave: &Path, file: &File) -> bool {
 
 /// Drop our own moved-aside lock (and its sidecar), or put back one that is someone else's live lock.
 #[cfg(unix)]
+// frob:ticket 01M92B4D7ZNKBW5ACK3WAVAEDX
 fn retire_grave(path: &Path, sidecar: &Path, grave: &Path, ours: bool) {
     if !ours {
         // Someone else's live lock: put it back (only when nothing new took its place).
-        std::fs::hard_link(grave, path).ok();
+        if let Err(e) = gob_fs::link_no_clobber(grave, path) {
+            tracing::warn!(lock = %Shown::of(grave), error = %e, "could not restore a live land lock; keeping the moved-aside file");
+            return;
+        }
     }
-    std::fs::remove_file(grave).ok();
-    if ours {
-        std::fs::remove_file(sidecar).ok();
+    if let Err(e) = std::fs::remove_file(grave) {
+        tracing::warn!(lock = %Shown::of(grave), error = %e, "moved-aside land lock not removed");
+    }
+    if ours && let Err(e) = gob_fs::remove_file_if_present(sidecar) {
+        tracing::warn!(sidecar = %Shown::of(sidecar), error = %e, "stale land lock sidecar not removed");
     }
 }
 
