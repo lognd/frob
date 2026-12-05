@@ -149,7 +149,7 @@ pub fn run_with_cone(
     }
     // frob:ticket 01M8MR4XGWV1K6RDH1MMPGWX6H
     if let Some(base_ref) = opts.trust_from.as_deref()
-        && let Ok(repo) = gob_git::Repo::discover(root)
+        && let Ok(repo) = gob_git::Repo::discover_shared(root)
     {
         gob_check::trust_from::ensure_protected(&repo, base_ref)?;
     }
@@ -171,8 +171,7 @@ pub fn run_with_cone(
 /// A `frob.toml` that cannot be read at the ref trusts nothing.
 fn tool_trust_for(root: &Path, opts: &CheckOptions) -> tool_trust::FrobToolTrust {
     if let Some(base_ref) = opts.trust_from.as_deref() {
-        let declared = tool_trust::stages_at(root, base_ref);
-        let setup = tool_trust::setup_at(root, base_ref);
+        let (declared, setup) = tool_trust::declared_at(root, base_ref);
         return tool_trust::FrobToolTrust::from_base_ref(root, &declared, &setup);
     }
     let now = opts

@@ -61,7 +61,7 @@ fn root_commit(root: &Path) -> String {
 /// The identity the trust store keys grants for the repository at `root`.
 #[must_use]
 pub fn repo_identity(root: &Path) -> RepoIdentity {
-    let remote_url = Repo::discover(root)
+    let remote_url = Repo::discover_shared(root)
         .ok()
         .and_then(|r| r.remote_url("origin"))
         .unwrap_or_default();
@@ -70,6 +70,17 @@ pub fn repo_identity(root: &Path) -> RepoIdentity {
         root_commit: root_commit(root),
         remote_url,
     }
+}
+
+/// The `[[check.tool]]` stages and the `[check] setup` lines declared in `frob.toml` at `base_ref`, from one read of git objects.
+///
+/// A missing, unreadable, invalid or over-cap file yields neither, which trusts nothing.
+#[must_use]
+// frob:ticket 01M91R7D3DAB63GMVHXN21B5RP
+pub fn declared_at(root: &Path, base_ref: &str) -> (Vec<ToolStage>, Vec<String>) {
+    table_at(root, base_ref)
+        .map(|t| (t.tool, t.setup))
+        .unwrap_or_default()
 }
 
 /// The `[[check.tool]]` stages declared in `frob.toml` at `base_ref`, read from git objects.
@@ -92,7 +103,7 @@ pub fn setup_at(root: &Path, base_ref: &str) -> Vec<String> {
 
 /// The `[check]` table of `frob.toml` at `base_ref`; `None` when missing or invalid.
 fn table_at(root: &Path, base_ref: &str) -> Option<CheckTable> {
-    let Some(bytes) = Repo::discover(root).ok().and_then(|r| {
+    let Some(bytes) = Repo::discover_shared(root).ok().and_then(|r| {
         r.read_blob_at_capped(base_ref, "frob.toml", gob_fs::MAX_CONFIG_BYTES)
             .ok()
             .flatten()
@@ -206,7 +217,12 @@ impl FrobToolTrust {
                     .chain(setup.iter().filter_map(|l| ToolStage::for_setup(l)))
                     .collect(),
             ),
-            identity: repo_identity(root),
+            // Base-ref trust never consults the store, so the identity is not worth a repository open and a `git rev-list`.
+            identity: RepoIdentity {
+                root: root.to_path_buf(),
+                root_commit: String::new(),
+                remote_url: String::new(),
+            },
             now: 0,
         }
     }
@@ -401,5 +417,37 @@ not toml",
         .unwrap();
         assert!(stages_in_work_tree(dir.path()).is_err());
         assert!(setup_stages_in_work_tree(dir.path()).is_err());
+    }
+
+    // frob:ticket 01M91R7D3DAB63GMVHXN21B5RP
+    // frob:tests crates/frob-check/src/tool_trust.rs::declared_at
+    #[test]
+    fn the_declared_stages_and_setup_come_from_one_read_at_the_ref() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let repo = Repo::init(dir.path()).expect("init");
+        let toml = "[check]
+setup = [\"make gen\"]
+
+[[check.tool]]
+name = \"lint\"
+command = \"sh\"
+args = []
+";
+        repo.commit_paths(
+            "refs/heads/main",
+            &[(
+                gob_git::RelPath::new("frob.toml").expect("path"),
+                Some(toml.as_bytes().to_vec()),
+            )],
+            "root",
+            &gob_git::CommitOptions {
+                author: Some(("T".to_owned(), "t@example.com".to_owned())),
+                ..gob_git::CommitOptions::default()
+            },
+        )
+        .expect("commit");
+        let (stages, setup) = declared_at(dir.path(), "refs/heads/main");
+        assert_eq!(stages.len(), 1);
+        assert_eq!(setup, ["make gen"]);
     }
 }
