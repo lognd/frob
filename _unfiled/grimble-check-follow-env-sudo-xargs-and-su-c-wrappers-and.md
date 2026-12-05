@@ -4,7 +4,8 @@ title = "grimble-check: follow env, sudo, xargs and su -c wrappers and report a 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-05T08:20:27Z"
-updated = "2026-12-05T08:20:27Z"
+updated = "2026-12-05T08:20:40Z"
 +++
