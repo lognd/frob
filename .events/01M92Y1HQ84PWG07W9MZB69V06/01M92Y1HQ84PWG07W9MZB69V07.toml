@@ -1,0 +1,8 @@
+kind = "create"
+title = "xml entity decoding rescans to the next semicolon per ampersand"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T11:04:48Z"
+actor = "lognd"
+rev = 1
