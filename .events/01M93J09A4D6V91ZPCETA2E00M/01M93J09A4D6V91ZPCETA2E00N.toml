@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble-check: a shell -c script behind -- or a later option is read as the option word, so the script is never scanned"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T16:53:38Z"
+actor = "lognd"
+rev = 1
