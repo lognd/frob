@@ -249,9 +249,9 @@ readonly = true
 exit = [0, 3]
 # Raised from 700: cycle ledger growth pushed warm median past the old budget.
 # Raised 800 -> 1000: CI warm median measured 1581 ms against a 1600 ms limit (run 47505989190).
-# Recalibrated 1000 -> 400: cycle events are read in one batched tree walk and members from one index view,
+# Recalibrated 1000 -> 500 (the floor): cycle events are read in one batched tree walk and members from one index view,
 # so the verb no longer grows with the ledger (a local debug build fell from 14.5 s to 0.68 s on this ledger).
-budget_ms = 400
+budget_ms = 500
 
 [scenario."frob cycle show"]
 args = ["cycle", "show"]
