@@ -3168,7 +3168,7 @@ mod tests {
         std::fs::create_dir_all(&sub).unwrap();
         let header = format!(
             "============ test session starts ============\nrootdir: {}, configfile: pytest.ini\n",
-            Shown::of(&sub)
+            Shown::with_home(&sub, None)
         );
         let prefix = rootdir_prefix(&header, root.path());
         assert_eq!(prefix, "py/sub");

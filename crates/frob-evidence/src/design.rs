@@ -108,7 +108,7 @@ fn model_mentions(dir: &Path, needle: &str) -> bool {
             }
         } else if kind.is_file()
             && path.extension().is_some_and(|e| e == "grmb")
-            && gob_fs::text_matches(&path, |t| t.contains(needle))
+            && crate::pathtext::text_matches(&path, |t| t.contains(needle))
         {
             return true;
         }

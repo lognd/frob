@@ -30,7 +30,7 @@ fn any_rust_test(dir: &Path) -> bool {
                 return true;
             }
         } else if path.extension().is_some_and(|x| x == "rs")
-            && gob_fs::text_matches(&path, |t| {
+            && crate::pathtext::text_matches(&path, |t| {
                 t.contains("#[test]") || t.contains("#[cfg(test)]")
             })
         {
