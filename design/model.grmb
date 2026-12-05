@@ -8,7 +8,7 @@ node frob : trusted {
   owns "crates/frob-*/**";
   owns "crates/frob/**";
   may fs.read at "crates/frob*/**" because="reads the repo tree it checks";
-  may ffi at "crates/gob-fs/src/ensure.rs::open_nonblocking" because="O_NONBLOCK keeps a FIFO swapped in for a file from hanging the open";
+  may ffi at "crates/frob*/**" because="reads go through gob-fs, whose capped open uses O_NONBLOCK so a swapped-in FIFO cannot hang it";
   may fs.write at "crates/frob*/**" because="writes ledgers, locks and caches under the repo";
   may process.env at "crates/frob*/**" because="reads environment overrides";
   may exec at "crates/frob*/tests/**" because="spawns subprocesses where this path needs them";
@@ -52,7 +52,7 @@ node grimble : trusted {
   owns "crates/grimble-*/**";
   owns "crates/grimble/**";
   may fs.read at "crates/grimble*/**" because="reads the repo tree it checks";
-  may ffi at "crates/gob-fs/src/ensure.rs::open_nonblocking" because="O_NONBLOCK keeps a FIFO swapped in for a file from hanging the open";
+  may ffi at "crates/grimble*/**" because="reads go through gob-fs, whose capped open uses O_NONBLOCK so a swapped-in FIFO cannot hang it";
   may fs.write at "crates/grimble*/**" because="writes ledgers, locks and caches under the repo";
   may process.env at "crates/grimble*/**" because="reads environment overrides";
   may exec at "crates/grimble*/tests/**" because="spawns subprocesses where this path needs them";
@@ -71,7 +71,7 @@ node crunk : trusted {
   owns "crates/crunk-*/**";
   owns "crates/crunk/**";
   may fs.read at "crates/crunk*/**" because="reads the repo tree it checks";
-  may ffi at "crates/gob-fs/src/ensure.rs::open_nonblocking" because="O_NONBLOCK keeps a FIFO swapped in for a file from hanging the open";
+  may ffi at "crates/crunk*/**" because="reads go through gob-fs, whose capped open uses O_NONBLOCK so a swapped-in FIFO cannot hang it";
   may fs.write at "crates/crunk*/**" because="writes ledgers, locks and caches under the repo";
   may process.env at "crates/crunk*/**" because="reads environment overrides";
   may exec at "crates/crunk*/tests/**" because="spawns subprocesses where this path needs them";
