@@ -1,0 +1,21 @@
+kind = "cut"
+version = "0.533.1"
+commit = "a8baac9012e52ce4a93bcaeb9aa4f03ae345af5e"
+at = "2026-12-05T23:12:51Z"
+actor = "lognd"
+rev = 1
+
+[[tags]]
+name = "frob-v0.533.1"
+object = "110461ea7199cd69474168ac17625122dd0397e5"
+commit = "a8baac9012e52ce4a93bcaeb9aa4f03ae345af5e"
+
+[[tags]]
+name = "grimble-v0.533.1"
+object = "5b26c8a0d3d92e9fd1a0213dff4a76742b032cad"
+commit = "a8baac9012e52ce4a93bcaeb9aa4f03ae345af5e"
+
+[[tags]]
+name = "crunk-v0.533.1"
+object = "5093e6c80514592d00ba62c2fa57d367d8c15829"
+commit = "a8baac9012e52ce4a93bcaeb9aa4f03ae345af5e"
