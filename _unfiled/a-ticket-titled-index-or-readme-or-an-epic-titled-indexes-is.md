@@ -4,7 +4,8 @@ title = "A ticket titled Index or README or an epic titled Indexes is filed wher
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-05T17:26:09Z"
-updated = "2026-12-05T17:26:09Z"
+updated = "2026-12-05T17:26:11Z"
 +++
