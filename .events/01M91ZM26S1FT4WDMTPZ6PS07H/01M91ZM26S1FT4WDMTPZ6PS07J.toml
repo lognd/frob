@@ -1,0 +1,8 @@
+kind = "create"
+title = "frob-land cited-ticket gate parses hunks by their counts and fixed prefixes"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T02:13:09Z"
+actor = "lognd"
+rev = 1
