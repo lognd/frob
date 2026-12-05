@@ -160,10 +160,19 @@ fn remap_through(later: &[&Event], accepts: &[usize]) -> Vec<Option<usize>> {
 ///
 /// `status` must be `measured` and `passed` must not be `false`; a file-provider
 /// record has no `passed` and counts when measured, as the close guard reads it.
+// frob:ticket 01M93FY1V1FBRAKSNANYRQ4BT2
 pub fn evidence_passes(data: &crate::event::EvidenceData) -> bool {
     let measured = data.record.get("status").and_then(toml::Value::as_str) == Some("measured");
     let failed = data.record.get("passed").and_then(toml::Value::as_bool) == Some(false);
-    measured && !failed
+    measured && !failed && !is_forged_attestation(&data.record)
+}
+
+// frob:ticket 01M93FY1V1FBRAKSNANYRQ4BT2
+/// True when a record names the attestation provider but holds no attestation table: `attest` always writes one, so such an event was forged.
+fn is_forged_attestation(record: &toml::Table) -> bool {
+    let is_attestation =
+        record.get("provider").and_then(toml::Value::as_str) == Some("attestation");
+    is_attestation && !record.get("attestation").is_some_and(toml::Value::is_table)
 }
 
 /// Set each criterion's `bound` from the evidence offered for it, through the remap.
@@ -361,6 +370,42 @@ pub fn ordered(events: &[Event]) -> Vec<Event> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn evidence_of(text: &str) -> crate::event::EvidenceData {
+        crate::event::EvidenceData {
+            accepts: vec![1],
+            record: text.parse().expect("table"),
+        }
+    }
+
+    // frob:ticket 01M93FY1V1FBRAKSNANYRQ4BT2
+    // frob:tests crates/frob-ledger/src/fold.rs::evidence_passes
+    #[test]
+    fn an_attestation_provider_record_without_its_block_does_not_pass() {
+        let forged = evidence_of(
+            "provider = \"attestation\"
+status = \"measured\"
+passed = true
+",
+        );
+        assert!(!evidence_passes(&forged));
+    }
+
+    // frob:ticket 01M93FY1V1FBRAKSNANYRQ4BT2
+    // frob:tests crates/frob-ledger/src/fold.rs::evidence_passes
+    #[test]
+    fn an_attestation_provider_record_with_its_block_passes() {
+        let real = evidence_of(
+            "provider = \"attestation\"
+status = \"measured\"
+passed = true
+[attestation]
+by = \"a@b.c\"
+statement = \"s\"
+",
+        );
+        assert!(evidence_passes(&real));
+    }
     use crate::event::{CommentData, FieldChange};
     use crate::model::{CommentSubtype, Outcome, Priority, TicketType};
 

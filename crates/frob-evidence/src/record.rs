@@ -282,19 +282,13 @@ impl EvidenceRecord {
     /// The status after checking that the blob is still retrievable and intact.
     ///
     /// A missing, expired or corrupt blob degrades to `Unmeasured`, never to a failure.
+    // frob:ticket 01M93FY1DEJ5W5T1JTWPH1XYMJ
     pub fn effective_status(&self, store: &BlobStore) -> Status {
         if self.status == Status::Unmeasured {
             return Status::Unmeasured;
         }
-        if let Some(a) = &self.attestation {
-            return if self.provider == Provider::Attestation
-                && digest_hex(a.statement.as_bytes()) == self.digest
-            {
-                Status::Measured
-            } else {
-                tracing::warn!(digest = %self.digest, "attestation does not match its digest");
-                Status::Unmeasured
-            };
+        if self.provider == Provider::Attestation || self.attestation.is_some() {
+            return self.attestation_status();
         }
         if let Some(text) = &self.inline {
             return if digest_hex(text.as_bytes()) == self.digest {
@@ -312,6 +306,23 @@ impl EvidenceRecord {
             // https blobs and digest-only records (file provider) cannot be re-checked here.
             _ => Status::Measured,
         }
+    }
+
+    // frob:ticket 01M93FY1DEJ5W5T1JTWPH1XYMJ
+    // frob:ticket 01M93FY27YKX18CJX4JTBEJ657
+    /// The status of an attestation-shaped record: measured only when it is the attestation provider, carries its attestation block and a verdict, and the statement still matches the digest.
+    fn attestation_status(&self) -> Status {
+        let intact = self.provider == Provider::Attestation
+            && self.passed.is_some()
+            && self
+                .attestation
+                .as_ref()
+                .is_some_and(|a| digest_hex(a.statement.as_bytes()) == self.digest);
+        if intact {
+            return Status::Measured;
+        }
+        tracing::warn!(digest = %self.digest, "attestation is incomplete or does not match its digest");
+        Status::Unmeasured
     }
 
     // frob:ticket 01M4NZCSJWT2XSEZQBVPNMA6HM

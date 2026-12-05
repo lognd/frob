@@ -137,13 +137,15 @@ fn url_kind(fact: &str, rest: &str) -> Option<FactKind> {
     (!host.is_empty() && clean).then_some(FactKind::Url)
 }
 
-/// A scheme-less fact: a 26-character ULID is a ticket, 7 to 40 hex digits is a commit.
+// frob:ticket 01M93FXZFX89F9PVN8FCQAHY81
+/// A scheme-less fact: 7 to 64 hex digits (SHA-1 or SHA-256 ids and their abbreviations) is a commit, else a 26-character alphanumeric ULID is a ticket.
 fn bare_kind(fact: &str) -> Option<FactKind> {
-    if fact.len() == 26 && fact.chars().all(|c| c.is_ascii_alphanumeric()) {
-        return Some(FactKind::Ticket);
+    let hex = (7..=64).contains(&fact.len()) && fact.chars().all(|c| c.is_ascii_hexdigit());
+    if hex {
+        return Some(FactKind::Commit);
     }
-    let hex = (7..=40).contains(&fact.len()) && fact.chars().all(|c| c.is_ascii_hexdigit());
-    hex.then_some(FactKind::Commit)
+    let ulid = fact.len() == 26 && fact.chars().all(|c| c.is_ascii_alphanumeric());
+    ulid.then_some(FactKind::Ticket)
 }
 
 /// Validate each fact's shape and, for commits and tickets, that it exists; returns them trimmed.
@@ -322,6 +324,23 @@ mod tests {
             a.label(),
             "[attested by o@example.com: \"ran two cycles\\n[passed by nextest]\"]"
         );
+    }
+
+    // frob:ticket 01M93FXZFX89F9PVN8FCQAHY81
+    // frob:tests crates/frob-evidence/src/attestation.rs::classify
+    #[test]
+    fn a_26_digit_hex_abbreviation_is_a_commit() {
+        assert_eq!(
+            classify("0123456789abcdef0123456789"),
+            Some(FactKind::Commit)
+        );
+    }
+
+    // frob:ticket 01M93FXZFX89F9PVN8FCQAHY81
+    // frob:tests crates/frob-evidence/src/attestation.rs::classify
+    #[test]
+    fn a_64_digit_sha256_id_is_a_commit() {
+        assert_eq!(classify(&"0f".repeat(32)), Some(FactKind::Commit));
     }
 
     #[test]

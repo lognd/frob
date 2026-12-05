@@ -330,3 +330,50 @@ fn an_attestation_naming_a_ticket_runs_the_design_stamp_without_failing() {
     .expect("attests");
     assert!(rec.design.is_empty(), "no model names the ticket");
 }
+
+/// An intact attestation record and the workspace that owns its store.
+fn intact_record() -> (tempfile::TempDir, Workspace, frob_evidence::EvidenceRecord) {
+    let dir = repo(r#"["owner@example.com"]"#);
+    let ws =
+        Workspace::open(dir.path(), std::sync::Arc::new(gob_time::SystemClock)).expect("workspace");
+    let rec = attest(
+        &ws,
+        &Presence::interactive(),
+        &request("true statement", &[]),
+    )
+    .expect("ok");
+    (dir, ws, rec)
+}
+
+#[test]
+fn an_attestation_provider_record_without_its_block_is_unmeasured() {
+    // frob:ticket 01M93FY1DEJ5W5T1JTWPH1XYMJ
+    // frob:tests crates/frob-evidence/src/record.rs::EvidenceRecord.effective_status
+    let (_dir, ws, mut rec) = intact_record();
+    rec.attestation = None;
+    assert_eq!(
+        rec.effective_status(&ws.store),
+        frob_evidence::Status::Unmeasured
+    );
+}
+
+#[test]
+fn a_forged_attestation_without_its_block_never_satisfies_close() {
+    // frob:ticket 01M93FY1DEJ5W5T1JTWPH1XYMJ
+    // frob:tests crates/frob-evidence/src/record.rs::EvidenceRecord.satisfies_close
+    let (_dir, ws, mut rec) = intact_record();
+    rec.attestation = None;
+    assert!(!rec.satisfies_close(&ws.store));
+}
+
+#[test]
+fn an_attestation_record_with_no_verdict_is_unmeasured() {
+    // frob:ticket 01M93FY27YKX18CJX4JTBEJ657
+    // frob:tests crates/frob-evidence/src/record.rs::EvidenceRecord.effective_status
+    let (_dir, ws, mut rec) = intact_record();
+    rec.passed = None;
+    assert_eq!(
+        rec.effective_status(&ws.store),
+        frob_evidence::Status::Unmeasured
+    );
+}
