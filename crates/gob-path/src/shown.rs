@@ -98,13 +98,17 @@ pub fn expand_home(text: &str, home: Option<&Path>) -> std::path::PathBuf {
     }
 }
 
-/// `home` joined with `rest`, or `text` verbatim when `rest` would escape it by being anchored
-/// (a drive prefix or root such as `C:x`), since `Path::join` lets an anchored path replace `home`.
+/// `home` joined with `rest`, or `text` verbatim when `rest` would escape it: by being anchored
+/// (a drive prefix or root such as `C:x`, since `Path::join` lets an anchored path replace `home`)
+/// or by holding a `..` component that could climb out of `home`.
+// frob:ticket 01M91R3DAGP867NS5196P9HVSK
 fn join_under(home: &Path, rest: &str, text: &str) -> std::path::PathBuf {
     let anchored = Path::new(rest).components().any(|c| {
         matches!(
             c,
-            std::path::Component::Prefix(_) | std::path::Component::RootDir
+            std::path::Component::Prefix(_)
+                | std::path::Component::RootDir
+                | std::path::Component::ParentDir
         )
     });
     if anchored {
@@ -142,6 +146,15 @@ mod expand_tests {
         assert_eq!(expand_home("~", Some(home)), home);
         assert_eq!(expand_home("other/x", Some(home)), Path::new("other/x"));
         assert_eq!(expand_home("~/x", None), Path::new("~/x"));
+    }
+
+    // frob:tests crates/gob-path/src/shown.rs::expand_home
+    // frob:ticket 01M91R3DAGP867NS5196P9HVSK
+    #[test]
+    fn expand_home_does_not_climb_out_of_home() {
+        let home = Path::new("fakehome");
+        assert_eq!(expand_home("~/..", Some(home)), Path::new("~/.."));
+        assert_eq!(expand_home("~/a/../..", Some(home)), Path::new("~/a/../.."));
     }
 
     // frob:tests crates/gob-path/src/shown.rs::expand_home

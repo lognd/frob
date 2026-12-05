@@ -23,6 +23,17 @@ const fn is_hfs_ignorable(ch: char) -> bool {
     )
 }
 
+/// The longest repo-relative path accepted, in bytes (Linux `PATH_MAX`).
+pub const MAX_REL_PATH_BYTES: usize = 4096;
+/// The longest single component accepted, in bytes (the common filesystem name limit).
+pub const MAX_COMPONENT_BYTES: usize = 255;
+
+/// The head of an over-long path for an error message, so the error does not carry megabytes.
+fn clip(s: &str) -> String {
+    let head: String = s.chars().take(64).collect();
+    format!("{head}... ({} bytes)", s.len())
+}
+
 /// A slash-separated, repo-relative path with no `.`, `..`, empty or absolute components.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct RelPath(String);
@@ -31,10 +42,16 @@ impl RelPath {
     /// Validate `s` as a repo-relative path.
     ///
     /// # Errors
-    /// [`PathError::Invalid`] for empty, absolute, backslashed or dot-segment paths;
+    /// [`PathError::Invalid`] for empty, absolute, backslashed, dot-segment or over-long paths
+    /// (past [`MAX_REL_PATH_BYTES`], or a component past [`MAX_COMPONENT_BYTES`]);
     /// [`PathError::BadComponent`] for a component invalid on a supported platform.
+    // frob:ticket 01M91R3DAGP867NS5196P9HVSK
     pub fn new(s: impl Into<String>) -> Result<Self, PathError> {
         let s = s.into();
+        if s.len() > MAX_REL_PATH_BYTES || s.split('/').any(|c| c.len() > MAX_COMPONENT_BYTES) {
+            tracing::debug!(bytes = s.len(), "refused over-long repo-relative path");
+            return Err(PathError::Invalid(clip(&s)));
+        }
         let ok = !s.is_empty()
             && !s.starts_with('/')
             && !s.contains('\\')
