@@ -293,7 +293,15 @@ fn write_body(
     write_trailer(out, &tail_lines(f, notes, quiet), width);
 }
 
-/// Writes the primary and secondary location blocks; returns the gutter width they used.
+/// The most secondary locations a finding prints; the rest are summarised as `and N more`.
+const MAX_SECONDARY_LOCATIONS: usize = 20;
+/// The most edits of one fix that print as diffs; the rest are summarised as `and N more edits`.
+const MAX_FIX_EDITS: usize = 20;
+/// The most removed (and, separately, added) lines one edit diff prints; the rest are summarised.
+const MAX_DIFF_LINES: usize = 40;
+
+// frob:ticket 01M91ZHMATJ5HZGB2XQPXB5VRD
+/// Writes the primary and secondary location blocks (at most [`MAX_SECONDARY_LOCATIONS`] secondary ones); returns the gutter width they used.
 fn write_locations(
     out: &mut String,
     report: &Report<'_>,
@@ -302,11 +310,13 @@ fn write_locations(
     opts: TextOptions,
 ) -> usize {
     let primary = f.span.and_then(|sp| locate(report.sources, sp));
-    let secondary: Vec<_> = notes
+    let mut secondary: Vec<_> = notes
         .secondary
         .iter()
         .filter_map(|s| locate(report.sources, s.span).map(|l| (l, s.label.as_str())))
         .collect();
+    let hidden_locations = secondary.len().saturating_sub(MAX_SECONDARY_LOCATIONS);
+    secondary.truncate(MAX_SECONDARY_LOCATIONS);
     let width = primary
         .iter()
         .map(|p| p.1)
@@ -334,6 +344,10 @@ fn write_locations(
             writeln!(out, "{blank}").ok();
             write_block(out, snip, width, '-', label);
         }
+    }
+    if hidden_locations > 0 {
+        writeln!(out, "{blank}").ok();
+        writeln!(out, "  {:width$}::: and {hidden_locations} more", "").ok();
     }
     width
 }
@@ -506,15 +520,24 @@ fn write_fix(out: &mut String, sources: &dyn SourceProvider, fix: &Fix) {
         escape_text(&fix.title)
     )
     .ok();
-    for edit in &fix.edits {
+    for edit in fix.edits.iter().take(MAX_FIX_EDITS) {
         write_edit_diff(out, sources, edit);
+    }
+    if fix.edits.len() > MAX_FIX_EDITS {
+        writeln!(
+            out,
+            "    and {} more edits",
+            fix.edits.len() - MAX_FIX_EDITS
+        )
+        .ok();
     }
     if let Some(note) = tier_note(fix.applicability) {
         writeln!(out, "  note: {note}").ok();
     }
 }
 
-/// Write one edit as a unified-diff hunk over the whole lines it touches.
+// frob:ticket 01M91ZHMATJ5HZGB2XQPXB5VRD
+/// Write one edit as a unified-diff hunk over the whole lines it touches (at most [`MAX_DIFF_LINES`] per side).
 fn write_edit_diff(out: &mut String, sources: &dyn SourceProvider, edit: &TextEdit) {
     let (Some(path), Some(src)) = (sources.path(edit.file), sources.source(edit.file)) else {
         tracing::warn!("fix edit has no resolvable source; diff omitted");
@@ -563,11 +586,22 @@ fn write_edit_diff(out: &mut String, sources: &dyn SourceProvider, edit: &TextEd
         new_lines.len()
     )
     .ok();
-    for l in old_lines {
-        writeln!(out, "    -{}", escape_text(l)).ok();
+    write_capped_lines(out, '-', &old_lines);
+    write_capped_lines(out, '+', &new_lines);
+}
+
+/// Write `lines` behind `sign`, at most [`MAX_DIFF_LINES`] of them, then an `and N more` line.
+fn write_capped_lines(out: &mut String, sign: char, lines: &[&str]) {
+    for l in lines.iter().take(MAX_DIFF_LINES) {
+        writeln!(out, "    {sign}{}", escape_text(l)).ok();
     }
-    for l in new_lines {
-        writeln!(out, "    +{}", escape_text(l)).ok();
+    if lines.len() > MAX_DIFF_LINES {
+        writeln!(
+            out,
+            "    {sign}... and {} more lines",
+            lines.len() - MAX_DIFF_LINES
+        )
+        .ok();
     }
 }
 
@@ -739,5 +773,97 @@ src/lib.rs
             out.contains("security decisions: 1 grants, 1 replacements"),
             "{out}"
         );
+    }
+
+    fn many_edits(count: usize) -> String {
+        use gob_text::TextRange;
+        let (sources, findings, _) = shaped_fixture();
+        let file = findings[0].span.unwrap().file;
+        let edit = TextEdit {
+            file,
+            range: TextRange::new(0u32.into(), 3u32.into()),
+            replacement: "x".into(),
+        };
+        let fix = Fix {
+            kind: gob_rules::FixKind::Manual,
+            applicability: Applicability::MaybeIncorrect,
+            title: "t".into(),
+            edits: vec![edit; count],
+        };
+        let mut out = String::new();
+        write_fix(&mut out, &sources, &fix);
+        out
+    }
+
+    // frob:ticket 01M91ZHMATJ5HZGB2XQPXB5VRD
+    // frob:tests write_fix
+    #[test]
+    fn a_fix_with_many_edits_prints_a_capped_number_with_an_and_more_tail() {
+        let out = many_edits(MAX_FIX_EDITS + 5);
+        assert_eq!(out.matches("@@ -1,1").count(), MAX_FIX_EDITS, "{out}");
+        assert!(out.contains("and 5 more edits"), "{out}");
+    }
+
+    // frob:ticket 01M91ZHMATJ5HZGB2XQPXB5VRD
+    // frob:tests write_fix
+    #[test]
+    fn a_fix_within_the_cap_has_no_tail() {
+        assert!(!many_edits(MAX_FIX_EDITS).contains("more edits"));
+    }
+
+    // frob:ticket 01M91ZHMATJ5HZGB2XQPXB5VRD
+    // frob:tests write_edit_diff
+    #[test]
+    fn a_multi_line_edit_diff_is_capped_per_side() {
+        use gob_text::{FileInterner, SourceText, TextRange};
+        let body = "l\n".repeat(MAX_DIFF_LINES + 10);
+        let mut files = FileInterner::new();
+        let f = files.intern("a.txt");
+        let mut sources = MemorySources::new();
+        sources.insert(f, "a.txt", SourceText::new(body.as_str()).unwrap());
+        let len = u32::try_from(body.len()).unwrap();
+        let edit = TextEdit {
+            file: f,
+            range: TextRange::new(0u32.into(), len.into()),
+            replacement: "m\n".repeat(MAX_DIFF_LINES + 10),
+        };
+        let mut out = String::new();
+        write_edit_diff(&mut out, &sources, &edit);
+        assert_eq!(out.matches("and 11 more lines").count(), 2, "{out}");
+        assert!(out.lines().count() < 2 * MAX_DIFF_LINES + 12, "{out}");
+    }
+
+    // frob:ticket 01M91ZHMATJ5HZGB2XQPXB5VRD
+    // frob:tests write_locations
+    #[test]
+    fn many_secondary_locations_print_a_capped_number_with_an_and_more_tail() {
+        use gob_text::TextRange;
+        let (sources, findings, _) = shaped_fixture();
+        let span = findings[0].span.unwrap();
+        let notes = FindingNotes {
+            secondary: (0..MAX_SECONDARY_LOCATIONS + 3)
+                .map(|_| SecondarySpan {
+                    span: Span::new(span.file, TextRange::new(0u32.into(), 3u32.into())),
+                    label: "again".into(),
+                })
+                .collect(),
+            ..FindingNotes::default()
+        };
+        let report = Report {
+            findings: &findings,
+            sources: &sources,
+        };
+        let opts = TextOptions {
+            color: ColorChoice::Never,
+            snippets: false,
+        };
+        let mut out = String::new();
+        write_locations(&mut out, &report, &findings[0], &notes, opts);
+        assert_eq!(
+            out.matches(":::").count(),
+            MAX_SECONDARY_LOCATIONS + 1,
+            "{out}"
+        );
+        assert!(out.contains("::: and 3 more"), "{out}");
     }
 }
