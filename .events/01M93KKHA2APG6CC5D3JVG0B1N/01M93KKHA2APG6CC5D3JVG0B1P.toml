@@ -1,0 +1,8 @@
+kind = "create"
+title = "crunk-spec: Date::parse accepts a year so large that days() overflows"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T17:21:37Z"
+actor = "lognd"
+rev = 1
