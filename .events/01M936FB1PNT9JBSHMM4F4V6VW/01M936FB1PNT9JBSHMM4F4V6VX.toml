@@ -1,0 +1,8 @@
+kind = "create"
+title = "CRAFT009 stand-in, empty-key, alt and provenance messages have no test"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T13:32:08Z"
+actor = "lognd"
+rev = 1
