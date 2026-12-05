@@ -1,0 +1,8 @@
+kind = "create"
+title = "Skip and report an oversized event blob instead of failing the whole batch"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T08:19:59Z"
+actor = "lognd"
+rev = 1
