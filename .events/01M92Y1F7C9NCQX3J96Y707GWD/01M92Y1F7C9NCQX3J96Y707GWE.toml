@@ -1,0 +1,8 @@
+kind = "create"
+title = "import-v1 done-report.md is read without a size cap or a symlink check"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T11:04:45Z"
+actor = "lognd"
+rev = 1
