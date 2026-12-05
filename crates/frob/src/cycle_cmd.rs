@@ -21,7 +21,9 @@ use frob_ledger::TicketId;
 use frob_ledger::model::Stamp;
 use frob_ledger::rollup::Rollup;
 use frob_pm::cycle::assign::{AssignError, AssignPlan, TicketFacts, default_cycle, plan_assign};
-use frob_pm::cycle::history::{cycle_events, deliveries, done_points, member_status};
+use frob_pm::cycle::history::{
+    cycle_events, deliveries, done_points, member_status, member_summaries,
+};
 use frob_pm::cycle::lifecycle::{
     ClosePlan, CycleError, MemberFacts, NewPlan, plan_close, plan_new, plan_next, ratio,
     resolve_end, unknown_cycle, with_state,
@@ -133,29 +135,28 @@ pub struct CycleView {
 
 impl CycleView {
     /// View `c`, reading its member tickets from `ledger` and its review events from `store`.
+    // frob:ticket 01M92Y4FMXMDA2EQM1G1DR1HHS
     fn of(c: &Cycle, store: PmStore<'_>) -> Self {
         let ledger = store.ledger();
+        let summaries = member_summaries(ledger, &c.tickets);
         let tickets = c
             .tickets
             .iter()
-            .map(|id| match ledger.show(*id) {
-                Ok(v) => TicketRef {
+            .map(|id| match summaries.get(id) {
+                Some(s) => TicketRef {
                     id: id.to_string(),
-                    handle: Some(v.summary.handle),
-                    title: Some(v.summary.title),
-                    category: Some(v.summary.category.to_string()),
-                    points: v.summary.points,
+                    handle: Some(s.handle.clone()),
+                    title: Some(s.title.clone()),
+                    category: Some(s.category.to_string()),
+                    points: s.points,
                 },
-                Err(e) => {
-                    tracing::warn!(ticket = %id, error = %e, "member ticket unreadable");
-                    TicketRef {
-                        id: id.to_string(),
-                        handle: None,
-                        title: None,
-                        category: None,
-                        points: None,
-                    }
-                }
+                None => TicketRef {
+                    id: id.to_string(),
+                    handle: None,
+                    title: None,
+                    category: None,
+                    points: None,
+                },
             })
             .collect();
         let events = cycle_events(store, c);
@@ -974,21 +975,17 @@ fn member_points(ledger: &Ledger, c: &Cycle) -> Vec<(frob_ledger::model::TicketT
 }
 
 /// [`member_points`] as if `adding` were a member too: a member whose ancestor is a member counts 0, the ancestor's derived points cover it.
+// frob:ticket 01M92Y4FMXMDA2EQM1G1DR1HHS
 fn member_points_with(
     ledger: &Ledger,
     c: &Cycle,
     adding: Option<TicketId>,
 ) -> Vec<(frob_ledger::model::TicketType, u32)> {
+    let summaries = member_summaries(ledger, &c.tickets);
     let members: Vec<_> = c
         .tickets
         .iter()
-        .filter_map(|id| match ledger.show(*id) {
-            Ok(v) => Some((*id, v.summary.ty)),
-            Err(e) => {
-                tracing::warn!(ticket = %id, error = %e, "member ticket unreadable; not counted");
-                None
-            }
-        })
+        .filter_map(|id| summaries.get(id).map(|s| (*id, s.ty)))
         .collect();
     points::member_points(&points_rollup(ledger), &members, adding)
 }

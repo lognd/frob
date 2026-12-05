@@ -17,6 +17,15 @@ pub use crate::integrate;
 use crate::error::Result;
 use crate::ledger::Ledger;
 
+/// One file below a directory of a ledger tip, with its text when the caller asked for it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TreeFile {
+    /// Path relative to the directory that was read.
+    pub path: String,
+    /// `None` when the file was not selected; `Some(Err(reason))` when it was unreadable or not UTF-8.
+    pub text: Option<std::result::Result<String, String>>,
+}
+
 impl Ledger {
     /// The current ledger tip as a hex commit id, or `None` before the first commit.
     ///
@@ -35,6 +44,45 @@ impl Ledger {
     /// Git read failures.
     pub fn list_files_below(&self, tip: &str, dir: &str) -> Result<Vec<String>> {
         self.list_files(&format!("{tip}:{dir}"))
+    }
+
+    /// Every file below `dir` at commit `tip` from one tree walk, with the text of those `keep` selects read in one batch.
+    ///
+    /// Equal to [`Self::list_files_below`] plus one [`Self::read_text_at`] per selected file, without
+    /// resolving the revision and the path again for each of them. Files come in path order.
+    ///
+    /// # Errors
+    ///
+    /// Git read failures of the walk or of the blobs themselves; one file that is not UTF-8 or too
+    /// large is reported in its own [`TreeFile::text`] instead.
+    // frob:ticket 01M92Y4FMXMDA2EQM1G1DR1HHS
+    pub fn read_files_below(
+        &self,
+        tip: &str,
+        dir: &str,
+        keep: &dyn Fn(&str) -> bool,
+    ) -> Result<Vec<TreeFile>> {
+        let listed = self.list_blobs(&format!("{tip}:{dir}"))?;
+        let oids: Vec<Oid> = listed
+            .iter()
+            .filter(|(path, _)| keep(path))
+            .map(|(_, oid)| *oid)
+            .collect();
+        let mut blobs = self.read_event_blobs(&oids)?.into_iter();
+        Ok(listed
+            .into_iter()
+            .map(|(path, _)| {
+                let text = keep(&path).then(|| {
+                    blobs
+                        .next()
+                        .unwrap_or_else(|| Err("blob missing from the batch".to_owned()))
+                        .and_then(|b| {
+                            String::from_utf8(b).map_err(|_| "not valid UTF-8".to_owned())
+                        })
+                });
+                TreeFile { path, text }
+            })
+            .collect())
     }
 
     /// The UTF-8 text of `path` at commit `tip`, or `None` when the file does not exist.

@@ -11,6 +11,7 @@
 use std::collections::BTreeMap;
 
 use frob_ledger::event::{EvidenceData, FieldChange};
+use frob_ledger::objects::TreeFile;
 use frob_ledger::{EventId, Ledger, TicketId};
 
 use crate::cycle::lifecycle::state_on;
@@ -22,6 +23,34 @@ use crate::fold::{Folded, fold, get_field};
 use crate::model::{Day, Object, ObjectId, ObjectKind, State};
 
 const MAX_RECONCILE: u32 = 3;
+
+/// Parse the event files of one object, in fold order; `dir` is where they live and `object` names it in warnings.
+// frob:ticket 01M92Y4FMXMDA2EQM1G1DR1HHS
+fn parse_events(dir: &str, object: &str, files: Vec<TreeFile>) -> Result<Vec<PmEvent>> {
+    let mut events = Vec::new();
+    for file in files {
+        let Some(eid) = file
+            .path
+            .strip_suffix(".toml")
+            .and_then(|s| s.parse::<EventId>().ok())
+        else {
+            tracing::warn!(object, file = %file.path, "ignoring non-event file in events/");
+            continue;
+        };
+        let path = format!("{dir}/{}", file.path);
+        let text = match file.text {
+            Some(Ok(text)) => text,
+            Some(Err(why)) => return Err(PmError::malformed(&path, why)),
+            None => return Err(PmError::malformed(&path, "listed but unreadable")),
+        };
+        events.push(PmEvent::parse(eid, &text).map_err(|e| match e {
+            PmError::Malformed { message, .. } => PmError::malformed(&path, message),
+            other => other,
+        })?);
+    }
+    sort_events(&mut events);
+    Ok(events)
+}
 
 /// What to create: a milestone or a cycle with its initial values.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -158,29 +187,44 @@ impl<'a> PmStore<'a> {
     /// # Errors
     ///
     /// Ledger read failures or a malformed event file.
+    // frob:ticket 01M92Y4FMXMDA2EQM1G1DR1HHS
     pub fn read_events_at(self, tip: &str, kind: ObjectKind, id: ObjectId) -> Result<Vec<PmEvent>> {
         let dir = format!("{}/events", self.object_dir(kind, id));
-        let mut events = Vec::new();
-        for name in self.ledger.list_files_below(tip, &dir)? {
-            let Some(eid) = name
-                .strip_suffix(".toml")
-                .and_then(|s| s.parse::<EventId>().ok())
-            else {
-                tracing::warn!(object = %id, file = %name, "ignoring non-event file in events/");
+        let files = self.ledger.read_files_below(tip, &dir, &|_| true)?;
+        parse_events(&dir, &id.to_string(), files)
+    }
+
+    /// Every object of `kind` at `tip` with its event files, from one tree walk and one batched read.
+    ///
+    /// Keyed by directory name (a ULID or not), each entry holding that object's event files as
+    /// `(name below events/, text)`; an object with files but no events maps to an empty list.
+    // frob:ticket 01M92Y4FMXMDA2EQM1G1DR1HHS
+    fn event_files_at(
+        self,
+        tip: &str,
+        kind: ObjectKind,
+    ) -> Result<BTreeMap<String, Vec<TreeFile>>> {
+        let in_events = |path: &str| {
+            path.split_once('/')
+                .is_some_and(|(_, rest)| rest.starts_with("events/"))
+        };
+        let mut by_dir: BTreeMap<String, Vec<TreeFile>> = BTreeMap::new();
+        for file in self
+            .ledger
+            .read_files_below(tip, &self.kind_dir(kind), &in_events)?
+        {
+            let Some((dir, rest)) = file.path.split_once('/') else {
                 continue;
             };
-            let path = format!("{dir}/{name}");
-            let text = self
-                .ledger
-                .read_text_at(tip, &path)?
-                .ok_or_else(|| PmError::malformed(&path, "listed but unreadable"))?;
-            events.push(PmEvent::parse(eid, &text).map_err(|e| match e {
-                PmError::Malformed { message, .. } => PmError::malformed(&path, message),
-                other => other,
-            })?);
+            let entry = by_dir.entry(dir.to_owned()).or_default();
+            if let Some(name) = rest.strip_prefix("events/") {
+                entry.push(TreeFile {
+                    path: name.to_owned(),
+                    text: file.text,
+                });
+            }
         }
-        sort_events(&mut events);
-        Ok(events)
+        Ok(by_dir)
     }
 
     /// The stored frontmatter of one object at `tip` (the cache, not the fold).
@@ -242,9 +286,12 @@ impl<'a> PmStore<'a> {
             return Ok(Vec::new());
         };
         let mut out = Vec::new();
-        for id in self.ids_at(&tip, kind)? {
-            match self
-                .read_events_at(&tip, kind, id)
+        let dir = self.kind_dir(kind);
+        for (name, files) in self.event_files_at(&tip, kind)? {
+            let Ok(id) = name.parse::<ObjectId>() else {
+                continue;
+            };
+            match parse_events(&format!("{dir}/{name}/events"), &name, files)
                 .and_then(|e| fold(kind, id, &e))
             {
                 Ok(f) => out.push(f.object),

@@ -2266,3 +2266,29 @@ fn heavily_contended_label_adds_lose_nothing_on_the_branch_layout() {
         "every concurrent label is kept"
     );
 }
+
+// frob:tests crates/frob-ledger/src/ops.rs::Ledger.summaries_of
+// frob:ticket 01M92Y4FMXMDA2EQM1G1DR1HHS
+fn summaries_of_equals_the_summary_of_each_shown_ticket(layout: Layout) {
+    let (_dir, ledger) = fixture(layout, RefMode::Trunk);
+    let ids: Vec<TicketId> = (0..4)
+        .map(|n| {
+            ledger
+                .new_ticket(NewTicket::new(format!("T{n}"), TicketType::Task))
+                .expect("new")
+                .ticket
+                .front
+                .id
+        })
+        .collect();
+    let missing: TicketId = "01M92Y4FMXMDA2EQM1G1DR1HHT".parse().expect("ulid");
+    let mut asked = ids.clone();
+    asked.push(missing);
+    let found = ledger.summaries_of(&asked).expect("summaries");
+    assert_eq!(found.len(), ids.len(), "a missing ticket is absent");
+    assert!(!found.contains_key(&missing));
+    for id in &ids {
+        assert_eq!(found[id], ledger.show(*id).expect("show").summary);
+    }
+}
+both_layouts!(summaries_of_equals_the_summary_of_each_shown_ticket);

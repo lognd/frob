@@ -1030,7 +1030,10 @@ impl Ledger {
     ///
     /// Git read failures other than a single blob being over the per-blob cap.
     // frob:ticket 01M92MKR9T0YTRV2V82BJ1A4H0
-    fn read_event_blobs(&self, oids: &[Oid]) -> Result<Vec<std::result::Result<Vec<u8>, String>>> {
+    pub(crate) fn read_event_blobs(
+        &self,
+        oids: &[Oid],
+    ) -> Result<Vec<std::result::Result<Vec<u8>, String>>> {
         let mut skipped: BTreeMap<String, String> = BTreeMap::new();
         loop {
             let live: Vec<Oid> = oids

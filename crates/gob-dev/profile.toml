@@ -249,7 +249,9 @@ readonly = true
 exit = [0, 3]
 # Raised from 700: cycle ledger growth pushed warm median past the old budget.
 # Raised 800 -> 1000: CI warm median measured 1581 ms against a 1600 ms limit (run 47505989190).
-budget_ms = 1000
+# Recalibrated 1000 -> 400: cycle events are read in one batched tree walk and members from one index view,
+# so the verb no longer grows with the ledger (a local debug build fell from 14.5 s to 0.68 s on this ledger).
+budget_ms = 400
 
 [scenario."frob cycle show"]
 args = ["cycle", "show"]
@@ -275,7 +277,9 @@ exit = [0, 2, 3]
 # Recalibrated 600 -> 700: CI warm median measured 1263 ms against a 1200 ms limit as the ledger grew.
 # Recalibrated 700 -> 800: CI warm median measured 1427 ms against a 1400 ms limit (run 43238771974).
 # Recalibrated 800 -> 1000: CI warm median measured 1612 ms against a 1600 ms limit (run 47505989190).
-budget_ms = 1000
+# Recalibrated 1000 -> 500: closed-cycle deliveries and member points now read events and tickets in batches,
+# not one git lookup and one index sync per member (a local debug build ran an assign repeat in 0.83 s).
+budget_ms = 500
 
 [scenario."frob cycle unassign"]
 args = ["cycle", "unassign", "{ticket}", "profile"]

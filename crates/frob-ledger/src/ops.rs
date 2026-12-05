@@ -210,6 +210,25 @@ impl Ledger {
         self.synced()?.index.list(filter)
     }
 
+    /// The summary of each of `ids` from one view of the index; a ticket that does not exist is absent.
+    ///
+    /// Equal to [`Self::show`]`(id)?.summary` per id, without syncing the index once per ticket.
+    ///
+    /// # Errors
+    ///
+    /// Store failures.
+    // frob:ticket 01M92Y4FMXMDA2EQM1G1DR1HHS
+    pub fn summaries_of(&self, ids: &[TicketId]) -> Result<BTreeMap<TicketId, Summary>> {
+        let s = self.synced()?;
+        let mut out = BTreeMap::new();
+        for id in ids {
+            if let Some(found) = s.index.summary(*id)? {
+                out.insert(*id, found);
+            }
+        }
+        Ok(out)
+    }
+
     /// The coverage map of every ticket against the live `claims`, from the cached view (no network).
     ///
     /// # Errors

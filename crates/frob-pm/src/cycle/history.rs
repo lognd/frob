@@ -3,8 +3,9 @@
 
 use std::collections::BTreeMap;
 
-use frob_ledger::Ledger;
+use frob_ledger::index::Summary;
 use frob_ledger::model::{Category, Outcome};
+use frob_ledger::{Ledger, TicketId};
 
 use crate::cycle::lifecycle::{MemberFacts, MemberStatus};
 use crate::cycle::velocity::{Delivery, delivery};
@@ -39,6 +40,19 @@ pub fn cycle_events(store: PmStore<'_>, c: &Cycle) -> Vec<CycleEventData> {
     }
 }
 
+/// The index summary of each of `ids`, read in one view of the ledger; one that cannot be read is logged and left out.
+// frob:ticket 01M92Y4FMXMDA2EQM1G1DR1HHS
+pub fn member_summaries(ledger: &Ledger, ids: &[TicketId]) -> BTreeMap<TicketId, Summary> {
+    let found = ledger.summaries_of(ids).unwrap_or_else(|e| {
+        tracing::warn!(error = %e, "member tickets unreadable");
+        BTreeMap::new()
+    });
+    for id in ids.iter().filter(|id| !found.contains_key(id)) {
+        tracing::warn!(ticket = %id, "member ticket unreadable");
+    }
+    found
+}
+
 /// A member's standing from its category and outcome.
 pub fn member_status(category: Category, outcome: Option<Outcome>) -> MemberStatus {
     match (category, outcome) {
@@ -50,13 +64,17 @@ pub fn member_status(category: Category, outcome: Option<Outcome>) -> MemberStat
 }
 
 /// The delivery of every closed cycle, by the close-time definition: the recorded ratio event, else the finished members.
+// frob:ticket 01M92Y4FMXMDA2EQM1G1DR1HHS
 pub fn deliveries(
     store: PmStore<'_>,
     ledger: &Ledger,
     all: &[Cycle],
 ) -> BTreeMap<ObjectId, Delivery> {
-    all.iter()
-        .filter(|c| c.state == State::Closed)
+    let closed: Vec<&Cycle> = all.iter().filter(|c| c.state == State::Closed).collect();
+    let ids: Vec<TicketId> = closed.iter().flat_map(|c| c.tickets.clone()).collect();
+    let summaries = member_summaries(ledger, &ids);
+    closed
+        .into_iter()
         .map(|c| {
             let recorded = cycle_events(store, c)
                 .into_iter()
@@ -66,18 +84,13 @@ pub fn deliveries(
             let members: Vec<MemberFacts> = c
                 .tickets
                 .iter()
-                .filter_map(|id| match ledger.show(*id) {
-                    Ok(v) => Some(MemberFacts {
-                        id: *id,
-                        handle: v.summary.handle,
-                        status: member_status(v.summary.category, v.summary.outcome),
-                        live_lease: false,
-                        points: u32::from(v.summary.points.unwrap_or(0)),
-                    }),
-                    Err(e) => {
-                        tracing::warn!(ticket = %id, error = %e, "member ticket unreadable; not counted");
-                        None
-                    }
+                .filter_map(|id| summaries.get(id).map(|s| (*id, s)))
+                .map(|(id, s)| MemberFacts {
+                    id,
+                    handle: s.handle.clone(),
+                    status: member_status(s.category, s.outcome),
+                    live_lease: false,
+                    points: u32::from(s.points.unwrap_or(0)),
                 })
                 .collect();
             (c.id, delivery(recorded, &members))
