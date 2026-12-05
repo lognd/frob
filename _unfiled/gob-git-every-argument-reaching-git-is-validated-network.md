@@ -4,7 +4,8 @@ title = "gob-git: every argument reaching git is validated, network operations r
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-05T00:01:43Z"
-updated = "2026-12-05T00:01:43Z"
+updated = "2026-12-05T00:01:49Z"
 +++
