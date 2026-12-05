@@ -10,11 +10,11 @@ authors.workspace = true
 
 [dependencies]
 gix = { version = "0.87", default-features = false, features = ["sha1", "max-performance-safe", "index", "status", "revision", "blob-diff", "worktree-mutation", "merge"] }
-gob-fs = { version = "0.533.0", path = "../gob-fs" }
-gob-time = { version = "0.533.0", path = "../gob-time" }
-gob-path = { version = "0.533.0", path = "../gob-path" }
-gob-exec = { version = "0.533.0", path = "../gob-exec" }
-gob-walk = { version = "0.533.0", path = "../gob-walk" }
+gob-fs = { version = "0.533.1", path = "../gob-fs" }
+gob-time = { version = "0.533.1", path = "../gob-time" }
+gob-path = { version = "0.533.1", path = "../gob-path" }
+gob-exec = { version = "0.533.1", path = "../gob-exec" }
+gob-walk = { version = "0.533.1", path = "../gob-walk" }
 thiserror = "2"
 tracing = "0.1"
 

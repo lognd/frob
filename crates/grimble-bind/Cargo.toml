@@ -12,23 +12,23 @@ authors.workspace = true
 workspace = true
 
 [dependencies]
-gob-cache = { version = "0.533.0", path = "../gob-cache" }
-gob-directives = { version = "0.533.0", path = "../gob-directives" }
-gob-git = { version = "0.533.0", path = "../gob-git" }
-gob-ir = { version = "0.533.0", path = "../gob-ir" }
-gob-log = { version = "0.533.0", path = "../gob-log" }
-gob-languages = { version = "0.533.0", path = "../gob-languages" }
-gob-lock = { version = "0.533.0", path = "../gob-lock" }
-gob-path = { version = "0.533.0", path = "../gob-path" }
-gob-pattern = { version = "0.533.0", path = "../gob-pattern" }
-gob-rules = { version = "0.533.0", path = "../gob-rules" }
-gob-symbols = { version = "0.533.0", path = "../gob-symbols" }
-gob-time = { version = "0.533.0", path = "../gob-time" }
-gob-text = { version = "0.533.0", path = "../gob-text" }
-gob-walk = { version = "0.533.0", path = "../gob-walk" }
-gob-fs = { version = "0.533.0", path = "../gob-fs" }
-grimble-capabilities = { version = "0.533.0", path = "../grimble-capabilities" }
-grimble-model = { version = "0.533.0", path = "../grimble-model" }
+gob-cache = { version = "0.533.1", path = "../gob-cache" }
+gob-directives = { version = "0.533.1", path = "../gob-directives" }
+gob-git = { version = "0.533.1", path = "../gob-git" }
+gob-ir = { version = "0.533.1", path = "../gob-ir" }
+gob-log = { version = "0.533.1", path = "../gob-log" }
+gob-languages = { version = "0.533.1", path = "../gob-languages" }
+gob-lock = { version = "0.533.1", path = "../gob-lock" }
+gob-path = { version = "0.533.1", path = "../gob-path" }
+gob-pattern = { version = "0.533.1", path = "../gob-pattern" }
+gob-rules = { version = "0.533.1", path = "../gob-rules" }
+gob-symbols = { version = "0.533.1", path = "../gob-symbols" }
+gob-time = { version = "0.533.1", path = "../gob-time" }
+gob-text = { version = "0.533.1", path = "../gob-text" }
+gob-walk = { version = "0.533.1", path = "../gob-walk" }
+gob-fs = { version = "0.533.1", path = "../gob-fs" }
+grimble-capabilities = { version = "0.533.1", path = "../grimble-capabilities" }
+grimble-model = { version = "0.533.1", path = "../grimble-model" }
 postcard = { version = "1", default-features = false, features = ["use-std"] }
 rayon = "1"
 serde_json = "1"

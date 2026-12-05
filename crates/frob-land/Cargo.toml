@@ -11,24 +11,24 @@ authors.workspace = true
 [dependencies]
 clap = { version = "4", features = ["derive"] }
 blake3 = "1"
-frob-check = { version = "0.533.0", path = "../frob-check" }
-frob-evidence = { version = "0.533.0", path = "../frob-evidence" }
-frob-release = { version = "0.533.0", path = "../frob-release" }
-frob-metrics = { version = "0.533.0", path = "../frob-metrics" }
-frob-lease = { version = "0.533.0", path = "../frob-lease" }
-frob-present = { version = "0.533.0", path = "../frob-present" }
-frob-ledger = { version = "0.533.0", path = "../frob-ledger" }
-frob-worktree = { version = "0.533.0", path = "../frob-worktree" }
-gob-cache = { version = "0.533.0", path = "../gob-cache" }
-gob-config = { version = "0.533.0", path = "../gob-config" }
-gob-cli = { version = "0.533.0", path = "../gob-cli" }
-gob-diagnostics = { version = "0.533.0", path = "../gob-diagnostics" }
-gob-exec = { version = "0.533.0", path = "../gob-exec" }
-gob-fs = { version = "0.533.0", path = "../gob-fs" }
-gob-git = { version = "0.533.0", path = "../gob-git" }
-gob-path = { version = "0.533.0", path = "../gob-path" }
-gob-rules = { version = "0.533.0", path = "../gob-rules" }
-gob-time = { version = "0.533.0", path = "../gob-time" }
+frob-check = { version = "0.533.1", path = "../frob-check" }
+frob-evidence = { version = "0.533.1", path = "../frob-evidence" }
+frob-release = { version = "0.533.1", path = "../frob-release" }
+frob-metrics = { version = "0.533.1", path = "../frob-metrics" }
+frob-lease = { version = "0.533.1", path = "../frob-lease" }
+frob-present = { version = "0.533.1", path = "../frob-present" }
+frob-ledger = { version = "0.533.1", path = "../frob-ledger" }
+frob-worktree = { version = "0.533.1", path = "../frob-worktree" }
+gob-cache = { version = "0.533.1", path = "../gob-cache" }
+gob-config = { version = "0.533.1", path = "../gob-config" }
+gob-cli = { version = "0.533.1", path = "../gob-cli" }
+gob-diagnostics = { version = "0.533.1", path = "../gob-diagnostics" }
+gob-exec = { version = "0.533.1", path = "../gob-exec" }
+gob-fs = { version = "0.533.1", path = "../gob-fs" }
+gob-git = { version = "0.533.1", path = "../gob-git" }
+gob-path = { version = "0.533.1", path = "../gob-path" }
+gob-rules = { version = "0.533.1", path = "../gob-rules" }
+gob-time = { version = "0.533.1", path = "../gob-time" }
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -37,7 +37,7 @@ toml = "1"
 tracing = "0.1"
 
 [dev-dependencies]
-frob-pm = { version = "0.533.0", path = "../frob-pm" }
+frob-pm = { version = "0.533.1", path = "../frob-pm" }
 tempfile = "3"
 
 [lints]

@@ -12,15 +12,15 @@ authors.workspace = true
 workspace = true
 
 [dependencies]
-gob-caps = { version = "0.533.0", path = "../gob-caps" }
-gob-directives = { version = "0.533.0", path = "../gob-directives" }
-gob-path = { version = "0.533.0", path = "../gob-path" }
-gob-ir = { version = "0.533.0", path = "../gob-ir" }
-gob-languages = { version = "0.533.0", path = "../gob-languages" }
-gob-rules = { version = "0.533.0", path = "../gob-rules" }
-gob-symbols = { version = "0.533.0", path = "../gob-symbols" }
-gob-text = { version = "0.533.0", path = "../gob-text" }
-gob-walk = { version = "0.533.0", path = "../gob-walk" }
+gob-caps = { version = "0.533.1", path = "../gob-caps" }
+gob-directives = { version = "0.533.1", path = "../gob-directives" }
+gob-path = { version = "0.533.1", path = "../gob-path" }
+gob-ir = { version = "0.533.1", path = "../gob-ir" }
+gob-languages = { version = "0.533.1", path = "../gob-languages" }
+gob-rules = { version = "0.533.1", path = "../gob-rules" }
+gob-symbols = { version = "0.533.1", path = "../gob-symbols" }
+gob-text = { version = "0.533.1", path = "../gob-text" }
+gob-walk = { version = "0.533.1", path = "../gob-walk" }
 inventory = "0.3"
 thiserror = "2"
 tracing = "0.1"

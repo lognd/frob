@@ -10,9 +10,9 @@ authors.workspace = true
 
 [dependencies]
 blake3 = "1"
-gob-caps = { version = "0.533.0", path = "../gob-caps" }
-gob-walk = { version = "0.533.0", path = "../gob-walk" }
-gob-text = { version = "0.533.0", path = "../gob-text" }
+gob-caps = { version = "0.533.1", path = "../gob-caps" }
+gob-walk = { version = "0.533.1", path = "../gob-walk" }
+gob-text = { version = "0.533.1", path = "../gob-text" }
 inventory = "0.3"
 schemars = "1"
 serde = { version = "1", features = ["derive"] }

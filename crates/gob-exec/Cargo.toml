@@ -10,9 +10,9 @@ authors.workspace = true
 
 [dependencies]
 blake3 = "1"
-gob-fs = { version = "0.533.0", path = "../gob-fs" }
-gob-log = { version = "0.533.0", path = "../gob-log" }
-gob-path = { version = "0.533.0", path = "../gob-path" }
+gob-fs = { version = "0.533.1", path = "../gob-fs" }
+gob-log = { version = "0.533.1", path = "../gob-log" }
+gob-path = { version = "0.533.1", path = "../gob-path" }
 thiserror = "2"
 tracing = "0.1"
 walkdir = "2"

@@ -28,40 +28,40 @@ bundle = ["dep:grimble", "dep:crunk-check"]
 [dependencies]
 blake3 = "1"
 clap = { version = "4", features = ["derive"] }
-gob-cache = { version = "0.533.0", path = "../gob-cache" }
-gob-cli = { version = "0.533.0", path = "../gob-cli" }
-gob-config = { version = "0.533.0", path = "../gob-config" }
-gob-diagnostics = { version = "0.533.0", path = "../gob-diagnostics" }
-gob-exec = { version = "0.533.0", path = "../gob-exec" }
-gob-path = { version = "0.533.0", path = "../gob-path" }
-gob-product = { version = "0.533.0", path = "../gob-product" }
-gob-fs = { version = "0.533.0", path = "../gob-fs" }
-gob-git = { version = "0.533.0", path = "../gob-git" }
-gob-lock = { version = "0.533.0", path = "../gob-lock" }
-gob-rules = { version = "0.533.0", path = "../gob-rules" }
-gob-time = { version = "0.533.0", path = "../gob-time" }
-gob-trust = { version = "0.533.0", path = "../gob-trust" }
-gob-symbols = { version = "0.533.0", path = "../gob-symbols" }
-gob-walk = { version = "0.533.0", path = "../gob-walk" }
-frob-doc = { version = "0.533.0", path = "../frob-doc" }
-frob-ack = { version = "0.533.0", path = "../frob-ack" }
-frob-check = { version = "0.533.0", path = "../frob-check" }
-gob-check = { version = "0.533.0", path = "../gob-check" }
-frob-evidence = { version = "0.533.0", path = "../frob-evidence" }
-frob-land = { version = "0.533.0", path = "../frob-land" }
-frob-present = { version = "0.533.0", path = "../frob-present" }
-frob-lease = { version = "0.533.0", path = "../frob-lease" }
-frob-metrics = { version = "0.533.0", path = "../frob-metrics" }
-frob-pm = { version = "0.533.0", path = "../frob-pm" }
-frob-release = { version = "0.533.0", path = "../frob-release" }
-frob-obligations = { version = "0.533.0", path = "../frob-obligations" }
-frob-mirror = { version = "0.533.0", path = "../frob-mirror" }
-frob-ledger = { version = "0.533.0", path = "../frob-ledger" }
-frob-tests = { version = "0.533.0", path = "../frob-tests" }
-frob-worktree = { version = "0.533.0", path = "../frob-worktree" }
+gob-cache = { version = "0.533.1", path = "../gob-cache" }
+gob-cli = { version = "0.533.1", path = "../gob-cli" }
+gob-config = { version = "0.533.1", path = "../gob-config" }
+gob-diagnostics = { version = "0.533.1", path = "../gob-diagnostics" }
+gob-exec = { version = "0.533.1", path = "../gob-exec" }
+gob-path = { version = "0.533.1", path = "../gob-path" }
+gob-product = { version = "0.533.1", path = "../gob-product" }
+gob-fs = { version = "0.533.1", path = "../gob-fs" }
+gob-git = { version = "0.533.1", path = "../gob-git" }
+gob-lock = { version = "0.533.1", path = "../gob-lock" }
+gob-rules = { version = "0.533.1", path = "../gob-rules" }
+gob-time = { version = "0.533.1", path = "../gob-time" }
+gob-trust = { version = "0.533.1", path = "../gob-trust" }
+gob-symbols = { version = "0.533.1", path = "../gob-symbols" }
+gob-walk = { version = "0.533.1", path = "../gob-walk" }
+frob-doc = { version = "0.533.1", path = "../frob-doc" }
+frob-ack = { version = "0.533.1", path = "../frob-ack" }
+frob-check = { version = "0.533.1", path = "../frob-check" }
+gob-check = { version = "0.533.1", path = "../gob-check" }
+frob-evidence = { version = "0.533.1", path = "../frob-evidence" }
+frob-land = { version = "0.533.1", path = "../frob-land" }
+frob-present = { version = "0.533.1", path = "../frob-present" }
+frob-lease = { version = "0.533.1", path = "../frob-lease" }
+frob-metrics = { version = "0.533.1", path = "../frob-metrics" }
+frob-pm = { version = "0.533.1", path = "../frob-pm" }
+frob-release = { version = "0.533.1", path = "../frob-release" }
+frob-obligations = { version = "0.533.1", path = "../frob-obligations" }
+frob-mirror = { version = "0.533.1", path = "../frob-mirror" }
+frob-ledger = { version = "0.533.1", path = "../frob-ledger" }
+frob-tests = { version = "0.533.1", path = "../frob-tests" }
+frob-worktree = { version = "0.533.1", path = "../frob-worktree" }
 # Optional siblings linked in-process by the `bundle` feature (docs/design/shared/charter.md section 6).
-grimble = { version = "0.533.0", path = "../grimble", optional = true }
-crunk-check = { version = "0.533.0", path = "../crunk-check", optional = true }
+grimble = { version = "0.533.1", path = "../grimble", optional = true }
+crunk-check = { version = "0.533.1", path = "../crunk-check", optional = true }
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
