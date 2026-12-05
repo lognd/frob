@@ -470,3 +470,63 @@ fn reindex_trailer_reads_the_last_trailer_value() {
     );
     assert_eq!(reindex_trailer("plain commit"), None);
 }
+
+/// Commit `bytes` as `_unfiled/stray.md` on the ticket branch, a file in a ticket position that is no ticket.
+fn commit_stray_card(ledger: &Ledger, bytes: Vec<u8>) {
+    ledger
+        .repo()
+        .commit_paths(
+            BRANCH,
+            &[(
+                gob_git::RelPath::new("_unfiled/stray.md").expect("p"),
+                Some(bytes),
+            )],
+            "stray card",
+            &gob_git::CommitOptions::default(),
+        )
+        .expect("stray");
+}
+
+// frob:ticket 01M93KJFD7VSH94YRXAGQPNVZH
+// frob:tests crates/frob-ledger/src/ledger.rs::skip_bad_file
+#[test]
+fn a_non_utf8_card_does_not_stop_the_list() {
+    let (_dir, ledger) = fixture();
+    ledger
+        .new_ticket(NewTicket::new("Real one", TicketType::Task))
+        .expect("ticket");
+    commit_stray_card(&ledger, vec![0xff, 0xfe, 0x00]);
+    let rows = ledger
+        .list(&frob_ledger::index::ListFilter::default())
+        .expect("list");
+    assert_eq!(rows.len(), 1);
+}
+
+// frob:ticket 01M93KJFD7VSH94YRXAGQPNVZH
+// frob:tests crates/frob-ledger/src/ledger.rs::Ledger.branch_scan_at
+#[test]
+fn a_non_utf8_card_does_not_hide_the_other_ticket_ids() {
+    let (_dir, ledger) = fixture();
+    let id = ledger
+        .new_ticket(NewTicket::new("Real one", TicketType::Task))
+        .expect("ticket")
+        .ticket
+        .front
+        .id;
+    commit_stray_card(&ledger, vec![0xff, 0xfe, 0x00]);
+    assert_eq!(ledger.ticket_ids_at(BRANCH).expect("ids"), vec![id]);
+}
+
+// frob:ticket 01M93KVTTXBF18PF13KK3KJH81
+// frob:tests crates/frob-ledger/src/slug.rs::is_reserved_device_name
+#[test]
+fn a_ticket_titled_index_is_listed() {
+    let (_dir, ledger) = fixture();
+    ledger
+        .new_ticket(NewTicket::new("Index", TicketType::Task))
+        .expect("ticket");
+    let rows = ledger
+        .list(&frob_ledger::index::ListFilter::default())
+        .expect("list");
+    assert_eq!(rows.len(), 1);
+}

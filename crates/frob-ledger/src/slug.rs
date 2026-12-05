@@ -84,7 +84,8 @@ fn is_reserved_device_name(stem: &str) -> bool {
     let lower = stem.to_ascii_lowercase();
     let base = lower.split('.').next().unwrap_or_default();
     match base {
-        "con" | "prn" | "aux" | "nul" | "conin$" | "conout$" | "epic" => true,
+        "con" | "prn" | "aux" | "nul" | "conin$" | "conout$" | "epic" | "index" | "readme"
+        | "indexes" => true,
         _ => {
             base.len() == 4
                 && (base.starts_with("com") || base.starts_with("lpt"))
@@ -136,6 +137,16 @@ mod tests {
         assert_eq!(slugify("com10", "abc1234"), "com10");
         assert_eq!(slugify("con x", "abc1234"), "con-x");
         assert_eq!(slugify("Epic", "abc1234"), "epic-ticket");
+    }
+
+    // frob:ticket 01M93KVTTXBF18PF13KK3KJH81
+    // frob:tests crates/frob-ledger/src/slug.rs::is_reserved_device_name
+    #[test]
+    fn titles_the_scan_reads_as_generated_pages_get_a_suffix() {
+        assert_eq!(slugify("Index", "abc1234"), "index-ticket");
+        assert_eq!(slugify("README", "abc1234"), "readme-ticket");
+        assert_eq!(slugify("Indexes", "abc1234"), "indexes-ticket");
+        assert_eq!(slugify("index page", "abc1234"), "index-page");
     }
 
     // frob:ticket 01M3ZX82FBZHFCX6P69NRTFCH7

@@ -298,6 +298,27 @@ fn is_canonical_path(path: &str, id: TicketId, title: &str) -> bool {
     name == slug || name == format!("{slug}-{short}")
 }
 
+// frob:ticket 01M93KJFD7VSH94YRXAGQPNVZH
+/// Whether a read error is about the one file read (not UTF-8, or over the blob cap) and not the repository.
+fn is_file_fault(e: &LedgerError) -> bool {
+    matches!(
+        e,
+        LedgerError::Malformed { .. } | LedgerError::Git(gob_git::GitError::BlobTooLarge { .. })
+    )
+}
+
+// frob:ticket 01M93KJFD7VSH94YRXAGQPNVZH
+/// `read` with a fault of the one file turned into `None` and a warning, so a single bad file cannot stop a scan of the rest.
+fn skip_bad_file(path: &str, read: Result<Option<String>>) -> Result<Option<String>> {
+    match read {
+        Err(e) if is_file_fault(&e) => {
+            tracing::warn!(%path, error = %e, "skipping an unreadable ticket file");
+            Ok(None)
+        }
+        other => other,
+    }
+}
+
 /// The name a ticket file is filed under: its file stem, or the directory name for `EPIC.md`.
 // frob:ticket 01M91A7YPHB3G2393F4XHP8550
 fn filed_stem(path: &str) -> &str {
@@ -812,6 +833,7 @@ impl Ledger {
 
     /// Walk the ticket-branch commit `tip` once: every ticket file by its frontmatter ULID and every
     /// `.events/<ULID>/` directory (cached for the last full-hash commit, which cannot change).
+    // frob:ticket 01M93KJFD7VSH94YRXAGQPNVZH
     pub(crate) fn branch_scan_at(&self, tip: &str) -> Result<std::sync::Arc<BranchScan>> {
         let cacheable = tip.len() == 40 && tip.bytes().all(|b| b.is_ascii_hexdigit());
         if cacheable
@@ -837,7 +859,10 @@ impl Ledger {
             if !layout::is_branch_ticket_candidate(&path) {
                 continue;
             }
-            let text = self.text_of(&path, &oid)?;
+            let Some(text) = skip_bad_file(&path, self.text_of(&path, &oid).map(Some))? else {
+                scan.unreadable.push(path);
+                continue;
+            };
             budget.charge_bytes(text.len())?;
             let parsed = doc::parse(&path, &text).ok();
             let canonical = parsed
@@ -1315,6 +1340,7 @@ impl Ledger {
     /// The result equals a full rebuild: a changed file first drops the ticket its old blob
     /// indexed, then the new blob (if it parses) is upserted, and a file that would make two
     /// files claim one id is refused so the rebuild decides.
+    // frob:ticket 01M93KJFD7VSH94YRXAGQPNVZH
     fn sync_incrementally(
         &self,
         index: &mut Index,
@@ -1349,13 +1375,13 @@ impl Ledger {
         let mut upserts: Vec<Ticket> = Vec::new();
         for change in changes.iter().filter(|c| self.is_ticket_path(&c.path)) {
             if change.kind != ChangeKind::Added
-                && let Some(text) = self.text(&old_hex, &change.path)?
+                && let Some(text) = skip_bad_file(&change.path, self.text(&old_hex, &change.path))?
                 && let Ok(t) = doc::parse(&change.path, &text)
             {
                 removed.push(t.front.id);
             }
             if change.kind != ChangeKind::Deleted
-                && let Some(text) = self.text(&new_hex, &change.path)?
+                && let Some(text) = skip_bad_file(&change.path, self.text(&new_hex, &change.path))?
             {
                 match doc::parse(&change.path, &text) {
                     Ok(t) => upserts.push(t),
@@ -1376,13 +1402,16 @@ impl Ledger {
         Ok(done)
     }
 
+    // frob:ticket 01M93KJFD7VSH94YRXAGQPNVZH
     fn read_all_tickets(&self, tree: &str) -> Result<Vec<Ticket>> {
         let mut out = Vec::new();
         for (path, oid) in self.list_blobs(tree)? {
             if !self.is_ticket_path(&path) {
                 continue;
             }
-            let text = self.text_of(&path, &oid)?;
+            let Some(text) = skip_bad_file(&path, self.text_of(&path, &oid).map(Some))? else {
+                continue;
+            };
             match doc::parse(&path, &text) {
                 Ok(t) => out.push(t),
                 Err(e) => tracing::warn!(error = %e, "skipping unreadable ticket while indexing"),
