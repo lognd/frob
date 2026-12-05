@@ -1,0 +1,8 @@
+kind = "create"
+title = "A ticket titled Index or README or an epic titled Indexes is filed where the scan ignores it"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T17:26:09Z"
+actor = "lognd"
+rev = 1
