@@ -28,7 +28,14 @@ pub fn head_of(repo: &gob_git::Repo) -> Option<String> {
     repo.head().ok()?.oid.map(|o| o.to_string())
 }
 
+// frob:ticket 01M92R0JZMJ13ZCDCEKYPT9S4K
+/// The first 12 characters of `text`, cut on a character boundary (a ledger-supplied head may not be ASCII).
+fn short(text: &str) -> String {
+    text.chars().take(12).collect()
+}
+
 // frob:ticket 01M5CW05SGKV3HDVCTTMAQT9TT
+// frob:ticket 01M92R0JZMJ13ZCDCEKYPT9S4K
 /// One warning per record whose `head` is not an ancestor of `tip` (a force push or rebase after measuring).
 ///
 /// Records without a `head` and heads the repository cannot resolve are skipped: only a provable non-ancestor warns.
@@ -48,8 +55,8 @@ pub fn stale_head_warnings(
                 format!(
                     "evidence `{}` measured {}, which is not an ancestor of {}; re-measure after the rebase or force push",
                     r.reference,
-                    &head[..head.len().min(12)],
-                    &tip[..tip.len().min(12)]
+                    short(head),
+                    short(tip)
                 )
             })
         })

@@ -1168,6 +1168,35 @@ fn capture_records_the_measured_head_commit() {
     assert_eq!(rec.head.as_deref().map(str::len), Some(40));
 }
 
+// frob:ticket 01M92R0JZMJ13ZCDCEKYPT9S4K
+// frob:tests stale_head_warnings
+#[test]
+fn a_non_ascii_head_is_shortened_on_a_character_boundary_not_panicked_on() {
+    let dir = repo("base");
+    let p = dir.path();
+    let first = frob_evidence::guard::head_of(&Repo::discover(p).expect("repo")).expect("head");
+    git(p, &["commit", "-q", "--allow-empty", "-m", "second"]);
+    let tip = frob_evidence::guard::head_of(&Repo::discover(p).expect("repo")).expect("tip");
+    let name = "\u{e9}a".repeat(6);
+    git(p, &["branch", &name, &first]);
+    git(p, &["checkout", "-q", &name]);
+    git(p, &["commit", "-q", "--allow-empty", "-m", "side"]);
+    git(p, &["checkout", "-q", "-"]);
+    let mut rec = hash_file(
+        p,
+        "data.txt",
+        &[],
+        frob_ledger::model::Stamp::from_unix(1_800_000_000),
+    )
+    .expect("hash");
+    rec.head = Some(name.clone());
+    let repo_h = Repo::discover(p).expect("repo");
+    let warns = frob_evidence::guard::stale_head_warnings(&repo_h, &[rec], &tip);
+    assert_eq!(warns.len(), 1, "{warns:?}");
+    let cut: String = name.chars().take(12).collect();
+    assert!(warns[0].contains(&cut), "{warns:?}");
+}
+
 // frob:tests stale_head_warnings
 #[test]
 fn stale_head_warns_only_for_a_head_that_is_not_an_ancestor_of_the_tip() {
