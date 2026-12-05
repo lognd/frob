@@ -1,0 +1,8 @@
+kind = "create"
+title = "Any disabled attribute makes a scene control inactive for contrast and focus"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T11:07:05Z"
+actor = "lognd"
+rev = 1
