@@ -1,0 +1,8 @@
+kind = "create"
+title = "train candidate ignores a failed reset after skipping a member whose merge dropped hunks"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T16:19:31Z"
+actor = "lognd"
+rev = 1
