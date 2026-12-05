@@ -4,6 +4,7 @@ title = "land ignores a failed hard reset of the ticket branch after a hunk-drop
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-05T16:19:30Z"
 updated = "2026-12-05T16:19:30Z"
