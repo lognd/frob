@@ -1,0 +1,8 @@
+kind = "create"
+title = "coord status shows a check lock older than the stale age as live"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T13:31:49Z"
+actor = "lognd"
+rev = 1
