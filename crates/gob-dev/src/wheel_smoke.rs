@@ -466,18 +466,23 @@ impl ToolRepo {
     }
 
     /// Init a repo and check that frob doctor finds grimble beside frob and `frob check` passes.
+    // frob:ticket 01M93X26HQ4AA3BC5408T0X44C
     fn verify_frob_finds_grimble(&self) -> Result<(), WheelError> {
         self.git(&["init", "-q"])?;
         self.git(&["symbolic-ref", "HEAD", "refs/heads/main"])?;
         let doctor = self.frob(&["--json", "doctor"])?;
-        let beside = doctor.contains(r#""location":"beside-frob""#)
-            && doctor.contains(r#""product":"grimble""#);
-        if !beside {
+        let Some(row) = grimble_sibling_row(&doctor) else {
+            return fail(format!("c: frob doctor reported no grimble row: {doctor}"));
+        };
+        if row["location"] != "beside-frob" {
             return fail(format!(
                 "c: frob doctor did not find grimble beside frob: {doctor}"
             ));
         }
-        if !doctor.contains(r#""product":"grimble","version":"grimble "#) {
+        if !row["version"]
+            .as_str()
+            .is_some_and(|v| v.starts_with("grimble "))
+        {
             return fail("c: frob doctor could not run the grimble it found".to_owned());
         }
         self.frob(&["--json", "init"])?;
@@ -487,6 +492,20 @@ impl ToolRepo {
         }
         Ok(())
     }
+}
+
+/// The `grimble` row of `frob --json doctor`'s `data.siblings`, when the output parses.
+///
+/// Returns `None` when the output is not JSON or lists no grimble row.
+// frob:ticket 01M93X26HQ4AA3BC5408T0X44C
+pub fn grimble_sibling_row(doctor: &str) -> Option<serde_json::Value> {
+    let start = doctor.find('{')?;
+    let envelope: serde_json::Value = serde_json::from_str(doctor.get(start..)?.trim()).ok()?;
+    envelope["data"]["siblings"]
+        .as_array()?
+        .iter()
+        .find(|row| row["product"] == "grimble")
+        .cloned()
 }
 
 /// Smoke the wheel set described by `opts`.

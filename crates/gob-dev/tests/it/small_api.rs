@@ -13,7 +13,7 @@ use gob_dev::genrun::delegate_to_docgen;
 use gob_dev::genrun::generate_files;
 use gob_dev::render::inline::Outcome;
 use gob_dev::wheel::{HostOs, WheelError, build_from_env};
-use gob_dev::wheel_smoke::smoke_from_env;
+use gob_dev::wheel_smoke::{grimble_sibling_row, smoke_from_env};
 
 fn git(dir: &Path, args: &[&str]) {
     let status = Command::new("git")
@@ -75,6 +75,23 @@ fn smoke_from_env_fails_on_a_root_without_products() {
     let root = tempfile::tempdir().unwrap();
     let err = smoke_from_env(root.path(), Path::new("wheels"), None).unwrap_err();
     assert!(matches!(err, WheelError::Products { .. }), "{err}");
+}
+
+// frob:ticket 01M93X26HQ4AA3BC5408T0X44C
+// frob:tests crates/gob-dev/src/wheel_smoke.rs::grimble_sibling_row
+#[test]
+fn grimble_sibling_row_finds_the_row_with_fields_between_product_and_version() {
+    let doctor = r#"{"verb":"doctor","data":{"siblings":[{"product":"grimble","location":"beside-frob","path":"/b/grimble","version":"grimble 1.0.0"}]}}"#;
+    let row = grimble_sibling_row(doctor).unwrap();
+    assert_eq!(row["location"], "beside-frob");
+    assert_eq!(row["version"], "grimble 1.0.0");
+}
+
+// frob:ticket 01M93X26HQ4AA3BC5408T0X44C
+// frob:tests crates/gob-dev/src/wheel_smoke.rs::grimble_sibling_row
+#[test]
+fn grimble_sibling_row_is_none_for_output_that_is_not_json() {
+    assert!(grimble_sibling_row("doctor failed").is_none());
 }
 
 // frob:tests crates/gob-dev/src/genrun.rs::generate_files
