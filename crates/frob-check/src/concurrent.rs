@@ -183,11 +183,7 @@ enum GraveVerdict {
 
 /// Whether the record `now` read from the moved-aside file is the one `judged` stale.
 // frob:ticket 01M92B4CFSD0DS3770736ME0NG
-fn judge_grave(
-    seen: Option<&LockHolder>,
-    judged: Option<&LockHolder>,
-    now: u64,
-) -> GraveVerdict {
+fn judge_grave(seen: Option<&LockHolder>, judged: Option<&LockHolder>, now: u64) -> GraveVerdict {
     let same = match (seen, judged) {
         (Some(a), Some(b)) => a.pid == b.pid && a.started == b.started,
         (None, None) => true,
@@ -765,6 +761,9 @@ mod tests {
         let path = dir.path().join("no-such-dir").join(LOCK_FILE);
         let r = super::settle_grave(&path, &grave, super::GraveVerdict::Restore);
         assert!(r.is_err());
-        assert!(grave.exists(), "the record is kept when it cannot be put back");
+        assert!(
+            grave.exists(),
+            "the record is kept when it cannot be put back"
+        );
     }
 }
