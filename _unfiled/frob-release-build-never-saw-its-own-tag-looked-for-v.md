@@ -4,7 +4,8 @@ title = "frob release build never saw its own tag (looked for v<version>, releas
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-05T20:20:52Z"
-updated = "2026-12-05T20:20:52Z"
+updated = "2026-12-05T20:44:35Z"
 +++
