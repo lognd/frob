@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble-bind: the env classifier slices a quoted env name at a byte offset taken from the trimmed text and panics on a multibyte space"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T16:58:49Z"
+actor = "lognd"
+rev = 1
