@@ -1,0 +1,8 @@
+kind = "create"
+title = "A non-UTF-8 or oversized ticket-position file aborts the whole ledger scan and index"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T17:21:03Z"
+actor = "lognd"
+rev = 1
