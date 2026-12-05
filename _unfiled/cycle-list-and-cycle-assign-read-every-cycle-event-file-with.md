@@ -4,7 +4,8 @@ title = "cycle list and cycle assign read every cycle event file with its own gi
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-05T11:06:24Z"
-updated = "2026-12-05T11:06:24Z"
+updated = "2026-12-05T11:06:28Z"
 +++
