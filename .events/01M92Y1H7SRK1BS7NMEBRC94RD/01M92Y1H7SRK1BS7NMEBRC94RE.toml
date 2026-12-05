@@ -1,0 +1,8 @@
+kind = "create"
+title = "test-name dedup in the test report parsers is quadratic"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-05T11:04:47Z"
+actor = "lognd"
+rev = 1
