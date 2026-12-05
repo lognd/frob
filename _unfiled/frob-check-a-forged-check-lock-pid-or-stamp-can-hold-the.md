@@ -4,7 +4,8 @@ title = "frob-check: a forged check.lock pid or stamp can hold the lock forever"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-05T05:34:18Z"
-updated = "2026-12-05T05:34:18Z"
+updated = "2026-12-05T05:34:24Z"
 +++
