@@ -4,7 +4,8 @@ title = "check --trust-from opens the repository and spawns git several times to
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-05T00:03:54Z"
-updated = "2026-12-05T00:03:54Z"
+updated = "2026-12-05T00:03:58Z"
 +++
