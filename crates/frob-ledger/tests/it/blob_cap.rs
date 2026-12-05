@@ -102,3 +102,51 @@ fn a_ticket_blob_under_the_cap_still_reads() {
     let tip = ledger.tip_hex().expect("tip").expect("some");
     assert!(ledger.read_ticket_at(&tip, id).expect("read").is_some());
 }
+
+/// One event file over the cap is skipped and reported while the ticket's other events and the
+/// other tickets still load, and doctor names it.
+// frob:ticket 01M92MKR9T0YTRV2V82BJ1A4H0
+// frob:tests crates/frob-ledger/src/ledger.rs::Ledger.read_events_report_at
+// frob:tests crates/frob-ledger/src/doctor.rs::doctor
+#[test]
+fn an_oversized_event_file_is_skipped_and_reported_while_the_rest_load() {
+    let ledger = fresh();
+    let sound = ticket(&ledger);
+    let damaged = ticket(&ledger);
+    let ids: std::collections::BTreeSet<TicketId> = [sound, damaged].into_iter().collect();
+    let big_path = format!(
+        "tickets/{damaged}/events/{}.toml",
+        frob_ledger::EventId::mint()
+    );
+    let big = vec![b'x'; usize::try_from(MAX_BLOB_BYTES + 1).expect("len")];
+    ledger
+        .repo()
+        .commit_paths(
+            "refs/heads/main",
+            &[(RelPath::new(big_path.clone()).expect("path"), Some(big))],
+            "oversized event",
+            &CommitOptions::default(),
+        )
+        .expect("commit");
+    let tip = ledger.tip_hex().expect("tip").expect("some");
+    let reads = ledger.read_events_report_at(&tip, &ids).expect("report");
+    assert_eq!(reads.bad.len(), 1, "{:?}", reads.bad);
+    assert_eq!(reads.bad[0].ticket, damaged);
+    assert_eq!(
+        format!("tickets/{}", reads.bad[0].path),
+        big_path,
+        "the report names the file's path"
+    );
+    assert!(reads.bad[0].message.contains(&MAX_BLOB_BYTES.to_string()));
+    assert_eq!(reads.events[&sound].len(), 1);
+    assert_eq!(reads.events[&damaged].len(), 1);
+    let report = ledger.doctor(false).expect("doctor");
+    assert!(
+        report
+            .issues
+            .iter()
+            .any(|i| i.code == "E-DOCTOR-UNREADABLE" && i.message.contains(&reads.bad[0].path)),
+        "{:?}",
+        report.issues
+    );
+}

@@ -979,6 +979,7 @@ impl Ledger {
     ///
     /// Git read failures of the walk or of the blobs themselves, not of one file's contents.
     // frob:ticket 01M92B47A6WAQYJRJ2V6R7TMMT
+    // frob:ticket 01M92MKR9T0YTRV2V82BJ1A4H0
     pub fn read_events_report_at(&self, tip: &str, ids: &BTreeSet<TicketId>) -> Result<EventReads> {
         let spec = match self.layout {
             Layout::Dir => format!("{tip}:{}", self.cfg.dir),
@@ -1008,35 +1009,8 @@ impl Ledger {
         }
         let oids: Vec<Oid> = picked.iter().map(|(_, _, _, oid)| *oid).collect();
         let files = picked.len();
-        let blobs = self
-            .repo
-            .read_blobs_capped(&oids, crate::ledger::MAX_BLOB_BYTES)?;
-        let owners: Vec<(TicketId, String)> = picked
-            .iter()
-            .map(|(id, _, path, _)| (*id, path.clone()))
-            .collect();
-        let items = picked
-            .into_iter()
-            .zip(blobs)
-            .map(|((_, eid, path, _), bytes)| (eid, path, bytes))
-            .collect();
-        for ((ticket, path), parsed) in owners.into_iter().zip(parse_events_each(items)) {
-            match parsed {
-                Ok(event) => {
-                    if let Some(events) = out.events.get_mut(&ticket) {
-                        events.push(event);
-                    }
-                }
-                Err(e) => {
-                    tracing::warn!(%ticket, %path, error = %e, "skipping a malformed event file");
-                    out.bad.push(BadEvent {
-                        ticket,
-                        path,
-                        message: e.to_string(),
-                    });
-                }
-            }
-        }
+        let blobs = self.read_event_blobs(&oids)?;
+        Self::fold_event_blobs(&mut out, picked, blobs);
         for events in out.events.values_mut() {
             crate::event::sort_events(events);
         }
@@ -1047,6 +1021,90 @@ impl Ledger {
             "events walked once"
         );
         Ok(out)
+    }
+
+    /// Every blob of `oids` in order; one over [`MAX_BLOB_BYTES`] is `Err` with the reason while the
+    /// rest still load, so a single oversized event file cannot fail the whole batch.
+    ///
+    /// # Errors
+    ///
+    /// Git read failures other than a single blob being over the per-blob cap.
+    // frob:ticket 01M92MKR9T0YTRV2V82BJ1A4H0
+    fn read_event_blobs(&self, oids: &[Oid]) -> Result<Vec<std::result::Result<Vec<u8>, String>>> {
+        let mut skipped: BTreeMap<String, String> = BTreeMap::new();
+        loop {
+            let live: Vec<Oid> = oids
+                .iter()
+                .filter(|oid| !skipped.contains_key(&oid.to_string()))
+                .copied()
+                .collect();
+            match self.repo.read_blobs_capped(&live, MAX_BLOB_BYTES) {
+                Ok(blobs) => {
+                    let mut loaded = blobs.into_iter();
+                    return Ok(oids
+                        .iter()
+                        .map(|oid| match skipped.get(&oid.to_string()) {
+                            Some(why) => Err(why.clone()),
+                            None => Ok(loaded.next().unwrap_or_default()),
+                        })
+                        .collect());
+                }
+                Err(e @ gob_git::GitError::BlobTooLarge { cap, .. }) if cap == MAX_BLOB_BYTES => {
+                    let gob_git::GitError::BlobTooLarge { oid, .. } = &e else {
+                        return Err(e.into());
+                    };
+                    if skipped.insert(oid.clone(), e.to_string()).is_some() {
+                        return Err(e.into());
+                    }
+                }
+                Err(e) => return Err(e.into()),
+            }
+        }
+    }
+
+    /// Parse the loaded `blobs` of `picked` into `out`, recording an oversized or malformed file as bad.
+    // frob:ticket 01M92MKR9T0YTRV2V82BJ1A4H0
+    fn fold_event_blobs(
+        out: &mut EventReads,
+        picked: Vec<(TicketId, EventId, String, Oid)>,
+        blobs: Vec<std::result::Result<Vec<u8>, String>>,
+    ) {
+        let mut owners: Vec<(TicketId, String, Option<String>)> = Vec::new();
+        let mut items = Vec::new();
+        for ((ticket, eid, path, _), blob) in picked.into_iter().zip(blobs) {
+            match blob {
+                Ok(bytes) => {
+                    items.push((eid, path.clone(), bytes));
+                    owners.push((ticket, path, None));
+                }
+                Err(why) => owners.push((ticket, path, Some(why))),
+            }
+        }
+        let mut parsed = parse_events_each(items).into_iter();
+        for (ticket, path, refused) in owners {
+            let result = match refused {
+                Some(why) => Err(why),
+                None => match parsed.next() {
+                    Some(done) => done.map_err(|e| e.to_string()),
+                    None => Err("event file was not parsed".to_owned()),
+                },
+            };
+            match result {
+                Ok(event) => {
+                    if let Some(events) = out.events.get_mut(&ticket) {
+                        events.push(event);
+                    }
+                }
+                Err(message) => {
+                    tracing::warn!(%ticket, %path, error = %message, "skipping an unreadable event file");
+                    out.bad.push(BadEvent {
+                        ticket,
+                        path,
+                        message,
+                    });
+                }
+            }
+        }
     }
 
     /// Read the ticket document of every ticket in `ids` at commit `tip` with one walk of the tree.
