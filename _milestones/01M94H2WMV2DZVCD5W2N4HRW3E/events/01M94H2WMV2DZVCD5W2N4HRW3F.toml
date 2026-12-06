@@ -1,0 +1,7 @@
+kind = "create"
+object = "milestone"
+version = "0.533.2"
+goal = "Re-release of 0.533.1, which never published: the smoke version checks accept a tagged build's +build id."
+at = "2026-12-06T01:56:49Z"
+actor = "lognd"
+rev = 1
