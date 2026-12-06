@@ -1,0 +1,8 @@
+kind = "create"
+title = "Packaged crates embed files from outside the crate: mirror them under embedded/ (cargo dev gen embedded)"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-06T06:58:02Z"
+actor = "lognd"
+rev = 1
