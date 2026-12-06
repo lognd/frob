@@ -191,15 +191,19 @@ impl<'a> Ingest<'a> {
 
     /// Read and parse (or load from the cache) one file; touches no shared state.
     ///
+    /// A file over [`gob_fs::MAX_CONFIG_BYTES`] (or not a regular file) is a diagnostic, not a read.
+    ///
     /// frob:ticket 01M4DPJR7RFS40YTGVT80A3EXX
+    /// frob:ticket 01M96B986ZXAX0252SW8HFPHB0
     fn load(&self, path: &Path) -> Loaded {
         let canon = canonical(path);
         let Ok(relative) = canon.strip_prefix(&self.css_root) else {
             return Loaded::Outside;
         };
         let relative = relative.to_path_buf();
-        let bytes = match std::fs::read(path) {
-            Ok(b) => b,
+        let bytes = match gob_fs::read_regular_capped_bytes(path, gob_fs::MAX_CONFIG_BYTES) {
+            Ok(Some(b)) => b,
+            Ok(None) => return Loaded::Failed("file not found".to_owned()),
             Err(err) => return Loaded::Failed(err.to_string()),
         };
         let source = match String::from_utf8(bytes) {

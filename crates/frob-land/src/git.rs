@@ -95,8 +95,47 @@ pub(crate) fn cargo(repo: &Repo, cwd: &Path, args: &[&str]) -> Result<GitRun, La
     spawn(repo, cwd, Program::Cargo, args)
 }
 
+/// Exact non-secret names a candidate's cargo needs besides the baseline (TLS, proxies, Windows MSVC discovery).
+const CARGO_ENV: &[&str] = &[
+    "SSL_CERT_FILE",
+    "SSL_CERT_DIR",
+    "HTTPS_PROXY",
+    "HTTP_PROXY",
+    "NO_PROXY",
+    "SCCACHE_DIR",
+    "LOCALAPPDATA",
+    "APPDATA",
+    "PROGRAMFILES",
+    "PROGRAMFILES(X86)",
+    "PROGRAMDATA",
+    "COMSPEC",
+    "WINDIR",
+    "NUMBER_OF_PROCESSORS",
+];
+
+/// Name prefixes of the build configuration the caller's cargo runs under (profile, target dir, flags).
+const CARGO_ENV_PREFIXES: &[&str] = &["CARGO_", "RUST", "VSCMD_", "VCINSTALL", "WINDOWSSDK"];
+
+/// The scrubbed environment a candidate's cargo gets: the caller's build configuration but no
+/// secret-shaped variable, so a candidate `build.rs` cannot read the caller's tokens.
+// frob:ticket 01M96B986ZXAX0252SW8HFPHB0
+pub(crate) fn cargo_env() -> gob_exec::EnvPolicy {
+    let configured = std::env::vars_os()
+        .filter_map(|(k, _)| gob_path::exact_text(&k).map(str::to_owned))
+        .filter(|k| {
+            let up = k.to_ascii_uppercase();
+            CARGO_ENV_PREFIXES.iter().any(|p| up.starts_with(p)) && !gob_exec::is_secret_shaped(k)
+        });
+    gob_exec::EnvPolicy::scrubbed(CARGO_ENV.iter().map(|s| (*s).to_owned()).chain(configured))
+}
+
 fn spawn(repo: &Repo, cwd: &Path, program: Program, args: &[&str]) -> Result<GitRun, LandError> {
     let name = format!("{program:?}");
+    let policy = if program == Program::Cargo {
+        cargo_env()
+    } else {
+        gob_exec::EnvPolicy::Inherit
+    };
     let spec = if program == Program::Git {
         gob_git::git_spec(cwd, args, TIMEOUT)
     } else {
@@ -112,7 +151,7 @@ fn spawn(repo: &Repo, cwd: &Path, program: Program, args: &[&str]) -> Result<Git
     tracing::info!(program = %name, args = %args.join(" "), cwd = %Shown::of(cwd), "land spawn");
     let out = repo
         .runner()
-        .run(&spec)
+        .run_with_env(&spec, &policy)
         .map_err(|e| LandError::Config(format!("{name} {}: {e}", args.join(" "))))?;
     match out.status {
         Outcome::Exited(code) => Ok(GitRun {
@@ -229,6 +268,30 @@ mod tests {
             "CARGO_PROFILE_* did not reach cargo: {}",
             run.text
         );
+    }
+
+    // frob:ticket 01M96B986ZXAX0252SW8HFPHB0
+    // frob:tests crates/frob-land/src/git.rs::cargo_env
+    #[test]
+    fn cargo_env_drops_secret_shaped_names_and_keeps_the_path() {
+        let parent = [
+            ("PATH", "/bin"),
+            ("GITHUB_TOKEN", "t"),
+            ("CARGO_REGISTRY_TOKEN", "t"),
+            ("AWS_SECRET_ACCESS_KEY", "t"),
+        ]
+        .map(|(k, v)| (k.into(), v.into()));
+        let names: Vec<String> = cargo_env()
+            .resolve(parent)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|(k, _)| gob_path::exact_text(&k).unwrap_or_default().to_owned())
+            .collect();
+        assert!(
+            names.iter().any(|n| n.eq_ignore_ascii_case("PATH")),
+            "{names:?}"
+        );
+        assert_eq!(names.len(), 1, "{names:?}");
     }
 
     // frob:ticket 01M5EH4JK63Q7HEJ2PZ3A55YQE

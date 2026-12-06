@@ -96,8 +96,56 @@ pub(crate) fn bare_name(name: &str) -> Result<&str, ExecError> {
 }
 
 /// `PATH` lookup mapping failure to [`ExecError::NotFound`].
+///
+/// Only absolute `PATH` entries are searched: an empty or relative entry means "the current
+/// directory", where a candidate work tree could plant a binary named like the tool.
+// frob:ticket 01M96B986ZXAX0252SW8HFPHB0
 fn which_name(name: &str) -> Result<PathBuf, ExecError> {
-    which::which(name).map_err(|_| ExecError::NotFound {
+    let not_found = || ExecError::NotFound {
         program: name.to_owned(),
-    })
+    };
+    let path = std::env::var_os("PATH").ok_or_else(not_found)?;
+    let cwd = std::env::current_dir().map_err(|_| not_found())?;
+    which_in_absolute(name, &path, &cwd).ok_or_else(not_found)
+}
+
+/// Resolve `name` in the absolute directories of the `PATH` value `path`, relative to `cwd`.
+// frob:ticket 01M96B986ZXAX0252SW8HFPHB0
+fn which_in_absolute(name: &str, path: &std::ffi::OsStr, cwd: &std::path::Path) -> Option<PathBuf> {
+    let dirs = std::env::join_paths(crate::discover::path_dirs(path)).ok()?;
+    which::which_in(name, Some(dirs), cwd).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::which_in_absolute;
+
+    /// Write an executable named `plant` into `dir`.
+    fn plant(dir: &std::path::Path) {
+        let name = if cfg!(windows) { "plant.exe" } else { "plant" };
+        let file = dir.join(name);
+        std::fs::write(&file, b"x").expect("write");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o755)).expect("chmod");
+        }
+    }
+
+    // frob:ticket 01M96B986ZXAX0252SW8HFPHB0
+    // frob:tests crates/gob-exec/src/program.rs::which_in_absolute
+    #[test]
+    fn a_relative_or_empty_path_entry_never_resolves_a_planted_binary() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        plant(dir.path());
+        for entry in [".", "", "./"] {
+            assert_eq!(
+                which_in_absolute("plant", std::ffi::OsStr::new(entry), dir.path()),
+                None,
+                "{entry:?}"
+            );
+        }
+        let absolute = dir.path().as_os_str();
+        assert!(which_in_absolute("plant", absolute, std::path::Path::new(".")).is_some());
+    }
 }

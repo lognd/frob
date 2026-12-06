@@ -259,9 +259,10 @@ pub const CI_BEFORE_ENV: &str = "FROB_CI_BEFORE";
 /// step honours (security.md 2.3). When the checked commit is already contained in `origin/main` (a push
 /// that fast-forwarded or merged into main), `origin/main` IS the change and `frob` refuses it
 /// (`E-TRUST-FROM-SELF`); the equivalent anchor is then the pushed ref's previous tip
-/// (`$FROB_CI_BEFORE`, else `before` in the runner's `$GITHUB_EVENT_PATH` file), or `HEAD^1` when that is absent, all zeros, or not a commit here.
+/// (`$FROB_CI_BEFORE`, else `before` in the runner's `$GITHUB_EVENT_PATH` file), or `HEAD^1` when that is absent, all zeros, not a commit here, or not an ancestor of `HEAD` (a force-push can leave an unmerged tip as `before`).
 /// Pull requests and branch pushes are never contained in `origin/main`, so they keep it.
 // frob:ticket 01M966C39EQK3P0CTNNNRMQ2EN
+// frob:ticket 01M96B986ZXAX0252SW8HFPHB0
 const TRUST_BASE_SELECT: &str = r#"base=origin/main
 if git merge-base --is-ancestor HEAD origin/main 2>/dev/null; then
   base=HEAD^1
@@ -271,7 +272,7 @@ if git merge-base --is-ancestor HEAD origin/main 2>/dev/null; then
   fi
   case "$before" in
     ''|*[!0-9a-f]*|0000000000000000000000000000000000000000) ;;
-    *) if git cat-file -e "${before}^{commit}" 2>/dev/null; then base=$before; fi ;;
+    *) if git cat-file -e "${before}^{commit}" 2>/dev/null && git merge-base --is-ancestor "$before" HEAD 2>/dev/null; then base=$before; fi ;;
   esac
 fi"#;
 
@@ -2021,6 +2022,17 @@ mod tests {
         ] {
             assert_eq!(f.base("main", before), f.c1, "{before:?}");
         }
+    }
+
+    // frob:ticket 01M96B986ZXAX0252SW8HFPHB0
+    // frob:tests crates/gob-dev/src/ci.rs::sibling_check
+    #[cfg(unix)]
+    #[test]
+    fn trust_base_for_a_main_push_ignores_a_before_that_is_not_an_ancestor_of_head() {
+        let f = TrustFixture::new();
+        // f1 exists locally but lives on `feature`, never in main's history.
+        let f1 = f.git(&["rev-parse", "feature"]);
+        assert_eq!(f.base("main", Some(&f1)), f.c1);
     }
 
     #[test]

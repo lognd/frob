@@ -224,7 +224,11 @@ fn render(docs: Vec<Doc>, others: &BTreeMap<String, usize>) -> String {
             } else {
                 (format!("{dir}/"), format!("{dir}/"))
             };
-            writeln!(out, "- [{label}]({link}): {n} files that are not documents.").ok();
+            writeln!(
+                out,
+                "- [{label}]({link}): {n} files that are not documents."
+            )
+            .ok();
         }
     }
     out

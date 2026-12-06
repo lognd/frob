@@ -353,3 +353,23 @@ fn the_ungoverned_scan_skips_report_dirs_from_the_shared_gob_walk_list() {
         [root.join("other/x.css"), root.join("src/coverage/real.css")]
     );
 }
+
+// frob:ticket 01M96B986ZXAX0252SW8HFPHB0
+// frob:tests crates/crunk-ingest/src/walk.rs::ingest_paths
+#[test]
+fn an_oversized_stylesheet_is_a_diagnostic_not_a_read() {
+    let (dir, spec) = synthetic(&[("styles/base/a.css", CSS)]);
+    let big = dir.path().join("styles/base/big.css");
+    let file = std::fs::File::create(&big).unwrap();
+    file.set_len(gob_fs::MAX_CONFIG_BYTES + 1).unwrap();
+    drop(file);
+    let named = vec![dir.path().join("styles/base/a.css"), big];
+    let got = ingest_paths(&named, &spec, &Cache::null()).unwrap();
+    assert_eq!(got.styles.sheets.len(), 1, "only the small sheet is read");
+    assert_eq!(
+        got.styles.diagnostics.len(),
+        1,
+        "{:?}",
+        got.styles.diagnostics
+    );
+}
