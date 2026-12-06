@@ -178,8 +178,8 @@ pub fn generate(kind: Kind, crates_dir: &Path) -> Result<Vec<GenFile>, GenError>
     if all || kind == Kind::Embedded {
         // frob:ticket 01M952AEW2F9WCHMWWMM4VNWEH
         let root = crates_dir.parent().unwrap_or(crates_dir);
-        let mirrors = embedded::generate(root, &files)
-            .map_err(|e| GenError::Embedded(Box::new(e)))?;
+        let mirrors =
+            embedded::generate(root, &files).map_err(|e| GenError::Embedded(Box::new(e)))?;
         files.extend(mirrors);
     }
     for f in &mut files {
