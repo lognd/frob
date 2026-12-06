@@ -1,0 +1,8 @@
+kind = "create"
+title = "Clear frob check findings: ERR001, COH001, PATH001, CAP001"
+type = "task"
+category = "todo"
+priority = "medium"
+at = "2026-12-06T22:35:56Z"
+actor = "lognd"
+rev = 1
