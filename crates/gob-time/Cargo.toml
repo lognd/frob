@@ -15,7 +15,7 @@ serde = { version = "1", features = ["derive"] }
 tracing = "0.1"
 
 [dev-dependencies]
-gob-path = { version = "0.533.1", path = "../gob-path" }
+gob-path = { version = "0.533.2", path = "../gob-path" }
 serde_json = "1"
 
 [lints]

@@ -10,8 +10,8 @@ authors.workspace = true
 
 [dependencies]
 blake3 = "1"
-gob-fs = { version = "0.533.1", path = "../gob-fs" }
-gob-rules = { version = "0.533.1", path = "../gob-rules" }
+gob-fs = { version = "0.533.2", path = "../gob-fs" }
+gob-rules = { version = "0.533.2", path = "../gob-rules" }
 thiserror = "2"
 tracing = "0.1"
 

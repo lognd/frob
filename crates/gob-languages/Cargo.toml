@@ -33,8 +33,8 @@ zig = ["dep:tree-sitter-zig"]
 cuda = ["dep:tree-sitter-cuda"]
 
 [dependencies]
-gob-path = { version = "0.533.1", path = "../gob-path" }
-gob-text = { version = "0.533.1", path = "../gob-text" }
+gob-path = { version = "0.533.2", path = "../gob-path" }
+gob-text = { version = "0.533.2", path = "../gob-text" }
 thiserror = "2"
 tracing = "0.1"
 tree-sitter = "=0.27.0"

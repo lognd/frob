@@ -27,28 +27,28 @@ gallery = ["dep:crunk-gallery"]
 
 [dependencies]
 clap = { version = "4", features = ["derive"] }
-crunk-fix = { version = "0.533.1", path = "../crunk-fix" }
-crunk-ingest = { version = "0.533.1", path = "../crunk-ingest" }
-crunk-check = { version = "0.533.1", path = "../crunk-check" }
-crunk-query = { version = "0.533.1", path = "../crunk-query" }
-crunk-layout = { version = "0.533.1", path = "../crunk-layout" }
-crunk-scene = { version = "0.533.1", path = "../crunk-scene" }
-crunk-gallery = { version = "0.533.1", path = "../crunk-gallery", optional = true }
-crunk-rules = { version = "0.533.1", path = "../crunk-rules" }
-crunk-spec = { version = "0.533.1", path = "../crunk-spec" }
-crunk-tokens = { version = "0.533.1", path = "../crunk-tokens" }
-gob-cache = { version = "0.533.1", path = "../gob-cache" }
-gob-check = { version = "0.533.1", path = "../gob-check" }
-gob-cli = { version = "0.533.1", path = "../gob-cli" }
-gob-fs = { version = "0.533.1", path = "../gob-fs" }
-gob-path = { version = "0.533.1", path = "../gob-path" }
-gob-diagnostics = { version = "0.533.1", path = "../gob-diagnostics" }
-gob-config = { version = "0.533.1", path = "../gob-config" }
+crunk-fix = { version = "0.533.2", path = "../crunk-fix" }
+crunk-ingest = { version = "0.533.2", path = "../crunk-ingest" }
+crunk-check = { version = "0.533.2", path = "../crunk-check" }
+crunk-query = { version = "0.533.2", path = "../crunk-query" }
+crunk-layout = { version = "0.533.2", path = "../crunk-layout" }
+crunk-scene = { version = "0.533.2", path = "../crunk-scene" }
+crunk-gallery = { version = "0.533.2", path = "../crunk-gallery", optional = true }
+crunk-rules = { version = "0.533.2", path = "../crunk-rules" }
+crunk-spec = { version = "0.533.2", path = "../crunk-spec" }
+crunk-tokens = { version = "0.533.2", path = "../crunk-tokens" }
+gob-cache = { version = "0.533.2", path = "../gob-cache" }
+gob-check = { version = "0.533.2", path = "../gob-check" }
+gob-cli = { version = "0.533.2", path = "../gob-cli" }
+gob-fs = { version = "0.533.2", path = "../gob-fs" }
+gob-path = { version = "0.533.2", path = "../gob-path" }
+gob-diagnostics = { version = "0.533.2", path = "../gob-diagnostics" }
+gob-config = { version = "0.533.2", path = "../gob-config" }
 # frob:ticket 01M4RN89XGXSXMSF2HV2FPSG41
-gob-lock = { version = "0.533.1", path = "../gob-lock" }
-gob-git = { version = "0.533.1", path = "../gob-git" }
-gob-rules = { version = "0.533.1", path = "../gob-rules" }
-gob-product = { version = "0.533.1", path = "../gob-product" }
+gob-lock = { version = "0.533.2", path = "../gob-lock" }
+gob-git = { version = "0.533.2", path = "../gob-git" }
+gob-rules = { version = "0.533.2", path = "../gob-rules" }
+gob-product = { version = "0.533.2", path = "../gob-product" }
 indexmap = { version = "2", features = ["serde"] }
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
@@ -60,7 +60,7 @@ tracing = "0.1"
 
 [dev-dependencies]
 assert_cmd = "2"
-gob-exec = { version = "0.533.1", path = "../gob-exec" }
+gob-exec = { version = "0.533.2", path = "../gob-exec" }
 jsonschema = { version = "0.58.5", default-features = false }
 tempfile = "3"
 toml = "1"

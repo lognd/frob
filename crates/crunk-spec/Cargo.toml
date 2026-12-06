@@ -14,10 +14,10 @@ categories = ["config", "web-programming"]
 workspace = true
 
 [dependencies]
-crunk-values = { version = "0.533.1", path = "../crunk-values" }
-gob-config = { version = "0.533.1", path = "../gob-config" }
-gob-diagnostics = { version = "0.533.1", path = "../gob-diagnostics" }
-gob-fs = { version = "0.533.1", path = "../gob-fs" }
+crunk-values = { version = "0.533.2", path = "../crunk-values" }
+gob-config = { version = "0.533.2", path = "../gob-config" }
+gob-diagnostics = { version = "0.533.2", path = "../gob-diagnostics" }
+gob-fs = { version = "0.533.2", path = "../gob-fs" }
 indexmap = { version = "2", features = ["serde"] }
 schemars = { version = "1", features = ["indexmap2"] }
 serde = { version = "1", features = ["derive"] }

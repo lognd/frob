@@ -12,9 +12,9 @@ authors.workspace = true
 workspace = true
 
 [dependencies]
-gob-rules = { version = "0.533.1", path = "../gob-rules" }
-gob-symbols = { version = "0.533.1", path = "../gob-symbols" }
-grimble-verdict = { version = "0.533.1", path = "../grimble-verdict" }
+gob-rules = { version = "0.533.2", path = "../gob-rules" }
+gob-symbols = { version = "0.533.2", path = "../gob-symbols" }
+grimble-verdict = { version = "0.533.2", path = "../grimble-verdict" }
 serde-saphyr = "2"
 indexmap = { version = "2", features = ["serde"] }
 serde = "1"
@@ -24,4 +24,4 @@ tracing = "0.1"
 
 [dev-dependencies]
 gob-mdtest = { path = "../gob-mdtest" }
-gob-text = { version = "0.533.1", path = "../gob-text" }
+gob-text = { version = "0.533.2", path = "../gob-text" }

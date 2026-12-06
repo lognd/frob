@@ -12,14 +12,14 @@ authors.workspace = true
 workspace = true
 
 [dependencies]
-gob-cache = { version = "0.533.1", path = "../gob-cache" }
-gob-caps = { version = "0.533.1", path = "../gob-caps", features = ["serde"] }
-gob-fs = { version = "0.533.1", path = "../gob-fs" }
-gob-ir = { version = "0.533.1", path = "../gob-ir" }
-gob-languages = { version = "0.533.1", path = "../gob-languages" }
-gob-path = { version = "0.533.1", path = "../gob-path" }
-gob-text = { version = "0.533.1", path = "../gob-text" }
-gob-walk = { version = "0.533.1", path = "../gob-walk" }
+gob-cache = { version = "0.533.2", path = "../gob-cache" }
+gob-caps = { version = "0.533.2", path = "../gob-caps", features = ["serde"] }
+gob-fs = { version = "0.533.2", path = "../gob-fs" }
+gob-ir = { version = "0.533.2", path = "../gob-ir" }
+gob-languages = { version = "0.533.2", path = "../gob-languages" }
+gob-path = { version = "0.533.2", path = "../gob-path" }
+gob-text = { version = "0.533.2", path = "../gob-text" }
+gob-walk = { version = "0.533.2", path = "../gob-walk" }
 inventory = "0.3"
 blake3 = "1"
 petgraph = { version = "0.8", default-features = false }

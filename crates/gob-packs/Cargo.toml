@@ -15,16 +15,16 @@ blake3 = "1"
 globset = "0.4"
 toml = "1"
 tracing = "0.1"
-gob-ir = { version = "0.533.1", path = "../gob-ir" }
-gob-path = { version = "0.533.1", path = "../gob-path" }
-gob-plan = { version = "0.533.1", path = "../gob-plan" }
-gob-trust = { version = "0.533.1", path = "../gob-trust" }
+gob-ir = { version = "0.533.2", path = "../gob-ir" }
+gob-path = { version = "0.533.2", path = "../gob-path" }
+gob-plan = { version = "0.533.2", path = "../gob-plan" }
+gob-trust = { version = "0.533.2", path = "../gob-trust" }
 
 [dev-dependencies]
 proptest = "1"
 tempfile = "3"
-gob-symbols = { version = "0.533.1", path = "../gob-symbols" }
-gob-text = { version = "0.533.1", path = "../gob-text" }
+gob-symbols = { version = "0.533.2", path = "../gob-symbols" }
+gob-text = { version = "0.533.2", path = "../gob-text" }
 regex = "1"
 serde_json = "1"
 

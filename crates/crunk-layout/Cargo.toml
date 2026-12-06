@@ -11,7 +11,7 @@ keywords = ["design-system", "lint", "gamepad", "focus"]
 categories = ["development-tools"]
 
 [dependencies]
-crunk-scene = { version = "0.533.1", path = "../crunk-scene" }
+crunk-scene = { version = "0.533.2", path = "../crunk-scene" }
 tracing = "0.1"
 parley = { version = "0.12", default-features = false, features = ["std"] }
 thiserror = "2"
@@ -23,5 +23,5 @@ taffy = { version = "0.15", default-features = false, features = ["std", "taffy_
 workspace = true
 
 [dev-dependencies]
-crunk-ingest = { version = "0.533.1", path = "../crunk-ingest" }
+crunk-ingest = { version = "0.533.2", path = "../crunk-ingest" }
 jsonschema = { version = "0.58.5", default-features = false }
