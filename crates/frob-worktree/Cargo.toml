@@ -10,18 +10,18 @@ authors.workspace = true
 
 [dependencies]
 clap = { version = "4", features = ["derive"] }
-gob-path = { version = "0.533.3", path = "../gob-path" }
-gob-time = { version = "0.533.3", path = "../gob-time" }
-frob-lease = { version = "0.533.3", path = "../frob-lease" }
-frob-ledger = { version = "0.533.3", path = "../frob-ledger" }
-frob-pm = { version = "0.533.3", path = "../frob-pm" }
-gob-cache = { version = "0.533.3", path = "../gob-cache" }
-gob-cli = { version = "0.533.3", path = "../gob-cli" }
-gob-config = { version = "0.533.3", path = "../gob-config" }
-gob-diagnostics = { version = "0.533.3", path = "../gob-diagnostics" }
-gob-exec = { version = "0.533.3", path = "../gob-exec" }
-gob-fs = { version = "0.533.3", path = "../gob-fs" }
-gob-git = { version = "0.533.3", path = "../gob-git" }
+gob-path = { version = "0.533.4", path = "../gob-path" }
+gob-time = { version = "0.533.4", path = "../gob-time" }
+frob-lease = { version = "0.533.4", path = "../frob-lease" }
+frob-ledger = { version = "0.533.4", path = "../frob-ledger" }
+frob-pm = { version = "0.533.4", path = "../frob-pm" }
+gob-cache = { version = "0.533.4", path = "../gob-cache" }
+gob-cli = { version = "0.533.4", path = "../gob-cli" }
+gob-config = { version = "0.533.4", path = "../gob-config" }
+gob-diagnostics = { version = "0.533.4", path = "../gob-diagnostics" }
+gob-exec = { version = "0.533.4", path = "../gob-exec" }
+gob-fs = { version = "0.533.4", path = "../gob-fs" }
+gob-git = { version = "0.533.4", path = "../gob-git" }
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

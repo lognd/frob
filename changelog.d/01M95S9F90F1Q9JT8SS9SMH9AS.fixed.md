@@ -1,1 +1,0 @@
-The release build check now also catches `#[path]` modules that leave their crate, and `crunk-rules` loads its generated GRL rule code from a per-crate mirror, so it compiles from its published tarball.

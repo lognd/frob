@@ -10,17 +10,17 @@ authors.workspace = true
 
 [dependencies]
 clap = { version = "4", features = ["derive"] }
-gob-config = { version = "0.533.3", path = "../gob-config" }
-gob-diagnostics = { version = "0.533.3", path = "../gob-diagnostics" }
-gob-exec = { version = "0.533.3", path = "../gob-exec" }
-gob-fs = { version = "0.533.3", path = "../gob-fs" }
-gob-log = { version = "0.533.3", path = "../gob-log" }
-gob-macros = { version = "0.533.3", path = "../gob-macros" }
-gob-path = { version = "0.533.3", path = "../gob-path" }
-gob-rules = { version = "0.533.3", path = "../gob-rules" }
-gob-serve = { version = "0.533.3", path = "../gob-serve" }
-gob-term = { version = "0.533.3", path = "../gob-term" }
-gob-time = { version = "0.533.3", path = "../gob-time" }
+gob-config = { version = "0.533.4", path = "../gob-config" }
+gob-diagnostics = { version = "0.533.4", path = "../gob-diagnostics" }
+gob-exec = { version = "0.533.4", path = "../gob-exec" }
+gob-fs = { version = "0.533.4", path = "../gob-fs" }
+gob-log = { version = "0.533.4", path = "../gob-log" }
+gob-macros = { version = "0.533.4", path = "../gob-macros" }
+gob-path = { version = "0.533.4", path = "../gob-path" }
+gob-rules = { version = "0.533.4", path = "../gob-rules" }
+gob-serve = { version = "0.533.4", path = "../gob-serve" }
+gob-term = { version = "0.533.4", path = "../gob-term" }
+gob-time = { version = "0.533.4", path = "../gob-time" }
 inventory = "0.3"
 schemars = "1"
 serde = { version = "1", features = ["derive"] }

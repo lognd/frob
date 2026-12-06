@@ -15,13 +15,13 @@ readme = "README.md"
 workspace = true
 
 [dependencies]
-crunk-ingest = { version = "0.533.3", path = "../crunk-ingest" }
-crunk-tokens = { version = "0.533.3", path = "../crunk-tokens" }
-crunk-values = { version = "0.533.3", path = "../crunk-values" }
-gob-path = { version = "0.533.3", path = "../gob-path" }
+crunk-ingest = { version = "0.533.4", path = "../crunk-ingest" }
+crunk-tokens = { version = "0.533.4", path = "../crunk-tokens" }
+crunk-values = { version = "0.533.4", path = "../crunk-values" }
+gob-path = { version = "0.533.4", path = "../gob-path" }
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
 tracing = "0.1"
 
 [dev-dependencies]
-crunk-spec = { version = "0.533.3", path = "../crunk-spec" }
+crunk-spec = { version = "0.533.4", path = "../crunk-spec" }

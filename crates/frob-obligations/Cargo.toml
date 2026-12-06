@@ -9,28 +9,28 @@ rust-version.workspace = true
 authors.workspace = true
 
 [dependencies]
-frob-ack = { version = "0.533.3", path = "../frob-ack" }
-frob-doc = { version = "0.533.3", path = "../frob-doc" }
-gob-check = { version = "0.533.3", path = "../gob-check" }
-frob-evidence = { version = "0.533.3", path = "../frob-evidence" }
-frob-ledger = { version = "0.533.3", path = "../frob-ledger" }
-frob-tests = { version = "0.533.3", path = "../frob-tests" }
+frob-ack = { version = "0.533.4", path = "../frob-ack" }
+frob-doc = { version = "0.533.4", path = "../frob-doc" }
+gob-check = { version = "0.533.4", path = "../gob-check" }
+frob-evidence = { version = "0.533.4", path = "../frob-evidence" }
+frob-ledger = { version = "0.533.4", path = "../frob-ledger" }
+frob-tests = { version = "0.533.4", path = "../frob-tests" }
 globset = "0.4"
 which = "8"
-gob-config = { version = "0.533.3", path = "../gob-config" }
-gob-directives = { version = "0.533.3", path = "../gob-directives" }
-gob-fs = { version = "0.533.3", path = "../gob-fs" }
-gob-git = { version = "0.533.3", path = "../gob-git" }
-gob-languages = { version = "0.533.3", path = "../gob-languages" }
-gob-ir = { version = "0.533.3", path = "../gob-ir" }
-gob-lock = { version = "0.533.3", path = "../gob-lock" }
-gob-packs = { version = "0.533.3", path = "../gob-packs" }
-gob-path = { version = "0.533.3", path = "../gob-path" }
-gob-rules = { version = "0.533.3", path = "../gob-rules" }
-gob-symbols = { version = "0.533.3", path = "../gob-symbols" }
-gob-text = { version = "0.533.3", path = "../gob-text" }
-gob-time = { version = "0.533.3", path = "../gob-time" }
-gob-walk = { version = "0.533.3", path = "../gob-walk" }
+gob-config = { version = "0.533.4", path = "../gob-config" }
+gob-directives = { version = "0.533.4", path = "../gob-directives" }
+gob-fs = { version = "0.533.4", path = "../gob-fs" }
+gob-git = { version = "0.533.4", path = "../gob-git" }
+gob-languages = { version = "0.533.4", path = "../gob-languages" }
+gob-ir = { version = "0.533.4", path = "../gob-ir" }
+gob-lock = { version = "0.533.4", path = "../gob-lock" }
+gob-packs = { version = "0.533.4", path = "../gob-packs" }
+gob-path = { version = "0.533.4", path = "../gob-path" }
+gob-rules = { version = "0.533.4", path = "../gob-rules" }
+gob-symbols = { version = "0.533.4", path = "../gob-symbols" }
+gob-text = { version = "0.533.4", path = "../gob-text" }
+gob-time = { version = "0.533.4", path = "../gob-time" }
+gob-walk = { version = "0.533.4", path = "../gob-walk" }
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -38,7 +38,7 @@ thiserror = "2"
 tracing = "0.1"
 
 [dev-dependencies]
-gob-fix = { version = "0.533.3", path = "../gob-fix" }
+gob-fix = { version = "0.533.4", path = "../gob-fix" }
 insta = "1"
 gob-mdtest = { path = "../gob-mdtest" }
 tempfile = "3"

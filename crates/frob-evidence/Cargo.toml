@@ -10,24 +10,24 @@ authors.workspace = true
 
 [dependencies]
 clap = { version = "4", features = ["derive"] }
-gob-path = { version = "0.533.3", path = "../gob-path" }
-gob-time = { version = "0.533.3", path = "../gob-time" }
+gob-path = { version = "0.533.4", path = "../gob-path" }
+gob-time = { version = "0.533.4", path = "../gob-time" }
 blake3 = "1"
 jiff = "0.2"
 serde-saphyr = "2"
 ulid = "3"
-frob-lease = { version = "0.533.3", path = "../frob-lease" }
-frob-ledger = { version = "0.533.3", path = "../frob-ledger" }
-frob-pm = { version = "0.533.3", path = "../frob-pm" }
-frob-release = { version = "0.533.3", path = "../frob-release" }
-gob-cli = { version = "0.533.3", path = "../gob-cli" }
-gob-config = { version = "0.533.3", path = "../gob-config" }
-gob-diagnostics = { version = "0.533.3", path = "../gob-diagnostics" }
-gob-exec = { version = "0.533.3", path = "../gob-exec" }
-gob-fs = { version = "0.533.3", path = "../gob-fs" }
-gob-git = { version = "0.533.3", path = "../gob-git" }
-gob-log = { version = "0.533.3", path = "../gob-log" }
-gob-symbols = { version = "0.533.3", path = "../gob-symbols" }
+frob-lease = { version = "0.533.4", path = "../frob-lease" }
+frob-ledger = { version = "0.533.4", path = "../frob-ledger" }
+frob-pm = { version = "0.533.4", path = "../frob-pm" }
+frob-release = { version = "0.533.4", path = "../frob-release" }
+gob-cli = { version = "0.533.4", path = "../gob-cli" }
+gob-config = { version = "0.533.4", path = "../gob-config" }
+gob-diagnostics = { version = "0.533.4", path = "../gob-diagnostics" }
+gob-exec = { version = "0.533.4", path = "../gob-exec" }
+gob-fs = { version = "0.533.4", path = "../gob-fs" }
+gob-git = { version = "0.533.4", path = "../gob-git" }
+gob-log = { version = "0.533.4", path = "../gob-log" }
+gob-symbols = { version = "0.533.4", path = "../gob-symbols" }
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

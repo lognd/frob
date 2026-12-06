@@ -13,16 +13,16 @@ workspace = true
 
 [dependencies]
 blake3 = "1"
-gob-fs = { version = "0.533.3", path = "../gob-fs" }
-gob-path = { version = "0.533.3", path = "../gob-path" }
-gob-rules = { version = "0.533.3", path = "../gob-rules" }
-gob-symbols = { version = "0.533.3", path = "../gob-symbols" }
-grimble-bind = { version = "0.533.3", path = "../grimble-bind" }
-grimble-verdict = { version = "0.533.3", path = "../grimble-verdict" }
+gob-fs = { version = "0.533.4", path = "../gob-fs" }
+gob-path = { version = "0.533.4", path = "../gob-path" }
+gob-rules = { version = "0.533.4", path = "../gob-rules" }
+gob-symbols = { version = "0.533.4", path = "../gob-symbols" }
+grimble-bind = { version = "0.533.4", path = "../grimble-bind" }
+grimble-verdict = { version = "0.533.4", path = "../grimble-verdict" }
 tracing = "0.1"
 
 [dev-dependencies]
-gob-text = { version = "0.533.3", path = "../gob-text" }
+gob-text = { version = "0.533.4", path = "../gob-text" }
 gob-mdtest = { path = "../gob-mdtest" }
-gob-walk = { version = "0.533.3", path = "../gob-walk" }
+gob-walk = { version = "0.533.4", path = "../gob-walk" }
 tempfile = "3"

@@ -15,11 +15,11 @@ readme = "README.md"
 workspace = true
 
 [dependencies]
-crunk-spec = { version = "0.533.3", path = "../crunk-spec" }
-crunk-tailwind = { version = "0.533.3", path = "../crunk-tailwind", default-features = false }
-crunk-values = { version = "0.533.3", path = "../crunk-values" }
-gob-exec = { version = "0.533.3", path = "../gob-exec" }
-gob-fs = { version = "0.533.3", path = "../gob-fs" }
+crunk-spec = { version = "0.533.4", path = "../crunk-spec" }
+crunk-tailwind = { version = "0.533.4", path = "../crunk-tailwind", default-features = false }
+crunk-values = { version = "0.533.4", path = "../crunk-values" }
+gob-exec = { version = "0.533.4", path = "../gob-exec" }
+gob-fs = { version = "0.533.4", path = "../gob-fs" }
 indexmap = { version = "2", features = ["serde"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
