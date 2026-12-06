@@ -1,0 +1,6 @@
+kind = "override"
+version = "0.533.4"
+reason = "Cut only to publish: the 0.533.3 tags were orphaned by two packaging defects the release guard caught before anything was published. The fixes are on this branch and the isolated crates-verify run passed."
+at = "2026-12-06T14:28:19Z"
+actor = "lognd"
+rev = 1
