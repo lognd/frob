@@ -2,6 +2,7 @@ grimble = "2";
 module frob_repo;
 
 use "caps/*.grmb";
+use "requirements.grmb";
 
 /// The style goblin.
 node crunk : trusted {

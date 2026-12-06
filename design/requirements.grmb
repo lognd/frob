@@ -1,0 +1,215 @@
+grimble = "2";
+part of frob_repo;
+
+vmodel impl_capped_read {
+  kind artifact;
+  level component_design;
+  ref "crates/gob-fs/src/ensure.rs::read_regular_capped";
+  satisfies r_res_3;
+  satisfies r_sec_1;
+}
+
+vmodel impl_fmt {
+  kind artifact;
+  level component_design;
+  ref "crates/grimble-model/src/fmt.rs::format_file";
+  satisfies r_det_1;
+  satisfies r_enc_1;
+}
+
+vmodel impl_grant_cells {
+  kind artifact;
+  level component_design;
+  ref "crates/grimble-bind/src/caps.rs::grant_cells";
+  satisfies r_herm_1;
+  satisfies r_sec_2;
+}
+
+vmodel impl_kernel_closure {
+  kind artifact;
+  level component_design;
+  ref "crates/grimble-model/src/kernel.rs::vmodel_findings";
+  satisfies r_compat_1;
+}
+
+vmodel need_fit {
+  kind artifact;
+  level requirements;
+  ref "docs/design/grimble/system-requirements.md#4-performance-and-compatibility";
+  manual because="grimble stays fast enough to run on every change and stays compatible across the lockstep releases. Accepted when every requirement_spec that satisfies it has evidence.";
+}
+
+/// V-model of the system requirements in docs/design/grimble/system-requirements.md.
+/// Levels: requirements (a need), requirement_spec (one R- row), system_spec (a design section),
+/// component_design (code). Evidence hangs on the requirement_spec as verified_by.
+vmodel need_platform {
+  kind artifact;
+  level requirements;
+  ref "docs/design/grimble/system-requirements.md#1-platform-and-toolchain";
+  manual because="A user can install and run grimble on the platforms the project ships for, with the toolchain the project pins. Accepted when every requirement_spec that satisfies it has evidence.";
+}
+
+vmodel need_resources {
+  kind artifact;
+  level requirements;
+  ref "docs/design/grimble/system-requirements.md#2-resources-and-inputs";
+  manual because="grimble runs within bounded memory, disk and input sizes and says what an input must look like. Accepted when every requirement_spec that satisfies it has evidence.";
+}
+
+vmodel need_trust {
+  kind artifact;
+  level requirements;
+  ref "docs/design/grimble/system-requirements.md#3-determinism-hermeticity-and-security";
+  manual because="grimble gives the same answer every time, touches nothing outside the repository, and cannot be turned against its user by a hostile input. Accepted when every requirement_spec that satisfies it has evidence.";
+}
+
+vmodel r_compat_1 {
+  kind artifact;
+  level requirement_spec;
+  ref "docs/design/grimble/system-requirements.md#r-compat-1";
+  manual because="the version header is the policy; lockstep is checked by the release gates, not by a grimble test";
+  satisfies need_fit;
+}
+
+vmodel r_compat_2 {
+  kind artifact;
+  level requirement_spec;
+  ref "docs/design/grimble/system-requirements.md#r-compat-2";
+  verified_by "crates/grimble-bind/tests/it/crlf_spans.rs::a_crlf_worktree_folds_to_the_symbol_spans_of_its_lf_twin";
+  satisfies need_fit;
+}
+
+vmodel r_det_1 {
+  kind artifact;
+  level requirement_spec;
+  ref "docs/design/grimble/system-requirements.md#r-det-1";
+  verified_by "crates/grimble-model/src/fmt.rs::prints_canonical_text_and_is_idempotent";
+  verified_by "crates/grimble-model/tests/it/plan_comments.rs::formatting_a_commented_arm_is_idempotent";
+  satisfies need_trust;
+}
+
+vmodel r_enc_1 {
+  kind artifact;
+  level requirement_spec;
+  ref "docs/design/grimble/system-requirements.md#r-enc-1";
+  verified_by "crates/grimble-bind/tests/it/crlf_spans.rs::a_crlf_worktree_folds_to_the_symbol_spans_of_its_lf_twin";
+  verified_by "crates/grimble-model/src/parse.rs::bare_cr_and_bom_are_opaque";
+  satisfies need_resources;
+}
+
+vmodel r_herm_1 {
+  kind artifact;
+  level requirement_spec;
+  ref "docs/design/grimble/system-requirements.md#r-herm-1";
+  manual because="enforced by CAP001 over design/model.grmb: a net or process use without a grant is an error";
+  satisfies need_trust;
+}
+
+vmodel r_perf_1 {
+  kind artifact;
+  level requirement_spec;
+  ref "docs/design/grimble/system-requirements.md#r-perf-1";
+  manual because="cargo dev profile checks the budgets in crates/gob-dev/profile.toml in CI; it is a command, not a test fn";
+  satisfies need_fit;
+}
+
+vmodel r_plat_1 {
+  kind artifact;
+  level requirement_spec;
+  ref "docs/design/grimble/system-requirements.md#r-plat-1";
+  manual because="the CI matrix runs Linux and Windows and the release workflow builds the five dist targets";
+  satisfies need_platform;
+}
+
+vmodel r_res_1 {
+  kind artifact;
+  level requirement_spec;
+  ref "docs/design/grimble/system-requirements.md#r-res-1";
+  manual because="a measured run, no automated memory test exists yet";
+  satisfies need_resources;
+}
+
+vmodel r_res_2 {
+  kind artifact;
+  level requirement_spec;
+  ref "docs/design/grimble/system-requirements.md#r-res-2";
+  manual because="binary size and disk use are read from the build, no automated test exists yet";
+  satisfies need_resources;
+}
+
+vmodel r_res_3 {
+  kind artifact;
+  level requirement_spec;
+  ref "docs/design/grimble/system-requirements.md#r-res-3";
+  verified_by "crates/gob-fs/src/ensure.rs::capped_read_refuses_directories_and_oversize_and_tolerates_absence";
+  verified_by "crates/grimble-bind/tests/it/grant_ack.rs::an_oversized_ledger_is_an_error_not_a_read";
+  verified_by "crates/grimble-check/tests/it/packs.rs::an_oversized_pack_file_is_unavailable_not_read";
+  satisfies need_resources;
+}
+
+vmodel r_sec_1 {
+  kind artifact;
+  level requirement_spec;
+  ref "docs/design/grimble/system-requirements.md#r-sec-1";
+  verified_by "crates/grimble-bind/tests/it/grant_ack.rs::a_symlinked_ledger_is_an_error";
+  verified_by "crates/grimble-bind/tests/it/shrink_apply.rs::a_symlinked_model_file_is_refused_and_its_target_is_left_alone";
+  verified_by "crates/grimble-check/tests/it/packs.rs::a_symlinked_pack_file_is_unavailable";
+  verified_by "crates/grimble-check/tests/it/packs.rs::an_oversized_pack_file_is_unavailable_not_read";
+  satisfies need_trust;
+}
+
+vmodel r_sec_2 {
+  kind artifact;
+  level requirement_spec;
+  ref "docs/design/grimble/system-requirements.md#r-sec-2";
+  verified_by "crates/grimble-bind/tests/it/caps.rs::a_grant_or_a_parent_grant_silences_cap001";
+  verified_by "crates/grimble-bind/tests/it/caps.rs::ungranted_open_exec_and_listen_are_cap001_errors";
+  satisfies need_trust;
+}
+
+vmodel r_tool_1 {
+  kind artifact;
+  level requirement_spec;
+  ref "docs/design/grimble/system-requirements.md#r-tool-1";
+  manual because="rust-toolchain.toml and workspace rust-version are the single source of the pin";
+  satisfies need_platform;
+}
+
+vmodel r_tool_2 {
+  kind artifact;
+  level requirement_spec;
+  ref "docs/design/grimble/system-requirements.md#r-tool-2";
+  manual because="enforced by CAP001 over design/model.grmb: no grimble source file holds a process.spawn grant";
+  satisfies need_platform;
+}
+
+vmodel spec_capability_model {
+  kind artifact;
+  level system_spec;
+  ref "docs/design/grimble/capabilities.md#1-principles";
+  satisfies r_herm_1;
+  satisfies r_sec_2;
+  satisfies r_tool_2;
+}
+
+vmodel spec_encoding {
+  kind artifact;
+  level system_spec;
+  ref "docs/design/grimble/grmb-lexical.md#21-encoding-and-lines";
+  satisfies r_compat_2;
+  satisfies r_enc_1;
+}
+
+vmodel spec_order_independence {
+  kind artifact;
+  level system_spec;
+  ref "docs/design/grimble/grmb-lexical.md#33-order-independence";
+  satisfies r_det_1;
+}
+
+vmodel spec_versioning {
+  kind artifact;
+  level system_spec;
+  ref "docs/design/grimble/grmb-lexical.md#34-versioning-header";
+  satisfies r_compat_1;
+}

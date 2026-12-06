@@ -51,3 +51,44 @@ fn grmb_spec_states_mdl005_is_a_warning_that_suppresses_sys001() {
         "SYS001 split missing"
     );
 }
+
+// frob:ticket 01M96BGW2BG0YA7XXF26YW8PKD
+/// Read a repository file raw, from the repository root (two levels above this crate).
+fn repo_file(rel: &str) -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(rel);
+    std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+}
+
+// frob:ticket 01M96BGW2BG0YA7XXF26YW8PKD
+/// The ids in the first cell of every `R-` table row.
+fn requirement_row_ids(doc: &str) -> Vec<String> {
+    doc.lines()
+        .filter_map(|l| l.strip_prefix("| R-"))
+        .filter_map(|l| l.split('|').next())
+        .map(|id| format!("R-{}", id.trim()))
+        .collect()
+}
+
+// frob:ticket 01M96BGW2BG0YA7XXF26YW8PKD
+// frob:tests crates/grimble-model/src/kernel.rs::vmodel_findings
+#[test]
+fn every_requirement_row_has_a_vmodel_and_every_vmodel_has_a_row() {
+    let doc = repo_file("docs/design/grimble/system-requirements.md");
+    let model = repo_file("design/requirements.grmb");
+    let rows = requirement_row_ids(&doc);
+    assert!(rows.len() >= 10, "too few R- rows read: {rows:?}");
+    for id in &rows {
+        let anchor = format!("system-requirements.md#{}\"", id.to_lowercase());
+        assert!(
+            model.contains(&anchor),
+            "{id} has no vmodel in design/requirements.grmb"
+        );
+    }
+    let refs = model
+        .lines()
+        .filter_map(|l| l.split("system-requirements.md#r-").nth(1))
+        .map(|t| format!("R-{}", t.trim_end_matches("\";").to_uppercase()));
+    for id in refs {
+        assert!(rows.contains(&id), "{id} is in requirements.grmb but has no row");
+    }
+}
