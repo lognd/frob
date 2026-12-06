@@ -84,6 +84,11 @@ fn strip_test_tail_keeps_code_before_the_test_module_only() {
         strip_test_tail(text),
         "const A: &str = include_str!(\"a\");\n"
     );
+}
+
+// frob:tests crates/gob-dev/src/package_includes.rs::strip_test_tail
+#[test]
+fn strip_test_tail_keeps_a_cfg_test_item_that_is_not_the_trailing_module() {
     let helper = "#[cfg(test)]\nfn helper() {}\nconst B: u8 = 1;\n";
     assert_eq!(strip_test_tail(helper), helper);
 }
@@ -99,6 +104,11 @@ fn resolve_is_relative_to_the_file_or_the_crate_manifest() {
         resolve("crates/c", "crates/c/src/a.rs", &rel),
         "packs/x.toml"
     );
+}
+
+// frob:tests crates/gob-dev/src/package_includes.rs::resolve
+#[test]
+fn resolve_manifest_includes_are_relative_to_the_crate_directory() {
     let manifest = RawInclude {
         path: "/data/y.txt".to_owned(),
         from_manifest: true,
@@ -107,6 +117,11 @@ fn resolve_is_relative_to_the_file_or_the_crate_manifest() {
         resolve("crates/c", "crates/c/src/deep/a.rs", &manifest),
         "crates/c/data/y.txt"
     );
+}
+
+// frob:tests crates/gob-dev/src/package_includes.rs::normalize
+#[test]
+fn normalize_keeps_leading_parent_steps_it_cannot_cancel() {
     assert_eq!(normalize("a", "../../../x"), "../../x");
 }
 
