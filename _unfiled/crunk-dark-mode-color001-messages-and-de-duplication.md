@@ -4,7 +4,8 @@ title = "crunk: dark-mode COLOR001 messages and de-duplication"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-06T19:25:34Z"
-updated = "2026-12-06T19:25:34Z"
+updated = "2026-12-06T21:43:56Z"
 +++
