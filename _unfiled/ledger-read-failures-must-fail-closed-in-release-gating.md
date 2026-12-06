@@ -4,7 +4,8 @@ title = "Ledger read failures must fail closed in release gating, REL003 and BAS
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-06T19:01:06Z"
-updated = "2026-12-06T19:01:06Z"
+updated = "2026-12-06T19:06:39Z"
 +++
