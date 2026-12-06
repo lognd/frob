@@ -4,7 +4,9 @@ title = "GRL lexer accepts a leading UTF-8 BOM"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
+parent = "01M963D7RWRPR6YP1MK2EGEWHF"
 reporter = "lognd"
 created = "2026-12-06T16:36:31Z"
-updated = "2026-12-06T16:36:31Z"
+updated = "2026-12-06T18:07:30Z"
 +++
