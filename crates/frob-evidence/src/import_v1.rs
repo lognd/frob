@@ -369,6 +369,7 @@ pub struct ImportReport {
 }
 
 // frob:ticket 01M92Y1FPRBCNRFV7P58GZF2WX
+// frob:ticket 01M9528SF9RDQRWXXAZ9CQMD1M
 /// Mint a ULID for `unix_secs` plus `millis` milliseconds with a random tail.
 ///
 /// A time that does not fit the 48 bits of a ULID is refused, never wrapped or truncated.
@@ -380,7 +381,7 @@ fn mint(unix_secs: i64, millis: u64) -> Result<Ulid, ImportError> {
         .and_then(|s| s.checked_add(millis))
         .filter(|ms| *ms < 1 << Ulid::TIME_BITS)
         .ok_or_else(|| ticket_err("clock", "the ticket number does not fit a ULID time"))?;
-    Ok(Ulid::from_parts(ms, Ulid::new().random()))
+    Ok(Ulid::from_parts(ms, Ulid::generate().random()))
 }
 
 /// Unix seconds of `YYYY-MM-DD` at 00:00:00 UTC.

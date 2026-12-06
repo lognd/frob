@@ -120,12 +120,13 @@ fn generator() -> &'static Mutex<Generator> {
     GEN.get_or_init(|| Mutex::new(Generator::new()))
 }
 
+// frob:ticket 01M9528SF9RDQRWXXAZ9CQMD1M
 fn next_ulid() -> Ulid {
     let mut guard = generator()
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     // Overflow of the 80-bit random counter within one millisecond is not reachable.
-    guard.generate().unwrap_or_else(|_| Ulid::new())
+    guard.generate().unwrap_or_else(|_| Ulid::generate())
 }
 
 impl TicketId {
@@ -234,5 +235,33 @@ mod tests {
         let h3 = compute_handles(&[f, g], 7);
         assert_eq!(h3[0].len(), 10, "{h3:?}");
         assert_ne!(h3[0], h3[1]);
+    }
+
+    // frob:ticket 01M9528SF9RDQRWXXAZ9CQMD1M
+    // frob:tests crates/frob-ledger/src/id.rs::next_ulid
+    #[test]
+    fn pinned_ulid_string_round_trips_byte_for_byte() {
+        let a = id("01J9ZK3M4N5P6Q7R8S9T0V1W2X");
+        assert_eq!(a.to_string(), "01J9ZK3M4N5P6Q7R8S9T0V1W2X");
+        assert_eq!(a.ulid().timestamp_ms(), 0x0192_7F31_D095);
+        assert_eq!(a.random_part(), "5P6Q7R8S9T0V1W2X");
+    }
+
+    // frob:ticket 01M9528SF9RDQRWXXAZ9CQMD1M
+    // frob:tests crates/frob-ledger/src/id.rs::next_ulid
+    #[test]
+    fn from_parts_formats_to_the_pinned_string() {
+        let a = TicketId::from_ulid(Ulid::from_parts(1, 7));
+        assert_eq!(a.to_string(), "00000000010000000000000007");
+    }
+
+    // frob:ticket 01M9528SF9RDQRWXXAZ9CQMD1M
+    // frob:tests crates/frob-ledger/src/id.rs::next_ulid
+    #[test]
+    fn many_minted_ids_are_strictly_increasing_in_value_and_text() {
+        let ids: Vec<TicketId> = (0..2000).map(|_| TicketId::mint()).collect();
+        assert!(ids.windows(2).all(|w| w[0] < w[1]));
+        let texts: Vec<String> = ids.iter().map(ToString::to_string).collect();
+        assert!(texts.windows(2).all(|w| w[0] < w[1]));
     }
 }

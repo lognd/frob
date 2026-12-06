@@ -15,7 +15,7 @@ gob-time = { version = "0.533.2", path = "../gob-time" }
 blake3 = "1"
 jiff = "0.2"
 serde-saphyr = "2"
-ulid = "1"
+ulid = "3"
 frob-lease = { version = "0.533.2", path = "../frob-lease" }
 frob-ledger = { version = "0.533.2", path = "../frob-ledger" }
 frob-pm = { version = "0.533.2", path = "../frob-pm" }
