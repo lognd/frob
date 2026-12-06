@@ -4,7 +4,9 @@ title = "Release tag must be reachable from main or experimental"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
+parent = "01M96374RP6A1DARQNKGVX86ZM"
 reporter = "lognd"
 created = "2026-12-06T16:33:06Z"
-updated = "2026-12-06T16:33:06Z"
+updated = "2026-12-06T16:35:29Z"
 +++
