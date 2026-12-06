@@ -62,10 +62,11 @@ jobs:
   # to the other tarballs of this workspace), exactly what the publish step verifies per crate. A file a
   # crate reads from outside its directory fails here, before any crate, wheel or release is published
   # (0.533.2 published fourteen crates, then failed on one). It publishes nothing and needs no
-  # secret, so a manual dispatch (the dry run) runs it too.
+  # secret, so a manual dispatch (the dry run) runs it too. It does not wait for `artifacts`: it needs
+  # nothing they produce, so it runs beside the five-target build, and every publishing job still
+  # needs both before it starts.
   crates-verify:
     name: crates-verify (every crate builds from its packaged tarball)
-    needs: artifacts
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:

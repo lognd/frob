@@ -811,11 +811,16 @@ fn crates_job_uses_the_environment_token_when_set_and_oidc_otherwise_after_smoke
 /// every publishable crate from its tarball and publishes nothing itself.
 // frob:ticket 01M952AJPQCJER4GZGSS3ABJK9
 #[test]
+// frob:ticket 01M96BBG77AZMJ111HV5GY03MJ
 fn every_publishing_job_needs_the_crate_packaging_check() {
     let wf = workflow();
     let verify = &wf["jobs"]["crates-verify"];
     assert!(!publishes(verify), "crates-verify must publish nothing");
-    assert!(needs_of(verify).contains("artifacts"));
+    // It runs beside the artifact build (it needs nothing from it); publishing jobs wait for both.
+    assert!(
+        needs_of(verify).is_empty(),
+        "crates-verify must not serialize behind artifacts"
+    );
     let text = serde_saphyr::to_string(&verify["steps"]).unwrap();
     assert!(
         text.contains("cargo package --workspace $excludes --locked"),
