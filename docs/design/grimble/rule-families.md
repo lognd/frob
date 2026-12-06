@@ -88,3 +88,9 @@ In [rule-families-ci.md](rule-families-ci.md#32-rules).
 
 ### 3.5 Open
 In [rule-families-ci.md](rule-families-ci.md#35-open).
+
+## 5 Reporting
+In [rule-families-ci.md](rule-families-ci.md#51-one-report-per-rule-and-file-tool-versus-native).
+
+### 5.1 One report per rule and file (tool versus native)
+In [rule-families-ci.md](rule-families-ci.md#51-one-report-per-rule-and-file-tool-versus-native).

@@ -206,6 +206,9 @@ In [binding-rules.md](binding-rules.md#6-the-drift-and-binding-rules-over-b).
 ## 7 The capability matrix as a view over B
 In [binding-capability-matrix.md](binding-capability-matrix.md#7-the-capability-matrix-as-a-view-over-b).
 
+### 7.5 The atom registry and the detectors
+In [binding-capability-matrix.md](binding-capability-matrix.md#75-the-atom-registry-and-the-detectors).
+
 ## 8 Queries grimble-bind needs from gob-ir and gob-walk
 In [binding-corpus-and-open.md](binding-corpus-and-open.md#8-queries-grimble-bind-needs-from-gob-ir-and-gob-walk).
 
