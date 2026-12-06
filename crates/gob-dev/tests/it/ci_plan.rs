@@ -165,7 +165,7 @@ fn ci_required_runs_always_and_waits_for_the_crunk_job() {
         .iter()
         .filter_map(Value::as_str)
         .collect();
-    for gated in ["rust", "crunk", "docs-only"] {
+    for gated in ["rust", "frob-self", "fuzz", "crunk", "docs-only"] {
         assert!(
             needs.contains(&gated),
             "ci-required does not wait for {gated}"

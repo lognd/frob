@@ -127,7 +127,7 @@ jobs:
           # isolated one on Windows (a running gob-dev.exe cannot be rebuilt in place).
           - os: ubuntu-latest
             dev: dev
-            debuginfo: "true"
+            debuginfo: "0"
           - os: windows-latest
             dev: dev-isolated
             debuginfo: "0"
@@ -141,7 +141,8 @@ jobs:
       CARGO_INCREMENTAL: "0"
       # ~1JC3PFH: the Windows workspace lives on D: (about 14 GB); MSVC writes a full .pdb beside
       # every linked test executable (hundreds of them), and run 42412121808 died with LNK1180 at
-      # 40 MB free. Windows builds carry no debug info (Linux keeps cargo's default, `true`).
+      # 40 MB free. Neither OS emits debug info: the dev and test profiles set strip = "symbols"
+      # (Cargo.toml), so DWARF would be generated and then discarded at link time.
       CARGO_PROFILE_DEV_DEBUG: ${{ matrix.debuginfo }}
       CARGO_PROFILE_TEST_DEBUG: ${{ matrix.debuginfo }}
     steps:
@@ -262,31 +263,110 @@ jobs:
       # No MSRV step while `rust-version` is the pinned toolchain (the same compiler, a second
       # full workspace check for nothing): `cargo dev ci` adds the `msrv` step back, and the
       # parity test then demands it here, as soon as rust-version drops below the toolchain.
-      - name: frob doctor (self-hosted, frob v2 built from this tree)
-        if: runner.os == 'Linux'
-        run: cargo dev ci --step doctor
-      - name: frob check
-        if: runner.os == 'Linux'
-        run: cargo dev ci --step check
-      - name: "frob test selection (dry run, CI holds no lease)"
-        if: runner.os == 'Linux'
-        run: cargo dev ci --step test-dry-run
-      - name: "rule scaffold builds and passes (cargo dev new-rule, temporary copy)"
-        if: runner.os == 'Linux'
-        run: cargo dev ci --step new-rule
-      - name: Install cargo-fuzz (fuzz-build step)
-        if: runner.os == 'Linux'
-        run: cargo install --locked cargo-fuzz --version 0.12.0
-      # 30 s a target keeps the job inside its 60-minute cap (CI005 forbids more); the nightly
-      # workflow runs the same step for 480 s a target.
-      - name: "fuzz targets (build, then 30 s each)"
-        if: runner.os == 'Linux'
-        run: cargo dev ci --step fuzz-build
       # ~FRZWR2J: runs before rust-cache's post-job save; target/tests holds only trybuild scratch
       # projects that rebuild cold anyway, and a dangling entry there breaks the next restore.
       - name: Drop target/tests before the cache is saved
         if: ${{ always() }}
         run: rm -rf target/tests
+
+  # The Linux-only checks that build and run the frob binary from this tree (doctor, check, test
+  # selection, the rule scaffold), moved out of the `rust` job so they run in parallel with its
+  # clippy/docs/nextest instead of after them. They are still `cargo dev ci --step <name>` steps:
+  # crates/gob-dev/tests/it/ci_parity.rs reads the Linux steps of `rust`, this job and `fuzz` in
+  # file order and demands that together they are exactly the `cargo dev ci` list.
+  frob-self:
+    name: frob (doctor, check, selection, scaffold)
+    needs: changes
+    if: ${{ needs.changes.outputs.rust == 'true' && needs.changes.outputs.full == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}-frob-self
+      cancel-in-progress: true
+    defaults:
+      run:
+        shell: bash
+    env:
+      RUSTC_WRAPPER: sccache
+      SCCACHE_GHA_ENABLED: "true"
+      CARGO_INCREMENTAL: "0"
+      # strip = "symbols" in the dev profile discards debug info at link time, so emitting it is waste.
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # frob reads the ledger ref and diffs against origin/experimental.
+          fetch-depth: 0
+      # frob:accept TOOL002 because="sccache has no maintained first-party action; pinned by commit sha"
+      - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+      - name: Install pinned Rust toolchain
+        shell: bash
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+          rustup default "$channel"
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      # frob:accept TOOL002 because="a local composite action must be addressed with ./; actionlint rejects the $/ form zizmor suggests"
+      - uses: ./.github/actions/install-linker
+      - name: Make the ledger ref resolvable
+        run: bash .github/scripts/ensure-ledger-refs.sh
+      - name: frob doctor (self-hosted, frob v2 built from this tree)
+        run: cargo dev ci --step doctor
+      - name: frob check
+        run: cargo dev ci --step check
+      - name: "frob test selection (dry run, CI holds no lease)"
+        run: cargo dev ci --step test-dry-run
+      - name: "rule scaffold builds and passes (cargo dev new-rule, temporary copy)"
+        run: cargo dev ci --step new-rule
+
+  # The fuzz targets (build, then 30 s each) in their own job: a nightly toolchain and a separate
+  # `fuzz/target`, so nothing it compiles is shared with the other jobs and it only lengthened the
+  # `rust` critical path (490 s in run 47661312935). The nightly workflow runs the same step longer.
+  fuzz:
+    name: fuzz (targets build and short run)
+    needs: changes
+    if: ${{ needs.changes.outputs.rust == 'true' && needs.changes.outputs.full == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}-fuzz
+      cancel-in-progress: true
+    defaults:
+      run:
+        shell: bash
+    env:
+      RUSTC_WRAPPER: sccache
+      SCCACHE_GHA_ENABLED: "true"
+      CARGO_INCREMENTAL: "0"
+      # strip = "symbols" in the dev profile discards debug info at link time, so emitting it is waste.
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # frob:accept TOOL002 because="sccache has no maintained first-party action; pinned by commit sha"
+      - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+      - name: Install pinned Rust toolchain
+        shell: bash
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+          rustup default "$channel"
+      # The fuzz crate is its own cargo workspace (fuzz/target); cache it beside the root one.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: |
+            . -> target
+            fuzz -> target
+      # frob:accept TOOL002 because="a local composite action must be addressed with ./; actionlint rejects the $/ form zizmor suggests"
+      - uses: ./.github/actions/install-linker
+      - name: Install cargo-fuzz (fuzz-build step)
+        run: cargo install --locked cargo-fuzz --version 0.12.0
+      # 30 s a target keeps the job inside its 60-minute cap (CI005 forbids more); the nightly
+      # workflow runs the same step for 480 s a target.
+      - name: "fuzz targets (build, then 30 s each)"
+        run: cargo dev ci --step fuzz-build
 
   # frob:ticket 01M43ARWT173GKANZ322H41VF1
   # Crunk-only change (monorepo.md 4): the crunk crates' own fmt, clippy, tests and the generated
@@ -440,14 +520,15 @@ jobs:
   # frob:ticket 01M4CS7ZMEY096RVK91RWD03DW
   # Command profile (~RWD03DW, docs/design/shared/build-test-ci.md section 4): `cargo dev profile` times
   # every leaf command of frob, grimble and crunk against the budgets in crates/gob-dev/profile.toml,
-  # in a throwaway clone. It runs parallel with the rust job on ubuntu only. The report is uploaded;
+  # in a throwaway clone. It runs parallel with the rust job on ubuntu only, and only on a push (a pull
+  # request skips it: nothing but the dev channel waits for it, and the push to experimental runs it). The report is uploaded;
   # the deltas against the newest successful experimental report are printed, never blocking. A
   # budget breach fails the job, and the dev jobs wait for every test job, so it holds the dev channel.
   profile:
     name: profile (command budgets)
     runs-on: ubuntu-latest
     needs: changes
-    if: ${{ needs.changes.outputs.rust == 'true' }}
+    if: ${{ needs.changes.outputs.rust == 'true' && github.event_name == 'push' }}
     timeout-minutes: 60
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}-profile
@@ -551,7 +632,7 @@ jobs:
   # of them failed or was cancelled, so a crunk-only change cannot merge past a red crunk job.
   ci-required:
     name: ci required (all path-filtered jobs)
-    needs: [changes, docs, rust, crunk, docs-only]
+    needs: [changes, docs, rust, frob-self, fuzz, crunk, docs-only]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -580,7 +661,7 @@ jobs:
   # (a prose-only push) skips this and everything after it; an unreadable release state builds.
   dev-gate:
     name: dev gate (at most one dev build an hour)
-    needs: [changes, docs, rust, profile]
+    needs: [changes, docs, rust, frob-self, fuzz, profile]
     if: ${{ github.event_name == 'push' && github.repository == 'lognd/frob' && contains(fromJSON('["refs/heads/experimental"]'), github.ref) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -612,7 +693,7 @@ jobs:
 
   dev-artifacts:
     name: dev artifacts (build and smoke)
-    needs: [changes, docs, rust, profile, cone-compare, dev-gate]
+    needs: [changes, docs, rust, frob-self, fuzz, profile, cone-compare, dev-gate]
     if: ${{ github.event_name == 'push' && github.repository == 'lognd/frob' && contains(fromJSON('["refs/heads/experimental"]'), github.ref) && needs.dev-gate.outputs.build == 'true' }}
     # frob:accept TOOL002 because="actionlint accepts only ./ for a local reusable workflow; zizmor suggests $/, which actionlint rejects"
     uses: ./.github/workflows/build-smoke.yml
@@ -634,7 +715,7 @@ jobs:
   # recorded list, never a match by sha) and leaves the previous assets in place.
   dev-publish:
     name: publish (replace the dev prerelease assets)
-    needs: [changes, docs, rust, profile, cone-compare, dev-gate, dev-artifacts]
+    needs: [changes, docs, rust, frob-self, fuzz, profile, cone-compare, dev-gate, dev-artifacts]
     if: ${{ github.event_name == 'push' && github.repository == 'lognd/frob' && contains(fromJSON('["refs/heads/experimental"]'), github.ref) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15

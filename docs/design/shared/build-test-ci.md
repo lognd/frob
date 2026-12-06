@@ -120,6 +120,58 @@ PR job, but gives each target 480 seconds (`FROB_FUZZ_SECONDS`) instead of
 
 The nightly dup-scan workflow (`.github/workflows/dup-scan.yml`, docs/design/dup.md) runs `grimble check --only DUP005` with `GRIMBLE_DUP_SCAN=1` on a schedule and `workflow_dispatch` only. It is not a job of `ci.yml`, so it is never a check on a land; clusters in `frob-baseline.toml` stay quiet and a new one fails the run.
 
+### Pipeline speed (~ci-speed, measured on run 47661312935, 43 min wall)
+
+The wall was one serial Ubuntu job (2543 s): nextest 723, `frob check` 548, fuzz 490, doctor 198, gen 98,
+docs 82, rustfmt 77, clippy 71, clippy-windows 69. Windows ran 1852 s (nextest 1341, gen 163, clippy 154)
+and `profile` 1230 s, both in parallel. No check was dropped; checks moved or run less often.
+
+Redundant work found:
+
+| Redundancy | Where | Cost |
+|---|---|---|
+| Linux-only frob checks (doctor, check, test-dry-run, new-rule) ran after nextest in the same job; they build frob-cli and the siblings with no sharing with the test build | `rust` | 797 s on the critical path |
+| Fuzz targets (nightly toolchain, separate `fuzz/target`, nothing shared) ran serially last on every PR | `rust` | 490 s on the critical path |
+| Debug info emitted for dev and test builds on Linux although `[profile.dev] strip = "symbols"` discards it at link | `rust` Linux | part of every compile and link |
+| `profile` ran on every pull request although only `dev-gate` waits for it | `profile` | 1230 s of runner time per PR |
+| `crates-verify` waited for the whole artifact build although it uses none of its output | release | the artifact job's wall time |
+| `doctor` and `check` build frob-cli through different cargo selections (`-p frob-cli` against `-p frob-cli -p grimble -p crunk`) | `frob-self` | see follow-ups |
+| `cargo dev gen all --check` rebuilds gob-dev in the shared target dir after nextest on Windows (the tool lives in `target/dev-tool`) | `rust` Windows | most of the 163 s |
+| `cone-compare` builds frob-cli in release, a profile no other job has warm | `cone-compare` | 238 s, parallel, pushes only |
+| `crates` publish verifies each crate again after `crates-verify` | release | one workspace compile; kept (the registry is a different resolver input) |
+
+Changes (separate commits, each revertable alone), with the expected effect:
+
+1. `frob-self` job: doctor, check, test-dry-run and new-rule run in parallel with the `rust` job. About 800 s off
+   the Ubuntu critical path; `rust` (ubuntu) goes from 2543 s to about 1250 s.
+2. `fuzz` job: `cargo dev ci --step fuzz-build` runs alone, with the `fuzz/` workspace cached beside `target`.
+   490 s off the critical path; a warm cache also cuts its dependency build.
+3. `ci_parity` reads the Linux steps from `rust`, `frob-self` and `fuzz` in file order and still demands they equal
+   the `cargo dev ci` list. `ci-required`, `dev-gate`, `dev-artifacts` and `dev-publish` wait for both new jobs.
+4. Dev and test debug info is off on Linux too (it already was on Windows): an estimated 5 to 10 percent of the
+   nextest build, not separately measurable.
+5. `profile` runs on pushes only (the dev jobs already require a push). Pull requests save 1230 s of runner time;
+   push wall is unchanged. `dev-artifacts` and `dev-publish` stay push-to-experimental only
+   (`dev_jobs_run_only_on_a_push_to_a_dev_branch_after_every_test_job` pins it).
+6. `crates-verify` no longer needs `artifacts`; the publishing jobs still need both. A release saves the shorter of
+   the two jobs' wall time.
+
+Expected wall after 1 and 2: the Windows leg is the critical path, about 31 min (from 43). Windows nextest
+(1341 s) is the next target.
+
+Follow-ups that need a real run or a decision:
+
+- Windows nextest: `cargo nextest archive` once, then two `--partition count:N/2` jobs. It conflicts with
+  `cargo insta test --unreferenced reject`, which needs the whole run, so that check moves to one job. Largest
+  remaining win (up to about 10 min).
+- Fuzz on pull requests only when `fuzz/` or a crate it depends on changes (`fuzz-nightly` covers the rest): a
+  `fuzz` flag in `plan-jobs.py` from `cargo metadata`. The job is off the critical path now, so this saves runner time.
+- doctor and check: one `cargo build -p frob-cli -p grimble -p crunk` before both, if a run shows frob-cli compiled twice.
+- Windows `gen`: run the built `target/dev-tool` binary instead of `cargo dev` (163 s, perhaps 60 s).
+- `cone-compare`: reuse the `profiling` build of the `profile` job.
+- `crates` publish with `--no-verify` once `crates-verify` is trusted as the verification (saves a workspace build).
+- `lld-link` on Windows for the several hundred test executables.
+
 Every third-party action is pinned by SHA, and every job has
 `permissions` and `timeout-minutes` (pinned by the workflow tests in
 frob-release). The budget for a green PR run is 15 minutes wall, against

@@ -17,21 +17,33 @@ fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-/// The steps of the `rust` job, as (name, run, if, `has_env`) in file order.
-fn workflow_steps(text: &str) -> Vec<(String, Option<String>, Option<String>, bool)> {
+/// The jobs that run `cargo dev ci` steps, in the order their steps must follow the step list:
+/// `rust` (both OSes), then the Ubuntu-only `frob-self` (doctor, check, selection, scaffold) and
+/// `fuzz` jobs, which run in parallel with it but hold the tail of the list.
+const STEP_JOBS: [&str; 3] = ["rust", "frob-self", "fuzz"];
+
+// frob:ticket 01M96BBG77AZMJ111HV5GY03MJ
+/// The steps of [`STEP_JOBS`], as (job, name, run, if, `has_env`) in file order.
+fn workflow_steps(text: &str) -> Vec<(String, String, Option<String>, Option<String>, bool)> {
     let doc: Value = serde_saphyr::from_str(text).unwrap();
-    doc["jobs"]["rust"]["steps"]
-        .as_array()
-        .unwrap()
+    STEP_JOBS
         .iter()
-        .map(|s| {
-            let get = |k: &str| s.get(k).and_then(Value::as_str).map(str::to_owned);
-            (
-                get("name").unwrap_or_default(),
-                get("run"),
-                get("if"),
-                s.get("env").is_some(),
-            )
+        .flat_map(|job| {
+            doc["jobs"][*job]["steps"]
+                .as_array()
+                .unwrap_or_else(|| panic!("ci.yml has no job {job:?}"))
+                .iter()
+                .map(|s| {
+                    let get = |k: &str| s.get(k).and_then(Value::as_str).map(str::to_owned);
+                    (
+                        (*job).to_owned(),
+                        get("name").unwrap_or_default(),
+                        get("run"),
+                        get("if"),
+                        s.get("env").is_some(),
+                    )
+                })
+                .collect::<Vec<_>>()
         })
         .collect()
 }
@@ -42,13 +54,15 @@ const BOTH_PREFIX: &str = "cargo $DEV ci --step ";
 
 /// The first deviation of `ci.yml` from the `cargo dev ci` step list, naming the offending step.
 ///
-/// Linux must run every step in order (through `cargo dev`); Windows every non-Linux-only step in
-/// order, through the shared `cargo $DEV` step, which the matrix points at `dev-isolated`. Neither
-/// may set env or run a raw check.
+/// Linux must run every step in order (through `cargo dev`), across the jobs in [`STEP_JOBS`];
+/// Windows every non-Linux-only step in order, through the shared `cargo $DEV` step of the rust
+/// job, which the matrix points at `dev-isolated`. The extra jobs run on Ubuntu only, so their
+/// steps need no Linux guard. Neither may set env or run a raw check.
+// frob:ticket 01M96BBG77AZMJ111HV5GY03MJ
 fn parity(text: &str, steps: &[Step]) -> Result<(), String> {
     let mut linux = Vec::new();
     let mut windows = Vec::new();
-    for (name, run, cond, has_env) in workflow_steps(text) {
+    for (job, name, run, cond, has_env) in workflow_steps(text) {
         let Some(run) = run else { continue };
         let first = run.lines().next().unwrap_or_default().trim().to_owned();
         let raw_check = [
@@ -68,6 +82,11 @@ fn parity(text: &str, steps: &[Step]) -> Result<(), String> {
             ));
         }
         let both = first.starts_with(BOTH_PREFIX);
+        if both && job != "rust" {
+            return Err(format!(
+                "{job} job step {name:?} uses the matrix `$DEV` alias, which only the rust job has"
+            ));
+        }
         let prefix = if both {
             BOTH_PREFIX
         } else if first.starts_with(LINUX_PREFIX) {
@@ -95,7 +114,7 @@ fn parity(text: &str, steps: &[Step]) -> Result<(), String> {
                 ));
             }
             windows.push(step.name);
-        } else if !cond.as_deref().is_some_and(|c| c.contains("Linux")) {
+        } else if job == "rust" && !cond.as_deref().is_some_and(|c| c.contains("Linux")) {
             return Err(format!(
                 "step {}: `{first}` must be guarded by a Linux condition, ci.yml has if={cond:?}",
                 step.name
@@ -327,7 +346,7 @@ fn ci_cancels_superseded_runs_has_timeouts_and_filters_by_job() {
         doc["concurrency"].is_null(),
         "a workflow-level group would cancel dev-publish mid-upload"
     );
-    for name in ["rust", "profile"] {
+    for name in ["rust", "frob-self", "fuzz", "profile"] {
         let group = doc["jobs"][name]["concurrency"]["group"].as_str().unwrap();
         assert!(
             group.contains("github.workflow") && group.contains("github.ref"),
@@ -380,7 +399,7 @@ fn ci_cancels_superseded_runs_has_timeouts_and_filters_by_job() {
 fn rust_jobs_cache_workspace_crates_with_sccache() {
     let text = std::fs::read_to_string(root().join(".github/workflows/ci.yml")).unwrap();
     let doc: Value = serde_saphyr::from_str(&text).unwrap();
-    for name in ["rust", "profile"] {
+    for name in ["rust", "frob-self", "fuzz", "profile"] {
         let job = &doc["jobs"][name];
         assert_eq!(
             job["env"]["RUSTC_WRAPPER"].as_str(),
