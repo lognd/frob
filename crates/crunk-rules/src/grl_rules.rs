@@ -20,10 +20,10 @@ use crate::host::{CrunkHost, missing_inputs};
 use crate::org::case_name;
 use crate::sheets::site_path;
 
-#[path = "../../../packs/crunk-core/generated/layer001.rs"]
+#[path = "../embedded/packs/crunk-core/generated/layer001.rs"]
 #[allow(dead_code, clippy::pedantic, clippy::restriction, missing_docs)]
 mod layer001;
-#[path = "../../../packs/crunk-core/generated/org002.rs"]
+#[path = "../embedded/packs/crunk-core/generated/org002.rs"]
 #[allow(dead_code, clippy::pedantic, clippy::restriction, missing_docs)]
 mod org002;
 

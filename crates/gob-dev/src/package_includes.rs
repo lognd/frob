@@ -141,6 +141,28 @@ pub fn raw_includes(text: &str) -> Vec<RawInclude> {
             }
         }
     }
+    found.extend(path_attributes(&code));
+    found
+}
+
+// frob:ticket 01M95S9F90F1Q9JT8SS9SMH9AS
+/// The file of each `#[path = ".."]` module attribute in `code`: a module loaded from a path is read at compile time like an include.
+fn path_attributes(code: &str) -> Vec<RawInclude> {
+    let mut found = Vec::new();
+    let mut from = 0;
+    while let Some(at) = code[from..].find("#[path") {
+        from += at + "#[path".len();
+        let rest = code[from..].trim_start();
+        if let Some((path, _)) = rest
+            .strip_prefix('=')
+            .and_then(|r| string_literal(r.trim_start()))
+        {
+            found.push(RawInclude {
+                path,
+                from_manifest: false,
+            });
+        }
+    }
     found
 }
 

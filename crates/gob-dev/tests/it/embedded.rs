@@ -59,6 +59,21 @@ include!("gen.rs");
     );
 }
 
+// frob:ticket 01M95S9F90F1Q9JT8SS9SMH9AS
+// frob:tests crates/gob-dev/src/package_includes.rs::raw_includes
+#[test]
+fn raw_includes_reads_path_attributes() {
+    let text = r##"
+#[path = "../../../packs/x/gen.rs"]
+mod gen;
+#[path="inner/mod.rs"]
+mod inner;
+let s = "#[path";
+"##;
+    let got: Vec<String> = raw_includes(text).into_iter().map(|i| i.path).collect();
+    assert_eq!(got, vec!["../../../packs/x/gen.rs", "inner/mod.rs"]);
+}
+
 // frob:tests crates/gob-dev/src/package_includes.rs::rule_page_includes
 #[test]
 fn rule_page_includes_lists_each_id_under_the_crate() {
