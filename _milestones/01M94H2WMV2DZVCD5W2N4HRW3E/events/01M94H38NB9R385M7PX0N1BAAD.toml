@@ -1,0 +1,6 @@
+kind = "override"
+version = "0.533.2"
+reason = "0.533.1 never published: its release run failed the build and wheel smoke on a correct tagged build that reports +<build id>. 0.533.2 carries the fix."
+at = "2026-12-06T01:56:54Z"
+actor = "lognd"
+rev = 1
