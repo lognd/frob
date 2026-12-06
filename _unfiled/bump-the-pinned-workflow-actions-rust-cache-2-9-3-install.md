@@ -4,7 +4,8 @@ title = "Bump the pinned workflow actions (rust-cache 2.9.3, install-action 2.90
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-06T06:55:27Z"
-updated = "2026-12-06T06:55:27Z"
+updated = "2026-12-06T06:55:29Z"
 +++
