@@ -1,0 +1,8 @@
+kind = "create"
+title = "release smoke rejected a correct tagged build reporting <version>+<build id>; accept bare, +id and -dev+sha"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-06T01:17:47Z"
+actor = "lognd"
+rev = 1
