@@ -71,9 +71,13 @@ gob_cli::inventory::submit! {
     gob_cli::SchemaExtension::new(crunk_spec::schema::schema)
 }
 
+/// What `crunk check` analyzes, shown under `check --help` so silence is never read as a pass.
+const COVERAGE_HELP: &str = "Coverage: crunk judges design tokens (crunk.toml palettes and token files), CSS literals (COLOR/SPACE/CRAFT rules), scene documents under design/scenes (contrast, target size, focus) and, with [packs] crunk_web = true, markup rules (A11Y/SEO/LAUNCH/WEBPERF) over HTML, CSS and TS. Not analyzed: contrast of plain CSS color/background-color pairs, HTML outside design/scenes, and Tailwind utilities when node is unavailable; each is named in the report warnings as \"not analyzed\".";
+
+// frob:ticket 01M963KZVFZHWGSBY45G8CFCYM
 /// The crunk-only `check --gate` and `check --report` flags.
 #[derive(Debug, Clone, gob_cli::clap::Args)]
-#[command(about = None, long_about = None)]
+#[command(about = None, long_about = None, after_help = COVERAGE_HELP)]
 struct GateArgs {
     #[arg(
         long,

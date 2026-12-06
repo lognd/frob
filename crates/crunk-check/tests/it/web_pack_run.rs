@@ -1,0 +1,149 @@
+//! The crunk-web pack runs under `crunk check`: planted violations fire, `--only` takes an id or
+//! a prefix, a name that selects nothing is an error, and the pack-off remedy is named.
+
+// frob:ticket 01M963JYKB76RNZQQGJC8B7T1C
+
+use std::path::Path;
+
+use crunk_check::{CheckOptions, run};
+
+fn spec(pack: bool) -> String {
+    let base = crunk_spec::presets::preset("default").expect("default preset");
+    if pack {
+        format!("{base}\n[packs]\ncrunk_web = true\n")
+    } else {
+        base.to_owned()
+    }
+}
+
+fn write(root: &Path, rel: &str, text: &str) {
+    let path = root.join(rel);
+    std::fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
+    std::fs::write(path, text).expect("write");
+}
+
+/// A project with the planted violations: an `<img>` without alt, an `<html>` without lang and an
+/// `<iframe>` without a title.
+fn planted(pack: bool) -> tempfile::TempDir {
+    let dir = tempfile::tempdir().expect("tempdir");
+    write(dir.path(), "crunk.toml", &spec(pack));
+    write(
+        dir.path(),
+        "public/index.html",
+        "<html><body><img src=\"a.png\"><iframe src=\"x\"></iframe></body></html>\n",
+    );
+    dir
+}
+
+fn ids(root: &Path, only: &[&str]) -> Result<Vec<String>, String> {
+    let options = CheckOptions {
+        only: only.iter().map(|s| (*s).to_owned()).collect(),
+        ..CheckOptions::default()
+    };
+    run(root, &options)
+        .map(|r| {
+            let mut ids: Vec<String> = r
+                .report
+                .findings
+                .iter()
+                .map(|f| f.rule.as_str().to_owned())
+                .collect();
+            ids.sort();
+            ids.dedup();
+            ids
+        })
+        .map_err(|e| e.to_string())
+}
+
+// frob:tests crates/crunk-check/src/web_pack.rs::external
+#[test]
+fn planted_pack_violations_fire_when_the_pack_is_on() {
+    let dir = planted(true);
+    let got = ids(dir.path(), &["A11Y"]).expect("run");
+    for want in ["A11Y101", "A11Y102", "A11Y103"] {
+        assert!(got.iter().any(|g| g == want), "{want} missing from {got:?}");
+    }
+}
+
+// frob:tests crates/crunk-check/src/web_pack.rs::external
+#[test]
+fn the_pack_is_silent_when_it_is_off() {
+    let dir = planted(false);
+    let got = ids(dir.path(), &[]).expect("run");
+    assert!(!got.iter().any(|g| g.starts_with("A11Y10")), "{got:?}");
+}
+
+// frob:tests crates/crunk-check/src/select.rs::normalize
+#[test]
+fn only_takes_an_exact_id_and_an_id_prefix() {
+    let dir = planted(true);
+    assert_eq!(ids(dir.path(), &["A11Y101"]).expect("id"), ["A11Y101"]);
+    let prefix = ids(dir.path(), &["A11Y10"]).expect("prefix");
+    assert!(prefix.len() >= 3 && prefix.iter().all(|i| i.starts_with("A11Y10")));
+}
+
+// frob:tests crates/crunk-check/src/select.rs::normalize
+#[test]
+fn an_unknown_or_empty_only_is_an_error_with_close_matches() {
+    let dir = planted(true);
+    let err = ids(dir.path(), &["NOSUCH999"]).expect_err("unknown");
+    assert!(err.contains("NOSUCH999"), "{err}");
+    let near = ids(dir.path(), &["A11Y999"]).expect_err("near miss");
+    assert!(
+        near.contains("close matches") && near.contains("A11Y101"),
+        "{near}"
+    );
+    let empty = ids(dir.path(), &[" "]).expect_err("empty");
+    assert!(empty.contains("empty"), "{empty}");
+}
+
+// frob:tests crates/crunk-check/src/web_pack.rs::refusal
+#[test]
+fn a_pack_rule_while_the_pack_is_off_is_refused_with_the_remedy() {
+    let dir = planted(false);
+    let err = ids(dir.path(), &["A11Y101"]).expect_err("pack off");
+    assert!(err.contains("crunk_web = true"), "{err}");
+}
+
+// frob:tests crates/crunk-check/src/web_pack.rs::external
+#[test]
+fn an_oversized_file_is_reported_not_analyzed_and_not_judged() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    write(dir.path(), "crunk.toml", &spec(true));
+    let filler = "<p>x</p>".repeat(crunk_check::web_pack_limit() / 8 + 1);
+    write(
+        dir.path(),
+        "public/big.html",
+        &format!("<html lang=\"en\"><body><img src=\"b.png\">{filler}</body></html>\n"),
+    );
+    let r = run(dir.path(), &CheckOptions::default()).expect("run");
+    assert!(
+        r.report
+            .warnings
+            .iter()
+            .any(|w| w.contains("not analyzed") && w.contains("big.html")),
+        "{:?}",
+        r.report.warnings
+    );
+    assert!(
+        !r.report
+            .findings
+            .iter()
+            .any(|f| f.rule.as_str() == "A11Y101"),
+        "oversized file was judged"
+    );
+}
+
+// frob:tests crates/crunk-check/src/web_pack.rs::external
+#[test]
+fn malformed_and_deeply_nested_markup_does_not_panic() {
+    let dir = planted(true);
+    let deep = "<div>".repeat(2000);
+    write(
+        dir.path(),
+        "public/deep.html",
+        &format!("<html lang=\"en\">{deep}<img"),
+    );
+    write(dir.path(), "public/junk.html", "<<<>>>&&&<a href=\"");
+    assert!(run(dir.path(), &CheckOptions::default()).is_ok());
+}

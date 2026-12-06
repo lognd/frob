@@ -1,0 +1,1 @@
+The crunk-web pack now runs: with `[packs] crunk_web = true` its A11Y, SEO, LAUNCH and WEBPERF rules check HTML, CSS and script files, `crunk check --only` accepts a rule id, a family or an id prefix, an unknown or empty selection is an error that lists close matches, and `crunk rule show` and `crunk explain` work for pack rules.

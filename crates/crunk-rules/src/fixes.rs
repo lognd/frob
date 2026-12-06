@@ -26,6 +26,26 @@ pub fn replace_span(title: String, span: (usize, usize), replacement: String) ->
     }
 }
 
+// frob:ticket 01M963KN0SJQF243SCQ0967T77
+/// The largest `deltaE_OK` (times 100) at which a colour rewrite is applied without review: about
+/// one just-noticeable difference, so the rendered colour does not visibly change.
+pub const MACHINE_COLOR_DELTA: f64 = 2.0;
+
+// frob:ticket 01M963KN0SJQF243SCQ0967T77
+/// The same fix, downgraded to a suggestion a human must accept unless the replacement is within
+/// [`MACHINE_COLOR_DELTA`] of the literal and `keeps_contrast` (verified against the palette).
+pub fn machine_if_safe(mut fix: EmittedFix, distance: f64, keeps_contrast: bool) -> EmittedFix {
+    if distance > MACHINE_COLOR_DELTA || !keeps_contrast {
+        tracing::debug!(
+            distance,
+            keeps_contrast,
+            "colour fix downgraded to a suggestion"
+        );
+        fix.applicability = Applicability::MaybeIncorrect;
+    }
+    fix
+}
+
 /// The CSS that stands for `color` re-expressed over the custom property `token`.
 pub fn color_replacement(color: Color, token: &str) -> String {
     if color.is_opaque() {

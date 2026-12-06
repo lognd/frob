@@ -45,6 +45,25 @@ impl<'a> Palette<'a> {
             || (!color.is_opaque() && self.opaque_rgb.contains(&color.rgb_hex()))
     }
 
+    /// The colour of palette entry `name`.
+    pub fn color_of(&self, name: &str) -> Option<Color> {
+        self.entries
+            .iter()
+            .find(|(n, _)| *n == name)
+            .map(|(_, c)| *c)
+    }
+
+    // frob:ticket 01M963KN0SJQF243SCQ0967T77
+    /// True when swapping `from` for `to` leaves its WCAG pass or fail against every palette entry
+    /// unchanged at the 3 and 4.5 floors: the rewrite cannot turn a passing pair into a failing one.
+    pub fn keeps_contrast(&self, from: Color, to: Color) -> bool {
+        self.entries.iter().all(|(_, other)| {
+            [3.0, 4.5].into_iter().all(|floor| {
+                (from.contrast_ratio(*other) >= floor) == (to.contrast_ratio(*other) >= floor)
+            })
+        })
+    }
+
     /// The closest palette entry by `deltaE_OK` and that distance (scaled by 100, so 2 is about one
     /// just-noticeable difference), first on ties; `None` for an empty palette. A colour with a
     /// non-finite channel has no distance, so it ranks after every entry that has one.

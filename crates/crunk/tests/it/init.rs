@@ -44,6 +44,27 @@ fn init_in_empty_vite_project_then_check_exits_zero() {
     assert_eq!(code, 0, "check: {out} {err}");
 }
 
+// frob:ticket 01M963KAETS0NWY2E188GT8Y61
+// frob:tests crates/crunk/src/init/scaffold.rs::scaffold
+#[test]
+fn a_fresh_init_is_not_blamed_for_its_own_reset_or_a_44px_target() {
+    let dir = vite_project();
+    let (code, out, err) = crunk(dir.path(), &["init"]);
+    assert_eq!(code, 0, "init: {out} {err}");
+    std::fs::write(
+        dir.path().join("styles/button.css"),
+        ".btn { min-height: 44px; }\n",
+    )
+    .expect("sheet");
+    let (_, out, err) = crunk(dir.path(), &["check"]);
+    for rule in ["SIZE001", "CRAFT012"] {
+        assert!(
+            !out.contains(&format!("\"rule\":\"{rule}\",\"severity\"")),
+            "{rule} in: {out} {err}"
+        );
+    }
+}
+
 // frob:tests crates/crunk/src/init/scaffold.rs::scaffold
 #[test]
 fn init_mono_preset_passes_its_own_check() {

@@ -83,3 +83,32 @@ fn the_finding_sits_at_the_start_of_the_spec() {
     let span = found[0].span.expect("located in crunk.toml");
     assert_eq!(span.range.start().to_usize(), 0);
 }
+
+// frob:ticket 01M963MQ8717X5ZZ96SB14GG3R
+// frob:tests crates/crunk-rules/src/contrast/mod.rs::painted_ratio
+#[test]
+fn a_translucent_palette_colour_is_composited_before_it_is_measured() {
+    let host = support::project(
+        "crunk.toml",
+        &spec_with("#00000066", "body = [\"ink\", \"paper\"]"),
+        None,
+    );
+    let measured = measure_roles(&host.spec, &Mode::DEFAULT);
+    assert!(
+        (2.7..3.1).contains(&measured[0].ratio),
+        "#00000066 on white is about 2.9, not 21: {}",
+        measured[0].ratio
+    );
+    assert_eq!(support::run::<Contrast001>(&host).len(), 1);
+}
+
+// frob:ticket 01M963KN0SJQF243SCQ0967T77
+// frob:tests crates/crunk-rules/src/contrast/mod.rs::ratio_text
+#[test]
+fn a_ratio_that_rounds_up_to_its_floor_is_printed_with_enough_digits() {
+    use crunk_rules::contrast::ratio_text;
+    assert_eq!(ratio_text(4.5, 4.5), "4.50");
+    assert_eq!(ratio_text(3.21, 4.5), "3.21");
+    let shown = ratio_text(4.499_999_58, 4.5);
+    assert!(shown.parse::<f64>().expect("number") < 4.5, "{shown}");
+}

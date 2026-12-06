@@ -21,6 +21,9 @@ pub enum CheckError {
     /// `--only` named neither a rule family nor a rule id.
     #[error("E-CHECK-ONLY: `{0}` is neither a rule family nor a rule id")]
     UnknownFamily(String),
+    /// `--only` selected nothing usable (empty, unknown, or a rule of a pack that is off); the text says why.
+    #[error("E-CHECK-ONLY: {0}")]
+    Only(String),
     /// `--ticket` needs a git repository with a ticket ledger.
     #[error("E-CHECK-NO-LEDGER: {0}")]
     NoLedger(String),

@@ -1,0 +1,1 @@
+`crunk check` now says what it did not analyze: HTML files and Tailwind utilities that could not be resolved are named in the report warnings with the remedy, and `crunk check --help` states what crunk covers.

@@ -92,7 +92,7 @@ pub fn config_refusal(product: &str, e: &ConfigError) -> CliError {
 /// Map a pipeline failure onto the exit table (docs/design/shared/cli-contract.md section 2).
 pub fn check_error(product: &str, err: CheckError) -> CliError {
     match err {
-        CheckError::UnknownFamily(_) => CliError::Usage(err.to_string()),
+        CheckError::UnknownFamily(_) | CheckError::Only(_) => CliError::Usage(err.to_string()),
         CheckError::Config(e) => config_refusal(product, &e),
         other => CliError::internal(other),
     }

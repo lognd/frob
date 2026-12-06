@@ -49,11 +49,11 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Contrast001 {
                     SPEC_FILE,
                     0,
                     format!(
-                        "role {:?} ({}/{}) contrast {:.2} is below the {:.1} floor{}",
+                        "role {:?} ({}/{}) contrast {} is below the {:.1} floor{}",
                         pair.role,
                         pair.foreground,
                         pair.background,
-                        pair.ratio,
+                        crate::contrast::ratio_text(pair.ratio, pair.floor),
                         pair.floor,
                         mode.suffix(),
                     ),

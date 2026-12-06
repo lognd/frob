@@ -127,6 +127,20 @@ pub fn rule_doc(id: &str) -> Option<RuleDoc> {
             severity: format!("{:?}", def.severity).to_ascii_lowercase(),
             doc: def.doc.to_owned(),
         })
+        .or_else(|| pack_rule_doc(&wanted))
+}
+
+// frob:ticket 01M963JYKB76RNZQQGJC8B7T1C
+/// The page of a `crunk-web` pack rule, read from its GRL source (shown whether or not the pack is on).
+fn pack_rule_doc(id: &str) -> Option<RuleDoc> {
+    let (slug, doc) = packs::rule_page(id)?;
+    Some(RuleDoc {
+        id: id.to_owned(),
+        slug,
+        family: packs::family_of(id).to_owned(),
+        severity: "error".to_owned(),
+        doc,
+    })
 }
 
 // frob:ticket 01M8MMBXAKHZJA9NEXXNXZZ1JN

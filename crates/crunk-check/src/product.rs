@@ -300,6 +300,24 @@ impl Product for Crunk {
         ]
     }
 
+    // frob:ticket 01M963JYKB76RNZQQGJC8B7T1C
+    fn defers_unknown_only(&self) -> bool {
+        // The crunk-web pack's ids are known only once it is compiled (join_external reports them).
+        true
+    }
+
+    // frob:ticket 01M963JYKB76RNZQQGJC8B7T1C
+    fn join_external(
+        &self,
+        snap: &Snapshot<Self>,
+        files: &mut FileInterner,
+        _timing: &mut gob_check::Timing,
+    ) -> gob_check::External {
+        let mut ext = crate::web_pack::external(snap, files);
+        ext.warnings.extend(crate::coverage::notes(snap));
+        ext
+    }
+
     fn repo_digest(&self, snap: &Snapshot<Self>) -> Vec<u8> {
         let mut digest = format!("crunk/rules/11/ingest/{INGEST_VERSION}").into_bytes();
         if let Some(spec) = &snap.inputs.spec {

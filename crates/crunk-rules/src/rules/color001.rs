@@ -17,12 +17,13 @@
 // frob:ticket 01M54H34N0CPKAZ7TP91EYXGVV
 // frob:ticket 01M43ATB4X0B56W8T0G8MQFYVM
 // frob:ticket 01M48R0538K77RY0W3W6AN9XJY
+// frob:ticket 01M963KN0SJQF243SCQ0967T77
 
 use crunk_spec::naming::color_token;
 use gob_rules::{Measured, Out, RepoRule, rule};
 
 use crate::color::{Palette, off_palette_message};
-use crate::fixes::{color_replacement, replace_span};
+use crate::fixes::{color_replacement, machine_if_safe, replace_span};
 use crate::host::{CrunkHost, missing_inputs};
 use crate::mode::modes;
 use crate::sheets::{examined_sheets, is_tokens_sheet, site_path};
@@ -81,10 +82,17 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Color001 {
                         mode.suffix()
                     );
                     if near && mode.is_default() {
-                        let fix = replace_span(
-                            format!("use var({token})"),
-                            located.span,
-                            color_replacement(located.color, &token),
+                        let target = palette.color_of(name);
+                        let keeps =
+                            target.is_some_and(|t| palette.keeps_contrast(located.color, t));
+                        let fix = machine_if_safe(
+                            replace_span(
+                                format!("use var({token})"),
+                                located.span,
+                                color_replacement(located.color, &token),
+                            ),
+                            distance,
+                            keeps,
                         );
                         out.fire_in_with_fix(&path, located.span.0, message, fix);
                     } else {

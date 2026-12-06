@@ -13,6 +13,9 @@ use crate::host::{CrunkHost, missing_inputs};
 use crate::scales::{SIZE_PROPS, ScaleJudgment, check};
 use crate::sheets::examined_sheets;
 
+/// The touch-target minimum sizes (px): WCAG 2.5.8, Apple and Android.
+const TOUCH_TARGET_STEPS: [f64; 3] = [24.0, 44.0, 48.0];
+
 /// A box-size length that is not a step of the sizes scale (or of spacing when no sizes are declared).
 #[derive(Debug, Clone, Copy, Default)]
 #[rule(
@@ -36,8 +39,22 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Size001 {
             return;
         };
         let fallback = spec.scales.sizes.is_empty();
+        // frob:ticket 01M963KAETS0NWY2E188GT8Y61
+        // With no sizes scale the spacing scale stands in, plus the WCAG 2.5.8 (24) and platform
+        // (44, 48) touch-target minimums, which a box size must be free to equal.
+        let widened: Vec<f64> = if fallback {
+            let mut steps = spec.scales.spacing.clone();
+            for step in TOUCH_TARGET_STEPS {
+                if !steps.contains(&step) {
+                    steps.push(step);
+                }
+            }
+            steps
+        } else {
+            Vec::new()
+        };
         let scale = if fallback {
-            &spec.scales.spacing
+            &widened
         } else {
             &spec.scales.sizes
         };

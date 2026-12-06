@@ -185,8 +185,41 @@ pub fn plans() -> Result<Vec<Plan>, PackBuildError> {
 }
 
 /// The family of a rule id: the id without its trailing digits.
-fn family_of(rule: &str) -> &str {
+pub fn family_of(rule: &str) -> &str {
     rule.trim_end_matches(|c: char| c.is_ascii_digit())
+}
+
+/// The ids of every rule of the pack, read from the embedded file names (no compilation).
+// frob:ticket 01M963JYKB76RNZQQGJC8B7T1C
+pub fn rule_ids() -> Vec<&'static str> {
+    RULES
+        .iter()
+        .filter_map(|(file, _)| file.rsplit('/').next())
+        .filter_map(|name| name.strip_suffix(".grl"))
+        .collect()
+}
+
+/// The slug and the `explain` text of pack rule `id` (upper-case), read from its GRL source.
+// frob:ticket 01M963JYKB76RNZQQGJC8B7T1C
+pub fn rule_page(id: &str) -> Option<(String, String)> {
+    let (_, text) = RULES.iter().find(|(file, _)| {
+        file.rsplit('/').next().and_then(|n| n.strip_suffix(".grl")) == Some(id)
+    })?;
+    let head = text.lines().next()?;
+    let slug = head.split('"').nth(1)?.to_owned();
+    let body = text.split("explain \"\"\"").nth(1)?;
+    let body = body.split("\"\"\"").next()?;
+    let page = body
+        .lines()
+        .map(str::trim)
+        .collect::<Vec<_>>()
+        .join(
+            "
+",
+        )
+        .trim()
+        .to_owned();
+    Some((slug, page))
 }
 
 /// The pack's `crunk rule catalog` rows (empty when the switch is off), one per rule.

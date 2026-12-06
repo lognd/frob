@@ -1,7 +1,8 @@
-//! LAYOUT005: an interactive scene node smaller than the WCAG 2.2 AA minimum target size of 24x24 CSS px, read from the crunk-layout solve of each `design/scenes/*.scene.html` (and the older `*.scene.json`, where the node is flagged `interactive`). Disabled controls and hidden inputs are exempt. Off when the project has no scene files.
+//! LAYOUT005: an interactive scene node smaller than the WCAG 2.2 AA minimum target size of 24x24 CSS px, read from the crunk-layout solve of each `design/scenes/*.scene.html` (and the older `*.scene.json`, where the node is flagged `interactive`). Disabled controls, hidden inputs, `tabindex="-1"` elements and links inside a sentence (WCAG 2.5.8 inline exception) are exempt. Off when the project has no scene files.
 
 // frob:ticket 01M4CXRHCPXFBNQDX85QY70Q62
 // frob:ticket 01M8MRHBRBN718TS73CWDWDRSK
+// frob:ticket 01M963N7EB4DC6XKTGGA6Q3VNV
 
 use gob_rules::{Measured, Out, RepoRule, rule};
 
@@ -45,7 +46,12 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Layout005 {
                     .doc
                     .elements
                     .iter()
-                    .filter(|el| crunk_layout::is_target(el))
+                    .enumerate()
+                    .filter(|(i, el)| {
+                        crunk_layout::is_target(el)
+                            && !crunk_layout::is_inline_in_text(&file.doc, *i)
+                    })
+                    .map(|(_, el)| el)
                     .filter_map(|el| el.data_id.as_deref())
                     .collect();
                 for node in solve

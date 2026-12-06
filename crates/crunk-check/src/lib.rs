@@ -18,6 +18,7 @@
 // A rule crate that is a dependency but not in `product_rules!` is an unused dependency (D107).
 #![cfg_attr(not(test), deny(unused_crate_dependencies))]
 
+mod coverage;
 pub mod design_cycle;
 pub mod gx_pack;
 pub mod packs;
@@ -28,10 +29,18 @@ pub mod report;
 pub mod research_pack;
 pub mod review;
 pub mod route_a11y;
+mod select;
 pub mod sibling;
 mod tailwind;
 pub mod tier;
 pub mod ugui;
+mod web_pack;
+
+/// The crunk-web per-file size cap in bytes (exposed for tests).
+#[must_use]
+pub fn web_pack_limit() -> usize {
+    web_pack::MAX_PACK_FILE_BYTES
+}
 
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -146,10 +155,11 @@ pub fn run_to_tier(root: &Path, opts: &CheckOptions, tier: Tier) -> Result<Crunk
         static_tailwind: opts.static_tailwind,
         clock: Some(clock),
     };
+    let only = select::normalize(root, &opts.only)?;
     let (compute, source) = ComputeTable::load_for_product(root, PRODUCT)?;
     tracing::debug!(source, "crunk compute knobs resolved");
     let run_opts = gob_check::RunOptions {
-        only: opts.only.clone(),
+        only: only.clone(),
         fail_on: opts.fail_on,
         ..gob_check::RunOptions::default()
     };
@@ -161,11 +171,7 @@ pub fn run_to_tier(root: &Path, opts: &CheckOptions, tier: Tier) -> Result<Crunk
         &mut report.findings,
     );
     // frob:ticket 01M5XCXV02ZVYV71DFY08R5Y3H
-    let not_run = tier::not_run(
-        gob_check::Product::rule_set(&crunk).defs(),
-        tier,
-        &opts.only,
-    );
+    let not_run = tier::not_run(gob_check::Product::rule_set(&crunk).defs(), tier, &only);
     tier::retain_decided(&mut report.findings, &not_run);
     let elapsed_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
     tracing::info!(

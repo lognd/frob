@@ -102,6 +102,13 @@ impl TailwindFacts {
         format!("{:?}|{classes:?}|{:?}", self.theme, self.unresolved)
     }
 
+    // frob:ticket 01M963KZVFZHWGSBY45G8CFCYM
+    /// Why Tailwind could not answer for the whole project, when it could not.
+    #[must_use]
+    pub fn unanswered(&self) -> Option<&str> {
+        self.unresolved.as_deref()
+    }
+
     fn reason(&self) -> &str {
         self.unresolved
             .as_deref()

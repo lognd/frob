@@ -659,7 +659,10 @@ pub fn is_target(el: &SceneElement) -> bool {
     if is_inactive(el) {
         return false;
     }
-    if attr(el, "tabindex").is_some() {
+    // frob:ticket 01M963N7EB4DC6XKTGGA6Q3VNV
+    // A negative tabindex only takes the element out of the tab order; it makes no pointer target.
+    let tabindex = attr(el, "tabindex").map(|v| v.trim().parse::<i32>().ok());
+    if tabindex.is_some_and(|t| t.is_none_or(|n| n >= 0)) {
         return true;
     }
     if attr(el, "role").is_some_and(|r| TARGET_ROLES.contains(&r.trim())) {
@@ -675,6 +678,19 @@ pub fn is_target(el: &SceneElement) -> bool {
         },
         ElementKind::Unknown => false,
     }
+}
+
+// frob:ticket 01M963N7EB4DC6XKTGGA6Q3VNV
+/// Whether element `index` is a link inside a sentence: an `<a href>` whose parent also holds its
+/// own text. WCAG 2.5.8 exempts such inline targets from the 24 px minimum.
+#[must_use]
+pub fn is_inline_in_text(doc: &SceneDoc, index: usize) -> bool {
+    let el = &doc.elements[index];
+    el.tag.eq_ignore_ascii_case("a")
+        && el
+            .parent
+            .and_then(|p| doc.elements.get(p))
+            .is_some_and(|parent| !parent.text.is_empty())
 }
 
 // frob:ticket 01M92Y5QEQVGQH5ZS5703Z698C

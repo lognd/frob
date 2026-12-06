@@ -254,3 +254,29 @@ fn a11y001_judges_a_deeply_nested_scene_without_failing() {
     let m = messages::<A11y001>(&text);
     assert_eq!(m.len(), 1, "{m:?}");
 }
+
+// frob:ticket 01M963MBKZR1WT5HS9PEYTJMV3
+// frob:tests crates/crunk-rules/src/contrast/scene.rs::measure_scene
+#[test]
+fn contrast002_fades_text_and_backdrop_by_css_opacity() {
+    let m = messages::<Contrast002>(
+        "<div data-id=\"r\" style=\"background:#ffffff\"><p data-id=\"a\" style=\"color:#555555;opacity:.4\">Hi</p></div>\n",
+    );
+    assert_eq!(m.len(), 1, "{m:?}");
+    let ok = messages::<Contrast002>(
+        "<div data-id=\"r\" style=\"background:#ffffff\"><p data-id=\"a\" style=\"color:#555555;opacity:1\">Hi</p></div>\n",
+    );
+    assert!(ok.is_empty(), "{ok:?}");
+}
+
+// frob:ticket 01M963N7EB4DC6XKTGGA6Q3VNV
+// frob:tests crates/crunk-layout/src/focus.rs::is_target
+// frob:tests crates/crunk-layout/src/focus.rs::is_inline_in_text
+// frob:tests crates/crunk-rules/src/rules/layout005.rs::Layout005
+#[test]
+fn layout005_exempts_a_negative_tabindex_and_a_link_inside_a_sentence() {
+    let m = messages::<Layout005>(
+        "<div data-id=\"root\" style=\"width:400px;height:300px\"><div data-id=\"t\" tabindex=\"-1\" style=\"width:10px;height:10px\"></div><p data-id=\"p\" style=\"width:300px;height:40px\">See <a data-id=\"l\" href=\"/x\" style=\"width:10px;height:10px\">this</a> page</p></div>\n",
+    );
+    assert!(m.is_empty(), "{m:?}");
+}

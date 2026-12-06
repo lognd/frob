@@ -86,6 +86,10 @@ struct State {
     hidden: bool,
     /// Whether `visibility` is `hidden`; a descendant that sets `visibility: visible` is painted.
     invisible: bool,
+    /// The product of the `opacity` of the element and its ancestors (1 when none fades it).
+    opacity: f64,
+    /// The opaque colour under the outermost faded element, which its text and backdrop fade into.
+    fade_base: Option<Color>,
 }
 
 impl State {
@@ -97,18 +101,22 @@ impl State {
         bold: false,
         hidden: false,
         invisible: false,
+        opacity: 1.0,
+        fade_base: Some(Color::new(1.0, 1.0, 1.0, 1.0)),
     };
 }
 
-/// `top` painted over the opaque `under`.
-fn blend(top: Color, under: Color) -> Color {
-    let mix = |t: f64, u: f64| t * top.a + u * (1.0 - top.a);
-    Color::new(
-        mix(top.r, under.r),
-        mix(top.g, under.g),
-        mix(top.b, under.b),
-        1.0,
-    )
+use super::blend;
+
+// frob:ticket 01M963MBKZR1WT5HS9PEYTJMV3
+/// The CSS `opacity` value as a fraction (a number or a percentage), clamped to 0..=1.
+fn opacity_of(value: &str) -> Option<f64> {
+    let value = value.trim();
+    let fraction = match value.strip_suffix('%') {
+        Some(percent) => percent.trim().parse::<f64>().ok()? / 100.0,
+        None => value.parse::<f64>().ok()?,
+    };
+    fraction.is_finite().then(|| fraction.clamp(0.0, 1.0))
 }
 
 /// The value with a trailing `!important` removed, trimmed, and every `var()` substituted; `None`
@@ -246,6 +254,17 @@ pub fn measure_scene(doc: &SceneDoc, tokens: &TokenMap) -> SceneContrast {
         } else {
             blend(color, backdrop)
         };
+        // frob:ticket 01M963MBKZR1WT5HS9PEYTJMV3
+        let (foreground, backdrop) = if state.opacity < 1.0 {
+            let Some(base) = state.fade_base else {
+                out.unjudged.push(index);
+                continue;
+            };
+            let fade = |c: Color| blend(Color::new(c.r, c.g, c.b, state.opacity), base);
+            (fade(foreground), fade(backdrop))
+        } else {
+            (foreground, backdrop)
+        };
         let large = state.size >= LARGE_PX || (state.bold && state.size >= LARGE_BOLD_PX);
         out.pairs.push(TextPair {
             element: index,
@@ -316,6 +335,15 @@ fn element_state(decls: &[(String, String)], tokens: &TokenMap, parent: State) -
                     .is_some_and(|v| v.eq_ignore_ascii_case("none")) =>
             {
                 state.hidden = true;
+            }
+            // frob:ticket 01M963MBKZR1WT5HS9PEYTJMV3
+            "opacity" => {
+                if let Some(o) = value.as_deref().and_then(opacity_of) {
+                    if parent.opacity >= 1.0 {
+                        state.fade_base = parent.backdrop;
+                    }
+                    state.opacity = parent.opacity * o;
+                }
             }
             "visibility" => {
                 if let Some(v) = value.as_deref() {
