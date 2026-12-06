@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Design sketch (deferred, not implemented). Cause: ticket_facts (crates/frob/src/stats_cmd.rs) calls Ledger::events_many for every done/in-progress counted ticket; the read is already one tree walk plus one batched blob read, so the cost is inherent to inflating every event blob (29-56 s debug on 3740 tickets). Fix: a lazily filled facts table in the SQLite index (id, event_sig, started, done_at, usage_tokens) filled by stats for tickets whose signature changed, so a repeat run reads only changed tickets. The table is CREATE IF NOT EXISTS plus added to DROP, and INDEX_FORMAT bumped, which already gives a clean migration (index.rs:22,195). Open design point: the signature must be exact. Ticket.updated is not enough (same-second usage events leave it unchanged); use the sorted event blob oids per ticket, available from the tree walk without inflating. Eager fill at index rebuild/patch is rejected: a full rebuild would then inflate every event blob and slow every verb after a cold clone. Also add a profile scenario on a 2000-ticket synthetic ledger. Until then profile.toml no longer claims stats is a single read."
+at = "2026-12-06T16:41:21Z"
+actor = "lognd"
+rev = 1
