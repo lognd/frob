@@ -1,0 +1,1 @@
+design: `design/model.grmb` no longer grants wide `may` capabilities per product; the least-privilege grants (490, each on the narrowest path that uses the atom, with a specific reason) live in `design/caps/*.grmb`, derived from the checker's own CAP001 findings.

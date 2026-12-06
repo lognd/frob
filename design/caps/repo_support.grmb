@@ -1,0 +1,36 @@
+grimble = "2";
+part of frob_repo;
+
+/// Least-privilege capability grants of node repo_support, derived from the CAP001 findings of a check run with every grant removed.
+extend node repo_support {
+  may clock at "notes/research/text-shaping-spike/src/main.rs" because="2 use(s) in 1 sources file(s): calls Instant::now";
+  may clock at "scripts/claude-hooks/frob-suggest.py" because="4 use(s) in 1 sources file(s): calls time.time, datetime.datetime.now";
+  may env.read at "crates/gob-term/src/caps.rs" because="2 use(s) in 1 sources file(s): calls std::env::var";
+  may env.read at "scripts/claude-hooks/frob-suggest.py" because="6 use(s) in 1 sources file(s): calls os.environ.get, os.environ.get('FROB_SUGGEST_ALLOW', '').split, os.getcwd";
+  may env.read at "tests/crunk-parity/capture_plugin.py" because="5 use(s) in 1 tests file(s): calls os.environ.get, os.getcwd, os.environ.get('PYTEST_CURRENT_TEST', 'unknown').rsplit";
+  may exit at ".github/scripts/cone-compare.py" because="1 use(s) in 1 sources file(s): calls sys.exit";
+  may exit at "packaging/pypi/render.py" because="1 use(s) in 1 sources file(s): calls sys.exit";
+  may fs.read at "notes/research/text-shaping-spike/src/main.rs" because="2 use(s) in 1 sources file(s): calls fs::read, fs::read_to_string";
+  may fs.read at "packaging/pypi/render.py" because="4 use(s) in 1 sources file(s): calls open, (HERE / 'pyproject.template.toml').read_text, (HERE / 'readme.template.md').read_text";
+  may fs.read at "packaging/smoke/**" because="5 use(s) in 2 sources file(s): calls sh.cat, sh.head";
+  may fs.read at "scripts/claude-hooks/**" because="5 use(s) in 2 sources file(s): calls path.read_text, cache.read_text, path.read_bytes";
+  may fs.read at "tests/claude_hooks/test_frob_suggest.py" because="2 use(s) in 1 tests file(s): calls f.read_text, path.read_text";
+  may fs.read at "tests/crunk-parity/**" because="5 use(s) in 3 tests file(s): calls shutil.copytree, os.walk, p.read_bytes";
+  may fs.write at ".github/scripts/**" because="3 use(s) in 2 sources file(s): calls tempfile.TemporaryDirectory, fake.write_text";
+  may fs.write at "notes/research/text-shaping-spike/src/main.rs" because="1 use(s) in 1 sources file(s): calls fs::write";
+  may fs.write at "packaging/pypi/render.py" because="1 use(s) in 1 sources file(s): calls shutil.copyfile";
+  may fs.write at "packaging/smoke/**" because="6 use(s) in 2 sources file(s): calls sh.mkdir, sh.chmod, sh.rm";
+  may fs.write at "scripts/claude-hooks/**" because="4 use(s) in 2 sources file(s): calls cache.write_text, tempfile.mkstemp, os.replace";
+  may fs.write at "tests/crunk-parity/regen.py" because="8 use(s) in 1 tests file(s): calls shutil.rmtree, shutil.copytree, path.write_bytes";
+  may fs.write at "tests/scripts/test_shell_scripts.py" because="3 use(s) in 1 tests file(s): calls tempfile.TemporaryDirectory, toml.write_text";
+  may process.spawn at ".github/scripts/cone-compare.py" because="1 use(s) in 1 sources file(s): calls subprocess.run";
+  may process.spawn at "packaging/pypi/**" because="3 use(s) in 2 sources file(s): calls subprocess.run";
+  may process.spawn at "scripts/claude-hooks/frob-suggest.py" because="1 use(s) in 1 sources file(s): calls subprocess.run";
+  may process.spawn at "tests/claude_hooks/test_frob_suggest.py" because="1 use(s) in 1 tests file(s): calls subprocess.run";
+  may process.spawn at "tests/crunk-parity/**" because="6 use(s) in 2 tests file(s): calls subprocess.run";
+  may process.spawn at "tests/scripts/test_shell_scripts.py" because="2 use(s) in 1 tests file(s): calls subprocess.run";
+  may stdio.write at ".github/scripts/plan-jobs.py" because="1 use(s) in 1 sources file(s): calls print";
+  may stdio.write at "packaging/pypi/render.py" because="2 use(s) in 1 sources file(s): calls print";
+  may stdio.write at "scripts/claude-hooks/frob-suggest.py" because="1 use(s) in 1 sources file(s): calls print";
+  may stdio.write at "tests/crunk-parity/verify.py" because="1 use(s) in 1 tests file(s): calls print";
+}
