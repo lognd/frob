@@ -4,7 +4,8 @@ title = "Reference pages and explain for the ~50 pack rules (SEC1xx, ROUTE1xx, S
 type = "task"
 category = "todo"
 priority = "medium"
+points = 5
 reporter = "lognd"
 created = "2026-12-06T18:57:31Z"
-updated = "2026-12-06T18:57:31Z"
+updated = "2026-12-06T20:47:52Z"
 +++
