@@ -1,0 +1,10 @@
+kind = "create"
+title = "Decide: should grimble check evaluate project .grl rules and packs/ rules"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+parent = "01M963D7RWRPR6YP1MK2EGEWHF"
+at = "2026-12-06T18:07:46Z"
+actor = "lognd"
+rev = 1
