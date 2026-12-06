@@ -4,8 +4,9 @@ title = "Docs: move contributor and crunk-migration pages, merge glossary and gu
 type = "task"
 category = "todo"
 priority = "medium"
+points = 3
 parent = "01M9631TNN322THAPMP7M3XW2W"
 reporter = "lognd"
 created = "2026-12-06T16:30:07Z"
-updated = "2026-12-06T16:30:07Z"
+updated = "2026-12-06T16:30:13Z"
 +++
