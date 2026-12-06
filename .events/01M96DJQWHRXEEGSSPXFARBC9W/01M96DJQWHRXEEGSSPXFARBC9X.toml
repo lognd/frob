@@ -1,0 +1,8 @@
+kind = "create"
+title = "ticket read paths: route per-ticket show loops through show_many"
+type = "task"
+category = "todo"
+priority = "medium"
+at = "2026-12-06T19:34:03Z"
+actor = "lognd"
+rev = 1
