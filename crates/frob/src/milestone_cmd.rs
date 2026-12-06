@@ -133,21 +133,23 @@ impl MilestoneView {
         let epics = m
             .epics
             .iter()
-            .map(|id| match batch.remove(id).map_or_else(|| ledger.show(*id), Ok) {
-                Ok(v) => EpicRef {
-                    id: id.to_string(),
-                    handle: Some(v.summary.handle),
-                    title: Some(v.summary.title),
-                },
-                Err(e) => {
-                    tracing::warn!(epic = %id, error = %e, "member epic unreadable");
-                    EpicRef {
+            .map(
+                |id| match batch.remove(id).map_or_else(|| ledger.show(*id), Ok) {
+                    Ok(v) => EpicRef {
                         id: id.to_string(),
-                        handle: None,
-                        title: None,
+                        handle: Some(v.summary.handle),
+                        title: Some(v.summary.title),
+                    },
+                    Err(e) => {
+                        tracing::warn!(epic = %id, error = %e, "member epic unreadable");
+                        EpicRef {
+                            id: id.to_string(),
+                            handle: None,
+                            title: None,
+                        }
                     }
-                }
-            })
+                },
+            )
             .collect();
         let mut bindings = PmStore::new(ledger)
             .criterion_bindings(m.id, m.criteria.len())

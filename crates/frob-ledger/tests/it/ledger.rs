@@ -1940,8 +1940,13 @@ impl frob_ledger::guards::LeaseCheck for Recorder {
 // frob:tests crates/frob-ledger/src/ops.rs::Ledger.doable_in
 fn doable_offers_each_candidate_its_own_scope_and_is_empty_on_an_empty_ledger() {
     let (_dir, ledger) = fixture(Layout::Dir, RefMode::Trunk);
-    let empty = Recorder(Default::default());
-    assert!(ledger.doable_in(&empty, None, None).expect("empty").is_empty());
+    let empty = Recorder(std::cell::RefCell::default());
+    assert!(
+        ledger
+            .doable_in(&empty, None, None)
+            .expect("empty")
+            .is_empty()
+    );
     assert!(empty.0.borrow().is_empty(), "no candidate, no lease query");
     let mut a = NewTicket::new("scoped", TicketType::Task);
     a.scope = vec!["crates/a/**".into(), "docs/x.md".into()];
@@ -1952,11 +1957,14 @@ fn doable_offers_each_candidate_its_own_scope_and_is_empty_on_an_empty_ledger() 
         .ticket
         .front
         .id;
-    let rec = Recorder(Default::default());
+    let rec = Recorder(std::cell::RefCell::default());
     assert_eq!(ledger.doable_in(&rec, None, None).expect("doable").len(), 2);
     let seen = rec.0.borrow();
     let scope_of = |id| seen.iter().find(|(i, _)| *i == id).map(|(_, s)| s.clone());
-    assert_eq!(scope_of(a), Some(vec!["crates/a/**".to_owned(), "docs/x.md".to_owned()]));
+    assert_eq!(
+        scope_of(a),
+        Some(vec!["crates/a/**".to_owned(), "docs/x.md".to_owned()])
+    );
     assert_eq!(scope_of(b), Some(Vec::new()));
 }
 

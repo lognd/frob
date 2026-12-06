@@ -781,7 +781,11 @@ skip = "needs a configured [mirror] section, which the repo fixture does not pro
 skip = "needs a configured [mirror] section and a remote, which the repo fixture does not provide"
 
 [scenario."frob stats"]
-skip = "needs a populated ledger that the repo fixture does not provide; the cost is linear in the ledger event history (one blob read per event of every done or in-progress ticket), so a small fixture would not measure it; tracked in ticket 01M963JW9E24RXDK7VFGDFXDR4"
+args = ["stats"]
+readonly = true
+runs = 3
+exit = [0, 3]
+budget_ms = 7900
 
 [scenario."frob ticket proposals accept"]
 skip = "needs a terminal and a live tracker, neither of which the repo fixture provides"

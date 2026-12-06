@@ -709,13 +709,11 @@ pub(super) fn drop_remote_claimed(
     }
     let (kept, hidden): (Vec<Summary>, Vec<Summary>) = tickets.into_iter().partition(|s| {
         let name = s.handle.trim_start_matches('~');
-        match &listed {
-            Ok(set) => !set.contains(name),
-            Err(_) => {
-                let branch = format!("ticket/{name}");
-                frob_worktree::claim::cached_remote_claim(&repo, &remote, &branch).is_none()
-            }
+        if let Ok(set) = &listed {
+            return !set.contains(name);
         }
+        let branch = format!("ticket/{name}");
+        frob_worktree::claim::cached_remote_claim(&repo, &remote, &branch).is_none()
     });
     if hidden.is_empty() {
         return (kept, None);

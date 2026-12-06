@@ -15,6 +15,8 @@ use std::path::PathBuf;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use gob_path::RelPath;
+
 use crate::activity::{Journal, JournalError, MAX_JOURNAL_BYTES};
 
 /// Cumulative token counts of one session at one instant; counts only, never content.
@@ -124,13 +126,18 @@ impl Journal {
         };
         let entries = match fs::read_dir(self.dir()) {
             Ok(e) => e,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(std::collections::BTreeSet::new()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                return Ok(std::collections::BTreeSet::new());
+            }
             Err(e) => return Err(io(e)),
         };
         let mut keys = std::collections::BTreeSet::new();
         for entry in entries {
-            let name = entry.map_err(io)?.file_name();
-            if let Some(key) = name.to_string_lossy().strip_suffix(".usage.jsonl") {
+            let path = entry.map_err(io)?.path();
+            let Ok(rel) = RelPath::from_host(self.dir(), &path) else {
+                continue;
+            };
+            if let Some(key) = rel.as_str().strip_suffix(".usage.jsonl") {
                 keys.insert(key.to_owned());
             }
         }
