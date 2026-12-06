@@ -1,0 +1,1 @@
+CI: `frob check` on a push to main now trusts the push's previous tip (`before` from the runner event file, else `HEAD^1`) instead of `origin/main`, which the push has already moved onto the checked commit (`E-TRUST-FROM-SELF`); pull requests and branch pushes still trust `origin/main`.

@@ -250,18 +250,42 @@ fn pytest_install() -> Step {
 /// goblins it discovers next to its own executable.
 pub const SIBLING_PACKAGES: [&str; 3] = ["frob-cli", "grimble", "crunk"];
 
-/// The protected ref whose pack lock is the only trust the CI `check` step honours (security.md 2.3).
-const TRUST_FROM_REF: &str = "origin/main";
+/// Environment override for the pushed ref's previous tip; on GitHub the event file supplies it.
+pub const CI_BEFORE_ENV: &str = "FROB_CI_BEFORE";
+
+/// Shell fragment that sets `$base`, the ref `frob check --trust-from` reads the pack lock from.
+///
+/// Normally `origin/main`, the protected ref whose pack lock is the only trust the CI `check`
+/// step honours (security.md 2.3). When the checked commit is already contained in `origin/main` (a push
+/// that fast-forwarded or merged into main), `origin/main` IS the change and `frob` refuses it
+/// (`E-TRUST-FROM-SELF`); the equivalent anchor is then the pushed ref's previous tip
+/// (`$FROB_CI_BEFORE`, else `before` in the runner's `$GITHUB_EVENT_PATH` file), or `HEAD^1` when that is absent, all zeros, or not a commit here.
+/// Pull requests and branch pushes are never contained in `origin/main`, so they keep it.
+// frob:ticket 01M966C39EQK3P0CTNNNRMQ2EN
+const TRUST_BASE_SELECT: &str = r#"base=origin/main
+if git merge-base --is-ancestor HEAD origin/main 2>/dev/null; then
+  base=HEAD^1
+  before=${FROB_CI_BEFORE:-}
+  if [ -z "$before" ] && [ -f "${GITHUB_EVENT_PATH:-}" ]; then
+    before=$(sed -n 's/^ *"before": *"\([0-9a-f]*\)".*/\1/p' "$GITHUB_EVENT_PATH" | head -n 1)
+  fi
+  case "$before" in
+    ''|*[!0-9a-f]*|0000000000000000000000000000000000000000) ;;
+    *) if git cat-file -e "${before}^{commit}" 2>/dev/null; then base=$before; fi ;;
+  esac
+fi"#;
 
 /// The `check` step: build this workspace's own sibling binaries, then run `frob check` from the
 /// same target dir so sibling discovery (next to the frob executable, D87) finds them and never
 /// falls back to whatever is on `PATH`. `--skip-tools`: each tool stage is its own CI step. One shell command so a remote host builds and runs on the
 /// same machine; the step is Linux-only, so `sh` is always there.
 /// frob:ticket 01M4527J4M910ZZBJZXMDZJQZQ
+/// frob:ticket 01M966C39EQK3P0CTNNNRMQ2EN
 fn sibling_check() -> Step {
     let build: Vec<String> = SIBLING_PACKAGES.iter().map(|p| format!("-p {p}")).collect();
     let script = format!(
-        "cargo build {} && exec cargo run -p frob-cli -- check --skip-tools --trust-from {TRUST_FROM_REF}",
+        "{TRUST_BASE_SELECT}
+cargo build {} && exec cargo run -p frob-cli -- check --skip-tools --trust-from \"$base\"",
         build.join(" ")
     );
     Step {
@@ -1850,14 +1874,153 @@ mod tests {
     }
 
     // frob:ticket 01M5C2Q5V7NRJTW8Y3DX625YAT
+    // frob:ticket 01M966C39EQK3P0CTNNNRMQ2EN
     // frob:tests crates/gob-dev/src/ci.rs::sibling_check
     #[cfg(unix)]
     #[test]
     fn check_step_passes_trust_from_and_no_other_trust_flag() {
         let step = step_named("check");
         let script = step.args.last().expect("script");
-        assert!(script.ends_with("--trust-from origin/main"), "{script}");
+        assert!(script.ends_with("--trust-from \"$base\""), "{script}");
+        assert!(script.starts_with(TRUST_BASE_SELECT), "{script}");
         assert_eq!(script.matches("--trust").count(), 1, "{script}");
+    }
+
+    /// A repo with `main` at c2 (parent c1), `origin/main` at c2, and `feature` = c1 + f1.
+    #[cfg(unix)]
+    struct TrustFixture {
+        dir: tempfile::TempDir,
+        c1: String,
+        c2: String,
+    }
+
+    #[cfg(unix)]
+    impl TrustFixture {
+        /// Runs `tool args` in the fixture repo through `gob-exec`; returns trimmed stdout.
+        fn run(&self, tool: &str, args: Vec<String>, env: &[(&str, &str)]) -> String {
+            let mut env: Vec<(String, String)> = env
+                .iter()
+                .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+                .collect();
+            for (k, v) in [
+                ("GIT_AUTHOR_NAME", "t"),
+                ("GIT_AUTHOR_EMAIL", "t@e"),
+                ("GIT_COMMITTER_NAME", "t"),
+                ("GIT_COMMITTER_EMAIL", "t@e"),
+            ] {
+                env.push((k.to_owned(), v.to_owned()));
+            }
+            let spec = Spec {
+                program: Program::Tool {
+                    name: tool.to_owned(),
+                },
+                args,
+                cwd: Some(self.dir.path().to_path_buf()),
+                env,
+                timeout: QUERY_TIMEOUT,
+                capture: true,
+            };
+            let out = runner().run(&spec).expect("spawn");
+            assert_eq!(out.status, Outcome::Exited(0), "{tool}: {out:?}");
+            out.stdout.trim().to_owned()
+        }
+
+        fn git(&self, args: &[&str]) -> String {
+            self.run("git", strings(args), &[])
+        }
+
+        fn new() -> Self {
+            let mut f = Self {
+                dir: tempfile::tempdir().expect("tempdir"),
+                c1: String::new(),
+                c2: String::new(),
+            };
+            f.git(&["init", "-q", "-b", "main"]);
+            f.git(&["commit", "-q", "--allow-empty", "-m", "c1"]);
+            f.c1 = f.git(&["rev-parse", "HEAD"]);
+            f.git(&["commit", "-q", "--allow-empty", "-m", "c2"]);
+            f.c2 = f.git(&["rev-parse", "HEAD"]);
+            f.git(&["checkout", "-q", "-b", "feature", &f.c1.clone()]);
+            f.git(&["commit", "-q", "--allow-empty", "-m", "f1"]);
+            f.git(&["update-ref", "refs/remotes/origin/main", &f.c2.clone()]);
+            f
+        }
+
+        /// The sha the selection fragment picks with `checkout` checked out, `before` in
+        /// `FROB_CI_BEFORE` and `event` as `GITHUB_EVENT_PATH` (both set, possibly empty, so the
+        /// ambient CI environment never leaks in).
+        fn base_with(&self, checkout: &str, before: Option<&str>, event: Option<&Path>) -> String {
+            self.git(&["checkout", "-q", "--detach", checkout]);
+            let event = event.map_or(String::new(), |p| p.display().to_string());
+            let script = format!("{TRUST_BASE_SELECT}\ngit rev-parse \"$base\"");
+            self.run(
+                "sh",
+                vec!["-c".to_owned(), script],
+                &[
+                    (CI_BEFORE_ENV, before.unwrap_or("")),
+                    ("GITHUB_EVENT_PATH", &event),
+                ],
+            )
+        }
+
+        fn base(&self, checkout: &str, before: Option<&str>) -> String {
+            self.base_with(checkout, before, None)
+        }
+    }
+
+    // frob:ticket 01M966C39EQK3P0CTNNNRMQ2EN
+    // frob:tests crates/gob-dev/src/ci.rs::sibling_check
+    #[cfg(unix)]
+    #[test]
+    fn trust_base_stays_origin_main_for_a_pr_or_branch_push() {
+        let f = TrustFixture::new();
+        // The PR path is never weakened: a head outside main ignores any before sha.
+        for before in [None, Some(f.c1.as_str()), Some(f.c2.as_str())] {
+            assert_eq!(f.base("feature", before), f.c2, "{before:?}");
+        }
+    }
+
+    // frob:ticket 01M966C39EQK3P0CTNNNRMQ2EN
+    // frob:tests crates/gob-dev/src/ci.rs::sibling_check
+    #[cfg(unix)]
+    #[test]
+    fn trust_base_for_a_main_push_is_the_previous_tip() {
+        let f = TrustFixture::new();
+        assert_eq!(f.base("main", Some(&f.c1)), f.c1);
+    }
+
+    // frob:ticket 01M966C39EQK3P0CTNNNRMQ2EN
+    // frob:tests crates/gob-dev/src/ci.rs::sibling_check
+    #[cfg(unix)]
+    #[test]
+    fn trust_base_for_a_main_push_reads_before_from_the_github_event_file() {
+        let f = TrustFixture::new();
+        let event = f.dir.path().join("event.json");
+        std::fs::write(
+            &event,
+            format!("{{\n  \"before\": \"{}\",\n  \"after\": \"x\"\n}}\n", f.c1),
+        )
+        .unwrap();
+        assert_eq!(f.base_with("main", None, Some(&event)), f.c1);
+    }
+
+    // frob:ticket 01M966C39EQK3P0CTNNNRMQ2EN
+    // frob:tests crates/gob-dev/src/ci.rs::sibling_check
+    #[cfg(unix)]
+    #[test]
+    fn trust_base_for_a_main_push_without_a_usable_before_is_the_first_parent() {
+        let f = TrustFixture::new();
+        let zero = "0".repeat(40);
+        let missing = "a".repeat(40);
+        for before in [
+            None,
+            Some(""),
+            Some(zero.as_str()),
+            Some("--bad"),
+            Some(missing.as_str()),
+        ] {
+            assert_eq!(f.base("main", before), f.c1, "{before:?}");
+        }
     }
 
     #[test]
