@@ -109,6 +109,15 @@ frob ticket list
 
 Do not put `changelog.d/**` in a scope; fragments are always allowed.
 
+To file a ticket meant for newcomers, add `--good-first`: it labels the ticket `good-first` and
+appends a `## Start here` scaffold (files to read first, the test command, who to ask) to the
+body. Fill the scaffold in before handing the ticket off; `frob ticket new --help` is the
+authoritative description of the flag.
+
+```text
+frob ticket new --title "Fix a typo in the quickstart" --good-first
+```
+
 ## 4. Lease the ticket and make the change
 
 ```sh
@@ -236,10 +245,11 @@ closest ones. `frob check --explain RULE` prints the same page (the pages are in
 
 - [../reference/cli/frob.md](../reference/cli/frob.md): every verb and flag.
 - [../reference/config/frob.md](../reference/config/frob.md): every `frob.toml` key.
-- [agents.md](agents.md): the ground rules for agents working in a leased worktree.
-- [coverage.md](coverage.md): collect and gate coverage.
 - [ticket-branch.md](ticket-branch.md): keep the ledger on its own branch.
 - [hooks.md](hooks.md): Claude Code hooks, the agent manifest and freshness hooks.
-- [moving-docs.md](moving-docs.md): move a doc without breaking links.
-- [release.md](release.md): cut a release.
+- [../contributing/agents.md](../contributing/agents.md): the ground rules for agents working in a leased worktree.
+- [coverage.md](coverage.md): collect and gate coverage.
+- [../contributing/moving-docs.md](../contributing/moving-docs.md): move a doc without breaking links.
+- [../contributing/release.md](../contributing/release.md): cut a release.
+- [../glossary.md](../glossary.md): ack, cycle, obligation and ticket lease.
 - [upgrade-from-v1.md](../migration/upgrade-from-v1.md): command map from v1 and ticket import.
