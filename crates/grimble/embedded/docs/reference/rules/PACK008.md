@@ -2,6 +2,8 @@
 
 # PACK008: pack-redundant-override
 
+> Generated: do not edit this page. Regenerate with `cargo dev gen rules`.
+
 | Field | Value |
 |---|---|
 | family | PACK |

@@ -183,10 +183,9 @@ pub fn generate(kind: Kind, crates_dir: &Path) -> Result<Vec<GenFile>, GenError>
         files.extend(mirrors);
     }
     for f in &mut files {
-        if !embedded::is_embedded_path(&f.path)
-            && std::path::Path::new(&f.path)
-                .extension()
-                .is_some_and(|e| e.eq_ignore_ascii_case("md"))
+        if std::path::Path::new(&f.path)
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("md"))
         {
             f.content = render::with_visible_line(std::mem::take(&mut f.content));
         }

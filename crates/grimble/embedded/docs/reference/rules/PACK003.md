@@ -2,6 +2,8 @@
 
 # PACK003: pack-detector-unavailable
 
+> Generated: do not edit this page. Regenerate with `cargo dev gen rules`.
+
 | Field | Value |
 |---|---|
 | family | PACK |

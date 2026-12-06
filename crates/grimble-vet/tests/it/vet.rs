@@ -116,7 +116,8 @@ fn snapshot_loads_advisory_files_from_a_directory() {
 }
 
 /// Crates locked at several versions by transitive dependencies outside our control.
-const UNAVOIDABLE_DUPLICATES: [&str; 12] = [
+// frob:ticket 01M9528SF9RDQRWXXAZ9CQMD1M
+const UNAVOIDABLE_DUPLICATES: [&str; 14] = [
     "anstream",
     "anstyle-parse",
     "bitflags",
@@ -127,6 +128,8 @@ const UNAVOIDABLE_DUPLICATES: [&str; 12] = [
     "getrandom",
     "hashbrown",
     "r-efi",
+    "rand",
+    "rand_core",
     "syn",
     "windows-sys",
 ];

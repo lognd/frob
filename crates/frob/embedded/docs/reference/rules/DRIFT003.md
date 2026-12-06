@@ -2,6 +2,8 @@
 
 # DRIFT003: stale-ack
 
+> Generated: do not edit this page. Regenerate with `cargo dev gen rules`.
+
 | Field | Value |
 |---|---|
 | family | DRIFT |

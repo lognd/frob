@@ -2,6 +2,8 @@
 
 # PLAN014: plan-dead-structure
 
+> Generated: do not edit this page. Regenerate with `cargo dev gen rules`.
+
 | Field | Value |
 |---|---|
 | family | PLAN |

@@ -2,6 +2,8 @@
 
 # TICK002: ticket-not-on-base
 
+> Generated: do not edit this page. Regenerate with `cargo dev gen rules`.
+
 | Field | Value |
 |---|---|
 | family | TICK |

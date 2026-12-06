@@ -2,6 +2,8 @@
 
 # PACK007: pack-unknown-infer-rule
 
+> Generated: do not edit this page. Regenerate with `cargo dev gen rules`.
+
 | Field | Value |
 |---|---|
 | family | PACK |

@@ -2,6 +2,8 @@
 
 # PATH001: absolute-host-path
 
+> Generated: do not edit this page. Regenerate with `cargo dev gen rules`.
+
 | Field | Value |
 |---|---|
 | family | PATH |

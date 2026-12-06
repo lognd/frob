@@ -2,6 +2,8 @@
 
 # PLAN003: plan-unimplemented-step
 
+> Generated: do not edit this page. Regenerate with `cargo dev gen rules`.
+
 | Field | Value |
 |---|---|
 | family | PLAN |

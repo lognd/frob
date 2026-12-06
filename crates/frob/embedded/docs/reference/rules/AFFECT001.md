@@ -2,6 +2,8 @@
 
 # AFFECT001: dependents-not-updated
 
+> Generated: do not edit this page. Regenerate with `cargo dev gen rules`.
+
 | Field | Value |
 |---|---|
 | family | AFFECT |

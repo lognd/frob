@@ -2,6 +2,8 @@
 
 # PLAN013: plan-unused-wildcard-impl
 
+> Generated: do not edit this page. Regenerate with `cargo dev gen rules`.
+
 | Field | Value |
 |---|---|
 | family | PLAN |

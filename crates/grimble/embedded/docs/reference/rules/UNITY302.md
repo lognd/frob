@@ -2,6 +2,8 @@
 
 # UNITY302: physics-force-outside-fixed-update
 
+> Generated: do not edit this page. Regenerate with `cargo dev gen rules`.
+
 | Field | Value |
 |---|---|
 | family | UNITY |

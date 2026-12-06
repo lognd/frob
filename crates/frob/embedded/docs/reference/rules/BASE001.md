@@ -2,6 +2,8 @@
 
 # BASE001: baseline-grew
 
+> Generated: do not edit this page. Regenerate with `cargo dev gen rules`.
+
 | Field | Value |
 |---|---|
 | family | BASE |

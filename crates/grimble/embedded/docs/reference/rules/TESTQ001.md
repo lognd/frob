@@ -2,6 +2,8 @@
 
 # TESTQ001: no-assertion
 
+> Generated: do not edit this page. Regenerate with `cargo dev gen rules`.
+
 | Field | Value |
 |---|---|
 | family | TESTQ |

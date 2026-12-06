@@ -2,6 +2,8 @@
 
 # DRIFT002: dangling-doc-target
 
+> Generated: do not edit this page. Regenerate with `cargo dev gen rules`.
+
 | Field | Value |
 |---|---|
 | family | DRIFT |
