@@ -4,7 +4,9 @@ title = "crunk fix: no suggestion for passing pairs, verified machine-applicable
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
+parent = "01M963JGH7Y2B8R40XTJFW5WA9"
 reporter = "lognd"
 created = "2026-12-06T16:39:47Z"
-updated = "2026-12-06T16:39:47Z"
+updated = "2026-12-06T16:39:48Z"
 +++
