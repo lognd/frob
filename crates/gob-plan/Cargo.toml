@@ -9,13 +9,13 @@ rust-version.workspace = true
 authors.workspace = true
 
 [dependencies]
-gob-caps = { version = "0.533.2", path = "../gob-caps" }
-gob-ir = { version = "0.533.2", path = "../gob-ir" }
-gob-pattern = { version = "0.533.2", path = "../gob-pattern" }
-gob-path = { version = "0.533.2", path = "../gob-path" }
-gob-rules = { version = "0.533.2", path = "../gob-rules" }
-gob-symbols = { version = "0.533.2", path = "../gob-symbols" }
-gob-text = { version = "0.533.2", path = "../gob-text" }
+gob-caps = { version = "0.533.3", path = "../gob-caps" }
+gob-ir = { version = "0.533.3", path = "../gob-ir" }
+gob-pattern = { version = "0.533.3", path = "../gob-pattern" }
+gob-path = { version = "0.533.3", path = "../gob-path" }
+gob-rules = { version = "0.533.3", path = "../gob-rules" }
+gob-symbols = { version = "0.533.3", path = "../gob-symbols" }
+gob-text = { version = "0.533.3", path = "../gob-text" }
 globset = "0.4"
 regex = "1"
 schemars = "1"
@@ -26,7 +26,7 @@ tracing = "0.1"
 
 [dev-dependencies]
 gob-testsupport = { path = "../gob-testsupport" }
-gob-path = { version = "0.533.2", path = "../gob-path" }
+gob-path = { version = "0.533.3", path = "../gob-path" }
 proptest = "1"
 insta = "1"
 criterion = { version = "0.5", default-features = false }

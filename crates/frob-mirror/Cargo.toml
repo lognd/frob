@@ -9,12 +9,12 @@ rust-version.workspace = true
 authors.workspace = true
 
 [dependencies]
-frob-ledger = { version = "0.533.2", path = "../frob-ledger" }
-gob-log = { version = "0.533.2", path = "../gob-log" }
-gob-git = { version = "0.533.2", path = "../gob-git" }
-gob-diagnostics = { version = "0.533.2", path = "../gob-diagnostics" }
-gob-time = { version = "0.533.2", path = "../gob-time" }
-gob-trust = { version = "0.533.2", path = "../gob-trust" }
+frob-ledger = { version = "0.533.3", path = "../frob-ledger" }
+gob-log = { version = "0.533.3", path = "../gob-log" }
+gob-git = { version = "0.533.3", path = "../gob-git" }
+gob-diagnostics = { version = "0.533.3", path = "../gob-diagnostics" }
+gob-time = { version = "0.533.3", path = "../gob-time" }
+gob-trust = { version = "0.533.3", path = "../gob-trust" }
 blake3 = "1"
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
