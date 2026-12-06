@@ -28,6 +28,24 @@ pub struct ParseIdError {
     pub input: String,
 }
 
+/// Parse a persisted ULID strictly: 26 characters, case-insensitive, and exactly the text
+/// the ledger would print for the value.
+///
+/// A ULID's first character carries only three bits, so `8`..`Z` there overflow the 128-bit
+/// value. `ulid` 3.0.0 wraps instead of refusing, which would let `8X...` alias `0X...` as a
+/// ticket directory or event file stem; requiring the parse to round-trip to the upper-cased
+/// input rejects every such alias. Every place that reads a ULID from a path, an event or a
+/// fragment name goes through this one function.
+// frob:ticket 01M9637BCQ9YAV5F0KBHE0BVJK
+pub fn parse_ulid(s: &str) -> Option<Ulid> {
+    if s.len() != ULID_LEN {
+        return None;
+    }
+    let upper = s.to_ascii_uppercase();
+    let parsed = Ulid::from_string(&upper).ok()?;
+    (parsed.to_string() == upper).then_some(parsed)
+}
+
 macro_rules! ulid_newtype {
     ($(#[$meta:meta])* $name:ident) => {
         $(#[$meta])*
@@ -67,12 +85,9 @@ macro_rules! ulid_newtype {
             type Err = ParseIdError;
 
             fn from_str(s: &str) -> Result<Self, Self::Err> {
-                if s.len() != ULID_LEN {
-                    return Err(ParseIdError { input: s.to_owned() });
-                }
-                Ulid::from_string(&s.to_ascii_uppercase())
+                parse_ulid(s)
                     .map(Self)
-                    .map_err(|_| ParseIdError { input: s.to_owned() })
+                    .ok_or_else(|| ParseIdError { input: s.to_owned() })
             }
         }
 
@@ -199,6 +214,35 @@ mod tests {
         assert_eq!(a.to_string(), "01J9ZK3M4N5P6Q7R8S9T0V1W2X");
         assert!("short".parse::<TicketId>().is_err());
         assert!("01J9ZK3M4N5P6Q7R8S9T0V1W2U".parse::<TicketId>().is_err());
+    }
+
+    // frob:ticket 01M9637BCQ9YAV5F0KBHE0BVJK
+    // frob:tests crates/frob-ledger/src/id.rs::parse_ulid
+    #[test]
+    fn first_character_overflow_aliases_are_rejected() {
+        for first in ['8', '9', 'A', 'Z', 'a', 'z'] {
+            let alias = format!("{first}1J9ZK3M4N5P6Q7R8S9T0V1W2X");
+            assert!(alias.parse::<TicketId>().is_err(), "{alias}");
+            assert!(alias.parse::<EventId>().is_err(), "{alias}");
+            assert!(parse_ulid(&alias).is_none(), "{alias}");
+        }
+        assert!("8X000000000000000000000000".parse::<TicketId>().is_err());
+        assert!("0X000000000000000000000000".parse::<TicketId>().is_ok());
+    }
+
+    // frob:ticket 01M9637BCQ9YAV5F0KBHE0BVJK
+    // frob:tests crates/frob-ledger/src/id.rs::parse_ulid
+    #[test]
+    fn valid_ids_round_trip_including_the_largest_first_character() {
+        for text in [
+            "01J9ZK3M4N5P6Q7R8S9T0V1W2X",
+            "00000000000000000000000000",
+            "7ZZZZZZZZZZZZZZZZZZZZZZZZZ",
+        ] {
+            let a = id(text);
+            assert_eq!(a.to_string(), text);
+            assert_eq!(parse_ulid(&text.to_ascii_lowercase()), Some(a.ulid()));
+        }
     }
 
     #[test]

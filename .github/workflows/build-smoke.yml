@@ -60,7 +60,27 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
+          # Full history and every branch: the tag check below needs origin/main and origin/experimental.
+          fetch-depth: 0
           persist-credentials: false
+      # Nothing builds or publishes from a tag on a commit that never landed: a repository
+      # writer could otherwise push `frob-vX` on an unmerged branch whose Cargo version matches.
+      # Allowed: an ancestor of main, or of experimental (the dev branch the release cut and
+      # its CI run on; docs/design/frob/pm-and-releases.md section 16).
+      - name: Require the tagged commit to be on main or experimental
+        if: ${{ inputs.tag != '' }}
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          for branch in main experimental; do
+            if git rev-parse --verify --quiet "refs/remotes/origin/$branch" > /dev/null               && git merge-base --is-ancestor HEAD "refs/remotes/origin/$branch"; then
+              echo "tag $TAG ($(git rev-parse HEAD)) is reachable from origin/$branch"
+              exit 0
+            fi
+          done
+          echo "tag $TAG points at $(git rev-parse HEAD), which is not an ancestor of origin/main or origin/experimental; land the commit before tagging" >&2
+          exit 1
       - name: Resolve the workspace version and check the tag against it
         id: check
         shell: bash

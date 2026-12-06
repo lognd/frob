@@ -1,0 +1,1 @@
+A ticket or event id whose first character is above 7 (such as 8X...) no longer parses as an alias of the id with 0 there; every id read from a path, an event or a changelog fragment name must round-trip to its canonical text.

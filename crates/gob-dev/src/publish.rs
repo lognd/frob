@@ -655,7 +655,60 @@ impl Registry for CratesIo {
     }
 }
 
-/// Runs `cargo publish -p <crate> --locked` in the workspace root.
+/// The registry token variable cargo reads.
+const TOKEN_ENV: &str = "CARGO_REGISTRY_TOKEN";
+
+/// Inherited names `cargo publish` needs besides the baseline (toolchain, cargo home, TLS, proxies).
+const PUBLISH_ENV: &[&str] = &[
+    "CARGO_HOME",
+    "RUSTUP_HOME",
+    "RUSTUP_TOOLCHAIN",
+    "CARGO_HTTP_CAINFO",
+    "CARGO_NET_RETRY",
+    "CARGO_TERM_COLOR",
+    "SSL_CERT_FILE",
+    "SSL_CERT_DIR",
+    "HTTPS_PROXY",
+    "HTTP_PROXY",
+    "NO_PROXY",
+];
+
+/// The environment `cargo publish` inherits: a scrubbed allowlist with no secret-shaped name.
+///
+/// The registry token is not inherited from here; [`publish_spec`] adds it explicitly, so it is
+/// in the environment of the publish subprocess only.
+// frob:ticket 01M9637FENADCTS15W5A47JRHC
+pub fn publish_env() -> gob_exec::EnvPolicy {
+    gob_exec::EnvPolicy::scrubbed(PUBLISH_ENV.iter().copied())
+}
+
+/// The `cargo publish` request for `args` in `root`, carrying `token` as its only secret.
+// frob:ticket 01M9637FENADCTS15W5A47JRHC
+pub fn publish_spec(root: &std::path::Path, args: &[&str], token: Option<String>) -> Spec {
+    Spec {
+        program: Program::Cargo,
+        args: args.iter().map(|a| (*a).to_owned()).collect(),
+        cwd: Some(root.to_path_buf()),
+        env: token
+            .map(|t| (TOKEN_ENV.to_owned(), t))
+            .into_iter()
+            .collect(),
+        timeout: PUBLISH_TIMEOUT,
+        capture: true,
+    }
+}
+
+/// Arguments of the real publish of `name`: locked, and unverified (see [`CargoCli`]).
+// frob:ticket 01M9637FENADCTS15W5A47JRHC
+pub fn publish_args(name: &str) -> [&str; 5] {
+    ["publish", "-p", name, "--locked", "--no-verify"]
+}
+
+/// Runs `cargo publish -p <crate> --locked --no-verify` in the workspace root.
+///
+/// `--no-verify`: the `crates-verify` CI job already built every crate from its tarball, so the
+/// publish does not compile (and run the build scripts and proc-macros of) the dependencies a
+/// second time with the registry token in reach.
 #[derive(Debug)]
 pub struct CargoCli {
     /// Workspace root to publish from.
@@ -666,20 +719,17 @@ pub struct CargoCli {
 
 impl CargoCli {
     /// Run `cargo publish` with `args`, echo its output and classify the result.
+    // frob:ticket 01M9637FENADCTS15W5A47JRHC
     fn publish_with(&self, krate: &Crate, args: &[&str]) -> Result<(), PublishError> {
-        let spec = Spec {
-            program: Program::Cargo,
-            args: args.iter().map(|a| (*a).to_owned()).collect(),
-            cwd: Some(self.root.clone()),
-            env: Vec::new(),
-            timeout: PUBLISH_TIMEOUT,
-            capture: true,
-        };
-        let out = runner().run(&spec).map_err(|e| PublishError::Cargo {
-            krate: krate.name.clone(),
-            version: krate.version.clone(),
-            reason: e.to_string(),
-        })?;
+        let spec = publish_spec(&self.root, args, std::env::var(TOKEN_ENV).ok());
+        let out =
+            runner()
+                .run_with_env(&spec, &publish_env())
+                .map_err(|e| PublishError::Cargo {
+                    krate: krate.name.clone(),
+                    version: krate.version.clone(),
+                    reason: e.to_string(),
+                })?;
         for line in out.stdout.lines().chain(out.stderr.lines()) {
             crate::out::emit(line);
         }
@@ -742,7 +792,7 @@ pub fn placeholder_manifest(krate: &Crate) -> String {
 
 impl CargoRunner for CargoCli {
     fn publish(&self, krate: &Crate) -> Result<(), PublishError> {
-        self.publish_with(krate, &["publish", "-p", &krate.name, "--locked"])
+        self.publish_with(krate, &publish_args(&krate.name))
     }
 
     fn reserve(&self, krate: &Crate) -> Result<(), PublishError> {
@@ -904,6 +954,55 @@ mod tests {
                 .insert(format!("{}@{}", krate.name, krate.version));
             Ok(())
         }
+    }
+
+    // frob:ticket 01M9637FENADCTS15W5A47JRHC
+    // frob:tests crates/gob-dev/src/publish.rs::publish_args
+    #[test]
+    fn the_real_publish_skips_the_verify_build() {
+        let args = publish_args("some-crate");
+        assert_eq!(
+            args,
+            ["publish", "-p", "some-crate", "--locked", "--no-verify"]
+        );
+    }
+
+    // frob:ticket 01M9637FENADCTS15W5A47JRHC
+    // frob:tests crates/gob-dev/src/publish.rs::publish_spec
+    #[test]
+    fn the_token_is_an_explicit_addition_and_never_inherited() {
+        let spec = publish_spec(
+            std::path::Path::new("."),
+            &["publish"],
+            Some("tok".to_owned()),
+        );
+        assert_eq!(spec.env, [(TOKEN_ENV.to_owned(), "tok".to_owned())]);
+        assert!(
+            publish_spec(std::path::Path::new("."), &["publish"], None)
+                .env
+                .is_empty()
+        );
+        // Whatever the parent holds, the scrubbed policy lets no secret-shaped name through.
+        let os = |s: &str| std::ffi::OsString::from(s);
+        let parent = [
+            (TOKEN_ENV, "tok"),
+            ("GITHUB_TOKEN", "gh"),
+            ("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "oidc"),
+            ("CARGO_HOME", "/cargo"),
+            ("PATH", "/bin"),
+        ]
+        .map(|(k, v)| (os(k), os(v)));
+        let kept = publish_env().resolve(parent).expect("scrubbed policy");
+        let names: Vec<String> = kept
+            .iter()
+            .filter_map(|(k, _)| gob_path::exact_text(k).map(str::to_owned))
+            .collect();
+        assert!(names.iter().any(|n| n == "PATH" || n == "CARGO_HOME"));
+        assert!(
+            names.iter().all(|n| !gob_exec::is_secret_shaped(n)),
+            "{names:?}"
+        );
+        assert!(!names.iter().any(|n| n == TOKEN_ENV || n == "GITHUB_TOKEN"));
     }
 
     fn names(order: &[Crate]) -> Vec<&str> {

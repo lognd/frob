@@ -776,7 +776,10 @@ part of the job's design:
 - **Trigger and gates.** Pushing a `frob-v*` tag starts the build and
   smoke jobs; the crates.io and PyPI publish jobs run in a protected
   environment that needs the owner's approval (v1's reviewer gate,
-  kept).
+  kept). The plan job first fails a tag whose commit is not an ancestor of
+  `origin/main` or `origin/experimental`, and the publish step passes the
+  registry token only to `cargo publish --no-verify` (`crates-verify` is the
+  build gate).
 - **CHANGELOG.** The v1 history moves to `CHANGELOG-v1.md`, linked from
   the top of a new `CHANGELOG.md` that `release changelog` compiles from
   fragments; the first section is 0.532.0.

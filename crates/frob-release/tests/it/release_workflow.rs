@@ -1203,3 +1203,76 @@ fn the_linker_check_rejects_a_linux_job_that_compiles_without_it() {
     let commented = "jobs:\n  j:\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n          # also read by `cargo dev changes`\n          python3 plan.py\n";
     assert!(unlinked_rust_jobs(&serde_saphyr::from_str(commented).unwrap()).is_empty());
 }
+
+/// Security audit 17: a tag only builds or publishes when its commit is an ancestor of
+/// origin/main or origin/experimental, checked in `plan` before the version step, with full
+/// history fetched and no new approval gate on the `release` job.
+// frob:ticket 01M9637D6F61PY3AKXC7ZBZYV3
+#[test]
+fn the_plan_job_requires_the_tagged_commit_to_be_on_main_or_experimental() {
+    let wf = shared();
+    let steps = wf["jobs"]["plan"]["steps"].as_array().unwrap();
+    assert_eq!(
+        steps[0]["with"]["fetch-depth"].as_i64(),
+        Some(0),
+        "the ancestry check needs full history"
+    );
+    assert_eq!(
+        steps[0]["with"]["persist-credentials"].as_bool(),
+        Some(false)
+    );
+    let check = step_at(steps, &|s| {
+        s["run"]
+            .as_str()
+            .is_some_and(|r| r.contains("merge-base --is-ancestor"))
+    });
+    let version = step_at(steps, &|s| s["id"].as_str() == Some("check"));
+    assert!(
+        check < version,
+        "the ancestry check runs before the version step"
+    );
+    let run = steps[check]["run"].as_str().unwrap();
+    for branch in ["main", "experimental"] {
+        assert!(run.contains(branch), "{branch} must be an allowed branch");
+    }
+    assert!(run.contains("exit 1"), "an unlanded commit must fail");
+    assert!(
+        steps[check]["if"]
+            .as_str()
+            .is_some_and(|c| c.contains("inputs.tag != ''")),
+        "a dispatch dry run has no tag and skips the check"
+    );
+    assert!(workflow()["jobs"]["release"]["environment"].is_null());
+}
+
+/// Security audit 17: `cargo dev` is compiled before the token exists, and only the publish step
+/// (and the detection step that reads the secret) names it.
+// frob:ticket 01M9637FENADCTS15W5A47JRHC
+#[test]
+fn the_registry_token_reaches_only_the_publish_step_after_the_tool_is_built() {
+    let wf = workflow();
+    let steps = wf["jobs"]["crates"]["steps"].as_array().unwrap();
+    let dry = step_at(steps, &|s| {
+        s["run"].as_str() == Some("cargo dev publish --dry-run")
+    });
+    let publish = step_at(steps, &|s| s["run"].as_str() == Some("cargo dev publish"));
+    assert!(dry < publish, "the tool is built by the dry run first");
+    assert!(
+        steps[dry]["env"].is_null(),
+        "the dry run (which compiles cargo dev) carries no token"
+    );
+    for (i, step) in steps.iter().enumerate() {
+        let text = serde_saphyr::to_string(step).unwrap();
+        let allowed = i == publish || step["id"].as_str() == Some("mode");
+        assert!(
+            allowed || !text.contains("CARGO_REGISTRY_TOKEN"),
+            "step {i} must not see the token"
+        );
+    }
+    assert!(
+        wf["jobs"]["crates"]["env"]
+            .as_object()
+            .is_none_or(|e| !e.contains_key("CARGO_REGISTRY_TOKEN")),
+        "the token is never a job-level env"
+    );
+}

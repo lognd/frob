@@ -112,6 +112,7 @@ fn join_lines(s: &str) -> String {
 ///
 /// [`FragmentError::BadName`] for a wrong shape or non-ULID stem,
 /// [`FragmentError::UnknownType`] for a type outside [`Kind::ALL`].
+// frob:ticket 01M9637BCQ9YAV5F0KBHE0BVJK
 pub fn parse_name(file: &str) -> Result<(String, Kind), FragmentError> {
     let bad = |why: &str| FragmentError::BadName {
         file: file.to_owned(),
@@ -124,7 +125,7 @@ pub fn parse_name(file: &str) -> Result<(String, Kind), FragmentError> {
         ));
     }
     let ulid = parts[0].to_ascii_uppercase();
-    if ulid.parse::<ulid::Ulid>().is_err() {
+    if frob_ledger::id::parse_ulid(&ulid).is_none() {
         return Err(bad("the first part is not a ULID"));
     }
     let Some(kind) = Kind::parse(parts[1]) else {

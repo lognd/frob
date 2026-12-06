@@ -175,6 +175,8 @@ jobs:
           channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
           rustup toolchain install "$channel" --profile minimal
           rustup default "$channel"
+      # Compiles `cargo dev` (and every dependency build script) with no registry token in
+      # the environment; the publish step below then only runs the already built tool.
       - name: Dry run (print the publish order)
         shell: bash
         run: cargo dev publish --dry-run
@@ -196,6 +198,9 @@ jobs:
         id: auth
         if: ${{ steps.mode.outputs.token != 'true' }}
         uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+      # The token is in the environment of this one step. `cargo dev publish` hands it to the
+      # unverified (--no-verify) publish subprocess alone (crates-verify already built every crate
+      # from its tarball), so no dependency build script or proc-macro ever runs with it.
       - name: Publish in dependency order (skips versions already on the index)
         shell: bash
         env:
