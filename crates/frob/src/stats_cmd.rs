@@ -231,8 +231,12 @@ mod journal_tests {
             cache_read: 0,
             cache_create: 0,
         };
-        assert_eq!(journal_tokens(&journal, id), None);
+        assert_eq!(journal_tokens(&journal, None, id), None);
         journal.record_usage("TY17MK7", &rec).expect("record");
-        assert_eq!(journal_tokens(&journal, id), Some(15));
+        assert_eq!(journal_tokens(&journal, None, id), Some(15));
+        let keys = journal.usage_keys().expect("keys");
+        assert_eq!(journal_tokens(&journal, Some(&keys), id), Some(15));
+        let none = BTreeSet::new();
+        assert_eq!(journal_tokens(&journal, Some(&none), id), None);
     }
 }

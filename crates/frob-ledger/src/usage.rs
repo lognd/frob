@@ -124,13 +124,13 @@ impl Journal {
         };
         let entries = match fs::read_dir(self.dir()) {
             Ok(e) => e,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Default::default()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(std::collections::BTreeSet::new()),
             Err(e) => return Err(io(e)),
         };
         let mut keys = std::collections::BTreeSet::new();
         for entry in entries {
             let name = entry.map_err(io)?.file_name();
-            if let Some(key) = name.to_str().and_then(|n| n.strip_suffix(".usage.jsonl")) {
+            if let Some(key) = name.to_string_lossy().strip_suffix(".usage.jsonl") {
                 keys.insert(key.to_owned());
             }
         }
