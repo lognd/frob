@@ -1,0 +1,6 @@
+kind = "override"
+version = "0.533.3"
+reason = "Re-release of 0.533.2: the crates.io packaging defect is fixed and guarded; CI green on cb6778b7c2."
+at = "2026-12-06T11:20:50Z"
+actor = "lognd"
+rev = 1
