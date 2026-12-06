@@ -1,0 +1,8 @@
+kind = "create"
+title = "Guard: a publishable crate's non-test include macro must stay inside the crate"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-06T06:58:07Z"
+actor = "lognd"
+rev = 1
