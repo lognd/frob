@@ -6,6 +6,19 @@
 
 This is the one index of every document under docs/. It lists each document with the status in its header.
 
+## Start here
+
+| You want | Read |
+|---|---|
+| to use frob | [guides/quickstart.md](guides/quickstart.md), then [guides/ticket-branch.md](guides/ticket-branch.md), [guides/hooks.md](guides/hooks.md) and [guides/coverage.md](guides/coverage.md) |
+| to use grimble | [guides/grimble.md](guides/grimble.md), then the rule packs [grimble-sysdesign](packs/grimble-sysdesign.md) and [grimble-websec](packs/grimble-websec.md) |
+| to use crunk | [guides/crunk.md](guides/crunk.md); coming from the Python crunk: [migration/crunk-from-python.md](migration/crunk-from-python.md) |
+| every verb, flag, config key, rule and directive | `reference/` ([cli](reference/cli/frob.md), [config](reference/config/frob.md), [rules](reference/rules/), [directives](reference/directives.md)) |
+| the words frob uses | [glossary.md](glossary.md) |
+| to upgrade from frob v1 | [migration/upgrade-from-v1.md](migration/upgrade-from-v1.md) |
+| to know why it is built this way | [design/README.md](design/README.md) and the [decision log](decisions/README.md) |
+| to contribute, release or work as an agent | [contributing/agents.md](contributing/agents.md), [contributing/changelog-fragments.md](contributing/changelog-fragments.md), [contributing/release.md](contributing/release.md), [contributing/moving-docs.md](contributing/moving-docs.md) |
+
 Each hand-written document starts with a header block (Status, Owner, Decisions) in this vocabulary, and the DOC003 rule checks it:
 
 - `current`: decided and, where it names code, built.
@@ -13,6 +26,21 @@ Each hand-written document starts with a header block (Status, Owner, Decisions)
 - `superseded-by X`: replaced by the document X, which must exist.
 - `historical`: kept as a record; nothing new is built from it.
 - `generated`: written by a generator named on its first line and checked by `cargo dev gen --check`; it carries the generator marker instead of a header block and is never edited by hand.
+
+## top level
+
+| Document | Title | Status | Owner |
+|---|---|---|---|
+| [glossary.md](glossary.md) | Glossary | current | frob |
+
+## contributing
+
+| Document | Title | Status | Owner |
+|---|---|---|---|
+| [contributing/agents.md](contributing/agents.md) | Agent ground rules | current | frob |
+| [contributing/changelog-fragments.md](contributing/changelog-fragments.md) | Changelog fragments | current | frob |
+| [contributing/moving-docs.md](contributing/moving-docs.md) | Moving docs without breaking references | current | frob |
+| [contributing/release.md](contributing/release.md) | Cut a release | current | frob |
 
 ## decisions
 
@@ -25,7 +53,7 @@ Each hand-written document starts with a header block (Status, Owner, Decisions)
 
 | Document | Title | Status | Owner |
 |---|---|---|---|
-| [design/README.md](design/README.md) | frob v2 design | current | frob |
+| [design/README.md](design/README.md) | Design map | current | frob |
 | [design/crunk/crunk.md](design/crunk/crunk.md) | crunk: an agent-first design tool where every interface is batch-checkable (D108-D117) | draft | crunk |
 | [design/crunk/stylesheet-solve.md](design/crunk/stylesheet-solve.md) | Crunk solver and scene stylesheets | current | crunk |
 | [design/dup.md](design/dup.md) | Dup: duplicate-code tiers and their cost | draft | grimble |
@@ -58,52 +86,24 @@ Each hand-written document starts with a header block (Status, Owner, Decisions)
 | [design/shared/sibling-contract.md](design/shared/sibling-contract.md) | The sibling JSON contract (G03) | current | gob |
 | [design/shared/universal-model.md](design/shared/universal-model.md) | The universal structural model (gob-ir) | current | gob |
 
-## glossary
-
-| Document | Title | Status | Owner |
-|---|---|---|---|
-| [glossary/ack.md](glossary/ack.md) | Ack | current | frob |
-| [glossary/cycle.md](glossary/cycle.md) | Cycle | current | frob |
-| [glossary/obligation.md](glossary/obligation.md) | Obligation | current | frob |
-| [glossary/ticket-lease.md](glossary/ticket-lease.md) | Ticket lease | current | frob |
-
-## grimble
-
-| Document | Title | Status | Owner |
-|---|---|---|---|
-| [grimble/README.md](grimble/README.md) | Grimble docs | current | grimble |
-
 ## guides
 
 | Document | Title | Status | Owner |
 |---|---|---|---|
-| [guides/agents.md](guides/agents.md) | Agent ground rules | current | frob |
-| [guides/changelog-fragments.md](guides/changelog-fragments.md) | Changelog fragments | current | frob |
 | [guides/coverage.md](guides/coverage.md) | Measure coverage across languages | current | frob |
-| [guides/crunk-from-python.md](guides/crunk-from-python.md) | Migrating from the Python crunk | current | crunk |
-| [guides/crunk-hullbreach.md](guides/crunk-hullbreach.md) | Switching hullbreach CI from the Python crunk to the Rust crunk | current | crunk |
 | [guides/crunk.md](guides/crunk.md) | crunk user guide | current | crunk |
-| [guides/good-first.md](guides/good-first.md) | The --good-first flag | current | frob |
-| [guides/grimble-manual-tests.md](guides/grimble-manual-tests.md) | grimble manual tests: what `grimble status` lists and how to run each | current | grimble |
 | [guides/grimble.md](guides/grimble.md) | grimble user guide: model files, check, fmt and the first rules | current | grimble |
 | [guides/hooks.md](guides/hooks.md) | Hooks | current | frob |
-| [guides/moving-docs.md](guides/moving-docs.md) | Moving docs without breaking references | current | frob |
 | [guides/quickstart.md](guides/quickstart.md) | Quickstart: from `frob init` to a landed ticket | current | frob |
-| [guides/release.md](guides/release.md) | Cut a release | current | frob |
 | [guides/ticket-branch.md](guides/ticket-branch.md) | Keep the ledger on its own branch | current | frob |
-
-## history
-
-| Document | Title | Status | Owner |
-|---|---|---|---|
-| [history/migration-v1.md](history/migration-v1.md) | v1 migration history | historical | frob |
-| [history/milestones.md](history/milestones.md) | Milestone history | historical | frob |
 
 ## migration
 
 | Document | Title | Status | Owner |
 |---|---|---|---|
+| [migration/crunk-from-python.md](migration/crunk-from-python.md) | Migrating from the Python crunk | current | crunk |
 | [migration/crunk-import.md](migration/crunk-import.md) | crunk ticket import | historical | frob |
+| [migration/crunk-python-divergences.md](migration/crunk-python-divergences.md) | Python crunk divergences and the CI step | current | crunk |
 | [migration/selection.md](migration/selection.md) | Ticket import selection files | current | frob |
 | [migration/upgrade-from-v1.md](migration/upgrade-from-v1.md) | Upgrade from frob v1 to v2 | current | frob |
 | [migration/v1-import.md](migration/v1-import.md) | v1 ticket import | historical | frob |
@@ -135,7 +135,7 @@ Each hand-written document starts with a header block (Status, Owner, Decisions)
 
 ## Supporting files
 
-- [/](/): 1 files that are not documents.
+- [docs/](./): 1 files that are not documents.
 - [assets/](assets/): 1 files that are not documents.
 - [decisions/](decisions/): 1 files that are not documents.
 - [design/mirror/](design/mirror/): 31 files that are not documents.

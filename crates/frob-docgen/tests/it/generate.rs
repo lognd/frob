@@ -535,10 +535,10 @@ fn committed_crunk_cli_page_is_fresh_and_has_its_verbs() {
 fn crunk_migration_guide_links_the_generated_cli_page() {
     let root = workspace_root().expect("workspace root");
     let guide =
-        std::fs::read_to_string(root.join("docs/guides/crunk-from-python.md")).expect("guide");
+        std::fs::read_to_string(root.join("docs/migration/crunk-from-python.md")).expect("guide");
     let link = "../reference/cli/crunk.md";
     assert!(guide.contains(&format!("]({link})")), "guide links {link}");
-    assert!(root.join("docs/guides").join(link).is_file());
+    assert!(root.join("docs/migration").join(link).is_file());
 }
 
 /// The text of the file at `path`.

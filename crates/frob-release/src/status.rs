@@ -253,7 +253,7 @@ pub struct Report {
 const CATEGORY_ORDER: [&str; 3] = ["triage", "todo", "in-progress"];
 
 /// Repository-relative path and anchor of the guide's one-time setup section (the registry setup runbook).
-const REGISTRY_SETUP_GUIDE: &str = "docs/guides/release.md#one-time-setup";
+const REGISTRY_SETUP_GUIDE: &str = "docs/contributing/release.md#one-time-setup";
 
 /// The fixed items the design lists as owner actions or later checks (`pm-and-releases.md` 18), with reasons; CI is added per report.
 ///

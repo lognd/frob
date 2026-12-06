@@ -13,8 +13,8 @@ fn docs_dir() -> PathBuf {
 /// The crunk pages: the user guide and the two migration pages.
 const PAGES: [&str; 3] = [
     "guides/crunk.md",
-    "guides/crunk-from-python.md",
-    "guides/crunk-hullbreach.md",
+    "migration/crunk-from-python.md",
+    "migration/crunk-python-divergences.md",
 ];
 
 fn page(name: &str) -> String {
@@ -52,7 +52,7 @@ fn every_crunk_verb_is_in_the_readme_verb_table() {
 // frob:tests crates/crunk/src/lib.rs::cli
 #[test]
 fn the_migration_guide_states_a_rust_verb_or_removal_for_every_python_verb() {
-    let guide = page("guides/crunk-from-python.md");
+    let guide = page("migration/crunk-from-python.md");
     // The Python verbs recorded in tests/crunk-parity (PROVENANCE).
     for python in [
         "crunk check --report",

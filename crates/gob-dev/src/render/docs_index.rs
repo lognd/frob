@@ -48,6 +48,21 @@ struct Doc {
     owner: String,
 }
 
+/// The hand-written map at the top of the index: one entry point per product and per audience.
+const START: &str = "## Start here
+
+| You want | Read |
+|---|---|
+| to use frob | [guides/quickstart.md](guides/quickstart.md), then [guides/ticket-branch.md](guides/ticket-branch.md), [guides/hooks.md](guides/hooks.md) and [guides/coverage.md](guides/coverage.md) |
+| to use grimble | [guides/grimble.md](guides/grimble.md), then the rule packs [grimble-sysdesign](packs/grimble-sysdesign.md) and [grimble-websec](packs/grimble-websec.md) |
+| to use crunk | [guides/crunk.md](guides/crunk.md); coming from the Python crunk: [migration/crunk-from-python.md](migration/crunk-from-python.md) |
+| every verb, flag, config key, rule and directive | `reference/` ([cli](reference/cli/frob.md), [config](reference/config/frob.md), [rules](reference/rules/), [directives](reference/directives.md)) |
+| the words frob uses | [glossary.md](glossary.md) |
+| to upgrade from frob v1 | [migration/upgrade-from-v1.md](migration/upgrade-from-v1.md) |
+| to know why it is built this way | [design/README.md](design/README.md) and the [decision log](decisions/README.md) |
+| to contribute, release or work as an agent | [contributing/agents.md](contributing/agents.md), [contributing/changelog-fragments.md](contributing/changelog-fragments.md), [contributing/release.md](contributing/release.md), [contributing/moving-docs.md](contributing/moving-docs.md) |
+
+";
 /// The vocabulary section of the index, in the words the DOC003 rule enforces.
 const VOCABULARY: &str = "Each hand-written document starts with a header block (Status, Owner, Decisions) in this vocabulary, and the DOC003 rule checks it:
 
@@ -161,12 +176,14 @@ fn collapse(docs: Vec<Doc>) -> Vec<Doc> {
 }
 
 /// The index page text for `docs` and the non-markdown directories `others`.
+// frob:ticket 01M9631Z2F4DWH10Q0FMETMKB4
 fn render(docs: Vec<Doc>, others: &BTreeMap<String, usize>) -> String {
     let mut out = md_header("docs-index");
     out.push_str("\n# Documentation index\n\n");
     out.push_str(
         "This is the one index of every document under docs/. It lists each document with the status in its header.\n\n",
     );
+    out.push_str(START);
     out.push_str(VOCABULARY);
     let mut sections: BTreeMap<String, Vec<Doc>> = BTreeMap::new();
     for d in collapse(docs) {
@@ -201,8 +218,12 @@ fn render(docs: Vec<Doc>, others: &BTreeMap<String, usize>) -> String {
     if !others.is_empty() {
         out.push_str("\n## Supporting files\n\n");
         for (dir, n) in others {
-            let dir = format!("{dir}/");
-            writeln!(out, "- [{dir}]({dir}): {n} files that are not documents.").ok();
+            let (label, link) = if dir.is_empty() {
+                ("docs/".to_owned(), "./".to_owned())
+            } else {
+                (format!("{dir}/"), format!("{dir}/"))
+            };
+            writeln!(out, "- [{label}]({link}): {n} files that are not documents.").ok();
         }
     }
     out
@@ -240,6 +261,7 @@ mod tests {
         let text = &files[0].content;
         assert!(text.contains("| Alpha | draft | frob |"), "{text}");
         assert!(text.contains("| Beta | invalid | - |"), "{text}");
+        assert!(text.contains("## Start here"), "{text}");
         assert_eq!(crate::files::marker_problem(text), None);
     }
 
