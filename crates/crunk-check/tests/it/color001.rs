@@ -102,7 +102,7 @@ fn a_crlf_sheet_locates_findings_exactly_like_its_lf_twin() {
         .collect::<Vec<_>>();
     assert_eq!(starts.len(), 2, "{starts:?}");
     for s in starts {
-        assert_eq!(&crlf[s..s + 1], "#", "span starts on the literal at {s}");
+        assert_eq!(&crlf[s..=s], "#", "span starts on the literal at {s}");
     }
     assert_eq!(findings_of(spec(), "styles/a.css", lf).len(), 2);
 }
