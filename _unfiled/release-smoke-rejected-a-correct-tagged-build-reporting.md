@@ -4,7 +4,8 @@ title = "release smoke rejected a correct tagged build reporting <version>+<buil
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-06T01:17:47Z"
-updated = "2026-12-06T01:17:47Z"
+updated = "2026-12-06T01:17:49Z"
 +++
