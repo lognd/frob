@@ -22,9 +22,12 @@ fn root() -> PathBuf {
 /// `fuzz` jobs, which run in parallel with it but hold the tail of the list.
 const STEP_JOBS: [&str; 3] = ["rust", "frob-self", "fuzz"];
 
+/// One workflow step: (job, name, run, if, `has_env`).
+type WorkflowStep = (String, String, Option<String>, Option<String>, bool);
+
 // frob:ticket 01M96BBG77AZMJ111HV5GY03MJ
 /// The steps of [`STEP_JOBS`], as (job, name, run, if, `has_env`) in file order.
-fn workflow_steps(text: &str) -> Vec<(String, String, Option<String>, Option<String>, bool)> {
+fn workflow_steps(text: &str) -> Vec<WorkflowStep> {
     let doc: Value = serde_saphyr::from_str(text).unwrap();
     STEP_JOBS
         .iter()
