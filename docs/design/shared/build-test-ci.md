@@ -9,7 +9,7 @@ Provenance: written under T-0001 (a v1-format id that migrates with an alias). I
 5, notes/v1/ops-and-integrations.md section 8 (v1 CI: 7 green of the
 last 100 runs, green median 123 minutes).
 
-The milestone 1 and milestone 2 plans are historical and live in [milestones.md](../../history/milestones.md).
+The milestone 1 and milestone 2 plans are historical; they live in git history.
 
 ## 1. Build locality
 
@@ -874,7 +874,7 @@ The decisions homed here, moved from the old design/README.md log. The index is 
 
 Milestone 1 (audit M34, L22): frob checks and lands in this repository with Rust, markdown and TOML adapters only; no grimble, crunk, GUI, daemon, jobs, salsa, IR, PM forecasting or Jira-parity features; the crate cut is the table at the end of notes/review/audit-design.md
 
-Also logged against: guides/agents.md.
+Also logged against: contributing/agents.md.
 
 ### D51
 

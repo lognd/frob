@@ -72,7 +72,7 @@ v1 spelled capability atoms with hyphens. v2 identifiers are snake_case and atom
 
 ## 2. Rollout
 
-The original rollout plan (side-by-side `frob2`, then the rename) is kept in [v1 migration history](../../history/migration-v1.md); v1 consumers now follow the [upgrade guide](../../migration/upgrade-from-v1.md).
+The side-by-side `frob2` rollout is done; v1 consumers follow the [upgrade guide](../../migration/upgrade-from-v1.md).
 
 ## 3. Compatibility promises
 

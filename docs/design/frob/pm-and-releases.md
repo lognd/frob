@@ -18,7 +18,7 @@ functional goals, velocity-aware cycle commitments, and real estimates of time t
 story fields of section 2. Releases: ACCEPTED (D83, ticket ~5MAFAAY; version scheme decided by the owner
 2026-10-03). Builds on shared/documentation.md 6 (changelog fragments), shared/charter.md 4 (lockstep crate versions,
 per-binary tags), shared/build-test-ci.md (the release job), and v1's release experience (v1
-docs/guides/release.md, tickets T-5133, T-5149, T-5718). Owner request (2026-10-03): set up milestones for a
+docs/contributing/release.md, tickets T-5133, T-5149, T-5718). Owner request (2026-10-03): set up milestones for a
 release track, keep to scrumban principles, and wire the sprint-planning practices already designed into an
 incremental build and release system.
 
@@ -642,7 +642,7 @@ how to pin 0.531.0.
 
 ## 17. The release job (lessons carried from v1)
 
-v1 docs/guides/release.md records what went wrong; each lesson becomes
+v1 docs/contributing/release.md records what went wrong; each lesson becomes
 part of the job's design:
 
 - **Wheels:** manylinux `2_28`, not `auto`. Vendored tree-sitter C

@@ -230,7 +230,7 @@ uses. `release status` reports readiness of a milestone: create one with
 `frob milestone new <VERSION> --goal <text> --criterion <text>`, add an epic
 with `frob milestone add <EPIC> <VERSION>` and cut with `frob release cut`.
 `release cut` bumps Cargo versions only, so it fits Rust workspaces; for
-frob's own release see [release.md](release.md).
+frob's own release see [release.md](../contributing/release.md).
 
 ## When something is refused
 

@@ -174,8 +174,8 @@ waiver applies, the severity at the release gate) are `crunk_rules::family::FAMI
 ## CI
 
 <!-- frob:ticket 01M43ARWT173GKANZ322H41VF1 -->
-Path-filtered jobs and the optional node job: [crunk in CI](#crunk-in-ci). Moving from the Python crunk, verb by verb: [from the Python crunk](crunk-from-python.md). Switching a consumer from the Python
-crunk (CI step), with the reasoned divergence list: [the hullbreach exit page](crunk-hullbreach.md).
+Path-filtered jobs and the optional node job: [crunk in CI](#crunk-in-ci). Moving from the Python crunk, verb by verb: [from the Python crunk](../migration/crunk-from-python.md). Switching a consumer from the Python
+crunk (CI step), with the reasoned divergence list: [the divergence list](../migration/crunk-python-divergences.md).
 
 ## Boundary
 

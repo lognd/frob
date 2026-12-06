@@ -1,4 +1,4 @@
-# Switching hullbreach CI from the Python crunk to the Rust crunk
+# Python crunk divergences and the CI step
 
 Status: current
 Owner: crunk
@@ -83,6 +83,6 @@ list lives next to the code.
 - Playwright-backed gallery and web-page scenarios were never captured from the Python tool (no
   browser in the capture environment, `PROVENANCE`), so there is no recorded parity baseline.
   The Rust side now has `crunk render --engine browser` (opt-in, `--features gallery`; see
-  [Browser rendering](crunk.md#browser-rendering-opt-in)) and `crunk gallery check`. Keep the
+  [Browser rendering](../guides/crunk.md#browser-rendering-opt-in)) and `crunk gallery check`. Keep the
   Python gallery step until hullbreach adopts the Rust gallery.
 - The gallery manifest shapes were rebuilt from the design notes (README, "Gallery (opt-in)").

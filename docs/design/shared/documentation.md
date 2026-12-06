@@ -60,7 +60,7 @@ This table is the one path table; every other file links here.
 | directives (shared by all products) | `docs/reference/directives.md`, `docs/schemas/directives.json` | the `Directive` derive | `cargo dev gen directives` |
 | crunk.toml reference and schema | `docs/reference/config/crunk.md`, `docs/schemas/crunk.json` | the `crunk-spec` table types (serde and schemars; not registered in the frob config inventory) | `cargo dev gen config` and `cargo dev gen schemas` |
 | envelope schema | `docs/schemas/envelope.json` | `gob-diagnostics` types | `cargo dev gen schemas` |
-| errors, languages and fidelity (Milestone 2 or later (D36)) | `docs/reference/errors.md`, `docs/reference/languages.md` | the error codes, the adapter matrix and the `frob doctor --languages` fidelity report (level, capability precision, NotApplicable rules per language) | `cargo dev gen` |
+| languages | `docs/reference/languages.md` | the adapter matrix (level, capability precision, NotApplicable rules per language); `docs/reference/fidelity.md` is hand-written | `cargo dev gen` |
 | capabilities | `docs/grimble/reference/capabilities.md` | `Capability` derive | `cargo dev gen` |
 | ticket and per-verb response schemas (the `TicketSchema` derive is landed; the generated pages are Milestone 2 or later (D36)) | `docs/schemas/ticket.json`, `docs/schemas/*-response.json` | ticket model and `--json` response types | `cargo dev gen schemas` |
 | sibling contract schema (Milestone 2 or later (D36)) | `docs/schemas/sibling.json`, `docs/schemas/grimble-graph.json` | the sibling `--json` types (grimble/grmb-spec.md 20.2, 9.3) | `cargo dev gen schemas` |

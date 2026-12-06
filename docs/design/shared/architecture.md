@@ -20,8 +20,7 @@ Inputs: notes/research/rust-ecosystem.md, notes/v1/ops-and-integrations.md
 The workspace has three binaries (`frob`, `grimble`, `crunk`) built from one Cargo
 workspace with strict downward dependencies. The crate list is the capability map in
 [charter.md](charter.md) section 4.2 (crates under `crates/` are the
-source of truth); the early tree sketch is kept in
-[milestones.md](../../history/milestones.md). `gob-db` and the
+source of truth); the early tree sketch is in git history. `gob-db` and the
 `frob-hook`, `frob-explore`, `frob-fleet`, `frob-gh` and
 `frob-serve` crates named below are planned and do not exist yet; the
 `frob` binary crate holds the CLI today (`frob-cli` is its crates.io publish name).

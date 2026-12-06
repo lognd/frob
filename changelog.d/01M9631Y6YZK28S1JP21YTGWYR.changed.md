@@ -1,0 +1,1 @@
+docs: the contributor pages (agents, changelog fragments, moving docs, release) now live in docs/contributing/, the two Python-crunk migration pages in docs/migration/, the four glossary pages are one docs/glossary.md, and the history stubs are gone.

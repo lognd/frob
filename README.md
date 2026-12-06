@@ -28,7 +28,7 @@ and the archived [CHANGELOG-v1.md](CHANGELOG-v1.md).
 crunk is developed in this repository, in the `crunk-*` crates. The separate
 `lognd/crunk` repository is archived. The PyPI project `crunk` (0.1.x) was the
 old Python package from that repository; the Rust crunk replaces it there from 0.533.0
-([migration guide](docs/guides/crunk-from-python.md)).
+([migration guide](docs/migration/crunk-from-python.md)).
 
 Self-hosting: this repository's tickets and gates are run by frob v2 built
 from this tree (see [CONTRIBUTING.md](CONTRIBUTING.md)).
@@ -120,13 +120,15 @@ still growing. See [docs/guides/grimble.md](docs/guides/grimble.md) and
 
 ## Reference
 
-- [docs/README.md](docs/README.md): the index of every document, with its status.
-- [docs/guides/quickstart.md](docs/guides/quickstart.md): init to land.
+- [docs/README.md](docs/README.md): the map and index of every document, with its status.
+- [docs/guides/quickstart.md](docs/guides/quickstart.md): frob, init to land.
+- [docs/guides/grimble.md](docs/guides/grimble.md) and [docs/guides/crunk.md](docs/guides/crunk.md): the grimble and crunk guides.
+- [docs/glossary.md](docs/glossary.md): ack, cycle, obligation and ticket lease.
 - [docs/reference/cli/frob.md](docs/reference/cli/frob.md): every `frob` verb and flag (generated).
 - [docs/reference/config/frob.md](docs/reference/config/frob.md): every `frob.toml` key (generated).
 - [docs/reference/rules/](docs/reference/rules/): one page per check rule (generated).
-- [docs/guides/release.md](docs/guides/release.md): cutting a frob release.
-- [docs/design/README.md](docs/design/README.md): the design set.
+- [docs/contributing/release.md](docs/contributing/release.md): cutting a frob release.
+- [docs/design/README.md](docs/design/README.md): the design set; [docs/decisions/README.md](docs/decisions/README.md): the decision log.
 - [CHANGELOG.md](CHANGELOG.md): what shipped in v2. [CHANGELOG-v1.md](CHANGELOG-v1.md) is the archived v1 history.
 
 ## Contributing
