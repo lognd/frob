@@ -1,13 +1,13 @@
 +++
 id = "01M96J7ETJBNZENGC75W704TAX"
 title = "crunk: write SARIF output for CI code-scanning (no product emits SARIF; only gob-check reads it)"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-06T20:55:16Z"
-updated = "2026-12-06T20:55:26Z"
+updated = "2026-12-06T21:44:04Z"
 +++
 
 From audit-18 crunk-pilot. Add a sarif view to the crunk check envelope (and ideally to gob-cli so frob/grimble share it). Today gob-check/sarif.rs only reads SARIF.
