@@ -1,0 +1,8 @@
+kind = "create"
+title = "Audit-18 hardening: scrub frob-land cargo env, push before-sha must be an ancestor, grimble CAP006 doc drift"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-06T18:53:55Z"
+actor = "lognd"
+rev = 1
