@@ -221,10 +221,19 @@ mod fail_on_tests {
     #[test]
     fn unknown_spellings_are_usage_errors() {
         assert_eq!(parse_fail_on(None).expect("absent"), None);
-        assert_eq!(parse_fail_on(Some("none")).expect("none"), Some(FailOn::None));
-        assert_eq!(parse_fail_on(Some("error")).expect("error"), Some(FailOn::Error));
+        assert_eq!(
+            parse_fail_on(Some("none")).expect("none"),
+            Some(FailOn::None)
+        );
+        assert_eq!(
+            parse_fail_on(Some("error")).expect("error"),
+            Some(FailOn::Error)
+        );
         for bad in ["warn", "advisory", "bogus"] {
-            assert!(matches!(parse_fail_on(Some(bad)), Err(CliError::Usage(_))), "{bad}");
+            assert!(
+                matches!(parse_fail_on(Some(bad)), Err(CliError::Usage(_))),
+                "{bad}"
+            );
         }
     }
 }

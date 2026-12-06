@@ -112,9 +112,21 @@ identical in PowerShell; only the setup lines differ:
 mkdir demo; cd demo
 git init -b main
 mkdir src
-Set-Content Cargo.toml -Encoding ascii "[package]`nname = `"calc`"`nversion = `"0.1.0`"`nedition = `"2021`""
-Set-Content src/lib.rs -Encoding ascii "pub fn add(a: i32, b: i32) -> i32 {`n    a + b`n}"
-Set-Content .gitignore -Encoding ascii "target/`n.frob/"
+@'
+[package]
+name = "calc"
+version = "0.1.0"
+edition = "2021"
+'@ | Set-Content Cargo.toml -Encoding ascii
+@'
+pub fn add(a: i32, b: i32) -> i32 {
+    a + b
+}
+'@ | Set-Content src/lib.rs -Encoding ascii
+@'
+target/
+.frob/
+'@ | Set-Content .gitignore -Encoding ascii
 git add -A; git commit -m "init"
 frob init
 git add -A; git commit -m "chore: frob init"
