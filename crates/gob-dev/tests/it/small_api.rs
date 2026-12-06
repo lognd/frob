@@ -13,7 +13,7 @@ use gob_dev::genrun::delegate_to_docgen;
 use gob_dev::genrun::generate_files;
 use gob_dev::render::inline::Outcome;
 use gob_dev::wheel::{HostOs, WheelError, build_from_env};
-use gob_dev::wheel_smoke::{grimble_sibling_row, smoke_from_env};
+use gob_dev::wheel_smoke::{grimble_sibling_row, smoke_from_env, version_matches};
 
 fn git(dir: &Path, args: &[&str]) {
     let status = Command::new("git")
@@ -75,6 +75,24 @@ fn smoke_from_env_fails_on_a_root_without_products() {
     let root = tempfile::tempdir().unwrap();
     let err = smoke_from_env(root.path(), Path::new("wheels"), None).unwrap_err();
     assert!(matches!(err, WheelError::Products { .. }), "{err}");
+}
+
+// frob:ticket 01M94EVDQM9HW5SCKNB47VPZDB
+// frob:tests crates/gob-dev/src/wheel_smoke.rs::version_matches
+#[test]
+fn version_matches_accepts_bare_build_id_and_dev_forms() {
+    assert!(version_matches("frob 1.2.3", "frob", "1.2.3"));
+    assert!(version_matches("frob 1.2.3+abc123def", "frob", "1.2.3"));
+    assert!(version_matches("frob 1.2.3-dev+abc123def", "frob", "1.2.3"));
+}
+
+// frob:ticket 01M94EVDQM9HW5SCKNB47VPZDB
+// frob:tests crates/gob-dev/src/wheel_smoke.rs::version_matches
+#[test]
+fn version_matches_rejects_another_version_or_product() {
+    assert!(!version_matches("frob 1.2.30", "frob", "1.2.3"));
+    assert!(!version_matches("frob 1.2.4+abc", "frob", "1.2.3"));
+    assert!(!version_matches("grimble 1.2.3", "frob", "1.2.3"));
 }
 
 // frob:ticket 01M93X26HQ4AA3BC5408T0X44C

@@ -186,6 +186,19 @@ fn installed(opts: &SmokeOptions, venv: &Path) -> Result<Vec<String>, WheelError
     Ok(names)
 }
 
+/// Whether `got` is `<name> <want>` as a build reports it: the bare version, the version with
+/// the `+<build id>` metadata every product appends, or a dev build's `-dev+<sha>`.
+// frob:ticket 01M94EVDQM9HW5SCKNB47VPZDB
+pub fn version_matches(got: &str, name: &str, want: &str) -> bool {
+    let Some(rest) = got.strip_prefix(name).and_then(|r| r.strip_prefix(' ')) else {
+        return false;
+    };
+    let Some(suffix) = rest.strip_prefix(want) else {
+        return false;
+    };
+    suffix.is_empty() || suffix.starts_with('+') || suffix.starts_with("-dev+")
+}
+
 /// Run `<venv>/<bin>/<name> --version` and compare it with `<name> <want>` when `want` is set.
 fn version_of(opts: &SmokeOptions, bin: &Path, name: &str) -> Result<String, WheelError> {
     let spec = captured(exe(bin, vec!["--version".into()], &opts.root, STEP_TIMEOUT));
@@ -194,7 +207,7 @@ fn version_of(opts: &SmokeOptions, bin: &Path, name: &str) -> Result<String, Whe
         .to_owned();
     emit(&got);
     if let Some(want) = &opts.want
-        && got != format!("{name} {want}")
+        && !version_matches(&got, name, want)
     {
         return fail(format!("expected '{name} {want}', got '{got}'"));
     }
