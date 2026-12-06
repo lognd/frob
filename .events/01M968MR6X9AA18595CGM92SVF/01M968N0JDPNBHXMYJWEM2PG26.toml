@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Today grimble check never loads rules/*.grl, and packs/<name>/ with a pack.toml gives PACK006 (namespace not loadable). Only local/ atom packs load. Options: (A) document it as a limitation: user rules are compile/test-only (docs/reference/config/frob.md already says only local/ packs load; the GRL spec step 5 must say so). (B) Load project rules/*.grl into check as a project-scoped family, evaluated by the GRL engine per file, with ids validated by --only; cost: per-file rule evaluation in the check pipeline, a cache key for rule text, and a trust decision (rules run on every check). (C) Load packs/<name>/ GRL packs via enabled=[name]; same engine work as B plus pack pinning and digest. Recommendation: B then C, B first because rule new already advertises it. Until decided, the code only makes the --only message and PACK006 reason precise."
+at = "2026-12-06T18:07:55Z"
+actor = "lognd"
+rev = 1
