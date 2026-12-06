@@ -6,6 +6,7 @@
 //! ticket documents. The database is a pure cache: deleting it is always safe.
 
 use gob_path::Shown;
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::str::FromStr;
 
@@ -17,6 +18,9 @@ use crate::error::{Candidate, LedgerError, Result};
 use crate::id::{TicketId, compute_handles, display_handle};
 use crate::links::{Edge, edges_of};
 use crate::model::{Category, Class, LinkKind, Outcome, Priority, Stamp, Ticket, TicketType};
+
+/// Ids bound per `IN (...)` query by [`Index::scopes`] (well under SQLite's variable limit).
+const SCOPE_BATCH: usize = 400;
 
 /// Schema version; a mismatch drops and recreates every table.
 pub const INDEX_FORMAT: i64 = 3;
@@ -381,6 +385,43 @@ impl Index {
             serde_json::from_str(&d).map_err(|e| LedgerError::malformed("index.doc", e.to_string()))
         })
         .transpose()
+    }
+
+    /// The write-scope globs of every ticket in `ids`, read in batches without loading whole documents.
+    ///
+    /// A ticket without scope globs maps to an empty list; an id the index does not hold is
+    /// absent from the result. Equal to `get(id).front.scope` per id.
+    ///
+    /// # Errors
+    ///
+    /// A SQLite error or a corrupt stored scope.
+    // frob:ticket 01M96DJK1MV847FY362DVNNMMG
+    pub fn scopes(&self, ids: &[TicketId]) -> Result<BTreeMap<TicketId, Vec<String>>> {
+        let mut out = BTreeMap::new();
+        for chunk in ids.chunks(SCOPE_BATCH) {
+            let marks = vec!["?"; chunk.len()].join(",");
+            let sql = format!(
+                "SELECT id, json_extract(doc, '$.front.scope') FROM tickets WHERE id IN ({marks})"
+            );
+            let mut stmt = self.conn.prepare_cached(&sql)?;
+            let args = chunk.iter().map(ToString::to_string);
+            let rows = stmt.query_map(params_from_iter(args), |r| {
+                Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?))
+            })?;
+            for row in rows {
+                let (id, raw) = row?;
+                let id: TicketId = id
+                    .parse()
+                    .map_err(|_| LedgerError::malformed("index.id", id))?;
+                let scope = match raw {
+                    None => Vec::new(),
+                    Some(text) => serde_json::from_str(&text)
+                        .map_err(|e| LedgerError::malformed("index.scope", e.to_string()))?,
+                };
+                out.insert(id, scope);
+            }
+        }
+        Ok(out)
     }
 
     /// The one-line summary of `id`.

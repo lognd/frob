@@ -1925,6 +1925,66 @@ fn doable_filters_by_derived_crate_and_product() {
     assert_eq!(sa.products, vec!["frob"]);
 }
 
+/// A lease check that records the scope each candidate was offered, and frees every ticket.
+struct Recorder(std::cell::RefCell<Vec<(TicketId, Vec<String>)>>);
+
+impl frob_ledger::guards::LeaseCheck for Recorder {
+    fn is_free(&self, ticket: &frob_ledger::index::Summary, scope: &[String]) -> bool {
+        self.0.borrow_mut().push((ticket.id, scope.to_vec()));
+        true
+    }
+}
+
+#[test]
+// frob:ticket 01M96DJK1MV847FY362DVNNMMG
+// frob:tests crates/frob-ledger/src/ops.rs::Ledger.doable_in
+fn doable_offers_each_candidate_its_own_scope_and_is_empty_on_an_empty_ledger() {
+    let (_dir, ledger) = fixture(Layout::Dir, RefMode::Trunk);
+    let empty = Recorder(Default::default());
+    assert!(ledger.doable_in(&empty, None, None).expect("empty").is_empty());
+    assert!(empty.0.borrow().is_empty(), "no candidate, no lease query");
+    let mut a = NewTicket::new("scoped", TicketType::Task);
+    a.scope = vec!["crates/a/**".into(), "docs/x.md".into()];
+    let a = ledger.new_ticket(a).expect("a").ticket.front.id;
+    let b = ledger
+        .new_ticket(NewTicket::new("unscoped", TicketType::Task))
+        .expect("b")
+        .ticket
+        .front
+        .id;
+    let rec = Recorder(Default::default());
+    assert_eq!(ledger.doable_in(&rec, None, None).expect("doable").len(), 2);
+    let seen = rec.0.borrow();
+    let scope_of = |id| seen.iter().find(|(i, _)| *i == id).map(|(_, s)| s.clone());
+    assert_eq!(scope_of(a), Some(vec!["crates/a/**".to_owned(), "docs/x.md".to_owned()]));
+    assert_eq!(scope_of(b), Some(Vec::new()));
+}
+
+#[test]
+// frob:ticket 01M96DJK1MV847FY362DVNNMMG
+// frob:tests crates/frob-ledger/src/index.rs::Index.scopes
+fn index_scopes_batches_past_the_chunk_size_and_skips_unknown_ids() {
+    let (dir, ledger) = fixture(Layout::Dir, RefMode::Trunk);
+    let mut req = NewTicket::new("scoped", TicketType::Task);
+    req.scope = vec!["a/**".into()];
+    let a = ledger.new_ticket(req).expect("a").ticket;
+    let b = ledger
+        .new_ticket(NewTicket::new("plain", TicketType::Task))
+        .expect("b")
+        .ticket;
+    let (ia, ib) = (a.front.id, b.front.id);
+    let mut index = Index::open(&dir.path().join("index.sqlite")).expect("open");
+    index.rebuild("k", &[a, b], 7).expect("rebuild");
+    assert!(index.scopes(&[]).expect("empty").is_empty());
+    let unknown: TicketId = "01ARZ3NDEKTSV4RRFFQ69G5FAV".parse().expect("id");
+    let mut ids = vec![ia, ib, unknown];
+    ids.extend(std::iter::repeat_n(ia, 1000));
+    let got = index.scopes(&ids).expect("scopes");
+    assert_eq!(got.len(), 2, "an unknown id is absent");
+    assert_eq!(got[&ia], vec!["a/**".to_owned()]);
+    assert!(got[&ib].is_empty());
+}
+
 // frob:tests crates/frob-ledger/src/ops.rs::Ledger.design_links
 fn design_links_lists_only_tickets_that_implement(layout: Layout) {
     let (_dir, ledger) = fixture(layout, RefMode::Trunk);

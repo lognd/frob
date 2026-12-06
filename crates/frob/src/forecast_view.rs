@@ -47,32 +47,35 @@ pub(crate) fn forecast_line_for(
 type Closure = (Vec<String>, Vec<(String, String)>);
 
 /// The open handles reachable from `ids` through blocked-by links, and those links as `(ticket, blocker)` handle pairs.
+// frob:ticket 01M96DJQWHRXEEGSSPXFARBC9W
 fn open_closure(ledger: &Ledger, ids: &[TicketId]) -> Result<Closure, CliError> {
     let mut seen: BTreeSet<TicketId> = BTreeSet::new();
-    let mut queue: Vec<TicketId> = ids.to_vec();
+    let mut wave: Vec<TicketId> = ids.to_vec();
     let (mut open, mut edges) = (Vec::new(), Vec::new());
-    while let Some(id) = queue.pop() {
-        if !seen.insert(id) {
-            continue;
-        }
-        let view = ledger.show(id).map_err(cli_err)?;
-        if view.summary.category == Category::Done {
-            continue;
-        }
-        open.push(view.summary.handle.clone());
-        for l in view
-            .outgoing
-            .iter()
-            .filter(|l| l.kind == LinkKind::BlockedBy)
-        {
-            if l.category == Some(Category::Done) {
+    while !wave.is_empty() {
+        wave.retain(|id| seen.insert(*id));
+        let views = ledger.show_many(&wave).map_err(cli_err)?;
+        let mut next = BTreeSet::new();
+        for view in views.values() {
+            if view.summary.category == Category::Done {
                 continue;
             }
-            if let Some(h) = &l.handle {
-                edges.push((view.summary.handle.clone(), h.clone()));
-                queue.push(l.id);
+            open.push(view.summary.handle.clone());
+            for l in view
+                .outgoing
+                .iter()
+                .filter(|l| l.kind == LinkKind::BlockedBy)
+            {
+                if l.category == Some(Category::Done) {
+                    continue;
+                }
+                if let Some(h) = &l.handle {
+                    edges.push((view.summary.handle.clone(), h.clone()));
+                    next.insert(l.id);
+                }
             }
         }
+        wave = next.into_iter().collect();
     }
     Ok((open, edges))
 }

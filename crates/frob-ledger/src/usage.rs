@@ -111,6 +111,32 @@ impl Journal {
             .collect())
     }
 
+    /// The keys (ticket ulid or suffix) that have a usage journal, from one directory listing; a missing directory is empty.
+    ///
+    /// # Errors
+    ///
+    /// [`JournalError::Io`] when the directory exists but cannot be listed.
+    // frob:ticket 01M96DJPXTEY80NP20V1ZW8N2D
+    pub fn usage_keys(&self) -> Result<std::collections::BTreeSet<String>, JournalError> {
+        let io = |source| JournalError::Io {
+            path: self.dir().to_path_buf(),
+            source,
+        };
+        let entries = match fs::read_dir(self.dir()) {
+            Ok(e) => e,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Default::default()),
+            Err(e) => return Err(io(e)),
+        };
+        let mut keys = std::collections::BTreeSet::new();
+        for entry in entries {
+            let name = entry.map_err(io)?.file_name();
+            if let Some(key) = name.to_str().and_then(|n| n.strip_suffix(".usage.jsonl")) {
+                keys.insert(key.to_owned());
+            }
+        }
+        Ok(keys)
+    }
+
     /// Total tokens `ticket` spent per the usage journal; `None` when nothing was recorded.
     ///
     /// # Errors
@@ -197,6 +223,20 @@ mod tests {
         let j = Journal::in_common_dir(tmp.path());
         std::fs::create_dir_all(j.usage_path("T1")).expect("dir in the way");
         assert!(j.read_usage("T1").is_err());
+    }
+
+    // frob:ticket 01M96DJPXTEY80NP20V1ZW8N2D
+    // frob:tests crates/frob-ledger/src/usage.rs::Journal.usage_keys
+    #[test]
+    fn usage_keys_lists_only_usage_journals_and_is_empty_without_a_directory() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let j = Journal::in_common_dir(tmp.path());
+        assert!(j.usage_keys().expect("no dir").is_empty());
+        j.record_usage("T1", &rec("s", 1, 1, 1)).expect("record");
+        j.record_usage("T2", &rec("s", 1, 1, 1)).expect("record");
+        std::fs::write(j.dir().join("T3.jsonl"), "").expect("activity file");
+        let keys: Vec<_> = j.usage_keys().expect("keys").into_iter().collect();
+        assert_eq!(keys, vec!["T1", "T2"]);
     }
 
     // frob:tests crates/frob-ledger/src/usage.rs::UsageRecord.from_json

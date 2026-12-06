@@ -1,0 +1,1 @@
+`frob ticket doable` reads the scopes of its candidates in one batched query and the remote claim refs in one listing instead of one lookup per candidate, so it grows near-linearly with the ledger; `ticket doable --newcomer`, forecasts and milestone views read their tickets in one synced batch.

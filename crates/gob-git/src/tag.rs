@@ -127,6 +127,31 @@ impl Repo {
         Ok(names)
     }
 
+    // frob:ticket 01M96DJK1MV847FY362DVNNMMG
+    /// The names of every reference below `prefix` (for example `refs/remotes/origin/ticket/`), with the prefix removed, from one listing.
+    ///
+    /// # Errors
+    /// [`GitError::Ref`] when `prefix` is not a valid ref prefix or the reference store cannot be read.
+    pub fn refs_under(&self, prefix: &str) -> Result<std::collections::BTreeSet<String>, GitError> {
+        let platform = self
+            .gix
+            .references()
+            .map_err(|e| GitError::Ref(e.to_string()))?;
+        let iter = platform
+            .prefixed(prefix.as_bytes())
+            .map_err(|e| GitError::Ref(e.to_string()))?;
+        let mut names = std::collections::BTreeSet::new();
+        for r in iter {
+            let r = r.map_err(|e| GitError::Ref(e.to_string()))?;
+            let full = r.name().as_bstr().to_str_lossy().into_owned();
+            if let Some(rest) = full.strip_prefix(prefix) {
+                names.insert(rest.to_owned());
+            }
+        }
+        debug!(prefix, count = names.len(), "refs listed");
+        Ok(names)
+    }
+
     /// Up to `limit` commits from `rev` following first parents, newest first, with their subject lines.
     ///
     /// # Errors

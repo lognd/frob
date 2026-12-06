@@ -276,6 +276,7 @@ impl Ledger {
     }
 
     /// [`Ledger::doable`] restricted to tickets whose scope touches `krate` and/or a crate of `product`.
+    // frob:ticket 01M96DJK1MV847FY362DVNNMMG
     ///
     /// # Errors
     ///
@@ -298,7 +299,7 @@ impl Ledger {
         // frob:ticket 01M5DJ4K69T67D50C19B4NY6RM
         let cover = Self::cover_from(&s, lease.claims())?;
         let viewer = self.actor().unwrap_or_default();
-        let mut out = Vec::new();
+        let mut open = Vec::new();
         for c in candidates {
             if c.ty == TicketType::Epic {
                 continue;
@@ -307,11 +308,13 @@ impl Ledger {
                 tracing::debug!(ticket = %c.id, "excluded from doable: covered by another holder's claim");
                 continue;
             }
-            let scope = s
-                .index
-                .get(c.id)?
-                .map(|t| t.front.scope)
-                .unwrap_or_default();
+            open.push(c);
+        }
+        let ids: Vec<TicketId> = open.iter().map(|c| c.id).collect();
+        let mut scopes = s.index.scopes(&ids)?;
+        let mut out = Vec::new();
+        for c in open {
+            let scope = scopes.remove(&c.id).unwrap_or_default();
             if lease.is_free(&c, &scope) {
                 out.push(c);
             } else {

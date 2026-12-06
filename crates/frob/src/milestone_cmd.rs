@@ -126,11 +126,14 @@ impl MilestoneView {
     }
 
     /// View `m`, looking each member epic up in `ledger` for its handle and title.
+    // frob:ticket 01M96DJQWHRXEEGSSPXFARBC9W
     pub(crate) fn of(m: &Milestone, ledger: &Ledger) -> Self {
+        // One synced batch; when any member is unreadable fall back to per-epic reads so only that one is blanked.
+        let mut batch = ledger.show_many(&m.epics).unwrap_or_default();
         let epics = m
             .epics
             .iter()
-            .map(|id| match ledger.show(*id) {
+            .map(|id| match batch.remove(id).map_or_else(|| ledger.show(*id), Ok) {
                 Ok(v) => EpicRef {
                     id: id.to_string(),
                     handle: Some(v.summary.handle),

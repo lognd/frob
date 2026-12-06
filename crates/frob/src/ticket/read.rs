@@ -689,6 +689,7 @@ impl Command for Doable {
 /// (`distributed-tickets.md` sections 3.3 and 5.2), so a claim that has not
 /// been fetched yet is not seen until the next refresh.
 // frob:ticket 01M5DBVT9HH0MRR30JVCJZYRTY
+// frob:ticket 01M96DJK1MV847FY362DVNNMMG
 // frob:tests crates/frob/tests/it/doable_remote_claims.rs::doable_skips_tickets_claimed_on_origin_without_a_ledger_event
 pub(super) fn drop_remote_claimed(
     ctx: &Context,
@@ -701,9 +702,20 @@ pub(super) fn drop_remote_claimed(
         return (tickets, None);
     };
     let remote = cfg.sync.remote;
+    // One listing of the remote's claim refs answers every candidate; a listing that fails falls back to one lookup each.
+    let listed = repo.refs_under(&format!("refs/remotes/{remote}/ticket/"));
+    if let Err(e) = &listed {
+        tracing::debug!(error = %e, "claim refs not listable; looking each up");
+    }
     let (kept, hidden): (Vec<Summary>, Vec<Summary>) = tickets.into_iter().partition(|s| {
-        let branch = format!("ticket/{}", s.handle.trim_start_matches('~'));
-        frob_worktree::claim::cached_remote_claim(&repo, &remote, &branch).is_none()
+        let name = s.handle.trim_start_matches('~');
+        match &listed {
+            Ok(set) => !set.contains(name),
+            Err(_) => {
+                let branch = format!("ticket/{name}");
+                frob_worktree::claim::cached_remote_claim(&repo, &remote, &branch).is_none()
+            }
+        }
     });
     if hidden.is_empty() {
         return (kept, None);
@@ -768,14 +780,19 @@ fn good_first_first(
 
 /// The good-first subset of `tickets`, ordered like `indexes/good-first.md`, with start notes.
 // frob:ticket 01M3ZX87QPD21PCSSSAJHVK7HJ
+// frob:ticket 01M96DJQWHRXEEGSSPXFARBC9W
 fn newcomer_rows(
     ledger: &frob_ledger::Ledger,
     tickets: Vec<Summary>,
 ) -> Result<ListData, CliError> {
     use frob_ledger::r#gen::good_first;
     let mut rows = Vec::new();
+    let ids: Vec<_> = tickets.iter().map(|s| s.id).collect();
+    let views = ledger.show_many(&ids).map_err(cli_err)?;
     for summary in tickets {
-        let view = ledger.show(summary.id).map_err(cli_err)?;
+        let Some(view) = views.get(&summary.id) else {
+            continue;
+        };
         if good_first::is_good_first(&view.ticket.front.labels) {
             let start_here = good_first::start_here(&view.ticket.body);
             rows.push(ListRow {

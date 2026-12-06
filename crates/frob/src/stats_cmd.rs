@@ -108,6 +108,7 @@ impl Command for Stats {
 }
 
 /// Facts about every velocity-counting ticket, with start and done times read from its events.
+// frob:ticket 01M96DJPXTEY80NP20V1ZW8N2D
 pub(crate) fn ticket_facts(
     ledger: &frob_ledger::Ledger,
     journal: Option<&frob_metrics::activity::Journal>,
@@ -122,6 +123,8 @@ pub(crate) fn ticket_facts(
         .map(|s| s.id)
         .collect();
     let mut events = ledger.events_many(&timed).map_err(crate::ticket::cli_err)?;
+    // One directory listing says which tickets have a usage journal at all; an unlistable directory means ask per ticket.
+    let keys = journal.and_then(|j| j.usage_keys().ok());
     let mut out = Vec::new();
     for s in all
         .iter()
@@ -151,7 +154,7 @@ pub(crate) fn ticket_facts(
             started: transition_to(Category::InProgress).min(),
             done_at: transition_to(Category::Done).max(),
             tokens: frob_ledger::event::usage_total(&evs)
-                .or_else(|| journal.and_then(|j| journal_tokens(j, s.id))),
+                .or_else(|| journal.and_then(|j| journal_tokens(j, keys.as_ref(), s.id))),
         });
     }
     tracing::debug!(count = out.len(), "ticket facts gathered");
@@ -159,11 +162,19 @@ pub(crate) fn ticket_facts(
 }
 
 /// Tokens the usage journal holds for `id`, keyed by full ulid or by its 7-character suffix; `None` when absent.
-fn journal_tokens(journal: &frob_metrics::activity::Journal, id: TicketId) -> Option<u64> {
+///
+/// `keys`, when known, is the set of keys that have a journal, so a ticket without one costs no file lookup.
+// frob:ticket 01M96DJPXTEY80NP20V1ZW8N2D
+fn journal_tokens(
+    journal: &frob_metrics::activity::Journal,
+    keys: Option<&BTreeSet<String>>,
+    id: TicketId,
+) -> Option<u64> {
     let full = id.to_string();
     let suffix = full.get(full.len().saturating_sub(7)..).unwrap_or(&full);
     [full.as_str(), suffix]
         .into_iter()
+        .filter(|key| keys.is_none_or(|k| k.contains(*key)))
         .find_map(|key| match journal.usage_tokens(key) {
             Ok(t) => t,
             Err(e) => {

@@ -80,3 +80,28 @@ fn list_tags_returns_every_tag_name_sorted() {
         vec!["frob-v0.0.1", "v0.531.0", "zeta-v1"]
     );
 }
+
+// frob:ticket 01M96DJK1MV847FY362DVNNMMG
+#[test]
+fn refs_under_lists_names_below_a_prefix_and_nothing_else() {
+    // frob:tests crates/gob-git/src/tag.rs::Repo.refs_under
+    let (_d, repo) = fixture();
+    assert!(repo.refs_under("refs/tags/rel/").unwrap().is_empty());
+    let c1 = commit(&repo, "1", "first");
+    let author = Some(("T".to_owned(), "t@example.com".to_owned()));
+    for name in ["rel/b", "rel/a", "other"] {
+        repo.create_annotated_tag(name, c1, "m", author.clone())
+            .unwrap();
+    }
+    let got: Vec<String> = repo
+        .refs_under("refs/tags/rel/")
+        .unwrap()
+        .into_iter()
+        .collect();
+    assert_eq!(got, vec!["a", "b"]);
+    assert!(
+        repo.refs_under("refs/remotes/origin/ticket/")
+            .unwrap()
+            .is_empty()
+    );
+}
