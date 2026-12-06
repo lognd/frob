@@ -4,7 +4,9 @@ title = "CI check step trusts origin/main on a push to main (E-TRUST-FROM-SELF)"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
+parent = "01M966BY237PDKEFRP09WX1RWC"
 reporter = "lognd"
 created = "2026-12-06T17:28:05Z"
-updated = "2026-12-06T17:28:05Z"
+updated = "2026-12-06T17:28:09Z"
 +++
