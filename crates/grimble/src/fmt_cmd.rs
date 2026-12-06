@@ -182,7 +182,7 @@ mod tests {
     }
 
     // frob:ticket 01M963DEXFYQX4GFHRQSK0P9FS
-    // frob:tests crates/grimble/src/fmt_cmd.rs::Eol::of
+    // frob:tests crates/grimble/src/fmt_cmd.rs::Eol.of
     #[test]
     fn eol_is_detected_per_file() {
         assert_eq!(Eol::of(b"a\nb\n"), eol(false, false));
@@ -192,7 +192,7 @@ mod tests {
     }
 
     // frob:ticket 01M963DEXFYQX4GFHRQSK0P9FS
-    // frob:tests crates/grimble/src/fmt_cmd.rs::Eol::apply
+    // frob:tests crates/grimble/src/fmt_cmd.rs::Eol.apply
     #[test]
     fn formatted_text_keeps_the_files_terminator() {
         let crlf = Eol::of(b"x\r\ny\r\n");
