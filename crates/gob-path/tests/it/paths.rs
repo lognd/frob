@@ -144,8 +144,8 @@ fn forward_slashes_keeps_a_backslash_file_name_character_on_unix() {
         gob_path::forward_slashes(Path::new("a\\b/c")),
         "a\\b/c".to_owned()
     );
-    let shown =
-        gob_path::Shown::with_home(Path::new("/home/u/we\\ird/x"), Some(Path::new("/home/u")));
+    let home = Path::new(env!("CARGO_MANIFEST_DIR")).join("u");
+    let shown = gob_path::Shown::with_home(&home.join("we\\ird").join("x"), Some(&home));
     assert_eq!(shown.as_str(), "~/we\\ird/x");
 }
 

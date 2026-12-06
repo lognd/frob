@@ -982,6 +982,12 @@ mod tests {
                 .env
                 .is_empty()
         );
+    }
+
+    // frob:ticket 01M96QZRZFV86E4CAGGVB1TGKD
+    // frob:tests crates/gob-dev/src/publish.rs::publish_env
+    #[test]
+    fn the_scrubbed_policy_lets_no_secret_shaped_name_through() {
         // Whatever the parent holds, the scrubbed policy lets no secret-shaped name through.
         let os = |s: &str| std::ffi::OsString::from(s);
         let parent = [

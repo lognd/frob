@@ -569,6 +569,12 @@ mod identity_tests {
             identity_with(env(&[]), n, e),
             Some(("C".into(), "c@x".into()))
         );
+    }
+
+    // frob:ticket 01M96QZRZFV86E4CAGGVB1TGKD
+    // frob:tests crates/gob-git/src/read.rs::identity_with
+    #[test]
+    fn no_env_and_no_config_is_no_identity() {
         assert_eq!(identity_with(env(&[]), None, None), None);
     }
 
@@ -596,9 +602,15 @@ mod identity_tests {
     fn the_email_variable_is_the_last_resort_for_the_email_only() {
         let got = identity_with(env(&[("EMAIL", "v@x")]), Some("N".into()), None);
         assert_eq!(got, Some(("N".into(), "v@x".into())));
+        assert_eq!(identity_with(env(&[("EMAIL", "v@x")]), None, None), None);
+    }
+
+    // frob:ticket 01M96QZRZFV86E4CAGGVB1TGKD
+    // frob:tests crates/gob-git/src/read.rs::identity_with
+    #[test]
+    fn config_beats_the_email_variable() {
         let (n, e) = cfg("C", "c@x");
         let got = identity_with(env(&[("EMAIL", "v@x")]), n, e);
         assert_eq!(got, Some(("C".into(), "c@x".into())), "config beats EMAIL");
-        assert_eq!(identity_with(env(&[("EMAIL", "v@x")]), None, None), None);
     }
 }

@@ -55,7 +55,9 @@ fn grmb_spec_states_mdl005_is_a_warning_that_suppresses_sys001() {
 // frob:ticket 01M96BGW2BG0YA7XXF26YW8PKD
 /// Read a repository file raw, from the repository root (two levels above this crate).
 fn repo_file(rel: &str) -> String {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(rel);
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .join(rel);
     std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
@@ -72,7 +74,7 @@ fn requirement_row_ids(doc: &str) -> Vec<String> {
 // frob:ticket 01M96BGW2BG0YA7XXF26YW8PKD
 // frob:tests crates/grimble-model/src/kernel.rs::vmodel_findings
 #[test]
-fn every_requirement_row_has_a_vmodel_and_every_vmodel_has_a_row() {
+fn every_requirement_row_has_a_vmodel() {
     let doc = repo_file("docs/design/grimble/system-requirements.md");
     let model = repo_file("design/requirements.grmb");
     let rows = requirement_row_ids(&doc);
@@ -84,11 +86,23 @@ fn every_requirement_row_has_a_vmodel_and_every_vmodel_has_a_row() {
             "{id} has no vmodel in design/requirements.grmb"
         );
     }
+}
+
+// frob:ticket 01M96QZRZFV86E4CAGGVB1TGKD
+// frob:tests crates/grimble-model/src/kernel.rs::vmodel_findings
+#[test]
+fn every_vmodel_has_a_row() {
+    let doc = repo_file("docs/design/grimble/system-requirements.md");
+    let model = repo_file("design/requirements.grmb");
+    let rows = requirement_row_ids(&doc);
     let refs = model
         .lines()
         .filter_map(|l| l.split("system-requirements.md#r-").nth(1))
         .map(|t| format!("R-{}", t.trim_end_matches("\";").to_uppercase()));
     for id in refs {
-        assert!(rows.contains(&id), "{id} is in requirements.grmb but has no row");
+        assert!(
+            rows.contains(&id),
+            "{id} is in requirements.grmb but has no row"
+        );
     }
 }

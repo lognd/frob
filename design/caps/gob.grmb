@@ -75,6 +75,7 @@ extend node gob {
   may fs.read at "crates/gob-pattern/src/authoring.rs" because="2 use(s) in 1 sources file(s): calls std::fs::read_to_string, std::fs::read_dir";
   may fs.read at "crates/gob-plan/src/**" because="3 use(s) in 2 tests file(s): calls std::fs::read_to_string, std::fs::read_dir";
   may fs.read at "crates/gob-plan/tests/**" because="19 use(s) in 9 tests file(s): calls std::fs::read_to_string, std::fs::read_dir, std::fs::read";
+  may fs.read at "crates/gob-product/tests/it/generic_verbs.rs" because="the generic-verbs test runs crunk_check::run over a fixture tree, which lists and reads the fixture files through crunk-spec screen_file read_dir";
   may fs.read at "crates/gob-product/src/rule_cmd.rs" because="3 use(s) in 1 sources file(s): calls fs::read_to_string";
   may fs.read at "crates/gob-rules/src/**" because="8 use(s) in 4 sources file(s): calls std::fs::read_to_string, std::fs::read_dir";
   may fs.read at "crates/gob-rules/tests/it/**" because="6 use(s) in 3 tests file(s): calls fs::read_dir, fs::read_to_string, std::fs::read_to_string";

@@ -261,7 +261,6 @@ fn unmerged_done_issues(ledger: &frob_ledger::Ledger) -> Result<Vec<Issue>, CliE
         category: Some(frob_ledger::model::Category::Done),
         ..Default::default()
     };
-    let mut issues = Vec::new();
     let mut pending = Vec::new();
     for s in ledger.list(&filter).map_err(cli_err)? {
         if !frob_evidence::done::guards_apply(s.outcome) {
@@ -274,6 +273,17 @@ fn unmerged_done_issues(ledger: &frob_ledger::Ledger) -> Result<Vec<Issue>, CliE
             pending.push((s, unmerged, more));
         }
     }
+    unmerged_issues_unless_exempt(ledger, &base, pending)
+}
+
+// frob:ticket 01M96QZRZFV86E4CAGGVB1TGKD
+/// One `E-DOCTOR-UNMERGED` issue per pending done ticket that carries no `land-exempt` audit event.
+fn unmerged_issues_unless_exempt(
+    ledger: &frob_ledger::Ledger,
+    base: &str,
+    pending: Vec<(frob_ledger::index::Summary, Vec<String>, bool)>,
+) -> Result<Vec<Issue>, CliError> {
+    let mut issues = Vec::new();
     let ids = pending.iter().map(|(s, _, _)| s.id).collect();
     let events = ledger.events_many(&ids).map_err(cli_err)?;
     for (s, unmerged, more) in pending {

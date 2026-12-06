@@ -1371,7 +1371,10 @@ this is = not [valid
         },
     );
     match outcome {
-        Err(_) => {}
+        Err(error) => assert!(
+            !error.to_string().is_empty(),
+            "a refused check explains itself"
+        ),
         Ok(report) => assert_ne!(
             report.exit_code(),
             ExitCode::Ok,
