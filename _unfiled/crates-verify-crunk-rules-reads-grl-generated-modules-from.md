@@ -4,7 +4,8 @@ title = "crates-verify: crunk-rules reads GRL-generated modules from outside the
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-06T13:39:28Z"
-updated = "2026-12-06T13:39:28Z"
+updated = "2026-12-06T13:49:30Z"
 +++
