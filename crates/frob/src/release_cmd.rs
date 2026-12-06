@@ -130,11 +130,8 @@ impl Command for ReleaseChangelog {
             date,
             mode,
         };
-        let resolver = |ulid: &str| -> Option<String> {
-            let id: TicketId = ulid.parse().ok()?;
-            ledger.show(id).ok().map(|v| v.summary.handle)
-        };
-        let out = frob_release::run(&root, &opts, &resolver).map_err(refuse)?;
+        let resolver = LedgerResolver::new(&ledger);
+        let out = resolver.settle(frob_release::run(&root, &opts, &resolver).map_err(refuse))?;
         tracing::info!(version = %self.version, ?mode, written = out.written, "release changelog");
         let already = out.section.is_none();
         Ok(Payload::new(ChangelogData {
@@ -590,10 +587,7 @@ fn bind_criteria(
 fn epic_states(ledger: &Ledger, m: &Milestone) -> Result<Vec<EpicState>, CliError> {
     let mut out = Vec::new();
     for id in &m.epics {
-        let Ok(view) = ledger.show(*id) else {
-            tracing::warn!(epic = %id, "member epic unreadable; no state gathered");
-            continue;
-        };
+        let view = ledger.show(*id).map_err(cli_err)?;
         let below = descendants(ledger, vec![*id])?;
         out.push(epic_state(
             view.summary.handle,
@@ -765,11 +759,12 @@ fn changelog_facts(root: &std::path::Path, ledger: &Ledger, version: &str) -> Ch
         date: ledger.clock().today().to_string(),
         mode: Mode::DryRun,
     };
-    let resolver = |ulid: &str| -> Option<String> {
-        let id: TicketId = ulid.parse().ok()?;
-        ledger.show(id).ok().map(|v| v.summary.handle)
-    };
-    match frob_release::run(root, &opts, &resolver) {
+    let resolver = LedgerResolver::new(ledger);
+    let ran = frob_release::run(root, &opts, &resolver);
+    if let Some(failure) = resolver.failure() {
+        return ChangelogFacts::Refused(failure);
+    }
+    match ran {
         Ok(out) => ChangelogFacts::Valid {
             fragments: out.fragments,
             section: out.section,
@@ -780,6 +775,52 @@ fn changelog_facts(root: &std::path::Path, ledger: &Ledger, version: &str) -> Ch
                 .collect(),
         ),
         Err(e) => ChangelogFacts::Refused(e.to_string()),
+    }
+}
+
+// frob:ticket 01M96BPDBJ3YXT5T4252WZ518X
+/// Resolves fragment ULIDs to ticket handles for the release changelog.
+///
+/// "No such ticket" is `None` (the fragment is then reported as naming an unknown ticket); any other ledger failure is remembered and surfaced by [`Self::settle`] or [`Self::failure`], never folded into "unknown ticket" or into success.
+struct LedgerResolver<'a> {
+    ledger: &'a Ledger,
+    failed: std::cell::RefCell<Option<frob_ledger::LedgerError>>,
+}
+
+impl<'a> LedgerResolver<'a> {
+    fn new(ledger: &'a Ledger) -> Self {
+        Self {
+            ledger,
+            failed: std::cell::RefCell::new(None),
+        }
+    }
+
+    /// The first ledger failure (other than a missing ticket) the resolver met, as text.
+    fn failure(&self) -> Option<String> {
+        self.failed.borrow().as_ref().map(ToString::to_string)
+    }
+
+    /// `result`, unless the ledger failed while resolving: that failure wins.
+    fn settle<T>(&self, result: Result<T, CliError>) -> Result<T, CliError> {
+        match self.failed.borrow_mut().take() {
+            Some(e) => Err(cli_err(e)),
+            None => result,
+        }
+    }
+}
+
+impl frob_release::TicketResolver for LedgerResolver<'_> {
+    fn handle(&self, ulid: &str) -> Option<String> {
+        let id: TicketId = ulid.parse().ok()?;
+        match self.ledger.show(id) {
+            Ok(v) => Some(v.summary.handle),
+            Err(frob_ledger::LedgerError::NotFound { .. }) => None,
+            Err(e) => {
+                tracing::warn!(ulid, error = %e, "ticket unreadable while resolving a fragment");
+                self.failed.borrow_mut().get_or_insert(e);
+                None
+            }
+        }
     }
 }
 
@@ -1051,18 +1092,17 @@ impl Command for ReleaseCut {
             push: self.push,
             stop_after: None,
         };
-        let resolver = |ulid: &str| -> Option<String> {
-            let id: TicketId = ulid.parse().ok()?;
-            ledger.show(id).ok().map(|v| v.summary.handle)
-        };
+        let resolver = LedgerResolver::new(&ledger);
         let mut gate = MilestoneCut {
             ledger: &ledger,
             root: &root,
             milestone,
             override_reason: self.reason.clone(),
         };
-        let out = frob_release::cut::cut(&plan, &resolver, &mut gate)
-            .map_err(|e| refuse_cut(&e, &self.version, &base))?;
+        let out = resolver.settle(
+            frob_release::cut::cut(&plan, &resolver, &mut gate)
+                .map_err(|e| refuse_cut(&e, &self.version, &base)),
+        )?;
         Ok(Payload::new(CutReport {
             version: out.version,
             milestone: handle,

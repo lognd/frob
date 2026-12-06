@@ -270,6 +270,7 @@ mod tests {
         assert_eq!(crate::files::marker_problem(text), None);
     }
 
+    #[cfg(windows)]
     #[test]
     // frob:tests crates/gob-dev/src/render/docs_index.rs::relative
     fn relative_uses_forward_slashes_even_for_backslash_separators() {

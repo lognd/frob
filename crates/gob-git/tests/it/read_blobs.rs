@@ -80,7 +80,11 @@ const RUNS: usize = 3;
 /// Just past the parallel threshold (1024) so the threaded path is the one measured, yet small
 /// enough to finish in seconds on the slowest runner (4000 blobs timed out on windows-latest).
 const BLOBS: usize = 1100;
-/// A per-blob pass slower than this means the runner cannot give a meaningful comparison.
+/// A per-blob pass slower than this means the runner cannot give a meaningful timing comparison.
+///
+/// The comparison is then SKIPPED, loudly (stderr, and a GitHub Actions warning line), and is not
+/// a pass: the deterministic half of the claim (a batch past the parallel threshold is read by
+/// several threads) is asserted by `worker_count`'s unit test, which never skips.
 const TOO_SLOW: Duration = Duration::from_secs(10);
 
 // frob:ticket 01M966C3ZDGFNDWVAZPHCFPRD5
@@ -120,7 +124,10 @@ fn batched_read_is_not_slower_than_per_blob_reads() {
         ids.len()
     );
     if single > TOO_SLOW {
-        eprintln!("skipping the comparison: per-blob pass took {single:?} (> {TOO_SLOW:?})");
+        eprintln!(
+            "::warning title=read_blobs timing SKIPPED::per-blob pass took {single:?} (> {TOO_SLOW:?}); the comparison was not made"
+        );
+        eprintln!("SKIPPED (not a pass): per-blob pass took {single:?} (> {TOO_SLOW:?})");
         return;
     }
     // A loose, noise-proof bound: the batch does strictly less work, so only a real regression
@@ -207,6 +214,7 @@ fn a_worktree_read_does_not_follow_a_linked_directory() {
     std::fs::create_dir(inner.join("real")).unwrap();
     std::fs::write(inner.join("real").join("f.txt"), "f\n").unwrap();
     if !link_dir(&elsewhere, &inner.join("ext")) {
+        eprintln!("SKIPPED (not a pass): this host refuses to create a directory link");
         return;
     }
     let repo = Repo::init(&inner).unwrap();

@@ -156,9 +156,10 @@ fn is_commit_id(fact: &str) -> bool {
 }
 
 // frob:ticket 01M93FXZFX89F9PVN8FCQAHY81
-/// Exactly 26 ASCII alphanumerics: a ULID ticket id.
+// frob:ticket 01M96BPDBJ3YXT5T4252WZ518X
+/// A canonical ULID (strictly parsed, as the ledger does): a ticket id.
 fn is_ulid(fact: &str) -> bool {
-    fact.len() == 26 && fact.chars().all(|c| c.is_ascii_alphanumeric())
+    frob_ledger::id::parse_ulid(fact).is_some()
 }
 
 /// Validate each fact's shape and, for commits and tickets, that it exists; returns them trimmed.
@@ -354,6 +355,24 @@ mod tests {
     #[test]
     fn a_64_digit_sha256_id_is_a_commit() {
         assert_eq!(classify(&"0f".repeat(32)), Some(FactKind::Commit));
+    }
+
+    // frob:ticket 01M96BPDBJ3YXT5T4252WZ518X
+    // frob:tests crates/frob-evidence/src/attestation.rs::is_ulid
+    #[test]
+    fn a_ticket_fact_must_be_a_canonical_ulid() {
+        // 26 alphanumerics that are not a ULID: `U` and `I` are outside the alphabet, and a first digit above 7 overflows.
+        for bad in [
+            "01M40AKKXBN7K30090V7KQSAUU",
+            "01M40AKKXBN7K30090V7KQSAII",
+            "81M40AKKXBN7K30090V7KQSA8Z",
+        ] {
+            assert_eq!(classify(bad), None, "{bad}");
+        }
+        assert_eq!(
+            classify("01M40AKKXBN7K30090V7KQSA8Z"),
+            Some(FactKind::Ticket)
+        );
     }
 
     #[test]

@@ -62,7 +62,10 @@ pub fn exact_text<P: AsRef<Path> + ?Sized>(p: &P) -> Option<&str> {
     text
 }
 
-/// `p` as lossy text with every `\` turned into `/`: the portable form for messages and data.
+/// `p` as lossy text with the host's path separator turned into `/`: the portable form for messages and data.
+///
+/// On Windows that folds every `\`. On Unix `\` is an ordinary file-name character, so it is kept
+/// (use [`slash_text`] to fold text that is known to hold Windows separators).
 ///
 /// Render-only (a non-Unicode name is replaced, never refused); use [`crate::RelPath`] for a
 /// path that is stored or compared.
@@ -70,9 +73,14 @@ pub fn exact_text<P: AsRef<Path> + ?Sized>(p: &P) -> Option<&str> {
     clippy::disallowed_methods,
     reason = "gob-path is the one crate that converts paths to text"
 )]
+// frob:ticket 01M96BPDBJ3YXT5T4252WZ518X
 pub fn forward_slashes(p: &Path) -> String {
-    p.to_string_lossy()
-        .replace(PathStyle::Windows.sep(), FORWARD)
+    let text = p.to_string_lossy();
+    if PathStyle::host() == PathStyle::Windows {
+        text.replace(PathStyle::Windows.sep(), FORWARD)
+    } else {
+        text.into_owned()
+    }
 }
 
 /// `text` with every `\` turned into `/`: the same fold as [`forward_slashes`] for text that is already a string.

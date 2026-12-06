@@ -1340,6 +1340,47 @@ fn rel003_ticket_without_a_fragment_reports_with_the_remedy() {
     assert!(msgs[0].contains(&id), "{}", msgs[0]);
 }
 
+// frob:ticket 01M96BPDBJ3YXT5T4252WZ518X
+// frob:tests crates/frob-check/src/product.rs::rel003_missing
+#[test]
+fn rel003_on_an_unreadable_ticket_fails_the_gate_instead_of_staying_silent() {
+    let (dir, id) = ticket_fixture();
+    let ledger = open_fixture_ledger(dir.path());
+    ledger
+        .repo()
+        .commit_paths(
+            "refs/heads/main",
+            &[(
+                RelPath::new(format!("tickets/{id}/ticket.md")).expect("path"),
+                Some(
+                    b"+++
+this is = not [valid
+"
+                    .to_vec(),
+                ),
+            )],
+            "corrupt the ticket",
+            &CommitOptions::default(),
+        )
+        .expect("corrupt");
+    let outcome = run(
+        dir.path(),
+        &CheckOptions {
+            ticket: Some(id.clone()),
+            ..quiet()
+        },
+    );
+    match outcome {
+        Err(_) => {}
+        Ok(report) => assert_ne!(
+            report.exit_code(),
+            ExitCode::Ok,
+            "an unreadable ticket must not pass: {:?}",
+            report.findings
+        ),
+    }
+}
+
 /// A `ticket/<handle>` branch off `main` holding `files`, checked out, over a chore ticket fixture.
 fn chore_branch(files: &[(&str, &str)]) -> (tempfile::TempDir, String) {
     let (dir, id) = ticket_fixture_typed(&["src/a/**"], TicketType::Chore);

@@ -80,3 +80,52 @@ fn base002_reports_a_ticket_missing_from_the_ledger_as_unresolved() {
     let dir = fixture(None, &[KEY_A]);
     assert_eq!(fired(&dir, "BASE002"), 1);
 }
+
+// frob:ticket 01M96BPDBJ3YXT5T4252WZ518X
+// frob:tests crates/frob-check/src/host.rs::life_in
+#[test]
+fn base002_reports_an_unreadable_ticket_as_unresolved_never_clean() {
+    use frob_ledger::model::TicketType;
+    use frob_ledger::ops::NewTicket;
+    use frob_ledger::{Ledger, LedgerConfig};
+    use gob_git::{CommitOptions, RelPath, Repo};
+
+    let dir = fixture(None, &[KEY_A]);
+    git(dir.path(), &["config", "user.name", "T"]);
+    git(dir.path(), &["config", "user.email", "t@example.com"]);
+    let repo = Repo::discover(dir.path()).expect("discover");
+    let ledger = Ledger::open(
+        repo,
+        LedgerConfig::default(),
+        std::sync::Arc::new(gob_time::SystemClock),
+    );
+    let id = ledger
+        .new_ticket(NewTicket::new("Burn down", TicketType::Task))
+        .expect("ticket")
+        .ticket
+        .front
+        .id;
+    std::fs::write(
+        dir.path().join("frob-baseline.toml"),
+        baseline(&[KEY_A]).replace("~NOPE", &id.to_string()),
+    )
+    .expect("write");
+    ledger
+        .repo()
+        .commit_paths(
+            "refs/heads/main",
+            &[(
+                RelPath::new(format!("tickets/{id}/ticket.md")).expect("path"),
+                Some(
+                    b"+++
+this is = not [valid
+"
+                    .to_vec(),
+                ),
+            )],
+            "corrupt the ticket",
+            &CommitOptions::default(),
+        )
+        .expect("corrupt");
+    assert_eq!(fired(&dir, "BASE002"), 1, "unknown liveness is Unresolved");
+}

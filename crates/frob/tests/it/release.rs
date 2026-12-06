@@ -163,6 +163,57 @@ fn a_ulid_that_is_not_a_ticket_is_refused() {
     assert!(p.exists());
 }
 
+/// Replace the card of ticket `id` with bytes that do not parse, and commit it.
+fn corrupt_card(repo: &Repo, id: &str) {
+    let mut stack = vec![repo.dir.path().join("tickets")];
+    let mut hit = None;
+    while let Some(dir) = stack.pop() {
+        for entry in std::fs::read_dir(&dir).expect("read_dir").flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                stack.push(path);
+            } else if path
+                .parent()
+                .and_then(|d| d.file_name())
+                .is_some_and(|d| d == id)
+                && path.extension().is_some_and(|e| e == "md")
+            {
+                hit = Some(path);
+            }
+        }
+    }
+    let card = hit.expect("the ticket card");
+    std::fs::write(
+        &card,
+        "+++
+this is = not [valid
+",
+    )
+    .expect("corrupt");
+    common::commit_all(repo.dir.path());
+}
+
+// frob:ticket 01M96BPDBJ3YXT5T4252WZ518X
+#[test]
+fn an_unreadable_ticket_fails_the_changelog_instead_of_passing_or_reading_as_missing() {
+    // frob:tests crates/frob/src/release_cmd.rs::LedgerResolver
+    let repo = Repo::new();
+    let a = repo.ticket("task");
+    fragment(
+        &repo,
+        &a,
+        "added",
+        "frob: Added a thing.
+",
+    );
+    repo.ok(&["release", "changelog", "--version", "0.532.0", "--check"]);
+    corrupt_card(&repo, &a);
+    let out = repo.frob(&["release", "changelog", "--version", "0.532.0", "--check"]);
+    let text = String::from_utf8_lossy(&out.stdout).into_owned();
+    assert_ne!(code(&out), 0, "a corrupt ticket must not pass: {text}");
+    assert_eq!(json(&out)["ok"], false, "{text}");
+}
+
 #[test]
 fn release_notes_prints_exactly_one_versions_section_body() {
     // frob:ticket 01M41B4KPWQVBT234N2DY20758

@@ -389,13 +389,10 @@ impl Repo {
         budget: u64,
     ) -> Result<Vec<Vec<u8>>, GitError> {
         let spent = AtomicU64::new(0);
-        let workers = if oids.len() < PARALLEL_MIN_BLOBS {
-            1
-        } else {
-            std::thread::available_parallelism()
-                .map_or(1, std::num::NonZero::get)
-                .min(MAX_READ_THREADS)
-        };
+        let workers = worker_count(
+            oids.len(),
+            std::thread::available_parallelism().map_or(1, std::num::NonZero::get),
+        );
         if workers <= 1 {
             return read_blob_run(&self.gix, oids, cap, &spent, budget);
         }
@@ -481,11 +478,127 @@ impl Repo {
         url
     }
 
-    /// `user.name` and `user.email` from git config, when both are set.
+    /// The identity git would commit as, when both parts are known.
+    ///
+    /// Resolved the way git does: `GIT_AUTHOR_*` then `GIT_COMMITTER_*` from the environment, then
+    /// `user.name` / `user.email` from config, and for the email also the `EMAIL` variable last.
+    /// An empty variable counts as unset.
+    // frob:ticket 01M96BPDBJ3YXT5T4252WZ518X
     pub fn config_user(&self) -> Option<(String, String)> {
         let cfg = self.gix.config_snapshot();
-        let name = cfg.string("user.name")?.to_str_lossy().into_owned();
-        let email = cfg.string("user.email")?.to_str_lossy().into_owned();
-        Some((name, email))
+        let conf = |key: &str| cfg.string(key).map(|v| v.to_str_lossy().into_owned());
+        identity_with(
+            |key| std::env::var(key).ok(),
+            conf("user.name"),
+            conf("user.email"),
+        )
+    }
+}
+
+/// How many threads read a batch of `blobs` on a host with `cores` cores: one below the parallel threshold, else the cores up to [`MAX_READ_THREADS`].
+///
+/// The deterministic half of "a batch is cheaper than per-blob reads": the tests assert this
+/// choice instead of racing a clock.
+// frob:ticket 01M96BPDBJ3YXT5T4252WZ518X
+pub(crate) fn worker_count(blobs: usize, cores: usize) -> usize {
+    if blobs < PARALLEL_MIN_BLOBS {
+        1
+    } else {
+        cores.clamp(1, MAX_READ_THREADS)
+    }
+}
+
+/// The identity from `env` (`GIT_AUTHOR_*`, `GIT_COMMITTER_*`), else the configured `name` / `email`, else (email only) `EMAIL`.
+// frob:ticket 01M96BPDBJ3YXT5T4252WZ518X
+fn identity_with(
+    env: impl Fn(&str) -> Option<String>,
+    name: Option<String>,
+    email: Option<String>,
+) -> Option<(String, String)> {
+    let set = |keys: &[&str]| {
+        keys.iter()
+            .find_map(|k| env(k).filter(|v| !v.trim().is_empty()))
+    };
+    let name = set(&["GIT_AUTHOR_NAME", "GIT_COMMITTER_NAME"]).or(name)?;
+    let email = set(&["GIT_AUTHOR_EMAIL", "GIT_COMMITTER_EMAIL"])
+        .or(email)
+        .or_else(|| set(&["EMAIL"]))?;
+    Some((name, email))
+}
+
+#[cfg(test)]
+mod identity_tests {
+    use super::{MAX_READ_THREADS, PARALLEL_MIN_BLOBS, identity_with, worker_count};
+    use std::collections::BTreeMap;
+
+    fn env(pairs: &[(&str, &str)]) -> impl Fn(&str) -> Option<String> + use<> {
+        let map: BTreeMap<String, String> = pairs
+            .iter()
+            .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+            .collect();
+        move |k| map.get(k).cloned()
+    }
+
+    fn cfg(name: &str, email: &str) -> (Option<String>, Option<String>) {
+        (Some(name.to_owned()), Some(email.to_owned()))
+    }
+
+    // frob:ticket 01M96BPDBJ3YXT5T4252WZ518X
+    // frob:tests crates/gob-git/src/read.rs::worker_count
+    #[test]
+    fn a_batch_past_the_threshold_is_read_by_several_threads_and_a_small_one_by_one() {
+        assert_eq!(worker_count(PARALLEL_MIN_BLOBS - 1, 16), 1);
+        assert_eq!(worker_count(PARALLEL_MIN_BLOBS, 1), 1);
+        assert_eq!(worker_count(PARALLEL_MIN_BLOBS, 0), 1);
+        assert_eq!(worker_count(PARALLEL_MIN_BLOBS, 2), 2);
+        assert_eq!(worker_count(PARALLEL_MIN_BLOBS, 1024), MAX_READ_THREADS);
+    }
+
+    // frob:ticket 01M96BPDBJ3YXT5T4252WZ518X
+    // frob:tests crates/gob-git/src/read.rs::identity_with
+    #[test]
+    fn env_alone_is_an_identity_and_config_alone_still_is() {
+        let got = identity_with(
+            env(&[("GIT_AUTHOR_NAME", "A"), ("GIT_AUTHOR_EMAIL", "a@x")]),
+            None,
+            None,
+        );
+        assert_eq!(got, Some(("A".into(), "a@x".into())));
+        let (n, e) = cfg("C", "c@x");
+        assert_eq!(
+            identity_with(env(&[]), n, e),
+            Some(("C".into(), "c@x".into()))
+        );
+        assert_eq!(identity_with(env(&[]), None, None), None);
+    }
+
+    // frob:ticket 01M96BPDBJ3YXT5T4252WZ518X
+    // frob:tests crates/gob-git/src/read.rs::identity_with
+    #[test]
+    fn env_beats_config_author_beats_committer_and_empty_is_unset() {
+        let (n, e) = cfg("C", "c@x");
+        let got = identity_with(
+            env(&[
+                ("GIT_COMMITTER_NAME", "Cm"),
+                ("GIT_COMMITTER_EMAIL", "cm@x"),
+                ("GIT_AUTHOR_NAME", "Au"),
+                ("GIT_AUTHOR_EMAIL", "  "),
+            ]),
+            n,
+            e,
+        );
+        assert_eq!(got, Some(("Au".into(), "cm@x".into())));
+    }
+
+    // frob:ticket 01M96BPDBJ3YXT5T4252WZ518X
+    // frob:tests crates/gob-git/src/read.rs::identity_with
+    #[test]
+    fn the_email_variable_is_the_last_resort_for_the_email_only() {
+        let got = identity_with(env(&[("EMAIL", "v@x")]), Some("N".into()), None);
+        assert_eq!(got, Some(("N".into(), "v@x".into())));
+        let (n, e) = cfg("C", "c@x");
+        let got = identity_with(env(&[("EMAIL", "v@x")]), n, e);
+        assert_eq!(got, Some(("C".into(), "c@x".into())), "config beats EMAIL");
+        assert_eq!(identity_with(env(&[("EMAIL", "v@x")]), None, None), None);
     }
 }

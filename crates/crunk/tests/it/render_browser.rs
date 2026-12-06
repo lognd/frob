@@ -46,6 +46,7 @@ fn ids_the_browser_did_not_measure_are_named_in_solve_order() {
 }
 
 // frob:tests crates/crunk/src/render_browser.rs::file_url
+#[cfg(windows)]
 #[test]
 fn file_urls_turn_backslashes_into_forward_slashes() {
     let rel = file_url(Path::new(r"proj\design\a.scene.html"));

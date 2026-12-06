@@ -584,7 +584,9 @@ impl Product for Frob {
             .diff
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner) = diff;
-        findings.extend(rel003_missing(snap, scope, &base));
+        findings.extend(settle([
+            rel003_missing(snap, scope, &base).map(|found| found.into_iter().collect())
+        ]));
         let subjects = snap
             .inputs
             .ledger
@@ -703,29 +705,39 @@ pub(crate) fn ledger_rule_applicable(
 // frob:ticket 01M4069WD4P8ZZ5HGQ5HE2EX99
 // frob:ticket 01M5NWA3HFZWBJWZ11VN8JRN7F
 /// `REL003` for the checked ticket when it is still open, fragments are required and it has none; a tests-only branch diff (against `base`) of a `changelog_tests_only_types` ticket is exempt.
-fn rel003_missing(snap: &Snapshot<Frob>, scope: &TicketScope, base: &str) -> Option<Finding> {
-    let state = snap.inputs.ledger.as_ref()?;
+///
+/// A ticket that cannot be read is a failure ([`EvalFailure`], rendered as a required Unresolved), never "nothing to report"; a handle the ledger does not know is not a ticket and has nothing to check.
+fn rel003_missing(
+    snap: &Snapshot<Frob>,
+    scope: &TicketScope,
+    base: &str,
+) -> Result<Option<Finding>, EvalFailure> {
+    let Some(state) = snap.inputs.ledger.as_ref() else {
+        return Ok(None);
+    };
     if !frob_release::rel003::fragment_required(&snap.core.root) {
         tracing::debug!("REL003: changelog_fragment not required; no per-ticket check");
-        return None;
+        return Ok(None);
     }
-    let id = state.ledger.resolve(&scope.handle).ok()?;
-    let view = state.ledger.show(id).ok()?;
+    let Some(view) = rel003_view(&state.ledger, &scope.handle)? else {
+        return Ok(None);
+    };
+    let id = view.summary.id;
     if view.summary.category == frob_ledger::model::Category::Done {
         tracing::debug!(handle = %scope.handle, "REL003: ticket already done");
-        return None;
+        return Ok(None);
     }
     if frob_release::rel003::type_exempt(&snap.core.root, view.summary.ty) {
         tracing::debug!(handle = %scope.handle, ty = view.summary.ty.as_str(), "REL003: ticket type is exempt");
-        return None;
+        return Ok(None);
     }
     if tests_only_exempt(snap, state, scope, view.summary.ty, base) {
         tracing::info!(handle = %scope.handle, "REL003: tests-only branch of a listed ticket type");
-        return None;
+        return Ok(None);
     }
     if snap.inputs.changelog_exempt {
         tracing::info!(handle = %scope.handle, "REL003: exempt by the caller (--no-changelog)");
-        return None;
+        return Ok(None);
     }
     let exempt = state
         .ledger
@@ -734,9 +746,33 @@ fn rel003_missing(snap: &Snapshot<Frob>, scope: &TicketScope, base: &str) -> Opt
         .and_then(|e| frob_ledger::event::changelog_exemption(&e));
     if let Some(x) = exempt {
         tracing::info!(handle = %scope.handle, actor = %x.actor, reason = %x.reason, "REL003: ticket is changelog-exempt");
-        return None;
+        return Ok(None);
     }
-    frob_release::rel003::missing(&snap.core.root, &id.to_string(), &scope.handle)
+    Ok(frob_release::rel003::missing(
+        &snap.core.root,
+        &id.to_string(),
+        &scope.handle,
+    ))
+}
+
+// frob:ticket 01M96BPDBJ3YXT5T4252WZ518X
+/// The view of the ticket `handle` names; `None` when the ledger has no such ticket, a failure when it exists but cannot be read.
+fn rel003_view(
+    ledger: &frob_ledger::Ledger,
+    handle: &str,
+) -> Result<Option<frob_ledger::ops::TicketView>, EvalFailure> {
+    let id = match ledger.resolve(handle) {
+        Ok(id) => id,
+        Err(frob_ledger::LedgerError::NotFound { .. }) => {
+            tracing::debug!(handle, "REL003: handle names no ticket");
+            return Ok(None);
+        }
+        Err(e) => return Err(failed(&["REL003"], format_args!("ticket {handle}: {e}"))),
+    };
+    ledger
+        .show(id)
+        .map(Some)
+        .map_err(|e| failed(&["REL003"], format_args!("ticket {handle} unreadable: {e}")))
 }
 
 // frob:ticket 01M5NWA3HFZWBJWZ11VN8JRN7F

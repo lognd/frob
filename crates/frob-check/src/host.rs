@@ -184,8 +184,12 @@ fn life_in(ledger: &frob_ledger::Ledger, ticket: &str) -> TicketLife {
         tracing::debug!(ticket, "baseline ticket not in the ledger");
         return TicketLife::Unknown;
     };
-    let Ok(view) = ledger.show(id) else {
-        return TicketLife::Unknown;
+    let view = match ledger.show(id) {
+        Ok(view) => view,
+        Err(err) => {
+            tracing::warn!(ticket, %err, "baseline ticket unreadable; liveness unknown");
+            return TicketLife::Unknown;
+        }
     };
     if !view.summary.category.is_terminal() {
         return TicketLife::Live;

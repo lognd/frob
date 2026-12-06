@@ -126,12 +126,27 @@ fn exact_text_refuses_non_unicode() {
 
 // frob:ticket 01M5PC8KZJ95RRS27B5DV06D9X
 // frob:tests crates/gob-path/src/shown.rs::forward_slashes
+#[cfg(windows)]
 #[test]
 fn forward_slashes_turns_backslashes_into_slashes() {
     assert_eq!(
         gob_path::forward_slashes(Path::new("a\\b/c")),
         "a/b/c".to_owned()
     );
+}
+
+// frob:ticket 01M96BPDBJ3YXT5T4252WZ518X
+// frob:tests crates/gob-path/src/shown.rs::forward_slashes
+#[cfg(unix)]
+#[test]
+fn forward_slashes_keeps_a_backslash_file_name_character_on_unix() {
+    assert_eq!(
+        gob_path::forward_slashes(Path::new("a\\b/c")),
+        "a\\b/c".to_owned()
+    );
+    let shown =
+        gob_path::Shown::with_home(Path::new("/home/u/we\\ird/x"), Some(Path::new("/home/u")));
+    assert_eq!(shown.as_str(), "~/we\\ird/x");
 }
 
 // frob:tests crates/gob-path/src/shown.rs::slash_text
