@@ -112,6 +112,9 @@ fn a_far_color_carries_no_fix() {
 
 // frob:tests crates/crunk-rules/src/rules/color001.rs::Color001
 // frob:tests crates/crunk-rules/src/fixes.rs::color_replacement
+// frob:tests crates/crunk-rules/src/fixes.rs::machine_if_safe
+// frob:tests crates/crunk-rules/src/color/mod.rs::Palette.keeps_contrast
+// frob:tests crates/crunk-rules/src/color/mod.rs::Palette.color_of
 #[test]
 fn a_translucent_color_in_tolerance_becomes_color_mix() {
     // The re-check is not asserted clean: crunk-ingest reports `color-mix(.. var() ..)` as an

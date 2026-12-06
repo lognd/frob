@@ -114,6 +114,7 @@ fn tw001_messages_name_the_neighbours_the_token_and_the_layers() {
 }
 
 // frob:tests crates/crunk-rules/src/rules/tw001.rs::Tw001
+// frob:tests crates/crunk-rules/src/tailwind/mod.rs::TailwindFacts.unanswered
 #[test]
 fn a_utility_tailwind_did_not_answer_for_is_unresolved_not_clean() {
     let host = tsx("p-[13px]", None);
@@ -123,6 +124,7 @@ fn a_utility_tailwind_did_not_answer_for_is_unresolved_not_clean() {
         Vec::new(),
         Some("static mode requested".to_owned()),
     );
+    assert_eq!(silent.unanswered(), Some("static mode requested"));
     let wrapped = Silent(&host, &silent);
     let emitted = gob_rules::run_repo::<Tw001, Silent<'_>>(&Tw001, &wrapped);
     assert_eq!(emitted.len(), 1);

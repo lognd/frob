@@ -106,6 +106,7 @@ fn a_pack_rule_while_the_pack_is_off_is_refused_with_the_remedy() {
 }
 
 // frob:tests crates/crunk-check/src/web_pack.rs::external
+// frob:tests crates/crunk-check/src/coverage.rs::notes
 #[test]
 fn an_oversized_file_is_reported_not_analyzed_and_not_judged() {
     let dir = tempfile::tempdir().expect("tempdir");
