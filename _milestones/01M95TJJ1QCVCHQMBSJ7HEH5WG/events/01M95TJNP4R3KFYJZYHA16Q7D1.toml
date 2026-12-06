@@ -1,0 +1,6 @@
+kind = "criterion"
+op = "add"
+text = "crates-verify passes: every publishable crate builds from its packaged tarball"
+at = "2026-12-06T14:01:58Z"
+actor = "lognd"
+rev = 1
