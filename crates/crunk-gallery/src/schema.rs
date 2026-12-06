@@ -1,17 +1,21 @@
 //! The shipped JSON Schemas of the gallery manifest (v1 to v3) and of the `check --json` report.
+// frob:ticket 01M952AEW2F9WCHMWWMM4VNWEH
 
 // frob:ticket 01M43ATDG0RG5DP9PVFAKETJJH
 
 use serde_json::Value;
 
 /// Gallery manifest schema, version 1 (screen-level approvals).
-pub const MANIFEST_V1: &str = include_str!("../../../docs/schemas/crunk-gallery-manifest-v1.json");
+pub const MANIFEST_V1: &str =
+    include_str!("../embedded/docs/schemas/crunk-gallery-manifest-v1.json");
 /// Gallery manifest schema, version 2 (per-state cells, hashed render).
-pub const MANIFEST_V2: &str = include_str!("../../../docs/schemas/crunk-gallery-manifest-v2.json");
+pub const MANIFEST_V2: &str =
+    include_str!("../embedded/docs/schemas/crunk-gallery-manifest-v2.json");
 /// Gallery manifest schema, version 3 (attributed, expiring verdicts).
-pub const MANIFEST_V3: &str = include_str!("../../../docs/schemas/crunk-gallery-manifest-v3.json");
+pub const MANIFEST_V3: &str =
+    include_str!("../embedded/docs/schemas/crunk-gallery-manifest-v3.json");
 /// Schema of the `gallery check --json` report.
-pub const CHECK_V1: &str = include_str!("../../../docs/schemas/crunk-gallery-check-v1.json");
+pub const CHECK_V1: &str = include_str!("../embedded/docs/schemas/crunk-gallery-check-v1.json");
 
 /// One schema violation and where in the document it is.
 #[derive(Debug, Clone, PartialEq, Eq)]

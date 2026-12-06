@@ -3,6 +3,7 @@
 //! The pack is opt-in. The root config enables it (`[[packs.enable]] name = "unity"` or
 //! `[packs] enabled = ["unity"]`); an adapter never does. The manifest is a normal `pack.toml`
 //! plus `[[vocab]]` tables, which are split off here so the manifest keeps its closed schema.
+// frob:ticket 01M952AEW2F9WCHMWWMM4VNWEH
 
 // frob:ticket 01M44YQXS4BXE0X07FBYR0STJ5
 
@@ -15,7 +16,7 @@ use crate::{Activation, Manifest, PackError};
 pub const NAME: &str = "unity";
 
 /// The built-in manifest text.
-const MANIFEST: &str = include_str!("../../../packs/unity.toml");
+const MANIFEST: &str = include_str!("../embedded/packs/unity.toml");
 
 /// The only language the pack's vocabulary covers.
 const LANG: &str = "csharp";

@@ -1,4 +1,5 @@
 //! Layout-solve model types, normalization (grid snap, zero-size, overflow) and serialization.
+// frob:ticket 01M952AEW2F9WCHMWWMM4VNWEH
 
 // frob:ticket 01M5XCWY267M72G3GPYE2ZAPQ5
 
@@ -10,7 +11,7 @@ use super::error::OutputError;
 use crate::FocusGraph;
 
 /// The shipped JSON Schema of the layout-solve document.
-pub const SCHEMA_V1: &str = include_str!("../../../../docs/schemas/crunk-layout-solve-v1.json");
+pub const SCHEMA_V1: &str = include_str!("../../embedded/docs/schemas/crunk-layout-solve-v1.json");
 
 /// Coordinates snap to multiples of `1 / GRID` pixels.
 pub const GRID: f32 = 64.0;

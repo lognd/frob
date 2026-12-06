@@ -4,6 +4,7 @@
 //! binary through [`rule_pages!`]; one source feeds the web reference, the terminal and the JSON
 //! `data` (docs/design/shared/cli-contract.md section 1, 5.1 and 6). A product registers a thin verb that calls
 //! [`explain`] with its own page table.
+// frob:ticket 01M952AEW2F9WCHMWWMM4VNWEH
 
 // frob:ticket 01M3ZX7ZD77ZW385N5B992NX3A
 
@@ -27,8 +28,9 @@ pub type Page = (&'static str, &'static str);
 
 /// Embed the generated rule pages named by id, as a `&'static [Page]` table.
 ///
-/// The paths resolve against the calling crate's manifest directory, so the caller must sit two
-/// levels under the workspace root (`crates/<name>`).
+/// The pages are read from `embedded/docs/reference/rules/` of the calling crate: copies of the
+/// repository pages that `cargo dev gen embedded` writes (and GEN001 checks), so the packaged
+/// crate holds them.
 #[macro_export]
 macro_rules! rule_pages {
     ($($id:literal),* $(,)?) => {
@@ -36,7 +38,7 @@ macro_rules! rule_pages {
             $id,
             include_str!(concat!(
                 env!("CARGO_MANIFEST_DIR"),
-                "/../../docs/reference/rules/",
+                "/embedded/docs/reference/rules/",
                 $id,
                 ".md"
             )),

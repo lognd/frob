@@ -738,8 +738,13 @@ part of the job's design:
   `--max-wait` and otherwise exits 75 naming the next crate and the retry
   time, and `cargo dev publish --reserve [--apply]` pre-publishes 0.0.0
   placeholders for missing names (paced, resumable, dry run by default).
-  The `pypi` job needs only `artifacts` (smoke), not `crates`: the two
-  registries publish independently.
+  The `pypi` job needs `artifacts` (smoke) and `crates-verify`, not `crates`: the two
+  registries publish independently. `crates-verify` runs `cargo package --workspace --locked`
+  (every publishable crate built from its packaged tarball) and gates every publishing job, so a
+  packaging defect stops the release before anything is published. A packaged crate holds only its
+  own directory, so a crate never reads a repository file from outside itself: it includes a
+  generated mirror under its own `embedded/` directory (`cargo dev gen embedded`, checked by GEN001,
+  which also fails when a non-test `include_str!` leaves its crate).
 
 ## 18. Details (closing the 0.532.0 planner's gaps)
 

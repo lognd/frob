@@ -8,7 +8,8 @@ name: release
 # Plan, build and smoke live in the reusable build-smoke.yml, shared with the dev jobs of ci.yml:
 # the matrix, the dist pin and the smoke steps have one source there. It also builds
 # the PyPI wheel sets (five wheels per product) (packaging/pypi) as run artifacts only.
-# The `crates` job publishes the workspace crates to crates.io
+# The `crates-verify` job packages and builds every publishable crate first, and every publishing job
+# waits for it. The `crates` job publishes the workspace crates to crates.io
 # (`cargo dev publish`, resumable) from the protected `crates-io` environment
 # through trusted publishing (OIDC, no stored token) once the crates exist;
 # crates.io cannot configure trusted publishing for a crate that has never been
@@ -56,9 +57,40 @@ jobs:
       tag: ${{ github.event_name == 'push' && github.ref_name || '' }}
       wheels: true
 
+  # Pre-publish packaging check: `cargo package --workspace --locked` builds every publishable crate
+  # from its packaged tarball (the crate's own files only, dependencies on sibling crates resolved
+  # to the other tarballs of this workspace), exactly what the publish step verifies per crate. A file a
+  # crate reads from outside its directory fails here, before any crate, wheel or release is published
+  # (0.533.2 published fourteen crates, then failed on one). It publishes nothing and needs no
+  # secret, so a manual dispatch (the dry run) runs it too.
+  crates-verify:
+    name: crates-verify (every crate builds from its packaged tarball)
+    needs: artifacts
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      # The repository's mold linker config is for dev machines; use the stock linker here.
+      CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER: cc
+      RUSTFLAGS: "-C debuginfo=0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned Rust toolchain
+        shell: bash
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+          rustup default "$channel"
+      - name: Package and verify-build every publishable crate
+        shell: bash
+        run: cargo package --workspace --locked
+
   release:
     name: release (GitHub release with archives)
-    needs: artifacts
+    needs: [artifacts, crates-verify]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -117,7 +149,7 @@ jobs:
   # environment carries the owner's required-reviewer approval.
   crates:
     name: crates (crates.io publish in dependency order)
-    needs: artifacts
+    needs: [artifacts, crates-verify]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -179,7 +211,7 @@ jobs:
   # The only job with id-token: write besides `crates`; it never gets contents.
   pypi:
     name: pypi (PyPI publish of the smoked wheels)
-    needs: artifacts
+    needs: [artifacts, crates-verify]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30

@@ -15,6 +15,8 @@ extend-exclude = [
   "crates/*/tests/mdtest_fail/**",
   "crates/*/tests/fixtures/**",
   "tests/crunk-parity/fixtures/**",
+  # Verbatim copies of repository files (`cargo dev gen embedded`); the originals are checked.
+  "crates/*/embedded/**",
 ]
 
 # ULID fragment names under changelog.d/ are random; a ULID can spell a word (TEH).

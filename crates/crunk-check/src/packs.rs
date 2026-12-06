@@ -2,6 +2,7 @@
 //! crunk namespace and switched by `[packs] crunk_web` (opt-in; default on is an owner decision,
 //! design gaps). The sources live under `packs/crunk-web`, embedded so the pack ships in the
 //! binary; every rule must compile with a firing and a clean example (GRL011).
+// frob:ticket 01M952AEW2F9WCHMWWMM4VNWEH
 
 // frob:ticket 01M43AVHX91K72WYKYFX5W2SPP
 
@@ -18,81 +19,81 @@ pub const NAME: &str = "crunk-web";
 /// The label used for the embedded manifest in error messages.
 pub const FILE: &str = "<builtin>/crunk-web/pack.toml";
 
-const MANIFEST_TEXT: &str = include_str!("../../../packs/crunk-web/pack.toml");
+const MANIFEST_TEXT: &str = include_str!("../embedded/packs/crunk-web/pack.toml");
 
 /// Embedded GRL sources by pack-relative path, one rule per file.
 pub const RULES: [(&str, &str); 18] = [
     (
         "rules/A11Y101.grl",
-        include_str!("../../../packs/crunk-web/rules/A11Y101.grl"),
+        include_str!("../embedded/packs/crunk-web/rules/A11Y101.grl"),
     ),
     (
         "rules/a11y/A11Y102.grl",
-        include_str!("../../../packs/crunk-web/rules/a11y/A11Y102.grl"),
+        include_str!("../embedded/packs/crunk-web/rules/a11y/A11Y102.grl"),
     ),
     (
         "rules/a11y/A11Y103.grl",
-        include_str!("../../../packs/crunk-web/rules/a11y/A11Y103.grl"),
+        include_str!("../embedded/packs/crunk-web/rules/a11y/A11Y103.grl"),
     ),
     (
         "rules/LAUNCH101.grl",
-        include_str!("../../../packs/crunk-web/rules/LAUNCH101.grl"),
+        include_str!("../embedded/packs/crunk-web/rules/LAUNCH101.grl"),
     ),
     (
         "rules/launch/LAUNCH102.grl",
-        include_str!("../../../packs/crunk-web/rules/launch/LAUNCH102.grl"),
+        include_str!("../embedded/packs/crunk-web/rules/launch/LAUNCH102.grl"),
     ),
     (
         "rules/launch/LAUNCH103.grl",
-        include_str!("../../../packs/crunk-web/rules/launch/LAUNCH103.grl"),
+        include_str!("../embedded/packs/crunk-web/rules/launch/LAUNCH103.grl"),
     ),
     (
         "rules/launch/LAUNCH104.grl",
-        include_str!("../../../packs/crunk-web/rules/launch/LAUNCH104.grl"),
+        include_str!("../embedded/packs/crunk-web/rules/launch/LAUNCH104.grl"),
     ),
     (
         "rules/SEO101.grl",
-        include_str!("../../../packs/crunk-web/rules/SEO101.grl"),
+        include_str!("../embedded/packs/crunk-web/rules/SEO101.grl"),
     ),
     (
         "rules/seo/SEO102.grl",
-        include_str!("../../../packs/crunk-web/rules/seo/SEO102.grl"),
+        include_str!("../embedded/packs/crunk-web/rules/seo/SEO102.grl"),
     ),
     (
         "rules/seo/SEO103.grl",
-        include_str!("../../../packs/crunk-web/rules/seo/SEO103.grl"),
+        include_str!("../embedded/packs/crunk-web/rules/seo/SEO103.grl"),
     ),
     (
         "rules/WEBPERF101.grl",
-        include_str!("../../../packs/crunk-web/rules/WEBPERF101.grl"),
+        include_str!("../embedded/packs/crunk-web/rules/WEBPERF101.grl"),
     ),
     (
         "rules/webperf-assets/WEBPERF102.grl",
-        include_str!("../../../packs/crunk-web/rules/webperf-assets/WEBPERF102.grl"),
+        include_str!("../embedded/packs/crunk-web/rules/webperf-assets/WEBPERF102.grl"),
     ),
     (
         "rules/webperf-assets/WEBPERF103.grl",
-        include_str!("../../../packs/crunk-web/rules/webperf-assets/WEBPERF103.grl"),
+        include_str!("../embedded/packs/crunk-web/rules/webperf-assets/WEBPERF103.grl"),
     ),
     (
         "rules/webperf-assets/WEBPERF104.grl",
-        include_str!("../../../packs/crunk-web/rules/webperf-assets/WEBPERF104.grl"),
+        include_str!("../embedded/packs/crunk-web/rules/webperf-assets/WEBPERF104.grl"),
     ),
     (
         "rules/webperf-assets/WEBPERF105.grl",
-        include_str!("../../../packs/crunk-web/rules/webperf-assets/WEBPERF105.grl"),
+        include_str!("../embedded/packs/crunk-web/rules/webperf-assets/WEBPERF105.grl"),
     ),
     (
         "rules/webperf-assets/WEBPERF106.grl",
-        include_str!("../../../packs/crunk-web/rules/webperf-assets/WEBPERF106.grl"),
+        include_str!("../embedded/packs/crunk-web/rules/webperf-assets/WEBPERF106.grl"),
     ),
     (
         "rules/webperf-assets/WEBPERF107.grl",
-        include_str!("../../../packs/crunk-web/rules/webperf-assets/WEBPERF107.grl"),
+        include_str!("../embedded/packs/crunk-web/rules/webperf-assets/WEBPERF107.grl"),
     ),
     (
         "rules/webperf-assets/WEBPERF108.grl",
-        include_str!("../../../packs/crunk-web/rules/webperf-assets/WEBPERF108.grl"),
+        include_str!("../embedded/packs/crunk-web/rules/webperf-assets/WEBPERF108.grl"),
     ),
 ];
 

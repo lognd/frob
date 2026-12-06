@@ -120,8 +120,9 @@ pub fn apply(root: &Path, files: &[GenFile], mode: Mode) -> Result<Applied, File
                     ));
                 }
                 // frob:ticket 01M47QTW8CA2FD3BQTH2GG2KXR
-                // Inline inputs are parser source text and cannot carry a marker.
-                let inline = crate::render::inline::is_inline_path(&file.path);
+                // Inline inputs and embedded mirrors are verbatim text and cannot carry a marker.
+                let inline = crate::render::inline::is_inline_path(&file.path)
+                    || crate::embedded::is_embedded_path(&file.path);
                 if !inline
                     && let Some(text) = existing.as_deref()
                     && let Some(problem) = marker_problem(text)
@@ -268,8 +269,9 @@ fn orphan_files(root: &Path, files: &[GenFile]) -> Vec<String> {
                 continue;
             }
             // frob:ticket 01M47QTW8CA2FD3BQTH2GG2KXR
-            // An extracted inline input has no marker; any unknown file in its directory is stale.
-            let stale_inline = crate::render::inline::is_inline_path(&rel);
+            // An extracted inline input or an embedded mirror has no marker; any unknown file in its directory is stale.
+            let stale_inline = crate::render::inline::is_inline_path(&rel)
+                || crate::embedded::is_embedded_path(&rel);
             if stale_inline
                 || std::fs::read_to_string(entry.path())
                     .is_ok_and(|text| marker_command(&text).is_some())
@@ -312,14 +314,16 @@ pub fn relative_links(text: &str) -> Vec<String> {
 }
 
 // frob:ticket 01M4NWPZHG4X7QEJKETA5JNS96
+// frob:ticket 01M952AEW2F9WCHMWWMM4VNWEH
 /// GEN001 problems for generated markdown whose relative links name a path that exists neither on disk nor among `files`.
 fn link_problems(root: &Path, files: &[GenFile]) -> Vec<String> {
     let known: std::collections::BTreeSet<&str> = files.iter().map(|f| f.path.as_str()).collect();
     let mut problems = Vec::new();
-    for file in files
-        .iter()
-        .filter(|f| is_markdown(&f.path) && !f.path.starts_with(EXAMPLE_PAGES))
-    {
+    for file in files.iter().filter(|f| {
+        is_markdown(&f.path)
+            && !f.path.starts_with(EXAMPLE_PAGES)
+            && !crate::embedded::is_embedded_path(&f.path)
+    }) {
         let dir = file.path.rsplit_once('/').map_or("", |(d, _)| d);
         for link in relative_links(&file.content) {
             let Some(joined) = normalize(dir, &link) else {

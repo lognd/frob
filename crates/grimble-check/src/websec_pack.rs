@@ -3,6 +3,7 @@
 //! the pack ships in the binary; every rule must compile with a firing and a clean example
 //! (GRL011). The `net` capability atom comes from core-effects and is not redefined here;
 //! `db.query` is declared by no pack yet (planned with the STORE family, ~3VM7F8C).
+// frob:ticket 01M952AEW2F9WCHMWWMM4VNWEH
 
 // frob:ticket 01M43AWPD2DYMS2CVTJRD56D5R
 
@@ -19,101 +20,101 @@ pub const NAME: &str = "grimble-websec";
 /// The label used for the embedded manifest in error messages.
 pub const FILE: &str = "<builtin>/grimble-websec/pack.toml";
 
-const MANIFEST_TEXT: &str = include_str!("../../../packs/grimble-websec/pack.toml");
+const MANIFEST_TEXT: &str = include_str!("../embedded/packs/grimble-websec/pack.toml");
 
 /// Embedded GRL sources by pack-relative path, one rule per file.
 pub const RULES: [(&str, &str); 23] = [
     (
         "rules/SEC101.grl",
-        include_str!("../../../packs/grimble-websec/rules/SEC101.grl"),
+        include_str!("../embedded/packs/grimble-websec/rules/SEC101.grl"),
     ),
     (
         "rules/websec/SEC102.grl",
-        include_str!("../../../packs/grimble-websec/rules/websec/SEC102.grl"),
+        include_str!("../embedded/packs/grimble-websec/rules/websec/SEC102.grl"),
     ),
     (
         "rules/websec/SEC103.grl",
-        include_str!("../../../packs/grimble-websec/rules/websec/SEC103.grl"),
+        include_str!("../embedded/packs/grimble-websec/rules/websec/SEC103.grl"),
     ),
     (
         "rules/websec/SEC104.grl",
-        include_str!("../../../packs/grimble-websec/rules/websec/SEC104.grl"),
+        include_str!("../embedded/packs/grimble-websec/rules/websec/SEC104.grl"),
     ),
     (
         "rules/SQL101.grl",
-        include_str!("../../../packs/grimble-websec/rules/SQL101.grl"),
+        include_str!("../embedded/packs/grimble-websec/rules/SQL101.grl"),
     ),
     (
         "rules/sql/SQL102.grl",
-        include_str!("../../../packs/grimble-websec/rules/sql/SQL102.grl"),
+        include_str!("../embedded/packs/grimble-websec/rules/sql/SQL102.grl"),
     ),
     (
         "rules/sql/SQL103.grl",
-        include_str!("../../../packs/grimble-websec/rules/sql/SQL103.grl"),
+        include_str!("../embedded/packs/grimble-websec/rules/sql/SQL103.grl"),
     ),
     (
         "rules/sql/SQL104.grl",
-        include_str!("../../../packs/grimble-websec/rules/sql/SQL104.grl"),
+        include_str!("../embedded/packs/grimble-websec/rules/sql/SQL104.grl"),
     ),
     (
         "rules/COMPLY101.grl",
-        include_str!("../../../packs/grimble-websec/rules/COMPLY101.grl"),
+        include_str!("../embedded/packs/grimble-websec/rules/COMPLY101.grl"),
     ),
     (
         "rules/ROUTE101.grl",
-        include_str!("../../../packs/grimble-websec/rules/ROUTE101.grl"),
+        include_str!("../embedded/packs/grimble-websec/rules/ROUTE101.grl"),
     ),
     (
         "rules/route/ROUTE102.grl",
-        include_str!("../../../packs/grimble-websec/rules/route/ROUTE102.grl"),
+        include_str!("../embedded/packs/grimble-websec/rules/route/ROUTE102.grl"),
     ),
     (
         "rules/route/ROUTE103.grl",
-        include_str!("../../../packs/grimble-websec/rules/route/ROUTE103.grl"),
+        include_str!("../embedded/packs/grimble-websec/rules/route/ROUTE103.grl"),
     ),
     (
         "rules/route/ROUTE104.grl",
-        include_str!("../../../packs/grimble-websec/rules/route/ROUTE104.grl"),
+        include_str!("../embedded/packs/grimble-websec/rules/route/ROUTE104.grl"),
     ),
     (
         "rules/route/ROUTE105.grl",
-        include_str!("../../../packs/grimble-websec/rules/route/ROUTE105.grl"),
+        include_str!("../embedded/packs/grimble-websec/rules/route/ROUTE105.grl"),
     ),
     (
         "rules/route/ROUTE106.grl",
-        include_str!("../../../packs/grimble-websec/rules/route/ROUTE106.grl"),
+        include_str!("../embedded/packs/grimble-websec/rules/route/ROUTE106.grl"),
     ),
     (
         "rules/route/ROUTE107.grl",
-        include_str!("../../../packs/grimble-websec/rules/route/ROUTE107.grl"),
+        include_str!("../embedded/packs/grimble-websec/rules/route/ROUTE107.grl"),
     ),
     (
         "rules/comply-pii/PII101.grl",
-        include_str!("../../../packs/grimble-websec/rules/comply-pii/PII101.grl"),
+        include_str!("../embedded/packs/grimble-websec/rules/comply-pii/PII101.grl"),
     ),
     (
         "rules/comply-pii/PII102.grl",
-        include_str!("../../../packs/grimble-websec/rules/comply-pii/PII102.grl"),
+        include_str!("../embedded/packs/grimble-websec/rules/comply-pii/PII102.grl"),
     ),
     (
         "rules/comply-pii/PII103.grl",
-        include_str!("../../../packs/grimble-websec/rules/comply-pii/PII103.grl"),
+        include_str!("../embedded/packs/grimble-websec/rules/comply-pii/PII103.grl"),
     ),
     (
         "rules/WEBPERF201.grl",
-        include_str!("../../../packs/grimble-websec/rules/WEBPERF201.grl"),
+        include_str!("../embedded/packs/grimble-websec/rules/WEBPERF201.grl"),
     ),
     (
         "rules/webperf-server/WEBPERF202.grl",
-        include_str!("../../../packs/grimble-websec/rules/webperf-server/WEBPERF202.grl"),
+        include_str!("../embedded/packs/grimble-websec/rules/webperf-server/WEBPERF202.grl"),
     ),
     (
         "rules/webperf-server/WEBPERF203.grl",
-        include_str!("../../../packs/grimble-websec/rules/webperf-server/WEBPERF203.grl"),
+        include_str!("../embedded/packs/grimble-websec/rules/webperf-server/WEBPERF203.grl"),
     ),
     (
         "rules/webperf-server/WEBPERF204.grl",
-        include_str!("../../../packs/grimble-websec/rules/webperf-server/WEBPERF204.grl"),
+        include_str!("../embedded/packs/grimble-websec/rules/webperf-server/WEBPERF204.grl"),
     ),
 ];
 

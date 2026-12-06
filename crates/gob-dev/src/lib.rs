@@ -14,11 +14,13 @@ pub mod bench_ic;
 pub mod changes;
 pub mod ci;
 pub mod ecosystem;
+pub mod embedded;
 pub mod files;
 pub mod genrun;
 pub mod isolation;
 pub mod new_rule;
 pub mod out;
+pub mod package_includes;
 pub mod products;
 pub mod profile;
 pub mod publish;
@@ -59,6 +61,8 @@ pub enum Kind {
     Decisions,
     /// The crate map `docs/reference/crates.md`: every workspace crate with its description.
     CrateMap,
+    /// Per-crate mirrors (`crates/<crate>/embedded`) of the repository files a crate embeds, so its packaged tarball builds.
+    Embedded,
     /// Everything above.
     All,
 }
@@ -90,6 +94,9 @@ pub enum GenError {
     /// The inline parser tests could not be extracted.
     #[error(transparent)]
     Inline(#[from] render::inline::InlineError),
+    /// A crate embeds a file outside itself, or a mirrored source is unreadable.
+    #[error(transparent)]
+    Embedded(#[from] embedded::EmbeddedError),
 }
 
 /// Verify the registry before generating: linked rules vs the product list, redirects, sources.
@@ -167,10 +174,17 @@ pub fn generate(kind: Kind, crates_dir: &Path) -> Result<Vec<GenFile>, GenError>
             gob_config::ArtifactFamily::Schemas,
         ));
     }
+    if all || kind == Kind::Embedded {
+        // frob:ticket 01M952AEW2F9WCHMWWMM4VNWEH
+        let root = crates_dir.parent().unwrap_or(crates_dir);
+        let mirrors = embedded::generate(root, &files)?;
+        files.extend(mirrors);
+    }
     for f in &mut files {
-        if std::path::Path::new(&f.path)
-            .extension()
-            .is_some_and(|e| e.eq_ignore_ascii_case("md"))
+        if !embedded::is_embedded_path(&f.path)
+            && std::path::Path::new(&f.path)
+                .extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case("md"))
         {
             f.content = render::with_visible_line(std::mem::take(&mut f.content));
         }

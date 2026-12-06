@@ -11,3 +11,5 @@ Cargo.lock linguist-generated=true
 # Generated pages are collapsed in diffs and excluded from language statistics.
 docs/reference/** linguist-generated=true
 docs/schemas/** linguist-generated=true
+# Mirrors of repository files embedded by a crate (cargo dev gen embedded).
+crates/*/embedded/** linguist-generated=true

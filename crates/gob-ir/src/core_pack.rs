@@ -4,6 +4,7 @@
 //! typed arguments, severities, callee vocabularies, detector rows, the receiver-type gates and
 //! the non-process crate list. It is parsed once and interned as the `core-effects` owner; the
 //! lock in `grimble.packs.lock` pins its version.
+// frob:ticket 01M952AEW2F9WCHMWWMM4VNWEH
 
 // frob:ticket 01M5XNNHV9M8HCP76TD867GGVJ
 
@@ -18,10 +19,10 @@ use crate::registry::{AtomEntry, DetectorEntry, DetectorKind, VocabEntry};
 pub const OWNER: &str = "core-effects";
 
 /// The embedded `pack.toml` of the core pack.
-pub const PACK_TOML: &str = include_str!("../../../packs/core-effects/pack.toml");
+pub const PACK_TOML: &str = include_str!("../embedded/packs/core-effects/pack.toml");
 
 /// The embedded `atoms.toml` of the core pack.
-pub const ATOMS_TOML: &str = include_str!("../../../packs/core-effects/atoms.toml");
+pub const ATOMS_TOML: &str = include_str!("../embedded/packs/core-effects/atoms.toml");
 
 /// Pack-level facts about one core atom that [`AtomEntry`] does not carry.
 #[derive(Debug, Clone, PartialEq, Eq)]

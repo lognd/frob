@@ -5,6 +5,7 @@
 //! (every row of the parity table but "source"). The lock entry is frozen to the binary:
 //! the manifest version is stamped with this crate's version and the tree digest covers
 //! the manifest text, the version and every embedded plan, so it changes only with the binary.
+// frob:ticket 01M952AEW2F9WCHMWWMM4VNWEH
 
 // frob:ticket 01M3ZX7FYE5D1N2SY01VNVVACK
 
@@ -21,12 +22,12 @@ pub const NAME: &str = "std";
 /// The label used for std in error messages (it has no file on disk).
 pub const FILE: &str = "<builtin>/std/pack.toml";
 
-const MANIFEST_TEXT: &str = include_str!("../../../../packs/std/pack.toml");
+const MANIFEST_TEXT: &str = include_str!("../../embedded/packs/std/pack.toml");
 
 /// Embedded GRL-compiled plans by rule id, in source order.
 static PLANS: [(&str, &[u8]); 1] = [(
     "TODO001",
-    include_bytes!("../../../../packs/std/plans/TODO001.plan"),
+    include_bytes!("../../embedded/packs/std/plans/TODO001.plan"),
 )];
 
 /// Families whose rules are hand-written Rust (tier 0), recorded as known exceptions.

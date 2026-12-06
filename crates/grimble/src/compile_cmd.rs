@@ -1,4 +1,5 @@
 //! `compile [PATH...]`: parse and check GRL rule files with the `gob-plan` compiler.
+// frob:ticket 01M952AEW2F9WCHMWWMM4VNWEH
 
 // frob:ticket 01M4M5CQ9529KH526299QXXFVF
 // frob:ticket 01M4M5CRRV5A6P5WHHVHXP981B
@@ -19,7 +20,7 @@ use crate::workspace::locate_root;
 const SKIPPED_DIRS: [&str; 4] = [".git", "target", "node_modules", ".jj"];
 
 /// The config schema document the binary ships, embedded so `compile` needs no file on disk.
-const SHIPPED_CONFIG_SCHEMA: &str = include_str!("../../../docs/schemas/config.json");
+const SHIPPED_CONFIG_SCHEMA: &str = include_str!("../embedded/docs/schemas/config.json");
 
 // frob:ticket 01M4M5CRRV5A6P5WHHVHXP981B
 /// Type the `config.*` relations from a schema document; `None` (checking off) when it is malformed or types nothing.

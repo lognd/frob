@@ -2,6 +2,7 @@
 //! GRL. The sources live under `packs/grimble-sysdesign`, embedded so
 //! the pack ships in the binary; every rule must compile with a firing and a clean example
 //! (GRL011).
+// frob:ticket 01M952AEW2F9WCHMWWMM4VNWEH
 
 // frob:ticket 01M43AYJ2RMDD8DGZ5Q060142M
 
@@ -18,61 +19,61 @@ pub const NAME: &str = "grimble-sysdesign";
 /// The label used for the embedded manifest in error messages.
 pub const FILE: &str = "<builtin>/grimble-sysdesign/pack.toml";
 
-const MANIFEST_TEXT: &str = include_str!("../../../packs/grimble-sysdesign/pack.toml");
+const MANIFEST_TEXT: &str = include_str!("../embedded/packs/grimble-sysdesign/pack.toml");
 
 /// Embedded GRL sources by pack-relative path, one rule per file.
 pub const RULES: [(&str, &str); 13] = [
     (
         "rules/STORE101.grl",
-        include_str!("../../../packs/grimble-sysdesign/rules/STORE101.grl"),
+        include_str!("../embedded/packs/grimble-sysdesign/rules/STORE101.grl"),
     ),
     (
         "rules/store/STORE102.grl",
-        include_str!("../../../packs/grimble-sysdesign/rules/store/STORE102.grl"),
+        include_str!("../embedded/packs/grimble-sysdesign/rules/store/STORE102.grl"),
     ),
     (
         "rules/store/STORE103.grl",
-        include_str!("../../../packs/grimble-sysdesign/rules/store/STORE103.grl"),
+        include_str!("../embedded/packs/grimble-sysdesign/rules/store/STORE103.grl"),
     ),
     (
         "rules/store/STORE104.grl",
-        include_str!("../../../packs/grimble-sysdesign/rules/store/STORE104.grl"),
+        include_str!("../embedded/packs/grimble-sysdesign/rules/store/STORE104.grl"),
     ),
     (
         "rules/store/STORE105.grl",
-        include_str!("../../../packs/grimble-sysdesign/rules/store/STORE105.grl"),
+        include_str!("../embedded/packs/grimble-sysdesign/rules/store/STORE105.grl"),
     ),
     (
         "rules/SYSDESIGN101.grl",
-        include_str!("../../../packs/grimble-sysdesign/rules/SYSDESIGN101.grl"),
+        include_str!("../embedded/packs/grimble-sysdesign/rules/SYSDESIGN101.grl"),
     ),
     (
         "rules/sysdesign/SYSDESIGN102.grl",
-        include_str!("../../../packs/grimble-sysdesign/rules/sysdesign/SYSDESIGN102.grl"),
+        include_str!("../embedded/packs/grimble-sysdesign/rules/sysdesign/SYSDESIGN102.grl"),
     ),
     (
         "rules/sysdesign/SYSDESIGN103.grl",
-        include_str!("../../../packs/grimble-sysdesign/rules/sysdesign/SYSDESIGN103.grl"),
+        include_str!("../embedded/packs/grimble-sysdesign/rules/sysdesign/SYSDESIGN103.grl"),
     ),
     (
         "rules/sysdesign/SYSDESIGN104.grl",
-        include_str!("../../../packs/grimble-sysdesign/rules/sysdesign/SYSDESIGN104.grl"),
+        include_str!("../embedded/packs/grimble-sysdesign/rules/sysdesign/SYSDESIGN104.grl"),
     ),
     (
         "rules/GRAMMAR101.grl",
-        include_str!("../../../packs/grimble-sysdesign/rules/GRAMMAR101.grl"),
+        include_str!("../embedded/packs/grimble-sysdesign/rules/GRAMMAR101.grl"),
     ),
     (
         "rules/grammar/GRAMMAR102.grl",
-        include_str!("../../../packs/grimble-sysdesign/rules/grammar/GRAMMAR102.grl"),
+        include_str!("../embedded/packs/grimble-sysdesign/rules/grammar/GRAMMAR102.grl"),
     ),
     (
         "rules/grammar/GRAMMAR103.grl",
-        include_str!("../../../packs/grimble-sysdesign/rules/grammar/GRAMMAR103.grl"),
+        include_str!("../embedded/packs/grimble-sysdesign/rules/grammar/GRAMMAR103.grl"),
     ),
     (
         "rules/grammar/GRAMMAR104.grl",
-        include_str!("../../../packs/grimble-sysdesign/rules/grammar/GRAMMAR104.grl"),
+        include_str!("../embedded/packs/grimble-sysdesign/rules/grammar/GRAMMAR104.grl"),
     ),
 ];
 

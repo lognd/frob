@@ -4,6 +4,7 @@ mod ci_parity;
 mod ci_plan;
 mod config_products;
 mod dup_scan_workflow;
+mod embedded;
 mod fuzz_nightly;
 mod inline;
 mod layering;

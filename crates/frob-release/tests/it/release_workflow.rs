@@ -807,6 +807,30 @@ fn crates_job_uses_the_environment_token_when_set_and_oidc_otherwise_after_smoke
     );
 }
 
+/// Binds ~S3ABJK9: every publishing job waits for `crates-verify`, which packages and builds
+/// every publishable crate from its tarball and publishes nothing itself.
+// frob:ticket 01M952AJPQCJER4GZGSS3ABJK9
+#[test]
+fn every_publishing_job_needs_the_crate_packaging_check() {
+    let wf = workflow();
+    let verify = &wf["jobs"]["crates-verify"];
+    assert!(!publishes(verify), "crates-verify must publish nothing");
+    assert!(needs_of(verify).contains("artifacts"));
+    let text = serde_saphyr::to_string(&verify["steps"]).unwrap();
+    assert!(
+        text.contains("cargo package --workspace --locked"),
+        "{text}"
+    );
+    for (name, job) in jobs(&wf) {
+        if publishes(job) {
+            assert!(
+                needs_of(job).contains("crates-verify"),
+                "publishing job {name:?} must list `crates-verify` in needs"
+            );
+        }
+    }
+}
+
 /// Binds both criteria of ~DR38G0G: the `pypi` job follows smoke, and only it and `crates` mint OIDC tokens.
 // frob:ticket 01M4069YA9PXDNNCV86DR38G0G
 #[test]
@@ -819,7 +843,10 @@ fn pypi_job_publishes_smoked_wheels_through_trusted_publishing_and_holds_the_onl
     );
     // PyPI and crates.io publish independently after smoke (~0JTYGH0): a slow crates.io
     // publish behind the new-crate rate limit must not hold the wheels back.
-    assert_eq!(needs_of(job), BTreeSet::from(["artifacts"]));
+    assert_eq!(
+        needs_of(job),
+        BTreeSet::from(["artifacts", "crates-verify"])
+    );
     assert!(needs_of(&wf["jobs"]["crates"]).contains("artifacts"));
     assert_eq!(job["environment"].as_str(), Some("pypi"));
     let perms = job["permissions"].as_object().unwrap();
