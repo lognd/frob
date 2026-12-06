@@ -23,7 +23,7 @@ jobs:
   instruction-counts:
     name: instruction counts (head vs base)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: read
       pull-requests: write
@@ -54,7 +54,9 @@ jobs:
           cargo install gungraun-runner --version "$GUNGRAUN_RUNNER_VERSION" --locked
       - name: Benchmark the head
         run: |
-          cargo bench -p gob-plan --bench ic_plan -- --save-summary=json
+          for spec in gob-plan:ic_plan frob-check:ic_check gob-languages:ic_parse; do
+            cargo bench -p "${spec%%:*}" --bench "${spec##*:}" -- --save-summary=json
+          done
           mkdir -p "$RUNNER_TEMP/head"
           cp -r target/gungraun "$RUNNER_TEMP/head/"
           rm -rf target/gungraun
@@ -79,8 +81,9 @@ jobs:
           cargo run -q -p gob-dev -- bench-ic \
             --base "$RUNNER_TEMP/base" --head "$RUNNER_TEMP/head" > "$RUNNER_TEMP/comment.md"
           cat "$RUNNER_TEMP/comment.md" >> "$GITHUB_STEP_SUMMARY"
-          marker='<!-- gob-bench-ic -->'
-          { echo "$marker"; cat "$RUNNER_TEMP/comment.md"; } > "$RUNNER_TEMP/comment-marked.md"
+          # `bench-ic` writes this marker as the first line of the comment (COMMENT_MARKER).
+          marker='<!-- frob-bench-ic -->'
+          cp "$RUNNER_TEMP/comment.md" "$RUNNER_TEMP/comment-marked.md"
           id=$(gh api --paginate "repos/${{ github.repository }}/issues/$PR/comments" \
             --jq "[.[] | select(.body | contains(\"$marker\"))] | first | .id // empty")
           if [ -n "$id" ]; then

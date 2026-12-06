@@ -1306,6 +1306,48 @@ fn assert_unknown_ticket_not_found(ledger: &Ledger) {
 }
 both_layouts!(events_many_equals_events_per_ticket);
 
+// frob:ticket 01M963JVN870TV2M6QB85QJX1K
+// frob:tests crates/frob-ledger/src/ops.rs::Ledger.show_many
+fn show_many_equals_show_per_ticket(layout: Layout) {
+    let (_dir, ledger) = fixture(layout, RefMode::Trunk);
+    let parent = ledger
+        .new_ticket(NewTicket::new("Parent", TicketType::Epic))
+        .expect("new")
+        .ticket
+        .front
+        .id;
+    let mut ids = Vec::new();
+    for n in 0..4 {
+        let id = ledger
+            .new_ticket(NewTicket::new(format!("T{n}"), TicketType::Task))
+            .expect("new")
+            .ticket
+            .front
+            .id;
+        if let Some(prev) = ids.last() {
+            ledger.link(id, LinkKind::BlockedBy, *prev).expect("link");
+        }
+        ids.push(id);
+    }
+    ids.push(parent);
+    ids.push(ids[0]);
+    let many = ledger.show_many(&ids).expect("show_many");
+    assert_eq!(many.len(), 5, "a repeated id is read once");
+    for id in &ids {
+        assert_eq!(
+            format!("{:?}", many[id]),
+            format!("{:?}", ledger.show(*id).expect("show")),
+            "ticket {id}"
+        );
+    }
+    let missing: TicketId = "01M4BH8WMBDTAT4R0ST9VT3ZZZ".parse().expect("ulid");
+    assert!(matches!(
+        ledger.show_many(&[ids[0], missing]),
+        Err(LedgerError::NotFound { .. })
+    ));
+}
+both_layouts!(show_many_equals_show_per_ticket);
+
 // frob:tests crates/frob-ledger/src/ledger.rs::Ledger.git_reads
 // frob:ticket 01M4DPJG0W39SCKZE5N807V4XM
 fn doctor_resolves_the_ledger_revision_a_fixed_number_of_times(layout: Layout) {

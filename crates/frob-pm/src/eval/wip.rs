@@ -120,14 +120,18 @@ pub fn is_ready(acceptance: &[Acceptance], events: &[Event]) -> bool {
 /// # Errors
 ///
 /// Ledger read failures.
+// frob:ticket 01M963JVN870TV2M6QB85QJX1K
 pub fn ready_ids(
     ledger: &Ledger,
     held: &[Summary],
 ) -> std::result::Result<BTreeSet<TicketId>, LedgerError> {
+    let ids: Vec<TicketId> = held.iter().map(|s| s.id).collect();
+    let views = ledger.show_many(&ids)?;
+    let events = ledger.events_many(&ids.iter().copied().collect())?;
     let mut out = BTreeSet::new();
     for s in held {
-        let view = ledger.show(s.id)?;
-        if is_ready(&view.ticket.front.acceptance, &ledger.events(s.id)?) {
+        let acceptance = &views[&s.id].ticket.front.acceptance;
+        if is_ready(acceptance, &events[&s.id]) {
             out.insert(s.id);
         }
     }

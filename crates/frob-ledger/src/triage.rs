@@ -119,6 +119,7 @@ fn not_in_triage(s: &Summary, req: &TriageRequest) -> LedgerError {
 }
 
 impl Ledger {
+    // frob:ticket 01M963JV10EAW645ZDPKPZ121T
     /// Apply `req` to every ticket of `ids` and commit the lot once; `now` is the clock for snooze checks.
     ///
     /// # Errors
@@ -174,7 +175,7 @@ impl Ledger {
                     });
                 }
                 if !edges.contains(&Edge::normalize(id, LinkKind::Duplicates, target)) {
-                    let ty_of = |t: TicketId| s.index.summary(t).ok().flatten().map(|x| x.ty);
+                    let ty_of = |t: TicketId| Ok(s.index.summary(t)?.map(|x| x.ty));
                     check_add(&edges, &ty_of, id, LinkKind::Duplicates, target)?;
                     events.push(Event::new(
                         self.now(),

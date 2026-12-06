@@ -728,6 +728,7 @@ fn release_forecast(
 }
 
 // frob:ticket 01M412CMSRCHNXHEEENY8ZYBDW
+// frob:ticket 01M963JVN870TV2M6QB85QJX1K
 /// Tickets of the release that carry a `changelog-exempt` event, so a reviewer sees what shipped without a note.
 fn exempt_tickets(
     ledger: &Ledger,
@@ -735,9 +736,11 @@ fn exempt_tickets(
     version: &str,
 ) -> Result<Vec<ExemptTicket>, CliError> {
     let mut out = Vec::new();
-    for s in release_tickets(ledger, milestone, version)? {
-        let events = ledger.events(s.id).map_err(cli_err)?;
-        if let Some(x) = frob_ledger::event::changelog_exemption(&events) {
+    let tickets = release_tickets(ledger, milestone, version)?;
+    let ids = tickets.iter().map(|s| s.id).collect();
+    let events = ledger.events_many(&ids).map_err(cli_err)?;
+    for s in tickets {
+        if let Some(x) = frob_ledger::event::changelog_exemption(&events[&s.id]) {
             out.push(ExemptTicket {
                 handle: s.handle,
                 title: s.title,

@@ -253,6 +253,7 @@ fn scrub_with(ledger: &frob_ledger::Ledger, scrub: &PathScrub) -> Result<ScrubRe
 }
 
 // frob:ticket 01M42M1KBKRWKN4D3A1CKZS2R3
+// frob:ticket 01M963JVN870TV2M6QB85QJX1K
 /// One `E-DOCTOR-UNMERGED` issue per done or fixed ticket whose branch still holds commits the base lacks and that carries no `land-exempt` audit event.
 fn unmerged_done_issues(ledger: &frob_ledger::Ledger) -> Result<Vec<Issue>, CliError> {
     let base = frob_worktree::work::base_branch(ledger);
@@ -261,6 +262,7 @@ fn unmerged_done_issues(ledger: &frob_ledger::Ledger) -> Result<Vec<Issue>, CliE
         ..Default::default()
     };
     let mut issues = Vec::new();
+    let mut pending = Vec::new();
     for s in ledger.list(&filter).map_err(cli_err)? {
         if !frob_evidence::done::guards_apply(s.outcome) {
             continue;
@@ -268,10 +270,14 @@ fn unmerged_done_issues(ledger: &frob_ledger::Ledger) -> Result<Vec<Issue>, CliE
         let (unmerged, more) =
             frob_evidence::done::unmerged_commits(ledger.repo(), &base, &s.handle)
                 .map_err(CliError::internal)?;
-        if unmerged.is_empty() {
-            continue;
+        if !unmerged.is_empty() {
+            pending.push((s, unmerged, more));
         }
-        if frob_ledger::event::land_exemption(&ledger.events(s.id).map_err(cli_err)?).is_some() {
+    }
+    let ids = pending.iter().map(|(s, _, _)| s.id).collect();
+    let events = ledger.events_many(&ids).map_err(cli_err)?;
+    for (s, unmerged, more) in pending {
+        if frob_ledger::event::land_exemption(&events[&s.id]).is_some() {
             tracing::debug!(handle = %s.handle, "done ticket has unmerged commits but a land-exempt record");
             continue;
         }

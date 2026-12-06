@@ -327,9 +327,38 @@ impl Ledger {
     /// # Errors
     ///
     /// [`LedgerError::NotFound`] or store failures.
+    // frob:ticket 01M963JVN870TV2M6QB85QJX1K
     pub fn show(&self, id: TicketId) -> Result<TicketView> {
         let s = self.synced()?;
-        let (summary, ticket) = Self::load(&s, id)?;
+        Self::view_in(&s, id)
+    }
+
+    /// The full view of every ticket in `ids` from one sync of the index, keyed by id.
+    ///
+    /// Equal to [`Self::show`] per id, without syncing the index once per ticket.
+    ///
+    /// # Errors
+    ///
+    /// [`LedgerError::NotFound`] when any ticket is absent, or store failures.
+    // frob:ticket 01M963JVN870TV2M6QB85QJX1K
+    pub fn show_many(&self, ids: &[TicketId]) -> Result<BTreeMap<TicketId, TicketView>> {
+        if ids.is_empty() {
+            return Ok(BTreeMap::new());
+        }
+        let s = self.synced()?;
+        let mut out = BTreeMap::new();
+        for id in ids {
+            if !out.contains_key(id) {
+                out.insert(*id, Self::view_in(&s, *id)?);
+            }
+        }
+        Ok(out)
+    }
+
+    /// The view of ticket `id` against an already synced index.
+    // frob:ticket 01M963JVN870TV2M6QB85QJX1K
+    fn view_in(s: &Synced, id: TicketId) -> Result<TicketView> {
+        let (summary, ticket) = Self::load(s, id)?;
         let describe = |kind: LinkKind, other: TicketId| -> Result<LinkView> {
             let found = s.index.summary(other)?;
             Ok(LinkView {
@@ -379,13 +408,17 @@ impl Ledger {
         }
     }
 
-    /// The events of every ticket in `ids` at the ledger tip, from one sync and one tree walk.
+    /// The events of every ticket in `ids` at the ledger tip, from one sync and one tree walk (none for an empty `ids`).
     ///
     /// # Errors
     ///
     /// [`LedgerError::NotFound`] when any ticket is absent, or store failures.
     // frob:ticket 01M4BH8WMBDTAT4R0ST9VT321D
+    // frob:ticket 01M963JVN870TV2M6QB85QJX1K
     pub fn events_many(&self, ids: &BTreeSet<TicketId>) -> Result<BTreeMap<TicketId, Vec<Event>>> {
+        if ids.is_empty() {
+            return Ok(BTreeMap::new());
+        }
         let s = self.synced()?;
         for id in ids {
             Self::require_exists(&s, *id)?;
@@ -766,6 +799,7 @@ impl Ledger {
         Ok(())
     }
 
+    // frob:ticket 01M963JV10EAW645ZDPKPZ121T
     /// Validate `patch` against ticket `id`: the ticket after it and the events it would write.
     fn plan_update(&self, s: &Synced, id: TicketId, patch: &Patch) -> Result<(Ticket, Vec<Event>)> {
         let (_, current) = Self::load(s, id)?;
@@ -800,8 +834,7 @@ impl Ledger {
                     .parse()
                     .map_err(|e: crate::id::ParseIdError| LedgerError::invalid(e.to_string()))?;
                 Self::require_exists(s, parent)?;
-                let parent_of =
-                    |t: TicketId| s.index.summary(t).ok().flatten().and_then(|x| x.parent);
+                let parent_of = |t: TicketId| Ok(s.index.summary(t)?.and_then(|x| x.parent));
                 check_parent(&parent_of, id, parent)?;
             }
             set_field(&mut work, name, new.as_ref()).map_err(LedgerError::invalid)?;
@@ -870,6 +903,7 @@ impl Ledger {
         Ok((work, events))
     }
 
+    // frob:ticket 01M963JV10EAW645ZDPKPZ121T
     /// Add the link `id --kind--> target`; an existing edge (either spelling) is `already`.
     ///
     /// # Errors
@@ -885,7 +919,7 @@ impl Ledger {
         if edges.contains(&Edge::normalize(id, kind, target)) {
             return Self::already(&s, id);
         }
-        let ty_of = |t: TicketId| s.index.summary(t).ok().flatten().map(|x| x.ty);
+        let ty_of = |t: TicketId| Ok(s.index.summary(t)?.map(|x| x.ty));
         check_add(&edges, &ty_of, id, kind, target)?;
         let actor = self.actor()?;
         let event = Event::new(

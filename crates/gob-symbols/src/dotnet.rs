@@ -208,33 +208,74 @@ fn norm_pattern(p: &str) -> String {
     s.strip_prefix("./").unwrap_or(&s).to_owned()
 }
 
-/// Matches one path segment against a pattern with `*` and `?`.
+/// Matches one path segment against a pattern with `*` and `?`; at most `pat * text` steps (no exponential backtracking).
+// frob:ticket 01M963JWYYCGEHF3Q8T2474BW9
 pub(crate) fn seg_match(pat: &[char], text: &[char]) -> bool {
-    match pat.split_first() {
-        None => text.is_empty(),
-        Some(('*', rest)) => (0..=text.len()).any(|i| seg_match(rest, &text[i..])),
-        Some(('?', rest)) => !text.is_empty() && seg_match(rest, &text[1..]),
-        Some((c, rest)) => text.first().is_some_and(|t| t == c) && seg_match(rest, &text[1..]),
+    let (mut p, mut t) = (0, 0);
+    // The last `*` seen and the text position it currently swallows up to.
+    let mut star: Option<(usize, usize)> = None;
+    while t < text.len() {
+        match pat.get(p) {
+            Some('*') => {
+                star = Some((p, t));
+                p += 1;
+            }
+            Some(c) if *c == '?' || *c == text[t] => {
+                p += 1;
+                t += 1;
+            }
+            _ => match star {
+                Some((sp, st)) => {
+                    star = Some((sp, st + 1));
+                    p = sp + 1;
+                    t = st + 1;
+                }
+                None => return false,
+            },
+        }
     }
+    pat[p..].iter().all(|c| *c == '*')
 }
 
 /// Matches `path` against an `MSBuild` glob (`*`, `?`, `**` spanning directories).
+///
+/// Runs in `O(pattern segments * path segments)` time: `reach[i]` says whether the first `i`
+/// pattern segments can consume the path segments seen so far, so `**` never retries a suffix.
+// frob:ticket 01M963JWYYCGEHF3Q8T2474BW9
 pub(crate) fn glob_match(pattern: &str, path: &str) -> bool {
-    fn go(pat: &[&str], path: &[&str]) -> bool {
-        match pat.split_first() {
-            None => path.is_empty(),
-            Some((&"**", rest)) => (0..=path.len()).any(|i| go(rest, &path[i..])),
-            Some((seg, rest)) => path.split_first().is_some_and(|(p, tail)| {
-                let s: Vec<char> = seg.chars().collect();
-                let t: Vec<char> = p.chars().collect();
-                seg_match(&s, &t) && go(rest, tail)
-            }),
-        }
-    }
     let pat = norm_pattern(pattern);
     let pat: Vec<&str> = pat.split('/').collect();
     let path: Vec<&str> = path.split('/').collect();
-    go(&pat, &path)
+    let mut reach = vec![false; pat.len() + 1];
+    reach[0] = true;
+    close_globstars(&pat, &mut reach);
+    for seg in &path {
+        let chars: Vec<char> = seg.chars().collect();
+        let mut next = vec![false; pat.len() + 1];
+        for (i, pseg) in pat.iter().enumerate() {
+            if !reach[i] {
+                continue;
+            }
+            if *pseg == "**" {
+                next[i] = true;
+            } else if seg_match(&pseg.chars().collect::<Vec<_>>(), &chars) {
+                next[i + 1] = true;
+            }
+        }
+        close_globstars(&pat, &mut next);
+        reach = next;
+    }
+    reach[pat.len()]
+}
+
+/// Let every `**` segment reachable in `reach` also match nothing, reaching the segment after it.
+// frob:ticket 01M963JWYYCGEHF3Q8T2474BW9
+fn close_globstars(pat: &[&str], reach: &mut [bool]) {
+    for (i, pseg) in pat.iter().enumerate() {
+        if *pseg == "**" && reach[i] {
+            reach[i + 1] = true;
+        }
+    }
 }
 
 /// One XML element in document order.
@@ -884,5 +925,21 @@ mod tests {
         assert!(glob_match("Sub\\*.cs", "Sub/x.cs"));
         assert!(!glob_match("Sub/*.cs", "Sub/d/x.cs"));
         assert!(glob_match("a?.cs", "ab.cs"));
+    }
+
+    // frob:ticket 01M963JWYYCGEHF3Q8T2474BW9
+    // frob:tests crates/gob-symbols/src/dotnet.rs::glob_match
+    // frob:tests crates/gob-symbols/src/dotnet.rs::seg_match
+    #[test]
+    fn pathological_globs_match_in_polynomial_time() {
+        let deep = format!("{}x.txt", "d/".repeat(60));
+        assert!(!glob_match("**/**/**/**/**/**/**/**/x.cs", &deep));
+        assert!(glob_match("**/**/**/**/**/**/**/**/x.txt", &deep));
+        let name = "a".repeat(60);
+        assert!(!glob_match("*a*a*a*a*a*a*a*a*a*a*b", &name));
+        assert!(glob_match("*a*a*a*a*a*a*a*a*a*a", &name));
+        assert!(glob_match("src/**/a?.cs", "src/x/y/ab.cs"));
+        assert!(glob_match("src/**", "src"));
+        assert!(!glob_match("src/**/*.cs", "lib/x.cs"));
     }
 }

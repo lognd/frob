@@ -8,8 +8,10 @@
 
 // frob:ticket 01M4CT0AF76FJTWFG10SKXJZAZ
 
+use std::collections::BTreeMap;
+
 use frob_ledger::Ledger;
-use frob_ledger::event::EventBody;
+use frob_ledger::event::{Event, EventBody};
 use frob_ledger::index::{ListFilter, Summary};
 use frob_ledger::model::{Category, TicketType};
 use gob_rules::{Finding, Rule, RuleId, Severity};
@@ -123,18 +125,18 @@ pub fn pm009(handle: &str, points: Option<u8>) -> Option<Finding> {
     ))
 }
 
-/// When `id` entered its current category: the latest transition event, else `created`.
-fn entered(ledger: &Ledger, summary: &Summary) -> Result<Stamp> {
-    let since = ledger
-        .events(summary.id)?
-        .into_iter()
+/// When the ticket entered its current category: the latest transition event in `events`, else `created`.
+// frob:ticket 01M963JVN870TV2M6QB85QJX1K
+fn entered(events: &[Event], summary: &Summary) -> Stamp {
+    events
+        .iter()
         .filter(|e| matches!(&e.body, EventBody::Transition(t) if t.to == summary.category))
         .map(|e| e.at)
         .max()
-        .unwrap_or(summary.created);
-    Ok(since)
+        .unwrap_or(summary.created)
 }
 
+// frob:ticket 01M963JVN870TV2M6QB85QJX1K
 /// Run `PM008` and `PM009` over every in-progress and ready (`todo`, non-epic) ticket of `ledger` at `now`.
 ///
 /// # Errors
@@ -147,13 +149,20 @@ pub fn evaluate(ledger: &Ledger, limits: &PmMaxAgeTable, now: Stamp) -> Result<E
             category: Some(category),
             ..ListFilter::default()
         };
-        for s in ledger.list(&filter)? {
-            if s.ty == TicketType::Epic {
-                continue;
-            }
+        let subjects: Vec<Summary> = ledger
+            .list(&filter)?
+            .into_iter()
+            .filter(|s| s.ty != TicketType::Epic)
+            .collect();
+        let limit = limit_days(limits, category);
+        let events = match limit {
+            Some(_) => ledger.events_many(&subjects.iter().map(|s| s.id).collect())?,
+            None => BTreeMap::new(),
+        };
+        for s in subjects {
             out.subjects += 1;
-            if let Some(limit) = limit_days(limits, category) {
-                let age = age_days(entered(ledger, &s)?, now);
+            if let Some(limit) = limit {
+                let age = age_days(entered(&events[&s.id], &s), now);
                 out.findings.extend(pm008(&s.handle, category, age, limit));
             }
             if category == Category::Todo {

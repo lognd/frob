@@ -134,9 +134,11 @@ fn reaches(edges: &[Edge], kind: LinkKind, start: TicketId, goal: TicketId) -> b
     false
 }
 
+// frob:ticket 01M963JV10EAW645ZDPKPZ121T
 /// Check that adding `src --kind--> dst` keeps the topology valid.
 ///
-/// `edges` is the current normalized graph; `ty_of` gives a ticket's type.
+/// `edges` is the current normalized graph; `ty_of` gives a ticket's type. A
+/// lookup error is propagated (the check fails closed), never read as "absent".
 ///
 /// # Errors
 ///
@@ -145,7 +147,7 @@ fn reaches(edges: &[Edge], kind: LinkKind, start: TicketId, goal: TicketId) -> b
 /// `E-LINK-TARGET`.
 pub fn check_add(
     edges: &[Edge],
-    ty_of: &dyn Fn(TicketId) -> Option<TicketType>,
+    ty_of: &dyn Fn(TicketId) -> Result<Option<TicketType>>,
     src: TicketId,
     kind: LinkKind,
     dst: TicketId,
@@ -198,7 +200,7 @@ pub fn check_add(
                 ));
             }
         }
-        LinkKind::EnablerFor if ty_of(e.to) != Some(TicketType::Story) => {
+        LinkKind::EnablerFor if ty_of(e.to)? != Some(TicketType::Story) => {
             return Err(rejected(
                 "E-LINK-TARGET",
                 format!("{} is not a story; enabler-for needs a story target", e.to),
@@ -209,13 +211,14 @@ pub fn check_add(
     Ok(())
 }
 
+// frob:ticket 01M963JV10EAW645ZDPKPZ121T
 /// Check that making `parent` the parent of `child` keeps the hierarchy a forest.
 ///
 /// # Errors
 ///
 /// [`LedgerError::LinkRejected`] with `E-LINK-SELF` or `E-LINK-CYCLE`.
 pub fn check_parent(
-    parent_of: &dyn Fn(TicketId) -> Option<TicketId>,
+    parent_of: &dyn Fn(TicketId) -> Result<Option<TicketId>>,
     child: TicketId,
     parent: TicketId,
 ) -> Result<()> {
@@ -238,7 +241,7 @@ pub fn check_parent(
         if hops > 10_000 {
             break;
         }
-        cursor = parent_of(n);
+        cursor = parent_of(n)?;
     }
     Ok(())
 }
@@ -280,7 +283,7 @@ mod tests {
             Edge::normalize(v[0], LinkKind::Blocks, v[1]),
             Edge::normalize(v[1], LinkKind::Blocks, v[2]),
         ];
-        let ty = |_| Some(TicketType::Task);
+        let ty = |_| Ok(Some(TicketType::Task));
         assert!(check_add(&edges, &ty, v[2], LinkKind::Blocks, v[0]).is_err());
         assert!(check_add(&edges, &ty, v[0], LinkKind::BlockedBy, v[2]).is_err());
         assert!(check_add(&edges, &ty, v[0], LinkKind::Blocks, v[2]).is_ok());
@@ -290,7 +293,7 @@ mod tests {
     #[test]
     fn single_origin_and_duplicate_rules() {
         let v = ids(4);
-        let ty = |_| Some(TicketType::Task);
+        let ty = |_| Ok(Some(TicketType::Task));
         let edges = vec![Edge::normalize(v[0], LinkKind::Splits, v[1])];
         assert!(check_add(&edges, &ty, v[2], LinkKind::Splits, v[1]).is_err());
         assert!(check_add(&edges, &ty, v[0], LinkKind::Splits, v[1]).is_ok());
@@ -302,8 +305,8 @@ mod tests {
     #[test]
     fn enabler_needs_a_story_target() {
         let v = ids(2);
-        let story = |_| Some(TicketType::Story);
-        let task = |_| Some(TicketType::Task);
+        let story = |_| Ok(Some(TicketType::Story));
+        let task = |_| Ok(Some(TicketType::Task));
         assert!(check_add(&[], &story, v[0], LinkKind::EnablerFor, v[1]).is_ok());
         assert!(check_add(&[], &task, v[0], LinkKind::EnablerFor, v[1]).is_err());
     }
@@ -312,16 +315,36 @@ mod tests {
     fn parent_chain_cycles_are_rejected() {
         let v = ids(3);
         let parents = |t: TicketId| {
-            if t == v[1] {
+            Ok(if t == v[1] {
                 Some(v[0])
             } else if t == v[2] {
                 Some(v[1])
             } else {
                 None
-            }
+            })
         };
         assert!(check_parent(&parents, v[0], v[2]).is_err());
         assert!(check_parent(&parents, v[2], v[0]).is_ok());
         assert!(check_parent(&parents, v[1], v[1]).is_err());
+    }
+
+    fn index_down<T>(_: TicketId) -> Result<Option<T>> {
+        Err(LedgerError::invalid("index unreadable"))
+    }
+
+    // frob:ticket 01M963JV10EAW645ZDPKPZ121T
+    #[test]
+    fn an_index_failure_fails_the_parent_check_closed() {
+        let v = ids(2);
+        let err = check_parent(&index_down, v[0], v[1]).unwrap_err();
+        assert!(err.to_string().contains("index unreadable"), "{err}");
+    }
+
+    // frob:ticket 01M963JV10EAW645ZDPKPZ121T
+    #[test]
+    fn an_index_failure_fails_the_enabler_target_check_closed() {
+        let v = ids(2);
+        let err = check_add(&[], &index_down, v[0], LinkKind::EnablerFor, v[1]).unwrap_err();
+        assert!(err.to_string().contains("index unreadable"), "{err}");
     }
 }

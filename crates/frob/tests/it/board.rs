@@ -736,7 +736,9 @@ fn board_syncs_and_walks_events_once_however_many_tickets() {
     ok(p, &["--json", "board"]);
     let args = ["-vv", "--json", "board", "--brief"];
     let walks = log_count(p, &args, "events walked once");
-    assert_eq!(walks, 1, "one bulk events walk per invocation");
+    // The board's own bulk walk plus the ready-to-land batch of the held tickets: a constant
+    // number of walks, never one read per ticket.
+    assert_eq!(walks, 2, "two bulk events walks per invocation");
     let opens = log_count(p, &args, "index opened");
     let tickets = 3 + 2 * added;
     assert!(

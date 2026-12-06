@@ -312,6 +312,7 @@ mod tests {
         assert!(render(&[], 2.0).contains("No benchmarks"));
     }
 
+    // frob:ticket 01M963JY2EMB3270C86WHP27F5
     // frob:tests crates/gob-dev/src/bench_ic.rs::harness_is_recorded_and_wired
     #[test]
     fn harness_is_recorded_and_wired() {
@@ -319,6 +320,14 @@ mod tests {
         assert!(doc.contains("gungraun 0.20"));
         let wf = include_str!("../../../.github/workflows/bench-pr.yml");
         assert!(wf.contains("--save-summary=json") && wf.contains("bench-ic"));
+        assert!(
+            wf.contains(COMMENT_MARKER),
+            "the workflow finds its comment by the tool's marker"
+        );
+        assert!(!wf.contains("gob-bench-ic"));
+        for bench in ["ic_plan", "ic_check", "ic_parse"] {
+            assert!(wf.contains(bench), "{bench} runs on pull requests");
+        }
         let bench = include_str!("../../gob-plan/benches/ic_plan.rs");
         assert!(bench.contains("use gungraun::"));
     }

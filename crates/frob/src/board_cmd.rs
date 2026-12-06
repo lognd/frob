@@ -164,6 +164,7 @@ struct BriefSources<'a> {
     now: Stamp,
 }
 
+// frob:ticket 01M963JVN870TV2M6QB85QJX1K
 /// Gather the brief's extras: worktrees, last signals (ledger, lease heartbeat, branch commits) and open blockers.
 fn brief_input(src: BriefSources<'_>) -> Result<BriefInput, CliError> {
     let BriefSources {
@@ -200,8 +201,10 @@ fn brief_input(src: BriefSources<'_>) -> Result<BriefInput, CliError> {
         }
     }
     let mut blockers = BTreeMap::new();
+    let ids: Vec<TicketId> = blocked.iter().map(|(id, _)| *id).collect();
+    let views = ledger.show_many(&ids).map_err(cli_err)?;
     for (id, handle) in blocked {
-        let view = ledger.show(*id).map_err(cli_err)?;
+        let view = &views[id];
         let open: Vec<String> = view
             .outgoing
             .iter()
