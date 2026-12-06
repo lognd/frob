@@ -1,0 +1,8 @@
+kind = "create"
+title = "Bump globset to 0.4.21"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-06T06:57:07Z"
+actor = "lognd"
+rev = 1
