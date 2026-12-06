@@ -1,0 +1,8 @@
+kind = "create"
+title = "docs: crunk quickstart, PowerShell snippets, stale paths, verb index, glossary"
+type = "task"
+category = "todo"
+priority = "medium"
+at = "2026-12-06T18:53:36Z"
+actor = "lognd"
+rev = 1
