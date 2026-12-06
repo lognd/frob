@@ -1,0 +1,8 @@
+kind = "create"
+title = "CI check step trusts origin/main on a push to main (E-TRUST-FROM-SELF)"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-06T17:28:05Z"
+actor = "lognd"
+rev = 1
