@@ -1952,7 +1952,9 @@ mod tests {
         /// ambient CI environment never leaks in).
         fn base_with(&self, checkout: &str, before: Option<&str>, event: Option<&Path>) -> String {
             self.git(&["checkout", "-q", "--detach", checkout]);
-            let event = event.map_or(String::new(), |p| p.display().to_string());
+            let event = event.map_or(String::new(), |p| {
+                gob_path::Shown::with_home(p, None).to_string()
+            });
             let script = format!("{TRUST_BASE_SELECT}\ngit rev-parse \"$base\"");
             self.run(
                 "sh",
