@@ -96,7 +96,7 @@ pub enum GenError {
     Inline(#[from] render::inline::InlineError),
     /// A crate embeds a file outside itself, or a mirrored source is unreadable.
     #[error(transparent)]
-    Embedded(#[from] embedded::EmbeddedError),
+    Embedded(Box<embedded::EmbeddedError>),
 }
 
 /// Verify the registry before generating: linked rules vs the product list, redirects, sources.
@@ -110,6 +110,7 @@ fn verify_registry() -> Result<(), GenError> {
     Ok(())
 }
 
+// frob:ticket 01M952AEW2F9WCHMWWMM4VNWEH
 /// Build the files for `kind`, sorted by path; `crates_dir` locates mdtest corpora.
 ///
 /// # Errors
@@ -177,7 +178,8 @@ pub fn generate(kind: Kind, crates_dir: &Path) -> Result<Vec<GenFile>, GenError>
     if all || kind == Kind::Embedded {
         // frob:ticket 01M952AEW2F9WCHMWWMM4VNWEH
         let root = crates_dir.parent().unwrap_or(crates_dir);
-        let mirrors = embedded::generate(root, &files)?;
+        let mirrors = embedded::generate(root, &files)
+            .map_err(|e| GenError::Embedded(Box::new(e)))?;
         files.extend(mirrors);
     }
     for f in &mut files {
