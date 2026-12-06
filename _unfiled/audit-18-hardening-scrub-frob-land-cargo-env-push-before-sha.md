@@ -4,7 +4,8 @@ title = "Audit-18 hardening: scrub frob-land cargo env, push before-sha must be 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-06T18:53:55Z"
-updated = "2026-12-06T18:53:55Z"
+updated = "2026-12-06T20:54:53Z"
 +++
