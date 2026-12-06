@@ -86,7 +86,11 @@ jobs:
           rustup default "$channel"
       - name: Package and verify-build every publishable crate
         shell: bash
-        run: cargo package --workspace --locked
+        run: |
+          # `cargo package --workspace` also validates `publish = false` members (their path
+          # dependencies carry no version), which never reach crates.io: leave them out.
+          excludes=$(cargo metadata --no-deps --format-version 1 | python3 -c 'import json,sys; print(" ".join("--exclude " + p["name"] for p in json.load(sys.stdin)["packages"] if p["publish"] == []))')
+          cargo package --workspace $excludes --locked
 
   release:
     name: release (GitHub release with archives)

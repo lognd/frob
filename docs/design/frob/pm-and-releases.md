@@ -740,7 +740,7 @@ part of the job's design:
   placeholders for missing names (paced, resumable, dry run by default).
   The `pypi` job needs `artifacts` (smoke) and `crates-verify`, not `crates`: the two
   registries publish independently. `crates-verify` runs `cargo package --workspace --locked`
-  (every publishable crate built from its packaged tarball) and gates every publishing job, so a
+  minus the `publish = false` members (every publishable crate built from its packaged tarball) and gates every publishing job, so a
   packaging defect stops the release before anything is published. A packaged crate holds only its
   own directory, so a crate never reads a repository file from outside itself: it includes a
   generated mirror under its own `embedded/` directory (`cargo dev gen embedded`, checked by GEN001,

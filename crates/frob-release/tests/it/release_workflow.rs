@@ -818,7 +818,7 @@ fn every_publishing_job_needs_the_crate_packaging_check() {
     assert!(needs_of(verify).contains("artifacts"));
     let text = serde_saphyr::to_string(&verify["steps"]).unwrap();
     assert!(
-        text.contains("cargo package --workspace --locked"),
+        text.contains("cargo package --workspace $excludes --locked"),
         "{text}"
     );
     for (name, job) in jobs(&wf) {
