@@ -4,7 +4,8 @@ title = "doable: batch scope reads and remote-claim lookups (near-linear at 10k 
 type = "task"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-06T19:33:58Z"
-updated = "2026-12-06T19:33:58Z"
+updated = "2026-12-06T21:45:48Z"
 +++
