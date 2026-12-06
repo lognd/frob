@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble/crunk check --fail-on warn|advisory is silently ignored; make it a usage error"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-06T18:53:35Z"
+actor = "lognd"
+rev = 1

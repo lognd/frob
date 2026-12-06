@@ -1,0 +1,10 @@
++++
+id = "01M96B8MCR33BTYRQ58KNRRN93"
+title = "grimble/crunk check --fail-on warn|advisory is silently ignored; make it a usage error"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-06T18:53:35Z"
+updated = "2026-12-06T18:53:35Z"
++++
