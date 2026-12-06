@@ -1077,7 +1077,7 @@ impl<'a> Checker<'a> {
     }
 
     /// MDL008 when a node's `provides C via S` names a provider `S` its own `owns` does not cover
-    /// (grimble-capabilities-v3.md 5.3): an unowned or foreign-owned `S` is no boundary of this node.
+    /// (capabilities.md 5.3): an unowned or foreign-owned `S` is no boundary of this node.
     /// Undecidable shapes (an `owns` that is not a plain glob or a union of globs) are not reported.
     // frob:ticket 01M67CF0W52MK6V31FN6DP3TY9
     fn provider_owned(

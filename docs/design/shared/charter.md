@@ -525,7 +525,7 @@ third-party code; frob's land consumes its findings like any gate.
 
 ##### 4.2.3.1 grimble vet (implemented)
 
-Related grimble specs: [grmb-spec](../grimble/grmb-spec.md), [GRL](grl-spec.md), [capabilities v3](../grimble/grimble-capabilities-v3.md), [rule families](../grimble/rule-families.md).
+Related grimble specs: [grmb-spec](../grimble/grmb-spec.md), [GRL](grl-spec.md), [capabilities](../grimble/capabilities.md), [rule families](../grimble/rule-families.md).
 
 Design context: cli-contract.md (`grimble vet`).
 

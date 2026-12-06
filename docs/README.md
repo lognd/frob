@@ -64,15 +64,36 @@ Each hand-written document starts with a header block (Status, Owner, Decisions)
 | [design/frob/pm-and-releases.md](design/frob/pm-and-releases.md) | Project management and releases: enforcement, cycles, flow and scrumban releases | current | frob |
 | [design/frob/remedy-prose.md](design/frob/remedy-prose.md) | Prose remedies in refusals | draft | frob |
 | [design/frob/tickets.md](design/frob/tickets.md) | Tickets: storage, model, evidence, landing, navigation and the tracker mirror | current | frob |
+| [design/grimble/README.md](design/grimble/README.md) | Grimble design: index | current | grimble |
+| [design/grimble/binding-capability-matrix.md](design/grimble/binding-capability-matrix.md) | Binding: the capability matrix as a view over B | draft | grimble |
+| [design/grimble/binding-corpus-and-open.md](design/grimble/binding-corpus-and-open.md) | Binding: queries, worked examples, corpus and open questions | draft | grimble |
+| [design/grimble/binding-identity.md](design/grimble/binding-identity.md) | Binding: identity, rename and cross-language edges | draft | grimble |
+| [design/grimble/binding-rules.md](design/grimble/binding-rules.md) | Binding: the drift and binding rules over B | draft | grimble |
+| [design/grimble/binding-sources.md](design/grimble/binding-sources.md) | Binding: the four ranked sources | draft | grimble |
 | [design/grimble/binding.md](design/grimble/binding.md) | Binding semantics over U (G02) | draft | grimble |
+| [design/grimble/capabilities.md](design/grimble/capabilities.md) | Grimble capability language | draft | grimble |
 | [design/grimble/conformance.md](design/grimble/conformance.md) | The .grmb language: conformance, example and milestones | draft | grimble |
-| [design/grimble/grimble-capabilities-v3.md](design/grimble/grimble-capabilities-v3.md) | Grimble capability language v3 | draft | grimble |
+| [design/grimble/grmb-entities.md](design/grimble/grmb-entities.md) | The .grmb language: entities | draft | grimble |
+| [design/grimble/grmb-grammar-scoping.md](design/grimble/grmb-grammar-scoping.md) | The .grmb language: templates, extend, ceilings, grammar and names | draft | grimble |
+| [design/grimble/grmb-lexical.md](design/grimble/grmb-lexical.md) | The .grmb language: lexical structure, files and use | draft | grimble |
+| [design/grimble/grmb-model-substrate.md](design/grimble/grmb-model-substrate.md) | The .grmb language: open questions, the model and the substrate | draft | grimble |
+| [design/grimble/grmb-planning-grammar.md](design/grimble/grmb-planning-grammar.md) | The .grmb planning layer: grammar and entities | draft | grimble |
+| [design/grimble/grmb-rules.md](design/grimble/grmb-rules.md) | The .grmb language: rule tables and graph JSON | draft | grimble |
+| [design/grimble/grmb-selectors-exceptions.md](design/grimble/grmb-selectors-exceptions.md) | The .grmb language: selectors, exceptions and directives | draft | grimble |
 | [design/grimble/grmb-spec.md](design/grimble/grmb-spec.md) | The .grmb language specification | draft | grimble |
+| [design/grimble/language-expansion-grammars.md](design/grimble/language-expansion-grammars.md) | Language expansion: grammars, comment syntax and public symbols | draft | grimble |
 | [design/grimble/language-expansion.md](design/grimble/language-expansion.md) | Language expansion: ranked target set and per-language semantics | draft | grimble |
 | [design/grimble/lint-classification.md](design/grimble/lint-classification.md) | Design lint classification: portable vs language-specific | draft | grimble |
+| [design/grimble/output-atoms-languages.md](design/grimble/output-atoms-languages.md) | Output atoms: per-language catalogue | draft | grimble |
 | [design/grimble/output-atoms.md](design/grimble/output-atoms.md) | Output atoms: every way a program writes, per language | draft | grimble |
+| [design/grimble/planning-ambient-faults.md](design/grimble/planning-ambient-faults.md) | The .grmb planning layer: ambient faults, holes and open sets | draft | grimble |
+| [design/grimble/planning-binding-and-chains.md](design/grimble/planning-binding-and-chains.md) | The .grmb planning layer: binding, verification and impl chains | draft | grimble |
 | [design/grimble/planning-semantics.md](design/grimble/planning-semantics.md) | The .grmb planning layer: semantics, binding, impl chains and ambient faults | draft | grimble |
+| [design/grimble/rule-families-ci.md](design/grimble/rule-families-ci.md) | Rule families: CI and DK | draft | grimble |
+| [design/grimble/rule-families-coh.md](design/grimble/rule-families-coh.md) | Rule family: COH function cohesion | draft | grimble |
+| [design/grimble/rule-families-neat.md](design/grimble/rule-families-neat.md) | Rule family: NEAT neatness | draft | grimble |
 | [design/grimble/rule-families.md](design/grimble/rule-families.md) | Rule families: NEAT, COH, CI and DK | draft | grimble |
+| [design/grimble/system-requirements.md](design/grimble/system-requirements.md) | grimble: system requirements | draft | grimble |
 | [design/mirror/model.md](design/mirror/model.md) | Formal model of the one-way ticket mirror | current | frob |
 | [design/shared/architecture.md](design/shared/architecture.md) | Architecture: workspace, git, paths and time | current | gob |
 | [design/shared/build-test-ci.md](design/shared/build-test-ci.md) | Build, test, docs generation, CI | current | frob |

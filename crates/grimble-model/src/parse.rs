@@ -1394,7 +1394,7 @@ impl Parser<'_> {
         Ok(args)
     }
 
-    /// `provides ATOM[(ARGS)] via SEL [because=..]` (capabilities-v3 5.3).
+    /// `provides ATOM[(ARGS)] via SEL [because=..]` (capabilities.md 5.3).
     fn provides(&mut self) -> PResult<Provides> {
         let atom = self.atom()?;
         let args = self.grant_args()?;

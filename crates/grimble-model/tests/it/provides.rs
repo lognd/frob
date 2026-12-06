@@ -1,4 +1,4 @@
-//! `provides C via S` (grimble-capabilities-v3.md 5.3): it parses, formats and round-trips.
+//! `provides C via S` (capabilities.md 5.3): it parses, formats and round-trips.
 
 // frob:ticket 01M666NX8TN1R3X13Q4S9CTJ1V
 

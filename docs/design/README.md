@@ -45,7 +45,10 @@ then [shared/architecture.md](shared/architecture.md) and [shared/cli-contract.m
 ## grimble (`grimble/`, `dup.md`)
 
 The language specification, binding semantics, rule families, output atoms and capability language live under
-`docs/design/grimble/`; the rule language itself is [shared/grl-spec.md](shared/grl-spec.md). Duplicate-code
+`docs/design/grimble/`, indexed by [grimble/README.md](grimble/README.md) (concept to file, normative or
+informative, implementation status); the requirements are in
+[grimble/system-requirements.md](grimble/system-requirements.md). The rule language itself is
+[shared/grl-spec.md](shared/grl-spec.md). Duplicate-code
 tiers and their cost are in [dup.md](dup.md).
 
 ## crunk (`crunk/`)

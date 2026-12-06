@@ -88,7 +88,7 @@ impl Grant {
 }
 
 /// A `provides ATOM via SEL` clause of a node: the symbols `via` selects are a capability boundary
-/// for the atom (grimble-capabilities-v3.md 5.3).
+/// for the atom (capabilities.md 5.3).
 #[derive(Clone, Debug)]
 pub struct Provider {
     /// The provided atom name without its pack prefix.

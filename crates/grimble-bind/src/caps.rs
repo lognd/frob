@@ -94,7 +94,7 @@
 //! Function values (ticket 01M5XNNJ994RN6Y24AT6ZD117V): a reference to a function used as a value
 //! (`let f = write_any;`, `for_each(write_any)`) that is not itself a call is carried as a May
 //! hop, so the capability reaches the caller as Unresolved; closures and trait-object dispatch
-//! already arrive as May edges. A `provides C via S` boundary (grimble-capabilities-v3.md 5.3,
+//! already arrive as May edges. A `provides C via S` boundary (capabilities.md 5.3,
 //! ticket 01M666NX8TN1R3X13Q4S9CTJ1V) stops the walk: when the traversal reaches a symbol the
 //! owning node declared a provider, only the uses of the provided atom `C` found in S itself are
 //! carried (the boundary's declared effect) and the calls S makes are not followed, so the

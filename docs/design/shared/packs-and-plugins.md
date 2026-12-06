@@ -401,13 +401,13 @@ Status of this chapter: draft.
 
 Provenance: DRAFT under T-0001 (a v1-format id that migrates with an alias);
 written under ticket 01M3Z712SX9DEEAF4K8ER867TX (G04). It makes
-docs/design/grimble/grmb-spec.md#20-the-model-and-the-substrate and section 12.9.6 precise: what a data pack is,
+docs/design/grimble/grmb-model-substrate.md#20-the-model-and-the-substrate and section 12.9.6 precise: what a data pack is,
 its file format, where packs live, how a repository pins them, how a
 changed pack surfaces, how pack detectors become the cells of the
 capability matrix, and what the three built-in packs of milestone 2
 contain. Milestone 2 or later (D36): this whole file.
 
-Inputs: docs/design/grimble/grmb-spec.md#20-the-model-and-the-substrate, 9.6, 9.7; grimble/grmb-spec.md (the `pack`
+Inputs: docs/design/grimble/grmb-model-substrate.md#20-the-model-and-the-substrate, 9.6, 9.7; grimble/grmb-spec.md (the `pack`
 entity 4.6, MDL004, MDL016, open questions 1 and 11); grimble/binding.md
 (source (c) in 2.3, the matrix view in section 12.7, the not-applicable
 declaration 7.3); sibling-contract.md (compute digest 3.3, fidelity 3.4,
@@ -650,7 +650,7 @@ Notes on the grammar:
   threat packs: "when a node holds atom A at scope S, a claim of rung R
   discharging OBLIGATION must exist". They carry no grammar. The three
   built-in packs of milestone 2 ship none; the `threat` and
-  `reliability` packs of docs/design/grimble/grmb-spec.md#20-the-model-and-the-substrate are later packs.
+  `reliability` packs of docs/design/grimble/grmb-model-substrate.md#20-the-model-and-the-substrate are later packs.
 - `[[node_kind]]` adds kinds a node may declare with `kind IDENT;`
   (grmb-spec 4.1). A kind that collides with a core kind or another
   pack's kind is PACK004.
@@ -918,7 +918,7 @@ v1's registry drift-lock (notes/v1/strata.md section 8) kept a
 denominator and a disposition per enumerated concept and cross-checked
 the dispositions against live rules, so that "we surveyed it" could not
 diverge from "we enforce it". Its descendant for rules is the generated
-rule registry (docs/design/grimble/grmb-spec.md#20-the-model-and-the-substrate). This section is a different
+rule registry (docs/design/grimble/grmb-model-substrate.md#20-the-model-and-the-substrate). This section is a different
 lock with a similar job for DATA: `grimble.packs.lock` pins every pack a
 repository uses so that "the registry says X about `fs.write` in Rust"
 cannot change under a repository without a reviewable diff. v1's lesson
@@ -1048,7 +1048,7 @@ of weight:
    P- one is the opposite). Anything that moves findings without a
    repository diff is an invisible variable (D22).
 2. "Never auto-widen" is the v1 lesson that shaped the whole design
-   (docs/design/grimble/grmb-spec.md#20-the-model-and-the-substrate): neither the model nor its grants are
+   (docs/design/grimble/grmb-model-substrate.md#20-the-model-and-the-substrate): neither the model nor its grants are
    regenerated to match the code, and neither is the pin regenerated to
    match the pack.
 3. A security fix in a pack (a new detector for a newly discovered
@@ -1319,7 +1319,7 @@ aliases to the canonical atom. TypeScript and C# vocabularies stay in
 `gob-symbols` until the unknown-language ticket moves them.
 
 Licence MIT; basis CWE-22, CWE-73, CWE-78, CWE-119, CWE-338, CWE-526,
-CWE-668, CWE-918. Today 18 atoms (13 leaves, 5 parents); the v3 vocabulary (grimble-capabilities-v3.md section 3) extends this table with `fs.exec`, `fs.temp`, `net.resolve`, `net.tls`, `env.cwd`, `process.signal`, `thread`, `ffi`, `eval`, `deserialize`, `reflect`, `db`, `ipc`, `log` and `secret`, and the pack is versioned (v3 section 12.12), 37 vocabularies, 91
+CWE-668, CWE-918. Today 18 atoms (13 leaves, 5 parents); the v3 vocabulary (capabilities.md section 3) extends this table with `fs.exec`, `fs.temp`, `net.resolve`, `net.tls`, `env.cwd`, `process.signal`, `thread`, `ffi`, `eval`, `deserialize`, `reflect`, `db`, `ipc`, `log` and `secret`, and the pack is versioned (v3 section 12.12), 37 vocabularies, 91
 detector items (39 in the three source languages, 52 `impossible`),
 146 lock items.
 
@@ -1332,7 +1332,7 @@ incidental atom is a Warn, not an Error, so adoption is not a wall of
 Errors (the model lists them where they are used); the repository raises
 any of them with `[packs.severity]` (open question 11.10).
 
-The `args` column names the atom's argument slots; their types, the extraction rule and the Unresolved verdict for each live in grimble-capabilities-v3.md section 3, which is the normative schema (`path` is a repo-relative or rooted path glob plus an operation set, `host` a host glob with port, scheme and address class, `name` an environment variable glob for `env.*` and a binary with argv shape and `shell` for `process.spawn`).
+The `args` column names the atom's argument slots; their types, the extraction rule and the Unresolved verdict for each live in capabilities.md section 3, which is the normative schema (`path` is a repo-relative or rooted path glob plus an operation set, `host` a host glob with port, scheme and address class, `name` an environment variable glob for `env.*` and a binary with argv shape and `shell` for `process.spawn`).
 
 | Atom | Parent | `args` | CAP001 | CAP002 | cwe | Meaning |
 |---|---|---|---|---|---|---|
@@ -1845,7 +1845,7 @@ one pack-level finding for the version, and nothing else changes until
 
 ### 12.12 Changes to other documents
 
-- docs/design/grimble/grmb-spec.md#20-the-model-and-the-substrate points here instead of repeating the pack
+- docs/design/grimble/grmb-model-substrate.md#20-the-model-and-the-substrate points here instead of repeating the pack
   description (done in this change); section 12.9.6 keeps the registry
   definition and gains one sentence pointing to section 12.3.2 here.
 - README.md gains the index row and decision D68 (draft pending
@@ -1866,7 +1866,7 @@ one pack-level finding for the version, and nothing else changes until
   PACK001-PACK099) is registered by ticket 01M3ZAABA0DY25WGBZ8KDJD9BA.
 - notes: no registry YAML survives from v1 (notes/v1/strata.md section 8);
   v1's `frob registry` drift-lock has no direct successor beyond the
-  generated rule registry of docs/design/grimble/grmb-spec.md#20-the-model-and-the-substrate and this lock.
+  generated rule registry of docs/design/grimble/grmb-model-substrate.md#20-the-model-and-the-substrate and this lock.
 
 ## Decision records
 

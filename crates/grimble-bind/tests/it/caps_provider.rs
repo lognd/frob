@@ -1,5 +1,5 @@
 //! `provides C via S` as a capability boundary in cross-node propagation (ticket
-//! 01M666NX8TN1R3X13Q4S9CTJ1V, grimble-capabilities-v3.md 5.3): the walk stops at S, and a
+//! 01M666NX8TN1R3X13Q4S9CTJ1V, capabilities.md 5.3): the walk stops at S, and a
 //! symbol no node declared a provider still propagates.
 
 // frob:ticket 01M666NX8TN1R3X13Q4S9CTJ1V

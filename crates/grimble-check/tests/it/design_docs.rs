@@ -20,7 +20,7 @@ fn design_page(name: &str) -> String {
 // frob:tests crates/grimble-bind/src/eval.rs::end_owner
 #[test]
 fn binding_md_says_end_owner_reports_once_per_clause() {
-    let flat = design_page("grimble/binding.md");
+    let flat = design_page("grimble/binding-sources.md");
     for needle in [
         "reports once",
         "count of units",
@@ -28,14 +28,14 @@ fn binding_md_says_end_owner_reports_once_per_clause() {
         "per-unit rows",
         "`bindings` of `grimble check --json`",
     ] {
-        assert!(flat.contains(needle), "binding.md lacks `{needle}`");
+        assert!(flat.contains(needle), "binding-sources.md lacks `{needle}`");
     }
 }
 
 // frob:tests crates/grimble-model/src/check.rs::Checker.selector
 #[test]
 fn grmb_spec_states_mdl005_is_a_warning_that_suppresses_sys001() {
-    let flat = design_page("grimble/grmb-spec.md");
+    let flat = design_page("grimble/grmb-rules.md");
     assert!(
         flat.contains("| MDL005 | MDL-SELECTOR-NO-FILE | Warn |"),
         "MDL005 Warn row missing"

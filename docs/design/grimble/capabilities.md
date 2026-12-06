@@ -1,4 +1,4 @@
-# Grimble capability language v3
+# Grimble capability language
 
 Status: draft
 Owner: grimble
@@ -7,9 +7,11 @@ Audience: rule author
 
 Related grimble specs: [grmb-spec](grmb-spec.md), [GRL](../shared/grl-spec.md), [binding](binding.md), [vet](../shared/charter.md#4231-grimble-vet-implemented).
 
-This file specifies the v3 capability and effect language for .grmb models: typed `may` arguments, symbol-scoped grants, providers, never-claims, taint, expiring exceptions, environment profiles and a versioned core vocabulary.
+This file specifies the capability and effect language for .grmb models: typed `may` arguments, symbol-scoped grants, providers, never-claims, taint, expiring exceptions, environment profiles and a versioned core vocabulary.
 
-Provenance: written under ticket ~T35301F, from the pessimistic audit of the grimble capability layer (findings H1-H10, M1-M14, L1-L6). It is a design: nothing here is enforced until the implementation tickets named in section 14 land. Where this file and an older statement disagree, this file wins for v3 models and grimble/grmb-spec.md 4.1, grimble/binding.md 7.2 and packs-and-plugins.md 8.1 point here.
+Provenance: written under ticket ~T35301F, from the pessimistic audit of the grimble capability layer (findings H1-H10, M1-M14, L1-L6). It is a design: nothing here is enforced until the implementation tickets named in section 14 land. Where this file and an older statement disagree, this file wins for models and grimble/grmb-spec.md 4.1, grimble/binding.md 7.2 and packs-and-plugins.md 8.1 point here.
+
+Implementation status (set by comparing each claim with the code): the grant grammar, typed arguments, `provides ... via`, deny by default with per-use judging, expiry (CAP007), CAP001, CAP002, CAP005 and CAP006 are implemented (crates/grimble-bind/src/caps.rs, grant_ack.rs; crates/grimble-model/src/parse.rs). Taint, never-claims and environment profiles are partial: detector recall exists for Rust and Python only, and the profile comes from the use's file path. Two statements below are contradicted by the code and are kept as the design intent: the header `grimble = "3"` is not read (only major 2 is, grmb-lexical 3.4), and the ids MDL020, MDL021 and MDL022 proposed in section 13 are taken by shipped rules (MDL020 include-outside, MDL021 no-root, MDL022 non-exhaustive: grmb-rules.md); the accept-without-atom and horizon checks are reported today under CAP005.
 
 Related: grimble/grmb-spec.md 4.1 (the `node` entity and the `may` clause), 4.4 (claims), 7 (exceptions), grimble/binding.md 7 (the capability matrix), packs-and-plugins.md 8.1 (the core-effects pack).
 
