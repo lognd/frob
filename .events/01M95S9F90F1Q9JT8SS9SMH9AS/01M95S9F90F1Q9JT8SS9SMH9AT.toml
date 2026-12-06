@@ -1,0 +1,8 @@
+kind = "create"
+title = "crates-verify: crunk-rules reads GRL-generated modules from outside the crate via #[path]"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-06T13:39:28Z"
+actor = "lognd"
+rev = 1
