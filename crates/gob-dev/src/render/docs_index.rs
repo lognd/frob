@@ -55,9 +55,10 @@ const START: &str = "## Start here
 |---|---|
 | to use frob | [guides/quickstart.md](guides/quickstart.md), then [guides/ticket-branch.md](guides/ticket-branch.md), [guides/hooks.md](guides/hooks.md) and [guides/coverage.md](guides/coverage.md) |
 | to use grimble | [guides/grimble.md](guides/grimble.md), then the rule packs [grimble-sysdesign](packs/grimble-sysdesign.md) and [grimble-websec](packs/grimble-websec.md) |
-| to use crunk | [guides/crunk.md](guides/crunk.md); coming from the Python crunk: [migration/crunk-from-python.md](migration/crunk-from-python.md) |
+| to use crunk | [guides/crunk-quickstart.md](guides/crunk-quickstart.md) (init, check, fix, explain, suppress, CI), then [guides/crunk.md](guides/crunk.md) for every verb; coming from the Python crunk: [migration/crunk-from-python.md](migration/crunk-from-python.md) |
 | every verb, flag, config key, rule and directive | `reference/` ([cli](reference/cli/frob.md), [config](reference/config/frob.md), [rules](reference/rules/), [directives](reference/directives.md)) |
 | the words frob uses | [glossary.md](glossary.md) |
+| a verb the guides do not cover (baseline, train, claim, mirror, rule new, grimble vet) | [guides/less-common-verbs.md](guides/less-common-verbs.md) |
 | to upgrade from frob v1 | [migration/upgrade-from-v1.md](migration/upgrade-from-v1.md) |
 | to know why it is built this way | [design/README.md](design/README.md) and the [decision log](decisions/README.md) |
 | to contribute, release or work as an agent | [contributing/agents.md](contributing/agents.md), [contributing/changelog-fragments.md](contributing/changelog-fragments.md), [contributing/release.md](contributing/release.md), [contributing/moving-docs.md](contributing/moving-docs.md) |

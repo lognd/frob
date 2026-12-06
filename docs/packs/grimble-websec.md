@@ -73,3 +73,6 @@ embedded copy.
 - No `grimble.packs.lock` file exists yet and std-pack enablement (`[packs] enabled`) is not
   wired to GRL packs, so the pack is registered in code (`grimble_check::websec_pack`) and not
   yet switched on from `grimble.toml`.
+
+These rules have no page under `docs/reference/rules/` yet and `frob explain` does not print them: the
+`explain` text lives in each rule's `.grl` file (ticket `01M96BFVH3QN8M4CT8Q0S4H0Q9` generates pages from the packs).

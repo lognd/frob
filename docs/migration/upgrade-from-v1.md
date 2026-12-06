@@ -72,7 +72,7 @@ and `frob ticket --help`.
 | `frob ticket close ID` | `frob ticket close --outcome O TICKET` | outcome is one of fixed, wont-fix, duplicate, invalid, done; `--no-evidence` and `--no-changelog` exist, with `--reason` |
 | `frob ticket drop ID --reason R` | `frob ticket drop TICKET --reason R` | closes as wont-fix |
 | `frob ticket reopen ID --reason R` | `frob ticket reopen TICKET --reason R` | |
-| `frob ticket evidence ID NODE` | `frob ticket evidence add --provider P TICKET` | providers: nextest, command, file, attestation; `--accepts N` binds an acceptance criterion |
+| `frob ticket evidence ID NODE` | `frob ticket evidence add --provider P TICKET` | providers: nextest, pytest, vitest, jest, dotnet, command, file, attestation; `--accepts N` binds an acceptance criterion |
 | `frob ticket priority`, `points`, `label`, `scope`, `accept`, `set` | `frob ticket update TICKET` with `--priority`, `--points`, `--add-label`, `--add-scope`, `--add-acceptance`, `--set key=value` | |
 | `frob ticket block`, `unblock` | `frob ticket link --kind blocked-by A B`, `frob ticket unlink` | v2 has 17 link kinds |
 | `frob ticket set-parent`, `epic` | `frob ticket new --parent P`, `frob ticket list --parent P` | |

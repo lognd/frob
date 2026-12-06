@@ -20,7 +20,7 @@ generate what it can and keep the rest honest.
 | deferred work | `// TODO(<ulid>): text` with the full ULID (the existing TODO001 contract) | bare TODO/FIXME |
 | incident narrative, history, what was tried, measurements | the ticket body and events, the PR description, the commit body with a `Refs:` trailer | any source comment |
 | a decision with alternatives and consequences | `docs/decisions/<date>-<slug>.md` (MADR, trimmed; section 5) | comments, tickets |
-| architecture: codemap, boundaries, invariants | `docs/architecture.md` (matklad style: name symbols, not line numbers; "Architecture Invariant:" sentences) | scattered module docs |
+| architecture: codemap, boundaries, invariants | `docs/design/shared/architecture.md` (matklad style: name symbols, not line numbers; "Architecture Invariant:" sentences) | scattered module docs |
 | rules, CLI, config, schemas, directives, capabilities, errors, languages | generated reference pages from derives (section 3) | hand-written tables |
 | tutorials, how-tos, explanations | written markdown per product in the Diataxis split | generated pages |
 | what changed for users | `changelog.d/<ulid>.<type>.md` fragments compiled into `CHANGELOG.md` at release | commit log scraping |
@@ -30,22 +30,26 @@ generate what it can and keep the rest honest.
 ```
 docs/
   README.md                index of every document with its status (generated)
-  architecture.md          workspace codemap, gob-* boundaries, invariants
-  style.md                 code and comment rules, each with a Rationale line
-  decisions/               ADRs; README.md index generated
-  design/                  this set (explanation quadrant, cross-product)
-  reference/               GENERATED (section 3): cli/, rules/, config.md, directives.md
+  glossary.md              the words the guides use
+  MOVED.toml               one row per moved, merged or removed page (contributing/moving-docs.md)
+  guides/                  user how-tos and tutorials, one per task (written)
+  migration/               upgrade and port guides (written)
+  packs/                   one page per shipped rule pack (written)
+  contributing/            release, agents, changelog fragments, moving docs (written)
+  design/                  the explanation quadrant: shared/ frob/ grimble/ crunk/ mirror/ (written); design/README.md is the map
+  decisions/               ADRs and the decision log; README.md index generated
+  reference/               GENERATED (section 3): cli/, config/, rules/, directives.md, languages.md ...
   schemas/                 GENERATED JSON schemas
-  frob/ grimble/ crunk/    tutorial.md, howto/, explanation/ (written)
+  assets/                  images used by pages
 CHANGELOG.md               compiled, never hand-edited between releases
 changelog.d/               fragments
 crates/<crate>/README.md   crate overview, pulled in by #![doc = include_str!("../README.md")]
 ```
 
-Site: mdbook (one binary, `mdbook test` runs Rust blocks in prose,
-no Python in the toolchain), with mdbook-admonish and mdbook-mermaid;
-docs.rs for API docs. Revisit mkdocs only if search becomes a user
-complaint.
+The architecture page is `docs/design/shared/architecture.md`. There is no mdbook site,
+`docs/SUMMARY.md`, `docs/order.toml` or `docs/style.md`: pages are read on GitHub and in a
+terminal, and `docs/README.md` is the map by reader task (docs.rs serves the API docs).
+Sections 3 and 11.3 below still describe the SUMMARY and mdbook design as `draft`.
 
 ## 3. Generated versus written
 
@@ -61,16 +65,16 @@ This table is the one path table; every other file links here.
 | crunk.toml reference and schema | `docs/reference/config/crunk.md`, `docs/schemas/crunk.json` | the `crunk-spec` table types (serde and schemars; not registered in the frob config inventory) | `cargo dev gen config` and `cargo dev gen schemas` |
 | envelope schema | `docs/schemas/envelope.json` | `gob-diagnostics` types | `cargo dev gen schemas` |
 | languages | `docs/reference/languages.md` | the adapter matrix (level, capability precision, NotApplicable rules per language); `docs/reference/fidelity.md` is hand-written | `cargo dev gen` |
-| capabilities | `docs/grimble/reference/capabilities.md` | `Capability` derive | `cargo dev gen` |
-| ticket and per-verb response schemas (the `TicketSchema` derive is landed; the generated pages are Milestone 2 or later (D36)) | `docs/schemas/ticket.json`, `docs/schemas/*-response.json` | ticket model and `--json` response types | `cargo dev gen schemas` |
-| sibling contract schema (Milestone 2 or later (D36)) | `docs/schemas/sibling.json`, `docs/schemas/grimble-graph.json` | the sibling `--json` types (grimble/grmb-spec.md 20.2, 9.3) | `cargo dev gen schemas` |
+| capabilities (planned: no page yet) | none | `Capability` derive | none |
+| ticket and per-verb response schemas (planned; the `TicketSchema` derive is landed) | `docs/schemas/ticket.json`, `docs/schemas/*-response.json` | ticket model and `--json` response types | `cargo dev gen schemas` |
+| sibling contract schema | `docs/schemas/sibling.json` (`grimble-graph.json` is planned) | the sibling `--json` types (grimble/grmb-spec.md 20.2, 9.3) | `cargo dev gen schemas` |
 | docs index | `docs/README.md` | the status header of each document under `docs/` (DOC003 checks the headers) | `cargo dev gen docs-index` |
 | Decision log | `docs/decisions/README.md` | `docs/decisions/decisions.toml` | `cargo dev gen decisions` |
 | ADR index | `docs/decisions/README.md` | ADR frontmatter | `cargo dev gen adr-index` |
 | web types | `web/src/api.ts` | response schemas | `cargo dev gen ts` |
 | editor grammar | `editors/grimble.tmLanguage.json` | grimble keyword table | `cargo dev gen editors` |
 | `CHANGELOG.md` | `CHANGELOG.md` | fragments | `frob release changelog --version X` (frob-release; `cargo dev gen` calls it) |
-| tutorial, howto, explanation, architecture, style, ADR bodies | `docs/<product>/...`, `docs/architecture.md`, `docs/style.md`, `docs/decisions/*.md` | humans | none; linted and drift-checked only |
+| tutorial, howto, explanation, architecture, ADR bodies | `docs/guides/`, `docs/design/`, `docs/decisions/*.md` | humans | none; linted and drift-checked only |
 
 One `Mode { Write, Check }` across generators; `cargo dev gen all
 --check` is the gate (in CI it is the GEN001 stage; `--check` prints
@@ -754,9 +758,9 @@ effective configuration, never the defaults).
   GEN001 checks the region byte for byte and refuses edits inside it;
   the rest of README is hand-written. It changes only when ticket
   configuration changes.
-- **docs/architecture.md** stays where it is, hand-written in matklad's
+- **docs/design/shared/architecture.md** stays where it is, hand-written in matklad's
   form, linked in the first screen of README.md and CONTRIBUTING.md.
-- **docs/SUMMARY.md is generated from an order file**, `docs/order.toml`
+- **(draft, not built) docs/SUMMARY.md is generated from an order file**, `docs/order.toml`
   (hand-written: the sequence of top-level sections and pages);
   reference sections are generated lists. The gate checks that every
   `docs/**/*.md` appears in SUMMARY.md or is explicitly excluded. This

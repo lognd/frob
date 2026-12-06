@@ -12,7 +12,9 @@ and `grimble` ([install](../../README.md#install)). The example code is Rust;
 grimble also reads Python, TypeScript, C#, CSS and HTML.
 
 Every command block below marked `sh` is run against a real repository by the
-test `crates/frob/tests/it/doc_commands.rs`, so it stays true.
+test `crates/frob/tests/it/doc_commands.rs`, so it stays true. The `sh` blocks
+assume a POSIX shell; on Windows see [On Windows (PowerShell)](#on-windows-powershell).
+Run step 1 in a new, empty directory.
 
 ## Words you need
 
@@ -64,7 +66,7 @@ grimble check --text
 
 An empty model passes with nothing to report. `check` prints the findings and
 exits 1 when any is at or above `fail_on` (default `error`; override with
-`--fail-on error|warn|advisory|none`). Add `--text` for a human view, or pipe
+`--fail-on error|none`; `warn` and `advisory` were retired and are a usage error). Add `--text` for a human view, or pipe
 the output for the JSON envelope.
 
 ## 3. Write a model
@@ -160,7 +162,7 @@ The check now exits 0. `SYS004` (the flow binds no code on
 either end yet) is an error, so the script turns it off with a reason in the
 `[rules.SYS004]` block until the code lands. What remains is an unresolved
 `SYS013` edge (a call grimble could not place between owners); it does not
-fail the gate unless you raise `fail_on`.
+fail the gate unless `fail_on_unresolved` (default `required`) says to.
 
 ## The rule families an adopter turns on first
 
@@ -185,6 +187,55 @@ Each rule has a generated page under
 A usage error such as `E-CHECK-ONLY` names the bad `--only` value; an unknown
 word is neither a family nor an id. `grimble doctor --text` is the first thing
 to run when `check` says a model file did not parse.
+
+## On Windows (PowerShell)
+
+The `sh` blocks above assume bash or zsh (or Git Bash, or WSL). In Windows
+PowerShell 5.1 (no `&&`, no heredocs) the same steps are below; the `grimble`
+commands are identical. Run them in an empty directory.
+
+```powershell
+# step 1
+git init -b main
+mkdir src, design
+Set-Content src/lib.rs @'
+/// Read the notes file.
+pub fn run() -> String {
+    std::fs::read_to_string("notes.txt").unwrap_or_default()
+}
+'@
+git add -A; git commit -m "seed"
+grimble init
+git add -A; git commit -m "chore: grimble init"
+
+# step 3: write the model with a here-string (the closing '@ is at column 0), then format it
+Set-Content design/model.grmb @'
+grimble = "2";
+module model;
+node app : trusted {
+  owns "src/**";
+}
+node store : trusted {
+  clearance Public;
+  owns "design/**";
+  owns "grimble.toml";
+  owns ".gitignore";
+}
+flow save : app -> store {
+  label Secret;
+  rate 1 req/s;
+}
+'@
+grimble fmt --check   # exit 1 here means "would change"; that is expected
+grimble fmt
+grimble check --text  # exit 1: the FLOW001 and CAP001 findings of step 4
+
+# step 5: after rewriting design/model.grmb as shown there
+Add-Content grimble.toml "`n[rules.SYS004]`nseverity = `"off`"`nreason = `"the flow binds no code yet`""
+```
+
+A non-zero exit does not stop a PowerShell script; read `$LASTEXITCODE` when
+a step must pass.
 
 ## Watching grants grow
 

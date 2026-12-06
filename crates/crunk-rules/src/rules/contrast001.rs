@@ -2,8 +2,8 @@
 //!
 //! Every `[palette.roles]` pair is measured with the WCAG 2.2 ratio in every declared mode
 //! ([`crate::mode`]; one default mode today) and judged against ITS OWN floor (4.5 unless the role
-//! declares the large-text or icon exception). The gate is the WCAG ratio; APCA is advisory and
-//! opt-in through `contrast_model` once the spec declares it.
+//! declares the large-text or icon exception). The gate is the WCAG ratio; APCA is planned (not yet available), with
+//! no `contrast_model` key today.
 //!
 //! The finding is spec-level: it sits at the start of `crunk.toml` (Python used line 0) and, as in
 //! Python, cannot be waived, because a waiver attaches to a stylesheet declaration.

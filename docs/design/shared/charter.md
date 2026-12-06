@@ -379,7 +379,7 @@ lands.
    archived. crunk v2 crates are built against `gob-*`; crunk v1 (Python) stayed
    released from its own repo until crunk v2 passed crunk's existing
    system tests (1158 tests; the markdown corpora port first). The
-   parity harness (`crates/crunk/tests/parity.rs`) runs the Rust crunk
+   parity harness (`crates/crunk/tests/it/parity.rs`) runs the Rust crunk
    over the frozen corpus in `tests/crunk-parity/`; every difference is
    listed with a reason in `tests/crunk-parity/divergences.toml`, and
    the harness fails on an unlisted difference or a stale entry. It runs

@@ -342,7 +342,7 @@ them (D76).
 | Family | Examples | Tiers |
 |---|---|---|
 | TOKEN, TOKENS | schema, alias cycles, unused, naming tiers, mode completeness, scope violation, near-duplicates, deprecated, generated output drift | T0 |
-| COLOR, CONTRAST | literal colour not a token, palette distance, contrast for declared pairs in every mode (the gate is the WCAG 2.2 ratio; APCA is advisory and opt-in through `contrast_model`, since WCAG 3.0, a Working Draft of 10 September 2026, has not chosen its algorithm), colour-only meaning | T0, T2 |
+| COLOR, CONTRAST | literal colour not a token, palette distance, contrast for declared pairs in every mode (the gate is the WCAG 2.2 ratio; APCA is planned, to be opt-in through a future `contrast_model` key, since WCAG 3.0, a Working Draft of 10 September 2026, has not chosen its algorithm), colour-only meaning | T0, T2 |
 | TYPE, SPACE, RADIUS, SIZE, LAYER, ORG | scale steps, type ramp, z-index layers, organisation (the Python families, ported) | T0 |
 | LAYOUT, RESP | overflow, overlap, clipping, safe area, target size per profile and standard (WCAG 2.2 AA 24x24 CSS px, Apple 44x44 pt, Android 48x48 dp with 8 dp spacing), breakpoint coverage | T1 |
 | COMP, STATE | every variant combination renders, required states present, props bound to tokens, code mapping exists and matches the exported props | T0, T1 |

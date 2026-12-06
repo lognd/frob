@@ -179,7 +179,7 @@ crunk (CI step), with the reasoned divergence list: [the divergence list](../mig
 
 ## Boundary
 
-No frob crate is a dependency of `crunk` or `crunk-check` (`crates/crunk/tests/boundary.rs`).
+No frob crate is a dependency of `crunk` or `crunk-check` (`crates/crunk/tests/it/boundary.rs`).
 
 ## Gallery (opt-in)
 

@@ -83,8 +83,8 @@ pub struct SharedFlags {
     /// Keep only these rule families or ids (comma separated)
     #[arg(long, value_name = "FAMILY", value_delimiter = ',')]
     only: Vec<String>,
-    /// Exit 1 at or above this severity (default: [check] `fail_on`)
-    #[arg(long = "fail-on", value_name = "SEVERITY", value_parser = ["error", "warn", "advisory", "none"])]
+    /// Exit 1 at or above this severity: error or none (default: [check] `fail_on`)
+    #[arg(long = "fail-on", value_name = "SEVERITY")]
     fail_on: Option<String>,
     /// Ref diff-scoped rules diff against (echoed; no rule diffs yet)
     #[arg(long, value_name = "REF")]
@@ -100,6 +100,14 @@ pub struct SharedFlags {
 #[must_use]
 pub fn shared_flags(cmd: gob_cli::clap::Command) -> gob_cli::clap::Command {
     gob_cli::augment::<SharedFlags>(cmd)
+}
+
+/// Parse a `--fail-on` spelling; an unknown or retired one is a usage error, never a silent default.
+// frob:ticket 01M96B8MCR33BTYRQ58KNRRN93
+fn parse_fail_on(text: Option<&str>) -> Result<Option<FailOn>, CliError> {
+    text.map(FailOn::parse_config)
+        .transpose()
+        .map_err(|e| CliError::Usage(format!("--fail-on: {e}")))
 }
 
 impl<P: Product> Command for Check<P> {
@@ -123,7 +131,7 @@ impl<P: Product> Command for Check<P> {
         };
         Ok(Self {
             only: flags.only,
-            fail_on: flags.fail_on.and_then(|s| FailOn::parse(&s)),
+            fail_on: parse_fail_on(flags.fail_on.as_deref())?,
             base: flags.base,
             ticket_scope: flags.ticket_scope,
             matches: m.clone(),
@@ -182,4 +190,21 @@ pub fn sibling_check(
     let mut payload = Payload::new(data);
     payload.warnings = run.warnings;
     Ok(payload)
+}
+
+#[cfg(test)]
+mod fail_on_tests {
+    use super::*;
+
+    // frob:ticket 01M96B8MCR33BTYRQ58KNRRN93
+    // frob:tests crates/gob-product/src/check.rs::parse_fail_on
+    #[test]
+    fn unknown_spellings_are_usage_errors() {
+        assert_eq!(parse_fail_on(None).expect("absent"), None);
+        assert_eq!(parse_fail_on(Some("none")).expect("none"), Some(FailOn::None));
+        assert_eq!(parse_fail_on(Some("error")).expect("error"), Some(FailOn::Error));
+        for bad in ["warn", "advisory", "bogus"] {
+            assert!(matches!(parse_fail_on(Some(bad)), Err(CliError::Usage(_))), "{bad}");
+        }
+    }
 }

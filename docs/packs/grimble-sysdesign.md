@@ -57,3 +57,6 @@ copy. `sysdesign::catalog()` yields the `grimble rule catalog` rows, one per fam
   absolute `owns` paths, so no rule is needed for them. Rules over node kinds joined to selectors
   (an external node that owns code, a store that owns nothing) wait on side relations inside
   quantifiers.
+
+These rules have no page under `docs/reference/rules/` yet and `frob explain` does not print them: the
+`explain` text lives in each rule's `.grl` file (ticket `01M96BFVH3QN8M4CT8Q0S4H0Q9` generates pages from the packs).

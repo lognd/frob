@@ -374,7 +374,7 @@ repository and is tracked as a follow-up.
   linking `grimble` and `crunk` into the tool would register their verbs
   in the command inventory and change the generated CLI reference
   (`cargo dev gen`); help text needs no dependency and is the very
-  binary being measured. `crates/gob-dev/tests/profile_coverage.rs` does
+  binary being measured. `crates/frob-docgen/tests/it/profile_coverage.rs` does
   use `verb_flags` (grimble and crunk as dev-dependencies, which the
   generator test binary does not link) and fails naming every leaf with
   no scenario and no `skip` reason, and every scenario naming no leaf.

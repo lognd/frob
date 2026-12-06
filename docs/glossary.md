@@ -7,6 +7,30 @@ Audience: user
 
 The frob concepts that turn up in every guide. Each entry says what the thing is and which verbs touch it.
 
+## Short definitions
+
+- **Ticket**: one unit of work, stored in git as event files, committed to your base branch
+  by default (`[tickets] ref_mode = "trunk"`; [ticket-branch](guides/ticket-branch.md) moves
+  them to an orphan `frob-tickets` branch). Its **handle** (`~Q5FEE2P`) is a short alias of its
+  26-character ULID; either works wherever a ticket is named.
+- **Ledger**: tickets, cycles and milestones as event files committed by frob itself (commits
+  titled `tickets(...)`); never edit them by hand.
+- **Category** and **outcome**: where a ticket is on the board (triage, todo, in-progress,
+  done). A done ticket carries an outcome.
+- **Scope**: the file globs a ticket may change. A [lease](#ticket-lease) takes them when work
+  starts.
+- **Claim**: the holder's right to a ticket, with an idle clock (`frob claim`); not the same as
+  the lease, which covers files.
+- **Acceptance criterion**: a "given, when, then" sentence. **Evidence** is a measurement (a
+  test run) bound to a criterion with `--accepts N`; a ticket cannot close with an unbound
+  criterion.
+- **Milestone**: a release target with exit criteria (`frob milestone`, `frob release`).
+- **Baseline**: standing findings of a rule recorded as owned debt (`frob baseline adopt`), so
+  only new findings fail.
+- **Waiver**: a reasoned `frob:waive` (or, in crunk, `crunk:waive`) comment that excepts one
+  finding and is counted in the report.
+- **Land train**: ready tickets landed together as a batch (`frob train`).
+
 ## Ack
 
 An ack is a recorded acknowledgement that a code symbol and the doc

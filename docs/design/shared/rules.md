@@ -136,8 +136,8 @@ letters or digits, the first a letter, so `SYSDESIGN101` is valid), with an opti
 slug alias (`SYS003` and `SYS-UNDECLARED-FLOW`); ids inside a family are
 renumbered only where v1 ids were duplicates or collapsed, and the v1 to
 v2 id map is many-to-one where a family collapsed (SYS's 51 ids become a
-few parametric ones). The map ships in `docs/migration/rule-ids.md` and
-`frob migrate exceptions` rewrites waivers. The authoritative
+few parametric ones). The map is planned (no page yet); `frob migrate exceptions` already
+rewrites waivers. The authoritative
 family-to-crate table is docs/design/shared/charter.md section 2.5; this table gives
 scope and content.
 

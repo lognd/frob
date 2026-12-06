@@ -15,7 +15,8 @@ design is in [../design/frob/tickets.md](../design/frob/tickets.md) section 2.1.
 See also [hooks.md](hooks.md#freshness-hooks) and [quickstart.md](quickstart.md).
 
 Every `sh` block below is run against a real repository by
-`crates/frob/tests/it/doc_commands.rs`.
+`crates/frob/tests/it/doc_commands.rs`. They assume a POSIX shell; on Windows see
+[On Windows (PowerShell)](#on-windows-powershell).
 
 ## Set it up
 
@@ -101,6 +102,28 @@ exists, the tracker link. With `--check` a hand edit inside the region is
 reported as stale (the message is tagged GEN001; it comes from `reindex`, not from `frob check`, so
 `frob explain GEN001` has no page) and nothing is written.
 <!-- frob:ticket 01M3ZX87403VR4YVK4QMJ7KPBV -->
+
+## On Windows (PowerShell)
+
+The `sh` blocks assume bash or zsh (or Git Bash, or WSL). The `frob` and `git` commands are
+identical in PowerShell; only the setup lines differ:
+
+```powershell
+mkdir demo; cd demo
+git init -b main
+mkdir src
+Set-Content Cargo.toml -Encoding ascii "[package]`nname = `"calc`"`nversion = `"0.1.0`"`nedition = `"2021`""
+Set-Content src/lib.rs -Encoding ascii "pub fn add(a: i32, b: i32) -> i32 {`n    a + b`n}"
+Set-Content .gitignore -Encoding ascii "target/`n.frob/"
+git add -A; git commit -m "init"
+frob init
+git add -A; git commit -m "chore: frob init"
+
+# flip the ledger to the orphan branch (instead of sed)
+(Get-Content frob.toml) -replace 'ref_mode = "trunk"', 'ref_mode = "orphan"' | Set-Content frob.toml -Encoding ascii
+frob ticket branch init
+git add -A; git commit -m "chore: ledger on the ticket branch"
+```
 
 ## Commit volume
 

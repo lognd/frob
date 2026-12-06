@@ -687,7 +687,7 @@ local registry under `.git/`) is local data and says so in its type
 (`LocalPath`, not serialized into anything committed).
 
 Status (~YGK8FGN): the `scrub` event's `files` and `digests[].file` are
-`RelPath` (validated on read), and `crates/frob-ledger/tests/persisted_paths.rs`
+`RelPath` (validated on read), and `crates/frob-ledger/tests/it/persisted_paths.rs`
 walks the serde-derived types of frob-ledger, gob-lock, gob-diagnostics and
 gob-config so a `PathBuf` or a plain-string path field cannot return. The
 findings JSON `file` fields (`FindingRecord`, `EditRecord`) are `RelPath` too (~0EWC4K9), and the audit allowlist is empty.

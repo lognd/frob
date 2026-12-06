@@ -21,9 +21,9 @@ and the archived [CHANGELOG-v1.md](CHANGELOG-v1.md).
 
 | Product | What it does | Status |
 |---|---|---|
-| **frob** | The ticket goblin: a git-tracked ticket ledger, scope leases, per-ticket worktrees, cycles and milestones, evidence-gated close and land, `check` rules, release cuts. | Released (0.533.0). The main product. |
-| **grimble** | The design goblin: checks code against a declared design model (`design/model.grmb`). | Preview (0.533.0). |
-| **crunk** | The design-system linter for CSS and design tokens (`crunk.toml`). | Preview (0.533.0). Its rules are listed in [docs/reference/rules/README.md](docs/reference/rules/README.md). |
+| **frob** | The ticket goblin: a git-tracked ticket ledger, scope leases, per-ticket worktrees, cycles and milestones, evidence-gated close and land, `check` rules, release cuts. | Released (0.533). The main product. |
+| **grimble** | The design goblin: checks code against a declared design model (`design/model.grmb`). | Preview (0.533). |
+| **crunk** | The design-system linter for CSS and design tokens (`crunk.toml`). | Preview (0.533). Its rules are listed in [docs/reference/rules/README.md](docs/reference/rules/README.md). |
 
 crunk is developed in this repository, in the `crunk-*` crates. The separate
 `lognd/crunk` repository is archived. The PyPI project `crunk` (0.1.x) was the
@@ -76,7 +76,7 @@ commands and a different ticket layout. Read
 
 ## A first look
 
-In any git repository with at least one commit:
+In any git repository with at least one commit (these commands run unchanged in PowerShell):
 
 ```sh
 frob --version
@@ -116,14 +116,15 @@ scaffolds `crunk.toml`, which `crunk check` needs. `frob check` runs the
 `grimble` and `crunk` binaries it finds next to `frob` or on `PATH` and merges
 their findings. grimble and crunk are previews: their rule sets and verbs are
 still growing. See [docs/guides/grimble.md](docs/guides/grimble.md) and
-[docs/guides/crunk.md](docs/guides/crunk.md).
+[docs/guides/crunk-quickstart.md](docs/guides/crunk-quickstart.md).
 
 ## Reference
 
 - [docs/README.md](docs/README.md): the map and index of every document, with its status.
 - [docs/guides/quickstart.md](docs/guides/quickstart.md): frob, init to land.
-- [docs/guides/grimble.md](docs/guides/grimble.md) and [docs/guides/crunk.md](docs/guides/crunk.md): the grimble and crunk guides.
-- [docs/glossary.md](docs/glossary.md): ack, cycle, obligation and ticket lease.
+- [docs/guides/grimble.md](docs/guides/grimble.md), [docs/guides/crunk-quickstart.md](docs/guides/crunk-quickstart.md) and [docs/guides/crunk.md](docs/guides/crunk.md): the grimble guide, the crunk first run and the crunk verb reference.
+- [docs/guides/less-common-verbs.md](docs/guides/less-common-verbs.md): baseline, train, claim, mirror, rule new and the other verbs without a tutorial.
+- [docs/glossary.md](docs/glossary.md): ack, cycle, obligation, ticket lease and the short definitions.
 - [docs/reference/cli/frob.md](docs/reference/cli/frob.md): every `frob` verb and flag (generated).
 - [docs/reference/config/frob.md](docs/reference/config/frob.md): every `frob.toml` key (generated).
 - [docs/reference/rules/](docs/reference/rules/): one page per check rule (generated).

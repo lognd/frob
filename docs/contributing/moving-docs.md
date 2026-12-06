@@ -23,7 +23,7 @@ removed or archived one maps to its archive path or a reason.
 `x.md section N` citations under `crates/` and `docs/`. Nothing under `notes/` changes.
 Pass `--dry-run` to list the files without writing.
 
-Every row's target must be a heading of the new file at HEAD. Otherwise the command refuses with exit 3,
+Every row's target must be a heading of the new file at HEAD, except `removed:` rows and `x.md section N` rows. Otherwise the command refuses with exit 3,
 names the row, and writes nothing.
 
 See also [agents.md](agents.md) and the check rules DOC002 and DRIFT002 under

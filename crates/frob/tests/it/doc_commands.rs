@@ -195,6 +195,26 @@ fn grimble_guide_runs_in_a_fresh_repository() {
     run_script(&script, &work, &config);
 }
 
+/// The crunk quickstart runs end to end in an empty directory: init, a failing check, fix, explain and a waiver.
+// frob:ticket 01M96B8NK96XGRATNBMTWYHJ20
+#[test]
+fn crunk_quickstart_runs_in_a_fresh_directory() {
+    if !bin_dir().join("crunk").exists() {
+        assert!(
+            std::env::var_os("CI").is_none(),
+            "crunk must be built in CI"
+        );
+        // A local `-p frob-cli` run does not build the siblings.
+        return;
+    }
+    let text = std::fs::read_to_string(repo_root().join("docs/guides/crunk-quickstart.md"))
+        .expect("crunk quickstart");
+    let script = prepare(&sh_blocks(&text));
+    assert!(script.contains("crunk init"), "guide initialises crunk");
+    let (_tmp, config, work) = sandbox();
+    run_script(&script, &work, &config);
+}
+
 /// GitHub-style slug of a heading.
 fn slug(heading: &str) -> String {
     heading

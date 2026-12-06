@@ -1490,7 +1490,7 @@ SYS002.
 
 The sibling call. frob invokes the grimble binary and reads
 `grimble check --json`. Two different things: the CALL is control (frob
-holds `may exec at "crates/frob-check/src/sibling.rs::*"`, a capability), the
+holds `may exec at "crates/frob-check/src/sibling/mod.rs::*"`, a capability), the
 RESULT is data. The data flow runs from grimble to frob, so the existing claim
 `noflow frob -> grimble` (D28: products do not depend on each other) remains
 true, which is why the flow is declared in that direction:
@@ -1499,7 +1499,7 @@ true, which is why the flow is declared in that direction:
 flow f_sibling : grimble -> frob {
   label Internal;
   producer "crates/grimble-check/src/sibling.rs::emit";
-  consumer "crates/frob-check/src/sibling.rs::read";
+  consumer "crates/frob-check/src/sibling/mod.rs::read";
   contract sibling_doc;
 }
 contract sibling_doc {
@@ -1512,7 +1512,7 @@ Today the producer and shape paths name files of crates that do not exist:
 MDL005 (Warn) for each, SYS004 and SYS009 suppressed, B has no rows for them
 (a model describing the future). When G09 creates the file, rows appear:
 producer at Must (a literal path), shape Must, consumer Must once
-`crates/frob-check/src/sibling.rs` exists. Then `grimble ack flow/f_sibling`
+`crates/frob-check/src/sibling/mod.rs` exists. Then `grimble ack flow/f_sibling`
 records two flow entries; the Contract facet of `SiblingDoc` (its normalized
 fields and types) is `shape_contract` in both. Adding a field to `SiblingDoc`
 changes `S_live`: SYS006 fires on both ends ("both behind"), naming the

@@ -1,0 +1,1 @@
+Docs: a crunk first-run quickstart, PowerShell variants of the guide snippets, a verb index for train, claim, baseline, mirror, rule new and grimble vet/shrink/trace, a fuller glossary, corrected file paths, and CONTRAST001 now says APCA is planned rather than available.

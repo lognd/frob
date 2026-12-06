@@ -13,27 +13,17 @@ minutes and needs `git`, `frob` ([install](../../README.md#install)) and
 pytest, vitest and jest, and `frob doctor --text` lists what it found).
 
 Every command block below marked `sh` is run against a real repository by the
-test `crates/frob/tests/it/doc_commands.rs`, so it stays true. Handles such as
+test `crates/frob/tests/it/doc_commands.rs`, so it stays true. They assume a
+POSIX shell; on Windows see [On Windows (PowerShell)](#on-windows-powershell). Handles such as
 `~Q5FEE2P` are generated per ticket; in your repository, use the one
 `frob ticket new` prints.
 
 ## Words you need
 
-- **Ticket**: one unit of work, stored in git as event files, committed to your base branch
-  by default (`[tickets] ref_mode = "trunk"`; [ticket-branch.md](ticket-branch.md) moves them to an
-  orphan `frob-tickets` branch). Its **handle**
-  (`~Q5FEE2P`) is a short alias of its 26-character ULID; either works wherever
-  a ticket is named.
-- **Category**: where a ticket is on the board: triage, todo, in-progress,
-  done. A done ticket carries an outcome.
-- **Scope and lease**: the file globs a ticket may change. `frob work` takes
-  a lease on them; no other ticket can lease an overlapping glob.
-- **Acceptance criteria and evidence**: a criterion is a "given, when, then"
-  sentence. Evidence is a measurement (a test run) bound to a criterion with
-  `--accepts N`. A ticket cannot close with an unbound criterion.
-- **Ledger**: tickets, cycles and milestones are event files committed to the
-  base branch by frob itself (commits titled `tickets(...)`); do not edit them
-  by hand.
+Ticket, handle, category, scope, lease, criterion, evidence and ledger are defined
+in [the glossary](../glossary.md#short-definitions). In short: a **ticket** is a unit of work
+whose **scope** (file globs) a **lease** protects; its **criteria** must each be bound to
+**evidence** before it closes; the **ledger** is the event files frob commits itself.
 
 ## 1. Make a repository
 
@@ -88,7 +78,8 @@ No vet hook is generated; see [hooks.md](hooks.md#claude-code-hooks) for the hoo
 A cycle is a time box with a capacity in story points. Create one that contains
 today, then a ticket with a scope, points and one acceptance criterion. Replace
 `<today>` with today's date and `<today+7>` with the date a week later, both as
-`YYYY-MM-DD` (for example `date +%F` prints today in bash). The commands assume
+`YYYY-MM-DD` (for example `date +%F` prints today in bash, and `date -d '+7 days' +%F` a week
+later with GNU date; BSD and macOS use `date -v+7d +%F`). The commands assume
 a bash-like shell:
 
 ```sh
@@ -168,7 +159,7 @@ frob ticket show ~Q5FEE2P --format md
 
 `--accepts 1` binds the measurement to criterion 1. The `md` view lists
 the criteria as `[bound]` or `[unbound]`. Other providers are `nextest`,
-`pytest`, `vitest`, `jest`, `dotnet`, `file` and `attestation`. `command` runs a tool
+`pytest`, `vitest`, `jest`, `dotnet`, `file` and `attestation` (see `frob ticket evidence add --help`). `command` runs a tool
 named in `[evidence] allowed_tools` (by default `cargo`, `git`, `pytest`, `vitest`, `jest` and `dotnet`; `python3` is not). The allowlist matches the program name, and refuses the flags that run arbitrary code or inject config (`git -c`, `--config-env`, `--exec-path`, `--upload-pack`, `--receive-pack`; `cargo --config`; `python3 -c`, and `-m` other than `pytest` or `unittest`) with `E-EVIDENCE-FLAG`; other arguments pass through and a script the command names still runs, so list only tools you trust ticket authors to run.
 
 ## 7. Add the changelog fragment and check
@@ -241,6 +232,65 @@ then `less -R`, on a terminal; plainly otherwise), and an unknown id suggests th
 closest ones. `frob check --explain RULE` prints the same page (the pages are in
 [../reference/rules/](../reference/rules/)).
 
+## On Windows (PowerShell)
+
+The `sh` blocks assume bash or zsh (or Git Bash, or WSL). In Windows PowerShell 5.1
+there is no `&&`, `printf` or `date +%F`; the `frob`, `git` and `cargo` commands
+are identical. Replace the shell-specific lines like this and keep every other
+block as written (join `a && b` as `a; b`).
+
+```powershell
+# step 1
+mkdir demo; cd demo
+git init -b main
+mkdir src
+Set-Content Cargo.toml -Encoding ascii @'
+[package]
+name = "calc"
+version = "0.1.0"
+edition = "2021"
+'@
+Set-Content src/lib.rs -Encoding ascii @'
+/// Add two numbers.
+pub fn add(a: i32, b: i32) -> i32 {
+    a + b
+}
+
+#[cfg(test)]
+mod add_tests {
+    #[test]
+    fn add_adds() {
+        assert_eq!(super::add(2, 3), 5);
+    }
+}
+'@
+Set-Content .gitignore -Encoding ascii "target/`n.frob/"
+cargo generate-lockfile
+git add -A; git commit -m "init"
+
+# step 3: the dates, then the same frob commands (a backtick continues a line)
+$today = Get-Date -Format yyyy-MM-dd
+$end = (Get-Date).AddDays(7).ToString('yyyy-MM-dd')
+frob cycle new --start $today --end $end --goal "first cycle" --capacity 8
+
+# step 4: append the mul function
+Add-Content src/lib.rs -Encoding ascii @'
+
+/// Multiply two numbers.
+pub fn mul(a: i32, b: i32) -> i32 {
+    a * b
+}
+
+#[cfg(test)]
+mod mul_tests {
+    #[test]
+    fn mul_multiplies() {
+        assert_eq!(super::mul(2, 3), 6);
+    }
+}
+'@
+```
+
 ## Where next
 
 - [../reference/cli/frob.md](../reference/cli/frob.md): every verb and flag.
@@ -251,5 +301,6 @@ closest ones. `frob check --explain RULE` prints the same page (the pages are in
 - [coverage.md](coverage.md): collect and gate coverage.
 - [../contributing/moving-docs.md](../contributing/moving-docs.md): move a doc without breaking links.
 - [../contributing/release.md](../contributing/release.md): cut a release.
-- [../glossary.md](../glossary.md): ack, cycle, obligation and ticket lease.
+- [../glossary.md](../glossary.md): ack, cycle, obligation, ticket lease and the short definitions.
+- [less-common-verbs.md](less-common-verbs.md): baseline, train, claim, mirror, rule new and the rest.
 - [upgrade-from-v1.md](../migration/upgrade-from-v1.md): command map from v1 and ticket import.

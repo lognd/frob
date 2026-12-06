@@ -289,7 +289,7 @@ Removed verbs keep a hidden alias for one minor release, then go.
 One table is the source of truth: every verb, the product that ships
 it, the crate that owns the handler, whether a repeat of the same
 request is safe, the exit codes it can return (table in section 1.2), and
-the milestone that builds it (D36), and the justification (`effect:`, `policy:` or `object:` and the reason, D104). The test `crates/gob-dev/tests/verb_admission.rs` fails when a registered verb has no row, when a row has no justification, or when a milestone 1 row names a verb that is not registered. Verbs marked 2 are designed here and
+the milestone that builds it (D36), and the justification (`effect:`, `policy:` or `object:` and the reason, D104). The test `crates/frob-docgen/tests/it/verb_admission.rs` fails when a registered verb has no row, when a row has no justification, or when a milestone 1 row names a verb that is not registered. Verbs marked 2 are designed here and
 described in their own files, and are Milestone 2 or later (D36).
 
 | Verb | Product | Crate | Idempotent | Exit codes | M | Justification |

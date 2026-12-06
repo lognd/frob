@@ -7,7 +7,7 @@ Every `[palette.roles]` pair must meet its contrast floor.
 
 Measures the WCAG 2.2 contrast ratio of each declared role pair (foreground over background) in
 every declared mode and flags a pair below its own floor: 4.5 by default, lower for a role that
-declares the large-text or icon exception. The ratio is the gate; APCA is advisory and opt-in.
+declares the large-text or icon exception. The ratio is the gate; APCA is planned (not yet available).
 
 ## Why it matters
 
