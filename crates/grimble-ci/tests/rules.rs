@@ -155,6 +155,36 @@ fn missing_permissions_and_timeout_fire_with_the_remedy() {
     );
 }
 
+// frob:ticket 01M963DP1FKKQBDBS2TNZ19QJP
+#[test]
+fn ci004_flags_a_push_workflow_without_concurrency_and_ci011_a_privileged_pull_request_target() {
+    // frob:tests crates/grimble-ci/src/rules/ci004.rs::Ci004
+    // frob:tests crates/grimble-ci/src/rules/ci011.rs::Ci011
+    let ids = |text: &str| -> Vec<String> {
+        run(&[(".github/workflows/ci.yml", text)], &CiConfig::default())
+            .findings
+            .into_iter()
+            .map(|f| f.rule.to_string())
+            .collect()
+    };
+    assert!(ids(BARE).iter().any(|i| i == "CI004"), "{:?}", ids(BARE));
+    let target = BARE.replace("on: push", "on: pull_request_target");
+    assert!(
+        ids(&target).iter().any(|i| i == "CI011"),
+        "{:?}",
+        ids(&target)
+    );
+    let guarded = target.replace(
+        "jobs:",
+        "permissions:\n  contents: read\nconcurrency:\n  group: g\njobs:",
+    );
+    let after = ids(&guarded);
+    assert!(
+        !after.iter().any(|i| i == "CI011" || i == "CI004"),
+        "{after:?}"
+    );
+}
+
 #[test]
 fn no_files_makes_every_rule_not_applicable() {
     // frob:tests crates/grimble-ci/src/lib.rs::analyze

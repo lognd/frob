@@ -297,7 +297,7 @@ impl Runner {
         }
         spec.program
             .resolve()
-            .inspect_err(|e| warn!(error = %e, "resolve failed"))
+            .inspect_err(|e| tracing::debug!(error = %e, "resolve failed"))
     }
 }
 

@@ -53,6 +53,7 @@ pub fn parse(text: &str) -> Input {
             "unavailable" => inp.packs.push(PackState::Unavailable {
                 name: f[1].to_owned(),
                 required: f.get(2) == Some(&"required"),
+                reason: String::new(),
             }),
             "issue" => {
                 let (p, a) = (f[2].to_owned(), f[3..].join(" "));

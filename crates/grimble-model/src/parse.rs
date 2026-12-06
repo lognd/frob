@@ -316,12 +316,27 @@ impl Parser<'_> {
         )
     }
 
+    // frob:ticket 01M963DHJ1HRNWM1K1YCKW15RP
     fn expect_p(&mut self, p: Punct) -> PResult<Token> {
         if self.at_p(p) {
             Ok(self.bump())
+        } else if p == Punct::Semi && self.pos > 0 && self.next_on_new_line() {
+            // a missing `;` is the previous statement's fault: anchor on its last token, not the next line
+            let prev = self.toks[self.pos - 1].span;
+            let t = self.peek();
+            fail(
+                prev,
+                format!("expected `;` after this, found {}", t.tok.describe()),
+            )
         } else {
             self.unexpected(&format!("`{}`", p.text()))
         }
+    }
+
+    /// True when the next token starts on a later line than the one before it.
+    fn next_on_new_line(&self) -> bool {
+        let (prev, next) = (self.toks[self.pos - 1].span, self.peek().span);
+        next.start >= prev.end && self.src[prev.end..next.start].contains('\n')
     }
 
     fn expect_kw(&mut self, kw: &str) -> PResult<Token> {
@@ -558,6 +573,7 @@ impl Parser<'_> {
         let mut deepest = 0usize;
         let mut last = first.span;
         let mut prev_str = false;
+        let mut last_rparen = false;
         let mut hidden: Vec<Span> = Vec::new();
         loop {
             let t = self.peek();
@@ -565,6 +581,15 @@ impl Parser<'_> {
                 Tok::Eof | Tok::P(Punct::RBrace | Punct::LBrace) => break,
                 Tok::P(Punct::Semi) if depth == 0 => break,
                 Tok::Ident(w) if depth == 0 && stop_at_for && w == "for" => break,
+                // a word opening a new line right after a closed string or group is the next
+                // statement: the `;` is missing, which `expect_p` then reports where it belongs
+                Tok::Ident(_)
+                    if depth == 0
+                        && (prev_str || last_rparen)
+                        && self.src[last.end..t.span.start].contains('\n') =>
+                {
+                    break;
+                }
                 Tok::Ident(w)
                     if depth == 0
                         && stop_at_because
@@ -596,6 +621,7 @@ impl Parser<'_> {
             };
             deepest = deepest.max(depth + bangs);
             prev_str = matches!(t.tok, Tok::Str(_));
+            last_rparen = t.tok == Tok::P(Punct::RParen);
             last = t.span;
             self.bump();
         }

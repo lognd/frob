@@ -1502,6 +1502,24 @@ fn template_excuse_over_a_certain_use_is_cap004_not_cap001() {
     );
 }
 
+// frob:ticket 01M963DP1FKKQBDBS2TNZ19QJP
+// frob:tests crates/grimble-bind/src/caps.rs::sys012
+#[test]
+fn a_template_excuse_over_a_granted_atom_is_sys012() {
+    let body = format!(
+        "  may net.listen;\n{}",
+        excused("\"src/x.py\"", "net.listen")
+    );
+    let b = bind_py(PY, &body);
+    let hits = of(&b, "SYS012");
+    assert_eq!(hits.len(), 1, "{:?}", b.findings);
+    assert!(
+        hits[0].message.contains("net.listen"),
+        "{}",
+        hits[0].message
+    );
+}
+
 // frob:ticket 01M5A75BSA2RK08ERZERAD5ARW
 // frob:tests crates/grimble-bind/src/caps.rs::cap004
 #[test]

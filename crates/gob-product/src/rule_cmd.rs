@@ -129,10 +129,12 @@ macro_rules! rule_verbs {
             })
         }
 
+        // frob:ticket 01M963DHJ1HRNWM1K1YCKW15RP
         fn run(&self, ctx: &Context) -> Outcome<RuleTestData> {
             let (base, paths) = rule_files(ctx, &self.paths)?;
             let (mut files, mut rows) = (Vec::new(), Vec::new());
-            let (mut passed, mut failed) = (0, 0);
+            let mut first_error: Option<String> = None;
+            let (mut passed, mut failed, mut broken) = (0, 0, 0);
             for path in paths {
                 let result = test_file(&path, &read_rule(&base, &path)?);
                 rows.extend(diag_lines(&path, &result.diagnostics));
@@ -147,6 +149,14 @@ macro_rules! rule_verbs {
                 }
                 if result.diagnostics.iter().any(|d| d.severity == "error") {
                     failed += 1;
+                    broken += 1;
+                    // The compile error is the cause: lead the summary with it (file:line:col).
+                    if let Some(d) = result.diagnostics.iter().find(|d| d.severity == "error") {
+                        first_error.get_or_insert(format!(
+                            "{path}:{}:{}: {} {}",
+                            d.line, d.col, d.code, d.message
+                        ));
+                    }
                 }
                 files.push(result);
             }
@@ -156,7 +166,17 @@ macro_rules! rule_verbs {
                 failed,
             };
             if failed > 0 {
-                let message = format!("{failed} example(s) failed\n{}", rows.join("\n"));
+                let head = match first_error {
+                    Some(first) if broken == failed => {
+                        format!("{broken} rule file(s) did not compile, first: {first}")
+                    }
+                    Some(first) => format!(
+                        "{} example(s) failed and {broken} rule file(s) did not compile, first: {first}",
+                        failed - broken
+                    ),
+                    None => format!("{failed} example(s) failed"),
+                };
+                let message = format!("{head}\n{}", rows.join("\n"));
                 return Err(gate(message, &data));
             }
             Ok($render(Payload::new(data), rows))

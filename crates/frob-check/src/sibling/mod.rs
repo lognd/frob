@@ -414,7 +414,8 @@ fn sibling_row(product: &str, location: &str, path: Option<&Path>) -> SiblingRow
 
 /// The one `SIB001` of `product` for `failure`, required when `require` is set.
 fn unavailable(product: &str, failure: &Failure, require: bool) -> Finding {
-    tracing::warn!(product, reason = failure.reason.code(), detail = %failure.detail, "sibling unavailable");
+    // The SIB001 finding below is the user-facing report; the log line is diagnostic only.
+    tracing::info!(product, reason = failure.reason.code(), detail = %failure.detail, "sibling unavailable");
     let message = format!(
         "{product} is configured but unusable ({}): {}; remedy: {}",
         failure.reason.code(),

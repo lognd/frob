@@ -230,7 +230,11 @@ pub fn load(root: &Path, table: &PacksTable) -> LoadedPacks {
             continue;
         }
         let Some(name) = id.strip_prefix("local/") else {
-            tracing::warn!(%id, "pack namespace is not loadable by this build");
+            tracing::debug!(%id, "pack namespace is not loadable by this build");
+            out.problems.insert(
+                id.clone(),
+                "this build loads only `local/NAME` packs (atoms in packs/NAME.toml); a rule pack directory or an external pack is not loaded by `check` (project rules/*.grl run under `rule test`)".to_owned(),
+            );
             out.unsupported.push(id.clone());
             continue;
         };

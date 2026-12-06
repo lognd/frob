@@ -13,6 +13,7 @@ mod kernel;
 mod keywords;
 mod may_reason;
 mod model;
+mod parse_positions;
 mod plan_comments;
 mod planning;
 mod policy;

@@ -39,6 +39,8 @@ pub enum PackState {
         name: String,
         /// True when the pack is marked required, so the Unresolved fails the gate.
         required: bool,
+        /// Why it could not be loaded; empty when unknown.
+        reason: String,
     },
 }
 
@@ -164,12 +166,18 @@ fn lock_finding(f: &LockFinding) -> Finding {
 }
 
 /// PACK006 for an unavailable pack: Unresolved, required when the pack is.
-fn unavailable_finding(name: &str, required: bool) -> Finding {
+// frob:ticket 01M963DJXYDHJ4TH1C596W3273
+fn unavailable_finding(name: &str, required: bool, reason: &str) -> Finding {
+    let why = if reason.is_empty() {
+        String::new()
+    } else {
+        format!(": {reason}")
+    };
     let mut f = Finding::new(
         rid("PACK006"),
         Severity::Unresolved,
         None,
-        format!("enabled pack `{name}` could not be loaded"),
+        format!("enabled pack `{name}` could not be loaded{why}"),
         name,
     )
     .with_reason(UnresolvedReason::from_code(UNAVAILABLE_REASON));
@@ -233,10 +241,14 @@ pub fn evaluate(lock: Option<&Lock>, packs: &[PackState], issues: &[PackIssue]) 
     for p in packs {
         match p {
             PackState::Loaded(l) => live.push(l.clone()),
-            PackState::Unavailable { name, required } => {
+            PackState::Unavailable {
+                name,
+                required,
+                reason,
+            } => {
                 warn!(pack = %name, required, "enabled pack unavailable");
                 failed.insert(name.as_str());
-                out.push(unavailable_finding(name, *required));
+                out.push(unavailable_finding(name, *required, reason));
             }
         }
     }

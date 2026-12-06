@@ -368,4 +368,20 @@ mod tests {
         let back = BindSummary::decode(&summary.encode()).expect("decodes");
         assert_eq!(back.matrix, summary.matrix);
     }
+
+    // frob:tests crates/grimble-check/src/bind_cache.rs::BindSummary.decode
+    /// An unresolved finding keeps its reason through the cache, so a warm run reports what a cold one did.
+    #[test]
+    fn a_finding_reason_round_trips_through_the_payload() {
+        let mut summary = BindSummary::default();
+        summary.findings.push(BindFinding::unresolved(
+            "SYS013",
+            Reason::UnresolvedEdge,
+            "m",
+            "a",
+            None,
+        ));
+        let back = BindSummary::decode(&summary.encode()).expect("decodes");
+        assert_eq!(back.findings, summary.findings);
+    }
 }

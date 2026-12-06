@@ -1,0 +1,1 @@
+Expected conditions (a missing walked path, an unresolved tool, a missing sibling, CODEOWNERS advice) no longer print WARN lines on Windows, and a home-relative path is shown with one separator style (`~/AppData/Local/...`).

@@ -1,6 +1,9 @@
 //! Cache payloads: findings as JSON free of interner ids (paths instead).
 
-use gob_rules::{Applicability, Finding, Fix, FixKind, RuleId, Severity, TextEdit};
+use gob_rules::{
+    Applicability, Finding, Fix, FixKind, RequiredReason, RuleId, Severity, TextEdit,
+    UnresolvedReason,
+};
 use gob_text::{FileId, FileInterner, Span, TextRange, TextSize};
 use serde::{Deserialize, Serialize};
 
@@ -31,12 +34,19 @@ struct StoredFinding {
     span: Option<(String, u32, u32)>,
     message: String,
     fix: Option<StoredFix>,
+    /// Why an Unresolved finding could not decide; kept so a warm run reports what a cold one did.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    reason: Option<UnresolvedReason>,
+    /// The gate mark of a required Unresolved; kept for the same reason.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    required: Option<RequiredReason>,
 }
 
 fn range(start: u32, end: u32) -> TextRange {
     TextRange::new(TextSize::new(start), TextSize::new(end))
 }
 
+// frob:ticket 01M963DG5MAM4E70SW8Z052VCA
 /// Serialize `findings` for the cache; spans whose file the interner does not know are dropped.
 pub(crate) fn encode(findings: &[Finding], files: &FileInterner) -> Vec<u8> {
     let stored: Vec<StoredFinding> = findings
@@ -72,11 +82,14 @@ pub(crate) fn encode(findings: &[Finding], files: &FileInterner) -> Vec<u8> {
                     })
                     .collect(),
             }),
+            reason: f.reason.clone(),
+            required: f.required.clone(),
         })
         .collect();
     serde_json::to_vec(&stored).unwrap_or_else(|e| unreachable!("stored findings serialize: {e}"))
 }
 
+// frob:ticket 01M963DG5MAM4E70SW8Z052VCA
 /// Rebuild findings from a cache payload; `None` when it is undecodable or names an unknown file.
 pub(crate) fn decode(
     bytes: &[u8],
@@ -119,7 +132,40 @@ pub(crate) fn decode(
                 edits,
             });
         }
+        if let Some(reason) = s.reason {
+            finding = finding.with_reason(reason);
+        }
+        if let Some(required) = s.required {
+            finding = finding.with_required(required);
+        }
         out.push(finding);
     }
     Some(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:tests crates/gob-check/src/store.rs::decode
+    // frob:ticket 01M963DG5MAM4E70SW8Z052VCA
+    #[test]
+    fn a_cached_finding_keeps_its_reason_and_required_mark() {
+        let files = FileInterner::default();
+        let f = Finding::new(
+            "SYS013".parse().unwrap(),
+            Severity::Unresolved,
+            None,
+            "m".to_owned(),
+            "a",
+        )
+        .with_reason(UnresolvedReason::EdgeUnknown)
+        .with_required(RequiredReason::EvaluationFailed {
+            rule: "SYS013".to_owned(),
+            error: "e".to_owned(),
+        });
+        let back = decode(&encode(std::slice::from_ref(&f), &files), |_| None).unwrap();
+        assert_eq!(back[0].reason, f.reason);
+        assert_eq!(back[0].required, f.required);
+    }
 }

@@ -89,10 +89,28 @@ pub fn config_refusal(product: &str, e: &ConfigError) -> CliError {
         .into()
 }
 
+// frob:ticket 01M963DJXYDHJ4TH1C596W3273
+/// The `E-CHECK-ONLY` text; a rule-id-shaped name also learns why a project `.grl` rule is not selectable.
+fn unknown_only_message(product: &str, name: &str) -> String {
+    let base = format!("E-CHECK-ONLY: `{name}` is neither a rule family nor a rule id");
+    let shaped = name.trim_end_matches(|c: char| c.is_ascii_digit());
+    let id_like = shaped.len() < name.len()
+        && !shaped.is_empty()
+        && shaped.chars().all(|c| c.is_ascii_alphabetic());
+    if product == "grimble" && id_like {
+        format!(
+            "{base}; if it is a project rule in rules/*.grl: `check` does not load project rules in this build, so they cannot be selected here. Run them with `grimble rule test` (examples) and `grimble rule check` (compile)"
+        )
+    } else {
+        base
+    }
+}
+
 /// Map a pipeline failure onto the exit table (docs/design/shared/cli-contract.md section 2).
 pub fn check_error(product: &str, err: CheckError) -> CliError {
     match err {
-        CheckError::UnknownFamily(_) | CheckError::Only(_) => CliError::Usage(err.to_string()),
+        CheckError::UnknownFamily(name) => CliError::Usage(unknown_only_message(product, &name)),
+        CheckError::Only(_) => CliError::Usage(err.to_string()),
         CheckError::Config(e) => config_refusal(product, &e),
         other => CliError::internal(other),
     }

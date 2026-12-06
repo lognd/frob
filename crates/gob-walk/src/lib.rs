@@ -256,7 +256,16 @@ fn collect_items(root: &Path, builder: &WalkBuilder, cap: u64) -> Vec<Item> {
             let entry = match res {
                 Ok(e) => e,
                 Err(err) => {
-                    tracing::warn!(%err, "walk entry error");
+                    // frob:ticket 01M963DMDADJ2GDBW0QMRN6F1S
+                    // A path that vanished (an optional directory) is expected, not a warning.
+                    if err
+                        .io_error()
+                        .is_some_and(|e| e.kind() == std::io::ErrorKind::NotFound)
+                    {
+                        tracing::debug!(%err, "walk entry absent");
+                    } else {
+                        tracing::warn!(%err, "walk entry error");
+                    }
                     return WalkState::Continue;
                 }
             };

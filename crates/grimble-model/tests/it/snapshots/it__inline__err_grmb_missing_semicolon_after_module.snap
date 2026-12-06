@@ -28,10 +28,10 @@ ParsedFile {
         Diagnostic {
             rule: "MDL000",
             span: Span {
-                start: 27,
-                end: 31,
+                start: 22,
+                end: 26,
             },
-            message: "unexpected `node`, expected `;`",
+            message: "expected `;` after this, found `node`",
         },
     ],
     holes: 1,

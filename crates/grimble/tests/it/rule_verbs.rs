@@ -174,3 +174,32 @@ fn rule_why_prints_the_trace_for_a_location_and_exits_zero() {
     assert!(out.contains("NOPE001 polarity"), "{out}");
     assert!(out.contains("1 candidate at 2:"), "{out}");
 }
+
+// frob:ticket 01M963DHJ1HRNWM1K1YCKW15RP
+// frob:tests crates/gob-product/src/rule_cmd.rs::rule_verbs
+#[test]
+fn rule_test_leads_with_the_compile_error_and_its_file_and_line() {
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        dir.path(),
+        "rules/NOPE001.grl",
+        &RULE.replace("find c: call", "find c: cal"),
+    );
+    let (code, out, err) = run_for_test(&grimble::cli(), &["rule", "test", "--text"], dir.path());
+    assert_eq!(code, 1, "{out} {err}");
+    let said = format!("{out} {err}");
+    assert!(said.contains("did not compile"), "{said}");
+    assert!(said.contains("rules/NOPE001.grl:4:"), "{said}");
+    assert!(!said.contains("1 example(s) failed"), "{said}");
+}
+
+// frob:ticket 01M963DP1FKKQBDBS2TNZ19QJP
+// frob:tests crates/gob-plan/src/grl/lexer.rs::Lexer.run
+#[test]
+fn a_rule_file_with_a_byte_order_mark_compiles() {
+    let dir = tempfile::tempdir().unwrap();
+    write(dir.path(), "rules/NOPE001.grl", &format!("\u{FEFF}{RULE}"));
+    let (code, env, err) = grimble(dir.path(), &["rule", "test", "--json"]);
+    assert_eq!(code, 0, "{env} {err}");
+    assert_eq!(env["data"]["passed"], 2);
+}

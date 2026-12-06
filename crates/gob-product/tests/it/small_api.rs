@@ -77,6 +77,18 @@ fn an_unknown_family_is_a_usage_error() {
 }
 
 #[test]
+fn a_project_rule_id_for_only_names_the_limitation_in_grimble() {
+    // frob:tests crates/gob-product/src/workspace.rs::check_error
+    let msg = |p: &str, n: &str| match check_error(p, CheckError::UnknownFamily(n.to_owned())) {
+        CliError::Usage(m) => m,
+        other => panic!("expected usage, got {other:?}"),
+    };
+    assert!(msg("grimble", "NAME001").contains("rules/*.grl"));
+    assert!(!msg("grimble", "zzz").contains("rules/*.grl"));
+    assert!(!msg("frob", "NAME001").contains("rules/*.grl"));
+}
+
+#[test]
 fn a_config_failure_is_a_refused_exit() {
     // frob:tests crates/gob-product/src/workspace.rs::check_error
     let cfg = check_error(

@@ -80,6 +80,7 @@ pub fn analyze(root: &Path, loaded: &LoadedPacks, enabled: usize) -> PackReport 
         .map(|name| PackState::Unavailable {
             name: name.clone(),
             required: false,
+            reason: loaded.problems.get(name).cloned().unwrap_or_default(),
         })
         .collect();
     let issues: Vec<PackIssue> = loaded.issues.clone();

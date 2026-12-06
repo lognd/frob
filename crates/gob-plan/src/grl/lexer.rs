@@ -127,11 +127,16 @@ impl<'a> Lexer<'a> {
         self.out.tokens.push(Token { kind, span });
     }
 
+    // frob:ticket 01M963DP1FKKQBDBS2TNZ19QJP
     fn run(&mut self) -> Result<(), LexError> {
         while let Some(c) = self.peek() {
             let start = self.pos;
             match c {
                 ' ' | '\t' | '\n' | '\r' => {
+                    self.bump();
+                }
+                // A byte-order mark opening the text is an encoding signature, not syntax.
+                '\u{FEFF}' if start == 0 => {
                     self.bump();
                 }
                 '#' => self.comment(),

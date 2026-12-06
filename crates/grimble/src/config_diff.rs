@@ -145,7 +145,8 @@ pub fn codeowners_recommendation(root: &Path) -> Option<String> {
         },
         missing.join(", ")
     );
-    tracing::warn!(%advice, product = PRODUCT, "CODEOWNERS recommendation");
+    // The advice is printed to the user as a warning line; the log copy is diagnostic only.
+    tracing::debug!(%advice, product = PRODUCT, "CODEOWNERS recommendation");
     Some(advice)
 }
 

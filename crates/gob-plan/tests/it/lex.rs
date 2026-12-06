@@ -317,6 +317,15 @@ fn check_input(src: &str) {
     }
 }
 
+// frob:tests crates/gob-plan/src/grl/lexer.rs::Lexer.run
+#[test]
+fn a_leading_byte_order_mark_is_accepted_and_a_later_one_is_not() {
+    let plain = kinds("rule nope { }");
+    assert_eq!(kinds("\u{FEFF}rule nope { }"), plain);
+    let e = err("rule nope { }\n\u{FEFF}");
+    assert!(e.to_string().contains("not plain ASCII"), "{e}");
+}
+
 proptest! {
     #[test]
     fn arbitrary_text_never_panics_and_tiles(src in any::<String>()) {

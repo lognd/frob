@@ -40,6 +40,40 @@ pub struct FmtData {
     pub changed: Vec<String>,
     /// Files fmt refused to touch.
     pub skipped: Vec<Skipped>,
+    /// Advisory notes (mixed line endings that were normalized).
+    pub notes: Vec<String>,
+}
+
+/// A file's line-ending style: formatting keeps it (the formatter itself works in LF).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Eol {
+    /// The dominant terminator is CRLF.
+    crlf: bool,
+    /// Both CRLF and bare LF occur.
+    mixed: bool,
+}
+
+impl Eol {
+    // frob:ticket 01M963DEXFYQX4GFHRQSK0P9FS
+    /// Detects the dominant terminator of `bytes` (ties go to LF).
+    fn of(bytes: &[u8]) -> Self {
+        let crlf = bytes.windows(2).filter(|w| *w == b"\r\n").count();
+        let lf = bytes.split(|&b| b == b'\n').count() - 1 - crlf;
+        Self {
+            crlf: crlf > lf,
+            mixed: crlf > 0 && lf > 0,
+        }
+    }
+
+    // frob:ticket 01M963DEXFYQX4GFHRQSK0P9FS
+    /// `text` (LF terminated) rewritten with this file's terminator.
+    fn apply(self, text: &str) -> String {
+        if self.crlf {
+            text.replace("\r\n", "\n").replace('\n', "\r\n")
+        } else {
+            text.to_owned()
+        }
+    }
 }
 
 /// `Fmt` flags.
@@ -65,6 +99,7 @@ impl Command for Fmt {
         Ok(Self { check: a.check })
     }
 
+    // frob:ticket 01M963DEXFYQX4GFHRQSK0P9FS
     fn run(&self, ctx: &Context) -> Outcome<FmtData> {
         let root = locate_root(&ctx.cwd);
         let paths = grimble_check::survey(&root).map_err(check_error)?.models;
@@ -73,13 +108,15 @@ impl Command for Fmt {
             files: paths.len(),
             changed: Vec::new(),
             skipped: Vec::new(),
+            notes: Vec::new(),
         };
         for path in &paths {
             let full = root.join(path);
             let bytes = crate::workspace::model_bytes(&full)
                 .map_err(|e| CliError::internal(format!("cannot read {path}: {e}")))?;
             let parsed = parse_file(path, &bytes);
-            match format_file(&parsed) {
+            let eol = Eol::of(&bytes);
+            match format_file(&parsed).map(|t| eol.apply(&t)) {
                 Err(e) => {
                     tracing::warn!(%path, error = %e, "fmt skipped a damaged file");
                     data.skipped.push(Skipped {
@@ -92,6 +129,12 @@ impl Command for Fmt {
                 }
                 Ok(text) => {
                     data.changed.push(path.clone());
+                    if eol.mixed {
+                        data.notes.push(format!(
+                            "{path}: mixed line endings, normalized to {}",
+                            if eol.crlf { "CRLF" } else { "LF" }
+                        ));
+                    }
                     if !self.check {
                         std::fs::write(&full, text)
                             .map_err(|e| CliError::internal(format!("cannot write {path}: {e}")))?;
@@ -124,7 +167,37 @@ impl Command for Fmt {
             .skipped
             .iter()
             .map(|s| format!("{}: {}", s.path, s.reason))
+            .chain(data.notes.iter().cloned())
             .collect();
         Ok(payload)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn eol(crlf: bool, mixed: bool) -> Eol {
+        Eol { crlf, mixed }
+    }
+
+    // frob:ticket 01M963DEXFYQX4GFHRQSK0P9FS
+    // frob:tests crates/grimble/src/fmt_cmd.rs::Eol::of
+    #[test]
+    fn eol_is_detected_per_file() {
+        assert_eq!(Eol::of(b"a\nb\n"), eol(false, false));
+        assert_eq!(Eol::of(b"a\r\nb\r\n"), eol(true, false));
+        assert_eq!(Eol::of(b"a\r\nb\r\nc\n"), eol(true, true));
+        assert_eq!(Eol::of(b"a\nb\nc\r\n"), eol(false, true));
+    }
+
+    // frob:ticket 01M963DEXFYQX4GFHRQSK0P9FS
+    // frob:tests crates/grimble/src/fmt_cmd.rs::Eol::apply
+    #[test]
+    fn formatted_text_keeps_the_files_terminator() {
+        let crlf = Eol::of(b"x\r\ny\r\n");
+        assert_eq!(crlf.apply("a\nb\n"), "a\r\nb\r\n");
+        assert_eq!(crlf.apply("a\r\nb\n"), "a\r\nb\r\n");
+        assert_eq!(Eol::of(b"x\n").apply("a\nb\n"), "a\nb\n");
     }
 }
