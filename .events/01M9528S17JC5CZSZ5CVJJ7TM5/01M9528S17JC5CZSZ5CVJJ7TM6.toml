@@ -1,0 +1,8 @@
+kind = "create"
+title = "Bump darling to 0.24, syn to 3 in gob-macros"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-06T06:57:08Z"
+actor = "lognd"
+rev = 1
