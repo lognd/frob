@@ -574,6 +574,7 @@ impl Command for Check {
             return Err(CliError::Findings(Box::new(FindingsFailure {
                 summary,
                 detail,
+                detail_on_stdout: false,
                 data,
                 findings,
                 warnings: report.warnings,

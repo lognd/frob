@@ -148,3 +148,55 @@ fn malformed_and_deeply_nested_markup_does_not_panic() {
     write(dir.path(), "public/junk.html", "<<<>>>&&&<a href=\"");
     assert!(run(dir.path(), &CheckOptions::default()).is_ok());
 }
+
+// frob:ticket 01M96D32GDPJXKRH3Y1D1PJXCB
+// frob:tests crates/crunk-spec/src/catalog.rs::is_family
+#[test]
+fn lint_accepts_pack_families_and_ids_and_turns_them_off() {
+    let dir = planted(true);
+    let toml = spec(true).replacen(
+        "[lint]\n",
+        "[lint]\nA11Y = \"off\"\nSEO101 = \"off\"\nWEBPERF = \"off\"\nLAUNCH = \"off\"\n",
+        1,
+    );
+    write(dir.path(), "crunk.toml", &toml);
+    let got = ids(dir.path(), &[]).expect("a pack family in [lint] is valid");
+    assert!(!got.iter().any(|g| g.starts_with("A11Y10")), "{got:?}");
+}
+
+// frob:ticket 01M96D32GDPJXKRH3Y1D1PJXCB
+// frob:tests crates/crunk-check/src/select.rs::known
+#[test]
+fn a_bad_lint_key_does_not_make_only_claim_the_pack_is_off() {
+    let dir = planted(true);
+    let toml = spec(true).replacen("[lint]\n", "[lint]\nNOPE999 = \"off\"\n", 1);
+    write(dir.path(), "crunk.toml", &toml);
+    match ids(dir.path(), &["A11Y101"]) {
+        Ok(got) => assert_eq!(got, ["A11Y101"]),
+        Err(e) => assert!(
+            !e.contains("pack is off") && !e.contains("crunk_web"),
+            "{e}"
+        ),
+    }
+}
+
+// frob:ticket 01M96D32GDPJXKRH3Y1D1PJXCB
+// frob:tests crates/crunk-rules/src/waiver.rs::covered_region
+#[test]
+fn a_preceding_comment_waives_an_html_element_and_a_font_face() {
+    let dir = planted(true);
+    write(
+        dir.path(),
+        "public/index.html",
+        "<html lang=\"en\"><body>\n<!-- crunk:waive A11Y101 reason=\"decorative\" -->\n<img src=\"a.png\" width=\"1\" height=\"1\" loading=\"lazy\">\n</body></html>\n",
+    );
+    let got = ids(dir.path(), &["A11Y101"]).expect("run");
+    assert!(got.is_empty(), "{got:?}");
+    write(
+        dir.path(),
+        "styles/fonts.css",
+        "/* crunk:waive WEBPERF108 reason=\"system fallback\" */\n@font-face {\n  font-family: X;\n  src: url(x.woff2);\n}\n",
+    );
+    let got = ids(dir.path(), &["WEBPERF108"]).expect("run");
+    assert!(got.is_empty(), "{got:?}");
+}

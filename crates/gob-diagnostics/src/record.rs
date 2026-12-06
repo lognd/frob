@@ -204,7 +204,8 @@ impl FindingRecord {
                     .source(span.file)
                     .and_then(|s| s.line_col(span.range.start()));
                 if lc.is_none() {
-                    tracing::warn!(rule = %finding.rule, "span did not resolve to a line");
+                    // frob:ticket 01M96D2ZHW3VDJ5DQM72QVKV13
+                    tracing::debug!(rule = %finding.rule, "span did not resolve to a line");
                 }
                 (file, lc.map(|l| l.line), lc.map(|l| l.col))
             }

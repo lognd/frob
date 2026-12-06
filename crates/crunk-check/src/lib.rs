@@ -34,6 +34,7 @@ pub mod sibling;
 mod tailwind;
 pub mod tier;
 pub mod ugui;
+mod walked;
 mod web_pack;
 
 /// The crunk-web per-file size cap in bytes (exposed for tests).

@@ -87,6 +87,43 @@ fn the_finding_is_located_at_the_literal_and_a_waiver_silences_it() {
     assert!(findings_of(spec(), "styles/a.css", waived).is_empty());
 }
 
+// frob:ticket 01M96D2ZHW3VDJ5DQM72QVKV13
+// frob:tests crates/crunk-check/src/walked.rs::onto_walked
+#[test]
+fn a_crlf_sheet_locates_findings_exactly_like_its_lf_twin() {
+    let lf = ".a {\n  color: #1b1b1b;\n}\n.b {\n  color: #1b1b1c;\n}\n";
+    let crlf = lf.replace('\n', "\r\n");
+    // Every finding is located (the last one used to lose its line) and its span starts on the
+    // literal in the text the sheet holds on disk. The shift for a checkout that normalizes CRLF
+    // to LF is covered by the `shifted` unit test.
+    let starts = findings_of(spec(), "styles/a.css", &crlf)
+        .iter()
+        .map(|f| u32::from(f.span.as_ref().expect("located").range.start()) as usize)
+        .collect::<Vec<_>>();
+    assert_eq!(starts.len(), 2, "{starts:?}");
+    for s in starts {
+        assert_eq!(&crlf[s..s + 1], "#", "span starts on the literal at {s}");
+    }
+    assert_eq!(findings_of(spec(), "styles/a.css", lf).len(), 2);
+}
+
+// frob:ticket 01M96D340GVHZPT9MFQ89MSV0S
+// frob:tests crates/crunk-check/src/coverage.rs::notes
+#[test]
+fn the_not_analyzed_html_note_is_gone_when_the_pack_is_on() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let on = format!("{}\n[packs]\ncrunk_web = true\n", spec());
+    write(dir.path(), "crunk.toml", &on);
+    write(
+        dir.path(),
+        "public/index.html",
+        "<html lang=\"en\"><body></body></html>\n",
+    );
+    let rep = run(dir.path(), &CheckOptions::default()).expect("run");
+    let text = format!("{:?}", rep.warnings);
+    assert!(!text.contains("enable the pack"), "{text}");
+}
+
 // frob:tests crates/crunk-rules/src/rules/color001.rs::Color001
 #[test]
 fn a_jsx_style_prop_is_ingested_when_jsx_globs_are_set() {
@@ -217,4 +254,20 @@ fn rules_ramp_false_leaves_a_new_rule_at_error() {
     let f = findings_of(&spec_text, "styles/a.css", ".a { color: #1b1b1b; }\n");
     assert_eq!(f.len(), 1, "{f:?}");
     assert_eq!(f[0].severity, gob_rules::Severity::Error, "{f:?}");
+}
+
+// frob:ticket 01M96D36GFRFYSVCHCDCZ7B5CR
+// frob:tests crates/crunk-rules/src/rules/color001.rs::Color001
+#[test]
+fn a_dark_palette_literal_is_not_off_palette_and_a_stray_one_is_reported_once() {
+    let with_dark = spec().replace(
+        "[palette.roles]",
+        "[palette.modes.dark]\npaper = \"#101010\"\nink = \"#f0f0f0\"\n\n[palette.roles]",
+    );
+    let css = ".a { background: #101010; }\n.b { color: #123456; }\n";
+    let f = findings_of(&with_dark, "styles/a.css", css);
+    let hits: Vec<_> = f.iter().filter(|f| f.rule.as_str() == "COLOR001").collect();
+    assert_eq!(hits.len(), 1, "{hits:?}");
+    assert!(hits[0].message.contains("#123456"), "{}", hits[0].message);
+    assert!(!hits[0].message.contains(" in mode"), "{}", hits[0].message);
 }

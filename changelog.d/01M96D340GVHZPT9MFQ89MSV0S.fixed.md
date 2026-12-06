@@ -1,0 +1,1 @@
+crunk check --text writes its findings to stdout (the verdict stays on stderr), the stale "not analyzed HTML" note is dropped when the crunk-web pack is on, and the guide states the JSON `ok` meaning and what crunk does not analyse yet.

@@ -216,6 +216,27 @@ pub const FAMILIES: &[FamilyMeta] = &[
         &[T0, T2],
         false,
     ),
+    // frob:ticket 01M96D32GDPJXKRH3Y1D1PJXCB
+    // The crunk-web pack's families (`[packs] crunk_web = true`): `[lint]` can name them and a
+    // `crunk:waive` can silence them.
+    fam(
+        "SEO",
+        "crunk-web pack: page metadata and links",
+        &[T0],
+        true,
+    ),
+    fam(
+        "LAUNCH",
+        "crunk-web pack: placeholder content before launch",
+        &[T0],
+        true,
+    ),
+    fam(
+        "WEBPERF",
+        "crunk-web pack: render-blocking and heavy assets, font loading",
+        &[T0],
+        true,
+    ),
     fam("WAIVE", "crunk:waive comments", &[T0], false),
     // crunk.md 4.1 and D117: the rules are release-only (`gates = [release]`).
     fam(

@@ -161,6 +161,7 @@ fn data_not_ok(
             format!("{verb} reports ok: false ({} finding(s))", records.len())
         },
         detail,
+        detail_on_stdout: false,
         data,
         findings: records,
         warnings,

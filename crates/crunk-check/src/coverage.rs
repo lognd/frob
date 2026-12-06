@@ -16,9 +16,12 @@ pub fn notes(snap: &Snapshot<Crunk>) -> Vec<String> {
         .iter()
         .filter(|e| e.language.tag() == "html")
         .count();
-    if html > 0 {
+    // frob:ticket 01M96D340GVHZPT9MFQ89MSV0S
+    // With the pack on the markup rules ran; the guide states what they do not cover.
+    let pack_on = snap.inputs.spec.as_ref().is_some_and(|s| s.packs.crunk_web);
+    if html > 0 && !pack_on {
         out.push(format!(
-            "not analyzed: {html} HTML file(s) are not checked for contrast, target size or labels (crunk reads scene documents under design/scenes, CSS design tokens and, with `[packs] crunk_web = true`, the markup rules A11Y/SEO/LAUNCH/WEBPERF); run the rendered check (`crunk render`) or enable the pack"
+            "not analyzed: {html} HTML file(s) are not checked for contrast, target size or labels (crunk reads scene documents under design/scenes, CSS design tokens and, with `[packs] crunk_web = true`, the markup rules A11Y/SEO/LAUNCH/WEBPERF); enable the pack or run the rendered check (`crunk render`)"
         ));
     }
     if let Some(why) = snap.inputs.tailwind.as_ref().and_then(|t| t.unanswered()) {

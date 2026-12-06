@@ -175,6 +175,26 @@ pub fn sibling_check(
     };
     if run.report.exit_code() == ExitCode::Negative {
         let c = gob_check::Counts::of(&run.report.findings);
+        // frob:ticket 01M96D340GVHZPT9MFQ89MSV0S
+        if !ctx.json {
+            // The text view's report is the findings: stdout, with the one-line verdict on stderr.
+            return Err(CliError::Findings(Box::new(gob_cli::FindingsFailure {
+                summary: format!(
+                    "{} error(s), {} unresolved ({} required)",
+                    c.error,
+                    c.unresolved,
+                    run.report.required_unresolved()
+                ),
+                detail: lines_of(&doc).join(
+                    "
+",
+                ),
+                detail_on_stdout: true,
+                data: data.clone(),
+                findings: Vec::new(),
+                warnings: run.warnings,
+            })));
+        }
         return Err(CliError::Gate {
             message: format!(
                 "{} error(s), {} unresolved ({} required):\n{}",

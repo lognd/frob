@@ -161,7 +161,8 @@ pub const COLOR_SCHEMES: &[&str] = &["dark", "light", "no-preference"];
 /// checks this list against its family table, so a new family cannot be forgotten.
 pub const OTHER_FAMILIES: &[&str] = &[
     "SLOP", "LAYOUT", "RESP", "COMP", "SPEC", "STATE", "A11Y", "CRAFT", "MOTION", "CONTENT",
-    "I18N", "VIS", "THEME", "GX", "UX", "PROC", "SCENE", "PORT", "HUMAN",
+    "I18N", "VIS", "THEME", "GX", "UX", "PROC", "SCENE", "PORT", "HUMAN", "SEO", "LAUNCH",
+    "WEBPERF",
 ];
 
 /// The family prefix of a rule id: the id without its trailing digits (`GX002` is `GX`).

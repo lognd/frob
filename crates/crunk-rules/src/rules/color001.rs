@@ -50,7 +50,16 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Color001 {
         let (Some(spec), Some(styles)) = (host.spec(), host.styles()) else {
             return;
         };
-        for mode in modes(spec) {
+        // frob:ticket 01M96D36GFRFYSVCHCDCZ7B5CR
+        // A literal is judged once, against the default palette: it is not off-palette when ANY
+        // mode's palette holds it (a dark value in a dark block), and an off-palette one is
+        // reported once, not once per mode.
+        let all_modes = modes(spec);
+        let every: Vec<Palette> = all_modes
+            .iter()
+            .map(|m| Palette::new(m.palette(spec)))
+            .collect();
+        for mode in all_modes.into_iter().take(1) {
             let palette = Palette::new(mode.palette(spec));
             for sheet in styles.sheets.iter().filter(|s| !is_tokens_sheet(s)) {
                 let path = site_path(spec, &sheet.path);
@@ -66,7 +75,7 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Color001 {
                     );
                 }
                 for located in sheet.declarations.iter().flat_map(|d| &d.colors) {
-                    if palette.conforms(located.color) {
+                    if every.iter().any(|p| p.conforms(located.color)) {
                         continue;
                     }
                     let Some((name, distance)) = palette.nearest(located.color) else {

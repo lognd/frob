@@ -172,11 +172,20 @@ pub fn check<R: RuleDecl>(
                 tracing::debug!(rule = R::DEF.id, %path, prop = %decl.prop, raw = %located.length.raw, "off-scale length");
                 let negative = located.length.px.is_some_and(f64::is_sign_negative);
                 if off.snappable && !negative {
-                    let fix = replace_span(
-                        format!("use var({})", name(off.nearest)),
+                    // frob:ticket 01M96D359KHEMFQZ93HC9A09HH
+                    // An off-scale length is by definition not the nearest step, so snapping it
+                    // changes the rendered size: a suggestion the author opts into, never machine-safe.
+                    let mut fix = replace_span(
+                        format!(
+                            "use var({}) (changes {} to {}px; review the size change)",
+                            name(off.nearest),
+                            located.length.raw,
+                            off.nearest
+                        ),
                         located.span,
                         format!("var({})", name(off.nearest)),
                     );
+                    fix.applicability = gob_rules::Applicability::MaybeIncorrect;
                     out.fire_in_with_fix(&path, located.span.0, message, fix);
                 } else {
                     out.fire_in(&path, located.span.0, message);

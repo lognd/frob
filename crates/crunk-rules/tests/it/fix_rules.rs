@@ -20,7 +20,14 @@ fn css(text: &str) -> support::Project {
 fn apply(text: &str, finding: &Finding) -> String {
     let fix = finding.fix.as_ref().expect("a fix is attached");
     assert_eq!(fix.kind, FixKind::Deterministic);
-    assert_eq!(fix.applicability, Applicability::Machine);
+    assert!(
+        matches!(
+            fix.applicability,
+            Applicability::Machine | Applicability::MaybeIncorrect
+        ),
+        "{:?}",
+        fix.applicability
+    );
     let mut out = text.to_owned();
     let mut edits: Vec<_> = fix.edits.iter().collect();
     edits.sort_by_key(|e| std::cmp::Reverse(e.range.start()));
@@ -146,4 +153,15 @@ fn inv_fix_02_the_recheck_of_every_fixed_space_site_is_clean() {
             "{text} -> {fixed}"
         );
     }
+}
+
+// frob:ticket 01M96D359KHEMFQZ93HC9A09HH
+// frob:tests crates/crunk-rules/src/scales/mod.rs::check
+#[test]
+fn a_size_snap_is_a_suggestion_that_names_the_visible_change() {
+    let found = support::run::<Type001>(&css(".a { font-size: 22px; }
+"));
+    let fix = found[0].fix.as_ref().expect("a fix is attached");
+    assert_eq!(fix.applicability, Applicability::MaybeIncorrect);
+    assert!(fix.title.contains("22px"), "{}", fix.title);
 }

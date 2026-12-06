@@ -282,9 +282,16 @@ fn text_failure(err: &CliError, body: &EnvelopeError, style: &Style, exit: i32) 
         style.paint(Role::Error, &format!("error[{}]", escape_text(&body.code))),
         escape_text(&body.message)
     );
+    let mut report = String::new();
     if let CliError::Findings(f) = err {
-        text.push_str(&escape_text(&f.detail));
-        text.push('\n');
+        // frob:ticket 01M96D340GVHZPT9MFQ89MSV0S
+        let target = if f.detail_on_stdout {
+            &mut report
+        } else {
+            &mut text
+        };
+        target.push_str(&escape_text(&f.detail));
+        target.push('\n');
     }
     // frob:ticket 01M8MRTDGQ0B11WWQ45XJB9SY4
     // A failed gate keeps its warnings (a weakened-policy header must not vanish on the run that fails).
@@ -306,7 +313,7 @@ fn text_failure(err: &CliError, body: &EnvelopeError, style: &Style, exit: i32) 
     }
     Execution {
         exit,
-        stdout: String::new(),
+        stdout: report,
         stderr: text,
         serve_cwd: None,
     }
@@ -589,6 +596,7 @@ mod tests {
         let err = CliError::Findings(Box::new(FindingsFailure {
             summary: "1 error(s)".to_owned(),
             detail: "TICK001 bad".to_owned(),
+            detail_on_stdout: false,
             data: serde_json::json!({"n": 1}),
             findings: vec![record],
             warnings: Vec::new(),
@@ -617,6 +625,7 @@ mod tests {
         CliError::Findings(Box::new(FindingsFailure {
             summary: "s".to_owned(),
             detail: detail.to_owned(),
+            detail_on_stdout: false,
             data: serde_json::json!({}),
             findings: Vec::new(),
             warnings,

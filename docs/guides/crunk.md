@@ -313,6 +313,35 @@ Each family ships worked rules; more land under the same prefixes. WEBPERF1xx co
 assets only (server-side WEBPERF lives in grimble-websec, 2xx). A file type with no adapter (for
 example markdown) is reported NotApplicable by each rule's `notapplicable` example, never clean.
 
+### What crunk does not analyse yet
+
+The pack and the CSS rules read text, not a rendered page. They do not yet check:
+
+- CSS text against its background colour (contrast of a stylesheet's `color` over `background`;
+  tracked as ticket 01M963NN6KS2NW4RWHNR4QF44G). CONTRAST001 judges the declared role pairs of
+  `[palette.roles]`, not what a stylesheet actually pairs.
+- Heading order (an `h4` after an `h2`), form labels (an `input` with no `label`), `tabindex`
+  values, or whether a focus outline is removed (`outline: none`).
+- Anything that needs the DOM after script runs; `crunk render` (the browser check) is the route.
+
+A clean `crunk check` therefore does not mean the page passes an accessibility audit.
+
+### Configuring the pack
+
+- `[lint]` accepts the pack's rule ids (`SEO101 = "off"`) and families (`WEBPERF = "off"`), like any
+  other rule. Every pack finding is an error or off: gob has no warning level, so `"warn"` is
+  read as `error`.
+- `crunk:waive SEO101 reason="why"` waives a pack rule. In HTML it goes in a comment on the line
+  before the element (the waiver covers the whole element, tags included); in CSS it goes before
+  the rule or the `@font-face` it covers.
+- A bad key in `[lint]` does not switch the pack off, and `--only` still selects pack rules.
+
+### Output and exit status
+
+`crunk check --text` writes the findings to stdout and the one-line verdict to stderr. In `--json`
+mode `ok` is true when the run completed and the document is the answer, even if error findings
+exist (the exit code 1 carries the verdict); gate CI on the exit code, not on `ok`. crunk does not write SARIF.
+
 ### Layout
 
 - `packs/crunk-web/pack.toml`: the manifest (name, version, families, rule globs).

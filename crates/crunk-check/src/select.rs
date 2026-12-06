@@ -54,7 +54,10 @@ fn known(root: &Path) -> Known {
             .defs()
             .map(|d| d.id.to_owned()),
     );
-    let pack_on = crunk_spec::load_spec(root).is_ok_and(|s| s.packs.crunk_web);
+    // frob:ticket 01M96D32GDPJXKRH3Y1D1PJXCB
+    // An unusable crunk.toml says nothing about the switch: do not claim the pack is off (the run
+    // itself reports the config error).
+    let pack_on = crunk_spec::load_spec(root).map_or(true, |s| s.packs.crunk_web);
     Known {
         own,
         pack: packs::rule_ids().into_iter().map(str::to_owned).collect(),

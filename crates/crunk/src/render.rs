@@ -506,6 +506,7 @@ pub(crate) fn cells_failed(verb: &str, data: serde_json::Value, failures: Vec<St
     CliError::Findings(Box::new(gob_cli::FindingsFailure {
         summary: format!("{verb}: {first}{tail}"),
         detail: failures.join("\n"),
+        detail_on_stdout: false,
         data,
         findings: Vec::new(),
         warnings: failures,

@@ -164,10 +164,122 @@ fn covered_region(
         let end = text[pos..].find('\n').map_or(text.len(), |i| pos + i);
         let trimmed = text[pos..end].trim();
         if !trimmed.is_empty() && !is_comment_only(trimmed) {
-            let stop = text[pos..].find(';').map_or(end, |i| pos + i + 1);
-            return Some(pos..stop);
+            let first = pos + (text[pos..end].len() - text[pos..end].trim_start().len());
+            return Some(pos..unit_end(text, first, end));
         }
         pos = end + 1;
+    }
+    None
+}
+
+// frob:ticket 01M96D32GDPJXKRH3Y1D1PJXCB
+/// Where the unit starting at `first` ends: a markup element (`<img ...>`, `<div>...</div>`) or a
+/// block at-rule (`@font-face { ... }`) is covered whole, so a finding anchored at the element or
+/// the rule is inside the waiver; anything else ends at its first `;`, else at the line end.
+fn unit_end(text: &str, first: usize, line_end: usize) -> usize {
+    let rest = &text[first..];
+    let whole = if rest.starts_with('<') && !rest.starts_with("<!") {
+        element_end(rest)
+    } else if rest.starts_with('@') {
+        block_end(rest)
+    } else {
+        None
+    };
+    // A whole element or block also takes the whitespace after it: the markup and CSS spans
+    // include the line break that follows.
+    whole.map_or_else(
+        || rest.find(';').map_or(line_end, |i| first + i + 1),
+        |len| {
+            let after = &rest[len..];
+            first + len + (after.len() - after.trim_start().len())
+        },
+    )
+}
+
+/// Elements that have no closing tag.
+const VOID: [&str; 14] = [
+    "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source",
+    "track", "wbr",
+];
+
+/// The byte length of the element opening `rest` (its tag through the matching close tag), `None`
+/// when the markup is too irregular to pair.
+fn element_end(rest: &str) -> Option<usize> {
+    let name: String = rest[1..]
+        .chars()
+        .take_while(|c| c.is_ascii_alphanumeric() || *c == '-')
+        .collect::<String>()
+        .to_ascii_lowercase();
+    if name.is_empty() {
+        return None;
+    }
+    let open_end = tag_end(rest)?;
+    if rest[..open_end].ends_with("/>") || VOID.contains(&name.as_str()) {
+        return Some(open_end);
+    }
+    let lower = rest.to_ascii_lowercase();
+    let (open, close) = (format!("<{name}"), format!("</{name}"));
+    let mut depth = 1usize;
+    let mut at = open_end;
+    loop {
+        let next_close = at + lower[at..].find(&close)?;
+        let next_open = lower[at..]
+            .find(&open)
+            .map(|i| at + i)
+            .filter(|&o| o < next_close && boundary(&lower, o + open.len()));
+        if let Some(o) = next_open {
+            depth += 1;
+            at = o + tag_end(&rest[o..])?;
+        } else {
+            depth -= 1;
+            at = next_close + tag_end(&rest[next_close..])?;
+            if depth == 0 {
+                return Some(at);
+            }
+        }
+    }
+}
+
+/// True when the byte at `at` ends a tag name (so `<a` is not the start of `<abbr`).
+fn boundary(text: &str, at: usize) -> bool {
+    text.as_bytes()
+        .get(at)
+        .is_none_or(|b| !(b.is_ascii_alphanumeric() || *b == b'-'))
+}
+
+/// The length through the `>` that closes the tag at the start of `rest`, quotes respected.
+fn tag_end(rest: &str) -> Option<usize> {
+    let mut quote = None;
+    for (i, c) in rest.char_indices() {
+        match (quote, c) {
+            (Some(q), c) if c == q => quote = None,
+            (None, '"' | '\'') => quote = Some(c),
+            (None, '>') => return Some(i + 1),
+            _ => {}
+        }
+    }
+    None
+}
+
+/// The byte length of the at-rule opening `rest` through its closing `}`; `None` for a block-less
+/// at-rule (`@import ...;`), which ends at its `;` like any statement.
+fn block_end(rest: &str) -> Option<usize> {
+    let open = rest.find('{')?;
+    if rest[..open].contains(';') {
+        return None;
+    }
+    let mut depth = 0usize;
+    for (i, c) in rest[open..].char_indices() {
+        match c {
+            '{' => depth += 1,
+            '}' => {
+                depth = depth.saturating_sub(1);
+                if depth == 0 {
+                    return Some(open + i + 1);
+                }
+            }
+            _ => {}
+        }
     }
     None
 }

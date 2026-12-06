@@ -398,6 +398,15 @@ impl Product for Crunk {
         tracing::info!(baselined = baselined.len(), "crunk baseline applied");
         let mut suppressed = resolved.suppressed;
         suppressed.extend(baselined);
+        // frob:ticket 01M96D2ZHW3VDJ5DQM72QVKV13
+        let mut findings = findings;
+        crate::walked::onto_walked(
+            snap,
+            files,
+            findings
+                .iter_mut()
+                .chain(suppressed.iter_mut().map(|(f, _)| f)),
+        );
         Resolved {
             findings,
             suppressed,

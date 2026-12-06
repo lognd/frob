@@ -106,6 +106,10 @@ pub struct FindingsFailure {
     pub summary: String,
     /// The finding lines for the text view.
     pub detail: String,
+    // frob:ticket 01M96D340GVHZPT9MFQ89MSV0S
+    /// True when the text view prints `detail` on stdout (the verb's report), leaving only the
+    /// summary, warnings and remedy on stderr.
+    pub detail_on_stdout: bool,
     /// The verb's data, serialized as the envelope `data`.
     pub data: serde_json::Value,
     /// Every finding as a structured record.
