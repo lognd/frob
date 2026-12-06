@@ -1,0 +1,8 @@
+kind = "create"
+title = "Bump anstream to 1.0 in gob-diagnostics"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-06T06:57:09Z"
+actor = "lognd"
+rev = 1
