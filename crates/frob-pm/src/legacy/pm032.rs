@@ -60,6 +60,7 @@ pub fn min_ready(root: &std::path::Path) -> u32 {
 }
 
 /// Evaluate `PM032` for `ready` ready good-first tickets against `min`; 0 is off.
+// frob:ticket 01M963J075B3ZR61GHVK7FG73R
 pub fn pm032(min: u32, ready: usize) -> Evaluation {
     let mut out = Evaluation::default();
     if min == 0 {
@@ -75,7 +76,9 @@ pub fn pm032(min: u32, ready: usize) -> Evaluation {
         rule_id(),
         Severity::Error,
         None,
-        format!("{ready} ready good-first ticket(s), below the minimum of {min}"),
+        format!(
+            "{ready} ready good-first ticket(s), below the minimum of {min}; open ready tickets with `frob ticket new --good-first`, or for a small repository set `good_first_min = 0` under [tickets] in frob.toml"
+        ),
         "ready:good-first",
     ));
     out

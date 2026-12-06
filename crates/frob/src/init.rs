@@ -941,7 +941,7 @@ impl Command for Init {
             && !agent_settings.as_ref().is_some_and(|s| s.changed);
         tracing::info!(already, dry_run = ctx.dry_run, "init finished");
         let payload = Payload::new(InitData {
-            root: Shown::of(root).to_string(),
+            root: gob_path::forward_slashes(root),
             config,
             gitignore,
             merge_driver,

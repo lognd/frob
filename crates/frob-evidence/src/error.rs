@@ -218,6 +218,7 @@ impl EvidenceError {
         clippy::too_many_lines,
         reason = "one flat match mapping every variant to its refusal"
     )]
+    // frob:ticket 01M963JBEE5DG72PB4B6SF4XPN
     pub fn into_cli(self) -> CliError {
         use RefusalClass::{GuardNeedsAction, UsageError};
         let refusal = match &self {
@@ -330,6 +331,16 @@ impl EvidenceError {
                     .with_remedy("fix the [evidence] table in frob.toml"),
             ),
             Self::Ledger(e) => e.to_refusal(),
+            // frob:ticket 01M963JBEE5DG72PB4B6SF4XPN
+            Self::Git(gob_git::GitError::NoIdentity) => {
+                Some(frob_ledger::LedgerError::identity_refusal())
+            }
+            Self::Io { path, source } if source.kind() == std::io::ErrorKind::NotFound => Some(
+                Refusal::new("E-EVIDENCE-FILE-MISSING", GuardNeedsAction, self.to_string())
+                    .with_remedy(format!(
+                        "check the spelling of `{path}` (paths are relative to the repository root), commit the file, then rerun"
+                    )),
+            ),
             Self::Git(_) | Self::Exec(_) | Self::Io { .. } | Self::Malformed(_) => None,
         };
         match refusal {
@@ -397,4 +408,26 @@ fn file_uncommitted_refusal(path: &str, message: String) -> Refusal {
             "commit `{path}` (git add and git commit, and un-ignore it if gitignored) and rerun, or record the measurement with command evidence instead: --provider command"
         ),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:tests crates/frob-evidence/src/error.rs::EvidenceError.into_cli
+    // frob:ticket 01M963JBEE5DG72PB4B6SF4XPN
+    #[test]
+    fn a_missing_evidence_file_is_a_refusal_with_a_remedy_not_internal() {
+        let e = EvidenceError::io(
+            "nothere.txt",
+            std::io::Error::from(std::io::ErrorKind::NotFound),
+        );
+        match e.into_cli() {
+            CliError::Refusal(r) => {
+                assert_eq!(r.code, "E-EVIDENCE-FILE-MISSING");
+                assert!(r.remedy.is_some_and(|m| m.contains("nothere.txt")));
+            }
+            other => panic!("expected a refusal, got {other:?}"),
+        }
+    }
 }

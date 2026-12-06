@@ -31,7 +31,9 @@ impl Shown {
             .and_then(|h| p.strip_prefix(h).ok())
         {
             Some(rest) if rest.as_os_str().is_empty() => "~".to_owned(),
-            Some(rest) => format!("{HOME_PREFIX}{}", rest.display()),
+            // frob:ticket 01M963JQ9J5Y0GPMA4VM08XR7X
+            // One style after the `~/`: forward slashes, so Windows never prints `~/AppData\Local`.
+            Some(rest) => format!("{HOME_PREFIX}{}", forward_slashes(rest)),
             None => p.display().to_string(),
         };
         tracing::trace!(shown = %shown, "path shown");
@@ -146,6 +148,18 @@ mod expand_tests {
         assert_eq!(expand_home("~", Some(home)), home);
         assert_eq!(expand_home("other/x", Some(home)), Path::new("other/x"));
         assert_eq!(expand_home("~/x", None), Path::new("~/x"));
+    }
+
+    // frob:tests crates/gob-path/src/shown.rs::Shown.with_home
+    // frob:ticket 01M963JQ9J5Y0GPMA4VM08XR7X
+    #[test]
+    fn a_path_under_home_prints_one_separator_style() {
+        let home = Path::new("fakehome");
+        let p = home.join("AppData").join("Local").join("x");
+        assert_eq!(
+            Shown::with_home(&p, Some(home)).as_str(),
+            "~/AppData/Local/x"
+        );
     }
 
     // frob:tests crates/gob-path/src/shown.rs::expand_home

@@ -156,6 +156,7 @@ impl Command for AcceptReview {
         })
     }
 
+    // frob:ticket 01M963JBEE5DG72PB4B6SF4XPN
     fn run(&self, ctx: &Context) -> Outcome<AcceptReviewData> {
         let rule: RuleId = self
             .rule
@@ -171,13 +172,9 @@ impl Command for AcceptReview {
                 self.path
             )));
         }
-        let (name, email) = repo.config_user().ok_or_else(|| {
-            CliError::from(Refusal::new(
-                "E-GIT-IDENTITY",
-                RefusalClass::GuardNeedsAction,
-                "no reviewer identity; set user.name and user.email in git config".to_owned(),
-            ))
-        })?;
+        let (name, email) = repo
+            .config_user()
+            .ok_or_else(|| CliError::from(frob_ledger::LedgerError::identity_refusal()))?;
         let reviewer = format!("{name} <{email}>");
         if let Err(SelfReview::SameIdentity(a)) = check_second_identity(
             last_author(&root, &self.path).as_deref(),

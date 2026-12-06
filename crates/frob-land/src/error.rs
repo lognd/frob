@@ -75,6 +75,7 @@ pub(crate) fn needs_action(
 }
 
 impl From<LandError> for CliError {
+    // frob:ticket 01M963JBEE5DG72PB4B6SF4XPN
     fn from(e: LandError) -> Self {
         match e {
             LandError::Refused(r) => r.into(),
@@ -93,8 +94,9 @@ impl From<LandError> for CliError {
                     .with_remedy("check that the base branch and the ticket branch exist (git branch --list), then rerun frob land")
                     .into()
             }
+            LandError::Git(GitError::NoIdentity) => LedgerError::identity_refusal().into(),
             LandError::Git(g) => Self::internal(g),
-            LandError::Evidence(v) => Self::internal(v),
+            LandError::Evidence(v) => v.into_cli(),
             LandError::Io { context, source } => Self::internal(format!("{context}: {source}")),
         }
     }

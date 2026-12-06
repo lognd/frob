@@ -54,6 +54,7 @@ impl WorktreeError {
 }
 
 impl From<WorktreeError> for CliError {
+    // frob:ticket 01M963JBEE5DG72PB4B6SF4XPN
     fn from(e: WorktreeError) -> Self {
         match e {
             WorktreeError::Ledger(l) => match l.to_refusal() {
@@ -62,6 +63,9 @@ impl From<WorktreeError> for CliError {
             },
             WorktreeError::Pm(p) => Self::internal(p),
             WorktreeError::Lease(l) => l.into(),
+            WorktreeError::Git(GitError::NoIdentity) => {
+                frob_ledger::LedgerError::identity_refusal().into()
+            }
             WorktreeError::Git(g) => Self::internal(g),
             WorktreeError::Refused(r) => r.into(),
             WorktreeError::PathExists(p) => Refusal::new(

@@ -460,6 +460,7 @@ impl Doctor {
         warnings.extend(demotion_warnings(&located.root, &cfg));
         // frob:ticket 01M7BP3DVBGTPRC7R3THSP1Y5P
         warnings.extend(attester_warnings(&runner, &located.root, &cfg));
+        warnings.extend(identity_warning(&located));
         let payload = Payload::new(DoctorData {
             toolchain,
             git,
@@ -482,6 +483,19 @@ impl Doctor {
             .into_iter()
             .fold(payload, gob_cli::Payload::with_warning))
     }
+}
+
+/// The warning for a repository where git has no author identity, which every ledger write needs; `None` when one is set or there is no repository.
+// frob:ticket 01M963JBEE5DG72PB4B6SF4XPN
+fn identity_warning(located: &Located) -> Option<String> {
+    let repo = located.repo.as_ref()?;
+    if repo.config_user().is_some() {
+        return None;
+    }
+    Some(
+        "git has no user.name/user.email, so ticket and cycle verbs will refuse (E-GIT-IDENTITY); fix: git config user.name \"Your Name\" and git config user.email \"you@example.com\" (add --global for every repository)"
+            .to_owned(),
+    )
 }
 
 // frob:ticket 01M7BP3DVBGTPRC7R3THSP1Y5P
@@ -681,10 +695,19 @@ fn cache_info(located: &Located, cfg: &FrobConfig) -> CacheInfo {
     }
 }
 
+// frob:ticket 01M963JBEE5DG72PB4B6SF4XPN
 fn ledger_info(located: &Located, cfg: &FrobConfig) -> LedgerInfo {
     let name = cfg.tickets.r#ref.clone();
     let result = match &located.repo {
-        Some(repo) => repo.rev_parse(&name).map_err(|e| e.to_string()),
+        Some(repo) => repo.rev_parse(&name).map_err(|e| {
+            if repo.rev_parse("HEAD").is_err() {
+                format!(
+                    "no commits yet, so `{name}` does not exist; make the first commit (git add -A, then git commit -m \"first commit\")"
+                )
+            } else {
+                e.to_string()
+            }
+        }),
         None => Err("not a git repository".to_owned()),
     };
     match result {

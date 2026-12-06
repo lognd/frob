@@ -1,0 +1,1 @@
+Displayed paths under the home folder use one separator style (`~/AppData/Local/...` on Windows), `frob init` reports its root as a plain absolute path, the remedies printed by `frob land` no longer use `&&` (PowerShell 5.1 has none), and a skipped `TICK011` for want of a token is no longer a stderr WARN.

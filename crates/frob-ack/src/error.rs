@@ -47,6 +47,7 @@ pub enum AckError {
 }
 
 impl From<AckError> for CliError {
+    // frob:ticket 01M963JBEE5DG72PB4B6SF4XPN
     fn from(e: AckError) -> Self {
         match &e {
             AckError::Resolve { .. } | AckError::Plan(_) => Self::Usage(e.to_string()),
@@ -57,10 +58,15 @@ impl From<AckError> for CliError {
             )
             .with_remedy("git switch <branch>")
             .into(),
+            AckError::Git(GitError::NoIdentity) => Refusal::new(
+                GitError::NoIdentity.code(),
+                RefusalClass::GuardNeedsAction,
+                e.to_string(),
+            )
+            .with_remedy("run: git config user.name \"Your Name\"  and  git config user.email \"you@example.com\"  (add --global to set them for every repository), then rerun")
+            .into(),
             AckError::Git(
-                g @ (GitError::LocalEdits { .. }
-                | GitError::NoIdentity
-                | GitError::CasExhausted { .. }),
+                g @ (GitError::LocalEdits { .. } | GitError::CasExhausted { .. }),
             ) => {
                 let class = if matches!(g, GitError::CasExhausted { .. }) {
                     RefusalClass::GuardRetryByWaiting

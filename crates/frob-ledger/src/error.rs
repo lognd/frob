@@ -208,12 +208,25 @@ impl LedgerError {
                         "git diff -- {path}, then commit it or `git restore --source=HEAD --staged --worktree -- {path}`, and retry"
                     ))
                 }
-                GitError::NoIdentity => Refusal::new(g.code(), GuardNeedsAction, g.to_string()),
+                GitError::NoIdentity => Self::identity_refusal(),
                 _ => return None,
             },
             Self::Malformed { .. } | Self::Fold { .. } | Self::Sql(_) | Self::Io(_) | Self::Path(_) => return None,
         };
         Some(r)
+    }
+
+    /// The refusal for a git write with no author: the exact `git config` commands that fix it.
+    // frob:ticket 01M963JBEE5DG72PB4B6SF4XPN
+    pub fn identity_refusal() -> Refusal {
+        Refusal::new(
+            GitError::NoIdentity.code(),
+            RefusalClass::GuardNeedsAction,
+            GitError::NoIdentity.to_string(),
+        )
+        .with_remedy(
+            "run: git config user.name \"Your Name\"  and  git config user.email \"you@example.com\"  (add --global to set them for every repository), then rerun",
+        )
     }
 
     /// Shorthand for [`LedgerError::Invalid`].
@@ -246,6 +259,18 @@ pub type Result<T, E = LedgerError> = std::result::Result<T, E>;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // frob:tests crates/frob-ledger/src/error.rs::LedgerError.identity_refusal
+    // frob:ticket 01M963JBEE5DG72PB4B6SF4XPN
+    #[test]
+    fn identity_refusal_names_the_config_commands() {
+        let r = LedgerError::Git(GitError::NoIdentity)
+            .to_refusal()
+            .expect("refusal");
+        assert_eq!(r.code, "E-GIT-IDENTITY");
+        let remedy = r.remedy.expect("remedy");
+        assert!(remedy.contains("user.name") && remedy.contains("user.email"));
+    }
 
     // frob:tests LedgerError.to_refusal
     /// Given a not-found and a terminal error, when refused, then each carries a structured command.

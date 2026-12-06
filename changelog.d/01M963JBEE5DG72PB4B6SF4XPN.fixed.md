@@ -1,0 +1,1 @@
+`E-GIT-IDENTITY` now carries the exact `git config user.name` and `user.email` remedy on every verb that writes the ledger; a missing evidence file is the refusal `E-EVIDENCE-FILE-MISSING` (exit 3) with a remedy instead of an internal error; `frob doctor` warns about a missing git identity and says "no commits yet" on a fresh repository.

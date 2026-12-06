@@ -1061,6 +1061,7 @@ fn reclaim_expired(
 }
 
 /// Refuse landing a worktree other than the holder's: from another linked worktree, or a vanished one.
+// frob:ticket 01M963JQ9J5Y0GPMA4VM08XR7X
 fn check_worktree(
     repo: &Repo,
     cwd_root: &Path,
@@ -1071,7 +1072,10 @@ fn check_worktree(
         needs_action(
             "E-LAND-WRONG-WORKTREE",
             why,
-            format!("cd {} && frob land {handle}", Shown::of(wt_path)),
+            format!(
+                "run `cd \"{}\"`, then `frob land {handle}`",
+                gob_path::forward_slashes(wt_path)
+            ),
         )
     };
     if !wt_path.join(".git").exists() {
@@ -1105,6 +1109,7 @@ fn ticket_branch(wt: &Repo, base: &str, wt_path: &Path, handle: &str) -> Result<
 }
 
 /// Refuse a worktree with uncommitted changes, listing the paths (`.frob/` is frob's own state).
+// frob:ticket 01M963JQ9J5Y0GPMA4VM08XR7X
 fn ensure_clean(wt: &Repo, wt_path: &Path) -> Result<(), LandError> {
     let mut dirty: Vec<String> = wt
         .status(&StatusOptions::default())?
@@ -1130,9 +1135,8 @@ fn ensure_clean(wt: &Repo, wt_path: &Path) -> Result<(), LandError> {
         "E-LAND-DIRTY",
         format!("{} has uncommitted changes: {listed}", Shown::of(wt_path)),
         format!(
-            "git -C {} add -A && git -C {} commit -m <message>",
-            Shown::of(wt_path),
-            Shown::of(wt_path)
+            "run `git -C \"{p}\" add -A`, then `git -C \"{p}\" commit -m <message>`",
+            p = gob_path::forward_slashes(wt_path)
         ),
     ))
 }

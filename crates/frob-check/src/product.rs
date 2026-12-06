@@ -196,6 +196,7 @@ fn ledger_findings(inputs: &FrobInputs) -> Vec<Finding> {
 
 /// `TICK011` for the ledger branch; skipped (logged) with no GitHub token so offline and CI runs are not left permanently Unresolved.
 // frob:ticket 01M5BSTQWD096Z3AKQNNB0YFYT
+// frob:ticket 01M963JQ9J5Y0GPMA4VM08XR7X
 fn tick011_findings(inputs: &FrobInputs) -> Vec<Finding> {
     let state = match ledger_of(inputs, &["TICK011"]) {
         Ok(Some(state)) => state,
@@ -203,7 +204,7 @@ fn tick011_findings(inputs: &FrobInputs) -> Vec<Finding> {
         Err(e) => return settle([Err(e)]),
     };
     if crate::ledger_protection::github_token().is_none() {
-        tracing::warn!("TICK011 skipped: no GH_TOKEN or GITHUB_TOKEN to ask the hosting API");
+        tracing::info!("TICK011 skipped: no GH_TOKEN or GITHUB_TOKEN to ask the hosting API");
         return Vec::new();
     }
     let mirror = gob_config::ConfigDocument::read(&inputs.root, snapshot::PRODUCT)
