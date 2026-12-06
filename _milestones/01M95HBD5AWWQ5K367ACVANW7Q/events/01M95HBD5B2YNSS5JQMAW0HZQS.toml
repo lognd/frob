@@ -1,0 +1,7 @@
+kind = "create"
+object = "milestone"
+version = "0.533.3"
+goal = "Re-release of 0.533.2, which published only fourteen crates: every crate that embeds a repository file now carries a mirror of it and a pre-publish job verifies the packaged tarballs."
+at = "2026-12-06T11:20:43Z"
+actor = "lognd"
+rev = 1
