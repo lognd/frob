@@ -250,3 +250,67 @@ Fail, and removing a `sorry` never does so without a named finding.
 3. One finding per root cause (C11).
 4. A rule that ships Advisory (C35) cannot fail the default gate.
 5. Incremental re-check cost is bounded by the touched set (C33).
+
+## Section map
+
+Each numbered section below lives in the file named under it; the numbers are the citation numbers of this document ("planning-semantics.md section N").
+
+## 1 Purpose and scope
+In [grmb-spec.md](grmb-spec.md#1-purpose-and-scope).
+
+## 9 The U encoding
+In [grmb-spec.md](grmb-spec.md#9-the-u-encoding).
+
+## 10 The formal relation to code
+In [grmb-spec.md](grmb-spec.md#10-the-formal-relation-to-code).
+
+## 18 Conformance, example and milestones
+In [grmb-spec.md](grmb-spec.md#18-conformance-example-and-milestones).
+
+## 2 Grammar
+In [grmb-spec.md](grmb-spec.md#2-grammar).
+
+## 3 Atom vocabulary and argument types
+In [grmb-spec.md](grmb-spec.md#3-atom-vocabulary-and-argument-types).
+
+## 4 Extracting a call-site argument
+In [grmb-spec.md](grmb-spec.md#4-extracting-a-call-site-argument).
+
+## 5 Symbol-granular grants: `at`, `via`, `provides`
+In [grmb-spec.md](grmb-spec.md#5-symbol-granular-grants-at-via-provides).
+
+## 6 Effect transitivity and polymorphism
+In [grmb-spec.md](grmb-spec.md#6-effect-transitivity-and-polymorphism).
+
+## 7 Policies, composition and trust ceilings
+In [grmb-spec.md](grmb-spec.md#7-policies-composition-and-trust-ceilings).
+
+## 8 Negative guarantees
+In [grmb-spec.md](grmb-spec.md#8-negative-guarantees).
+
+## 11 Environments and profiles
+In [grmb-spec.md](grmb-spec.md#11-environments-and-profiles).
+
+## 13 New and changed rules
+In [grmb-spec.md](grmb-spec.md#13-new-and-changed-rules).
+
+## 14 Prior art and implementation split
+In [grmb-spec.md](grmb-spec.md#14-prior-art-and-implementation-split).
+
+## 15 Worked examples index
+In [grmb-spec.md](grmb-spec.md#15-worked-examples-index).
+
+## 16 Rules
+In [grmb-spec.md](grmb-spec.md#16-rules).
+
+## 17 Graph JSON, the frob join and renderings
+In [grmb-spec.md](grmb-spec.md#17-graph-json-the-frob-join-and-renderings).
+
+## 19 Open questions
+In [grmb-spec.md](grmb-spec.md#19-open-questions).
+
+## 20 The model and the substrate
+In [grmb-spec.md](grmb-spec.md#20-the-model-and-the-substrate).
+
+## 21 What frob gets from the model
+In [grmb-spec.md](grmb-spec.md#21-what-frob-gets-from-the-model).

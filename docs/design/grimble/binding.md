@@ -168,3 +168,52 @@ Binding semantics over U (binding.md, G02; draft pending review): B carries a ro
 ### D75
 
 Owner decision, accepted 2026-10-04. (1) Capabilities deny by default: a regular node's capability that is not granted is denied; observed use without a grant is CAP001 (Error); a blank matrix cell means denied, not unconsidered; CAP003 (CAP-UNEXCUSED) is retired and its id is never reused. (2) Excuses leave the regular model: a `.grmb` node can no longer carry `excuses ATOM because=...` (MDL018, Error); excuses exist only in matrix-build templates, declarations in packs or in a `template` entity of a model file that shape how capability atoms apply across languages and unit kinds in the grimble IR, selected by a grmb-spec 6 selector, each with a mandatory reason, listed and counted in `grimble check --json`. (3) CAP004 excused-but-used (Error, P+): code covered by a template excuse is observed using the excused atom; uncertain detection (May or Unknown use, missing detector, F0 or F1) is Unresolved, never a pass; section 7.2 evaluates observed uses before any excuse, so an excuse never masks a use. (4) SYS012 is redefined as a matrix-build check: a template excuse whose selection overlaps a grant `may A` for the same atom or an ancestor or descendant is a contradiction (Error, P+, model facts only); implemented in G14 (grimble-capabilities), not G11. (5) not-applicable stays declared only by detector data
+
+## Section map
+
+Each numbered section below lives in the file named under it; the numbers are the citation numbers of this document ("binding.md section N").
+
+## 2 The four ranked sources
+In [binding-sources.md](binding-sources.md#2-the-four-ranked-sources).
+
+## 3 How SCIP and LSP occurrences enter
+In [binding-sources.md](binding-sources.md#3-how-scip-and-lsp-occurrences-enter).
+
+## 4 The twelve v1 mechanisms
+In [binding-identity.md](binding-identity.md#4-the-twelve-v1-mechanisms).
+
+## 5 Identity and rename over time
+In [binding-identity.md](binding-identity.md#5-identity-and-rename-over-time).
+
+## 12 Declared clauses and what they resolve to
+In [binding-identity.md](binding-identity.md#12-declared-clauses-and-what-they-resolve-to).
+
+## 13 What "binds" is
+In [binding-identity.md](binding-identity.md#13-what-binds-is).
+
+## 14 Identity, the lock and drift on partial languages
+In [binding-identity.md](binding-identity.md#14-identity-the-lock-and-drift-on-partial-languages).
+
+### 14.1 Identity, rename and the lock
+In [binding-identity.md](binding-identity.md#141-identity-rename-and-the-lock).
+
+## 15 Cross-language binds edges and the call graph
+In [binding-identity.md](binding-identity.md#15-cross-language-binds-edges-and-the-call-graph).
+
+## 6 The drift and binding rules over B
+In [binding-rules.md](binding-rules.md#6-the-drift-and-binding-rules-over-b).
+
+## 7 The capability matrix as a view over B
+In [binding-capability-matrix.md](binding-capability-matrix.md#7-the-capability-matrix-as-a-view-over-b).
+
+## 8 Queries grimble-bind needs from gob-ir and gob-walk
+In [binding-corpus-and-open.md](binding-corpus-and-open.md#8-queries-grimble-bind-needs-from-gob-ir-and-gob-walk).
+
+## 9 Worked examples
+In [binding-corpus-and-open.md](binding-corpus-and-open.md#9-worked-examples).
+
+## 10 Conformance corpus outline for crates/grimble-bind/tests
+In [binding-corpus-and-open.md](binding-corpus-and-open.md#10-conformance-corpus-outline-for-cratesgrimble-bindtests).
+
+## 11 Open questions
+In [binding-corpus-and-open.md](binding-corpus-and-open.md#11-open-questions).

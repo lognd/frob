@@ -310,3 +310,82 @@ The grimble model (v1 strata) keeps node/flow/boundary/claims/V-model; everythin
 grimble after the model (docs/design/grimble/grmb-spec.md section 20.2): binding is a relation between model entities and U identities with Must/May/Unknown from four ranked sources; .grmb is an F4 language with its own adapter; typed lock entries with roles and flow keys and a digest-scheme version; equality drift rules are Unresolved on partial languages; a versioned sibling JSON schema and a configured-but-absent sibling fails the gate; one capability-matrix definition with unknown reported as Unresolved and an open atom and detector registry; a shared gob-check pipeline; milestone-2 cut of 19 tickets (accepted 2026-10-04 on the owner's instruction to resume implementation after review)
 
 Also logged against: notes/review/grimble-review.md.
+
+## Section map
+
+Each numbered section below lives in the file named under it; the numbers are the citation numbers of this document ("grmb-spec.md section N").
+
+## 2 Grammar
+In [capabilities.md](capabilities.md#2-grammar).
+
+## 3 Atom vocabulary and argument types
+In [capabilities.md](capabilities.md#3-atom-vocabulary-and-argument-types).
+
+## 4 Extracting a call-site argument
+In [capabilities.md](capabilities.md#4-extracting-a-call-site-argument).
+
+## 5 Symbol-granular grants: `at`, `via`, `provides`
+In [capabilities.md](capabilities.md#5-symbol-granular-grants-at-via-provides).
+
+## 6 Effect transitivity and polymorphism
+In [capabilities.md](capabilities.md#6-effect-transitivity-and-polymorphism).
+
+## 7 Policies, composition and trust ceilings
+In [capabilities.md](capabilities.md#7-policies-composition-and-trust-ceilings).
+
+## 8 Negative guarantees
+In [capabilities.md](capabilities.md#8-negative-guarantees).
+
+## 11 Environments and profiles
+In [capabilities.md](capabilities.md#11-environments-and-profiles).
+
+## 13 New and changed rules
+In [capabilities.md](capabilities.md#13-new-and-changed-rules).
+
+## 14 Prior art and implementation split
+In [capabilities.md](capabilities.md#14-prior-art-and-implementation-split).
+
+## 15 Worked examples index
+In [capabilities.md](capabilities.md#15-worked-examples-index).
+
+## 16 Rules
+In [planning-semantics.md](planning-semantics.md#16-rules).
+
+## 17 Graph JSON, the frob join and renderings
+In [planning-semantics.md](planning-semantics.md#17-graph-json-the-frob-join-and-renderings).
+
+## 19 Open questions
+In [planning-semantics.md](planning-semantics.md#19-open-questions).
+
+## 20 The model and the substrate
+In [planning-semantics.md](planning-semantics.md#20-the-model-and-the-substrate).
+
+## 21 What frob gets from the model
+In [planning-semantics.md](planning-semantics.md#21-what-frob-gets-from-the-model).
+
+### 6.5 Specificity and owner(path)
+In [grmb-selectors-exceptions.md](grmb-selectors-exceptions.md#65-specificity-and-ownerpath).
+
+### 7.4 Legacy ticket aliases and design-first suppression (ticket ~GB502FM)
+In [grmb-selectors-exceptions.md](grmb-selectors-exceptions.md#74-legacy-ticket-aliases-and-design-first-suppression-ticket-gb502fm).
+
+### 11.2 system: an entity with an interior
+In [grmb-planning-grammar.md](grmb-planning-grammar.md#112-system-an-entity-with-an-interior).
+
+### 16.1 MDL: well-formedness (grimble-model)
+In [grmb-rules.md](grmb-rules.md#161-mdl-well-formedness-grimble-model).
+
+### 16.2 PLAN: obligations, coverage and waypoints (grimble-bind)
+In [grmb-rules.md](grmb-rules.md#162-plan-obligations-coverage-and-waypoints-grimble-bind).
+
+### 16.4 AMB: ambient faults (grimble-bind)
+In [grmb-rules.md](grmb-rules.md#164-amb-ambient-faults-grimble-bind).
+
+### 17.1 Graph JSON additions (grimble.graph/1, check --json)
+In [grmb-rules.md](grmb-rules.md#171-graph-json-additions-grimblegraph1-check---json).
+
+### 20.1 What the model is
+In [grmb-model-substrate.md](grmb-model-substrate.md#201-what-the-model-is).
+
+### 20.2 The model meets the substrate
+In [grmb-model-substrate.md](grmb-model-substrate.md#202-the-model-meets-the-substrate).

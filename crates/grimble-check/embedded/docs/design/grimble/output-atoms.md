@@ -291,3 +291,10 @@ each tracked as a follow-up ticket:
   Bash are scanned, with `when`-conditioned shell and stdio atoms reported by the scanner.
 - Dynamic JavaScript targets such as `console[name]` are not yet
   reported as Unresolved.
+
+## Section map
+
+Each numbered section below lives in the file named under it; the numbers are the citation numbers of this document ("output-atoms.md section N").
+
+## 4 Languages
+In [output-atoms-languages.md](output-atoms-languages.md#4-languages).

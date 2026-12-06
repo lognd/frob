@@ -57,3 +57,34 @@ Directive admission: a directive must be not derivable, not an exception in disg
 ### D121
 
 Purity and honesty are inferred from effects Bounds; NEAT037 ratchets inferred classes against the base without annotation; grimble:effects claims are for opaque boundaries and public contracts, and answers that rely on an unverified claim are conditional (reason assumed:claim), clean in CI, Unresolved at release
+
+## Section map
+
+Each numbered section below lives in the file named under it; the numbers are the citation numbers of this document ("rule-families.md section N").
+
+## 1 NEAT: neatness
+In [rule-families-neat.md](rule-families-neat.md#1-neat-neatness).
+
+### 1.2 Rules
+In [rule-families-neat.md](rule-families-neat.md#12-rules).
+
+## 2 COH: function cohesion
+In [rule-families-coh.md](rule-families-coh.md#2-coh-function-cohesion).
+
+### 2.2 Rules
+In [rule-families-coh.md](rule-families-coh.md#22-rules).
+
+### 2.3 Knobs
+In [rule-families-coh.md](rule-families-coh.md#23-knobs).
+
+### 2.4 Decided
+In [rule-families-coh.md](rule-families-coh.md#24-decided).
+
+## 3 CI and DK: CI/CD and deployment languages
+In [rule-families-ci.md](rule-families-ci.md#3-ci-and-dk-cicd-and-deployment-languages).
+
+### 3.2 Rules
+In [rule-families-ci.md](rule-families-ci.md#32-rules).
+
+### 3.5 Open
+In [rule-families-ci.md](rule-families-ci.md#35-open).

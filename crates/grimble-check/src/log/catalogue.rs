@@ -1,5 +1,6 @@
 //! The output-atom catalogue loader: reads the `toml output-atoms` and `toml output-languages`
-//! fences of `docs/design/grimble/output-atoms.md` so a new atom is a new row, never a code change.
+//! fences of `docs/design/grimble/output-atoms.md` and `output-atoms-languages.md`, so a new
+//! atom is a new row, never a code change.
 // frob:ticket 01M952AEW2F9WCHMWWMM4VNWEH
 
 // frob:ticket 01M5XMR67K19SFAWNTDJKKJPTT
@@ -10,7 +11,11 @@ use std::sync::OnceLock;
 use serde::Deserialize;
 
 /// The catalogue document, embedded at build time; the file under `docs/` is the single source.
-const BUILTIN: &str = include_str!("../../embedded/docs/design/grimble/output-atoms.md");
+const BUILTIN: &str = concat!(
+    include_str!("../../embedded/docs/design/grimble/output-atoms.md"),
+    "\n",
+    include_str!("../../embedded/docs/design/grimble/output-atoms-languages.md"),
+);
 
 /// One segment of a symbol pattern: a literal name or `*` (any single segment).
 #[derive(Debug, Clone, PartialEq, Eq)]

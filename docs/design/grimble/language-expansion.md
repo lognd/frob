@@ -264,3 +264,16 @@ add a corpus test in the language's real idiom; add the language to
    `comments.rs`, `hash.rs`; `crates/gob-symbols/src/{lang,csharp,java,go,c,shell}.rs`;
    and, for the unlanded Zig/CUDA state, worktree
    `/home/logan/projects/frob-wt/233F9ZV` (branch `ticket/233F9ZV`).
+
+## Section map
+
+Each numbered section below lives in the file named under it; the numbers are the citation numbers of this document ("language-expansion.md section N").
+
+## 4 Tree-sitter grammar availability and maturity
+In [language-expansion-grammars.md](language-expansion-grammars.md#4-tree-sitter-grammar-availability-and-maturity).
+
+## 5 Comment syntax for the directive DSL
+In [language-expansion-grammars.md](language-expansion-grammars.md#5-comment-syntax-for-the-directive-dsl).
+
+## 6 What "public symbol" means, per language
+In [language-expansion-grammars.md](language-expansion-grammars.md#6-what-public-symbol-means-per-language).
