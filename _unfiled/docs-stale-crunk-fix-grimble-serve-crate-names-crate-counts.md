@@ -1,0 +1,10 @@
++++
+id = "01M98RMPWE52PMCS1R7DQA4K68"
+title = "docs: stale crunk-fix/grimble-serve crate names, crate counts and frob serve --mcp prose"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-07T17:25:51Z"
+updated = "2026-12-07T17:25:51Z"
++++
