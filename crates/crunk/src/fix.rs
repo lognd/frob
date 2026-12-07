@@ -1,7 +1,7 @@
 //! `fix [--dry-run]`: apply the Tier A (machine-applicable) fixes of `crunk check`.
 //!
 //! Only stylesheet sites are fixed; a dry run prints the same diff the real run applies and
-//! writes nothing. The engine is [`crunk_fix`].
+//! writes nothing. The engine is [`crate::fix_engine`].
 
 // frob:ticket 01M43ATCQVX9A1TJ6A4AE48FDX
 
@@ -70,9 +70,10 @@ impl Command for Fix {
         Ok(Self { dry_run: a.dry_run })
     }
 
+    // frob:ticket 01M97P02WW0FD677P1HENMXPA7
     fn run(&self, ctx: &Context) -> Outcome<FixData> {
         let root = gob_product::workspace::locate_root(PRODUCT, &ctx.cwd);
-        let report = crunk_fix::run(&root, self.dry_run).map_err(|e| {
+        let report = crate::fix_engine::run(&root, self.dry_run).map_err(|e| {
             tracing::warn!(error = %e, "fix pass failed");
             Refusal::new("E-FIX", RefusalClass::GuardNeedsAction, e.to_string())
                 .with_remedy("resolve the error above, then rerun")

@@ -13,6 +13,7 @@ mod e2e_tokens_hullbreach;
 mod edit;
 mod export_verb;
 mod extract;
+mod fix_engine;
 mod fix_verb;
 mod gallery;
 mod hullbreach_exit;

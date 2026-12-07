@@ -1,8 +1,8 @@
-//! `grimble serve --mcp` over `grimble-serve`: the tool list and the token gate, end to end.
+//! `grimble serve --mcp` over `grimble::serve_tools`: the tool list and the token gate, end to end.
 
 // frob:ticket 01M3Z714XYJEHXHNWXKVXAYFQJ
 
-use grimble_serve::launch;
+use grimble::serve_tools::launch;
 use serde_json::{Value, json};
 
 fn replies(input: &str) -> (Vec<Value>, String) {
@@ -29,8 +29,8 @@ fn token_of(announce: &str) -> String {
         .to_owned()
 }
 
-// frob:tests crates/grimble-serve/src/lib.rs::launch
-// frob:tests crates/grimble-serve/src/lib.rs::GrimbleTools.list
+// frob:tests crates/grimble/src/serve_tools.rs::launch
+// frob:tests crates/grimble/src/serve_tools.rs::GrimbleTools.list
 #[test]
 fn a_client_lists_check_graph_and_explore_and_a_request_without_the_token_is_refused() {
     // Without the token: refused, and the reply carries no tool list.
@@ -53,7 +53,7 @@ fn a_client_lists_check_graph_and_explore_and_a_request_without_the_token_is_ref
 
 /// One authenticated JSON-RPC request against `server`, returning the reply.
 fn ask_server(
-    server: &gob_serve::Server<grimble_serve::GrimbleTools>,
+    server: &gob_serve::Server<grimble::serve_tools::GrimbleTools>,
     method: &str,
     params: Value,
 ) -> Value {
@@ -64,13 +64,13 @@ fn ask_server(
         .expect("reply")
 }
 
-// frob:tests crates/grimble-serve/src/lib.rs::server
-// frob:tests crates/grimble-serve/src/lib.rs::GrimbleTools.call
+// frob:tests crates/grimble/src/serve_tools.rs::server
+// frob:tests crates/grimble/src/serve_tools.rs::GrimbleTools.call
 #[test]
 fn with_the_token_the_tools_are_listed_and_callable_read_only() {
     let root = tempfile::tempdir().expect("tempdir");
     let token = gob_serve::Token::from_value("placeholder-token").expect("token");
-    let server = grimble_serve::server(root.path(), token);
+    let server = grimble::serve_tools::server(root.path(), token);
     let listed = ask_server(&server, "tools/list", json!({}));
     let tools = listed["result"]["tools"].as_array().expect("tools");
     let names: Vec<&str> = tools.iter().filter_map(|t| t["name"].as_str()).collect();
@@ -96,7 +96,7 @@ fn with_the_token_the_tools_are_listed_and_callable_read_only() {
 }
 
 // frob:ticket 01M6C6NBJSSAVBR59RBMPWW9VP
-// frob:tests crates/grimble-serve/src/lib.rs::GrimbleTools.call
+// frob:tests crates/grimble/src/serve_tools.rs::GrimbleTools.call
 #[test]
 fn served_tools_leave_no_files_in_the_repository() {
     let root = tempfile::tempdir().expect("tempdir");
@@ -106,7 +106,7 @@ fn served_tools_leave_no_files_in_the_repository() {
     )
     .expect("model");
     let token = gob_serve::Token::from_value("placeholder-token").expect("token");
-    let server = grimble_serve::server(root.path(), token);
+    let server = grimble::serve_tools::server(root.path(), token);
     for name in ["check", "graph"] {
         let line = json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
             "params":{"name":name,"_meta":{"token":"placeholder-token"}}})
@@ -146,7 +146,7 @@ fn call_on_model(tool: &str, arguments: &Value) -> Value {
     std::fs::create_dir_all(root.path().join("design")).expect("design dir");
     std::fs::write(root.path().join("design/m.grmb"), EXPLORE_MODEL).expect("model");
     let token = gob_serve::Token::from_value("placeholder-token").expect("token");
-    let server = grimble_serve::server(root.path(), token);
+    let server = grimble::serve_tools::server(root.path(), token);
     ask_server(
         &server,
         "tools/call",
@@ -165,7 +165,7 @@ fn payload(reply: &Value) -> Value {
     .expect("json payload")
 }
 
-// frob:tests crates/grimble-serve/src/lib.rs::GrimbleTools.call
+// frob:tests crates/grimble/src/serve_tools.rs::GrimbleTools.call
 #[test]
 fn explore_returns_the_node_and_its_neighbours_as_structured_data() {
     let doc = payload(&call_on_model("explore", &json!({ "id": "scenario/s.sc" })));
@@ -180,25 +180,25 @@ fn explore_returns_the_node_and_its_neighbours_as_structured_data() {
     assert_eq!(doc["edges"][0]["kind"], "realizes");
 }
 
-// frob:tests crates/grimble-serve/src/lib.rs::GrimbleTools.call
+// frob:tests crates/grimble/src/serve_tools.rs::GrimbleTools.call
 #[test]
 fn explore_of_an_unknown_node_is_a_tool_error() {
     let reply = call_on_model("explore", &json!({ "id": "goal/nope" }));
     assert_eq!(reply["result"]["isError"], true, "{reply}");
 }
 
-// frob:tests crates/grimble-serve/src/lib.rs::GrimbleTools.call
+// frob:tests crates/grimble/src/serve_tools.rs::GrimbleTools.call
 #[test]
 fn an_unknown_tool_is_refused_before_any_model_check() {
-    let tools = grimble_serve::GrimbleTools::new(std::path::Path::new("no/such/root"));
+    let tools = grimble::serve_tools::GrimbleTools::new(std::path::Path::new("no/such/root"));
     let err = gob_serve::Tools::call(&tools, "nope", &serde_json::Map::new()).unwrap_err();
     assert_eq!(err, "unknown tool `nope`");
 }
 
-// frob:tests crates/grimble-serve/src/lib.rs::GrimbleTools.call
+// frob:tests crates/grimble/src/serve_tools.rs::GrimbleTools.call
 #[test]
 fn explore_without_an_id_is_refused_before_any_model_check() {
-    let tools = grimble_serve::GrimbleTools::new(std::path::Path::new("no/such/root"));
+    let tools = grimble::serve_tools::GrimbleTools::new(std::path::Path::new("no/such/root"));
     let err = gob_serve::Tools::call(&tools, "explore", &serde_json::Map::new()).unwrap_err();
     assert_eq!(err, "`explore` needs a string `id`");
 }

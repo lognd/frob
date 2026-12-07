@@ -841,8 +841,7 @@ fails the test. Every workspace crate must appear here exactly once.
 | 9 | product core | crunk-gallery, crunk-ingest, crunk-tokens, frob-lease, frob-mirror, frob-pm, grimble-bind, grimble-vet |
 | 10 | product mid | crunk-query, crunk-rules, frob-metrics, frob-release, frob-worktree, grimble-arch |
 | 11 | product upper | crunk-check, frob-evidence, frob-gh, grimble-ci |
-| 12 | product top | crunk-fix, frob-tests, grimble-check |
-| 13 | product serve | grimble-serve |
+| 12 | product top | frob-tests, grimble-check |
 | 14 | product apex | crunk, grimble |
 | 15 | obligations | frob-obligations |
 | 16 | check | frob-check |

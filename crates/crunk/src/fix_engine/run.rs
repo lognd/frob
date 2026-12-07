@@ -7,7 +7,7 @@ use gob_fix::{ApplyReport, Edit, Mode, Plan, Snapshot, Tier};
 use gob_rules::Finding;
 use gob_text::FileInterner;
 
-use crate::collect::collect;
+use super::collect::collect;
 
 /// Why a fix pass failed.
 #[derive(Debug, thiserror::Error)]

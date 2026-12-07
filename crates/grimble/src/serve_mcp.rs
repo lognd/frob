@@ -1,7 +1,7 @@
 //! `grimble serve`: the token-gated read-only MCP server, taken before the generic root.
 //!
 //! The generic `serve` verb of `gob-cli` has no token; grimble overrides it here with
-//! [`grimble_serve::launch`] so every request must present the per-launch token (D29). Every
+//! [`crate::serve_tools::launch`] so every request must present the per-launch token (D29). Every
 //! spelling of the verb is taken, so there is no tokenless way in: `serve`, `serve --mcp` and
 //! any global flag (`--cwd DIR`, `--json`, ...) ahead of the verb. Only `serve --schema` and
 //! `serve --help` fall through to the generic root, which prints and never serves.
@@ -80,13 +80,14 @@ pub fn run() -> i32 {
 }
 
 /// Serve the repository at `root` over stdio.
+// frob:ticket 01M97P02WW0FD677P1HENMXPA7
 fn serve_at(root: &Path) -> i32 {
     let stdin = io::stdin();
     // frob:defer LOG001 because="stdout is the MCP wire protocol" ticket=01M79PWQP03T5YH7QVM72KW077
     let mut stdout = io::stdout().lock();
     // frob:defer LOG001 because="stderr is handed to the MCP transport" ticket=01M79PWQP03T5YH7QVM72KW077
     let mut stderr = io::stderr().lock();
-    match grimble_serve::launch(root, stdin.lock(), &mut stdout, &mut stderr) {
+    match crate::serve_tools::launch(root, stdin.lock(), &mut stdout, &mut stderr) {
         Ok(()) => 0,
         Err(e) => {
             tracing::error!(error = %e, "serve: transport failed");

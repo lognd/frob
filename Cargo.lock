@@ -539,7 +539,6 @@ dependencies = [
  "assert_cmd",
  "clap",
  "crunk-check",
- "crunk-fix",
  "crunk-gallery",
  "crunk-ingest",
  "crunk-layout",
@@ -554,14 +553,17 @@ dependencies = [
  "gob-config",
  "gob-diagnostics",
  "gob-exec",
+ "gob-fix",
  "gob-fs",
  "gob-git",
  "gob-lock",
  "gob-path",
  "gob-product",
  "gob-rules",
+ "gob-text",
  "indexmap",
  "jsonschema",
+ "proptest",
  "schemars",
  "serde",
  "serde_json",
@@ -604,21 +606,6 @@ dependencies = [
  "gob-walk",
  "serde",
  "serde_json",
- "tempfile",
- "thiserror",
- "tracing",
-]
-
-[[package]]
-name = "crunk-fix"
-version = "0.533.4"
-dependencies = [
- "crunk-check",
- "crunk-spec",
- "gob-fix",
- "gob-rules",
- "gob-text",
- "proptest",
  "tempfile",
  "thiserror",
  "tracing",
@@ -3273,6 +3260,7 @@ dependencies = [
  "gob-plan",
  "gob-product",
  "gob-rules",
+ "gob-serve",
  "gob-symbols",
  "gob-time",
  "gob-trust",
@@ -3281,7 +3269,6 @@ dependencies = [
  "grimble-capabilities",
  "grimble-check",
  "grimble-model",
- "grimble-serve",
  "grimble-vet",
  "jsonschema",
  "schemars",
@@ -3447,17 +3434,6 @@ dependencies = [
  "inventory",
  "proptest",
  "thiserror",
- "tracing",
-]
-
-[[package]]
-name = "grimble-serve"
-version = "0.533.4"
-dependencies = [
- "gob-serve",
- "grimble-check",
- "serde_json",
- "tempfile",
  "tracing",
 ]
 

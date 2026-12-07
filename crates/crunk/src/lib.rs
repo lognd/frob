@@ -28,6 +28,7 @@ pub mod explain;
 pub mod export;
 pub mod extract;
 pub mod fix;
+pub mod fix_engine;
 pub mod gallery;
 pub mod guidelines;
 pub mod init;

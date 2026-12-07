@@ -1,7 +1,7 @@
 //! Acceptance and property tests for the crunk fix engine.
 #![allow(missing_docs)]
 
-use crunk_fix::{apply_findings, collect, is_stylesheet};
+use crunk::fix_engine::{apply_findings, collect, is_stylesheet};
 use gob_rules::{Applicability, Finding, Fix, FixKind, Severity, TextEdit};
 use gob_text::{FileInterner, TextRange, TextSize};
 use proptest::prelude::*;

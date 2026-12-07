@@ -13,6 +13,7 @@ mod matrix;
 mod read_only;
 mod rule_verbs;
 mod serve_mcp;
+mod serve_tools;
 mod shrink;
 mod status;
 mod summary;

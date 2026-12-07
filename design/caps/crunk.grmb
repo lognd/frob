@@ -34,7 +34,8 @@ extend node crunk {
 
   // fs.write
   may fs.write at "crates/{crunk-gallery,crunk-tailwind,crunk-tokens,crunk}/src/**" because="writes render output, accessibility and box artifacts, the Tailwind runtime's staged files, token exports and scaffolds (crunk-gallery render/mod.rs:199, a11y.rs:288, crunk-tailwind runtime/exec.rs:120-141, crunk-tokens interchange.rs:484, crunk export.rs:75, new.rs:459)";
-  may fs.write at "crates/{crunk-check,crunk-fix,crunk-ingest,crunk-spec}/src/**" because="reached through gob-fs atomic writes (fix applies, cache and generated files); crunk-ingest writes a detect probe in a temp dir (tailwind/detect.rs). See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+  may fs.write at "crates/{crunk-check,crunk-ingest,crunk-spec}/src/**" because="reached through gob-fs atomic writes (fix applies, cache and generated files); crunk-ingest writes a detect probe in a temp dir (tailwind/detect.rs). See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+  may fs.write at "crates/crunk/src/fix_engine/**" because="the fix engine applies its plan through gob-fix atomic writes (crunk fix, formerly the crunk-fix crate). See ticket 01M97P02WW0FD677P1HENMXPA7";
   may fs.write at "crates/crunk-tailwind/node/helper.mjs::logError" because="the Tailwind helper writes its error text to stderr with fs.writeSync on fd 2, so it is not lost when the process exits right after (helper.mjs:45)";
   may fs.write at "crates/crunk-gallery/node/**" because="the Playwright helpers write the accessibility and box results back for the Rust side (boxes.mjs:98, render.mjs:91)";
 

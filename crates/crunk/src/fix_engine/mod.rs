@@ -1,6 +1,6 @@
 //! `crunk fix`: the Tier A autofix engine over `gob-fix`.
 //!
-//! Rules attach [`gob_rules::Fix`] payloads to findings. This crate collects the
+//! Rules attach [`gob_rules::Fix`] payloads to findings. This module collects the
 //! machine-applicable ones, keeps only stylesheet sites (JSX style-prop sites are never
 //! fixed), plans them with [`gob_fix::plan`] at [`gob_fix::Tier::A`] and applies the plan
 //! atomically. A dry run computes exactly the same plan and diff and writes nothing, so its
@@ -11,6 +11,7 @@
 //! left alone here.
 
 // frob:ticket 01M43ATCQVX9A1TJ6A4AE48FDX
+// frob:ticket 01M97P02WW0FD677P1HENMXPA7
 
 mod collect;
 mod run;

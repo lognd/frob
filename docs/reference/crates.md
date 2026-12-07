@@ -10,7 +10,6 @@ Every workspace crate with its path and a one-line description.
 |---|---|---|
 | `crunk` | `crates/crunk` | The crunk binary: check and doctor over the shared goblin CLI root. |
 | `crunk-check` | `crates/crunk-check` | crunk check: the Crunk product over the shared check pipeline and the gob.sibling/1 document. |
-| `crunk-fix` | `crates/crunk-fix` | crunk fix: Tier A autofix engine over gob-fix (stylesheet sites only, atomic, dry-run identical to the real run). |
 | `crunk-gallery` | `crates/crunk-gallery` | The crunk gallery: manifest v1-v3 with shipped JSON Schemas, cell enumeration over [[platform]] and [[screen]], and GALLERY001-005. |
 | `crunk-ingest` | `crates/crunk-ingest` | CSS ingest for crunk: ProjectStyles from a project's stylesheets, bucket placement and the organization inventory. |
 | `crunk-layout` | `crates/crunk-layout` | crunk's layout-side graphs over parsed scenes: the gamepad focus graph (reachability, traps, default selection, wrap). |
@@ -79,6 +78,5 @@ Every workspace crate with its path and a one-line description.
 | `grimble-ci` | `crates/grimble-ci` | The CI and DK rule families: owned policy and consistency rules over GitHub Actions workflows and Dockerfiles. |
 | `grimble-lints` | `crates/grimble-lints` | Syntactic detectors behind grimble's universal lint rules: host-path portability (PATH001-PATH003), clock discipline (TIME001-TIME002) for Rust and Python, swallowed errors (ERR001-ERR003) for Rust, Python, TypeScript and C#, and unpaired resource acquisition for TypeScript and JavaScript, and the first NEAT neatness rules (NEAT010 effect ceiling, NEAT031 dispatch-site-owns-logic) for Rust. |
 | `grimble-model` | `crates/grimble-model` | The .grmb language: lexer, parser, formatter, U adapter (F4) and the MDL well-formedness rules. |
-| `grimble-serve` | `crates/grimble-serve` | grimble's read-only MCP tools (check, graph, explore) on gob-serve, behind a per-launch token. |
 | `grimble-verdict` | `crates/grimble-verdict` | The verdict a grimble rule pass returns before the product interns its span; shared by the architecture and CI passes. |
 | `grimble-vet` | `crates/grimble-vet` | Dependency vetting: Cargo.lock delta, vet allowlist, offline RustSec advisory snapshot, duplicate versions. |

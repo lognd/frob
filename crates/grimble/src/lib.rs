@@ -22,6 +22,7 @@ pub mod matrix_cmd;
 pub mod presence;
 pub mod rule_cmd;
 pub mod serve_mcp;
+pub mod serve_tools;
 pub mod show_cmd;
 pub mod shrink_cmd;
 pub mod status_cmd;

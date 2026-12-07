@@ -27,6 +27,7 @@ gob-check = { version = "0.533.4", path = "../gob-check" }
 gob-diagnostics = { version = "0.533.4", path = "../gob-diagnostics" }
 gob-cli = { version = "0.533.4", path = "../gob-cli" }
 gob-config = { version = "0.533.4", path = "../gob-config" }
+gob-serve = { version = "0.533.4", path = "../gob-serve" }
 gob-product = { version = "0.533.4", path = "../gob-product" }
 gob-fs = { version = "0.533.4", path = "../gob-fs" }
 gob-git = { version = "0.533.4", path = "../gob-git" }
@@ -41,7 +42,6 @@ gob-walk = { version = "0.533.4", path = "../gob-walk" }
 grimble-bind = { version = "0.533.4", path = "../grimble-bind" }
 grimble-capabilities = { version = "0.533.4", path = "../grimble-capabilities" }
 grimble-check = { version = "0.533.4", path = "../grimble-check" }
-grimble-serve = { version = "0.533.4", path = "../grimble-serve" }
 grimble-model = { version = "0.533.4", path = "../grimble-model" }
 grimble-vet = { version = "0.533.4", path = "../grimble-vet" }
 schemars = "1"
