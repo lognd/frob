@@ -4,7 +4,8 @@ title = "docs: stale crunk-fix/grimble-serve crate names, crate counts and frob 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-07T17:25:51Z"
-updated = "2026-12-07T17:25:51Z"
+updated = "2026-12-07T17:25:56Z"
 +++
