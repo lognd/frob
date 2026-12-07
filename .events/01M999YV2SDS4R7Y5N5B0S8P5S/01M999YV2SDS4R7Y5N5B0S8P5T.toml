@@ -1,0 +1,8 @@
+kind = "create"
+title = "fix(symbols): a virtual workspace manifest owns no files, so root-level scripts stop forming a CYCLE001 'crate' with every crate"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-07T22:28:29Z"
+actor = "lognd"
+rev = 1
