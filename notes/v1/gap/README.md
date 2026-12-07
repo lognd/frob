@@ -7,10 +7,10 @@ TICKETED, DESIGNED (not ticketed), DROPPED-ON-PURPOSE, MISSING.
 
 | Slice | Inventory | BUILT | TICKETED | DESIGNED | DROPPED | MISSING |
 |---|---|---|---|---|---|---|
-| [A](A-keep-recommendations.md) earlier KEEP/MERGE notes | 677 items | 267 | 61 | 286 | 40 | 23 |
+| A earlier KEEP/MERGE notes | 677 items | 267 | 61 | 286 | 40 | 23 |
 | [B](B-backlog.md) v1 open backlog | 970 tickets, 25 clusters | 219 | 2 | 158 | 192 | 170 (+229 v1-internal) |
-| [C](C-features.md) v1 source modules and features | 118 findings | 31 | 15 | 31 | 23 | 18 |
-| [D](D-incidents.md) incidents and structural bugs | 45 failure classes | 16 | 7 | 5 | 3 | 14 |
+| C v1 source modules and features | 118 findings | 31 | 15 | 31 | 23 | 18 |
+| D incidents and structural bugs | 45 failure classes | 16 | 7 | 5 | 3 | 14 |
 
 ## Confirmed v2 bugs (reproduced against the v2 binary), filed
 
