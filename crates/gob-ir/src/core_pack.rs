@@ -313,9 +313,25 @@ pub fn declares(name: &str) -> bool {
         .any(|a| a.name == name || a.aliases.contains(&name))
 }
 
+/// Whether the Rust path `callee` starts, past any `crate::` / `self::` / `super::` head a glob
+/// import adds, at a crate whose `Command` is a builder (pack data).
+// frob:ticket 01M98MYFD9JZBPBXFEH858DN1H
+fn rooted_in_non_process_crate(callee: &str) -> bool {
+    let mut rest = callee;
+    while let Some((head, tail)) = rest.split_once("::") {
+        if matches!(head, "crate" | "self" | "super") {
+            rest = tail;
+        } else {
+            return non_process_crates().contains(&head);
+        }
+    }
+    false
+}
+
 /// True when the written `callee` names the vocabulary entry `name` (a Rust path entry also
 /// matches behind extra leading segments: `std::fs::read` names `fs::read`, but a path rooted
 /// in a non-process crate (pack data) names nothing).
+// frob:ticket 01M98MYFD9JZBPBXFEH858DN1H
 pub fn names_callee(lang: &str, names: &BTreeSet<&str>, callee: &str) -> bool {
     if names.contains(callee) {
         return true;
@@ -338,9 +354,7 @@ pub fn names_callee(lang: &str, names: &BTreeSet<&str>, callee: &str) -> bool {
         return true;
     }
     lang == "rust"
-        && !callee
-            .split_once("::")
-            .is_some_and(|(root, _)| non_process_crates().contains(&root))
+        && !rooted_in_non_process_crate(callee)
         && names
             .iter()
             .any(|n| n.contains("::") && callee.ends_with(&format!("::{n}")))
@@ -434,6 +448,7 @@ mod tests {
     }
 
     // frob:ticket 01M975CGS2Z9AQTNPT26GS3HS8
+    // frob:ticket 01M98MYFD9JZBPBXFEH858DN1H
     // frob:tests crates/gob-ir/src/core_pack.rs::names_callee
     #[test]
     fn a_clap_builder_behind_the_gob_cli_reexport_is_not_a_process_spawn() {
@@ -442,6 +457,18 @@ mod tests {
         assert!(names_callee("rust", &spawn, &real));
         assert!(!names_callee("rust", &spawn, "clap::Command::new"));
         assert!(!names_callee("rust", &spawn, "gob_cli::clap::Command::new"));
+        // a `use super::*;` glob candidate prefixes the same written path with `super::`
+        assert!(!names_callee(
+            "rust",
+            &spawn,
+            "super::gob_cli::clap::Command::new"
+        ));
+        assert!(!names_callee(
+            "rust",
+            &spawn,
+            "super::super::clap::Command::new"
+        ));
+        assert!(names_callee("rust", &spawn, &format!("super::{real}")));
     }
 
     fn atoms_meta() -> &'static [AtomMeta] {

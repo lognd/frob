@@ -1,0 +1,1 @@
+A test module's `use super::*;` no longer makes `gob_cli::clap::Command::new` read as a process spawn: CAP001 skips the `crate::`, `self::` and `super::` head a glob candidate adds before checking whether the path is rooted in a non-process crate such as clap.
