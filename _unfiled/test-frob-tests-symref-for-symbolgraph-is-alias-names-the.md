@@ -4,7 +4,8 @@ title = "test: frob:tests symref for SymbolGraph.is_alias names the real symbol 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-07T19:10:34Z"
-updated = "2026-12-07T19:10:34Z"
+updated = "2026-12-07T19:10:38Z"
 +++
