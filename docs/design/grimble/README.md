@@ -40,6 +40,7 @@ Requirements and the V-model of grimble live in [system-requirements.md](system-
 | Output atoms (LOG001, LOG002) | [output-atoms.md](output-atoms.md), [output-atoms-languages.md](output-atoms-languages.md) | I | partial |
 | New-language research | [language-expansion.md](language-expansion.md), [language-expansion-grammars.md](language-expansion-grammars.md) | I | informative |
 | System requirements | [system-requirements.md](system-requirements.md) | N | implemented |
+| Use-case modeling | [use-case-modeling.md](use-case-modeling.md) | I | implemented |
 
 ## Stability
 
