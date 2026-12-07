@@ -48,7 +48,7 @@ extend node frob {
   may fs.write at "crates/frob*/src/**" because="the product writes ledger entries, lease and claim files, config, baselines, release files and caches under the checkout or the user cache dir (frob-ledger index.rs:193, frob-lease store.rs:257-601, frob-worktree claim_record.rs:42, frob-land lock.rs:208, frob-release skeleton.rs:106, frob init.rs:311)";
 
   // net
-  may net.connect at "crates/frob-mirror/src/github/http.rs" because="the GitHub mirror talks to api.github.com over HTTPS with ureq; the host is built at run time, so the grant cannot name it (http.rs:60, 120)";
+  may net.connect("api.github.com") at "crates/frob-mirror/src/github/http.rs" because="the GitHub mirror talks to api.github.com over HTTPS with ureq (http.rs:60, 120)";
   may net.listen at "crates/frob-mirror/src/github/http.rs::tests.**" because="the mirror's HTTP tests answer on a loopback listener instead of reaching GitHub (http.rs:154, 238)";
 
   // process.spawn

@@ -1,7 +1,7 @@
 grimble = "2";
 part of frob_repo;
 
-/// frob: the ticket, check and release tool, as its users meet it.
+/// The frob product: the ticket, check and release tool, as its users meet it.
 system frob_product;
 
 system frob_product {
