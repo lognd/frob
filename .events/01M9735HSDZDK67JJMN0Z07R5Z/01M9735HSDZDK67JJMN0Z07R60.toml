@@ -1,0 +1,8 @@
+kind = "create"
+title = "Python adopter errors: missing pytest is E-INTERNAL"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-07T01:51:20Z"
+actor = "lognd"
+rev = 1
