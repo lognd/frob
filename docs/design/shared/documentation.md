@@ -629,7 +629,7 @@ decision id in the new definition.
 | SYNC016 | baseline-entry-resolved | error | P+ | machine |
 | SYNC017 | keep-in-sync-comment | advisory | P0 | maybe-incorrect |
 
-- **Engine:** `gob-docsync`, product-neutral (grimble and crunk
+- **Engine:** `gob-docsync` (**Status: planned**, no such crate yet), product-neutral (grimble and crunk
   document too): section addressing and digests (shared with
   gob-text), include rendering, fact extraction, the planned-items and
   definitions index. The rules are a frob family, written in GRL where

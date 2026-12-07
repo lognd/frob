@@ -354,7 +354,7 @@ described in their own files, and are Milestone 2 or later (D36).
 | `graph why\|affects` | frob | frob-ack | yes, read-only | 0 2 4 | 1 | object: the graph noun |
 | `graph query\|outline\|map\|xref` (one graph noun; `explore` folds into it) | frob | frob-explore | yes, read-only | 0 2 4 | 2 | object: the graph noun **Planned, not built: `graph` ships only `why` and `affects`.** |
 | `release new\|stamp\|sync\|publish\|status\|changelog` (status prints the `forecast` line) | frob | frob-release | yes | 0 2 3 4 | 2 | object: the release noun |
-| `serve [--mcp\|--http]` (no `tui` verb: `board --live` and `stats --live` exec the sibling `frob-live` binary, D105) | frob | frob-serve | not applicable | 0 2 4 | 2 | effect: opens a server socket or stdio session **Built as `frob serve [--mcp]`, MCP over stdio only (`--mcp` is the default and only transport); there is no `--http` switch and no `frob-serve` crate.** |
+| `serve [--mcp\|--http]` (no `tui` verb: `board --live` and `stats --live` exec the planned sibling `frob-live` binary, D105) | frob | frob-serve | not applicable | 0 2 4 | 2 | effect: opens a server socket or stdio session **Built as `frob serve [--mcp]`, MCP over stdio only (`--mcp` is the default and only transport); there is no `--http` switch and no `frob-serve` crate.** |
 | `hook <event>` | frob | frob-hook | yes | 0 3 4 | 2 | effect: runs the agent hook event **Built as `frob agent hook <event>` (no `frob hook`, no `frob-hook` crate).** |
 | `fleet status\|route` | frob | frob-fleet | yes, read-only | 0 2 4 | 2 | object: the fleet noun **Planned, not built: there is no `fleet` verb or `frob-fleet` crate.** |
 | `git -- ...` | frob | gob-exec | explicit passthrough | 0 2 4 | 2 | effect: passes through to git |
@@ -680,7 +680,7 @@ small local server with a TypeScript/React front end) that runs the
 CLI under the hood and gives Jira's interactability without Jira's
 state.
 
-Milestone 2 or later (D36): this whole file (web GUI, SSE, TUI).
+**Status: planned** (Milestone 2 or later, D36): this whole section (web GUI, SSE, TUI). Only `frob serve --mcp` (1.4.2) is built; there is no HTTP server, GUI or `frob-live` binary yet.
 
 ### 3.1 Principle
 
@@ -692,7 +692,7 @@ the GUI and the CLI at once because the ledger is the only truth.
 
 ### 3.2 Architecture
 
-- `frob serve --http` (crate `frob-serve` on `gob-serve`, axum, the
+- `frob serve --http` (**Status: planned**: crate `frob-serve` on `gob-serve`, axum, the
   same tokio leaf as MCP)
   serves a static React SPA from the binary (embedded with
   `rust-embed`) and a JSON API that is a 1:1 mapping of the CLI verbs:
@@ -735,7 +735,7 @@ the GUI and the CLI at once because the ledger is the only truth.
 
 ### 3.4 TUI
 
-A separate binary, `frob-live` (crate frob-live, ratatui), shipped in the
+**Status: planned** (no `frob-live` crate exists). A separate binary, `frob-live` (crate frob-live, ratatui), shipped in the
 frob wheel beside `frob` and reached as `frob board --live` and `frob stats
 --live` (D104, D105): frob execs the sibling binary found next to itself, so
 the `frob` binary links no TUI and there is no `tui` verb. It redraws the

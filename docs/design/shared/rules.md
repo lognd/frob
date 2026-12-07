@@ -954,7 +954,7 @@ grimble-capabilities   CAP family (CAP001, CAP002, CAP004; CAP003 retired; CAP00
 grimble-lints          universal and language structural rules, NEAT, GPOL (code)
 grimble-ci             CI and DK (grimble/rule-families.md)
 grimble-arch           CYCLE ARCH LARGE DEAD DUP
-grimble-security       SEC PII
+grimble-websec pack    SEC PII (a GRL pack under packs/, loaded by grimble-check; no grimble-security crate)
 grimble-vet            VET
 frob-check / grimble-check   pipeline, selection, render; frob merges siblings
 ```
@@ -1155,8 +1155,11 @@ earlier draft is re-spelled below):
 | EXC003 | `defer` names a ticket that has reached a terminal state | Error | frob-obligations (ticket-bound, frob only) |
 | EXC005 | `accept` whose bound symbol body digest differs from the digest in `frob.lock` (REATTEST) | Warn | frob-obligations |
 | EXC007 | `defer` names a ticket that does not exist | Error | frob-obligations (ticket-bound, frob only) |
+| EXC014 | `defer` EXPIRED by date (`until=YYYY-MM-DD`; metric targets such as `until=ticket-closed:` are decided by the product that knows the metric) | Error | frob-obligations (ticket-bound, frob only) |
+| EXC016 | `accept` names a rule at a site where the finding is Unresolved (park it with `defer` or `baseline`) | Error | gob-rules |
+| EXC017 | a native suppression (`#[allow(...)]`, `# zizmor: ignore[...]`, `// eslint-disable`) of a rule bound through a `[[check.tool]]` stage with no matching frob exception | Error | gob-rules |
 
-Milestone 2 or later (D36), designed and not yet implemented:
+**Status: planned** (Milestone 2 or later, D36; no rule file or page under docs/reference/rules yet):
 
 | Id | Fires when | Crate |
 |---|---|---|
@@ -1169,12 +1172,9 @@ Milestone 2 or later (D36), designed and not yet implemented:
 | EXC011 | accept density exceeded | gob-rules |
 | EXC012 | `accept` on an Error rule without a document anchor or review | gob-rules |
 | EXC013 | exception is STALE (a fresh full evaluation finds no match; Warn, the fix is `prune`) | gob-rules |
-| EXC014 | `defer` EXPIRED by date or metric target (`until=`) | frob-obligations (ticket-bound, frob only) |
 | EXC015 | `defer` names a ticket not of an allowed type, or names itself | frob-obligations (ticket-bound, frob only) |
-| EXC016 | `accept` names a rule at a site where the finding is Unresolved (park it with `defer` or `baseline`) | gob-rules |
-| EXC017 | a native suppression (`#[allow(...)]`, `# zizmor: ignore[...]`, `// eslint-disable`) of a rule bound through a `[[check.tool]]` stage with no matching frob exception | gob-rules |
 
-Severity defaults: EXC016 is Error and EXC017 is Warn; EXC005 is Warn in milestone 1; from Milestone 2 EXC004
+Severity defaults: EXC014, EXC016 and EXC017 are Error (as built; the pages under docs/reference/rules are the source); EXC005 is Warn in milestone 1; from Milestone 2 EXC004
 is Warn for `[exceptions] reattest_warn_days` (default 14) then Error,
 measured from the commit date of the change that made the digest differ
 (found through the symbol history; nothing extra is stored); EXC013 is

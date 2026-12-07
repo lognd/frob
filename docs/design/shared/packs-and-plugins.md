@@ -356,16 +356,16 @@ full model is security.md (D82). In short:
 - Crate homes (consistency pass D85): the GRL lexer, parser, catalog
   checks, plan format, executor and codegen are all `gob-plan`; std
   rule sources live in `packs/std/<family>/*.grl` and the generated Rust
-  in its own crate `gob-std` (a grimble node with no grants, so any
+  in its own crate `gob-std` (**Status: planned**, no such crate yet; a grimble node with no grants, so any
   ambient effect in generated code is CAP001, security.md 2.8); the
   `rule` verbs are a module of `gob-plan` that each product registers
   through gob-cli's verb registry; the sandbox worker is
-  `gob-wasm::worker`; fix applicability lives in `gob-fix`
+  `gob-wasm::worker` (**Status: planned**, no `gob-wasm` crate yet); fix applicability lives in `gob-fix`
   (charter.md). The ten GRL rewrites of grl-spec.md 12 are acceptance
   fixtures registered in no registry while the Rust rules of those ids
   exist; moving a family to GRL replaces its Rust rules in the same
   ticket (PACK004 forbids two owners of one id).
-- New crates: `gob-packs` (manifest, lock, loader, path-scoped activation, trust store, hook
+- New crates (`gob-packs` and `gob-plan` are built; `gob-wasm` is **Status: planned**): `gob-packs` (manifest, lock, loader, path-scoped activation, trust store, hook
   registry; product-neutral so frob and crunk use it), `gob-plan` (plan
   format, GRL compiler, pattern compiler, executor; the gob-ir evaluator
   becomes its backend), `gob-wasm` (wasmtime host, feature-gated, per-file

@@ -77,7 +77,7 @@ the capability matrix are in [binding.md](binding.md) (sections 12 to 15
 and 7). Provenance: written under T-0001 (a v1-format id that migrates
 with an alias); ownership after shared/charter.md: the grimble model is a new
 language, v1 strata is deprecated and has no migration path (D136), crates
-`grimble-model`, `grimble-kernel`, `grimble-bind`. Inputs: notes/v1/strata.md
+`grimble-model` (which holds the kernel; there is no `grimble-kernel` crate), `grimble-bind`. Inputs: notes/v1/strata.md
 (surface grammar, kernel, 12 binding mechanisms, rule inputs, measured
 adoption), the binding requirement in shared/charter.md, shared/code-model.md. Milestone 2
 or later (D36).
@@ -106,8 +106,11 @@ is checkable.
 
 #### Kernel
 
-Crate `grimble-kernel`, ported from the v1 strata kernel (Rust already): label closure over flows with
-boundary endorse/declassify, SCC longest-path age, summed demand and
+The kernel was planned as a crate `grimble-kernel` (never created); the built
+part lives in `grimble-model` (`kernel.rs`: label closure, trust crossings and
+flow rate; `claim.rs`: claim verdicts). Ported from the v1 strata kernel (Rust
+already): label closure over flows with
+boundary endorse/declassify, then **Status: planned**: SCC longest-path age, summed demand and
 capacity utilisation, V-model closure (paired levels, five structural
 rules, milestone known gaps), claim verdicts PROVED / REFUTED(witness) /
 UNPROVABLE with auto-generated assumes, assume ownership and expiry.

@@ -20,10 +20,13 @@ Inputs: notes/research/rust-ecosystem.md, notes/v1/ops-and-integrations.md
 The workspace has three binaries (`frob`, `grimble`, `crunk`) built from one Cargo
 workspace with strict downward dependencies. The crate list is the capability map in
 [charter.md](charter.md) section 4.2 (crates under `crates/` are the
-source of truth); the early tree sketch is in git history. `gob-db` and the
-`frob-hook`, `frob-explore`, `frob-fleet`, `frob-gh` and
-`frob-serve` crates named below are planned and do not exist yet; the
-`frob` binary crate holds the CLI today (`frob-cli` is its crates.io publish name).
+source of truth); the early tree sketch is in git history. The crate-by-crate
+capability table lives only in charter.md 4.2, and this file does not repeat it.
+**Status: planned** (named below, no crate in the workspace): `gob-db`,
+`frob-explore`, `frob-fleet`, `frob-gh` and `frob-serve`; `frob-hook` is
+planned as a crate but its verb is built as `frob agent hook` in the `frob`
+binary crate, which holds the CLI today (`frob-cli` is its crates.io publish
+name).
 
 `gob-dev` is the one substrate crate that is a binary: the `cargo dev`
 generator (ruff's ruff_dev pattern), never shipped. Layering, enforced
@@ -350,7 +353,7 @@ yet read by any crate. Every table is under `deny_unknown_fields`.
 | `[[policy]]` (tickets, docs) | frob.toml | no | none | frob-obligations |
 | `[perf] threads`, `jobs` | frob.toml | no (performance only) | physical cores | gob-exec |
 | `[telemetry] file` | frob.toml | no (logging only) | true | gob-log |
-| `[notify] webhook` (Milestone 2 or later (D36)) | frob.toml | no | unset | frob-serve |
+| `[notify] webhook` (**Status: planned**, Milestone 2 or later, D36) | frob.toml | no | unset | frob-serve (planned) |
 | `[grimble] strict`, `modeled`, `packs` | grimble.toml | yes, yes, no | false, empty, empty | grimble-check |
 | `[packs] enabled` | grimble.toml | yes | the three built-ins of packs-and-plugins.md 8 (`grimble/core-effects`, `grimble/ci-github`, `grimble/rust-ecosystem`); a pack not listed is off and a model naming it is MDL009 | grimble-capabilities |
 | `[packs] lock` | grimble.toml | yes | `"grimble.packs.lock"` (path of the drift-lock, one per repository; packs-and-plugins.md 3.6 and 4) | grimble-capabilities |
@@ -435,7 +438,7 @@ construction rather than by later retrofits.
 | query parallelism (Milestone 2 or later (D36)) | salsa parallel queries on cloned database handles, one handle per request or rayon task, so independent derived queries share memos; see the concurrency model below | graph assembly, per-file findings, affects walks |
 | graph algorithms | `petgraph` on immutable snapshots; SCC, closure, and reachability run per connected component in parallel | call graph closure, cycles, grimble kernel |
 | external jobs | `gob-exec` bounded job pool (`[perf] jobs`), with per-job timeout, memory cap via cgroup where available, and output caps | test runners, ruff/clippy/tsc, Tailwind helper |
-| async IO | `tokio` only in `gob-serve`, `frob-serve`, `frob-gh`; the core stays sync | server transports, HTTP |
+| async IO | `tokio` only in `gob-serve`, `frob-serve`, `frob-gh`; the core stays sync (**Status: planned**: no crate uses tokio today, and `frob-serve` and `frob-gh` do not exist) | server transports, HTTP |
 | shared state | immutable snapshots passed by `Arc`; `dashmap` only in caches; no locks of our own around derived state (v1's deadlock class); salsa itself may block a thread that waits on a query in flight elsewhere | caches, interned ids |
 | SQLite | one file per repository (`$XDG_CACHE_HOME/frob/cache/<repo-id>/frob/cache.sqlite`, rows MAC'd under the machine key (security.md 2.2), shared by every worktree of it); within a process one writer connection behind a channel, many readers in WAL mode; across processes a 5 s `busy_timeout`, an immediate-transaction migration and best-effort writes | persisted artifacts and findings |
 
@@ -579,7 +582,7 @@ only the configured external tools and siblings.
 
 ### 2.4 GitHub without `gh`
 
-Milestone 2 or later (D36). `frob-gh` (frob only; grimble and crunk have
+**Status: planned** (Milestone 2 or later, D36; no `frob-gh` crate exists). `frob-gh` (frob only; grimble and crunk have
 no GitHub features) talks to the REST and GraphQL API directly
 (`octocrab` or a thin `reqwest` client with `ureq` for the sync paths)
 using the token from `GH_TOKEN` or `GITHUB_TOKEN`; it does not read
@@ -598,12 +601,14 @@ one `frob agent hook <event>` entry that reads the hook JSON on stdin,
 evaluates all registered guards in-process (suggest frob verbs, root-
 write guard, directive guard, telemetry), and exits. `pre-tool` invokes
 `grimble vet --hook` as a sibling spawn when grimble is configured. One
-small-binary start per event, no interpreter. Milestone 2 or later
-(D36); v1 hooks keep running meanwhile.
+small-binary start per event, no interpreter. The `frob agent hook <event>`
+verb is built; the `pre-tool` spawn of `grimble vet --hook` is
+**Status: planned** (Milestone 2 or later, D36): the `--hook` CLI flag does
+not exist, and only the library hook mode of grimble-vet does.
 
 ### 2.6 Daemon option
 
-Milestone 2 or later (D36). `frob serve` (MCP and HTTP) keeps the gix
+**Status: planned** (Milestone 2 or later, D36). `frob serve` (MCP and HTTP) keeps the gix
 repository, the salsa db, and the SQLite index open. When a daemon for
 the repo is running, the CLI connects over a Unix socket and the command
 executes in the warm process, so even the one process start per verb is

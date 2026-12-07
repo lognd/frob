@@ -448,12 +448,32 @@ omits a family. grimble and crunk never call frob.
 
 Every capability named in the other design files and the v1 inventories.
 
+This section is the one crate-by-crate table of the workspace; the generated
+[crate map](../../reference/crates.md) lists the same crates from their
+manifests, and [architecture.md](architecture.md) section 1.1 gives their
+layering. Every crate named below exists under `crates/` unless its row is
+marked **Status: planned** (designed, not built; no crate of that name is in
+the workspace). That marker, with the same wording, is the one legend for
+planned work in the design files. Older prose that says "Milestone 2 or later
+(D36)" means the same thing: on a planned row it marks the crate, and on an
+existing crate it marks the one capability as not yet built.
+
 #### 4.2.1 Substrate crates (`gob-*`, library only except `gob-dev`)
 
 | Crate | Owns | Why shared |
 |---|---|---|
 | gob-text | TextSize, TextRange (own newtypes; `ruff_text_size` rejected as an unstable internal crate), LineIndex, spans | every finding has a span |
-| gob-db | salsa database trait, File inputs, system abstraction; Milestone 2 or later (D36) | incremental core for all three |
+| gob-db | **Status: planned** (no crate yet; Milestone 2 or later, D36). salsa database trait, File inputs, system abstraction | incremental core for all three |
+| gob-path | repository-relative path type, host-path bridges and display paths (architecture.md section 3.1) | one path discipline |
+| gob-time | one clock and one zone: `Stamp`, `Day`, `Shown`, `Clock` (architecture.md section 3.2) | one time discipline |
+| gob-term | terminal capability detection and the semantic colour palette | identical look in three binaries |
+| gob-fs | filesystem primitives (atomic file write) | one write path |
+| gob-caps | the closed language list, fidelity ladder and const capability matrix every adapter and rule reads | adapters and rules agree on what each language answers |
+| gob-trust | per-machine key and keyed-blake3 MAC primitives for trust entries, cache rows and markers | one trust story |
+| gob-product | the `Product` trait and the generic check, doctor and workspace verbs every binary instantiates | three binaries, one verb skeleton |
+| gob-frameworks | framework registry, per-workspace detection, routes and entrypoints (replaces the never-created `crunk-adapters`, code-model.md) | frob, grimble and crunk read the same framework facts |
+| gob-packs | the product-neutral `pack.toml` manifest model, loader, lock and validation (packs-and-plugins.md) | one pack format for all products |
+| gob-testsupport | test-only helpers (never published) | tests in every product |
 | gob-config | TOML loading, layering (Combine), `ConfigTable` derive, schema emit, located errors, missing-knob detection | three config files, one loader |
 | gob-languages | tree-sitter grammars (feature-gated, including `actions` and `dockerfile`), the open Language registry, extension dispatch, location sorts | crunk needs CSS/TS, grimble needs all, frob needs comment extraction |
 | gob-symbols | the adapters that produce U terms for Rust and markdown (and, with their gob-languages features, GitHub Actions and Dockerfile): parse query, container model, symbol addresses, facet digests (scheme per universal-model.md 7.1), imports with Must/May/Unknown edges, call graph, public-API graph, effect-site extraction, explore views | the code-intelligence substrate; frob (xref, drift, affects, touched-set tests, semver), grimble (everything), crunk (TS module graph) |
@@ -491,37 +511,47 @@ Every capability named in the other design files and the v1 inventories.
 | frob-ack | `frob.lock` symbol entries (format, mechanics and, from ticket G05, the ack planner in gob-lock), acks with reasons, stale and dangling detection, rename candidates, `why` and `affects` views |
 | frob-land | the land transaction, CAS publish, passenger detection, deletion filter, LAND-PROOF, the land lock and `--wait <secs>` (no jobs) |
 | frob-release | release objects, version authority, changelog fragments and `frob release changelog` compilation, semver from the gob-symbols public-API graph, stamp, publish |
-| frob-fleet | fleet manifest, cross-repo status and routing; Milestone 2 or later (D36) |
-| frob-explore | outline, map, xref, docs search, graph query (thin views over gob-symbols; also exposed by grimble, see 3.3) |
+| frob-fleet | **Status: planned** (no crate, no `fleet` verb; Milestone 2 or later, D36). Fleet manifest, cross-repo status and routing |
+| frob-explore | **Status: planned** (no crate; `frob graph` ships only `why` and `affects`, in frob-ack). Outline, map, xref, docs search, graph query (thin views over gob-symbols; also exposed by grimble, see 4.3.3) |
 | frob-check | orchestration of frob's families plus sibling products over gob-check, selection, `--ticket` scoping, id maps for `[[check.tool]]` (the tool-output parsers live in gob-check `tool_parse.rs`), `status` |
-| frob-gh | GitHub over HTTPS: PR for a land, CI status, releases, issue import (Milestone 2 or later (D36)) |
-| frob-hook | `frob agent hook <event>` guards for agent harnesses; `pre-tool` invokes `grimble vet --hook` as a sibling spawn |
-| frob-serve | MCP tools and the HTTP API on `gob-serve`; embeds the GUI SPA (cli-contract.md); Milestone 2 or later (D36) |
+| frob-gh | **Status: planned** (no crate; Milestone 2 or later, D36). GitHub over HTTPS: PR for a land, CI status, releases, issue import |
+| frob-hook | **Status: planned as a crate.** Built today as the `frob agent hook <event>` verb inside the `frob` binary crate (`agent_hook_cmd.rs`), with no separate `frob-hook` crate. Guards for agent harnesses; `pre-tool` invokes `grimble vet --hook` as a sibling spawn |
+| frob-serve | **Status: planned as a crate.** `frob serve [--mcp]` (MCP over stdio) is built inside the `frob` binary on gob-serve through gob-cli; the HTTP API and the GUI SPA (cli-contract.md) are planned (Milestone 2 or later, D36) |
+| frob-doc | `frob doc remap`: the `docs/MOVED.toml` relocation map and the rewrite of citations that point at moved docs |
+| frob-docgen | runs the gob-dev generator linked with frob, which keeps gob-dev free of frob crates |
+| frob-metrics | velocity, capacity, points remaining, throughput, cycle and lead-time percentiles and log-normal cost per point, as pure functions (used by frob-land and the frob binary) |
+| frob-mirror | tracker mirror: marker keyring, identity and sync |
+| frob-present | terminal presentation: palette, capability detection, stage progress and throbber presenters |
 | frob (bin) | thin |
 
 #### 4.2.3 grimble (structural and design linting)
 
-Every grimble crate is Milestone 2 or later (D36).
+Every crate in this table exists. Three crates an earlier plan named here (`grimble-kernel`, `grimble-security`, `grimble-packs`) were never created; where their responsibilities live is stated after the table.
 
 | Crate | Capabilities |
 |---|---|
-| grimble-model | `.grmb` parser with spans, multi-file modules, typed attrs, selectors (`owns`, `surface`, `at`), flows with producer/consumer/contract, boundaries, claims, V-model, exceptions (the four kinds), JSON export |
-| grimble-kernel | label closure, SCC longest-path age, demand and capacity, V-model closure, claim verdicts with witnesses, assumes with expiry |
+| grimble-model | `.grmb` parser with spans, multi-file modules, typed attrs, selectors (`owns`, `surface`, `at`), flows with producer/consumer/contract, boundaries, claims, V-model, exceptions (the four kinds), JSON export; also the kernel: label closure, trust crossings and flow rate (`kernel.rs`, FLOW001-FLOW003) and claim verdicts with witnesses (`claim.rs`) |
 | grimble-bind | model-to-symbol resolution, ambiguity, FOREIGN, the `binds` cross-language edge with per-`via` signature comparison, contract fingerprints, drift findings (SYS family), shrink, `grimble ack` on gob-lock |
 | grimble-capabilities | capability atoms (`Capability` derive documenting entries of the gob-ir registry), per-language detectors over U, the node x capability matrix (cells per grimble/binding.md 7.5) with matrix-build template excuses, CAP family: CAP001, CAP002, CAP004 (CAP003 retired, D75; CAP005 lives in grimble-bind) and the matrix-build rule SYS012 (grimble/binding.md 6.12) |
 | grimble-lints | universal rules over U (sort in loop, network in retry loop, secret literal, ...), the NEAT family (grimble/rule-families.md), language-specific structural rules (tree-sitter queries or ast-grep patterns), GPOL user policy over code; callee vocabularies are views over the gob-ir registry |
-| grimble-verdict | the `Verdict` a grimble rule pass returns before the product interns its span (rule, severity, file, byte range, message, optional Unresolved reason, fingerprint anchor) and its conversion to a gob-rules `Finding`; its own crate so grimble-arch and grimble-ci share it without depending on each other | grimble-arch, grimble-ci |
+| grimble-verdict | the `Verdict` a grimble rule pass returns before the product interns its span (rule, severity, file, byte range, message, optional Unresolved reason, fingerprint anchor) and its conversion to a gob-rules `Finding`; its own crate so grimble-arch and grimble-ci share it without depending on each other |
 | grimble-ci | the CI and DK families (grimble/rule-families.md) over the GitHub Actions and Dockerfile adapters, CI012 consistency joins through the F2 manifest adapter (grimble/grmb-spec.md 20.2) |
 | grimble-arch | metrics core (size, nesting, LCOM, coupling), layering contracts, CYCLE, DEAD, LARGE, dup rungs R1-R5 |
-| grimble-security | SEC and PII structural patterns, secrets, CVE fingerprints as a data pack |
-| grimble-vet | dependency vetting: lockfile allowlist, advisories (OSV, RustSec), typosquat, install-script and capability scan of dependencies, delta-only mode, `vet --hook` pre-install mode that `frob agent hook pre-tool` invokes |
-| grimble-packs | data packs: threat obligations, reliability markers, compliance views, PII categories; pack loader and schema |
+| grimble-vet | dependency vetting: lockfile allowlist, RustSec advisories from an offline snapshot, duplicate versions, delta-only mode (`--base`), and the library hook mode that vets an install-shaped command. **Status: planned** for OSV, typosquat, install-script and capability scan of dependencies, and for the `vet --hook` CLI flag that `frob agent hook pre-tool` would invoke (section 4.2.3.1) |
 | grimble-check | grimble's own `check`, `status`, `graph`, `shrink`, `init`, `packs`, `explore`; sync, no tokio |
 | grimble::serve_tools | MCP tools for design queries on gob-serve (module of the grimble crate, formerly the grimble-serve crate): read-only `check`, `graph` and `explore`; `launch` mints the token and announces it once on stderr (grimble-check stays free of the transport) |
 | grimble (bin) | thin |
 
 vet lives here because it is the capability model applied to
 third-party code; frob's land consumes its findings like any gate.
+
+Where the three never-created crates' responsibilities live today:
+
+| Planned name | Real home |
+|---|---|
+| `grimble-kernel` | modules of `grimble-model`: `kernel.rs` (label closure, trust crossings, flow rate) and `claim.rs` (claim verdicts with witnesses). **Status: planned** inside that crate: SCC longest-path age, summed demand and capacity, V-model closure, assumes with expiry (grimble/grmb-model-substrate.md, Kernel) |
+| `grimble-security` | the `grimble-websec` GRL pack (`packs/grimble-websec`, SEC101-SEC104, PII101-PII103, loaded by `grimble-check`), which registers SEC and PII; CVE fingerprints as a data pack are **Status: planned** |
+| `grimble-packs` | `gob-packs` (the product-neutral manifest model, loader, lock and validation, shared by all three products) plus the pack sources under `packs/`; threat obligations, reliability markers and compliance views as packs are **Status: planned** |
 
 ##### 4.2.3.1 grimble vet (implemented)
 
@@ -585,11 +615,15 @@ checks (follow-up tickets).
 
 #### 4.2.4 crunk (front-end design system)
 
-Every crunk crate is Milestone 2 or later (D36).
+Every crate named here exists except `crunk-adapters`, which was never
+created (its framework adapters moved to gob-frameworks, code-model.md).
 
 Unchanged from notes/v1/crunk.md section 4: crunk-values, crunk-spec,
 crunk-ingest, crunk-tailwind, crunk-rules, crunk-tokens, crunk-query,
-crunk-gallery, crunk-adapters, crunk (bin). Its TS/TSX and CSS parsing
+crunk-gallery, crunk (bin); built since that note: crunk-check (the
+product over the shared check pipeline), crunk-scene (the restricted
+HTML and CSS scene dialect) and crunk-layout (focus graphs over parsed
+scenes). Its TS/TSX and CSS parsing
 move to gob-languages and gob-symbols; its byte-range fixes move to
 gob-fix; its cache to gob-cache. crunk adopts the shared exit-code
 contract of docs/design/shared/cli-contract.md section 2.
@@ -621,7 +655,7 @@ namespaces families by product so a foreign family is never unknown.
 | SYS, BIND | grimble | grimble-bind | model drift and cross-language edges |
 | CAP | grimble | grimble-capabilities | capability matrix; CAP001, CAP002 and CAP004 (excused but used); CAP005 (grant not acknowledged by a human, grimble-bind `grant_ack`); CAP003 is retired (D75) and its id is never reused |
 | CYCLE, ARCH, LARGE, DEAD, DUP | grimble | grimble-arch | structure metrics |
-| SEC, PII | grimble | grimble-security | structural security patterns |
+| SEC, PII | grimble | the `grimble-websec` pack (loaded by grimble-check) | structural security patterns; SEC101-SEC104, PII101-PII103 |
 | VET | grimble | grimble-vet | dependency vetting |
 | NEAT | grimble | grimble-lints | neatness (grimble/rule-families.md); NEAT001-NEAT037; knobs in `grimble.toml` `[neat]`; tool-bound NEAT findings arrive through frob's `[[check.tool]]` stages |
 | CI, DK | grimble | grimble-ci | CI001-CI015 and DK001-DK004 (grimble/rule-families.md); knobs in `grimble.toml` `[ci]`; adapters in gob-languages (features `actions`, `dockerfile`) and gob-symbols; CI012 reads manifests through the F2 manifest adapter; frob adopts zizmor and actionlint through `[[check.tool]]` before the adapters exist |
@@ -667,12 +701,12 @@ recorded as dropped with a reason.
 | Item | Owner or disposition |
 |---|---|
 | `ticket done-report` | frob-evidence, `frob ticket done-report`; composed at close and land |
-| `ticket tokens` | folded from `cost` events (frob/tickets.md section 2.4); the producer is frob-hook, Milestone 2 or later (D36) |
+| `ticket tokens` | folded from `cost` events (frob/tickets.md section 2.4); the producer is the `frob agent hook` verb (no separate frob-hook crate), Milestone 2 or later (D36) |
 | `runs-last` for milestone tails, MILE001-004 | frob-obligations (MILE); Milestone 2 or later (D36) |
 | `worktree sweep` and `remove` (planned, not built) | frob-worktree; Milestone 2 or later (D36) |
 | `clean` | gob-cache, `frob clean`; Milestone 2 or later (D36) |
 | `verify dispose`, flake quarantine | dropped: they belong to deferred verification and `[land] verify = "ci"` (docs/design/shared/rules.md section 6), Milestone 2 or later (D36) |
-| `ci_validity` (CI evidence staleness through affects) | frob-gh; Milestone 2 or later (D36) |
+| `ci_validity` (CI evidence staleness through affects) | frob-gh (**Status: planned**); Milestone 2 or later (D36) |
 | scaffold templates | dropped for the product; `cargo dev scaffold-rule` is dev-only in gob-dev |
 | tool-output parse library | frob-check (parsers for `[[check.tool]]`); Milestone 2 or later (D36) |
 | JUnit emitter | gob-diagnostics; Milestone 2 or later (D36) |
@@ -710,7 +744,7 @@ The `.grmb` language uses the same four kinds (grimble/grmb-spec.md 20 section
 #### 4.3.3 Code exploration verbs
 
 `outline`, `map`, `xref`, `graph query/affects` are gob-symbols views.
-Both binaries expose them (`frob explore ...` through frob-explore,
+Both binaries expose them (`frob explore ...` through the planned frob-explore, **Status: planned**;
 `grimble explore ...` (planned; only the MCP tool exists) through grimble-check) because an agent working
 tickets and a human reviewing architecture both want them and should not
 need the other binary. `why` (acks) is frob only; `status` exists in
@@ -743,7 +777,8 @@ gob-rules at load time and use distinct prefixes.
 
 #### 4.3.8 Hooks and agent harness guards
 
-frob-hook, because the guards are about tickets, scope, and directive
+the `frob agent hook` verb (built in the `frob` binary crate; a standalone
+`frob-hook` crate is **Status: planned**), because the guards are about tickets, scope, and directive
 hygiene. grimble ships no hook binary; its `vet --hook` mode is invoked
 by `frob agent hook pre-tool` as a sibling spawn.
 
@@ -765,7 +800,7 @@ census is `grimble check --census capabilities`.
 | grimble-model as its own product (design language without lints) | no | docs/design/shared/charter.md section 2: half the lints need the model and the model is useless without the code graph |
 | vet as its own binary | no | it is capability detection on dependencies; same detectors, same matrix; `grimble vet` gives the standalone use |
 | frob-pm as its own product (planning without enforcement) | no | planning that cannot be checked is Jira; the value is the join with leases, evidence, and landing |
-| the GUI as its own binary | no | stateless over frob's handlers; it ships inside frob-serve |
+| the GUI as its own binary | no | stateless over frob's handlers; it would ship inside frob-serve (**Status: planned**) |
 | server runtime (MCP, HTTP) shared as gob-serve | yes, small | transport plumbing (rmcp setup, JSON envelope over HTTP, SSE) is identical; tools and routes stay per product |
 | the former single syntax crate split into gob-symbols (identity, digests, imports, call graph, public-API graph) and gob-ir (the universal model) | yes, revised by D56 | frob needs imports and the call graph (AFFECT, COV private-reach, touched-set tests, INV forbidden-import, semver), so they live in gob-symbols; gob-ir sits below gob-symbols (the adapters produce U terms) and frob links it from milestone 2 for digests, polarity and the CI adapters, so the earlier claim that gob-ir stays out of frob's build no longer holds |
 | gob-languages per language family crates | yes (already in code-model.md) | feature-gated grammar crates keep C builds local |
@@ -774,7 +809,7 @@ census is `grimble check --census capabilities`.
 
 Net: additions are gob-serve, gob-ir (the universal model, below
 gob-symbols), gob-lock, gob-check, gob-pattern, the grimble serve tools and
-grimble-ci; gob-db (salsa) is a milestone-2 crate. No new products.
+grimble-ci; gob-db (salsa) is a milestone-2 crate (**Status: planned**, not in the workspace). No new products.
 Three binaries, 33 substrate crates (gob-dev, gob-mdtest and gob-testsupport included), 17 frob crates (frob-docgen, the generator binary that links frob for gob-dev, included),
 10 grimble crates, 12 crunk crates (72 in the workspace). Each crate builds and tests alone.
 
@@ -793,10 +828,9 @@ Three binaries, 33 substrate crates (gob-dev, gob-mdtest and gob-testsupport inc
 
 ### 4.6 Dependency rules (enforced by a repo-internal rule over Cargo metadata)
 
-- `gob-*` depends only on `gob-*`. Substrate order from milestone 2:
-  gob-text and gob-macros at the bottom, then gob-languages, then
-  gob-ir, then gob-symbols, then gob-directives; gob-rules uses the
-  answer lattice from gob-ir.
+- `gob-*` depends only on `gob-*`. The substrate order is in
+  [architecture.md](architecture.md) section 1.1 and the enforced layers
+  are in 4.6.1.
 - `frob-*`, `grimble-*`, `crunk-*` depend on `gob-*` and on their own
   product's crates; never on another product's crates.
 - The one exception: the `frob` binary with feature `bundle` also
@@ -811,8 +845,9 @@ Three binaries, 33 substrate crates (gob-dev, gob-mdtest and gob-testsupport inc
   a mismatch as an incompatible sibling (the same required Unresolved).
 - Only `gob-exec` references `std::process`; gob-git and every other
   crate spawn through it.
-- Only `gob-serve`, `frob-serve` and `frob-gh` use
-  tokio.
+- Only `gob-serve`, `frob-serve` and `frob-gh` may use
+  tokio. Today no crate does (gob-serve is synchronous), and `frob-serve` and
+  `frob-gh` are **Status: planned**.
 
 <!-- frob:ticket 01M4CTE1SS9RQ0JB8BNCJXZJ2V -->
 
@@ -825,7 +860,9 @@ only on crates in a strictly lower layer, and on its own product or
 rule fails the test and names both crates and their layers. The few
 edges that break the table today are listed in the test with the ticket
 that removes each; fixing one makes its row stale, and the stale row
-fails the test. Every workspace crate must appear here exactly once.
+fails the test. Every workspace crate must appear here exactly once. `frob-gh` is in the table
+before its crate exists (**Status: planned**; the test lists it in `PLANNED` and
+skips it).
 
 | Layer | Name | Crates |
 |---|---|---|
