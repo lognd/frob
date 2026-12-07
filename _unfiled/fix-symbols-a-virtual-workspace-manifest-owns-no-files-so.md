@@ -4,7 +4,8 @@ title = "fix(symbols): a virtual workspace manifest owns no files, so root-level
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-07T22:28:29Z"
-updated = "2026-12-07T22:28:29Z"
+updated = "2026-12-07T22:28:31Z"
 +++
