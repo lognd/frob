@@ -1,0 +1,1 @@
+Design prose no longer names the merged `crunk-fix` and `grimble-serve` crates, the crate counts match the 72-crate workspace, and the `frob serve --mcp` and `[gc]` migration notes match the built verbs.

@@ -517,7 +517,7 @@ Every grimble crate is Milestone 2 or later (D36).
 | grimble-vet | dependency vetting: lockfile allowlist, advisories (OSV, RustSec), typosquat, install-script and capability scan of dependencies, delta-only mode, `vet --hook` pre-install mode that `frob agent hook pre-tool` invokes |
 | grimble-packs | data packs: threat obligations, reliability markers, compliance views, PII categories; pack loader and schema |
 | grimble-check | grimble's own `check`, `status`, `graph`, `shrink`, `init`, `packs`, `explore`; sync, no tokio |
-| grimble-serve | MCP tools for design queries on gob-serve: read-only `check` and `graph` (`explore` follows once grimble has it); `launch` mints the token and announces it once on stderr (grimble-check stays free of the transport) |
+| grimble::serve_tools | MCP tools for design queries on gob-serve (module of the grimble crate, formerly the grimble-serve crate): read-only `check`, `graph` and `explore`; `launch` mints the token and announces it once on stderr (grimble-check stays free of the transport) |
 | grimble (bin) | thin |
 
 vet lives here because it is the capability model applied to
@@ -773,10 +773,10 @@ census is `grimble check --census capabilities`.
 | ack mechanics inside frob-ack only | no | grimble needs drift acks; they move to gob-lock with one file per product |
 
 Net: additions are gob-serve, gob-ir (the universal model, below
-gob-symbols), gob-lock, gob-check, gob-pattern, grimble-serve and
+gob-symbols), gob-lock, gob-check, gob-pattern, the grimble serve tools and
 grimble-ci; gob-db (salsa) is a milestone-2 crate. No new products.
-Three binaries, 24 substrate crates (gob-dev included), 17 frob crates (frob-docgen, the generator binary that links frob for gob-dev, included),
-13 grimble crates, 13 crunk crates. Each crate builds and tests alone.
+Three binaries, 33 substrate crates (gob-dev, gob-mdtest and gob-testsupport included), 17 frob crates (frob-docgen, the generator binary that links frob for gob-dev, included),
+10 grimble crates, 12 crunk crates (72 in the workspace). Each crate builds and tests alone.
 
 ### 4.5 Naming
 
@@ -811,7 +811,7 @@ Three binaries, 24 substrate crates (gob-dev included), 17 frob crates (frob-doc
   a mismatch as an incompatible sibling (the same required Unresolved).
 - Only `gob-exec` references `std::process`; gob-git and every other
   crate spawn through it.
-- Only `gob-serve`, `frob-serve`, `grimble-serve` and `frob-gh` use
+- Only `gob-serve`, `frob-serve` and `frob-gh` use
   tokio.
 
 <!-- frob:ticket 01M4CTE1SS9RQ0JB8BNCJXZJ2V -->

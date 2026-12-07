@@ -14,7 +14,7 @@ version = "0.533.4"
 # No workspace-wide `publish`: every crate sets it. The whole set ships to
 # crates.io in lockstep (docs/design/frob/pm-and-releases.md 17) except the dev-only crates,
 # which carry `publish = false` in their own manifest and are exactly these four
-# (70 of the 74 crates are published):
+# (68 of the 72 crates are published):
 #   gob-dev     the `cargo dev` task runner
 #   gob-mdtest  the markdown corpus test harness
 #   gob-testsupport  test-only helper binaries (fake-sibling) and their locator

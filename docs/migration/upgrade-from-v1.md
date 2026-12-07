@@ -268,7 +268,7 @@ Every v1 key is below. "Removed" means v2 has no knob and you delete the key.
 | `[worktree]` | `[worktree] dir` | Parent directory of ticket worktrees. |
 | `[strata]` `design_dir`, scope and capability maps | removed | The strata model is replaced by `[grimble]` and `[packs]`. |
 | `[vet]`, `[vet.allow]`, `[vet.detectors]` | removed | Vet is not a v2 verb. Use `frob:accept` for a permanent exception. |
-| `[clean]` | `[gc]` | `frob gc` replaces the clean sweep. |
+| `[clean]` | `[gc]` | The throttled gc pass replaces the clean sweep; `frob doctor --fix` runs it on request. |
 | `[perf]` sketch store, sampler, redundancy keys | `[perf] budget_ms`, `enforce` | v2 keeps only a time budget for its own rules. |
 | `[fuzz] enforce` | removed | No fuzz gate. |
 | `[sys]`, `[ty] target_platforms` | removed | No counterpart. |

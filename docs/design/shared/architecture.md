@@ -404,8 +404,8 @@ tune performance (thread counts, cache sizes) are not materialized.
 - `frob serve` (MCP via rmcp, HTTP for the GUI in cli-contract.md) exposes the
   same handlers with a warm db; the tool list is generated from the
   same `#[derive(Command)]` metadata so CLI and MCP cannot drift.
-  grimble exposes its own `serve --mcp` (crate `grimble-serve`: read-only
-  `check` and `graph`, token in `params._meta.token` on every request,
+  grimble exposes its own `serve --mcp` (module `grimble::serve_tools`: read-only
+  `check`, `graph` and `explore`, token in `params._meta.token` on every request,
   announced once on stderr; synchronous stdio until tokio/rmcp are
   vendored); crunk has no MCP server.
 - Exit code 3 refusals carry a machine-readable `retry_after_ms` hint
@@ -435,7 +435,7 @@ construction rather than by later retrofits.
 | query parallelism (Milestone 2 or later (D36)) | salsa parallel queries on cloned database handles, one handle per request or rayon task, so independent derived queries share memos; see the concurrency model below | graph assembly, per-file findings, affects walks |
 | graph algorithms | `petgraph` on immutable snapshots; SCC, closure, and reachability run per connected component in parallel | call graph closure, cycles, grimble kernel |
 | external jobs | `gob-exec` bounded job pool (`[perf] jobs`), with per-job timeout, memory cap via cgroup where available, and output caps | test runners, ruff/clippy/tsc, Tailwind helper |
-| async IO | `tokio` only in `gob-serve`, `frob-serve`, `grimble-serve`, `frob-gh`; the core stays sync | server transports, HTTP |
+| async IO | `tokio` only in `gob-serve`, `frob-serve`, `frob-gh`; the core stays sync | server transports, HTTP |
 | shared state | immutable snapshots passed by `Arc`; `dashmap` only in caches; no locks of our own around derived state (v1's deadlock class); salsa itself may block a thread that waits on a query in flight elsewhere | caches, interned ids |
 | SQLite | one file per repository (`$XDG_CACHE_HOME/frob/cache/<repo-id>/frob/cache.sqlite`, rows MAC'd under the machine key (security.md 2.2), shared by every worktree of it); within a process one writer connection behind a channel, many readers in WAL mode; across processes a 5 s `busy_timeout`, an immediate-transaction migration and best-effort writes | persisted artifacts and findings |
 
