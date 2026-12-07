@@ -278,15 +278,16 @@ macro_rules! rule_verbs {
             Ok(Self { word: a.word })
         }
 
+        // frob:ticket 01M97F90YH211STP5Z6X0N1WMW
         fn run(&self, _ctx: &Context) -> Outcome<CatalogResult> {
             let result = lookup(self.word.as_deref());
             if result.entries.is_empty() {
                 let word = self.word.as_deref().unwrap_or_default();
                 let message = match &result.did_you_mean {
                     Some(near) => format!("unknown catalog word `{word}`; did you mean `{near}`?"),
-                    None => format!("unknown catalog word `{word}`"),
+                    None => format!("unknown catalog word `{word}`; run `rule catalog` to list the words"),
                 };
-                return Err(gate(message, &result));
+                return Err(CliError::Usage(message));
             }
             let rows = result
                 .entries
@@ -545,6 +546,7 @@ macro_rules! rule_verbs {
         }
 
         // frob:ticket 01M973MDAPVMZ6FEV1J4TP77KS
+        // frob:ticket 01M97F905GVZE5BBHXYAC3ESBJ
         fn run(&self, ctx: &Context) -> Outcome<$crate::gob_plan::why::Why> {
             let (file, line) = $crate::gob_plan::verbs::new::parse_location(&self.location)
                 .map_err(|e| CliError::Usage(e.to_string()))?;
@@ -578,8 +580,8 @@ macro_rules! rule_verbs {
                 )
             };
             Err(CliError::Usage(format!(
-                "no rule `{}` in any .grl file under the workspace root{skipped}",
-                self.id
+                "no rule `{}` in any .grl file under the workspace root{skipped}; `rule why` traces GRL rules, so a built-in rule written in Rust (such as PLAN003) or an embedded pack rule has nothing to trace: `explain {}` prints its page",
+                self.id, self.id
             )))
         }
     }

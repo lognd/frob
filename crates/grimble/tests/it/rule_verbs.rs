@@ -94,8 +94,43 @@ fn rule_catalog_json_returns_the_entry_or_a_did_you_mean() {
     assert_eq!(code, 0, "{env} {err}");
     assert_eq!(env["data"]["entries"][0]["word"], "test");
     let (code, env, _) = grimble(dir.path(), &["rule", "catalog", "tset", "--json"]);
-    assert_eq!(code, 1);
-    assert_eq!(env["data"]["did_you_mean"], "test");
+    assert_eq!(code, 2);
+    assert_eq!(env["ok"], false);
+    let message = env["error"]["message"].as_str().unwrap_or_default();
+    assert!(message.contains("did you mean `test`"), "{env}");
+}
+
+// frob:ticket 01M97F90YH211STP5Z6X0N1WMW
+// frob:tests crates/gob-product/src/rule_cmd.rs::rule_verbs
+#[test]
+fn an_unknown_catalog_word_is_a_usage_error_that_says_so() {
+    let dir = tempfile::tempdir().unwrap();
+    let (code, env, _) = grimble(dir.path(), &["rule", "catalog", "fs", "--json"]);
+    assert_eq!(code, 2, "{env}");
+    assert_eq!(env["ok"], false, "{env}");
+    let message = env["error"]["message"].as_str().unwrap_or_default();
+    assert!(message.contains("unknown catalog word `fs`"), "{env}");
+}
+
+// frob:ticket 01M97F905GVZE5BBHXYAC3ESBJ
+// frob:tests crates/gob-product/src/rule_cmd.rs::rule_verbs
+#[test]
+fn rule_why_on_a_built_in_rule_says_it_traces_grl_rules_only() {
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        dir.path(),
+        "src.rs",
+        "fn a() {}
+",
+    );
+    let (code, env, _) = grimble(
+        dir.path(),
+        &["rule", "why", "PLAN003", "src.rs:1", "--json"],
+    );
+    assert_eq!(code, 2, "{env}");
+    let message = env["error"]["message"].as_str().unwrap_or_default();
+    assert!(message.contains("traces GRL rules"), "{env}");
+    assert!(message.contains("explain PLAN003"), "{env}");
 }
 
 // frob:tests crates/gob-product/src/rule_cmd.rs::rule_verbs
