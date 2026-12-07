@@ -1,0 +1,1 @@
+A reserved authority word (`accept`, `may`, `provides`, `forbid`, `ceiling`) used as a name in the middle of a line is now reported as MDL000 naming the word and the fix (`r#accept`), not only as a generic "an authority clause starts its own line".

@@ -264,6 +264,7 @@ impl Lexer<'_> {
         }
     }
 
+    // frob:ticket 01M97F8ZSMR9HB2CQFPZF1JF2P
     /// MDL000 when an authority keyword (`may`, `provides`, `forbid`, `ceiling`, `accept`) is not
     /// the first token on its line, so one line is one authority clause and a grant cannot hide
     /// behind another statement.
@@ -276,17 +277,19 @@ impl Lexer<'_> {
                 let gap = self.src.get(prev_end..t.span.start).unwrap_or("");
                 let line_start = first || gap.contains('\n');
                 if AUTHORITY_WORDS.contains(&w.as_str()) && !line_start {
-                    found.push(t.span);
+                    found.push((t.span, w.clone()));
                 }
             }
             first = false;
             prev_end = t.span.end;
         }
-        for span in found {
+        for (span, word) in found {
             self.out.diags.push(Diagnostic::new(
                 "MDL000",
                 span,
-                "an authority clause starts its own line; one `may`, `provides`, `forbid`, `ceiling` or `accept` per line",
+                format!(
+                    "`{word}` is a reserved word: it starts an authority clause and so starts its own line (one `may`, `provides`, `forbid`, `ceiling` or `accept` per line); to use it as a name here write `r#{word}`"
+                ),
             ));
         }
     }
@@ -697,6 +700,18 @@ mod tests {
         assert_eq!(l.comments[2].kind, CommentKind::Doc);
         assert_eq!(l.comments[2].doc_text(), "d");
         assert!(l.diags.is_empty());
+    }
+
+    // frob:ticket 01M97F8ZSMR9HB2CQFPZF1JF2P
+    // frob:tests crates/grimble-model/src/lex.rs::Lexer.one_authority_per_line
+    #[test]
+    fn a_reserved_authority_word_used_as_a_name_is_named_with_its_fix() {
+        let l = lex("step dev.does : { ok, accept };
+");
+        assert_eq!(l.diags.len(), 1, "{:?}", l.diags);
+        let m = &l.diags[0].message;
+        assert!(m.contains("`accept` is a reserved word"), "{m}");
+        assert!(m.contains("r#accept"), "{m}");
     }
 
     // frob:tests crates/grimble-model/src/lex.rs::lex
