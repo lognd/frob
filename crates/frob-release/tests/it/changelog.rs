@@ -209,7 +209,7 @@ fn a_crlf_checkout_of_the_changelog_still_verifies() {
     let p = d.path().join("CHANGELOG.md");
     let lf = fs::read_to_string(&p).unwrap();
     fs::write(&p, lf.replace('\n', "\r\n")).unwrap();
-    run(d.path(), &opts(Mode::Check), &resolver).unwrap();
+    assert!(run(d.path(), &opts(Mode::Check), &resolver).is_ok());
 }
 
 #[test]
