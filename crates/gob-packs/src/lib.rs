@@ -37,6 +37,7 @@ pub mod loader;
 pub mod lock;
 mod manifest;
 mod names;
+pub mod page;
 mod plan_cache;
 pub mod replaces;
 #[path = "std/mod.rs"]

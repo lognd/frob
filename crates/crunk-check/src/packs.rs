@@ -202,24 +202,7 @@ pub fn rule_ids() -> Vec<&'static str> {
 /// The slug and the `explain` text of pack rule `id` (upper-case), read from its GRL source.
 // frob:ticket 01M963JYKB76RNZQQGJC8B7T1C
 pub fn rule_page(id: &str) -> Option<(String, String)> {
-    let (_, text) = RULES.iter().find(|(file, _)| {
-        file.rsplit('/').next().and_then(|n| n.strip_suffix(".grl")) == Some(id)
-    })?;
-    let head = text.lines().next()?;
-    let slug = head.split('"').nth(1)?.to_owned();
-    let body = text.split("explain \"\"\"").nth(1)?;
-    let body = body.split("\"\"\"").next()?;
-    let page = body
-        .lines()
-        .map(str::trim)
-        .collect::<Vec<_>>()
-        .join(
-            "
-",
-        )
-        .trim()
-        .to_owned();
-    Some((slug, page))
+    gob_packs::page::rule_page(&RULES, id)
 }
 
 /// The pack's `crunk rule catalog` rows (empty when the switch is off), one per rule.

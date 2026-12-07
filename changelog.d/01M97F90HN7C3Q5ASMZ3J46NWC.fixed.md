@@ -1,0 +1,1 @@
+`grimble explain SEC101` (and every other grimble-websec and grimble-sysdesign pack rule) now prints the rule's page, read from its embedded GRL `explain` block; the pack rules had no generated page, so explain refused them as unknown.

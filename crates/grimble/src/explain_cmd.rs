@@ -208,8 +208,28 @@ impl Command for Explain {
             };
             return Ok(gob_cli::Payload::new(data).with_rendered(rows));
         }
-        gob_cli::explain(ctx, PAGES, &self.rule)
+        match gob_cli::explain(ctx, PAGES, &self.rule) {
+            Err(e) => match pack_page(&self.rule) {
+                Some((id, page)) => {
+                    let rows = vec![page.trim_end_matches('\n').to_owned()];
+                    Ok(gob_cli::Payload::new(ExplainData { id, page }).with_rendered(rows))
+                }
+                None => Err(e),
+            },
+            ok => ok,
+        }
     }
+}
+
+// frob:ticket 01M97F90HN7C3Q5ASMZ3J46NWC
+/// The page of a pack rule (grimble-websec, grimble-sysdesign): its `explain` text, read from the
+/// embedded GRL source under a heading of the id and slug. A pack rule has no generated page.
+fn pack_page(rule: &str) -> Option<(String, String)> {
+    let id = rule.trim().to_ascii_uppercase();
+    let (slug, text) = gob_packs::page::rule_page(&grimble_check::websec_pack::RULES, &id)
+        .or_else(|| gob_packs::page::rule_page(&gob_packs::sysdesign::RULES, &id))?;
+    let page = format!("# {id}: {slug}\n\n{text}\n");
+    Some((id, page))
 }
 
 #[cfg(test)]
@@ -240,6 +260,22 @@ mod tests {
             assert_eq!(exit, 0, "{id}: {out}{err}");
             assert!(out.contains("## Remedy"), "{id}: {out}");
         }
+    }
+
+    // frob:tests crates/grimble/src/explain_cmd.rs::pack_page
+    #[test]
+    fn explain_prints_the_page_of_a_pack_rule_and_still_refuses_an_unknown_id() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let cli = crate::cli();
+        for id in ["SEC101", "sec101", "STORE101"] {
+            let (exit, out, err) =
+                gob_cli::run_for_test(&cli, &["explain", id, "--text"], dir.path());
+            assert_eq!(exit, 0, "{id}: {out}{err}");
+            assert!(out.contains("## Remedy"), "{id}: {out}");
+        }
+        let (exit, _, _) =
+            gob_cli::run_for_test(&cli, &["explain", "NOPE999", "--text"], dir.path());
+        assert_eq!(exit, 2);
     }
 
     // frob:tests crates/grimble/src/explain_cmd.rs::PAGES
