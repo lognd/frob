@@ -189,6 +189,8 @@ impl Parser<'_> {
                     tracing::debug!(key = %k.text, "goal dimension attr");
                     key = Some(k);
                 })
+            } else if self.misplaced_evidence() {
+                Ok(())
             } else if self.at_one_of() {
                 self.one_of().map(|g| groups.push(g))
             } else {
@@ -221,6 +223,30 @@ impl Parser<'_> {
         })
     }
 
+    // frob:ticket 01M97F8YKWXXJG09PB9BZSPNXT
+    /// True, after reporting it, when the cursor is on a `verified_by` written directly in a goal
+    /// or `one_of` body: evidence belongs to a goal leaf, so it goes inside the variant. The clause
+    /// is skipped to its `;`, so one misplaced clause is one finding.
+    fn misplaced_evidence(&mut self) -> bool {
+        let next = &self.peek_n(1).tok;
+        let clause = self.at_kw("verified_by")
+            && (matches!(next, Tok::Str(_)) || matches!(next, Tok::Ident(w) if w == "manual"));
+        if !clause {
+            return false;
+        }
+        let kw = self.bump();
+        self.diags.push(Diagnostic::new(
+            "MDL000",
+            kw.span,
+            "`verified_by` does not go directly in a goal body; evidence belongs to a goal leaf, so write it inside the variant: `NAME { verified_by \"path::test\"; }` (grmb-spec 11.4)",
+        ));
+        while !self.at_p(Punct::Semi) && !self.at_p(Punct::RBrace) && !self.at_eof() {
+            self.bump();
+        }
+        self.eat_p(Punct::Semi);
+        true
+    }
+
     /// True on `attr dimension` (the spec spelling of a goal block's dimension key).
     fn at_dimension_attr(&self) -> bool {
         self.at_kw("attr") && matches!(&self.peek_n(1).tok, Tok::Ident(w) if w == "dimension")
@@ -251,6 +277,9 @@ impl Parser<'_> {
         let mut variants = Vec::new();
         while !self.at_p(Punct::RBrace) && !self.at_eof() {
             let pos = self.pos;
+            if self.misplaced_evidence() {
+                continue;
+            }
             match self.variant() {
                 Ok(v) => variants.push(v),
                 Err(e) => {

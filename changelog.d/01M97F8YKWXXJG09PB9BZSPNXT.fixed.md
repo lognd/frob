@@ -1,0 +1,1 @@
+A `verified_by` written directly in a `goal` or `one_of` body is now one MDL000 that says evidence belongs inside the goal variant (`check { verified_by "..."; }`), instead of "unexpected a string, expected `{`"; grmb-planning-grammar.md 11.9 and the use-case modeling page say so too.

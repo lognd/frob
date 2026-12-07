@@ -45,7 +45,7 @@ scenario decline_a_proposal realizes coordinator.triage_proposal.decline {
 A scoped `grimble check` of this model showed that the planning rules are all errors (the Advisory severity is retired, grmb-rules.md 16.2), so a model is complete only when it carries:
 
 - an ambient policy per system, with fault-injection evidence (AMB001, AMB008): `system frob_product { ambient terminate { verified_by "..."; } }`. A bare `system NAME;` marker puts a file in the system; the braced block beside it holds the policy.
-- evidence on every goal leaf (PLAN005): `online { verified_by "..."; }`. The evidence on a scenario does not count for the goal.
+- evidence on every goal leaf (PLAN005): `online { verified_by "..."; }`. The evidence on a scenario does not count for the goal, and a `verified_by` written directly in the `goal PATH { }` body (outside a variant) is MDL000: put it inside the variant.
 - an `impl` for every step a scenario uses (PLAN003), with a realization (PLAN004) of the kind its owner needs (PLAN007: `cli` for a human, `handler` for a `system` or `external` step) and its own `verified_by` (PLAN005).
 - an effect on every non-ok arm that ends `end ok` (PLAN012), and no step that no scenario reaches (PLAN014).
 - no reserved word as a name (`accept` is one, MDL000): the triage variant is `approve`.

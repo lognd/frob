@@ -350,7 +350,10 @@ vocabulary.
   waypoints. Not accepted on actors and steps (MDL000): a step is
   verified through the impls and scenarios that use it. On a system it is
   ignored with MDL012 (a bridged spelling, 11.1): a system has no status
-  (12.8).
+  (12.8). A goal block holds variants, not clauses: evidence for a leaf goal
+  is written inside its variant (`check { verified_by "..."; }`); a bare
+  `verified_by` directly in a `goal PATH { }` or `one_of { }` body is MDL000
+  naming this rule (11.4).
 
 ### 11.10 UML and Gherkin mapping
 
