@@ -4,7 +4,8 @@ title = "grimble-bind term_cache::warm_build_reads_terms_from_cache_without_pars
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-07T13:50:15Z"
-updated = "2026-12-07T13:50:15Z"
+updated = "2026-12-07T13:50:17Z"
 +++
