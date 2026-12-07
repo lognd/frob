@@ -1,0 +1,1 @@
+TICK007 now reports one Unresolved finding for all replayed reindex commits whose Frob-Reindex trailer names another frob version, instead of one per commit (a ledger last reindexed by the previous release showed twenty).

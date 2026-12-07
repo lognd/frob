@@ -1,5 +1,6 @@
 //! `TICK007`: replay each recent reindex commit in memory and compare trees.
 // frob:ticket 01M3ZX86R5V67MT726K3X7KVWM
+// frob:ticket 01M9967RJHW373GM9RYZ6BZCKD
 
 use gob_git::CommitInfo;
 use gob_rules::{Finding, Severity, UnresolvedReason};
@@ -30,6 +31,30 @@ pub fn reindex_trailer(message: &str) -> Option<&str> {
         .rev()
         .find_map(|l| l.strip_prefix("Frob-Reindex:"))
         .map(str::trim)
+}
+
+/// One Unresolved finding for every replayed reindex commit whose trailer names another frob version.
+///
+/// Such a commit cannot be replayed (the older generators are not this binary), so there is one
+/// finding for all of them, not one per commit; `None` when every trailer names the running version.
+// frob:ticket 01M9967RJHW373GM9RYZ6BZCKD
+fn foreign_version_finding(foreign: &[(String, &str)]) -> Option<Finding> {
+    let (newest, version) = foreign.first()?;
+    let running = env!("CARGO_PKG_VERSION");
+    let msg = format!(
+        "{} reindex commit(s) name a frob version other than the running {running} (newest {newest}: {version}); the replay was not run",
+        foreign.len()
+    );
+    Some(
+        Finding::new(
+            id_of(&Tick007),
+            Severity::Unresolved,
+            None,
+            msg,
+            "reindex commits",
+        )
+        .with_reason(UnresolvedReason::Opaque("generator-version".to_owned())),
+    )
 }
 
 impl Ledger {
@@ -64,6 +89,7 @@ impl Ledger {
             .first_parent_commits(&tip.to_string(), SCAN_LIMIT)?;
         let mut out = Vec::new();
         let mut replayed = 0;
+        let mut foreign = Vec::new();
         for c in &commits {
             let Some(version) = reindex_trailer(&c.message) else {
                 continue;
@@ -72,27 +98,23 @@ impl Ledger {
                 break;
             }
             replayed += 1;
-            out.extend(self.replay_one(c, version)?);
+            if version == env!("CARGO_PKG_VERSION") {
+                out.extend(self.replay_one(c)?);
+            } else {
+                foreign.push((c.id.to_hex_with_len(12).to_string(), version));
+            }
         }
+        out.extend(foreign_version_finding(&foreign));
         tracing::info!(replayed, findings = out.len(), "reindex replay finished");
         Ok(out)
     }
 
-    fn replay_one(&self, c: &CommitInfo, version: &str) -> Result<Option<Finding>> {
+    fn replay_one(&self, c: &CommitInfo) -> Result<Option<Finding>> {
         let short = c.id.to_hex_with_len(12);
         let at = format!("reindex commit {short}");
         let Some(parent) = c.parents.first() else {
             return Ok(None);
         };
-        if version != env!("CARGO_PKG_VERSION") {
-            let msg = format!(
-                "{at}: its trailer names frob {version}, which is not the running {}; the replay was not run",
-                env!("CARGO_PKG_VERSION")
-            );
-            let f = Finding::new(id_of(&Tick007), Severity::Unresolved, None, msg, &at)
-                .with_reason(UnresolvedReason::Opaque("generator-version".to_owned()));
-            return Ok(Some(f));
-        }
         let before = self.tree_at(parent)?;
         let opts = ReindexOptions {
             version: env!("CARGO_PKG_VERSION"),

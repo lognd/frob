@@ -135,6 +135,26 @@ fn a_reindex_trailer_naming_an_unavailable_version_is_unresolved_generator_versi
 }
 
 #[test]
+// frob:ticket 01M9967RJHW373GM9RYZ6BZCKD
+// frob:tests crates/frob-ledger/src/replay.rs::foreign_version_finding
+fn stale_version_reindex_commits_collapse_into_one_unresolved_finding() {
+    let dir = fixture();
+    let p = dir.path();
+    hand_edited_commit(p, "Frob-Reindex: 0.0.1");
+    hand_edited_commit(p, "Frob-Reindex: 0.0.2");
+    let found = tick007(p);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0]["severity"], "unresolved");
+    assert!(
+        found[0]["message"]
+            .as_str()
+            .unwrap_or_default()
+            .starts_with("2 reindex commit(s)"),
+        "{found:?}"
+    );
+}
+
+#[test]
 fn a_genuine_reindex_commit_replays_clean() {
     let dir = fixture();
     let p = dir.path();
