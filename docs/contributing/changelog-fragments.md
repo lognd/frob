@@ -73,3 +73,5 @@ The lead notice comes first, above the product headings. The rest is grouped by 
 by ULID. The closing marker is a BLAKE3 hash of the section; `--check` fails
 with `E-CHANGELOG-EDITED` when a section no longer matches it, so a hand edit of
 an older section is caught without consulting git history.
+
+Why this exists: see the changelog fragments card in [why/frob.md](../why/frob.md#releases).

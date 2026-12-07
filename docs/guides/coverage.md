@@ -95,3 +95,5 @@ Python, JavaScript and C# tests, feeds each real provider reader a seeded raw
 report, merges them, and runs the real `frob check` to assert that COV004
 reports every language against its own threshold. The coverage tools
 themselves are not run, so the test needs none of them installed.
+
+Why this exists: see the evidence card in [why/frob.md](../why/frob.md#evidence-and-tests).

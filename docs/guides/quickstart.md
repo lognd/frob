@@ -303,3 +303,5 @@ mod mul_tests {
 - [../glossary.md](../glossary.md): ack, cycle, obligation, ticket lease and the short definitions.
 - [less-common-verbs.md](less-common-verbs.md): baseline, train, claim, mirror, rule new and the rest.
 - [upgrade-from-v1.md](../migration/upgrade-from-v1.md): command map from v1 and ticket import.
+
+Why this exists: [why/frob.md](../why/frob.md) has a card for each verb family above, with a real incident or repository commit behind it.

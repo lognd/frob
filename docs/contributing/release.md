@@ -422,3 +422,5 @@ environment `pypi` or `crates-io`. A mismatch in any field is rejected.
   workflow jobs rely on the skip logic in `cargo dev publish` and the
   `skip-existing` setting, which are tested with fakes, not against the real
   registries.
+
+Why this exists: see the release card in [why/frob.md](../why/frob.md#releases).

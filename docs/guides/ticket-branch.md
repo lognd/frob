@@ -190,3 +190,5 @@ harmless. Every ledger reader goes through the ledger API (branch or dir), and
 ## Background check after each commit
 
 `frob work` installs a `post-commit` hook in the repository's shared hooks directory. After a commit on a `ticket/<handle>` branch of a linked worktree it starts `frob check --ticket ~<handle>` detached, so the memoised tool-stage results (`<git common dir>/frob/check-results`) are warm when you run `check` or `land`. The background run is marked speculative (`FROB_SPECULATIVE_CHECK=1`): an explicit `frob check` started while it is still running waits for it to finish (up to 15 minutes) instead of failing with `E-CHECK-CONCURRENT`, and a speculative run never waits for anyone. The hook ignores the main checkout and other branches, set `FROB_NO_SPECULATIVE_CHECK=1` to disable it, and an existing hook that frob did not write is left untouched.
+
+Why this exists: see the ledger card in [why/frob.md](../why/frob.md#the-ticket-ledger).

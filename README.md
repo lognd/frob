@@ -33,6 +33,8 @@ old Python package from that repository; the Rust crunk replaces it there from 0
 Self-hosting: this repository's tickets and gates are run by frob v2 built
 from this tree (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
+Why each part exists, with real incidents and commits: [docs/why/](docs/why/README.md).
+
 ## What frob gives you
 
 - **A ticket ledger in git.** Tickets are append-only event files. Fresh

@@ -176,3 +176,5 @@ nothing in a pipeline.
 ```cron
 */10 * * * * cd /path/to/repo && frob refresh --quiet
 ```
+
+Why this exists: see the agents card in [why/frob.md](../why/frob.md#health-and-agents).

@@ -57,3 +57,5 @@ These are planned, not built, and the CLI answers them with a usage error: `frob
 `release status`), `frob mirror status|init`, `frob hook` (use `frob agent hook`), and the grimble
 `packs`, `pack build`, `explore` and `select` verbs. `frob serve` and `grimble serve` speak MCP over
 stdio only.
+
+Why this exists: see the baseline card in [why/frob.md](../why/frob.md#evidence-and-tests) and the other cards in [why/](../why/README.md).

@@ -1,0 +1,1 @@
+docs: docs/why/ has collapsible "why this exists" cards for frob (real incidents and repository commits behind each verb family) and an index for the grimble and crunk pages, linked from the README and the guides.

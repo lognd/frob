@@ -154,6 +154,13 @@ Each hand-written document starts with a header block (Status, Owner, Decisions)
 | [reference/rules/](reference/rules/) | One page per entry (382 pages) | generated | - |
 | [reference/tool-stages.md](reference/tool-stages.md) | Tool stages (`[[check.tool]]`) | current | frob |
 
+## why
+
+| Document | Title | Status | Owner |
+|---|---|---|---|
+| [why/README.md](why/README.md) | Why it exists: cards for frob, grimble and crunk | current | frob |
+| [why/frob.md](why/frob.md) | Why frob: what each part catches | current | frob |
+
 ## Supporting files
 
 - [assets/](assets/): 1 files that are not documents.
