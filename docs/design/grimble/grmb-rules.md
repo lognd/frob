@@ -89,9 +89,9 @@ implementation ticket (G08); the aliases above are the slug aliases.
 ### 16.2 PLAN: obligations, coverage and waypoints (grimble-bind)
 
 Family `PLAN`, ids PLAN001-PLAN099, owner grimble, crate grimble-bind
-(status needs B). Registered in shared/rules.md 3 by P2. New PLAN rules ship
-Advisory first and graduate by ratchet (C35); the Severity column is the
-graduated target.
+(status needs B). Registered in shared/rules.md 3 by P2. The Severity column is the original design target (new PLAN rules were
+to ship Advisory and graduate by ratchet, C35). Advisory is retired
+(shared/rules.md 6.1.1): see the implementation status below for what is reported.
 
 | Id | Alias | Severity | Condition | Obligation kind |
 |---|---|---|---|---|
@@ -148,10 +148,11 @@ the planning ones were renumbered (D165), and ERR001 and ERR006 of the old
 range were never defined. One finding per root cause, keyed on (step,
 waypoint) for PLAN030-PLAN034 (C11).
 
-Advisory obligations are the design backlog: they are expected while
-designing, so they never fail the default gate; a profile (shared/rules.md 7)
-may raise them (a release profile raising PLAN001 and PLAN003 to Error is
-the "design complete" gate).
+An obligation is the design backlog, but it is not exempt from the gate: every
+implemented PLAN rule reports Error (PLAN003, PLAN005 and PLAN012 included,
+`severity = Error` in their rule files), so an incomplete design fails the default
+check. A project that wants the backlog tolerated turns the rule off or lowers it
+with `[rules.<id>]` (shared/rules.md 7); there is no severity that reports without failing.
 
 ### 16.3 SYS015 and SYS016 (grimble-bind, extend binding.md 6)
 
