@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble: explain has no page for pack rules (SEC101 and the other grimble-websec and sysdesign rules)"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-07T05:22:56Z"
+actor = "lognd"
+rev = 1
