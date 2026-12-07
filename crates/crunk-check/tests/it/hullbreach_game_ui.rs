@@ -25,7 +25,7 @@ fn config() -> String {
 
 // frob:tests crates/crunk-check/src/lib.rs::run
 // frob:tests crates/crunk-check/src/ugui.rs::Gx014
-// frob:tests crates/crunk-check/src/gx_pack.rs::Gx015
+// frob:tests crates/crunk-check/src/gx_pack.rs::group
 #[test]
 fn hullbreach_game_ui_reports_uss_token_ugui_literal_and_gx_findings() {
     let dir = tempfile::tempdir().expect("tempdir");

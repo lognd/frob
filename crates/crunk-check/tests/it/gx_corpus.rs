@@ -15,31 +15,12 @@ const CONFIG: &str = "crunk.toml";
 fn runner(case: &gob_mdtest::Case) -> Vec<gob_rules::Finding> {
     // frob:tests crates/crunk-check/src/ugui.rs::Gx014
     // frob:tests crates/crunk-check/src/ugui.rs::UguiLiteralCheck
-    // frob:tests crates/crunk-check/src/gx_pack.rs::Gx015
-    // frob:tests crates/crunk-check/src/gx_pack.rs::Gx016
-    // frob:tests crates/crunk-check/src/gx_pack.rs::Gx017
-    // frob:tests crates/crunk-check/src/gx_pack.rs::Gx018
-    // frob:tests crates/crunk-check/src/gx_pack.rs::Gx019
-    // frob:tests crates/crunk-check/src/gx_pack.rs::Gx020
-    // frob:tests crates/crunk-check/src/gx_pack.rs::Gx021
     // frob:tests crates/crunk-check/src/gx_pack.rs::group
     // frob:tests crates/crunk-check/src/gx_pack.rs::decide
     // frob:ticket 01M4CXSFVWX6H3PNV29ZTQ7YT9
-    // frob:tests crates/crunk-check/src/design_cycle.rs::Ux001
-    // frob:tests crates/crunk-check/src/design_cycle.rs::Ux002
-    // frob:tests crates/crunk-check/src/design_cycle.rs::Ux003
-    // frob:tests crates/crunk-check/src/design_cycle.rs::Ux004
-    // frob:tests crates/crunk-check/src/design_cycle.rs::Ux005
-    // frob:tests crates/crunk-check/src/design_cycle.rs::Ux006
-    // frob:tests crates/crunk-check/src/design_cycle.rs::Ux007
     // frob:tests crates/crunk-check/src/design_cycle.rs::group
     // frob:tests crates/crunk-check/src/design_cycle.rs::fingerprint
     // frob:ticket 01M912BCVEZBNHAVBT4J83C68P
-    // frob:tests crates/crunk-check/src/research_pack.rs::Ux008
-    // frob:tests crates/crunk-check/src/research_pack.rs::Ux009
-    // frob:tests crates/crunk-check/src/research_pack.rs::Ux010
-    // frob:tests crates/crunk-check/src/research_pack.rs::Ux011
-    // frob:tests crates/crunk-check/src/research_pack.rs::Ux012
     // frob:tests crates/crunk-check/src/research_pack.rs::group
     // frob:tests crates/crunk-check/src/research_pack.rs::fingerprint
     // frob:tests crates/crunk-check/src/route_a11y.rs::A11y104

@@ -65,22 +65,21 @@ fn dated_rules(dir: &Path, at: i64) -> Vec<String> {
         .collect()
 }
 
-// frob:tests crates/crunk-check/src/research_pack.rs::Ux009
-// frob:tests crates/crunk-check/src/research_pack.rs::Ux012
+// frob:tests crates/crunk-check/src/research_pack.rs::group
 #[test]
 fn a_young_note_and_experiment_are_clean() {
     let dir = project();
     assert!(dated_rules(dir.path(), JUNE_2026).is_empty());
 }
 
-// frob:tests crates/crunk-check/src/research_pack.rs::Ux012
+// frob:tests crates/crunk-check/src/research_pack.rs::group
 #[test]
 fn an_experiment_past_its_age_fires_when_the_clock_moves_on() {
     let dir = project();
     assert_eq!(dated_rules(dir.path(), JULY_2026), ["UX012"]);
 }
 
-// frob:tests crates/crunk-check/src/research_pack.rs::Ux009
+// frob:tests crates/crunk-check/src/research_pack.rs::group
 #[test]
 fn a_note_past_the_window_fires_when_the_clock_moves_on() {
     let dir = project();
