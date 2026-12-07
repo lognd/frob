@@ -201,6 +201,18 @@ fn check_detects_a_hand_edit_of_an_older_section() {
 }
 
 #[test]
+fn a_crlf_checkout_of_the_changelog_still_verifies() {
+    // frob:ticket 01M9735DC4MZ8PAFHY2F4MEHKE
+    // frob:tests crates/frob-release/src/changelog.rs::digest
+    let d = repo();
+    run(d.path(), &opts(Mode::Write), &resolver).unwrap();
+    let p = d.path().join("CHANGELOG.md");
+    let lf = fs::read_to_string(&p).unwrap();
+    fs::write(&p, lf.replace('\n', "\r\n")).unwrap();
+    run(d.path(), &opts(Mode::Check), &resolver).unwrap();
+}
+
+#[test]
 fn existing_version_is_refused() {
     // frob:tests crates/frob-release/src/error.rs::ReleaseError
     let d = repo();
@@ -246,6 +258,22 @@ fn bad_version_and_non_ascii_are_refused() {
         .unwrap_err()
         .to_string();
     assert!(err.contains("non-ASCII"), "{err}");
+}
+
+#[test]
+fn a_fragment_with_conflict_markers_is_refused() {
+    // frob:ticket 01M9735H9DPGBMP6PNA50GNXD7
+    // frob:tests crates/frob-release/src/fragment.rs::has_conflict_markers
+    let d = repo();
+    frag(
+        d.path(),
+        &format!("{A}.added.md"),
+        "<<<<<<< HEAD\nAlice sentence.\n=======\nBob sentence.\n>>>>>>> abc123\n",
+    );
+    let err = run(d.path(), &opts(Mode::Check), &resolver)
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("merge-conflict markers"), "{err}");
 }
 
 #[test]

@@ -184,10 +184,11 @@ pub fn render_section(
     out
 }
 
+// frob:ticket 01M9735DC4MZ8PAFHY2F4MEHKE
+/// The section hash: over the body with CRLF folded to LF, so a CRLF checkout (`core.autocrlf`) hashes like the LF file frob wrote.
 fn digest(body: &str) -> String {
-    blake3::hash(body.trim_end().as_bytes())
-        .to_hex()
-        .to_string()
+    let lf = body.replace("\r\n", "\n");
+    blake3::hash(lf.trim_end().as_bytes()).to_hex().to_string()
 }
 
 /// Split CHANGELOG.md into its header and its `## ` sections (each with its trailing newline).

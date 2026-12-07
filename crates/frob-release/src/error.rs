@@ -87,6 +87,14 @@ pub enum FragmentError {
         /// File name inside changelog.d.
         file: String,
     },
+    /// The file still holds git merge-conflict markers.
+    #[error(
+        "changelog.d/{file}: unresolved merge-conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`); keep one sentence, delete the marker lines, and `git add` the file"
+    )]
+    ConflictMarkers {
+        /// File name inside changelog.d.
+        file: String,
+    },
     /// The file could not be read.
     #[error("changelog.d/{file}: cannot read ({reason})")]
     Unreadable {
@@ -110,6 +118,7 @@ impl FragmentError {
             | Self::Empty { file }
             | Self::NonAscii { file, .. }
             | Self::Markup { file }
+            | Self::ConflictMarkers { file }
             | Self::Unreadable { file, .. } => file,
         }
     }

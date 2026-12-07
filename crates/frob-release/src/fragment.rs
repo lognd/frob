@@ -137,6 +137,16 @@ pub fn parse_name(file: &str) -> Result<(String, Kind), FragmentError> {
     Ok((ulid, kind))
 }
 
+// frob:ticket 01M9735H9DPGBMP6PNA50GNXD7
+/// True when a line is a git conflict marker: seven `<`, `=` or `>` at the start of the line.
+fn has_conflict_markers(body: &str) -> bool {
+    body.lines().any(|l| {
+        ["<<<<<<<", "=======", ">>>>>>>"]
+            .iter()
+            .any(|m| l.starts_with(m))
+    })
+}
+
 /// Validate one fragment's name and body.
 pub(crate) fn parse_one(
     file: &str,
@@ -154,6 +164,11 @@ pub(crate) fn parse_one(
         return Err(FragmentError::NonAscii {
             file: file.to_owned(),
             at,
+        });
+    }
+    if has_conflict_markers(body) {
+        return Err(FragmentError::ConflictMarkers {
+            file: file.to_owned(),
         });
     }
     let (product, text) = split_product(file, body)?;
