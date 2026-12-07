@@ -4,7 +4,8 @@ title = "gob-trust effects glob is exponential on pack-supplied patterns"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-07T07:20:23Z"
-updated = "2026-12-07T07:20:23Z"
+updated = "2026-12-07T07:20:27Z"
 +++
