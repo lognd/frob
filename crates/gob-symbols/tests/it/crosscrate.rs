@@ -409,3 +409,32 @@ fn a_path_call_rooted_at_a_reexported_clap_never_reaches_a_repository_command() 
     let calls = calls_of(&g, "crates/b/src/lib.rs::go");
     assert!(calls.is_empty(), "{calls:?}");
 }
+
+// frob:ticket 01M98SHVPETED4SR706X9SGBAV
+// frob:tests crates/gob-symbols/src/graph.rs::SymbolGraph.is_alias
+#[test]
+fn an_unrelated_crates_alias_of_the_same_name_does_not_hide_an_imported_type() {
+    let dir = tmp();
+    let a = "pub struct Runner;\nimpl Runner {\n    pub fn new() -> Runner { Runner }\n    pub fn run(&self) {}\n}\npub struct Other;\nimpl Other {\n    pub fn run(&self) {}\n}\n";
+    let b = "use a_lib::Runner;\npub fn f() {\n    let r = Runner::new();\n    r.run();\n}\n";
+    let c = "pub type Runner = u8;\n";
+    let g = graph_in(
+        dir.path(),
+        &[
+            ROOT,
+            A_TOML,
+            B_TOML,
+            C_TOML,
+            ("crates/a/src/lib.rs", a),
+            ("crates/b/src/lib.rs", b),
+            ("crates/c/src/lib.rs", c),
+        ],
+    );
+    let runs: Vec<_> = calls_of(&g, "::f")
+        .into_iter()
+        .filter(|(t, _)| t.ends_with("run"))
+        .collect();
+    assert_eq!(runs.len(), 1, "{runs:?}");
+    assert!(runs[0].0.contains("Runner"), "{runs:?}");
+    assert_eq!(runs[0].1, Status::Must, "{runs:?}");
+}

@@ -492,28 +492,47 @@ impl Index {
             .is_some_and(|u| std(u.target.split("::").next().unwrap_or("")))
     }
 
+    // frob:ticket 01M98SHVPETED4SR706X9SGBAV
     /// True when the type name `written` in `file` may be a type alias.
     ///
-    /// An alias declared in the file's own crate counts; one declared elsewhere only when the file
-    /// imports the name (or has a glob import that could bring it in).
+    /// An alias declared in the file's own crate counts. One declared elsewhere counts only when
+    /// the file names it: an explicit `use` of a repository crate's path counts when that crate
+    /// declares the alias (a path into an outside crate never does); a glob import counts when a
+    /// crate the file can link declares it. A same-named alias in an unrelated crate is nothing.
     fn is_alias(&self, file: &str, written: &str) -> bool {
         let krate = crate_and_module(file).0;
         let real = self.real_type_name(file, written);
-        let named = |n: &str| self.aliases.iter().any(|(_, a)| a == n);
         if [written, real.as_str()]
             .iter()
             .any(|n| self.aliases.contains(&(krate.clone(), (*n).to_owned())))
         {
             return true;
         }
-        let imports = self
-            .uses
+        let imported = |u: &&UseBinding| u.local == written && !u.target.ends_with("::*");
+        let all = || {
+            self.uses
+                .get(file)
+                .into_iter()
+                .chain(self.ext_uses.get(file))
+                .flatten()
+        };
+        if self
+            .ext_uses
             .get(file)
-            .into_iter()
-            .chain(self.ext_uses.get(file))
-            .flatten()
-            .any(|u| u.local == written || u.target.ends_with("::*"));
-        imports && (named(written) || named(&real))
+            .is_some_and(|us| us.iter().any(|u| imported(&u)))
+        {
+            return self
+                .explicit_extern(file, written)
+                .and_then(|(dir, within)| within.last().cloned().map(|n| (dir, n)))
+                .is_some_and(|key| self.aliases.contains(&key));
+        }
+        if !all().any(|u| imported(&u) || u.target.ends_with("::*")) {
+            return false;
+        }
+        let linked = self.linked_crates(file, &krate);
+        self.aliases
+            .iter()
+            .any(|(c, a)| (a == written || *a == real) && (linked.contains(c) || *c == krate))
     }
 
     /// Sorts every file's `use` bindings into internal, external and re-exported.

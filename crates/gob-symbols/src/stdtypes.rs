@@ -324,12 +324,21 @@ fn path_step(name: &str) -> Option<RetType> {
     })
 }
 
+// frob:ticket 01M98T3TZ7GMEJH86TMSE7BJB7
 /// The standard function or associated function `path::name` (`fs::read_to_string`, `String::from_utf8`), by its last path segment.
 pub(crate) fn assoc_fn(module: &str, name: &str) -> Option<RetType> {
     let result = |t: &str| wrap("Result", &bare(t));
     Some(match (module, name) {
         ("fs", "read_to_string") | ("env", "var") | ("String", "from_utf8") => result("String"),
         ("fs", "read") => result("Vec"),
+        (
+            "fs",
+            "write" | "create_dir" | "create_dir_all" | "remove_file" | "remove_dir"
+            | "remove_dir_all" | "rename" | "set_permissions",
+        ) => result("()"),
+        ("fs", "copy") => result("u64"),
+        ("fs", "metadata") => result("Metadata"),
+        ("Command", "new") => bare("Command"),
         ("fs", "read_dir") => result("ReadDir"),
         ("fs", "canonicalize") | ("env", "current_dir") => result("PathBuf"),
         ("env", "args") => wrap(ITER, &bare("String")),

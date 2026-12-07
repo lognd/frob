@@ -349,6 +349,30 @@ fn std_functions_and_paths_have_known_return_types() {
     assert_eq!(edges_to(&g, "s1", ".parent").len(), 1);
 }
 
+// frob:ticket 01M98T3TZ7GMEJH86TMSE7BJB7
+// frob:tests crates/gob-symbols/src/stdtypes.rs::assoc_fn
+#[test]
+fn std_fs_writers_type_their_unwrapped_results() {
+    let g = graph(
+        "use std::fs;
+         pub struct Probe; impl Probe { pub fn expect(&self, _m: &str) {} pub fn unwrap(&self) {} }
+         pub fn t1() { fs::write(\"a\", \"b\").expect(\"w\"); }
+         pub fn t2() { std::fs::create_dir_all(\"a\").unwrap(); }
+         pub fn s1() { other().expect(\"w\"); }",
+    );
+    assert!(
+        edges_to(&g, "t1", ".expect").is_empty(),
+        "{:?}",
+        edges_to(&g, "t1", ".")
+    );
+    assert!(
+        edges_to(&g, "t2", ".unwrap").is_empty(),
+        "{:?}",
+        edges_to(&g, "t2", ".")
+    );
+    assert_eq!(edges_to(&g, "s1", ".expect").len(), 1);
+}
+
 // frob:tests crates/gob-symbols/src/graph.rs::SymbolGraph.link_calls
 #[test]
 fn a_repository_type_named_like_a_standard_one_vetoes_the_std_tables() {

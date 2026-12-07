@@ -1817,6 +1817,15 @@ fn direct_uses(uses: &Uses) -> Vec<Use> {
     all
 }
 
+// frob:ticket 01M98T8ZAAZYR5GGH273JZ09X8
+/// True when `path` lies under a `tests`, `benches` or `examples` directory.
+fn is_test_source(path: &str) -> bool {
+    path.split('/')
+        .rev()
+        .skip(1)
+        .any(|d| matches!(d, "tests" | "benches" | "examples"))
+}
+
 /// The resolved call edges of the graph with a symbol callee, by calling file.
 fn call_hops(cx: &Cx<'_>) -> BTreeMap<String, Vec<CallHop>> {
     let mut by_file: BTreeMap<String, Vec<CallHop>> = BTreeMap::new();
@@ -1844,6 +1853,10 @@ fn call_hops(cx: &Cx<'_>) -> BTreeMap<String, Vec<CallHop>> {
             continue;
         };
         let path = e.from.path();
+        // A guess by name made from test code says nothing about what the shipped node calls.
+        if e.basis == gob_symbols::EdgeBasis::NameOnly && is_test_source(path) {
+            continue;
+        }
         let unit = if cx.owners.units.contains_key(&e.from.to_string()) {
             e.from.to_string()
         } else {
@@ -5165,6 +5178,17 @@ def go():
 #[cfg(test)]
 mod relevance_tests {
     use super::*;
+
+    // frob:ticket 01M98T8ZAAZYR5GGH273JZ09X8
+    // frob:tests crates/grimble-bind/src/caps.rs::is_test_source
+    /// Files under `tests`, `benches` and `examples` directories are test sources; `src` files are not.
+    #[test]
+    fn test_sources_are_told_by_their_directory() {
+        assert!(is_test_source("crates/a/tests/it/x.rs"));
+        assert!(is_test_source("crates/a/benches/b.rs"));
+        assert!(!is_test_source("crates/a/src/tests.rs"));
+        assert!(!is_test_source("crates/a/src/lib.rs"));
+    }
 
     // frob:ticket 01M681KDM0YZZ6T0TJFPCEN1A8
     // frob:tests crates/grimble-bind/src/caps.rs::file_is_relevant

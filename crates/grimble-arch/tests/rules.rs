@@ -151,6 +151,23 @@ fn dead001_counts_a_sole_function_value_as_reached() {
     assert!(found.is_empty(), "{found:?}");
 }
 
+// frob:ticket 01M98T29CWQZNV6MDHM7YTFTZP
+#[test]
+fn dead001_counts_a_call_site_with_one_candidate_as_reached() {
+    // frob:tests crates/grimble-arch/src/dead.rs::name_only_fanout
+    let dir = tempfile::tempdir().expect("tempdir");
+    write(
+        dir.path(),
+        "src/m.py",
+        "class A:\n    def _hook(self):\n        pass\n\ndef run(x):\n    x._hook()\n",
+    );
+    let found: Vec<_> = run(dir.path(), 0)
+        .into_iter()
+        .filter(|f| f.rule == "DEAD001")
+        .collect();
+    assert!(found.is_empty(), "{found:?}");
+}
+
 #[test]
 fn dead_through_may_edge_is_unresolved() {
     // frob:tests crates/grimble-arch/src/lib.rs::analyze

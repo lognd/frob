@@ -120,11 +120,12 @@ fn candidates_of<'g>(
         .collect()
 }
 
-/// Per name-only call site (caller, line, callee text), how many workspace methods it may call.
+// frob:ticket 01M98T29CWQZNV6MDHM7YTFTZP
+/// Per call site (caller, line, callee text), how many workspace methods it may call.
 fn name_only_fanout(graph: &SymbolGraph) -> BTreeMap<(String, Option<u32>, Option<String>), usize> {
     let mut fanout: BTreeMap<(String, Option<u32>, Option<String>), usize> = BTreeMap::new();
     for e in graph.edges_with_status() {
-        if e.basis == EdgeBasis::NameOnly && e.status == Status::May && e.to.is_some() {
+        if e.kind == EdgeKind::Calls && e.status == Status::May && e.to.is_some() {
             *fanout
                 .entry((e.from.to_string(), e.line, e.text.clone()))
                 .or_default() += 1;
@@ -209,9 +210,9 @@ fn reach_of<'g>(
                 let r = reach.entry(undup(&to.to_string()).to_owned()).or_default();
                 match e.status {
                     Status::Must => r.must = true,
-                    // A name-only call site with exactly one candidate can only mean that unit.
+                    // A call site with exactly one candidate, however it was found, can only mean that unit.
                     Status::May
-                        if e.basis == EdgeBasis::NameOnly
+                        if e.kind == EdgeKind::Calls
                             && fanout.get(&(e.from.to_string(), e.line, e.text.clone()))
                                 == Some(&1) =>
                     {

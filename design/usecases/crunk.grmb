@@ -142,50 +142,62 @@ scenario gate_a_web_change realizes ci.gate_web_change {
 }
 
 impl web_author.runs_init for * {
+  in node crunk;
   cli init = "crates/crunk/src/init/mod.rs";
   verified_by "crates/crunk/tests/it/init.rs::init_in_empty_vite_project_then_check_exits_zero";
 }
 impl web_author.runs_init_force for * {
+  in node crunk;
   cli init = "crates/crunk/src/init/mod.rs";
   verified_by "crates/crunk/tests/it/init.rs::reinit_without_force_is_usage_error_and_force_succeeds";
 }
 impl web_author.checks_contrast for * {
+  in node crunk;
   cli check = "crates/crunk-check/src/report.rs";
   verified_by "crates/crunk/tests/e2e/main.rs::e2e_08_contrast_low_contrast_role_pair_is_contrast001_with_ratio";
 }
 impl web_author.runs_fix for * {
+  in node crunk;
   cli fix = "crates/crunk/src/fix.rs";
   verified_by "crates/crunk/tests/it/fix_verb.rs::dry_run_and_real_run_agree_and_leave_unfixable_sites_alone";
 }
 impl system.reports_unfixed for * {
+  in node crunk;
   handler = "crates/crunk/src/fix.rs";
   verified_by "crates/crunk/tests/it/fix_verb.rs::dry_run_and_real_run_agree_and_leave_unfixable_sites_alone";
 }
 impl web_author.checks_with_waiver for * {
+  in node crunk;
   cli check = "crates/crunk-ingest/src/waive.rs";
   verified_by "crates/crunk/tests/e2e/main.rs::e2e_06_waiver_waiver_without_reason_is_waive001";
 }
 impl reviewer.requests_ready for * {
+  in node crunk;
   cli status = "crates/crunk/src/status.rs";
   verified_by "crates/crunk/tests/it/status_ready.rs::an_open_blocking_comment_refuses_and_records_nothing";
 }
 impl system.records_ready_hash for * {
+  in node crunk;
   handler = "crates/crunk/src/status.rs";
   verified_by "crates/crunk/tests/it/status_ready.rs::green_records_the_hash_and_a_later_change_marks_it_changed";
 }
 impl reviewer.runs_release_gate for * {
+  in node crunk;
   cli review = "crates/crunk/src/review.rs";
   verified_by "crates/crunk/tests/it/review.rs::a_missing_review_fails_only_the_release_gate";
 }
 impl reviewer.acks_review for * {
+  in node crunk;
   cli ack = "crates/crunk/src/review.rs";
   verified_by "crates/crunk/tests/it/review.rs::ack_without_a_terminal_and_without_non_interactive_refuses";
 }
 impl ci.runs_check for * {
+  in node crunk;
   handler = "crates/crunk-check/src/lib.rs";
   verified_by "crates/crunk/tests/it/check_exit.rs::an_error_severity_violation_exits_one";
 }
 impl ci.runs_tokens_check for * {
+  in node crunk;
   handler = "crates/crunk/src/tokens.rs";
   verified_by "crates/crunk/tests/it/hullbreach_exit.rs::the_ci_step_passes_on_a_scaffolded_web_project";
 }
