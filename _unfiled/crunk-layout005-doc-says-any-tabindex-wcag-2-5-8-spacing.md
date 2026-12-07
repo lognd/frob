@@ -4,7 +4,8 @@ title = "crunk: LAYOUT005 doc says any tabindex; WCAG 2.5.8 spacing exception"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-07T04:56:43Z"
-updated = "2026-12-07T04:56:43Z"
+updated = "2026-12-07T04:56:52Z"
 +++
