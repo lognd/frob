@@ -53,6 +53,7 @@ fn cost_word(c: CostClass) -> String {
     }
 }
 
+// frob:ticket 01M973MDV943D07Y7NKH81A7VV
 /// Compile one rule file.
 pub fn check_source(path: &str, source: &str) -> FileCheck {
     let (mut diags, has_error) = diagnostics(path, source);
@@ -76,6 +77,7 @@ pub fn check_source(path: &str, source: &str) -> FileCheck {
                     line: 0,
                     col: 0,
                     message: format!("{}: {e}", rule.id.text),
+                    help: Vec::new(),
                 }),
             }
         }

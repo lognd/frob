@@ -203,3 +203,34 @@ fn a_rule_file_with_a_byte_order_mark_compiles() {
     assert_eq!(code, 0, "{env} {err}");
     assert_eq!(env["data"]["passed"], 2);
 }
+
+// frob:ticket 01M973MDV943D07Y7NKH81A7VV
+// frob:tests crates/gob-product/src/rule_cmd.rs::rule_verbs
+#[test]
+fn rule_check_json_carries_the_did_you_mean_help_of_a_diagnostic() {
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        dir.path(),
+        "rules/NOPE001.grl",
+        &RULE.replace("find c: call", "find c: cal"),
+    );
+    let (_, env, _) = grimble(dir.path(), &["rule", "check", "--json"]);
+    let diag = &env["data"]["files"][0]["diagnostics"][0];
+    assert_eq!(diag["code"], "GRL001", "{env}");
+    assert_eq!(diag["help"][0], "did you mean `call`?", "{env}");
+}
+
+// frob:ticket 01M973MDV943D07Y7NKH81A7VV
+// frob:tests crates/gob-product/src/rule_cmd.rs::rule_verbs
+#[test]
+fn rule_check_text_prints_the_help_lines_under_the_diagnostic() {
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        dir.path(),
+        "rules/NOPE001.grl",
+        &RULE.replace("find c: call", "find c: cal"),
+    );
+    let (_, out, err) = run_for_test(&grimble::cli(), &["rule", "check", "--text"], dir.path());
+    let both = format!("{out}{err}");
+    assert!(both.contains("= help: did you mean `call`?"), "{both}");
+}

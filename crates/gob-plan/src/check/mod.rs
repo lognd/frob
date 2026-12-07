@@ -117,6 +117,119 @@ impl Code {
         }
     }
 
+    /// Every code, in order.
+    pub const ALL: [Self; 17] = [
+        Self::Grl001,
+        Self::Grl002,
+        Self::Grl003,
+        Self::Grl004,
+        Self::Grl005,
+        Self::Grl006,
+        Self::Grl007,
+        Self::Grl008,
+        Self::Grl009,
+        Self::Grl010,
+        Self::Grl011,
+        Self::Grl012,
+        Self::Grl013,
+        Self::Grl014,
+        Self::Grl015,
+        Self::Grl017,
+        Self::Grl018,
+    ];
+
+    /// `(what the code means, what to do)`.
+    const fn explanation(self) -> (&'static str, &'static str) {
+        match self {
+            Self::Grl001 => (
+                "unknown word: a kind, field, verb, side relation, knob, function or variable the rule language does not have",
+                "Fix the spelling (the diagnostic names the closest word as `= help: did you mean`), or run `grimble rule catalog` to list every kind, field and relation.",
+            ),
+            Self::Grl002 => (
+                "a tagged snippet that does not parse in its language",
+                "Fix the snippet so it parses as a complete unit of the language named by its tag.",
+            ),
+            Self::Grl003 => (
+                "a variable used only inside `not`, `no` or `unresolved when` and bound nowhere",
+                "Bind the variable in a positive `find` clause.",
+            ),
+            Self::Grl004 => (
+                "a variable bound twice",
+                "Rename one of the bindings, or drop the duplicate.",
+            ),
+            Self::Grl005 => (
+                "a type mismatch",
+                "Compare values of the same type; the diagnostic names both types.",
+            ),
+            Self::Grl006 => (
+                "a snippet not lifted with `as roles` in a `lang *` rule",
+                "Write the snippet `as roles`, or give the rule a concrete `lang`.",
+            ),
+            Self::Grl007 => (
+                "an `as roles` snippet holding a node with no universal operator",
+                "Use only nodes that every language of the rule can express.",
+            ),
+            Self::Grl008 => (
+                "a fix metavariable bound by no snippet",
+                "Bind the metavariable in the matched snippet, or remove it from the fix.",
+            ),
+            Self::Grl009 => (
+                "a def that calls itself or a def written after its use",
+                "Define helpers before they are used and do not recurse.",
+            ),
+            Self::Grl010 => (
+                "a `reaches` closure without `within`",
+                "Bound the closure with `within`.",
+            ),
+            Self::Grl011 => (
+                "a missing `fire`, `clean` or (universal rules) `notapplicable` example",
+                "Add the examples; `grimble rule new` writes a skeleton.",
+            ),
+            Self::Grl012 => (
+                "an `explain` text without a `## Remedy` section",
+                "End the `explain` block with a `## Remedy` section.",
+            ),
+            Self::Grl013 => (
+                "a `find` variable that is never used (warning)",
+                "Use the variable or remove the clause.",
+            ),
+            Self::Grl014 => (
+                "a side relation read but not listed in `reads`",
+                "List the relation in the rule's `reads`.",
+            ),
+            Self::Grl015 => (
+                "a fix without applicability, a plugin fix outside the finding's span, or a plugin `fix host`",
+                "State the fix's applicability and keep plugin fixes inside the finding's span.",
+            ),
+            Self::Grl017 => (
+                "`certainly` or `possibly` in a negative position",
+                "Move the modality out of the `not`/`no` scope; it is only sound in positive positions.",
+            ),
+            Self::Grl018 => (
+                "a word no language of the rule's `lang` answers",
+                "Name a word the rule's languages define, or widen `lang`.",
+            ),
+        }
+    }
+
+    // frob:ticket 01M973ME9BEGE8P0W25B44SJ9X
+    /// The offline `explain` page of the code written `id` (any case), or `None` when `id` is no GRL code.
+    pub fn page(id: &str) -> Option<(&'static str, String)> {
+        let code = Self::ALL
+            .into_iter()
+            .find(|c| c.as_str().eq_ignore_ascii_case(id))?;
+        let (meaning, remedy) = code.explanation();
+        let kind = match code.severity() {
+            Severity::Error => "error",
+            Severity::Warning => "warning",
+        };
+        let page = format!(
+            "# {id}\n\nA rule-file {kind} of the GRL compiler: {meaning}.\n\n## Remedy\n\n{remedy}\n\nRun `grimble rule check` to see every diagnostic of a rule file with its `= help:` lines; the grammar is in docs/design/shared/grl-spec.md.\n",
+            id = code.as_str()
+        );
+        Some((code.as_str(), page))
+    }
+
     /// Whether the code is an error or a warning.
     pub const fn severity(self) -> Severity {
         match self {

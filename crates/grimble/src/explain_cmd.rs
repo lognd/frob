@@ -197,7 +197,17 @@ impl Command for Explain {
         Ok(Self { rule: a.rule })
     }
 
+    // frob:ticket 01M973ME9BEGE8P0W25B44SJ9X
     fn run(&self, ctx: &Context) -> Outcome<ExplainData> {
+        // A GRL compile diagnostic is not a rule, but its `= explain:` line points here.
+        if let Some((id, page)) = gob_plan::check::Code::page(&self.rule) {
+            let rows = vec![page.trim_end_matches('\n').to_owned()];
+            let data = ExplainData {
+                id: id.to_owned(),
+                page,
+            };
+            return Ok(gob_cli::Payload::new(data).with_rendered(rows));
+        }
         gob_cli::explain(ctx, PAGES, &self.rule)
     }
 }
@@ -214,6 +224,21 @@ mod tests {
                 PAGES.iter().any(|(page, _)| *page == id),
                 "{id} must have an embedded page"
             );
+        }
+    }
+
+    // frob:ticket 01M973ME9BEGE8P0W25B44SJ9X
+    // frob:tests crates/grimble/src/explain_cmd.rs::Explain.run
+    #[test]
+    fn explain_answers_every_grl_code_the_diagnostics_point_at() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let cli = crate::cli();
+        for code in gob_plan::check::Code::ALL {
+            let id = code.as_str();
+            let (exit, out, err) =
+                gob_cli::run_for_test(&cli, &["explain", id, "--text"], dir.path());
+            assert_eq!(exit, 0, "{id}: {out}{err}");
+            assert!(out.contains("## Remedy"), "{id}: {out}");
         }
     }
 

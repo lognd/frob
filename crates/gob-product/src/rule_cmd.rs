@@ -72,14 +72,16 @@ macro_rules! rule_verbs {
         }
     }
 
+    // frob:ticket 01M973MDV943D07Y7NKH81A7VV
     fn diag_lines(path: &str, diags: &[Diag]) -> Vec<String> {
         diags
             .iter()
-            .map(|d| {
-                format!(
+            .flat_map(|d| {
+                let head = format!(
                     "{path}:{}:{}: {} {} {}",
                     d.line, d.col, d.severity, d.code, d.message
-                )
+                );
+                std::iter::once(head).chain(d.help.iter().map(|h| format!("    = help: {h}")))
             })
             .collect()
     }
@@ -542,6 +544,7 @@ macro_rules! rule_verbs {
             })
         }
 
+        // frob:ticket 01M973MDAPVMZ6FEV1J4TP77KS
         fn run(&self, ctx: &Context) -> Outcome<$crate::gob_plan::why::Why> {
             let (file, line) = $crate::gob_plan::verbs::new::parse_location(&self.location)
                 .map_err(|e| CliError::Usage(e.to_string()))?;
@@ -551,10 +554,13 @@ macro_rules! rule_verbs {
             let text = std::fs::read_to_string(ctx.cwd.join(file))
                 .map_err(|e| CliError::Usage(format!("cannot read {file}: {e}")))?;
             let (base, paths) = rule_files(ctx, &[])?;
+            let mut broken: Vec<String> = Vec::new();
             for path in paths {
                 let src = read_rule(&base, &path)?;
                 match $crate::gob_plan::verbs::why::why_source(&path, &src, &self.id, lang, &text, line) {
                     Err($crate::gob_plan::verbs::why::WhyVerbError::NoRule(_)) => {}
+                    // A file that does not parse cannot hide the rule in another file: keep looking.
+                    Err($crate::gob_plan::verbs::why::WhyVerbError::Parse) => broken.push(path),
                     Err(e) => return Err(CliError::Usage(format!("{path}: {e}"))),
                     Ok(why) => {
                         tracing::debug!(rule = %self.id, %path, line, "rule why traced");
@@ -563,8 +569,16 @@ macro_rules! rule_verbs {
                     }
                 }
             }
+            let skipped = if broken.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    " (skipped, they do not parse: {}; run `rule check`)",
+                    broken.join(", ")
+                )
+            };
             Err(CliError::Usage(format!(
-                "no rule `{}` in any .grl file under the workspace root",
+                "no rule `{}` in any .grl file under the workspace root{skipped}",
                 self.id
             )))
         }

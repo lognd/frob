@@ -48,6 +48,7 @@ pub fn discover_rules(root: &Path, dir: &Path) -> std::io::Result<Vec<String>> {
     Ok(out)
 }
 
+// frob:ticket 01M973MDV943D07Y7NKH81A7VV
 /// One compiler diagnostic, located.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, schemars::JsonSchema)]
 pub struct Diag {
@@ -61,8 +62,12 @@ pub struct Diag {
     pub col: u32,
     /// The message.
     pub message: String,
+    /// The `= help:` lines of the diagnostic, such as `did you mean `call`?`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub help: Vec<String>,
 }
 
+// frob:ticket 01M973MDV943D07Y7NKH81A7VV
 /// Parse and check one rule file: the located diagnostics, and whether any is an error.
 pub fn diagnostics(path: &str, source: &str) -> (Vec<Diag>, bool) {
     let found = crate::check::compile_diagnostics(path, source);
@@ -82,6 +87,7 @@ pub fn diagnostics(path: &str, source: &str) -> (Vec<Diag>, bool) {
                 line: lc.map_or(0, |l| l.line),
                 col: lc.map_or(0, |l| l.col),
                 message: d.message.clone(),
+                help: d.helps.clone(),
             }
         })
         .collect();
