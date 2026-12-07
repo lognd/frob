@@ -574,13 +574,21 @@ fn normal_exits(parser: ToolParser) -> &'static [i32] {
 }
 
 /// Describe a run that did not finish normally; `None` for a normal exit.
+// frob:ticket 01M97H3TN15TBGJPPDZH3C327C
 fn abnormal(o: &Output, stage: &ToolStage) -> Option<String> {
     match o.status {
         Outcome::Exited(0) => None,
-        Outcome::Exited(code) => Some(format!(
-            "exited {code}: {}",
-            tail(&format!("{}\n{}", o.stdout, o.stderr))
-        )),
+        Outcome::Exited(code) => {
+            let shown = tail(&format!("{}\n{}", o.stdout, o.stderr));
+            Some(if shown.is_empty() {
+                format!(
+                    "exited {code}: it printed nothing; run `{}` by hand to see why",
+                    command_line(stage, &stage.args)
+                )
+            } else {
+                format!("exited {code}: {shown}")
+            })
+        }
         Outcome::Signaled => Some("was terminated by a signal".to_owned()),
         Outcome::TimedOut => Some(format!("timed out after {}s", stage.timeout_secs)),
     }
@@ -1731,6 +1739,36 @@ mod tests {
             unscoped_packages: vec!["--workspace".to_owned()],
             requires: Vec::new(),
         }
+    }
+
+    fn exited_with(code: i32, stdout: &str, stderr: &str) -> Output {
+        Output {
+            status: Outcome::Exited(code),
+            stdout: stdout.to_owned(),
+            stdout_raw: stdout.to_owned(),
+            stderr: stderr.to_owned(),
+            started: std::time::Instant::now(),
+            duration: std::time::Duration::ZERO,
+        }
+    }
+
+    // frob:ticket 01M97H3TN15TBGJPPDZH3C327C
+    // frob:tests crates/gob-check/src/tools.rs::abnormal
+    #[test]
+    fn a_silent_nonzero_exit_says_so_and_names_the_command_to_run() {
+        let stage = sh_stage("cov", ToolParser::None, "exit 4", "true");
+        let msg = abnormal(&exited_with(4, "", ""), &stage).expect("a nonzero exit is abnormal");
+        assert!(msg.starts_with("exited 4: it printed nothing"), "{msg}");
+        assert!(msg.contains("`sh -c exit 4`"), "{msg}");
+    }
+
+    // frob:ticket 01M97H3TN15TBGJPPDZH3C327C
+    // frob:tests crates/gob-check/src/tools.rs::abnormal
+    #[test]
+    fn a_noisy_nonzero_exit_keeps_the_output_tail() {
+        let stage = sh_stage("cov", ToolParser::None, "exit 4", "true");
+        let msg = abnormal(&exited_with(4, "", "boom"), &stage).expect("abnormal");
+        assert_eq!(msg, "exited 4: boom");
     }
 
     fn run_one(stage: &ToolStage) -> Vec<Finding> {
