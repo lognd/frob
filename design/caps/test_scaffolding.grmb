@@ -1,0 +1,17 @@
+grimble = "2";
+part of frob_repo;
+
+/// What a crate's own tests, benches and examples may do, once, for every product node that uses it.
+///
+/// Tests build a throwaway repository in a temp dir, read it back, run the binary or git against it,
+/// time and sleep while they wait for it, and read env to find fixtures, so every test tree needs the
+/// same five atoms. This policy is intersected with the node that uses it, so it never grants more
+/// than the node already owns. It covers the `tests/`, `benches/` and `examples/` trees, the
+/// `#[cfg(test)] mod tests` blocks inside `src/`, and `gob-testsupport`, which exists only for tests.
+policy test_scaffolding {
+  may clock at "crates/*/{tests,benches,examples}/**" | "crates/*/src/**::tests.**" | "crates/gob-testsupport/**" because="tests wait for a spawned process, a lease or a cache to settle and time how long it took";
+  may env.read at "crates/*/{tests,benches,examples}/**" | "crates/*/src/**::tests.**" | "crates/gob-testsupport/**" because="tests find the built binary, the workspace root and fixture or update-mode switches through the environment";
+  may fs.read at "crates/*/{tests,benches,examples}/**" | "crates/*/src/**::tests.**" | "crates/gob-testsupport/**" because="tests read back the files a verb wrote into the fixture repository and read checked-in corpora";
+  may fs.write at "crates/*/{tests,benches,examples}/**" | "crates/*/src/**::tests.**" | "crates/gob-testsupport/**" because="tests build a throwaway repository in a temp dir and write fixture files into it";
+  may process.spawn at "crates/*/{tests,benches,examples}/**" | "crates/*/src/**::tests.**" | "crates/gob-testsupport/**" because="tests run git and the built binary against the fixture repository";
+}
