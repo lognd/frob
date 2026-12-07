@@ -2,11 +2,12 @@ rule WEBPERF107 "render-blocking-stylesheet" {
   lang [typescript, html]
   severity error
 
-  find e: element where e.tag == "link" and e has attribute(name = "rel", value = "stylesheet") and not e has attribute(name = "media") and not e has attribute(name = "disabled")
-  report e "stylesheet blocks rendering: it has no media query to scope it"
+  find e: element where e.tag == "link" and e has attribute(name = "rel", value = "stylesheet") and not e has attribute(name = "disabled") and (not e has attribute(name = "media") or e has attribute(name = "media", value = "all"))
+  report e "stylesheet blocks rendering: it has no media query that scopes it (media=\"all\" matches every device, so it changes nothing)"
 
   example fire html """
     <link rel="stylesheet" href="print.css">  <!--~ error -->
+    <link rel="stylesheet" href="site.css" media="all">  <!--~ error -->
   """
   example clean html """
     <link rel="stylesheet" href="print.css" media="print">
@@ -17,6 +18,6 @@ rule WEBPERF107 "render-blocking-stylesheet" {
   explain """
     A stylesheet link without `media` blocks first paint until the file downloads and parses, even when only some devices need it.
     ## Remedy
-    Add a `media` attribute so the browser loads it without blocking, or inline the critical rules and load the rest asynchronously.
+    Give a stylesheet only some devices need a `media` query that scopes it (`print`, `(min-width: 60em)`), so the browser loads it without blocking. `media="all"` matches every device and fixes nothing. For the one stylesheet every page needs, inline its critical rules and load the rest asynchronously, or waive the rule with a reason.
   """
 }
