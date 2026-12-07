@@ -4,7 +4,8 @@ title = "DEAD001 counts one target once when a unit names a function repeatedly 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-07T22:23:41Z"
-updated = "2026-12-07T22:23:41Z"
+updated = "2026-12-07T22:23:44Z"
 +++
