@@ -1,0 +1,8 @@
+kind = "create"
+title = "COH002 callee_trivial: pure local helper names reviewed"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-07T17:26:14Z"
+actor = "lognd"
+rev = 1

@@ -1,0 +1,10 @@
++++
+id = "01M98RNDNDWNEV6J4NHMVQ7KT9"
+title = "COH002 callee_trivial: pure local helper names reviewed"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-07T17:26:14Z"
+updated = "2026-12-07T17:26:14Z"
++++
