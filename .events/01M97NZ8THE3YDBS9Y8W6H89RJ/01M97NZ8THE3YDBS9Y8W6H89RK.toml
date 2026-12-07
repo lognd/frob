@@ -1,0 +1,8 @@
+kind = "create"
+title = "COH004 counts attribute text as vocabulary"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-07T07:19:57Z"
+actor = "lognd"
+rev = 1
