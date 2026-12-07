@@ -848,6 +848,10 @@ struct RustFold<'a> {
     ord_nodes: Vec<Option<NodeId>>,
     callers: Vec<usize>,
     unit_stack: Vec<usize>,
+    /// The unit whose leading attributes are being built: the caller of a function an attribute names.
+    attr_owner: Option<usize>,
+    /// True while an attribute is rebuilt for the signature group: its references were filed already.
+    quiet_attrs: bool,
     locals: Vec<String>,
     sites: Vec<Site>,
     uses: Vec<PendingUse>,
@@ -934,6 +938,8 @@ fn fold_tree_inline(
         ord_nodes: Vec::new(),
         callers: Vec::new(),
         unit_stack: Vec::new(),
+        attr_owner: None,
+        quiet_attrs: false,
         locals: Vec::new(),
         sites: Vec::new(),
         uses: Vec::new(),
@@ -3361,6 +3367,21 @@ impl<'a> RustFold<'a> {
         lines.join("\n")
     }
 
+    // frob:ticket 01M97NZ8B1ZDR4F02PBCAAYP81
+    /// The unit that calls a function an attribute names: the unit being built, else the enclosing one;
+    /// `None` while an attribute is rebuilt only for the signature group.
+    fn attr_caller(&self) -> Option<usize> {
+        if self.quiet_attrs {
+            return None;
+        }
+        self.callers
+            .last()
+            .copied()
+            .or(self.attr_owner)
+            .or_else(|| self.unit_stack.last().copied())
+    }
+
+    // frob:ticket 01M97NZ8B1ZDR4F02PBCAAYP81
     /// Files a value reference for a function name written in an attribute (`serialize_with = "f"`,
     /// `value_parser = f`, `#[error(.., f(x))]`), since derive macros call those functions.
     fn attr_value_site(&mut self, leaf: Node<'_>, node: NodeId) {
@@ -3382,7 +3403,7 @@ impl<'a> RustFold<'a> {
         if !ident {
             return;
         }
-        let Some(&caller) = self.callers.last().or(self.unit_stack.last()) else {
+        let Some(caller) = self.attr_caller() else {
             return;
         };
         let saved = self.callers.len();
@@ -3400,7 +3421,7 @@ impl<'a> RustFold<'a> {
         let Some(last) = module.rsplit("::").next().filter(|m| !m.is_empty()) else {
             return;
         };
-        let Some(&caller) = self.callers.last().or(self.unit_stack.last()) else {
+        let Some(caller) = self.attr_caller() else {
             return;
         };
         let saved = self.callers.len();
@@ -3464,6 +3485,7 @@ impl<'a> RustFold<'a> {
         )?))
     }
 
+    // frob:ticket 01M97NZ8B1ZDR4F02PBCAAYP81
     /// Builds a unit with its doc, attribute, comment, sig and body children.
     #[allow(
         clippy::too_many_arguments,
@@ -3487,16 +3509,20 @@ impl<'a> RustFold<'a> {
         if let Some(d) = self.doc_node(&lead.docs)? {
             kids.push(d);
         }
+        self.attr_owner = Some(ord);
         for a in &lead.attrs {
             kids.push(self.attr_node(*a)?);
         }
+        self.attr_owner = None;
         for c in &lead.comments {
             kids.push(self.comment(*c)?);
         }
         let mut sig_kids = Vec::new();
+        self.quiet_attrs = true;
         for a in &lead.attrs {
             sig_kids.push(self.attr_node(*a)?);
         }
+        self.quiet_attrs = false;
         sig_kids.extend(sig);
         let sig_group = NodeSpec::new(
             Operator::group(GroupOrder::Sequence),
