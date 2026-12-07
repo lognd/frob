@@ -179,7 +179,7 @@ fn subjects_are_the_examined_sheets() {
 // frob:ticket 01M97DS13NM2SBWMA1N32NBR18
 // frob:tests crates/crunk-rules/src/scales/mod.rs::bracket
 #[test]
-fn a_length_past_either_end_of_the_scale_says_so_instead_of_naming_one_step_twice() {
+fn a_length_above_the_largest_step_says_so_instead_of_naming_one_step_twice() {
     let above = support::run::<Space001>(&css(".a { margin: 900px; }\n"));
     assert_eq!(above.len(), 1, "{above:?}");
     assert!(
@@ -192,6 +192,12 @@ fn a_length_past_either_end_of_the_scale_says_so_instead_of_naming_one_step_twic
         "{}",
         above[0].message
     );
+}
+
+// frob:ticket 01M97DS13NM2SBWMA1N32NBR18
+// frob:tests crates/crunk-rules/src/scales/mod.rs::bracket
+#[test]
+fn a_length_below_the_smallest_step_says_so() {
     let below = support::run::<Type001>(&css(".a { font-size: 1px; }\n"));
     assert_eq!(below.len(), 1, "{below:?}");
     assert!(
