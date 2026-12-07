@@ -1,0 +1,10 @@
++++
+id = "01M97P02CD0NJPZ753SK5S56JA"
+title = "Unify duplicated glob matchers onto the gob-walk glob"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-07T07:20:23Z"
+updated = "2026-12-07T07:20:23Z"
++++

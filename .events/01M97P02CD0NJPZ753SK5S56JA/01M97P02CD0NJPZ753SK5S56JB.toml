@@ -1,0 +1,8 @@
+kind = "create"
+title = "Unify duplicated glob matchers onto the gob-walk glob"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-07T07:20:23Z"
+actor = "lognd"
+rev = 1
