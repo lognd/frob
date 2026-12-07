@@ -240,6 +240,28 @@ fn new_takes_its_end_from_cycle_days_and_a_repeat_is_already() {
     assert_eq!(repo.ok(&["cycle", "list"])["data"]["count"], 1);
 }
 
+// frob:ticket 01M97GZS4F7H60D7MP7HYXQ7WG
+#[test]
+fn racing_identical_cycle_news_leave_one_cycle() {
+    // frob:tests crates/frob/src/cycle_cmd.rs::CycleNew
+    // frob:tests crates/frob-pm/src/store.rs::PmStore.create
+    let repo = Repo::new();
+    let args = ["--json", "cycle", "new", "--start", d(0), "--goal", "race"];
+    let outs: Vec<Output> = std::thread::scope(|s| {
+        let racers: Vec<_> = (0..6).map(|_| s.spawn(|| repo.run(&args))).collect();
+        racers
+            .into_iter()
+            .map(|h| h.join().expect("racer"))
+            .collect()
+    });
+    for out in &outs {
+        assert_eq!(code(out), 0, "{}", String::from_utf8_lossy(&out.stdout));
+    }
+    let created = outs.iter().filter(|o| json(o)["already"] == false).count();
+    assert_eq!(created, 1, "exactly one racer creates the cycle");
+    assert_eq!(repo.ok(&["cycle", "list"])["data"]["count"], 1);
+}
+
 #[test]
 fn overlapping_an_open_cycle_is_refused_with_a_remedy() {
     // frob:tests crates/frob/src/cycle_cmd.rs::CycleNew

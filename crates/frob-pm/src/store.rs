@@ -11,8 +11,9 @@
 use std::collections::BTreeMap;
 
 use frob_ledger::event::{EvidenceData, FieldChange};
+use frob_ledger::ledger::{TIP_RETRIES, tip_backoff, tip_exhausted};
 use frob_ledger::objects::TreeFile;
-use frob_ledger::{EventId, Ledger, TicketId};
+use frob_ledger::{EventId, Ledger, LedgerError, TicketId};
 
 use crate::cycle::lifecycle::state_on;
 use crate::error::{PmError, Result};
@@ -23,6 +24,9 @@ use crate::fold::{Folded, fold, get_field};
 use crate::model::{Day, Object, ObjectId, ObjectKind, State};
 
 const MAX_RECONCILE: u32 = 3;
+
+/// The ledger tip (`None` = no commits yet) a write was decided from; the commit only lands on it.
+struct PlannedOn(Option<String>);
 
 /// Parse the event files of one object, in fold order; `dir` is where they live and `object` names it in warnings.
 // frob:ticket 01M92Y4FMXMDA2EQM1G1DR1HHS
@@ -368,13 +372,28 @@ impl<'a> PmStore<'a> {
             }
             _ => o.alias() == alias,
         };
-        if self.list(kind)?.iter().any(taken) {
-            return Err(PmError::invalid(format!(
-                "a {kind} `{alias}` already exists"
-            )));
-        }
         tracing::info!(object = %id, %kind, %alias, "creating");
-        self.commit(kind, id, &[event])
+        // frob:ticket 01M97GZS4F7H60D7MP7HYXQ7WG
+        // The uniqueness check and the commit are one decision on one tip: a writer that got in
+        // between sends us back to check again, so two racing creates never both land.
+        for attempt in 0..TIP_RETRIES {
+            let tip = PlannedOn(self.ledger.tip_hex()?);
+            if self.list(kind)?.iter().any(taken) {
+                return Err(PmError::invalid(format!(
+                    "a {kind} `{alias}` already exists"
+                )));
+            }
+            match self.commit_many_on(&[(kind, id, vec![event.clone()])], Some(tip)) {
+                Err(PmError::Ledger(LedgerError::Git(gob_git::GitError::TipMoved { .. }))) => {
+                    tracing::debug!(object = %id, attempt, "ledger tip moved; checking the alias again");
+                    std::thread::sleep(tip_backoff(attempt));
+                }
+                other => return other.map(|mut applied| applied.remove(0)),
+            }
+        }
+        Err(PmError::Ledger(tip_exhausted(
+            self.ledger.ledger_ref().unwrap_or_default(),
+        )))
     }
 
     /// Append one event of an already-validated `body` to an existing object.
@@ -624,7 +643,24 @@ impl<'a> PmStore<'a> {
     /// Every object must fold with its events or nothing is written. The commit message names the last
     /// object (the whole batch when there is more than one); concurrent writers are reconciled afterwards.
     fn commit_many(self, batch: &[(ObjectKind, ObjectId, Vec<PmEvent>)]) -> Result<Vec<Applied>> {
-        let tip = self.ledger.tip_hex()?;
+        self.commit_many_on(batch, None)
+    }
+
+    /// [`Self::commit_many`] on the tip the caller decided from (`planned_on`), or on whatever tip is read here.
+    ///
+    /// # Errors
+    ///
+    /// A [`gob_git::GitError::TipMoved`] ledger error when `planned_on` is no longer the tip.
+    // frob:ticket 01M97GZS4F7H60D7MP7HYXQ7WG
+    fn commit_many_on(
+        self,
+        batch: &[(ObjectKind, ObjectId, Vec<PmEvent>)],
+        planned_on: Option<PlannedOn>,
+    ) -> Result<Vec<Applied>> {
+        let tip = match &planned_on {
+            Some(p) => p.0.clone(),
+            None => self.ledger.tip_hex()?,
+        };
         let mut changes = Vec::new();
         let mut folds = Vec::new();
         for (kind, id, new) in batch {
@@ -673,7 +709,13 @@ impl<'a> PmStore<'a> {
                 batch.len() - 1
             )
         };
-        let commit = self.ledger.commit_files(&message, &changes)?.to_string();
+        let commit = match &planned_on {
+            Some(p) => self
+                .ledger
+                .commit_files_expecting(p.0.as_deref(), &message, &changes)?,
+            None => self.ledger.commit_files(&message, &changes)?,
+        }
+        .to_string();
         tracing::info!(%commit, objects = batch.len(), "pm commit");
         let mut out = Vec::with_capacity(batch.len());
         for ((kind, id, new), folded) in batch.iter().zip(folds) {

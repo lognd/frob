@@ -435,12 +435,12 @@ fn pause_after_ref_miss(name: &str, attempt: u32) {
 
 /// How many times a write re-plans over a moved ledger tip before giving up.
 // frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
-pub(crate) const TIP_RETRIES: u32 = 200;
+pub const TIP_RETRIES: u32 = 200;
 
 /// The pause before re-planning over a moved tip: short, growing and jittered so racing writers
 /// do not retry in lockstep.
 // frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
-pub(crate) fn tip_backoff(attempt: u32) -> std::time::Duration {
+pub fn tip_backoff(attempt: u32) -> std::time::Duration {
     std::time::Duration::from_millis(u64::from(attempt.min(20)) * 3 + tip_jitter(attempt))
 }
 
@@ -459,7 +459,7 @@ fn tip_jitter(attempt: u32) -> u64 {
 
 /// The error for a write that lost the tip race on every attempt.
 // frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
-pub(crate) fn tip_exhausted(ref_name: String) -> LedgerError {
+pub fn tip_exhausted(ref_name: String) -> LedgerError {
     LedgerError::Git(gob_git::GitError::CasExhausted {
         ref_name,
         attempts: TIP_RETRIES,

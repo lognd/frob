@@ -601,19 +601,27 @@ impl Command for CycleNew {
         let (c, events, commit, already) = match plan {
             NewPlan::Already(c) => (*c, Vec::new(), None, true),
             NewPlan::Create => {
-                let a = store
-                    .create(NewObject::Cycle {
-                        start,
-                        end,
-                        goal: self.goal.clone(),
-                        capacity_points,
-                    })
-                    .map_err(cycle_pm_err)?;
-                let frob_pm::Object::Cycle(c) = a.object else {
-                    unreachable!("a created cycle folds to a cycle")
-                };
-                let events = a.events.iter().map(ToString::to_string).collect();
-                (c, events, Some(a.commit), false)
+                let made = store.create(NewObject::Cycle {
+                    start,
+                    end,
+                    goal: self.goal.clone(),
+                    capacity_points,
+                });
+                match made {
+                    Ok(a) => {
+                        let frob_pm::Object::Cycle(c) = a.object else {
+                            unreachable!("a created cycle folds to a cycle")
+                        };
+                        let events = a.events.iter().map(ToString::to_string).collect();
+                        (c, events, Some(a.commit), false)
+                    }
+                    Err(e) => (
+                        lost_race_winner(store, start, end, capacity_points, &self.goal, e)?,
+                        Vec::new(),
+                        None,
+                        true,
+                    ),
+                }
             }
         };
         let c = with_state(c, ctx.clock.today());
@@ -625,6 +633,24 @@ impl Command for CycleNew {
             commit,
         })
         .with_already(already))
+    }
+}
+
+/// The cycle a racing `cycle new` created first, when `failed` is the refusal for losing to it; otherwise `failed` as the refusal.
+///
+/// The alias check lost to an identical request, so the repeat is answered as `already` exactly as a sequential one is.
+// frob:ticket 01M97GZS4F7H60D7MP7HYXQ7WG
+fn lost_race_winner(
+    store: PmStore<'_>,
+    start: Day,
+    end: Day,
+    capacity_points: Option<u32>,
+    goal: &str,
+    failed: PmError,
+) -> Result<Cycle, CliError> {
+    match plan_new(&cycles(store)?, start, end, goal, capacity_points) {
+        Ok(NewPlan::Already(c)) => Ok(*c),
+        _ => Err(cycle_pm_err(failed)),
     }
 }
 

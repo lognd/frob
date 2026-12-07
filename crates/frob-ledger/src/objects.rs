@@ -124,4 +124,44 @@ impl Ledger {
         tracing::info!(commit = %out.oid, files = changes.len(), retries = out.retries, message, "ledger object commit");
         Ok(out.oid)
     }
+
+    /// [`Self::commit_files`] that only commits on top of the tip `expected` (`None` = no commits yet).
+    ///
+    /// For a caller that decided what to write from the tree at `expected` (a uniqueness check):
+    /// when another writer moved the ref meanwhile, [`gob_git::GitError::TipMoved`] is returned
+    /// instead of silently re-applying `changes` over the newer tip, and the caller re-reads and decides again.
+    ///
+    /// # Errors
+    ///
+    /// [`gob_git::GitError::TipMoved`] when the ledger is not at `expected`, an unparsable `expected`,
+    /// plus everything [`Self::commit_files`] returns.
+    // frob:ticket 01M97GZS4F7H60D7MP7HYXQ7WG
+    pub fn commit_files_expecting(
+        &self,
+        expected: Option<&str>,
+        message: &str,
+        changes: &[(String, Option<Vec<u8>>)],
+    ) -> Result<Oid> {
+        let ref_name = self.ledger_write_ref()?;
+        let expected = expected
+            .map(|hex| Oid::from_hex(hex.as_bytes()))
+            .transpose()
+            .map_err(|e| crate::LedgerError::invalid(format!("not a commit id: {e}")))?;
+        let mut rel = Vec::with_capacity(changes.len());
+        for (path, bytes) in changes {
+            if let Some(b) = bytes {
+                self.refuse_private(&String::from_utf8_lossy(b))?;
+            }
+            rel.push((RelPath::new(path.clone())?, bytes.clone()));
+        }
+        let opts = CommitOptions {
+            cas_retries: self.cfg.cas_retries,
+            author: None,
+        };
+        let out = self
+            .repo
+            .commit_paths_expecting(&ref_name, expected, &rel, message, &opts)?;
+        tracing::info!(commit = %out.oid, files = changes.len(), retries = out.retries, message, "ledger object commit on an expected tip");
+        Ok(out.oid)
+    }
 }
