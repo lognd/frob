@@ -157,6 +157,16 @@ fn next_id_is_one_past_the_highest_in_the_rules_dir() {
     assert_eq!(gob_pattern::authoring::next_id(&dir), "GPOL001");
 }
 
+// frob:ticket 01M97DRZ1MSQBMC684FMQNNV0M
+// frob:tests crates/gob-pattern/src/grammar.rs::ident_len
+#[test]
+fn a_metavariable_followed_by_a_lowercase_tail_is_literal_text_not_a_binding() {
+    let names: Vec<_> = gob_pattern::grammar::metavariables("f($Xs, $Y)")
+        .into_iter()
+        .collect();
+    assert_eq!(names, ["Y"]);
+}
+
 // frob:tests crates/gob-pattern/src/authoring.rs::next_id_after
 #[test]
 fn next_id_after_pads_and_ignores_foreign_ids() {

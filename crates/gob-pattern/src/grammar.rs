@@ -139,13 +139,23 @@ pub fn metavariables(pattern: &str) -> BTreeSet<String> {
     out
 }
 
-/// Length of the leading `[A-Z0-9_]+` metavariable name starting with a letter or `_`.
+// frob:ticket 01M97DRZ1MSQBMC684FMQNNV0M
+/// Length of the leading `[A-Z0-9_]+` metavariable name starting with a letter or `_`; 0 when a
+/// lowercase letter follows it (`$Xs` is not the metavariable `$X` plus a stray `s`, so it stays
+/// literal text and `rewrite` and `metavariables` agree).
 fn ident_len(b: &[u8]) -> usize {
     match b.first() {
-        Some(c) if c.is_ascii_uppercase() || *c == b'_' => b
-            .iter()
-            .take_while(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || **c == b'_')
-            .count(),
+        Some(c) if c.is_ascii_uppercase() || *c == b'_' => {
+            let n = b
+                .iter()
+                .take_while(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || **c == b'_')
+                .count();
+            if b.get(n).is_some_and(u8::is_ascii_lowercase) {
+                0
+            } else {
+                n
+            }
+        }
         _ => 0,
     }
 }
