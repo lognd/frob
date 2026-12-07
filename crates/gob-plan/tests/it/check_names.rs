@@ -350,3 +350,14 @@ fn side_relations_are_checked() {
         [Code::Grl001]
     );
 }
+
+// frob:ticket 01M999JFTFX1FR3QESRY0TN146
+// frob:tests crates/gob-plan/src/check/mod.rs::Code.page
+#[test]
+fn code_page_answers_a_grl_id_in_any_case_and_none_for_a_rule_id() {
+    let (id, page) = Code::page("grl001").expect("a GRL code has a page");
+    assert_eq!(id, "GRL001");
+    assert!(page.starts_with("# GRL001\n"), "{page}");
+    assert!(page.contains("## Remedy"), "{page}");
+    assert!(Code::page("DEAD001").is_none());
+}

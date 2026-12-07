@@ -1,0 +1,1 @@
+Five public fns that coverage could only reach through ambiguous calls (`Code::page`, `Measured::subjects`, `BoundRule::measured`, `Hosted::bound`, `RuleSet::bound`) now have direct, fully qualified tests, so COV001 can see them reached.

@@ -4,11 +4,13 @@
 
 use std::collections::BTreeSet;
 
+use gob_rules::rules::Catalog;
 use gob_rules::rules::base001::Base001;
 use gob_rules::rules::base002::Base002;
 use gob_rules::{
-    BASELINE_FILE, Baseline, BaselineError, BaselineHost, Finding, PruneInput, RuleDecl, RuleId,
-    Severity, TicketLife, dead_tables, growth, migrate_ratchet_lock, run_repo,
+    BASELINE_FILE, Baseline, BaselineError, BaselineHost, BoundRule, Finding, Hosted, Measured,
+    PruneInput, RuleDecl, RuleId, RuleSet, Severity, TicketLife, bind_kind, dead_tables, growth,
+    migrate_ratchet_lock, run_repo,
 };
 
 fn rid(s: &str) -> RuleId {
@@ -322,4 +324,49 @@ fn a_baseline_host_exposes_both_sides_and_ticket_liveness() {
 #[test]
 fn bind_yields_one_bound_rule_per_declared_rule() {
     assert_eq!(gob_rules::rules::bind::<Host>().len(), 2);
+}
+
+fn adopted_host() -> Host {
+    Host {
+        head: Some(adopted("PM009", &["a", "b"], "~T1")),
+        base: None,
+        dead: "",
+    }
+}
+
+// frob:tests crates/gob-rules/src/decl.rs::Measured.subjects
+#[test]
+fn measured_subjects_counts_the_head_tables_compared() {
+    assert_eq!(Measured::<Host>::subjects(&Base001, &adopted_host()), 1);
+    let empty = Host {
+        head: None,
+        base: None,
+        dead: "",
+    };
+    assert_eq!(Measured::<Host>::subjects(&Base001, &empty), 0);
+}
+
+// frob:tests crates/gob-rules/src/index.rs::BoundRule.measured
+#[test]
+fn bound_rule_measured_carries_the_rule_and_its_subject_counter() {
+    let bound = BoundRule::<Host>::measured(Base001);
+    assert_eq!(bound.def.id, "BASE001");
+    let counter = bound.subjects.expect("a measured rule reports a count");
+    assert_eq!(counter(&adopted_host()), Some(1));
+}
+
+// frob:tests crates/gob-rules/src/rule_set.rs::Hosted.bound
+#[test]
+fn hosted_bound_binds_a_measured_rule_for_the_host() {
+    let bound = <Base002 as Hosted<Host, bind_kind::Measured>>::bound(Base002);
+    assert_eq!(bound.def.id, "BASE002");
+    assert!(bound.subjects.is_some());
+}
+
+// frob:tests crates/gob-rules/src/rule_set.rs::RuleSet.bound
+#[test]
+fn rule_set_bound_lists_one_bound_rule_per_declared_rule_in_order() {
+    let bound = <Catalog as RuleSet<Host>>::bound();
+    let ids: Vec<&str> = bound.iter().map(|b| b.def.id).collect();
+    assert_eq!(ids, ["BASE001", "BASE002"]);
 }
