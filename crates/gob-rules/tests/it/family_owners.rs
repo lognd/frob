@@ -149,12 +149,32 @@ fn id_family(id: &str) -> String {
     id[..id.len() - tail.min(3)].to_owned()
 }
 
-/// The families declared by `#[rule(` attributes in one source text.
+/// The family of one `Name = "ID" "slug" "FAMILY";` line inside a `pack_rule!` block.
+fn pack_rule_family(line: &str) -> Option<String> {
+    let parts: Vec<&str> = line.split('"').collect();
+    (parts.len() == 7 && parts[0].trim_end().ends_with('=') && parts[6].trim() == ";")
+        .then(|| parts[5].to_owned())
+}
+
+/// The families declared by `#[rule(` attributes, or `pack_rule!` blocks, in one source text.
 fn declared_families(text: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut body: Option<String> = None;
+    let mut in_pack_rule = false;
     for line in text.lines() {
         let line = line.trim();
+        if line.starts_with("pack_rule!") {
+            in_pack_rule = true;
+            continue;
+        }
+        if in_pack_rule {
+            if line == "}" {
+                in_pack_rule = false;
+            } else if let Some(family) = pack_rule_family(line) {
+                out.push(family);
+            }
+            continue;
+        }
         if body.is_none() && line.starts_with("#[rule(") {
             body = Some(String::new());
         }
