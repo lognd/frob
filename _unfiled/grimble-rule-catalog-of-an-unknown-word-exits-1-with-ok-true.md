@@ -4,7 +4,8 @@ title = "grimble: rule catalog of an unknown word exits 1 with ok true and no me
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-07T05:22:56Z"
-updated = "2026-12-07T05:22:56Z"
+updated = "2026-12-07T05:23:04Z"
 +++
