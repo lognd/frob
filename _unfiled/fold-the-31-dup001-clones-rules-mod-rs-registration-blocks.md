@@ -4,7 +4,8 @@ title = "Fold the 31 DUP001 clones (rules/mod.rs registration blocks, gob-symbol
 type = "task"
 category = "todo"
 priority = "medium"
+points = 5
 reporter = "lognd"
 created = "2026-12-07T09:07:41Z"
-updated = "2026-12-07T09:07:41Z"
+updated = "2026-12-07T09:07:43Z"
 +++
