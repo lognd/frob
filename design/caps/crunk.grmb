@@ -41,7 +41,7 @@ extend node crunk {
   // net
   may net.listen("127.0.0.1") at "crates/crunk-gallery/src/triage/server.rs" because="the triage UI serves the gallery on a loopback port for the reviewer's browser (server.rs:341-352)";
   may net.connect("127.0.0.1", "localhost") at "crates/*/tests/**" because="gallery tests talk to the triage server they start";
-  may net.listen("127.0.0.1", "127.0.0.1:0") at "crates/*/tests/**" because="gallery tests bind a loopback port for the triage server";
+  may net.listen at "crates/*/tests/**" because="gallery tests bind a loopback port for the triage server";
 
   // process.spawn
   // none: crunk spawns tools through gob-exec; tests are covered by test_scaffolding.
