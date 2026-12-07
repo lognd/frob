@@ -1,0 +1,8 @@
+kind = "create"
+title = "design: cross-node use-case pairs exercise the six declared flows again (SYS016 after node scoping)"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-07T19:10:32Z"
+actor = "lognd"
+rev = 1
