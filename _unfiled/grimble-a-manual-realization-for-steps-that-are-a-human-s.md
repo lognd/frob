@@ -4,7 +4,8 @@ title = "grimble: a manual realization for steps that are a human's own work (PL
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-07T05:22:54Z"
-updated = "2026-12-07T05:22:54Z"
+updated = "2026-12-07T05:23:02Z"
 +++
