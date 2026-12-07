@@ -37,9 +37,10 @@ ctors = ["cffi.FFI"]
 methods = ["ffi:dlopen", "ffi:verify", "ffi:set_source"]
 
 # Crates whose `Command` is a builder type, not a process: `clap::Command::new` names a CLI command
-# and must not match the `Command::new` spawn entry behind its extra leading segments.
+# and must not match the `Command::new` spawn entry behind its extra leading segments. `gob_cli` re-exports
+# clap as `gob_cli::clap`, so its first segment is excluded too.
 [non_process]
-crates = ["clap"]
+crates = ["clap", "gob_cli"]
 
 [[atom]]
 name = "fs"

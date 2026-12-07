@@ -433,6 +433,16 @@ mod tests {
         assert_eq!(receiver_families("rust").count(), 0);
     }
 
+    // frob:ticket 01M975CGS2Z9AQTNPT26GS3HS8
+    // frob:tests crates/gob-ir/src/core_pack.rs::names_callee
+    #[test]
+    fn a_clap_builder_behind_the_gob_cli_reexport_is_not_a_process_spawn() {
+        let spawn: BTreeSet<&str> = BTreeSet::from(["Command::new"]);
+        assert!(names_callee("rust", &spawn, "std::process::Command::new"));
+        assert!(!names_callee("rust", &spawn, "clap::Command::new"));
+        assert!(!names_callee("rust", &spawn, "gob_cli::clap::Command::new"));
+    }
+
     fn atoms_meta() -> &'static [AtomMeta] {
         &loaded().meta
     }
