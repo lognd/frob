@@ -4,7 +4,8 @@ title = "Unify duplicated glob matchers onto the gob-walk glob"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-07T07:20:23Z"
-updated = "2026-12-07T07:20:23Z"
+updated = "2026-12-07T07:20:28Z"
 +++
