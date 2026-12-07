@@ -1624,19 +1624,8 @@ impl SymbolGraph {
                 .copied()
                 .filter(|&n| fits(n) && parent_seg(n).as_deref() == Some(t.as_str()))
                 .collect();
-            // `self` is the type whose impl the caller sits in: same-named types elsewhere are not it.
-            let mut sibling = false;
-            if mine.len() > 1 && matches!(receiver, Some(Receiver::SelfValue)) {
-                let same: Vec<NodeIndex> = mine
-                    .iter()
-                    .copied()
-                    .filter(|&n| self.same_impl_scope(n, caller))
-                    .collect();
-                if same.len() == 1 {
-                    mine = same;
-                    sibling = true;
-                }
-            }
+            let sibling;
+            (mine, sibling) = self.narrow_to_own_impl(caller, receiver, mine);
             if let [one] = mine.as_slice() {
                 let own_file = self.graph[*one].symref.path() == caller.path();
                 let unique = sibling
@@ -1677,7 +1666,39 @@ impl SymbolGraph {
                 };
             }
         }
-        // Receiver type unknown: every method of that name that `x.m(args)` can call may be it.
+        Self::name_only_method(idx, caller, q, named, &fits)
+    }
+
+    // frob:ticket 01M97NZ7496QYB09CGB678VVS5
+    /// `self.name(..)` with same-named types around: keep the candidate in the caller's own impl scope.
+    fn narrow_to_own_impl(
+        &self,
+        caller: &Symref,
+        receiver: Option<&Receiver>,
+        mine: Vec<NodeIndex>,
+    ) -> (Vec<NodeIndex>, bool) {
+        if mine.len() > 1 && matches!(receiver, Some(Receiver::SelfValue)) {
+            let same: Vec<NodeIndex> = mine
+                .iter()
+                .copied()
+                .filter(|&n| self.same_impl_scope(n, caller))
+                .collect();
+            if same.len() == 1 {
+                return (same, true);
+            }
+        }
+        (mine, false)
+    }
+
+    // frob:ticket 01M97NZ7496QYB09CGB678VVS5
+    /// Receiver type unknown: every method of that name that `x.m(args)` can call may be it.
+    fn name_only_method(
+        idx: &Index,
+        caller: &Symref,
+        q: &Query<'_>,
+        named: Vec<NodeIndex>,
+        fits: &dyn Fn(NodeIndex) -> bool,
+    ) -> Outcome {
         // frob:ticket 01M3ZVQA77ZEK9DXEN5Z0XMZEG
         // A dependency crate's method of that name is as possible as the caller's own (soundness).
         let here = crate_and_module(caller.path()).0;
