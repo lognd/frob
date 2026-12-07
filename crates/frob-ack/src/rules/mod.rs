@@ -12,15 +12,13 @@ pub mod drift003;
 /// Rule `DRIFT004`.
 pub mod drift004;
 
-/// The declaration of every rule in this crate, sorted by file stem.
-pub const METAS: &[&gob_rules::RuleDef] = &[
-    // one entry per rule file
-    <affect001::Affect001 as gob_rules::RuleDecl>::DEF,
-    <drift001::Drift001 as gob_rules::RuleDecl>::DEF,
-    <drift002::Drift002 as gob_rules::RuleDecl>::DEF,
-    <drift003::Drift003 as gob_rules::RuleDecl>::DEF,
-    <drift004::Drift004 as gob_rules::RuleDecl>::DEF,
-];
+gob_rules::rule_set! {
+    affect001 Affect001 Relay,
+    drift001 Drift001 Relay,
+    drift002 Drift002 Relay,
+    drift003 Drift003 Relay,
+    drift004 Drift004 Relay,
+}
 
 /// This crate's rule index: the declarations plus renamed and retired ids.
 pub const INDEX: gob_rules::RuleIndex = gob_rules::RuleIndex {
@@ -32,28 +30,13 @@ pub const INDEX: gob_rules::RuleIndex = gob_rules::RuleIndex {
 
 const _: () = gob_rules::assert_unique("crate", &[&[&INDEX]]);
 
-// frob:accept DUP004 because="generated bind: one push per rule, shape-identical across crates by construction"
+// frob:accept DUP004 because="generated bind: identical across crates by construction"
 /// Bind every rule of this crate to the product host `P`; fails to compile unless `P` hosts them all.
-#[allow(
-    clippy::too_many_lines,
-    reason = "generated: the where clause and body grow with the catalog"
-)]
-#[allow(clippy::vec_init_then_push, reason = "generated: one push per rule")]
 pub fn bind<P: ?Sized + 'static>() -> Vec<gob_rules::BoundRule<P>>
 where
-    affect001::Affect001: gob_rules::RelayRule<P>,
-    drift001::Drift001: gob_rules::RelayRule<P>,
-    drift002::Drift002: gob_rules::RelayRule<P>,
-    drift003::Drift003: gob_rules::RelayRule<P>,
-    drift004::Drift004: gob_rules::RelayRule<P>,
+    Catalog: gob_rules::RuleSet<P>,
 {
-    let mut rules = Vec::new();
-    rules.push(gob_rules::BoundRule::relay(affect001::Affect001));
-    rules.push(gob_rules::BoundRule::relay(drift001::Drift001));
-    rules.push(gob_rules::BoundRule::relay(drift002::Drift002));
-    rules.push(gob_rules::BoundRule::relay(drift003::Drift003));
-    rules.push(gob_rules::BoundRule::relay(drift004::Drift004));
-    rules
+    <Catalog as gob_rules::RuleSet<P>>::bound()
 }
 
 #[cfg(test)]

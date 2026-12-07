@@ -44,31 +44,29 @@ pub mod dk003;
 /// Rule `DK004`.
 pub mod dk004;
 
-/// The declaration of every rule in this crate, sorted by file stem.
-pub const METAS: &[&gob_rules::RuleDef] = &[
-    // one entry per rule file
-    <ci001::Ci001 as gob_rules::RuleDecl>::DEF,
-    <ci002::Ci002 as gob_rules::RuleDecl>::DEF,
-    <ci003::Ci003 as gob_rules::RuleDecl>::DEF,
-    <ci004::Ci004 as gob_rules::RuleDecl>::DEF,
-    <ci005::Ci005 as gob_rules::RuleDecl>::DEF,
-    <ci006::Ci006 as gob_rules::RuleDecl>::DEF,
-    <ci007::Ci007 as gob_rules::RuleDecl>::DEF,
-    <ci008::Ci008 as gob_rules::RuleDecl>::DEF,
-    <ci009::Ci009 as gob_rules::RuleDecl>::DEF,
-    <ci010::Ci010 as gob_rules::RuleDecl>::DEF,
-    <ci011::Ci011 as gob_rules::RuleDecl>::DEF,
-    <ci012::Ci012 as gob_rules::RuleDecl>::DEF,
-    <ci013::Ci013 as gob_rules::RuleDecl>::DEF,
-    <ci014::Ci014 as gob_rules::RuleDecl>::DEF,
-    <ci015::Ci015 as gob_rules::RuleDecl>::DEF,
-    <ci016::Ci016 as gob_rules::RuleDecl>::DEF,
-    <ci017::Ci017 as gob_rules::RuleDecl>::DEF,
-    <dk001::Dk001 as gob_rules::RuleDecl>::DEF,
-    <dk002::Dk002 as gob_rules::RuleDecl>::DEF,
-    <dk003::Dk003 as gob_rules::RuleDecl>::DEF,
-    <dk004::Dk004 as gob_rules::RuleDecl>::DEF,
-];
+gob_rules::rule_set! {
+    ci001 Ci001 Measured,
+    ci002 Ci002 Measured,
+    ci003 Ci003 Measured,
+    ci004 Ci004 Measured,
+    ci005 Ci005 Measured,
+    ci006 Ci006 Measured,
+    ci007 Ci007 Measured,
+    ci008 Ci008 Measured,
+    ci009 Ci009 Measured,
+    ci010 Ci010 Measured,
+    ci011 Ci011 Measured,
+    ci012 Ci012 Measured,
+    ci013 Ci013 Measured,
+    ci014 Ci014 Measured,
+    ci015 Ci015 Measured,
+    ci016 Ci016 Measured,
+    ci017 Ci017 Measured,
+    dk001 Dk001 Measured,
+    dk002 Dk002 Measured,
+    dk003 Dk003 Measured,
+    dk004 Dk004 Measured,
+}
 
 /// This crate's rule index: the declarations plus renamed and retired ids.
 pub const INDEX: gob_rules::RuleIndex = gob_rules::RuleIndex {
@@ -80,60 +78,13 @@ pub const INDEX: gob_rules::RuleIndex = gob_rules::RuleIndex {
 
 const _: () = gob_rules::assert_unique("crate", &[&[&INDEX]]);
 
-// frob:accept DUP004 because="generated bind: one push per rule, shape-identical across crates by construction"
+// frob:accept DUP004 because="generated bind: identical across crates by construction"
 /// Bind every rule of this crate to the product host `P`; fails to compile unless `P` hosts them all.
-#[allow(
-    clippy::too_many_lines,
-    reason = "generated: the where clause and body grow with the catalog"
-)]
-#[allow(clippy::vec_init_then_push, reason = "generated: one push per rule")]
 pub fn bind<P: ?Sized + 'static>() -> Vec<gob_rules::BoundRule<P>>
 where
-    ci001::Ci001: gob_rules::Measured<P>,
-    ci002::Ci002: gob_rules::Measured<P>,
-    ci003::Ci003: gob_rules::Measured<P>,
-    ci004::Ci004: gob_rules::Measured<P>,
-    ci005::Ci005: gob_rules::Measured<P>,
-    ci006::Ci006: gob_rules::Measured<P>,
-    ci007::Ci007: gob_rules::Measured<P>,
-    ci008::Ci008: gob_rules::Measured<P>,
-    ci009::Ci009: gob_rules::Measured<P>,
-    ci010::Ci010: gob_rules::Measured<P>,
-    ci011::Ci011: gob_rules::Measured<P>,
-    ci012::Ci012: gob_rules::Measured<P>,
-    ci013::Ci013: gob_rules::Measured<P>,
-    ci014::Ci014: gob_rules::Measured<P>,
-    ci015::Ci015: gob_rules::Measured<P>,
-    ci016::Ci016: gob_rules::Measured<P>,
-    ci017::Ci017: gob_rules::Measured<P>,
-    dk001::Dk001: gob_rules::Measured<P>,
-    dk002::Dk002: gob_rules::Measured<P>,
-    dk003::Dk003: gob_rules::Measured<P>,
-    dk004::Dk004: gob_rules::Measured<P>,
+    Catalog: gob_rules::RuleSet<P>,
 {
-    let mut rules = Vec::new();
-    rules.push(gob_rules::BoundRule::measured(ci001::Ci001));
-    rules.push(gob_rules::BoundRule::measured(ci002::Ci002));
-    rules.push(gob_rules::BoundRule::measured(ci003::Ci003));
-    rules.push(gob_rules::BoundRule::measured(ci004::Ci004));
-    rules.push(gob_rules::BoundRule::measured(ci005::Ci005));
-    rules.push(gob_rules::BoundRule::measured(ci006::Ci006));
-    rules.push(gob_rules::BoundRule::measured(ci007::Ci007));
-    rules.push(gob_rules::BoundRule::measured(ci008::Ci008));
-    rules.push(gob_rules::BoundRule::measured(ci009::Ci009));
-    rules.push(gob_rules::BoundRule::measured(ci010::Ci010));
-    rules.push(gob_rules::BoundRule::measured(ci011::Ci011));
-    rules.push(gob_rules::BoundRule::measured(ci012::Ci012));
-    rules.push(gob_rules::BoundRule::measured(ci013::Ci013));
-    rules.push(gob_rules::BoundRule::measured(ci014::Ci014));
-    rules.push(gob_rules::BoundRule::measured(ci015::Ci015));
-    rules.push(gob_rules::BoundRule::measured(ci016::Ci016));
-    rules.push(gob_rules::BoundRule::measured(ci017::Ci017));
-    rules.push(gob_rules::BoundRule::measured(dk001::Dk001));
-    rules.push(gob_rules::BoundRule::measured(dk002::Dk002));
-    rules.push(gob_rules::BoundRule::measured(dk003::Dk003));
-    rules.push(gob_rules::BoundRule::measured(dk004::Dk004));
-    rules
+    <Catalog as gob_rules::RuleSet<P>>::bound()
 }
 
 #[cfg(test)]

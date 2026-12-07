@@ -20,19 +20,17 @@ pub mod pm038;
 /// Rule `PM039`.
 pub mod pm039;
 
-/// The declaration of every rule in this crate, sorted by file stem.
-pub const METAS: &[&gob_rules::RuleDef] = &[
-    // one entry per rule file
-    <pm001::Pm001 as gob_rules::RuleDecl>::DEF,
-    <pm002::Pm002 as gob_rules::RuleDecl>::DEF,
-    <pm013::Pm013 as gob_rules::RuleDecl>::DEF,
-    <pm033::Pm033 as gob_rules::RuleDecl>::DEF,
-    <pm034::Pm034 as gob_rules::RuleDecl>::DEF,
-    <pm036::Pm036 as gob_rules::RuleDecl>::DEF,
-    <pm037::Pm037 as gob_rules::RuleDecl>::DEF,
-    <pm038::Pm038 as gob_rules::RuleDecl>::DEF,
-    <pm039::Pm039 as gob_rules::RuleDecl>::DEF,
-];
+gob_rules::rule_set! {
+    pm001 Pm001 Relay,
+    pm002 Pm002 Relay,
+    pm013 Pm013 Relay,
+    pm033 Pm033 Relay,
+    pm034 Pm034 Relay,
+    pm036 Pm036 Relay,
+    pm037 Pm037 Relay,
+    pm038 Pm038 Relay,
+    pm039 Pm039 Relay,
+}
 
 /// This crate's rule index: the declarations plus renamed and retired ids.
 pub const INDEX: gob_rules::RuleIndex = gob_rules::RuleIndex {
@@ -44,36 +42,13 @@ pub const INDEX: gob_rules::RuleIndex = gob_rules::RuleIndex {
 
 const _: () = gob_rules::assert_unique("crate", &[&[&INDEX]]);
 
-// frob:accept DUP004 because="generated bind: one push per rule, shape-identical across crates by construction"
+// frob:accept DUP004 because="generated bind: identical across crates by construction"
 /// Bind every rule of this crate to the product host `P`; fails to compile unless `P` hosts them all.
-#[allow(
-    clippy::too_many_lines,
-    reason = "generated: the where clause and body grow with the catalog"
-)]
-#[allow(clippy::vec_init_then_push, reason = "generated: one push per rule")]
 pub fn bind<P: ?Sized + 'static>() -> Vec<gob_rules::BoundRule<P>>
 where
-    pm001::Pm001: gob_rules::RelayRule<P>,
-    pm002::Pm002: gob_rules::RelayRule<P>,
-    pm013::Pm013: gob_rules::RelayRule<P>,
-    pm033::Pm033: gob_rules::RelayRule<P>,
-    pm034::Pm034: gob_rules::RelayRule<P>,
-    pm036::Pm036: gob_rules::RelayRule<P>,
-    pm037::Pm037: gob_rules::RelayRule<P>,
-    pm038::Pm038: gob_rules::RelayRule<P>,
-    pm039::Pm039: gob_rules::RelayRule<P>,
+    Catalog: gob_rules::RuleSet<P>,
 {
-    let mut rules = Vec::new();
-    rules.push(gob_rules::BoundRule::relay(pm001::Pm001));
-    rules.push(gob_rules::BoundRule::relay(pm002::Pm002));
-    rules.push(gob_rules::BoundRule::relay(pm013::Pm013));
-    rules.push(gob_rules::BoundRule::relay(pm033::Pm033));
-    rules.push(gob_rules::BoundRule::relay(pm034::Pm034));
-    rules.push(gob_rules::BoundRule::relay(pm036::Pm036));
-    rules.push(gob_rules::BoundRule::relay(pm037::Pm037));
-    rules.push(gob_rules::BoundRule::relay(pm038::Pm038));
-    rules.push(gob_rules::BoundRule::relay(pm039::Pm039));
-    rules
+    <Catalog as gob_rules::RuleSet<P>>::bound()
 }
 
 #[cfg(test)]

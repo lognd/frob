@@ -32,25 +32,23 @@ pub mod unity301;
 /// Rule `UNITY302`.
 pub mod unity302;
 
-/// The declaration of every rule in this crate, sorted by file stem.
-pub const METAS: &[&gob_rules::RuleDef] = &[
-    // one entry per rule file
-    <err001::Err001 as gob_rules::RuleDecl>::DEF,
-    <err002::Err002 as gob_rules::RuleDecl>::DEF,
-    <err003::Err003 as gob_rules::RuleDecl>::DEF,
-    <pair001::Pair001 as gob_rules::RuleDecl>::DEF,
-    <path001::Path001 as gob_rules::RuleDecl>::DEF,
-    <path002::Path002 as gob_rules::RuleDecl>::DEF,
-    <path003::Path003 as gob_rules::RuleDecl>::DEF,
-    <res001::Res001 as gob_rules::RuleDecl>::DEF,
-    <time001::Time001 as gob_rules::RuleDecl>::DEF,
-    <time002::Time002 as gob_rules::RuleDecl>::DEF,
-    <typing004::Typing004 as gob_rules::RuleDecl>::DEF,
-    <unity201::Unity201 as gob_rules::RuleDecl>::DEF,
-    <unity202::Unity202 as gob_rules::RuleDecl>::DEF,
-    <unity301::Unity301 as gob_rules::RuleDecl>::DEF,
-    <unity302::Unity302 as gob_rules::RuleDecl>::DEF,
-];
+gob_rules::rule_set! {
+    err001 Err001 Measured,
+    err002 Err002 Measured,
+    err003 Err003 Measured,
+    pair001 Pair001 Measured,
+    path001 Path001 Measured,
+    path002 Path002 Measured,
+    path003 Path003 Measured,
+    res001 Res001 Measured,
+    time001 Time001 Measured,
+    time002 Time002 Measured,
+    typing004 Typing004 Measured,
+    unity201 Unity201 Measured,
+    unity202 Unity202 Measured,
+    unity301 Unity301 Measured,
+    unity302 Unity302 Measured,
+}
 
 /// This crate's rule index: the declarations plus renamed and retired ids.
 pub const INDEX: gob_rules::RuleIndex = gob_rules::RuleIndex {
@@ -62,48 +60,13 @@ pub const INDEX: gob_rules::RuleIndex = gob_rules::RuleIndex {
 
 const _: () = gob_rules::assert_unique("crate", &[&[&INDEX]]);
 
-// frob:accept DUP004 because="generated bind: one push per rule, shape-identical across crates by construction"
+// frob:accept DUP004 because="generated bind: identical across crates by construction"
 /// Bind every rule of this crate to the product host `P`; fails to compile unless `P` hosts them all.
-#[allow(
-    clippy::too_many_lines,
-    reason = "generated: the where clause and body grow with the catalog"
-)]
-#[allow(clippy::vec_init_then_push, reason = "generated: one push per rule")]
 pub fn bind<P: ?Sized + 'static>() -> Vec<gob_rules::BoundRule<P>>
 where
-    err001::Err001: gob_rules::Measured<P>,
-    err002::Err002: gob_rules::Measured<P>,
-    err003::Err003: gob_rules::Measured<P>,
-    pair001::Pair001: gob_rules::Measured<P>,
-    path001::Path001: gob_rules::Measured<P>,
-    path002::Path002: gob_rules::Measured<P>,
-    path003::Path003: gob_rules::Measured<P>,
-    res001::Res001: gob_rules::Measured<P>,
-    time001::Time001: gob_rules::Measured<P>,
-    time002::Time002: gob_rules::Measured<P>,
-    typing004::Typing004: gob_rules::Measured<P>,
-    unity201::Unity201: gob_rules::Measured<P>,
-    unity202::Unity202: gob_rules::Measured<P>,
-    unity301::Unity301: gob_rules::Measured<P>,
-    unity302::Unity302: gob_rules::Measured<P>,
+    Catalog: gob_rules::RuleSet<P>,
 {
-    let mut rules = Vec::new();
-    rules.push(gob_rules::BoundRule::measured(err001::Err001));
-    rules.push(gob_rules::BoundRule::measured(err002::Err002));
-    rules.push(gob_rules::BoundRule::measured(err003::Err003));
-    rules.push(gob_rules::BoundRule::measured(pair001::Pair001));
-    rules.push(gob_rules::BoundRule::measured(path001::Path001));
-    rules.push(gob_rules::BoundRule::measured(path002::Path002));
-    rules.push(gob_rules::BoundRule::measured(path003::Path003));
-    rules.push(gob_rules::BoundRule::measured(res001::Res001));
-    rules.push(gob_rules::BoundRule::measured(time001::Time001));
-    rules.push(gob_rules::BoundRule::measured(time002::Time002));
-    rules.push(gob_rules::BoundRule::measured(typing004::Typing004));
-    rules.push(gob_rules::BoundRule::measured(unity201::Unity201));
-    rules.push(gob_rules::BoundRule::measured(unity202::Unity202));
-    rules.push(gob_rules::BoundRule::measured(unity301::Unity301));
-    rules.push(gob_rules::BoundRule::measured(unity302::Unity302));
-    rules
+    <Catalog as gob_rules::RuleSet<P>>::bound()
 }
 
 #[cfg(test)]

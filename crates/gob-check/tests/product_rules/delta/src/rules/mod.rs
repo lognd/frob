@@ -8,13 +8,11 @@ pub mod stc001;
 /// Rule `STG001`.
 pub mod stg001;
 
-/// The declaration of every rule in this crate, sorted by file stem.
-pub const METAS: &[&gob_rules::RuleDef] = &[
-    // one entry per rule file
-    <rel001::Rel001 as gob_rules::RuleDecl>::DEF,
-    <stc001::Stc001 as gob_rules::RuleDecl>::DEF,
-    <stg001::Stg001 as gob_rules::RuleDecl>::DEF,
-];
+gob_rules::rule_set! {
+    rel001 Rel001 Relay,
+    stc001 Stc001 Measured,
+    stg001 Stg001 Repo,
+}
 
 /// This crate's rule index: the declarations plus renamed and retired ids.
 pub const INDEX: gob_rules::RuleIndex = gob_rules::RuleIndex {
@@ -26,24 +24,13 @@ pub const INDEX: gob_rules::RuleIndex = gob_rules::RuleIndex {
 
 const _: () = gob_rules::assert_unique("crate", &[&[&INDEX]]);
 
-// frob:accept DUP004 because="generated bind: one push per rule, shape-identical across crates by construction"
+// frob:accept DUP004 because="generated bind: identical across crates by construction"
 /// Bind every rule of this crate to the product host `P`; fails to compile unless `P` hosts them all.
-#[allow(
-    clippy::too_many_lines,
-    reason = "generated: the where clause and body grow with the catalog"
-)]
-#[allow(clippy::vec_init_then_push, reason = "generated: one push per rule")]
 pub fn bind<P: ?Sized + 'static>() -> Vec<gob_rules::BoundRule<P>>
 where
-    rel001::Rel001: gob_rules::RelayRule<P>,
-    stc001::Stc001: gob_rules::Measured<P>,
-    stg001::Stg001: gob_rules::RepoRule<P>,
+    Catalog: gob_rules::RuleSet<P>,
 {
-    let mut rules = Vec::new();
-    rules.push(gob_rules::BoundRule::relay(rel001::Rel001));
-    rules.push(gob_rules::BoundRule::measured(stc001::Stc001));
-    rules.push(gob_rules::BoundRule::repo(stg001::Stg001));
-    rules
+    <Catalog as gob_rules::RuleSet<P>>::bound()
 }
 
 #[cfg(test)]

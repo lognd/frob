@@ -18,18 +18,16 @@ pub mod pack007;
 /// Rule `PACK008`.
 pub mod pack008;
 
-/// The declaration of every rule in this crate, sorted by file stem.
-pub const METAS: &[&gob_rules::RuleDef] = &[
-    // one entry per rule file
-    <pack001::Pack001 as gob_rules::RuleDecl>::DEF,
-    <pack002::Pack002 as gob_rules::RuleDecl>::DEF,
-    <pack003::Pack003 as gob_rules::RuleDecl>::DEF,
-    <pack004::Pack004 as gob_rules::RuleDecl>::DEF,
-    <pack005::Pack005 as gob_rules::RuleDecl>::DEF,
-    <pack006::Pack006 as gob_rules::RuleDecl>::DEF,
-    <pack007::Pack007 as gob_rules::RuleDecl>::DEF,
-    <pack008::Pack008 as gob_rules::RuleDecl>::DEF,
-];
+gob_rules::rule_set! {
+    pack001 Pack001 Repo,
+    pack002 Pack002 Repo,
+    pack003 Pack003 Repo,
+    pack004 Pack004 Repo,
+    pack005 Pack005 Repo,
+    pack006 Pack006 Repo,
+    pack007 Pack007 Repo,
+    pack008 Pack008 Repo,
+}
 
 /// This crate's rule index: the declarations plus renamed and retired ids.
 pub const INDEX: gob_rules::RuleIndex = gob_rules::RuleIndex {
@@ -41,34 +39,13 @@ pub const INDEX: gob_rules::RuleIndex = gob_rules::RuleIndex {
 
 const _: () = gob_rules::assert_unique("crate", &[&[&INDEX]]);
 
-// frob:accept DUP004 because="generated bind: one push per rule, shape-identical across crates by construction"
+// frob:accept DUP004 because="generated bind: identical across crates by construction"
 /// Bind every rule of this crate to the product host `P`; fails to compile unless `P` hosts them all.
-#[allow(
-    clippy::too_many_lines,
-    reason = "generated: the where clause and body grow with the catalog"
-)]
-#[allow(clippy::vec_init_then_push, reason = "generated: one push per rule")]
 pub fn bind<P: ?Sized + 'static>() -> Vec<gob_rules::BoundRule<P>>
 where
-    pack001::Pack001: gob_rules::RepoRule<P>,
-    pack002::Pack002: gob_rules::RepoRule<P>,
-    pack003::Pack003: gob_rules::RepoRule<P>,
-    pack004::Pack004: gob_rules::RepoRule<P>,
-    pack005::Pack005: gob_rules::RepoRule<P>,
-    pack006::Pack006: gob_rules::RepoRule<P>,
-    pack007::Pack007: gob_rules::RepoRule<P>,
-    pack008::Pack008: gob_rules::RepoRule<P>,
+    Catalog: gob_rules::RuleSet<P>,
 {
-    let mut rules = Vec::new();
-    rules.push(gob_rules::BoundRule::repo(pack001::Pack001));
-    rules.push(gob_rules::BoundRule::repo(pack002::Pack002));
-    rules.push(gob_rules::BoundRule::repo(pack003::Pack003));
-    rules.push(gob_rules::BoundRule::repo(pack004::Pack004));
-    rules.push(gob_rules::BoundRule::repo(pack005::Pack005));
-    rules.push(gob_rules::BoundRule::repo(pack006::Pack006));
-    rules.push(gob_rules::BoundRule::repo(pack007::Pack007));
-    rules.push(gob_rules::BoundRule::repo(pack008::Pack008));
-    rules
+    <Catalog as gob_rules::RuleSet<P>>::bound()
 }
 
 #[cfg(test)]

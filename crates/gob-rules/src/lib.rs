@@ -30,6 +30,7 @@ mod product_registry;
 mod reason;
 mod redirects;
 mod registry;
+pub mod rule_set;
 pub mod rules;
 mod settings;
 pub mod tool_stage_ids;
@@ -74,6 +75,7 @@ pub use reason::{BannedPattern, ReasonPolicy, ReasonRejected, check_reason};
 pub use redirects::{RENAMED_IDS, RENAMED_SLUGS, RETIRED_IDS, RedirectError, Redirects};
 pub use registry::{Registry, RegistryError, RuleRow, RuleSettings};
 pub use required::{PackFailure, RequiredReason};
+pub use rule_set::{Hosted, RuleSet, bind_kind};
 pub use settings::{drop_disabled_product_findings, shipped_in};
 pub use unresolved::{RuleReport, UnknownClass, UnresolvedReason};
 

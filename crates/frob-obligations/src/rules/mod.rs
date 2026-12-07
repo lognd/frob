@@ -38,28 +38,26 @@ pub mod unity003;
 /// Rule `UNITY004`.
 pub mod unity004;
 
-/// The declaration of every rule in this crate, sorted by file stem.
-pub const METAS: &[&gob_rules::RuleDef] = &[
-    // one entry per rule file
-    <cov001::Cov001 as gob_rules::RuleDecl>::DEF,
-    <cov003::Cov003 as gob_rules::RuleDecl>::DEF,
-    <cov004::Cov004 as gob_rules::RuleDecl>::DEF,
-    <cov005::Cov005 as gob_rules::RuleDecl>::DEF,
-    <doc003::Doc003 as gob_rules::RuleDecl>::DEF,
-    <doc006::Doc006 as gob_rules::RuleDecl>::DEF,
-    <doc007::Doc007 as gob_rules::RuleDecl>::DEF,
-    <exc001::Exc001 as gob_rules::RuleDecl>::DEF,
-    <exc003::Exc003 as gob_rules::RuleDecl>::DEF,
-    <exc005::Exc005 as gob_rules::RuleDecl>::DEF,
-    <exc007::Exc007 as gob_rules::RuleDecl>::DEF,
-    <inv001::Inv001 as gob_rules::RuleDecl>::DEF,
-    <inv002::Inv002 as gob_rules::RuleDecl>::DEF,
-    <todo002::Todo002 as gob_rules::RuleDecl>::DEF,
-    <unity001::Unity001 as gob_rules::RuleDecl>::DEF,
-    <unity002::Unity002 as gob_rules::RuleDecl>::DEF,
-    <unity003::Unity003 as gob_rules::RuleDecl>::DEF,
-    <unity004::Unity004 as gob_rules::RuleDecl>::DEF,
-];
+gob_rules::rule_set! {
+    cov001 Cov001 Measured,
+    cov003 Cov003 Repo,
+    cov004 Cov004 Relay,
+    cov005 Cov005 Relay,
+    doc003 Doc003 Relay,
+    doc006 Doc006 Relay,
+    doc007 Doc007 Relay,
+    exc001 Exc001 Repo,
+    exc003 Exc003 Repo,
+    exc005 Exc005 Repo,
+    exc007 Exc007 Repo,
+    inv001 Inv001 Relay,
+    inv002 Inv002 Relay,
+    todo002 Todo002 Measured,
+    unity001 Unity001 Relay,
+    unity002 Unity002 Relay,
+    unity003 Unity003 Relay,
+    unity004 Unity004 Relay,
+}
 
 /// This crate's rule index: the declarations plus renamed and retired ids.
 pub const INDEX: gob_rules::RuleIndex = gob_rules::RuleIndex {
@@ -71,54 +69,13 @@ pub const INDEX: gob_rules::RuleIndex = gob_rules::RuleIndex {
 
 const _: () = gob_rules::assert_unique("crate", &[&[&INDEX]]);
 
-// frob:accept DUP004 because="generated bind: one push per rule, shape-identical across crates by construction"
+// frob:accept DUP004 because="generated bind: identical across crates by construction"
 /// Bind every rule of this crate to the product host `P`; fails to compile unless `P` hosts them all.
-#[allow(
-    clippy::too_many_lines,
-    reason = "generated: the where clause and body grow with the catalog"
-)]
-#[allow(clippy::vec_init_then_push, reason = "generated: one push per rule")]
 pub fn bind<P: ?Sized + 'static>() -> Vec<gob_rules::BoundRule<P>>
 where
-    cov001::Cov001: gob_rules::Measured<P>,
-    cov003::Cov003: gob_rules::RepoRule<P>,
-    cov004::Cov004: gob_rules::RelayRule<P>,
-    cov005::Cov005: gob_rules::RelayRule<P>,
-    doc003::Doc003: gob_rules::RelayRule<P>,
-    doc006::Doc006: gob_rules::RelayRule<P>,
-    doc007::Doc007: gob_rules::RelayRule<P>,
-    exc001::Exc001: gob_rules::RepoRule<P>,
-    exc003::Exc003: gob_rules::RepoRule<P>,
-    exc005::Exc005: gob_rules::RepoRule<P>,
-    exc007::Exc007: gob_rules::RepoRule<P>,
-    inv001::Inv001: gob_rules::RelayRule<P>,
-    inv002::Inv002: gob_rules::RelayRule<P>,
-    todo002::Todo002: gob_rules::Measured<P>,
-    unity001::Unity001: gob_rules::RelayRule<P>,
-    unity002::Unity002: gob_rules::RelayRule<P>,
-    unity003::Unity003: gob_rules::RelayRule<P>,
-    unity004::Unity004: gob_rules::RelayRule<P>,
+    Catalog: gob_rules::RuleSet<P>,
 {
-    let mut rules = Vec::new();
-    rules.push(gob_rules::BoundRule::measured(cov001::Cov001));
-    rules.push(gob_rules::BoundRule::repo(cov003::Cov003));
-    rules.push(gob_rules::BoundRule::relay(cov004::Cov004));
-    rules.push(gob_rules::BoundRule::relay(cov005::Cov005));
-    rules.push(gob_rules::BoundRule::relay(doc003::Doc003));
-    rules.push(gob_rules::BoundRule::relay(doc006::Doc006));
-    rules.push(gob_rules::BoundRule::relay(doc007::Doc007));
-    rules.push(gob_rules::BoundRule::repo(exc001::Exc001));
-    rules.push(gob_rules::BoundRule::repo(exc003::Exc003));
-    rules.push(gob_rules::BoundRule::repo(exc005::Exc005));
-    rules.push(gob_rules::BoundRule::repo(exc007::Exc007));
-    rules.push(gob_rules::BoundRule::relay(inv001::Inv001));
-    rules.push(gob_rules::BoundRule::relay(inv002::Inv002));
-    rules.push(gob_rules::BoundRule::measured(todo002::Todo002));
-    rules.push(gob_rules::BoundRule::relay(unity001::Unity001));
-    rules.push(gob_rules::BoundRule::relay(unity002::Unity002));
-    rules.push(gob_rules::BoundRule::relay(unity003::Unity003));
-    rules.push(gob_rules::BoundRule::relay(unity004::Unity004));
-    rules
+    <Catalog as gob_rules::RuleSet<P>>::bound()
 }
 
 #[cfg(test)]

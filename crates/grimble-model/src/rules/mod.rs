@@ -124,71 +124,69 @@ pub mod vmod001;
 /// Rule `VMOD002`.
 pub mod vmod002;
 
-/// The declaration of every rule in this crate, sorted by file stem.
-pub const METAS: &[&gob_rules::RuleDef] = &[
-    // one entry per rule file
-    <amb001::Amb001 as gob_rules::RuleDecl>::DEF,
-    <amb003::Amb003 as gob_rules::RuleDecl>::DEF,
-    <amb004::Amb004 as gob_rules::RuleDecl>::DEF,
-    <amb005::Amb005 as gob_rules::RuleDecl>::DEF,
-    <amb007::Amb007 as gob_rules::RuleDecl>::DEF,
-    <amb008::Amb008 as gob_rules::RuleDecl>::DEF,
-    <amb009::Amb009 as gob_rules::RuleDecl>::DEF,
-    <claim001::Claim001 as gob_rules::RuleDecl>::DEF,
-    <claim003::Claim003 as gob_rules::RuleDecl>::DEF,
-    <flow001::Flow001 as gob_rules::RuleDecl>::DEF,
-    <flow002::Flow002 as gob_rules::RuleDecl>::DEF,
-    <flow003::Flow003 as gob_rules::RuleDecl>::DEF,
-    <mdl000::Mdl000 as gob_rules::RuleDecl>::DEF,
-    <mdl001::Mdl001 as gob_rules::RuleDecl>::DEF,
-    <mdl002::Mdl002 as gob_rules::RuleDecl>::DEF,
-    <mdl003::Mdl003 as gob_rules::RuleDecl>::DEF,
-    <mdl004::Mdl004 as gob_rules::RuleDecl>::DEF,
-    <mdl005::Mdl005 as gob_rules::RuleDecl>::DEF,
-    <mdl006::Mdl006 as gob_rules::RuleDecl>::DEF,
-    <mdl007::Mdl007 as gob_rules::RuleDecl>::DEF,
-    <mdl008::Mdl008 as gob_rules::RuleDecl>::DEF,
-    <mdl009::Mdl009 as gob_rules::RuleDecl>::DEF,
-    <mdl010::Mdl010 as gob_rules::RuleDecl>::DEF,
-    <mdl011::Mdl011 as gob_rules::RuleDecl>::DEF,
-    <mdl012::Mdl012 as gob_rules::RuleDecl>::DEF,
-    <mdl013::Mdl013 as gob_rules::RuleDecl>::DEF,
-    <mdl014::Mdl014 as gob_rules::RuleDecl>::DEF,
-    <mdl015::Mdl015 as gob_rules::RuleDecl>::DEF,
-    <mdl016::Mdl016 as gob_rules::RuleDecl>::DEF,
-    <mdl017::Mdl017 as gob_rules::RuleDecl>::DEF,
-    <mdl019::Mdl019 as gob_rules::RuleDecl>::DEF,
-    <mdl020::Mdl020 as gob_rules::RuleDecl>::DEF,
-    <mdl021::Mdl021 as gob_rules::RuleDecl>::DEF,
-    <mdl022::Mdl022 as gob_rules::RuleDecl>::DEF,
-    <mdl023::Mdl023 as gob_rules::RuleDecl>::DEF,
-    <mdl024::Mdl024 as gob_rules::RuleDecl>::DEF,
-    <mdl025::Mdl025 as gob_rules::RuleDecl>::DEF,
-    <mdl026::Mdl026 as gob_rules::RuleDecl>::DEF,
-    <mdl027::Mdl027 as gob_rules::RuleDecl>::DEF,
-    <mdl028::Mdl028 as gob_rules::RuleDecl>::DEF,
-    <mdl029::Mdl029 as gob_rules::RuleDecl>::DEF,
-    <mdl030::Mdl030 as gob_rules::RuleDecl>::DEF,
-    <mdl031::Mdl031 as gob_rules::RuleDecl>::DEF,
-    <mdl032::Mdl032 as gob_rules::RuleDecl>::DEF,
-    <mdl033::Mdl033 as gob_rules::RuleDecl>::DEF,
-    <mdl034::Mdl034 as gob_rules::RuleDecl>::DEF,
-    <plan012::Plan012 as gob_rules::RuleDecl>::DEF,
-    <plan013::Plan013 as gob_rules::RuleDecl>::DEF,
-    <plan014::Plan014 as gob_rules::RuleDecl>::DEF,
-    <plan015::Plan015 as gob_rules::RuleDecl>::DEF,
-    <plan016::Plan016 as gob_rules::RuleDecl>::DEF,
-    <plan018::Plan018 as gob_rules::RuleDecl>::DEF,
-    <plan020::Plan020 as gob_rules::RuleDecl>::DEF,
-    <plan027::Plan027 as gob_rules::RuleDecl>::DEF,
-    <plan041::Plan041 as gob_rules::RuleDecl>::DEF,
-    <plan042::Plan042 as gob_rules::RuleDecl>::DEF,
-    <plan044::Plan044 as gob_rules::RuleDecl>::DEF,
-    <sys015::Sys015 as gob_rules::RuleDecl>::DEF,
-    <sys016::Sys016 as gob_rules::RuleDecl>::DEF,
-    <vmod001::Vmod001 as gob_rules::RuleDecl>::DEF,
-    <vmod002::Vmod002 as gob_rules::RuleDecl>::DEF,
-];
+gob_rules::rule_set! {
+    amb001 Amb001 Repo,
+    amb003 Amb003 Repo,
+    amb004 Amb004 Repo,
+    amb005 Amb005 Repo,
+    amb007 Amb007 Repo,
+    amb008 Amb008 Repo,
+    amb009 Amb009 Repo,
+    claim001 Claim001 Repo,
+    claim003 Claim003 Repo,
+    flow001 Flow001 Repo,
+    flow002 Flow002 Repo,
+    flow003 Flow003 Repo,
+    mdl000 Mdl000 Repo,
+    mdl001 Mdl001 Repo,
+    mdl002 Mdl002 Repo,
+    mdl003 Mdl003 Repo,
+    mdl004 Mdl004 Repo,
+    mdl005 Mdl005 Repo,
+    mdl006 Mdl006 Repo,
+    mdl007 Mdl007 Repo,
+    mdl008 Mdl008 Repo,
+    mdl009 Mdl009 Repo,
+    mdl010 Mdl010 Repo,
+    mdl011 Mdl011 Repo,
+    mdl012 Mdl012 Repo,
+    mdl013 Mdl013 Repo,
+    mdl014 Mdl014 Repo,
+    mdl015 Mdl015 Repo,
+    mdl016 Mdl016 Repo,
+    mdl017 Mdl017 Repo,
+    mdl019 Mdl019 Repo,
+    mdl020 Mdl020 Repo,
+    mdl021 Mdl021 Repo,
+    mdl022 Mdl022 Repo,
+    mdl023 Mdl023 Repo,
+    mdl024 Mdl024 Repo,
+    mdl025 Mdl025 Repo,
+    mdl026 Mdl026 Repo,
+    mdl027 Mdl027 Repo,
+    mdl028 Mdl028 Repo,
+    mdl029 Mdl029 Repo,
+    mdl030 Mdl030 Repo,
+    mdl031 Mdl031 Repo,
+    mdl032 Mdl032 Repo,
+    mdl033 Mdl033 Repo,
+    mdl034 Mdl034 Repo,
+    plan012 Plan012 Repo,
+    plan013 Plan013 Repo,
+    plan014 Plan014 Repo,
+    plan015 Plan015 Repo,
+    plan016 Plan016 Repo,
+    plan018 Plan018 Repo,
+    plan020 Plan020 Repo,
+    plan027 Plan027 Repo,
+    plan041 Plan041 Repo,
+    plan042 Plan042 Repo,
+    plan044 Plan044 Repo,
+    sys015 Sys015 Repo,
+    sys016 Sys016 Repo,
+    vmod001 Vmod001 Repo,
+    vmod002 Vmod002 Repo,
+}
 
 /// This crate's rule index: the declarations plus renamed and retired ids.
 pub const INDEX: gob_rules::RuleIndex = gob_rules::RuleIndex {
@@ -200,171 +198,13 @@ pub const INDEX: gob_rules::RuleIndex = gob_rules::RuleIndex {
 
 const _: () = gob_rules::assert_unique("crate", &[&[&INDEX]]);
 
-/// One chunk of this crate's rules, bound together so no generated function grows with the catalog.
-pub trait BindPart<P: ?Sized + 'static> {
-    /// Append this chunk's bound rules.
-    fn push_all(rules: &mut Vec<gob_rules::BoundRule<P>>);
-}
-
-/// Marker for chunk 0 of the bound rules.
-pub struct Part0;
-
-impl<P: ?Sized + 'static> BindPart<P> for Part0
-where
-    amb001::Amb001: gob_rules::RepoRule<P>,
-    amb003::Amb003: gob_rules::RepoRule<P>,
-    amb004::Amb004: gob_rules::RepoRule<P>,
-    amb005::Amb005: gob_rules::RepoRule<P>,
-    amb007::Amb007: gob_rules::RepoRule<P>,
-    amb008::Amb008: gob_rules::RepoRule<P>,
-    amb009::Amb009: gob_rules::RepoRule<P>,
-    claim001::Claim001: gob_rules::RepoRule<P>,
-    claim003::Claim003: gob_rules::RepoRule<P>,
-    flow001::Flow001: gob_rules::RepoRule<P>,
-    flow002::Flow002: gob_rules::RepoRule<P>,
-    flow003::Flow003: gob_rules::RepoRule<P>,
-    mdl000::Mdl000: gob_rules::RepoRule<P>,
-    mdl001::Mdl001: gob_rules::RepoRule<P>,
-    mdl002::Mdl002: gob_rules::RepoRule<P>,
-    mdl003::Mdl003: gob_rules::RepoRule<P>,
-    mdl004::Mdl004: gob_rules::RepoRule<P>,
-    mdl005::Mdl005: gob_rules::RepoRule<P>,
-    mdl006::Mdl006: gob_rules::RepoRule<P>,
-    mdl007::Mdl007: gob_rules::RepoRule<P>,
-    mdl008::Mdl008: gob_rules::RepoRule<P>,
-    mdl009::Mdl009: gob_rules::RepoRule<P>,
-    mdl010::Mdl010: gob_rules::RepoRule<P>,
-    mdl011::Mdl011: gob_rules::RepoRule<P>,
-    mdl012::Mdl012: gob_rules::RepoRule<P>,
-    mdl013::Mdl013: gob_rules::RepoRule<P>,
-    mdl014::Mdl014: gob_rules::RepoRule<P>,
-    mdl015::Mdl015: gob_rules::RepoRule<P>,
-    mdl016::Mdl016: gob_rules::RepoRule<P>,
-    mdl017::Mdl017: gob_rules::RepoRule<P>,
-    mdl019::Mdl019: gob_rules::RepoRule<P>,
-    mdl020::Mdl020: gob_rules::RepoRule<P>,
-    mdl021::Mdl021: gob_rules::RepoRule<P>,
-    mdl022::Mdl022: gob_rules::RepoRule<P>,
-    mdl023::Mdl023: gob_rules::RepoRule<P>,
-    mdl024::Mdl024: gob_rules::RepoRule<P>,
-    mdl025::Mdl025: gob_rules::RepoRule<P>,
-    mdl026::Mdl026: gob_rules::RepoRule<P>,
-    mdl027::Mdl027: gob_rules::RepoRule<P>,
-    mdl028::Mdl028: gob_rules::RepoRule<P>,
-{
-    #[allow(clippy::vec_init_then_push, reason = "generated: one push per rule")]
-    fn push_all(rules: &mut Vec<gob_rules::BoundRule<P>>) {
-        rules.push(gob_rules::BoundRule::repo(amb001::Amb001));
-        rules.push(gob_rules::BoundRule::repo(amb003::Amb003));
-        rules.push(gob_rules::BoundRule::repo(amb004::Amb004));
-        rules.push(gob_rules::BoundRule::repo(amb005::Amb005));
-        rules.push(gob_rules::BoundRule::repo(amb007::Amb007));
-        rules.push(gob_rules::BoundRule::repo(amb008::Amb008));
-        rules.push(gob_rules::BoundRule::repo(amb009::Amb009));
-        rules.push(gob_rules::BoundRule::repo(claim001::Claim001));
-        rules.push(gob_rules::BoundRule::repo(claim003::Claim003));
-        rules.push(gob_rules::BoundRule::repo(flow001::Flow001));
-        rules.push(gob_rules::BoundRule::repo(flow002::Flow002));
-        rules.push(gob_rules::BoundRule::repo(flow003::Flow003));
-        rules.push(gob_rules::BoundRule::repo(mdl000::Mdl000));
-        rules.push(gob_rules::BoundRule::repo(mdl001::Mdl001));
-        rules.push(gob_rules::BoundRule::repo(mdl002::Mdl002));
-        rules.push(gob_rules::BoundRule::repo(mdl003::Mdl003));
-        rules.push(gob_rules::BoundRule::repo(mdl004::Mdl004));
-        rules.push(gob_rules::BoundRule::repo(mdl005::Mdl005));
-        rules.push(gob_rules::BoundRule::repo(mdl006::Mdl006));
-        rules.push(gob_rules::BoundRule::repo(mdl007::Mdl007));
-        rules.push(gob_rules::BoundRule::repo(mdl008::Mdl008));
-        rules.push(gob_rules::BoundRule::repo(mdl009::Mdl009));
-        rules.push(gob_rules::BoundRule::repo(mdl010::Mdl010));
-        rules.push(gob_rules::BoundRule::repo(mdl011::Mdl011));
-        rules.push(gob_rules::BoundRule::repo(mdl012::Mdl012));
-        rules.push(gob_rules::BoundRule::repo(mdl013::Mdl013));
-        rules.push(gob_rules::BoundRule::repo(mdl014::Mdl014));
-        rules.push(gob_rules::BoundRule::repo(mdl015::Mdl015));
-        rules.push(gob_rules::BoundRule::repo(mdl016::Mdl016));
-        rules.push(gob_rules::BoundRule::repo(mdl017::Mdl017));
-        rules.push(gob_rules::BoundRule::repo(mdl019::Mdl019));
-        rules.push(gob_rules::BoundRule::repo(mdl020::Mdl020));
-        rules.push(gob_rules::BoundRule::repo(mdl021::Mdl021));
-        rules.push(gob_rules::BoundRule::repo(mdl022::Mdl022));
-        rules.push(gob_rules::BoundRule::repo(mdl023::Mdl023));
-        rules.push(gob_rules::BoundRule::repo(mdl024::Mdl024));
-        rules.push(gob_rules::BoundRule::repo(mdl025::Mdl025));
-        rules.push(gob_rules::BoundRule::repo(mdl026::Mdl026));
-        rules.push(gob_rules::BoundRule::repo(mdl027::Mdl027));
-        rules.push(gob_rules::BoundRule::repo(mdl028::Mdl028));
-    }
-}
-
-/// Marker for chunk 1 of the bound rules.
-pub struct Part1;
-
-impl<P: ?Sized + 'static> BindPart<P> for Part1
-where
-    mdl029::Mdl029: gob_rules::RepoRule<P>,
-    mdl030::Mdl030: gob_rules::RepoRule<P>,
-    mdl031::Mdl031: gob_rules::RepoRule<P>,
-    mdl032::Mdl032: gob_rules::RepoRule<P>,
-    mdl033::Mdl033: gob_rules::RepoRule<P>,
-    mdl034::Mdl034: gob_rules::RepoRule<P>,
-    plan012::Plan012: gob_rules::RepoRule<P>,
-    plan013::Plan013: gob_rules::RepoRule<P>,
-    plan014::Plan014: gob_rules::RepoRule<P>,
-    plan015::Plan015: gob_rules::RepoRule<P>,
-    plan016::Plan016: gob_rules::RepoRule<P>,
-    plan018::Plan018: gob_rules::RepoRule<P>,
-    plan020::Plan020: gob_rules::RepoRule<P>,
-    plan027::Plan027: gob_rules::RepoRule<P>,
-    plan041::Plan041: gob_rules::RepoRule<P>,
-    plan042::Plan042: gob_rules::RepoRule<P>,
-    plan044::Plan044: gob_rules::RepoRule<P>,
-    sys015::Sys015: gob_rules::RepoRule<P>,
-    sys016::Sys016: gob_rules::RepoRule<P>,
-    vmod001::Vmod001: gob_rules::RepoRule<P>,
-    vmod002::Vmod002: gob_rules::RepoRule<P>,
-{
-    #[allow(clippy::vec_init_then_push, reason = "generated: one push per rule")]
-    fn push_all(rules: &mut Vec<gob_rules::BoundRule<P>>) {
-        rules.push(gob_rules::BoundRule::repo(mdl029::Mdl029));
-        rules.push(gob_rules::BoundRule::repo(mdl030::Mdl030));
-        rules.push(gob_rules::BoundRule::repo(mdl031::Mdl031));
-        rules.push(gob_rules::BoundRule::repo(mdl032::Mdl032));
-        rules.push(gob_rules::BoundRule::repo(mdl033::Mdl033));
-        rules.push(gob_rules::BoundRule::repo(mdl034::Mdl034));
-        rules.push(gob_rules::BoundRule::repo(plan012::Plan012));
-        rules.push(gob_rules::BoundRule::repo(plan013::Plan013));
-        rules.push(gob_rules::BoundRule::repo(plan014::Plan014));
-        rules.push(gob_rules::BoundRule::repo(plan015::Plan015));
-        rules.push(gob_rules::BoundRule::repo(plan016::Plan016));
-        rules.push(gob_rules::BoundRule::repo(plan018::Plan018));
-        rules.push(gob_rules::BoundRule::repo(plan020::Plan020));
-        rules.push(gob_rules::BoundRule::repo(plan027::Plan027));
-        rules.push(gob_rules::BoundRule::repo(plan041::Plan041));
-        rules.push(gob_rules::BoundRule::repo(plan042::Plan042));
-        rules.push(gob_rules::BoundRule::repo(plan044::Plan044));
-        rules.push(gob_rules::BoundRule::repo(sys015::Sys015));
-        rules.push(gob_rules::BoundRule::repo(sys016::Sys016));
-        rules.push(gob_rules::BoundRule::repo(vmod001::Vmod001));
-        rules.push(gob_rules::BoundRule::repo(vmod002::Vmod002));
-    }
-}
-
-// frob:accept DUP004 because="generated bind: one push per rule, shape-identical across crates by construction"
+// frob:accept DUP004 because="generated bind: identical across crates by construction"
 /// Bind every rule of this crate to the product host `P`; fails to compile unless `P` hosts them all.
-#[allow(
-    clippy::too_many_lines,
-    reason = "generated: the where clause and body grow with the catalog"
-)]
 pub fn bind<P: ?Sized + 'static>() -> Vec<gob_rules::BoundRule<P>>
 where
-    Part0: BindPart<P>,
-    Part1: BindPart<P>,
+    Catalog: gob_rules::RuleSet<P>,
 {
-    let mut rules = Vec::new();
-    <Part0 as BindPart<P>>::push_all(&mut rules);
-    <Part1 as BindPart<P>>::push_all(&mut rules);
-    rules
+    <Catalog as gob_rules::RuleSet<P>>::bound()
 }
 
 #[cfg(test)]

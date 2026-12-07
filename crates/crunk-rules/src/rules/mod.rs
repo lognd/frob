@@ -228,123 +228,121 @@ pub mod type003;
 /// Rule `WAIVE001`.
 pub mod waive001;
 
-/// The declaration of every rule in this crate, sorted by file stem.
-pub const METAS: &[&gob_rules::RuleDef] = &[
-    // one entry per rule file
-    <a11y001::A11y001 as gob_rules::RuleDecl>::DEF,
-    <a11y002::A11y002 as gob_rules::RuleDecl>::DEF,
-    <bp001::Bp001 as gob_rules::RuleDecl>::DEF,
-    <bp002::Bp002 as gob_rules::RuleDecl>::DEF,
-    <bp003::Bp003 as gob_rules::RuleDecl>::DEF,
-    <color001::Color001 as gob_rules::RuleDecl>::DEF,
-    <color002::Color002 as gob_rules::RuleDecl>::DEF,
-    <comp001::Comp001 as gob_rules::RuleDecl>::DEF,
-    <comp002::Comp002 as gob_rules::RuleDecl>::DEF,
-    <comp003::Comp003 as gob_rules::RuleDecl>::DEF,
-    <comp004::Comp004 as gob_rules::RuleDecl>::DEF,
-    <comp005::Comp005 as gob_rules::RuleDecl>::DEF,
-    <comp006::Comp006 as gob_rules::RuleDecl>::DEF,
-    <comp007::Comp007 as gob_rules::RuleDecl>::DEF,
-    <comp008::Comp008 as gob_rules::RuleDecl>::DEF,
-    <comp009::Comp009 as gob_rules::RuleDecl>::DEF,
-    <content001::Content001 as gob_rules::RuleDecl>::DEF,
-    <content002::Content002 as gob_rules::RuleDecl>::DEF,
-    <content003::Content003 as gob_rules::RuleDecl>::DEF,
-    <content004::Content004 as gob_rules::RuleDecl>::DEF,
-    <content005::Content005 as gob_rules::RuleDecl>::DEF,
-    <content006::Content006 as gob_rules::RuleDecl>::DEF,
-    <content007::Content007 as gob_rules::RuleDecl>::DEF,
-    <contrast001::Contrast001 as gob_rules::RuleDecl>::DEF,
-    <contrast002::Contrast002 as gob_rules::RuleDecl>::DEF,
-    <craft001::Craft001 as gob_rules::RuleDecl>::DEF,
-    <craft002::Craft002 as gob_rules::RuleDecl>::DEF,
-    <craft003::Craft003 as gob_rules::RuleDecl>::DEF,
-    <craft004::Craft004 as gob_rules::RuleDecl>::DEF,
-    <craft005::Craft005 as gob_rules::RuleDecl>::DEF,
-    <craft006::Craft006 as gob_rules::RuleDecl>::DEF,
-    <craft007::Craft007 as gob_rules::RuleDecl>::DEF,
-    <craft008::Craft008 as gob_rules::RuleDecl>::DEF,
-    <craft009::Craft009 as gob_rules::RuleDecl>::DEF,
-    <craft010::Craft010 as gob_rules::RuleDecl>::DEF,
-    <craft011::Craft011 as gob_rules::RuleDecl>::DEF,
-    <craft012::Craft012 as gob_rules::RuleDecl>::DEF,
-    <craft013::Craft013 as gob_rules::RuleDecl>::DEF,
-    <export001::Export001 as gob_rules::RuleDecl>::DEF,
-    <export002::Export002 as gob_rules::RuleDecl>::DEF,
-    <export003::Export003 as gob_rules::RuleDecl>::DEF,
-    <gx001::Gx001 as gob_rules::RuleDecl>::DEF,
-    <gx002::Gx002 as gob_rules::RuleDecl>::DEF,
-    <gx003::Gx003 as gob_rules::RuleDecl>::DEF,
-    <gx004::Gx004 as gob_rules::RuleDecl>::DEF,
-    <gx005::Gx005 as gob_rules::RuleDecl>::DEF,
-    <human001::Human001 as gob_rules::RuleDecl>::DEF,
-    <human002::Human002 as gob_rules::RuleDecl>::DEF,
-    <i18n001::I18n001 as gob_rules::RuleDecl>::DEF,
-    <i18n002::I18n002 as gob_rules::RuleDecl>::DEF,
-    <layer001::Layer001 as gob_rules::RuleDecl>::DEF,
-    <layout001::Layout001 as gob_rules::RuleDecl>::DEF,
-    <layout002::Layout002 as gob_rules::RuleDecl>::DEF,
-    <layout003::Layout003 as gob_rules::RuleDecl>::DEF,
-    <layout004::Layout004 as gob_rules::RuleDecl>::DEF,
-    <layout005::Layout005 as gob_rules::RuleDecl>::DEF,
-    <org001::Org001 as gob_rules::RuleDecl>::DEF,
-    <org002::Org002 as gob_rules::RuleDecl>::DEF,
-    <org003::Org003 as gob_rules::RuleDecl>::DEF,
-    <org004::Org004 as gob_rules::RuleDecl>::DEF,
-    <org005::Org005 as gob_rules::RuleDecl>::DEF,
-    <radius001::Radius001 as gob_rules::RuleDecl>::DEF,
-    <resp001::Resp001 as gob_rules::RuleDecl>::DEF,
-    <scene001::Scene001 as gob_rules::RuleDecl>::DEF,
-    <scene002::Scene002 as gob_rules::RuleDecl>::DEF,
-    <scene003::Scene003 as gob_rules::RuleDecl>::DEF,
-    <scene004::Scene004 as gob_rules::RuleDecl>::DEF,
-    <scene005::Scene005 as gob_rules::RuleDecl>::DEF,
-    <scene006::Scene006 as gob_rules::RuleDecl>::DEF,
-    <size001::Size001 as gob_rules::RuleDecl>::DEF,
-    <slop001::Slop001 as gob_rules::RuleDecl>::DEF,
-    <slop003::Slop003 as gob_rules::RuleDecl>::DEF,
-    <slop004::Slop004 as gob_rules::RuleDecl>::DEF,
-    <slop010::Slop010 as gob_rules::RuleDecl>::DEF,
-    <slop011::Slop011 as gob_rules::RuleDecl>::DEF,
-    <slop014::Slop014 as gob_rules::RuleDecl>::DEF,
-    <slop020::Slop020 as gob_rules::RuleDecl>::DEF,
-    <slop021::Slop021 as gob_rules::RuleDecl>::DEF,
-    <slop022::Slop022 as gob_rules::RuleDecl>::DEF,
-    <slop026::Slop026 as gob_rules::RuleDecl>::DEF,
-    <slop027::Slop027 as gob_rules::RuleDecl>::DEF,
-    <slop028::Slop028 as gob_rules::RuleDecl>::DEF,
-    <slop029::Slop029 as gob_rules::RuleDecl>::DEF,
-    <slop040::Slop040 as gob_rules::RuleDecl>::DEF,
-    <slop060::Slop060 as gob_rules::RuleDecl>::DEF,
-    <space001::Space001 as gob_rules::RuleDecl>::DEF,
-    <spec001::Spec001 as gob_rules::RuleDecl>::DEF,
-    <state001::State001 as gob_rules::RuleDecl>::DEF,
-    <state002::State002 as gob_rules::RuleDecl>::DEF,
-    <state003::State003 as gob_rules::RuleDecl>::DEF,
-    <state004::State004 as gob_rules::RuleDecl>::DEF,
-    <state005::State005 as gob_rules::RuleDecl>::DEF,
-    <state006::State006 as gob_rules::RuleDecl>::DEF,
-    <state007::State007 as gob_rules::RuleDecl>::DEF,
-    <token002::Token002 as gob_rules::RuleDecl>::DEF,
-    <token003::Token003 as gob_rules::RuleDecl>::DEF,
-    <token004::Token004 as gob_rules::RuleDecl>::DEF,
-    <token005::Token005 as gob_rules::RuleDecl>::DEF,
-    <token006::Token006 as gob_rules::RuleDecl>::DEF,
-    <token007::Token007 as gob_rules::RuleDecl>::DEF,
-    <token008::Token008 as gob_rules::RuleDecl>::DEF,
-    <token009::Token009 as gob_rules::RuleDecl>::DEF,
-    <token010::Token010 as gob_rules::RuleDecl>::DEF,
-    <tokens001::Tokens001 as gob_rules::RuleDecl>::DEF,
-    <tw001::Tw001 as gob_rules::RuleDecl>::DEF,
-    <tw002::Tw002 as gob_rules::RuleDecl>::DEF,
-    <tw003::Tw003 as gob_rules::RuleDecl>::DEF,
-    <tw004::Tw004 as gob_rules::RuleDecl>::DEF,
-    <tw005::Tw005 as gob_rules::RuleDecl>::DEF,
-    <type001::Type001 as gob_rules::RuleDecl>::DEF,
-    <type002::Type002 as gob_rules::RuleDecl>::DEF,
-    <type003::Type003 as gob_rules::RuleDecl>::DEF,
-    <waive001::Waive001 as gob_rules::RuleDecl>::DEF,
-];
+gob_rules::rule_set! {
+    a11y001 A11y001 Measured,
+    a11y002 A11y002 Measured,
+    bp001 Bp001 Measured,
+    bp002 Bp002 Measured,
+    bp003 Bp003 Measured,
+    color001 Color001 Measured,
+    color002 Color002 Measured,
+    comp001 Comp001 Measured,
+    comp002 Comp002 Measured,
+    comp003 Comp003 Measured,
+    comp004 Comp004 Measured,
+    comp005 Comp005 Measured,
+    comp006 Comp006 Measured,
+    comp007 Comp007 Measured,
+    comp008 Comp008 Measured,
+    comp009 Comp009 Measured,
+    content001 Content001 Measured,
+    content002 Content002 Measured,
+    content003 Content003 Measured,
+    content004 Content004 Measured,
+    content005 Content005 Measured,
+    content006 Content006 Measured,
+    content007 Content007 Measured,
+    contrast001 Contrast001 Repo,
+    contrast002 Contrast002 Measured,
+    craft001 Craft001 Repo,
+    craft002 Craft002 Repo,
+    craft003 Craft003 Repo,
+    craft004 Craft004 Repo,
+    craft005 Craft005 Repo,
+    craft006 Craft006 Repo,
+    craft007 Craft007 Repo,
+    craft008 Craft008 Repo,
+    craft009 Craft009 Repo,
+    craft010 Craft010 Repo,
+    craft011 Craft011 Repo,
+    craft012 Craft012 Repo,
+    craft013 Craft013 Repo,
+    export001 Export001 Measured,
+    export002 Export002 Measured,
+    export003 Export003 Measured,
+    gx001 Gx001 Repo,
+    gx002 Gx002 Measured,
+    gx003 Gx003 Measured,
+    gx004 Gx004 Measured,
+    gx005 Gx005 Measured,
+    human001 Human001 Repo,
+    human002 Human002 Repo,
+    i18n001 I18n001 Measured,
+    i18n002 I18n002 Measured,
+    layer001 Layer001 Measured,
+    layout001 Layout001 Measured,
+    layout002 Layout002 Measured,
+    layout003 Layout003 Measured,
+    layout004 Layout004 Measured,
+    layout005 Layout005 Measured,
+    org001 Org001 Measured,
+    org002 Org002 Measured,
+    org003 Org003 Measured,
+    org004 Org004 Measured,
+    org005 Org005 Measured,
+    radius001 Radius001 Measured,
+    resp001 Resp001 Measured,
+    scene001 Scene001 Measured,
+    scene002 Scene002 Measured,
+    scene003 Scene003 Measured,
+    scene004 Scene004 Measured,
+    scene005 Scene005 Measured,
+    scene006 Scene006 Measured,
+    size001 Size001 Measured,
+    slop001 Slop001 Repo,
+    slop003 Slop003 Repo,
+    slop004 Slop004 Repo,
+    slop010 Slop010 Repo,
+    slop011 Slop011 Repo,
+    slop014 Slop014 Repo,
+    slop020 Slop020 Measured,
+    slop021 Slop021 Measured,
+    slop022 Slop022 Repo,
+    slop026 Slop026 Measured,
+    slop027 Slop027 Measured,
+    slop028 Slop028 Measured,
+    slop029 Slop029 Measured,
+    slop040 Slop040 Repo,
+    slop060 Slop060 Repo,
+    space001 Space001 Measured,
+    spec001 Spec001 Measured,
+    state001 State001 Measured,
+    state002 State002 Measured,
+    state003 State003 Measured,
+    state004 State004 Repo,
+    state005 State005 Repo,
+    state006 State006 Measured,
+    state007 State007 Measured,
+    token002 Token002 Measured,
+    token003 Token003 Measured,
+    token004 Token004 Measured,
+    token005 Token005 Measured,
+    token006 Token006 Measured,
+    token007 Token007 Measured,
+    token008 Token008 Measured,
+    token009 Token009 Measured,
+    token010 Token010 Measured,
+    tokens001 Tokens001 Measured,
+    tw001 Tw001 Measured,
+    tw002 Tw002 Measured,
+    tw003 Tw003 Measured,
+    tw004 Tw004 Measured,
+    tw005 Tw005 Measured,
+    type001 Type001 Measured,
+    type002 Type002 Measured,
+    type003 Type003 Measured,
+    waive001 Waive001 File,
+}
 
 /// This crate's rule index: the declarations plus renamed and retired ids.
 pub const INDEX: gob_rules::RuleIndex = gob_rules::RuleIndex {
@@ -356,288 +354,13 @@ pub const INDEX: gob_rules::RuleIndex = gob_rules::RuleIndex {
 
 const _: () = gob_rules::assert_unique("crate", &[&[&INDEX]]);
 
-/// One chunk of this crate's rules, bound together so no generated function grows with the catalog.
-pub trait BindPart<P: ?Sized + 'static> {
-    /// Append this chunk's bound rules.
-    fn push_all(rules: &mut Vec<gob_rules::BoundRule<P>>);
-}
-
-/// Marker for chunk 0 of the bound rules.
-pub struct Part0;
-
-impl<P: ?Sized + 'static> BindPart<P> for Part0
-where
-    a11y001::A11y001: gob_rules::Measured<P>,
-    a11y002::A11y002: gob_rules::Measured<P>,
-    bp001::Bp001: gob_rules::Measured<P>,
-    bp002::Bp002: gob_rules::Measured<P>,
-    bp003::Bp003: gob_rules::Measured<P>,
-    color001::Color001: gob_rules::Measured<P>,
-    color002::Color002: gob_rules::Measured<P>,
-    comp001::Comp001: gob_rules::Measured<P>,
-    comp002::Comp002: gob_rules::Measured<P>,
-    comp003::Comp003: gob_rules::Measured<P>,
-    comp004::Comp004: gob_rules::Measured<P>,
-    comp005::Comp005: gob_rules::Measured<P>,
-    comp006::Comp006: gob_rules::Measured<P>,
-    comp007::Comp007: gob_rules::Measured<P>,
-    comp008::Comp008: gob_rules::Measured<P>,
-    comp009::Comp009: gob_rules::Measured<P>,
-    content001::Content001: gob_rules::Measured<P>,
-    content002::Content002: gob_rules::Measured<P>,
-    content003::Content003: gob_rules::Measured<P>,
-    content004::Content004: gob_rules::Measured<P>,
-    content005::Content005: gob_rules::Measured<P>,
-    content006::Content006: gob_rules::Measured<P>,
-    content007::Content007: gob_rules::Measured<P>,
-    contrast001::Contrast001: gob_rules::RepoRule<P>,
-    contrast002::Contrast002: gob_rules::Measured<P>,
-    craft001::Craft001: gob_rules::RepoRule<P>,
-    craft002::Craft002: gob_rules::RepoRule<P>,
-    craft003::Craft003: gob_rules::RepoRule<P>,
-    craft004::Craft004: gob_rules::RepoRule<P>,
-    craft005::Craft005: gob_rules::RepoRule<P>,
-    craft006::Craft006: gob_rules::RepoRule<P>,
-    craft007::Craft007: gob_rules::RepoRule<P>,
-    craft008::Craft008: gob_rules::RepoRule<P>,
-    craft009::Craft009: gob_rules::RepoRule<P>,
-    craft010::Craft010: gob_rules::RepoRule<P>,
-    craft011::Craft011: gob_rules::RepoRule<P>,
-    craft012::Craft012: gob_rules::RepoRule<P>,
-    craft013::Craft013: gob_rules::RepoRule<P>,
-    export001::Export001: gob_rules::Measured<P>,
-    export002::Export002: gob_rules::Measured<P>,
-{
-    #[allow(clippy::vec_init_then_push, reason = "generated: one push per rule")]
-    fn push_all(rules: &mut Vec<gob_rules::BoundRule<P>>) {
-        rules.push(gob_rules::BoundRule::measured(a11y001::A11y001));
-        rules.push(gob_rules::BoundRule::measured(a11y002::A11y002));
-        rules.push(gob_rules::BoundRule::measured(bp001::Bp001));
-        rules.push(gob_rules::BoundRule::measured(bp002::Bp002));
-        rules.push(gob_rules::BoundRule::measured(bp003::Bp003));
-        rules.push(gob_rules::BoundRule::measured(color001::Color001));
-        rules.push(gob_rules::BoundRule::measured(color002::Color002));
-        rules.push(gob_rules::BoundRule::measured(comp001::Comp001));
-        rules.push(gob_rules::BoundRule::measured(comp002::Comp002));
-        rules.push(gob_rules::BoundRule::measured(comp003::Comp003));
-        rules.push(gob_rules::BoundRule::measured(comp004::Comp004));
-        rules.push(gob_rules::BoundRule::measured(comp005::Comp005));
-        rules.push(gob_rules::BoundRule::measured(comp006::Comp006));
-        rules.push(gob_rules::BoundRule::measured(comp007::Comp007));
-        rules.push(gob_rules::BoundRule::measured(comp008::Comp008));
-        rules.push(gob_rules::BoundRule::measured(comp009::Comp009));
-        rules.push(gob_rules::BoundRule::measured(content001::Content001));
-        rules.push(gob_rules::BoundRule::measured(content002::Content002));
-        rules.push(gob_rules::BoundRule::measured(content003::Content003));
-        rules.push(gob_rules::BoundRule::measured(content004::Content004));
-        rules.push(gob_rules::BoundRule::measured(content005::Content005));
-        rules.push(gob_rules::BoundRule::measured(content006::Content006));
-        rules.push(gob_rules::BoundRule::measured(content007::Content007));
-        rules.push(gob_rules::BoundRule::repo(contrast001::Contrast001));
-        rules.push(gob_rules::BoundRule::measured(contrast002::Contrast002));
-        rules.push(gob_rules::BoundRule::repo(craft001::Craft001));
-        rules.push(gob_rules::BoundRule::repo(craft002::Craft002));
-        rules.push(gob_rules::BoundRule::repo(craft003::Craft003));
-        rules.push(gob_rules::BoundRule::repo(craft004::Craft004));
-        rules.push(gob_rules::BoundRule::repo(craft005::Craft005));
-        rules.push(gob_rules::BoundRule::repo(craft006::Craft006));
-        rules.push(gob_rules::BoundRule::repo(craft007::Craft007));
-        rules.push(gob_rules::BoundRule::repo(craft008::Craft008));
-        rules.push(gob_rules::BoundRule::repo(craft009::Craft009));
-        rules.push(gob_rules::BoundRule::repo(craft010::Craft010));
-        rules.push(gob_rules::BoundRule::repo(craft011::Craft011));
-        rules.push(gob_rules::BoundRule::repo(craft012::Craft012));
-        rules.push(gob_rules::BoundRule::repo(craft013::Craft013));
-        rules.push(gob_rules::BoundRule::measured(export001::Export001));
-        rules.push(gob_rules::BoundRule::measured(export002::Export002));
-    }
-}
-
-/// Marker for chunk 1 of the bound rules.
-pub struct Part1;
-
-impl<P: ?Sized + 'static> BindPart<P> for Part1
-where
-    export003::Export003: gob_rules::Measured<P>,
-    gx001::Gx001: gob_rules::RepoRule<P>,
-    gx002::Gx002: gob_rules::Measured<P>,
-    gx003::Gx003: gob_rules::Measured<P>,
-    gx004::Gx004: gob_rules::Measured<P>,
-    gx005::Gx005: gob_rules::Measured<P>,
-    human001::Human001: gob_rules::RepoRule<P>,
-    human002::Human002: gob_rules::RepoRule<P>,
-    i18n001::I18n001: gob_rules::Measured<P>,
-    i18n002::I18n002: gob_rules::Measured<P>,
-    layer001::Layer001: gob_rules::Measured<P>,
-    layout001::Layout001: gob_rules::Measured<P>,
-    layout002::Layout002: gob_rules::Measured<P>,
-    layout003::Layout003: gob_rules::Measured<P>,
-    layout004::Layout004: gob_rules::Measured<P>,
-    layout005::Layout005: gob_rules::Measured<P>,
-    org001::Org001: gob_rules::Measured<P>,
-    org002::Org002: gob_rules::Measured<P>,
-    org003::Org003: gob_rules::Measured<P>,
-    org004::Org004: gob_rules::Measured<P>,
-    org005::Org005: gob_rules::Measured<P>,
-    radius001::Radius001: gob_rules::Measured<P>,
-    resp001::Resp001: gob_rules::Measured<P>,
-    scene001::Scene001: gob_rules::Measured<P>,
-    scene002::Scene002: gob_rules::Measured<P>,
-    scene003::Scene003: gob_rules::Measured<P>,
-    scene004::Scene004: gob_rules::Measured<P>,
-    scene005::Scene005: gob_rules::Measured<P>,
-    scene006::Scene006: gob_rules::Measured<P>,
-    size001::Size001: gob_rules::Measured<P>,
-    slop001::Slop001: gob_rules::RepoRule<P>,
-    slop003::Slop003: gob_rules::RepoRule<P>,
-    slop004::Slop004: gob_rules::RepoRule<P>,
-    slop010::Slop010: gob_rules::RepoRule<P>,
-    slop011::Slop011: gob_rules::RepoRule<P>,
-    slop014::Slop014: gob_rules::RepoRule<P>,
-    slop020::Slop020: gob_rules::Measured<P>,
-    slop021::Slop021: gob_rules::Measured<P>,
-    slop022::Slop022: gob_rules::RepoRule<P>,
-    slop026::Slop026: gob_rules::Measured<P>,
-{
-    #[allow(clippy::vec_init_then_push, reason = "generated: one push per rule")]
-    fn push_all(rules: &mut Vec<gob_rules::BoundRule<P>>) {
-        rules.push(gob_rules::BoundRule::measured(export003::Export003));
-        rules.push(gob_rules::BoundRule::repo(gx001::Gx001));
-        rules.push(gob_rules::BoundRule::measured(gx002::Gx002));
-        rules.push(gob_rules::BoundRule::measured(gx003::Gx003));
-        rules.push(gob_rules::BoundRule::measured(gx004::Gx004));
-        rules.push(gob_rules::BoundRule::measured(gx005::Gx005));
-        rules.push(gob_rules::BoundRule::repo(human001::Human001));
-        rules.push(gob_rules::BoundRule::repo(human002::Human002));
-        rules.push(gob_rules::BoundRule::measured(i18n001::I18n001));
-        rules.push(gob_rules::BoundRule::measured(i18n002::I18n002));
-        rules.push(gob_rules::BoundRule::measured(layer001::Layer001));
-        rules.push(gob_rules::BoundRule::measured(layout001::Layout001));
-        rules.push(gob_rules::BoundRule::measured(layout002::Layout002));
-        rules.push(gob_rules::BoundRule::measured(layout003::Layout003));
-        rules.push(gob_rules::BoundRule::measured(layout004::Layout004));
-        rules.push(gob_rules::BoundRule::measured(layout005::Layout005));
-        rules.push(gob_rules::BoundRule::measured(org001::Org001));
-        rules.push(gob_rules::BoundRule::measured(org002::Org002));
-        rules.push(gob_rules::BoundRule::measured(org003::Org003));
-        rules.push(gob_rules::BoundRule::measured(org004::Org004));
-        rules.push(gob_rules::BoundRule::measured(org005::Org005));
-        rules.push(gob_rules::BoundRule::measured(radius001::Radius001));
-        rules.push(gob_rules::BoundRule::measured(resp001::Resp001));
-        rules.push(gob_rules::BoundRule::measured(scene001::Scene001));
-        rules.push(gob_rules::BoundRule::measured(scene002::Scene002));
-        rules.push(gob_rules::BoundRule::measured(scene003::Scene003));
-        rules.push(gob_rules::BoundRule::measured(scene004::Scene004));
-        rules.push(gob_rules::BoundRule::measured(scene005::Scene005));
-        rules.push(gob_rules::BoundRule::measured(scene006::Scene006));
-        rules.push(gob_rules::BoundRule::measured(size001::Size001));
-        rules.push(gob_rules::BoundRule::repo(slop001::Slop001));
-        rules.push(gob_rules::BoundRule::repo(slop003::Slop003));
-        rules.push(gob_rules::BoundRule::repo(slop004::Slop004));
-        rules.push(gob_rules::BoundRule::repo(slop010::Slop010));
-        rules.push(gob_rules::BoundRule::repo(slop011::Slop011));
-        rules.push(gob_rules::BoundRule::repo(slop014::Slop014));
-        rules.push(gob_rules::BoundRule::measured(slop020::Slop020));
-        rules.push(gob_rules::BoundRule::measured(slop021::Slop021));
-        rules.push(gob_rules::BoundRule::repo(slop022::Slop022));
-        rules.push(gob_rules::BoundRule::measured(slop026::Slop026));
-    }
-}
-
-/// Marker for chunk 2 of the bound rules.
-pub struct Part2;
-
-impl<P: ?Sized + 'static> BindPart<P> for Part2
-where
-    slop027::Slop027: gob_rules::Measured<P>,
-    slop028::Slop028: gob_rules::Measured<P>,
-    slop029::Slop029: gob_rules::Measured<P>,
-    slop040::Slop040: gob_rules::RepoRule<P>,
-    slop060::Slop060: gob_rules::RepoRule<P>,
-    space001::Space001: gob_rules::Measured<P>,
-    spec001::Spec001: gob_rules::Measured<P>,
-    state001::State001: gob_rules::Measured<P>,
-    state002::State002: gob_rules::Measured<P>,
-    state003::State003: gob_rules::Measured<P>,
-    state004::State004: gob_rules::RepoRule<P>,
-    state005::State005: gob_rules::RepoRule<P>,
-    state006::State006: gob_rules::Measured<P>,
-    state007::State007: gob_rules::Measured<P>,
-    token002::Token002: gob_rules::Measured<P>,
-    token003::Token003: gob_rules::Measured<P>,
-    token004::Token004: gob_rules::Measured<P>,
-    token005::Token005: gob_rules::Measured<P>,
-    token006::Token006: gob_rules::Measured<P>,
-    token007::Token007: gob_rules::Measured<P>,
-    token008::Token008: gob_rules::Measured<P>,
-    token009::Token009: gob_rules::Measured<P>,
-    token010::Token010: gob_rules::Measured<P>,
-    tokens001::Tokens001: gob_rules::Measured<P>,
-    tw001::Tw001: gob_rules::Measured<P>,
-    tw002::Tw002: gob_rules::Measured<P>,
-    tw003::Tw003: gob_rules::Measured<P>,
-    tw004::Tw004: gob_rules::Measured<P>,
-    tw005::Tw005: gob_rules::Measured<P>,
-    type001::Type001: gob_rules::Measured<P>,
-    type002::Type002: gob_rules::Measured<P>,
-    type003::Type003: gob_rules::Measured<P>,
-    waive001::Waive001: gob_rules::FileRule<P>,
-{
-    #[allow(clippy::vec_init_then_push, reason = "generated: one push per rule")]
-    fn push_all(rules: &mut Vec<gob_rules::BoundRule<P>>) {
-        rules.push(gob_rules::BoundRule::measured(slop027::Slop027));
-        rules.push(gob_rules::BoundRule::measured(slop028::Slop028));
-        rules.push(gob_rules::BoundRule::measured(slop029::Slop029));
-        rules.push(gob_rules::BoundRule::repo(slop040::Slop040));
-        rules.push(gob_rules::BoundRule::repo(slop060::Slop060));
-        rules.push(gob_rules::BoundRule::measured(space001::Space001));
-        rules.push(gob_rules::BoundRule::measured(spec001::Spec001));
-        rules.push(gob_rules::BoundRule::measured(state001::State001));
-        rules.push(gob_rules::BoundRule::measured(state002::State002));
-        rules.push(gob_rules::BoundRule::measured(state003::State003));
-        rules.push(gob_rules::BoundRule::repo(state004::State004));
-        rules.push(gob_rules::BoundRule::repo(state005::State005));
-        rules.push(gob_rules::BoundRule::measured(state006::State006));
-        rules.push(gob_rules::BoundRule::measured(state007::State007));
-        rules.push(gob_rules::BoundRule::measured(token002::Token002));
-        rules.push(gob_rules::BoundRule::measured(token003::Token003));
-        rules.push(gob_rules::BoundRule::measured(token004::Token004));
-        rules.push(gob_rules::BoundRule::measured(token005::Token005));
-        rules.push(gob_rules::BoundRule::measured(token006::Token006));
-        rules.push(gob_rules::BoundRule::measured(token007::Token007));
-        rules.push(gob_rules::BoundRule::measured(token008::Token008));
-        rules.push(gob_rules::BoundRule::measured(token009::Token009));
-        rules.push(gob_rules::BoundRule::measured(token010::Token010));
-        rules.push(gob_rules::BoundRule::measured(tokens001::Tokens001));
-        rules.push(gob_rules::BoundRule::measured(tw001::Tw001));
-        rules.push(gob_rules::BoundRule::measured(tw002::Tw002));
-        rules.push(gob_rules::BoundRule::measured(tw003::Tw003));
-        rules.push(gob_rules::BoundRule::measured(tw004::Tw004));
-        rules.push(gob_rules::BoundRule::measured(tw005::Tw005));
-        rules.push(gob_rules::BoundRule::measured(type001::Type001));
-        rules.push(gob_rules::BoundRule::measured(type002::Type002));
-        rules.push(gob_rules::BoundRule::measured(type003::Type003));
-        rules.push(gob_rules::BoundRule::file(waive001::Waive001));
-    }
-}
-
-// frob:accept DUP004 because="generated bind: one push per rule, shape-identical across crates by construction"
+// frob:accept DUP004 because="generated bind: identical across crates by construction"
 /// Bind every rule of this crate to the product host `P`; fails to compile unless `P` hosts them all.
-#[allow(
-    clippy::too_many_lines,
-    reason = "generated: the where clause and body grow with the catalog"
-)]
 pub fn bind<P: ?Sized + 'static>() -> Vec<gob_rules::BoundRule<P>>
 where
-    Part0: BindPart<P>,
-    Part1: BindPart<P>,
-    Part2: BindPart<P>,
+    Catalog: gob_rules::RuleSet<P>,
 {
-    let mut rules = Vec::new();
-    <Part0 as BindPart<P>>::push_all(&mut rules);
-    <Part1 as BindPart<P>>::push_all(&mut rules);
-    <Part2 as BindPart<P>>::push_all(&mut rules);
-    rules
+    <Catalog as gob_rules::RuleSet<P>>::bound()
 }
 
 #[cfg(test)]

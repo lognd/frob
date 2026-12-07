@@ -18,18 +18,16 @@ pub mod vet007;
 /// Rule `VET008`.
 pub mod vet008;
 
-/// The declaration of every rule in this crate, sorted by file stem.
-pub const METAS: &[&gob_rules::RuleDef] = &[
-    // one entry per rule file
-    <vet001::Vet001 as gob_rules::RuleDecl>::DEF,
-    <vet002::Vet002 as gob_rules::RuleDecl>::DEF,
-    <vet003::Vet003 as gob_rules::RuleDecl>::DEF,
-    <vet004::Vet004 as gob_rules::RuleDecl>::DEF,
-    <vet005::Vet005 as gob_rules::RuleDecl>::DEF,
-    <vet006::Vet006 as gob_rules::RuleDecl>::DEF,
-    <vet007::Vet007 as gob_rules::RuleDecl>::DEF,
-    <vet008::Vet008 as gob_rules::RuleDecl>::DEF,
-];
+gob_rules::rule_set! {
+    vet001 Vet001 Measured,
+    vet002 Vet002 Measured,
+    vet003 Vet003 Measured,
+    vet004 Vet004 Measured,
+    vet005 Vet005 Measured,
+    vet006 Vet006 Measured,
+    vet007 Vet007 Measured,
+    vet008 Vet008 Measured,
+}
 
 /// This crate's rule index: the declarations plus renamed and retired ids.
 pub const INDEX: gob_rules::RuleIndex = gob_rules::RuleIndex {
@@ -41,34 +39,13 @@ pub const INDEX: gob_rules::RuleIndex = gob_rules::RuleIndex {
 
 const _: () = gob_rules::assert_unique("crate", &[&[&INDEX]]);
 
-// frob:accept DUP004 because="generated bind: one push per rule, shape-identical across crates by construction"
+// frob:accept DUP004 because="generated bind: identical across crates by construction"
 /// Bind every rule of this crate to the product host `P`; fails to compile unless `P` hosts them all.
-#[allow(
-    clippy::too_many_lines,
-    reason = "generated: the where clause and body grow with the catalog"
-)]
-#[allow(clippy::vec_init_then_push, reason = "generated: one push per rule")]
 pub fn bind<P: ?Sized + 'static>() -> Vec<gob_rules::BoundRule<P>>
 where
-    vet001::Vet001: gob_rules::Measured<P>,
-    vet002::Vet002: gob_rules::Measured<P>,
-    vet003::Vet003: gob_rules::Measured<P>,
-    vet004::Vet004: gob_rules::Measured<P>,
-    vet005::Vet005: gob_rules::Measured<P>,
-    vet006::Vet006: gob_rules::Measured<P>,
-    vet007::Vet007: gob_rules::Measured<P>,
-    vet008::Vet008: gob_rules::Measured<P>,
+    Catalog: gob_rules::RuleSet<P>,
 {
-    let mut rules = Vec::new();
-    rules.push(gob_rules::BoundRule::measured(vet001::Vet001));
-    rules.push(gob_rules::BoundRule::measured(vet002::Vet002));
-    rules.push(gob_rules::BoundRule::measured(vet003::Vet003));
-    rules.push(gob_rules::BoundRule::measured(vet004::Vet004));
-    rules.push(gob_rules::BoundRule::measured(vet005::Vet005));
-    rules.push(gob_rules::BoundRule::measured(vet006::Vet006));
-    rules.push(gob_rules::BoundRule::measured(vet007::Vet007));
-    rules.push(gob_rules::BoundRule::measured(vet008::Vet008));
-    rules
+    <Catalog as gob_rules::RuleSet<P>>::bound()
 }
 
 #[cfg(test)]

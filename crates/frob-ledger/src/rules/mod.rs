@@ -12,15 +12,13 @@ pub mod tick004;
 /// Rule `TICK005`.
 pub mod tick005;
 
-/// The declaration of every rule in this crate, sorted by file stem.
-pub const METAS: &[&gob_rules::RuleDef] = &[
-    // one entry per rule file
-    <tick001::Tick001 as gob_rules::RuleDecl>::DEF,
-    <tick002::Tick002 as gob_rules::RuleDecl>::DEF,
-    <tick003::Tick003 as gob_rules::RuleDecl>::DEF,
-    <tick004::Tick004 as gob_rules::RuleDecl>::DEF,
-    <tick005::Tick005 as gob_rules::RuleDecl>::DEF,
-];
+gob_rules::rule_set! {
+    tick001 Tick001 Relay,
+    tick002 Tick002 Measured,
+    tick003 Tick003 Relay,
+    tick004 Tick004 Relay,
+    tick005 Tick005 Relay,
+}
 
 /// This crate's rule index: the declarations plus renamed and retired ids.
 pub const INDEX: gob_rules::RuleIndex = gob_rules::RuleIndex {
@@ -32,28 +30,13 @@ pub const INDEX: gob_rules::RuleIndex = gob_rules::RuleIndex {
 
 const _: () = gob_rules::assert_unique("crate", &[&[&INDEX]]);
 
-// frob:accept DUP004 because="generated bind: one push per rule, shape-identical across crates by construction"
+// frob:accept DUP004 because="generated bind: identical across crates by construction"
 /// Bind every rule of this crate to the product host `P`; fails to compile unless `P` hosts them all.
-#[allow(
-    clippy::too_many_lines,
-    reason = "generated: the where clause and body grow with the catalog"
-)]
-#[allow(clippy::vec_init_then_push, reason = "generated: one push per rule")]
 pub fn bind<P: ?Sized + 'static>() -> Vec<gob_rules::BoundRule<P>>
 where
-    tick001::Tick001: gob_rules::RelayRule<P>,
-    tick002::Tick002: gob_rules::Measured<P>,
-    tick003::Tick003: gob_rules::RelayRule<P>,
-    tick004::Tick004: gob_rules::RelayRule<P>,
-    tick005::Tick005: gob_rules::RelayRule<P>,
+    Catalog: gob_rules::RuleSet<P>,
 {
-    let mut rules = Vec::new();
-    rules.push(gob_rules::BoundRule::relay(tick001::Tick001));
-    rules.push(gob_rules::BoundRule::measured(tick002::Tick002));
-    rules.push(gob_rules::BoundRule::relay(tick003::Tick003));
-    rules.push(gob_rules::BoundRule::relay(tick004::Tick004));
-    rules.push(gob_rules::BoundRule::relay(tick005::Tick005));
-    rules
+    <Catalog as gob_rules::RuleSet<P>>::bound()
 }
 
 #[cfg(test)]

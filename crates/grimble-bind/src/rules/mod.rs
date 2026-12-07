@@ -66,42 +66,40 @@ pub mod sys012;
 /// Rule `SYS013`.
 pub mod sys013;
 
-/// The declaration of every rule in this crate, sorted by file stem.
-pub const METAS: &[&gob_rules::RuleDef] = &[
-    // one entry per rule file
-    <cap001::Cap001 as gob_rules::RuleDecl>::DEF,
-    <cap002::Cap002 as gob_rules::RuleDecl>::DEF,
-    <cap004::Cap004 as gob_rules::RuleDecl>::DEF,
-    <cap005::Cap005 as gob_rules::RuleDecl>::DEF,
-    <cap006::Cap006 as gob_rules::RuleDecl>::DEF,
-    <cap007::Cap007 as gob_rules::RuleDecl>::DEF,
-    <cap009::Cap009 as gob_rules::RuleDecl>::DEF,
-    <claim004::Claim004 as gob_rules::RuleDecl>::DEF,
-    <claim005::Claim005 as gob_rules::RuleDecl>::DEF,
-    <plan001::Plan001 as gob_rules::RuleDecl>::DEF,
-    <plan002::Plan002 as gob_rules::RuleDecl>::DEF,
-    <plan003::Plan003 as gob_rules::RuleDecl>::DEF,
-    <plan004::Plan004 as gob_rules::RuleDecl>::DEF,
-    <plan005::Plan005 as gob_rules::RuleDecl>::DEF,
-    <plan006::Plan006 as gob_rules::RuleDecl>::DEF,
-    <plan007::Plan007 as gob_rules::RuleDecl>::DEF,
-    <plan008::Plan008 as gob_rules::RuleDecl>::DEF,
-    <plan009::Plan009 as gob_rules::RuleDecl>::DEF,
-    <plan010::Plan010 as gob_rules::RuleDecl>::DEF,
-    <sys001::Sys001 as gob_rules::RuleDecl>::DEF,
-    <sys002::Sys002 as gob_rules::RuleDecl>::DEF,
-    <sys003::Sys003 as gob_rules::RuleDecl>::DEF,
-    <sys004::Sys004 as gob_rules::RuleDecl>::DEF,
-    <sys005::Sys005 as gob_rules::RuleDecl>::DEF,
-    <sys006::Sys006 as gob_rules::RuleDecl>::DEF,
-    <sys007::Sys007 as gob_rules::RuleDecl>::DEF,
-    <sys008::Sys008 as gob_rules::RuleDecl>::DEF,
-    <sys009::Sys009 as gob_rules::RuleDecl>::DEF,
-    <sys010::Sys010 as gob_rules::RuleDecl>::DEF,
-    <sys011::Sys011 as gob_rules::RuleDecl>::DEF,
-    <sys012::Sys012 as gob_rules::RuleDecl>::DEF,
-    <sys013::Sys013 as gob_rules::RuleDecl>::DEF,
-];
+gob_rules::rule_set! {
+    cap001 Cap001 Repo,
+    cap002 Cap002 Repo,
+    cap004 Cap004 Repo,
+    cap005 Cap005 Repo,
+    cap006 Cap006 Repo,
+    cap007 Cap007 Repo,
+    cap009 Cap009 Repo,
+    claim004 Claim004 Repo,
+    claim005 Claim005 Repo,
+    plan001 Plan001 Repo,
+    plan002 Plan002 Repo,
+    plan003 Plan003 Repo,
+    plan004 Plan004 Repo,
+    plan005 Plan005 Repo,
+    plan006 Plan006 Repo,
+    plan007 Plan007 Repo,
+    plan008 Plan008 Repo,
+    plan009 Plan009 Repo,
+    plan010 Plan010 Repo,
+    sys001 Sys001 Repo,
+    sys002 Sys002 Repo,
+    sys003 Sys003 Repo,
+    sys004 Sys004 Repo,
+    sys005 Sys005 Measured,
+    sys006 Sys006 Measured,
+    sys007 Sys007 Measured,
+    sys008 Sys008 Repo,
+    sys009 Sys009 Repo,
+    sys010 Sys010 Repo,
+    sys011 Sys011 Repo,
+    sys012 Sys012 Repo,
+    sys013 Sys013 Repo,
+}
 
 /// This crate's rule index: the declarations plus renamed and retired ids.
 pub const INDEX: gob_rules::RuleIndex = gob_rules::RuleIndex {
@@ -113,82 +111,13 @@ pub const INDEX: gob_rules::RuleIndex = gob_rules::RuleIndex {
 
 const _: () = gob_rules::assert_unique("crate", &[&[&INDEX]]);
 
-// frob:accept DUP004 because="generated bind: one push per rule, shape-identical across crates by construction"
+// frob:accept DUP004 because="generated bind: identical across crates by construction"
 /// Bind every rule of this crate to the product host `P`; fails to compile unless `P` hosts them all.
-#[allow(
-    clippy::too_many_lines,
-    reason = "generated: the where clause and body grow with the catalog"
-)]
-#[allow(clippy::vec_init_then_push, reason = "generated: one push per rule")]
 pub fn bind<P: ?Sized + 'static>() -> Vec<gob_rules::BoundRule<P>>
 where
-    cap001::Cap001: gob_rules::RepoRule<P>,
-    cap002::Cap002: gob_rules::RepoRule<P>,
-    cap004::Cap004: gob_rules::RepoRule<P>,
-    cap005::Cap005: gob_rules::RepoRule<P>,
-    cap006::Cap006: gob_rules::RepoRule<P>,
-    cap007::Cap007: gob_rules::RepoRule<P>,
-    cap009::Cap009: gob_rules::RepoRule<P>,
-    claim004::Claim004: gob_rules::RepoRule<P>,
-    claim005::Claim005: gob_rules::RepoRule<P>,
-    plan001::Plan001: gob_rules::RepoRule<P>,
-    plan002::Plan002: gob_rules::RepoRule<P>,
-    plan003::Plan003: gob_rules::RepoRule<P>,
-    plan004::Plan004: gob_rules::RepoRule<P>,
-    plan005::Plan005: gob_rules::RepoRule<P>,
-    plan006::Plan006: gob_rules::RepoRule<P>,
-    plan007::Plan007: gob_rules::RepoRule<P>,
-    plan008::Plan008: gob_rules::RepoRule<P>,
-    plan009::Plan009: gob_rules::RepoRule<P>,
-    plan010::Plan010: gob_rules::RepoRule<P>,
-    sys001::Sys001: gob_rules::RepoRule<P>,
-    sys002::Sys002: gob_rules::RepoRule<P>,
-    sys003::Sys003: gob_rules::RepoRule<P>,
-    sys004::Sys004: gob_rules::RepoRule<P>,
-    sys005::Sys005: gob_rules::Measured<P>,
-    sys006::Sys006: gob_rules::Measured<P>,
-    sys007::Sys007: gob_rules::Measured<P>,
-    sys008::Sys008: gob_rules::RepoRule<P>,
-    sys009::Sys009: gob_rules::RepoRule<P>,
-    sys010::Sys010: gob_rules::RepoRule<P>,
-    sys011::Sys011: gob_rules::RepoRule<P>,
-    sys012::Sys012: gob_rules::RepoRule<P>,
-    sys013::Sys013: gob_rules::RepoRule<P>,
+    Catalog: gob_rules::RuleSet<P>,
 {
-    let mut rules = Vec::new();
-    rules.push(gob_rules::BoundRule::repo(cap001::Cap001));
-    rules.push(gob_rules::BoundRule::repo(cap002::Cap002));
-    rules.push(gob_rules::BoundRule::repo(cap004::Cap004));
-    rules.push(gob_rules::BoundRule::repo(cap005::Cap005));
-    rules.push(gob_rules::BoundRule::repo(cap006::Cap006));
-    rules.push(gob_rules::BoundRule::repo(cap007::Cap007));
-    rules.push(gob_rules::BoundRule::repo(cap009::Cap009));
-    rules.push(gob_rules::BoundRule::repo(claim004::Claim004));
-    rules.push(gob_rules::BoundRule::repo(claim005::Claim005));
-    rules.push(gob_rules::BoundRule::repo(plan001::Plan001));
-    rules.push(gob_rules::BoundRule::repo(plan002::Plan002));
-    rules.push(gob_rules::BoundRule::repo(plan003::Plan003));
-    rules.push(gob_rules::BoundRule::repo(plan004::Plan004));
-    rules.push(gob_rules::BoundRule::repo(plan005::Plan005));
-    rules.push(gob_rules::BoundRule::repo(plan006::Plan006));
-    rules.push(gob_rules::BoundRule::repo(plan007::Plan007));
-    rules.push(gob_rules::BoundRule::repo(plan008::Plan008));
-    rules.push(gob_rules::BoundRule::repo(plan009::Plan009));
-    rules.push(gob_rules::BoundRule::repo(plan010::Plan010));
-    rules.push(gob_rules::BoundRule::repo(sys001::Sys001));
-    rules.push(gob_rules::BoundRule::repo(sys002::Sys002));
-    rules.push(gob_rules::BoundRule::repo(sys003::Sys003));
-    rules.push(gob_rules::BoundRule::repo(sys004::Sys004));
-    rules.push(gob_rules::BoundRule::measured(sys005::Sys005));
-    rules.push(gob_rules::BoundRule::measured(sys006::Sys006));
-    rules.push(gob_rules::BoundRule::measured(sys007::Sys007));
-    rules.push(gob_rules::BoundRule::repo(sys008::Sys008));
-    rules.push(gob_rules::BoundRule::repo(sys009::Sys009));
-    rules.push(gob_rules::BoundRule::repo(sys010::Sys010));
-    rules.push(gob_rules::BoundRule::repo(sys011::Sys011));
-    rules.push(gob_rules::BoundRule::repo(sys012::Sys012));
-    rules.push(gob_rules::BoundRule::repo(sys013::Sys013));
-    rules
+    <Catalog as gob_rules::RuleSet<P>>::bound()
 }
 
 #[cfg(test)]
