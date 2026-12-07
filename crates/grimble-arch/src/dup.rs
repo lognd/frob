@@ -635,4 +635,72 @@ mod tests {
         assert_eq!(examined, texts.len());
         assert!(found.iter().all(|v| v.severity != Severity::Unresolved));
     }
+
+    /// Every lexed-language source file under `dir` outside test directories and build output.
+    // frob:ticket 01M97P01DY9MHFJ3Q15N3V7C0Z
+    fn repo_sources(dir: &Path, out: &mut Vec<(bool, String)>) {
+        let skip = |name: &std::ffi::OsStr| {
+            name == "tests"
+                || name == "embedded"
+                || name == ".git"
+                || name.to_string_lossy().starts_with("target")
+        };
+        for entry in std::fs::read_dir(dir).expect("read_dir").flatten() {
+            let path = entry.path();
+            if path.file_name().is_some_and(skip) {
+                continue;
+            }
+            if path.is_dir() {
+                repo_sources(&path, out);
+                continue;
+            }
+            let ext = path.extension();
+            let is = |want: &str| ext == Some(std::ffi::OsStr::new(want));
+            let source = is("rs") || is("py") || is("ts") || is("cs");
+            if let (true, Ok(text)) = (source, std::fs::read_to_string(&path)) {
+                out.push((is("py"), text));
+            }
+        }
+    }
+
+    /// The `dup_min_tokens` the repository's own `grimble.toml` ships.
+    // frob:ticket 01M97P01DY9MHFJ3Q15N3V7C0Z
+    fn shipped_min_tokens() -> usize {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let config = std::fs::read_to_string(root.join("grimble.toml")).expect("grimble.toml");
+        let line = config
+            .lines()
+            .find(|l| l.trim_start().starts_with("dup_min_tokens"))
+            .expect("dup_min_tokens is set");
+        line.split('=')
+            .nth(1)
+            .expect("value")
+            .trim()
+            .parse()
+            .expect("a number")
+    }
+
+    // frob:ticket 01M97P01DY9MHFJ3Q15N3V7C0Z
+    // frob:tests crates/grimble-arch/src/dup.rs::window_work
+    #[test]
+    fn the_shipped_dup_min_tokens_leaves_dup001_under_its_work_budget() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates");
+        let mut sources = Vec::new();
+        repo_sources(&root, &mut sources);
+        let files: Vec<Vec<Tok<'_>>> = sources
+            .iter()
+            .map(|(hash, text)| tokens(text, *hash))
+            .collect();
+        let total: usize = files.iter().map(Vec::len).sum();
+        let m = shipped_min_tokens();
+        let work = window_work(&files, m);
+        assert!(
+            total <= MAX_TOTAL_TOKENS,
+            "the repo has {total} tokens, over {MAX_TOTAL_TOKENS}"
+        );
+        assert!(
+            work <= MAX_WINDOW_WORK / 5 * 4,
+            "dup_min_tokens = {m} costs {work} steps over the repo, within 20% of the {MAX_WINDOW_WORK} limit; DUP001 would silently not run: lower it"
+        );
+    }
 }

@@ -34,10 +34,15 @@ lock = "grimble.packs.lock"
 # Root `.grmb` files, one independent model each; only files reachable from them through
 # `include` are loaded (MDL019 names the rest, MDL021 fires when none is declared).
 models = ["design/model.grmb"]
-# DUP001/DUP002 block size. The walk first ran over this repository at 8M tokens of budget and found
-# 2000+ clones of 50 tokens or more (the longest seen is 1112, in the per-crate rules/mod.rs files), so the gate starts at 2500 and steps
-# down as the duplicates are folded (ticket: dup burn-down).
-dup_min_tokens = 2500
+# DUP001/DUP002 block size. The check hashes every window of this many tokens, so its cost is
+# (tokens - files * size) * size: a LARGER size costs MORE until files stop fitting, and past
+# the 1e9-step work limit (dup.rs MAX_WINDOW_WORK) the pass reports itself unresolved and examines
+# nothing. At 2500 this repository cost 2.1e9 and DUP001 never ran; at 300 it costs 7.2e8. The
+# earlier walk at 50 tokens found 2000+ clones (the longest, 1112 tokens, is in the per-crate
+# rules/mod.rs files), so the size steps down toward 50 as the duplicates are folded and the work
+# limit is raised or the hash made rolling (ticket: dup burn-down). A test in dup.rs fails when
+# this value would again exceed 80% of the work limit over the crates.
+dup_min_tokens = 300
 
 [rules.TIME001]
 # This repository forbids local or naive clock reads whose value is stored or sent.
