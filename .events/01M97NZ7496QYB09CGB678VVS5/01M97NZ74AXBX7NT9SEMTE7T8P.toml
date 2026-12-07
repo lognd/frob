@@ -1,0 +1,8 @@
+kind = "create"
+title = "DEAD001 type identity: same-name types in sibling modules make self calls May"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-07T07:19:55Z"
+actor = "lognd"
+rev = 1
