@@ -159,7 +159,9 @@ Each hand-written document starts with a header block (Status, Owner, Decisions)
 | Document | Title | Status | Owner |
 |---|---|---|---|
 | [why/README.md](why/README.md) | Why it exists: cards for frob, grimble and crunk | current | frob |
+| [why/crunk.md](why/crunk.md) | Why crunk: what each part catches | current | crunk |
 | [why/frob.md](why/frob.md) | Why frob: what each part catches | current | frob |
+| [why/grimble.md](why/grimble.md) | Why grimble: what each part catches | current | grimble |
 
 ## Supporting files
 

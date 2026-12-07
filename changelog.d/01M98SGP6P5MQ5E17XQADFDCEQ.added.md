@@ -1,0 +1,1 @@
+docs: `docs/why/grimble.md` and `docs/why/crunk.md`, collapsible cards that say what each rule family catches and why it matters, with verified public incident sources and real commits from this repository.
