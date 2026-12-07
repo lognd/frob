@@ -94,32 +94,13 @@ pub fn observed_path(repo: &Repo) -> PathBuf {
     repo.common_dir().join("frob").join(OBSERVED_FILE)
 }
 
-/// Whether `pattern` (with `*` wildcards, case-insensitive) matches `text`.
-fn glob_match(pattern: &str, text: &str) -> bool {
-    let (p, t) = (pattern.to_lowercase(), text.to_lowercase());
-    let parts: Vec<&str> = p.split('*').collect();
-    let (first, rest) = parts.split_first().map_or(("", &[][..]), |(f, r)| (*f, r));
-    let Some(mut tail) = t.strip_prefix(first) else {
-        return false;
-    };
-    let Some((last, middle)) = rest.split_last() else {
-        return tail.is_empty();
-    };
-    for part in middle {
-        match tail.find(part) {
-            Some(i) => tail = &tail[i + part.len()..],
-            None => return false,
-        }
-    }
-    tail.ends_with(last)
-}
-
 /// Whether the author name or email matches any bot pattern.
+// frob:ticket 01M97P02CD0NJPZ753SK5S56JA
 #[must_use]
 pub fn is_bot(name: &str, email: &str, patterns: &[String]) -> bool {
     patterns
         .iter()
-        .any(|p| glob_match(p, name) || glob_match(p, email))
+        .any(|p| gob_text::wildcard_match_ci(p, name) || gob_text::wildcard_match_ci(p, email))
 }
 
 /// The activity one commit counts as, or `None` for bot, CI and sync commits.

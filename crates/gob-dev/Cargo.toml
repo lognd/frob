@@ -36,6 +36,7 @@ gob-plan = { path = "../gob-plan" }
 gob-mdtest = { path = "../gob-mdtest" }
 gob-rules = { path = "../gob-rules" }
 gob-symbols = { path = "../gob-symbols" }
+gob-walk = { path = "../gob-walk" }
 grimble = { path = "../grimble" }
 grimble-check = { path = "../grimble-check" }
 jiff = "0.2"

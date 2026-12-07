@@ -11,7 +11,6 @@
 
 pub mod discover;
 pub mod fixture;
-pub mod glob;
 pub mod measure;
 pub mod model;
 pub mod render;
@@ -204,6 +203,7 @@ pub fn check_coverage(leaves: &[String], file: &ScenarioFile) -> Result<(), Prof
 /// # Errors
 /// [`ProfileError`] when the build, discovery, coverage check or a fixture fails. Budget and
 /// exit-code failures are in the returned report; see [`model::violations`].
+// frob:ticket 01M97P02CD0NJPZ753SK5S56JA
 pub fn run(opts: &Options, say: &mut dyn FnMut(&str)) -> Result<Report, ProfileError> {
     let runner = Runner::new(Limits { jobs: 1 });
     let file = ScenarioFile::builtin()?;
@@ -221,7 +221,9 @@ pub fn run(opts: &Options, say: &mut dyn FnMut(&str)) -> Result<Report, ProfileE
     let selected: Vec<&String> = file
         .scenario
         .keys()
-        .filter(|l| opts.only.is_empty() || opts.only.iter().any(|g| glob::matches(g, l)))
+        .filter(|l| {
+            opts.only.is_empty() || opts.only.iter().any(|g| gob_walk::wildcard_match(g, l))
+        })
         .collect();
     say(&format!(
         "profiling {} of {} scenarios",

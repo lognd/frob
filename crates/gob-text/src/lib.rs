@@ -31,6 +31,7 @@ mod line_index;
 mod size;
 mod snippet;
 mod source;
+mod wildcard;
 
 pub use citation::{Citation, Headings, Locator, scan_line, scan_markdown};
 pub use file::{FileId, FileInterner, Span};
@@ -38,3 +39,4 @@ pub use line_index::{LineCol, LineIndex, line_of};
 pub use size::{TextRange, TextSize, TextTooLarge};
 pub use snippet::{Snippet, render_snippet};
 pub use source::SourceText;
+pub use wildcard::wildcard_match_ci;

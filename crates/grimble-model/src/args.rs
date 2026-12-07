@@ -426,45 +426,13 @@ fn validate_path(arg: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// `*` and `?` within one segment.
-///
-/// Iterative with one backtrack point (the latest `*`), so a pattern of many stars costs
-/// `O(pattern * text)` and cannot be made to backtrack exponentially by adversarial input.
-fn seg_match(pat: &[char], s: &[char]) -> bool {
-    let (mut p, mut i) = (0usize, 0usize);
-    let mut star: Option<(usize, usize)> = None;
-    while i < s.len() {
-        match pat.get(p) {
-            Some('*') => {
-                star = Some((p, i));
-                p += 1;
-            }
-            Some(c) if *c == '?' || *c == s[i] => {
-                p += 1;
-                i += 1;
-            }
-            _ => {
-                let Some((sp, si)) = star else {
-                    return false;
-                };
-                p = sp + 1;
-                i = si + 1;
-                star = Some((sp, si + 1));
-            }
-        }
-    }
-    pat[p..].iter().all(|c| *c == '*')
-}
-
 /// Segment-wise glob where a `**` segment matches zero or more segments.
 ///
-/// Iterative with one backtrack point (the latest `**`), `O(pattern * path)` segment matches.
+/// Iterative with one backtrack point (the latest `**`), `O(pattern * path)` segment matches; each
+/// segment is `gob_walk::wildcard_match` (this grammar has no classes or braces, `validate` rejects them).
+// frob:ticket 01M97P02CD0NJPZ753SK5S56JA
 fn glob_match(pat: &[String], segs: &[String]) -> bool {
-    let seg_ok = |p: &str, s: &str| {
-        let pc: Vec<char> = p.chars().collect();
-        let sc: Vec<char> = s.chars().collect();
-        seg_match(&pc, &sc)
-    };
+    let seg_ok = gob_walk::wildcard_match;
     let (mut p, mut i) = (0usize, 0usize);
     let mut star: Option<(usize, usize)> = None;
     while i < segs.len() {

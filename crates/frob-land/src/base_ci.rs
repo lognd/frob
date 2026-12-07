@@ -185,33 +185,20 @@ pub(crate) struct Gate {
     pub red_overridden: bool,
 }
 
-/// True when `name` matches the case-insensitive wildcard `pattern`.
-fn wild(pattern: &str, name: &str) -> bool {
-    let (p, n) = (pattern.to_lowercase(), name.to_lowercase());
-    let parts: Vec<&str> = p.split('*').collect();
-    let [first, rest @ ..] = parts.as_slice() else {
-        return false;
-    };
-    let Some(mut tail) = n.strip_prefix(first) else {
-        return false;
-    };
-    let Some((last, middle)) = rest.split_last() else {
-        return tail.is_empty();
-    };
-    for part in middle {
-        match tail.find(part) {
-            Some(i) => tail = &tail[i + part.len()..],
-            None => return false,
-        }
-    }
-    tail.ends_with(last)
-}
-
 impl LandConfig {
     /// True when a check called `name` counts toward the gate.
+    // frob:ticket 01M97P02CD0NJPZ753SK5S56JA
     fn counts(&self, name: &str) -> bool {
-        let wanted = self.ci_required.is_empty() || self.ci_required.iter().any(|p| wild(p, name));
-        wanted && !self.ci_ignore.iter().any(|p| wild(p, name))
+        let wanted = self.ci_required.is_empty()
+            || self
+                .ci_required
+                .iter()
+                .any(|p| gob_text::wildcard_match_ci(p, name));
+        wanted
+            && !self
+                .ci_ignore
+                .iter()
+                .any(|p| gob_text::wildcard_match_ci(p, name))
     }
 }
 
@@ -534,16 +521,23 @@ mod tests {
         }
     }
 
-    // frob:tests crates/frob-land/src/base_ci.rs::wild
+    // frob:ticket 01M97P02CD0NJPZ753SK5S56JA
+    // frob:tests crates/frob-land/src/base_ci.rs::LandConfig.counts
     #[test]
     fn wildcards_match_case_insensitively() {
-        assert!(wild("*publish*", "dev-Publish"));
-        assert!(wild("rust (*)", "rust (windows-latest)"));
-        assert!(wild("exact", "EXACT"));
-        assert!(!wild("exact", "exact2"));
-        assert!(!wild("*publish*", "rust (windows-latest)"));
-        assert!(wild("a*b*c", "aXbYc"));
-        assert!(!wild("a*b*c", "aXcYb"));
+        assert!(gob_text::wildcard_match_ci("*publish*", "dev-Publish"));
+        assert!(gob_text::wildcard_match_ci(
+            "rust (*)",
+            "rust (windows-latest)"
+        ));
+        assert!(gob_text::wildcard_match_ci("exact", "EXACT"));
+        assert!(!gob_text::wildcard_match_ci("exact", "exact2"));
+        assert!(!gob_text::wildcard_match_ci(
+            "*publish*",
+            "rust (windows-latest)"
+        ));
+        assert!(gob_text::wildcard_match_ci("a*b*c", "aXbYc"));
+        assert!(!gob_text::wildcard_match_ci("a*b*c", "aXcYb"));
     }
 
     // frob:tests crates/frob-land/src/base_ci.rs::judge

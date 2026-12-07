@@ -28,6 +28,7 @@ gob-fs = { version = "0.533.4", path = "../gob-fs" }
 gob-git = { version = "0.533.4", path = "../gob-git" }
 gob-path = { version = "0.533.4", path = "../gob-path" }
 gob-rules = { version = "0.533.4", path = "../gob-rules" }
+gob-text = { version = "0.533.4", path = "../gob-text" }
 gob-time = { version = "0.533.4", path = "../gob-time" }
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
