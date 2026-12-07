@@ -1,0 +1,8 @@
+kind = "create"
+title = "docs(design): mark planned-only crates and fix crates and rule ids the design files name but the workspace lacks"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-07T17:45:39Z"
+actor = "lognd"
+rev = 1
