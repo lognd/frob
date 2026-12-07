@@ -643,7 +643,7 @@ mod tests {
             name == "tests"
                 || name == "embedded"
                 || name == ".git"
-                || name.to_string_lossy().starts_with("target")
+                || name.as_encoded_bytes().starts_with(b"target")
         };
         for entry in std::fs::read_dir(dir).expect("read_dir").flatten() {
             let path = entry.path();
