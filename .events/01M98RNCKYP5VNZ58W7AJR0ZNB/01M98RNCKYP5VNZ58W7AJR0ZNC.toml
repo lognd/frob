@@ -1,0 +1,8 @@
+kind = "create"
+title = "COH004 does not judge test units (scaffolding vs subject is by design)"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-07T17:26:13Z"
+actor = "lognd"
+rev = 1
