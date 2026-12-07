@@ -4,7 +4,8 @@ title = "TICK007 reports one Unresolved finding per stale-version reindex commit
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-07T21:23:27Z"
-updated = "2026-12-07T21:23:27Z"
+updated = "2026-12-07T21:23:33Z"
 +++
