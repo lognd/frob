@@ -49,12 +49,12 @@ pub struct StyledScene {
 /// Supported `<style>` rules (see [`SceneDoc::rules`]) apply to the elements they match in source
 /// order, then inline `style` attributes override them. Each `<style>` holding anything not
 /// applied (an unsupported selector, `@media` or another at-rule) adds a
-/// [`FindingKind::StylesheetNotApplied`] finding (the solver refuses on it; see
-/// docs/design/crunk/stylesheet-solve.md).
+/// [`FindingKind::StylesheetNotApplied`] finding (the solver refuses on it).
 ///
 /// # Errors
 /// Every [`StyleError`] found (one per offending element or declaration), not just the first.
 // frob:ticket 01M92QZE929YDA1FRMXQ6W5ZKW
+// frob:ticket 01M97379Y0P1RXB55168ZT0R4Z
 pub fn style_scene(
     doc: &SceneDoc,
     tokens: &TokenMap,

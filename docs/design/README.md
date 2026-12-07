@@ -38,7 +38,6 @@ then [shared/architecture.md](shared/architecture.md) and [shared/cli-contract.m
 | [distributed-tickets.md](frob/distributed-tickets.md) | many people and agents on one ledger: claims, leases, freshness, sync, land divergence |
 | [pm-and-releases.md](frob/pm-and-releases.md) | user stories, definition of ready/done, cycles, forecasts, WIP; the scrumban release flow |
 | [output.md](frob/output.md) | draft: pretty TTY output, stage events, logging |
-| [remedy-prose.md](frob/remedy-prose.md) | draft: prose remedies in refusals |
 | [migration.md](frob/migration.md) | what migrates from v1 and the compatibility promises |
 | [mirror/model.md](mirror/model.md) | the formal TLA+ model of the one-way ticket mirror, with its TLC configs |
 
@@ -56,4 +55,3 @@ tiers and their cost are in [dup.md](dup.md).
 | Page | Covers |
 |---|---|
 | [crunk.md](crunk/crunk.md) | crunk as an agent-first design tool: text sources, check tiers, solve and render, agent verbs, lint families, the review lock |
-| [stylesheet-solve.md](crunk/stylesheet-solve.md) | the solver and scene stylesheets |

@@ -391,7 +391,7 @@ node api : authenticated {
 - A grimble upgrade that changes a verdict through vocabulary changes (a new detector for `net.connect`, a new atom) changes the pack digest, so it is a lock drift signal, not a silent verdict change.
 - Compatibility: adding an atom, a slot or a detector row is a minor bump; removing or renaming is a major bump with an `alias` entry (`process.env` -> `env.read`, `exec` -> `process.spawn`) kept for a full major.
 - Pack lint rejects an atom lacking a slot schema, an extraction rule or an Unresolved reason set (section 3.6), a detector row naming an unknown atom, and duplicate callee spelling across atoms of the same language (the divergent-vocabularies problem of audit M3).
-- A model whose header is `grimble = "2"` is judged by the v2 rules plus a "not enforced" note (section 2 backward compatibility); `grimble migrate` rewrites it.
+- A model whose header is `grimble = "2"` is judged by the v2 rules plus a "not enforced" note (section 2 backward compatibility).
 
 ## 13. New and changed rules
 

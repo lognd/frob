@@ -332,11 +332,11 @@ described in their own files, and are Milestone 2 or later (D36).
 | `ticket doctor` | frob | frob-ledger | yes | 0 2 3 4 | 1 | effect: repairs the ledger |
 | `ticket reconcile` | frob | frob-ledger | yes | 0 2 3 4 | 2 | effect: repairs the ledger |
 | `merge-driver` (hidden, git invokes it) | frob | frob-ledger | yes, pure union and re-fold | git contract: 0 merged, 1 conflict | 1 | effect: merges ledger files for git |
-| `cycle new\|assign\|plan\|close`; `forecast <milestone\|epic\|ticket\|release>` (the one forecast) | frob | frob-pm | yes | 0 2 3 4 | 2 | object: the cycle noun, with the one forecast |
+| `cycle new\|assign\|plan\|close`; the one forecast is a line printed by `ticket show` and `release status`, not a verb | frob | frob-pm | yes | 0 2 3 4 | 2 | object: the cycle noun, with the one forecast |
 | `board [--brief] [--live]` | frob | frob-pm | yes, read-only | 0 2 4 | 1 | policy: WIP limits shared with PM013 |
 | `lease list [--contention]` | frob | frob-lease | yes, read-only | 0 2 4 | 1 | object: the lease noun |
 | `work <ticket>\|--next` | frob | frob-worktree | only for the same holder; others get 3 | 0 2 3 4 | 1 | effect: takes a lease and creates a worktree |
-| `worktree sweep\|remove` | frob | frob-worktree | yes | 0 2 3 4 | 2 | effect: removes worktrees |
+| `worktree sweep\|remove` | frob | frob-worktree | yes | 0 2 3 4 | 2 | effect: removes worktrees **Planned, not built: there is no `worktree` verb; `work` and `requeue` own the worktree lifecycle.** |
 | `land <ticket> [--train] [--wait <secs>] [--dry-run]` | frob | frob-land | yes, a landed ticket returns `already` | 0 2 3 4 | 1 | effect: merges and closes a ticket |
 | `train status` | frob | frob-land | yes, read only | 0 3 | 1 | object: the land train noun |
 | `train run [--wait <secs>]` | frob | frob-land | yes, one round of the land train | 0 3 | 1 | effect: lands one train round |
@@ -347,19 +347,19 @@ described in their own files, and are Milestone 2 or later (D36).
 | `baseline prune` | frob | frob (bin) | yes | 0 2 3 4 | 2 | effect: removes baseline keys whose finding no longer occurs |
 | `dismiss <RULE> <FINGERPRINT> --reason TEXT` | frob | frob (bin) | yes, a repeat of the same dismissal is a no-op | 0 2 3 4 | 2 | effect: records a finding dismissal in the precision history |
 | `accept-review <RULE> <PATH>` | frob | frob (bin) | yes, a repeat records the same review | 0 2 3 4 | 2 | effect: records an approved review of a rule finding in frob.lock |
-| `fix` | frob | frob-check | yes | 0 2 3 4 | 2 | effect: rewrites files to fix findings |
+| `fix` | frob | frob-check | yes | 0 2 3 4 | 2 | effect: rewrites files to fix findings **Planned, not built: there is no top-level `frob fix`; `check --fix` and `ticket doctor --fix` fix.** |
 | `ack` | frob | frob-ack | yes | 0 2 3 4 | 1 | effect: records a doc-drift acknowledgement |
 | `test [--base]` | frob | frob-tests | yes | 0 1 2 4 | 1 | policy: touched-set test selection |
-| `coverage` | frob | frob-tests | yes | 0 2 4 | 2 | object: the coverage noun |
+| `coverage` | frob | frob-tests | yes | 0 2 4 | 2 | object: the coverage noun. **Planned, not built: there is no `frob coverage` verb; the coverage guide covers coverage evidence and rules.** |
 | `graph why\|affects` | frob | frob-ack | yes, read-only | 0 2 4 | 1 | object: the graph noun |
-| `graph query\|outline\|map\|xref` (one graph noun; `explore` folds into it) | frob | frob-explore | yes, read-only | 0 2 4 | 2 | object: the graph noun |
+| `graph query\|outline\|map\|xref` (one graph noun; `explore` folds into it) | frob | frob-explore | yes, read-only | 0 2 4 | 2 | object: the graph noun **Planned, not built: `graph` ships only `why` and `affects`.** |
 | `release new\|stamp\|sync\|publish\|status\|changelog` (status prints the `forecast` line) | frob | frob-release | yes | 0 2 3 4 | 2 | object: the release noun |
-| `serve [--mcp\|--http]` (no `tui` verb: `board --live` and `stats --live` exec the sibling `frob-live` binary, D105) | frob | frob-serve | not applicable | 0 2 4 | 2 | effect: opens a server socket or stdio session |
-| `hook <event>` | frob | frob-hook | yes | 0 3 4 | 2 | effect: runs the agent hook event |
-| `fleet status\|route` | frob | frob-fleet | yes, read-only | 0 2 4 | 2 | object: the fleet noun |
+| `serve [--mcp\|--http]` (no `tui` verb: `board --live` and `stats --live` exec the sibling `frob-live` binary, D105) | frob | frob-serve | not applicable | 0 2 4 | 2 | effect: opens a server socket or stdio session **Built as `frob serve`, MCP over stdio only; there is no `--mcp` or `--http` switch and no `frob-serve` crate.** |
+| `hook <event>` | frob | frob-hook | yes | 0 3 4 | 2 | effect: runs the agent hook event **Built as `frob agent hook <event>` (no `frob hook`, no `frob-hook` crate).** |
+| `fleet status\|route` | frob | frob-fleet | yes, read-only | 0 2 4 | 2 | object: the fleet noun **Planned, not built: there is no `fleet` verb or `frob-fleet` crate.** |
 | `git -- ...` | frob | gob-exec | explicit passthrough | 0 2 4 | 2 | effect: passes through to git |
-| `frob2 compare --against frob` | frob | frob (bin) | yes, transitional (migration.md) | 0 2 4 | 2 | object: the migration comparison |
-| `grimble check\|status\|graph\|shrink\|init\|packs` | grimble | grimble-check | yes | 0 1 2 3 4 | 2 | object: the model-drift noun of grimble |
+| `frob2 compare --against frob` | frob | frob (bin) | yes, transitional (migration.md) | 0 2 4 | 2 | object: the migration comparison **Retired: the side-by-side rollout is done (migration.md).** |
+| `grimble check\|status\|graph\|shrink\|init` (`packs` is planned: packs-and-plugins.md) | grimble | grimble-check | yes | 0 1 2 3 4 | 2 | object: the model-drift noun of grimble |
 | `grimble doctor [--languages]` | grimble | grimble-check | yes, read-only | 0 2 4 | 2 | object: the doctor noun of grimble |
 | `grimble matrix` | grimble | grimble-capabilities over grimble-check | yes, read-only; prints the capability matrix (node by atom) and how many cells of each kind it holds, listing every non-`denied` cell | 0 2 4 | 2 | object: the capability matrix noun of grimble |
 | `grimble why NODE:LINE` | grimble | grimble-check | yes, read-only; explains why a node holds a capability or a finding | 0 1 2 | 2 | object: the explanation noun of grimble |
@@ -371,7 +371,7 @@ described in their own files, and are Milestone 2 or later (D36).
 | `grimble ack` | grimble | grimble-bind on gob-lock | yes | 0 2 3 4 | 2 | effect: records a binding acknowledgement; `--grants` records a person's approval of new or widened `may` grants in `grimble.grants.toml` (CAP005), refused for an agent (`E-ATTEST-NOT-HUMAN`) or a non-attester (`E-ATTEST-NOT-ATTESTER`) |
 | `grimble vet [--hook]` | grimble | grimble-vet | yes; implemented (shared/charter.md 4.2.3.1); `--hook` library only (shared/charter.md 4.2.3.1) | 0 1 2 4 | 2 | policy: the vet gate semantics |
 | `grimble vet-refresh [SOURCE] [--db DIR] [--check] [--max-age-days N]` | grimble | grimble-vet | yes; implemented (shared/charter.md 4.2.3.1) | 0 1 2 | 2 | policy: refresh the advisory snapshot and stamp its date |
-| `grimble explore outline\|map\|xref` | grimble | grimble-check over gob-symbols | yes, read-only | 0 2 4 | 2 | object: the explore noun of grimble |
+| `grimble explore outline\|map\|xref` | grimble | grimble-check over gob-symbols | yes, read-only | 0 2 4 | 2 | object: the explore noun of grimble **Planned, not built: only the MCP tool in grimble-serve exists; there is no `grimble explore` verb.** |
 | `grimble show` `grimble trace` (show --prose prints a scenario as numbered English steps, and trace prints its derived path from goals to steps with the paired verification status) | grimble | grimble (bin) over grimble-model | yes, read-only | 0 2 4 | 2 | object: the planning scenario noun of grimble |
 | `grimble serve --mcp` | grimble | grimble-serve | not applicable | 0 2 4 | 2 | effect: opens a server session |
 | `agent status\|sync\|uninstall\|brief\|digest` (install, inspect and undo the agent integration; the brief verb prints a byte-capped session summary; the digest verb runs a command, stores its full output as an artifact and prints a bounded summary) | frob | frob (bin) | yes; `status` and `brief` are read-only | 0 1 2 3 4 | 1 | effect: writes or removes the agent hook and skill files; `digest` writes the command output under `.frob/artifacts/` |

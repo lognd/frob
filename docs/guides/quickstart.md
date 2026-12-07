@@ -299,7 +299,6 @@ mod mul_tests {
 - [hooks.md](hooks.md): Claude Code hooks, the agent manifest and freshness hooks.
 - [../contributing/agents.md](../contributing/agents.md): the ground rules for agents working in a leased worktree.
 - [coverage.md](coverage.md): collect and gate coverage.
-- [../contributing/moving-docs.md](../contributing/moving-docs.md): move a doc without breaking links.
 - [../contributing/release.md](../contributing/release.md): cut a release.
 - [../glossary.md](../glossary.md): ack, cycle, obligation, ticket lease and the short definitions.
 - [less-common-verbs.md](less-common-verbs.md): baseline, train, claim, mirror, rule new and the rest.

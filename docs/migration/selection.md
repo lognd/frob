@@ -5,7 +5,7 @@ Owner: frob
 Decisions: D95
 Audience: contributor
 
-The importers read a selection file instead of importing every open ticket: [v1-selection.toml](v1-selection.toml) for the frob v1 ledger ([v1 ticket import](v1-import.md)) and [crunk-selection.toml](crunk-selection.toml) for crunk ([crunk ticket import](crunk-import.md)). Both use one format. Design rationale is in [Migration from v1 and rollout](../design/frob/migration.md); the consumer-repository steps are in the [upgrade guide](upgrade-from-v1.md).
+The importers read a selection file instead of importing every open ticket: [v1-selection.toml](v1-selection.toml) for the frob v1 ledger ([v1 ticket import](v1-import.md)) and [crunk-selection.toml](crunk-selection.toml) for crunk ([the crunk ticket import](#the-crunk-ticket-import) below). Both use one format. Design rationale is in [Migration from v1 and rollout](../design/frob/migration.md); the consumer-repository steps are in the [upgrade guide](upgrade-from-v1.md).
 
 ## Format and behaviour
 
@@ -51,3 +51,25 @@ common dir) replace each term with its label. Hits are reported by rule label
 and hash, never by the matched text; a path that survives redaction blocks a
 real import. A dry run can only find private terms that the local rule files
 already hold, so run it on the machine that has them.
+
+## The crunk ticket import
+
+A one-time import built for the crunk retirement (~JBTM6EF); the conversion is the v1 importer with a
+source namespace, only the selection differs. crunk keeps no GitHub issues: its tickets are a v1
+`tickets/T-NNNN/` tree on `main` of `lognd/crunk`. The runner makes one shallow read-only clone and
+reads that tree (`--from <dir>` uses an existing `tickets/` directory instead).
+
+```
+cargo run -p frob-evidence --example import_crunk                 # dry run, fetches with gh
+cargo run -p frob-evidence --example import_crunk -- --from DIR   # dry run on an extracted tree
+cargo run -p frob-evidence --example import_crunk -- --write      # the real import
+```
+
+The dry run prints the count per disposition and every open ticket that would import or is kept out,
+and writes nothing. `crunk-selection.toml` maps each open ticket; closed tickets import as closed
+history. Dispositions: `import-open` (created as open work, area crunk), `wont-fix-history` (created
+closed, reason kept) and `skip-ticketed` (already covered by a frob ticket).
+
+Every imported ticket gets the alias `crunk:T-nnnn` and the labels `component:crunk` and
+`source:crunk`; aliases resolve by exact string, so `crunk:T-0042` is never a frob `T-0042`. The write
+merges into the existing ledger and refuses on any id or alias collision before writing anything.

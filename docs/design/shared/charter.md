@@ -199,7 +199,7 @@ file format), the way `Cargo.toml` is a format inside cargo.
 
 The design goblin is **grimble** (owner: reminiscent of "grumble", what
 you do when you realize you started with a bad design). Binary
-`grimble`, crates `crates/grimble-*`, model files `design/*.grmb`, the
+`grimble`, crates `crates/grimble-*`, model root `design/model.grmb` (plus the files it `use`s, for example `design/caps/*.grmb`), the
 model language is called grimble too; "strata" survives only as the v1
 name in notes/ (no migration path, D136). Availability checked 2026-10-01:
 free on crates.io and PyPI. Alternatives considered: gnarl (PyPI taken),
@@ -484,7 +484,7 @@ Every capability named in the other design files and the v1 inventories.
 | frob-ledger | ticket files, ULID ids and handle resolution, `TicketSchema` schema, events, comments, links with topology, custom fields, index, query language, merge driver, `migrate` from v1 |
 | frob-pm | types and hierarchy requirements, structured stories, definitions of ready/done, cycles, velocity, capacity checks, forecasts (Monte Carlo, Little's law), flow metrics, WIP limits, `stats`, PM rule family; Milestone 2 or later (D36) |
 | frob-lease | scope leases in `.git/frob/leases` taken under one lock file, overlap on glob intersection or resolved file sets (symbol sets and append mode: Milestone 2 or later (D36)), TTL and heartbeat, steal, doable, wave, contention |
-| frob-worktree | `work`: worktree create or reuse (path convention in docs/design/shared/cli-contract.md section 3), merge of main, start; `worktree sweep` and `remove`, reconcile |
+| frob-worktree | `work`: worktree create or reuse (path convention in docs/design/shared/cli-contract.md section 3), merge of main, start; `worktree sweep` and `remove` (planned, no verb yet), reconcile |
 | frob-evidence | evidence providers (pytest, cargo test, ctest, vitest, junit, command), verdicts, acceptance binding, repro-at-parent, done-report composition |
 | frob-tests | touched-set selection from the gob-symbols graph and the diff, runner templates per language, coverage stamp |
 | frob-obligations | the accounting rule families of section 4.2.5 (DRIFT through NARR and POL), and the ticket-bound exception exits EXC003 and EXC007 with the close guard (EXC005, the accept digest check, is emitted here too in milestone 1) |
@@ -495,7 +495,7 @@ Every capability named in the other design files and the v1 inventories.
 | frob-explore | outline, map, xref, docs search, graph query (thin views over gob-symbols; also exposed by grimble, see 3.3) |
 | frob-check | orchestration of frob's families plus sibling products over gob-check, selection, `--ticket` scoping, id maps for `[[check.tool]]` (the tool-output parsers live in gob-check `tool_parse.rs`), `status` |
 | frob-gh | GitHub over HTTPS: PR for a land, CI status, releases, issue import (Milestone 2 or later (D36)) |
-| frob-hook | `frob hook <event>` guards for agent harnesses; `pre-tool` invokes `grimble vet --hook` as a sibling spawn |
+| frob-hook | `frob agent hook <event>` guards for agent harnesses; `pre-tool` invokes `grimble vet --hook` as a sibling spawn |
 | frob-serve | MCP tools and the HTTP API on `gob-serve`; embeds the GUI SPA (cli-contract.md); Milestone 2 or later (D36) |
 | frob (bin) | thin |
 
@@ -514,7 +514,7 @@ Every grimble crate is Milestone 2 or later (D36).
 | grimble-ci | the CI and DK families (grimble/rule-families.md) over the GitHub Actions and Dockerfile adapters, CI012 consistency joins through the F2 manifest adapter (grimble/grmb-spec.md 20.2) |
 | grimble-arch | metrics core (size, nesting, LCOM, coupling), layering contracts, CYCLE, DEAD, LARGE, dup rungs R1-R5 |
 | grimble-security | SEC and PII structural patterns, secrets, CVE fingerprints as a data pack |
-| grimble-vet | dependency vetting: lockfile allowlist, advisories (OSV, RustSec), typosquat, install-script and capability scan of dependencies, delta-only mode, `vet --hook` pre-install mode that `frob hook pre-tool` invokes |
+| grimble-vet | dependency vetting: lockfile allowlist, advisories (OSV, RustSec), typosquat, install-script and capability scan of dependencies, delta-only mode, `vet --hook` pre-install mode that `frob agent hook pre-tool` invokes |
 | grimble-packs | data packs: threat obligations, reliability markers, compliance views, PII categories; pack loader and schema |
 | grimble-check | grimble's own `check`, `status`, `graph`, `shrink`, `init`, `packs`, `explore`; sync, no tokio |
 | grimble-serve | MCP tools for design queries on gob-serve: read-only `check` and `graph` (`explore` follows once grimble has it); `launch` mints the token and announces it once on stderr (grimble-check stays free of the transport) |
@@ -569,7 +569,7 @@ shell command (`cargo add serde`, `cargo install ripgrep@14.0.0`, also after
 (`--git` and `--path` installs have none and are skipped); each crate off the
 allowlist is VET001 and each pinned version with an advisory is VET002 (an
 unpinned crate only when an advisory against it has no fix). No errors means
-the command may run. The `--hook` CLI flag and the `frob hook pre-tool`
+the command may run. The `--hook` CLI flag and the `frob agent hook pre-tool`
 caller are separate tickets.
 
 Snapshot refresh (library: `grimble_vet::refresh`): given an advisory-db
@@ -614,7 +614,7 @@ namespaces families by product so a foreign family is never unknown.
 | EXC005 | frob | frob-obligations | `accept` digest check against `frob.lock` (D45) |
 | CFG | each product | gob-config detects, each product's check crate emits | CFG001, missing materialized knob |
 | PARSE, DSL | the product whose file or directive is malformed | gob-directives | one id each, parametric |
-| SIB | frob | frob-check | SIB001-SIB099; `sibling-unavailable`, emitted by `sibling.rs` when a configured sibling cannot be used (docs/design/shared/sibling-contract.md section 6); required Unresolved under `[check] require_siblings` |
+| SIB | frob | frob-check | SIB001-SIB099; `sibling-unavailable`, emitted by `sibling/mod.rs` when a configured sibling cannot be used (docs/design/shared/sibling-contract.md section 6); required Unresolved under `[check] require_siblings` |
 | PACK | grimble | grimble-capabilities | PACK001-PACK099; PACK001-PACK008 of docs/design/shared/packs-and-plugins.md section 12.9; pack loading, the drift-lock and `grimble.packs.lock` |
 | MDL | grimble | grimble-model | MDL000-MDL099; MDL000-MDL018 of grimble/grmb-spec.md (.grmb well-formedness) |
 | FLOW | grimble | grimble-model | FLOW001-FLOW003; kernel flow findings (label closure, endorsement, rate) |
@@ -669,7 +669,7 @@ recorded as dropped with a reason.
 | `ticket done-report` | frob-evidence, `frob ticket done-report`; composed at close and land |
 | `ticket tokens` | folded from `cost` events (frob/tickets.md section 2.4); the producer is frob-hook, Milestone 2 or later (D36) |
 | `runs-last` for milestone tails, MILE001-004 | frob-obligations (MILE); Milestone 2 or later (D36) |
-| `worktree sweep` and `remove` | frob-worktree; Milestone 2 or later (D36) |
+| `worktree sweep` and `remove` (planned, not built) | frob-worktree; Milestone 2 or later (D36) |
 | `clean` | gob-cache, `frob clean`; Milestone 2 or later (D36) |
 | `verify dispose`, flake quarantine | dropped: they belong to deferred verification and `[land] verify = "ci"` (docs/design/shared/rules.md section 6), Milestone 2 or later (D36) |
 | `ci_validity` (CI evidence staleness through affects) | frob-gh; Milestone 2 or later (D36) |
@@ -711,7 +711,7 @@ The `.grmb` language uses the same four kinds (grimble/grmb-spec.md 20 section
 
 `outline`, `map`, `xref`, `graph query/affects` are gob-symbols views.
 Both binaries expose them (`frob explore ...` through frob-explore,
-`grimble explore ...` through grimble-check) because an agent working
+`grimble explore ...` (planned; only the MCP tool exists) through grimble-check) because an agent working
 tickets and a human reviewing architecture both want them and should not
 need the other binary. `why` (acks) is frob only; `status` exists in
 each product with its own meaning (frob: work and exceptions; grimble:
@@ -745,7 +745,7 @@ gob-rules at load time and use distinct prefixes.
 
 frob-hook, because the guards are about tickets, scope, and directive
 hygiene. grimble ships no hook binary; its `vet --hook` mode is invoked
-by `frob hook pre-tool` as a sibling spawn.
+by `frob agent hook pre-tool` as a sibling spawn.
 
 #### 4.3.9 grimble data that frob consumes
 

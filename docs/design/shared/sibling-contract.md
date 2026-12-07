@@ -702,8 +702,8 @@ evidence.
 
 | Field or group | Producer | Consumer |
 |---|---|---|
-| envelope, `verb`, `ok`, `error` | `gob-diagnostics` (`Envelope`) wrapped by `gob-cli` | `frob-check` (`sibling.rs`) via `gob-exec` capture |
-| `schema_version`, `product`, `product_version`, the document type `SiblingDoc` | `grimble-check` (`sibling.rs::emit`); `crunk-rules` front for crunk | `frob-check` (`sibling.rs::read`, version negotiation) |
+| envelope, `verb`, `ok`, `error` | `gob-diagnostics` (`Envelope`) wrapped by `gob-cli` | `frob-check` (`sibling/mod.rs`) via `gob-exec` capture |
+| `schema_version`, `product`, `product_version`, the document type `SiblingDoc` | `grimble-check` (`sibling.rs::emit`); `crunk-rules` front for crunk | `frob-check` (`sibling/mod.rs` and `sibling/doc.rs`, version negotiation) |
 | `compute`, `compute_digest` | `gob-config` (`compute_digest`) called by each product | `frob-check` compares with its own call of the same function |
 | `invocation` | `grimble-check`, `crunk` bin (`gob-cli` flags) | `frob-check` (verifies the request was honoured) |
 | `fidelity`, `capabilities` | `gob-ir` registry and adapters (levels, `detectors`) summarized by `grimble-capabilities` | `frob-check` (doctor, census), `gob-diagnostics` text |
@@ -715,7 +715,7 @@ evidence.
 | `entities`, directives | `grimble-model` (spans, anchors, digests, the position rule) | `frob-check`, `gob-directives` (parses the raw directive), the frob GUI |
 | `bindings` | `grimble-bind` (B and its provenance) | `frob-check` (AFFECT, evidence reach), GUI |
 | `edges`, `grimble.graph/1` | `grimble-check` (`graph` verb) over `grimble-model` | `frob-check` (`implements design:` validation), GUI |
-| `SIB001` finding, the failed-sibling cases | `frob-check` (`sibling.rs`) | `gob-diagnostics` gate, `frob-land` (E-LAND-CHECK) |
+| `SIB001` finding, the failed-sibling cases | `frob-check` (`sibling/mod.rs`) | `gob-diagnostics` gate, `frob-land` (E-LAND-CHECK) |
 | `sibling_timeout_secs` | `gob-config` (frob.toml `[check]`) | `frob-check`, `gob-exec` |
 | `docs/schemas/sibling.json` | hand-written now; `cargo dev gen schemas` (`gob-dev`) from the derive later | conformance test in G09 and G13 |
 

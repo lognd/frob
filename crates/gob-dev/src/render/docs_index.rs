@@ -61,7 +61,7 @@ const START: &str = "## Start here
 | a verb the guides do not cover (baseline, train, claim, mirror, rule new, grimble vet) | [guides/less-common-verbs.md](guides/less-common-verbs.md) |
 | to upgrade from frob v1 | [migration/upgrade-from-v1.md](migration/upgrade-from-v1.md) |
 | to know why it is built this way | [design/README.md](design/README.md) and the [decision log](decisions/README.md) |
-| to contribute, release or work as an agent | [contributing/agents.md](contributing/agents.md), [contributing/changelog-fragments.md](contributing/changelog-fragments.md), [contributing/release.md](contributing/release.md), [contributing/moving-docs.md](contributing/moving-docs.md) |
+| to contribute, release or work as an agent | [contributing/agents.md](contributing/agents.md), [contributing/changelog-fragments.md](contributing/changelog-fragments.md), [contributing/release.md](contributing/release.md) |
 
 ";
 /// The vocabulary section of the index, in the words the DOC003 rule enforces.

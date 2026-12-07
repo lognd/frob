@@ -5,6 +5,11 @@ Owner: gob
 Decisions: D76, D68
 Audience: contributor
 
+Build status: no `grimble packs` verb exists (`list`, `show`, `lint`, `fetch`, `lock`, `verify`, `diff`,
+`update`, `outdated`) and neither does `grimble pack build`; grimble answers them with a usage error. Local
+`packs/` packs and the `grimble.packs.lock` drift check are built; the verb family and external-pack fetch
+described below are the design.
+
 Provenance: ACCEPTED with changes (D76, owner review 2026-10-04, ticket
 ~J8PJHKX). The changes: GRL is the one rule language (no second source
 form), so it must be intuitive (grl-spec.md, ticket ~4QBTKCK); built-in

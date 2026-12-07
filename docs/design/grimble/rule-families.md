@@ -12,7 +12,7 @@ status), Decided and Open. NEAT lives in `grimble-lints`, COH beside it
 (they judge code structure, not work accounting; docs/design/shared/charter.md section 1)
 and CI and DK in `grimble-ci`; frob runs them only through the sibling
 protocol (grmb-spec.md 20.2) and `[[check.tool]]` stages. This file
-replaces neatness.md, cohesion.md and cicd.md (docs/MOVED.toml). Type
+replaces neatness.md, cohesion.md and cicd.md. Type
 precision (D119, formerly cohesion section 2) is in
 [shared/universal-model.md](../shared/universal-model.md) section 10. Decision text is
 in [decisions.toml](../../decisions/decisions.toml); the headings at the

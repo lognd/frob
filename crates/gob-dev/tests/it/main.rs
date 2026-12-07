@@ -8,5 +8,6 @@ mod embedded;
 mod fuzz_nightly;
 mod inline;
 mod layering;
+mod readme_status;
 mod rule_pages;
 mod small_api;

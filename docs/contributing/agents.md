@@ -38,8 +38,7 @@ See also [quickstart.md](../guides/quickstart.md) for the loop end to end and
   line, ASCII only in every file.
 - Docs in `docs/` are normative; notes under `notes/` are frozen evidence and are never edited
   after their decision lands (see [../../notes/README.md](../../notes/README.md)).
-- Moved or removed docs are recorded in [../MOVED.toml](../MOVED.toml); see
-  [moving-docs.md](moving-docs.md).
+- Moved or removed docs: fix the inbound links in the same change (DOC002 names every broken one). `frob doc remap` rewrites references from a `docs/MOVED.toml` map for adopters that keep one; this repository does not.
 
 ## Build hygiene
 

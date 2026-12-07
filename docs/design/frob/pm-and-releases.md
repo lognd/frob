@@ -285,7 +285,7 @@ Estimates are computed from measured history, never typed in:
 - Per ticket type and size, the cycle-time distribution (ready to
   done) and lead-time distribution (created to landed) are derived
   from events.
-- `frob forecast <milestone|epic|ticket>` runs a Monte Carlo over
+- the forecast (a line in `ticket show` and `release status`; there is no `frob forecast` verb) runs a Monte Carlo over
   historical throughput and cycle times (10k trials) to give P50, P85,
   P95 completion dates, and the dominant risk (dependency chain,
   capacity, or unsized work). With fewer than `[pm] min_history`
@@ -542,7 +542,7 @@ its own process.
 | **Definition of ready.** A ticket enters `ready` only with scope, acceptance and points. | `[pm] ready_requires` | PM012, PM005 |
 | **Definition of done.** Close guards: criteria evidenced, docs touched or excepted, no open children, changelog fragment. | `[pm] done_requires` (section 4) | the close guard, REL003 |
 | **Cadences.** Replenishment on demand (order point); cycle review at each cycle close (commitment ratio, flow metrics, one retro note event); release on demand when a milestone is ready; a dev build on every green land. | `[pm] cycle_days = 7` | `frob cycle close`, `frob release status` |
-| **Bucket planning.** Only the next milestone is planned in detail; later ones keep a goal and epics and stay `unscheduled` until `frob forecast` has the history to date them. | none | PM001 allows `unscheduled` |
+| **Bucket planning.** Only the next milestone is planned in detail; later ones keep a goal and epics and stay `unscheduled` until the forecast has the history to date them. | none | PM001 allows `unscheduled` |
 
 ## 13. Every land keeps main releasable
 

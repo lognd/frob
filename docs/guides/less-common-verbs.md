@@ -49,3 +49,11 @@ and [crunk](../reference/cli/crunk.md) (generated). New to frob? Start with
 
 The first-run tutorials are [grimble.md](grimble.md) and
 [crunk-quickstart.md](crunk-quickstart.md).
+
+## Verbs the design pages mention that do not exist
+
+These are planned, not built, and the CLI answers them with a usage error: `frob fleet`, `frob fix`,
+`frob coverage`, `frob worktree`, `frob forecast` (the forecast is a line in `ticket show` and
+`release status`), `frob mirror status|init`, `frob hook` (use `frob agent hook`), and the grimble
+`packs`, `pack build`, `explore` and `select` verbs. `frob serve` and `grimble serve` speak MCP over
+stdio only.

@@ -139,7 +139,7 @@ crate measures the fresh-process case.
 | exceptions | `exceptions.toml` (one array per product: `[[frob.exception]]`, `[[grimble.exception]]`, `[[crunk.exception]]`; the accept digest lives in the lock, docs/design/shared/rules.md section 10.2) | yes |
 | ratchet pools | `frob-ratchet.lock.json`, `grimble-ratchet.lock.json` | yes |
 | quarantine (Milestone 2 or later (D36)) | `frob-quarantine.json` | yes |
-| design model | `design/*.grmb` (grimble) | yes |
+| design model | `design/model.grmb` and the files it `use`s, such as `design/caps/*.grmb` (grimble) | yes |
 | invariants, decisions | `invariants/INV-*.md`, `docs/decisions/*.md` | yes |
 | config | `frob.toml`, `grimble.toml`, `crunk.toml` (one per product) | yes |
 | pack drift-lock | `grimble.packs.lock` (one per repository, written only by `grimble packs update`; docs/design/shared/packs-and-plugins.md section 12.4) | yes |
@@ -411,7 +411,7 @@ tune performance (thread counts, cache sizes) are not materialized.
 - Exit code 3 refusals carry a machine-readable `retry_after_ms` hint
   when retrying later can succeed (docs/design/shared/cli-contract.md section 2).
 - The v1 hook fleet (eight python processes per Bash call) is replaced
-  by one `frob hook <event>` subcommand reading the hook JSON on stdin,
+  by one `frob agent hook <event>` subcommand reading the hook JSON on stdin,
   so a hook is one process start of a small binary (docs/design/shared/architecture.md section 1.7).
 
 ### 1.8 Key dependencies (pinned in the workspace)
@@ -538,7 +538,7 @@ through the same runner.
 | test runners and evidence providers | they are the thing being run | one per selected runner, within `[perf] jobs` |
 | `[[check.tool]]` entries (ruff, clippy, tsc, cargo doc, mdbook, lychee, typos, markdownlint, zizmor, actionlint, hadolint) | opt-in external linters and doc gates | one per configured tool, concurrent, outside the 2 s check budget |
 | sibling `grimble check --json` and `crunk check --json` when not linked in | the orchestrated check | at most 1 per sibling per check |
-| `grimble vet --hook`, invoked by `frob hook pre-tool` | the install guard | 1 per guarded call |
+| `grimble vet --hook`, invoked by `frob agent hook pre-tool` | the install guard | 1 per guarded call |
 | out-of-process helpers (crunk's Tailwind runtime, playwright gallery) | stay out of process | one per crunk run |
 | `frob merge-driver`, spawned by git itself | git runs the driver; it is inbound, not a frob spawn | one per conflicted ticket file |
 
@@ -594,7 +594,7 @@ login.
 ### 2.5 Hooks and the agent harness
 
 v1 spawned up to eight python processes per agent Bash call. v2 ships
-one `frob hook <event>` entry that reads the hook JSON on stdin,
+one `frob agent hook <event>` entry that reads the hook JSON on stdin,
 evaluates all registered guards in-process (suggest frob verbs, root-
 write guard, directive guard, telemetry), and exits. `pre-tool` invokes
 `grimble vet --hook` as a sibling spawn when grimble is configured. One

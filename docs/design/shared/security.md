@@ -218,7 +218,10 @@ any sandbox, so they enter the same trust model:
 - **Implementation** (gob-exec `pack`, gob-check `tools`): `resolve_pack`
   returns the first executable `$PATH` match, canonicalized, and refuses
   one inside the work tree (relative entries included); the blake3
-  digest is recorded as `blake3:<hex>`. `Runner::run_pack` re-verifies the
+  digest is recorded as `blake3:<hex>`. Plain program lookup (`which_name` in
+  `crates/gob-exec/src/program.rs`) searches only the absolute entries of `PATH`: an
+  empty or relative entry is skipped, never read as the current directory, so an empty `PATH`
+  resolves nothing. `Runner::run_pack` re-verifies the
   digest, refuses `git -c`, scrubs the environment to `PACK_ENV`, sets
   `GIT_CONFIG_NOSYSTEM=1` and closes stdin. The `ToolTrust` trait
   (`RunOptions.tool_trust`) is asked about the stage as declared in

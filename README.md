@@ -21,9 +21,9 @@ and the archived [CHANGELOG-v1.md](CHANGELOG-v1.md).
 
 | Product | What it does | Status |
 |---|---|---|
-| **frob** | The ticket goblin: a git-tracked ticket ledger, scope leases, per-ticket worktrees, cycles and milestones, evidence-gated close and land, `check` rules, release cuts. | Released (0.533). The main product. |
-| **grimble** | The design goblin: checks code against a declared design model (`design/model.grmb`). | Preview (0.533). |
-| **crunk** | The design-system linter for CSS and design tokens (`crunk.toml`). | Preview (0.533). Its rules are listed in [docs/reference/rules/README.md](docs/reference/rules/README.md). |
+| **frob** | The ticket goblin: a git-tracked ticket ledger, scope leases, per-ticket worktrees, cycles and milestones, evidence-gated close and land, `check` rules, release cuts. | Released. The main product. |
+| **grimble** | The design goblin: checks code against a declared design model (`design/model.grmb`). | Preview. |
+| **crunk** | The design-system linter for CSS and design tokens (`crunk.toml`). | Preview. Its rules are listed in [docs/reference/rules/README.md](docs/reference/rules/README.md). |
 
 crunk is developed in this repository, in the `crunk-*` crates. The separate
 `lognd/crunk` repository is archived. The PyPI project `crunk` (0.1.x) was the

@@ -315,7 +315,7 @@ platform, a component variant, a flow, a copy deck, a token mode.
   exists and reports HUMAN errors as `release-tier` blockers.
 
 - Mass changes stay reviewable: a re-ack may cover many subjects at once
-  (`crunk ack --all-changed-by TOKEN`), each still recorded with its own
+  (`crunk ack --all-stale`), each still recorded with its own
   digest.
 
 ## 5. Verbs (D114)
@@ -326,7 +326,7 @@ All verbs have `--json` with the shared envelope and stable exit codes.
 |---|---|
 | author | `crunk new component|screen|flow|token NAME [--from ...]`, `crunk edit FILE --patch PATCH.json` (RFC 6902 operations addressed by stable id, validated against the schema, returns the diff and the findings of the touched nodes), `crunk rename ID NEW` (rewrites every reference), `crunk extract-token LITERAL` (promote a literal to a token and rewrite its uses) |
 | render | `crunk render` (screen, state, platform or component, variant; `--engine solve|browser`) writes PNG and layout-solve JSON; `crunk snapshot [--update]`; `crunk diff OTHER` (token diff of this project against another spec; layout drift is `crunk snapshot`; visual and a11y diffs are planned, not shipped) |
-| check | `crunk check [--family F] [--tier T] [--changed]`, `crunk fix [--dry-run]` on gob-fix with tiered applicability, `crunk explain RULE`, `crunk query` (a `measure A B` verb is planned, not shipped) |
+| check | `crunk check [--only FAMILY] [--tier T] [--base REF]`, `crunk fix [--dry-run]` on gob-fix with tiered applicability, `crunk explain RULE`, `crunk query` (a `measure A B` verb is planned, not shipped) |
 | interop | `crunk export css|tailwind|uss|csharp|dtcg|figma-variables`, `crunk import dtcg` (shipped; penpot, figma-variables and css imports are planned, Penpot first), `crunk serve` (MCP from verb metadata like frob serve, ~MQ1NM4Q; token-economy pattern after Figma's: a sparse outline first, then drill into nodes; search over the design system; the code map; an agent-guidelines file; the patch tool later) |
 | review | `crunk review` (the queue of subjects whose digest moved since their ack), `crunk ack SUBJECT... --verdict` (person only, section 4.1) |
 | process | `crunk status ID ready` (refuses unless the screen's lints are green at its tier; records the content hash so a later change marks it `changed`), `crunk gallery ...` (enumerate, render, triage, check; the Python gallery, ported) |

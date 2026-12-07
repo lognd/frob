@@ -14,7 +14,7 @@ Split from [grmb-spec.md](grmb-spec.md) (ticket 01M962VX1CWZTAKRDFXDBDATY2); the
 
 A selector denotes a set of code identities. One grammar serves `owns`,
 `surface`, `may ... at`, `producer`, `consumer`, `shape`, `verified_by`,
-the planning realizations and the CLI (`grimble select EXPR`). The grammar and the
+the planning realizations and the CLI (a planned `grimble select EXPR` verb, not built). The grammar and the
 evaluation are owned by gob-walk (ticket G07); grimble-model slices the
 selector text from the token stream and calls `Selector::parse`, so
 spans map back into the .grmb file.

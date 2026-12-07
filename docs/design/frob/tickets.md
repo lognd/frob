@@ -11,6 +11,9 @@ one-way tracker mirror with its audited protocol (12 to 15). Merged from the for
 the ticket-path parts of shared/documentation.md (the generated set, profiles and tour stay in shared/documentation.md). The
 TLA+ model of the mirror protocol stays under docs/design/mirror/.
 
+Build status of the mirror verbs: `frob mirror` ships `render`, `run`, `alias` and `recreate`. The `mirror status`
+and `mirror init` verbs named below, and the `frob-mirror::status` report, are planned and not built.
+
 Provenance: tickets: written under T-0001 (a v1-format id that migrates with an alias). Inputs: notes/v1/tickets.md
 (data model, 25 incident classes, Jira gap list), notes/research/rust-ecosystem.md section 3,
 notes/v1/ops-and-integrations.md (telemetry), notes/research/jira.md and notes/v1/agent-usage.md (sections 4 and 5).
@@ -966,7 +969,7 @@ frob ticket evidence [add|fetch] | done-report   # two-word path, action positio
 frob ticket triage accept|decline|snooze|duplicate   # four verbs (section 8.1); the listing is `ticket list --category triage`
 frob ticket start|requeue|review|close|drop|reopen
 frob ticket component ... | reconcile | doctor
-frob work <id> | frob land <id> | frob cycle ... | frob forecast ...
+frob work <id> | frob land <id> | frob cycle ... | frob release status
 frob merge-driver            # hidden; git invokes it (section 2)
 ```
 

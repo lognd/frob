@@ -71,7 +71,7 @@ Planning layer (G-ids are the corpus gap ids the mockups cite):
 ## 20. The model and the substrate
 
 This section is the grimble model overview that stood in docs/design/grimble/grmb-spec.md section 20
-(removed by ticket ~CTVPW94, docs/MOVED.toml): what the model is, its
+(removed by ticket ~CTVPW94): what the model is, its
 kernel, and how it meets the substrate. The binding relation, identity and
 the capability matrix are in [binding.md](binding.md) (sections 12 to 15
 and 7). Provenance: written under T-0001 (a v1-format id that migrates
