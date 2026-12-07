@@ -1,1 +1,1 @@
-DUP001 runs on this repository at `dup_min_tokens = 700` (it found 31 clones at 300: the per-crate `rules/mod.rs` registration blocks and the per-language `gob-symbols` extractors). The size steps back down as those are folded.
+DUP001 runs on this repository at `dup_min_tokens = 300` and finds 31 clones (the per-crate `rules/mod.rs` registration blocks and the per-language `gob-symbols` extractors); raising the size costs more work, so they are folded rather than hidden.

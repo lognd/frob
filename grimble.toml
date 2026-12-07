@@ -37,14 +37,14 @@ models = ["design/model.grmb"]
 # DUP001/DUP002 block size. The check hashes every window of this many tokens, so its cost is
 # (tokens - files * size) * size: a LARGER size costs MORE until files stop fitting, and past
 # the 1e9-step work limit (dup.rs MAX_WINDOW_WORK) the pass reports itself unresolved and examines
-# nothing. At 2500 this repository cost 2.1e9 and DUP001 never ran; at 300 it costs 7.2e8 but found 31 clones (the per-crate rules/mod.rs
-# registration blocks, the per-language gob-symbols extractors), none above 650 tokens; 700 is the
-# stopgap until those are folded. The
+# nothing. At 2500 this repository cost 2.1e9 and DUP001 never ran; at 300 it costs 7.2e8 and finds 31 clones (the per-crate
+# rules/mod.rs registration blocks, the per-language gob-symbols extractors); 700 would cost 1.35e9,
+# so raising the size does NOT help, folding the clones does (ticket 01M97W4HAGPCPQ62HX49WJ249H). The
 # earlier walk at 50 tokens found 2000+ clones (the longest, 1112 tokens, is in the per-crate
 # rules/mod.rs files), so the size steps down toward 50 as the duplicates are folded and the work
 # limit is raised or the hash made rolling (ticket: dup burn-down). A test in dup.rs fails when
 # this value would again exceed 80% of the work limit over the crates.
-dup_min_tokens = 700
+dup_min_tokens = 300
 
 [rules.TIME001]
 # This repository forbids local or naive clock reads whose value is stored or sent.
