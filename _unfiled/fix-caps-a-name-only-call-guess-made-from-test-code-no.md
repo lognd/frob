@@ -4,7 +4,8 @@ title = "fix(caps): a name-only call guess made from test code no longer carries
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-07T17:54:23Z"
-updated = "2026-12-07T17:54:23Z"
+updated = "2026-12-07T17:54:26Z"
 +++
