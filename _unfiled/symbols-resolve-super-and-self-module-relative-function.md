@@ -1,0 +1,10 @@
++++
+id = "01M999P2STBADNNYD4C886CGF4"
+title = "symbols resolve super:: and self:: module-relative function calls"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-07T22:23:42Z"
+updated = "2026-12-07T22:23:42Z"
++++
