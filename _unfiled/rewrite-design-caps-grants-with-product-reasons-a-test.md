@@ -4,7 +4,8 @@ title = "Rewrite design/caps grants with product reasons, a test_scaffolding pol
 type = "chore"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-07T02:30:11Z"
-updated = "2026-12-07T02:30:11Z"
+updated = "2026-12-07T02:30:15Z"
 +++
