@@ -125,6 +125,21 @@ impl Registered {
     }
 }
 
+// frob:ticket 01M9735FKZQYEXEMFNAGXCKZ2P
+/// One `CODE message` line per entry of the `issues` and `pm_issues` arrays in a verb's data, so the text view lists what the summary points at.
+fn data_issue_lines(data: &serde_json::Value) -> Vec<String> {
+    ["issues", "pm_issues"]
+        .iter()
+        .filter_map(|key| data.get(key)?.as_array())
+        .flatten()
+        .filter_map(|i| {
+            let code = i.get("code")?.as_str()?;
+            let message = i.get("message")?.as_str()?;
+            Some(format!("{code} {message}"))
+        })
+        .collect()
+}
+
 // frob:ticket 01M4FG552GZ9FMB000B76AS8XH
 /// The failure for a verb whose own `data.ok` is false: the envelope `ok` may not contradict it (docs/design/shared/cli-contract.md section 2).
 ///
@@ -144,6 +159,7 @@ fn data_not_ok(
     let detail = findings
         .iter()
         .map(|f| format!("{} {}", f.rule, f.message))
+        .chain(data_issue_lines(&data))
         .collect::<Vec<_>>()
         .join("\n");
     tracing::info!(

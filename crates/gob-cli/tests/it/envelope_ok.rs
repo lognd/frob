@@ -26,6 +26,32 @@ impl Command for BadCmd {
     }
 }
 
+#[derive(Serialize, JsonSchema)]
+struct IssueReport {
+    ok: bool,
+    issues: Vec<serde_json::Value>,
+}
+
+/// Report a failed self-check with listed issues, like `ticket doctor`.
+#[derive(Debug, Command)]
+#[command(verb = "issues", product = "dummy", exits(ok, negative))]
+struct IssuesCmd;
+
+impl Command for IssuesCmd {
+    type Data = IssueReport;
+    fn from_matches(_: &ArgMatches) -> Result<Self, CliError> {
+        Ok(Self)
+    }
+    fn run(&self, _: &Context) -> Outcome<IssueReport> {
+        Ok(Payload::new(IssueReport {
+            ok: false,
+            issues: vec![
+                serde_json::json!({"code": "E-DOCTOR-CONFLICT", "message": "changed `points` expecting 2 but found 3"}),
+            ],
+        }))
+    }
+}
+
 /// Report a passing self-check and queue the same notice twice.
 #[derive(Debug, Command)]
 #[command(verb = "good", product = "dummy", exits(ok))]
@@ -74,6 +100,19 @@ fn data_ok_true_stays_ok_and_notices_are_deduplicated() {
     assert_eq!(exit, 0);
     assert_eq!(v["ok"], true);
     assert_eq!(v["warnings"], serde_json::json!(["twice"]));
+}
+
+// frob:ticket 01M9735FKZQYEXEMFNAGXCKZ2P
+// frob:tests crates/gob-cli/src/command.rs::data_issue_lines
+#[test]
+fn text_failure_lists_the_issues_the_summary_points_at() {
+    let cli = Cli::new("dummy", "1.0.0").register::<IssuesCmd>();
+    let (exit, _, err) = run_for_test(&cli, &["--text", "issues"], &std::env::temp_dir());
+    assert_eq!(exit, 1);
+    assert!(
+        err.contains("E-DOCTOR-CONFLICT changed `points` expecting 2 but found 3"),
+        "{err}"
+    );
 }
 
 /// `with_freshness` stores the supplied freshness on the payload.
