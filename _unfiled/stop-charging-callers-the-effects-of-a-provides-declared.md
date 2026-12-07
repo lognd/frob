@@ -4,7 +4,8 @@ title = "Stop charging callers the effects of a provides-declared boundary in pr
 type = "task"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-07T02:30:11Z"
-updated = "2026-12-07T02:30:11Z"
+updated = "2026-12-07T02:30:16Z"
 +++
