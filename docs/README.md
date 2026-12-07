@@ -18,7 +18,7 @@ This is the one index of every document under docs/. It lists each document with
 | a verb the guides do not cover (baseline, train, claim, mirror, rule new, grimble vet) | [guides/less-common-verbs.md](guides/less-common-verbs.md) |
 | to upgrade from frob v1 | [migration/upgrade-from-v1.md](migration/upgrade-from-v1.md) |
 | to know why it is built this way | [design/README.md](design/README.md) and the [decision log](decisions/README.md) |
-| to contribute, release or work as an agent | [contributing/agents.md](contributing/agents.md), [contributing/changelog-fragments.md](contributing/changelog-fragments.md), [contributing/release.md](contributing/release.md), [contributing/moving-docs.md](contributing/moving-docs.md) |
+| to contribute, release or work as an agent | [contributing/agents.md](contributing/agents.md), [contributing/changelog-fragments.md](contributing/changelog-fragments.md), [contributing/release.md](contributing/release.md) |
 
 Each hand-written document starts with a header block (Status, Owner, Decisions) in this vocabulary, and the DOC003 rule checks it:
 
@@ -40,7 +40,6 @@ Each hand-written document starts with a header block (Status, Owner, Decisions)
 |---|---|---|---|
 | [contributing/agents.md](contributing/agents.md) | Agent ground rules | current | frob |
 | [contributing/changelog-fragments.md](contributing/changelog-fragments.md) | Changelog fragments | current | frob |
-| [contributing/moving-docs.md](contributing/moving-docs.md) | Moving docs without breaking references | current | frob |
 | [contributing/release.md](contributing/release.md) | Cut a release | current | frob |
 
 ## decisions
@@ -56,13 +55,11 @@ Each hand-written document starts with a header block (Status, Owner, Decisions)
 |---|---|---|---|
 | [design/README.md](design/README.md) | Design map | current | frob |
 | [design/crunk/crunk.md](design/crunk/crunk.md) | crunk: an agent-first design tool where every interface is batch-checkable (D108-D117) | draft | crunk |
-| [design/crunk/stylesheet-solve.md](design/crunk/stylesheet-solve.md) | Crunk solver and scene stylesheets | current | crunk |
 | [design/dup.md](design/dup.md) | Dup: duplicate-code tiers and their cost | draft | grimble |
 | [design/frob/distributed-tickets.md](design/frob/distributed-tickets.md) | Distributed tickets: many people and agents on one ledger | draft | frob |
 | [design/frob/migration.md](design/frob/migration.md) | Migration from v1 and rollout | draft | frob |
 | [design/frob/output.md](design/frob/output.md) | Output: pretty TTY presentation, stage events and logging | draft | frob |
 | [design/frob/pm-and-releases.md](design/frob/pm-and-releases.md) | Project management and releases: enforcement, cycles, flow and scrumban releases | current | frob |
-| [design/frob/remedy-prose.md](design/frob/remedy-prose.md) | Prose remedies in refusals | draft | frob |
 | [design/frob/tickets.md](design/frob/tickets.md) | Tickets: storage, model, evidence, landing, navigation and the tracker mirror | current | frob |
 | [design/grimble/README.md](design/grimble/README.md) | Grimble design: index | current | grimble |
 | [design/grimble/binding-capability-matrix.md](design/grimble/binding-capability-matrix.md) | Binding: the capability matrix as a view over B | draft | grimble |
@@ -126,7 +123,6 @@ Each hand-written document starts with a header block (Status, Owner, Decisions)
 | Document | Title | Status | Owner |
 |---|---|---|---|
 | [migration/crunk-from-python.md](migration/crunk-from-python.md) | Migrating from the Python crunk | current | crunk |
-| [migration/crunk-import.md](migration/crunk-import.md) | crunk ticket import | historical | frob |
 | [migration/crunk-python-divergences.md](migration/crunk-python-divergences.md) | Python crunk divergences and the CI step | current | crunk |
 | [migration/selection.md](migration/selection.md) | Ticket import selection files | current | frob |
 | [migration/upgrade-from-v1.md](migration/upgrade-from-v1.md) | Upgrade from frob v1 to v2 | current | frob |
@@ -159,7 +155,6 @@ Each hand-written document starts with a header block (Status, Owner, Decisions)
 
 ## Supporting files
 
-- [docs/](./): 1 files that are not documents.
 - [assets/](assets/): 1 files that are not documents.
 - [decisions/](decisions/): 1 files that are not documents.
 - [design/mirror/](design/mirror/): 31 files that are not documents.
