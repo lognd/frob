@@ -4,6 +4,7 @@ title = "grimble detects the TypeScript clock (Date.now, performance.now) and do
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-07T02:02:43Z"
 updated = "2026-12-07T02:02:43Z"
