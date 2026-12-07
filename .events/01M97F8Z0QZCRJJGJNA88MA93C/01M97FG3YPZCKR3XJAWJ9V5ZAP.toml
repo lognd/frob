@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Design: a core realization clause manual because=REASON in an impl body (precedent: verified_by manual because=, grmb-spec 4) counts as the realization for PLAN004 and exempts an impl whose only realization is manual from PLAN007; valid only on a step owned by a human actor (MDL000 elsewhere)."]
+moved = []
+at = "2026-12-07T05:26:49Z"
+actor = "lognd"
+rev = 1
