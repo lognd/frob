@@ -1,0 +1,8 @@
+kind = "create"
+title = "test: bind the COV001 singleton public fns (Code.page, Measured.subjects, BoundRule.measured, Hosted.bound, RuleSet.bound) to direct tests"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-07T22:21:44Z"
+actor = "lognd"
+rev = 1
