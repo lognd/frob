@@ -4,7 +4,8 @@ title = "COH004 does not judge test units (scaffolding vs subject is by design)"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-07T17:26:13Z"
-updated = "2026-12-07T17:26:13Z"
+updated = "2026-12-07T17:26:21Z"
 +++
