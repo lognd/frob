@@ -194,10 +194,21 @@ fn inherit(package: &mut dyn TableLike) -> bool {
     true
 }
 
-/// The requirement for `version`, keeping a leading `=`, `^` or `~` of the old requirement.
+// frob:ticket 01M97DRZFDPJJE8CV1BNBXGC7S
+/// The requirement for `version`: a leading `=`, `^`, `~` or `>=` of the old requirement is kept.
+/// A comma list or any other range (`>`, `<`, `<=`, `*`) cannot follow a lockstep bump, so it is
+/// left exactly as written rather than silently turned into a caret requirement.
 fn requirement(old: &str, version: &str) -> String {
-    match old.chars().next() {
+    let trimmed = old.trim_start();
+    if trimmed.contains(',') {
+        return old.to_owned();
+    }
+    if trimmed.starts_with(">=") {
+        return format!(">={version}");
+    }
+    match trimmed.chars().next() {
         Some(op @ ('=' | '^' | '~')) => format!("{op}{version}"),
+        Some('>' | '<' | '*') => old.to_owned(),
         _ => version.to_owned(),
     }
 }

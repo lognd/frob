@@ -95,6 +95,28 @@ fn bump_sets_every_crate_pin_wheel_and_lock() {
     assert!(!lock.contains("0.0.0"), "{lock}");
 }
 
+// frob:ticket 01M97DRZFDPJJE8CV1BNBXGC7S
+#[test]
+fn range_requirements_are_kept_or_left_alone_never_turned_into_carets() {
+    // frob:tests crates/frob-release/src/bump.rs::requirement
+    let d = fixture();
+    let a = A.replace(
+        "serde = \"1\"
+",
+        "serde = \"1\"
+c = { path = \"../b\", package = \"b\", version = \">=0.0.0\" }
+d = { path = \"../b\", package = \"b\", version = \"<1\" }
+e = { path = \"../b\", package = \"b\", version = \">=0.0.0, <1\" }
+",
+    );
+    write(d.path(), "crates/a/Cargo.toml", &a);
+    run(d.path(), &opts("0.532.0")).unwrap();
+    let a_toml = text(d.path(), "crates/a/Cargo.toml");
+    assert!(a_toml.contains("version = \">=0.532.0\""), "{a_toml}");
+    assert!(a_toml.contains("version = \"<1\""), "{a_toml}");
+    assert!(a_toml.contains("version = \">=0.0.0, <1\""), "{a_toml}");
+}
+
 #[test]
 fn repeat_changes_nothing() {
     // frob:tests crates/frob-release/src/bump.rs::run
