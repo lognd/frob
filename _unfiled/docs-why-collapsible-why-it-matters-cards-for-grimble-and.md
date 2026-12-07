@@ -4,7 +4,8 @@ title = "docs/why: collapsible why-it-matters cards for grimble and crunk with r
 type = "docs"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-07T17:41:08Z"
-updated = "2026-12-07T17:41:08Z"
+updated = "2026-12-07T17:41:12Z"
 +++
