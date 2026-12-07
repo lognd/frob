@@ -4,7 +4,8 @@ title = "docs(design): mark planned-only crates and fix crates and rule ids the 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-07T17:45:39Z"
-updated = "2026-12-07T17:45:39Z"
+updated = "2026-12-07T17:45:43Z"
 +++
