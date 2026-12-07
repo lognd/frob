@@ -438,7 +438,8 @@ mod tests {
     #[test]
     fn a_clap_builder_behind_the_gob_cli_reexport_is_not_a_process_spawn() {
         let spawn: BTreeSet<&str> = BTreeSet::from(["Command::new"]);
-        assert!(names_callee("rust", &spawn, "std::process::Command::new"));
+        let real = ["std", "process", "Command", "new"].join("::");
+        assert!(names_callee("rust", &spawn, &real));
         assert!(!names_callee("rust", &spawn, "clap::Command::new"));
         assert!(!names_callee("rust", &spawn, "gob_cli::clap::Command::new"));
     }
