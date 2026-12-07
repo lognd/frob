@@ -214,13 +214,14 @@ fn colour_layer(colour: Color) -> Layer {
 }
 
 // frob:ticket 01M92Y5QEQVGQH5ZS5703Z698C
+// frob:ticket 01M97DRX8EA3309BMHCW1BZ1H1
 /// An element's own `disabled` or `aria-disabled`: inactive controls are exempt from contrast. In
 /// HTML the mere presence of `disabled` disables a control, whatever its value; `aria-disabled`
 /// follows ARIA, where only `true` counts.
 fn is_inactive(el: &crunk_scene::SceneElement) -> bool {
-    el.attributes
-        .iter()
-        .any(|(name, value)| name == "disabled" || (name == "aria-disabled" && value == "true"))
+    el.attributes.iter().any(|(name, value)| {
+        name == "disabled" || (name == "aria-disabled" && value.trim().eq_ignore_ascii_case("true"))
+    })
 }
 
 /// Judge every text element of `doc`, reading `var()` through `tokens`.
@@ -408,6 +409,14 @@ mod tests {
         assert!(is_inactive(&element_with(&[("aria-disabled", "true")])));
         assert!(!is_inactive(&element_with(&[("aria-disabled", "false")])));
         assert!(!is_inactive(&element_with(&[])));
+    }
+
+    // frob:ticket 01M97DRX8EA3309BMHCW1BZ1H1
+    // frob:tests crates/crunk-rules/src/contrast/scene.rs::is_inactive
+    #[test]
+    fn aria_disabled_true_is_matched_in_any_letter_case() {
+        assert!(is_inactive(&element_with(&[("aria-disabled", "True")])));
+        assert!(is_inactive(&element_with(&[("aria-disabled", " TRUE ")])));
     }
 
     // frob:tests crates/crunk-rules/src/contrast/scene.rs::shorthand_colour

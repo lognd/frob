@@ -153,6 +153,19 @@ fn any_disabled_attribute_leaves_the_graph_but_aria_disabled_false_stays() {
     );
 }
 
+// frob:ticket 01M97DRX8EA3309BMHCW1BZ1H1
+// frob:tests FocusGraph.from_scene
+#[test]
+fn aria_disabled_true_is_matched_in_any_letter_case() {
+    let g = graph(
+        "<button data-id=\"a\" aria-disabled=\"True\"></button><button data-id=\"b\" aria-disabled=\" TRUE \"></button><button data-id=\"c\"></button>",
+    );
+    assert_eq!(
+        names(&g, &(0..g.nodes.len()).collect::<Vec<_>>()),
+        vec!["c"]
+    );
+}
+
 // frob:ticket 01M92Y5QEQVGQH5ZS5703Z698C
 // frob:tests is_target
 #[test]
