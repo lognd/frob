@@ -175,7 +175,7 @@ impl CrateDeps {
         }
         let mut cur = dir.clone();
         let found = loop {
-            if self.root.join(&cur).join("Cargo.toml").is_file() && self.is_package_dir(&cur) {
+            if self.root.join(&cur).join("Cargo.toml").is_file() {
                 break Some(cur.clone());
             }
             match cur.rsplit_once('/') {
@@ -186,22 +186,6 @@ impl CrateDeps {
         };
         self.owner.insert(dir, found.clone());
         found
-    }
-
-    // frob:ticket 01M999YV2SDS4R7Y5N5B0S8P5S
-    /// Whether the `Cargo.toml` of `dir` declares a package. A virtual workspace manifest (only
-    /// `[workspace]`) owns no source files, so a stray file at the repository root is not a crate.
-    /// An unreadable manifest counts as a package, as before.
-    fn is_package_dir(&self, dir: &str) -> bool {
-        let rel = if dir.is_empty() {
-            "Cargo.toml".to_owned()
-        } else {
-            format!("{dir}/Cargo.toml")
-        };
-        match crate::manifest_read::read_manifest_under(&self.root, rel) {
-            Ok(text) => text.lines().any(|l| l.trim() == "[package]"),
-            Err(_) => true,
-        }
     }
 
     fn direct_deps(&mut self, krate: &str) -> NamedDeps {
@@ -477,27 +461,6 @@ mod tests {
     fn join_rel_folds_dots() {
         assert_eq!(join_rel("crates/a", "../b"), "crates/b");
         assert_eq!(join_rel("", "crates/x"), "crates/x");
-    }
-
-    // frob:ticket 01M999YV2SDS4R7Y5N5B0S8P5S
-    // frob:tests crates/gob-symbols/src/crates.rs::CrateDeps.crate_of
-    #[test]
-    fn a_virtual_workspace_manifest_owns_no_root_level_file() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        for (path, text) in [
-            ("Cargo.toml", "[workspace]\n"),
-            ("crates/a/Cargo.toml", "[package]\nname = \"a-lib\"\n"),
-        ] {
-            let full = dir.path().join(path);
-            std::fs::create_dir_all(full.parent().expect("parent")).expect("mkdir");
-            std::fs::write(full, text).expect("write");
-        }
-        let mut deps = CrateDeps::new(dir.path());
-        assert_eq!(deps.crate_of(".github/scripts/tool.py"), None);
-        assert_eq!(
-            deps.crate_of("crates/a/src/lib.rs").as_deref(),
-            Some("crates/a")
-        );
     }
 
     // frob:tests crates/gob-symbols/src/crates.rs::CrateDeps.extern_crates
