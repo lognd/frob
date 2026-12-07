@@ -557,13 +557,19 @@ mod identity_tests {
     // frob:ticket 01M96BPDBJ3YXT5T4252WZ518X
     // frob:tests crates/gob-git/src/read.rs::identity_with
     #[test]
-    fn env_alone_is_an_identity_and_config_alone_still_is() {
+    fn env_alone_is_an_identity() {
         let got = identity_with(
             env(&[("GIT_AUTHOR_NAME", "A"), ("GIT_AUTHOR_EMAIL", "a@x")]),
             None,
             None,
         );
         assert_eq!(got, Some(("A".into(), "a@x".into())));
+    }
+
+    // frob:ticket 01M96BPDBJ3YXT5T4252WZ518X
+    // frob:tests crates/gob-git/src/read.rs::identity_with
+    #[test]
+    fn config_alone_is_still_an_identity() {
         let (n, e) = cfg("C", "c@x");
         assert_eq!(
             identity_with(env(&[]), n, e),

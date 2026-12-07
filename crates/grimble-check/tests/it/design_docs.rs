@@ -89,17 +89,23 @@ fn every_requirement_row_has_a_vmodel() {
 }
 
 // frob:ticket 01M96QZRZFV86E4CAGGVB1TGKD
+/// The `R-` ids that `design/requirements.grmb` anchors its vmodels to.
+fn vmodel_refs(model: &str) -> Vec<String> {
+    model
+        .lines()
+        .filter_map(|l| l.split("system-requirements.md#r-").nth(1))
+        .map(|t| format!("R-{}", t.trim_end_matches("\";").to_uppercase()))
+        .collect()
+}
+
+// frob:ticket 01M96QZRZFV86E4CAGGVB1TGKD
 // frob:tests crates/grimble-model/src/kernel.rs::vmodel_findings
 #[test]
 fn every_vmodel_has_a_row() {
     let doc = repo_file("docs/design/grimble/system-requirements.md");
     let model = repo_file("design/requirements.grmb");
     let rows = requirement_row_ids(&doc);
-    let refs = model
-        .lines()
-        .filter_map(|l| l.split("system-requirements.md#r-").nth(1))
-        .map(|t| format!("R-{}", t.trim_end_matches("\";").to_uppercase()));
-    for id in refs {
+    for id in vmodel_refs(&model) {
         assert!(
             rows.contains(&id),
             "{id} is in requirements.grmb but has no row"

@@ -112,7 +112,12 @@ fn which_name(name: &str) -> Result<PathBuf, ExecError> {
 /// Resolve `name` in the absolute directories of the `PATH` value `path`, relative to `cwd`.
 // frob:ticket 01M96B986ZXAX0252SW8HFPHB0
 fn which_in_absolute(name: &str, path: &std::ffi::OsStr, cwd: &std::path::Path) -> Option<PathBuf> {
-    let dirs = std::env::join_paths(crate::discover::path_dirs(path)).ok()?;
+    let kept = crate::discover::path_dirs(path);
+    // An empty search path would read as "the current directory" to `which`: nothing absolute, nothing found.
+    if kept.is_empty() {
+        return None;
+    }
+    let dirs = std::env::join_paths(kept).ok()?;
     which::which_in(name, Some(dirs), cwd).ok()
 }
 

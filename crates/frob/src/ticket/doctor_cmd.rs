@@ -277,6 +277,20 @@ fn unmerged_done_issues(ledger: &frob_ledger::Ledger) -> Result<Vec<Issue>, CliE
 }
 
 // frob:ticket 01M96QZRZFV86E4CAGGVB1TGKD
+/// Per pending ticket (in order): whether its events carry a `land-exempt` audit record.
+fn land_exempt_flags(
+    ledger: &frob_ledger::Ledger,
+    pending: &[(frob_ledger::index::Summary, Vec<String>, bool)],
+) -> Result<Vec<bool>, CliError> {
+    let ids = pending.iter().map(|(s, _, _)| s.id).collect();
+    let events = ledger.events_many(&ids).map_err(cli_err)?;
+    Ok(pending
+        .iter()
+        .map(|(s, _, _)| frob_ledger::event::land_exemption(&events[&s.id]).is_some())
+        .collect())
+}
+
+// frob:ticket 01M96QZRZFV86E4CAGGVB1TGKD
 /// One `E-DOCTOR-UNMERGED` issue per pending done ticket that carries no `land-exempt` audit event.
 fn unmerged_issues_unless_exempt(
     ledger: &frob_ledger::Ledger,
@@ -284,10 +298,9 @@ fn unmerged_issues_unless_exempt(
     pending: Vec<(frob_ledger::index::Summary, Vec<String>, bool)>,
 ) -> Result<Vec<Issue>, CliError> {
     let mut issues = Vec::new();
-    let ids = pending.iter().map(|(s, _, _)| s.id).collect();
-    let events = ledger.events_many(&ids).map_err(cli_err)?;
-    for (s, unmerged, more) in pending {
-        if frob_ledger::event::land_exemption(&events[&s.id]).is_some() {
+    let exempt = land_exempt_flags(ledger, &pending)?;
+    for ((s, unmerged, more), exempt) in pending.into_iter().zip(exempt) {
+        if exempt {
             tracing::debug!(handle = %s.handle, "done ticket has unmerged commits but a land-exempt record");
             continue;
         }
