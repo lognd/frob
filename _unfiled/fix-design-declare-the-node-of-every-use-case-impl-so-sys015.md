@@ -4,7 +4,8 @@ title = "fix(design): declare the node of every use-case impl so SYS015 can chec
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-07T17:41:47Z"
-updated = "2026-12-07T17:41:47Z"
+updated = "2026-12-07T17:41:54Z"
 +++
