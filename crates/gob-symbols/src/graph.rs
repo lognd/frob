@@ -1573,6 +1573,7 @@ impl SymbolGraph {
         self.derived_call(idx, caller, &home, &real, name)
     }
 
+    // frob:ticket 01M97NZ7496QYB09CGB678VVS5
     /// `x.name(..)`: the receiver's own methods when its type is proven, else every method that fits the call shape.
     fn resolve_method(
         &self,
@@ -1618,17 +1619,31 @@ impl SymbolGraph {
                 );
                 p
             };
-            let mine: Vec<NodeIndex> = pool
+            let mut mine: Vec<NodeIndex> = pool
                 .iter()
                 .copied()
                 .filter(|&n| fits(n) && parent_seg(n).as_deref() == Some(t.as_str()))
                 .collect();
+            // `self` is the type whose impl the caller sits in: same-named types elsewhere are not it.
+            let mut sibling = false;
+            if mine.len() > 1 && matches!(receiver, Some(Receiver::SelfValue)) {
+                let same: Vec<NodeIndex> = mine
+                    .iter()
+                    .copied()
+                    .filter(|&n| self.same_impl_scope(n, caller))
+                    .collect();
+                if same.len() == 1 {
+                    mine = same;
+                    sibling = true;
+                }
+            }
             if let [one] = mine.as_slice() {
                 let own_file = self.graph[*one].symref.path() == caller.path();
-                let unique = idx
-                    .struct_count
-                    .get(&(home.clone(), t.clone()))
-                    .is_none_or(|&c| c <= 1)
+                let unique = sibling
+                    || idx
+                        .struct_count
+                        .get(&(home.clone(), t.clone()))
+                        .is_none_or(|&c| c <= 1)
                     || (own_file && idx.declared_once_in(caller.path(), &home, &t));
                 let sure = self.graph[*one].implements.is_none() && unique;
                 return Outcome::Hit(mine, if sure { Status::Must } else { Status::May });
@@ -2242,6 +2257,16 @@ impl SymbolGraph {
         self.calls.extend(sink.calls);
         self.status_edges.extend(sink.status_edges);
         self.poisoned.extend(sink.poisoned);
+    }
+
+    // frob:ticket 01M97NZ7496QYB09CGB678VVS5
+    /// True when method `n` is declared in the file and module chain of `caller`'s own impl.
+    fn same_impl_scope(&self, n: NodeIndex, caller: &Symref) -> bool {
+        let (theirs, mine) = (self.graph[n].symref.segments(), caller.segments());
+        let scope = |s: &[String]| s.len().checked_sub(2).map(|i| s[..i].to_vec());
+        self.graph[n].symref.path() == caller.path()
+            && scope(theirs).is_some()
+            && scope(theirs) == scope(mine)
     }
 
     /// The type of the impl that directly contains `caller`, when it is a method of one.

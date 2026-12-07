@@ -819,3 +819,43 @@ fn a_single_file_with_no_edges_still_runs_the_other_rules() {
     }
     assert!(report.findings.iter().any(|f| f.rule == "DEAD001"));
 }
+
+/// The DEAD001 findings over a one-file crate holding `text`.
+fn dead_findings(text: &str) -> Vec<Verdict> {
+    let dir = tempfile::tempdir().expect("tempdir");
+    write(dir.path(), "src/lib.rs", text);
+    run(dir.path(), 0)
+        .into_iter()
+        .filter(|f| f.rule == "DEAD001")
+        .collect()
+}
+
+// frob:ticket 01M97NZ7496QYB09CGB678VVS5
+#[test]
+fn dead001_same_named_types_in_sibling_modules_keep_self_calls_must() {
+    // frob:tests crates/grimble-arch/src/lib.rs::analyze
+    let found = dead_findings(
+        "pub mod a {\n    pub struct Cx;\n    impl Cx {\n        pub fn run(&self) {\n            self.emit();\n        }\n        fn emit(&self) {}\n    }\n}\n\npub mod b {\n    pub struct Cx;\n    impl Cx {\n        pub fn run(&self) {\n            self.emit();\n        }\n        fn emit(&self) {}\n    }\n}\n",
+    );
+    assert!(found.is_empty(), "{found:?}");
+}
+
+// frob:ticket 01M97NZ8B1ZDR4F02PBCAAYP81
+#[test]
+fn dead001_struct_level_attribute_names_a_function() {
+    // frob:tests crates/grimble-arch/src/lib.rs::analyze
+    let found = dead_findings(
+        "#[error(\"x{}\", other_text(1))]\npub struct S;\n\nfn other_text(n: u32) -> u32 {\n    n\n}\n",
+    );
+    assert!(found.is_empty(), "{found:?}");
+}
+
+// frob:ticket 01M97NZ8B1ZDR4F02PBCAAYP81
+#[test]
+fn dead001_variant_attribute_names_a_function_once() {
+    // frob:tests crates/grimble-arch/src/lib.rs::analyze
+    let found = dead_findings(
+        "pub enum E {\n    #[error(\"x{}\", other_text(1))]\n    A,\n}\n\nfn other_text(n: u32) -> u32 {\n    n\n}\n",
+    );
+    assert!(found.is_empty(), "{found:?}");
+}
