@@ -1,0 +1,10 @@
++++
+id = "01M97379Y0P1RXB55168ZT0R4Z"
+title = "docs: cleanup, remove an unbuilt design page, mark planned verbs, fix crunk flag names"
+type = "task"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-07T01:52:17Z"
+updated = "2026-12-07T01:52:17Z"
++++
