@@ -1,0 +1,8 @@
+kind = "create"
+title = "fix(caps): a name-only call guess made from test code no longer carries capability uses to the node under test"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-07T17:54:23Z"
+actor = "lognd"
+rev = 1
