@@ -1,0 +1,8 @@
+kind = "create"
+title = "ticket doctor text mode hides the issue list"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-07T01:51:17Z"
+actor = "lognd"
+rev = 1
