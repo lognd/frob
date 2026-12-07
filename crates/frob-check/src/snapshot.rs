@@ -205,12 +205,7 @@ fn open_ledger(
             // A repository without commits is a fresh `git init`: nothing to resolve yet.
             let has_commits = ledger.repo().head().is_ok_and(|h| h.oid.is_some());
             if configured && has_commits {
-                let name = ledger
-                    .ledger_ref()
-                    .unwrap_or_else(|_| ledger.config().ref_name.clone());
-                let why = format!(
-                    "ledger ref `{name}` is absent from this repository ({err}); fetch it (`git fetch <remote> {name}:{name}`) or, under goway, send it with the checkout, then rerun frob check"
-                );
+                let why = missing_ledger_why(&err, &ledger.config().ref_name);
                 tracing::warn!(%why, "configured ledger ref is absent: reporting one required Unresolved");
                 return LedgerOpen::Missing(why);
             }
@@ -247,6 +242,18 @@ fn open_ledger(
         tracing::info!(tip = %state.tip, "ledger holds no tickets or milestones: ledger rules are skipped");
         LedgerOpen::Absent
     }
+}
+
+/// The one-sentence reason a configured ledger ref is absent, naming the ref the ledger really uses (the ticket branch in orphan mode, not `fallback`, the configured `ref`) and the verb that creates or adopts it.
+// frob:ticket 01M9735G5QBY1BTE8EF6E1EX9D
+fn missing_ledger_why(err: &frob_ledger::LedgerError, fallback: &str) -> String {
+    let (name, cause) = match err {
+        frob_ledger::LedgerError::RefMissing { ref_name } => (ref_name.as_str(), String::new()),
+        other => (fallback, format!(" ({other})")),
+    };
+    format!(
+        "ledger ref `{name}` is absent from this repository{cause}; run `frob init` (or `frob ticket branch init`) to adopt it from origin or create it, or `git fetch origin {name}:{name}`, or under goway send it with the checkout, then rerun frob check"
+    )
 }
 
 /// What [`open_ledger`] found.
@@ -870,6 +877,20 @@ mod tests {
     fn a_ledger_dir_holding_source_code_is_not_trusted_as_ledger() {
         let roles = ledger_roles("src", ["src/lib.rs", "docs/a.md"].into_iter());
         assert!(roles.role("src/lib.rs").scans_directives());
+    }
+
+    // frob:ticket 01M9735G5QBY1BTE8EF6E1EX9D
+    // frob:tests crates/frob-check/src/snapshot.rs::missing_ledger_why
+    #[test]
+    fn a_missing_ticket_branch_names_itself_and_the_init_remedy() {
+        let err = frob_ledger::LedgerError::RefMissing {
+            ref_name: "refs/heads/frob-tickets".to_owned(),
+        };
+        let why = missing_ledger_why(&err, "refs/heads/main");
+        assert!(why.contains("`refs/heads/frob-tickets`"), "{why}");
+        assert!(!why.contains("refs/heads/main"), "{why}");
+        assert!(why.contains("frob init"), "{why}");
+        assert_eq!(why.matches("E-LEDGER-REF-MISSING").count(), 0, "{why}");
     }
 
     // frob:ticket 01M936JEWGNZMAR0Y3W3BCBQF3

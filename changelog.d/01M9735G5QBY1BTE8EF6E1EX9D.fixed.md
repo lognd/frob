@@ -1,0 +1,1 @@
+`frob check` in a clone without the local ticket branch (a fresh or CI checkout in orphan mode) now names the ticket branch rather than `main`, and its remedy is `frob init` or `frob ticket branch init`, not a `git fetch` of the wrong ref.
