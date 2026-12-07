@@ -1,0 +1,8 @@
+kind = "create"
+title = "Fold the 31 DUP001 clones (rules/mod.rs registration blocks, gob-symbols extractors) and lower dup_min_tokens from 700"
+type = "task"
+category = "todo"
+priority = "medium"
+at = "2026-12-07T09:07:41Z"
+actor = "lognd"
+rev = 1
