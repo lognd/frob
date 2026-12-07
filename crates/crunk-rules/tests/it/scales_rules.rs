@@ -73,7 +73,7 @@ fn the_message_names_the_property_the_bracket_and_the_nearest_step() {
     assert_eq!(found.len(), 1, "{found:?}");
     assert_eq!(
         found[0].message,
-        "margin: 13px is off the scale; between var(--space-12) and var(--space-16); nearest is var(--space-12)"
+        "margin: 13px is off the scale; between var(--space-12) and var(--space-16); nearest is var(--space-12) (suggestion only: `crunk fix` does not apply it, edit it by hand)"
     );
     assert_eq!(found[0].severity, Severity::Error);
     let far = support::run::<Space001>(&css(".a { margin: 14px; }\n"));
@@ -174,4 +174,29 @@ fn radius001_is_inapplicable_without_declared_radii_part_2() {
 fn subjects_are_the_examined_sheets() {
     let host = css(".a { margin: 12px; }\n");
     assert_eq!(Measured::<support::Project>::subjects(&Space001, &host), 1);
+}
+
+// frob:ticket 01M97DS13NM2SBWMA1N32NBR18
+// frob:tests crates/crunk-rules/src/scales/mod.rs::bracket
+#[test]
+fn a_length_past_either_end_of_the_scale_says_so_instead_of_naming_one_step_twice() {
+    let above = support::run::<Space001>(&css(".a { margin: 900px; }\n"));
+    assert_eq!(above.len(), 1, "{above:?}");
+    assert!(
+        above[0].message.contains("above the largest step var("),
+        "{}",
+        above[0].message
+    );
+    assert!(
+        !above[0].message.contains("between"),
+        "{}",
+        above[0].message
+    );
+    let below = support::run::<Type001>(&css(".a { font-size: 1px; }\n"));
+    assert_eq!(below.len(), 1, "{below:?}");
+    assert!(
+        below[0].message.contains("below the smallest step var("),
+        "{}",
+        below[0].message
+    );
 }

@@ -1,0 +1,1 @@
+The crunk quickstart no longer claims `crunk fix` snaps lengths to the scale; SPACE001, TYPE001 and COLOR001 findings whose fix is only a suggestion now say "suggestion only: `crunk fix` does not apply it", and the guide states what `check` does and does not read.

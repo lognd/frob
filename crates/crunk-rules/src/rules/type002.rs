@@ -7,6 +7,7 @@
 //! when literals follow it. Not fixable: choosing a replacement stack is a design decision.
 
 // frob:ticket 01M43ATBDWVSJBXP7TEQ6DBW3W
+// frob:ticket 01M97DS13NM2SBWMA1N32NBR18
 
 use gob_rules::{Measured, Out, RepoRule, rule};
 
@@ -41,6 +42,22 @@ fn in_font_face(faces: &[(usize, usize)], at: usize) -> bool {
         .is_some_and(|(from, to)| (*from..*to).contains(&at))
 }
 
+// frob:ticket 01M97DS13NM2SBWMA1N32NBR18
+/// The declared stacks as the author wrote them: each named stack's members, and for the single
+/// implicit stack (keyed `<families>`) just its members, never the internal key.
+fn declared_stacks(stacks: &std::collections::BTreeMap<String, Vec<String>>) -> Vec<String> {
+    stacks
+        .iter()
+        .map(|(name, members)| {
+            if name == "<families>" {
+                format!("{members:?}")
+            } else {
+                format!("{name} {members:?}")
+            }
+        })
+        .collect()
+}
+
 impl<P: ?Sized + CrunkHost> RepoRule<P> for Type002 {
     fn check(&self, host: &P, out: &mut Out<'_, Self>) {
         let (Some(spec), Some(styles)) = (host.spec(), host.styles()) else {
@@ -63,12 +80,15 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Type002 {
                 if stacks.values().any(|declared| declared.starts_with(&stack)) {
                     continue;
                 }
-                let names: Vec<&String> = stacks.keys().collect();
+                let names = declared_stacks(&stacks);
                 tracing::debug!(%path, prop = %decl.prop, "TYPE002: undeclared font stack");
                 out.fire_in(
                     &path,
                     decl.span.0,
-                    format!("font-family stack {stack:?} is not a prefix of any declared stack {names:?}"),
+                    format!(
+                        "font-family stack {stack:?} is not a prefix of any declared stack ({})",
+                        names.join("; ")
+                    ),
                 );
             }
         }

@@ -79,6 +79,20 @@ impl Explain {
     }
 }
 
+// frob:ticket 01M97DS13NM2SBWMA1N32NBR18
+/// Why `name` matched neither a rule nor a token: an id-shaped name (`NOPE001`) is an unknown rule.
+fn not_found_message(name: &str) -> String {
+    let letters = name.bytes().take_while(u8::is_ascii_uppercase).count();
+    let rule_shaped = letters >= 2
+        && name.len() > letters
+        && name.bytes().skip(letters).all(|b| b.is_ascii_digit());
+    if rule_shaped {
+        format!("explain: no rule with the id '{name}'; `crunk rule catalog` lists the pack rules")
+    } else {
+        format!("explain: token name not found among the project's exported tokens: '{name}'")
+    }
+}
+
 impl Command for Explain {
     type Data = ExplainData;
 
@@ -118,10 +132,7 @@ impl Command for Explain {
             .model()
             .explain(&self.name, Some(defined_in.as_path()))
             .map_err(|close| {
-                let mut message = format!(
-                    "explain: token name not found among the project's exported tokens: '{}'",
-                    self.name
-                );
+                let mut message = not_found_message(&self.name);
                 if !close.is_empty() {
                     message.push_str("\ndid you mean: ");
                     message.push_str(&close.join(", "));

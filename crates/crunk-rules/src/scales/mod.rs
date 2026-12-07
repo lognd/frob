@@ -129,6 +129,24 @@ pub struct ScaleJudgment<'a> {
     pub token: &'a dyn Fn(f64) -> String,
 }
 
+// frob:ticket 01M97DS13NM2SBWMA1N32NBR18
+/// Where an off-scale length sits against the scale: between two steps, or past either end.
+fn bracket(off: &OffScale, px: Option<f64>, name: &dyn Fn(f64) -> String) -> String {
+    let value = px.map(f64::abs);
+    if off.lower.total_cmp(&off.upper).is_ne() {
+        format!(
+            "between var({}) and var({})",
+            name(off.lower),
+            name(off.upper)
+        )
+    } else if value.is_some_and(|v| v > off.lower) {
+        format!("above the largest step var({})", name(off.upper))
+    } else {
+        format!("below the smallest step var({})", name(off.lower))
+    }
+}
+
+// frob:ticket 01M97DS0913T70GYGEK0WT6HRZ
 /// Judge every px-comparable length of the declarations of `judgment.props` against the scale and
 /// emit one located finding per off-scale length.
 ///
@@ -159,11 +177,10 @@ pub fn check<R: RuleDecl>(
                 };
                 let name = judgment.token;
                 let mut message = format!(
-                    "{}: {} is off the scale; between var({}) and var({}); nearest is var({})",
+                    "{}: {} is off the scale; {}; nearest is var({})",
                     decl.prop,
                     located.length.raw,
-                    name(off.lower),
-                    name(off.upper),
+                    bracket(&off, located.length.px, name),
                     name(off.nearest),
                 );
                 if !off.snappable {
@@ -186,6 +203,7 @@ pub fn check<R: RuleDecl>(
                         format!("var({})", name(off.nearest)),
                     );
                     fix.applicability = gob_rules::Applicability::MaybeIncorrect;
+                    let message = format!("{message}{}", crate::fixes::SUGGESTION_ONLY);
                     out.fire_in_with_fix(&path, located.span.0, message, fix);
                 } else {
                     out.fire_in(&path, located.span.0, message);

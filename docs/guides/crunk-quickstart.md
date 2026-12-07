@@ -56,7 +56,7 @@ prints one line per finding, `path:line:col: severity RULE message`:
 
 ```text
 styles/components/card.css:2:10: error COLOR001 color #b52318 is not a palette color; nearest is --color-danger (distance 0.21)
-styles/components/card.css:3:11: error SPACE001 margin: 13px is off the scale; between var(--space-12) and var(--space-16); nearest is var(--space-12)
+styles/components/card.css:3:11: error SPACE001 margin: 13px is off the scale; between var(--space-12) and var(--space-16); nearest is var(--space-12) (suggestion only: `crunk fix` does not apply it, edit it by hand)
 styles/components/card.css:6:10: error COLOR001 color #ff0000 is not a palette color; nearest is --color-danger (distance 14.84); beyond color_tolerance, so no automatic replacement
 ```
 
@@ -71,11 +71,23 @@ crunk fix --text
 crunk check --text || test $? -eq 1
 ```
 
-`fix` applies only the machine-applicable fixes: a colour within `color_tolerance`
-becomes `var(--color-danger)`, and a length off the scale snaps to the nearest
-step. `--dry-run` prints the diff and writes nothing. The two near misses are
-fixed; `#ff0000` is a different colour, so choosing a replacement is a design
-decision and one `COLOR001` stays.
+`fix` applies only the machine-applicable fixes: a colour that is within
+`color_tolerance` of a palette colour and (checked against the palette) keeps its
+contrast becomes `var(--color-danger)`. `--dry-run` prints the diff and writes
+nothing. A length off the scale is only a suggestion: snapping `13px` to
+`var(--space-12)` changes the rendered size, so `fix` leaves it, and the finding
+says "suggestion only"; edit it by hand. There is no verb that applies
+suggestions. So after `fix` the near-miss `#b52318` is replaced, `margin: 13px`
+stays (`SPACE001`), and `#ff0000` is a different colour, so choosing a
+replacement is a design decision and `COLOR001` stays. Step 5 edits the file to
+resolve both.
+
+What `check` reads: stylesheets (tokens, scales, palette, organisation, craft),
+scene documents under `design/scenes` (contrast, target size, labels, layout),
+and, with `[packs] crunk_web = true` in `crunk.toml`, the markup rules for HTML
+(`A11Y`, `SEO`, `LAUNCH`, `WEBPERF`). Contrast, labels and target size are
+judged only on scene documents, not on arbitrary HTML pages; `check` prints a
+`not analyzed` warning on stderr when it sees HTML it did not read.
 
 ## 4. Explain
 

@@ -173,6 +173,18 @@ fn explain_unknown_token_exits_two_and_names_close_matches() {
     assert!(text.contains("color-ink"), "{text}");
 }
 
+// frob:ticket 01M97DS13NM2SBWMA1N32NBR18
+// frob:tests crates/crunk/src/explain.rs::not_found_message
+#[test]
+fn explain_unknown_rule_id_says_no_such_rule_not_token_not_found() {
+    let dir = project();
+    let (code, out, err) = crunk(dir.path(), &["explain", "NOPE001"]);
+    assert_eq!(code, 2, "{out} {err}");
+    let text = format!("{out}{err}");
+    assert!(text.contains("no rule with the id 'NOPE001'"), "{text}");
+    assert!(!text.contains("token name not found"), "{text}");
+}
+
 // frob:tests crates/crunk/src/explain.rs::Explain
 #[test]
 fn explain_rule_id_prints_each_tells_date_and_source() {

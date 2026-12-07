@@ -109,3 +109,21 @@ fn an_undeclared_stack_outside_a_font_face_still_fires() {
     );
     assert_eq!(support::run::<Type002>(&host).len(), 1);
 }
+
+// frob:ticket 01M97DS13NM2SBWMA1N32NBR18
+// frob:tests crates/crunk-rules/src/rules/type002.rs::declared_stacks
+#[test]
+fn the_message_names_the_declared_families_never_the_internal_key() {
+    let found = support::run::<Type002>(&css("a { font-family: papyrus; }\n"));
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(
+        !found[0].message.contains("<families>"),
+        "{}",
+        found[0].message
+    );
+    assert!(
+        found[0].message.contains("declared stack (["),
+        "{}",
+        found[0].message
+    );
+}

@@ -1,0 +1,1 @@
+crunk messages: TYPE002 shows the declared font families instead of the internal `<families>` key, SPACE001/SIZE001/TYPE001 say "above the largest step" or "below the smallest step" instead of "between X and X", and `crunk explain NOPE001` says there is no such rule.

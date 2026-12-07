@@ -26,6 +26,11 @@ pub fn replace_span(title: String, span: (usize, usize), replacement: String) ->
     }
 }
 
+/// The tail of a finding whose fix is only a suggestion: `crunk fix` applies machine fixes only, and
+/// there is no verb that applies suggestions, so the author edits the line by hand.
+pub const SUGGESTION_ONLY: &str =
+    " (suggestion only: `crunk fix` does not apply it, edit it by hand)";
+
 // frob:ticket 01M963KN0SJQF243SCQ0967T77
 /// The largest `deltaE_OK` (times 100) at which a colour rewrite is applied without review: about
 /// one just-noticeable difference, so the rendered colour does not visibly change.
