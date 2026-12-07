@@ -4,7 +4,8 @@ title = "crunk quickstart claims crunk fix snaps spacing; findings must say sugg
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-07T04:56:43Z"
-updated = "2026-12-07T04:56:43Z"
+updated = "2026-12-07T04:56:53Z"
 +++
