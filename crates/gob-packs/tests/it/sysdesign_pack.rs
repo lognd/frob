@@ -19,6 +19,7 @@ fn disk(p: &Path) -> Option<Vec<u8>> {
 }
 
 // frob:tests catalog
+// frob:tests plans_of
 #[test]
 fn catalog_has_one_row_per_rule() {
     let rows = pack::catalog().unwrap();
@@ -57,6 +58,7 @@ fn manifest_registers_the_three_families() {
 }
 
 // frob:tests compile_rule
+// frob:tests compile_embedded
 #[test]
 fn a_rule_without_examples_does_not_compile() {
     let src = "rule STORE999 \"x\" {\n  lang python\n  find c: call\n  report c \"x\"\n  explain \"\"\"\n    x\n    ## Remedy\n    y\n  \"\"\"\n}\n";
@@ -65,6 +67,7 @@ fn a_rule_without_examples_does_not_compile() {
 }
 
 // frob:tests locked
+// frob:tests locked_embedded
 #[test]
 fn the_lock_digest_matches_the_pack_tree() {
     let lock = pack::locked(&root(), disk).unwrap();
@@ -74,6 +77,7 @@ fn the_lock_digest_matches_the_pack_tree() {
 }
 
 // frob:tests verify_tree
+// frob:tests verify_embedded
 #[test]
 fn a_drifted_tree_is_refused() {
     let dir = tempfile::tempdir().unwrap();

@@ -36,111 +36,42 @@ use gob_rules::{Finding, Rule, Severity, UnresolvedReason};
 use gob_text::{FileInterner, Span, TextRange, TextSize};
 
 use crate::Crunk;
+use crate::rule_decl::pack_rule;
 
+pack_rule! {
 /// A sitemap route has no screen.
-#[derive(Debug, Clone, Copy, Default, Rule)]
-#[rule(
-    id = "UX001",
-    slug = "route-has-screen",
-    family = "UX",
-    product = "crunk",
-    severity = Error,
-    tier = Universal,
-    scope = Repo,
-    fix = Manual,
-    version = 1
-)]
-pub struct Ux001;
+    Ux001 = "UX001" "route-has-screen" "UX";
+}
 
+pack_rule! {
 /// A flow state has no way out.
-#[derive(Debug, Clone, Copy, Default, Rule)]
-#[rule(
-    id = "UX002",
-    slug = "flow-dead-end",
-    family = "UX",
-    product = "crunk",
-    severity = Error,
-    tier = Universal,
-    scope = Repo,
-    fix = Manual,
-    version = 1
-)]
-pub struct Ux002;
+    Ux002 = "UX002" "flow-dead-end" "UX";
+}
 
+pack_rule! {
 /// A flow state cannot be reached from the flow's first state.
-#[derive(Debug, Clone, Copy, Default, Rule)]
-#[rule(
-    id = "UX003",
-    slug = "flow-unreachable",
-    family = "UX",
-    product = "crunk",
-    severity = Error,
-    tier = Universal,
-    scope = Repo,
-    fix = Manual,
-    version = 1
-)]
-pub struct Ux003;
+    Ux003 = "UX003" "flow-unreachable" "UX";
+}
 
+pack_rule! {
 /// A flow motion is not a bounded duration token with a reduced-motion twin.
-#[derive(Debug, Clone, Copy, Default, Rule)]
-#[rule(
-    id = "UX004",
-    slug = "flow-motion",
-    family = "UX",
-    product = "crunk",
-    severity = Error,
-    tier = Universal,
-    scope = Repo,
-    fix = Manual,
-    version = 1
-)]
-pub struct Ux004;
+    Ux004 = "UX004" "flow-motion" "UX";
+}
 
+pack_rule! {
 /// A QA artifact records a failure, a missing owner or evidence, or an uncovered screen.
-#[derive(Debug, Clone, Copy, Default, Rule)]
-#[rule(
-    id = "UX005",
-    slug = "qa-evidence",
-    family = "UX",
-    product = "crunk",
-    severity = Error,
-    tier = Universal,
-    scope = Repo,
-    fix = Manual,
-    version = 1
-)]
-pub struct Ux005;
+    Ux005 = "UX005" "qa-evidence" "UX";
+}
 
+pack_rule! {
 /// A flow state marked fallible has no edge into an error state.
-#[derive(Debug, Clone, Copy, Default, Rule)]
-#[rule(
-    id = "UX006",
-    slug = "flow-no-error-path",
-    family = "UX",
-    product = "crunk",
-    severity = Error,
-    tier = Universal,
-    scope = Repo,
-    fix = Manual,
-    version = 1
-)]
-pub struct Ux006;
+    Ux006 = "UX006" "flow-no-error-path" "UX";
+}
 
+pack_rule! {
 /// A flow decision state lacks an outgoing edge for one of its declared branches.
-#[derive(Debug, Clone, Copy, Default, Rule)]
-#[rule(
-    id = "UX007",
-    slug = "flow-missing-branch",
-    family = "UX",
-    product = "crunk",
-    severity = Error,
-    tier = Universal,
-    scope = Repo,
-    fix = Manual,
-    version = 1
-)]
-pub struct Ux007;
+    Ux007 = "UX007" "flow-missing-branch" "UX";
+}
 
 /// State names that end a flow on purpose.
 const TERMINAL_STATES: [&str; 6] = ["done", "end", "exit", "complete", "completed", "success"];

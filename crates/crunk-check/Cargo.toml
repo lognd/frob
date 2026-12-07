@@ -34,7 +34,6 @@ gob-time = { version = "0.533.4", path = "../gob-time" }
 gob-walk = { version = "0.533.4", path = "../gob-walk" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-thiserror = "2"
 tracing = "0.1"
 
 [dev-dependencies]

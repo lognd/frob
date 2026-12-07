@@ -29,6 +29,7 @@
 mod activation;
 pub mod core_effects;
 mod digest;
+pub mod embedded;
 mod error;
 mod finding_handle;
 pub mod hooks;

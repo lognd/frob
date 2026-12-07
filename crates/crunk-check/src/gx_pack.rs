@@ -20,6 +20,7 @@ use gob_rules::{Finding, Rule, RuleMeta, Severity, UnresolvedReason};
 use gob_text::{FileId, FileInterner, Span, TextRange, TextSize};
 
 use crate::Crunk;
+use crate::rule_decl::pack_rule;
 
 /// The file spec-level findings anchor on.
 const SPEC_FILE: &str = "crunk.toml";
@@ -39,110 +40,40 @@ const EDGE_SLACK: f32 = 0.5;
 /// Subtitle floor at 1080p when no profile is declared (the pc minimum).
 const DEFAULT_SUBTITLE_FLOOR: u32 = 18;
 
+pack_rule! {
 /// A HUD element sits outside the profile's safe area.
-#[derive(Debug, Clone, Copy, Default, Rule)]
-#[rule(
-    id = "GX015",
-    slug = "hud-safe-area",
-    family = "GX",
-    product = "crunk",
-    severity = Error,
-    tier = Universal,
-    scope = Repo,
-    fix = Manual,
-    version = 1
-)]
-pub struct Gx015;
+    Gx015 = "GX015" "hud-safe-area" "GX";
+}
 
+pack_rule! {
 /// A text node is too small for the profile's viewing distance.
-#[derive(Debug, Clone, Copy, Default, Rule)]
-#[rule(
-    id = "GX016",
-    slug = "text-size-at-distance",
-    family = "GX",
-    product = "crunk",
-    severity = Error,
-    tier = Universal,
-    scope = Repo,
-    fix = Manual,
-    version = 1
-)]
-pub struct Gx016;
+    Gx016 = "GX016" "text-size-at-distance" "GX";
+}
 
+pack_rule! {
 /// An action has no glyph for a supported input device.
-#[derive(Debug, Clone, Copy, Default, Rule)]
-#[rule(
-    id = "GX017",
-    slug = "glyph-coverage",
-    family = "GX",
-    product = "crunk",
-    severity = Error,
-    tier = Universal,
-    scope = Repo,
-    fix = Manual,
-    version = 1
-)]
-pub struct Gx017;
+    Gx017 = "GX017" "glyph-coverage" "GX";
+}
 
+pack_rule! {
 /// An action cannot be remapped.
-#[derive(Debug, Clone, Copy, Default, Rule)]
-#[rule(
-    id = "GX018",
-    slug = "remap-coverage",
-    family = "GX",
-    product = "crunk",
-    severity = Error,
-    tier = Universal,
-    scope = Repo,
-    fix = Manual,
-    version = 1
-)]
-pub struct Gx018;
+    Gx018 = "GX018" "remap-coverage" "GX";
+}
 
+pack_rule! {
 /// A declared colour-blind mode is not a palette mode.
-#[derive(Debug, Clone, Copy, Default, Rule)]
-#[rule(
-    id = "GX019",
-    slug = "colour-blind-mode",
-    family = "GX",
-    product = "crunk",
-    severity = Error,
-    tier = Universal,
-    scope = Repo,
-    fix = Manual,
-    version = 1
-)]
-pub struct Gx019;
+    Gx019 = "GX019" "colour-blind-mode" "GX";
+}
 
+pack_rule! {
 /// The subtitle settings are too small or lack a background or speaker labels.
-#[derive(Debug, Clone, Copy, Default, Rule)]
-#[rule(
-    id = "GX020",
-    slug = "subtitle-options",
-    family = "GX",
-    product = "crunk",
-    severity = Error,
-    tier = Universal,
-    scope = Repo,
-    fix = Manual,
-    version = 1
-)]
-pub struct Gx020;
+    Gx020 = "GX020" "subtitle-options" "GX";
+}
 
+pack_rule! {
 /// A hold action has no non-hold alternative.
-#[derive(Debug, Clone, Copy, Default, Rule)]
-#[rule(
-    id = "GX021",
-    slug = "hold-alternative",
-    family = "GX",
-    product = "crunk",
-    severity = Error,
-    tier = Universal,
-    scope = Repo,
-    fix = Manual,
-    version = 1
-)]
-pub struct Gx021;
+    Gx021 = "GX021" "hold-alternative" "GX";
+}
 
 /// Where a verdict anchors: the spec file, or a node of a scene file.
 #[derive(Debug, Clone, PartialEq, Eq)]

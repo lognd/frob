@@ -29,6 +29,7 @@ pub mod report;
 pub mod research_pack;
 pub mod review;
 pub mod route_a11y;
+mod rule_decl;
 mod select;
 pub mod sibling;
 mod tailwind;

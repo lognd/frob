@@ -9,10 +9,8 @@
 
 use std::path::Path;
 
-use gob_packs::lock::{LockedPack, snapshot};
-use gob_packs::{Digest, Manifest, PackError, tree_digest};
-use gob_plan::check::{Severity, compile_diagnostics};
-use gob_plan::lower::lower_source;
+use gob_packs::lock::LockedPack;
+use gob_packs::{Digest, Manifest, PackError};
 use gob_plan::plan::Plan;
 
 /// The pack name.
@@ -121,31 +119,7 @@ pub const RULES: [(&str, &str); 23] = [
 pub use gob_packs::sysdesign::CatalogRow;
 
 /// Why the pack does not build.
-#[derive(Debug, thiserror::Error)]
-pub enum PackBuildError {
-    /// The manifest is malformed (PACK005).
-    #[error("{0}")]
-    Manifest(#[from] PackError),
-    /// A rule file fails the GRL checker; the text is the rendered diagnostic.
-    #[error("{file}: {report}")]
-    Rule {
-        /// The pack-relative rule path.
-        file: String,
-        /// The first error message.
-        report: String,
-    },
-    /// A rule file does not lower to a plan.
-    #[error("{file}: {reason}")]
-    Lower {
-        /// The pack-relative rule path.
-        file: String,
-        /// Why lowering failed.
-        reason: String,
-    },
-    /// The on-disk tree differs from the embedded sources.
-    #[error("pack tree differs from the embedded copy at {0}")]
-    Drift(String),
-}
+pub use gob_packs::embedded::PackBuildError;
 
 /// Parses the embedded manifest.
 ///
@@ -160,20 +134,7 @@ pub fn manifest() -> Result<Manifest, PackError> {
 /// # Errors
 /// [`PackBuildError::Rule`] on the first checker error, [`PackBuildError::Lower`] otherwise.
 pub fn compile_rule(file: &str, text: &str) -> Result<Vec<Plan>, PackBuildError> {
-    if let Some(d) = compile_diagnostics(file, text)
-        .into_iter()
-        .find(|d| d.severity == Severity::Error)
-    {
-        tracing::warn!(file, message = %d.message, "grimble-websec rule does not compile");
-        return Err(PackBuildError::Rule {
-            file: file.to_owned(),
-            report: d.message,
-        });
-    }
-    lower_source(file, text).map_err(|e| PackBuildError::Lower {
-        file: file.to_owned(),
-        reason: e.to_string(),
-    })
+    gob_packs::embedded::compile_embedded(NAME, file, text)
 }
 
 /// Compiles every embedded rule, in source order.
@@ -181,12 +142,7 @@ pub fn compile_rule(file: &str, text: &str) -> Result<Vec<Plan>, PackBuildError>
 /// # Errors
 /// The first [`PackBuildError`] of any rule.
 pub fn plans() -> Result<Vec<Plan>, PackBuildError> {
-    let mut out = Vec::new();
-    for (file, text) in RULES {
-        out.extend(compile_rule(file, text)?);
-    }
-    tracing::debug!(rules = out.len(), "grimble-websec pack compiled");
-    Ok(out)
+    gob_packs::embedded::plans_of(NAME, &RULES)
 }
 
 /// The namespace of a rule id: the id without its trailing digits.
@@ -225,17 +181,7 @@ pub fn verify_tree(
     root: &Path,
     read: impl Fn(&Path) -> Option<Vec<u8>>,
 ) -> Result<Digest, PackBuildError> {
-    let embedded = [("pack.toml", MANIFEST_TEXT)].into_iter().chain(RULES);
-    for (rel, text) in embedded {
-        if read(&root.join(rel)).as_deref() != Some(text.as_bytes()) {
-            tracing::warn!(
-                file = rel,
-                "grimble-websec pack tree differs from the embedded copy"
-            );
-            return Err(PackBuildError::Drift(rel.to_owned()));
-        }
-    }
-    Ok(tree_digest(root, &[])?)
+    gob_packs::embedded::verify_embedded(NAME, (MANIFEST_TEXT, &RULES), root, read)
 }
 
 /// The lock entry for the pack tree at `root`: the tree digest covers every file under it.
@@ -246,6 +192,5 @@ pub fn locked(
     root: &Path,
     read: impl Fn(&Path) -> Option<Vec<u8>>,
 ) -> Result<LockedPack, PackBuildError> {
-    let digest = verify_tree(root, read)?;
-    Ok(snapshot(&manifest()?, None, &digest))
+    gob_packs::embedded::locked_embedded(verify_tree(root, read), manifest())
 }

@@ -38,84 +38,35 @@ use gob_text::FileInterner;
 
 use crate::Crunk;
 use crate::design_cycle::{enabled, file_span};
+use crate::rule_decl::pack_rule;
 
 /// A research note older than this many days is stale.
 pub const STALE_DAYS: u32 = 365;
 
+pack_rule! {
 /// A persona or journey cites no research, or something that does not exist.
-#[derive(Debug, Clone, Copy, Default, Rule)]
-#[rule(
-    id = "UX008",
-    slug = "research-evidence",
-    family = "UX",
-    product = "crunk",
-    severity = Error,
-    tier = Universal,
-    scope = Repo,
-    fix = Manual,
-    version = 1
-)]
-pub struct Ux008;
+    Ux008 = "UX008" "research-evidence" "UX";
+}
 
+pack_rule! {
 /// A research note is older than the staleness window.
-#[derive(Debug, Clone, Copy, Default, Rule)]
-#[rule(
-    id = "UX009",
-    slug = "research-stale",
-    family = "UX",
-    product = "crunk",
-    severity = Error,
-    tier = Universal,
-    scope = Repo,
-    fix = Manual,
-    version = 1
-)]
-pub struct Ux009;
+    Ux009 = "UX009" "research-stale" "UX";
+}
 
+pack_rule! {
 /// A flow step has no analytics event, in a live project.
-#[derive(Debug, Clone, Copy, Default, Rule)]
-#[rule(
-    id = "UX010",
-    slug = "metric-step-event",
-    family = "UX",
-    product = "crunk",
-    severity = Error,
-    tier = Universal,
-    scope = Repo,
-    fix = Manual,
-    version = 1
-)]
-pub struct Ux010;
+    Ux010 = "UX010" "metric-step-event" "UX";
+}
 
+pack_rule! {
 /// An experiment has no guardrail metric, or one that does not exist, in a live project.
-#[derive(Debug, Clone, Copy, Default, Rule)]
-#[rule(
-    id = "UX011",
-    slug = "experiment-guardrail",
-    family = "UX",
-    product = "crunk",
-    severity = Error,
-    tier = Universal,
-    scope = Repo,
-    fix = Manual,
-    version = 1
-)]
-pub struct Ux011;
+    Ux011 = "UX011" "experiment-guardrail" "UX";
+}
 
+pack_rule! {
 /// An experiment has run past its maximum age, in a live project.
-#[derive(Debug, Clone, Copy, Default, Rule)]
-#[rule(
-    id = "UX012",
-    slug = "experiment-stale",
-    family = "UX",
-    product = "crunk",
-    severity = Error,
-    tier = Universal,
-    scope = Repo,
-    fix = Manual,
-    version = 1
-)]
-pub struct Ux012;
+    Ux012 = "UX012" "experiment-stale" "UX";
+}
 
 /// The run's date, or `None` when the run had no clock.
 fn today(snap: &Snapshot<Crunk>) -> Option<Date> {
