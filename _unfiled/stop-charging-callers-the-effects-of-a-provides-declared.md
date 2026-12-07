@@ -1,0 +1,10 @@
++++
+id = "01M975CPWY06W38Y2RQFWRXBJY"
+title = "Stop charging callers the effects of a provides-declared boundary in propagate_cross_node (117 reach-only grants)"
+type = "task"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-07T02:30:11Z"
+updated = "2026-12-07T02:30:11Z"
++++
