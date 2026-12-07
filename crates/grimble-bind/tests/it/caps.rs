@@ -272,6 +272,20 @@ fn a_clap_command_is_not_a_process_spawn_but_std_process_command_is_part_2() {
     assert_eq!(atoms(&b), ["cap/node/a/process.spawn"], "{:?}", b.findings);
 }
 
+// frob:ticket 01M98BEV7QARMMTN7GAFBV51ZG
+// frob:tests crates/grimble-bind/src/caps.rs::evaluate
+#[test]
+fn a_clap_command_reexported_through_gob_cli_is_not_a_process_spawn() {
+    let written = [
+        "fn cli() {\n    let _ = gob_cli::clap::Command::new(\"x\");\n}\n",
+        "use gob_cli::clap::Command;\nfn cli() {\n    let _ = Command::new(\"x\");\n}\n",
+    ];
+    for src in written {
+        let b = bind_file("src/x.rs", src, "");
+        assert!(of(&b, "CAP001").is_empty(), "{src}: {:?}", b.findings);
+    }
+}
+
 fn shrink_fixture(body: &str) -> (tempfile::TempDir, Binding) {
     let dir = tempfile::tempdir().unwrap();
     std::fs::create_dir_all(dir.path().join("src")).unwrap();

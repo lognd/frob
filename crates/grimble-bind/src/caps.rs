@@ -266,6 +266,51 @@ fn callee_of(text: &str) -> &str {
     text.strip_suffix("(..)").unwrap_or(text)
 }
 
+/// The import-expanded path of each Rust call of a file, by (line, spelled text).
+type Expanded = BTreeMap<(u32, String), String>;
+
+/// The import-expanded path of every Rust path call in `src`.
+// frob:ticket 01M98BEV7QARMMTN7GAFBV51ZG
+fn expanded_calls(src: &str) -> Expanded {
+    gob_symbols::path_uses("rust", src)
+        .into_iter()
+        .filter(|pu| pu.call && !pu.computed && !pu.dynamic)
+        .map(|pu| ((pu.line, pu.spelled), pu.path))
+        .collect()
+}
+
+/// True when the Rust call spelled `callee` at `line` names a path an import roots in a crate whose
+/// `Command` is a builder (`use gob_cli::clap::Command; Command::new(..)`), so no vocabulary matches.
+// frob:ticket 01M98BEV7QARMMTN7GAFBV51ZG
+fn import_roots_in_non_process_crate(expanded: &Expanded, line: Option<u32>, callee: &str) -> bool {
+    let Some(line) = line else { return false };
+    expanded
+        .get(&(line, callee.to_owned()))
+        .and_then(|p| p.split_once("::"))
+        .is_some_and(|(root, _)| gob_ir::core_pack::non_process_crates().contains(&root))
+}
+
+/// [`import_roots_in_non_process_crate`] for a call in `code`, expanding its file once.
+// frob:ticket 01M98BEV7QARMMTN7GAFBV51ZG
+fn builder_import(
+    cache: &mut BTreeMap<String, Expanded>,
+    code: &CodeFile,
+    line: Option<u32>,
+    callee: &str,
+) -> bool {
+    if code.language != "rust" || !callee.contains("::") {
+        return false;
+    }
+    if !cache.contains_key(&code.path)
+        && let Some(src) = code.source()
+    {
+        cache.insert(code.path.clone(), expanded_calls(&src));
+    }
+    cache
+        .get(&code.path)
+        .is_some_and(|x| import_roots_in_non_process_crate(x, line, callee))
+}
+
 /// True when a computed (unknown-tail) use of `path` may reach vocabulary `name`: the name lives
 /// under the path, is the path, or (Rust) is spelled relative to a module the path ends in, as
 /// after `use std::arch::*` (names are matched by suffix, so `arch::asm` is `std::arch::asm`).
@@ -1641,6 +1686,7 @@ fn drop_shadowed_guesses(uses: &mut Uses) {
     );
 }
 
+// frob:ticket 01M98BEV7QARMMTN7GAFBV51ZG
 fn observe(cx: &Cx<'_>) -> Uses {
     let edges: Vec<_> = cx
         .graph
@@ -1649,6 +1695,7 @@ fn observe(cx: &Cx<'_>) -> Uses {
         .filter(|e| is_open_call(e))
         .collect();
     let mut sources: BTreeMap<String, Option<String>> = BTreeMap::new();
+    let mut expanded: BTreeMap<String, Expanded> = BTreeMap::new();
     let mut uses = Uses::default();
     let mut vocabs: BTreeMap<String, Vec<(&str, BTreeSet<&str>)>> = BTreeMap::new();
     // A name-only call carries one edge per same-named method: judge the site once.
@@ -1694,7 +1741,12 @@ fn observe(cx: &Cx<'_>) -> Uses {
         let vocab = vocabs
             .entry(code.language.clone())
             .or_insert_with(|| vocabularies(&code.language, cx.packs));
-        for Hit { atom, certain } in atoms_of(vocab, &code.language, callee, &mut is_path) {
+        let hits = atoms_of(vocab, &code.language, callee, &mut is_path);
+        if !hits.is_empty() && builder_import(&mut expanded, code, e.line, callee) {
+            tracing::debug!(callee, "import roots the call in a non-process crate");
+            continue;
+        }
+        for Hit { atom, certain } in hits {
             let u = Use {
                 atom,
                 file: path.to_owned(),

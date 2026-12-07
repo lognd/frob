@@ -32,8 +32,11 @@ pub struct CrateDeps {
     /// Nearest manifest directory per source directory (`None`: no manifest above).
     owner: HashMap<String, Option<String>>,
     direct: HashMap<String, NamedDeps>,
+    /// Like `direct` without `[dev-dependencies]`: what a crate's non-test code can call.
+    normal: HashMap<String, NamedDeps>,
     names: HashMap<String, Option<String>>,
     closure: HashMap<String, BTreeSet<String>>,
+    normal_closure: HashMap<String, BTreeSet<String>>,
     dotnet: DotnetProjects,
     unity: UnityProjects,
     node: NodeProjects,
@@ -62,7 +65,10 @@ fn quoted_value<'a>(text: &'a str, key: &str) -> Option<&'a str> {
 }
 
 /// Dependency entries of a manifest: `(name, inline text)` per dependency line, and bare tables.
-fn dependency_entries(manifest: &str) -> Vec<(String, String)> {
+///
+/// `dev` keeps the `[dev-dependencies]` tables; without it only what non-test code can link remains.
+// frob:ticket 01M98BEV7QARMMTN7GAFBV51ZG
+fn dependency_entries(manifest: &str, dev: bool) -> Vec<(String, String)> {
     let mut out: Vec<(String, String)> = Vec::new();
     let mut in_deps = false;
     let mut table_dep: Option<usize> = None;
@@ -70,7 +76,12 @@ fn dependency_entries(manifest: &str) -> Vec<(String, String)> {
         let line = raw.trim();
         if let Some(header) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
             table_dep = None;
-            in_deps = header.ends_with("dependencies") && !header.starts_with("workspace.");
+            let skipped = !dev && header.contains("dev-dependencies");
+            in_deps =
+                header.ends_with("dependencies") && !header.starts_with("workspace.") && !skipped;
+            if skipped {
+                continue;
+            }
             if let Some((_, name)) = header.rsplit_once("dependencies.") {
                 out.push((name.to_owned(), String::new()));
                 table_dep = Some(out.len() - 1);
@@ -117,8 +128,10 @@ impl CrateDeps {
             workspace: HashMap::new(),
             owner: HashMap::new(),
             direct: HashMap::new(),
+            normal: HashMap::new(),
             names: HashMap::new(),
             closure: HashMap::new(),
+            normal_closure: HashMap::new(),
             dotnet: DotnetProjects::new(root),
             unity: UnityProjects::new(root),
             node: NodeProjects::new(root),
@@ -176,7 +189,14 @@ impl CrateDeps {
     }
 
     fn direct_deps(&mut self, krate: &str) -> NamedDeps {
-        if let Some(d) = self.direct.get(krate) {
+        self.deps_of(krate, true)
+    }
+
+    /// The direct dependencies of `krate`; `dev` adds its `[dev-dependencies]` (Cargo crates only).
+    // frob:ticket 01M98BEV7QARMMTN7GAFBV51ZG
+    fn deps_of(&mut self, krate: &str, dev: bool) -> NamedDeps {
+        let cache = if dev { &self.direct } else { &self.normal };
+        if let Some(d) = cache.get(krate) {
             return d.clone();
         }
         if is_package_json(krate) {
@@ -210,7 +230,7 @@ impl CrateDeps {
         )
         .unwrap_or_default();
         let mut deps = Vec::new();
-        for (name, inline) in dependency_entries(&text) {
+        for (name, inline) in dependency_entries(&text, dev) {
             let extern_name = name.replace('-', "_");
             if let Some(p) = quoted_value(&inline, "path") {
                 deps.push((extern_name, join_rel(krate, p)));
@@ -220,7 +240,12 @@ impl CrateDeps {
                 deps.push((extern_name, dir.clone()));
             }
         }
-        self.direct.insert(krate.to_owned(), deps.clone());
+        let cache = if dev {
+            &mut self.direct
+        } else {
+            &mut self.normal
+        };
+        cache.insert(krate.to_owned(), deps.clone());
         deps
     }
 
@@ -279,6 +304,24 @@ impl CrateDeps {
             self.closure.insert(from.to_owned(), seen);
         }
         self.closure[from].iter().cloned().collect()
+    }
+
+    /// Like [`Self::transitive_deps`] without any `[dev-dependencies]`: the crates `from`'s non-test code links.
+    // frob:ticket 01M98BEV7QARMMTN7GAFBV51ZG
+    pub fn transitive_normal_deps(&mut self, from: &str) -> Vec<String> {
+        if !self.normal_closure.contains_key(from) {
+            let mut seen = BTreeSet::new();
+            let mut stack = vec![from.to_owned()];
+            while let Some(c) = stack.pop() {
+                for (_, d) in self.deps_of(&c, false) {
+                    if seen.insert(d.clone()) {
+                        stack.push(d);
+                    }
+                }
+            }
+            self.normal_closure.insert(from.to_owned(), seen);
+        }
+        self.normal_closure[from].iter().cloned().collect()
     }
 
     /// True when code in crate `from` can call code in crate `to` (itself or a transitive dependency).
@@ -387,12 +430,24 @@ mod tests {
     #[test]
     fn parses_path_workspace_and_table_dependencies() {
         let m = "[package]\nname = \"a\"\n[dependencies]\nb = { path = \"../b\" }\nc.workspace = true\nserde = \"1\"\n[dev-dependencies.d]\npath = \"../d\"\n";
-        let e = dependency_entries(m);
+        let e = dependency_entries(m, true);
         let names: Vec<&str> = e.iter().map(|(n, _)| n.as_str()).collect();
         assert_eq!(names, ["b", "c", "serde", "d"], "{e:?}");
         assert_eq!(quoted_value(&e[0].1, "path"), Some("../b"));
         assert!(e[1].1.contains("workspace = true"));
         assert_eq!(quoted_value(&e[3].1, "path"), Some("../d"));
+    }
+
+    // frob:ticket 01M98BEV7QARMMTN7GAFBV51ZG
+    // frob:tests crates/gob-symbols/src/crates.rs::dependency_entries
+    #[test]
+    fn the_non_dev_view_drops_every_dev_dependency_table() {
+        let m = "[dependencies]\nb = { path = \"../b\" }\n[dev-dependencies]\nx = { path = \"../x\" }\n[dev-dependencies.d]\npath = \"../d\"\n[build-dependencies]\nz = { path = \"../z\" }\n";
+        let names: Vec<String> = dependency_entries(m, false)
+            .into_iter()
+            .map(|(n, _)| n)
+            .collect();
+        assert_eq!(names, ["b", "z"]);
     }
 
     #[test]

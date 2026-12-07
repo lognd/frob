@@ -357,3 +357,55 @@ fn unknown_receiver_call_in_file_outside_any_package_reaches_every_crates_method
     assert!(calls.iter().any(|(t, _)| t.ends_with("b/src/lib.rs::B.m")));
     assert!(calls.iter().all(|(_, s)| *s == Status::May), "{calls:?}");
 }
+
+// frob:ticket 01M98BEV7QARMMTN7GAFBV51ZG
+// frob:tests crates/gob-symbols/src/graph.rs::Index.linked_crates
+#[test]
+fn a_dev_dependency_is_not_a_name_only_candidate_of_src_code() {
+    let dir = tmp();
+    let c_toml = (
+        "crates/c/Cargo.toml",
+        "[package]\nname = \"c-app\"\n\n[dev-dependencies]\na-lib = { path = \"../a\" }\n",
+    );
+    let a = (
+        "crates/a/src/lib.rs",
+        "pub struct A;\nimpl A {\n    pub fn m(&self) {}\n}\n",
+    );
+    let c = (
+        "crates/c/src/lib.rs",
+        "pub struct C;\nimpl C {\n    pub fn m(&self) {}\n}\npub fn go() { make().m(); }\n",
+    );
+    let t = ("crates/c/tests/t.rs", "pub fn t() { make().m(); }\n");
+    let g = graph_in(dir.path(), &[ROOT, A_TOML, c_toml, a, c, t]);
+    let src = calls_of(&g, "crates/c/src/lib.rs::go");
+    assert_eq!(
+        src.len(),
+        1,
+        "src code cannot call a dev-dependency: {src:?}"
+    );
+    assert!(src[0].0.ends_with("c/src/lib.rs::C.m"), "{src:?}");
+    let test = calls_of(&g, "crates/c/tests/t.rs::t");
+    assert!(
+        test.iter().any(|(t, _)| t.ends_with("a/src/lib.rs::A.m")),
+        "a test may call a dev-dependency: {test:?}"
+    );
+}
+
+// frob:ticket 01M98BEV7QARMMTN7GAFBV51ZG
+// frob:tests crates/gob-symbols/src/graph.rs::SymbolGraph.from_files_with_deps
+#[test]
+fn a_path_call_rooted_at_a_reexported_clap_never_reaches_a_repository_command() {
+    let dir = tmp();
+    // b-app links a-lib, whose own `Command::new` is unrelated to `a_lib::clap::Command::new`.
+    let a = (
+        "crates/a/src/lib.rs",
+        "pub struct Command;\nimpl Command {\n    pub fn new(_n: &str) -> Self { Self }\n}\n",
+    );
+    let b = (
+        "crates/b/src/lib.rs",
+        "pub fn go() { let _ = a_lib::clap::Command::new(\"x\"); }\n",
+    );
+    let g = graph_in(dir.path(), &[ROOT, A_TOML, B_TOML, a, b]);
+    let calls = calls_of(&g, "crates/b/src/lib.rs::go");
+    assert!(calls.is_empty(), "{calls:?}");
+}

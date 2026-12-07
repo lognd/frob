@@ -252,6 +252,7 @@ pub(super) fn deps_digest(idx: &Index) -> String {
     feed_sorted(&mut h, "file_crate", &idx.file_crate);
     feed_sorted(&mut h, "externs", &idx.externs);
     feed_sorted(&mut h, "reach", &idx.reach);
+    feed_sorted(&mut h, "reach_src", &idx.reach_src);
     let (cs, ts): (&CsIndex, &TsIndex) = (&idx.cs, &idx.ts);
     cs.feed_deps(&mut h);
     ts.feed_deps(&mut h);

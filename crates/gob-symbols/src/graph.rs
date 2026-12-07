@@ -253,6 +253,8 @@ struct Index {
     all_crates: BTreeSet<String>,
     /// Crate directory to the directories of the crates it links transitively (unknown-receiver candidates).
     reach: HashMap<String, Vec<String>>,
+    /// Like `reach` through `[dependencies]` only: what a `src/` file outside any test can call.
+    reach_src: HashMap<String, Vec<String>>,
     /// Crate directory to the extern crate names nameable inside it, with their directories.
     externs: HashMap<String, Vec<(String, String)>>,
     /// (crate dir, module path) to the file-level `pub use` bindings of that module.
@@ -314,18 +316,31 @@ impl Index {
         &self.memo[usize::try_from(h % MEMO_SHARDS as u64).expect("shard index fits usize")]
     }
 
+    /// Records what crate `owner` links: with and without its `[dev-dependencies]`.
+    // frob:ticket 01M98BEV7QARMMTN7GAFBV51ZG
+    fn record_reach(&mut self, owner: &str, deps: &mut CrateDeps) {
+        self.reach
+            .insert(owner.to_owned(), deps.transitive_deps(owner));
+        self.reach_src
+            .insert(owner.to_owned(), deps.transitive_normal_deps(owner));
+    }
+
     /// The crates other than `here` whose code a call in `file` may reach.
     /// frob:ticket 01M3ZWN5CJ3BQVBGBRG62ZYZ2M
     /// A file with no Cargo package above it is never ruled out, so every crate may be reached.
+    /// A `src/` file does not see `[dev-dependencies]`; tests, benches and examples do.
+    // frob:ticket 01M98BEV7QARMMTN7GAFBV51ZG
     fn linked_crates(&self, file: &str, here: &str) -> Vec<String> {
         let all: Option<&BTreeSet<String>> =
             self.unowned.contains(file).then_some(&self.all_crates);
+        let in_src = file.starts_with("src/") || file.contains("/src/");
+        let table = if in_src { &self.reach_src } else { &self.reach };
         match all {
             Some(all) => all.iter().filter(|d| d.as_str() != here).cloned().collect(),
             None => self
                 .file_crate
                 .get(file)
-                .and_then(|o| self.reach.get(o))
+                .and_then(|o| table.get(o))
                 .into_iter()
                 .flatten()
                 .filter(|d| d.as_str() != here)
@@ -959,6 +974,7 @@ impl SymbolGraph {
             all_crates: BTreeSet::new(),
             externs: HashMap::new(),
             reach: HashMap::new(),
+            reach_src: HashMap::new(),
             pubuses: HashMap::new(),
             fields: HashMap::new(),
             struct_count: HashMap::new(),
@@ -993,7 +1009,7 @@ impl SymbolGraph {
                 if !idx.externs.contains_key(&owner) {
                     let named = d.extern_crates(&owner);
                     idx.externs.insert(owner.clone(), named);
-                    idx.reach.insert(owner.clone(), d.transitive_deps(&owner));
+                    idx.record_reach(&owner, d);
                 }
                 idx.file_crate.insert(f.path.clone(), owner);
             }
