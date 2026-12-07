@@ -4,7 +4,8 @@ title = "grimble explain answers GRL codes the diagnostics point at"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-07T01:59:28Z"
-updated = "2026-12-07T01:59:28Z"
+updated = "2026-12-07T01:59:32Z"
 +++
