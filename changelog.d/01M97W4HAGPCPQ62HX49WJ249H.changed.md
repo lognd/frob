@@ -1,0 +1,1 @@
+DUP001 runs on this repository at `dup_min_tokens = 700` (it found 31 clones at 300: the per-crate `rules/mod.rs` registration blocks and the per-language `gob-symbols` extractors). The size steps back down as those are folded.
