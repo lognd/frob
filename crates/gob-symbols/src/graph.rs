@@ -1609,6 +1609,7 @@ impl SymbolGraph {
     }
 
     // frob:ticket 01M97NZ7496QYB09CGB678VVS5
+    // frob:ticket 01M999P2STBADNNYD4C886CGF4
     /// `x.name(..)`: the receiver's own methods when its type is proven, else every method that fits the call shape.
     fn resolve_method(
         &self,
@@ -1661,6 +1662,9 @@ impl SymbolGraph {
                 .collect();
             let sibling;
             (mine, sibling) = self.narrow_to_own_impl(caller, receiver, mine);
+            if mine.len() > 1 && idx.declared_once_in(caller.path(), &home, &t) {
+                mine = self.prefer_own_file_type(caller, Some(&t), mine);
+            }
             if let [one] = mine.as_slice() {
                 let own_file = self.graph[*one].symref.path() == caller.path();
                 let unique = sibling
@@ -2089,6 +2093,7 @@ impl SymbolGraph {
         }
     }
 
+    // frob:ticket 01M999P2STBADNNYD4C886CGF4
     /// `Q::name(..)`: candidates whose enclosing type or module is `Q`.
     fn resolve_qualified(
         &self,
@@ -2097,6 +2102,9 @@ impl SymbolGraph {
         named: Vec<NodeIndex>,
         uses: &[UseBinding],
     ) -> Outcome {
+        if matches!(qualifier, "super" | "self") {
+            return self.resolve_relative(caller, qualifier, named);
+        }
         let q = if qualifier == "Self" {
             let segs = caller.segments();
             segs.len()
@@ -2123,6 +2131,7 @@ impl SymbolGraph {
                 }
             })
             .collect();
+        let cands = self.prefer_own_file_type(caller, q.as_deref(), cands);
         match cands.as_slice() {
             [] => Outcome::Gap(GapReason::Unbound),
             [one] => {
@@ -2133,6 +2142,81 @@ impl SymbolGraph {
             }
             _ => Outcome::Hit(cands, Status::May),
         }
+    }
+
+    // frob:ticket 01M999P2STBADNNYD4C886CGF4
+    /// Of several same-named types' associated functions, the one in the caller's own file when exactly one is.
+    ///
+    /// A file that defines `Lines` cannot also import another `Lines`, so `Lines::of(..)` there is its own.
+    fn prefer_own_file_type(
+        &self,
+        caller: &Symref,
+        ty: Option<&str>,
+        cands: Vec<NodeIndex>,
+    ) -> Vec<NodeIndex> {
+        let Some(ty) = ty.filter(|_| cands.len() > 1) else {
+            return cands;
+        };
+        let own: Vec<NodeIndex> = cands
+            .iter()
+            .copied()
+            .filter(|&n| {
+                let r = &self.graph[n];
+                let segs = r.symref.segments();
+                let parent = segs.len().checked_sub(2).map(|i| base_segment(&segs[i]));
+                r.symref.path() == caller.path() && parent == Some(ty)
+            })
+            .collect();
+        if own.len() == 1 { own } else { cands }
+    }
+
+    // frob:ticket 01M999P2STBADNNYD4C886CGF4
+    /// `super::name(..)` and `self::name(..)`: the top-level free functions of the module the path names.
+    ///
+    /// Inline `mod` blocks share their file's module path, so the caller's inline depth decides which file
+    /// module `self` and `super` mean; deeper than one inline level is left unresolved.
+    fn resolve_relative(&self, caller: &Symref, qualifier: &str, named: Vec<NodeIndex>) -> Outcome {
+        let (_, own) = crate_and_module(caller.path());
+        let depth = self.index.get(caller).map_or(0, |&n| self.inline_depth(n));
+        let target = match (qualifier, depth) {
+            ("self", 0) | ("super", 1) => own,
+            ("super", 0) => own[..own.len().saturating_sub(1)].to_vec(),
+            _ => return Outcome::Gap(GapReason::Unbound),
+        };
+        let cands: Vec<NodeIndex> = named
+            .into_iter()
+            .filter(|&n| {
+                let r = &self.graph[n];
+                r.kind == SymbolKind::Function
+                    && r.symref.segments().len() == 1
+                    && crate_and_module(r.symref.path()).1 == target
+            })
+            .collect();
+        tracing::debug!(
+            qualifier,
+            candidates = cands.len(),
+            "module-relative path call"
+        );
+        match cands.as_slice() {
+            [] => Outcome::Gap(GapReason::Unbound),
+            [_] => Outcome::Hit(cands, Status::Must),
+            _ => Outcome::Hit(cands, Status::May),
+        }
+    }
+
+    // frob:ticket 01M999P2STBADNNYD4C886CGF4
+    /// How many inline `mod` blocks enclose `n`.
+    fn inline_depth(&self, n: NodeIndex) -> usize {
+        let mut depth = 0;
+        let mut cur = self.parent_of(n);
+        while let Some(p) = cur {
+            let r = &self.graph[p];
+            if r.kind == SymbolKind::Module && !r.symref.segments().is_empty() {
+                depth += 1;
+            }
+            cur = self.parent_of(p);
+        }
+        depth
     }
 
     fn only_free(&self, nodes: Vec<NodeIndex>) -> Vec<NodeIndex> {

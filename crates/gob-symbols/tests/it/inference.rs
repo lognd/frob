@@ -568,6 +568,7 @@ fn macro_arguments_after_a_long_prefix_and_across_lines_still_resolve_exactly() 
     assert_foo_must(&g, "t2");
 }
 
+// frob:ticket 01M999P2STBADNNYD4C886CGF4
 // frob:tests crates/gob-symbols/src/graph.rs::SymbolGraph.link_calls
 #[test]
 fn crate_paths_resolve_in_source_files_only() {
@@ -584,8 +585,11 @@ fn crate_paths_resolve_in_source_files_only() {
         "{t1:?}"
     );
     assert_eq!(lib_call_edges(&g, "s1"), vec![(None, Status::Unknown)]);
-    // `self::` depends on inline modules the file alone cannot name: left unresolved.
-    assert_eq!(lib_call_edges(&g, "s2"), vec![(None, Status::Unknown)]);
+    // `self::` from a top-level function means the file's own module: the top-level `load`, not `util::load`.
+    assert_eq!(
+        lib_call_edges(&g, "s2"),
+        vec![(Some("c/src/lib.rs::load".to_owned()), Status::Must)]
+    );
     // An integration test file is its own crate: `crate::` there is not this library's root.
     let test = SymbolGraph::from_files(vec![
         extract("c/src/lib.rs", lib),
@@ -680,6 +684,7 @@ fn unit_struct_values_and_struct_literals_are_typed() {
     assert!(go_edges(&g, "s1").iter().all(|(_, s)| *s == Status::May));
 }
 
+// frob:ticket 01M999P2STBADNNYD4C886CGF4
 // frob:tests crates/gob-symbols/src/graph.rs::SymbolGraph.link_calls
 #[test]
 fn a_type_declared_once_in_the_calling_file_is_that_type() {
@@ -695,13 +700,9 @@ fn a_type_declared_once_in_the_calling_file_is_that_type() {
     );
     let b_calls = test_calls(&g, "c/tests/b.rs");
     assert!(b_calls.contains(&("c/tests/b.rs::Fx.only_b".to_owned(), Status::Must)));
-    // `shared` exists on both `Fx`: not provably this file's.
-    assert!(
-        b_calls
-            .iter()
-            .filter(|(t, _)| t.ends_with(".shared"))
-            .all(|(_, s)| *s == Status::May)
-    );
+    // `shared` exists on both `Fx`, but this file declares `Fx` once: its own `shared`.
+    assert!(b_calls.contains(&("c/tests/b.rs::Fx.shared".to_owned(), Status::Must)));
+    assert!(b_calls.iter().all(|(t, _)| !t.starts_with("c/tests/a.rs")));
 }
 
 // frob:tests crates/gob-symbols/src/graph.rs::SymbolGraph.link_calls
