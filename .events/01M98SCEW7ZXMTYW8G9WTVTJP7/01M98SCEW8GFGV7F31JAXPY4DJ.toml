@@ -1,0 +1,8 @@
+kind = "create"
+title = "docs: why cards for frob (docs/why/frob.md) and the docs/why index"
+type = "chore"
+category = "todo"
+priority = "medium"
+at = "2026-12-07T17:38:49Z"
+actor = "lognd"
+rev = 1
