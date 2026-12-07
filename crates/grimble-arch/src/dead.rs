@@ -121,32 +121,41 @@ fn candidates_of<'g>(
 }
 
 // frob:ticket 01M98T29CWQZNV6MDHM7YTFTZP
-/// Per call site (caller, line, callee text), how many workspace methods it may call.
+// frob:ticket 01M999P2C6XKRKR6R1B3JFP6JX
+/// Per call site (caller, line, callee text), how many distinct workspace units it may call.
+///
+/// The cfg-gated variants of one function (`[dupN]`) are one unit, and so are repeated edges to the same target.
 fn name_only_fanout(graph: &SymbolGraph) -> BTreeMap<(String, Option<u32>, Option<String>), usize> {
-    let mut fanout: BTreeMap<(String, Option<u32>, Option<String>), usize> = BTreeMap::new();
+    let mut targets: BTreeMap<(String, Option<u32>, Option<String>), BTreeSet<String>> =
+        BTreeMap::new();
     for e in graph.edges_with_status() {
-        if e.kind == EdgeKind::Calls && e.status == Status::May && e.to.is_some() {
-            *fanout
+        if let (EdgeKind::Calls, Status::May, Some(to)) = (e.kind, e.status, &e.to) {
+            targets
                 .entry((e.from.to_string(), e.line, e.text.clone()))
-                .or_default() += 1;
+                .or_default()
+                .insert(undup(&to.to_string()).to_owned());
         }
     }
-    fanout
+    targets.into_iter().map(|(k, v)| (k, v.len())).collect()
 }
 
-/// Per referring unit and spelled name, how many targets a function-value reference may mean.
+// frob:ticket 01M999P2C6XKRKR6R1B3JFP6JX
+/// Per referring unit and spelled name, how many distinct targets a function-value reference may mean.
+///
+/// Naming one function twice from one unit, or naming it in cfg-gated variants, is still one target.
 fn value_fanout(graph: &SymbolGraph) -> BTreeMap<(String, String), usize> {
-    let mut fanout: BTreeMap<(String, String), usize> = BTreeMap::new();
+    let mut targets: BTreeMap<(String, String), BTreeSet<String>> = BTreeMap::new();
     for e in graph.edges_with_status() {
-        if let (EdgeKind::References, Status::May, Some(name), Some(_)) =
+        if let (EdgeKind::References, Status::May, Some(name), Some(to)) =
             (e.kind, e.status, &e.name, &e.to)
         {
-            *fanout
+            targets
                 .entry((e.from.to_string(), name.clone()))
-                .or_default() += 1;
+                .or_default()
+                .insert(undup(&to.to_string()).to_owned());
         }
     }
-    fanout
+    targets.into_iter().map(|(k, v)| (k, v.len())).collect()
 }
 
 /// True when `key` or a unit enclosing it is in `dead`: what a dead unit calls is not a use.

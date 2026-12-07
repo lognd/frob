@@ -782,6 +782,82 @@ fn dead_flags_mutual_recursion_and_functions_only_dead_code_calls() {
     }
 }
 
+// frob:ticket 01M999P2C6XKRKR6R1B3JFP6JX
+#[test]
+fn dead_counts_a_function_named_twice_by_one_unit_as_one_target() {
+    // frob:tests crates/grimble-arch/src/dead.rs::value_fanout
+    let dir = tempfile::tempdir().expect("tempdir");
+    krate(dir.path(), "a", None);
+    write(
+        dir.path(),
+        "a/src/lib.rs",
+        "fn double(x: u32) -> u32 {\n    x * 2\n}\n\npub fn run(v: Vec<u32>) -> (Vec<u32>, Vec<u32>) {\n    (v.clone().into_iter().map(double).collect(), v.into_iter().map(double).collect())\n}\n",
+    );
+    assert!(naming(dir.path(), "DEAD001", "double").is_empty());
+}
+
+// frob:ticket 01M999P2C6XKRKR6R1B3JFP6JX
+#[test]
+fn dead_counts_cfg_gated_variants_of_one_function_as_one_target() {
+    // frob:tests crates/grimble-arch/src/dead.rs::name_only_fanout
+    let dir = tempfile::tempdir().expect("tempdir");
+    krate(dir.path(), "a", None);
+    write(
+        dir.path(),
+        "a/src/lib.rs",
+        "mod imp {\n    #[cfg(feature = \"x\")]\n    pub(super) fn run() {}\n\n    #[cfg(not(feature = \"x\"))]\n    pub(super) fn run() {}\n}\n\npub fn go() {\n    imp::run();\n}\n",
+    );
+    assert!(naming(dir.path(), "DEAD001", "run").is_empty());
+}
+
+// frob:ticket 01M999P2STBADNNYD4C886CGF4
+#[test]
+fn dead_follows_a_super_path_call_to_the_parent_module() {
+    // frob:tests crates/gob-symbols/src/graph.rs::resolve_relative
+    let dir = tempfile::tempdir().expect("tempdir");
+    krate(dir.path(), "a", None);
+    write(
+        dir.path(),
+        "a/src/lib.rs",
+        "pub mod m;\n\npub fn api() {\n    m::inner::go();\n}\n",
+    );
+    write(
+        dir.path(),
+        "a/src/m/mod.rs",
+        "pub mod inner;\n\nfn helper() {}\n\nfn other() {}\n",
+    );
+    write(
+        dir.path(),
+        "a/src/m/inner.rs",
+        "pub fn go() {\n    super::helper();\n}\n",
+    );
+    assert!(naming(dir.path(), "DEAD001", "helper").is_empty());
+    assert_eq!(naming(dir.path(), "DEAD001", "other").len(), 1);
+}
+
+// frob:ticket 01M999P2STBADNNYD4C886CGF4
+#[test]
+fn dead_prefers_the_type_declared_in_the_callers_own_file() {
+    // frob:tests crates/gob-symbols/src/graph.rs::prefer_own_file_type
+    let dir = tempfile::tempdir().expect("tempdir");
+    krate(dir.path(), "a", None);
+    write(
+        dir.path(),
+        "a/src/lib.rs",
+        "mod one;\nmod two;\n\npub fn api() {\n    one::go();\n    two::go();\n}\n",
+    );
+    for module in ["one", "two"] {
+        write(
+            dir.path(),
+            &format!("a/src/{module}.rs"),
+            "struct Lines(u32);\n\nimpl Lines {\n    fn of(n: u32) -> Self {\n        Self(n)\n    }\n\n    fn first(&self) -> u32 {\n        self.0\n    }\n}\n\npub fn go() -> u32 {\n    let l = Lines::of(1);\n    l.first()\n}\n",
+        );
+    }
+    let of = naming(dir.path(), "DEAD001", "of");
+    assert!(of.is_empty(), "{of:?}");
+    assert!(naming(dir.path(), "DEAD001", "first").is_empty());
+}
+
 #[test]
 fn large_ignores_tests_and_does_not_count_a_trailing_newline() {
     // frob:tests crates/grimble-arch/src/large.rs::check
