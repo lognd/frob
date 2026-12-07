@@ -4,13 +4,13 @@ error[E0277]: `Todo001` is declared `must_measure = true` but does not implement
 18 | pub struct Todo001;
    |            ^^^^^^^ unsatisfied trait bound
    |
-help: the trait `Measured<dyn ObligationHost>` is not implemented for `Todo001`
+help: the trait `gob_rules::Measured<dyn ObligationHost>` is not implemented for `Todo001`
   --> tests/ui_rule/fail/missing_measured/todo001.rs:18:1
    |
 18 | pub struct Todo001;
    | ^^^^^^^^^^^^^^^^^^
    = note: implement `Measured<P>` so the pipeline can tell a clean pass from an empty one
-help: the following other types implement trait `Measured<P>`
+help: the following other types implement trait `gob_rules::Measured<P>`
   --> $WORKSPACE/crates/gob-rules/src/rules/base002.rs
    |
    | impl<P: ?Sized + BaselineHost> Measured<P> for Base002 {
