@@ -179,6 +179,62 @@ fn m02_a_typescript_grant_covers_the_resolved_use() {
     );
 }
 
+/// The CAP001 findings of a TypeScript `src` under a node granting `net.connect("shop.example.com")`: `(certain, message)`.
+fn granted_host_findings(src: &str) -> Vec<(bool, String)> {
+    let b = bind_src(
+        "src/x.ts",
+        src,
+        "  may net.connect(\"shop.example.com\") because=\"api\";\n",
+    );
+    b.findings
+        .iter()
+        .filter(|f| f.rule == "CAP001")
+        .map(|f| (f.reason.is_none(), f.message.clone()))
+        .collect()
+}
+
+// frob:ticket 01M973TBQ47WR8DP3H46BD2TMV
+// frob:tests crates/grimble-bind/src/caps.rs::evaluate
+#[test]
+fn a_typescript_fetch_to_the_granted_host_is_covered() {
+    let f = granted_host_findings(
+        "export const a = () => fetch(\"https://shop.example.com/orders\");\nconst BASE = \"https://shop.example.com\";\nexport const b = () => fetch(BASE + \"/x\");\nexport const c = () => fetch(new URL(\"https://shop.example.com/y\"));\n",
+    );
+    assert!(f.is_empty(), "{f:?}");
+}
+
+// frob:ticket 01M973TBQ47WR8DP3H46BD2TMV
+// frob:tests crates/grimble-bind/src/caps.rs::evaluate
+#[test]
+fn a_typescript_fetch_to_a_foreign_host_is_a_certain_violation() {
+    let f =
+        granted_host_findings("export const a = () => fetch(\"https://evil.example.org/x\");\n");
+    assert!(f.iter().any(|(certain, _)| *certain), "{f:?}");
+}
+
+// frob:ticket 01M973TBQ47WR8DP3H46BD2TMV
+// frob:tests crates/grimble-bind/src/caps.rs::evaluate
+#[test]
+fn a_typescript_fetch_of_a_computed_url_stays_unresolved() {
+    let f = granted_host_findings("export const a = (u: string) => fetch(u);\n");
+    assert!(
+        !f.is_empty() && f.iter().all(|(certain, _)| !*certain),
+        "{f:?}"
+    );
+}
+
+// frob:ticket 01M973TCJ90FQDPJHT1WTY5YN7
+// frob:tests crates/grimble-bind/src/caps.rs::evaluate
+#[test]
+fn typescript_clock_reads_are_detected() {
+    let f = cap001(
+        "src/x.ts",
+        "export const a = () => Date.now();\nexport const b = () => performance.now();\n",
+    );
+    // clock is a warn-level atom: its ungranted use is Unresolved, never certain
+    assert!(has(&f, "clock", false), "{f:?}");
+}
+
 // frob:tests crates/grimble-bind/src/caps.rs::evaluate
 #[test]
 fn c01_csharp_using_resolves_to_a_process_spawn() {

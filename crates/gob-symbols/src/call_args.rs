@@ -1,4 +1,4 @@
-//! Statically known call arguments of Rust and Python call sites.
+//! Statically known call arguments of Rust, Python and TypeScript call sites.
 //!
 //! The capability rules (`grimble-bind` CAP001) judge a use against the `may` grant arguments
 //! of its atom, so they need the argument a call passes when the source states it. [`call_args`]
@@ -10,6 +10,7 @@
 //! argument it cannot fold as unknown, never as a pass.
 
 // frob:ticket 01M5XNNH61Z437EDDB05X9CAQE
+// frob:ticket 01M973TBQ47WR8DP3H46BD2TMV
 
 use std::collections::BTreeMap;
 
@@ -55,24 +56,36 @@ fn line(n: Node<'_>) -> u32 {
 }
 
 /// Every call in `source` with its foldable arguments, in source order. `language` is the
-/// adapter tag (`rust` or `python`); other languages and unparsable files give nothing.
+/// adapter tag (`rust`, `python` or `typescript`); other languages and unparsable files give nothing.
+// frob:ticket 01M973TBQ47WR8DP3H46BD2TMV
 pub fn call_args(language: &str, source: &str) -> Vec<CallArgs> {
     let lang = match language {
         "rust" => Language::Rust,
         "python" => Language::Python,
+        "typescript" => Language::TypeScript,
         _ => return Vec::new(),
     };
-    let ParseResult::Parsed(tree) = parse(lang, source, &ParseLimits::default()) else {
+    let ParseResult::Parsed(mut tree) = parse(lang, source, &ParseLimits::default()) else {
         tracing::debug!(language, "call_args: file not parsed");
         return Vec::new();
     };
+    if lang == Language::TypeScript && tree.root().has_error() {
+        // JSX does not parse as plain TypeScript: the `.tsx` grammar may.
+        if let ParseResult::Parsed(jsx) = parse(Language::Tsx, source, &ParseLimits::default())
+            && !jsx.root().has_error()
+        {
+            tree = jsx;
+        }
+    }
     let src: &str = &tree.text;
     let python = lang == Language::Python;
-    let consts = collect_consts(src, tree.root(), python);
+    let ts = lang == Language::TypeScript;
+    let consts = collect_consts(src, tree.root(), python, ts);
     let cx = Cx {
         src,
         consts,
         python,
+        ts,
     };
     let mut out = Vec::new();
     let mut stack = vec![tree.root()];
@@ -83,6 +96,8 @@ pub fn call_args(language: &str, source: &str) -> Vec<CallArgs> {
         }
         let is_call = if python {
             n.kind() == "call"
+        } else if ts {
+            matches!(n.kind(), "call_expression" | "new_expression")
         } else {
             n.kind() == "call_expression"
         };
@@ -90,7 +105,8 @@ pub fn call_args(language: &str, source: &str) -> Vec<CallArgs> {
             continue;
         }
         let (Some(f), Some(a)) = (
-            n.child_by_field_name("function"),
+            n.child_by_field_name("function")
+                .or_else(|| n.child_by_field_name("constructor")),
             n.child_by_field_name("arguments"),
         ) else {
             continue;
@@ -107,6 +123,7 @@ struct Cx<'a> {
     /// Foldable constants by name: `None` for a name bound more than once (ambiguous).
     consts: BTreeMap<String, Option<usize>>,
     python: bool,
+    ts: bool,
 }
 
 /// Folds Python expressions to gob-ir [`ConstValue`]s with the same rules `call_args` uses
@@ -122,8 +139,9 @@ impl<'a> Folder<'a> {
         Self {
             cx: Cx {
                 src,
-                consts: collect_consts(src, root, true),
+                consts: collect_consts(src, root, true, false),
                 python: true,
+                ts: false,
             },
         }
     }
@@ -161,7 +179,12 @@ impl<'a> Folder<'a> {
 
 /// `(start, end)` byte ranges are not storable beside the tree, so constants keep the byte
 /// offset of their value node and are re-found by `value_at`.
-fn collect_consts(src: &str, root: Node<'_>, python: bool) -> BTreeMap<String, Option<usize>> {
+fn collect_consts(
+    src: &str,
+    root: Node<'_>,
+    python: bool,
+    ts: bool,
+) -> BTreeMap<String, Option<usize>> {
     let mut found: BTreeMap<String, Vec<usize>> = BTreeMap::new();
     let mut binds: BTreeMap<String, usize> = BTreeMap::new();
     let mut stack = vec![root];
@@ -190,6 +213,23 @@ fn collect_consts(src: &str, root: Node<'_>, python: bool) -> BTreeMap<String, O
                     .or_default()
                     .push(r.start_byte());
             }
+        } else if ts {
+            if is_ts_binding(n) {
+                *binds.entry(text(src, n).to_owned()).or_default() += 1;
+            }
+            if n.kind() == "variable_declarator"
+                && is_toplevel_const(src, n)
+                && let (Some(name), Some(v)) = (
+                    n.child_by_field_name("name"),
+                    n.child_by_field_name("value"),
+                )
+                && name.kind() == "identifier"
+            {
+                found
+                    .entry(text(src, name).to_owned())
+                    .or_default()
+                    .push(v.start_byte());
+            }
         } else if matches!(n.kind(), "const_item" | "static_item") {
             let mutable = {
                 let mut cc = n.walk();
@@ -212,11 +252,59 @@ fn collect_consts(src: &str, root: Node<'_>, python: bool) -> BTreeMap<String, O
     found
         .into_iter()
         .map(|(name, at)| {
-            let unique = at.len() == 1 && (!python || binds.get(&name) == Some(&1));
+            let unique = at.len() == 1 && (!(python || ts) || binds.get(&name) == Some(&1));
             let v = if unique { Some(at[0]) } else { None };
             (name, v)
         })
         .collect()
+}
+
+/// True when `decl` is a `const` declarator written at the top level of a TypeScript module.
+fn is_toplevel_const(src: &str, decl: Node<'_>) -> bool {
+    let Some(list) = decl.parent().filter(|p| p.kind() == "lexical_declaration") else {
+        return false;
+    };
+    let top = list.parent().is_some_and(|g| {
+        g.kind() == "program"
+            || (g.kind() == "export_statement"
+                && g.parent().is_some_and(|gg| gg.kind() == "program"))
+    });
+    top && text(src, list).starts_with("const")
+}
+
+/// True when this node introduces or rebinds a TypeScript name: an over-approximation, so a
+/// shadowed or reassigned constant never folds (a miss would, an extra hit only leaves one unfolded).
+fn is_ts_binding(n: Node<'_>) -> bool {
+    if n.kind() == "shorthand_property_identifier_pattern" {
+        return true;
+    }
+    if n.kind() != "identifier" {
+        return false;
+    }
+    let Some(p) = n.parent() else { return false };
+    match p.kind() {
+        "formal_parameters"
+        | "array_pattern"
+        | "rest_pattern"
+        | "object_assignment_pattern"
+        | "import_clause"
+        | "import_specifier"
+        | "namespace_import"
+        | "update_expression" => true,
+        "variable_declarator"
+        | "function_declaration"
+        | "function_expression"
+        | "generator_function_declaration" => p.child_by_field_name("name") == Some(n),
+        "required_parameter" | "optional_parameter" | "pair_pattern" => {
+            p.child_by_field_name("pattern") == Some(n) || p.child_by_field_name("value") == Some(n)
+        }
+        "arrow_function" | "catch_clause" => p.child_by_field_name("parameter") == Some(n),
+        "assignment_expression"
+        | "augmented_assignment_expression"
+        | "assignment_pattern"
+        | "for_in_statement" => p.child_by_field_name("left") == Some(n),
+        _ => false,
+    }
 }
 
 /// True when this identifier node introduces or rebinds a name (an over-approximation: a miss
@@ -266,7 +354,7 @@ impl Cx<'_> {
                     let v = a.child_by_field_name("value").and_then(|v| self.eval(v, 0));
                     kwargs.insert(name, v);
                 }
-                "list_splat" | "dictionary_splat" => {
+                "list_splat" | "dictionary_splat" | "spread_element" => {
                     splat = true;
                     positional.push(None);
                 }
@@ -297,6 +385,8 @@ impl Cx<'_> {
         let d = depth + 1;
         if self.python {
             self.eval_python(n, d)
+        } else if self.ts {
+            self.eval_ts(n, d)
         } else {
             self.eval_rust(n, d)
         }
@@ -313,6 +403,7 @@ impl Cx<'_> {
                     | "const_item"
                     | "static_item"
                     | "expression_statement"
+                    | "program"
                     | "source_file" => break,
                     _ => node = p,
                 }
@@ -379,6 +470,44 @@ impl Cx<'_> {
                         Some(ArgValue::Str(out))
                     }
                     _ => None,
+                }
+            }
+            _ => None,
+        }
+    }
+
+    fn eval_ts(&self, n: Node<'_>, d: usize) -> Option<ArgValue> {
+        match n.kind() {
+            "string" | "template_string" => ts_string(self.src, n).map(ArgValue::Str),
+            "number" => Some(ArgValue::Str(text(self.src, n).to_owned())),
+            "parenthesized_expression"
+            | "as_expression"
+            | "satisfies_expression"
+            | "non_null_expression" => self.eval(n.named_child(0)?, d),
+            "identifier" => self.constant(text(self.src, n), d, root_of(n)),
+            "binary_expression" => {
+                let op = n.child_by_field_name("operator")?;
+                if text(self.src, op) != "+" {
+                    return None;
+                }
+                let l = self.eval_str(n.child_by_field_name("left")?, d)?;
+                let r = self.eval_str(n.child_by_field_name("right")?, d)?;
+                Some(ArgValue::Str(l + &r))
+            }
+            "array" => Some(ArgValue::Seq(self.elements(n, d))),
+            // `new URL("https://h/x")` keeps the literal: the host is read from it
+            "new_expression" => {
+                let ctor = text(self.src, n.child_by_field_name("constructor")?);
+                let args = n.child_by_field_name("arguments")?;
+                let mut cursor = args.walk();
+                let parts: Vec<Node<'_>> = args
+                    .named_children(&mut cursor)
+                    .filter(|k| k.kind() != "comment")
+                    .collect();
+                if ctor == "URL" && parts.len() == 1 {
+                    self.eval(parts[0], d)
+                } else {
+                    None
                 }
             }
             _ => None,
@@ -490,6 +619,21 @@ fn py_string(src: &str, n: Node<'_>) -> Option<String> {
     (!out.contains('\\')).then_some(out)
 }
 
+/// The contents of a TypeScript `string` or substitution-free `template_string`, or `None` when
+/// it holds an escape sequence or an interpolation.
+fn ts_string(src: &str, n: Node<'_>) -> Option<String> {
+    let mut out = String::new();
+    let mut c = n.walk();
+    for ch in n.children(&mut c) {
+        match ch.kind() {
+            "string_fragment" => out.push_str(text(src, ch)),
+            "\"" | "'" | "`" => {}
+            _ => return None,
+        }
+    }
+    Some(out)
+}
+
 /// The contents of a Rust `string_literal`, or `None` when it holds an escape.
 fn rust_string(src: &str, n: Node<'_>) -> Option<String> {
     let t = text(src, n);
@@ -589,6 +733,58 @@ mod tests {
             .map(|c| c.args[0].clone())
             .collect();
         assert_eq!(got, vec![None, None]);
+    }
+
+    // frob:ticket 01M973TBQ47WR8DP3H46BD2TMV
+    // frob:tests crates/gob-symbols/src/call_args.rs::call_args
+    #[test]
+    fn typescript_literals_templates_and_constants_fold() {
+        let src = "const BASE = \"https://shop.example.com\";\nfetch(\"https://a.com/x\");\nfetch(`https://b.com/y`);\nfetch(BASE + \"/orders\");\nfetch(new URL(\"https://c.com/z\"));\nfetch(`https://${host}/q`);\nfetch(url);\n";
+        let got: Vec<_> = call_args("typescript", src)
+            .into_iter()
+            .filter(|c| c.callee == "fetch")
+            .map(|c| c.args[0].clone())
+            .collect();
+        assert_eq!(
+            got,
+            vec![
+                s("https://a.com/x"),
+                s("https://b.com/y"),
+                s("https://shop.example.com/orders"),
+                s("https://c.com/z"),
+                None,
+                None
+            ]
+        );
+    }
+
+    // frob:ticket 01M973TBQ47WR8DP3H46BD2TMV
+    // frob:tests crates/gob-symbols/src/call_args.rs::call_args
+    #[test]
+    fn typescript_shadowed_and_escaped_values_do_not_fold() {
+        let src = "const U = \"https://a.com\";\nfunction f(U: string) { fetch(U); }\nconst V = \"https://b.com\";\nfunction g() { const V = other(); fetch(V); }\nfetch(\"x\\ny\");\n";
+        let got: Vec<_> = call_args("typescript", src)
+            .into_iter()
+            .filter(|c| c.callee == "fetch")
+            .map(|c| c.args[0].clone())
+            .collect();
+        assert_eq!(got, vec![None, None, None]);
+    }
+
+    // frob:ticket 01M973TBQ47WR8DP3H46BD2TMV
+    // frob:tests crates/gob-symbols/src/call_args.rs::call_args
+    #[test]
+    fn typescript_constructors_and_jsx_files_are_scanned() {
+        let src = "const ws = new WebSocket(\"wss://h.com/s\");\nconst el = <div onClick={() => fetch(\"https://j.com\")} />;\n";
+        let calls = call_args("typescript", src);
+        let by = |name: &str| {
+            calls
+                .iter()
+                .find(|c| c.callee == name)
+                .map(|c| c.args[0].clone())
+        };
+        assert_eq!(by("WebSocket"), Some(s("wss://h.com/s")));
+        assert_eq!(by("fetch"), Some(s("https://j.com")));
     }
 
     // frob:tests crates/gob-symbols/src/call_args.rs::call_args

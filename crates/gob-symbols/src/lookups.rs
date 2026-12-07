@@ -27,6 +27,7 @@
 // frob:ticket 01M6422ZFEPZJYJQDDM6CV37RW
 // frob:ticket 01M642307T98S89GQ4APKW7X2J
 // frob:ticket 01M67HFSK2YWDBR37W8NTP5BXK
+// frob:ticket 01M973TCJ90FQDPJHT1WTY5YN7
 
 use std::collections::BTreeMap;
 
@@ -44,6 +45,8 @@ const TS_GLOBALS: &[&str] = &[
     "Function",
     "Deno",
     "Bun",
+    "Date",
+    "performance",
     "XMLHttpRequest",
     "WebSocket",
     "EventSource",

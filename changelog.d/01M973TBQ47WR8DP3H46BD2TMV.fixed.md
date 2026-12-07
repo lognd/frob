@@ -1,0 +1,1 @@
+A TypeScript `fetch(...)`, `new WebSocket(...)` or `new URL(...)` with a literal, template or constant URL now resolves to its host, so `may net.connect("host")` grants cover it and foreign hosts are certain violations.

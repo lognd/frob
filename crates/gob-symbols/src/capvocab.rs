@@ -11,6 +11,7 @@
 // frob:ticket 01M642307T98S89GQ4APKW7X2J
 // frob:ticket 01M64230AR8DHJZY9QQS3EC85S
 // frob:ticket 01M6422ZVVSTEKVMY0PR269X33
+// frob:ticket 01M973TCJ90FQDPJHT1WTY5YN7
 
 use gob_ir::VocabEntry;
 
@@ -107,6 +108,12 @@ inventory::submit! {
         "http2.createSecureServer", "net.createServer", "net.Server", "tls.createServer",
         "dgram.Socket", "Deno.listen", "Deno.listenTls", "Deno.serve", "Bun.serve", "express.listen", "express.Express.listen", "express.Application.listen",
         "Bun.listen",
+    ] }
+}
+
+inventory::submit! {
+    VocabEntry { lang: "typescript", kind: "clock", names: &[
+        "Date.now", "performance.now", "performance.timeOrigin",
     ] }
 }
 
