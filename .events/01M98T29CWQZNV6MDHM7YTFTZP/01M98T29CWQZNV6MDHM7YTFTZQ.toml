@@ -1,0 +1,8 @@
+kind = "create"
+title = "fix(dead): a call site with exactly one possible callee counts as reaching it for DEAD001, whatever the basis"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-07T17:50:44Z"
+actor = "lognd"
+rev = 1
