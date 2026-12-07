@@ -1,0 +1,1 @@
+The project models its own use cases in grimble (`design/usecases/`): the frob, grimble and crunk user jobs as goals, scenarios and steps with refusal arms, each bound to the tests that prove it, plus a worked-example page `docs/design/grimble/use-case-modeling.md` and a test that keeps the model whole.
