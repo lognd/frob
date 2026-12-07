@@ -1,4 +1,4 @@
-//! The generated `src/rules/mod.rs` of a rule crate declares its rules once, through [`rule_set!`].
+//! The generated `src/rules/mod.rs` of a rule crate declares its rules once, through `rule_set!`.
 //!
 //! The macro expands to the crate's `METAS` and a `Catalog` marker that implements [`RuleSet`]
 //! for every host the crate's rules all bind to, so the per-rule lines of the index are one short
@@ -9,7 +9,7 @@
 use crate::decl::{FileRule, Measured, RelayRule, RepoRule};
 use crate::index::BoundRule;
 
-/// Marker types naming how a rule is bound; the fourth argument of a [`rule_set!`] entry.
+/// Marker types naming how a rule is bound; the fourth argument of a `rule_set!` entry.
 pub mod bind_kind {
     /// A `scope = File` rule ([`FileRule`](crate::FileRule)).
     pub struct File;
