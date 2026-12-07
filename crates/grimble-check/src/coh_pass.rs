@@ -24,7 +24,7 @@ use rayon::prelude::*;
 use crate::coh001::{Coh001, CohOptions, coh001};
 use crate::coh002::{Coh002, Coh002Options, Coh002Unresolved, UnitRole, coh002};
 use crate::coh003::{Coh003, Coh003Options, Coh003Unresolved, DEFAULT_MAX_LEVEL_SPREAD, coh003};
-use crate::coh004::{Coh004, Coh004Options, coh004};
+use crate::coh004::{Coh004, Coh004Options, coh004, is_test_unit};
 use crate::layers::{ModelLayers, coh003_options, definitions};
 use crate::unit_role::{declared_roles, resolve_role};
 
@@ -344,9 +344,17 @@ fn unplaced_message(unknown: &[String], layers_known: bool) -> String {
 ///
 /// The verdict is a heuristic, so it is reported Unresolved (never an Error): the severity model has
 /// no Advisory (rules.md 6.1.1), and Unresolved never fails a run by itself.
+// frob:ticket 01M98RNCKYP5VNZ58W7AJR0ZNB
 fn judge_coh004(f: &PathFile<'_>, folded: &Folded, opts: &Coh004Options, report: &mut PathReport) {
+    if grimble_lints::path::is_test_path(f.path) {
+        tracing::debug!(file = %f.path, "coh004 skips a test file");
+        return;
+    }
     for unit in function_units(folded) {
         let name = folded.term.node(unit).name().unwrap_or("<anonymous>");
+        if is_test_unit(&folded.term, unit) {
+            continue;
+        }
         if let Coh004::Advisory { clusters } = coh004(&folded.term, unit, opts) {
             tracing::debug!(
                 file = f.path,

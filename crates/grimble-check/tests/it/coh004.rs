@@ -116,3 +116,20 @@ fn options_from_coh_table_apply_floor_and_stop_words() {
     assert!(opts.stop_words.iter().any(|w| w == "zorp"));
     assert!(opts.stop_words.len() > 1);
 }
+
+// frob:ticket 01M98RNBDYXWRWKJQKZTM09G72
+// frob:tests crates/grimble-check/src/coh004.rs::Coh004Options.default
+#[test]
+fn primitive_type_and_keyword_words_are_not_vocabulary() {
+    let text = "fn f(order: Order, sock: Sock) {\n    let mut n: usize = order.line_total;\n    order.seal_total(n);\n    let p = sock.read_packet();\n    sock.send_packet(p);\n}\n";
+    let Coh004::Advisory { clusters } = verdict("pad.rs", text) else {
+        panic!("two vocabularies")
+    };
+    assert!(
+        clusters
+            .iter()
+            .flatten()
+            .all(|w| w != "usize" && w != "mut"),
+        "{clusters:?}"
+    );
+}

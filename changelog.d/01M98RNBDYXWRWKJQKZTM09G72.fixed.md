@@ -1,0 +1,1 @@
+COH004 drops Rust keywords and primitive type names (`mut`, `crate`, `super`, `usize`, `u32`, `f64`, `bool`, ...) from the words it clusters: they are the language's vocabulary, not the domain's, and only padded clusters past the two-word floor.

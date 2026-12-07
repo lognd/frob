@@ -27,6 +27,7 @@ pub struct Coh004Options {
     pub stop_words: Vec<String>,
 }
 
+// frob:ticket 01M98RNBDYXWRWKJQKZTM09G72
 impl Default for Coh004Options {
     fn default() -> Self {
         Self {
@@ -36,6 +37,9 @@ impl Default for Coh004Options {
                 "self", "this", "cls", "new", "get", "set", "len", "str", "int", "let", "true",
                 "false", "none", "null", "some", "ok", "err", "return", "result", "value", "val",
                 "tmp", "temp", "res", "ret", "out",
+                // Rust keywords and primitive types: language, not domain vocabulary.
+                "mut", "crate", "super", "usize", "isize", "u16", "u32", "u64", "u128", "i16",
+                "i32", "i64", "i128", "f32", "f64", "bool", "char",
             ]
             .map(str::to_owned)
             .to_vec(),
@@ -102,6 +106,34 @@ fn flush(cur: &mut String, words: &mut Vec<String>) {
     if !cur.is_empty() {
         words.push(std::mem::take(cur));
     }
+}
+
+/// True when `unit` is a test: it or an enclosing unit carries `#[test]` (also `tokio::test`) or `#[cfg(test)]`.
+///
+/// A test arranges fixtures, acts and asserts, so its words split into scaffolding and subject by
+/// design (COH003 skips test files for the same reason).
+// frob:ticket 01M98RNCKYP5VNZ58W7AJR0ZNB
+pub(crate) fn is_test_unit(term: &Term, unit: NodeId) -> bool {
+    let mut cur = Some(unit);
+    while let Some(n) = cur {
+        let tagged = term.node(n).children().iter().any(|&c| {
+            let Operator::Universal(Universal::Attr { name }) = term.node(c).op() else {
+                return false;
+            };
+            name == "test"
+                || name.ends_with("::test")
+                || name == "cfg"
+                    && term.node(c).children().iter().any(|&l| {
+                        matches!(term.node(l).op(),
+                            Operator::Universal(Universal::Lit { lexeme, .. }) if lexeme == "test")
+                    })
+        });
+        if tagged {
+            return true;
+        }
+        cur = term.node(n).parent();
+    }
+    false
 }
 
 // frob:ticket 01M97NZ8THE3YDBS9Y8W6H89RJ
