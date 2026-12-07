@@ -1,0 +1,169 @@
+grimble = "2";
+part of frob_repo;
+
+/// How the products lean on each other and on the substrate: each declared flow between nodes is exercised by a step in one node followed by a step in the next.
+system repo_flows;
+
+system repo_flows {
+  ambient terminate {
+    verified_by "crates/gob-product/tests/it/small_api.rs::any_other_pipeline_failure_is_an_internal_exit";
+  }
+}
+
+/// The pipeline that runs the checkers over a change.
+actor ci : external;
+
+goal ci {
+  check_across_nodes { verified_by "crates/frob/tests/siblings/web_conformance.rs::crunk_check_judges_the_css_and_tsx_colour_literals_with_color001"; }
+}
+
+/// The pipeline asks for each kind of check in the node that serves it.
+step ci.runs_pipeline;
+step ci.requests_ack_plan;
+step ci.requests_lock_write;
+step ci.requests_crunk_document;
+step ci.requests_grimble_document;
+step ci.runs_std_rules_check;
+
+/// The shared check pipeline walks the project and hands its results to a product's checker.
+step system.runs_check_pipeline;
+/// crunk judges the web project the pipeline handed it.
+step system.checks_web_project;
+
+/// The shared lock layer plans an acknowledgement for a binding.
+step system.plans_a_lock;
+/// frob records the acknowledgement the plan describes.
+step system.records_an_ack;
+
+/// The shared lock layer writes a lock file.
+step system.writes_a_lock_file;
+/// grimble reads and records its contract lock through it.
+step system.records_a_contract_lock;
+
+/// crunk emits its sibling document.
+step system.emits_crunk_document;
+/// grimble emits its sibling document.
+step system.emits_grimble_document;
+/// frob check hosts the siblings and merges their documents into its own report.
+step system.merges_sibling_documents;
+
+/// The std rules compiled to Rust by `cargo dev gen std-rules` run.
+step system.runs_std_rules;
+/// The gob-plan conformance test holds the compiled-in rules to their plans.
+step system.conforms_plans;
+
+scenario web_checks_ride_the_pipeline realizes ci.check_across_nodes {
+  ci.runs_pipeline -> system.runs_check_pipeline -> system.checks_web_project -> end ok;
+  verified_by "crates/crunk/tests/it/check_exit.rs::a_clean_project_exits_zero";
+}
+
+scenario acks_are_planned_by_the_lock_layer realizes ci.check_across_nodes {
+  ci.requests_ack_plan -> system.plans_a_lock -> system.records_an_ack -> end ok;
+  verified_by "crates/frob-ack/tests/it/ack.rs::acked_signature_change_fires_drift003_and_ack_clears_it";
+}
+
+scenario contract_locks_are_written_by_the_lock_layer realizes ci.check_across_nodes {
+  ci.requests_lock_write -> system.writes_a_lock_file -> system.records_a_contract_lock -> end ok;
+  verified_by "crates/grimble/tests/it/ack.rs::ack_writes_the_lock_and_check_reports_contract_skew_after_a_producer_edit";
+}
+
+scenario frob_hosts_the_crunk_document realizes ci.check_across_nodes {
+  ci.requests_crunk_document -> system.emits_crunk_document -> system.merges_sibling_documents -> end ok;
+  verified_by "crates/frob/tests/siblings/web_conformance.rs::crunk_check_judges_the_css_and_tsx_colour_literals_with_color001";
+}
+
+scenario frob_hosts_the_grimble_document realizes ci.check_across_nodes {
+  ci.requests_grimble_document -> system.emits_grimble_document -> system.merges_sibling_documents -> end ok;
+  verified_by "crates/frob/tests/siblings/web_conformance.rs::grimble_check_binds_the_tsx_components_and_reports_the_web_languages_it_read";
+}
+
+scenario std_rules_meet_their_plans realizes ci.check_across_nodes {
+  ci.runs_std_rules_check -> system.runs_std_rules -> system.conforms_plans -> end ok;
+  verified_by "crates/gob-plan/tests/conformance/main.rs::compiled_in_and_plan_json_are_identical_on_the_std_corpus_and_examples";
+}
+
+impl system.runs_check_pipeline for * {
+  in node gob;
+  handler = "crates/gob-check/src/pipeline.rs";
+  verified_by "crates/crunk/tests/it/check_exit.rs::a_clean_project_exits_zero";
+}
+impl system.checks_web_project for * {
+  in node crunk;
+  handler = "crates/crunk-check/src/lib.rs";
+  verified_by "crates/crunk/tests/it/check_exit.rs::a_clean_project_exits_zero";
+}
+impl system.plans_a_lock for * {
+  in node gob;
+  handler = "crates/gob-lock/src/plan.rs";
+  verified_by "crates/frob-ack/tests/it/ack.rs::acked_signature_change_fires_drift003_and_ack_clears_it";
+}
+impl system.records_an_ack for * {
+  in node frob;
+  handler = "crates/frob-ack/src/ack.rs";
+  verified_by "crates/frob-ack/tests/it/ack.rs::acked_signature_change_fires_drift003_and_ack_clears_it";
+}
+impl system.writes_a_lock_file for * {
+  in node gob;
+  handler = "crates/gob-lock/src/file.rs";
+  verified_by "crates/grimble/tests/it/ack.rs::ack_writes_the_lock_and_check_reports_contract_skew_after_a_producer_edit";
+}
+impl system.records_a_contract_lock for * {
+  in node grimble;
+  handler = "crates/grimble-bind/src/ack.rs";
+  verified_by "crates/grimble/tests/it/ack.rs::ack_writes_the_lock_and_check_reports_contract_skew_after_a_producer_edit";
+}
+impl system.emits_crunk_document for * {
+  in node crunk;
+  handler = "crates/crunk/src/lib.rs";
+  verified_by "crates/frob/tests/siblings/web_conformance.rs::crunk_check_judges_the_css_and_tsx_colour_literals_with_color001";
+}
+impl system.emits_grimble_document for * {
+  in node grimble;
+  handler = "crates/grimble/src/lib.rs";
+  verified_by "crates/frob/tests/siblings/web_conformance.rs::grimble_check_binds_the_tsx_components_and_reports_the_web_languages_it_read";
+}
+impl system.merges_sibling_documents for * {
+  in node frob;
+  handler = "crates/frob-check/src/sibling/spawn.rs";
+  verified_by "crates/frob/tests/siblings/web_conformance.rs::crunk_check_judges_the_css_and_tsx_colour_literals_with_color001";
+}
+impl system.runs_std_rules for * {
+  in node std_rules;
+  handler = "packs/std/generated/todo001.rs";
+  verified_by "crates/gob-plan/tests/conformance/main.rs::compiled_in_and_plan_json_are_identical_on_the_std_corpus_and_examples";
+}
+impl system.conforms_plans for * {
+  in node gob;
+  handler = "crates/gob-plan/tests/conformance/main.rs";
+  verified_by "crates/gob-plan/tests/conformance/main.rs::compiled_in_and_plan_json_are_identical_on_the_std_corpus_and_examples";
+}
+impl ci.runs_pipeline for * {
+  in node gob;
+  handler = "crates/gob-check/src/pipeline.rs";
+  verified_by "crates/crunk/tests/it/check_exit.rs::a_clean_project_exits_zero";
+}
+impl ci.requests_ack_plan for * {
+  in node gob;
+  handler = "crates/gob-lock/src/plan.rs";
+  verified_by "crates/frob-ack/tests/it/ack.rs::acked_signature_change_fires_drift003_and_ack_clears_it";
+}
+impl ci.requests_lock_write for * {
+  in node gob;
+  handler = "crates/gob-lock/src/file.rs";
+  verified_by "crates/grimble/tests/it/ack.rs::ack_writes_the_lock_and_check_reports_contract_skew_after_a_producer_edit";
+}
+impl ci.requests_crunk_document for * {
+  in node crunk;
+  handler = "crates/crunk/src/lib.rs";
+  verified_by "crates/frob/tests/siblings/web_conformance.rs::crunk_check_judges_the_css_and_tsx_colour_literals_with_color001";
+}
+impl ci.requests_grimble_document for * {
+  in node grimble;
+  handler = "crates/grimble/src/lib.rs";
+  verified_by "crates/frob/tests/siblings/web_conformance.rs::grimble_check_binds_the_tsx_components_and_reports_the_web_languages_it_read";
+}
+impl ci.runs_std_rules_check for * {
+  in node std_rules;
+  handler = "packs/std/generated/todo001.rs";
+  verified_by "crates/gob-plan/tests/conformance/main.rs::compiled_in_and_plan_json_are_identical_on_the_std_corpus_and_examples";
+}

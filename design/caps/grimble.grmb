@@ -32,6 +32,10 @@ extend node grimble {
   may fs.read at "crates/grimble*/src/**" because="the checker reads the .grmb model and the sources it binds to (grimble-bind caps.rs:2246, grimble-check lib.rs:203, grimble-model args.rs:303), vets dependency advisories (grimble-vet advisory.rs:186) and runs its verbs on the workspace (grimble compile_cmd.rs:77)";
   may fs.write at "crates/grimble*/src/**" because="writes the bind cache and the compiled model, the vet advisory cache and formatted or scaffolded model files (grimble-arch dup_index.rs:102, grimble-bind caps.rs:2270, grimble-vet advisory.rs:231, grimble fmt_cmd.rs:139, init.rs:75)";
 
+  // process.spawn
+  may process.spawn at "crates/grimble-check/src/lib.rs::run" because="reached through gob_check::run (lib.rs:164), whose pipeline runs git through the gob-exec runner; grimble-check spawns nothing itself";
+  may process.spawn at "crates/grimble/src/explain_cmd.rs" because="`grimble explain` pages its output through gob_cli::explain (explain_cmd.rs:211), which spawns the user's pager with the gob-exec runner";
+
   // rng
   may rng at "crates/grimble/src/ack.rs" because="reached through gob-time retry jitter in the ack path; no RandomState in grimble itself. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
 

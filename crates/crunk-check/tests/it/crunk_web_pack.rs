@@ -199,3 +199,19 @@ fn webperf_assets_rules_are_not_applicable_without_an_adapter() {
         assert!(src.contains("example notapplicable markdown"), "{file}");
     }
 }
+
+// frob:ticket 01M98YMF00K5T7FR8RSRAQRZE9
+// frob:tests crates/crunk-check/src/packs.rs::rule_page
+#[test]
+fn a_pack_rule_page_has_its_slug_and_teaching_text() {
+    let (slug, page) = packs::rule_page("A11Y101").expect("A11Y101 is a pack rule");
+    assert!(!slug.is_empty());
+    assert!(!page.is_empty());
+}
+
+// frob:ticket 01M98YMF00K5T7FR8RSRAQRZE9
+// frob:tests crates/crunk-check/src/packs.rs::rule_page
+#[test]
+fn an_id_no_pack_rule_carries_has_no_page() {
+    assert!(packs::rule_page("NOPE999").is_none());
+}

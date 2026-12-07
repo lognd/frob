@@ -45,7 +45,7 @@ extend node crunk {
   may net.listen at "crates/*/tests/**" because="gallery tests bind a loopback port for the triage server";
 
   // process.spawn
-  // none: crunk spawns tools through gob-exec; tests are covered by test_scaffolding.
+  may process.spawn at "crates/{crunk-check,crunk-gallery,crunk-tailwind}/src/**" because="every spawn goes through the gob-exec runner: crunk-check asks git who signed a review (review.rs:60, 494) and its check pipeline reaches the runner (lib.rs:168); the gallery runs the Playwright and render helpers (a11y.rs:266, boxes.rs:263, render/command.rs:72, render/playwright.rs:44, 179); crunk-tailwind runs its Node helper (runtime/exec.rs:71). Tests are covered by test_scaffolding";
 
   // stdio
   may stdio.read at "crates/crunk/src/review.rs" because="`crunk ack` asks whether stdin and stdout are a terminal before it prompts (review.rs:225)";

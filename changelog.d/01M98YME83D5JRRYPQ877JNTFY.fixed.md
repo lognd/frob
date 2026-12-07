@@ -1,0 +1,1 @@
+The crunk, frob and grimble nodes now carry process.spawn grants for the child processes they start through the gob-exec runner, so CAP001 stays quiet now that the std Command::new return type makes those edges visible.

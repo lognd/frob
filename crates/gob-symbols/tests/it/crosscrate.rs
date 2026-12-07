@@ -411,7 +411,7 @@ fn a_path_call_rooted_at_a_reexported_clap_never_reaches_a_repository_command() 
 }
 
 // frob:ticket 01M98SHVPETED4SR706X9SGBAV
-// frob:tests crates/gob-symbols/src/graph.rs::SymbolGraph.is_alias
+// frob:tests crates/gob-symbols/src/graph.rs::Index.is_alias
 #[test]
 fn an_unrelated_crates_alias_of_the_same_name_does_not_hide_an_imported_type() {
     let dir = tmp();
