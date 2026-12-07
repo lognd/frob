@@ -2300,6 +2300,26 @@ fn succ_pairs(
     }
 }
 
+/// What one scenario could not check: where its first unchecked pair was found, the steps with no
+/// known node, and the number of pairs, keyed by scenario so one scenario is one finding.
+type Unchecked = BTreeMap<String, (Rec, Span, BTreeSet<String>, usize)>;
+
+// frob:ticket 01M97F8ZDF279VJSFKR0WSRG42
+/// One Unresolved SYS015 per scenario, naming the steps with no known node and how many pairs it blocks.
+fn emit_unchecked_pairs(t: &mut Tables<'_>, unchecked: Unchecked) {
+    for (rec, span, steps, pairs) in unchecked.into_values() {
+        let names = steps
+            .iter()
+            .map(|s| format!("`{s}`"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let msg = format!(
+            "{pairs} step pair(s) of this scenario cannot be checked against the flows: no known node for {names} (declare `in node` on its impl or the actor)"
+        );
+        t.emit_as("SYS015", &rec, span, msg, true);
+    }
+}
+
 // frob:ticket 01M6CKH5T88K0H44GH91F0PXRG
 /// SYS015 and SYS016 (grmb-spec 13.5): behaviour implies a declared data flow.
 ///
@@ -2366,6 +2386,7 @@ fn sys_flow(t: &mut Tables<'_>, idx: &Index<'_>, degraded: bool) {
     }
     let mut exercised: BTreeSet<(String, String)> = BTreeSet::new();
     let mut seen: BTreeSet<(String, Span)> = BTreeSet::new();
+    let mut unchecked: Unchecked = BTreeMap::new();
     for UsePair { rec, a, b, na, nb } in &pairs {
         match (na, nb) {
             (Some(x), Some(y)) if x != y => {
@@ -2389,14 +2410,15 @@ fn sys_flow(t: &mut Tables<'_>, idx: &Index<'_>, degraded: bool) {
             (Some(_), Some(_)) => {}
             _ => {
                 let unknown = if na.is_none() { &a.step } else { &b.step };
-                let msg = format!(
-                    "`{} -> {}` cannot be checked against the flows: `{unknown}` has no known node",
-                    a.step, b.step
-                );
-                t.emit_as("SYS015", rec, b.span, msg, true);
+                let entry = unchecked
+                    .entry(rec.full.clone())
+                    .or_insert_with(|| (rec.clone(), b.span, BTreeSet::new(), 0));
+                entry.2.insert(unknown.clone());
+                entry.3 += 1;
             }
         }
     }
+    emit_unchecked_pairs(t, unchecked);
     let hops_unknown = t.impls.iter().any(|(_, i)| {
         i.clauses
             .iter()
