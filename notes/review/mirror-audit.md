@@ -1,6 +1,11 @@
 # Mirror audit: reconcile-by-field-ownership against GitHub Issues
 
-Status: review note (design only, no implementation exists). Written
+Status: historical
+Owner: frob
+Decisions: none
+Audience: owner
+
+Note kind: review note (design only, no implementation exists). Written
 2026-10-02 on branch `experimental` at 81b894f47 plus the later
 security.md trust-UX change (e5b3034c0; section 2.11 is unchanged and
 now at security.md lines 327-352).

@@ -1,6 +1,11 @@
 # Calculi and universal cores: foundations for a universal STRUCTURE model
 
-Status: research note for docs/design/code-model.md sections 2-5.
+Status: historical
+Owner: frob
+Decisions: none
+Audience: owner
+
+Note kind: research note for docs/design/code-model.md sections 2-5.
 Provenance caveat (read first): this session had no live web tools
 (WebSearch/WebFetch were not available), so every citation below is from
 memory of primary sources. URLs are canonical landing pages I am confident

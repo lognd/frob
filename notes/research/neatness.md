@@ -1,6 +1,11 @@
 # Neatness: a NEAT rule family over the universal structural model
 
-Status: RESEARCH NOTE for the frob v2 design (T-0001 line of work), for owner review. Written
+Status: historical
+Owner: frob
+Decisions: none
+Audience: owner
+
+Note kind: RESEARCH NOTE for the frob v2 design (T-0001 line of work), for owner review. Written
 2026-10-02. Feeds docs/design/rules.md section 3 (a new family `NEAT`) and universal-model.md
 sections 4.4 (effects capability) and 5 (query surface). ASCII only.
 

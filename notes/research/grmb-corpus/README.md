@@ -49,7 +49,7 @@ wholly inexpressible by design and exist to record the gap.
 ## Gaps
 
 What the grammar cannot express is the open-questions list of
-docs/design/grmb-spec.md section 19 (gap ids G1-G11 are cited from the
+docs/design/grimble/grmb-spec.md section 19 (gap ids G1-G11 are cited from the
 files; G3 was closed by D153). The former GAPS.md and its list of guessed
 syntax were folded into that list and into the cycle 1 decisions
 D150-D165.

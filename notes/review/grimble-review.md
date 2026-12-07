@@ -1,6 +1,11 @@
 # grimble end-to-end review (design goblin vs the universal structural model U)
 
-Status: audit findings only, 2026-10-02, branch `experimental` at f18c201bb.
+Status: historical
+Owner: frob
+Decisions: none
+Audience: owner
+
+Note kind: audit findings only, 2026-10-02, branch `experimental` at f18c201bb.
 Nothing was run (no cargo, no frob); every claim about code is by reading.
 Scope: is grimble (the `.grmb` model language, binding, drift, capability
 matrix, structural lints, standalone binary orchestrated by frob) thought

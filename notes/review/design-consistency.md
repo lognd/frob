@@ -1,6 +1,11 @@
 # Design-set consistency audit after the U, NEAT, CI/DK and grimble-9 drafts
 
-Status: audit findings only, 2026-10-02, branch `experimental` at 0683c0a91.
+Status: historical
+Owner: frob
+Decisions: none
+Audience: owner
+
+Note kind: audit findings only, 2026-10-02, branch `experimental` at 0683c0a91.
 Nothing was run (no cargo, no frob); every claim about code is by reading
 the files cited. Subject: docs/design/universal-model.md (U),
 neatness.md, cicd.md, grimble-model.md section 9, README rows D56-D60,

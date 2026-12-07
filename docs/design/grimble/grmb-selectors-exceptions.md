@@ -292,7 +292,7 @@ to the code of a node the model declares `kind test`; the name of a file
 
 LEGACY `ticket=` VALUES. `defer RULE ticket=T-0042 ...` in a repo migrated
 from v1 is valid. `ticket=` stays an opaque non-empty string to grimble
-(grimble never reads tickets, grimble-model.md section 7), so a v1 id such
+(grimble never reads tickets), so a v1 id such
 as `T-0042` raises no MDL013: MDL013 fires only on an empty or missing
 `ticket`, never on its spelling. Who resolves the alias: frob alone, through
 the aliases the v1 import recorded in the ledger (the same resolution as

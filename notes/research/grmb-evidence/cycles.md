@@ -40,7 +40,7 @@ kept; its finding ids are cited here and in decisions.toml.
 | 2.4 impl-node row | the impl node is the first waypoint's node | D152 | none (internal) |
 | 2.5 corpus rows | timer `attr period`, `non_goal` in the system body, `one_of` inside a goal block, f03 header `fails with`, f12 ident rename, f13/f15 predicted MDL006 (not MDL031), d01 `_ => unknown` on a closed set removed | D157-D161 | U3 |
 | DOC1 | decision text in decisions.toml (full text replaces the truncated summaries for D65-D77, D124-D149); spec headings are one-line anchors; the README D139-D149 table deleted | D165 | - |
-| DOC2 | grimble-model.md section 2 (illustrative grammar, 69 lines) replaced by a pointer; spec 14.1 cross-check deleted | D165 | - |
+| DOC2 | the former grimble-model.md, its section 2 (illustrative grammar, 69 lines) replaced by a pointer; spec 14.1 cross-check deleted | D165 | - |
 | DOC3, DOC4 | grmb-planning.md merged into grmb-spec.md and deleted; section 0 (R1 disposition) and 16.1 (brief changes) dropped as history, retrievable at `577c8e00c2:docs/design/grmb-planning.md`; one grammar (11.1) | D165 | - |
 | DOC5 and the ERR collision | every rule table in grmb-spec.md 16; ERR002-ERR005 renumbered PLAN041-PLAN044; PLAN-G01..G10 renumbered PLAN050-PLAN059; PLAN040 given a row | D165 | - |
 | DOC6 | the six raw R1 notes (6862 lines) deleted; evidence.md section 4 says where to retrieve them; the synthesis header points there | D165 | - |

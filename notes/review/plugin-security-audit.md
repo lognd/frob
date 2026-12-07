@@ -1,6 +1,11 @@
 # Pessimistic security audit: the grimble/frob plugin and pack system
 
-Status: review note for ticket ~1RH38WH (plugins.md section 9 names this
+Status: historical
+Owner: frob
+Decisions: none
+Audience: owner
+
+Note kind: review note for ticket ~1RH38WH (plugins.md section 9 names this
 audit as "a separate ticket and may tighten it"). Design only; no code
 exists for gob-packs, gob-plan or gob-wasm yet. Written 2026-10-02
 against branch `experimental` at ac9bce66c.
