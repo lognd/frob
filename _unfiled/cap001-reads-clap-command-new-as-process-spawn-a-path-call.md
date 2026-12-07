@@ -4,7 +4,8 @@ title = "CAP001 reads clap Command::new as process.spawn: a path call through a 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-07T13:35:27Z"
-updated = "2026-12-07T13:35:27Z"
+updated = "2026-12-07T13:35:29Z"
 +++
