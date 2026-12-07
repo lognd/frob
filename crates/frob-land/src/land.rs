@@ -407,6 +407,7 @@ fn prepare(
         )
     })?;
     let mut warnings = ci_gate.warnings;
+    warnings.extend(behind_origin_notice(&repo, base, !opts.dry_run));
     warnings.extend(lock.as_ref().and_then(|_| debug_build_notice()));
     let mut ratchet = Ratchet::default();
     if base_merged && opts.prechecked {
@@ -1889,6 +1890,25 @@ fn ledger_step(
     Ok(())
 }
 
+/// The warning for a local `base` that lacks commits `origin/<base>` has, or `None` when it has them all, there is no origin, or no tracking ref.
+///
+/// With `fetch` the tracking ref is refreshed first; an unreachable origin is logged, never fatal, and the stored ref is judged.
+// frob:ticket 01M9735GQWZN0SAEA5AZG5DX6G
+fn behind_origin_notice(repo: &Repo, base: &str, fetch: bool) -> Option<String> {
+    repo.remote_url("origin")?;
+    if fetch && let Err(e) = repo.fetch_branch("origin", base) {
+        tracing::warn!(base, error = %e, "could not fetch origin before landing");
+    }
+    let remote_ref = format!("refs/remotes/origin/{base}");
+    let remote = repo.rev_parse(&remote_ref).ok()?;
+    let shared = repo.merge_base(&base_ref(base), &remote_ref).ok()?;
+    (shared != Some(remote)).then(|| {
+        format!(
+            "local {base} does not contain everything on origin/{base}; this land builds on a stale base and `git push origin {base}` will be rejected or conflict: run `git pull origin {base}`, then land again"
+        )
+    })
+}
+
 /// Push `base` to `origin`; a failure is a warning because the local land is done.
 pub(crate) fn push_base(repo: &Repo, base: &str, warnings: &mut Vec<String>) -> bool {
     match repo.push("origin", base) {
@@ -2244,6 +2264,34 @@ mod tests {
         );
         run_git(&repo, d, &["commit", "-q", "-am", "c2"]);
         (tmp, repo)
+    }
+
+    // frob:ticket 01M9735GQWZN0SAEA5AZG5DX6G
+    // frob:tests crates/frob-land/src/land.rs::behind_origin_notice
+    #[test]
+    fn a_base_behind_origin_warns_and_one_that_has_it_all_does_not() {
+        let (tmp, repo) = shadowed_branch_fixture();
+        let d = tmp.path();
+        assert!(
+            behind_origin_notice(&repo, "dev", false).is_none(),
+            "no origin"
+        );
+        run_git(&repo, d, &["remote", "add", "origin", "../nowhere.git"]);
+        // Reopen: the first handle holds the config it read before the remote existed.
+        let repo = Repo::discover(d).expect("reopen");
+        run_git(
+            &repo,
+            d,
+            &["update-ref", "refs/remotes/origin/dev", "refs/heads/feat"],
+        );
+        let warn = behind_origin_notice(&repo, "dev", false).expect("dev lacks c2");
+        assert!(warn.contains("git pull origin dev"), "{warn}");
+        run_git(
+            &repo,
+            d,
+            &["update-ref", "refs/remotes/origin/dev", "refs/heads/dev"],
+        );
+        assert!(behind_origin_notice(&repo, "dev", false).is_none());
     }
 
     // frob:ticket 01M93G1S1A9TV1NEE1DTTK0PYT
