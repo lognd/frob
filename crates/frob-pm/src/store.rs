@@ -383,7 +383,7 @@ impl<'a> PmStore<'a> {
                     "a {kind} `{alias}` already exists"
                 )));
             }
-            match self.commit_many_on(&[(kind, id, vec![event.clone()])], Some(tip)) {
+            match self.commit_many_on(&[(kind, id, vec![event.clone()])], Some(&tip)) {
                 Err(PmError::Ledger(LedgerError::Git(gob_git::GitError::TipMoved { .. }))) => {
                     tracing::debug!(object = %id, attempt, "ledger tip moved; checking the alias again");
                     std::thread::sleep(tip_backoff(attempt));
@@ -655,9 +655,9 @@ impl<'a> PmStore<'a> {
     fn commit_many_on(
         self,
         batch: &[(ObjectKind, ObjectId, Vec<PmEvent>)],
-        planned_on: Option<PlannedOn>,
+        planned_on: Option<&PlannedOn>,
     ) -> Result<Vec<Applied>> {
-        let tip = match &planned_on {
+        let tip = match planned_on {
             Some(p) => p.0.clone(),
             None => self.ledger.tip_hex()?,
         };
@@ -709,7 +709,7 @@ impl<'a> PmStore<'a> {
                 batch.len() - 1
             )
         };
-        let commit = match &planned_on {
+        let commit = match planned_on {
             Some(p) => self
                 .ledger
                 .commit_files_expecting(p.0.as_deref(), &message, &changes)?,
