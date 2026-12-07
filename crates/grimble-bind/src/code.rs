@@ -4,6 +4,7 @@
 // frob:ticket 01M4D6NGJANPW3T3DKM77B0T1W
 // frob:ticket 01M4HW9Y1TXZCN4Y5RF2T7C4A9
 // frob:ticket 01M4HB1ZAX0Q6QHK1DK3Y3EZ9E
+// frob:ticket 01M98C9XYY6MWRZ3RJ4Q4FX42H
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -21,17 +22,13 @@ use rayon::prelude::*;
 /// The tag of a file no adapter claims.
 pub const OPAQUE: &str = "opaque";
 
-/// Process-wide count of adapter parses (`fold_file` calls), for the warm-cache counter test.
-static ADAPTER_FOLDS: AtomicUsize = AtomicUsize::new(0);
-
-/// How many adapter parses this process has run so far (cache hits do not count).
-pub fn adapter_folds() -> usize {
-    ADAPTER_FOLDS.load(Ordering::Relaxed)
-}
-
-/// Parses and folds one file, counting the parse.
-fn counted_fold(e: &FileEntry, text: &str) -> Result<Folded, gob_symbols::FoldError> {
-    ADAPTER_FOLDS.fetch_add(1, Ordering::Relaxed);
+/// Parses and folds one file, counting the parse on `folds`.
+fn counted_fold(
+    folds: &AtomicUsize,
+    e: &FileEntry,
+    text: &str,
+) -> Result<Folded, gob_symbols::FoldError> {
+    folds.fetch_add(1, Ordering::Relaxed);
     gob_symbols::fold_file(e, text)
 }
 
@@ -65,8 +62,13 @@ pub struct CodeFile {
     cache: CacheHandle,
 }
 
-/// A shared handle on the artifact cache (the cache itself has no `Debug`).
-struct CacheHandle(Arc<Cache>);
+/// A shared handle on the artifact cache (the cache itself has no `Debug`) and on the adapter-parse
+/// counter of the build that made the file, so concurrent builds never count each other's parses.
+#[derive(Clone)]
+struct CacheHandle {
+    cache: Arc<Cache>,
+    folds: Arc<AtomicUsize>,
+}
 
 impl std::fmt::Debug for CacheHandle {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -126,7 +128,7 @@ impl CodeFile {
                 }
                 let (root, entry) = &self.origin;
                 if let (Some(a), Some(symbols)) = (adapter_for(&entry.language), &self.symbols)
-                    && let Some((term, scopes)) = cached_term(&self.cache.0, entry, a)
+                    && let Some((term, scopes)) = cached_term(&self.cache.cache, entry, a)
                 {
                     tracing::debug!(path = %self.path, "term and scopes read from cache");
                     return Some(Folded {
@@ -147,12 +149,12 @@ impl CodeFile {
                 } else {
                     String::new()
                 };
-                match counted_fold(entry, &text) {
+                match counted_fold(&self.cache.folds, entry, &text) {
                     Ok(f) => {
                         if let Some(a) = adapter_for(&entry.language)
                             && !f.file.degraded
                         {
-                            store_term(&self.cache.0, entry, a, &f);
+                            store_term(&self.cache.cache, entry, a, &f);
                         }
                         Some(f)
                     }
@@ -216,6 +218,7 @@ pub struct Code {
     /// Cache hits and misses of the build.
     pub stats: FoldStats,
     by_path: BTreeMap<String, usize>,
+    folds: Arc<AtomicUsize>,
 }
 
 impl Code {
@@ -231,10 +234,14 @@ impl Code {
     /// Like [`Code::build`] with an explicit artifact `cache`.
     pub fn build_with(root: &Path, entries: &[FileEntry], cache: &Arc<Cache>) -> Self {
         let cached = AtomicUsize::new(0);
+        let handle = CacheHandle {
+            cache: Arc::clone(cache),
+            folds: Arc::default(),
+        };
         let source = ContentSource::locate(root);
         let mut files: Vec<CodeFile> = entries
             .par_iter()
-            .map(|e| fold_entry(root, &source, e, cache, &cached))
+            .map(|e| fold_entry(root, &source, e, &handle, &cached))
             .collect();
         files.sort_by(|a, b| a.path.cmp(&b.path));
         let mut sorted: Vec<FileEntry> = entries.to_vec();
@@ -258,7 +265,14 @@ impl Code {
             },
             stats,
             by_path,
+            folds: handle.folds,
         }
+    }
+
+    /// How many adapter parses this build has run so far, on build and on demand (cache hits do
+    /// not count).
+    pub fn adapter_folds(&self) -> usize {
+        self.folds.load(Ordering::Relaxed)
     }
 
     /// Folds the terms of `paths` now, in parallel, so later serial readers find them ready.
@@ -385,16 +399,17 @@ fn fold_entry(
     root: &Path,
     source: &ContentSource,
     e: &FileEntry,
-    cache: &Arc<Cache>,
+    handle: &CacheHandle,
     cached: &AtomicUsize,
 ) -> CodeFile {
+    let cache = &handle.cache;
     let adapter = adapter_for(&e.language);
     let language = adapter.map_or(OPAQUE, |a| a.language()).to_owned();
     if let Some(a) = adapter
         && let Some((fs, unseen, binds)) = cached_facts(cache.as_ref(), e, a)
     {
         let Ok(text) = read_source(source, e, binds) else {
-            return unreadable(root, e, language, cache);
+            return unreadable(root, e, language, handle);
         };
         cached.fetch_add(1, Ordering::Relaxed);
         return CodeFile {
@@ -408,13 +423,13 @@ fn fold_entry(
             unseen,
             folded: OnceLock::new(),
             origin: (root.to_path_buf(), e.clone()),
-            cache: CacheHandle(Arc::clone(cache)),
+            cache: handle.clone(),
         };
     }
     let Ok(text) = read_source(source, e, adapter.is_some()) else {
-        return unreadable(root, e, language, cache);
+        return unreadable(root, e, language, handle);
     };
-    match counted_fold(e, text.as_deref().unwrap_or("")) {
+    match counted_fold(&handle.folds, e, text.as_deref().unwrap_or("")) {
         Ok(folded) => {
             let unseen = term_has_unseen(&folded.term);
             let binds = text.as_deref().is_some_and(|t| t.contains("grimble:binds"));
@@ -435,12 +450,12 @@ fn fold_entry(
                 unseen,
                 folded: OnceLock::from(Some(folded)),
                 origin: (root.to_path_buf(), e.clone()),
-                cache: CacheHandle(Arc::clone(cache)),
+                cache: handle.clone(),
             }
         }
         Err(err) => {
             tracing::error!(path = %e.path, %err, "adapter bug: fold failed");
-            unreadable(root, e, language, cache)
+            unreadable(root, e, language, handle)
         }
     }
 }
@@ -475,7 +490,7 @@ fn put_summary(cache: &Cache, e: &FileEntry, adapter: &dyn Adapter, unseen: bool
     );
 }
 
-fn unreadable(root: &Path, e: &FileEntry, language: String, cache: &Arc<Cache>) -> CodeFile {
+fn unreadable(root: &Path, e: &FileEntry, language: String, handle: &CacheHandle) -> CodeFile {
     CodeFile {
         path: e.path.clone(),
         hint: e.language.clone(),
@@ -487,6 +502,6 @@ fn unreadable(root: &Path, e: &FileEntry, language: String, cache: &Arc<Cache>) 
         unseen: true,
         folded: OnceLock::from(None),
         origin: (root.to_path_buf(), e.clone()),
-        cache: CacheHandle(Arc::clone(cache)),
+        cache: handle.clone(),
     }
 }

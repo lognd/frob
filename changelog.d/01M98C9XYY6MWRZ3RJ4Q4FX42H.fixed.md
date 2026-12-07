@@ -1,0 +1,1 @@
+The grimble-bind warm-cache test counted adapter parses on a process-wide counter that every other test in the binary also bumped, so it failed under a loaded full run; each code build now counts its own parses.

@@ -2,14 +2,11 @@
 
 // frob:ticket 01M4HB1ZAX0Q6QHK1DK3Y3EZ9E
 
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use gob_cache::{ArtifactKey, Cache};
 use gob_walk::{FileEntry, WalkConfig, walk};
-use grimble_bind::code::{Code, adapter_folds};
-
-/// The fold counter is process-wide, so the tests take turns.
-static SERIAL: Mutex<()> = Mutex::new(());
+use grimble_bind::code::Code;
 
 fn repo() -> (
     tempfile::TempDir,
@@ -33,11 +30,8 @@ fn repo() -> (
 
 #[test]
 // frob:tests crates/grimble-bind/src/code.rs::CodeFile.folded
-// frob:tests crates/grimble-bind/src/code.rs::adapter_folds
+// frob:tests crates/grimble-bind/src/code.rs::Code.adapter_folds
 fn warm_build_reads_terms_from_cache_without_parsing() {
-    let _turn = SERIAL
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let (_dir, root, cache, entries) = repo();
     let cold = Code::build_with(&root, &entries, &cache);
     let cold_units: Vec<_> = cold.files.iter().map(|f| f.units().len()).collect();
@@ -51,10 +45,10 @@ fn warm_build_reads_terms_from_cache_without_parsing() {
 
 /// Builds and prefolds from a warm cache, returning the build and how many adapter parses it cost.
 fn build_warm(root: &std::path::Path, entries: &[FileEntry], cache: &Arc<Cache>) -> (Code, usize) {
-    let before = adapter_folds();
     let warm = Code::build_with(root, entries, cache);
     warm.prefold(warm.files.iter().map(|f| f.path.clone()));
-    (warm, adapter_folds() - before)
+    let folds = warm.adapter_folds();
+    (warm, folds)
 }
 
 /// Every file of both builds is folded and carries the same term and scopes.
@@ -75,9 +69,6 @@ fn assert_terms_equal(cold: &Code, warm: &Code) {
 #[test]
 // frob:tests crates/grimble-bind/src/code.rs::CodeFile.folded
 fn corrupt_term_entry_falls_back_to_a_refold() {
-    let _turn = SERIAL
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let (_dir, root, cache, entries) = repo();
     let cold = Code::build_with(&root, &entries, &cache);
     let adapter = gob_symbols::adapter_for(&entries[0].language).expect("rust adapter");
@@ -94,21 +85,17 @@ fn corrupt_term_entry_falls_back_to_a_refold() {
             b"\xff not a term",
         );
     }
-    let before = adapter_folds();
     let warm = Code::build_with(&root, &entries, &cache);
     for (c, w) in cold.files.iter().zip(&warm.files) {
         assert_eq!(c.units().len(), w.units().len());
     }
-    assert!(adapter_folds() > before, "corrupt entries refold");
+    assert!(warm.adapter_folds() > 0, "corrupt entries refold");
 }
 
 #[test]
 // frob:ticket 01M6CR6YQ1EXHRNQTQ034J6GAE
 // frob:tests crates/grimble-bind/src/code.rs::CodeFile.folded
 fn identical_files_keep_their_own_unit_symrefs() {
-    let _turn = SERIAL
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let dir = tempfile::tempdir().expect("tempdir");
     let root = dir.path().join("repo");
     for sub in ["x", "y"] {
