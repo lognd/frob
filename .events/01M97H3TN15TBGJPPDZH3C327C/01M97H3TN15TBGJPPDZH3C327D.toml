@@ -1,0 +1,8 @@
+kind = "create"
+title = "TOOL001 stage failure message says when the stage printed nothing"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-07T05:55:03Z"
+actor = "lognd"
+rev = 1
