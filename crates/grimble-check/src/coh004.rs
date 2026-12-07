@@ -104,8 +104,11 @@ fn flush(cur: &mut String, words: &mut Vec<String>) {
     }
 }
 
+// frob:ticket 01M97NZ8THE3YDBS9Y8W6H89RJ
+/// The identifiers under `n`; attribute text (lint names, `reason = ".."`) is not the code's vocabulary.
 fn idents(term: &Term, n: NodeId, out: &mut Vec<String>) {
     match term.node(n).op() {
+        Operator::Universal(Universal::Attr { .. }) => return,
         Operator::Universal(Universal::Ref { name }) => out.push(name.clone()),
         Operator::Universal(Universal::Lit { kind, lexeme }) if kind == "identifier" => {
             out.push(lexeme.clone());

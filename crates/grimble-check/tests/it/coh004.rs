@@ -81,6 +81,16 @@ fn coh004_rust_clean() {
     );
 }
 
+// frob:ticket 01M97NZ8THE3YDBS9Y8W6H89RJ
+// frob:tests crates/grimble-check/src/coh004.rs::coh004
+#[test]
+fn coh004_attribute_text_is_not_vocabulary() {
+    assert_eq!(
+        verdict("attr.rs", include_str!("../fixtures/coh004/attr.rs")),
+        Coh004::Clean
+    );
+}
+
 // frob:tests crates/grimble-check/src/coh004.rs::split_words
 #[test]
 fn split_words_handles_snake_and_camel() {
