@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble detects the TypeScript clock (Date.now, performance.now) and doctor reports it"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-07T02:02:43Z"
+actor = "lognd"
+rev = 1
