@@ -1,0 +1,8 @@
+kind = "create"
+title = "fix(symbols): type std fs writers and Command::new so their chained calls do not fan out by name"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-07T17:51:35Z"
+actor = "lognd"
+rev = 1
