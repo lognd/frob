@@ -4,7 +4,8 @@ title = "rule why skips a rule file that does not parse instead of aborting"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-07T01:59:27Z"
-updated = "2026-12-07T01:59:27Z"
+updated = "2026-12-07T01:59:31Z"
 +++
