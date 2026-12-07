@@ -5,8 +5,7 @@
 use gob_rules::{Measured, Out, RepoRule, rule};
 
 use crate::host::{CrunkHost, missing_scene_doc_inputs, scene_doc_subjects};
-use crate::scene_docs::SceneDocFile;
-use crate::slop_layout::{SceneView, uniform_density};
+use crate::slop_layout::{fire_scene_tells, uniform_density};
 
 /// Four or more consecutive sections whose solved heights differ by less than 1.75x.
 #[derive(Debug, Clone, Copy, Default)]
@@ -27,20 +26,7 @@ pub struct Slop029;
 
 impl<P: ?Sized + CrunkHost> RepoRule<P> for Slop029 {
     fn check(&self, host: &P, out: &mut Out<'_, Self>) {
-        let Some(facts) = host.scene_docs() else {
-            return;
-        };
-        for file in &facts.files {
-            if let Err(why) = file.solve() {
-                tracing::debug!(path = %file.path, %why, "SLOP029: scene does not solve; geometry unjudged");
-                out.unresolved_in(&file.path, 0, SceneDocFile::unsolved_message(why));
-            }
-            let view = SceneView::new(file);
-            for tell in uniform_density(&view) {
-                tracing::debug!(path = %file.path, "SLOP029: fires");
-                out.fire_in(&file.path, tell.offset, tell.message);
-            }
-        }
+        fire_scene_tells(host, out, uniform_density);
     }
 
     fn inapplicable(&self, host: &P) -> Option<String> {

@@ -5,6 +5,8 @@
 
 use crunk_ingest::ProjectStyles;
 use crunk_spec::DesignSpec;
+use crunk_spec::table::ScreenKind;
+use gob_rules::{Out, RuleDecl};
 
 use crate::component_files::{ComponentFacts, ComponentFile};
 use crate::content_files::ContentFacts;
@@ -263,6 +265,62 @@ pub fn missing_screen_inputs<H: CrunkHost + ?Sized>(host: &H) -> Option<String> 
 /// How many screen and component files `host` carries (the STATE rules' subject count).
 pub fn state_subjects<H: CrunkHost + ?Sized>(host: &H) -> usize {
     screen_subjects(host) + component_subjects(host)
+}
+
+// frob:ticket 01M97W4HAGPCPQ62HX49WJ249H
+/// Report each screen of `host` declared as `kind` (spelled `name`) that lacks a state its kind requires.
+pub fn fire_screen_states<H: CrunkHost + ?Sized, R: RuleDecl>(
+    host: &H,
+    out: &mut Out<'_, R>,
+    (kind, name): (ScreenKind, &str),
+) {
+    for file in screen_files(host) {
+        if !file.screen.kinds.contains(&kind) {
+            continue;
+        }
+        let missing = file.missing_states(kind);
+        if missing.is_empty() {
+            continue;
+        }
+        tracing::debug!(rule = R::DEF.id, path = %file.path, ?missing, "states missing");
+        out.fire_in(
+            &file.path,
+            file.offset_of("kinds"),
+            format!(
+                "screen '{}' is `{name}` but declares no {} state",
+                file.screen.id,
+                missing.join(", ")
+            ),
+        );
+    }
+}
+
+// frob:ticket 01M97W4HAGPCPQ62HX49WJ249H
+/// Report each component of `host` declared as `kind` (spelled `name`) that lacks a state its kind requires.
+pub fn fire_component_states<H: CrunkHost + ?Sized, R: RuleDecl>(
+    host: &H,
+    out: &mut Out<'_, R>,
+    (kind, name): (ScreenKind, &str),
+) {
+    for file in component_files(host) {
+        if !file.component.kinds.contains(&kind) {
+            continue;
+        }
+        let missing = file.missing_states(kind);
+        if missing.is_empty() {
+            continue;
+        }
+        tracing::debug!(rule = R::DEF.id, path = %file.path, ?missing, "component states missing");
+        out.fire_in(
+            &file.path,
+            file.offset_of("kinds"),
+            format!(
+                "component '{0}' (node '{0}') is `{name}` but declares no {1} state",
+                file.component.name,
+                missing.join(", ")
+            ),
+        );
+    }
 }
 
 // frob:ticket 01M4CXR89ERNB60CEDG60E2DXH

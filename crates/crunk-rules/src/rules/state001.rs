@@ -6,7 +6,7 @@ use crunk_spec::table::ScreenKind;
 use gob_rules::{Measured, Out, RepoRule, rule};
 
 use crate::host::{
-    CrunkHost, component_files, missing_screen_inputs, screen_files, state_subjects,
+    CrunkHost, fire_component_states, fire_screen_states, missing_screen_inputs, state_subjects,
 };
 
 /// An interactive screen without its component states.
@@ -28,45 +28,9 @@ pub struct State001;
 
 impl<P: ?Sized + CrunkHost> RepoRule<P> for State001 {
     fn check(&self, host: &P, out: &mut Out<'_, Self>) {
-        for file in screen_files(host) {
-            if !file.screen.kinds.contains(&ScreenKind::Interactive) {
-                continue;
-            }
-            let missing = file.missing_states(ScreenKind::Interactive);
-            if missing.is_empty() {
-                continue;
-            }
-            tracing::debug!(path = %file.path, ?missing, "STATE001: states missing");
-            out.fire_in(
-                &file.path,
-                file.offset_of("kinds"),
-                format!(
-                    "screen '{}' is `interactive` but declares no {} state",
-                    file.screen.id,
-                    missing.join(", ")
-                ),
-            );
-        }
-        // frob:ticket 01M4CXR7CHD30VMWHMRD6TTN3F
-        for file in component_files(host) {
-            if !file.component.kinds.contains(&ScreenKind::Interactive) {
-                continue;
-            }
-            let missing = file.missing_states(ScreenKind::Interactive);
-            if missing.is_empty() {
-                continue;
-            }
-            tracing::debug!(path = %file.path, ?missing, "STATE001: component states missing");
-            out.fire_in(
-                &file.path,
-                file.offset_of("kinds"),
-                format!(
-                    "component '{0}' (node '{0}') is `interactive` but declares no {1} state",
-                    file.component.name,
-                    missing.join(", ")
-                ),
-            );
-        }
+        let kind = (ScreenKind::Interactive, "interactive");
+        fire_screen_states(host, out, kind);
+        fire_component_states(host, out, kind);
     }
 
     fn inapplicable(&self, host: &P) -> Option<String> {

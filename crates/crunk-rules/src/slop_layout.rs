@@ -13,7 +13,9 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use crunk_layout::output::{SolvedNode, SolvedText};
 use crunk_scene::SceneElement;
+use gob_rules::{Out, RuleDecl};
 
+use crate::host::CrunkHost;
 use crate::scene_docs::SceneDocFile;
 
 /// A card trio: this many identical sibling cards is the tell.
@@ -42,6 +44,29 @@ pub struct Tell {
     pub offset: usize,
     /// The finding's message.
     pub message: String,
+}
+
+// frob:ticket 01M97W4HAGPCPQ62HX49WJ249H
+/// Run layout tell `tell` over every scene file of `host`, reporting a scene that does not solve and anchoring each tell on rule `R`.
+pub fn fire_scene_tells<P: ?Sized + CrunkHost, R: RuleDecl>(
+    host: &P,
+    out: &mut Out<'_, R>,
+    tell: fn(&SceneView<'_>) -> Vec<Tell>,
+) {
+    let Some(facts) = host.scene_docs() else {
+        return;
+    };
+    for file in &facts.files {
+        if let Err(why) = file.solve() {
+            tracing::debug!(rule = R::DEF.id, path = %file.path, %why, "scene does not solve; geometry unjudged");
+            out.unresolved_in(&file.path, 0, SceneDocFile::unsolved_message(why));
+        }
+        let view = SceneView::new(file);
+        for found in tell(&view) {
+            tracing::debug!(rule = R::DEF.id, path = %file.path, "fires");
+            out.fire_in(&file.path, found.offset, found.message);
+        }
+    }
 }
 
 /// One scene file indexed for the layout tells.

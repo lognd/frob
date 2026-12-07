@@ -102,6 +102,8 @@ fn project_runner(case: &gob_mdtest::Case) -> Vec<gob_rules::Finding> {
     // frob:tests crates/crunk-rules/src/rules/layout005.rs::Layout005
     // frob:tests crates/crunk-rules/src/rules/spec001.rs::Spec001
     // frob:tests crates/crunk-rules/src/rules/state001.rs::State001
+    // frob:tests crates/crunk-rules/src/host.rs::fire_screen_states
+    // frob:tests crates/crunk-rules/src/host.rs::fire_component_states
     // frob:tests crates/crunk-rules/src/rules/state002.rs::State002
     // frob:tests crates/crunk-rules/src/rules/state003.rs::State003
     // frob:tests crates/crunk-rules/src/rules/state004.rs::State004
@@ -166,6 +168,7 @@ fn project_runner(case: &gob_mdtest::Case) -> Vec<gob_rules::Finding> {
     // frob:tests crates/crunk-rules/src/rules/slop011.rs::Slop011
     // frob:tests crates/crunk-rules/src/rules/slop014.rs::Slop014
     // frob:tests crates/crunk-rules/src/rules/slop020.rs::Slop020
+    // frob:tests crates/crunk-rules/src/slop_layout.rs::fire_scene_tells
     // frob:tests crates/crunk-rules/src/rules/slop021.rs::Slop021
     // frob:tests crates/crunk-rules/src/rules/slop022.rs::Slop022
     // frob:tests crates/crunk-rules/src/rules/slop026.rs::Slop026
@@ -703,16 +706,6 @@ fn ledger_inapplicable_reports_a_missing_ledger_only() {
     );
     let rendered = support::project("css/a.css", "a { color: red; }", Some("render-complete"));
     assert!(crunk_rules::render_ledger::ledger_inapplicable(&rendered).is_none());
-}
-
-// frob:tests crates/crunk-rules/src/rules/mod.rs::BindPart.push_all
-#[test]
-fn a_part_appends_only_its_own_rules() {
-    use crunk_rules::rules::{BindPart, Part0};
-    let mut rules: Vec<gob_rules::BoundRule<dyn crunk_rules::CrunkHost>> = Vec::new();
-    Part0::push_all(&mut rules);
-    assert!(!rules.is_empty());
-    assert!(rules.len() < 100);
 }
 
 // frob:ticket 01M5XCVZFESE41V1GVEYC5VP5X

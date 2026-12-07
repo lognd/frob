@@ -5,8 +5,7 @@
 use gob_rules::{Measured, Out, RepoRule, rule};
 
 use crate::host::{CrunkHost, missing_scene_doc_inputs, scene_doc_subjects};
-use crate::scene_docs::SceneDocFile;
-use crate::slop_layout::{SceneView, flat_rhythm};
+use crate::slop_layout::{fire_scene_tells, flat_rhythm};
 
 /// Identical vertical padding on four or more consecutive sections, or one spacing value on over 80 percent of spacing declarations.
 #[derive(Debug, Clone, Copy, Default)]
@@ -27,20 +26,7 @@ pub struct Slop028;
 
 impl<P: ?Sized + CrunkHost> RepoRule<P> for Slop028 {
     fn check(&self, host: &P, out: &mut Out<'_, Self>) {
-        let Some(facts) = host.scene_docs() else {
-            return;
-        };
-        for file in &facts.files {
-            if let Err(why) = file.solve() {
-                tracing::debug!(path = %file.path, %why, "SLOP028: scene does not solve; geometry unjudged");
-                out.unresolved_in(&file.path, 0, SceneDocFile::unsolved_message(why));
-            }
-            let view = SceneView::new(file);
-            for tell in flat_rhythm(&view) {
-                tracing::debug!(path = %file.path, "SLOP028: fires");
-                out.fire_in(&file.path, tell.offset, tell.message);
-            }
-        }
+        fire_scene_tells(host, out, flat_rhythm);
     }
 
     fn inapplicable(&self, host: &P) -> Option<String> {

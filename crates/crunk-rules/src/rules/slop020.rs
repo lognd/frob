@@ -5,8 +5,7 @@
 use gob_rules::{Measured, Out, RepoRule, rule};
 
 use crate::host::{CrunkHost, missing_scene_doc_inputs, scene_doc_subjects};
-use crate::scene_docs::SceneDocFile;
-use crate::slop_layout::{SceneView, identical_cards};
+use crate::slop_layout::{fire_scene_tells, identical_cards};
 
 /// Three or more sibling cards that each run icon, heading, paragraph with one structure and one size.
 #[derive(Debug, Clone, Copy, Default)]
@@ -27,20 +26,7 @@ pub struct Slop020;
 
 impl<P: ?Sized + CrunkHost> RepoRule<P> for Slop020 {
     fn check(&self, host: &P, out: &mut Out<'_, Self>) {
-        let Some(facts) = host.scene_docs() else {
-            return;
-        };
-        for file in &facts.files {
-            if let Err(why) = file.solve() {
-                tracing::debug!(path = %file.path, %why, "SLOP020: scene does not solve; geometry unjudged");
-                out.unresolved_in(&file.path, 0, SceneDocFile::unsolved_message(why));
-            }
-            let view = SceneView::new(file);
-            for tell in identical_cards(&view) {
-                tracing::debug!(path = %file.path, "SLOP020: fires");
-                out.fire_in(&file.path, tell.offset, tell.message);
-            }
-        }
+        fire_scene_tells(host, out, identical_cards);
     }
 
     fn inapplicable(&self, host: &P) -> Option<String> {
