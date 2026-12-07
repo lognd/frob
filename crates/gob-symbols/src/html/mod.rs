@@ -34,17 +34,14 @@
 mod entities;
 
 use gob_ir::{NodeId, NodeSpec, Operator, ScopeGraph, TermError, markup};
-use gob_languages::{Language, ParseLimits, ParseResult, grammar_identity, parse};
+use gob_languages::{Language, ParseLimits, ParseResult, parse};
 use tree_sitter::Node;
 
-use crate::adapter::{
-    Adapter, CapabilityDecl, ConcreteTree, Fidelity, FileInput, FoldError, Folded, Lang,
-};
+use crate::adapter::{FileInput, FoldError, Folded, Lang};
 use crate::css::tokens::{declaration_node, tokens};
 use crate::css::{self, split_important};
-use crate::fold::{Cx, base_file, children, failed_file, file_root_spec, text_of};
+use crate::fold::{Cx, base_file, children, file_root_spec, text_of};
 use crate::model::collapse_ws;
-use crate::pipeline::EXTRACTOR_VERSION;
 use crate::typescript::{self, ATTR_MARKUP_GROUP, Facts};
 use crate::view::{self, Naming};
 use entities::decode;
@@ -95,45 +92,7 @@ type R<T> = Result<T, TermError>;
 #[derive(Debug, Clone, Copy, Default)]
 pub struct HtmlAdapter;
 
-impl Adapter for HtmlAdapter {
-    fn language(&self) -> &'static str {
-        "html"
-    }
-
-    fn identity(&self) -> String {
-        format!(
-            "gob-symbols/v{EXTRACTOR_VERSION}/{}",
-            grammar_identity(Language::Html)
-        )
-    }
-
-    fn fidelity(&self) -> Fidelity {
-        gob_caps::lang_fidelity(Lang::Html)
-    }
-
-    fn capabilities(&self) -> CapabilityDecl {
-        CapabilityDecl::for_lang(Lang::Html)
-    }
-
-    fn parse(&self, text: &str, limits: &ParseLimits) -> ConcreteTree {
-        match parse(Language::Html, text, limits) {
-            ParseResult::Parsed(t) => ConcreteTree::Parsed(t),
-            ParseResult::Unresolved(u) => ConcreteTree::Unparsed(u.reason),
-        }
-    }
-
-    fn fold(&self, tree: &ConcreteTree, input: &FileInput<'_>) -> Result<Folded, FoldError> {
-        match tree {
-            ConcreteTree::Parsed(t) => fold_tree(&t.text, t.root(), input),
-            ConcreteTree::Unparsed(reason) => failed_file(input, "html", *reason),
-            ConcreteTree::Leaf | ConcreteTree::Source(_) => failed_file(
-                input,
-                "html",
-                gob_languages::UnresolvedReason::GrammarUnavailable,
-            ),
-        }
-    }
-}
+crate::adapter::tree_adapter!(HtmlAdapter, "html", Html, Html);
 
 /// True when `path` is an HTML file (`.html`, `.htm`, any case).
 pub fn is_html_path(path: &str) -> bool {

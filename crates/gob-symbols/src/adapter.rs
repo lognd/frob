@@ -152,3 +152,68 @@ pub trait Adapter: Send + Sync {
     /// [`FoldError`] when the adapter builds an ill-formed term (a bug).
     fn fold(&self, tree: &ConcreteTree, input: &FileInput<'_>) -> Result<Folded, FoldError>;
 }
+
+/// Implement [`Adapter`] for a tree-sitter language whose fold is the module's `fold_tree(text, root, input)`.
+///
+/// `$tag` is the language tag, `$language` the `gob_languages::Language` parsed, `$lang` the
+/// [`Lang`] whose fidelity and capabilities the adapter declares.
+macro_rules! tree_adapter {
+    ($adapter:ident, $tag:literal, $language:ident, $lang:ident) => {
+        impl $crate::adapter::Adapter for $adapter {
+            fn language(&self) -> &'static str {
+                $tag
+            }
+
+            fn identity(&self) -> String {
+                format!(
+                    "gob-symbols/v{}/{}",
+                    $crate::pipeline::EXTRACTOR_VERSION,
+                    gob_languages::grammar_identity(gob_languages::Language::$language)
+                )
+            }
+
+            fn fidelity(&self) -> $crate::adapter::Fidelity {
+                gob_caps::lang_fidelity($crate::adapter::Lang::$lang)
+            }
+
+            fn capabilities(&self) -> $crate::adapter::CapabilityDecl {
+                $crate::adapter::CapabilityDecl::for_lang($crate::adapter::Lang::$lang)
+            }
+
+            fn parse(
+                &self,
+                text: &str,
+                limits: &gob_languages::ParseLimits,
+            ) -> $crate::adapter::ConcreteTree {
+                match gob_languages::parse(gob_languages::Language::$language, text, limits) {
+                    gob_languages::ParseResult::Parsed(t) => {
+                        $crate::adapter::ConcreteTree::Parsed(t)
+                    }
+                    gob_languages::ParseResult::Unresolved(u) => {
+                        $crate::adapter::ConcreteTree::Unparsed(u.reason)
+                    }
+                }
+            }
+
+            fn fold(
+                &self,
+                tree: &$crate::adapter::ConcreteTree,
+                input: &$crate::adapter::FileInput<'_>,
+            ) -> Result<$crate::adapter::Folded, $crate::adapter::FoldError> {
+                match tree {
+                    $crate::adapter::ConcreteTree::Parsed(t) => fold_tree(&t.text, t.root(), input),
+                    $crate::adapter::ConcreteTree::Unparsed(reason) => {
+                        $crate::fold::failed_file(input, $tag, *reason)
+                    }
+                    $crate::adapter::ConcreteTree::Leaf
+                    | $crate::adapter::ConcreteTree::Source(_) => $crate::fold::failed_file(
+                        input,
+                        $tag,
+                        gob_languages::UnresolvedReason::GrammarUnavailable,
+                    ),
+                }
+            }
+        }
+    };
+}
+pub(crate) use tree_adapter;

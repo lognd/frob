@@ -39,17 +39,13 @@ use gob_ir::{
     AttrValue, DeclKind, GroupOrder, NodeId, NodeSpec, Operator, ScopeGraph, Status, Term,
     TermError, Universal, style,
 };
-use gob_languages::{Language, ParseLimits, ParseResult, grammar_identity, parse};
 use tree_sitter::Node;
 
-use crate::adapter::{
-    Adapter, CapabilityDecl, ConcreteTree, Fidelity, FileInput, FoldError, Folded, Lang,
-};
+use crate::adapter::{Fidelity, FileInput, FoldError, Folded};
 use crate::css::tokens::{Token, tokens};
 use crate::css::{class_selector_nodes, error_nodes};
-use crate::fold::{Cx, base_file, children, failed_file, file_root_spec, text_of};
+use crate::fold::{Cx, base_file, children, file_root_spec, text_of};
 use crate::model::collapse_ws;
-use crate::pipeline::EXTRACTOR_VERSION;
 use crate::view::{self, Naming};
 
 /// File extensions (lowercase, no dot) the adapter claims.
@@ -81,45 +77,7 @@ type R<T> = Result<T, TermError>;
 #[derive(Debug, Clone, Copy, Default)]
 pub struct ScssAdapter;
 
-impl Adapter for ScssAdapter {
-    fn language(&self) -> &'static str {
-        "scss"
-    }
-
-    fn identity(&self) -> String {
-        format!(
-            "gob-symbols/v{EXTRACTOR_VERSION}/{}",
-            grammar_identity(Language::Scss)
-        )
-    }
-
-    fn fidelity(&self) -> Fidelity {
-        gob_caps::lang_fidelity(Lang::Css)
-    }
-
-    fn capabilities(&self) -> CapabilityDecl {
-        CapabilityDecl::for_lang(Lang::Css)
-    }
-
-    fn parse(&self, text: &str, limits: &ParseLimits) -> ConcreteTree {
-        match parse(Language::Scss, text, limits) {
-            ParseResult::Parsed(t) => ConcreteTree::Parsed(t),
-            ParseResult::Unresolved(u) => ConcreteTree::Unparsed(u.reason),
-        }
-    }
-
-    fn fold(&self, tree: &ConcreteTree, input: &FileInput<'_>) -> Result<Folded, FoldError> {
-        match tree {
-            ConcreteTree::Parsed(t) => fold_tree(&t.text, t.root(), input),
-            ConcreteTree::Unparsed(reason) => failed_file(input, "scss", *reason),
-            ConcreteTree::Leaf | ConcreteTree::Source(_) => failed_file(
-                input,
-                "scss",
-                gob_languages::UnresolvedReason::GrammarUnavailable,
-            ),
-        }
-    }
-}
+crate::adapter::tree_adapter!(ScssAdapter, "scss", Scss, Css);
 
 /// True when `path` is an SCSS file this adapter folds (`.scss`, any case).
 pub fn is_scss_path(path: &str) -> bool {

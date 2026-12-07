@@ -41,18 +41,15 @@ use unicode_normalization::{IsNormalized, UnicodeNormalization, is_nfkc_quick};
 
 use gob_ir::error_flow::{ErrorCallee, ErrorCollector, ErrorFacts};
 use gob_ir::{GroupOrder, NodeId, NodeSpec, Operator, ScopeGraph, Sort, TermError, reserved};
-use gob_languages::{Language, ParseLimits, ParseResult, grammar_identity, parse};
+use gob_languages::ParseLimits;
 use tree_sitter::Node;
 
-use crate::adapter::{
-    Adapter, CapabilityDecl, ConcreteTree, Fidelity, FileInput, FoldError, Folded, Lang,
-};
+use crate::adapter::{Adapter, ConcreteTree, FileInput, FoldError, Folded, Lang};
 use crate::fold::{
-    Collapse, Cx, Site, base_file, call_text, children, decorator_parts, failed_file,
-    file_root_spec, leaves, line_of, lower_children, push_site, span_of, text_of,
+    Collapse, Cx, Site, base_file, call_text, children, decorator_parts, file_root_spec, leaves,
+    line_of, lower_children, push_site, span_of, text_of,
 };
 use crate::model::{ImportEdge, Receiver, SymbolKind, SymbolRecord, UseBinding, collapse_ws};
-use crate::pipeline::EXTRACTOR_VERSION;
 use crate::symref::Symref;
 use crate::view::{
     self, ATTR_TEST, ATTR_VISIBILITY, HOLE_MISSING, HOLE_PARSE_ERROR, HOLE_UNMODELLED, Naming,
@@ -67,45 +64,7 @@ type R<T> = Result<T, TermError>;
 #[derive(Debug, Clone, Copy, Default)]
 pub struct PythonAdapter;
 
-impl Adapter for PythonAdapter {
-    fn language(&self) -> &'static str {
-        "python"
-    }
-
-    fn identity(&self) -> String {
-        format!(
-            "gob-symbols/v{EXTRACTOR_VERSION}/{}",
-            grammar_identity(Language::Python)
-        )
-    }
-
-    fn fidelity(&self) -> Fidelity {
-        gob_caps::lang_fidelity(Lang::Python)
-    }
-
-    fn capabilities(&self) -> CapabilityDecl {
-        CapabilityDecl::for_lang(Lang::Python)
-    }
-
-    fn parse(&self, text: &str, limits: &ParseLimits) -> ConcreteTree {
-        match parse(Language::Python, text, limits) {
-            ParseResult::Parsed(t) => ConcreteTree::Parsed(t),
-            ParseResult::Unresolved(u) => ConcreteTree::Unparsed(u.reason),
-        }
-    }
-
-    fn fold(&self, tree: &ConcreteTree, input: &FileInput<'_>) -> Result<Folded, FoldError> {
-        match tree {
-            ConcreteTree::Parsed(t) => fold_tree(&t.text, t.root(), input),
-            ConcreteTree::Unparsed(reason) => failed_file(input, "python", *reason),
-            ConcreteTree::Leaf | ConcreteTree::Source(_) => failed_file(
-                input,
-                "python",
-                gob_languages::UnresolvedReason::GrammarUnavailable,
-            ),
-        }
-    }
-}
+crate::adapter::tree_adapter!(PythonAdapter, "python", Python, Python);
 
 /// True when `path` is a Python source file (`.py` or `.pyi`, any case).
 pub fn is_python_path(path: &str) -> bool {

@@ -37,15 +37,11 @@ pub(crate) mod tokens;
 use gob_ir::{
     DeclKind, NodeId, NodeSpec, Operator, ScopeGraph, Status, TermError, Universal, style,
 };
-use gob_languages::{Language, ParseLimits, ParseResult, grammar_identity, parse};
 use tree_sitter::Node;
 
-use crate::adapter::{
-    Adapter, CapabilityDecl, ConcreteTree, Fidelity, FileInput, FoldError, Folded, Lang,
-};
-use crate::fold::{Cx, base_file, children, failed_file, file_root_spec, text_of};
+use crate::adapter::{Fidelity, FileInput, FoldError, Folded};
+use crate::fold::{Cx, base_file, children, file_root_spec, text_of};
 use crate::model::collapse_ws;
-use crate::pipeline::EXTRACTOR_VERSION;
 use crate::view::{self, Naming};
 use tokens::{Token, tokens};
 
@@ -71,45 +67,7 @@ type R<T> = Result<T, TermError>;
 #[derive(Debug, Clone, Copy, Default)]
 pub struct CssAdapter;
 
-impl Adapter for CssAdapter {
-    fn language(&self) -> &'static str {
-        "css"
-    }
-
-    fn identity(&self) -> String {
-        format!(
-            "gob-symbols/v{EXTRACTOR_VERSION}/{}",
-            grammar_identity(Language::Css)
-        )
-    }
-
-    fn fidelity(&self) -> Fidelity {
-        gob_caps::lang_fidelity(Lang::Css)
-    }
-
-    fn capabilities(&self) -> CapabilityDecl {
-        CapabilityDecl::for_lang(Lang::Css)
-    }
-
-    fn parse(&self, text: &str, limits: &ParseLimits) -> ConcreteTree {
-        match parse(Language::Css, text, limits) {
-            ParseResult::Parsed(t) => ConcreteTree::Parsed(t),
-            ParseResult::Unresolved(u) => ConcreteTree::Unparsed(u.reason),
-        }
-    }
-
-    fn fold(&self, tree: &ConcreteTree, input: &FileInput<'_>) -> Result<Folded, FoldError> {
-        match tree {
-            ConcreteTree::Parsed(t) => fold_tree(&t.text, t.root(), input),
-            ConcreteTree::Unparsed(reason) => failed_file(input, "css", *reason),
-            ConcreteTree::Leaf | ConcreteTree::Source(_) => failed_file(
-                input,
-                "css",
-                gob_languages::UnresolvedReason::GrammarUnavailable,
-            ),
-        }
-    }
-}
+crate::adapter::tree_adapter!(CssAdapter, "css", Css, Css);
 
 /// True when `path` is a stylesheet this adapter folds (`.css`, or Unity `.uss` and `.tss`, any case).
 pub fn is_css_path(path: &str) -> bool {
