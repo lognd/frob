@@ -4,7 +4,8 @@ title = "fix(symbols): a same-named type alias in an unrelated crate no longer h
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-07T17:41:46Z"
-updated = "2026-12-07T17:41:46Z"
+updated = "2026-12-07T17:41:53Z"
 +++
