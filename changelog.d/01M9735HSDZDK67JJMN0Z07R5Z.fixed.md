@@ -1,0 +1,1 @@
+`frob test` without pytest installed is now a refusal (exit 3, `E-EVIDENCE-RUNNER-MISSING`, with `pip install pytest` as the remedy) instead of `E-INTERNAL`, and a pytest collection error now includes pytest's own cause (such as `ModuleNotFoundError: No module named 'app'`).

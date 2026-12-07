@@ -285,6 +285,13 @@ impl EvidenceError {
             ),
             // frob:ticket 01M4FDPNXX3X842GBA3FP0SDK3
             Self::RunnerError { .. } => Some(runner_error_refusal(self.to_string())),
+            // frob:ticket 01M9735HSDZDK67JJMN0Z07R5Z
+            Self::Exec(gob_exec::ExecError::NotFound { program }) => Some(
+                Refusal::new("E-EVIDENCE-RUNNER-MISSING", GuardNeedsAction, self.to_string())
+                    .with_remedy(format!(
+                        "install `{program}` (for pytest: pip install pytest) so it is on PATH, or set [tests] python in frob.toml to an interpreter that has it, then rerun"
+                    )),
+            ),
             // frob:ticket 01M44YQZWPY9W2S61NW7TYPNJQ
             Self::UnityEditor { .. } => Some(
                 Refusal::new("E-EVIDENCE-UNITY-EDITOR", GuardNeedsAction, self.to_string())
@@ -413,6 +420,22 @@ fn file_uncommitted_refusal(path: &str, message: String) -> Refusal {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // frob:tests crates/frob-evidence/src/error.rs::EvidenceError.into_cli
+    // frob:ticket 01M9735HSDZDK67JJMN0Z07R5Z
+    #[test]
+    fn a_missing_pytest_is_a_refusal_with_an_install_remedy_not_internal() {
+        let e = EvidenceError::Exec(gob_exec::ExecError::NotFound {
+            program: "pytest".to_owned(),
+        });
+        match e.into_cli() {
+            CliError::Refusal(r) => {
+                assert_eq!(r.code, "E-EVIDENCE-RUNNER-MISSING");
+                assert!(r.remedy.is_some_and(|m| m.contains("pip install pytest")));
+            }
+            other => panic!("expected a refusal, got {other:?}"),
+        }
+    }
 
     // frob:tests crates/frob-evidence/src/error.rs::EvidenceError.into_cli
     // frob:ticket 01M963JBEE5DG72PB4B6SF4XPN

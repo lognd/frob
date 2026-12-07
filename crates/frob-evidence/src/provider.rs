@@ -749,6 +749,17 @@ fn collection_error_files(transcript: &str) -> Vec<String> {
     files
 }
 
+// frob:ticket 01M9735HSDZDK67JJMN0Z07R5Z
+/// The first two of pytest's `E   <message>` traceback lines (such as `ModuleNotFoundError: No module named 'app'`), the real cause behind a collection error.
+fn pytest_error_lines(transcript: &str) -> Vec<String> {
+    transcript
+        .lines()
+        .filter_map(|l| l.strip_prefix("E ").map(|m| m.trim().to_owned()))
+        .filter(|m| !m.is_empty())
+        .take(2)
+        .collect()
+}
+
 // frob:ticket 01M4FDPNXX3X842GBA3FP0SDK3
 /// The refusal for a pytest run that exited `code` (2, 3 or 4) without running the tests, naming the files it failed to collect.
 fn runner_error(code: i32, transcript: &str) -> EvidenceError {
@@ -760,7 +771,13 @@ fn runner_error(code: i32, transcript: &str) -> EvidenceError {
             .find(|l| !l.trim().is_empty())
             .map_or_else(String::new, |l| format!("; last output: {}", l.trim()))
     } else {
-        format!("; collection errors in {}", files.join(", "))
+        let cause = pytest_error_lines(transcript);
+        let cause = if cause.is_empty() {
+            String::new()
+        } else {
+            format!(" ({})", cause.join("; "))
+        };
+        format!("; collection errors in {}{cause}", files.join(", "))
     };
     tracing::warn!(
         code,
@@ -3438,6 +3455,22 @@ mod tests {
             ["tests/test_m.py", "tests/sub/test_n.py"]
         );
         assert!(collection_error_files("1 passed").is_empty());
+    }
+
+    // frob:ticket 01M9735HSDZDK67JJMN0Z07R5Z
+    #[test]
+    fn a_collection_error_shows_pytests_own_cause() {
+        // frob:tests crates/frob-evidence/src/provider.rs::runner_error
+        // frob:tests crates/frob-evidence/src/provider.rs::pytest_error_lines
+        let out = "_____ ERROR collecting tests/test_add.py _____\ntests/test_add.py:1: in <module>\n    from app import add\nE   ModuleNotFoundError: No module named 'app'\n";
+        let EvidenceError::RunnerError { files, .. } = runner_error(2, out) else {
+            panic!("expected a runner error");
+        };
+        assert!(files.contains("tests/test_add.py"), "{files}");
+        assert!(
+            files.contains("ModuleNotFoundError: No module named 'app'"),
+            "{files}"
+        );
     }
 
     fn argv(line: &str) -> Vec<String> {
