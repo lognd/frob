@@ -1,0 +1,1 @@
+crunk LAYOUT005 applies the WCAG 2.5.8 spacing exception (an undersized target with a 24 px circle of clear space around it passes), and its page now says a `tabindex` of 0 or more, not any `tabindex`, makes a target.

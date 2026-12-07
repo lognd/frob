@@ -280,3 +280,18 @@ fn layout005_exempts_a_negative_tabindex_and_a_link_inside_a_sentence() {
     );
     assert!(m.is_empty(), "{m:?}");
 }
+
+// frob:ticket 01M97DRZW5BQCXSHPSS5E5YTZ1
+// frob:tests crates/crunk-rules/src/rules/layout005.rs::spaced_apart
+// frob:tests crates/crunk-rules/src/rules/layout005.rs::fire_if_small
+#[test]
+fn layout005_spares_an_isolated_undersized_target_but_not_a_crowded_one() {
+    let isolated = messages::<Layout005>(
+        "<div data-id=\"root\" style=\"width:400px;height:300px\"><button data-id=\"b\" style=\"position:absolute;left:100px;top:100px;width:20px;height:20px\"></button></div>\n",
+    );
+    assert!(isolated.is_empty(), "{isolated:?}");
+    let crowded = messages::<Layout005>(
+        "<div data-id=\"root\" style=\"width:400px;height:300px\"><button data-id=\"a\" style=\"position:absolute;left:100px;top:100px;width:20px;height:20px\"></button><button data-id=\"b\" style=\"position:absolute;left:122px;top:100px;width:20px;height:20px\"></button></div>\n",
+    );
+    assert_eq!(crowded.len(), 2, "{crowded:?}");
+}

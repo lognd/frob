@@ -1,8 +1,9 @@
-//! LAYOUT005: an interactive scene node smaller than the WCAG 2.2 AA minimum target size of 24x24 CSS px, read from the crunk-layout solve of each `design/scenes/*.scene.html` (and the older `*.scene.json`, where the node is flagged `interactive`). Disabled controls, hidden inputs, `tabindex="-1"` elements and links inside a sentence (WCAG 2.5.8 inline exception) are exempt. Off when the project has no scene files.
+//! LAYOUT005: an interactive scene node smaller than the WCAG 2.2 AA minimum target size of 24x24 CSS px, read from the crunk-layout solve of each `design/scenes/*.scene.html` (and the older `*.scene.json`, where the node is flagged `interactive`). Disabled controls, hidden inputs, `tabindex="-1"` elements and links inside a sentence (WCAG 2.5.8 inline exception) are exempt, as is an undersized target with a 24 px circle of clear space around its centre (the spacing exception). Off when the project has no scene files.
 
 // frob:ticket 01M4CXRHCPXFBNQDX85QY70Q62
 // frob:ticket 01M8MRHBRBN718TS73CWDWDRSK
 // frob:ticket 01M963N7EB4DC6XKTGGA6Q3VNV
+// frob:ticket 01M97DRZW5BQCXSHPSS5E5YTZ1
 
 use gob_rules::{Measured, Out, RepoRule, rule};
 
@@ -54,26 +55,28 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Layout005 {
                     .map(|(_, el)| el)
                     .filter_map(|el| el.data_id.as_deref())
                     .collect();
-                for node in solve
+                let rects: Vec<Rect> = solve
                     .nodes
                     .iter()
                     .filter(|n| targets.contains(n.id.as_str()))
-                {
-                    let size = (node.width, node.height);
-                    fire_if_small(out, &file.path, &node.id, size, file.offset_of(&node.id));
+                    .map(|n| Rect::new(&n.id, (n.x, n.y), (n.width, n.height)))
+                    .collect();
+                for rect in &rects {
+                    fire_if_small(out, &file.path, rect, &rects, file.offset_of(rect.id));
                 }
             }
         }
         if let Some(scenes) = host.scenes() {
             for file in &scenes.files {
-                for node in file
+                let rects: Vec<Rect> = file
                     .solve
                     .nodes
                     .iter()
                     .filter(|n| file.is_interactive(&n.id))
-                {
-                    let size = (node.width, node.height);
-                    fire_if_small(out, &file.path, &node.id, size, file.offset_of(&node.id));
+                    .map(|n| Rect::new(&n.id, (n.x, n.y), (n.width, n.height)))
+                    .collect();
+                for rect in &rects {
+                    fire_if_small(out, &file.path, rect, &rects, file.offset_of(rect.id));
                 }
             }
         }
@@ -84,21 +87,69 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Layout005 {
     }
 }
 
-/// Fire when `node` is under the minimum size on either side.
+/// One target's solved box.
+#[derive(Debug, Clone, Copy)]
+struct Rect<'a> {
+    id: &'a str,
+    x: f32,
+    y: f32,
+    width: f32,
+    height: f32,
+}
+
+impl<'a> Rect<'a> {
+    fn new(id: &'a str, (x, y): (f32, f32), (width, height): (f32, f32)) -> Self {
+        Self {
+            id,
+            x,
+            y,
+            width,
+            height,
+        }
+    }
+
+    fn undersized(&self) -> bool {
+        self.width < MIN_TARGET || self.height < MIN_TARGET
+    }
+
+    fn centre(&self) -> (f32, f32) {
+        (self.x + self.width / 2.0, self.y + self.height / 2.0)
+    }
+}
+
+// frob:ticket 01M97DRZW5BQCXSHPSS5E5YTZ1
+/// WCAG 2.5.8 spacing exception: an undersized target passes when a 24 px circle centred on it
+/// meets no other target and no other undersized target's circle.
+fn spaced_apart(me: &Rect, all: &[Rect]) -> bool {
+    let (cx, cy) = me.centre();
+    let radius = MIN_TARGET / 2.0;
+    all.iter().filter(|o| o.id != me.id).all(|o| {
+        let (ox, oy) = o.centre();
+        let apart = (cx - ox).hypot(cy - oy) >= MIN_TARGET || !o.undersized();
+        let nx = cx.clamp(o.x, o.x + o.width);
+        let ny = cy.clamp(o.y, o.y + o.height);
+        apart && (cx - nx).hypot(cy - ny) >= radius
+    })
+}
+
+// frob:ticket 01M97DRZW5BQCXSHPSS5E5YTZ1
+/// Fire when `rect` is under the minimum size on either side and the spacing exception does not
+/// apply.
 fn fire_if_small(
     out: &mut Out<'_, Layout005>,
     path: &str,
-    id: &str,
-    (width, height): (f32, f32),
+    rect: &Rect,
+    all: &[Rect],
     offset: usize,
 ) {
-    if width < MIN_TARGET || height < MIN_TARGET {
+    if rect.undersized() && !spaced_apart(rect, all) {
+        let (id, width, height) = (rect.id, rect.width, rect.height);
         tracing::debug!(path, id, "LAYOUT005: target too small");
         out.fire_in(
             path,
             offset,
             format!(
-                "interactive '{id}' is {width}x{height} px, below the {MIN_TARGET}x{MIN_TARGET} px minimum target size"
+                "interactive '{id}' is {width}x{height} px, below the {MIN_TARGET}x{MIN_TARGET} px minimum target size (WCAG 2.5.8 spacing exception: keep a 24 px circle centred on it clear of other targets)"
             ),
         );
     }

@@ -20,11 +20,11 @@
 <!-- mdtest: rule=LAYOUT005 -->
 # LAYOUT005 target-below-minimum-size
 
-Interactive targets are large enough to hit. Each block is one scene file under `design/scenes/`. In a `*.scene.html` scene a native control (`button`, `a[href]`, `input` other than hidden, `select`, `textarea`, `summary`), a known interactive component, an element with a button-like `role` or any `tabindex` is a pointer or touch target; in a `*.scene.json` scene a node marked `"interactive": true` is.
+Interactive targets are large enough to hit. Each block is one scene file under `design/scenes/`. In a `*.scene.html` scene a native control (`button`, `a[href]`, `input` other than hidden, `select`, `textarea`, `summary`), a known interactive component, an element with a button-like `role` or a `tabindex` of 0 or more is a pointer or touch target; in a `*.scene.json` scene a node marked `"interactive": true` is.
 
 ## What it does
 
-Fires for each interactive node narrower or shorter than 24 px, the WCAG 2.2 AA (2.5.8) minimum target size in CSS px. A `disabled` or `aria-disabled="true"` control is exempt. A project with no scene files is not judged.
+Fires for each interactive node narrower or shorter than 24 px, the WCAG 2.2 AA (2.5.8) minimum target size in CSS px. A `disabled` or `aria-disabled="true"` control, a negative-`tabindex` element, a link inside a sentence and an undersized target with a 24 px circle of clear space around its centre (the WCAG spacing exception) are exempt. A project with no scene files is not judged.
 
 ## Why it matters
 
@@ -32,11 +32,11 @@ Small targets are hard to hit for people with tremor, large fingers or a coarse 
 
 ## Remedy
 
-Enlarge the target (or its padding) to at least 24x24 px, or waive the rule with a reason when WCAG's spacing exception applies.
+Enlarge the target (or its padding) to at least 24x24 px, or leave a 24 px circle of clear space around an undersized target (the WCAG spacing exception, applied automatically).
 
 ## Examples
 
-### A 16 px square button fires
+### Two crowded 16 px square buttons fire
 
 ```json expect=fire file=design/scenes/home.scene.json
 {
@@ -54,6 +54,15 @@ Enlarge the target (or its padding) to at least 24x24 px, or waive the rule with
     "children": [
       {
         "id": "ok",
+        "kind": "box",
+        "style": {
+          "width": 16,
+          "height": 16
+        },
+        "interactive": true
+      },
+      {
+        "id": "next",
         "kind": "box",
         "style": {
           "width": 16,
@@ -96,9 +105,18 @@ Enlarge the target (or its padding) to at least 24x24 px, or waive the rule with
 }
 ```
 
-### An HTML button 16 px square fires
+### Two crowded 16 px HTML buttons fire
 
 ```html expect=fire file=design/scenes/home.scene.html
+<div data-id="root" style="width:400px;height:300px">
+<button data-id="close" style="width:16px;height:16px">x</button>
+<button data-id="next" style="width:16px;height:16px">y</button>
+</div>
+```
+
+### A lone 16 px HTML button has room around it and is clean
+
+```html expect=clean file=design/scenes/home.scene.html
 <div data-id="root" style="width:400px;height:300px">
 <button data-id="close" style="width:16px;height:16px">x</button>
 </div>
@@ -115,7 +133,7 @@ Enlarge the target (or its padding) to at least 24x24 px, or waive the rule with
 
 ## Examples
 
-### LAYOUT005 target-below-minimum-size / Examples / A 16 px square button fires #1 (line 22) (fire)
+### LAYOUT005 target-below-minimum-size / Examples / Two crowded 16 px square buttons fire #1 (line 22) (fire)
 
 ```json
 {
@@ -139,13 +157,22 @@ Enlarge the target (or its padding) to at least 24x24 px, or waive the rule with
           "height": 16
         },
         "interactive": true
+      },
+      {
+        "id": "next",
+        "kind": "box",
+        "style": {
+          "width": 16,
+          "height": 16
+        },
+        "interactive": true
       }
     ]
   }
 }
 ```
 
-### LAYOUT005 target-below-minimum-size / Examples / A 44 px square button is clean #2 (line 52) (clean)
+### LAYOUT005 target-below-minimum-size / Examples / A 44 px square button is clean #2 (line 61) (clean)
 
 ```json
 {
@@ -175,7 +202,16 @@ Enlarge the target (or its padding) to at least 24x24 px, or waive the rule with
 }
 ```
 
-### LAYOUT005 target-below-minimum-size / Examples / An HTML button 16 px square fires #3 (line 82) (fire)
+### LAYOUT005 target-below-minimum-size / Examples / Two crowded 16 px HTML buttons fire #3 (line 91) (fire)
+
+```html
+<div data-id="root" style="width:400px;height:300px">
+<button data-id="close" style="width:16px;height:16px">x</button>
+<button data-id="next" style="width:16px;height:16px">y</button>
+</div>
+```
+
+### LAYOUT005 target-below-minimum-size / Examples / A lone 16 px HTML button has room around it and is clean #4 (line 100) (clean)
 
 ```html
 <div data-id="root" style="width:400px;height:300px">
@@ -183,7 +219,7 @@ Enlarge the target (or its padding) to at least 24x24 px, or waive the rule with
 </div>
 ```
 
-### LAYOUT005 target-below-minimum-size / Examples / A 44 px button and a small disabled one are clean #4 (line 90) (clean)
+### LAYOUT005 target-below-minimum-size / Examples / A 44 px button and a small disabled one are clean #5 (line 108) (clean)
 
 ```html
 <div data-id="root" style="width:400px;height:300px">
