@@ -4,7 +4,8 @@ title = "Use-case model: model the human edit steps (fix a model error, pick a c
 type = "task"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-07T03:09:59Z"
-updated = "2026-12-07T03:09:59Z"
+updated = "2026-12-07T03:50:34Z"
 +++
