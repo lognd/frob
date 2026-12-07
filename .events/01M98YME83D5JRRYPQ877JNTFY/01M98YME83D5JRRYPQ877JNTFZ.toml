@@ -1,0 +1,8 @@
+kind = "create"
+title = "caps: grant process.spawn to crunk, frob and grimble for check-pipeline child processes (CAP001)"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-07T19:10:34Z"
+actor = "lognd"
+rev = 1
