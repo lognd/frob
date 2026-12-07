@@ -1,0 +1,1 @@
+docs: README now opens with a plain-words pitch, a short section per product (frob, grimble, crunk) with a real example, a collapsible "Why it matters" with six verified stories, and a tidier install, first-look and documentation layout.
