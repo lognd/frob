@@ -168,3 +168,10 @@ fn binding_a_file_rule_keeps_its_declaration() {
     let bound = gob_rules::BoundRule::<()>::file(Filey);
     assert_eq!(bound.def.id, DEF.id);
 }
+
+// frob:tests crates/gob-rules/src/index.rs::BoundRule.repo
+#[test]
+fn binding_a_repo_rule_keeps_its_declaration() {
+    let bound = gob_rules::BoundRule::<()>::repo(Probe);
+    assert_eq!(bound.def.id, Probe::DEF.id);
+}
