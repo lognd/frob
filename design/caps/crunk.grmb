@@ -1,88 +1,55 @@
 grimble = "2";
 part of frob_repo;
 
-/// Least-privilege capability grants of node crunk, derived from the CAP001 findings of a check run with every grant removed.
+/// Capability grants of node crunk, the UI design-spec checker and its gallery.
+///
+/// Test, bench and example code is granted once by the `test_scaffolding` policy. Grants that say
+/// "reached through" are not a use of the atom in that crate: the propagation pass charges a crate for
+/// the effects of the gob library it calls. They stay until the propagation ticket lands.
 extend node crunk {
-  may clock at "crates/crunk-check/src/**" because="22 use(s) in 4 sources file(s): calls Instant::now; reaches Instant::now, std::time::Instant::now through a callee";
-  may clock at "crates/crunk-check/tests/it/**" because="18 use(s) in 3 tests file(s): reaches Instant::now, std::time::Instant::now through a callee";
-  may clock at "crates/crunk-ingest/src/**" because="6 use(s) in 4 sources file(s): reaches std::time::Instant::now, Instant::now through a callee";
-  may clock at "crates/crunk-ingest/tests/it/**" because="35 use(s) in 6 tests file(s): reaches std::time::Instant::now, std::thread::sleep through a callee";
-  may clock at "crates/crunk-rules/tests/it/support/mod.rs" because="1 use(s) in 1 tests file(s): reaches std::time::Instant::now through a callee";
-  may clock at "crates/crunk-tailwind/tests/it/runtime.rs" because="5 use(s) in 1 tests file(s): reaches std::time::Instant::now, std::thread::sleep through a callee";
-  may clock at "crates/crunk/src/**" because="7 use(s) in 2 sources file(s): reaches std::time::Instant::now, std::thread::sleep through a callee";
-  may clock at "crates/crunk/tests/it/gallery.rs" because="1 use(s) in 1 tests file(s): calls std::thread::sleep";
-  may env.read at "crates/crunk-check/src/**" because="15 use(s) in 3 sources file(s): reaches std::env::var_os, std::env::current_exe through a callee";
-  may env.read at "crates/crunk-check/tests/it/**" because="13 use(s) in 5 tests file(s): reaches std::env::var_os, std::env::current_exe through a callee";
-  may env.read at "crates/crunk-gallery/src/render/**" because="4 use(s) in 3 sources file(s): reaches std::env::var_os through a callee";
-  may env.read at "crates/crunk-gallery/tests/it/parity.rs" because="3 use(s) in 1 tests file(s): calls std::env::var_os; reaches std::env::var_os through a callee";
-  may env.read at "crates/crunk-ingest/tests/it/**" because="65 use(s) in 6 tests file(s): calls std::env::var_os, std::env::var; reaches std::env::var_os, std::env::current_exe through a callee";
-  may env.read at "crates/crunk-layout/tests/it/corpus.rs" because="1 use(s) in 1 tests file(s): calls std::env::var_os";
-  may env.read at "crates/crunk-rules/tests/it/support/mod.rs" because="2 use(s) in 1 tests file(s): reaches std::env::var_os, std::env::current_exe through a callee";
-  may env.read at "crates/crunk-spec/tests/it/inline.rs" because="1 use(s) in 1 tests file(s): reaches std::env::var_os through a callee";
-  may env.read at "crates/crunk-tailwind/src/runtime/**" because="6 use(s) in 2 sources file(s): calls std::env::var_os; reaches std::env::var_os, std::env::current_exe through a callee";
-  may env.read at "crates/crunk-tailwind/tests/it/runtime.rs" because="14 use(s) in 1 tests file(s): calls std::env::var_os; reaches std::env::var_os, std::env::current_exe through a callee";
-  may env.read at "crates/crunk-tokens/tests/it/modes_export.rs" because="1 use(s) in 1 tests file(s): calls std::env::var_os";
-  may env.read at "crates/crunk/src/**" because="22 use(s) in 6 sources file(s): calls std::env::var, std::env::var_os; reaches std::env::var_os, std::env::current_dir through a callee";
-  may env.read at "crates/crunk/tests/**" because="139 use(s) in 30 tests file(s): calls std::env::var_os; reaches std::env::current_dir, std::env::var through a callee";
-  may exit at "crates/crunk/src/main.rs" because="2 use(s) in 1 sources file(s): calls std::process::exit; reaches std::process::abort through a callee";
-  may ffi at "crates/crunk-check/src/**" because="9 use(s) in 6 sources file(s): reaches libc::O_NONBLOCK through a callee";
-  may ffi at "crates/crunk-check/tests/it/**" because="7 use(s) in 4 tests file(s): reaches libc::O_NONBLOCK through a callee";
-  may ffi at "crates/crunk-gallery/src/render/mod.rs" because="1 use(s) in 1 sources file(s): reaches libc::O_NONBLOCK through a callee";
-  may ffi at "crates/crunk-ingest/src/**" because="3 use(s) in 3 sources file(s): reaches libc::O_NONBLOCK through a callee";
-  may ffi at "crates/crunk-spec/src/read_file.rs" because="1 use(s) in 1 sources file(s): reaches libc::O_NONBLOCK through a callee";
-  may ffi at "crates/crunk-tailwind/src/runtime/**" because="3 use(s) in 3 sources file(s): reaches libc::O_NONBLOCK through a callee";
-  may ffi at "crates/crunk-tokens/src/**" because="3 use(s) in 3 sources file(s): reaches libc::O_NONBLOCK through a callee";
-  may ffi at "crates/crunk/src/**" because="5 use(s) in 5 sources file(s): reaches libc::O_NONBLOCK through a callee";
-  may fs.read at "crates/crunk-check/src/**" because="65 use(s) in 8 sources file(s): calls std::fs::symlink_metadata, std::fs::read_dir, std::fs::File::open; reaches fs::metadata, fs::OpenOptions::new through a callee";
-  may fs.read at "crates/crunk-check/tests/it/**" because="53 use(s) in 8 tests file(s): calls std::fs::read_to_string, std::fs::read; reaches fs::metadata, fs::OpenOptions::new through a callee";
-  may fs.read at "crates/crunk-fix/src/run.rs" because="3 use(s) in 1 sources file(s): reaches std::fs::read, File::open through a callee";
-  may fs.read at "crates/crunk-fix/tests/it/main.rs" because="15 use(s) in 1 tests file(s): calls std::fs::read_to_string, std::fs::read";
-  may fs.read at "crates/crunk-gallery/node/**" because="3 use(s) in 2 sources file(s): calls fs.readFileSync";
-  may fs.read at "crates/crunk-gallery/src/**" because="5 use(s) in 2 sources file(s): calls std::fs::symlink_metadata; reaches fs::metadata, fs::OpenOptions::new through a callee";
-  may fs.read at "crates/crunk-gallery/tests/it/**" because="10 use(s) in 8 tests file(s): calls std::fs::read_to_string, std::fs::read";
-  may fs.read at "crates/crunk-ingest/src/**" because="19 use(s) in 6 sources file(s): calls std::fs::read, std::fs::read_dir; reaches std::fs::canonicalize, fs::metadata through a callee";
-  may fs.read at "crates/crunk-ingest/tests/it/**" because="52 use(s) in 7 tests file(s): calls std::fs::read_to_string, std::fs::read_dir, fs::read_to_string; reaches std::fs::File::open, fs::symlink_metadata through a callee";
-  may fs.read at "crates/crunk-layout/tests/it/**" because="3 use(s) in 2 tests file(s): calls std::fs::read_to_string";
-  may fs.read at "crates/crunk-rules/src/**" because="15 use(s) in 7 sources file(s): calls std::fs::read_dir; reaches std::fs::read_to_string, std::fs::read_dir through a callee";
-  may fs.read at "crates/crunk-rules/tests/it/support/mod.rs" because="2 use(s) in 1 tests file(s): calls std::fs::read_to_string; reaches std::fs::File::open through a callee";
-  may fs.read at "crates/crunk-spec/src/**" because="7 use(s) in 5 sources file(s): calls std::fs::read_dir, std::fs::symlink_metadata; reaches fs::metadata, fs::OpenOptions::new through a callee";
-  may fs.read at "crates/crunk-spec/tests/it/**" because="7 use(s) in 2 tests file(s): calls std::fs::read_to_string, std::fs::read_dir; reaches std::fs::read_dir, std::fs::read_to_string through a callee";
-  may fs.read at "crates/crunk-tailwind/node/helper.mjs" because="2 use(s) in 1 sources file(s): calls fs.readFileSync";
-  may fs.read at "crates/crunk-tailwind/src/runtime/**" because="19 use(s) in 4 sources file(s): calls std::fs::read_to_string, std::fs::File::open; reaches std::fs::canonicalize, fs::metadata through a callee";
-  may fs.read at "crates/crunk-tailwind/tests/it/runtime.rs" because="8 use(s) in 1 tests file(s): calls std::fs::read_to_string; reaches std::fs::File::open, std::fs::canonicalize through a callee";
-  may fs.read at "crates/crunk-tokens/src/**" because="12 use(s) in 5 sources file(s): calls std::fs::read_dir; reaches fs::metadata, fs::OpenOptions::new through a callee";
-  may fs.read at "crates/crunk-tokens/tests/it/**" because="11 use(s) in 3 tests file(s): calls std::fs::read_to_string, std::fs::read_dir";
-  may fs.read at "crates/crunk/src/**" because="58 use(s) in 15 sources file(s): calls std::fs::symlink_metadata, std::fs::read_to_string, std::fs::read_dir; reaches fs::metadata, File::open through a callee";
-  may fs.read at "crates/crunk/tests/**" because="108 use(s) in 30 tests file(s): calls std::fs::read_to_string, std::fs::read_dir, std::fs::read; reaches fs::read_dir, std::fs::symlink_metadata through a callee";
-  may fs.write at "crates/crunk-check/src/**" because="35 use(s) in 4 sources file(s): calls tempfile::tempdir, std::fs::write, std::fs::create_dir_all; reaches std::fs::create_dir_all, fs::remove_file through a callee";
-  may fs.write at "crates/crunk-check/tests/it/**" because="92 use(s) in 21 tests file(s): calls tempfile::tempdir, std::fs::write, std::fs::create_dir_all; reaches fs::remove_file, std::fs::create_dir_all through a callee";
-  may fs.write at "crates/crunk-fix/src/run.rs" because="3 use(s) in 1 sources file(s): reaches fs::remove_file, fs::rename through a callee";
-  may fs.write at "crates/crunk-fix/tests/it/main.rs" because="9 use(s) in 1 tests file(s): calls tempfile::tempdir, std::fs::write";
-  may fs.write at "crates/crunk-gallery/node/**" because="2 use(s) in 2 sources file(s): calls fs.writeFileSync";
-  may fs.write at "crates/crunk-gallery/src/**" because="25 use(s) in 5 sources file(s): calls std::fs::create_dir_all, std::fs::write, tempfile::tempdir; reaches fs::remove_file, fs::rename through a callee";
-  may fs.write at "crates/crunk-gallery/tests/it/**" because="33 use(s) in 5 tests file(s): calls tempfile::tempdir, std::fs::write, std::fs::set_permissions";
-  may fs.write at "crates/crunk-ingest/src/tailwind/detect.rs" because="5 use(s) in 1 sources file(s): calls std::fs::write, std::fs::create_dir_all, tempfile::tempdir";
-  may fs.write at "crates/crunk-ingest/tests/it/**" because="52 use(s) in 5 tests file(s): calls tempfile::tempdir, std::fs::write, fs::remove_dir_all; reaches std::fs::create_dir_all, fs::hard_link through a callee";
-  may fs.write at "crates/crunk-layout/tests/it/corpus.rs" because="2 use(s) in 1 tests file(s): calls std::fs::create_dir_all, std::fs::write";
-  may fs.write at "crates/crunk-rules/tests/it/**" because="15 use(s) in 4 tests file(s): calls std::fs::create_dir_all, std::fs::write, tempfile::tempdir";
-  may fs.write at "crates/crunk-spec/src/**" because="35 use(s) in 6 sources file(s): calls std::fs::write, tempfile::tempdir, std::fs::create_dir_all";
-  may fs.write at "crates/crunk-spec/tests/it/**" because="26 use(s) in 2 tests file(s): calls std::fs::write, tempfile::tempdir, std::fs::create_dir_all";
-  may fs.write at "crates/crunk-tailwind/node/helper.mjs" because="1 use(s) in 1 sources file(s): calls fs.writeSync";
-  may fs.write at "crates/crunk-tailwind/src/runtime/**" because="46 use(s) in 4 sources file(s): calls std::fs::write, tempfile::tempdir, std::fs::create_dir_all; reaches fs::remove_file, fs::rename through a callee";
-  may fs.write at "crates/crunk-tailwind/tests/it/runtime.rs" because="13 use(s) in 1 tests file(s): calls tempfile::tempdir, std::fs::create_dir_all, std::fs::write; reaches std::fs::create_dir_all, fs::hard_link through a callee";
-  may fs.write at "crates/crunk-tokens/src/**" because="11 use(s) in 3 sources file(s): calls tempfile::tempdir, std::fs::create_dir_all; reaches fs::remove_file, fs::rename through a callee";
-  may fs.write at "crates/crunk-tokens/tests/it/**" because="18 use(s) in 5 tests file(s): calls std::fs::write, tempfile::tempdir, std::fs::create_dir_all";
-  may fs.write at "crates/crunk/src/**" because="58 use(s) in 12 sources file(s): calls std::fs::write, tempfile::tempdir, std::fs::create_dir_all; reaches fs::remove_file, fs::rename through a callee";
-  may fs.write at "crates/crunk/tests/**" because="218 use(s) in 36 tests file(s): calls std::fs::write, tempfile::tempdir, std::fs::create_dir_all; reaches fs::create_dir_all through a callee";
-  may net.connect("127.0.0.1",
-      "localhost") at "crates/crunk-gallery/tests/it/triage.rs" because="1 use(s) in 1 tests file(s): calls TcpStream::connect";
-  may net.connect("127.0.0.1",
-      "localhost") at "crates/crunk/tests/it/gallery.rs" because="1 use(s) in 1 tests file(s): calls std::net::TcpStream::connect";
-  may net.listen at "crates/crunk-gallery/src/triage/server.rs" because="1 use(s) in 1 sources file(s): calls TcpListener::bind";
-  may net.listen at "crates/crunk/tests/it/gallery.rs" because="1 use(s) in 1 tests file(s): calls std::net::TcpListener::bind";
-  may process.spawn at "crates/crunk-check/tests/it/review.rs" because="3 use(s) in 1 tests file(s): calls std::process::Command::new";
-  may stdio.read at "crates/crunk/src/**" because="3 use(s) in 2 sources file(s): calls std::io::stdin; reaches std::io::stdin through a callee";
-  may stdio.write at "crates/crunk-tailwind/src/runtime/mod.rs" because="1 use(s) in 1 sources file(s): calls std::io::stderr";
-  may stdio.write at "crates/crunk/src/**" because="21 use(s) in 3 sources file(s): calls std::io::stdout; reaches std::io::stdout, std::io::stderr through a callee";
-  may stdio.write at "crates/crunk/tests/**" because="256 use(s) in 29 tests file(s): reaches std::io::stdout, std::io::stderr through a callee";
+  use test_scaffolding;
+
+  // clock
+  may clock at "crates/crunk-check/src/lib.rs" because="times a check run (lib.rs:149)";
+  may clock at "crates/crunk*/src/**" because="reached through gob-cache, gob-languages, gob-symbols, gob-exec and gob-git, which time their phases and sleep between retries; only crunk-check lib.rs reads the clock itself. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+  may clock at "crates/*/tests/**" because="tests reach the same deadlines and sleeps through the product crates under test. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+
+  // env.read
+  may env.read at "crates/crunk-tailwind/src/runtime/notice.rs" because="finds the per-user crunk state dir from XDG_STATE_HOME, HOME or LOCALAPPDATA to remember a notice was shown (notice.rs:32-34)";
+  may env.read at "crates/crunk/src/lib.rs" because="reads CI to decide whether a gate defaults to enforcing (lib.rs:176)";
+  may env.read at "crates/crunk/src/preview.rs" because="honors NO_COLOR for the preview output (preview.rs:70)";
+  may env.read at "crates/{crunk-check,crunk-gallery,crunk-tailwind,crunk}/src/**" because="reached through gob-exec, gob-config and gob-path, which read PATH, the home dir and the executable path; no call in these crates. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+
+  // exit
+  may exit at "crates/crunk/src/main.rs" because="the one place the binary turns a verb's result into its exit code (main.rs:17)";
+
+  // ffi
+  may ffi at "crates/{crunk-check,crunk-gallery,crunk-ingest,crunk-spec,crunk-tailwind,crunk-tokens,crunk}/src/**" because="reached through gob-fs, whose capped open sets O_NONBLOCK so a FIFO cannot hang a read; no ffi in these crates. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+  may ffi at "crates/crunk-check/tests/**" because="reached through gob-fs (O_NONBLOCK), as in the product crates. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+
+  // fs.read
+  may fs.read at "crates/crunk*/src/**" because="the checker reads the design spec it validates (screens, components, tokens, flows, scenes: crunk-spec screen_file.rs:96, crunk-rules *_files.rs), the project sources it ingests (crunk-ingest walk.rs:366, tailwind/detect.rs:70) and its own cache (crunk cache.rs:110)";
+  may fs.read at "crates/crunk-gallery/node/**" because="the Playwright helpers read the request file the Rust side hands them and the bundled axe-core script (boxes.mjs:12, render.mjs:9, 88)";
+  may fs.read at "crates/crunk-tailwind/node/helper.mjs" because="the Tailwind helper reads the request file and the project's CSS entry (helper.mjs:40, 103)";
+
+  // fs.write
+  may fs.write at "crates/{crunk-gallery,crunk-tailwind,crunk-tokens,crunk}/src/**" because="writes render output, accessibility and box artifacts, the Tailwind runtime's staged files, token exports and scaffolds (crunk-gallery render/mod.rs:199, a11y.rs:288, crunk-tailwind runtime/exec.rs:120-141, crunk-tokens interchange.rs:484, crunk export.rs:75, new.rs:459)";
+  may fs.write at "crates/{crunk-check,crunk-fix,crunk-ingest,crunk-spec}/src/**" because="reached through gob-fs atomic writes (fix applies, cache and generated files); crunk-ingest writes a detect probe in a temp dir (tailwind/detect.rs). See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+  may fs.write at "crates/crunk-tailwind/node/helper.mjs::logError" because="the Tailwind helper writes its error text to stderr with fs.writeSync on fd 2, so it is not lost when the process exits right after (helper.mjs:45)";
+  may fs.write at "crates/crunk-gallery/node/**" because="the Playwright helpers write the accessibility and box results back for the Rust side (boxes.mjs:98, render.mjs:91)";
+
+  // net
+  may net.listen("127.0.0.1") at "crates/crunk-gallery/src/triage/server.rs" because="the triage UI serves the gallery on a loopback port for the reviewer's browser (server.rs:341-352)";
+  may net.connect("127.0.0.1", "localhost") at "crates/*/tests/**" because="gallery tests talk to the triage server they start";
+  may net.listen("127.0.0.1") at "crates/*/tests/**" because="gallery tests bind a loopback port for the triage server";
+
+  // process.spawn
+  // none: crunk spawns tools through gob-exec; tests are covered by test_scaffolding.
+
+  // stdio
+  may stdio.read at "crates/crunk/src/review.rs" because="`crunk ack` asks whether stdin and stdout are a terminal before it prompts (review.rs:225)";
+  may stdio.read at "crates/crunk/src/**" because="reached through gob_cli, which reads stdin for confirms and payloads. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+  may stdio.write at "crates/crunk-tailwind/src/runtime/mod.rs" because="the default notice sink prints the Tailwind helper's user-facing notice on stderr (mod.rs:166)";
+  may stdio.write at "crates/crunk/src/**" because="verbs print their envelope through gob_cli. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+  may stdio.write at "crates/crunk/tests/**" because="tests run verbs that print envelopes, reached through gob_cli. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
 }

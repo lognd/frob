@@ -1,146 +1,95 @@
 grimble = "2";
 part of frob_repo;
 
-/// Least-privilege capability grants of node gob, derived from the CAP001 findings of a check run with every grant removed.
+/// Capability grants of node gob, the shared goblin library crates.
+///
+/// Test, bench and example code is granted once by the `test_scaffolding` policy, so only product
+/// code is listed here. Each grant names the crate that needs the atom and why.
 extend node gob {
-  may clock at "crates/gob-cache/src/lib.rs" because="3 use(s) in 1 sources file(s): calls std::time::Instant::now, std::thread::sleep";
-  may clock at "crates/gob-check/src/**" because="10 use(s) in 5 sources file(s): calls Instant::now";
-  may clock at "crates/gob-dev/src/**" because="5 use(s) in 2 sources file(s): calls std::thread::sleep, std::time::Instant::now";
-  may clock at "crates/gob-exec/src/**" because="10 use(s) in 2 sources file(s): calls std::time::Instant::now, Instant::now, thread::sleep";
-  may clock at "crates/gob-git/src/ledger.rs" because="2 use(s) in 1 sources file(s): calls std::thread::sleep";
-  may clock at "crates/gob-git/tests/it/read_blobs.rs" because="1 use(s) in 1 tests file(s): calls Instant::now";
-  may clock at "crates/gob-languages/src/parse.rs" because="1 use(s) in 1 sources file(s): calls Instant::now";
-  may clock at "crates/gob-packs/benches/b2/mod.rs" because="1 use(s) in 1 benches file(s): calls Instant::now";
-  may clock at "crates/gob-plan/benches/b1/mod.rs" because="1 use(s) in 1 benches file(s): calls Instant::now";
-  may clock at "crates/gob-product/tests/it/**" because="2 use(s) in 2 tests file(s): reaches Instant::now through a callee";
-  may clock at "crates/gob-serve/tests/token.rs" because="2 use(s) in 1 tests file(s): calls std::thread::sleep";
-  may clock at "crates/gob-symbols/src/**" because="5 use(s) in 2 sources file(s): calls std::time::Instant::now";
-  may clock at "crates/gob-testsupport/src/bin/fake_sibling.rs" because="1 use(s) in 1 sources file(s): calls std::thread::sleep";
-  may clock at "crates/gob-time/src/wall.rs" because="1 use(s) in 1 sources file(s): calls std::time::SystemTime::now";
-  may clock at "crates/gob-trust/src/state/store.rs" because="1 use(s) in 1 sources file(s): calls std::thread::sleep";
-  may env.read at "crates/gob-cache/src/lib.rs" because="3 use(s) in 1 sources file(s): calls std::env::var_os, std::env::current_exe";
-  may env.read at "crates/gob-cache/tests/it/shared.rs" because="3 use(s) in 1 tests file(s): calls std::env::var, std::env::current_exe";
-  may env.read at "crates/gob-check/build.rs" because="1 use(s) in 1 build script file(s): calls std::env::var";
-  may env.read at "crates/gob-check/src/tools.rs" because="5 use(s) in 1 sources file(s): calls std::env::var_os";
-  may env.read at "crates/gob-check/tests/it/oracle_live.rs" because="1 use(s) in 1 tests file(s): calls std::env::var_os";
-  may env.read at "crates/gob-cli/src/**" because="9 use(s) in 5 sources file(s): calls std::env::current_dir, std::env::var, std::env::var_os; reaches std::env::var through a callee";
-  may env.read at "crates/gob-config/src/local.rs" because="1 use(s) in 1 sources file(s): calls std::env::var_os";
-  may env.read at "crates/gob-dev/src/**" because="17 use(s) in 5 sources file(s): calls std::env::var_os, std::env::current_dir, std::env::var";
-  may env.read at "crates/gob-dev/tests/it/layering.rs" because="2 use(s) in 1 tests file(s): calls std::env::var";
-  may env.read at "crates/gob-exec/src/**" because="6 use(s) in 3 sources file(s): calls std::env::var_os, std::env::current_exe, std::env::vars_os";
-  may env.read at "crates/gob-exec/tests/it/env.rs" because="3 use(s) in 1 tests file(s): calls std::env::var_os, std::env::current_exe";
-  may env.read at "crates/gob-git/src/remote.rs" because="2 use(s) in 1 sources file(s): calls std::env::var";
-  may env.read at "crates/gob-ir/tests/it/equivalence.rs" because="1 use(s) in 1 tests file(s): calls std::env::var_os";
-  may env.read at "crates/gob-log/src/init.rs" because="1 use(s) in 1 sources file(s): calls std::env::var";
-  may env.read at "crates/gob-macros/src/rule_attr.rs" because="1 use(s) in 1 sources file(s): calls std::env::var";
-  may env.read at "crates/gob-mdtest/src/**" because="3 use(s) in 2 sources file(s): calls std::env::var, std::env::var_os";
-  may env.read at "crates/gob-packs/tests/it/core_effects.rs" because="1 use(s) in 1 tests file(s): calls std::env::var_os";
-  may env.read at "crates/gob-path/src/**" because="2 use(s) in 2 sources file(s): calls std::env::var_os";
-  may env.read at "crates/gob-plan/tests/it/codegen.rs" because="1 use(s) in 1 tests file(s): calls std::env::var_os";
-  may env.read at "crates/gob-symbols/tests/it/web_corpus.rs" because="1 use(s) in 1 tests file(s): calls std::env::var_os";
-  may env.read at "crates/gob-testsupport/src/**" because="5 use(s) in 2 sources file(s): calls std::env::var_os, std::env::current_exe";
-  may env.read at "crates/gob-trust/src/**" because="4 use(s) in 2 sources file(s): calls std::env::var, std::env::var_os";
-  may env.read at "crates/gob-walk/tests/it/no_gix.rs" because="1 use(s) in 1 tests file(s): calls std::env::var";
-  may exit at "crates/gob-product/src/lib.rs" because="1 use(s) in 1 sources file(s): calls std::process::abort";
-  may exit at "crates/gob-testsupport/src/bin/fake_sibling.rs" because="1 use(s) in 1 sources file(s): calls std::process::exit";
-  may ffi at "crates/gob-fs/src/ensure.rs" because="1 use(s) in 1 sources file(s): calls libc::O_NONBLOCK";
-  may fs.read at "crates/gob-cache/src/lib.rs" because="2 use(s) in 1 sources file(s): calls std::fs::File::open, std::fs::copy";
-  may fs.read at "crates/gob-cache/tests/it/shared.rs" because="1 use(s) in 1 tests file(s): calls std::fs::read_to_string";
-  may fs.read at "crates/gob-check/src/**" because="15 use(s) in 5 sources file(s): calls std::fs::read_to_string, std::fs::read";
-  may fs.read at "crates/gob-check/tests/it/**" because="8 use(s) in 5 tests file(s): calls std::fs::read_to_string, fs::read_dir, fs::read_to_string";
-  may fs.read at "crates/gob-cli/tests/it/flags_declared_once.rs" because="3 use(s) in 1 tests file(s): calls std::fs::read_dir, std::fs::read_to_string";
-  may fs.read at "crates/gob-config/src/workspace.rs" because="3 use(s) in 1 sources file(s): calls std::fs::symlink_metadata, std::fs::read_dir";
-  may fs.read at "crates/gob-config/tests/it/**" because="6 use(s) in 2 tests file(s): calls std::fs::read_to_string, fs::read_to_string";
-  may fs.read at "crates/gob-dev/src/**" because="63 use(s) in 21 sources file(s): calls std::fs::read_to_string, std::fs::read_dir, std::path::PathBuf.exists";
-  may fs.read at "crates/gob-dev/tests/it/**" because="25 use(s) in 6 tests file(s): calls std::fs::read_to_string, std::fs::read_dir";
-  may fs.read at "crates/gob-exec/src/**" because="5 use(s) in 3 sources file(s): calls std::fs::File::open, std::fs::metadata, std::fs::read_to_string";
-  may fs.read at "crates/gob-exec/tests/it/runner.rs" because="4 use(s) in 1 tests file(s): calls std::fs::read_to_string, std::path::Path.exists";
-  may fs.read at "crates/gob-fix/src/apply.rs" because="1 use(s) in 1 sources file(s): calls std::fs::read";
-  may fs.read at "crates/gob-fix/tests/it/fix.rs" because="6 use(s) in 1 tests file(s): calls std::fs::read_to_string";
-  may fs.read at "crates/gob-frameworks/src/**" because="3 use(s) in 2 sources file(s): calls std::fs::read_to_string";
-  may fs.read at "crates/gob-frameworks/tests/it/**" because="10 use(s) in 4 tests file(s): calls std::fs::read_to_string, std::fs::read, std::fs::read_dir";
-  may fs.read at "crates/gob-fs/src/**" because="32 use(s) in 5 sources file(s): calls fs::read_to_string, fs::metadata, fs::read_dir";
-  may fs.read at "crates/gob-fs/tests/it/inventory.rs" because="3 use(s) in 1 tests file(s): calls fs::read_dir, fs::read_to_string";
-  may fs.read at "crates/gob-git/src/**" because="5 use(s) in 2 sources file(s): calls std::fs::symlink_metadata, std::fs::read_link, std::fs::File::open";
-  may fs.read at "crates/gob-git/tests/it/**" because="40 use(s) in 7 tests file(s): calls std::fs::read_to_string, std::fs::read, fs::read_dir";
-  may fs.read at "crates/gob-ir/src/registry.rs" because="2 use(s) in 1 sources file(s): calls std::fs::read_dir, std::fs::read_to_string";
-  may fs.read at "crates/gob-ir/tests/it/equivalence.rs" because="1 use(s) in 1 tests file(s): calls std::fs::read_to_string";
-  may fs.read at "crates/gob-lock/tests/lock.rs" because="5 use(s) in 1 tests file(s): calls std::fs::read_to_string";
-  may fs.read at "crates/gob-macros/src/rule_attr.rs" because="1 use(s) in 1 sources file(s): calls std::fs::read_to_string";
-  may fs.read at "crates/gob-mdtest/src/**" because="5 use(s) in 2 sources file(s): calls std::fs::read_to_string";
-  may fs.read at "crates/gob-mdtest/tests/it/**" because="13 use(s) in 4 tests file(s): calls std::fs::read_to_string, std::fs::copy, std::fs::read_dir";
-  may fs.read at "crates/gob-packs/src/**" because="8 use(s) in 4 sources file(s): calls fs::symlink_metadata, std::fs::File::open, fs::read";
-  may fs.read at "crates/gob-packs/tests/it/**" because="4 use(s) in 3 tests file(s): calls std::fs::read, fs::read_to_string, std::fs::read_dir";
-  may fs.read at "crates/gob-path/tests/it/confinement.rs" because="3 use(s) in 1 tests file(s): calls fs::read_dir, fs::read_to_string";
-  may fs.read at "crates/gob-pattern/src/authoring.rs" because="2 use(s) in 1 sources file(s): calls std::fs::read_to_string, std::fs::read_dir";
-  may fs.read at "crates/gob-plan/src/**" because="3 use(s) in 2 tests file(s): calls std::fs::read_to_string, std::fs::read_dir";
-  may fs.read at "crates/gob-plan/tests/**" because="19 use(s) in 9 tests file(s): calls std::fs::read_to_string, std::fs::read_dir, std::fs::read";
-  may fs.read at "crates/gob-product/tests/it/generic_verbs.rs" because="the generic-verbs test runs crunk_check::run over a fixture tree, which lists and reads the fixture files through crunk-spec screen_file read_dir";
-  may fs.read at "crates/gob-product/tests/it/partial_flags.rs" because="the partial-flags test runs crunk_check::run over a fixture tree, which lists and reads the fixture files through crunk-spec screen_file read_dir";
-  may fs.read at "crates/gob-product/src/rule_cmd.rs" because="3 use(s) in 1 sources file(s): calls fs::read_to_string";
-  may fs.read at "crates/gob-rules/src/**" because="8 use(s) in 4 sources file(s): calls std::fs::read_to_string, std::fs::read_dir";
-  may fs.read at "crates/gob-rules/tests/it/**" because="6 use(s) in 3 tests file(s): calls fs::read_dir, fs::read_to_string, std::fs::read_to_string";
-  may fs.read at "crates/gob-symbols/src/**" because="8 use(s) in 4 sources file(s): calls std::fs::read_dir, std::fs::symlink_metadata";
-  may fs.read at "crates/gob-symbols/tests/it/**" because="22 use(s) in 9 tests file(s): calls std::fs::read_to_string, std::fs::read_dir";
-  may fs.read at "crates/gob-testsupport/src/**" because="9 use(s) in 4 sources file(s): calls std::fs::read_to_string, std::fs::read, std::fs::read_dir";
-  may fs.read at "crates/gob-testsupport/tests/print_ban.rs" because="1 use(s) in 1 tests file(s): calls std::fs::read_to_string";
-  may fs.read at "crates/gob-text/tests/it/shared_citation.rs" because="3 use(s) in 1 tests file(s): calls fs::read_to_string, fs::read_dir";
-  may fs.read at "crates/gob-time/tests/it/main.rs" because="5 use(s) in 1 tests file(s): calls std::fs::read_to_string, std::fs::read_dir";
-  may fs.read at "crates/gob-trust/src/**" because="5 use(s) in 3 sources file(s): calls fs::read, fs::symlink_metadata, fs::read_to_string";
-  may fs.read at "crates/gob-trust/tests/it/**" because="16 use(s) in 3 tests file(s): calls fs::read, std::fs::metadata, std::fs::read_dir";
-  may fs.read at "crates/gob-walk/src/content.rs" because="4 use(s) in 1 sources file(s): calls std::fs::read";
-  may fs.write at "crates/gob-cache/benches/cache.rs" because="1 use(s) in 1 benches file(s): calls tempfile::tempdir";
-  may fs.write at "crates/gob-cache/src/lib.rs" because="20 use(s) in 1 sources file(s): calls tempfile::tempdir, std::fs::write, std::fs::create_dir_all";
-  may fs.write at "crates/gob-cache/tests/it/**" because="11 use(s) in 2 tests file(s): calls tempfile::tempdir, std::fs::create_dir_all, std::fs::write";
-  may fs.write at "crates/gob-check/src/**" because="51 use(s) in 8 sources file(s): calls std::fs::write, tempfile::tempdir, std::fs::create_dir_all";
-  may fs.write at "crates/gob-check/tests/**" because="15 use(s) in 3 tests file(s): calls std::fs::write, tempfile::tempdir";
-  may fs.write at "crates/gob-cli/src/explain.rs" because="1 use(s) in 1 sources file(s): calls std::fs::remove_file";
-  may fs.write at "crates/gob-config/src/**" because="21 use(s) in 4 sources file(s): calls std::fs::write, tempfile::tempdir, std::os::unix::fs::symlink";
-  may fs.write at "crates/gob-config/tests/it/**" because="19 use(s) in 4 tests file(s): calls tempfile::tempdir, std::fs::write";
-  may fs.write at "crates/gob-dev/src/**" because="106 use(s) in 20 sources file(s): calls std::fs::write, tempfile::tempdir, std::fs::create_dir_all";
-  may fs.write at "crates/gob-dev/tests/it/**" because="27 use(s) in 4 tests file(s): calls tempfile::tempdir, std::fs::write, std::fs::create_dir_all";
-  may fs.write at "crates/gob-diagnostics/src/teach.rs" because="8 use(s) in 1 sources file(s): calls tempfile::tempdir, std::fs::create_dir_all, std::fs::write";
-  may fs.write at "crates/gob-exec/src/**" because="18 use(s) in 3 sources file(s): calls tempfile::tempdir, std::fs::write, std::fs::create_dir_all";
-  may fs.write at "crates/gob-exec/tests/it/**" because="6 use(s) in 2 tests file(s): calls tempfile::tempdir, std::fs::write, std::os::unix::fs::symlink";
-  may fs.write at "crates/gob-fix/tests/it/fix.rs" because="9 use(s) in 1 tests file(s): calls std::fs::write, tempfile::tempdir";
-  may fs.write at "crates/gob-frameworks/tests/it/**" because="8 use(s) in 2 tests file(s): calls std::fs::write, tempfile::tempdir, std::fs::create_dir_all";
-  may fs.write at "crates/gob-fs/src/**" because="63 use(s) in 4 sources file(s): calls tempfile::tempdir, fs::write, fs::create_dir_all";
-  may fs.write at "crates/gob-fs/tests/it/**" because="20 use(s) in 2 tests file(s): calls std::fs::create_dir_all, tempfile::tempdir, std::fs::write";
-  may fs.write at "crates/gob-git/src/**" because="8 use(s) in 3 sources file(s): calls tempfile::tempdir, std::fs::remove_file, std::fs::write";
-  may fs.write at "crates/gob-git/tests/it/**" because="92 use(s) in 11 tests file(s): calls std::fs::write, tempfile::tempdir, std::fs::create_dir_all";
-  may fs.write at "crates/gob-ir/tests/it/equivalence.rs" because="1 use(s) in 1 tests file(s): calls std::fs::write";
-  may fs.write at "crates/gob-lock/tests/lock.rs" because="12 use(s) in 1 tests file(s): calls tempfile::tempdir, std::fs::write, std::fs::File::create";
-  may fs.write at "crates/gob-mdtest/src/run.rs" because="1 use(s) in 1 sources file(s): calls std::fs::write";
-  may fs.write at "crates/gob-mdtest/tests/it/**" because="33 use(s) in 5 tests file(s): calls tempfile::tempdir, std::fs::write, std::fs::create_dir_all";
-  may fs.write at "crates/gob-packs/benches/b2/mod.rs" because="1 use(s) in 1 benches file(s): calls tempfile::tempdir";
-  may fs.write at "crates/gob-packs/src/**" because="16 use(s) in 4 sources file(s): calls tempfile::tempdir, std::fs::write, fs::write";
-  may fs.write at "crates/gob-packs/tests/it/**" because="31 use(s) in 5 tests file(s): calls std::fs::write, tempfile::tempdir, fs::write";
-  may fs.write at "crates/gob-pattern/tests/it/patterns.rs" because="5 use(s) in 1 tests file(s): calls std::fs::write, std::fs::create_dir_all, std::fs::remove_dir_all";
-  may fs.write at "crates/gob-plan/tests/it/**" because="6 use(s) in 2 tests file(s): calls std::fs::write, std::fs::create_dir_all, std::fs::remove_dir_all";
-  may fs.write at "crates/gob-product/src/rule_cmd.rs" because="3 use(s) in 1 sources file(s): calls fs::write, fs::create_dir_all";
-  may fs.write at "crates/gob-product/tests/it/**" because="15 use(s) in 3 tests file(s): calls tempfile::tempdir, std::fs::write, std::fs::create_dir_all";
-  may fs.write at "crates/gob-rules/src/**" because="18 use(s) in 3 sources file(s): calls std::fs::write, tempfile::tempdir, std::fs::create_dir_all";
-  may fs.write at "crates/gob-symbols/src/crates.rs" because="3 use(s) in 1 sources file(s): calls tempfile::tempdir, std::fs::create_dir_all, std::fs::write";
-  may fs.write at "crates/gob-symbols/tests/it/**" because="59 use(s) in 10 tests file(s): calls tempfile::tempdir, std::fs::write, std::fs::create_dir_all";
-  may fs.write at "crates/gob-testsupport/src/bin/**" because="2 use(s) in 2 sources file(s): calls std::fs::write";
-  may fs.write at "crates/gob-trust/src/**" because="8 use(s) in 3 sources file(s): calls fs::remove_file, fs::create_dir_all, fs::OpenOptions::new";
-  may fs.write at "crates/gob-trust/tests/it/**" because="48 use(s) in 4 tests file(s): calls tempfile::tempdir, std::fs::write, fs::write";
-  may fs.write at "crates/gob-walk/benches/walk.rs" because="3 use(s) in 1 benches file(s): calls tempfile::tempdir, std::fs::create_dir_all, std::fs::write";
-  may fs.write at "crates/gob-walk/src/**" because="10 use(s) in 2 sources file(s): calls tempfile::tempdir, fs::create_dir_all, fs::write";
-  may process.spawn at "crates/gob-cache/tests/it/shared.rs" because="1 use(s) in 1 tests file(s): calls Command::new";
-  may process.spawn at "crates/gob-check/build.rs" because="1 use(s) in 1 build script file(s): calls Command::new";
-  may process.spawn at "crates/gob-cli/tests/it/root.rs" because="1 use(s) in 1 tests file(s): calls gob_cli::clap::Command::new";
-  may process.spawn at "crates/gob-dev/tests/it/**" because="4 use(s) in 3 tests file(s): calls Command::new";
-  may process.spawn at "crates/gob-exec/src/**" because="4 use(s) in 2 sources file(s): calls Command::new, std::process::Command::new";
-  may process.spawn at "crates/gob-exec/tests/it/**" because="4 use(s) in 2 tests file(s): calls std::process::Command::new";
-  may process.spawn at "crates/gob-git/tests/it/**" because="9 use(s) in 5 tests file(s): calls Command::new, std::process::Command::new";
-  may process.spawn at "crates/gob-product/tests/it/**" because="2 use(s) in 2 tests file(s): calls std::process::Command::new, gob_cli::clap::Command::new";
-  may process.spawn at "crates/gob-trust/tests/it/guard.rs" because="1 use(s) in 1 tests file(s): calls Command::new";
-  may process.spawn at "crates/gob-walk/tests/it/no_gix.rs" because="1 use(s) in 1 tests file(s): calls Command::new";
-  may rng at "crates/gob-time/src/backoff.rs" because="1 use(s) in 1 sources file(s): calls std::collections::hash_map::RandomState::new";
-  may stdio.read at "crates/gob-cli/src/**" because="4 use(s) in 2 sources file(s): calls std::io::stdin";
-  may stdio.read at "crates/gob-dev/src/main.rs" because="1 use(s) in 1 sources file(s): calls std::io::stdin";
-  may stdio.write at "crates/gob-cli/src/**" because="16 use(s) in 4 sources file(s): calls std::io::stdout, std::io::stderr";
-  may stdio.write at "crates/gob-dev/src/out.rs" because="1 use(s) in 1 sources file(s): calls std::io::stdout";
-  may stdio.write at "crates/gob-log/src/init.rs" because="3 use(s) in 1 sources file(s): calls std::io::stderr";
+  use test_scaffolding;
+
+  // clock
+  may clock at "crates/gob-cache/src/lib.rs" because="bounds the wait for a busy SQLite cache with a deadline and a sleep between retries instead of failing the check on a transient lock (retry_busy, lib.rs:266-276)";
+  may clock at "crates/gob-check/src/**" because="times each pipeline stage so the per-stage budget and the telemetry line report where a check spent its time (pipeline.rs:109, core.rs:91, telemetry.rs)";
+  may clock at "crates/gob-dev/src/{ci,main}.rs" because="`cargo dev ci` backs off between goway retries and times each step it reports (ci.rs:997, ci.rs:1190), and the crates.io publisher is handed std::thread::sleep to wait out index propagation (main.rs:651, main.rs:666)";
+  may clock at "crates/gob-exec/src/{liveness,runner}.rs" because="the process runner enforces each child's timeout and polls it, and a reader that outlives its child is abandoned at a deadline (runner.rs:426, runner.rs:459-465, liveness.rs:79-84)";
+  may clock at "crates/gob-git/src/ledger.rs" because="a lost compare-and-swap on a ledger ref backs off before re-reading the tip so concurrent writers do not spin (ledger.rs:312)";
+  may clock at "crates/gob-languages/src/parse.rs" because="a parse is cut off once the configured timeout has elapsed so a pathological file cannot stall a check (parse.rs:244-248)";
+  may clock at "crates/gob-symbols/src/{graph,pipeline}.rs" because="times the build phases of the symbol graph for the debug log and the build stats (graph.rs:839, pipeline.rs:240)";
+  may clock at "crates/gob-time/src/wall.rs" because="the one place the goblins read wall-clock time; every other crate takes a Clock so tests can pin it (wall.rs:15)";
+  may clock at "crates/gob-trust/src/state/store.rs" because="a trust-state read that races an atomic replace is retried with a short sleep, since Windows refuses a read while the file is swapped (store.rs:254)";
+
+  // env.read
+  may env.read at "crates/gob-cache/src/lib.rs" because="the cache keys rows on the running executable's identity and can be told by environment to require it, so a rebuilt binary never reads another build's rows (lib.rs:179-181)";
+  may env.read at "crates/gob-check/build.rs" because="stamps the build id from FROB_BUILD_ID when CI provides one, else from git (build.rs:36)";
+  may env.read at "crates/gob-check/src/tools.rs" because="resolves a tool stage's command on PATH and honors UV_PROJECT_ENVIRONMENT when deciding whether a `uv run` stage needs a sync (tools.rs:319, tools.rs:634)";
+  may env.read at "crates/gob-cli/src/**" because="verbs resolve the working directory (cli.rs:293, cli.rs:716), take an env fallback for flags (env.rs:49), page long output through PAGER (explain.rs:149) and detect a presence session (presence.rs:29)";
+  may env.read at "crates/gob-config/src/local.rs" because="finds the per-user config dir from XDG_CONFIG_HOME, APPDATA or HOME (local.rs:16-31)";
+  may env.read at "crates/gob-dev/src/**" because="the developer runner finds the workspace root from the working directory (lib.rs:237), reads CI and PATH to decide which checks are mandatory (ci.rs:565, ci.rs:729), the publish token (publish.rs:724), CARGO_TARGET_DIR (wheel.rs:494) and the GitHub step summary (main.rs:583)";
+  may env.read at "crates/gob-exec/src/**" because="finds sibling binaries next to the running executable and on PATH (discover.rs:212-229, program.rs:107-108), locates tasklist through SystemRoot (liveness.rs:40, runner.rs:610) and passes the caller's environment to a child under an allowlist (runner.rs:359)";
+  may env.read at "crates/gob-git/src/{read,remote}.rs" because="honors GIT_SSH_COMMAND when it builds a batch-mode ssh command for a remote (remote.rs:345) and reads git's own environment overrides for a repository open (read.rs:491)";
+  may env.read at "crates/gob-log/src/init.rs" because="reads FROB_LOG to set the tracing filter (init.rs:67)";
+  may env.read at "crates/gob-macros/src/rule_attr.rs" because="the rule attribute stamps the crate version it is expanded in from CARGO_PKG_VERSION (rule_attr.rs:567)";
+  may env.read at "crates/gob-mdtest/src/**" because="finds the manifest dir of the test being run and the corpus update-mode switch (lib.rs:67, run.rs:705)";
+  may env.read at "crates/gob-path/src/**" because="resolves the user's home directory and the display form of a path under it (home.rs:14, shown.rs:134)";
+  may env.read at "crates/gob-trust/src/**" because="resolves the per-machine key path and the state cache dir from XDG_CONFIG_HOME, XDG_CACHE_HOME, APPDATA or HOME, and reads an inline key from the environment when one is named (key.rs:38, key.rs:104, state/path.rs:13)";
+
+  // exit
+  may exit at "crates/gob-testsupport/src/bin/fake_sibling.rs::main" because="the fake sibling binary exits with the code a test asks for, standing in for a real sibling product (fake_sibling.rs:161)";
+  may exit at "crates/gob-product/src/lib.rs" because="a verb that panics aborts the process instead of unwinding past the product boundary with a half-written envelope (lib.rs:74)";
+
+  // ffi
+  may ffi at "crates/gob-fs/src/ensure.rs::open_nonblocking" because="O_NONBLOCK keeps a FIFO swapped in for a file from hanging the capped open (ensure.rs:156)";
+
+  // fs.read
+  may fs.read at "crates/gob-cache/src/lib.rs" because="hashes the running executable for the cache identity and copies a cache file when it is seeded (lib.rs:199)";
+  may fs.read at "crates/gob-check/src/**" because="reads the files a fix or a formatter may touch so an edit outside scope can be detected and restored (fix.rs:258, fmt_fix.rs:53), a tsconfig for the type stage (type_parse.rs:199) and the version manifest for the bump gate (version_bump.rs:131)";
+  may fs.read at "crates/gob-config/src/workspace.rs" because="walks the checkout for workspace members without following symlinks out of it (workspace.rs:149-189)";
+  may fs.read at "crates/gob-dev/src/**" because="the generators and gates read the docs, rule sources, workflows and manifests they render from or verify (render/*.rs, files.rs, ci.rs:430, wheel.rs:173)";
+  may fs.read at "crates/gob-exec/src/**" because="reads a pack manifest to vet a spawn target (pack.rs:55) and /proc entries to find a child's descendants (runner.rs:497-512)";
+  may fs.read at "crates/gob-fix/src/apply.rs" because="reads the target file once to check its digest before an edit is applied (apply.rs:209)";
+  may fs.read at "crates/gob-frameworks/src/**" because="reads the manifests framework detection keys on (http.rs:103, repo.rs:59)";
+  may fs.read at "crates/gob-fs/src/**" because="the shared read primitives: a capped, FIFO-safe open, directory listing and metadata every other crate reads through (ensure.rs:34-244, lib.rs:83-99, path.rs:57)";
+  may fs.read at "crates/gob-git/src/**" because="reads working-tree files and symlink targets for the content a ledger commit or a fallback reads from disk (content.rs:118-178)";
+  may fs.read at "crates/gob-ir/src/registry.rs" because="loads the atom and callee vocabularies from the registry files (registry.rs)";
+  may fs.read at "crates/gob-macros/src/rule_attr.rs" because="the rule attribute reads the rule's metadata file at expansion time (rule_attr.rs:393)";
+  may fs.read at "crates/gob-mdtest/src/**" because="reads the Markdown corpus under test and the coverage targets it names (coverage.rs:212-349, run.rs:970)";
+  may fs.read at "crates/gob-packs/src/**" because="loads pack manifests and content, digests a pack directory, and reads the lock file (digest/mod.rs, loader/read.rs, lock/io.rs:23, manifest.rs:221)";
+  may fs.read at "crates/gob-pattern/src/authoring.rs" because="loads the rule files an author asks to test (authoring.rs:89-102)";
+  may fs.read at "crates/gob-plan/src/grl/parse/tests/mod.rs" because="the GRL parser tests read their fixture files from disk (tests/mod.rs:36, 570)";
+  may fs.read at "crates/gob-plan/src/verbs/mod.rs" because="lists the plan files a verb operates on (mod.rs:31)";
+  may fs.read at "crates/gob-product/src/rule_cmd.rs" because="`rule` verbs read the rule sources they list, test or scaffold (rule_cmd.rs:49-551)";
+  may fs.read at "crates/gob-rules/src/**" because="reads the baseline, the rule index and the precision history a check compares against (baseline.rs:310, indexgen.rs:121, precision_history.rs:90, settings.rs:108)";
+  may fs.read at "crates/gob-symbols/src/**" because="lists project and manifest directories to discover crates and projects (dotnet.rs:708, nodejs.rs:611, unity_project.rs:219, manifest_read.rs:29)";
+  may fs.read at "crates/gob-trust/src/**" because="reads the machine key, the trust store and the state file, refusing a key that is a symlink (key.rs:133-150, state/store.rs:250, store/file.rs:147-183)";
+  may fs.read at "crates/gob-walk/src/content.rs" because="reads file bytes once so the walk can digest them (content.rs:110-159)";
+
+  // fs.write
+  may fs.write at "crates/gob-cache/src/lib.rs" because="creates the cache directory before opening the database (lib.rs:285)";
+  may fs.write at "crates/gob-check/src/{fmt_fix,telemetry}.rs" because="restores a file a formatter touched outside its scope (fmt_fix.rs:167) and appends the per-run telemetry line (telemetry.rs:43-44)";
+  may fs.write at "crates/gob-cli/src/explain.rs" because="removes the temp file `explain` pages through (explain.rs:168)";
+  may fs.write at "crates/gob-dev/src/**" because="the generators write the docs, schemas, embedded copies and scaffolds they render, and gates stage temp trees (files.rs:240, ecosystem/run.rs:123-336, publish.rs:809, test_size.rs:96)";
+  may fs.write at "crates/gob-diagnostics/src/teach.rs" because="creates the directory `teach` writes its lesson files into (teach.rs:137)";
+  may fs.write at "crates/gob-exec/src/pack.rs" because="writes a pack's spawn allowlist state when a program is vetted (pack.rs)";
+  may fs.write at "crates/gob-fs/src/**" because="the shared write primitives: stage a temp sibling, fsync, rename over the target and remove on failure, so no goblin leaves a half-written file (lib.rs:83-197, ensure.rs:13-244)";
+  may fs.write at "crates/gob-git/src/ledger.rs" because="clears a stale lock and fixes the mode of a ledger file after a commit (ledger.rs:894, ledger.rs:968)";
+  may fs.write at "crates/gob-mdtest/src/run.rs" because="rewrites the corpus when update mode is on (run.rs:1042)";
+  may fs.write at "crates/gob-packs/src/lock/io.rs" because="saves the pack lock file (io.rs:41)";
+  may fs.write at "crates/gob-product/src/rule_cmd.rs" because="`rule new` scaffolds a rule file and its test (rule_cmd.rs:378-487)";
+  may fs.write at "crates/gob-rules/src/precision_history.rs" because="appends to the rule-precision history (precision_history.rs:112)";
+  may fs.write at "crates/gob-trust/src/**" because="creates the machine key and the trust state, replacing a key through a hard link so a racing creator cannot clobber it (key.rs:194-227, state/store.rs:167-233, store/file.rs:160)";
+
+  // process.spawn
+  may process.spawn at "crates/gob-check/build.rs" because="asks git for the commit id stamped into the binary (build.rs:15)";
+  may process.spawn at "crates/gob-exec/src/{liveness,runner}.rs" because="the one runner every goblin spawns tools through: git, siblings and toolchain, under the allowlist and timeouts (runner.rs:354, runner.rs:557), and tasklist for a Windows liveness probe (liveness.rs:49)";
+
+  // rng
+  may rng at "crates/gob-time/src/backoff.rs" because="RandomState seeds retry jitter, never a secret (backoff.rs:20)";
+
+  // stdio
+  may stdio.read at "crates/gob-cli/src/**" because="interactive confirms and payloads read from stdin (cli.rs:101, presence.rs:27)";
+  may stdio.read at "crates/gob-dev/src/main.rs" because="`cargo dev` reads a piece of input from stdin (main.rs:545)";
+  may stdio.write at "crates/gob-cli/src/**" because="prints envelopes and verb output on stdout (cli.rs:103, cli.rs:412-753)";
+  may stdio.write at "crates/gob-dev/src/out.rs" because="the one place `cargo dev` prints (out.rs:8)";
+  may stdio.write at "crates/gob-log/src/init.rs" because="tracing output goes to stderr so stdout stays a clean envelope (init.rs:77-84)";
 }

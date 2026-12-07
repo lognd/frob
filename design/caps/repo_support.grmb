@@ -1,36 +1,53 @@
 grimble = "2";
 part of frob_repo;
 
-/// Least-privilege capability grants of node repo_support, derived from the CAP001 findings of a check run with every grant removed.
+/// Capability grants of node repo_support, the scripts, packaging, CI helpers and research notes
+/// that are not product code.
+///
+/// Python and shell scripts are scanned per file, so these grants are per script or per directory
+/// where the whole directory is one tool.
 extend node repo_support {
-  may clock at "notes/research/text-shaping-spike/src/main.rs" because="2 use(s) in 1 sources file(s): calls Instant::now";
-  may clock at "scripts/claude-hooks/frob-suggest.py" because="4 use(s) in 1 sources file(s): calls time.time, datetime.datetime.now";
-  may env.read at "crates/gob-term/src/caps.rs" because="2 use(s) in 1 sources file(s): calls std::env::var";
-  may env.read at "scripts/claude-hooks/frob-suggest.py" because="6 use(s) in 1 sources file(s): calls os.environ.get, os.environ.get('FROB_SUGGEST_ALLOW', '').split, os.getcwd";
-  may env.read at "tests/crunk-parity/capture_plugin.py" because="5 use(s) in 1 tests file(s): calls os.environ.get, os.getcwd, os.environ.get('PYTEST_CURRENT_TEST', 'unknown').rsplit";
-  may exit at ".github/scripts/cone-compare.py" because="1 use(s) in 1 sources file(s): calls sys.exit";
-  may exit at "packaging/pypi/render.py" because="1 use(s) in 1 sources file(s): calls sys.exit";
-  may fs.read at "notes/research/text-shaping-spike/src/main.rs" because="2 use(s) in 1 sources file(s): calls fs::read, fs::read_to_string";
-  may fs.read at "packaging/pypi/render.py" because="4 use(s) in 1 sources file(s): calls open, (HERE / 'pyproject.template.toml').read_text, (HERE / 'readme.template.md').read_text";
-  may fs.read at "packaging/smoke/**" because="5 use(s) in 2 sources file(s): calls sh.cat, sh.head";
-  may fs.read at "scripts/claude-hooks/**" because="5 use(s) in 2 sources file(s): calls path.read_text, cache.read_text, path.read_bytes";
-  may fs.read at "tests/claude_hooks/test_frob_suggest.py" because="2 use(s) in 1 tests file(s): calls f.read_text, path.read_text";
-  may fs.read at "tests/crunk-parity/**" because="5 use(s) in 3 tests file(s): calls shutil.copytree, os.walk, p.read_bytes";
-  may fs.write at ".github/scripts/**" because="3 use(s) in 2 sources file(s): calls tempfile.TemporaryDirectory, fake.write_text";
-  may fs.write at "notes/research/text-shaping-spike/src/main.rs" because="1 use(s) in 1 sources file(s): calls fs::write";
-  may fs.write at "packaging/pypi/render.py" because="1 use(s) in 1 sources file(s): calls shutil.copyfile";
-  may fs.write at "packaging/smoke/**" because="6 use(s) in 2 sources file(s): calls sh.mkdir, sh.chmod, sh.rm";
-  may fs.write at "scripts/claude-hooks/**" because="4 use(s) in 2 sources file(s): calls cache.write_text, tempfile.mkstemp, os.replace";
-  may fs.write at "tests/crunk-parity/regen.py" because="8 use(s) in 1 tests file(s): calls shutil.rmtree, shutil.copytree, path.write_bytes";
-  may fs.write at "tests/scripts/test_shell_scripts.py" because="3 use(s) in 1 tests file(s): calls tempfile.TemporaryDirectory, toml.write_text";
-  may process.spawn at ".github/scripts/cone-compare.py" because="1 use(s) in 1 sources file(s): calls subprocess.run";
-  may process.spawn at "packaging/pypi/**" because="3 use(s) in 2 sources file(s): calls subprocess.run";
-  may process.spawn at "scripts/claude-hooks/frob-suggest.py" because="1 use(s) in 1 sources file(s): calls subprocess.run";
-  may process.spawn at "tests/claude_hooks/test_frob_suggest.py" because="1 use(s) in 1 tests file(s): calls subprocess.run";
-  may process.spawn at "tests/crunk-parity/**" because="6 use(s) in 2 tests file(s): calls subprocess.run";
-  may process.spawn at "tests/scripts/test_shell_scripts.py" because="2 use(s) in 1 tests file(s): calls subprocess.run";
-  may stdio.write at ".github/scripts/plan-jobs.py" because="1 use(s) in 1 sources file(s): calls print";
-  may stdio.write at "packaging/pypi/render.py" because="2 use(s) in 1 sources file(s): calls print";
-  may stdio.write at "scripts/claude-hooks/frob-suggest.py" because="1 use(s) in 1 sources file(s): calls print";
-  may stdio.write at "tests/crunk-parity/verify.py" because="1 use(s) in 1 tests file(s): calls print";
+  // clock
+  may clock at "notes/research/text-shaping-spike/src/main.rs" because="the text-shaping spike times each library's shaping of each string, which is the measurement it exists to make (main.rs, per-string timing)";
+  may clock at "scripts/claude-hooks/frob-suggest.py" because="the hook expires its rename-state and version-check cache by age and stamps each logged decision (frob-suggest.py:321, 409, 534)";
+
+  // env.read
+  may env.read at "crates/gob-term/src/caps.rs" because="terminal capability detection reads the color-related variables (caps.rs:41); the node model gives this one file to repo_support rather than gob";
+  may env.read at "scripts/claude-hooks/frob-suggest.py" because="the hook reads FROB_AGENT to attribute a decision and FROB_SUGGEST_ALLOW and FROB_SUGGEST_ACK for the per-command allow and acknowledge switches (frob-suggest.py:516, 805, 807)";
+  may env.read at "tests/crunk-parity/capture_plugin.py" because="the pytest plugin records which test made each `python -m crunk` call (PYTEST_CURRENT_TEST)";
+
+  // exit
+  may exit at ".github/scripts/cone-compare.py" because="the script returns main's status as the process exit code (cone-compare.py:104)";
+  may exit at "packaging/pypi/render.py" because="the renderer returns main's status as the process exit code (render.py:119)";
+
+  // fs.read
+  may fs.read at "notes/research/text-shaping-spike/src/main.rs" because="the spike reads the corpus and the font files it measures";
+  may fs.read at "packaging/pypi/render.py" because="reads products.toml and the pyproject and readme templates it renders from";
+  may fs.read at "packaging/smoke/**" because="the packaging smoke scripts read files from the installed package (not verified in detail)";
+  may fs.read at "scripts/claude-hooks/**" because="the hook reads its rename-state and version-check cache files";
+  may fs.read at "tests/claude_hooks/test_frob_suggest.py" because="the hook's tests read back the cache the hook wrote";
+  may fs.read at "tests/crunk-parity/**" because="the parity corpus tools copy fixtures and compare recorded outputs";
+
+  // fs.write
+  may fs.write at ".github/scripts/**" because="the CI script tests stage fake repositories in a temp dir";
+  may fs.write at "notes/research/text-shaping-spike/src/main.rs" because="the spike writes its measurements to the output file named on the command line";
+  may fs.write at "packaging/pypi/render.py" because="copies the rendered project files into the output directory";
+  may fs.write at "packaging/smoke/**" because="the smoke scripts create, chmod and remove the files they install into a scratch prefix";
+  may fs.write at "scripts/claude-hooks/**" because="the hook rewrites its cache atomically through a temp file";
+  may fs.write at "tests/crunk-parity/regen.py" because="regenerates the committed parity corpus";
+  may fs.write at "tests/scripts/test_shell_scripts.py" because="the shell-script tests build a throwaway repository in a temp dir";
+
+  // process.spawn
+  may process.spawn at ".github/scripts/cone-compare.py" because="runs the git and frob commands whose cone and full-check verdicts it compares (cone-compare.py:50)";
+  may process.spawn at "packaging/pypi/**" because="asks `cargo metadata` for the workspace's package versions when it renders a product (render.py:51)";
+  may process.spawn at "scripts/claude-hooks/frob-suggest.py" because="runs frob to learn its version for the hook's cached version check (frob-suggest.py:382)";
+  may process.spawn at "tests/claude_hooks/test_frob_suggest.py" because="runs the hook as a subprocess, the way the harness does";
+  may process.spawn at "tests/crunk-parity/**" because="runs `python -m crunk` to record the legacy tool's output";
+  may process.spawn at "tests/scripts/test_shell_scripts.py" because="runs the shell scripts under test";
+
+  // stdio
+  may stdio.write at ".github/scripts/plan-jobs.py" because="prints the job set CI reads from its stdout";
+  may stdio.write at "packaging/pypi/render.py" because="prints the rendered project's location";
+  may stdio.write at "scripts/claude-hooks/frob-suggest.py" because="prints the nudge the harness shows the agent";
+  may stdio.write at "tests/crunk-parity/verify.py" because="prints each corpus violation";
 }

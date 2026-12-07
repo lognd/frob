@@ -1,185 +1,69 @@
 grimble = "2";
 part of frob_repo;
 
-/// Least-privilege capability grants of node frob, derived from the CAP001 findings of a check run with every grant removed.
+/// Capability grants of node frob, the ticket, worktree, land and check product crates.
+///
+/// Test, bench and example code is granted once by the `test_scaffolding` policy. Grants that say
+/// "reached through" are not a use of the atom in that crate: the propagation pass charges a crate for
+/// the effects of the gob library it calls. They stay until the propagation ticket lands.
 extend node frob {
-  may clock at "crates/frob-ack/src/**" because="12 use(s) in 3 sources file(s): reaches std::time::Instant::now, std::thread::sleep through a callee";
-  may clock at "crates/frob-check/src/**" because="39 use(s) in 8 sources file(s): calls Instant::now, std::thread::sleep, std::time::Instant::now; reaches Instant::now, std::time::Instant::now through a callee";
-  may clock at "crates/frob-check/tests/it/**" because="8 use(s) in 2 tests file(s): reaches std::thread::sleep, std::time::SystemTime::now through a callee";
-  may clock at "crates/frob-doc/src/**" because="3 use(s) in 2 sources file(s): reaches Instant::now through a callee";
-  may clock at "crates/frob-docgen/src/main.rs" because="1 use(s) in 1 sources file(s): reaches Instant::now through a callee";
-  may clock at "crates/frob-docgen/tests/it/**" because="2 use(s) in 2 tests file(s): reaches Instant::now through a callee";
-  may clock at "crates/frob-land/src/**" because="34 use(s) in 5 sources file(s): calls Instant::now, std::thread::sleep, std::time::Instant::now; reaches std::time::SystemTime::now through a callee";
-  may clock at "crates/frob-land/tests/it/land.rs" because="10 use(s) in 1 tests file(s): reaches std::thread::sleep, std::time::Instant::now through a callee";
-  may clock at "crates/frob-lease/src/**" because="12 use(s) in 2 sources file(s): calls std::time::Instant::now, std::thread::sleep, Instant::now";
-  may clock at "crates/frob-lease/tests/it/**" because="2 use(s) in 2 tests file(s): calls std::time::Instant::now, std::thread::sleep";
-  may clock at "crates/frob-ledger/src/**" because="37 use(s) in 7 sources file(s): calls std::thread::sleep; reaches std::thread::sleep, std::time::SystemTime::now through a callee";
-  may clock at "crates/frob-ledger/tests/it/**" because="19 use(s) in 8 tests file(s): calls Instant::now; reaches std::thread::sleep, std::time::SystemTime::now through a callee";
-  may clock at "crates/frob-mirror/src/shardstore.rs" because="2 use(s) in 1 sources file(s): reaches std::thread::sleep, std::time::SystemTime::now through a callee";
-  may clock at "crates/frob-mirror/tests/it/ledger_source.rs" because="2 use(s) in 1 tests file(s): reaches std::thread::sleep, std::time::SystemTime::now through a callee";
-  may clock at "crates/frob-obligations/src/**" because="4 use(s) in 3 sources file(s): reaches Instant::now through a callee";
-  may clock at "crates/frob-obligations/tests/it/**" because="4 use(s) in 2 tests file(s): reaches std::thread::sleep, std::time::SystemTime::now through a callee";
-  may clock at "crates/frob-pm/tests/it/**" because="4 use(s) in 2 tests file(s): reaches std::thread::sleep, std::time::SystemTime::now through a callee";
-  may clock at "crates/frob-present/src/events.rs" because="1 use(s) in 1 sources file(s): calls std::time::Instant::now";
-  may clock at "crates/frob-release/src/cut.rs" because="2 use(s) in 1 sources file(s): reaches std::thread::sleep, std::time::SystemTime::now through a callee";
-  may clock at "crates/frob-release/tests/it/cut.rs" because="2 use(s) in 1 tests file(s): reaches std::thread::sleep, std::time::SystemTime::now through a callee";
-  may clock at "crates/frob-tests/src/touched.rs" because="6 use(s) in 1 sources file(s): reaches std::time::Instant::now, std::thread::sleep through a callee";
-  may clock at "crates/frob-tests/tests/it/**" because="5 use(s) in 2 tests file(s): reaches std::time::Instant::now, Instant::now through a callee";
-  may clock at "crates/frob-worktree/src/**" because="11 use(s) in 2 sources file(s): calls std::time::Instant::now, Instant::now, std::thread::sleep";
-  may clock at "crates/frob-worktree/tests/it/**" because="42 use(s) in 10 tests file(s): reaches std::thread::sleep, std::time::SystemTime::now through a callee";
-  may clock at "crates/frob/src/**" because="11 use(s) in 4 sources file(s): calls std::time::Instant::now, std::thread::sleep, Instant::now; reaches std::thread::sleep, std::time::Instant::now through a callee";
-  may clock at "crates/frob/tests/it/**" because="3 use(s) in 2 tests file(s): calls std::thread::sleep; reaches std::thread::sleep, std::time::SystemTime::now through a callee";
-  may env.read at "crates/frob-ack/src/**" because="8 use(s) in 2 sources file(s): reaches std::env::var_os, std::env::current_exe through a callee";
-  may env.read at "crates/frob-ack/tests/it/ack.rs" because="5 use(s) in 1 tests file(s): reaches std::env::current_dir, std::env::var through a callee";
-  may env.read at "crates/frob-check/src/**" because="20 use(s) in 6 sources file(s): calls std::env::var_os, std::env::var; reaches std::env::var_os, std::env::current_exe through a callee";
-  may env.read at "crates/frob-check/tests/**" because="27 use(s) in 6 tests file(s): calls std::env::var_os; reaches std::env::var, std::env::current_dir through a callee";
-  may env.read at "crates/frob-docgen/src/main.rs" because="3 use(s) in 1 sources file(s): reaches std::env::var, std::env::var_os through a callee";
-  may env.read at "crates/frob-docgen/tests/it/**" because="9 use(s) in 3 tests file(s): reaches std::env::current_dir through a callee";
-  may env.read at "crates/frob-evidence/examples/**" because="2 use(s) in 2 examples file(s): reaches std::env::var through a callee";
-  may env.read at "crates/frob-evidence/src/**" because="34 use(s) in 10 sources file(s): calls std::env::var_os, std::env::current_exe; reaches std::env::var_os through a callee";
-  may env.read at "crates/frob-evidence/tests/it/**" because="52 use(s) in 4 tests file(s): calls std::env::var_os; reaches std::env::current_dir, std::env::var through a callee";
-  may env.read at "crates/frob-land/src/**" because="80 use(s) in 12 sources file(s): calls std::env::var, std::env::var_os, std::env::current_exe; reaches std::env::var_os through a callee";
-  may env.read at "crates/frob-land/tests/it/land.rs" because="8 use(s) in 1 tests file(s): reaches std::env::var_os, std::env::current_exe through a callee";
-  may env.read at "crates/frob-lease/src/**" because="32 use(s) in 4 sources file(s): calls std::env::var; reaches std::env::var_os through a callee";
-  may env.read at "crates/frob-lease/tests/it/lease.rs" because="16 use(s) in 1 tests file(s): reaches std::env::current_dir, std::env::var through a callee";
-  may env.read at "crates/frob-ledger/src/**" because="23 use(s) in 10 sources file(s): calls std::env::var, std::env::var_os; reaches std::env::var_os, std::env::var through a callee";
-  may env.read at "crates/frob-ledger/tests/it/**" because="5 use(s) in 4 tests file(s): calls std::env::var_os; reaches std::env::var_os through a callee";
-  may env.read at "crates/frob-mirror/src/**" because="3 use(s) in 2 sources file(s): calls std::env::var; reaches std::env::var through a callee";
-  may env.read at "crates/frob-obligations/tests/it/coverage_threshold.rs" because="1 use(s) in 1 tests file(s): reaches std::env::var_os through a callee";
-  may env.read at "crates/frob-pm/src/**" because="6 use(s) in 2 sources file(s): reaches std::env::var_os through a callee";
-  may env.read at "crates/frob-pm/tests/it/corpus.rs" because="1 use(s) in 1 tests file(s): reaches std::env::var_os through a callee";
-  may env.read at "crates/frob-release/src/**" because="2 use(s) in 2 sources file(s): reaches std::env::var_os through a callee";
-  may env.read at "crates/frob-release/tests/it/**" because="2 use(s) in 2 tests file(s): calls std::env::var_os; reaches std::env::var_os through a callee";
-  may env.read at "crates/frob-tests/src/**" because="14 use(s) in 5 sources file(s): reaches std::env::var_os, std::env::current_exe through a callee";
-  may env.read at "crates/frob-tests/tests/it/**" because="53 use(s) in 5 tests file(s): calls std::env::vars; reaches std::env::current_dir, std::env::var through a callee";
-  may env.read at "crates/frob-worktree/src/**" because="93 use(s) in 25 sources file(s): calls std::env::var_os, std::env::current_dir, std::env::var; reaches std::env::var_os, std::env::var through a callee";
-  may env.read at "crates/frob-worktree/tests/it/**" because="96 use(s) in 3 tests file(s): reaches std::env::current_dir, std::env::var through a callee";
-  may env.read at "crates/frob/build.rs" because="3 use(s) in 1 build script file(s): calls std::env::var";
-  may env.read at "crates/frob/src/**" because="119 use(s) in 31 sources file(s): calls std::env::var_os, std::env::current_exe, std::env::var; reaches std::env::var_os, std::env::var through a callee";
-  may env.read at "crates/frob/tests/**" because="90 use(s) in 17 tests file(s): calls std::env::var_os, std::env::vars, std::env::var; reaches std::env::current_dir, std::env::var through a callee";
-  may env.write at "crates/frob-land/src/land.rs" because="1 use(s) in 1 sources file(s): calls std::env::set_current_dir";
-  may exit at "crates/frob-land/src/lock.rs" because="1 use(s) in 1 sources file(s): calls std::process::exit";
-  may exit at "crates/frob/src/main.rs" because="2 use(s) in 1 sources file(s): calls std::process::exit; reaches std::process::abort through a callee";
-  may ffi at "crates/frob-ack/src/**" because="5 use(s) in 2 sources file(s): reaches libc::O_NONBLOCK through a callee";
-  may ffi at "crates/frob-ack/tests/it/ack.rs" because="1 use(s) in 1 tests file(s): reaches libc::O_NONBLOCK through a callee";
-  may ffi at "crates/frob-check/src/**" because="20 use(s) in 13 sources file(s): reaches libc::O_NONBLOCK through a callee";
-  may ffi at "crates/frob-doc/src/**" because="2 use(s) in 2 sources file(s): reaches libc::O_NONBLOCK through a callee";
-  may ffi at "crates/frob-evidence/src/**" because="19 use(s) in 10 sources file(s): reaches libc::O_NONBLOCK through a callee";
-  may ffi at "crates/frob-land/src/**" because="6 use(s) in 5 sources file(s): reaches libc::O_NONBLOCK through a callee";
-  may ffi at "crates/frob-land/tests/it/land.rs" because="1 use(s) in 1 tests file(s): reaches libc::O_NONBLOCK through a callee";
-  may ffi at "crates/frob-lease/src/**" because="3 use(s) in 2 sources file(s): reaches libc::O_NONBLOCK through a callee";
-  may ffi at "crates/frob-ledger/src/**" because="15 use(s) in 10 sources file(s): reaches libc::O_NONBLOCK through a callee";
-  may ffi at "crates/frob-obligations/src/**" because="11 use(s) in 8 sources file(s): reaches libc::O_NONBLOCK through a callee";
-  may ffi at "crates/frob-pm/src/**" because="4 use(s) in 4 sources file(s): reaches libc::O_NONBLOCK through a callee";
-  may ffi at "crates/frob-release/src/**" because="3 use(s) in 3 sources file(s): reaches libc::O_NONBLOCK through a callee";
-  may ffi at "crates/frob-tests/src/**" because="7 use(s) in 3 sources file(s): reaches libc::O_NONBLOCK through a callee";
-  may ffi at "crates/frob-tests/tests/it/**" because="2 use(s) in 2 tests file(s): reaches libc::O_NONBLOCK through a callee";
-  may ffi at "crates/frob-worktree/src/**" because="6 use(s) in 6 sources file(s): reaches libc::O_NONBLOCK through a callee";
-  may ffi at "crates/frob-worktree/tests/it/work.rs" because="2 use(s) in 1 tests file(s): reaches libc::O_NONBLOCK through a callee";
-  may ffi at "crates/frob/src/**" because="11 use(s) in 8 sources file(s): reaches libc::O_NONBLOCK through a callee";
-  may fs.read at "crates/frob-ack/src/**" because="33 use(s) in 4 sources file(s): reaches fs::metadata, fs::OpenOptions::new through a callee";
-  may fs.read at "crates/frob-ack/tests/it/ack.rs" because="10 use(s) in 1 tests file(s): calls std::fs::read_to_string; reaches std::fs::canonicalize, std::fs::metadata through a callee";
-  may fs.read at "crates/frob-check/benches/full_check.rs" because="1 use(s) in 1 benches file(s): reaches std::fs::canonicalize through a callee";
-  may fs.read at "crates/frob-check/src/**" because="116 use(s) in 15 sources file(s): calls std::fs::read_to_string, std::fs::symlink_metadata, std::fs::File::open; reaches fs::metadata, fs::OpenOptions::new through a callee";
-  may fs.read at "crates/frob-check/tests/**" because="34 use(s) in 10 tests file(s): calls std::fs::read_to_string, std::fs::copy; reaches std::fs::read_to_string, std::fs::symlink_metadata through a callee";
-  may fs.read at "crates/frob-doc/src/**" because="6 use(s) in 2 sources file(s): reaches fs::symlink_metadata, fs::metadata through a callee";
-  may fs.read at "crates/frob-docgen/src/main.rs" because="29 use(s) in 1 sources file(s): reaches std::fs::read_to_string, std::fs::read_dir through a callee";
-  may fs.read at "crates/frob-docgen/tests/it/**" because="194 use(s) in 5 tests file(s): calls std::fs::read_to_string, std::fs::read_dir, std::fs::metadata; reaches std::fs::read_to_string, std::fs::read_dir through a callee";
-  may fs.read at "crates/frob-evidence/src/**" because="98 use(s) in 14 sources file(s): calls std::fs::read_dir, std::fs::read_to_string, std::fs::symlink_metadata; reaches fs::metadata, fs::OpenOptions::new through a callee";
-  may fs.read at "crates/frob-evidence/tests/it/**" because="17 use(s) in 7 tests file(s): calls std::fs::read_to_string, std::fs::read_dir, std::fs::read";
-  may fs.read at "crates/frob-land/src/**" because="46 use(s) in 9 sources file(s): calls std::fs::read_to_string, std::fs::read_dir, std::fs::metadata; reaches fs::metadata, fs::OpenOptions::new through a callee";
-  may fs.read at "crates/frob-land/tests/it/**" because="39 use(s) in 2 tests file(s): calls std::fs::read_to_string, std::fs::read, std::fs::read_dir; reaches std::fs::canonicalize, fs::metadata through a callee";
-  may fs.read at "crates/frob-lease/src/**" because="18 use(s) in 3 sources file(s): calls fs::read_dir, std::fs::read_dir; reaches fs::metadata, fs::OpenOptions::new through a callee";
-  may fs.read at "crates/frob-ledger/src/**" because="97 use(s) in 19 sources file(s): calls std::fs::read_dir, std::fs::read, std::fs::read_to_string; reaches fs::metadata, fs::OpenOptions::new through a callee";
-  may fs.read at "crates/frob-ledger/tests/it/**" because="63 use(s) in 13 tests file(s): calls std::fs::read_to_string, std::fs::read_dir, std::fs::read; reaches File::open, fs::metadata through a callee";
-  may fs.read at "crates/frob-mirror/src/**" because="5 use(s) in 2 sources file(s): calls std::fs::read_to_string; reaches File::open, fs::metadata through a callee";
-  may fs.read at "crates/frob-mirror/tests/it/ledger_source.rs" because="5 use(s) in 1 tests file(s): calls std::fs::read_to_string; reaches File::open, fs::metadata through a callee";
-  may fs.read at "crates/frob-obligations/src/**" because="54 use(s) in 13 sources file(s): calls std::fs::metadata; reaches std::fs::read, fs::metadata through a callee";
-  may fs.read at "crates/frob-obligations/tests/it/**" because="11 use(s) in 3 tests file(s): calls std::fs::read_to_string; reaches File::open, fs::metadata through a callee";
-  may fs.read at "crates/frob-pm/src/**" because="14 use(s) in 5 sources file(s): calls std::fs::read_dir; reaches fs::metadata, fs::OpenOptions::new through a callee";
-  may fs.read at "crates/frob-pm/tests/it/**" because="11 use(s) in 2 tests file(s): calls std::fs::read_to_string, std::fs::read_dir; reaches File::open, fs::metadata through a callee";
-  may fs.read at "crates/frob-release/src/**" because="28 use(s) in 9 sources file(s): calls fs::read_to_string, fs::read, fs::read_dir; reaches fs::metadata, File::open through a callee";
-  may fs.read at "crates/frob-release/tests/it/**" because="39 use(s) in 10 tests file(s): calls fs::read_to_string, std::fs::read_to_string, fs::read_dir; reaches File::open, fs::metadata through a callee";
-  may fs.read at "crates/frob-tests/src/**" because="47 use(s) in 8 sources file(s): calls std::fs::read_to_string, std::fs::read_dir, std::fs::File::open; reaches std::fs::read_dir, fs::symlink_metadata through a callee";
-  may fs.read at "crates/frob-tests/tests/it/**" because="9 use(s) in 3 tests file(s): calls std::fs::metadata; reaches fs::symlink_metadata, fs::metadata through a callee";
-  may fs.read at "crates/frob-worktree/src/**" because="77 use(s) in 19 sources file(s): calls std::fs::symlink_metadata, std::fs::read_to_string, std::fs::read_dir; reaches std::fs::canonicalize, fs::metadata through a callee";
-  may fs.read at "crates/frob-worktree/tests/it/**" because="119 use(s) in 11 tests file(s): calls std::fs::read_to_string, std::fs::read_link, std::fs::metadata; reaches std::fs::canonicalize, fs::metadata through a callee";
-  may fs.read at "crates/frob/src/**" because="142 use(s) in 31 sources file(s): calls std::fs::read_to_string, std::fs::read, std::fs::read_dir; reaches fs::metadata, File::open through a callee";
-  may fs.read at "crates/frob/tests/**" because="140 use(s) in 49 tests file(s): calls std::fs::read_to_string, std::fs::read_dir, std::fs::read; reaches std::fs::canonicalize, std::fs::symlink_metadata through a callee";
-  may fs.write at "crates/frob-ack/src/**" because="20 use(s) in 3 sources file(s): calls std::fs::write, tempfile::tempdir; reaches fs::remove_file, std::fs::create_dir_all through a callee";
-  may fs.write at "crates/frob-ack/tests/it/**" because="31 use(s) in 4 tests file(s): calls std::fs::write, std::fs::create_dir_all, tempfile::tempdir";
-  may fs.write at "crates/frob-check/benches/**" because="4 use(s) in 2 benches file(s): calls std::fs::write, std::fs::remove_file, tempfile::tempdir";
-  may fs.write at "crates/frob-check/src/**" because="140 use(s) in 13 sources file(s): calls tempfile::tempdir, std::fs::write, std::fs::create_dir_all; reaches fs::remove_file, std::fs::create_dir_all through a callee";
-  may fs.write at "crates/frob-check/tests/it/**" because="168 use(s) in 21 tests file(s): calls tempfile::tempdir, std::fs::write, std::fs::create_dir_all; reaches std::fs::create_dir_all, std::fs::remove_file through a callee";
-  may fs.write at "crates/frob-doc/tests/it/remap.rs" because="3 use(s) in 1 tests file(s): calls std::fs::create_dir_all, std::fs::write, tempfile::tempdir";
-  may fs.write at "crates/frob-docgen/src/main.rs" because="2 use(s) in 1 sources file(s): reaches std::fs::write, std::fs::create_dir_all through a callee";
-  may fs.write at "crates/frob-docgen/tests/it/**" because="67 use(s) in 3 tests file(s): calls tempfile::tempdir, std::fs::write, std::fs::create_dir_all; reaches std::fs::write, std::fs::create_dir_all through a callee";
-  may fs.write at "crates/frob-evidence/examples/**" because="2 use(s) in 2 examples file(s): calls std::fs::write; reaches fs::remove_dir_all through a callee";
-  may fs.write at "crates/frob-evidence/src/**" because="78 use(s) in 8 sources file(s): calls tempfile::tempdir, std::fs::write, std::fs::create_dir_all; reaches std::fs::create_dir_all, fs::remove_file through a callee";
-  may fs.write at "crates/frob-evidence/tests/it/**" because="168 use(s) in 16 tests file(s): calls std::fs::write, tempfile::tempdir, std::fs::create_dir_all";
-  may fs.write at "crates/frob-land/src/**" because="166 use(s) in 13 sources file(s): calls std::fs::write, tempfile::tempdir, std::fs::create_dir_all; reaches fs::remove_file, fs::rename through a callee";
-  may fs.write at "crates/frob-land/tests/it/**" because="51 use(s) in 2 tests file(s): calls std::fs::write, tempfile::tempdir, std::fs::create_dir_all; reaches fs::remove_file, std::fs::create_dir_all through a callee";
-  may fs.write at "crates/frob-lease/src/store.rs" because="20 use(s) in 1 sources file(s): calls fs::remove_file, std::fs::remove_file, fs::create_dir_all; reaches fs::remove_file, fs::rename through a callee";
-  may fs.write at "crates/frob-lease/tests/it/**" because="51 use(s) in 2 tests file(s): calls tempfile::tempdir, std::fs::write, std::fs::create_dir_all";
-  may fs.write at "crates/frob-ledger/benches/ledger.rs" because="1 use(s) in 1 benches file(s): calls tempfile::tempdir";
-  may fs.write at "crates/frob-ledger/src/**" because="133 use(s) in 17 sources file(s): calls tempfile::tempdir, std::fs::create_dir_all, fs::create_dir_all; reaches fs::remove_file, fs::rename through a callee";
-  may fs.write at "crates/frob-ledger/tests/it/**" because="129 use(s) in 11 tests file(s): calls std::fs::write, tempfile::tempdir, std::fs::create_dir_all; reaches std::fs::remove_file, std::fs::set_permissions through a callee";
-  may fs.write at "crates/frob-mirror/src/shardstore.rs" because="10 use(s) in 1 sources file(s): calls tempfile::tempdir; reaches std::fs::remove_file, std::fs::set_permissions through a callee";
-  may fs.write at "crates/frob-mirror/tests/it/ledger_source.rs" because="9 use(s) in 1 tests file(s): calls std::fs::write, tempfile::tempdir; reaches std::fs::remove_file, std::fs::set_permissions through a callee";
-  may fs.write at "crates/frob-obligations/src/**" because="16 use(s) in 3 sources file(s): calls tempfile::tempdir, std::fs::write, std::fs::create_dir_all";
-  may fs.write at "crates/frob-obligations/tests/it/**" because="65 use(s) in 18 tests file(s): calls tempfile::tempdir, std::fs::write, std::fs::create_dir_all; reaches std::fs::remove_file, std::fs::set_permissions through a callee";
-  may fs.write at "crates/frob-pm/src/**" because="3 use(s) in 2 sources file(s): calls std::fs::write, tempfile::tempdir";
-  may fs.write at "crates/frob-pm/tests/it/**" because="34 use(s) in 4 tests file(s): calls tempfile::tempdir, std::fs::write, std::fs::remove_dir_all; reaches std::fs::remove_file, std::fs::set_permissions through a callee";
-  may fs.write at "crates/frob-release/src/**" because="28 use(s) in 5 sources file(s): calls std::fs::write, tempfile::tempdir, std::fs::set_permissions; reaches fs::remove_file, fs::rename through a callee";
-  may fs.write at "crates/frob-release/tests/it/**" because="76 use(s) in 11 tests file(s): calls tempfile::tempdir, fs::write, fs::create_dir_all; reaches std::fs::remove_file, std::fs::set_permissions through a callee";
-  may fs.write at "crates/frob-tests/src/**" because="13 use(s) in 3 sources file(s): calls std::fs::write, tempfile::tempdir, std::fs::create_dir_all; reaches std::fs::create_dir_all, fs::hard_link through a callee";
-  may fs.write at "crates/frob-tests/tests/it/**" because="34 use(s) in 12 tests file(s): calls tempfile::tempdir, std::fs::write, std::fs::create_dir_all";
-  may fs.write at "crates/frob-worktree/src/**" because="81 use(s) in 10 sources file(s): calls tempfile::tempdir, std::fs::write, std::fs::create_dir_all; reaches fs::remove_file, fs::rename through a callee";
-  may fs.write at "crates/frob-worktree/tests/it/**" because="262 use(s) in 12 tests file(s): calls std::fs::write, std::fs::create_dir, tempfile::tempdir; reaches fs::remove_file, std::fs::create_dir_all through a callee";
-  may fs.write at "crates/frob/src/**" because="166 use(s) in 27 sources file(s): calls tempfile::tempdir, std::fs::write, std::fs::remove_file; reaches fs::remove_file, fs::rename through a callee";
-  may fs.write at "crates/frob/tests/**" because="318 use(s) in 66 tests file(s): calls std::fs::write, tempfile::tempdir, std::fs::create_dir_all; reaches std::fs::remove_file, std::fs::set_permissions through a callee";
-  may net.connect("api.github.com") at "crates/frob-mirror/src/github/http.rs" because="1 use(s) in 1 sources file(s): calls ureq::Agent.run";
-  may net.listen at "crates/frob-mirror/src/github/http.rs" because="2 use(s) in 1 sources file(s): calls TcpListener::bind";
-  may process.spawn at "crates/frob-check/src/verb.rs" because="2 use(s) in 1 sources file(s): calls gob_cli::clap::Command::new";
-  may process.spawn at "crates/frob-check/tests/it/**" because="5 use(s) in 5 tests file(s): calls std::process::Command::new, Command::new";
-  may process.spawn at "crates/frob-doc/tests/it/remap.rs" because="1 use(s) in 1 tests file(s): calls Command::new";
-  may process.spawn at "crates/frob-evidence/tests/it/coverage.rs" because="1 use(s) in 1 tests file(s): calls gob_cli::clap::Command::new";
-  may process.spawn at "crates/frob-land/tests/it/land.rs" because="1 use(s) in 1 tests file(s): calls std::process::Command::new";
-  may process.spawn at "crates/frob-ledger/tests/it/**" because="4 use(s) in 2 tests file(s): calls std::process::Command::new";
-  may process.spawn at "crates/frob-pm/tests/it/pm.rs" because="2 use(s) in 1 tests file(s): calls Command::new";
-  may process.spawn at "crates/frob-release/tests/it/products.rs" because="1 use(s) in 1 tests file(s): calls Command::new";
-  may process.spawn at "crates/frob-worktree/tests/it/**" because="4 use(s) in 2 tests file(s): calls std::process::Command::new";
-  may process.spawn at "crates/frob/build.rs" because="1 use(s) in 1 build script file(s): calls Command::new";
-  may process.spawn at "crates/frob/src/doctor.rs" because="1 use(s) in 1 sources file(s): calls gob_cli::clap::Command::new";
-  may process.spawn at "crates/frob/tests/it/**" because="56 use(s) in 43 tests file(s): calls std::process::Command::new, Command::new";
-  may rng at "crates/frob-ack/src/ack.rs" because="1 use(s) in 1 sources file(s): reaches std::collections::hash_map::RandomState::new through a callee";
-  may rng at "crates/frob-check/src/**" because="3 use(s) in 2 sources file(s): reaches std::collections::hash_map::RandomState::new through a callee";
-  may rng at "crates/frob-check/tests/it/**" because="4 use(s) in 2 tests file(s): reaches std::collections::hash_map::RandomState::new through a callee";
-  may rng at "crates/frob-land/src/**" because="2 use(s) in 2 sources file(s): reaches std::collections::hash_map::RandomState::new through a callee";
-  may rng at "crates/frob-land/tests/it/land.rs" because="2 use(s) in 1 tests file(s): reaches std::collections::hash_map::RandomState::new through a callee";
-  may rng at "crates/frob-ledger/src/**" because="12 use(s) in 7 sources file(s): calls std::collections::hash_map::RandomState::new; reaches std::collections::hash_map::RandomState::new through a callee";
-  may rng at "crates/frob-ledger/tests/it/**" because="9 use(s) in 7 tests file(s): reaches std::collections::hash_map::RandomState::new through a callee";
-  may rng at "crates/frob-mirror/src/shardstore.rs" because="1 use(s) in 1 sources file(s): reaches std::collections::hash_map::RandomState::new through a callee";
-  may rng at "crates/frob-mirror/tests/it/ledger_source.rs" because="1 use(s) in 1 tests file(s): reaches std::collections::hash_map::RandomState::new through a callee";
-  may rng at "crates/frob-obligations/tests/it/**" because="2 use(s) in 2 tests file(s): reaches std::collections::hash_map::RandomState::new through a callee";
-  may rng at "crates/frob-pm/tests/it/**" because="2 use(s) in 2 tests file(s): reaches std::collections::hash_map::RandomState::new through a callee";
-  may rng at "crates/frob-release/src/cut.rs" because="1 use(s) in 1 sources file(s): reaches std::collections::hash_map::RandomState::new through a callee";
-  may rng at "crates/frob-release/tests/it/cut.rs" because="1 use(s) in 1 tests file(s): reaches std::collections::hash_map::RandomState::new through a callee";
-  may rng at "crates/frob-worktree/tests/it/**" because="18 use(s) in 10 tests file(s): reaches std::collections::hash_map::RandomState::new through a callee";
-  may rng at "crates/frob/src/accept_review_cmd.rs" because="1 use(s) in 1 sources file(s): reaches std::collections::hash_map::RandomState::new through a callee";
-  may rng at "crates/frob/tests/it/ticket_url.rs" because="1 use(s) in 1 tests file(s): reaches std::collections::hash_map::RandomState::new through a callee";
-  may stdio.read at "crates/frob-worktree/src/verbs.rs" because="3 use(s) in 1 sources file(s): calls std::io::stdin";
-  may stdio.read at "crates/frob/src/**" because="18 use(s) in 7 sources file(s): calls std::io::stdin; reaches std::io::stdin through a callee";
-  may stdio.write at "crates/frob-ack/tests/it/ack.rs" because="8 use(s) in 1 tests file(s): reaches std::io::stdout, std::io::stderr through a callee";
-  may stdio.write at "crates/frob-check/tests/it/check.rs" because="40 use(s) in 1 tests file(s): reaches std::io::stdout, std::io::stderr through a callee";
-  may stdio.write at "crates/frob-docgen/src/main.rs" because="5 use(s) in 1 sources file(s): reaches std::io::stderr, std::io::stdout through a callee";
-  may stdio.write at "crates/frob-docgen/tests/it/**" because="20 use(s) in 2 tests file(s): reaches std::io::stdout through a callee";
-  may stdio.write at "crates/frob-evidence/examples/**" because="8 use(s) in 2 examples file(s): calls std::io::stdout; reaches std::io::stderr through a callee";
-  may stdio.write at "crates/frob-evidence/tests/it/**" because="80 use(s) in 3 tests file(s): reaches std::io::stdout, std::io::stderr through a callee";
-  may stdio.write at "crates/frob-lease/tests/it/lease.rs" because="32 use(s) in 1 tests file(s): reaches std::io::stdout, std::io::stderr through a callee";
-  may stdio.write at "crates/frob-tests/tests/it/**" because="88 use(s) in 3 tests file(s): reaches std::io::stdout, std::io::stderr through a callee";
-  may stdio.write at "crates/frob-worktree/src/verbs.rs" because="3 use(s) in 1 sources file(s): calls std::io::stdout";
-  may stdio.write at "crates/frob-worktree/tests/it/work.rs" because="168 use(s) in 1 tests file(s): reaches std::io::stdout, std::io::stderr through a callee";
-  may stdio.write at "crates/frob/src/**" because="73 use(s) in 11 sources file(s): calls std::io::stdout; reaches std::io::stdout, std::io::stderr through a callee";
-  may stdio.write at "crates/frob/tests/**" because="136 use(s) in 9 tests file(s): reaches std::io::stdout, std::io::stderr through a callee";
+  use test_scaffolding;
+
+  // clock
+  may clock at "crates/frob-check/src/{concurrent,snapshot}.rs" because="a second `frob check` waits for the running one to publish, bounded by a deadline (concurrent.rs:371-398, 445), and each snapshot phase is timed for the report (snapshot.rs:488-635)";
+  may clock at "crates/frob-check/src/sibling/**" because="times each sibling check so a slow one is named in the report (sibling/mod.rs:300, spawn.rs:185)";
+  may clock at "crates/frob-land/src/{land,lock,train,train_close}.rs" because="land times each phase for its report (land.rs:510-1338), polls the land lock with a stall watchdog (lock.rs:213-249) and the train ages and sleeps between merge attempts (train.rs:1282-1305, train_close.rs:192)";
+  may clock at "crates/frob-land/src/git.rs" because="hands std::thread::sleep to the git retry helper so a locked ref is retried after a pause (git.rs:59)";
+  may clock at "crates/frob-lease/src/{store,wait}.rs" because="a lease has a time to live and a waiter polls until it is free or its deadline passes (store.rs:241-278, wait.rs:41-68)";
+  may clock at "crates/frob-ledger/src/**" because="ledger writes stamp the time of the operation and retry a lost compare-and-swap after a pause (ledger.rs:432, ledger.rs:1449, ops.rs:666-724, scrub.rs:114)";
+  may clock at "crates/frob-present/src/events.rs" because="stamps each presented event with the time it was shown (events.rs:54)";
+  may clock at "crates/frob-worktree/src/{work,gc/pass}.rs" because="worktree claims age out and the gc pass compares a worktree's last activity to a cutoff (work.rs:437-462, gc/pass.rs:153, 212)";
+  may clock at "crates/frob/src/{agent_heavy_cmd,mirror_recreate_cmd}.rs" because="the heavy-agent run and the mirror recreate poll and time out while they wait on a child or a remote (agent_heavy_cmd.rs:123, mirror_recreate_cmd.rs:272, 419)";
+  may clock at "crates/frob*/src/**" because="reached through gob-check, gob-git, gob-cache, gob-languages and gob-time, which time their phases and sleep between retries; most frob crates have no clock call of their own. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+
+  // env.read
+  may env.read at "crates/frob/build.rs" because="stamps the build id and target triple the binary reports (build.rs:55-62)";
+  may env.read at "crates/frob-check/src/{concurrent,ledger_protection,tool_trust}.rs" because="reads the switch that allows a concurrent check (concurrent.rs:70), the protected-ledger override (ledger_protection.rs:17) and the tool-trust key location (tool_trust.rs:177)";
+  may env.read at "crates/frob-evidence/src/{provider,coverage/js}.rs" because="evidence providers are found next to the running executable (provider.rs:1517), honor an env override (provider.rs:1091) and the JS coverage reader a node path (coverage/js.rs:206)";
+  may env.read at "crates/frob-land/src/{git,land,lock}.rs" because="land finds its own executable and the primary worktree and reads its lock and git overrides (git.rs:123, land.rs:1282, 2014, lock.rs:124)";
+  may env.read at "crates/frob-lease/src/store.rs" because="a lease records the holder's identity from the environment (store.rs:152)";
+  may env.read at "crates/frob-ledger/src/{design,freshness}.rs" because="reads the ledger freshness and design-sync switches (design.rs:238, freshness.rs:371, 452)";
+  may env.read at "crates/frob-worktree/src/{gc/pass,shared_target,verbs}.rs" because="worktree verbs resolve the working directory and the shared cargo target dir from the environment (gc/pass.rs:297, shared_target.rs:119, 141, verbs.rs:98-781)";
+  may env.read at "crates/frob/src/**" because="verbs resolve the working directory, the agent home (agent/codex.rs:18), the sync hook switch (sync_hook.rs:26), the refresh executable (refresh_cmd.rs:233), the trust key (trust_cmd.rs:214-244) and the repo init location (init.rs:498)";
+  may env.read at "crates/frob*/src/**" because="reached through gob-exec, gob-config, gob-path, gob-cache and gob-trust, which read PATH, the home dir and the executable path; most frob crates have no env call of their own. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+
+  // env.write
+  may env.write at "crates/frob-land/src/land.rs::leave_worktree" because="land steps out of the worktree it is about to delete, since Windows will not remove a directory that is some process's working directory (land.rs:2020)";
+
+  // exit
+  may exit at "crates/frob-land/src/lock.rs" because="the land watchdog exits the process with a stalled code when the land makes no progress, after releasing the lock (lock.rs:715)";
+  may exit at "crates/frob/src/main.rs" because="the one place the binary turns a verb's result into its exit code (main.rs:15); other exits are reached through gob_product";
+
+  // ffi
+  may ffi at "crates/{frob-ack,frob-check,frob-doc,frob-evidence,frob-land,frob-lease,frob-ledger,frob-obligations,frob-pm,frob-release,frob-tests,frob-worktree,frob}/src/**" because="reached through gob-fs, whose capped open sets O_NONBLOCK so a FIFO cannot hang a read; no ffi in these crates. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+  may ffi at "crates/{frob-ack,frob-land,frob-tests,frob-worktree}/tests/**" because="reached through gob-fs (O_NONBLOCK), as in the product crates. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+
+  // fs.read, fs.write
+  may fs.read at "crates/frob*/src/**" | "crates/frob*/build.rs" because="the product reads the repository it is checking: tickets, design files, config, ledgers, worktrees and caches under the checkout (see each crate: frob-check packs.rs:26, frob-evidence store.rs:22, frob-ledger redact.rs:220, frob-worktree gc/scan.rs:30, frob release_cmd.rs:236)";
+  may fs.write at "crates/frob*/src/**" because="the product writes ledger entries, lease and claim files, config, baselines, release files and caches under the checkout or the user cache dir (frob-ledger index.rs:193, frob-lease store.rs:257-601, frob-worktree claim_record.rs:42, frob-land lock.rs:208, frob-release skeleton.rs:106, frob init.rs:311)";
+
+  // net
+  may net.connect at "crates/frob-mirror/src/github/http.rs" because="the GitHub mirror talks to api.github.com over HTTPS with ureq; the host is built at run time, so the grant cannot name it (http.rs:60, 120)";
+  may net.listen at "crates/frob-mirror/src/github/http.rs::tests.**" because="the mirror's HTTP tests answer on a loopback listener instead of reaching GitHub (http.rs:154, 238)";
+
+  // process.spawn
+  may process.spawn at "crates/frob/build.rs" because="asks git for the commit stamped into the binary (build.rs:17)";
+
+  // rng
+  may rng at "crates/frob-ledger/src/ledger.rs::tip_jitter" because="RandomState seeds the jitter that spreads concurrent ledger writers' retries; never a secret (ledger.rs:448-455)";
+  may rng at "crates/frob*/src/**" because="reached through gob-time and gob-git retry jitter, which seeds RandomState; only frob-ledger's tip_jitter is a call in this node. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+  may rng at "crates/*/tests/**" because="test code reaches the same retry jitter through the product crates under test. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+
+  // stdio
+  may stdio.read at "crates/frob-worktree/src/verbs.rs" because="worktree verbs confirm a destructive action on stdin (verbs.rs:787, 814)";
+  may stdio.read at "crates/frob/src/**" because="the agent hook reads its payload on stdin (agent_hook_cmd.rs:95) and the tour, trust and proposal verbs confirm interactively (tour_cmd.rs:283, trust_cmd.rs:238, ticket/proposals_accept.rs:370)";
+  may stdio.write at "crates/frob-worktree/src/verbs.rs" because="worktree verbs prompt and print their result (verbs.rs:787-810)";
+  may stdio.write at "crates/frob/src/**" because="verbs print their envelope and prompts (board_cmd.rs:380, tour_cmd.rs:230-296, trust_cmd.rs:231-501)";
+  may stdio.write at "crates/frob-docgen/src/main.rs" because="reached through gob_cli output; the generator itself prints only through it. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+  may stdio.write at "crates/*/{tests,examples}/**" because="tests and examples run verbs that print envelopes, reached through gob_cli. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
 }

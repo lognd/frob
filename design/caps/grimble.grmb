@@ -1,69 +1,44 @@
 grimble = "2";
 part of frob_repo;
 
-/// Least-privilege capability grants of node grimble, derived from the CAP001 findings of a check run with every grant removed.
+/// Capability grants of node grimble, the design-model language and its checker.
+///
+/// Test, bench and example code is granted once by the `test_scaffolding` policy. Grants that say
+/// "reached through" are not a use of the atom in that crate: the propagation pass charges a crate for
+/// the effects of the gob library it calls. They stay until the propagation ticket lands.
 extend node grimble {
-  may clock at "crates/grimble-arch/src/dup_struct.rs" because="1 use(s) in 1 sources file(s): calls std::time::Instant::now";
-  may clock at "crates/grimble-bind/src/**" because="24 use(s) in 10 sources file(s): reaches Instant::now, std::time::Instant::now through a callee";
-  may clock at "crates/grimble-bind/tests/it/**" because="9 use(s) in 2 tests file(s): reaches std::time::Instant::now, std::thread::sleep through a callee";
-  may clock at "crates/grimble-check/src/**" because="35 use(s) in 9 sources file(s): calls std::time::Instant::now, Instant::now; reaches Instant::now, std::time::Instant::now through a callee";
-  may clock at "crates/grimble-check/tests/it/**" because="12 use(s) in 3 tests file(s): reaches Instant::now through a callee";
-  may clock at "crates/grimble-lints/src/**" because="8 use(s) in 8 sources file(s): reaches Instant::now through a callee";
-  may clock at "crates/grimble/src/**" because="4 use(s) in 2 sources file(s): reaches Instant::now, std::thread::sleep through a callee";
-  may env.read at "crates/grimble-arch/src/dup_index.rs" because="5 use(s) in 1 sources file(s): reaches std::env::var_os through a callee";
-  may env.read at "crates/grimble-bind/src/**" because="5 use(s) in 2 sources file(s): calls std::env::var; reaches std::env::var_os, std::env::current_exe through a callee";
-  may env.read at "crates/grimble-bind/tests/it/**" because="13 use(s) in 4 tests file(s): calls std::env::var_os; reaches std::env::var_os, std::env::current_exe through a callee";
-  may env.read at "crates/grimble-check/src/**" because="9 use(s) in 3 sources file(s): calls std::env::var; reaches std::env::var_os, std::env::current_exe through a callee";
-  may env.read at "crates/grimble-check/tests/it/**" because="3 use(s) in 3 tests file(s): calls std::env::var_os; reaches std::env::var_os through a callee";
-  may env.read at "crates/grimble-model/tests/it/**" because="3 use(s) in 2 tests file(s): calls std::env::var_os; reaches std::env::var_os through a callee";
-  may env.read at "crates/grimble-vet/src/advisory.rs" because="6 use(s) in 1 sources file(s): reaches std::env::var_os through a callee";
-  may env.read at "crates/grimble/src/**" because="22 use(s) in 10 sources file(s): calls std::env::current_dir; reaches std::env::var_os, std::env::var through a callee";
-  may env.read at "crates/grimble/tests/it/**" because="82 use(s) in 13 tests file(s): calls std::env::var; reaches std::env::var, std::env::current_dir through a callee";
-  may exit at "crates/grimble/src/main.rs" because="2 use(s) in 1 sources file(s): calls std::process::exit; reaches std::process::abort through a callee";
-  may ffi at "crates/grimble-arch/src/dup_index.rs" because="3 use(s) in 1 sources file(s): reaches libc::O_NONBLOCK through a callee";
-  may ffi at "crates/grimble-arch/tests/rules.rs" because="4 use(s) in 1 tests file(s): reaches libc::O_NONBLOCK through a callee";
-  may ffi at "crates/grimble-bind/src/**" because="8 use(s) in 5 sources file(s): reaches libc::O_NONBLOCK through a callee";
-  may ffi at "crates/grimble-bind/tests/it/drift.rs" because="1 use(s) in 1 tests file(s): reaches libc::O_NONBLOCK through a callee";
-  may ffi at "crates/grimble-check/src/**" because="14 use(s) in 6 sources file(s): reaches libc::O_NONBLOCK through a callee";
-  may ffi at "crates/grimble-check/tests/it/document.rs" because="3 use(s) in 1 tests file(s): reaches libc::O_NONBLOCK through a callee";
-  may ffi at "crates/grimble-vet/src/advisory.rs" because="1 use(s) in 1 sources file(s): reaches libc::O_NONBLOCK through a callee";
-  may ffi at "crates/grimble/src/**" because="7 use(s) in 6 sources file(s): reaches libc::O_NONBLOCK through a callee";
-  may fs.read at "crates/grimble-arch/src/**" because="20 use(s) in 2 sources file(s): calls std::fs::read_dir, std::fs::metadata, std::fs::read; reaches fs::metadata, fs::OpenOptions::new through a callee";
-  may fs.read at "crates/grimble-arch/tests/rules.rs" because="21 use(s) in 1 tests file(s): calls std::fs::read_to_string; reaches std::fs::read_dir, fs::symlink_metadata through a callee";
-  may fs.read at "crates/grimble-bind/src/**" because="35 use(s) in 7 sources file(s): calls fs::read_dir, fs::read_to_string, std::fs::symlink_metadata; reaches fs::metadata, fs::OpenOptions::new through a callee";
-  may fs.read at "crates/grimble-bind/tests/it/**" because="42 use(s) in 10 tests file(s): calls std::fs::read_to_string, std::fs::read, std::fs::read_dir; reaches fs::metadata, std::fs::File::open through a callee";
-  may fs.read at "crates/grimble-capabilities/src/rules/mod.rs" because="3 use(s) in 1 sources file(s): reaches std::fs::read_to_string, std::fs::read_dir through a callee";
-  may fs.read at "crates/grimble-check/src/**" because="67 use(s) in 10 sources file(s): calls std::fs::symlink_metadata, std::fs::copy; reaches fs::metadata, fs::OpenOptions::new through a callee";
-  may fs.read at "crates/grimble-check/tests/it/**" because="19 use(s) in 9 tests file(s): calls std::fs::read_to_string, std::fs::read; reaches fs::metadata, fs::OpenOptions::new through a callee";
-  may fs.read at "crates/grimble-ci/src/rules/mod.rs" because="3 use(s) in 1 sources file(s): reaches std::fs::read_to_string, std::fs::read_dir through a callee";
-  may fs.read at "crates/grimble-lints/src/rules/mod.rs" because="3 use(s) in 1 sources file(s): reaches std::fs::read_to_string, std::fs::read_dir through a callee";
-  may fs.read at "crates/grimble-model/src/**" because="5 use(s) in 2 sources file(s): calls std::fs::read_link, std::fs::symlink_metadata; reaches std::fs::read_to_string, std::fs::read_dir through a callee";
-  may fs.read at "crates/grimble-model/tests/it/**" because="12 use(s) in 6 tests file(s): calls std::fs::read_to_string, std::fs::read, std::fs::read_dir; reaches std::fs::read_dir, std::fs::read_to_string through a callee";
-  may fs.read at "crates/grimble-serve/tests/serve.rs" because="1 use(s) in 1 tests file(s): calls std::fs::read_dir";
-  may fs.read at "crates/grimble-vet/src/**" because="10 use(s) in 2 sources file(s): calls std::fs::read_dir, std::fs::copy, std::path::Path.is_dir; reaches fs::metadata, std::fs::read_to_string through a callee";
-  may fs.read at "crates/grimble-vet/tests/it/vet.rs" because="1 use(s) in 1 tests file(s): calls std::fs::read_to_string";
-  may fs.read at "crates/grimble/src/**" because="31 use(s) in 8 sources file(s): calls std::fs::read_dir, std::fs::read_to_string, std::fs::File::open; reaches fs::metadata, fs::OpenOptions::new through a callee";
-  may fs.read at "crates/grimble/tests/it/**" because="17 use(s) in 8 tests file(s): calls std::fs::read_to_string, std::fs::read_dir";
-  may fs.write at "crates/grimble-arch/src/**" because="22 use(s) in 2 sources file(s): calls tempfile::tempdir, std::fs::write, std::fs::create_dir_all; reaches fs::remove_file, fs::rename through a callee";
-  may fs.write at "crates/grimble-arch/tests/rules.rs" because="29 use(s) in 1 tests file(s): calls tempfile::tempdir, std::fs::create_dir_all, std::fs::write";
-  may fs.write at "crates/grimble-bind/src/**" because="23 use(s) in 5 sources file(s): calls std::fs::write, tempfile::tempdir, std::fs::create_dir_all; reaches fs::remove_file, std::fs::create_dir_all through a callee";
-  may fs.write at "crates/grimble-bind/tests/it/**" because="240 use(s) in 45 tests file(s): calls std::fs::write, std::fs::create_dir_all, tempfile::tempdir; reaches fs::remove_file, std::fs::create_dir_all through a callee";
-  may fs.write at "crates/grimble-check/src/**" because="28 use(s) in 4 sources file(s): calls std::fs::write, tempfile::tempdir, std::fs::create_dir_all; reaches std::fs::create_dir_all, fs::remove_file through a callee";
-  may fs.write at "crates/grimble-check/tests/it/**" because="145 use(s) in 31 tests file(s): calls tempfile::tempdir, std::fs::write, std::fs::create_dir_all; reaches std::fs::write through a callee";
-  may fs.write at "crates/grimble-model/src/args.rs" because="12 use(s) in 1 sources file(s): calls std::os::unix::fs::symlink, std::fs::create_dir_all, std::fs::remove_dir_all";
-  may fs.write at "crates/grimble-model/tests/it/corpus.rs" because="1 use(s) in 1 tests file(s): calls std::fs::write";
-  may fs.write at "crates/grimble-serve/tests/serve.rs" because="8 use(s) in 1 tests file(s): calls tempfile::tempdir, std::fs::write, std::fs::create_dir_all";
-  may fs.write at "crates/grimble-vet/src/advisory.rs" because="11 use(s) in 1 sources file(s): calls std::fs::create_dir_all, tempfile::tempdir, std::fs::remove_file; reaches fs::remove_file, fs::rename through a callee";
-  may fs.write at "crates/grimble-vet/tests/it/**" because="16 use(s) in 2 tests file(s): calls tempfile::tempdir, std::fs::write, fs::create_dir_all";
-  may fs.write at "crates/grimble/src/**" because="32 use(s) in 7 sources file(s): calls std::fs::write, tempfile::tempdir; reaches fs::remove_file, fs::rename through a callee";
-  may fs.write at "crates/grimble/tests/it/**" because="55 use(s) in 14 tests file(s): calls tempfile::tempdir, std::fs::write, std::fs::create_dir_all";
-  may process.spawn at "crates/grimble-bind/tests/it/**" because="2 use(s) in 2 tests file(s): calls Command::new, std::process::Command::new";
-  may process.spawn at "crates/grimble-check/tests/it/vet_wiring.rs" because="1 use(s) in 1 tests file(s): calls std::process::Command::new";
-  may process.spawn at "crates/grimble-model/tests/it/tracked_paths.rs" because="1 use(s) in 1 tests file(s): calls Command::new";
-  may process.spawn at "crates/grimble/tests/it/**" because="5 use(s) in 5 tests file(s): calls Command::new, std::process::Command::new";
-  may rng at "crates/grimble/src/ack.rs" because="1 use(s) in 1 sources file(s): reaches std::collections::hash_map::RandomState::new through a callee";
-  may stdio.read at "crates/grimble/src/**" because="5 use(s) in 4 sources file(s): calls std::io::stdin, io::stdin; reaches std::io::stdin through a callee";
-  may stdio.read at "crates/grimble/tests/it/ack_grants.rs" because="2 use(s) in 1 tests file(s): calls std::io::stdin; reaches std::io::stdin through a callee";
-  may stdio.write at "crates/grimble/src/**" because="17 use(s) in 5 sources file(s): calls std::io::stderr, io::stdout, io::stderr; reaches std::io::stdout, std::io::stderr through a callee";
-  may stdio.write at "crates/grimble/tests/it/**" because="162 use(s) in 13 tests file(s): calls std::io::stdout; reaches std::io::stdout, std::io::stderr through a callee";
+  use test_scaffolding;
+
+  // clock
+  may clock at "crates/grimble-arch/src/dup_struct.rs" because="starts a timer around the duplicate-structure scan (dup_struct.rs:251)";
+  may clock at "crates/grimble-check/src/{lib,product}.rs" because="times the run and its phases (lib.rs:154, product.rs:913-1179)";
+  may clock at "crates/grimble*/src/**" because="reached through gob-languages parse timing and gob-exec and gob-git deadlines; only grimble-arch and grimble-check read the clock themselves. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+  may clock at "crates/*/tests/**" because="tests reach the same deadlines and sleeps through the product crates under test. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+
+  // env.read
+  may env.read at "crates/grimble-bind/src/caps.rs" because="GRIMBLE_PROFILE picks the capability profile for a run (caps.rs:2819)";
+  may env.read at "crates/grimble-check/src/{config,weaken}.rs" because="the DUP005 scan can be switched on from the environment (config.rs:285) and GRIMBLE_PROFILE is reported when it weakens a check (weaken.rs:27)";
+  may env.read at "crates/grimble/src/serve_mcp.rs" because="the MCP server resolves its root from the working directory (serve_mcp.rs:72)";
+  may env.read at "crates/grimble*/src/**" because="reached through gob-cache, gob-check, gob-trust, gob-config, gob-exec and gob-path, which read the executable path, PATH and the home dir; most grimble crates have no env call of their own. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+
+  // exit
+  may exit at "crates/grimble/src/main.rs" because="the one place the binary turns a verb's result into its exit code (main.rs:17)";
+
+  // ffi
+  may ffi at "crates/{grimble-arch,grimble-bind,grimble-check,grimble-vet,grimble}/src/**" because="reached through gob-fs, whose capped open sets O_NONBLOCK so a FIFO cannot hang a read; no ffi in these crates. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+  may ffi at "crates/{grimble-arch,grimble-bind,grimble-check}/tests/**" because="reached through gob-fs (O_NONBLOCK), as in the product crates. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+
+  // fs.read, fs.write
+  may fs.read at "crates/grimble*/src/**" because="the checker reads the .grmb model and the sources it binds to (grimble-bind caps.rs:2246, grimble-check lib.rs:203, grimble-model args.rs:303), vets dependency advisories (grimble-vet advisory.rs:186) and runs its verbs on the workspace (grimble compile_cmd.rs:77)";
+  may fs.write at "crates/grimble*/src/**" because="writes the bind cache and the compiled model, the vet advisory cache and formatted or scaffolded model files (grimble-arch dup_index.rs:102, grimble-bind caps.rs:2270, grimble-vet advisory.rs:231, grimble fmt_cmd.rs:139, init.rs:75)";
+
+  // rng
+  may rng at "crates/grimble/src/ack.rs" because="reached through gob-time retry jitter in the ack path; no RandomState in grimble itself. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
+
+  // stdio
+  may stdio.read at "crates/grimble/tests/it/ack_grants.rs" because="the ack test checks whether stdin is a terminal through the presence probe (ack_grants.rs:168-170)";
+  may stdio.read at "crates/grimble/src/**" because="the MCP server reads requests on stdin (serve_mcp.rs:84) and ack prompts on it";
+  may stdio.write at "crates/grimble-check/src/log/*.rs" because="the log renderer prints its report (lang_rust.rs:498, tests_lang.rs:423)";
+  may stdio.write at "crates/grimble/src/**" because="verbs print their envelope and the MCP server answers on stdout (serve_mcp.rs:86-88)";
+  may stdio.write at "crates/grimble/tests/**" because="tests run verbs that print envelopes, reached through gob_cli. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
 }
