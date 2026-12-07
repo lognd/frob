@@ -1,0 +1,8 @@
+kind = "create"
+title = "CHANGELOG section hash depends on line endings"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-07T01:51:15Z"
+actor = "lognd"
+rev = 1
