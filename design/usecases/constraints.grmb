@@ -1,0 +1,22 @@
+grimble = "2";
+part of frob_repo;
+
+/// The products must stay usable alone, so no use case of grimble or crunk may rest on frob. The code agrees: no frob crate is a direct or transitive dependency of a grimble crate.
+claim grimble_does_not_need_frob {
+  noflow frob -> grimble;
+  proof L2;
+  verified_by "crates/grimble/tests/it/boundary.rs::no_frob_crate_is_a_direct_or_transitive_dependency_of_a_grimble_crate";
+}
+
+/// See grimble_does_not_need_frob; the same holds for crunk.
+claim crunk_does_not_need_frob {
+  noflow frob -> crunk;
+  proof L2;
+  verified_by "crates/crunk/tests/it/boundary.rs::no_frob_crate_is_a_direct_or_transitive_dependency_of_a_crunk_crate";
+}
+
+/// frob hosts grimble: the use cases in which frob check runs the design stage rest on a declared flow into frob.
+claim frob_hosts_grimble {
+  reach grimble -> frob;
+  proof L1;
+}

@@ -1,0 +1,352 @@
+grimble = "2";
+part of frob_repo;
+
+/// frob: the ticket, check and release tool, as its users meet it.
+system frob_product;
+
+system frob_product {
+  ambient terminate {
+    verified_by "crates/gob-product/tests/it/small_api.rs::any_other_pipeline_failure_is_an_internal_exit";
+  }
+}
+
+/// A person who starts using frob in a repository.
+actor adopter : human;
+
+/// A person who changes code in a repository that uses frob.
+actor developer : human;
+
+/// A coding agent that takes one leased ticket at a time.
+actor agent : external;
+
+/// The person who owns the backlog and decides what enters it.
+actor coordinator : human;
+
+/// The person who cuts a release.
+actor release_manager : human;
+
+/// The pipeline that runs `frob check` on every change.
+actor ci : external;
+
+goal adopter {
+  start_using_frob { verified_by "crates/frob/tests/it/e2e_init_loop.rs::check_after_init_on_a_fresh_repository_passes"; }
+}
+
+goal developer {
+  land_ticket;
+  close_ticket { verified_by "crates/frob/tests/it/close_guards.rs::all_criteria_bound_closes_and_a_ticket_without_criteria_warns"; }
+  keep_docs_in_sync { verified_by "crates/frob-ack/tests/it/ack.rs::acked_signature_change_fires_drift003_and_ack_clears_it"; }
+}
+
+goal developer.land_ticket {
+  online { verified_by "crates/frob/tests/it/e2e_init_loop.rs::loop_on_main"; }
+  offline { verified_by "crates/frob/tests/it/sync_policy.rs::land_refuses_e_sync_stale_unless_offline_with_a_reason"; }
+}
+
+goal agent {
+  work_a_ticket { verified_by "crates/frob/tests/it/sync_policy.rs::work_syncs_in_the_foreground_before_claiming"; }
+}
+
+goal coordinator {
+  triage_proposal;
+  plan_from_design { verified_by "crates/frob/tests/it/plan_design.rs::a_second_apply_proposes_nothing_and_every_ticket_implements_an_anchor"; }
+}
+
+goal coordinator.triage_proposal {
+  approve { verified_by "crates/frob/tests/it/triage.rs::accept_by_label_moves_every_match_to_todo_in_one_commit_and_reports_each"; }
+  decline { verified_by "crates/frob/tests/it/triage.rs::decline_closes_wont_fix_and_duplicate_closes_with_a_link"; }
+}
+
+goal release_manager {
+  check_readiness { verified_by "crates/frob/tests/it/release_status.rs::everything_ready_prints_ready_and_the_changelog_preview"; }
+  cut_release requires check_readiness { verified_by "crates/frob/tests/it/release_cut.rs::a_ready_milestone_is_cut_into_one_commit_with_tags_and_a_ledger_record"; }
+}
+
+goal ci {
+  gate_change { verified_by "crates/frob/tests/it/check_verb.rs::error_finding_exits_1_and_fail_on_none_exits_0"; }
+}
+
+/// `frob init`: refused outside a repository and on a detached HEAD, a no-op the second time.
+step adopter.runs_init : { ok, already, detached_head, outside_repo };
+step system.leaves_repo_unchanged;
+/// `frob check` before `frob init`: refuses with the teaching diagnostic E-NO-CONFIG.
+step adopter.checks_before_init : { ok, no_config };
+
+/// `frob land`: merge, close the ticket, remove the worktree. Refuses on a dirty worktree (E-LAND-DIRTY) and on a stale offline view (E-SYNC-STALE).
+step developer.requests_land : { ok, dirty_worktree, stale_view };
+step developer.requests_land_offline : { ok, stale_view, usage };
+step system.merges_and_closes;
+
+/// `frob ticket close`: the done guards. Refusal carries a remedy command; exit 3.
+step developer.requests_close : { ok, criteria_unbound, fragment_missing, unmerged_branch };
+step system.closes_ticket;
+
+/// `frob ack` binds a doc anchor to code; `frob check` reports DRIFT001-003 when either side moves.
+step developer.acks_binding;
+step system.checks_drift : { ok, signature_drift, anchor_missing };
+step developer.reacks;
+
+/// `frob work`: lease the scope, create the branch and worktree. Refuses E-SYNC-STALE when offline with an old view.
+step agent.requests_work : { ok, stale_view, offline_without_reason };
+step system.leases_scope;
+
+/// `frob ticket accept` and `decline`: move a proposal out of triage, or close it wont-fix.
+step coordinator.accepts : { ok, not_in_triage };
+step coordinator.declines : { ok, no_reason };
+step system.moves_proposal;
+
+/// `frob plan --from-design`: one ticket per design anchor, idempotent, `requires` becomes blocked-by.
+step coordinator.plans_from_design;
+step system.proposes_tickets : { ok, unmapped };
+step system.lists_unmapped;
+
+/// `frob release status`: the readiness report, exit 0 even when something blocks.
+step release_manager.reads_status;
+step system.reports_readiness;
+
+/// `frob release cut`: one commit, tags, a ledger record. Refuses a not-ready milestone (E-CUT-NOT-READY, exit 3), a dirty tree and an existing tag.
+step release_manager.requests_cut : { ok, not_ready, dirty_tree, tag_exists };
+step release_manager.overrides_with_reason : { ok, no_reason };
+step system.cuts;
+
+/// `frob check` in CI: exit 0 clean, 1 on a finding at or above fail_on.
+step ci.runs_check : { ok, finding };
+
+scenario init_a_repository realizes adopter.start_using_frob {
+  adopter.checks_before_init => {
+    ok => end ok;
+    no_config => adopter.runs_init => {
+      ok => end ok;
+      already => system.leaves_repo_unchanged -> end ok;
+      detached_head => end err(init_refused);
+      outside_repo => end err(init_refused);
+    };
+  }
+  verified_by "crates/frob/tests/it/e2e_init_loop.rs::check_before_init_says_to_run_init" for adopter.checks_before_init.no_config;
+  verified_by "crates/frob/tests/it/e2e_init_loop.rs::check_after_init_on_a_fresh_repository_passes" for adopter.runs_init.ok;
+  verified_by "crates/frob/tests/it/cli.rs::init_twice_second_is_already_and_changes_nothing" for adopter.runs_init.already;
+  verified_by "crates/frob/tests/it/init_adopt.rs::init_on_a_detached_head_refuses_and_writes_nothing" for adopter.runs_init.detached_head;
+  verified_by "crates/frob/tests/it/cli.rs::init_outside_a_repo_is_a_refusal" for adopter.runs_init.outside_repo;
+}
+
+scenario land_with_a_fresh_view realizes developer.land_ticket.online {
+  developer.requests_land => {
+    ok => system.merges_and_closes -> end ok;
+    dirty_worktree => end err(refused);
+    stale_view => end err(refused);
+  }
+  verified_by "crates/frob/tests/it/e2e_init_loop.rs::loop_on_main" for developer.requests_land.ok;
+  verified_by "crates/frob/tests/it/e2e_init_loop.rs::loop_on_trunk" for developer.requests_land.ok;
+  verified_by "crates/frob/tests/it/sync_policy.rs::land_refuses_e_sync_stale_when_offline_and_the_view_is_ancient" for developer.requests_land.stale_view;
+}
+
+scenario land_offline_with_a_reason realizes developer.land_ticket.offline {
+  developer.requests_land_offline => {
+    ok => system.merges_and_closes -> end ok;
+    stale_view => end err(refused);
+    usage => end err(refused);
+  }
+  verified_by "crates/frob/tests/it/sync_policy.rs::land_refuses_e_sync_stale_unless_offline_with_a_reason" for developer.requests_land_offline.usage;
+  verified_by "crates/frob/tests/it/sync_policy.rs::land_refuses_e_sync_stale_when_offline_and_the_view_is_ancient" for developer.requests_land_offline.stale_view;
+  verified_by "crates/frob/tests/it/e2e_init_loop.rs::loop_on_main" for developer.requests_land_offline.ok;
+}
+
+scenario close_a_ticket_done realizes developer.close_ticket {
+  developer.requests_close => {
+    ok => system.closes_ticket -> end ok;
+    criteria_unbound => end err(refused);
+    fragment_missing => end err(refused);
+    unmerged_branch => end err(refused);
+  }
+  verified_by "crates/frob/tests/it/close_guards.rs::all_criteria_bound_closes_and_a_ticket_without_criteria_warns" for developer.requests_close.ok;
+  verified_by "crates/frob/tests/it/close_guards.rs::a_chore_with_an_unbound_criterion_is_refused_naming_the_criterion_and_the_bypass" for developer.requests_close.criteria_unbound;
+  verified_by "crates/frob/tests/it/close_guards.rs::a_missing_fragment_refuses_with_the_remedy_and_a_present_one_closes" for developer.requests_close.fragment_missing;
+  verified_by "crates/frob/tests/it/close_guards.rs::a_done_close_with_an_unmerged_ticket_branch_is_refused_naming_commits_and_remedy" for developer.requests_close.unmerged_branch;
+}
+
+scenario detect_and_clear_drift realizes developer.keep_docs_in_sync {
+  developer.acks_binding
+    -> system.checks_drift => {
+         ok => end ok;
+         signature_drift => developer.reacks -> end ok;
+         anchor_missing => end err(drifted);
+       }
+  verified_by "crates/frob-ack/tests/it/ack.rs::acked_signature_change_fires_drift003_and_ack_clears_it" for system.checks_drift.signature_drift;
+  verified_by "crates/frob-ack/tests/it/ack.rs::doc_to_missing_heading_fires_drift002_with_nearest_heading" for system.checks_drift.anchor_missing;
+  verified_by "crates/frob-ack/tests/it/ack.rs::code_and_doc_changes_under_an_acked_binding_fire_drift001_naming_the_facet";
+}
+
+scenario work_a_leased_ticket realizes agent.work_a_ticket {
+  agent.requests_work => {
+    ok => system.leases_scope -> end ok;
+    stale_view => end err(refused);
+    offline_without_reason => end err(refused);
+  }
+  verified_by "crates/frob/tests/it/sync_policy.rs::work_syncs_in_the_foreground_before_claiming" for agent.requests_work.ok;
+  verified_by "crates/frob/tests/it/sync_policy.rs::work_refuses_e_sync_stale_when_offline_and_the_view_is_ancient" for agent.requests_work.stale_view;
+  verified_by "crates/frob/tests/it/sync_policy.rs::work_offline_without_a_reason_is_a_usage_error" for agent.requests_work.offline_without_reason;
+}
+
+scenario accept_a_proposal realizes coordinator.triage_proposal.approve {
+  coordinator.accepts => {
+    ok => system.moves_proposal -> end ok;
+    not_in_triage => end err(refused);
+  }
+  verified_by "crates/frob/tests/it/triage.rs::accept_by_label_moves_every_match_to_todo_in_one_commit_and_reports_each" for coordinator.accepts.ok;
+  verified_by "crates/frob/tests/it/triage.rs::accept_refuses_a_ticket_not_in_triage_with_a_remedy_and_writes_nothing" for coordinator.accepts.not_in_triage;
+}
+
+scenario decline_a_proposal realizes coordinator.triage_proposal.decline {
+  coordinator.declines => {
+    ok => system.moves_proposal -> end ok;
+    no_reason => end err(refused);
+  }
+  verified_by "crates/frob/tests/it/triage.rs::decline_closes_wont_fix_and_duplicate_closes_with_a_link" for coordinator.declines.ok;
+  verified_by "crates/frob/tests/it/triage.rs::snooze_needs_a_future_date_and_decline_a_reason" for coordinator.declines.no_reason;
+}
+
+scenario plan_tickets_from_the_design realizes coordinator.plan_from_design {
+  coordinator.plans_from_design
+    -> system.proposes_tickets => {
+         ok => end ok;
+         unmapped => system.lists_unmapped -> end ok;
+       }
+  verified_by "crates/frob/tests/it/plan_design.rs::a_second_apply_proposes_nothing_and_every_ticket_implements_an_anchor" for system.proposes_tickets.ok;
+  verified_by "crates/frob/tests/it/plan_design.rs::requires_becomes_blocked_by_scope_is_seeded_and_findings_list_unmapped" for system.proposes_tickets.unmapped;
+}
+
+scenario read_release_status realizes release_manager.check_readiness {
+  release_manager.reads_status
+    -> system.reports_readiness
+    -> end ok;
+  verified_by "crates/frob/tests/it/release_status.rs::an_unevidenced_criterion_is_listed_and_the_exit_is_zero";
+  verified_by "crates/frob/tests/it/release_status.rs::everything_ready_prints_ready_and_the_changelog_preview";
+  verified_by "crates/frob/tests/it/release_status.rs::no_milestone_at_all_is_a_helpful_message_and_exit_zero";
+}
+
+scenario cut_a_ready_milestone realizes release_manager.cut_release {
+  release_manager.requests_cut => {
+    ok => system.cuts -> end ok;
+    not_ready => release_manager.overrides_with_reason => {
+      ok => system.cuts -> end ok;
+      no_reason => end err(refused);
+    };
+    dirty_tree => end err(refused);
+    tag_exists => end err(refused);
+  }
+  verified_by "crates/frob/tests/it/release_cut.rs::a_ready_milestone_is_cut_into_one_commit_with_tags_and_a_ledger_record" for release_manager.requests_cut.ok;
+  verified_by "crates/frob/tests/it/release_cut.rs::not_ready_without_override_exits_3_with_the_remedy" for release_manager.requests_cut.not_ready;
+  verified_by "crates/frob/tests/it/release_cut.rs::override_records_the_reason_on_the_milestone" for release_manager.overrides_with_reason.ok;
+  verified_by "crates/frob/tests/it/release_cut.rs::not_ready_without_override_exits_3_with_the_remedy" for release_manager.overrides_with_reason.no_reason;
+  verified_by "crates/frob/tests/it/release_cut.rs::a_dirty_tree_is_refused" for release_manager.requests_cut.dirty_tree;
+  verified_by "crates/frob/tests/it/release_cut.rs::an_existing_tag_is_refused" for release_manager.requests_cut.tag_exists;
+}
+
+scenario gate_a_change_in_ci realizes ci.gate_change {
+  ci.runs_check => {
+    ok => end ok;
+    finding => end err(gate_failed);
+  }
+  verified_by "crates/frob/tests/it/check_verb.rs::error_finding_exits_1_and_fail_on_none_exits_0";
+}
+
+impl adopter.checks_before_init for * {
+  cli check = "crates/frob/src/first_run.rs";
+  verified_by "crates/frob/tests/it/e2e_init_loop.rs::check_before_init_says_to_run_init";
+}
+impl adopter.runs_init for * {
+  cli init = "crates/frob/src/init.rs";
+  verified_by "crates/frob/tests/it/cli.rs::init_twice_second_is_already_and_changes_nothing";
+}
+impl system.leaves_repo_unchanged for * {
+  handler = "crates/frob/src/init.rs";
+  verified_by "crates/frob/tests/it/cli.rs::init_twice_second_is_already_and_changes_nothing";
+}
+impl developer.requests_land for * {
+  cli land = "crates/frob-land/src/verb.rs";
+  verified_by "crates/frob/tests/it/e2e_init_loop.rs::loop_on_main";
+}
+impl developer.requests_land_offline for * {
+  cli land = "crates/frob-land/src/verb.rs";
+  verified_by "crates/frob/tests/it/sync_policy.rs::land_refuses_e_sync_stale_unless_offline_with_a_reason";
+}
+impl system.merges_and_closes for * {
+  handler = "crates/frob-land/src/land.rs";
+  verified_by "crates/frob/tests/it/e2e_init_loop.rs::loop_on_main";
+}
+impl developer.requests_close for * {
+  cli close = "crates/frob/src/ticket/mod.rs";
+  verified_by "crates/frob/tests/it/close_guards.rs::a_done_close_with_an_unmerged_ticket_branch_is_refused_naming_commits_and_remedy";
+}
+impl system.closes_ticket for * {
+  handler = "crates/frob/src/ticket/mod.rs";
+  verified_by "crates/frob/tests/it/close_guards.rs::all_criteria_bound_closes_and_a_ticket_without_criteria_warns";
+}
+impl developer.acks_binding for * {
+  cli ack = "crates/frob-ack/src/cmd.rs";
+  verified_by "crates/frob-ack/tests/it/ack.rs::acked_signature_change_fires_drift003_and_ack_clears_it";
+}
+impl system.checks_drift for * {
+  handler = "crates/frob-ack/src/eval.rs";
+  verified_by "crates/frob-ack/tests/it/ack.rs::code_and_doc_changes_under_an_acked_binding_fire_drift001_naming_the_facet";
+}
+impl developer.reacks for * {
+  cli ack = "crates/frob-ack/src/cmd.rs";
+  verified_by "crates/frob-ack/tests/it/ack.rs::acked_signature_change_fires_drift003_and_ack_clears_it";
+}
+impl agent.requests_work for * {
+  handler = "crates/frob-worktree/src/verbs.rs";
+  verified_by "crates/frob/tests/it/sync_policy.rs::work_syncs_in_the_foreground_before_claiming";
+}
+impl system.leases_scope for * {
+  handler = "crates/frob-worktree/src/verbs.rs";
+  verified_by "crates/frob/tests/it/sync_policy.rs::work_syncs_in_the_foreground_before_claiming";
+}
+impl coordinator.accepts for * {
+  cli ticket_accept = "crates/frob/src/ticket/triage_cmd.rs";
+  verified_by "crates/frob/tests/it/triage.rs::accept_refuses_a_ticket_not_in_triage_with_a_remedy_and_writes_nothing";
+}
+impl coordinator.declines for * {
+  cli ticket_decline = "crates/frob/src/ticket/triage_cmd.rs";
+  verified_by "crates/frob/tests/it/triage.rs::snooze_needs_a_future_date_and_decline_a_reason";
+}
+impl system.moves_proposal for * {
+  handler = "crates/frob/src/ticket/triage_cmd.rs";
+  verified_by "crates/frob/tests/it/triage.rs::decline_closes_wont_fix_and_duplicate_closes_with_a_link";
+}
+impl coordinator.plans_from_design for * {
+  cli plan = "crates/frob/src/plan_cmd.rs";
+  verified_by "crates/frob/tests/it/plan_design.rs::a_second_apply_proposes_nothing_and_every_ticket_implements_an_anchor";
+}
+impl system.proposes_tickets for * {
+  handler = "crates/frob/src/plan_cmd.rs";
+  verified_by "crates/frob/tests/it/plan_design.rs::a_second_apply_proposes_nothing_and_every_ticket_implements_an_anchor";
+}
+impl system.lists_unmapped for * {
+  handler = "crates/frob/src/plan_cmd.rs";
+  verified_by "crates/frob/tests/it/plan_design.rs::requires_becomes_blocked_by_scope_is_seeded_and_findings_list_unmapped";
+}
+impl release_manager.reads_status for * {
+  cli release_status = "crates/frob/src/release_cmd.rs";
+  verified_by "crates/frob/tests/it/release_status.rs::an_unevidenced_criterion_is_listed_and_the_exit_is_zero";
+}
+impl system.reports_readiness for * {
+  handler = "crates/frob/src/release_cmd.rs";
+  verified_by "crates/frob/tests/it/release_status.rs::everything_ready_prints_ready_and_the_changelog_preview";
+}
+impl release_manager.requests_cut for * {
+  cli release_cut = "crates/frob/src/release_cmd.rs";
+  verified_by "crates/frob/tests/it/release_cut.rs::not_ready_without_override_exits_3_with_the_remedy";
+}
+impl release_manager.overrides_with_reason for * {
+  cli release_cut = "crates/frob/src/release_cmd.rs";
+  verified_by "crates/frob/tests/it/release_cut.rs::override_records_the_reason_on_the_milestone";
+}
+impl system.cuts for * {
+  handler = "crates/frob-release/src/cut.rs";
+  verified_by "crates/frob/tests/it/release_cut.rs::a_ready_milestone_is_cut_into_one_commit_with_tags_and_a_ledger_record";
+}
+impl ci.runs_check for * {
+  handler = "crates/frob/src/check_view.rs";
+  verified_by "crates/frob/tests/it/check_verb.rs::error_finding_exits_1_and_fail_on_none_exits_0";
+}

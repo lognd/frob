@@ -1,0 +1,191 @@
+grimble = "2";
+part of frob_repo;
+
+/// crunk: the web, CSS and accessibility checker, as the people who write styles, review screens and gate builds meet it.
+system crunk_product;
+
+system crunk_product {
+  ambient terminate {
+    verified_by "crates/gob-product/tests/it/small_api.rs::any_other_pipeline_failure_is_an_internal_exit";
+  }
+}
+
+/// A person who writes the stylesheets and components of a web project.
+actor web_author : human;
+
+/// A person who reviews a screen and decides it is ready for handoff or release.
+actor reviewer : human;
+
+/// The pipeline that runs `crunk check` and `crunk tokens --check` on every change.
+actor ci : external;
+
+goal web_author {
+  start_project { verified_by "crates/crunk/tests/it/init.rs::init_in_empty_vite_project_then_check_exits_zero"; }
+  check_contrast { verified_by "crates/crunk/tests/e2e/main.rs::e2e_15_output_check_contrast_clean_exits_0"; }
+  fix_styles { verified_by "crates/crunk/tests/it/fix_verb.rs::dry_run_and_real_run_agree_and_leave_unfixable_sites_alone"; }
+  waive_finding { verified_by "crates/crunk/tests/e2e/main.rs::e2e_06_waiver_waiver_with_reason_silences_and_counts_waived"; }
+}
+
+goal reviewer {
+  hand_off_screen { verified_by "crates/crunk/tests/it/status_ready.rs::green_records_the_hash_and_a_later_change_marks_it_changed"; }
+  sign_off_for_release { verified_by "crates/crunk/tests/it/review.rs::a_missing_review_fails_only_the_release_gate"; }
+}
+
+goal ci {
+  gate_web_change { verified_by "crates/crunk/tests/it/check_exit.rs::a_clean_project_exits_zero"; }
+}
+
+/// `crunk init`: writes crunk.toml, the token sheet and the buckets; exit 2 when crunk.toml exists unless `--force`.
+step web_author.runs_init : { ok, exists };
+step web_author.runs_init_force;
+
+/// `crunk check --contrast`: every palette mode, each role pair with its ratio and its floor. A failing pair is CONTRAST001 and exit 1.
+step web_author.checks_contrast : { ok, low_contrast };
+
+/// `crunk fix`: only the machine-applicable fixes; a colour farther than color_tolerance stays a COLOR001 finding.
+step web_author.runs_fix : { ok, unfixable_left };
+step system.reports_unfixed;
+
+/// `/* crunk:waive RULE reason="..." */` read by `crunk check`: a waiver with a reason silences and is counted; one without is WAIVE001.
+step web_author.checks_with_waiver : { ok, no_reason };
+
+/// `crunk status ID ready`: the handoff gate; exit 3 and nothing recorded on a blocking comment, a stale export or a missing code mapping.
+step reviewer.requests_ready : { ok, blocking_comment, stale_export, no_code_mapping };
+step system.records_ready_hash;
+
+/// `crunk review`: the release gate fails on a missing human review (HUMAN001); `crunk ack` records one, refused without a terminal (E-ACK-NO-TTY) unless `--non-interactive`.
+step reviewer.runs_release_gate : { ok, missing_review };
+step reviewer.acks_review : { ok, no_terminal };
+
+/// `crunk check` exit codes: 0 clean, 1 a finding at or above fail_on, 3 a malformed crunk.toml (E-CONFIG).
+step ci.runs_check : { ok, finding, bad_config };
+/// `crunk tokens --check`: exit 1 when the generated token sheet differs from the one on disk.
+step ci.runs_tokens_check : { ok, drifted };
+
+scenario scaffold_a_web_project realizes web_author.start_project {
+  web_author.runs_init => {
+    ok => end ok;
+    exists => web_author.runs_init_force -> end ok;
+  }
+  verified_by "crates/crunk/tests/it/init.rs::init_in_empty_vite_project_then_check_exits_zero" for web_author.runs_init.ok;
+  verified_by "crates/crunk/tests/it/init.rs::reinit_without_force_is_usage_error_and_force_succeeds" for web_author.runs_init.exists;
+}
+
+scenario check_the_contrast_of_a_palette realizes web_author.check_contrast {
+  web_author.checks_contrast => {
+    ok => end ok;
+    low_contrast => end err(low_contrast);
+  }
+  verified_by "crates/crunk/tests/e2e/main.rs::e2e_15_output_check_contrast_clean_exits_0" for web_author.checks_contrast.ok;
+  verified_by "crates/crunk/tests/e2e/main.rs::e2e_08_contrast_low_contrast_role_pair_is_contrast001_with_ratio" for web_author.checks_contrast.low_contrast;
+  verified_by "crates/crunk/tests/e2e/main.rs::e2e_15_output_check_contrast_failing_pair_exits_1" for web_author.checks_contrast.low_contrast;
+}
+
+scenario fix_style_findings realizes web_author.fix_styles {
+  web_author.runs_fix => {
+    ok => end ok;
+    unfixable_left => system.reports_unfixed -> end ok;
+  }
+  verified_by "crates/crunk/tests/it/fix_verb.rs::dry_run_and_real_run_agree_and_leave_unfixable_sites_alone" for web_author.runs_fix.unfixable_left;
+}
+
+scenario waive_one_finding realizes web_author.waive_finding {
+  web_author.checks_with_waiver => {
+    ok => end ok;
+    no_reason => end err(waive_refused);
+  }
+  verified_by "crates/crunk/tests/e2e/main.rs::e2e_06_waiver_waiver_with_reason_silences_and_counts_waived" for web_author.checks_with_waiver.ok;
+  verified_by "crates/crunk/tests/e2e/main.rs::e2e_06_waiver_waiver_without_reason_is_waive001" for web_author.checks_with_waiver.no_reason;
+}
+
+scenario hand_off_a_screen realizes reviewer.hand_off_screen {
+  reviewer.requests_ready => {
+    ok => system.records_ready_hash -> end ok;
+    blocking_comment => end err(refused);
+    stale_export => end err(refused);
+    no_code_mapping => end err(refused);
+  }
+  verified_by "crates/crunk/tests/it/status_ready.rs::green_records_the_hash_and_a_later_change_marks_it_changed" for reviewer.requests_ready.ok;
+  verified_by "crates/crunk/tests/it/status_ready.rs::an_open_blocking_comment_refuses_and_records_nothing" for reviewer.requests_ready.blocking_comment;
+  verified_by "crates/crunk/tests/it/status_ready.rs::a_stale_export_refuses" for reviewer.requests_ready.stale_export;
+  verified_by "crates/crunk/tests/it/status_ready.rs::a_missing_code_mapping_refuses" for reviewer.requests_ready.no_code_mapping;
+}
+
+scenario sign_off_for_release realizes reviewer.sign_off_for_release {
+  reviewer.runs_release_gate => {
+    ok => end ok;
+    missing_review => reviewer.acks_review => {
+      ok => end ok;
+      no_terminal => end err(refused);
+    };
+  }
+  verified_by "crates/crunk/tests/it/review.rs::a_missing_review_fails_only_the_release_gate" for reviewer.runs_release_gate.missing_review;
+  verified_by "crates/crunk/tests/it/review.rs::a_non_interactive_ack_is_recorded_and_marked_and_review_then_lists_it_current" for reviewer.acks_review.ok;
+  verified_by "crates/crunk/tests/it/review.rs::ack_without_a_terminal_and_without_non_interactive_refuses" for reviewer.acks_review.no_terminal;
+  verified_by "crates/crunk/tests/it/review.rs::a_non_interactive_ack_is_recorded_and_marked_and_review_then_lists_it_current" for reviewer.runs_release_gate.ok;
+}
+
+scenario gate_a_web_change realizes ci.gate_web_change {
+  ci.runs_check => {
+    ok => ci.runs_tokens_check => {
+      ok => end ok;
+      drifted => end err(gate_failed);
+    };
+    finding => end err(gate_failed);
+    bad_config => end err(refused);
+  }
+  verified_by "crates/crunk/tests/it/check_exit.rs::a_clean_project_exits_zero" for ci.runs_check.ok;
+  verified_by "crates/crunk/tests/it/check_exit.rs::an_error_severity_violation_exits_one" for ci.runs_check.finding;
+  verified_by "crates/crunk/tests/it/check_exit.rs::an_unreadable_config_is_refused_with_e_config_not_passed" for ci.runs_check.bad_config;
+  verified_by "crates/crunk/tests/it/hullbreach_exit.rs::the_ci_step_passes_on_a_scaffolded_web_project" for ci.runs_tokens_check.ok;
+  verified_by "crates/crunk/tests/e2e/main.rs::e2e_05_tokens_edit_accent_drifts_then_regenerates_tokens" for ci.runs_tokens_check.drifted;
+}
+
+impl web_author.runs_init for * {
+  cli init = "crates/crunk/src/init/mod.rs";
+  verified_by "crates/crunk/tests/it/init.rs::init_in_empty_vite_project_then_check_exits_zero";
+}
+impl web_author.runs_init_force for * {
+  cli init = "crates/crunk/src/init/mod.rs";
+  verified_by "crates/crunk/tests/it/init.rs::reinit_without_force_is_usage_error_and_force_succeeds";
+}
+impl web_author.checks_contrast for * {
+  cli check = "crates/crunk-check/src/report.rs";
+  verified_by "crates/crunk/tests/e2e/main.rs::e2e_08_contrast_low_contrast_role_pair_is_contrast001_with_ratio";
+}
+impl web_author.runs_fix for * {
+  cli fix = "crates/crunk/src/fix.rs";
+  verified_by "crates/crunk/tests/it/fix_verb.rs::dry_run_and_real_run_agree_and_leave_unfixable_sites_alone";
+}
+impl system.reports_unfixed for * {
+  handler = "crates/crunk/src/fix.rs";
+  verified_by "crates/crunk/tests/it/fix_verb.rs::dry_run_and_real_run_agree_and_leave_unfixable_sites_alone";
+}
+impl web_author.checks_with_waiver for * {
+  cli check = "crates/crunk-ingest/src/waive.rs";
+  verified_by "crates/crunk/tests/e2e/main.rs::e2e_06_waiver_waiver_without_reason_is_waive001";
+}
+impl reviewer.requests_ready for * {
+  cli status = "crates/crunk/src/status.rs";
+  verified_by "crates/crunk/tests/it/status_ready.rs::an_open_blocking_comment_refuses_and_records_nothing";
+}
+impl system.records_ready_hash for * {
+  handler = "crates/crunk/src/status.rs";
+  verified_by "crates/crunk/tests/it/status_ready.rs::green_records_the_hash_and_a_later_change_marks_it_changed";
+}
+impl reviewer.runs_release_gate for * {
+  cli review = "crates/crunk/src/review.rs";
+  verified_by "crates/crunk/tests/it/review.rs::a_missing_review_fails_only_the_release_gate";
+}
+impl reviewer.acks_review for * {
+  cli ack = "crates/crunk/src/review.rs";
+  verified_by "crates/crunk/tests/it/review.rs::ack_without_a_terminal_and_without_non_interactive_refuses";
+}
+impl ci.runs_check for * {
+  handler = "crates/crunk-check/src/lib.rs";
+  verified_by "crates/crunk/tests/it/check_exit.rs::an_error_severity_violation_exits_one";
+}
+impl ci.runs_tokens_check for * {
+  handler = "crates/crunk/src/tokens.rs";
+  verified_by "crates/crunk/tests/it/hullbreach_exit.rs::the_ci_step_passes_on_a_scaffolded_web_project";
+}
