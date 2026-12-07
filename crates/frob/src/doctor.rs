@@ -87,12 +87,17 @@ pub struct LanguagesReport {
 }
 
 /// Versions of the tools frob shells out to.
+// frob:ticket 01M97H3T8QATWW5QA5WZBTSVNB
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct Toolchain {
     /// First line of `rustc --version`, when found.
     pub rustc: Option<String>,
     /// First line of `cargo --version`, when found.
     pub cargo: Option<String>,
+    /// First line of `python3 --version` (else `python --version`), when found; the Python adapters and tool stages need it.
+    pub python: Option<String>,
+    /// First line of `pytest --version`, when found; the Python coverage evidence needs it.
+    pub pytest: Option<String>,
 }
 
 /// Git discovery result.
@@ -267,7 +272,8 @@ pub struct DoctorData {
     pub languages: Option<LanguagesReport>,
 }
 
-/// First stdout line of `<program> --version`, or `None` when it cannot run.
+// frob:ticket 01M97H3T8QATWW5QA5WZBTSVNB
+/// First output line of `<program> --version` (stdout, else stderr: older Python and pytest print there), or `None` when it cannot run.
 fn probe(runner: &Runner, program: Program, cwd: &std::path::Path) -> Option<String> {
     let label = program.label();
     let spec = Spec {
@@ -279,9 +285,12 @@ fn probe(runner: &Runner, program: Program, cwd: &std::path::Path) -> Option<Str
         capture: true,
     };
     match runner.run(&spec) {
-        Ok(out) if out.status == ExecOutcome::Exited(0) => {
-            out.stdout.lines().next().map(str::to_owned)
-        }
+        Ok(out) if out.status == ExecOutcome::Exited(0) => out
+            .stdout
+            .lines()
+            .chain(out.stderr.lines())
+            .find(|l| !l.trim().is_empty())
+            .map(str::to_owned),
         Ok(out) => {
             tracing::warn!(tool = %label, status = ?out.status, "version probe failed");
             None
@@ -291,6 +300,17 @@ fn probe(runner: &Runner, program: Program, cwd: &std::path::Path) -> Option<Str
             None
         }
     }
+}
+
+/// The first of `names` whose `--version` runs, as its version line.
+// frob:ticket 01M97H3T8QATWW5QA5WZBTSVNB
+fn probe_any(runner: &Runner, names: &[&str], cwd: &std::path::Path) -> Option<String> {
+    names.iter().find_map(|name| {
+        let program = Program::Tool {
+            name: (*name).to_owned(),
+        };
+        probe(runner, program, cwd)
+    })
 }
 
 /// The siblings frob spawns, in discovery order.
@@ -381,6 +401,7 @@ impl Doctor {
     /// # Errors
     ///
     /// A refusal when the merge-driver check cannot read the repository config.
+    // frob:ticket 01M97H3T8QATWW5QA5WZBTSVNB
     pub fn run(&self, ctx: &Context) -> Outcome<DoctorData> {
         let runner = Runner::new(Limits { jobs: 2 });
         let toolchain = Toolchain {
@@ -392,6 +413,8 @@ impl Doctor {
                 &ctx.cwd,
             ),
             cargo: probe(&runner, Program::Cargo, &ctx.cwd),
+            python: probe_any(&runner, &["python3", "python"], &ctx.cwd),
+            pytest: probe_any(&runner, &["pytest"], &ctx.cwd),
         };
 
         let located = Located::discover(&ctx.cwd);
@@ -1181,5 +1204,21 @@ mod verb_tests {
         let out = Doctor::default().run(&context(dir.path()));
         let payload = out.expect("doctor survey should succeed in a bare directory");
         assert!(!payload.data.git.discovered);
+    }
+
+    // frob:ticket 01M97H3T8QATWW5QA5WZBTSVNB
+    // frob:tests crates/frob/src/text_view.rs::doctor_rows
+    #[test]
+    fn the_toolchain_rows_name_python_and_pytest_even_when_absent() {
+        let dir = tempfile::tempdir().unwrap();
+        let payload = Doctor::default()
+            .run(&context(dir.path()))
+            .expect("doctor survey should succeed in a bare directory");
+        let rows = crate::text_view::doctor_rows(&payload.data).join(
+            "
+",
+        );
+        assert!(rows.contains("python"), "{rows}");
+        assert!(rows.contains("pytest"), "{rows}");
     }
 }

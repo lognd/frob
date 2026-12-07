@@ -589,6 +589,20 @@ expression: v
             "null"
           ]
         },
+        "pytest": {
+          "description": "First line of `pytest --version`, when found; the Python coverage evidence needs it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "python": {
+          "description": "First line of `python3 --version` (else `python --version`), when found; the Python adapters and tool stages need it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "rustc": {
           "description": "First line of `rustc --version`, when found.",
           "type": [

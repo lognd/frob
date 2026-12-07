@@ -62,6 +62,8 @@ expression: v
     "siblings": "[environment]",
     "toolchain": {
       "cargo": "[version]",
+      "pytest": "[version]",
+      "python": "[version]",
       "rustc": "[version]"
     }
   },

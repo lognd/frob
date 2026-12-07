@@ -352,6 +352,7 @@ fn kv(label: &str, value: Option<&str>) -> Vec<String> {
     vec![label.to_owned(), value.unwrap_or("-").to_owned()]
 }
 
+// frob:ticket 01M97H3T8QATWW5QA5WZBTSVNB
 /// The rows of `frob doctor`: one aligned section per survey (toolchain, git, cache, ... languages).
 #[allow(clippy::too_many_lines)] // one flat list of sections; splitting would only scatter it
 pub fn doctor_rows(d: &DoctorData) -> Vec<String> {
@@ -362,6 +363,8 @@ pub fn doctor_rows(d: &DoctorData) -> Vec<String> {
         &[
             kv("rustc", d.toolchain.rustc.as_deref()),
             kv("cargo", d.toolchain.cargo.as_deref()),
+            kv("python", d.toolchain.python.as_deref()),
+            kv("pytest", d.toolchain.pytest.as_deref()),
         ],
     );
     let g = &d.git;

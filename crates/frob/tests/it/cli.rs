@@ -50,6 +50,8 @@ fn doctor_piped_is_json_envelope_even_with_cfg001() {
         assert_json_snapshot!("doctor_fresh_repo", v, {
             ".data.toolchain.rustc" => "[version]",
             ".data.toolchain.cargo" => "[version]",
+            ".data.toolchain.python" => "[version]",
+            ".data.toolchain.pytest" => "[version]",
             ".data.cache.dir" => "[path]",
             ".data.config.path" => "[path]",
             ".data.git.root" => "[path]",
