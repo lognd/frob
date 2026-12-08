@@ -4,7 +4,8 @@ title = "frob init does not see an existing CI config or monorepo layout and pri
 type = "story"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-08T22:02:10Z"
-updated = "2026-12-08T22:02:10Z"
+updated = "2026-12-08T22:02:20Z"
 +++
