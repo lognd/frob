@@ -42,8 +42,8 @@ use crate::fold::{
     span_of, text_of,
 };
 use crate::model::{
-    CallRef, CallSite, DeriveDecl, FieldDecl, FileSymbols, ImportEdge, MapKind, Receiver, RefKind,
-    RefSite, RetType, SelfKind, SymbolKind, UseBinding, Visibility, collapse_ws,
+    CallRef, CallSite, DeriveDecl, FieldDecl, FileSymbols, ImportEdge, LocalBinding, MapKind,
+    Receiver, RefKind, RefSite, RetType, SelfKind, SymbolKind, UseBinding, Visibility, collapse_ws,
 };
 use crate::paths::crate_and_module;
 use crate::pipeline::EXTRACTOR_VERSION;
@@ -1060,6 +1060,7 @@ fn bind_super_paths(term: &gob_ir::Term, scopes: &mut ScopeGraph) {
     }
 }
 
+// frob:ticket 01M9BFKSHJDYGD554H60WQ2V2F
 /// Files `site` (found in `caller`) as a call or a value reference of `file`.
 fn push_site(file: &mut FileSymbols, scopes: &ScopeGraph, s: Site, caller: Symref) {
     match s.kind {
@@ -1084,13 +1085,25 @@ fn push_site(file: &mut FileSymbols, scopes: &ScopeGraph, s: Site, caller: Symre
                 end: s.span.1,
             });
         }
-        SiteKind::Value => file.refs.push(RefSite {
-            from: caller,
-            name: s.name,
-            qualifier: s.qualifier,
-            kind: RefKind::Value,
-        }),
+        SiteKind::Value => push_value(file, scopes, s, caller),
     }
+}
+
+// frob:ticket 01M9BFKSHJDYGD554H60WQ2V2F
+/// Files `s` as a function-value reference of `file`, unless a parameter, `let` or closure binding names it.
+///
+/// A bound identifier (`parse(&text)` with a local `text`) is a variable, not a function used as a value:
+/// resolving it by name would invent a May edge to every function of that name.
+fn push_value(file: &mut FileSymbols, scopes: &ScopeGraph, s: Site, caller: Symref) {
+    if local_binding(scopes, s.node, s.item_local) == LocalBinding::Value {
+        return;
+    }
+    file.refs.push(RefSite {
+        from: caller,
+        name: s.name,
+        qualifier: s.qualifier,
+        kind: RefKind::Value,
+    });
 }
 
 /// Kinds whose identifiers are tokens, not references.
@@ -1429,6 +1442,7 @@ impl<'a> RustFold<'a> {
         }
     }
 
+    // frob:ticket 01M9BFRZJEESEY3SMD525JP5VE
     /// The receiver kind of a method call: `self`, a typed local, or an unknown expression.
     fn receiver_of(&self, value: Option<Node<'_>>) -> Receiver {
         let Some(v) = value else {
@@ -1490,7 +1504,9 @@ impl<'a> RustFold<'a> {
                 let field = v.child_by_field_name("field");
                 match (self.receiver_of(v.child_by_field_name("value")), field) {
                     (Receiver::Expr, _) | (_, None) => Receiver::Expr,
-                    (base, Some(f)) if f.kind() == "field_identifier" => {
+                    (base, Some(f))
+                        if matches!(f.kind(), "field_identifier" | "integer_literal") =>
+                    {
                         Receiver::Field(Box::new(base), self.t(f).to_owned())
                     }
                     _ => Receiver::Expr,

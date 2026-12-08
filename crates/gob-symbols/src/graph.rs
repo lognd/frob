@@ -529,6 +529,14 @@ impl Index {
         if !all().any(|u| imported(&u) || u.target.ends_with("::*")) {
             return false;
         }
+        // A type declared in this crate shadows any glob-imported alias of the same name.
+        if !all().any(|u| imported(&u))
+            && self
+                .struct_count
+                .contains_key(&(krate.clone(), written.to_owned()))
+        {
+            return false;
+        }
         let linked = self.linked_crates(file, &krate);
         self.aliases
             .iter()

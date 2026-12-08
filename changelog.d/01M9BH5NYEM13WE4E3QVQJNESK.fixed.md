@@ -1,0 +1,1 @@
+gob-symbols: a type declared in the file's own crate is no longer treated as a possible alias because a linked crate declares an alias of the same name and the file has a glob import, so `self.method()` calls resolve instead of falling to name-only May edges.

@@ -1,0 +1,1 @@
+gob-symbols: a Rust identifier bound by a parameter or `let` is no longer read as a function used as a value, so it stops minting May edges to every same-named function (a source of false DEAD001, CAP001 and SYS013 Unresolved findings).

@@ -148,6 +148,23 @@ fn g04_function_passed_as_value_is_a_may_reference_edge() {
     );
 }
 
+// frob:ticket 01M9BFKSHJDYGD554H60WQ2V2F
+// frob:tests crates/gob-symbols/src/rust.rs::push_value
+#[test]
+fn a_bound_identifier_is_not_a_function_value_reference() {
+    let src = "fn text() {}
+fn take(_: &str) {}
+fn main() { let text = String::new(); take(&text); }
+";
+    let fs = extract("c/src/lib.rs", src);
+    assert!(
+        !fs.refs
+            .iter()
+            .any(|r| r.kind == RefKind::Value && r.name == "text"),
+        "a let binding is not a function value"
+    );
+}
+
 // frob:tests crates/gob-symbols/src/rust.rs::RustFold.attr_with_module_sites
 // frob:ticket 01M61DFC5ZCSJTKMNBP88AKFVS
 #[test]
@@ -539,5 +556,38 @@ fn hot_context_reaches_helpers_and_poisons_on_unknown_calls_part_2() {
     assert_eq!(
         h2.answer(&sym("c/src/lib.rs::cold")),
         gob_ir::Answer::Unknown
+    );
+}
+
+// frob:ticket 01M9BFRZJEESEY3SMD525JP5VE
+// frob:tests crates/gob-symbols/src/rust.rs::RustFold.receiver_of
+#[test]
+fn a_tuple_field_receiver_resolves_to_the_field_type() {
+    let src = "struct Add(Inner);
+struct Inner;
+impl Inner { fn run(&self) {} }
+struct Other;
+impl Other { fn run(&self) {} }
+impl Add { fn go(&self) { self.0.run() } }
+";
+    let g = graph_of(&[("c/src/lib.rs", src)]);
+    assert_eq!(status_of(&g, "c/src/lib.rs::Inner.run"), Some(Status::Must));
+    assert_eq!(status_of(&g, "c/src/lib.rs::Other.run"), None);
+}
+
+// frob:ticket 01M9BH5NYEM13WE4E3QVQJNESK
+// frob:tests crates/gob-symbols/src/graph.rs::Index.is_alias
+#[test]
+fn an_own_crate_type_is_not_an_alias_through_a_glob_import() {
+    let a = "use std::io::*;
+pub struct Cache;
+impl Cache { fn with(&self) {} fn go(&self) { self.with() } }
+";
+    let b = "type Cache = u8;
+";
+    let g = graph_of(&[("crates/a/src/lib.rs", a), ("crates/b/src/lib.rs", b)]);
+    assert_eq!(
+        status_of(&g, "crates/a/src/lib.rs::Cache.with"),
+        Some(Status::Must)
     );
 }

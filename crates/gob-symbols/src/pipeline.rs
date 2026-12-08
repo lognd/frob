@@ -20,6 +20,8 @@ use crate::model::FileSymbols;
 use crate::registry::adapter_for_entry;
 use crate::types::TypeFacts;
 
+// frob:ticket 01M9BFKSHJDYGD554H60WQ2V2F
+// frob:ticket 01M9BFRZJEESEY3SMD525JP5VE
 // frob:ticket 01M44YQSZ3YEXRDW9RKER9HRA2
 // frob:ticket 01M43ARXMH7RJ63G8096KKJF80
 // frob:ticket 01M47QKSBYX7YFQHV3VVGKB025
@@ -28,7 +30,7 @@ use crate::types::TypeFacts;
 // frob:ticket 01M47QKT10CG0RSF784EEYTQ0J
 /// Bump when extraction output changes for the same input; part of the
 /// cache key.
-pub const EXTRACTOR_VERSION: u32 = 37;
+pub const EXTRACTOR_VERSION: u32 = 38;
 
 /// Files read per filter pipeline (building one loads the index and attributes).
 const READ_CHUNK: usize = 256;
