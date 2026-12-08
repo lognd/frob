@@ -359,17 +359,25 @@ fn ensure_dotnet_stage(root: &Path, dry_run: bool) -> Result<bool, CliError> {
 }
 
 /// Ensure `.frob/` is ignored; returns whether the file changed.
+// frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
 fn ensure_gitignore(root: &Path, dry_run: bool) -> Result<Step, CliError> {
     let path = root.join(".gitignore");
     let existing = read_or_empty(&path)?;
     let present = existing.lines().any(|l| IGNORE_FORMS.contains(&l.trim()));
-    if !present && !dry_run {
-        append_line(&path, &existing, ".frob/")?;
-    }
+    append_ignore_line(&path, &existing, !present && !dry_run)?;
     Ok(Step {
         target: Shown::of(&path).to_string(),
         changed: !present,
     })
+}
+
+/// The single shell step of [`ensure_gitignore`]: append `.frob/` to `.gitignore` when `wanted`.
+// frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
+fn append_ignore_line(path: &Path, existing: &str, wanted: bool) -> Result<(), CliError> {
+    if wanted {
+        append_line(path, existing, ".frob/")?;
+    }
+    Ok(())
 }
 
 // frob:ticket 01M4FD43P9VMJC9BE0KGEKVBBH

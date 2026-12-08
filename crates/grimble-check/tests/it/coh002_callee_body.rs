@@ -89,6 +89,40 @@ fn the_coh_override_beats_the_body_of_the_callee() {
     assert!(found.is_empty(), "{found:?}");
 }
 
+/// A fn that branches on a computed value and writes a fixture file in the branch.
+const WRITER: &str = "fn f(a: u32) {\n    let x = compute(a);\n    if x > 3 {\n        std::fs::write(\"o\", \"\");\n    }\n}\n";
+
+// frob:tests crates/grimble-check/src/coh_pass.rs::judge_coh002
+#[test]
+fn a_test_fn_that_branches_then_writes_is_clean() {
+    let text = format!("#[test]\n{WRITER}");
+    assert!(coh002_of(&text).is_empty(), "{:?}", coh002_of(&text));
+    let in_mod = format!("#[cfg(test)]\nmod t {{\n{WRITER}}}\n");
+    assert!(coh002_of(&in_mod).is_empty());
+}
+
+// frob:tests crates/grimble-check/src/coh_pass.rs::judge_coh002
+#[test]
+fn the_same_fn_outside_a_test_fires() {
+    let found = coh002_of(WRITER);
+    assert!(
+        found.iter().any(|f| f.severity == Severity::Error),
+        "{found:?}"
+    );
+}
+
+// frob:tests crates/grimble-check/src/coh_pass.rs::judge_coh002
+#[test]
+fn a_file_under_tests_is_skipped() {
+    let files = [PathFile {
+        path: "crates/x/tests/it/support.rs",
+        language: Language::Rust,
+        text: WRITER,
+    }];
+    let found = analyze(&files, &CohPassOptions::default());
+    assert!(found.findings.iter().all(|f| f.rule != "COH002"));
+}
+
 // frob:tests crates/grimble-check/src/callee_effects.rs::infer_callee_effects
 #[test]
 fn a_self_recursive_walker_is_not_a_decision_with_effect() {

@@ -257,12 +257,21 @@ fn judge_coh001(f: &PathFile<'_>, folded: &Folded, opts: &CohOptions, report: &m
     }
 }
 
+// frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
 /// Judge every function of one file with COH002 and push the findings.
 fn judge_coh002(f: &PathFile<'_>, folded: &Folded, opts: &Coh002Options, report: &mut PathReport) {
+    if grimble_lints::path::is_test_path(f.path) {
+        // A test arranges fixtures (writes them) around its assertions by design.
+        tracing::debug!(file = %f.path, "coh002 skips a test file");
+        return;
+    }
     let mut unknown: Vec<String> = Vec::new();
     let roles = declared_roles(folded, f.language, f.text);
     for unit in function_units(folded) {
         let name = folded.term.node(unit).name().unwrap_or("<anonymous>");
+        if is_test_unit(&folded.term, unit) {
+            continue;
+        }
         let role = resolve_role(roles.get(&unit).copied(), UnitRole::None);
         let Some(verdict) = coh002(folded, tag(f.language), unit, role, opts) else {
             continue;

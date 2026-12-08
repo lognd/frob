@@ -105,7 +105,34 @@ pub fn migrate_at(root: &Path, reason: &str, ticket: &str) -> Result<Migrated, C
     )
 }
 
+/// What converting a lock decided, before any file is touched.
+enum Conversion {
+    /// A baseline already exists; the lock stays.
+    Keep,
+    /// Write this baseline, then retire the lock.
+    Convert(Baseline),
+}
+
+/// Decide whether `lock` converts; pure, no file is touched.
+// frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
+fn decide_conversion(
+    lock: &str,
+    existing: Option<&Baseline>,
+    reason: &str,
+    ticket: &str,
+) -> Result<Conversion, CliError> {
+    match migrate_ratchet_lock(lock, existing, reason, ticket) {
+        Err(BaselineError::AlreadyMigrated) => {
+            tracing::info!("migrate: baseline already present, lock left in place");
+            Ok(Conversion::Keep)
+        }
+        Err(e) => Err(CliError::Usage(e.to_string())),
+        Ok(baseline) => Ok(Conversion::Convert(baseline)),
+    }
+}
+
 /// Convert `lock` into the baseline at `paths.1` and remove the lock at `paths.0`, unless a baseline already exists.
+// frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
 fn convert_lock(
     lock: &str,
     existing: Option<&Baseline>,
@@ -113,20 +140,21 @@ fn convert_lock(
     reason: &str,
     ticket: &str,
 ) -> Result<Migrated, CliError> {
+    let decision = decide_conversion(lock, existing, reason, ticket)?;
+    apply_conversion(decision, paths)
+}
+
+/// The single shell step of [`convert_lock`]: carry out the decided conversion.
+// frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
+fn apply_conversion(decision: Conversion, paths: (&Path, &Path)) -> Result<Migrated, CliError> {
     let (lock_path, base_path) = paths;
-    match migrate_ratchet_lock(lock, existing, reason, ticket) {
-        Err(BaselineError::AlreadyMigrated) => {
-            tracing::info!("migrate: baseline already present, lock left in place");
-            Ok(Migrated::AlreadyDone)
-        }
-        Err(e) => Err(CliError::Usage(e.to_string())),
-        Ok(baseline) => {
-            retire_lock(base_path, lock_path, &baseline)?;
-            let keys = baseline.key_count();
-            tracing::info!(keys, "migrate: converted the ratchet lock");
-            Ok(Migrated::Converted(keys))
-        }
-    }
+    let Conversion::Convert(baseline) = decision else {
+        return Ok(Migrated::AlreadyDone);
+    };
+    retire_lock(base_path, lock_path, &baseline)?;
+    let keys = baseline.key_count();
+    tracing::info!(keys, "migrate: converted the ratchet lock");
+    Ok(Migrated::Converted(keys))
 }
 
 impl Command for Migrate {

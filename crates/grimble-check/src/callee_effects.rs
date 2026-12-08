@@ -281,13 +281,12 @@ fn effect_of(class: BodyClass) -> Option<EffectClass> {
         BodyClass::Unknown => None,
     }
 }
+/// Units placed by symbol address, plus each input's (symbol, node) pairs.
+type Placed = (HashMap<Symref, UnitRef>, Vec<Vec<(Symref, NodeId)>>);
 
 /// Place every walked function unit on its symbol-graph address.
 // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
-fn place_units(
-    inputs: &[CalleeInput<'_>],
-    graph: &SymbolGraph,
-) -> (HashMap<Symref, UnitRef>, Vec<Vec<(Symref, NodeId)>>) {
+fn place_units(inputs: &[CalleeInput<'_>], graph: &SymbolGraph) -> Placed {
     let index = function_index(graph);
     let mut units = HashMap::new();
     let mut per_input = Vec::new();
