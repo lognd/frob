@@ -4,7 +4,8 @@ title = "gob-symbols: a tuple-struct field receiver (self.0.run()) is typed, so 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-08T18:48:37Z"
-updated = "2026-12-08T18:48:37Z"
+updated = "2026-12-08T18:48:41Z"
 +++
