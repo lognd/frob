@@ -237,7 +237,7 @@ impl<'a> Solver<'a> {
         let cap = effects_for(tag(self.inputs[input].language));
         let sites = self.sites_of(symref, &UnitRef { input, unit });
         for site in sites {
-            self.fold_site(&mut collector, cap, &site, depth);
+            self.fold_site(&mut collector, cap, (symref, &site), depth);
         }
         self.active.remove(symref);
         let inferred = collector.finish();
@@ -251,13 +251,15 @@ impl<'a> Solver<'a> {
         &mut self,
         collector: &mut EffectCollector,
         cap: Option<&EffectsCapability>,
-        site: &Site,
+        (me, site): (&Symref, &Site),
         depth: usize,
     ) {
         let spelled = site.path.join("::");
         match name_class(self.opts, cap, &site.path) {
             EffectClass::Trivial => {}
             EffectClass::Effect => collector.ambient("io"),
+            // Recursion over a structure adds nothing the body does not already do.
+            EffectClass::Unknown if site.target.as_ref() == Some(me) => {}
             EffectClass::Unknown => match &site.target {
                 Some(t) => {
                     let callee = self.infer(t, depth + 1);
@@ -356,6 +358,11 @@ pub fn infer_callee_effects(
                 };
                 for site in solver.sites_of(sym, &u) {
                     let Some(target) = site.target else { continue };
+                    if &target == sym {
+                        // A unit calling itself is recursion, not a decision mixed with an effect.
+                        out.insert(site.key, EffectClass::Trivial);
+                        continue;
+                    }
                     if let Some(class) = effect_of(solver.infer(&target, 1).class()) {
                         out.insert(site.key, class);
                     }

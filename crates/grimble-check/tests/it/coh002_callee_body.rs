@@ -88,3 +88,31 @@ fn the_coh_override_beats_the_body_of_the_callee() {
     let found = coh002_with(&format!("{IO_HELPER}{CALLER}"), &opts);
     assert!(found.is_empty(), "{found:?}");
 }
+
+// frob:tests crates/grimble-check/src/callee_effects.rs::infer_callee_effects
+#[test]
+fn a_self_recursive_walker_is_not_a_decision_with_effect() {
+    let walk = "fn walk(n: u32, out: &mut Vec<u32>) {\n    let more = compute(n);\n    let _ = std::fs::read_dir(\"d\");\n    if more > 0 {\n        walk(n - 1, out);\n    }\n}\n";
+    let found = coh002_of(walk);
+    assert!(
+        found.iter().all(|f| f.severity != Severity::Error),
+        "{found:?}"
+    );
+}
+
+// frob:tests crates/grimble-check/src/callee_effects.rs::infer_callee_effects
+#[test]
+fn a_pure_recursive_helper_is_clean() {
+    let rec = "fn helper(x: u32) -> u32 {\n    if x == 0 { 0 } else { helper(x - 1) }\n}\n";
+    let found = coh002_of(&format!("{rec}{CALLER}"));
+    assert!(found.is_empty(), "{found:?}");
+}
+
+// frob:tests crates/grimble-check/src/callee_effects.rs::infer_callee_effects
+#[test]
+fn a_recursive_helper_with_io_still_fires_in_its_caller() {
+    let rec = "fn helper(x: u32) {\n    std::fs::write(\"o\", \"\");\n    helper(x - 1);\n}\n";
+    let found = coh002_of(&format!("{rec}{CALLER}"));
+    let sev: Vec<_> = found.iter().map(|f| f.severity).collect();
+    assert_eq!(sev, [Severity::Error], "{found:?}");
+}
