@@ -1,0 +1,8 @@
+kind = "create"
+title = "Declare needs = Lexical for SLOP011, GX014, WAIVE001, DSL001, PARSE001 and catch DOC006 in the text-scan ratchet"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-08T09:09:30Z"
+actor = "lognd"
+rev = 1
