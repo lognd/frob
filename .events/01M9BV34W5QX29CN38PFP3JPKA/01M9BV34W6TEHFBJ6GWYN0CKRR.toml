@@ -1,0 +1,8 @@
+kind = "create"
+title = "Routine conditions (no git email in init, missing pytest in doctor, unsolved scene in crunk check) print raw tracing WARN lines with timestamps on stderr"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-08T22:06:25Z"
+actor = "lognd"
+rev = 1
