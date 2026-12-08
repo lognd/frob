@@ -35,7 +35,7 @@ use gob_ir::{NodeId, Truth};
 pub use assume::Assumption;
 pub use reason::Reason;
 
-use super::core::{Env, Eval, Row, Verdict, evaluator, identity_evaluator, rows_of};
+use super::core::{Env, Eval, Row, Val, Verdict, evaluator, identity_evaluator, rows_of};
 use super::relations::Relations;
 use super::{ExecError, Input};
 use crate::plan::{Op, OpId, Plan, Polarity, Quant, StrId, VarId};
@@ -162,6 +162,7 @@ pub fn outcomes(plan: &Plan, input: &Input<'_>, rels: &Relations) -> Result<Outc
         Some((ev0, run0))
     };
     let mut findings = Vec::new();
+    let mut seen = std::collections::HashSet::new();
     let mut clean = 0;
     // One slot buffer and one guard buffer serve every binding.
     let mut env: Env = Vec::new();
@@ -196,6 +197,13 @@ pub fn outcomes(plan: &Plan, input: &Input<'_>, rels: &Relations) -> Result<Outc
         }
         if kind == Kind::Unresolved && reasons.is_empty() {
             reasons.push(Reason::Hidden);
+        }
+        if !seen.insert(site_key(ev.rd.model, (kind, report), row)) {
+            tracing::debug!(
+                report,
+                "another node at the same span already carries this finding"
+            );
+            continue;
         }
         let notes = (0..report)
             .filter(|&r| guards[r].truth == Truth::Unknown)
@@ -232,6 +240,40 @@ pub fn outcomes(plan: &Plan, input: &Input<'_>, rels: &Relations) -> Result<Outc
         truncated: run.truncated,
         applicability: Applicability::Applicable,
     })
+}
+
+/// One variable slot of a [`SiteKey`]: the source range of its node, or the value itself when it
+/// has no text location (a side-table row, or a node the text does not locate).
+type SlotKey = (Option<Val>, Option<(u32, u32)>);
+
+/// What makes two findings one: the same report, outcome and, for every bound variable, source range.
+type SiteKey = (usize, bool, Vec<SlotKey>);
+
+/// The [`SlotKey`] of one variable slot.
+// frob:ticket 01M9BTVAN493G71AHQ24HQF6AF
+fn slot_key(model: &gob_ir::Model, slot: Option<Val>) -> SlotKey {
+    let range = match slot {
+        Some(Val::Node(n)) => model
+            .term()
+            .node(n)
+            .location()
+            .span()
+            .map(|s| (u32::from(s.range.start()), u32::from(s.range.end()))),
+        _ => None,
+    };
+    (if range.is_some() { None } else { slot }, range)
+}
+
+/// The [`SiteKey`] of a finding on `row`.
+///
+/// Nodes of different kinds can span exactly the same text (a Python expression statement and its
+/// call), and a snippet matches both, so one construct would be reported once per such node.
+/// Keying by ranges rather than node ids merges those, while two bindings that differ in any
+/// variable (so may print different messages) stay apart.
+// frob:ticket 01M9BTVAN493G71AHQ24HQF6AF
+fn site_key(model: &gob_ir::Model, (kind, report): (Kind, usize), row: &Row) -> SiteKey {
+    let slots = row.vars.iter().map(|v| slot_key(model, *v)).collect();
+    (report, kind == Kind::Fire, slots)
 }
 
 /// The assumptions behind a fire on `row`: all of `assumed` when the same binding is not a fire
