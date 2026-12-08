@@ -4,7 +4,8 @@ title = "Metamorphic evasion tests for the CI/DK rules and the grimble-websec pa
 type = "task"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-08T15:23:02Z"
-updated = "2026-12-08T15:23:02Z"
+updated = "2026-12-08T15:23:07Z"
 +++
