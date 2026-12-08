@@ -308,6 +308,7 @@ pub enum LocalBinding {
 
 /// A call expression found in a function body, before resolution.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[allow(clippy::struct_excessive_bools)] // one bool per independent fact about the call's spelling
 pub struct CallSite {
     /// The function or method containing the call.
     pub caller: Symref,
@@ -376,6 +377,10 @@ pub struct MacroUse {
     pub start: usize,
     /// Byte offset one past the invocation's last byte.
     pub end: usize,
+    /// The top-level comma-separated arguments as written, whitespace removed: what a body's `$param`
+    /// stands for.
+    #[serde(default)]
+    pub args: Vec<String>,
 }
 
 /// What a method call's receiver syntactically is.

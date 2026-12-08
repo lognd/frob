@@ -563,11 +563,18 @@ fn field_types_drop_for_wrappers_generics_and_duplicate_structs() {
     let items = "struct Inner; struct Other;\n\
                  impl Inner { fn go(&self) {} }\n\
                  impl Other { fn go(&self) {} }\n";
+    // frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
     assert!(
-        !call(&format!(
+        call(&format!(
             "{items}struct O {{ f: Box<Inner> }}\nimpl O {{ fn r(&self) {{ self.f.go(); }} }}\n"
         )),
-        "a deref wrapper hides the field type"
+        "a smart pointer is looked through to its pointee"
+    );
+    assert!(
+        !call(&format!(
+            "{items}struct O {{ f: std::cell::Ref<'static, Inner> }}\nimpl O {{ fn r(&self) {{ self.f.go(); }} }}\n"
+        )),
+        "a guard type hides the field type"
     );
     assert!(
         !call(&format!(

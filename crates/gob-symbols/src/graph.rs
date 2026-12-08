@@ -588,6 +588,22 @@ impl Index {
         }
     }
 
+    /// Records the derives and field types file `f` declares in crate `krate`.
+    fn note_type_facts(&mut self, krate: &str, f: &FileSymbols) {
+        for d in &f.derives {
+            self.derives
+                .entry((krate.to_owned(), d.owner.clone()))
+                .or_default()
+                .extend(d.traits.iter().cloned());
+        }
+        for d in &f.fields {
+            self.fields
+                .entry((krate.to_owned(), d.owner.clone()))
+                .or_default()
+                .push((d.clone(), f.path.clone()));
+        }
+    }
+
     /// Records what the declaration `s` in crate `krate` contributes to the type tables.
     fn note_symbol(&mut self, krate: &str, s: &SymbolRecord, assoc: bool) {
         match (s.kind, s.symref.name()) {
@@ -1048,18 +1064,7 @@ impl SymbolGraph {
                 idx.file_crate.insert(f.path.clone(), owner);
             }
             idx.opaque_aliases.extend(f.opaque_aliases.iter().cloned());
-            for d in &f.derives {
-                idx.derives
-                    .entry((krate.clone(), d.owner.clone()))
-                    .or_default()
-                    .extend(d.traits.iter().cloned());
-            }
-            for d in &f.fields {
-                idx.fields
-                    .entry((krate.clone(), d.owner.clone()))
-                    .or_default()
-                    .push((d.clone(), f.path.clone()));
-            }
+            idx.note_type_facts(&krate, f);
             idx.by_item
                 .entry((krate.clone(), module.join("::")))
                 .or_default()
@@ -1625,6 +1630,7 @@ impl SymbolGraph {
 
     // frob:ticket 01M97NZ7496QYB09CGB678VVS5
     // frob:ticket 01M999P2STBADNNYD4C886CGF4
+    // frob:ticket 01M9BQE8A59S0RQPDC2P3KPVNZ
     /// `x.name(..)`: the receiver's own methods when its type is proven, else every method that fits the call shape.
     fn resolve_method(
         &self,
@@ -1683,6 +1689,7 @@ impl SymbolGraph {
             if let [one] = mine.as_slice() {
                 let own_file = self.graph[*one].symref.path() == caller.path();
                 let unique = sibling
+                    || self.is_own_self_method(receiver, *one, caller)
                     || idx
                         .struct_count
                         .get(&(home.clone(), t.clone()))
@@ -1724,6 +1731,7 @@ impl SymbolGraph {
     }
 
     // frob:ticket 01M97NZ7496QYB09CGB678VVS5
+    // frob:ticket 01M9BQE8A59S0RQPDC2P3KPVNZ
     /// `self.name(..)` with same-named types around: keep the candidate in the caller's own impl scope.
     fn narrow_to_own_impl(
         &self,
@@ -1741,7 +1749,36 @@ impl SymbolGraph {
                 return (same, true);
             }
         }
+        if mine.len() > 1 {
+            let inner = self.innermost_in_scope(caller, &mine);
+            if inner.len() == 1 {
+                return (inner, true);
+            }
+        }
         (mine, false)
+    }
+
+    // frob:ticket 01M9BQE8A59S0RQPDC2P3KPVNZ
+    /// Of same-named methods of same-named types, the one in the caller's file whose type is declared in the
+    /// innermost module enclosing the caller (`mod rust` and `mod python` each have a `Cx`).
+    fn innermost_in_scope(&self, caller: &Symref, mine: &[NodeIndex]) -> Vec<NodeIndex> {
+        let mine_segs = caller.segments();
+        let scoped: Vec<(NodeIndex, usize)> = mine
+            .iter()
+            .copied()
+            .filter(|&n| self.graph[n].symref.path() == caller.path())
+            .filter_map(|n| {
+                let theirs = self.graph[n].symref.segments();
+                let scope = theirs.get(..theirs.len().checked_sub(2)?)?;
+                mine_segs.starts_with(scope).then_some((n, scope.len()))
+            })
+            .collect();
+        let deepest = scoped.iter().map(|&(_, d)| d).max();
+        scoped
+            .into_iter()
+            .filter(|&(_, d)| Some(d) == deepest)
+            .map(|(n, _)| n)
+            .collect()
     }
 
     // frob:ticket 01M97NZ7496QYB09CGB678VVS5
@@ -2109,6 +2146,7 @@ impl SymbolGraph {
     }
 
     // frob:ticket 01M999P2STBADNNYD4C886CGF4
+    // frob:ticket 01M9BQE8A59S0RQPDC2P3KPVNZ
     /// `Q::name(..)`: candidates whose enclosing type or module is `Q`.
     fn resolve_qualified(
         &self,
@@ -2147,6 +2185,11 @@ impl SymbolGraph {
             })
             .collect();
         let cands = self.prefer_own_file_type(caller, q.as_deref(), cands);
+        let imported = uses.iter().any(|u| u.local == qualifier);
+        let cands = match q.as_deref() {
+            Some(m) if !imported => self.prefer_child_module(caller, m, cands),
+            _ => cands,
+        };
         match cands.as_slice() {
             [] => Outcome::Gap(GapReason::Unbound),
             [one] => {
@@ -2157,6 +2200,32 @@ impl SymbolGraph {
             }
             _ => Outcome::Hit(cands, Status::May),
         }
+    }
+
+    // frob:ticket 01M9BQE8A59S0RQPDC2P3KPVNZ
+    /// Of several same-named modules' functions, those of the child module `module` of the caller's own module.
+    ///
+    /// A module that declares `mod model;` and does not import another `model` means its own child by `model::f(..)`.
+    fn prefer_child_module(
+        &self,
+        caller: &Symref,
+        module: &str,
+        cands: Vec<NodeIndex>,
+    ) -> Vec<NodeIndex> {
+        if cands.len() < 2 {
+            return cands;
+        }
+        let (krate, mut child) = crate_and_module(caller.path());
+        child.push(module.to_owned());
+        let own: Vec<NodeIndex> = cands
+            .iter()
+            .copied()
+            .filter(|&n| {
+                let (c, m) = crate_and_module(self.graph[n].symref.path());
+                c == krate && m == child
+            })
+            .collect();
+        if own.is_empty() { cands } else { own }
     }
 
     // frob:ticket 01M999P2STBADNNYD4C886CGF4
@@ -2416,6 +2485,18 @@ impl SymbolGraph {
         self.calls.extend(sink.calls);
         self.status_edges.extend(sink.status_edges);
         self.poisoned.extend(sink.poisoned);
+    }
+
+    // frob:ticket 01M9BQE8A59S0RQPDC2P3KPVNZ
+    /// `self.m(..)` whose one candidate `n` is declared in `caller`'s own impl scope: the method of its own type,
+    /// however many same-named types the crate has elsewhere.
+    fn is_own_self_method(
+        &self,
+        receiver: Option<&Receiver>,
+        n: NodeIndex,
+        caller: &Symref,
+    ) -> bool {
+        matches!(receiver, Some(Receiver::SelfValue)) && self.same_impl_scope(n, caller)
     }
 
     // frob:ticket 01M97NZ7496QYB09CGB678VVS5
@@ -2716,6 +2797,7 @@ impl SymbolGraph {
         self.record_value_edges(r, from, nodes);
     }
 
+    // frob:ticket 01M9BQE8A59S0RQPDC2P3KPVNZ
     /// Records the May reference edges of the value reference `r` (in `from`) to `nodes`.
     fn record_value_edges(&mut self, r: &RefSite, from: NodeIndex, nodes: Vec<NodeIndex>) {
         for n in nodes {
@@ -2729,7 +2811,7 @@ impl SymbolGraph {
                 status: Status::May,
                 name: Some(r.name.clone()),
                 reason: None,
-                qualifier: None,
+                qualifier: r.qualifier.clone().map(CallQualifier::Path),
                 line: None,
                 text: None,
             });

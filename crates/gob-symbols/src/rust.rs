@@ -43,7 +43,8 @@ use crate::fold::{
 };
 use crate::model::{
     CallRef, CallSite, DeriveDecl, FieldDecl, FileSymbols, ImportEdge, LocalBinding, MacroUse,
-    MapKind, Receiver, RefKind, RefSite, RetType, SelfKind, SymbolKind, UseBinding, Visibility, collapse_ws,
+    MapKind, Receiver, RefKind, RefSite, RetType, SelfKind, SymbolKind, UseBinding, Visibility,
+    collapse_ws,
 };
 use crate::paths::crate_and_module;
 use crate::pipeline::EXTRACTOR_VERSION;
@@ -895,6 +896,7 @@ struct PendingMacroUse {
     name: String,
     line: u32,
     span: (usize, usize),
+    args: Vec<String>,
 }
 
 fn is_comment(n: Node<'_>) -> bool {
@@ -1128,6 +1130,7 @@ fn macro_uses_of(
                 line: u.line,
                 start: u.span.0,
                 end: u.span.1,
+                args: u.args,
             })
         })
         .collect()
@@ -1870,6 +1873,23 @@ impl<'a> RustFold<'a> {
         }
     }
 
+    // frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
+    /// The `T` of `Box<T>`, `Rc<T>` and `Arc<T>` when `t` is one: a method call on the pointer reaches `T` by
+    /// auto-deref. A trait object stays with its own head.
+    fn pointer_inner<'t>(&self, t: Node<'t>) -> Option<Node<'t>> {
+        let head = t.child_by_field_name("type")?;
+        let name = self.t(head).rsplit("::").next()?;
+        if !matches!(name, "Box" | "Rc" | "Arc") || self.generics.iter().any(|g| g == name) {
+            return None;
+        }
+        let args = t.child_by_field_name("type_arguments")?;
+        let mut kids = children(args)
+            .into_iter()
+            .filter(|c| c.is_named() && c.kind() != "lifetime" && !is_comment(*c));
+        let only = kids.next().filter(|_| kids.next().is_none())?;
+        self.dyn_head(only).is_none().then_some(only)
+    }
+
     /// `RefCell`, `Mutex` or `RwLock` when the generic type `t` is one: their lock/borrow methods are typed.
     fn cell_head(&self, t: Node<'_>) -> Option<&'static str> {
         let head = t.child_by_field_name("type")?;
@@ -1970,6 +1990,9 @@ impl<'a> RustFold<'a> {
                 })?;
                 self.ret_type(arg)
                     .filter(|r| r.head == "str" || r.head == crate::stdtypes::SLICE)
+            }
+            "generic_type" if self.pointer_inner(t).is_some() => {
+                self.ret_type(self.pointer_inner(t)?)
             }
             "generic_type" => {
                 let head = self.cell_head(t).map_or_else(
@@ -2546,7 +2569,23 @@ impl<'a> RustFold<'a> {
             name,
             line: line_of(n),
             span: span_of(n),
+            args: self.macro_args(n),
         });
+    }
+
+    // frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
+    /// The top-level comma-separated arguments of the invocation `n`, each as its tokens joined without spaces.
+    fn macro_args(&self, n: Node<'_>) -> Vec<String> {
+        let Some(tree) = children(n).into_iter().find(|c| c.kind() == "token_tree") else {
+            return Vec::new();
+        };
+        let kids = children(tree);
+        let inner = kids.get(1..kids.len().saturating_sub(1)).unwrap_or(&[]);
+        inner
+            .split(|k| self.t(*k) == ",")
+            .map(|group| group.iter().map(|k| self.t(*k)).collect::<String>())
+            .filter(|a| !a.is_empty())
+            .collect()
     }
 
     /// Records the calls inside the macro invocation `n`: exactly when it is a std macro with expression
@@ -2964,12 +3003,190 @@ impl<'a> RustFold<'a> {
         self.push_value_site(caller, &name, qualifier, None);
     }
 
+    // frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
+    /// The receiver of the method call whose name is `kids[i]` in a token tree: the bound local or `self` written just
+    /// before the `.`, else unknown.
+    fn macro_receiver(&self, kids: &[Node<'_>], i: usize) -> Receiver {
+        let Some(base) = i.checked_sub(2).map(|j| kids[j]) else {
+            return Receiver::Expr;
+        };
+        let chained = i
+            .checked_sub(3)
+            .is_some_and(|j| matches!(self.t(kids[j]), "." | "::"));
+        match base.kind() {
+            _ if chained => Receiver::Expr,
+            "self" => Receiver::SelfValue,
+            "identifier" => self.identifier_receiver(self.t(base)),
+            "token_tree" if self.t(base).starts_with('(') => self.macro_call_receiver(kids, i),
+            _ => Receiver::Expr,
+        }
+    }
+
+    // frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
+    /// The receiver `head(args)` written before the method call `kids[i]` in a token tree: the value that call
+    /// returns, when its own receiver (if a method) is known.
+    fn macro_call_receiver(&self, kids: &[Node<'_>], i: usize) -> Receiver {
+        let Some(head) = i
+            .checked_sub(3)
+            .map(|j| kids[j])
+            .filter(|h| h.kind() == "identifier" && !upper_first(self.t(*h)))
+        else {
+            return Receiver::Expr;
+        };
+        let recv = match i.checked_sub(4).map(|j| self.t(kids[j])) {
+            Some("::") => return Receiver::Expr,
+            Some(".") => Some(self.macro_receiver(kids, i - 3)),
+            _ => None,
+        };
+        if matches!(recv, Some(Receiver::Expr)) || (recv.is_none() && self.is_bound(self.t(head))) {
+            return Receiver::Expr;
+        }
+        Receiver::Ret(Box::new(CallRef {
+            name: self.t(head).to_owned(),
+            path: Vec::new(),
+            bound: Vec::new(),
+            recv,
+            args: self.token_arg_count(kids[i - 2]),
+        }))
+    }
+
+    /// True when `name` is a local, parameter or closure in scope.
+    fn is_bound(&self, name: &str) -> bool {
+        self.env.borrow().iter().any(|(n, _)| n == name) || self.locals.iter().any(|l| l == name)
+    }
+
+    /// The number of top-level comma-separated arguments of the parenthesised token tree `tree`.
+    fn token_arg_count(&self, tree: Node<'_>) -> usize {
+        let kids = children(tree);
+        let inner = kids.get(1..kids.len().saturating_sub(1)).unwrap_or(&[]);
+        if inner.is_empty() {
+            return 0;
+        }
+        inner.iter().filter(|k| self.t(**k) == ",").count() + 1
+    }
+
+    // frob:ticket 01M9BQE8A59S0RQPDC2P3KPVNZ
+    /// The calls spelled in the token tree `n`, with the locals it binds by `let x = Type::new(..)` typed.
     fn scan_macro_calls(&mut self, n: Node<'_>, caller: usize) {
+        let base = self.env.borrow().len();
+        let lets = self.macro_lets(n);
+        self.env.borrow_mut().extend(
+            lets.into_iter()
+                .map(|(name, ty)| (name, Some(Receiver::Typed(ty)))),
+        );
+        self.scan_macro_tokens(n, caller);
+        self.env.borrow_mut().truncate(base);
+    }
+
+    // frob:ticket 01M9BQE8A59S0RQPDC2P3KPVNZ
+    /// The `(name, type)` of every local the token tree `n` binds by `let x = Type::new(..)` or
+    /// `let (a, b) = (Type::new(..), Type::default())`, each name once and with one type.
+    fn macro_lets(&self, n: Node<'_>) -> Vec<(String, String)> {
+        let mut found: Vec<(String, String)> = Vec::new();
         let mut stack = vec![n];
         while let Some(x) = stack.pop() {
             let kids = children(x);
             for (i, k) in kids.iter().enumerate() {
-                if k.kind() == "identifier"
+                if self.t(*k) == "let" {
+                    found.extend(self.token_let(&kids[i + 1..]));
+                }
+                if k.kind() == "token_tree" {
+                    stack.push(*k);
+                }
+            }
+        }
+        let clash = |name: &String| found.iter().filter(|(n, _)| n == name).count() > 1;
+        let mut typed: Vec<(String, String)> =
+            found.iter().filter(|(n, _)| !clash(n)).cloned().collect();
+        typed.dedup();
+        typed
+    }
+
+    // frob:ticket 01M9BQE8A59S0RQPDC2P3KPVNZ
+    /// What the tokens after a `let` bind and to which types: `[mut] name = ctor` or `(a, b) = (ctor, ctor)`.
+    fn token_let(&self, toks: &[Node<'_>]) -> Vec<(String, String)> {
+        let at = usize::from(toks.first().is_some_and(|t| self.t(*t) == "mut"));
+        let (Some(pat), Some(eq)) = (toks.get(at), toks.get(at + 1)) else {
+            return Vec::new();
+        };
+        if self.t(*eq) != "=" {
+            return Vec::new();
+        }
+        let init = &toks[at + 2..];
+        if pat.kind() == "identifier" {
+            return self
+                .token_ctor(init)
+                .map(|ty| (self.t(*pat).to_owned(), ty))
+                .into_iter()
+                .collect();
+        }
+        let (Some(names), Some(first)) = (self.tuple_binders(*pat), init.first()) else {
+            return Vec::new();
+        };
+        let elems = self.tuple_elements(*first);
+        if elems.len() != names.len() {
+            return Vec::new();
+        }
+        names
+            .into_iter()
+            .zip(elems)
+            .filter_map(|(name, e)| Some((name, self.token_ctor(&e)?)))
+            .collect()
+    }
+
+    /// The names a parenthesised token-tree pattern binds, `None` when it is not a plain tuple of names.
+    fn tuple_binders(&self, pat: Node<'_>) -> Option<Vec<String>> {
+        if pat.kind() != "token_tree" || !self.t(pat).starts_with('(') {
+            return None;
+        }
+        let kids = children(pat);
+        let inner = kids.get(1..kids.len().checked_sub(1)?)?;
+        let mut names = Vec::new();
+        for k in inner {
+            match (k.kind(), self.t(*k)) {
+                (_, "," | "mut") => {}
+                ("identifier", name) => names.push(name.to_owned()),
+                _ => return None,
+            }
+        }
+        Some(names)
+    }
+
+    /// The comma-separated element token runs of the parenthesised token tree `tree`.
+    fn tuple_elements<'t>(&self, tree: Node<'t>) -> Vec<Vec<Node<'t>>> {
+        if tree.kind() != "token_tree" || !self.t(tree).starts_with('(') {
+            return Vec::new();
+        }
+        let kids = children(tree);
+        let inner = kids.get(1..kids.len().saturating_sub(1)).unwrap_or(&[]);
+        inner
+            .split(|k| self.t(*k) == ",")
+            .map(<[Node<'t>]>::to_vec)
+            .collect()
+    }
+
+    /// The type a constructor call `Type::new(..)`, `Type::default(..)` or `Type::with_capacity(..)` makes.
+    fn token_ctor(&self, toks: &[Node<'_>]) -> Option<String> {
+        let [ty, sep, ctor, args, ..] = toks else {
+            return None;
+        };
+        let ty_name = self.t(*ty);
+        (ty.kind() == "identifier"
+            && upper_first(ty_name)
+            && ty_name != "Self"
+            && self.t(*sep) == "::"
+            && matches!(self.t(*ctor), "new" | "default" | "with_capacity")
+            && args.kind() == "token_tree"
+            && self.t(*args).starts_with('('))
+        .then(|| ty_name.to_owned())
+    }
+
+    fn scan_macro_tokens(&mut self, n: Node<'_>, caller: usize) {
+        let mut stack = vec![n];
+        while let Some(x) = stack.pop() {
+            let kids = children(x);
+            for (i, k) in kids.iter().enumerate() {
+                if matches!(k.kind(), "identifier" | "metavariable")
                     && let Some(next) = kids.get(i + 1)
                     && next.kind() == "token_tree"
                     && self.t(*next).starts_with('(')
@@ -3000,7 +3217,7 @@ impl<'a> RustFold<'a> {
                             qualifier,
                             node: None,
                             item_local: false,
-                            receiver: method.then_some(Receiver::Expr),
+                            receiver: method.then(|| self.macro_receiver(&kids, i)),
                             opaque: false,
                             macro_exact: None,
                             args: None,
@@ -3504,6 +3721,64 @@ impl<'a> RustFold<'a> {
             .or_else(|| self.unit_stack.last().copied())
     }
 
+    // frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
+    /// Files the method calls on a field of the item `owner` that its `#[error(.., .field.method())]` attribute
+    /// writes: the derive calls them, and the field's declared type says which method.
+    fn attr_field_calls(&mut self, attr: Node<'_>, owner: &str) {
+        let Some(caller) = self.attr_caller() else {
+            return;
+        };
+        if !self.t(attr).contains("error(") {
+            return;
+        }
+        for (field, method) in self.field_method_heads(&leaves(attr)) {
+            let receiver = Receiver::Field(
+                Box::new(Receiver::Typed(owner.to_owned())),
+                self.t(field).to_owned(),
+            );
+            self.push_attr_method(caller, method, receiver);
+        }
+    }
+
+    /// Each `.field.method(` written in `ls`, as the field and method leaves.
+    fn field_method_heads<'t>(&self, ls: &[Node<'t>]) -> Vec<(Node<'t>, Node<'t>)> {
+        ls.windows(5)
+            .filter(|w| {
+                self.t(w[0]) == "."
+                    && w[1].kind() == "identifier"
+                    && self.t(w[2]) == "."
+                    && w[3].kind() == "identifier"
+                    && self.t(w[4]) == "("
+            })
+            .map(|w| (w[1], w[3]))
+            .collect()
+    }
+
+    /// Files the method call `method` made from `caller` on `receiver`.
+    fn push_attr_method(&mut self, caller: usize, method: Node<'_>, receiver: Receiver) {
+        let name = self.t(method).to_owned();
+        self.sites.push(Site {
+            kind: SiteKind::Call {
+                method: true,
+                in_macro: false,
+            },
+            caller,
+            text: call_text(&format!(".{name}")),
+            line: line_of(method),
+            span: span_of(method),
+            name,
+            qualifier: None,
+            node: None,
+            item_local: false,
+            receiver: Some(receiver),
+            opaque: false,
+            macro_exact: None,
+            args: None,
+            qual_path: Vec::new(),
+            bound: Vec::new(),
+        });
+    }
+
     // frob:ticket 01M97NZ8B1ZDR4F02PBCAAYP81
     /// Files a value reference for a function name written in an attribute (`serialize_with = "f"`,
     /// `value_parser = f`, `#[error(.., f(x))]`), since derive macros call those functions.
@@ -3635,6 +3910,7 @@ impl<'a> RustFold<'a> {
         self.attr_owner = Some(ord);
         for a in &lead.attrs {
             kids.push(self.attr_node(*a)?);
+            self.attr_field_calls(*a, name);
         }
         self.attr_owner = None;
         for c in &lead.comments {
@@ -4166,6 +4442,7 @@ impl<'a> RustFold<'a> {
                 let first = self.sites.len();
                 self.scan_macro_calls(c, ord);
                 self.mark_body_exact(first, &plain_call_heads(&leaves(node), self.cx.text));
+                self.number_param_calls(first, &self.macro_params(node));
                 body.push(self.with_expr(false, |s| s.tr(c, 1))?);
             }
         }
@@ -4183,6 +4460,36 @@ impl<'a> RustFold<'a> {
             body,
         )?;
         Ok(Some(id))
+    }
+
+    // frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
+    /// The metavariables the first rule of the `macro_rules!` item `node` binds at its top level, in order.
+    fn macro_params(&self, node: Node<'_>) -> Vec<String> {
+        let Some(left) = children(node)
+            .into_iter()
+            .find(|c| c.kind() == "macro_rule")
+            .and_then(|r| r.child_by_field_name("left"))
+        else {
+            return Vec::new();
+        };
+        children(left)
+            .into_iter()
+            .filter(|c| c.kind() == "token_binding_pattern")
+            .filter_map(|b| b.child_by_field_name("name"))
+            .map(|m| self.t(m).to_owned())
+            .collect()
+    }
+
+    // frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
+    /// Renames the calls from `first` on that call a metavariable (`$render(..)`) to `$<position>` among `params`:
+    /// the call each invocation spells at that argument.
+    fn number_param_calls(&mut self, first: usize, params: &[String]) {
+        for site in self.sites.iter_mut().skip(first) {
+            if let Some(i) = params.iter().position(|p| *p == site.name) {
+                site.name = format!("${i}");
+                site.text = call_text(&site.name);
+            }
+        }
     }
 
     // frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET

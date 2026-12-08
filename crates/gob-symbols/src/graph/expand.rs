@@ -13,7 +13,7 @@ use std::collections::HashMap;
 use petgraph::graph::NodeIndex;
 
 use super::SymbolGraph;
-use crate::model::{CallSite, FileSymbols, MacroUse, SymbolKind};
+use crate::model::{CallSite, FileSymbols, LocalBinding, MacroUse, SymbolKind};
 use crate::symref::Symref;
 
 /// Every macro invocation of the repository, by macro name.
@@ -52,6 +52,35 @@ fn expanded(call: &CallSite, at: &MacroUse) -> CallSite {
     }
 }
 
+/// The path `arg` spells as `(qualifier path, name)`, when it is a plain `a::b::c` of identifiers.
+fn plain_path(arg: &str) -> Option<(Vec<String>, String)> {
+    let mut segs: Vec<String> = arg.split("::").map(str::to_owned).collect();
+    let plain = |s: &String| {
+        !s.is_empty()
+            && s.chars().all(|c| c.is_alphanumeric() || c == '_')
+            && !s.starts_with(|c: char| c.is_ascii_digit())
+    };
+    segs.iter().all(plain).then_some(())?;
+    let name = segs.pop()?;
+    Some((segs, name))
+}
+
+/// The call a body's `$N(..)` is at the invocation `at`: the plain path that invocation passes as argument `N`.
+fn param_call(call: &CallSite, at: &MacroUse) -> Option<CallSite> {
+    let index: usize = call.callee.strip_prefix('$')?.parse().ok()?;
+    let (qual_path, name) = plain_path(at.args.get(index)?)?;
+    let site = CallSite {
+        callee: name.clone(),
+        qualifier: qual_path.last().cloned(),
+        text: format!("{name}(..)"),
+        qual_path,
+        in_macro: false,
+        local: LocalBinding::None,
+        ..call.clone()
+    };
+    Some(expanded(&site, at))
+}
+
 impl SymbolGraph {
     /// The name of the `macro_rules!` unit `caller` names, if it is one.
     fn macro_name_of<'c>(&self, caller: &'c Symref) -> Option<&'c str> {
@@ -68,9 +97,15 @@ impl SymbolGraph {
         uses: &MacroUses,
         call: &'f CallSite,
     ) -> Vec<Cow<'f, CallSite>> {
-        let at = self
-            .macro_name_of(&call.caller)
-            .map_or(&[][..], |name| uses.of(name));
+        let name = self.macro_name_of(&call.caller);
+        let at = name.map_or(&[][..], |n| uses.of(n));
+        if name.is_some() && call.callee.starts_with('$') {
+            return at
+                .iter()
+                .filter_map(|u| param_call(call, u))
+                .map(Cow::Owned)
+                .collect();
+        }
         if at.is_empty() {
             return vec![Cow::Borrowed(call)];
         }

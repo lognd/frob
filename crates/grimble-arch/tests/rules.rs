@@ -796,6 +796,20 @@ fn dead_counts_a_function_named_twice_by_one_unit_as_one_target() {
     assert!(naming(dir.path(), "DEAD001", "double").is_empty());
 }
 
+// frob:ticket 01M9BQE8A59S0RQPDC2P3KPVNZ
+#[test]
+fn dead_keeps_same_named_functions_of_different_modules_apart_by_their_written_path() {
+    // frob:tests crates/grimble-arch/src/dead.rs::value_key
+    let dir = tempfile::tempdir().expect("tempdir");
+    krate(dir.path(), "a", None);
+    write(
+        dir.path(),
+        "a/src/lib.rs",
+        "mod x {\n    pub(crate) fn stem(s: &str) -> usize {\n        s.len()\n    }\n}\n\nmod y {\n    pub(crate) fn stem(s: &str) -> usize {\n        s.len() + 1\n    }\n}\n\npub fn run(v: Vec<&str>) -> (Vec<usize>, Vec<usize>) {\n    (v.iter().copied().map(x::stem).collect(), v.into_iter().map(y::stem).collect())\n}\n",
+    );
+    assert!(naming(dir.path(), "DEAD001", "stem").is_empty());
+}
+
 // frob:ticket 01M999P2C6XKRKR6R1B3JFP6JX
 #[test]
 fn dead_counts_cfg_gated_variants_of_one_function_as_one_target() {

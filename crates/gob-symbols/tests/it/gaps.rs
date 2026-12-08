@@ -620,9 +620,7 @@ proptest! { fn p(e in gen_value()) {} }
 fn status_between(g: &SymbolGraph, from: &str, to: &str) -> Option<Status> {
     g.edges_with_status()
         .iter()
-        .find(|e| {
-            e.from.to_string() == from && e.to.as_ref().is_some_and(|t| t.to_string() == to)
-        })
+        .find(|e| e.from.to_string() == from && e.to.as_ref().is_some_and(|t| t.to_string() == to))
         .map(|e| e.status)
 }
 
@@ -674,5 +672,164 @@ fn a_macro_body_name_it_also_declares_stays_possible() {
     assert_eq!(
         status_between(&g, "c/src/a.rs", "c/src/a.rs::fold_tree"),
         Some(Status::May)
+    );
+}
+
+// frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
+// frob:tests crates/gob-symbols/src/rust.rs::RustFold.pointer_inner
+#[test]
+fn a_method_called_through_an_arc_field_reaches_the_pointee() {
+    let g = graph_of(&[(
+        "c/src/lib.rs",
+        "pub struct Shared;\nimpl Shared { pub fn write(&self) {} }\npub struct Lock { shared: std::sync::Arc<Shared> }\nimpl Lock { pub fn go(&self) { self.shared.write(); } }\n",
+    )]);
+    assert_eq!(
+        status_between(&g, "c/src/lib.rs::Lock.go", "c/src/lib.rs::Shared.write"),
+        Some(Status::Must)
+    );
+}
+
+// frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
+// frob:tests crates/gob-symbols/src/rust.rs::RustFold.macro_receiver
+#[test]
+fn a_method_called_on_a_typed_local_inside_a_macro_reaches_its_type() {
+    let g = graph_of(&[(
+        "c/src/lib.rs",
+        "pub struct B;\nimpl B { pub fn as_str(&self) -> &str { \"\" } }\npub fn line(b: B) -> String { json!({ \"k\": b.as_str() }).to_string() }\n",
+    )]);
+    assert!(
+        status_between(&g, "c/src/lib.rs::line", "c/src/lib.rs::B.as_str").is_some(),
+        "the receiver of a macro-argument method call is typed from the local"
+    );
+}
+
+// frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
+// frob:tests crates/gob-symbols/src/rust.rs::RustFold.attr_field_calls
+#[test]
+fn a_method_an_error_attribute_calls_on_a_field_is_reached() {
+    let g = graph_of(&[(
+        "c/src/lib.rs",
+        "pub struct Scale;\nimpl Scale { fn describe(&self) -> &str { \"\" } }\n#[derive(thiserror::Error)]\n#[error(\"bad {}\", .scale.describe())]\npub struct Bad { pub scale: Scale }\n",
+    )]);
+    assert!(
+        status_between(&g, "c/src/lib.rs::Bad", "c/src/lib.rs::Scale.describe").is_some(),
+        "the derive calls describe on the scale field"
+    );
+}
+
+// frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
+// frob:tests crates/gob-symbols/src/graph/expand.rs::param_call
+#[test]
+fn a_macro_body_calling_a_parameter_calls_the_function_each_invocation_passes() {
+    let lib =
+        "macro_rules! verbs { ($p:literal, $r:path) => { fn go() { $r(1); } }; }\nmod a;\nmod b;\n";
+    let g = graph_of(&[
+        ("c/src/lib.rs", lib),
+        (
+            "c/src/a.rs",
+            "fn render(x: u8) {}\nverbs!(\"a\", render);\n",
+        ),
+        ("c/src/b.rs", "fn show(x: u8) {}\nverbs!(\"b\", show);\n"),
+    ]);
+    for (m, f) in [("a", "render"), ("b", "show")] {
+        assert_eq!(
+            status_between(&g, &format!("c/src/{m}.rs"), &format!("c/src/{m}.rs::{f}")),
+            Some(Status::Must),
+            "module {m} calls the function it passes"
+        );
+    }
+}
+
+// frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
+// frob:tests crates/gob-symbols/src/rust.rs::RustFold.macro_call_receiver
+#[test]
+fn a_method_chained_on_a_call_inside_a_macro_reaches_the_returned_type() {
+    let g = graph_of(&[(
+        "c/src/lib.rs",
+        "pub struct W;\nimpl W { pub fn word(&self) -> &str { \"\" } }\npub struct X;\nimpl X { pub fn word(&self) -> &str { \"\" } }\npub struct Q;\nimpl Q { pub fn pick(&self) -> W { W } }\npub fn line(q: Q) -> String { json!({ \"k\": q.pick().word() }).to_string() }\n",
+    )]);
+    assert!(
+        status_between(&g, "c/src/lib.rs::line", "c/src/lib.rs::W.word").is_some(),
+        "the chained receiver is typed by what pick returns"
+    );
+    assert_eq!(
+        status_between(&g, "c/src/lib.rs::line", "c/src/lib.rs::X.word"),
+        None,
+        "another type's word is not a candidate"
+    );
+}
+
+// frob:ticket 01M9BQE8A59S0RQPDC2P3KPVNZ
+// frob:tests crates/gob-symbols/src/rust.rs::RustFold.token_let
+#[test]
+fn a_local_a_macro_body_binds_to_a_constructor_is_typed() {
+    let src = "pub struct Q;\nimpl Q { pub fn push(&self) {} }\nmacro_rules! m { () => { fn run() { let (mut a, mut b) = (Vec::new(), Vec::new()); let mut c = Vec::new(); a.push(1); b.push(2); c.push(3); } }; }\nm!();\n";
+    let g = graph_of(&[("c/src/lib.rs", src)]);
+    for from in ["c/src/lib.rs", "c/src/lib.rs::m"] {
+        assert_eq!(
+            status_between(&g, from, "c/src/lib.rs::Q.push"),
+            None,
+            "a Vec local's push is not Q's push ({from})"
+        );
+    }
+    let untyped = src.replace("let mut c = Vec::new();", "let mut c = make();");
+    let g = graph_of(&[("c/src/lib.rs", untyped.as_str())]);
+    assert!(
+        status_between(&g, "c/src/lib.rs", "c/src/lib.rs::Q.push").is_some(),
+        "a local of unknown type may be a Q"
+    );
+}
+
+// frob:ticket 01M9BQE8A59S0RQPDC2P3KPVNZ
+// frob:tests crates/gob-symbols/src/graph.rs::SymbolGraph.is_own_self_method
+#[test]
+fn self_method_of_the_callers_own_impl_is_certain_though_another_type_shares_the_name() {
+    let g = graph_of(&[
+        (
+            "c/src/a.rs",
+            "pub struct Flow;\nimpl Flow { pub fn go(&self) { self.callee(); }\n    fn callee(&self) {} }\n",
+        ),
+        (
+            "c/src/b.rs",
+            "pub struct Flow;\nimpl Flow { pub fn other(&self) {} }\n",
+        ),
+    ]);
+    assert_eq!(
+        status_between(&g, "c/src/a.rs::Flow.go", "c/src/a.rs::Flow.callee"),
+        Some(Status::Must)
+    );
+}
+
+// frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
+// frob:tests crates/gob-symbols/src/graph.rs::SymbolGraph.innermost_in_scope
+#[test]
+fn a_typed_receiver_means_the_type_of_the_innermost_enclosing_module() {
+    let src = "mod rust {\n    struct Cx;\n    impl Cx { fn visit(&self) {} }\n    pub fn scan(cx: Cx) { cx.visit(); }\n}\nmod python {\n    struct Cx;\n    impl Cx { fn visit(&self) {} }\n}\n";
+    let g = graph_of(&[("c/src/lib.rs", src)]);
+    let own = status_between(&g, "c/src/lib.rs::rust.scan", "c/src/lib.rs::rust.Cx.visit");
+    let other = status_between(
+        &g,
+        "c/src/lib.rs::rust.scan",
+        "c/src/lib.rs::python.Cx.visit",
+    );
+    assert_eq!(own, Some(Status::Must));
+    assert_eq!(other, None);
+}
+
+// frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
+// frob:tests crates/gob-symbols/src/graph.rs::SymbolGraph.prefer_child_module
+#[test]
+fn a_module_qualifier_means_the_callers_own_child_module() {
+    let g = graph_of(&[
+        (
+            "c/src/neat/mod.rs",
+            "mod model;\npub fn scan() { model::spans(); }\n",
+        ),
+        ("c/src/neat/model.rs", "pub fn spans() {}\n"),
+        ("c/src/testq/model.rs", "pub fn spans() {}\n"),
+    ]);
+    assert_eq!(
+        status_between(&g, "c/src/neat/mod.rs::scan", "c/src/neat/model.rs::spans"),
+        Some(Status::Must)
     );
 }

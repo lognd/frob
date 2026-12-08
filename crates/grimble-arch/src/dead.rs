@@ -139,18 +139,32 @@ fn name_only_fanout(graph: &SymbolGraph) -> BTreeMap<(String, Option<u32>, Optio
     targets.into_iter().map(|(k, v)| (k, v.len())).collect()
 }
 
+/// A function-value reference: the referring unit, the spelled name and the path written before it.
+type ValueKey = (String, String, Option<String>);
+
+// frob:ticket 01M9BQE8A59S0RQPDC2P3KPVNZ
+/// The [`ValueKey`] of the reference to `name` (as written under `qualifier`) from `from`.
+fn value_key(from: &str, name: &str, qualifier: Option<&gob_symbols::CallQualifier>) -> ValueKey {
+    (
+        from.to_owned(),
+        name.to_owned(),
+        qualifier.map(|q| format!("{q:?}")),
+    )
+}
+
 // frob:ticket 01M999P2C6XKRKR6R1B3JFP6JX
-/// Per referring unit and spelled name, how many distinct targets a function-value reference may mean.
+// frob:ticket 01M9BQE8A59S0RQPDC2P3KPVNZ
+/// Per referring unit, spelled name and written path, how many distinct targets a function-value reference may mean.
 ///
 /// Naming one function twice from one unit, or naming it in cfg-gated variants, is still one target.
-fn value_fanout(graph: &SymbolGraph) -> BTreeMap<(String, String), usize> {
-    let mut targets: BTreeMap<(String, String), BTreeSet<String>> = BTreeMap::new();
+fn value_fanout(graph: &SymbolGraph) -> BTreeMap<ValueKey, usize> {
+    let mut targets: BTreeMap<ValueKey, BTreeSet<String>> = BTreeMap::new();
     for e in graph.edges_with_status() {
         if let (EdgeKind::References, Status::May, Some(name), Some(to)) =
             (e.kind, e.status, &e.name, &e.to)
         {
             targets
-                .entry((e.from.to_string(), name.clone()))
+                .entry(value_key(&e.from.to_string(), name, e.qualifier.as_ref()))
                 .or_default()
                 .insert(undup(&to.to_string()).to_owned());
         }
@@ -180,7 +194,7 @@ struct Fanouts {
     /// Per name-only call site (see [`name_only_fanout`]).
     name_only: BTreeMap<(String, Option<u32>, Option<String>), usize>,
     /// Per referring unit and spelled name (see [`value_fanout`]).
-    value: BTreeMap<(String, String), usize>,
+    value: BTreeMap<ValueKey, usize>,
 }
 
 /// The fan-outs of `graph`, computed once.
@@ -191,6 +205,7 @@ fn fanouts_of(graph: &SymbolGraph) -> Fanouts {
     }
 }
 
+// frob:ticket 01M9BQE8A59S0RQPDC2P3KPVNZ
 /// How each unit is reached, and the names spelled by unresolved calls; edges leaving a `dead` unit are ignored.
 fn reach_of<'g>(
     graph: &'g SymbolGraph,
@@ -233,7 +248,8 @@ fn reach_of<'g>(
                         if e.kind == EdgeKind::References
                             && e.basis == EdgeBasis::Symbolic
                             && e.name.as_ref().is_some_and(|n| {
-                                value_fanout.get(&(e.from.to_string(), n.clone())) == Some(&1)
+                                let key = value_key(&e.from.to_string(), n, e.qualifier.as_ref());
+                                value_fanout.get(&key) == Some(&1)
                             }) =>
                     {
                         tracing::debug!(unit = %to, "DEAD001 sole function-value reference counts as reached");
