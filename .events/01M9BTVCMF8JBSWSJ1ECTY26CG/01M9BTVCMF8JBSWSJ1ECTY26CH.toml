@@ -1,0 +1,8 @@
+kind = "create"
+title = "error footer points at docs/guides/quickstart.md in repositories that have no docs directory"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-08T22:02:10Z"
+actor = "lognd"
+rev = 1
