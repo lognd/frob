@@ -4,6 +4,7 @@ title = "UnknownProduct fragment error hard-codes frob, gob, grimble, crunk as t
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-08T22:06:24Z"
 updated = "2026-12-08T22:06:24Z"
