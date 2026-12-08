@@ -4,7 +4,8 @@ title = "CI shell commands: read run scripts with tree-sitter-bash and match car
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-08T01:48:12Z"
-updated = "2026-12-08T01:48:12Z"
+updated = "2026-12-08T01:48:23Z"
 +++
