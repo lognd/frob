@@ -4080,6 +4080,13 @@ const DATA_EXTS: &[&str] = &[
     "license",
     "rst",
     "tex",
+    "err",
+    "out",
+    "stdout",
+    "stderr",
+    "plan",
+    "golden",
+    "expected",
 ];
 
 /// True when `path` has no extension or one of [`DATA_EXTS`].
