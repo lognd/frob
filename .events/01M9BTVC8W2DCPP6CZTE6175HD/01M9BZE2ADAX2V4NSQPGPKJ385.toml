@@ -1,0 +1,6 @@
+kind = "field"
+field = "capability"
+new = "init detects my existing CI config and monorepo layout"
+at = "2026-12-08T23:22:16Z"
+actor = "lognd"
+rev = 1

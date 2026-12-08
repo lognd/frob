@@ -1,0 +1,6 @@
+kind = "field"
+field = "persona"
+new = "a user running frob init in an existing repo"
+at = "2026-12-08T23:22:16Z"
+actor = "lognd"
+rev = 1
