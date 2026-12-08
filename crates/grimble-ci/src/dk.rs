@@ -142,6 +142,7 @@ fn base_image(
 }
 
 // frob:ticket 01M9B4KCMHY26NHMG3VV7JXYZ2
+// frob:ticket 01M9B7VG236N269P3HV9B1JAD6
 /// DK004 on one `RUN`; `(stage, run)` are its stage and its position among the stage's `RUN`s, so
 /// the anchor survives edits that move the line.
 fn pipe_to_shell(
@@ -154,8 +155,13 @@ fn pipe_to_shell(
     let Some(script) = run_script(ins) else {
         return;
     };
-    let Some(url) = piped_download(&script, 0) else {
-        return;
+    let url = match piped_download(&script, 0) {
+        Ok(Some(url)) => url,
+        Ok(None) => return,
+        Err(Unparsed) => {
+            out.push(unparsed_run(path, at, ins));
+            return;
+        }
     };
     let host = url_host(&url);
     if cfg
@@ -277,27 +283,48 @@ fn dash_c_script(words: &[String]) -> Option<&str> {
 const MAX_SHELL_DEPTH: usize = 4;
 
 // frob:ticket 01M9B4KCMHY26NHMG3VV7JXYZ2
+// frob:ticket 01M9B7VG236N269P3HV9B1JAD6
 /// The URL (or the word `?`) of a download whose output a shell reads: the shell is a pipe stage
 /// after the download (through `( )` or `{ }` groups too) or holds it in a `$( )`, backtick or
 /// `<( )` substitution, in the script or in a script given to `sh -c`.
-fn piped_download(script: &str, depth: usize) -> Option<String> {
+fn piped_download(script: &str, depth: usize) -> Result<Option<String>, Unparsed> {
     let parsed = parse_script(script, &Env::new());
+    if !parsed.parsed {
+        return Err(Unparsed);
+    }
     for flow in &parsed.flows {
         if !is_shell(command_word(&flow.consumer)) {
             continue;
         }
         if let Some(download) = flow.producers.iter().find(|p| is_download(p)) {
-            return Some(first_url(download));
+            return Ok(Some(first_url(download)));
         }
     }
     if depth >= MAX_SHELL_DEPTH {
-        return None;
+        return Ok(None);
     }
-    parsed
-        .commands
-        .iter()
-        .filter_map(|c| dash_c_script(c))
-        .find_map(|inner| piped_download(inner, depth + 1))
+    for inner in parsed.commands.iter().filter_map(|c| dash_c_script(c)) {
+        if let Some(url) = piped_download(inner, depth + 1)? {
+            return Ok(Some(url));
+        }
+    }
+    Ok(None)
+}
+
+/// The shell grammar could not produce a tree for a script (too large or too deeply nested).
+#[derive(Debug, Clone, Copy)]
+struct Unparsed;
+
+// frob:ticket 01M9B7VG236N269P3HV9B1JAD6
+/// DK004 Unresolved for a `RUN` whose script the shell parser could not read.
+fn unparsed_run(path: &str, at: (usize, usize), ins: &Instruction) -> Verdict {
+    Verdict::unresolved(
+        DK004,
+        UnresolvedReason::ParseFailed,
+        (path, ins.range),
+        "DK004 cannot judge this `RUN`: its script is too large or too deeply nested for the shell parser, so a download piped into a shell is unchecked, not clean".to_owned(),
+        format!("{path}:parse-failed:{}:{}", at.0, at.1),
+    )
 }
 
 // frob:ticket 01M9B4KCMHY26NHMG3VV7JXYZ2

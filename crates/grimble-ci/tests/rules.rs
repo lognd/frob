@@ -993,6 +993,17 @@ fn dk004_ignores_the_fire_text_when_it_is_data() {
     }
 }
 
+// frob:ticket 01M9B7VG236N269P3HV9B1JAD6
+#[test]
+fn dk004_is_unresolved_not_clean_when_the_script_is_too_large_to_parse() {
+    // frob:tests crates/grimble-ci/src/dk.rs::check
+    let big = "a".repeat(2 * 1024 * 1024 + 1);
+    let text = format!("FROM alpine:3.20\nRUN echo {big}\nUSER app\n");
+    let found = dk("DK004", &text);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].severity, Severity::Unresolved);
+}
+
 // frob:ticket 01M9B4KC4XFMMFPHY7SYAS1D5N
 #[test]
 fn a_leading_byte_order_mark_does_not_hide_the_first_instruction() {
