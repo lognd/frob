@@ -4,7 +4,8 @@ title = "GRL parse errors carry no GRL code and no did-you-mean (severty for sev
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-08T22:02:09Z"
-updated = "2026-12-08T22:02:09Z"
+updated = "2026-12-08T22:02:19Z"
 +++
