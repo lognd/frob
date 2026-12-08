@@ -1,0 +1,1 @@
+EXC017 (version 3) searches only the text of the comments the grammar parses for `zizmor: ignore` and `eslint-disable`, so a marker earlier on the line in a string no longer hides the real comment marker after it.

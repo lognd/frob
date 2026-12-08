@@ -175,6 +175,6 @@ pub struct Exc016;
     scope = Repo,
     fix = Manual,
     polarity = Pplus,
-    version = 2
+    version = 3
 )]
 pub struct Exc017;

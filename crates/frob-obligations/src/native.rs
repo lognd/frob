@@ -122,10 +122,12 @@ fn rust_suppressions(text: &str) -> Vec<Suppression> {
     out
 }
 
+// frob:ticket 01M9AEMJXGYP2JJP6ZR8XNV0XV
 /// Every native suppression in `text` of `language`, in source order.
 ///
 /// Rust `allow`/`expect` come from the parsed attributes; zizmor and eslint markers count only
-/// when they sit inside a comment the grammar parses, one suppression per line.
+/// when they sit inside a comment the grammar parses (only the comment's own text is searched),
+/// one suppression per line.
 fn scan(language: Option<Language>, text: &str) -> Vec<Suppression> {
     let Some(language) = language else {
         return Vec::new();
@@ -136,25 +138,28 @@ fn scan(language: Option<Language>, text: &str) -> Vec<Suppression> {
         Vec::new()
     };
     let comments = parse_comment_spans(language, text);
-    let in_comment = |at: usize| comments.iter().any(|c| c.contains(&at));
     let mut offset = 0;
     for raw in text.split_inclusive('\n') {
         let line = raw.trim_end_matches(['\n', '\r']);
-        let ids: Vec<&str> = if let Some(i) = line.find("zizmor: ignore") {
-            if in_comment(offset + i) {
-                group(&line[i..], "zizmor: ignore", '[', ']').unwrap_or_default()
-            } else {
-                Vec::new()
-            }
-        } else if let Some(i) = line.find("eslint-disable") {
-            if in_comment(offset + i) {
-                eslint_ids(line)
-            } else {
-                Vec::new()
-            }
-        } else {
-            Vec::new()
-        };
+        let end = offset + line.len();
+        let parts: Vec<&str> = comments
+            .iter()
+            .filter(|c| c.start.max(offset) < c.end.min(end))
+            .filter_map(|c| text.get(c.start.max(offset)..c.end.min(end)))
+            .collect();
+        let ids: Vec<&str> = parts
+            .iter()
+            .find_map(|part| {
+                let at = part.find("zizmor: ignore")?;
+                Some(group(&part[at..], "zizmor: ignore", '[', ']').unwrap_or_default())
+            })
+            .or_else(|| {
+                parts
+                    .iter()
+                    .find(|part| part.contains("eslint-disable"))
+                    .map(|part| eslint_ids(part))
+            })
+            .unwrap_or_default();
         if !ids.is_empty() {
             out.push(Suppression {
                 offset,
