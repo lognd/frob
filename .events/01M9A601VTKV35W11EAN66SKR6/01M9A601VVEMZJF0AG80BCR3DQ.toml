@@ -1,0 +1,8 @@
+kind = "create"
+title = "Conformance test: no grimble rule is silently clean over a project language it does not judge"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-08T06:38:28Z"
+actor = "lognd"
+rev = 1
