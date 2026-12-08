@@ -4,7 +4,8 @@ title = "GX014 GENERATED banner exemption and Color aliases evade the check"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-08T05:37:20Z"
-updated = "2026-12-08T05:37:20Z"
+updated = "2026-12-08T05:37:28Z"
 +++
