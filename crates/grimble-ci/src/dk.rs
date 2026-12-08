@@ -204,20 +204,30 @@ fn exec_script(args: &str) -> Option<String> {
 }
 
 // frob:ticket 01M9B4KDJRMRRA1K79NBSB1TY8
-/// The script of a shell-form `RUN`, after its `--mount=` style flags. A heredoc is the script
-/// itself when the line holds only heredoc openers (`RUN <<EOF`); after a command (`RUN cat
-/// <<EOF`) it is that command's input, so it is re-attached to the line as data.
-fn shell_script(ins: &Instruction) -> String {
-    let mut line = ins.args.split('\n').next().unwrap_or("").trim();
+/// The first line of a `RUN` after its leading `--mount=` style flags.
+fn after_run_flags(args: &str) -> &str {
+    let mut line = args.split('\n').next().unwrap_or("").trim();
     while line.starts_with("--") {
         line = line
             .split_once(char::is_whitespace)
             .map_or("", |(_, r)| r.trim_start());
     }
+    line
+}
+
+// frob:ticket 01M9B4KDJRMRRA1K79NBSB1TY8
+/// The script of a shell-form `RUN`, after its `--mount=` style flags. A heredoc is the script
+/// itself when the line holds only heredoc openers (`RUN <<EOF`); after a command (`RUN cat
+/// <<EOF`) it is that command's input, so it is re-attached to the line as data.
+fn shell_script(ins: &Instruction) -> String {
+    let line = after_run_flags(&ins.args);
     if line.starts_with("<<") && line.split_whitespace().all(|w| w.starts_with("<<")) {
         return ins.heredocs.iter().map(|h| h.body.as_str()).collect();
     }
-    let mut script = format!("{line}\n");
+    let mut script = format!(
+        "{line}
+"
+    );
     for doc in &ins.heredocs {
         script.push_str(&doc.body);
         script.push_str(&doc.word);
