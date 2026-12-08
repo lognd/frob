@@ -4,7 +4,8 @@ title = "gob-symbols: a macro_rules! body's calls are made from each invoking mo
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-08T20:40:56Z"
-updated = "2026-12-08T20:40:56Z"
+updated = "2026-12-08T20:40:59Z"
 +++
