@@ -45,7 +45,7 @@ use crunk_spec::DesignSpec;
 
 use crate::model::{TokenError, TokenSet};
 
-pub use csharp::CsharpExporter;
+pub use csharp::{CSHARP_BANNER, CsharpExporter};
 pub use css::{BANNER, CssExporter};
 pub use drift::{
     DriftReport, FileDrift, Rendered, Status, check, compare, render_managed, render_managed_with,
