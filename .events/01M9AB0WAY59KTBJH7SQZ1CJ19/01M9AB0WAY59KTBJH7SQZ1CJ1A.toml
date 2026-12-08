@@ -1,0 +1,8 @@
+kind = "create"
+title = "rules that scan source text while declaring structural needs: rewrite structurally or declare Lexical (allowlist shrink)"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-08T08:06:19Z"
+actor = "lognd"
+rev = 1
