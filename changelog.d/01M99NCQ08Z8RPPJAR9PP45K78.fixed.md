@@ -1,0 +1,1 @@
+CI016 no longer treats a literal `--trust-from main` as proof of branch protection: only the base commit, a commit id or a branch listed in `protected_refs` is trusted, and any other ref is Unresolved with the reason.

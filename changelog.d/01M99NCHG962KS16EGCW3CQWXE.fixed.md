@@ -1,0 +1,1 @@
+CI008, CI009, CI010 and CI016 read `run:` scripts with the shell parser and match commands by resolved argv, so `cargo +nightly publish`, `cargo -q publish`, quoted or `$CARGO` spellings and `git -C . push` are seen, and `--dry-run` only counts as an argument of the same command.

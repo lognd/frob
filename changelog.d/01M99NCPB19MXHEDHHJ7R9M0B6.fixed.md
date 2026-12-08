@@ -1,0 +1,1 @@
+CI008 tag gating and CI016 guard polarity evaluate `if:` expressions structurally (`${{ }}`, `||`, `&&`, `!`, `==`, `contains()`), so `always() || ...head.repo.fork == false` no longer counts as a guard.
