@@ -4,7 +4,8 @@ title = "DOC001 ignores doc(hidden) read from the parsed attribute"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-08T05:37:22Z"
-updated = "2026-12-08T05:37:22Z"
+updated = "2026-12-08T05:37:30Z"
 +++
