@@ -20,6 +20,7 @@ gob-directives = { version = "0.533.4", path = "../gob-directives" }
 gob-exec = { version = "0.533.4", path = "../gob-exec" }
 gob-git = { version = "0.533.4", path = "../gob-git" }
 gob-ir = { version = "0.533.4", path = "../gob-ir" }
+gob-languages = { version = "0.533.4", path = "../gob-languages" }
 gob-path = { version = "0.533.4", path = "../gob-path" }
 gob-rules = { version = "0.533.4", path = "../gob-rules" }
 gob-symbols = { version = "0.533.4", path = "../gob-symbols" }
@@ -34,7 +35,6 @@ toml = "1"
 tracing = "0.1"
 
 [dev-dependencies]
-gob-languages = { path = "../gob-languages" }
 gob-caps = { path = "../gob-caps" }
 gob-testsupport = { path = "../gob-testsupport" }
 tempfile = "3"

@@ -21,7 +21,7 @@ use crate::rule::test001_with_sources;
     fix = Manual,
     applies = universal(needs = [Comments], min_fidelity = F1),
     host = TestsHost,
-    version = 1,
+    version = 2,
     since = "0.532.0",
 )]
 pub struct Test001;

@@ -3,36 +3,71 @@
 //! # The `#[test]` heuristic
 //!
 //! The symbol graph records no attributes. With the file text at hand
-//! ([`is_test_fn`] given `Some(text)`) a function is a test when a contiguous
-//! attribute or comment line directly above it is an attribute whose last path
-//! segment is `test`, `rstest` or `test_case` (`#[test]`, `#[tokio::test(..)]`,
-//! `#[rstest]`); `#[cfg(test)]` is not one. Without text (the `None` form, used
+//! ([`is_test_fn`] given `Some(text)`) the text is parsed and a function is a test when a parsed
+//! attribute guarding it (one line or split over several, bare or inside `cfg_attr`) has a last path
+//! segment of `test`, `rstest` or `test_case` (`#[test]`, `#[tokio::test(..)]`,
+//! `#[rstest]`); `#[cfg(test)]` is not one, and `#[test]` in a string or comment is not an attribute.
+//! Without text (the `None` form, used
 //! by [`crate::test001`]) the fallback is naming:
 //! a free function inside a module called `tests`, or any free function in a
 //! file under a `tests/` directory. The fallback over-approximates helpers in
 //! `tests/`; selecting a helper only adds a filter that matches nothing.
 
+use gob_languages::{Language, ParseLimits, ParseResult, parse, rust_attributes};
 use gob_path::Shown;
-use std::collections::HashMap;
+use std::cell::RefCell;
+use std::collections::hash_map::DefaultHasher;
+use std::collections::{HashMap, HashSet};
+use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use gob_symbols::{SymbolKind, SymbolRecord, Target};
 
 /// Directories whose files are crate roots of their own (no module prefix).
 const ROOT_DIRS: &[&str] = &["tests", "benches", "examples"];
 
-/// True when the attribute line `line` marks a test function.
-fn is_test_attribute(line: &str) -> bool {
-    let Some(inner) = line.strip_prefix("#[") else {
-        return false;
-    };
-    let head = inner
-        .split(['(', ']', '='])
-        .next()
-        .unwrap_or_default()
-        .trim();
-    let last = head.rsplit("::").next().unwrap_or_default();
+/// True when the parsed attribute path `path` marks a test function (last segment `test`, `rstest`, `test_case`).
+fn is_test_attribute(path: &str) -> bool {
+    let last = path.rsplit("::").next().unwrap_or_default();
     matches!(last, "test" | "rstest" | "test_case")
+}
+
+type StartCache = Option<(u64, Arc<HashSet<usize>>)>;
+
+thread_local! {
+    /// The test-item start offsets of the last file text asked about, keyed by a hash of the text.
+    static TEST_STARTS: RefCell<StartCache> = const { RefCell::new(None) };
+}
+
+// frob:ticket 01M9A2G4BDNM3ZEW6SXY69PG51
+/// The start offsets of the items in Rust `text` that carry a parsed test attribute.
+///
+/// Read from the parse tree, so an attribute split over lines or wrapped in `cfg_attr` counts, and
+/// `#[test]` inside a string or a comment does not. The last file is cached: `is_test_fn` runs per symbol.
+fn test_item_starts(text: &str) -> Arc<HashSet<usize>> {
+    let mut hasher = DefaultHasher::new();
+    text.hash(&mut hasher);
+    let key = hasher.finish();
+    if let Some(hit) = TEST_STARTS.with(|c| {
+        c.borrow()
+            .as_ref()
+            .filter(|(k, _)| *k == key)
+            .map(|(_, v)| Arc::clone(v))
+    }) {
+        return hit;
+    }
+    let starts: HashSet<usize> = match parse(Language::Rust, text, &ParseLimits::default()) {
+        ParseResult::Parsed(tree) => rust_attributes(&tree)
+            .into_iter()
+            .filter(|a| !a.inner && is_test_attribute(&a.path))
+            .filter_map(|a| a.item_start)
+            .collect(),
+        ParseResult::Unresolved(_) => HashSet::new(),
+    };
+    let starts = Arc::new(starts);
+    TEST_STARTS.with(|c| *c.borrow_mut() = Some((key, Arc::clone(&starts))));
+    starts
 }
 
 /// True when `path` is an integration-test file (under a `tests/` directory).
@@ -73,20 +108,7 @@ pub fn is_test_fn(rec: &SymbolRecord, text: Option<&str>) -> bool {
         return in_tests_mod || is_test_file(rec.symref.path());
     };
     let start = usize::try_from(u32::from(rec.span.start())).unwrap_or(usize::MAX);
-    let Some(before) = text.get(..start) else {
-        return false;
-    };
-    for line in before.trim_end_matches([' ', '\t']).lines().rev() {
-        let t = line.trim();
-        if t.starts_with("#[") {
-            if is_test_attribute(t) {
-                return true;
-            }
-        } else if !t.starts_with("//") {
-            return false;
-        }
-    }
-    false
+    test_item_starts(text).contains(&start)
 }
 
 // frob:ticket 01M44YQV7C3FYXB3QH20R4E5N8
@@ -203,23 +225,26 @@ mod tests {
 
     #[test]
     fn attributes_are_recognised_by_last_segment() {
-        for ok in [
-            "#[test]",
-            "#[tokio::test]",
-            "#[tokio::test(flavor = \"x\")]",
-            "#[rstest]",
-            "#[test_case(1)]",
-        ] {
+        for ok in ["test", "tokio::test", "rstest", "test_case"] {
             assert!(is_test_attribute(ok), "{ok}");
         }
-        for no in [
-            "#[cfg(test)]",
-            "#[derive(Debug)]",
-            "#[allow(dead_code)]",
-            "// #[test]",
-        ] {
+        for no in ["cfg", "derive", "allow", "tests", "test_helper"] {
             assert!(!is_test_attribute(no), "{no}");
         }
+    }
+
+    // frob:ticket 01M9A2G4BDNM3ZEW6SXY69PG51
+    // frob:tests crates/frob-tests/src/catalog.rs::is_test_fn
+    #[test]
+    fn test_items_are_found_from_the_parsed_attribute() {
+        let text = "#[tokio::test(\n    flavor = \"x\"\n)]\nasync fn split() {}\n\n#[cfg_attr(all(), test)]\nfn wrapped() {}\n\n// #[test]\nfn commented() {}\n\nconst S: &str = \"#[test]\";\nfn stringy() {}\n\n#[cfg(test)]\nfn only_cfg() {}\n";
+        let starts = test_item_starts(text);
+        let at = |needle: &str| starts.contains(&text.find(needle).unwrap());
+        assert!(at("async fn split"));
+        assert!(at("fn wrapped"));
+        assert!(!at("fn commented"));
+        assert!(!at("fn stringy"));
+        assert!(!at("fn only_cfg"));
     }
 
     #[test]

@@ -1,0 +1,1 @@
+Test detection (`is_test_fn`, TEST001 and test selection) reads `#[test]`, `#[tokio::test]`, `#[rstest]` and `#[test_case]` from the parsed attribute instead of the text above the function, so split and `cfg_attr`-wrapped attributes count and a string or comment holding `#[test]` no longer makes a test; TEST001 is version 2.
