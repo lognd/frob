@@ -4,7 +4,8 @@ title = "E-CHANGELOG-FRAGMENT remedy repeats the failing command and fragment er
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-08T22:02:07Z"
-updated = "2026-12-08T22:02:07Z"
+updated = "2026-12-08T22:02:17Z"
 +++
