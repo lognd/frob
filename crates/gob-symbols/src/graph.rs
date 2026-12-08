@@ -2,6 +2,7 @@
 
 // frob:ticket 01M3Z713F6VY15YSMS15033RN1
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::Mutex;
 
@@ -28,6 +29,7 @@ use crate::symref::{Symref, Target, split_qual};
 
 // frob:ticket 01M44YQTCDPH87ASRMSJEN2C8Q
 mod csharp;
+mod expand;
 mod flat;
 mod go;
 mod linkcache;
@@ -39,6 +41,7 @@ use csharp::CsIndex;
 pub use linkcache::{InputsHasher, LinkCache};
 
 use crate::types::TypeFacts;
+use expand::MacroUses;
 use flat::{FlatIndex, is_c_family, is_java};
 use go::{GoIndex, is_go};
 use python::{PyIndex, is_python};
@@ -276,6 +279,9 @@ struct Index {
     opaque_aliases: HashSet<String>,
     /// Names of `macro_rules!` macros declared anywhere (they may shadow a std macro of the same name).
     declared_macros: HashSet<String>,
+    // frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
+    /// Every macro invocation, by macro name: where a macro body's calls are made from.
+    macro_uses: MacroUses,
     /// (crate dir, name) of enums (a unit-struct value never names one).
     enums: HashSet<(String, String)>,
     /// (crate dir, type name) to the traits that type derives.
@@ -1009,6 +1015,7 @@ impl SymbolGraph {
             deref_types: HashSet::new(),
             aliases: HashSet::new(),
             declared_macros: HashSet::new(),
+            macro_uses: MacroUses::build(files),
             opaque_aliases: HashSet::new(),
             memo: (0..MEMO_SHARDS).map(|_| Mutex::default()).collect(),
             callable_names: HashSet::new(),
@@ -2321,12 +2328,16 @@ impl SymbolGraph {
             self.merge_sink(sink);
             return;
         }
-        let all: Vec<&CallSite> = files.iter().flat_map(|f| f.calls.iter()).collect();
+        let all: Vec<Cow<'_, CallSite>> = files
+            .iter()
+            .flat_map(|f| f.calls.iter())
+            .flat_map(|c| self.expansions(&idx.macro_uses, c))
+            .collect();
         let sinks: Vec<CallSink> = all
             .par_chunks(CALL_CHUNK)
             .map(|chunk| {
                 let mut sink = CallSink::default();
-                for &call in chunk {
+                for call in chunk.iter().map(AsRef::as_ref) {
                     if is_python(call.caller.path()) {
                         let outcome = self.resolve_python(&idx.py, call);
                         self.record_call(&mut sink, call, outcome, None, false);

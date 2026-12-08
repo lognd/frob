@@ -42,8 +42,8 @@ use crate::fold::{
     span_of, text_of,
 };
 use crate::model::{
-    CallRef, CallSite, DeriveDecl, FieldDecl, FileSymbols, ImportEdge, LocalBinding, MapKind,
-    Receiver, RefKind, RefSite, RetType, SelfKind, SymbolKind, UseBinding, Visibility, collapse_ws,
+    CallRef, CallSite, DeriveDecl, FieldDecl, FileSymbols, ImportEdge, LocalBinding, MacroUse,
+    MapKind, Receiver, RefKind, RefSite, RetType, SelfKind, SymbolKind, UseBinding, Visibility, collapse_ws,
 };
 use crate::paths::crate_and_module;
 use crate::pipeline::EXTRACTOR_VERSION;
@@ -880,10 +880,48 @@ struct RustFold<'a> {
     macro_lang: tree_sitter::Language,
     /// The parser of that second parse, built on first use and reused for the whole file.
     macro_parser: Option<tree_sitter::Parser>,
+    // frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
+    /// Every macro invocation seen, by the unit it sits in.
+    macro_uses: Vec<PendingMacroUse>,
+    // frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
+    /// Indices into `sites` of the calls a `macro_rules!` body spells with a name it never binds.
+    body_exact: HashSet<usize>,
+}
+
+// frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
+/// A macro invocation before its caller is mapped to a symref.
+struct PendingMacroUse {
+    caller: usize,
+    name: String,
+    line: u32,
+    span: (usize, usize),
 }
 
 fn is_comment(n: Node<'_>) -> bool {
     matches!(n.kind(), "line_comment" | "block_comment")
+}
+
+// frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
+/// The names every one of whose occurrences among `tokens` is a plain call head (`name(`, not `fn name(` or `.name(`).
+///
+/// A name that also appears as a binder, a declaration or a value could be a local rather than the
+/// function of that name, so it is never listed.
+fn plain_call_heads(tokens: &[Node<'_>], src: &str) -> HashSet<String> {
+    let text = |t: &Node<'_>| src.get(t.byte_range()).unwrap_or_default().to_owned();
+    let mut heads: HashSet<String> = HashSet::new();
+    let mut other: HashSet<String> = HashSet::new();
+    for (i, t) in tokens.iter().enumerate() {
+        if t.kind() != "identifier" {
+            continue;
+        }
+        let prev = i.checked_sub(1).map(|j| text(&tokens[j]));
+        let called = tokens.get(i + 1).map(&text).as_deref() == Some("(");
+        let is_head = called && !matches!(prev.as_deref(), Some("fn" | "."));
+        let set = if is_head { &mut heads } else { &mut other };
+        set.insert(text(t));
+    }
+    heads.retain(|n| !other.contains(n));
+    heads
 }
 
 fn upper_first(s: &str) -> bool {
@@ -957,6 +995,8 @@ fn fold_tree_inline(
         derives: Vec::new(),
         macro_lang: tree_sitter::Language::clone(&root.language()),
         macro_parser: None,
+        macro_uses: Vec::new(),
+        body_exact: HashSet::new(),
     };
     f.collect_consts(root, None);
     let kids = f.container(root, &Scope::default(), true)?;
@@ -970,6 +1010,8 @@ fn fold_tree_inline(
         fields,
         opaque_aliases,
         derives,
+        macro_uses,
+        body_exact,
         ..
     } = f;
     let term = cx.b.finish(root_id)?;
@@ -1000,16 +1042,19 @@ fn fold_tree_inline(
             kind: crate::UseKind::Plain,
         });
     }
-    for site in sites {
-        let owner = if site.caller == FILE_ROOT {
+    let owner_of = |ord: usize| {
+        if ord == FILE_ROOT {
             Some(Symref::file(input.path))
         } else {
-            symref_of(site.caller)
-        };
-        if let Some(caller) = owner {
-            push_site(&mut file, &scopes, site, caller);
+            symref_of(ord)
+        }
+    };
+    for (i, site) in sites.into_iter().enumerate() {
+        if let Some(caller) = owner_of(site.caller) {
+            push_site(&mut file, &scopes, site, caller, body_exact.contains(&i));
         }
     }
+    file.macro_uses = macro_uses_of(macro_uses, owner_of);
     file.symbols = v.symbols;
     file.extras = v.extras;
     file.fields = fields;
@@ -1068,9 +1113,35 @@ fn bind_super_paths(term: &gob_ir::Term, scopes: &mut ScopeGraph) {
     }
 }
 
+// frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
+/// The invocations whose enclosing unit mapped to a symref, as model rows.
+fn macro_uses_of(
+    pending: Vec<PendingMacroUse>,
+    owner_of: impl Fn(usize) -> Option<Symref>,
+) -> Vec<MacroUse> {
+    pending
+        .into_iter()
+        .filter_map(|u| {
+            Some(MacroUse {
+                caller: owner_of(u.caller)?,
+                name: u.name,
+                line: u.line,
+                start: u.span.0,
+                end: u.span.1,
+            })
+        })
+        .collect()
+}
+
 // frob:ticket 01M9BFKSHJDYGD554H60WQ2V2F
 /// Files `site` (found in `caller`) as a call or a value reference of `file`.
-fn push_site(file: &mut FileSymbols, scopes: &ScopeGraph, s: Site, caller: Symref) {
+fn push_site(
+    file: &mut FileSymbols,
+    scopes: &ScopeGraph,
+    s: Site,
+    caller: Symref,
+    body_exact: bool,
+) {
     match s.kind {
         SiteKind::Call { method, in_macro } => {
             let local = local_binding(scopes, s.node, s.item_local);
@@ -1091,6 +1162,7 @@ fn push_site(file: &mut FileSymbols, scopes: &ScopeGraph, s: Site, caller: Symre
                 text: s.text,
                 start: s.span.0,
                 end: s.span.1,
+                body_exact,
             });
         }
         SiteKind::Value => push_value(file, scopes, s, caller),
@@ -2446,6 +2518,7 @@ impl<'a> RustFold<'a> {
             .copied()
             .or(Some(FILE_ROOT))
         {
+            self.note_macro_use(n, caller);
             self.scan_macro(n, caller);
             let args = self.macro_arg_terms(n);
             if !args.is_empty() {
@@ -2456,6 +2529,24 @@ impl<'a> RustFold<'a> {
             }
         }
         self.cx.op(Operator::phase("macro"), n, &kids)
+    }
+
+    // frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
+    /// Files the invocation `n` as a use of its macro by `caller`.
+    fn note_macro_use(&mut self, n: Node<'_>, caller: usize) {
+        let Some(name) = n
+            .child_by_field_name("macro")
+            .and_then(|m| self.t(m).rsplit("::").next())
+            .map(str::to_owned)
+        else {
+            return;
+        };
+        self.macro_uses.push(PendingMacroUse {
+            caller,
+            name,
+            line: line_of(n),
+            span: span_of(n),
+        });
     }
 
     /// Records the calls inside the macro invocation `n`: exactly when it is a std macro with expression
@@ -4072,7 +4163,9 @@ impl<'a> RustFold<'a> {
         for c in children(node) {
             if c.start_byte() > name_node.end_byte() {
                 // The expansion calls whatever the rule bodies spell, with the macro as the caller.
+                let first = self.sites.len();
                 self.scan_macro_calls(c, ord);
+                self.mark_body_exact(first, &plain_call_heads(&leaves(node), self.cx.text));
                 body.push(self.with_expr(false, |s| s.tr(c, 1))?);
             }
         }
@@ -4090,6 +4183,18 @@ impl<'a> RustFold<'a> {
             body,
         )?;
         Ok(Some(id))
+    }
+
+    // frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
+    /// Marks the call sites from `first` on whose name is in `names` as certain once expanded.
+    fn mark_body_exact(&mut self, first: usize, names: &HashSet<String>) {
+        for (i, site) in self.sites.iter().enumerate().skip(first) {
+            if matches!(site.kind, SiteKind::Call { method: false, .. })
+                && names.contains(&site.name)
+            {
+                self.body_exact.insert(i);
+            }
+        }
     }
 
     fn enum_item(&mut self, node: Node<'_>, scope: &Scope, lead: &Lead<'_>) -> R<Option<NodeId>> {

@@ -209,6 +209,7 @@ fn collect_commands(text: &str, root: Node<'_>, sink: &mut dyn FnMut(CallSite)) 
             text: t,
             start: x.start_byte(),
             end: x.end_byte(),
+            body_exact: false,
         });
     }
 }

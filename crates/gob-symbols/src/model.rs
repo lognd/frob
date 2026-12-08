@@ -352,6 +352,30 @@ pub struct CallSite {
     /// Byte offset one past the call expression's last byte in the host file.
     #[serde(default)]
     pub end: usize,
+    // frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
+    /// True for a call spelled in a `macro_rules!` body whose name that body never binds or declares:
+    /// once expanded it is as certain a call as any, from the file that invokes the macro.
+    #[serde(default)]
+    pub body_exact: bool,
+}
+
+// frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
+/// An invocation of a macro, written outside a function body or inside one.
+///
+/// A `macro_rules!` body's calls are made from wherever the macro is invoked, so the graph
+/// attributes them to each `MacroUse` of the macro's name.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MacroUse {
+    /// The unit (function, module or the file) containing the invocation.
+    pub caller: Symref,
+    /// The macro's name: the last segment of its path.
+    pub name: String,
+    /// One-based source line of the invocation.
+    pub line: u32,
+    /// Byte offset of the invocation's first byte.
+    pub start: usize,
+    /// Byte offset one past the invocation's last byte.
+    pub end: usize,
 }
 
 /// What a method call's receiver syntactically is.
@@ -618,6 +642,10 @@ pub struct FileSymbols {
     /// The `#[derive(..)]` traits of each struct and enum declared here.
     #[serde(default)]
     pub derives: Vec<DeriveDecl>,
+    // frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
+    /// Every `name!(..)` invocation, for attributing a `macro_rules!` body's calls to its invokers.
+    #[serde(default)]
+    pub macro_uses: Vec<MacroUse>,
 }
 
 // frob:ticket 01M44YQSZ3YEXRDW9RKER9HRA2

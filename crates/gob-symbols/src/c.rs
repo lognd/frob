@@ -353,6 +353,7 @@ fn collect_calls(text: &str, body: Node<'_>, bound: &[String], out: &mut Vec<Cal
                     text: call_text(text_of(text, f)),
                     start,
                     end,
+                    body_exact: false,
                 });
             }
         }

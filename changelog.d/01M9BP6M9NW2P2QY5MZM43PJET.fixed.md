@@ -1,0 +1,1 @@
+gob-symbols: a call written in the body of a `macro_rules!` macro is now made from each module that invokes the macro (with the invocation as its site), not from the declaration, so functions a macro only calls (`fold_tree` inside `tree_adapter!`) are no longer reported dead.

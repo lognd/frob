@@ -219,6 +219,7 @@ fn collect_calls(text: &str, m: Node<'_>, bound: &[String], out: &mut Vec<CallSi
                 text: t,
                 start: x.start_byte(),
                 end: x.end_byte(),
+                body_exact: false,
             }
         };
         match x.kind() {

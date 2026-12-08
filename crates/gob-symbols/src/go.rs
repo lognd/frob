@@ -195,6 +195,7 @@ fn collect_calls(text: &str, body: Node<'_>, out: &mut Vec<CallSite>) {
                     text: call_text(text_of(text, f)),
                     start,
                     end,
+                    body_exact: false,
                 });
             }
         }

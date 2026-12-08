@@ -615,3 +615,64 @@ proptest! { fn p(e in gen_value()) {} }
     let g = graph_of(&[("c/src/lib.rs", src)]);
     assert!(status_of(&g, "c/src/lib.rs::gen_value").is_some());
 }
+
+/// The status of the first edge in `g` from `from` to `to`.
+fn status_between(g: &SymbolGraph, from: &str, to: &str) -> Option<Status> {
+    g.edges_with_status()
+        .iter()
+        .find(|e| {
+            e.from.to_string() == from && e.to.as_ref().is_some_and(|t| t.to_string() == to)
+        })
+        .map(|e| e.status)
+}
+
+/// A crate whose macro `adapter!` spells `body`, invoked by two modules that each define their own `fold_tree`.
+fn adapter_macro_crate(body: &str) -> SymbolGraph {
+    let lib = format!("macro_rules! adapter {{ () => {{ {body} }}; }}\nmod a;\nmod b;\n");
+    let module = "fn fold_tree() {}\nadapter!();\n";
+    graph_of(&[
+        ("c/src/lib.rs", &lib),
+        ("c/src/a.rs", module),
+        ("c/src/b.rs", module),
+    ])
+}
+
+// frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
+// frob:tests crates/gob-symbols/src/graph/expand.rs::SymbolGraph.expansions
+#[test]
+fn a_macro_body_call_is_made_from_each_invoking_module() {
+    let g = adapter_macro_crate("fn run() { fold_tree(); }");
+    for m in ["a", "b"] {
+        assert_eq!(
+            status_between(
+                &g,
+                &format!("c/src/{m}.rs"),
+                &format!("c/src/{m}.rs::fold_tree")
+            ),
+            Some(Status::Must),
+            "module {m} reaches its own fold_tree through the macro"
+        );
+    }
+}
+
+// frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
+// frob:tests crates/gob-symbols/src/graph/expand.rs::SymbolGraph.expansions
+#[test]
+fn a_macro_body_call_is_not_made_from_the_declaration() {
+    let g = adapter_macro_crate("fn run() { fold_tree(); }");
+    assert!(
+        gaps(&g, "c/src/lib.rs::adapter").is_empty(),
+        "the declaration's scope sees no fold_tree, so the body call is not an unresolved call of the macro"
+    );
+}
+
+// frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
+// frob:tests crates/gob-symbols/src/graph/expand.rs::expanded
+#[test]
+fn a_macro_body_name_it_also_declares_stays_possible() {
+    let g = adapter_macro_crate("fn fold_tree() {} fn run() { fold_tree(); }");
+    assert_eq!(
+        status_between(&g, "c/src/a.rs", "c/src/a.rs::fold_tree"),
+        Some(Status::May)
+    );
+}

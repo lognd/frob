@@ -392,6 +392,7 @@ pub(crate) fn push_site(file: &mut FileSymbols, scopes: &ScopeGraph, s: Site, ca
         text: s.text,
         start: s.span.0,
         end: s.span.1,
+        body_exact: false,
     });
 }
 

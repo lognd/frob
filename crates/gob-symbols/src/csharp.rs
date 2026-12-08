@@ -1831,6 +1831,7 @@ fn file_sites(
             text: c.text,
             start: c.start,
             end: c.end,
+            body_exact: false,
         });
     }
     for u in uses {
