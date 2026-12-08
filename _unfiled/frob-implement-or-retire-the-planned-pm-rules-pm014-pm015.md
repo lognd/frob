@@ -4,7 +4,8 @@ title = "frob: implement or retire the planned PM rules (PM014, PM015, PM020-PM0
 type = "task"
 category = "todo"
 priority = "medium"
+points = 5
 reporter = "lognd"
 created = "2026-12-08T18:29:00Z"
-updated = "2026-12-08T18:29:00Z"
+updated = "2026-12-08T18:29:04Z"
 +++
