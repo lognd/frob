@@ -18,7 +18,7 @@ use crate::host::CohHost;
     fix = Manual,
     applies = project,
     host = CohHost,
-    version = 4,
+    version = 5,
     since = "0.532.0",
 )]
 pub struct Coh002;

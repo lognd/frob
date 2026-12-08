@@ -123,12 +123,20 @@ fn has_literals(language: Language) -> bool {
     ) || crate::lang::script_family(language)
 }
 
-/// True when a repository-relative `path` names a test or fixture file.
+/// True when a path component names a test-support crate.
+// frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
+fn is_support_crate(component: &str) -> bool {
+    component == "testsupport" || component.ends_with("-testsupport")
+}
+
+/// True when a repository-relative `path` names a test or fixture file, or lies in a test-support
+/// crate (a component named `testsupport` or ending `-testsupport`).
+// frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
 pub fn is_test_path(path: &str) -> bool {
     let norm = path.replace('\\', "/");
     let name = norm.rsplit('/').next().unwrap_or(&norm);
     norm.split('/')
-        .any(|c| matches!(c, "tests" | "test" | "fixtures" | "__tests__"))
+        .any(|c| matches!(c, "tests" | "test" | "fixtures" | "__tests__") || is_support_crate(c))
         || name.starts_with("test_")
         || name.contains("_test.")
         || name.contains(".test.")
@@ -250,6 +258,15 @@ mod tests {
         assert!(is_test_path("pkg\\test_a.py"));
         assert!(is_test_path("web/a.spec.ts"));
         assert!(!is_test_path("crates/x/src/lib.rs"));
+    }
+
+    // frob:tests crates/grimble-lints/src/path.rs::is_test_path
+    #[test]
+    fn a_test_support_crate_is_a_test_path() {
+        assert!(is_test_path(
+            "crates/gob-testsupport/src/bin/fake_dotnet.rs"
+        ));
+        assert!(!is_test_path("crates/gob-testsupporter/src/lib.rs"));
     }
 
     // frob:tests crates/grimble-lints/src/path.rs::scan
