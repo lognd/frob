@@ -4,7 +4,8 @@ title = "docs: generated CLI reference lists every verb flag (flags were undocum
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-08T18:25:00Z"
-updated = "2026-12-08T18:25:00Z"
+updated = "2026-12-08T18:25:07Z"
 +++
