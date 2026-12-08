@@ -4,7 +4,6 @@
 // frob:ticket 01M5HJNEBY5YBCJB06D5ZSH4H5
 // frob:ticket 01M5K9QNQFYJNXZSSG2X91FJBQ
 
-
 use gob_languages::Language;
 use grimble_lints::res::Certainty;
 use grimble_lints::testq::{Kind, Report, has_test_roles, scan};

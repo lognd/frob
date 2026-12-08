@@ -45,21 +45,25 @@ mod tests {
     use super::*;
 
     /// The successors of `n` in the fixed test graph `1 -> 2 -> 3 -> 2`, `4 -> 1`.
-    fn succ(n: &u32, out: &mut Vec<u32>) {
+    fn succ(n: u32, out: &mut Vec<u32>) {
         match n {
-            1 => out.push(2),
+            1 | 3 => out.push(2),
             2 => out.push(3),
-            3 => out.push(2),
             4 => out.push(1),
             _ => {}
         }
+    }
+
+    /// The nodes reachable from `seeds` in the fixed test graph.
+    fn walk(seeds: Vec<u32>) -> HashSet<u32> {
+        reachable(seeds, |n, out| succ(*n, out))
     }
 
     // frob:ticket 01M9AEK3FSD5DK067ZDN67GMZQ
     // frob:tests crates/gob-ir/src/reach.rs::reachable
     #[test]
     fn a_chain_is_followed_to_its_end() {
-        let got = reachable([4], succ);
+        let got = walk(vec![4]);
         assert_eq!(got, HashSet::from([1, 2, 3]));
     }
 
@@ -67,21 +71,21 @@ mod tests {
     // frob:tests crates/gob-ir/src/reach.rs::reachable
     #[test]
     fn a_seed_outside_every_cycle_is_not_in_its_own_result() {
-        assert!(!reachable([4], succ).contains(&4));
+        assert!(!walk(vec![4]).contains(&4));
     }
 
     // frob:ticket 01M9AEK3FSD5DK067ZDN67GMZQ
     // frob:tests crates/gob-ir/src/reach.rs::reachable
     #[test]
     fn a_seed_on_a_cycle_reaches_itself() {
-        assert!(reachable([2], succ).contains(&2));
+        assert!(walk(vec![2]).contains(&2));
     }
 
     // frob:ticket 01M9AEK3FSD5DK067ZDN67GMZQ
     // frob:tests crates/gob-ir/src/reach.rs::reachable
     #[test]
     fn no_seed_reaches_nothing() {
-        assert!(reachable(Vec::<u32>::new(), succ).is_empty());
+        assert!(walk(vec![]).is_empty());
     }
 
     // frob:ticket 01M9AEK3FSD5DK067ZDN67GMZQ
@@ -91,7 +95,7 @@ mod tests {
         let mut calls = 0;
         let _ = reachable([4, 4, 1], |n, out| {
             calls += 1;
-            succ(n, out);
+            succ(*n, out);
         });
         assert_eq!(calls, 4);
     }

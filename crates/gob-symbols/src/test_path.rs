@@ -12,7 +12,7 @@
 //! | File name | `test_*`, `*_test.*`, `*.test.*`, `*.spec.*` | pytest, Go, vitest, jest |
 //! | Python | `test*.py`, `*_test.py`, `*_tests.py`, `conftest.py`, any `.py` under `tests` or `test` | pytest, unittest |
 //! | TypeScript and JavaScript | `*.test.*`, `*.spec.*`, `*.setup.*`; anything under `__tests__`, `tests`, `test`, `e2e`, `__mocks__` | vitest, jest, playwright |
-//! | C# | `*Test.cs`, `*Tests.cs`; anything under `Tests`, `Test`, `EditMode`, `PlayMode` | NUnit, xUnit, Unity |
+//! | C# | `*Test.cs`, `*Tests.cs`; anything under `Tests`, `Test`, `EditMode`, `PlayMode` | `NUnit`, `xUnit`, Unity |
 //!
 //! A directory or file name outside the table is not a test path: `src/tests.rs` (a Rust test
 //! module), `src/contest.rs` and `crates/gob-testsupporter/` are all ordinary source.
