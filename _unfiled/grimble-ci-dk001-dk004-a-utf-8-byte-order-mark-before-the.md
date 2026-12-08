@@ -4,7 +4,8 @@ title = "grimble-ci DK001-DK004: a UTF-8 byte order mark before the first instru
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-08T15:33:19Z"
-updated = "2026-12-08T15:33:19Z"
+updated = "2026-12-08T15:33:24Z"
 +++
