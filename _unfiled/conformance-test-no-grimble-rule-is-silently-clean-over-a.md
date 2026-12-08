@@ -4,7 +4,8 @@ title = "Conformance test: no grimble rule is silently clean over a project lang
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-08T06:38:28Z"
-updated = "2026-12-08T06:38:28Z"
+updated = "2026-12-08T06:38:33Z"
 +++
