@@ -146,7 +146,7 @@ pub struct LogTable {
     /// Globs of the logging module(s): direct output is allowed there.
     #[config(default = default_log_modules())]
     pub modules: Vec<String>,
-    /// Globs of files LOG001 and LOG002 never judge (tests, build scripts, entry shims).
+    /// Globs of files LOG001 and LOG002 never judge, on top of every test path (build scripts, entry shims).
     #[config(default = default_log_exempt())]
     pub exempt: Vec<String>,
     /// Extra logging crates or packages (`a.b` or `a::b`) that count as a configured logging layer.
@@ -198,23 +198,16 @@ pub fn default_log_modules() -> Vec<String> {
     .collect()
 }
 
-/// The default `[log] exempt` globs.
+/// The default `[log] exempt` globs: only the non-test files LOG never judges. Test files are
+/// always exempt through [`gob_symbols::is_test_path`] (see `is_exempt` in `log/pass.rs`), so no test
+/// convention is repeated here to drift from it.
+// frob:ticket 01M9B3YTYGK7CCZXMZ5B286FFV
 #[must_use]
 pub fn default_log_exempt() -> Vec<String> {
-    [
-        "**/tests/**",
-        "**/test/**",
-        "**/__tests__/**",
-        "**/test_*.py",
-        "**/*_test.*",
-        "**/*.test.*",
-        "**/*.spec.*",
-        "**/build.rs",
-        "**/__main__.py",
-    ]
-    .iter()
-    .map(|s| (*s).to_owned())
-    .collect()
+    ["**/build.rs", "**/__main__.py"]
+        .iter()
+        .map(|s| (*s).to_owned())
+        .collect()
 }
 
 impl LogTable {

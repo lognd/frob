@@ -137,6 +137,7 @@ pub(crate) fn bind<'s>(
 }
 
 // frob:ticket 01M9AEK1Q5QH1G8S6WTSS778GB
+// frob:ticket 01M9B3YTYGK7CCZXMZ5B286FFV
 /// True when `sym` is a test item: it sits under a `tests` module or in a test path
 /// ([`gob_symbols::is_test_path`]), or an attribute line above it mentions `test`.
 pub(crate) fn is_test_item(index: &LineIndex, text: &str, sym: &SymbolRecord) -> bool {
@@ -156,7 +157,7 @@ pub(crate) fn is_test_item(index: &LineIndex, text: &str, sym: &SymbolRecord) ->
         .symref
         .segments()
         .iter()
-        .any(|s| s == "tests" || s == "test")
+        .any(|s| gob_symbols::is_test_module_segment(s))
     {
         return true;
     }

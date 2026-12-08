@@ -1,6 +1,6 @@
 //! Hot-context reachability: which symbols run inside vocabulary-declared hot roots.
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::BTreeMap;
 
 use crate::answer::Answer;
 use crate::scope::Status;
@@ -42,6 +42,7 @@ pub struct HotContext<K: Ord> {
 }
 
 impl<K: Ord + Clone> HotContext<K> {
+    // frob:ticket 01M9B3YTYGK7CCZXMZ5B286FFV
     /// Propagate from `roots` along `calls`, taking the best path status per symbol; a reached
     /// symbol on the Unknown frontier poisons every unreached symbol to `Unresolved`.
     pub fn new(calls: &StatusRelation<K>, roots: impl IntoIterator<Item = K>) -> Self {
@@ -49,22 +50,14 @@ impl<K: Ord + Clone> HotContext<K> {
         for (a, b, s) in calls.iter() {
             adj.entry(a).or_default().push((b, s));
         }
-        let mut reached: BTreeMap<K, Status> = BTreeMap::new();
-        let mut queue = VecDeque::new();
-        for r in roots {
-            reached.insert(r.clone(), Status::Must);
-            queue.push_back(r);
-        }
-        while let Some(n) = queue.pop_front() {
-            let here = reached[&n];
-            for &(next, s) in adj.get(&n).into_iter().flatten() {
-                let st = here.meet(s);
-                if reached.get(next).is_none_or(|b| st > *b) {
-                    reached.insert(next.clone(), st);
-                    queue.push_back(next.clone());
+        let reached = crate::reach::reachable_best(
+            roots.into_iter().map(|r| (r, Status::Must)),
+            |n, here, out| {
+                for &(next, s) in adj.get(n).into_iter().flatten() {
+                    out.push((next.clone(), here.meet(s)));
                 }
-            }
-        }
+            },
+        );
         let poisoned = reached.keys().any(|k| calls.is_unknown_out(k));
         tracing::debug!(reached = reached.len(), poisoned, "hot context propagated");
         Self {

@@ -18,7 +18,7 @@ use crate::host::MdlHost;
     fix = Manual,
     applies = project,
     host = MdlHost,
-    version = 1,
+    version = 2,
     since = "0.532.0",
 )]
 pub struct Mdl008;

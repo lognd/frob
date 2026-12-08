@@ -544,6 +544,32 @@ pub fn analyze(files: &[PathFile<'_>], opts: &LogOptions) -> PathReport {
 mod tests {
     use super::*;
 
+    // frob:ticket 01M9B3YTYGK7CCZXMZ5B286FFV
+    // frob:tests crates/grimble-check/src/log/pass.rs::is_exempt
+    #[test]
+    fn every_test_path_is_exempt_under_the_default_globs() {
+        let globs = compile(&crate::config::default_log_exempt());
+        for p in [
+            "tests/a.rs",
+            "pkg/test_a.py",
+            "web/a.spec.ts",
+            "x/b_test.go",
+            "w/__tests__/c.js",
+        ] {
+            assert!(is_exempt(p, &globs), "{p}");
+        }
+    }
+
+    // frob:ticket 01M9B3YTYGK7CCZXMZ5B286FFV
+    // frob:tests crates/grimble-check/src/log/pass.rs::is_exempt
+    #[test]
+    fn build_scripts_and_entry_shims_stay_exempt_and_source_does_not() {
+        let globs = compile(&crate::config::default_log_exempt());
+        assert!(is_exempt("crates/x/build.rs", &globs));
+        assert!(is_exempt("pkg/__main__.py", &globs));
+        assert!(!is_exempt("crates/x/src/lib.rs", &globs));
+    }
+
     // frob:tests crates/grimble-check/src/log/pass.rs::is_covered
     #[test]
     fn coverage_is_by_byte_overlap_not_line() {

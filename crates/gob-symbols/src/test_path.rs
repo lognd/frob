@@ -55,6 +55,16 @@ pub fn is_test_path(path: &str) -> bool {
         || is_csharp_test_file(&norm)
 }
 
+/// True when a symref qualifier segment names a Rust test module (`mod tests`, `mod test`).
+///
+/// A symref qualifier (`path::seg.seg`) is a module path, not a file path, so [`is_test_path`] does
+/// not apply to it; this is the module-path counterpart, shared by every caller that asks whether
+/// a symbol lives in a test module.
+// frob:ticket 01M9B3YTYGK7CCZXMZ5B286FFV
+pub fn is_test_module_segment(segment: &str) -> bool {
+    matches!(segment, "tests" | "test")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -180,5 +190,21 @@ mod tests {
             ],
             false,
         );
+    }
+
+    // frob:ticket 01M9B3YTYGK7CCZXMZ5B286FFV
+    // frob:tests crates/gob-symbols/src/test_path.rs::is_test_module_segment
+    #[test]
+    fn a_tests_or_test_module_segment_is_a_test_module() {
+        assert!(is_test_module_segment("tests"));
+        assert!(is_test_module_segment("test"));
+    }
+
+    // frob:ticket 01M9B3YTYGK7CCZXMZ5B286FFV
+    // frob:tests crates/gob-symbols/src/test_path.rs::is_test_module_segment
+    #[test]
+    fn other_segments_are_not_test_modules() {
+        assert!(!is_test_module_segment("contest"));
+        assert!(!is_test_module_segment("fixtures"));
     }
 }

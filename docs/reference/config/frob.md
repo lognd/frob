@@ -294,7 +294,7 @@ Materialized: no.
 
 | Key | Type | Default | Enforcement | Doc |
 |---|---|---|---|---|
-| `exempt` | `Vec<String>` | `["**/tests/**", "**/test/**", "**/__tests__/**", "**/test_*.py", "**/*_test.*", "**/*.test.*", "**/*.spec.*", "**/build.rs", "**/__main__.py"]` | no | Globs of files LOG001 and LOG002 never judge (tests, build scripts, entry shims). |
+| `exempt` | `Vec<String>` | `["**/build.rs", "**/__main__.py"]` | no | Globs of files LOG001 and LOG002 never judge, on top of every test path (build scripts, entry shims). |
 | `extra_crates` | `Vec<String>` | `[]` | no | Extra logging crates or packages (`a.b` or `a::b`) that count as a configured logging layer. |
 | `modules` | `Vec<String>` | `["**/log/**", "**/logging/**", "**/logger/**", "**/log.*", "**/logger.*", "**/logging.*", "**/logging_config.*"]` | no | Globs of the logging module(s): direct output is allowed there. |
 

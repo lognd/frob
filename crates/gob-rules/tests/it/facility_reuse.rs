@@ -182,30 +182,6 @@ const ALLOWLIST: &[(&str, &str, &str)] = &[
         "frob-pm/src/legacy/story.rs",
         "01M9B0FXDB9PHVF25002MVT46A",
     ),
-    // symref qualifier segment (`mod tests`), not a file path.
-    (
-        "gob_symbols::is_test_path",
-        "gob-directives/src/bind.rs",
-        "01M9B0NDK2BPXCEKGP5D5J3MQ5",
-    ),
-    // symref qualifier segment (`mod tests`), not a file path.
-    (
-        "gob_symbols::is_test_path",
-        "grimble-bind/src/eval.rs",
-        "01M9B0NDK2BPXCEKGP5D5J3MQ5",
-    ),
-    // default `[log] exempt` globs duplicate the path conventions.
-    (
-        "gob_symbols::is_test_path",
-        "grimble-check/src/config.rs",
-        "01M9B0NDK2BPXCEKGP5D5J3MQ5",
-    ),
-    // `owns` selector text heuristic, not a path.
-    (
-        "gob_symbols::is_test_path",
-        "grimble-model/src/check.rs",
-        "01M9B0NDK2BPXCEKGP5D5J3MQ5",
-    ),
     // Cargo target directories (`ROOT_DIRS`) and a symref `mod tests` segment.
     (
         "gob_symbols::is_test_path",
@@ -216,12 +192,6 @@ const ALLOWLIST: &[(&str, &str, &str)] = &[
     (
         "gob_symbols::is_test_path",
         "grimble-arch/src/dead.rs",
-        "01M9B0FXDB9PHVF25002MVT46A",
-    ),
-    // Best-status propagation (`Status::meet`), which plain reachability cannot express.
-    (
-        "gob_ir::reach::reachable",
-        "gob-ir/src/hot.rs",
         "01M9B0FXDB9PHVF25002MVT46A",
     ),
 ];

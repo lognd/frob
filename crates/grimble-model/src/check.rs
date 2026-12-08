@@ -242,13 +242,24 @@ fn day_number(date: &str) -> Option<i64> {
     Some(era * 146_097 + doe - 719_468)
 }
 
+// frob:ticket 01M9B3YTYGK7CCZXMZ5B286FFV
+/// True when a selector path component names a test-support directory that [`gob_symbols::is_test_path`]
+/// does not know (end-to-end, spec and mock directories).
+fn is_test_support_component(component: &str) -> bool {
+    matches!(
+        component.to_ascii_lowercase().as_str(),
+        "e2e" | "specs" | "spec" | "fixture" | "mock" | "mocks"
+    )
+}
+
 // frob:ticket 01M8MRTCNNMQX8XJKW2JPWCPHW
-/// True when the `owns` selector text names a test path (a segment or file stem with a test word).
+// frob:ticket 01M9B3YTYGK7CCZXMZ5B286FFV
+/// True when the `owns` selector text names a test path: [`gob_symbols::is_test_path`] read on the
+/// glob, or a whole path component that is a test-support directory. A word inside a longer name
+/// (`contest`, `latest`) no longer counts.
 fn owns_test_code(text: &str) -> bool {
-    let low = text.to_ascii_lowercase();
-    ["test", "spec", "fixture", "e2e", "mock"]
-        .iter()
-        .any(|w| low.contains(w))
+    let glob = text.trim().trim_matches('"');
+    gob_symbols::is_test_path(glob) || glob.split(['/', '\\']).any(is_test_support_component)
 }
 
 /// True when `owner=` names an owner: a plain identifier (`lognd`, `team-sec`) or an email address.

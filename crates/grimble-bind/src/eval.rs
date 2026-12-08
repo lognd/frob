@@ -137,6 +137,7 @@ fn qual_of(symref: &str) -> &str {
 }
 
 // frob:ticket 01M9AEK1Q5QH1G8S6WTSS778GB
+// frob:ticket 01M9B3YTYGK7CCZXMZ5B286FFV
 /// True when a unit looks like a test item: in a test path ([`gob_symbols::is_test_path`]), a
 /// bracketed qualifier or a `test`/`tests` qualifier. A stand-in for the adapter query `test_items` (Q35).
 pub fn is_test_unit(symref: &str) -> bool {
@@ -145,7 +146,7 @@ pub fn is_test_unit(symref: &str) -> bool {
         || qual_of(symref).starts_with('[')
         || qual_of(symref)
             .split('.')
-            .any(|s| s == "tests" || s == "test")
+            .any(gob_symbols::is_test_module_segment)
 }
 
 fn list(items: &[String], max: usize) -> String {

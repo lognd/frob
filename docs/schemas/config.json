@@ -1459,17 +1459,10 @@
       "properties": {
         "exempt": {
           "default": [
-            "**/tests/**",
-            "**/test/**",
-            "**/__tests__/**",
-            "**/test_*.py",
-            "**/*_test.*",
-            "**/*.test.*",
-            "**/*.spec.*",
             "**/build.rs",
             "**/__main__.py"
           ],
-          "description": "Globs of files LOG001 and LOG002 never judge (tests, build scripts, entry shims).",
+          "description": "Globs of files LOG001 and LOG002 never judge, on top of every test path (build scripts, entry shims).",
           "items": {
             "type": "string"
           },
