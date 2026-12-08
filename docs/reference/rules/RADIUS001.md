@@ -14,7 +14,7 @@
 | fix | deterministic |
 | polarity | P+ |
 | must_measure | true |
-| version | 1 |
+| version | 2 |
 | since | 0.532.0 |
 
 <!-- mdtest: rule=RADIUS001 -->
@@ -73,6 +73,14 @@ Use the nearest `var(--radius-*)` step, or add the radius to `[scales] radii`.
 }
 ```
 
+### A logical corner radius fires
+
+```css expect=fire file=styles/app.css
+.card {
+  border-start-start-radius: 10px;
+}
+```
+
 ## Examples
 
 ### RADIUS001 radius-off-scale / Examples / A radius between two steps fires #1 (line 26) (fire)
@@ -105,5 +113,13 @@ Use the nearest `var(--radius-*)` step, or add the radius to `[scales] radii`.
 ```css
 .avatar {
   border-radius: 50%;
+}
+```
+
+### RADIUS001 radius-off-scale / Examples / A logical corner radius fires #5 (line 59) (fire)
+
+```css
+.card {
+  border-start-start-radius: 10px;
 }
 ```

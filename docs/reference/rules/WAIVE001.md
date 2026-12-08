@@ -14,7 +14,7 @@
 | fix | manual |
 | polarity | P+ |
 | must_measure | false |
-| version | 1 |
+| version | 2 |
 | since | 0.532.0 |
 
 <!-- mdtest: rule=WAIVE001 -->
@@ -73,6 +73,15 @@ declaration.
 }
 ```
 
+### Waiver text inside a string literal is clean
+
+Only a comment the grammar parses can be a waiver, so a string that holds the text neither waives a
+finding nor draws WAIVE001.
+
+```js expect=clean file=src/app.js
+const note = "/* crunk:waive COLOR001 */";
+```
+
 ## Examples
 
 ### WAIVE001 waiver-without-reason / Examples / A waiver with no reason fires #1 (line 25) (fire)
@@ -107,4 +116,10 @@ declaration.
 .card {
   padding: 8px;
 }
+```
+
+### WAIVE001 waiver-without-reason / Examples / Waiver text inside a string literal is clean #5 (line 62) (clean)
+
+```js
+const note = "/* crunk:waive COLOR001 */";
 ```

@@ -14,7 +14,7 @@
 | fix | deterministic |
 | polarity | P+ |
 | must_measure | true |
-| version | 1 |
+| version | 2 |
 | since | 0.532.0 |
 
 <!-- mdtest: rule=TYPE001 -->
@@ -79,6 +79,22 @@ em {
 }
 ```
 
+### The `font` shorthand size fires
+
+```css expect=fire file=styles/app.css
+h1 {
+  font: bold 27px/32px serif;
+}
+```
+
+### The `font` shorthand on the ramp is clean, and its line height is not a font size
+
+```css expect=clean file=styles/app.css
+h1 {
+  font: bold 24px/27px serif;
+}
+```
+
 ## Examples
 
 ### TYPE001 font-size-off-scale / Examples / A size between two steps fires #1 (line 27) (fire)
@@ -116,5 +132,21 @@ small {
 }
 em {
   font-size: 90%;
+}
+```
+
+### TYPE001 font-size-off-scale / Examples / The `font` shorthand size fires #5 (line 65) (fire)
+
+```css
+h1 {
+  font: bold 27px/32px serif;
+}
+```
+
+### TYPE001 font-size-off-scale / Examples / The `font` shorthand on the ramp is clean, and its line height is not a font size #6 (line 73) (clean)
+
+```css
+h1 {
+  font: bold 24px/27px serif;
 }
 ```

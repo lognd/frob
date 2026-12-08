@@ -14,7 +14,7 @@
 | fix | deterministic |
 | polarity | P+ |
 | must_measure | true |
-| version | 1 |
+| version | 2 |
 | since | 0.532.0 |
 
 <!-- mdtest: rule=SPACE001 -->
@@ -105,6 +105,22 @@ export const Card = () => <div style={{ padding: 13 }} />;
 }
 ```
 
+### A logical margin fires
+
+```css expect=fire file=styles/app.css
+.card {
+  margin-inline: 13px;
+}
+```
+
+### A logical padding on the scale is clean
+
+```css expect=clean file=styles/app.css
+.card {
+  padding-block-start: 8px;
+}
+```
+
 ## Examples
 
 ### SPACE001 spacing-off-scale / Examples / A margin between two steps fires #1 (line 30) (fire)
@@ -165,5 +181,21 @@ export const Card = () => <div style={{ padding: 13 }} />;
 .card {
   line-height: 13px;
   border-width: 3px;
+}
+```
+
+### SPACE001 spacing-off-scale / Examples / A logical margin fires #8 (line 91) (fire)
+
+```css
+.card {
+  margin-inline: 13px;
+}
+```
+
+### SPACE001 spacing-off-scale / Examples / A logical padding on the scale is clean #9 (line 99) (clean)
+
+```css
+.card {
+  padding-block-start: 8px;
 }
 ```

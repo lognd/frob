@@ -14,7 +14,7 @@
 | fix | manual |
 | polarity | P+ |
 | must_measure | false |
-| version | 2 |
+| version | 3 |
 | since | 0.532.0 |
 
 <!-- mdtest: rule=CLAIM005 -->
@@ -70,6 +70,40 @@ node d : trusted {
 }
 ```
 
+### Fires case 3
+
+`src/x.py` calls `print("http://host/", tok)`: the `//` inside the string literal does not hide the leak.
+
+```grmb expect=fire file=design/m.grmb config="tainturl"
+grimble = "2";
+module m;
+
+node a : trusted {
+  owns "src/x.py";
+  provides secret.declassify via "src/x.py::redact" because="the redactor";
+}
+node d : trusted {
+  owns "design/**";
+}
+```
+
+### Clean case 4
+
+`src/x.py` holds the secret read, the sink and the tainted name only inside a docstring, a comment and string literals, so it is not code.
+
+```grmb expect=clean file=design/m.grmb config="taintforged"
+grimble = "2";
+module m;
+
+node a : trusted {
+  owns "src/x.py";
+  provides secret.declassify via "src/x.py::redact" because="the redactor";
+}
+node d : trusted {
+  owns "design/**";
+}
+```
+
 ## Examples
 
 ### CLAIM005 taint-secret-env / Examples / Fires case 1 #1 (line 24) (fire)
@@ -92,6 +126,40 @@ node d : trusted {
 ### CLAIM005 taint-secret-env / Examples / Clean case 2 #2 (line 41) (clean)
 
 Config: `taintok`
+
+```grmb
+grimble = "2";
+module m;
+
+node a : trusted {
+  owns "src/x.py";
+  provides secret.declassify via "src/x.py::redact" because="the redactor";
+}
+node d : trusted {
+  owns "design/**";
+}
+```
+
+### CLAIM005 taint-secret-env / Examples / Fires case 3 #3 (line 58) (fire)
+
+Config: `tainturl`
+
+```grmb
+grimble = "2";
+module m;
+
+node a : trusted {
+  owns "src/x.py";
+  provides secret.declassify via "src/x.py::redact" because="the redactor";
+}
+node d : trusted {
+  owns "design/**";
+}
+```
+
+### CLAIM005 taint-secret-env / Examples / Clean case 4 #4 (line 75) (clean)
+
+Config: `taintforged`
 
 ```grmb
 grimble = "2";

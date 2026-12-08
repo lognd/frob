@@ -14,7 +14,7 @@
 | fix | deterministic |
 | polarity | P+ |
 | must_measure | true |
-| version | 1 |
+| version | 2 |
 | since | 0.532.0 |
 
 <!-- mdtest: rule=SIZE001 -->
@@ -84,6 +84,14 @@ Use the nearest `var(--size-*)` (or `var(--space-*)`) step, or add the size to `
 }
 ```
 
+### A logical size fires
+
+```css expect=fire file=styles/app.css
+.thumb {
+  inline-size: 45px;
+}
+```
+
 ## Examples
 
 ### SIZE001 size-off-scale / Examples / A width off the scale fires #1 (line 28) (fire)
@@ -125,5 +133,13 @@ Use the nearest `var(--size-*)` (or `var(--space-*)`) step, or add the size to `
 .hero {
   width: 100%;
   height: 100vh;
+}
+```
+
+### SIZE001 size-off-scale / Examples / A logical size fires #6 (line 70) (fire)
+
+```css
+.thumb {
+  inline-size: 45px;
 }
 ```
