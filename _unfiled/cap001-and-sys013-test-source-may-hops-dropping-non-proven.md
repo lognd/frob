@@ -4,7 +4,8 @@ title = "CAP001 and SYS013 test-source May hops: dropping non-proven hops from t
 type = "task"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-08T21:20:35Z"
-updated = "2026-12-08T21:20:35Z"
+updated = "2026-12-08T21:20:39Z"
 +++
