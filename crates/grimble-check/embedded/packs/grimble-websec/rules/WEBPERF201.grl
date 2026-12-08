@@ -3,7 +3,7 @@ rule WEBPERF201 "blocking-sleep-in-async-handler" {
   severity error
 
   find fn: function where fn.name ~ /handler/
-  find c: call where c in unit fn and c.text ~ /^time\.sleep\(/
+  find c: call where c in unit fn and c.code ~ /^time\.sleep\(/
   report c "time.sleep blocks the event loop inside an async handler"
 
   example fire python """

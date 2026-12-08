@@ -2,7 +2,7 @@ rule ROUTE104 "csrf-protection-exempted" {
   lang python
   severity error
 
-  find c: call where c.text ~ /csrf(_protect)?\.exempt\(/
+  find c: call where c.code ~ /csrf(_protect)?\.exempt\(/
   report c "a view is exempted from CSRF protection"
 
   example fire python """

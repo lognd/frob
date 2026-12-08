@@ -35,154 +35,84 @@ struct Expected {
 /// The known wrong answers; it only shrinks.
 const EXPECTED: &[Expected] = &[
     Expected {
-        rule: "COMPLY101",
-        rewrite: "dot-spacing",
-        ticket: "01M9B4YF6VX3T222FS27WVNT4P",
+        rule: "PII101",
+        rewrite: "alias-import",
+        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
     },
     Expected {
         rule: "PII101",
-        rewrite: "dot-spacing",
-        ticket: "01M9B4YF6VX3T222FS27WVNT4P",
+        rewrite: "from-import",
+        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
     },
     Expected {
         rule: "PII103",
-        rewrite: "dot-spacing",
-        ticket: "01M9B4YF6VX3T222FS27WVNT4P",
+        rewrite: "alias-import",
+        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
+    },
+    Expected {
+        rule: "PII103",
+        rewrite: "from-import",
+        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
     },
     Expected {
         rule: "ROUTE102",
-        rewrite: "dot-spacing",
-        ticket: "01M9B4YF6VX3T222FS27WVNT4P",
+        rewrite: "from-import",
+        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
     },
     Expected {
         rule: "ROUTE104",
-        rewrite: "dot-spacing",
-        ticket: "01M9B4YF6VX3T222FS27WVNT4P",
+        rewrite: "alias-import",
+        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
+    },
+    Expected {
+        rule: "ROUTE104",
+        rewrite: "from-import",
+        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
     },
     Expected {
         rule: "ROUTE105",
-        rewrite: "dot-spacing",
-        ticket: "01M9B4YF6VX3T222FS27WVNT4P",
+        rewrite: "from-import",
+        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
     },
     Expected {
         rule: "ROUTE106",
-        rewrite: "dot-spacing",
-        ticket: "01M9B4YF6VX3T222FS27WVNT4P",
+        rewrite: "alias-import",
+        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
     },
     Expected {
-        rule: "SEC102",
-        rewrite: "dot-spacing",
-        ticket: "01M9B4YF6VX3T222FS27WVNT4P",
+        rule: "ROUTE106",
+        rewrite: "from-import",
+        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
     },
     Expected {
         rule: "SEC104",
-        rewrite: "dot-spacing",
-        ticket: "01M9B4YF6VX3T222FS27WVNT4P",
+        rewrite: "alias-import",
+        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
     },
     Expected {
-        rule: "SQL101",
-        rewrite: "dot-spacing",
-        ticket: "01M9B4YF6VX3T222FS27WVNT4P",
-    },
-    Expected {
-        rule: "SQL102",
-        rewrite: "dot-spacing",
-        ticket: "01M9B4YF6VX3T222FS27WVNT4P",
-    },
-    Expected {
-        rule: "SQL103",
-        rewrite: "dot-spacing",
-        ticket: "01M9B4YF6VX3T222FS27WVNT4P",
-    },
-    Expected {
-        rule: "SQL104",
-        rewrite: "dot-spacing",
-        ticket: "01M9B4YF6VX3T222FS27WVNT4P",
+        rule: "SEC104",
+        rewrite: "from-import",
+        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
     },
     Expected {
         rule: "WEBPERF201",
-        rewrite: "dot-spacing",
-        ticket: "01M9B4YF6VX3T222FS27WVNT4P",
+        rewrite: "alias-import",
+        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
+    },
+    Expected {
+        rule: "WEBPERF201",
+        rewrite: "from-import",
+        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
     },
     Expected {
         rule: "WEBPERF202",
-        rewrite: "dot-spacing",
-        ticket: "01M9B4YF6VX3T222FS27WVNT4P",
+        rewrite: "from-import",
+        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
     },
     Expected {
         rule: "WEBPERF203",
-        rewrite: "dot-spacing",
-        ticket: "01M9B4YF6VX3T222FS27WVNT4P",
-    },
-    Expected {
-        rule: "PII101",
-        rewrite: "multiline-args",
-        ticket: "01M9B4YFNGZVGT1VFS0NQSYHJY",
-    },
-    Expected {
-        rule: "PII102",
-        rewrite: "multiline-args",
-        ticket: "01M9B4YFNGZVGT1VFS0NQSYHJY",
-    },
-    Expected {
-        rule: "PII103",
-        rewrite: "multiline-args",
-        ticket: "01M9B4YFNGZVGT1VFS0NQSYHJY",
-    },
-    Expected {
-        rule: "ROUTE101",
-        rewrite: "multiline-args",
-        ticket: "01M9B4YFNGZVGT1VFS0NQSYHJY",
-    },
-    Expected {
-        rule: "ROUTE102",
-        rewrite: "multiline-args",
-        ticket: "01M9B4YFNGZVGT1VFS0NQSYHJY",
-    },
-    Expected {
-        rule: "ROUTE103",
-        rewrite: "multiline-args",
-        ticket: "01M9B4YFNGZVGT1VFS0NQSYHJY",
-    },
-    Expected {
-        rule: "ROUTE106",
-        rewrite: "multiline-args",
-        ticket: "01M9B4YFNGZVGT1VFS0NQSYHJY",
-    },
-    Expected {
-        rule: "WEBPERF202",
-        rewrite: "multiline-args",
-        ticket: "01M9B4YFNGZVGT1VFS0NQSYHJY",
-    },
-    Expected {
-        rule: "WEBPERF203",
-        rewrite: "multiline-args",
-        ticket: "01M9B4YFNGZVGT1VFS0NQSYHJY",
-    },
-    Expected {
-        rule: "ROUTE106",
-        rewrite: "paren-padding",
-        ticket: "01M9B4YFNGZVGT1VFS0NQSYHJY",
-    },
-    Expected {
-        rule: "WEBPERF202",
-        rewrite: "paren-padding",
-        ticket: "01M9B4YFNGZVGT1VFS0NQSYHJY",
-    },
-    Expected {
-        rule: "WEBPERF203",
-        rewrite: "paren-padding",
-        ticket: "01M9B4YFNGZVGT1VFS0NQSYHJY",
-    },
-    Expected {
-        rule: "ROUTE105",
-        rewrite: "function-docstring",
-        ticket: "01M9B4YG29CZ9TS879EN8MMS8B",
-    },
-    Expected {
-        rule: "ROUTE107",
-        rewrite: "function-docstring",
-        ticket: "01M9B4YG29CZ9TS879EN8MMS8B",
+        rewrite: "from-import",
+        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
     },
 ];
 
@@ -251,6 +181,26 @@ const SPACING: &[Rewrite] = &[
     Rewrite {
         name: "dot-spacing",
         apply: dot_spacing,
+    },
+    Rewrite {
+        name: "comment-in-args",
+        apply: comment_in_args,
+    },
+    Rewrite {
+        name: "line-continuation",
+        apply: line_continuation,
+    },
+];
+
+/// Rewrites that keep the program's meaning: the callee is reached through an import.
+const IMPORTS: &[Rewrite] = &[
+    Rewrite {
+        name: "alias-import",
+        apply: alias_import,
+    },
+    Rewrite {
+        name: "from-import",
+        apply: from_import,
     },
 ];
 
@@ -409,6 +359,88 @@ fn dot_spacing(t: &str) -> Option<String> {
     )
 }
 
+/// A comment after every opening parenthesis and before every closing one.
+// frob:ticket 01M9B4YF6VX3T222FS27WVNT4P
+fn comment_in_args(t: &str) -> Option<String> {
+    differs(
+        t,
+        outside_strings(t, |_, c, _| match c {
+            '(' => Some("( # note\n    ".to_owned()),
+            ')' => Some("\n# note\n)".to_owned()),
+            _ => None,
+        }),
+    )
+}
+
+/// A backslash line continuation on both sides of every attribute dot.
+// frob:ticket 01M9B4YF6VX3T222FS27WVNT4P
+fn line_continuation(t: &str) -> Option<String> {
+    differs(
+        t,
+        outside_strings(t, |p, c, n| {
+            let attr = c == '.' && (n.is_alphabetic() || n == '_');
+            (attr && (p.is_alphanumeric() || matches!(p, '_' | ')' | ']')))
+                .then(|| " \\\n . \\\n ".to_owned())
+        }),
+    )
+}
+
+/// The byte ranges of the first `head.member` of plain names outside a string.
+// frob:ticket 01M9B4YF6VX3T222FS27WVNT4P
+fn first_member(t: &str) -> Option<(std::ops::Range<usize>, std::ops::Range<usize>)> {
+    let name = |c: char| c.is_alphanumeric() || c == '_';
+    let mut quote: Option<char> = None;
+    let mut prev = ' ';
+    for (i, c) in t.char_indices() {
+        match quote {
+            Some(q) => quote = (c != q || prev == '\\').then_some(q),
+            None if c == '"' || c == '\'' => quote = Some(c),
+            None if c == '.' && name(prev) => {
+                let head_start = t[..i]
+                    .char_indices()
+                    .rev()
+                    .take_while(|(_, h)| name(*h))
+                    .last()?
+                    .0;
+                let rest = &t[i + 1..];
+                let len = rest.find(|h: char| !name(h)).unwrap_or(rest.len());
+                let before = t[..head_start].chars().next_back().unwrap_or(' ');
+                if len > 0 && before != '.' && !t[head_start..i].starts_with(char::is_numeric) {
+                    return Some((head_start..i, i + 1..i + 1 + len));
+                }
+            }
+            None => {}
+        }
+        prev = c;
+    }
+    None
+}
+
+/// The first `head.member` reached through `import head as zz` and written `zz.member`.
+// frob:ticket 01M9B4YF6VX3T222FS27WVNT4P
+fn alias_import(t: &str) -> Option<String> {
+    let (head, _) = first_member(t)?;
+    Some(format!(
+        "import {} as zz\n{}zz{}",
+        &t[head.clone()],
+        &t[..head.start],
+        &t[head.end..]
+    ))
+}
+
+/// The first `head.member` reached through `from head import member` and written `member`.
+// frob:ticket 01M9B4YF6VX3T222FS27WVNT4P
+fn from_import(t: &str) -> Option<String> {
+    let (head, member) = first_member(t)?;
+    Some(format!(
+        "from {} import {}\n{}{}",
+        &t[head.clone()],
+        &t[member.clone()],
+        &t[..head.start],
+        &t[member.start..]
+    ))
+}
+
 /// Every line a comment.
 fn comment_lines(t: &str) -> Option<String> {
     Some(t.lines().map(|l| format!("# {l}\n")).collect())
@@ -474,6 +506,7 @@ fn all_rewrites() -> Vec<&'static Rewrite> {
         .chain(LAYOUT)
         .chain(NESTING)
         .chain(SPACING)
+        .chain(IMPORTS)
         .chain(DECOY_TEXT)
         .chain(DECOY_DOCSTRING)
         .collect()
@@ -569,6 +602,12 @@ fn nesting_rewrites_keep_every_rule_firing() {
 #[test]
 fn spacing_rewrites_keep_every_rule_firing() {
     judged(SPACING, true);
+}
+
+// frob:tests crates/grimble-check/src/websec_run.rs::external
+#[test]
+fn import_rewrites_keep_every_rule_firing() {
+    judged(IMPORTS, true);
 }
 
 // frob:tests crates/grimble-check/src/websec_run.rs::external

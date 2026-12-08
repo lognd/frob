@@ -2,7 +2,7 @@ rule PII103 "personal-data-cached-without-expiry" {
   lang python
   severity error
 
-  find c: call where c.callee.name == "set" and c.text ~ /\bcache\b.*\b(ssn|email|phone|date_of_birth|credit_card)\b.*timeout=None/
+  find c: call where c.callee.name == "set" and c.code ~ /\bcache\b.*\b(ssn|email|phone|date_of_birth|credit_card)\b.*timeout=None/
   report c "personal data is cached with no expiry"
 
   example fire python """

@@ -2,7 +2,7 @@ rule SEC103 "cors-allows-any-origin" {
   lang python
   severity error
 
-  find c: call where c.callee.name == "CORS" and c.text ~ /origins?\s*=\s*(\[\s*)?["']\*["']/
+  find c: call where c.callee.name == "CORS" and c.code ~ /origins?\s*=\s*(\[\s*)?["']\*["']/
   report c "CORS is configured to allow any origin"
 
   example fire python """

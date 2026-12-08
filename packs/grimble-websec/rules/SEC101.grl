@@ -2,7 +2,7 @@ rule SEC101 "tls-verification-disabled" {
   lang python
   severity error
 
-  find c: call where c.text ~ /verify\s*=\s*False/
+  find c: call where c.code ~ /verify\s*=\s*False/
   report c "TLS certificate verification is switched off for this request"
 
   example fire python """

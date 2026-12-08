@@ -2,7 +2,7 @@ rule ROUTE102 "debug-server-exposed" {
   lang python
   severity error
 
-  find c: call where c.callee.name == "run" and c.text ~ /\.run\(.*debug\s*=\s*True/
+  find c: call where c.callee.name == "run" and c.code ~ /\.run\(.*debug\s*=\s*True/
   report c "the web server starts with debug=True: the interactive debugger is reachable over HTTP"
 
   example fire python """

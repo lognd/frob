@@ -23,6 +23,11 @@ pub mod reserved {
     }
 }
 
+/// The attribute an adapter stamps on a call or a function: the node's tokens read from the
+/// syntax tree, comments and no-op string statements (docstrings) dropped, whitespace reduced
+/// to the one space that keeps two words apart. A rule reads it as the `code` field.
+pub const CODE: &str = "code";
+
 /// A structured attribute value.
 #[derive(
     Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,

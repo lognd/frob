@@ -2,7 +2,7 @@ rule SQL103 "sql-built-by-concatenation" {
   lang python
   severity error
 
-  find c: call where c.callee.name == "execute" and c.text ~ /execute\(\s*["'][^"']*["']\s*[%+]/
+  find c: call where c.callee.name == "execute" and c.code ~ /execute\(\s*["'][^"']*["']\s*[%+]/
   report c "SQL text is built by concatenation or percent formatting: parameters are not separated from the query"
 
   example fire python """

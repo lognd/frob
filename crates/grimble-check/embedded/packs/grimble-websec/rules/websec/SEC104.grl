@@ -2,7 +2,7 @@ rule SEC104 "unsafe-deserialization" {
   lang python
   severity error
 
-  find c: call where c.text ~ /\b(pickle\.loads?|marshal\.loads?|yaml\.load)\(/ and not c.text ~ /SafeLoader/
+  find c: call where c.code ~ /\b(pickle\.loads?|marshal\.loads?|yaml\.load)\(/ and not c.code ~ /SafeLoader/
   report c "untrusted data may reach an unsafe deserializer"
 
   example fire python """

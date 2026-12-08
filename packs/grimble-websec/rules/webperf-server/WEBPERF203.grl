@@ -2,7 +2,7 @@ rule WEBPERF203 "orm-all-without-limit" {
   lang python
   severity error
 
-  find c: call where c.text ~ /\.objects\.all\(\)$/
+  find c: call where c.code ~ /\.objects\.all\(\)$/
   report c "objects.all() returns an unbounded queryset"
 
   example fire python """

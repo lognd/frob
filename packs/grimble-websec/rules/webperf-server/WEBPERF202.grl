@@ -2,7 +2,7 @@ rule WEBPERF202 "unbounded-fetchall" {
   lang python
   severity error
 
-  find c: call where c.text ~ /\.fetchall\(\)/
+  find c: call where c.code ~ /\.fetchall\(\)/
   report c "fetchall() loads every matching row into memory in one response"
 
   example fire python """

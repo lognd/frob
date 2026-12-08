@@ -4,7 +4,7 @@
 # is not redefined here; db.query is declared by no pack yet (planned with the STORE family, ~3VM7F8C). See docs/packs/grimble-websec.md.
 [pack]
 name = "grimble-websec"
-version = "0.1.0"
+version = "0.2.0"
 families = ["COMPLY", "PII", "ROUTE", "SEC", "SQL", "WEBPERF"]
 
 [provides]

@@ -45,6 +45,7 @@ use gob_languages::ParseLimits;
 use tree_sitter::Node;
 
 use crate::adapter::{Adapter, ConcreteTree, FileInput, FoldError, Folded, Lang};
+use crate::code_text::{Token, code_of};
 use crate::fold::{
     Collapse, Cx, Site, base_file, call_text, children, decorator_parts, file_root_spec, leaves,
     line_of, lower_children, push_site, span_of, text_of,
@@ -317,6 +318,18 @@ fn scope_binders(seed: Vec<String>, body: &[Node<'_>], text: &str) -> Vec<String
 
 fn is_comment(n: Node<'_>) -> bool {
     n.kind() == "comment"
+}
+
+/// How the tokens of a Python node are read into its `code` text: comments, line continuations
+/// and no-op string statements (docstrings) are left out, a string literal is one token.
+// frob:ticket 01M9B4YF6VX3T222FS27WVNT4P
+fn code_token(n: Node<'_>) -> Token {
+    match n.kind() {
+        "comment" | "line_continuation" => Token::Skip,
+        "string" => Token::Atom,
+        _ if docstring_of(n).is_some() => Token::Skip,
+        _ => Token::Walk,
+    }
 }
 
 /// The string literal of a docstring statement, when `stmt` is one.
@@ -961,6 +974,7 @@ impl<'a> Fold<'a> {
         });
     }
 
+    // frob:ticket 01M9B4YF6VX3T222FS27WVNT4P
     fn call(&mut self, n: Node<'_>, depth: usize) -> R<NodeId> {
         let Some(f) = n.child_by_field_name("function") else {
             return self.generic(n, depth);
@@ -974,7 +988,7 @@ impl<'a> Fold<'a> {
             let field = f.child_by_field_name("attribute").unwrap_or(f);
             self.cx.op(Operator::reference(&name), field, &[])?
         } else {
-            let text = collapse_ws(&self.chain(f));
+            let text = self.callee_text(f);
             self.cx.op(Operator::reference(&text), f, &[])?
         };
         kids.push(head);
@@ -997,7 +1011,26 @@ impl<'a> Fold<'a> {
         }
         let kind = if target.method { "method" } else { "call" };
         self.record_call(n, Some(head));
-        self.cx.op(Operator::apply(kind), n, &kids)
+        let spec = NodeSpec::new(Operator::apply(kind), self.cx.node_loc(n))
+            .attr(gob_ir::CODE_ATTR, self.code(n));
+        self.cx.add(spec, &kids)
+    }
+
+    /// The tokens of `n` as one normalized line (see [`code_of`]).
+    // frob:ticket 01M9B4YF6VX3T222FS27WVNT4P
+    fn code(&self, n: Node<'_>) -> String {
+        code_of(self.cx.text, n, code_token)
+    }
+
+    /// The callee `f` as written: a name chain is read from its tokens (so `a . b` is `a.b`,
+    /// whatever sits between them), anything else with its whitespace collapsed.
+    // frob:ticket 01M9B4YF6VX3T222FS27WVNT4P
+    fn callee_text(&self, f: Node<'_>) -> String {
+        if is_name_chain(f) {
+            nfkc(&self.code(f)).into_owned()
+        } else {
+            collapse_ws(&self.chain(f))
+        }
     }
 
     // ---- imports ----
@@ -1125,6 +1158,7 @@ impl<'a> Fold<'a> {
         Ok(out)
     }
 
+    // frob:ticket 01M9B4YF6VX3T222FS27WVNT4P
     /// Builds a unit with its doc, decorator, sig and body children.
     #[allow(
         clippy::too_many_arguments,
@@ -1163,6 +1197,9 @@ impl<'a> Fold<'a> {
             .attr(ATTR_VISIBILITY, vis);
         if kind == "function" && name.starts_with("test") {
             spec = spec.attr(ATTR_TEST, true);
+        }
+        if kind != "class" {
+            spec = spec.attr(gob_ir::CODE_ATTR, self.code(span));
         }
         let id = self.cx.add(spec, &kids)?;
         self.ord_nodes[ord] = Some(id);

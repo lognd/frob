@@ -2,7 +2,7 @@ rule WEBPERF204 "static-file-without-cache-age" {
   lang python
   severity error
 
-  find c: call where c.text ~ /^send_file\([^)]*\)$/ and not c.text ~ /max_age/
+  find c: call where c.code ~ /^send_file\([^)]*\)$/ and not c.code ~ /max_age/
   report c "send_file() sets no max_age, so clients cannot cache the response"
 
   example fire python """

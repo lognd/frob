@@ -2,7 +2,7 @@ rule ROUTE101 "unsafe-method-on-get-route" {
   lang python
   severity error
 
-  find c: call where c.text ~ /add_url_rule\(.*"GET".*"(POST|PUT|DELETE)"/
+  find c: call where c.code ~ /add_url_rule\(.*"GET".*"(POST|PUT|DELETE)"/
   report c "one route serves GET and a state-changing method"
 
   example fire python """

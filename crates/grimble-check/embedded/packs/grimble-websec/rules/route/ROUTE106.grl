@@ -2,7 +2,7 @@ rule ROUTE106 "handler-exposes-internals" {
   lang python
   severity error
 
-  find c: call where c.text ~ /jsonify\(\s*(dict\()?(os\.environ|app\.config|traceback\.format_exc\(\))/
+  find c: call where c.code ~ /jsonify\(\s*(dict\()?(os\.environ|app\.config|traceback\.format_exc\(\))/
   report c "a handler returns process environment, configuration or a traceback to the client"
 
   example fire python """

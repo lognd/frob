@@ -1,0 +1,1 @@
+grimble-websec rules read a call's or function's tokens from the syntax tree (a new `code` field), so spaces around a dot, line breaks or comments inside the parentheses, backslash continuations and docstring text no longer hide or fake a finding; pack version 0.2.0.

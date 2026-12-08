@@ -10,6 +10,7 @@
 |---|---|---|---|
 | `.name` | string | `"main"` | never |
 | `.text` | string | `"x"` | never |
+| `.code` | string | `"f(a)"` | never |
 | `.line` | int | `12` | never |
 | `.file` | node | `f.file` | never |
 | `.path` | string | `"src/lib.rs"` | never |

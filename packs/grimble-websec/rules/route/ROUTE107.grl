@@ -2,7 +2,7 @@ rule ROUTE107 "handler-returns-exception-text" {
   lang python
   severity error
 
-  find fn: function where fn.text ~ /return\s+(str|repr)\(\s*(e|ex|exc|err|error|exception)\s*\)/
+  find fn: function where fn.code ~ /return\s+(str|repr)\(\s*(e|ex|exc|err|error|exception)\s*\)/
   report fn "a handler returns the text of a caught exception to the client"
 
   example fire python """

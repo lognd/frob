@@ -2,7 +2,7 @@ rule SEC102 "cookie-without-protection-flags" {
   lang python
   severity error
 
-  find c: call where c.callee.name == "set_cookie" and c.text ~ /(secure|httponly)\s*=\s*False/
+  find c: call where c.callee.name == "set_cookie" and c.code ~ /(secure|httponly)\s*=\s*False/
   report c "the cookie is set with Secure or HttpOnly switched off"
 
   example fire python """

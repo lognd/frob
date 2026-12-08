@@ -142,6 +142,7 @@ const fn kind_of(
 pub const COMMON_FIELDS: &[Field] = &[
     field("name", FieldType::Str, "\"main\"", false),
     field("text", FieldType::Str, "\"x\"", false),
+    field("code", FieldType::Str, "\"f(a)\"", false),
     field("line", FieldType::Int, "12", false),
     field("file", FieldType::Ref, "f.file", false),
     field("path", FieldType::Str, "\"src/lib.rs\"", false),

@@ -2,7 +2,7 @@ rule SQL101 "sql-built-by-interpolation" {
   lang python
   severity error
 
-  find c: call where c.callee.name == "execute" and c.text ~ /execute\(\s*f["']/
+  find c: call where c.callee.name == "execute" and c.code ~ /execute\(\s*f["']/
   report c "SQL text is built with an f-string: parameters are not separated from the query"
 
   example fire python """

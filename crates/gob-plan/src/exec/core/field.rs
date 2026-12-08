@@ -227,6 +227,7 @@ impl<'a> Reader<'a> {
             },
             "name" => self.name(node),
             "text" => self.text(node),
+            "code" => self.code(node),
             "public" | "exported" => self.visibility(node),
             "value" => match self.style(node, name) {
                 Datum::Absent => self.markup(node, name),
@@ -479,6 +480,22 @@ impl<'a> Reader<'a> {
                 | Universal::Ref { name: s },
             ) => Some(s),
             _ => None,
+        }
+    }
+
+    /// The node's tokens as the adapter read them from the syntax tree (comments and docstrings
+    /// left out, layout normalized); the text as written for a node the adapter did not stamp.
+    // frob:ticket 01M9B4YF6VX3T222FS27WVNT4P
+    fn code(&self, node: NodeId) -> Datum {
+        match self
+            .model
+            .term()
+            .node(node)
+            .attrs()
+            .get_str(gob_ir::CODE_ATTR)
+        {
+            Some(code) => Datum::text(code),
+            None => self.text(node),
         }
     }
 

@@ -2,7 +2,7 @@ rule SQL104 "orm-raw-sql-interpolated" {
   lang python
   severity error
 
-  find c: call where c.callee.name ~ /^(raw|text)$/ and c.text ~ /(raw|text)\(\s*f["']/
+  find c: call where c.callee.name ~ /^(raw|text)$/ and c.code ~ /(raw|text)\(\s*f["']/
   report c "Raw ORM SQL is built with an f-string: parameters are not separated from the query"
 
   example fire python """

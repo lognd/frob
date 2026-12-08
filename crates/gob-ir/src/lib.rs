@@ -88,7 +88,7 @@ pub mod vocab;
 mod wire;
 
 pub use answer::{Answer, Truth};
-pub use attrs::{AttrValue, Attributes, reserved};
+pub use attrs::{AttrValue, Attributes, CODE as CODE_ATTR, reserved};
 pub use defuse::{DefUseEdge, DefUseSyntax, MayCause, def_use};
 pub use digest::{DIGEST_SCHEME, Digest, Facet, FacetDigest};
 pub use effects_capability::effects_for;

@@ -2,7 +2,7 @@ rule ROUTE105 "admin-route-without-auth" {
   lang python
   severity error
 
-  find fn: function where fn.text ~ /@\w+\.(route|get|post|put|patch|delete)\(\s*["']\/(admin|internal)/ and not fn.text ~ /(@\w*(login|auth|permission|role|admin)\w*|Depends\(\s*\w*(auth|user|admin|login|permission)\w*)/
+  find fn: function where fn.code ~ /@\w+\.(route|get|post|put|patch|delete)\(\s*["']\/(admin|internal)/ and not fn.code ~ /(@\w*(login|auth|permission|role|admin)\w*|Depends\(\s*\w*(auth|user|admin|login|permission)\w*)/
   report fn "an admin or internal route has no authentication decorator"
 
   example fire python """

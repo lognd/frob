@@ -2,7 +2,7 @@ rule SQL102 "sql-built-by-format" {
   lang python
   severity error
 
-  find c: call where c.callee.name == "execute" and c.text ~ /execute\(\s*["'][^"']*["']\s*\.format\(/
+  find c: call where c.callee.name == "execute" and c.code ~ /execute\(\s*["'][^"']*["']\s*\.format\(/
   report c "SQL text is built with str.format: parameters are not separated from the query"
 
   example fire python """

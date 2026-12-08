@@ -2,7 +2,7 @@ rule ROUTE103 "trace-method-exposed" {
   lang python
   severity error
 
-  find c: call where c.text ~ /add_url_rule\(.*"(TRACE|CONNECT)"/
+  find c: call where c.code ~ /add_url_rule\(.*"(TRACE|CONNECT)"/
   report c "a route accepts TRACE or CONNECT, which application handlers should never serve"
 
   example fire python """
