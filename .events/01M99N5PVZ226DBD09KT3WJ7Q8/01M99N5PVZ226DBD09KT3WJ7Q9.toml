@@ -1,0 +1,8 @@
+kind = "create"
+title = "DOC007 reports clean when the markdown fails to parse"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-08T01:44:28Z"
+actor = "lognd"
+rev = 1
