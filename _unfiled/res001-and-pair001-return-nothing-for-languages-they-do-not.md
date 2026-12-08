@@ -4,7 +4,8 @@ title = "RES001 and PAIR001 return nothing for languages they do not analyse ins
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-08T01:44:26Z"
-updated = "2026-12-08T01:44:26Z"
+updated = "2026-12-08T01:44:38Z"
 +++
