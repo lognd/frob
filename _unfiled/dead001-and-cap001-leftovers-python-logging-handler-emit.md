@@ -4,7 +4,8 @@ title = "DEAD001 and CAP001 leftovers: Python logging.Handler emit, ingest, call
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-08T21:20:34Z"
-updated = "2026-12-08T21:20:34Z"
+updated = "2026-12-08T21:20:38Z"
 +++
