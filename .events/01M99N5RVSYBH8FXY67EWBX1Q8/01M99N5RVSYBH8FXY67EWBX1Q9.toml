@@ -1,0 +1,8 @@
+kind = "create"
+title = "CAP001 does not report files with an unlisted extension that no detector measures"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-08T01:44:30Z"
+actor = "lognd"
+rev = 1
