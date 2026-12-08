@@ -1,0 +1,8 @@
+kind = "create"
+title = "CI007 and CI006: follow env and step-output indirection and read contexts from parsed expressions; CI009 flags every secret read reaching a publish step"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-08T01:48:18Z"
+actor = "lognd"
+rev = 1
