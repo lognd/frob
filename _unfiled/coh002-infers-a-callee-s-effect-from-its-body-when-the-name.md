@@ -4,7 +4,8 @@ title = "COH002 infers a callee's effect from its body when the name classifier 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 5
 reporter = "lognd"
 created = "2026-12-08T01:34:18Z"
-updated = "2026-12-08T01:34:18Z"
+updated = "2026-12-08T01:34:27Z"
 +++
