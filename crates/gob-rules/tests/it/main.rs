@@ -2,6 +2,7 @@
 // frob:ticket 01M5AH5JNAB2APDDP317HGFM86
 mod baseline;
 mod derive;
+mod facility_reuse;
 mod family_owners;
 mod located;
 mod rule_attr;

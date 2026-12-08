@@ -3111,6 +3111,7 @@ dependencies = [
  "gob-ir",
  "gob-languages",
  "gob-macros",
+ "gob-path",
  "gob-text",
  "inventory",
  "regex",

@@ -61,7 +61,7 @@ static TEXT_CALL: LazyLock<Regex> = LazyLock::new(|| {
 });
 
 /// A line that opens a fn.
-static FN_LINE: LazyLock<Regex> = LazyLock::new(|| {
+pub(super) static FN_LINE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?m)^[ \t]*(?:pub(?:\([^)]*\))?\s+)?(?:const\s+|async\s+|unsafe\s+)*fn\s+(\w+)")
         .expect("fn pattern compiles")
 });
@@ -130,7 +130,7 @@ fn scan_evidence(text: &str) -> Option<(usize, String)> {
 
 // frob:ticket 01M9AB0T4FNKT50JDHXW63SJC9
 /// Every `.rs` file under `dir`, recursively.
-fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
+pub(super) fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
     let Ok(read) = fs::read_dir(dir) else { return };
     for entry in read.flatten() {
         let path = entry.path();
@@ -143,14 +143,14 @@ fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
 }
 
 /// One non-test source file.
-struct Src {
-    path: PathBuf,
-    text: String,
+pub(super) struct Src {
+    pub(super) path: PathBuf,
+    pub(super) text: String,
 }
 
 // frob:ticket 01M9AB0T4FNKT50JDHXW63SJC9
 /// The non-test part of every source file of the crate whose `src` is `src_root`.
-fn load_crate(crates: &Path, src_root: &Path) -> Vec<Src> {
+pub(super) fn load_crate(crates: &Path, src_root: &Path) -> Vec<Src> {
     let mut paths = Vec::new();
     rust_files(src_root, &mut paths);
     paths
@@ -158,7 +158,10 @@ fn load_crate(crates: &Path, src_root: &Path) -> Vec<Src> {
         .filter_map(|path| {
             let text = fs::read_to_string(&path).ok()?;
             let body = text
-                .split("#[cfg(test)]")
+                .split(
+                    "
+#[cfg(test)]",
+                )
                 .next()
                 .unwrap_or(&text)
                 .to_owned();
@@ -172,7 +175,7 @@ fn load_crate(crates: &Path, src_root: &Path) -> Vec<Src> {
 
 // frob:ticket 01M9AB0T4FNKT50JDHXW63SJC9
 /// The `{..}` block that starts at the first `{` at or after `from`, braces balanced.
-fn block_from(text: &str, from: usize) -> Option<std::ops::Range<usize>> {
+pub(super) fn block_from(text: &str, from: usize) -> Option<std::ops::Range<usize>> {
     let open = from + text[from..].find('{')?;
     let mut depth = 0usize;
     for (i, c) in text[open..].char_indices() {

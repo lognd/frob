@@ -1,0 +1,1 @@
+Add a facility-reuse ratchet to gob-rules tests: `gob_symbols::is_test_path` and `gob_ir::reach::reachable` are counted per consumer, and a hand-rolled copy outside an allowlist of ticketed exceptions fails the build.
