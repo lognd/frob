@@ -53,3 +53,11 @@ Use the nearest `var(--radius-*)` step, or add the radius to `[scales] radii`.
   border-radius: 50%;
 }
 ```
+
+### A logical corner radius fires
+
+```css expect=fire file=styles/app.css
+.card {
+  border-start-start-radius: 10px;
+}
+```

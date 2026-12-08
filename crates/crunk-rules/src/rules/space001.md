@@ -85,3 +85,19 @@ export const Card = () => <div style={{ padding: 13 }} />;
   border-width: 3px;
 }
 ```
+
+### A logical margin fires
+
+```css expect=fire file=styles/app.css
+.card {
+  margin-inline: 13px;
+}
+```
+
+### A logical padding on the scale is clean
+
+```css expect=clean file=styles/app.css
+.card {
+  padding-block-start: 8px;
+}
+```

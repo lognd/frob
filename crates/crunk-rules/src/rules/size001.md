@@ -64,3 +64,11 @@ Use the nearest `var(--size-*)` (or `var(--space-*)`) step, or add the size to `
   height: 100vh;
 }
 ```
+
+### A logical size fires
+
+```css expect=fire file=styles/app.css
+.thumb {
+  inline-size: 45px;
+}
+```

@@ -59,3 +59,19 @@ em {
   font-size: 90%;
 }
 ```
+
+### The `font` shorthand size fires
+
+```css expect=fire file=styles/app.css
+h1 {
+  font: bold 27px/32px serif;
+}
+```
+
+### The `font` shorthand on the ramp is clean, and its line height is not a font size
+
+```css expect=clean file=styles/app.css
+h1 {
+  font: bold 24px/27px serif;
+}
+```

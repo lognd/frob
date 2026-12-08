@@ -38,23 +38,60 @@ pub const SPACE_PROPS: &[&str] = &[
     "right",
     "bottom",
     "left",
+    // frob:ticket 01M9A2G3NH7BYKMXQ22P7BNBFJ
+    // The flow-relative (logical) twins: `margin-inline: 13px` is as off the scale as `margin-left`.
+    "margin-inline",
+    "margin-inline-start",
+    "margin-inline-end",
+    "margin-block",
+    "margin-block-start",
+    "margin-block-end",
+    "padding-inline",
+    "padding-inline-start",
+    "padding-inline-end",
+    "padding-block",
+    "padding-block-start",
+    "padding-block-end",
+    "inset-inline",
+    "inset-inline-start",
+    "inset-inline-end",
+    "inset-block",
+    "inset-block-start",
+    "inset-block-end",
 ];
 
-/// The properties RADIUS001 judges.
+/// The properties RADIUS001 judges: the physical corners and their logical twins.
 pub const RADIUS_PROPS: &[&str] = &[
     "border-radius",
     "border-top-left-radius",
     "border-top-right-radius",
     "border-bottom-left-radius",
     "border-bottom-right-radius",
+    "border-start-start-radius",
+    "border-start-end-radius",
+    "border-end-start-radius",
+    "border-end-end-radius",
 ];
 
-/// The property TYPE001 judges.
-pub const FONT_SIZE_PROPS: &[&str] = &["font-size"];
+/// The properties TYPE001 judges: `font-size`, and the `font` shorthand, whose size is the first
+/// px or rem length (a length after the `/` is the line height, never judged here).
+pub const FONT_SIZE_PROPS: &[&str] = &["font-size", "font"];
 
 /// The properties SIZE001 judges. `max-width` is exempt by design (r10/CR-22): box sizes are their
-/// own vocabulary, and a maximum is a bound, not a size the design system hands out.
-pub const SIZE_PROPS: &[&str] = &["width", "height", "min-width", "min-height", "max-height"];
+/// own vocabulary, and a maximum is a bound, not a size the design system hands out. The logical
+/// sizes follow their physical twins (`max-inline-size` is exempt like `max-width`).
+pub const SIZE_PROPS: &[&str] = &[
+    "width",
+    "height",
+    "min-width",
+    "min-height",
+    "max-height",
+    "inline-size",
+    "block-size",
+    "min-inline-size",
+    "min-block-size",
+    "max-block-size",
+];
 
 /// One off-scale length: its neighbouring steps, the nearest step and whether a fix may snap to it.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -171,7 +208,21 @@ pub fn check<R: RuleDecl>(
             .iter()
             .filter(|d| judgment.props.contains(&d.prop.as_str()));
         for decl in declarations {
-            for located in &decl.lengths {
+            // The `font` shorthand carries the size first and the line height after a `/`, plus
+            // unrelated numbers (weight): only its first px or rem length is a font size.
+            let shorthand_size = (decl.prop == "font")
+                .then(|| {
+                    decl.lengths
+                        .iter()
+                        .find(|l| matches!(l.length.kind, LengthKind::Px | LengthKind::Rem))
+                })
+                .flatten();
+            let judged: Vec<_> = if decl.prop == "font" {
+                shorthand_size.into_iter().collect()
+            } else {
+                decl.lengths.iter().collect()
+            };
+            for located in judged {
                 let Some(off) = off_scale(&located.length, judgment.scale, tolerance) else {
                     continue;
                 };

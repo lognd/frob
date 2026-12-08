@@ -1,0 +1,1 @@
+SPACE001, RADIUS001, SIZE001 (and SLOP022 for radii) now judge the logical properties (`margin-inline`, `padding-block-start`, `inset-inline-end`, `border-start-start-radius`, `inline-size`, ...) and TYPE001 judges the size of the `font` shorthand (its first px or rem length, never the line height); all five rules are version 2.

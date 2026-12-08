@@ -24,7 +24,7 @@ use crate::slop;
     fix = Manual,
     applies = universal(needs = [Style], min_fidelity = F1),
     host = CrunkHost,
-    version = 1,
+    version = 2,
     since = "0.532.0",
 )]
 pub struct Slop022;

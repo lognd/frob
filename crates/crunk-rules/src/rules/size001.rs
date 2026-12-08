@@ -28,7 +28,7 @@ const TOUCH_TARGET_STEPS: [f64; 3] = [24.0, 44.0, 48.0];
     fix = Deterministic,
     applies = universal(needs = [Style], min_fidelity = F1),
     host = CrunkHost,
-    version = 1,
+    version = 2,
     since = "0.532.0",
 )]
 pub struct Size001;
