@@ -4,7 +4,8 @@ title = "Declare needs = Lexical for SLOP011, GX014, WAIVE001, DSL001, PARSE001 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-08T09:09:30Z"
-updated = "2026-12-08T09:09:30Z"
+updated = "2026-12-08T09:09:35Z"
 +++
