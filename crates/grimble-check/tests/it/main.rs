@@ -6,6 +6,7 @@ mod ci_wiring;
 mod coh001;
 mod coh001_rule;
 mod coh002;
+mod coh002_callee_body;
 mod coh002_effects;
 mod coh002_match;
 mod coh002_roles;

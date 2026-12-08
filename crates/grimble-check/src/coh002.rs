@@ -18,12 +18,13 @@
 // frob:ticket 01M5HJ075VJZAP88EVTCX1MH8C
 // frob:ticket 01M5HJ07B6E0NZ47RCV0HWZR5Y
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use gob_ir::{DefUseEdge, GroupOrder, NodeId, Operator, Term, Universal};
 use gob_symbols::{Folded, def_use_of, syntax_for};
 use tracing::{debug, trace};
 
+use crate::callee_effects::CallKey;
 use crate::coh001::{is_within, statements};
 use crate::config::CohTable;
 use gob_caps::{EffectClass, EffectsCapability};
@@ -46,6 +47,9 @@ pub struct Coh002Options {
     pub effect_calls: Vec<String>,
     /// Extra callee names that are trivial (logging, metrics, asserts); trivial wins over effect.
     pub trivial: Vec<String>,
+    /// Body-based classes of the calls of one file the name classifier cannot place, by call byte
+    /// range: set per file by the COH pass (see [`crate::callee_effects`]), empty otherwise.
+    pub inferred: BTreeMap<CallKey, EffectClass>,
 }
 
 impl Default for Coh002Options {
@@ -53,6 +57,7 @@ impl Default for Coh002Options {
         Self {
             effect_calls: default_effect_calls(),
             trivial: default_trivial(),
+            inferred: BTreeMap::new(),
         }
     }
 }
@@ -74,6 +79,7 @@ impl From<&CohTable> for Coh002Options {
                 .chain(&table.callee_trivial)
                 .cloned()
                 .collect(),
+            inferred: BTreeMap::new(),
         }
     }
 }
@@ -353,6 +359,20 @@ fn calls_in(term: &Term, n: NodeId, out: &mut Vec<(NodeId, Vec<String>)>) {
     }
 }
 
+/// The body-based class of `call` the COH pass inferred, Unknown when it inferred none.
+// frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
+fn inferred_class(term: &Term, opts: &Coh002Options, call: NodeId) -> EffectClass {
+    let range = term.node(call).location().span().map(|sp| {
+        (
+            u32::from(sp.range.start()) as usize,
+            u32::from(sp.range.end()) as usize,
+        )
+    });
+    range
+        .and_then(|r| opts.inferred.get(&r).copied())
+        .unwrap_or(EffectClass::Unknown)
+}
+
 /// Judge `unit` of `folded` (language tag `lang`); `None` when def-use does not support the language.
 pub fn coh002(
     folded: &Folded,
@@ -367,6 +387,7 @@ pub fn coh002(
 }
 
 /// Judge a unit from precomputed def-use edges (the pure core of [`coh002`]).
+// frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
 pub fn judge(
     term: &Term,
     lang: &str,
@@ -426,9 +447,13 @@ pub fn judge(
             match class {
                 EffectClass::Trivial => {}
                 EffectClass::Effect => effect_calls.push(EffectCall { call, callee }),
-                EffectClass::Unknown => {
-                    unknown.insert(callee);
-                }
+                EffectClass::Unknown => match inferred_class(term, opts, call) {
+                    EffectClass::Effect => effect_calls.push(EffectCall { call, callee }),
+                    EffectClass::Trivial => {}
+                    EffectClass::Unknown => {
+                        unknown.insert(callee);
+                    }
+                },
             }
         }
         trace!(decision = ?d.node, effects = effect_calls.len(), "coh002 decision");

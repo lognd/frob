@@ -11,6 +11,7 @@
 // frob:ticket 01M6ABTQWDG7TKJDYTZDEYY4PR
 // frob:ticket 01M4TVEKR73CP9A5RGGPPK3AWW
 // frob:ticket 01M5K18043Y5V9TF7QD2KNYR34
+// frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
 
 use gob_ir::{NodeId, Operator, Universal};
 use gob_languages::Language;
@@ -21,6 +22,7 @@ use grimble_lints::lang::{is_code, script_family, tag};
 use grimble_lints::pass::{PathFile, PathFinding, PathReport, unparsable_file};
 use rayon::prelude::*;
 
+use crate::callee_effects::{CalleeInput, infer_callee_effects};
 use crate::coh001::{Coh001, CohOptions, coh001};
 use crate::coh002::{Coh002, Coh002Options, Coh002Unresolved, UnitRole, coh002};
 use crate::coh003::{Coh003, Coh003Options, Coh003Unresolved, DEFAULT_MAX_LEVEL_SPREAD, coh003};
@@ -449,6 +451,24 @@ fn report_unplaced(unplaced: &[(String, Vec<String>)], layered: bool) {
     }
 }
 
+/// The body-based callee classes of every parsed file (see [`crate::callee_effects`]).
+// frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
+fn infer_for(
+    parsed: &[Parsed<'_>],
+    opts: &Coh002Options,
+) -> Vec<std::collections::BTreeMap<crate::callee_effects::CallKey, gob_caps::EffectClass>> {
+    let inputs: Vec<CalleeInput<'_>> = parsed
+        .iter()
+        .map(|p| CalleeInput {
+            path: p.file.path,
+            language: p.file.language,
+            text: p.file.text,
+            folded: &p.folded,
+        })
+        .collect();
+    infer_callee_effects(&inputs, opts)
+}
+
 // frob:ticket 01M92B4BCFYRFHDE5D5KYX3RD6
 /// Run COH001 to COH004 over `files` with `opts`.
 pub fn analyze(files: &[PathFile<'_>], opts: &CohPassOptions) -> PathReport {
@@ -464,12 +484,18 @@ pub fn analyze(files: &[PathFile<'_>], opts: &CohPassOptions) -> PathReport {
     let mut coh003_opts = coh003_options(&opts.model, &defs);
     coh003_opts.max_level_spread = opts.max_level_spread;
     let coh004_opts = &opts.coh004;
+    let inferred = infer_for(&parsed, &opts.coh002);
     let judged_each: Vec<(PathReport, Vec<String>)> = parsed
         .par_iter()
-        .map(|p| {
+        .zip(inferred)
+        .map(|(p, inferred)| {
             let mut each = PathReport::default();
             judge_coh001(p.file, &p.folded, &opts.coh001, &mut each);
-            judge_coh002(p.file, &p.folded, &opts.coh002, &mut each);
+            let coh002_opts = Coh002Options {
+                inferred,
+                ..opts.coh002.clone()
+            };
+            judge_coh002(p.file, &p.folded, &coh002_opts, &mut each);
             judge_coh004(p.file, &p.folded, coh004_opts, &mut each);
             let names = judge_coh003(p.file, &p.folded, &coh003_opts, &mut each);
             (each, names)
