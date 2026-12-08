@@ -4,7 +4,8 @@ title = "docs: test that every command, flag and config key quoted in hand-writt
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-08T18:25:03Z"
-updated = "2026-12-08T18:25:03Z"
+updated = "2026-12-08T18:25:08Z"
 +++
