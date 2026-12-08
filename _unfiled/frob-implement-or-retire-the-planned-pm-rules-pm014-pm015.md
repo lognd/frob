@@ -1,0 +1,10 @@
++++
+id = "01M9BEN2GGDA1J1PCPP2NZA6AE"
+title = "frob: implement or retire the planned PM rules (PM014, PM015, PM020-PM030, PM035, PM040-PM049) named in pm-and-releases.md 8"
+type = "task"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-08T18:29:00Z"
+updated = "2026-12-08T18:29:00Z"
++++
