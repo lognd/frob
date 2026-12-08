@@ -1,0 +1,10 @@
++++
+id = "01M9BTV9KCE3RB3MKD4CCQEFD7"
+title = "E-CHANGELOG-FRAGMENT remedy repeats the failing command and fragment errors print twice"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-08T22:02:07Z"
+updated = "2026-12-08T22:02:07Z"
++++
