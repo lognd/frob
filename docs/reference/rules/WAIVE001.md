@@ -14,7 +14,7 @@
 | fix | manual |
 | polarity | P+ |
 | must_measure | false |
-| version | 2 |
+| version | 3 |
 | since | 0.532.0 |
 
 <!-- mdtest: rule=WAIVE001 -->
@@ -82,6 +82,16 @@ finding nor draws WAIVE001.
 const note = "/* crunk:waive COLOR001 */";
 ```
 
+## A fire inside an opaque island still fires
+
+The HTML grammar keeps a `<style>` body as raw text, and the rule reads its comments from the text.
+
+```html expect=fire cell=island region=notes file=index.html
+<style>
+.card { padding: 13px; /* crunk:waive SPACE001 */ }
+</style>
+```
+
 ## Examples
 
 ### WAIVE001 waiver-without-reason / Examples / A waiver with no reason fires #1 (line 25) (fire)
@@ -122,4 +132,12 @@ const note = "/* crunk:waive COLOR001 */";
 
 ```js
 const note = "/* crunk:waive COLOR001 */";
+```
+
+### WAIVE001 waiver-without-reason / A fire inside an opaque island still fires #6 (line 70) (fire)
+
+```html
+<style>
+.card { padding: 13px; /* crunk:waive SPACE001 */ }
+</style>
 ```

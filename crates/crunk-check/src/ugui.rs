@@ -39,7 +39,8 @@ use crate::Crunk;
     tier = Universal,
     scope = File,
     fix = Manual,
-    version = 2
+    needs = Lexical,
+    version = 3
 )]
 pub struct Gx014;
 

@@ -17,7 +17,7 @@
 //!
 //! Where the check looks for a rule: the whole file when it declares only that rule; otherwise
 //! the `impl` block or `fn` around each mention of the rule struct (`Exc017` for `EXC017`) in its
-//! crate. From each such region it follows calls that hand the file text to a same-crate fn
+//! crate, and the fn named like the rule (`doc006` for `DOC006`). From each such region it follows calls that hand the file text to a same-crate fn
 //! (`scan(cx.text)`, `scan(&text)`), one hop.
 #![allow(
     clippy::disallowed_methods,
@@ -38,19 +38,10 @@ use regex::Regex;
 /// Offenders that predate the check, each with the ticket that rewrites or re-declares it.
 /// This list can only shrink: an entry that no longer offends fails the check.
 const ALLOWLIST: &[(&str, &str)] = &[
-    // crunk-rules/src/rules/craft010.rs: `sheet.source.contains("@keyframes")`.
-    ("CRAFT010", "01M9AB0WAY59KTBJH7SQZ1CJ19"),
-    // gob-directives/src/scan.rs: `seg.text.find(':')` over comment segments (DSL001 and PARSE001).
-    ("DSL001", "01M9AB0WAY59KTBJH7SQZ1CJ19"),
-    ("PARSE001", "01M9AB0WAY59KTBJH7SQZ1CJ19"),
-    // frob-obligations/src/native.rs: `line.find("zizmor: ignore")`.
-    ("EXC017", "01M9AB0WAY59KTBJH7SQZ1CJ19"),
-    // crunk-check/src/ugui.rs: `text[i..].find('\n')` in the generator scan.
-    ("GX014", "01M9AB0WAY59KTBJH7SQZ1CJ19"),
-    // crunk-rules/src/rules/slop011.rs: `s.source.contains(l)`.
-    ("SLOP011", "01M9AB0WAY59KTBJH7SQZ1CJ19"),
-    // crunk-rules/src/waiver.rs: `text[..offset].rfind('\n')` reached from `scan(cx.text)`.
-    ("WAIVE001", "01M9AB0WAY59KTBJH7SQZ1CJ19"),
+    // frob-obligations/src/tick_paths.rs: `text.contains(".md")`. TICK006 reads the ledger, so over
+    // a file with no grammar it is Unresolved (no repository adapter), not a fire: it cannot honestly
+    // declare Lexical island coverage until it can classify a path without the ledger.
+    ("TICK006", "01M9AB0WAY59KTBJH7SQZ1CJ19"),
 ];
 
 /// A text-scanning pattern: a regex built in a rule file, or a text-named receiver searched.
@@ -61,10 +52,12 @@ static SCAN: LazyLock<Regex> = LazyLock::new(|| {
     .expect("scan pattern compiles")
 });
 
-/// A call that hands the file text to a function: `scan(cx.text)`, `scan(&text)`.
+/// A call that hands the file text to a function: `scan(cx.text)`, `scan(&text)`, `of(path, &text)`.
 static TEXT_CALL: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"\b(\w+)\(\s*&?(?:cx\.|self\.)?(?:text|source|src|content|contents)\b")
-        .expect("call pattern compiles")
+    Regex::new(
+        r"\b(\w+)\(\s*(?:[^()]*,\s*)?&?(?:cx\.|self\.)?(?:text|source|src|content|contents)\b",
+    )
+    .expect("call pattern compiles")
 });
 
 /// A line that opens a fn.
@@ -249,6 +242,13 @@ fn rule_evidence(krate: &[Src], decl: &Src, id: &str) -> Option<String> {
     {
         return Some(hit);
     }
+    let entry = Regex::new(&format!(r"\bfn\s+{}\b", id.to_lowercase())).ok()?;
+    if let Some(hit) = krate.iter().find_map(|f| {
+        let at = entry.find(&f.text)?.start();
+        region_evidence(krate, f, block_from(&f.text, at)?)
+    }) {
+        return Some(hit);
+    }
     let mention = Regex::new(&format!(r"\b{}\b", struct_name(id))).ok()?;
     krate.iter().find_map(|f| {
         mention.find_iter(&f.text).find_map(|m| {
@@ -302,6 +302,15 @@ fn scanner_ignores_config_paths_comments_and_tests() {
     assert!(
         scan_evidence("fn a() {}\n#[cfg(test)]\nmod t { fn b() { Regex::new(\"a\"); } }").is_none()
     );
+}
+
+// frob:ticket 01M9AEMK9KKST9RKPKNP4JN994
+// frob:tests gob-rules/tests/it/text_scan_needs.rs::region_evidence
+#[test]
+fn a_call_handing_the_text_in_any_argument_position_is_followed() {
+    assert!(TEXT_CALL.is_match("citations_of(path, &text)"));
+    assert!(TEXT_CALL.is_match("scan(cx.text)"));
+    assert!(!TEXT_CALL.is_match("citations_of(path, name)"));
 }
 
 // frob:ticket 01M9AB0T4FNKT50JDHXW63SJC9

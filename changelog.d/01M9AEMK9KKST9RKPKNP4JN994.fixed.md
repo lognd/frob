@@ -1,0 +1,1 @@
+SLOP011, WAIVE001, GX014, DSL001, PARSE001 and DOC006 declare `needs = Lexical` (rule versions bumped), each with an opaque-island fire case. The text-scan ratchet now also follows a call that hands the text in any argument position and reads the fn named like the rule (`doc006`), so its allowlist shrinks to TICK006, which reads the ledger and is Unresolved over an opaque file.

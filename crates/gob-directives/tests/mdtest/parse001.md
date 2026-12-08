@@ -104,3 +104,13 @@ fn a() {}
 
 <!-- frob:invariant fine -->
 ````
+
+## A fire inside an opaque island still fires
+
+The rule reads only comment text, so a file with no grammar does not hide the offender.
+
+```caddy expect=fire cell=island region=notes file=site.caddy
+// error: PARSE001
+# frob: hello
+route /api
+```

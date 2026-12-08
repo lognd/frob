@@ -40,3 +40,27 @@ Talk to the hush-term team.
 ```text expect=unresolved region=notes file=notes.xyz
 TODO this file is never scanned
 ```
+
+# DSL001 unknown directive verb
+
+## A fire inside an opaque island still fires
+
+```text expect=unresolved region=notes file=notes.xyz
+frob:tickt 01J9QKX3M8Z4T7N2V5B6C0D1E2
+```
+
+# PARSE001 malformed directive
+
+## A fire inside an opaque island still fires
+
+```text expect=unresolved region=notes file=notes.xyz
+frob: hello
+```
+
+# DOC006 dangling citation
+
+## A fire inside an opaque island still fires
+
+```text expect=unresolved region=notes file=notes.xyz
+See gone.md#intro for details.
+```

@@ -16,7 +16,8 @@
     tier = Universal,
     scope = File,
     fix = Manual,
-    version = 1
+    needs = Lexical,
+    version = 2
 )]
 pub struct Parse001;
 
@@ -34,7 +35,8 @@ pub struct Parse001;
     tier = Universal,
     scope = File,
     fix = Manual,
-    version = 1
+    needs = Lexical,
+    version = 2
 )]
 pub struct Dsl001;
 

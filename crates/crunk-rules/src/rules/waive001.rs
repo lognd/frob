@@ -24,7 +24,8 @@ use crate::waiver::scan;
     fix = Manual,
     applies = universal(needs = [Comments], min_fidelity = F1),
     host = CrunkHost,
-    version = 2,
+    needs = Lexical,
+    version = 3,
     since = "0.532.0",
 )]
 pub struct Waive001;

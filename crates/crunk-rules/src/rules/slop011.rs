@@ -59,7 +59,8 @@ const SYSTEM_FONTS: &[&str] = &[
     fix = Manual,
     applies = universal(needs = [Style], min_fidelity = F1),
     host = CrunkHost,
-    version = 1,
+    needs = Lexical,
+    version = 2,
     since = "0.532.0",
 )]
 pub struct Slop011;

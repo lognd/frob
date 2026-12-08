@@ -62,3 +62,13 @@ finding nor draws WAIVE001.
 ```js expect=clean file=src/app.js
 const note = "/* crunk:waive COLOR001 */";
 ```
+
+## A fire inside an opaque island still fires
+
+The HTML grammar keeps a `<style>` body as raw text, and the rule reads its comments from the text.
+
+```html expect=fire cell=island region=notes file=index.html
+<style>
+.card { padding: 13px; /* crunk:waive SPACE001 */ }
+</style>
+```

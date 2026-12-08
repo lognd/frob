@@ -14,7 +14,7 @@
 | fix | manual |
 | polarity | P+ |
 | must_measure | false |
-| version | 1 |
+| version | 2 |
 | since | 2.0.0 |
 
 A `frob:` directive is malformed: unterminated quote, bad key, missing or invalid argument.
@@ -130,3 +130,11 @@ fn a() {}
 
 <!-- frob:invariant fine -->
 ````
+
+### PARSE001 malformed directive / A fire inside an opaque island still fires #12 (line 112) (fire)
+
+```caddy
+// error: PARSE001
+# frob: hello
+route /api
+```

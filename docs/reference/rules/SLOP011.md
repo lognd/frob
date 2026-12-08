@@ -14,7 +14,7 @@
 | fix | manual |
 | polarity | P+ |
 | must_measure | false |
-| version | 1 |
+| version | 2 |
 | since | 0.532.0 |
 
 <!-- mdtest: rule=SLOP011 -->
@@ -79,6 +79,19 @@ body {
 }
 ```
 
+## A fire inside an opaque island still fires
+
+The rule reads the sheet text for loaders and `@font-face` blocks, so a declaration inside a layer
+block is judged like any other.
+
+```css expect=fire cell=island region=notes file=styles/app.css
+@layer base {
+  body {
+    font-family: Gotham, sans-serif;
+  }
+}
+```
+
 ## Examples
 
 ### SLOP011 font-not-shipped / Examples / A named font with no @font-face fires #1 (line 20) (fire)
@@ -125,5 +138,15 @@ Config: `decide-fonts`
 ```css
 body {
   font-family: Gotham, sans-serif;
+}
+```
+
+### SLOP011 font-not-shipped / A fire inside an opaque island still fires #6 (line 68) (fire)
+
+```css
+@layer base {
+  body {
+    font-family: Gotham, sans-serif;
+  }
 }
 ```

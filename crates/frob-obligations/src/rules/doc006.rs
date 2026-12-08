@@ -19,9 +19,10 @@ use crate::host::ObligationHost;
     scope = Repo,
     body = relay,
     fix = Manual,
+    needs = Lexical,
     applies = universal(needs = [Visibility], min_fidelity = F1),
     host = ObligationHost,
-    version = 1,
+    version = 2,
     since = "0.532.0",
 )]
 pub struct Doc006;

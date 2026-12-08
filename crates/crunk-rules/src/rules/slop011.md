@@ -59,3 +59,16 @@ body {
   font-family: Gotham, sans-serif;
 }
 ```
+
+## A fire inside an opaque island still fires
+
+The rule reads the sheet text for loaders and `@font-face` blocks, so a declaration inside a layer
+block is judged like any other.
+
+```css expect=fire cell=island region=notes file=styles/app.css
+@layer base {
+  body {
+    font-family: Gotham, sans-serif;
+  }
+}
+```
