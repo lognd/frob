@@ -1,0 +1,8 @@
+kind = "create"
+title = "ERR002, ERR003 and TYPING004 report Unresolved for a project language they do not judge instead of clean"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-08T06:45:20Z"
+actor = "lognd"
+rev = 1
