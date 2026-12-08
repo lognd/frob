@@ -1,0 +1,1 @@
+gob-symbols: a Rust macro invocation written as an item (`proptest! { .. }`, `rule_verbs!(.., render)`) now records the calls and function names it spells, with the enclosing module as caller, so functions used only there are no longer reported dead.

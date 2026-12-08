@@ -591,3 +591,16 @@ impl Cache { fn with(&self) {} fn go(&self) { self.with() } }
         Some(Status::Must)
     );
 }
+
+// frob:ticket 01M9BHWD69Z3PTGCX962WXJF1E
+// frob:tests crates/gob-symbols/src/rust.rs::RustFold.macro_call
+#[test]
+fn an_item_level_macro_calls_what_it_spells_from_the_module() {
+    let src = "mod t {
+    fn strat() {}
+    proptest! { fn p(e in strat()) {} }
+}
+";
+    let g = graph_of(&[("c/src/lib.rs", src)]);
+    assert!(status_of(&g, "c/src/lib.rs::t.strat").is_some());
+}

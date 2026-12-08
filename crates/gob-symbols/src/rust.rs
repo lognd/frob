@@ -2420,6 +2420,8 @@ impl<'a> RustFold<'a> {
         self.cx.op(Operator::apply(kind), n, &kids)
     }
 
+    // frob:ticket 01M9BHWD69Z3PTGCX962WXJF1E
+    /// The macro invocation `n`; one written as an item (no enclosing fn) belongs to the enclosing module.
     fn macro_call(&mut self, n: Node<'_>) -> R<NodeId> {
         let mut toks = Vec::new();
         for l in leaves(n) {
@@ -2429,7 +2431,7 @@ impl<'a> RustFold<'a> {
             .cx
             .op(Operator::group(GroupOrder::Sequence), n, &toks)?;
         let mut kids = vec![group];
-        if let Some(&caller) = self.callers.last() {
+        if let Some(caller) = self.callers.last().or(self.unit_stack.last()).copied() {
             self.scan_macro(n, caller);
             let args = self.macro_arg_terms(n);
             if !args.is_empty() {
