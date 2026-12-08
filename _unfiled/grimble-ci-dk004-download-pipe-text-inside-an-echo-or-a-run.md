@@ -4,7 +4,8 @@ title = "grimble-ci DK004: download-pipe text inside an echo or a RUN heredoc bo
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-08T15:33:20Z"
-updated = "2026-12-08T15:33:20Z"
+updated = "2026-12-08T15:33:26Z"
 +++
