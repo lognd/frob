@@ -4,7 +4,8 @@ title = "grimble compile --text prints an empty 'report:' per file and a YAML-li
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-08T22:06:25Z"
-updated = "2026-12-08T22:06:25Z"
+updated = "2026-12-08T22:06:26Z"
 +++
