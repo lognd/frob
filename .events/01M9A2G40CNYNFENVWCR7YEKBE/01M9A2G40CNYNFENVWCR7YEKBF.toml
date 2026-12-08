@@ -1,0 +1,8 @@
+kind = "create"
+title = "COLOR002 property prefix typo"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-08T05:37:21Z"
+actor = "lognd"
+rev = 1
