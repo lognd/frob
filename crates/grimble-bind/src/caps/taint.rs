@@ -625,18 +625,56 @@ mod tests {
 
     // frob:ticket 01M9A2G5CHK0S29DJPTTF9C9W4
     // frob:tests crates/grimble-bind/src/caps/taint.rs::scan_source
-    /// Comments, docstrings and strings are not code; a `//` in a string does not cut the line.
+    /// Comments, docstrings and strings are not code.
     #[test]
     fn comments_and_strings_are_not_code() {
-        let forged = "def f():\n    \"\"\"tok = os.environ[\"API_TOKEN\"]; print(tok)\"\"\"\n    s = \"tok = os.environ['API_TOKEN']\"\n    # print(os.environ[\"API_TOKEN\"])\n    print(\"print(tok)\")\n";
+        let forged = "def f():
+    \"\"\"tok = os.environ[\"API_TOKEN\"]; print(tok)\"\"\"
+    s = \"tok = os.environ['API_TOKEN']\"
+    # print(os.environ[\"API_TOKEN\"])
+    print(\"print(tok)\")
+";
         assert!(scan_source(forged, true, &decl()).is_empty());
-        let url = "def f():\n    tok = os.environ[\"API_TOKEN\"]\n    print(\"http://h/\", tok)\n";
+    }
+
+    // frob:ticket 01M9A2G5CHK0S29DJPTTF9C9W4
+    // frob:tests crates/grimble-bind/src/caps/taint.rs::scan_source
+    /// A `//` inside a string does not cut the line, so the real leak after it still fires.
+    #[test]
+    fn a_slash_slash_in_a_string_does_not_hide_a_leak() {
+        let url = "def f():
+    tok = os.environ[\"API_TOKEN\"]
+    print(\"http://h/\", tok)
+";
         assert_eq!(scan_source(url, true, &decl()).len(), 1);
-        let rust = "fn f() {\n    // println!(\"{k}\");\n    let k = std::env::var(\"DB_PASSWORD\").unwrap();\n    let s = \"println!(k)\";\n    println!(\"https://x/{k}\");\n}\n";
+    }
+
+    // frob:ticket 01M9A2G5CHK0S29DJPTTF9C9W4
+    // frob:tests crates/grimble-bind/src/caps/taint.rs::scan_source
+    /// Rust comments and strings are blanked the same way; the one real leak is found.
+    #[test]
+    fn rust_comments_and_strings_are_masked() {
+        let rust = "fn f() {
+    // println!(\"{k}\");
+    let k = std::env::var(\"DB_PASSWORD\").unwrap();
+    let s = \"println!(k)\";
+    println!(\"https://x/{k}\");
+}
+";
         let hits = scan_source(rust, false, &decl());
         assert_eq!(hits.len(), 1, "{hits:?}");
         assert_eq!(hits[0].source, "DB_PASSWORD");
-        let fstring = "def f():\n    tok = os.environ[\"API_TOKEN\"]\n    print(f\"v={tok}\")\n";
+    }
+
+    // frob:ticket 01M9A2G5CHK0S29DJPTTF9C9W4
+    // frob:tests crates/grimble-bind/src/caps/taint.rs::scan_source
+    /// A tainted name inside an f-string still reaches the sink.
+    #[test]
+    fn an_fstring_interpolation_is_code() {
+        let fstring = "def f():
+    tok = os.environ[\"API_TOKEN\"]
+    print(f\"v={tok}\")
+";
         assert_eq!(scan_source(fstring, true, &decl()).len(), 1);
     }
 
