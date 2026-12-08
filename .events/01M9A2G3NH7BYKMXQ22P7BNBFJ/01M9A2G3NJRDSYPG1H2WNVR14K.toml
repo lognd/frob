@@ -1,0 +1,8 @@
+kind = "create"
+title = "crunk scale property lists miss logical properties and the font shorthand"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-08T05:37:20Z"
+actor = "lognd"
+rev = 1
