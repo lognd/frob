@@ -1,0 +1,8 @@
+kind = "create"
+title = "websec rules evade through a receiver variable bound to a module call (s = requests.Session(); s.get(...)) and through from-star imports"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-08T17:22:09Z"
+actor = "lognd"
+rev = 1
