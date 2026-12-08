@@ -4,7 +4,8 @@ title = "Retire facility-reuse allowlist: symref test-module predicate, LOG exem
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-08T15:22:06Z"
-updated = "2026-12-08T15:22:06Z"
+updated = "2026-12-08T15:22:10Z"
 +++
