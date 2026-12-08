@@ -273,6 +273,37 @@ fn subshell(text: &str) -> Option<String> {
     rewrap(text, |s| format!("( {s} )"))
 }
 
+// frob:ticket 01M9B4KCMHY26NHMG3VV7JXYZ2
+/// Every shell-form `RUN` script in a `{ ...; }` group.
+fn brace_group(text: &str) -> Option<String> {
+    rewrap(text, |s| format!("{{ {s}; }}"))
+}
+
+// frob:ticket 01M9B4KCMHY26NHMG3VV7JXYZ2
+/// Every shell-form `RUN` script in a subshell, then continued after each word (so the
+/// parenthesis is a word of its own on a continued line).
+fn subshell_continued(text: &str) -> Option<String> {
+    subshell(text).and_then(|t| continuation(&t))
+}
+
+// frob:ticket 01M9B4KCMHY26NHMG3VV7JXYZ2
+/// Every shell-form `RUN` script in a subshell, every line break written as CR LF.
+fn subshell_crlf(text: &str) -> Option<String> {
+    subshell(text).and_then(|t| crlf(&t))
+}
+
+// frob:ticket 01M9B4KCMHY26NHMG3VV7JXYZ2
+/// Every shell-form `RUN` script behind a `--mount` flag, which the shell never sees.
+fn mount_flag(text: &str) -> Option<String> {
+    rewrap(text, |s| format!("--mount=type=cache,target=/tmp/c {s}"))
+}
+
+// frob:ticket 01M9B4KC4XFMMFPHY7SYAS1D5N
+/// Every line break written as CR LF, and a byte order mark before the text.
+fn bom_crlf(text: &str) -> Option<String> {
+    crlf(text).and_then(|t| bom(&t))
+}
+
 /// Every shell-form `RUN` script passed to `sh -c`.
 fn sh_dash_c(text: &str) -> Option<String> {
     if text.lines().filter_map(script_of).any(|s| s.contains('\'')) {
@@ -353,6 +384,11 @@ pub const SEMANTIC: &[Preserve] = &[
     Preserve::new("and-prefix", Lang::Docker, and_prefix),
     Preserve::new("subshell", Lang::Docker, subshell),
     Preserve::new("sh-dash-c", Lang::Docker, sh_dash_c),
+    Preserve::new("brace-group", Lang::Docker, brace_group),
+    Preserve::new("subshell-continued", Lang::Docker, subshell_continued),
+    Preserve::new("subshell-crlf", Lang::Docker, subshell_crlf),
+    Preserve::new("mount-flag", Lang::Docker, mount_flag),
+    Preserve::new("bom-crlf", Lang::Docker, bom_crlf),
 ];
 
 /// Decoys that put the fire text where a Dockerfile reads it as a comment, a string or data.

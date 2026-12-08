@@ -7,6 +7,7 @@ use gob_rules::{Severity, UnresolvedReason};
 use crate::CiConfig;
 use crate::docker::{Instruction, Stage, is_internal, split_ref, stages};
 use crate::finding::fire;
+use crate::shell::{Env, parse_script};
 use grimble_verdict::Verdict;
 
 /// Rule id: the image runs as root.
@@ -140,21 +141,7 @@ fn base_image(
     }
 }
 
-/// The shell text of a `RUN`: the shell form as written (heredoc lines become `;`-separated
-/// commands), or the script of an exec form `["sh", "-c", "..."]`; other exec forms run no shell.
-fn run_script(args: &str) -> Option<String> {
-    if !args.starts_with('[') {
-        return Some(args.replace('\n', ";"));
-    }
-    let words: Vec<String> = serde_json::from_str(args).ok()?;
-    match words.as_slice() {
-        [shell, flag, script, ..] if is_shell(shell) && flag.ends_with('c') => {
-            Some(script.replace('\n', ";"))
-        }
-        _ => None,
-    }
-}
-
+// frob:ticket 01M9B4KCMHY26NHMG3VV7JXYZ2
 /// DK004 on one `RUN`; `(stage, run)` are its stage and its position among the stage's `RUN`s, so
 /// the anchor survives edits that move the line.
 fn pipe_to_shell(
@@ -164,10 +151,10 @@ fn pipe_to_shell(
     cfg: &CiConfig,
     out: &mut Vec<Verdict>,
 ) {
-    let Some(script) = run_script(&ins.args) else {
+    let Some(script) = run_script(ins) else {
         return;
     };
-    let Some(url) = piped_download(&script) else {
+    let Some(url) = piped_download(&script, 0) else {
         return;
     };
     let host = url_host(&url);
@@ -189,9 +176,55 @@ fn pipe_to_shell(
     ));
 }
 
-/// The first word of `cmd` after `sudo`/`env` (by name or path), their flags and `VAR=` prefixes.
-fn command_word(cmd: &str) -> &str {
-    let mut words = cmd.split_whitespace();
+// frob:ticket 01M9B4KDJRMRRA1K79NBSB1TY8
+/// The shell text a `RUN` executes: its shell form or the script of an exec form
+/// `["sh", "-c", "..."]`; other exec forms run no shell.
+fn run_script(ins: &Instruction) -> Option<String> {
+    if ins.args.starts_with('[') {
+        exec_script(&ins.args)
+    } else {
+        Some(shell_script(ins))
+    }
+}
+
+// frob:ticket 01M9B4KCMHY26NHMG3VV7JXYZ2
+/// The script of an exec-form `RUN ["sh", "-c", "..."]`.
+fn exec_script(args: &str) -> Option<String> {
+    let words: Vec<String> = serde_json::from_str(args).ok()?;
+    match words.as_slice() {
+        [shell, flag, script, ..] if is_shell(shell) && flag.ends_with('c') => Some(script.clone()),
+        _ => None,
+    }
+}
+
+// frob:ticket 01M9B4KDJRMRRA1K79NBSB1TY8
+/// The script of a shell-form `RUN`, after its `--mount=` style flags. A heredoc is the script
+/// itself when the line holds only heredoc openers (`RUN <<EOF`); after a command (`RUN cat
+/// <<EOF`) it is that command's input, so it is re-attached to the line as data.
+fn shell_script(ins: &Instruction) -> String {
+    let mut line = ins.args.split('\n').next().unwrap_or("").trim();
+    while line.starts_with("--") {
+        line = line
+            .split_once(char::is_whitespace)
+            .map_or("", |(_, r)| r.trim_start());
+    }
+    if line.starts_with("<<") && line.split_whitespace().all(|w| w.starts_with("<<")) {
+        return ins.heredocs.iter().map(|h| h.body.as_str()).collect();
+    }
+    let mut script = format!("{line}\n");
+    for doc in &ins.heredocs {
+        script.push_str(&doc.body);
+        script.push_str(&doc.word);
+        script.push('\n');
+    }
+    script
+}
+
+// frob:ticket 01M9B4KCMHY26NHMG3VV7JXYZ2
+/// The first word of `words` after `sudo`/`env`/`exec`/`command` (by name or path), their flags and
+/// `VAR=` words.
+fn command_word(words: &[String]) -> &str {
+    let mut words = words.iter().map(String::as_str);
     while let Some(w) = words.next() {
         let base = w.rsplit('/').next().unwrap_or(w);
         if matches!(base, "sudo" | "env" | "exec" | "command") || w.contains('=') {
@@ -209,9 +242,9 @@ fn command_word(cmd: &str) -> &str {
     ""
 }
 
+// frob:ticket 01M9B4KCMHY26NHMG3VV7JXYZ2
 /// True for a shell (or script interpreter) a download is piped into.
 fn is_shell(word: &str) -> bool {
-    let word = word.trim_matches(['"', '\'', ')', '`']);
     let base = word.rsplit('/').next().unwrap_or(word);
     matches!(
         base,
@@ -219,43 +252,61 @@ fn is_shell(word: &str) -> bool {
     )
 }
 
-/// True when `left` (one command's text before a pipe) runs `curl`/`wget`, either directly or as the
-/// start of a quoted script such as `sh -c "curl ... `.
-fn is_download(left: &str) -> bool {
-    let quoted = left.rsplit(['"', '\'']).next().unwrap_or("");
-    [left, quoted]
+// frob:ticket 01M9B4KCMHY26NHMG3VV7JXYZ2
+/// True when the command `words` is `curl` or `wget`.
+fn is_download(words: &[String]) -> bool {
+    matches!(command_word(words), "curl" | "wget")
+}
+
+// frob:ticket 01M9B4KCMHY26NHMG3VV7JXYZ2
+/// The script a command passes to a real shell with `-c` (`sh -c '...'`, `bash -ec "..."`).
+fn dash_c_script(words: &[String]) -> Option<&str> {
+    let shell = command_word(words);
+    if !matches!(shell, "sh" | "bash" | "zsh" | "dash" | "ash") {
+        return None;
+    }
+    let at = words.iter().position(|w| w == shell)?;
+    let rest = &words[at + 1..];
+    let flag = rest
         .iter()
-        .any(|c| matches!(command_word(c), "curl" | "wget"))
+        .position(|w| w.starts_with('-') && !w.starts_with("--") && w.ends_with('c'))?;
+    rest.get(flag + 1).map(String::as_str)
 }
 
-/// The URL (or the word `?`) of a download piped into, or substituted into, a shell.
-fn piped_download(args: &str) -> Option<String> {
-    let flat = args.replace("||", "\u{1}");
-    let segs: Vec<&str> = flat.split('|').collect();
-    for pair in segs.windows(2) {
-        let left = pair[0].rsplit(['&', ';']).next().unwrap_or("");
-        if is_download(left) && is_shell(command_word(pair[1].trim_start_matches(['&', ';']))) {
-            return Some(first_url(left));
+/// The deepest `sh -c "sh -c '...'"` nesting read.
+const MAX_SHELL_DEPTH: usize = 4;
+
+// frob:ticket 01M9B4KCMHY26NHMG3VV7JXYZ2
+/// The URL (or the word `?`) of a download whose output a shell reads: the shell is a pipe stage
+/// after the download (through `( )` or `{ }` groups too) or holds it in a `$( )`, backtick or
+/// `<( )` substitution, in the script or in a script given to `sh -c`.
+fn piped_download(script: &str, depth: usize) -> Option<String> {
+    let parsed = parse_script(script, &Env::new());
+    for flow in &parsed.flows {
+        if !is_shell(command_word(&flow.consumer)) {
+            continue;
+        }
+        if let Some(download) = flow.producers.iter().find(|p| is_download(p)) {
+            return Some(first_url(download));
         }
     }
-    for marker in ["$(curl", "$(wget", "<(curl", "<(wget", "`curl", "`wget"] {
-        if let Some(at) = args.find(marker) {
-            let before = &args[..at];
-            let shellish = before.split_whitespace().any(is_shell);
-            if shellish {
-                return Some(first_url(&args[at..]));
-            }
-        }
+    if depth >= MAX_SHELL_DEPTH {
+        return None;
     }
-    None
+    parsed
+        .commands
+        .iter()
+        .filter_map(|c| dash_c_script(c))
+        .find_map(|inner| piped_download(inner, depth + 1))
 }
 
-/// The first `http(s)://` word of `s`, else `?`.
-fn first_url(s: &str) -> String {
-    s.split(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | ')' | '`'))
+// frob:ticket 01M9B4KCMHY26NHMG3VV7JXYZ2
+/// The first `http(s)://` word of `words`, else `?`.
+fn first_url(words: &[String]) -> String {
+    words
+        .iter()
         .find(|w| w.starts_with("http://") || w.starts_with("https://") || w.starts_with("ftp://"))
-        .unwrap_or("?")
-        .to_owned()
+        .map_or_else(|| "?".to_owned(), Clone::clone)
 }
 
 /// The host of a URL, lower case, as a client reads it: the authority ends at the first `/`, `?`,

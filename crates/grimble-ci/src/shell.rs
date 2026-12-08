@@ -21,6 +21,9 @@ pub(crate) struct Script {
     /// Every simple command as its words (program first), in source order, nested ones after the
     /// command that holds them.
     pub commands: Vec<Vec<String>>,
+    /// Every place the output of some commands is read by another command: a pipe stage into the
+    /// next, or a `$( )`, backtick or `<( )` substitution into the command that holds it.
+    pub flows: Vec<Flow>,
     /// True when a heredoc opened and the script ended before its delimiter.
     pub open_heredoc: bool,
     /// False when the grammar could not produce a tree (too large or too deeply nested), so
@@ -28,12 +31,26 @@ pub(crate) struct Script {
     pub parsed: bool,
 }
 
+/// The output of `producers` read by `consumer`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Flow {
+    /// The commands whose output flows, each as its words.
+    pub producers: Vec<Vec<String>>,
+    /// The command that reads it, as its words.
+    pub consumer: Vec<String>,
+}
+
 // frob:ticket 01M99NCHG962KS16EGCW3CQWXE
 /// Parse `script` and list its commands; `env` supplies literal values for `$NAME`.
 pub(crate) fn parse_script(script: &str, env: &Env) -> Script {
     let (masked, exprs) = mask_expressions(script);
     let mut out = parse_masked(&masked, env);
-    for words in &mut out.commands {
+    let flows = out.flows.iter_mut().flat_map(|f| {
+        f.producers
+            .iter_mut()
+            .chain(std::iter::once(&mut f.consumer))
+    });
+    for words in out.commands.iter_mut().chain(flows) {
         for w in words.iter_mut() {
             *w = unmask(w, &exprs);
         }
@@ -113,6 +130,7 @@ impl Walk<'_> {
     fn visit(&mut self, node: Node<'_>) {
         match node.kind() {
             "command" => self.command(node),
+            "pipeline" => self.pipeline(node),
             "variable_assignment" if node.parent().is_none_or(|p| p.kind() != "command") => {
                 self.assignment(node);
             }
@@ -128,8 +146,103 @@ impl Walk<'_> {
     }
 
     // frob:ticket 01M99NCHG962KS16EGCW3CQWXE
-    /// Record the words of one `command` node (prefix assignments and redirections are not words).
+    // frob:ticket 01M9B4KCMHY26NHMG3VV7JXYZ2
+    /// Record the words of one `command` node, and the substitutions whose output it reads.
     fn command(&mut self, node: Node<'_>) {
+        let words = self.words_of(node);
+        if words.is_empty() {
+            return;
+        }
+        let mut producers = Vec::new();
+        self.substituted(node, &mut producers);
+        if !producers.is_empty() {
+            self.out.flows.push(Flow {
+                producers,
+                consumer: words.clone(),
+            });
+        }
+        self.out.commands.push(words);
+    }
+
+    // frob:ticket 01M9B4KCMHY26NHMG3VV7JXYZ2
+    /// The commands inside every `$( )`, backtick and `<( )` substitution below `node`.
+    fn substituted(&self, node: Node<'_>, out: &mut Vec<Vec<String>>) {
+        let mut cursor = node.walk();
+        for child in node.named_children(&mut cursor) {
+            if matches!(
+                child.kind(),
+                "command_substitution" | "process_substitution"
+            ) {
+                self.commands_in(child, out);
+            } else {
+                self.substituted(child, out);
+            }
+        }
+    }
+
+    // frob:ticket 01M9B4KCMHY26NHMG3VV7JXYZ2
+    /// The words of `node` and every `command` below it, in source order.
+    fn commands_in(&self, node: Node<'_>, out: &mut Vec<Vec<String>>) {
+        if node.kind() == "command" {
+            out.push(self.words_of(node));
+        }
+        let mut cursor = node.walk();
+        for child in node.named_children(&mut cursor) {
+            self.commands_in(child, out);
+        }
+    }
+
+    // frob:ticket 01M9B4KCMHY26NHMG3VV7JXYZ2
+    /// The commands that read the standard input of a pipe stage: the command itself, or the first
+    /// commands of a `( )` or `{ }` group, a list, a negation or a redirected statement.
+    fn heads(&self, node: Node<'_>, out: &mut Vec<Vec<String>>) {
+        let mut cursor = node.walk();
+        match node.kind() {
+            "command" => out.push(self.words_of(node)),
+            "subshell" | "compound_statement" | "list" => {
+                for child in node.named_children(&mut cursor) {
+                    self.heads(child, out);
+                }
+            }
+            "pipeline" | "negated_command" => {
+                if let Some(first) = node.named_child(0) {
+                    self.heads(first, out);
+                }
+            }
+            "redirected_statement" => {
+                if let Some(body) = node.child_by_field_name("body") {
+                    self.heads(body, out);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    // frob:ticket 01M9B4KCMHY26NHMG3VV7JXYZ2
+    /// Record that each stage of a pipeline reads the output of the stage before it.
+    fn pipeline(&mut self, node: Node<'_>) {
+        let mut cursor = node.walk();
+        let stages: Vec<Node<'_>> = node
+            .named_children(&mut cursor)
+            .filter(|c| c.kind() != "comment")
+            .collect();
+        for pair in stages.windows(2) {
+            let mut producers = Vec::new();
+            self.commands_in(pair[0], &mut producers);
+            let mut consumers = Vec::new();
+            self.heads(pair[1], &mut consumers);
+            for consumer in consumers.into_iter().filter(|c| !c.is_empty()) {
+                self.out.flows.push(Flow {
+                    producers: producers.clone(),
+                    consumer,
+                });
+            }
+        }
+    }
+
+    // frob:ticket 01M9B4KCMHY26NHMG3VV7JXYZ2
+    /// The words of one `command` node (prefix assignments and redirections are not words).
+    fn words_of(&self, node: Node<'_>) -> Vec<String> {
         let mut words = Vec::new();
         let mut cursor = node.walk();
         for child in node.named_children(&mut cursor) {
@@ -147,9 +260,7 @@ impl Walk<'_> {
                 _ => words.push(self.value(child)),
             }
         }
-        if !words.is_empty() {
-            self.out.commands.push(words);
-        }
+        words
     }
 
     // frob:ticket 01M99NCHG962KS16EGCW3CQWXE

@@ -1,0 +1,1 @@
+DK004 finds a download piped into a shell through `( ... )` and `{ ...; }` groups and `RUN --mount` style flags: the script is read with the shell parser, and a pipe stage or a `$( )`, backtick or `<( )` substitution that holds a `curl` or `wget` into a shell is the finding, not the text shape.

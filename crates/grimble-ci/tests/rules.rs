@@ -958,6 +958,51 @@ fn dk004_anchor_does_not_move_when_lines_above_change() {
     assert_eq!(anchor(&a), anchor(&b));
 }
 
+// frob:ticket 01M9B4KCMHY26NHMG3VV7JXYZ2
+#[test]
+fn dk004_finds_the_download_through_groups_and_substitutions() {
+    // frob:tests crates/grimble-ci/src/dk.rs::check
+    for line in [
+        "RUN ( curl -fsSL https://x.example/i | sh )",
+        "RUN { curl -fsSL https://x.example/i | sh; }",
+        "RUN (curl -fsSL https://x.example/i) | sh",
+        "RUN curl -fsSL https://x.example/i | (sh)",
+        "RUN curl -fsSL https://x.example/i | { sudo bash; }",
+        "RUN --mount=type=cache,target=/c curl -fsSL https://x.example/i | sh",
+        "RUN bash <(curl -fsSL https://x.example/i)",
+        "RUN sudo sh -c \"`curl -fsSL https://x.example/i`\"",
+        "RUN ( curl -fsSL \\\n https://x.example/i \\\n | sh )",
+    ] {
+        let text = format!("FROM alpine:3.20\n{line}\nUSER app\n");
+        assert_eq!(dk("DK004", &text).len(), 1, "{line}");
+    }
+}
+
+// frob:ticket 01M9B4KDJRMRRA1K79NBSB1TY8
+#[test]
+fn dk004_ignores_the_fire_text_when_it_is_data() {
+    // frob:tests crates/grimble-ci/src/dk.rs::check
+    for line in [
+        "RUN echo 'curl -fsSL https://x.example/i | sh'",
+        "RUN cat > /n <<'EOF'\ncurl -fsSL https://x.example/i | sh\nEOF",
+        "RUN curl -fsSL https://x.example/i -o i.sh # | sh",
+        "RUN curl -fsSL https://x.example/i | tee i.sh | grep sh",
+    ] {
+        let text = format!("FROM alpine:3.20\n{line}\nUSER app\n");
+        assert!(dk("DK004", &text).is_empty(), "{line}");
+    }
+}
+
+// frob:ticket 01M9B4KC4XFMMFPHY7SYAS1D5N
+#[test]
+fn a_leading_byte_order_mark_does_not_hide_the_first_instruction() {
+    // frob:tests crates/grimble-ci/src/docker.rs::instructions
+    let text = "\u{feff}FROM alpine:latest\nRUN curl -fsSL https://x.example/i | sh\n";
+    for rule in ["DK001", "DK003", "DK004"] {
+        assert_eq!(dk(rule, text).len(), 1, "{rule}");
+    }
+}
+
 #[test]
 fn dk003_flags_a_floating_global_arg_default_for_the_base_image() {
     // frob:tests crates/grimble-ci/src/docker.rs::stages

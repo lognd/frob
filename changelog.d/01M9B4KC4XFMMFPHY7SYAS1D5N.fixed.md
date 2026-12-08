@@ -1,0 +1,1 @@
+DK001 to DK004 read a Dockerfile that starts with a UTF-8 byte order mark: the mark is dropped once in the instruction reader, as Docker does, so the first `FROM` is no longer an unknown keyword that made all four rules clean.

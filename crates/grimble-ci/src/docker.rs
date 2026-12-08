@@ -11,6 +11,17 @@ pub(crate) struct Instruction {
     pub args: String,
     /// Byte range of the instruction in the file (first line start to last line end).
     pub range: (usize, usize),
+    /// The heredocs the instruction opens, in order (`RUN <<EOF`, `COPY <<'X' /a`).
+    pub heredocs: Vec<Heredoc>,
+}
+
+/// One heredoc of an instruction: its terminator word and the body lines before it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Heredoc {
+    /// The terminator word (`EOF`).
+    pub word: String,
+    /// The body, each line ended by a line break; the terminator line is not part of it.
+    pub body: String,
 }
 
 /// One build stage: its `FROM` and the instructions after it.
@@ -26,14 +37,19 @@ pub(crate) struct Stage {
     pub body: Vec<Instruction>,
 }
 
+// frob:ticket 01M9B4KC4XFMMFPHY7SYAS1D5N
+// frob:ticket 01M9B4KDJRMRRA1K79NBSB1TY8
 /// Split `text` into logical instructions, honouring `\` (or the `# escape=` char) continuations,
 /// `BuildKit` heredocs (`RUN <<EOF` takes the lines up to `EOF` as its body) and the blank and
 /// comment lines Docker ignores inside a continuation.
 pub(crate) fn instructions(text: &str) -> Vec<Instruction> {
+    // Docker drops one leading UTF-8 byte order mark; the byte ranges still count it.
+    let without_bom = text.strip_prefix(BOM);
+    let mut offset = text.len() - without_bom.map_or(text.len(), str::len);
+    let text = without_bom.unwrap_or(text);
     let escape = escape_char(text);
     let mut out = Vec::new();
     let mut current: Option<(String, (usize, usize))> = None;
-    let mut offset = 0;
     let mut lines = text.split_inclusive('\n');
     while let Some(raw) = lines.next() {
         let line = raw.trim_end_matches(['\n', '\r']);
@@ -61,8 +77,10 @@ pub(crate) fn instructions(text: &str) -> Vec<Instruction> {
             continue;
         }
         let mut end = range.1;
+        let mut heredocs = Vec::new();
         for word in heredoc_words(&buf) {
             buf.push('\n');
+            let mut body_text = String::new();
             for raw in lines.by_ref() {
                 offset += raw.len();
                 let body = raw.trim_end_matches(['\n', '\r']);
@@ -72,15 +90,24 @@ pub(crate) fn instructions(text: &str) -> Vec<Instruction> {
                 }
                 buf.push_str(body);
                 buf.push('\n');
+                body_text.push_str(body);
+                body_text.push('\n');
             }
+            heredocs.push(Heredoc {
+                word,
+                body: body_text,
+            });
         }
-        push(&mut out, &buf, (start, end));
+        push(&mut out, &buf, (start, end), heredocs);
     }
     if let Some((buf, range)) = current {
-        push(&mut out, &buf, range);
+        push(&mut out, &buf, range, Vec::new());
     }
     out
 }
+
+/// The UTF-8 byte order mark Docker strips from the start of a Dockerfile.
+const BOM: char = '\u{feff}';
 
 /// The terminator words of the heredocs an instruction line opens (`RUN <<EOF`, `COPY <<-'X' /a`),
 /// in order; only `RUN`, `COPY` and `ADD` take one.
@@ -107,8 +134,9 @@ fn heredoc_name(word: &str) -> Option<String> {
         .then(|| name.to_owned())
 }
 
+// frob:ticket 01M9B4KDJRMRRA1K79NBSB1TY8
 /// Append the instruction spelled by `joined` when it is non-empty.
-fn push(out: &mut Vec<Instruction>, joined: &str, range: (usize, usize)) {
+fn push(out: &mut Vec<Instruction>, joined: &str, range: (usize, usize), heredocs: Vec<Heredoc>) {
     let joined = joined.trim();
     if joined.is_empty() {
         return;
@@ -120,6 +148,7 @@ fn push(out: &mut Vec<Instruction>, joined: &str, range: (usize, usize)) {
         keyword: kw.to_ascii_uppercase(),
         args: args.trim().to_owned(),
         range,
+        heredocs,
     });
 }
 
