@@ -4,7 +4,8 @@ title = "grimble-websec ROUTE105 and ROUTE107: the function-text regex also matc
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-08T15:39:23Z"
-updated = "2026-12-08T15:39:23Z"
+updated = "2026-12-08T15:39:27Z"
 +++
