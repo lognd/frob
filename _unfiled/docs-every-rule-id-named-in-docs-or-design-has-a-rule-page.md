@@ -4,7 +4,8 @@ title = "docs: every rule id named in docs or design has a rule page or is a lis
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-08T18:25:03Z"
-updated = "2026-12-08T18:25:03Z"
+updated = "2026-12-08T18:25:08Z"
 +++
