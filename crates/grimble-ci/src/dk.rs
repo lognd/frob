@@ -5,7 +5,7 @@
 use gob_rules::{Severity, UnresolvedReason};
 
 use crate::CiConfig;
-use crate::docker::{Instruction, Stage, is_internal, split_ref, stages};
+use crate::docker::{Heredoc, Instruction, Stage, is_internal, split_ref, stages};
 use crate::finding::fire;
 use crate::shell::{Env, parse_script};
 use grimble_verdict::Verdict;
@@ -221,14 +221,23 @@ fn after_run_flags(args: &str) -> &str {
 /// <<EOF`) it is that command's input, so it is re-attached to the line as data.
 fn shell_script(ins: &Instruction) -> String {
     let line = after_run_flags(&ins.args);
-    if line.starts_with("<<") && line.split_whitespace().all(|w| w.starts_with("<<")) {
+    if only_heredoc_openers(line) {
         return ins.heredocs.iter().map(|h| h.body.as_str()).collect();
     }
-    let mut script = format!(
-        "{line}
-"
-    );
-    for doc in &ins.heredocs {
+    line_with_heredoc_data(line, &ins.heredocs)
+}
+
+// frob:ticket 01M9B4KDJRMRRA1K79NBSB1TY8
+/// True when `line` holds nothing but heredoc openers (`<<EOF <<'B'`).
+fn only_heredoc_openers(line: &str) -> bool {
+    line.starts_with("<<") && line.split_whitespace().all(|w| w.starts_with("<<"))
+}
+
+// frob:ticket 01M9B4KDJRMRRA1K79NBSB1TY8
+/// `line` followed by each heredoc as that command's input data (body then terminator).
+fn line_with_heredoc_data(line: &str, heredocs: &[Heredoc]) -> String {
+    let mut script = format!("{line}\n");
+    for doc in heredocs {
         script.push_str(&doc.body);
         script.push_str(&doc.word);
         script.push('\n');
