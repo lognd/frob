@@ -320,11 +320,7 @@ pub fn python_all(source: &str) -> Option<std::collections::BTreeSet<String>> {
 /// wildcard import is left as written: the head is not proven.
 // frob:ticket 01M9B9QPXM08F2S36MA8SDN19W
 fn canonical_head(u: &PathUse) -> Option<String> {
-    let name_chain = u
-        .spelled
-        .chars()
-        .all(|c| c.is_alphanumeric() || matches!(c, '_' | '.'));
-    if !name_chain || u.dynamic || u.computed || u.maybe || !u.wildcards.is_empty() {
+    if !is_proven_name_chain(u) {
         return None;
     }
     let (head, tail) = u
@@ -333,6 +329,17 @@ fn canonical_head(u: &PathUse) -> Option<String> {
         .map_or((u.spelled.as_str(), ""), |i| u.spelled.split_at(i));
     let canon = u.path.strip_suffix(tail)?;
     (!canon.is_empty() && canon != head).then(|| canon.to_owned())
+}
+
+// frob:ticket 01M9B9QPXM08F2S36MA8SDN19W
+/// True when the use is a plain name chain with one proven origin: not dynamic, computed, ambiguous
+/// or reached through a wildcard import.
+fn is_proven_name_chain(u: &PathUse) -> bool {
+    let name_chain = u
+        .spelled
+        .chars()
+        .all(|c| c.is_alphanumeric() || matches!(c, '_' | '.'));
+    name_chain && !u.dynamic && !u.computed && !u.maybe && u.wildcards.is_empty()
 }
 
 /// The canonical head of every import-resolved Python name in a syntax tree, by the byte offset
