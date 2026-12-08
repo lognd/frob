@@ -1,0 +1,10 @@
++++
+id = "01M9BTV1B70A9Y6J84K9YHR4NN"
+title = "frob stats text: group headings are indented one space, rows two, and an empty 'by epic' heading prints with no rows"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-08T22:01:59Z"
+updated = "2026-12-08T22:01:59Z"
++++
