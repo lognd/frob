@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["frob release cut --dry-run prints the planned version, changelog and tags and writes nothing"]
+new = ["Given a workspace with pending fragments, when I run frob release cut --dry-run, then it prints the planned version, changelog and tags and writes nothing"]
+moved = [0]
+at = "2026-12-08T23:50:27Z"
+actor = "lognd"
+rev = 1
