@@ -56,6 +56,9 @@ pub struct ParsedCss {
     pub orphan_waivers: Vec<Waiver>,
     /// `@media` preludes in source order, outer before inner.
     pub media_queries: Vec<LocatedMediaQuery>,
+    /// 1-based lines of the `@keyframes` rules, in source order.
+    #[serde(default)]
+    pub keyframes: Vec<u32>,
     /// Parse errors and malformed directives, as messages.
     pub errors: Vec<String>,
 }
@@ -167,8 +170,14 @@ impl Walker<'_> {
         self.visit_children(node);
     }
 
+    // frob:ticket 01M9AEMJHCW91YYBC6YRM5YSHG
     fn at_rule(&mut self, node: NodeId, at: &style::AtRule) {
         let name = at.name.to_ascii_lowercase();
+        if name == "keyframes"
+            && let Some((start, _)) = text_range(self.model, node)
+        {
+            self.out.keyframes.push(self.lines.line_of(start));
+        }
         if !GROUP_AT_RULES.contains(&name.as_str()) {
             tracing::debug!(at_rule = %name, "ingest: skipping at-rule contents");
             return;

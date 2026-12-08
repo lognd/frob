@@ -1,0 +1,1 @@
+CRAFT010 (version 2) reads `@keyframes` from the parsed stylesheet instead of searching its source text, so a comment or string that names `@keyframes` is no longer motion; the ingest records the keyframes lines (ingest cache version 2).

@@ -21,9 +21,10 @@ fn is_motion_utility(name: &str) -> bool {
     name == "transition" || name.starts_with("transition-") || name.starts_with("animate-")
 }
 
+// frob:ticket 01M9AEMJHCW91YYBC6YRM5YSHG
 /// Whether a sheet declares or applies motion.
 fn has_motion(sheet: &Stylesheet) -> bool {
-    sheet.source.contains("@keyframes")
+    !sheet.keyframes.is_empty()
         || sheet
             .declarations
             .iter()
@@ -57,7 +58,7 @@ fn has_twin(sheet: &Stylesheet) -> bool {
     fix = Manual,
     applies = universal(needs = [Style], min_fidelity = F1),
     host = CrunkHost,
-    version = 1,
+    version = 2,
     since = "0.532.0",
 )]
 pub struct Craft010;

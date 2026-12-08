@@ -246,6 +246,7 @@ pub(crate) fn ingest(
             custom_props: Vec::new(),
             orphan_waivers: Vec::new(),
             media_queries: Vec::new(),
+            keyframes: Vec::new(),
             utilities: parsed.utilities,
             dynamic_classes: parsed.dynamic_classes,
         });

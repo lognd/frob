@@ -21,7 +21,7 @@ use crate::model::{Bucket, ParseDiagnostic, ProjectStyles, Stylesheet};
 use crate::parse::{ParsedCss, parse_css_source};
 
 /// Bump when the parsed output changes for the same input; part of the cache key.
-pub const INGEST_VERSION: u32 = 1;
+pub const INGEST_VERSION: u32 = 2;
 
 /// Directories the ungoverned scan never enters, whatever `[org] ignore` says.
 ///
@@ -310,6 +310,7 @@ impl<'a> Ingest<'a> {
             custom_props: parsed.custom_props,
             orphan_waivers: parsed.orphan_waivers,
             media_queries: parsed.media_queries,
+            keyframes: parsed.keyframes,
             utilities: Vec::new(),
             dynamic_classes: Vec::new(),
         });

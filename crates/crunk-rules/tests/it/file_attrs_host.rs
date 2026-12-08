@@ -30,6 +30,7 @@ fn sheet(path: &str, bucket: Option<Bucket>, component: Option<&str>) -> Stylesh
         custom_props: vec![],
         orphan_waivers: vec![],
         media_queries: vec![],
+        keyframes: vec![],
         utilities: vec![],
         dynamic_classes: vec![],
     }

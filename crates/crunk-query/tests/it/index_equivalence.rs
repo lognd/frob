@@ -59,6 +59,7 @@ fn sheet(path: &str, declarations: Vec<Declaration>, utilities: Vec<LocatedUtili
         custom_props: Vec::new(),
         orphan_waivers: Vec::new(),
         media_queries: Vec::new(),
+        keyframes: Vec::new(),
         utilities,
         dynamic_classes: Vec::new(),
     }

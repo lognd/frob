@@ -48,3 +48,21 @@ fn motion_with_a_reduced_motion_twin_is_clean() {
     );
     assert!(found.is_empty(), "{found:?}");
 }
+
+// frob:ticket 01M9AEMJHCW91YYBC6YRM5YSHG
+// frob:tests crates/crunk-rules/src/rules/craft010.rs::has_motion
+#[test]
+fn a_keyframes_rule_counts_as_motion() {
+    let found = craft010("@keyframes spin { from { opacity: 0; } to { opacity: 1; } }\n");
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].contains("no reduced-motion twin"), "{}", found[0]);
+}
+
+// frob:ticket 01M9AEMJHCW91YYBC6YRM5YSHG
+// frob:tests crates/crunk-rules/src/rules/craft010.rs::has_motion
+#[test]
+fn a_comment_naming_keyframes_is_not_motion() {
+    let found = craft010("/* add @keyframes later */\n.a { color: #1b1b1b; }\n");
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].contains("no motion policy"), "{}", found[0]);
+}

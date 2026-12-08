@@ -207,6 +207,8 @@ pub struct Stylesheet {
     pub orphan_waivers: Vec<Waiver>,
     /// Every `@media` prelude.
     pub media_queries: Vec<LocatedMediaQuery>,
+    /// 1-based lines of the `@keyframes` rules (empty for a JSX or TS source).
+    pub keyframes: Vec<u32>,
     /// Utility class tokens of a JSX or TS source, in source order (empty for CSS sheets).
     pub utilities: Vec<LocatedUtility>,
     /// `className` sites of a JSX or TS source that have a part not statically known.
