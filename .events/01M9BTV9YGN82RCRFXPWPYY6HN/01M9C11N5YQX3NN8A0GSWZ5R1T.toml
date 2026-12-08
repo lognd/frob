@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["check --format sarif emits valid SARIF 2.1.0 with ruleId, level, 1-based regions and uri locations"]
+new = ["Given a project with findings, when I run check with the sarif format, then it emits valid SARIF 2.1.0 with ruleId, level, 1-based regions and uri locations"]
+moved = [0]
+at = "2026-12-08T23:50:27Z"
+actor = "lognd"
+rev = 1
