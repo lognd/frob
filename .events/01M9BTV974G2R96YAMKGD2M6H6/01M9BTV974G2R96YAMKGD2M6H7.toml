@@ -1,0 +1,8 @@
+kind = "create"
+title = "frob release changelog: a single-product CHANGELOG section skips a heading level (## version then #### kind)"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-08T22:02:07Z"
+actor = "lognd"
+rev = 1
