@@ -4,7 +4,8 @@ title = "CLAIM005 reports clean for TypeScript, JavaScript and C# it never analy
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-08T01:44:21Z"
-updated = "2026-12-08T01:44:21Z"
+updated = "2026-12-08T01:44:36Z"
 +++
