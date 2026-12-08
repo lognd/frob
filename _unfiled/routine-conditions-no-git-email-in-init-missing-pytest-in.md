@@ -4,6 +4,7 @@ title = "Routine conditions (no git email in init, missing pytest in doctor, uns
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-08T22:06:25Z"
 updated = "2026-12-08T22:06:25Z"
