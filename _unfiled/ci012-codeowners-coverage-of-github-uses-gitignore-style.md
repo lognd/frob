@@ -4,7 +4,8 @@ title = "CI012: CODEOWNERS coverage of .github uses gitignore-style glob matchin
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-08T01:48:19Z"
-updated = "2026-12-08T01:48:19Z"
+updated = "2026-12-08T01:48:25Z"
 +++
