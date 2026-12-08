@@ -4037,11 +4037,66 @@ const UNMEASURED_EXTS: &[&str] = &[
     "swift", "c", "cc", "cpp", "h", "hpp", "scala", "ex", "exs", "r", "dart",
 ];
 
+/// Extensions of opaque files that are data, documents or media, never executed: they are neither
+/// measured nor reported. Any other unlisted extension is reported by name.
+const DATA_EXTS: &[&str] = &[
+    "json",
+    "jsonc",
+    "json5",
+    "yml",
+    "yaml",
+    "toml",
+    "md",
+    "markdown",
+    "txt",
+    "lock",
+    "csv",
+    "tsv",
+    "xml",
+    "html",
+    "htm",
+    "css",
+    "svg",
+    "png",
+    "jpg",
+    "jpeg",
+    "gif",
+    "ico",
+    "webp",
+    "ini",
+    "cfg",
+    "conf",
+    "env",
+    "proto",
+    "sql",
+    "snap",
+    "log",
+    "pdf",
+    "map",
+    "webmanifest",
+    "gitignore",
+    "gitattributes",
+    "editorconfig",
+    "license",
+    "rst",
+    "tex",
+];
+
+/// True when `path` has no extension or one of [`DATA_EXTS`].
+// frob:ticket 01M99N5RVSYBH8FXY67EWBX1Q8
+pub(crate) fn is_data_ext(path: &str) -> bool {
+    std::path::Path::new(path)
+        .extension()
+        .and_then(gob_path::exact_text)
+        .is_none_or(|e| DATA_EXTS.contains(&e.to_ascii_lowercase().as_str()))
+}
+
 /// Adapter languages whose files are executable but that carry no capability detector rows.
 const UNMEASURED_ADAPTERS: &[&str] = &["dockerfile", "github-actions"];
 
 /// The unmeasured-language tag of `f` (`shell`, `dockerfile`, ...), or `None` when the file is
 /// data or its language has detectors.
+// frob:ticket 01M99N5RVSYBH8FXY67EWBX1Q8
 fn unmeasured_tag(f: &crate::code::CodeFile) -> Option<String> {
     if gob_symbols::is_workflow_path(&f.path) {
         return Some("github-actions".to_owned());
@@ -4053,7 +4108,11 @@ fn unmeasured_tag(f: &crate::code::CodeFile) -> Option<String> {
         let gob_walk::LanguageHint::Other(ext) = &f.hint else {
             return None;
         };
-        return UNMEASURED_EXTS.contains(&ext.as_str()).then(|| ext.clone());
+        // A listed extension is known code; an unlisted one that is not data is unknown, so it is
+        // named rather than assumed harmless.
+        let known = UNMEASURED_EXTS.contains(&ext.as_str());
+        let data = ext.is_empty() || DATA_EXTS.contains(&ext.as_str());
+        return (known || !data).then(|| ext.clone());
     }
     UNMEASURED_ADAPTERS
         .contains(&f.language.as_str())

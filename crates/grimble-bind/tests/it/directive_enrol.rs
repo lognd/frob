@@ -60,6 +60,49 @@ fn a_directive_cannot_enrol_unowned_code_into_a_node() {
     );
 }
 
+// frob:ticket 01M99N5NVV4SH15E2BJT6YKWE3
+// frob:tests crates/grimble-bind/src/directives.rs::report_unscanned
+#[test]
+fn a_binds_comment_in_an_unscannable_file_is_unresolved_once_per_extension() {
+    let text = "# grimble:binds design:node/a\nputs 1\n";
+    let b = bind_files(&[("src/a/x.rb", text), ("src/a/y.rb", text)]);
+    let hits: Vec<_> = b
+        .findings
+        .iter()
+        .filter(|f| f.rule == "SYS002" && f.anchor.starts_with("directive/unscanned/"))
+        .collect();
+    assert_eq!(hits.len(), 1, "{:?}", summary(&b));
+    assert!(hits[0].message.contains(".rb"), "{:?}", hits[0].message);
+}
+
+// frob:tests crates/grimble-bind/src/directives.rs::scan
+#[test]
+fn a_binds_comment_in_python_typescript_and_csharp_is_scanned_not_dropped() {
+    for (path, text) in [
+        (
+            "src/a/x.py",
+            "# grimble:binds design:node/a\ndef f():\n    pass\n",
+        ),
+        (
+            "src/a/x.ts",
+            "// grimble:binds design:node/a\nexport function f() {}\n",
+        ),
+        (
+            "src/a/x.cs",
+            "// grimble:binds design:node/a\nclass C { void F() {} }\n",
+        ),
+    ] {
+        let b = bind_files(&[(path, text)]);
+        assert!(
+            !b.findings
+                .iter()
+                .any(|f| f.anchor.starts_with("directive/unscanned/")),
+            "{path}: {:?}",
+            summary(&b)
+        );
+    }
+}
+
 // frob:tests crates/grimble-bind/src/owner.rs::merge
 #[test]
 fn a_directive_inside_the_nodes_own_selectors_is_still_honoured() {

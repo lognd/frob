@@ -21,7 +21,7 @@ use crate::host::ObligationHost;
     fix = Manual,
     applies = universal(needs = [Visibility], min_fidelity = F1),
     host = ObligationHost,
-    version = 1,
+    version = 2,
     since = "0.532.0",
 )]
 pub struct Doc007;

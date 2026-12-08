@@ -18,7 +18,7 @@ use crate::host::CiHost;
     fix = Manual,
     applies = project,
     host = CiHost,
-    version = 1,
+    version = 2,
     since = "0.532.0",
 )]
 pub struct Dk003;

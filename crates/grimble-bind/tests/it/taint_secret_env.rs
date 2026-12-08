@@ -107,3 +107,16 @@ fn non_secret_env_is_clean() {
     ]);
     assert!(f.is_empty(), "{f:?}");
 }
+
+// frob:ticket 01M99N5G9QN80M21P76B7YZHDZ
+// frob:tests crates/grimble-bind/src/caps/taint.rs::claim005
+#[test]
+fn typescript_is_unresolved_once_per_language_not_clean() {
+    let ts = "export function go() {\n  const k = process.env.API_TOKEN;\n  console.log(k);\n}\n";
+    let f = claim005(&[REDACT, ("src/a/x.ts", ts), ("src/a/y.ts", ts)]);
+    assert_eq!(f.len(), 1, "{f:?}");
+    assert!(
+        f[0].contains("typescript") && f[0].contains("not clean"),
+        "{f:?}"
+    );
+}

@@ -1,0 +1,1 @@
+A `grimble:binds` comment in a file whose comments cannot be scanned (no known language) is now reported as one Unresolved SYS002 finding per extension instead of binding nothing silently; Python, TypeScript and C# comments were already scanned and the stale doc comment saying otherwise is fixed. SYS002 version bumped to 2.

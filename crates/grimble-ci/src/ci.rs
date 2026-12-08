@@ -3,7 +3,7 @@
 // frob:ticket 01M3Z7157776CWEKRPG8886VJ4
 
 use crate::yaml::Value;
-use gob_rules::Severity;
+use gob_rules::{Severity, UnresolvedReason};
 
 use crate::CiConfig;
 use crate::finding::fire;
@@ -119,8 +119,25 @@ fn concurrency(wf: &Workflow<'_>, jobs: &[Job<'_>], out: &mut Vec<Verdict>) {
 }
 
 /// CI005.
+// frob:ticket 01M99N5QVZZDYNTRSTDR8KF97M
 fn timeouts(wf: &Workflow<'_>, jobs: &[Job<'_>], cfg: &CiConfig, out: &mut Vec<Verdict>) {
     for job in jobs.iter().filter(|j| !j.is_call()) {
+        if let Some(Value::String(s)) = key(job.value, "timeout-minutes")
+            && s.contains("${{")
+        {
+            // An expression is only known at run time, so the bound cannot be checked here.
+            out.push(Verdict::unresolved(
+                CI005,
+                UnresolvedReason::DynamicUnresolvable,
+                (wf.path, wf.job_range(job.id)),
+                format!(
+                    "job `{}` sets `timeout-minutes` to the expression `{s}`, which is only known at run time, so its bound is unchecked, not clean",
+                    job.id
+                ),
+                format!("{}:{}:timeout", wf.path, job.id),
+            ));
+            continue;
+        }
         let message = match key(job.value, "timeout-minutes") {
             None => Some(format!(
                 "job `{}` has no `timeout-minutes`, so a hung step runs for six hours; add `timeout-minutes: {}`",

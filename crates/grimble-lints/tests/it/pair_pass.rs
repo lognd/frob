@@ -42,9 +42,22 @@ fn several_effects_report_each_leak() {
 // frob:tests crates/grimble-lints/src/pair_pass.rs::analyze
 #[test]
 fn non_react_file_is_not_applicable() {
-    let r = analyze(&[file("a.py", Language::Python, "setInterval(f, 1)")]);
+    let r = analyze(&[file("a.md", Language::Markdown, "setInterval(f, 1)")]);
     assert!(r.findings.is_empty());
     assert!(!r.not_applicable.is_empty());
+}
+
+// frob:ticket 01M99N5MQVP5713SYTSAJZTHQF
+// frob:tests crates/grimble-lints/src/pair_pass.rs::analyze
+#[test]
+fn an_unread_project_language_is_unresolved_once_not_clean() {
+    let r = analyze(&[
+        file("a.py", Language::Python, "setInterval(f, 1)"),
+        file("b.py", Language::Python, "x = 1"),
+    ]);
+    assert_eq!(r.findings.len(), 1, "{:?}", r.findings);
+    assert_eq!(r.findings[0].severity, gob_rules::Severity::Unresolved);
+    assert_eq!(r.findings[0].file, "a.py");
 }
 
 // frob:tests crates/grimble-lints/src/pair_pass.rs::analyze
@@ -132,7 +145,8 @@ fn unity_lambda_subscription_is_unresolved_not_warn() {
 fn non_unity_csharp_is_not_applicable() {
     let src = "public class Plain {\n void OnEnable() { Bus.Changed += Hit; }\n void Hit() {}\n}\n";
     let r = run_cs(src);
-    assert!(r.findings.is_empty());
+    assert_eq!(r.findings.len(), 1, "{:?}", r.findings);
+    assert_eq!(r.findings[0].severity, gob_rules::Severity::Unresolved);
     assert!(!r.not_applicable.is_empty());
 }
 

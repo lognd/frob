@@ -4,14 +4,14 @@
 
 use std::path::Path;
 
-use frob_doc::{Page, orphans};
-use gob_rules::{Finding, RuleDecl as _};
+use frob_doc::{Page, Unparsed, orphans};
+use gob_rules::{Finding, RuleDecl as _, Severity};
 use gob_text::{FileInterner, Span};
 
 use crate::rules::doc007::Doc007;
 use crate::todo::range;
 use crate::unity::tracked_paths;
-use crate::util::finding_def;
+use crate::util::{def_id, finding_def};
 
 /// Why the rule is a heuristic, quoted in every finding so a waiver can answer it.
 const HEURISTIC: &str = "orphans are found by following markdown links from the root pages; \
@@ -23,6 +23,7 @@ fn is_markdown(path: &str) -> bool {
 }
 
 /// DOC007 over every tracked markdown page: `docs/` pages unreachable from a root page.
+// frob:ticket 01M99N5PVZ226DBD09KT3WJ7Q8
 pub(crate) fn doc007(root: &Path, files: &mut FileInterner) -> Vec<Finding> {
     let loaded: Vec<(String, String)> = tracked_paths(root)
         .into_iter()
@@ -39,11 +40,32 @@ pub(crate) fn doc007(root: &Path, files: &mut FileInterner) -> Vec<Finding> {
         .iter()
         .map(|(path, text)| Page { path, text })
         .collect();
-    let found = match orphans(&pages) {
+    findings_of(orphans(&pages), files)
+}
+
+/// The DOC007 findings of an orphan scan; a page that did not parse is one Unresolved finding,
+/// because its links are unknown and the scan answered nothing.
+// frob:ticket 01M99N5PVZ226DBD09KT3WJ7Q8
+pub(crate) fn findings_of(
+    scan: Result<Vec<String>, Unparsed>,
+    files: &mut FileInterner,
+) -> Vec<Finding> {
+    let found = match scan {
         Ok(found) => found,
         Err(why) => {
-            tracing::warn!(%why, "DOC007 skipped");
-            return Vec::new();
+            tracing::warn!(%why, "DOC007 cannot judge: unresolved");
+            let Unparsed(path) = why;
+            let span = Span::new(files.intern(&path), range(0, 0));
+            let message = format!(
+                "DOC007 could not read the links of `{path}` (its markdown did not parse), so no orphan check ran; every docs page is unchecked, not clean"
+            );
+            return vec![Finding::new(
+                def_id(Doc007::DEF),
+                Severity::Unresolved,
+                Some(span),
+                message,
+                &format!("{path}:unparsed"),
+            )];
         }
     };
     found
@@ -57,4 +79,20 @@ pub(crate) fn doc007(root: &Path, files: &mut FileInterner) -> Vec<Finding> {
             finding_def(Doc007::DEF, Some(span), message, &path)
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:ticket 01M99N5PVZ226DBD09KT3WJ7Q8
+    // frob:tests crates/frob-obligations/src/doc_orphan.rs::findings_of
+    #[test]
+    fn a_page_that_does_not_parse_is_one_unresolved_finding_not_clean() {
+        let mut files = FileInterner::new();
+        let out = findings_of(Err(Unparsed("docs/a.md".to_owned())), &mut files);
+        assert_eq!(out.len(), 1, "{out:?}");
+        assert_eq!(out[0].severity, Severity::Unresolved);
+        assert!(out[0].message.contains("docs/a.md"));
+    }
 }

@@ -2,7 +2,7 @@
 
 // frob:ticket 01M3Z7157776CWEKRPG8886VJ4
 
-use gob_rules::Severity;
+use gob_rules::{Severity, UnresolvedReason};
 
 use crate::CiConfig;
 use crate::docker::{Instruction, Stage, is_internal, split_ref, stages};
@@ -76,7 +76,31 @@ fn root_user(path: &str, all: &[Stage], out: &mut Vec<Verdict>) {
     }
 }
 
+/// DK002 and DK003 Unresolved for a base image that still holds a `$` variable no `ARG` default
+/// resolved: its pin and tag are only known at build time.
+// frob:ticket 01M99N5QVZZDYNTRSTDR8KF97M
+fn unresolved_image(path: &str, stage: &Stage, cfg: &CiConfig, out: &mut Vec<Verdict>) {
+    let image = stage.image.as_str();
+    let rules: &[(&'static str, &str)] = if cfg.require_digest {
+        &[(DK002, "digest"), (DK003, "tag")]
+    } else {
+        &[(DK003, "tag")]
+    };
+    for (rule, what) in rules {
+        out.push(Verdict::unresolved(
+            rule,
+            UnresolvedReason::DynamicUnresolvable,
+            (path, stage.from_range),
+            format!(
+                "base image `{image}` holds a variable with no `ARG` default, so its {what} is only known at build time and is unchecked, not clean"
+            ),
+            format!("{path}:{image}:{what}"),
+        ));
+    }
+}
+
 /// DK002 and DK003 on the base image of `stage`.
+// frob:ticket 01M99N5QVZZDYNTRSTDR8KF97M
 fn base_image(
     path: &str,
     stage: &Stage,
@@ -85,7 +109,11 @@ fn base_image(
     out: &mut Vec<Verdict>,
 ) {
     let image = stage.image.as_str();
-    if image.is_empty() || image.contains('$') || is_internal(image, earlier) {
+    if image.contains('$') {
+        unresolved_image(path, stage, cfg, out);
+        return;
+    }
+    if image.is_empty() || is_internal(image, earlier) {
         return;
     }
     let (_, tag, digest) = split_ref(image);

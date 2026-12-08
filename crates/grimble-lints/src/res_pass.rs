@@ -65,10 +65,12 @@ fn finding(f: &PathFile<'_>, lines: &[&str], site: &Site) -> PathFinding {
     }
 }
 
-/// Run `RES001` over `files`.
+/// Run `RES001` over `files`; a project language the scan does not read is Unresolved once.
+// frob:ticket 01M99N5MQVP5713SYTSAJZTHQF
 pub fn analyze(files: &[PathFile<'_>]) -> ResReport {
     let mut report = ResReport::default();
     let mut examined = 0usize;
+    let mut unjudged: std::collections::BTreeSet<&str> = std::collections::BTreeSet::new();
     // Parsing and scanning is the whole cost and is independent per file, so it runs on the rayon
     // pool; the fold stays sequential so the report is deterministic.
     let scans: Vec<Result<Vec<Site>, ScanError>> = files
@@ -87,6 +89,12 @@ pub fn analyze(files: &[PathFile<'_>]) -> ResReport {
         };
         if judged(f.language) {
             examined += 1;
+        } else if crate::lang::is_project_language(f.language) && unjudged.insert(f.language.name())
+        {
+            // One Unresolved per language, at its first file: the rule cannot see it.
+            report.findings.push(crate::pass::unsupported_language(
+                RES001, f.path, f.language,
+            ));
         }
         let lines: Vec<&str> = if sites.is_empty() {
             Vec::new()

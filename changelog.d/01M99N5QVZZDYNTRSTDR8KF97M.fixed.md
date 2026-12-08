@@ -1,0 +1,1 @@
+CI005 now reports an Unresolved finding for a `timeout-minutes` expression (`${{ }}`), and DK002/DK003 for a base image holding a `$` variable with no `ARG` default, instead of skipping them silently; rule versions bumped to 2.

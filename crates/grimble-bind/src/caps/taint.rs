@@ -9,7 +9,7 @@
 
 // frob:ticket 01M6QA50A5BK89J2G8SCZ4WBPR
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use gob_rules::Severity;
 use gob_symbols::Target;
@@ -17,6 +17,7 @@ use gob_walk::{Owner, selects_unit_or_enclosing};
 
 use super::{Cx, Output, line_of, owner_of_use, scan_files, unit_at};
 use crate::model::Model;
+use crate::types::Reason;
 
 /// The atom a node provides to mark a symbol as a declassify boundary.
 const DECLASSIFY_ATOM: &str = "secret.declassify";
@@ -74,15 +75,20 @@ pub fn claim005_inapplicable(model: &Model) -> Option<&'static str> {
 }
 
 /// CLAIM005: report each secret environment value that reaches a print, log or HTTP sink.
+// frob:ticket 01M99N5G9QN80M21P76B7YZHDZ
 pub fn claim005(cx: &Cx<'_>, out: &mut Output) {
     let declassify = declassify_names(cx);
     tracing::debug!(count = declassify.len(), "declassify symbols resolved");
     let mut scanned = 0usize;
+    let mut skipped: BTreeMap<String, &str> = BTreeMap::new();
     for path in scan_files(cx) {
         let Some(code) = cx.code.file(path) else {
             continue;
         };
         if !matches!(code.language.as_str(), "python" | "rust") {
+            if is_project_language(&code.language) {
+                skipped.entry(code.language.clone()).or_insert(path);
+            }
             continue;
         }
         let (Some(src), Some(symbols)) = (code.source(), code.symbols()) else {
@@ -133,7 +139,33 @@ pub fn claim005(cx: &Cx<'_>, out: &mut Output) {
             }
         }
     }
+    report_unanalysed(&skipped, out);
     out.count("CLAIM005", scanned.max(1));
+}
+
+/// True for a language this repository's adapters read as project code.
+fn is_project_language(language: &str) -> bool {
+    matches!(
+        language,
+        "rust" | "python" | "typescript" | "javascript" | "csharp"
+    )
+}
+
+/// One Unresolved per language this pass skipped: its secret flows are unchecked, not clean.
+// frob:ticket 01M99N5G9QN80M21P76B7YZHDZ
+fn report_unanalysed(skipped: &BTreeMap<String, &str>, out: &mut Output) {
+    for (lang, path) in skipped {
+        tracing::warn!(lang, path, "CLAIM005 does not analyse this language");
+        out.unresolved(
+            "CLAIM005",
+            Reason::Fidelity,
+            &format!(
+                "CLAIM005 reads only Python and Rust; {lang} code (first seen in {path}) was not analysed, so a secret environment value reaching a sink there is unchecked, not clean"
+            ),
+            &format!("taint/unanalysed/{lang}"),
+            Some((path, (0, 0))),
+        );
+    }
 }
 
 /// The last-segment names of every symbol some `provides secret.declassify via SEL` selects.

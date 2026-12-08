@@ -1,0 +1,1 @@
+CAP001 now reports one Unresolved finding per node naming an owned file with an unlisted, non-data extension (for example .nim) instead of neither measuring nor reporting it; rule version bumped to 2.

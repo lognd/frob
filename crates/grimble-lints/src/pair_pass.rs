@@ -95,10 +95,13 @@ fn is_unity_file(f: &PathFile<'_>) -> bool {
     f.language == Language::CSharp && is_unity_source(f.text)
 }
 
-/// Run `PAIR001` (React and Unity vocabularies) over `files`.
+/// Run `PAIR001` (React and Unity vocabularies) over `files`; a project language neither
+/// vocabulary reads is Unresolved once.
+// frob:ticket 01M99N5MQVP5713SYTSAJZTHQF
 pub fn analyze(files: &[PathFile<'_>]) -> PairReport {
     let mut report = PairReport::default();
     let mut examined = 0usize;
+    let mut unjudged: std::collections::BTreeSet<&str> = std::collections::BTreeSet::new();
     // Parsing and scanning is the whole cost and is independent per file, so it runs on the rayon
     // pool; the fold stays sequential so the report is deterministic.
     let scans: Vec<Result<Vec<Hit>, ScanError>> =
@@ -115,6 +118,12 @@ pub fn analyze(files: &[PathFile<'_>]) -> PairReport {
         };
         if has_effect_roles(f.language) || is_unity_file(f) {
             examined += 1;
+        } else if crate::lang::is_project_language(f.language) && unjudged.insert(f.language.name())
+        {
+            // One Unresolved per language, at its first file: the rule cannot see it.
+            report.findings.push(crate::pass::unsupported_language(
+                PAIR001, f.path, f.language,
+            ));
         }
         let lines: Vec<&str> = if sites.is_empty() {
             Vec::new()

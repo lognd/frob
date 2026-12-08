@@ -212,3 +212,12 @@ fn nodet_csharp_aliased_forms_and_negatives_resolve() {
     let local = "class File { public static string ReadAllText(string p) => p; }\nclass A { string R(string p) => File.ReadAllText(p); }\n";
     assert!(cap001(&[("src/A.cs", local)]).is_empty());
 }
+
+// frob:ticket 01M99N5RVSYBH8FXY67EWBX1Q8
+// frob:tests crates/grimble-bind/src/caps.rs::unmeasured_tag
+#[test]
+fn nodet_unlisted_extension_is_named_not_skipped() {
+    let m = no_detector(&[("src/run.nim", "echo \"x\"\n")]);
+    assert_eq!(m.len(), 1, "{m:?}");
+    assert!(m[0].contains("nim code"), "{m:?}");
+}

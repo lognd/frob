@@ -1,3 +1,4 @@
+finding CAP001 unresolved:fidelity ~owns ipynb code but no capability detector
 finding SYS004 unresolved:fidelity ~node/loaders/owns[0]
 owner analysis.ipynb must:node/etl
 row node/etl owns analysis.ipynb must 2

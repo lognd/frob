@@ -33,6 +33,18 @@ pub fn is_code(language: Language) -> bool {
         )
 }
 
+/// True for the languages this repository's adapters read: Rust, Python, C# and the script family.
+///
+/// A pass that reads fewer of them reports each remaining one Unresolved once instead of clean.
+// frob:ticket 01M99N5MQVP5713SYTSAJZTHQF
+pub fn is_project_language(language: Language) -> bool {
+    script_family(language)
+        || matches!(
+            language,
+            Language::Rust | Language::Python | Language::CSharp
+        )
+}
+
 /// The language tag the symbol and effects tables use: the whole script family is `typescript`.
 pub fn tag(language: Language) -> &'static str {
     if script_family(language) {
@@ -45,6 +57,20 @@ pub fn tag(language: Language) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // frob:ticket 01M99N5MQVP5713SYTSAJZTHQF
+    // frob:tests crates/grimble-lints/src/lang.rs::is_project_language
+    #[test]
+    fn project_languages_are_the_five_adapters() {
+        let got: Vec<&str> = Language::ALL
+            .into_iter()
+            .filter(|l| is_project_language(*l))
+            .map(|l| l.name())
+            .collect();
+        assert_eq!(got.len(), 7, "{got:?}");
+        assert!(!is_project_language(Language::Java));
+        assert!(is_project_language(Language::Rust));
+    }
 
     // frob:tests crates/grimble-lints/src/lang.rs::script_family
     #[test]

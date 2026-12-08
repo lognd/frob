@@ -89,10 +89,14 @@ gob_mdtest::mdtest!(dir = "src/rules", runner = runner);
 fn absolute_path_is_an_error_outside_tests_and_advisory_inside() {
     // frob:tests crates/grimble-lints/src/pass.rs::analyze
     let src = "fn f() -> &'static str {\n    \"/home/ann/data.txt\"\n}\n";
-    let lib = run("src/lib.rs", src);
+    // RES001 and PAIR001 report their own once-per-language Unresolved; only PATH001 is judged here.
+    let only_path = |found: Vec<PathFinding>| -> Vec<PathFinding> {
+        found.into_iter().filter(|f| f.rule == "PATH001").collect()
+    };
+    let lib = only_path(run("src/lib.rs", src));
     assert_eq!(lib.len(), 1, "{lib:?}");
     assert_eq!((lib[0].rule, lib[0].severity), ("PATH001", Severity::Error));
-    let test = run("tests/a.rs", src);
+    let test = only_path(run("tests/a.rs", src));
     assert_eq!(test[0].severity, Severity::Error, "{test:?}");
 }
 

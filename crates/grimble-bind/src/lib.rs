@@ -274,6 +274,7 @@ fn grants_state(
 }
 
 // frob:doc docs/design/grimble/binding.md#12-the-relation-b
+// frob:ticket 01M99N5NVV4SH15E2BJT6YKWE3
 /// Build B and evaluate the SYS rules for one snapshot.
 ///
 /// Returns an empty [`Binding`] when the model declares no entity: with nothing to bind there
@@ -345,6 +346,7 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
     };
     let not_applicable = inapplicable_verdicts(&model, &rel, &graph, &lock);
     let mut out = eval::evaluate(&cx);
+    directives::report_unscanned(&code, &mut out);
     let live = live::Live::build(&code);
     let flow_contracts = model.flow_contracts();
     let manual_tests = model.manual_tests();

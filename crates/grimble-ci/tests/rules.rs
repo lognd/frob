@@ -1059,8 +1059,42 @@ fn dk003_stays_quiet_for_a_pinned_or_unknown_global_arg_default() {
     // frob:tests crates/grimble-ci/src/docker.rs::stages
     let pinned = "ARG BASE=alpine:3.20\nFROM ${BASE}\nUSER app\n";
     assert!(dk("DK003", pinned).is_empty());
+}
+
+// frob:ticket 01M99N5QVZZDYNTRSTDR8KF97M
+#[test]
+fn dk003_and_dk002_are_unresolved_for_an_arg_image_with_no_default() {
+    // frob:tests crates/grimble-ci/src/dk.rs::base_image
     let unknown = "ARG BASE\nFROM ${BASE}\nUSER app\n";
-    assert!(dk("DK003", unknown).is_empty());
+    let found = dk("DK003", unknown);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].severity, Severity::Unresolved);
+    let cfg = CiConfig {
+        require_digest: true,
+        ..CiConfig::default()
+    };
+    let strict: Vec<_> = run(&[("Dockerfile", unknown)], &cfg)
+        .findings
+        .into_iter()
+        .filter(|f| f.rule == "DK002")
+        .collect();
+    assert_eq!(strict.len(), 1, "{strict:?}");
+    assert_eq!(strict[0].severity, Severity::Unresolved);
+}
+
+// frob:ticket 01M99N5QVZZDYNTRSTDR8KF97M
+#[test]
+fn ci005_is_unresolved_for_an_expression_timeout() {
+    // frob:tests crates/grimble-ci/src/ci.rs::timeouts
+    let wf = "name: x\non: push\njobs:\n  c:\n    runs-on: ubuntu-latest\n    timeout-minutes: ${{ inputs.t }}\n    steps:\n      - run: echo hi\n";
+    let report = run(&[(".github/workflows/ci.yml", wf)], &CiConfig::default());
+    let found: Vec<_> = report
+        .findings
+        .iter()
+        .filter(|f| f.rule == "CI005")
+        .collect();
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].severity, Severity::Unresolved);
 }
 
 #[test]
