@@ -65,7 +65,7 @@ mod tests {
         let got: Vec<&str> = Language::ALL
             .into_iter()
             .filter(|l| is_project_language(*l))
-            .map(|l| l.name())
+            .map(gob_languages::Language::name)
             .collect();
         assert_eq!(got.len(), 7, "{got:?}");
         assert!(!is_project_language(Language::Java));
