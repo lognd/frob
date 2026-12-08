@@ -55,14 +55,14 @@ pub(crate) fn findings_of(
         Err(why) => {
             tracing::warn!(%why, "DOC007 cannot judge: unresolved");
             let Unparsed(path) = why;
-            let span = Span::new(files.intern(&path), range(0, 0));
+            let at = Span::new(files.intern(&path), range(0, 0));
             let message = format!(
                 "DOC007 could not read the links of `{path}` (its markdown did not parse), so no orphan check ran; every docs page is unchecked, not clean"
             );
             return vec![Finding::new(
                 def_id(Doc007::DEF),
                 Severity::Unresolved,
-                Some(span),
+                Some(at),
                 message,
                 &format!("{path}:unparsed"),
             )];
@@ -72,11 +72,11 @@ pub(crate) fn findings_of(
         .into_iter()
         .map(|path| {
             tracing::info!(%path, "DOC007 finding");
-            let span = Span::new(files.intern(&path), range(0, 0));
+            let at = Span::new(files.intern(&path), range(0, 0));
             let message = format!(
                 "no page links to this document from the docs index or a root page ({HEURISTIC})"
             );
-            finding_def(Doc007::DEF, Some(span), message, &path)
+            finding_def(Doc007::DEF, Some(at), message, &path)
         })
         .collect()
 }
