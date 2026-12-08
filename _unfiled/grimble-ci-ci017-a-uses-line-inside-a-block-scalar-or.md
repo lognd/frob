@@ -4,7 +4,8 @@ title = "grimble-ci CI017: a uses line inside a block scalar or heredoc is judge
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-08T15:33:21Z"
-updated = "2026-12-08T15:33:21Z"
+updated = "2026-12-08T15:33:27Z"
 +++
