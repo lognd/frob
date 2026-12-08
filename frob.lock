@@ -1905,6 +1905,18 @@ acked_at = "2026-11-03T06:12:05.195275758Z"
 reason = "owner directive: warnings to errors; each accept re-read and still justified"
 
 [[symbol]]
+identity = "crates/crunk-tailwind/node/helper.mjs::main"
+symref = "crates/crunk-tailwind/node/helper.mjs::main"
+sig = "77f5ba5200d4c7dadd0654698dbb1117137db6fb2997a3b127b796ff401357e3"
+body = "31d41ed390d3e3bcf1bd09da1354afde63aa9c272ea84cbe91ea8e83b156c92f"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "3046deb40fc94ef9c1cd24923a377c10bd9705e9a6dd25041bfa936b7d4540e6"
+contract = "e45bad251b73594e82308a044f015bf5e0de7440b33712046ba4a85e90f3cf97"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-08T04:30:51.5605471Z"
+reason = "COH002 accept reviewed: the decision must interleave with its effect at this site"
+
+[[symbol]]
 identity = "crates/crunk-tailwind/src/runtime/mod.rs::stderr_sink"
 symref = "crates/crunk-tailwind/src/runtime/mod.rs::stderr_sink"
 sig = "693e529fa6a13720fa40e45afe8557535d11a33149b12db27ea9f0d6bff6bdc4"
@@ -1915,6 +1927,18 @@ contract = "26647e6d7978aa79a26e8af7ede459f840c2c51b576706c7c6a83a5cc5909c93"
 acked_by = "lognd <logan@logandapp.com>"
 acked_at = "2026-11-03T06:12:05.195275758Z"
 reason = "owner directive: warnings to errors; each accept re-read and still justified"
+
+[[symbol]]
+identity = "crates/crunk/src/init/scaffold.rs::scaffold"
+symref = "crates/crunk/src/init/scaffold.rs::scaffold"
+sig = "03966d39652067415607da2b9935116e6bab3b5b52f77ac51020c232cf448128"
+body = "f7e53e11a984e2570540ff3436f3ce3e2d61580a0fbc1fff72927572b96396d0"
+doc = "9ffe7bbdf9b1dfa01e20c99beb8ad75ca184117564c7ee6417a82e7029d11bbe"
+attr = "3635f626301b5eb0c94b6bc9eb91057ed59e835ae45952876eb417b12177ff9f"
+contract = "f869d24a685e7931dd192388077d4e19738dada1109141a0aa0da6748de11c0d"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-08T04:30:51.5605471Z"
+reason = "COH002 accept reviewed: the decision must interleave with its effect at this site"
 
 [[symbol]]
 identity = "crates/crunk/src/query.rs"
@@ -2809,6 +2833,18 @@ acked_at = "2026-11-20T03:13:30.5910539Z"
 reason = "reviewed: generated bind() gained #[allow(clippy::too_many_lines)] only (~G76M9WS)"
 
 [[symbol]]
+identity = "crates/frob-check/src/concurrent.rs::claim_loop"
+symref = "crates/frob-check/src/concurrent.rs::claim_loop"
+sig = "3d643d3b0184ee5a825c84c5690027ea8530b8c7a85804b6cad11df9c2d46644"
+body = "d47da96f346fb97da881414b8eed6271c6d9762730d4273320ff11c152fdd659"
+doc = "7b363659bc4ca8bf24e37ccc5c4ea5b119fb379a9070354a52804dcc228c234f"
+attr = "d96fc69e68c885a39f26778b26b0684cf8b17ca52fe055479ed5d69f7d73d6be"
+contract = "9157f57725c9428f1299079ce3f0737e6fe0bfac07b5cafda1d749d004f6f073"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-08T04:30:51.5605471Z"
+reason = "COH002 accept reviewed: the decision must interleave with its effect at this site"
+
+[[symbol]]
 identity = "crates/frob-check/src/tool_trust.rs"
 symref = "crates/frob-check/src/tool_trust.rs"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
@@ -3314,6 +3350,30 @@ acked_by = "lognd <logan@logandapp.com>"
 acked_at = "2026-11-06T12:42:12.430799883Z"
 
 [[symbol]]
+identity = "crates/frob-evidence/src/coverage/mod.rs::run_coverage"
+symref = "crates/frob-evidence/src/coverage/mod.rs::run_coverage"
+sig = "2fedbbc0d5f4eb37c995d1613c712d3d151a7c96cfb76706a126911fe886dd53"
+body = "f4ed1f1c4d66605e04b38c18aba863c68b1033420c03473460855f6cb4ad9078"
+doc = "8e7c279f49394154c41d8487c12437f1c42ebf727c3a2bae03fd6986b39db6a7"
+attr = "10dddfd42da71dbf91300625d8e10606cd5d208791c97c1ff94d200bdc70078c"
+contract = "45ef935b9187ace96d950eafa15ea2fe222578cefa61fdd0cbe5996c2ef86db8"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-08T04:30:51.5605471Z"
+reason = "COH002 accept reviewed: the decision must interleave with its effect at this site"
+
+[[symbol]]
+identity = "crates/frob-evidence/src/import_v1.rs::ensure_plain_dir"
+symref = "crates/frob-evidence/src/import_v1.rs::ensure_plain_dir"
+sig = "8bbb82ca829b2d3333ffb03c67f0c136a730e9e60e0d5b005ea2beaa199652d8"
+body = "32cf5434f88ff6f66ceeb7f9f3e767ccd19eed5cc80c769a18477ee8d58fecaa"
+doc = "20b6507ebf75f1526bf9fbc08fb7c38e03b88d43b9d6963d3237d4c02af7acaa"
+attr = "f2c32ba121b09b458d948e49fe4122b7853d99ad280ca71b5e7b4ac55a3e1460"
+contract = "b6536c6b9d39b57877aff76cca8e5048ed6ee5a8d6e4263ac95e4ee9d1a0290c"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-08T04:30:51.5605471Z"
+reason = "COH002 accept reviewed: the decision must interleave with its effect at this site"
+
+[[symbol]]
 identity = "crates/frob-evidence/src/scrub.rs::tests"
 symref = "crates/frob-evidence/src/scrub.rs::tests"
 sig = "5f7e95cb480785c3a423257546c227aa5707125db96495e822a3cbecb547e068"
@@ -3443,6 +3503,42 @@ contract = "c7f882324869886d6b17fd66fc32c94caffedee22b8456bc61dcd6442bb09c1c"
 acked_by = "lognd <logan@logandapp.com>"
 acked_at = "2026-10-27T03:35:24.833957896Z"
 reason = "attest PATH001 fixture accepts"
+
+[[symbol]]
+identity = "crates/frob-land/src/lock.rs::judge_holder"
+symref = "crates/frob-land/src/lock.rs::judge_holder"
+sig = "45b0adec020e84a92c0a4f53509825d37445a7d0116f02b8dce564a475265a79"
+body = "88a421da60a956bd950cd6adfdb3842633b8f9318d3937c9fb966fe6fc7ee5da"
+doc = "03e3f855a1f5e6ba915524cdf486f7d551be7af134b7ae7aa6b93304bfc5489b"
+attr = "05478d16edcc346741e568766412f981c44e481f95a8b5764b1e44f0436b7fea"
+contract = "c833b073f3470032b62cc463950d7f61265036eb1aa86b89f67ff3ce3b6342c3"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-08T04:30:51.5605471Z"
+reason = "COH002 accept reviewed: the decision must interleave with its effect at this site"
+
+[[symbol]]
+identity = "crates/frob-land/src/lock.rs::replace_lock"
+symref = "crates/frob-land/src/lock.rs::replace_lock"
+sig = "e59eb48cb38c0794521b9cb6f841d618062c530b3b7a3d46a0c22be2fab64b48"
+body = "fe1cf83083eb8743cc21fc95292b459e5b4b01cb7af3f335154f46d6a1beef9d"
+doc = "a21b0a2b70ea890ed06fa27ff1de037b658b5e33508287d6fdf4bbb3c5719ec6"
+attr = "7635b6924adeb7050f731a22b49a3b88e89054a7f78e38a769e6530d582578d6"
+contract = "c15615a17fd51d5cd4906ed16bdf2a58848dac7a30a08bdcfbaf252d0a23519d"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-08T04:30:51.5605471Z"
+reason = "COH002 accept reviewed: the decision must interleave with its effect at this site"
+
+[[symbol]]
+identity = "crates/frob-land/src/train.rs::land_train"
+symref = "crates/frob-land/src/train.rs::land_train"
+sig = "dbab9f172641138f4950fa119e76e9180a099c571235906c14f61135bc8b9b92"
+body = "2e1626eeba7112610fa3234c14a8aa1fb1cb3dadb950c4cee444f596e76e1cf0"
+doc = "344407eae6506994444b3b56135be5468a690b4fa293a76072f0b2491fb6936f"
+attr = "01e5afb10a0e9b9c7ef25ab1258533b51370e1422460dc9a98f553883bd011ec"
+contract = "31c61d563884fbbe1c495d64878cfbf30dbb952183d71a78742dcd1d5fb71cb2"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-08T04:30:51.5605471Z"
+reason = "COH002 accept reviewed: the decision must interleave with its effect at this site"
 
 [[symbol]]
 identity = "crates/frob-land/tests/it/land.rs::same_dir"
@@ -3643,6 +3739,18 @@ acked_at = "2026-12-03T18:39:34.5895253Z"
 reason = "audit 29b: capped reads of config and blobs"
 
 [[symbol]]
+identity = "crates/frob-release/src/cut.rs::restore"
+symref = "crates/frob-release/src/cut.rs::restore"
+sig = "3502081b11a2a35379940529252109ef6509384f0996d730e0b311f93560a3e6"
+body = "faf021fa658d06e1dddbf72b42f9df8a862204a0234511bafd680f2164c783c4"
+doc = "6137da31451e40df9cf584358617fd97f13d0b4dce618ec027baafdd83f69254"
+attr = "dbabd0268196e14da46a8d96d8c9a38276587945ae4e6366938d22450f9c1e1e"
+contract = "8b52c34e598e64ed4ee7622f5b238c6539027ca7978656ccfab3154e58528ee2"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-08T04:30:51.5605471Z"
+reason = "COH002 accept reviewed: the decision must interleave with its effect at this site"
+
+[[symbol]]
 identity = "crates/frob-release/src/rules/mod.rs::bind"
 symref = "crates/frob-release/src/rules/mod.rs::bind"
 sig = "86c1b2352d30dda9b999b26dd73386debbc23e0c84f6540af94e2df43d651e4b"
@@ -3689,6 +3797,18 @@ acked_at = "2026-11-20T03:13:30.5910539Z"
 reason = "reviewed: generated bind() gained #[allow(clippy::too_many_lines)] only (~G76M9WS)"
 
 [[symbol]]
+identity = "crates/frob-worktree/src/claim_record.rs::clone_id"
+symref = "crates/frob-worktree/src/claim_record.rs::clone_id"
+sig = "3d84d68ee2a76fffff647640123403a06890e9567206711620607e1a30643d9e"
+body = "f8e3bec5e88ba612992934e453b501787c209bf5f65bcb2620f662ed2c7ba971"
+doc = "5e5097f68741bb26ac15ad71bd76e5310cc2ff0c76bd6558a96c1857fb115964"
+attr = "212b9aa23f6d59bbd5c45df15de6c8c11037b16dda35e316914b06de989ddf2e"
+contract = "4c12881d14f3f5d283afbd41c99e410201b30be740bfdf2ecae35a709540121a"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-08T04:30:51.5605471Z"
+reason = "COH002 accept reviewed: the decision must interleave with its effect at this site"
+
+[[symbol]]
 identity = "crates/frob-worktree/src/verbs.rs::prompt_yes"
 symref = "crates/frob-worktree/src/verbs.rs::prompt_yes"
 sig = "3f9f4b0de5674da2be7197519cd0d217ddf92c16aa531e53c1abb9cfd9ac59e6"
@@ -3698,6 +3818,18 @@ attr = "279be7376d06b4d0989481dfb3ff7bc9967178b7c31620f7161db39a711d2b66"
 contract = "94e21ec9cc1af9ad29e37421d5a2092d47c8a18fc58bb06afd2d996589b57fea"
 acked_by = "lognd <logan@logandapp.com>"
 acked_at = "2026-11-03T07:56:28.500027287Z"
+
+[[symbol]]
+identity = "crates/frob-worktree/src/work.rs::isolate_build_dir"
+symref = "crates/frob-worktree/src/work.rs::isolate_build_dir"
+sig = "ac4349085483b316ac869e148c9a32b3bfa99e76ac20b7f013350c8c1d9d3777"
+body = "cc44ae4559fc8959130ad6b3dd5cd100ceb918c8b9579ea4e1afb3a075ea2157"
+doc = "e6a74e7bf1026d6be1a7f35c1bc63cb5540c4e7edd7634cc96a0a3a47da70e51"
+attr = "64ecdf7c4b7757d11c624a6c33f65e4127a5d642d0c5ae2cbd584d13f814c5e8"
+contract = "053c7295f813c0b058b9612e21bfe8190ecad6e46c30dbaa8a6073b97a546716"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-08T04:30:51.5605471Z"
+reason = "COH002 accept reviewed: the decision must interleave with its effect at this site"
 
 [[symbol]]
 identity = "crates/frob-worktree/tests/it/gc.rs::windows_verbatim_dotdot_was_outside_not_admitted_and_literal_dotdot_is_refused"
@@ -4751,6 +4883,18 @@ acked_at = "2026-11-20T03:13:30.5910539Z"
 reason = "reviewed: generated bind() gained #[allow(clippy::too_many_lines)] only (~G76M9WS)"
 
 [[symbol]]
+identity = "crates/gob-dev/src/main.rs::profile_commands"
+symref = "crates/gob-dev/src/main.rs::profile_commands"
+sig = "03d75c34aeb33df62d242633989b647a7dd627e4d5f94e4cfddfba3e1077f415"
+body = "0ac9924cee73170fa90c100648df4c21a119b1f0afd32cf861c60e0d0a687b2a"
+doc = "1e46212c1a6cffea47bf32b18b5fa61b372abe689d9cc91738927f334a6778b6"
+attr = "63e9253ab66bb17e99fa8988909e9bd2bcda613e7a4f97ed5222f69a2b48e35e"
+contract = "746f2e6521ee755b358eb97f0848e687c03b646791f6cc4d8850e54347f81fe2"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-08T04:30:51.5605471Z"
+reason = "COH002 accept reviewed: the decision must interleave with its effect at this site"
+
+[[symbol]]
 identity = "crates/gob-dev/src/out.rs::emit"
 symref = "crates/gob-dev/src/out.rs::emit"
 sig = "5f8b19a490b5263ca66df7dfc5bfd0f2ae1264761c693aed762a74804ed89b1f"
@@ -4785,6 +4929,18 @@ contract = "e310ff8e409dd23064e575999dfd8752617c80ebecba459639640ecd6028b37c"
 acked_by = "lognd <logan@logandapp.com>"
 acked_at = "2026-10-27T03:35:24.833957896Z"
 reason = "attest PATH001 fixture accepts"
+
+[[symbol]]
+identity = "crates/gob-exec/src/runner.rs::supervise"
+symref = "crates/gob-exec/src/runner.rs::supervise"
+sig = "b7657ec196e3af4d4748cb0c07d9f873322e7ab142601c145b57a2b23e14cc82"
+body = "1c3f3008132e6e1b96f3b46c9dc832bc249b1afe9d8ac33b985c2a6c8416f518"
+doc = "f757e3addfb4076f38e4b35f195f91ba028ab1ee5d74c15b3760de986b729c13"
+attr = "8d53b3196d45ea2942e737316768132b46093708979bba33021011e48983b195"
+contract = "67b9a0f876585a79509dc7651bf9220eb5df1dc27016d7fba54e084a0423c6b2"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-08T04:30:51.5605471Z"
+reason = "COH002 accept reviewed: the decision must interleave with its effect at this site"
 
 [[symbol]]
 identity = "crates/gob-exec/tests/it/cmdline.rs::known_lines_for_the_merge_driver"
