@@ -1,0 +1,8 @@
+kind = "create"
+title = "frob release cut has no --dry-run"
+type = "story"
+category = "todo"
+priority = "medium"
+at = "2026-12-08T22:02:10Z"
+actor = "lognd"
+rev = 1
