@@ -3385,6 +3385,8 @@ dependencies = [
 name = "grimble-ci"
 version = "0.533.4"
 dependencies = [
+ "globset",
+ "gob-languages",
  "gob-mdtest",
  "gob-rules",
  "gob-symbols",
@@ -3396,6 +3398,7 @@ dependencies = [
  "serde_json",
  "toml",
  "tracing",
+ "tree-sitter",
 ]
 
 [[package]]

@@ -14,7 +14,7 @@ use gob_rules::Severity;
 use crate::CiConfig;
 use crate::finding::fire;
 use crate::verbs::calls;
-use crate::workflow::{Job, Workflow, run_of, uses_of, with_of};
+use crate::workflow::{Job, Workflow, key, run_of, scalar, strings_of, uses_of, with_of};
 use grimble_verdict::Verdict;
 
 /// Rule id: an external `uses:` not pinned to a full commit SHA.
@@ -256,7 +256,8 @@ fn head_checkouts(wf: &Workflow<'_>, jobs: &[Job<'_>], out: &mut Vec<Verdict>) {
             }
             let named = ["ref", "repository"].into_iter().find_map(|input| {
                 let value = with_of(step, input)?;
-                names_head(&value).then_some((input, value))
+                (names_head(&value) || head_via_indirection(&value, wf, job, step))
+                    .then_some((input, value))
             });
             if let Some((input, value)) = named {
                 out.push(fire(
@@ -269,6 +270,75 @@ fn head_checkouts(wf: &Workflow<'_>, jobs: &[Job<'_>], out: &mut Vec<Verdict>) {
             }
         }
     }
+}
+
+// frob:ticket 01M99NCQPHYAJH51KP93YCHNME
+/// What one level of indirection hides behind the context `token`: the value of `env.NAME` from the
+/// step, job or workflow `env:` (innermost first), or the whole text of the earlier step whose
+/// `id` is the `X` of `steps.X.outputs.*`.
+fn indirect_text(token: &str, wf: &Workflow<'_>, job: &Job<'_>, step: &Value) -> Option<String> {
+    let mut parts = token.split('.');
+    match parts.next()? {
+        "env" => {
+            let name = parts.next()?;
+            [key(step, "env"), job.env(), wf.env()]
+                .into_iter()
+                .flatten()
+                .find_map(|env| {
+                    env.as_object()?
+                        .iter()
+                        .find(|(k, _)| k.eq_ignore_ascii_case(name))
+                        .and_then(|(_, v)| scalar(v))
+                })
+        }
+        "steps" => {
+            let id = parts.next()?;
+            (parts.next()? == "outputs").then_some(())?;
+            job.steps()
+                .into_iter()
+                .find(|st| {
+                    key(st, "id")
+                        .and_then(scalar)
+                        .is_some_and(|i| i.eq_ignore_ascii_case(id))
+                })
+                .map(strings_of)
+        }
+        _ => None,
+    }
+}
+
+// frob:ticket 01M99NCQPHYAJH51KP93YCHNME
+/// True when an expression of `value` reads `env.NAME` or a step output whose source names the
+/// pull request head, one level deep.
+fn head_via_indirection(value: &str, wf: &Workflow<'_>, job: &Job<'_>, step: &Value) -> bool {
+    expressions(value)
+        .into_iter()
+        .flat_map(tokens)
+        .filter_map(|(norm, _)| indirect_text(&norm, wf, job, step))
+        .any(|text| names_head(&text))
+}
+
+// frob:ticket 01M99NCQPHYAJH51KP93YCHNME
+/// How the context `token` reaches an attacker: directly, or through `env.NAME` or a step output
+/// whose source is such a value (one level deep).
+fn reach_through(
+    token: &str,
+    ctx: (&Workflow<'_>, &Job<'_>, &Value),
+    cfg: &CiConfig,
+) -> Option<Reach> {
+    if let Some(direct) = reach_of(token, cfg) {
+        return Some(direct);
+    }
+    let text = indirect_text(token, ctx.0, ctx.1, ctx.2)?;
+    let mut found = None;
+    for (inner, _) in expressions(&text).into_iter().flat_map(tokens) {
+        match reach_of(&inner, cfg) {
+            Some(Reach::Narrow) => return Some(Reach::Narrow),
+            Some(Reach::Broad) => found = Some(Reach::Broad),
+            None => {}
+        }
+    }
+    found
 }
 
 /// The text of every `${{ ... }}` expression in `text` (an unterminated one runs to the end).
@@ -374,7 +444,7 @@ fn injections(wf: &Workflow<'_>, jobs: &[Job<'_>], cfg: &CiConfig, out: &mut Vec
             let mut broad: Vec<&str> = Vec::new();
             let mut seen: HashSet<&str> = HashSet::new();
             for (token, raw) in expressions(&script).into_iter().flat_map(|e| tokens(e)) {
-                let bucket = match reach_of(&token, cfg) {
+                let bucket = match reach_through(&token, (wf, job, step), cfg) {
                     Some(Reach::Narrow) => &mut narrow,
                     Some(Reach::Broad) => &mut broad,
                     None => continue,
@@ -426,6 +496,22 @@ fn credentials_dropped(step: &Value) -> bool {
     })
 }
 
+// frob:ticket 01M99NCHG962KS16EGCW3CQWXE
+/// True when a shell command of `script` is `git push` (past `-C dir`, `-c k=v` and the other
+/// options of `git` that take a value), whatever the spacing or quoting; a comment or an `echo`
+/// that only names it is not one.
+fn script_pushes(script: &str) -> bool {
+    let (found, _) = calls(script, &["git"]);
+    found.iter().any(|call| {
+        positional_words(
+            &call.args,
+            &["-C", "-c", "--git-dir", "--work-tree", "--namespace"],
+        )
+        .first()
+        .is_some_and(|w| w == "push")
+    })
+}
+
 /// CI010.
 fn persisted_credentials(wf: &Workflow<'_>, jobs: &[Job<'_>], out: &mut Vec<Verdict>) {
     let steps = || jobs.iter().flat_map(Job::steps);
@@ -438,7 +524,7 @@ fn persisted_credentials(wf: &Workflow<'_>, jobs: &[Job<'_>], out: &mut Vec<Verd
             .steps()
             .into_iter()
             .filter_map(run_of)
-            .any(|r| r.contains("git push"));
+            .any(script_pushes);
         for (idx, step) in job.steps().into_iter().enumerate() {
             if !is_checkout(step) || credentials_dropped(step) || pushes {
                 continue;

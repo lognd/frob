@@ -428,8 +428,7 @@ fn ci016_edge_cases() {
         assert!(fires(s), "{s:?}");
     }
     for s in [
-        "frob check --trust-from=origin/main",
-        "frob check --trust-from ${{ github.base_ref }}",
+        "frob check --trust-from=${{ github.event.pull_request.base.sha }}",
         "frob check --skip-tools",
         "echo frob check",
         "frob tickets",
@@ -468,7 +467,7 @@ fn ci016_clears_quoted_substitutions_that_trust_a_protected_ref() {
     // frob:tests crates/grimble-ci/src/lib.rs::analyze
     let fires = |s: &str| prt_ids(s, "").iter().any(|i| i == "CI016");
     for s in [
-        "x=\"$(frob check --trust-from origin/main)\"",
+        "x=\"$(frob check --trust-from ${{ github.event.pull_request.base.sha }})\"",
         "echo \"$(date) frob check\"",
         "echo '$(frob check)'",
     ] {
@@ -620,13 +619,16 @@ fn ci016_head_spellings_of_the_trust_ref() {
         "frob check --trust-from HEAD~1",
         "frob check --trust-from HEAD^",
         "frob check --trust-from @",
-        "frob check --trust-from origin/main --trust-from HEAD",
+        "frob check --trust-from ${{ github.event.pull_request.base.sha }} --trust-from HEAD",
         "frob check --trust-from \"$GITHUB_HEAD_REF\"",
         "frob check --trust-from ${GITHUB_HEAD_REF}",
     ] {
         assert_eq!(ci016_on(script), [Severity::Error], "{script:?}");
     }
-    assert!(ci016_on("frob check --trust-from \"$GITHUB_BASE_REF\"").is_empty());
+    assert_eq!(
+        ci016_on("frob check --trust-from \"$GITHUB_BASE_REF\""),
+        [Severity::Unresolved]
+    );
 }
 
 /// Rule ids of a privileged workflow whose job body is `steps`.

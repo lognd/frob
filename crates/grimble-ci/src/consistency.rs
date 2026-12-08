@@ -360,6 +360,81 @@ fn join<'a>(names: impl IntoIterator<Item = &'a &'a str>) -> String {
         .join(", ")
 }
 
+// frob:ticket 01M99NCRBFD9QX817WS0FJ4KY7
+/// The workflow files CODEOWNERS must cover: every file below `.github/workflows`, or a stand-in
+/// path when the repo has none.
+fn workflow_targets(repo: &Repo<'_>) -> Vec<String> {
+    let found: Vec<String> = repo
+        .files
+        .iter()
+        .filter(|f| f.starts_with(".github/workflows/"))
+        .cloned()
+        .collect();
+    if found.is_empty() {
+        vec![".github/workflows/x.yml".to_owned()]
+    } else {
+        found
+    }
+}
+
+// frob:ticket 01M99NCRBFD9QX817WS0FJ4KY7
+/// The glob and the "may also match an ancestor directory" flag for one CODEOWNERS pattern.
+fn entry_glob(pattern: &str) -> (String, bool) {
+    let dir_only = pattern.ends_with('/');
+    let core = pattern.trim_start_matches('/').trim_end_matches('/');
+    let anchored = pattern.starts_with('/') || core.contains('/');
+    let last = core.rsplit('/').next().unwrap_or(core);
+    let ancestors = dir_only || !last.contains(['*', '?', '[']);
+    let glob = if anchored {
+        core.to_owned()
+    } else {
+        format!("**/{core}")
+    };
+    (glob, ancestors)
+}
+
+// frob:ticket 01M99NCRBFD9QX817WS0FJ4KY7
+/// True when the CODEOWNERS `pattern` selects the repo-relative file `path`: gitignore-style
+/// anchoring, `*` stays inside one segment, `**` crosses segments, and a directory pattern (or one
+/// ending in a plain name) selects everything below it.
+fn selects(pattern: &str, path: &str) -> bool {
+    let (glob, ancestors) = entry_glob(pattern);
+    let Ok(glob) = globset::GlobBuilder::new(&glob)
+        .literal_separator(true)
+        .build()
+    else {
+        return false;
+    };
+    let matcher = glob.compile_matcher();
+    let parts: Vec<&str> = path.split('/').collect();
+    let dir_only = pattern.ends_with('/');
+    (1..=parts.len()).any(|n| {
+        let is_file = n == parts.len();
+        (!is_file || !dir_only) && (is_file || ancestors) && matcher.is_match(parts[..n].join("/"))
+    })
+}
+
+// frob:ticket 01M99NCRBFD9QX817WS0FJ4KY7
+/// True when the last CODEOWNERS entry selecting `path` lists at least one owner (a later entry with
+/// no owners clears ownership, as on GitHub).
+fn owned(text: &str, path: &str) -> bool {
+    let mut owner_listed = false;
+    for line in text.lines() {
+        let mut words = line
+            .split('#')
+            .next()
+            .unwrap_or_default()
+            .split_whitespace();
+        let Some(pattern) = words.next() else {
+            continue;
+        };
+        if selects(pattern, path) {
+            owner_listed = words.next().is_some();
+        }
+    }
+    owner_listed
+}
+
 /// CODEOWNERS covering `.github` when the file exists.
 fn codeowners(repo: &Repo<'_>, anchor: &str, out: &mut Vec<Verdict>) {
     let Some(path) = ["CODEOWNERS", ".github/CODEOWNERS", "docs/CODEOWNERS"]
@@ -375,27 +450,14 @@ fn codeowners(repo: &Repo<'_>, anchor: &str, out: &mut Vec<Verdict>) {
     let Some(text) = (repo.read)(path) else {
         return;
     };
-    let covered = text
-        .lines()
-        .filter(|l| !l.trim_start().starts_with('#'))
-        .filter_map(|l| l.split_whitespace().next())
-        .any(|p| {
-            matches!(
-                p,
-                "*" | "/.github/"
-                    | ".github/"
-                    | "/.github/**"
-                    | ".github/**"
-                    | "/.github"
-                    | ".github"
-            )
-        });
-    if !covered {
+    let targets = workflow_targets(repo);
+    let uncovered = targets.iter().find(|t| !owned(&text, t));
+    if let Some(target) = uncovered {
         out.push(fire(
             CI012,
             Severity::Error,
             (path, (0, 0)),
-            "CODEOWNERS has no entry covering `.github`, so workflow changes need no owner review; add `/.github/ @your-org/maintainers`".to_owned(),
+            format!("CODEOWNERS gives `{target}` no owner (no entry matches it, or the last one that does lists no owners), so workflow changes need no owner review; add `/.github/ @your-org/maintainers`"),
             "codeowners:github".to_owned(),
         ));
     }

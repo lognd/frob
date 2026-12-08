@@ -62,11 +62,14 @@ mod ci;
 mod consistency;
 mod dk;
 mod docker;
+mod expr;
 mod finding;
 mod gha;
 pub mod host;
 mod pincomment;
+mod publish;
 pub mod rules;
+mod shell;
 mod supply;
 mod trust;
 mod verbs;
@@ -119,6 +122,9 @@ pub struct CiConfig {
     pub require_digest: bool,
     /// URL hosts whose downloads may be piped into a shell (`DK004`).
     pub allow_pipe_hosts: Vec<String>,
+    /// Branches the host protects (`main`), which `CI016` accepts as a `--trust-from` ref. The
+    /// workflow text cannot show branch protection, so a branch is trusted only when listed here.
+    pub protected_refs: Vec<String>,
 }
 
 impl Default for CiConfig {
@@ -130,6 +136,7 @@ impl Default for CiConfig {
             contexts: Vec::new(),
             require_digest: false,
             allow_pipe_hosts: Vec::new(),
+            protected_refs: Vec::new(),
         }
     }
 }
@@ -204,7 +211,7 @@ fn check_workflows<'a>(
                 report.findings.extend(ci::check(&wf, cfg, &mut subjects));
                 supply::check(&wf, cfg, &mut report.findings);
                 gha::check(&wf, &mut report.findings);
-                trust::check(&wf, &mut report.findings);
+                trust::check(&wf, cfg, &mut report.findings);
                 parsed.push(wf);
             }
             Err(why) => {

@@ -201,3 +201,26 @@ pub(crate) fn strings_of(v: &Value) -> String {
     walk(v, &mut out);
     out
 }
+
+// frob:ticket 01M99NCHG962KS16EGCW3CQWXE
+/// The literal `NAME: value` pairs of the given `env:` mappings, later mappings winning. A value
+/// holding an expression is not a literal and hides any earlier value of that name.
+pub(crate) fn literal_env(layers: &[Option<&Value>]) -> crate::shell::Env {
+    let mut env = crate::shell::Env::new();
+    for layer in layers.iter().copied().flatten() {
+        let Some(map) = layer.as_object() else {
+            continue;
+        };
+        for (name, value) in map {
+            match scalar(value) {
+                Some(v) if !v.contains("${{") => {
+                    env.insert(name.clone(), v);
+                }
+                _ => {
+                    env.remove(name);
+                }
+            }
+        }
+    }
+    env
+}

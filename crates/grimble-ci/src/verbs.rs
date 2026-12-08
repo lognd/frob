@@ -10,6 +10,9 @@
 
 // frob:ticket 01M5F010Y998BXB67KPZ4T040N
 // frob:ticket 01M5F010V5GV0B7KJ7M5QQG70Q
+// frob:ticket 01M99NCHG962KS16EGCW3CQWXE
+
+use crate::shell::Env;
 
 /// Top-level `frob` verbs and their subcommands (empty for a leaf verb), deprecated aliases included.
 pub const VERBS: &[(&str, &[&str])] = &[
@@ -213,7 +216,7 @@ pub(crate) fn unknown_verbs(script: &str) -> Vec<UnknownVerb> {
 }
 
 /// The program a simple command runs and the words after it, past assignments, keywords and wrappers.
-fn program_and_args(words: &[String]) -> Option<(&str, Vec<&str>)> {
+pub(crate) fn program_and_args(words: &[String]) -> Option<(&str, Vec<&str>)> {
     let mut it = words.iter().map(String::as_str).peekable();
     while let Some(w) = it.peek().copied() {
         if is_assignment(w) || PREFIXES.contains(&w) {
@@ -257,6 +260,12 @@ impl Call {
         program_name(&self.program)
     }
 
+    /// True when the program word is a variable the script did not resolve (`$CARGO`), so the
+    /// command may be any program.
+    pub fn is_dynamic(&self) -> bool {
+        self.program.contains('$')
+    }
+
     /// The first positional word, skipping the global options that take a value.
     pub fn verb(&self) -> Option<&str> {
         let mut it = self.args.iter().map(String::as_str);
@@ -271,22 +280,40 @@ impl Call {
     }
 }
 
-/// Every simple command of `script` whose program file name is one of `programs`, looking inside
-/// `sh -c '..'` scripts and `cargo run -- ..` invocations too. The flag is true when a heredoc
-/// never closed, so the rest of the script was not read.
+/// What reading the commands of one script found.
+#[derive(Debug, Default)]
+pub(crate) struct Calls {
+    /// The invocations asked for.
+    pub found: Vec<Call>,
+    /// True when a heredoc never closed.
+    pub open_heredoc: bool,
+    /// True when the script could not be parsed at all, so no command was read.
+    pub unparsed: bool,
+}
+
+/// Every simple command of `script` whose program file name is one of `programs` (every command
+/// when `programs` is empty), looking inside `sh -c '..'` scripts and `cargo run -- ..`
+/// invocations too. `env` holds the literal values `$NAME` may resolve to.
+pub(crate) fn calls_in(script: &str, env: &Env, programs: &[&str]) -> Calls {
+    let mut out = Calls::default();
+    collect_calls(script, env, programs, 0, &mut out);
+    out
+}
+
+/// [`calls_in`] with no environment, as a pair of the calls and the open-heredoc flag.
 pub(crate) fn calls(script: &str, programs: &[&str]) -> (Vec<Call>, bool) {
-    let mut found = Vec::new();
-    let open = collect_calls(script, programs, 0, &mut found);
-    (found, open)
+    let c = calls_in(script, &Env::new(), programs);
+    (c.found, c.open_heredoc)
 }
 
 /// How deep `sh -c` scripts nest before the scan stops reading them.
 const MAX_NESTING: usize = 4;
 
-/// The recursion of [`calls`]; returns true when a heredoc stayed open.
-fn collect_calls(script: &str, programs: &[&str], depth: usize, found: &mut Vec<Call>) -> bool {
-    let scan = scan_commands(script);
-    let mut open = scan.open_heredoc;
+/// The recursion of [`calls_in`].
+fn collect_calls(script: &str, env: &Env, programs: &[&str], depth: usize, out: &mut Calls) {
+    let scan = crate::shell::parse_script(script, env);
+    out.open_heredoc |= scan.open_heredoc;
+    out.unparsed |= !scan.parsed;
     for words in &scan.commands {
         let Some((program, args)) = program_and_args(words) else {
             continue;
@@ -302,7 +329,7 @@ fn collect_calls(script: &str, programs: &[&str], depth: usize, found: &mut Vec<
                 a == "-command" || (a.starts_with('-') && !a.starts_with("--") && a.contains('c'))
             });
             if let Some(inner) = at.and_then(|i| call.args.get(i + 1)) {
-                open |= collect_calls(inner, programs, depth + 1, found);
+                collect_calls(inner, env, programs, depth + 1, out);
             }
         }
         if name == "cargo"
@@ -310,19 +337,10 @@ fn collect_calls(script: &str, programs: &[&str], depth: usize, found: &mut Vec<
         {
             call = inner;
         }
-        if programs.contains(&call.name().as_str()) {
-            found.push(call);
+        if programs.is_empty() || programs.contains(&call.name().as_str()) {
+            out.found.push(call);
         }
     }
-    let nested = if depth < MAX_NESTING {
-        scan.substitutions.len()
-    } else {
-        0
-    };
-    for inner in scan.substitutions.iter().take(nested) {
-        open |= collect_calls(inner, programs, depth + 1, found);
-    }
-    open
 }
 
 /// The program and arguments `cargo run` hands over: `cargo run -p frob -- check` runs `frob check`.
@@ -422,244 +440,7 @@ fn is_assignment(w: &str) -> bool {
 /// The shell line-continuation marker.
 const CONTINUATION: char = 0x5c_u8 as char;
 
-/// What a scan of a script found.
-struct Scan {
-    /// The simple commands as word lists.
-    commands: Vec<Vec<String>>,
-    /// True when a heredoc opened and the script ended before its delimiter.
-    open_heredoc: bool,
-    /// The bodies of `$( )` and backtick substitutions inside double quotes, which the word
-    /// split reads as plain text.
-    substitutions: Vec<String>,
-}
-
-/// The simple commands of a script as word lists: continuations joined, heredoc bodies and
-/// comments dropped, quotes removed.
+/// The simple commands of a script as word lists (see [`crate::shell`]).
 fn commands(script: &str) -> Vec<Vec<String>> {
-    scan_commands(script).commands
-}
-
-/// [`commands`] plus whether a heredoc was left open.
-fn scan_commands(script: &str) -> Scan {
-    let joined = script
-        .replace(&format!("{CONTINUATION}\r\n"), "")
-        .replace(&format!("{CONTINUATION}\n"), "");
-    let mut out = Vec::new();
-    let mut live = String::new();
-    let mut heredoc: Option<String> = None;
-    for line in joined.lines() {
-        if let Some(delim) = &heredoc {
-            if line.trim() == delim {
-                heredoc = None;
-            }
-            continue;
-        }
-        out.extend(split_line(line));
-        live.push_str(line);
-        live.push('\n');
-        heredoc = heredoc_delimiter(line);
-    }
-    Scan {
-        commands: out,
-        open_heredoc: heredoc.is_some(),
-        substitutions: quoted_substitutions(&live),
-    }
-}
-
-/// The bodies of the `$( )` and backtick substitutions that sit inside double quotes in `text`.
-fn quoted_substitutions(text: &str) -> Vec<String> {
-    let chars: Vec<char> = text.chars().collect();
-    let mut found = Vec::new();
-    let mut quote: Option<char> = None;
-    let mut i = 0;
-    while i < chars.len() {
-        let c = chars[i];
-        match (quote, c) {
-            (Some('\''), '\'') | (Some('"'), '"') => quote = None,
-            (Some('\''), _) => {}
-            (_, CONTINUATION) => i += 1,
-            (None, '\'' | '"') => quote = Some(c),
-            (Some(_), '$') if chars.get(i + 1) == Some(&'(') => {
-                let end = substitution_end(&chars, i + 2);
-                found.push(chars[i + 2..end].iter().collect());
-                i = end;
-            }
-            (Some(_), '`') => {
-                let end = chars[i + 1..]
-                    .iter()
-                    .position(|x| *x == '`')
-                    .map_or(chars.len(), |at| i + 1 + at);
-                found.push(chars[i + 1..end].iter().collect());
-                i = end;
-            }
-            _ => {}
-        }
-        i += 1;
-    }
-    found
-}
-
-/// The index of the `)` that closes a `$(` whose body starts at `from`, else the end of `chars`.
-fn substitution_end(chars: &[char], from: usize) -> usize {
-    let mut depth = 1_usize;
-    for (offset, c) in chars[from..].iter().enumerate() {
-        match c {
-            '(' => depth += 1,
-            ')' => depth -= 1,
-            _ => {}
-        }
-        if depth == 0 {
-            return from + offset;
-        }
-    }
-    chars.len()
-}
-
-/// The delimiter of a `<<EOF` / `<<-'EOF'` heredoc opened on `line`. A `<<` inside quotes, a
-/// comment or `(( ))` arithmetic, a `<<<` here-string and a shift such as `1<<4` open none.
-fn heredoc_delimiter(line: &str) -> Option<String> {
-    let chars: Vec<char> = line.chars().collect();
-    let mut quote: Option<char> = None;
-    let mut i = 0;
-    while i < chars.len() {
-        let c = chars[i];
-        if let Some(q) = quote {
-            if c == CONTINUATION && q == '"' {
-                i += 1;
-            } else if c == q {
-                quote = None;
-            }
-            i += 1;
-            continue;
-        }
-        match c {
-            CONTINUATION => i += 1,
-            '\'' | '"' => quote = Some(c),
-            '#' if i == 0 || chars[i - 1].is_whitespace() => return None,
-            '(' if chars.get(i + 1) == Some(&'(') => {
-                let close = (i + 2..chars.len().saturating_sub(1))
-                    .find(|&j| chars[j] == ')' && chars[j + 1] == ')');
-                i = close.map_or(chars.len(), |j| j + 1);
-            }
-            '<' if chars.get(i + 1) == Some(&'<') => {
-                if chars.get(i + 2) == Some(&'<') {
-                    i += 2;
-                } else if let Some(delim) = delimiter_at(&chars, i + 2) {
-                    return Some(delim);
-                } else {
-                    i += 1;
-                }
-            }
-            _ => {}
-        }
-        i += 1;
-    }
-    None
-}
-
-/// The heredoc word that starts at `at` (just after `<<`): an optional `-`, blanks, an optional
-/// quote, then a word that begins with a letter or underscore.
-fn delimiter_at(chars: &[char], at: usize) -> Option<String> {
-    let mut j = at;
-    if chars.get(j) == Some(&'-') {
-        j += 1;
-    }
-    while chars.get(j).is_some_and(|c| c.is_whitespace()) {
-        j += 1;
-    }
-    if matches!(chars.get(j), Some('\'' | '"')) {
-        j += 1;
-    }
-    let word: String = chars[j.min(chars.len())..]
-        .iter()
-        .take_while(|c| c.is_ascii_alphanumeric() || **c == '_')
-        .collect();
-    word.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
-        .then_some(word)
-}
-
-/// Split one logical line into simple commands.
-fn split_line(line: &str) -> Vec<Vec<String>> {
-    let chars: Vec<char> = line.chars().collect();
-    let mut out: Vec<Vec<String>> = Vec::new();
-    let mut words: Vec<String> = Vec::new();
-    let mut cur: Option<String> = None;
-    let mut i = 0;
-    while i < chars.len() {
-        let c = chars[i];
-        let peek = |n: usize| chars.get(i + n).copied();
-        match c {
-            '\'' => {
-                let end = chars[i + 1..].iter().position(|x| *x == '\'');
-                let stop = end.map_or(chars.len(), |e| i + 1 + e);
-                cur.get_or_insert_with(String::new)
-                    .extend(&chars[i + 1..stop]);
-                i = stop;
-            }
-            '"' => {
-                let w = cur.get_or_insert_with(String::new);
-                i += 1;
-                while i < chars.len() && chars[i] != '"' {
-                    if chars[i] == '\\' && i + 1 < chars.len() {
-                        i += 1;
-                    }
-                    w.push(chars[i]);
-                    i += 1;
-                }
-            }
-            '\\' => {
-                if let Some(n) = peek(1) {
-                    let w = cur.get_or_insert_with(String::new);
-                    if n.is_alphanumeric() && is_path_prefix(w) {
-                        // `.\frob` and `C:\tools\frob.exe`: a Windows path, not an escape.
-                        w.push('/');
-                    } else {
-                        w.push(n);
-                        i += 1;
-                    }
-                }
-            }
-            '$' if peek(1) == Some('{') => {
-                let close = if peek(2) == Some('{') { "}}" } else { "}" };
-                let close: Vec<char> = close.chars().collect();
-                let end = (i..chars.len())
-                    .find(|&j| chars[j..].starts_with(&close))
-                    .map_or(chars.len(), |j| j + close.len());
-                cur.get_or_insert_with(String::new).extend(&chars[i..end]);
-                i = end - 1;
-            }
-            '#' if cur.is_none() => break,
-            c if c.is_whitespace() => flush(&mut cur, &mut words),
-            '|' | '&' | ';' | '(' | ')' | '`' => {
-                flush(&mut cur, &mut words);
-                if !words.is_empty() {
-                    out.push(std::mem::take(&mut words));
-                }
-            }
-            c => cur.get_or_insert_with(String::new).push(c),
-        }
-        i += 1;
-    }
-    flush(&mut cur, &mut words);
-    if !words.is_empty() {
-        out.push(words);
-    }
-    out
-}
-
-/// True when `word` so far reads as the start of a path (`.`, `..`, `C:` or one holding a `/`).
-fn is_path_prefix(word: &str) -> bool {
-    let mut chars = word.chars();
-    let drive = matches!(
-        (chars.next(), chars.next(), chars.next()),
-        (Some(d), Some(':'), None) if d.is_ascii_alphabetic()
-    );
-    drive || word == "." || word == ".." || word.contains('/')
-}
-
-/// Move the word in progress, if any, onto `words`.
-fn flush(cur: &mut Option<String>, words: &mut Vec<String>) {
-    if let Some(w) = cur.take() {
-        words.push(w);
-    }
+    crate::shell::parse_script(script, &Env::new()).commands
 }
