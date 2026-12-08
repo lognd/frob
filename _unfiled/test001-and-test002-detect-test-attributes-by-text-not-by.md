@@ -4,7 +4,8 @@ title = "TEST001 and TEST002 detect test attributes by text, not by the parsed a
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-08T05:37:21Z"
-updated = "2026-12-08T05:37:21Z"
+updated = "2026-12-08T05:37:29Z"
 +++
