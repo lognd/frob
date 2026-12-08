@@ -4,7 +4,8 @@ title = "fn.code includes non-docstring string literal text from the function bo
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-08T17:22:08Z"
-updated = "2026-12-08T17:22:08Z"
+updated = "2026-12-08T17:22:12Z"
 +++
