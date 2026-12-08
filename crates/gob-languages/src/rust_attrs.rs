@@ -164,7 +164,12 @@ pub fn rust_attributes(tree: &ParsedTree) -> Vec<RustAttribute> {
                             "attribute_item" | "line_comment" | "block_comment"
                         )
                     });
-                    read_attribute(*kid, text, next.map(|n| n.start_byte()), &mut out);
+                    read_attribute(
+                        *kid,
+                        text,
+                        next.map(tree_sitter::Node::start_byte),
+                        &mut out,
+                    );
                 }
                 "inner_attribute_item" => read_attribute(*kid, text, None, &mut out),
                 _ => {}

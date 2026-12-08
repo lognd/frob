@@ -227,12 +227,11 @@ fn scan_source(src: &str, python: bool, declassify: &BTreeSet<String>) -> Vec<Hi
         // `line_o` is the code as written; `line_m` is the same bytes with comments blanked and
         // string contents blanked (apart from `{..}` interpolations), so structure is read from
         // `line_m` and only an environment variable's literal name is read from `line_o`.
-        let (line_o, line_m) = match &masked {
-            Some(m) => (raw, &m[start..offset]),
-            None => {
-                let cut = strip_comment(raw, python);
-                (cut, cut)
-            }
+        let (line_o, line_m) = if let Some(m) = &masked {
+            (raw, &m[start..offset])
+        } else {
+            let cut = strip_comment(raw, python);
+            (cut, cut)
         };
         let trimmed = line_m.trim_start();
         let lead = line_m.len() - trimmed.len();
@@ -349,7 +348,7 @@ fn strip_declassified_pair(
     let bytes: Vec<u8> = orig
         .bytes()
         .zip(expr.bytes().zip(blanked.bytes()))
-        .map(|(o, (e, b))| if e != b { b' ' } else { o })
+        .map(|(o, (e, b))| if e == b { o } else { b' ' })
         .collect();
     let orig = String::from_utf8(bytes).unwrap_or_else(|_| blanked.clone());
     (blanked, orig)
