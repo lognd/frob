@@ -657,6 +657,8 @@ impl Ledger {
         // frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
         // The patch is planned against one tip and committed only on that tip; a writer that got in
         // between sends us back to re-plan, so `--add-label` from many callers keeps every label.
+        // Queueing at the gate first keeps that re-planning rare when many callers race.
+        let _gate = crate::write_gate::WriteGate::enter(self.index_path());
         for attempt in 0..crate::ledger::TIP_RETRIES {
             let s = self.synced()?;
             let tip = s.tip;
@@ -699,6 +701,7 @@ impl Ledger {
             return Err(LedgerError::invalid("a comment needs a non-empty body"));
         }
         // frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
+        let _gate = crate::write_gate::WriteGate::enter(self.index_path());
         for attempt in 0..crate::ledger::TIP_RETRIES {
             let s = self.synced()?;
             let tip = s.tip;

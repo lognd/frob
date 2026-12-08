@@ -342,14 +342,18 @@ fn pick_claimant(claims: &mut [(bool, String)]) -> (String, Vec<String>) {
 }
 
 /// How many times [`Ledger::synced`] starts over because another writer moved the index.
-const MAX_SYNC_ATTEMPTS: usize = 16;
+const MAX_SYNC_ATTEMPTS: usize = 32;
 
 /// Run `attempt` until it yields a value, at most `limit` times; `None` means "start over".
+// frob:ticket 01M9BVXF3H9J3KGKDS56PJZYQD
 fn retry_bounded<T>(limit: usize, mut attempt: impl FnMut() -> Result<Option<T>>) -> Result<T> {
-    for _ in 0..limit {
+    for n in 0..limit {
         if let Some(done) = attempt()? {
             return Ok(done);
         }
+        // Starting over at once re-reads the tree while the writer that moved the index is still
+        // writing it; a growing jittered pause lets it finish and de-synchronises the others.
+        std::thread::sleep(tip_backoff(u32::try_from(n).unwrap_or(u32::MAX)));
     }
     Err(std::io::Error::new(
         std::io::ErrorKind::WouldBlock,
@@ -435,26 +439,29 @@ fn pause_after_ref_miss(name: &str, attempt: u32) {
 
 /// How many times a write re-plans over a moved ledger tip before giving up.
 // frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
-pub const TIP_RETRIES: u32 = 200;
+pub const TIP_RETRIES: u32 = 120;
 
-/// The pause before re-planning over a moved tip: short, growing and jittered so racing writers
-/// do not retry in lockstep.
-// frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
-pub fn tip_backoff(attempt: u32) -> std::time::Duration {
-    std::time::Duration::from_millis(u64::from(attempt.min(20)) * 3 + tip_jitter(attempt))
+/// First window of the re-plan pause; it doubles per lost race up to [`TIP_BACKOFF_CAP`].
+const TIP_BACKOFF_BASE: std::time::Duration = std::time::Duration::from_millis(5);
+/// Largest re-plan pause window, so the whole [`TIP_RETRIES`] budget stays bounded (about half a minute).
+const TIP_BACKOFF_CAP: std::time::Duration = std::time::Duration::from_millis(320);
+
+/// The window the pause before re-planning over a moved tip is drawn from: doubling per lost race.
+///
+/// A plan costs far more than a commit, so with N writers a fixed short pause leaves them
+/// re-planning in lockstep and the unlucky one loses every round; a window that doubles spreads
+/// them out until the winners drain, whatever N is.
+// frob:ticket 01M9BVXF3H9J3KGKDS56PJZYQD
+pub fn tip_backoff_window(attempt: u32) -> std::time::Duration {
+    gob_time::backoff_ceiling(TIP_BACKOFF_BASE, TIP_BACKOFF_CAP, attempt)
 }
 
-/// Up to 23 ms of jitter. Only `gob_time` reads the wall clock, so the entropy is the per-process
-/// random seed of `RandomState` mixed with the pid, the attempt and a per-process counter.
-fn tip_jitter(attempt: u32) -> u64 {
-    use std::hash::{BuildHasher as _, Hash as _, Hasher as _};
-    use std::sync::atomic::{AtomicU64, Ordering};
-    static CALLS: AtomicU64 = AtomicU64::new(0);
-    let mut hasher = std::collections::hash_map::RandomState::new().build_hasher();
-    std::process::id().hash(&mut hasher);
-    attempt.hash(&mut hasher);
-    CALLS.fetch_add(1, Ordering::Relaxed).hash(&mut hasher);
-    hasher.finish() % 23
+/// The pause before re-planning over a moved tip: half the window fixed plus jitter over the rest,
+/// so racing writers do not retry in lockstep and the pause never collapses to zero.
+// frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
+// frob:ticket 01M9BVXF3H9J3KGKDS56PJZYQD
+pub fn tip_backoff(attempt: u32) -> std::time::Duration {
+    gob_time::equal_jitter(tip_backoff_window(attempt), attempt, "tip")
 }
 
 /// The error for a write that lost the tip race on every attempt.
@@ -1442,6 +1449,8 @@ impl Ledger {
     /// writer's events and the rendered ticket file are never overwritten with a stale fold.
     // frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
     pub(crate) fn commit_events(&self, verb: &str, id: TicketId, new: &[Event]) -> Result<Applied> {
+        // frob:ticket 01M9BVXF3H9J3KGKDS56PJZYQD
+        let _gate = crate::write_gate::WriteGate::enter(self.index_path());
         for attempt in 0..TIP_RETRIES {
             match self.commit_events_at(verb, id, new, None) {
                 Err(LedgerError::Git(gob_git::GitError::TipMoved { .. })) => {
@@ -1861,7 +1870,19 @@ mod tests {
         let delays: std::collections::BTreeSet<_> =
             (0..64).map(|_| tip_backoff(5).as_millis()).collect();
         assert!(delays.len() > 1, "same-pid, same-attempt calls must differ");
-        assert!(delays.iter().all(|d| (15..15 + 23).contains(d)));
+        assert!(delays.iter().all(|d| (80..160).contains(d)), "{delays:?}");
+    }
+
+    // frob:ticket 01M9BVXF3H9J3KGKDS56PJZYQD
+    // frob:tests crates/frob-ledger/src/ledger.rs::tip_backoff_window
+    #[test]
+    fn the_replan_window_doubles_per_lost_race_up_to_its_cap() {
+        let ms = |a| tip_backoff_window(a).as_millis();
+        assert_eq!((ms(0), ms(1), ms(2), ms(3)), (5, 10, 20, 40));
+        assert_eq!(ms(6), 320, "the window reaches the cap");
+        assert_eq!(ms(u32::MAX), 320, "and stays there");
+        let worst: u128 = (0..TIP_RETRIES).map(ms).sum();
+        assert!(worst < 40_000, "the whole budget stays bounded: {worst} ms");
     }
 
     // frob:tests crates/frob-ledger/src/ledger.rs::retry_bounded

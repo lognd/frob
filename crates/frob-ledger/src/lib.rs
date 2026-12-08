@@ -110,6 +110,7 @@ pub mod sync_policy; // frob:ticket 01M5CW04GHM970H5KR4EV5KK0X
 pub mod tick;
 pub mod triage;
 pub mod usage;
+mod write_gate; // frob:ticket 01M9BVXF3H9J3KGKDS56PJZYQD
 
 pub use error::{Candidate, LedgerError, Result};
 pub use host::{LedgerHost, LedgerView, evaluation_failed};

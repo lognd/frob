@@ -1,0 +1,1 @@
+Concurrent ledger writers no longer starve each other: writes on one index now queue behind an advisory file lock before planning, the re-plan pause doubles with jitter up to 320 ms (was a flat few tens of ms), and an index sync that keeps losing its race pauses between attempts instead of spinning.

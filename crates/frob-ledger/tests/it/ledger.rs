@@ -2329,6 +2329,7 @@ fn one_malformed_event_file_is_skipped_reported_and_hides_no_ticket() {
 }
 
 // frob:ticket 01M8M95BQYQ4BRCEBY9BMTYJ7P
+// frob:ticket 01M9BVXF3H9J3KGKDS56PJZYQD
 // frob:tests crates/frob-ledger/src/ops.rs::Ledger.update
 /// Sixteen handles each add four labels one after another on the branch layout, sharing one index
 /// file: not one of the sixty-four labels may be lost to an index repair that regressed the shared
@@ -2364,7 +2365,9 @@ fn heavily_contended_label_adds_lose_nothing_on_the_branch_layout() {
                         add_labels: vec![format!("l{n}-{round}")],
                         ..Patch::default()
                     };
-                    l.update(id, &edit).expect("update survives the race");
+                    if let Err(e) = l.update(id, &edit) {
+                        panic!("writer {n} round {round}: update lost the race: {e} ({e:?})");
+                    }
                 }
             });
         }

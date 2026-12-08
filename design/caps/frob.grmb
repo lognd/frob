@@ -56,7 +56,6 @@ extend node frob {
   may process.spawn at "crates/{frob,frob-check,frob-evidence,frob-land,frob-ledger,frob-release,frob-worktree}/src/**" because="every spawn goes through the gob-exec runner under its allowlist and timeouts: git for land, worktree, ledger and release facts (frob-land git.rs:152, frob-worktree work.rs:955), the sibling and type-fact checkers frob check hosts (frob-check sibling/spawn.rs:218, typefacts.rs:132), the test and coverage providers (frob-evidence provider.rs), gh and cargo for a release cut (frob-release ci.rs:369, bump.rs:521) and the pager and doctor probes of the frob verbs. frob-check lib.rs:163 reaches the runner through gob_check::run";
 
   // rng
-  may rng at "crates/frob-ledger/src/ledger.rs::tip_jitter" because="RandomState seeds the jitter that spreads concurrent ledger writers' retries; never a secret (ledger.rs:448-455)";
   may rng at "crates/frob*/src/**" because="reached through gob-time and gob-git retry jitter, which seeds RandomState; only frob-ledger's tip_jitter is a call in this node. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
   may rng at "crates/*/tests/**" because="test code reaches the same retry jitter through the product crates under test. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
 
