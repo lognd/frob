@@ -312,6 +312,39 @@ pub fn python_all(source: &str) -> Option<std::collections::BTreeSet<String>> {
     seen.then_some(names)
 }
 
+/// The canonical spelling of the head name of a proven use, when it differs from the written one.
+///
+/// `zz.loads` reached through `import pickle as zz` has head `zz`, canonical head `pickle`;
+/// `get` reached through `from requests import get` has canonical head `requests.get`. A use that
+/// is not a plain name chain, is dynamic or computed, may have several origins or comes from a
+/// wildcard import is left as written: the head is not proven.
+// frob:ticket 01M9B9QPXM08F2S36MA8SDN19W
+fn canonical_head(u: &PathUse) -> Option<String> {
+    let name_chain = u
+        .spelled
+        .chars()
+        .all(|c| c.is_alphanumeric() || matches!(c, '_' | '.'));
+    if !name_chain || u.dynamic || u.computed || u.maybe || !u.wildcards.is_empty() {
+        return None;
+    }
+    let (head, tail) = u
+        .spelled
+        .find('.')
+        .map_or((u.spelled.as_str(), ""), |i| u.spelled.split_at(i));
+    let canon = u.path.strip_suffix(tail)?;
+    (!canon.is_empty() && canon != head).then(|| canon.to_owned())
+}
+
+/// The canonical head of every import-resolved Python name in a syntax tree, by the byte offset
+/// of the head identifier: what [`crate::code_text::code_of`] writes in place of the alias.
+// frob:ticket 01M9B9QPXM08F2S36MA8SDN19W
+pub(crate) fn python_head_renames(src: &str, root: Node<'_>) -> BTreeMap<usize, String> {
+    python::scan(src, root)
+        .iter()
+        .filter_map(|u| Some((u.offset, canonical_head(u)?)))
+        .collect()
+}
+
 /// Every import-resolved call and function-valued reference in `source`, in source order.
 /// `language` is the adapter tag (`rust`, `python`, or a `typescript`/`csharp` family tag, where
 /// only name-computed lookups are reported, `go`, `java`, `c` or `cpp`); other languages and unparsable files give nothing.
@@ -2402,6 +2435,51 @@ mod tests {
         assert_eq!(got.len(), 1, "{got:?}");
         assert_eq!(got[0].path, "gob_path::free");
         assert!(!got[0].external_root);
+    }
+
+    /// The canonical heads [`python_head_renames`] gives for `src`, in source order.
+    fn heads(src: &str) -> Vec<String> {
+        let ParseResult::Parsed(tree) = parse(Language::Python, src, &ParseLimits::default())
+        else {
+            return Vec::new();
+        };
+        python_head_renames(&tree.text, tree.root())
+            .into_values()
+            .collect()
+    }
+
+    // frob:ticket 01M9B9QPXM08F2S36MA8SDN19W
+    // frob:tests crates/gob-symbols/src/canon.rs::python_head_renames
+    #[test]
+    fn python_head_renames_name_what_an_alias_or_from_import_denotes() {
+        let src = "import pickle as zz
+import urllib.request as u
+from requests import get
+from . import util
+zz.loads(x)
+u.urlopen(y)
+get(z)
+util.run(1)
+";
+        assert_eq!(
+            heads(src),
+            ["pickle", "urllib.request", "requests.get", ".util"]
+        );
+    }
+
+    // frob:ticket 01M9B9QPXM08F2S36MA8SDN19W
+    // frob:tests crates/gob-symbols/src/canon.rs::python_head_renames
+    #[test]
+    fn python_head_renames_leave_unproven_names_as_written() {
+        let src = "import os
+from m import *
+from pickle import loads
+def f(loads):
+    loads(1)
+    os.system(2)
+    other(3)
+";
+        assert!(heads(src).is_empty(), "{:?}", heads(src));
     }
 
     // frob:tests crates/gob-symbols/src/canon.rs::path_uses

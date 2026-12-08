@@ -8,8 +8,18 @@
 //! skipped (a docstring), keeps one string literal as one token, and joins the tokens with a
 //! single space only where two words would otherwise run together. Two spellings of the same
 //! tokens give the same text.
+//!
+//! A name an import binds is written as what it denotes (ticket 01M9B9QPXM08F2S36MA8SDN19W):
+//! `import pickle as zz; zz.loads(x)` reads `pickle.loads(x)` and `from requests import get;
+//! get(u)` reads `requests.get(u)`, so a rule that matches a callee spelling is not evaded by the
+//! way the callee was imported. The caller supplies the renames, keyed by the byte offset of the
+//! identifier, from the shared import resolver.
 
 // frob:ticket 01M9B4YF6VX3T222FS27WVNT4P
+// frob:ticket 01M9B9QPXM08F2S36MA8SDN19W
+// frob:ticket 01M9BATMDSTXCH688T4FTGSJ2V
+
+use std::collections::BTreeMap;
 
 use tree_sitter::Node;
 
@@ -20,6 +30,9 @@ pub(crate) enum Token {
     Walk,
     /// The whole node is one token (a string literal), kept as written.
     Atom,
+    /// The whole node is a string literal whose text does not matter: it is kept as an empty
+    /// literal (`""`), so the tokens around it still read the same.
+    Blank,
     /// The node and everything under it is left out (a comment, a docstring).
     Skip,
 }
@@ -43,18 +56,27 @@ fn push_token(out: &mut String, tok: &str) {
     out.push_str(tok);
 }
 
-/// The normalized token text of `n` in `text`; `classify` says how each node is read.
+/// The normalized token text of `n` in `text`; `classify` says how each node is read and
+/// `renames` gives the text to write for a leaf token at a byte offset.
 // frob:ticket 01M9B4YF6VX3T222FS27WVNT4P
-pub(crate) fn code_of(text: &str, n: Node<'_>, classify: impl Fn(Node<'_>) -> Token) -> String {
+// frob:ticket 01M9B9QPXM08F2S36MA8SDN19W
+pub(crate) fn code_of(
+    text: &str,
+    n: Node<'_>,
+    classify: impl Fn(Node<'_>) -> Token,
+    renames: &BTreeMap<usize, String>,
+) -> String {
     let mut out = String::new();
     let mut stack = vec![n];
     while let Some(x) = stack.pop() {
         match classify(x) {
             Token::Skip => {}
+            Token::Blank => push_token(&mut out, "\"\""),
             Token::Atom => push_token(&mut out, &text[x.start_byte()..x.end_byte()]),
-            Token::Walk if x.child_count() == 0 => {
-                push_token(&mut out, &text[x.start_byte()..x.end_byte()]);
-            }
+            Token::Walk if x.child_count() == 0 => match renames.get(&x.start_byte()) {
+                Some(canon) => push_token(&mut out, canon),
+                None => push_token(&mut out, &text[x.start_byte()..x.end_byte()]),
+            },
             Token::Walk => {
                 let mut c = x.walk();
                 let kids: Vec<Node<'_>> = x.children(&mut c).collect();

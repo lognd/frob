@@ -35,7 +35,7 @@
 // frob:ticket 01M43A5DJT8XBQYEK36F0KSGKF
 
 use std::borrow::Cow;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use unicode_normalization::{IsNormalized, UnicodeNormalization, is_nfkc_quick};
 
@@ -180,6 +180,8 @@ struct Fold<'a> {
     annotated: Vec<HashMap<String, String>>,
     sites: Vec<Site>,
     uses: Vec<PendingUse>,
+    /// The canonical head of every import-resolved name, by byte offset (see [`code_of`]).
+    renames: BTreeMap<usize, String>,
 }
 
 /// `s` in NFKC (Python normalises identifiers to NFKC), borrowed when already normal.
@@ -323,13 +325,26 @@ fn is_comment(n: Node<'_>) -> bool {
 /// How the tokens of a Python node are read into its `code` text: comments, line continuations
 /// and no-op string statements (docstrings) are left out, a string literal is one token.
 // frob:ticket 01M9B4YF6VX3T222FS27WVNT4P
-fn code_token(n: Node<'_>) -> Token {
+// frob:ticket 01M9BATMDSTXCH688T4FTGSJ2V
+fn code_token(n: Node<'_>, blank_from: usize) -> Token {
     match n.kind() {
         "comment" | "line_continuation" => Token::Skip,
+        "string" if n.start_byte() >= blank_from => Token::Blank,
         "string" => Token::Atom,
         _ if docstring_of(n).is_some() => Token::Skip,
         _ => Token::Walk,
     }
+}
+
+/// The byte offset where the body of the function `span` (a `def` or its decorated definition)
+/// starts, when it has one.
+// frob:ticket 01M9BATMDSTXCH688T4FTGSJ2V
+fn body_start(span: Node<'_>) -> Option<usize> {
+    let def = match span.kind() {
+        "decorated_definition" => span.child_by_field_name("definition")?,
+        _ => span,
+    };
+    def.child_by_field_name("body").map(|b| b.start_byte())
 }
 
 /// The string literal of a docstring statement, when `stmt` is one.
@@ -434,6 +449,7 @@ fn fold_tree_inline(
         annotated: Vec::new(),
         sites: Vec::new(),
         uses: Vec::new(),
+        renames: crate::canon::python_head_renames(text, root),
     };
     let stmts = children(root);
     let (doc, rest) = split_docstring(stmts);
@@ -1018,8 +1034,28 @@ impl<'a> Fold<'a> {
 
     /// The tokens of `n` as one normalized line (see [`code_of`]).
     // frob:ticket 01M9B4YF6VX3T222FS27WVNT4P
+    // frob:ticket 01M9B9QPXM08F2S36MA8SDN19W
     fn code(&self, n: Node<'_>) -> String {
-        code_of(self.cx.text, n, code_token)
+        code_of(
+            self.cx.text,
+            n,
+            |x| code_token(x, usize::MAX),
+            &self.renames,
+        )
+    }
+
+    /// The tokens of the function `span` as one normalized line: like [`Self::code`], but a string
+    /// literal inside the body is an empty literal. The calls in the body carry their own `code`
+    /// with the strings; only the decorators and the signature keep theirs here.
+    // frob:ticket 01M9BATMDSTXCH688T4FTGSJ2V
+    fn fn_code(&self, span: Node<'_>) -> String {
+        let blank_from = body_start(span).unwrap_or(usize::MAX);
+        code_of(
+            self.cx.text,
+            span,
+            |x| code_token(x, blank_from),
+            &self.renames,
+        )
     }
 
     /// The callee `f` as written: a name chain is read from its tokens (so `a . b` is `a.b`,
@@ -1027,7 +1063,13 @@ impl<'a> Fold<'a> {
     // frob:ticket 01M9B4YF6VX3T222FS27WVNT4P
     fn callee_text(&self, f: Node<'_>) -> String {
         if is_name_chain(f) {
-            nfkc(&self.code(f)).into_owned()
+            nfkc(&code_of(
+                self.cx.text,
+                f,
+                |x| code_token(x, usize::MAX),
+                &BTreeMap::new(),
+            ))
+            .into_owned()
         } else {
             collapse_ws(&self.chain(f))
         }
@@ -1199,7 +1241,7 @@ impl<'a> Fold<'a> {
             spec = spec.attr(ATTR_TEST, true);
         }
         if kind != "class" {
-            spec = spec.attr(gob_ir::CODE_ATTR, self.code(span));
+            spec = spec.attr(gob_ir::CODE_ATTR, self.fn_code(span));
         }
         let id = self.cx.add(spec, &kids)?;
         self.ord_nodes[ord] = Some(id);

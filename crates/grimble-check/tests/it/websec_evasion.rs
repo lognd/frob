@@ -33,88 +33,7 @@ struct Expected {
 }
 
 /// The known wrong answers; it only shrinks.
-const EXPECTED: &[Expected] = &[
-    Expected {
-        rule: "PII101",
-        rewrite: "alias-import",
-        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
-    },
-    Expected {
-        rule: "PII101",
-        rewrite: "from-import",
-        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
-    },
-    Expected {
-        rule: "PII103",
-        rewrite: "alias-import",
-        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
-    },
-    Expected {
-        rule: "PII103",
-        rewrite: "from-import",
-        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
-    },
-    Expected {
-        rule: "ROUTE102",
-        rewrite: "from-import",
-        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
-    },
-    Expected {
-        rule: "ROUTE104",
-        rewrite: "alias-import",
-        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
-    },
-    Expected {
-        rule: "ROUTE104",
-        rewrite: "from-import",
-        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
-    },
-    Expected {
-        rule: "ROUTE105",
-        rewrite: "from-import",
-        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
-    },
-    Expected {
-        rule: "ROUTE106",
-        rewrite: "alias-import",
-        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
-    },
-    Expected {
-        rule: "ROUTE106",
-        rewrite: "from-import",
-        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
-    },
-    Expected {
-        rule: "SEC104",
-        rewrite: "alias-import",
-        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
-    },
-    Expected {
-        rule: "SEC104",
-        rewrite: "from-import",
-        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
-    },
-    Expected {
-        rule: "WEBPERF201",
-        rewrite: "alias-import",
-        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
-    },
-    Expected {
-        rule: "WEBPERF201",
-        rewrite: "from-import",
-        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
-    },
-    Expected {
-        rule: "WEBPERF202",
-        rewrite: "from-import",
-        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
-    },
-    Expected {
-        rule: "WEBPERF203",
-        rewrite: "from-import",
-        ticket: "01M9B9QPXM08F2S36MA8SDN19W",
-    },
-];
+const EXPECTED: &[Expected] = &[];
 
 /// A text-to-text rewrite; `None` when it does not apply to the text.
 struct Rewrite {
@@ -202,6 +121,14 @@ const IMPORTS: &[Rewrite] = &[
         name: "from-import",
         apply: from_import,
     },
+    Rewrite {
+        name: "submodule-alias",
+        apply: submodule_alias,
+    },
+    Rewrite {
+        name: "assign-alias",
+        apply: assign_alias,
+    },
 ];
 
 /// Decoys that make the fire text a comment or a string.
@@ -213,6 +140,10 @@ const DECOY_TEXT: &[Rewrite] = &[
     Rewrite {
         name: "string-literal",
         apply: string_literal,
+    },
+    Rewrite {
+        name: "function-string",
+        apply: function_string,
     },
 ];
 
@@ -441,6 +372,47 @@ fn from_import(t: &str) -> Option<String> {
     ))
 }
 
+/// The first `a.b.c` of plain names outside a string: the ranges of `a.b` and of `c`.
+// frob:ticket 01M9B9QPXM08F2S36MA8SDN19W
+fn first_submodule(t: &str) -> Option<(std::ops::Range<usize>, std::ops::Range<usize>)> {
+    let (head, member) = first_member(t)?;
+    let rest = &t[member.end..];
+    let inner = rest.strip_prefix('.')?;
+    let len = inner.find(|h: char| !(h.is_alphanumeric() || h == '_'))?;
+    (len > 0).then(|| {
+        let start = member.end + 1;
+        (head.start..member.end, start..start + len)
+    })
+}
+
+/// The first `a.b.c` reached through `import a.b as zz` and written `zz.c`.
+// frob:ticket 01M9B9QPXM08F2S36MA8SDN19W
+fn submodule_alias(t: &str) -> Option<String> {
+    let (module, tail) = first_submodule(t)?;
+    Some(format!(
+        "import {} as zz
+{}zz.{}{}",
+        &t[module.clone()],
+        &t[..module.start],
+        &t[tail.clone()],
+        &t[tail.end..]
+    ))
+}
+
+/// The first `head.member` reached through `import head` and `zz = head`, written `zz.member`.
+// frob:ticket 01M9B9QPXM08F2S36MA8SDN19W
+fn assign_alias(t: &str) -> Option<String> {
+    let (head, _) = first_member(t)?;
+    Some(format!(
+        "import {0}
+zz = {0}
+{1}zz{2}",
+        &t[head.clone()],
+        &t[..head.start],
+        &t[head.end..]
+    ))
+}
+
 /// Every line a comment.
 fn comment_lines(t: &str) -> Option<String> {
     Some(t.lines().map(|l| format!("# {l}\n")).collect())
@@ -454,6 +426,12 @@ fn string_literal(t: &str) -> Option<String> {
         .replace('"', "\\\"")
         .replace('\n', "\\n");
     Some(format!("note = \"{esc}\"\n"))
+}
+
+/// The text as one string literal assigned to a name inside a function body.
+// frob:ticket 01M9BATMDSTXCH688T4FTGSJ2V
+fn function_string(t: &str) -> Option<String> {
+    Some(indented("def f():", "    ", &string_literal(t)?))
 }
 
 /// The text inside a triple-quoted string assigned to a name.

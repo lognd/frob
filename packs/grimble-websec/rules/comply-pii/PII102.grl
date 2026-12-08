@@ -2,7 +2,7 @@ rule PII102 "personal-data-in-exception-message" {
   lang python
   severity error
 
-  find c: call where c.code ~ /^(\w+(Error|Exception)|abort)\(.*\b(ssn|email|phone|date_of_birth|credit_card)\b/
+  find c: call where c.code ~ /^(\w+\.)*(\w+(Error|Exception)|abort)\(.*\b(ssn|email|phone|date_of_birth|credit_card)\b/
   report c "an exception or error response carries personal data"
 
   example fire python """
