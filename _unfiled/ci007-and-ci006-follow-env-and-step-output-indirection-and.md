@@ -4,7 +4,8 @@ title = "CI007 and CI006: follow env and step-output indirection and read contex
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-08T01:48:18Z"
-updated = "2026-12-08T01:48:18Z"
+updated = "2026-12-08T01:48:25Z"
 +++
