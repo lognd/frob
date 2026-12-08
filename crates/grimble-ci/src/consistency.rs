@@ -405,12 +405,21 @@ fn selects(pattern: &str, path: &str) -> bool {
     else {
         return false;
     };
-    let matcher = glob.compile_matcher();
+    prefix_matches(
+        &glob.compile_matcher(),
+        path,
+        (ancestors, pattern.ends_with('/')),
+    )
+}
+
+// frob:ticket 01M99NCRBFD9QX817WS0FJ4KY7
+/// True when `matcher` accepts `path` itself (unless the entry is directory-only) or, when
+/// ancestors are allowed, one of its parent directories. `flags` is `(ancestors, dir_only)`.
+fn prefix_matches(matcher: &globset::GlobMatcher, path: &str, flags: (bool, bool)) -> bool {
     let parts: Vec<&str> = path.split('/').collect();
-    let dir_only = pattern.ends_with('/');
     (1..=parts.len()).any(|n| {
         let is_file = n == parts.len();
-        (!is_file || !dir_only) && (is_file || ancestors) && matcher.is_match(parts[..n].join("/"))
+        (!is_file || !flags.1) && (is_file || flags.0) && matcher.is_match(parts[..n].join("/"))
     })
 }
 

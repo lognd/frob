@@ -234,20 +234,33 @@ fn dynamic_sub(tg: &Target) -> bool {
 // frob:ticket 01M99NCHG962KS16EGCW3CQWXE
 /// The publish a `uses:` step performs.
 fn action_publish(step: &Value) -> Option<Publish> {
-    let uses = uses_of(step)?.trim().to_ascii_lowercase();
-    let id = uses.split('@').next().unwrap_or(&uses);
-    let (name, registry, trusted, input) = ACTIONS.iter().find(|(n, ..)| *n == id)?;
-    if let Some(input) = input {
-        let value = with_of(step, input)?.to_ascii_lowercase();
-        if matches!(value.trim(), "" | "false" | "0" | "null") {
-            return None;
-        }
-    }
-    Some(Publish {
+    let (name, registry, trusted, input) = publish_action(step)?;
+    input_is_on(step, *input)?.then(|| Publish {
         registry,
         trusted: *trusted,
         needle: (*name).to_owned(),
     })
+}
+
+// frob:ticket 01M99NCHG962KS16EGCW3CQWXE
+/// The `ACTIONS` entry the step's `uses:` names, ignoring the version after `@`.
+fn publish_action(
+    step: &Value,
+) -> Option<&'static (&'static str, &'static str, bool, Option<&'static str>)> {
+    let uses = uses_of(step)?.trim().to_ascii_lowercase();
+    let id = uses.split('@').next().unwrap_or(&uses);
+    ACTIONS.iter().find(|(n, ..)| *n == id)
+}
+
+// frob:ticket 01M99NCHG962KS16EGCW3CQWXE
+/// Whether the step's gating `with:` input is on; `None` when it is required but absent, and
+/// `Some(true)` when the action needs no input.
+fn input_is_on(step: &Value, input: Option<&str>) -> Option<bool> {
+    let Some(input) = input else {
+        return Some(true);
+    };
+    let value = with_of(step, input)?.to_ascii_lowercase();
+    Some(!matches!(value.trim(), "" | "false" | "0" | "null"))
 }
 
 // frob:ticket 01M99NCHG962KS16EGCW3CQWXE
