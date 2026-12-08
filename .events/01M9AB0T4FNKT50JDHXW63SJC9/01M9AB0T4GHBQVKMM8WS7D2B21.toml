@@ -1,0 +1,8 @@
+kind = "create"
+title = "ratchet: a rule that scans source text must declare needs = Lexical"
+type = "task"
+category = "todo"
+priority = "medium"
+at = "2026-12-08T08:06:16Z"
+actor = "lognd"
+rev = 1
