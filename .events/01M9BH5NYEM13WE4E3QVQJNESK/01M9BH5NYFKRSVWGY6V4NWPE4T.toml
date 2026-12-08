@@ -1,0 +1,8 @@
+kind = "create"
+title = "gob-symbols: a type declared in the file's own crate is not an alias just because a linked crate aliases the same name behind a glob import"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-08T19:13:02Z"
+actor = "lognd"
+rev = 1

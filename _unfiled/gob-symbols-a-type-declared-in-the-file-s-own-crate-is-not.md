@@ -1,0 +1,10 @@
++++
+id = "01M9BH5NYEM13WE4E3QVQJNESK"
+title = "gob-symbols: a type declared in the file's own crate is not an alias just because a linked crate aliases the same name behind a glob import"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-08T19:13:02Z"
+updated = "2026-12-08T19:13:02Z"
++++
