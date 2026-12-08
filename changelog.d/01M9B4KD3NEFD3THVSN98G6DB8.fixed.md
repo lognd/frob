@@ -1,0 +1,1 @@
+CI017 now reads the workflow YAML syntax tree instead of lines: a quoted `"uses"` key, flow style `{uses: ...}`, a folded value, anchors and aliases are found, so such a pin is judged for its version comment (rule version 2).
