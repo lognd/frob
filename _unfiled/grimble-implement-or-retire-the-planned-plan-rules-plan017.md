@@ -4,7 +4,8 @@ title = "grimble: implement or retire the planned PLAN rules (PLAN017-PLAN059, P
 type = "task"
 category = "todo"
 priority = "medium"
+points = 5
 reporter = "lognd"
 created = "2026-12-08T18:29:00Z"
-updated = "2026-12-08T18:29:00Z"
+updated = "2026-12-08T18:29:04Z"
 +++
