@@ -24,14 +24,17 @@ use crate::waiver::scan;
     fix = Manual,
     applies = universal(needs = [Comments], min_fidelity = F1),
     host = CrunkHost,
-    version = 1,
+    version = 2,
     since = "0.532.0",
 )]
 pub struct Waive001;
 
 impl<P: ?Sized + CrunkHost> FileRule<P> for Waive001 {
     fn check(&self, cx: &FileCx<'_, P>, out: &mut Out<'_, Self>) {
-        for waiver in scan(cx.text).into_iter().filter(|w| w.reason.is_none()) {
+        for waiver in scan(cx.language, cx.text)
+            .into_iter()
+            .filter(|w| w.reason.is_none())
+        {
             tracing::debug!(rule = %waiver.rule, line = waiver.line, "WAIVE001: waiver has no reason");
             out.fire(
                 waiver.offset,

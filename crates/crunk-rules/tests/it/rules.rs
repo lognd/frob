@@ -33,7 +33,7 @@ use crunk_rules::rules::{
     tw004::Tw004, tw005::Tw005, type001::Type001, type002::Type002, type003::Type003,
     waive001::Waive001,
 };
-use gob_rules::{RuleDecl, Severity, run_file};
+use gob_rules::{RuleDecl, Severity, run_file_at};
 use gob_text::FileInterner;
 
 use crate::support;
@@ -299,7 +299,7 @@ fn waive_runner(case: &gob_mdtest::Case) -> Vec<gob_rules::Finding> {
     // frob:tests crates/crunk-rules/src/rules/waive001.rs::Waive001
     let mut files = FileInterner::new();
     let file = files.intern(&case.file_name);
-    run_file::<Waive001, Host>(&Waive001, &Host, &case.text)
+    run_file_at::<Waive001, Host>(&Waive001, &Host, &case.file_name, &case.text)
         .into_iter()
         .map(|e| e.into_finding(Waive001::DEF, Some(file), &case.file_name))
         .collect()

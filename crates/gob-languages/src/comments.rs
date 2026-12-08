@@ -317,6 +317,25 @@ fn html_plain(text: &str) -> Vec<Range<usize>> {
     out
 }
 
+// frob:ticket 01M9A2G2928CA07KDHS8X87690
+/// The `comment` nodes of an HTML tree that sit in markup, not inside an attribute value.
+///
+/// The HTML grammar reads `<!-- ... -->` inside a quoted or bare attribute value as a `comment`
+/// child of the value, but the text is the value's own: a browser never sees a comment there, so
+/// a consumer that reads comments (a `crunk:waive` waiver) must not either.
+fn html_node_spans(tree: &ParsedTree) -> Vec<Range<usize>> {
+    let mut out = Vec::new();
+    walk(tree.root(), &mut |n| {
+        let in_value = n
+            .parent()
+            .is_some_and(|p| matches!(p.kind(), "quoted_attribute_value" | "attribute_value"));
+        if n.kind() == "comment" && !in_value {
+            out.push(n.byte_range());
+        }
+    });
+    out
+}
+
 // frob:ticket 01M43KP0RXKB1DJA8KGJTV288R
 /// Byte range of a leading `---` (YAML) or `+++` (TOML) front matter block, fences included.
 ///
@@ -415,10 +434,10 @@ pub fn comment_spans(
             | Language::Tsx
             | Language::JavaScript
             | Language::Jsx
-            | Language::Css
-            | Language::Html,
+            | Language::Css,
             Some(t),
         ) => node_spans(t, &["comment"]),
+        (Language::Html, Some(t)) => html_node_spans(t),
         (
             Language::Go
             | Language::Java
@@ -660,6 +679,18 @@ mod tests {
             .map(|r| &closed[r])
             .collect();
         assert_eq!(got, ["<!-- a -->", "<!-- b -->"]);
+    }
+
+    #[test]
+    // frob:ticket 01M9A2G2928CA07KDHS8X87690
+    // frob:tests crates/gob-languages/src/comments.rs::html_node_spans
+    fn an_html_comment_marker_inside_an_attribute_value_is_not_a_comment() {
+        let src = "<p title=\"<!-- fake -->\">x</p>\n<!-- real -->\n";
+        let got: Vec<&str> = parse_comment_spans(Language::Html, src)
+            .into_iter()
+            .map(|r| &src[r])
+            .collect();
+        assert_eq!(got, ["<!-- real -->"]);
     }
 
     #[test]

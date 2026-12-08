@@ -17,6 +17,7 @@ crunk-spec = { version = "0.533.4", path = "../crunk-spec" }
 crunk-tailwind = { version = "0.533.4", path = "../crunk-tailwind" }
 crunk-tokens = { version = "0.533.4", path = "../crunk-tokens" }
 crunk-values = { version = "0.533.4", path = "../crunk-values" }
+gob-languages = { version = "0.533.4", path = "../gob-languages" }
 gob-lock = { version = "0.533.4", path = "../gob-lock" }
 gob-path = { version = "0.533.4", path = "../gob-path" }
 gob-plan = { version = "0.533.4", path = "../gob-plan" }

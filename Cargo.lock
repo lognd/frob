@@ -704,6 +704,7 @@ dependencies = [
  "crunk-tokens",
  "crunk-values",
  "gob-cache",
+ "gob-languages",
  "gob-lock",
  "gob-mdtest",
  "gob-path",

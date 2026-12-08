@@ -9,10 +9,13 @@
 //!
 //! # Reading a comment
 //!
-//! A file rule sees text only (no path, no syntax tree), so [`scan`] reads comment openers
-//! (`/*`, `//`, `#`, `<!--`) followed by `crunk:waive` and the argument grammar of the directive
-//! DSL (a bare word, `key=value`, `key="quoted"` with `\"` and `\\` escapes). A malformed comment
-//! is the directive scanner's PARSE001, not ours: [`scan`] skips it.
+//! [`scan`] asks the language's grammar where the comments are (`gob_languages::comment_spans`,
+//! plus the `<style>` and `<script>` bodies of an HTML file) and reads `crunk:waive` only inside
+//! one, so a string literal, attribute value or markup text that holds the waiver text is not a
+//! waiver. Inside a comment it reads the opener (`/*`, `//`, `#`, `<!--`) followed by
+//! `crunk:waive` and the argument grammar of the directive DSL (a bare word, `key=value`,
+//! `key="quoted"` with `\"` and `\\` escapes). A malformed comment is the directive scanner's
+//! PARSE001, not ours: [`scan`] skips it. A file no grammar covers has no comments, so no waivers.
 //!
 //! # What a waiver covers
 //!
@@ -24,6 +27,7 @@
 
 use std::ops::Range;
 
+use gob_languages::{Language, ParseLimits, ParseResult, parse, parse_comment_spans};
 use gob_rules::{BoundException, Exception, ExceptionKind, RuleId};
 
 use crate::family::is_waivable;
@@ -52,10 +56,62 @@ pub struct WaiverComment {
     pub covers: Option<Range<usize>>,
 }
 
-/// Every well-formed `crunk:waive` comment of `text`, in source order.
-pub fn scan(text: &str) -> Vec<WaiverComment> {
+// frob:ticket 01M9A2G2928CA07KDHS8X87690
+/// The byte spans of the comments of `text`: the grammar's comments, and for HTML the comments of
+/// its `<style>` (CSS) and `<script>` (JavaScript) bodies, which the HTML grammar keeps as raw text.
+fn comments(language: Language, text: &str) -> Vec<Range<usize>> {
+    let mut spans = parse_comment_spans(language, text);
+    if language == Language::Html {
+        spans.extend(embedded_comments(text));
+    }
+    spans
+}
+
+// frob:ticket 01M9A2G2928CA07KDHS8X87690
+/// The comment spans of the CSS and JavaScript bodies embedded in the HTML `text`, in file offsets.
+fn embedded_comments(text: &str) -> Vec<Range<usize>> {
+    let ParseResult::Parsed(tree) = parse(Language::Html, text, &ParseLimits::default()) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    let mut stack = vec![tree.root()];
+    while let Some(node) = stack.pop() {
+        let embedded = match (node.kind(), node.parent().map(|p| p.kind())) {
+            ("raw_text", Some("style_element")) => Some(Language::Css),
+            ("raw_text", Some("script_element")) => Some(Language::JavaScript),
+            _ => None,
+        };
+        if let Some(inner) = embedded {
+            let range = node.byte_range();
+            if let Some(body) = text.get(range.clone()) {
+                out.extend(
+                    parse_comment_spans(inner, body)
+                        .into_iter()
+                        .map(|c| range.start + c.start..range.start + c.end),
+                );
+            }
+        }
+        let mut cursor = node.walk();
+        stack.extend(node.children(&mut cursor));
+    }
+    out
+}
+
+// frob:ticket 01M9A2G2928CA07KDHS8X87690
+/// Every well-formed `crunk:waive` comment of `text` (a `language` file), in source order.
+///
+/// `None` (no grammar covers the file) finds nothing: without a parse there is no comment to read.
+pub fn scan(language: Option<Language>, text: &str) -> Vec<WaiverComment> {
+    let Some(language) = language else {
+        return Vec::new();
+    };
+    let spans = comments(language, text);
     let mut out = Vec::new();
     for (offset, _) in text.match_indices(MARKER) {
+        if !spans.iter().any(|c| c.contains(&offset)) {
+            tracing::debug!(offset, "crunk:waive outside any comment ignored");
+            continue;
+        }
         let line_start = text[..offset].rfind('\n').map_or(0, |i| i + 1);
         let before = text[line_start..offset].trim_end();
         if !OPENERS.iter().any(|o| before.ends_with(o)) {
@@ -301,7 +357,7 @@ fn is_comment_only(trimmed: &str) -> bool {
 /// The exceptions a file's waivers grant: one `accept` per waiver that has a reason, names a
 /// waivable rule and covers a declaration. Waivers without a reason grant nothing (WAIVE001).
 pub fn exceptions(path: &str, text: &str) -> Vec<BoundException> {
-    scan(text)
+    scan(Language::detect(path), text)
         .into_iter()
         .filter_map(|w| {
             let reason = w.reason?;

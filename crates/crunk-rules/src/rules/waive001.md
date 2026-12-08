@@ -53,3 +53,12 @@ declaration.
   padding: 8px;
 }
 ```
+
+### Waiver text inside a string literal is clean
+
+Only a comment the grammar parses can be a waiver, so a string that holds the text neither waives a
+finding nor draws WAIVE001.
+
+```js expect=clean file=src/app.js
+const note = "/* crunk:waive COLOR001 */";
+```
