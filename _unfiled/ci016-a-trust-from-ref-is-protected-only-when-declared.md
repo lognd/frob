@@ -4,7 +4,8 @@ title = "CI016: a --trust-from ref is Protected only when declared protected or 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-08T01:48:18Z"
-updated = "2026-12-08T01:48:18Z"
+updated = "2026-12-08T01:48:24Z"
 +++
