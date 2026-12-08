@@ -1,0 +1,1 @@
+grimble-bind: CAP001 recognises test code for name-only call guesses by the shared `gob_symbols::is_test_path` (plus `benches`, `examples` and `build.rs`) instead of its own directory list; dropping every non-proven hop from test code was measured to change no CAP001 or SYS013 count, so the policy is unchanged.

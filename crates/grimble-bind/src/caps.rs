@@ -1818,12 +1818,16 @@ fn direct_uses(uses: &Uses) -> Vec<Use> {
 }
 
 // frob:ticket 01M98T8ZAAZYR5GGH273JZ09X8
-/// True when `path` lies under a `tests`, `benches` or `examples` directory.
+/// True when `path` is test code by the shared rule (`gob_symbols::is_test_path`), lies under a `benches` or
+/// `examples` directory, or is a `build.rs`.
 fn is_test_source(path: &str) -> bool {
-    path.split('/')
-        .rev()
-        .skip(1)
-        .any(|d| matches!(d, "tests" | "benches" | "examples"))
+    gob_symbols::is_test_path(path)
+        || path
+            .split('/')
+            .rev()
+            .skip(1)
+            .any(|d| matches!(d, "benches" | "examples"))
+        || path.rsplit('/').next() == Some("build.rs")
 }
 
 /// The resolved call edges of the graph with a symbol callee, by calling file.
