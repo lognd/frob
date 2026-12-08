@@ -4,7 +4,8 @@ title = "gob-symbols: an item-level macro invocation (proptest!, rule_verbs!) re
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-08T19:25:26Z"
-updated = "2026-12-08T19:25:26Z"
+updated = "2026-12-08T19:25:32Z"
 +++
