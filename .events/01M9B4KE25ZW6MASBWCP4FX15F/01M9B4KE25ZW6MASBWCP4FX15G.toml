@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble-ci CI017: a uses line inside a block scalar or heredoc is judged as a real pin"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-08T15:33:21Z"
+actor = "lognd"
+rev = 1
