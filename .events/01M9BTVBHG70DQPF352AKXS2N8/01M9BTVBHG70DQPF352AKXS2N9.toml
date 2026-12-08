@@ -1,0 +1,8 @@
+kind = "create"
+title = "crunk reports the same missing alt twice (A11Y101 and CRAFT009) and unresolved scene noise per rule"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-08T22:02:09Z"
+actor = "lognd"
+rev = 1
