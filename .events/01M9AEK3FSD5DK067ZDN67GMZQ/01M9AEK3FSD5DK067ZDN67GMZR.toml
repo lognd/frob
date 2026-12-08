@@ -1,0 +1,8 @@
+kind = "create"
+title = "Share one call-graph reachability walk instead of five hand-rolled copies"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-08T09:08:41Z"
+actor = "lognd"
+rev = 1
