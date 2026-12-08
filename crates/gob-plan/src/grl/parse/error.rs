@@ -1,10 +1,7 @@
 //! Syntax errors and warnings, worded for the rule author (docs/design/shared/grl-spec.md section 10).
 //!
-//! Syntax errors carry no GRL code yet: the compile-error table of the spec
-//! starts at GRL001 (unknown word) and has no row for "the text is not a
-//! rule". The goldens ticket (~YTQ622S) assigns the code for the whole
-//! syntax family (this type and the lexer's `LexError`); until then callers
-//! print the message, the span and the help line only.
+//! Every syntax error is reported under the one code GRL019 (`crate::check::Diagnostic::syntax`),
+//! at the span of the offending token, with the help line of [`ParseErrorKind::help`].
 
 use gob_text::Span;
 
@@ -48,6 +45,14 @@ pub enum ParseErrorKind {
     NotARule {
         /// What is there instead.
         found: String,
+    },
+    /// A word where a header, a clause, an `example` or `explain` must start.
+    #[error("expected a header, a clause, an `example` or `explain`, found {found}")]
+    UnknownItem {
+        /// What is there instead, for example "`severty`".
+        found: String,
+        /// The closest item word (`severity` for `severty`), when one is near.
+        suggestion: Option<&'static str>,
     },
     /// A rule whose `{` is never matched.
     #[error("this rule is never closed")]
@@ -96,6 +101,10 @@ impl ParseErrorKind {
         match self {
             Self::Lexical(k) => k.help(),
             Self::NotARule { .. } => Some("a file holds rules: `rule ID \"slug\" { ... }`".into()),
+            Self::UnknownItem { suggestion, .. } => Some(match suggestion {
+                Some(word) => format!("did you mean `{word}`?"),
+                None => "a rule holds headers (`lang`, `severity`, ...), then clauses (`find`, `where`, `report`, ...), then examples, then `explain`".into(),
+            }),
             Self::UnclosedRule => Some("add the closing `}` after the `explain` block".into()),
             Self::Misplaced { .. } => Some(
                 "a rule reads: headers, then clauses, then examples, then `explain`; move it"

@@ -1,0 +1,1 @@
+GRL syntax errors now carry the code GRL019 (`grimble explain GRL019`), point at the offending token and name the closest header, clause, `example` or `explain` word (`severty` gets `did you mean `severity`?`).

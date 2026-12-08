@@ -60,10 +60,9 @@ fn compile_report_prints_a_golden_shape_for_a_unknown_kind() {
 
 // frob:tests crates/gob-plan/src/check/mod.rs::Diagnostic.syntax
 #[test]
-fn a_syntax_error_renders_without_a_code() {
+fn a_syntax_error_renders_under_grl019() {
     let out = gob_plan::check::compile_report("rules/x.grl", "rule NOPE999 \"t\" {");
-    assert!(out.starts_with("error: "), "{out}");
-    assert!(!out.contains("grimble explain"), "{out}");
+    assert!(out.starts_with("error[GRL019]: "), "{out}");
 }
 
 // frob:ticket 01M3ZX7DYR7PR1PBCZ7E8Q56WW

@@ -34,6 +34,7 @@ GRL014|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimbl
 GRL015|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimble explain, not a #[rule]; page ticketed 01M9BEN3CTEBM8C2B7QDQHPARC
 GRL017|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimble explain, not a #[rule]; page ticketed 01M9BEN3CTEBM8C2B7QDQHPARC
 GRL018|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimble explain, not a #[rule]; page ticketed 01M9BEN3CTEBM8C2B7QDQHPARC
+GRL019|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimble explain, not a #[rule]; page ticketed 01M9BEN3CTEBM8C2B7QDQHPARC
 MDL018|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
 MDL099|reserved|range/placeholder id in docs/design/shared/charter.md rule-id table
 PACK009|retired|docs/design/shared/security.md:612 (retired, never reused)

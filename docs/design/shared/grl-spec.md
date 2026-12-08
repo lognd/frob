@@ -926,10 +926,11 @@ Unresolved `budget` (packs-and-plugins.md 6.5).
 | GRL016 | example expectation does not match (a test failure, not a compile error) | the diff of expected and actual findings |
 | GRL017 | `certainly` or `possibly` in a negative position (under `not` or `no`) | "move it out of the negation, or drop the word: the rule's polarity already decides whether Must or May edges count" (7.0.4) |
 | GRL018 | a word no language of `lang` answers (the rule would be NotApplicable everywhere) | add a language that answers it to `lang`, or remove the clause (7.0.7) |
+| GRL019 | a syntax error: the text is not a rule (the span is the offending token; nothing in the file is checked or run) | `did you mean` the closest header, clause, `example` or `explain` word when a word is misspelled |
 
 These codes are compiler diagnostics of `gob-plan` (`crates/gob-plan/src/check`),
 each with a golden test, not registered rules: only GRL016 is a rule with a page
-(docs/reference/rules/GRL016.md), so GRL001-GRL015, GRL017 and GRL018 have
+(docs/reference/rules/GRL016.md), so GRL001-GRL015, GRL017, GRL018 and GRL019 have
 no page of their own and are explained by this table.
 
 Error messages use the user's words, never the theory's: "`d` is only

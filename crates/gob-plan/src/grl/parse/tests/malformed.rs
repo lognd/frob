@@ -371,3 +371,29 @@ fn deeply_nested_input_is_an_error_not_a_crash() {
             .any(|e| e.to_string().contains("nested too deeply"))
     );
 }
+
+// frob:ticket 01M9BTVB6BWENY51P0GM4B9F52
+// frob:tests crates/gob-plan/src/grl/parse/rule.rs::unknown_item
+#[test]
+fn a_misspelt_header_word_names_the_closest_item_word() {
+    let src = wrap("severty error");
+    let p = parsed(&src);
+    assert_eq!(
+        p.errors[0].to_string(),
+        "expected a header, a clause, an `example` or `explain`, found `severty`"
+    );
+    assert_eq!(slice(&src, p.errors[0].span), "severty");
+    assert_eq!(
+        p.errors[0].help().as_deref(),
+        Some("did you mean `severity`?")
+    );
+}
+
+// frob:ticket 01M9BTVB6BWENY51P0GM4B9F52
+// frob:tests crates/gob-plan/src/grl/parse/rule.rs::unknown_item
+#[test]
+fn a_word_near_no_item_word_gets_the_shape_of_a_rule_instead() {
+    let p = parsed(&wrap("zzzzzzzz error"));
+    let help = p.errors[0].help().unwrap_or_default();
+    assert!(help.contains("headers"), "{help}");
+}

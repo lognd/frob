@@ -25,6 +25,7 @@
 //! | GRL015 | a fix without applicability, a plugin fix outside the finding's span, or a plugin `fix host` |
 //! | GRL017 | `certainly` or `possibly` in a negative position |
 //! | GRL018 | a word no language of the rule's `lang` answers |
+//! | GRL019 | a syntax error: the text is not a rule (the span is the offending token) |
 //!
 //! GRL017 and GRL018 are not in the spec table yet: the formal review (2026-10-08, sections 2.3
 //! and 3) shows `certainly`/`possibly` are not monotone, so they are only sound in positive
@@ -37,6 +38,8 @@ mod render;
 mod snippets;
 mod structure;
 mod vocab;
+
+pub(crate) use vocab::suggest;
 
 use gob_text::{FileInterner, Span};
 
@@ -91,6 +94,8 @@ pub enum Code {
     Grl017,
     /// A word no language of the rule answers.
     Grl018,
+    /// The text is not a rule: a syntax error.
+    Grl019,
 }
 
 impl Code {
@@ -114,11 +119,12 @@ impl Code {
             Self::Grl015 => "GRL015",
             Self::Grl017 => "GRL017",
             Self::Grl018 => "GRL018",
+            Self::Grl019 => "GRL019",
         }
     }
 
     /// Every code, in order.
-    pub const ALL: [Self; 17] = [
+    pub const ALL: [Self; 18] = [
         Self::Grl001,
         Self::Grl002,
         Self::Grl003,
@@ -136,6 +142,7 @@ impl Code {
         Self::Grl015,
         Self::Grl017,
         Self::Grl018,
+        Self::Grl019,
     ];
 
     /// `(what the code means, what to do)`.
@@ -209,6 +216,10 @@ impl Code {
                 "a word no language of the rule's `lang` answers",
                 "Name a word the rule's languages define, or widen `lang`.",
             ),
+            Self::Grl019 => (
+                "a syntax error: the text is not a rule, so nothing in the file was checked or run",
+                "Fix the construct the span points at; a misspelled header or clause word names the closest word as `= help: did you mean`, and the grammar is in the spec.",
+            ),
         }
     }
 
@@ -251,7 +262,7 @@ pub struct Label {
 /// One located message: what is wrong, where, and how to fix it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Diagnostic {
-    /// The code; `None` for a syntax error, which has no GRL code.
+    /// The code; a syntax error is GRL019.
     pub code: Option<Code>,
     /// Error or warning.
     pub severity: Severity,
@@ -313,10 +324,11 @@ impl Diagnostic {
         self
     }
 
-    /// The diagnostic for a syntax error (no GRL code).
+    // frob:ticket 01M9BTVB6BWENY51P0GM4B9F52
+    /// The diagnostic for a syntax error: GRL019, at the offending token, with the parser's help.
     pub fn syntax(err: &ParseError) -> Self {
         let mut d = Self {
-            code: None,
+            code: Some(Code::Grl019),
             severity: Severity::Error,
             message: err.to_string(),
             primary: Label {

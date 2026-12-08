@@ -280,8 +280,7 @@ impl Parser<'_> {
                 stage = stage.max(item);
                 self.item(item, &mut body);
             } else {
-                self.expected::<()>("a header, a clause, an `example` or `explain`")
-                    .ok();
+                self.unknown_item();
                 self.skip_to(Self::is_item_start);
             }
             if self.pos == before {
@@ -378,6 +377,22 @@ impl Parser<'_> {
                 at,
             );
         }
+    }
+
+    // frob:ticket 01M9BTVB6BWENY51P0GM4B9F52
+    /// Report the token at the cursor as no rule item, naming the closest item word when it is a word.
+    fn unknown_item(&mut self) {
+        let suggestion = self.word().and_then(|w| {
+            let items = HEADER_WORDS
+                .iter()
+                .chain(CLAUSE_WORDS)
+                .chain(&["example", "explain"])
+                .copied();
+            crate::check::suggest(w, items)
+        });
+        let found = describe(self.peek());
+        let span = self.here();
+        self.error(ParseErrorKind::UnknownItem { found, suggestion }, span);
     }
 
     fn item(&mut self, stage: Stage, body: &mut Body) {

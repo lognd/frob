@@ -240,7 +240,7 @@ pub(super) fn fixed_side(segments: &[&str]) -> Option<&'static SideRelation> {
 }
 
 /// The closest candidate to `word` (Damerau-Levenshtein within a third of its length), if any.
-pub(super) fn suggest<'a>(
+pub(crate) fn suggest<'a>(
     word: &str,
     candidates: impl IntoIterator<Item = &'a str>,
 ) -> Option<&'a str> {
