@@ -4,7 +4,8 @@ title = "grimble-ci CI017: a SHA-pinned uses written with a quoted key, in flow 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-08T15:33:20Z"
-updated = "2026-12-08T15:33:20Z"
+updated = "2026-12-08T15:33:25Z"
 +++
