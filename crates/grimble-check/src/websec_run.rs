@@ -65,55 +65,71 @@ fn reads(plan: &Plan, lang: &str) -> bool {
     scoped_langs(plan).is_some_and(|l| l.contains(&lang))
 }
 
+/// One folded file: its model and its text, ready for plans to run over.
+struct Folded {
+    model: gob_ir::Model,
+    source: gob_text::SourceText,
+}
+
+/// Fold one file to a model and an indexed text; `None` (logged) when it cannot be judged.
+// frob:ticket 01M99T2VGWB685GGBF3FC71CX0
+fn fold(path: &str, text: &str) -> Option<Folded> {
+    let model = match gob_symbols::model_of_source_at(path, text) {
+        Ok(m) => m,
+        Err(err) => {
+            tracing::warn!(path, %err, "grimble-websec: file does not fold to a model; not judged");
+            return None;
+        }
+    };
+    let source = gob_text::SourceText::new(text.to_owned()).ok()?;
+    Some(Folded { model, source })
+}
+
+/// The fired findings of one plan over a folded file, each anchored at its node.
+// frob:ticket 01M99T2VGWB685GGBF3FC71CX0
+fn fired(plan: &Plan, file: &Folded, path: &str, files: &mut FileInterner) -> Vec<Finding> {
+    let input = Input {
+        model: &file.model,
+        source: Some(&file.source),
+    };
+    let Ok(id) = plan.rule().parse::<RuleId>() else {
+        return Vec::new();
+    };
+    let found = match outcomes(plan, &input, &Relations::new()) {
+        Ok(o) => o.findings,
+        Err(err) => {
+            tracing::warn!(path, rule = plan.rule(), %err, "grimble-websec rule did not run");
+            return Vec::new();
+        }
+    };
+    let interned = files.intern(path);
+    found
+        .iter()
+        .filter(|f| f.kind == Kind::Fire)
+        .filter_map(|f| {
+            let span = file.model.term().node(f.subject?).location().span()?.range;
+            let message = render_message(plan, &input, f);
+            Some(Finding::new(
+                id.clone(),
+                Severity::Error,
+                Some(Span::new(interned, span)),
+                message,
+                path,
+            ))
+        })
+        .collect()
+}
+
 /// The fired findings of `plans` over one file's text.
 // frob:ticket 01M99T2VGWB685GGBF3FC71CX0
 fn judge(plans: &[&Plan], path: &str, text: &str, files: &mut FileInterner) -> Vec<Finding> {
-    let Ok(model) = gob_symbols::model_of_source_at(path, text) else {
-        tracing::warn!(
-            path,
-            "grimble-websec: file does not fold to a model; not judged"
-        );
+    let Some(file) = fold(path, text) else {
         return Vec::new();
     };
-    let Ok(source) = gob_text::SourceText::new(text.to_owned()) else {
-        tracing::warn!(path, "grimble-websec: file too large; not judged");
-        return Vec::new();
-    };
-    let input = Input {
-        model: &model,
-        source: Some(&source),
-    };
-    let mut out = Vec::new();
-    for plan in plans {
-        let outcome = match outcomes(plan, &input, &Relations::new()) {
-            Ok(o) => o,
-            Err(err) => {
-                tracing::warn!(path, rule = plan.rule(), %err, "grimble-websec rule did not run");
-                continue;
-            }
-        };
-        let Ok(id) = plan.rule().parse::<RuleId>() else {
-            continue;
-        };
-        for f in outcome.findings.iter().filter(|f| f.kind == Kind::Fire) {
-            let Some(span) = f
-                .subject
-                .and_then(|n| model.term().node(n).location().span())
-            else {
-                continue;
-            };
-            let message = render_message(plan, &input, f);
-            tracing::debug!(rule = plan.rule(), path, "grimble-websec rule fired");
-            out.push(Finding::new(
-                id.clone(),
-                Severity::Error,
-                Some(Span::new(files.intern(path), span.range)),
-                message,
-                path,
-            ));
-        }
-    }
-    out
+    plans
+        .iter()
+        .flat_map(|plan| fired(plan, &file, path, files))
+        .collect()
 }
 
 /// The Unresolved finding for a rule scoped away from a project language it met `files` files in.
