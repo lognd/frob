@@ -4,7 +4,8 @@ title = "gob-symbols: a self method, a typed receiver and a module qualifier res
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-08T21:02:34Z"
-updated = "2026-12-08T21:02:34Z"
+updated = "2026-12-08T21:02:41Z"
 +++
