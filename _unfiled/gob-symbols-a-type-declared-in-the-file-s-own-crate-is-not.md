@@ -4,7 +4,8 @@ title = "gob-symbols: a type declared in the file's own crate is not an alias ju
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-08T19:13:02Z"
-updated = "2026-12-08T19:13:02Z"
+updated = "2026-12-08T19:13:06Z"
 +++
