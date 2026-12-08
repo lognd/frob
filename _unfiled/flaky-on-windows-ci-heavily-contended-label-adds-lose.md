@@ -4,7 +4,8 @@ title = "Flaky on Windows CI: heavily_contended_label_adds_lose_nothing_on_the_b
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-08T22:20:47Z"
-updated = "2026-12-08T22:20:47Z"
+updated = "2026-12-08T22:20:52Z"
 +++
