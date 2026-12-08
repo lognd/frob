@@ -4,7 +4,8 @@ title = "Unify the ten copies of the is-test-path predicate into one in gob-symb
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 5
 reporter = "lognd"
 created = "2026-12-08T09:08:40Z"
-updated = "2026-12-08T09:08:40Z"
+updated = "2026-12-08T09:08:45Z"
 +++
