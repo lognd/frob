@@ -4,7 +4,8 @@ title = "frob release changelog: a single-product CHANGELOG section skips a head
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-08T22:02:07Z"
-updated = "2026-12-08T22:02:07Z"
+updated = "2026-12-08T22:02:17Z"
 +++
