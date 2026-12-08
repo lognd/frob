@@ -1,0 +1,8 @@
+kind = "create"
+title = "Metamorphic evasion tests for the CI/DK rules and the grimble-websec pack: semantic-preserving rewrites and decoys"
+type = "task"
+category = "todo"
+priority = "medium"
+at = "2026-12-08T15:23:02Z"
+actor = "lognd"
+rev = 1
