@@ -4,7 +4,8 @@ title = "ERR002, ERR003 and TYPING004 report Unresolved for a project language t
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-08T06:45:20Z"
-updated = "2026-12-08T06:45:20Z"
+updated = "2026-12-08T06:45:23Z"
 +++
