@@ -234,21 +234,27 @@ fn region_evidence(krate: &[Src], file: &Src, range: std::ops::Range<usize>) -> 
 }
 
 // frob:ticket 01M9AB0T4FNKT50JDHXW63SJC9
-/// Evidence that rule `id`, declared in `decl`, scans source text: the whole file when it declares
-/// only this rule, else the regions around the rule struct's mentions in the crate.
-fn rule_evidence(krate: &[Src], decl: &Src, id: &str) -> Option<String> {
-    if declared(&decl.text).len() == 1
-        && let Some(hit) = region_evidence(krate, decl, 0..decl.text.len())
-    {
-        return Some(hit);
+/// Evidence from the whole declaring file, when it declares only this rule.
+fn whole_file_evidence(krate: &[Src], decl: &Src) -> Option<String> {
+    if declared(&decl.text).len() == 1 {
+        return region_evidence(krate, decl, 0..decl.text.len());
     }
+    None
+}
+
+// frob:ticket 01M9AB0T4FNKT50JDHXW63SJC9
+/// Evidence from the rule's entry fn (`fn <id lowercased>`) anywhere in the crate.
+fn entry_fn_evidence(krate: &[Src], id: &str) -> Option<String> {
     let entry = Regex::new(&format!(r"\bfn\s+{}\b", id.to_lowercase())).ok()?;
-    if let Some(hit) = krate.iter().find_map(|f| {
+    krate.iter().find_map(|f| {
         let at = entry.find(&f.text)?.start();
         region_evidence(krate, f, block_from(&f.text, at)?)
-    }) {
-        return Some(hit);
-    }
+    })
+}
+
+// frob:ticket 01M9AB0T4FNKT50JDHXW63SJC9
+/// Evidence from the regions around the rule struct's non-import mentions in the crate.
+fn mention_evidence(krate: &[Src], id: &str) -> Option<String> {
     let mention = Regex::new(&format!(r"\b{}\b", struct_name(id))).ok()?;
     krate.iter().find_map(|f| {
         mention.find_iter(&f.text).find_map(|m| {
@@ -260,6 +266,14 @@ fn rule_evidence(krate: &[Src], decl: &Src, id: &str) -> Option<String> {
             region_evidence(krate, f, region_around(&f.text, m.start())?)
         })
     })
+}
+
+// frob:ticket 01M9AB0T4FNKT50JDHXW63SJC9
+/// Evidence that rule `id`, declared in `decl`, scans source text, from the narrowest source first.
+fn rule_evidence(krate: &[Src], decl: &Src, id: &str) -> Option<String> {
+    whole_file_evidence(krate, decl)
+        .or_else(|| entry_fn_evidence(krate, id))
+        .or_else(|| mention_evidence(krate, id))
 }
 
 // frob:ticket 01M9AB0T4FNKT50JDHXW63SJC9
@@ -284,7 +298,7 @@ fn offenders() -> BTreeMap<String, String> {
 }
 
 // frob:ticket 01M9AB0T4FNKT50JDHXW63SJC9
-// frob:tests gob-rules/tests/it/text_scan_needs.rs::scan_evidence
+// frob:tests crates/gob-rules/tests/it/text_scan_needs.rs::scan_evidence
 #[test]
 fn scanner_flags_regex_and_text_receivers() {
     assert!(scan_evidence("let re = Regex::new(\"a\");").is_some());
@@ -293,7 +307,7 @@ fn scanner_flags_regex_and_text_receivers() {
 }
 
 // frob:ticket 01M9AB0T4FNKT50JDHXW63SJC9
-// frob:tests gob-rules/tests/it/text_scan_needs.rs::scan_evidence
+// frob:tests crates/gob-rules/tests/it/text_scan_needs.rs::scan_evidence
 #[test]
 fn scanner_ignores_config_paths_comments_and_tests() {
     assert!(scan_evidence("if name.contains(\"x\") {}").is_none());
@@ -305,7 +319,7 @@ fn scanner_ignores_config_paths_comments_and_tests() {
 }
 
 // frob:ticket 01M9AEMK9KKST9RKPKNP4JN994
-// frob:tests gob-rules/tests/it/text_scan_needs.rs::region_evidence
+// frob:tests crates/gob-rules/tests/it/text_scan_needs.rs::region_evidence
 #[test]
 fn a_call_handing_the_text_in_any_argument_position_is_followed() {
     assert!(TEXT_CALL.is_match("citations_of(path, &text)"));
@@ -314,7 +328,7 @@ fn a_call_handing_the_text_in_any_argument_position_is_followed() {
 }
 
 // frob:ticket 01M9AB0T4FNKT50JDHXW63SJC9
-// frob:tests gob-rules/tests/it/text_scan_needs.rs::declared
+// frob:tests crates/gob-rules/tests/it/text_scan_needs.rs::declared
 #[test]
 fn declared_reads_id_and_needs() {
     let src = "#[rule(id = \"AAA001\", needs = Lexical, scope = File)]\n#[rule(id = \"BBB002\", applies = universal(needs = [Comments]))]";
@@ -334,7 +348,7 @@ fn declared_reads_id_and_needs() {
 }
 
 // frob:ticket 01M9AB0T4FNKT50JDHXW63SJC9
-// frob:tests gob-rules/tests/it/text_scan_needs.rs::offenders
+// frob:tests crates/gob-rules/tests/it/text_scan_needs.rs::offenders
 #[test]
 fn no_new_rule_scans_text_without_declaring_lexical() {
     let allowed: Vec<&str> = ALLOWLIST.iter().map(|(id, _)| *id).collect();
@@ -351,7 +365,7 @@ fn no_new_rule_scans_text_without_declaring_lexical() {
 }
 
 // frob:ticket 01M9AB0T4FNKT50JDHXW63SJC9
-// frob:tests gob-rules/tests/it/text_scan_needs.rs::offenders
+// frob:tests crates/gob-rules/tests/it/text_scan_needs.rs::offenders
 #[test]
 fn allowlist_holds_only_current_offenders() {
     let found = offenders();
