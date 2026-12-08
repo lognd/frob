@@ -50,5 +50,6 @@ mod unity_project_rules;
 mod unity_rules;
 mod usecase_model;
 mod vet_wiring;
+mod websec_evasion;
 mod websec_pack;
 mod websec_run;
