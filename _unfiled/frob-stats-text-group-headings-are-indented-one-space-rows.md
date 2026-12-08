@@ -4,7 +4,8 @@ title = "frob stats text: group headings are indented one space, rows two, and a
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-08T22:01:59Z"
-updated = "2026-12-08T22:01:59Z"
+updated = "2026-12-08T22:02:17Z"
 +++
