@@ -145,14 +145,16 @@ impl Command for ReleaseChangelog {
     }
 }
 
+/// The remedy of an invalid fragment: rewrite the named one, never rerun the failing check.
+// frob:ticket 01M9BTV9KCE3RB3MKD4CCQEFD7
+const FRAGMENT_REMEDY: &str = "frob ticket fragment <TICKET> --force";
+
 /// Map a release error to its CLI error: refusal (exit 3) unless it is an I/O failure.
+// frob:ticket 01M9BTV9KCE3RB3MKD4CCQEFD7
 fn refuse(e: ReleaseError) -> CliError {
     let (code, remedy) = match &e {
         ReleaseError::Io { .. } => return CliError::internal(e),
-        ReleaseError::Fragments(_) => (
-            "E-CHANGELOG-FRAGMENT",
-            "frob release changelog --check --version <X>",
-        ),
+        ReleaseError::Fragments(_) => ("E-CHANGELOG-FRAGMENT", FRAGMENT_REMEDY),
         ReleaseError::InvalidVersion(_) | ReleaseError::InvalidDate(_) => {
             ("E-CHANGELOG-ARGS", "frob release changelog --help")
         }
@@ -1532,5 +1534,23 @@ mod criteria_wiring_tests {
         bind_criteria(&mut cs, &epics, &ci);
         assert_eq!(cs[0].state, "bound");
         assert_eq!(cs[1].state, "unbound");
+    }
+}
+
+#[cfg(test)]
+mod fragment_remedy_tests {
+    use super::{FRAGMENT_REMEDY, refuse};
+    use frob_release::ReleaseError;
+    use gob_cli::CliError;
+
+    // frob:ticket 01M9BTV9KCE3RB3MKD4CCQEFD7
+    // frob:tests crates/frob/src/release_cmd.rs::refuse
+    #[test]
+    fn an_invalid_fragment_remedy_does_not_repeat_the_failing_command() {
+        let CliError::Refusal(r) = refuse(ReleaseError::Fragments(Vec::new())) else {
+            panic!("a refusal");
+        };
+        assert_eq!(r.remedy.as_deref(), Some(FRAGMENT_REMEDY));
+        assert!(!FRAGMENT_REMEDY.contains("release changelog"));
     }
 }

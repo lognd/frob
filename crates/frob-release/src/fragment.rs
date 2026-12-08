@@ -245,6 +245,7 @@ pub fn files_of(dir: &Path, ulid: &str) -> Vec<String> {
 ///
 /// # Errors
 /// Every invalid fragment of the ticket, not just the first.
+// frob:ticket 01M9BTV9KCE3RB3MKD4CCQEFD7
 pub fn validate_ticket(
     dir: &Path,
     ulid: &str,
@@ -255,7 +256,7 @@ pub fn validate_ticket(
         match read_one(dir, &name, resolver) {
             Ok(f) => ok.push(f),
             Err(e) => {
-                tracing::warn!(error = %e, "invalid fragment");
+                tracing::debug!(error = %e, "invalid fragment");
                 errs.push(e);
             }
         }
@@ -299,6 +300,7 @@ fn fragment_names(dir: &Path) -> Option<Vec<String>> {
 }
 
 /// Read every named fragment; every invalid one is reported, not just the first.
+// frob:ticket 01M9BTV9KCE3RB3MKD4CCQEFD7
 fn read_each(
     dir: &Path,
     names: Vec<String>,
@@ -309,7 +311,7 @@ fn read_each(
         match read_one(dir, &name, resolver) {
             Ok(f) => ok.push(f),
             Err(e) => {
-                tracing::warn!(error = %e, "invalid fragment");
+                tracing::debug!(error = %e, "invalid fragment");
                 errs.push(e);
             }
         }

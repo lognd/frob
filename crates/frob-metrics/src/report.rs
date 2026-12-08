@@ -181,12 +181,30 @@ fn unresolved(label: &str, samples: u32, need: u32) -> String {
     format!("{label}: unresolved ({samples} of {need} samples)")
 }
 
-/// Text lines for one remaining row.
-fn row_line(r: &RemainingRow) -> String {
+/// Text lines for one remaining row, indented by `indent` spaces.
+// frob:ticket 01M9BTV1B70A9Y6J84K9YHR4NN
+fn row_line(r: &RemainingRow, indent: usize) -> String {
     format!(
-        "  {}: {} points, {} tickets ({} unestimated)",
-        r.name, r.points, r.tickets, r.unestimated
+        "{:indent$}{}: {} points, {} tickets ({} unestimated)",
+        "", r.name, r.points, r.tickets, r.unestimated
     )
+}
+
+/// The `remaining` block: the total, then one nested group per non-empty breakdown.
+// frob:ticket 01M9BTV1B70A9Y6J84K9YHR4NN
+fn remaining_lines(rem: &Remaining) -> Vec<String> {
+    let mut out = vec!["remaining:".to_owned(), row_line(&rem.total, 2)];
+    for (heading, rows) in [
+        ("by milestone:", &rem.by_milestone),
+        ("by epic:", &rem.by_epic),
+    ] {
+        if rows.is_empty() {
+            continue;
+        }
+        out.push(format!("  {heading}"));
+        out.extend(rows.iter().map(|r| row_line(r, 4)));
+    }
+    out
 }
 
 /// Render the report as text lines; the JSON form is the report itself.
@@ -211,12 +229,7 @@ pub fn render_text(r: &StatsReport) -> Vec<String> {
         }
     }
     if let Some(rem) = &r.remaining {
-        out.push("remaining:".to_owned());
-        out.push(row_line(&rem.total));
-        out.push(" by milestone:".to_owned());
-        out.extend(rem.by_milestone.iter().map(row_line));
-        out.push(" by epic:".to_owned());
-        out.extend(rem.by_epic.iter().map(row_line));
+        out.extend(remaining_lines(rem));
     }
     if let Some(t) = &r.throughput {
         match t {
@@ -330,6 +343,33 @@ mod tests {
             "{text}"
         );
         assert!(text.contains("throughput: unresolved"), "{text}");
+    }
+
+    #[test]
+    fn remaining_nests_its_groups_and_skips_an_empty_one() {
+        // frob:tests crates/frob-metrics/src/report.rs::remaining_lines
+        // frob:tests crates/frob-metrics/src/report.rs::row_line
+        // frob:ticket 01M9BTV1B70A9Y6J84K9YHR4NN
+        let row = |name: &str| RemainingRow {
+            name: name.to_owned(),
+            points: 5,
+            tickets: 2,
+            unestimated: 0,
+        };
+        let rem = Remaining {
+            total: row("total"),
+            by_milestone: vec![row("0.2.0")],
+            by_epic: Vec::new(),
+        };
+        assert_eq!(
+            remaining_lines(&rem),
+            vec![
+                "remaining:",
+                "  total: 5 points, 2 tickets (0 unestimated)",
+                "  by milestone:",
+                "    0.2.0: 5 points, 2 tickets (0 unestimated)",
+            ]
+        );
     }
 
     #[test]
