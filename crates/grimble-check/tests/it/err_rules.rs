@@ -16,7 +16,11 @@ fn write(dir: &Path, rel: &str, text: &str) {
     std::fs::write(path, text).unwrap();
 }
 
-/// The `(rule, severity)` of every ERR finding, and the whole document for failure messages.
+/// The `(rule, severity)` of every ERR site finding, and the whole document for failure messages.
+///
+/// The once-per-language "has no detector" Unresolved findings are not sites; the conformance test
+/// `unanalysed_code` covers them.
+// frob:ticket 01M9A6CK3TEY0A280EDEVE1EES
 fn err_hits(dir: &Path) -> (Vec<(String, String)>, serde_json::Value) {
     let r = run(dir, &CheckOptions::default()).unwrap();
     let doc = sibling_document(&r);
@@ -25,6 +29,11 @@ fn err_hits(dir: &Path) -> (Vec<(String, String)>, serde_json::Value) {
         .unwrap()
         .iter()
         .filter(|f| f["rule"].as_str().is_some_and(|r| r.starts_with("ERR")))
+        .filter(|f| {
+            !f["message"]
+                .as_str()
+                .is_some_and(|m| m.contains(" detector, so "))
+        })
         .map(|f| {
             (
                 f["rule"].as_str().unwrap().to_owned(),

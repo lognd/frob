@@ -71,7 +71,9 @@ fn finding(f: &PathFile<'_>, lines: &[&str], site: &Site) -> PathFinding {
     }
 }
 
-/// Run `ERR001`, `ERR002` and `ERR003` over `files`.
+/// Run `ERR001`, `ERR002` and `ERR003` over `files`; a code language a rule does not read is
+/// Unresolved for that rule once.
+// frob:ticket 01M9A6CK3TEY0A280EDEVE1EES
 pub fn analyze(files: &[PathFile<'_>]) -> ErrReport {
     let mut report = ErrReport::default();
     let mut examined = [0usize; 3];
@@ -95,9 +97,9 @@ pub fn analyze(files: &[PathFile<'_>]) -> ErrReport {
                 continue;
             }
         };
-        if !rules.iter().any(|r| judges(r, f.language)) && crate::lang::is_code(f.language) {
+        if crate::lang::is_code(f.language) {
             for rule in rules {
-                if undecided.insert((rule, f.language.name())) {
+                if !judges(rule, f.language) && undecided.insert((rule, f.language.name())) {
                     report
                         .findings
                         .push(crate::pass::unsupported_language(rule, f.path, f.language));
@@ -163,6 +165,21 @@ mod tests {
             .filter(|f| f.severity == Severity::Unresolved)
             .count();
         assert_eq!(n, 3);
+    }
+
+    /// A Python file is Unresolved for ERR002, which reads only Rust, and judged for the others.
+    // frob:ticket 01M9A6CK3TEY0A280EDEVE1EES
+    // frob:tests crates/grimble-lints/src/err_pass.rs::analyze
+    #[test]
+    fn python_file_is_unresolved_for_the_rule_that_reads_only_rust() {
+        let r = run("a.py", Language::Python, "x = 1\n");
+        let unresolved: Vec<&str> = r
+            .findings
+            .iter()
+            .filter(|f| f.severity == Severity::Unresolved)
+            .map(|f| f.rule)
+            .collect();
+        assert_eq!(unresolved, [ERR002], "{:?}", r.findings);
     }
 
     /// A JSX file with an empty catch is judged like TypeScript.

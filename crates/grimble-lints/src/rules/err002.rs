@@ -18,7 +18,7 @@ use crate::host::ErrHost;
     fix = Manual,
     applies = project,
     host = ErrHost,
-    version = 1,
+    version = 2,
     since = "0.532.0",
 )]
 pub struct Err002;

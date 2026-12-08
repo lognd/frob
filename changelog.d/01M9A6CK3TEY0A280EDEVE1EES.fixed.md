@@ -1,0 +1,1 @@
+ERR002, ERR003 and TYPING004 now report one Unresolved finding per project language they do not read (ERR002 for everything but Rust, ERR003 for Rust, TYPING004 for everything but TypeScript) instead of an empty result; rule versions bumped to 2.

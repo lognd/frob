@@ -14,14 +14,36 @@ fn file<'a>(path: &'a str, language: Language, text: &'a str) -> PathFile<'a> {
     }
 }
 
+/// The findings of real sites, without the once-per-language "no detector" Unresolved ones.
+// frob:ticket 01M9A6CK3TEY0A280EDEVE1EES
+fn site_findings(r: &grimble_lints::pass::PathReport) -> Vec<&grimble_lints::pass::PathFinding> {
+    r.findings
+        .iter()
+        .filter(|f| !f.message.contains(" detector, so "))
+        .collect()
+}
+
+/// The rules reported Unresolved because they do not read a language of the walk.
+// frob:ticket 01M9A6CK3TEY0A280EDEVE1EES
+fn unjudged_rules(r: &grimble_lints::pass::PathReport) -> Vec<&'static str> {
+    r.findings
+        .iter()
+        .filter(|f| f.message.contains(" detector, so "))
+        .map(|f| f.rule)
+        .collect()
+}
+
+// frob:ticket 01M9A6CK3TEY0A280EDEVE1EES
 // frob:tests crates/grimble-lints/src/err_pass.rs::analyze
 #[test]
 fn an_empty_python_handler_is_a_certain_err001() {
     let src = "try:\n    f()\nexcept:\n    pass\n";
     let r = analyze(&[file("a.py", Language::Python, src)]);
-    assert_eq!(r.findings.len(), 1);
-    assert_eq!(r.findings[0].rule, ERR001);
-    assert_eq!(r.findings[0].severity, Severity::Error);
+    let sites = site_findings(&r);
+    assert_eq!(sites.len(), 1);
+    assert_eq!(sites[0].rule, ERR001);
+    assert_eq!(sites[0].severity, Severity::Error);
+    assert!(unjudged_rules(&r).contains(&ERR002), "{:?}", r.findings);
     assert_eq!(r.subjects.get(ERR001), Some(&1));
     assert_eq!(r.subjects.get(ERR003), Some(&1));
     assert!(r.not_applicable.contains_key(ERR002));
@@ -35,10 +57,11 @@ fn an_unknown_callee_is_unresolved() {
         Language::Rust,
         "fn f() { let _ = mystery(); }\n",
     )]);
-    assert_eq!(r.findings.len(), 1);
-    assert_eq!(r.findings[0].rule, ERR002);
-    assert_eq!(r.findings[0].severity, Severity::Unresolved);
-    assert!(r.findings[0].reason.is_some());
+    let sites = site_findings(&r);
+    assert_eq!(sites.len(), 1);
+    assert_eq!(sites[0].rule, ERR002);
+    assert_eq!(sites[0].severity, Severity::Unresolved);
+    assert!(sites[0].reason.is_some());
 }
 
 // frob:tests crates/grimble-lints/src/err_pass.rs::analyze
@@ -49,8 +72,9 @@ fn a_silent_typescript_catch_all_is_err003() {
         Language::TypeScript,
         "try { f(); } catch (e) { x = 1; }\n",
     )]);
-    assert_eq!(r.findings.len(), 1);
-    assert_eq!(r.findings[0].rule, ERR003);
+    let sites = site_findings(&r);
+    assert_eq!(sites.len(), 1);
+    assert_eq!(sites[0].rule, ERR003);
     assert!(r.not_applicable.contains_key(ERR002));
 }
 
@@ -72,11 +96,14 @@ fn a_discarded_declared_result_and_an_empty_csharp_catch_are_found_through_the_m
         file("a.rs", Language::Rust, rs),
         file("a.cs", Language::CSharp, cs),
     ]);
-    let rules: Vec<_> = r
-        .findings
+    let rules: Vec<_> = site_findings(&r)
         .iter()
         .map(|f| (f.file.as_str(), f.rule))
         .collect();
     assert_eq!(rules, [("a.cs", ERR001), ("a.rs", ERR002)]);
-    assert!(r.findings.iter().all(|f| f.severity == Severity::Error));
+    assert!(
+        site_findings(&r)
+            .iter()
+            .all(|f| f.severity == Severity::Error)
+    );
 }

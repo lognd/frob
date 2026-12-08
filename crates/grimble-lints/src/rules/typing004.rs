@@ -18,7 +18,7 @@ use crate::host::TypingHost;
     fix = Manual,
     applies = project,
     host = TypingHost,
-    version = 1,
+    version = 2,
     since = "0.532.0",
 )]
 pub struct Typing004;

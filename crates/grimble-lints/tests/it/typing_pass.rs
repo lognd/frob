@@ -41,10 +41,26 @@ fn schema_parse_is_clean() {
     assert!(r.findings.is_empty());
 }
 
+// frob:ticket 01M9A6CK3TEY0A280EDEVE1EES
 // frob:tests crates/grimble-lints/src/typing_pass.rs::analyze
 #[test]
 fn no_typescript_is_not_applicable() {
-    let r = run("a.rs", Language::Rust, "fn f() {}\n");
+    let r = run("a.md", Language::Markdown, "# x\n");
     assert!(r.findings.is_empty());
     assert!(r.not_applicable.contains_key(TYPING004));
+}
+
+// frob:ticket 01M9A6CK3TEY0A280EDEVE1EES
+// frob:tests crates/grimble-lints/src/typing_pass.rs::analyze
+#[test]
+fn a_project_language_the_scan_does_not_read_is_unresolved_once() {
+    let file = |path, text| PathFile {
+        path,
+        language: Language::Python,
+        text,
+    };
+    let r = analyze(&[file("a.py", "x = 1\n"), file("b.py", "y = 2\n")]);
+    assert_eq!(r.findings.len(), 1, "{:?}", r.findings);
+    assert_eq!(r.findings[0].severity, gob_rules::Severity::Unresolved);
+    assert_eq!(r.findings[0].file, "a.py");
 }
