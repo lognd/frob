@@ -1,0 +1,1 @@
+CLAIM005 reads Python and Rust through the parse tree, so a sink, secret read or function header inside a comment, docstring or string literal is no longer code and a `//` inside a string no longer hides a leak on the same line; CLAIM005 is version 3.

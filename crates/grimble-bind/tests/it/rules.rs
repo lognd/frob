@@ -134,6 +134,14 @@ const TAINT_PY: &str = "import os\n\n\ndef redact(v):\n    return \"***\"\n\n\nd
 /// CLAIM005 fixture: the same value routed through the declassify symbol.
 const TAINT_OK_PY: &str = "import os\n\n\ndef redact(v):\n    return \"***\"\n\n\ndef go():\n    tok = os.environ[\"API_TOKEN\"]\n    print(redact(tok))\n";
 
+// frob:ticket 01M9A2G5CHK0S29DJPTTF9C9W4
+/// CLAIM005 fixture: a `//` inside a string literal before the sink does not hide the leak.
+const TAINT_URL_PY: &str = "import os\n\n\ndef redact(v):\n    return \"***\"\n\n\ndef go():\n    tok = os.environ[\"API_TOKEN\"]\n    print(\"http://host/\", tok)\n";
+
+// frob:ticket 01M9A2G5CHK0S29DJPTTF9C9W4
+/// CLAIM005 fixture: the secret read, the sink and the tainted name appear only inside a docstring, a comment and a string.
+const TAINT_FORGED_PY: &str = "import os\n\n\ndef redact(v):\n    return \"***\"\n\n\ndef go():\n    \"\"\"tok = os.environ[\"API_TOKEN\"]; print(tok)\"\"\"\n    note = \"tok = os.environ['API_TOKEN']\"\n    # print(os.environ[\"API_TOKEN\"])\n    print(\"print(tok)\")\n    return note\n";
+
 /// Run one example and keep the findings of the page's rule.
 fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
     // frob:tests crates/grimble-bind/src/rules/cap001.rs::Cap001
@@ -184,6 +192,12 @@ fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
     }
     if has("taintok") {
         write(root, "src/x.py", TAINT_OK_PY);
+    }
+    if has("tainturl") {
+        write(root, "src/x.py", TAINT_URL_PY);
+    }
+    if has("taintforged") {
+        write(root, "src/x.py", TAINT_FORGED_PY);
     }
     if has("grants") {
         write(

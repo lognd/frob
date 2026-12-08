@@ -1,7 +1,8 @@
 //! CLAIM005: a secret environment variable that reaches a print, log or HTTP sink unredacted.
 //!
-//! A deliberately lexical, per-function pass over Python and Rust files: a name assigned from a
-//! secret-named environment read is tainted, taint follows plain assignments, and a sink call whose
+//! A per-function pass over Python and Rust files. Comments and string literals are blanked from
+//! the parse tree first ([`masked_source`]), so only code is read; the pass is then line-based: a
+//! name assigned from a secret-named environment read is tainted, taint follows plain assignments, and a sink call whose
 //! arguments mention a tainted name (or read the secret inline) fires. Routing the value through a
 //! symbol a node declares with `provides secret.declassify via SEL` clears it. The pass only runs on
 //! models that declare such a boundary, so it is opt-in. It is not a sound dataflow analysis: it
@@ -11,6 +12,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use gob_languages::{Language, ParseLimits, ParseResult, parse};
 use gob_rules::Severity;
 use gob_symbols::Target;
 use gob_walk::{Owner, selects_unit_or_enclosing};
@@ -217,24 +219,40 @@ fn scan_source(src: &str, python: bool, declassify: &BTreeSet<String>) -> Vec<Hi
     let mut hits = Vec::new();
     // tainted name -> the environment variable it came from
     let mut tainted: Vec<(String, String)> = Vec::new();
+    let masked = masked_source(src, python);
     let mut offset = 0usize;
     for raw in src.split_inclusive('\n') {
         let start = offset;
         offset += raw.len();
-        let line = strip_comment(raw, python);
-        let trimmed = line.trim_start();
+        // `line_o` is the code as written; `line_m` is the same bytes with comments blanked and
+        // string contents blanked (apart from `{..}` interpolations), so structure is read from
+        // `line_m` and only an environment variable's literal name is read from `line_o`.
+        let (line_o, line_m) = match &masked {
+            Some(m) => (raw, &m[start..offset]),
+            None => {
+                let cut = strip_comment(raw, python);
+                (cut, cut)
+            }
+        };
+        let trimmed = line_m.trim_start();
+        let lead = line_m.len() - trimmed.len();
+        let trimmed_o = &line_o[lead..];
         if starts_function(trimmed, python) {
             tainted.clear();
         }
         let (target, rhs) = split_assignment(trimmed, python);
-        let expr = strip_declassified(rhs.unwrap_or(trimmed), declassify);
-        let origin = secret_in(&expr, &tainted);
+        let shift = rhs_shift(trimmed, rhs);
+        let (expr, expr_o) = strip_declassified_pair(
+            rhs.unwrap_or(trimmed),
+            &trimmed_o[if rhs.is_some() { shift } else { 0 }..],
+            declassify,
+        );
+        let origin = secret_in(&expr, &expr_o, &tainted);
         if let Some((sink, at)) = find_sink(&expr)
             && let Some(source) = origin
                 .as_ref()
-                .filter(|_| sink_args_tainted(&expr, at, &tainted))
+                .filter(|_| sink_args_tainted(&expr, &expr_o, at, &tainted))
         {
-            let lead = raw.len() - raw.trim_start().len();
             hits.push(Hit {
                 offset: start + lead + rhs_shift(trimmed, rhs) + at,
                 sink: sink.to_owned(),
@@ -320,6 +338,101 @@ fn strip_declassified(expr: &str, declassify: &BTreeSet<String>) -> String {
         .fold(expr.to_owned(), |text, name| blank_calls(&text, name))
 }
 
+/// [`strip_declassified`] over the masked code `expr` and the same bytes as written `orig`: the
+/// calls found in `expr` are blanked in both, so they stay aligned byte for byte.
+fn strip_declassified_pair(
+    expr: &str,
+    orig: &str,
+    declassify: &BTreeSet<String>,
+) -> (String, String) {
+    let blanked = strip_declassified(expr, declassify);
+    let bytes: Vec<u8> = orig
+        .bytes()
+        .zip(expr.bytes().zip(blanked.bytes()))
+        .map(|(o, (e, b))| if e != b { b' ' } else { o })
+        .collect();
+    let orig = String::from_utf8(bytes).unwrap_or_else(|_| blanked.clone());
+    (blanked, orig)
+}
+
+// frob:ticket 01M9A2G5CHK0S29DJPTTF9C9W4
+/// `src` with every comment and string literal blanked to spaces of the same byte length (newlines kept).
+///
+/// Read from the parse tree, so a sink, an environment read or a function header that only
+/// appears inside a comment, docstring or string is not code, and a `//` inside a string does
+/// not cut the rest of the line. The `{..}` interpolations of a Rust format string and the
+/// interpolations of a Python f-string stay, since the taint pass reads the names in them.
+/// `None` when the file does not parse, so the caller falls back to the lexical comment cut.
+fn masked_source(src: &str, python: bool) -> Option<String> {
+    let language = if python {
+        Language::Python
+    } else {
+        Language::Rust
+    };
+    let ParseResult::Parsed(tree) = parse(language, src, &ParseLimits::default()) else {
+        return None;
+    };
+    let mut bytes = src.as_bytes().to_vec();
+    let blank = |bytes: &mut [u8], range: std::ops::Range<usize>| {
+        for b in &mut bytes[range] {
+            if *b != b'\n' {
+                *b = b' ';
+            }
+        }
+    };
+    let mut stack = vec![tree.root()];
+    while let Some(node) = stack.pop() {
+        let range = node.byte_range();
+        match (python, node.kind()) {
+            (true, "comment") | (false, "line_comment" | "block_comment") => {
+                blank(&mut bytes, range);
+            }
+            (true, "string") => {
+                // Blank the whole literal, then walk only its interpolations back into code.
+                blank(&mut bytes, range.clone());
+                let mut cursor = node.walk();
+                for child in node.children(&mut cursor) {
+                    if child.kind() == "interpolation" {
+                        let r = child.byte_range();
+                        bytes[r.clone()].copy_from_slice(&src.as_bytes()[r]);
+                        stack.push(child);
+                    }
+                }
+            }
+            (false, "string_literal" | "raw_string_literal") => {
+                blank(&mut bytes, range.clone());
+                keep_format_args(src.as_bytes(), &mut bytes, range);
+            }
+            _ => {
+                let mut cursor = node.walk();
+                stack.extend(node.children(&mut cursor));
+            }
+        }
+    }
+    String::from_utf8(bytes).ok()
+}
+
+/// Copy the `{name}` / `{expr}` segments of the Rust string at `range` of `src` back into `out` (`{{` is an escape).
+fn keep_format_args(src: &[u8], out: &mut [u8], range: std::ops::Range<usize>) {
+    let mut i = range.start;
+    while i < range.end {
+        if src[i] == b'{' {
+            if src.get(i + 1) == Some(&b'{') {
+                i += 2;
+                continue;
+            }
+            let close = src[i..range.end]
+                .iter()
+                .position(|b| *b == b'}')
+                .map_or(range.end, |p| i + p + 1);
+            out[i..close].copy_from_slice(&src[i..close]);
+            i = close;
+        } else {
+            i += 1;
+        }
+    }
+}
+
 /// `text` with each call of `name` replaced by spaces of the same byte length, in one pass.
 fn blank_calls(text: &str, name: &str) -> String {
     let needle = format!("{name}(");
@@ -364,8 +477,10 @@ fn call_end(text: &str, open: usize) -> usize {
 }
 
 /// The secret environment variable `expr` reads inline, or the origin of a tainted name it uses.
-fn secret_in(expr: &str, tainted: &[(String, String)]) -> Option<String> {
-    inline_secret(expr).or_else(|| {
+///
+/// `expr` is the masked code and `orig` the same bytes as written (see [`masked_source`]).
+fn secret_in(expr: &str, orig: &str, tainted: &[(String, String)]) -> Option<String> {
+    inline_secret(expr, orig).or_else(|| {
         let idents = identifiers(expr);
         tainted
             .iter()
@@ -375,13 +490,15 @@ fn secret_in(expr: &str, tainted: &[(String, String)]) -> Option<String> {
 }
 
 /// The first secret-named variable read by a literal-name environment call in `expr`.
-fn inline_secret(expr: &str) -> Option<String> {
+fn inline_secret(expr: &str, orig: &str) -> Option<String> {
     for read in ENV_READS {
         let mut from = 0usize;
         while let Some(rel) = expr[from..].find(read) {
             let after = from + rel + read.len();
             from = after;
-            let rest = expr[after..].trim_start();
+            // The call head is found in the masked code (so one inside a string or comment is
+            // not a read); the variable's name is the literal as written.
+            let rest = orig[after..].trim_start();
             let Some(q) = rest.chars().next().filter(|c| matches!(c, '"' | '\'')) else {
                 continue;
             };
@@ -461,8 +578,8 @@ fn find_sink(expr: &str) -> Option<(&'static str, usize)> {
 }
 
 /// True when the text after the sink at `at` mentions a tainted name or reads a secret inline.
-fn sink_args_tainted(expr: &str, at: usize, tainted: &[(String, String)]) -> bool {
-    secret_in(&expr[at..], tainted).is_some()
+fn sink_args_tainted(expr: &str, orig: &str, at: usize, tainted: &[(String, String)]) -> bool {
+    secret_in(&expr[at..], &orig[at..], tainted).is_some()
 }
 
 #[cfg(test)]
@@ -505,6 +622,23 @@ mod tests {
     fn taint_is_scoped_and_reassignable() {
         let src = "def a():\n    t = os.environ[\"X_SECRET\"]\n    t = \"x\"\n    print(t)\ndef b():\n    print(t)\n";
         assert!(scan_source(src, true, &decl()).is_empty());
+    }
+
+    // frob:ticket 01M9A2G5CHK0S29DJPTTF9C9W4
+    // frob:tests crates/grimble-bind/src/caps/taint.rs::scan_source
+    /// Comments, docstrings and strings are not code; a `//` in a string does not cut the line.
+    #[test]
+    fn comments_and_strings_are_not_code() {
+        let forged = "def f():\n    \"\"\"tok = os.environ[\"API_TOKEN\"]; print(tok)\"\"\"\n    s = \"tok = os.environ['API_TOKEN']\"\n    # print(os.environ[\"API_TOKEN\"])\n    print(\"print(tok)\")\n";
+        assert!(scan_source(forged, true, &decl()).is_empty());
+        let url = "def f():\n    tok = os.environ[\"API_TOKEN\"]\n    print(\"http://h/\", tok)\n";
+        assert_eq!(scan_source(url, true, &decl()).len(), 1);
+        let rust = "fn f() {\n    // println!(\"{k}\");\n    let k = std::env::var(\"DB_PASSWORD\").unwrap();\n    let s = \"println!(k)\";\n    println!(\"https://x/{k}\");\n}\n";
+        let hits = scan_source(rust, false, &decl());
+        assert_eq!(hits.len(), 1, "{hits:?}");
+        assert_eq!(hits[0].source, "DB_PASSWORD");
+        let fstring = "def f():\n    tok = os.environ[\"API_TOKEN\"]\n    print(f\"v={tok}\")\n";
+        assert_eq!(scan_source(fstring, true, &decl()).len(), 1);
     }
 
     // frob:tests crates/grimble-bind/src/caps/taint.rs::strip_declassified

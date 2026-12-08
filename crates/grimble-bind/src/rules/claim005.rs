@@ -18,7 +18,7 @@ use crate::host::BindHost;
     fix = Manual,
     applies = project,
     host = BindHost,
-    version = 2,
+    version = 3,
     since = "0.532.0",
 )]
 pub struct Claim005;

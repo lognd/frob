@@ -50,3 +50,37 @@ node d : trusted {
   owns "design/**";
 }
 ```
+
+### Fires case 3
+
+`src/x.py` calls `print("http://host/", tok)`: the `//` inside the string literal does not hide the leak.
+
+```grmb expect=fire file=design/m.grmb config="tainturl"
+grimble = "2";
+module m;
+
+node a : trusted {
+  owns "src/x.py";
+  provides secret.declassify via "src/x.py::redact" because="the redactor";
+}
+node d : trusted {
+  owns "design/**";
+}
+```
+
+### Clean case 4
+
+`src/x.py` holds the secret read, the sink and the tainted name only inside a docstring, a comment and string literals, so it is not code.
+
+```grmb expect=clean file=design/m.grmb config="taintforged"
+grimble = "2";
+module m;
+
+node a : trusted {
+  owns "src/x.py";
+  provides secret.declassify via "src/x.py::redact" because="the redactor";
+}
+node d : trusted {
+  owns "design/**";
+}
+```
