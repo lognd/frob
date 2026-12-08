@@ -4,7 +4,8 @@ title = "gob-rules: implement or retire the planned EXC rules (EXC002-EXC013, EX
 type = "task"
 category = "todo"
 priority = "medium"
+points = 5
 reporter = "lognd"
 created = "2026-12-08T18:29:01Z"
-updated = "2026-12-08T18:29:01Z"
+updated = "2026-12-08T18:29:05Z"
 +++
