@@ -1,0 +1,8 @@
+kind = "create"
+title = "DOC001 ignores doc(hidden) read from the parsed attribute"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-08T05:37:22Z"
+actor = "lognd"
+rev = 1
