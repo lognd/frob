@@ -505,6 +505,8 @@ fn judge_holder(
     // Saturating: `FROB_LAND_STALL_SECS=18446744073709551615` must not overflow the doubling.
     let stale = alive && !busy && Duration::from_secs(idle) >= opts.stall_after.saturating_mul(2);
     if let Some((judged, at)) = *taken_over {
+        // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
+        // frob:accept COH002 because="lock takeover: the staleness decision and the replacement must interleave under the lock"
         match takeover_step(judged, at.elapsed(), record.pid) {
             Takeover::Wait => {}
             Takeover::Forget => {
@@ -561,6 +563,8 @@ fn replace_lock(path: &Path, sidecar: &Path, file: &File) -> Result<File, LandEr
         // Move the file aside first, then compare identity on the moved file: a lock a
         // racing waiter created at `path` after our check is never the one deleted.
         let grave = path.with_extension(format!("stale-{}", std::process::id()));
+        // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
+        // frob:accept COH002 because="lock takeover renames the stale lock aside and reopens it, so rename and reopen must stay sequential under the lock"
         if std::fs::rename(path, &grave).is_err() {
             return open_lock(path);
         }

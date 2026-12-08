@@ -1034,6 +1034,8 @@ fn check_merge(to: &Path, rendered: &[Rendered]) -> Result<(), ImportError> {
 /// component would redirect the writes outside the target, so it is refused
 /// rather than followed.
 fn ensure_plain_dir(dir: &Path) -> Result<(), ImportError> {
+    // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
+    // frob:accept COH002 because="the create result decides whether the directory is new or must be verified as plain, a check-then-act on one path"
     match std::fs::create_dir(dir) {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => verify_plain_dir(dir),

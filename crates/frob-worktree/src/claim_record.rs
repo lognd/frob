@@ -73,6 +73,8 @@ pub fn clone_id(repo: &Repo) -> String {
         return id;
     }
     let id = EventId::mint().to_string();
+    // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
+    // frob:accept COH002 because="exclusive create decides who owns the id, and the loser must wait for the winner to finish saving"
     match create_exclusive(&path, &id) {
         Ok(()) => {
             tracing::info!(clone_id = %id, "minted clone id");

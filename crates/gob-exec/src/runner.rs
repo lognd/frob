@@ -448,6 +448,8 @@ fn supervise(
     exceeded: &AtomicBool,
 ) -> Result<Outcome, ExecError> {
     loop {
+        // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
+        // frob:accept COH002 because="the output limit check decides when to kill the process group, and the decision reads live process state"
         if exceeded.load(Ordering::Relaxed) {
             kill_group(child);
             child.wait().map_err(ExecError::Wait)?;
@@ -456,6 +458,7 @@ fn supervise(
         if let Some(st) = child.try_wait().map_err(ExecError::Wait)? {
             return Ok(st.code().map_or(Outcome::Signaled, Outcome::Exited));
         }
+        // frob:accept COH002 because="the timeout check decides when to kill the process group, and the decision reads live process state"
         if started.elapsed() >= timeout {
             warn!(pid = child.id(), ?timeout, "timeout; killing process group");
             kill_group(child);

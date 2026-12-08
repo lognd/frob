@@ -580,6 +580,8 @@ fn profile_commands(
         }
     }
     emit(&markdown);
+    // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
+    // frob:accept COH002 because="the step summary is appended only when CI exports its path, so the environment picks the sink"
     if let Some(summary) = std::env::var_os("GITHUB_STEP_SUMMARY") {
         append_summary(std::path::Path::new(&summary), &markdown);
     }

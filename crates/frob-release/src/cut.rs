@@ -415,6 +415,8 @@ fn restore(repo: &Repo, root: &Path, tip: Oid) {
         .filter(|e| !e.path.starts_with(".frob/"))
     {
         let path = root.join(&e.path);
+        // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
+        // frob:accept COH002 because="restore branches on whether the blob exists at the revision before writing it back, a check-then-act on repository content"
         let done = match repo.read_blob_at(&rev, &e.path) {
             Ok(original) => put_back(&path, original),
             Err(err) => {

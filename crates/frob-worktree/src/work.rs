@@ -986,6 +986,8 @@ pub const SHARED_TARGET_DIR: &str = "land-target";
 // frob:ticket 01M6812E1C7E0EFX0G26DH06AQ
 pub fn isolate_build_dir(checkout: &Path) {
     let link = checkout.join("target");
+    // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
+    // frob:accept COH002 because="link metadata decides whether the shared target link is removed, a check-then-act on one path"
     match std::fs::symlink_metadata(&link) {
         Ok(meta) if meta.file_type().is_symlink() => unlink_shared_target(&link),
         Ok(_) => {

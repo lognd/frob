@@ -261,6 +261,8 @@ async function main() {
   }
 
   try {
+    // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
+    // frob:accept COH002 because="request entry point: the mode selects exactly one runner and one JSON reply, so the dispatch and the reply stay together"
     if (request.mode === "v3") {
       emit(await runV3(request));
     } else if (request.mode === "v4") {

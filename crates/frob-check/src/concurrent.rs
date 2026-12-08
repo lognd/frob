@@ -371,6 +371,8 @@ fn claim_loop(
     let deadline = Instant::now() + max_wait;
     let mut attempts = 0;
     while attempts < CLAIM_ATTEMPTS {
+        // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
+        // frob:accept COH002 because="exclusive create decides who owns the claim, so the body write must follow the create result inside the loop"
         match OpenOptions::new().write(true).create_new(true).open(path) {
             Ok(f) => {
                 write_body(f, &body).map_err(io)?;

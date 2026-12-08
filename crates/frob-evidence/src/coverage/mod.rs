@@ -141,6 +141,8 @@ fn summary(language: &str, status: CoverageStatus, reason: Option<String>) -> Co
 // frob:ticket 01M5XD3T31J311PC2KD9Q1N24Q
 /// Run the registered provider for `provider` with coverage; not run when none is registered.
 pub fn run_coverage(ws: &Workspace, provider: Provider, reference: &str) -> CoverageSummary {
+    // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
+    // frob:accept COH002 because="the registered provider lookup chooses which external tool runs, and its result is consumed immediately"
     if let Some(p) = registered(provider) {
         return run_provider(ws, p, reference);
     }

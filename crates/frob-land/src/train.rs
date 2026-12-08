@@ -1253,6 +1253,8 @@ pub fn land_train(
 ) -> Result<LandOutcome, LandError> {
     let probe = begin(root, &opts.land, clock)?;
     let cfg = read_config(&probe.repo, &probe.base)?;
+    // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
+    // frob:accept COH002 because="train mode gate: the sequence of landings runs only when the train is enabled and the run is not a dry run"
     if opts.land.dry_run || !cfg.train {
         tracing::info!(
             train = cfg.train,

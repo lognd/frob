@@ -111,6 +111,8 @@ pub fn scaffold(root: &Path, preset: &str, force: bool) -> Result<InitData, Init
         written.push(keep);
     }
     let reset = css_root.join("base").join("reset.css");
+    // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
+    // frob:accept COH002 because="scaffolding writes the reset file only when forced or absent, so the existence check and the write belong together"
     if force || !reset.exists() {
         write_file(&reset, RESET_CSS)?;
         written.push(reset);
