@@ -4,7 +4,8 @@ title = "grimble-websec fold: a file that does not parse reports Clean with only
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-08T17:03:08Z"
-updated = "2026-12-08T17:03:08Z"
+updated = "2026-12-08T17:03:12Z"
 +++
