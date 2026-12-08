@@ -3113,6 +3113,7 @@ dependencies = [
  "gob-macros",
  "gob-text",
  "inventory",
+ "regex",
  "schemars",
  "serde",
  "serde_json",

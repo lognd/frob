@@ -1,0 +1,1 @@
+A ratchet test in gob-rules fails when a rule whose code scans source text (a regex, or `contains`/`find` on file contents) does not declare `needs = Lexical`; seven existing offenders (CRAFT010, DSL001, EXC017, GX014, PARSE001, SLOP011, WAIVE001) sit on a shrink-only allowlist.

@@ -5,6 +5,7 @@ mod derive;
 mod family_owners;
 mod located;
 mod rule_attr;
+mod text_scan_needs;
 mod tool_stage_ids;
 mod ui;
 mod unresolved;
