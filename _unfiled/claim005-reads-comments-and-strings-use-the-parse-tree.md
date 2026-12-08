@@ -4,7 +4,8 @@ title = "CLAIM005 reads comments and strings: use the parse tree"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-08T05:37:22Z"
-updated = "2026-12-08T05:37:22Z"
+updated = "2026-12-08T05:37:30Z"
 +++
