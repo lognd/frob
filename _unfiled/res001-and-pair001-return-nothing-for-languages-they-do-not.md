@@ -1,0 +1,10 @@
++++
+id = "01M99N5MQVP5713SYTSAJZTHQF"
+title = "RES001 and PAIR001 return nothing for languages they do not analyse instead of Unresolved"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-08T01:44:26Z"
+updated = "2026-12-08T01:44:26Z"
++++

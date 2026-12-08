@@ -1,0 +1,8 @@
+kind = "create"
+title = "RES001 and PAIR001 return nothing for languages they do not analyse instead of Unresolved"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-08T01:44:26Z"
+actor = "lognd"
+rev = 1
