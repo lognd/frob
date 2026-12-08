@@ -222,7 +222,7 @@ mod tests {
 
     // frob:tests crates/gob-languages/src/rust_attrs.rs::rust_attributes
     #[test]
-    fn attribute_look_alikes_in_strings_and_comments_are_not_attributes() {
+    fn attribute_lookalikes_in_strings_and_comments_are_not_attributes() {
         let a = attrs(
             "// #[test]\nconst S: &str = \"#[allow(x)]\";\n/* #[doc(hidden)] */\nfn f() {}\n",
         );
