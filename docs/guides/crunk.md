@@ -300,6 +300,9 @@ is read from `crunk.toml` by `crunk_spec` (`DesignSpec::packs`) and listed by `c
 | SEO | SEO102 | a `link rel="canonical"` carries an `href` attribute |
 | SEO | SEO103 | a `meta name="description"` carries a `content` attribute |
 | LAUNCH | LAUNCH101 | no lorem-ipsum placeholder text ships |
+| LAUNCH | LAUNCH102 | a favicon `link rel="icon"` carries an `href` attribute |
+| LAUNCH | LAUNCH103 | a `link rel="manifest"` carries an `href` attribute |
+| LAUNCH | LAUNCH104 | a `meta property="og:image"` carries a `content` attribute |
 | WEBPERF | WEBPERF101 | `img` elements carry a `width` attribute |
 | WEBPERF | WEBPERF102 | `img` elements carry a `height` attribute |
 | WEBPERF | WEBPERF103 | `img` elements carry a `loading` attribute (lazy loading) |

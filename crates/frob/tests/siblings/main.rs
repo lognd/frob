@@ -5,5 +5,7 @@
 // frob:ticket 01M4CTE9W9QH6SBZSJ3E0E8M28
 #[path = "../it/common/mod.rs"]
 mod common;
+mod docs_drift;
+mod docs_rule_ids;
 mod remedies;
 mod web_conformance;

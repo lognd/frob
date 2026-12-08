@@ -1,0 +1,101 @@
+# Ids named in documents that have no rule page. Format: ID|category|where it is explained. Shrink-only.
+AMB002|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
+AMB006|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
+CAP003|retired|docs/design/grimble/binding-capability-matrix.md:230 (it 'used to' fire; deny by default replaced it)
+CLAIM002|planned|docs/design/grimble/binding-corpus-and-open.md:351; ticket 01M9BEN22FHJ530YPH20Z2H4QJ
+COV006|mapped|an example id in a doc sample (docs/design/shared/rules.md:1046-1356), not a rule claim
+COV007|mapped|an example id in a doc sample (docs/design/shared/rules.md:1046-1356), not a rule claim
+ERR005|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
+ERR006|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
+EXC002|planned|design-only id (docs/design/shared/rules.md, charter.md, binding-*.md); ticket 01M9BEN2YM5EZ46XPW95QC7VMG
+EXC004|planned|design-only id (docs/design/shared/rules.md, charter.md, binding-*.md); ticket 01M9BEN2YM5EZ46XPW95QC7VMG
+EXC006|planned|design-only id (docs/design/shared/rules.md, charter.md, binding-*.md); ticket 01M9BEN2YM5EZ46XPW95QC7VMG
+EXC008|planned|design-only id (docs/design/shared/rules.md, charter.md, binding-*.md); ticket 01M9BEN2YM5EZ46XPW95QC7VMG
+EXC009|planned|design-only id (docs/design/shared/rules.md, charter.md, binding-*.md); ticket 01M9BEN2YM5EZ46XPW95QC7VMG
+EXC010|planned|design-only id (docs/design/shared/rules.md, charter.md, binding-*.md); ticket 01M9BEN2YM5EZ46XPW95QC7VMG
+EXC011|planned|design-only id (docs/design/shared/rules.md, charter.md, binding-*.md); ticket 01M9BEN2YM5EZ46XPW95QC7VMG
+EXC012|planned|design-only id (docs/design/shared/rules.md, charter.md, binding-*.md); ticket 01M9BEN2YM5EZ46XPW95QC7VMG
+EXC013|planned|design-only id (docs/design/shared/rules.md, charter.md, binding-*.md); ticket 01M9BEN2YM5EZ46XPW95QC7VMG
+EXC015|planned|design-only id (docs/design/shared/rules.md, charter.md, binding-*.md); ticket 01M9BEN2YM5EZ46XPW95QC7VMG
+GRL001|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimble explain, not a #[rule]; page ticketed 01M9BEN3CTEBM8C2B7QDQHPARC
+GRL002|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimble explain, not a #[rule]; page ticketed 01M9BEN3CTEBM8C2B7QDQHPARC
+GRL003|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimble explain, not a #[rule]; page ticketed 01M9BEN3CTEBM8C2B7QDQHPARC
+GRL004|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimble explain, not a #[rule]; page ticketed 01M9BEN3CTEBM8C2B7QDQHPARC
+GRL005|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimble explain, not a #[rule]; page ticketed 01M9BEN3CTEBM8C2B7QDQHPARC
+GRL006|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimble explain, not a #[rule]; page ticketed 01M9BEN3CTEBM8C2B7QDQHPARC
+GRL007|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimble explain, not a #[rule]; page ticketed 01M9BEN3CTEBM8C2B7QDQHPARC
+GRL008|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimble explain, not a #[rule]; page ticketed 01M9BEN3CTEBM8C2B7QDQHPARC
+GRL009|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimble explain, not a #[rule]; page ticketed 01M9BEN3CTEBM8C2B7QDQHPARC
+GRL010|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimble explain, not a #[rule]; page ticketed 01M9BEN3CTEBM8C2B7QDQHPARC
+GRL011|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimble explain, not a #[rule]; page ticketed 01M9BEN3CTEBM8C2B7QDQHPARC
+GRL012|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimble explain, not a #[rule]; page ticketed 01M9BEN3CTEBM8C2B7QDQHPARC
+GRL013|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimble explain, not a #[rule]; page ticketed 01M9BEN3CTEBM8C2B7QDQHPARC
+GRL014|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimble explain, not a #[rule]; page ticketed 01M9BEN3CTEBM8C2B7QDQHPARC
+GRL015|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimble explain, not a #[rule]; page ticketed 01M9BEN3CTEBM8C2B7QDQHPARC
+GRL017|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimble explain, not a #[rule]; page ticketed 01M9BEN3CTEBM8C2B7QDQHPARC
+GRL018|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimble explain, not a #[rule]; page ticketed 01M9BEN3CTEBM8C2B7QDQHPARC
+MDL018|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
+MDL099|reserved|range/placeholder id in docs/design/shared/charter.md rule-id table
+PACK009|retired|docs/design/shared/security.md:612 (retired, never reused)
+PACK010|planned|design-only id (docs/design/shared/rules.md, charter.md, binding-*.md); ticket 01M9BEN2YM5EZ46XPW95QC7VMG
+PACK099|reserved|range/placeholder id in docs/design/shared/charter.md rule-id table
+PLAN011|mapped|implemented in grimble-bind outcome.rs UNMODELED_FAILURE_RULE with no rule file or page (grmb-rules.md:134)
+PLAN017|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
+PLAN019|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
+PLAN021|planned|docs/design/grimble/grmb-rules.md planned ids; ticket 01M9BEN22FHJ530YPH20Z2H4QJ
+PLAN022|planned|docs/design/grimble/grmb-rules.md planned ids; ticket 01M9BEN22FHJ530YPH20Z2H4QJ
+PLAN023|planned|docs/design/grimble/grmb-rules.md planned ids; ticket 01M9BEN22FHJ530YPH20Z2H4QJ
+PLAN024|planned|docs/design/grimble/grmb-rules.md planned ids; ticket 01M9BEN22FHJ530YPH20Z2H4QJ
+PLAN025|planned|docs/design/grimble/grmb-rules.md planned ids; ticket 01M9BEN22FHJ530YPH20Z2H4QJ
+PLAN026|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
+PLAN030|planned|docs/design/grimble/grmb-rules.md planned ids; ticket 01M9BEN22FHJ530YPH20Z2H4QJ
+PLAN031|planned|docs/design/grimble/grmb-rules.md planned ids; ticket 01M9BEN22FHJ530YPH20Z2H4QJ
+PLAN032|planned|docs/design/grimble/grmb-rules.md planned ids; ticket 01M9BEN22FHJ530YPH20Z2H4QJ
+PLAN033|planned|docs/design/grimble/grmb-rules.md planned ids; ticket 01M9BEN22FHJ530YPH20Z2H4QJ
+PLAN034|planned|docs/design/grimble/grmb-rules.md planned ids; ticket 01M9BEN22FHJ530YPH20Z2H4QJ
+PLAN040|planned|docs/design/grimble/grmb-rules.md planned ids; ticket 01M9BEN22FHJ530YPH20Z2H4QJ
+PLAN043|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
+PLAN050|planned|docs/design/grimble/grmb-rules.md planned ids; ticket 01M9BEN22FHJ530YPH20Z2H4QJ
+PLAN051|planned|docs/design/grimble/grmb-rules.md planned ids; ticket 01M9BEN22FHJ530YPH20Z2H4QJ
+PLAN052|planned|docs/design/grimble/grmb-rules.md planned ids; ticket 01M9BEN22FHJ530YPH20Z2H4QJ
+PLAN053|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
+PLAN054|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
+PLAN055|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
+PLAN056|planned|docs/design/grimble/grmb-rules.md planned ids; ticket 01M9BEN22FHJ530YPH20Z2H4QJ
+PLAN058|planned|docs/design/grimble/grmb-rules.md planned ids; ticket 01M9BEN22FHJ530YPH20Z2H4QJ
+PLAN059|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
+PLAN099|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
+PM014|planned|docs/design/frob/pm-and-releases.md:407-411 status planned; ticket 01M9BEN2GGDA1J1PCPP2NZA6AE
+PM015|planned|docs/design/frob/pm-and-releases.md:407-411 status planned; ticket 01M9BEN2GGDA1J1PCPP2NZA6AE
+PM020|planned|docs/design/frob/pm-and-releases.md:407-411 status planned; ticket 01M9BEN2GGDA1J1PCPP2NZA6AE
+PM021|planned|docs/design/frob/pm-and-releases.md:407-411 status planned; ticket 01M9BEN2GGDA1J1PCPP2NZA6AE
+PM022|planned|docs/design/frob/pm-and-releases.md:407-411 status planned; ticket 01M9BEN2GGDA1J1PCPP2NZA6AE
+PM023|planned|docs/design/frob/pm-and-releases.md:407-411 status planned; ticket 01M9BEN2GGDA1J1PCPP2NZA6AE
+PM024|planned|docs/design/frob/pm-and-releases.md:407-411 status planned; ticket 01M9BEN2GGDA1J1PCPP2NZA6AE
+PM025|planned|docs/design/frob/pm-and-releases.md:407-411 status planned; ticket 01M9BEN2GGDA1J1PCPP2NZA6AE
+PM026|planned|docs/design/frob/pm-and-releases.md:407-411 status planned; ticket 01M9BEN2GGDA1J1PCPP2NZA6AE
+PM027|planned|docs/design/frob/pm-and-releases.md:407-411 status planned; ticket 01M9BEN2GGDA1J1PCPP2NZA6AE
+PM028|planned|docs/design/frob/pm-and-releases.md:407-411 status planned; ticket 01M9BEN2GGDA1J1PCPP2NZA6AE
+PM029|planned|docs/design/frob/pm-and-releases.md:407-411 status planned; ticket 01M9BEN2GGDA1J1PCPP2NZA6AE
+PM030|planned|docs/design/frob/pm-and-releases.md:407-411 status planned; ticket 01M9BEN2GGDA1J1PCPP2NZA6AE
+PM035|planned|docs/design/frob/pm-and-releases.md:407-411 status planned; ticket 01M9BEN2GGDA1J1PCPP2NZA6AE
+PM040|planned|docs/design/frob/pm-and-releases.md:407-411 status planned; ticket 01M9BEN2GGDA1J1PCPP2NZA6AE
+PM041|planned|docs/design/frob/pm-and-releases.md:407-411 status planned; ticket 01M9BEN2GGDA1J1PCPP2NZA6AE
+PM042|planned|docs/design/frob/pm-and-releases.md:407-411 status planned; ticket 01M9BEN2GGDA1J1PCPP2NZA6AE
+PM043|planned|docs/design/frob/pm-and-releases.md:407-411 status planned; ticket 01M9BEN2GGDA1J1PCPP2NZA6AE
+PM044|planned|docs/design/frob/pm-and-releases.md:407-411 status planned; ticket 01M9BEN2GGDA1J1PCPP2NZA6AE
+PM045|planned|docs/design/frob/pm-and-releases.md:407-411 status planned; ticket 01M9BEN2GGDA1J1PCPP2NZA6AE
+PM046|planned|docs/design/frob/pm-and-releases.md:407-411 status planned; ticket 01M9BEN2GGDA1J1PCPP2NZA6AE
+PM047|planned|docs/design/frob/pm-and-releases.md:407-411 status planned; ticket 01M9BEN2GGDA1J1PCPP2NZA6AE
+PM048|planned|docs/design/frob/pm-and-releases.md:407-411 status planned; ticket 01M9BEN2GGDA1J1PCPP2NZA6AE
+PM049|planned|docs/design/frob/pm-and-releases.md:407-411 status planned; ticket 01M9BEN2GGDA1J1PCPP2NZA6AE
+PM050|planned|docs/design/frob/pm-and-releases.md:407-411 status planned; ticket 01M9BEN2GGDA1J1PCPP2NZA6AE
+SEC002|mapped|an example id in a doc sample (docs/design/shared/rules.md:1046-1356), not a rule claim
+SIB099|reserved|range/placeholder id in docs/design/shared/charter.md rule-id table
+SYS014|planned|design-only id (docs/design/shared/rules.md, charter.md, binding-*.md); ticket 01M9BEN2YM5EZ46XPW95QC7VMG
+SYS108|retired|docs/design/grimble/binding-identity.md:30 (v1 attr interface check, replaced by surface SEL)
+TIME003|planned|design-only id (docs/design/shared/rules.md, charter.md, binding-*.md); ticket 01M9BEN2YM5EZ46XPW95QC7VMG
+TYPING001|reserved|range/placeholder id in docs/design/shared/charter.md rule-id table
+VMOD003|planned|design-only id (docs/design/shared/rules.md, charter.md, binding-*.md); ticket 01M9BEN2YM5EZ46XPW95QC7VMG
+VMOD004|planned|design-only id (docs/design/shared/rules.md, charter.md, binding-*.md); ticket 01M9BEN2YM5EZ46XPW95QC7VMG
+VMOD005|planned|design-only id (docs/design/shared/rules.md, charter.md, binding-*.md); ticket 01M9BEN2YM5EZ46XPW95QC7VMG

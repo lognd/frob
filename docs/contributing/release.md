@@ -41,8 +41,8 @@ repository that sets `[release] registry_setup = true`; other projects never see
 ## Projects without Cargo
 
 `frob release bump` and `cut` in a repository with no `Cargo.toml` edit only the
-static `[project] version` of `pyproject.toml`; no Cargo file is created or
-rewritten, and REL002 is not applicable (it names a wheel by its `[project] name`
+static project `version` of `pyproject.toml`; no Cargo file is created or
+rewritten, and REL002 is not applicable (it names a wheel by its project `name`
 when a Cargo workspace is present).
 
 ### 1. GitHub environment `crates-io`

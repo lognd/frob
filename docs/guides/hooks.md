@@ -66,7 +66,7 @@ only marked (or legacy frob-suggest.py) entries. Writes are atomic and keep a
 
 ### frob agent (sync, status, uninstall)
 
-`frob agent sync|status|uninstall --agent claude|codex|all` installs the tracked,
+`frob agent sync --agent claude|codex|all` (and the same `--agent` on `status` and `uninstall`) installs the tracked,
 agent-neutral manifest into an agent's home. Emitters: claude and codex (`~/.codex`, no hook registration); `--home` needs a single `--agent`.
 
 - Manifest: `[agent]` in `frob.toml`. `items` maps `<kind>:<name>` (kind is

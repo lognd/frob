@@ -1,0 +1,8 @@
+# Known command gaps in hand-written docs: path|product words. Shrink-only; each needs a ticket.
+# docs/guides/less-common-verbs.md lists these as 'Verbs the design pages mention that do not exist' on purpose.
+docs/guides/less-common-verbs.md|frob fleet
+docs/guides/less-common-verbs.md|frob fix
+docs/guides/less-common-verbs.md|frob coverage
+docs/guides/less-common-verbs.md|frob worktree
+docs/guides/less-common-verbs.md|frob forecast
+docs/guides/less-common-verbs.md|frob hook

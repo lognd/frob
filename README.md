@@ -241,7 +241,9 @@ crunk check
 ```
 
 `grimble init` writes `grimble.toml` and seeds `design/model.grmb`. `crunk init`
-scaffolds `crunk.toml`, which `crunk check` needs. See
+scaffolds `crunk.toml`, which `crunk check` needs. Until the seeded model owns your code, a
+plain `grimble check` reports unresolved findings and exits non-zero (the `VET008` rule is
+required and examined nothing), which is the gate saying "not yet modelled", not a fault. See
 [docs/guides/grimble.md](docs/guides/grimble.md) and
 [docs/guides/crunk-quickstart.md](docs/guides/crunk-quickstart.md).
 
