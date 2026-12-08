@@ -4,7 +4,8 @@ title = "grimble-ci DK004: a download piped into a shell inside a subshell paren
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-08T15:33:19Z"
-updated = "2026-12-08T15:33:19Z"
+updated = "2026-12-08T15:33:25Z"
 +++
