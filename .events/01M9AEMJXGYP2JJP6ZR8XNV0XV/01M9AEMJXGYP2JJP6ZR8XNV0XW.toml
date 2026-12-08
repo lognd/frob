@@ -1,0 +1,8 @@
+kind = "create"
+title = "EXC017 reads zizmor and eslint markers from parsed comment spans only"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-08T09:09:30Z"
+actor = "lognd"
+rev = 1

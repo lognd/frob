@@ -1,0 +1,10 @@
++++
+id = "01M9AEMJXGYP2JJP6ZR8XNV0XV"
+title = "EXC017 reads zizmor and eslint markers from parsed comment spans only"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-08T09:09:30Z"
+updated = "2026-12-08T09:09:30Z"
++++
