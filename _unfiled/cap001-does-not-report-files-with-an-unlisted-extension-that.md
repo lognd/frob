@@ -4,7 +4,8 @@ title = "CAP001 does not report files with an unlisted extension that no detecto
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-08T01:44:30Z"
-updated = "2026-12-08T01:44:30Z"
+updated = "2026-12-08T01:44:43Z"
 +++
