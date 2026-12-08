@@ -4,7 +4,8 @@ title = "grimble check never runs project rules/*.grl or rules/*.grl.toml althou
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 5
 reporter = "lognd"
 created = "2026-12-08T22:02:08Z"
-updated = "2026-12-08T22:02:08Z"
+updated = "2026-12-08T22:02:18Z"
 +++
