@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["frob init in a repo with a CI config or workspace members reports them and does not overwrite or duplicate them"]
+new = ["Given a repo with an existing CI config or workspace members, when I run frob init, then it reports them and neither overwrites nor duplicates them"]
+moved = [0]
+at = "2026-12-08T23:50:25Z"
+actor = "lognd"
+rev = 1
