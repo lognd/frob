@@ -4,7 +4,8 @@ title = "grimble check runs the embedded grimble-websec pack when enabled; other
 type = "task"
 category = "todo"
 priority = "medium"
+points = 5
 reporter = "lognd"
 created = "2026-12-08T03:10:17Z"
-updated = "2026-12-08T03:10:17Z"
+updated = "2026-12-08T03:10:22Z"
 +++
