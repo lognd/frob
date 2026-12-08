@@ -4,7 +4,8 @@ title = "ratchet: a rule that scans source text must declare needs = Lexical"
 type = "task"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-08T08:06:16Z"
-updated = "2026-12-08T08:06:16Z"
+updated = "2026-12-08T08:06:21Z"
 +++
