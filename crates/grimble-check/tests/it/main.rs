@@ -45,6 +45,7 @@ mod sysdesign_pack_examples;
 mod testq_rules;
 mod time_rules;
 mod typing_rules;
+mod unanalysed_code;
 mod unity_project_rules;
 mod unity_rules;
 mod usecase_model;
