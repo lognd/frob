@@ -4,7 +4,8 @@ title = "crunk check on an HTML scene with no data-id prints one SCENE002 per el
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-08T22:06:26Z"
-updated = "2026-12-08T22:06:26Z"
+updated = "2026-12-08T22:06:27Z"
 +++
