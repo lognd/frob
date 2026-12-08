@@ -1,0 +1,8 @@
+kind = "create"
+title = "frob init does not see an existing CI config or monorepo layout and prints a raw WARN for a missing git email"
+type = "story"
+category = "todo"
+priority = "medium"
+at = "2026-12-08T22:02:10Z"
+actor = "lognd"
+rev = 1
