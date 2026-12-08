@@ -182,6 +182,13 @@ Everything below runs in a plain `grimble check`; the knobs are in
 Each rule has a generated page under
 [../reference/rules/](../reference/rules/) with a firing and a clean example.
 
+Your own rules need no setup: every `rules/**/*.grl` file next to `grimble.toml`
+(what `grimble rule new` scaffolds) runs in `grimble check` and its findings are
+reported like any other rule's. A file that does not compile is a warning that
+names it, and its rules do not run; `grimble rule check PATH` prints the
+diagnostics. A rule with a `lang` reads only files of that language; `lang *`
+reads every project language.
+
 ## When something is refused
 
 A usage error such as `E-CHECK-ONLY` names the bad `--only` value; an unknown

@@ -1,0 +1,1 @@
+`grimble check` now runs the project's own rule files: every `rules/**/*.grl` next to `grimble.toml` (the files `grimble rule new` scaffolds) is compiled and its findings are reported like the built-in rules'. A file that does not compile is a warning that names it, and a `lang *` rule is read on every project language.

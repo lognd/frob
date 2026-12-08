@@ -218,6 +218,7 @@ fn expand_detectors(file: &PackFile, atoms: &BTreeSet<String>) -> Vec<PackDetect
     out
 }
 
+// frob:ticket 01M9BTVAA4YFN5S2XWYNGP7R16
 /// Load every enabled `local/NAME` pack of `table` from `<root>/packs/NAME.toml`.
 #[allow(
     clippy::disallowed_methods,
@@ -238,7 +239,7 @@ pub fn load(root: &Path, table: &PacksTable) -> LoadedPacks {
             tracing::debug!(%id, "pack namespace is not loadable by this build");
             out.problems.insert(
                 id.clone(),
-                "this build loads only `local/NAME` packs (atoms in packs/NAME.toml); a rule pack directory or an external pack is not loaded by `check` (project rules/*.grl run under `rule test`)".to_owned(),
+                "this build loads only `local/NAME` packs (atoms in packs/NAME.toml); a rule pack directory or an external pack is not loaded by `check` (project rules/*.grl need no pack: `check` runs them)".to_owned(),
             );
             out.unsupported.push(id.clone());
             continue;

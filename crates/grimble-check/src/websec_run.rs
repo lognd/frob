@@ -59,10 +59,15 @@ fn scoped_langs(plan: &Plan) -> Option<Vec<&str>> {
     }
 }
 
-/// Whether `plan` reads files of GRL language `lang`.
+/// Whether `plan` reads files of GRL language `lang`: a `lang *` rule reads every language.
 // frob:ticket 01M99T2VGWB685GGBF3FC71CX0
+// frob:ticket 01M9BTVAA4YFN5S2XWYNGP7R16
 fn reads(plan: &Plan, lang: &str) -> bool {
-    scoped_langs(plan).is_some_and(|l| l.contains(&lang))
+    match &plan.parts().langs {
+        Langs::Any => true,
+        Langs::Nothing => false,
+        Langs::Only(_) => scoped_langs(plan).is_some_and(|l| l.contains(&lang)),
+    }
 }
 
 /// One folded file: its model and its text, ready for plans to run over.
@@ -202,20 +207,35 @@ fn enabled(root: &std::path::Path) -> bool {
 /// The pack's external stage: its findings and rule ids (empty when the pack is not enabled).
 // frob:ticket 01M99T2VGWB685GGBF3FC71CX0
 pub fn external(snap: &Snapshot<Grimble>, files: &mut FileInterner) -> External {
-    let mut ext = External::default();
     if !enabled(&snap.core.root) {
-        return ext;
+        return External::default();
     }
-    let plans = match websec_pack::plans() {
-        Ok(p) => p,
-        Err(err) => {
-            ext.warnings.push(format!(
+    match websec_pack::plans() {
+        Ok(plans) => run_plans(snap, &plans, (websec_pack::NAME, true), files),
+        Err(err) => External {
+            warnings: vec![format!(
                 "grimble-websec pack does not build, its rules did not run: {err}"
-            ));
-            return ext;
-        }
+            )],
+            ..External::default()
+        },
+    }
+}
+
+/// Runs `plans` over every walked file of a project language: findings, rule ids and warnings.
+///
+/// `(label, report_unread)`: `label` names the source in warnings; with `report_unread` a rule
+/// scoped to one language reports an Unresolved for every other project language it met.
+// frob:ticket 01M9BTVAA4YFN5S2XWYNGP7R16
+pub(crate) fn run_plans(
+    snap: &Snapshot<Grimble>,
+    plans: &[Plan],
+    (label, report_unread): (&str, bool),
+    files: &mut FileInterner,
+) -> External {
+    let mut ext = External {
+        rule_ids: plans.iter().map(|p| p.rule().to_owned()).collect(),
+        ..External::default()
     };
-    ext.rule_ids = plans.iter().map(|p| p.rule().to_owned()).collect();
     let mut met: BTreeMap<&'static str, usize> = BTreeMap::new();
     let mut judged = 0usize;
     for entry in &snap.core.entries {
@@ -232,7 +252,7 @@ pub fn external(snap: &Snapshot<Grimble>, files: &mut FileInterner) -> External 
         };
         if text.len() > MAX_PACK_FILE_BYTES {
             ext.warnings.push(format!(
-                "not analyzed: {} is {} bytes, over the {MAX_PACK_FILE_BYTES}-byte grimble-websec limit; split the file or exclude it",
+                "not analyzed: {} is {} bytes, over the {MAX_PACK_FILE_BYTES}-byte {label} limit; split the file or exclude it",
                 entry.path,
                 text.len()
             ));
@@ -242,11 +262,14 @@ pub fn external(snap: &Snapshot<Grimble>, files: &mut FileInterner) -> External 
         ext.findings
             .extend(judge(&applicable, &entry.path, &text, files));
     }
-    ext.findings.extend(unresolved(&plans, &met));
+    if report_unread {
+        ext.findings.extend(unresolved(plans, &met));
+    }
     tracing::info!(
+        label,
         files = judged,
         findings = ext.findings.len(),
-        "grimble-websec pack ran"
+        "GRL rules ran"
     );
     ext
 }

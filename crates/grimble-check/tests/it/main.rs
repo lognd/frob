@@ -34,6 +34,7 @@ mod opaque;
 mod pack001_core;
 mod packs;
 mod pair_rules;
+mod project_rules;
 mod ramp;
 mod res_rules;
 mod rule_coverage;

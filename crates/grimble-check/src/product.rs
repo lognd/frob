@@ -1316,7 +1316,8 @@ impl Product for Grimble {
         files: &mut FileInterner,
         _timing: &mut gob_check::Timing,
     ) -> gob_check::External {
-        crate::websec_run::external(snap, files)
+        let packs = crate::websec_run::external(snap, files);
+        crate::project_rules::join(packs, snap, files)
     }
 
     fn rule_set(&self) -> RuleSet<Self> {
