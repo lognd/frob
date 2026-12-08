@@ -4,7 +4,9 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 
 use frob_tests::catalog::is_test_file;
-use gob_languages::{Language, ParseLimits, ParseResult, markdown_link_destinations, parse};
+use gob_languages::{
+    Language, ParseLimits, ParseResult, markdown_link_destinations, parse, rust_attributes,
+};
 use gob_rules::Finding;
 use gob_symbols::{
     FacetDigest, SymbolGraph, SymbolKind, Target, extract_file, is_csharp_path, is_python_path,
@@ -17,21 +19,20 @@ use crate::legacy::{Doc001, Doc002};
 use crate::todo::range;
 use crate::util::finding;
 
-/// True when an attribute line directly above byte `start` is `#[doc ...]`.
-fn has_doc_attribute(text: &str, start: usize) -> bool {
-    let Some(before) = text.get(..start) else {
-        return false;
+// frob:ticket 01M9A2G514XZ6949TXZXBAJQB2
+/// The start offsets of the items a parsed `#[doc = ".."]` or `#[doc(hidden)]` attribute guards in Rust `text`.
+///
+/// Read from the parse tree, so a multi-line or `cfg_attr`-wrapped attribute counts and a
+/// `#[doc(hidden)]` inside a string does not. `#[doc(alias = ..)]` and `#[doc(inline)]` document nothing.
+fn documented_item_starts(text: &str) -> HashSet<usize> {
+    let ParseResult::Parsed(tree) = parse(Language::Rust, text, &ParseLimits::default()) else {
+        return HashSet::new();
     };
-    for line in before.trim_end_matches([' ', '\t']).lines().rev() {
-        let t = line.trim();
-        if t.starts_with("#[doc") {
-            return true;
-        }
-        if !t.starts_with("#[") && !t.starts_with("//") {
-            return false;
-        }
-    }
-    false
+    rust_attributes(&tree)
+        .into_iter()
+        .filter(|a| a.path == "doc" && (a.has_value || a.args.iter().any(|x| x == "hidden")))
+        .filter_map(|a| a.item_start)
+        .collect()
 }
 
 /// True for a Python dunder name (`__init__`), which DOC001 does not ask to be documented.
@@ -54,6 +55,7 @@ pub(crate) fn doc001(graph: &SymbolGraph, file: FileId, path: &str, text: &str) 
     }
     let empty = FacetDigest::of(b"");
     let mut out = Vec::new();
+    let mut documented: Option<HashSet<usize>> = None;
     for rec in graph.public_api() {
         if rec.symref.path() != path
             || matches!(rec.kind, SymbolKind::Module | SymbolKind::Namespace)
@@ -66,7 +68,11 @@ pub(crate) fn doc001(graph: &SymbolGraph, file: FileId, path: &str, text: &str) 
             continue;
         }
         let start = usize::try_from(u32::from(rec.span.start())).unwrap_or(usize::MAX);
-        if !python && has_doc_attribute(text, start) {
+        if !python
+            && documented
+                .get_or_insert_with(|| documented_item_starts(text))
+                .contains(&start)
+        {
             continue;
         }
         tracing::debug!(symref = %rec.symref, "undocumented public item");

@@ -1,0 +1,1 @@
+DOC001 reads `#[doc = ".."]` and `#[doc(hidden)]` from the parsed attribute (multi-line and `cfg_attr` forms included), so `#[doc(hidden)]` items are exempt however the attribute is written and `#[doc(alias)]` no longer counts as documentation; DOC001 is version 2.

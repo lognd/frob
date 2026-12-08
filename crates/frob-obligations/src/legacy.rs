@@ -46,7 +46,7 @@ pub struct Todo001;
     scope = File,
     fix = Manual,
     polarity = Pminus,
-    version = 1
+    version = 2
 )]
 pub struct Doc001;
 
