@@ -4,7 +4,8 @@ title = "grimble snippet find on a bare python statement reports one finding twi
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-08T22:02:08Z"
-updated = "2026-12-08T22:02:08Z"
+updated = "2026-12-08T22:02:18Z"
 +++
