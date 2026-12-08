@@ -4,7 +4,8 @@ title = "CI conditions: parse and evaluate if expressions structurally for tag g
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-08T01:48:17Z"
-updated = "2026-12-08T01:48:17Z"
+updated = "2026-12-08T01:48:24Z"
 +++
