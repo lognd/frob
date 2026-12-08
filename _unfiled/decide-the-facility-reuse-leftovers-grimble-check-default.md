@@ -4,7 +4,8 @@ title = "decide the facility_reuse leftovers: grimble-check default_log_exempt g
 type = "task"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-08T14:24:32Z"
-updated = "2026-12-08T14:24:32Z"
+updated = "2026-12-08T14:24:34Z"
 +++
