@@ -19,7 +19,7 @@ use gob_plan::exec::outcome::{Kind, outcomes};
 use gob_plan::exec::relations::Relations;
 use gob_plan::plan::{Langs, Plan};
 use gob_rules::{Finding, RuleId, Severity, UnresolvedReason};
-use gob_text::{FileInterner, Span};
+use gob_text::{FileId, FileInterner, Span, TextRange};
 
 use crate::Grimble;
 use crate::config::PacksTable;
@@ -71,18 +71,37 @@ struct Folded {
     source: gob_text::SourceText,
 }
 
-/// Fold one file to a model and an indexed text; `None` (logged) when it cannot be judged.
+/// Fold one file to a model and an indexed text; the reason (logged) when it cannot be judged.
 // frob:ticket 01M99T2VGWB685GGBF3FC71CX0
-fn fold(path: &str, text: &str) -> Option<Folded> {
-    let model = match gob_symbols::model_of_source_at(path, text) {
-        Ok(m) => m,
-        Err(err) => {
-            tracing::warn!(path, %err, "grimble-websec: file does not fold to a model; not judged");
-            return None;
-        }
-    };
-    let source = gob_text::SourceText::new(text.to_owned()).ok()?;
-    Some(Folded { model, source })
+// frob:ticket 01M9B9QV597XT3NT4BD9GSE3V7
+fn fold(path: &str, text: &str) -> Result<Folded, String> {
+    let model = gob_symbols::model_of_source_checked(path, text).map_err(|err| {
+        tracing::warn!(path, %err, "grimble-websec: file does not fold to a model; not judged");
+        err.to_string()
+    })?;
+    let source = gob_text::SourceText::new(text.to_owned()).map_err(|err| err.to_string())?;
+    Ok(Folded { model, source })
+}
+
+/// The Unresolved finding of `plan` for a file that could not be parsed: it was not judged, so the
+/// absence of a finding there is not a clean result.
+// frob:ticket 01M9B9QV597XT3NT4BD9GSE3V7
+fn parse_failed(plan: &Plan, (path, file): (&str, FileId), why: &str) -> Option<Finding> {
+    let id = plan.rule().parse::<RuleId>().ok()?;
+    let message = format!(
+        "{} cannot judge {path}: {why}, so the absence of a finding there is not a clean result",
+        plan.rule()
+    );
+    Some(
+        Finding::new(
+            id,
+            Severity::Unresolved,
+            Some(Span::new(file, TextRange::default())),
+            message,
+            &format!("{path}:parse-failed"),
+        )
+        .with_reason(UnresolvedReason::ParseFailed),
+    )
 }
 
 /// The fired findings of one plan over a folded file, each anchored at its node.
@@ -121,10 +140,17 @@ fn fired(plan: &Plan, file: &Folded, path: &str, files: &mut FileInterner) -> Ve
 }
 
 /// The fired findings of `plans` over one file's text.
+// frob:ticket 01M9B9QV597XT3NT4BD9GSE3V7
 // frob:ticket 01M99T2VGWB685GGBF3FC71CX0
 fn judge(plans: &[&Plan], path: &str, text: &str, files: &mut FileInterner) -> Vec<Finding> {
-    let Some(file) = fold(path, text) else {
-        return Vec::new();
+    let file = match fold(path, text) {
+        Ok(file) => file,
+        Err(why) => {
+            return plans
+                .iter()
+                .filter_map(|plan| parse_failed(plan, (path, files.intern(path)), &why))
+                .collect();
+        }
     };
     plans
         .iter()

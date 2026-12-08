@@ -85,3 +85,16 @@ fn a_typescript_file_gets_one_unresolved_per_rule_not_one_per_file() {
     assert!(text.contains("no adapter for typescript"), "{text}");
     assert!(text.contains("2 typescript file(s)"), "{text}");
 }
+
+// frob:ticket 01M9B9QV597XT3NT4BD9GSE3V7
+// frob:tests crates/grimble-check/src/websec_run.rs::fold
+#[test]
+fn a_python_file_that_does_not_parse_is_unresolved_parse_failed_not_clean() {
+    let deep = format!("x = {}1{}\n", "(".repeat(300), ")".repeat(300));
+    let doc = check(true, &[("src/deep.py", &deep)]);
+    let found = rows(&doc, "SQL101");
+    assert_eq!(found.len(), 1, "{}", doc["findings"]);
+    assert_eq!(found[0]["severity"], "unresolved", "{}", found[0]);
+    let text = found[0]["message"].as_str().unwrap();
+    assert!(text.contains("cannot judge src/deep.py"), "{text}");
+}
