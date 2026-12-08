@@ -81,9 +81,20 @@ fn a_walk_without_script_files_is_not_applicable() {
     let dir = tempfile::tempdir().unwrap();
     write(dir.path(), "grimble.toml", "[check]\n");
     write(dir.path(), "README.md", "# hi\n");
-    write(dir.path(), "src/a.py", "import threading\n");
     let (hits, doc) = res_hits(dir.path());
     assert!(hits.is_empty(), "{doc}");
+}
+
+// frob:ticket 01M99N5MQVP5713SYTSAJZTHQF
+// frob:tests crates/grimble-check/src/product.rs::Grimble
+#[test]
+fn a_python_file_is_unresolved_because_res001_does_not_judge_python() {
+    let dir = tempfile::tempdir().unwrap();
+    write(dir.path(), "grimble.toml", "[check]\n");
+    write(dir.path(), "src/a.py", "import threading\n");
+    let (hits, doc) = res_hits(dir.path());
+    assert_eq!(hits.len(), 1, "{doc}");
+    assert_eq!(hits[0].1, "unresolved", "{doc}");
 }
 
 // frob:tests crates/grimble-lints/src/rules/res001.rs::Res001
