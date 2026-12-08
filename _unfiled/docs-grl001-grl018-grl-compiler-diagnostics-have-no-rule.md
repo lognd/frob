@@ -4,7 +4,8 @@ title = "docs: GRL001-GRL018 grl compiler diagnostics have no rule pages (grimbl
 type = "task"
 category = "todo"
 priority = "medium"
+points = 5
 reporter = "lognd"
 created = "2026-12-08T18:29:01Z"
-updated = "2026-12-08T18:29:01Z"
+updated = "2026-12-08T18:29:05Z"
 +++
