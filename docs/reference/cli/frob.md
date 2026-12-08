@@ -118,3 +118,278 @@
 | `train status` | yes | no | 0 ok, 3 refused, 4 internal | Show the land train: queue, current candidate, batch size. |
 | `trust` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Review untrusted packs interactively; needs a terminal and a person. |
 | `work` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Lease a ticket, create its worktree and branch, and move it to in-progress; `--here` leases it for this checkout instead. |
+
+## Flags
+
+Global flags, accepted by every verb:
+
+| Flag | Summary |
+|---|---|
+| `--color <WHEN>` | Color text output: auto, always, never |
+| `--cwd <DIR>` | Run as if started in DIR |
+| `--format <FORMAT>` | Output format: json, text, md (markdown; refused on verbs without a markdown view), or auto (json when stdout is not a terminal) |
+| `--json` | Alias of --format json |
+| `-q, --quiet` | Suppress text output on success |
+| `--schema` | Print the JSON schema of the verb's data and exit |
+| `--text` | Alias of --format text |
+| `-v, --verbose` | More logging on stderr (-v info, -vv debug, -vvv trace) |
+
+Flags a verb declares itself:
+
+| Verb | Flag | Summary |
+|---|---|---|
+| `accept-review` | `--note <TEXT>` | Why the accept is approved |
+| `accept-review` | `--owner` | Review as an owner, who may review their own accept |
+| `ack` | `--all` | Re-ack every acked symbol and every frob:doc binding |
+| `ack` | `--dry-run` | Report what would change without changing it |
+| `ack` | `--reason <TEXT>` | Why the current state is acknowledged |
+| `agent brief` | `--max-bytes <BYTES>` | Cap the brief at this many bytes (default: [agent] brief_max_bytes) |
+| `agent digest` | `--head <N>` | Lines to print from the start |
+| `agent digest` | `--max-errors <N>` | Most error lines to print |
+| `agent digest` | `--tail <N>` | Lines to print from the end |
+| `agent digest` | `--timeout <SECS>` | Kill the command after this many seconds |
+| `agent heavy` | `--keep-tests` | Keep test executables instead of deleting them after the run |
+| `agent heavy` | `--target-dir <DIR>` | Shared cargo target dir (default: CARGO_TARGET_DIR, else <main checkout>/target) |
+| `agent install` | `--agent <AGENT>` | Agent to act on: an emitter id such as claude, or all |
+| `agent install` | `--check` | Print the planned diff and write nothing |
+| `agent install` | `--dry-run` | Report what would change without changing it |
+| `agent install` | `--home <DIR>` | Target directory (single agent only; default: the agent's usual home) |
+| `agent profile` | `--check` | Report whether the committed profile is stale; write nothing |
+| `agent status` | `--agent <AGENT>` | Agent to act on: an emitter id such as claude, or all |
+| `agent status` | `--home <DIR>` | Target directory (single agent only; default: the agent's usual home) |
+| `agent sync` | `--agent <AGENT>` | Agent to act on: an emitter id such as claude, or all |
+| `agent sync` | `--allow-stale` | Sync even a source file that is behind the base branch |
+| `agent sync` | `--dry-run` | Report what would change without changing it |
+| `agent sync` | `--home <DIR>` | Target directory (single agent only; default: the agent's usual home) |
+| `agent uninstall` | `--agent <AGENT>` | Agent to act on: an emitter id such as claude, or all |
+| `agent uninstall` | `--dry-run` | Report what would change without changing it |
+| `agent uninstall` | `--home <DIR>` | Target directory (single agent only; default: the agent's usual home) |
+| `baseline adopt` | `--reason <REASON>` | Why this debt is accepted |
+| `baseline adopt` | `--ticket <TICKET>` | Ticket that owns paying it down |
+| `board` | `--brief` | Compact view: in progress with last signal, next, blocked |
+| `board` | `--cards <N>` | Most cards per column (0 lists all); in-progress is never cut [default: 8] |
+| `board` | `--width <COLUMNS>` | Text width; default the terminal's COLUMNS, else 100 |
+| `check` | `--allow-concurrent` | Run even if another full check holds this worktree's lock (recorded in .frob/check-overrides.log) |
+| `check` | `--base <REF>` | Ref the --ticket diff is taken against (default: [check] base) |
+| `check` | `--explain <RULEID>` | Print the rule page and exit 0 |
+| `check` | `--fail-on <SEVERITY>` | Exit 1 at or above this severity (default: [check] fail_on) |
+| `check` | `--fix` | Apply Deterministic fixes, then re-run once |
+| `check` | `--only <FAMILY>` | Keep only these rule families or ids (comma separated) |
+| `check` | `--profile` | Report per-stage timings with the slowest stage flagged |
+| `check` | `--quick` | With --ticket: run only the ticket-tier tool stages (skip train and ci tiers) |
+| `check` | `--skip-tools` | Skip the [[check.tool]] stages (CI runs each as its own step) |
+| `check` | `--teach <RULE>` | Print the full explain text for every finding of this run, or only for RULE |
+| `check` | `--ticket <HANDLE>` | Scope per-file rules to the ticket's lease files plus [check] ticket_hops of dependents |
+| `check` | `--timing` | Print the per-stage timing breakdown |
+| `check` | `--trust-from <REF>` | Trust only the pack lock at REF (CI: the protected base); a pack absent from it is Unresolved untrusted-in-change |
+| `check` | `--widen` | With --ticket: first grow the ticket scope (and its lease) to diff files no other live lease holds |
+| `claim evict` | `--reason <TEXT>` | Why the claim is being evicted |
+| `claim evict` | `--yes` | Confirm a repeat eviction of the same holder inside the flap window |
+| `claim hold` | `--reason <TEXT>` | Why the holder is away |
+| `claim hold` | `--until <DATE>` | Last day of the hold (YYYY-MM-DD, UTC) |
+| `claim notices` | `--ack` | Acknowledge the current idle notice of every claim you hold, silencing it until the next threshold |
+| `claim restore` | `--reason <TEXT>` | Why the ticket goes back to todo |
+| `claim touch` | `--note <TEXT>` | What the holder is doing; shown next to the claim |
+| `config show` | `--effective` | Show the merged effective values (the only view today) |
+| `config sync` | `--dry-run` | Report what would change without changing it |
+| `cycle assign` | `--over-commit` | Allow the assignment past capacity; needs --reason |
+| `cycle assign` | `--reason <TEXT>` | Why the cycle is over-committed, recorded as a cycle event (with --over-commit) |
+| `cycle close` | `--carry-to <CYCLE>` | Cycle that takes the incomplete tickets (default: the next open or planned cycle by start date) |
+| `cycle close` | `--next-days <N>` | Length of the cycle --next-goal creates (default [pm] cycle_days) |
+| `cycle close` | `--next-goal <TEXT>` | Goal of the next cycle, created the day after the effective end (also when nothing carries) unless one already follows |
+| `cycle close` | `--retro <TEXT>` | Retrospective note recorded with the close, taken whole |
+| `cycle new` | `--capacity <N>` | Story points the team commits to (default unset, derived from history) |
+| `cycle new` | `--end <TEXT>` | Last day, YYYY-MM-DD (default start + [pm] cycle_days - 1) |
+| `cycle new` | `--goal <TEXT>` | One-line goal of the cycle |
+| `cycle new` | `--start <TEXT>` | First day, YYYY-MM-DD |
+| `cycle plan` | `--apply` | Assign the proposed tickets (idempotent); without it nothing is written |
+| `cycle plan` | `--points <TEXT>` | Fill to this many points instead of the cycle's capacity (needed while capacity is not enforced) |
+| `dismiss` | `--reason <REASON>` | Why this finding is dismissed |
+| `doc remap` | `--dry-run` | Report what would change without changing it |
+| `doctor` | `--fix` | Run the garbage-collection pass now, unthrottled, and report it |
+| `doctor` | `--gc-plan` | Also run the dry-run garbage-collection plan (slower): what a pass would reclaim |
+| `doctor` | `--languages` | Report each adapter's fidelity and capability precisions |
+| `init` | `--agent` | Also write .claude/settings.json: the frob MCP server and an allowlist for read verbs |
+| `init` | `--driver-command <TEXT>` | Write this exact merge driver command instead of the resolved one |
+| `init` | `--dry-run` | Report what would change without changing it |
+| `init` | `--fix-driver` | Rewrite an existing merge driver that points at a different frob |
+| `init` | `--ledger-ref <REF>` | Write this ref (refs/heads/<branch>) as [tickets] ref instead of the default branch |
+| `init` | `--remove-hooks` | Remove the freshness git hooks init installs instead of installing them |
+| `land` | `--dry-run` | Report what would change without changing it |
+| `land` | `--enqueue-only` | Implies --train: run the ticket-local gates, queue the ticket and return at once; the ticket leaves the WIP count while queued |
+| `land` | `--keep-worktree` | Keep the worktree and branch after landing |
+| `land` | `--no-changelog` | Close without a changelog fragment; needs --reason and is audited |
+| `land` | `--no-evidence` | Close without measured evidence; needs --reason and is audited |
+| `land` | `--offline` | Skip the foreground sync and the E-SYNC-STALE gate; needs --reason and warns W-SYNC-OFFLINE |
+| `land` | `--outcome <VALUE>` | Outcome the ticket is closed with (default done) |
+| `land` | `--override-base-ci` | Land despite a red or unreadable base CI; needs --reason and is audited on the ticket |
+| `land` | `--profile` | Report per-stage timings with the slowest stage flagged |
+| `land` | `--push` | Push the base branch to origin after landing |
+| `land` | `--reason <TEXT>` | Why no evidence or no changelog note is recorded (with --no-evidence or --no-changelog) |
+| `land` | `--relaunch` | Merge the remote base into the kept branch of a ticket landed locally on a diverged base; never rebases; with --push, checks the result and pushes it to the [sync] remote |
+| `land` | `--status` | Show who holds the land lock, at which stage and for how long; land nothing |
+| `land` | `--timing` | Print every land stage with its seconds and, for check tool stages, whether the memo hit or missed |
+| `land` | `--train` | Land through the batched train: enqueue, then wait for the train to land this ticket |
+| `land` | `--wait <SECS>` | Wait up to this many seconds for the land lock and to retry when the base moves (default 0) |
+| `lease list` | `--contention` | Also report files claimed by more than one live lease, ranked by holder count |
+| `lease rekind` | `--agent <LABEL>` | Re-claim as this agent (short window); omit to re-claim as a human |
+| `lease widen` | `--base <REF>` | Ref the --from-diff diff is taken against (default: the lease's pinned base, else [check] base) |
+| `lease widen` | `--from-diff` | Also add every file the branch diff touches outside the scope that no other live lease holds |
+| `lease widen` | `--glob <TEXT>` | Scope glob to add to the ticket first (repeatable) |
+| `lease widen` | `--new-glob <TEXT>` | Like --glob, for files the ticket will create: adds a `creates:` label that silences the zero-match warning (repeatable) |
+| `lease widen` | `--wait <SECS>` | When a scope addition overlaps another ticket's lease, wait up to SECS seconds (reporting the holder) for it to release; 0 fails at once |
+| `migrate` | `--reason <REASON>` | Why the locked debt is accepted |
+| `migrate` | `--ticket <TICKET>` | Ticket that owns paying it down |
+| `milestone evidence add` | `--accepts <N>` | 1-based acceptance criterion this evidence is offered for (repeatable) |
+| `milestone evidence add` | `--coverage` | Also measure coverage with the language's coverage tool and merge it into the [coverage] report (test providers only) |
+| `milestone evidence add` | `--fact <FACT>` | Attestation only: an https URL, commit id or ticket handle the statement rests on (repeatable) |
+| `milestone evidence add` | `--provider <PROVIDER>` | Measurer: nextest, pytest, vitest, jest, dotnet, unity, command, file or attestation (a person's statement; needs a terminal and a listed attester) |
+| `milestone evidence add` | `--ref <REF>` | Nextest filter args, pytest arguments (node ids), vitest or jest arguments (test files), dotnet arguments (fully qualified test ids, an optional project path, and the flags --no-build, --no-restore and -c or --configuration <name>), unity arguments (EditMode or PlayMode, .asmdef paths and fully qualified test ids) or the command line (POSIX shell quoting, no shell run), or the file path (not for attestation) |
+| `milestone evidence add` | `--statement <TEXT>` | Attestation only: the statement, taken whole |
+| `milestone new` | `--criterion <TEXT>` | Exit criterion, taken whole (repeatable); starts unbound |
+| `milestone new` | `--goal <TEXT>` | One-line goal of the release |
+| `milestone new` | `--target <TEXT>` | Target date, YYYY-MM-DD (default unscheduled) |
+| `mirror recreate` | `--repo <OWNER/NAME>` | `owner/name` of the GitHub repository; defaults to the `origin` remote |
+| `plan` | `--apply` | Create the tickets (default: only propose them) |
+| `plan` | `--findings` | List the design anchors that cannot be mapped to a ticket |
+| `plan` | `--from-design` | Plan from the grimble design: one ticket per unplanned goal, scenario and impl |
+| `refresh` | `--background` | Start a detached refresh and return at once (used by git hooks) |
+| `refresh` | `--force` | Probe even inside the ttl or a failure backoff window |
+| `refresh` | `--status` | Print the cached freshness line; no network, no state change |
+| `release adopt` | `--reason <TEXT>` | Why the tags are adopted instead of cut (recorded) |
+| `release bump` | `--allow-downgrade` | Permit a version lower than the current workspace version |
+| `release bump` | `--dry-run` | Report what would change without changing it |
+| `release changelog` | `--check` | Validate fragments and that older sections are unedited; write nothing |
+| `release changelog` | `--date <TEXT>` | Section date YYYY-MM-DD (default: today) |
+| `release changelog` | `--dry-run` | Report what would change without changing it |
+| `release changelog` | `--version <X>` | Release version, MAJOR.MINOR.PATCH (for example 0.532.0) |
+| `release cut` | `--override` | Cut although release status is not READY; needs --reason, recorded on the milestone |
+| `release cut` | `--push` | Push the base branch and the tags to origin (starts the release job); default is local only |
+| `release cut` | `--reason <TEXT>` | Why readiness is overridden (with --override) |
+| `release notes` | `--version <X>` | Release version whose CHANGELOG section to print (for example 0.532.0) |
+| `requeue` | `--reason <TEXT>` | Why the ticket goes back to todo |
+| `rule fmt` | `--check` | Report non-canonical files and exit 1 instead of rewriting them |
+| `rule new` | `--from <FILE:LINE>` | The code to build the rule from |
+| `rule new` | `--print` | Show the scaffold without writing rules/ID.grl |
+| `serve` | `--mcp` | Speak MCP over stdio (the default and only transport) |
+| `stats` | `--section <NAME>` | Sections to show: velocity, remaining, throughput, times, cost (default all) |
+| `test` | `--all` | Run every test of the workspace instead of the touched set |
+| `test` | `--base <REF>` | Ref to diff the work tree against (required unless --all) |
+| `test` | `--dry-run` | Report what would change without changing it |
+| `test` | `--record-failures` | Also record failing runs as evidence (each is one ledger commit; by default only passing runs are recorded) |
+| `ticket close` | `--no-changelog` | Close without a changelog fragment; needs --reason and is audited |
+| `ticket close` | `--no-evidence` | Close without measured evidence; needs --reason and is audited |
+| `ticket close` | `--no-land` | Close done although the ticket branch holds commits not merged into the base; needs --reason and is audited |
+| `ticket close` | `--outcome <VALUE>` | Why the ticket is done (required) |
+| `ticket close` | `--reason <TEXT>` | Free-text reason recorded on the event; required with --no-evidence and --no-changelog |
+| `ticket closeout` | `--reason <TEXT>` | Why the ticket is closed after the fact; recorded on the close event |
+| `ticket comment` | `--body <TEXT>` | Comment text (markdown) |
+| `ticket comment` | `--subtype <VALUE>` | note (default), decision, question or answer |
+| `ticket doable` | `--crate <TEXT>` | Only tickets whose scope touches this crate |
+| `ticket doable` | `--limit <TEXT>` | Show at most this many tickets |
+| `ticket doable` | `--newcomer` | Only good-first tickets, smallest first, with their start notes |
+| `ticket doable` | `--product <TEXT>` | Only tickets whose scope touches a crate of this product |
+| `ticket doctor` | `--fix` | Rewrite frontmatter that differs from its events (TICK001, E-PM-DRIFT) and scrub absolute home paths (TICK004) and local private terms (TICK005) from the ledger in one commit |
+| `ticket drop` | `--reason <TEXT>` | Why the ticket is dropped |
+| `ticket evidence add` | `--accepts <N>` | 1-based acceptance criterion this evidence is offered for (repeatable) |
+| `ticket evidence add` | `--coverage` | Also measure coverage with the language's coverage tool and merge it into the [coverage] report (test providers only) |
+| `ticket evidence add` | `--fact <FACT>` | Attestation only: an https URL, commit id or ticket handle the statement rests on (repeatable) |
+| `ticket evidence add` | `--provider <PROVIDER>` | Measurer: nextest, pytest, vitest, jest, dotnet, unity, command, file or attestation (a person's statement; needs a terminal and a listed attester) |
+| `ticket evidence add` | `--ref <REF>` | Nextest filter args, pytest arguments (node ids), vitest or jest arguments (test files), dotnet arguments (fully qualified test ids, an optional project path, and the flags --no-build, --no-restore and -c or --configuration <name>), unity arguments (EditMode or PlayMode, .asmdef paths and fully qualified test ids) or the command line (POSIX shell quoting, no shell run), or the file path (not for attestation) |
+| `ticket evidence add` | `--statement <TEXT>` | Attestation only: the statement, taken whole |
+| `ticket fragment` | `--force` | Replace an existing fragment of the ticket |
+| `ticket fragment` | `--sentence <TEXT>` | The user-facing sentence (default: `<ticket title>.`, after `[release] fragment_prefix`; required for bug, security and incident tickets, whose titles describe the problem) |
+| `ticket fragment` | `--type <VALUE>` | Fragment type (default from the ticket type: bug and incident fixed, security security, story and epic added, anything else changed) |
+| `ticket link` | `--kind <VALUE>` | Link kind from the canonical table |
+| `ticket list` | `--all` | With --category triage: include snoozed tickets, with the time each returns |
+| `ticket list` | `--at <TEXT>` | With --category triage: list the inbox as of this date or RFC 3339 time (default now) |
+| `ticket list` | `--blocked` | Only tickets blocked by an open blocker |
+| `ticket list` | `--category <VALUE>` | Only this category |
+| `ticket list` | `--depth <TEXT>` | With --tree: show this many levels (1 = top only); deeper tickets fold into a count |
+| `ticket list` | `--full` | Also emit every listed ticket's aliases and events, read in one pass |
+| `ticket list` | `--label <TEXT>` | Only tickets with this label |
+| `ticket list` | `--parent <TEXT>` | Only children of this ticket |
+| `ticket list` | `--tree` | The backlog as a parent hierarchy with points roll-ups and percent done |
+| `ticket list` | `--type <VALUE>` | Only this type |
+| `ticket migrate` | `--dry-run` | Report what would change without changing it |
+| `ticket migrate` | `--to-branch` | Move the ledger onto the orphan ticket branch (the only migration so far) |
+| `ticket new` | `--acceptance <TEXT>` | Acceptance criterion (repeatable) |
+| `ticket new` | `--alias <TEXT>` | Id from another system, such as v1 T-0042 (repeatable) |
+| `ticket new` | `--assignee <TEXT>` | Assignee |
+| `ticket new` | `--blocked-by <TEXT>` | A ticket that blocks this one (repeatable) |
+| `ticket new` | `--body <TEXT>` | Markdown body |
+| `ticket new` | `--capability <TEXT>` | Story capability |
+| `ticket new` | `--category <VALUE>` | Starting category (default todo) |
+| `ticket new` | `--class <VALUE>` | Class of service (default standard) |
+| `ticket new` | `--flavour <TEXT>` | Free-form flavour such as user_story |
+| `ticket new` | `--good-first` | Label the ticket good-first and append a `## Start here` scaffold to the body |
+| `ticket new` | `--idempotency-key <TEXT>` | Return the same ticket for the same key |
+| `ticket new` | `--implements <design:ANCHOR>` | Design anchor this ticket implements, validated against `grimble graph --json` (repeatable) |
+| `ticket new` | `--label <TEXT>` | Label (repeatable) |
+| `ticket new` | `--new-scope <TEXT>` | Write-scope glob for files this ticket will create: scope plus a `creates:` label that silences the zero-match warning (repeatable) |
+| `ticket new` | `--parent <TEXT>` | Parent ticket |
+| `ticket new` | `--persona <TEXT>` | Story persona |
+| `ticket new` | `--points <TEXT>` | Story points: 1, 2, 3, 5, 8 or 13 |
+| `ticket new` | `--priority <VALUE>` | Priority (default medium) |
+| `ticket new` | `--scope <TEXT>` | Write-scope glob (repeatable) |
+| `ticket new` | `--so-that <TEXT>` | Story outcome (so that ...) |
+| `ticket new` | `--title <TEXT>` | Ticket title |
+| `ticket new` | `--type <VALUE>` | Ticket type (default task) |
+| `ticket proposals accept` | `--repo <OWNER/NAME>` | GitHub repository; default [mirror] repo, else the origin remote |
+| `ticket proposals decline` | `--reason <TEXT>` | Why it is declined |
+| `ticket reindex` | `--check` | Write nothing; print the diff and exit 1 when the ticket branch is not current |
+| `ticket reindex` | `--code-readme` | Also regenerate the marked tickets region of the code repository's README.md; with --check, report GEN001 when it is stale |
+| `ticket reopen` | `--reason <TEXT>` | Why the ticket is reopened |
+| `ticket show` | `--events` | Include the event timeline |
+| `ticket triage accept` | `--label <TEXT>` | Select every ticket in the inbox with this label |
+| `ticket triage accept` | `--reason <TEXT>` | Why the tickets are accepted (optional) |
+| `ticket triage accept` | `--type <VALUE>` | Select every ticket in the inbox of this type |
+| `ticket triage decline` | `--label <TEXT>` | Select every ticket in the inbox with this label |
+| `ticket triage decline` | `--reason <TEXT>` | Why the tickets are declined (required) |
+| `ticket triage decline` | `--type <VALUE>` | Select every ticket in the inbox of this type |
+| `ticket triage duplicate` | `--of <TEXT>` | The ticket this one duplicates |
+| `ticket triage duplicate` | `--reason <TEXT>` | Why it is a duplicate (default: duplicate of the target) |
+| `ticket triage snooze` | `--label <TEXT>` | Select every ticket in the inbox with this label |
+| `ticket triage snooze` | `--reason <TEXT>` | Why the tickets are snoozed (optional) |
+| `ticket triage snooze` | `--type <VALUE>` | Select every ticket in the inbox of this type |
+| `ticket triage snooze` | `--until <TEXT>` | Date (2026-11-01) or RFC 3339 time the tickets return to the inbox |
+| `ticket unlink` | `--kind <VALUE>` | Link kind from the canonical table |
+| `ticket update` | `--add-acceptance <TEXT>` | Acceptance criterion to add, taken whole, commas included (repeatable) |
+| `ticket update` | `--add-label <TEXT>` | Label to add (repeatable) |
+| `ticket update` | `--add-new-scope <TEXT>` | Scope glob to add for files this ticket will create: scope plus a `creates:` label that silences the zero-match warning (repeatable) |
+| `ticket update` | `--add-scope <TEXT>` | Scope glob to add (repeatable) |
+| `ticket update` | `--class <VALUE>` | New class of service |
+| `ticket update` | `--clear <TEXT>` | List field to empty (repeatable); the only way to empty a list |
+| `ticket update` | `--clear-acceptance` | Remove every acceptance criterion; reports evidence that loses one |
+| `ticket update` | `--parent <TEXT>` | New parent ticket (handle, id or alias); empty unsets it |
+| `ticket update` | `--points <TEXT>` | New story points |
+| `ticket update` | `--priority <VALUE>` | New priority |
+| `ticket update` | `--reason <TEXT>` | Why (required when changing flavour) |
+| `ticket update` | `--remove-acceptance <N>` | 1-based acceptance criterion to remove, as `ticket show` numbers them (repeatable); reports evidence that loses it |
+| `ticket update` | `--remove-label <TEXT>` | Label to remove (repeatable) |
+| `ticket update` | `--remove-scope <TEXT>` | Scope glob to remove (repeatable) |
+| `ticket update` | `--set <TEXT>` | FIELD=VALUE to set (repeatable; empty value unsets a scalar, lists need --clear); lists are comma separated; acceptance needs --add-acceptance |
+| `ticket update` | `--title <TEXT>` | New title |
+| `ticket update` | `--wait <SECS>` | When a scope addition overlaps another ticket's lease, wait up to SECS seconds (reporting the holder) for it to release; 0 fails at once |
+| `ticket usage` | `--cache-create <N>` | Input tokens written to the prompt cache |
+| `ticket usage` | `--cache-read <N>` | Input tokens read from the prompt cache |
+| `ticket usage` | `--input <N>` | Fresh input tokens |
+| `ticket usage` | `--output <N>` | Output tokens |
+| `tour` | `--all` | Print every stop in order even on a terminal |
+| `train drain` | `--wait <SECS>` | Wait up to this many seconds for the land lock (default 0) |
+| `train drop` | `--reason <REASON>` | Why the ticket leaves the queue; recorded on the ticket and in its train result |
+| `train run` | `--wait <SECS>` | Wait up to this many seconds for the land lock (default 0) |
+| `trust` | `--tools` | Grant the [[check.tool]] programs frob.toml declares, after listing them |
+| `trust` | `--yes` | With --tools, skip the confirmation question |
+| `work` | `--anyway` | Work on a ticket another clone has claimed, without taking the claim (needs --reason) |
+| `work` | `--anyway-days <N>` | Days until the --anyway escape expires (default 7) |
+| `work` | `--anyway-scope <GLOB>` | Limit the --anyway work to these globs instead of the ticket's scope (repeatable) |
+| `work` | `--here` | Lease the ticket for this checkout: no new worktree or branch |
+| `work` | `--next` | Claim the best doable ticket instead of naming one, retrying when another clone wins the race |
+| `work` | `--offline` | Claim without syncing first and skip the E-SYNC-STALE refusal (needs --reason) |
+| `work` | `--reason <TEXT>` | Why the lease is stale (--steal), the work is unplanned (--unplanned), the claim is worked over (--anyway) or the claim skips the sync (--offline) |
+| `work` | `--reclaim` | Take over your evicted claim by restoring its newest parked work |
+| `work` | `--steal` | Take over a lease held by someone else (needs --reason) |
+| `work` | `--unplanned` | Start a ticket outside the active cycle: it joins the cycle as an over-commit (needs --reason) |
+| `work` | `--wait <SECS>` | Queue fairly for a blocked scope for up to SECS seconds instead of refusing |
+| `work` | `--worktree <PATH>` | Create the worktree here instead of under [worktree] dir |

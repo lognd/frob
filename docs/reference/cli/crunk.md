@@ -43,3 +43,110 @@
 | `stamp` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Record the content hash of every locked screen (or the named ones). |
 | `status` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Report a screen's handoff standing, or hand it off with `ready`. |
 | `tokens` | yes | yes | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Write, preview (`--target`) or drift-check (`--check`) the generated token files. |
+
+## Flags
+
+Global flags, accepted by every verb:
+
+| Flag | Summary |
+|---|---|
+| `--color <WHEN>` | Color text output: auto, always, never |
+| `--cwd <DIR>` | Run as if started in DIR |
+| `--format <FORMAT>` | Output format: json, text, md (markdown; refused on verbs without a markdown view), or auto (json when stdout is not a terminal) |
+| `--json` | Alias of --format json |
+| `-q, --quiet` | Suppress text output on success |
+| `--schema` | Print the JSON schema of the verb's data and exit |
+| `--text` | Alias of --format text |
+| `-v, --verbose` | More logging on stderr (-v info, -vv debug, -vvv trace) |
+
+Flags a verb declares itself:
+
+| Verb | Flag | Summary |
+|---|---|---|
+| `ack` | `--all-stale` | Also record every subject whose review is missing or stale |
+| `ack` | `--dry-run` | Report what would change without changing it |
+| `ack` | `--non-interactive` | Record without a terminal; the entry says so |
+| `ack` | `--note <TEXT>` | A note stored with the entry |
+| `ack` | `--verdict <VERDICT>` | The verdict to record; a rejection needs --note |
+| `cache prune` | `--age <N>` | Delete rows stored more than N days ago |
+| `cache prune` | `--all` | Delete every row, not only those of other engines |
+| `cache prune` | `--dry-run` | Report what would change without changing it |
+| `check` | `--base <REF>` | Ref diff-scoped rules diff against (echoed; no rule diffs yet) |
+| `check` | `--contrast` | Add the contrast table (every declared role pair in every mode) under contrast |
+| `check` | `--fail-on <SEVERITY>` | Exit 1 at or above this severity: error or none (default: [check] `fail_on`) |
+| `check` | `--gate <GATE>` | Judge for this gate (default local, or ci when CI=true); human-review rules run only at release |
+| `check` | `--only <FAMILY>` | Keep only these rule families or ids (comma separated) |
+| `check` | `--report <REPORT>` | Add a named report to the document: slop (signals with evidence and tier), markdown (text under report_markdown) or json (the v2 machine report under report) |
+| `check` | `--static` | Never execute repository JavaScript: Tailwind is not run and its utilities stay Unresolved |
+| `check` | `--ticket-scope <PATH>` | Repo-relative paths per-file rules are narrowed to (echoed; no per-file rule yet) |
+| `check` | `--tier <TIER>` | Run rules up to this tier; rules above it are listed under not_run, never clean |
+| `edit` | `--dry-run` | Report what would change without changing it |
+| `edit` | `--patch <PATCH.json>` | A JSON array of RFC 6902 operations; array elements are addressed by id or name |
+| `export csharp` | `--dry-run` | Report what would change without changing it |
+| `export csharp` | `--out <PATH>` | Write here instead of printing |
+| `export css` | `--dry-run` | Report what would change without changing it |
+| `export css` | `--out <PATH>` | Write here instead of printing |
+| `export dtcg` | `--dry-run` | Report what would change without changing it |
+| `export dtcg` | `--out <PATH>` | Write here instead of printing |
+| `export dtcg` | `--store <PATH>` | The stored document (default design/tokens.dtcg.json) |
+| `export figma-variables` | `--dry-run` | Report what would change without changing it |
+| `export figma-variables` | `--out <PATH>` | Write here instead of printing |
+| `export tailwind` | `--dry-run` | Report what would change without changing it |
+| `export tailwind` | `--out <PATH>` | Write here instead of printing |
+| `export uss` | `--dry-run` | Report what would change without changing it |
+| `export uss` | `--out <PATH>` | Write here instead of printing |
+| `extract-token` | `--dry-run` | Report what would change without changing it |
+| `extract-token` | `--name <KEY>` | Palette key for the token (default c<hex>) |
+| `extract-token` | `--scale <SCALE>` | Scale a length joins (default spacing) |
+| `fix` | `--dry-run` | Show the diff and write nothing |
+| `gallery check` | `--manifest <PATH>` | Gallery manifest (v1, v2 or v3), relative to the project root |
+| `gallery check` | `--route <ROUTE>` | A route the router declares, for GALLERY005 (repeatable) |
+| `gallery check` | `--router <PATH>` | A router.tsx to read route paths from, for GALLERY005 (added to any --route) |
+| `gallery enumerate` | `--platform <ID>` | Only this platform |
+| `gallery enumerate` | `--screen <ID>` | Only this screen |
+| `gallery enumerate` | `--state <ID>` | Only this state |
+| `gallery render` | `--manifest <PATH>` | Gallery manifest, relative to the project root |
+| `gallery render` | `--out <DIR>` | Artifacts directory for the rendered PNGs, relative to the project root |
+| `gallery render` | `--platform <ID>` | Only this platform |
+| `gallery render` | `--screen <ID>` | Only this screen |
+| `gallery render` | `--state <ID>` | Only this state |
+| `gallery triage` | `--expires-in <DAYS>` | Approvals expire after this many days (default: never) |
+| `gallery triage` | `--manifest <PATH>` | Gallery manifest, relative to the project root |
+| `gallery triage` | `--out <DIR>` | Artifacts directory for the rendered PNGs, relative to the project root |
+| `gallery triage` | `--platform <ID>` | Only this platform |
+| `gallery triage` | `--port <PORT>` | Loopback port to serve on (0 picks a free one) |
+| `gallery triage` | `--reviewer <NAME>` | Reviewer name (default: the git identity) |
+| `gallery triage` | `--screen <ID>` | Only this screen |
+| `gallery triage` | `--state <ID>` | Only this state |
+| `import dtcg` | `--dry-run` | Report what would change without changing it |
+| `import dtcg` | `--store <PATH>` | Where to keep the document (default design/tokens.dtcg.json) |
+| `init` | `--force` | Overwrite an existing crunk.toml and reset.css |
+| `init` | `--preset <PRESET>` | Starter design spec to write |
+| `new` | `--dry-run` | Report what would change without changing it |
+| `new` | `--from <FILE|TOKEN>` | Copy an existing design file of the same kind, renamed to NAME, instead of the skeleton; for a token, an existing token path (color.base) makes NAME an alias to it |
+| `outline` | `--node <ID>` | Drill into one node by id (a token name, component name, screen id or flow name; `kind:id` when ambiguous) |
+| `query` | `--no-cache` | Accepted for parity; queries always ingest fresh |
+| `query` | `--path <GLOB>` | violations: keep paths matching this glob |
+| `query` | `--rule <RULE>` | violations: keep one rule id or family |
+| `query` | `--threshold <SCORE>` | dupes: minimum shared-declaration score, 0 to 1 (default 0.6) |
+| `rename` | `--dry-run` | Report what would change without changing it |
+| `render` | `--engine <ENGINE>` | solve (the scene solver) or browser (needs the gallery feature) |
+| `render` | `--jobs <N>` | Worker threads (default: available cores); output order never depends on it |
+| `render` | `--out <DIR>` | Output directory, relative to the project root |
+| `render` | `--platform <PLATFORM>` | Only this platform |
+| `render` | `--scenes <DIR>` | Scene directory, relative to the project root |
+| `render` | `--screen <SCREEN>` | Only this screen |
+| `render` | `--state <STATE>` | Only this state id |
+| `serve` | `--mcp` | Speak MCP over stdio (the default and only transport) |
+| `snapshot` | `--baselines <DIR>` | Baseline directory, relative to the project root |
+| `snapshot` | `--jobs <N>` | Worker threads (default: available cores); output order never depends on it |
+| `snapshot` | `--platform <PLATFORM>` | Only this platform |
+| `snapshot` | `--scenes <DIR>` | Scene directory, relative to the project root |
+| `snapshot` | `--screen <SCREEN>` | Only this screen |
+| `snapshot` | `--state <STATE>` | Only this state id |
+| `snapshot` | `--update` | Write baselines (only those that changed) instead of comparing |
+| `stamp` | `--dry-run` | Report what would change without changing it |
+| `status` | `--dry-run` | Report what would change without changing it |
+| `tokens` | `--check` | Compare the files on disk with the render; exit 1 on drift, write nothing |
+| `tokens` | `--dry-run` | Report what would change without changing it |
+| `tokens` | `--target <TARGET>` | Print this export to the output instead of writing the files |

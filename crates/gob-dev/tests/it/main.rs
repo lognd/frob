@@ -2,6 +2,7 @@
 // frob:ticket 01M5AH5JNAB2APDDP317HGFM86
 mod ci_parity;
 mod ci_plan;
+mod cli_flags;
 mod config_products;
 mod dup_scan_workflow;
 mod embedded;

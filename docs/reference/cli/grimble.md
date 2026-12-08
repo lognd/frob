@@ -30,3 +30,49 @@
 | `vet` | no | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Vet the locked dependencies: advisories, unvetted additions, duplicate versions and registry metadata (.grimble/vet-meta.toml). |
 | `vet-refresh` | no | no | 0 ok, 1 negative, 2 usage, 4 internal | Refresh the advisory snapshot from an advisory-db checkout, or with --check report its staleness. |
 | `why` | yes | no | 0 ok, 2 usage, 4 internal | Explain why a call site (`file:line`) or symbol (`file::symbol`) is allowed or denied. |
+
+## Flags
+
+Global flags, accepted by every verb:
+
+| Flag | Summary |
+|---|---|
+| `--color <WHEN>` | Color text output: auto, always, never |
+| `--cwd <DIR>` | Run as if started in DIR |
+| `--format <FORMAT>` | Output format: json, text, md (markdown; refused on verbs without a markdown view), or auto (json when stdout is not a terminal) |
+| `--json` | Alias of --format json |
+| `-q, --quiet` | Suppress text output on success |
+| `--schema` | Print the JSON schema of the verb's data and exit |
+| `--text` | Alias of --format text |
+| `-v, --verbose` | More logging on stderr (-v info, -vv debug, -vvv trace) |
+
+Flags a verb declares itself:
+
+| Verb | Flag | Summary |
+|---|---|---|
+| `ack` | `--all` | Re-ack every acked entry that still exists; with --reason it migrates a stale lock |
+| `ack` | `--dry-run` | Report what would change without changing it |
+| `ack` | `--grants` | Approve every new or widened `may` grant in grimble.grants.toml (a person who is an [evidence] attester only) |
+| `ack` | `--reason <TEXT>` | Why the current state is acknowledged (required) |
+| `ack` | `--rename <OLD NEW>` | Carry the lock entry of a vanished identity to the one that holds its Body now |
+| `check` | `--base <REF>` | Ref diff-scoped rules diff against (echoed; no rule diffs yet) |
+| `check` | `--fail-on <SEVERITY>` | Exit 1 at or above this severity: error or none (default: [check] `fail_on`) |
+| `check` | `--only <FAMILY>` | Keep only these rule families or ids (comma separated) |
+| `check` | `--summary` | Print a compact summary (under 64 KB) instead of the whole document, in text and JSON mode alike |
+| `check` | `--ticket-scope <PATH>` | Repo-relative paths per-file rules are narrowed to (echoed; no per-file rule yet) |
+| `config` | `--base <REF>` | diff: the ref whose policy is the baseline |
+| `config` | `--for <FILE>` | File to explain, relative to the current directory |
+| `config` | `--head <REF>` | diff: the ref to compare (default: the working copy) |
+| `fmt` | `--check` | Report unformatted files and exit 1 instead of rewriting them |
+| `graph` | `--mermaid` | Print mermaid sequence, activity and use-case diagrams of the planning model |
+| `rule fmt` | `--check` | Report non-canonical files and exit 1 instead of rewriting them |
+| `rule new` | `--from <FILE:LINE>` | The code to build the rule from |
+| `rule new` | `--print` | Show the scaffold without writing rules/ID.grl |
+| `serve` | `--mcp` | Speak MCP over stdio (the default and only transport) |
+| `show` | `--prose` | Render the scenario as numbered English steps |
+| `shrink` | `--apply` | Write the removals to the model files (default: print the diff only) |
+| `vet` | `--advisory-db <ADVISORY_DB>` | Directory of RustSec advisory TOML files (default .grimble/advisory-db) |
+| `vet` | `--base <BASE>` | Only vet packages that are new relative to Cargo.lock at this ref |
+| `vet-refresh` | `--check` | Only check the snapshot's as_of age; exit 1 when stale, write nothing |
+| `vet-refresh` | `--db <DB>` | Snapshot directory to write or check (default .grimble/advisory-db) |
+| `vet-refresh` | `--max-age-days <MAX_AGE_DAYS>` | Days after which --check calls the snapshot stale (default 30) |

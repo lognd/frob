@@ -1,0 +1,1 @@
+The generated CLI reference (docs/reference/cli/*.md) now lists every global flag and each verb's flags with their value placeholder and summary, so the "every verb and flag" claim in the README and quickstart is true; `Cli::flag_docs` in gob-cli reads them from the clap tree.

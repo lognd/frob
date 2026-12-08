@@ -2,6 +2,7 @@
 // frob:ticket 01M5AH5JNAB2APDDP317HGFM86
 mod env;
 mod envelope_ok;
+mod flag_docs;
 mod flags_declared_once;
 mod presenter;
 mod root;
