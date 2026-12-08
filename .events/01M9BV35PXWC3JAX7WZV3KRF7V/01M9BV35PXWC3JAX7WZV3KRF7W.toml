@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble compile --text prints an empty 'report:' per file and a YAML-like list of dashes"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-08T22:06:25Z"
+actor = "lognd"
+rev = 1
