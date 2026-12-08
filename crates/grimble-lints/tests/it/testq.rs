@@ -4,11 +4,10 @@
 // frob:ticket 01M5HJNEBY5YBCJB06D5ZSH4H5
 // frob:ticket 01M5K9QNQFYJNXZSSG2X91FJBQ
 
-use std::path::Path;
 
 use gob_languages::Language;
 use grimble_lints::res::Certainty;
-use grimble_lints::testq::{Kind, Report, has_test_roles, is_test_file, scan};
+use grimble_lints::testq::{Kind, Report, has_test_roles, scan};
 
 fn report(lang: Language, src: &str) -> Report {
     scan(lang, src).expect("fixture parses")
@@ -281,30 +280,6 @@ fn rule_ids_follow_kinds() {
     assert_eq!(Kind::NoAssertion.rule_id(), "TESTQ001");
     assert_eq!(Kind::Nondeterminism.rule_id(), "TESTQ002");
     assert_eq!(Kind::ControlFlow.rule_id(), "TESTQ003");
-}
-
-// frob:tests crates/grimble-lints/src/testq.rs::is_test_file
-#[test]
-fn python_test_files_are_recognised_by_name_and_directory() {
-    assert!(is_test_file(Path::new("pkg").join("test_a.py").as_path()));
-    assert!(is_test_file(Path::new("a_test.py")));
-    assert!(is_test_file(Path::new("conftest.py")));
-    assert!(is_test_file(Path::new("tests").join("x.py").as_path()));
-    assert!(!is_test_file(Path::new("pkg").join("main.py").as_path()));
-}
-
-// frob:tests crates/grimble-lints/src/testq.rs::is_test_file
-#[test]
-fn script_and_csharp_test_files_are_recognised_by_name() {
-    assert!(is_test_file(Path::new("add.test.ts")));
-    assert!(is_test_file(Path::new("add.spec.js")));
-    assert!(is_test_file(
-        Path::new("__tests__").join("add.ts").as_path()
-    ));
-    assert!(is_test_file(Path::new("AddTests.cs")));
-    assert!(is_test_file(Path::new("AddTest.cs")));
-    assert!(!is_test_file(Path::new("add.ts")));
-    assert!(!is_test_file(Path::new("Latest.py")));
 }
 
 fn ts(src: &str) -> Vec<(String, Certainty)> {

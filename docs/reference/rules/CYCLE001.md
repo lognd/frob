@@ -14,7 +14,7 @@
 | fix | manual |
 | polarity | Pc |
 | must_measure | true |
-| version | 1 |
+| version | 2 |
 | since | 0.532.0 |
 
 <!-- mdtest: rule=CYCLE001 -->

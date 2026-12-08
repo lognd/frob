@@ -136,27 +136,13 @@ fn qual_of(symref: &str) -> &str {
     symref.split_once("::").map_or("", |(_, q)| q)
 }
 
-fn stem_parts(path: &str) -> std::str::Split<'_, char> {
-    path.rsplit('/').next().unwrap_or(path).split('.')
-}
-
-/// True when a unit looks like a test item: under `tests/`, a `*_test`/`test_*` file or a
-/// `test`/`tests` qualifier. A stand-in for the adapter query `test_items` (Q35).
+// frob:ticket 01M9AEK1Q5QH1G8S6WTSS778GB
+/// True when a unit looks like a test item: in a test path ([`gob_symbols::is_test_path`]), a
+/// bracketed qualifier or a `test`/`tests` qualifier. A stand-in for the adapter query `test_items` (Q35).
 pub fn is_test_unit(symref: &str) -> bool {
     let path = path_of(symref);
-    let stem = path.rsplit('/').next().unwrap_or(path);
-    let stem = stem.split('.').next().unwrap_or(stem);
-    let js_test = {
-        let mut parts = stem_parts(path);
-        parts.next();
-        parts.any(|p| p == "test" || p == "spec")
-    };
-    js_test
+    gob_symbols::is_test_path(path)
         || qual_of(symref).starts_with('[')
-        || path.starts_with("tests/")
-        || path.contains("/tests/")
-        || stem.ends_with("_test")
-        || stem.starts_with("test_")
         || qual_of(symref)
             .split('.')
             .any(|s| s == "tests" || s == "test")

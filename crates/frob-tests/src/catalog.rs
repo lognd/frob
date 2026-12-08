@@ -70,15 +70,7 @@ fn test_item_starts(text: &str) -> Arc<HashSet<usize>> {
     starts
 }
 
-/// True when `path` is an integration-test file (under a `tests/` directory).
-pub fn is_test_file(path: &str) -> bool {
-    path.starts_with("tests/")
-        || path.contains("/tests/")
-        || gob_symbols::is_python_test_file(path)
-        || gob_symbols::is_typescript_test_file(path)
-        || gob_symbols::is_csharp_test_file(path)
-}
-
+// frob:ticket 01M9AEK1Q5QH1G8S6WTSS778GB
 /// True when `rec` is a test function; see the module docs for the heuristic.
 pub fn is_test_fn(rec: &SymbolRecord, text: Option<&str>) -> bool {
     // frob:ticket 01M43A5DJT8XBQYEK36F0KSGKF
@@ -105,7 +97,7 @@ pub fn is_test_fn(rec: &SymbolRecord, text: Option<&str>) -> bool {
     let Some(text) = text else {
         let segs = rec.symref.segments();
         let in_tests_mod = segs.len() >= 2 && segs[..segs.len() - 1].iter().any(|s| s == "tests");
-        return in_tests_mod || is_test_file(rec.symref.path());
+        return in_tests_mod || gob_symbols::is_test_path(rec.symref.path());
     };
     let start = usize::try_from(u32::from(rec.span.start())).unwrap_or(usize::MAX);
     test_item_starts(text).contains(&start)
@@ -282,6 +274,6 @@ mod tests {
             tests,
             ["src/a.test.ts::suite$x", "src/a.test.ts::suite$x.test$adds"]
         );
-        assert!(is_test_file(path));
+        assert!(gob_symbols::is_test_path(path));
     }
 }

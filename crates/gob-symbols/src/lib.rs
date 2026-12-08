@@ -103,6 +103,7 @@ mod shell_uses;
 mod source_model;
 mod stdtypes;
 mod symref;
+mod test_path;
 mod types;
 // frob:ticket 01M43ARXMH7RJ63G8096KKJF80
 mod typescript;
@@ -188,6 +189,7 @@ pub use source_model::{
     SourceModelError, model_of_source, model_of_source_at, model_of_source_checked,
 };
 pub use symref::{Symref, SymrefError, Target};
+pub use test_path::is_test_path;
 pub use typescript::{
     ConstProject, Evaluated, JsxElement, JsxKind, Origin, TestItem, TestRole, TypeScriptAdapter,
     Unresolved, is_typescript_path, is_typescript_test_file, is_typescript_test_fn, is_unitless,

@@ -9,7 +9,6 @@
 // frob:ticket 01M5HJNE91SN4N0MR8GHM30Z1Y
 
 use std::collections::BTreeSet;
-use std::path::Path;
 
 use gob_languages::Language;
 use gob_rules::{Severity, UnresolvedReason};
@@ -51,9 +50,10 @@ fn describe(kind: Kind, detail: &str) -> String {
     }
 }
 
+// frob:ticket 01M9AEK1Q5QH1G8S6WTSS778GB
 /// True when `file` holds tests worth scanning: Rust anywhere (in-file `#[test]`), others by name.
 fn scannable(file: &PathFile<'_>) -> bool {
-    file.language == Language::Rust || testq::is_test_file(Path::new(file.path))
+    file.language == Language::Rust || gob_symbols::is_test_path(file.path)
 }
 
 /// True when a language without test roles is a code language whose silence would hide a gap.

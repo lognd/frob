@@ -136,8 +136,9 @@ pub(crate) fn bind<'s>(
     enclosing
 }
 
-/// True when `sym` is a test item: it sits under a `tests` module or `tests/`
-/// path, or an attribute line above it mentions `test`.
+// frob:ticket 01M9AEK1Q5QH1G8S6WTSS778GB
+/// True when `sym` is a test item: it sits under a `tests` module or in a test path
+/// ([`gob_symbols::is_test_path`]), or an attribute line above it mentions `test`.
 pub(crate) fn is_test_item(index: &LineIndex, text: &str, sym: &SymbolRecord) -> bool {
     let path = sym.symref.path();
     // frob:ticket 01M43A5DJT8XBQYEK36F0KSGKF
@@ -148,7 +149,7 @@ pub(crate) fn is_test_item(index: &LineIndex, text: &str, sym: &SymbolRecord) ->
     if gob_symbols::is_csharp_test_fn(sym, text) {
         return true;
     }
-    if path.starts_with("tests/") || path.contains("/tests/") {
+    if gob_symbols::is_test_path(path) {
         return true;
     }
     if sym

@@ -33,7 +33,6 @@ mod nondet;
 mod nondet_cs;
 mod nondet_script;
 
-use std::path::Path;
 
 use gob_languages::{Language, ParseLimits, ParseResult, parse};
 use gob_text::TextRange;
@@ -118,28 +117,6 @@ pub struct Report {
 /// True when `language` has the test roles the TESTQ rules need.
 pub fn has_test_roles(language: Language) -> bool {
     Lang::from_testq(language).is_some()
-}
-
-/// True when the file at `path` is a test file by name or directory.
-///
-/// Covers Python (`test_x.py`, `x_test.py`, `conftest.py`), JS/TS (`x.test.ts`, `x.spec.js`,
-/// `__tests__/`) and C# (`XTests.cs`, `XTest.cs`), plus any `test`/`tests` directory.
-pub fn is_test_file(path: &Path) -> bool {
-    let stem = path
-        .file_stem()
-        .map(std::ffi::OsStr::as_encoded_bytes)
-        .unwrap_or_default();
-    stem.starts_with(b"test_")
-        || stem.ends_with(b"_test")
-        || stem.ends_with(b".test")
-        || stem.ends_with(b".spec")
-        || stem == b"conftest"
-        || (path.extension().is_some_and(|e| e == "cs")
-            && (stem.ends_with(b"Test") || stem.ends_with(b"Tests")))
-        || path.components().any(|c| {
-            let c = c.as_os_str();
-            c == "tests" || c == "test" || c == "__tests__"
-        })
 }
 
 /// One test function found in the file.
@@ -507,10 +484,11 @@ fn control_flow<'t>(lang: Lang, n: Node<'t>, out: &mut Vec<Node<'t>>) {
     }
 }
 
+// frob:ticket 01M9AEK1Q5QH1G8S6WTSS778GB
 /// Every test-quality site of `text` parsed as `language`, in source order.
 ///
 /// A language without test roles yields no sites and lists every kind as unresolved. Python
-/// module-level `test*` functions count as tests; use [`is_test_file`] to decide whether to scan
+/// module-level `test*` functions count as tests; use [`gob_symbols::is_test_path`] to decide whether to scan
 /// a file at all.
 ///
 /// # Errors

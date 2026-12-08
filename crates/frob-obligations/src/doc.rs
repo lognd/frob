@@ -3,7 +3,6 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 
-use frob_tests::catalog::is_test_file;
 use gob_languages::{
     Language, ParseLimits, ParseResult, markdown_link_destinations, parse, rust_attributes,
 };
@@ -40,6 +39,7 @@ fn is_dunder(name: &str) -> bool {
     name.len() > 4 && name.starts_with("__") && name.ends_with("__")
 }
 
+// frob:ticket 01M9AEK1Q5QH1G8S6WTSS778GB
 // frob:ticket 01M43CVMKVBZ2WDZHJ3TCKEFKF
 // frob:ticket 01M5F1GJ558PJREF77B1769XWM
 /// DOC001 over one Rust, Python or C# file: public items of `graph` whose doc facet is empty.
@@ -50,7 +50,7 @@ pub(crate) fn doc001(graph: &SymbolGraph, file: FileId, path: &str, text: &str) 
     let python = is_python_path(path);
     let supported =
         python || is_csharp_path(path) || Language::detect(path) == Some(Language::Rust);
-    if !supported || is_test_file(path) {
+    if !supported || gob_symbols::is_test_path(path) {
         return Vec::new();
     }
     let empty = FacetDigest::of(b"");

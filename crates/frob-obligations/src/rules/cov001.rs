@@ -19,7 +19,7 @@ use crate::host::ObligationHost;
     fix = Manual,
     applies = universal(needs = [TestItems], min_fidelity = F2),
     host = ObligationHost,
-    version = 1,
+    version = 2,
     since = "0.532.0",
 )]
 pub struct Cov001;

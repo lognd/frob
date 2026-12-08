@@ -10,7 +10,7 @@ use gob_symbols::{
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use crate::catalog::{Packages, is_test_file, is_test_fn, test_name};
+use crate::catalog::{Packages, is_test_fn, test_name};
 use crate::node::{JsMember, JsMembers};
 use crate::reach::{Sources, name_callers};
 use crate::touched::TouchedSet;
@@ -109,6 +109,7 @@ pub fn select_tests(root: &Path, graph: &SymbolGraph, touched: &TouchedSet) -> V
     out.into_iter().collect()
 }
 
+// frob:ticket 01M9AEK1Q5QH1G8S6WTSS778GB
 /// Every symbol reachable from the touched ones, plus every symbol of a touched test file.
 fn reached(graph: &SymbolGraph, touched: &TouchedSet, sources: &mut Sources) -> BTreeSet<Symref> {
     let mut reach: BTreeSet<Symref> = BTreeSet::new();
@@ -119,7 +120,9 @@ fn reached(graph: &SymbolGraph, touched: &TouchedSet, sources: &mut Sources) -> 
     reach.extend(name_callers(graph, sources, &all_seeds));
     reach.extend(all_seeds);
     for rec in graph.records() {
-        if is_test_file(rec.symref.path()) && touched.files.iter().any(|f| f == rec.symref.path()) {
+        if gob_symbols::is_test_path(rec.symref.path())
+            && touched.files.iter().any(|f| f == rec.symref.path())
+        {
             reach.insert(rec.symref.clone());
         }
     }

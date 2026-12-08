@@ -9,7 +9,7 @@
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::path::Path;
 
-use frob_tests::catalog::{is_test_file, is_test_fn};
+use frob_tests::catalog::is_test_fn;
 use frob_tests::reach::{Sources, called_names, dynamic_calls, engine_roots};
 use gob_directives::Binding;
 use gob_directives::DirectiveRecord;
@@ -402,6 +402,7 @@ fn opaque_message(graph: &SymbolGraph, sources: &mut Sources) -> Option<String> 
     ))
 }
 
+// frob:ticket 01M9AEK1Q5QH1G8S6WTSS778GB
 /// COV001 over the repo: public functions and methods with no test reaching them.
 pub(crate) fn cov001(
     root: &Path,
@@ -449,7 +450,7 @@ pub(crate) fn cov001(
     for rec in graph.public_api() {
         if !is_callable(rec)
             || rec.implements.is_some()
-            || is_test_file(rec.symref.path())
+            || gob_symbols::is_test_path(rec.symref.path())
             || tests.contains(&rec.symref)
             || engine.contains(&rec.symref)
             || reached.contains(&rec.symref)

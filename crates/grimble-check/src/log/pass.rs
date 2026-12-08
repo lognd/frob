@@ -306,10 +306,11 @@ fn cross_check_modes(p: &Prepared<'_>, covered: &Covered, group: &Group, report:
     }
 }
 
+// frob:ticket 01M9AEK1Q5QH1G8S6WTSS778GB
 // frob:ticket 01M92B4BCFYRFHDE5D5KYX3RD6
 /// True when LOG never judges `path`: a test file or one under an `exempt` glob.
 fn is_exempt(path: &str, exempt: &[Glob]) -> bool {
-    grimble_lints::path::is_test_path(path) || exempt.iter().any(|g| g.matches_path(path))
+    gob_symbols::is_test_path(path) || exempt.iter().any(|g| g.matches_path(path))
 }
 
 // frob:ticket 01M9124M6WX9MA4SGW3GNQHW1X

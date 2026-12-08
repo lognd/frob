@@ -451,20 +451,11 @@ impl CloseGuard for DoneGuard {
     }
 }
 
+// frob:ticket 01M9AEK1Q5QH1G8S6WTSS778GB
 // frob:ticket 01M4KS76RYYQ9Z3YFQA11PE6E1
-/// Whether `path` is a test file for the `changelog_tests_only_types` knob: under a `tests/` directory, or a Python, TypeScript or C# test file.
-pub fn is_test_path(path: &str) -> bool {
-    path.starts_with("tests/")
-        || path.contains("/tests/")
-        || gob_symbols::is_python_test_file(path)
-        || gob_symbols::is_typescript_test_file(path)
-        || gob_symbols::is_csharp_test_file(path)
-}
-
-// frob:ticket 01M4KS76RYYQ9Z3YFQA11PE6E1
-/// Whether every path in `paths` is a test file; an empty list is not tests-only, so a no-op diff never earns the exemption.
+/// Whether every path in `paths` is a test file (see [`gob_symbols::is_test_path`]); an empty list is not tests-only, so a no-op diff never earns the exemption.
 pub fn paths_are_tests_only(paths: &[&str]) -> bool {
-    !paths.is_empty() && paths.iter().all(|p| is_test_path(p))
+    !paths.is_empty() && paths.iter().all(|p| gob_symbols::is_test_path(p))
 }
 
 // frob:ticket 01M4KS76RYYQ9Z3YFQA11PE6E1

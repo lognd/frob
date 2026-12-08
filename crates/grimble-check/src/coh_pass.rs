@@ -257,10 +257,11 @@ fn judge_coh001(f: &PathFile<'_>, folded: &Folded, opts: &CohOptions, report: &m
     }
 }
 
+// frob:ticket 01M9AEK1Q5QH1G8S6WTSS778GB
 // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
 /// Judge every function of one file with COH002 and push the findings.
 fn judge_coh002(f: &PathFile<'_>, folded: &Folded, opts: &Coh002Options, report: &mut PathReport) {
-    if grimble_lints::path::is_test_path(f.path) {
+    if gob_symbols::is_test_path(f.path) {
         // A test arranges fixtures (writes them) around its assertions by design.
         tracing::debug!(file = %f.path, "coh002 skips a test file");
         return;
@@ -351,13 +352,14 @@ fn unplaced_message(unknown: &[String], layers_known: bool) -> String {
     }
 }
 
+// frob:ticket 01M9AEK1Q5QH1G8S6WTSS778GB
 /// Judge every function of one file with COH004 and push the findings.
 ///
 /// The verdict is a heuristic, so it is reported Unresolved (never an Error): the severity model has
 /// no Advisory (rules.md 6.1.1), and Unresolved never fails a run by itself.
 // frob:ticket 01M98RNCKYP5VNZ58W7AJR0ZNB
 fn judge_coh004(f: &PathFile<'_>, folded: &Folded, opts: &Coh004Options, report: &mut PathReport) {
-    if grimble_lints::path::is_test_path(f.path) {
+    if gob_symbols::is_test_path(f.path) {
         tracing::debug!(file = %f.path, "coh004 skips a test file");
         return;
     }
@@ -396,6 +398,7 @@ fn judge_coh004(f: &PathFile<'_>, folded: &Folded, opts: &Coh004Options, report:
     }
 }
 
+// frob:ticket 01M9AEK1Q5QH1G8S6WTSS778GB
 /// Judge every function of one file with COH003 under `opts` and push the findings.
 ///
 /// Returns the sorted, deduplicated callee names on no layer; the caller decides how to report them.
@@ -406,7 +409,7 @@ fn judge_coh003(
     report: &mut PathReport,
 ) -> Vec<String> {
     let mut unknown: Vec<String> = Vec::new();
-    if grimble_lints::path::is_test_path(f.path) {
+    if gob_symbols::is_test_path(f.path) {
         // A test calls the code under test across every layer by design; that is not a smell.
         tracing::debug!(file = %f.path, "coh003 skips a test file");
         return unknown;
