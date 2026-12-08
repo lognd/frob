@@ -17,6 +17,37 @@ use crate::color::defs::{defined_names, unindexed_sources};
 use crate::host::{CrunkHost, missing_inputs};
 use crate::sheets::{examined_sheets, site_path};
 
+// frob:ticket 01M9A2G40CNYNFENVWCR7YEKBE
+/// Whether `a` and `b` differ by at most one inserted, deleted or replaced character.
+fn within_one_edit(a: &str, b: &str) -> bool {
+    let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
+    if a.len().abs_diff(b.len()) > 1 {
+        return false;
+    }
+    let common = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
+    let (rest_a, rest_b) = (&a[common..], &b[common..]);
+    match rest_a.len().cmp(&rest_b.len()) {
+        std::cmp::Ordering::Equal => rest_a.get(1..) == rest_b.get(1..),
+        std::cmp::Ordering::Less => rest_a == &rest_b[1..],
+        std::cmp::Ordering::Greater => &rest_a[1..] == rest_b,
+    }
+}
+
+/// Whether `name` starts with a typo of one of the token `namespaces`: its leading characters are
+/// one edit away from a namespace (`--colr-ink` for `--color-`) without being one. Short
+/// namespaces are exempt, since one edit then reaches too many unrelated prefixes.
+fn mistyped_namespace<'a>(name: &str, namespaces: &'a [String]) -> Option<&'a str> {
+    namespaces
+        .iter()
+        .filter(|ns| ns.len() >= 7)
+        .find(|ns| {
+            (ns.len() - 1..=ns.len() + 1)
+                .filter_map(|len| name.get(..len))
+                .any(|head| head != ns.as_str() && within_one_edit(head, ns))
+        })
+        .map(String::as_str)
+}
+
 /// A token-shaped `var()` reference to a custom property nothing defines.
 #[derive(Debug, Clone, Copy, Default)]
 #[rule(
@@ -29,7 +60,7 @@ use crate::sheets::{examined_sheets, site_path};
     fix = Manual,
     applies = universal(needs = [Style], min_fidelity = F1),
     host = CrunkHost,
-    version = 1,
+    version = 2,
     since = "0.532.0",
 )]
 pub struct Color002;
@@ -54,19 +85,26 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Color002 {
             let path = site_path(spec, &sheet.path);
             let refs = sheet.declarations.iter().flat_map(|d| &d.var_refs);
             for var in refs {
-                if !namespaces
+                let in_namespace = namespaces
                     .iter()
-                    .any(|ns| var.name.starts_with(ns.as_str()))
-                    || defined.contains(&var.name)
-                {
+                    .any(|ns| var.name.starts_with(ns.as_str()));
+                let typo = if in_namespace {
+                    None
+                } else {
+                    mistyped_namespace(&var.name, &namespaces)
+                };
+                if (!in_namespace && typo.is_none()) || defined.contains(&var.name) {
                     continue;
                 }
                 if unindexed.is_empty() {
                     tracing::debug!(%path, name = %var.name, "COLOR002: undefined reference");
+                    let hint = typo.map_or_else(String::new, |ns| {
+                        format!(" (the prefix looks like a typo of `{ns}`)")
+                    });
                     out.fire_in(
                         &path,
                         var.span.0,
-                        format!("var({}) references an undefined token", var.name),
+                        format!("var({}) references an undefined token{hint}", var.name),
                     );
                 } else {
                     undecided.push(format!("var({}) in {path}", var.name));

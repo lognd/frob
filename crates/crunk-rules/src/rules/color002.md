@@ -67,3 +67,24 @@ export the token from `crunk.toml`. For an Unresolved result, index the missing 
   color: var(--color-missing);
 }
 ```
+
+### A mistyped token prefix fires
+
+A prefix one edit away from a configured namespace (`--colr-` for `--color-`) is a token reference with a typo, so it is judged like one.
+
+```css expect=fire file=styles/app.css
+.btn {
+  color: var(--colr-ink);
+}
+```
+
+### A mistyped prefix that a sheet defines is clean
+
+```css expect=clean file=styles/app.css
+:root {
+  --colr-local: #1a1a1a;
+}
+.btn {
+  color: var(--colr-local);
+}
+```
