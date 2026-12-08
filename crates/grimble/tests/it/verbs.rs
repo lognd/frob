@@ -378,6 +378,24 @@ fn compile_passes_a_valid_file_silently() {
     assert_eq!(env["data"]["files"][0]["report"], "");
 }
 
+// frob:ticket 01M9BV35PXWC3JAX7WZV3KRF7V
+// frob:tests crates/grimble/src/compile_cmd.rs::text_rows
+#[test]
+fn compile_text_names_each_file_and_the_total() {
+    let dir = repo();
+    write(
+        dir.path(),
+        "rules/ok.grl",
+        &GRL_RULE.replace("KIND", "test"),
+    );
+    let cli = grimble::cli();
+    let (code, out, err) = run_for_test(&cli, &["compile", "--text"], dir.path());
+    assert_eq!(code, 0, "{out} {err}");
+    assert!(out.contains("rules/ok.grl: ok"), "{out}");
+    assert!(out.contains("compiled 1 file(s)"), "{out}");
+    assert!(!out.contains("report:"), "{out}");
+}
+
 // frob:ticket 01M4M5CRRV5A6P5WHHVHXP981B
 // frob:tests crates/grimble/src/compile_cmd.rs::Compile
 #[test]

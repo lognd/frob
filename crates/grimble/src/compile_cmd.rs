@@ -118,6 +118,7 @@ impl Command for Compile {
         Ok(Self { paths: a.paths })
     }
 
+    // frob:ticket 01M9BV35PXWC3JAX7WZV3KRF7V
     fn run(&self, ctx: &Context) -> Outcome<CompileData> {
         let root = locate_root(&ctx.cwd);
         let (base, mut paths): (PathBuf, Vec<String>) = if self.paths.is_empty() {
@@ -173,7 +174,8 @@ impl Command for Compile {
                 warnings: Vec::new(),
             });
         }
-        let mut payload = Payload::new(data.clone());
+        let rows = text_rows(&data);
+        let mut payload = Payload::new(data.clone()).with_rendered(rows);
         payload.warnings = data
             .files
             .iter()
@@ -181,5 +183,25 @@ impl Command for Compile {
             .map(|f| f.report.trim_end().to_owned())
             .collect();
         Ok(payload)
+    }
+}
+
+// frob:ticket 01M9BV35PXWC3JAX7WZV3KRF7V
+/// The text view: one `path: ok` or `path: N warning(s)` line per file, then a total.
+///
+/// The rendered reports of files with warnings print once, as the payload's warnings.
+fn text_rows(data: &CompileData) -> Vec<String> {
+    let mut rows: Vec<String> = data.files.iter().map(file_row).collect();
+    rows.push(format!("compiled {} file(s)", data.files.len()));
+    rows
+}
+
+// frob:ticket 01M9BV35PXWC3JAX7WZV3KRF7V
+/// One file's line of the text view.
+fn file_row(f: &CompiledFile) -> String {
+    match f.warnings {
+        0 => format!("{}: ok", f.path),
+        1 => format!("{}: ok, 1 warning", f.path),
+        n => format!("{}: ok, {n} warnings", f.path),
     }
 }
