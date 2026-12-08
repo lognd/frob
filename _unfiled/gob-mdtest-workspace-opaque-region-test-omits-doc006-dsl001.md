@@ -1,0 +1,10 @@
++++
+id = "01M9AJVT476BWFPXJRRH9Z2GXJ"
+title = "gob-mdtest: workspace opaque-region test omits DOC006, DSL001, PARSE001 and GX014 from its lexical list"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-08T10:23:21Z"
+updated = "2026-12-08T10:23:21Z"
++++
