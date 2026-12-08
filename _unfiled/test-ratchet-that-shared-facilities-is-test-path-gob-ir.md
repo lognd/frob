@@ -4,7 +4,8 @@ title = "test: ratchet that shared facilities (is_test_path, gob_ir::reach::reac
 type = "task"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-08T14:21:31Z"
-updated = "2026-12-08T14:21:31Z"
+updated = "2026-12-08T14:21:38Z"
 +++
