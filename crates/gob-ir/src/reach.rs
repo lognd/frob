@@ -1,0 +1,98 @@
+//! The one transitive-reachability walk every graph consumer shares.
+//!
+//! A call graph, a relation, a name index and a reverse-dependency map all ask the same question:
+//! which nodes can be reached from these seeds by following successors. [`reachable`] answers it
+//! over any node type, so the callers differ only in how they list successors.
+
+// frob:ticket 01M9AEK3FSD5DK067ZDN67GMZQ
+
+use std::collections::HashSet;
+use std::hash::Hash;
+
+/// Every node reachable from `seeds` by following `successors` one or more steps.
+///
+/// A seed is in the result only when some walk re-enters it (a cycle) or another seed leads to
+/// it; add the seeds yourself when you want them counted. `successors` is called once per
+/// distinct node and pushes that node's successors onto the vector it is given. The walk is
+/// iterative, so a long chain cannot overflow the stack, and it terminates on cycles.
+// frob:ticket 01M9AEK3FSD5DK067ZDN67GMZQ
+pub fn reachable<N, I, F>(seeds: I, mut successors: F) -> HashSet<N>
+where
+    N: Clone + Eq + Hash,
+    I: IntoIterator<Item = N>,
+    F: FnMut(&N, &mut Vec<N>),
+{
+    let mut seen: HashSet<N> = HashSet::new();
+    let mut expanded: HashSet<N> = HashSet::new();
+    let mut stack: Vec<N> = seeds.into_iter().collect();
+    let mut next: Vec<N> = Vec::new();
+    while let Some(n) = stack.pop() {
+        if !expanded.insert(n.clone()) {
+            continue;
+        }
+        next.clear();
+        successors(&n, &mut next);
+        for m in next.drain(..) {
+            seen.insert(m.clone());
+            stack.push(m);
+        }
+    }
+    seen
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The successors of `n` in the fixed test graph `1 -> 2 -> 3 -> 2`, `4 -> 1`.
+    fn succ(n: &u32, out: &mut Vec<u32>) {
+        match n {
+            1 => out.push(2),
+            2 => out.push(3),
+            3 => out.push(2),
+            4 => out.push(1),
+            _ => {}
+        }
+    }
+
+    // frob:ticket 01M9AEK3FSD5DK067ZDN67GMZQ
+    // frob:tests crates/gob-ir/src/reach.rs::reachable
+    #[test]
+    fn a_chain_is_followed_to_its_end() {
+        let got = reachable([4], succ);
+        assert_eq!(got, HashSet::from([1, 2, 3]));
+    }
+
+    // frob:ticket 01M9AEK3FSD5DK067ZDN67GMZQ
+    // frob:tests crates/gob-ir/src/reach.rs::reachable
+    #[test]
+    fn a_seed_outside_every_cycle_is_not_in_its_own_result() {
+        assert!(!reachable([4], succ).contains(&4));
+    }
+
+    // frob:ticket 01M9AEK3FSD5DK067ZDN67GMZQ
+    // frob:tests crates/gob-ir/src/reach.rs::reachable
+    #[test]
+    fn a_seed_on_a_cycle_reaches_itself() {
+        assert!(reachable([2], succ).contains(&2));
+    }
+
+    // frob:ticket 01M9AEK3FSD5DK067ZDN67GMZQ
+    // frob:tests crates/gob-ir/src/reach.rs::reachable
+    #[test]
+    fn no_seed_reaches_nothing() {
+        assert!(reachable(Vec::<u32>::new(), succ).is_empty());
+    }
+
+    // frob:ticket 01M9AEK3FSD5DK067ZDN67GMZQ
+    // frob:tests crates/gob-ir/src/reach.rs::reachable
+    #[test]
+    fn each_node_is_expanded_once() {
+        let mut calls = 0;
+        let _ = reachable([4, 4, 1], |n, out| {
+            calls += 1;
+            succ(n, out);
+        });
+        assert_eq!(calls, 4);
+    }
+}

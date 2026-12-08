@@ -156,6 +156,7 @@ impl Relation {
         out
     }
 
+    // frob:ticket 01M9AEK3FSD5DK067ZDN67GMZQ
     /// `unknown_out` plus every node with a stored path to it.
     fn frontier_closure(&self) -> BTreeSet<NodeId> {
         let mut rev: BTreeMap<NodeId, Vec<NodeId>> = BTreeMap::new();
@@ -163,32 +164,32 @@ impl Relation {
             rev.entry(b).or_default().push(a);
         }
         let mut seen = self.unknown_out.clone();
-        let mut stack: Vec<NodeId> = seen.iter().copied().collect();
-        while let Some(n) = stack.pop() {
-            for &m in rev.get(&n).map_or(&[][..], Vec::as_slice) {
-                if seen.insert(m) {
-                    stack.push(m);
-                }
-            }
-        }
+        seen.extend(crate::reach::reachable(
+            self.unknown_out.iter().copied(),
+            |n, out| {
+                out.extend(rev.get(n).map_or(&[][..], Vec::as_slice));
+            },
+        ));
         seen
     }
 }
 
+// frob:ticket 01M9AEK3FSD5DK067ZDN67GMZQ
+/// The nodes reachable from `src` over `adj`, following only `Yes` edges when `only_yes`.
 fn reach(
     adj: &BTreeMap<NodeId, Vec<(NodeId, Truth)>>,
     src: NodeId,
     only_yes: bool,
 ) -> BTreeSet<NodeId> {
-    let mut seen = BTreeSet::new();
-    let mut stack = vec![src];
-    while let Some(n) = stack.pop() {
-        for &(m, t) in adj.get(&n).map_or(&[][..], Vec::as_slice) {
-            if (only_yes && t != Truth::Yes) || !seen.insert(m) {
-                continue;
-            }
-            stack.push(m);
-        }
-    }
-    seen
+    crate::reach::reachable([src], |n, out| {
+        out.extend(
+            adj.get(n)
+                .map_or(&[][..], Vec::as_slice)
+                .iter()
+                .filter(|(_, t)| !only_yes || *t == Truth::Yes)
+                .map(|&(m, _)| m),
+        );
+    })
+    .into_iter()
+    .collect()
 }

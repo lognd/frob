@@ -2941,43 +2941,47 @@ impl SymbolGraph {
     /// referrers (transitively, May candidates and functions passed as values
     /// included) and containing symbols.
     /// Sorted, excluding `symref` itself; empty when the symref is unknown.
+    // frob:ticket 01M9AEK3FSD5DK067ZDN67GMZQ
     pub fn affects(&self, symref: &Symref) -> Vec<Symref> {
-        let Some(&start) = self.index.get(symref) else {
-            return Vec::new();
-        };
-        let mut seen: HashSet<NodeIndex> = HashSet::from([start]);
-        let mut queue = VecDeque::from([start]);
-        while let Some(n) = queue.pop_front() {
-            for e in self.graph.edges_directed(n, Direction::Incoming) {
-                if matches!(
-                    e.weight().kind,
-                    EdgeKind::Calls | EdgeKind::References | EdgeKind::Contains
-                ) && seen.insert(e.source())
-                {
-                    queue.push_back(e.source());
-                }
-            }
-        }
-        seen.remove(&start);
-        let sorted: BTreeSet<Symref> = seen.iter().map(|&n| self.graph[n].symref.clone()).collect();
-        sorted.into_iter().collect()
+        self.reach_over(symref, Direction::Incoming, |k| {
+            matches!(
+                k,
+                EdgeKind::Calls | EdgeKind::References | EdgeKind::Contains
+            )
+        })
     }
 
     /// Everything reachable from `symref` along edges of `kind`
     /// (transitively); sorted, excluding `symref` itself.
+    // frob:ticket 01M9AEK3FSD5DK067ZDN67GMZQ
     pub fn reach(&self, symref: &Symref, kind: EdgeKind) -> Vec<Symref> {
+        self.reach_over(symref, Direction::Outgoing, |k| k == kind)
+    }
+
+    /// The symbols reachable from `symref` along edges in direction `dir` whose kind satisfies
+    /// `keep`, sorted and without `symref` itself; the one walk behind [`SymbolGraph::affects`]
+    /// and [`SymbolGraph::reach`].
+    // frob:ticket 01M9AEK3FSD5DK067ZDN67GMZQ
+    fn reach_over(
+        &self,
+        symref: &Symref,
+        dir: Direction,
+        keep: impl Fn(EdgeKind) -> bool,
+    ) -> Vec<Symref> {
         let Some(&start) = self.index.get(symref) else {
             return Vec::new();
         };
-        let mut seen: HashSet<NodeIndex> = HashSet::from([start]);
-        let mut queue = VecDeque::from([start]);
-        while let Some(n) = queue.pop_front() {
-            for e in self.graph.edges_directed(n, Direction::Outgoing) {
-                if e.weight().kind == kind && seen.insert(e.target()) {
-                    queue.push_back(e.target());
+        let mut seen = gob_ir::reach::reachable([start], |&n, out| {
+            for e in self.graph.edges_directed(n, dir) {
+                if keep(e.weight().kind) {
+                    out.push(if dir == Direction::Outgoing {
+                        e.target()
+                    } else {
+                        e.source()
+                    });
                 }
             }
-        }
+        });
         seen.remove(&start);
         let sorted: BTreeSet<Symref> = seen.iter().map(|&n| self.graph[n].symref.clone()).collect();
         sorted.into_iter().collect()

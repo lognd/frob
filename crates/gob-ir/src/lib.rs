@@ -76,6 +76,7 @@ mod operator;
 mod precision;
 mod print;
 mod query;
+pub mod reach;
 pub mod registry;
 mod scope;
 mod select;

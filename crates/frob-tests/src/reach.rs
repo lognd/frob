@@ -8,7 +8,7 @@
 //! unambiguous callee, while `new` or `run` would drag in the world. Ambiguous
 //! names fall back to the graph's own (per-crate) edges alone.
 
-use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use gob_ir::engine::EngineVocab;
@@ -95,6 +95,7 @@ pub fn called_names(body: &str) -> BTreeSet<String> {
     out
 }
 
+// frob:ticket 01M9AEK3FSD5DK067ZDN67GMZQ
 /// Every function that transitively calls (by unique name) one of `seeds`.
 pub fn name_callers(
     graph: &SymbolGraph,
@@ -127,22 +128,15 @@ pub fn name_callers(
             }
         }
     }
-    let mut found: BTreeSet<Symref> = BTreeSet::new();
-    let mut seen: HashSet<Symref> = HashSet::new();
-    let mut queue: VecDeque<Symref> = seeds.iter().cloned().collect();
-    while let Some(s) = queue.pop_front() {
-        if !seen.insert(s.clone()) {
-            continue;
+    let found: BTreeSet<Symref> = gob_ir::reach::reachable(seeds.iter().cloned(), |s, out| {
+        if let Some(name) = s.name()
+            && count.get(name).copied() == Some(1)
+        {
+            out.extend(callers.get(name).into_iter().flatten().cloned());
         }
-        let Some(name) = s.name() else { continue };
-        if count.get(name).copied() != Some(1) {
-            continue;
-        }
-        for c in callers.get(name).into_iter().flatten() {
-            found.insert(c.clone());
-            queue.push_back(c.clone());
-        }
-    }
+    })
+    .into_iter()
+    .collect();
     tracing::debug!(
         seeds = seeds.len(),
         found = found.len(),

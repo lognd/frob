@@ -103,17 +103,13 @@ fn adjacency(
     adj
 }
 
-/// Symbols that `frob:tests` directives declare covered.
+// frob:ticket 01M9AEK3FSD5DK067ZDN67GMZQ
 /// Every symbol reachable from `tests` over `adj`, the tests included.
 fn reach_of(tests: &BTreeSet<Symref>, adj: &HashMap<Symref, Vec<Symref>>) -> HashSet<Symref> {
-    let mut reached: HashSet<Symref> = HashSet::new();
-    let mut queue: VecDeque<Symref> = tests.iter().cloned().collect();
-    while let Some(s) = queue.pop_front() {
-        if !reached.insert(s.clone()) {
-            continue;
-        }
-        queue.extend(adj.get(&s).into_iter().flatten().cloned());
-    }
+    let mut reached = gob_ir::reach::reachable(tests.iter().cloned(), |s, out| {
+        out.extend(adj.get(s).into_iter().flatten().cloned());
+    });
+    reached.extend(tests.iter().cloned());
     reached
 }
 
