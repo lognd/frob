@@ -4,7 +4,8 @@ title = "CI005 and DK002/DK003 skip a value containing a variable without saying
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-08T01:44:29Z"
-updated = "2026-12-08T01:44:29Z"
+updated = "2026-12-08T01:44:42Z"
 +++
