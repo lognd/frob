@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble-websec: rules regex the call text, so spaces around an attribute dot (requests . get(...)) evade 20+ rules"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-08T15:39:23Z"
+actor = "lognd"
+rev = 1

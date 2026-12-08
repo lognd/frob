@@ -1,0 +1,10 @@
++++
+id = "01M9B4YF6VX3T222FS27WVNT4P"
+title = "grimble-websec: rules regex the call text, so spaces around an attribute dot (requests . get(...)) evade 20+ rules"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-08T15:39:23Z"
+updated = "2026-12-08T15:39:23Z"
++++
