@@ -6,6 +6,7 @@
 // frob:ticket 01M41H9Y7TTWDN6DAQ5C06R6B7
 // frob:ticket 01M4FGXVQTN5NJ0JBGWAMVHK82
 // frob:ticket 01M4H4WTSTB7X4A6STFEF8K8S3
+// frob:ticket 01M99T2VGWB685GGBF3FC71CX0
 // frob:ticket 01M5HJ075VJZAP88EVTCX1MH8C
 // frob:ticket 01M5FSSDC7EG5QA70CRABC8SMA
 // frob:ticket 01M5HMKRFRZYFQC6HVNPHC3Z2P
@@ -64,9 +65,13 @@ impl PacksTable {
     }
 
     /// True when the repository asks for packs this build does not load: external packs and
-    /// enabled ids outside the `local/` repository packs (a built-in is only partly compiled in).
+    /// enabled ids outside the `local/` repository packs (a built-in is only partly compiled in; `grimble-websec` runs from the binary).
     pub fn requests_packs(&self) -> bool {
-        !self.external.is_empty() || self.enabled.iter().any(|id| !id.starts_with("local/"))
+        !self.external.is_empty()
+            || self
+                .enabled
+                .iter()
+                .any(|id| !id.starts_with("local/") && id != crate::websec_pack::NAME)
     }
 }
 

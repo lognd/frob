@@ -70,9 +70,11 @@ embedded copy.
   them under code+deps; that crate does not exist. Whether the rows belong in this pack or in
   grimble-lints is an owner decision; moving them is a manifest edit.
 - WEBPERF is also a crunk-web family; enabling both packs in one loader raises PACK004.
-- No `grimble.packs.lock` file exists yet and std-pack enablement (`[packs] enabled`) is not
-  wired to GRL packs, so the pack is registered in code (`grimble_check::websec_pack`) and not
-  yet switched on from `grimble.toml`.
+- No `grimble.packs.lock` file exists yet. The pack is opt-in: `[packs] enabled = ["grimble-websec"]`
+  in `grimble.toml` makes `grimble check` run its rules over the repository's python files (every
+  rule is `lang python`, severity error). A file of another project language (rust, typescript,
+  javascript, csharp) has no adapter for these rules, so each rule reports one Unresolved
+  (`no-adapter`) per language, never a silent clean.
 
 These rules have no page under `docs/reference/rules/` yet and `frob explain` does not print them: the
 `explain` text lives in each rule's `.grl` file (ticket `01M96BFVH3QN8M4CT8Q0S4H0Q9` generates pages from the packs).

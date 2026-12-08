@@ -1303,6 +1303,22 @@ impl Product for Grimble {
         })
     }
 
+    // frob:ticket 01M99T2VGWB685GGBF3FC71CX0
+    fn defers_unknown_only(&self) -> bool {
+        // The grimble-websec pack's ids are known only once it is enabled and compiled.
+        true
+    }
+
+    // frob:ticket 01M99T2VGWB685GGBF3FC71CX0
+    fn join_external(
+        &self,
+        snap: &Snapshot<Self>,
+        files: &mut FileInterner,
+        _timing: &mut gob_check::Timing,
+    ) -> gob_check::External {
+        crate::websec_run::external(snap, files)
+    }
+
     fn rule_set(&self) -> RuleSet<Self> {
         let mut set = RuleSet::new();
         for def in grimble_model::rules::METAS

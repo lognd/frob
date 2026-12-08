@@ -66,6 +66,7 @@ mod union_find;
 pub mod unit_role;
 pub mod weaken;
 pub mod websec_pack;
+pub mod websec_run;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

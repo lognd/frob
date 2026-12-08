@@ -1,0 +1,1 @@
+grimble check now runs the embedded grimble-websec pack when `[packs] enabled` lists it: its GRL rules judge the repo's python files and report with the declared severity, and a file of another project language (rust, typescript, javascript, csharp) gets one Unresolved per rule and language instead of a silent clean. `grimble-websec` no longer raises PACK006.

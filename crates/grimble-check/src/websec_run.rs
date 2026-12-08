@@ -1,0 +1,210 @@
+//! Runs the embedded `grimble-websec` pack's GRL rules over the walked files when
+//! `grimble.toml` lists `grimble-websec` under `[packs] enabled`.
+//!
+//! Each file of a rule's `lang` becomes one gob-ir model (`gob_symbols::model_of_source_at`), each
+//! compiled plan executes over it, and every fired finding is anchored at its node with the
+//! rule's declared severity (GRL has one, `error`). A rule scoped to one language that meets a
+//! file of another project language (rust, python, typescript, javascript, csharp) has no adapter
+//! there, so it reports one Unresolved per rule and language, never a silent clean.
+//! The pack is opt-in; with it off this module does nothing.
+
+// frob:ticket 01M99T2VGWB685GGBF3FC71CX0
+
+use std::collections::BTreeMap;
+
+use gob_check::{External, Snapshot};
+use gob_plan::exec::Input;
+use gob_plan::exec::message::render_message;
+use gob_plan::exec::outcome::{Kind, outcomes};
+use gob_plan::exec::relations::Relations;
+use gob_plan::plan::{Langs, Plan};
+use gob_rules::{Finding, RuleId, Severity, UnresolvedReason};
+use gob_text::{FileInterner, Span};
+
+use crate::Grimble;
+use crate::config::PacksTable;
+use crate::websec_pack;
+
+/// The largest file (bytes) the pack folds to a model; bigger ones are reported as not analyzed.
+pub const MAX_PACK_FILE_BYTES: usize = 1 << 20;
+
+/// The reason code of the per-language Unresolved.
+pub const NO_ADAPTER: &str = "no-adapter";
+
+/// The project language a path is written in, from its extension; `None` for any other file.
+// frob:ticket 01M99T2VGWB685GGBF3FC71CX0
+fn project_lang(path: &str) -> Option<&'static str> {
+    let ext = path.rsplit_once('.')?.1.to_ascii_lowercase();
+    match ext.as_str() {
+        "rs" => Some("rust"),
+        "py" => Some("python"),
+        "ts" | "tsx" => Some("typescript"),
+        "js" | "jsx" | "mjs" | "cjs" => Some("javascript"),
+        "cs" => Some("csharp"),
+        _ => None,
+    }
+}
+
+/// The language words `plan` is scoped to, or `None` when it is not scoped to named languages.
+// frob:ticket 01M99T2VGWB685GGBF3FC71CX0
+fn scoped_langs(plan: &Plan) -> Option<Vec<&str>> {
+    let p = plan.parts();
+    match &p.langs {
+        Langs::Only(ids) => Some(
+            ids.iter()
+                .map(|&i| p.strings[i as usize].as_str())
+                .collect(),
+        ),
+        Langs::Any | Langs::Nothing => None,
+    }
+}
+
+/// Whether `plan` reads files of GRL language `lang`.
+// frob:ticket 01M99T2VGWB685GGBF3FC71CX0
+fn reads(plan: &Plan, lang: &str) -> bool {
+    scoped_langs(plan).is_some_and(|l| l.contains(&lang))
+}
+
+/// The fired findings of `plans` over one file's text.
+// frob:ticket 01M99T2VGWB685GGBF3FC71CX0
+fn judge(plans: &[&Plan], path: &str, text: &str, files: &mut FileInterner) -> Vec<Finding> {
+    let Ok(model) = gob_symbols::model_of_source_at(path, text) else {
+        tracing::warn!(
+            path,
+            "grimble-websec: file does not fold to a model; not judged"
+        );
+        return Vec::new();
+    };
+    let Ok(source) = gob_text::SourceText::new(text.to_owned()) else {
+        tracing::warn!(path, "grimble-websec: file too large; not judged");
+        return Vec::new();
+    };
+    let input = Input {
+        model: &model,
+        source: Some(&source),
+    };
+    let mut out = Vec::new();
+    for plan in plans {
+        let outcome = match outcomes(plan, &input, &Relations::new()) {
+            Ok(o) => o,
+            Err(err) => {
+                tracing::warn!(path, rule = plan.rule(), %err, "grimble-websec rule did not run");
+                continue;
+            }
+        };
+        let Ok(id) = plan.rule().parse::<RuleId>() else {
+            continue;
+        };
+        for f in outcome.findings.iter().filter(|f| f.kind == Kind::Fire) {
+            let Some(span) = f
+                .subject
+                .and_then(|n| model.term().node(n).location().span())
+            else {
+                continue;
+            };
+            let message = render_message(plan, &input, f);
+            tracing::debug!(rule = plan.rule(), path, "grimble-websec rule fired");
+            out.push(Finding::new(
+                id.clone(),
+                Severity::Error,
+                Some(Span::new(files.intern(path), span.range)),
+                message,
+                path,
+            ));
+        }
+    }
+    out
+}
+
+/// The Unresolved finding for a rule scoped away from a project language it met `files` files in.
+// frob:ticket 01M99T2VGWB685GGBF3FC71CX0
+fn no_adapter(plan: &Plan, lang: &str, files: usize) -> Option<Finding> {
+    let id = plan.rule().parse::<RuleId>().ok()?;
+    let scope = scoped_langs(plan)?.join(", ");
+    let message = format!(
+        "{} reads {scope} files only and has no adapter for {lang}: {files} {lang} file(s) were not judged, so the absence of a finding there is not a clean result",
+        plan.rule()
+    );
+    Some(
+        Finding::new(
+            id,
+            Severity::Unresolved,
+            None,
+            message,
+            &format!("{}:{lang}", plan.rule()),
+        )
+        .with_reason(UnresolvedReason::from_code(NO_ADAPTER)),
+    )
+}
+
+/// One Unresolved per scoped rule and per project language it does not read that the walk met.
+// frob:ticket 01M99T2VGWB685GGBF3FC71CX0
+fn unresolved(plans: &[Plan], met: &BTreeMap<&'static str, usize>) -> Vec<Finding> {
+    let mut out = Vec::new();
+    for plan in plans {
+        for (lang, files) in met {
+            if scoped_langs(plan).is_some() && !reads(plan, lang) {
+                out.extend(no_adapter(plan, lang, *files));
+            }
+        }
+    }
+    out
+}
+
+/// Whether `grimble.toml` enables the pack.
+// frob:ticket 01M99T2VGWB685GGBF3FC71CX0
+fn enabled(root: &std::path::Path) -> bool {
+    PacksTable::load(root).is_ok_and(|t| t.enabled.iter().any(|id| id == websec_pack::NAME))
+}
+
+/// The pack's external stage: its findings and rule ids (empty when the pack is not enabled).
+// frob:ticket 01M99T2VGWB685GGBF3FC71CX0
+pub fn external(snap: &Snapshot<Grimble>, files: &mut FileInterner) -> External {
+    let mut ext = External::default();
+    if !enabled(&snap.core.root) {
+        return ext;
+    }
+    let plans = match websec_pack::plans() {
+        Ok(p) => p,
+        Err(err) => {
+            ext.warnings.push(format!(
+                "grimble-websec pack does not build, its rules did not run: {err}"
+            ));
+            return ext;
+        }
+    };
+    ext.rule_ids = plans.iter().map(|p| p.rule().to_owned()).collect();
+    let mut met: BTreeMap<&'static str, usize> = BTreeMap::new();
+    let mut judged = 0usize;
+    for entry in &snap.core.entries {
+        let Some(lang) = project_lang(&entry.path) else {
+            continue;
+        };
+        *met.entry(lang).or_default() += 1;
+        let applicable: Vec<&Plan> = plans.iter().filter(|p| reads(p, lang)).collect();
+        if applicable.is_empty() {
+            continue;
+        }
+        let Ok(text) = snap.core.text(&entry.path) else {
+            continue;
+        };
+        if text.len() > MAX_PACK_FILE_BYTES {
+            ext.warnings.push(format!(
+                "not analyzed: {} is {} bytes, over the {MAX_PACK_FILE_BYTES}-byte grimble-websec limit; split the file or exclude it",
+                entry.path,
+                text.len()
+            ));
+            continue;
+        }
+        judged += 1;
+        ext.findings
+            .extend(judge(&applicable, &entry.path, &text, files));
+    }
+    ext.findings.extend(unresolved(&plans, &met));
+    tracing::info!(
+        files = judged,
+        findings = ext.findings.len(),
+        "grimble-websec pack ran"
+    );
+    ext
+}

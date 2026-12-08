@@ -9,6 +9,7 @@
 // frob:ticket 01M4FGXVQTN5NJ0JBGWAMVHK82
 // frob:ticket 01M4HEMAM737MTY3385G7VKXQ4
 // frob:ticket 01M61Y35AKW4QDRE70W6HFQAJ5
+// frob:ticket 01M99T2VGWB685GGBF3FC71CX0
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -227,6 +228,10 @@ pub fn load(root: &Path, table: &PacksTable) -> LoadedPacks {
     for id in &table.enabled {
         if id.starts_with("grimble/") {
             tracing::debug!(%id, "built-in pack has no file to load");
+            continue;
+        }
+        if id == crate::websec_pack::NAME {
+            tracing::debug!(%id, "built-in GRL pack runs from the binary; it has no file to load");
             continue;
         }
         let Some(name) = id.strip_prefix("local/") else {
