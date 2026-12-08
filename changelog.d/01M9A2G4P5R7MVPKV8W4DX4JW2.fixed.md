@@ -1,0 +1,1 @@
+A11Y001 resolves `aria-labelledby`: it names a control only when an id it lists belongs to an element in the scene that has a name of its own, so a dangling or empty reference no longer hides an unnamed control; A11Y001 is version 2.

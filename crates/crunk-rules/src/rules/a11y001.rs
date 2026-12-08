@@ -2,7 +2,7 @@
 
 // frob:ticket 01M8MRHBRBN718TS73CWDWDRSK
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use crunk_scene::{ElementKind, SceneDoc, SceneElement};
 use gob_rules::{Measured, Out, RepoRule, rule};
@@ -21,7 +21,7 @@ use crate::host::{CrunkHost, missing_scene_doc_inputs, scene_doc_subjects};
     fix = Manual,
     applies = universal(needs = [Style], min_fidelity = F1),
     host = CrunkHost,
-    version = 1,
+    version = 2,
     since = "0.532.0",
 )]
 pub struct A11y001;
@@ -66,7 +66,6 @@ fn needs_name(el: &SceneElement) -> bool {
 fn names_itself(el: &SceneElement) -> bool {
     if !el.text.is_empty()
         || has_text_attr(el, "aria-label")
-        || has_text_attr(el, "aria-labelledby")
         || has_text_attr(el, "title")
         || has_text_attr(el, "data-copy")
     {
@@ -86,16 +85,50 @@ fn names_itself(el: &SceneElement) -> bool {
     }
 }
 
-/// Per element: whether it or anything under it supplies a name. Children come after their parent,
-/// so one reverse pass folds each subtree into its parent.
-fn subtree_named(doc: &SceneDoc) -> Vec<bool> {
-    let mut named: Vec<bool> = doc.elements.iter().map(names_itself).collect();
+/// Fold `named` up the tree: children come after their parent, so one reverse pass lets each
+/// named element name every ancestor.
+fn fold_up(doc: &SceneDoc, named: &mut [bool]) {
     for index in (0..doc.elements.len()).rev() {
         if let Some(parent) = doc.elements[index].parent.filter(|p| *p < index)
             && named[index]
         {
             named[parent] = true;
         }
+    }
+}
+
+// frob:ticket 01M9A2G4P5R7MVPKV8W4DX4JW2
+/// Per element: whether it or anything under it supplies a name.
+///
+/// An `aria-labelledby` counts only when one of the ids it lists is the `id` of an element in the
+/// document that is itself named (by text, `aria-label`, `title` or `alt`); a dangling reference
+/// or one to an empty element names nothing.
+fn subtree_named(doc: &SceneDoc) -> Vec<bool> {
+    let mut named: Vec<bool> = doc.elements.iter().map(names_itself).collect();
+    fold_up(doc, &mut named);
+    let mut by_id: HashMap<&str, usize> = HashMap::new();
+    for (index, el) in doc.elements.iter().enumerate() {
+        if let Some(id) = attr(el, "id") {
+            by_id.entry(id).or_insert(index);
+        }
+    }
+    let resolved: Vec<usize> = doc
+        .elements
+        .iter()
+        .enumerate()
+        .filter(|(_, el)| {
+            attr(el, "aria-labelledby").is_some_and(|ids| {
+                ids.split_ascii_whitespace()
+                    .any(|id| by_id.get(id).is_some_and(|target| named[*target]))
+            })
+        })
+        .map(|(index, _)| index)
+        .collect();
+    if !resolved.is_empty() {
+        for index in resolved {
+            named[index] = true;
+        }
+        fold_up(doc, &mut named);
     }
     named
 }
