@@ -4,7 +4,8 @@ title = "DK004 goes silently clean when the shell parse of a RUN script fails; r
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-08T16:30:11Z"
-updated = "2026-12-08T16:30:11Z"
+updated = "2026-12-08T16:30:16Z"
 +++
