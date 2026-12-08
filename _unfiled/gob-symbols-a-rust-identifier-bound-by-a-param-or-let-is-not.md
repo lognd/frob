@@ -4,7 +4,8 @@ title = "gob-symbols: a Rust identifier bound by a param or let is not a functio
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-08T18:45:47Z"
-updated = "2026-12-08T18:45:47Z"
+updated = "2026-12-08T18:45:51Z"
 +++
