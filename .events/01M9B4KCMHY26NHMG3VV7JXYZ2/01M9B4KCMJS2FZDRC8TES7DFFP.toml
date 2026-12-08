@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble-ci DK004: a download piped into a shell inside a subshell parenthesis is not detected"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-08T15:33:19Z"
+actor = "lognd"
+rev = 1
