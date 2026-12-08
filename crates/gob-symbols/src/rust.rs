@@ -767,6 +767,9 @@ const DEREF_WRAPPERS: &[&str] = &[
     "Self",
 ];
 
+/// The caller ordinal of a site written outside every unit (an item-level macro of a module file): the file itself.
+const FILE_ROOT: usize = usize::MAX;
+
 /// Std and `tracing` macros whose arguments are ordinary expressions (calls in them resolve like any other).
 const EXACT_MACROS: &[&str] = &[
     "assert",
@@ -998,7 +1001,12 @@ fn fold_tree_inline(
         });
     }
     for site in sites {
-        if let Some(caller) = symref_of(site.caller) {
+        let owner = if site.caller == FILE_ROOT {
+            Some(Symref::file(input.path))
+        } else {
+            symref_of(site.caller)
+        };
+        if let Some(caller) = owner {
             push_site(&mut file, &scopes, site, caller);
         }
     }
@@ -2431,7 +2439,13 @@ impl<'a> RustFold<'a> {
             .cx
             .op(Operator::group(GroupOrder::Sequence), n, &toks)?;
         let mut kids = vec![group];
-        if let Some(caller) = self.callers.last().or(self.unit_stack.last()).copied() {
+        if let Some(caller) = self
+            .callers
+            .last()
+            .or(self.unit_stack.last())
+            .copied()
+            .or(Some(FILE_ROOT))
+        {
             self.scan_macro(n, caller);
             let args = self.macro_arg_terms(n);
             if !args.is_empty() {
