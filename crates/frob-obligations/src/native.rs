@@ -6,7 +6,9 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use gob_check::{CheckTable, ToolStage};
-use gob_languages::Language;
+use gob_languages::{
+    Language, ParseLimits, ParseResult, parse, parse_comment_spans, rust_attributes,
+};
 use gob_rules::{BoundException, ExceptionCtx, Finding, RuleId};
 use gob_symbols::{SymbolGraph, Target};
 use gob_text::{FileInterner, Span};
@@ -53,12 +55,14 @@ pub fn tool_bound_ids(root: &Path) -> BTreeMap<String, RuleId> {
 /// One native suppression comment or attribute and the tool ids it names.
 #[derive(Debug, PartialEq, Eq)]
 struct Suppression {
-    /// Byte offset of the start of the line.
+    /// Byte offset of the start of the attribute, or of the line for a comment.
     offset: usize,
-    /// Length of the line in bytes.
+    /// Length of the attribute, or of the line, in bytes.
     len: usize,
     /// The tool ids the suppression names.
     ids: Vec<String>,
+    /// For an attribute, where the item it guards starts.
+    item_start: Option<usize>,
 }
 
 /// The ids in the first `open ... close` group of `text` after `marker`, split on commas.
@@ -93,22 +97,61 @@ fn eslint_ids(line: &str) -> Vec<&str> {
         .collect()
 }
 
-/// Every native suppression in `text`, one per line, in source order.
-fn scan(text: &str) -> Vec<Suppression> {
-    let mut out = Vec::new();
+// frob:ticket 01M9A2G2XYHTFZ2SBJXEV82Z3G
+/// The parsed Rust `allow`/`expect` attributes of `text` as suppressions (multi-line and `cfg_attr` forms included).
+fn rust_suppressions(text: &str) -> Vec<Suppression> {
+    let ParseResult::Parsed(tree) = parse(Language::Rust, text, &ParseLimits::default()) else {
+        return Vec::new();
+    };
+    let mut out: Vec<Suppression> = Vec::new();
+    for a in rust_attributes(&tree) {
+        if !matches!(a.path.as_str(), "allow" | "expect") || a.args.is_empty() {
+            continue;
+        }
+        if let Some(last) = out.last_mut().filter(|l| l.offset == a.range.start) {
+            last.ids.extend(a.args);
+            continue;
+        }
+        out.push(Suppression {
+            offset: a.range.start,
+            len: a.range.len(),
+            ids: a.args,
+            item_start: a.item_start,
+        });
+    }
+    out
+}
+
+/// Every native suppression in `text` of `language`, in source order.
+///
+/// Rust `allow`/`expect` come from the parsed attributes; zizmor and eslint markers count only
+/// when they sit inside a comment the grammar parses, one suppression per line.
+fn scan(language: Option<Language>, text: &str) -> Vec<Suppression> {
+    let Some(language) = language else {
+        return Vec::new();
+    };
+    let mut out = if language == Language::Rust {
+        rust_suppressions(text)
+    } else {
+        Vec::new()
+    };
+    let comments = parse_comment_spans(language, text);
+    let in_comment = |at: usize| comments.iter().any(|c| c.contains(&at));
     let mut offset = 0;
     for raw in text.split_inclusive('\n') {
         let line = raw.trim_end_matches(['\n', '\r']);
-        let t = line.trim_start();
-        let ids: Vec<&str> = if t.starts_with("#[") || t.starts_with("#![") {
-            ["allow", "expect"]
-                .iter()
-                .find_map(|k| group(t, k, '(', ')'))
-                .unwrap_or_default()
-        } else if let Some(i) = line.find("zizmor: ignore") {
-            group(&line[i..], "zizmor: ignore", '[', ']').unwrap_or_default()
-        } else if line.contains("eslint-disable") {
-            eslint_ids(line)
+        let ids: Vec<&str> = if let Some(i) = line.find("zizmor: ignore") {
+            if in_comment(offset + i) {
+                group(&line[i..], "zizmor: ignore", '[', ']').unwrap_or_default()
+            } else {
+                Vec::new()
+            }
+        } else if let Some(i) = line.find("eslint-disable") {
+            if in_comment(offset + i) {
+                eslint_ids(line)
+            } else {
+                Vec::new()
+            }
         } else {
             Vec::new()
         };
@@ -117,10 +160,12 @@ fn scan(text: &str) -> Vec<Suppression> {
                 offset,
                 len: line.len(),
                 ids: ids.into_iter().map(str::to_owned).collect(),
+                item_start: None,
             });
         }
         offset += raw.len();
     }
+    out.sort_by_key(|s| s.offset);
     out
 }
 
@@ -139,6 +184,9 @@ fn guards_next_item(
         return false;
     };
     let end = s.offset + s.len;
+    if let Some(item) = s.item_start {
+        return r.start >= end && r.start <= item;
+    }
     r.start >= end
         && text.get(end..r.start).is_some_and(|gap| {
             gap.lines()
@@ -179,7 +227,7 @@ pub(crate) fn exc017(
             continue;
         };
         let file = files.intern(&path);
-        for s in scan(&text) {
+        for s in scan(Language::detect(&path), &text) {
             for id in &s.ids {
                 let Some(rule) = bound.get(id) else { continue };
                 let probe = Finding::new(
@@ -219,20 +267,47 @@ mod tests {
     #[test]
     fn finds_rust_zizmor_and_eslint_suppressions() {
         let text = "#[allow(clippy::a, reason = \"x\")]\nfn f() {}\n  # zizmor: ignore[unpinned-uses, artipacked]\n// eslint-disable-next-line no-eval, no-var -- why\nlet x = 1; // plain\n";
-        let found = scan(text);
-        let ids: Vec<Vec<&str>> = found
-            .iter()
-            .map(|s| s.ids.iter().map(String::as_str).collect())
-            .collect();
+        let rust = scan(Some(Language::Rust), text);
+        let ids =
+            |v: &[Suppression]| -> Vec<Vec<String>> { v.iter().map(|s| s.ids.clone()).collect() };
+        // The zizmor and eslint lines are not Rust comments of that form, but `// eslint-disable` is a comment.
         assert_eq!(
-            ids,
+            ids(&rust),
             vec![
-                vec!["clippy::a"],
-                vec!["unpinned-uses", "artipacked"],
-                vec!["no-eval", "no-var"]
+                vec!["clippy::a".to_owned()],
+                vec!["no-eval".to_owned(), "no-var".to_owned()]
             ]
         );
-        assert_eq!(found[1].offset, text.find("  # zizmor").unwrap());
+        let yaml = "on: push\n  # zizmor: ignore[unpinned-uses, artipacked]\n";
+        let found = scan(Some(Language::Yaml), yaml);
+        assert_eq!(
+            ids(&found),
+            vec![vec!["unpinned-uses".to_owned(), "artipacked".to_owned()]]
+        );
+        assert_eq!(found[0].offset, yaml.find("  # zizmor").unwrap());
+    }
+
+    // frob:ticket 01M9A2G2XYHTFZ2SBJXEV82Z3G
+    // frob:tests crates/frob-obligations/src/native.rs::scan
+    #[test]
+    fn a_multi_line_allow_is_one_suppression_and_a_string_is_none() {
+        let text = "#[allow(\n    clippy::a,\n    reason = \"x\"\n)]\nfn f() {}\n#[cfg_attr(feature = \"q\", allow(clippy::b))]\nfn g() {}\n";
+        let found = scan(Some(Language::Rust), text);
+        let ids: Vec<_> = found.iter().map(|s| s.ids.clone()).collect();
+        assert_eq!(
+            ids,
+            vec![vec!["clippy::a".to_owned()], vec!["clippy::b".to_owned()]]
+        );
+        assert_eq!(found[0].item_start, text.find("fn f"));
+        let forged = "const A: &str = \"#[allow(clippy::a)]\";\n// not eslint-disable here\nconst B: &str = \"// eslint-disable-next-line no-eval\";\n";
+        assert!(
+            scan(Some(Language::Rust), forged)
+                .iter()
+                .all(|s| s.ids != ["clippy::a"] && s.ids != ["no-eval"])
+        );
+        let js = "const s = \"// eslint-disable-next-line no-eval\";\n";
+        assert!(scan(Some(Language::JavaScript), js).is_empty());
+        assert!(scan(None, "#[allow(clippy::a)]").is_empty());
     }
 
     #[test]

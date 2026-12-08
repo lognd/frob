@@ -1,0 +1,1 @@
+EXC017 reads Rust `allow` and `expect` from the parsed attribute (multi-line and `cfg_attr` forms included) and zizmor or eslint markers only from parsed comments, so a split attribute no longer evades it and a string holding the marker no longer fires it; EXC017 is version 2.
