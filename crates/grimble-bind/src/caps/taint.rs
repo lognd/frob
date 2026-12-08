@@ -1,7 +1,7 @@
 //! CLAIM005: a secret environment variable that reaches a print, log or HTTP sink unredacted.
 //!
 //! A per-function pass over Python and Rust files. Comments and string literals are blanked from
-//! the parse tree first ([`masked_source`]), so only code is read; the pass is then line-based: a
+//! the parse tree first (`masked_source`), so only code is read; the pass is then line-based: a
 //! name assigned from a secret-named environment read is tainted, taint follows plain assignments, and a sink call whose
 //! arguments mention a tainted name (or read the secret inline) fires. Routing the value through a
 //! symbol a node declares with `provides secret.declassify via SEL` clears it. The pass only runs on
