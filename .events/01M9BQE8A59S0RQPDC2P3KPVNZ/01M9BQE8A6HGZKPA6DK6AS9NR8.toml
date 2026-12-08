@@ -1,0 +1,8 @@
+kind = "create"
+title = "gob-symbols: a self method, a typed receiver and a module qualifier resolve by lexical scope when same-named types or modules exist, and a function-value reference is keyed by its written path"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-08T21:02:34Z"
+actor = "lognd"
+rev = 1
