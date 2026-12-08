@@ -4,7 +4,8 @@ title = "grimble-websec: rules regex the call text, so a line break or padding i
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-08T15:39:23Z"
-updated = "2026-12-08T15:39:23Z"
+updated = "2026-12-08T15:39:27Z"
 +++
