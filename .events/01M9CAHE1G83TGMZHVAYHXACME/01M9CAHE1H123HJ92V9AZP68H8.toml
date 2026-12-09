@@ -1,0 +1,8 @@
+kind = "create"
+title = "frob init: CI summary must not depend on grimble-ci (layering) and expand_members must not act in its decision branch"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-09T02:36:21Z"
+actor = "lognd"
+rev = 1
