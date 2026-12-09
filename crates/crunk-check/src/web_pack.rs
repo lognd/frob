@@ -32,6 +32,14 @@ fn pack_lang(tag: &str) -> Option<&'static str> {
     }
 }
 
+// frob:ticket 01M9BTVBHG70DQPF352AKXS2N8
+/// Whether the scene rules (CRAFT009, CONTENT, SCENE) already judge `path`: an authored
+/// `*.scene.html` is a mockup they own, so the page-markup pack leaves it alone rather than
+/// reporting the same element a second time (A11Y101 beside CRAFT009's missing-alt).
+fn owned_by_scene_rules(path: &str) -> bool {
+    crunk_ingest::scene::is_scene_doc_path(path)
+}
+
 /// Whether `plan` reads files of GRL language `lang`.
 fn reads(plan: &Plan, lang: &str) -> bool {
     let p = plan.parts();
@@ -89,6 +97,7 @@ fn judge(plans: &[&Plan], path: &str, text: &str, files: &mut FileInterner) -> V
     out
 }
 
+// frob:ticket 01M9BTVBHG70DQPF352AKXS2N8
 /// The pack's external stage: its findings, and its rule ids for `--only` validation.
 pub fn external(snap: &Snapshot<Crunk>, files: &mut FileInterner) -> External {
     let mut ext = External::default();
@@ -110,6 +119,10 @@ pub fn external(snap: &Snapshot<Crunk>, files: &mut FileInterner) -> External {
         let Some(lang) = pack_lang(entry.language.tag()) else {
             continue;
         };
+        if owned_by_scene_rules(&entry.path) {
+            tracing::debug!(path = %entry.path, "crunk-web: scene document left to the scene rules");
+            continue;
+        }
         let applicable: Vec<&Plan> = plans.iter().filter(|p| reads(p, lang)).collect();
         let Ok(text) = snap.core.text(&entry.path) else {
             continue;

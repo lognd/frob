@@ -200,3 +200,59 @@ fn a_preceding_comment_waives_an_html_element_and_a_font_face() {
     let got = ids(dir.path(), &["WEBPERF108"]).expect("run");
     assert!(got.is_empty(), "{got:?}");
 }
+
+/// `(rule, file)` of every finding of `root`'s run, sorted.
+fn fired(root: &Path) -> Vec<(String, String)> {
+    let r = run(root, &CheckOptions::default()).expect("run");
+    let mut out: Vec<(String, String)> = r
+        .report
+        .findings
+        .iter()
+        .filter_map(|f| {
+            let span = f.span?;
+            let path = r.report.files.path(span.file)?;
+            Some((f.rule.as_str().to_owned(), path.to_owned()))
+        })
+        .collect();
+    out.sort();
+    out
+}
+
+// frob:ticket 01M9BTVBHG70DQPF352AKXS2N8
+// frob:tests crates/crunk-check/src/web_pack.rs::external
+#[test]
+fn a_scene_documents_missing_alt_is_reported_once_by_the_scene_rule() {
+    let dir = planted(true);
+    write(
+        dir.path(),
+        "design/scenes/home.scene.html",
+        "<div data-id=\"root\"><img data-id=\"hero\" src=\"a.png\"></div>\n",
+    );
+    let got = fired(dir.path());
+    let scene = "design/scenes/home.scene.html".to_owned();
+    assert!(
+        got.contains(&("CRAFT009".to_owned(), scene.clone())),
+        "{got:?}"
+    );
+    assert!(
+        !got.iter().any(|(r, f)| r == "A11Y101" && *f == scene),
+        "the pack judged the scene document: {got:?}"
+    );
+}
+
+// frob:ticket 01M9BTVBHG70DQPF352AKXS2N8
+// frob:tests crates/crunk-check/src/web_pack.rs::external
+#[test]
+fn a_page_next_to_a_scene_document_is_still_judged_by_the_pack() {
+    let dir = planted(true);
+    write(
+        dir.path(),
+        "design/scenes/home.scene.html",
+        "<div data-id=\"root\"></div>\n",
+    );
+    let got = fired(dir.path());
+    assert!(
+        got.contains(&("A11Y101".to_owned(), "public/index.html".to_owned())),
+        "{got:?}"
+    );
+}

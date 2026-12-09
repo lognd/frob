@@ -1,0 +1,1 @@
+`crunk check` with the `crunk_web` pack on no longer judges an authored `*.scene.html` with the page-markup rules: a scene image without `alt` was reported twice, once as A11Y101 and once as CRAFT009. The scene rules own scene documents; the pack still judges every other page.
