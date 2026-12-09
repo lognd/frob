@@ -4,7 +4,8 @@ title = "frob stats remaining.by_milestone lists every released milestone with 0
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-09T00:48:01Z"
-updated = "2026-12-09T00:48:01Z"
+updated = "2026-12-09T00:48:09Z"
 +++
