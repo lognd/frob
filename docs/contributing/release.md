@@ -172,10 +172,12 @@ The milestone `0.533.0` must exist. The cut refuses a dirty tree, a checkout off
 the base branch, an existing tag, and a status that is not READY.
 
 ```sh
+frob release cut 0.533.0 --dry-run   # the plan: files, changelog section, tags, readiness; writes nothing
 frob release cut 0.533.0
 ```
 
-This makes the commit `chore(release): cut 0.533.0` and the three tags locally and
+The first command applies the same refusals except readiness, which it reports as `not_ready` instead
+of refusing, and changes no file, commit, tag or ledger event. The second makes the commit `chore(release): cut 0.533.0` and the three tags locally and
 records the cut on the milestone. Nothing is pushed yet. Look at it:
 
 ```sh

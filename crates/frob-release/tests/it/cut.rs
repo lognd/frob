@@ -178,6 +178,50 @@ fn a_ready_cut_is_one_commit_with_bump_and_changelog_and_both_tags() {
 
 const FRAG_PATH: &str = "changelog.d/01M4069X6S9RJWRXX3YBZ9EG10.added.md";
 
+#[test]
+fn a_preview_names_the_plan_and_writes_nothing() {
+    // frob:ticket 01M9BTVBX73A7Z7NTJES78VQ40
+    // frob:tests crates/frob-release/src/cut.rs::preview
+    let (d, repo) = fixture();
+    let tip = repo.rev_parse("main").unwrap();
+    let ledger = Fake::default();
+    let p = frob_release::cut::preview(&plan(d.path(), None), &resolver, &ledger).unwrap();
+    assert_eq!(p.version, "0.532.0");
+    assert_eq!(p.subject, "chore(release): cut 0.532.0");
+    assert_eq!(p.tags, ["frob-v0.532.0", "grimble-v0.532.0"]);
+    assert_eq!(p.fragments, ["01M4069X6S9RJWRXX3YBZ9EG10.added.md"]);
+    assert!(p.files.contains(&"Cargo.toml".to_owned()), "{:?}", p.files);
+    let section = p.section.expect("a section");
+    assert!(section.contains("## 0.532.0 - 2026-10-03") && section.contains("Added cut."));
+    assert!(!p.resumed);
+    assert_eq!(p.not_ready, None);
+    // Nothing moved: no commit, no tag, the fragment still there, a clean tree, no ledger call.
+    assert_eq!(repo.rev_parse("main").unwrap(), tip);
+    assert!(repo.find_tag("frob-v0.532.0").unwrap().is_none());
+    assert!(d.path().join(FRAG_PATH).exists());
+    assert!(!d.path().join("CHANGELOG.md").exists());
+    assert!(
+        repo.status(&gob_git::StatusOptions::default())
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(ledger.cleared, 0);
+    assert!(ledger.recorded.borrow().is_empty());
+}
+
+#[test]
+fn a_preview_refuses_what_a_cut_refuses() {
+    // frob:ticket 01M9BTVBX73A7Z7NTJES78VQ40
+    // frob:tests crates/frob-release/src/cut.rs::precheck
+    let (d, _repo) = fixture();
+    let ledger = Fake {
+        done: true,
+        ..Fake::default()
+    };
+    let err = frob_release::cut::preview(&plan(d.path(), None), &resolver, &ledger).unwrap_err();
+    assert!(matches!(err, CutError::Already(_)), "{err}");
+}
+
 // frob:tests crates/frob-release/src/cut.rs::CutError.is_refusal
 // frob:tests crates/frob-release/src/cut.rs::CutError.remedy
 #[test]

@@ -69,7 +69,7 @@
 | `release adopt` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Record tags made by hand as the version's release cut; git and the remote are never touched. |
 | `release bump` | yes | yes | 0 ok, 3 refused, 4 internal | Set one lockstep version on every crate, intra-workspace pin and the wheel; idempotent. |
 | `release changelog` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Compile changelog.d fragments into a new CHANGELOG.md section for a version. |
-| `release cut` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Cut a release: bump, compile CHANGELOG, one commit on the base branch, tags, ledger record. |
+| `release cut` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Cut a release: bump, compile CHANGELOG, one commit on the base branch, tags, ledger record. |
 | `release notes` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Print one version's CHANGELOG section body for `gh release create --notes-file` (`--text` prints it raw). |
 | `release status` | yes | no | 0 ok, 3 refused, 4 internal | Report release readiness: criteria, open tickets, PM034, fragments, what is unresolved; never fails. |
 | `requeue` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Release a ticket's lease and move it back to todo. |
@@ -263,6 +263,7 @@ Flags a verb declares itself:
 | `release changelog` | `--date <TEXT>` | Section date YYYY-MM-DD (default: today) |
 | `release changelog` | `--dry-run` | Report what would change without changing it |
 | `release changelog` | `--version <X>` | Release version, MAJOR.MINOR.PATCH (for example 0.532.0) |
+| `release cut` | `--dry-run` | Report what would change without changing it |
 | `release cut` | `--override` | Cut although release status is not READY; needs --reason, recorded on the milestone |
 | `release cut` | `--push` | Push the base branch and the tags to origin (starts the release job); default is local only |
 | `release cut` | `--reason <TEXT>` | Why readiness is overridden (with --override) |

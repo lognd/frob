@@ -987,10 +987,18 @@ pub struct CutReport {
     pub version: String,
     /// The milestone handle that was released.
     pub milestone: String,
-    /// The one release commit on the base branch.
+    /// The one release commit on the base branch (empty for a dry run).
     pub commit: String,
-    /// The tags at that commit; grimble is tagged as a preview binary.
+    /// The tags at that commit; grimble is tagged as a preview binary (empty for a dry run, see `planned_tags`).
     pub tags: Vec<CutTag>,
+    /// True for `--dry-run`: nothing was written, the other fields are the plan.
+    pub dry_run: bool,
+    /// The tag names a cut would create (dry run only).
+    pub planned_tags: Vec<String>,
+    /// The changelog section a cut would write (dry run only; absent with no fragments).
+    pub changelog: Option<String>,
+    /// Why readiness would refuse the cut without `--override` (dry run only).
+    pub not_ready: Option<String>,
     /// True when an interrupted cut was finished instead of started.
     pub resumed: bool,
     /// True when the base branch and tags were pushed to origin.
@@ -1008,6 +1016,7 @@ pub struct CutReport {
     verb = "release cut",
     product = "frob",
     idempotent = false,
+    dry_run = true,
     exits(ok, refused, usage, internal)
 )]
 pub struct ReleaseCut {
@@ -1061,6 +1070,7 @@ impl Command for ReleaseCut {
         })
     }
 
+    // frob:ticket 01M9BTVBX73A7Z7NTJES78VQ40
     fn run(&self, ctx: &Context) -> Outcome<CutReport> {
         if self.override_ready != self.reason.is_some() {
             return Err(Refusal::new(
@@ -1101,6 +1111,11 @@ impl Command for ReleaseCut {
             milestone,
             override_reason: self.reason.clone(),
         };
+        if ctx.dry_run {
+            let planned = frob_release::cut::preview(&plan, &resolver, &gate)
+                .map_err(|e| refuse_cut(&e, &self.version, &base));
+            return Ok(Payload::new(planned_cut(resolver.settle(planned)?, handle)));
+        }
         let out = resolver.settle(
             frob_release::cut::cut(&plan, &resolver, &mut gate)
                 .map_err(|e| refuse_cut(&e, &self.version, &base)),
@@ -1117,11 +1132,34 @@ impl Command for ReleaseCut {
                     object: t.object,
                 })
                 .collect(),
+            dry_run: false,
+            planned_tags: Vec::new(),
+            changelog: None,
+            not_ready: None,
             resumed: out.resumed,
             pushed: out.pushed,
             files: out.files,
             override_reason: self.reason.clone(),
         }))
+    }
+}
+
+// frob:ticket 01M9BTVBX73A7Z7NTJES78VQ40
+/// The report of `release cut --dry-run`: the plan, with no commit and no tag objects.
+fn planned_cut(p: frob_release::cut::CutPreview, milestone: String) -> CutReport {
+    CutReport {
+        version: p.version,
+        milestone,
+        commit: String::new(),
+        tags: Vec::new(),
+        dry_run: true,
+        planned_tags: p.tags,
+        changelog: p.section,
+        not_ready: p.not_ready,
+        resumed: p.resumed,
+        pushed: false,
+        files: p.files,
+        override_reason: None,
     }
 }
 
@@ -1170,28 +1208,13 @@ impl MilestoneCut<'_> {
 }
 
 impl CutLedger for MilestoneCut<'_> {
+    // frob:ticket 01M9BTVBX73A7Z7NTJES78VQ40
     fn clear(&mut self) -> Result<(), CutError> {
-        let report = report_for(
-            self.ledger,
-            self.root,
-            Some(&self.milestone),
-            self.milestone.version.clone(),
-        )
-        .map_err(|e| CutError::Ledger(e.to_string()))?;
-        if report.ready {
+        let Some(why) = self.not_ready()? else {
             return Ok(());
-        }
+        };
         let Some(reason) = self.override_reason.clone() else {
-            let blockers: Vec<String> = report
-                .blockers
-                .iter()
-                .map(|b| format!("{}: {}", b.subject, b.detail))
-                .collect();
-            return Err(CutError::NotReady(format!(
-                "{}; {}",
-                report.verdict,
-                blockers.join("; ")
-            )));
+            return Err(CutError::NotReady(why));
         };
         tracing::warn!(version = %self.milestone.version, %reason, "release readiness overridden");
         PmStore::new(self.ledger)
@@ -1209,6 +1232,26 @@ impl CutLedger for MilestoneCut<'_> {
 
     fn recorded(&self) -> Result<bool, CutError> {
         Ok(self.has_cut_event()? && self.state()? == State::Released)
+    }
+
+    // frob:ticket 01M9BTVBX73A7Z7NTJES78VQ40
+    fn not_ready(&self) -> Result<Option<String>, CutError> {
+        let report = report_for(
+            self.ledger,
+            self.root,
+            Some(&self.milestone),
+            self.milestone.version.clone(),
+        )
+        .map_err(|e| CutError::Ledger(e.to_string()))?;
+        if report.ready {
+            return Ok(None);
+        }
+        let blockers: Vec<String> = report
+            .blockers
+            .iter()
+            .map(|b| format!("{}: {}", b.subject, b.detail))
+            .collect();
+        Ok(Some(format!("{}; {}", report.verdict, blockers.join("; "))))
     }
 
     fn record(&mut self, data: &CutData) -> Result<(), CutError> {

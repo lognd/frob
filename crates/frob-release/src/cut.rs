@@ -77,6 +77,14 @@ pub trait CutLedger {
     /// # Errors
     /// [`CutError::Ledger`] when the ledger cannot be written.
     fn record(&mut self, data: &CutData) -> Result<(), CutError>;
+
+    /// Why the milestone is not ready, read-only (a dry run reports it; nothing is recorded); `None` when ready or unknown.
+    ///
+    /// # Errors
+    /// [`CutError::Ledger`] when the ledger cannot be read.
+    fn not_ready(&self) -> Result<Option<String>, CutError> {
+        Ok(None)
+    }
 }
 
 /// Inputs of one cut.
@@ -217,6 +225,7 @@ pub fn commit_subject(version: &str) -> String {
     format!("chore(release): cut {version}")
 }
 
+// frob:ticket 01M9BTVBX73A7Z7NTJES78VQ40
 /// Cut `plan.version`: refuse, gate, commit, tag, record, optionally push; or finish an interrupted cut.
 ///
 /// # Errors
@@ -227,41 +236,9 @@ pub fn cut(
     ledger: &mut dyn CutLedger,
 ) -> Result<CutOutcome, CutError> {
     let repo = Repo::discover(plan.root)?;
-    let current = repo.current_branch()?;
-    if current.as_deref() != Some(plan.base.as_str()) {
-        return Err(CutError::NotOnBase {
-            base: plan.base.clone(),
-            current: current.unwrap_or_else(|| "a detached HEAD".to_owned()),
-        });
-    }
-    let products = ProductTags::load(plan.root)?;
-    let dirty = dirty_paths(&repo)?;
-    if !dirty.is_empty() {
-        return Err(CutError::Dirty(dirty));
-    }
-    if ledger.recorded()? {
-        return Err(CutError::Already(plan.version.clone()));
-    }
-    let subject = commit_subject(&plan.version);
-    let earlier = repo
-        .first_parent_subjects(&plan.base, RESUME_SCAN)?
-        .into_iter()
-        .find(|(_, s)| *s == subject)
-        .map(|(oid, _)| oid);
-    let mut existing = Vec::new();
-    for name in products.tag_names(&plan.version) {
-        if let Some(info) = repo.find_tag(&name)? {
-            if earlier != Some(info.commit) {
-                tracing::warn!(tag = %name, "cut refused: tag exists elsewhere");
-                return Err(CutError::TagExists(name));
-            }
-            existing.push(TagRecord {
-                name,
-                object: info.object.to_string(),
-                commit: info.commit.to_string(),
-            });
-        }
-    }
+    let products = precheck(&repo, plan, ledger)?;
+    let earlier = earlier_cut(&repo, plan)?;
+    let existing = existing_tags(&repo, &products, plan, earlier)?;
     let (commit, files, resumed) = if let Some(oid) = earlier {
         tracing::info!(version = %plan.version, commit = %oid, "resuming an interrupted cut");
         (oid, Vec::new(), true)
@@ -306,6 +283,168 @@ pub fn cut(
         pushed,
         files,
     })
+}
+
+// frob:ticket 01M9BTVBX73A7Z7NTJES78VQ40
+/// The refusals every cut starts with, in order: off the base branch, a dirty tree, already recorded; the products otherwise.
+fn precheck(
+    repo: &Repo,
+    plan: &CutPlan<'_>,
+    ledger: &dyn CutLedger,
+) -> Result<ProductTags, CutError> {
+    on_base(repo, &plan.base)?;
+    let products = ProductTags::load(plan.root)?;
+    clean_tree(repo)?;
+    if ledger.recorded()? {
+        return Err(CutError::Already(plan.version.clone()));
+    }
+    Ok(products)
+}
+
+// frob:ticket 01M9BTVBX73A7Z7NTJES78VQ40
+/// [`CutError::NotOnBase`] unless the checked-out branch is `base`.
+fn on_base(repo: &Repo, base: &str) -> Result<(), CutError> {
+    let current = repo.current_branch()?;
+    if current.as_deref() == Some(base) {
+        return Ok(());
+    }
+    Err(CutError::NotOnBase {
+        base: base.to_owned(),
+        current: current.unwrap_or_else(|| "a detached HEAD".to_owned()),
+    })
+}
+
+// frob:ticket 01M9BTVBX73A7Z7NTJES78VQ40
+/// [`CutError::Dirty`] naming the paths when the working tree has uncommitted changes.
+fn clean_tree(repo: &Repo) -> Result<(), CutError> {
+    let dirty = dirty_paths(repo)?;
+    if dirty.is_empty() {
+        return Ok(());
+    }
+    Err(CutError::Dirty(dirty))
+}
+
+// frob:ticket 01M9BTVBX73A7Z7NTJES78VQ40
+/// The commit of an earlier, interrupted cut of this version, found by its subject.
+fn earlier_cut(repo: &Repo, plan: &CutPlan<'_>) -> Result<Option<Oid>, CutError> {
+    let subject = commit_subject(&plan.version);
+    Ok(repo
+        .first_parent_subjects(&plan.base, RESUME_SCAN)?
+        .into_iter()
+        .find(|(_, s)| *s == subject)
+        .map(|(oid, _)| oid))
+}
+
+// frob:ticket 01M9BTVBX73A7Z7NTJES78VQ40
+/// The tags of this version that already exist; a tag elsewhere than at `earlier` is [`CutError::TagExists`].
+fn existing_tags(
+    repo: &Repo,
+    products: &ProductTags,
+    plan: &CutPlan<'_>,
+    earlier: Option<Oid>,
+) -> Result<Vec<TagRecord>, CutError> {
+    let mut existing = Vec::new();
+    for name in products.tag_names(&plan.version) {
+        if let Some(info) = repo.find_tag(&name)? {
+            if earlier != Some(info.commit) {
+                tracing::warn!(tag = %name, "cut refused: tag exists elsewhere");
+                return Err(CutError::TagExists(name));
+            }
+            existing.push(TagRecord {
+                name,
+                object: info.object.to_string(),
+                commit: info.commit.to_string(),
+            });
+        }
+    }
+    Ok(existing)
+}
+
+// frob:ticket 01M9BTVBX73A7Z7NTJES78VQ40
+/// What a cut would do, found without changing anything.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CutPreview {
+    /// The version that would be cut.
+    pub version: String,
+    /// The release commit subject.
+    pub subject: String,
+    /// Paths the bump would change (`Cargo.lock` is refreshed on top, not listed).
+    pub files: Vec<String>,
+    /// The changelog section that would be written; `None` when there are no fragments.
+    pub section: Option<String>,
+    /// Names of the fragments that would be compiled and removed.
+    pub fragments: Vec<String>,
+    /// Every tag that would be created, in configured product order.
+    pub tags: Vec<String>,
+    /// True when an earlier, interrupted cut would be finished instead (no bump or changelog then).
+    pub resumed: bool,
+    /// Why the milestone is not ready (a real cut needs `--override`); `None` when it is.
+    pub not_ready: Option<String>,
+}
+
+// frob:ticket 01M9BTVBX73A7Z7NTJES78VQ40
+/// Plan a cut of `plan.version` with the same refusals as [`cut`], but write nothing: no file, commit, tag or ledger event.
+///
+/// # Errors
+/// [`CutError`] for any refusal a real cut would give before it changes anything, including [`CutError::Nothing`].
+pub fn preview(
+    plan: &CutPlan<'_>,
+    resolver: &dyn TicketResolver,
+    ledger: &dyn CutLedger,
+) -> Result<CutPreview, CutError> {
+    let repo = Repo::discover(plan.root)?;
+    let products = precheck(&repo, plan, ledger)?;
+    let earlier = earlier_cut(&repo, plan)?;
+    existing_tags(&repo, &products, plan, earlier)?;
+    let (files, section, fragments) = if earlier.is_some() {
+        (Vec::new(), None, Vec::new())
+    } else {
+        planned_edits(plan, resolver)?
+    };
+    Ok(CutPreview {
+        version: plan.version.clone(),
+        subject: commit_subject(&plan.version),
+        files,
+        section,
+        fragments,
+        tags: products.tag_names(&plan.version),
+        resumed: earlier.is_some(),
+        not_ready: ledger.not_ready()?,
+    })
+}
+
+/// What a fresh cut would write: the bumped paths, the changelog section and the consumed fragments.
+type PlannedEdits = (Vec<String>, Option<String>, Vec<String>);
+
+// frob:ticket 01M9BTVBX73A7Z7NTJES78VQ40
+/// The bump paths and the changelog section a fresh cut would write, computed with the dry-run modes of both.
+fn planned_edits(
+    plan: &CutPlan<'_>,
+    resolver: &dyn TicketResolver,
+) -> Result<PlannedEdits, CutError> {
+    let bump = bump::run(
+        plan.root,
+        &BumpOptions {
+            version: plan.version.clone(),
+            dry_run: true,
+            allow_downgrade: false,
+        },
+    )?;
+    let log = crate::run(
+        plan.root,
+        &Options {
+            version: plan.version.clone(),
+            date: plan.date.clone(),
+            mode: Mode::DryRun,
+        },
+        resolver,
+    )?;
+    let lock_changes = bump.lock == bump::LockState::WouldRefresh;
+    let files: Vec<String> = bump.files.into_iter().map(|f| f.path).collect();
+    if files.is_empty() && log.section.is_none() && !lock_changes {
+        return Err(CutError::Nothing);
+    }
+    Ok((files, log.section, log.fragments))
 }
 
 /// Uncommitted paths of the checkout (`.frob/` is frob's own state).

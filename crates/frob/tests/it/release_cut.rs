@@ -207,6 +207,39 @@ fn slurp(p: &std::path::Path) -> String {
 }
 
 #[test]
+fn a_dry_run_prints_the_plan_and_writes_nothing() {
+    // frob:ticket 01M9BTVBX73A7Z7NTJES78VQ40
+    // frob:tests crates/frob/src/release_cmd.rs::ReleaseCut.run
+    // frob:tests crates/frob-release/src/cut.rs::preview
+    let repo = releasable(true);
+    let d = repo.dir.path();
+    let before = git_out(d, &["rev-parse", "main"]);
+    let events = milestone_events(&repo);
+    let v = repo.ok(&["release", "cut", "0.532.0", "--dry-run"]);
+    assert_eq!(v["data"]["dry_run"], true, "{v}");
+    assert_eq!(v["data"]["version"], "0.532.0");
+    let tags = v["data"]["planned_tags"].as_array().expect("planned tags");
+    assert_eq!(tags.len(), 2, "{tags:?}");
+    assert!(tags.iter().any(|t| t == "frob-v0.532.0"), "{tags:?}");
+    let changelog = v["data"]["changelog"].as_str().expect("changelog");
+    assert!(changelog.contains("Added the cut."), "{changelog}");
+    assert!(v["data"]["files"].as_array().expect("files").len() >= 2);
+    // Nothing was written: same tip, no tags, fragment kept, no CHANGELOG, a clean tree, the ledger untouched.
+    assert_eq!(git_out(d, &["rev-parse", "main"]), before);
+    assert_eq!(git_out(d, &["tag", "--list"]), "");
+    assert!(!d.join("CHANGELOG.md").exists());
+    assert!(
+        d.join("changelog.d")
+            .read_dir()
+            .expect("dir")
+            .next()
+            .is_some()
+    );
+    assert_eq!(git_out(d, &["status", "--porcelain"]), "");
+    assert_eq!(milestone_events(&repo), events);
+}
+
+#[test]
 fn a_ready_milestone_is_cut_into_one_commit_with_tags_and_a_ledger_record() {
     // frob:tests crates/frob/src/release_cmd.rs::ReleaseCut.run
     // frob:tests crates/frob-release/src/cut.rs::cut
