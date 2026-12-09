@@ -17,8 +17,10 @@ pub enum SolveError {
         /// The height as given.
         height: f32,
     },
-    /// SCENE002 holds (duplicate or missing `data-id`): the context is not solved.
-    #[error("SCENE002: context not solved: {}", .0.join("; "))]
+    // frob:ticket 01M9BV36GMBWQJSC2TJS3YT0AZ
+    /// SCENE002 holds (duplicate or missing `data-id`): the context is not solved. The message
+    /// names how many elements and the first; SCENE002 itself lists each one.
+    #[error("SCENE002: context not solved: {} element(s) lack a unique data-id; first: {}", .0.len(), .0.first().map_or("", String::as_str))]
     Refused(Vec<String>),
     /// The scene has `<style>` rules or `@media` blocks, which the solver cannot apply; solving
     /// would silently judge the unstyled layout.

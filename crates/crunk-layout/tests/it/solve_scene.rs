@@ -327,3 +327,20 @@ fn solve_scene_a_zero_width_parent_still_solves_with_finite_children() {
     );
     assert!(s.doc.nodes.iter().any(|n| n.id == "p" && n.zero_size));
 }
+
+// frob:ticket 01M9BV36GMBWQJSC2TJS3YT0AZ
+// frob:tests crates/crunk-layout/src/solve/error.rs::SolveError
+#[test]
+fn solve_scene_refusal_counts_the_elements_instead_of_listing_each() {
+    let err = solve("<div><span>x</span><span>y</span><span>z</span></div>").unwrap_err();
+    let text = err.to_string();
+    assert!(
+        text.contains("4 element(s) lack a unique data-id"),
+        "{text}"
+    );
+    assert_eq!(
+        text.matches("element `").count(),
+        1,
+        "only the first is named: {text}"
+    );
+}
