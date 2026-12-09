@@ -120,7 +120,7 @@ fn workflow_config(root: &Path, rel: &str) -> CiConfig {
             return config;
         }
     };
-    match grimble_ci::summarize_workflow(rel, &text) {
+    match super::workflow_yaml::summarize_workflow(&text) {
         Ok(s) => {
             config.name = s.name;
             config.triggers = s.triggers;
@@ -204,7 +204,7 @@ fn npm_workspace(root: &Path) -> Option<WorkspaceInfo> {
 /// `pnpm-workspace.yaml`'s `packages`.
 fn pnpm_workspace(root: &Path) -> Option<WorkspaceInfo> {
     let text = std::fs::read_to_string(root.join("pnpm-workspace.yaml")).ok()?;
-    let patterns = grimble_ci::top_level_strings(&text, "packages").ok()?;
+    let patterns = super::workflow_yaml::top_level_strings(&text, "packages").ok()?;
     Some(WorkspaceInfo {
         kind: "pnpm".to_owned(),
         manifest: "pnpm-workspace.yaml".to_owned(),
@@ -218,7 +218,28 @@ pub(crate) fn package_json(path: &Path) -> Option<serde_json::Value> {
     serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()
 }
 
-// frob:ticket 01M9BTVC8W2DCPP6CZTE6175HD
+/// How one workspace pattern becomes members.
+#[derive(Debug, PartialEq, Eq)]
+enum Pattern<'a> {
+    /// `dir/*`: the subdirectories of `dir` that hold the marker.
+    Children(&'a str),
+    /// Kept as written (a `**`, a negation), so the report never claims a member it did not see.
+    Verbatim(&'a str),
+    /// A literal path: a member when it holds the marker.
+    Literal(&'a str),
+}
+
+// frob:ticket 01M9CAHE1G83TGMZHVAYHXACME
+/// Decide what kind of pattern `pattern` is (already trimmed of `./` and a trailing `/`).
+fn classify(pattern: &str) -> Pattern<'_> {
+    match pattern.strip_suffix("/*") {
+        Some(dir) if !dir.contains('*') => Pattern::Children(dir),
+        _ if pattern.contains('*') || pattern.starts_with('!') => Pattern::Verbatim(pattern),
+        _ => Pattern::Literal(pattern),
+    }
+}
+
+// frob:ticket 01M9CAHE1G83TGMZHVAYHXACME
 /// Expand workspace `patterns` into member directories holding `marker`.
 ///
 /// A literal path is a member when it holds `marker`; `dir/*` lists the subdirectories of `dir` that do. Any
@@ -227,11 +248,14 @@ fn expand_members(root: &Path, patterns: &[String], marker: &str) -> Vec<String>
     let mut out = Vec::new();
     for pattern in patterns {
         let pattern = pattern.trim_start_matches("./").trim_end_matches('/');
-        match pattern.strip_suffix("/*") {
-            Some(dir) if !dir.contains('*') => out.extend(child_members(root, dir, marker)),
-            _ if pattern.contains('*') || pattern.starts_with('!') => out.push(pattern.to_owned()),
-            _ if root.join(pattern).join(marker).is_file() => out.push(pattern.to_owned()),
-            _ => {}
+        match classify(pattern) {
+            Pattern::Children(dir) => out.extend(child_members(root, dir, marker)),
+            Pattern::Verbatim(p) => out.push(p.to_owned()),
+            Pattern::Literal(p) => {
+                if root.join(p).join(marker).is_file() {
+                    out.push(p.to_owned());
+                }
+            }
         }
     }
     out.sort();
@@ -294,6 +318,15 @@ mod tests {
         let path = root.join(rel);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(path, text).unwrap();
+    }
+
+    // frob:tests crates/frob/src/init/detect.rs::classify
+    #[test]
+    fn a_workspace_pattern_is_classified_without_touching_the_disk() {
+        assert_eq!(classify("apps/*"), Pattern::Children("apps"));
+        assert_eq!(classify("apps/**"), Pattern::Verbatim("apps/**"));
+        assert_eq!(classify("!apps/x"), Pattern::Verbatim("!apps/x"));
+        assert_eq!(classify("tools/cli"), Pattern::Literal("tools/cli"));
     }
 
     // frob:tests crates/frob/src/init/detect.rs::detect

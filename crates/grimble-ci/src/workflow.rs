@@ -12,7 +12,7 @@ pub(crate) struct Workflow<'a> {
     pub path: &'a str,
     /// The file text (findings point into it).
     pub text: &'a str,
-    pub(crate) root: Value,
+    root: Value,
 }
 
 /// One job of a workflow.

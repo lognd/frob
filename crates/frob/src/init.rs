@@ -15,6 +15,7 @@ use serde::Serialize;
 
 mod detect;
 mod freshness_hooks;
+mod workflow_yaml;
 
 use crate::PRODUCT;
 use crate::config::RefModeKnob;

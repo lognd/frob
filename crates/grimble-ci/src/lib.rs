@@ -70,7 +70,6 @@ mod pincomment;
 mod publish;
 pub mod rules;
 mod shell;
-mod summary;
 mod supply;
 mod trust;
 mod verbs;
@@ -81,7 +80,6 @@ mod yamltree;
 use std::collections::BTreeMap;
 
 pub use grimble_verdict::Verdict;
-pub use summary::{WorkflowSummary, summarize_workflow, top_level_strings};
 pub use verbs::VERBS;
 
 /// The workflow rules that judge each parsed workflow (CI012 is joined separately).
