@@ -4,7 +4,8 @@ title = "frob init: CI summary must not depend on grimble-ci (layering) and expa
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-09T02:36:21Z"
-updated = "2026-12-09T02:36:21Z"
+updated = "2026-12-09T02:36:27Z"
 +++
