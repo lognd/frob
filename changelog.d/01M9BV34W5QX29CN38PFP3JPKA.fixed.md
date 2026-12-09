@@ -1,0 +1,1 @@
+Routine conditions no longer print raw timestamped `WARN` lines: a missing git email in `frob init` is a plain warning in the result, and a failed tool version probe in `frob doctor` and a refused scene in `crunk check` are reported once by their own output instead of also being logged as warnings.

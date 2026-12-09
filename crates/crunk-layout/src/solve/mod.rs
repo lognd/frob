@@ -122,6 +122,7 @@ fn solve_inner(
     })
 }
 
+// frob:ticket 01M9BV34W5QX29CN38PFP3JPKA
 /// Style the scene, turning SCENE002 conditions into a refusal.
 fn style_or_refuse(doc: &SceneDoc, tokens: &TokenMap) -> Result<StyledScene, SolveError> {
     let styled = match style_scene(doc, tokens, ParentCtx::DEFINITE) {
@@ -135,7 +136,7 @@ fn style_or_refuse(doc: &SceneDoc, tokens: &TokenMap) -> Result<StyledScene, Sol
         .map(ToString::to_string)
         .collect();
     if !sheets.is_empty() {
-        tracing::warn!(
+        tracing::info!(
             count = sheets.len(),
             "stylesheet rules not applied: refusing"
         );
@@ -150,11 +151,12 @@ fn style_or_refuse(doc: &SceneDoc, tokens: &TokenMap) -> Result<StyledScene, Sol
     if missing.is_empty() {
         Ok(styled)
     } else {
-        tracing::warn!(count = missing.len(), "missing data-id: context not solved");
+        tracing::info!(count = missing.len(), "missing data-id: context not solved");
         Err(SolveError::Refused(missing))
     }
 }
 
+// frob:ticket 01M9BV34W5QX29CN38PFP3JPKA
 fn refuse_or_style(errors: Vec<StyleError>) -> SolveError {
     let dups: Vec<String> = errors
         .iter()
@@ -164,7 +166,7 @@ fn refuse_or_style(errors: Vec<StyleError>) -> SolveError {
     if dups.is_empty() {
         SolveError::Style(errors)
     } else {
-        tracing::warn!(count = dups.len(), "duplicate data-id: context not solved");
+        tracing::info!(count = dups.len(), "duplicate data-id: context not solved");
         SolveError::Refused(dups)
     }
 }

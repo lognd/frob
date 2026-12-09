@@ -131,13 +131,28 @@ fn next_step_line(verb: &str, data: &Value) -> Option<String> {
     }
 }
 
-/// Help after a failed command, newcomers only: the three likely commands and the guide page.
+/// Help after a failed command, newcomers only: the three likely commands, and the guide page when this repository has one.
+// frob:ticket 01M9BTVCMF8JBSWSJ1ECTY26CG
 pub fn failure_help(cwd: &Path) -> Option<String> {
     (Profile::for_cwd(cwd) == Profile::Newcomer).then(|| {
-        format!(
-            "help: likely next commands: frob ticket doable, frob work ~ID, frob check\nhelp: guide: {GUIDE_PAGE}"
-        )
+        let help = "help: likely next commands: frob ticket doable, frob work ~ID, frob check";
+        if guide_present(cwd) {
+            return format!(
+                "{help}
+help: guide: {GUIDE_PAGE}"
+            );
+        }
+        help.to_owned()
     })
+}
+
+// frob:ticket 01M9BTVCMF8JBSWSJ1ECTY26CG
+/// Whether the repository containing `cwd` has the guide page, so naming it points at a real file.
+fn guide_present(cwd: &Path) -> bool {
+    crate::workspace::Located::discover(cwd)
+        .root
+        .join(GUIDE_PAGE)
+        .is_file()
 }
 
 /// The presenter the frob root registers.
@@ -220,8 +235,24 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         // Outside a repository the default profile is newcomer.
         let help = failure_help(dir.path()).unwrap();
-        assert!(help.contains(GUIDE_PAGE));
         assert_eq!(help.matches("frob ").count(), 3);
+    }
+
+    // frob:ticket 01M9BTVCMF8JBSWSJ1ECTY26CG
+    // frob:tests crates/frob/src/profile.rs::failure_help
+    #[test]
+    fn the_guide_is_named_only_where_the_repository_has_it() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(!failure_help(dir.path()).unwrap().contains(GUIDE_PAGE));
+        let page = dir.path().join(GUIDE_PAGE);
+        std::fs::create_dir_all(page.parent().unwrap()).unwrap();
+        std::fs::write(
+            &page,
+            "# Quickstart
+",
+        )
+        .unwrap();
+        assert!(failure_help(dir.path()).unwrap().contains(GUIDE_PAGE));
     }
 
     /// Run `git` in `dir` through the runner and assert it exited 0.
@@ -266,6 +297,14 @@ mod tests {
     #[test]
     fn newcomer_text_output_ends_with_next_and_experienced_does_not() {
         let dir = repo();
+        let page = dir.path().join(GUIDE_PAGE);
+        std::fs::create_dir_all(page.parent().unwrap()).unwrap();
+        std::fs::write(
+            &page,
+            "# Quickstart
+",
+        )
+        .unwrap();
         let cli = crate::cli();
         let run = |args: &[&str]| gob_cli::run_for_test(&cli, args, dir.path());
         let (code, out, _) = run(&["ticket", "doable", "--text"]);

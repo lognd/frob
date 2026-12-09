@@ -59,6 +59,7 @@ frob-mirror = { version = "0.533.4", path = "../frob-mirror" }
 frob-ledger = { version = "0.533.4", path = "../frob-ledger" }
 frob-tests = { version = "0.533.4", path = "../frob-tests" }
 frob-worktree = { version = "0.533.4", path = "../frob-worktree" }
+grimble-ci = { version = "0.533.4", path = "../grimble-ci" }
 # Optional siblings linked in-process by the `bundle` feature (docs/design/shared/charter.md section 6).
 grimble = { version = "0.533.4", path = "../grimble", optional = true }
 crunk-check = { version = "0.533.4", path = "../crunk-check", optional = true }
@@ -74,7 +75,6 @@ assert_cmd = "2"
 insta = { version = "1", features = ["json", "redactions"] }
 tempfile = "3"
 grimble = { path = "../grimble" }
-grimble-ci = { path = "../grimble-ci" }
 crunk = { path = "../crunk" }
 jsonschema = { version = "0.58.5", default-features = false }
 

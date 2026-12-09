@@ -68,6 +68,7 @@ fn missing_knobs(
 /// Supplies the repository-detected default for a missing dotted knob, or `None` to keep the static default; never called for a present knob.
 pub(crate) type Detect<'a> = &'a dyn Fn(&str) -> Result<Option<toml::Value>, CliError>;
 
+// frob:ticket 01M9BTVC8W2DCPP6CZTE6175HD
 /// Write every missing materialized knob of all registered tables; `detect` (when given) replaces the static default of each absent knob it answers for.
 pub(crate) fn sync_config(
     root: &Path,
@@ -96,7 +97,7 @@ pub(crate) fn sync_config(
         tracing::info!(missing = added.len(), "config sync dry run");
         let created = !present && !added.is_empty();
         return Ok(SyncData {
-            path: Shown::of(&root.join("frob.toml")).to_string(),
+            path: gob_path::forward_slashes(&root.join("frob.toml")),
             added,
             created,
             dry_run,
@@ -109,7 +110,7 @@ pub(crate) fn sync_config(
         "config synced"
     );
     Ok(SyncData {
-        path: Shown::of(&report.path).to_string(),
+        path: gob_path::forward_slashes(&report.path),
         added: report.added,
         created: report.created,
         dry_run,

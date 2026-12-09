@@ -273,6 +273,7 @@ pub struct DoctorData {
 }
 
 // frob:ticket 01M97H3T8QATWW5QA5WZBTSVNB
+// frob:ticket 01M9BV34W5QX29CN38PFP3JPKA
 /// First output line of `<program> --version` (stdout, else stderr: older Python and pytest print there), or `None` when it cannot run.
 fn probe(runner: &Runner, program: Program, cwd: &std::path::Path) -> Option<String> {
     let label = program.label();
@@ -292,11 +293,11 @@ fn probe(runner: &Runner, program: Program, cwd: &std::path::Path) -> Option<Str
             .find(|l| !l.trim().is_empty())
             .map(str::to_owned),
         Ok(out) => {
-            tracing::warn!(tool = %label, status = ?out.status, "version probe failed");
+            tracing::info!(tool = %label, status = ?out.status, "version probe failed");
             None
         }
         Err(e) => {
-            tracing::warn!(tool = %label, error = %e, "version probe unavailable");
+            tracing::info!(tool = %label, error = %e, "version probe unavailable");
             None
         }
     }

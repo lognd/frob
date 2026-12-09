@@ -13,6 +13,7 @@ use gob_git::Repo;
 use schemars::JsonSchema;
 use serde::Serialize;
 
+mod detect;
 mod freshness_hooks;
 
 use crate::PRODUCT;
@@ -144,6 +145,10 @@ pub struct InitData {
     pub freshness_hooks: Step,
     /// The project `.claude/settings.json` (only with `--agent`).
     pub agent_settings: Option<Step>,
+    /// The CI configuration and workspaces already in the repository; init reads them and writes none.
+    pub detected: detect::Detected,
+    /// One plain line per detected CI file or workspace.
+    pub detected_summary: Vec<String>,
 }
 
 /// The merge driver command init settled on and the reason, in the output.
@@ -261,6 +266,7 @@ pub(crate) fn detected_default(
     }
 }
 
+// frob:ticket 01M9BV34W5QX29CN38PFP3JPKA
 /// The repository owner as the one attester: git `user.email`, or `None` (the knob stays empty, so nobody may attest) when none is set.
 fn owner_attesters(repo: &Repo) -> Option<toml::Value> {
     match repo.config_user() {
@@ -269,7 +275,10 @@ fn owner_attesters(repo: &Repo) -> Option<toml::Value> {
             Some(toml::Value::Array(vec![toml::Value::String(email)]))
         }
         _ => {
-            tracing::warn!("no git user.email; [evidence] attesters stays empty");
+            tracing::info!("no git user.email; [evidence] attesters stays empty");
+            Payload::note(
+                "no git user.email is set, so [evidence] attesters stays empty and nobody may attest; set user.email and rerun frob init",
+            );
             None
         }
     }
@@ -326,14 +335,32 @@ fn ensure_python_stage(root: &Path, dry_run: bool) -> Result<bool, CliError> {
 }
 
 // frob:ticket 01M4D91DTERJHX4TGJVV4KM7K8
-/// Append the eslint stages to `frob.toml` when `package.json` names eslint and no eslint stage exists yet; returns whether it changed.
-fn ensure_web_stages(root: &Path, dry_run: bool) -> Result<bool, CliError> {
-    let package = root.join("package.json");
-    if !package.is_file() || !read_or_empty(&package)?.contains("eslint") {
-        tracing::debug!("no package.json naming eslint; no web stages");
+// frob:ticket 01M9BTVC8W2DCPP6CZTE6175HD
+/// Append the eslint stages to `frob.toml` when the root or a workspace member's `package.json` declares eslint and no eslint stage exists yet; returns whether it changed.
+fn ensure_web_stages(
+    root: &Path,
+    detected: &detect::Detected,
+    dry_run: bool,
+) -> Result<bool, CliError> {
+    if !declares_eslint(root, detected) {
+        tracing::debug!("no package.json declaring eslint; no web stages");
         return Ok(false);
     }
     append_tool_stages(root, dry_run, "eslint", ESLINT_STAGES)
+}
+
+// frob:ticket 01M9BTVC8W2DCPP6CZTE6175HD
+/// Whether the root `package.json`, or one of a detected workspace's members, declares eslint as a dependency.
+fn declares_eslint(root: &Path, detected: &detect::Detected) -> bool {
+    let members = detected
+        .workspaces
+        .iter()
+        .filter(|w| w.kind != "cargo")
+        .flat_map(|w| w.members.iter())
+        .map(|m| format!("{m}/package.json"));
+    std::iter::once("package.json".to_owned())
+        .chain(members)
+        .any(|rel| detect::declares_dependency(&root.join(rel), "eslint"))
 }
 
 // frob:ticket 01M4D94X9ESER47HCP4DTW2X7C
@@ -358,6 +385,7 @@ fn ensure_dotnet_stage(root: &Path, dry_run: bool) -> Result<bool, CliError> {
     append_tool_stages(root, dry_run, "dotnet", DOTNET_STAGE)
 }
 
+// frob:ticket 01M9BTVC8W2DCPP6CZTE6175HD
 /// Ensure `.frob/` is ignored; returns whether the file changed.
 // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
 fn ensure_gitignore(root: &Path, dry_run: bool) -> Result<Step, CliError> {
@@ -366,7 +394,7 @@ fn ensure_gitignore(root: &Path, dry_run: bool) -> Result<Step, CliError> {
     let present = existing.lines().any(|l| IGNORE_FORMS.contains(&l.trim()));
     append_ignore_line(&path, &existing, !present && !dry_run)?;
     Ok(Step {
-        target: Shown::of(&path).to_string(),
+        target: gob_path::forward_slashes(&path),
         changed: !present,
     })
 }
@@ -423,6 +451,7 @@ fn add_line_once(text: &mut String, line: &str, path: &Path) -> bool {
     !present
 }
 
+// frob:ticket 01M9BTVC8W2DCPP6CZTE6175HD
 /// Ensure the attribute lines of `layout` (tickets, milestones, cycles) are in `.gitattributes`.
 ///
 /// With `pin_eol` the `tickets/** text eol=lf` line is added too, and the second step reports it.
@@ -450,7 +479,7 @@ fn ensure_gitattributes(
     changed |= eol.as_ref().is_some_and(|s| s.changed);
     store_text(&path, &text, changed && !dry_run)?;
     let step = Step {
-        target: Shown::of(&path).to_string(),
+        target: gob_path::forward_slashes(&path),
         changed,
     };
     Ok((step, eol))
@@ -815,6 +844,22 @@ fn ensure_merge_driver(
     ))
 }
 
+// frob:ticket 01M9BTVC8W2DCPP6CZTE6175HD
+/// Install (or with `remove`, remove) the freshness git hooks; the step names the hooks directory.
+fn ensure_freshness_hooks(repo: &Repo, remove: bool, dry_run: bool) -> Result<Step, CliError> {
+    let hooks_dir = repo.common_dir().join("hooks");
+    let hook_paths = if remove {
+        freshness_hooks::remove(&hooks_dir, dry_run)
+    } else {
+        freshness_hooks::install(&hooks_dir, dry_run)
+    }
+    .map_err(CliError::internal)?;
+    Ok(Step {
+        target: gob_path::forward_slashes(&hooks_dir),
+        changed: !hook_paths.is_empty(),
+    })
+}
+
 /// `Init` flags.
 #[derive(Debug, Clone, clap::Args)]
 #[command(about = None, long_about = None)]
@@ -866,6 +911,7 @@ impl Command for Init {
         })
     }
 
+    // frob:ticket 01M9BTVC8W2DCPP6CZTE6175HD
     fn run(&self, ctx: &Context) -> Outcome<InitData> {
         let located = Located::discover(&ctx.cwd);
         let repo = located.require_repo()?;
@@ -889,7 +935,8 @@ impl Command for Init {
             }),
         )?;
         let python_stage = ensure_python_stage(root, ctx.dry_run)?;
-        let web_stages = ensure_web_stages(root, ctx.dry_run)?;
+        let detected = detect::detect(root);
+        let web_stages = ensure_web_stages(root, &detected, ctx.dry_run)?;
         let dotnet_stage = ensure_dotnet_stage(root, ctx.dry_run)?;
         let gitignore = ensure_gitignore(root, ctx.dry_run)?;
         let (merge_driver, driver, driver_warning) = ensure_merge_driver(
@@ -904,7 +951,7 @@ impl Command for Init {
                 "ledger lives on the ticket branch; no ledger attributes on the code branch"
             );
             let step = Step {
-                target: Shown::of(&root.join(".gitattributes")).to_string(),
+                target: gob_path::forward_slashes(&root.join(".gitattributes")),
                 changed: false,
             };
             (step, None)
@@ -916,22 +963,14 @@ impl Command for Init {
             target: format!("refs/heads/{branch}"),
             changed: true,
         });
-        let hooks_dir = repo.common_dir().join("hooks");
-        let hook_paths = if self.remove_hooks {
-            freshness_hooks::remove(&hooks_dir, ctx.dry_run)
-        } else {
-            freshness_hooks::install(&hooks_dir, ctx.dry_run)
-        }
-        .map_err(CliError::internal)?;
-        let freshness = Step {
-            target: Shown::of(&hooks_dir).to_string(),
-            changed: !hook_paths.is_empty(),
-        };
+        let freshness = ensure_freshness_hooks(repo, self.remove_hooks, ctx.dry_run)?;
         let agent_settings = if self.agent {
             let changed = crate::agent::project::configure(root, ctx.dry_run)
                 .map_err(|e| crate::agent_cmd::agent_refusal(&e))?;
             Some(Step {
-                target: Shown::of(&root.join(crate::agent::project::PROJECT_SETTINGS)).to_string(),
+                target: gob_path::forward_slashes(
+                    &root.join(crate::agent::project::PROJECT_SETTINGS),
+                ),
                 changed,
             })
         } else {
@@ -959,6 +998,8 @@ impl Command for Init {
             ticket_branch,
             freshness_hooks: freshness,
             agent_settings,
+            detected_summary: detect::summary_lines(&detected),
+            detected,
         })
         .with_already(already);
         Ok(match driver_warning {
@@ -1002,15 +1043,15 @@ mod tests {
         let root = dir.path();
         std::fs::write(root.join("frob.toml"), "[check]\nbase = \"main\"\n").expect("write");
         std::fs::write(root.join("package.json"), "{}").expect("write");
-        assert!(!ensure_web_stages(root, false).expect("no eslint named"));
+        assert!(!ensure_web_stages(root, &detect::detect(root), false).expect("no eslint named"));
         std::fs::write(
             root.join("package.json"),
             "{\"devDependencies\":{\"eslint\":\"9.0.0\"}}",
         )
         .expect("write");
-        assert!(ensure_web_stages(root, true).expect("dry run"));
-        assert!(ensure_web_stages(root, false).expect("first"));
-        assert!(!ensure_web_stages(root, false).expect("second is a no-op"));
+        assert!(ensure_web_stages(root, &detect::detect(root), true).expect("dry run"));
+        assert!(ensure_web_stages(root, &detect::detect(root), false).expect("first"));
+        assert!(!ensure_web_stages(root, &detect::detect(root), false).expect("second is a no-op"));
         let table: toml::Table = std::fs::read_to_string(root.join("frob.toml"))
             .expect("read")
             .parse()
@@ -1020,6 +1061,29 @@ mod tests {
         assert_eq!(stages[0]["parser"].as_str(), Some("eslint-json"));
         assert_eq!(stages[1]["name"].as_str(), Some("eslint-typed"));
         assert_eq!(stages[1]["tier"].as_str(), Some("train"));
+    }
+
+    // frob:ticket 01M9BTVC8W2DCPP6CZTE6175HD
+    // frob:tests crates/frob/src/init.rs::ensure_web_stages
+    #[test]
+    fn eslint_declared_by_a_workspace_member_adds_the_stages() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = dir.path();
+        std::fs::write(
+            root.join("frob.toml"),
+            "[check]
+base = \"main\"
+",
+        )
+        .expect("write");
+        std::fs::write(root.join("package.json"), "{\"workspaces\":[\"web\"]}").expect("write");
+        std::fs::create_dir(root.join("web")).expect("dir");
+        std::fs::write(
+            root.join("web/package.json"),
+            "{\"devDependencies\":{\"eslint\":\"9\"}}",
+        )
+        .expect("write");
+        assert!(ensure_web_stages(root, &detect::detect(root), false).expect("added"));
     }
 
     // frob:ticket 01M4D94X9ESER47HCP4DTW2X7C

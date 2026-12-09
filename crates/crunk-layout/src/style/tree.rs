@@ -55,6 +55,7 @@ pub struct StyledScene {
 /// Every [`StyleError`] found (one per offending element or declaration), not just the first.
 // frob:ticket 01M92QZE929YDA1FRMXQ6W5ZKW
 // frob:ticket 01M97379Y0P1RXB55168ZT0R4Z
+// frob:ticket 01M9BV34W5QX29CN38PFP3JPKA
 pub fn style_scene(
     doc: &SceneDoc,
     tokens: &TokenMap,
@@ -73,7 +74,7 @@ pub fn style_scene(
         let up = el.parent.filter(|p| *p < i).and_then(|p| anchor[p]);
         let line = el.line;
         if el.tag == "style" && stylesheet_has_unapplied(doc, i, &unapplied, &element_offsets) {
-            tracing::warn!(line, "`<style>` rules found; the solver cannot apply them");
+            tracing::info!(line, "`<style>` rules found; the solver cannot apply them");
             out.findings.push(StyleFinding {
                 kind: FindingKind::StylesheetNotApplied,
                 element: String::new(),
