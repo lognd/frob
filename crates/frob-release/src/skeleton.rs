@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 // frob:ticket 01M4FDQXEST75DK0NHDH4P5H15
 use crate::error::SkeletonError;
-use crate::fragment::{Kind, TicketResolver, files_of, parse_one};
+use crate::fragment::{Kind, Prefixes, TicketResolver, files_of, parse_one};
 
 /// The fragment type a ticket of type `ticket_type` defaults to (see `notes/research/documentation.md` section 5.5).
 ///
@@ -102,7 +102,7 @@ pub fn write(req: &Request<'_>, resolver: &dyn TicketResolver) -> Result<Written
         |t| t.trim().to_owned(),
     );
     let body = format!("{text}\n");
-    parse_one(&file, &body, resolver).map_err(SkeletonError::Invalid)?;
+    parse_one(&file, &body, resolver, &Prefixes::load(req.root)).map_err(SkeletonError::Invalid)?;
     fs::create_dir_all(&dir).map_err(|e| SkeletonError::Io(e.to_string()))?;
     for name in &found {
         tracing::info!(file = %name, "force: removing the existing fragment");

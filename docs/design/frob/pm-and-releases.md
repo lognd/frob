@@ -610,7 +610,7 @@ The date of a compiled changelog section is the UTC calendar day of the command'
 
 The compiled changelog section has product headings (`### frob`) only when
 several products are configured; with one product the entries are listed
-under their type headings, whatever product prefix a fragment names. A `notice`
+under their type headings, one level under the version (`### Added`, so no heading level is skipped), whatever product prefix a fragment names. A `notice`
 fragment (`changelog.d/<ulid>.notice.md`, at most one per section) is rendered
 first, as a paragraph above the product and type headings, and is covered by the
 section hash like everything else. A fresh

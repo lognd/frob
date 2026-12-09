@@ -41,7 +41,8 @@ pub enum FragmentError {
     },
     /// The body starts with `word:` that is a near-miss of a product name.
     #[error(
-        "changelog.d/{file}: unknown product prefix `{got}:`, did you mean `{suggestion}:`? (products: frob, gob, grimble, crunk; to keep the text, reword it so it does not start with a word and colon)"
+        "changelog.d/{file}: unknown product prefix `{got}:`, did you mean `{suggestion}:`? (products: {}; to keep the text, reword it so it does not start with a word and colon)",
+        products.join(", ")
     )]
     UnknownProduct {
         /// File name inside changelog.d.
@@ -50,6 +51,8 @@ pub enum FragmentError {
         got: String,
         /// The nearest product.
         suggestion: String,
+        /// The products of this repository (`[release] products`).
+        products: Vec<String>,
     },
     /// A second lead notice: a release section takes at most one.
     #[error(

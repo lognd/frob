@@ -303,6 +303,25 @@ fn an_oversized_fragment_is_refused_not_read() {
 }
 
 #[test]
+fn the_unknown_product_error_lists_this_repositorys_products() {
+    // frob:ticket 01M9BV3411DHTHVDDC2X7M780D
+    // frob:tests crates/frob-release/src/fragment.rs::split_product
+    let d = tempfile::tempdir().unwrap();
+    fs::write(
+        d.path().join("frob.toml"),
+        "[release]\nproducts = [\"alpha\", \"beta\"]\ntag = \"{product}-v{version}\"\n",
+    )
+    .unwrap();
+    frag(d.path(), &format!("{A}.added.md"), "alpa: typo\n");
+    let err = run(d.path(), &opts(Mode::Check), &resolver)
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("did you mean `alpha:`?"), "{err}");
+    assert!(err.contains("(products: alpha, beta;"), "{err}");
+    assert!(!err.contains("crunk"), "{err}");
+}
+
+#[test]
 fn near_miss_product_prefix_is_refused_with_a_suggestion_but_plain_words_pass() {
     // frob:tests crates/frob-release/src/fragment.rs::read_all
     let d = tempfile::tempdir().unwrap();
@@ -334,6 +353,7 @@ fn near_miss_product_prefix_is_refused_with_a_suggestion_but_plain_words_pass() 
 #[test]
 fn a_single_product_has_no_product_heading_and_no_v1_link() {
     // frob:ticket 01M413T4PVDKZ014X3WB5DF7DD
+    // frob:ticket 01M9BTV974G2R96YAMKGD2M6H6
     // frob:tests crates/frob-release/src/changelog.rs::render_section
     let d = tempfile::tempdir().unwrap();
     frag(d.path(), &format!("{B}.added.md"), "frob: Added a thing.\n");
@@ -344,7 +364,17 @@ fn a_single_product_has_no_product_heading_and_no_v1_link() {
     );
     run(d.path(), &opts(Mode::Write), &resolver).unwrap();
     let text = fs::read_to_string(d.path().join("CHANGELOG.md")).unwrap();
-    assert!(!text.contains("\n### "), "{text}");
+    // No product heading (the spec's `### frob`), and the type groups sit one level under `##`,
+    // not two: `##` then `####` skipped a level, which screen readers announce as a gap.
+    assert!(
+        !text.contains("### frob") && !text.contains("### gob"),
+        "{text}"
+    );
+    assert!(!text.contains("####"), "{text}");
+    assert!(
+        text.contains("\n### Added\n") && text.contains("\n### Fixed\n"),
+        "{text}"
+    );
     assert!(text.contains("Added a thing.") && text.contains("Fixed a gob thing."));
     assert!(!text.contains("CHANGELOG-v1.md"), "{text}");
 }
@@ -467,7 +497,7 @@ fn rules_first_shipped_in_a_release_are_listed_in_its_notes_only() {
         .unwrap()
         .section
         .unwrap();
-    assert!(s.contains("#### Newly live rules"), "{s}");
+    assert!(s.contains("### Newly live rules"), "{s}");
     assert!(s.contains("- CFG001 "), "{s}");
     let mut later = opts(Mode::DryRun);
     later.version = "0.533.0-dev".into();
@@ -485,7 +515,7 @@ fn capability_atoms_first_shipped_in_a_release_are_listed_in_its_notes_only() {
         .unwrap()
         .section
         .unwrap();
-    assert!(s.contains("#### Newly live capabilities"), "{s}");
+    assert!(s.contains("### Newly live capabilities"), "{s}");
     assert!(s.contains("- resolve_ref\n"), "{s}");
     let mut later = opts(Mode::DryRun);
     later.version = "0.533.0-dev".into();

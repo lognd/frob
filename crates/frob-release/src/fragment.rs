@@ -4,6 +4,7 @@ use gob_path::Shown;
 use std::fs;
 use std::path::Path;
 
+use crate::config::ProductTags;
 use crate::error::FragmentError;
 use crate::pathtext::name_text;
 
@@ -33,8 +34,8 @@ pub struct Fragment {
     pub handle: String,
     /// Fragment type.
     pub kind: Kind,
-    /// Product the entry belongs to (one of [`PRODUCTS`]).
-    pub product: &'static str,
+    /// Product the entry belongs to: a configured product or one of [`PRODUCTS`].
+    pub product: String,
     /// The entry text as one line.
     pub text: String,
 }
@@ -54,30 +55,86 @@ impl<F: Fn(&str) -> Option<String>> TicketResolver for F {
     }
 }
 
+// frob:ticket 01M9BV3411DHTHVDDC2X7M780D
+/// The product names a fragment prefix may carry in one repository.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Prefixes {
+    /// The repository's `[release] products`; empty when its config cannot be read.
+    configured: Vec<String>,
+}
+
+// frob:ticket 01M9BV3411DHTHVDDC2X7M780D
+impl Prefixes {
+    /// The prefixes of the repository at `root`: its configured products, or none when the config is unusable.
+    pub(crate) fn load(root: &Path) -> Self {
+        let configured = ProductTags::load(root)
+            .map(|t| t.products().to_vec())
+            .unwrap_or_default();
+        Self { configured }
+    }
+
+    /// The prefixes of the repository whose `changelog.d` is `dir`.
+    fn of_dir(dir: &Path) -> Self {
+        Self::load(dir.parent().unwrap_or(dir))
+    }
+
+    /// Every accepted prefix: the configured products, then the built-in [`PRODUCTS`] not among them.
+    fn accepted(&self) -> impl Iterator<Item = &str> {
+        let extra = PRODUCTS
+            .iter()
+            .copied()
+            .filter(|p| !self.configured.iter().any(|c| c == p));
+        self.configured.iter().map(String::as_str).chain(extra)
+    }
+
+    /// The product an unprefixed fragment belongs to: the first configured one, else the first built-in.
+    fn default_product(&self) -> &str {
+        self.accepted().next().unwrap_or(PRODUCTS[0])
+    }
+
+    /// The products named in the error message: this repository's own, else the built-in list.
+    fn listed(&self) -> Vec<String> {
+        if self.configured.is_empty() {
+            PRODUCTS.iter().map(|p| (*p).to_owned()).collect()
+        } else {
+            self.configured.clone()
+        }
+    }
+}
+
 /// Split a body into its product and one-line text.
 ///
 /// A leading `word:` naming a product is the prefix. A word within edit distance 2 of a
 /// product (but not equal) is a probable typo and is refused with a did-you-mean; any other
 /// word and colon (for example `Note:`) is ordinary text and files under the first product.
-fn split_product(file: &str, body: &str) -> Result<(&'static str, String), FragmentError> {
+// frob:ticket 01M9BV3411DHTHVDDC2X7M780D
+fn split_product(
+    file: &str,
+    body: &str,
+    prefixes: &Prefixes,
+) -> Result<(String, String), FragmentError> {
     let first = body.trim_start();
     if let Some((head, rest)) = first.split_once(':')
         && !head.is_empty()
         && head.bytes().all(|b| b.is_ascii_alphabetic())
     {
         let word = head.to_ascii_lowercase();
-        if let Some(p) = PRODUCTS.iter().find(|p| **p == word) {
-            return Ok((p, join_lines(rest)));
+        if let Some(p) = prefixes.accepted().find(|p| p.eq_ignore_ascii_case(&word)) {
+            return Ok((p.to_owned(), join_lines(rest)));
         }
-        if let Some(p) = PRODUCTS.iter().find(|p| edit_distance(p, &word) <= 2) {
+        if let Some(p) = prefixes
+            .accepted()
+            .find(|p| edit_distance(&p.to_ascii_lowercase(), &word) <= 2)
+        {
             return Err(FragmentError::UnknownProduct {
                 file: file.to_owned(),
                 got: head.to_owned(),
-                suggestion: (*p).to_owned(),
+                suggestion: p.to_owned(),
+                products: prefixes.listed(),
             });
         }
     }
-    Ok((PRODUCTS[0], join_lines(first)))
+    Ok((prefixes.default_product().to_owned(), join_lines(first)))
 }
 
 /// Levenshtein distance between two ASCII words.
@@ -148,10 +205,12 @@ fn has_conflict_markers(body: &str) -> bool {
 }
 
 /// Validate one fragment's name and body.
+// frob:ticket 01M9BV3411DHTHVDDC2X7M780D
 pub(crate) fn parse_one(
     file: &str,
     body: &str,
     resolver: &dyn TicketResolver,
+    prefixes: &Prefixes,
 ) -> Result<Fragment, FragmentError> {
     let (ulid, kind) = parse_name(file)?;
     let Some(handle) = resolver.handle(&ulid) else {
@@ -171,7 +230,7 @@ pub(crate) fn parse_one(
             file: file.to_owned(),
         });
     }
-    let (product, text) = split_product(file, body)?;
+    let (product, text) = split_product(file, body, prefixes)?;
     if text.is_empty() {
         return Err(FragmentError::Empty {
             file: file.to_owned(),
@@ -193,10 +252,12 @@ pub(crate) fn parse_one(
 }
 
 /// Read and validate one file of `dir` by name.
+// frob:ticket 01M9BV3411DHTHVDDC2X7M780D
 fn read_one(
     dir: &Path,
     name: &str,
     resolver: &dyn TicketResolver,
+    prefixes: &Prefixes,
 ) -> Result<Fragment, FragmentError> {
     let unreadable = |reason: String| FragmentError::Unreadable {
         file: name.to_owned(),
@@ -209,7 +270,7 @@ fn read_one(
         ));
     }
     match gob_fs::read_regular_capped(&path, MAX_FRAGMENT_BYTES) {
-        Ok(Some(body)) => parse_one(name, &body, resolver),
+        Ok(Some(body)) => parse_one(name, &body, resolver, prefixes),
         Ok(None) => Err(unreadable("the file vanished while reading".to_owned())),
         Err(e) => Err(unreadable(e.to_string())),
     }
@@ -252,8 +313,9 @@ pub fn validate_ticket(
     resolver: &dyn TicketResolver,
 ) -> Result<Vec<Fragment>, Vec<FragmentError>> {
     let (mut ok, mut errs) = (Vec::new(), Vec::new());
+    let prefixes = Prefixes::of_dir(dir);
     for name in files_of(dir, ulid) {
-        match read_one(dir, &name, resolver) {
+        match read_one(dir, &name, resolver, &prefixes) {
             Ok(f) => ok.push(f),
             Err(e) => {
                 tracing::debug!(error = %e, "invalid fragment");
@@ -307,8 +369,9 @@ fn read_each(
     resolver: &dyn TicketResolver,
 ) -> Result<Vec<Fragment>, Vec<FragmentError>> {
     let (mut ok, mut errs) = (Vec::new(), Vec::new());
+    let prefixes = Prefixes::of_dir(dir);
     for name in names {
-        match read_one(dir, &name, resolver) {
+        match read_one(dir, &name, resolver, &prefixes) {
             Ok(f) => ok.push(f),
             Err(e) => {
                 tracing::debug!(error = %e, "invalid fragment");

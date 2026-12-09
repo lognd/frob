@@ -103,9 +103,16 @@ pub fn newly_live_atoms(version: &str) -> Vec<LiveAtom> {
         .collect()
 }
 
+// frob:ticket 01M9BTV974G2R96YAMKGD2M6H6
+/// The heading of a type group: `####` under a product heading, `###` when the section has none, so levels never skip.
+fn type_heading(products: &ProductTags) -> &'static str {
+    if products.is_multi() { "####" } else { "###" }
+}
+
+// frob:ticket 01M9BTV974G2R96YAMKGD2M6H6
 /// Render the section for `version`: the lead notice first, then with several products grouped under product headings (configured products first), then by type, entries by ULID, closed by its hash.
 ///
-/// With one product there is no product heading and every fragment is listed.
+/// With one product there is no product heading, every fragment is listed, and the type groups are `###`, one level under the version.
 pub fn render_section(
     version: &str,
     date: &str,
@@ -124,6 +131,7 @@ pub fn render_section(
         .filter(|f| f.kind != Kind::Notice)
         .cloned()
         .collect();
+    let level = type_heading(products);
     let groups: Vec<(Option<&str>, Vec<&Fragment>)> = if products.is_multi() {
         let mut order: Vec<&str> = products.products().iter().map(String::as_str).collect();
         let extra: Vec<&str> = PRODUCTS
@@ -157,7 +165,7 @@ pub fn render_section(
                 continue;
             }
             group.sort_by(|a, b| a.ulid.cmp(&b.ulid));
-            write!(out, "#### {}\n\n", kind.title()).ok();
+            write!(out, "{level} {}\n\n", kind.title()).ok();
             for f in group {
                 // Reference by handle and ULID in plain text, never a path (tickets.md 2.3).
                 writeln!(out, "- {} ({}, {})", f.text, f.handle, f.ulid).ok();
@@ -166,14 +174,14 @@ pub fn render_section(
         }
     }
     if !live.is_empty() {
-        write!(out, "#### Newly live rules\n\n").ok();
+        write!(out, "{level} Newly live rules\n\n").ok();
         for r in live {
             writeln!(out, "- {} {}: {}", r.id, r.slug, r.summary).ok();
         }
         out.push('\n');
     }
     if !atoms.is_empty() {
-        write!(out, "#### Newly live capabilities\n\n").ok();
+        write!(out, "{level} Newly live capabilities\n\n").ok();
         for a in atoms {
             writeln!(out, "- {}", a.name).ok();
         }
