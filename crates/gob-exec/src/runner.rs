@@ -349,11 +349,90 @@ const GIT_HARDENING: [&str; 6] = [
     "protocol.ext.allow=never",
 ];
 
+/// The `-c key=value` arguments carrying `core.autocrlf` and `core.eol` as the caller's own git sees them.
+///
+/// `GIT_CONFIG_NOSYSTEM` hides the system config, and Git for Windows keeps `core.autocrlf=true` there:
+/// without these a hardened `git merge` reads every CRLF working file as modified.
+// frob:ticket 01M9GMN4Q5TW009A49PN628MNB
+fn line_ending_args(exe: &std::path::Path, cwd: Option<&std::path::Path>) -> Vec<String> {
+    type Key = (Option<PathBuf>, Option<std::time::SystemTime>);
+    static CACHE: Mutex<Vec<(Key, Vec<String>)>> = Mutex::new(Vec::new());
+    let key: Key = (cwd.map(std::path::Path::to_path_buf), config_stamp(cwd));
+    let mut cache = CACHE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some((_, args)) = cache.iter().find(|(k, _)| *k == key) {
+        return args.clone();
+    }
+    let args = probe_line_endings(exe, cwd);
+    cache.push((key, args.clone()));
+    args
+}
+
+/// When the nearest `.git/config` above `cwd` was last written, so a config change invalidates the cached probe.
+// frob:ticket 01M9GMN4Q5TW009A49PN628MNB
+fn config_stamp(cwd: Option<&std::path::Path>) -> Option<std::time::SystemTime> {
+    cwd?.ancestors()
+        .find_map(|dir| std::fs::metadata(dir.join(".git").join("config")).ok())
+        .and_then(|m| m.modified().ok())
+}
+
+/// Ask an unhardened-by-NOSYSTEM `git config` for the effective line-ending settings in `cwd`; empty when git cannot say.
+// frob:ticket 01M9GMN4Q5TW009A49PN628MNB
+fn probe_line_endings(exe: &std::path::Path, cwd: Option<&std::path::Path>) -> Vec<String> {
+    let mut cmd = Command::new(exe);
+    cmd.args([
+        "config",
+        "--show-scope",
+        "--get-regexp",
+        r"^core\.(autocrlf|eol)$",
+    ]);
+    cmd.env("LC_ALL", "C").env("GIT_TERMINAL_PROMPT", "0");
+    if let Some(dir) = cwd {
+        cmd.current_dir(dir);
+    }
+    let out = cmd.stdin(Stdio::null()).output();
+    match out {
+        Ok(o) if o.status.success() => parse_line_endings(&String::from_utf8_lossy(&o.stdout)),
+        _ => Vec::new(),
+    }
+}
+
+/// Turn `git config --show-scope --get-regexp` lines (`system<TAB>core.autocrlf true`) into `-c core.autocrlf=true` pairs.
+///
+/// Only a key whose last (winning) value comes from the system scope is forwarded: global and local
+/// values are still read by the hardened git, and a `-c` would wrongly outrank them.
+// frob:ticket 01M9GMN4Q5TW009A49PN628MNB
+fn parse_line_endings(stdout: &str) -> Vec<String> {
+    let mut winners: Vec<(&str, &str, &str)> = Vec::new();
+    for line in stdout.lines() {
+        let Some((scope, setting)) = line.split_once('\t') else {
+            continue;
+        };
+        let Some((key, value)) = setting.split_once(' ') else {
+            continue;
+        };
+        winners.retain(|(k, _, _)| *k != key);
+        winners.push((key, value, scope));
+    }
+    let mut args = Vec::new();
+    for (key, value, scope) in winners {
+        let known = key == "core.autocrlf" || key == "core.eol";
+        let plain = value.chars().all(|c| c.is_ascii_alphabetic());
+        if known && plain && scope == "system" {
+            args.push("-c".to_owned());
+            args.push(format!("{key}={value}"));
+        }
+    }
+    args
+}
+
 /// Build the command for `spec`: args, environment per `env`, pack hardening and cwd.
 fn base_command(exe: &std::path::Path, spec: &Spec, env: &EnvPolicy) -> Command {
     let mut cmd = Command::new(exe);
     if matches!(spec.program, Program::Git) {
         cmd.args(GIT_HARDENING);
+        cmd.args(line_ending_args(exe, spec.cwd.as_deref()));
     }
     cmd.args(&spec.args);
     if let Some(kept) = env.resolve(std::env::vars_os()) {
@@ -753,6 +832,52 @@ mod tests {
             .run(&git(&["config", "--get", "protocol.ext.allow"]))
             .expect("run");
         assert_eq!(out.stdout.trim(), "never");
+    }
+
+    // frob:ticket 01M9GMN4Q5TW009A49PN628MNB
+    // frob:tests crates/gob-exec/src/runner.rs::parse_line_endings
+    #[test]
+    fn line_ending_settings_become_dash_c_pairs_and_nothing_else_does() {
+        let out = "system\tcore.autocrlf true\nsystem\tcore.eol crlf\nsystem\tcore.pager x\n";
+        assert_eq!(
+            super::parse_line_endings(out),
+            ["-c", "core.autocrlf=true", "-c", "core.eol=crlf"]
+        );
+        assert!(super::parse_line_endings("").is_empty());
+    }
+
+    // frob:ticket 01M9GMN4Q5TW009A49PN628MNB
+    // frob:tests crates/gob-exec/src/runner.rs::parse_line_endings
+    #[test]
+    fn a_global_or_local_value_that_wins_over_the_system_one_is_not_overridden() {
+        let out = "system\tcore.autocrlf true\nglobal\tcore.autocrlf false\nsystem\tcore.eol lf\n";
+        assert_eq!(super::parse_line_endings(out), ["-c", "core.eol=lf"]);
+    }
+
+    // frob:ticket 01M9GMN4Q5TW009A49PN628MNB
+    // frob:tests crates/gob-exec/src/runner.rs::line_ending_args
+    #[test]
+    fn a_hardened_git_still_reads_the_repos_own_autocrlf() {
+        const GIT: Program = Program::Git;
+        let dir = tempfile::tempdir().expect("tempdir");
+        let git = |args: &[&str]| Spec {
+            program: GIT,
+            args: args.iter().map(|a| (*a).to_owned()).collect(),
+            cwd: Some(dir.path().to_path_buf()),
+            env: Vec::new(),
+            timeout: std::time::Duration::from_secs(30),
+            capture: true,
+        };
+        let runner = Runner::new(Limits { jobs: 1 });
+        if runner.run(&git(&["init", "-q"])).is_err() {
+            return;
+        }
+        let config = dir.path().join(".git").join("config");
+        std::fs::write(&config, "[core]\n\tautocrlf = true\n").expect("config");
+        let out = runner
+            .run(&git(&["config", "--get", "core.autocrlf"]))
+            .expect("run");
+        assert_eq!(out.stdout.trim(), "true");
     }
 
     #[test]
