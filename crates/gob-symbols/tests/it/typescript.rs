@@ -636,6 +636,20 @@ fn test_runner_calls_are_test_items_part_3() {
     assert!(!is_typescript_test_file("README.md"));
 }
 
+// frob:ticket 01M9GT8EQN716G23453DY7M1EW
+// frob:tests crates/gob-symbols/src/typescript/mod.rs::is_typescript_runner_test_file
+#[test]
+fn runner_test_files_are_dot_test_or_dot_spec_only() {
+    assert!(gob_symbols::is_typescript_runner_test_file("src/a.test.ts"));
+    assert!(gob_symbols::is_typescript_runner_test_file("a.spec.tsx"));
+    assert!(!gob_symbols::is_typescript_runner_test_file(
+        "tests/helper.ts"
+    ));
+    assert!(!gob_symbols::is_typescript_runner_test_file(
+        "src/a.test.css"
+    ));
+}
+
 fn extract_term(path: &str, src: &str) -> gob_symbols::Folded {
     fold_file(&entry(path, src), src).expect("fold")
 }

@@ -7,8 +7,8 @@ use std::path::Path;
 
 use gob_dev::embedded::{EmbeddedError, generate, is_embedded_path, mirror_source};
 use gob_dev::package_includes::{
-    GuardError, Include, RawInclude, escape_message, inside, is_publishable, normalize,
-    raw_includes, resolve, rule_page_includes, strip_test_tail,
+    GuardError, Include, RawInclude, escape_message, inside, is_publishable, raw_includes, resolve,
+    rule_page_includes, strip_test_tail,
 };
 use gob_dev::{GenFile, Mode, apply};
 
@@ -134,10 +134,13 @@ fn resolve_manifest_includes_are_relative_to_the_crate_directory() {
     );
 }
 
-// frob:tests crates/gob-dev/src/package_includes.rs::normalize
+// frob:tests crates/gob-path/src/lexical.rs::normalize_keeping_parents
 #[test]
 fn normalize_keeps_leading_parent_steps_it_cannot_cancel() {
-    assert_eq!(normalize("a", "../../../x"), "../../x");
+    assert_eq!(
+        gob_path::normalize_keeping_parents("a", "../../../x"),
+        "../../x"
+    );
 }
 
 // frob:tests crates/gob-dev/src/package_includes.rs::inside

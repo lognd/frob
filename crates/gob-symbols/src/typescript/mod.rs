@@ -156,6 +156,16 @@ pub fn is_typescript_path(path: &str) -> bool {
         .is_some_and(|e| EXTENSIONS.iter().any(|x| e.eq_ignore_ascii_case(x)))
 }
 
+// frob:ticket 01M9GT8EQN716G23453DY7M1EW
+/// True when `path` is a test file the vitest and jest runners collect on their own: `*.test.*` or `*.spec.*`, unlike a `tests/` helper.
+pub fn is_typescript_runner_test_file(path: &str) -> bool {
+    is_typescript_path(path)
+        && path
+            .rsplit('/')
+            .next()
+            .is_some_and(|b| b.split('.').skip(1).any(|s| matches!(s, "test" | "spec")))
+}
+
 /// True when `path` is a test file by the vitest, jest and playwright conventions.
 ///
 /// `*.test.*` and `*.spec.*` files, anything under `__tests__`, `tests`, `test`, `e2e` or `__mocks__`,

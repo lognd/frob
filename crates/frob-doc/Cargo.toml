@@ -12,6 +12,7 @@ authors.workspace = true
 gob-config = { version = "0.533.4", path = "../gob-config" }
 gob-git = { version = "0.533.4", path = "../gob-git" }
 gob-languages = { version = "0.533.4", path = "../gob-languages" }
+gob-path = { version = "0.533.4", path = "../gob-path" }
 gob-symbols = { version = "0.533.4", path = "../gob-symbols" }
 gob-text = { version = "0.533.4", path = "../gob-text" }
 thiserror = "2"

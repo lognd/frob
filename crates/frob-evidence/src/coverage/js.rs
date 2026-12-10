@@ -37,21 +37,13 @@ const SKIPPED: &[&str] = &[
 /// Extensions of JavaScript and TypeScript sources.
 const EXTENSIONS: &[&str] = &["js", "jsx", "mjs", "cjs", "ts", "tsx", "mts", "cts"];
 
-/// Whether `name` is a test file by the vitest and jest default patterns (`*.test.*`, `*.spec.*`).
-fn is_test_file(name: &str) -> bool {
-    let parts: Vec<&str> = name.split('.').collect();
-    let [.., kind, ext] = parts.as_slice() else {
-        return false;
-    };
-    (*kind == "test" || *kind == "spec") && EXTENSIONS.contains(ext)
-}
-
 /// Whether `name` is a source file inside a `__tests__` directory.
 fn is_source(name: &str) -> bool {
     name.rsplit_once('.')
         .is_some_and(|(stem, ext)| !stem.is_empty() && EXTENSIONS.contains(&ext))
 }
 
+// frob:ticket 01M9GT8EQN716G23453DY7M1EW
 /// Whether any JavaScript or TypeScript test file lives under `dir` (`in_tests` inside a `__tests__` directory).
 fn any_js_test(dir: &Path, in_tests: bool) -> bool {
     let Ok(entries) = std::fs::read_dir(dir) else {
@@ -67,19 +59,42 @@ fn any_js_test(dir: &Path, in_tests: bool) -> bool {
             if !SKIPPED.contains(&text) && any_js_test(&path, in_tests || text == "__tests__") {
                 return true;
             }
-        } else if is_test_file(text) || (in_tests && is_source(text)) {
+        } else if gob_symbols::is_typescript_runner_test_file(text) || (in_tests && is_source(text))
+        {
             return true;
         }
     }
     false
 }
 
-/// Whether `dir` itself declares `runner`: its name appears in `package.json` or a `<runner>.config.*` file exists.
+// frob:ticket 01M9GT8SGMZDP8NQQHVHTWVTG2
+/// Whether the parsed `package.json` `manifest` declares `runner`: a dependency key, a top-level config key of that name, or a script that runs it.
+fn manifest_declares(manifest: &serde_json::Value, runner: &str) -> bool {
+    const DEPENDENCIES: [&str; 4] = [
+        "dependencies",
+        "devDependencies",
+        "peerDependencies",
+        "optionalDependencies",
+    ];
+    DEPENDENCIES
+        .iter()
+        .any(|table| manifest[table].get(runner).is_some())
+        || manifest.get(runner).is_some()
+        || manifest["scripts"].as_object().is_some_and(|s| {
+            s.values()
+                .filter_map(|v| v.as_str())
+                .any(|v| v.split_whitespace().any(|w| w == runner))
+        })
+}
+
+// frob:ticket 01M9GT8SGMZDP8NQQHVHTWVTG2
+/// Whether `dir` itself declares `runner`: its parsed `package.json` names it or a `<runner>.config.*` file exists.
 fn declares_in(dir: &Path, runner: &str) -> bool {
     if gob_fs::read_repo_file_capped(dir, "package.json", gob_fs::MAX_CONFIG_BYTES)
         .ok()
         .flatten()
-        .is_some_and(|t| t.contains(runner))
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+        .is_some_and(|m| manifest_declares(&m, runner))
     {
         return true;
     }

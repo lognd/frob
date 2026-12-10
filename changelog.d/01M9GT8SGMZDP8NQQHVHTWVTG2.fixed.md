@@ -1,0 +1,1 @@
+JavaScript coverage now decides whether a package declares vitest or jest by parsing its `package.json` (dependencies, a config key, or a script that runs it), so a runner name in a description or an unrelated string no longer counts.

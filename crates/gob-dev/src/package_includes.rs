@@ -11,6 +11,8 @@
 
 use std::path::{Path, PathBuf};
 
+use gob_path::normalize_keeping_parents;
+
 /// The macros whose argument is a file path read at compile time.
 const MACROS: [&str; 3] = ["include_str!", "include_bytes!", "include!"];
 
@@ -217,33 +219,13 @@ fn macro_uses<'a>(code: &'a str, name: &str) -> Vec<&'a str> {
 }
 
 // frob:ticket 01M952AJ8D77AQX2TT3MHASA18
-/// Join `rel` onto the directory `base` (both `/`-separated), folding `.` and `..`; leading `..` are kept.
-pub fn normalize(base: &str, rel: &str) -> String {
-    let mut parts: Vec<&str> = base.split('/').filter(|p| !p.is_empty()).collect();
-    for seg in rel.split('/') {
-        match seg {
-            "" | "." => {}
-            ".." => {
-                if parts.last().is_some_and(|p| *p != "..") {
-                    parts.pop();
-                } else {
-                    parts.push("..");
-                }
-            }
-            other => parts.push(other),
-        }
-    }
-    parts.join("/")
-}
-
-// frob:ticket 01M952AJ8D77AQX2TT3MHASA18
 /// The repo-relative file `raw` reads when written in `file`, a source file of `crate_dir`.
 pub fn resolve(crate_dir: &str, file: &str, raw: &RawInclude) -> String {
     if raw.from_manifest {
-        return normalize(crate_dir, raw.path.trim_start_matches('/'));
+        return normalize_keeping_parents(crate_dir, raw.path.trim_start_matches('/'));
     }
     let dir = file.rsplit_once('/').map_or("", |(d, _)| d);
-    normalize(dir, &raw.path)
+    normalize_keeping_parents(dir, &raw.path)
 }
 
 // frob:ticket 01M952AJ8D77AQX2TT3MHASA18

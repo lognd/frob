@@ -73,6 +73,27 @@ fn has_tests_needs_a_test_file_and_a_declared_runner() {
     );
 }
 
+// frob:ticket 01M9GT8SGMZDP8NQQHVHTWVTG2
+// frob:tests crates/frob-evidence/src/coverage/js.rs::declares_in
+// frob:tests crates/frob-evidence/src/coverage/js.rs::manifest_declares
+#[test]
+fn a_runner_named_only_in_prose_is_not_declared() {
+    let (dir, _ws) = workspace();
+    let root = dir.path();
+    touch(root, "src/a.test.ts", "test('a', () => {});\n");
+    touch(
+        root,
+        "package.json",
+        r#"{"description":"migrated from jest"}"#,
+    );
+    assert!(
+        !JestCoverage.has_tests(root),
+        "a description is not a declaration"
+    );
+    touch(root, "package.json", r#"{"scripts":{"test":"jest --ci"}}"#);
+    assert!(JestCoverage.has_tests(root), "a script that runs it is");
+}
+
 // frob:tests crates/frob-evidence/src/coverage/js.rs::JestCoverage.has_tests
 // frob:tests crates/frob-evidence/src/coverage/js.rs::VitestCoverage.has_tests
 #[test]

@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
+use gob_path::dir_of;
 use gob_symbols::{DocStatus, parse_header};
 
 use super::{cell, md_header};
@@ -111,11 +112,6 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), DocsIndexError> {
 /// `path` below `base` as a forward-slash string on every platform (the committed index form).
 fn relative(base: &Path, path: &Path) -> String {
     gob_path::forward_slashes(path.strip_prefix(base).unwrap_or(path))
-}
-
-/// The directory part of the relative path `rel` (empty at the top).
-fn dir_of(rel: &str) -> &str {
-    rel.rsplit_once('/').map_or("", |(dir, _)| dir)
 }
 
 /// The section a document sorts under: its first path component, or the top level.

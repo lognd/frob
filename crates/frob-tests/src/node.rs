@@ -139,15 +139,6 @@ fn imports_any(text: &str, specs: &[&str]) -> bool {
     })
 }
 
-/// True when `path` is a test file the runners find on their own (`*.test.*` or `*.spec.*`), unlike a `tests/` helper.
-pub fn is_runner_test_file(path: &str) -> bool {
-    gob_symbols::is_typescript_path(path)
-        && path
-            .rsplit('/')
-            .next()
-            .is_some_and(|b| b.split('.').skip(1).any(|s| matches!(s, "test" | "spec")))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -208,15 +199,5 @@ mod tests {
             got(&mut m, "apps/d/y.test.ts", Some(jimp)).map(|j| j.framework),
             Some(Framework::Jest)
         );
-    }
-
-    // frob:ticket 01M48NCJSRM2PV84779RNQ92ZK
-    #[test]
-    fn only_dot_test_and_dot_spec_files_are_found_by_the_runners() {
-        // frob:tests crates/frob-tests/src/node.rs::is_runner_test_file
-        assert!(is_runner_test_file("src/a.test.ts"));
-        assert!(is_runner_test_file("a.spec.tsx"));
-        assert!(!is_runner_test_file("tests/helper.ts"));
-        assert!(!is_runner_test_file("src/a.test.css"));
     }
 }

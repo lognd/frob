@@ -1334,6 +1334,7 @@ dependencies = [
  "gob-config",
  "gob-git",
  "gob-languages",
+ "gob-path",
  "gob-symbols",
  "gob-text",
  "tempfile",

@@ -16,8 +16,9 @@ use gob_walk::{WalkConfig, walk};
 // frob:ticket 01M4CTTRCCJMVJDYVEJZWTT8J3
 use crate::catalog::Packages;
 use crate::error::Result;
-use crate::node::{JsMembers, is_runner_test_file};
+use crate::node::JsMembers;
 use crate::select::{CsharpOwner, CsharpOwners, Framework, TestTarget};
+use gob_symbols::is_typescript_runner_test_file as is_runner_test_file;
 
 /// How to run: where, how long, and whether to run everything.
 #[derive(Debug, Clone)]

@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use clap::ValueEnum as _;
+use gob_path::normalize;
 use similar::TextDiff;
 
 use crate::out::emit;
@@ -340,21 +341,6 @@ fn link_problems(root: &Path, files: &[GenFile]) -> Vec<String> {
         }
     }
     problems
-}
-
-/// Join `link` onto `dir` (both `/`-separated), folding `.` and `..`; `None` when it climbs above the root.
-fn normalize(dir: &str, link: &str) -> Option<String> {
-    let mut parts: Vec<&str> = dir.split('/').filter(|p| !p.is_empty()).collect();
-    for seg in link.split('/') {
-        match seg {
-            "" | "." => {}
-            ".." => {
-                parts.pop()?;
-            }
-            other => parts.push(other),
-        }
-    }
-    Some(parts.join("/"))
 }
 
 // frob:ticket 01M4NWPZHG4X7QEJKETA5JNS96

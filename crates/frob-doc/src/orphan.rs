@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use gob_languages::{Language, ParseLimits, ParseResult, markdown_link_destinations, parse};
 use gob_symbols::{DocStatus, is_generated, parse_header};
 
-use crate::rewrite::{dir_of, normalize};
+use gob_path::{dir_of, normalize};
 
 /// The directory whose pages must be reachable.
 const DOCS_DIR: &str = "docs/";

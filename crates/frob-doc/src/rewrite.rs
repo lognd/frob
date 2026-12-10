@@ -7,6 +7,7 @@ use std::ops::Range;
 use gob_languages::{
     Language, ParseLimits, ParseResult, markdown_link_destinations, parse, parse_comment_spans,
 };
+use gob_path::{dir_of, normalize};
 use gob_symbols::{DocStatus, is_generated, parse_header};
 use gob_text::{Citation, Locator, scan_line, scan_markdown};
 
@@ -32,21 +33,6 @@ pub fn in_scope(path: &str) -> bool {
     !path.split('/').any(|c| SKIPPED_DIRS.contains(&c))
 }
 
-/// `base/rel` with `.` and `..` folded away; `None` when `..` climbs out of the root.
-pub(crate) fn normalize(base: &str, rel: &str) -> Option<String> {
-    let mut parts: Vec<&str> = Vec::new();
-    for seg in base.split('/').chain(rel.split('/')) {
-        match seg {
-            "" | "." => {}
-            ".." => {
-                parts.pop()?;
-            }
-            s => parts.push(s),
-        }
-    }
-    Some(parts.join("/"))
-}
-
 /// The path of `target` as seen from directory `dir` (both repo-relative, forward slashes).
 fn relative(dir: &str, target: &str) -> String {
     let d: Vec<&str> = dir.split('/').filter(|s| !s.is_empty()).collect();
@@ -55,11 +41,6 @@ fn relative(dir: &str, target: &str) -> String {
     let mut out: Vec<&str> = vec![".."; d.len() - common];
     out.extend(&t[common..]);
     out.join("/")
-}
-
-/// The directory part of a repo-relative file path.
-pub(crate) fn dir_of(path: &str) -> &str {
-    path.rsplit_once('/').map_or("", |(d, _)| d)
 }
 
 /// The edit for a markdown link destination `dest` at `range`, when the map moves its target.

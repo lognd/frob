@@ -195,8 +195,9 @@ pub use symref::{Symref, SymrefError, Target};
 pub use test_path::{is_test_module_segment, is_test_path};
 pub use typescript::{
     ConstProject, Evaluated, JsxElement, JsxKind, Origin, TestItem, TestRole, TypeScriptAdapter,
-    Unresolved, is_typescript_path, is_typescript_test_file, is_typescript_test_fn, is_unitless,
-    jsx_elements, numeric_raw, test_items, test_unit_name, typescript_error_facts,
+    Unresolved, is_typescript_path, is_typescript_runner_test_file, is_typescript_test_file,
+    is_typescript_test_fn, is_unitless, jsx_elements, numeric_raw, test_items, test_unit_name,
+    typescript_error_facts,
 };
 pub use unity_project::{
     Assembly as UnityAssembly, TestMode as UnityTestMode, UnityAssignment, UnityProjects,

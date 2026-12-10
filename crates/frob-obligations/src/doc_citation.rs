@@ -12,6 +12,7 @@ use globset::{Glob, GlobSet, GlobSetBuilder};
 
 use frob_doc::{MOVED_PATH, MovedMap, Resolved};
 use gob_languages::Language;
+use gob_path::normalize;
 use gob_rules::{Finding, RuleDecl as _};
 use gob_symbols::{DocStatus, is_generated, parse_header};
 use gob_text::{Citation, FileInterner, Headings, Locator, Span, scan_line, scan_markdown};
@@ -35,21 +36,6 @@ enum Followed {
     Resolved,
     /// The chain ends at a target that does not exist; the text names it.
     Broken(String),
-}
-
-/// `base/rel` with `.` and `..` folded away, as a forward-slash path.
-fn normalize(base: &str, rel: &str) -> Option<String> {
-    let mut parts: Vec<&str> = Vec::new();
-    for seg in base.split('/').chain(rel.split('/')) {
-        match seg {
-            "" | "." => {}
-            ".." => {
-                parts.pop()?;
-            }
-            s => parts.push(s),
-        }
-    }
-    Some(parts.join("/"))
 }
 
 /// The tracked markdown files and their parsed headings, loaded on demand.
