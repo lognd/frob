@@ -4,7 +4,8 @@ title = "COV004 remedy names an incomplete command: frob ticket evidence add nee
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-10T15:39:09Z"
-updated = "2026-12-10T15:39:09Z"
+updated = "2026-12-10T15:39:12Z"
 +++
