@@ -1,0 +1,8 @@
+kind = "create"
+title = "ci: retry the Windows install-action step once on the runner bash-startup flake"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-10T19:10:43Z"
+actor = "lognd"
+rev = 1
