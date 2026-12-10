@@ -57,71 +57,102 @@ pub(crate) fn join_rel(base: &str, rel: &str) -> String {
     parts.join("/")
 }
 
-/// The value of `key = "..."` inside an inline table or line, if present.
-fn quoted_value<'a>(text: &'a str, key: &str) -> Option<&'a str> {
-    let at = text.find(&format!("{key} = \""))? + key.len() + 4;
-    let rest = &text[at..];
-    rest.find('"').map(|end| &rest[..end])
+/// One dependency entry of a Cargo manifest, read from its TOML table.
+#[derive(Debug, PartialEq, Eq)]
+struct Dep {
+    /// The dependency key as written (dashes kept).
+    name: String,
+    /// The `path = ".."` value, when the entry has one.
+    path: Option<String>,
+    /// True for `workspace = true` (also `name.workspace = true`).
+    workspace: bool,
 }
 
-/// Dependency entries of a manifest: `(name, inline text)` per dependency line, and bare tables.
+/// The TOML table of `manifest`; `None` when it is not valid TOML.
+// frob:ticket 01M9GMJZME11MHYAJ71YY9DAWA
+fn manifest_table(manifest: &str) -> Option<toml::Table> {
+    manifest.parse().ok()
+}
+
+/// The entry for dependency `name` with spec `spec` (a version string or a table).
+// frob:ticket 01M9GMJZME11MHYAJ71YY9DAWA
+fn dep_of(name: &str, spec: &toml::Value) -> Dep {
+    let table = spec.as_table();
+    Dep {
+        name: name.to_owned(),
+        path: table
+            .and_then(|t| t.get("path"))
+            .and_then(toml::Value::as_str)
+            .map(str::to_owned),
+        workspace: table
+            .and_then(|t| t.get("workspace"))
+            .and_then(toml::Value::as_bool)
+            == Some(true),
+    }
+}
+
+/// Appends the `[dependencies]`, `[build-dependencies]` and (with `dev`) `[dev-dependencies]` of `table`.
+// frob:ticket 01M9GMJZME11MHYAJ71YY9DAWA
+fn collect_dep_tables(table: &toml::Table, dev: bool, out: &mut Vec<Dep>) {
+    for key in ["dependencies", "build-dependencies", "dev-dependencies"] {
+        if key == "dev-dependencies" && !dev {
+            continue;
+        }
+        let Some(deps) = table.get(key).and_then(toml::Value::as_table) else {
+            continue;
+        };
+        out.extend(deps.iter().map(|(name, spec)| dep_of(name, spec)));
+    }
+}
+
+/// Dependency entries of a manifest, including those under `[target.<cfg>.*]`.
 ///
 /// `dev` keeps the `[dev-dependencies]` tables; without it only what non-test code can link remains.
 // frob:ticket 01M98BEV7QARMMTN7GAFBV51ZG
-fn dependency_entries(manifest: &str, dev: bool) -> Vec<(String, String)> {
-    let mut out: Vec<(String, String)> = Vec::new();
-    let mut in_deps = false;
-    let mut table_dep: Option<usize> = None;
-    for raw in manifest.lines() {
-        let line = raw.trim();
-        if let Some(header) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
-            table_dep = None;
-            let skipped = !dev && header.contains("dev-dependencies");
-            in_deps =
-                header.ends_with("dependencies") && !header.starts_with("workspace.") && !skipped;
-            if skipped {
-                continue;
-            }
-            if let Some((_, name)) = header.rsplit_once("dependencies.") {
-                out.push((name.to_owned(), String::new()));
-                table_dep = Some(out.len() - 1);
-            }
-            continue;
-        }
-        if let Some(i) = table_dep {
-            out[i].1.push_str(line);
-            out[i].1.push(' ');
-        } else if in_deps && let Some((name, rest)) = line.split_once('=') {
-            let name = name.trim();
-            match name.strip_suffix(".workspace") {
-                Some(bare) => out.push((bare.to_owned(), "workspace = true".to_owned())),
-                None => out.push((name.to_owned(), rest.to_owned())),
-            }
+// frob:ticket 01M9GMJZME11MHYAJ71YY9DAWA
+fn dependency_entries(manifest: &str, dev: bool) -> Vec<Dep> {
+    let mut out = Vec::new();
+    let Some(table) = manifest_table(manifest) else {
+        return out;
+    };
+    collect_dep_tables(&table, dev, &mut out);
+    let targets = table.get("target").and_then(toml::Value::as_table);
+    for target in targets.into_iter().flat_map(toml::Table::values) {
+        if let Some(t) = target.as_table() {
+            collect_dep_tables(t, dev, &mut out);
         }
     }
     out
 }
 
+/// The `[workspace.dependencies]` entries of a manifest that have a `path`: `(name, path)`.
+// frob:ticket 01M9GMJZME11MHYAJ71YY9DAWA
+fn workspace_paths(manifest: &str) -> Vec<(String, String)> {
+    let Some(table) = manifest_table(manifest) else {
+        return Vec::new();
+    };
+    let deps = table
+        .get("workspace")
+        .and_then(toml::Value::as_table)
+        .and_then(|w| w.get("dependencies"))
+        .and_then(toml::Value::as_table);
+    deps.into_iter()
+        .flatten()
+        .filter_map(|(name, spec)| Some((name.clone(), dep_of(name, spec).path?)))
+        .collect()
+}
+
 /// The `[package] name` of a manifest, dashes mapped to underscores.
+// frob:ticket 01M9GMJZME11MHYAJ71YY9DAWA
 fn package_name_of(manifest: &str) -> Option<String> {
-    let mut in_package = false;
-    for raw in manifest.lines() {
-        let line = raw.trim();
-        if line.starts_with('[') {
-            in_package = line == "[package]";
-        } else if in_package
-            && let Some((key, rest)) = line.split_once('=')
-            && key.trim() == "name"
-        {
-            return quoted_value(&format!("name = {}", rest.trim()), "name")
-                .map(|n| n.replace('-', "_"));
-        }
-    }
-    None
+    let table = manifest_table(manifest)?;
+    let name = table.get("package")?.as_table()?.get("name")?.as_str()?;
+    Some(name.replace('-', "_"))
 }
 
 impl CrateDeps {
     /// Dependency data for the work tree `root`.
+    // frob:ticket 01M9GMJZME11MHYAJ71YY9DAWA
     pub fn new(root: &Path) -> Self {
         let mut s = Self {
             root: root.to_path_buf(),
@@ -137,17 +168,8 @@ impl CrateDeps {
             node: NodeProjects::new(root),
         };
         if let Ok(text) = crate::manifest_read::read_manifest_under(root, "Cargo.toml") {
-            let mut in_ws = false;
-            for raw in text.lines() {
-                let line = raw.trim();
-                if line.starts_with('[') {
-                    in_ws = line == "[workspace.dependencies]";
-                } else if in_ws
-                    && let Some((name, rest)) = line.split_once('=')
-                    && let Some(p) = quoted_value(rest, "path")
-                {
-                    s.workspace.insert(name.trim().to_owned(), join_rel("", p));
-                }
+            for (name, p) in workspace_paths(&text) {
+                s.workspace.insert(name, join_rel("", &p));
             }
         }
         s
@@ -194,6 +216,7 @@ impl CrateDeps {
 
     /// The direct dependencies of `krate`; `dev` adds its `[dev-dependencies]` (Cargo crates only).
     // frob:ticket 01M98BEV7QARMMTN7GAFBV51ZG
+    // frob:ticket 01M9GMJZME11MHYAJ71YY9DAWA
     fn deps_of(&mut self, krate: &str, dev: bool) -> NamedDeps {
         let cache = if dev { &self.direct } else { &self.normal };
         if let Some(d) = cache.get(krate) {
@@ -230,12 +253,12 @@ impl CrateDeps {
         )
         .unwrap_or_default();
         let mut deps = Vec::new();
-        for (name, inline) in dependency_entries(&text, dev) {
-            let extern_name = name.replace('-', "_");
-            if let Some(p) = quoted_value(&inline, "path") {
+        for dep in dependency_entries(&text, dev) {
+            let extern_name = dep.name.replace('-', "_");
+            if let Some(p) = &dep.path {
                 deps.push((extern_name, join_rel(krate, p)));
-            } else if inline.contains("workspace = true")
-                && let Some(dir) = self.workspace.get(&name)
+            } else if dep.workspace
+                && let Some(dir) = self.workspace.get(&dep.name)
             {
                 deps.push((extern_name, dir.clone()));
             }
@@ -427,15 +450,46 @@ impl CrateDeps {
 mod tests {
     use super::*;
 
+    // frob:ticket 01M9GMJZME11MHYAJ71YY9DAWA
+    // frob:tests crates/gob-symbols/src/crates.rs::dependency_entries
     #[test]
     fn parses_path_workspace_and_table_dependencies() {
         let m = "[package]\nname = \"a\"\n[dependencies]\nb = { path = \"../b\" }\nc.workspace = true\nserde = \"1\"\n[dev-dependencies.d]\npath = \"../d\"\n";
         let e = dependency_entries(m, true);
-        let names: Vec<&str> = e.iter().map(|(n, _)| n.as_str()).collect();
+        let names: Vec<&str> = e.iter().map(|d| d.name.as_str()).collect();
         assert_eq!(names, ["b", "c", "serde", "d"], "{e:?}");
-        assert_eq!(quoted_value(&e[0].1, "path"), Some("../b"));
-        assert!(e[1].1.contains("workspace = true"));
-        assert_eq!(quoted_value(&e[3].1, "path"), Some("../d"));
+        assert_eq!(e[0].path.as_deref(), Some("../b"));
+        assert!(e[1].workspace);
+        assert_eq!(e[2].path, None);
+        assert_eq!(e[3].path.as_deref(), Some("../d"));
+    }
+
+    // frob:ticket 01M9GMJZME11MHYAJ71YY9DAWA
+    // frob:tests crates/gob-symbols/src/crates.rs::dependency_entries
+    #[test]
+    fn a_path_split_over_lines_or_in_a_comment_is_read_by_the_toml_parser() {
+        let m = "[dependencies]\n# x = { path = \"../no\" }\nb = {\n  path = \"../b\", # note\n  version = \"1\"\n}\n\n[target.'cfg(unix)'.dependencies]\nu = { path = \"../u\" }\n";
+        let e = dependency_entries(m, false);
+        let got: Vec<(&str, Option<&str>)> = e
+            .iter()
+            .map(|d| (d.name.as_str(), d.path.as_deref()))
+            .collect();
+        assert_eq!(got, [("b", Some("../b")), ("u", Some("../u"))]);
+    }
+
+    // frob:ticket 01M9GMJZME11MHYAJ71YY9DAWA
+    // frob:tests crates/gob-symbols/src/crates.rs::workspace_paths
+    #[test]
+    fn workspace_paths_lists_only_path_entries() {
+        let m = "[workspace.dependencies]\na = { path = \"crates/a\" }\nserde = \"1\"\nb = { version = \"1\", path = \"crates/b\" }\n";
+        assert_eq!(
+            workspace_paths(m),
+            [
+                ("a".to_owned(), "crates/a".to_owned()),
+                ("b".to_owned(), "crates/b".to_owned())
+            ]
+        );
+        assert!(workspace_paths("not [ toml").is_empty());
     }
 
     // frob:ticket 01M98BEV7QARMMTN7GAFBV51ZG
@@ -445,7 +499,7 @@ mod tests {
         let m = "[dependencies]\nb = { path = \"../b\" }\n[dev-dependencies]\nx = { path = \"../x\" }\n[dev-dependencies.d]\npath = \"../d\"\n[build-dependencies]\nz = { path = \"../z\" }\n";
         let names: Vec<String> = dependency_entries(m, false)
             .into_iter()
-            .map(|(n, _)| n)
+            .map(|d| d.name)
             .collect();
         assert_eq!(names, ["b", "z"]);
     }

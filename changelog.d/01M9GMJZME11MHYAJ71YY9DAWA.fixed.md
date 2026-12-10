@@ -1,0 +1,1 @@
+The cross-crate call resolver reads `Cargo.toml` with a real TOML parser instead of line and substring scans, so a `path` split over lines, a commented-out dependency and `[target.<cfg>.dependencies]` tables are read correctly.
