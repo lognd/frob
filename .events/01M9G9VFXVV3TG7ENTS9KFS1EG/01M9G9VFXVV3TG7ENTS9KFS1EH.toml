@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble check on a fresh Rust/TypeScript repo: ten 'has no rust/typescript detector' Unresolved lines, a required VET008, and 'error[E-NEGATIVE]: 0 error(s)' with no remedy line"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-10T15:41:19Z"
+actor = "lognd"
+rev = 1
