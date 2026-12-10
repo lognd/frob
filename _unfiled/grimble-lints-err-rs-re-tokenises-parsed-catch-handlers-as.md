@@ -4,7 +4,8 @@ title = "grimble-lints err.rs re-tokenises parsed catch handlers as text (strip_
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-10T23:52:14Z"
-updated = "2026-12-10T23:52:14Z"
+updated = "2026-12-10T23:52:24Z"
 +++
