@@ -4,7 +4,8 @@ title = "Coverage providers each repeat the recursive directory walk and skip li
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 5
 reporter = "lognd"
 created = "2026-12-10T20:28:16Z"
-updated = "2026-12-10T20:28:16Z"
+updated = "2026-12-10T20:28:30Z"
 +++
