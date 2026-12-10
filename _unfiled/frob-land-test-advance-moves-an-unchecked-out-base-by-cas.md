@@ -7,5 +7,7 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-10T22:03:11Z"
-updated = "2026-12-10T22:03:16Z"
+updated = "2026-12-10T22:03:17Z"
 +++
+
+Fails in crates/frob-land/src/land.rs tests on a clean checkout of 843c7e0790 (baseline run with cargo test -p frob-land --lib). Also a_detached_worktree_vanishes_at_once_and_its_leftover_is_swept and land_opens_each_repository_once fail only under full parallel load and pass alone: load-sensitive. CI on Windows is the arbiter; investigate the CAS advance with a primary index lock held.
