@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Given a repository with no docs directory, when an error footer is printed, then it does not point at docs/guides/quickstart.md"]
+moved = []
+at = "2026-12-10T15:42:29Z"
+actor = "lognd"
+rev = 1

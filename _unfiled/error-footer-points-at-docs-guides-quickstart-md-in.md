@@ -7,5 +7,9 @@ priority = "medium"
 points = 1
 reporter = "lognd"
 created = "2026-12-08T22:02:10Z"
-updated = "2026-12-08T22:02:21Z"
+updated = "2026-12-10T15:42:29Z"
+
+[[acceptance]]
+text = "Given a repository with no docs directory, when an error footer is printed, then it does not point at docs/guides/quickstart.md"
+bound = false
 +++
