@@ -1,0 +1,8 @@
+kind = "create"
+title = "gob-symbols crates.rs reads Cargo.toml lexically (find/lines/contains); use a TOML parse"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-10T18:48:55Z"
+actor = "lognd"
+rev = 1
