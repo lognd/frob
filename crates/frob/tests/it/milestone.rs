@@ -155,6 +155,31 @@ fn new_repeat_is_already_and_a_different_repeat_is_refused() {
     assert_eq!(repo.ok(&["milestone", "list"])["data"]["count"], 1);
 }
 
+// frob:ticket 01M9G9SW4MPS8NTXJ8R9DV7TKF
+// frob:tests crates/frob/src/milestone_cmd.rs::refusal
+#[test]
+fn an_existing_milestone_refusal_names_the_criterion_verbs() {
+    let repo = Repo::new();
+    repo.ok(&["milestone", "new", "0.532.0", "--goal", "g"]);
+    let out = repo.frob(&[
+        "milestone",
+        "new",
+        "0.532.0",
+        "--goal",
+        "g",
+        "--criterion",
+        "c",
+    ]);
+    let message = json(&out)["error"]["message"]
+        .as_str()
+        .expect("message")
+        .to_owned();
+    assert!(
+        message.contains("frob milestone criterion add|remove 0.532.0"),
+        "{message}"
+    );
+}
+
 #[test]
 fn non_semver_version_is_refused_with_a_remedy() {
     let repo = Repo::new();
