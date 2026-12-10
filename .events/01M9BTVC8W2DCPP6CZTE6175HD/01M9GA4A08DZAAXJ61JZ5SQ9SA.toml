@@ -1,0 +1,45 @@
+kind = "evidence"
+accepts = [2]
+captured_at = "2026-12-10T15:46:06Z"
+digest = "912ab697843d6d446d762cba420879760d73252cf62c39e0fa7365b0e1cab070"
+exit_code = 0
+head = "a2f207d1f6d2058a4b64bf24b5cba5262d8836b2"
+inline = '''
+    Finished `test` profile [unoptimized] target(s) in 1.12s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 4c2a54ca-7b3d-4847-8e31-355fc33235a5 with nextest profile: default
+    Starting 21 tests across 4 binaries (601 tests skipped)
+        PASS [   0.026s] frob-cli init::detect::tests::pnpm_packages_come_from_the_yaml
+        PASS [   0.027s] frob-cli init::freshness_hooks::tests::dry_run_writes_nothing
+        PASS [   0.039s] frob-cli init::tests::a_dotnet_repository_gets_one_roslyn_sarif_stage
+        PASS [   0.040s] frob-cli init::detect::tests::an_empty_repository_detects_nothing
+        PASS [   0.046s] frob-cli init::detect::tests::a_workspace_pattern_is_classified_without_touching_the_disk
+        PASS [   0.071s] frob-cli init::detect::tests::a_workflow_is_summarised_and_a_broken_one_is_reported
+        PASS [   0.071s] frob-cli init::freshness_hooks::tests::install_preserves_a_foreign_hook_and_remove_restores_it
+        PASS [   0.076s] frob-cli init::detect::tests::npm_workspaces_read_both_json_shapes
+        PASS [   0.081s] frob-cli init::freshness_hooks::tests::remove_deletes_a_frob_only_hook_and_is_a_noop_twice
+        PASS [   0.088s] frob-cli init::freshness_hooks::tests::install_is_idempotent_and_executable
+        PASS [   0.093s] frob-cli init::detect::tests::a_dependency_is_read_from_the_manifest_keys
+        PASS [   0.105s] frob-cli init::detect::tests::cargo_members_expand_and_honour_exclude
+        PASS [   0.084s] frob-cli init::tests::a_pyproject_repository_gets_one_pinned_ruff_stage
+        PASS [   0.086s] frob-cli init::tests::the_driver_command_is_built_by_command_line_and_keeps_git_placeholders
+        PASS [   0.087s] frob-cli init::tests::eslint_declared_by_a_workspace_member_adds_the_stages
+        PASS [   0.102s] frob-cli init::tests::an_eslint_repository_gets_a_syntax_stage_and_a_separate_type_aware_stage
+        PASS [   0.086s] frob-cli init::tests::windows_paths_become_forward_slash_sh_words
+        PASS [   0.068s] frob-cli init::workflow_yaml::tests::a_non_mapping_is_an_error
+        PASS [   0.075s] frob-cli init::workflow_yaml::tests::a_string_list_is_read_by_key
+        PASS [   0.077s] frob-cli init::workflow_yaml::tests::a_workflow_is_summarised_structurally
+        PASS [   0.076s] frob-cli init::workflow_yaml::tests::a_workflow_that_only_names_frob_in_a_word_does_not_run_it
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.161s] 21 tests run: 21 passed, 601 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p frob-cli -E 'test(init::)'"
+size = 2594
+status = "measured"
+test_count = 21
+tests_digest = "4b3ba2401d3b9b8b3d1b73e90a5b2d9ed970929c4e22926ae24cacbfff104760"
+at = "2026-12-10T15:46:06Z"
+actor = "lognd"
+rev = 1
