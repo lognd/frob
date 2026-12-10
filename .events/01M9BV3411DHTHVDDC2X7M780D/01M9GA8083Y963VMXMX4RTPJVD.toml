@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Given an unknown product in a fragment, when it is read, then the error lists this repository's own products"]
+moved = []
+at = "2026-12-10T15:48:10Z"
+actor = "lognd"
+rev = 1
