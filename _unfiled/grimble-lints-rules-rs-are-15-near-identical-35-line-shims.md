@@ -4,7 +4,8 @@ title = "grimble-lints rules/*.rs are 15 near-identical 35-line shims; collapse 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-10T23:52:21Z"
-updated = "2026-12-10T23:52:21Z"
+updated = "2026-12-10T23:52:26Z"
 +++
