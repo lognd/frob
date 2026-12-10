@@ -4,7 +4,8 @@ title = "Binding gaps cause unresolved: no import_patterns for java/csharp/c/cpp
 type = "task"
 category = "todo"
 priority = "medium"
+points = 8
 reporter = "lognd"
 created = "2026-12-10T18:54:02Z"
-updated = "2026-12-10T18:54:02Z"
+updated = "2026-12-10T18:54:09Z"
 +++
