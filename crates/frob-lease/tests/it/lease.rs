@@ -489,6 +489,27 @@ fn scope001_flags_outside_paths_only() {
     assert!(findings[0].message.contains("crates/y/lib.rs"));
 }
 
+// frob:ticket 01M9GMSS4J471GWCC76VYDGZMP
+#[test]
+fn scope001_on_an_empty_scope_names_the_widening_command() {
+    // frob:tests crates/frob-lease/src/rule.rs::outside_message
+    let dir = tempfile::tempdir().expect("tempdir");
+    let store = store_in(dir.path(), LeaseConfig::default());
+    let t = TicketId::mint();
+    let lease = store
+        .acquire(t, &holder("a"), &scope(&[]))
+        .expect("a")
+        .lease;
+    let paths = [RelPath::new("src/a.ts").expect("relpath")];
+    let message = scope001(&paths, &lease, &[]).remove(0).message;
+    assert!(message.contains("(no scope globs)"), "{message}");
+    assert!(
+        message.contains(&format!("frob lease widen {t} --glob")),
+        "{message}"
+    );
+    assert!(!message.contains("()"), "{message}");
+}
+
 #[test]
 fn verbs_list_leases_and_contention() {
     let dir = tempfile::tempdir().expect("tempdir");

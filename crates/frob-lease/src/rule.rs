@@ -7,6 +7,20 @@ use crate::model::Lease;
 use crate::overlap::{ScopeMatcher, covers_foreign_fragments, glob_set, is_own_fragment};
 use crate::rules::scope001::Scope001;
 
+// frob:ticket 01M9GMSS4J471GWCC76VYDGZMP
+/// The `SCOPE001` message for `path`: the lease's globs (or that there are none) and the command that widens them.
+fn outside_message(path: &str, lease: &Lease) -> String {
+    let globs = if lease.scope.is_empty() {
+        "no scope globs".to_owned()
+    } else {
+        lease.scope.join(", ")
+    };
+    format!(
+        "{path} is outside the scope lease of ticket {} ({globs}); widen it with `frob lease widen {} --glob '<glob>'` (or `--from-diff` for every file of the branch), or move the change",
+        lease.ticket, lease.ticket
+    )
+}
+
 /// `SCOPE001`: one finding per path of `diff_paths` outside `lease.scope` and not in `shared`.
 ///
 /// The caller supplies the diff (`gob_git::Repo::diff_names` of the worktree
@@ -51,11 +65,7 @@ pub fn scope001(diff_paths: &[RelPath], lease: &Lease, shared: &[String]) -> Vec
                 id.clone(),
                 Severity::Error,
                 None,
-                format!(
-                    "{p} is outside the scope lease of ticket {} ({}); widen the scope or move the change",
-                    lease.ticket,
-                    lease.scope.join(", ")
-                ),
+                outside_message(p.as_str(), lease),
                 p.as_str(),
             )
         })
