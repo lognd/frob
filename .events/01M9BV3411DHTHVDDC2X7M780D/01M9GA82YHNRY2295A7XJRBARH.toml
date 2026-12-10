@@ -1,0 +1,25 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-10T15:48:11Z"
+digest = "db6bee9a971adc38c4e4965081b3bc0ebfd225a3f7612a68373acec2b744c48c"
+exit_code = 0
+head = "a2f207d1f6d2058a4b64bf24b5cba5262d8836b2"
+inline = '''
+    Finished `test` profile [unoptimized] target(s) in 0.77s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID b8b2c373-6f5b-4674-ad9d-9e39d7fcb270 with nextest profile: default
+    Starting 1 test across 2 binaries (171 tests skipped)
+        PASS [   0.033s] frob-release::it changelog::the_unknown_product_error_lists_this_repositorys_products
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.034s] 1 test run: 1 passed, 171 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p frob-release -E 'test(the_unknown_product_error_lists_this_repositorys_products)'"
+size = 566
+status = "measured"
+test_count = 1
+tests_digest = "bb084fdbfa41d0a0326d13505354b98ec92931da87209746a2744f0854719d10"
+at = "2026-12-10T15:48:11Z"
+actor = "lognd"
+rev = 1

@@ -7,9 +7,9 @@ priority = "medium"
 points = 1
 reporter = "lognd"
 created = "2026-12-08T22:06:24Z"
-updated = "2026-12-10T15:48:10Z"
+updated = "2026-12-10T15:48:11Z"
 
 [[acceptance]]
 text = "Given an unknown product in a fragment, when it is read, then the error lists this repository's own products"
-bound = false
+bound = true
 +++
