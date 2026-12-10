@@ -1,0 +1,8 @@
+kind = "create"
+title = "frob ticket fragment in a ticket worktree warns about reading refs/heads/main with no statement of where the fragment file was written"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-10T15:41:37Z"
+actor = "lognd"
+rev = 1
