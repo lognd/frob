@@ -1,0 +1,8 @@
+kind = "create"
+title = "frob check does not warn when the binary is older than the checkout's sources (stale target binary run in another worktree or after uncommitted edits)"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-10T18:45:38Z"
+actor = "lognd"
+rev = 1
