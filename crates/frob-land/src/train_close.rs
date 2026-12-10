@@ -23,7 +23,7 @@ use gob_git::{Oid, Repo, TreeRef};
 
 use crate::error::LandError;
 use crate::events::{LandEvent, land_recorded};
-use crate::git::git;
+use crate::git::{explain_refusal, git};
 use crate::land::{base_ref, jitter};
 use crate::plan::LandOptions;
 use crate::train_state::{Bypass, MemberStatus, Phase, TrainRun, TrainStore, resume_phase};
@@ -227,6 +227,7 @@ impl TrainCloser<'_> {
         }
     }
 
+    // frob:ticket 01M9GMH1NEJ3Z422JSAZCZ7T0Q
     /// Move the base from `old` to `candidate`; false when it changed underneath (retry), an error when git refuses.
     fn fast_forward(&self, candidate: Oid, old: Oid) -> Result<bool, LandError> {
         let hex = candidate.to_string();
@@ -266,7 +267,8 @@ impl TrainCloser<'_> {
                 RefusalClass::GuardNeedsAction,
                 format!(
                     "could not advance {} to the train candidate: {}",
-                    self.base, outcome.text
+                    self.base,
+                    explain_refusal(&outcome.text)
                 ),
             )
             .with_remedy(format!(

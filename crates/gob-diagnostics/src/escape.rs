@@ -31,8 +31,15 @@ pub fn is_dangerous(c: char) -> bool {
     c.is_control() || is_invisible(c)
 }
 
+// frob:ticket 01M9GMH1NEJ3Z422JSAZCZ7T0Q
 fn push_escape(out: &mut String, c: char) {
-    write!(out, "\\u{{{:x}}}", u32::from(c)).ok();
+    match c {
+        '\t' => out.push_str("\\t"),
+        '\r' => out.push_str("\\r"),
+        _ => {
+            write!(out, "\\u{{{:x}}}", u32::from(c)).ok();
+        }
+    }
 }
 
 /// Escape every control, bidi and invisible character of `text` except `\n`, which is kept so multi-line text stays readable.
@@ -165,8 +172,16 @@ mod tests {
             out.contains("\\u{7f}")
                 && out.contains("\\u{0}")
                 && out.contains("\\u{9f}")
-                && out.contains("\\u{9}")
+                && out.contains("\\t")
         );
+    }
+
+    // frob:ticket 01M9GMH1NEJ3Z422JSAZCZ7T0Q
+    // frob:tests crates/gob-diagnostics/src/escape.rs::push_escape
+    #[test]
+    fn tab_and_carriage_return_read_as_backslash_letters() {
+        assert_eq!(escape_text("a\tb\r"), "a\\tb\\r");
+        assert_eq!(escape_text("x\u{1b}y"), "x\\u{1b}y");
     }
 
     #[test]

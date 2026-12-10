@@ -90,6 +90,20 @@ fn git_with_backoff(
     Ok(run)
 }
 
+/// Git's refusal text made readable for a message: tabs (the file list's indent) become spaces, and a
+/// "local changes would be overwritten" refusal gets the likely cause, since `git status` can look clean.
+// frob:ticket 01M9GMH1NEJ3Z422JSAZCZ7T0Q
+pub(crate) fn explain_refusal(text: &str) -> String {
+    let flat = text.replace('\t', "    ");
+    if flat.contains("would be overwritten") {
+        format!(
+            "{flat}\n(the files listed differ in the base checkout's working tree; if `git status` shows nothing, the cause is line endings: core.autocrlf or .gitattributes converts them differently from the hardened git frob runs)"
+        )
+    } else {
+        flat
+    }
+}
+
 /// Run `cargo <args>` in `cwd` through `repo`'s runner (frob:ticket 01M418TM2GZ24YPQE7ECTKE1J4).
 pub(crate) fn cargo(repo: &Repo, cwd: &Path, args: &[&str]) -> Result<GitRun, LandError> {
     spawn(repo, cwd, Program::Cargo, args)
@@ -214,6 +228,17 @@ mod tests {
         .expect("git");
         assert!(!lock.exists(), "the pause released the lock");
         assert!(run.ok(), "retried until the lock cleared: {}", run.text);
+    }
+
+    // frob:ticket 01M9GMH1NEJ3Z422JSAZCZ7T0Q
+    // frob:tests crates/frob-land/src/git.rs::explain_refusal
+    #[test]
+    fn a_refusal_shows_no_raw_tab_and_names_the_line_ending_cause() {
+        let text = "error: Your local changes to the following files would be overwritten by merge:\n\tf.toml\nAborting";
+        let out = explain_refusal(text);
+        assert!(!out.contains('\t') && out.contains("    f.toml"), "{out}");
+        assert!(out.contains("line endings"), "{out}");
+        assert_eq!(explain_refusal("fatal: x\ty"), "fatal: x    y");
     }
 
     // frob:ticket 01M4DYPDCTK6KR5DXFQW7NXA6R

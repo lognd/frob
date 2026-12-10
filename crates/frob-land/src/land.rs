@@ -38,7 +38,7 @@ use crate::base_ci;
 use crate::cited_tickets;
 use crate::error::{LandError, needs_action};
 use crate::events::{LandEvent, append_land};
-use crate::git::git;
+use crate::git::{explain_refusal, git};
 use crate::hunk_presence;
 use crate::lock::LandLock;
 use crate::lockfile;
@@ -1681,6 +1681,7 @@ impl Publish<'_> {
         Ok(None)
     }
 
+    // frob:ticket 01M9GMH1NEJ3Z422JSAZCZ7T0Q
     /// Fast-forward the base branch to the ticket branch tip; `before` runs first in `branch` ref mode.
     ///
     /// In branch ref mode the ledger commits ride on the ticket branch, so
@@ -1739,7 +1740,9 @@ impl Publish<'_> {
                     RefusalClass::GuardNeedsAction,
                     format!(
                         "could not advance {} to {}: {}",
-                        self.base, self.branch, run.text
+                        self.base,
+                        self.branch,
+                        explain_refusal(&run.text)
                     ),
                 )
                 .with_remedy(format!(
