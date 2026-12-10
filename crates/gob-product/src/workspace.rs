@@ -26,6 +26,7 @@ pub fn locate_root(product: &str, cwd: &Path) -> PathBuf {
     root
 }
 
+// frob:ticket 01M9GMZSBJY7NGNZYQK0MCVGH4
 /// Guard for [`gob_cli::Cli::with_guard`]: stop config-needing verbs when `<NAME>.toml` is absent.
 ///
 /// # Errors
@@ -51,10 +52,15 @@ pub fn require_config<P: Product>(verb: &str, ctx: &Context) -> Result<(), CliEr
         ),
     )
     // Decision (~ZM895NQ): text; the remedy interpolates the product name into a file edit, not a command.
-    .with_remedy(format!(
-        "create {}.toml at the project root (an empty file is a valid config), then rerun",
-        P::NAME
-    ))
+    .with_remedy(if P::NO_CONFIG_VERBS.contains(&"init") {
+        format!(
+            "run `{} init` at the project root to write {}.toml, then rerun",
+            P::NAME,
+            P::NAME
+        )
+    } else {
+        format!("create {}.toml at the project root, then rerun", P::NAME)
+    })
     .into())
 }
 

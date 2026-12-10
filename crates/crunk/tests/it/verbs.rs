@@ -87,6 +87,9 @@ fn check_without_crunk_toml_refuses_with_the_shared_no_config_code() {
             .contains("crunk.toml"),
         "{env}"
     );
+    let remedy = env["error"]["remedy"].as_str().unwrap();
+    assert!(remedy.contains("crunk init"), "{env}");
+    assert!(!remedy.contains("empty file"), "{env}");
 }
 
 // frob:tests crates/gob-product/src/check.rs::Check

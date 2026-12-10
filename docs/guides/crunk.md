@@ -143,7 +143,7 @@ duration tokens declared the result is unresolved, never clean.
 | 0 | ok |
 | 1 | `check` found findings at or above `--fail-on` |
 | 2 | usage error |
-| 3 | `E-NO-CONFIG`: no `crunk.toml` at or above the working directory (an empty file is a valid config), or `E-CONFIG` for a malformed one |
+| 3 | `E-NO-CONFIG`: no `crunk.toml` at or above the working directory (run `crunk init` to write one; an empty file is refused), or `E-CONFIG` for a malformed one |
 | 4 | internal error |
 
 ## Rules
