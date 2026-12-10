@@ -4,7 +4,8 @@ title = "TYPING001 reads pyproject/csproj/tsconfig lexically (lines/split_once/f
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-10T18:53:58Z"
-updated = "2026-12-10T18:53:58Z"
+updated = "2026-12-10T18:54:05Z"
 +++
