@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given a repo with an existing CI config or workspace members, when I run frob init, then it reports them and neither overwrites nor duplicates them"]
+new = ["Given a repo with an existing CI config or workspace members, when I run frob init, then it reports them and neither overwrites nor duplicates them", "Given a repository with CI and a workspace layout, when frob init runs, then it detects the existing CI and monorepo members and reports a missing git email plainly"]
+moved = [1]
+at = "2026-12-10T15:45:40Z"
+actor = "lognd"
+rev = 1
