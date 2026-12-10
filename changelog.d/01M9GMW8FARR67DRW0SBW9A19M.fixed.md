@@ -1,1 +1,1 @@
-The `pnpm-workspace.yaml` packages list is now read with a real YAML parse in one shared reader, so flow-style lists and quoted `#` no longer mis-detect workspace members for the Node symbol index or JavaScript coverage.
+The `pnpm-workspace.yaml` packages list is now read with a real YAML parse in one shared reader, so flow-style lists and quoted `#` no longer wrongly detect workspace members for the Node symbol index or JavaScript coverage.

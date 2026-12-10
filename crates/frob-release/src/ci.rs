@@ -846,7 +846,6 @@ mod tests {
         assert_eq!(fake.tip(ORIGIN), CiState::Green { checks: 2 });
     }
 
-    #[test]
     // frob:ticket 01M9GMK7HTPJZJPS7PCR4MXWVW
     // frob:tests crates/frob-release/src/ci.rs::plain_repo_segment
     #[test]
