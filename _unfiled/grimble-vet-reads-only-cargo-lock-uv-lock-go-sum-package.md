@@ -4,9 +4,10 @@ title = "grimble vet reads only Cargo.lock: uv.lock, go.sum, package-lock, packa
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 5
 reporter = "lognd"
 created = "2026-12-10T18:47:50Z"
-updated = "2026-12-10T18:47:50Z"
+updated = "2026-12-10T23:36:16Z"
 +++
 
 Pilot python/go/java/csharp. grimble vet on a non-Rust repo exits with 'no Cargo.lock at <dir>'. Advisory source is RustSec only. Design: parse other lockfiles into the same package model and take OSV advisories per ecosystem; until then say 'vet supports Cargo.lock only' in help and doctor.
