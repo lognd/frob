@@ -4,7 +4,8 @@ title = "Windows transient I/O (sharing violation, access denied) on ref rename,
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-10T15:38:23Z"
-updated = "2026-12-10T15:38:23Z"
+updated = "2026-12-10T15:38:31Z"
 +++
