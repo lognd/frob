@@ -7,5 +7,9 @@ priority = "medium"
 points = 1
 reporter = "lognd"
 created = "2026-12-08T22:02:07Z"
-updated = "2026-12-08T22:02:17Z"
+updated = "2026-12-10T15:46:39Z"
+
+[[acceptance]]
+text = "Given a single-product changelog section, when it is rendered, then the type groups nest at ### under the version heading"
+bound = false
 +++
