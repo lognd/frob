@@ -2670,6 +2670,7 @@ mod tests {
     }
 
     // frob:ticket 01M4HNYRZA7ASMMR6388BJN9BQ
+    // frob:ticket 01M9GZPNJ2BSX37PBMYKD42ZNN
     // frob:tests crates/frob-land/src/land.rs::Publish.advance
     #[test]
     fn advance_moves_an_unchecked_out_base_by_cas_despite_the_primary_index_lock() {
@@ -2695,7 +2696,7 @@ mod tests {
                 "worktree",
                 "add",
                 "-q",
-                &Shown::of(&wt_dir).to_string(),
+                Shown::with_home(&wt_dir, None).as_str(),
                 "ticket",
             ],
         );

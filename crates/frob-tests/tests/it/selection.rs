@@ -209,6 +209,7 @@ fn dry_run_prints_the_selection_and_runs_nothing() {
     );
 }
 
+// frob:ticket 01M9H2QT2QCXTZ0593NWW74C3Z
 #[test]
 fn test_verb_runs_the_selection_and_appends_evidence_in_a_leased_worktree() {
     let (dir, base) = fixture();
@@ -230,7 +231,7 @@ fn test_verb_runs_the_selection_and_appends_evidence_in_a_leased_worktree() {
         // A TOML literal string: a Windows path's backslashes are not escapes in it.
         format!(
             "ticket = \"{id}\"\n\n[holder]\nworktree = '{}'\n",
-            Shown::of(p)
+            Shown::with_home(p, None)
         ),
     )
     .expect("lease");
@@ -449,6 +450,7 @@ fn dry_run_prints_the_resolved_pytest_runner() {
 }
 
 // frob:ticket 01M43A5MA7GRAACT7E0M525Y1M
+// frob:ticket 01M9H2QT2QCXTZ0593NWW74C3Z
 #[test]
 fn test_verb_runs_selected_pytest_tests_and_appends_pytest_evidence() {
     // frob:tests crates/frob-tests/src/verb.rs::TestVerb
@@ -473,7 +475,7 @@ fn test_verb_runs_selected_pytest_tests_and_appends_pytest_evidence() {
         leases.join("lease.toml"),
         format!(
             "ticket = \"{id}\"\n\n[holder]\nworktree = '{}'\n",
-            Shown::of(p)
+            Shown::with_home(p, None)
         ),
     )
     .expect("lease");

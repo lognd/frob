@@ -9,6 +9,7 @@ use gob_path::Shown;
 use crate::common;
 use common::{git, write};
 
+// frob:ticket 01M9H2QT2QCXTZ0593NWW74C3Z
 // frob:tests crates/frob-tests/src/lease.rs::lease_ticket
 #[test]
 fn a_linked_worktree_finds_the_lease_it_holds() {
@@ -39,7 +40,7 @@ fn a_linked_worktree_finds_the_lease_it_holds() {
         leases.join("X.toml"),
         format!(
             "ticket = \"01TICKETX\"\n\n[holder]\nactor = \"t\"\nworktree = '{}'\n",
-            Shown::of(&linked)
+            Shown::with_home(&linked, None)
         ),
     )
     .expect("lease");
