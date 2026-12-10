@@ -4,7 +4,8 @@ title = "gob-exec hardened git drops the system core.autocrlf so frob land ff-on
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-10T18:50:06Z"
-updated = "2026-12-10T18:50:06Z"
+updated = "2026-12-10T23:36:22Z"
 +++
