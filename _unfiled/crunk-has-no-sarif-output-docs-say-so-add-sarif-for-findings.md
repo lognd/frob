@@ -1,0 +1,10 @@
++++
+id = "01M9GN6X51FJS03EMR8X3CZCS2"
+title = "crunk has no SARIF output (docs say so); add --sarif for findings so code-scanning can ingest crunk results"
+type = "task"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-10T18:59:48Z"
+updated = "2026-12-10T18:59:48Z"
++++
