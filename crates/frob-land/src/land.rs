@@ -2103,8 +2103,9 @@ fn sweep_removing(parent: &Path) {
 }
 
 /// Delete one renamed-aside worktree directory; a failure is logged.
+// frob:ticket 01M9GM7R26RVVRAHX5KET28JAF
 fn remove_aside(dir: &Path) {
-    match std::fs::remove_dir_all(dir) {
+    match gob_fs::remove_dir_all_if_present(dir) {
         Ok(()) => tracing::info!(dir = %Shown::of(dir), "worktree leftover deletion done"),
         Err(err) => {
             tracing::warn!(dir = %Shown::of(dir), error = %err, "worktree leftover deletion failed");
@@ -2267,6 +2268,19 @@ mod tests {
         );
         run_git(&repo, d, &["commit", "-q", "-am", "c2"]);
         (tmp, repo)
+    }
+
+    // frob:ticket 01M9GM7R26RVVRAHX5KET28JAF
+    // frob:tests crates/frob-land/src/land.rs::remove_aside
+    #[test]
+    fn remove_aside_deletes_a_directory_tree_and_tolerates_an_absent_one() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("wt.removing");
+        std::fs::create_dir_all(dir.join("sub")).unwrap();
+        std::fs::write(dir.join("sub").join("f.txt"), b"x").unwrap();
+        remove_aside(&dir);
+        assert!(!dir.exists());
+        remove_aside(&dir);
     }
 
     // frob:ticket 01M9735GQWZN0SAEA5AZG5DX6G

@@ -117,30 +117,26 @@ impl Drop for CheckLock {
     }
 }
 
-/// How many times a release retries a lock file a waiter momentarily holds open (Windows).
-const RELEASE_ATTEMPTS: u32 = 20;
+/// Move the lock file `path` to `grave`, riding out a waiter that momentarily holds it open (Windows).
+// frob:ticket 01M9GM7R26RVVRAHX5KET28JAF
+fn move_aside(path: &Path, grave: &Path) -> std::io::Result<()> {
+    gob_fs::retry_transient(|| std::fs::rename(path, grave))
+}
 
 /// Remove the lock file at `path` only while it still holds `ours` (pid and start stamp).
 ///
 /// The file is moved aside and re-read there, like [`discard_stale_lock`], so a successor
 /// that reclaimed the name between a read and a remove keeps its fresh lock.
+// frob:ticket 01M9GM7R26RVVRAHX5KET28JAF
 fn release_lock(path: &Path, ours: &LockHolder) {
     let grave = path.with_extension(format!("release-{}", ours.pid));
-    let mut moved = false;
-    for _ in 0..RELEASE_ATTEMPTS {
-        match std::fs::rename(path, &grave) {
-            Ok(()) => {
-                moved = true;
-                break;
-            }
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return,
-            // A waiter reading the file holds it open on Windows: try again shortly.
-            Err(_) => std::thread::sleep(Duration::from_millis(10)),
+    match move_aside(path, &grave) {
+        Ok(()) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return,
+        Err(e) => {
+            tracing::warn!(lock = ?path, error = %e, "could not release the check lock; it stays until judged stale");
+            return;
         }
-    }
-    if !moved {
-        tracing::warn!(lock = ?path, "could not release the check lock; it stays until judged stale");
-        return;
     }
     // An unreadable or foreign record is put back, never dropped.
     let now = u64::try_from(gob_time::Clock::now(&gob_time::SystemClock).unix()).unwrap_or(0);
@@ -161,9 +157,13 @@ fn write_body(mut file: std::fs::File, body: &[u8]) -> std::io::Result<()> {
 /// reclaimer created after our judgement is put back instead of deleted. A failure
 /// surfaces on the next claim attempt.
 // frob:ticket 01M92B4D7ZNKBW5ACK3WAVAEDX
+// frob:ticket 01M9GM7R26RVVRAHX5KET28JAF
 fn discard_stale_lock(path: &Path, judged: Option<&LockHolder>, now: u64) {
     let grave = path.with_extension(format!("stale-{}", std::process::id()));
-    if std::fs::rename(path, &grave).is_err() {
+    if let Err(e) = move_aside(path, &grave) {
+        if e.kind() != std::io::ErrorKind::NotFound {
+            tracing::warn!(lock = ?path, error = %e, "could not move the stale check lock aside");
+        }
         return;
     }
     let verdict = judge_grave(read_holder(&grave).as_ref(), judged, now);

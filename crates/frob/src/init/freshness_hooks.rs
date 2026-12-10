@@ -83,16 +83,10 @@ fn read(path: &Path) -> Result<Option<String>, String> {
     }
 }
 
+// frob:ticket 01M9GM7R26RVVRAHX5KET28JAF
 fn write_executable(path: &Path, text: &str) -> Result<(), String> {
     gob_fs::ensure_parent(path).map_err(|e| io_err(path, &e))?;
-    std::fs::write(path, text).map_err(|e| io_err(path, &e))?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755))
-            .map_err(|e| io_err(path, &e))?;
-    }
-    Ok(())
+    gob_fs::write_atomic_executable(path, text.as_bytes()).map_err(|e| io_err(path, &e))
 }
 
 /// Install (or refresh) the block in every hook under `hooks_dir`; the paths that changed (or would, when `dry_run`).
@@ -114,15 +108,17 @@ pub(super) fn install(hooks_dir: &Path, dry_run: bool) -> Result<Vec<PathBuf>, S
     Ok(changed)
 }
 
-/// Remove the block from every hook under `hooks_dir`, deleting a file frob alone wrote; the paths that changed.
 /// Rewrite `path` without the frob block, or delete it when nothing else remains.
+// frob:ticket 01M9GM7R26RVVRAHX5KET28JAF
 fn strip_block(path: &Path, existing: &str) -> Result<(), String> {
     let Some(rest) = without_block(existing) else {
-        return std::fs::remove_file(path).map_err(|e| io_err(path, &e));
+        return gob_fs::retry_transient(|| std::fs::remove_file(path))
+            .map_err(|e| io_err(path, &e));
     };
     write_executable(path, &rest)
 }
 
+/// Remove the block from every hook under `hooks_dir`, deleting a file frob alone wrote; the paths that changed.
 pub(super) fn remove(hooks_dir: &Path, dry_run: bool) -> Result<Vec<PathBuf>, String> {
     let mut changed = Vec::new();
     for name in HOOKS {
@@ -148,6 +144,8 @@ mod tests {
 
     // frob:ticket 01M5CW04M17256SKGTF195YEC4
     // frob:tests crates/frob/src/init/freshness_hooks.rs::install
+    // frob:tests crates/frob/src/init/freshness_hooks.rs::write_executable
+    // frob:ticket 01M9GM7R26RVVRAHX5KET28JAF
     #[test]
     fn install_is_idempotent_and_executable() {
         let dir = tempfile::tempdir().unwrap();
@@ -171,6 +169,8 @@ mod tests {
 
     // frob:ticket 01M5CW04M17256SKGTF195YEC4
     // frob:tests crates/frob/src/init/freshness_hooks.rs::install
+    // frob:tests crates/frob/src/init/freshness_hooks.rs::strip_block
+    // frob:ticket 01M9GM7R26RVVRAHX5KET28JAF
     #[test]
     fn install_preserves_a_foreign_hook_and_remove_restores_it() {
         let dir = tempfile::tempdir().unwrap();

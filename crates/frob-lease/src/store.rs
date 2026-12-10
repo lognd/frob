@@ -598,9 +598,10 @@ impl LeaseStore {
         Ok(live)
     }
 
+    // frob:ticket 01M9GM7R26RVVRAHX5KET28JAF
     fn remove_waiter(&self, ticket: TicketId) -> Result<(), LeaseError> {
         let path = self.waiter_path(ticket);
-        match fs::remove_file(&path) {
+        match gob_fs::retry_transient(|| fs::remove_file(&path)) {
             Ok(()) => {
                 tracing::debug!(%ticket, "waiter dequeued");
                 Ok(())
@@ -1033,6 +1034,7 @@ impl LeaseStore {
     /// # Errors
     ///
     /// [`LeaseError::ActorMismatch`], lock and I/O failures.
+    // frob:ticket 01M9GM7R26RVVRAHX5KET28JAF
     pub fn release(
         &self,
         ticket: TicketId,
@@ -1056,7 +1058,7 @@ impl LeaseStore {
             });
         }
         let path = self.lease_path(ticket);
-        fs::remove_file(&path)
+        gob_fs::retry_transient(|| fs::remove_file(&path))
             .map_err(|e| LeaseError::io(format!("removing {}", Shown::of(&path)), e))?;
         tracing::info!(%ticket, holder = %lease.holder, "lease released");
         Ok(Some(lease))

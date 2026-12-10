@@ -834,6 +834,7 @@ fn runner_error(code: i32, transcript: &str) -> EvidenceError {
 ///
 /// [`EvidenceError::ToolNotAllowed`] when `pytest` is not allowlisted, [`EvidenceError::Exec`] when it cannot start,
 /// [`EvidenceError::RunnerError`] when pytest exits 2, 3 or 4 (it could not run the tests, so there is nothing to record).
+// frob:ticket 01M9GM7R26RVVRAHX5KET28JAF
 pub fn run_pytest(
     runner: &Runner,
     allowed: &[String],
@@ -862,7 +863,7 @@ pub fn run_pytest(
     full.extend(args.iter().cloned());
     let out = runner.run(&spec(launcher.program, full, cwd, timeout));
     let xml = read_report(&junit);
-    if let Err(e) = std::fs::remove_dir_all(&junit_dir) {
+    if let Err(e) = gob_fs::remove_dir_all_if_present(&junit_dir) {
         tracing::warn!(path = %Shown::of(&junit_dir), error = %e, "could not remove the junit directory");
     }
     let out = out?;
@@ -1076,6 +1077,7 @@ pub struct JsRun<'a> {
 /// [`EvidenceError::ToolNotAllowed`] when the runner is not allowlisted, [`EvidenceError::RunnerMissing`] when
 /// `node` or the runner is absent, [`EvidenceError::BadReference`] when `provider` is not vitest or jest,
 /// [`EvidenceError::Exec`] when the runner cannot start.
+// frob:ticket 01M9GM7R26RVVRAHX5KET28JAF
 pub fn run_js_tests(runner: &Runner, job: &JsRun<'_>) -> Result<Capture> {
     let JsRun {
         provider,
@@ -1146,7 +1148,7 @@ pub fn run_js_tests(runner: &Runner, job: &JsRun<'_>) -> Result<Capture> {
     }
     let out = runner.run(&run_spec);
     let json = read_report(&report);
-    if let Err(e) = std::fs::remove_dir_all(&report_dir) {
+    if let Err(e) = gob_fs::remove_dir_all_if_present(&report_dir) {
         tracing::warn!(path = %Shown::of(&report_dir), error = %e, "could not remove the JSON report directory");
     }
     let out = out?;
@@ -2000,6 +2002,7 @@ pub struct DotnetRun<'a> {
 /// the executable is absent or `dotnet --version` does not exit 0 (no SDK), [`EvidenceError::BadReference`] for
 /// an option-like argument, [`EvidenceError::Io`] when the results directory cannot be made,
 /// [`EvidenceError::Exec`] when `dotnet` cannot start.
+// frob:ticket 01M9GM7R26RVVRAHX5KET28JAF
 pub fn run_dotnet(runner: &Runner, job: &DotnetRun<'_>) -> Result<Capture> {
     let DotnetRun {
         allowed,
@@ -2066,7 +2069,7 @@ pub fn run_dotnet(runner: &Runner, job: &DotnetRun<'_>) -> Result<Capture> {
     }
     let out = runner.run(&spec(program, full, cwd, timeout));
     let xml = read_report(&results.join(TRX_FILE));
-    if let Err(e) = std::fs::remove_dir_all(&results) {
+    if let Err(e) = gob_fs::remove_dir_all_if_present(&results) {
         tracing::warn!(path = %Shown::of(&results), error = %e, "could not remove the results directory");
     }
     let out = out?;
@@ -2481,6 +2484,7 @@ pub fn parse_nunit(xml: &str) -> Trx {
 /// [`EvidenceError::UnityProjectOpen`], [`EvidenceError::UnityEditor`], [`EvidenceError::UnityLicense`], [`EvidenceError::BadReference`] for an
 /// option-like assembly or id, [`EvidenceError::Io`] when the results directory cannot be made,
 /// [`EvidenceError::Exec`] when the editor cannot start.
+// frob:ticket 01M9GM7R26RVVRAHX5KET28JAF
 pub fn run_unity(runner: &Runner, job: &UnityTestRun<'_>, timeout: Duration) -> Result<Capture> {
     if let Some(bad) = job
         .assemblies
@@ -2535,7 +2539,7 @@ pub fn run_unity(runner: &Runner, job: &UnityTestRun<'_>, timeout: Duration) -> 
         timeout,
     ));
     let xml = read_report(&file);
-    if let Err(e) = std::fs::remove_dir_all(&results) {
+    if let Err(e) = gob_fs::remove_dir_all_if_present(&results) {
         tracing::warn!(path = %Shown::of(&results), error = %e, "could not remove the results directory");
     }
     let out = out?;
