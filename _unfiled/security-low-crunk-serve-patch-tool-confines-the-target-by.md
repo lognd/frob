@@ -4,7 +4,8 @@ title = "SECURITY low: crunk serve patch tool confines the target by canonicaliz
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-10T18:54:53Z"
-updated = "2026-12-10T18:54:53Z"
+updated = "2026-12-10T18:55:13Z"
 +++
