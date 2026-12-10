@@ -26,6 +26,7 @@ fn rule(pattern: &str, replacement: &str) -> Rule {
     }
 }
 
+// frob:ticket 01M9GMNS160FH97XE7D0VSTEQE
 static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
     let names = SECRET_NAME_FRAGMENTS.join("|");
     vec![
@@ -41,6 +42,12 @@ static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
         // GitHub tokens (classic, OAuth, user, server, refresh, fine-grained).
         rule(
             r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})",
+            "{M}",
+        ),
+        // Other providers' tokens, recognised by their fixed prefixes (npm, PyPI, GitLab, Slack,
+        // Stripe, Google API keys) and JSON web tokens.
+        rule(
+            r"\b(?:npm_[A-Za-z0-9]{30,}|pypi-[A-Za-z0-9_-]{30,}|glpat-[A-Za-z0-9_-]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|sk_(?:live|test)_[A-Za-z0-9]{16,}|AIza[0-9A-Za-z_-]{35}|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})",
             "{M}",
         ),
         // Userinfo in URLs: keep scheme and host.
@@ -110,6 +117,24 @@ mod tests {
         }
         let pat = "github_pat_11ABCDEFG0abcdefghijkl_mnopqrstuvwxyz0123456789";
         assert_eq!(redact(pat), "[REDACTED]");
+    }
+
+    // frob:ticket 01M9GMNS160FH97XE7D0VSTEQE
+    #[test]
+    fn other_provider_tokens_are_masked() {
+        let samples = [
+            "npm_0123456789abcdefghijklmnopqrstuvwxyzAB",
+            "pypi-AgEIcHlwaS5vcmcCJDAxMjM0NTY3ODlhYmNkZWY",
+            "glpat-0123456789abcdefghij",
+            "xoxb-123456789012-abcdefghij",
+            "sk_live_0123456789abcdefgh",
+            "AIzaSyA0123456789abcdefghijklmnopqrstuv",
+            "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkw.abcDEF123456",
+        ];
+        for t in samples {
+            assert_eq!(redact(&format!("x {t} y")), "x [REDACTED] y", "{t}");
+        }
+        assert_eq!(redact("npm_config is fine"), "npm_config is fine");
     }
 
     #[test]
