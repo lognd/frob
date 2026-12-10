@@ -298,7 +298,7 @@ fn probe(runner: &Runner, program: Program, cwd: &std::path::Path) -> Option<Str
 
 // frob:ticket 01M9GMGY3AKD20QGM9S3NAYZA9
 /// First output line of `<program> <args>` (stdout, else stderr), or `None` when it cannot run.
-fn probe_with(
+pub(crate) fn probe_with(
     runner: &Runner,
     program: Program,
     cwd: &std::path::Path,
@@ -534,7 +534,8 @@ fn needs_for(names: &[String]) -> Vec<&'static Need> {
 }
 
 // frob:ticket 01M9GMGY3AKD20QGM9S3NAYZA9
-/// Probe every tool the repository root's marker files ask for.
+// frob:ticket 01M9G9TGCR6ATKNGXNBYJZEH8P
+/// Probe every tool the repository root's marker files ask for, then the declared vitest and jest.
 fn detected_tools(
     runner: &Runner,
     root: &std::path::Path,
@@ -554,6 +555,7 @@ fn detected_tools(
                 version,
             }
         })
+        .chain(crate::doctor_js::runner_tools(runner, root, cwd))
         .collect()
 }
 

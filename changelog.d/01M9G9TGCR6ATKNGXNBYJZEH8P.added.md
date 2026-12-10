@@ -1,0 +1,1 @@
+`frob doctor` now lists `vitest` and `jest` among the detected tools when a `package.json` of the repository declares them, probing the project's `node_modules/.bin` first and then `PATH`, and gives the install remedy for a declared runner that is not installed.

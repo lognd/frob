@@ -13,7 +13,7 @@ use gob_git::Repo;
 use schemars::JsonSchema;
 use serde::Serialize;
 
-mod detect;
+pub(crate) mod detect;
 mod freshness_hooks;
 mod workflow_yaml;
 
