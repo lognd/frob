@@ -1,0 +1,10 @@
++++
+id = "01M9GPDZR03GDE8MAX5C6GYP9M"
+title = "crunk explain --color-ink is read as the global --color flag instead of the token name"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-10T19:21:09Z"
+updated = "2026-12-10T19:21:09Z"
++++

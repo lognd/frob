@@ -1,0 +1,8 @@
+kind = "create"
+title = "crunk explain --color-ink is read as the global --color flag instead of the token name"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-10T19:21:09Z"
+actor = "lognd"
+rev = 1
