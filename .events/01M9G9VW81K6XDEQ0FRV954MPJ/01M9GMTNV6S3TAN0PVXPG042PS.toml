@@ -1,0 +1,6 @@
+kind = "field"
+field = "body"
+new = "release bump and cut also set package.json version (root and workspace members), member pins and package-lock.json versions. Files: crates/frob-release/src/bump_js.rs."
+at = "2026-12-10T18:53:08Z"
+actor = "lognd"
+rev = 1
