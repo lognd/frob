@@ -1,0 +1,1 @@
+`frob init` reads the workflow files, `Cargo.toml`, `pnpm-workspace.yaml` and `package.json` it detects through the size-capped regular-file reader, so a repository link to a device or a huge file no longer hangs or exhausts it.

@@ -113,8 +113,12 @@ fn workflow_config(root: &Path, rel: &str) -> CiConfig {
         runs_frob: false,
         problem: None,
     };
-    let text = match std::fs::read_to_string(root.join(rel)) {
-        Ok(t) => t,
+    let text = match gob_fs::read_regular_capped(&root.join(rel), gob_fs::MAX_CONFIG_BYTES) {
+        Ok(Some(t)) => t,
+        Ok(None) => {
+            config.problem = Some("unreadable: not found".to_owned());
+            return config;
+        }
         Err(e) => {
             config.problem = Some(format!("unreadable: {e}"));
             return config;
@@ -153,8 +157,7 @@ fn other_ci(root: &Path) -> Vec<CiConfig> {
 // frob:ticket 01M9BTVC8W2DCPP6CZTE6175HD
 /// The root `Cargo.toml` `[workspace]`, its `members` minus `exclude`.
 fn cargo_workspace(root: &Path) -> Option<WorkspaceInfo> {
-    let table: toml::Table = std::fs::read_to_string(root.join("Cargo.toml"))
-        .ok()?
+    let table: toml::Table = read_manifest(&root.join("Cargo.toml"), gob_fs::MAX_CONFIG_BYTES)?
         .parse()
         .ok()?;
     let ws = table.get("workspace")?.as_table()?;
@@ -203,7 +206,7 @@ fn npm_workspace(root: &Path) -> Option<WorkspaceInfo> {
 // frob:ticket 01M9BTVC8W2DCPP6CZTE6175HD
 /// `pnpm-workspace.yaml`'s `packages`.
 fn pnpm_workspace(root: &Path) -> Option<WorkspaceInfo> {
-    let text = std::fs::read_to_string(root.join("pnpm-workspace.yaml")).ok()?;
+    let text = read_manifest(&root.join("pnpm-workspace.yaml"), gob_fs::MAX_CONFIG_BYTES)?;
     let patterns = super::workflow_yaml::top_level_strings(&text, "packages").ok()?;
     Some(WorkspaceInfo {
         kind: "pnpm".to_owned(),
@@ -215,7 +218,15 @@ fn pnpm_workspace(root: &Path) -> Option<WorkspaceInfo> {
 // frob:ticket 01M9BTVC8W2DCPP6CZTE6175HD
 /// Parse the `package.json` at `path`; `None` when absent or not JSON.
 pub(crate) fn package_json(path: &Path) -> Option<serde_json::Value> {
-    serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()
+    serde_json::from_str(&read_manifest(path, gob_fs::MAX_CONFIG_BYTES)?).ok()
+}
+
+/// The text of the manifest at `path`, `None` when absent, unreadable, not a regular file or over `cap` bytes.
+///
+/// A repository decides what sits at a manifest name, so a link to a device or a huge file must not hang or exhaust `init`.
+// frob:ticket 01M9GMWJP2SKMV0VXN229TDEDM
+fn read_manifest(path: &Path, cap: u64) -> Option<String> {
+    gob_fs::read_regular_capped(path, cap).ok().flatten()
 }
 
 /// How one workspace pattern becomes members.
@@ -344,6 +355,20 @@ pub fn summary_lines(found: &Detected) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // frob:ticket 01M9GMWJP2SKMV0VXN229TDEDM
+    // frob:tests crates/frob/src/init/detect.rs::read_manifest
+    #[test]
+    fn a_manifest_over_the_cap_or_that_is_a_directory_reads_as_absent() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("package.json");
+        std::fs::write(&file, "0123456789").unwrap();
+        assert_eq!(read_manifest(&file, 100).as_deref(), Some("0123456789"));
+        assert_eq!(read_manifest(&file, 4), None);
+        let folder = dir.path().join("Cargo.toml");
+        std::fs::create_dir(&folder).unwrap();
+        assert_eq!(read_manifest(&folder, 100), None);
+    }
 
     /// Write `text` at `rel` under `root`, creating directories.
     fn put(root: &Path, rel: &str, text: &str) {
