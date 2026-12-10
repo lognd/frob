@@ -4,9 +4,10 @@ title = "frob doctor probes only rustc/cargo/python/pytest; python probe fails b
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-10T18:47:48Z"
-updated = "2026-12-10T18:47:48Z"
+updated = "2026-12-10T23:36:18Z"
 +++
 
 Pilot go/java/csharp/python. doctor Toolchain lists rustc, cargo, python, pytest only: no go, java/mvn/gradle, dotnet, node, uvx, even though dotnet, vitest, jest providers exist and COV004 says 'dotnet is not installed'. python shows '-' when the first python3/python on PATH is the WindowsApps Store stub although a real python is later on PATH (doctor.rs:417 probe_any).
