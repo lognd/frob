@@ -639,6 +639,7 @@ impl Workspace<'_> {
                     WorktreeError::Config(format!("creating {}: {e}", Shown::of(parent)))
                 })?;
             }
+            require_committed_config(repo, &self.primary_root(), &base)?;
             repo.worktree_add(path, branch, &base)?;
             // frob:ticket 01M4MNBNM0WGTXGH93PEV48F78
             let aged = normalize_mtimes(repo, path);
@@ -853,6 +854,32 @@ fn held_refusal(e: LeaseError, id: TicketId, handle: &str) -> WorktreeError {
             e.to_string(),
         )),
     }
+}
+
+/// Refuse a worktree when the primary checkout has a `frob.toml` that `base` does not contain, since the new worktree would start without it.
+///
+/// `frob init` leaves `frob.toml`, `.gitattributes` and `.gitignore` uncommitted; every frob verb in a worktree cut
+/// from such a base then fails `E-NO-CONFIG`.
+// frob:ticket 01M9GMN8EM4GEHMTJW1SY81SV0
+fn require_committed_config(repo: &Repo, primary: &Path, base: &str) -> Result<(), WorktreeError> {
+    if !primary.join("frob.toml").is_file() {
+        return Ok(());
+    }
+    if repo.read_blob_at(base, "frob.toml")?.is_some() {
+        return Ok(());
+    }
+    Err(WorktreeError::Refused(
+        Refusal::new(
+            "E-WORK-CONFIG-UNCOMMITTED",
+            RefusalClass::GuardNeedsAction,
+            format!(
+                "frob.toml exists in the main checkout but is not committed on {base}, so a ticket worktree cut from {base} would have no frob.toml (every frob verb there would fail E-NO-CONFIG); `frob init` leaves it, .gitattributes and .gitignore uncommitted"
+            ),
+        )
+        .with_remedy(format!(
+            "commit the init files on {base} (git add frob.toml .gitattributes .gitignore, then git commit), then rerun frob work"
+        )),
+    ))
 }
 
 /// Lexically resolve `.` and `..` so equal paths compare equal.

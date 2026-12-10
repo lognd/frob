@@ -79,6 +79,23 @@ impl Fixture {
         )
     }
 
+    /// Write `text` as `frob.toml` in the work tree and commit it to `main`, as a repository whose init files are committed has it.
+    // frob:ticket 01M9GMN8EM4GEHMTJW1SY81SV0
+    fn write_config(&self, text: &str) {
+        std::fs::write(self.root.join("frob.toml"), text).expect("config");
+        let repo = Repo::discover(&self.root).expect("repo");
+        repo.commit_paths(
+            MAIN,
+            &[(
+                RelPath::new("frob.toml").expect("path"),
+                Some(text.as_bytes().to_vec()),
+            )],
+            "config",
+            &CommitOptions::default(),
+        )
+        .expect("config commit");
+    }
+
     fn leases(&self) -> LeaseStore {
         let repo = Repo::discover(&self.root).expect("repo");
         LeaseStore::open(
@@ -363,11 +380,7 @@ fn worktree_dir_knob_moves_the_worktree() {
         return;
     }
     let fx = Fixture::new();
-    std::fs::write(
-        fx.root.join("frob.toml"),
-        "[worktree]\ndir = \"../custom/{repo}\"\n",
-    )
-    .expect("toml");
+    fx.write_config("[worktree]\ndir = \"../custom/{repo}\"\n");
     let ledger = fx.ledger(Some("alice"));
     let leases = fx.leases();
     let cfg = WorktreeConfig::load(&fx.root).expect("config");
@@ -387,6 +400,31 @@ fn worktree_dir_knob_moves_the_worktree() {
         .join("custom")
         .join("repo");
     assert_eq!(s.path.parent(), Some(want.as_path()));
+}
+
+// frob:ticket 01M9GMN8EM4GEHMTJW1SY81SV0
+// frob:tests crates/frob-worktree/src/work.rs::require_committed_config
+#[test]
+fn work_refuses_naming_the_commit_step_when_frob_toml_is_uncommitted() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    std::fs::write(fx.root.join("frob.toml"), "[pm.wip]\nin_progress = 1\n").expect("toml");
+    let ledger = fx.ledger(Some("alice"));
+    let leases = fx.leases();
+    let cfg = WorktreeConfig::load(&fx.root).expect("config");
+    let ws = Workspace {
+        ledger: &ledger,
+        leases: &leases,
+        config: &cfg,
+    };
+    let id = Fixture::ticket(&ledger, "Do it", TicketType::Task, &["x/**"]);
+    let err = ws
+        .work(&id.to_string(), &WorkOptions::default())
+        .expect_err("refused");
+    assert_eq!(refusal_code(&err), "E-WORK-CONFIG-UNCOMMITTED");
+    assert!(err.to_string().contains("frob.toml"), "{err}");
 }
 
 #[test]
@@ -805,7 +843,7 @@ fn cli_work_past_the_repository_limit_exits_3_with_the_wip_code() {
         return;
     }
     let fx = Fixture::new();
-    std::fs::write(fx.root.join("frob.toml"), "[pm.wip]\nin_progress = 1\n").expect("config");
+    fx.write_config("[pm.wip]\nin_progress = 1\n");
     let ledger = fx.ledger(None);
     let a = Fixture::ticket(&ledger, "First", TicketType::Task, &["a/**"]);
     let b = Fixture::ticket(&ledger, "Second", TicketType::Task, &["b/**"]);
@@ -881,7 +919,7 @@ fn expedite_is_granted_as_the_single_exception_when_the_limit_is_reached() {
         return;
     }
     let fx = Fixture::new();
-    std::fs::write(fx.root.join("frob.toml"), "[pm.wip]\nin_progress = 2\n").expect("config");
+    fx.write_config("[pm.wip]\nin_progress = 2\n");
     let ledger = fx.ledger(None);
     let a = classed_ticket(&ledger, "Std A", Class::Standard, "a/**");
     let b = classed_ticket(&ledger, "Std B", Class::Standard, "b/**");
@@ -911,7 +949,7 @@ fn a_second_expedite_exits_3_while_one_is_running() {
         return;
     }
     let fx = Fixture::new();
-    std::fs::write(fx.root.join("frob.toml"), "[pm.wip]\nin_progress = 5\n").expect("config");
+    fx.write_config("[pm.wip]\nin_progress = 5\n");
     let ledger = fx.ledger(None);
     let one = classed_ticket(&ledger, "Hotfix one", Class::Expedite, "h1/**");
     let two = classed_ticket(&ledger, "Hotfix two", Class::Expedite, "h2/**");
@@ -930,11 +968,7 @@ fn a_second_expedite_exits_3_while_one_is_running() {
         "{out}"
     );
     // raising the lane lets it through
-    std::fs::write(
-        fx.root.join("frob.toml"),
-        "[pm.wip]\nin_progress = 5\n[pm.classes]\nexpedite_max = 2\n",
-    )
-    .expect("config");
+    fx.write_config("[pm.wip]\nin_progress = 5\n[pm.classes]\nexpedite_max = 2\n");
     let (code, out, err) = gob_cli::run_for_test(&cli, &["work", &two.to_string()], &fx.root);
     assert_eq!(code, 0, "{out}{err}");
 }
@@ -947,11 +981,7 @@ fn the_gate_and_pm013_count_the_same_holders() {
         return;
     }
     let fx = Fixture::new();
-    std::fs::write(
-        fx.root.join("frob.toml"),
-        "[pm.wip]\nin_progress = 1\n[pm.classes]\nexpedite_max = 1\n",
-    )
-    .expect("config");
+    fx.write_config("[pm.wip]\nin_progress = 1\n[pm.classes]\nexpedite_max = 1\n");
     let ledger = fx.ledger(None);
     let a = classed_ticket(&ledger, "Std A", Class::Standard, "a/**");
     let hot = classed_ticket(&ledger, "Hotfix", Class::Expedite, "hot/**");
@@ -1570,11 +1600,7 @@ fn exclude_text(fx: &Fixture) -> String {
 
 /// Work two tickets with `[worktree] dir = <dir>` and return their paths.
 fn work_two(fx: &Fixture, dir: &str) -> Vec<PathBuf> {
-    std::fs::write(
-        fx.root.join("frob.toml"),
-        format!("[worktree]\ndir = \"{dir}\"\n"),
-    )
-    .expect("toml");
+    fx.write_config(&format!("[worktree]\ndir = \"{dir}\"\n"));
     let ledger = fx.ledger(Some("alice"));
     let leases = fx.leases();
     let cfg = WorktreeConfig::load(&fx.root).expect("config");
