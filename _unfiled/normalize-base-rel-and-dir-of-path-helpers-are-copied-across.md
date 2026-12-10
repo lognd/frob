@@ -4,7 +4,8 @@ title = "normalize(base, rel) and dir_of path helpers are copied across frob-doc
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-10T20:28:18Z"
-updated = "2026-12-10T20:28:18Z"
+updated = "2026-12-10T20:28:32Z"
 +++
