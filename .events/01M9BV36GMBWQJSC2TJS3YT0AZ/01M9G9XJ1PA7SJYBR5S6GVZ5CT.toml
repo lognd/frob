@@ -1,0 +1,103 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-10T15:40:59Z"
+digest = "5989662caeca1e86a38a097395f915e8ed303b2735b9af58aa55f8582146f684"
+exit_code = 0
+head = "a2f207d1f6d2058a4b64bf24b5cba5262d8836b2"
+inline = '''
+   Compiling windows-sys v0.61.2
+   Compiling winapi-util v0.1.11
+   Compiling tempfile v3.27.0
+   Compiling anstyle-wincon v3.0.11
+   Compiling anstyle-query v1.1.5
+   Compiling nu-ansi-term v0.50.3
+   Compiling gix-sec v0.14.2
+   Compiling anstream v1.0.0
+   Compiling same-file v1.0.6
+   Compiling walkdir v2.5.0
+   Compiling tracing-subscriber v0.3.23
+   Compiling clap_builder v4.6.7
+   Compiling gix-features v0.49.1
+   Compiling ignore v0.4.33
+   Compiling gix-hash v0.26.2
+   Compiling gix-fs v0.22.1
+   Compiling gix-glob v0.27.1
+   Compiling gix-transport v0.59.2
+   Compiling gix-tempfile v24.0.0
+   Compiling gix-hashtable v0.16.0
+   Compiling gix-commitgraph v0.39.0
+   Compiling gix-refspec v0.45.1
+   Compiling gix-attributes v0.35.0
+   Compiling gob-walk v0.533.4 (<worktree>\crates\gob-walk)
+   Compiling gix-object v0.64.1
+   Compiling gix-lock v24.0.0
+   Compiling gix-ignore v0.22.1
+   Compiling gob-log v0.533.4 (<worktree>\crates\gob-log)
+   Compiling gix-pathspec v0.20.0
+   Compiling gix-shallow v0.13.0
+   Compiling gob-ir v0.533.4 (<worktree>\crates\gob-ir)
+   Compiling gob-exec v0.533.4 (<worktree>\crates\gob-exec)
+   Compiling clap v4.6.7
+   Compiling gix-revwalk v0.35.0
+   Compiling gix-ref v0.67.1
+   Compiling gix-filter v0.34.0
+   Compiling gix-pack v0.74.2
+   Compiling gix-traverse v0.61.0
+   Compiling gix-revision v0.49.1
+   Compiling gix-index v0.55.0
+   Compiling gix-discover v0.55.0
+   Compiling gix-config v0.60.0
+   Compiling gix-odb v0.84.0
+   Compiling gix-protocol v0.65.1
+   Compiling gix-worktree v0.56.0
+   Compiling gix-diff v0.67.1
+   Compiling gob-rules v0.533.4 (<worktree>\crates\gob-rules)
+   Compiling gix-dir v0.29.1
+   Compiling gob-pattern v0.533.4 (<worktree>\crates\gob-pattern)
+   Compiling gix-status v0.34.1
+   Compiling gix-merge v0.20.1
+   Compiling gix-submodule v0.34.0
+   Compiling gob-config v0.533.4 (<worktree>\crates\gob-config)
+   Compiling gob-diagnostics v0.533.4 (<worktree>\crates\gob-diagnostics)
+   Compiling gix-worktree-state v0.34.1
+   Compiling gix v0.87.1
+   Compiling gob-cli v0.533.4 (<worktree>\crates\gob-cli)
+   Compiling crunk-spec v0.533.4 (<worktree>\crates\crunk-spec)
+   Compiling gob-trust v0.533.4 (<worktree>\crates\gob-trust)
+   Compiling gob-cache v0.533.4 (<worktree>\crates\gob-cache)
+   Compiling gob-symbols v0.533.4 (<worktree>\crates\gob-symbols)
+   Compiling gob-git v0.533.4 (<worktree>\crates\gob-git)
+   Compiling crunk-gallery v0.533.4 (<worktree>\crates\crunk-gallery)
+   Compiling crunk-tailwind v0.533.4 (<worktree>\crates\crunk-tailwind)
+   Compiling crunk-scene v0.533.4 (<worktree>\crates\crunk-scene)
+   Compiling gob-directives v0.533.4 (<worktree>\crates\gob-directives)
+   Compiling gob-plan v0.533.4 (<worktree>\crates\gob-plan)
+   Compiling crunk-layout v0.533.4 (<worktree>\crates\crunk-layout)
+   Compiling crunk-tokens v0.533.4 (<worktree>\crates\crunk-tokens)
+   Compiling gob-check v0.533.4 (<worktree>\crates\gob-check)
+   Compiling crunk-ingest v0.533.4 (<worktree>\crates\crunk-ingest)
+   Compiling gob-frameworks v0.533.4 (<worktree>\crates\gob-frameworks)
+   Compiling gob-packs v0.533.4 (<worktree>\crates\gob-packs)
+   Compiling crunk-rules v0.533.4 (<worktree>\crates\crunk-rules)
+   Compiling gob-product v0.533.4 (<worktree>\crates\gob-product)
+   Compiling crunk-check v0.533.4 (<worktree>\crates\crunk-check)
+    Finished `test` profile [unoptimized] target(s) in 1m 24s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 2470b122-1ae8-4330-820d-95c229e0405e with nextest profile: default
+    Starting 3 tests across 4 binaries (187 tests skipped)
+        PASS [   0.016s] gob-product check::lines_tests::findings_at_other_places_or_with_other_reasons_stay_apart
+        PASS [   0.023s] gob-product check::lines_tests::unresolved_findings_with_one_reason_at_one_place_share_a_line
+        PASS [   0.033s] crunk-layout::it solve_scene::solve_scene_refusal_counts_the_elements_instead_of_listing_each
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.035s] 3 tests run: 3 passed, 187 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p crunk-layout -p gob-product -E 'test(solve_scene_refusal_counts_the_elements) | test(unresolved_findings_with_one_reason) | test(findings_at_other_places_or_with_other_reasons)'"
+size = 4162
+status = "measured"
+test_count = 3
+tests_digest = "3af1fe134a9d772c062d738a02e50de9bb33ad5db1c51b68b83e07c95e4a9b47"
+at = "2026-12-10T15:40:59Z"
+actor = "lognd"
+rev = 1

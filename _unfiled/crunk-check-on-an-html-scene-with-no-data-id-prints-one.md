@@ -11,5 +11,5 @@ updated = "2026-12-10T15:40:59Z"
 
 [[acceptance]]
 text = "Given an HTML scene with no data-id, when crunk check runs, then one line counts the elements and identical unresolved findings share one line"
-bound = false
+bound = true
 +++
