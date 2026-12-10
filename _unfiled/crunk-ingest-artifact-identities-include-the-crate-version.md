@@ -1,0 +1,10 @@
++++
+id = "01M9GM7RPAYHGZHXZYWZS82WDW"
+title = "crunk-ingest artifact identities include the crate version and the JSX ingest version"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-10T18:42:48Z"
+updated = "2026-12-10T18:42:48Z"
++++

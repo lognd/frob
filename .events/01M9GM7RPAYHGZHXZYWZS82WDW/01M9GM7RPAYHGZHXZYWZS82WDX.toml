@@ -1,0 +1,8 @@
+kind = "create"
+title = "crunk-ingest artifact identities include the crate version and the JSX ingest version"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-10T18:42:48Z"
+actor = "lognd"
+rev = 1
