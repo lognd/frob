@@ -4,7 +4,8 @@ title = "pnpm-workspace.yaml read lexically in gob-symbols nodejs.rs and duplica
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-10T18:53:59Z"
-updated = "2026-12-10T18:53:59Z"
+updated = "2026-12-10T18:54:06Z"
 +++
