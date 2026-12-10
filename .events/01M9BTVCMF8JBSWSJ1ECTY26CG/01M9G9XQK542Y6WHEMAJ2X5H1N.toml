@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-10T15:42:29Z"
+digest = "0e1a2553161688cdc05a6b5e52d6fdb902c2516c6ed4cffeb93abd96624e586b"
+exit_code = 101
+head = "a2f207d1f6d2058a4b64bf24b5cba5262d8836b2"
+inline = '''
+error: package ID specification `frob` did not match any packages
+
+help: a package with a similar name exists: `glob`
+error: command `'~\.rustup\toolchains\1.98.0-x86_64-pc-windows-msvc\bin\cargo.exe' '--color=never' test --no-run '--message-format=json-render-diagnostics' '--package=frob'` exited with code 101
+'''
+passed = false
+provider = "nextest"
+ref = "-p frob -E 'test(the_guide_is_named_only_where_the_repository_has_it)'"
+size = 313
+status = "measured"
+at = "2026-12-10T15:42:29Z"
+actor = "lognd"
+rev = 1
