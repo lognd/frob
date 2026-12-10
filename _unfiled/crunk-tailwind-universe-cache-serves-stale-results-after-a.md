@@ -4,7 +4,8 @@ title = "crunk tailwind universe cache serves stale results after a rebuild with
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-10T15:38:26Z"
-updated = "2026-12-10T15:38:26Z"
+updated = "2026-12-10T15:38:34Z"
 +++
