@@ -4,7 +4,8 @@ title = "grimble check on a fresh Rust/TypeScript repo: ten 'has no rust/typescr
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 5
 reporter = "lognd"
 created = "2026-12-10T15:41:19Z"
-updated = "2026-12-10T15:41:19Z"
+updated = "2026-12-10T15:41:22Z"
 +++
