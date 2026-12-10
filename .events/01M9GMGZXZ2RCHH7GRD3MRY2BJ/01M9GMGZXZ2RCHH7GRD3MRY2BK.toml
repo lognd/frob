@@ -1,0 +1,9 @@
+kind = "create"
+title = "grimble vet reads only Cargo.lock: uv.lock, go.sum, package-lock, packages.lock.json, Maven/Gradle locks give E-USAGE 'no Cargo.lock'"
+type = "bug"
+category = "todo"
+priority = "medium"
+body = "Pilot python/go/java/csharp. grimble vet on a non-Rust repo exits with 'no Cargo.lock at <dir>'. Advisory source is RustSec only. Design: parse other lockfiles into the same package model and take OSV advisories per ecosystem; until then say 'vet supports Cargo.lock only' in help and doctor."
+at = "2026-12-10T18:47:50Z"
+actor = "lognd"
+rev = 1
