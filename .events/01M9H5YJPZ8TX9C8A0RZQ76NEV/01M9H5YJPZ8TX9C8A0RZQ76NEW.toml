@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble-lints unity/testq passes match substrings of node text (Input=, isKinematic, Math, Date) instead of nodes"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-10T23:52:21Z"
+actor = "lognd"
+rev = 1
