@@ -1,0 +1,1 @@
+Windows sharing violations and access-denied errors on ref updates, atomic writes, removals and lease/state files are now retried through one shared classifier (`gob_fs::is_transient`, `retry_transient`) instead of failing the command.

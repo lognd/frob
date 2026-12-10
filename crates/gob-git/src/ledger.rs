@@ -608,6 +608,7 @@ impl Repo {
         Ok(editor.write().map_err(odb_err)?.detach())
     }
 
+    // frob:ticket 01M9G9P3AP344QAT3V49XXWFE1
     fn cas(
         &self,
         full: &str,
@@ -636,13 +637,23 @@ impl Repo {
                 })?,
             deref: false,
         };
-        let mut buf = gix::date::parse::TimeBuf::default();
-        match self
-            .gix
-            .edit_references_as([edit], Some(sig.to_ref(&mut buf)))
-        {
-            Ok(_) => Ok(()),
-            Err(e) => Err(classify(&e)),
+        let mut attempt = 1;
+        loop {
+            let mut buf = gix::date::parse::TimeBuf::default();
+            match self
+                .gix
+                .edit_references_as([edit.clone()], Some(sig.to_ref(&mut buf)))
+            {
+                Ok(_) => return Ok(()),
+                // A reader holding the ref or its lock makes Windows refuse the rename for a
+                // moment; the transaction left the ref untouched, so it is simply run again.
+                Err(e) if is_transient_edit(&e, cfg!(windows)) && attempt < gob_fs::ATTEMPTS => {
+                    debug!(ref_name = %full, attempt, error = %e, "transient ref write error; retrying");
+                    std::thread::sleep(gob_fs::backoff(attempt));
+                    attempt += 1;
+                }
+                Err(e) => return Err(classify(&e)),
+            }
         }
     }
 
@@ -991,6 +1002,33 @@ enum CasError {
     Fatal(GitError),
 }
 
+/// The OS error under a failed ref transaction, when the failure is a file operation (the lock
+/// rename, a delete, a preprocessing step), not a compare-and-swap mismatch.
+// frob:ticket 01M9G9P3AP344QAT3V49XXWFE1
+fn edit_io_error(e: &gix::reference::edit::Error) -> Option<&std::io::Error> {
+    use gix::reference::edit::Error as E;
+    use gix::refs::file::transaction::commit::Error as C;
+    use gix::refs::file::transaction::prepare::Error as P;
+    match e {
+        E::FileTransactionPrepare(P::Io(io) | P::PreprocessingFailed(io)) => Some(io),
+        E::FileTransactionCommit(
+            C::LockCommit { source, .. }
+            | C::PreprocessingFailed { source }
+            | C::DeleteReference { err: source, .. },
+        ) => Some(source),
+        _ => None,
+    }
+}
+
+/// True when the ref transaction failed on a sharing violation or access denied that clears on its own.
+///
+/// `windows` is a parameter so a test simulates the Windows codes on any host.
+// frob:ticket 01M9G9P3AP344QAT3V49XXWFE1
+fn is_transient_edit(e: &gix::reference::edit::Error, windows: bool) -> bool {
+    edit_io_error(e)
+        .is_some_and(|io| gob_fs::is_transient_code(io.kind(), io.raw_os_error(), windows))
+}
+
 /// Split a failed ref transaction into "someone else moved the ref" and real failures.
 fn classify(e: &gix::reference::edit::Error) -> CasError {
     use gix::reference::edit::Error as E;
@@ -1003,5 +1041,51 @@ fn classify(e: &gix::reference::edit::Error) -> CasError {
             | P::LockAcquire { .. }),
         ) => CasError::Lost(p.to_string()),
         _ => CasError::Fatal(GitError::Ref(e.to_string())),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gix::reference::edit::Error as E;
+    use gix::refs::file::transaction::commit::Error as C;
+
+    fn lock_commit(source: std::io::Error) -> E {
+        E::FileTransactionCommit(C::LockCommit {
+            source,
+            full_name: BString::from("refs/heads/x"),
+        })
+    }
+
+    // frob:tests crates/gob-git/src/ledger.rs::is_transient_edit
+    // frob:ticket 01M9G9P3AP344QAT3V49XXWFE1
+    #[test]
+    fn a_sharing_violation_on_the_lock_rename_is_transient_on_windows_only() {
+        let e = lock_commit(std::io::Error::from_raw_os_error(32));
+        assert!(is_transient_edit(&e, true));
+        assert!(!is_transient_edit(&e, false));
+    }
+
+    // frob:tests crates/gob-git/src/ledger.rs::is_transient_edit
+    // frob:ticket 01M9G9P3AP344QAT3V49XXWFE1
+    #[test]
+    fn access_denied_on_the_lock_rename_is_transient_but_a_missing_path_is_not() {
+        let denied = lock_commit(std::io::Error::from(std::io::ErrorKind::PermissionDenied));
+        assert!(is_transient_edit(&denied, true));
+        let gone = lock_commit(std::io::Error::from(std::io::ErrorKind::NotFound));
+        assert!(!is_transient_edit(&gone, true));
+    }
+
+    // frob:tests crates/gob-git/src/ledger.rs::edit_io_error
+    // frob:ticket 01M9G9P3AP344QAT3V49XXWFE1
+    #[test]
+    fn a_compare_and_swap_mismatch_carries_no_os_error() {
+        use gix::refs::file::transaction::prepare::Error as P;
+        let e = E::FileTransactionPrepare(P::MustExist {
+            full_name: BString::from("refs/heads/x"),
+            expected: Target::Object(gix::ObjectId::null(gix::hash::Kind::Sha1)),
+        });
+        assert!(edit_io_error(&e).is_none());
+        assert!(!is_transient_edit(&e, true));
     }
 }

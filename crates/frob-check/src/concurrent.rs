@@ -204,12 +204,13 @@ fn judge_grave(seen: Option<&LockHolder>, judged: Option<&LockHolder>, now: u64)
 /// A failure to restore the record (the moved-aside file is then kept, never dropped), else the
 /// result of removing `grave`.
 // frob:ticket 01M92B4D7ZNKBW5ACK3WAVAEDX
+// frob:ticket 01M9G9P3AP344QAT3V49XXWFE1
 fn settle_grave(path: &Path, grave: &Path, verdict: GraveVerdict) -> std::io::Result<()> {
     if verdict == GraveVerdict::Restore {
         // Not the record we judged: restore it unless something new already took the name.
         gob_fs::link_no_clobber(grave, path)?;
     }
-    std::fs::remove_file(grave)
+    gob_fs::retry_transient(|| std::fs::remove_file(grave))
 }
 
 /// Whether a lock record no longer deserves its lock at `now` (unix seconds).

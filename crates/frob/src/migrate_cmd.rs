@@ -214,9 +214,10 @@ pub fn register(cli: gob_cli::Cli) -> gob_cli::Cli {
 }
 
 /// Write the converted baseline, then retire the old ratchet lock.
+// frob:ticket 01M9G9P3AP344QAT3V49XXWFE1
 fn retire_lock(base_path: &Path, lock_path: &Path, baseline: &Baseline) -> Result<(), CliError> {
     gob_fs::write_atomic(base_path, baseline.render().as_bytes()).map_err(CliError::internal)?;
-    std::fs::remove_file(lock_path).map_err(CliError::internal)
+    gob_fs::retry_transient(|| std::fs::remove_file(lock_path)).map_err(CliError::internal)
 }
 
 #[cfg(test)]

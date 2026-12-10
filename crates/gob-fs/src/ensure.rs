@@ -16,17 +16,19 @@ pub fn ensure_parent(path: &Path) -> io::Result<()> {
 /// Remove the file at `path`; a file that is already absent is success.
 ///
 /// # Errors
-/// Any I/O error other than the file not existing.
+/// Any I/O error other than the file not existing, after a transient sharing violation was retried.
+// frob:ticket 01M9G9P3AP344QAT3V49XXWFE1
 pub fn remove_file_if_present(path: &Path) -> io::Result<()> {
-    absent_is_ok(fs::remove_file(path))
+    absent_is_ok(crate::retry_transient(|| fs::remove_file(path)))
 }
 
 /// Remove the directory tree at `path`; a tree that is already absent is success.
 ///
 /// # Errors
-/// Any I/O error other than the directory not existing.
+/// Any I/O error other than the directory not existing, after a transient sharing violation was retried.
+// frob:ticket 01M9G9P3AP344QAT3V49XXWFE1
 pub fn remove_dir_all_if_present(path: &Path) -> io::Result<()> {
-    absent_is_ok(fs::remove_dir_all(path))
+    absent_is_ok(crate::retry_transient(|| fs::remove_dir_all(path)))
 }
 
 /// True when the file at `path` reads as UTF-8 text satisfying `pred`; unreadable counts as false.

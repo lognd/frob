@@ -149,12 +149,13 @@ impl StateStore {
     ///
     /// # Errors
     /// [`StateError`] on a bad name or an I/O failure other than absence.
+    // frob:ticket 01M9G9P3AP344QAT3V49XXWFE1
     pub fn get(&self, kind: &str, id: &str) -> Result<Lookup, StateError> {
         let path = self.entry_path(kind, id)?;
         let bytes = match read_with_retry(&path) {
             Ok(b) => b,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Lookup::Miss),
-            Err(e) if is_transient_read(&e) => {
+            Err(e) if gob_fs::is_transient(&e) => {
                 tracing::debug!(error = %e, "state entry unreadable after retries; treating as miss");
                 return Ok(Lookup::Miss);
             }
@@ -233,27 +234,8 @@ fn make_dir(dir: &Path) -> Result<(), StateError> {
     fs::create_dir_all(dir).map_err(io("create dir", dir))
 }
 
-/// Attempts made to read an entry while a concurrent replace holds it.
-const READ_ATTEMPTS: u32 = 8;
-
-/// True for errors Windows raises while a file is mid-replace or delete-pending.
-fn is_transient_read(e: &std::io::Error) -> bool {
-    // 32 = ERROR_SHARING_VIOLATION, 33 = ERROR_LOCK_VIOLATION (Windows only).
-    e.kind() == std::io::ErrorKind::PermissionDenied
-        || (cfg!(windows) && matches!(e.raw_os_error(), Some(32 | 33)))
-}
-
-/// Read a file, retrying transient replace-window errors with a short bounded backoff.
+/// Read a file, riding out the transient errors a concurrent replace raises (shared classifier).
+// frob:ticket 01M9G9P3AP344QAT3V49XXWFE1
 fn read_with_retry(path: &std::path::Path) -> std::io::Result<Vec<u8>> {
-    let mut attempt = 0;
-    loop {
-        match fs::read(path) {
-            Err(e) if is_transient_read(&e) && attempt + 1 < READ_ATTEMPTS => {
-                attempt += 1;
-                tracing::debug!(attempt, error = %e, "transient state read error; retrying");
-                std::thread::sleep(std::time::Duration::from_millis(1 << attempt.min(5)));
-            }
-            other => return other,
-        }
-    }
+    gob_fs::retry_transient(|| fs::read(path))
 }

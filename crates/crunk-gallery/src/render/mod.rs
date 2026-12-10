@@ -296,11 +296,9 @@ fn artifact_name(cell: &Cell) -> Result<String, RenderError> {
 }
 
 /// Removes the file at `path` if there is one, so a child that writes nothing is detected.
+// frob:ticket 01M9G9P3AP344QAT3V49XXWFE1
 pub(crate) fn remove_stale(path: &Path) -> std::io::Result<()> {
-    match std::fs::remove_file(path) {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
-        _ => Ok(()),
-    }
+    gob_fs::remove_file_if_present(path)
 }
 
 /// Render one cell through the renderer its platform names, then verify and hash the PNG.

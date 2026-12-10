@@ -696,12 +696,10 @@ fn read_dir_entries_capped<T: serde::de::DeserializeOwned>(
     Ok(out)
 }
 
+// frob:ticket 01M9G9P3AP344QAT3V49XXWFE1
 fn remove_file(path: &Path) -> Result<(), LandError> {
-    match std::fs::remove_file(path) {
-        Ok(()) => Ok(()),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(e) => Err(LandError::io(format!("removing {}", Shown::of(path)), e)),
-    }
+    gob_fs::remove_file_if_present(path)
+        .map_err(|e| LandError::io(format!("removing {}", Shown::of(path)), e))
 }
 
 #[cfg(test)]

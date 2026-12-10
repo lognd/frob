@@ -347,12 +347,13 @@ impl LeaseStore {
     /// # Errors
     ///
     /// Lock and I/O failures.
+    // frob:ticket 01M9G9P3AP344QAT3V49XXWFE1
     pub fn quarantine_corrupt(&self) -> Result<Vec<PathBuf>, LeaseError> {
         let _lock = self.lock()?;
         let mut moved = Vec::new();
         for c in self.scan()?.1 {
             let dest = c.path.with_extension("toml.corrupt");
-            fs::rename(&c.path, &dest)
+            gob_fs::retry_transient(|| fs::rename(&c.path, &dest))
                 .map_err(|e| LeaseError::io(format!("quarantining {}", Shown::of(&c.path)), e))?;
             tracing::info!(from = %Shown::of(&c.path), to = %Shown::of(&dest), "corrupt lease quarantined");
             moved.push(dest);
@@ -361,6 +362,7 @@ impl LeaseStore {
     }
 
     /// Live leases, deleting expired ones (requires the lock).
+    // frob:ticket 01M9G9P3AP344QAT3V49XXWFE1
     fn live_pruned(&self, _lock: &LockGuard, now: Stamp) -> Result<Vec<Lease>, LeaseError> {
         let mut live = Vec::new();
         for lease in self.read_all()? {
@@ -369,7 +371,7 @@ impl LeaseStore {
             } else {
                 let path = self.lease_path(lease.ticket);
                 tracing::info!(ticket = %lease.ticket, holder = %lease.holder, "lease expired and removed");
-                match fs::remove_file(&path) {
+                match gob_fs::retry_transient(|| fs::remove_file(&path)) {
                     Ok(()) => {}
                     Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
                         tracing::debug!(ticket = %lease.ticket, "expired lease file already gone");

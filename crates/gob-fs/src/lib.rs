@@ -13,6 +13,7 @@ mod gitdir;
 mod node_modules;
 mod path;
 mod realdir;
+mod transient;
 
 pub use ensure::{
     MAX_CONFIG_BYTES, copy_tree, ensure_parent, read_optional, read_regular_capped,
@@ -27,6 +28,9 @@ pub use path::{
     simplify_verbatim, strictly_inside,
 };
 pub use realdir::is_real_dir;
+pub use transient::{
+    ATTEMPTS, backoff, is_transient, is_transient_code, retry_transient, retry_with,
+};
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
@@ -107,10 +111,12 @@ fn sync_parent(path: &Path) -> io::Result<()> {
 ///
 /// On Windows a read-only target refuses the replace. That is a deliberate protection, so the
 /// refusal is returned as it is and the caller's cleanup removes the staged file; the flag is
-/// never cleared on the caller's behalf.
+/// never cleared on the caller's behalf. A transient sharing violation is retried first.
 // frob:ticket 01M91R3CK132XR0HR8M020Q3PJ
+// frob:ticket 01M9G9P3AP344QAT3V49XXWFE1
 fn commit_staged(tmp: &Path, target: &Path) -> io::Result<()> {
-    fs::rename(tmp, target)
+    // A reader holding the target open makes Windows refuse the replace for a moment.
+    retry_transient(|| fs::rename(tmp, target))
 }
 
 /// Shared body: stage, sync, rename, sync the parent, clean up on failure.
