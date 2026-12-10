@@ -244,23 +244,55 @@ fn classify(pattern: &str) -> Pattern<'_> {
 ///
 /// A literal path is a member when it holds `marker`; `dir/*` lists the subdirectories of `dir` that do. Any
 /// other pattern (a `**`, a negation) is kept as written, so the report never claims a member it did not see.
+/// The pattern kind is decided by [`classify`]; this only reads the directories that kind names.
 fn expand_members(root: &Path, patterns: &[String], marker: &str) -> Vec<String> {
     let mut out = Vec::new();
     for pattern in patterns {
-        let pattern = pattern.trim_start_matches("./").trim_end_matches('/');
-        match classify(pattern) {
-            Pattern::Children(dir) => out.extend(child_members(root, dir, marker)),
-            Pattern::Verbatim(p) => out.push(p.to_owned()),
-            Pattern::Literal(p) => {
-                if root.join(p).join(marker).is_file() {
-                    out.push(p.to_owned());
-                }
-            }
-        }
+        let kind = classify(pattern.trim_start_matches("./").trim_end_matches('/'));
+        out.extend(kind.verbatim().map(str::to_owned));
+        out.extend(
+            kind.children_of()
+                .into_iter()
+                .flat_map(|dir| child_members(root, dir, marker)),
+        );
+        out.extend(
+            kind.literal()
+                .filter(|p| root.join(p).join(marker).is_file())
+                .map(str::to_owned),
+        );
     }
     out.sort();
     out.dedup();
     out
+}
+
+impl<'a> Pattern<'a> {
+    // frob:ticket 01M9CAHE1G83TGMZHVAYHXACME
+    /// The text to report as written, for a pattern that is not expanded.
+    fn verbatim(&self) -> Option<&'a str> {
+        match self {
+            Pattern::Verbatim(p) => Some(p),
+            _ => None,
+        }
+    }
+
+    // frob:ticket 01M9CAHE1G83TGMZHVAYHXACME
+    /// The directory whose subdirectories are the candidate members, for a `dir/*` pattern.
+    fn children_of(&self) -> Option<&'a str> {
+        match self {
+            Pattern::Children(dir) => Some(dir),
+            _ => None,
+        }
+    }
+
+    // frob:ticket 01M9CAHE1G83TGMZHVAYHXACME
+    /// The path to test for the marker, for a literal pattern.
+    fn literal(&self) -> Option<&'a str> {
+        match self {
+            Pattern::Literal(p) => Some(p),
+            _ => None,
+        }
+    }
 }
 
 /// The subdirectories `dir/<name>` of `root` that hold `marker`.
