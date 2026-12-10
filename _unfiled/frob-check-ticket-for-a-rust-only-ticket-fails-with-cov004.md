@@ -4,7 +4,8 @@ title = "frob check --ticket for a Rust-only ticket fails with COV004 javascript
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 5
 reporter = "lognd"
 created = "2026-12-10T15:41:28Z"
-updated = "2026-12-10T15:41:28Z"
+updated = "2026-12-10T15:41:30Z"
 +++
