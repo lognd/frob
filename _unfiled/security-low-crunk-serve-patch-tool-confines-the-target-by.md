@@ -1,0 +1,10 @@
++++
+id = "01M9GMXX5E14D6AAAXQHV4VJWH"
+title = "SECURITY low: crunk serve patch tool confines the target by canonicalize and writes later, leaving a swap window between check and write"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-10T18:54:53Z"
+updated = "2026-12-10T18:54:53Z"
++++
