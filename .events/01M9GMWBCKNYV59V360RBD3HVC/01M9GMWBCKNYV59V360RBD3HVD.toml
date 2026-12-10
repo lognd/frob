@@ -1,0 +1,8 @@
+kind = "create"
+title = "Binding gaps cause unresolved: no import_patterns for java/csharp/c/cpp/shell, imports Gap for go/java/shell/c/cpp, Zig/Cuda opaque, env-read classifier lexical in grimble-bind caps.rs"
+type = "task"
+category = "todo"
+priority = "medium"
+at = "2026-12-10T18:54:02Z"
+actor = "lognd"
+rev = 1
