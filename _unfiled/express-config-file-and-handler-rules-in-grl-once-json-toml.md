@@ -4,7 +4,8 @@ title = "Express config-file and handler rules in GRL once json/toml/xml fact so
 type = "task"
 category = "todo"
 priority = "medium"
+points = 5
 reporter = "lognd"
 created = "2026-12-10T23:52:22Z"
-updated = "2026-12-10T23:52:22Z"
+updated = "2026-12-10T23:52:26Z"
 +++
