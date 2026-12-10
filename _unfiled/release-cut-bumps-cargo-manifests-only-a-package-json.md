@@ -1,0 +1,10 @@
++++
+id = "01M9G9VW81K6XDEQ0FRV954MPJ"
+title = "release cut bumps Cargo manifests only: a package.json version in a TypeScript+Rust monorepo is neither bumped nor reported as skipped"
+type = "task"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-10T15:41:32Z"
+updated = "2026-12-10T15:41:32Z"
++++
