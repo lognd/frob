@@ -4,6 +4,7 @@ title = "frob ticket update --add-acceptance does not warn when the ticket alrea
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-10T16:05:16Z"
 updated = "2026-12-10T16:05:16Z"
