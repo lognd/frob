@@ -4,7 +4,8 @@ title = "crunk explain --color-ink is read as the global --color flag instead of
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-10T19:21:09Z"
-updated = "2026-12-10T19:21:09Z"
+updated = "2026-12-10T19:21:16Z"
 +++
