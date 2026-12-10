@@ -4,7 +4,8 @@ title = "E-MILESTONE-EXISTS remedy named add|remove as one verb path, which the 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-10T16:35:26Z"
-updated = "2026-12-10T16:35:26Z"
+updated = "2026-12-10T16:35:28Z"
 +++
