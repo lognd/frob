@@ -4,6 +4,7 @@ title = "frob init detects only cargo workspaces: a package.json (npm/pnpm) work
 type = "task"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-10T15:40:49Z"
 updated = "2026-12-10T15:40:49Z"
