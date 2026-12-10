@@ -27,5 +27,5 @@ fn report_prints_the_tailwind_presence_table() {
         .iter()
         .map(|r| r.item.as_str())
         .collect();
-    assert_eq!(items, ["node", "tailwindcss", "helper"]);
+    assert_eq!(items, ["node", "tailwindcss", "helper", "execution"]);
 }

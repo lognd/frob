@@ -84,9 +84,10 @@ fn doctor_never_executes_repository_javascript() {
 }
 
 // frob:tests crates/crunk-check/src/tailwind.rs::doctor
+// frob:ticket 01M9GN6JD8S8WNJ4C3E4VANGFE
 #[test]
-fn doctor_lists_three_rows() {
+fn doctor_lists_four_rows() {
     let (dir, _marker) = booby_trapped("");
     let report = crunk_check::tailwind_doctor(dir.path());
-    assert_eq!(report.rows.len(), 3);
+    assert_eq!(report.rows.len(), 4);
 }

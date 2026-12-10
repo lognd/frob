@@ -69,16 +69,6 @@ fn identity(root_font_size: f64) -> String {
     )
 }
 
-#[cfg(test)]
-mod identity_tests {
-    // frob:tests crates/crunk-ingest/src/jsx/project.rs::identity
-    // frob:ticket 01M9GM7RPAYHGZHXZYWZS82WDW
-    #[test]
-    fn the_jsx_identity_names_the_crate_version() {
-        assert!(super::identity(16.0).contains(env!("CARGO_PKG_VERSION")));
-    }
-}
-
 /// The project's TS-family sources, read from disk, in path order; unreadable ones become
 /// diagnostics when they are candidates.
 fn read_sources(
@@ -272,4 +262,14 @@ pub(crate) fn ingest(
         "jsx ingest complete"
     );
     Ok(out)
+}
+
+#[cfg(test)]
+mod identity_tests {
+    // frob:tests crates/crunk-ingest/src/jsx/project.rs::identity
+    // frob:ticket 01M9GM7RPAYHGZHXZYWZS82WDW
+    #[test]
+    fn the_jsx_identity_names_the_crate_version() {
+        assert!(super::identity(16.0).contains(env!("CARGO_PKG_VERSION")));
+    }
 }

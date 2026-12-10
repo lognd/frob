@@ -130,16 +130,6 @@ fn producer_identity(root_font_size: f64) -> String {
     )
 }
 
-#[cfg(test)]
-mod identity_tests {
-    // frob:tests crates/crunk-ingest/src/walk.rs::producer_identity
-    // frob:ticket 01M9GM7RPAYHGZHXZYWZS82WDW
-    #[test]
-    fn the_producer_identity_names_the_crate_version() {
-        assert!(super::producer_identity(16.0).contains(env!("CARGO_PKG_VERSION")));
-    }
-}
-
 /// What loading one file produced, before it is placed.
 enum Loaded {
     /// The file sits outside `css_root`.
@@ -479,4 +469,14 @@ pub fn ingest_paths(
     ingest.files(&named);
     ingest.jsx(Some(paths))?;
     Ok(ingest.finish())
+}
+
+#[cfg(test)]
+mod identity_tests {
+    // frob:tests crates/crunk-ingest/src/walk.rs::producer_identity
+    // frob:ticket 01M9GM7RPAYHGZHXZYWZS82WDW
+    #[test]
+    fn the_producer_identity_names_the_crate_version() {
+        assert!(super::producer_identity(16.0).contains(env!("CARGO_PKG_VERSION")));
+    }
 }
