@@ -1,0 +1,8 @@
+kind = "create"
+title = "no way to derive a ticket's evidence from its frob:tests markers (evidence add --from-markers)"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-10T16:05:18Z"
+actor = "lognd"
+rev = 1
