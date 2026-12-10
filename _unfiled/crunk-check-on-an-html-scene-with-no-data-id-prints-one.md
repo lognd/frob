@@ -7,5 +7,9 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-08T22:06:26Z"
-updated = "2026-12-08T22:06:27Z"
+updated = "2026-12-10T15:40:59Z"
+
+[[acceptance]]
+text = "Given an HTML scene with no data-id, when crunk check runs, then one line counts the elements and identical unresolved findings share one line"
+bound = false
 +++

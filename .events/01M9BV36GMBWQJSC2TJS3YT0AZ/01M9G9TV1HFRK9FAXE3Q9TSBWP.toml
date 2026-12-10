@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Given an HTML scene with no data-id, when crunk check runs, then one line counts the elements and identical unresolved findings share one line"]
+moved = []
+at = "2026-12-10T15:40:59Z"
+actor = "lognd"
+rev = 1
