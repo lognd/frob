@@ -126,6 +126,7 @@ impl Command for Init {
         Ok(Self)
     }
 
+    // frob:ticket 01M9G9P530PR541JRDDVYDMR4D
     fn run(&self, ctx: &Context) -> Outcome<InitData> {
         let root = locate_root(&ctx.cwd);
         let descs = registered_tables();
@@ -143,15 +144,15 @@ impl Command for Init {
             .collect();
         let already = config.added.is_empty() && !model.changed && !gitignore.changed;
         tracing::info!(already, "init finished");
-        let advice = recommendations.clone();
-        let payload = Payload::new(InitData {
+        // The text view prints `recommendations` with the rest of the data, so they are not
+        // also raised as warnings (that printed each one twice).
+        Ok(Payload::new(InitData {
             root: Shown::of(&root).to_string(),
             config,
             model,
             gitignore,
             recommendations,
         })
-        .with_already(already);
-        Ok(advice.into_iter().fold(payload, Payload::with_warning))
+        .with_already(already))
     }
 }

@@ -539,6 +539,17 @@ fn config_diff_lists_the_weakenings_between_base_and_head() {
 }
 
 // frob:tests crates/grimble/src/init.rs::run
+// frob:ticket 01M9G9P530PR541JRDDVYDMR4D
+#[test]
+fn init_text_output_states_the_codeowners_recommendation_once() {
+    let dir = repo();
+    let (code, out, err) = run_for_test(&grimble::cli(), &["init"], dir.path());
+    assert_eq!(code, 0, "{out} {err}");
+    assert_eq!(out.matches("add an owner for").count(), 1, "{out}");
+    assert!(!out.contains("warning:"), "{out}");
+}
+
+// frob:tests crates/grimble/src/init.rs::run
 // frob:ticket 01M3ZX7XMRBR2H68DNBNGV12ZZ
 #[test]
 fn init_recommends_codeowners_for_the_control_plane() {
