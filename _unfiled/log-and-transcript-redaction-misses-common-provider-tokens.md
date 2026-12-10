@@ -4,7 +4,8 @@ title = "log and transcript redaction misses common provider tokens (npm, PyPI, 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-10T18:50:27Z"
-updated = "2026-12-10T18:50:27Z"
+updated = "2026-12-10T18:50:30Z"
 +++
