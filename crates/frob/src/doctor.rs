@@ -1479,12 +1479,10 @@ mod verb_tests {
     // frob:tests crates/frob/src/doctor.rs::is_store_alias
     #[test]
     fn a_windowsapps_path_is_the_store_alias() {
-        let store =
-            std::path::Path::new("C:/Users/x/AppData/Local/Microsoft/WindowsApps/python.exe");
-        assert!(is_store_alias(store));
-        assert!(!is_store_alias(std::path::Path::new(
-            "C:/Python312/python.exe"
-        )));
+        let store: std::path::PathBuf = ["Microsoft", "WindowsApps", "python.exe"].iter().collect();
+        assert!(is_store_alias(&store));
+        let installed: std::path::PathBuf = ["Python312", "python.exe"].iter().collect();
+        assert!(!is_store_alias(&installed));
     }
 
     // frob:ticket 01M9GMGY3AKD20QGM9S3NAYZA9
