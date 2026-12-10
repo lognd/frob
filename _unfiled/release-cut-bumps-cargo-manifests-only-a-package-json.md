@@ -4,7 +4,8 @@ title = "release cut bumps Cargo manifests only: a package.json version in a Typ
 type = "task"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-10T15:41:32Z"
-updated = "2026-12-10T15:41:32Z"
+updated = "2026-12-10T15:41:34Z"
 +++
