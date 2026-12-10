@@ -4,7 +4,8 @@ title = "crunk check accepts --base and --ticket-scope but ignores them; reject 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-10T19:21:11Z"
-updated = "2026-12-10T19:21:11Z"
+updated = "2026-12-10T19:21:18Z"
 +++
