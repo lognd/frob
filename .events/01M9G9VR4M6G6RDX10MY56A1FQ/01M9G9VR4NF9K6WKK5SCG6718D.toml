@@ -1,0 +1,8 @@
+kind = "create"
+title = "frob check --ticket for a Rust-only ticket fails with COV004 javascript (a language the ticket did not touch) while frob land passes: scoped check and land disagree"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-10T15:41:28Z"
+actor = "lognd"
+rev = 1
