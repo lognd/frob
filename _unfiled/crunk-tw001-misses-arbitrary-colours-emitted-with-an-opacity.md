@@ -4,7 +4,8 @@ title = "crunk TW001 misses arbitrary colours emitted with an opacity var, and d
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-10T18:59:42Z"
-updated = "2026-12-10T18:59:42Z"
+updated = "2026-12-10T19:21:18Z"
 +++
