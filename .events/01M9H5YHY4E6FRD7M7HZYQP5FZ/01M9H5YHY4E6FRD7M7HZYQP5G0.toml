@@ -1,0 +1,8 @@
+kind = "create"
+title = "gob-symbols adapters repeat hole(), adapter tail and scope-walk (go, java, c, shell, python)"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-10T23:52:21Z"
+actor = "lognd"
+rev = 1
