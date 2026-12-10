@@ -4,6 +4,7 @@ title = "frob doctor should probe node, vitest and jest so a TypeScript reposito
 type = "task"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-10T15:40:48Z"
 updated = "2026-12-10T15:40:48Z"
