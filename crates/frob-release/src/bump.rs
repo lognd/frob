@@ -23,9 +23,9 @@ use semver::Version;
 use similar::TextDiff;
 use toml_edit::{DocumentMut, InlineTable, Item, Table, TableLike, Value};
 
-use crate::bump_js;
 use crate::pathtext::rel_text;
 use crate::rel002::{self, Evaluation, Wheel};
+use crate::{bump_more, bump_uv};
 
 /// The dependency tables of a manifest, at the top level and under `target.<cfg>`.
 const DEP_TABLES: [&str; 3] = ["dependencies", "dev-dependencies", "build-dependencies"];
@@ -104,7 +104,7 @@ pub enum BumpError {
         requested: String,
     },
     /// The root has no `Cargo.toml` with a `[workspace]` table.
-    #[error("no Cargo workspace, pyproject.toml with a static version, or package.json with a version at {}; run from the repository root", Shown::of(.0))]
+    #[error("no Cargo workspace, pyproject.toml with a static version, package.json, pom.xml, .NET project, CMake or Meson project version, or go.mod at {}; run from the repository root", Shown::of(.0))]
     NotWorkspace(PathBuf),
     /// Discovery could not read a manifest; nothing was changed.
     #[error("cannot bump, manifests are unreadable (nothing was changed):\n{}", .0.join("\n"))]
@@ -153,7 +153,7 @@ fn io(op: &'static str, path: &Path, e: &std::io::Error) -> BumpError {
 }
 
 /// Replace a string value in place with `new`, keeping its comments and spacing; true when it changed.
-fn set_str(item: &mut Item, new: &str) -> bool {
+pub(crate) fn set_str(item: &mut Item, new: &str) -> bool {
     if item.as_str() == Some(new) {
         return false;
     }
@@ -364,7 +364,8 @@ fn write_atomic(path: &Path, text: &str) -> Result<(), BumpError> {
     gob_fs::write_atomic(path, text.as_bytes()).map_err(|e| io("write", path, &e))
 }
 
-/// Plan the bump of a project with no `Cargo.toml`: only `pyproject.toml`'s static version; no Cargo file is touched.
+// frob:ticket 01M9GMGPW1G2YGVV32K5Y0N6MP
+/// Plan the bump of a project with no `Cargo.toml`: only `pyproject.toml`'s static version and its `uv.lock`; no Cargo file is touched.
 fn plan_python(
     root: &Path,
     version: &str,
@@ -394,7 +395,7 @@ fn plan_python(
     }
     let old = read(root, &rel)?;
     let new = edit_wheel(&rel, &old, version)?;
-    let edits = if new == old {
+    let mut edits = if new == old {
         Vec::new()
     } else {
         vec![Edit {
@@ -403,30 +404,38 @@ fn plan_python(
             new,
         }]
     };
+    edits.extend(bump_uv::plan(root, version)?);
     Ok((edits, Some(current)))
 }
 
 // frob:ticket 01M9G9VW81K6XDEQ0FRV954MPJ
-/// Plan every edit, Cargo and wheel first and `package.json` after them; nothing is written.
+// frob:ticket 01M9GMGPW1G2YGVV32K5Y0N6MP
+/// Plan every edit, Cargo and wheel first and the JavaScript, Maven, .NET, C and Go plans after them; nothing is written.
 ///
-/// A repository with only a `package.json` version is a valid bump target.
+/// A repository with only one of those manifests is a valid bump target.
 fn plan(
     root: &Path,
     version: &str,
     allow_downgrade: bool,
 ) -> Result<(Vec<Edit>, Option<String>), BumpError> {
     let native = plan_manifests(root, version, allow_downgrade);
-    let js = bump_js::plan(root, version, allow_downgrade)?;
-    match (native, js) {
-        (Ok((mut edits, previous)), Some((more, current))) => {
-            edits.extend(more);
-            Ok((edits, previous.or(Some(current))))
-        }
-        (Err(BumpError::NotWorkspace(_)), Some((edits, current))) => Ok((edits, Some(current))),
-        (native, _) => native,
+    let others = bump_more::plan(root, version, allow_downgrade)?;
+    if others.is_empty() {
+        return native;
     }
+    let (mut edits, mut previous) = match native {
+        Ok(planned) => planned,
+        Err(BumpError::NotWorkspace(_)) => (Vec::new(), None),
+        Err(e) => return Err(e),
+    };
+    for (more, current) in others {
+        edits.extend(more);
+        previous = previous.or(current);
+    }
+    Ok((edits, previous))
 }
 
+// frob:ticket 01M9GMGPW1G2YGVV32K5Y0N6MP
 /// Plan every Cargo and wheel edit; nothing is written.
 fn plan_manifests(
     root: &Path,
@@ -505,6 +514,7 @@ fn plan_manifests(
                         new,
                     });
                 }
+                edits.extend(bump_uv::plan(root, version)?);
             }
             Ok(Wheel::Absent | Wheel::FollowsCargo) => {
                 tracing::debug!(wheel = %rel, "bump: wheel needs no edit");

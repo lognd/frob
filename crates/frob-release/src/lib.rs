@@ -8,7 +8,13 @@
 
 pub mod adopt;
 pub mod bump;
+pub(crate) mod bump_c;
+pub(crate) mod bump_dotnet;
 pub(crate) mod bump_js;
+pub(crate) mod bump_maven;
+pub(crate) mod bump_more;
+pub(crate) mod bump_uv;
+pub(crate) mod bump_xml;
 pub mod changelog;
 pub mod ci;
 pub mod config;
