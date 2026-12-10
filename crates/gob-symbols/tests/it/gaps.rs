@@ -88,6 +88,23 @@ fn g01_unresolved_calls_poison_reach_instead_of_being_dropped_part_2() {
     assert!(top.poisoned_by.contains(&sym("c/src/lib.rs::a")));
 }
 
+// frob:ticket 01M9GNEFYWF8KTPV3HZ0APFXK1
+// frob:tests crates/gob-symbols/src/graph.rs::SymbolGraph.poisoned_by_reach
+#[test]
+fn one_walk_poisoned_by_reach_is_the_union_of_the_per_root_walks() {
+    let g = graph_of(&[(
+        "c/src/lib.rs",
+        "fn top() { a(); }\nfn a() { mystery(); }\nfn clean() { b(); }\nfn b() {}\n",
+    )]);
+    let roots = [sym("c/src/lib.rs::top"), sym("c/src/lib.rs::clean")];
+    let mut want = std::collections::HashSet::new();
+    for r in &roots {
+        want.extend(g.reach_with_status(r, &[EdgeKind::Calls]).poisoned_by);
+    }
+    assert_eq!(g.poisoned_by_reach(&roots, &[EdgeKind::Calls]), want);
+    assert!(want.contains(&sym("c/src/lib.rs::a")));
+}
+
 // frob:tests crates/gob-symbols/src/graph.rs::SymbolGraph.edges_with_status
 #[test]
 fn g02_edges_carry_must_may_unknown_status() {

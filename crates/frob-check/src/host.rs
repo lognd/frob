@@ -101,14 +101,19 @@ impl LedgerHost for FrobInputs {
 
 // frob:ticket 01M48R03CM670YGJ6V3P8VPKKP
 impl PmHost for FrobInputs {
+    // frob:ticket 01M9GNEFYWF8KTPV3HZ0APFXK1
     fn design_graph(&self) -> Option<frob_ledger::design::DesignGraph> {
-        match frob_ledger::design::DesignGraph::load(&self.root) {
-            Ok(graph) => Some(graph),
-            Err(err) => {
-                tracing::debug!(%err, "no design graph; PM037 skipped");
-                None
-            }
-        }
+        self.design_graph
+            .get_or_init(
+                || match frob_ledger::design::DesignGraph::load(&self.root) {
+                    Ok(graph) => Some(graph),
+                    Err(err) => {
+                        tracing::debug!(%err, "no design graph; PM037 skipped");
+                        None
+                    }
+                },
+            )
+            .clone()
     }
 
     fn pm_config(&self) -> Result<PmConfig, String> {

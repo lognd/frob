@@ -139,13 +139,10 @@ fn site_of(e: &StatusEdge) -> String {
     )
 }
 
+// frob:ticket 01M9GNEFYWF8KTPV3HZ0APFXK1
 /// The callers of unknown-status `Calls` edges that poison the reach of any of `tests`.
 fn poisoned_by_tests(graph: &SymbolGraph, tests: &BTreeSet<Symref>) -> HashSet<Symref> {
-    let mut poisoned: HashSet<Symref> = HashSet::new();
-    for t in tests {
-        poisoned.extend(graph.reach_with_status(t, &[EdgeKind::Calls]).poisoned_by);
-    }
-    poisoned
+    graph.poisoned_by_reach(tests, &[EdgeKind::Calls])
 }
 
 /// The callables each unresolved call in a test's reach could be, matched on (qualifier, name).

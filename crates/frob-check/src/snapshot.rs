@@ -112,6 +112,9 @@ pub struct FrobInputs {
     /// The ledger doctor's findings, computed once for the four `TICK` rules that read them.
     // frob:ticket 01M48R03CM670YGJ6V3P8VPKKP
     pub(crate) doctor: std::sync::OnceLock<Result<Vec<gob_rules::Finding>, String>>,
+    /// The `grimble graph --json` export, loaded once for `PM037` and `PM038`; `None` when it is unavailable.
+    // frob:ticket 01M9GNEFYWF8KTPV3HZ0APFXK1
+    pub(crate) design_graph: std::sync::OnceLock<Option<frob_ledger::design::DesignGraph>>,
     /// Walked text of every file declaring a `frob:tests` target (`TEST001`), read through the core, never the disk.
     pub(crate) test_sources: std::collections::BTreeMap<String, String>,
     /// The working-tree `frob-baseline.toml`, `None` when absent or unreadable (BASE001, BASE002).
@@ -807,6 +810,7 @@ fn assemble(
             today: clock.today(),
             lease: opts.lease.clone(),
             doctor: std::sync::OnceLock::new(),
+            design_graph: std::sync::OnceLock::new(),
             test_sources,
             baseline_head,
             baseline_base,

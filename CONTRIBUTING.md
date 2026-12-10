@@ -11,7 +11,9 @@ ticket workflow below uses frob verbs only; compiling the Rust code is
 cargo's job. This page is the workflow; the design lives in `docs/design/`
 and the generated reference in `docs/reference/` (generated pages are not
 hand-edited). The contributor pages are in [docs/contributing/](docs/contributing/agents.md)
-(agent ground rules, changelog fragments, moving docs, releasing); the map of every
+(agent ground rules, changelog fragments, moving docs, releasing, and the
+[development loop](docs/contributing/dev-loop.md): scoped checks, stale binaries,
+parallel worktrees); the map of every
 document is [docs/README.md](docs/README.md).
 
 ## Quick start

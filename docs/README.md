@@ -40,6 +40,7 @@ Each hand-written document starts with a header block (Status, Owner, Decisions)
 |---|---|---|---|
 | [contributing/agents.md](contributing/agents.md) | Agent ground rules | current | frob |
 | [contributing/changelog-fragments.md](contributing/changelog-fragments.md) | Changelog fragments | current | frob |
+| [contributing/dev-loop.md](contributing/dev-loop.md) | The development loop | current | frob |
 | [contributing/release.md](contributing/release.md) | Cut a release | current | frob |
 
 ## decisions

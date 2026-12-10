@@ -3129,6 +3129,33 @@ impl SymbolGraph {
         }
     }
 
+    /// The symbols whose unresolved calls poison the forward reach over `kinds` of any of `roots`:
+    /// the union of every root's [`ReachSet::poisoned_by`], from one walk instead of one per root.
+    // frob:ticket 01M9GNEFYWF8KTPV3HZ0APFXK1
+    pub fn poisoned_by_reach<'a>(
+        &self,
+        roots: impl IntoIterator<Item = &'a Symref>,
+        kinds: &[EdgeKind],
+    ) -> HashSet<Symref> {
+        let starts: Vec<NodeIndex> = roots
+            .into_iter()
+            .filter_map(|s| self.index.get(s).copied())
+            .collect();
+        let mut seen = gob_ir::reach::reachable(starts.iter().copied(), |&n, out| {
+            out.extend(
+                self.graph
+                    .edges_directed(n, Direction::Outgoing)
+                    .filter(|e| kinds.contains(&e.weight().kind))
+                    .map(|e| e.target()),
+            );
+        });
+        seen.extend(starts);
+        seen.iter()
+            .filter(|n| self.poisoned.contains(n))
+            .map(|&n| self.graph[n].symref.clone())
+            .collect()
+    }
+
     /// Best-path statuses from `start` (Must at the start) along `kinds`.
     fn propagate(
         &self,
