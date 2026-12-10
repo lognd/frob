@@ -134,6 +134,7 @@ impl Command for Fragment {
         };
         let written = write(&req, &resolver).map_err(|e| refuse(&e, &view.summary.handle))?;
         tracing::info!(file = %written.file, root = %Shown::of(&root), "ticket fragment written");
+        Payload::note(location_note(&view.summary.handle, &written.path));
         Ok(Payload::new(FragmentData {
             id: ulid,
             handle: view.summary.handle,
@@ -144,6 +145,16 @@ impl Command for Fragment {
             replaced: written.replaced,
         }))
     }
+}
+
+// frob:ticket 01M9G9W13K5Q56SPNPNAS555BH
+/// The notice stating where the fragment of `handle` was written, so a ledger-branch warning beside it is not read as the file's location.
+fn location_note(handle: &str, written: &std::path::Path) -> String {
+    let dir = written.parent().unwrap_or(written);
+    format!(
+        "fragment written to {} in the checkout of {handle}, not to the ticket ledger; commit it on that branch",
+        Shown::of(dir)
+    )
 }
 
 /// The worktree to write into (the live lease holder's for the ticket, else the repository of the cwd) and the configured fragment prefix.
@@ -181,4 +192,21 @@ fn refuse(e: &SkeletonError, handle: &str) -> CliError {
     Refusal::new(code, RefusalClass::GuardNeedsAction, e.to_string())
         .with_remedy(remedy)
         .into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:tests crates/frob/src/ticket/fragment_cmd.rs::location_note
+    #[test]
+    fn the_note_names_the_directory_the_fragment_went_to() {
+        let note = location_note(
+            "~ABC",
+            std::path::Path::new("wt/ABC/changelog.d/X.fixed.md"),
+        );
+        assert!(note.contains("changelog.d"), "{note}");
+        assert!(!note.contains("X.fixed.md"), "{note}");
+        assert!(note.contains("~ABC"), "{note}");
+    }
 }

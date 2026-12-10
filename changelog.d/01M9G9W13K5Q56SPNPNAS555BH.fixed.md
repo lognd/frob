@@ -1,0 +1,1 @@
+`frob ticket fragment` now adds a notice naming the `changelog.d` directory it wrote to and stating that it is the ticket's checkout, not the ledger, so the trunk-ledger warning beside it is no longer read as the file's location.
