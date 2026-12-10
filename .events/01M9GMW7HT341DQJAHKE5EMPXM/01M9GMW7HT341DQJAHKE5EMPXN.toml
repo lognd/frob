@@ -1,0 +1,8 @@
+kind = "create"
+title = "TYPING001 reads pyproject/csproj/tsconfig lexically (lines/split_once/find); use toml and an XML parse"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-10T18:53:58Z"
+actor = "lognd"
+rev = 1
