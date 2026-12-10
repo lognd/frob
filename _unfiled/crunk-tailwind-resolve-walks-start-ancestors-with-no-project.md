@@ -4,7 +4,8 @@ title = "crunk-tailwind resolve walks start.ancestors() with no project-root bou
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-10T18:59:37Z"
-updated = "2026-12-10T18:59:37Z"
+updated = "2026-12-10T21:24:50Z"
 +++
