@@ -1,0 +1,8 @@
+kind = "create"
+title = "frob init detects only cargo workspaces: a package.json (npm/pnpm) workspace is not reported or configured"
+type = "task"
+category = "todo"
+priority = "medium"
+at = "2026-12-10T15:40:49Z"
+actor = "lognd"
+rev = 1
