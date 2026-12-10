@@ -4,7 +4,8 @@ title = "grimble guide step 2 says an empty model passes with nothing to report,
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-10T15:42:08Z"
-updated = "2026-12-10T15:42:08Z"
+updated = "2026-12-10T15:42:09Z"
 +++
