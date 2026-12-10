@@ -4,7 +4,8 @@ title = "SECURITY low: the generated nudge workflow expands github.token inside 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-10T18:54:52Z"
-updated = "2026-12-10T18:55:12Z"
+updated = "2026-12-10T18:55:17Z"
 +++
