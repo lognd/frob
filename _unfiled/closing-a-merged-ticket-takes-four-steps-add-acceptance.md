@@ -4,6 +4,7 @@ title = "closing a merged ticket takes four steps (add acceptance, evidence add 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-10T16:05:17Z"
 updated = "2026-12-10T16:05:17Z"
