@@ -207,12 +207,13 @@ pub const fn report_only(mode: Mode, windows: bool) -> bool {
     windows && matches!(mode, Mode::Auto)
 }
 
+// frob:ticket 01M9G9VM27BNH3GM7HT07JV6W5
 /// Run one pass in `mode`; never fails, problems are warnings in the report.
 pub fn run(env: &Env<'_>, mode: Mode) -> Report {
     let started = Instant::now();
     let dry = mode == Mode::DryRun || report_only(mode, REPORT_ONLY_HOST);
     if dry && mode != Mode::DryRun {
-        tracing::warn!("automatic gc is report-only on this platform; nothing is deleted");
+        tracing::debug!("automatic gc is report-only on this platform; nothing is deleted");
     }
     let common = env.repo.common_dir().to_path_buf();
     let stamp = stamp::load(&common);

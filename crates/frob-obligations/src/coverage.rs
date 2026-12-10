@@ -247,6 +247,7 @@ fn check_entry(
 
 // frob:ticket 01M5XD3T31J311PC2KD9Q1N24Q
 // frob:ticket 01M9G9QGFP0DXDBRMBBGR3E6Z2
+// frob:ticket 01M9G9VM27BNH3GM7HT07JV6W5
 /// One finding per language that has tests but no coverage report: a missing tool, or `skip_tools`, is unresolved ("not run"), anything else an error.
 fn missing_reports(
     root: &Path,
@@ -282,7 +283,7 @@ fn missing_reports(
                 &key,
             ));
         } else {
-            tracing::warn!(language, "language has tests but no coverage report");
+            tracing::debug!(language, "language has tests but no coverage report (reported as a finding)");
             out.push(finding_def(
                 Cov004::DEF,
                 None,

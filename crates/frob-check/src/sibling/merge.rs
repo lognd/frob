@@ -124,6 +124,7 @@ pub(super) fn merge(
     Ok(exceptions)
 }
 
+// frob:ticket 01M9G9VM27BNH3GM7HT07JV6W5
 /// Validate `doc` and stage its findings, plus the ticket-bound exceptions, without touching the output.
 fn stage(
     product: &str,
@@ -158,7 +159,7 @@ fn stage(
     }
     for r in &doc.rules {
         if r.subjects_examined == 0 && r.unresolved == 0 && r.findings == 0 {
-            tracing::warn!(product, rule = %r.rule, "rule measured nothing");
+            tracing::debug!(product, rule = %r.rule, "rule measured nothing (also in the envelope warnings)");
             staged.warnings.push(format!("{product} rule {} examined no subject and reported nothing (a framework bug, not clean evidence)", r.rule));
         }
     }
