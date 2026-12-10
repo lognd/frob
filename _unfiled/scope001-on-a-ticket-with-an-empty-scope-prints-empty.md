@@ -4,7 +4,8 @@ title = "SCOPE001 on a ticket with an empty scope prints empty parentheses and d
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-10T18:52:38Z"
-updated = "2026-12-10T18:52:38Z"
+updated = "2026-12-10T18:52:41Z"
 +++
