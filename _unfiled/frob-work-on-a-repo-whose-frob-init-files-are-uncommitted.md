@@ -4,7 +4,8 @@ title = "frob work on a repo whose frob init files are uncommitted fails E-NO-CO
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-10T18:50:10Z"
-updated = "2026-12-10T18:50:10Z"
+updated = "2026-12-10T23:36:26Z"
 +++
