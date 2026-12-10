@@ -11,5 +11,5 @@ updated = "2026-12-10T15:46:39Z"
 
 [[acceptance]]
 text = "Given a single-product changelog section, when it is rendered, then the type groups nest at ### under the version heading"
-bound = false
+bound = true
 +++
