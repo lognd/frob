@@ -246,6 +246,7 @@ fn check_entry(
 }
 
 // frob:ticket 01M5XD3T31J311PC2KD9Q1N24Q
+// frob:ticket 01M9G9QGFP0DXDBRMBBGR3E6Z2
 /// One finding per language that has tests but no coverage report: a missing tool, or `skip_tools`, is unresolved ("not run"), anything else an error.
 fn missing_reports(
     root: &Path,
@@ -286,7 +287,7 @@ fn missing_reports(
                 Cov004::DEF,
                 None,
                 format!(
-                    "{language} has tests but no coverage report; run `frob ticket evidence add --coverage` for its test provider"
+                    "{language} has tests but no coverage report; run `frob ticket evidence add <TICKET> --provider <PROVIDER> --coverage` (provider: nextest, pytest, vitest, jest or dotnet; see docs/guides/coverage.md), or set `[coverage] require_reports = false`"
                 ),
                 &key,
             ));
@@ -341,6 +342,19 @@ mod tests {
             found[0]
                 .message
                 .contains("alpha has tests but no coverage report")
+        );
+    }
+
+    // frob:ticket 01M9G9QGFP0DXDBRMBBGR3E6Z2
+    // frob:tests crates/frob-obligations/src/coverage.rs::cov004_with
+    #[test]
+    fn the_missing_report_remedy_is_a_complete_command() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let found = run(dir.path(), &[&Fake("alpha", "sh")]);
+        let msg = &found[0].message;
+        assert!(
+            msg.contains("evidence add <TICKET> --provider <PROVIDER> --coverage"),
+            "{msg}"
         );
     }
 
