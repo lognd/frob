@@ -1,0 +1,23 @@
+kind = "comment"
+subtype = "note"
+body = """
+Design note: `frob ticket evidence add <ticket> --from-markers` (not built in round 20).
+
+Why not built now. The flag itself is small; the parts around it are not, and each is a decision that should be made once: (1) which tests a ticket "has", (2) how marker tests become a provider ref in each language, (3) which criteria the record is offered for, (4) where the scanner lives so frob-evidence does not grow a second source parser. Doing it as a rushed side job inside a tooling round would bake in guesses for all four.
+
+1. What a ticket's markers are. The repository convention is a test fn with `// frob:ticket <ULID>` directly above it (and, for new code, `// frob:tests <path>::<fn>` naming the code under test; members use `.`, e.g. `Eol.of`). The derived set is: every test fn in the tree whose `frob:ticket` marker names this ticket. The comment scanner already exists (crates/frob-obligations/src/comments.rs `comment_lines`, tickets.rs, native.rs `scan`), so the new code is a query over it, not a second parser: add `frob_obligations::marked_tests(root, ticket) -> Vec<MarkedTest { file, name, language }>`. The verb must live where both crates are visible (the `frob` crate, which already depends on frob-obligations), not in frob-evidence; frob-evidence keeps taking a finished `--ref`.
+
+2. Marker tests to a provider ref. Rust is the only language v1 needs: group the marked tests by owning package (nearest Cargo.toml), then run one nextest capture per package with `-p <pkg> -E 'test(/(^|::)NAME$/) | ...'`. A regex on the trailing path segment avoids reconstructing the module path (tests/it/x.rs gives `x::NAME`, src/y.rs gives `y::tests::NAME`), which is fragile. Reject a ref wider than WIDE_REF_TESTS the same way `evidence add` does today (verbs.rs:89). Other languages (pytest `path::fn`, vitest `-t`, dotnet `--filter`) come later, each behind the same `marked_tests` rows; a marked test in an unsupported language is a refusal that names the flag-free alternative (`--ref`), never a silent skip.
+
+3. Criteria. Default `--accepts-all` (verbs.rs:58, already built), because a ticket's marker tests are evidence for the ticket as a whole; `--accepts N` may narrow it. A later extension is a `// frob:accepts N` line next to the `frob:ticket` marker so one test can bind one criterion; do not invent it before someone needs it.
+
+4. Refusals and exit codes (all exit 2, usage): no marker for the ticket (print the exact two lines to add above a test); a marker whose fn is not found in the file (the same fact TEST/OBL rules report, so cite them); `--from-markers` together with `--ref` or `--provider` other than nextest.
+
+5. Closeout. `ticket closeout --from-markers` is the same flag threaded through `closeout` so the 3-step dance (criterion, evidence add --accepts, closeout) becomes `criterion` then `closeout --from-markers`; it must still require the captured record to have passed. Evidence stays a measurement: the flag only chooses the filter, it never records an attestation.
+
+6. Tests to write. Scanner: marker above a test in src and tests/, marker with attributes between it and the fn, two tickets in one file, a marker on a non-test fn (ignored). Verb: one package, two packages (two records), none found (refusal), wide ref (warning). Binding: criteria all/narrowed. Windows paths go through gob_path::RelPath.
+
+Estimate: 5 points (scanner query 1, verb and grouping 2, closeout threading 1, tests and docs 1). Not 3 as filed."""
+at = "2026-12-10T18:46:49Z"
+actor = "lognd"
+rev = 1
