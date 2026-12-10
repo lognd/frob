@@ -1,0 +1,8 @@
+kind = "create"
+title = "coverage js declares_in substring-checks raw package.json text instead of parsing it"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-10T20:28:13Z"
+actor = "lognd"
+rev = 1
