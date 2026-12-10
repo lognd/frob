@@ -202,6 +202,7 @@ struct RecreateArgs {
 }
 
 /// The `(owner, name)` of a GitHub remote URL (https or scp-like), if it is one.
+// frob:ticket 01M9GMK7HTPJZJPS7PCR4MXWVW
 pub(crate) fn parse_remote(url: &str) -> Option<(String, String)> {
     let tail = url
         .split_once("github.com/")
@@ -209,7 +210,7 @@ pub(crate) fn parse_remote(url: &str) -> Option<(String, String)> {
         .1;
     let tail = tail.trim_end_matches('/').trim_end_matches(".git");
     let (owner, name) = tail.split_once('/')?;
-    (!owner.is_empty() && !name.is_empty() && !name.contains('/'))
+    (frob_release::ci::plain_repo_segment(owner) && frob_release::ci::plain_repo_segment(name))
         .then(|| (owner.to_owned(), name.to_owned()))
 }
 
@@ -679,6 +680,17 @@ mod tests {
         assert_eq!(parse_remote("https://github.com/o/r.git"), want);
         assert_eq!(parse_remote("git@github.com:o/r.git"), want);
         assert_eq!(parse_remote("https://example.com/o/r"), None);
+    }
+
+    // frob:ticket 01M9GMK7HTPJZJPS7PCR4MXWVW
+    // frob:tests crates/frob/src/mirror_recreate_cmd.rs::parse_remote
+    #[test]
+    fn dot_segments_and_odd_characters_are_not_repository_names() {
+        assert_eq!(parse_remote("github.com/../.."), None);
+        assert_eq!(parse_remote("github.com/o/.."), None);
+        assert_eq!(parse_remote("github.com/o/r?x=1"), None);
+        assert_eq!(parse_remote("github.com/o%2fp/r"), None);
+        assert!(parse_remote("github.com/my-org/my_repo.rs").is_some());
     }
 
     #[test]

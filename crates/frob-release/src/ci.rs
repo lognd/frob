@@ -94,10 +94,25 @@ fn redact_url(url: &str) -> String {
     }
 }
 
+/// Whether `s` is a plain GitHub owner or repository name: letters, digits, `-`, `_`, `.`, and never a dot segment.
+///
+/// A name goes into an authenticated API path or a command argument, so `..` and path or query
+/// syntax (which percent-encoding leaves alone or the API decodes) must not pass.
+// frob:ticket 01M9GMK7HTPJZJPS7PCR4MXWVW
+#[must_use]
+pub fn plain_repo_segment(s: &str) -> bool {
+    !s.is_empty()
+        && s != "."
+        && s != ".."
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
+}
+
 /// The GitHub owner and repository of a remote URL (https, ssh, scp-like or git form), or why it is not one.
 ///
 /// # Errors
 /// [`CiUnknown`] when the host is not `github.com` or the path is not `owner/repo`.
+// frob:ticket 01M9GMK7HTPJZJPS7PCR4MXWVW
 pub fn parse_remote(url: &str) -> Result<GithubRepo, CiUnknown> {
     let not_github = || CiUnknown {
         reason: format!(
@@ -124,7 +139,7 @@ pub fn parse_remote(url: &str) -> Result<GithubRepo, CiUnknown> {
     let path = path.trim_matches('/');
     let path = path.strip_suffix(".git").unwrap_or(path);
     match path.split('/').collect::<Vec<_>>().as_slice() {
-        [owner, name] if !owner.is_empty() && !name.is_empty() => Ok(GithubRepo {
+        [owner, name] if plain_repo_segment(owner) && plain_repo_segment(name) => Ok(GithubRepo {
             owner: (*owner).to_owned(),
             name: (*name).to_owned(),
         }),
@@ -829,6 +844,19 @@ mod tests {
         );
         let fake = FakeGh::new(&two, NO_STATUS, None);
         assert_eq!(fake.tip(ORIGIN), CiState::Green { checks: 2 });
+    }
+
+    #[test]
+    // frob:ticket 01M9GMK7HTPJZJPS7PCR4MXWVW
+    // frob:tests crates/frob-release/src/ci.rs::plain_repo_segment
+    #[test]
+    fn dot_segments_and_path_syntax_are_not_repository_names() {
+        assert!(parse_remote("https://github.com/../..").is_err());
+        assert!(parse_remote("https://github.com/o/r?x=1").is_err());
+        assert!(parse_remote("https://github.com/o%2fp/r").is_err());
+        assert!(plain_repo_segment("my-org"));
+        assert!(!plain_repo_segment(".."));
+        assert!(!plain_repo_segment(""));
     }
 
     #[test]

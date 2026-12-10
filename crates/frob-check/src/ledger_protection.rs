@@ -40,11 +40,11 @@ impl ProtectionProbe for GithubProbe {
 }
 
 /// The `(owner, name)` of the repository holding the ledger: `[mirror] repo` (`OWNER/NAME`), else the `origin` URL.
+// frob:ticket 01M9GMK7HTPJZJPS7PCR4MXWVW
 fn repo_of(mirror_repo: &str, remote: &str) -> Result<(String, String), String> {
-    if let Some((owner, name)) = mirror_repo
-        .split_once('/')
-        .filter(|(o, n)| !o.is_empty() && !n.is_empty())
-    {
+    if let Some((owner, name)) = mirror_repo.split_once('/').filter(|(o, n)| {
+        frob_release::ci::plain_repo_segment(o) && frob_release::ci::plain_repo_segment(n)
+    }) {
         return Ok((owner.to_owned(), name.to_owned()));
     }
     frob_release::ci::parse_remote(remote)
@@ -123,6 +123,14 @@ mod tests {
             body: body.to_owned(),
         }));
         assert!(protection_finding(&probe, "o/n", "", "b").is_none());
+    }
+
+    // frob:ticket 01M9GMK7HTPJZJPS7PCR4MXWVW
+    // frob:tests crates/frob-check/src/ledger_protection.rs::repo_of
+    #[test]
+    fn a_dot_segment_mirror_repo_is_not_a_repository() {
+        assert!(repo_of("../..", "").is_err());
+        assert!(repo_of("o/n", "").is_ok());
     }
 
     // frob:tests crates/frob-check/src/ledger_protection.rs::branch_verdict
