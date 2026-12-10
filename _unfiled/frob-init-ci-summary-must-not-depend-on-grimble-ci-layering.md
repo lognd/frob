@@ -7,9 +7,9 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-09T02:36:21Z"
-updated = "2026-12-10T15:45:44Z"
+updated = "2026-12-10T15:45:45Z"
 
 [[acceptance]]
 text = "Given a workspace pattern, when frob init expands members, then a pure classifier decides and the workflow YAML is read without grimble-ci"
-bound = false
+bound = true
 +++
