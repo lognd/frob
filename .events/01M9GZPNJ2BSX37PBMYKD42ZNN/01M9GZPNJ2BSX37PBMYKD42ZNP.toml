@@ -1,0 +1,8 @@
+kind = "create"
+title = "frob-land test advance_moves_an_unchecked_out_base_by_cas_despite_the_primary_index_lock fails on 843c7e0790 (Windows, local)"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-10T22:03:11Z"
+actor = "lognd"
+rev = 1
