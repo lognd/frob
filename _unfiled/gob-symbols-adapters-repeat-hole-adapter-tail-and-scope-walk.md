@@ -4,7 +4,8 @@ title = "gob-symbols adapters repeat hole(), adapter tail and scope-walk (go, ja
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 5
 reporter = "lognd"
 created = "2026-12-10T23:52:21Z"
-updated = "2026-12-10T23:52:21Z"
+updated = "2026-12-10T23:52:25Z"
 +++
