@@ -1,0 +1,8 @@
+kind = "create"
+title = "Test-file naming is re-implemented in coverage js/python and frob-tests node instead of gob_symbols::is_test_path"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-10T20:28:00Z"
+actor = "lognd"
+rev = 1
