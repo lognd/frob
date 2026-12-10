@@ -1,0 +1,1 @@
+crunk TW001 now judges an arbitrary background colour that Tailwind compiles to `rgb(... / var(--tw-bg-opacity))` and the directional spacing utilities (`mt-[13px]`, `px-[13px]`, `gap-x-[13px]`, and their negations); an off-scale value past either end of the scale names the one step it is above or below instead of "between X and X".

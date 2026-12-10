@@ -19,8 +19,69 @@ use indexmap::IndexMap;
 /// Utility prefixes with a length scale (box sizes included; `max-w` stays out, exempt by design
 /// like SIZE001's max-width).
 pub const LENGTH_PREFIXES: &[&str] = &[
-    "p", "m", "gap", "inset", "rounded", "text", "w", "h", "min-w", "min-h", "max-h",
+    "p", "px", "py", "pt", "pr", "pb", "pl", "ps", "pe", "m", "mx", "my", "mt", "mr", "mb", "ml",
+    "ms", "me", "gap", "gap-x", "gap-y", "inset", "inset-x", "inset-y", "top", "right", "bottom",
+    "left", "rounded", "text", "w", "h", "min-w", "min-h", "max-h",
 ];
+
+// frob:ticket 01M9GN6QX3QE53JDR9H6FGDY1N
+/// The length family of an arbitrary-utility `prefix`: the prefix without a negation dash
+/// (`-mt` is the `mt` family), when it is a governed length family.
+pub fn length_family(prefix: &str) -> Option<&str> {
+    let family = prefix.strip_prefix('-').unwrap_or(prefix);
+    LENGTH_PREFIXES.contains(&family).then_some(family)
+}
+
+// frob:ticket 01M9GN6QX3QE53JDR9H6FGDY1N
+/// The text of the `var(` call opening at `value[start..]` (through its matching `)`), if closed.
+fn var_call(value: &str, start: usize) -> Option<&str> {
+    let mut depth = 0_usize;
+    for (at, c) in value[start..].char_indices() {
+        match c {
+            '(' => depth += 1,
+            ')' => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some(&value[start..=start + at]);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+// frob:ticket 01M9GN6QX3QE53JDR9H6FGDY1N
+/// `value` with each `var(--tw-...[, fallback])` call replaced by what Tailwind itself declared
+/// for that variable in `decls` (`--tw-bg-opacity: 1`), else by its fallback; any other `var()`
+/// stays, so a colour that really reads a project token is still not a literal.
+pub fn resolve_tailwind_vars(value: &str, decls: &[ClassDeclaration]) -> String {
+    let mut out = String::new();
+    let mut rest = value;
+    while let Some(at) = rest.find("var(") {
+        out.push_str(&rest[..at]);
+        let Some(call) = var_call(rest, at) else {
+            out.push_str(&rest[at..]);
+            return out;
+        };
+        let inner = &call["var(".len()..call.len() - 1];
+        let (name, fallback) = inner
+            .split_once(',')
+            .map_or((inner, None), |(n, f)| (n, Some(f)));
+        let name = name.trim();
+        let declared = decls
+            .iter()
+            .find(|d| d.property == name)
+            .map(|d| d.value.trim());
+        match declared.or_else(|| fallback.map(str::trim)) {
+            Some(text) if name.starts_with("--tw-") => out.push_str(text),
+            _ => out.push_str(call),
+        }
+        rest = &rest[at + call.len()..];
+    }
+    out.push_str(rest);
+    out
+}
 
 /// The z-index prefixes; `-z` is the negative utility, never a variant.
 pub const ZINDEX_PREFIXES: &[&str] = &["z", "-z"];

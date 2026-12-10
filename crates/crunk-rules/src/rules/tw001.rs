@@ -18,8 +18,8 @@ use crate::host::CrunkHost;
 use crate::scales::off_scale;
 use crate::sheets::{LineStarts, examined_sheets, site_path};
 use crate::tailwind::{
-    ClassState, LENGTH_PREFIXES, ZINDEX_PREFIXES, arbitrary_prefix, missing_facts, scale_and_token,
-    unresolved_message,
+    ClassState, ZINDEX_PREFIXES, arbitrary_prefix, length_family, missing_facts,
+    resolve_tailwind_vars, scale_and_token, unresolved_message,
 };
 
 /// An arbitrary-value utility whose compiled CSS is off the palette, the scales or the layers.
@@ -84,6 +84,24 @@ fn color_message(basis: &Basis<'_>, utility: &str, color: Color) -> Option<Strin
     ))
 }
 
+// frob:ticket 01M9GN6QX3QE53JDR9H6FGDY1N
+/// Where an off-scale length falls: between two steps, or past the end of the scale (where both
+/// neighbours are the same step, so "between X and X" would be nonsense).
+fn scale_edge_message(utility: &str, lower: &str, upper: &str, above: bool) -> String {
+    if lower != upper {
+        return format!(
+            "arbitrary value '{utility}' is off the scale; between var({lower}) and var({upper})"
+        );
+    }
+    let side = if above {
+        "above the largest"
+    } else {
+        "below the smallest"
+    };
+    format!("arbitrary value '{utility}' is off the scale; {side} step var({lower})")
+}
+
+// frob:ticket 01M9GN6QX3QE53JDR9H6FGDY1N
 fn length_message(
     spec: &DesignSpec,
     utility: &str,
@@ -104,10 +122,12 @@ fn length_message(
         let (scale, _) = scale_and_token(spec, prefix, 0.0);
         let off = off_scale(&length, &scale, spec.lint.fix_tolerance)?;
         let token = |step: f64| scale_and_token(spec, prefix, step).1;
-        return Some(format!(
-            "arbitrary value '{utility}' is off the scale; between var({}) and var({})",
-            token(off.lower),
-            token(off.upper)
+        let (lower, upper) = (token(off.lower), token(off.upper));
+        return Some(scale_edge_message(
+            utility,
+            &lower,
+            &upper,
+            length.px.is_some_and(|px| px.abs() > off.upper),
         ));
     }
     (!candidates.is_empty()).then(|| {
@@ -117,6 +137,7 @@ fn length_message(
     })
 }
 
+// frob:ticket 01M9GN6QX3QE53JDR9H6FGDY1N
 fn judge(
     basis: &Basis<'_>,
     utility: &str,
@@ -126,13 +147,15 @@ fn judge(
     if ZINDEX_PREFIXES.contains(&prefix) {
         return zindex_message(basis, utility, decls);
     }
-    if let Some(color) = decls.iter().find_map(|d| Color::parse(&d.value).ok()) {
+    // frob:ticket 01M9GN6QX3QE53JDR9H6FGDY1N
+    let colour = decls
+        .iter()
+        .find_map(|d| Color::parse(&resolve_tailwind_vars(&d.value, decls)).ok());
+    if let Some(color) = colour {
         return color_message(basis, utility, color);
     }
-    if !LENGTH_PREFIXES.contains(&prefix) {
-        return None;
-    }
-    length_message(basis.spec, utility, prefix, decls)
+    let family = length_family(prefix)?;
+    length_message(basis.spec, utility, family, decls)
 }
 
 impl<P: ?Sized + CrunkHost> RepoRule<P> for Tw001 {

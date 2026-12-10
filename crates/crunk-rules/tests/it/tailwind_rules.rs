@@ -9,7 +9,8 @@ use crunk_rules::rules::{
     tokens001::Tokens001, tw001::Tw001, tw002::Tw002, tw003::Tw003, tw004::Tw004, tw005::Tw005,
 };
 use crunk_rules::tailwind::{
-    TailwindFacts, alpha_parts, arbitrary_prefix, category_split, split_family_stem, strip_alpha,
+    TailwindFacts, alpha_parts, arbitrary_prefix, category_split, length_family,
+    resolve_tailwind_vars, split_family_stem, strip_alpha,
 };
 use crunk_rules::tokens_drift::drift_message;
 use crunk_tokens::export::Status;
@@ -111,6 +112,89 @@ fn tw001_messages_name_the_neighbours_the_token_and_the_layers() {
         "{messages:?}"
     );
     assert_eq!(f[0].severity, Severity::Error);
+}
+
+// frob:ticket 01M9GN6QX3QE53JDR9H6FGDY1N
+// frob:tests crates/crunk-rules/src/rules/tw001.rs::Tw001
+// frob:tests crates/crunk-rules/src/tailwind/mod.rs::resolve_tailwind_vars
+#[test]
+fn tw001_judges_a_colour_read_through_an_opacity_var() {
+    let f = support::run::<Tw001>(&tsx("bg-[#123456]", None));
+    assert_eq!(f.len(), 1, "{f:?}");
+    assert!(
+        f[0].message
+            .starts_with("arbitrary value 'bg-[#123456]' is not a palette color; nearest is "),
+        "{}",
+        f[0].message
+    );
+}
+
+// frob:ticket 01M9GN6QX3QE53JDR9H6FGDY1N
+// frob:tests crates/crunk-rules/src/rules/tw001.rs::Tw001
+// frob:tests crates/crunk-rules/src/tailwind/mod.rs::length_family
+#[test]
+fn tw001_judges_directional_spacing_prefixes() {
+    let f = support::run::<Tw001>(&tsx("mt-[13px] px-[13px]", None));
+    let messages: Vec<&str> = f.iter().map(|f| f.message.as_str()).collect();
+    for utility in ["mt-[13px]", "px-[13px]"] {
+        assert!(
+            messages.contains(&format!("arbitrary value '{utility}' is off the scale; between var(--space-12) and var(--space-16)").as_str()),
+            "{messages:?}"
+        );
+    }
+}
+
+// frob:ticket 01M9GN6QX3QE53JDR9H6FGDY1N
+// frob:tests crates/crunk-rules/src/rules/tw001.rs::scale_edge_message
+#[test]
+fn tw001_names_one_step_when_the_value_is_past_the_end_of_the_scale() {
+    let f = support::run::<Tw001>(&tsx("mt-[999px]", None));
+    assert_eq!(f.len(), 1, "{f:?}");
+    assert!(
+        f[0].message
+            .contains("is off the scale; above the largest step var(--space-"),
+        "{}",
+        f[0].message
+    );
+    assert!(!f[0].message.contains("between"), "{}", f[0].message);
+}
+
+// frob:tests crates/crunk-rules/src/tailwind/mod.rs::length_family
+#[test]
+fn a_length_family_drops_the_negation_dash_and_knows_directional_prefixes() {
+    // frob:ticket 01M9GN6QX3QE53JDR9H6FGDY1N
+    assert_eq!(length_family("-mt"), Some("mt"));
+    assert_eq!(length_family("gap-x"), Some("gap-x"));
+    assert_eq!(length_family("bg"), None);
+}
+
+// frob:tests crates/crunk-rules/src/tailwind/mod.rs::resolve_tailwind_vars
+#[test]
+fn tailwind_vars_resolve_from_its_own_declarations_or_fallback_only() {
+    // frob:ticket 01M9GN6QX3QE53JDR9H6FGDY1N
+    let decl = |property: &str, value: &str| crunk_tailwind::runtime::ClassDeclaration {
+        property: property.to_owned(),
+        value: value.to_owned(),
+        selector: String::new(),
+        at_rules: Vec::new(),
+    };
+    let decls = [decl("--tw-bg-opacity", "0.5")];
+    assert_eq!(
+        resolve_tailwind_vars("rgb(1 2 3 / var(--tw-bg-opacity))", &decls),
+        "rgb(1 2 3 / 0.5)"
+    );
+    assert_eq!(
+        resolve_tailwind_vars("rgb(1 2 3 / var(--tw-x-opacity, 1))", &decls),
+        "rgb(1 2 3 / 1)"
+    );
+    assert_eq!(
+        resolve_tailwind_vars("var(--color-ink)", &decls),
+        "var(--color-ink)"
+    );
+    assert_eq!(
+        resolve_tailwind_vars("var(--tw-open", &decls),
+        "var(--tw-open"
+    );
 }
 
 // frob:tests crates/crunk-rules/src/rules/tw001.rs::Tw001

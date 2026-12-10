@@ -111,6 +111,8 @@ fn stub_compile(name: &str) -> Option<Vec<(&'static str, String)>> {
         let prop = match prefix {
             "p" => "padding",
             "m" => "margin",
+            "mt" => "margin-top",
+            "px" => "padding-inline",
             "gap" => "gap",
             "inset" => "inset",
             "rounded" => "border-radius",
@@ -125,6 +127,16 @@ fn stub_compile(name: &str) -> Option<Vec<(&'static str, String)>> {
             "text" => "font-size",
             _ => return None,
         };
+        // Tailwind 3 emits an arbitrary background colour as an rgb() reading its own opacity var.
+        if prefix == "bg" && value.len() == 7 && value.starts_with('#') {
+            let channel = |at: usize| u8::from_str_radix(&value[at..at + 2], 16).ok();
+            if let (Some(r), Some(g), Some(b)) = (channel(1), channel(3), channel(5)) {
+                return Some(vec![
+                    ("--tw-bg-opacity", "1".to_owned()),
+                    (prop, format!("rgb({r} {g} {b} / var(--tw-bg-opacity))")),
+                ]);
+            }
+        }
         return Some(vec![(prop, value)]);
     }
     let (prefix, key) = stem.split_once('-')?;
