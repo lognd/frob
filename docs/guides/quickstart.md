@@ -10,7 +10,7 @@ loop in a throwaway repository: init, plan, lease, change, test, bind evidence,
 check, land, and look at the board and the release status. It takes about ten
 minutes and needs `git`, `frob` ([install](../../README.md#install)) and
 `cargo` with `cargo-nextest` (the example is a tiny Rust crate; frob also runs
-pytest, vitest and jest, and `frob doctor --text` lists what it found).
+pytest, vitest and jest, and `frob doctor --text` lists the Rust and Python toolchains it found; it does not yet probe node, vitest or jest).
 
 Every command block below marked `sh` is run against a real repository by the
 test `crates/frob/tests/it/doc_commands.rs`, so it stays true. They assume a

@@ -64,7 +64,7 @@ The first line is the version header, the second names the module. The
 grimble check --text
 ```
 
-An empty model passes with nothing to report. `check` prints the findings and
+An empty model passes (exit 0) and reports no errors. On the Rust file above it also lists four `unresolved` lines (`ERR003`, `PAIR001`, `RES001`, `TYPING004`: rules that have no Rust detector, so the file "cannot be judged"); they do not fail the gate. `check` prints the findings and
 exits 1 when any is at or above `fail_on` (default `error`; override with
 `--fail-on error|none`; `warn` and `advisory` were retired and are a usage error). Add `--text` for a human view, or pipe
 the output for the JSON envelope.
