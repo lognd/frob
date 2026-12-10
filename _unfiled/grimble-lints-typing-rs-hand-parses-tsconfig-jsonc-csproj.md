@@ -4,7 +4,8 @@ title = "grimble-lints typing.rs hand-parses tsconfig JSONC, csproj XML and pypr
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-10T23:52:20Z"
-updated = "2026-12-10T23:52:20Z"
+updated = "2026-12-10T23:52:25Z"
 +++
