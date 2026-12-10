@@ -4,7 +4,8 @@ title = "crunk CRAFT012 message reads garbled (598 literals, 2 of them here)"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-10T19:21:10Z"
-updated = "2026-12-10T19:21:10Z"
+updated = "2026-12-10T19:21:17Z"
 +++
