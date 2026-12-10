@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "done"
+reason = "retroactive closeout: Fixed on main (92fb09c512); no test asserts the log level directly, so the evidence is the suites of the touched code"
+at = "2026-12-10T15:45:58Z"
+actor = "lognd"
+rev = 1
