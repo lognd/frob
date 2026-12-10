@@ -3525,8 +3525,9 @@ mod tests {
         );
         assert_eq!(venv.prefix, ["-m", "pytest"]);
         assert!(matches!(venv.program, Program::Hook { .. }));
-        let named = pytest_runner(root, "python3.12");
-        assert_eq!(named.label(), "python3.12 -m pytest");
+        // A name no machine has on PATH, so the answer does not depend on the host's interpreters.
+        let named = pytest_runner(root, "frob-no-such-python");
+        assert_eq!(named.label(), "frob-no-such-python -m pytest");
         assert!(matches!(named.program, Program::Tool { .. }));
         let pathed = pytest_runner(root, "tools/py");
         assert_eq!(pathed.label(), "tools/py -m pytest");

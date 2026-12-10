@@ -146,12 +146,6 @@ const ALLOWLIST: &[(&str, &str, &str)] = &[
         "frob-evidence/src/coverage/js.rs",
         "01M9B0FXDB9PHVF25002MVT46A",
     ),
-    // runner discovery: vitest/jest `.test.`/`.spec.` file kinds.
-    (
-        "gob_symbols::is_test_path",
-        "frob-tests/src/node.rs",
-        "01M9B0FXDB9PHVF25002MVT46A",
-    ),
     // Cargo target directories that never ship.
     (
         "gob_symbols::is_test_path",
