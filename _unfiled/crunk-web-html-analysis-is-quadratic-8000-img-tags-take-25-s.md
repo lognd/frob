@@ -4,7 +4,8 @@ title = "crunk-web HTML analysis is quadratic: 8000 img tags take 25 s, 60000 ha
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 5
 reporter = "lognd"
 created = "2026-12-10T18:59:35Z"
-updated = "2026-12-10T18:59:35Z"
+updated = "2026-12-10T21:24:47Z"
 +++
