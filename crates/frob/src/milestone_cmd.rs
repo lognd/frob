@@ -248,6 +248,7 @@ pub struct MilestoneListData {
 }
 
 // frob:ticket 01M9G9SW4MPS8NTXJ8R9DV7TKF
+// frob:ticket 01M9GCYHGMCKE0YV9JDDN6Y9E5
 /// Map a milestone rule failure to its refusal, with the command that fixes it.
 fn refusal(e: &MilestoneError) -> CliError {
     use RefusalClass::{GuardNeedsAction, UsageError};
@@ -259,7 +260,7 @@ fn refusal(e: &MilestoneError) -> CliError {
         }
         MilestoneError::Conflict { version, .. } => {
             let msg = format!(
-                "{e}; a milestone keeps its goal, and its criteria change with `frob milestone criterion add|remove {version}`"
+                "{e}; a milestone keeps its goal, and its criteria change with `frob milestone criterion add {version} <criterion>` or `frob milestone criterion remove {version} <n>`"
             );
             Refusal::new("E-MILESTONE-EXISTS", GuardNeedsAction, msg)
                 .with_command(RemedyCommand::new("frob", "milestone show").arg(version.clone()))

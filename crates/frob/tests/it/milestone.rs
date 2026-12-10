@@ -156,6 +156,7 @@ fn new_repeat_is_already_and_a_different_repeat_is_refused() {
 }
 
 // frob:ticket 01M9G9SW4MPS8NTXJ8R9DV7TKF
+// frob:ticket 01M9GCYHGMCKE0YV9JDDN6Y9E5
 // frob:tests crates/frob/src/milestone_cmd.rs::refusal
 #[test]
 fn an_existing_milestone_refusal_names_the_criterion_verbs() {
@@ -175,7 +176,7 @@ fn an_existing_milestone_refusal_names_the_criterion_verbs() {
         .expect("message")
         .to_owned();
     assert!(
-        message.contains("frob milestone criterion add|remove 0.532.0"),
+        message.contains("frob milestone criterion add 0.532.0 <criterion>"),
         "{message}"
     );
 }
