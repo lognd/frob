@@ -4,7 +4,8 @@ title = "crunk E-NO-CONFIG remedy and docs claim an empty crunk.toml is valid, b
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-10T18:55:55Z"
-updated = "2026-12-10T18:55:55Z"
+updated = "2026-12-10T18:55:58Z"
 +++
