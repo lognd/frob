@@ -4,7 +4,10 @@ title = "crunk check with no crunk.toml says an empty file is valid, but an empt
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-10T18:57:08Z"
-updated = "2026-12-10T18:57:08Z"
+updated = "2026-12-10T18:57:12Z"
 +++
+
+Pilot ts-monorepo: crunk check without crunk.toml says an empty file is a valid config; an empty file then fails with missing required section [project], and after adding it [palette]. Design: change the remedy to run crunk init (which scaffolds a full valid crunk.toml), or make every section optional with defaults.
