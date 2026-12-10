@@ -11,5 +11,5 @@ updated = "2026-12-10T15:45:49Z"
 
 [[acceptance]]
 text = "Given routine conditions (no git email, missing pytest, unsolved scene), when the commands run, then the checks of the touched code pass"
-bound = false
+bound = true
 +++

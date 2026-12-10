@@ -1,0 +1,83 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-10T15:45:49Z"
+digest = "be005b848249de8e0c0572cc9134fa516c0fd76c16afecf69fe50d49fa14424e"
+exit_code = 0
+head = "a2f207d1f6d2058a4b64bf24b5cba5262d8836b2"
+inline = '''
+   Compiling crunk-layout v0.533.4 (<worktree>\crates\crunk-layout)
+    Finished `test` profile [unoptimized] target(s) in 4.58s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID d297b4cd-a71b-4242-a7c0-66d1bcfb6f1f with nextest profile: default
+    Starting 58 tests across 6 binaries (734 tests skipped)
+        PASS [   0.025s] crunk-layout::it solve_scene::solve_scene_checkbox_radio_and_hidden_controls_have_their_own_sizes
+        PASS [   0.033s] crunk-layout::it solve_scene::solve_scene_media_block_is_refused
+        PASS [   0.034s] crunk-layout::it solve_scene::solve_scene_a_zero_width_parent_still_solves_with_finite_children
+        PASS [   0.038s] crunk-layout::it solve_scene::solve_scene_a_text_input_with_auto_width_has_the_browser_intrinsic_width
+        PASS [   0.044s] crunk-layout::it solve_scene::solve_scene_defaults_to_border_box_so_full_width_with_padding_fits
+        PASS [   0.051s] crunk-layout::it solve_scene::solve_scene_inline_style_overrides_rule
+        PASS [   0.057s] crunk-layout::it solve_scene::solve_scene_an_explicit_input_size_beats_the_intrinsic_one
+        PASS [   0.064s] crunk-layout::it solve_scene::solve_scene_empty_style_and_inline_styles_still_solve
+        PASS [   0.069s] crunk-layout::it solve_scene::solve_scene_duplicate_data_id_is_refused_with_scene002
+        PASS [   0.075s] crunk-layout::it solve_scene::solve_scene_missing_data_id_is_refused_with_scene002
+        PASS [   0.089s] crunk-layout::it solve_scene::solve_scene_font_outside_the_bundle_is_a_typed_error
+        PASS [   0.076s] crunk-layout::it solve_scene::solve_scene_nodes_keep_document_order
+        PASS [   0.070s] crunk-layout::it solve_scene::solve_scene_refusal_counts_the_elements_instead_of_listing_each
+        PASS [   0.103s] crunk-layout::it solve_scene::solve_scene_deep_nesting_of_200_does_not_overflow_the_stack
+        PASS [   0.077s] crunk-layout::it solve_scene::solve_scene_refuses_a_nan_infinite_negative_or_huge_viewport
+        PASS [   0.080s] crunk-layout::it solve_scene::solve_scene_refuses_an_absurd_font_size_instead_of_overflowing
+        PASS [   0.078s] crunk-layout::it solve_scene::solve_scene_root_taller_than_the_viewport_reports_page_overflow
+        PASS [   0.077s] crunk-layout::it solve_scene::solve_scene_rule_does_not_touch_other_elements
+        PASS [   0.079s] crunk-layout::it solve_scene::solve_scene_supported_rule_applies_to_matching_element
+        PASS [   0.087s] crunk-layout::it solve_scene::solve_scene_solving_twice_is_byte_identical
+        PASS [   0.081s] crunk-layout::it solve_scene::solve_scene_token_bindings_are_recorded
+        PASS [   0.092s] crunk-layout::it solve_scene::solve_scene_the_pilot_checkout_card_row_overflows_its_card_like_chrome
+        PASS [   0.067s] crunk-layout::it solve_scene::solve_scene_unknown_tag_is_an_empty_block_with_a_note
+        PASS [   0.085s] crunk-layout::it solve_scene::solve_scene_two_viewports_solve_independently
+        PASS [   0.078s] crunk-layout::it solve_scene::solve_scene_unsupported_selector_is_refused
+        PASS [   0.082s] crunk-layout::it solve_scene::solve_scene_unrelated_token_edit_leaves_the_solve_unchanged
+        PASS [   0.081s] crunk-layout::it solve_scene::solve_scene_zero_viewport_gives_zero_size_boxes
+        PASS [   0.082s] frob-cli doctor::lands_tests::outside_a_work_tree_the_lands_section_is_skipped
+        PASS [   0.094s] frob-cli doctor::demotion_tests::a_rule_over_the_ceiling_is_recommended_for_demotion
+        PASS [   0.076s] frob-cli doctor::protection_tests::allowed_force_push_is_an_error
+        PASS [   0.081s] frob-cli doctor::protection_tests::committer_emails_are_distinct_sorted_and_feed_the_attester_check
+        PASS [   0.105s] frob-cli doctor::demotion_tests::too_few_decided_findings_or_a_high_ceiling_gives_no_advice
+        PASS [   0.076s] frob-cli doctor::protection_tests::non_orphan_layout_is_skipped
+        PASS [   0.079s] frob-cli doctor::protection_tests::unreachable_api_is_unresolved_not_clean
+        PASS [   0.082s] frob-cli doctor::verb_tests::the_flags_round_trip_through_configure_and_from_matches
+        PASS [   0.098s] frob-cli init::detect::tests::a_dependency_is_read_from_the_manifest_keys
+        PASS [   0.091s] frob-cli init::detect::tests::a_workspace_pattern_is_classified_without_touching_the_disk
+        PASS [   0.114s] frob-cli init::detect::tests::a_workflow_is_summarised_and_a_broken_one_is_reported
+        PASS [   0.116s] frob-cli init::detect::tests::an_empty_repository_detects_nothing
+        PASS [   0.122s] frob-cli init::detect::tests::cargo_members_expand_and_honour_exclude
+        PASS [   0.117s] frob-cli init::detect::tests::npm_workspaces_read_both_json_shapes
+        PASS [   0.122s] frob-cli init::detect::tests::pnpm_packages_come_from_the_yaml
+        PASS [   0.119s] frob-cli init::freshness_hooks::tests::dry_run_writes_nothing
+        PASS [   0.117s] frob-cli init::freshness_hooks::tests::install_is_idempotent_and_executable
+        PASS [   0.110s] frob-cli init::freshness_hooks::tests::install_preserves_a_foreign_hook_and_remove_restores_it
+        PASS [   0.097s] frob-cli init::freshness_hooks::tests::remove_deletes_a_frob_only_hook_and_is_a_noop_twice
+        PASS [   0.081s] frob-cli init::tests::a_dotnet_repository_gets_one_roslyn_sarif_stage
+        PASS [   0.080s] frob-cli init::tests::a_pyproject_repository_gets_one_pinned_ruff_stage
+        PASS [   0.077s] frob-cli init::tests::an_eslint_repository_gets_a_syntax_stage_and_a_separate_type_aware_stage
+        PASS [   0.074s] frob-cli init::tests::the_driver_command_is_built_by_command_line_and_keeps_git_placeholders
+        PASS [   0.068s] frob-cli init::tests::windows_paths_become_forward_slash_sh_words
+        PASS [   0.069s] frob-cli init::workflow_yaml::tests::a_non_mapping_is_an_error
+        PASS [   0.071s] frob-cli init::workflow_yaml::tests::a_string_list_is_read_by_key
+        PASS [   0.064s] frob-cli init::workflow_yaml::tests::a_workflow_is_summarised_structurally
+        PASS [   0.090s] frob-cli init::tests::eslint_declared_by_a_workspace_member_adds_the_stages
+        PASS [   0.054s] frob-cli init::workflow_yaml::tests::a_workflow_that_only_names_frob_in_a_word_does_not_run_it
+        PASS [   0.903s] frob-cli doctor::verb_tests::the_toolchain_rows_name_python_and_pytest_even_when_absent
+        PASS [   0.932s] frob-cli doctor::verb_tests::doctor_outside_a_repository_reports_rows_and_a_payload
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   1.104s] 58 tests run: 58 passed, 734 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p frob-cli -p crunk-layout -E 'test(init::) | test(doctor::) | test(solve_scene)'"
+size = 6697
+status = "measured"
+test_count = 58
+tests_digest = "5cc43568743149bab7140a68ba494eabc0fa441cb1e3356211a45cc43fb759d2"
+at = "2026-12-10T15:45:49Z"
+actor = "lognd"
+rev = 1
