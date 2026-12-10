@@ -4,7 +4,8 @@ title = "Windows transient-I/O: check lock release and discard, land remove_asid
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-10T18:42:47Z"
-updated = "2026-12-10T18:42:47Z"
+updated = "2026-12-10T18:42:51Z"
 +++
