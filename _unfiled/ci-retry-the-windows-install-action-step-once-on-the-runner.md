@@ -4,7 +4,8 @@ title = "ci: retry the Windows install-action step once on the runner bash-start
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-10T19:10:43Z"
-updated = "2026-12-10T19:10:43Z"
+updated = "2026-12-10T23:36:27Z"
 +++
