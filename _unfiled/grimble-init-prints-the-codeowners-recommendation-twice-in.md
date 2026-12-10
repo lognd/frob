@@ -4,7 +4,8 @@ title = "grimble init prints the CODEOWNERS recommendation twice in text output"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-10T15:38:25Z"
-updated = "2026-12-10T15:38:25Z"
+updated = "2026-12-10T15:38:33Z"
 +++
