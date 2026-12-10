@@ -1,0 +1,377 @@
+kind = "evidence"
+captured_at = "2026-12-10T15:36:27Z"
+digest = "0d7a0de02b99dc198f287b962288e3be806a602ac25fca5bde502f63f413dff6"
+exit_code = 0
+head = "a2f207d1f6d2058a4b64bf24b5cba5262d8836b2"
+inline = '''
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.26
+   Compiling quote v1.0.47
+   Compiling memchr v2.8.3
+   Compiling find-msvc-tools v0.1.14
+   Compiling shlex v2.0.1
+   Compiling once_cell v1.21.4
+   Compiling regex-syntax v0.8.11
+   Compiling windows-link v0.2.1
+   Compiling cfg-if v1.0.5
+   Compiling thiserror v2.0.21
+   Compiling equivalent v1.0.2
+   Compiling windows-sys v0.61.2
+   Compiling smallvec v1.16.2
+   Compiling crossbeam-utils v0.8.23
+   Compiling foldhash v0.2.0
+   Compiling itoa v1.0.18
+   Compiling tree-sitter-language v0.1.8
+   Compiling allocator-api2 v0.2.21
+   Compiling serde_core v1.0.229
+   Compiling cc v1.5.1
+   Compiling aho-corasick v1.1.5
+   Compiling tinyvec v1.13.3
+   Compiling version_check v0.9.5
+   Compiling getrandom v0.4.3
+   Compiling hashbrown v0.17.1
+   Compiling unicode-normalization v0.1.25
+   Compiling stable_deref_trait v1.2.1
+   Compiling fastrand v2.5.0
+   Compiling autocfg v1.5.1
+   Compiling syn v3.0.6
+   Compiling syn v2.0.119
+   Compiling serde v1.0.229
+   Compiling scopeguard v1.2.0
+   Compiling regex-automata v0.4.18
+   Compiling parking_lot_core v0.9.12
+   Compiling zmij v1.0.23
+   Compiling lock_api v0.4.14
+   Compiling winapi-util v0.1.11
+   Compiling gix-trace v0.1.21
+   Compiling same-file v1.0.6
+   Compiling jiff-tzdb v0.1.8
+   Compiling jiff-core v0.1.1
+   Compiling pin-project-lite v0.2.19
+   Compiling walkdir v2.5.0
+   Compiling jiff-tzdb-platform v0.1.3
+   Compiling parking_lot v0.12.5
+   Compiling tracing-core v0.1.36
+   Compiling bitflags v2.13.2
+   Compiling crc32fast v1.5.2
+   Compiling crossbeam-channel v0.5.17
+   Compiling generic-array v0.14.7
+   Compiling prodash v31.0.1
+   Compiling serde_json v1.0.157
+   Compiling typenum v1.20.1
+   Compiling crossbeam-epoch v0.9.21
+   Compiling crossbeam-deque v0.8.8
+   Compiling byteorder v1.5.0
+   Compiling jiff v0.2.37
+   Compiling heapless v0.8.0
+   Compiling typed-path v0.12.3
+   Compiling hash32 v0.3.1
+   Compiling tempfile v3.27.0
+   Compiling faster-hex v0.10.1
+   Compiling ref-cast v1.0.27
+   Compiling cpufeatures v0.2.17
+   Compiling bstr v1.13.1
+   Compiling arrayvec v0.7.8
+   Compiling log v0.4.34
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling gix-validate v0.11.4
+   Compiling gix-utils v0.3.6
+   Compiling gix-error v0.3.2
+   Compiling digest v0.10.7
+   Compiling indexmap v2.14.2
+   Compiling regex v1.13.1
+   Compiling sha1 v0.10.7
+   Compiling blake3 v1.8.7
+   Compiling rayon-core v1.13.0
+   Compiling sha1-checked v0.10.0
+   Compiling serde_derive_internals v0.30.0
+   Compiling cpufeatures v0.3.1
+   Compiling winnow v1.0.4
+   Compiling constant_time_eq v0.4.2
+   Compiling strsim v0.11.1
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling ref-cast-impl v1.0.27
+   Compiling gix-quote v0.8.0
+   Compiling tracing-attributes v0.1.31
+   Compiling globset v0.4.21
+   Compiling serde_spanned v1.1.1
+   Compiling tree-sitter v0.27.0
+   Compiling toml_datetime v1.1.1+spec-1.1.0
+   Compiling schemars_derive v1.2.2
+   Compiling either v1.18.0
+   Compiling hashbrown v0.14.5
+   Compiling toml_writer v1.1.2+spec-1.1.0
+   Compiling toml_parser v1.1.3+spec-1.1.0
+   Compiling dyn-clone v1.0.20
+   Compiling memmap2 v0.9.11
+   Compiling rayon v1.12.0
+   Compiling gix-path v0.12.6
+   Compiling ignore v0.4.33
+   Compiling dashmap v6.2.1
+   Compiling tree-sitter-javascript v0.25.0
+   Compiling tree-sitter-c v0.24.2
+   Compiling tracing v0.1.44
+   Compiling gix-features v0.49.1
+   Compiling tree-sitter-rust v0.24.2
+   Compiling tree-sitter-bash v0.25.1
+   Compiling tree-sitter-typescript v0.23.2
+   Compiling gix-hash v0.26.2
+   Compiling gix-fs v0.22.1
+   Compiling tree-sitter-go v0.25.0
+   Compiling tree-sitter-toml-ng v0.7.0
+   Compiling tree-sitter-cpp v0.23.4
+   Compiling tree-sitter-css v0.25.0
+   Compiling tree-sitter-zig v1.1.2
+   Compiling tree-sitter-cuda v0.21.2
+   Compiling tree-sitter-html v0.23.2
+   Compiling tree-sitter-c-sharp v0.23.5
+   Compiling tree-sitter-yaml v0.7.2
+   Compiling tree-sitter-md v0.5.3
+   Compiling tree-sitter-python v0.25.0
+   Compiling cortexkit-tree-sitter-scss v1.0.1
+   Compiling tree-sitter-java v0.23.5
+   Compiling ident_case v1.0.1
+   Compiling streaming-iterator v0.1.9
+   Compiling gob-path v0.533.4 (<worktree>\crates\gob-path)
+   Compiling schemars v1.2.2
+   Compiling gob-walk v0.533.4 (<worktree>\crates\gob-walk)
+   Compiling gob-fs v0.533.4 (<worktree>\crates\gob-fs)
+   Compiling gob-caps v0.533.4 (<worktree>\crates\gob-caps)
+   Compiling darling_core v0.24.1
+   Compiling gix-tempfile v24.0.0
+   Compiling toml v1.1.6+spec-1.1.0
+   Compiling gob-text v0.533.4 (<worktree>\crates\gob-text)
+   Compiling anstyle v1.0.14
+   Compiling gix-command v0.10.1
+   Compiling gix-date v0.16.0
+   Compiling inventory v0.3.24
+   Compiling once_cell_polyfill v1.70.2
+   Compiling utf8parse v0.2.2
+   Compiling getrandom v0.3.4
+   Compiling anstyle-wincon v3.0.11
+   Compiling darling_macro v0.24.1
+   Compiling gix-actor v0.42.0
+   Compiling anstyle-parse v1.0.0
+   Compiling gob-ir v0.533.4 (<worktree>\crates\gob-ir)
+   Compiling gix-hashtable v0.16.0
+   Compiling anstyle-query v1.1.5
+   Compiling colorchoice v1.0.5
+   Compiling darling v0.24.1
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling gix-object v0.64.1
+   Compiling anstream v1.0.0
+   Compiling gob-macros v0.533.4 (<worktree>\crates\gob-macros)
+   Compiling lazy_static v1.5.1
+   Compiling heck v0.5.0
+   Compiling sharded-slab v0.1.7
+   Compiling tracing-serde v0.2.0
+   Compiling tracing-log v0.2.0
+   Compiling synstructure v0.14.0
+   Compiling matchers v0.2.0
+   Compiling nu-ansi-term v0.50.3
+   Compiling thread_local v1.1.10
+   Compiling foldhash v0.1.5
+   Compiling hashbrown v0.15.5
+   Compiling tracing-subscriber v0.3.23
+   Compiling toml_edit v0.25.15+spec-1.1.0
+   Compiling which v8.0.6
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling gob-time v0.533.4 (<worktree>\crates\gob-time)
+   Compiling clap_lex v1.1.1
+   Compiling subtle v2.6.1
+   Compiling vcpkg v0.2.15
+   Compiling gob-log v0.533.4 (<worktree>\crates\gob-log)
+   Compiling pkg-config v0.3.34
+   Compiling clap_builder v4.6.7
+   Compiling gob-exec v0.533.4 (<worktree>\crates\gob-exec)
+   Compiling gob-languages v0.533.4 (<worktree>\crates\gob-languages)
+   Compiling zerofrom v0.1.8
+   Compiling clap_derive v4.6.7
+   Compiling yoke v0.8.4
+   Compiling gix-lock v24.0.0
+   Compiling libsqlite3-sys v0.39.1
+   Compiling gix-chunk v0.8.0
+   Compiling nonempty v0.12.0
+   Compiling gob-serve v0.533.4 (<worktree>\crates\gob-serve)
+   Compiling gob-term v0.533.4 (<worktree>\crates\gob-term)
+   Compiling gix-glob v0.27.1
+   Compiling zerovec-derive v0.11.7
+   Compiling unicode-bom v2.0.3
+   Compiling rustversion v1.0.23
+   Compiling gob-rules v0.533.4 (<worktree>\crates\gob-rules)
+   Compiling displaydoc v0.2.7
+   Compiling hashlink v0.12.2
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling fallible-iterator v0.3.0
+   Compiling gix-commitgraph v0.39.0
+   Compiling cobs v0.3.0
+   Compiling clap v4.6.7
+   Compiling writeable v0.6.4
+   Compiling zerovec v0.11.9
+   Compiling fixedbitset v0.5.7
+   Compiling rusqlite v0.41.1
+   Compiling gix-revwalk v0.35.0
+   Compiling postcard v1.1.3
+   Compiling petgraph v0.8.3
+   Compiling gix-attributes v0.35.0
+   Compiling num-traits v0.2.19
+   Compiling litemap v0.8.3
+   Compiling gob-diagnostics v0.533.4 (<worktree>\crates\gob-diagnostics)
+   Compiling gob-config v0.533.4 (<worktree>\crates\gob-config)
+   Compiling gix-traverse v0.61.0
+   Compiling tinystr v0.8.5
+   Compiling gob-cli v0.533.4 (<worktree>\crates\gob-cli)
+   Compiling icu_locale_core v2.4.0
+   Compiling potential_utf v0.1.6
+   Compiling encoding_rs v0.8.42
+   Compiling zerotrie v0.2.5
+   Compiling gix-sec v0.14.2
+   Compiling gix-config-value v0.19.1
+   Compiling gix-packetline v0.22.2
+   Compiling bytemuck_derive v1.12.1
+   Compiling gix-bitmap v0.4.0
+   Compiling filetime v0.2.29
+   Compiling utf_types v1.0.0
+   Compiling fnv v1.0.7
+   Compiling percent-encoding v2.3.2
+   Compiling gix-index v0.55.0
+   Compiling utf8_iter v1.1.0
+   Compiling gix-ignore v0.22.1
+   Compiling gob-trust v0.533.4 (<worktree>\crates\gob-trust)
+   Compiling gix-ref v0.67.1
+   Compiling multiversion_no_op v1.0.0
+   Compiling icu_provider v2.4.0
+   Compiling core_detect v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling icu_collections v2.4.0
+   Compiling bytemuck v1.25.2
+   Compiling gix-worktree v0.56.0
+   Compiling gob-cache v0.533.4 (<worktree>\crates\gob-cache)
+   Compiling font-types v0.12.7
+   Compiling gix-pathspec v0.20.0
+   Compiling num-integer v0.1.47
+   Compiling icu_locale_fallback_data v2.4.0
+   Compiling gob-symbols v0.533.4 (<worktree>\crates\gob-symbols)
+   Compiling icu_properties_data v2.4.0
+   Compiling read-fonts v0.41.0
+   Compiling hashbrown v0.16.1
+   Compiling winapi v0.3.9
+   Compiling icu_segmenter_data v2.4.0
+   Compiling zerocopy v0.8.59
+   Compiling icu_normalizer_data v2.4.0
+   Compiling num-bigint v0.4.8
+   Compiling gix-url v0.38.0
+   Compiling gix-imara-diff v0.2.5
+   Compiling gix-filter v0.34.0
+   Compiling slotmap v1.1.1
+   Compiling ahash v0.8.12
+   Compiling zlib-rs v0.6.8
+   Compiling dunce v1.0.5
+   Compiling gix-discover v0.55.0
+   Compiling gix-diff v0.67.1
+   Compiling num-rational v0.4.2
+   Compiling icu_locale_fallback v2.4.0
+   Compiling clru v0.6.3
+   Compiling icu_properties v2.4.0
+   Compiling gix-zlib v0.1.0
+   Compiling num-iter v0.1.46
+   Compiling num-complex v0.4.6
+   Compiling crunk-values v0.533.4 (<worktree>\crates\crunk-values)
+   Compiling uluru v3.1.0
+   Compiling parlance v0.1.1
+   Compiling linebender_resource_handle v0.1.1
+   Compiling num v0.4.3
+   Compiling crunk-spec v0.533.4 (<worktree>\crates\crunk-spec)
+   Compiling gix-pack v0.74.2
+   Compiling io-close v0.3.7
+   Compiling parley_data v0.12.0
+   Compiling icu_segmenter v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling gix-dir v0.29.1
+   Compiling gix-transport v0.59.2
+   Compiling gix-config v0.60.0
+   Compiling gix-revision v0.49.1
+   Compiling arc-swap v1.9.2
+   Compiling gix-shallow v0.13.0
+   Compiling gix-refspec v0.45.1
+   Compiling gix-macros v0.1.6
+   Compiling jsonschema-value v0.58.5
+   Compiling bit-vec v0.8.0
+   Compiling libc v0.2.189
+   Compiling unicode-general-category v1.1.0
+   Compiling parley_emoji v0.12.0
+   Compiling borrow-or-share v0.2.4
+   Compiling gix-submodule v0.34.0
+   Compiling fluent-uri v0.4.1
+   Compiling gix-protocol v0.65.1
+   Compiling bit-set v0.8.0
+   Compiling gix-merge v0.20.1
+   Compiling gix-odb v0.84.0
+   Compiling fontique v0.12.0
+   Compiling harfrust v0.12.0
+   Compiling skrifa v0.44.0
+   Compiling crunk-scene v0.533.4 (<worktree>\crates\crunk-scene)
+   Compiling crunk-tailwind v0.533.4 (<worktree>\crates\crunk-tailwind)
+   Compiling taffy v0.15.0
+   Compiling gix-status v0.34.1
+   Compiling gix-worktree-state v0.34.1
+   Compiling fraction v0.17.0
+   Compiling gob-pattern v0.533.4 (<worktree>\crates\gob-pattern)
+   Compiling strum_macros v0.28.0
+   Compiling outref v0.5.2
+   Compiling bytecount v0.6.9
+   Compiling parley_engine v0.12.0
+   Compiling num-cmp v0.1.0
+   Compiling vsimd v0.8.0
+   Compiling micromap v0.3.0
+   Compiling referencing v0.58.5
+   Compiling uuid-simd v0.8.0
+   Compiling parley v0.12.0
+   Compiling strum v0.28.0
+   Compiling gob-plan v0.533.4 (<worktree>\crates\gob-plan)
+   Compiling gix v0.87.1
+   Compiling gob-directives v0.533.4 (<worktree>\crates\gob-directives)
+   Compiling fancy-regex v0.19.2
+   Compiling gob-lock v0.533.4 (<worktree>\crates\gob-lock)
+   Compiling email_address v0.2.9
+   Compiling jsonschema-regex v0.58.5
+   Compiling data-encoding v2.11.1
+   Compiling encode_unicode v1.0.0
+   Compiling gob-check v0.533.4 (<worktree>\crates\gob-check)
+   Compiling crunk-layout v0.533.4 (<worktree>\crates\crunk-layout)
+   Compiling console v0.16.6
+   Compiling crunk-ingest v0.533.4 (<worktree>\crates\crunk-ingest)
+   Compiling jsonschema v0.58.5
+   Compiling crunk-tokens v0.533.4 (<worktree>\crates\crunk-tokens)
+   Compiling sha2 v0.10.9
+   Compiling similar v2.7.0
+   Compiling gob-frameworks v0.533.4 (<worktree>\crates\gob-frameworks)
+   Compiling insta v1.48.0
+   Compiling gob-mdtest v0.533.4 (<worktree>\crates\gob-mdtest)
+   Compiling gob-git v0.533.4 (<worktree>\crates\gob-git)
+   Compiling crunk-rules v0.533.4 (<worktree>\crates\crunk-rules)
+   Compiling gob-packs v0.533.4 (<worktree>\crates\gob-packs)
+   Compiling crunk-gallery v0.533.4 (<worktree>\crates\crunk-gallery)
+   Compiling crunk-check v0.533.4 (<worktree>\crates\crunk-check)
+    Finished `test` profile [unoptimized] target(s) in 2m 30s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 2bbd1dc2-d764-4072-aa5c-c76f3abdbaf8 with nextest profile: default
+    Starting 2 tests across 2 binaries (145 tests skipped)
+        PASS [   0.199s] crunk-check::it web_pack_run::a_scene_documents_missing_alt_is_reported_once_by_the_scene_rule
+        PASS [   0.203s] crunk-check::it web_pack_run::a_page_next_to_a_scene_document_is_still_judged_by_the_pack
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.205s] 2 tests run: 2 passed, 145 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p crunk-check -E 'test(a_scene_documents_missing_alt) | test(a_page_next_to_a_scene_document)'"
+size = 13298
+status = "measured"
+test_count = 2
+tests_digest = "9ce6e3532caa4a91d084e29188c21b36c61d7a994711c0fe295c97f3bccce850"
+at = "2026-12-10T15:36:27Z"
+actor = "lognd"
+rev = 1
