@@ -311,3 +311,25 @@ fn a_non_ascii_letter_after_a_font_size_is_not_an_identifier_byte() {
     let f = gx014_of(&generator("text.fontSize = 12\u{141};"));
     assert_eq!(f.len(), 1, "{f:?}");
 }
+
+// frob:ticket 01M9G9VBB0Z96XR4RVR136S37B
+// frob:tests crates/crunk-check/src/sibling.rs::inapplicable_rules
+#[test]
+fn a_repository_with_no_csharp_does_not_list_gx014_as_a_rule_that_ran() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    write(
+        dir.path(),
+        "crunk.toml",
+        crunk_spec::presets::preset("default").expect("default preset"),
+    );
+    write(dir.path(), "index.html", "<p>hi</p>\n");
+    let ran = run(dir.path(), &CheckOptions::default()).expect("run");
+    let doc = crunk_check::sibling_document(&ran);
+    let rules: Vec<&str> = doc["rules"]
+        .as_array()
+        .expect("rules")
+        .iter()
+        .filter_map(|r| r["rule"].as_str())
+        .collect();
+    assert!(!rules.contains(&"GX014"), "{rules:?}");
+}

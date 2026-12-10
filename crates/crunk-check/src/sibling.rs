@@ -3,11 +3,30 @@
 use std::collections::HashSet;
 
 use gob_check::sibling::{SiblingInput, document, fidelity_reason};
+use gob_rules::{Registry, Scope};
 use serde_json::Value;
 
 use crate::{CrunkRun, PRODUCT};
 
 pub use gob_check::sibling::SCHEMA_VERSION;
+
+// frob:ticket 01M9G9VBB0Z96XR4RVR136S37B
+/// The per-file rules no file of this run reached (GX014 in a repository with no C# or prefab).
+///
+/// A file rule with zero examined subjects and no finding cannot apply to the repository's
+/// files, so it is left out of the `rules` array rather than reported as a framework bug.
+fn inapplicable_rules(run: &CrunkRun) -> HashSet<String> {
+    let registry = Registry::global();
+    let found = |rule: &str| run.report.findings.iter().any(|f| f.rule.as_str() == rule);
+    run.report
+        .subjects_examined
+        .iter()
+        .filter(|(rule, n)| {
+            **n == 0 && !found(rule) && registry.by_id(rule).is_some_and(|m| m.scope == Scope::File)
+        })
+        .map(|(rule, _)| rule.clone())
+        .collect()
+}
 
 /// The sibling document of `run` (the `data` of the check envelope).
 pub fn sibling_document(run: &CrunkRun) -> Value {
@@ -23,7 +42,7 @@ pub fn sibling_document(run: &CrunkRun) -> Value {
         base: run.base.as_deref(),
         elapsed_ms: run.elapsed_ms,
         fidelity: Vec::new(),
-        not_applicable: &HashSet::new(),
+        not_applicable: &inapplicable_rules(run),
         reason: &fidelity_reason,
         exception_of: &|_| String::new(),
         exceptions: Vec::new(),
