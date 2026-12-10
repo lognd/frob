@@ -61,8 +61,22 @@ struct Source {
     digest: Digest,
 }
 
+// frob:ticket 01M9GM7RPAYHGZHXZYWZS82WDW
 fn identity(root_font_size: f64) -> String {
-    format!("crunk-ingest-jsx/v{JSX_INGEST_VERSION}/rfs={root_font_size}")
+    format!(
+        "crunk-ingest-jsx/v{JSX_INGEST_VERSION}/{}/rfs={root_font_size}",
+        env!("CARGO_PKG_VERSION")
+    )
+}
+
+#[cfg(test)]
+mod identity_tests {
+    // frob:tests crates/crunk-ingest/src/jsx/project.rs::identity
+    // frob:ticket 01M9GM7RPAYHGZHXZYWZS82WDW
+    #[test]
+    fn the_jsx_identity_names_the_crate_version() {
+        assert!(super::identity(16.0).contains(env!("CARGO_PKG_VERSION")));
+    }
 }
 
 /// The project's TS-family sources, read from disk, in path order; unreadable ones become

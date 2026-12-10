@@ -121,11 +121,23 @@ fn canonical(path: &Path) -> PathBuf {
     gob_exec::canonical(path).unwrap_or_else(|_| path.to_path_buf())
 }
 
+// frob:ticket 01M9GM7RPAYHGZHXZYWZS82WDW
 fn producer_identity(root_font_size: f64) -> String {
     format!(
-        "crunk-ingest/v{INGEST_VERSION}/{}/rfs={root_font_size}",
+        "crunk-ingest/v{INGEST_VERSION}/{}/{}/rfs={root_font_size}",
+        env!("CARGO_PKG_VERSION"),
         gob_symbols::CssAdapter.identity()
     )
+}
+
+#[cfg(test)]
+mod identity_tests {
+    // frob:tests crates/crunk-ingest/src/walk.rs::producer_identity
+    // frob:ticket 01M9GM7RPAYHGZHXZYWZS82WDW
+    #[test]
+    fn the_producer_identity_names_the_crate_version() {
+        assert!(super::producer_identity(16.0).contains(env!("CARGO_PKG_VERSION")));
+    }
 }
 
 /// What loading one file produced, before it is placed.

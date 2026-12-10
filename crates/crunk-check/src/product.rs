@@ -318,8 +318,13 @@ impl Product for Crunk {
         ext
     }
 
+    // frob:ticket 01M9GM7RPAYHGZHXZYWZS82WDW
     fn repo_digest(&self, snap: &Snapshot<Self>) -> Vec<u8> {
-        let mut digest = format!("crunk/rules/11/ingest/{INGEST_VERSION}").into_bytes();
+        let mut digest = format!(
+            "crunk/rules/11/ingest/{INGEST_VERSION}/{}",
+            env!("CARGO_PKG_VERSION")
+        )
+        .into_bytes();
         if let Some(spec) = &snap.inputs.spec {
             digest.extend(digest_bytes(spec));
         }
