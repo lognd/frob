@@ -4,7 +4,8 @@ title = "frob check on a repository with no C# prints 'crunk rule GX014 examined
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-10T15:41:15Z"
-updated = "2026-12-10T15:41:15Z"
+updated = "2026-12-10T15:41:17Z"
 +++
