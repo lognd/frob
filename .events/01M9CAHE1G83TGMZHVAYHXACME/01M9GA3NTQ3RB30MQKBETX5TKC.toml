@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "done"
+reason = "retroactive closeout: Fixed on main (7e5099a742, a2f207d1f6); the init tests pass and are bound as evidence"
+at = "2026-12-10T15:45:48Z"
+actor = "lognd"
+rev = 1
