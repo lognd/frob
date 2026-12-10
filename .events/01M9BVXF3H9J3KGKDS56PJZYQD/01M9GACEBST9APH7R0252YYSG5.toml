@@ -1,0 +1,118 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-10T15:48:17Z"
+digest = "edcf2445ef3c084c7e94176323d483a8aabba75ed114f9aeae10ea374827246c"
+exit_code = 0
+head = "a2f207d1f6d2058a4b64bf24b5cba5262d8836b2"
+inline = '''
+   Compiling tempfile v3.27.0
+   Compiling gix-features v0.49.1
+   Compiling serde v1.0.229
+   Compiling either v1.18.0
+   Compiling serde_json v1.0.157
+   Compiling gix-sec v0.14.2
+   Compiling zerocopy v0.8.59
+   Compiling zerocopy-derive v0.8.59
+   Compiling toml_datetime v1.1.1+spec-1.1.0
+   Compiling getrandom v0.3.4
+   Compiling serde_spanned v1.1.1
+   Compiling num-traits v0.2.19
+   Compiling rayon v1.12.0
+   Compiling gix-hash v0.26.2
+   Compiling gix-fs v0.22.1
+   Compiling gix-glob v0.27.1
+   Compiling toml v1.1.6+spec-1.1.0
+   Compiling gix-transport v0.59.2
+   Compiling gix-tempfile v24.0.0
+   Compiling gix-hashtable v0.16.0
+   Compiling gix-commitgraph v0.39.0
+   Compiling gix-attributes v0.35.0
+   Compiling gob-path v0.533.4 (<worktree>\crates\gob-path)
+   Compiling gix-object v0.64.1
+   Compiling gix-lock v24.0.0
+   Compiling gix-ignore v0.22.1
+   Compiling schemars v1.2.2
+   Compiling gob-fs v0.533.4 (<worktree>\crates\gob-fs)
+   Compiling gix-pathspec v0.20.0
+   Compiling tracing-serde v0.2.0
+   Compiling rand_core v0.9.5
+   Compiling gix-shallow v0.13.0
+   Compiling tracing-subscriber v0.3.23
+   Compiling gob-languages v0.533.4 (<worktree>\crates\gob-languages)
+   Compiling gix-refspec v0.45.1
+   Compiling ciborium-io v0.2.2
+   Compiling clap_builder v4.6.7
+   Compiling gob-walk v0.533.4 (<worktree>\crates\gob-walk)
+   Compiling gix-revwalk v0.35.0
+   Compiling gix-ref v0.67.1
+   Compiling gix-traverse v0.61.0
+   Compiling gix-filter v0.34.0
+   Compiling gix-index v0.55.0
+   Compiling gix-discover v0.55.0
+   Compiling gix-config v0.60.0
+   Compiling gob-ir v0.533.4 (<worktree>\crates\gob-ir)
+   Compiling gix-revision v0.49.1
+   Compiling gix-pack v0.74.2
+   Compiling gix-protocol v0.65.1
+   Compiling gix-worktree v0.56.0
+   Compiling gix-diff v0.67.1
+   Compiling gix-dir v0.29.1
+   Compiling half v2.7.1
+   Compiling gix-status v0.34.1
+   Compiling gix-merge v0.20.1
+   Compiling gix-worktree-state v0.34.1
+   Compiling gix-odb v0.84.0
+   Compiling gob-rules v0.533.4 (<worktree>\crates\gob-rules)
+   Compiling gix-submodule v0.34.0
+   Compiling gob-log v0.533.4 (<worktree>\crates\gob-log)
+   Compiling gix v0.87.1
+   Compiling gob-exec v0.533.4 (<worktree>\crates\gob-exec)
+   Compiling ciborium-ll v0.2.2
+   Compiling ppv-lite86 v0.2.21
+   Compiling gob-time v0.533.4 (<worktree>\crates\gob-time)
+   Compiling toml_edit v0.25.15+spec-1.1.0
+   Compiling itertools v0.10.5
+   Compiling bit-vec v0.8.0
+   Compiling cast v0.3.0
+   Compiling quick-error v1.2.3
+   Compiling bit-set v0.8.0
+   Compiling gob-config v0.533.4 (<worktree>\crates\gob-config)
+   Compiling rusty-fork v0.3.1
+   Compiling rand_chacha v0.9.0
+   Compiling ciborium v0.2.2
+   Compiling gob-diagnostics v0.533.4 (<worktree>\crates\gob-diagnostics)
+   Compiling clap v4.6.7
+   Compiling rand v0.9.5
+   Compiling rand_xorshift v0.4.0
+   Compiling tinytemplate v1.2.1
+   Compiling is-terminal v0.4.17
+   Compiling criterion-plot v0.5.0
+   Compiling oorandom v11.1.5
+   Compiling anes v0.1.6
+   Compiling unarray v0.1.4
+   Compiling proptest v1.11.0
+   Compiling criterion v0.5.1
+   Compiling gob-git v0.533.4 (<worktree>\crates\gob-git)
+   Compiling frob-ledger v0.533.4 (<worktree>\crates\frob-ledger)
+    Finished `test` profile [unoptimized] target(s) in 1m 42s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID fbfafc73-b888-41e7-b189-2d1468570eaf with nextest profile: default
+    Starting 4 tests across 2 binaries (425 tests skipped)
+        PASS [   0.154s] frob-ledger ledger::tests::the_replan_window_doubles_per_lost_race_up_to_its_cap
+        PASS [   0.201s] frob-ledger write_gate::tests::the_gate_sits_beside_the_index
+        PASS [   0.219s] frob-ledger write_gate::tests::the_gate_is_exclusive_until_its_holder_drops_it
+        SLOW [> 30.000s] frob-ledger::it ledger::heavily_contended_label_adds_lose_nothing_on_the_branch_layout
+        PASS [  31.525s] frob-ledger::it ledger::heavily_contended_label_adds_lose_nothing_on_the_branch_layout
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [  31.559s] 4 tests run: 4 passed (1 slow), 425 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p frob-ledger -E 'test(heavily_contended_label_adds_lose_nothing) | test(the_gate_is_exclusive) | test(the_gate_sits_beside) | test(the_replan_window_doubles)'"
+size = 4206
+status = "measured"
+test_count = 4
+tests_digest = "cf47c46290af5201285dfebd0b948edb73cda6d2b3cf7fe73fec6d0be8bce104"
+at = "2026-12-10T15:48:17Z"
+actor = "lognd"
+rev = 1

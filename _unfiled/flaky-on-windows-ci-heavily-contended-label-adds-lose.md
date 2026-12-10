@@ -7,9 +7,9 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-08T22:20:47Z"
-updated = "2026-12-10T15:48:16Z"
+updated = "2026-12-10T15:48:17Z"
 
 [[acceptance]]
 text = "Given sixteen writers adding labels on the branch layout, when they contend, then no label is lost and the write gate and replan window behave"
-bound = false
+bound = true
 +++
