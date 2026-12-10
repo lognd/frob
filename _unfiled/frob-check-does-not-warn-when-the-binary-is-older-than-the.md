@@ -4,7 +4,8 @@ title = "frob check does not warn when the binary is older than the checkout's s
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-10T18:45:38Z"
-updated = "2026-12-10T18:45:38Z"
+updated = "2026-12-10T18:45:41Z"
 +++
