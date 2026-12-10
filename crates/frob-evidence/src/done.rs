@@ -281,7 +281,7 @@ impl DoneGuard {
                 unbound.join("; ")
             ),
             remedy: Some(format!(
-                "frob ticket evidence add {} --provider <nextest|command|file> --ref <ref> --accepts <N>; \
+                "frob ticket evidence add {} --provider <nextest|command|file> --ref <ref> --accepts <N> (or --accepts-all); \
                  or, audited, frob ticket close {} --outcome done --no-evidence --reason <why>",
                 cx.handle, cx.handle
             )),

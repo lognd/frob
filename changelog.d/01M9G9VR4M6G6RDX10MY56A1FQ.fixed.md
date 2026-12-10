@@ -1,0 +1,1 @@
+A ticket-scoped check (and so frob land) reports a missing coverage report only for a language the ticket's files are written in: a Rust-only ticket is no longer failed by the repository's missing JavaScript report; the unscoped check still reports it.

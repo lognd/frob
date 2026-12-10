@@ -36,6 +36,7 @@
 pub mod baseline_prune;
 mod baselined;
 mod concurrent;
+mod cov_scope;
 mod filecheck;
 pub mod grl;
 mod host;
@@ -112,6 +113,7 @@ pub fn run_with_diff(
 }
 
 // frob:ticket 01M4GRV9YMN2VEPCTMMD5ZJPVH
+// frob:ticket 01M9G9VR4M6G6RDX10MY56A1FQ
 /// [`run_with_diff`] plus the `--ticket` affected cone: the ticket's files and their dependents.
 ///
 /// Unresolved calls widen the cone, so a base commit touching none of its paths cannot change the
@@ -162,7 +164,11 @@ pub fn run_with_cone(
     }
     let mut report = gob_check::run(&product, root, &run_opts)?;
     gob_rules::drop_disabled_product_findings(root, snapshot::PRODUCT, &mut report.findings);
-    Ok((report, product.diff_paths(), product.cone_paths()))
+    let cone = product.cone_paths();
+    if let Some(c) = &cone {
+        cov_scope::retain_touched(&mut report.findings, c);
+    }
+    Ok((report, product.diff_paths(), cone))
 }
 
 // frob:ticket 01M8M95B0EWH1C2EHWYJVDGC9S

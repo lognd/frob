@@ -1,0 +1,1 @@
+frob ticket evidence add refuses a nextest --ref whose -p names a package the workspace does not have, before recording a failed run; the --ref help says package names are crate names such as frob-cli.

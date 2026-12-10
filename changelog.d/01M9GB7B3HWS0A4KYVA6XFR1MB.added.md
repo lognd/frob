@@ -1,0 +1,1 @@
+frob ticket evidence add takes --accepts-all, which offers the one record for every acceptance criterion the ticket has now, so a finished ticket closes with add-acceptance, one evidence add and closeout instead of one evidence add per criterion.

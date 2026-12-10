@@ -170,6 +170,57 @@ fn all_criteria_bound_closes_and_a_ticket_without_criteria_warns() {
     );
 }
 
+// frob:ticket 01M9GB7B3HWS0A4KYVA6XFR1MB
+// frob:tests crates/frob-evidence/src/verbs.rs::EvidenceAdd.run
+#[test]
+fn accepts_all_binds_one_record_to_every_criterion_and_the_ticket_closes() {
+    let dir = repo(&["criteria_evidenced"]);
+    let id = chore(dir.path(), &["--acceptance", "one", "--acceptance", "two"]);
+    let added = ok(
+        dir.path(),
+        &[
+            "ticket",
+            "evidence",
+            "add",
+            &id,
+            "--provider",
+            "file",
+            "--ref",
+            "frob.toml",
+            "--accepts-all",
+        ],
+    );
+    assert_eq!(
+        added["data"]["record"]["accepts"],
+        serde_json::json!([1, 2])
+    );
+    let closed = ok(dir.path(), &["ticket", "close", &id, "--outcome", "done"]);
+    assert_eq!(closed["data"]["category"], "done");
+}
+
+// frob:ticket 01M9GB7B3HWS0A4KYVA6XFR1MB
+// frob:tests crates/frob-evidence/src/verbs.rs::EvidenceAdd.run
+#[test]
+fn accepts_all_on_a_ticket_without_criteria_is_refused() {
+    let dir = repo(&["criteria_evidenced"]);
+    let id = chore(dir.path(), &[]);
+    let out = frob(
+        dir.path(),
+        &[
+            "ticket",
+            "evidence",
+            "add",
+            &id,
+            "--provider",
+            "file",
+            "--ref",
+            "frob.toml",
+            "--accepts-all",
+        ],
+    );
+    assert_ne!(code(&out), 0);
+}
+
 #[test]
 fn an_open_child_refuses_the_parent_close_and_is_named() {
     let dir = repo(&["no_open_children"]);

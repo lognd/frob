@@ -364,6 +364,51 @@ fn reindex_after(
     }))
 }
 
+// frob:ticket 01M9GB7A51SEFJF1E40ETXYJD5
+/// A criterion's text with case, punctuation and spacing folded away, so near-equal wording compares equal.
+fn folded_criterion(text: &str) -> String {
+    text.chars()
+        .filter(|c| c.is_alphanumeric())
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+
+// frob:ticket 01M9GB7A51SEFJF1E40ETXYJD5
+/// One warning per `--add-acceptance` text equal (or near-equal) to a criterion the ticket already has.
+///
+/// The ledger keeps an exactly equal text out of the list; a near-equal one is added, so the warning is the only sign the list now repeats itself.
+fn repeated_criteria(
+    ledger: &frob_ledger::Ledger,
+    id: frob_ledger::TicketId,
+    patch: &Patch,
+) -> Vec<String> {
+    if patch.add_acceptance.is_empty() {
+        return Vec::new();
+    }
+    let Ok(view) = ledger.show(id) else {
+        return Vec::new();
+    };
+    let have: Vec<(usize, String)> = view
+        .ticket
+        .front
+        .acceptance
+        .iter()
+        .enumerate()
+        .map(|(i, a)| (i + 1, folded_criterion(&a.text)))
+        .collect();
+    patch
+        .add_acceptance
+        .iter()
+        .filter_map(|text| {
+            let folded = folded_criterion(text);
+            let (n, _) = have.iter().find(|(_, h)| *h == folded)?;
+            Some(format!(
+                "acceptance criterion {n} already says `{text}` (or nearly); an exactly equal text is not added again, a near-equal one is a repeat"
+            ))
+        })
+        .collect()
+}
+
 fn lost_evidence(
     ledger: &frob_ledger::Ledger,
     id: frob_ledger::TicketId,
@@ -539,6 +584,7 @@ impl Command for Update {
         })
     }
 
+    // frob:ticket 01M9GB7A51SEFJF1E40ETXYJD5
     fn run(&self, ctx: &Context) -> CliOutcome<UpdateData> {
         frob_lease::heartbeat(&ctx.cwd, ctx.clock.clone());
         let ledger = open(ctx)?;
@@ -574,6 +620,7 @@ impl Command for Update {
             patch.sets.push((name.clone(), value));
         }
         let lost = lost_evidence(&ledger, id, &patch)?;
+        let repeated = repeated_criteria(&ledger, id, &patch);
         // frob:ticket 01M5DJ4K69T67D50C19B4NY6RM
         let moved = patch
             .sets
@@ -605,6 +652,7 @@ impl Command for Update {
         let out = warnings
             .into_iter()
             .chain(note)
+            .chain(repeated)
             .chain(moved.filter(|_| !applied.already))
             .chain(reindex_note)
             .chain(applied.warnings.iter().cloned())

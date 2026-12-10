@@ -42,27 +42,35 @@ pub struct AddData {
 struct EvidenceAdd {
     ticket: String,
     args: CaptureArgs,
+    /// `--accepts-all`: offer the evidence for every criterion the ticket has.
+    accepts_all: bool,
 }
 
 impl EvidenceAdd {
+    // frob:ticket 01M9GB7B3HWS0A4KYVA6XFR1MB
     fn run(&self, ctx: &Context) -> Result<Payload<AddData>, CliError> {
         let ws = Workspace::open(&ctx.cwd, ctx.clock.clone()).map_err(EvidenceError::into_cli)?;
         frob_lease::heartbeat(&ctx.cwd, ctx.clock.clone());
         let id = resolve(&ws, &self.ticket)?;
         let view = ws.ledger.show(id).map_err(cli)?;
         let criteria = view.ticket.front.acceptance.len();
-        if let Some(bad) = self
-            .args
-            .accepts
-            .iter()
-            .find(|n| **n == 0 || **n > criteria)
-        {
+        let mut args = self.args.clone();
+        if self.accepts_all {
+            if criteria == 0 {
+                return Err(cli(EvidenceError::BadAccepts(format!(
+                    "--accepts-all but {} has no acceptance criteria; add some with `frob ticket update {} --add-acceptance TEXT`",
+                    view.summary.handle, view.summary.handle
+                ))));
+            }
+            args.accepts = (1..=criteria).collect();
+        }
+        if let Some(bad) = args.accepts.iter().find(|n| **n == 0 || **n > criteria) {
             return Err(cli(EvidenceError::BadAccepts(format!(
                 "--accepts {bad} but {} has {criteria} acceptance criteria (1-based)",
                 view.summary.handle
             ))));
         }
-        let mut record = self.args.capture(&ws, &Presence::detect()).map_err(cli)?;
+        let mut record = args.capture(&ws, &Presence::detect()).map_err(cli)?;
         // frob:ticket 01M6BYM60R2RRMEKJ5ZVJ5RP7R
         crate::design::stamp(&ws, id, &mut record);
         let appended = events::append(&ws.ledger, id, &record).map_err(cli)?;
@@ -324,7 +332,7 @@ pub struct CaptureFlags {
         long = "ref",
         value_name = "REF",
         allow_hyphen_values = true,
-        help = "Nextest filter args, pytest arguments (node ids), vitest or jest arguments (test files), dotnet arguments (fully qualified test ids, an optional project path, and the flags --no-build, --no-restore and -c or --configuration <name>), unity arguments (EditMode or PlayMode, .asmdef paths and fully qualified test ids) or the command line (POSIX shell quoting, no shell run), or the file path (not for attestation)"
+        help = "Nextest filter args (a package is a crate name such as `-p frob-cli`, not a directory), pytest arguments (node ids), vitest or jest arguments (test files), dotnet arguments (fully qualified test ids, an optional project path, and the flags --no-build, --no-restore and -c or --configuration <name>), unity arguments (EditMode or PlayMode, .asmdef paths and fully qualified test ids) or the command line (POSIX shell quoting, no shell run), or the file path (not for attestation)"
     )]
     reference: Option<String>,
     #[arg(
@@ -484,6 +492,13 @@ struct AddFlags {
     ticket: TicketArg,
     #[command(flatten)]
     capture: CaptureFlags,
+    // frob:ticket 01M9GB7B3HWS0A4KYVA6XFR1MB
+    #[arg(
+        long = "accepts-all",
+        conflicts_with = "accepts",
+        help = "Offer this evidence for every acceptance criterion the ticket has now (instead of repeating --accepts N)"
+    )]
+    accepts_all: bool,
 }
 
 /// The flags of `ticket evidence fetch`.
@@ -521,6 +536,7 @@ impl Command for AddVerb {
         Ok(Self(EvidenceAdd {
             ticket: a.ticket.ticket,
             args: CaptureArgs::from_flags(a.capture)?,
+            accepts_all: a.accepts_all,
         }))
     }
 

@@ -283,7 +283,10 @@ fn missing_reports(
                 &key,
             ));
         } else {
-            tracing::debug!(language, "language has tests but no coverage report (reported as a finding)");
+            tracing::debug!(
+                language,
+                "language has tests but no coverage report (reported as a finding)"
+            );
             out.push(finding_def(
                 Cov004::DEF,
                 None,

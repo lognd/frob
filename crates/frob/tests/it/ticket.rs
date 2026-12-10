@@ -553,6 +553,30 @@ fn add_acceptance_keeps_commas_whole_and_is_idempotent() {
     assert_eq!(repo.ok(&["ticket", "doctor"])["data"]["ok"], true);
 }
 
+// frob:ticket 01M9GB7A51SEFJF1E40ETXYJD5
+// frob:tests crates/frob/src/ticket/write.rs::repeated_criteria
+#[test]
+fn adding_an_equal_or_near_equal_criterion_warns() {
+    let repo = Repo::new(false);
+    let id = repo.id_of(&["ticket", "new", "--title", "t", "--acceptance", "It works."]);
+    let near = repo.ok(&["ticket", "update", &id, "--add-acceptance", "it  works"]);
+    let warned = near["warnings"].as_array().expect("warnings");
+    assert!(
+        warned
+            .iter()
+            .any(|w| w.as_str().is_some_and(|w| w.contains("criterion 1"))),
+        "{near}"
+    );
+    let fresh = repo.ok(&[
+        "ticket",
+        "update",
+        &id,
+        "--add-acceptance",
+        "something else",
+    ]);
+    assert_eq!(fresh["warnings"], serde_json::json!([]), "{fresh}");
+}
+
 // frob:ticket 01M4055D28TPGSJW71D09P2DKX
 #[test]
 fn removing_a_criterion_with_bound_evidence_reports_it_in_data_and_warning() {

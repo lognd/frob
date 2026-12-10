@@ -453,6 +453,31 @@ pub fn run_nextest_with_env(
     })
 }
 
+// frob:ticket 01M9GB77BR3A2CMW2H4JBX8RFB
+/// The package name cargo could not find when a nextest run's `-p` / `--package` names none, or `None`.
+///
+/// A mistyped package fails at resolution, before any test runs; that is a mistake in the flag, not a failed measurement, so nothing is recorded.
+pub fn unknown_package(cap: &Capture) -> Option<String> {
+    if !cap.tests.is_empty() {
+        return None;
+    }
+    let line = cap.transcript.lines().find(|l| {
+        l.contains("package ID specification") && l.contains("did not match any packages")
+    })?;
+    line.split('`').nth(1).map(str::to_owned)
+}
+
+// frob:ticket 01M9GB77BR3A2CMW2H4JBX8RFB
+/// Refuse a nextest capture whose `-p` named a package the workspace does not have.
+fn refuse_unknown_package(cap: &Capture) -> Result<()> {
+    match unknown_package(cap) {
+        Some(name) => Err(EvidenceError::BadReference(format!(
+            "no package `{name}` in this workspace; `-p` takes a crate name from Cargo.toml such as `frob-cli`, not a directory or a product name"
+        ))),
+        None => Ok(()),
+    }
+}
+
 /// True when a nextest run executed no test because its filter matched none.
 ///
 /// nextest exits 4 (or says "no tests to run") then; a build failure also runs no test but is a real failed measurement.
@@ -2621,6 +2646,7 @@ pub fn capture_with(
     Ok(record)
 }
 
+// frob:ticket 01M9GB77BR3A2CMW2H4JBX8RFB
 /// [`capture`] before the record is stamped with the measured commit.
 fn capture_unstamped(
     ws: &Workspace,
@@ -2653,6 +2679,7 @@ fn capture_unstamped(
                 &ws.evidence.nextest_profile,
                 ws.timeout(),
             )?;
+            refuse_unknown_package(&cap)?;
             refuse_empty(
                 &cap,
                 matched_no_tests(&cap),
@@ -2883,6 +2910,42 @@ fn refuse_empty(cap: &Capture, empty: bool, what: &str, reference: &str) -> Resu
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn cargo_failed(transcript: &str) -> Capture {
+        Capture {
+            exit_code: Some(101),
+            passed: false,
+            measured: true,
+            tests: Vec::new(),
+            failed_tests: Vec::new(),
+            non_passing: NonPassing::default(),
+            transcript: transcript.to_owned(),
+        }
+    }
+
+    // frob:ticket 01M9GB77BR3A2CMW2H4JBX8RFB
+    // frob:tests crates/frob-evidence/src/provider.rs::unknown_package
+    #[test]
+    fn a_package_cargo_cannot_find_is_named() {
+        let cap = cargo_failed(
+            "error: package ID specification `nope` did not match any packages
+",
+        );
+        assert_eq!(unknown_package(&cap).as_deref(), Some("nope"));
+        assert!(refuse_unknown_package(&cap).is_err());
+    }
+
+    // frob:ticket 01M9GB77BR3A2CMW2H4JBX8RFB
+    // frob:tests crates/frob-evidence/src/provider.rs::unknown_package
+    #[test]
+    fn an_ordinary_failed_run_names_no_package() {
+        let cap = cargo_failed(
+            "error: could not compile `frob-cli`
+",
+        );
+        assert_eq!(unknown_package(&cap), None);
+        assert!(refuse_unknown_package(&cap).is_ok());
+    }
 
     // frob:tests crates/frob-evidence/src/provider.rs::private_run_dir
     // frob:ticket 01M8NH6MBVVSJWWP9GBGS21ZFH
