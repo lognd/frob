@@ -36,12 +36,14 @@ pub struct ExplainData {
     pub rule: Option<crate::rule::RuleDoc>,
 }
 
+// frob:ticket 01M9GPDZR03GDE8MAX5C6GYP9M
 /// `Explain` flags.
 #[derive(Debug, Clone, clap::Args)]
 #[command(about = None, long_about = None)]
 struct ExplainArgs {
     #[arg(
         value_name = "NAME",
+        allow_hyphen_values = true,
         help = "A rule id (TOKEN004) or a token name, with or without the leading --"
     )]
     name: String,

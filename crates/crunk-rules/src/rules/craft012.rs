@@ -40,6 +40,7 @@ const MIN_COVERAGE_PERCENT: usize = 90;
 pub struct Craft012;
 
 impl<P: ?Sized + CrunkHost> RepoRule<P> for Craft012 {
+    // frob:ticket 01M9GPE0W8AT673NPGKCMSAT0K
     fn check(&self, host: &P, out: &mut Out<'_, Self>) {
         let (Some(spec), Some(styles)) = (host.spec(), host.styles()) else {
             return;
@@ -107,9 +108,9 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Craft012 {
             &site_path(spec, &sheet.path),
             line_offset(&sheet.source, line),
             format!(
-                "{percent} percent of styling values come from tokens ({tokens} of {total}; {literals} \
-                 are literal colours or lengths, {count} of them here): reach for a token so the \
-                 design's decisions cover the styling",
+                "only {percent} percent of styling values come from tokens ({tokens} of {total}); \
+                 {literals} are literal colours or lengths, {count} of them in this file, the most of \
+                 any file: use a token so the design's decisions cover the styling",
             ),
         );
     }

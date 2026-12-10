@@ -216,6 +216,27 @@ fn explain_a_rule_id_prints_the_rule_page_not_a_token_error() {
     assert!(text.contains("## What it does"), "{text}");
 }
 
+// frob:ticket 01M9GPE0B1SGA6ZFHW9ZC7W4KV
+// frob:tests crates/crunk/src/rule.rs::rule_doc_lines
+#[test]
+fn a_rule_page_hides_the_mdtest_scaffolding_comment() {
+    let dir = project();
+    let (code, text, err) = crunk(dir.path(), &["explain", "CRAFT012", "--text"]);
+    assert_eq!(code, 0, "{text} {err}");
+    assert!(!text.contains("<!--"), "{text}");
+    assert!(text.contains("# CRAFT012 intent-coverage"), "{text}");
+}
+
+// frob:ticket 01M9GPDZR03GDE8MAX5C6GYP9M
+// frob:tests crates/crunk/src/explain.rs::Explain
+#[test]
+fn explain_takes_a_dashed_token_name_and_still_reads_later_flags() {
+    let dir = project();
+    let (code, out, err) = crunk(dir.path(), &["explain", "--color-ink", "--json"]);
+    assert_eq!(code, 0, "{out} {err}");
+    assert_eq!(json(&out)["data"]["results"][0]["name"], "--color-ink");
+}
+
 // frob:tests crates/crunk/src/rule.rs::RuleShow
 #[test]
 fn rule_show_prints_the_rule_page_and_refuses_an_unknown_id() {

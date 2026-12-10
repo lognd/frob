@@ -416,6 +416,12 @@ fn coverage_fires_on_mostly_literal_styling_and_is_quiet_on_tokens() {
     let found = run::<Craft012>(CSS, &literal, None);
     assert_eq!(found.len(), 1, "{found:?}");
     assert!(found[0].contains("0 percent"), "{}", found[0]);
+    // frob:ticket 01M9GPE0W8AT673NPGKCMSAT0K
+    assert!(
+        found[0].contains("(0 of 12); 12 are literal colours or lengths, 12 of them in this file, the most of any file: use a token"),
+        "{}",
+        found[0]
+    );
 }
 
 // frob:tests crates/crunk-rules/src/rules/craft012.rs::Craft012

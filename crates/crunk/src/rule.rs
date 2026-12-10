@@ -150,8 +150,31 @@ pub fn rule_doc_lines(doc: &RuleDoc) -> Vec<String> {
         "{} {} (family {}, default severity {})",
         doc.id, doc.slug, doc.family, doc.severity
     )];
-    lines.extend(doc.doc.lines().map(str::to_owned));
+    lines.extend(without_html_comments(&doc.doc));
     lines
+}
+
+// frob:ticket 01M9GPE0B1SGA6ZFHW9ZC7W4KV
+/// The lines of the markdown `page` outside HTML comments (`<!-- mdtest: rule=X -->` is test
+/// scaffolding, not documentation). A comment may span lines; a fenced code block's text is
+/// kept as written, so an example that shows a comment keeps it.
+fn without_html_comments(page: &str) -> Vec<String> {
+    let (mut kept, mut fenced, mut in_comment) = (Vec::new(), false, false);
+    for line in page.lines() {
+        if in_comment {
+            in_comment = !line.contains("-->");
+            continue;
+        }
+        if line.trim_start().starts_with("```") {
+            fenced = !fenced;
+        }
+        if !fenced && line.trim_start().starts_with("<!--") {
+            in_comment = !line.contains("-->");
+            continue;
+        }
+        kept.push(line.to_owned());
+    }
+    kept
 }
 
 // frob:ticket 01M8MMBXAKHZJA9NEXXNXZZ1JN
