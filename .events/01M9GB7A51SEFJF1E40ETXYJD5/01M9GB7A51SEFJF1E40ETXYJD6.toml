@@ -1,0 +1,8 @@
+kind = "create"
+title = "frob ticket update --add-acceptance does not warn when the ticket already has an equal or near-equal criterion"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-10T16:05:16Z"
+actor = "lognd"
+rev = 1
