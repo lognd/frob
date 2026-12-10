@@ -106,6 +106,38 @@ expression: v
       ],
       "type": "object"
     },
+    "DetectedTool": {
+      "description": "One tool a detected project language needs, probed on `PATH`.",
+      "properties": {
+        "language": {
+          "description": "The language whose marker file was found (`go`, `java`, `csharp`, `node`, `python`).",
+          "type": "string"
+        },
+        "remedy": {
+          "description": "How to install it, when it did not run.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tool": {
+          "description": "The program probed (`go`, `mvn`, `dotnet`, ...).",
+          "type": "string"
+        },
+        "version": {
+          "description": "First line of its version output, when it runs.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "language",
+        "tool"
+      ],
+      "type": "object"
+    },
     "DriverCheck": {
       "description": "The configured ledger merge driver against the running frob.",
       "properties": {
@@ -589,6 +621,13 @@ expression: v
             "null"
           ]
         },
+        "detected": {
+          "description": "The tools the project's own languages need (Go, Java, .NET, Node, uv), each with its version or the way to install it; empty when the repository root names none.",
+          "items": {
+            "$ref": "#/$defs/DetectedTool"
+          },
+          "type": "array"
+        },
         "pytest": {
           "description": "First line of `pytest --version`, when found; the Python coverage evidence needs it.",
           "type": [
@@ -611,6 +650,9 @@ expression: v
           ]
         }
       },
+      "required": [
+        "detected"
+      ],
       "type": "object"
     },
     "UnadaptedRow": {

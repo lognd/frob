@@ -1,0 +1,1 @@
+A required tool stage whose program is not installed (the `uvx` ruff stage in a plain Python repository, say) now states a remedy: install the tool, point `command` at an installed one, mark the stage `optional = true`, or remove it.

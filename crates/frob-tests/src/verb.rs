@@ -25,6 +25,44 @@ pub struct EvidenceAdded {
     pub commit: String,
 }
 
+// frob:ticket 01M9GMH3YGY83QZM9W7QB2P78J
+/// The languages among `files` that have no test selection (Go, Java, C, C++), by file extension, each once.
+fn unselectable_languages(files: &[String]) -> Vec<&'static str> {
+    const BY_EXT: &[(&str, &str)] = &[
+        ("go", "Go"),
+        ("java", "Java"),
+        ("c", "C"),
+        ("h", "C"),
+        ("cc", "C++"),
+        ("cpp", "C++"),
+        ("hpp", "C++"),
+    ];
+    let mut out: Vec<&'static str> = Vec::new();
+    for file in files {
+        let ext = file.rsplit_once('.').map_or("", |(_, e)| e);
+        if let Some((_, lang)) = BY_EXT.iter().find(|(e, _)| e.eq_ignore_ascii_case(ext))
+            && !out.contains(lang)
+        {
+            out.push(lang);
+        }
+    }
+    out
+}
+
+// frob:ticket 01M9GMH3YGY83QZM9W7QB2P78J
+/// The warning when selection found no tests: plain when the touched files are all selectable languages, and naming the languages `frob test` cannot select for otherwise.
+fn nothing_selected_warning(touched: &[String]) -> String {
+    let base = "no tests reach the touched set; nothing was run";
+    let langs = unselectable_languages(touched);
+    if langs.is_empty() {
+        return base.to_owned();
+    }
+    format!(
+        "{base}. `frob test` selects tests for Rust, Python, TypeScript/JavaScript and C# only, so touched {} files cannot be mapped to tests; run that language's own test command through a `command` evidence provider (see docs/guides/coverage.md)",
+        langs.join(", ")
+    )
+}
+
 /// The failing test names for the refusal message, or a note that none were captured.
 fn failed_names(failed: &[String]) -> String {
     if failed.is_empty() {
@@ -211,6 +249,7 @@ impl Command for TestVerb {
         })
     }
 
+    // frob:ticket 01M9GMH3YGY83QZM9W7QB2P78J
     fn run(&self, ctx: &Context) -> Outcome<TestData> {
         let ws = Workspace::open(&ctx.cwd, ctx.clock.clone()).map_err(EvidenceError::into_cli)?;
         frob_lease::heartbeat(&ctx.cwd, ctx.clock.clone());
@@ -264,7 +303,7 @@ impl Command for TestVerb {
         }
         if !self.all && data.selected.is_empty() {
             tracing::info!("no tests reach the touched set; nothing to run");
-            warnings.push("no tests reach the touched set; nothing was run".to_owned());
+            warnings.push(nothing_selected_warning(&data.touched.files));
             return Ok(with_warnings(data, warnings));
         }
         let mut opts = RunOptions::new(
@@ -390,6 +429,26 @@ mod tests {
                 transcript: String::new(),
             },
         }
+    }
+
+    // frob:ticket 01M9GMH3YGY83QZM9W7QB2P78J
+    // frob:tests crates/frob-tests/src/verb.rs::nothing_selected_warning
+    // frob:tests crates/frob-tests/src/verb.rs::unselectable_languages
+    #[test]
+    fn an_empty_selection_names_the_languages_it_cannot_select_for() {
+        let plain = nothing_selected_warning(&["src/lib.rs".to_owned()]);
+        assert_eq!(plain, "no tests reach the touched set; nothing was run");
+        let files = [
+            "a/main.go".to_owned(),
+            "b.go".to_owned(),
+            "A.java".to_owned(),
+        ];
+        let text = nothing_selected_warning(&files);
+        assert!(
+            text.starts_with("no tests reach the touched set; nothing was run."),
+            "{text}"
+        );
+        assert!(text.contains("touched Go, Java files"), "{text}");
     }
 
     // frob:ticket 01M4CTTYH76JQASEJJQC02YD0F

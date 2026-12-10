@@ -1,0 +1,1 @@
+`frob test --base` names the languages it cannot select tests for (Go, Java, C, C++) instead of only saying "no tests reach the touched set"; a capability gap such as DOC001's `visibility` is one Unresolved line per language instead of one per file; `docs/reference/languages.md` gains a generated support matrix (test selection, evidence provider, coverage per language).

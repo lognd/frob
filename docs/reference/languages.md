@@ -48,6 +48,20 @@ Cells: `Implemented` (with its precision), `NotApplicable` (the language has no 
 | `.yaml` | yaml | F1 |
 | `.yml` | yaml | F1 |
 
+## Support matrix
+
+What `frob test`, ticket evidence and `--coverage` do per language. `Selection` means `frob test --base <ref>` maps a change to the tests it reaches.
+
+| Language | Test selection | Evidence provider | Coverage |
+|---|---|---|---|
+| Rust | yes | `nextest` | `cargo-llvm-cov` |
+| Python | yes | `pytest` | `coverage` through `pytest-cov` |
+| TypeScript, JavaScript | yes | `vitest`, `jest` | `node` with the runner's own coverage |
+| C# | yes | `dotnet`, `unity` | `dotnet` with `coverlet.collector` (no Unity editor coverage) |
+| Go, Java, C, C++ | no | `command` only, with the test tool listed in `[evidence] allowed_tools` | none (`command` refuses `--coverage`) |
+
+A language marked `no` is still parsed at its fidelity below and checked by the rules its cells allow; `frob test --base` reports that it cannot select tests for it instead of running any.
+
 ## rust
 
 Fidelity F4; extensions `.rs`.

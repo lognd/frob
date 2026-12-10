@@ -233,6 +233,15 @@ fn the_generated_languages_page_lists_every_web_extension() {
     // adapter feature set is the whole workspace.
 }
 
+// frob:ticket 01M9GMH3YGY83QZM9W7QB2P78J
+// frob:tests crates/gob-symbols/src/languages_page.rs::languages_page
+#[test]
+fn the_generated_languages_page_carries_the_support_matrix() {
+    let page = languages_page();
+    assert!(page.contains("## Support matrix"));
+    assert!(page.contains("| Go, Java, C, C++ | no |"));
+}
+
 /// Fixtures that contain markup and style, with the path that selects each adapter.
 const MARKUP_STYLE_FIXTURES: [(&str, &str, &str); 6] = [
     (

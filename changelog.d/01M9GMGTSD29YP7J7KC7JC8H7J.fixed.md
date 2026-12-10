@@ -1,0 +1,1 @@
+A bare `[tests] python` name (`python`, `py`) now runs by its resolved path, so it no longer fails with E-INTERNAL "not on the spawn allowlist"; python coverage checks that interpreter instead of looking for `coverage` on `PATH`.

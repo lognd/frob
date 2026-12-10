@@ -23,13 +23,15 @@ frob ticket evidence add '~ABC1234' --provider vitest  --ref "src/a.test.ts" --c
 frob ticket evidence add '~ABC1234' --provider dotnet  --ref "cs/Calc.Tests" --coverage
 ```
 
+Go, Java, C and C++ have no test selection or coverage provider; see the
+support matrix in [languages](../reference/languages.md#support-matrix).
 There is no `--coverage` flag on `frob test`; the flag lives on
 `ticket evidence add`, which runs the tests and then the coverage tool.
 
 | Language | Provider | Tool it needs | Also needs |
 | --- | --- | --- | --- |
 | Rust | `nextest` | `cargo-llvm-cov` | a root `Cargo.toml` |
-| Python | `pytest` | `coverage` (pytest-cov) | a `test_*.py` or `*_test.py` file |
+| Python | `pytest` | the `[tests] python` interpreter (else the repository's `.venv`, else `coverage` on `PATH`), with pytest-cov installed in it | a `test_*.py` or `*_test.py` file |
 | JavaScript/TypeScript | `vitest`, `jest` | `node` | the runner in `node_modules/.bin`; for vitest also `@vitest/coverage-v8` or `-istanbul` |
 | C# | `dotnet` | `dotnet` | a project referencing `coverlet.collector` |
 

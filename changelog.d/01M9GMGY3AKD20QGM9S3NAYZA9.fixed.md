@@ -1,0 +1,1 @@
+`frob doctor` probes the tools the project's own languages need (Go, Java with Maven or Gradle, .NET, Node, uv for Python), each with its version or an install remedy; it tries every `python3`, `python` and `py` on `PATH` so a Microsoft Store stub ahead of a real install no longer shows python as `-`, and a Python project with only the stub gets an install warning.

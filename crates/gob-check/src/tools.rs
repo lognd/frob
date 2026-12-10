@@ -225,6 +225,20 @@ fn failure(stage: &ToolStage, args: &[String], what: &str, status: &str, stderr:
     )
 }
 
+// frob:ticket 01M9GMGW508PK9ZTA75PP5ST4S
+/// What to do when the program of a required `stage` is not installed: install it, or take the stage out of the gate.
+fn missing_remedy(stage: &ToolStage) -> String {
+    let install = if matches!(stage.command.as_str(), "uv" | "uvx") {
+        "install uv (https://docs.astral.sh/uv/) so `uvx` is on PATH".to_owned()
+    } else {
+        format!("install `{}` and put it on PATH", stage.command)
+    };
+    format!(
+        "{install}, or point the stage's `command` at an installed tool, or set `optional = true` on `[[check.tool]] name = \"{}\"` in frob.toml, or remove the stage",
+        stage.name
+    )
+}
+
 /// A frob finding produced from a tool result, with the tool's own id kept beside the mapped rule id.
 #[derive(Debug, Clone)]
 pub(crate) struct ToolFinding {
@@ -1439,6 +1453,7 @@ impl ToolRun {
     }
 }
 
+// frob:ticket 01M9GMGW508PK9ZTA75PP5ST4S
 /// The findings one finished stage contributes.
 fn stage_findings(
     root: &Path,
@@ -1499,7 +1514,11 @@ fn stage_findings(
             }
             StageResult::Missing(p) => {
                 tracing::warn!(stage = %stage.name, problem = %p, "tool binary missing");
-                let message = failure(stage, &stage.args, &p, "not run", "");
+                let message = format!(
+                    "{}; remedy: {}",
+                    failure(stage, &stage.args, &p, "not run", ""),
+                    missing_remedy(stage)
+                );
                 push_own(
                     &mut out,
                     unresolved(message).with_required(RequiredReason::ToolFailed {
@@ -2167,8 +2186,22 @@ mod tests {
         stage.command = "frob-no-such-binary".to_owned();
         assert_tool_failed(
             &run_one(&stage),
-            &["`lint`", "frob-no-such-binary", "not found"],
+            &["`lint`", "frob-no-such-binary", "not found", "remedy:"],
         );
+    }
+
+    // frob:ticket 01M9GMGW508PK9ZTA75PP5ST4S
+    // frob:tests crates/gob-check/src/tools.rs::missing_remedy
+    #[test]
+    fn a_missing_uvx_names_how_to_install_or_demote_the_stage() {
+        let mut stage = sh_stage("ruff", ToolParser::ActionlintJson, "true", VERSION_OK);
+        stage.command = "uvx".to_owned();
+        let remedy = missing_remedy(&stage);
+        assert!(remedy.contains("install uv"), "{remedy}");
+        assert!(remedy.contains("optional = true"), "{remedy}");
+        assert!(remedy.contains("name = \"ruff\""), "{remedy}");
+        stage.command = "actionlint".to_owned();
+        assert!(missing_remedy(&stage).contains("install `actionlint`"));
     }
 
     // frob:tests crates/gob-check/src/tools.rs::start_tools

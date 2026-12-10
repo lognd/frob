@@ -20,8 +20,8 @@ use crate::applicability::{FileFacts, RuleRef, resolve};
 use crate::core::{Core, FileIndex};
 use crate::product::{Product, Snapshot};
 use crate::status::{
-    FidelityReport, SubjectStatus, hole_caveat_of, is_binary, opaque_finding_for,
-    unresolved_finding_for,
+    FidelityReport, SubjectStatus, capability_gap_finding_for, hole_caveat_of, is_binary,
+    opaque_finding_for, unresolved_finding_for,
 };
 use crate::store;
 
@@ -144,9 +144,14 @@ pub(crate) fn opaque_binary(core: &Core, path: &str, info: &gob_symbols::FileInf
     is_binary(path, &bytes[..bytes.len().min(4096)])
 }
 
+// frob:ticket 01M9GMH3YGY83QZM9W7QB2P78J
 /// Decide, for every checked file and file rule, examine / not applicable / unresolved.
 ///
 /// `rules` holds the legacy file checks' rules and the declared (`RuleDef`) file rules alike.
+#[allow(
+    clippy::too_many_lines,
+    reason = "the per-file, per-rule status match and its folded notices read best in one place"
+)]
 fn account<P: Product>(
     product: &P,
     snap: &Snapshot<P>,
@@ -159,6 +164,8 @@ fn account<P: Product>(
         fidelity: FidelityReport::default(),
     };
     let mut opaque: BTreeMap<&str, (&'static str, Vec<&str>)> = BTreeMap::new();
+    // frob:ticket 01M9GMH3YGY83QZM9W7QB2P78J
+    let mut gaps: BTreeMap<(&str, String, String), Vec<&str>> = BTreeMap::new();
     for path in paths {
         if product.owns_file(path) {
             tracing::debug!(path, "product-owned file: left out of fidelity accounting");
@@ -229,6 +236,11 @@ fn account<P: Product>(
                             .or_insert((rule.id, Vec::new()))
                             .1
                             .push(path);
+                    } else if why.starts_with("capability gap: ") {
+                        // frob:ticket 01M9GMH3YGY83QZM9W7QB2P78J
+                        gaps.entry((rule.id, FidelityReport::label(&info), why))
+                            .or_default()
+                            .push(path);
                     } else {
                         acc.findings.push(unresolved_finding_for(
                             rule.id,
@@ -250,6 +262,10 @@ fn account<P: Product>(
     }
     for (id, files) in opaque.into_values() {
         acc.findings.push(opaque_finding_for(id, &files));
+    }
+    for ((id, label, why), files) in &gaps {
+        acc.findings
+            .push(capability_gap_finding_for(id, label, why, files));
     }
     acc
 }

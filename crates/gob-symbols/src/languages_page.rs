@@ -9,7 +9,26 @@ use gob_caps::{Lang, gap_ticket};
 
 use crate::registry::fidelity_report;
 
-/// Renders the languages page body (no generated marker; `cargo dev gen languages` adds it): an extension table, then one capability table per adapter.
+// frob:ticket 01M9GMH3YGY83QZM9W7QB2P78J
+/// What frob can do per language beyond reading it: test selection (`frob test --base`), evidence providers and coverage.
+const SUPPORT_MATRIX: &str = "
+## Support matrix
+
+What `frob test`, ticket evidence and `--coverage` do per language. `Selection` means `frob test --base <ref>` maps a change to the tests it reaches.
+
+| Language | Test selection | Evidence provider | Coverage |
+|---|---|---|---|
+| Rust | yes | `nextest` | `cargo-llvm-cov` |
+| Python | yes | `pytest` | `coverage` through `pytest-cov` |
+| TypeScript, JavaScript | yes | `vitest`, `jest` | `node` with the runner's own coverage |
+| C# | yes | `dotnet`, `unity` | `dotnet` with `coverlet.collector` (no Unity editor coverage) |
+| Go, Java, C, C++ | no | `command` only, with the test tool listed in `[evidence] allowed_tools` | none (`command` refuses `--coverage`) |
+
+A language marked `no` is still parsed at its fidelity below and checked by the rules its cells allow; `frob test --base` reports that it cannot select tests for it instead of running any.
+";
+
+// frob:ticket 01M9GMH3YGY83QZM9W7QB2P78J
+/// Renders the languages page body (no generated marker; `cargo dev gen languages` adds it): an extension table, the support matrix, then one capability table per adapter.
 pub fn languages_page() -> String {
     let report = fidelity_report();
     let mut out = String::from(
@@ -28,6 +47,7 @@ pub fn languages_page() -> String {
     for (ext, lang, fid) in &by_ext {
         writeln!(out, "| `.{ext}` | {lang} | {fid} |").ok();
     }
+    out.push_str(SUPPORT_MATRIX);
     for r in &report {
         write!(out, "\n## {}\n\nFidelity {}", r.language, r.fidelity).ok();
         if !r.extensions.is_empty() {

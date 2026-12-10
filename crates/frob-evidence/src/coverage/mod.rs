@@ -78,6 +78,13 @@ pub trait CoverageProvider: Send + Sync {
     fn language(&self) -> &'static str;
     /// The executable the plan needs on `PATH`; absent means not run, never failed.
     fn required_tool(&self) -> &'static str;
+    // frob:ticket 01M9GMGTSD29YP7J7KC7JC8H7J
+    /// Whether the tool the plan needs can be found for the repository at `root` with `[tests] python` set to `python`.
+    ///
+    /// The default looks for [`Self::required_tool`] on `PATH`; a language that runs through a configured interpreter overrides it.
+    fn tool_found(&self, _root: &Path, _python: &str) -> bool {
+        which::which(self.required_tool()).is_ok()
+    }
     /// Whether the repository at `root` has tests in this language (so a report is owed).
     fn has_tests(&self, root: &Path) -> bool;
     /// The coverage command for `reference` (the test filter) and the raw report location under `out_dir`.
@@ -161,10 +168,11 @@ pub fn run_coverage(ws: &Workspace, provider: Provider, reference: &str) -> Cove
 }
 
 // frob:ticket 01M5XD3T31J311PC2KD9Q1N24Q
+// frob:ticket 01M9GMGTSD29YP7J7KC7JC8H7J
 /// Run `p` end to end: tool check, command, parse, per-language file, merged report. Never fails.
 pub fn run_provider(ws: &Workspace, p: &dyn CoverageProvider, reference: &str) -> CoverageSummary {
     let language = p.language();
-    if which::which(p.required_tool()).is_err() {
+    if !p.tool_found(&ws.root, &ws.tests.python) {
         tracing::info!(
             language,
             tool = p.required_tool(),

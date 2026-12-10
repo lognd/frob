@@ -4,6 +4,8 @@
 
 use std::path::Path;
 
+use gob_exec::Program;
+
 use super::{CoverageError, CoveragePlan, CoverageProvider};
 use crate::provider::{pytest_runner, split_args};
 use crate::record::Provider;
@@ -64,6 +66,15 @@ impl CoverageProvider for PythonCoverage {
     /// `coverage` (installed with pytest-cov) must be on `PATH`; absent means not run.
     fn required_tool(&self) -> &'static str {
         "coverage"
+    }
+
+    // frob:ticket 01M9GMGTSD29YP7J7KC7JC8H7J
+    /// True when the interpreter the run uses exists (`[tests] python`, else the repository's `.venv`), else when `coverage` is on `PATH`.
+    fn tool_found(&self, root: &Path, python: &str) -> bool {
+        match pytest_runner(root, python).into_parts().0 {
+            Program::Hook { path } => path.is_file(),
+            _ => which::which(self.required_tool()).is_ok(),
+        }
     }
 
     /// True when some collectable `test_*.py` or `*_test.py` file exists under `root`.

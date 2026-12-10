@@ -35,6 +35,30 @@ fn python_is_registered_under_pytest() {
     assert_eq!(p.language(), "python");
 }
 
+// frob:ticket 01M9GMGTSD29YP7J7KC7JC8H7J
+// frob:tests crates/frob-evidence/src/coverage/python.rs::PythonCoverage.tool_found
+#[test]
+fn the_configured_interpreter_stands_in_for_the_coverage_binary() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let root = dir.path();
+    assert!(!PythonCoverage.tool_found(root, "tools/py"));
+    std::fs::create_dir_all(root.join("tools")).expect("tools");
+    std::fs::write(root.join("tools/py"), "").expect("py");
+    assert!(PythonCoverage.tool_found(root, "tools/py"));
+}
+
+// frob:ticket 01M9GMGTSD29YP7J7KC7JC8H7J
+// frob:tests crates/frob-evidence/src/coverage/mod.rs::CoverageProvider.tool_found
+#[test]
+fn the_default_probe_looks_for_the_required_tool_on_path() {
+    use frob_evidence::coverage::rust::RustCoverage;
+    let dir = tempfile::tempdir().expect("tempdir");
+    assert_eq!(
+        RustCoverage.tool_found(dir.path(), ""),
+        which::which(RustCoverage.required_tool()).is_ok()
+    );
+}
+
 // frob:tests crates/frob-evidence/src/coverage/python.rs::PythonCoverage.has_tests
 // frob:tests crates/frob-evidence/src/coverage/mod.rs::CoverageProvider.has_tests
 #[test]
@@ -63,12 +87,12 @@ fn a_suffix_named_test_file_counts() {
 // frob:tests crates/frob-evidence/src/coverage/python.rs::PythonCoverage.plan
 #[test]
 fn plan_runs_pytest_with_cov_and_the_arguments() {
-    let (_dir, ws) = workspace("python3");
+    let (_dir, ws) = workspace("python3.99");
     let out = ws.root.join(".frob/coverage/raw/python");
     let plan = PythonCoverage
         .plan(&ws, "tests/test_a.py -k 'x y'", &out)
         .expect("plan");
-    assert!(matches!(plan.program, Program::Tool { ref name } if name == "python3"));
+    assert!(matches!(plan.program, Program::Tool { ref name } if name == "python3.99"));
     assert_eq!(&plan.args[..2], ["-m", "pytest"]);
     assert!(plan.args.contains(&"--cov".to_owned()));
     let lcov = out.join("lcov.info");
@@ -113,7 +137,7 @@ fn to_lcov_reads_the_report_and_reports_absence() {
 // frob:tests run_coverage
 #[test]
 fn a_missing_coverage_tool_is_not_run_never_measured() {
-    let (_dir, ws) = workspace("python3");
+    let (_dir, ws) = workspace("python3.99");
     let s = run_coverage(&ws, Provider::Pytest, "tests");
     if which::which("coverage").is_err() {
         assert_eq!(s.status, CoverageStatus::NotRun, "{s:?}");

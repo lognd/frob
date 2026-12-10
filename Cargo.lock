@@ -1324,6 +1324,7 @@ dependencies = [
  "thiserror",
  "toml",
  "tracing",
+ "which",
 ]
 
 [[package]]

@@ -709,6 +709,7 @@ impl PytestRunner {
 }
 
 // frob:ticket 01M4FDPNXX3X842GBA3FP0SDK3
+// frob:ticket 01M9GMGTSD29YP7J7KC7JC8H7J
 /// Pick the pytest launcher for the work tree `root`.
 ///
 /// `python` (`[tests] python`) wins: a bare name is found on `PATH`, a path is taken from `root` when relative.
@@ -728,6 +729,15 @@ pub fn pytest_runner(root: &Path, python: &str) -> PytestRunner {
     if !python.is_empty() {
         if python.contains(['/', '\\']) {
             return interpreter(root.join(python));
+        }
+        // frob:ticket 01M9GMGTSD29YP7J7KC7JC8H7J
+        // A bare name on PATH is resolved here and run by path, so it needs no `allowed_tools` entry (the `py` launcher included).
+        if let Ok(found) = which::which(python) {
+            return PytestRunner {
+                program: Program::Hook { path: found },
+                prefix: vec!["-m".to_owned(), "pytest".to_owned()],
+                label: format!("{python} -m pytest"),
+            };
         }
         return PytestRunner {
             program: Program::Tool {
@@ -3480,6 +3490,16 @@ mod tests {
         assert!(cap.transcript.contains("--ci --json"), "{}", cap.transcript);
         assert!(cap.transcript.contains("x.test.ts"), "{}", cap.transcript);
         assert!(!js_matched_no_tests(&cap));
+    }
+
+    // frob:ticket 01M9GMGTSD29YP7J7KC7JC8H7J
+    #[test]
+    fn a_bare_interpreter_name_on_path_runs_by_path_without_an_allowlist_entry() {
+        // frob:tests crates/frob-evidence/src/provider.rs::pytest_runner
+        let dir = tempfile::tempdir().expect("tempdir");
+        let found = pytest_runner(dir.path(), "cargo");
+        assert_eq!(found.label(), "cargo -m pytest");
+        assert!(matches!(found.program, Program::Hook { .. }));
     }
 
     // frob:ticket 01M4FDPNXX3X842GBA3FP0SDK3

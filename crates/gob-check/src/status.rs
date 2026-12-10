@@ -265,6 +265,33 @@ pub(crate) fn opaque_finding_for(id: &str, files: &[&str]) -> Finding {
     )
 }
 
+// frob:ticket 01M9GMH3YGY83QZM9W7QB2P78J
+/// One spanless Unresolved finding of rule `id` for every `files` entry of one `label` language that lacks the capability named by `why`.
+///
+/// A language the adapter set reads only partly would otherwise report the same gap once per file.
+pub(crate) fn capability_gap_finding_for(
+    id: &str,
+    label: &str,
+    why: &str,
+    files: &[&str],
+) -> Finding {
+    let rule: RuleId = id
+        .parse()
+        .unwrap_or_else(|e| unreachable!("rule ids are validated at declaration: {e}"));
+    let first = files.first().copied().unwrap_or_default();
+    Finding::new(
+        rule,
+        Severity::Unresolved,
+        None,
+        format!(
+            "{id}: {why} for {label}: {} {label} file(s) were not examined (first `{first}`)",
+            files.len()
+        ),
+        &format!("fidelity-gap:{label}:{why}"),
+    )
+    .with_reason(UnresolvedReason::Fidelity)
+}
+
 // frob:ticket 01M4FG5RCDA668CK81QT54E67N
 /// Marker text shared by every per-rule opaque-files notice.
 const OPAQUE_MARK: &str = " opaque text file(s) (no adapter, first `";
@@ -669,6 +696,24 @@ mod tests {
         for rule in ["DOC001", "REF001", "TODO001"] {
             assert!(m.contains(rule), "{m}");
         }
+    }
+
+    // frob:ticket 01M9GMH3YGY83QZM9W7QB2P78J
+    // frob:tests crates/gob-check/src/status.rs::capability_gap_finding_for
+    #[test]
+    fn a_capability_gap_is_one_line_per_language_naming_count_and_first_file() {
+        let f = capability_gap_finding_for(
+            "DOC001",
+            "go",
+            "capability gap: visibility",
+            &["a.go", "b.go", "c.go"],
+        );
+        assert!(f.span.is_none());
+        assert_eq!(f.severity, Severity::Unresolved);
+        let m = &f.message;
+        assert!(m.contains("capability gap: visibility"), "{m}");
+        assert!(m.contains("3 go file(s)"), "{m}");
+        assert!(m.contains("`a.go`"), "{m}");
     }
 
     // frob:ticket 01M4FG5RCDA668CK81QT54E67N

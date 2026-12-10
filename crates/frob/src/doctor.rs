@@ -98,6 +98,23 @@ pub struct Toolchain {
     pub python: Option<String>,
     /// First line of `pytest --version`, when found; the Python coverage evidence needs it.
     pub pytest: Option<String>,
+    // frob:ticket 01M9GMGY3AKD20QGM9S3NAYZA9
+    /// The tools the project's own languages need (Go, Java, .NET, Node, uv), each with its version or the way to install it; empty when the repository root names none.
+    pub detected: Vec<DetectedTool>,
+}
+
+// frob:ticket 01M9GMGY3AKD20QGM9S3NAYZA9
+/// One tool a detected project language needs, probed on `PATH`.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct DetectedTool {
+    /// The language whose marker file was found (`go`, `java`, `csharp`, `node`, `python`).
+    pub language: String,
+    /// The program probed (`go`, `mvn`, `dotnet`, ...).
+    pub tool: String,
+    /// First line of its version output, when it runs.
+    pub version: Option<String>,
+    /// How to install it, when it did not run.
+    pub remedy: Option<String>,
 }
 
 /// Git discovery result.
@@ -276,10 +293,21 @@ pub struct DoctorData {
 // frob:ticket 01M9BV34W5QX29CN38PFP3JPKA
 /// First output line of `<program> --version` (stdout, else stderr: older Python and pytest print there), or `None` when it cannot run.
 fn probe(runner: &Runner, program: Program, cwd: &std::path::Path) -> Option<String> {
+    probe_with(runner, program, cwd, &["--version"])
+}
+
+// frob:ticket 01M9GMGY3AKD20QGM9S3NAYZA9
+/// First output line of `<program> <args>` (stdout, else stderr), or `None` when it cannot run.
+fn probe_with(
+    runner: &Runner,
+    program: Program,
+    cwd: &std::path::Path,
+    args: &[&str],
+) -> Option<String> {
     let label = program.label();
     let spec = Spec {
         program,
-        args: vec!["--version".to_owned()],
+        args: args.iter().map(|a| (*a).to_owned()).collect(),
         cwd: Some(cwd.to_path_buf()),
         env: Vec::new(),
         timeout: PROBE_TIMEOUT,
@@ -312,6 +340,240 @@ fn probe_any(runner: &Runner, names: &[&str], cwd: &std::path::Path) -> Option<S
         };
         probe(runner, program, cwd)
     })
+}
+
+// frob:ticket 01M9GMGY3AKD20QGM9S3NAYZA9
+/// Whether `path` is under a `WindowsApps` directory (the Microsoft Store `python.exe` alias, which only opens the Store when no Python is installed).
+fn is_store_alias(path: &std::path::Path) -> bool {
+    path.components()
+        .any(|c| c.as_os_str().eq_ignore_ascii_case("WindowsApps"))
+}
+
+// frob:ticket 01M9GMGY3AKD20QGM9S3NAYZA9
+/// What the Python probe found: the version of the first interpreter that runs, and whether a Store alias was skipped on the way.
+struct PythonProbe {
+    /// First line of `--version` of the first `python3`, `python` or `py` on `PATH` that runs.
+    version: Option<String>,
+    /// True when a Microsoft Store alias was on `PATH` and did not run.
+    store_stub: bool,
+}
+
+// frob:ticket 01M9GMGY3AKD20QGM9S3NAYZA9
+/// Try every `python3`, `python` and `py` on `PATH` in order, so a Store stub ahead of a real install does not hide it.
+fn probe_python(runner: &Runner, cwd: &std::path::Path) -> PythonProbe {
+    let mut store_stub = false;
+    for name in ["python3", "python", "py"] {
+        for path in which::which_all(name).into_iter().flatten() {
+            let stub = is_store_alias(&path);
+            if let Some(version) = probe(runner, Program::Hook { path }, cwd) {
+                return PythonProbe {
+                    version: Some(version),
+                    store_stub,
+                };
+            }
+            store_stub |= stub;
+        }
+    }
+    PythonProbe {
+        version: None,
+        store_stub,
+    }
+}
+
+// frob:ticket 01M9GMGY3AKD20QGM9S3NAYZA9
+/// A tool a project language needs: how to probe it and what to do when it is missing.
+struct Need {
+    /// The language the marker file belongs to.
+    language: &'static str,
+    /// The program on `PATH`.
+    tool: &'static str,
+    /// The arguments that print its version.
+    args: &'static [&'static str],
+    /// How to install it.
+    remedy: &'static str,
+}
+
+/// The tools each language marker file at the repository root asks for.
+const NEEDS: &[(&str, Need)] = &[
+    (
+        "go.mod",
+        Need {
+            language: "go",
+            tool: "go",
+            args: &["version"],
+            remedy: "install Go from https://go.dev/dl/",
+        },
+    ),
+    (
+        "pom.xml",
+        Need {
+            language: "java",
+            tool: "java",
+            args: &["--version"],
+            remedy: "install a JDK (https://adoptium.net/)",
+        },
+    ),
+    (
+        "pom.xml",
+        Need {
+            language: "java",
+            tool: "mvn",
+            args: &["--version"],
+            remedy: "install Maven (https://maven.apache.org/) or add the Maven wrapper",
+        },
+    ),
+    (
+        "build.gradle",
+        Need {
+            language: "java",
+            tool: "java",
+            args: &["--version"],
+            remedy: "install a JDK (https://adoptium.net/)",
+        },
+    ),
+    (
+        "build.gradle",
+        Need {
+            language: "java",
+            tool: "gradle",
+            args: &["--version"],
+            remedy: "install Gradle (https://gradle.org/) or add the Gradle wrapper",
+        },
+    ),
+    (
+        "build.gradle.kts",
+        Need {
+            language: "java",
+            tool: "java",
+            args: &["--version"],
+            remedy: "install a JDK (https://adoptium.net/)",
+        },
+    ),
+    (
+        "build.gradle.kts",
+        Need {
+            language: "java",
+            tool: "gradle",
+            args: &["--version"],
+            remedy: "install Gradle (https://gradle.org/) or add the Gradle wrapper",
+        },
+    ),
+    (
+        ".sln",
+        Need {
+            language: "csharp",
+            tool: "dotnet",
+            args: &["--version"],
+            remedy: "install the .NET SDK from https://dotnet.microsoft.com/download",
+        },
+    ),
+    (
+        ".csproj",
+        Need {
+            language: "csharp",
+            tool: "dotnet",
+            args: &["--version"],
+            remedy: "install the .NET SDK from https://dotnet.microsoft.com/download",
+        },
+    ),
+    (
+        "package.json",
+        Need {
+            language: "node",
+            tool: "node",
+            args: &["--version"],
+            remedy: "install Node.js from https://nodejs.org/",
+        },
+    ),
+    (
+        "pyproject.toml",
+        Need {
+            language: "python",
+            tool: "uvx",
+            args: &["--version"],
+            remedy: "install uv from https://docs.astral.sh/uv/ (the ruff stage `frob init` adds runs through uvx), or point that stage's `command` at an installed ruff",
+        },
+    ),
+    (
+        "requirements.txt",
+        Need {
+            language: "python",
+            tool: "uvx",
+            args: &["--version"],
+            remedy: "install uv from https://docs.astral.sh/uv/ (the ruff stage `frob init` adds runs through uvx), or point that stage's `command` at an installed ruff",
+        },
+    ),
+];
+
+// frob:ticket 01M9GMGY3AKD20QGM9S3NAYZA9
+/// The names of the entries directly in `root` (empty when it cannot be listed).
+fn root_names(root: &std::path::Path) -> Vec<String> {
+    std::fs::read_dir(root)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| crate::pathtext::name_text(&e.file_name()))
+        .collect()
+}
+
+// frob:ticket 01M9GMGY3AKD20QGM9S3NAYZA9
+/// The needs whose marker (a file name, or a `.ext` suffix) is among `names`, each tool once.
+fn needs_for(names: &[String]) -> Vec<&'static Need> {
+    let mut out: Vec<&'static Need> = Vec::new();
+    for (marker, need) in NEEDS {
+        let hit = if marker.starts_with('.') {
+            names.iter().any(|n| n.ends_with(marker))
+        } else {
+            names.iter().any(|n| n == marker)
+        };
+        if hit && !out.iter().any(|o| o.tool == need.tool) {
+            out.push(need);
+        }
+    }
+    out
+}
+
+// frob:ticket 01M9GMGY3AKD20QGM9S3NAYZA9
+/// Probe every tool the repository root's marker files ask for.
+fn detected_tools(
+    runner: &Runner,
+    root: &std::path::Path,
+    cwd: &std::path::Path,
+) -> Vec<DetectedTool> {
+    needs_for(&root_names(root))
+        .into_iter()
+        .map(|need| {
+            let program = Program::Tool {
+                name: need.tool.to_owned(),
+            };
+            let version = probe_with(runner, program, cwd, need.args);
+            DetectedTool {
+                language: need.language.to_owned(),
+                tool: need.tool.to_owned(),
+                remedy: version.is_none().then(|| need.remedy.to_owned()),
+                version,
+            }
+        })
+        .collect()
+}
+
+// frob:ticket 01M9GMGY3AKD20QGM9S3NAYZA9
+/// The warning for a Python project with no runnable Python (naming the Store stub when that is what `PATH` holds), `None` otherwise.
+fn python_warning(root: &std::path::Path, python: &PythonProbe) -> Option<String> {
+    let is_python_project = needs_for(&root_names(root))
+        .iter()
+        .any(|n| n.language == "python");
+    if python.version.is_some() || !is_python_project {
+        return None;
+    }
+    let found = if python.store_stub {
+        "only the Microsoft Store python alias is on PATH, and it does not run"
+    } else {
+        "no python3, python or py runs from PATH"
+    };
+    Some(format!(
+        "python: {found}; remedy: install Python from https://www.python.org/downloads/ (or `winget install Python.Python.3.12`) and put it on PATH"
+    ))
 }
 
 /// The siblings frob spawns, in discovery order.
@@ -403,8 +665,12 @@ impl Doctor {
     ///
     /// A refusal when the merge-driver check cannot read the repository config.
     // frob:ticket 01M97H3T8QATWW5QA5WZBTSVNB
+    // frob:ticket 01M9GMGY3AKD20QGM9S3NAYZA9
     pub fn run(&self, ctx: &Context) -> Outcome<DoctorData> {
         let runner = Runner::new(Limits { jobs: 2 });
+        let located = Located::discover(&ctx.cwd);
+        let python = probe_python(&runner, &ctx.cwd);
+        let python_warning = python_warning(&located.root, &python);
         let toolchain = Toolchain {
             rustc: probe(
                 &runner,
@@ -414,11 +680,10 @@ impl Doctor {
                 &ctx.cwd,
             ),
             cargo: probe(&runner, Program::Cargo, &ctx.cwd),
-            python: probe_any(&runner, &["python3", "python"], &ctx.cwd),
+            python: python.version,
             pytest: probe_any(&runner, &["pytest"], &ctx.cwd),
+            detected: detected_tools(&runner, &located.root, &ctx.cwd),
         };
-
-        let located = Located::discover(&ctx.cwd);
         let git = git_info(&located, &ctx.cwd);
         // frob:ticket 01M42EZ8J63P84XFKTR2GXRW72
         if let Some(repo) = &located.repo {
@@ -477,6 +742,7 @@ impl Doctor {
                 c.message
             ));
         }
+        warnings.extend(python_warning);
         warnings.extend(lands_warning(&lands, &cfg.sync.remote));
         // frob:ticket 01M5BJ2EVKDA4RYRDFRVHZ1FDQ
         warnings.extend(crate::agent_cmd::drift_warnings(&located.root, &cfg));
@@ -1205,6 +1471,73 @@ mod verb_tests {
         let out = Doctor::default().run(&context(dir.path()));
         let payload = out.expect("doctor survey should succeed in a bare directory");
         assert!(!payload.data.git.discovered);
+    }
+
+    // frob:ticket 01M9GMGY3AKD20QGM9S3NAYZA9
+    // frob:tests crates/frob/src/doctor.rs::is_store_alias
+    #[test]
+    fn a_windowsapps_path_is_the_store_alias() {
+        let store =
+            std::path::Path::new("C:/Users/x/AppData/Local/Microsoft/WindowsApps/python.exe");
+        assert!(is_store_alias(store));
+        assert!(!is_store_alias(std::path::Path::new(
+            "C:/Python312/python.exe"
+        )));
+    }
+
+    // frob:ticket 01M9GMGY3AKD20QGM9S3NAYZA9
+    // frob:tests crates/frob/src/doctor.rs::needs_for
+    #[test]
+    fn marker_files_pick_the_tools_each_language_needs_once() {
+        let names: Vec<String> = ["go.mod", "pom.xml", "app.csproj", "README.md"]
+            .map(str::to_owned)
+            .into();
+        let tools: Vec<&str> = needs_for(&names).iter().map(|n| n.tool).collect();
+        assert_eq!(tools, ["go", "java", "mvn", "dotnet"]);
+        assert!(needs_for(&["notes.txt".to_owned()]).is_empty());
+    }
+
+    // frob:ticket 01M9GMGY3AKD20QGM9S3NAYZA9
+    // frob:tests crates/frob/src/doctor.rs::python_warning
+    // frob:tests crates/frob/src/doctor.rs::root_names
+    #[test]
+    fn a_python_project_without_a_runnable_python_gets_an_install_remedy() {
+        let dir = tempfile::tempdir().unwrap();
+        let stub = PythonProbe {
+            version: None,
+            store_stub: true,
+        };
+        assert!(python_warning(dir.path(), &stub).is_none());
+        std::fs::write(dir.path().join("pyproject.toml"), "").unwrap();
+        let text = python_warning(dir.path(), &stub).expect("warning");
+        assert!(text.contains("Microsoft Store"), "{text}");
+        assert!(text.contains("remedy: install Python"), "{text}");
+        let found = PythonProbe {
+            version: Some("Python 3.12.0".to_owned()),
+            store_stub: false,
+        };
+        assert!(python_warning(dir.path(), &found).is_none());
+    }
+
+    // frob:ticket 01M9GMGY3AKD20QGM9S3NAYZA9
+    // frob:tests crates/frob/src/doctor.rs::detected_tools
+    // frob:tests crates/frob/src/doctor.rs::probe_python
+    // frob:tests crates/frob/src/doctor.rs::probe_with
+    #[test]
+    fn a_go_module_adds_a_go_row_to_the_toolchain() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("go.mod"), "module x\n").unwrap();
+        let payload = Doctor::default()
+            .run(&context(dir.path()))
+            .expect("doctor survey should succeed");
+        let go = payload
+            .data
+            .toolchain
+            .detected
+            .iter()
+            .find(|t| t.tool == "go")
+            .expect("go row");
+        assert_eq!(go.version.is_none(), go.remedy.is_some());
     }
 
     // frob:ticket 01M97H3T8QATWW5QA5WZBTSVNB
