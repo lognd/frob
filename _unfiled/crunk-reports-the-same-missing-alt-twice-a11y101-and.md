@@ -11,5 +11,5 @@ updated = "2026-12-10T15:40:52Z"
 
 [[acceptance]]
 text = "Given a scene document with a missing alt, when crunk check runs, then only the scene rule reports it and the web pack leaves the scene document alone"
-bound = false
+bound = true
 +++

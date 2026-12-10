@@ -1,0 +1,26 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-10T15:40:52Z"
+digest = "443d4c09e780998c936ac11c5c8339b8f820cd0d0fbee8a6877fb805b57c2f20"
+exit_code = 0
+head = "a2f207d1f6d2058a4b64bf24b5cba5262d8836b2"
+inline = '''
+    Finished `test` profile [unoptimized] target(s) in 0.82s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID f61b67d2-294b-460f-a262-6df14c349e58 with nextest profile: default
+    Starting 2 tests across 2 binaries (145 tests skipped)
+        PASS [   0.156s] crunk-check::it web_pack_run::a_scene_documents_missing_alt_is_reported_once_by_the_scene_rule
+        PASS [   0.169s] crunk-check::it web_pack_run::a_page_next_to_a_scene_document_is_still_judged_by_the_pack
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.170s] 2 tests run: 2 passed, 145 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p crunk-check -E 'test(a_scene_documents_missing_alt) | test(a_page_next_to_a_scene_document)'"
+size = 692
+status = "measured"
+test_count = 2
+tests_digest = "9ce6e3532caa4a91d084e29188c21b36c61d7a994711c0fe295c97f3bccce850"
+at = "2026-12-10T15:40:52Z"
+actor = "lognd"
+rev = 1
