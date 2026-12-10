@@ -39,9 +39,23 @@ pub(crate) struct Universe {
 }
 
 /// The key of the universe for `version` and the content of `sources` (and what they import).
+// frob:ticket 01M9G9P6J49EHY2QJ4SH74WQJJ
 pub(crate) fn universe_key(version: TailwindVersion, sources: &[PathBuf]) -> ArtifactKey {
+    universe_key_for(super::HELPER_SOURCE, version, sources)
+}
+
+/// The key of the universe as produced by the helper program `helper`.
+///
+/// The helper's own text joins the key: a rebuild that changes what the helper reports (the crate
+/// version string is unchanged between local builds) must not be served the old build's results.
+/// Hashing the helper is a few kilobytes, where hashing the whole executable would read tens of
+/// megabytes on every run.
+// frob:ticket 01M9G9P6J49EHY2QJ4SH74WQJJ
+fn universe_key_for(helper: &str, version: TailwindVersion, sources: &[PathBuf]) -> ArtifactKey {
     let mut material = Vec::new();
     material.extend_from_slice(PRODUCER.as_bytes());
+    material.extend_from_slice(env!("CARGO_PKG_VERSION").as_bytes());
+    material.extend_from_slice(Digest::of(helper.as_bytes()).to_string().as_bytes());
     material.extend_from_slice(&version.major().to_le_bytes());
     for path in source_closure(sources) {
         let name = path.to_string_lossy();
@@ -181,6 +195,25 @@ mod tests {
         assert_ne!(before, after);
         let other_version = universe_key(TailwindVersion::V3, std::slice::from_ref(&config));
         assert_ne!(after, other_version);
+    }
+
+    // frob:tests crates/crunk-tailwind/src/runtime/cache.rs::universe_key_for
+    // frob:ticket 01M9G9P6J49EHY2QJ4SH74WQJJ
+    #[test]
+    fn the_key_changes_when_the_helper_program_changes() {
+        let dir = tempfile::tempdir().unwrap();
+        let config = dir.path().join("tailwind.config.ts");
+        std::fs::write(&config, "export default {};").unwrap();
+        let sources = std::slice::from_ref(&config);
+        let old = universe_key_for("helper v1", TailwindVersion::V4, sources);
+        assert_eq!(
+            old,
+            universe_key_for("helper v1", TailwindVersion::V4, sources)
+        );
+        assert_ne!(
+            old,
+            universe_key_for("helper v2", TailwindVersion::V4, sources)
+        );
     }
 
     // frob:tests crates/crunk-tailwind/src/runtime/cache.rs::source_closure
