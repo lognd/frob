@@ -4,7 +4,8 @@ title = "mirror repo owner/name from frob.toml or a remote may carry dot segment
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-10T18:49:04Z"
-updated = "2026-12-10T18:49:04Z"
+updated = "2026-12-10T18:49:06Z"
 +++
