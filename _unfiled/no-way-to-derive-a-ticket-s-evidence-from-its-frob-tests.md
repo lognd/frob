@@ -4,6 +4,7 @@ title = "no way to derive a ticket's evidence from its frob:tests markers (evide
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-10T16:05:18Z"
 updated = "2026-12-10T16:05:18Z"
