@@ -4,7 +4,8 @@ title = "E-MILESTONE-EXISTS refusal does not say how to add criteria to an exist
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-10T15:40:27Z"
-updated = "2026-12-10T15:40:27Z"
+updated = "2026-12-10T15:40:28Z"
 +++
