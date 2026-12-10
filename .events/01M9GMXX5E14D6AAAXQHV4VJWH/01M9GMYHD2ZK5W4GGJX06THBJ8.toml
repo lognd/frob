@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Severity low (local; needs a racing process with write access to the project). crates/crunk/src/serve_patch.rs:99-120 confine() canonicalizes the target; the write happens later in apply_patch_text. A path component swapped for a link between the two lets the write land outside the root. Repro: loop swapping a dir and a symlink to outside while calling the patch tool. Fix: re-run the edit.rs:315-337 real-path check immediately before the atomic rename, or write relative to an opened parent handle."
+at = "2026-12-10T18:55:14Z"
+actor = "lognd"
+rev = 1
