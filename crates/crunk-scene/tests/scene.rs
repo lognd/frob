@@ -363,3 +363,38 @@ fn elements_nested_below_an_svg_need_no_data_id() {
         .collect();
     assert_eq!(missing, ["p"]);
 }
+
+// frob:ticket 01M9GN6GDWAVJ9ERCQ9F35X3N1
+// frob:tests crates/crunk-scene/src/doc.rs::parse_scene_html
+#[test]
+fn a_pathologically_deep_scene_ends_in_a_reading_or_an_explicit_refusal() {
+    // The reader's time budget turns a scene it cannot walk in time into `Unparsed` (SCENE005),
+    // never a hang; a scene it does read keeps the element cap.
+    let src = format!("{}x{}", "<div>".repeat(20_000), "</div>".repeat(20_000));
+    let started = std::time::Instant::now();
+    match parse_scene_html(&src) {
+        Ok(doc) => assert!(doc.elements.len() <= 256, "{} elements", doc.elements.len()),
+        Err(SceneError::Unparsed { .. }) => {}
+        Err(other) => panic!("unexpected {other}"),
+    }
+    assert!(
+        started.elapsed() < std::time::Duration::from_secs(30),
+        "took {:?}",
+        started.elapsed()
+    );
+}
+
+// frob:ticket 01M9GN6GDWAVJ9ERCQ9F35X3N1
+// frob:tests crates/crunk-scene/src/doc.rs::parse_scene_html
+#[test]
+fn many_flat_elements_parse_in_linear_time() {
+    let src = "<img src=\"a.png\" alt=\"x\">".repeat(16_000);
+    let started = std::time::Instant::now();
+    let doc = parse_scene_html(&src).expect("parses");
+    assert_eq!(doc.elements.len(), 16_000);
+    assert!(
+        started.elapsed() < std::time::Duration::from_secs(15),
+        "took {:?}",
+        started.elapsed()
+    );
+}

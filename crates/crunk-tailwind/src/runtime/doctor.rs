@@ -37,8 +37,26 @@ fn row(item: &str, state: &str, detail: impl Into<String>) -> Row {
     }
 }
 
+// frob:ticket 01M9GN6JD8S8WNJ4C3E4VANGFE
+/// The row naming whether `check` and `doctor` run the repository's JavaScript.
+fn execution_row(rt: &Runtime) -> Row {
+    if rt.options.static_mode {
+        row(
+            "execution",
+            "disabled",
+            "static mode: the project's Tailwind config and plugins are not run",
+        )
+    } else {
+        row(
+            "execution",
+            "enabled",
+            "crunk check and crunk doctor run the project's Tailwind config and plugins (repository JavaScript) with node; opt out with --static or `[tailwind] engine = \"static\"`",
+        )
+    }
+}
+
 pub(super) fn report(rt: &Runtime, sources: &Sources) -> DoctorReport {
-    let mut rows = Vec::new();
+    let mut rows = vec![execution_row(rt)];
     let mut issues = Vec::new();
     let mut info = Vec::new();
 

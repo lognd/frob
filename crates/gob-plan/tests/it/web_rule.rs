@@ -80,6 +80,34 @@ fn element_attribute_rule_runs_on_a_hand_built_term() {
     );
 }
 
+// frob:ticket 01M9GN6GDWAVJ9ERCQ9F35X3N1
+// frob:tests crates/gob-plan/src/exec/core/eval/index.rs::Eval.candidates
+#[test]
+fn a_quantifier_over_an_elements_own_attributes_is_not_quadratic() {
+    // 30000 images with an alt each: scanning every attribute of the file per image is 9e8
+    // evaluations (minutes); visiting the image's own attributes is linear (well under a second).
+    let mut d = Doc::new("a.html", "html");
+    let imgs: Vec<NodeId> = (0..30_000)
+        .map(|_| img(&mut d, &[("src", "x.png"), ("alt", "logo")], false))
+        .collect();
+    let (model, _) = d.root(&imgs);
+    let started = std::time::Instant::now();
+    let out = run(
+        &alt_plan(),
+        &Input {
+            model: &model,
+            source: None,
+        },
+    )
+    .unwrap();
+    assert!(out.rows.is_empty(), "every image has its alt");
+    assert!(
+        started.elapsed() < std::time::Duration::from_secs(20),
+        "the attribute quantifier took {:?}",
+        started.elapsed()
+    );
+}
+
 #[test]
 fn attribute_rule_reads_const_values() {
     let mut b = PlanBuilder::new("ALT001", Polarity::Pplus);

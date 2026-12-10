@@ -170,6 +170,8 @@ pub(crate) struct Eval<'a> {
     warmth: RefCell<FastMap<OpId, u32>>,
     /// Equality-join indexes by the id of the equality conjunct they serve.
     indexes: RefCell<FastMap<OpId, Rc<index::EqIndex>>>,
+    /// Members by the node they sit directly under, by the id of the `inside` conjunct.
+    unders: RefCell<FastMap<OpId, Rc<index::UnderIndex>>>,
     /// The equality conjuncts of each quantifier body, found once.
     conjuncts: RefCell<FastMap<OpId, Rc<Vec<index::Conjunct>>>>,
     /// The unit each closure target stands for, computed once per node.
@@ -277,6 +279,7 @@ impl<'a> Eval<'a> {
             warmth: RefCell::default(),
             indexes: RefCell::default(),
             conjuncts: RefCell::default(),
+            unders: RefCell::default(),
             operands: RefCell::default(),
             latest: RefCell::default(),
             probes: RefCell::default(),

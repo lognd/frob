@@ -1,0 +1,1 @@
+crunk-tailwind: the `tailwindcss` search stops at the repository root (nearest `.git`) instead of walking to the filesystem root, so an install outside the repository is never executed; `crunk doctor` gains an `execution` row stating whether the project's Tailwind JavaScript runs during `check` and `doctor`, and the guide documents it.

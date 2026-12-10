@@ -8,7 +8,10 @@
 
 use std::rc::Rc;
 
+use gob_ir::NodeId;
+
 use super::super::fxmap::FastMap;
+use super::super::kind::is_group;
 use super::{Domain, Env, Eval, Val};
 use crate::exec::core::field::{Datum, Scalar};
 use crate::plan::{CmpOp, Op, OpId, Operand, VarId};
@@ -168,6 +171,7 @@ impl Eval<'_> {
         if domain.len() <= SCAN_ALL {
             return None;
         }
+        let nested = self.inside_candidates(var, cond, domain, env);
         // The smallest candidate set so far: its index, the bucket and its size.
         let mut best: Option<(Rc<EqIndex>, Option<u32>, usize)> = None;
         for &(c, key, probe, probe_rhs) in self.eq_conjuncts(cond, var).iter() {
@@ -196,29 +200,124 @@ impl Eval<'_> {
                 break;
             }
         }
+        if let Some(under) = nested
+            && best.as_ref().is_none_or(|(_, _, m)| under.len() < *m)
+        {
+            return Some(Visit::Under(under));
+        }
         best.map(|(idx, list, _)| {
             let hits = list.map_or(&[][..], |l| idx.lists[l as usize].as_slice());
             let merged = (!idx.wild.is_empty()).then(|| merge(hits, &idx.wild));
-            Visit { idx, list, merged }
+            Visit::Equal { idx, list, merged }
         })
+    }
+
+    // frob:ticket 01M9GN6GDWAVJ9ERCQ9F35X3N1
+    /// The members of `domain` sitting directly under the outer node of a `var inside sup direct`
+    /// conjunct of `cond`, when there is one: the quadratic scan of `some a: attribute where a
+    /// inside e and ...` becomes a visit of `e`'s own attributes.
+    fn inside_candidates(
+        &self,
+        var: VarId,
+        cond: OpId,
+        domain: &Domain,
+        env: &Env,
+    ) -> Option<Under> {
+        let single = [cond];
+        let cs: &[OpId] = match &self.plan.ops[cond as usize] {
+            Op::And(cs) => cs,
+            _ => &single,
+        };
+        let (at, sup) = cs.iter().find_map(|&c| match self.plan.ops[c as usize] {
+            Op::Inside {
+                sub,
+                sup,
+                direct: true,
+            } if sub == var && sup != var => Some((c, sup)),
+            _ => None,
+        })?;
+        let Some(Val::Node(outer)) = env[usize::from(sup)] else {
+            return None;
+        };
+        Some(Under {
+            index: self.under_index(at, domain),
+            node: outer,
+        })
+    }
+
+    // frob:ticket 01M9GN6GDWAVJ9ERCQ9F35X3N1
+    /// The domain positions of `domain` by the nodes each member sits directly under, built on
+    /// first use for the conjunct `at`.
+    fn under_index(&self, at: OpId, domain: &Domain) -> Rc<UnderIndex> {
+        if let Some(i) = self.unders.borrow().get(&at) {
+            return Rc::clone(i);
+        }
+        let term = self.rd.model.term();
+        let mut by_node = UnderIndex::default();
+        for (pos, &(n, _)) in domain.iter().enumerate() {
+            let pos = u32::try_from(pos).expect("domains are far below u32::MAX members");
+            // Mirrors `Eval::inside` with `direct`: groups are structure, so every node up to the
+            // first non-group parent counts as the one this member sits directly under.
+            let mut up = term.parent(n);
+            while let Some(p) = up {
+                by_node.entry(p).or_default().push(pos);
+                up = if is_group(self.rd.model, p) {
+                    term.parent(p)
+                } else {
+                    None
+                };
+            }
+        }
+        let built = Rc::new(by_node);
+        self.unders.borrow_mut().insert(at, Rc::clone(&built));
+        built
+    }
+}
+
+/// The domain positions under each node, ascending.
+pub(super) type UnderIndex = FastMap<NodeId, Vec<u32>>;
+
+/// The members directly under one outer node.
+pub(super) struct Under {
+    index: Rc<UnderIndex>,
+    node: NodeId,
+}
+
+impl Under {
+    fn positions(&self) -> &[u32] {
+        self.index.get(&self.node).map_or(&[][..], Vec::as_slice)
+    }
+
+    fn len(&self) -> usize {
+        self.positions().len()
     }
 }
 
 /// The domain positions a probe selected, ascending.
-pub(super) struct Visit {
-    idx: Rc<EqIndex>,
-    list: Option<u32>,
-    /// The bucket and the wild positions merged, when there are wild ones.
-    merged: Option<Vec<u32>>,
+pub(super) enum Visit {
+    /// An equality bucket.
+    Equal {
+        idx: Rc<EqIndex>,
+        list: Option<u32>,
+        /// The bucket and the wild positions merged, when there are wild ones.
+        merged: Option<Vec<u32>>,
+    },
+    /// The members directly under the outer node.
+    Under(Under),
 }
 
 impl Visit {
     /// The positions to visit.
     pub(super) fn positions(&self) -> &[u32] {
-        match (&self.merged, self.list) {
-            (Some(m), _) => m,
-            (None, Some(l)) => &self.idx.lists[l as usize],
-            (None, None) => &[],
+        match self {
+            Self::Equal {
+                merged: Some(m), ..
+            } => m,
+            Self::Equal {
+                idx, list: Some(l), ..
+            } => &idx.lists[*l as usize],
+            Self::Equal { list: None, .. } => &[],
+            Self::Under(u) => u.positions(),
         }
     }
 }

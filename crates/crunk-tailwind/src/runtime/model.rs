@@ -115,7 +115,7 @@ pub enum Unresolved {
         /// The binary name looked up.
         binary: String,
     },
-    /// The project has no `node_modules/tailwindcss` (here or in an ancestor).
+    /// The project has no `node_modules/tailwindcss` (here or in an ancestor up to the repository root).
     #[error("no tailwindcss install found in node_modules from {project_root} upward")]
     TailwindMissing {
         /// Where the search started.

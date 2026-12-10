@@ -459,6 +459,24 @@ fn the_theme_is_the_projects_own_contribution_for_v4() {
     assert!(!theme.theme.contains_key("--spacing"));
 }
 
+// frob:ticket 01M9GN6JD8S8WNJ4C3E4VANGFE
+// frob:tests crates/crunk-tailwind/src/runtime/mod.rs::Runtime.doctor
+#[test]
+fn doctor_says_whether_repository_javascript_runs() {
+    let project = Project::new(3);
+    let (rt, _) = project.runtime(|_| {});
+    let on = rt.doctor(&Sources::default());
+    let row = on.rows.iter().find(|r| r.item == "execution").unwrap();
+    assert_eq!(
+        (row.state.as_str(), row.detail.contains("--static")),
+        ("enabled", true)
+    );
+    let (off, _) = project.runtime(|o| o.static_mode = true);
+    let report = off.doctor(&Sources::default());
+    let row = report.rows.iter().find(|r| r.item == "execution").unwrap();
+    assert_eq!(row.state, "disabled");
+}
+
 // frob:tests crates/crunk-tailwind/src/runtime/mod.rs::Runtime.doctor
 #[test]
 fn doctor_reports_node_tailwindcss_and_the_helper() {

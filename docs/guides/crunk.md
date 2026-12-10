@@ -90,7 +90,7 @@ Tailwind, so the `runtime` feature of `crunk-tailwind` runs the project's own `t
 `@tailwindcss/node` (v4) through `node` and a shipped helper. Node is a runtime dependency of this
 bridge and nowhere else.
 
-- Safety: the helper executes project code (the Tailwind config and its plugins). Every spawn goes
+- Safety: `crunk check` and `crunk doctor` execute repository JavaScript by default: the helper runs the project's Tailwind config and plugins with node, and `crunk doctor` shows an `execution` row saying so. `--static` or `[tailwind] engine = "static"` turns it off. The `tailwindcss` install is searched from the project root upward only as far as the repository root (the nearest `.git`), never above it. Every spawn goes
   through `gob-exec` with a scrubbed environment (`PATH`, `HOME`, `NODE_PATH`, `NODE_ENV`; never a
   secret-shaped variable), the project root as working directory, a 20 s timeout and an 8 MiB output
   cap. A helper over either limit is killed and the error names the limit.
