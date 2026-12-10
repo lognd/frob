@@ -118,7 +118,7 @@ One `[[mock_set]]` roster entry; same shape as a `[[session]]` entry.
 
 ## `[org]`
 
-The `[org]` table: file and class organization rules (ORG001 to ORG005).
+The `[org]` table: file and class organization rules (ORG001 to ORG006).
 
 | Key | Type | Required | Default | Doc |
 |---|---|---|---|---|

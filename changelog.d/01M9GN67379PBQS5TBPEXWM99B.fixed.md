@@ -1,0 +1,1 @@
+crunk reports a stylesheet it could not read, decode as UTF-8, or parse cleanly as a new rule, ORG006 stylesheet-not-ingested, naming the file and the reason, instead of letting the broken file read as clean.

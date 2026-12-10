@@ -9,6 +9,7 @@ mod flows_host;
 mod gx014;
 mod gx_corpus;
 mod has_config;
+mod honest_inputs;
 mod hullbreach_game_ui;
 mod opaque;
 mod research_clock;

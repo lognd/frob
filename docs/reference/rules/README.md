@@ -386,6 +386,7 @@
 | [ORG003](ORG003.md) | component-prefix | error | manual | P+ | true | Classes in `components/<name>.css` carry the component name. Each block is one source file in a |
 | [ORG004](ORG004.md) | custom-property-outside-tokens | error | manual | P+ | true | Custom properties are defined in the generated tokens file only. Each block is one source file in a |
 | [ORG005](ORG005.md) | ungoverned-stylesheet | error | manual | P+ | true | Every stylesheet of the project is under `css_root`. Each block is one source file in a project whose |
+| [ORG006](ORG006.md) | stylesheet-not-ingested | error | manual | P+ | true | Every source file crunk reads is read and parsed cleanly. Each block is one source file in a project |
 
 ## PACK
 

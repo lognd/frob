@@ -1290,7 +1290,7 @@
     },
     "org": {
       "additionalProperties": false,
-      "description": "The `[org]` table: file and class organization rules (ORG001 to ORG005).",
+      "description": "The `[org]` table: file and class organization rules (ORG001 to ORG006).",
       "properties": {
         "buckets": {
           "description": "Allowed bucket directory names under `css_root`, at least one.",

@@ -8,7 +8,7 @@ use crate::support;
 use crunk_rules::org::{bem_segments, carries_prefix, case_name, case_ok};
 use crunk_rules::rules::{
     layer001::Layer001, org001::Org001, org002::Org002, org003::Org003, org004::Org004,
-    org005::Org005,
+    org005::Org005, org006::Org006,
 };
 use crunk_rules::sheets::line_offset;
 use crunk_spec::table::ClassCase;
@@ -240,6 +240,32 @@ fn org002_ignores_model_and_org_ignore() {
     );
     assert!(Org002.inapplicable(&host).is_none());
     assert_eq!(support::run::<Org002>(&host).len(), 1);
+}
+
+// frob:ticket 01M9GN67379PBQS5TBPEXWM99B
+// frob:tests crates/crunk-rules/src/rules/org006.rs::Org006
+#[test]
+fn org006_names_a_stylesheet_that_did_not_parse_cleanly() {
+    let found = support::run::<Org006>(&css(
+        "styles/components/broken.css",
+        ".broken {\n  color: ;;; }}} {{{\n",
+    ));
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(
+        found[0]
+            .message
+            .starts_with("styles/components/broken.css could not be read or parsed cleanly ("),
+        "{}",
+        found[0].message
+    );
+}
+
+// frob:ticket 01M9GN67379PBQS5TBPEXWM99B
+// frob:tests crates/crunk-rules/src/rules/org006.rs::Org006
+#[test]
+fn org006_is_quiet_for_a_well_formed_stylesheet() {
+    let host = css("styles/base/reset.css", "body {\n  margin: 0;\n}\n");
+    assert!(support::run::<Org006>(&host).is_empty());
 }
 
 // frob:tests crates/crunk-rules/src/rules/org005.rs::Org005

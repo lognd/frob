@@ -123,6 +123,8 @@ pub mod org003;
 pub mod org004;
 /// Rule `ORG005`.
 pub mod org005;
+/// Rule `ORG006`.
+pub mod org006;
 /// Rule `RADIUS001`.
 pub mod radius001;
 /// Rule `RESP001`.
@@ -290,6 +292,7 @@ gob_rules::rule_set! {
     org003 Org003 Measured,
     org004 Org004 Measured,
     org005 Org005 Measured,
+    org006 Org006 Measured,
     radius001 Radius001 Measured,
     resp001 Resp001 Measured,
     scene001 Scene001 Measured,

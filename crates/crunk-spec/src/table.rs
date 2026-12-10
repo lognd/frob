@@ -93,7 +93,7 @@ pub enum OrgModel {
     UtilityFirst,
 }
 
-/// The `[org]` table: file and class organization rules (ORG001 to ORG005).
+/// The `[org]` table: file and class organization rules (ORG001 to ORG006).
 #[derive(Debug, Clone, PartialEq, Serialize, ConfigTable)]
 #[config(table = "org", product = "crunk")]
 pub struct OrgConfig {

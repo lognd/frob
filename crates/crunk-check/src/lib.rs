@@ -141,6 +141,23 @@ fn not_in_gate<'a>(
     out
 }
 
+// frob:ticket 01M9GPE1GWNAP3S1A683ZH1993
+/// `warnings` plus, when `--ticket-scope` was given, the note that crunk did not narrow by it.
+///
+/// `--base` stays a silent echo: the sibling contract has a product with no diff-scoped rule echo
+/// and ignore it, and crunk has none. `--ticket-scope` is supposed to narrow per-file rules, which
+/// crunk does not yet do, so the run is reported as the whole-project run it was.
+fn with_scope_note(mut warnings: Vec<String>, opts: &CheckOptions) -> Vec<String> {
+    if opts.ticket_scope.is_some() {
+        warnings.push(
+            "--ticket-scope was given but crunk does not narrow its rules to those files yet; the whole project was checked"
+                .to_owned(),
+        );
+    }
+    warnings
+}
+
+// frob:ticket 01M9GPE1GWNAP3S1A683ZH1993
 /// Run `crunk check` up to `tier`; rules declared above it are listed in [`CrunkRun::not_run`].
 ///
 /// # Errors
@@ -184,7 +201,7 @@ pub fn run_to_tier(root: &Path, opts: &CheckOptions, tier: Tier) -> Result<Crunk
     );
     Ok(CrunkRun {
         root: root.to_path_buf(),
-        warnings: report.warnings.clone(),
+        warnings: with_scope_note(report.warnings.clone(), opts),
         report,
         compute,
         tier,
