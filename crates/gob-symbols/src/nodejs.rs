@@ -1067,12 +1067,18 @@ mod tests {
     // frob:ticket 01M9GMW8FARR67DRW0SBW9A19M
     // frob:tests crates/gob-symbols/src/nodejs.rs::pnpm_workspace_patterns
     #[test]
-    fn pnpm_workspace_reads_flow_lists_and_quoted_hashes() {
+    fn pnpm_workspace_reads_flow_lists() {
         let flow = "packages: ['apps/*', \"libs/**\"]\n";
         assert_eq!(
             pnpm_workspace_patterns(flow).expect("parses"),
             ["apps/*", "libs/**"]
         );
+    }
+
+    // frob:ticket 01M9GMW8FARR67DRW0SBW9A19M
+    // frob:tests crates/gob-symbols/src/nodejs.rs::pnpm_workspace_patterns
+    #[test]
+    fn pnpm_workspace_keeps_a_hash_inside_a_quoted_pattern() {
         let hash = "packages:\n  - 'a#b/*'\n";
         assert_eq!(pnpm_workspace_patterns(hash).expect("parses"), ["a#b/*"]);
     }

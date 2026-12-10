@@ -147,15 +147,19 @@ fn judge(
     if ZINDEX_PREFIXES.contains(&prefix) {
         return zindex_message(basis, utility, decls);
     }
-    // frob:ticket 01M9GN6QX3QE53JDR9H6FGDY1N
-    let colour = decls
-        .iter()
-        .find_map(|d| Color::parse(&resolve_tailwind_vars(&d.value, decls)).ok());
-    if let Some(color) = colour {
+    if let Some(color) = declared_colour(decls) {
         return color_message(basis, utility, color);
     }
     let family = length_family(prefix)?;
     length_message(basis.spec, utility, family, decls)
+}
+
+// frob:ticket 01M9GN6QX3QE53JDR9H6FGDY1N
+/// The first declaration of the class that resolves to a colour, with its variables substituted.
+fn declared_colour(decls: &[ClassDeclaration]) -> Option<Color> {
+    decls
+        .iter()
+        .find_map(|d| Color::parse(&resolve_tailwind_vars(&d.value, decls)).ok())
 }
 
 impl<P: ?Sized + CrunkHost> RepoRule<P> for Tw001 {

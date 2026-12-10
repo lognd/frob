@@ -160,10 +160,16 @@ mod tests {
     // frob:ticket 01M9GMCYQXT2MM50G9BYKJM8ZF
     // frob:tests crates/frob/src/stale.rs::newer_source
     #[test]
-    fn sources_not_newer_or_outside_a_frob_tree_are_quiet() {
+    fn sources_not_newer_than_the_binary_are_quiet() {
         let (d, file) = tree();
         let built = std::fs::metadata(&file).unwrap().modified().unwrap();
         assert_eq!(newer_source(d.path(), built), None);
+    }
+
+    // frob:ticket 01M9GMCYQXT2MM50G9BYKJM8ZF
+    // frob:tests crates/frob/src/stale.rs::newer_source
+    #[test]
+    fn a_directory_outside_a_frob_tree_is_quiet() {
         let other = tempfile::tempdir().unwrap();
         assert_eq!(newer_source(other.path(), std::time::UNIX_EPOCH), None);
     }

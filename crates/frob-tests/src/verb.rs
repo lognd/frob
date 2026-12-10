@@ -435,9 +435,16 @@ mod tests {
     // frob:tests crates/frob-tests/src/verb.rs::nothing_selected_warning
     // frob:tests crates/frob-tests/src/verb.rs::unselectable_languages
     #[test]
-    fn an_empty_selection_names_the_languages_it_cannot_select_for() {
+    fn an_empty_selection_without_unselectable_files_is_plain() {
         let plain = nothing_selected_warning(&["src/lib.rs".to_owned()]);
         assert_eq!(plain, "no tests reach the touched set; nothing was run");
+    }
+
+    // frob:ticket 01M9GMH3YGY83QZM9W7QB2P78J
+    // frob:tests crates/frob-tests/src/verb.rs::nothing_selected_warning
+    // frob:tests crates/frob-tests/src/verb.rs::unselectable_languages
+    #[test]
+    fn an_empty_selection_names_the_languages_it_cannot_select_for() {
         let files = [
             "a/main.go".to_owned(),
             "b.go".to_owned(),
