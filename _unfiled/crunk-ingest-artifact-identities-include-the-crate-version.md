@@ -4,7 +4,8 @@ title = "crunk-ingest artifact identities include the crate version and the JSX 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-10T18:42:48Z"
-updated = "2026-12-10T18:42:48Z"
+updated = "2026-12-10T18:42:52Z"
 +++
