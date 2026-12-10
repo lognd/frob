@@ -110,7 +110,7 @@ fn no_lockfile_makes_every_rule_not_applicable() {
 #[test]
 fn without_base_or_snapshot_only_duplicates_apply() {
     // frob:tests crates/grimble-vet/src/pass.rs::analyze
-    let lock = "version = 4\n";
+    let lock = "version = 4\n\n[[package]]\nname = \"app\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"itoa\"\nversion = \"1.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n";
     let report = analyze(&VetInput {
         lock: Some(lock),
         ..VetInput::default()
@@ -122,6 +122,18 @@ fn without_base_or_snapshot_only_duplicates_apply() {
     );
     assert!(report.subjects.contains_key("VET008"));
     assert!(report.subjects.contains_key("VET004"));
+}
+
+// frob:ticket 01M9G9VFXVV3TG7ENTS9KFS1EG
+#[test]
+fn a_lockfile_with_no_external_package_leaves_typosquat_not_applicable() {
+    // frob:tests crates/grimble-vet/src/pass.rs::analyze
+    let report = analyze(&VetInput {
+        lock: Some(BASE),
+        ..VetInput::default()
+    });
+    assert!(report.not_applicable.contains_key("VET008"));
+    assert!(!report.subjects.contains_key("VET008"));
 }
 
 #[test]

@@ -1,5 +1,6 @@
 //! The generic `check` verb: flags in, [`Product::check`] out, the sibling document as data.
 
+use std::collections::BTreeSet;
 use std::marker::PhantomData;
 
 use gob_check::{CheckError, FailOn};
@@ -98,29 +99,104 @@ impl Row {
     }
 }
 
+// frob:ticket 01M9G9VFXVV3TG7ENTS9KFS1EG
+/// The `(rule, language)` of an unresolved "RULE has no LANG detector, so PATH cannot be judged" or "PATH has no X roles, so RULE cannot be decided" row.
+///
+/// Such a row says a rule does not read a language the repository has; it is noise per rule, so the
+/// text view folds all of them into [`no_detector_line`].
+fn no_detector_of(f: &Value) -> Option<(String, String)> {
+    if f["severity"].as_str() != Some("unresolved") {
+        return None;
+    }
+    let message = f["message"].as_str()?;
+    let (subject, rest) = message.split_once(" has no ")?;
+    if let Some((language, tail)) = rest.split_once(" detector, so ") {
+        return tail
+            .ends_with(" cannot be judged")
+            .then(|| (subject.to_owned(), language.to_owned()));
+    }
+    // "FILE has no X roles, so RULE cannot be decided": the language is the file's extension.
+    let (_, tail) = rest.split_once(" roles, so ")?;
+    let rule = tail.strip_suffix(" cannot be decided")?;
+    let extension = subject.rsplit_once('.').map_or(subject, |(_, e)| e);
+    Some((rule.to_owned(), extension.to_owned()))
+}
+
+// frob:ticket 01M9G9VFXVV3TG7ENTS9KFS1EG
+/// The one line that stands for every no-detector row: how many, which languages, where the detail is.
+fn no_detector_line(product: &str, pairs: &BTreeSet<(String, String)>) -> String {
+    let languages: BTreeSet<&str> = pairs.iter().map(|(_, l)| l.as_str()).collect();
+    format!(
+        "unresolved: {} rule/language pair(s) have no detector for {}; those files are not judged by those rules (`{product} check --json` lists each)",
+        pairs.len(),
+        languages.into_iter().collect::<Vec<_>>().join(", ")
+    )
+}
+
 // frob:ticket 01M9BV36GMBWQJSC2TJS3YT0AZ
+// frob:ticket 01M9G9VFXVV3TG7ENTS9KFS1EG
 /// One line per finding: `file:line:col: severity RULE message`. Unresolved findings that give
 /// the same reason at the same place (every rule that needed a scene that does not solve) share
-/// one line naming each rule; the JSON document and the counts still carry one finding apiece.
-fn lines_of(doc: &Value) -> Vec<String> {
+/// one line naming each rule, and every "has no LANG detector" row folds into one summary line at
+/// the end; the JSON document and the counts still carry one finding apiece.
+fn lines_of(product: &str, doc: &Value) -> Vec<String> {
     let mut rows: Vec<Row> = Vec::new();
+    let mut undetected: BTreeSet<(String, String)> = BTreeSet::new();
     for f in doc["findings"].as_array().into_iter().flatten() {
+        if let Some(pair) = no_detector_of(f) {
+            undetected.insert(pair);
+            continue;
+        }
         let row = Row::of(f);
         match rows.iter_mut().find(|r| r.absorbs(&row)) {
             Some(into) => into.rules.extend(row.rules),
             None => rows.push(row),
         }
     }
-    rows.iter().map(Row::line).collect()
+    let mut lines: Vec<String> = rows.iter().map(Row::line).collect();
+    if !undetected.is_empty() {
+        lines.push(no_detector_line(product, &undetected));
+    }
+    lines
 }
 
+// frob:ticket 01M9G9VFXVV3TG7ENTS9KFS1EG
+/// The sorted ids of the rules with a required Unresolved finding, the reason a run with no error still fails.
+fn required_rules(report: &gob_check::CheckReport) -> Vec<String> {
+    let ids: BTreeSet<String> = report
+        .findings
+        .iter()
+        .filter(|f| f.severity == gob_rules::Severity::Unresolved && f.required.is_some())
+        .map(|f| f.rule.as_str().to_owned())
+        .collect();
+    ids.into_iter().collect()
+}
+
+// frob:ticket 01M9G9VFXVV3TG7ENTS9KFS1EG
+/// The one-line gate verdict. A run with no error that still fails says why (the required rules) and
+/// names the command that explains the first, instead of reading as "0 error(s)".
+fn verdict(product: &str, c: gob_check::Counts, required: usize, rules: &[String]) -> String {
+    let Some(first) = rules.first().filter(|_| c.error == 0) else {
+        return format!(
+            "{} error(s), {} unresolved ({required} required)",
+            c.error, c.unresolved
+        );
+    };
+    format!(
+        "no errors, but the gate fails on {required} required unresolved finding(s) of {}; resolve each, or run `{product} explain {first}` for what it needs ({} unresolved in all)",
+        rules.join(", "),
+        c.unresolved
+    )
+}
+
+// frob:ticket 01M9G9VFXVV3TG7ENTS9KFS1EG
 /// The data of a text-mode run: counts and finding lines instead of the whole document.
-fn summary(run: &ProductRun, doc: &Value) -> Value {
+fn summary(product: &str, run: &ProductRun, doc: &Value) -> Value {
     let c = gob_check::Counts::of(&run.report.findings);
     json!({
         "counts": {"error": c.error, "unresolved": c.unresolved},
         "suppressed": run.report.suppressed.len(),
-        "lines": lines_of(doc),
+        "lines": lines_of(product, doc),
     })
 }
 
@@ -209,6 +285,7 @@ impl<P: Product> Command for Check<P> {
 /// # Errors
 ///
 /// The mapped [`CheckError`], or [`CliError::Gate`] when the report fails the gate.
+// frob:ticket 01M9G9VFXVV3TG7ENTS9KFS1EG
 pub fn sibling_check(
     product: &str,
     ctx: &Context,
@@ -219,7 +296,7 @@ pub fn sibling_check(
     let data = if ctx.json {
         doc.clone()
     } else {
-        summary(&run, &doc)
+        summary(product, &run, &doc)
     };
     if run.report.exit_code() == ExitCode::Negative {
         let c = gob_check::Counts::of(&run.report.findings);
@@ -227,16 +304,13 @@ pub fn sibling_check(
         if !ctx.json {
             // The text view's report is the findings: stdout, with the one-line verdict on stderr.
             return Err(CliError::Findings(Box::new(gob_cli::FindingsFailure {
-                summary: format!(
-                    "{} error(s), {} unresolved ({} required)",
-                    c.error,
-                    c.unresolved,
-                    run.report.required_unresolved()
+                summary: verdict(
+                    product,
+                    c,
+                    run.report.required_unresolved(),
+                    &required_rules(&run.report),
                 ),
-                detail: lines_of(&doc).join(
-                    "
-",
-                ),
+                detail: lines_of(product, &doc).join("\n"),
                 detail_on_stdout: true,
                 data: data.clone(),
                 findings: Vec::new(),
@@ -245,11 +319,14 @@ pub fn sibling_check(
         }
         return Err(CliError::Gate {
             message: format!(
-                "{} error(s), {} unresolved ({} required):\n{}",
-                c.error,
-                c.unresolved,
-                run.report.required_unresolved(),
-                lines_of(&doc).join("\n")
+                "{}:\n{}",
+                verdict(
+                    product,
+                    c,
+                    run.report.required_unresolved(),
+                    &required_rules(&run.report)
+                ),
+                lines_of(product, &doc).join("\n")
             ),
             data,
             warnings: run.warnings,
@@ -305,7 +382,7 @@ mod lines_tests {
             row("SLOP020", "unresolved", 1, "scene does not solve"),
         ]});
         assert_eq!(
-            lines_of(&doc),
+            lines_of("grimble", &doc),
             [
                 "a.html:1:1: unresolved LAYOUT001, LAYOUT002, SLOP020 scene does not solve",
                 "a.html:1:1: error SCENE002 no data-id",
@@ -324,6 +401,80 @@ mod lines_tests {
             row("U002", "unresolved", 2, "why one"),
             row("U003", "unresolved", 1, "why two"),
         ]});
-        assert_eq!(lines_of(&doc).len(), 5);
+        assert_eq!(lines_of("grimble", &doc).len(), 5);
+    }
+}
+
+#[cfg(test)]
+mod no_detector_tests {
+    use super::*;
+
+    fn row(rule: &str, severity: &str, file: &str, message: &str) -> Value {
+        json!({"rule": rule, "severity": severity, "file": file, "line": 1, "column": 1, "message": message})
+    }
+
+    // frob:ticket 01M9G9VFXVV3TG7ENTS9KFS1EG
+    // frob:tests crates/gob-product/src/check.rs::lines_of
+    #[test]
+    fn every_no_detector_row_folds_into_one_summary_line() {
+        let doc = json!({"findings": [
+            row("CAST001", "unresolved", "a.rs", "CAST001 has no rust detector, so a.rs cannot be judged"),
+            row("RES001", "unresolved", "a.rs", "RES001 has no rust detector, so a.rs cannot be judged"),
+            row("RES001", "unresolved", "b.py", "RES001 has no python detector, so b.py cannot be judged"),
+            row("ERR001", "error", "a.rs", "unwrap"),
+        ]});
+        assert_eq!(
+            lines_of("grimble", &doc),
+            [
+                "a.rs:1:1: error ERR001 unwrap",
+                "unresolved: 3 rule/language pair(s) have no detector for python, rust; those files are not judged by those rules (`grimble check --json` lists each)",
+            ]
+        );
+    }
+
+    // frob:ticket 01M9G9VFXVV3TG7ENTS9KFS1EG
+    // frob:tests crates/gob-product/src/check.rs::no_detector_of
+    #[test]
+    fn a_no_roles_row_folds_by_the_file_extension() {
+        let row = row(
+            "TIME001",
+            "unresolved",
+            "web/a.ts",
+            "web/a.ts has no clock roles, so TIME001 cannot be decided",
+        );
+        assert_eq!(
+            no_detector_of(&row),
+            Some(("TIME001".to_owned(), "ts".to_owned()))
+        );
+    }
+
+    // frob:ticket 01M9G9VFXVV3TG7ENTS9KFS1EG
+    // frob:tests crates/gob-product/src/check.rs::verdict
+    #[test]
+    fn a_failing_run_with_no_error_names_the_required_rules_and_a_command() {
+        let c = gob_check::Counts {
+            error: 0,
+            unresolved: 12,
+        };
+        let text = verdict("grimble", c, 1, &["VET008".to_owned()]);
+        assert!(!text.contains("0 error"), "{text}");
+        assert!(
+            text.contains("VET008") && text.contains("`grimble explain VET008`"),
+            "{text}"
+        );
+    }
+
+    // frob:ticket 01M9G9VFXVV3TG7ENTS9KFS1EG
+    // frob:tests crates/gob-product/src/check.rs::verdict
+    #[test]
+    fn a_run_with_errors_keeps_the_count_line() {
+        let c = gob_check::Counts {
+            error: 2,
+            unresolved: 3,
+        };
+        assert_eq!(
+            verdict("grimble", c, 1, &["VET008".to_owned()]),
+            "2 error(s), 3 unresolved (1 required)"
+        );
     }
 }

@@ -102,6 +102,7 @@ fn unreadable(what: &str, message: &str) -> Verdict {
     )
 }
 
+// frob:ticket 01M9G9VFXVV3TG7ENTS9KFS1EG
 /// Run the vet rules over `input`.
 #[allow(clippy::too_many_lines)]
 pub fn analyze(input: &VetInput<'_>) -> VetPassReport {
@@ -191,8 +192,13 @@ pub fn analyze(input: &VetInput<'_>) -> VetPassReport {
         has_base = base.is_some(),
         "vet pass done"
     );
-    if base.is_some() && vetted.examined == 0 {
-        let why = "no new dependencies relative to the base ref";
+    if vetted.examined == 0 {
+        // Nothing to vet is not a gap: a lockfile with no external package (or no new one) has no subject.
+        let why = if base.is_some() {
+            "no new dependencies relative to the base ref"
+        } else {
+            "no external packages in Cargo.lock"
+        };
         for id in [
             RULES[0], RULES[1], RULES[2], RULES[4], RULES[5], RULES[6], RULES[7],
         ] {

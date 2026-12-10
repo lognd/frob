@@ -1,0 +1,1 @@
+A grimble check that fails with no error now says so: the verdict names the required rules that failed the gate and the `explain` command for the first, the per-rule "has no LANG detector" lines collapse into one summary line with a count, and VET008 is not applicable (not a vacuous required rule) when Cargo.lock has no external package.
