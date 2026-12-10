@@ -1,0 +1,10 @@
++++
+id = "01M9GT8Z53NEEH4HFTJN81NSZS"
+title = "normalize(base, rel) and dir_of path helpers are copied across frob-doc, frob-obligations, gob-dev and others"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-10T20:28:18Z"
+updated = "2026-12-10T20:28:18Z"
++++

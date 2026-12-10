@@ -1,0 +1,8 @@
+kind = "create"
+title = "normalize(base, rel) and dir_of path helpers are copied across frob-doc, frob-obligations, gob-dev and others"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-10T20:28:18Z"
+actor = "lognd"
+rev = 1
