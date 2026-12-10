@@ -7,5 +7,7 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-10T15:40:49Z"
-updated = "2026-12-10T15:40:49Z"
+updated = "2026-12-10T18:53:02Z"
 +++
+
+Already satisfied at 843c7e0790: init detects npm/yarn (array and packages object) and pnpm-workspace.yaml workspaces and expands members (crates/frob/src/init/detect.rs). Verified on the ts-monorepo pilot (frob init reports workspace: npm package.json with 2 member(s)). Closing as done.

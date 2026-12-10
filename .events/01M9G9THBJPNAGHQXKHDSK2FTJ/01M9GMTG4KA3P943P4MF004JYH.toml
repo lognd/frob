@@ -1,0 +1,6 @@
+kind = "field"
+field = "body"
+new = "Already satisfied at 843c7e0790: init detects npm/yarn (array and packages object) and pnpm-workspace.yaml workspaces and expands members (crates/frob/src/init/detect.rs). Verified on the ts-monorepo pilot (frob init reports workspace: npm package.json with 2 member(s)). Closing as done."
+at = "2026-12-10T18:53:02Z"
+actor = "lognd"
+rev = 1
