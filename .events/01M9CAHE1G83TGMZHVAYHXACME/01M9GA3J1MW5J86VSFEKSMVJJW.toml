@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Given a workspace pattern, when frob init expands members, then a pure classifier decides and the workflow YAML is read without grimble-ci"]
+moved = []
+at = "2026-12-10T15:45:44Z"
+actor = "lognd"
+rev = 1
