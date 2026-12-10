@@ -1,0 +1,1 @@
+Routine conditions no longer print WARN tracing lines beside every verb result: gc report-only on Windows, a rule that measured nothing (already in the envelope warnings) and a language with tests but no coverage report (already a finding) log at debug.
