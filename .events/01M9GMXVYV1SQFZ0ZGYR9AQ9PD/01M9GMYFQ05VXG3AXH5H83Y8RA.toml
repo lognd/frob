@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Severity low. crates/frob-ledger/src/nudge.rs:92 puts the github token expression inside the run script text. Not attacker-controlled, but move it to an env var (GH_TOKEN) and reference $GH_TOKEN so it is not in the script body. Repro: render() and read the Authorization line. TICK010 byte-compares the file, so golden and rendered text change together."
+at = "2026-12-10T18:55:12Z"
+actor = "lognd"
+rev = 1
