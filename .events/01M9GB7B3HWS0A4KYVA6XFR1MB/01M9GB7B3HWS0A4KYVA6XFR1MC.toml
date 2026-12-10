@@ -1,0 +1,8 @@
+kind = "create"
+title = "closing a merged ticket takes four steps (add acceptance, evidence add --accepts, closeout); offer one verb that binds evidence to every criterion"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-10T16:05:17Z"
+actor = "lognd"
+rev = 1
