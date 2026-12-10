@@ -4,7 +4,8 @@ title = "default WARN tracing lines (gc report-only, rule measured nothing, no c
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-10T15:41:24Z"
-updated = "2026-12-10T15:41:24Z"
+updated = "2026-12-10T15:41:26Z"
 +++
