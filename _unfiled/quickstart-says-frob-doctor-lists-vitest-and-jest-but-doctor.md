@@ -4,6 +4,7 @@ title = "quickstart says frob doctor lists vitest and jest, but doctor probes on
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-10T15:40:47Z"
 updated = "2026-12-10T15:40:47Z"
