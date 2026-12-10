@@ -244,7 +244,7 @@ Flags a verb declares itself:
 | `milestone evidence add` | `--coverage` | Also measure coverage with the language's coverage tool and merge it into the [coverage] report (test providers only) |
 | `milestone evidence add` | `--fact <FACT>` | Attestation only: an https URL, commit id or ticket handle the statement rests on (repeatable) |
 | `milestone evidence add` | `--provider <PROVIDER>` | Measurer: nextest, pytest, vitest, jest, dotnet, unity, command, file or attestation (a person's statement; needs a terminal and a listed attester) |
-| `milestone evidence add` | `--ref <REF>` | Nextest filter args, pytest arguments (node ids), vitest or jest arguments (test files), dotnet arguments (fully qualified test ids, an optional project path, and the flags --no-build, --no-restore and -c or --configuration <name>), unity arguments (EditMode or PlayMode, .asmdef paths and fully qualified test ids) or the command line (POSIX shell quoting, no shell run), or the file path (not for attestation) |
+| `milestone evidence add` | `--ref <REF>` | Nextest filter args (a package is a crate name such as `-p frob-cli`, not a directory), pytest arguments (node ids), vitest or jest arguments (test files), dotnet arguments (fully qualified test ids, an optional project path, and the flags --no-build, --no-restore and -c or --configuration <name>), unity arguments (EditMode or PlayMode, .asmdef paths and fully qualified test ids) or the command line (POSIX shell quoting, no shell run), or the file path (not for attestation) |
 | `milestone evidence add` | `--statement <TEXT>` | Attestation only: the statement, taken whole |
 | `milestone new` | `--criterion <TEXT>` | Exit criterion, taken whole (repeatable); starts unbound |
 | `milestone new` | `--goal <TEXT>` | One-line goal of the release |
@@ -293,10 +293,11 @@ Flags a verb declares itself:
 | `ticket doctor` | `--fix` | Rewrite frontmatter that differs from its events (TICK001, E-PM-DRIFT) and scrub absolute home paths (TICK004) and local private terms (TICK005) from the ledger in one commit |
 | `ticket drop` | `--reason <TEXT>` | Why the ticket is dropped |
 | `ticket evidence add` | `--accepts <N>` | 1-based acceptance criterion this evidence is offered for (repeatable) |
+| `ticket evidence add` | `--accepts-all` | Offer this evidence for every acceptance criterion the ticket has now (instead of repeating --accepts N) |
 | `ticket evidence add` | `--coverage` | Also measure coverage with the language's coverage tool and merge it into the [coverage] report (test providers only) |
 | `ticket evidence add` | `--fact <FACT>` | Attestation only: an https URL, commit id or ticket handle the statement rests on (repeatable) |
 | `ticket evidence add` | `--provider <PROVIDER>` | Measurer: nextest, pytest, vitest, jest, dotnet, unity, command, file or attestation (a person's statement; needs a terminal and a listed attester) |
-| `ticket evidence add` | `--ref <REF>` | Nextest filter args, pytest arguments (node ids), vitest or jest arguments (test files), dotnet arguments (fully qualified test ids, an optional project path, and the flags --no-build, --no-restore and -c or --configuration <name>), unity arguments (EditMode or PlayMode, .asmdef paths and fully qualified test ids) or the command line (POSIX shell quoting, no shell run), or the file path (not for attestation) |
+| `ticket evidence add` | `--ref <REF>` | Nextest filter args (a package is a crate name such as `-p frob-cli`, not a directory), pytest arguments (node ids), vitest or jest arguments (test files), dotnet arguments (fully qualified test ids, an optional project path, and the flags --no-build, --no-restore and -c or --configuration <name>), unity arguments (EditMode or PlayMode, .asmdef paths and fully qualified test ids) or the command line (POSIX shell quoting, no shell run), or the file path (not for attestation) |
 | `ticket evidence add` | `--statement <TEXT>` | Attestation only: the statement, taken whole |
 | `ticket fragment` | `--force` | Replace an existing fragment of the ticket |
 | `ticket fragment` | `--sentence <TEXT>` | The user-facing sentence (default: `<ticket title>.`, after `[release] fragment_prefix`; required for bug, security and incident tickets, whose titles describe the problem) |
