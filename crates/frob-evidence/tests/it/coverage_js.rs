@@ -146,6 +146,22 @@ fn a_runner_declared_in_a_workspace_member_is_detected_part_3() {
     assert!(VitestCoverage.has_tests(pnpm.path()));
 }
 
+// frob:ticket 01M9GMW8FARR67DRW0SBW9A19M
+// frob:tests crates/frob-evidence/src/coverage/js.rs::pnpm_patterns
+#[test]
+fn a_flow_style_pnpm_packages_list_names_members() {
+    let pnpm = tempfile::tempdir().expect("tempdir");
+    touch(pnpm.path(), "package.json", "{}");
+    touch(
+        pnpm.path(),
+        "pnpm-workspace.yaml",
+        "packages: [\"apps/*\"]\n",
+    );
+    touch(pnpm.path(), "apps/a/vitest.config.ts", "");
+    touch(pnpm.path(), "apps/a/x.test.ts", "");
+    assert!(VitestCoverage.has_tests(pnpm.path()));
+}
+
 // frob:tests crates/frob-evidence/src/coverage/js.rs::VitestCoverage.has_tests
 // frob:tests crates/frob-evidence/src/coverage/js.rs::JestCoverage.has_tests
 #[test]

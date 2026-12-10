@@ -105,6 +105,7 @@ mod source_model;
 mod stdtypes;
 mod symref;
 mod test_path;
+mod tree_text;
 mod types;
 // frob:ticket 01M43ARXMH7RJ63G8096KKJF80
 mod typescript;
@@ -165,6 +166,7 @@ pub use model::{
 };
 pub use nodejs::{
     JsResolution, NodeError, NodeProjects, Package, PathAlias, TsConfig, parse_package,
+    pnpm_workspace_patterns,
 };
 pub use opaque::OpaqueAdapter;
 pub use pipeline::{

@@ -476,22 +476,33 @@ fn is_builtin(spec: &str) -> bool {
     BUILTINS.contains(&split_package(spec).0)
 }
 
-/// Patterns of a `pnpm-workspace.yaml` `packages:` list.
+// frob:ticket 01M9GMW8FARR67DRW0SBW9A19M
+/// The patterns of a `pnpm-workspace.yaml` `packages:` list, read from a real YAML parse (block or flow
+/// sequence, quoted or plain, comments ignored). The one reader every crate shares.
+///
+/// # Errors
+/// The YAML parser's message when the text does not parse.
+pub fn pnpm_workspace_patterns(text: &str) -> Result<Vec<String>, String> {
+    let root: Value = serde_saphyr::from_str(text).map_err(|e| e.to_string())?;
+    Ok(root
+        .get("packages")
+        .and_then(Value::as_array)
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(|v| v.as_str().map(str::to_owned))
+                .collect()
+        })
+        .unwrap_or_default())
+}
+
+// frob:ticket 01M9GMW8FARR67DRW0SBW9A19M
+/// [`pnpm_workspace_patterns`], or none (and a warning) when the file is malformed.
 fn pnpm_patterns(text: &str) -> Vec<String> {
-    let mut in_packages = false;
-    let mut out = Vec::new();
-    for raw in text.lines() {
-        let line = raw.split('#').next().unwrap_or("").trim_end();
-        if line.trim().is_empty() {
-            continue;
-        }
-        if !line.starts_with([' ', '\t', '-']) {
-            in_packages = line.trim_end() == "packages:";
-        } else if in_packages && let Some(item) = line.trim().strip_prefix('-') {
-            out.push(item.trim().trim_matches(['"', '\'']).to_owned());
-        }
-    }
-    out
+    pnpm_workspace_patterns(text).unwrap_or_else(|reason| {
+        tracing::warn!(reason, "malformed pnpm-workspace.yaml; no patterns");
+        Vec::new()
+    })
 }
 
 /// Lazily loaded packages, configs and workspaces of one work tree.
@@ -1051,6 +1062,27 @@ mod tests {
     fn pnpm_workspace_lists_packages() {
         let t = "packages:\n  - 'apps/*'\n  - \"libs/**\" # c\nother:\n  - no\n";
         assert_eq!(pnpm_patterns(t), ["apps/*", "libs/**"]);
+    }
+
+    // frob:ticket 01M9GMW8FARR67DRW0SBW9A19M
+    // frob:tests crates/gob-symbols/src/nodejs.rs::pnpm_workspace_patterns
+    #[test]
+    fn pnpm_workspace_reads_flow_lists_and_quoted_hashes() {
+        let flow = "packages: ['apps/*', \"libs/**\"]\n";
+        assert_eq!(
+            pnpm_workspace_patterns(flow).expect("parses"),
+            ["apps/*", "libs/**"]
+        );
+        let hash = "packages:\n  - 'a#b/*'\n";
+        assert_eq!(pnpm_workspace_patterns(hash).expect("parses"), ["a#b/*"]);
+    }
+
+    // frob:ticket 01M9GMW8FARR67DRW0SBW9A19M
+    // frob:tests crates/gob-symbols/src/nodejs.rs::pnpm_patterns
+    #[test]
+    fn a_malformed_pnpm_workspace_yields_no_patterns() {
+        assert!(pnpm_workspace_patterns("packages: [a\n").is_err());
+        assert!(pnpm_patterns("packages: [a\n").is_empty());
     }
 
     #[test]

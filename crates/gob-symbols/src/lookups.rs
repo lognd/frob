@@ -36,6 +36,7 @@ use gob_ir::name_lookup::{LookupKind, Resolved, concat, literal, primitive, reso
 use tree_sitter::Node;
 
 use crate::canon::{COMPUTED, PathUse, known_prefix};
+use crate::tree_text::text;
 
 /// Ambient TypeScript-family globals a capability can hide behind when the program binds none.
 const TS_GLOBALS: &[&str] = &[
@@ -111,10 +112,6 @@ struct Cx<'s, 't> {
     /// C# `using static Type;` types.
     static_usings: Vec<String>,
     out: Vec<PathUse>,
-}
-
-fn text<'a>(src: &'a str, n: Node<'_>) -> &'a str {
-    &src[n.start_byte()..n.end_byte()]
 }
 
 fn named(n: Node<'_>) -> Vec<Node<'_>> {

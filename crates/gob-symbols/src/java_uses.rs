@@ -31,6 +31,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
 
 use crate::canon::PathUse;
+use crate::tree_text::{any_node, compact, path_use, text};
 
 /// Deepest alias chain followed (`var a = b; var b = c; ..`).
 const MAX_ALIAS_DEPTH: usize = 8;
@@ -109,15 +110,6 @@ pub(crate) fn scan(src: &str, root: Node<'_>) -> Vec<PathUse> {
     );
     cx.visit(root);
     cx.out
-}
-
-fn text<'a>(src: &'a str, n: Node<'_>) -> &'a str {
-    &src[n.start_byte()..n.end_byte()]
-}
-
-/// A node's source text with all whitespace removed (a dotted name split over lines).
-fn compact(src: &str, n: Node<'_>) -> String {
-    text(src, n).split_whitespace().collect()
 }
 
 impl Cx<'_> {
@@ -219,18 +211,14 @@ impl Cx<'_> {
         wildcards: Vec<String>,
     ) {
         tracing::debug!(%path, call, maybe, wild = wildcards.len(), "java: type member use");
-        self.out.push(PathUse {
-            offset: at.start_byte(),
-            line: u32::try_from(at.start_position().row + 1).unwrap_or(u32::MAX),
-            spelled: compact(self.src, at),
+        self.out.push(path_use(
+            at,
+            compact(self.src, at),
             path,
             call,
-            dynamic: maybe,
-            external_root: false,
-            computed: false,
-            wildcards,
             maybe,
-        });
+            wildcards,
+        ));
     }
 
     /// What expression or type `e` denotes: a member path, a wildcard name or nothing.
@@ -565,18 +553,11 @@ impl Cx<'_> {
 
     /// True when `name` is the target of a plain assignment anywhere under `scope`.
     fn reassigned(&self, scope: Node<'_>, name: &str) -> bool {
-        let mut stack = vec![scope];
-        while let Some(n) = stack.pop() {
-            if n.kind() == "assignment_expression"
+        any_node(scope, |n| {
+            n.kind() == "assignment_expression"
                 && n.child_by_field_name("left")
                     .is_some_and(|l| l.kind() == "identifier" && text(self.src, l) == name)
-            {
-                return true;
-            }
-            let mut c = n.walk();
-            stack.extend(n.children(&mut c));
-        }
-        false
+        })
     }
 }
 

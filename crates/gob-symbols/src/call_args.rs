@@ -17,6 +17,8 @@ use std::collections::BTreeMap;
 use gob_languages::{Language, ParseLimits, ParseResult, parse};
 use tree_sitter::Node;
 
+use crate::tree_text::text;
+
 /// Deepest chain of constants and wrappers followed while folding one argument.
 const MAX_DEPTH: usize = 8;
 
@@ -45,10 +47,6 @@ pub struct CallArgs {
     pub kwargs: BTreeMap<String, Option<ArgValue>>,
     /// True when the call spreads `*args` or `**kwargs`, so positional slots and keywords are not all known.
     pub splat: bool,
-}
-
-fn text<'a>(src: &'a str, n: Node<'_>) -> &'a str {
-    &src[n.start_byte()..n.end_byte()]
 }
 
 fn line(n: Node<'_>) -> u32 {

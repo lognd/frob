@@ -30,6 +30,8 @@ use std::collections::BTreeMap;
 use gob_languages::{Language, ParseLimits, ParseResult, parse};
 use tree_sitter::Node;
 
+use crate::tree_text::text;
+
 /// Crates whose paths a Rust file may name without importing them first.
 const EXTERNAL_ROOTS: &[&str] = &[
     "std",
@@ -164,10 +166,6 @@ fn bind(map: &mut BTreeMap<String, Binding>, name: &str, b: Binding) {
         }
     };
     map.insert(name.to_owned(), merged);
-}
-
-fn text<'a>(src: &'a str, n: Node<'_>) -> &'a str {
-    &src[n.start_byte()..n.end_byte()]
 }
 
 fn line(n: Node<'_>) -> u32 {

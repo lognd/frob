@@ -41,6 +41,7 @@ use crate::fold::{Cx, base_file, file_root_spec};
 use crate::model::{FileSymbols, RefKind, RefSite};
 use crate::pipeline::EXTRACTOR_VERSION;
 use crate::symref::Symref;
+use crate::tree_text::text as slice;
 use crate::view::{self, Naming};
 
 /// The YAML adapter.
@@ -362,11 +363,6 @@ fn expressions(raw: &str) -> Vec<(usize, usize, &str)> {
         from = end;
     }
     out
-}
-
-/// The text of `n` in `text`.
-fn slice<'t>(text: &'t str, n: tree_sitter::Node<'_>) -> &'t str {
-    &text[n.start_byte()..n.end_byte()]
 }
 
 /// The anchor name on the direct children of `value` (`&name`), if any.

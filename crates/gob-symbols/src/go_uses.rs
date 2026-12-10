@@ -35,6 +35,7 @@ use std::collections::BTreeMap;
 use tree_sitter::Node;
 
 use crate::canon::PathUse;
+use crate::tree_text::{any_node, compact, is_call_function, path_use, text};
 
 /// Deepest alias chain followed (`a := b; b := c; ..`).
 const MAX_ALIAS_DEPTH: usize = 8;
@@ -110,10 +111,6 @@ fn reflect_result(path: &str) -> Option<&'static str> {
         "reflect.TypeOf" | "reflect.Value.Type" | "reflect.Type.Elem" => Some("reflect.Type"),
         _ => None,
     }
-}
-
-fn text<'a>(src: &'a str, n: Node<'_>) -> &'a str {
-    &src[n.start_byte()..n.end_byte()]
 }
 
 /// The name an embedded field's type gives the field (`reflect.Value` and `*reflect.Value` give `Value`).
@@ -245,18 +242,14 @@ impl Cx<'_> {
         wildcards: Vec<String>,
     ) {
         tracing::debug!(%path, call, maybe, wild = wildcards.len(), "go: package member use");
-        self.out.push(PathUse {
-            offset: at.start_byte(),
-            line: u32::try_from(at.start_position().row + 1).unwrap_or(u32::MAX),
-            spelled: text(self.src, at).split_whitespace().collect(),
+        self.out.push(path_use(
+            at,
+            compact(self.src, at),
             path,
             call,
-            dynamic: maybe,
-            external_root: false,
-            computed: false,
-            wildcards,
             maybe,
-        });
+            wildcards,
+        ));
     }
 
     /// What expression `e` denotes: a package member, a dot-import name or nothing.
@@ -776,21 +769,14 @@ impl Cx<'_> {
 
     /// True when `name` is the target of a plain assignment anywhere under `scope`.
     fn reassigned(&self, scope: Node<'_>, name: &str) -> bool {
-        let mut stack = vec![scope];
-        while let Some(n) = stack.pop() {
-            if n.kind() == "assignment_statement"
-                && let Some(left) = n.child_by_field_name("left")
-                && self
-                    .names_in(left)
-                    .iter()
-                    .any(|i| text(self.src, *i) == name)
-            {
-                return true;
-            }
-            let mut c = n.walk();
-            stack.extend(n.children(&mut c));
-        }
-        false
+        any_node(scope, |n| {
+            n.kind() == "assignment_statement"
+                && n.child_by_field_name("left").is_some_and(|left| {
+                    self.names_in(left)
+                        .iter()
+                        .any(|i| text(self.src, *i) == name)
+                })
+        })
     }
 
     /// The identifiers directly in an `expression_list` (or the lone identifier).
@@ -894,13 +880,6 @@ fn element_types(ty: Node<'_>) -> Option<(Option<Node<'_>>, Node<'_>)> {
         "parenthesized_type" => element_types(ty.named_child(0)?),
         _ => None,
     }
-}
-
-/// True when `n` is the function of a call expression.
-fn is_call_function(n: Node<'_>) -> bool {
-    n.parent().is_some_and(|p| {
-        p.kind() == "call_expression" && p.child_by_field_name("function") == Some(n)
-    })
 }
 
 #[cfg(test)]

@@ -294,10 +294,8 @@ pub(crate) fn span_of(n: tree_sitter::Node<'_>) -> (usize, usize) {
     (n.start_byte(), n.end_byte())
 }
 
-/// The source text of `n`.
-pub(crate) fn text_of<'t>(text: &'t str, n: tree_sitter::Node<'_>) -> &'t str {
-    &text[n.start_byte()..n.end_byte()]
-}
+// The source text of a node: the one definition lives in `tree_text`.
+pub(crate) use crate::tree_text::text as text_of;
 
 /// All children of `n` (named and anonymous) in source order.
 pub(crate) fn children(n: tree_sitter::Node<'_>) -> Vec<tree_sitter::Node<'_>> {

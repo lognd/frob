@@ -40,6 +40,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
 
 use crate::canon::PathUse;
+use crate::tree_text::{compact, is_call_function, path_use, text};
 
 /// Deepest alias chain followed (`fp = g; g = system`).
 const MAX_ALIAS_DEPTH: usize = 6;
@@ -199,10 +200,6 @@ pub(crate) fn scan(src: &str, root: Node<'_>, cpp: bool) -> Vec<PathUse> {
     );
     cx.visit(root);
     cx.out
-}
-
-fn text<'a>(src: &'a str, n: Node<'_>) -> &'a str {
-    &src[n.start_byte()..n.end_byte()]
 }
 
 /// The name node a declarator declares, and whether it declares a function (not a pointer to one).
@@ -746,18 +743,9 @@ impl<'t> Cx<'_> {
             Out::Nothing => return,
         };
         tracing::debug!(%path, call, maybe, computed, "c: library use");
-        self.out.push(PathUse {
-            offset: at.start_byte(),
-            line: u32::try_from(at.start_position().row + 1).unwrap_or(u32::MAX),
-            spelled: text(self.src, f).split_whitespace().collect(),
-            path,
-            call,
-            dynamic: maybe,
-            external_root: false,
-            computed,
-            wildcards: Vec::new(),
-            maybe,
-        });
+        let mut used = path_use(at, compact(self.src, f), path, call, maybe, Vec::new());
+        used.computed = computed;
+        self.out.push(used);
     }
 
     /// What `name` binds to at `at`: the nearest enclosing declaration, else the file scope.
@@ -855,15 +843,6 @@ fn in_namespace_std(src: &str, n: Node<'_>) -> bool {
         cur = c.parent();
     }
     false
-}
-
-/// True when `n` is the callee of a call expression.
-fn is_call_function(n: Node<'_>) -> bool {
-    n.parent().is_some_and(|p| {
-        p.kind() == "call_expression"
-            && p.child_by_field_name("function")
-                .is_some_and(|f| f.id() == n.id())
-    })
 }
 
 /// A header spelled `<cstdlib>` is C's `stdlib.h`; every other spelling is kept as written.

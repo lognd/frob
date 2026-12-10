@@ -91,6 +91,23 @@ fn declares_in(dir: &Path, runner: &str) -> bool {
     })
 }
 
+// frob:ticket 01M9GMW8FARR67DRW0SBW9A19M
+/// The globs of `pnpm-workspace.yaml`'s `packages:` list at `root`, through the shared YAML reader; none when absent or malformed.
+fn pnpm_patterns(root: &Path) -> Vec<String> {
+    let Some(yaml) =
+        gob_fs::read_repo_file_capped(root, "pnpm-workspace.yaml", gob_fs::MAX_CONFIG_BYTES)
+            .ok()
+            .flatten()
+    else {
+        return Vec::new();
+    };
+    gob_symbols::pnpm_workspace_patterns(&yaml).unwrap_or_else(|reason| {
+        tracing::warn!(reason, "malformed pnpm-workspace.yaml; no patterns");
+        Vec::new()
+    })
+}
+
+// frob:ticket 01M9GMW8FARR67DRW0SBW9A19M
 /// The workspace globs the root declares: npm/yarn `workspaces` (array or `{packages}`) and pnpm's `pnpm-workspace.yaml` `packages:` list.
 fn workspace_patterns(root: &Path) -> Vec<String> {
     let mut out = Vec::new();
@@ -108,21 +125,7 @@ fn workspace_patterns(root: &Path) -> Vec<String> {
             out.extend(items.iter().filter_map(|v| v.as_str().map(str::to_owned)));
         }
     }
-    if let Some(yaml) =
-        gob_fs::read_repo_file_capped(root, "pnpm-workspace.yaml", gob_fs::MAX_CONFIG_BYTES)
-            .ok()
-            .flatten()
-    {
-        let mut in_packages = false;
-        for line in yaml.lines() {
-            let trimmed = line.trim();
-            if let Some(item) = trimmed.strip_prefix("- ").filter(|_| in_packages) {
-                out.push(item.trim().trim_matches(['"', '\'']).to_owned());
-            } else if !trimmed.is_empty() && !trimmed.starts_with('#') {
-                in_packages = trimmed.starts_with("packages:");
-            }
-        }
-    }
+    out.extend(pnpm_patterns(root));
     out
 }
 
