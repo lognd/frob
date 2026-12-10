@@ -4,7 +4,8 @@ title = "frob ticket evidence add records a failed run when --ref names a packag
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-10T16:05:13Z"
-updated = "2026-12-10T16:05:13Z"
+updated = "2026-12-10T16:05:15Z"
 +++
