@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble init prints the CODEOWNERS recommendation twice in text output"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-10T15:38:25Z"
+actor = "lognd"
+rev = 1
