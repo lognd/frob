@@ -4,7 +4,8 @@ title = "crunk explain --text prints the raw mdtest HTML comment of a rule page"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-10T19:21:10Z"
-updated = "2026-12-10T19:21:10Z"
+updated = "2026-12-10T19:21:16Z"
 +++
