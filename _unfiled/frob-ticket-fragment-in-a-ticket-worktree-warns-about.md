@@ -4,7 +4,8 @@ title = "frob ticket fragment in a ticket worktree warns about reading refs/head
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-10T15:41:37Z"
-updated = "2026-12-10T15:41:37Z"
+updated = "2026-12-10T15:41:39Z"
 +++
