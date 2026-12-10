@@ -23,6 +23,7 @@ use semver::Version;
 use similar::TextDiff;
 use toml_edit::{DocumentMut, InlineTable, Item, Table, TableLike, Value};
 
+use crate::bump_js;
 use crate::pathtext::rel_text;
 use crate::rel002::{self, Evaluation, Wheel};
 
@@ -103,7 +104,7 @@ pub enum BumpError {
         requested: String,
     },
     /// The root has no `Cargo.toml` with a `[workspace]` table.
-    #[error("no Cargo workspace or pyproject.toml with a static version at {}; run from the repository root", Shown::of(.0))]
+    #[error("no Cargo workspace, pyproject.toml with a static version, or package.json with a version at {}; run from the repository root", Shown::of(.0))]
     NotWorkspace(PathBuf),
     /// Discovery could not read a manifest; nothing was changed.
     #[error("cannot bump, manifests are unreadable (nothing was changed):\n{}", .0.join("\n"))]
@@ -137,10 +138,10 @@ pub enum BumpError {
 }
 
 /// One planned file edit.
-struct Edit {
-    path: String,
-    old: String,
-    new: String,
+pub(crate) struct Edit {
+    pub(crate) path: String,
+    pub(crate) old: String,
+    pub(crate) new: String,
 }
 
 fn io(op: &'static str, path: &Path, e: &std::io::Error) -> BumpError {
@@ -405,8 +406,29 @@ fn plan_python(
     Ok((edits, Some(current)))
 }
 
-/// Plan every edit; nothing is written.
+// frob:ticket 01M9G9VW81K6XDEQ0FRV954MPJ
+/// Plan every edit, Cargo and wheel first and `package.json` after them; nothing is written.
+///
+/// A repository with only a `package.json` version is a valid bump target.
 fn plan(
+    root: &Path,
+    version: &str,
+    allow_downgrade: bool,
+) -> Result<(Vec<Edit>, Option<String>), BumpError> {
+    let native = plan_manifests(root, version, allow_downgrade);
+    let js = bump_js::plan(root, version, allow_downgrade)?;
+    match (native, js) {
+        (Ok((mut edits, previous)), Some((more, current))) => {
+            edits.extend(more);
+            Ok((edits, previous.or(Some(current))))
+        }
+        (Err(BumpError::NotWorkspace(_)), Some((edits, current))) => Ok((edits, Some(current))),
+        (native, _) => native,
+    }
+}
+
+/// Plan every Cargo and wheel edit; nothing is written.
+fn plan_manifests(
     root: &Path,
     version: &str,
     allow_downgrade: bool,

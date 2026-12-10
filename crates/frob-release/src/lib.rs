@@ -8,6 +8,7 @@
 
 pub mod adopt;
 pub mod bump;
+pub(crate) mod bump_js;
 pub mod changelog;
 pub mod ci;
 pub mod config;

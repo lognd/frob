@@ -1,0 +1,1 @@
+`frob release bump` and `release cut` now set the `version` of the root and every workspace member `package.json` (npm, yarn and pnpm workspaces), the exact-version pins the members hold on each other, and the versions repeated in `package-lock.json`; a repository with only a `package.json` version no longer fails with `E-BUMP-NO-WORKSPACE`.
