@@ -4,7 +4,8 @@ title = "frob check runs grimble graph twice (PM037 and PM038 each spawn it), ~1
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-10T19:03:57Z"
-updated = "2026-12-10T19:03:57Z"
+updated = "2026-12-10T19:04:00Z"
 +++
