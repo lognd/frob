@@ -1,0 +1,8 @@
+kind = "create"
+title = "frob-obligations declares an unused dependency on which (cargo-shear)"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-11T21:28:24Z"
+actor = "lognd"
+rev = 1
