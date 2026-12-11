@@ -1,1 +1,1 @@
-CI: the Windows runner's intermittent "bash startup failure" in the tool-install step no longer reddens `ci required`; the step is retried once when it fails.
+The Windows CI job puts Git for Windows bash first on PATH before `install-action`, whose wrapper failed to start a bare `bash` on three runs in a row.

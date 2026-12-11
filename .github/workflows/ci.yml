@@ -169,6 +169,12 @@ jobs:
       # The Windows runner image intermittently fails to start bash for this action
       # (actions/partner-runner-images#169, "bash startup failure"), which reddened `ci required`
       # on a retry-clears-it flake. Run it once tolerating failure, then once more only if it failed.
+      # frob:ticket 01M9GNTW4R4XCYB43BGVJ7TP32
+      # ~VJ7TP32: the action's PowerShell wrapper runs a bare `bash`; three runs in a row failed to
+      # start it, so Git for Windows' bash is put first on PATH ahead of any other bash.exe.
+      - name: Put Git bash first on PATH
+        shell: pwsh
+        run: Add-Content -Path $env:GITHUB_PATH -Value "C:\Program Files\Git\bin"
       - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         id: install-tools
         continue-on-error: true
