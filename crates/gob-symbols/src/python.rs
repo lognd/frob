@@ -53,7 +53,7 @@ use crate::fold::{
 use crate::model::{ImportEdge, Receiver, SymbolKind, SymbolRecord, UseBinding, collapse_ws};
 use crate::symref::Symref;
 use crate::view::{
-    self, ATTR_TEST, ATTR_VISIBILITY, HOLE_MISSING, HOLE_PARSE_ERROR, HOLE_UNMODELLED, Naming,
+    self, ATTR_TEST, ATTR_VISIBILITY, HOLE_UNMODELLED, Naming,
 };
 
 /// Deepest term nesting before a subtree collapses into one opaque node.
@@ -685,14 +685,10 @@ impl<'a> Fold<'a> {
 
     // ---- generic translation ----
 
+    // frob:ticket 01M9H5YHY4E6FRD7M7HZYQP5FZ
     fn hole(&mut self, n: Node<'_>) -> R<NodeId> {
-        let kind = if n.is_missing() {
-            HOLE_MISSING
-        } else {
-            HOLE_PARSE_ERROR
-        };
-        tracing::debug!(path = self.path, kind, at = n.start_byte(), "python hole");
-        self.cx.op(Operator::hole(kind), n, &[])
+        tracing::debug!(path = self.path, at = n.start_byte(), "python hole");
+        self.cx.hole(n)
     }
 
     /// Records the calls inside `root` without building term nodes (collapsed subtrees, decorators, defaults).

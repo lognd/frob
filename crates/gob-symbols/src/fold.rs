@@ -3,6 +3,8 @@
 
 // frob:ticket 01M3Z713F6VY15YSMS15033RN1
 
+use std::collections::HashMap;
+
 use gob_ir::{
     DeclKind, Location, NodeId, NodeSpec, Operator, Resolution, ScopeGraph, TermBuilder, TermError,
 };
@@ -186,6 +188,17 @@ impl<'a> Cx<'a> {
         self.b.node(spec, children)
     }
 
+    /// Adds a hole for the syntax error or missing token `n`.
+    // frob:ticket 01M9H5YHY4E6FRD7M7HZYQP5FZ
+    pub fn hole(&mut self, n: tree_sitter::Node<'_>) -> Result<NodeId, TermError> {
+        let kind = if n.is_missing() {
+            view::HOLE_MISSING
+        } else {
+            view::HOLE_PARSE_ERROR
+        };
+        self.op(Operator::hole(kind), n, &[])
+    }
+
     /// Adds a literal leaf located at `n`.
     pub fn lit(
         &mut self,
@@ -264,6 +277,49 @@ pub(crate) fn failed_file(
     };
     tracing::warn!(path = input.path, %reason, "parse failed: file folded as one hole");
     Ok(Folded { term, scopes, file })
+}
+
+/// Closes a tree-adapter fold: the term over `kids`, its scopes and the F1 file view.
+///
+/// Returns the fold with no calls attached and the symref of every unit node, for
+/// [`attach_callers`] or an adapter's own caller rule.
+///
+/// # Errors
+///
+/// [`FoldError`] only on an adapter bug.
+// frob:ticket 01M9H5YHY4E6FRD7M7HZYQP5FZ
+pub(crate) fn finish_tree(
+    mut cx: Cx<'_>,
+    kids: &[NodeId],
+    input: &FileInput<'_>,
+    tag: &str,
+) -> Result<(Folded, HashMap<NodeId, Symref>), FoldError> {
+    let spec = file_root_spec(&cx, input.size as usize);
+    let root_id = cx.add(spec, kids)?;
+    let term = cx.b.finish(root_id)?;
+    let scopes = ScopeGraph::from_term(&term);
+    let v = view::build(&term, input.path, Naming::Model);
+    let mut file = base_file(input, tag);
+    file.fidelity = Fidelity::F1;
+    file.parse_status = view::parse_status_of(&term);
+    file.symbols = v.symbols;
+    file.extras = v.extras;
+    Ok((Folded { term, scopes, file }, v.by_node))
+}
+
+/// Attaches each raw call to the symref of its caller unit, dropping calls of unnamed nodes.
+// frob:ticket 01M9H5YHY4E6FRD7M7HZYQP5FZ
+pub(crate) fn attach_callers(
+    file: &mut FileSymbols,
+    by_node: &HashMap<NodeId, Symref>,
+    raw_calls: Vec<(NodeId, CallSite)>,
+) {
+    for (node, mut site) in raw_calls {
+        if let Some(caller) = by_node.get(&node) {
+            site.caller = caller.clone();
+            file.calls.push(site);
+        }
+    }
 }
 
 /// The root unit spec of a parsed file of `size` bytes.

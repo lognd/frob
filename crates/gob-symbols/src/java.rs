@@ -17,14 +17,14 @@
 
 // frob:ticket 01M64VBRFWT0EKCG800ANRZDTE
 
-use gob_ir::{NodeId, Operator, ScopeGraph, TermError};
+use gob_ir::{NodeId, TermError};
 use tree_sitter::Node;
 
-use crate::adapter::{Fidelity, FileInput, FoldError, Folded};
-use crate::fold::{Cx, base_file, children, file_root_spec, text_of, text_unit};
+use crate::adapter::{FileInput, FoldError, Folded};
+use crate::fold::{Cx, attach_callers, children, finish_tree, text_of, text_unit};
 use crate::model::{CallSite, LocalBinding, Receiver, UseBinding};
 use crate::symref::Symref;
-use crate::view::{self, HOLE_MISSING, HOLE_PARSE_ERROR, Naming};
+
 
 type R<T> = Result<T, TermError>;
 
@@ -42,6 +42,7 @@ pub fn is_java_path(path: &str) -> bool {
 }
 
 /// Folds a parsed Java file into one unit per type and per method.
+// frob:ticket 01M9H5YHY4E6FRD7M7HZYQP5FZ
 fn fold_tree(text: &str, root: Node<'_>, input: &FileInput<'_>) -> Result<Folded, FoldError> {
     let mut cx = Cx::new(input.path, "java", text);
     let mut kids = Vec::new();
@@ -49,31 +50,17 @@ fn fold_tree(text: &str, root: Node<'_>, input: &FileInput<'_>) -> Result<Folded
     for n in children(root) {
         kids.extend(top_level(&mut cx, text, n, &mut raw_calls)?);
     }
-    let spec = file_root_spec(&cx, input.size as usize);
-    let root_id = cx.add(spec, &kids)?;
-    let term = cx.b.finish(root_id)?;
-    let scopes = ScopeGraph::from_term(&term);
-    let v = view::build(&term, input.path, Naming::Model);
-    let mut file = base_file(input, "java");
-    file.fidelity = Fidelity::F1;
-    file.parse_status = view::parse_status_of(&term);
-    file.symbols = v.symbols;
-    file.extras = v.extras;
-    for (node, mut site) in raw_calls {
-        if let Some(caller) = v.by_node.get(&node) {
-            site.caller = caller.clone();
-            file.calls.push(site);
-        }
-    }
-    file.uses = import_uses(text, root, input.path);
+    let (mut folded, by_node) = finish_tree(cx, &kids, input, "java")?;
+    attach_callers(&mut folded.file, &by_node, raw_calls);
+    folded.file.uses = import_uses(text, root, input.path);
     tracing::debug!(
         path = input.path,
-        calls = file.calls.len(),
-        uses = file.uses.len(),
-        symbols = file.symbols.len(),
+        calls = folded.file.calls.len(),
+        uses = folded.file.uses.len(),
+        symbols = folded.file.symbols.len(),
         "java file folded"
     );
-    Ok(Folded { term, scopes, file })
+    Ok(folded)
 }
 
 /// The unit kind of a type declaration node, if it is one.
@@ -125,7 +112,7 @@ fn top_level(
             }
         }
     } else if n.kind() == "ERROR" || n.is_missing() {
-        out.push(hole(cx, n)?);
+        out.push(cx.hole(n)?);
     }
     Ok(out)
 }
@@ -306,16 +293,6 @@ fn is_visible(n: Node<'_>) -> bool {
 /// One named unit spanning `n` whose body is its source text.
 fn unit(cx: &mut Cx<'_>, text: &str, n: Node<'_>, kind: &str, name: &str) -> R<NodeId> {
     text_unit(cx, text, n, kind, name, is_visible(n))
-}
-
-/// A hole for a syntax error or missing token.
-fn hole(cx: &mut Cx<'_>, n: Node<'_>) -> R<NodeId> {
-    let kind = if n.is_missing() {
-        HOLE_MISSING
-    } else {
-        HOLE_PARSE_ERROR
-    };
-    cx.op(Operator::hole(kind), n, &[])
 }
 
 #[cfg(test)]

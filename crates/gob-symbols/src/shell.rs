@@ -15,18 +15,18 @@
 
 // frob:ticket 01M6CN4WNECMHQ1T65JT6CSE34
 
-use gob_ir::{NodeId, NodeSpec, Operator, ScopeGraph, TermError};
+use gob_ir::{NodeId, NodeSpec, Operator, TermError};
 use gob_languages::{Language, ParseLimits, ParseResult, grammar_identity, parse};
 use tree_sitter::Node;
 
 use crate::adapter::{
     Adapter, CapabilityDecl, ConcreteTree, Fidelity, FileInput, FoldError, Folded, Lang,
 };
-use crate::fold::{Cx, base_file, children, failed_file, file_root_spec, text_of};
+use crate::fold::{Cx, children, failed_file, finish_tree, text_of};
 use crate::model::{CallSite, LocalBinding};
 use crate::pipeline::EXTRACTOR_VERSION;
 use crate::symref::Symref;
-use crate::view::{self, ATTR_VISIBILITY, HOLE_MISSING, HOLE_PARSE_ERROR, Naming};
+use crate::view::ATTR_VISIBILITY;
 
 type R<T> = Result<T, TermError>;
 
@@ -88,6 +88,7 @@ pub fn is_shell_path(path: &str) -> bool {
 }
 
 /// Folds a parsed shell file into one unit per function definition.
+// frob:ticket 01M9H5YHY4E6FRD7M7HZYQP5FZ
 fn fold_tree(text: &str, root: Node<'_>, input: &FileInput<'_>) -> Result<Folded, FoldError> {
     let mut cx = Cx::new(input.path, TAG, text);
     let mut kids = Vec::new();
@@ -101,38 +102,29 @@ fn fold_tree(text: &str, root: Node<'_>, input: &FileInput<'_>) -> Result<Folded
                     kids.push(id);
                 }
             }
-            "ERROR" => kids.push(hole(&mut cx, n)?),
-            _ if n.is_missing() => kids.push(hole(&mut cx, n)?),
+            "ERROR" => kids.push(cx.hole(n)?),
+            _ if n.is_missing() => kids.push(cx.hole(n)?),
             _ => collect_commands(text, n, &mut |c| raw_calls.push((None, c))),
         }
     }
-    let spec = file_root_spec(&cx, input.size as usize);
-    let root_id = cx.add(spec, &kids)?;
-    let term = cx.b.finish(root_id)?;
-    let scopes = ScopeGraph::from_term(&term);
-    let v = view::build(&term, input.path, Naming::Model);
-    let mut file = base_file(input, TAG);
-    file.fidelity = Fidelity::F1;
-    file.parse_status = view::parse_status_of(&term);
-    file.symbols = v.symbols;
-    file.extras = v.extras;
+    let (mut folded, by_node) = finish_tree(cx, &kids, input, TAG)?;
     for (node, mut site) in raw_calls {
         site.caller = match node {
-            Some(id) => match v.by_node.get(&id) {
+            Some(id) => match by_node.get(&id) {
                 Some(sym) => sym.clone(),
                 None => continue,
             },
             None => Symref::file(input.path),
         };
-        file.calls.push(site);
+        folded.file.calls.push(site);
     }
     tracing::debug!(
         path = input.path,
-        calls = file.calls.len(),
-        symbols = file.symbols.len(),
+        calls = folded.file.calls.len(),
+        symbols = folded.file.symbols.len(),
         "shell file folded"
     );
-    Ok(Folded { term, scopes, file })
+    Ok(folded)
 }
 
 /// True when the command `n`'s output is not the script's own (captured, piped or redirected).
@@ -221,16 +213,6 @@ fn unit(cx: &mut Cx<'_>, text: &str, n: Node<'_>, name: &str) -> R<NodeId> {
         .named(name)
         .attr(ATTR_VISIBILITY, "public");
     cx.add(spec, &[body])
-}
-
-/// A hole for a syntax error or missing token.
-fn hole(cx: &mut Cx<'_>, n: Node<'_>) -> R<NodeId> {
-    let kind = if n.is_missing() {
-        HOLE_MISSING
-    } else {
-        HOLE_PARSE_ERROR
-    };
-    cx.op(Operator::hole(kind), n, &[])
 }
 
 #[cfg(test)]

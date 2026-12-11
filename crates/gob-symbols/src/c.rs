@@ -21,7 +21,7 @@
 
 // frob:ticket 01M64VBRHX20P2EJGQ2S1VG0FG
 
-use gob_ir::{NodeId, Operator, ScopeGraph, TermError};
+use gob_ir::{NodeId, TermError};
 use gob_languages::{Language, ParseLimits, ParseResult, grammar_identity, parse};
 use tree_sitter::Node;
 
@@ -29,13 +29,13 @@ use crate::adapter::{
     Adapter, CapabilityDecl, ConcreteTree, Fidelity, FileInput, FoldError, Folded, Lang,
 };
 use crate::fold::{
-    Cx, base_file, call_text, children, failed_file, file_root_spec, line_of, span_of, text_of,
+    Cx, attach_callers, call_text, children, failed_file, finish_tree, line_of, span_of, text_of,
     text_unit,
 };
 use crate::model::{CallSite, LocalBinding, Receiver, UseBinding};
 use crate::pipeline::EXTRACTOR_VERSION;
 use crate::symref::Symref;
-use crate::view::{self, HOLE_MISSING, HOLE_PARSE_ERROR, Naming};
+
 
 type R<T> = Result<T, TermError>;
 
@@ -120,6 +120,7 @@ fn has_extension(path: &str, exts: &[&str]) -> bool {
 }
 
 /// Folds a parsed C or C++ file into one unit per function and per type.
+// frob:ticket 01M9H5YHY4E6FRD7M7HZYQP5FZ
 fn fold_tree(
     tag: &'static str,
     text: &str,
@@ -130,31 +131,17 @@ fn fold_tree(
     let mut kids = Vec::new();
     let mut raw_calls: Vec<(NodeId, CallSite)> = Vec::new();
     collect(&mut cx, text, root, "", &mut kids, &mut raw_calls)?;
-    let spec = file_root_spec(&cx, input.size as usize);
-    let root_id = cx.add(spec, &kids)?;
-    let term = cx.b.finish(root_id)?;
-    let scopes = ScopeGraph::from_term(&term);
-    let v = view::build(&term, input.path, Naming::Model);
-    let mut file = base_file(input, tag);
-    file.fidelity = Fidelity::F1;
-    file.parse_status = view::parse_status_of(&term);
-    file.symbols = v.symbols;
-    file.extras = v.extras;
-    for (node, mut site) in raw_calls {
-        if let Some(caller) = v.by_node.get(&node) {
-            site.caller = caller.clone();
-            file.calls.push(site);
-        }
-    }
-    file.uses = using_uses(text, root, input.path);
+    let (mut folded, by_node) = finish_tree(cx, &kids, input, tag)?;
+    attach_callers(&mut folded.file, &by_node, raw_calls);
+    folded.file.uses = using_uses(text, root, input.path);
     tracing::debug!(
         path = input.path,
-        calls = file.calls.len(),
-        uses = file.uses.len(),
-        symbols = file.symbols.len(),
+        calls = folded.file.calls.len(),
+        uses = folded.file.uses.len(),
+        symbols = folded.file.symbols.len(),
         "{tag} file folded"
     );
-    Ok(Folded { term, scopes, file })
+    Ok(folded)
 }
 
 /// The unit kind of a type specifier node, if it is one.
@@ -203,8 +190,8 @@ fn collect(
                     type_unit(cx, text, t, prefix, out, calls)?;
                 }
             }
-            "ERROR" => out.push(hole(cx, n)?),
-            _ if n.is_missing() => out.push(hole(cx, n)?),
+            "ERROR" => out.push(cx.hole(n)?),
+            _ if n.is_missing() => out.push(cx.hole(n)?),
             _ => type_unit(cx, text, n, prefix, out, calls)?,
         }
     }
@@ -401,16 +388,6 @@ fn using_uses(text: &str, root: Node<'_>, path: &str) -> Vec<UseBinding> {
         }
     }
     out
-}
-
-/// A hole for a syntax error or missing token.
-fn hole(cx: &mut Cx<'_>, n: Node<'_>) -> R<NodeId> {
-    let kind = if n.is_missing() {
-        HOLE_MISSING
-    } else {
-        HOLE_PARSE_ERROR
-    };
-    cx.op(Operator::hole(kind), n, &[])
 }
 
 #[cfg(test)]

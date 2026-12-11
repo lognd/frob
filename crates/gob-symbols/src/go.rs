@@ -16,16 +16,16 @@
 // frob:ticket 01M64VBRCNYQ3WC895EYXR6GME
 // frob:ticket 01M7AV38DKR1SA56E17SY378XX
 
-use gob_ir::{NodeId, Operator, ScopeGraph, TermError};
+use gob_ir::{NodeId, TermError};
 use tree_sitter::Node;
 
-use crate::adapter::{Fidelity, FileInput, FoldError, Folded};
+use crate::adapter::{FileInput, FoldError, Folded};
 use crate::fold::{
-    Cx, base_file, call_text, children, file_root_spec, line_of, span_of, text_of, text_unit,
+    Cx, attach_callers, call_text, children, finish_tree, line_of, span_of, text_of, text_unit,
 };
 use crate::model::{CallSite, LocalBinding, Receiver};
 use crate::symref::Symref;
-use crate::view::{self, HOLE_MISSING, HOLE_PARSE_ERROR, Naming};
+
 
 type R<T> = Result<T, TermError>;
 
@@ -43,6 +43,7 @@ pub fn is_go_path(path: &str) -> bool {
 }
 
 /// Folds a parsed Go file into one unit per top-level declaration.
+// frob:ticket 01M9H5YHY4E6FRD7M7HZYQP5FZ
 fn fold_tree(text: &str, root: Node<'_>, input: &FileInput<'_>) -> Result<Folded, FoldError> {
     let mut cx = Cx::new(input.path, "go", text);
     let mut kids = Vec::new();
@@ -50,29 +51,15 @@ fn fold_tree(text: &str, root: Node<'_>, input: &FileInput<'_>) -> Result<Folded
     for n in children(root) {
         kids.extend(top_level(&mut cx, text, n, &mut raw_calls)?);
     }
-    let spec = file_root_spec(&cx, input.size as usize);
-    let root_id = cx.add(spec, &kids)?;
-    let term = cx.b.finish(root_id)?;
-    let scopes = ScopeGraph::from_term(&term);
-    let v = view::build(&term, input.path, Naming::Model);
-    let mut file = base_file(input, "go");
-    file.fidelity = Fidelity::F1;
-    file.parse_status = view::parse_status_of(&term);
-    file.symbols = v.symbols;
-    file.extras = v.extras;
-    for (node, mut site) in raw_calls {
-        if let Some(caller) = v.by_node.get(&node) {
-            site.caller = caller.clone();
-            file.calls.push(site);
-        }
-    }
+    let (mut folded, by_node) = finish_tree(cx, &kids, input, "go")?;
+    attach_callers(&mut folded.file, &by_node, raw_calls);
     tracing::debug!(
         path = input.path,
-        calls = file.calls.len(),
-        symbols = file.symbols.len(),
+        calls = folded.file.calls.len(),
+        symbols = folded.file.symbols.len(),
         "go file folded"
     );
-    Ok(Folded { term, scopes, file })
+    Ok(folded)
 }
 
 /// The units one top-level node contributes (none for package and import clauses).
@@ -143,8 +130,8 @@ fn top_level(
                 }
             }
         }
-        "ERROR" => out.push(hole(cx, n)?),
-        _ if n.is_missing() => out.push(hole(cx, n)?),
+        "ERROR" => out.push(cx.hole(n)?),
+        _ if n.is_missing() => out.push(cx.hole(n)?),
         _ => {}
     }
     Ok(out)
@@ -225,16 +212,6 @@ fn is_exported(name: &str) -> bool {
 /// One named unit spanning `n` whose body is its source text.
 fn unit(cx: &mut Cx<'_>, text: &str, n: Node<'_>, kind: &str, name: &str) -> R<NodeId> {
     text_unit(cx, text, n, kind, name, is_exported(name))
-}
-
-/// A hole for a syntax error or missing token.
-fn hole(cx: &mut Cx<'_>, n: Node<'_>) -> R<NodeId> {
-    let kind = if n.is_missing() {
-        HOLE_MISSING
-    } else {
-        HOLE_PARSE_ERROR
-    };
-    cx.op(Operator::hole(kind), n, &[])
 }
 
 #[cfg(test)]
