@@ -4,7 +4,8 @@ title = "Fresh frob check fails on Python (required ruff stage needs uvx, crypti
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-11T22:40:56Z"
-updated = "2026-12-11T22:40:56Z"
+updated = "2026-12-11T22:41:03Z"
 +++
