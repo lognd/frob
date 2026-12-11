@@ -1,0 +1,9 @@
+kind = "create"
+title = "frob check error-flow (34 s median) and file-rules (14 s median, 463 s max) stages are unprofiled hotspots"
+type = "bug"
+category = "todo"
+priority = "medium"
+scope = ["crates/frob-check"]
+at = "2026-12-11T23:43:40Z"
+actor = "lognd"
+rev = 1
