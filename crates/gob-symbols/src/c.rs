@@ -36,7 +36,6 @@ use crate::model::{CallSite, LocalBinding, Receiver, UseBinding};
 use crate::pipeline::EXTRACTOR_VERSION;
 use crate::symref::Symref;
 
-
 type R<T> = Result<T, TermError>;
 
 /// The C or C++ adapter (`c` and `cpp` tags).

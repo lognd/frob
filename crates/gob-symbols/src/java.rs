@@ -25,7 +25,6 @@ use crate::fold::{Cx, attach_callers, children, finish_tree, text_of, text_unit}
 use crate::model::{CallSite, LocalBinding, Receiver, UseBinding};
 use crate::symref::Symref;
 
-
 type R<T> = Result<T, TermError>;
 
 /// The Java adapter.

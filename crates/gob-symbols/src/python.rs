@@ -52,9 +52,7 @@ use crate::fold::{
 };
 use crate::model::{ImportEdge, Receiver, SymbolKind, SymbolRecord, UseBinding, collapse_ws};
 use crate::symref::Symref;
-use crate::view::{
-    self, ATTR_TEST, ATTR_VISIBILITY, HOLE_UNMODELLED, Naming,
-};
+use crate::view::{self, ATTR_TEST, ATTR_VISIBILITY, HOLE_UNMODELLED, Naming};
 
 /// Deepest term nesting before a subtree collapses into one opaque node.
 const MAX_DEPTH: usize = crate::fold::MAX_DEPTH;

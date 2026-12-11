@@ -394,7 +394,11 @@ fn parse_xml(text: &str) -> Result<Vec<Element>, DotnetError> {
                     return Err(err(i, "more than one root element"));
                 }
             }
-            out.push(Element { parent, at: i, ..el });
+            out.push(Element {
+                parent,
+                at: i,
+                ..el
+            });
             if !self_closing {
                 stack.push(out.len() - 1);
             }

@@ -144,8 +144,7 @@ pub fn scan(language: Language, text: &str) -> Result<Vec<Site>, ScanError> {
 /// The Python, TypeScript or C# handlers of the model that swallow the error.
 // frob:ticket 01M9H5YCSAN41MXX1TAR4HQNZB
 fn handler_sites(language: Language, term: &Term, text: &str, root: Node<'_>) -> Vec<Site> {
-    term
-        .ids()
+    term.ids()
         .filter_map(|id| match term.node(id).op() {
             Operator::Adapter(a) if matches!(a.name.as_str(), "except_clause" | "catch_clause") => {
                 Some((id, a.name.clone()))
@@ -228,9 +227,7 @@ fn catch_all(language: Language, handler: Node<'_>, src: &str) -> bool {
 fn is_noop(stmt: Node<'_>) -> bool {
     match stmt.kind() {
         "pass_statement" | "empty_statement" => true,
-        "expression_statement" => stmt
-            .named_child(0)
-            .is_some_and(|c| c.kind() == "ellipsis"),
+        "expression_statement" => stmt.named_child(0).is_some_and(|c| c.kind() == "ellipsis"),
         _ => false,
     }
 }
@@ -404,9 +401,7 @@ fn rust_empty_err(node: Node<'_>, src: &str) -> bool {
         "match_arm" => {
             node.child_by_field_name("pattern")
                 .is_some_and(|p| is_err_pattern(p, src))
-                && node
-                    .child_by_field_name("value")
-                    .is_some_and(is_empty_body)
+                && node.child_by_field_name("value").is_some_and(is_empty_body)
         }
         "if_expression" => {
             let err_let = node

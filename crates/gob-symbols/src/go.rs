@@ -26,7 +26,6 @@ use crate::fold::{
 use crate::model::{CallSite, LocalBinding, Receiver};
 use crate::symref::Symref;
 
-
 type R<T> = Result<T, TermError>;
 
 /// The Go adapter.
