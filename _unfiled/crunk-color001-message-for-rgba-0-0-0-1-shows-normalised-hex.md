@@ -4,7 +4,8 @@ title = "crunk COLOR001 message for rgba(0,0,0,.1) shows normalised hex instead 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-11T23:59:38Z"
-updated = "2026-12-11T23:59:38Z"
+updated = "2026-12-11T23:59:42Z"
 +++
