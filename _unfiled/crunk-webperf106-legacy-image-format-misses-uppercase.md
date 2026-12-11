@@ -1,0 +1,10 @@
++++
+id = "01M9KRRBEM790K835K1VN40BA6"
+title = "crunk WEBPERF106 legacy-image-format misses uppercase extensions and URLs with a query or fragment"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-11T23:59:29Z"
+updated = "2026-12-11T23:59:29Z"
++++
