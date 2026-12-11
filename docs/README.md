@@ -39,6 +39,7 @@ Each hand-written document starts with a header block (Status, Owner, Decisions)
 | Document | Title | Status | Owner |
 |---|---|---|---|
 | [audits/binding-duplication.md](audits/binding-duplication.md) | Language-binding duplication audit | current | frob |
+| [audits/security-2026-12.md](audits/security-2026-12.md) | Security audit, December 2026 | current | frob |
 
 ## contributing
 
