@@ -1,0 +1,8 @@
+kind = "create"
+title = "Fresh frob check fails on Python (required ruff stage needs uvx, cryptic E-NEGATIVE) and TypeScript (COV004) sample projects; README says a fresh check passes"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-11T22:40:56Z"
+actor = "lognd"
+rev = 1
