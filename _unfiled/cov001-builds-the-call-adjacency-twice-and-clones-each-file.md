@@ -1,0 +1,11 @@
++++
+id = "01M9KP6M6PW2B5X42ZED2KJ8PR"
+title = "COV001 builds the call adjacency twice and clones each file's text once per symbol"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-11T23:14:48Z"
+updated = "2026-12-11T23:14:48Z"
+scope = ["crates/frob-obligations"]
++++

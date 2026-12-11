@@ -1,0 +1,9 @@
+kind = "create"
+title = "COV001 builds the call adjacency twice and clones each file's text once per symbol"
+type = "bug"
+category = "todo"
+priority = "medium"
+scope = ["crates/frob-obligations"]
+at = "2026-12-11T23:14:48Z"
+actor = "lognd"
+rev = 1
