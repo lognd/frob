@@ -1,0 +1,10 @@
+kind = "create"
+title = "frob-release: dir/* member expansion follows symlinks; CI list_runs branch unencoded in query (rel002.rs:136, ci.rs:508)"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 1
+scope = ["crates/frob-release"]
+at = "2026-12-11T22:39:43Z"
+actor = "lognd"
+rev = 1
