@@ -4,7 +4,8 @@ title = "crunk ingest misses class selectors inside :is()/:not()/:where()/:has()
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-11T23:59:24Z"
-updated = "2026-12-11T23:59:24Z"
+updated = "2026-12-11T23:59:29Z"
 +++
