@@ -1,0 +1,8 @@
+kind = "create"
+title = "crunk-web pack: style blocks and style attributes in HTML are not parsed as CSS, so WEBPERF108 and CSS rules never see them"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-11T23:59:36Z"
+actor = "lognd"
+rev = 1

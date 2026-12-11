@@ -1,0 +1,10 @@
++++
+id = "01M9KRRJ6BN7RYQN5Y8BHF1DG2"
+title = "crunk-web pack: style blocks and style attributes in HTML are not parsed as CSS, so WEBPERF108 and CSS rules never see them"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-11T23:59:36Z"
+updated = "2026-12-11T23:59:36Z"
++++
