@@ -142,15 +142,31 @@ fn ci_rust_toolchain_comes_from_rust_toolchain_toml() {
     }
 }
 
+// frob:ticket 01M9GNTW4R4XCYB43BGVJ7TP32
 // frob:tests crates/frob-release/tests/it/ci_pins.rs::ci_installs_no_unpinned_cargo_tools_beyond_nextest
 #[test]
 fn ci_installs_no_unpinned_cargo_tools_beyond_nextest() {
     // nextest is installed by sha-pinned taiki-e/install-action at its latest release; no other
     // file pins a nextest version, so there is nothing to equal. Any other `tool:` is new and
     // needs a source of truth plus an assertion here.
+    // A `tool:` value may be a `${{ ... }}` expression choosing a list per runner OS; every
+    // single-quoted list inside it is a tool list that must be pinned too.
     let tools: Vec<String> = ci_code()
         .lines()
-        .filter_map(|l| l.trim().strip_prefix("tool:").map(|v| v.trim().to_owned()))
+        .filter_map(|l| l.trim().strip_prefix("tool:").map(str::trim))
+        .flat_map(|v| {
+            if v.starts_with("${{") {
+                v.split('\'')
+                    // Segments: expr, `Linux`, ` && `, list, ` || `, list, ` }}`.
+                    .skip(3)
+                    .step_by(2)
+                    .filter(|s| !s.trim().is_empty() && !s.trim_start().starts_with("}}"))
+                    .map(str::to_owned)
+                    .collect::<Vec<_>>()
+            } else {
+                vec![v.to_owned()]
+            }
+        })
         .collect();
     // One install per job that runs tests (rust, crunk, crunk-node).
     // Every other tool must carry an exact `name@MAJOR.MINOR.PATCH` pin (the gob-dev `install:`

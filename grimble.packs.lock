@@ -5,7 +5,7 @@ digest_scheme = 1
 [[pack]]
 name = "core-effects"
 version = "1.3.0"
-tree = "blake3:47e53e5a76b0dc80c01ea4f188685249673375efccd0461dab9f2b7e50bcc279"
+tree = "blake3:9ce618f1f8f9c0e3ee7beb1c95781c0542bf876fa7c3e9e9e916dfadf2b0641a"
 
 [pack.effects]
 
