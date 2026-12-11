@@ -4,7 +4,8 @@ title = "frob-obligations declares an unused dependency on which (cargo-shear)"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-11T21:28:24Z"
-updated = "2026-12-11T21:28:24Z"
+updated = "2026-12-11T21:51:02Z"
 +++
