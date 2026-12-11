@@ -1,0 +1,9 @@
+kind = "create"
+title = "is_test_fn hashes the whole file text per symbol record, O(records x file size) in COV001 and unit-case counting"
+type = "bug"
+category = "todo"
+priority = "medium"
+scope = ["crates/frob-tests"]
+at = "2026-12-11T23:43:39Z"
+actor = "lognd"
+rev = 1
