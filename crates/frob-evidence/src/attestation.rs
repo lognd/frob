@@ -393,7 +393,8 @@ mod tests {
         assert!(attestation_issues(id, &[good], &listed).is_empty());
         let stranger = evidence_event(&attestation_text("z@b.c", &digest_hex(b"s")));
         let bad_digest = evidence_event(&attestation_text("a@b.c", "00"));
-        let no_block = evidence_event("provider = \"attestation\"\nstatus = \"measured\"\npassed = true\n");
+        let no_block =
+            evidence_event("provider = \"attestation\"\nstatus = \"measured\"\npassed = true\n");
         let issues = attestation_issues(id, &[stranger, bad_digest, no_block], &listed);
         assert_eq!(issues.len(), 3);
         assert!(issues.iter().all(|i| i.code == "E-DOCTOR-ATTESTATION"));
