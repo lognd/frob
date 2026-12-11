@@ -1,0 +1,9 @@
+kind = "create"
+title = "grimble cold check spends 425 s median in binding plus 86 s in log and 83 s in architecture, so every CI checkout is cold"
+type = "bug"
+category = "todo"
+priority = "medium"
+scope = ["crates/grimble-check"]
+at = "2026-12-11T23:43:37Z"
+actor = "lognd"
+rev = 1
