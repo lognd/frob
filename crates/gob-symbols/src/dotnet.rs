@@ -98,6 +98,15 @@ struct CompileItem {
     excludes: Vec<String>,
 }
 
+/// A `<Nullable>` property of a project file: where it is written and what it says.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NullableSetting {
+    /// 1-based line of the `<Nullable>` start tag.
+    pub line: usize,
+    /// The trimmed element text (`enable`, `disable`, `warnings`, ...).
+    pub value: String,
+}
+
 /// A parsed `.csproj`: one package.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Project {
@@ -119,6 +128,8 @@ pub struct Project {
     pub lang_version: Option<String>,
     /// Whether `ImplicitUsings` is enabled.
     pub implicit_usings: bool,
+    /// The first `Nullable` property of a `PropertyGroup`, when set.
+    pub nullable: Option<NullableSetting>,
     /// Repo-relative paths of `ProjectReference` targets.
     pub project_refs: Vec<String>,
     /// `PackageReference` names.
@@ -285,6 +296,8 @@ struct Element {
     attrs: Vec<(String, String)>,
     text: String,
     parent: Option<usize>,
+    /// Byte offset of the element's `<`.
+    at: usize,
 }
 
 impl Element {
@@ -381,7 +394,7 @@ fn parse_xml(text: &str) -> Result<Vec<Element>, DotnetError> {
                     return Err(err(i, "more than one root element"));
                 }
             }
-            out.push(Element { parent, ..el });
+            out.push(Element { parent, at: i, ..el });
             if !self_closing {
                 stack.push(out.len() - 1);
             }
@@ -425,6 +438,7 @@ fn parse_start_tag(s: &str) -> Result<(Element, usize, bool), String> {
                     attrs,
                     text: String::new(),
                     parent: None,
+                    at: 0,
                 };
                 return Ok((el, p, false));
             }
@@ -435,6 +449,7 @@ fn parse_start_tag(s: &str) -> Result<(Element, usize, bool), String> {
                         attrs,
                         text: String::new(),
                         parent: None,
+                        at: 0,
                     };
                     return Ok((el, p + 1, true));
                 }
@@ -511,6 +526,7 @@ fn compile_item(e: &Element) -> Option<CompileItem> {
 /// # Errors
 ///
 /// [`DotnetError`] when the XML is malformed or the root is not `Project`.
+// frob:ticket 01M9GMW7HT341DQJAHKE5EMPXM
 pub fn parse_project(path: &str, text: &str) -> Result<Project, DotnetError> {
     let els = parse_xml(text)?;
     let dir = path.rsplit_once('/').map_or("", |(d, _)| d).to_owned();
@@ -541,6 +557,7 @@ pub fn parse_project(path: &str, text: &str) -> Result<Project, DotnetError> {
         target_frameworks: Vec::new(),
         lang_version: None,
         implicit_usings: false,
+        nullable: None,
         project_refs: Vec::new(),
         package_refs: Vec::new(),
         enable_default_compile: true,
@@ -562,6 +579,12 @@ pub fn parse_project(path: &str, text: &str) -> Result<Project, DotnetError> {
                 }
                 "langversion" if !v.is_empty() => p.lang_version = Some(v.to_owned()),
                 "implicitusings" => p.implicit_usings = truthy(v),
+                "nullable" if p.nullable.is_none() => {
+                    p.nullable = Some(NullableSetting {
+                        line: line_of(text, e.at),
+                        value: v.to_owned(),
+                    });
+                }
                 "enabledefaultcompileitems" => p.enable_default_compile = truthy(v),
                 _ => {}
             }
@@ -843,6 +866,18 @@ mod tests {
     <Compile Remove="Skip\**" />
   </ItemGroup>
 </Project>"#;
+
+    // frob:ticket 01M9GMW7HT341DQJAHKE5EMPXM
+    // frob:tests crates/gob-symbols/src/dotnet.rs::parse_project
+    #[test]
+    fn the_nullable_property_reports_its_line_and_value() {
+        let text = "<Project>\n  <PropertyGroup>\n    <Nullable> disable </Nullable>\n  </PropertyGroup>\n</Project>";
+        let p = parse_project("a.csproj", text).expect("parses");
+        let n = p.nullable.expect("nullable set");
+        assert_eq!((n.line, n.value.as_str()), (3, "disable"));
+        let bare = parse_project("a.csproj", "<Project />").expect("parses");
+        assert_eq!(bare.nullable, None);
+    }
 
     // frob:tests crates/gob-symbols/src/dotnet.rs::parse_project
     #[test]

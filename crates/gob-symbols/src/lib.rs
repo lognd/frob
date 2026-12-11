@@ -138,8 +138,8 @@ pub use docker_image::{DockerfileAdapter, is_dockerfile_path};
 pub use docstatus::{DocHeader, DocStatus, StatusProblem, is_generated, parse_header};
 pub use dotenv::{DotenvAdapter, is_dotenv_template_path};
 pub use dotnet::{
-    Assignment, DotnetError, DotnetProjects, MalformedProject, Project, SolutionEntry,
-    parse_project, parse_solution,
+    Assignment, DotnetError, DotnetProjects, MalformedProject, NullableSetting, Project,
+    SolutionEntry, parse_project, parse_solution,
 };
 pub use field_writes::{FieldWrites, written_names};
 pub use go::{GoAdapter, is_go_path};

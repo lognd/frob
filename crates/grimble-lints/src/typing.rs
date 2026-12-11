@@ -1,13 +1,20 @@
 //! `TYPING001`: strict null or type checking disabled in project configuration.
 //!
-//! The check is textual over one config file (`tsconfig.json`, a `.csproj`, `pyproject.toml`);
-//! it only reports sites naming the exact key to set. Every finding is an Error
-//! (docs/design/shared/rules.md section 6.1).
+//! The check parses one config file (`tsconfig.json` as a syntax tree, a `.csproj` as `MSBuild`
+//! XML, `pyproject.toml` as TOML); it only reports sites naming the exact key to set. Every
+//! finding is an Error (docs/design/shared/rules.md section 6.1).
 
 // frob:ticket 01M4D95N49XQ50SFQNHS82E1JG
 
+use gob_languages::{Language, ParseLimits, ParseResult, parse};
+use gob_symbols::parse_project;
 use gob_text::line_of;
+use serde::Deserialize;
+use toml::Spanned;
 use tracing::debug;
+use tree_sitter::Node;
+
+use crate::res::text;
 
 /// The project config file kinds `TYPING001` understands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -111,148 +118,158 @@ const TSCONFIG_MSG: &str =
 const CSPROJ_MSG: &str = "csproj does not enable nullable reference types; set <Nullable>enable</Nullable> in a PropertyGroup";
 const CSPROJ_FIX: &str = "<Nullable>enable</Nullable>";
 
-/// Blank out `//` and `/* */` comments (keeping newlines and every byte offset) so key search
-/// ignores them. Bytes outside comments are copied verbatim, so multi-byte text survives.
-fn strip_json_comments(text: &str) -> String {
-    let b = text.as_bytes();
-    let mut out: Vec<u8> = Vec::with_capacity(b.len());
-    let (mut i, mut in_str) = (0, false);
-    while i < b.len() {
-        let c = b[i];
-        if in_str {
-            out.push(c);
-            if c == b'\\' && i + 1 < b.len() {
-                out.push(b[i + 1]);
-                i += 1;
-            } else if c == b'"' {
-                in_str = false;
-            }
-        } else if c == b'"' {
-            in_str = true;
-            out.push(c);
-        } else if c == b'/' && b.get(i + 1) == Some(&b'/') {
-            while i < b.len() && b[i] != b'\n' {
-                out.push(b' ');
-                i += 1;
-            }
-            continue;
-        } else if c == b'/' && b.get(i + 1) == Some(&b'*') {
-            let end = text[i + 2..].find("*/").map_or(b.len(), |n| i + 2 + n + 2);
-            out.extend(
-                b[i..end]
-                    .iter()
-                    .map(|&x| if x == b'\n' { b'\n' } else { b' ' }),
-            );
-            i = end;
-            continue;
-        } else {
-            out.push(c);
-        }
-        i += 1;
-    }
-    String::from_utf8_lossy(&out).into_owned()
+/// The `key` pair of object node `obj` (a string or bare-identifier key), if it has one.
+// frob:ticket 01M9H5YHJHH8185AFDDF9XKN5J
+fn object_pair<'t>(obj: Node<'t>, key: &str, src: &str) -> Option<Node<'t>> {
+    let mut cursor = obj.walk();
+    obj.named_children(&mut cursor).find(|pair| {
+        pair.kind() == "pair"
+            && pair
+                .child_by_field_name("key")
+                .is_some_and(|k| text(k, src).trim_matches(['"', '\'']) == key)
+    })
 }
 
-/// Offset of the object key `"key"` followed by `:` and the trimmed text after the colon; a
-/// quoted string that merely contains the key text (a value, an escaped quote) never matches.
-fn json_value<'a>(text: &'a str, key: &str) -> Option<(usize, &'a str)> {
-    let b = text.as_bytes();
-    let mut i = 0;
-    while i < b.len() {
-        if b[i] != b'"' {
-            i += 1;
-            continue;
-        }
-        let start = i;
-        i += 1;
-        while i < b.len() && b[i] != b'"' {
-            i += if b[i] == b'\\' { 2 } else { 1 };
-        }
-        let body = text.get(start + 1..i)?;
-        i += 1;
-        if body != key {
-            continue;
-        }
-        let after = text.get(i..).unwrap_or("").trim_start();
-        if let Some(rest) = after.strip_prefix(':') {
-            return Some((start, rest.trim_start()));
-        }
-    }
-    None
+/// The value node of the `key` pair of object node `obj`.
+// frob:ticket 01M9H5YHJHH8185AFDDF9XKN5J
+fn object_value<'t>(obj: Node<'t>, key: &str, src: &str) -> Option<Node<'t>> {
+    object_pair(obj, key, src)?.child_by_field_name("value")
 }
 
+/// The top-level object of a tsconfig parsed as a parenthesised TypeScript expression.
+// frob:ticket 01M9H5YHJHH8185AFDDF9XKN5J
+fn root_object(root: Node<'_>) -> Option<Node<'_>> {
+    let mut node = root;
+    loop {
+        if node.kind() == "object" {
+            return Some(node);
+        }
+        let mut cursor = node.walk();
+        let next = node
+            .named_children(&mut cursor)
+            .find(|c| c.kind() != "comment")?;
+        node = next;
+    }
+}
+
+/// `TYPING001` sites of a tsconfig, read from the syntax tree of the file as a TypeScript
+/// expression (which already admits comments and trailing commas); `compilerOptions.strict`
+/// is the setting, so a `strict` key elsewhere or inside a string is never mistaken for it.
+// frob:ticket 01M9GMW7HT341DQJAHKE5EMPXM
+// frob:ticket 01M9H5YHJHH8185AFDDF9XKN5J
 fn scan_tsconfig(text: &str) -> Vec<Site> {
-    let clean = strip_json_comments(text);
-    match json_value(&clean, "strict") {
-        Some((at, v)) if v.starts_with("false") => {
-            vec![Site {
-                line: line_of(&clean, at),
-                fix: TSCONFIG_FIX,
-                message: TSCONFIG_MSG,
-            }]
-        }
-        Some(_) => Vec::new(),
-        // An extended config may supply strict; only flag a self-contained one.
-        None if json_value(&clean, "extends").is_some() => Vec::new(),
-        None if json_value(&clean, "compilerOptions").is_none() => Vec::new(),
-        None => vec![Site {
-            line: 1,
-            fix: TSCONFIG_FIX,
-            message: TSCONFIG_MSG,
-        }],
-    }
-}
-
-fn scan_csproj(text: &str) -> Vec<Site> {
-    match text.find("<Nullable>") {
-        Some(at) => {
-            let val = text[at + 10..].split('<').next().unwrap_or("").trim();
-            if val.eq_ignore_ascii_case("enable") {
-                Vec::new()
+    // The wrapper adds no line before the file's own, and the newline ends a trailing comment.
+    let wrapped = format!("({text}\n)");
+    let ParseResult::Parsed(tree) = parse(Language::TypeScript, &wrapped, &ParseLimits::default())
+    else {
+        debug!("typing001 tsconfig did not parse");
+        return Vec::new();
+    };
+    let Some(top) = root_object(tree.root()) else {
+        return Vec::new();
+    };
+    let Some(options) = object_value(top, "compilerOptions", &wrapped) else {
+        return Vec::new();
+    };
+    let strict = (options.kind() == "object")
+        .then(|| object_pair(options, "strict", &wrapped))
+        .flatten();
+    let site = |line| Site {
+        line,
+        fix: TSCONFIG_FIX,
+        message: TSCONFIG_MSG,
+    };
+    match strict {
+        Some(pair) => {
+            let off = pair
+                .child_by_field_name("value")
+                .is_some_and(|v| v.kind() == "false");
+            if off {
+                vec![site(pair.start_position().row + 1)]
             } else {
-                vec![Site {
-                    line: line_of(text, at),
-                    fix: CSPROJ_FIX,
-                    message: CSPROJ_MSG,
-                }]
+                Vec::new()
             }
         }
-        None if text.contains("<Project") => vec![Site {
-            line: 1,
-            fix: CSPROJ_FIX,
-            message: CSPROJ_MSG,
-        }],
-        None => Vec::new(),
+        // An extended config may supply strict; only flag a self-contained one.
+        None if object_pair(top, "extends", &wrapped).is_some() => Vec::new(),
+        None => vec![site(1)],
     }
 }
 
+/// `TYPING001` sites of a project file: the `Nullable` property of its parsed `MSBuild` XML.
+// frob:ticket 01M9GMW7HT341DQJAHKE5EMPXM
+// frob:ticket 01M9H5YHJHH8185AFDDF9XKN5J
+fn scan_csproj(text: &str) -> Vec<Site> {
+    let Ok(project) = parse_project("project.csproj", text) else {
+        debug!("typing001 project file is not well-formed MSBuild XML");
+        return Vec::new();
+    };
+    let site = |line| Site {
+        line,
+        fix: CSPROJ_FIX,
+        message: CSPROJ_MSG,
+    };
+    match project.nullable {
+        Some(n) if n.value.eq_ignore_ascii_case("enable") => Vec::new(),
+        Some(n) => vec![site(n.line)],
+        None => vec![site(1)],
+    }
+}
+
+/// The `[tool.mypy]` and `[tool.pyright]` tables of a `pyproject.toml` that `TYPING001` reads.
+#[derive(Debug, Default, Deserialize)]
+struct PyTools {
+    mypy: Option<MypyTable>,
+    pyright: Option<PyrightTable>,
+}
+
+/// `[tool.mypy]`: only `strict`, with its source span.
+#[derive(Debug, Deserialize)]
+struct MypyTable {
+    strict: Option<Spanned<toml::Value>>,
+}
+
+/// `[tool.pyright]`: only `typeCheckingMode`, with its source span.
+#[derive(Debug, Deserialize)]
+struct PyrightTable {
+    #[serde(rename = "typeCheckingMode")]
+    mode: Option<Spanned<toml::Value>>,
+}
+
+/// A `pyproject.toml` document, reduced to its `[tool]` table.
+#[derive(Debug, Default, Deserialize)]
+struct PyProject {
+    #[serde(default)]
+    tool: PyTools,
+}
+
+/// `TYPING001` sites of a `pyproject.toml`, from its TOML parse (dotted keys, inline tables and
+/// quoting all resolve) with each value's own source line.
+// frob:ticket 01M9GMW7HT341DQJAHKE5EMPXM
+// frob:ticket 01M9H5YHJHH8185AFDDF9XKN5J
 fn scan_pyproject(text: &str) -> Vec<Site> {
+    let Ok(doc) = toml::from_str::<PyProject>(text) else {
+        debug!("typing001 pyproject.toml is not valid TOML");
+        return Vec::new();
+    };
     let mut sites = Vec::new();
-    let mut table = String::new();
-    for (idx, raw) in text.lines().enumerate() {
-        let line = raw.trim();
-        if line.starts_with('[') {
-            table = line.trim_matches(|c| c == '[' || c == ']').to_string();
-            continue;
-        }
-        let Some((k, v)) = line.split_once('=') else {
-            continue;
-        };
-        let (k, v) = (k.trim(), v.trim().trim_matches('"').trim_matches('\''));
-        if table == "tool.mypy" && k == "strict" && v.starts_with("false") {
-            sites.push(Site {
-                line: idx + 1,
-                fix: "strict = true",
-                message: "mypy strict mode is off; set strict = true under [tool.mypy]",
-            });
-        } else if table == "tool.pyright" && k == "typeCheckingMode" && matches!(v, "off" | "basic")
-        {
-            sites.push(Site {
-                line: idx + 1,
-                fix: "typeCheckingMode = \"strict\"",
-                message: "pyright is not strict; set typeCheckingMode = \"strict\" under [tool.pyright]",
-            });
-        }
+    if let Some(strict) = doc.tool.mypy.and_then(|m| m.strict)
+        && strict.get_ref().as_bool() == Some(false)
+    {
+        sites.push(Site {
+            line: line_of(text, strict.span().start),
+            fix: "strict = true",
+            message: "mypy strict mode is off; set strict = true under [tool.mypy]",
+        });
+    }
+    if let Some(mode) = doc.tool.pyright.and_then(|p| p.mode)
+        && matches!(mode.get_ref().as_str(), Some("off" | "basic"))
+    {
+        sites.push(Site {
+            line: line_of(text, mode.span().start),
+            fix: "typeCheckingMode = \"strict\"",
+            message: "pyright is not strict; set typeCheckingMode = \"strict\" under [tool.pyright]",
+        });
     }
     sites
 }
@@ -297,35 +314,44 @@ mod tests {
         );
     }
 
-    // frob:tests crates/grimble-lints/src/typing.rs::strip_json_comments
-    #[test]
-    fn comment_stripping_keeps_non_ascii_text_and_offsets() {
-        let src = "{\"name\": \"café 世界\", /* é */ \"k\": 1 // é\n}";
-        let out = strip_json_comments(src);
-        assert!(out.contains("café 世界"), "{out}");
-        assert_eq!(out.len(), src.len());
-        assert!(!out.contains("//"), "{out}");
-        assert_eq!(
-            strip_json_comments("{ /* never closed"),
-            "{                "
-        );
-    }
-
-    // frob:tests crates/grimble-lints/src/typing.rs::json_value
-    #[test]
-    fn json_value_matches_keys_not_string_contents() {
-        let text = r#"{"note": "set \"strict\": false", "strict": true}"#;
-        let (at, v) = json_value(text, "strict").expect("key found");
-        assert_eq!(&text[at..at + 8], "\"strict\"");
-        assert!(v.starts_with("true"), "{v}");
-        assert!(json_value(r#"{"a": "strict"}"#, "strict").is_none());
-        assert!(json_value(r#"{"a": "strict"#, "strict").is_none());
-    }
-
+    // frob:ticket 01M9H5YHJHH8185AFDDF9XKN5J
+    // frob:tests crates/grimble-lints/src/typing.rs::scan_tsconfig
     #[test]
     fn tsconfig_key_inside_a_string_value_is_not_the_setting() {
         let text = r#"{"compilerOptions": {"d": "\"strict\": false", "strict": true}}"#;
         assert!(scan(ConfigKind::TsConfig, text).is_empty());
+    }
+
+    // frob:ticket 01M9H5YHJHH8185AFDDF9XKN5J
+    // frob:tests crates/grimble-lints/src/typing.rs::scan_tsconfig
+    #[test]
+    fn tsconfig_comments_trailing_commas_and_non_ascii_keep_the_line() {
+        let text = "// head\n{\n  \"name\": \"café 世界\", /* é */\n  \"compilerOptions\": {\n    \"strict\": false, // off\n  },\n}\n// tail";
+        let sites = scan(ConfigKind::TsConfig, text);
+        assert_eq!(sites.len(), 1);
+        assert_eq!(sites[0].line, 5);
+    }
+
+    // frob:ticket 01M9GMW7HT341DQJAHKE5EMPXM
+    // frob:tests crates/grimble-lints/src/typing.rs::scan_csproj
+    #[test]
+    fn csproj_nullable_site_names_its_line_and_a_comment_is_not_the_setting() {
+        let text = "<Project>\n<!-- <Nullable>enable</Nullable> -->\n<PropertyGroup>\n<Nullable>disable</Nullable>\n</PropertyGroup>\n</Project>";
+        let sites = scan(ConfigKind::CsProj, text);
+        assert_eq!(sites.len(), 1);
+        assert_eq!(sites[0].line, 4);
+        assert!(scan(ConfigKind::CsProj, "<Project><oops></Project>").is_empty());
+    }
+
+    // frob:ticket 01M9GMW7HT341DQJAHKE5EMPXM
+    // frob:tests crates/grimble-lints/src/typing.rs::scan_pyproject
+    #[test]
+    fn pyproject_reads_dotted_keys_and_ignores_comments() {
+        let t = "# strict = false\n[tool]\nmypy.strict = false\n[tool.pyright]\ntypeCheckingMode = 'off'\n";
+        let sites = scan(ConfigKind::PyProject, t);
+        let lines: Vec<usize> = sites.iter().map(|s| s.line).collect();
+        assert_eq!(lines, [3, 5]);
+        assert!(scan(ConfigKind::PyProject, "[tool.mypy\nstrict = false").is_empty());
     }
 
     #[test]

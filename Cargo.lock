@@ -3421,7 +3421,9 @@ dependencies = [
  "gob-symbols",
  "gob-text",
  "rayon",
+ "serde",
  "thiserror",
+ "toml",
  "tracing",
  "tree-sitter",
 ]

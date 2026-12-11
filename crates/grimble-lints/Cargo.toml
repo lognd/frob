@@ -18,7 +18,9 @@ gob-rules = { version = "0.533.4", path = "../gob-rules" }
 gob-symbols = { version = "0.533.4", path = "../gob-symbols" }
 gob-text = { version = "0.533.4", path = "../gob-text" }
 rayon = "1"
+serde = { version = "1", features = ["derive"] }
 thiserror = "2"
+toml = "1"
 tree-sitter = "=0.27.0"
 tracing = "0.1"
 
