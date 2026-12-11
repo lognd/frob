@@ -1,0 +1,1 @@
+Ledger attestation events are now re-verified on read: `frob ticket doctor` reports `E-DOCTOR-ATTESTATION` for a hand-written event that lacks its `[attestation]` table, a verdict or a matching statement digest, or whose `by` is not in `[evidence] attesters`. It reports and never rejects, so older history still folds.

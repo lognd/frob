@@ -124,6 +124,9 @@ impl Command for TicketDoctor {
         let ledger = open(ctx)?;
         let mut report = ledger.doctor(self.fix).map_err(cli_err)?;
         report.issues.extend(unmerged_done_issues(&ledger)?);
+        report
+            .issues
+            .extend(attestation_reverify_issues(ctx, &ledger)?);
         // frob:ticket 01M42MGN8882Y65TVXH0V1WTNR
         let stale = terminal_lease::stale_leases(ctx, &ledger)?;
         let reaped_leases = if self.fix {
@@ -217,6 +220,24 @@ impl TicketDoctor {
         }
         ensure_ticket_branch(&repo, &cfg, false)
     }
+}
+
+// frob:ticket 01M9KJCV0VE5JP3JQZBY2JJYMA
+/// `E-DOCTOR-ATTESTATION` issues for every ticket's attestation events that fail re-verification against the current `[evidence] attesters`.
+fn attestation_reverify_issues(
+    ctx: &Context,
+    ledger: &frob_ledger::Ledger,
+) -> Result<Vec<Issue>, CliError> {
+    let (_, root) = Located::discover(&ctx.cwd).into_repo()?;
+    let cfg = FrobConfig::load(&root).map_err(|e| config_refusal(&e))?;
+    let ids = ledger.ticket_ids().map_err(cli_err)?;
+    let events = ledger.events_many(&ids).map_err(cli_err)?;
+    Ok(events
+        .iter()
+        .flat_map(|(id, evs)| {
+            frob_evidence::attestation::attestation_issues(*id, evs, &cfg.evidence.attesters)
+        })
+        .collect())
 }
 
 // frob:ticket 01M41RHBJ03PGD6JY0J6JTAH9Q

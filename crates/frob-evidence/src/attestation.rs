@@ -308,9 +308,96 @@ pub fn anchor_facts(attestation: &Attestation) -> Vec<String> {
         .collect()
 }
 
+// frob:ticket 01M9KJCV0VE5JP3JQZBY2JJYMA
+/// Re-verify every attestation event of one ticket on read, as `ticket doctor` does: the write-time checks in `attest` cannot stop a hand-written event.
+///
+/// One `E-DOCTOR-ATTESTATION` issue per event that names the attestation provider (or carries an `[attestation]` table) yet lacks the table, a verdict or a statement matching its digest, or whose `by` is not in `attesters` now. It reports and never rejects, so history written before an attester left the list still folds.
+pub fn attestation_issues(
+    ticket: frob_ledger::TicketId,
+    events: &[frob_ledger::event::Event],
+    attesters: &[String],
+) -> Vec<frob_ledger::doctor::Issue> {
+    let text = |t: &toml::Table, k: &str| {
+        t.get(k)
+            .and_then(toml::Value::as_str)
+            .unwrap_or_default()
+            .to_owned()
+    };
+    let mut issues = Vec::new();
+    for event in events {
+        let frob_ledger::event::EventBody::Evidence(data) = &event.body else {
+            continue;
+        };
+        let record = &data.record;
+        let named = text(record, "provider") == "attestation";
+        let block = record.get("attestation").and_then(toml::Value::as_table);
+        if !named && block.is_none() {
+            continue;
+        }
+        let problem = match block {
+            _ if !named => Some("an attestation table on a non-attestation record".to_owned()),
+            None => Some("no [attestation] table".to_owned()),
+            Some(_) if record.get("passed").is_none() => Some("no verdict".to_owned()),
+            Some(b) if text(record, "digest") != digest_hex(text(b, "statement").as_bytes()) => {
+                Some("a statement that does not match its digest".to_owned())
+            }
+            Some(b) if !is_listed_attester(&text(b, "by"), attesters) => Some(format!(
+                "`{}`, who is not listed in [evidence] attesters",
+                text(b, "by")
+            )),
+            Some(_) => None,
+        };
+        if let Some(problem) = problem {
+            tracing::warn!(event = %event.id, %problem, "attestation failed re-verification");
+            issues.push(frob_ledger::doctor::Issue {
+                code: "E-DOCTOR-ATTESTATION".to_owned(),
+                ticket,
+                message: format!(
+                    "attestation event {} carries {problem}; `evidence add --provider attestation` never writes that, so it was hand-written or its attester was removed",
+                    event.id
+                ),
+            });
+        }
+    }
+    issues
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn evidence_event(record: &str) -> frob_ledger::event::Event {
+        frob_ledger::event::Event::new(
+            gob_time::Stamp::from_unix(1_800_000_000),
+            "x",
+            frob_ledger::event::EventBody::Evidence(frob_ledger::event::EvidenceData {
+                accepts: vec![1],
+                record: record.parse().expect("toml"),
+            }),
+        )
+    }
+
+    fn attestation_text(by: &str, digest: &str) -> String {
+        format!(
+            "provider = \"attestation\"\nstatus = \"measured\"\npassed = true\nref = \"statement:x\"\ndigest = \"{digest}\"\n[attestation]\nby = \"{by}\"\nstatement = \"s\"\n"
+        )
+    }
+
+    // frob:ticket 01M9KJCV0VE5JP3JQZBY2JJYMA
+    // frob:tests crates/frob-evidence/src/attestation.rs::attestation_issues
+    #[test]
+    fn a_hand_written_attestation_is_reported_on_read() {
+        let id = frob_ledger::TicketId::mint();
+        let listed = vec!["a@b.c".to_owned()];
+        let good = evidence_event(&attestation_text("a@b.c", &digest_hex(b"s")));
+        assert!(attestation_issues(id, &[good], &listed).is_empty());
+        let stranger = evidence_event(&attestation_text("z@b.c", &digest_hex(b"s")));
+        let bad_digest = evidence_event(&attestation_text("a@b.c", "00"));
+        let no_block = evidence_event("provider = \"attestation\"\nstatus = \"measured\"\npassed = true\n");
+        let issues = attestation_issues(id, &[stranger, bad_digest, no_block], &listed);
+        assert_eq!(issues.len(), 3);
+        assert!(issues.iter().all(|i| i.code == "E-DOCTOR-ATTESTATION"));
+    }
 
     // frob:tests escape_non_ascii
     #[test]
