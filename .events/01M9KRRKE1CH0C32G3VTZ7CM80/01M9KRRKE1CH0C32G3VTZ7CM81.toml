@@ -1,0 +1,8 @@
+kind = "create"
+title = "crunk check silently accepts an unterminated CSS block with no parse warning"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-11T23:59:37Z"
+actor = "lognd"
+rev = 1

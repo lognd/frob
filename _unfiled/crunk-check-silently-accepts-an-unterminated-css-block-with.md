@@ -1,0 +1,10 @@
++++
+id = "01M9KRRKE1CH0C32G3VTZ7CM80"
+title = "crunk check silently accepts an unterminated CSS block with no parse warning"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-11T23:59:37Z"
+updated = "2026-12-11T23:59:37Z"
++++
