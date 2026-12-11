@@ -1,0 +1,8 @@
+kind = "create"
+title = "crunk ingest misses class selectors inside :is()/:not()/:where()/:has()"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-11T23:59:24Z"
+actor = "lognd"
+rev = 1
