@@ -4,8 +4,8 @@ title = "ledger: attestation evidence is verified only at write time; folds acce
 type = "bug"
 category = "todo"
 priority = "medium"
-points = 3
+points = 2
 reporter = "lognd"
 created = "2026-12-11T22:08:20Z"
-updated = "2026-12-11T22:08:20Z"
+updated = "2026-12-11T22:59:51Z"
 +++
