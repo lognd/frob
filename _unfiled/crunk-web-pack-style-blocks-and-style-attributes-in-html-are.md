@@ -4,7 +4,8 @@ title = "crunk-web pack: style blocks and style attributes in HTML are not parse
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 5
 reporter = "lognd"
 created = "2026-12-11T23:59:36Z"
-updated = "2026-12-11T23:59:36Z"
+updated = "2026-12-11T23:59:41Z"
 +++
