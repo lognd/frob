@@ -64,7 +64,7 @@ The first line is the version header, the second names the module. The
 grimble check --text
 ```
 
-An empty model passes (exit 0) and reports no errors. On the Rust file above it also lists four `unresolved` lines (`ERR003`, `PAIR001`, `RES001`, `TYPING004`: rules that have no Rust detector, so the file "cannot be judged"); they do not fail the gate. `check` prints the findings and
+An empty model passes (exit 0) and reports no errors. On the Rust file above it also prints one `unresolved` line ("4 rule/language pair(s) have no detector for rust": `ERR003`, `PAIR001`, `RES001`, `TYPING004`, so the file "cannot be judged"); it does not fail the gate. `check` prints the findings and
 exits 1 when any is at or above `fail_on` (default `error`; override with
 `--fail-on error|none`; `warn` and `advisory` were retired and are a usage error). Add `--text` for a human view, or pipe
 the output for the JSON envelope.
@@ -108,7 +108,7 @@ second `--check` is clean.
 grimble check --text || test $? -eq 1
 ```
 
-Two things come back. A `FLOW001` error: the flow `save` carries `Secret`
+Three errors come back (the third, `SYS004`, is explained in step 5). A `FLOW001` error: the flow `save` carries `Secret`
 into `store`, whose clearance is `Public`, and nothing declassifies it. And a
 `CAP001` error: `src/lib.rs` reads a file, and `app` has no `fs.read` grant.
 Findings print as `path:line:col: severity RULE message`; a finding with no

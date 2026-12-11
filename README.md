@@ -218,8 +218,9 @@ frob board
 ```
 
 `frob init` writes `frob.toml` and `.gitattributes` (the ledger merge driver)
-and ignores `.frob/`; commit them. A fresh `frob check` on a repository with
-no tickets passes. A file with no language adapter is reported as "unresolved"
+and ignores `.frob/`; commit them. A fresh `frob check` on a Rust repository with
+no tickets passes (a Python project needs `uv`/`uvx` for the ruff stage and a TypeScript project with
+tests needs a coverage report, or the check fails with TOOL001 or COV004). A file with no language adapter is reported as "unresolved"
 and does not fail the gate. A new ticket with no parent story then makes a plain
 `frob check` report planning findings (PM007, and PM032 until three good-first tickets are
 ready) until the ticket is placed in a story or labelled `no-story`; the
@@ -242,8 +243,8 @@ crunk check
 
 `grimble init` writes `grimble.toml` and seeds `design/model.grmb`. `crunk init`
 scaffolds `crunk.toml`, which `crunk check` needs. Until the seeded model owns your code, a
-plain `grimble check` reports unresolved findings and exits non-zero (the `VET008` rule is
-required and examined nothing), which is the gate saying "not yet modelled", not a fault. See
+plain `grimble check` reports an `unresolved` line (rules with no detector for your language) and exits 0,
+which is the gate saying "not yet modelled", not a fault. See
 [docs/guides/grimble.md](docs/guides/grimble.md) and
 [docs/guides/crunk-quickstart.md](docs/guides/crunk-quickstart.md).
 
