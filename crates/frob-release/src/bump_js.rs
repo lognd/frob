@@ -495,4 +495,28 @@ mod tests {
         ));
         assert!(plan(r, "1.0.0", true).unwrap().is_some());
     }
+
+    // frob:tests crates/frob-release/src/bump_js.rs::plan
+    #[test]
+    #[ignore = "audit 2026-12b finding 1: a workspace pattern with `..` escapes the repository root"]
+    fn a_workspace_pattern_cannot_leave_the_root() {
+        let d = tempfile::tempdir().unwrap();
+        let r = d.path().join("repo");
+        put(
+            &r,
+            "package.json",
+            "{\"name\":\"r\",\"version\":\"1.0.0\",\"workspaces\":[\"../outside\"]}",
+        );
+        put(
+            d.path(),
+            "outside/package.json",
+            "{\"name\":\"o\",\"version\":\"1.0.0\"}",
+        );
+        let planned = plan(&r, "2.0.0", false);
+        let escaped = planned.as_ref().is_ok_and(|p| {
+            p.as_ref()
+                .is_some_and(|(e, _)| e.iter().any(|e| e.path.contains("..")))
+        });
+        assert!(!escaped, "an edit was planned outside the root");
+    }
 }
