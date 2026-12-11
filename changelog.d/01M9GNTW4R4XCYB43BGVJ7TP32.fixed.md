@@ -1,1 +1,1 @@
-The Windows CI job puts Git for Windows bash first on PATH before `install-action`, whose wrapper failed to start a bare `bash` on three runs in a row.
+The Windows CI job installs only nextest with `install-action`; installing `cargo-insta` there failed on the runner image having no `unzip`, which was mistaken for a bash startup failure.

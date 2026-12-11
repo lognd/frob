@@ -170,20 +170,18 @@ jobs:
       # (actions/partner-runner-images#169, "bash startup failure"), which reddened `ci required`
       # on a retry-clears-it flake. Run it once tolerating failure, then once more only if it failed.
       # frob:ticket 01M9GNTW4R4XCYB43BGVJ7TP32
-      # ~VJ7TP32: the action's PowerShell wrapper runs a bare `bash`; three runs in a row failed to
-      # start it, so Git for Windows' bash is put first on PATH ahead of any other bash.exe.
-      - name: Put Git bash first on PATH
-        shell: pwsh
-        run: Add-Content -Path $env:GITHUB_PATH -Value "C:\Program Files\Git\bin"
+      # ~VJ7TP32: the failure was not bash: the Windows image has no `unzip`, which installing
+      # cargo-insta needs ("unzip: command not found"). Only Linux runs insta, deny, shear and typos,
+      # so Windows installs nextest alone.
       - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         id: install-tools
         continue-on-error: true
         with:
-          tool: nextest,cargo-insta@1.48.0,cargo-deny@0.19.9,cargo-shear@1.14.0,typos@1.50.3
+          tool: ${{ runner.os == 'Linux' && 'nextest,cargo-insta@1.48.0,cargo-deny@0.19.9,cargo-shear@1.14.0,typos@1.50.3' || 'nextest' }}
       - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         if: steps.install-tools.outcome == 'failure'
         with:
-          tool: nextest,cargo-insta@1.48.0,cargo-deny@0.19.9,cargo-shear@1.14.0,typos@1.50.3
+          tool: ${{ runner.os == 'Linux' && 'nextest,cargo-insta@1.48.0,cargo-deny@0.19.9,cargo-shear@1.14.0,typos@1.50.3' || 'nextest' }}
       # The tests need a python3 on PATH; pytest itself comes from uv (pip is refused on PEP 668 hosts).
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
