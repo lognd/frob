@@ -4,8 +4,9 @@ title = "is_test_fn hashes the whole file text per symbol record, O(records x fi
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-11T23:43:39Z"
-updated = "2026-12-11T23:43:39Z"
+updated = "2026-12-11T23:43:46Z"
 scope = ["crates/frob-tests"]
 +++
