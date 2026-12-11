@@ -1,0 +1,10 @@
+kind = "create"
+title = "gob-packs: tree digest reads files unbounded and skips the hardlink check off unix (digest/mod.rs)"
+type = "bug"
+category = "todo"
+priority = "medium"
+points = 1
+scope = ["crates/gob-packs"]
+at = "2026-12-11T22:39:42Z"
+actor = "lognd"
+rev = 1
