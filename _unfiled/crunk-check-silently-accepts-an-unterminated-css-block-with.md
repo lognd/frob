@@ -4,7 +4,8 @@ title = "crunk check silently accepts an unterminated CSS block with no parse wa
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-11T23:59:37Z"
-updated = "2026-12-11T23:59:37Z"
+updated = "2026-12-11T23:59:42Z"
 +++
