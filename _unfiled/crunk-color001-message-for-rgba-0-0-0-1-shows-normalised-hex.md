@@ -1,0 +1,10 @@
++++
+id = "01M9KRRM0A3BMEF082CJQ6PAAG"
+title = "crunk COLOR001 message for rgba(0,0,0,.1) shows normalised hex instead of the source literal"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-11T23:59:38Z"
+updated = "2026-12-11T23:59:38Z"
++++
