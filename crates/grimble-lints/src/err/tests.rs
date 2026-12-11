@@ -199,9 +199,15 @@ fn rule_ids_follow_kinds() {
 // frob:ticket 01M9H5YCSAN41MXX1TAR4HQNZB
 // frob:tests crates/grimble-lints/src/err.rs::handler_site
 #[test]
-fn a_log_word_or_throw_inside_a_comment_does_not_make_a_handler_clean() {
+fn a_log_word_inside_a_python_comment_does_not_make_a_handler_clean() {
     let py = "try:\n    f()\nexcept Exception:\n    # logger.error(e)\n    pass\n";
     assert_eq!(kinds(Language::Python, py), ONE_EMPTY);
+}
+
+// frob:ticket 01M9H5YCSAN41MXX1TAR4HQNZB
+// frob:tests crates/grimble-lints/src/err.rs::handler_site
+#[test]
+fn a_throw_inside_a_typescript_comment_does_not_make_a_handler_clean() {
     let ts = "try { f(); } catch (e) { /* throw e */ }\n";
     assert_eq!(kinds(Language::TypeScript, ts), ONE_EMPTY);
 }

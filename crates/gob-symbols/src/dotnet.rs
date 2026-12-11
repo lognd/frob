@@ -879,6 +879,12 @@ mod tests {
         let p = parse_project("a.csproj", text).expect("parses");
         let n = p.nullable.expect("nullable set");
         assert_eq!((n.line, n.value.as_str()), (3, "disable"));
+    }
+
+    // frob:ticket 01M9GMW7HT341DQJAHKE5EMPXM
+    // frob:tests crates/gob-symbols/src/dotnet.rs::parse_project
+    #[test]
+    fn a_project_without_the_nullable_property_reports_none() {
         let bare = parse_project("a.csproj", "<Project />").expect("parses");
         assert_eq!(bare.nullable, None);
     }
