@@ -1,0 +1,8 @@
+kind = "create"
+title = "PM007 remedy text names a nonexistent verb 'frob ticket edit --parent'; the verb is 'frob ticket update --parent'"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-11T22:40:54Z"
+actor = "lognd"
+rev = 1
