@@ -1,0 +1,9 @@
+kind = "create"
+title = "frob check runs grimble twice cold: the PM037 graph run and the sibling stage share no bind cache and may overlap"
+type = "bug"
+category = "todo"
+priority = "medium"
+scope = ["crates/frob-check"]
+at = "2026-12-11T23:43:38Z"
+actor = "lognd"
+rev = 1
