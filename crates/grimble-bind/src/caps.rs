@@ -2669,6 +2669,40 @@ fn node_open_mode(c: &gob_symbols::CallArgs) -> OpenMode {
     }
 }
 
+/// Refine a TypeScript `fs.open` or C# `File.Open` / `FileStream` use by its flags; `None` when `u`
+/// is neither, otherwise whether to keep it.
+// frob:ticket 01M6607PNADTX05EN95DD646KD
+fn refine_flag_open(
+    code: &CodeFile,
+    sources: &mut Sources,
+    parsed: &mut BTreeMap<String, BTreeMap<(u32, String), Vec<gob_symbols::CallArgs>>>,
+    u: &Use,
+    added: &mut Vec<Use>,
+) -> Option<bool> {
+    let mode = if code.language == "typescript" && node_fs_open(&u.callee) {
+        let calls = parsed
+            .entry(u.file.clone())
+            .or_insert_with(|| calls_by_line(code));
+        match (u.line, u.offset) {
+            (Some(line), Some(offset)) => calls
+                .get(&(line, String::new()))
+                .into_iter()
+                .flatten()
+                .find(|c| c.offset == offset)
+                .map_or(OpenMode::Unknown, node_open_mode),
+            _ => return Some(true),
+        }
+    } else if code.language == "csharp" && dotnet_open(&u.callee) {
+        match (u.offset, sources.of(code)) {
+            (Some(offset), Some(src)) => csopen::open_mode(src, offset),
+            _ => OpenMode::Unknown,
+        }
+    } else {
+        return None;
+    };
+    Some(apply_flag_mode(&mode, u, added))
+}
+
 /// Fold a proven open `mode` into the use `u` of an open that sits in both `fs.read` and `fs.write`
 /// vocabularies; returns whether to keep `u`. A read-only open drops its write half, a write-only
 /// open drops its read half and an unproven mode keeps the read and turns the write into a May use.
@@ -2795,27 +2829,8 @@ fn refine_open_modes(cx: &Cx<'_>, uses: &mut Uses) {
             if code.language == "rust" {
                 return refine_open_options(code, &mut sources, u, &mut added);
             }
-            if code.language == "typescript" && node_fs_open(&u.callee) {
-                let (Some(line), Some(offset)) = (u.line, u.offset) else {
-                    return true;
-                };
-                let calls = parsed
-                    .entry(u.file.clone())
-                    .or_insert_with(|| calls_by_line(code));
-                let mode = calls
-                    .get(&(line, String::new()))
-                    .into_iter()
-                    .flatten()
-                    .find(|c| c.offset == offset)
-                    .map_or(OpenMode::Unknown, node_open_mode);
-                return apply_flag_mode(&mode, u, &mut added);
-            }
-            if code.language == "csharp" && dotnet_open(&u.callee) {
-                let mode = match (u.offset, sources.of(code)) {
-                    (Some(offset), Some(src)) => csopen::open_mode(src, offset),
-                    _ => OpenMode::Unknown,
-                };
-                return apply_flag_mode(&mode, u, &mut added);
+            if let Some(keep) = refine_flag_open(code, &mut sources, &mut parsed, u, &mut added) {
+                return keep;
             }
             if u.atom != "fs.read" || last_segment(&u.callee) != "open" || code.language != "python"
             {

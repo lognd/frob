@@ -60,10 +60,8 @@ fn open_site(root: Node<'_>, offset: usize) -> Option<Node<'_>> {
 fn fold(mode: Option<&str>, access: Option<&str>) -> OpenMode {
     match (mode, access) {
         (_, Some("Read")) => OpenMode::Read,
-        (_, Some("Write")) => OpenMode::Write { reads: false },
-        (_, Some("ReadWrite")) => OpenMode::Write { reads: true },
-        (Some("Append"), None) => OpenMode::Write { reads: false },
-        (Some(_), None) => OpenMode::Write { reads: true },
+        (_, Some("Write")) | (Some("Append"), None) => OpenMode::Write { reads: false },
+        (_, Some("ReadWrite")) | (Some(_), None) => OpenMode::Write { reads: true },
         _ => OpenMode::Unknown,
     }
 }
