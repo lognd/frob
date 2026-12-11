@@ -1,0 +1,1 @@
+grimble CAP analysis now types Python sockets that cross functions and tuple unpacking within a file: a value returned by a plain function whose every return is one constructor, and each name of `a, b = socket.socketpair()`. Sockets imported from another module are still reported as unresolved.

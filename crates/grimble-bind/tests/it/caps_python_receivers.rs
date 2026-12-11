@@ -82,6 +82,24 @@ fn p12_cap_send_alone_is_a_net_connect() {
     assert!(has(&f, "net.connect", true), "{f:?}");
 }
 
+// frob:ticket 01M65JKTKG95V20BG9SQZ5SJDH
+// frob:ticket 01M65JKV4GY7XHQ0ER4YRQVZCV
+// frob:tests crates/grimble-bind/src/caps.rs::scan_python_receivers
+#[test]
+fn attribute_returned_and_unpacked_sockets_are_certain_uses() {
+    let f = one(
+        "import socket\n\nclass C:\n    def __init__(self):\n        self.sock = socket.socket()\n\n    def go(self):\n        self.sock.connect((\"h\", 1))\n",
+    );
+    assert!(has(&f, "net.connect", true), "{f:?}");
+    assert!(!has(&f, "net.connect", false), "{f:?}");
+    let f = one(
+        "import socket\n\ndef make():\n    return socket.socket()\n\ndef go():\n    s = make()\n    s.connect((\"h\", 1))\n",
+    );
+    assert!(has(&f, "net.connect", true), "{f:?}");
+    let f = one("import socket\n\ndef go():\n    a, b = socket.socketpair()\n    a.send(b\"x\")\n");
+    assert!(has(&f, "net.connect", true), "{f:?}");
+}
+
 // frob:tests crates/grimble-bind/src/caps.rs::scan_python_receivers
 #[test]
 fn p13_cap_with_target_and_copied_receiver_are_typed() {

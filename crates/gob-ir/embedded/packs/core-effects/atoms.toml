@@ -13,7 +13,7 @@ format = 1
 [[receiver_family]]
 lang = "python"
 module = "socket"
-ctors = ["socket.socket", "socket.create_connection", "socket.create_server", "socket.fromfd", "socket.SocketType"]
+ctors = ["socket.socket", "socket.create_connection", "socket.create_server", "socket.fromfd", "socket.socketpair", "socket.SocketType"]
 methods = ["net.connect:connect", "net.connect:connect_ex", "net.connect:send", "net.connect:sendall", "net.connect:sendto", "net.listen:listen", "net.listen:bind"]
 
 # Archive extraction writes the member paths the archive names (audit case p19).

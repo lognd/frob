@@ -1,0 +1,1 @@
+grimble CAP analysis now types Python instance-attribute receivers: `self.sock = socket.socket()` in one method makes `self.sock.connect(..)` in another a certain `net.connect` when every assignment to that attribute in the class agrees on one constructor.

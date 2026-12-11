@@ -1,0 +1,1 @@
+grimble CAP analysis now orders a multiply bound Python name by flow: a receiver is typed by the last unconditional binding before the call plus any conditional rebindings after it, so a dead earlier rebinding no longer leaves the receiver unresolved, while a conditional, looped or later closure-visible rebinding still does.

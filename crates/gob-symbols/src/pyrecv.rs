@@ -67,15 +67,43 @@ enum Bound {
     Ctor(String),
     /// A copy of another name in the same scope.
     Alias(String),
+    /// The result of calling the function bound to this name.
+    Call(String),
+    /// A plain function definition, by the index of its scope.
+    Func(usize),
     /// Anything else: a parameter, a loop target, an import, an unresolved call.
     Other,
+}
+
+/// One binding of a name, with where and how it happens in its scope.
+#[derive(Clone, Debug)]
+struct Binding {
+    b: Bound,
+    /// Byte offset where the binding statement ends.
+    off: usize,
+    /// Under an `if`, loop, `try` or `match`: it may not run.
+    cond: bool,
+    /// Inside a loop: a later binding can reach an earlier use.
+    looped: bool,
 }
 
 /// One lexical scope: its bindings and its parent.
 struct Scope {
     parent: Option<usize>,
     class: bool,
-    bound: BTreeMap<String, Vec<Bound>>,
+    bound: BTreeMap<String, Vec<Binding>>,
+    /// The values of the `return` statements of a function scope.
+    returns: Vec<Binding>,
+    /// For a method, the class scope that owns it and the name of its first parameter.
+    method_of: Option<(usize, String)>,
+}
+
+/// A receiver call awaiting resolution.
+struct Pending {
+    scope: usize,
+    call: ReceiverCall,
+    recv: Option<Recv>,
+    looped: bool,
 }
 
 /// The syntax-tree walk's state.
@@ -85,7 +113,11 @@ struct Walk<'a> {
     scopes: Vec<Scope>,
     poisoned: BTreeSet<String>,
     imported: BTreeSet<String>,
-    pending: Vec<(usize, ReceiverCall, Option<Recv>)>,
+    pending: Vec<Pending>,
+    /// Instance attributes assigned through the first parameter of a method, per class scope.
+    attrs: BTreeMap<(usize, String), Vec<(usize, Binding)>>,
+    cond: bool,
+    looped: bool,
 }
 
 /// A receiver awaiting resolution once every binding is known.
@@ -93,11 +125,16 @@ struct Walk<'a> {
 enum Recv {
     Name(String),
     Ctor(String),
+    /// `base.attr`, `base` being the first parameter of a method.
+    Attr(String, String),
 }
 
 /// The method calls of Python `source` with their receivers' constructors.
 ///
 /// Returns an empty result when the file does not parse.
+// frob:ticket 01M65H96VGNFJW5GY8BVMAW61Q
+// frob:ticket 01M65JKTKG95V20BG9SQZ5SJDH
+// frob:ticket 01M65JKV4GY7XHQ0ER4YRQVZCV
 #[must_use]
 pub fn python_receiver_calls(source: &str) -> PythonReceivers {
     let ParseResult::Parsed(tree) = parse(Language::Python, source, &ParseLimits::default()) else {
@@ -122,20 +159,27 @@ pub fn python_receiver_calls(source: &str) -> PythonReceivers {
             parent: None,
             class: false,
             bound: BTreeMap::new(),
+            returns: Vec::new(),
+            method_of: None,
         }],
         poisoned: BTreeSet::new(),
         imported: BTreeSet::new(),
         pending: Vec::new(),
+        attrs: BTreeMap::new(),
+        cond: false,
+        looped: false,
     };
     w.visit(tree.root(), 0);
     reached.extend(std::mem::take(&mut w.imported));
     let pending = std::mem::take(&mut w.pending);
     let calls: Vec<ReceiverCall> = pending
         .into_iter()
-        .map(|(scope, mut call, recv)| {
-            call.ty = match recv {
-                Some(Recv::Ctor(p)) => Some(p),
-                Some(Recv::Name(n)) => w.resolve(&n, scope, 0),
+        .map(|p| {
+            let mut call = p.call;
+            call.ty = match p.recv {
+                Some(Recv::Ctor(c)) => Some(c),
+                Some(Recv::Name(n)) => w.resolve(&n, p.scope, Some(call.offset), p.looped, 0),
+                Some(Recv::Attr(base, attr)) => w.resolve_attr(&base, &attr, p.scope, 0),
                 None => None,
             };
             call
@@ -150,8 +194,74 @@ impl Walk<'_> {
         self.src[n.start_byte()..n.end_byte()].to_owned()
     }
 
-    fn bind(&mut self, scope: usize, name: String, b: Bound) {
+    // frob:ticket 01M65H96VGNFJW5GY8BVMAW61Q
+    fn binding(&self, b: Bound, at: Node<'_>) -> Binding {
+        Binding {
+            b,
+            off: at.end_byte(),
+            cond: self.cond,
+            looped: self.looped,
+        }
+    }
+
+    // frob:ticket 01M65H96VGNFJW5GY8BVMAW61Q
+    fn bind(&mut self, scope: usize, name: String, b: Binding) {
         self.scopes[scope].bound.entry(name).or_default().push(b);
+    }
+
+    /// The method scope whose first parameter is `base`, seen from `scope`.
+    // frob:ticket 01M65JKTKG95V20BG9SQZ5SJDH
+    fn method_scope(&self, base: &str, scope: usize) -> Option<usize> {
+        let mut cur = Some(scope);
+        while let Some(i) = cur {
+            if matches!(&self.scopes[i].method_of, Some((_, s)) if s == base) {
+                return Some(i);
+            }
+            cur = self.scopes[i].parent;
+        }
+        None
+    }
+
+    /// Records an assignment to `obj.attr` where `obj` is the first parameter of a method.
+    // frob:ticket 01M65JKTKG95V20BG9SQZ5SJDH
+    fn note_attr(&mut self, target: Node<'_>, b: Bound, scope: usize) {
+        let (Some(obj), Some(attr)) = (
+            target.child_by_field_name("object"),
+            target.child_by_field_name("attribute"),
+        ) else {
+            return;
+        };
+        if obj.kind() != "identifier" {
+            return;
+        }
+        let Some(m) = self.method_scope(&self.text(obj), scope) else {
+            return;
+        };
+        let Some((class, _)) = self.scopes[m].method_of.clone() else {
+            return;
+        };
+        let at = self.binding(b, target);
+        let name = self.text(attr);
+        self.attrs
+            .entry((class, name))
+            .or_default()
+            .push((scope, at));
+    }
+
+    /// What binding `v` to a name gives it.
+    // frob:ticket 01M65JKV4GY7XHQ0ER4YRQVZCV
+    fn value_bound(&self, v: Node<'_>) -> Bound {
+        if let Some(p) = self.ctor_of(v) {
+            return Bound::Ctor(p);
+        }
+        match v.kind() {
+            "identifier" => Bound::Alias(self.text(v)),
+            "call" => match v.child_by_field_name("function") {
+                Some(f) if f.kind() == "identifier" => Bound::Call(self.text(f)),
+                _ => Bound::Other,
+            },
+            _ => Bound::Other,
+        }
     }
 
     /// The qualified constructor path of `n` when it is a call of an import-resolved callee.
@@ -164,13 +274,16 @@ impl Walk<'_> {
     }
 
     /// Marks every name a pattern binds as bound to something unknown.
+    // frob:ticket 01M65JKTKG95V20BG9SQZ5SJDH
     fn bind_pattern_other(&mut self, n: Node<'_>, scope: usize) {
         match n.kind() {
             "identifier" => {
                 let name = self.text(n);
-                self.bind(scope, name, Bound::Other);
+                let b = self.binding(Bound::Other, n);
+                self.bind(scope, name, b);
             }
-            "attribute" | "subscript" => {}
+            "attribute" => self.note_attr(n, Bound::Other, scope),
+            "subscript" => {}
             _ => {
                 let mut c = n.walk();
                 for k in n.named_children(&mut c) {
@@ -180,22 +293,40 @@ impl Walk<'_> {
         }
     }
 
-    /// Binds the simple target `name` to what `value` is, else to `Other`.
-    fn bind_value(&mut self, target: Node<'_>, value: Option<Node<'_>>, scope: usize) {
-        if target.kind() != "identifier" {
-            self.bind_pattern_other(target, scope);
-            return;
+    /// Binds the simple target `name` to what `value` is, else to `Other`. A tuple target of a
+    /// constructor call (`a, b = socket.socketpair()`) binds each plain name to that constructor.
+    // frob:ticket 01M65JKV4GY7XHQ0ER4YRQVZCV
+    // frob:ticket 01M65JKTKG95V20BG9SQZ5SJDH
+    fn bind_value(
+        &mut self,
+        target: Node<'_>,
+        value: Option<Node<'_>>,
+        scope: usize,
+        end: Node<'_>,
+    ) {
+        let bound = value.map_or(Bound::Other, |v| self.value_bound(v));
+        match target.kind() {
+            "identifier" => {
+                let name = self.text(target);
+                let b = self.binding(bound, end);
+                self.bind(scope, name, b);
+            }
+            "attribute" => self.note_attr(target, bound, scope),
+            "pattern_list" | "tuple_pattern" | "list_pattern" => {
+                let mut c = target.walk();
+                for k in target.named_children(&mut c) {
+                    match (&bound, k.kind()) {
+                        (Bound::Ctor(_), "identifier") => {
+                            let name = self.text(k);
+                            let b = self.binding(bound.clone(), end);
+                            self.bind(scope, name, b);
+                        }
+                        _ => self.bind_pattern_other(k, scope),
+                    }
+                }
+            }
+            _ => self.bind_pattern_other(target, scope),
         }
-        let name = self.text(target);
-        let b = match value {
-            Some(v) => match (self.ctor_of(v), v.kind()) {
-                (Some(p), _) => Bound::Ctor(p),
-                (None, "identifier") => Bound::Alias(self.text(v)),
-                _ => Bound::Other,
-            },
-            None => Bound::Other,
-        };
-        self.bind(scope, name, b);
     }
 
     fn bind_params(&mut self, params: Node<'_>, scope: usize) {
@@ -220,32 +351,92 @@ impl Walk<'_> {
             parent: Some(parent),
             class,
             bound: BTreeMap::new(),
+            returns: Vec::new(),
+            method_of: None,
         });
         self.scopes.len() - 1
     }
 
+    /// Binds the name of a function definition: a plain `def` is a known function, an `async def`,
+    /// a decorated one and a lambda are not.
+    // frob:ticket 01M65JKV4GY7XHQ0ER4YRQVZCV
+    fn bind_def(&mut self, n: Node<'_>, scope: usize, inner: usize) {
+        let Some(name) = n.child_by_field_name("name") else {
+            return;
+        };
+        let decorated = n
+            .parent()
+            .is_some_and(|p| p.kind() == "decorated_definition");
+        let is_async = n.child(0).is_some_and(|c| c.kind() == "async");
+        if n.kind() != "function_definition" || decorated || is_async {
+            self.bind_pattern_other(name, scope);
+            return;
+        }
+        let text = self.text(name);
+        let b = self.binding(Bound::Func(inner), n);
+        self.bind(scope, text, b);
+    }
+
+    /// Records the value of a `return` statement of the function `scope`.
+    // frob:ticket 01M65JKV4GY7XHQ0ER4YRQVZCV
+    fn note_return(&mut self, n: Node<'_>, scope: usize) {
+        let bound = n
+            .named_child(0)
+            .map_or(Bound::Other, |v| self.value_bound(v));
+        let b = self.binding(bound, n);
+        self.scopes[scope].returns.push(b);
+    }
+
+    // frob:ticket 01M65H96VGNFJW5GY8BVMAW61Q
+    // frob:ticket 01M65JKTKG95V20BG9SQZ5SJDH
+    // frob:ticket 01M65JKV4GY7XHQ0ER4YRQVZCV
     fn visit(&mut self, n: Node<'_>, scope: usize) {
+        let saved = (self.cond, self.looped);
+        match n.kind() {
+            "if_statement"
+            | "try_statement"
+            | "match_statement"
+            | "conditional_expression"
+            | "for_in_clause" => self.cond = true,
+            "for_statement" | "while_statement" => {
+                self.cond = true;
+                self.looped = true;
+            }
+            _ => {}
+        }
         let mut inner = scope;
         match n.kind() {
             "function_definition" | "lambda" => {
-                if let Some(name) = n.child_by_field_name("name") {
-                    self.bind_pattern_other(name, scope);
-                }
                 inner = self.new_scope(scope, false);
+                self.bind_def(n, scope, inner);
                 if let Some(p) = n.child_by_field_name("parameters") {
+                    if self.scopes[scope].class
+                        && let Some(first) = p.named_child(0).filter(|f| f.kind() == "identifier")
+                    {
+                        let first = self.text(first);
+                        self.scopes[inner].method_of = Some((scope, first));
+                    }
+                    (self.cond, self.looped) = (false, false);
                     self.bind_params(p, inner);
                 }
+                (self.cond, self.looped) = (false, false);
             }
             "class_definition" => {
                 if let Some(name) = n.child_by_field_name("name") {
                     self.bind_pattern_other(name, scope);
                 }
                 inner = self.new_scope(scope, true);
+                (self.cond, self.looped) = (false, false);
+            }
+            "return_statement" => self.note_return(n, scope),
+            "yield" => {
+                let b = self.binding(Bound::Other, n);
+                self.scopes[scope].returns.push(b);
             }
             "assignment" => {
                 if let Some(left) = n.child_by_field_name("left") {
                     let right = n.child_by_field_name("right");
-                    self.bind_value(left, right, scope);
+                    self.bind_value(left, right, scope, n);
                 }
             }
             "augmented_assignment" | "named_expression" => {
@@ -270,7 +461,7 @@ impl Walk<'_> {
                     } else {
                         alias
                     };
-                    self.bind_value(target, value.filter(|v| v.kind() == "call"), scope);
+                    self.bind_value(target, value.filter(|v| v.kind() == "call"), scope, n);
                 }
             }
             "import_statement" | "import_from_statement" => {
@@ -290,6 +481,7 @@ impl Walk<'_> {
         for k in n.children(&mut c) {
             self.visit(k, inner);
         }
+        (self.cond, self.looped) = saved;
     }
 
     /// Every name an import statement binds becomes `Other`.
@@ -316,12 +508,14 @@ impl Walk<'_> {
             };
             if let Some(b) = bound {
                 let name = self.text(b);
-                self.bind(scope, name, Bound::Other);
+                let b = self.binding(Bound::Other, n);
+                self.bind(scope, name, b);
             }
         }
     }
 
     /// Records `recv.method(..)` for later resolution.
+    // frob:ticket 01M65JKTKG95V20BG9SQZ5SJDH
     fn note_call(&mut self, call: Node<'_>, scope: usize) {
         let Some(f) = call.child_by_field_name("function") else {
             return;
@@ -337,6 +531,15 @@ impl Walk<'_> {
         };
         let recv = match obj.kind() {
             "identifier" => Some(Recv::Name(self.text(obj))),
+            "attribute" => match (
+                obj.child_by_field_name("object"),
+                obj.child_by_field_name("attribute"),
+            ) {
+                (Some(base), Some(a)) if base.kind() == "identifier" => {
+                    Some(Recv::Attr(self.text(base), self.text(a)))
+                }
+                _ => None,
+            },
             _ => self.ctor_of(obj).map(Recv::Ctor),
         };
         let rc = ReceiverCall {
@@ -346,7 +549,12 @@ impl Walk<'_> {
             recv: self.text(obj),
             ty: None,
         };
-        self.pending.push((scope, rc, recv));
+        self.pending.push(Pending {
+            scope,
+            call: rc,
+            recv,
+            looped: self.looped,
+        });
     }
 
     /// The scope that owns `name` as seen from `scope` (class scopes are visible only directly).
@@ -362,21 +570,107 @@ impl Walk<'_> {
         None
     }
 
+    /// The bindings of a name that can reach a use at `pos` of the same scope: from the last
+    /// unconditional binding before it onward. Every binding when the use is in another scope,
+    /// in a loop, or has no binding before it.
+    // frob:ticket 01M65H96VGNFJW5GY8BVMAW61Q
+    fn reaching(bs: &[Binding], pos: Option<usize>, looped: bool) -> Vec<&Binding> {
+        let Some(p) = pos.filter(|_| !looped) else {
+            return bs.iter().collect();
+        };
+        let before: Vec<&Binding> = bs.iter().filter(|b| b.off < p).collect();
+        if before.is_empty() {
+            return bs.iter().collect();
+        }
+        let start = before.iter().rposition(|b| !b.cond).unwrap_or(0);
+        before[start..].to_vec()
+    }
+
+    /// The constructor one binding gives, else `None`.
+    // frob:ticket 01M65H96VGNFJW5GY8BVMAW61Q
+    // frob:ticket 01M65JKV4GY7XHQ0ER4YRQVZCV
+    fn eval(&self, b: &Binding, name: Option<&str>, scope: usize, depth: usize) -> Option<String> {
+        match &b.b {
+            Bound::Ctor(p) => Some(p.clone()),
+            Bound::Alias(o) if Some(o.as_str()) != name => {
+                self.resolve(o, scope, Some(b.off), b.looped, depth + 1)
+            }
+            Bound::Call(f) => self.resolve_call(f, scope, Some(b.off), b.looped, depth + 1),
+            Bound::Alias(_) | Bound::Func(_) | Bound::Other => None,
+        }
+    }
+
     /// The one constructor every binding of `name` agrees on, else `None`.
-    fn resolve(&self, name: &str, scope: usize, depth: usize) -> Option<String> {
+    // frob:ticket 01M65H96VGNFJW5GY8BVMAW61Q
+    fn resolve(
+        &self,
+        name: &str,
+        scope: usize,
+        pos: Option<usize>,
+        looped: bool,
+        depth: usize,
+    ) -> Option<String> {
         if depth > MAX_ALIAS_DEPTH || self.poisoned.contains(name) {
             return None;
         }
         let owner = self.owner(name, scope)?;
+        let use_pos = pos.filter(|_| owner == scope);
         let mut found: Option<String> = None;
-        for b in &self.scopes[owner].bound[name] {
-            let p = match b {
-                Bound::Ctor(p) => p.clone(),
-                Bound::Alias(other) if other != name => self.resolve(other, owner, depth + 1)?,
-                Bound::Alias(_) | Bound::Other => return None,
-            };
+        for b in Self::reaching(&self.scopes[owner].bound[name], use_pos, looped) {
+            let p = self.eval(b, Some(name), owner, depth)?;
             match &found {
                 Some(f) if *f != p => return None,
+                _ => found = Some(p),
+            }
+        }
+        found
+    }
+
+    /// The one constructor every value the plain function `f` returns agrees on, else `None`.
+    // frob:ticket 01M65JKV4GY7XHQ0ER4YRQVZCV
+    fn resolve_call(
+        &self,
+        f: &str,
+        scope: usize,
+        pos: Option<usize>,
+        looped: bool,
+        depth: usize,
+    ) -> Option<String> {
+        if depth > MAX_ALIAS_DEPTH || self.poisoned.contains(f) {
+            return None;
+        }
+        let owner = self.owner(f, scope)?;
+        let use_pos = pos.filter(|_| owner == scope);
+        let mut found: Option<String> = None;
+        for def in Self::reaching(&self.scopes[owner].bound[f], use_pos, looped) {
+            let Bound::Func(i) = def.b else {
+                return None;
+            };
+            if self.scopes[i].returns.is_empty() {
+                return None;
+            }
+            for r in &self.scopes[i].returns {
+                let p = self.eval(r, None, i, depth)?;
+                match &found {
+                    Some(x) if *x != p => return None,
+                    _ => found = Some(p),
+                }
+            }
+        }
+        found
+    }
+
+    /// The one constructor every `base.attr = ..` assignment of the class agrees on, else `None`.
+    // frob:ticket 01M65JKTKG95V20BG9SQZ5SJDH
+    fn resolve_attr(&self, base: &str, attr: &str, scope: usize, depth: usize) -> Option<String> {
+        let m = self.method_scope(base, scope)?;
+        let (class, _) = self.scopes[m].method_of.as_ref()?;
+        let list = self.attrs.get(&(*class, attr.to_owned()))?;
+        let mut found: Option<String> = None;
+        for (bscope, b) in list {
+            let p = self.eval(b, None, *bscope, depth)?;
+            match &found {
+                Some(x) if *x != p => return None,
                 _ => found = Some(p),
             }
         }
@@ -465,6 +759,96 @@ mod tests {
             "import socket, sqlite3\ndef go(c):\n    s = socket.socket()\n    if c:\n        s = sqlite3.connect('x')\n    s.connect(1)\n",
         );
         assert_eq!(sock(&t, "connect"), None);
+    }
+
+    // frob:ticket 01M65H96VGNFJW5GY8BVMAW61Q
+    // frob:tests crates/gob-symbols/src/pyrecv.rs::python_receiver_calls
+    #[test]
+    fn a_dead_rebinding_does_not_hide_the_live_constructor() {
+        let live = tys(
+            "import socket\ndef go():\n    s = make()\n    s = socket.socket()\n    s.connect(1)\n",
+        );
+        assert_eq!(sock(&live, "connect").as_deref(), Some("socket.socket"));
+        let alias = tys(
+            "import socket\ndef go():\n    s = socket.socket()\n    t = s\n    s = make()\n    t.connect(1)\n",
+        );
+        assert_eq!(sock(&alias, "connect").as_deref(), Some("socket.socket"));
+    }
+
+    // frob:ticket 01M65H96VGNFJW5GY8BVMAW61Q
+    // frob:tests crates/gob-symbols/src/pyrecv.rs::python_receiver_calls
+    #[test]
+    fn a_conditional_or_looped_rebinding_still_blocks_typing() {
+        for src in [
+            "import socket\ndef go(c):\n    s = socket.socket()\n    if c:\n        s = make()\n    s.connect(1)\n",
+            "import socket\ndef go(c):\n    s = socket.socket()\n    while c:\n        s.connect(1)\n        s = make()\n",
+            "import socket\ndef go():\n    s = socket.socket()\n    def h():\n        s.connect(1)\n    s = make()\n",
+        ] {
+            assert_eq!(sock(&tys(src), "connect"), None, "{src}");
+        }
+    }
+
+    // frob:ticket 01M65JKTKG95V20BG9SQZ5SJDH
+    // frob:tests crates/gob-symbols/src/pyrecv.rs::python_receiver_calls
+    #[test]
+    fn a_self_attribute_built_from_a_constructor_is_typed() {
+        let t = tys(
+            "import socket\nclass A:\n    def __init__(self):\n        self.sock = socket.socket()\n    def go(self):\n        self.sock.connect(1)\n",
+        );
+        assert_eq!(sock(&t, "connect").as_deref(), Some("socket.socket"));
+        let t = tys(
+            "import socket\nclass A:\n    def __init__(self):\n        s = socket.socket()\n        self.sock = s\n    def go(self):\n        self.sock.connect(1)\n",
+        );
+        assert_eq!(sock(&t, "connect").as_deref(), Some("socket.socket"));
+    }
+
+    // frob:ticket 01M65JKTKG95V20BG9SQZ5SJDH
+    // frob:tests crates/gob-symbols/src/pyrecv.rs::python_receiver_calls
+    #[test]
+    fn a_self_attribute_with_a_disagreeing_assignment_stays_untyped() {
+        for src in [
+            "import socket\nclass A:\n    def __init__(self, s):\n        self.sock = socket.socket()\n    def reset(self, s):\n        self.sock = s\n    def go(self):\n        self.sock.connect(1)\n",
+            "import socket\nclass A:\n    def __init__(self):\n        self.sock, self.x = make()\n        self.sock = socket.socket()\n    def go(self):\n        self.sock.connect(1)\n",
+        ] {
+            assert_eq!(sock(&tys(src), "connect"), None, "{src}");
+        }
+    }
+
+    // frob:ticket 01M65JKV4GY7XHQ0ER4YRQVZCV
+    // frob:tests crates/gob-symbols/src/pyrecv.rs::python_receiver_calls
+    #[test]
+    fn a_socket_returned_by_a_function_is_typed() {
+        let t = tys(
+            "import socket\ndef make():\n    s = socket.socket()\n    return s\ndef go():\n    c = make()\n    c.connect(1)\n",
+        );
+        assert_eq!(sock(&t, "connect").as_deref(), Some("socket.socket"));
+        let t = tys(
+            "import socket\ndef make():\n    return socket.socket()\ndef go():\n    make().connect(1)\n    make2 = make\n",
+        );
+        assert_eq!(sock(&t, "connect"), None);
+    }
+
+    // frob:ticket 01M65JKV4GY7XHQ0ER4YRQVZCV
+    // frob:tests crates/gob-symbols/src/pyrecv.rs::python_receiver_calls
+    #[test]
+    fn a_function_with_mixed_returns_stays_untyped() {
+        for src in [
+            "import socket\ndef make(c):\n    if c:\n        return socket.socket()\n    return None\ndef go():\n    s = make(1)\n    s.connect(1)\n",
+            "import socket\nasync def make():\n    return socket.socket()\nasync def go():\n    s = make()\n    s.connect(1)\n",
+        ] {
+            assert_eq!(sock(&tys(src), "connect"), None, "{src}");
+        }
+    }
+
+    // frob:ticket 01M65JKV4GY7XHQ0ER4YRQVZCV
+    // frob:tests crates/gob-symbols/src/pyrecv.rs::python_receiver_calls
+    #[test]
+    fn a_tuple_unpacked_constructor_result_types_each_name() {
+        let t = tys(
+            "import socket\ndef go():\n    a, b = socket.socketpair()\n    a.send(b'')\n    b.recv(1)\n",
+        );
+        assert_eq!(sock(&t, "send").as_deref(), Some("socket.socketpair"));
+        assert_eq!(sock(&t, "recv").as_deref(), Some("socket.socketpair"));
     }
 
     // frob:tests crates/gob-symbols/src/pyrecv.rs::python_receiver_calls
