@@ -1,0 +1,1 @@
+ERR001, ERR002 and ERR003 judge a handler from its parsed syntax node (caught type, filter and body statements) instead of stripping comments and re-tokenising the handler text, so a comment mentioning a logger or throw no longer makes a handler look clean.

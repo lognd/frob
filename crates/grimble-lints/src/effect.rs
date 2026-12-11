@@ -350,7 +350,8 @@ fn pair_of(c: &UCall) -> Option<&'static Pair> {
 }
 
 /// The tree node of `kind` spanning exactly `start..end`.
-fn node_at<'t>(root: Node<'t>, start: usize, end: usize, kind: &str) -> Option<Node<'t>> {
+// frob:ticket 01M9H5YCSAN41MXX1TAR4HQNZB
+pub(crate) fn node_at<'t>(root: Node<'t>, start: usize, end: usize, kind: &str) -> Option<Node<'t>> {
     let mut n = root.descendant_for_byte_range(start, end)?;
     loop {
         if n.start_byte() == start && n.end_byte() == end && n.kind() == kind {

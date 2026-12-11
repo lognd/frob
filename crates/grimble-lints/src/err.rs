@@ -4,19 +4,23 @@
 //! the `except_clause` / `catch_clause` nodes, a Rust `Err(..) => ..` arm is a `bind(pattern)`,
 //! an `if let Err(..)` is an `if_expression`, a `let _ = ..` is a `bind(let)` whose rhs is an
 //! `apply`, and the functions that declare fallibility are `unit(function|method)` nodes. The
-//! judgements the model cannot express yet stay on the text of the node's span (see
-//! docs/design/grimble/lint-classification.md section 3): whether a handler header catches
-//! everything, whether a body is empty, rethrows or logs, and whether a signature returns a
-//! `Result`.
+//! judgements the model cannot express yet are made on the parsed tree node of the handler
+//! (its caught type, filter and body statements), never on re-tokenised text. Only whether a
+//! Rust signature returns a `Result` stays on the text of the node's span (see
+//! docs/design/grimble/lint-classification.md section 3).
 
 // frob:ticket 01M4D956T20WN96P7A3K4B9CKF
 
 use std::collections::BTreeMap;
 
 use gob_ir::{Location, NodeId, Operator, Term, Universal};
-use gob_languages::Language;
+use gob_languages::{Language, ParseLimits, ParseResult, parse};
 use gob_symbols::model_of_source_checked;
 use gob_text::TextRange;
+use tree_sitter::Node;
+
+use crate::effect::node_at;
+use crate::res::text;
 
 /// Which swallowed-error shape a site is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -63,6 +67,9 @@ pub struct Site {
 /// Why a file could not be scanned.
 #[derive(Debug, thiserror::Error)]
 pub enum ScanError {
+    /// The file did not parse within the limits, or its grammar is not built in.
+    #[error("E-ERR-PARSE: {0}")]
+    Parse(String),
     /// The universal model of the file could not be built (an adapter bug).
     #[error("E-ERR-MODEL: {0}")]
     Model(String),
@@ -108,16 +115,21 @@ fn span_of<'t>(term: &Term, id: NodeId, text: &'t str) -> Option<Span<'t>> {
 /// # Errors
 ///
 /// [`ScanError`] when the universal model cannot be built.
+// frob:ticket 01M9H5YCSAN41MXX1TAR4HQNZB
 pub fn scan(language: Language, text: &str) -> Result<Vec<Site>, ScanError> {
     let Some(path) = model_path(language) else {
         return Ok(Vec::new());
     };
     let model = model_of_source_checked(path, text).map_err(|e| ScanError::Model(e.to_string()))?;
     let term = model.term();
+    let tree = match parse(language, text, &ParseLimits::default()) {
+        ParseResult::Parsed(tree) => tree,
+        ParseResult::Unresolved(u) => return Err(ScanError::Parse(u.reason.to_string())),
+    };
     let mut sites = if language == Language::Rust {
-        rust_sites(term, text)
+        rust_sites(term, text, tree.root())
     } else {
-        handler_sites(language, term, text)
+        handler_sites(language, term, text, tree.root())
     };
     sites.sort_by_key(|s| (s.range.start(), s.kind));
     sites.dedup();
@@ -130,16 +142,22 @@ pub fn scan(language: Language, text: &str) -> Result<Vec<Site>, ScanError> {
 }
 
 /// The Python, TypeScript or C# handlers of the model that swallow the error.
-fn handler_sites(language: Language, term: &Term, text: &str) -> Vec<Site> {
-    term.ids()
-        .filter(|id| {
-            matches!(
-                term.node(*id).op(),
-                Operator::Adapter(a) if matches!(a.name.as_str(), "except_clause" | "catch_clause")
-            )
+// frob:ticket 01M9H5YCSAN41MXX1TAR4HQNZB
+fn handler_sites(language: Language, term: &Term, text: &str, root: Node<'_>) -> Vec<Site> {
+    term
+        .ids()
+        .filter_map(|id| match term.node(id).op() {
+            Operator::Adapter(a) if matches!(a.name.as_str(), "except_clause" | "catch_clause") => {
+                Some((id, a.name.clone()))
+            }
+            _ => None,
         })
-        .filter_map(|id| span_of(term, id, text))
-        .filter_map(|sp| handler_site(language, sp))
+        .filter_map(|(id, kind)| {
+            let sp = span_of(term, id, text)?;
+            let (start, end) = (u32::from(sp.range.start()), u32::from(sp.range.end()));
+            let node = node_at(root, start as usize, end as usize, &kind)?;
+            handler_site(language, sp, node, text)
+        })
         .collect()
 }
 
@@ -151,110 +169,110 @@ fn site(kind: Kind, sp: Span<'_>, certainty: Certainty) -> Site {
     }
 }
 
-/// The text with line and block comments removed and whitespace trimmed.
-fn strip_comments(body: &str, hash: bool) -> String {
-    let mut out = String::new();
-    let mut rest = body;
-    while !rest.is_empty() {
-        if !hash && rest.starts_with("/*") {
-            rest = rest.find("*/").map_or("", |i| &rest[i + 2..]);
-        } else if (!hash && rest.starts_with("//")) || (hash && rest.starts_with('#')) {
-            rest = rest.find('\n').map_or("", |i| &rest[i..]);
-        } else {
-            let mut chars = rest.chars();
-            if let Some(c) = chars.next() {
-                out.push(c);
-            }
-            rest = chars.as_str();
-        }
-    }
-    out.trim().to_owned()
+/// The body block of a handler node: its last named child that is a block.
+// frob:ticket 01M9H5YCSAN41MXX1TAR4HQNZB
+fn handler_body(handler: Node<'_>) -> Option<Node<'_>> {
+    let mut cursor = handler.walk();
+    handler
+        .named_children(&mut cursor)
+        .filter(|c| matches!(c.kind(), "block" | "statement_block"))
+        .last()
 }
 
-/// Split a handler into its header and body: braces for C-like syntax, the first top-level `:` for Python.
-fn split(language: Language, text: &str) -> (&str, &str) {
-    if language == Language::Python {
-        let mut depth = 0_i32;
-        for (i, ch) in text.char_indices() {
-            match ch {
-                '(' | '[' | '{' => depth += 1,
-                ')' | ']' | '}' => depth -= 1,
-                ':' if depth == 0 => return (&text[..i], &text[i + 1..]),
-                _ => {}
-            }
-        }
-        return (text, "");
-    }
-    match (text.find('{'), text.rfind('}')) {
-        (Some(open), Some(close)) if close > open => (&text[..open], &text[open + 1..close]),
-        _ => (text, ""),
-    }
+/// The named children of `node` that are not comments.
+// frob:ticket 01M9H5YCSAN41MXX1TAR4HQNZB
+fn code_children(node: Node<'_>) -> Vec<Node<'_>> {
+    let mut cursor = node.walk();
+    node.named_children(&mut cursor)
+        .filter(|c| c.kind() != "comment")
+        .collect()
 }
 
-/// True when `body` rethrows or reports the error.
-fn rethrows_or_logs(body: &str) -> bool {
-    body.split(|c: char| !c.is_alphanumeric() && c != '_')
-        .filter(|t| !t.is_empty())
-        .any(|t| {
-            let t = t.to_ascii_lowercase();
-            t.starts_with("log")
-                || matches!(
-                    t.as_str(),
-                    "raise"
-                        | "throw"
-                        | "console"
-                        | "tracing"
-                        | "eprintln"
-                        | "eprint"
-                        | "trace"
-                        | "panic"
-                )
-        })
+/// True when the exception type named by a handler is the root of the hierarchy.
+// frob:ticket 01M9H5YCSAN41MXX1TAR4HQNZB
+fn is_root_type(name: &str) -> bool {
+    matches!(name, "Exception" | "BaseException" | "System.Exception")
 }
 
-/// True when the handler header catches everything.
-fn catch_all(language: Language, header: &str) -> bool {
-    let h = header.trim();
+/// True when the handler node catches everything.
+// frob:ticket 01M9H5YCSAN41MXX1TAR4HQNZB
+fn catch_all(language: Language, handler: Node<'_>, src: &str) -> bool {
     match language {
         Language::Python => {
-            let rest = h
-                .strip_prefix("except")
-                .unwrap_or(h)
-                .trim_start_matches('*')
-                .trim();
-            let first = rest.split_whitespace().next().unwrap_or("");
-            first.is_empty() || matches!(first, "Exception" | "BaseException")
+            let caught = code_children(handler)
+                .into_iter()
+                .find(|c| !matches!(c.kind(), "block"));
+            // `except E as e` wraps the type in an `as_pattern`; its first child is the type.
+            let ty = caught.map(|c| match c.kind() {
+                "as_pattern" => c.named_child(0).unwrap_or(c),
+                _ => c,
+            });
+            ty.is_none_or(|t| is_root_type(text(t, src)))
         }
-        l if crate::lang::script_family(l) => true,
         Language::CSharp => {
-            let rest = h.strip_prefix("catch").unwrap_or(h).trim();
-            if rest.contains(" when ") || rest.starts_with("when") {
+            let kids = code_children(handler);
+            if kids.iter().any(|c| c.kind() == "catch_filter_clause") {
                 return false;
             }
-            let inner = rest.trim_start_matches('(').split(')').next().unwrap_or("");
-            let ty = inner.split_whitespace().next().unwrap_or("");
-            ty.is_empty() || ty == "Exception" || ty == "System.Exception"
+            kids.iter()
+                .find(|c| c.kind() == "catch_declaration")
+                .and_then(|d| d.child_by_field_name("type"))
+                .is_none_or(|t| is_root_type(text(t, src)))
         }
+        l => crate::lang::script_family(l),
+    }
+}
+
+/// True when `stmt` does nothing: `pass`, a bare `...`, or an empty statement.
+// frob:ticket 01M9H5YCSAN41MXX1TAR4HQNZB
+fn is_noop(stmt: Node<'_>) -> bool {
+    match stmt.kind() {
+        "pass_statement" | "empty_statement" => true,
+        "expression_statement" => stmt
+            .named_child(0)
+            .is_some_and(|c| c.kind() == "ellipsis"),
         _ => false,
     }
 }
 
+/// True when a name reports the error: a logger, console or tracing call, or a panic.
+// frob:ticket 01M9H5YCSAN41MXX1TAR4HQNZB
+fn reports_error(name: &str) -> bool {
+    let t = name.to_ascii_lowercase();
+    t.starts_with("log")
+        || matches!(
+            t.as_str(),
+            "console" | "tracing" | "eprintln" | "eprint" | "trace" | "panic"
+        )
+}
+
+/// True when the subtree of `node` throws, or names a logger, console or tracer.
+// frob:ticket 01M9H5YCSAN41MXX1TAR4HQNZB
+fn rethrows_or_logs(node: Node<'_>, src: &str) -> bool {
+    if matches!(
+        node.kind(),
+        "raise_statement" | "throw_statement" | "throw_expression"
+    ) {
+        return true;
+    }
+    if node.kind().ends_with("identifier") && reports_error(text(node, src)) {
+        return true;
+    }
+    let mut cursor = node.walk();
+    node.named_children(&mut cursor)
+        .any(|c| rethrows_or_logs(c, src))
+}
+
 /// The site of one Python, TypeScript or C# handler, if it swallows the error.
-fn handler_site(language: Language, sp: Span<'_>) -> Option<Site> {
-    let (header, body) = split(language, sp.text);
-    if !catch_all(language, header) {
+// frob:ticket 01M9H5YCSAN41MXX1TAR4HQNZB
+fn handler_site(language: Language, sp: Span<'_>, handler: Node<'_>, src: &str) -> Option<Site> {
+    if !catch_all(language, handler, src) {
         return None;
     }
-    let hash = language == Language::Python;
-    let body = strip_comments(body, hash);
-    let empty = body.is_empty()
-        || (hash
-            && body
-                .lines()
-                .all(|l| matches!(l.trim(), "pass" | "..." | "")));
-    if empty {
+    let statements = handler_body(handler).map(code_children).unwrap_or_default();
+    if statements.iter().all(|s| is_noop(*s)) {
         Some(site(Kind::EmptyHandler, sp, Certainty::Certain))
-    } else if !rethrows_or_logs(&body) {
+    } else if !statements.iter().any(|s| rethrows_or_logs(*s, src)) {
         Some(site(Kind::SilentCatchAll, sp, Certainty::Certain))
     } else {
         None
@@ -355,34 +373,55 @@ fn callee(expr: &str) -> Option<String> {
     (!name.is_empty()).then(|| if bang { format!("{name}!") } else { name })
 }
 
-/// True for a Rust handler arm or `if let` whose `Err` body is empty.
-fn rust_empty_err(text: &str) -> bool {
-    let t = text.trim();
-    if let Some(rest) = t.strip_prefix("if let Err(") {
-        if t.contains("else") {
-            return false;
-        }
-        let Some(after) = rest.split_once(" = ").map(|(_, r)| r) else {
-            return false;
-        };
-        return match (after.find('{'), after.rfind('}')) {
-            (Some(o), Some(c)) if c > o => strip_comments(&after[o + 1..c], false).is_empty(),
-            _ => false,
-        };
+/// True when `pattern` is an `Err(..)` tuple-struct pattern (possibly wrapped in a `match_pattern`).
+// frob:ticket 01M9H5YCSAN41MXX1TAR4HQNZB
+fn is_err_pattern(pattern: Node<'_>, src: &str) -> bool {
+    let inner = if pattern.kind() == "match_pattern" {
+        pattern.named_child(0).unwrap_or(pattern)
+    } else {
+        pattern
+    };
+    inner.kind() == "tuple_struct_pattern"
+        && inner
+            .child_by_field_name("type")
+            .is_some_and(|t| text(t, src) == "Err")
+}
+
+/// True when `body` is an empty block or the unit value `()`.
+// frob:ticket 01M9H5YCSAN41MXX1TAR4HQNZB
+fn is_empty_body(body: Node<'_>) -> bool {
+    match body.kind() {
+        "block" => code_children(body).is_empty(),
+        "unit_expression" => true,
+        _ => false,
     }
-    let Some(rest) = t.strip_prefix("Err(") else {
-        return false;
-    };
-    let Some((_, arm)) = rest.split_once("=>") else {
-        return false;
-    };
-    let arm = arm.trim().trim_end_matches(',').trim();
-    let arm = strip_comments(arm, false);
-    let inner = arm
-        .strip_prefix('{')
-        .and_then(|a| a.strip_suffix('}'))
-        .map(str::trim);
-    inner.is_some_and(str::is_empty) || arm == "()"
+}
+
+/// True for a Rust `Err(..) =>` arm or an `if let Err(..)` without `else` whose body is empty.
+// frob:ticket 01M9H5YCSAN41MXX1TAR4HQNZB
+fn rust_empty_err(node: Node<'_>, src: &str) -> bool {
+    match node.kind() {
+        "match_arm" => {
+            node.child_by_field_name("pattern")
+                .is_some_and(|p| is_err_pattern(p, src))
+                && node
+                    .child_by_field_name("value")
+                    .is_some_and(is_empty_body)
+        }
+        "if_expression" => {
+            let err_let = node
+                .child_by_field_name("condition")
+                .filter(|c| c.kind() == "let_condition")
+                .and_then(|c| c.child_by_field_name("pattern"))
+                .is_some_and(|p| is_err_pattern(p, src));
+            err_let
+                && node.child_by_field_name("alternative").is_none()
+                && node
+                    .child_by_field_name("consequence")
+                    .is_some_and(is_empty_body)
+        }
+        _ => false,
+    }
 }
 
 /// The last path segment of a callee head name (`a::b` and `.send` both end in their member).
@@ -447,21 +486,28 @@ fn discarded_let(
 }
 
 /// The Rust sites of the model: empty `Err` arms and `if let Err`, and discarded results.
-fn rust_sites(term: &Term, text: &str) -> Vec<Site> {
+// frob:ticket 01M9H5YCSAN41MXX1TAR4HQNZB
+fn rust_sites(term: &Term, text: &str, root: Node<'_>) -> Vec<Site> {
     let declared = declared_fns(term, text);
     let mut out = Vec::new();
     for id in term.ids() {
+        let tree_kind = match term.node(id).op() {
+            Operator::Universal(Universal::Bind { kind, .. }) if kind == "pattern" => "match_arm",
+            Operator::Adapter(a) if a.name == "if_expression" => "if_expression",
+            _ => "",
+        };
+        if !tree_kind.is_empty() {
+            let empty = span_of(term, id, text).filter(|sp| {
+                let (s, e) = (u32::from(sp.range.start()), u32::from(sp.range.end()));
+                node_at(root, s as usize, e as usize, tree_kind)
+                    .is_some_and(|n| rust_empty_err(n, text))
+            });
+            if let Some(sp) = empty {
+                out.push(site(Kind::EmptyHandler, sp, Certainty::Certain));
+            }
+            continue;
+        }
         match term.node(id).op() {
-            Operator::Universal(Universal::Bind { kind, .. }) if kind == "pattern" => {
-                if let Some(sp) = span_of(term, id, text).filter(|sp| rust_empty_err(sp.text)) {
-                    out.push(site(Kind::EmptyHandler, sp, Certainty::Certain));
-                }
-            }
-            Operator::Adapter(a) if a.name == "if_expression" => {
-                if let Some(sp) = span_of(term, id, text).filter(|sp| rust_empty_err(sp.text)) {
-                    out.push(site(Kind::EmptyHandler, sp, Certainty::Certain));
-                }
-            }
             Operator::Universal(Universal::Bind { kind, .. }) if kind == "let" => {
                 out.extend(discarded_let(term, id, text, &declared));
             }
