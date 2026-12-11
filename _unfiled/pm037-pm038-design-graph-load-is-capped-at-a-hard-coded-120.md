@@ -4,8 +4,9 @@ title = "PM037/PM038 design graph load is capped at a hard-coded 120 s, ignoring
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-11T23:14:57Z"
-updated = "2026-12-11T23:14:57Z"
+updated = "2026-12-11T23:14:59Z"
 scope = ["crates/frob-ledger"]
 +++
