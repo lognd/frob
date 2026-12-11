@@ -152,8 +152,11 @@ classes, across files, unless the class declares its own `print`.
 with a computed member name or type that could reach an output atom, a
 `print` call in a class whose base class the project cannot see, and a
 computed `EntryPoint`. `NativeLibrary.GetExport` and
-`Marshal.GetDelegateForFunctionPointer` resolve only as catalogue calls;
-the function they bind is not followed.
+`Marshal.GetDelegateForFunctionPointer` resolve as catalogue calls, but
+the function they bind is not followed, so they also report as unresolved:
+`GetDelegateForFunctionPointer` always, `GetExport` and
+`Delegate.CreateDelegate` unless the member name is a literal no output atom
+ends in, and `Activator.CreateInstance` unless its type is `typeof(T)`.
 
 For Python the resolver follows `from module import *` of a project
 module (the names its literal `__all__` lists, `+=` extensions included;

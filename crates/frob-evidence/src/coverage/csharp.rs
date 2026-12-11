@@ -7,9 +7,10 @@ use std::path::{Path, PathBuf};
 use gob_exec::Program;
 
 use super::{CoverageError, CoveragePlan, CoverageProvider};
+use crate::config::DotnetTable;
 use crate::provider::{DOTNET_PROGRAM, DotnetArgs, dotnet_filter, split_args, split_dotnet_args};
 use crate::record::Provider;
-use crate::workspace::Workspace;
+use crate::workspace::{PRODUCT, Workspace};
 
 /// The C# coverage provider (`dotnet test` with the coverlet collector).
 #[derive(Debug, Clone, Copy, Default)]
@@ -139,6 +140,13 @@ fn drop_generated(text: &str) -> String {
     out
 }
 
+// frob:ticket 01M62ZVPV0Z5MYVNJE04RXXRNQ
+/// The `[evidence.dotnet] path` executable under `root` (relative paths resolve there), if one is configured.
+fn configured_dotnet(root: &Path) -> Option<PathBuf> {
+    let table = gob_config::load::<DotnetTable>(root, PRODUCT).ok()?.value;
+    (!table.path.is_empty()).then(|| root.join(table.path))
+}
+
 impl CoverageProvider for CsharpCoverage {
     /// C# is measured under the dotnet provider.
     fn provider(&self) -> Provider {
@@ -155,11 +163,21 @@ impl CoverageProvider for CsharpCoverage {
         DOTNET_PROGRAM
     }
 
+    // frob:ticket 01M62ZVPV0Z5MYVNJE04RXXRNQ
+    /// True when `[evidence.dotnet] path` names an existing file, else when `dotnet` is on `PATH`.
+    fn tool_found(&self, root: &Path, _python: &str) -> bool {
+        match configured_dotnet(root) {
+            Some(path) => path.is_file(),
+            None => which::which(self.required_tool()).is_ok(),
+        }
+    }
+
     /// True when some `.cs` file declares an `xUnit`, `NUnit` or `MSTest` test.
     fn has_tests(&self, root: &Path) -> bool {
         any_csharp_test(root)
     }
 
+    // frob:ticket 01M62ZVPV0Z5MYVNJE04RXXRNQ
     /// `dotnet test <projects> <flags> --collect:"XPlat Code Coverage" --results-directory <out_dir> [--filter ..] -- ...Format=lcov`.
     fn plan(
         &self,
@@ -199,9 +217,12 @@ impl CoverageProvider for CsharpCoverage {
         ]);
         tracing::info!(args = ?full, "planned csharp coverage");
         Ok(CoveragePlan {
-            program: Program::Tool {
-                name: DOTNET_PROGRAM.to_owned(),
-            },
+            program: configured_dotnet(&ws.root).map_or_else(
+                || Program::Tool {
+                    name: DOTNET_PROGRAM.to_owned(),
+                },
+                |path| Program::Hook { path },
+            ),
             args: full,
             cwd: ws.root.clone(),
             env: Vec::new(),

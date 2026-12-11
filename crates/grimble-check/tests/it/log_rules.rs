@@ -702,6 +702,43 @@ fn cs_log_reflection_resolves_or_reports() {
     );
 }
 
+// frob:ticket 01M65DW8H11TED28SHH942NFQ7
+// frob:tests crates/grimble-check/src/log/lang_csharp.rs::scan
+#[test]
+fn cs_log_native_pointers_and_activation_report_unresolved() {
+    let one = |t: &str| {
+        cs_log(&[(
+            "A.cs",
+            &format!(
+                "using System;\nusing System.Runtime.InteropServices;\nclass A {{ void M(string n, IntPtr h, Type t) {{ {t} }} }}"
+            ),
+        )])
+    };
+    // The bound function is a runtime value: always unresolved.
+    assert_eq!(
+        one("var d = Marshal.GetDelegateForFunctionPointer(h, typeof(Action));"),
+        (1, 1)
+    );
+    // A computed export name could be an output function; a literal that no atom names cannot.
+    // (The catalogue call itself is the one resolved hit.)
+    assert_eq!(one("var p = NativeLibrary.GetExport(h, n);"), (1, 1));
+    assert_eq!(
+        one("var p = NativeLibrary.GetExport(h, \"Frobnicate\");"),
+        (1, 0)
+    );
+    assert_eq!(
+        one("var d = Delegate.CreateDelegate(typeof(Action), typeof(Console), n);"),
+        (0, 1)
+    );
+    assert_eq!(
+        one("var d = Delegate.CreateDelegate(typeof(Action), typeof(Console), \"Frobnicate\");"),
+        (0, 0)
+    );
+    // Activation of a type named by `typeof` is a plain constructor; a computed type is not followed.
+    assert_eq!(one("var o = Activator.CreateInstance(typeof(A));"), (0, 0));
+    assert_eq!(one("var o = Activator.CreateInstance(t);"), (0, 1));
+}
+
 // frob:ticket 01M64230Q2FSG2WXTFT4ENDA4R
 // frob:tests crates/grimble-check/src/log/lang_csharp.rs::scan
 // frob:tests crates/grimble-check/src/log/lang_csharp.rs::seed

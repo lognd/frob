@@ -3,7 +3,7 @@
 //! `--version` prints a version and exits 0. `test ...` reads `fake-dotnet.trx` in the working
 //! directory and copies it to `<--results-directory>/<LogFileName of --logger trx;LogFileName=...>`
 //! (no such file means no report, as when a filter matches nothing), echoes its argument vector to
-//! stdout and exits with the number in `fake-dotnet.exit` (0 when that file is absent).
+//! stdout (a `fake-dotnet.coverage` file is also copied to `<--results-directory>/run/coverage.info`) and exits with the number in `fake-dotnet.exit` (0 when that file is absent).
 
 #![allow(
     clippy::print_stdout,
@@ -36,6 +36,15 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
     println!("fake-dotnet args: {}", args.join(" "));
+    if let Ok(lcov) = std::fs::read("fake-dotnet.coverage") {
+        let dir = PathBuf::from(value_of(&args, "--results-directory").unwrap_or(".")).join("run");
+        if let Err(e) = std::fs::create_dir_all(&dir)
+            .and_then(|()| std::fs::write(dir.join("coverage.info"), lcov))
+        {
+            eprintln!("fake-dotnet: cannot write the coverage report: {e}");
+            return ExitCode::from(2);
+        }
+    }
     if let Ok(trx) = std::fs::read("fake-dotnet.trx") {
         if let Err(e) = put_report(&args, &trx) {
             eprintln!("fake-dotnet: cannot write the report: {e}");

@@ -322,14 +322,16 @@ fn path_of(st: &State<'_>, n: Node<'_>) -> Option<SymPath> {
     }
 }
 
+// frob:ticket 01M65DW8H11TED28SHH942NFQ7
 fn do_call(st: &mut State<'_>, n: Node<'_>) {
     let Some(f) = n.child_by_field_name("function") else {
         return;
     };
     let arg_node = n.child_by_field_name("arguments");
     let cp = path_of(st, f);
-    let dynamic =
-        inherited_print(st, f).or_else(|| cp.is_none().then(|| reflect_dynamic(st, f)).flatten());
+    let dynamic = inherited_print(st, f)
+        .or_else(|| cp.is_none().then(|| reflect_dynamic(st, f)).flatten())
+        .or_else(|| native_dynamic(st, f, arg_node));
     if let Some(why) = dynamic {
         st.unres(n, &why);
     }
@@ -507,6 +509,49 @@ fn reflect_dynamic(st: &State<'_>, f: Node<'_>) -> Option<String> {
         return None;
     }
     reflect_target(st, f.child_by_field_name("expression")?)?.err()
+}
+
+// frob:ticket 01M65DW8H11TED28SHH942NFQ7
+/// Why `f(args)` binds a native function pointer or a reflective type or delegate the scan cannot follow.
+///
+/// Covers `Marshal.GetDelegateForFunctionPointer`, `NativeLibrary.GetExport`, `Delegate.CreateDelegate`
+/// and `Activator.CreateInstance`. A literal member name no output atom ends in, or a `typeof(T)`
+/// activation, cannot reach an output function and stays silent.
+fn native_dynamic(st: &State<'_>, f: Node<'_>, args: Option<Node<'_>>) -> Option<String> {
+    if f.kind() != "member_access_expression" {
+        return None;
+    }
+    let name = st.txt(f.child_by_field_name("name")?);
+    let recv = st.txt(f.child_by_field_name("expression")?);
+    let class = recv.rsplit('.').next().unwrap_or(recv);
+    let list: Vec<Node<'_>> = args.map(kids).unwrap_or_default();
+    let literal_at = |i: usize| list.get(i).and_then(|a| str_lit(st, *a));
+    match (class, name) {
+        ("Marshal", "GetDelegateForFunctionPointer") => Some(
+            "a native function pointer is bound to a delegate; the function it names is not followed"
+                .to_owned(),
+        ),
+        ("NativeLibrary", "GetExport") => match literal_at(1) {
+            Some(m) if !could_be_output(st, &m) => None,
+            _ => Some("a native export is resolved by a name the scan cannot follow".to_owned()),
+        },
+        ("Delegate", "CreateDelegate") => match list.last().and_then(|a| str_lit(st, *a)) {
+            Some(m) if !could_be_output(st, &m) => None,
+            _ => Some("a delegate is bound by reflection to a method the scan cannot follow".to_owned()),
+        },
+        ("Activator", "CreateInstance") => {
+            let typed = list.first().is_some_and(|a| {
+                kids(*a)
+                    .into_iter()
+                    .next()
+                    .unwrap_or(*a)
+                    .kind()
+                    == "typeof_expression"
+            });
+            (!typed).then(|| "an instance of a type computed at run time is created".to_owned())
+        }
+        _ => None,
+    }
 }
 
 /// The classes and native imports `root` declares, resolved through its own `using` directives.

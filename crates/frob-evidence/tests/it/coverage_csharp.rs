@@ -136,6 +136,59 @@ fn a_missing_dotnet_or_collector_is_not_run_never_measured() {
     assert_eq!(s.lines_found, 0);
 }
 
+// frob:ticket 01M62ZVPV0Z5MYVNJE04RXXRNQ
+// frob:tests crates/frob-evidence/src/coverage/csharp.rs::CsharpCoverage.tool_found
+#[test]
+fn a_configured_dotnet_path_is_the_tool_found() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let root = dir.path();
+    touch(
+        root,
+        "frob.toml",
+        "[evidence.dotnet]\npath = 'tools/dotnet'\n",
+    );
+    assert!(!CsharpCoverage.tool_found(root, ""));
+    touch(root, "tools/dotnet", "x");
+    assert!(CsharpCoverage.tool_found(root, ""));
+}
+
+// frob:ticket 01M62ZVPV0Z5MYVNJE04RXXRNQ
+// frob:tests run_coverage
+#[test]
+fn run_coverage_measures_through_the_configured_fake_dotnet() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let root = dir.path();
+    gob_git::Repo::init(root).expect("init");
+    let fake = gob_testsupport::fake_dotnet();
+    touch(
+        root,
+        "frob.toml",
+        &format!(
+            "[evidence.dotnet]\npath = '{}'\n",
+            gob_path::Shown::with_home(&fake, None)
+        ),
+    );
+    touch(
+        root,
+        "T/T.csproj",
+        r#"<PackageReference Include="coverlet.collector" Version="6" />"#,
+    );
+    touch(
+        root,
+        "T/ATests.cs",
+        "class T { [Fact] public void X() {} }\n",
+    );
+    touch(
+        root,
+        "fake-dotnet.coverage",
+        "SF:src/A.cs\nDA:1,1\nDA:2,0\nend_of_record\n",
+    );
+    let ws = Workspace::open(root, std::sync::Arc::new(gob_time::SystemClock)).expect("workspace");
+    let s = run_coverage(&ws, Provider::Dotnet, "");
+    assert_eq!(s.status, CoverageStatus::Measured, "{s:?}");
+    assert_eq!((s.lines_hit, s.lines_found), (1, 2));
+}
+
 // frob:tests crates/frob-evidence/src/coverage/csharp.rs::CsharpCoverage.to_lcov
 #[test]
 fn the_report_normalises_to_repo_relative_totals() {
