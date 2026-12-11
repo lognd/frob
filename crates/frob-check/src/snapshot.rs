@@ -493,13 +493,28 @@ struct LedgerStage {
 }
 
 /// Build the symbol graph for the walk in `cx`, recording its cache counters and timing.
-fn graph_stage(cx: &mut CollectCx<'_>) -> (gob_symbols::SymbolGraph, gob_symbols::BuildStats) {
+// frob:ticket 01M9KJCTHFDMDFEDKJ7CAMNK7S
+fn graph_stage(
+    cx: &mut CollectCx<'_>,
+    opts: &CheckOptions,
+) -> (gob_symbols::SymbolGraph, gob_symbols::BuildStats) {
     let core = cx.core;
     let started = Instant::now();
+    // The type checker is a tool stage: `--skip-tools` and an absent trust source start nothing.
+    let gate = if opts.skip_tools {
+        None
+    } else {
+        opts.tool_trust.as_deref()
+    };
     // frob:ticket 01M4X64AXQH3HTB6Z9ZGCPFTAD
-    let facts = crate::typefacts::type_facts(&core.root, cx.table, &core.entries, PRODUCT, &|p| {
-        core.text(p)
-    });
+    let facts = crate::typefacts::type_facts(
+        &core.root,
+        cx.table,
+        &core.entries,
+        PRODUCT,
+        &|p| core.text(p),
+        gate,
+    );
     let (graph, built) = build_graph_with_stats_typed(&core.root, &core.entries, cx.cache, facts);
     cx.stats.graph_cached = built.cached;
     cx.stats.graph_extracted = built.extracted;
@@ -671,7 +686,7 @@ pub(crate) fn collect(
     cx: &mut CollectCx<'_>,
     opts: &CheckOptions,
 ) -> Result<Collected<Frob>, CheckError> {
-    let (graph, built) = graph_stage(cx);
+    let (graph, built) = graph_stage(cx, opts);
     let mut scan = scan_stage(cx, opts)?;
     let ledger = ledger_stage(cx, opts, std::mem::take(&mut scan.ledger_cfg));
     let baselines = load_baselines(&cx.core.root, &cx.table.base);

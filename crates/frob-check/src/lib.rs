@@ -114,6 +114,7 @@ pub fn run_with_diff(
 
 // frob:ticket 01M4GRV9YMN2VEPCTMMD5ZJPVH
 // frob:ticket 01M9G9VR4M6G6RDX10MY56A1FQ
+// frob:ticket 01M9KJCTHFDMDFEDKJ7CAMNK7S
 /// [`run_with_diff`] plus the `--ticket` affected cone: the ticket's files and their dependents.
 ///
 /// Unresolved calls widen the cone, so a base commit touching none of its paths cannot change the
@@ -143,6 +144,10 @@ pub fn run_with_cone(
     let mut opts = opts.clone();
     opts.clock
         .get_or_insert_with(|| Arc::new(gob_time::SystemClock::pin()));
+    // frob:ticket 01M9KJCTHFDMDFEDKJ7CAMNK7S
+    if !opts.skip_tools && opts.tool_trust.is_none() {
+        opts.tool_trust = Some(Arc::new(tool_trust_for(root, &opts)));
+    }
     let product = Frob::new(opts.clone());
     let mut run_opts = opts.run_options();
     if run_opts.tool_memo.is_none() {
@@ -157,10 +162,6 @@ pub fn run_with_cone(
     }
     if let Some(spec) = run_opts.trust_from.as_mut() {
         spec.packs = packs::live_packs(root);
-    }
-    // frob:ticket 01M8M95B0EWH1C2EHWYJVDGC9S
-    if !opts.skip_tools && run_opts.tool_trust.is_none() {
-        run_opts.tool_trust = Some(Arc::new(tool_trust_for(root, &opts)));
     }
     let mut report = gob_check::run(&product, root, &run_opts)?;
     gob_rules::drop_disabled_product_findings(root, snapshot::PRODUCT, &mut report.findings);

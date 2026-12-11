@@ -1047,6 +1047,26 @@ pub(crate) fn vet_message(
     })
 }
 
+/// Resolve `stage`'s program and vet it under `trust`, for a caller that launches the stage itself.
+///
+/// # Errors
+///
+/// The reason (untrusted, refused or not found) when the program must not start.
+// frob:ticket 01M9KJCTHFDMDFEDKJ7CAMNK7S
+pub fn vet_stage(
+    root: &Path,
+    stage: &ToolStage,
+    trust: &dyn ToolTrust,
+) -> Result<ProcessPack, String> {
+    match vet_message(root, stage, stage, Some(trust))? {
+        Some(pack) => Ok(pack),
+        None => Err(format!(
+            "tool stage `{}` has no verified program",
+            stage.name
+        )),
+    }
+}
+
 // frob:ticket 01M4D94J5J2TZEXTB8GH36992B
 /// Run `stage`'s fix command `args` under the same trust gate as its check; `Err` is the reason it did not complete.
 pub(crate) fn run_fix(

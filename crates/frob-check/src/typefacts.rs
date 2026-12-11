@@ -9,9 +9,10 @@ use std::path::Path;
 use std::time::Duration;
 
 use gob_check::{
-    CheckTable, ToolParser, ToolStage, TypesTable, is_strict_checker, type_facts_from_output,
+    CheckTable, ToolParser, ToolStage, ToolTrust, TypesTable, is_strict_checker,
+    type_facts_from_output,
 };
-use gob_exec::{Limits, Outcome, Program, Runner, Spec};
+use gob_exec::{Limits, Outcome, Runner};
 use gob_symbols::{TypeFacts, TypesTrust};
 use gob_walk::FileEntry;
 
@@ -84,13 +85,16 @@ fn sources(family: Family, read: &TextReader<'_>, entries: &[FileEntry]) -> Vec<
 ///
 /// Never fails: an unreadable `[types]` table, a missing checker, a bad exit or unparseable output
 /// is logged and yields facts with no clean file.
+/// The checker program starts only when `gate` trusts its stage (`None` trusts nothing).
 // frob:ticket 01M4X64AXQH3HTB6Z9ZGCPFTAD
+// frob:ticket 01M9KJCTHFDMDFEDKJ7CAMNK7S
 pub(crate) fn type_facts(
     root: &Path,
     table: &CheckTable,
     entries: &[FileEntry],
     product: &str,
     read: &TextReader<'_>,
+    gate: Option<&dyn ToolTrust>,
 ) -> TypeFacts {
     let trust = match TypesTable::load(root, product).and_then(|t| t.trust()) {
         Ok(trust) => trust,
@@ -115,7 +119,7 @@ pub(crate) fn type_facts(
         if files.is_empty() {
             continue;
         }
-        if let Some(found) = run_checker(root, stage, trust, &files) {
+        if let Some(found) = run_checker(root, stage, trust, &files, gate) {
             facts.merge(found);
         }
     }
@@ -123,13 +127,14 @@ pub(crate) fn type_facts(
 }
 
 /// The files a `tsc` stage's program covers (`--listFilesOnly` lines); `None` for other checkers or when the listing fails (then no file is vetted by it).
-fn listed_files(runner: &Runner, spec: &Spec, stage: &ToolStage) -> Option<Vec<String>> {
+// frob:ticket 01M9KJCTHFDMDFEDKJ7CAMNK7S
+fn listed_files(launch: &Launch<'_>, stage: &ToolStage) -> Option<Vec<String>> {
     if stage.parser != ToolParser::TscText {
         return None;
     }
-    let mut list = spec.clone();
-    list.args.push("--listFilesOnly".to_owned());
-    match runner.run(&list) {
+    let mut args = stage.args.clone();
+    args.push("--listFilesOnly".to_owned());
+    match launch.run(args) {
         Ok(o) if matches!(o.status, Outcome::Exited(0)) => {
             Some(o.stdout.lines().map(str::to_owned).collect())
         }
@@ -140,23 +145,65 @@ fn listed_files(runner: &Runner, spec: &Spec, stage: &ToolStage) -> Option<Vec<S
     }
 }
 
+/// A checker stage's program, vetted by the tool-trust gate, ready to launch from the repository root.
+struct Launch<'a> {
+    runner: Runner,
+    pack: gob_exec::ProcessPack,
+    root: &'a Path,
+    timeout: Duration,
+}
+
+impl Launch<'_> {
+    /// Runs the vetted program with `args` through its digest-verified pack.
+    // frob:ticket 01M9KJCTHFDMDFEDKJ7CAMNK7S
+    fn run(&self, args: Vec<String>) -> Result<gob_exec::Output, gob_exec::ExecError> {
+        self.runner.run_pack(
+            &self.pack,
+            args,
+            Some(self.root.to_path_buf()),
+            self.timeout,
+        )
+    }
+}
+
+/// Vets `stage`'s program under `gate` (security.md 2.4, I11); `None` (logged) when it must not start.
+///
+/// No gate means no trust source for this run (`--skip-tools`), so nothing starts.
+// frob:ticket 01M9KJCTHFDMDFEDKJ7CAMNK7S
+fn vet_launch<'a>(
+    root: &'a Path,
+    stage: &ToolStage,
+    gate: Option<&dyn ToolTrust>,
+) -> Option<Launch<'a>> {
+    let Some(gate) = gate else {
+        tracing::info!(stage = %stage.name, "tool stages are not run; the type checker is not consulted");
+        return None;
+    };
+    match gob_check::vet_stage(root, stage, gate) {
+        Ok(pack) => Some(Launch {
+            runner: Runner::new(Limits::default()).allow_tools([stage.command.clone()]),
+            pack,
+            root,
+            timeout: Duration::from_secs(stage.timeout_secs),
+        }),
+        Err(reason) => {
+            tracing::warn!(stage = %stage.name, %reason, "type checker not trusted; not run");
+            None
+        }
+    }
+}
+
 /// Runs one checker stage and derives its facts; `None` (logged) when it cannot give a verdict.
+// frob:ticket 01M9KJCTHFDMDFEDKJ7CAMNK7S
 fn run_checker(
     root: &Path,
     stage: &ToolStage,
     trust: TypesTrust,
     files: &[(String, String)],
+    gate: Option<&dyn ToolTrust>,
 ) -> Option<TypeFacts> {
-    let runner = Runner::new(Limits::default()).allow_tools([stage.command.clone()]);
-    let spec = Spec {
-        program: Program::for_command(&stage.command),
-        args: stage.args.clone(),
-        cwd: Some(root.to_path_buf()),
-        env: Vec::new(),
-        timeout: Duration::from_secs(stage.timeout_secs),
-        capture: true,
-    };
-    let output = match runner.run(&spec) {
+    let launch = vet_launch(root, stage, gate)?;
+    let output = match launch.run(stage.args.clone()) {
         Ok(o) => o,
         Err(err) => {
             tracing::warn!(stage = %stage.name, %err, "type checker could not run");
@@ -172,7 +219,7 @@ fn run_checker(
         tracing::warn!(stage = %stage.name, status = ?output.status, "type checker ended abnormally");
         return None;
     }
-    let listed = listed_files(&runner, &spec, stage);
+    let listed = listed_files(&launch, stage);
     match type_facts_from_output(
         stage.parser,
         &output.stdout,
@@ -198,6 +245,7 @@ fn run_checker(
 )]
 mod tests {
     use super::*;
+    use crate::tool_trust::{FrobToolTrust, TrustAnyTool};
     use gob_symbols::AnnotationWeight;
 
     fn walk(root: &Path) -> Vec<FileEntry> {
@@ -230,9 +278,14 @@ mod tests {
         let root = dir.path();
         let entries = walk(root);
         std::fs::write(root.join("fake.sh"), format!("echo '{DIRTY}'\nexit 1\n")).expect("script");
-        let facts = type_facts(root, &table("ty-gitlab"), &entries, "frob", &|p| {
-            std::fs::read_to_string(root.join(p))
-        });
+        let facts = type_facts(
+            root,
+            &table("ty-gitlab"),
+            &entries,
+            "frob",
+            &|p| std::fs::read_to_string(root.join(p)),
+            Some(&TrustAnyTool),
+        );
         assert_eq!(facts.weight("clean.py", 1), AnnotationWeight::Exact);
         assert_eq!(facts.weight("dirty.py", 1), AnnotationWeight::Claimed);
     }
@@ -270,11 +323,19 @@ mod tests {
             &entries,
             "frob",
             &read,
+            Some(&TrustAnyTool),
         );
         assert_eq!(facts.weight("clean.ts", 1), AnnotationWeight::Exact);
         assert_eq!(facts.weight("dirty.ts", 1), AnnotationWeight::Claimed);
         assert_eq!(facts.weight("out.ts", 1), AnnotationWeight::Claimed);
-        let lax = type_facts(root, &strict("\"fake.sh\""), &entries, "frob", &read);
+        let lax = type_facts(
+            root,
+            &strict("\"fake.sh\""),
+            &entries,
+            "frob",
+            &read,
+            Some(&TrustAnyTool),
+        );
         assert_eq!(lax.weight("clean.ts", 1), AnnotationWeight::Claimed);
     }
 
@@ -284,14 +345,24 @@ mod tests {
         let dir = tempfile::tempdir().expect("tempdir");
         let root = dir.path();
         let entries = walk(root);
-        let none = type_facts(root, &CheckTable::default(), &entries, "frob", &|p| {
-            std::fs::read_to_string(root.join(p))
-        });
+        let none = type_facts(
+            root,
+            &CheckTable::default(),
+            &entries,
+            "frob",
+            &|p| std::fs::read_to_string(root.join(p)),
+            Some(&TrustAnyTool),
+        );
         assert_eq!(none.weight("clean.py", 1), AnnotationWeight::Claimed);
         std::fs::write(root.join("fake.sh"), "exit 3\n").expect("script");
-        let bad = type_facts(root, &table("ty-gitlab"), &entries, "frob", &|p| {
-            std::fs::read_to_string(root.join(p))
-        });
+        let bad = type_facts(
+            root,
+            &table("ty-gitlab"),
+            &entries,
+            "frob",
+            &|p| std::fs::read_to_string(root.join(p)),
+            Some(&TrustAnyTool),
+        );
         assert_eq!(bad.weight("clean.py", 1), AnnotationWeight::Claimed);
     }
 
@@ -303,9 +374,57 @@ mod tests {
         let entries = walk(root);
         std::fs::write(root.join("frob.toml"), "[types]\ntrust = \"annotated\"\n").expect("cfg");
         std::fs::write(root.join("fake.sh"), "echo '[]'\n").expect("script");
-        let facts = type_facts(root, &table("ty-gitlab"), &entries, "frob", &|p| {
-            std::fs::read_to_string(root.join(p))
-        });
+        let facts = type_facts(
+            root,
+            &table("ty-gitlab"),
+            &entries,
+            "frob",
+            &|p| std::fs::read_to_string(root.join(p)),
+            Some(&TrustAnyTool),
+        );
         assert_eq!(facts.weight("clean.py", 1), AnnotationWeight::Claimed);
+    }
+
+    /// Runs the marker-writing checker under `gate`; true when the checker program started.
+    fn checker_started(gate: Option<&dyn ToolTrust>) -> bool {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = dir.path();
+        let entries = walk(root);
+        std::fs::write(root.join("fake.sh"), "echo ran > marker\necho '[]'\n").expect("script");
+        let _ = type_facts(
+            root,
+            &table("ty-gitlab"),
+            &entries,
+            "frob",
+            &|p| std::fs::read_to_string(root.join(p)),
+            gate,
+        );
+        root.join("marker").exists()
+    }
+
+    // frob:ticket 01M9KJCTHFDMDFEDKJ7CAMNK7S
+    // frob:tests crates/frob-check/src/typefacts.rs::type_facts
+    #[test]
+    fn a_trusted_checker_stage_starts() {
+        if !gob_exec::require_sh("a_trusted_checker_stage_starts") {
+            return;
+        }
+        assert!(checker_started(Some(&TrustAnyTool)));
+    }
+
+    // frob:ticket 01M9KJCTHFDMDFEDKJ7CAMNK7S
+    // frob:tests crates/frob-check/src/typefacts.rs::type_facts
+    // frob:tests crates/gob-check/src/tools.rs::vet_stage
+    #[test]
+    fn an_untrusted_checker_stage_never_starts() {
+        let nothing_trusted = FrobToolTrust::from_base_ref(Path::new("."), &[], &[]);
+        assert!(!checker_started(Some(&nothing_trusted)));
+    }
+
+    // frob:ticket 01M9KJCTHFDMDFEDKJ7CAMNK7S
+    // frob:tests crates/frob-check/src/typefacts.rs::type_facts
+    #[test]
+    fn without_a_trust_source_the_checker_never_starts() {
+        assert!(!checker_started(None));
     }
 }

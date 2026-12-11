@@ -122,5 +122,5 @@ pub use status::{
     unresolved_finding_at,
 };
 pub use tool_def::ToolDef;
-pub use tools::{ToolMemo, ToolTrust};
+pub use tools::{ToolMemo, ToolTrust, vet_stage};
 pub use type_parse::{is_strict_checker, type_facts_from_output};
