@@ -118,6 +118,11 @@ mod tests {
     fn setting_replaces_only_the_selected_text() {
         let out = set_where(POM, &["project", "parent", "version"], |_| true, "2.0.0").unwrap();
         assert_eq!(out, POM.replacen("<version>1.0.0", "<version>2.0.0", 1));
+    }
+
+    // frob:tests crates/frob-release/src/bump_xml.rs::set_where
+    #[test]
+    fn a_rejected_value_leaves_the_text_unchanged() {
         let skipped = set_where(POM, &["project", "version"], |v| v == "9", "2.0.0").unwrap();
         assert_eq!(skipped, POM);
     }

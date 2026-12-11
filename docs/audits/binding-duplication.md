@@ -1,5 +1,10 @@
 # Language-binding duplication audit
 
+Status: current
+Owner: frob
+Decisions: none
+Audience: contributor
+
 Tickets 01M9GT8PVCRGP9H1H94MSTVH4P (lexical scanning where a parse exists) and 01M9GT8WP8WABB5GEB0T4E3DC6
 (repeated coverage-provider walks). Audit only: no behaviour changed.
 

@@ -117,10 +117,15 @@ mod tests {
 
     // frob:tests crates/frob-release/src/bump_uv.rs::edit_lock
     #[test]
-    fn only_the_local_package_of_that_name_is_set_and_comments_are_kept() {
+    fn the_local_package_is_set_and_comments_are_kept() {
         let out = edit_lock("uv.lock", LOCK, "my-app", "2.0.0").unwrap();
         assert!(out.contains("version = \"2.0.0\" # own"));
         assert_eq!(out.matches("version = \"1.0.0\"").count(), 1);
+    }
+
+    // frob:tests crates/frob-release/src/bump_uv.rs::edit_lock
+    #[test]
+    fn a_registry_package_of_another_name_is_left_alone() {
         let registry = edit_lock("uv.lock", LOCK, "requests", "2.0.0").unwrap();
         assert_eq!(registry, LOCK);
     }

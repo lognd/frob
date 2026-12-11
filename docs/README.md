@@ -34,6 +34,12 @@ Each hand-written document starts with a header block (Status, Owner, Decisions)
 |---|---|---|---|
 | [glossary.md](glossary.md) | Glossary | current | frob |
 
+## audits
+
+| Document | Title | Status | Owner |
+|---|---|---|---|
+| [audits/binding-duplication.md](audits/binding-duplication.md) | Language-binding duplication audit | current | frob |
+
 ## contributing
 
 | Document | Title | Status | Owner |
