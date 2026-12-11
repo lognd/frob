@@ -111,7 +111,9 @@ fn mismatch(kind: &str, name: &str, manifest: &str, version: &str, expected: &st
     )
 }
 
+// frob:ticket 01M9KM69HSA8SRC9N0EQ6MHH0A
 /// Expand one `[workspace] members` entry; only literal paths and a trailing `/*` are supported.
+/// A child that is a symlink is not a member, so a `dir/*` cannot reach outside the root through one.
 fn expand(root: &Path, pattern: &str) -> Result<Vec<String>, ManifestError> {
     if Path::new(pattern).is_absolute()
         || pattern.starts_with(['/', '\\'])
@@ -138,6 +140,7 @@ fn expand(root: &Path, pattern: &str) -> Result<Vec<String>, ManifestError> {
     let mut found: Vec<String> = std::fs::read_dir(&dir)
         .map_err(|e| ManifestError::Read(format!("{}: {e}", Shown::of(&dir))))?
         .filter_map(Result::ok)
+        .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()))
         .filter(|e| e.path().join("Cargo.toml").is_file())
         .map(|e| format!("{parent}/{}", name_text(&e.file_name())))
         .collect();
@@ -363,4 +366,26 @@ pub fn evaluate(root: &Path) -> Evaluation {
         "REL002 evaluated"
     );
     out
+}
+
+#[cfg(all(test, unix))]
+mod symlink_tests {
+    use super::*;
+
+    // frob:ticket 01M9KM69HSA8SRC9N0EQ6MHH0A
+    // frob:tests crates/frob-release/src/rel002.rs::expand
+    #[test]
+    fn a_symlinked_member_directory_is_not_expanded() {
+        let d = tempfile::tempdir().unwrap();
+        let root = d.path().join("repo");
+        std::fs::create_dir_all(root.join("crates/real")).unwrap();
+        std::fs::write(root.join("crates/real/Cargo.toml"), "").unwrap();
+        std::fs::create_dir_all(d.path().join("outside")).unwrap();
+        std::fs::write(d.path().join("outside/Cargo.toml"), "").unwrap();
+        std::os::unix::fs::symlink(d.path().join("outside"), root.join("crates/link")).unwrap();
+        assert_eq!(
+            expand(&root, "crates/*").unwrap(),
+            vec!["crates/real".to_owned()]
+        );
+    }
 }

@@ -20,6 +20,9 @@ gob-path = { version = "0.533.4", path = "../gob-path" }
 gob-plan = { version = "0.533.4", path = "../gob-plan" }
 gob-trust = { version = "0.533.4", path = "../gob-trust" }
 
+[target.'cfg(windows)'.dependencies]
+winapi-util = "0.1"
+
 [dev-dependencies]
 proptest = "1"
 tempfile = "3"

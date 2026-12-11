@@ -239,12 +239,30 @@ fn pnpm_patterns(root: &Path) -> Vec<String> {
         .unwrap_or_default()
 }
 
+// frob:ticket 01M9KM5XK11WFN4H1N5F4B6D27
+/// Whether every component of `pattern` is a plain name, so joining it to the root stays under the root.
+///
+/// A `..`, a root, a drive prefix or a backslash is not plain; `.` components are tolerated and a trailing `*`
+/// segment is a name here (the caller handles it).
+fn stays_under_root(pattern: &str) -> bool {
+    !pattern.contains('\\')
+        && Path::new(pattern).components().all(|c| {
+            matches!(
+                c,
+                std::path::Component::Normal(_) | std::path::Component::CurDir
+            )
+        })
+}
+
 // frob:ticket 01M9G9VW81K6XDEQ0FRV954MPJ
+// frob:ticket 01M9KM5XK11WFN4H1N5F4B6D27
+// frob:ticket 01M9KM69HSA8SRC9N0EQ6MHH0A
 /// The directories a pattern names that hold a `package.json`: `dir/*` lists children, a literal is itself.
-/// Negations and `**` patterns are not expanded.
+/// Negations and `**` patterns are not expanded; a pattern that leaves the root (absolute or with `..`) names
+/// nothing, and a child that is a symlink is not a member.
 fn expand(root: &Path, pattern: &str) -> Vec<String> {
     let pattern = pattern.trim_start_matches("./").trim_end_matches('/');
-    if pattern.starts_with('!') || pattern.contains("**") {
+    if pattern.starts_with('!') || pattern.contains("**") || !stays_under_root(pattern) {
         return Vec::new();
     }
     let Some(dir) = pattern.strip_suffix("/*") else {
@@ -260,6 +278,7 @@ fn expand(root: &Path, pattern: &str) -> Vec<String> {
     };
     entries
         .flatten()
+        .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()))
         .filter(|e| e.path().join("package.json").is_file())
         .map(|e| format!("{dir}/{}", crate::pathtext::name_text(&e.file_name())))
         .collect()
@@ -498,7 +517,6 @@ mod tests {
 
     // frob:tests crates/frob-release/src/bump_js.rs::plan
     #[test]
-    #[ignore = "audit 2026-12b finding 1: a workspace pattern with `..` escapes the repository root"]
     fn a_workspace_pattern_cannot_leave_the_root() {
         let d = tempfile::tempdir().unwrap();
         let r = d.path().join("repo");

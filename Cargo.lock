@@ -3029,6 +3029,7 @@ dependencies = [
  "thiserror",
  "toml",
  "tracing",
+ "winapi-util",
 ]
 
 [[package]]

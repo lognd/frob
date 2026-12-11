@@ -351,6 +351,32 @@ fn gh_failure(code: i32, stderr: &str, sha: &str, repo: &GithubRepo) -> CiUnknow
     }
 }
 
+// frob:ticket 01M9KM69HSA8SRC9N0EQ6MHH0A
+/// `value` percent-encoded for a URL query component: only RFC 3986 unreserved bytes pass as they are.
+fn query_encode(value: &str) -> String {
+    use std::fmt::Write as _;
+    let mut out = String::with_capacity(value.len());
+    for b in value.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~') {
+            out.push(char::from(b));
+        } else {
+            let _ = write!(out, "%{b:02X}");
+        }
+    }
+    out
+}
+
+// frob:ticket 01M9KM69HSA8SRC9N0EQ6MHH0A
+/// The workflow-runs endpoint for `branch`, with the branch name encoded so it cannot add or end a query parameter.
+fn runs_endpoint(repo: &GithubRepo, branch: &str) -> String {
+    format!(
+        "repos/{}/{}/actions/runs?branch={}&per_page=100",
+        repo.owner,
+        repo.name,
+        query_encode(branch)
+    )
+}
+
 /// Run `gh api --paginate <endpoint>` and return its stdout, or why it could not answer.
 fn gh_api(
     runner: &Runner,
@@ -485,6 +511,7 @@ struct RunsPage {
 }
 
 // frob:ticket 01M4GWS3GBJTFXFEGSNFB7J4FQ
+// frob:ticket 01M9KM69HSA8SRC9N0EQ6MHH0A
 /// The latest workflow runs of `branch` on the GitHub repository behind `remote_url`, newest first.
 ///
 /// This feeds [`crate::culprit::find_culprit`]. Like [`check_tip`] it never guesses: an answer that
@@ -505,10 +532,7 @@ pub fn list_runs(
             .to_owned(),
     })?;
     let repo = parse_remote(url)?;
-    let endpoint = format!(
-        "repos/{}/{}/actions/runs?branch={branch}&per_page=100",
-        repo.owner, repo.name
-    );
+    let endpoint = runs_endpoint(&repo, branch);
     let body = gh_api(runner, gh, cwd, &endpoint, branch, &repo)?;
     let runs: Vec<crate::culprit::RunRecord> = pages::<RunsPage>(&body, "workflow runs")?
         .into_iter()
@@ -884,5 +908,29 @@ mod tests {
         ] {
             assert!(parse_remote(url).is_err(), "{url}");
         }
+    }
+}
+
+#[cfg(test)]
+mod endpoint_tests {
+    use super::*;
+
+    // frob:ticket 01M9KM69HSA8SRC9N0EQ6MHH0A
+    // frob:tests crates/frob-release/src/ci.rs::runs_endpoint
+    #[test]
+    fn a_branch_cannot_add_or_end_a_query_parameter() {
+        let repo = GithubRepo {
+            owner: "o".to_owned(),
+            name: "r".to_owned(),
+        };
+        assert_eq!(
+            runs_endpoint(&repo, "main"),
+            "repos/o/r/actions/runs?branch=main&per_page=100"
+        );
+        let hostile = runs_endpoint(&repo, "a&per_page=1#x y");
+        assert_eq!(
+            hostile,
+            "repos/o/r/actions/runs?branch=a%26per_page%3D1%23x%20y&per_page=100"
+        );
     }
 }

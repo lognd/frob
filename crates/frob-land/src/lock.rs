@@ -644,23 +644,35 @@ fn may_have_live_children(pid: u32) -> bool {
     probe_children(pid) != ChildProbe::None
 }
 
-/// Default terminator: SIGKILL a process whose name says it is a frob binary, never this process.
+/// True when `exe` (a process's executable path) is the `frob` binary itself: the file name is exactly `frob`
+/// (or `frob.exe`), not a name that merely contains it.
+// frob:ticket 01M9KM67RG482V4Q7MXKBNZ5HD
+fn is_frob_exe(exe: &Path) -> bool {
+    exe.file_name()
+        .is_some_and(|n| n == "frob" || n == "frob.exe")
+}
+
+/// Default terminator: SIGKILL a process whose executable is the frob binary (Linux only), never this process.
+// frob:ticket 01M9KM67RG482V4Q7MXKBNZ5HD
 fn terminate_frob(pid: u32) -> bool {
     // A holder record is data a peer may have damaged: pid 0 names this process group, pid 1 init
     // and anything past i32::MAX is no pid, so none is ever signalled.
     if pid == std::process::id() || !i32::try_from(pid).is_ok_and(|p| p > 1) {
         return false;
     }
-    if cfg!(target_os = "linux") {
-        let comm = std::fs::read_to_string(format!("/proc/{pid}/comm")).unwrap_or_default();
-        if !comm.contains("frob") {
-            tracing::warn!(
-                pid,
-                comm = comm.trim(),
-                "stale holder is not a frob binary; not killing"
-            );
-            return false;
-        }
+    // Only Linux can say what a pid runs; elsewhere a pid is never signalled on a guess (on Windows the
+    // Git Bash `kill` does not even share the Windows pid space).
+    if !cfg!(target_os = "linux") {
+        tracing::warn!(
+            pid,
+            "cannot verify the stale holder's identity here; not killing"
+        );
+        return false;
+    }
+    let exe = std::fs::read_link(format!("/proc/{pid}/exe")).unwrap_or_default();
+    if !is_frob_exe(&exe) {
+        tracing::warn!(pid, exe = %Shown::of(&exe), "stale holder is not a frob binary; not killing");
+        return false;
     }
     let spec = gob_exec::Spec {
         program: gob_exec::Program::Tool {
@@ -730,6 +742,25 @@ fn spawn_watchdog(
 mod tests {
     use super::*;
     use std::sync::atomic::{AtomicBool, Ordering};
+
+    // frob:ticket 01M9KM67RG482V4Q7MXKBNZ5HD
+    // frob:tests crates/frob-land/src/lock.rs::is_frob_exe
+    #[test]
+    fn only_the_frob_binary_itself_passes_the_identity_check() {
+        assert!(is_frob_exe(Path::new("/usr/local/bin/frob")));
+        assert!(is_frob_exe(Path::new("C:/bin/frob.exe")));
+        assert!(!is_frob_exe(Path::new("/usr/bin/frobnicate")));
+        assert!(!is_frob_exe(Path::new("/opt/frob/bin/other")));
+        assert!(!is_frob_exe(Path::new("")));
+    }
+
+    // frob:ticket 01M9KM67RG482V4Q7MXKBNZ5HD
+    // frob:tests crates/frob-land/src/lock.rs::terminate_frob
+    #[cfg(not(target_os = "linux"))]
+    #[test]
+    fn terminate_frob_refuses_where_identity_cannot_be_checked() {
+        assert!(!terminate_frob(4_000_000));
+    }
 
     /// A sidecar naming this (alive) process as a holder idle for an hour, plus the open lock file.
     fn stale_self_holder(dir: &Path) -> (PathBuf, File) {
