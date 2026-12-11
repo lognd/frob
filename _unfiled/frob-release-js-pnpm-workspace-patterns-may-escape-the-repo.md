@@ -4,7 +4,8 @@ title = "frob-release: JS/pnpm workspace patterns may escape the repo root on bu
 type = "security"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-11T22:39:28Z"
-updated = "2026-12-11T22:39:28Z"
+updated = "2026-12-11T22:39:39Z"
 +++
