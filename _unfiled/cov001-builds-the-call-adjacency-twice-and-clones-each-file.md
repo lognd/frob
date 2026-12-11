@@ -4,8 +4,9 @@ title = "COV001 builds the call adjacency twice and clones each file's text once
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-11T23:14:48Z"
-updated = "2026-12-11T23:14:48Z"
+updated = "2026-12-11T23:14:56Z"
 scope = ["crates/frob-obligations"]
 +++
