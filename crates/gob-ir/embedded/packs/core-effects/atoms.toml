@@ -36,6 +36,32 @@ module = "cffi"
 ctors = ["cffi.FFI"]
 methods = ["ffi:dlopen", "ffi:verify", "ffi:set_source"]
 
+# Connection objects whose methods open the connection or move bytes over it (ticket 01M65MN85Z2KADZG0PN5R6GZCG).
+[[receiver_family]]
+lang = "python"
+module = "http.client"
+ctors = ["http.client.HTTPConnection", "http.client.HTTPSConnection"]
+methods = ["net.connect:connect", "net.connect:request"]
+
+[[receiver_family]]
+lang = "python"
+module = "smtplib"
+ctors = ["smtplib.SMTP", "smtplib.SMTP_SSL", "smtplib.LMTP"]
+methods = ["net.connect:connect", "net.connect:sendmail", "net.connect:send_message"]
+
+[[receiver_family]]
+lang = "python"
+module = "ftplib"
+ctors = ["ftplib.FTP", "ftplib.FTP_TLS"]
+methods = ["net.connect:connect", "net.connect:login", "net.connect:retrbinary", "net.connect:retrlines", "net.connect:storbinary", "net.connect:storlines"]
+
+# An asyncio event loop opens connections, servers and subprocesses through its methods.
+[[receiver_family]]
+lang = "python"
+module = "asyncio"
+ctors = ["asyncio.get_event_loop", "asyncio.get_running_loop", "asyncio.new_event_loop"]
+methods = ["net.connect:create_connection", "net.connect:create_datagram_endpoint", "net.connect:create_unix_connection", "net.connect:sock_connect", "net.listen:create_server", "net.listen:create_unix_server", "process.spawn:subprocess_exec", "process.spawn:subprocess_shell"]
+
 # Crates whose `Command` is a builder type, not a process: `clap::Command::new` names a CLI command
 # and must not match the `Command::new` spawn entry behind its extra leading segments. `gob_cli` re-exports
 # clap as `gob_cli::clap`, so its first segment is excluded too.

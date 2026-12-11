@@ -1,0 +1,1 @@
+grimble CAP analysis now resolves Python connection-object and asyncio event-loop methods (`http.client`, `smtplib` and `ftplib` connections; `loop.create_connection`, `create_server`, `subprocess_exec` and friends) to `net.connect`, `net.listen` and `process.spawn`, and reports a receiver of unproven origin in a file that imports the module as unresolved.

@@ -120,3 +120,51 @@ fn p13_cap_a_socket_free_file_stays_silent() {
     let f = one("def go(server):\n    server.connect()\n    server.send(1)\n");
     assert!(f.is_empty(), "{f:?}");
 }
+
+// frob:ticket 01M65MN85Z2KADZG0PN5R6GZCG
+// frob:tests crates/grimble-bind/src/caps.rs::scan_python_receivers
+#[test]
+fn an_asyncio_loop_create_connection_is_a_certain_net_connect() {
+    let f = one(
+        "import asyncio\n\nasync def go():\n    loop = asyncio.get_running_loop()\n    await loop.create_connection(object, \"h\", 1)\n",
+    );
+    assert!(has(&f, "net.connect", true), "{f:?}");
+}
+
+// frob:ticket 01M65MN85Z2KADZG0PN5R6GZCG
+// frob:tests crates/grimble-bind/src/caps.rs::scan_python_receivers
+#[test]
+fn an_asyncio_loop_create_server_is_a_certain_net_listen() {
+    let f = one(
+        "import asyncio\n\nasync def go():\n    loop = asyncio.new_event_loop()\n    await loop.create_server(object, \"h\", 1)\n",
+    );
+    assert!(has(&f, "net.listen", true), "{f:?}");
+}
+
+// frob:ticket 01M65MN85Z2KADZG0PN5R6GZCG
+// frob:tests crates/grimble-bind/src/caps.rs::scan_python_receivers
+#[test]
+fn an_asyncio_loop_subprocess_exec_is_a_certain_process_spawn() {
+    let f = one(
+        "import asyncio\n\nasync def go():\n    loop = asyncio.get_event_loop()\n    await loop.subprocess_exec(object, \"ls\")\n",
+    );
+    assert!(has(&f, "process.spawn", true), "{f:?}");
+}
+
+// frob:ticket 01M65MN85Z2KADZG0PN5R6GZCG
+// frob:tests crates/grimble-bind/src/caps.rs::scan_python_receivers
+#[test]
+fn a_loop_of_unproven_origin_in_an_asyncio_file_is_unresolved() {
+    let f = one(
+        "import asyncio\n\nasync def go(loop):\n    await loop.create_connection(object, \"h\", 1)\n",
+    );
+    assert!(has(&f, "net.connect", false), "{f:?}");
+}
+
+// frob:ticket 01M65MN85Z2KADZG0PN5R6GZCG
+// frob:tests crates/grimble-bind/src/caps.rs::scan_python_receivers
+#[test]
+fn an_ftp_login_on_an_untyped_receiver_in_an_ftplib_file_is_unresolved() {
+    let f = one("import ftplib\n\ndef go(c):\n    c.login(\"u\", \"p\")\n");
+    assert!(has(&f, "net.connect", false), "{f:?}");
+}
