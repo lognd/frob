@@ -1,0 +1,8 @@
+kind = "create"
+title = "frob-release: JS/pnpm workspace patterns may escape the repo root on bump (bump_js.rs:245)"
+type = "security"
+category = "todo"
+priority = "medium"
+at = "2026-12-11T22:39:28Z"
+actor = "lognd"
+rev = 1
