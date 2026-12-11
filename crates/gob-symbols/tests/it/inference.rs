@@ -665,6 +665,55 @@ fn derived_traits_reach_the_declaring_trait_or_generated_std_code() {
     }
 }
 
+// frob:ticket 01M67XMFG8F77JHFRM7ST6HAEZ
+// frob:tests crates/gob-symbols/src/rust.rs::record_derives
+#[test]
+fn a_doc_attribute_spelling_derive_is_not_a_derive() {
+    let g = SymbolGraph::from_files(vec![
+        extract("c/src/lib.rs", "pub trait Schema { fn name(&self) -> u8; }"),
+        extract(
+            "c/src/user.rs",
+            "#[doc = \"derive(Schema)\"]
+             pub struct Plain;
+             #[derive(Schema)]
+             pub struct Real;
+             pub fn s1(p: &Plain) { p.name(); }
+             pub fn t1(r: &Real) { r.name(); }",
+        ),
+    ]);
+    let edges = |c: &str| {
+        let from = format!("c/src/user.rs::{c}");
+        g.edges_with_status()
+            .iter()
+            .filter(|e| e.kind == EdgeKind::Calls && e.from.to_string() == from)
+            .map(|e| e.status)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(edges("t1"), vec![Status::Must]);
+    assert!(
+        edges("s1").iter().all(|s| *s != Status::Must),
+        "{:?}",
+        edges("s1")
+    );
+}
+
+// frob:ticket 01M67XMFG8F77JHFRM7ST6HAEZ
+// frob:tests crates/gob-symbols/src/rust.rs::macro_def
+#[test]
+fn a_doc_attribute_spelling_macro_export_does_not_export_the_macro() {
+    let vis = |src: &str| {
+        let fs = extract("c/src/lib.rs", src);
+        fs.symbols
+            .iter()
+            .find(|s| s.symref.name() == Some("m"))
+            .map(|s| s.visibility)
+            .expect("macro m")
+    };
+    let private = vis("#[doc = \"macro_export\"]\nmacro_rules! m { () => {}; }\n");
+    let exported = vis("#[macro_export]\nmacro_rules! m { () => {}; }\n");
+    assert_ne!(private, exported);
+}
+
 // frob:tests crates/gob-symbols/src/graph.rs::SymbolGraph.link_calls
 #[test]
 fn unit_struct_values_and_struct_literals_are_typed() {

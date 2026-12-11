@@ -243,10 +243,41 @@ pub fn leading_attribute_specs(text: &str, start: usize) -> (Vec<(Option<String>
     (out, i)
 }
 
+/// True when a `using` directive of the C# file `text` names `NUnit` or a namespace under it.
+///
+/// Read from the parse tree's `using_directive` nodes, so the word in a comment, a string or an
+/// identifier does not count.
+// frob:ticket 01M67XMFG8F77JHFRM7ST6HAEZ
+fn imports_nunit(text: &str) -> bool {
+    let ParseResult::Parsed(tree) = parse(Language::CSharp, text, &ParseLimits::default()) else {
+        return false;
+    };
+    let mut stack = vec![tree.root()];
+    while let Some(n) = stack.pop() {
+        if n.kind() == "using_directive" {
+            let mut cursor = n.walk();
+            let target = n
+                .children(&mut cursor)
+                .filter(|c| c.is_named() && !is_comment(*c))
+                .last();
+            let name = target.map_or("", |t| text_of(text, t));
+            let name = name.strip_prefix("global::").unwrap_or(name);
+            if name == "NUnit" || name.starts_with("NUnit.") {
+                return true;
+            }
+            continue;
+        }
+        let mut cursor = n.walk();
+        stack.extend(n.children(&mut cursor));
+    }
+    false
+}
+
 /// The test `rec` is, read from the attributes at the start of its span in `text`; `None` for a fixture method or a non-test.
 ///
 /// Only methods qualify. `[SetUp]`, `[TearDown]` and `[UnitySetUp]` methods are never tests. A
-/// `[Theory]` is `NUnit` when the file mentions `NUnit`, else `xUnit`.
+/// `[Theory]` is `NUnit` when the file has a `using` directive for `NUnit`, else `xUnit`.
+// frob:ticket 01M67XMFG8F77JHFRM7ST6HAEZ
 pub fn csharp_test(rec: &crate::model::SymbolRecord, text: &str) -> Option<CsharpTest> {
     if rec.kind != crate::model::SymbolKind::Method || !is_csharp_path(rec.symref.path()) {
         return None;
@@ -265,7 +296,7 @@ pub fn csharp_test(rec: &crate::model::SymbolRecord, text: &str) -> Option<Cshar
     let framework = match hit.as_str() {
         "Fact" => CsharpTestFramework::XUnit,
         "TestMethod" | "DataTestMethod" => CsharpTestFramework::MsTest,
-        "Theory" if !text.contains("NUnit") => CsharpTestFramework::XUnit,
+        "Theory" if !imports_nunit(text) => CsharpTestFramework::XUnit,
         _ => CsharpTestFramework::NUnit,
     };
     Some(CsharpTest {

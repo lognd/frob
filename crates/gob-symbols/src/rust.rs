@@ -31,7 +31,9 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
 use gob_ir::{GroupOrder, NodeId, NodeSpec, Operator, ScopeGraph, Sort, TermError, reserved};
-use gob_languages::{Language, ParseLimits, ParseResult, grammar_identity, parse};
+use gob_languages::{
+    Language, ParseLimits, ParseResult, grammar_identity, parse, rust_attributes_of,
+};
 use tree_sitter::Node;
 
 use crate::adapter::{
@@ -4219,24 +4221,22 @@ impl<'a> RustFold<'a> {
     }
 
     /// Records the `#[derive(..)]` traits among the attributes of the struct or enum `owner`.
+    // frob:ticket 01M67XMFG8F77JHFRM7ST6HAEZ
     fn record_derives(&mut self, owner: &str, lead: &Lead<'_>) {
         let mut traits: Vec<String> = Vec::new();
         for a in &lead.attrs {
-            let text = self.t(*a);
-            let Some(start) = text.find("derive(") else {
-                continue;
-            };
-            let inner = &text[start + "derive(".len()..];
-            let Some(inner) = inner.split(')').next() else {
-                continue;
-            };
-            traits.extend(
-                inner
-                    .split(',')
-                    .filter_map(|t| t.trim().rsplit("::").next())
-                    .filter(|t| !t.is_empty())
-                    .map(str::to_owned),
-            );
+            for attr in rust_attributes_of(*a, self.cx.text) {
+                if attr.path != "derive" || attr.has_value {
+                    continue;
+                }
+                traits.extend(
+                    attr.args
+                        .iter()
+                        .filter_map(|t| t.rsplit("::").next())
+                        .filter(|t| !t.is_empty())
+                        .map(str::to_owned),
+                );
+            }
         }
         if !traits.is_empty() {
             tracing::trace!(path = self.path, owner, ?traits, "type derives");
@@ -4419,14 +4419,16 @@ impl<'a> RustFold<'a> {
         Ok(Some(id))
     }
 
+    // frob:ticket 01M67XMFG8F77JHFRM7ST6HAEZ
     fn macro_def(&mut self, node: Node<'_>, lead: &Lead<'_>) -> R<Option<NodeId>> {
         let Some((name_node, name)) = self.name_of(node) else {
             return Ok(None);
         };
-        let exported = lead
-            .attrs
-            .iter()
-            .any(|a| self.t(*a).contains("macro_export"));
+        let exported = lead.attrs.iter().any(|a| {
+            rust_attributes_of(*a, self.cx.text)
+                .iter()
+                .any(|attr| attr.path == "macro_export")
+        });
         let vis = if exported {
             Visibility::Public
         } else {

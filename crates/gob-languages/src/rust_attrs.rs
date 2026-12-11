@@ -147,6 +147,17 @@ fn read_attribute(
     }
 }
 
+/// The attributes one `attribute_item` or `inner_attribute_item` node of a parsed Rust file spells.
+///
+/// Like [`rust_attributes`] for a caller that already walks the tree and holds the node; `text` is
+/// the source the node was parsed from. `item_start` is `None`.
+// frob:ticket 01M67XMFG8F77JHFRM7ST6HAEZ
+pub fn rust_attributes_of(item: tree_sitter::Node<'_>, text: &str) -> Vec<RustAttribute> {
+    let mut out = Vec::new();
+    read_attribute(item, text, None, &mut out);
+    out
+}
+
 /// Every attribute of the parsed Rust `tree`, in source order.
 pub fn rust_attributes(tree: &ParsedTree) -> Vec<RustAttribute> {
     let text: &str = &tree.text;

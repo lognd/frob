@@ -886,6 +886,32 @@ fn fixtures_and_helpers_are_not_tests_and_a_theory_without_nunit_is_xunit() {
     assert_eq!((t.id.as_str(), t.framework), ("C.T", F::XUnit));
 }
 
+// frob:ticket 01M67XMFG8F77JHFRM7ST6HAEZ
+#[test]
+// frob:tests crates/gob-symbols/src/csharp.rs::csharp_test
+fn a_theory_is_nunit_only_when_a_using_directive_names_nunit() {
+    use gob_symbols::{CsharpTestFramework as F, csharp_test};
+    let framework = |text: &str| {
+        let fs = extract("T.cs", text);
+        fs.symbols
+            .iter()
+            .find_map(|s| csharp_test(s, text))
+            .expect("theory")
+            .framework
+    };
+    let body = "class C { [Theory] public void T() { } }\n";
+    for decoy in [
+        "using Xunit;\n// NUnit is not used here\n",
+        "using Xunit;\nclass NUnitHelper { string s = \"NUnit\"; }\n",
+    ] {
+        assert_eq!(framework(&format!("{decoy}{body}")), F::XUnit, "{decoy}");
+    }
+    assert_eq!(
+        framework(&format!("using NUnit.Framework;\n{body}")),
+        F::NUnit
+    );
+}
+
 #[test]
 // frob:tests crates/gob-symbols/src/csharp.rs::is_csharp_test_text
 fn a_test_file_is_recognised_by_its_attributes_not_by_path_alone() {

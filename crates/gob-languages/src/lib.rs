@@ -61,5 +61,5 @@ pub use inline::{markdown_code_ranges, markdown_code_spans, markdown_link_destin
 pub use language::Language;
 pub use parse::{ParseLimits, ParseResult, ParsedTree, Unresolved, UnresolvedReason, parse};
 pub use query::{Capture, CompiledQuery, QueryError, captures, compiled_query};
-pub use rust_attrs::{RustAttribute, rust_attributes};
+pub use rust_attrs::{RustAttribute, rust_attributes, rust_attributes_of};
 pub use testnames::{TITLE_SEP, js_test_ids};

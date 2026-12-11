@@ -1,0 +1,1 @@
+The C# test-framework decision (an `[Theory]` is NUnit or xUnit) now reads the file's `using` directives from the parse tree, and the Rust `#[derive(..)]` and `#[macro_export]` readers use the parsed attribute path and arguments, so a comment, string or doc attribute that merely spells `NUnit`, `derive(` or `macro_export` no longer changes the result.
