@@ -158,6 +158,7 @@ use grimble_model::ast::EntityKind;
 use grimble_model::{PackDetectorKind, PackPin, pack_arg_kind};
 
 mod argdet;
+mod csopen;
 mod python_modules;
 mod rstype;
 mod rust_modules;
@@ -2611,6 +2612,82 @@ fn os_open_mode(src: &str, c: &gob_symbols::CallArgs) -> OpenMode {
     }
 }
 
+/// The calls of `code` keyed by line, in source order; empty when the source is unreadable.
+// frob:ticket 01M6607PNADTX05EN95DD646KD
+fn calls_by_line(code: &CodeFile) -> BTreeMap<(u32, String), Vec<gob_symbols::CallArgs>> {
+    let mut m: BTreeMap<(u32, String), Vec<gob_symbols::CallArgs>> = BTreeMap::new();
+    if let Some(src) = code.source() {
+        for c in gob_symbols::call_args(&code.language, &src) {
+            m.entry((c.line, String::new())).or_default().push(c);
+        }
+    }
+    m
+}
+
+/// Whether the resolved TypeScript `callee` is a Node `fs` open that takes a flags argument.
+// frob:ticket 01M6607PNADTX05EN95DD646KD
+fn node_fs_open(callee: &str) -> bool {
+    matches!(
+        callee,
+        "fs.open"
+            | "fs.openSync"
+            | "fs.promises.open"
+            | "fs/promises.open"
+            | "fs.promises.openSync"
+            | "fs/promises.openSync"
+    )
+}
+
+/// Whether the resolved C# `callee` is a stream open that a `FileMode` / `FileAccess` argument shapes.
+// frob:ticket 01M6607PNADTX05EN95DD646KD
+fn dotnet_open(callee: &str) -> bool {
+    matches!(callee, "System.IO.File.Open" | "System.IO.FileStream")
+}
+
+/// Classify the `flags` argument (the second) of a Node `fs.open`: a literal flag string folds
+/// (`r` reads, `w`, `a`, `x` and `+` write), an absent one is the default `r`, anything else
+/// (a number, a constant, a callback in that slot) is `Unknown`.
+// frob:ticket 01M6607PNADTX05EN95DD646KD
+fn node_open_mode(c: &gob_symbols::CallArgs) -> OpenMode {
+    use gob_symbols::ArgValue;
+    if c.splat {
+        return OpenMode::Unknown;
+    }
+    match c.args.get(1) {
+        None => OpenMode::Read,
+        Some(Some(ArgValue::Str(f))) => {
+            let plus = f.contains('+');
+            if plus || f.contains(['w', 'a', 'x']) {
+                OpenMode::Write {
+                    reads: plus || f.contains('r'),
+                }
+            } else {
+                OpenMode::Read
+            }
+        }
+        Some(_) => OpenMode::Unknown,
+    }
+}
+
+/// Fold a proven open `mode` into the use `u` of an open that sits in both `fs.read` and `fs.write`
+/// vocabularies; returns whether to keep `u`. A read-only open drops its write half, a write-only
+/// open drops its read half and an unproven mode keeps the read and turns the write into a May use.
+// frob:ticket 01M6607PNADTX05EN95DD646KD
+fn apply_flag_mode(mode: &OpenMode, u: &Use, added: &mut Vec<Use>) -> bool {
+    match (u.atom.as_str(), mode) {
+        ("fs.read", OpenMode::Write { reads }) => *reads,
+        ("fs.write", OpenMode::Read) => false,
+        ("fs.write", OpenMode::Unknown) if u.certain => {
+            added.push(Use {
+                certain: false,
+                ..u.clone()
+            });
+            false
+        }
+        _ => true,
+    }
+}
+
 /// The top-level argument texts (trimmed, whitespace-free around `=`) of the call whose callee starts at
 /// `offset`; `None` when the parentheses do not balance.
 fn call_arg_texts(src: &str, offset: usize) -> Option<Vec<String>> {
@@ -2701,7 +2778,9 @@ impl Sources {
 
 /// Make a Python `open` mode-aware (ticket 01M4HYH9CDNJSYEZQGKRZA7WX2): `open(p, 'w')` is `fs.write` and no longer
 /// `fs.read` (unless the mode also reads), and a mode that is not a literal adds a May `fs.write`
-/// beside the read. A use whose call cannot be found on its line stays a plain read.
+/// beside the read. A use whose call cannot be found on its line stays a plain read. TypeScript
+/// `fs.open` flags and C# `FileMode` / `FileAccess` arguments are read the same way.
+// frob:ticket 01M6607PNADTX05EN95DD646KD
 fn refine_open_modes(cx: &Cx<'_>, uses: &mut Uses) {
     let mut parsed: BTreeMap<String, BTreeMap<(u32, String), Vec<gob_symbols::CallArgs>>> =
         BTreeMap::new();
@@ -2716,6 +2795,28 @@ fn refine_open_modes(cx: &Cx<'_>, uses: &mut Uses) {
             if code.language == "rust" {
                 return refine_open_options(code, &mut sources, u, &mut added);
             }
+            if code.language == "typescript" && node_fs_open(&u.callee) {
+                let (Some(line), Some(offset)) = (u.line, u.offset) else {
+                    return true;
+                };
+                let calls = parsed
+                    .entry(u.file.clone())
+                    .or_insert_with(|| calls_by_line(code));
+                let mode = calls
+                    .get(&(line, String::new()))
+                    .into_iter()
+                    .flatten()
+                    .find(|c| c.offset == offset)
+                    .map_or(OpenMode::Unknown, node_open_mode);
+                return apply_flag_mode(&mode, u, &mut added);
+            }
+            if code.language == "csharp" && dotnet_open(&u.callee) {
+                let mode = match (u.offset, sources.of(code)) {
+                    (Some(offset), Some(src)) => csopen::open_mode(src, offset),
+                    _ => OpenMode::Unknown,
+                };
+                return apply_flag_mode(&mode, u, &mut added);
+            }
             if u.atom != "fs.read" || last_segment(&u.callee) != "open" || code.language != "python"
             {
                 return true;
@@ -2723,15 +2824,9 @@ fn refine_open_modes(cx: &Cx<'_>, uses: &mut Uses) {
             let Some(line) = u.line else {
                 return true;
             };
-            let calls = parsed.entry(u.file.clone()).or_insert_with(|| {
-                let mut m: BTreeMap<(u32, String), Vec<gob_symbols::CallArgs>> = BTreeMap::new();
-                if let Some(src) = code.source() {
-                    for c in gob_symbols::call_args(&code.language, &src) {
-                        m.entry((c.line, String::new())).or_default().push(c);
-                    }
-                }
-                m
-            });
+            let calls = parsed
+                .entry(u.file.clone())
+                .or_insert_with(|| calls_by_line(code));
             // Pin to the exact call by byte offset (so `from io import open as o` is found); a use
             // without an offset falls back to the calls on its line whose callee ends in `open`.
             let cands: Vec<&gob_symbols::CallArgs> = calls

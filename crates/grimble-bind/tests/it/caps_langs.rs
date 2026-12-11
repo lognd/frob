@@ -302,3 +302,133 @@ fn csharp_decoys_and_unresolved_forms() {
     );
     assert!(!f.is_empty() && f.iter().all(|(_, c)| !c), "{f:?}");
 }
+
+/// The CAP001 findings of a TypeScript body that calls `fs.open` with the given arguments.
+fn ts_open(args: &str) -> Vec<(String, bool)> {
+    cap001(
+        "src/x.ts",
+        &format!(
+            "import * as fs from \"fs\";\nexport function go(p: string, f: string) {{ fs.open({args}); }}\n"
+        ),
+    )
+}
+
+/// The CAP001 findings of a C# method whose body is `body`.
+fn cs_body(body: &str) -> Vec<(String, bool)> {
+    cap001(
+        "src/x.cs",
+        &format!("using System.IO;\nclass C {{ void M(string p) {{ {body} }} }}\n"),
+    )
+}
+
+// frob:ticket 01M6607PNADTX05EN95DD646KD
+// frob:tests crates/grimble-bind/src/caps.rs::refine_open_modes
+#[test]
+fn a_typescript_read_flag_open_is_only_a_read() {
+    let f = ts_open("p, 'r', () => {}");
+    assert!(
+        has(&f, "fs.read", true) && !f.iter().any(|(a, _)| a == "fs.write"),
+        "{f:?}"
+    );
+}
+
+// frob:ticket 01M6607PNADTX05EN95DD646KD
+// frob:tests crates/grimble-bind/src/caps.rs::refine_open_modes
+#[test]
+fn a_typescript_open_without_flags_is_only_a_read() {
+    let f = ts_open("p, () => {}");
+    assert!(
+        has(&f, "fs.read", true) && !f.iter().any(|(a, _)| a == "fs.write"),
+        "{f:?}"
+    );
+}
+
+// frob:ticket 01M6607PNADTX05EN95DD646KD
+// frob:tests crates/grimble-bind/src/caps.rs::refine_open_modes
+#[test]
+fn a_typescript_write_flag_open_is_only_a_write() {
+    let f = ts_open("p, 'w', () => {}");
+    assert!(
+        has(&f, "fs.write", true) && !f.iter().any(|(a, _)| a == "fs.read"),
+        "{f:?}"
+    );
+}
+
+// frob:ticket 01M6607PNADTX05EN95DD646KD
+// frob:tests crates/grimble-bind/src/caps.rs::refine_open_modes
+#[test]
+fn a_typescript_read_write_flag_open_is_both() {
+    let f = ts_open("p, 'r+', () => {}");
+    assert!(
+        has(&f, "fs.write", true) && has(&f, "fs.read", true),
+        "{f:?}"
+    );
+}
+
+// frob:ticket 01M6607PNADTX05EN95DD646KD
+// frob:tests crates/grimble-bind/src/caps.rs::refine_open_modes
+#[test]
+fn a_typescript_computed_flag_open_may_write() {
+    let f = ts_open("p, f, () => {}");
+    assert!(
+        has(&f, "fs.read", true) && has(&f, "fs.write/receiver", false),
+        "{f:?}"
+    );
+    assert!(!has(&f, "fs.write", true), "{f:?}");
+}
+
+// frob:ticket 01M6607PNADTX05EN95DD646KD
+// frob:tests crates/grimble-bind/src/caps.rs::refine_open_modes
+#[test]
+fn a_csharp_read_access_stream_is_only_a_read() {
+    let f = cs_body("new FileStream(p, FileMode.Open, FileAccess.Read);");
+    assert!(
+        has(&f, "fs.read", true) && !f.iter().any(|(a, _)| a == "fs.write"),
+        "{f:?}"
+    );
+}
+
+// frob:ticket 01M6607PNADTX05EN95DD646KD
+// frob:tests crates/grimble-bind/src/caps.rs::refine_open_modes
+#[test]
+fn a_csharp_write_access_open_is_only_a_write() {
+    let f = cs_body("File.Open(p, FileMode.Create, FileAccess.Write);");
+    assert!(
+        has(&f, "fs.write", true) && !f.iter().any(|(a, _)| a == "fs.read"),
+        "{f:?}"
+    );
+}
+
+// frob:ticket 01M6607PNADTX05EN95DD646KD
+// frob:tests crates/grimble-bind/src/caps.rs::refine_open_modes
+#[test]
+fn a_csharp_open_without_access_reads_and_writes() {
+    let f = cs_body("File.Open(p, FileMode.OpenOrCreate);");
+    assert!(
+        has(&f, "fs.write", true) && has(&f, "fs.read", true),
+        "{f:?}"
+    );
+}
+
+// frob:ticket 01M6607PNADTX05EN95DD646KD
+// frob:tests crates/grimble-bind/src/caps.rs::refine_open_modes
+#[test]
+fn a_csharp_append_open_without_access_is_only_a_write() {
+    let f = cs_body("File.Open(p, FileMode.Append);");
+    assert!(
+        has(&f, "fs.write", true) && !f.iter().any(|(a, _)| a == "fs.read"),
+        "{f:?}"
+    );
+}
+
+// frob:ticket 01M6607PNADTX05EN95DD646KD
+// frob:tests crates/grimble-bind/src/caps.rs::refine_open_modes
+#[test]
+fn a_csharp_computed_access_open_may_write() {
+    let f = cs_body("FileAccess a = FileAccess.Read; File.Open(p, FileMode.Open, a);");
+    assert!(
+        has(&f, "fs.read", true) && has(&f, "fs.write/receiver", false),
+        "{f:?}"
+    );
+    assert!(!has(&f, "fs.write", true), "{f:?}");
+}
