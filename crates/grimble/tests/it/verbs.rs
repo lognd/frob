@@ -202,6 +202,26 @@ fn init_twice_is_idempotent() {
     assert_eq!(code, 0, "the seeded model is formatted: {fmt}");
 }
 
+// frob:ticket 01M9ME7ESPYB7AY5NM236RE9JW
+// frob:tests crates/grimble/src/init.rs::Init
+#[test]
+fn init_hints_when_another_model_stops_the_seed() {
+    let dir = repo();
+    write(
+        dir.path(),
+        "design/model-v1.grmb",
+        "grimble = \"2\";\nmodule m;\n",
+    );
+    let (code, env, _) = grimble(dir.path(), &["init", "--json"]);
+    assert_eq!(code, 0, "{env}");
+    assert_eq!(env["data"]["model"]["changed"], false);
+    let hint = env["data"]["recommendations"][0].as_str().unwrap();
+    assert!(
+        hint.contains("model-v1.grmb") && hint.contains("`models`"),
+        "{hint}"
+    );
+}
+
 // frob:tests crates/grimble/src/fmt_cmd.rs::Fmt
 #[test]
 fn fmt_check_fails_on_an_unformatted_file_and_fmt_fixes_it() {

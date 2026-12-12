@@ -77,16 +77,32 @@ fn seed_model(path: &Path, due: bool) -> Result<(), CliError> {
     Ok(())
 }
 
+/// The hint for a repository whose model files exist but not at [`MODEL_PATH`], else `None`.
+// frob:ticket 01M9ME7ESPYB7AY5NM236RE9JW
+fn skipped_seed_hint(models: &[String], seeded_path_exists: bool) -> Option<String> {
+    if models.is_empty() || seeded_path_exists {
+        return None;
+    }
+    let names = models;
+    Some(format!(
+        "{MODEL_PATH} was not seeded because the repository already has {}; list the root model in `models` in grimble.toml",
+        names.join(", ")
+    ))
+}
+
 /// Seed `design/model.grmb` unless the repository already has a model file.
-fn ensure_model(root: &Path) -> Result<Step, CliError> {
+// frob:ticket 01M9ME7ESPYB7AY5NM236RE9JW
+fn ensure_model(root: &Path) -> Result<(Step, Option<String>), CliError> {
     let models = grimble_check::survey(root).map_err(check_error)?.models;
     let path = root.join(MODEL_PATH);
     let changed = models.is_empty() && !path.exists();
     seed_model(&path, changed)?;
-    Ok(Step {
+    let hint = skipped_seed_hint(&models, path.exists());
+    let step = Step {
         target: MODEL_PATH.to_owned(),
         changed,
-    })
+    };
+    Ok((step, hint))
 }
 
 /// Append the `.grimble/` entry to `existing` and write it to `path` when `due`.
@@ -127,6 +143,7 @@ impl Command for Init {
     }
 
     // frob:ticket 01M9G9P530PR541JRDDVYDMR4D
+    // frob:ticket 01M9ME7ESPYB7AY5NM236RE9JW
     fn run(&self, ctx: &Context) -> Outcome<InitData> {
         let root = locate_root(&ctx.cwd);
         let descs = registered_tables();
@@ -137,10 +154,11 @@ impl Command for Init {
             added: report.added,
             created: report.created,
         };
-        let model = ensure_model(&root)?;
+        let (model, seed_hint) = ensure_model(&root)?;
         let gitignore = ensure_gitignore(&root)?;
-        let recommendations: Vec<String> = crate::config_diff::codeowners_recommendation(&root)
+        let recommendations: Vec<String> = seed_hint
             .into_iter()
+            .chain(crate::config_diff::codeowners_recommendation(&root))
             .collect();
         let already = config.added.is_empty() && !model.changed && !gitignore.changed;
         tracing::info!(already, "init finished");
