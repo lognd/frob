@@ -7,6 +7,16 @@ priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-12T17:06:20Z"
-updated = "2026-12-12T18:01:43Z"
+updated = "2026-12-12T18:01:44Z"
 persona = "the grimble model author"
+capability = "see that a declared flow producer or consumer really calls or moves data in the declared direction"
+outcome_text = "a flow binding to a symbol that only exists is not read as a real flow"
+
+[[acceptance]]
+text = "Given a flow whose producer symbol exists but never calls or feeds the consumer When grimble check runs Then it reports the binding as unverified"
+bound = false
+
+[[acceptance]]
+text = "Given a flow whose producer and consumer are bound in the wrong direction When grimble check runs Then it reports the reversed direction"
+bound = false
 +++

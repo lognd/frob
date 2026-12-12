@@ -1,0 +1,6 @@
+kind = "field"
+field = "outcome_text"
+new = "a flow binding to a symbol that only exists is not read as a real flow"
+at = "2026-12-12T18:01:44Z"
+actor = "lognd"
+rev = 1

@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Given a flow whose producer symbol exists but never calls or feeds the consumer When grimble check runs Then it reports the binding as unverified", "Given a flow whose producer and consumer are bound in the wrong direction When grimble check runs Then it reports the reversed direction"]
+moved = []
+at = "2026-12-12T18:01:44Z"
+actor = "lognd"
+rev = 1
