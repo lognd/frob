@@ -4,7 +4,8 @@ title = "grimble ack writes grimble.lock and the next check raises SYS001 unowne
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-12T06:14:51Z"
-updated = "2026-12-12T06:14:51Z"
+updated = "2026-12-12T06:15:01Z"
 +++
