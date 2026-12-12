@@ -231,7 +231,7 @@ Flags a verb declares itself:
 | `land` | `--status` | Show who holds the land lock, at which stage and for how long; land nothing |
 | `land` | `--timing` | Print every land stage with its seconds and, for check tool stages, whether the memo hit or missed |
 | `land` | `--train` | Land through the batched train: enqueue, then wait for the train to land this ticket |
-| `land` | `--wait <SECS>` | Wait up to this many seconds for the land lock and to retry when the base moves (default 0) |
+| `land` | `--wait <SECS>` | Wait up to this many seconds for the land lock and to retry when the base moves (default 0; a bare --wait waits 30) |
 | `lease list` | `--contention` | Also report files claimed by more than one live lease, ranked by holder count |
 | `lease rekind` | `--agent <LABEL>` | Re-claim as this agent (short window); omit to re-claim as a human |
 | `lease widen` | `--base <REF>` | Ref the --from-diff diff is taken against (default: the lease's pinned base, else [check] base) |
@@ -379,9 +379,9 @@ Flags a verb declares itself:
 | `ticket usage` | `--input <N>` | Fresh input tokens |
 | `ticket usage` | `--output <N>` | Output tokens |
 | `tour` | `--all` | Print every stop in order even on a terminal |
-| `train drain` | `--wait <SECS>` | Wait up to this many seconds for the land lock (default 0) |
+| `train drain` | `--wait <SECS>` | Wait up to this many seconds for the land lock (default 0; a bare --wait waits 30) |
 | `train drop` | `--reason <REASON>` | Why the ticket leaves the queue; recorded on the ticket and in its train result |
-| `train run` | `--wait <SECS>` | Wait up to this many seconds for the land lock (default 0) |
+| `train run` | `--wait <SECS>` | Wait up to this many seconds for the land lock (default 0; a bare --wait waits 30) |
 | `trust` | `--tools` | Grant the [[check.tool]] programs frob.toml declares, after listing them |
 | `trust` | `--yes` | With --tools, skip the confirmation question |
 | `update` | `--check` | Report whether an update exists and change nothing; exit 1 when one does |

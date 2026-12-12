@@ -40,6 +40,7 @@ pub struct Land {
 #[derive(Debug, Clone, clap::Args)]
 #[command(about = None, long_about = None)]
 #[allow(clippy::struct_excessive_bools)] // one bool per CLI flag
+// frob:ticket 01M9P6BQPS223C19SWGMWSTFRZ
 struct LandArgs {
     #[arg(
         value_name = "TICKET",
@@ -52,7 +53,9 @@ struct LandArgs {
     #[arg(
         long,
         value_name = "SECS",
-        help = "Wait up to this many seconds for the land lock and to retry when the base moves (default 0)"
+        num_args = 0..=1,
+        default_missing_value = "30",
+        help = "Wait up to this many seconds for the land lock and to retry when the base moves (default 0; a bare --wait waits 30)"
     )]
     wait: Option<u64>,
     #[arg(
@@ -230,22 +233,11 @@ impl Command for Land {
         let out = with_profile(out, self.opts.profile);
         let already = out.already;
         warnings.extend(out.warnings.iter().cloned());
-        warnings.extend(out.pre_existing.iter().map(|n| {
-            format!(
-                "pre-existing finding on the base, not blocking: {} {}: {}",
-                n.rule,
-                n.path.as_deref().unwrap_or("-"),
-                n.message
-            )
-        }));
-        warnings.extend(out.resolved.iter().map(|n| {
-            format!(
-                "resolved finding: {} {}: {}",
-                n.rule,
-                n.path.as_deref().unwrap_or("-"),
-                n.message
-            )
-        }));
+        warnings.extend(finding_warnings(
+            "pre-existing finding on the base, not blocking",
+            &out.pre_existing,
+        ));
+        warnings.extend(finding_warnings("resolved finding", &out.resolved));
         let timed = self.timing.then(|| timing_rows(&out));
         let report = LandReport::One(out);
         let rows = timed.unwrap_or_else(|| crate::land_view::land_rows(&report));
@@ -257,6 +249,33 @@ impl Command for Land {
         }
         Ok(p)
     }
+}
+
+/// How many findings of one kind land lists one by one before folding the rest into a count.
+const FINDING_LINES: usize = 5;
+
+/// The warning lines for `notes` under `label`: the first [`FINDING_LINES`] one per line, then one line counting the rest (the JSON report keeps every note).
+// frob:ticket 01M9P6BRCN6YV3X0T0PAMVE5K3
+fn finding_warnings(label: &str, notes: &[crate::ratchet::FindingNote]) -> Vec<String> {
+    let mut lines: Vec<String> = notes
+        .iter()
+        .take(FINDING_LINES)
+        .map(|n| {
+            format!(
+                "{label}: {} {}: {}",
+                n.rule,
+                n.path.as_deref().unwrap_or("-"),
+                n.message
+            )
+        })
+        .collect();
+    if notes.len() > FINDING_LINES {
+        lines.push(format!(
+            "{label}: and {} more (run `frob check` to list them, or `frob land --json` for every one)",
+            notes.len() - FINDING_LINES
+        ));
+    }
+    lines
 }
 
 /// Sync in the foreground, then refuse with `E-SYNC-STALE` when the ticket view is too old to land from (`CI` tolerates it; `--offline --reason` skips both and returns `W-SYNC-OFFLINE`).
@@ -524,11 +543,14 @@ impl Command for TrainStatus {
 /// The flags shared by the driving train verbs.
 #[derive(Debug, Clone, clap::Args)]
 #[command(about = None, long_about = None)]
+// frob:ticket 01M9P6BQPS223C19SWGMWSTFRZ
 struct TrainDriveArgs {
     #[arg(
         long,
         value_name = "SECS",
-        help = "Wait up to this many seconds for the land lock (default 0)"
+        num_args = 0..=1,
+        default_missing_value = "30",
+        help = "Wait up to this many seconds for the land lock (default 0; a bare --wait waits 30)"
     )]
     wait: Option<u64>,
 }
@@ -687,6 +709,41 @@ mod tests {
         assert_eq!(view.stages[0].stage, "land.merge");
         assert_eq!(view.stages[1].stage, "land.check.tool.clippy");
         assert!(view.stages[1].slow);
+    }
+
+    /// The `--wait` seconds `land` parses from `argv`.
+    fn parsed_wait(argv: &[&str]) -> Option<u64> {
+        let cmd = gob_cli::augment::<LandArgs>(gob_cli::clap::Command::new("land"));
+        let m = cmd.try_get_matches_from(argv).expect("parses");
+        gob_cli::parse::<LandArgs>(&m).expect("converts").wait
+    }
+
+    // frob:ticket 01M9P6BQPS223C19SWGMWSTFRZ
+    // frob:tests crates/frob-land/src/verb.rs::Land
+    #[test]
+    fn a_bare_wait_takes_the_default_and_a_value_is_kept() {
+        assert_eq!(parsed_wait(&["land"]), None);
+        assert_eq!(parsed_wait(&["land", "--wait"]), Some(30));
+        assert_eq!(parsed_wait(&["land", "--wait", "--push"]), Some(30));
+        assert_eq!(parsed_wait(&["land", "--wait", "7"]), Some(7));
+    }
+
+    // frob:tests crates/frob-land/src/verb.rs::finding_warnings
+    #[test]
+    fn many_findings_fold_into_a_count_after_the_first_few() {
+        let note = |i: usize| crate::ratchet::FindingNote {
+            fingerprint: format!("f{i}"),
+            rule: "R1".to_owned(),
+            path: Some(format!("a{i}.rs")),
+            message: "m".to_owned(),
+        };
+        let few: Vec<_> = (0..FINDING_LINES).map(note).collect();
+        assert_eq!(finding_warnings("x", &few).len(), FINDING_LINES);
+        let many: Vec<_> = (0..300).map(note).collect();
+        let lines = finding_warnings("x", &many);
+        assert_eq!(lines.len(), FINDING_LINES + 1);
+        assert!(lines[FINDING_LINES].contains("and 295 more"), "{lines:?}");
+        assert!(finding_warnings("x", &[]).is_empty());
     }
 
     /// How many of `table`'s rows contain `needle`.
