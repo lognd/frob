@@ -234,7 +234,7 @@ fn is_noop(stmt: Node<'_>) -> bool {
 
 /// Words that start with `log` without being logging (`login`, `logout`, `logic`).
 const NOT_LOGGING: &[&str] = &[
-    "login", "logout", "logon", "logic", "logo", "logist", "logar",
+    "login", "logout", "logon", "logic", "logo", "logistic", "logar",
 ];
 
 /// True when a name reports the error: a logger, console or tracing call, or a panic.
