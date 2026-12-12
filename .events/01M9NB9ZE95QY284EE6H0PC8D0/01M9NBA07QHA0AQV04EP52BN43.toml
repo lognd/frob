@@ -1,0 +1,6 @@
+kind = "field"
+field = "capability"
+new = "grimble reports fs.write for shell file redirections"
+at = "2026-12-12T14:42:56Z"
+actor = "lognd"
+rev = 1

@@ -1,0 +1,6 @@
+kind = "field"
+field = "body"
+new = "Repro: k() { echo hi > out.txt; printf x >> log; }. grimble check reports nothing for either redirection (only commands such as rm and tee count). Source: docs/audits/grimble-redteam-2026-12d.md"
+at = "2026-12-12T14:42:56Z"
+actor = "lognd"
+rev = 1
