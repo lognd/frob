@@ -86,6 +86,8 @@ struct Tables<'a> {
     pending: Vec<Pending>,
     findings: Vec<PlanFinding>,
     impls: Vec<(Rec, &'a crate::plan::Impl)>,
+    /// Every whole-body `sorry` of an impl or page: (record, `sorry` span, `impl` or `page`) (PLAN015).
+    body_sorries: Vec<(Rec, Span, &'static str)>,
     keys_by_goal: BTreeMap<String, Vec<(Rec, String, Span)>>,
     reqs: Vec<(Rec, Rec, RefPath)>,
     kinds: Vec<(Rec, crate::ast::Ident)>,
@@ -387,6 +389,7 @@ impl<'a> Tables<'a> {
                 let rec = self.rec(file, ctx, &i.step.dotted());
                 self.pend(&rec, i.step.span, "impl");
                 self.realization_check(&rec, &i.clauses);
+                self.note_body_sorry(&rec, &i.clauses, "impl");
                 self.impls.push((rec, i));
             }
             PlanItem::Page(pg) => {
@@ -394,6 +397,17 @@ impl<'a> Tables<'a> {
                 self.pend(&rec, pg.name.span, "page");
                 self.reserved(&rec, &pg.name, "page");
                 self.realization_check(&rec, &pg.clauses);
+                self.note_body_sorry(&rec, &pg.clauses, "page");
+            }
+        }
+    }
+
+    // frob:ticket 01M9P4MW7DT6DD27VXKAZY03GM
+    /// Records the whole-body `sorry` of an impl or page, which PLAN015 reports (grmb-spec 15.3).
+    fn note_body_sorry(&mut self, rec: &Rec, clauses: &[crate::plan::PClause], what: &'static str) {
+        for c in clauses {
+            if let PClauseKind::Sorry(d) = &c.kind {
+                self.body_sorries.push((rec.clone(), d.span, what));
             }
         }
     }
@@ -1373,6 +1387,7 @@ fn related_any(a: &str, realized: &BTreeSet<String>) -> bool {
 
 /// PLAN012..PLAN027: coverage of goals, steps and impls, `sorry` holes and `non_goal`s.
 // frob:ticket 01M6CKH5QRMZWZVDBEF49S8FVJ
+// frob:ticket 01M9P4MW7DT6DD27VXKAZY03GM
 fn plan_rules(t: &mut Tables<'_>, uses: &HashMap<String, BTreeSet<String>>, degraded: bool) {
     let mut out: Vec<AmbFinding> = Vec::new();
     let reached: BTreeSet<&String> = uses.values().flatten().collect();
@@ -1390,6 +1405,10 @@ fn plan_rules(t: &mut Tables<'_>, uses: &HashMap<String, BTreeSet<String>>, degr
             }
         }
         scenario_holes(t, key, sr, &mut out);
+    }
+    for (rec, span, what) in &t.body_sorries {
+        let msg = format!("`sorry` hole stands for the whole {what} `{}`", rec.full);
+        out.push(("PLAN015", rec.clone(), *span, msg));
     }
     for (rec, imp) in &t.impls {
         let ImplTarget::Any(span) = imp.target else {

@@ -36,6 +36,7 @@ mod ledger_guard;
 mod outcome;
 mod outcome_wiring;
 mod plan006;
+mod plan015_whole_sorry;
 mod plan_collected;
 mod plan_reach;
 mod plan_vmodel_closure;

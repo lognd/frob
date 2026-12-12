@@ -466,7 +466,12 @@ impl Ob {
 }
 
 /// PLAN005 for `n` when it has no own evidence at `lo`; undecided when `hi` would have some.
+// frob:ticket 01M9P4MW7DT6DD27VXKAZY03GM
 fn unverified(cx: &Cx<'_>, n: &PlanNode) -> Option<Ob> {
+    if n.whole_sorry {
+        // a whole-body `sorry` stands for the body; PLAN015 is the one finding (grmb-spec 15.3)
+        return None;
+    }
     if cx.own_verified(n, false) {
         return None;
     }
@@ -480,6 +485,7 @@ fn unverified(cx: &Cx<'_>, n: &PlanNode) -> Option<Ob> {
     Some(ob)
 }
 
+// frob:ticket 01M9P4MW7DT6DD27VXKAZY03GM
 fn typed_obligations(cx: &Cx<'_>) -> Vec<Ob> {
     let mut out: Vec<Ob> = Vec::new();
     for n in cx.nodes.values() {
@@ -511,7 +517,9 @@ fn typed_obligations(cx: &Cx<'_>) -> Vec<Ob> {
             }
             "impl" | "page" => {
                 let real: Vec<&str> = Cx::realizations(n).collect();
-                if real.is_empty() {
+                if n.whole_sorry {
+                    // PLAN015 reports the `sorry` in place of PLAN004 (grmb-spec 15.3)
+                } else if real.is_empty() {
                     out.push(Ob::new(
                         "PLAN004",
                         "unbound_impl",

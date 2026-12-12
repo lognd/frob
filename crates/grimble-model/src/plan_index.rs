@@ -75,6 +75,8 @@ pub struct PlanNode {
     pub clauses: Vec<PlanClause>,
     /// The `verified_by[i]` indices of `verified_by manual because=` rows (grmb-spec 12.8).
     pub manual_rows: Vec<usize>,
+    /// A whole-body `sorry` stands for the body (scenario: a main chain of one `sorry`; impl, page: a `sorry` clause); PLAN015 reports it instead of PLAN004 and PLAN005 (grmb-spec 15.3).
+    pub whole_sorry: bool,
     /// Actor kind word.
     pub actor_kind: Option<String>,
     /// Actor `node`, or the `in node` of an impl (a node anchor).
@@ -536,6 +538,7 @@ impl Build<'_, '_> {
         self.nodes.push(n);
     }
 
+    // frob:ticket 01M9P4MW7DT6DD27VXKAZY03GM
     fn imp(&mut self, r: &Raw<'_>, i: &crate::plan::Impl) {
         let tname = match &i.target {
             ImplTarget::Scenario(p) => p.dotted(),
@@ -578,11 +581,13 @@ impl Build<'_, '_> {
                 _ => {}
             }
         }
+        n.whole_sorry = i.clauses.iter().any(|c| matches!(c.kind, PClauseKind::Sorry(_)));
         n.waypoints = plan_waypoints(&anchor, &i.clauses);
         n.set_clauses(&i.clauses);
         self.nodes.push(n);
     }
 
+    // frob:ticket 01M9P4MW7DT6DD27VXKAZY03GM
     fn page(&mut self, r: &Raw<'_>, p: &crate::plan::Page) {
         let anchor = format!("page/{}", join(&r.ctx, &p.name.text));
         let mut n = node(&self.t, r, anchor.clone(), "page", &p.name.text, p.span);
@@ -600,6 +605,7 @@ impl Build<'_, '_> {
                 _ => {}
             }
         }
+        n.whole_sorry = p.clauses.iter().any(|c| matches!(c.kind, PClauseKind::Sorry(_)));
         n.set_clauses(&p.clauses);
         self.nodes.push(n);
     }
