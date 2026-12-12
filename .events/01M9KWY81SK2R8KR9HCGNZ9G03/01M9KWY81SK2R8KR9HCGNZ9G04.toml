@@ -1,0 +1,10 @@
+kind = "create"
+title = "Add shared repo-fixture command helper to gob-testsupport"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 5
+body = "A local fn named git exists in about 99 test files (46 in crates/frob/tests/it, 9 in frob-worktree/tests/it), in two variants: std::process::Command and gob_exec Runner/Spec. gob-testsupport has no such helper. Add one shared helper and migrate incrementally."
+at = "2026-12-12T01:12:37Z"
+actor = "lognd"
+rev = 1
