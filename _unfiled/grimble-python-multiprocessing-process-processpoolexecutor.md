@@ -4,7 +4,8 @@ title = "grimble: Python multiprocessing.Process, ProcessPoolExecutor, runpy.run
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-12T16:12:48Z"
-updated = "2026-12-12T16:12:48Z"
+updated = "2026-12-12T18:02:48Z"
 +++
