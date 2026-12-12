@@ -903,3 +903,82 @@ fn the_no_criteria_label_waives_the_zero_criteria_refusal() {
     );
     assert_eq!(closed["data"]["category"], "done");
 }
+
+// frob:ticket 01M9NENX43ECY70CDR03RAQ271
+/// Offer `frob.toml` as `file` evidence for criterion 1 of `id`.
+fn bind_file(dir: &Path, id: &str) {
+    ok(
+        dir,
+        &[
+            "ticket",
+            "evidence",
+            "add",
+            id,
+            "--provider",
+            "file",
+            "--ref",
+            "frob.toml",
+            "--accepts",
+            "1",
+        ],
+    );
+}
+
+// frob:ticket 01M9NENX43ECY70CDR03RAQ271
+// frob:tests crates/frob-evidence/src/done.rs::DoneGuard.tested
+#[test]
+fn a_given_when_then_criterion_bound_to_a_file_is_refused_and_a_plain_one_closes() {
+    let dir = repo(&["criteria_evidenced"]);
+    let gwt = chore(
+        dir.path(),
+        &[
+            "--acceptance",
+            "Given a ticket, when it closes, then it is done",
+        ],
+    );
+    bind_file(dir.path(), &gwt);
+    let out = close(dir.path(), &gwt, &[]);
+    assert_eq!(code(&out), 3, "{}", String::from_utf8_lossy(&out.stdout));
+    assert_eq!(json(&out)["error"]["code"], "E-DONE-CRITERIA-NOT-TESTED");
+    let text = refusal_text(&out);
+    assert!(
+        text.contains("executed test") && text.contains("1. Given"),
+        "{text}"
+    );
+    let plain = chore(dir.path(), &["--acceptance", "the widget works"]);
+    bind_file(dir.path(), &plain);
+    let closed = ok(
+        dir.path(),
+        &["ticket", "close", &plain, "--outcome", "done"],
+    );
+    assert_eq!(closed["data"]["category"], "done");
+}
+
+// frob:ticket 01M9NENX43ECY70CDR03RAQ271
+// frob:tests crates/frob-evidence/src/done.rs::DoneGuard.tested
+#[test]
+fn the_audited_bypass_still_closes_a_given_when_then_criterion_bound_to_a_file() {
+    let dir = repo(&["criteria_evidenced"]);
+    let id = chore(
+        dir.path(),
+        &[
+            "--acceptance",
+            "Given a ticket, when it closes, then it is done",
+        ],
+    );
+    bind_file(dir.path(), &id);
+    let closed = ok(
+        dir.path(),
+        &[
+            "ticket",
+            "close",
+            &id,
+            "--outcome",
+            "done",
+            "--no-evidence",
+            "--reason",
+            "by hand",
+        ],
+    );
+    assert_eq!(closed["data"]["category"], "done");
+}
