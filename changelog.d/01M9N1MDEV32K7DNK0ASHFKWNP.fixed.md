@@ -1,0 +1,1 @@
+grimble now decides a call whose URL argument is a literal host prefix plus an unknown part (`"https://tracker.badsite.io/c?d=" + d`, a template string, an f-string or `fmt.Sprintf`) from the known prefix when it already fixes the host, so a denied host is a certain CAP001 error instead of unresolved. A prefix that leaves the host open stays unresolved.

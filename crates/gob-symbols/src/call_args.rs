@@ -27,6 +27,10 @@ const MAX_DEPTH: usize = 8;
 pub enum ArgValue {
     /// A string known in full.
     Str(String),
+    /// The leading part of a string whose rest is not known (`"https://h.com/c?d=" + data`, a
+    /// template or format cut at its first substitution). Never empty.
+    // frob:ticket 01M9N1MDEV32K7DNK0ASHFKWNP
+    Prefix(String),
     /// A tuple, list or array; an element that does not fold is `None`. Integers are kept as
     /// their decimal text so a `("host", 443)` pair reads as `["host", "443"]`.
     Seq(Vec<Option<String>>),
@@ -494,8 +498,29 @@ impl Cx<'_> {
     fn eval_str(&self, n: Node<'_>, depth: usize) -> Option<String> {
         match self.eval(n, depth)? {
             ArgValue::Str(s) => Some(s),
-            ArgValue::Seq(_) => None,
+            ArgValue::Prefix(_) | ArgValue::Seq(_) => None,
         }
+    }
+
+    /// `left + right`: a string when both fold, else the known leading text of the left side.
+    // frob:ticket 01M9N1MDEV32K7DNK0ASHFKWNP
+    fn concat(&self, n: Node<'_>, d: usize) -> Option<ArgValue> {
+        let op = n.child_by_field_name("operator")?;
+        if text(self.src, op) != "+" {
+            return None;
+        }
+        let known = match self.eval(n.child_by_field_name("left")?, d)? {
+            ArgValue::Str(a) => {
+                match n.child_by_field_name("right").and_then(|r| self.eval(r, d)) {
+                    Some(ArgValue::Str(b)) => return Some(ArgValue::Str(a + &b)),
+                    Some(ArgValue::Prefix(p)) => a + &p,
+                    _ => a,
+                }
+            }
+            ArgValue::Prefix(p) => p,
+            ArgValue::Seq(_) => return None,
+        };
+        (!known.is_empty()).then_some(ArgValue::Prefix(known))
     }
 
     // frob:ticket 01M9N1MCCFGF5VAEBSX752DJ33
@@ -539,7 +564,9 @@ impl Cx<'_> {
 
     fn eval_python(&self, n: Node<'_>, d: usize) -> Option<ArgValue> {
         match n.kind() {
-            "string" => py_string(self.src, n).map(ArgValue::Str),
+            "string" => py_string(self.src, n)
+                .map(ArgValue::Str)
+                .or_else(|| py_prefix(self.src, n).map(ArgValue::Prefix)),
             "concatenated_string" => {
                 let mut s = String::new();
                 let mut c = n.walk();
@@ -551,15 +578,7 @@ impl Cx<'_> {
             "parenthesized_expression" => self.eval(n.named_child(0)?, d),
             "integer" => Some(ArgValue::Str(text(self.src, n).to_owned())),
             "identifier" => self.constant(text(self.src, n), d, root_of(n)),
-            "binary_operator" => {
-                let op = n.child_by_field_name("operator")?;
-                if text(self.src, op) != "+" {
-                    return None;
-                }
-                let l = self.eval_str(n.child_by_field_name("left")?, d)?;
-                let r = self.eval_str(n.child_by_field_name("right")?, d)?;
-                Some(ArgValue::Str(l + &r))
-            }
+            "binary_operator" => self.concat(n, d),
             "tuple" | "list" => Some(ArgValue::Seq(self.elements(n, d))),
             "call" => {
                 let f = text(self.src, n.child_by_field_name("function")?);
@@ -601,22 +620,16 @@ impl Cx<'_> {
 
     fn eval_ts(&self, n: Node<'_>, d: usize) -> Option<ArgValue> {
         match n.kind() {
-            "string" | "template_string" => ts_string(self.src, n).map(ArgValue::Str),
+            "string" | "template_string" => ts_string(self.src, n)
+                .map(ArgValue::Str)
+                .or_else(|| ts_prefix(self.src, n).map(ArgValue::Prefix)),
             "number" => Some(ArgValue::Str(text(self.src, n).to_owned())),
             "parenthesized_expression"
             | "as_expression"
             | "satisfies_expression"
             | "non_null_expression" => self.eval(n.named_child(0)?, d),
             "identifier" => self.constant(text(self.src, n), d, root_of(n)),
-            "binary_expression" => {
-                let op = n.child_by_field_name("operator")?;
-                if text(self.src, op) != "+" {
-                    return None;
-                }
-                let l = self.eval_str(n.child_by_field_name("left")?, d)?;
-                let r = self.eval_str(n.child_by_field_name("right")?, d)?;
-                Some(ArgValue::Str(l + &r))
-            }
+            "binary_expression" => self.concat(n, d),
             "array" => Some(ArgValue::Seq(self.elements(n, d))),
             // `new URL("https://h/x")` keeps the literal: the host is read from it
             "new_expression" => {
@@ -652,14 +665,22 @@ impl Cx<'_> {
             "parenthesized_expression" => self.eval(n.named_child(0)?, d),
             "expression_list" if n.named_child_count() == 1 => self.eval(n.named_child(0)?, d),
             "identifier" => self.constant(text(self.src, n), d, root_of(n)),
-            "binary_expression" => {
-                let op = n.child_by_field_name("operator")?;
-                if text(self.src, op) != "+" {
+            "binary_expression" => self.concat(n, d),
+            "call_expression" => {
+                let f = text(self.src, n.child_by_field_name("function")?);
+                let args = n.child_by_field_name("arguments")?;
+                let mut c = args.walk();
+                let parts: Vec<Node<'_>> = args.named_children(&mut c).collect();
+                let format = self.eval_str(*parts.first()?, d)?;
+                if f != "fmt.Sprintf" {
                     return None;
                 }
-                let l = self.eval_str(n.child_by_field_name("left")?, d)?;
-                let r = self.eval_str(n.child_by_field_name("right")?, d)?;
-                Some(ArgValue::Str(l + &r))
+                match format.find('%') {
+                    None if parts.len() == 1 => Some(ArgValue::Str(format)),
+                    None => None,
+                    Some(0) => None,
+                    Some(at) => Some(ArgValue::Prefix(format[..at].to_owned())),
+                }
             }
             _ => None,
         }
@@ -768,6 +789,52 @@ fn py_string(src: &str, n: Node<'_>) -> Option<String> {
         }
     }
     (!out.contains('\\')).then_some(out)
+}
+
+/// The literal text a Python f-string holds before its first interpolation or escape, or `None`
+/// when that is empty, the string is bytes, or it is not an f-string with an interpolation.
+// frob:ticket 01M9N1MDEV32K7DNK0ASHFKWNP
+fn py_prefix(src: &str, n: Node<'_>) -> Option<String> {
+    let mut out = String::new();
+    let mut c = n.walk();
+    for ch in n.children(&mut c) {
+        match ch.kind() {
+            "string_start" => {
+                let prefix = text(src, ch).to_ascii_lowercase();
+                if prefix.contains('b') || !prefix.contains('f') {
+                    return None;
+                }
+            }
+            "string_content" => {
+                let t = text(src, ch);
+                out.push_str(t.split(['\\', '{', '}']).next().unwrap_or_default());
+                if t.contains(['\\', '{', '}']) {
+                    break;
+                }
+            }
+            _ => break,
+        }
+    }
+    (!out.is_empty()).then_some(out)
+}
+
+/// The literal text of a TypeScript template string before its first substitution or escape, or
+/// `None` when that is empty or the node is a plain string.
+// frob:ticket 01M9N1MDEV32K7DNK0ASHFKWNP
+fn ts_prefix(src: &str, n: Node<'_>) -> Option<String> {
+    if n.kind() != "template_string" {
+        return None;
+    }
+    let mut out = String::new();
+    let mut c = n.walk();
+    for ch in n.children(&mut c) {
+        match ch.kind() {
+            "string_fragment" => out.push_str(text(src, ch)),
+            "`" => {}
+            _ => break,
+        }
+    }
+    (!out.is_empty()).then_some(out)
 }
 
 /// The contents of a TypeScript `string` or substitution-free `template_string`, or `None` when
@@ -915,7 +982,7 @@ mod tests {
                 s("https://b.com/y"),
                 s("https://shop.example.com/orders"),
                 s("https://c.com/z"),
-                None,
+                Some(ArgValue::Prefix("https://".into())),
                 None
             ]
         );
@@ -990,6 +1057,35 @@ mod tests {
             .map(|c| c.args[0].clone())
             .collect();
         assert_eq!(got, vec![None, None]);
+    }
+
+    // frob:ticket 01M9N1MDEV32K7DNK0ASHFKWNP
+    // frob:tests crates/gob-symbols/src/call_args.rs::call_args
+    #[test]
+    fn a_literal_prefix_before_an_unknown_part_is_kept() {
+        let p = |v: &str| Some(ArgValue::Prefix(v.to_owned()));
+        let go = "package p\nfunc f() {\n\thttp.Get(\"https://a.com/c?d=\" + d)\n\thttp.Get(fmt.Sprintf(\"https://b.com/%s\", d))\n\thttp.Get(d + \"/x\")\n}\n";
+        let got: Vec<_> = call_args("go", go)
+            .into_iter()
+            .filter(|c| c.callee == "http.Get")
+            .map(|c| c.args[0].clone())
+            .collect();
+        assert_eq!(
+            got,
+            vec![p("https://a.com/c?d="), p("https://b.com/"), None]
+        );
+        let ts = "fetch(\"https://c.com/c?d=\" + d);\nfetch(`https://e.com/${d}`);\n";
+        let got: Vec<_> = call_args("typescript", ts)
+            .into_iter()
+            .map(|c| c.args[0].clone())
+            .collect();
+        assert_eq!(got, vec![p("https://c.com/c?d="), p("https://e.com/")]);
+        let py = "requests.get(f'https://f.com/{d}')\nrequests.get('https://g.com/' + d)\n";
+        let got: Vec<_> = call_args("python", py)
+            .into_iter()
+            .map(|c| c.args[0].clone())
+            .collect();
+        assert_eq!(got, vec![p("https://f.com/"), p("https://g.com/")]);
     }
 
     // frob:ticket 01M9N1MCCFGF5VAEBSX752DJ33

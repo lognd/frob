@@ -2261,7 +2261,17 @@ fn host_port(host: &str, port: Option<&str>) -> String {
     }
 }
 
+/// The leading text of a URL argument when it already fixes the whole host (the authority ends
+/// inside it, at a `/`, `?` or `#`), so the unknown rest cannot change where the call goes.
+// frob:ticket 01M9N1MDEV32K7DNK0ASHFKWNP
+fn host_of_prefix(prefix: &str) -> Option<String> {
+    let rest = prefix.split_once("://").map_or(prefix, |(_, r)| r);
+    let end = rest.find(['/', '?', '#'])?;
+    (end > 0).then(|| prefix.to_owned())
+}
+
 /// The argument a call passes, as the string `judge` compares, for an atom of `kind`.
+// frob:ticket 01M9N1MDEV32K7DNK0ASHFKWNP
 fn observed_arg(
     kind: ArgKind,
     call: &gob_symbols::CallArgs,
@@ -2287,6 +2297,7 @@ fn observed_arg(
     };
     match (kind, first) {
         (ArgKind::Path | ArgKind::EnvName | ArgKind::Host, ArgValue::Str(s)) => Some(s.clone()),
+        (ArgKind::Host, ArgValue::Prefix(p)) => host_of_prefix(p),
         (ArgKind::Binary, ArgValue::Str(s)) => shell_program(s),
         (ArgKind::Binary, ArgValue::Seq(v)) => v.first().cloned().flatten(),
         (ArgKind::Host, ArgValue::Seq(v)) if v.len() == 2 => {
