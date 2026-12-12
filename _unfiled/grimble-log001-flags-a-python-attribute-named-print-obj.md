@@ -4,7 +4,8 @@ title = "grimble LOG001 flags a Python attribute named print (obj.print) as buil
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-12T02:08:53Z"
-updated = "2026-12-12T02:08:53Z"
+updated = "2026-12-12T02:08:58Z"
 +++
