@@ -183,13 +183,30 @@ pub fn verify(
     asset: &Asset,
     checksum_text: Option<&str>,
 ) -> Result<Verified, InstallError> {
-    let got_len = u64::try_from(bytes.len()).unwrap_or(u64::MAX);
-    if asset.size != 0 && asset.size != got_len {
+    check_size(bytes, asset)?;
+    check_hashes(bytes, asset, checksum_text)
+}
+
+/// Refuse an archive whose length differs from the size the release lists (0 lists none).
+// frob:ticket 01M9N1GDHZEJJE83AZY2VQ4D4F
+fn check_size(bytes: &[u8], asset: &Asset) -> Result<(), InstallError> {
+    let got = u64::try_from(bytes.len()).unwrap_or(u64::MAX);
+    if asset.size != 0 && asset.size != got {
         return Err(InstallError::SizeMismatch {
-            got: got_len,
+            got,
             want: asset.size,
         });
     }
+    Ok(())
+}
+
+/// Check the sha256 of `bytes` against every published hash, at least one of which must exist.
+// frob:ticket 01M9N1GDHZEJJE83AZY2VQ4D4F
+fn check_hashes(
+    bytes: &[u8],
+    asset: &Asset,
+    checksum_text: Option<&str>,
+) -> Result<Verified, InstallError> {
     let got = hex(&Sha256::digest(bytes));
     let mut published: Vec<(&'static str, String)> = Vec::new();
     if let Some(h) = checksum_text.and_then(parse_checksum_file) {
@@ -377,10 +394,9 @@ pub fn swap(
     } else {
         swap_atomic(target, &staged, check)
     };
-    if result.is_err() {
+    result.inspect_err(|_| {
         std::fs::remove_file(&staged).ok();
-    }
-    result
+    })
 }
 
 /// The Unix swap: check the staged file, then rename it over `target`.
@@ -406,15 +422,15 @@ fn swap_aside(
     // A previous update's leftover; it is not running any more or the rename below reports it.
     std::fs::remove_file(&old).ok();
     std::fs::rename(target, &old).map_err(|e| io_err(target, &e))?;
-    if let Err(e) = std::fs::rename(staged, target) {
+    std::fs::rename(staged, target).map_err(|e| {
         std::fs::rename(&old, target).ok();
-        return Err(io_err(target, &e));
-    }
-    if let Err(why) = check(target) {
+        io_err(target, &e)
+    })?;
+    check(target).map_err(|why| {
         std::fs::remove_file(target).ok();
         std::fs::rename(&old, target).ok();
-        return Err(InstallError::SelfCheck(why));
-    }
+        InstallError::SelfCheck(why)
+    })?;
     Ok(Swapped { backup: Some(old) })
 }
 
@@ -504,18 +520,24 @@ mod tests {
 
     // frob:tests crates/frob/src/update/install.rs::managed_by
     #[test]
-    fn a_virtualenv_bin_is_a_pip_install_only_with_a_pyvenv_cfg() {
+    fn a_virtualenv_bin_is_a_pip_install_with_a_pyvenv_cfg() {
         let exe = Path::new("work/.venv/bin/frob");
         assert_eq!(
             managed_by(exe, |p| p.ends_with("pyvenv.cfg")),
             Some(Managed::Pip)
         );
-        assert_eq!(managed_by(exe, |_| false), None);
         let win = Path::new("work/.venv/Scripts/frob.exe");
         assert_eq!(
             managed_by(win, |p| p.ends_with("pyvenv.cfg")),
             Some(Managed::Pip)
         );
+    }
+
+    // frob:tests crates/frob/src/update/install.rs::managed_by
+    #[test]
+    fn a_virtualenv_bin_without_a_pyvenv_cfg_is_not_a_pip_install() {
+        let exe = Path::new("work/.venv/bin/frob");
+        assert_eq!(managed_by(exe, |_| false), None);
     }
 
     // frob:tests crates/frob/src/update/install.rs::Managed
@@ -740,6 +762,10 @@ mod tests {
     #[test]
     fn sweeping_with_no_backup_is_harmless() {
         let dir = tempfile::tempdir().expect("dir");
-        sweep_old(&dir.path().join("frob.exe"));
+        let neighbour = dir.path().join("frob.exe");
+        std::fs::write(&neighbour, fake_exe(1)).expect("neighbour");
+        sweep_old(&neighbour);
+        assert_eq!(std::fs::read(&neighbour).expect("kept"), fake_exe(1));
+        assert!(!with_suffix(&neighbour, ".old").exists());
     }
 }
