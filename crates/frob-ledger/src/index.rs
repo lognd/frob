@@ -488,32 +488,32 @@ impl Index {
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
     }
 
-    /// Resolve a full ULID, a `~suffix` handle or an alias to exactly one ticket.
+    /// Resolve a full ULID, a handle (`~suffix`, or the suffix typed without the `~`) or an alias
+    /// to exactly one ticket. An alias wins over a bare suffix.
     ///
     /// # Errors
     ///
     /// [`LedgerError::NotFound`] or [`LedgerError::Ambiguous`] (listing every match).
+    // frob:ticket 01M9NNF68N1CJADVY47G2BY1CZ
     pub fn resolve(&self, input: &str) -> Result<TicketId> {
         let input = input.trim();
         let not_found = || LedgerError::NotFound {
             input: input.to_owned(),
         };
         let matches: Vec<String> = if let Some(suffix) = input.strip_prefix('~') {
-            let suffix = suffix.to_ascii_uppercase();
-            if suffix.is_empty() || !suffix.bytes().all(|b| b.is_ascii_alphanumeric()) {
-                return Err(not_found());
-            }
-            self.ids_where(
-                "SELECT id FROM tickets WHERE substr(id, -length(?1)) = ?1 ORDER BY id",
-                &suffix,
-            )?
+            self.ids_with_suffix(suffix)?
         } else if let Ok(id) = input.parse::<TicketId>() {
             self.ids_where("SELECT id FROM tickets WHERE id = ?1", &id.to_string())?
         } else {
-            self.ids_where(
+            let aliased = self.ids_where(
                 "SELECT id FROM aliases WHERE alias = ?1 GROUP BY id ORDER BY id",
                 input,
-            )?
+            )?;
+            if aliased.is_empty() {
+                self.ids_with_suffix(input)?
+            } else {
+                aliased
+            }
         };
         match matches.as_slice() {
             [] => Err(not_found()),
@@ -537,6 +537,19 @@ impl Index {
                 })
             }
         }
+    }
+
+    /// The ids ending in `suffix` (any case); none unless it is non-empty and alphanumeric.
+    // frob:ticket 01M9NNF68N1CJADVY47G2BY1CZ
+    fn ids_with_suffix(&self, suffix: &str) -> Result<Vec<String>> {
+        let suffix = suffix.to_ascii_uppercase();
+        if suffix.is_empty() || !suffix.bytes().all(|b| b.is_ascii_alphanumeric()) {
+            return Ok(Vec::new());
+        }
+        self.ids_where(
+            "SELECT id FROM tickets WHERE substr(id, -length(?1)) = ?1 ORDER BY id",
+            &suffix,
+        )
     }
 
     fn ids_where(&self, sql: &str, arg: &str) -> Result<Vec<String>> {

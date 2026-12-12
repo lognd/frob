@@ -572,6 +572,8 @@ fn append_many_makes_one_commit_and_folds_every_event(layout: Layout) {
 }
 both_layouts!(append_many_makes_one_commit_and_folds_every_event);
 
+// frob:ticket 01M9NNF68N1CJADVY47G2BY1CZ
+// frob:tests crates/frob-ledger/src/index.rs::resolve
 #[test]
 fn handles_resolve_and_ambiguous_suffixes_refuse() {
     let dir = tempfile::tempdir().expect("tempdir");
@@ -602,6 +604,19 @@ fn handles_resolve_and_ambiguous_suffixes_refuse() {
     assert_eq!(one.to_string(), "01J9ZK3M4N0000000AAAAAAAAB");
     let s = index.summary(one).expect("sql").expect("row");
     assert_eq!(s.handle, "~AAAAAAB", "min 7 chars: {}", s.handle);
+    assert_eq!(
+        index.resolve("AAAAAAAAB").expect("bare handle"),
+        one,
+        "a handle typed without the tilde resolves like the tilde form"
+    );
+    assert!(
+        matches!(index.resolve("AB"), Err(LedgerError::Ambiguous { .. })),
+        "a bare ambiguous suffix still refuses"
+    );
+    assert!(matches!(
+        index.resolve("ZZZZZZ"),
+        Err(LedgerError::NotFound { .. })
+    ));
     let full = index
         .resolve("01j9zk3m4n0000000ccccccccc")
         .expect("full ulid, any case");
