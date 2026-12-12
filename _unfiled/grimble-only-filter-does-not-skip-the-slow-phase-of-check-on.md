@@ -4,7 +4,8 @@ title = "grimble: --only filter does not skip the slow phase of check on the des
 type = "task"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-12T17:47:30Z"
-updated = "2026-12-12T18:56:04Z"
+updated = "2026-12-12T19:04:10Z"
 +++
