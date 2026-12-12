@@ -3,7 +3,6 @@
 use std::ffi::OsString;
 use std::fmt;
 use std::fs;
-use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use crate::error::TrustError;
@@ -182,6 +181,7 @@ fn check_mode(_path: &Path, _meta: &fs::Metadata) -> Result<(), TrustError> {
 
 /// Create the key file: random bytes into an owner-only temp file, then publish
 /// with a no-clobber hard link so exactly one creator wins; losers keep the winner's key.
+// frob:ticket 01M9NBVP9C433H87SNJQRWWB6D
 fn create(path: &Path) -> Result<(), TrustError> {
     let dir = path.parent().ok_or(TrustError::NoConfigDir)?;
     make_dir(dir)?;
@@ -190,18 +190,12 @@ fn create(path: &Path) -> Result<(), TrustError> {
     let mut nonce = [0u8; 8];
     getrandom::fill(&mut nonce).map_err(|e| TrustError::Random(e.to_string()))?;
     let tmp = dir.join(format!(".machine.key.{:x}.tmp", u64::from_le_bytes(nonce)));
-    let written = write_private(&tmp, &bytes);
-    let linked = written.and_then(|()| match fs::hard_link(&tmp, path) {
-        Ok(()) => {
-            tracing::info!(path = ?path, "machine key created");
-            Ok(())
-        }
-        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
-            tracing::debug!(path = ?path, "machine key created concurrently; using existing");
-            Ok(())
-        }
-        Err(e) => Err(io("publish", path)(e)),
-    });
+    let linked = gob_fs::write_atomic_private(&tmp, &bytes)
+        .map_err(io("write", &tmp))
+        .and_then(|()| gob_fs::link_no_clobber(&tmp, path).map_err(io("publish", path)));
+    if linked.is_ok() {
+        tracing::info!(path = ?path, "machine key published");
+    }
     if let Err(e) = fs::remove_file(&tmp) {
         tracing::warn!(path = ?tmp, error = %e, "could not remove temp key file");
     }
@@ -223,15 +217,19 @@ fn make_dir(dir: &Path) -> Result<(), TrustError> {
     fs::create_dir_all(dir).map_err(io("create dir", dir))
 }
 
-fn write_private(tmp: &Path, bytes: &[u8]) -> Result<(), TrustError> {
-    let mut opts = fs::OpenOptions::new();
-    opts.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        opts.mode(0o600);
+#[cfg(test)]
+mod tests {
+    use super::create;
+
+    // frob:tests crates/gob-trust/src/key.rs::create
+    // frob:ticket 01M9NBVP9C433H87SNJQRWWB6D
+    #[test]
+    fn create_keeps_an_existing_key_and_leaves_no_temp_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("machine.key");
+        std::fs::write(&path, [7u8; 32]).unwrap();
+        create(&path).unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), vec![7u8; 32]);
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
     }
-    let mut f = opts.open(tmp).map_err(io("create", tmp))?;
-    f.write_all(bytes).map_err(io("write", tmp))?;
-    f.sync_all().map_err(io("sync", tmp))
 }
