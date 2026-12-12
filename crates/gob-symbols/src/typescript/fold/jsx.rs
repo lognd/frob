@@ -43,6 +43,21 @@ fn named(n: Node<'_>) -> Vec<Node<'_>> {
         .collect()
 }
 
+// frob:ticket 01M9MHQ4KB4CE2HK2EC2GGMF3S
+/// True for the node kinds that open a function scope with parameters.
+fn is_function_scope(kind: &str) -> bool {
+    matches!(
+        kind,
+        "function_declaration"
+            | "function_expression"
+            | "function"
+            | "arrow_function"
+            | "method_definition"
+            | "generator_function"
+            | "generator_function_declaration"
+    )
+}
+
 /// The decoded text of the JS string escapes in `s` (unknown escapes keep the escaped character).
 fn unescape(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
@@ -156,13 +171,89 @@ impl TsFold<'_> {
             let value = self.attr_value(*v, depth)?;
             kids.push(value);
             if name_text == "style"
-                && let Some(obj) = Self::unwrap_expression(*v).filter(|o| o.kind() == "object")
+                && let Some(obj) = self.style_object(*v)
             {
                 kids.push(self.style_region(obj)?);
             }
         }
         let spec = NodeSpec::new(markup::attribute_op(), self.cx.node_loc(a)).named(&name_text);
         Ok((name_text, self.cx.add(spec, &kids)?))
+    }
+
+    // frob:ticket 01M9MHQ4KB4CE2HK2EC2GGMF3S
+    /// The object literal a `style` attribute value is: written in place, or the `const` object a
+    /// lone identifier names in the same file (a hoisted `style={s}`).
+    fn style_object<'t>(&self, value: Node<'t>) -> Option<Node<'t>> {
+        let inner = Self::unwrap_expression(value)?;
+        match inner.kind() {
+            "object" => Some(inner),
+            "identifier" => self.hoisted_object(inner),
+            _ => None,
+        }
+    }
+
+    // frob:ticket 01M9MHQ4KB4CE2HK2EC2GGMF3S
+    /// The object literal of the nearest enclosing `const <name> = {..}` of the identifier `id`;
+    /// `None` when a closer binding of the name (a parameter, `let`, `var`) hides it or the value is no object.
+    fn hoisted_object<'t>(&self, id: Node<'t>) -> Option<Node<'t>> {
+        let name = self.t(id);
+        let mut scope = id.parent();
+        while let Some(s) = scope {
+            if is_function_scope(s.kind()) && self.binds_parameter(s, name) {
+                return None;
+            }
+            if matches!(s.kind(), "program" | "statement_block") {
+                for statement in named(s) {
+                    if let Some(found) = self.declared_in(statement, name) {
+                        return found;
+                    }
+                }
+            }
+            scope = s.parent();
+        }
+        None
+    }
+
+    // frob:ticket 01M9MHQ4KB4CE2HK2EC2GGMF3S
+    /// `Some(object)` when `statement` declares `name` with `const` and an object, `Some(None)`
+    /// when it declares `name` any other way, `None` when it does not declare it.
+    fn declared_in<'t>(&self, statement: Node<'t>, name: &str) -> Option<Option<Node<'t>>> {
+        let declaration = match statement.kind() {
+            "export_statement" => named(statement)
+                .into_iter()
+                .find(|c| matches!(c.kind(), "lexical_declaration" | "variable_declaration"))?,
+            "lexical_declaration" | "variable_declaration" => statement,
+            _ => return None,
+        };
+        let constant = children(declaration).iter().any(|c| c.kind() == "const");
+        let declarator = named(declaration).into_iter().find(|d| {
+            d.kind() == "variable_declarator"
+                && d.child_by_field_name("name")
+                    .is_some_and(|n| n.kind() == "identifier" && self.t(n) == name)
+        })?;
+        let object = declarator
+            .child_by_field_name("value")
+            .and_then(Self::unwrap_expression)
+            .filter(|o| constant && o.kind() == "object");
+        Some(object)
+    }
+
+    // frob:ticket 01M9MHQ4KB4CE2HK2EC2GGMF3S
+    /// True when a parameter of the function `f` is named `name`.
+    fn binds_parameter(&self, f: Node<'_>, name: &str) -> bool {
+        let params = f
+            .child_by_field_name("parameters")
+            .or_else(|| f.child_by_field_name("parameter"));
+        params.is_some_and(|p| {
+            let mut stack = vec![p];
+            while let Some(n) = stack.pop() {
+                if n.kind() == "identifier" && self.t(n) == name {
+                    return true;
+                }
+                stack.extend(children(n));
+            }
+            false
+        })
     }
 
     /// The value of an attribute: a string, a `{expr}` container or an element.

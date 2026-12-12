@@ -81,6 +81,32 @@ fn style_prop_computed_and_interpolated_skipped() {
     assert!(tsx(source).declarations.is_empty());
 }
 
+// frob:ticket 01M9MHQ4KB4CE2HK2EC2GGMF3S
+// frob:tests crates/crunk-ingest/src/jsx/style.rs::declarations
+#[test]
+fn a_hoisted_style_object_is_read_once_where_it_is_written() {
+    let source = "const s = { color: '#abcdef', width: 12 };\nconst A = () => <div style={s} />;\nconst B = () => <p style={s as const} />;\n";
+    let p = tsx(source);
+    assert_eq!(p.declarations.len(), 2, "{:?}", p.declarations);
+    let color = decl(&p, "color");
+    assert_eq!(&source[color.span.0..color.span.1], "#abcdef");
+    assert_eq!(color.line, 1);
+    assert_eq!(decl(&p, "width").lengths[0].length.px, Some(12.0));
+}
+
+// frob:ticket 01M9MHQ4KB4CE2HK2EC2GGMF3S
+// frob:tests crates/crunk-ingest/src/jsx/style.rs::declarations
+#[test]
+fn a_style_identifier_that_is_not_a_const_object_is_not_read() {
+    for source in [
+        "let s = { color: '#abcdef' };\nconst A = () => <div style={s} />;\n",
+        "const s = { color: '#abcdef' };\nconst A = (s) => <div style={s} />;\n",
+        "const A = () => <div style={missing} />;\n",
+    ] {
+        assert!(tsx(source).declarations.is_empty(), "{source}");
+    }
+}
+
 // frob:tests crates/crunk-ingest/src/jsx/mod.rs::parse_jsx_source
 #[test]
 fn style_prop_multiline_lines() {

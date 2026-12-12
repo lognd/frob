@@ -7,6 +7,7 @@
 
 // frob:ticket 01M43ARYFVG86PAGGM78JGRZY3
 // frob:ticket 01M48NF9E0WTVHPA4XQ3200J6N
+// frob:ticket 01M9MHQ4KB4CE2HK2EC2GGMF3S
 
 use crunk_values::{Length, LengthKind};
 use gob_ir::style;
@@ -193,6 +194,8 @@ pub(super) fn declarations(cx: &Cx<'_>, root_font_size: f64) -> Vec<Declaration>
         found.push((at, declaration));
     }
     found.sort_by_key(|(at, _)| *at);
+    // One hoisted object read through several elements is one declaration, not one per use.
+    found.dedup_by_key(|(at, _)| *at);
     tracing::debug!(
         declarations = found.len(),
         skipped,
