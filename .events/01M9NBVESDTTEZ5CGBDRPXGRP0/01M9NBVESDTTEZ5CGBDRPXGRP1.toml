@@ -1,0 +1,8 @@
+kind = "create"
+title = "Crunk TOML top-level string setter shared by new, stamp and status"
+type = "chore"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T14:52:28Z"
+actor = "lognd"
+rev = 1
