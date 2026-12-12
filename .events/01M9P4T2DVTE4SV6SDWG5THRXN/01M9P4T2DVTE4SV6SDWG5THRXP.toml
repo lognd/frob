@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble CAP001: Rust unsafe blocks, unsafe fn and raw-pointer deref never raise the unsafe atom (only mem::transmute and asm do)"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T22:08:36Z"
+actor = "lognd"
+rev = 1
