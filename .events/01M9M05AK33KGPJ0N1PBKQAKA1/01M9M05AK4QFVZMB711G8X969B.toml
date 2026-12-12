@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble LOG001 flags a Python attribute named print (obj.print) as builtins.print"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T02:08:53Z"
+actor = "lognd"
+rev = 1
