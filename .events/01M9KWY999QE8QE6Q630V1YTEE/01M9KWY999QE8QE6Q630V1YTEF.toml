@@ -1,0 +1,10 @@
+kind = "create"
+title = "Dedupe build.rs head-watch helpers in frob and gob-check"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 2
+body = "crates/frob/build.rs and crates/gob-check/build.rs define near-identical command helper and watch_head. Build scripts cannot share crate code; options are a path include or a tiny build-helper crate."
+at = "2026-12-12T01:12:38Z"
+actor = "lognd"
+rev = 1
