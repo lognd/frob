@@ -48,6 +48,7 @@ Each hand-written document starts with a header block (Status, Owner, Decisions)
 | [audits/docs-2026-12g.md](audits/docs-2026-12g.md) | Docs audit, December 2026 (pass g) | current | frob |
 | [audits/docs-pilot-2026-12.md](audits/docs-pilot-2026-12.md) | Docs pilot audit, 2026-12 | current | frob |
 | [audits/frob-pilot-2026-12.md](audits/frob-pilot-2026-12.md) | frob pilot audit, December 2026 | current | frob |
+| [audits/frob-pilots-2026-12g.md](audits/frob-pilots-2026-12g.md) | frob pilot audit, December 2026 (round g) | current | frob |
 | [audits/grimble-effectiveness-2026-12g.md](audits/grimble-effectiveness-2026-12g.md) | grimble effectiveness audit 2026-12g | current | grimble |
 | [audits/grimble-pilot-2026-12.md](audits/grimble-pilot-2026-12.md) | grimble pilot audit, December 2026 | current | grimble |
 | [audits/grimble-pilot-2026-12b.md](audits/grimble-pilot-2026-12b.md) | grimble pilot audit, December 2026 (second pass) | current | grimble |
@@ -56,6 +57,7 @@ Each hand-written document starts with a header block (Status, Owner, Decisions)
 | [audits/grimble-redteam-2026-12f.md](audits/grimble-redteam-2026-12f.md) | grimble red-team round 12f | current | grimble |
 | [audits/grimble-redteam-2026-12g.md](audits/grimble-redteam-2026-12g.md) | grimble red-team audit, December 2026 (pass g) | current | grimble |
 | [audits/performance-2026-12.md](audits/performance-2026-12.md) | Performance audit, 2026-12 | current | frob |
+| [audits/performance-2026-12g.md](audits/performance-2026-12g.md) | Performance audit, 2026-12g | current | frob |
 | [audits/refactoring-2026-12.md](audits/refactoring-2026-12.md) | Refactoring audit, December 2026 | current | frob |
 | [audits/reuse-duplication-2026-12e.md](audits/reuse-duplication-2026-12e.md) | Reuse and duplication audit, December 2026 (e) | current | frob |
 | [audits/rules-gate-decision-2026-12.md](audits/rules-gate-decision-2026-12.md) | Rules as the gate for agentic building: decision (December 2026) | current | frob |
