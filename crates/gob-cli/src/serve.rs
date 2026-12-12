@@ -10,6 +10,7 @@
 // frob:ticket 01M44AZ69FG7NFQFNAWMQ1NM4Q
 // frob:ticket 01M8MR0JWR5J3HAR4YVGCTCC5T
 // frob:ticket 01M8MR0M1XS5S179PFAGZXH0SH
+// frob:ticket 01M9NMGBZ5P1QAF803MGXF50YB
 
 use std::ffi::OsString;
 use std::io::{BufRead, Write};
@@ -145,7 +146,7 @@ struct Tool {
     verb: &'static str,
     summary: &'static str,
     params: Vec<Param>,
-    forced: &'static [&'static str],
+    forced: Vec<&'static str>,
 }
 
 impl Tool {
@@ -337,7 +338,15 @@ impl Cli {
                 let forced = FORCED_ARGS
                     .iter()
                     .find(|(verb, _)| *verb == v.meta.verb)
-                    .map_or(&[][..], |(_, flags)| *flags);
+                    .map_or(&[][..], |(_, flags)| *flags)
+                    .iter()
+                    .copied()
+                    // A product whose verb lacks the flag (crunk has no tool stages) skips it.
+                    .filter(|flag| {
+                        let long = flag.trim_start_matches('-');
+                        leaf.get_arguments().any(|a| a.get_long() == Some(long))
+                    })
+                    .collect();
                 let params = leaf
                     .get_arguments()
                     .filter(|a| !HIDDEN_ARGS.contains(&a.get_id().as_str()))

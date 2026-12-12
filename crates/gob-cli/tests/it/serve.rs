@@ -127,6 +127,27 @@ impl Command for DummyCheck {
     }
 }
 
+/// A read-only `check` of a product with no tool stages, so it has no `--skip-tools`.
+#[derive(Debug, Default, Command)]
+#[command(
+    verb = "check",
+    product = "plain",
+    idempotent = true,
+    read_only,
+    exits(ok, usage)
+)]
+struct PlainCheck;
+
+impl Command for PlainCheck {
+    type Data = ();
+    fn from_matches(_: &ArgMatches) -> Result<Self, CliError> {
+        Ok(Self)
+    }
+    fn run(&self, _: &Context) -> Outcome<()> {
+        Ok(Payload::new(()))
+    }
+}
+
 /// A read-only verb named like `frob agent hook`, which reads the process stdin.
 #[derive(Debug, Default, Command)]
 #[command(
@@ -421,6 +442,28 @@ fn check_refuses_flags_outside_the_allow_list() {
         let reply = call("dummy_check", &json!({ refused: "x" }));
         assert_eq!(reply["error"]["code"], -32602, "{reply}");
     }
+}
+
+// frob:ticket 01M9NMGBZ5P1QAF803MGXF50YB
+#[test]
+// frob:tests crates/gob-cli/src/serve.rs::Cli.serve_mcp
+fn a_check_without_tool_stages_is_not_given_skip_tools() {
+    let mut out = Vec::new();
+    let request = json!({
+        "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+        "params": { "name": "plain_check", "arguments": {} }
+    });
+    Cli::new("plain", "1.2.3")
+        .register::<PlainCheck>()
+        .serve_mcp(
+            Cursor::new(request.to_string()),
+            &mut out,
+            &std::env::temp_dir(),
+        )
+        .expect("serve ends at EOF");
+    let reply: Value = serde_json::from_slice(&out).expect("reply is JSON");
+    assert!(reply.get("error").is_none(), "{reply}");
+    assert_ne!(reply["result"]["isError"], true, "{reply}");
 }
 
 // frob:ticket 01M8MR0JWR5J3HAR4YVGCTCC5T
