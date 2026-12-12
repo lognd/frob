@@ -4,7 +4,8 @@ title = "CAP005 never fires for 13 new un-acknowledged may grants and ack --gran
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T11:53:59Z"
-updated = "2026-12-12T11:53:59Z"
+updated = "2026-12-12T11:54:00Z"
 +++
