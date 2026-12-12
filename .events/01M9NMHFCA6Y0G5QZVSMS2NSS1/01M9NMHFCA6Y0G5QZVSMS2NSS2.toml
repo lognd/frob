@@ -1,0 +1,10 @@
+kind = "create"
+title = "crunk web pack: WEBPERF107 flags the only stylesheet link and WEBPERF106 flags every .png as errors"
+type = "bug"
+category = "todo"
+priority = "low"
+points = 2
+body = "Pilot 12g. Every site with one main stylesheet link gets WEBPERF107 render-blocking; every .png gets WEBPERF106 as an error. Both are noise at error severity."
+at = "2026-12-12T17:24:18Z"
+actor = "lognd"
+rev = 1
