@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Given existing :root custom properties, when crunk imports them, then explain and query find see those tokens"]
+moved = []
+at = "2026-12-12T18:58:10Z"
+actor = "lognd"
+rev = 1
