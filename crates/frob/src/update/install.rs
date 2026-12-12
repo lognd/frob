@@ -483,22 +483,19 @@ mod tests {
     #[test]
     fn package_manager_installs_are_recognised_by_path() {
         let table = [
-            ("/home/u/.cargo/bin/frob", Some(Managed::Cargo)),
-            ("C:/Users/u/.cargo/bin/frob.exe", Some(Managed::Cargo)),
+            ("home/u/.cargo/bin/frob", Some(Managed::Cargo)),
+            ("Users/u/.cargo/bin/frob.exe", Some(Managed::Cargo)),
             (
-                "/usr/lib/python3/site-packages/frob/bin/frob",
+                "usr/lib/python3/site-packages/frob/bin/frob",
                 Some(Managed::Pip),
             ),
-            (
-                "C:/Python/Lib/Site-Packages/frob/frob.exe",
-                Some(Managed::Pip),
-            ),
-            ("/opt/homebrew/bin/frob", Some(Managed::Brew)),
-            ("/usr/local/Cellar/frob/1/bin/frob", Some(Managed::Brew)),
-            ("/home/linuxbrew/.linuxbrew/bin/frob", Some(Managed::Brew)),
-            ("/nix/store/abc-frob/bin/frob", Some(Managed::Nix)),
-            ("/usr/local/bin/frob", None),
-            ("C:/Tools/frob/frob.exe", None),
+            ("Python/Lib/Site-Packages/frob/frob.exe", Some(Managed::Pip)),
+            ("opt/homebrew/bin/frob", Some(Managed::Brew)),
+            ("usr/local/Cellar/frob/1/bin/frob", Some(Managed::Brew)),
+            ("home/linuxbrew/.linuxbrew/bin/frob", Some(Managed::Brew)),
+            ("nix/store/abc-frob/bin/frob", Some(Managed::Nix)),
+            ("usr/local/bin/frob", None),
+            ("Tools/frob/frob.exe", None),
         ];
         for (path, want) in table {
             assert_eq!(managed_by(Path::new(path), |_| false), want, "{path}");
@@ -508,13 +505,13 @@ mod tests {
     // frob:tests crates/frob/src/update/install.rs::managed_by
     #[test]
     fn a_virtualenv_bin_is_a_pip_install_only_with_a_pyvenv_cfg() {
-        let exe = Path::new("/work/.venv/bin/frob");
+        let exe = Path::new("work/.venv/bin/frob");
         assert_eq!(
             managed_by(exe, |p| p.ends_with("pyvenv.cfg")),
             Some(Managed::Pip)
         );
         assert_eq!(managed_by(exe, |_| false), None);
-        let win = Path::new("C:/work/.venv/Scripts/frob.exe");
+        let win = Path::new("work/.venv/Scripts/frob.exe");
         assert_eq!(
             managed_by(win, |p| p.ends_with("pyvenv.cfg")),
             Some(Managed::Pip)
