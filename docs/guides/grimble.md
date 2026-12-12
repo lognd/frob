@@ -42,7 +42,11 @@ git add -A && git commit -m "chore: grimble init"
 ```
 
 `init` is safe to repeat. It writes `grimble.toml` with every knob at its
-default, ignores `.grimble/` and seeds `design/model.grmb`:
+default, ignores `.grimble/` and seeds `design/model.grmb`. Once `grimble.toml`
+exists, `frob check` also runs the grimble rules: in a repository with no
+function in a parsed language, DUP004 examines zero subjects, a required
+unresolved, and `frob check` exits 1 (E-NEGATIVE). Add a source file with
+functions, or remove `grimble.toml`, to clear it. The seeded model is:
 
 ```text
 grimble = "2";

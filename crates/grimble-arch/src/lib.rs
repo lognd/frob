@@ -13,7 +13,7 @@
 //! | `VIS001` | P- | a `pub` Rust free function outside the public API that no other package reaches | only a May edge reaches it from outside, or an Unknown edge from another package spells its name |
 //! | `DUP001` | Pn | a block of 50 or more tokens copied 3 or more times (exact, renamed or same shape) | never (a token match is exact) |
 //! | `DUP005` | Pn | a function whose statement shapes match another function's anywhere in the walk (off unless `dup_scan`) | never (a shape match is exact) |
-//! | `DUP004` | Pn | a function in a changed file whose statement shapes match another function's, in any order | never (a shape match is exact) |
+//! | `DUP004` | Pn | a function in a changed file whose statement shapes match another function's, in any order | never for a parsed function (a shape match is exact); required Unresolved when the repo has no function to examine |
 //!
 //! # Known limits
 //!

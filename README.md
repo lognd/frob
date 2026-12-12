@@ -218,7 +218,10 @@ frob board
 and ignores `.frob/`; commit them. A fresh `frob check` on a Rust repository with
 no tickets passes (a Python project needs `uv`/`uvx` for the ruff stage and a TypeScript project with
 tests needs a coverage report, or the check fails with TOOL001 or COV004). A file with no language adapter is reported as "unresolved"
-and does not fail the gate. A new ticket with no parent story then makes a plain
+and does not fail the gate. One exception: once `grimble.toml` exists (after `grimble init`), a repository
+with no function in a parsed language (for example only CSS and a function-less Python file) makes `frob check`
+exit 1 with a required unresolved on DUP004 (zero subjects examined); add a source file with functions, or
+remove `grimble.toml`, to clear it. A new ticket with no parent story then makes a plain
 `frob check` report planning findings (PM007, and PM032 until three good-first tickets are
 ready) until the ticket is placed in a story or labelled `no-story`; the
 [quickstart](docs/guides/quickstart.md) shows how, and that `frob land` judges only what the ticket changed.
