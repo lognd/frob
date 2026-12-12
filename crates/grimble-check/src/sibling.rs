@@ -92,7 +92,8 @@ pub fn entities_json(run: &GrimbleRun) -> Vec<Value> {
     entities
 }
 
-/// The `grimble graph --json` payload of `run`: entities, bindings, planning edges and obligations.
+// frob:ticket 01M9KTGD8N689709R0N16J3QAX
+/// The `grimble graph --json` payload of `run`: entities, bindings, flow and planning edges and obligations.
 pub fn graph_document(run: &GrimbleRun) -> Value {
     let doc = sibling_document(run);
     let module = run
@@ -109,7 +110,7 @@ pub fn graph_document(run: &GrimbleRun) -> Value {
         "module": module,
         "entities": doc["entities"],
         "bindings": doc["bindings"],
-        "edges": run.plan.edges,
+        "edges": run.view.edges_json().into_iter().chain(run.plan.edges.iter().cloned()).collect::<Vec<_>>(),
     });
     if !run.plan.fields.is_empty() {
         out["obligations"] = Value::Array(run.plan.obligations.clone());

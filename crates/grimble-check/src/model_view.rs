@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use gob_ir::DIGEST_SCHEME;
 use gob_rules::{BoundException, Exception, ExceptionKind, RuleId};
-use grimble_model::ast::{ClauseKind, ExcKind, FileStatus, Spanned, Value};
+use grimble_model::ast::{ClauseKind, EntityKind, ExcKind, FileStatus, Header, Spanned, Value};
 use grimble_model::model::{Index, LoadedRoot, load_roots};
 use grimble_model::plan_index::PlanModel;
 use grimble_model::text::selector_text;
@@ -116,6 +116,19 @@ pub struct ModelView {
     pub template_excuses: Vec<TemplateExcuseRow>,
     /// One row per file, sorted by path.
     pub file_rows: Vec<FileRow>,
+    /// Declared flows as model edges, sorted by source, target and contract.
+    flow_edges: Vec<FlowEdge>,
+}
+
+/// One declared flow, read as an edge from its source node to its target node.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+struct FlowEdge {
+    /// Anchor of the source node.
+    from: String,
+    /// Anchor of the target node.
+    to: String,
+    /// Anchor of the flow's contract, when it names one.
+    contract: Option<String>,
 }
 
 /// 1-based line of byte `offset` in `text`.
@@ -267,6 +280,40 @@ fn directives_of(root: &LoadedRoot) -> BTreeMap<(String, String), Vec<DirectiveR
     out
 }
 
+/// The anchor `kind/full` of the entity `p` names from `ctx`, when it has kind `kind`.
+fn anchor_of(
+    idx: &Index<'_>,
+    ctx: &[String],
+    p: &grimble_model::ast::RefPath,
+    kind: EntityKind,
+) -> Option<String> {
+    let r = idx.resolve(ctx, p)?;
+    (idx.kind(r.rec) == kind).then(|| format!("{}/{}", kind.keyword(), idx.entities[r.rec].full))
+}
+
+// frob:ticket 01M9KTGD8N689709R0N16J3QAX
+/// Every declared flow whose two ends resolve to nodes, as an edge between the node anchors.
+fn flow_edges_of(idx: &Index<'_>) -> Vec<FlowEdge> {
+    idx.entities
+        .iter()
+        .filter(|r| r.entity.kind == EntityKind::Flow)
+        .filter_map(|rec| {
+            let Header::Flow { from, to } = &rec.entity.header else {
+                return None;
+            };
+            let contract = rec.entity.clauses.iter().find_map(|c| match &c.kind {
+                ClauseKind::Contract(p) => anchor_of(idx, &rec.ctx, p, EntityKind::Contract),
+                _ => None,
+            });
+            Some(FlowEdge {
+                from: anchor_of(idx, &rec.ctx, from, EntityKind::Node)?,
+                to: anchor_of(idx, &rec.ctx, to, EntityKind::Node)?,
+                contract,
+            })
+        })
+        .collect()
+}
+
 impl ModelView {
     /// Read entities, exceptions and file status out of `files`.
     #[allow(
@@ -277,10 +324,12 @@ impl ModelView {
         let mut entities: BTreeMap<(String, String, usize), EntityRow> = BTreeMap::new();
         let mut exceptions: BTreeMap<(String, usize), ExceptionRow> = BTreeMap::new();
         let mut template_excuses: Vec<TemplateExcuseRow> = Vec::new();
+        let mut flow_edges: Vec<FlowEdge> = Vec::new();
         for root in &load_roots(files) {
             let module = root_module(root);
             let directives = directives_of(root);
             let idx = Index::build(root);
+            flow_edges.extend(flow_edges_of(&idx));
             for rec in &idx.entities {
                 let parsed = &root.files[rec.file].parsed;
                 let e = rec.entity;
@@ -383,7 +432,10 @@ impl ModelView {
         template_excuses.sort_by(|a, b| {
             (&a.template, &a.atom, &a.selector).cmp(&(&b.template, &b.atom, &b.selector))
         });
+        flow_edges.sort();
+        flow_edges.dedup();
         let view = Self {
+            flow_edges,
             files: files.files.len(),
             template_excuses,
             entities: entities.into_values().collect(),
@@ -420,6 +472,23 @@ impl ModelView {
                     "selector": t.selector,
                     "because": t.because,
                     "source": t.source,
+                })
+            })
+            .collect()
+    }
+
+    // frob:ticket 01M9KTGD8N689709R0N16J3QAX
+    /// The model edges of the graph export: one `flow` edge per declared flow between two nodes.
+    pub fn edges_json(&self) -> Vec<Json> {
+        self.flow_edges
+            .iter()
+            .map(|e| {
+                json!({
+                    "kind": "flow",
+                    "from": e.from,
+                    "to": e.to,
+                    "anchor": Json::Null,
+                    "contract": e.contract,
                 })
             })
             .collect()

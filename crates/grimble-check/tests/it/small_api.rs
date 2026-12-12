@@ -72,6 +72,26 @@ fn graph_document_lists_the_entities_of_the_model() {
     assert_eq!(entities, &r.view.entities_json());
 }
 
+// frob:ticket 01M9KTGD8N689709R0N16J3QAX
+// frob:tests crates/grimble-check/src/sibling.rs::graph_document
+// frob:tests crates/grimble-check/src/model_view.rs::ModelView.edges_json
+#[test]
+fn graph_document_exports_a_declared_flow_as_an_edge_between_its_nodes() {
+    let dir = repo();
+    write(
+        dir.path(),
+        "design/model.grmb",
+        "grimble = \"2\";\nmodule m;\nnode a : trusted { }\nnode b : trusted { }\nflow f : a -> b { }\n",
+    );
+    let r = run(dir.path(), &CheckOptions::default()).unwrap();
+    let doc = graph_document(&r);
+    let edges = doc["edges"].as_array().unwrap();
+    assert_eq!(edges.len(), 1, "{edges:?}");
+    assert_eq!(edges[0]["kind"], "flow");
+    assert_eq!(edges[0]["from"], "node/a");
+    assert_eq!(edges[0]["to"], "node/b");
+}
+
 // frob:tests crates/grimble-check/src/rules/mod.rs::bind
 #[test]
 fn bind_yields_one_rule_per_declared_rule_for_the_grimble_product() {
