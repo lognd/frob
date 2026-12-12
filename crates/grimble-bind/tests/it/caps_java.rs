@@ -148,6 +148,76 @@ fn system_exit_is_an_exit() {
     assert_atom("", "System.exit(1);", "exit");
 }
 
+// frob:ticket 01M9P4T5DVK86TGHDZY61YE5SR
+// frob:tests crates/grimble-bind/src/caps.rs::evaluate
+#[test]
+fn jndi_lookup_is_a_net_connect() {
+    assert_atom(
+        "import javax.naming.InitialContext;",
+        "new InitialContext().lookup(c);",
+        "net.connect",
+    );
+}
+
+// frob:ticket 01M9P4T5DVK86TGHDZY61YE5SR
+// frob:tests crates/grimble-bind/src/caps.rs::evaluate
+#[test]
+fn socket_channel_open_and_driver_manager_are_net_connects() {
+    assert_atom(
+        "import java.nio.channels.SocketChannel;",
+        "SocketChannel.open();",
+        "net.connect",
+    );
+    assert_atom(
+        "import java.sql.DriverManager;",
+        "DriverManager.getConnection(c);",
+        "net.connect",
+    );
+}
+
+// frob:ticket 01M9P4T5DVK86TGHDZY61YE5SR
+// frob:tests crates/grimble-bind/src/caps.rs::evaluate
+#[test]
+fn uri_to_url_open_connection_is_a_net_connect() {
+    assert_atom(
+        "import java.net.URI;",
+        "URI.create(c).toURL().openConnection();",
+        "net.connect",
+    );
+}
+
+// frob:ticket 01M9P4T5DVK86TGHDZY61YE5SR
+// frob:tests crates/grimble-bind/src/caps.rs::evaluate
+#[test]
+fn zip_file_desktop_open_and_deserialization_are_attributed() {
+    assert_atom(
+        "import java.util.zip.ZipFile;",
+        "new ZipFile(c);",
+        "fs.read",
+    );
+    assert_atom(
+        "import java.awt.Desktop; import java.io.File;",
+        "Desktop.getDesktop().open(new File(c));",
+        "process.spawn",
+    );
+    assert_atom(
+        "import java.io.ObjectInputStream;",
+        "ObjectInputStream in = new ObjectInputStream(null); in.readObject();",
+        "code.eval/receiver", // a spelled eval is never certain, so it is a May use
+    );
+}
+
+// frob:ticket 01M9P4T5DVK86TGHDZY61YE5SR
+// frob:tests crates/grimble-bind/src/caps.rs::evaluate
+#[test]
+fn a_local_driver_manager_reaches_nothing() {
+    let found = atoms(
+        "class DriverManager { static void getConnection(String s) {} }",
+        "DriverManager.getConnection(c);",
+    );
+    assert!(found.is_empty(), "{found:?}");
+}
+
 // frob:tests crates/grimble-bind/src/caps.rs::evaluate
 #[test]
 fn a_local_type_named_files_reaches_nothing() {

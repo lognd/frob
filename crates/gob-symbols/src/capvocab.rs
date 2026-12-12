@@ -301,6 +301,40 @@ inventory::submit! {
         "java.nio.channels.AsynchronousSocketChannel", "java.nio.channels.DatagramChannel",
         "java.net.URL.getContent", "java.net.http.HttpClient.newWebSocketBuilder",
         "javax.net.SocketFactory.createSocket", "javax.net.ssl.SSLSocketFactory.createSocket",
+        // JNDI lookups, channel `open` factories, JDBC connections and `URI.toURL()` connections
+        // (ticket 01M9P4T5DVK86TGHDZY61YE5SR)
+        "javax.naming.InitialContext.lookup", "javax.naming.Context.lookup",
+        "javax.naming.directory.InitialDirContext.lookup",
+        "java.nio.channels.SocketChannel.open", "java.nio.channels.AsynchronousSocketChannel.open",
+        "java.nio.channels.DatagramChannel.open",
+        "java.sql.DriverManager.getConnection", "javax.sql.DataSource.getConnection",
+        "java.net.URI.toURL.openConnection", "java.net.URI.toURL.openStream",
+        "java.net.URI.toURL.getContent", "java.net.URI.create.toURL.openConnection",
+        "java.net.URI.create.toURL.openStream", "java.net.URI.create.toURL.getContent",
+    ] }
+}
+
+// Archive reads, open-with-desktop launches and object deserialization
+// (ticket 01M9P4T5DVK86TGHDZY61YE5SR).
+inventory::submit! {
+    VocabEntry { lang: "java", kind: "fs.read", names: &[
+        "java.util.zip.ZipFile", "java.util.jar.JarFile", "java.util.zip.ZipFile.getInputStream",
+    ] }
+}
+
+inventory::submit! {
+    VocabEntry { lang: "java", kind: "process.spawn", names: &[
+        "java.awt.Desktop.open", "java.awt.Desktop.browse", "java.awt.Desktop.edit",
+        "java.awt.Desktop.print", "java.awt.Desktop.mail",
+        "java.awt.Desktop.getDesktop.open", "java.awt.Desktop.getDesktop.browse",
+        "java.awt.Desktop.getDesktop.edit", "java.awt.Desktop.getDesktop.print",
+        "java.awt.Desktop.getDesktop.mail",
+    ] }
+}
+
+inventory::submit! {
+    VocabEntry { lang: "java", kind: "code.eval", names: &[
+        "java.io.ObjectInputStream.readObject", "java.io.ObjectInputStream.readUnshared",
     ] }
 }
 
