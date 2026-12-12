@@ -1,0 +1,6 @@
+kind = "field"
+field = "outcome_text"
+new = "echo $HOME is an env.read use or Unresolved, never clean"
+at = "2026-12-12T14:42:58Z"
+actor = "lognd"
+rev = 1
