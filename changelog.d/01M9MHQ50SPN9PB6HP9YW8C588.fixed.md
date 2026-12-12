@@ -1,0 +1,1 @@
+crunk no longer tells a `--static` run to install node and Tailwind, and an unresolved-Tailwind reason no longer repeats an absolute project path on every utility; the missing-install reason now names its remedy.

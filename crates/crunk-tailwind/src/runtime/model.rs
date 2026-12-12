@@ -99,6 +99,7 @@ pub struct ThemeResult {
     pub theme: BTreeMap<String, String>,
 }
 
+// frob:ticket 01M9MHQ50SPN9PB6HP9YW8C588
 /// Why the runtime did not run Tailwind. Never a clean result: a rule that needs the runtime
 /// reports Unresolved with [`UNRESOLVED_CODE`] and this reason.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error, Serialize, Deserialize)]
@@ -116,7 +117,9 @@ pub enum Unresolved {
         binary: String,
     },
     /// The project has no `node_modules/tailwindcss` (here or in an ancestor up to the repository root).
-    #[error("no tailwindcss install found in node_modules from {project_root} upward")]
+    #[error(
+        "no tailwindcss install found in node_modules (searched upward from the project root); install it, or use static mode"
+    )]
     TailwindMissing {
         /// Where the search started.
         project_root: String,

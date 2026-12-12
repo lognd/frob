@@ -7,6 +7,7 @@ use gob_check::Snapshot;
 
 use crate::Crunk;
 
+// frob:ticket 01M9MHQ50SPN9PB6HP9YW8C588
 /// Warnings naming the inputs the run saw but did not analyze.
 pub fn notes(snap: &Snapshot<Crunk>) -> Vec<String> {
     let mut out = Vec::new();
@@ -26,7 +27,7 @@ pub fn notes(snap: &Snapshot<Crunk>) -> Vec<String> {
     }
     if let Some(why) = snap.inputs.tailwind.as_ref().and_then(|t| t.unanswered()) {
         out.push(format!(
-            "not analyzed: Tailwind utilities were not resolved ({why}); install node and the project's Tailwind (`crunk doctor` shows what is missing) or accept that utility colours, sizes and spacing are unchecked"
+            "not analyzed: Tailwind utilities were not resolved ({why}); utility colours, sizes and spacing are unchecked (`crunk doctor` shows what Tailwind needs)"
         ));
     }
     tracing::debug!(notes = out.len(), "coverage notes");

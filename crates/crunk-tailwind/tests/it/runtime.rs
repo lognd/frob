@@ -349,6 +349,18 @@ fn static_mode_and_a_missing_install_are_unresolved_and_start_nothing_part_2() {
     );
 }
 
+// frob:ticket 01M9MHQ50SPN9PB6HP9YW8C588
+// frob:tests crates/crunk-tailwind/src/runtime/model.rs::Unresolved
+#[test]
+fn a_missing_install_reason_names_no_path_and_gives_the_remedy() {
+    let why = Unresolved::TailwindMissing {
+        project_root: "C:/a/very/long/project/root".to_owned(),
+    }
+    .to_string();
+    assert!(!why.contains("project/root"), "{why}");
+    assert!(why.contains("install it, or use static mode"), "{why}");
+}
+
 // frob:tests crates/crunk-tailwind/src/runtime/mod.rs::Runtime.evaluate_candidates
 #[test]
 fn a_helper_over_the_output_cap_is_killed_and_the_cap_is_named() {
