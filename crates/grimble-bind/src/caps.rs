@@ -2448,7 +2448,28 @@ fn path_receiver_arg(
     }
 }
 
+/// The calls on `line` that start at byte `offset`: how a call spelled through an alias
+/// (`rf("a")` for `fs.readFileSync`) is found when the resolved callee name matches no spelling.
+// frob:ticket 01M9ME7MJ1T1AR5N6G0JW1MFBM
+fn calls_at_offset(
+    calls: &BTreeMap<(u32, String), Vec<gob_symbols::CallArgs>>,
+    line: u32,
+    offset: Option<usize>,
+) -> Vec<gob_symbols::CallArgs> {
+    let Some(offset) = offset else {
+        return Vec::new();
+    };
+    calls
+        .iter()
+        .filter(|((l, _), _)| *l == line)
+        .flat_map(|(_, v)| v.iter())
+        .filter(|c| c.offset == offset)
+        .cloned()
+        .collect()
+}
+
 /// Parse each used file once and attach the folded argument of the one call matching each use.
+// frob:ticket 01M9ME7MJ1T1AR5N6G0JW1MFBM
 fn attach_scoped_args(cx: &Cx<'_>, uses: &mut Uses) {
     let mut parsed: BTreeMap<String, BTreeMap<(u32, String), Vec<gob_symbols::CallArgs>>> =
         BTreeMap::new();
@@ -2475,7 +2496,11 @@ fn attach_scoped_args(cx: &Cx<'_>, uses: &mut Uses) {
             let calls = parsed.entry(u.file.clone()).or_insert_with(|| {
                 let mut m: BTreeMap<(u32, String), Vec<gob_symbols::CallArgs>> = BTreeMap::new();
                 if let Some(src) = code.source() {
-                    for c in gob_symbols::call_args(&code.language, &src) {
+                    let subscripts = gob_symbols::subscript_args(&code.language, &src);
+                    for c in gob_symbols::call_args(&code.language, &src)
+                        .into_iter()
+                        .chain(subscripts)
+                    {
                         m.entry((c.line, last_segment(&c.callee).to_owned()))
                             .or_default()
                             .push(c);
@@ -2506,7 +2531,11 @@ fn attach_scoped_args(cx: &Cx<'_>, uses: &mut Uses) {
                 }
                 continue;
             }
-            let Some(cands) = calls.get(&(line, last_segment(&u.callee).to_owned())) else {
+            let spelled = calls.get(&(line, last_segment(&u.callee).to_owned()));
+            let at_offset = spelled
+                .is_none()
+                .then(|| calls_at_offset(calls, line, u.offset));
+            let Some(cands) = spelled.or(at_offset.as_ref().filter(|c| !c.is_empty())) else {
                 unknown += 1;
                 continue;
             };
@@ -5359,6 +5388,54 @@ def go():
         );
         assert_eq!(kw.len(), 1, "{kw:?}");
         assert!(kw[0].contains("etc/a"), "{kw:?}");
+    }
+
+    // frob:ticket 01M9ME7MJ1T1AR5N6G0JW1MFBM
+    // frob:tests crates/grimble-bind/src/caps.rs::attach_scoped_args
+    /// A literal argument of a call through an aliased TypeScript import folds like the unaliased call.
+    #[test]
+    fn an_aliased_typescript_call_folds_its_literal_argument() {
+        let ts = "import { readFileSync as rf } from \"fs\";\nexport const a = () => rf(\"in/conf.json\");\n";
+        let msgs = move_atom_messages_in("src/a.ts", ts, "fs.read");
+        assert!(msgs.is_empty(), "{msgs:?}");
+    }
+
+    // frob:ticket 01M9ME7MJ1T1AR5N6G0JW1MFBM
+    // frob:tests crates/grimble-bind/src/caps.rs::attach_scoped_args
+    /// A literal outside the grant through an aliased TypeScript import is judged, not left unresolved.
+    #[test]
+    fn an_aliased_typescript_call_outside_the_grant_names_its_path() {
+        let ts = "import { readFileSync as rf } from \"fs\";\nexport const a = () => rf(\"etc/conf.json\");\n";
+        let msgs = move_atom_messages_in("src/a.ts", ts, "fs.read");
+        assert_eq!(msgs.len(), 1, "{msgs:?}");
+        assert!(msgs[0].contains("etc/conf.json"), "{msgs:?}");
+    }
+
+    // frob:ticket 01M9ME7MJ1T1AR5N6G0JW1MFBM
+    // frob:tests crates/grimble-bind/src/caps.rs::attach_scoped_args
+    /// A Python `os.environ["NAME"]` subscript with a literal name is judged against `env.read` arguments.
+    #[test]
+    fn an_environ_subscript_folds_its_literal_name() {
+        let py = "import os\n\ndef go():\n    return os.environ[\"API_TOKEN\"]\n";
+        let grant = "may env.read(\"API_TOKEN\") because=\"t\";";
+        let found = cap001_files_out(&[("src/a.py", py)], grant, &[]).findings;
+        let unresolved: Vec<_> = found
+            .iter()
+            .filter(|f| f.rule == "CAP001" && f.message.contains("cannot be resolved"))
+            .collect();
+        assert!(unresolved.is_empty(), "{unresolved:?}");
+    }
+
+    /// The `CAP001` messages naming `atom` for one file `path` under `fs.read("in/**")`.
+    fn move_atom_messages_in(path: &str, src: &str, atom: &str) -> Vec<String> {
+        let grant = "may fs.read(\"in/**\") because=\"i\";";
+        let needle = format!("`{atom}`");
+        cap001_files_out(&[(path, src)], grant, &[])
+            .findings
+            .into_iter()
+            .filter(|f| f.rule == "CAP001" && f.message.contains(&needle))
+            .map(|f| f.message)
+            .collect()
     }
 }
 

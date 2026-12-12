@@ -57,6 +57,23 @@ fn line(n: Node<'_>) -> u32 {
 /// adapter tag (`rust`, `python` or `typescript`); other languages and unparsable files give nothing.
 // frob:ticket 01M973TBQ47WR8DP3H46BD2TMV
 pub fn call_args(language: &str, source: &str) -> Vec<CallArgs> {
+    scan(language, source, false)
+}
+
+/// Every Python subscript `base[index]` in `source` whose single index folds, as a [`CallArgs`]
+/// whose callee is the text of `base` and whose only argument is the index: `os.environ["HOME"]`
+/// reads the variable the way `os.environ.get("HOME")` does. Other languages give nothing.
+// frob:ticket 01M9ME7MJ1T1AR5N6G0JW1MFBM
+pub fn subscript_args(language: &str, source: &str) -> Vec<CallArgs> {
+    if language == "python" {
+        scan(language, source, true)
+    } else {
+        Vec::new()
+    }
+}
+
+// frob:ticket 01M9ME7MJ1T1AR5N6G0JW1MFBM
+fn scan(language: &str, source: &str, subscripts: bool) -> Vec<CallArgs> {
     let lang = match language {
         "rust" => Language::Rust,
         "python" => Language::Python,
@@ -91,6 +108,14 @@ pub fn call_args(language: &str, source: &str) -> Vec<CallArgs> {
         let mut c = n.walk();
         for ch in n.children(&mut c) {
             stack.push(ch);
+        }
+        if subscripts {
+            if n.kind() == "subscript"
+                && let Some(s) = cx.subscript(n)
+            {
+                out.push(s);
+            }
+            continue;
         }
         let is_call = if python {
             n.kind() == "call"
@@ -369,6 +394,26 @@ impl Cx<'_> {
         }
     }
 
+    /// The `base[index]` subscript `n` as a one-argument call record, when its single index folds.
+    // frob:ticket 01M9ME7MJ1T1AR5N6G0JW1MFBM
+    fn subscript(&self, n: Node<'_>) -> Option<CallArgs> {
+        let base = n.child_by_field_name("value")?;
+        let mut c = n.walk();
+        let mut indexes = n.children_by_field_name("subscript", &mut c);
+        let (index, None) = (indexes.next()?, indexes.next()) else {
+            return None;
+        };
+        let value = self.eval(index, 0)?;
+        Some(CallArgs {
+            offset: n.start_byte(),
+            line: line(n),
+            callee: text(self.src, base).to_owned(),
+            args: vec![Some(value)],
+            kwargs: BTreeMap::new(),
+            splat: false,
+        })
+    }
+
     fn eval_str(&self, n: Node<'_>, depth: usize) -> Option<String> {
         match self.eval(n, depth)? {
             ArgValue::Str(s) => Some(s),
@@ -642,6 +687,18 @@ fn rust_string(src: &str, n: Node<'_>) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // frob:ticket 01M9ME7MJ1T1AR5N6G0JW1MFBM
+    // frob:tests crates/gob-symbols/src/call_args.rs::subscript_args
+    /// A literal subscript folds to its index; a computed or sliced one is left out.
+    #[test]
+    fn a_literal_subscript_folds_and_a_computed_one_does_not() {
+        let src = "import os\na = os.environ[\"HOME\"]\nb = os.environ[k]\nc = xs[1:2]\n";
+        let found = subscript_args("python", src);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0].callee, "os.environ");
+        assert_eq!(found[0].args, vec![s("HOME")]);
+    }
 
     fn first(lang: &str, src: &str, callee: &str) -> CallArgs {
         call_args(lang, src)
