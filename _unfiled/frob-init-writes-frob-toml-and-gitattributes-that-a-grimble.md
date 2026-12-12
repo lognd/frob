@@ -4,6 +4,7 @@ title = "frob init writes frob.toml and .gitattributes that a grimble model owni
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-12T11:53:53Z"
 updated = "2026-12-12T11:53:53Z"
