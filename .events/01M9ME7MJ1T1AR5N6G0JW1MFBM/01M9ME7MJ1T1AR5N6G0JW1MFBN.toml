@@ -1,0 +1,8 @@
+kind = "create"
+title = "CAP001 unresolved for a literal os.environ subscript in Python and for an aliased import call with a literal argument in TypeScript"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T06:14:50Z"
+actor = "lognd"
+rev = 1
