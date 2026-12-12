@@ -81,6 +81,30 @@ fn unowned(anchor: &str) -> grimble_bind::BindFinding {
     }
 }
 
+// frob:ticket 01M9N1MHQMPFWQR6BKNKAQND96
+// frob:tests crates/grimble-bind/src/shrink.rs::plan_with_owns
+// frob:tests crates/grimble-bind/src/shrink.rs::owns_selector_for
+#[test]
+fn a_directory_with_an_owned_subdirectory_gets_only_its_direct_files() {
+    let site = |node: &str, sel: &str| shrink::OwnsSite {
+        node: node.to_owned(),
+        file: "design/model.grmb".to_owned(),
+        end: MODEL.len() - 2,
+        selectors: vec![sel.to_owned()],
+    };
+    let sites = [site("a", "svc/app/api/**"), site("b", "svc/app/db/**")];
+    let findings = [unowned("svc/app"), unowned("svc/app/api")];
+    let mut read = |_: &str| Some(MODEL.to_owned());
+    let plan = shrink::plan_with_owns(&findings, &sites, &mut read);
+    let clauses: Vec<&str> = plan.additions.iter().map(|a| a.clause.as_str()).collect();
+    assert_eq!(
+        clauses,
+        ["owns \"svc/app/*\";", "owns \"svc/app/api/**\";"],
+        "{:?}",
+        plan.skipped
+    );
+}
+
 // frob:tests crates/grimble-bind/src/shrink.rs::plan_with_owns
 #[test]
 fn a_directory_name_that_would_break_the_owns_literal_is_skipped() {

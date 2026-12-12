@@ -7,7 +7,8 @@
 //! Besides removals, shrink proposes `owns` selectors from ownership: each directory SYS001 reports
 //! as unowned gets an `owns "<dir>/**";` clause added to the node whose existing `owns` selectors
 //! share the longest directory prefix with it (a directory no node is near is skipped, never
-//! guessed).
+//! guessed). When another node already owns a subdirectory of it the clause is `owns "<dir>/*";`,
+//! the files directly in `<dir>`, so the new selector never overlaps that node.
 //!
 //! Known limits: only `may` grants are removed. Each removal carries the `// kept` comment to write
 //! if the grant is deliberately kept (node-level `excuses` is MDL018); [`plan_with_decider`] lets a caller (the TTY prompt in
@@ -185,6 +186,22 @@ fn nearest_site<'a>(sites: &'a [OwnsSite], dir: &str) -> Option<&'a OwnsSite> {
         .map(|(_, s)| s)
 }
 
+// frob:ticket 01M9N1MHQMPFWQR6BKNKAQND96
+/// The selector that owns the files directly in `dir`: `<dir>/*` when another node already owns
+/// something deeper under `dir` (so the two cannot overlap), `<dir>/**` otherwise.
+fn owns_selector_for(sites: &[OwnsSite], dir: &str) -> String {
+    let want: Vec<&str> = dir.split('/').collect();
+    let nested = sites.iter().flat_map(|s| &s.selectors).any(|s| {
+        let lit = literal_dirs(s);
+        lit.len() > want.len() && lit.iter().zip(&want).all(|(a, b)| a == b)
+    });
+    if nested {
+        format!("{dir}/*")
+    } else {
+        format!("{dir}/**")
+    }
+}
+
 /// The text of the line holding byte `at`, its start offset and its leading whitespace.
 fn line_start_after(text: &str, at: usize) -> (usize, String) {
     let mut at = at.min(text.len());
@@ -266,6 +283,7 @@ fn safe_owns_dir(dir: &str) -> bool {
 
 /// [`plan_with_owns`] where `decide` may return a reason to keep a grant: it then stays and an
 /// `// kept` comment is written after it rather than the grant being removed.
+// frob:ticket 01M9N1MHQMPFWQR6BKNKAQND96
 pub fn plan_with_decider(
     findings: &[BindFinding],
     sites: &[OwnsSite],
@@ -358,7 +376,7 @@ pub fn plan_with_decider(
         }
         let text = &texts[&site.file];
         let (pos, indent) = line_start_after(text, site.end);
-        let clause = format!("owns \"{dir}/**\";");
+        let clause = format!("owns \"{}\";", owns_selector_for(sites, dir));
         tracing::info!(file = %site.file, node = %site.node, %dir, "owns proposed");
         out.additions.push(OwnsAddition {
             file: site.file.clone(),
