@@ -1,0 +1,9 @@
+kind = "create"
+title = "grimble: net.connect with a literal host outside the grant (fetch of evil prefix + var) is only unresolved and the gate passes under trusted nodes"
+type = "bug"
+category = "todo"
+priority = "high"
+points = 5
+at = "2026-12-12T17:06:03Z"
+actor = "lognd"
+rev = 1
