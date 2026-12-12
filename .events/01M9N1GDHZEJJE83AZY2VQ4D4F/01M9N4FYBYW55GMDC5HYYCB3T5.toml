@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["frob update --check reports current, newer, or dev-ahead without installing", "a newer dev build is never downgraded to the latest stable release and an older dev build upgrades"]
+moved = []
+at = "2026-12-12T12:43:51Z"
+actor = "lognd"
+rev = 1
