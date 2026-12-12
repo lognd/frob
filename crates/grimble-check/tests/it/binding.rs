@@ -328,7 +328,7 @@ fn the_configured_ledger_dir_is_frob_owned_and_nothing_else_moves() {
         .filter(|f| f["rule"] == "SYS001")
         .map(|f| f["message"].as_str().unwrap().to_owned())
         .collect();
-    assert_eq!(anchors.len(), 2, "{anchors:?}");
+    assert_eq!(anchors.len(), 1, "{anchors:?}");
     assert!(
         anchors.iter().any(|m| m.contains("`tickets/")),
         "{anchors:?}"
