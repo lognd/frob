@@ -40,6 +40,31 @@ system s {
 }
 "#;
 
+const SCENARIO: &str = r#"grimble = "2";
+module m;
+
+system s {
+  actor customer : human;
+  goal customer { attr dimension = action; buy; }
+  step customer.lands;
+  scenario held realizes customer.buy sorry because="later";
+  scenario open realizes customer.buy { customer.lands -> end ok; }
+}
+"#;
+
+// frob:ticket 01M9P4MWZP7CE540GXTC7F8D6V
+// frob:tests crates/grimble-model/src/plan_index.rs::scenario
+#[test]
+fn a_whole_body_scenario_sorry_raises_no_plan005() {
+    let b = bind(SCENARIO);
+    assert!(about(&b, "s.held").is_empty(), "{:?}", b.findings);
+    assert!(
+        !about(&b, "s.open").is_empty(),
+        "the unverified sibling scenario keeps PLAN005: {:?}",
+        b.findings
+    );
+}
+
 // frob:ticket 01M9P4MW7DT6DD27VXKAZY03GM
 // frob:tests crates/grimble-bind/src/plan.rs::typed_obligations
 #[test]

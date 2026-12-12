@@ -486,6 +486,7 @@ impl Build<'_, '_> {
         self.nodes.push(n);
     }
 
+    // frob:ticket 01M9P4MWZP7CE540GXTC7F8D6V
     fn scenario(&mut self, r: &Raw<'_>, s: &crate::plan::Scenario) {
         let full = join(&r.ctx, &s.name.text);
         let anchor = format!("scenario/{full}");
@@ -523,6 +524,9 @@ impl Build<'_, '_> {
                 ScMember::Clause(_) => {}
             }
         }
+        n.whole_sorry = s.members.iter().any(
+            |m| matches!(m, ScMember::Chain(_, c) if c.links.is_empty() && matches!(c.tail, Tail::Sorry(_))),
+        );
         n.uses = w.uses;
         n.includes = w.includes;
         self.edges.extend(w.edges);
