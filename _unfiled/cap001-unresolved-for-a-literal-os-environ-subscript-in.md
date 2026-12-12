@@ -4,7 +4,8 @@ title = "CAP001 unresolved for a literal os.environ subscript in Python and for 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 5
 reporter = "lognd"
 created = "2026-12-12T06:14:50Z"
-updated = "2026-12-12T06:14:50Z"
+updated = "2026-12-12T06:15:00Z"
 +++
