@@ -1,0 +1,8 @@
+kind = "create"
+title = "A local rebinding of an imported Python capability name to a call result is silently clean instead of a possible use"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T23:36:04Z"
+actor = "lognd"
+rev = 1
