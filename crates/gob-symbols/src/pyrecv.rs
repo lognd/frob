@@ -769,6 +769,12 @@ mod tests {
             "import socket\ndef go():\n    s = make()\n    s = socket.socket()\n    s.connect(1)\n",
         );
         assert_eq!(sock(&live, "connect").as_deref(), Some("socket.socket"));
+    }
+
+    // frob:ticket 01M65H96VGNFJW5GY8BVMAW61Q
+    // frob:tests crates/gob-symbols/src/pyrecv.rs::python_receiver_calls
+    #[test]
+    fn a_dead_rebinding_does_not_hide_an_aliased_constructor() {
         let alias = tys(
             "import socket\ndef go():\n    s = socket.socket()\n    t = s\n    s = make()\n    t.connect(1)\n",
         );
@@ -796,6 +802,12 @@ mod tests {
             "import socket\nclass A:\n    def __init__(self):\n        self.sock = socket.socket()\n    def go(self):\n        self.sock.connect(1)\n",
         );
         assert_eq!(sock(&t, "connect").as_deref(), Some("socket.socket"));
+    }
+
+    // frob:ticket 01M65JKTKG95V20BG9SQZ5SJDH
+    // frob:tests crates/gob-symbols/src/pyrecv.rs::python_receiver_calls
+    #[test]
+    fn a_self_attribute_built_from_a_local_constructor_is_typed() {
         let t = tys(
             "import socket\nclass A:\n    def __init__(self):\n        s = socket.socket()\n        self.sock = s\n    def go(self):\n        self.sock.connect(1)\n",
         );
@@ -822,6 +834,12 @@ mod tests {
             "import socket\ndef make():\n    s = socket.socket()\n    return s\ndef go():\n    c = make()\n    c.connect(1)\n",
         );
         assert_eq!(sock(&t, "connect").as_deref(), Some("socket.socket"));
+    }
+
+    // frob:ticket 01M65JKV4GY7XHQ0ER4YRQVZCV
+    // frob:tests crates/gob-symbols/src/pyrecv.rs::python_receiver_calls
+    #[test]
+    fn a_call_chained_on_a_returned_socket_stays_untyped() {
         let t = tys(
             "import socket\ndef make():\n    return socket.socket()\ndef go():\n    make().connect(1)\n    make2 = make\n",
         );
