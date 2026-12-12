@@ -219,7 +219,15 @@
             296
           ],
           "waivers": [],
-          "colors": [],
+          "colors": [
+            {
+              "hex": "#cccccc",
+              "span": [
+                291,
+                295
+              ]
+            }
+          ],
           "lengths": [
             {
               "raw": "1px",

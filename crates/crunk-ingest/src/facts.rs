@@ -107,6 +107,25 @@ fn contains_var(src: &str, tok: &Tok) -> bool {
     !nested.is_empty()
 }
 
+// frob:ticket 01M9MHQ4KB4CE2HK2EC2GGMF3S
+/// The colours and `var()` references of the fallback of the `var(` token `tok` (the text after
+/// its first top-level comma), merged into `facts`: `var(--x, #f00)` carries a literal colour.
+fn fallback_facts(src: &str, tok: &Tok, base: usize, root_font_size: f64, facts: &mut ValueFacts) {
+    let Some((_, hi)) = tok.inner else {
+        return;
+    };
+    let Some(comma) = inner_tokens(src, tok)
+        .into_iter()
+        .find(|t| t.kind == Kind::Literal && t.text(src) == ",")
+    else {
+        return;
+    };
+    let inner = value_facts(&src[comma.end..hi], base + comma.end, root_font_size);
+    facts.colors.extend(inner.colors);
+    facts.var_refs.extend(inner.var_refs);
+    facts.unreadable_colors.extend(inner.unreadable_colors);
+}
+
 /// Extract the colors, lengths and `var()` references of the value `src`, spans shifted by
 /// `base` so they address the owning source file.
 ///
@@ -124,6 +143,7 @@ pub fn value_facts(src: &str, base: usize, root_font_size: f64) -> ValueFacts {
                     span: shift(&tok),
                 });
             }
+            fallback_facts(src, &tok, base, root_font_size, &mut facts);
             continue;
         }
         if matches!(tok.kind, Kind::Hash | Kind::Function | Kind::Ident) {
@@ -221,12 +241,9 @@ mod tests {
         assert_eq!(f.var_refs.len(), 1);
         assert_eq!(f.var_refs[0].name, "--line");
         assert_eq!(f.var_refs[0].span, (10 + 10, 10 + 27));
-        assert_eq!(
-            f.colors.len(),
-            1,
-            "the #ccc inside var() is not a color of its own"
-        );
-        assert_eq!(f.colors[0].span, (10 + 28, 10 + 32));
+        assert_eq!(f.colors.len(), 2, "the #ccc fallback is read as well");
+        assert_eq!(f.colors[0].span, (10 + 22, 10 + 26));
+        assert_eq!(f.colors[1].span, (10 + 28, 10 + 32));
         assert_eq!(f.lengths.len(), 1);
         assert_eq!(f.lengths[0].length.px, Some(1.0));
     }
@@ -273,6 +290,23 @@ mod tests {
     fn malformed_color_without_var_stays_unreadable() {
         let g = value_facts("rgb(zz)", 0, 16.0);
         assert_eq!(g.unreadable_colors.len(), 1);
+    }
+
+    // frob:tests crates/crunk-ingest/src/facts.rs::fallback_facts
+    #[test]
+    fn a_var_fallback_colour_is_read_with_its_own_span() {
+        let f = value_facts("var(--ink, #f00)", 5, 16.0);
+        assert_eq!(f.colors.len(), 1);
+        assert_eq!(f.colors[0].span, (5 + 11, 5 + 15));
+        assert_eq!(f.var_refs.len(), 1);
+    }
+
+    // frob:tests crates/crunk-ingest/src/facts.rs::fallback_facts
+    #[test]
+    fn a_var_fallback_that_is_a_var_keeps_both_references() {
+        let f = value_facts("var(--a, var(--b, rgb(zz)))", 0, 16.0);
+        assert_eq!(f.var_refs.len(), 2);
+        assert_eq!(f.unreadable_colors.len(), 1);
     }
 
     // frob:tests crates/crunk-ingest/src/facts.rs::channel_triplet
