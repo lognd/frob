@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Given a multi-line className with p-4 on a later line, When crunk check runs, Then the TW005 finding span covers exactly p-4"]
+moved = []
+at = "2026-12-12T14:36:49Z"
+actor = "lognd"
+rev = 1
