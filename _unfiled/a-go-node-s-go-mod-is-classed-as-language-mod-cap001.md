@@ -4,7 +4,8 @@ title = "A Go node's go.mod is classed as language mod: CAP001 unresolved no-det
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T11:53:49Z"
-updated = "2026-12-12T11:53:49Z"
+updated = "2026-12-12T11:53:50Z"
 +++
