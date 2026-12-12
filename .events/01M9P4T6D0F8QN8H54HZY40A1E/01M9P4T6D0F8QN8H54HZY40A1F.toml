@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble CAP001: owned .pyw, .vue, .svelte, .php, .rb, .ps1, .kt, .ipynb code yields only a non-required no-detector unresolved so the gate exits 0; .pyw is Python by extension; HTML inline script is skipped with no unresolved at all"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T22:08:41Z"
+actor = "lognd"
+rev = 1
