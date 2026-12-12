@@ -28,6 +28,13 @@ actor release_manager : human;
 /// The pipeline that runs `frob check` on every change.
 actor ci : external;
 
+/// A person on the attester list who may bind human evidence to a criterion. An agent or a pipe is refused.
+actor attester : human;
+
+goal attester {
+  attest_a_criterion { verified_by "crates/frob/tests/it/attestation.rs::an_attester_at_a_terminal_binds_a_milestone_criterion_and_show_marks_it"; }
+}
+
 goal adopter {
   start_using_frob { verified_by "crates/frob/tests/it/e2e_init_loop.rs::check_after_init_on_a_fresh_repository_passes"; }
 }
@@ -36,6 +43,7 @@ goal developer {
   land_ticket;
   close_ticket { verified_by "crates/frob/tests/it/close_guards.rs::all_criteria_bound_closes_and_a_ticket_without_criteria_warns"; }
   keep_docs_in_sync { verified_by "crates/frob-ack/tests/it/ack.rs::acked_signature_change_fires_drift003_and_ack_clears_it"; }
+  repair_the_ledger { verified_by "crates/frob/tests/it/ticket_scrub.rs::doctor_fix_scrubs_in_one_commit_and_the_ticket_shows_the_same"; }
 }
 
 goal developer.land_ticket {
@@ -45,11 +53,14 @@ goal developer.land_ticket {
 
 goal agent {
   work_a_ticket { verified_by "crates/frob/tests/it/sync_policy.rs::work_syncs_in_the_foreground_before_claiming"; }
+  widen_a_lease { verified_by "crates/frob/tests/it/lease_widen.rs::update_by_the_holder_widens_and_narrows_the_lease"; }
+  release_a_lease { verified_by "crates/frob/tests/it/lease_widen.rs::lease_release_frees_the_lease_and_is_idempotent_and_holder_only"; }
 }
 
 goal coordinator {
   triage_proposal;
   plan_from_design { verified_by "crates/frob/tests/it/plan_design.rs::a_second_apply_proposes_nothing_and_every_ticket_implements_an_anchor"; }
+  run_a_cycle { verified_by "crates/frob/tests/it/cycle.rs::close_carries_incomplete_members_and_records_the_ratio_and_retro"; }
 }
 
 goal coordinator.triage_proposal {
@@ -58,6 +69,7 @@ goal coordinator.triage_proposal {
 }
 
 goal release_manager {
+  define_a_milestone { verified_by "crates/frob/tests/it/milestone.rs::new_creates_the_milestone_with_unbound_criteria"; }
   check_readiness { verified_by "crates/frob/tests/it/release_status.rs::everything_ready_prints_ready_and_the_changelog_preview"; }
   cut_release requires check_readiness { verified_by "crates/frob/tests/it/release_cut.rs::a_ready_milestone_is_cut_into_one_commit_with_tags_and_a_ledger_record"; }
 }
@@ -374,4 +386,154 @@ impl ci.runs_check for * {
   in node frob;
   handler = "crates/frob/src/check_view.rs";
   verified_by "crates/frob/tests/it/check_verb.rs::error_finding_exits_1_and_fail_on_none_exits_0";
+}
+
+/// `frob ticket update --scope`: the lease holder widens or narrows its scope; another live lease on the same files refuses it.
+step agent.widens_scope : { ok, overlap_held };
+step system.rewrites_lease;
+
+/// `frob lease release`: holder-only, idempotent.
+step agent.releases_lease : { ok, not_holder };
+step system.frees_scope;
+
+/// `frob cycle new` and `frob cycle close`: a cycle may not overlap an open one and may not close over a live in-progress member.
+step coordinator.opens_cycle : { ok, overlap };
+step coordinator.closes_cycle : { ok, member_in_progress, no_next_cycle };
+step system.carries_members;
+
+/// `frob milestone new`: a semver version, criteria start unbound.
+step release_manager.creates_milestone : { ok, not_semver };
+step system.records_milestone;
+
+/// `frob milestone attest`: needs a person on the attester list at a terminal.
+step attester.binds_evidence : { ok, no_terminal, not_attester };
+step system.binds_attestation;
+
+/// `frob doctor --fix`: scrub and repair the ledger in one commit.
+step developer.runs_doctor_fix;
+step system.scrubs_ledger;
+
+scenario widen_a_held_lease realizes agent.widen_a_lease {
+  agent.widens_scope => {
+    ok => system.rewrites_lease -> end ok;
+    overlap_held => end err(refused);
+  }
+  verified_by "crates/frob/tests/it/lease_widen.rs::update_by_the_holder_widens_and_narrows_the_lease" for agent.widens_scope.ok;
+  verified_by "crates/frob/tests/it/lease_widen.rs::widening_into_another_live_lease_is_refused_and_the_ticket_is_unchanged" for agent.widens_scope.overlap_held;
+}
+
+scenario release_a_held_lease realizes agent.release_a_lease {
+  agent.releases_lease => {
+    ok => system.frees_scope -> end ok;
+    not_holder => end err(refused);
+  }
+  verified_by "crates/frob/tests/it/lease_widen.rs::lease_release_frees_the_lease_and_is_idempotent_and_holder_only" for agent.releases_lease.ok;
+  verified_by "crates/frob/tests/it/lease_widen.rs::lease_release_frees_the_lease_and_is_idempotent_and_holder_only" for agent.releases_lease.not_holder;
+}
+
+scenario close_a_cycle realizes coordinator.run_a_cycle {
+  coordinator.opens_cycle => {
+    ok => coordinator.closes_cycle => {
+      ok => system.carries_members -> end ok;
+      member_in_progress => end err(refused);
+      no_next_cycle => end err(refused);
+    };
+    overlap => end err(refused);
+  }
+  verified_by "crates/frob/tests/it/cycle.rs::new_takes_its_end_from_cycle_days_and_a_repeat_is_already" for coordinator.opens_cycle.ok;
+  verified_by "crates/frob/tests/it/cycle.rs::overlapping_an_open_cycle_is_refused_with_a_remedy" for coordinator.opens_cycle.overlap;
+  verified_by "crates/frob/tests/it/cycle.rs::close_carries_incomplete_members_and_records_the_ratio_and_retro" for coordinator.closes_cycle.ok;
+  verified_by "crates/frob/tests/it/cycle.rs::close_is_refused_while_a_member_is_in_progress_with_a_live_lease" for coordinator.closes_cycle.member_in_progress;
+  verified_by "crates/frob/tests/it/cycle.rs::close_without_a_next_cycle_is_refused_unless_carry_to_names_one" for coordinator.closes_cycle.no_next_cycle;
+}
+
+scenario create_a_milestone realizes release_manager.define_a_milestone {
+  release_manager.creates_milestone => {
+    ok => system.records_milestone -> end ok;
+    not_semver => end err(refused);
+  }
+  verified_by "crates/frob/tests/it/milestone.rs::new_creates_the_milestone_with_unbound_criteria" for release_manager.creates_milestone.ok;
+  verified_by "crates/frob/tests/it/milestone.rs::non_semver_version_is_refused_with_a_remedy" for release_manager.creates_milestone.not_semver;
+}
+
+scenario attest_at_a_terminal realizes attester.attest_a_criterion {
+  attester.binds_evidence => {
+    ok => system.binds_attestation -> end ok;
+    no_terminal => end err(refused);
+    not_attester => end err(refused);
+  }
+  verified_by "crates/frob/tests/it/attestation.rs::an_attester_at_a_terminal_binds_a_milestone_criterion_and_show_marks_it" for attester.binds_evidence.ok;
+  verified_by "crates/frob/tests/it/attestation.rs::the_binary_refuses_without_a_terminal_and_with_an_agent_marker_writing_nothing" for attester.binds_evidence.no_terminal;
+  verified_by "crates/frob/tests/it/attestation.rs::a_non_attester_an_empty_statement_and_a_missing_fact_refuse_through_the_milestone_path" for attester.binds_evidence.not_attester;
+}
+
+scenario heal_the_ledger realizes developer.repair_the_ledger {
+  developer.runs_doctor_fix -> system.scrubs_ledger -> end ok;
+  verified_by "crates/frob/tests/it/ticket_scrub.rs::doctor_fix_scrubs_in_one_commit_and_the_ticket_shows_the_same";
+}
+
+impl agent.widens_scope for * {
+  in node frob;
+  handler = "crates/frob-lease/src/widen.rs";
+  verified_by "crates/frob/tests/it/lease_widen.rs::widening_into_another_live_lease_is_refused_and_the_ticket_is_unchanged";
+}
+impl system.rewrites_lease for * {
+  in node frob;
+  handler = "crates/frob-lease/src/widen.rs";
+  verified_by "crates/frob/tests/it/lease_widen.rs::update_by_the_holder_widens_and_narrows_the_lease";
+}
+impl agent.releases_lease for * {
+  in node frob;
+  handler = "crates/frob-lease/src/verbs.rs";
+  verified_by "crates/frob/tests/it/lease_widen.rs::lease_release_frees_the_lease_and_is_idempotent_and_holder_only";
+}
+impl system.frees_scope for * {
+  in node frob;
+  handler = "crates/frob-lease/src/verbs.rs";
+  verified_by "crates/frob/tests/it/lease_widen.rs::lease_release_frees_the_lease_and_is_idempotent_and_holder_only";
+}
+impl coordinator.opens_cycle for * {
+  in node frob;
+  cli cycle_new = "crates/frob/src/cycle_cmd.rs";
+  verified_by "crates/frob/tests/it/cycle.rs::overlapping_an_open_cycle_is_refused_with_a_remedy";
+}
+impl coordinator.closes_cycle for * {
+  in node frob;
+  cli cycle_close = "crates/frob/src/cycle_cmd.rs";
+  verified_by "crates/frob/tests/it/cycle.rs::close_is_refused_while_a_member_is_in_progress_with_a_live_lease";
+}
+impl system.carries_members for * {
+  in node frob;
+  handler = "crates/frob/src/cycle_cmd.rs";
+  verified_by "crates/frob/tests/it/cycle.rs::close_carries_incomplete_members_and_records_the_ratio_and_retro";
+}
+impl release_manager.creates_milestone for * {
+  in node frob;
+  cli milestone_new = "crates/frob/src/milestone_cmd.rs";
+  verified_by "crates/frob/tests/it/milestone.rs::non_semver_version_is_refused_with_a_remedy";
+}
+impl system.records_milestone for * {
+  in node frob;
+  handler = "crates/frob/src/milestone_cmd.rs";
+  verified_by "crates/frob/tests/it/milestone.rs::new_creates_the_milestone_with_unbound_criteria";
+}
+impl attester.binds_evidence for * {
+  in node frob;
+  cli milestone_attest = "crates/frob/src/milestone_evidence_cmd.rs";
+  verified_by "crates/frob/tests/it/attestation.rs::the_binary_refuses_without_a_terminal_and_with_an_agent_marker_writing_nothing";
+}
+impl system.binds_attestation for * {
+  in node frob;
+  handler = "crates/frob/src/milestone_evidence_cmd.rs";
+  verified_by "crates/frob/tests/it/attestation.rs::an_attester_at_a_terminal_binds_a_milestone_criterion_and_show_marks_it";
+}
+impl developer.runs_doctor_fix for * {
+  in node frob;
+  cli doctor_fix = "crates/frob/src/ticket/doctor_cmd.rs";
+  verified_by "crates/frob/tests/it/ticket_scrub.rs::doctor_fix_scrubs_in_one_commit_and_the_ticket_shows_the_same";
+}
+impl system.scrubs_ledger for * {
+  in node frob;
+  handler = "crates/frob/src/ticket/doctor_cmd.rs";
+  verified_by "crates/frob/tests/it/ticket_scrub.rs::doctor_fix_scrubs_in_one_commit_and_the_ticket_shows_the_same";
 }
