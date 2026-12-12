@@ -1,0 +1,6 @@
+kind = "field"
+field = "body"
+new = "Copies: crates/crunk/src/new.rs:361 rename_source, stamp.rs:146 set_content_hash, status.rs:123 set_status. Each parses DocumentMut, copies decor, assigns, then match_line_endings (edit.rs:370). Proposed: set_top_string(text,key,val) in crunk edit.rs."
+at = "2026-12-12T14:52:32Z"
+actor = "lognd"
+rev = 1

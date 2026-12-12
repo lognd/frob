@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Given a design file with CRLF endings When status, stamp or new rewrites a key Then line endings and decor are preserved via the one helper"]
+moved = []
+at = "2026-12-12T14:52:32Z"
+actor = "lognd"
+rev = 1
