@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble ack with no git identity exits 4 as E-INTERNAL with no remedy while frob ack gives E-GIT-IDENTITY with the git config remedy"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T11:53:54Z"
+actor = "lognd"
+rev = 1
