@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Given an unknown or mutating tool called over MCP, when the server refuses it, then the error says serve is read-only and points to the CLI verbs", "Given the frob_agent_brief tool schema, when it is listed, then max-bytes is typed as an integer"]
+moved = []
+at = "2026-12-12T18:58:04Z"
+actor = "lognd"
+rev = 1
