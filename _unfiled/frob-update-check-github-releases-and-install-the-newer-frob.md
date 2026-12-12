@@ -4,7 +4,8 @@ title = "frob update: check GitHub releases and install the newer frob, grimble 
 type = "story"
 category = "todo"
 priority = "medium"
+points = 8
 reporter = "lognd"
 created = "2026-12-12T11:51:40Z"
-updated = "2026-12-12T11:51:40Z"
+updated = "2026-12-12T11:51:44Z"
 +++
