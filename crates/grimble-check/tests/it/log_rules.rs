@@ -98,6 +98,18 @@ fn python_direct_output_atoms_fire() {
     }
 }
 
+// frob:ticket 01M9M05AK33KGPJ0N1PBKQAKA1
+// frob:tests crates/grimble-check/src/log/lang_python.rs::member_children
+#[test]
+fn python_attribute_named_print_is_not_the_builtin() {
+    hits(
+        "app.py",
+        "def f(o):\n    o.print('x')\n    return o.print\n",
+        0,
+    );
+    hits("app.py", "def f(o):\n    print(o)\n", 1);
+}
+
 // frob:ticket 01M6BNZWXFPCJDSEA0R2ZY6EDP
 // frob:tests crates/grimble-check/src/log/catalogue.rs::Atom.conditions_hold
 #[test]

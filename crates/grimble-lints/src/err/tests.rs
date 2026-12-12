@@ -76,6 +76,17 @@ fn a_silent_catch_all_with_a_body_is_err003() {
     );
 }
 
+// frob:ticket 01M9M05EK60ZNEGPC43JAMQ4WK
+// frob:tests crates/grimble-lints/src/err.rs::rethrows_or_logs
+#[test]
+fn a_private_logger_logs_and_login_does_not() {
+    let silent = &[(Kind::SilentCatchAll, Certainty::Certain)];
+    let private = "try:\n    f()\nexcept Exception as e:\n    self._logger.exception(e)\n";
+    assert!(kinds(Language::Python, private).is_empty());
+    let login = "try:\n    f()\nexcept Exception:\n    login()\n";
+    assert_eq!(kinds(Language::Python, login), silent);
+}
+
 #[test]
 fn handlers_that_log_rethrow_or_catch_a_specific_type_are_clean() {
     assert!(

@@ -82,6 +82,7 @@ fn bind_targets(st: &mut State<'_>, n: Node<'_>) {
     }
 }
 
+// frob:ticket 01M9M05AK33KGPJ0N1PBKQAKA1
 #[allow(
     clippy::too_many_lines,
     reason = "one match over every Python node kind"
@@ -241,7 +242,7 @@ fn visit<'t>(st: &mut State<'_>, n: Node<'t>, d: &mut Vec<Node<'t>>) {
             {
                 return;
             }
-            for c in kids(n) {
+            for c in member_children(n) {
                 visit(st, c, d);
             }
         }
@@ -256,6 +257,16 @@ fn visit<'t>(st: &mut State<'_>, n: Node<'t>, d: &mut Vec<Node<'t>>) {
             }
         }
     }
+}
+
+/// The children of an `attribute` or `subscript` that are expressions to visit: an attribute's
+/// member name (`obj.print`) is a field name, not a reference to the builtin of that name.
+// frob:ticket 01M9M05AK33KGPJ0N1PBKQAKA1
+fn member_children(n: Node<'_>) -> Vec<Node<'_>> {
+    if n.kind() == "attribute" {
+        return n.child_by_field_name("object").into_iter().collect();
+    }
+    kids(n)
 }
 
 fn do_assign<'t>(st: &mut State<'_>, n: Node<'t>, d: &mut Vec<Node<'t>>) {

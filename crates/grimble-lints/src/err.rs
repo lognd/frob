@@ -232,13 +232,19 @@ fn is_noop(stmt: Node<'_>) -> bool {
     }
 }
 
+/// Words that start with `log` without being logging (`login`, `logout`, `logic`).
+const NOT_LOGGING: &[&str] = &[
+    "login", "logout", "logon", "logic", "logo", "logist", "logar",
+];
+
 /// True when a name reports the error: a logger, console or tracing call, or a panic.
-// frob:ticket 01M9H5YCSAN41MXX1TAR4HQNZB
+// frob:ticket 01M9M05EK60ZNEGPC43JAMQ4WK
 fn reports_error(name: &str) -> bool {
-    let t = name.to_ascii_lowercase();
-    t.starts_with("log")
+    let lower = name.to_ascii_lowercase();
+    let t = lower.trim_start_matches('_');
+    (t.starts_with("log") && !NOT_LOGGING.iter().any(|w| t.starts_with(w)))
         || matches!(
-            t.as_str(),
+            t,
             "console" | "tracing" | "eprintln" | "eprint" | "trace" | "panic"
         )
 }
