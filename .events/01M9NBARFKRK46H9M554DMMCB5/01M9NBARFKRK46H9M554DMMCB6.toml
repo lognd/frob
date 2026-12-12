@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble Python: a lambda named open assigned locally makes open() a spurious fs.read"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T14:43:21Z"
+actor = "lognd"
+rev = 1
