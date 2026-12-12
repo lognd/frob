@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble ack writes grimble.lock and the next check raises SYS001 unowned file for it"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T06:14:51Z"
+actor = "lognd"
+rev = 1

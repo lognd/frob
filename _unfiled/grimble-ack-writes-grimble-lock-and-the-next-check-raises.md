@@ -1,0 +1,10 @@
++++
+id = "01M9ME7N01YXMFCE45H9C6GW9Z"
+title = "grimble ack writes grimble.lock and the next check raises SYS001 unowned file for it"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-12T06:14:51Z"
+updated = "2026-12-12T06:14:51Z"
++++
