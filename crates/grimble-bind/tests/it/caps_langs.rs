@@ -51,6 +51,51 @@ fn has(found: &[(String, bool)], atom: &str, certain: bool) -> bool {
     found.iter().any(|(a, c)| a == atom && *c == certain)
 }
 
+// frob:ticket 01M9P03NJBW92ADG6RZ4Y596SK
+// frob:tests crates/grimble-bind/src/caps.rs::evaluate
+#[test]
+fn typescript_aliased_process_spawns_are_charged() {
+    let head = "import * as cp from 'child_process';\nimport { exec, execFile } from 'child_process';\nimport { promisify } from 'util';\n";
+    for body in [
+        "export function go(x: string) { cp.exec.call(null, x); }",
+        "export function go(x: string) { [exec].forEach(e => e(x)); }",
+        "export function go(x: string) { ({ run: exec }).run(x); }",
+        "export class K { f = exec; }",
+        "export function go(x: string) { setTimeout(exec, 1, x); }",
+        "export function go(x: string) { Promise.resolve(x).then(exec); }",
+        "export const p = promisify(exec);",
+        "export const q = promisify(execFile);",
+    ] {
+        let src = format!("{head}{body}\n");
+        let f = cap001("src/x.ts", &src);
+        assert!(
+            has(&f, "process.spawn", true) || has(&f, "process.spawn", false),
+            "{body}: {f:?}"
+        );
+    }
+    for src in [
+        "const m = require;\nexport function go(x: string) { m('child_process').exec(x); }\n",
+        "export function go(x: string) { (require as any)('child_process').exec(x); }\n",
+        "import { createRequire } from 'module';\nconst r = createRequire(import.meta.url);\nexport function go(x: string) { r('child_process').exec(x); }\n",
+    ] {
+        let f = cap001("src/x.ts", src);
+        assert!(has(&f, "process.spawn", true), "{src}: {f:?}");
+    }
+}
+
+// frob:ticket 01M9P03NJBW92ADG6RZ4Y596SK
+// frob:tests crates/grimble-bind/src/caps.rs::evaluate
+#[test]
+fn typescript_local_look_alikes_are_not_charged() {
+    for src in [
+        "const exec = (s: string) => s;\nexport function go(x: string) { [exec].forEach(e => e(x)); }\n",
+        "export function go(exec: (s: string) => void, x: string) { setTimeout(exec, 1, x); }\n",
+    ] {
+        let f = cap001("src/x.ts", src);
+        assert!(!has(&f, "process.spawn", true), "{src}: {f:?}");
+    }
+}
+
 // frob:tests crates/grimble-bind/src/caps.rs::evaluate
 #[test]
 fn t01_typescript_imports_resolve_to_a_process_spawn() {

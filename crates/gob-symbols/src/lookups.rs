@@ -33,6 +33,7 @@
 // frob:ticket 01M9NB94X3WXSGDAAFDAEWDCSE
 // frob:ticket 01M9NB9K7VT8WJYVGQ5CNFJ9K7
 // frob:ticket 01M9NKG8EFHYTEVAK5M762WHX2
+// frob:ticket 01M9P03NJBW92ADG6RZ4Y596SK
 
 use gob_ir::const_value::{ConstValue, Fragment};
 use gob_ir::name_lookup::{LookupKind, Resolved, concat, literal, primitive, resolve_name};
@@ -919,6 +920,7 @@ impl<'t> Cx<'_, 't> {
     }
 
     /// The dotted path an expression denotes and whether a lookup primitive produced it.
+    // frob:ticket 01M9P03NJBW92ADG6RZ4Y596SK
     fn resolve(&self, e: Node<'t>, depth: usize) -> Option<(String, bool)> {
         if depth > MAX_DEPTH {
             return None;
@@ -933,7 +935,7 @@ impl<'t> Cx<'_, 't> {
             | "nullable_type"
             | "generic_type"
             | "generic_name" => self.resolve(*named(e).first()?, d),
-            "identifier" | "type_identifier" => {
+            "identifier" | "type_identifier" | "shorthand_property_identifier" => {
                 let name = text(self.src, e);
                 match self.lookup(e, name) {
                     Found::Unbound => self.ambient(name).then(|| (name.to_owned(), false)),
@@ -957,6 +959,20 @@ impl<'t> Cx<'_, 't> {
             }
             "member_expression" => {
                 let (p, dy) = self.resolve(e.child_by_field_name("object")?, d)?;
+                // `f.call(..)`, `f.apply(..)` and `f.bind(..)` run (or hand out) `f` itself
+                // frob:ticket 01M9P03NJBW92ADG6RZ4Y596SK
+                if !self.csharp()
+                    && e.parent().is_some_and(|c| {
+                        c.kind() == "call_expression"
+                            && c.child_by_field_name("function").map(|f| f.id()) == Some(e.id())
+                    })
+                    && matches!(
+                        text(self.src, e.child_by_field_name("property")?),
+                        "call" | "apply" | "bind"
+                    )
+                {
+                    return Some((p, dy));
+                }
                 Some((
                     format!("{p}.{}", text(self.src, e.child_by_field_name("property")?)),
                     dy,
@@ -1012,23 +1028,25 @@ impl<'t> Cx<'_, 't> {
     }
 
     /// `require(n)`, `import(n)` and `Reflect.get(o, n)`.
+    // frob:ticket 01M9P03NJBW92ADG6RZ4Y596SK
     fn resolve_ts_call(&self, call: Node<'t>, d: usize) -> Option<(String, bool)> {
-        let f = call.child_by_field_name("function")?;
-        // calling an imported factory (`const app = express()`) builds a value of that module
-        if f.kind() == "identifier"
-            && let Found::Bound(all) = self.lookup(f, text(self.src, f))
-        {
-            return merge(all.into_iter().map(|b| match b {
-                Some(Bind::Import(_)) => self.resolve_bind(b, d),
-                Some(Bind::Plain(v)) if v.kind() == "call_expression" => self.resolve_bind(b, d),
-                _ => None,
-            }));
-        }
-        let callee = match f.kind() {
-            "import" | "identifier" | "member_expression" => {
-                text(self.src, f).split_whitespace().collect::<String>()
+        let f = unwrap_expr(call.child_by_field_name("function")?);
+        // an alias of `require`, `(require as any)(..)`, `createRequire(..)(..)`
+        // frob:ticket 01M9P03NJBW92ADG6RZ4Y596SK
+        let Some(callee) = self.lookup_callee(f, d) else {
+            // calling an imported factory (`const app = express()`) builds a value of that module
+            if f.kind() == "identifier"
+                && let Found::Bound(all) = self.lookup(f, text(self.src, f))
+            {
+                return merge(all.into_iter().map(|b| match b {
+                    Some(Bind::Import(_)) => self.resolve_bind(b, d),
+                    Some(Bind::Plain(v)) if v.kind() == "call_expression" => {
+                        self.resolve_bind(b, d)
+                    }
+                    _ => None,
+                }));
             }
-            _ => return None,
+            return None;
         };
         let prim = primitive(self.lang, &callee)?;
         let args = Self::args(call);
@@ -1039,6 +1057,69 @@ impl<'t> Cx<'_, 't> {
                 Some((format!("{p}.{name}"), true))
             }
             _ => Some((name, true)),
+        }
+    }
+
+    /// The lookup primitive a call's callee `f` denotes, spelled as the primitive table has it: a
+    /// bare `require` / `import` / `Reflect.get`, a name bound to one (`const m = require`),
+    /// `process.mainModule.require`, `module.require` or a `createRequire(..)` result.
+    // frob:ticket 01M9P03NJBW92ADG6RZ4Y596SK
+    fn lookup_callee(&self, f: Node<'t>, d: usize) -> Option<String> {
+        if d > MAX_DEPTH {
+            return None;
+        }
+        let f = unwrap_expr(f);
+        match f.kind() {
+            "import" => Some("import".to_owned()),
+            "identifier" => match self.lookup(f, text(self.src, f)) {
+                Found::Unbound => Some(text(self.src, f).to_owned()),
+                Found::Bound(_) => match self.only(f, text(self.src, f)) {
+                    Some(Bind::Plain(v)) => self.lookup_callee(*v, d + 1),
+                    _ => None,
+                },
+            },
+            "member_expression" => {
+                let spelled: String = text(self.src, f).split_whitespace().collect();
+                Some(match spelled.as_str() {
+                    "process.mainModule.require"
+                    | "module.require"
+                    | "require.main.require"
+                    | "globalThis.require"
+                    | "global.require" => "require".to_owned(),
+                    _ => spelled,
+                })
+            }
+            "call_expression" => {
+                let g = f.child_by_field_name("function")?;
+                let (path, _) = self.resolve(g, d + 1)?;
+                (normalize(path, false) == "module.createRequire").then(|| "require".to_owned())
+            }
+            _ => None,
+        }
+    }
+
+    /// True when identifier `n` stands where a function value can be handed on: an argument, an
+    /// array element, an object property value, a class field initializer, an assigned or returned
+    /// value, a branch of a conditional (`setTimeout(exec, 1)`, `[exec]`, `{ run: exec }`).
+    // frob:ticket 01M9P03NJBW92ADG6RZ4Y596SK
+    fn is_value_position(n: Node<'_>) -> bool {
+        let Some(p) = n.parent() else { return false };
+        let field = |name: &str| p.child_by_field_name(name).map(|x| x.id()) == Some(n.id());
+        match p.kind() {
+            "arguments"
+            | "array"
+            | "spread_element"
+            | "return_statement"
+            | "parenthesized_expression"
+            | "as_expression"
+            | "non_null_expression"
+            | "satisfies_expression" => true,
+            "object" => n.kind() == "shorthand_property_identifier",
+            "pair" | "public_field_definition" | "field_definition" => field("value"),
+            "assignment_expression" => field("right"),
+            "arrow_function" => field("body"),
+            "ternary_expression" => field("consequence") || field("alternative"),
+            _ => false,
         }
     }
 
@@ -1164,6 +1245,7 @@ impl<'t> Cx<'_, 't> {
         self.push_uses(call, &path, false, true, true);
     }
 
+    // frob:ticket 01M9P03NJBW92ADG6RZ4Y596SK
     fn visit(&mut self, n: Node<'t>) {
         if n.kind() == "call_expression" {
             self.emit_opaque_then(n);
@@ -1176,6 +1258,14 @@ impl<'t> Cx<'_, 't> {
             })
         {
             self.emit(n, true);
+        }
+        // a bound function handed on as a value: `setTimeout(exec, 1)`, `[exec]`, `{ run: exec }`
+        // frob:ticket 01M9P03NJBW92ADG6RZ4Y596SK
+        if !self.csharp()
+            && matches!(n.kind(), "identifier" | "shorthand_property_identifier")
+            && Self::is_value_position(n)
+        {
+            self.emit(n, false);
         }
         // `new T(..)` / `new ns.T(..)`: the constructed type is the callee
         match n.kind() {
@@ -1248,6 +1338,20 @@ fn merge(paths: impl Iterator<Item = Option<(String, bool)>>) -> Option<(String,
     }
     tracing::debug!("lookups: a name with several bindings is a computed use");
     Some((COMPUTED.to_owned(), true))
+}
+
+/// `n` with enclosing parentheses, type assertions and non-null marks peeled off.
+fn unwrap_expr(mut n: Node<'_>) -> Node<'_> {
+    while matches!(
+        n.kind(),
+        "parenthesized_expression" | "as_expression" | "non_null_expression" | "satisfies_expression"
+    ) {
+        let Some(inner) = named(n).into_iter().next() else {
+            break;
+        };
+        n = inner;
+    }
+    n
 }
 
 /// For `import(..).then(..)`, the `.then` member and the `import(..)` call it is called on.
@@ -1497,6 +1601,73 @@ mod tests {
             void D() { { var File = 1; } File.WriteAllText(\"x\", \"y\"); }\n}\n";
         let got = pairs("csharp", src, "System.IO.File.WriteAllText");
         assert_eq!(lines(&got), vec![3, 5, 6], "{got:?}");
+    }
+
+    // frob:ticket 01M9P03NJBW92ADG6RZ4Y596SK
+    // frob:tests crates/gob-symbols/src/lookups.rs::scan
+    #[test]
+    fn typescript_aliased_functions_still_resolve_to_their_module_member() {
+        let pre = "import * as cp from 'child_process';\nimport { exec, execFile } from 'child_process';\nimport { promisify } from 'util';\n";
+        for body in [
+            "cp.exec.call(null, x);",
+            "cp.exec.apply(null, [x]);",
+            "const b = cp.exec.bind(null); b(x);",
+            "[exec].forEach(e => e(x));",
+            "({ run: exec }).run(x);",
+            "const o = { exec }; o.exec(x);",
+            "class A { run = exec; }",
+            "setTimeout(exec, 1);",
+            "p.then(exec);",
+            "promisify(exec)(x);",
+            "promisify(execFile)(x);",
+            "const f = cond ? exec : null;",
+            "function g() { return exec; }",
+        ] {
+            let u = uses("typescript", &format!("{pre}{body}"));
+            assert!(
+                has(&u, "child_process.exec") || has(&u, "child_process.execFile"),
+                "{body}: {u:?}"
+            );
+        }
+    }
+
+    // frob:ticket 01M9P03NJBW92ADG6RZ4Y596SK
+    // frob:tests crates/gob-symbols/src/lookups.rs::scan
+    #[test]
+    fn typescript_aliased_require_resolves_its_module() {
+        for src in [
+            "const m = require; const cp = m('child_process'); cp.exec(x);",
+            "const cp = (require as any)('child_process'); cp.exec(x);",
+            "import { createRequire } from 'module'; const cp = createRequire(import.meta.url)('child_process'); cp.exec(x);",
+            "import { createRequire } from 'node:module'; const r = createRequire(u); r('child_process').exec(x);",
+            "import * as mod from 'module'; mod.createRequire(u)('child_process').exec(x);",
+            "const cp = process.mainModule.require('child_process'); cp.exec(x);",
+            "const cp = module.require('child_process'); cp.exec(x);",
+        ] {
+            let u = uses("typescript", src);
+            assert!(has(&u, "child_process.exec"), "{src}: {u:?}");
+        }
+        let computed = uses("typescript", "const m = require; function f(n) { return m(n); }");
+        assert!(computed.iter().any(|(_, c)| *c), "{computed:?}");
+    }
+
+    // frob:ticket 01M9P03NJBW92ADG6RZ4Y596SK
+    // frob:tests crates/gob-symbols/src/lookups.rs::scan
+    #[test]
+    fn typescript_local_look_alikes_are_not_the_module_member() {
+        for src in [
+            "function exec(x) {} setTimeout(exec, 1); [exec]; ({ run: exec });",
+            "function f(exec) { return [exec]; } f(1);",
+            "const o = { exec() {} }; o.exec.call(null, x);",
+            "function require(x) { return x; } const m = require; m('child_process');",
+            "function createRequire(u) { return u; } createRequire(u)('child_process');",
+            "const cp = other.require('child_process'); cp.exec(x);",
+            "const exec = 1; [exec];",
+        ] {
+            let u = uses("typescript", src);
+            assert!(!has(&u, "child_process.exec"), "{src}: {u:?}");
+            assert!(!u.iter().any(|(_, c)| *c), "{src}: {u:?}");
+        }
     }
 
     // frob:tests crates/gob-symbols/src/lookups.rs::scan
