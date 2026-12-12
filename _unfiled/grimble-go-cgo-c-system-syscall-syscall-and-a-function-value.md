@@ -6,5 +6,14 @@ category = "todo"
 priority = "medium"
 reporter = "lognd"
 created = "2026-12-12T14:43:28Z"
-updated = "2026-12-12T14:43:28Z"
+updated = "2026-12-12T14:43:29Z"
+persona = "a repo owner relying on grimble to deny undeclared effects"
+capability = "grimble reports ffi and effects behind Go function values"
+outcome_text = "cgo calls, raw syscalls and map-held os.Remove are denied uses or Unresolved"
+
+[[acceptance]]
+text = 'Given import "C" and a C.system call When grimble check runs with no grants Then CAP001 ffi is reported'
+bound = false
 +++
+
+Repro: import "C" then C.system(nil) (no ffi); syscall.Syscall(0,0,0,0); m := map[string]func(string) error{"x": os.Remove}; m["x"]("a") (no fs.write). Assigning o.Remove to a var and ranging via a closure are caught. Source: docs/audits/grimble-redteam-2026-12d.md

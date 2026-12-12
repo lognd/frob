@@ -1,0 +1,6 @@
+kind = "field"
+field = "body"
+new = 'Repro: import "C" then C.system(nil) (no ffi); syscall.Syscall(0,0,0,0); m := map[string]func(string) error{"x": os.Remove}; m["x"]("a") (no fs.write). Assigning o.Remove to a var and ranging via a closure are caught. Source: docs/audits/grimble-redteam-2026-12d.md'
+at = "2026-12-12T14:43:29Z"
+actor = "lognd"
+rev = 1

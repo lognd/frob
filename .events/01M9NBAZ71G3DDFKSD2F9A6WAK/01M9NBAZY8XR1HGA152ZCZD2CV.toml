@@ -1,0 +1,6 @@
+kind = "field"
+field = "outcome_text"
+new = "cgo calls, raw syscalls and map-held os.Remove are denied uses or Unresolved"
+at = "2026-12-12T14:43:29Z"
+actor = "lognd"
+rev = 1
