@@ -4,9 +4,10 @@ title = "grimble Python: a lambda named open assigned locally makes open() a spu
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T14:43:21Z"
-updated = "2026-12-12T14:43:22Z"
+updated = "2026-12-12T15:30:16Z"
 persona = "a developer writing clean code"
 capability = "grimble does not flag a local shadow of a builtin"
 outcome_text = "open = lambda p: p; open('a') raises no CAP001"
