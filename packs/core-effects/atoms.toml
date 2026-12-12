@@ -538,7 +538,7 @@ kind = "callee"
 
 [[detector]]
 atoms = ["fs.read", "fs.write", "net.connect", "net.listen", "env.read", "process.spawn", "code.eval", "ffi"]
-langs = ["typescript", "csharp"]
+langs = ["typescript", "csharp", "go"]
 kind = "callee"
 
 [[detector]]

@@ -99,3 +99,16 @@ pub fn fidelity_json(seen: &BTreeMap<String, usize>, not_applicable: &[String]) 
     }
     rows.into_values().collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:ticket 01M9N1MA5YMR0VSF0V3PC7PXV7
+    // frob:tests crates/grimble-check/src/fidelity.rs::capabilities_of
+    #[test]
+    fn go_capabilities_are_declared_not_none() {
+        let caps = capabilities_of("go");
+        assert_eq!(caps.get("net.connect").copied(), Some("lexical"));
+    }
+}

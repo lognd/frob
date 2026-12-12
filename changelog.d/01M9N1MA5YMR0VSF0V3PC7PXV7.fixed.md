@@ -1,0 +1,1 @@
+grimble doctor and the check fidelity table no longer list every Go capability as none: the Go callee detectors are now declared in the core effects pack, so the fs, net, env and process atoms show as lexical.
