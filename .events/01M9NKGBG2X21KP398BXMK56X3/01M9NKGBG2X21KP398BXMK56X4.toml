@@ -1,0 +1,9 @@
+kind = "create"
+title = "grimble: may ... via is in the capabilities spec grammar but the parser only accepts at; MDL000 gives no hint"
+type = "bug"
+category = "todo"
+priority = "medium"
+points = 3
+at = "2026-12-12T17:06:13Z"
+actor = "lognd"
+rev = 1
