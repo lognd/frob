@@ -42,18 +42,31 @@ pub(crate) fn repo_text(root: &Path, rel: &str) -> Option<String> {
 
 /// The bytes of the model file at `path`, refusing one longer than the shared size cap (a model
 /// file is data its author shapes, so a huge or endless one must not fill memory).
+// frob:ticket 01M9NBVN0RCRTJ023458R0Q72V
 pub(crate) fn model_bytes(path: &Path) -> std::io::Result<Vec<u8>> {
-    use std::io::Read as _;
-    let cap = gob_fs::MAX_CONFIG_BYTES;
-    let mut bytes = Vec::new();
-    std::fs::File::open(path)?
-        .take(cap + 1)
-        .read_to_end(&mut bytes)?;
-    if bytes.len() as u64 > cap {
-        return Err(std::io::Error::new(
-            std::io::ErrorKind::InvalidInput,
-            format!("larger than the {cap}-byte read cap"),
-        ));
+    gob_fs::read_regular_capped_bytes(path, gob_fs::MAX_CONFIG_BYTES)?
+        .ok_or_else(|| std::io::ErrorKind::NotFound.into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::model_bytes;
+
+    // frob:tests crates/grimble/src/workspace.rs::model_bytes
+    // frob:ticket 01M9NBVN0RCRTJ023458R0Q72V
+    #[test]
+    fn model_bytes_reads_a_file_and_refuses_a_missing_or_oversized_one() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let ok = dir.path().join("a.grimble");
+        std::fs::write(&ok, b"abc").expect("write");
+        assert_eq!(model_bytes(&ok).expect("read"), b"abc");
+        let missing = model_bytes(&dir.path().join("none")).expect_err("missing");
+        assert_eq!(missing.kind(), std::io::ErrorKind::NotFound);
+        let big = dir.path().join("big");
+        std::fs::File::create(&big)
+            .and_then(|f| f.set_len(gob_fs::MAX_CONFIG_BYTES + 1))
+            .expect("sparse file");
+        let over = model_bytes(&big).expect_err("oversized");
+        assert_eq!(over.kind(), std::io::ErrorKind::InvalidInput);
     }
-    Ok(bytes)
 }

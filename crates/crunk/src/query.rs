@@ -425,24 +425,13 @@ pub(crate) fn line_of(root: &std::path::Path, path: &str, offset: u32) -> u32 {
 }
 
 /// [`line_of`] with an explicit read `cap`.
+// frob:ticket 01M9NBVN0RCRTJ023458R0Q72V
 fn line_of_capped(root: &std::path::Path, path: &str, offset: u32, cap: u64) -> u32 {
-    use std::io::Read;
-    let full = root.join(path);
-    let Ok(meta) = std::fs::metadata(&full) else {
+    let Ok(Some(bytes)) = gob_fs::read_regular_capped_bytes(&root.join(path), cap) else {
         return 0;
     };
-    if !meta.is_file() || meta.len() > cap {
-        return 0;
-    }
-    let Ok(file) = std::fs::File::open(&full) else {
-        return 0;
-    };
-    let want = u64::from(offset).min(cap);
-    let mut bytes = Vec::new();
-    if file.take(want).read_to_end(&mut bytes).is_err() {
-        return 0;
-    }
-    let lines = bytes.split(|b| *b == b'\n').count();
+    let want = usize::try_from(offset).map_or(bytes.len(), |n| n.min(bytes.len()));
+    let lines = bytes[..want].split(|b| *b == b'\n').count();
     u32::try_from(lines).unwrap_or(u32::MAX)
 }
 

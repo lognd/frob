@@ -309,8 +309,8 @@ const MAX_FILE_EVIDENCE_BYTES: u64 = 64 * 1024 * 1024;
 ///
 /// # Errors
 /// [`EvidenceError::FileNotCommitted`] naming the refusal; [`EvidenceError::Io`] when the file cannot be read.
+// frob:ticket 01M9NBVN0RCRTJ023458R0Q72V
 fn read_regular_under(root: &Path, path: &str) -> Result<Vec<u8>> {
-    use std::io::Read as _;
     let refuse = |reason: &str| EvidenceError::FileNotCommitted {
         path: path.to_owned(),
         reason: reason.to_owned(),
@@ -330,17 +330,17 @@ fn read_regular_under(root: &Path, path: &str) -> Result<Vec<u8>> {
     if !meta.is_file() {
         return Err(refuse("is not a regular file"));
     }
-    if meta.len() > MAX_FILE_EVIDENCE_BYTES {
-        return Err(refuse("is larger than the 64 MiB file evidence cap"));
+    match gob_fs::read_regular_capped_bytes(&full, MAX_FILE_EVIDENCE_BYTES) {
+        Ok(Some(bytes)) => Ok(bytes),
+        Ok(None) => Err(EvidenceError::io(
+            &full,
+            std::io::ErrorKind::NotFound.into(),
+        )),
+        Err(e) if e.kind() == std::io::ErrorKind::InvalidInput => {
+            Err(refuse("is larger than the 64 MiB file evidence cap"))
+        }
+        Err(e) => Err(EvidenceError::io(&full, e)),
     }
-    let mut bytes = Vec::new();
-    std::fs::File::open(&full)
-        .and_then(|f| f.take(MAX_FILE_EVIDENCE_BYTES + 1).read_to_end(&mut bytes))
-        .map_err(|e| EvidenceError::io(&full, e))?;
-    if bytes.len() as u64 > MAX_FILE_EVIDENCE_BYTES {
-        return Err(refuse("is larger than the 64 MiB file evidence cap"));
-    }
-    Ok(bytes)
 }
 
 fn exit_of(status: Outcome) -> (Option<i32>, bool) {
@@ -2924,6 +2924,27 @@ fn refuse_empty(cap: &Capture, empty: bool, what: &str, reference: &str) -> Resu
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // frob:tests crates/frob-evidence/src/provider.rs::read_regular_under
+    // frob:ticket 01M9NBVN0RCRTJ023458R0Q72V
+    #[test]
+    fn read_regular_under_reads_a_file_and_reports_missing_and_non_regular() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        std::fs::write(dir.path().join("a.txt"), b"abc").expect("write");
+        std::fs::create_dir(dir.path().join("d")).expect("dir");
+        assert_eq!(
+            read_regular_under(dir.path(), "a.txt").expect("read"),
+            b"abc"
+        );
+        assert!(matches!(
+            read_regular_under(dir.path(), "none.txt"),
+            Err(EvidenceError::Io { .. })
+        ));
+        assert!(matches!(
+            read_regular_under(dir.path(), "d"),
+            Err(EvidenceError::FileNotCommitted { .. })
+        ));
+    }
 
     fn cargo_failed(transcript: &str) -> Capture {
         Capture {
