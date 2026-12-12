@@ -292,7 +292,32 @@ fn resolve(cx: &AckCx<'_>, t: &str, cur: &mut Current) -> Result<Vec<String>, Ac
         cur.symbols.insert(t.to_owned(), current_symbol(live));
         return Ok(vec![t.to_owned()]);
     }
+    if let Some(why) = unbound_entity_hint(t) {
+        return Err(AckError::Resolve {
+            input: t.to_owned(),
+            why,
+        });
+    }
     resolve_path(cx, t, cur)
+}
+
+/// The remedy for a `flow/NAME` or `contract/NAME` target that no code is bound to: such an
+/// entity has no row, so an ack has nothing to attest. `None` for any other target.
+// frob:ticket 01M9N1MGN20CJMNKNHJX5PW3D0
+pub fn unbound_entity_hint(target: &str) -> Option<String> {
+    let (kind, name) = target.split_once('/')?;
+    if name.is_empty() {
+        return None;
+    }
+    match kind {
+        "flow" => Some(format!(
+            "`{target}` has no bound code, so there is nothing to attest; bind each end in the flow (`producer SEL;` and `consumer SEL;`) or above the code with `// grimble:binds design:flow/{name} role=producer` and `role=consumer`, then rerun (SYS004 and SYS009 flag a flow whose ends are empty)"
+        )),
+        "contract" => Some(format!(
+            "`{target}` has no bound code, so there is nothing to attest; bind its shape with a `shape SEL;` clause or `// grimble:binds design:contract/{name}`, then rerun"
+        )),
+        _ => None,
+    }
 }
 
 /// Resolves a file path target into `cur`: every Must and Exact symbol of the file.
@@ -439,4 +464,19 @@ pub fn plan_ack(binding: &Binding, root: &Path, req: &AckRequest) -> Result<AckP
         "ack planned"
     );
     Ok(AckPlan { plan, renamed })
+}
+
+#[cfg(test)]
+mod hint_tests {
+    use super::*;
+
+    // frob:tests crates/grimble-bind/src/ack.rs::unbound_entity_hint
+    // frob:ticket 01M9N1MGN20CJMNKNHJX5PW3D0
+    #[test]
+    fn an_unbound_flow_names_how_to_bind_its_ends() {
+        let why = unbound_entity_hint("flow/f_walk").expect("hint");
+        assert!(why.contains("producer SEL") && why.contains("grimble:binds design:flow/f_walk"));
+        assert!(unbound_entity_hint("src/a.rs").is_none());
+        assert!(unbound_entity_hint("flow/").is_none());
+    }
 }

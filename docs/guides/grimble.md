@@ -160,7 +160,12 @@ git add -A && git commit -m "feat: model the app and store"
 
 The check now exits 0. `SYS004` (the flow binds no code on
 either end yet) is an error, so the script turns it off with a reason in the
-`[rules.SYS004]` block until the code lands. What remains is an unresolved
+`[rules.SYS004]` block until the code lands. To bind the flow when it does,
+name the code at each end inside the flow (`producer "src/app.rs::save";` and
+`consumer "src/store.rs::put";`), or put `// grimble:binds design:flow/save
+role=producer` (and `role=consumer`) above the function; then delete the
+`[rules.SYS004]` block. `grimble ack flow/save` attests a flow only once both
+ends are bound. What remains is an unresolved
 `SYS013` edge (a call grimble could not place between owners); it does not
 fail the gate unless `fail_on_unresolved` (default `required`) says to.
 
