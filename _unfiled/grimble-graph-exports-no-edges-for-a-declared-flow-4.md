@@ -4,7 +4,8 @@ title = "grimble graph exports no edges for a declared flow (4 entities, 0 edges
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-12T00:30:06Z"
-updated = "2026-12-12T00:30:06Z"
+updated = "2026-12-12T00:30:08Z"
 +++
