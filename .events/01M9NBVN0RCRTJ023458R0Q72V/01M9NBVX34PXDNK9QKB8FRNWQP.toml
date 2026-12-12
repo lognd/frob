@@ -1,0 +1,6 @@
+kind = "field"
+field = "outcome_text"
+new = "Capped reads in grimble, frob-evidence and crunk query use gob-fs read_regular_capped_bytes."
+at = "2026-12-12T14:52:43Z"
+actor = "lognd"
+rev = 1

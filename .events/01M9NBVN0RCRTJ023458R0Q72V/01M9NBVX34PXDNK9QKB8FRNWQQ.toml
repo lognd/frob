@@ -1,0 +1,6 @@
+kind = "field"
+field = "body"
+new = "Copies: grimble/src/workspace.rs:45 model_bytes (take(cap+1).read_to_end; used by doctor.rs:106, fmt_cmd.rs:115); frob-evidence provider.rs:330-343 (metadata then take read); crunk/src/query.rs:430-445. gob-fs has read_regular_capped(_bytes) at ensure.rs:59/72. Extends the capped-reader ticket 01M9KWY4ATNJ00GRCENFFVXEHR."
+at = "2026-12-12T14:52:43Z"
+actor = "lognd"
+rev = 1
