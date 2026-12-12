@@ -55,7 +55,7 @@ module model;
 The first line is the version header, the second names the module. The
 `[grimble] models` key in `grimble.toml` lists the root model files (default
 `design/model.grmb`); other `.grmb` files are loaded only when a root
-`include`s them (MDL019 names the ones nothing reaches). `grimble doctor
+`use`s them (MDL019 names the ones nothing reaches). `grimble doctor
 --text` shows how each model file parsed and the state of `grimble.toml`.
 
 ## 2. First check

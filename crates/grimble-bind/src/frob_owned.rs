@@ -20,6 +20,9 @@ pub const GRIMBLE_CONFIG: &str = "grimble.toml";
 /// The ignore file `grimble init` appends the state directory to.
 pub const GITIGNORE: &str = ".gitignore";
 
+/// The lock file `grimble ack` writes at the repository root.
+pub const GRIMBLE_LOCK: &str = "grimble.lock";
+
 /// The extension of a design model file.
 pub const MODEL_EXTENSION: &str = ".grmb";
 
@@ -29,12 +32,14 @@ pub const MODEL_EXTENSION: &str = ".grmb";
 /// and the files `grimble init` writes (`grimble.toml`, the root `.gitignore`, any `.grmb` model
 /// file). A directory matches whole path components, so `tickets-old/x` is not owned by `tickets`.
 // frob:ticket 01M9KTGKNPTY7V8G3FJ283V2TD
+// frob:ticket 01M9ME7N01YXMFCE45H9C6GW9Z
 #[must_use]
 pub fn is_frob_owned(path: &str, ledger_dir: &str) -> bool {
     let ledger = ledger_dir.trim_matches('/');
     let owned = path == FROB_LOCK
         || path == GRIMBLE_CONFIG
         || path == GITIGNORE
+        || path == GRIMBLE_LOCK
         || path.ends_with(MODEL_EXTENSION)
         || under(path, FRAGMENT_DIR)
         || under(path, STATE_DIR)
@@ -72,7 +77,7 @@ mod tests {
     // frob:tests crates/grimble-bind/src/frob_owned.rs::is_frob_owned
     #[test]
     fn the_files_grimble_init_writes_are_owned() {
-        for p in ["grimble.toml", ".gitignore", "design/model.grmb"] {
+        for p in ["grimble.toml", "grimble.lock", ".gitignore", "design/model.grmb"] {
             assert!(is_frob_owned(p, "tickets"), "{p}");
         }
         assert!(!is_frob_owned("svc/.gitignore", "tickets"));

@@ -831,6 +831,7 @@ fn is_checked_claim(e: &Entity) -> bool {
     e.kind == EntityKind::Claim && e.proof.is_some_and(|p| p >= 2) && !e.assumed
 }
 
+// frob:ticket 01M9ME7K5A7HM2ZQH5EY0WW65C
 fn flows(cx: &Cx<'_>, out: &mut Output) {
     for f in cx
         .model
@@ -862,7 +863,7 @@ fn flows(cx: &Cx<'_>, out: &mut Output) {
                         "SYS004",
                         Severity::Error,
                         format!(
-                            "{} is a flow without code: neither end binds anything",
+                            "{} is a flow without code: neither end binds anything; add `producer \"PATH::symbol\";` and `consumer \"PATH::symbol\";` to the flow",
                             f.anchor
                         ),
                         &f.anchor,

@@ -101,6 +101,7 @@ pub fn check_model(files: &ModelFiles) -> Vec<Finding> {
 
 /// MDL021 (no usable root) and MDL019 (orphan files) for the model roots of `files`.
 // frob:ticket 01M3ZP159QB9VT8D4MBB5XVMKR
+// frob:ticket 01M9ME7KMDP31968Q9XV26RYXP
 fn root_findings(files: &ModelFiles, roots: &[LoadedRoot], ids: &mut FileInterner) -> Vec<Finding> {
     let mut out = Vec::new();
     if files.files.is_empty() {
@@ -146,7 +147,7 @@ fn root_findings(files: &ModelFiles, roots: &[LoadedRoot], ids: &mut FileInterne
             Severity::Error,
             Some(TextSpan::new(fid, TextRange::new(0.into(), 0.into()))),
             format!(
-                "`{path}` is reachable from no model root; include it from a root, list it under `[grimble] models`, or exclude it in `[check] exclude`"
+                "`{path}` is reachable from no model root; add `use \"PATH\";` for it in a root, list it under `[grimble] models`, or exclude it in `[check] exclude`"
             ),
             path,
         ));
