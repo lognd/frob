@@ -800,16 +800,16 @@ pub(crate) fn register(cli: gob_cli::Cli) -> gob_cli::Cli {
 /// Remove the backup a previous update left beside the running executable (Windows only).
 // frob:ticket 01M9N1GDHZEJJE83AZY2VQ4D4F
 pub fn sweep_previous() {
-    previous_backup_of(cfg!(windows), std::env::current_exe().ok())
-        .iter()
-        .for_each(|exe| install::sweep_old(exe));
+    for exe in previous_backup_of(cfg!(windows), std::env::current_exe().ok()) {
+        install::sweep_old(&exe);
+    }
 }
 
 /// The executable whose backup should be swept: only on Windows, the only host that keeps one.
 // frob:ticket 01M9N1GDHZEJJE83AZY2VQ4D4F
 #[must_use]
-pub fn previous_backup_of(windows: bool, exe: Option<PathBuf>) -> Option<PathBuf> {
-    exe.filter(|_| windows)
+pub fn previous_backup_of(windows: bool, exe: Option<PathBuf>) -> Vec<PathBuf> {
+    exe.filter(|_| windows).into_iter().collect()
 }
 
 #[cfg(test)]

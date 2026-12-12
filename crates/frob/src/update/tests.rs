@@ -673,9 +673,12 @@ fn the_verb_is_registered_with_its_flags() {
 #[test]
 fn only_windows_has_a_backup_to_sweep() {
     let exe = Some(std::path::PathBuf::from("bin/frob.exe"));
-    assert_eq!(super::previous_backup_of(true, exe.clone()), exe);
-    assert_eq!(super::previous_backup_of(false, exe), None);
-    assert_eq!(super::previous_backup_of(true, None), None);
+    assert_eq!(
+        super::previous_backup_of(true, exe.clone()),
+        exe.into_iter().collect::<Vec<_>>()
+    );
+    assert!(super::previous_backup_of(false, Some("bin/frob".into())).is_empty());
+    assert!(super::previous_backup_of(true, None).is_empty());
 }
 
 // frob:ticket 01M9N1GDHZEJJE83AZY2VQ4D4F
