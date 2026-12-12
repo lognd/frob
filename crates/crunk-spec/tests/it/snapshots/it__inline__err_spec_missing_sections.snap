@@ -9,5 +9,10 @@ Err(
         detail: "missing required section [palette]",
         key: None,
         suggestion: None,
+        also: [
+            "missing required section [scales]",
+            "missing required section [typography]",
+            "missing required section [org]",
+        ],
     },
 )

@@ -74,6 +74,7 @@ pub mod screen_file;
 pub mod table;
 pub mod tells;
 mod timing;
+mod unknown_keys;
 mod validate;
 pub mod voice_file;
 

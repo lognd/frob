@@ -1262,11 +1262,41 @@ fn error_display_names_file_line_and_column() {
             at: None,
             detail: "d".into(),
             key: None,
-            suggestion: None
+            suggestion: None,
+            also: Vec::new()
         }
         .to_string(),
         "x: d"
     );
+}
+
+// frob:ticket 01M9MHQ50SPN9PB6HP9YW8C588
+// frob:tests crates/crunk-spec/src/load.rs::parse_spec
+#[test]
+fn every_unknown_key_of_the_file_is_reported_in_one_run() {
+    let text =
+        swap("[project]", "[project]\nextra_one = 1").replacen("[org]", "[org]\nmystery = 1", 1);
+    let shown = err(&text).to_string();
+    assert!(shown.contains("unknown key `extra_one`"), "{shown}");
+    let line = line_of(&text, "mystery");
+    assert!(
+        shown.contains(&format!("; also: {line}:1: [org]: unknown key `mystery`")),
+        "{shown}"
+    );
+}
+
+// frob:ticket 01M9MHQ50SPN9PB6HP9YW8C588
+// frob:tests crates/crunk-spec/src/load.rs::parse_spec
+#[test]
+fn every_missing_required_section_is_reported_in_one_run() {
+    let shown = err("[project]\ncss_root = \"styles\"\n").to_string();
+    assert!(
+        shown.contains("missing required section [palette]"),
+        "{shown}"
+    );
+    for section in ["scales", "typography", "org"] {
+        assert!(shown.contains(&format!("[{section}]")), "{shown}");
+    }
 }
 
 // frob:ticket 01M4CXSM408E7A05DWKENDB7V4

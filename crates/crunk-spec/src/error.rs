@@ -49,7 +49,7 @@ pub enum SpecError {
         message: String,
     },
     /// The file is valid TOML but violates the schema.
-    #[error("{}{}: {detail}{}", path.display(), at_text(*at), suggestion_text(suggestion.as_deref()))]
+    #[error("{}{}: {detail}{}{}", path.display(), at_text(*at), suggestion_text(suggestion.as_deref()), also_text(also))]
     Invalid {
         /// File involved.
         path: PathBuf,
@@ -61,6 +61,9 @@ pub enum SpecError {
         key: Option<String>,
         /// Nearest valid key by edit distance, for an unknown key.
         suggestion: Option<String>,
+        /// Further problems found in the same pass, each as `line:column: detail`, so one run
+        /// reports every unknown key and missing section rather than one at a time.
+        also: Vec<String>,
     },
 }
 
@@ -143,7 +146,8 @@ impl SpecError {
                 detail,
                 path,
                 at,
-            } => {
+                also,
+            } if also.is_empty() => {
                 let table = detail
                     .strip_prefix('[')
                     .and_then(|rest| rest.split_once(']'))
@@ -156,7 +160,12 @@ impl SpecError {
                 }
             }
             Self::Invalid {
-                path, at, detail, ..
+                path,
+                at,
+                detail,
+                suggestion,
+                also,
+                ..
             } => {
                 let (table, message) = match detail
                     .strip_prefix('[')
@@ -167,7 +176,13 @@ impl SpecError {
                 };
                 ConfigError::Invalid {
                     table,
-                    message: format!("{}{}: {message}", path.display(), at_text(at)),
+                    message: format!(
+                        "{}{}: {message}{}{}",
+                        path.display(),
+                        at_text(at),
+                        suggestion_text(suggestion.as_deref()),
+                        also_text(&also)
+                    ),
                 }
             }
         }
@@ -180,6 +195,14 @@ fn reason_text(reason: Option<&str>) -> String {
 
 fn at_text(at: Option<Location>) -> String {
     at.map_or_else(String::new, |l| format!(":{}:{}", l.line, l.column))
+}
+
+fn also_text(also: &[String]) -> String {
+    if also.is_empty() {
+        String::new()
+    } else {
+        format!("; also: {}", also.join("; "))
+    }
 }
 
 fn suggestion_text(suggestion: Option<&str>) -> String {

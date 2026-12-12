@@ -14,5 +14,6 @@ Err(
         detail: "[palette].ink: unparseable color literal \"not-a-color\"",
         key: None,
         suggestion: None,
+        also: [],
     },
 )

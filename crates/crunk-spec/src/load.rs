@@ -9,6 +9,7 @@ use toml_edit::{Document, Item, TableLike};
 use crate::error::{Location, SpecError};
 use crate::model::DesignSpec;
 use crate::table::{RawSpec, RosterEntry};
+use crate::unknown_keys;
 use crate::validate::{self, Problem, Seg, nearest};
 
 /// The top-level tables crunk itself owns.
@@ -368,6 +369,7 @@ impl<'a> Ctx<'a> {
             detail,
             key: None,
             suggestion: None,
+            also: Vec::new(),
         }
     }
 
@@ -380,6 +382,7 @@ impl<'a> Ctx<'a> {
             detail: p.detail,
             key: p.key,
             suggestion: p.suggestion,
+            also: Vec::new(),
         }
     }
 
@@ -441,27 +444,40 @@ impl<'a> Ctx<'a> {
         path.join(".")
     }
 
-    fn check_top_level(&self) -> Result<(), SpecError> {
+    // frob:ticket 01M9MHQ50SPN9PB6HP9YW8C588
+    /// Every unknown top-level key, then every missing required section, in document order.
+    fn top_level_problems(&self) -> Vec<SpecError> {
         let allowed = allowed_top_level();
-        for (name, _) in self.doc.as_table() {
-            if allowed.iter().any(|a| a == name) {
-                continue;
-            }
-            let at = self
-                .locate(&[Seg::Key(name.to_owned())])
-                .map(|o| self.at_offset(o));
-            return Err(SpecError::Invalid {
-                path: self.source.clone(),
-                at,
-                detail: format!("unknown top-level key `{name}`"),
-                key: Some(name.to_owned()),
-                suggestion: nearest(name, allowed.iter().map(String::as_str)),
+        let unknown = self
+            .doc
+            .as_table()
+            .iter()
+            .map(|(name, _)| name)
+            .filter(|name| !allowed.iter().any(|a| a == name))
+            .map(|name| {
+                let at = self
+                    .locate(&[Seg::Key(name.to_owned())])
+                    .map(|o| self.at_offset(o));
+                SpecError::Invalid {
+                    path: self.source.clone(),
+                    at,
+                    detail: format!("unknown top-level key `{name}`"),
+                    key: Some(name.to_owned()),
+                    suggestion: nearest(name, allowed.iter().map(String::as_str)),
+                    also: Vec::new(),
+                }
             });
-        }
-        for name in REQUIRED {
-            if !self.doc.as_table().contains_key(name) {
-                return Err(self.invalid(None, format!("missing required section [{name}]")));
-            }
+        let missing = REQUIRED
+            .iter()
+            .filter(|name| !self.doc.as_table().contains_key(name))
+            .map(|name| self.invalid(None, format!("missing required section [{name}]")));
+        unknown.chain(missing).collect()
+    }
+
+    // frob:ticket 01M9MHQ50SPN9PB6HP9YW8C588
+    fn check_top_level(&self) -> Result<(), SpecError> {
+        if let Some(first) = merged(self.top_level_problems()) {
+            return Err(first);
         }
         if self.doc.as_table().contains_key(PHASE_KEY) {
             crate::phase::read_phase(self.text, &self.source)?;
@@ -469,6 +485,7 @@ impl<'a> Ctx<'a> {
         Ok(())
     }
 
+    // frob:ticket 01M9MHQ50SPN9PB6HP9YW8C588
     /// Map a serde error from the typed pass to a located error, naming unknown keys.
     fn serde_error(&self, e: &toml_edit::de::Error) -> SpecError {
         let span = e.span().filter(|s| !(s.start == 0 && s.end == 0));
@@ -479,23 +496,72 @@ impl<'a> Ctx<'a> {
             Some(sec) if !sec.is_empty() => format!("[{sec}]: {detail}"),
             _ => detail,
         };
-        if let Some(rest) = message.strip_prefix("unknown field `") {
-            let (unknown, tail) = rest.split_once('`').unwrap_or((rest, ""));
-            let candidates: Vec<&str> = tail
-                .split('`')
-                .enumerate()
-                .filter_map(|(i, s)| (i % 2 == 1).then_some(s))
-                .collect();
-            let suggestion = nearest(unknown, candidates.iter().copied());
+        if let Some((unknown, suggestion)) = unknown_keys::unknown_field(&message) {
             return SpecError::Invalid {
                 path: self.source.clone(),
                 at,
                 detail: in_section(format!("unknown key `{unknown}`")),
-                key: Some(unknown.to_owned()),
+                key: Some(unknown),
                 suggestion,
+                also: span.map_or_else(Vec::new, |s| self.later_unknown_keys(s.start)),
             };
         }
         self.invalid(at, in_section(message))
+    }
+
+    // frob:ticket 01M9MHQ50SPN9PB6HP9YW8C588
+    /// The unknown keys after the one written at `first`, each described by
+    /// [`Self::describe_unknown`]: the key is taken out of a copy of the file and the copy read again.
+    fn later_unknown_keys(&self, first: usize) -> Vec<String> {
+        let mut found = Vec::new();
+        let mut text = self.text.to_owned();
+        let mut offset = first;
+        while found.len() < unknown_keys::MAX_REPORTED {
+            let Some(path) = unknown_keys::key_path_in(&text, offset) else {
+                break;
+            };
+            let Some(without) = unknown_keys::without_key(&text, &path) else {
+                break;
+            };
+            text = without;
+            let Err(e) = toml_edit::de::from_str::<RawSpec>(&text) else {
+                break;
+            };
+            let Some((unknown, suggestion)) = unknown_keys::unknown_field(e.message()) else {
+                break;
+            };
+            let Some(span) = e.span().filter(|s| !(s.start == 0 && s.end == 0)) else {
+                break;
+            };
+            let Some(next) = unknown_keys::key_path_in(&text, span.start) else {
+                break;
+            };
+            found.push(self.describe_unknown(&next, &unknown, suggestion.as_deref()));
+            offset = span.start;
+        }
+        found
+    }
+
+    // frob:ticket 01M9MHQ50SPN9PB6HP9YW8C588
+    /// One further unknown key as "line:column: [section]: unknown key, did you mean ...".
+    fn describe_unknown(&self, path: &[Seg], unknown: &str, suggestion: Option<&str>) -> String {
+        let at = self.locate(path).map(|o| self.at_offset(o));
+        let mut section: Vec<&str> = path
+            .iter()
+            .filter_map(|seg| match seg {
+                Seg::Key(k) => Some(k.as_str()),
+                Seg::Idx(_) => None,
+            })
+            .collect();
+        section.pop();
+        let place = at.map_or_else(String::new, |l| format!("{}:{}: ", l.line, l.column));
+        let section = if section.is_empty() {
+            String::new()
+        } else {
+            format!("[{}]: ", section.join("."))
+        };
+        let hint = suggestion.map_or_else(String::new, |s| format!("; did you mean `{s}`?"));
+        format!("{place}{section}unknown key `{unknown}`{hint}")
     }
 
     fn build(&self, root: &Path) -> Result<DesignSpec, SpecError> {
@@ -615,6 +681,31 @@ impl<'a> Ctx<'a> {
             decisions,
             load_problems,
         })
+    }
+}
+
+// frob:ticket 01M9MHQ50SPN9PB6HP9YW8C588
+/// The first of `problems` carrying the others as its `also` list, `None` for no problem.
+fn merged(problems: Vec<SpecError>) -> Option<SpecError> {
+    let mut problems = problems.into_iter();
+    let mut first = problems.next()?;
+    let rest: Vec<String> = problems
+        .map(|p| match p.location() {
+            Some(l) => format!("{}:{}: {}", l.line, l.column, detail_of(&p)),
+            None => detail_of(&p),
+        })
+        .collect();
+    if let SpecError::Invalid { also, .. } = &mut first {
+        also.extend(rest);
+    }
+    Some(first)
+}
+
+/// The what-is-wrong text of `error`, without file, location or suggestion.
+fn detail_of(error: &SpecError) -> String {
+    match error {
+        SpecError::Invalid { detail, .. } => detail.clone(),
+        other => other.to_string(),
     }
 }
 

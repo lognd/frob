@@ -127,6 +127,7 @@ pub fn read_phase(text: &str, source: &Path) -> Result<ResolvedPhase, SpecError>
             detail: format!("phase: must be one of {}", Phase::expected()),
             key: Some("phase".to_owned()),
             suggestion: None,
+            also: Vec::new(),
         })
     }
 }
