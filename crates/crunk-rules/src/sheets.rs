@@ -82,6 +82,24 @@ impl LineStarts {
 mod line_starts_tests {
     use super::*;
 
+    fn located(line: u32, span: Option<(usize, usize)>) -> crunk_ingest::LocatedUtility {
+        crunk_ingest::LocatedUtility {
+            name: "p-1".to_string(),
+            line,
+            variants: Vec::new(),
+            span,
+        }
+    }
+
+    // frob:ticket 01M9MHQ25W3TDT3TFVTJ0580BN
+    // frob:tests crates/crunk-rules/src/sheets.rs::LineStarts.utility_range
+    #[test]
+    fn a_token_reports_its_own_span_or_else_the_start_of_its_line() {
+        let index = LineStarts::new("ab\ncd");
+        assert_eq!(index.utility_range(&located(2, Some((4, 5)))), (4, 5));
+        assert_eq!(index.utility_range(&located(2, None)), (3, 3));
+    }
+
     // frob:tests crates/crunk-rules/src/sheets.rs::LineStarts
     #[test]
     fn line_starts_agree_with_line_offset_everywhere() {
