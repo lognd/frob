@@ -1,0 +1,6 @@
+kind = "field"
+field = "body"
+new = 'Repro: javax.script.ScriptEngine e=null; e.eval("1"); and Object o=Runtime.getRuntime(); ((Runtime) o).exec("ls"). Neither yields CAP001 (var r=Runtime.getRuntime(); r.exec is caught). Source: docs/audits/grimble-redteam-2026-12d.md'
+at = "2026-12-12T14:43:26Z"
+actor = "lognd"
+rev = 1
