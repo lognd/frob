@@ -4,9 +4,10 @@ title = "docs: quickstart says frob doctor lists the node toolchain but it lists
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-12T16:20:11Z"
-updated = "2026-12-12T16:20:11Z"
+updated = "2026-12-12T18:02:56Z"
 +++
 
 quickstart.md line 13 claims doctor lists Rust, Python and node toolchains. With node v26.13.1 installed, frob doctor --text and its JSON have no node or vitest entry.
