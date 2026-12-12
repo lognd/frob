@@ -1,0 +1,8 @@
+kind = "create"
+title = "CAP005 never fires for 13 new un-acknowledged may grants and ack --grants --dry-run is refused for an agent, so a new adopter cannot see the grant gate"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T11:53:59Z"
+actor = "lognd"
+rev = 1
