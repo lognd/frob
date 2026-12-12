@@ -4,7 +4,8 @@ title = "grimble: Rust UnixStream::connect and ToSocketAddrs, TS cluster.fork an
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-12T16:12:49Z"
-updated = "2026-12-12T16:12:49Z"
+updated = "2026-12-12T18:03:00Z"
 +++
