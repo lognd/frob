@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Given a call to CSharpCodeProvider.CompileAssemblyFromSource When grimble check runs with no grants Then CAP001 code.eval is reported or Unresolved"]
+moved = []
+at = "2026-12-12T14:43:33Z"
+actor = "lognd"
+rev = 1
