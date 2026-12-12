@@ -319,9 +319,11 @@ mod tests {
         );
         let (_, out_json, _) = run(&["ticket", "doable", "--json"]);
         assert!(!out_json.contains("next:"));
+        // A failure that carries its own remedy (or is a usage error) is
+        // self-sufficient: no stacked guide help, even for a newcomer.
         let (code, _, err) = run(&["bogus", "--text"]);
         assert_ne!(code, 0);
-        assert!(err.contains(GUIDE_PAGE), "{err}");
+        assert!(!err.contains(GUIDE_PAGE), "{err}");
 
         let (code, _, _) = run(&["profile", "experienced", "--json"]);
         assert_eq!(code, 0);

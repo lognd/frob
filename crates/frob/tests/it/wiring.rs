@@ -122,6 +122,20 @@ fn sibling_verbs_print_schemas() {
 fn close_of_a_task_without_evidence_is_refused_with_the_test_remedy() {
     let dir = repo();
     let id = new_ticket(dir.path(), "needs evidence", "task", "src/**");
+    // A never-started ticket is told to start first; once leased, the remedy
+    // is the `frob test` command that records the evidence.
+    let never = frob(dir.path(), &["ticket", "close", &id, "--outcome", "done"]);
+    assert_eq!(code(&never), 3);
+    let nv = json(&never);
+    assert_eq!(nv["error"]["code"], "E-EVIDENCE-MISSING");
+    assert!(
+        nv["error"]["remedy"]
+            .as_str()
+            .expect("remedy")
+            .starts_with("frob work"),
+        "{nv}"
+    );
+    ok(dir.path(), &["work", &id]);
     let out = frob(dir.path(), &["ticket", "close", &id, "--outcome", "done"]);
     assert_eq!(code(&out), 3);
     let v = json(&out);
