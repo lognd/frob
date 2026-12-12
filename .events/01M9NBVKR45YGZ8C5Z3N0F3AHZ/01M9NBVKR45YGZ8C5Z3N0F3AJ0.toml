@@ -1,0 +1,8 @@
+kind = "create"
+title = "One glob-set compile helper replaces ad-hoc globset builders"
+type = "chore"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T14:52:33Z"
+actor = "lognd"
+rev = 1
