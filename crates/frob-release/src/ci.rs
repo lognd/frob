@@ -354,13 +354,17 @@ fn gh_failure(code: i32, stderr: &str, sha: &str, repo: &GithubRepo) -> CiUnknow
 // frob:ticket 01M9KM69HSA8SRC9N0EQ6MHH0A
 /// `value` percent-encoded for a URL query component: only RFC 3986 unreserved bytes pass as they are.
 fn query_encode(value: &str) -> String {
-    use std::fmt::Write as _;
     let mut out = String::with_capacity(value.len());
     for b in value.bytes() {
         if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~') {
             out.push(char::from(b));
         } else {
-            let _ = write!(out, "%{b:02X}");
+            out.push('%');
+            for nibble in [b >> 4, b & 0x0F] {
+                out.push(
+                    char::from_digit(u32::from(nibble), 16).map_or('0', |c| c.to_ascii_uppercase()),
+                );
+            }
         }
     }
     out

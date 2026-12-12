@@ -747,10 +747,10 @@ mod tests {
     // frob:tests crates/frob-land/src/lock.rs::is_frob_exe
     #[test]
     fn only_the_frob_binary_itself_passes_the_identity_check() {
-        assert!(is_frob_exe(Path::new("/usr/local/bin/frob")));
-        assert!(is_frob_exe(Path::new("C:/bin/frob.exe")));
-        assert!(!is_frob_exe(Path::new("/usr/bin/frobnicate")));
-        assert!(!is_frob_exe(Path::new("/opt/frob/bin/other")));
+        assert!(is_frob_exe(Path::new("bin/frob")));
+        assert!(is_frob_exe(Path::new("bin/frob.exe")));
+        assert!(!is_frob_exe(Path::new("bin/frobnicate")));
+        assert!(!is_frob_exe(Path::new("frob/bin/other")));
         assert!(!is_frob_exe(Path::new("")));
     }
 

@@ -29,6 +29,26 @@ fn put_report(args: &[String], trx: &[u8]) -> std::io::Result<()> {
     std::fs::write(dir.join(file), trx)
 }
 
+/// Copy the canned coverage file (when present) to `<--results-directory>/run/coverage.info`.
+fn put_coverage(args: &[String]) -> std::io::Result<()> {
+    let Ok(lcov) = std::fs::read("fake-dotnet.coverage") else {
+        return Ok(());
+    };
+    let dir = PathBuf::from(value_of(args, "--results-directory").unwrap_or(".")).join("run");
+    std::fs::create_dir_all(&dir)?;
+    std::fs::write(dir.join("coverage.info"), lcov)
+}
+
+/// Copy the canned test report (when present); without one, say that no test matched.
+fn put_trx(args: &[String]) -> std::io::Result<()> {
+    if let Ok(trx) = std::fs::read("fake-dotnet.trx") {
+        put_report(args, &trx)
+    } else {
+        println!("No test matches the given testcase filter");
+        Ok(())
+    }
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().map(String::as_str) == Some("--version") {
@@ -36,22 +56,13 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
     println!("fake-dotnet args: {}", args.join(" "));
-    if let Ok(lcov) = std::fs::read("fake-dotnet.coverage") {
-        let dir = PathBuf::from(value_of(&args, "--results-directory").unwrap_or(".")).join("run");
-        if let Err(e) = std::fs::create_dir_all(&dir)
-            .and_then(|()| std::fs::write(dir.join("coverage.info"), lcov))
-        {
-            eprintln!("fake-dotnet: cannot write the coverage report: {e}");
-            return ExitCode::from(2);
-        }
+    if let Err(e) = put_coverage(&args) {
+        eprintln!("fake-dotnet: cannot write the coverage report: {e}");
+        return ExitCode::from(2);
     }
-    if let Ok(trx) = std::fs::read("fake-dotnet.trx") {
-        if let Err(e) = put_report(&args, &trx) {
-            eprintln!("fake-dotnet: cannot write the report: {e}");
-            return ExitCode::from(2);
-        }
-    } else {
-        println!("No test matches the given testcase filter");
+    if let Err(e) = put_trx(&args) {
+        eprintln!("fake-dotnet: cannot write the report: {e}");
+        return ExitCode::from(2);
     }
     let code = std::fs::read_to_string("fake-dotnet.exit")
         .ok()
