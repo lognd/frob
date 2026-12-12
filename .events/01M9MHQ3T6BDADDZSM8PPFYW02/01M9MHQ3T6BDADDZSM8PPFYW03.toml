@@ -1,0 +1,8 @@
+kind = "create"
+title = "COLOR001 docs say fix applies within color_tolerance but the machine ceiling is 2.0 plus contrast and the reason is not shown"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T07:15:43Z"
+actor = "lognd"
+rev = 1
