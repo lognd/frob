@@ -431,6 +431,48 @@ pub(crate) fn tracked_paths(root: &Path) -> Vec<String> {
     }
 }
 
+/// The tracked paths minus those the `[check] exclude` globs remove from the check walk, so a
+/// path-listing rule honours the same excludes as every walking rule.
+// frob:ticket 01M9P49CH0CGSB9RZYD1H47B6B
+pub(crate) fn checked_paths(root: &Path) -> Vec<String> {
+    let tracked = tracked_paths(root);
+    let exclude = match gob_check::CheckTable::load(root, "frob") {
+        Ok(t) => t.exclude,
+        Err(e) => {
+            tracing::debug!(error = %e, "no readable [check] table; no excludes applied");
+            return tracked;
+        }
+    };
+    if exclude.is_empty() {
+        return tracked;
+    }
+    let walk = |exclude: Vec<String>| {
+        gob_walk::walk_paths(
+            root,
+            &gob_walk::WalkConfig {
+                exclude,
+                ..gob_walk::WalkConfig::default()
+            },
+        )
+        .map(|w| {
+            w.files
+                .into_iter()
+                .map(|e| e.path)
+                .collect::<std::collections::HashSet<_>>()
+        })
+    };
+    match (walk(Vec::new()), walk(exclude)) {
+        (Ok(all), Ok(kept)) => tracked
+            .into_iter()
+            .filter(|p| !all.contains(p) || kept.contains(p))
+            .collect(),
+        (_, Err(e)) | (Err(e), _) => {
+            tracing::warn!(error = %e, "[check] exclude could not be applied to the path listing");
+            tracked
+        }
+    }
+}
+
 /// `HEAD` tree adjusted by `HEAD` vs index, when `root` is the work tree of a repo with a commit.
 fn tracked_from_git(root: &Path) -> Result<Vec<String>, String> {
     use gob_git::{ChangeKind, Repo, TreeRef};

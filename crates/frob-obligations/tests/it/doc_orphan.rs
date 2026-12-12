@@ -20,6 +20,32 @@ fn doc007(files: &[(&str, &str)]) -> Vec<Finding> {
         .collect()
 }
 
+// frob:ticket 01M9P49CH0CGSB9RZYD1H47B6B
+// frob:tests crates/frob-obligations/src/unity.rs::checked_paths
+#[test]
+fn check_exclude_paths_are_not_reported_by_doc003_or_doc007() {
+    let tree = |toml: &str| {
+        let dir = tempfile::tempdir().expect("tempdir");
+        common::write_tree(
+            dir.path(),
+            &[
+                ("frob.toml", toml),
+                ("docs/README.md", "# Index\n\nStatus: current\n"),
+                ("docs/spec/lost.md", "# Lost\n"),
+            ],
+        );
+        let config = InvariantsConfig::load(dir.path()).expect("config");
+        common::evaluate_tree(dir.path(), None, &config, None)
+            .findings
+            .into_iter()
+            .filter(|f| matches!(f.rule.as_str(), "DOC003" | "DOC007"))
+            .filter(|f| f.message.contains("no page links") || f.message.contains("Status"))
+            .count()
+    };
+    assert!(tree("") >= 2, "the page is reported without the exclude");
+    assert_eq!(tree("[check]\nexclude = [\"docs/spec/**\"]\n"), 0);
+}
+
 // frob:ticket 01M9P49ETMKNPDCXME9KHM5DDC
 // frob:tests doc007
 #[test]

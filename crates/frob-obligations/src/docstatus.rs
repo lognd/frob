@@ -10,7 +10,7 @@ use gob_text::{FileInterner, Span};
 
 use crate::rules::doc003::Doc003;
 use crate::todo::range;
-use crate::unity::tracked_paths;
+use crate::unity::checked_paths;
 use crate::util::finding_def;
 
 /// The directory the rule covers.
@@ -68,9 +68,10 @@ fn check_doc(root: &Path, path: &str, text: &str, files: &mut FileInterner) -> O
 }
 
 /// DOC003 over every tracked markdown document under `docs/`; generated pages are exempt.
+// frob:ticket 01M9P49CH0CGSB9RZYD1H47B6B
 pub(crate) fn doc003(root: &Path, files: &mut FileInterner) -> Vec<Finding> {
     let mut out = Vec::new();
-    for path in tracked_paths(root).into_iter().filter(|p| is_doc(p)) {
+    for path in checked_paths(root).into_iter().filter(|p| is_doc(p)) {
         let Ok(text) = gob_walk::read_text_normalized(root, &path) else {
             tracing::debug!(%path, "document not readable; skipped");
             continue;

@@ -10,7 +10,7 @@ use gob_text::{FileInterner, Span};
 
 use crate::rules::doc007::Doc007;
 use crate::todo::range;
-use crate::unity::tracked_paths;
+use crate::unity::checked_paths;
 use crate::util::{def_id, finding_def};
 
 /// Why the rule is a heuristic, quoted in every finding so a waiver can answer it.
@@ -26,8 +26,9 @@ fn is_markdown(path: &str) -> bool {
 
 /// DOC007 over every tracked markdown page: `docs/` pages unreachable from a root page.
 // frob:ticket 01M99N5PVZ226DBD09KT3WJ7Q8
+// frob:ticket 01M9P49CH0CGSB9RZYD1H47B6B
 pub(crate) fn doc007(root: &Path, files: &mut FileInterner) -> Vec<Finding> {
-    let loaded: Vec<(String, String)> = tracked_paths(root)
+    let loaded: Vec<(String, String)> = checked_paths(root)
         .into_iter()
         .filter(|p| is_markdown(p))
         .filter_map(|p| match gob_symbols::read_manifest_under(root, &p) {
