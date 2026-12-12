@@ -53,7 +53,10 @@ fn init_adopts_an_existing_css_dir_instead_of_scaffolding_styles() {
     std::fs::write(dir.path().join("css/app.css"), ".a { margin: 0; }\n").expect("sheet");
     let (code, out, err) = crunk(dir.path(), &["init"]);
     assert_eq!(code, 0, "init: {out} {err}");
-    assert!(dir.path().join("css/tokens.css").is_file(), "tokens in css/");
+    assert!(
+        dir.path().join("css/tokens.css").is_file(),
+        "tokens in css/"
+    );
     assert!(dir.path().join("css/base/reset.css").is_file());
     assert!(!dir.path().join("styles").exists(), "no styles/ scaffold");
     let toml = std::fs::read_to_string(dir.path().join("crunk.toml")).expect("toml");

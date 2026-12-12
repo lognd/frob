@@ -263,10 +263,7 @@ impl Css<'_> {
     // frob:ticket 01M4DPJPDQB79QVGVDVF4PDQKP
     fn has_unforgiven_error(&self, n: Node<'_>) -> bool {
         n.has_error()
-            && (n.kind() == "ERROR"
-                || error_nodes(n)
-                    .iter()
-                    .any(|e| !self.is_forgiven(*e)))
+            && (n.kind() == "ERROR" || error_nodes(n).iter().any(|e| !self.is_forgiven(*e)))
     }
 
     fn hole(&mut self, n: Node<'_>) -> R<NodeId> {

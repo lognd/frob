@@ -79,18 +79,18 @@ impl Command for Init {
     fn run(&self, ctx: &Context) -> Outcome<InitData> {
         let data = scaffold::scaffold(&ctx.cwd, &self.preset, self.force, self.css_root.as_deref())
             .map_err(|e| match e {
-            scaffold::InitError::Exists => {
-                tracing::info!("init: crunk.toml already present");
-                CliError::Usage("init: crunk.toml already present; use --force".to_owned())
-            }
-            other => {
-                tracing::warn!(error = %other, "init failed");
-                CliError::from(
-                    Refusal::new("E-INIT", RefusalClass::GuardNeedsAction, other.to_string())
-                        .with_remedy("fix the cause above, then rerun"),
-                )
-            }
-        })?;
+                scaffold::InitError::Exists => {
+                    tracing::info!("init: crunk.toml already present");
+                    CliError::Usage("init: crunk.toml already present; use --force".to_owned())
+                }
+                other => {
+                    tracing::warn!(error = %other, "init failed");
+                    CliError::from(
+                        Refusal::new("E-INIT", RefusalClass::GuardNeedsAction, other.to_string())
+                            .with_remedy("fix the cause above, then rerun"),
+                    )
+                }
+            })?;
         let mut rows: Vec<String> = data.written.iter().map(|p| format!("wrote {p}")).collect();
         if !data.detected.is_empty() {
             rows.push(format!("detected: {}", data.detected.join(", ")));

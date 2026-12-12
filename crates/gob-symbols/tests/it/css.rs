@@ -86,7 +86,10 @@ fn an_error_the_walk_does_not_reach_is_a_hole_at_its_own_line() {
         })
         .collect();
     assert!(!holes.is_empty(), "an error is expected");
-    assert!(holes.iter().all(|h| *h >= 36), "hole starts on line 3: {holes:?}");
+    assert!(
+        holes.iter().all(|h| *h >= 36),
+        "hole starts on line 3: {holes:?}"
+    );
 }
 
 #[test]
