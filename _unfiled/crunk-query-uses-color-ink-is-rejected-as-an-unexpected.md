@@ -4,7 +4,8 @@ title = "crunk query uses --color-ink is rejected as an unexpected argument and 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-12T07:15:43Z"
-updated = "2026-12-12T07:15:43Z"
+updated = "2026-12-12T07:15:57Z"
 +++
