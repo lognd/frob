@@ -4,7 +4,8 @@ title = "grimble: a parameter or local shadowing a module or builtin name (os, r
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-12T16:12:47Z"
-updated = "2026-12-12T16:12:47Z"
+updated = "2026-12-12T18:02:49Z"
 +++
