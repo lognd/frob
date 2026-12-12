@@ -4,7 +4,8 @@ title = "SYS004 for a flow with no producer or consumer says neither end binds a
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-12T06:14:49Z"
-updated = "2026-12-12T06:14:49Z"
+updated = "2026-12-12T06:14:59Z"
 +++
