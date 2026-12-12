@@ -38,6 +38,7 @@ fn unresolved(
     )
 }
 
+// frob:ticket 01M9KP6M6PW2B5X42ZED2KJ8PR
 /// The number of test functions of `graph` whose file `matcher` accepts.
 fn count_cases(root: &Path, graph: &SymbolGraph, matcher: &GlobSet) -> u64 {
     let mut sources = Sources::new(root);
@@ -46,8 +47,7 @@ fn count_cases(root: &Path, graph: &SymbolGraph, matcher: &GlobSet) -> u64 {
         .records()
         .filter(|r| matcher.is_match(r.symref.path()))
     {
-        let text = sources.get(rec.symref.path()).map(str::to_owned);
-        if is_test_fn(rec, text.as_deref()) {
+        if is_test_fn(rec, sources.get(rec.symref.path())) {
             count += 1;
             tracing::trace!(symbol = %rec.symref, "unit case counted");
         }

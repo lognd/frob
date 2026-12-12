@@ -108,6 +108,31 @@ pub struct Obligation {
     pub detail: String,
 }
 
+/// How long [`DesignGraph::load`] lets `grimble graph` run.
+const DEFAULT_GRAPH_TIMEOUT: Duration = Duration::from_secs(120);
+
+// frob:ticket 01M9KP6T7ME629263NJ1B0SRBJ
+/// The `grimble graph --json` run in `root`, bounded by `timeout`.
+fn graph_spec(root: &Path, timeout: Duration) -> Spec {
+    // FROB_GRIMBLE pins the binary (tests, odd installs); otherwise the sibling beside frob, then PATH.
+    let program = match std::env::var_os("FROB_GRIMBLE") {
+        Some(path) => Program::Hook {
+            path: std::path::PathBuf::from(path),
+        },
+        None => Program::Sibling {
+            name: "grimble".to_owned(),
+        },
+    };
+    Spec {
+        program,
+        args: vec!["graph".to_owned(), "--json".to_owned()],
+        cwd: Some(root.to_path_buf()),
+        env: Vec::new(),
+        timeout,
+        capture: true,
+    }
+}
+
 /// The parsed `grimble graph --json` export: entities, obligations and the design ancestry edges.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DesignGraph {
@@ -234,24 +259,21 @@ impl DesignGraph {
     ///
     /// [`DesignError::Unavailable`] when grimble is absent, exits non-zero or prints no graph.
     pub fn load(root: &Path) -> Result<Self, DesignError> {
-        // FROB_GRIMBLE pins the binary (tests, odd installs); otherwise the sibling beside frob, then PATH.
-        let program = match std::env::var_os("FROB_GRIMBLE") {
-            Some(path) => Program::Hook {
-                path: std::path::PathBuf::from(path),
-            },
-            None => Program::Sibling {
-                name: "grimble".to_owned(),
-            },
-        };
-        tracing::debug!(?program, root = ?root, "running grimble graph --json");
-        let spec = Spec {
-            program,
-            args: vec!["graph".to_owned(), "--json".to_owned()],
-            cwd: Some(root.to_path_buf()),
-            env: Vec::new(),
-            timeout: Duration::from_secs(120),
-            capture: true,
-        };
+        Self::load_with_timeout(root, DEFAULT_GRAPH_TIMEOUT)
+    }
+
+    // frob:ticket 01M9KP6T7ME629263NJ1B0SRBJ
+    /// [`DesignGraph::load`] bounded by `timeout` instead of the 120 s default.
+    ///
+    /// A cold `grimble graph` binds the whole repository, which outlasts 120 s on a CI runner; the
+    /// run is then killed and its work is lost, so `frob check` passes its sibling timeout.
+    ///
+    /// # Errors
+    ///
+    /// [`DesignError::Unavailable`] when grimble is absent, exits non-zero, times out or prints no graph.
+    pub fn load_with_timeout(root: &Path, timeout: Duration) -> Result<Self, DesignError> {
+        let spec = graph_spec(root, timeout);
+        tracing::debug!(program = ?spec.program, root = ?root, ?timeout, "running grimble graph --json");
         let out = Runner::new(Limits::default())
             .run(&spec)
             .map_err(|e| DesignError::Unavailable(format!("cannot run grimble: {e}")))?;
@@ -638,6 +660,16 @@ mod tests {
 
     fn id() -> TicketId {
         TicketId::mint()
+    }
+
+    // frob:ticket 01M9KP6T7ME629263NJ1B0SRBJ
+    // frob:tests graph_spec
+    #[test]
+    fn graph_run_takes_the_given_timeout_and_the_default_keeps_120_seconds() {
+        let spec = graph_spec(Path::new("."), Duration::from_mins(25));
+        assert_eq!(spec.timeout, Duration::from_mins(25));
+        assert_eq!(spec.args, ["graph", "--json"]);
+        assert_eq!(DEFAULT_GRAPH_TIMEOUT, Duration::from_secs(120));
     }
 
     // frob:tests crates/frob-ledger/src/design.rs::DesignGraph.from_json

@@ -54,24 +54,18 @@ pub(crate) fn test_capable_files(graph: &SymbolGraph) -> usize {
         .count()
 }
 
-/// Forward call adjacency: graph edges plus unique-name edges found in function bodies.
-fn adjacency(
-    graph: &SymbolGraph,
-    sources: &mut Sources,
-    include_ambiguous: bool,
-) -> HashMap<Symref, Vec<Symref>> {
-    let mut adj: HashMap<Symref, Vec<Symref>> = HashMap::new();
+type Adjacency = HashMap<Symref, Vec<Symref>>;
+
+// frob:ticket 01M9KP6M6PW2B5X42ZED2KJ8PR
+/// Forward call adjacency twice over, `(must, maybe)`.
+///
+/// Both hold the graph's resolved edges plus the unique-name edges found in function bodies;
+/// `maybe` adds the ambiguous edges. The body scan, the costly part, runs once for the pair.
+fn adjacency(graph: &SymbolGraph, sources: &mut Sources) -> (Adjacency, Adjacency) {
+    let mut adj: Adjacency = HashMap::new();
     for edge in graph.call_edges() {
-        match edge {
-            CallEdge::Resolved { caller, callee } => {
-                adj.entry(caller.clone()).or_default().push(callee.clone());
-            }
-            CallEdge::Ambiguous { caller, candidates } if include_ambiguous => {
-                adj.entry(caller.clone())
-                    .or_default()
-                    .extend(candidates.iter().cloned());
-            }
-            CallEdge::Ambiguous { .. } | CallEdge::Unresolved { .. } => {}
+        if let CallEdge::Resolved { caller, callee } = edge {
+            adj.entry(caller.clone()).or_default().push(callee.clone());
         }
     }
     let callables: Vec<&SymbolRecord> = graph.records().filter(|r| is_callable(r)).collect();
@@ -100,7 +94,16 @@ fn adjacency(
             }
         }
     }
-    adj
+    let mut maybe = adj.clone();
+    for edge in graph.call_edges() {
+        if let CallEdge::Ambiguous { caller, candidates } = edge {
+            maybe
+                .entry(caller.clone())
+                .or_default()
+                .extend(candidates.iter().cloned());
+        }
+    }
+    (adj, maybe)
 }
 
 // frob:ticket 01M9AEK3FSD5DK067ZDN67GMZQ
@@ -400,6 +403,7 @@ fn opaque_message(graph: &SymbolGraph, sources: &mut Sources) -> Option<String> 
 }
 
 // frob:ticket 01M9AEK1Q5QH1G8S6WTSS778GB
+// frob:ticket 01M9KP6M6PW2B5X42ZED2KJ8PR
 /// COV001 over the repo: public functions and methods with no test reaching them.
 pub(crate) fn cov001(
     root: &Path,
@@ -411,16 +415,14 @@ pub(crate) fn cov001(
     let mut sources = Sources::new(root);
     let tests: BTreeSet<Symref> = graph
         .records()
-        .filter(|r| {
-            let text = sources.get(r.symref.path()).map(str::to_owned);
-            is_test_fn(r, text.as_deref())
-        })
+        .filter(|r| is_test_fn(r, sources.get(r.symref.path())))
         .map(|r| r.symref.clone())
         .collect();
     let engine = unity_roots(unity, graph, &mut sources);
     let seeds: BTreeSet<Symref> = tests.union(&engine).cloned().collect();
-    let must = reach_of(&seeds, &adjacency(graph, &mut sources, false));
-    let maybe = reach_of(&seeds, &adjacency(graph, &mut sources, true));
+    let (must_adj, maybe_adj) = adjacency(graph, &mut sources);
+    let must = reach_of(&seeds, &must_adj);
+    let maybe = reach_of(&seeds, &maybe_adj);
     let mut by_name: HashMap<&str, Vec<&SymbolRecord>> = HashMap::new();
     for r in graph.records().filter(|r| is_callable(r)) {
         if let Some(n) = r.symref.name() {

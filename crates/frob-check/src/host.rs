@@ -3,6 +3,7 @@
 // frob:ticket 01M48R02V2J0R5ZXWP9MXXGNZ3
 
 use std::collections::BTreeSet;
+use std::time::Duration;
 
 use frob_ack::{AckHost, Inputs};
 use frob_lease::{LeaseConfig, LeaseGuard, LeaseStore};
@@ -102,17 +103,24 @@ impl LedgerHost for FrobInputs {
 // frob:ticket 01M48R03CM670YGJ6V3P8VPKKP
 impl PmHost for FrobInputs {
     // frob:ticket 01M9GNEFYWF8KTPV3HZ0APFXK1
+    // frob:ticket 01M9KP6T7ME629263NJ1B0SRBJ
     fn design_graph(&self) -> Option<frob_ledger::design::DesignGraph> {
         self.design_graph
-            .get_or_init(
-                || match frob_ledger::design::DesignGraph::load(&self.root) {
+            .get_or_init(|| {
+                // A cold `grimble graph` binds the whole repository: bound it by the sibling timeout
+                // (the same run, the same cost) rather than a fixed 120 s that kills it mid-bind.
+                let timeout = gob_check::CheckTable::load(&self.root, "frob")
+                    .map_or(Duration::from_secs(120), |t| {
+                        Duration::from_secs(t.sibling_timeout_secs)
+                    });
+                match frob_ledger::design::DesignGraph::load_with_timeout(&self.root, timeout) {
                     Ok(graph) => Some(graph),
                     Err(err) => {
                         tracing::debug!(%err, "no design graph; PM037 skipped");
                         None
                     }
-                },
-            )
+                }
+            })
             .clone()
     }
 
