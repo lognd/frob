@@ -6,6 +6,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// Files allowed to call `fs::rename` / `fs::hard_link` directly, with the reason.
+// frob:ticket 01M9NDS2DZZEE6Y8WHKJ45XDVW
 const ALLOWED: &[(&str, &str)] = &[
     ("gob-fs/src/lib.rs", "the shared helper itself"),
     (
@@ -27,6 +28,10 @@ const ALLOWED: &[(&str, &str)] = &[
     (
         "frob-land/src/lock.rs",
         "stale-lock replacement moves the lock aside and restores it by hard link when it was not stale; moves, never writes",
+    ),
+    (
+        "frob/src/update/install.rs",
+        "executable self-update swap: renames the running binary aside, renames the new one in, and rolls back; moves, never writes",
     ),
     (
         "gob-trust/src/key.rs",

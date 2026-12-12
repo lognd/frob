@@ -306,6 +306,7 @@ described in their own files, and are Milestone 2 or later (D36).
 | `plan --from-design [--apply] [--findings]` | frob | frob (bin) | yes, an idempotency key makes a repeat return the first tickets | 0 2 3 4 | 2 | effect: creates the tickets planned from design clauses (dry run without `--apply`); `--findings` lists the anchors that cannot be mapped to a ticket |
 | `stats [--section velocity\|capacity\|cost\|activity\|flow] [--live]` (one metrics verb, frob-metrics; absorbs `cycle velocity`) | frob | frob-pm | yes, read-only | 0 2 4 | 2 | object: the one metrics noun, each family computed once |
 | `clean` | frob | gob-cache | yes | 0 2 4 | 2 | effect: removes cache directories |
+| `update` | frob | frob (bin) | yes, a repeat when already current changes nothing | 0 2 4 | 1 | effect: replaces the running frob executable with the downloaded release |
 | `migrate tickets\|directives\|config\|exceptions` | frob | frob-ledger | yes, skips what is imported | 0 2 3 4 | 2 | effect: imports v1 data into the v2 ledger |
 | `exceptions list` | frob | frob-obligations | yes, read-only | 0 2 4 | 2 | object: the exceptions noun |
 | `exceptions audit\|convert\|prune\|budget` | frob | frob-obligations | yes | 0 2 3 4 | 2 | effect: rewrites the exceptions store |
