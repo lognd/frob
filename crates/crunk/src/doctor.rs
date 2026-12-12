@@ -69,12 +69,25 @@ fn tailwind_table(root: &std::path::Path) -> TailwindTable {
     }
 }
 
+// frob:ticket 01M9MHQ30JXC9NWETMHCC0RZMN
+/// The config error `check` would refuse with for the `crunk.toml` at `root`, or `None` when the
+/// spec loads (or there is no `crunk.toml`, which `check` also accepts). It is the same
+/// `crunk_spec::load_spec` call `check` makes, so the two cannot disagree.
+fn spec_error(root: &std::path::Path) -> Option<String> {
+    match crunk_spec::load_spec(root) {
+        Ok(_) | Err(crunk_spec::SpecError::Missing { reason: None, .. }) => None,
+        Err(err) => Some(crunk_check::CheckError::Config(err.into_config_error()).to_string()),
+    }
+}
+
+// frob:ticket 01M9MHQ30JXC9NWETMHCC0RZMN
 fn config_row(root: &std::path::Path) -> ConfigRow {
     let present = crunk_check::has_config(root);
+    let invalid = spec_error(root);
     match gob_config::ComputeTable::load_for_product(root, crunk_check::PRODUCT) {
         Ok((compute, source)) => ConfigRow {
             present,
-            status: if present { "ok" } else { "absent" }.to_owned(),
+            status: invalid.unwrap_or_else(|| if present { "ok" } else { "absent" }.to_owned()),
             compute_source: Some(source.to_owned()),
             compute_digest: Some(gob_config::compute_digest(&compute)),
         },

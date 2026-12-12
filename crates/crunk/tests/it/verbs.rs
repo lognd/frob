@@ -128,6 +128,7 @@ fn check_json_with_a_valid_config_is_a_valid_sibling_document() {
     assert_eq!(doc["product"], "crunk");
 }
 
+// frob:ticket 01M9MHQ30JXC9NWETMHCC0RZMN
 // frob:tests crates/gob-product/src/doctor.rs::Doctor
 #[test]
 fn doctor_runs_without_a_config_and_reports_it_absent() {
@@ -136,7 +137,11 @@ fn doctor_runs_without_a_config_and_reports_it_absent() {
     assert_eq!(code, 0, "{env}");
     assert_eq!(env["data"]["config"]["present"], false);
     assert_eq!(env["data"]["config"]["status"], "absent");
-    write(dir.path(), "crunk.toml", "");
+    write(
+        dir.path(),
+        "crunk.toml",
+        crunk_spec::presets::preset("default").expect("default preset"),
+    );
     let (_, env, _) = crunk(dir.path(), &["doctor", "--json"]);
     assert_eq!(env["data"]["config"]["status"], "ok");
     assert_eq!(env["data"]["version"], env!("CARGO_PKG_VERSION"));

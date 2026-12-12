@@ -29,3 +29,25 @@ fn report_prints_the_tailwind_presence_table() {
         .collect();
     assert_eq!(items, ["execution", "node", "tailwindcss", "helper"]);
 }
+
+// frob:ticket 01M9MHQ30JXC9NWETMHCC0RZMN
+// frob:tests crates/crunk/src/doctor.rs::report
+#[test]
+fn report_gives_the_config_error_check_refuses_with() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    std::fs::write(
+        dir.path().join("crunk.toml"),
+        "[palette]\nink = \"#111111\"\n",
+    )
+    .expect("write spec");
+    let refused = crunk_check::run(dir.path(), &crunk_check::CheckOptions::default())
+        .err()
+        .expect("check refuses the spec");
+    let payload = crunk::doctor::report(dir.path());
+    assert!(payload.data.config.present);
+    assert_eq!(
+        payload.data.config.status,
+        refused.to_string(),
+        "doctor and check read the same config error"
+    );
+}
