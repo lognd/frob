@@ -48,6 +48,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [audits/correctness-2026-12.md](audits/correctness-2026-12.md) | Correctness audit, December 2026: crunk, grimble and frob | current | frob |
 | [audits/crunk-pilot-2026-12.md](audits/crunk-pilot-2026-12.md) | crunk pilot audit, December 2026 | historical | crunk |
 | [audits/crunk-pilot-2026-12b.md](audits/crunk-pilot-2026-12b.md) | crunk pilot audit, December 2026, part two | current | crunk |
+| [audits/crunk-pilot-2026-12i.md](audits/crunk-pilot-2026-12i.md) | crunk pilot audit, December 2026, part nine | current | crunk |
 | [audits/crunk-pilots-2026-12g.md](audits/crunk-pilots-2026-12g.md) | crunk pilots audit, December 2026, part g | current | crunk |
 | [audits/docs-2026-12g.md](audits/docs-2026-12g.md) | Docs audit, December 2026 (pass g) | current | frob |
 | [audits/docs-accuracy-2026-12h.md](audits/docs-accuracy-2026-12h.md) | Docs accuracy audit, December 2026 (pass h) | current | frob |
