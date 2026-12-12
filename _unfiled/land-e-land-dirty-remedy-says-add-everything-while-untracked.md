@@ -4,9 +4,10 @@ title = "land E-LAND-DIRTY remedy says add everything while untracked target/ bu
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T17:40:14Z"
-updated = "2026-12-12T17:40:14Z"
+updated = "2026-12-12T19:04:04Z"
 +++
 
 Rust scratch project: after frob test the worktree has Cargo.lock and target/** untracked; frob land fails E-LAND-DIRTY listing 40+ target/ files with a remedy to stage all and commit, which would commit build output. init writes only a .frob/ ignore. Detect well-known build dirs (target, node_modules, __pycache__, .venv) in the dirty list and say add them to the ignore file, or have init add language-appropriate ignores. Pilot 2026-12g finding 4.
