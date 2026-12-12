@@ -4,7 +4,8 @@ title = "grimble shrink takes 5.8 s on 341 files where check, matrix, graph and 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T11:53:57Z"
-updated = "2026-12-12T11:53:57Z"
+updated = "2026-12-12T11:53:58Z"
 +++
