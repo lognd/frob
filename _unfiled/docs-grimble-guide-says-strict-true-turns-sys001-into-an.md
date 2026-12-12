@@ -4,9 +4,10 @@ title = "docs: grimble guide says strict = true turns SYS001 into an error; refe
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-12T16:20:14Z"
-updated = "2026-12-12T16:20:14Z"
+updated = "2026-12-12T18:02:57Z"
 +++
 
 docs/guides/grimble.md line 187 says strict = true turns SYS001 and SYS005 into errors. Reproduced: with no strict, a stray.rs file raises SYS001 as an error already. docs/reference/config/frob.md line 244 says [grimble] strict is a deprecated no-op (every grimble rule is an Error). The two docs contradict.
