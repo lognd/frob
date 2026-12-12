@@ -1,0 +1,8 @@
+kind = "create"
+title = "Capped byte readers in grimble, frob-evidence and crunk query use gob-fs"
+type = "chore"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T14:52:34Z"
+actor = "lognd"
+rev = 1
