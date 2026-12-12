@@ -257,6 +257,17 @@ fn read_grant_ledger(root: &Path) -> Option<grant_ack::Ledger> {
     }
 }
 
+/// Say, in the log, that `may` grants exist but no ledger gates them (CAP005 stays quiet by design).
+// frob:ticket 01M9N1MMYQ9B2SH1BY760HR8Z0
+fn note_ungated_grants(grants: &grant_ack::GrantState, no_ledger: bool) {
+    if no_ledger && !grants.pending.is_empty() {
+        tracing::warn!(
+            grants = grants.pending.len(),
+            "`may` grants have no approval ledger, so CAP005 is off; preview them with `grimble ack --grants --dry-run --reason \"...\"` and have an attester run it without --dry-run"
+        );
+    }
+}
+
 /// The grant state of the snapshot against `ledger` (an empty ledger when none exists).
 fn grants_state(
     root: &Path,
@@ -275,6 +286,7 @@ fn grants_state(
 
 // frob:doc docs/design/grimble/binding.md#12-the-relation-b
 // frob:ticket 01M99N5NVV4SH15E2BJT6YKWE3
+// frob:ticket 01M9N1MMYQ9B2SH1BY760HR8Z0
 /// Build B and evaluate the SYS rules for one snapshot.
 ///
 /// Returns an empty [`Binding`] when the model declares no entity: with nothing to bind there
@@ -382,6 +394,9 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
     for (rule, n) in lifted.subjects {
         out.count(rule, n);
     }
+    let no_ledger = grant_ledger.is_none();
+    let grants = grants_state(input.root, &model, &code, grant_ledger);
+    note_ungated_grants(&grants, no_ledger);
     Binding {
         plan,
         owns_sites: shrink::owns_sites(&model),
@@ -396,7 +411,7 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
         live,
         flow_contracts,
         manual_tests,
-        grants: grants_state(input.root, &model, &code, grant_ledger),
+        grants,
     }
 }
 

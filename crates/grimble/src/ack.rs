@@ -148,7 +148,9 @@ fn write_lock(
     }
 }
 
+// frob:ticket 01M9N1MMYQ9B2SH1BY760HR8Z0
 /// Approve every pending grant under `root` as the git user, if `presence` and the attesters allow it.
+/// A dry run writes nothing, so it needs no attester and lists the pending grants to an agent too.
 ///
 /// # Errors
 ///
@@ -166,7 +168,11 @@ pub fn ack_grants(
         .ok()
         .and_then(|r| r.config_user())
         .map(|(_, email)| email);
-    let who = authorize(presence, identity.as_deref(), &attesters)?;
+    let who = if dry_run {
+        "dry-run".to_owned()
+    } else {
+        authorize(presence, identity.as_deref(), &attesters)?
+    };
     let binding = bind_root(root)?;
     let existing = grant_ack::load(root)
         .map_err(|e| CliError::Usage(e.to_string()))?

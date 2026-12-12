@@ -120,6 +120,19 @@ fn a_stranger_may_not_approve_grants() {
     assert!(!dir.path().join("grimble.grants.toml").exists());
 }
 
+// frob:tests crates/grimble/src/ack.rs::ack_grants
+#[test]
+fn an_agent_may_preview_pending_grants_with_a_dry_run() {
+    let dir = repo("stranger@example.com", MODEL_NARROW);
+    let agent = Presence::from_parts(false, false, |_| None);
+    let data = ack_grants(dir.path(), &agent, "why", "2026-10-02T00:00:00Z", true).unwrap();
+    assert_eq!(data.grants.len(), 1, "{:?}", data.grants);
+    assert!(data.dry_run);
+    assert!(!dir.path().join("grimble.grants.toml").exists());
+    let refused = ack_grants(dir.path(), &agent, "why", "2026-10-02T00:00:00Z", false);
+    assert!(refused.is_err(), "a real ack is still refused for an agent");
+}
+
 // frob:tests crates/grimble/src/presence.rs::authorize
 #[test]
 fn an_agent_or_a_pipe_is_refused_as_not_human() {

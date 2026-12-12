@@ -1,0 +1,1 @@
+CAP005 now surfaces on first adoption without breaking its opt-in: `grimble check` logs a warning when `may` grants have no `grimble.grants.toml`, and `grimble ack --grants --dry-run` lists the pending grants for an agent instead of refusing it (a real ack still needs a human attester).

@@ -75,6 +75,23 @@ fn ack(root: &Path, who: &str) {
     write(root, grant_ack::LEDGER_FILE, &grant_ack::render(&next));
 }
 
+// frob:ticket 01M9N1MMYQ9B2SH1BY760HR8Z0
+// frob:tests crates/grimble-bind/src/lib.rs::note_ungated_grants
+#[test]
+fn grants_without_a_ledger_are_pending_though_cap005_stays_off() {
+    let dir = repo("node a : trusted { owns \"src/**\";\nmay fs.read at \"src/lib.rs\"; }");
+    let b = bind(dir.path());
+    assert_eq!(
+        b.grants.pending.len(),
+        1,
+        "the grant is pending for a dry run"
+    );
+    assert!(
+        cap005(&b).is_empty(),
+        "CAP005 stays opt-in until a ledger exists"
+    );
+}
+
 // frob:tests crates/grimble-bind/src/grant_ack.rs::evaluate
 #[test]
 fn grant_changes_need_a_human_ack() {
