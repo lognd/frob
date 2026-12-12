@@ -1,0 +1,6 @@
+kind = "field"
+field = "body"
+new = 'Repro: void a(void){ fork(); } void b(void){ asm volatile("syscall"); }. Neither yields CAP001. system, popen, exec* are caught. Source: docs/audits/grimble-redteam-2026-12d.md'
+at = "2026-12-12T14:43:31Z"
+actor = "lognd"
+rev = 1

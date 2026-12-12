@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Given a C function calling fork() When grimble check runs with no grants Then CAP001 process.spawn is reported"]
+moved = []
+at = "2026-12-12T14:43:31Z"
+actor = "lognd"
+rev = 1
