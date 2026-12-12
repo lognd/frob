@@ -102,6 +102,7 @@ fn scale_edge_message(utility: &str, lower: &str, upper: &str, above: bool) -> S
 }
 
 // frob:ticket 01M9GN6QX3QE53JDR9H6FGDY1N
+// frob:ticket 01M9MHPVRMWHG18PBFNQ25VB1N
 fn length_message(
     spec: &DesignSpec,
     utility: &str,
@@ -110,7 +111,7 @@ fn length_message(
 ) -> Option<String> {
     let candidates: Vec<&ClassDeclaration> = decls
         .iter()
-        .filter(|d| !d.property.ends_with("color"))
+        .filter(|d| !d.property.ends_with("color") && !d.value.contains("var("))
         .collect();
     for decl in &candidates {
         let Ok(length) = Length::parse(&decl.value, spec.project.root_font_size) else {

@@ -144,6 +144,14 @@ fn tw001_judges_directional_spacing_prefixes() {
     }
 }
 
+// frob:ticket 01M9MHPVRMWHG18PBFNQ25VB1N
+// frob:tests crates/crunk-rules/src/rules/tw001.rs::length_message
+#[test]
+fn tw001_leaves_a_length_read_through_a_token_var_alone() {
+    let f = support::run::<Tw001>(&tsx("p-[var(--space-8)] mt-[var(--space-8)]", None));
+    assert!(f.is_empty(), "{f:?}");
+}
+
 // frob:ticket 01M9GN6QX3QE53JDR9H6FGDY1N
 // frob:tests crates/crunk-rules/src/rules/tw001.rs::scale_edge_message
 #[test]
