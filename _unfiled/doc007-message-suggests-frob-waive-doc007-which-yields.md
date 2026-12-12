@@ -1,0 +1,10 @@
++++
+id = "01M9P49ETMKNPDCXME9KHM5DDC"
+title = "DOC007 message suggests frob:waive DOC007 which yields DSL001; frob:accept then needs frob ack"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-12T21:59:33Z"
+updated = "2026-12-12T21:59:33Z"
++++
