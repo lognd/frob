@@ -1,0 +1,6 @@
+kind = "field"
+field = "body"
+new = 'Repro: fn a(){ let _ = <std::process::Command>::new("a").status(); } and fn b(c:&mut std::process::Command){ let _ = c.spawn(); }. Neither yields CAP001 process.spawn (Command::new(..) is caught). Source: docs/audits/grimble-redteam-2026-12d.md'
+at = "2026-12-12T14:43:15Z"
+actor = "lognd"
+rev = 1
