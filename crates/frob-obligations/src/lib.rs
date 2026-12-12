@@ -132,6 +132,7 @@ pub use rules::todo002::Todo002;
 pub use sibling::{SiblingException, sibling_exception_findings};
 pub use tick_paths::{tick006_ledger_file, tick006_reads_ledger};
 pub use unity::{EnabledPack, enabled_pack, never_written_fields};
+pub use util::is_frob_owned;
 
 use tickets::Tickets;
 
@@ -229,6 +230,7 @@ fn file_rule_metas() -> [&'static RuleMeta; 6] {
     ]
 }
 
+// frob:ticket 01M9M2RP2P8YNMTH8Z4PVB66AW
 /// Run the subject-status gate of every per-file rule over one file; returns the caveat findings and the rule ids examined.
 fn examine_rules(
     file: FileId,
@@ -261,7 +263,9 @@ fn examine_rules(
             }
             gob_check::SubjectStatus::Unresolved(why) => {
                 tracing::info!(path, rule = meta.id, %why, "unresolved subject");
-                if info.is_opaque() {
+                if info.is_opaque() && is_frob_owned(path) {
+                    tracing::debug!(path, rule = meta.id, "frob-owned opaque file not reported");
+                } else if info.is_opaque() {
                     opaque
                         .entry(meta.id)
                         .or_insert((meta, Vec::new()))

@@ -376,14 +376,16 @@ fn below_reach_fidelity(graph: &SymbolGraph, path: &str) -> bool {
 }
 
 // frob:ticket 01M5AG2DZAMJP4MBZAZVDJC1HF
+// frob:ticket 01M9M2RP2P8YNMTH8Z4PVB66AW
 /// The COV001 caveat naming the opaque text files (no adapter, so no symbols), when there are any.
 ///
-/// Binary artifacts hold no text and are not counted.
+/// Binary artifacts hold no text and files frob wrote itself are not counted.
 fn opaque_message(graph: &SymbolGraph, sources: &mut Sources) -> Option<String> {
     let opaque: Vec<&str> = graph
         .files()
         .filter(|(_, i)| i.is_opaque())
         .map(|(p, _)| p)
+        .filter(|p| !crate::util::is_frob_owned(p))
         .filter(|p| {
             sources
                 .get(p)

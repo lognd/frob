@@ -55,7 +55,7 @@ fn orphan_repo() -> tempfile::TempDir {
     dir
 }
 
-// frob:tests crates/frob-check/src/product.rs::is_frob_owned
+// frob:tests crates/frob-obligations/src/util.rs::is_frob_owned
 #[test]
 fn check_in_orphan_mode_reports_no_missing_tickets_path() {
     let dir = orphan_repo();

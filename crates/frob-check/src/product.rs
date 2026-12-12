@@ -652,7 +652,7 @@ impl Product for Frob {
     }
 
     fn owns_file(&self, path: &str) -> bool {
-        is_frob_owned(path)
+        frob_obligations::is_frob_owned(path)
     }
 
     fn applicable(&self, snap: &Snapshot<Self>, meta: &RuleMeta) -> bool {
@@ -835,13 +835,6 @@ fn coverage_fingerprint(root: &std::path::Path) -> Vec<u8> {
         }
     }
     out
-}
-
-/// True for the files `frob init` and the ledger write: config, git attributes and ignore, tickets, fragments.
-fn is_frob_owned(path: &str) -> bool {
-    matches!(path, "frob.toml" | ".gitattributes" | ".gitignore")
-        || path.starts_with("tickets/")
-        || path.starts_with("changelog.d/")
 }
 
 #[cfg(test)]

@@ -185,7 +185,7 @@ fn pm_rules_inapplicable_reasons_appear_in_the_not_applicable_list() {
     );
 }
 
-// frob:tests crates/frob-check/src/product.rs::is_frob_owned
+// frob:tests crates/frob-obligations/src/util.rs::is_frob_owned
 #[test]
 fn a_fresh_repository_with_only_frob_owned_files_has_no_unresolved_finding() {
     let dir = tempfile::tempdir().expect("tempdir");
@@ -197,6 +197,9 @@ fn a_fresh_repository_with_only_frob_owned_files_has_no_unresolved_finding() {
         b"tickets/**/ticket.md merge=frob-ledger\n",
     );
     write(root, ".gitignore", b".frob/\n");
+    // frob:ticket 01M9M2RP2P8YNMTH8Z4PVB66AW
+    // A test-capable source file makes COV001 run, which has its own opaque caveat.
+    write(root, "a.py", b"def f():\n    return 1\n");
     let report = run(root, &options()).expect("run");
     let unresolved: Vec<_> = report
         .findings
