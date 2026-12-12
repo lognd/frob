@@ -33,61 +33,19 @@ impl GitRun {
     }
 }
 
-/// Attempts a git command gets while another process holds a git lock file.
-const LOCK_ATTEMPTS: u32 = 8;
-/// First backoff ceiling after a lock collision; doubles per attempt up to [`LOCK_BACKOFF_MAX`].
-const LOCK_BACKOFF_BASE: Duration = Duration::from_millis(100);
-/// Largest backoff ceiling after a lock collision.
-const LOCK_BACKOFF_MAX: Duration = Duration::from_secs(2);
-
-/// True when git's output says it could not take `index.lock` (or another `.lock`) because it exists,
-/// or (Windows) could not open a `.git` file a concurrent writer was mid-rename on ("Permission denied").
-fn is_lock_collision(text: &str) -> bool {
-    (text.contains(".lock")
-        && (text.contains("File exists") || text.contains("another git process")))
-        || (text.contains("unable to access") && text.contains("Permission denied"))
-}
-
 /// Run `git <args>` in `cwd` through `repo`'s runner, retrying with backoff while a concurrent writer holds a git lock (frob:ticket 01M4DYPDCTK6KR5DXFQW7NXA6R).
+// frob:ticket 01M9NBRZHGB4SMA1XS42T3QTGX
 pub(crate) fn git(repo: &Repo, cwd: &Path, args: &[&str]) -> Result<GitRun, LandError> {
-    git_with_backoff(
-        repo,
-        cwd,
-        args,
-        LOCK_BACKOFF_BASE,
-        LOCK_BACKOFF_MAX,
-        &std::thread::sleep,
-    )
-}
-
-/// [`git`] with an explicit backoff and an injected `pause`, so a test need not wait seconds.
-fn git_with_backoff(
-    repo: &Repo,
-    cwd: &Path,
-    args: &[&str],
-    base: Duration,
-    max: Duration,
-    pause_for: &dyn Fn(Duration),
-) -> Result<GitRun, LandError> {
-    let mut run = spawn(repo, cwd, Program::Git, args)?;
-    for attempt in 1..LOCK_ATTEMPTS {
-        if run.ok() || !is_lock_collision(&run.text) {
-            return Ok(run);
-        }
-        // Half the ceiling fixed, half jittered, so racing processes spread out.
-        let pause = gob_time::equal_jitter(
-            gob_time::backoff_ceiling(base, max, attempt),
-            attempt,
-            "git-lock",
-        );
-        tracing::warn!(attempt, ?pause, args = %args.join(" "), "git lock held by another process; backing off");
-        pause_for(pause);
-        run = spawn(repo, cwd, Program::Git, args)?;
-    }
-    if !run.ok() && is_lock_collision(&run.text) {
-        tracing::warn!(args = %args.join(" "), "git lock still held after the retry budget");
-    }
-    Ok(run)
+    tracing::info!(args = %args.join(" "), cwd = %Shown::of(cwd), "land spawn");
+    let opts = gob_git::GitOpts::with_timeout(TIMEOUT);
+    let out = repo
+        .git(cwd, args, &opts)
+        .map_err(|e| LandError::Config(e.to_string()))?;
+    Ok(GitRun {
+        code: out.code,
+        text: out.text.trim().to_owned(),
+        stdout: out.stdout.trim().to_owned(),
+    })
 }
 
 /// Git's refusal text made readable for a message: tabs (the file list's indent) become spaces, and a
@@ -145,22 +103,14 @@ pub(crate) fn cargo_env() -> gob_exec::EnvPolicy {
 
 fn spawn(repo: &Repo, cwd: &Path, program: Program, args: &[&str]) -> Result<GitRun, LandError> {
     let name = format!("{program:?}");
-    let policy = if program == Program::Cargo {
-        cargo_env()
-    } else {
-        gob_exec::EnvPolicy::Inherit
-    };
-    let spec = if program == Program::Git {
-        gob_git::git_spec(cwd, args, TIMEOUT)
-    } else {
-        Spec {
-            program,
-            args: args.iter().map(|s| (*s).to_owned()).collect(),
-            cwd: Some(cwd.to_path_buf()),
-            env: Vec::new(),
-            timeout: TIMEOUT,
-            capture: true,
-        }
+    let policy = cargo_env();
+    let spec = Spec {
+        program,
+        args: args.iter().map(|s| (*s).to_owned()).collect(),
+        cwd: Some(cwd.to_path_buf()),
+        env: Vec::new(),
+        timeout: TIMEOUT,
+        capture: true,
     };
     tracing::info!(program = %name, args = %args.join(" "), cwd = %Shown::of(cwd), "land spawn");
     let out = repo
@@ -200,34 +150,16 @@ pub(crate) fn lock_exclusive(lock: &Path) -> Result<std::fs::File, LandError> {
 mod tests {
     use super::*;
 
-    // frob:ticket 01M4DYPDCTK6KR5DXFQW7NXA6R
-    // frob:tests crates/frob-land/src/git.rs::git_with_backoff
+    // frob:ticket 01M9NBRZHGB4SMA1XS42T3QTGX
+    // frob:tests crates/frob-land/src/git.rs::git
     #[test]
-    fn a_git_command_waits_out_a_held_index_lock() {
+    fn land_git_reports_the_exit_code_and_stdout_of_a_run() {
         let dir = tempfile::tempdir().expect("tempdir");
         let repo = Repo::init(dir.path()).expect("init");
-        std::fs::write(dir.path().join("f.txt"), "x\n").expect("file");
-        let lock = repo.git_dir().join("index.lock");
-        std::fs::write(&lock, b"").expect("lock");
-        let blocked = spawn(&repo, dir.path(), Program::Git, &["add", "f.txt"]).expect("spawn");
-        assert!(
-            !blocked.ok() && is_lock_collision(&blocked.text),
-            "{}",
-            blocked.text
-        );
-        // The injected pause stands in for the wait: the other process releases the lock "during" it.
-        let release_on_pause = |_: Duration| std::fs::remove_file(&lock).expect("release");
-        let run = git_with_backoff(
-            &repo,
-            dir.path(),
-            &["add", "f.txt"],
-            Duration::from_millis(50),
-            Duration::from_millis(400),
-            &release_on_pause,
-        )
-        .expect("git");
-        assert!(!lock.exists(), "the pause released the lock");
-        assert!(run.ok(), "retried until the lock cleared: {}", run.text);
+        let run = git(&repo, dir.path(), &["rev-parse", "--git-dir"]).expect("git");
+        assert!(run.ok() && run.stdout.contains(".git"), "{}", run.text);
+        let bad = git(&repo, dir.path(), &["rev-parse", "--verify", "nope"]).expect("git");
+        assert!(!bad.ok());
     }
 
     // frob:ticket 01M9GMH1NEJ3Z422JSAZCZ7T0Q
@@ -239,19 +171,6 @@ mod tests {
         assert!(!out.contains('\t') && out.contains("    f.toml"), "{out}");
         assert!(out.contains("line endings"), "{out}");
         assert_eq!(explain_refusal("fatal: x\ty"), "fatal: x    y");
-    }
-
-    // frob:ticket 01M4DYPDCTK6KR5DXFQW7NXA6R
-    // frob:tests crates/frob-land/src/git.rs::is_lock_collision
-    #[test]
-    fn only_lock_collisions_are_retried() {
-        assert!(is_lock_collision(
-            "fatal: Unable to create '/r/.git/index.lock': File exists."
-        ));
-        assert!(!is_lock_collision("fatal: not a git repository"));
-        assert!(!is_lock_collision(
-            "error: Your local changes would be overwritten"
-        ));
     }
 
     /// Marker variable: set, the probe test builds a package through [`cargo`]; unset, it does nothing.

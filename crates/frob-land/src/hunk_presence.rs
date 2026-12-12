@@ -184,30 +184,16 @@ fn branch_commits(repo: &Repo, wt: &Path, base: &str, pre: &str) -> Result<Strin
 }
 
 // frob:ticket 01M7AVDYTWT6TV0C7FFJ59JH0S
+// frob:ticket 01M9NBRZHGB4SMA1XS42T3QTGX
 /// Paths changed between `from` and `to` (renames off, so both ends of a rename are listed).
-fn changed_paths(
-    repo: &Repo,
-    wt: &Path,
-    from: &str,
-    to: &str,
-) -> Result<BTreeSet<String>, LandError> {
-    let run = git(
-        repo,
-        wt,
-        &["diff", "--name-only", "--no-renames", "-z", from, to],
-    )?;
-    if !run.ok() {
-        return Err(LandError::Config(format!(
-            "git diff {from} {to}: {}",
-            run.text
-        )));
-    }
-    Ok(run
-        .stdout
-        .split('\0')
-        .filter(|p| !p.is_empty())
-        .map(str::to_owned)
-        .collect())
+fn changed_paths(repo: &Repo, from: &str, to: &str) -> Result<BTreeSet<String>, LandError> {
+    let changed = repo
+        .diff_names(
+            &gob_git::TreeRef::Ref(from.to_owned()),
+            &gob_git::TreeRef::Ref(to.to_owned()),
+        )
+        .map_err(|e| LandError::Config(format!("diff {from} {to}: {e}")))?;
+    Ok(changed.into_iter().map(|c| c.path).collect())
 }
 
 // frob:ticket 01M7AVDYTWT6TV0C7FFJ59JH0S
@@ -221,11 +207,11 @@ fn sides_disjoint(repo: &Repo, wt: &Path, base: &str, pre: &str) -> Result<bool,
         return Ok(false);
     }
     let mb = mb.text.trim().to_owned();
-    let theirs = changed_paths(repo, wt, &mb, base)?;
+    let theirs = changed_paths(repo, &mb, base)?;
     if theirs.is_empty() {
         return Ok(true);
     }
-    let ours = changed_paths(repo, wt, &mb, pre)?;
+    let ours = changed_paths(repo, &mb, pre)?;
     Ok(theirs.is_disjoint(&ours))
 }
 
