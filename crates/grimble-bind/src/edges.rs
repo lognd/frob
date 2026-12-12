@@ -138,6 +138,18 @@ fn declared_pairs(model: &Model) -> BTreeSet<(String, String)> {
     out
 }
 
+/// True for a gap edge that names nothing in the repository: an external import, or a call whose
+/// callee has no candidate anywhere (a standard-library or third-party call), so it crosses no owners.
+// frob:ticket 01M9KTGG6CFSJ47GMBRH2GX60D
+fn is_external_gap(edge: &StatusEdge) -> bool {
+    match edge.reason {
+        Some(GapReason::External) => true,
+        Some(GapReason::Unbound) => edge.kind == EdgeKind::Calls,
+        _ => false,
+    }
+}
+
+// frob:ticket 01M9KTGG6CFSJ47GMBRH2GX60D
 fn classify(cx: &Cx<'_>, edge: &StatusEdge, out: &mut Output, t: &mut Tally) {
     out.count(RULE, 1);
     let from = end_of(cx, &edge.from.to_string());
@@ -151,7 +163,7 @@ fn classify(cx: &Cx<'_>, edge: &StatusEdge, out: &mut Output, t: &mut Tally) {
     let Some(to) = &edge.to else {
         // A gap: nothing can be claimed about the target, except that a package outside the
         // repository is not an edge between owners at all.
-        if edge.reason == Some(GapReason::External) {
+        if is_external_gap(edge) {
             return;
         }
         if first_call_of_caller(t, edge) {

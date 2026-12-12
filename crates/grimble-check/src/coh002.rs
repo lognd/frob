@@ -359,6 +359,23 @@ fn calls_in(term: &Term, n: NodeId, out: &mut Vec<(NodeId, Vec<String>)>) {
     }
 }
 
+/// The first call in `unit`'s own body (nested units excluded, source order) whose callee is one of `names`.
+// frob:ticket 01M9KTGKNPTY7V8G3FJ283V2TD
+pub(crate) fn first_call_named(term: &Term, unit: NodeId, names: &[String]) -> Option<NodeId> {
+    let mut calls = Vec::new();
+    calls_in(term, unit, &mut calls);
+    calls
+        .into_iter()
+        .filter(|(_, path)| path.last().is_some_and(|c| names.contains(c)))
+        .map(|(call, _)| call)
+        .min_by_key(|&call| {
+            term.node(call)
+                .location()
+                .span()
+                .map(|sp| u32::from(sp.range.start()))
+        })
+}
+
 /// The body-based class of `call` the COH pass inferred, Unknown when it inferred none.
 // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
 fn inferred_class(term: &Term, opts: &Coh002Options, call: NodeId) -> EffectClass {

@@ -66,6 +66,25 @@ fn src_layout_python_import_across_owners_is_an_error() {
     );
 }
 
+// frob:ticket 01M9KTGG6CFSJ47GMBRH2GX60D
+// frob:tests crates/grimble-bind/src/edges.rs::sys013
+#[test]
+fn a_standard_library_call_is_not_an_edge_that_cannot_be_placed() {
+    let m = model("app/**", "lib/**");
+    let b = bind(
+        &m,
+        &[
+            (
+                "app/use.py",
+                "import os\n\n\ndef go():\n    return os.getcwd()\n",
+            ),
+            ("lib/other.py", "def other():\n    return 1\n"),
+        ],
+    );
+    let f = sys013(&b);
+    assert!(f.is_empty(), "{f:?}");
+}
+
 // frob:tests crates/grimble-bind/src/edges.rs::sys013
 #[test]
 fn a_method_name_collision_is_no_edge_and_unknown_receivers_give_one_unresolved() {

@@ -11,6 +11,7 @@ mod coh002_effects;
 mod coh002_match;
 mod coh002_roles;
 mod coh002_rule;
+mod coh002_site;
 mod coh003;
 mod coh003_external;
 mod coh003_layers;

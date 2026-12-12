@@ -24,7 +24,7 @@ use rayon::prelude::*;
 
 use crate::callee_effects::{CalleeInput, infer_callee_effects};
 use crate::coh001::{Coh001, CohOptions, coh001};
-use crate::coh002::{Coh002, Coh002Options, Coh002Unresolved, UnitRole, coh002};
+use crate::coh002::{Coh002, Coh002Options, Coh002Unresolved, UnitRole, coh002, first_call_named};
 use crate::coh003::{Coh003, Coh003Options, Coh003Unresolved, DEFAULT_MAX_LEVEL_SPREAD, coh003};
 use crate::coh004::{Coh004, Coh004Options, coh004, is_test_unit};
 use crate::layers::{ModelLayers, coh003_options, definitions};
@@ -259,6 +259,7 @@ fn judge_coh001(f: &PathFile<'_>, folded: &Folded, opts: &CohOptions, report: &m
 
 // frob:ticket 01M9AEK1Q5QH1G8S6WTSS778GB
 // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
+// frob:ticket 01M9KTGKNPTY7V8G3FJ283V2TD
 /// Judge every function of one file with COH002 and push the findings.
 fn judge_coh002(f: &PathFile<'_>, folded: &Folded, opts: &Coh002Options, report: &mut PathReport) {
     if gob_symbols::is_test_path(f.path) {
@@ -267,6 +268,8 @@ fn judge_coh002(f: &PathFile<'_>, folded: &Folded, opts: &Coh002Options, report:
         return;
     }
     let mut unknown: Vec<String> = Vec::new();
+    // The earliest call of an unknown callee: where the per-file Unresolved is anchored.
+    let mut unknown_at: Option<(usize, usize)> = None;
     let roles = declared_roles(folded, f.language, f.text);
     for unit in function_units(folded) {
         let name = folded.term.node(unit).name().unwrap_or("<anonymous>");
@@ -296,6 +299,9 @@ fn judge_coh002(f: &PathFile<'_>, folded: &Folded, opts: &Coh002Options, report:
                 }
             }
             Coh002::Unresolved(Coh002Unresolved::UnknownCallees { callees }) => {
+                let site = first_call_named(&folded.term, unit, &callees)
+                    .map(|call| range_of(folded, call));
+                unknown_at = [unknown_at, site].into_iter().flatten().min();
                 unknown.extend(callees);
             }
             Coh002::Unresolved(Coh002Unresolved::UnverifiedShell { decisions }) => {
@@ -327,7 +333,7 @@ fn judge_coh002(f: &PathFile<'_>, folded: &Folded, opts: &Coh002Options, report:
             rule: COH002,
             severity: Severity::Unresolved,
             file: f.path.to_owned(),
-            range: (0, 0),
+            range: unknown_at.unwrap_or((0, 0)),
             message: format!(
                 "branches call callees with an unknown effect ({}); the language adapter cannot place them; add them to [coh] effect_calls or trivial",
                 unknown.join(", ")
