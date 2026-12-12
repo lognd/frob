@@ -693,6 +693,38 @@ fn unresolved_argument_reason_is_dedicated_not_unresolved_edge() {
     assert_eq!(f[0].reason, Some(grimble_bind::Reason::UnresolvedArgument));
 }
 
+// frob:ticket 01M9P03QYDMMHG35W3KSBFJ39G
+// frob:tests crates/grimble-bind/src/caps.rs::cap001
+#[test]
+fn a_dynamic_argument_under_a_host_grant_gates_the_run() {
+    let grant = "  may net.connect(\"api.example.com\") because=\"api\";\n";
+    for src in [
+        "import urllib.request\n\ndef go(h):\n    urllib.request.urlopen('https://' + h + '/x')\n",
+        "import urllib.request\n\ndef go(u):\n    urllib.request.urlopen(u)\n",
+        "import urllib.request\n\ndef go():\n    urllib.request.urlopen('//evil.com/x')\n",
+    ] {
+        let b = bind_py(src, grant);
+        let f = of(&b, "CAP001");
+        assert!(
+            !f.is_empty() && f.iter().all(|f| f.reason.is_none() || f.required),
+            "{src}: {:?}",
+            b.findings
+        );
+    }
+}
+
+// frob:ticket 01M9P03QYDMMHG35W3KSBFJ39G
+// frob:tests crates/grimble-bind/src/caps.rs::cap001
+#[test]
+fn a_granted_literal_or_protocol_relative_host_still_passes() {
+    let grant = "  may net.connect(\"api.example.com\") because=\"api\";\n";
+    let b = bind_py(
+        "import urllib.request\n\ndef go():\n    urllib.request.urlopen('https://api.example.com/x')\n",
+        grant,
+    );
+    assert!(of(&b, "CAP001").is_empty(), "{:?}", b.findings);
+}
+
 // frob:ticket 01M61Y35309KEQP2SPTQHP1AT8
 // frob:tests crates/grimble-bind/src/caps.rs::evaluate
 #[test]

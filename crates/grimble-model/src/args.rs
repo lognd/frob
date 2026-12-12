@@ -581,14 +581,16 @@ fn validate_host(arg: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Parses an observed `scheme://user@host:port/path`, `host:port` or `host`.
+/// Parses an observed `scheme://user@host:port/path`, `//host/path`, `host:port` or `host`.
 fn observed_host(s: &str) -> Option<HostPort> {
     if s.contains(['\\', '%', '*', '{', '}']) || s.chars().any(char::is_whitespace) {
         return None;
     }
+    // frob:ticket 01M9P03QYDMMHG35W3KSBFJ39G
+    // a protocol-relative `//host/path` names its host with no scheme
     let (scheme, rest) = match s.split_once("://") {
         Some((sc, r)) => (Some(sc.to_ascii_lowercase()), r),
-        None => (None, s),
+        None => (None, s.strip_prefix("//").unwrap_or(s)),
     };
     let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
     // the host is what follows the LAST `@`: `https://api.example.com@evil.com/` is evil.com
@@ -842,6 +844,14 @@ mod tests {
         assert_eq!(j("*", "example.com:22"), Judgement::Match);
         assert_eq!(j("[::1]:80", "[::1]:80"), Judgement::Match);
         assert_eq!(j("example.com", "ex\\@mple.com"), Judgement::Unknown);
+        // frob:ticket 01M9P03QYDMMHG35W3KSBFJ39G
+        // a protocol-relative URL names its host: a foreign one is a mismatch, the granted one is not
+        assert_eq!(j("api.example.com", "//evil.com"), Judgement::NoMatch);
+        assert_eq!(j("api.example.com", "//evil.com/x"), Judgement::NoMatch);
+        assert_ne!(
+            j("api.example.com", "//api.example.com/x"),
+            Judgement::NoMatch
+        );
     }
 
     // frob:tests crates/grimble-model/src/args.rs::validate

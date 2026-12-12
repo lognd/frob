@@ -308,6 +308,41 @@ fn a_granted_literal_host_prefix_plus_a_variable_is_covered() {
     assert!(f.is_empty(), "{f:?}");
 }
 
+// frob:ticket 01M9P03QYDMMHG35W3KSBFJ39G
+// frob:tests crates/grimble-bind/src/caps.rs::cap001
+#[test]
+fn a_typescript_dynamic_or_protocol_relative_fetch_gates_the_run() {
+    for src in [
+        "export const a = (u: string) => fetch(u);\n",
+        "export const a = (h: string) => fetch('https://' + h + '/x');\n",
+        "export const a = () => fetch('//evil.com');\n",
+    ] {
+        let b = bind_src(
+            "src/x.ts",
+            src,
+            "  may net.connect(\"api.example.com\") because=\"api\";\n",
+        );
+        let f: Vec<_> = b.findings.iter().filter(|f| f.rule == "CAP001").collect();
+        assert!(
+            !f.is_empty() && f.iter().all(|f| f.reason.is_none() || f.required),
+            "{src}: {:?}",
+            b.findings
+        );
+    }
+    let b = bind_src(
+        "src/x.ts",
+        "export const a = () => fetch('//api.example.com/x');\n",
+        "  may net.connect(\"api.example.com\") because=\"api\";\n",
+    );
+    assert!(
+        !b.findings
+            .iter()
+            .any(|f| f.rule == "CAP001" && f.reason.is_none()),
+        "{:?}",
+        b.findings
+    );
+}
+
 // frob:ticket 01M973TCJ90FQDPJHT1WTY5YN7
 // frob:tests crates/grimble-bind/src/caps.rs::evaluate
 #[test]

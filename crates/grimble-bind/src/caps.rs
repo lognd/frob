@@ -3593,6 +3593,7 @@ fn env_level(cx: &Cx<'_>, e: &crate::model::Entity, atom: &str, us: &[&Use]) -> 
 /// Argument findings keyed by (atom, observed argument or None when unfolded, granted arguments).
 type ByArg<'a> = BTreeMap<(&'a str, Option<String>, Vec<String>), Vec<&'a Use>>;
 
+// frob:ticket 01M9P03QYDMMHG35W3KSBFJ39G
 #[allow(clippy::too_many_lines)] // one pass per node: exact, argument and may findings together
 fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, out: &mut Output) {
     let undeclared = matrix_undeclared(cx, uses, today);
@@ -3699,9 +3700,13 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                     None => {
                         let anchor = format!("cap/{}/{atom}/arg", e.anchor);
                         push_flagged(out, e, atom, Cell::Unknown);
+                        // frob:ticket 01M9P03QYDMMHG35W3KSBFJ39G
+                        // An argument-restricted grant cannot be checked against a dynamic argument,
+                        // so the finding gates the run whatever the node's trust: a non-literal
+                        // argument must not bypass the narrowing the author wrote.
                         emit_unresolved(
                             out,
-                            low,
+                            true,
                             "CAP001",
                             Reason::UnresolvedArgument,
                             &format!(
