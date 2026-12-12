@@ -294,6 +294,26 @@ fn create_element_class_entries_resolve_part_5() {
     assert_eq!(set(&p), ["base-token", "extra-token"].into());
 }
 
+// frob:ticket 01M9MHQ4KB4CE2HK2EC2GGMF3S
+// frob:tests crates/crunk-ingest/src/jsx/style.rs::declarations
+#[test]
+fn both_string_branches_of_a_style_ternary_are_read() {
+    let src = "const A = () => <div style={{ color: on ? '#f00' : '#0f0' }} />;\n";
+    let p = tsx(src);
+    assert_eq!(p.declarations.len(), 2);
+    let spans: Vec<_> = p.declarations.iter().map(|d| d.colors[0].span).collect();
+    assert_eq!(&src[spans[0].0..spans[0].1], "#f00");
+    assert_eq!(&src[spans[1].0..spans[1].1], "#0f0");
+}
+
+// frob:ticket 01M9MHQ4KB4CE2HK2EC2GGMF3S
+// frob:tests crates/crunk-ingest/src/jsx/style.rs::declarations
+#[test]
+fn a_string_argument_of_a_call_in_a_style_value_is_not_a_branch() {
+    let p = tsx("const A = () => <div style={{ color: pick('#f00') }} />;\n");
+    assert!(p.declarations.is_empty());
+}
+
 // frob:tests crates/crunk-ingest/src/jsx/classes.rs::from_create_element
 #[test]
 fn create_element_computed_shapes_are_dynamic_not_guessed() {

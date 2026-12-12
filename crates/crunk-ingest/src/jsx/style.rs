@@ -27,6 +27,19 @@ enum Value<'a> {
 /// The `(offset in entry, value)` of an object entry `key: value`, `None` for a shorthand entry
 /// or a value that is computed.
 fn entry_value(entry: &str) -> Option<(usize, Value<'_>)> {
+    let (start, value) = entry_source(entry)?;
+    if is_number(value) {
+        return Some((start, Value::Number(value)));
+    }
+    if let Some(inner) = quoted_inner(value) {
+        return Some((start + 1, Value::Text(inner)));
+    }
+    None
+}
+
+/// The `(offset in entry, text)` of the value of an object entry `key: value`, whatever it is;
+/// `None` for a shorthand entry, a spread or a method.
+fn entry_source(entry: &str) -> Option<(usize, &str)> {
     let key_end = match entry.chars().next()? {
         q @ ('"' | '\'') => 1 + entry[1..].find(q)? + 1,
         _ => entry
@@ -38,14 +51,59 @@ fn entry_value(entry: &str) -> Option<(usize, Value<'_>)> {
     let value_text = after_key.strip_prefix(':')?;
     let lead = value_text.len() - value_text.trim_start().len();
     let start = colon + 1 + lead;
-    let value = entry[start..].trim_end();
-    if is_number(value) {
-        return Some((start, Value::Number(value)));
+    Some((start, entry[start..].trim_end()))
+}
+
+// frob:ticket 01M9MHQ4KB4CE2HK2EC2GGMF3S
+/// The string literals that are branches of a computed `value` (`cond ? '#f00' : '#0f0'`,
+/// `a || 'red'`), each as `(offset in value, inner text)`.
+///
+/// Empty unless the value has a conditional or logical operator. A literal inside call
+/// arguments, an index, an object or an array is an argument, not a branch, and is left out.
+fn branch_literals(value: &str) -> Vec<(usize, &str)> {
+    let branches = value.contains("||")
+        || value.contains("&&")
+        || value
+            .match_indices('?')
+            .any(|(i, _)| !value[i + 1..].starts_with('.'));
+    if !branches {
+        return Vec::new();
     }
-    if let Some(inner) = quoted_inner(value) {
-        return Some((start + 1, Value::Text(inner)));
+    let mut found = Vec::new();
+    let mut opaque: Vec<bool> = Vec::new();
+    let mut prev = ' ';
+    let mut chars = value.char_indices();
+    while let Some((i, c)) = chars.next() {
+        match c {
+            '"' | '\'' | '`' => {
+                let mut end = None;
+                while let Some((j, d)) = chars.next() {
+                    if d == '\\' {
+                        chars.next();
+                    } else if d == c {
+                        end = Some(j);
+                        break;
+                    }
+                }
+                let Some(end) = end else { break };
+                if !opaque.contains(&true)
+                    && let Some(inner) = quoted_inner(&value[i..=end])
+                {
+                    found.push((i + 1, inner));
+                }
+            }
+            '(' => opaque.push(prev.is_alphanumeric() || matches!(prev, '_' | '$' | ')' | ']')),
+            '[' | '{' => opaque.push(true),
+            ')' | ']' | '}' => {
+                opaque.pop();
+            }
+            _ => {}
+        }
+        if !c.is_whitespace() {
+            prev = c;
+        }
     }
-    None
+    found
 }
 
 /// The text between the quotes when `value` is exactly one string or substitution-free template.
@@ -94,6 +152,7 @@ fn parse_number(value: &str) -> Option<f64> {
         .filter(|n| n.is_finite())
 }
 
+// frob:ticket 01M9MHQ4KB4CE2HK2EC2GGMF3S
 /// Every literal entry of every inline style object of the file, in source order.
 pub(super) fn declarations(cx: &Cx<'_>, root_font_size: f64) -> Vec<Declaration> {
     let mut found: Vec<(usize, Declaration)> = Vec::new();
@@ -102,29 +161,26 @@ pub(super) fn declarations(cx: &Cx<'_>, root_font_size: f64) -> Vec<Declaration>
         let Some((start, end)) = cx.range(d.node) else {
             continue;
         };
-        let Some((offset, value)) = entry_value(&cx.src[start..end]) else {
-            skipped += 1;
-            tracing::debug!(property = %d.property, "jsx style: computed value skipped");
+        let entry = &cx.src[start..end];
+        let Some((offset, value)) = entry_value(entry) else {
+            let branches = entry_source(entry)
+                .map(|(lead, text)| (lead, branch_literals(text)))
+                .unwrap_or_default();
+            if branches.1.is_empty() {
+                skipped += 1;
+                tracing::debug!(property = %d.property, "jsx style: computed value skipped");
+            }
+            for (inner, text) in branches.1 {
+                let at = start + branches.0 + inner;
+                found.push((at, text_declaration(cx, &d.property, text, at, root_font_size)));
+            }
             continue;
         };
         let at = start + offset;
         let declaration = match value {
             Value::Number(text) => number(&d.property, text, at, cx),
             Value::Text("") => continue,
-            Value::Text(text) => {
-                let facts = value_facts(text, at, root_font_size);
-                Declaration {
-                    prop: d.property.clone(),
-                    value: text.to_owned(),
-                    line: cx.lines.line_of(at),
-                    span: (at, at + text.len()),
-                    waivers: Vec::new(),
-                    colors: facts.colors,
-                    lengths: facts.lengths,
-                    var_refs: facts.var_refs,
-                    unreadable_colors: facts.unreadable_colors,
-                }
-            }
+            Value::Text(text) => text_declaration(cx, &d.property, text, at, root_font_size),
         };
         found.push((at, declaration));
     }
@@ -135,6 +191,29 @@ pub(super) fn declarations(cx: &Cx<'_>, root_font_size: f64) -> Vec<Declaration>
         "jsx style: inline styles read"
     );
     found.into_iter().map(|(_, d)| d).collect()
+}
+
+// frob:ticket 01M9MHQ4KB4CE2HK2EC2GGMF3S
+/// The declaration of `property` whose value is the literal `text` at byte `at`.
+fn text_declaration(
+    cx: &Cx<'_>,
+    property: &str,
+    text: &str,
+    at: usize,
+    root_font_size: f64,
+) -> Declaration {
+    let facts = value_facts(text, at, root_font_size);
+    Declaration {
+        prop: property.to_owned(),
+        value: text.to_owned(),
+        line: cx.lines.line_of(at),
+        span: (at, at + text.len()),
+        waivers: Vec::new(),
+        colors: facts.colors,
+        lengths: facts.lengths,
+        var_refs: facts.var_refs,
+        unreadable_colors: facts.unreadable_colors,
+    }
 }
 
 /// A numeric style value: `px` unless the property is unitless.
@@ -173,7 +252,17 @@ fn number(property: &str, text: &str, at: usize, cx: &Cx<'_>) -> Declaration {
 mod tests {
     use super::*;
 
-    // frob:tests crates/crunk-ingest/src/jsx/style.rs::declarations
+    // frob:tests crates/crunk-ingest/src/jsx/style.rs::branch_literals
+    #[test]
+    fn branch_literals_skip_call_arguments_and_indexes() {
+        let got = branch_literals("on ? 'a' : (x || \"b\")");
+        assert_eq!(got, [(6, "a"), (18, "b")]);
+        assert!(branch_literals("on ? f('a') : t['b']").is_empty());
+        assert!(branch_literals("'plain'").is_empty());
+        assert!(branch_literals("a?.b").is_empty());
+    }
+
+    // frob:tests crates/crunk-ingest/src/jsx/style.rs::entry_value
     #[test]
     fn entry_values_are_literals_or_nothing() {
         assert_eq!(entry_value("width: 44"), Some((7, Value::Number("44"))));
