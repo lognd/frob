@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Given a held index.lock When any product runs a local git command through gob-git Then it retries with backoff before failing", "Given the workspace When grepping for gob_git::git_spec outside gob-git Then no caller builds its own spec"]
+moved = []
+at = "2026-12-12T14:51:19Z"
+actor = "lognd"
+rev = 1
