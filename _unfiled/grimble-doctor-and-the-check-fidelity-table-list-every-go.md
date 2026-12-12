@@ -4,7 +4,8 @@ title = "grimble doctor and the check fidelity table list every Go capability as
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T11:53:48Z"
-updated = "2026-12-12T11:53:48Z"
+updated = "2026-12-12T11:53:49Z"
 +++
