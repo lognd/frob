@@ -4,7 +4,8 @@ title = "COLOR001 docs say fix applies within color_tolerance but the machine ce
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-12T07:15:43Z"
-updated = "2026-12-12T07:15:43Z"
+updated = "2026-12-12T07:15:57Z"
 +++
