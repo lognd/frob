@@ -64,6 +64,7 @@ expression: v
       "cargo": "[version]",
       "detected": [],
       "pytest": "[version]",
+      "pytest_remedy": "[remedy]",
       "python": "[version]",
       "rustc": "[version]"
     }

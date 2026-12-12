@@ -354,15 +354,24 @@ fn kv(label: &str, value: Option<&str>) -> Vec<String> {
 
 // frob:ticket 01M97H3T8QATWW5QA5WZBTSVNB
 // frob:ticket 01M9GMGY3AKD20QGM9S3NAYZA9
+// frob:ticket 01M9M2RG17WVCX54SN890AHWHM
 /// The rows of `frob doctor`: one aligned section per survey (toolchain, git, cache, ... languages).
 #[allow(clippy::too_many_lines)] // one flat list of sections; splitting would only scatter it
 pub fn doctor_rows(d: &DoctorData) -> Vec<String> {
     let mut out = vec!["frob doctor".to_owned()];
+    let pytest_missing = d
+        .toolchain
+        .pytest_remedy
+        .as_ref()
+        .map(|r| format!("- (not found; {r})"));
     let mut toolchain = vec![
         kv("rustc", d.toolchain.rustc.as_deref()),
         kv("cargo", d.toolchain.cargo.as_deref()),
         kv("python", d.toolchain.python.as_deref()),
-        kv("pytest", d.toolchain.pytest.as_deref()),
+        kv(
+            "pytest",
+            d.toolchain.pytest.as_deref().or(pytest_missing.as_deref()),
+        ),
     ];
     toolchain.extend(d.toolchain.detected.iter().map(|t| {
         let missing = t.remedy.as_ref().map(|r| format!("- (not found; {r})"));

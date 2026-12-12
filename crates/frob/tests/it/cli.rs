@@ -52,6 +52,7 @@ fn doctor_piped_is_json_envelope_even_with_cfg001() {
             ".data.toolchain.cargo" => "[version]",
             ".data.toolchain.python" => "[version]",
             ".data.toolchain.pytest" => "[version]",
+            ".data.toolchain.pytest_remedy" => "[remedy]",
             ".data.cache.dir" => "[path]",
             ".data.config.path" => "[path]",
             ".data.git.root" => "[path]",

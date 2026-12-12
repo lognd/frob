@@ -629,7 +629,14 @@ expression: v
           "type": "array"
         },
         "pytest": {
-          "description": "First line of `pytest --version`, when found; the Python coverage evidence needs it.",
+          "description": "First line of `pytest --version` as `frob test` launches it (`[tests] python`, else the `.venv`, else `pytest` on `PATH`), when found; the Python coverage evidence needs it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pytest_remedy": {
+          "description": "How to install pytest, when it did not run.",
           "type": [
             "string",
             "null"

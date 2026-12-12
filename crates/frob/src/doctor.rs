@@ -96,8 +96,10 @@ pub struct Toolchain {
     pub cargo: Option<String>,
     /// First line of `python3 --version` (else `python --version`), when found; the Python adapters and tool stages need it.
     pub python: Option<String>,
-    /// First line of `pytest --version`, when found; the Python coverage evidence needs it.
+    /// First line of `pytest --version` as `frob test` launches it (`[tests] python`, else the `.venv`, else `pytest` on `PATH`), when found; the Python coverage evidence needs it.
     pub pytest: Option<String>,
+    /// How to install pytest, when it did not run.
+    pub pytest_remedy: Option<String>,
     // frob:ticket 01M9GMGY3AKD20QGM9S3NAYZA9
     /// The tools the project's own languages need (Go, Java, .NET, Node, uv), each with its version or the way to install it; empty when the repository root names none.
     pub detected: Vec<DetectedTool>,
@@ -331,15 +333,43 @@ pub(crate) fn probe_with(
     }
 }
 
-/// The first of `names` whose `--version` runs, as its version line.
-// frob:ticket 01M97H3T8QATWW5QA5WZBTSVNB
-fn probe_any(runner: &Runner, names: &[&str], cwd: &std::path::Path) -> Option<String> {
-    names.iter().find_map(|name| {
-        let program = Program::Tool {
-            name: (*name).to_owned(),
-        };
-        probe(runner, program, cwd)
-    })
+/// How to get a pytest that `frob test` can run, shown when the probe finds none.
+const PYTEST_REMEDY: &str = "install it into the interpreter frob test uses (`python -m pip install pytest`, in the repository `.venv` or the interpreter `[tests] python` names)";
+
+/// The `[tests] python` interpreter name of the repository at `root`; empty when unset or unreadable.
+// frob:ticket 01M9M2RG17WVCX54SN890AHWHM
+fn tests_python_knob(root: &std::path::Path) -> String {
+    gob_config::load::<frob_evidence::TestsTable>(root, PRODUCT).map_or_else(
+        |e| {
+            tracing::warn!(error = %e, "[tests] unreadable; probing pytest without it");
+            String::new()
+        },
+        |l| l.value.python,
+    )
+}
+
+/// The version line of the pytest `frob test` would run (`[tests] python`, else the repository `.venv`, else `pytest` on `PATH`), probed the way it is launched.
+// frob:ticket 01M9M2RG17WVCX54SN890AHWHM
+fn probe_pytest(
+    runner: &Runner,
+    root: &std::path::Path,
+    python: &str,
+    cwd: &std::path::Path,
+) -> Option<String> {
+    let (program, prefix) = frob_evidence::provider::pytest_runner(root, python).into_parts();
+    let mut args: Vec<&str> = prefix.iter().map(String::as_str).collect();
+    args.push("--version");
+    probe_with(runner, program, cwd, &args)
+}
+
+/// [`probe_pytest`] with the interpreter the repository's `[tests] python` names.
+// frob:ticket 01M9M2RG17WVCX54SN890AHWHM
+fn probe_repo_pytest(
+    runner: &Runner,
+    root: &std::path::Path,
+    cwd: &std::path::Path,
+) -> Option<String> {
+    probe_pytest(runner, root, &tests_python_knob(root), cwd)
 }
 
 // frob:ticket 01M9GMGY3AKD20QGM9S3NAYZA9
@@ -668,11 +698,13 @@ impl Doctor {
     /// A refusal when the merge-driver check cannot read the repository config.
     // frob:ticket 01M97H3T8QATWW5QA5WZBTSVNB
     // frob:ticket 01M9GMGY3AKD20QGM9S3NAYZA9
+    // frob:ticket 01M9M2RG17WVCX54SN890AHWHM
     pub fn run(&self, ctx: &Context) -> Outcome<DoctorData> {
         let runner = Runner::new(Limits { jobs: 2 });
         let located = Located::discover(&ctx.cwd);
         let python = probe_python(&runner, &ctx.cwd);
         let python_warning = python_warning(&located.root, &python);
+        let pytest = probe_repo_pytest(&runner, &located.root, &ctx.cwd);
         let toolchain = Toolchain {
             rustc: probe(
                 &runner,
@@ -683,7 +715,8 @@ impl Doctor {
             ),
             cargo: probe(&runner, Program::Cargo, &ctx.cwd),
             python: python.version,
-            pytest: probe_any(&runner, &["pytest"], &ctx.cwd),
+            pytest: pytest.clone(),
+            pytest_remedy: pytest.is_none().then(|| PYTEST_REMEDY.to_owned()),
             detected: detected_tools(&runner, &located.root, &ctx.cwd),
         };
         let git = git_info(&located, &ctx.cwd);
@@ -1538,6 +1571,31 @@ mod verb_tests {
             .find(|t| t.tool == "go")
             .expect("go row");
         assert_eq!(go.version.is_none(), go.remedy.is_some());
+    }
+
+    // frob:ticket 01M9M2RG17WVCX54SN890AHWHM
+    // frob:tests crates/frob/src/doctor.rs::probe_pytest
+    #[test]
+    fn pytest_is_probed_through_the_configured_interpreter() {
+        let dir = tempfile::tempdir().unwrap();
+        let runner = Runner::new(Limits { jobs: 1 });
+        let found = probe_pytest(&runner, dir.path(), "frob-no-such-python", dir.path());
+        assert!(found.is_none());
+    }
+
+    // frob:ticket 01M9M2RG17WVCX54SN890AHWHM
+    // frob:tests crates/frob/src/text_view.rs::doctor_rows
+    #[test]
+    fn a_missing_pytest_row_carries_its_remedy() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut data = Doctor::default()
+            .run(&context(dir.path()))
+            .expect("doctor survey should succeed in a bare directory")
+            .data;
+        data.toolchain.pytest = None;
+        data.toolchain.pytest_remedy = Some(PYTEST_REMEDY.to_owned());
+        let rows = crate::text_view::doctor_rows(&data).join("\n");
+        assert!(rows.contains("not found; install it"), "{rows}");
     }
 
     // frob:ticket 01M97H3T8QATWW5QA5WZBTSVNB
