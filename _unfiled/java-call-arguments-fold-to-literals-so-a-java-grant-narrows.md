@@ -6,5 +6,12 @@ category = "todo"
 priority = "medium"
 reporter = "lognd"
 created = "2026-12-12T14:40:24Z"
-updated = "2026-12-12T14:40:24Z"
+updated = "2026-12-12T14:40:34Z"
+persona = "a Java developer writing grants"
+capability = "have a literal argument of a Java effect call narrow the grant"
+outcome_text = 'may fs.read("conf.json") style grants match Java calls the way they do for Python'
+
+[[acceptance]]
+text = 'Given Files.readAllBytes(Paths.get("conf.json")), When grimble check runs, Then the use carries the literal path conf.json'
+bound = false
 +++

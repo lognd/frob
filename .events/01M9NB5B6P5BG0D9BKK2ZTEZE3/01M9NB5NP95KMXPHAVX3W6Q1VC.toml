@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ['Given Files.readAllBytes(Paths.get("conf.json")), When grimble check runs, Then the use carries the literal path conf.json']
+moved = []
+at = "2026-12-12T14:40:34Z"
+actor = "lognd"
+rev = 1
