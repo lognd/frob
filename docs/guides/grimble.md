@@ -200,6 +200,36 @@ A usage error such as `E-CHECK-ONLY` names the bad `--only` value; an unknown
 word is neither a family nor an id. `grimble doctor --text` is the first thing
 to run when `check` says a model file did not parse.
 
+## Serving the model to an MCP client (`grimble serve`)
+
+`grimble serve` runs grimble as a read-only MCP server on stdin and stdout.
+It offers three tools, `check`, `graph` and `explore` (one node by `id`), and
+reads the repository in the directory it was started in (or `--cwd DIR serve`).
+
+Every launch mints a new random token and prints it once on stderr, never on
+stdout:
+
+```text
+grimble serve: token <64 hex digits>
+```
+
+The client that launches the process reads that line from stderr and then puts
+the token in `params._meta.token` of every request that has an `id`, for
+example:
+
+```text
+{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"token":"<token>"}}}
+```
+
+A request with no token, an empty one or a wrong one is refused with JSON-RPC
+error `-32001` ("unauthorized: bad or missing token") whatever its method, so
+a client that has not read the token yet learns nothing. Notifications get no
+reply. The token changes on every launch, so it cannot be written into a
+client's static configuration: the client has to launch `grimble serve` itself
+and capture stderr. A client that only wires up stdout sees `-32001` on its
+first request. Design background is in
+[cli-contract.md](../design/shared/cli-contract.md) (decision D29).
+
 ## On Windows (PowerShell)
 
 The `sh` blocks above assume bash or zsh (or Git Bash, or WSL). In Windows
