@@ -1,0 +1,8 @@
+kind = "create"
+title = "frob land leaves .wt/<id>.removing on disk on Windows"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T22:05:45Z"
+actor = "lognd"
+rev = 1
