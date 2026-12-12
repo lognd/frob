@@ -4558,7 +4558,9 @@ fn cap_no_detector(cx: &Cx<'_>, out: &mut Output) {
         let list = langs.iter().cloned().collect::<Vec<_>>().join(", ");
         let names = atoms.iter().cloned().collect::<Vec<_>>().join(", ");
         tracing::warn!(node = %e.anchor, langs = %list, "node owns code in a language with no capability detector");
-        out.unresolved(
+        // frob:ticket 01M9P4T6D0F8QN8H54HZY40A1E
+        // required: an unscanned language must gate the run, not exit 0
+        out.unresolved_required(
             "CAP001",
             Reason::Fidelity,
             &format!(
@@ -4568,6 +4570,98 @@ fn cap_no_detector(cx: &Cx<'_>, out: &mut Output) {
             &format!("cap/{}/no-detector", e.anchor),
             Some((e.file.as_str(), (e.span.start, e.span.end))),
         );
+    }
+}
+
+// frob:ticket 01M9P4T6D0F8QN8H54HZY40A1E
+/// True when the HTML `src` holds a `<script>` element with a non-empty body whose `type` is
+/// absent or names JavaScript, a module or TypeScript: code no capability detector reads. Found by
+/// parsing the markup, never by spelling.
+fn html_has_inline_script(src: &str) -> bool {
+    use gob_languages::{Language, ParseLimits, ParseResult, parse};
+    let ParseResult::Parsed(tree) = parse(Language::Html, src, &ParseLimits::default()) else {
+        return false;
+    };
+    let text = tree.text.clone();
+    let mut stack = vec![tree.root()];
+    while let Some(n) = stack.pop() {
+        if n.kind() == "script_element" {
+            let mut cur = n.walk();
+            let kids: Vec<_> = n.children(&mut cur).collect();
+            let has_body = kids
+                .iter()
+                .any(|c| c.kind() == "raw_text" && !c.byte_range().is_empty());
+            let ty = kids
+                .iter()
+                .filter(|c| c.kind() == "start_tag")
+                .flat_map(|t| {
+                    let mut w = t.walk();
+                    t.children(&mut w).collect::<Vec<_>>()
+                })
+                .filter(|a| a.kind() == "attribute")
+                .find_map(|a| {
+                    let raw = text.get(a.byte_range())?;
+                    let (k, v) = raw.split_once('=')?;
+                    k.trim()
+                        .eq_ignore_ascii_case("type")
+                        .then(|| v.trim().trim_matches(['"', '\'']).to_ascii_lowercase())
+                });
+            let code = ty.is_none_or(|t| {
+                t.is_empty()
+                    || t == "module"
+                    || t.contains("javascript")
+                    || t.contains("ecmascript")
+                    || t.contains("typescript")
+            });
+            if has_body && code {
+                return true;
+            }
+            continue;
+        }
+        let mut cur = n.walk();
+        stack.extend(n.children(&mut cur));
+    }
+    false
+}
+
+// frob:ticket 01M9P4T6D0F8QN8H54HZY40A1E
+/// One required Unresolved per node file holding an inline `<script>`: the script body is code
+/// the capability scan does not read, so the node must not read as clean.
+fn cap_inline_script(cx: &Cx<'_>, out: &mut Output) {
+    for e in cx
+        .model
+        .entities
+        .values()
+        .filter(|e| e.kind == EntityKind::Node && !e.external && e.owns_code())
+    {
+        let mut files: BTreeSet<&str> = BTreeSet::new();
+        for uo in cx.owners.units.values() {
+            let Owner::Must(n) = &uo.merged.owner else {
+                continue;
+            };
+            if n.as_str() == e.anchor {
+                files.insert(uo.file.as_str());
+            }
+        }
+        for path in files {
+            let Some(f) = cx.code.file(path) else {
+                continue;
+            };
+            if f.language != "html" || !f.source().is_some_and(|s| html_has_inline_script(&s)) {
+                continue;
+            }
+            tracing::warn!(node = %e.anchor, file = path, "inline script is not scanned");
+            out.unresolved_required(
+                "CAP001",
+                Reason::Fidelity,
+                &format!(
+                    "`{}` owns `{path}` with an inline `<script>` that no capability detector reads (inline-script); its uses are unknown, not clean",
+                    e.anchor
+                ),
+                &format!("cap/{}/inline-script/{path}", e.anchor),
+                Some((path, (0, 0))),
+            );
+        }
     }
 }
 
@@ -4909,6 +5003,7 @@ pub fn evaluate_on(cx: &Cx<'_>, today: gob_time::Day, out: &mut Output) {
     cap001(cx, &uses, &excuses, today, out);
     cap001_unowned(cx, &uses, out);
     cap_no_detector(cx, out);
+    cap_inline_script(cx, out);
     cap002(cx, &uses, today, out);
     cap004(cx, &uses, &excuses, out);
     sys012(cx, &excuses, out);

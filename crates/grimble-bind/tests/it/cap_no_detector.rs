@@ -85,6 +85,58 @@ fn nodet_dockerfile_and_ci_yaml_are_unmeasured_too_part_2() {
     assert!(m[0].contains("github-actions"), "{m:?}");
 }
 
+/// The CAP001 findings of `files` whose anchor contains `part`: `(required, message)`.
+fn anchored(files: &[(&str, &str)], part: &str) -> Vec<(bool, String)> {
+    bind_files(files)
+        .findings
+        .iter()
+        .filter(|f| f.rule == "CAP001" && f.anchor.contains(part))
+        .map(|f| (f.required, f.message.clone()))
+        .collect()
+}
+
+// frob:ticket 01M9P4T6D0F8QN8H54HZY40A1E
+// frob:tests crates/grimble-bind/src/caps.rs::cap_no_detector
+#[test]
+fn nodet_unscanned_php_rb_ps1_kt_files_are_a_required_unresolved() {
+    for (path, tag) in [
+        ("src/a.php", "php"),
+        ("src/a.rb", "rb"),
+        ("src/a.ps1", "ps1"),
+        ("src/a.kt", "kt"),
+    ] {
+        let m = anchored(&[(path, "x\n")], "no-detector");
+        assert_eq!(m.len(), 1, "{path}: {m:?}");
+        assert!(m[0].0, "{path} must be required: {m:?}");
+        assert!(m[0].1.contains(tag), "{m:?}");
+    }
+}
+
+// frob:ticket 01M9P4T6D0F8QN8H54HZY40A1E
+// frob:tests crates/grimble-bind/src/caps.rs::cap_inline_script
+#[test]
+fn an_html_inline_script_is_a_required_unresolved() {
+    let page = "<html><body><script>fetch('http://x')</script></body></html>\n";
+    let m = anchored(&[("src/p.html", page)], "inline-script");
+    assert_eq!(m.len(), 1, "{m:?}");
+    assert!(m[0].0, "{m:?}");
+}
+
+// frob:ticket 01M9P4T6D0F8QN8H54HZY40A1E
+// frob:tests crates/grimble-bind/src/caps.rs::html_has_inline_script
+#[test]
+fn an_html_page_without_executable_inline_script_is_quiet() {
+    for page in [
+        "<html><body><p>hi</p></body></html>\n",
+        "<html><body><script src=\"a.js\"></script></body></html>\n",
+        "<html><body><script type=\"application/json\">{\"a\":1}</script></body></html>\n",
+        "<html><body><p>&lt;script&gt;x()&lt;/script&gt;</p></body></html>\n",
+    ] {
+        let m = anchored(&[("src/p.html", page)], "inline-script");
+        assert!(m.is_empty(), "{page}: {m:?}");
+    }
+}
+
 // frob:tests crates/grimble-bind/src/caps.rs::evaluate
 #[test]
 fn nodet_several_unmeasured_files_report_once_per_node() {
