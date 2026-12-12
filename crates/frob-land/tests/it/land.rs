@@ -1,3 +1,8 @@
+#![allow(
+    clippy::result_large_err,
+    reason = "LandError is large by value; these tests only call land and inspect the error"
+)]
+
 //! `land` end to end in temporary repositories (system git required: gob-git spawns it for worktrees and merges).
 
 use gob_path::Shown;
