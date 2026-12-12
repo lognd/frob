@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Given the matrix doc, When read, Then it does not say Java has no grammar"]
+moved = []
+at = "2026-12-12T14:40:35Z"
+actor = "lognd"
+rev = 1

@@ -6,5 +6,12 @@ category = "todo"
 priority = "medium"
 reporter = "lognd"
 created = "2026-12-12T14:40:24Z"
-updated = "2026-12-12T14:40:24Z"
+updated = "2026-12-12T14:40:35Z"
+persona = "a reader of the grimble docs"
+capability = "learn what Java support exists"
+outcome_text = "the matrix doc and languages page describe the measured Java effect support"
+
+[[acceptance]]
+text = "Given the matrix doc, When read, Then it does not say Java has no grammar"
+bound = false
 +++
