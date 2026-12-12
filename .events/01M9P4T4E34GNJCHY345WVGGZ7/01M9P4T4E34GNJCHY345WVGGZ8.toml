@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble CAP001: TypeScript browser navigation exfiltration not net.connect: new Image().src, location.href, window.open, navigator.sendBeacon, import(https url), RTCPeerConnection"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T22:08:39Z"
+actor = "lognd"
+rev = 1
