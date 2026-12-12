@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Given an existing key When a second key write races Then link_no_clobber refuses and the first key survives"]
+moved = []
+at = "2026-12-12T14:52:44Z"
+actor = "lognd"
+rev = 1

@@ -1,0 +1,6 @@
+kind = "field"
+field = "body"
+new = "gob-trust key.rs:185-215 hand-rolls create_new 0600 temp plus fs::hard_link no-clobber; gob-fs already provides write_atomic_private and link_no_clobber and gob-trust depends on gob-fs."
+at = "2026-12-12T14:52:44Z"
+actor = "lognd"
+rev = 1
