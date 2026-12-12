@@ -1,0 +1,8 @@
+kind = "create"
+title = "a V-model link to a goal or scenario is MDL006, so requirement rows and goals pair only via a shared test"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T22:05:50Z"
+actor = "lognd"
+rev = 1

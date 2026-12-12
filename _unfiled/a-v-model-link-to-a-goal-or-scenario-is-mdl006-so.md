@@ -1,0 +1,10 @@
++++
+id = "01M9P4MZDB3YVBN0AA9TF34XYZ"
+title = "a V-model link to a goal or scenario is MDL006, so requirement rows and goals pair only via a shared test"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-12T22:05:50Z"
+updated = "2026-12-12T22:05:50Z"
++++
