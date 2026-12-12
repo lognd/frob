@@ -115,7 +115,9 @@ impl Command for ExtractToken {
         }
         let lines = data.lines();
         let payload = Payload::new(data).with_rendered(lines);
-        Ok(warnings.into_iter().fold(payload, gob_cli::Payload::with_warning))
+        Ok(warnings
+            .into_iter()
+            .fold(payload, gob_cli::Payload::with_warning))
     }
 }
 
