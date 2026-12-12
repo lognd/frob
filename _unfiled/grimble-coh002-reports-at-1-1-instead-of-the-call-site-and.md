@@ -4,7 +4,8 @@ title = "grimble COH002 reports at 1:1 instead of the call site, and init seeds 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T00:30:13Z"
-updated = "2026-12-12T00:30:13Z"
+updated = "2026-12-12T00:30:17Z"
 +++
