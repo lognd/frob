@@ -4,7 +4,8 @@ title = "crunk ORG006 reports a CSS syntax error for an empty declaration (margi
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T02:09:01Z"
-updated = "2026-12-12T02:09:01Z"
+updated = "2026-12-12T02:09:04Z"
 +++
