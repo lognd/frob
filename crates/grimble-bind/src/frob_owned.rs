@@ -20,6 +20,12 @@ pub const GRIMBLE_CONFIG: &str = "grimble.toml";
 /// The ignore file `grimble init` appends the state directory to.
 pub const GITIGNORE: &str = ".gitignore";
 
+/// The config file `frob init` writes at the repository root.
+pub const FROB_CONFIG: &str = "frob.toml";
+
+/// The git attributes file `frob init` writes at the repository root (the ledger merge driver).
+pub const GITATTRIBUTES: &str = ".gitattributes";
+
 /// The lock file `grimble ack` writes at the repository root.
 pub const GRIMBLE_LOCK: &str = "grimble.lock";
 
@@ -33,6 +39,7 @@ pub const MODEL_EXTENSION: &str = ".grmb";
 /// file). A directory matches whole path components, so `tickets-old/x` is not owned by `tickets`.
 // frob:ticket 01M9KTGKNPTY7V8G3FJ283V2TD
 // frob:ticket 01M9ME7N01YXMFCE45H9C6GW9Z
+// frob:ticket 01M9N1MEJBVKABKA8F46ZHF8XR
 #[must_use]
 pub fn is_frob_owned(path: &str, ledger_dir: &str) -> bool {
     let ledger = ledger_dir.trim_matches('/');
@@ -40,6 +47,8 @@ pub fn is_frob_owned(path: &str, ledger_dir: &str) -> bool {
         || path == GRIMBLE_CONFIG
         || path == GITIGNORE
         || path == GRIMBLE_LOCK
+        || path == FROB_CONFIG
+        || path == GITATTRIBUTES
         || path.ends_with(MODEL_EXTENSION)
         || under(path, FRAGMENT_DIR)
         || under(path, STATE_DIR)
@@ -87,6 +96,16 @@ mod tests {
         }
         assert!(!is_frob_owned("svc/.gitignore", "tickets"));
         assert!(!is_frob_owned("svc/grimble.toml", "tickets"));
+    }
+
+    // frob:ticket 01M9N1MEJBVKABKA8F46ZHF8XR
+    // frob:tests crates/grimble-bind/src/frob_owned.rs::is_frob_owned
+    #[test]
+    fn the_files_frob_init_writes_are_owned() {
+        assert!(is_frob_owned("frob.toml", "tickets"));
+        assert!(is_frob_owned(".gitattributes", "tickets"));
+        assert!(!is_frob_owned("svc/frob.toml", "tickets"));
+        assert!(!is_frob_owned("svc/.gitattributes", "tickets"));
     }
 
     // frob:tests crates/grimble-bind/src/frob_owned.rs::is_frob_owned
