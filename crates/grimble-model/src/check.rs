@@ -1065,8 +1065,18 @@ impl<'a> Checker<'a> {
     }
 
     fn selector(&mut self, rec: &EntityRec<'_>, sel: &Sel, anchor: &str) {
+        self.selector_at(rec, sel, anchor, true);
+    }
+
+    /// A `verified_by` selector: a PATH matching no file is `planned`, not MDL005 (grmb-selectors-exceptions 8.3).
+    // frob:ticket 01M9P4MYK7XDNM6TYX4JMHVA75
+    fn selector_planned(&mut self, rec: &EntityRec<'_>, sel: &Sel, anchor: &str) {
+        self.selector_at(rec, sel, anchor, false);
+    }
+
+    fn selector_at(&mut self, rec: &EntityRec<'_>, sel: &Sel, anchor: &str, no_file: bool) {
         let Ok(parsed) = &sel.parsed else { return };
-        if let Some(walk) = &self.input.walk {
+        if let Some(walk) = self.input.walk.as_ref().filter(|_| no_file) {
             let mut globs = Vec::new();
             collect_globs(parsed.root(), &mut globs);
             if !globs.is_empty() && !globs.iter().any(|g| walk.iter().any(|p| g.matches_path(p))) {
@@ -1476,8 +1486,13 @@ impl<'a> Checker<'a> {
             | ClauseKind::Consumer(s)
             | ClauseKind::Shape(s)
             | ClauseKind::Runnable(s)
-            | ClauseKind::Evidence(Evidence::Tests(s) | Evidence::VerifiedBy(s)) => {
+            | ClauseKind::Evidence(Evidence::Tests(s)) => {
                 self.selector(rec, s, anchor);
+            }
+            // frob:ticket 01M9P4MYK7XDNM6TYX4JMHVA75
+            ClauseKind::Evidence(Evidence::VerifiedBy(s)) => {
+                // a `verified_by` naming no file is `planned`, not MDL005 (grmb-selectors-exceptions 8.3)
+                self.selector_planned(rec, s, anchor);
             }
             ClauseKind::May(m) => {
                 self.atom(rec, &m.atom, false, anchor);
