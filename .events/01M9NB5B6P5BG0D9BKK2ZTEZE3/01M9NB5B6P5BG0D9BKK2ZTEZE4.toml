@@ -1,0 +1,8 @@
+kind = "create"
+title = "Java call arguments fold to literals so a Java grant narrows to the path, host or command it names"
+type = "story"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T14:40:24Z"
+actor = "lognd"
+rev = 1
