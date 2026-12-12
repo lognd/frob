@@ -6,5 +6,14 @@ category = "todo"
 priority = "medium"
 reporter = "lognd"
 created = "2026-12-12T14:43:21Z"
-updated = "2026-12-12T14:43:21Z"
+updated = "2026-12-12T14:43:22Z"
+persona = "a developer writing clean code"
+capability = "grimble does not flag a local shadow of a builtin"
+outcome_text = "open = lambda p: p; open('a') raises no CAP001"
+
+[[acceptance]]
+text = "Given a function that binds open to a local lambda and calls it When grimble check runs with no grants Then no CAP001 is reported for that call"
+bound = false
 +++
+
+Repro: def a(): open = lambda p: p; open('a') is reported as fs.read at that line, while a local def named local_open and a local class named os2 are correctly not reported. False positive. Source: docs/audits/grimble-redteam-2026-12d.md

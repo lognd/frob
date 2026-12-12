@@ -1,0 +1,6 @@
+kind = "field"
+field = "body"
+new = "Repro: def a(): open = lambda p: p; open('a') is reported as fs.read at that line, while a local def named local_open and a local class named os2 are correctly not reported. False positive. Source: docs/audits/grimble-redteam-2026-12d.md"
+at = "2026-12-12T14:43:22Z"
+actor = "lognd"
+rev = 1
