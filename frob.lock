@@ -1940,16 +1940,37 @@ acked_at = "2026-11-03T06:12:05.195275758Z"
 reason = "owner directive: warnings to errors; each accept re-read and still justified"
 
 [[symbol]]
+identity = "crates/crunk/src/init/mod.rs::Init.run"
+symref = "crates/crunk/src/init/mod.rs::Init.run"
+sig = "99447b63e981361059141bf0b27114ea28c88e6ec1479ce9fa66d8636781b673"
+body = "254806a05f2ad43878f870cc20d3277997ca87501feb9a5461515bd4b17df995"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "d8a6b40ee11c7c34f2d7ef6fba5fabe4ef50e4088869166aa1b99efee7210e7a"
+contract = "b54023775da9efbb63c4087bbc7db0710e6e86aab013e3fead248b778bf72562"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-12T19:04:22.2988621Z"
+
+[[symbol]]
+identity = "crates/crunk/src/init/mod.rs::Init[Command]"
+symref = "crates/crunk/src/init/mod.rs::Init[Command]"
+sig = "1e9c4b38bf59ba91a77e46c9e4f3ab94772366022849ec297fcc9cdfbad009d1"
+body = "8b6ec5e67028586edbade2203cd7d7bb0cc752fb48f4899565a1575d2a7ce965"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "5b479e8cd5d45ddf37b6662807707b8c0a3a56e7c1fbc4aed763801b47581661"
+contract = "8f00062bcfa86fc57f20d64c0ab1c589d8bb905d3885128158fd135f0eae2eef"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-12T19:04:22.2988621Z"
+
+[[symbol]]
 identity = "crates/crunk/src/init/scaffold.rs::scaffold"
 symref = "crates/crunk/src/init/scaffold.rs::scaffold"
-sig = "03966d39652067415607da2b9935116e6bab3b5b52f77ac51020c232cf448128"
-body = "f7e53e11a984e2570540ff3436f3ce3e2d61580a0fbc1fff72927572b96396d0"
+sig = "9ada17ad1ac94c813b07bc33fb7003ff5330e6c74d27350f88f110847cc5211b"
+body = "d65e2ed7362f5df9f443674a13b0b13c3f9c88015e89fb5e7e321eb97b5c9d70"
 doc = "9ffe7bbdf9b1dfa01e20c99beb8ad75ca184117564c7ee6417a82e7029d11bbe"
-attr = "3635f626301b5eb0c94b6bc9eb91057ed59e835ae45952876eb417b12177ff9f"
-contract = "f869d24a685e7931dd192388077d4e19738dada1109141a0aa0da6748de11c0d"
+attr = "e393c373d33c5d968c08ba1650ccb1cbbbf3f89b580d32b072d6c651fb549b1d"
+contract = "a70c4aba360cc2e786b2035598c6c87b4a70c5f1391ba74a21cd6a31e3483c36"
 acked_by = "lognd <logan@logandapp.com>"
-acked_at = "2026-12-08T04:30:51.5605471Z"
-reason = "COH002 accept reviewed: the decision must interleave with its effect at this site"
+acked_at = "2026-12-12T19:04:22.2988621Z"
 
 [[symbol]]
 identity = "crates/crunk/src/query.rs"
