@@ -4,7 +4,8 @@ title = "crunk TW001 and TW004 findings anchor at column 1 of the line with a ze
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-12T07:15:41Z"
-updated = "2026-12-12T07:15:41Z"
+updated = "2026-12-12T07:15:55Z"
 +++
