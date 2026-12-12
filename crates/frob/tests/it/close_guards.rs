@@ -982,3 +982,34 @@ fn the_audited_bypass_still_closes_a_given_when_then_criterion_bound_to_a_file()
     );
     assert_eq!(closed["data"]["category"], "done");
 }
+
+fn bug(dir: &Path) -> String {
+    ok(dir, &["ticket", "new", "--title", "b", "--type", "bug"])["data"]["id"]
+        .as_str()
+        .expect("id")
+        .to_owned()
+}
+
+// frob:tests crates/frob-ledger/src/guards.rs::OutcomeGuard.check
+#[test]
+fn closing_a_todo_bug_without_an_outcome_suggests_fixed_and_frob_work() {
+    let dir = repo(&[]);
+    let id = bug(dir.path());
+    let out = frob(dir.path(), &["ticket", "close", &id]);
+    assert_eq!(json(&out)["error"]["code"], "E-CLOSE-OUTCOME");
+    let text = refusal_text(&out);
+    assert!(text.contains("--outcome fixed"), "{text}");
+    assert!(text.contains("frob work"), "{text}");
+}
+
+// frob:tests crates/frob-evidence/src/guard.rs::EvidenceGuard.check
+#[test]
+fn closing_a_never_started_bug_names_frob_work_not_frob_test() {
+    let dir = repo(&[]);
+    let id = bug(dir.path());
+    let out = frob(dir.path(), &["ticket", "close", &id, "--outcome", "fixed"]);
+    assert_eq!(json(&out)["error"]["code"], "E-EVIDENCE-MISSING");
+    let text = refusal_text(&out);
+    assert!(text.contains("frob work"), "{text}");
+    assert!(!text.contains("frob test --base"), "{text}");
+}

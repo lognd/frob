@@ -33,8 +33,27 @@ impl Command for BoomCmd {
     }
 }
 
+/// Refuse with an exact remedy.
+#[derive(Debug, Default, Command)]
+#[command(verb = "refuse", product = "dummy", exits(ok, refused))]
+struct RefuseCmd;
+
+impl Command for RefuseCmd {
+    type Data = ();
+    fn from_matches(_: &ArgMatches) -> Result<Self, CliError> {
+        Ok(Self)
+    }
+    fn run(&self, _: &Context) -> Outcome<()> {
+        Err(CliError::Refusal(
+            gob_cli::Refusal::new("E-X", gob_cli::RefusalClass::GuardNeedsAction, "no")
+                .with_remedy("dummy fix"),
+        ))
+    }
+}
+
 fn cli() -> Cli {
     Cli::new("dummy", "1.0.0")
+        .register::<RefuseCmd>()
         .register::<NumCmd>()
         .register::<BoomCmd>()
         .with_presenter(Presenter {
@@ -60,6 +79,18 @@ fn the_presenter_adds_failure_help_without_changing_the_exit_code() {
     let (exit, _, err) = run_for_test(&cli(), &["--text", "boom"], &std::env::temp_dir());
     assert_eq!(exit, 4);
     assert!(err.contains("see the docs"), "{err}");
+}
+
+// frob:tests crates/gob-cli/src/cli.rs::wants_failure_help
+#[test]
+fn a_usage_error_and_a_refusal_with_a_remedy_get_no_generic_help() {
+    let cwd = std::env::temp_dir();
+    let (exit, _, err) = run_for_test(&cli(), &["--text", "num", "--nope"], &cwd);
+    assert_eq!(exit, 2);
+    assert!(!err.contains("see the docs"), "{err}");
+    let (_, _, err) = run_for_test(&cli(), &["--text", "refuse"], &cwd);
+    assert!(err.contains("dummy fix"), "{err}");
+    assert!(!err.contains("see the docs"), "{err}");
 }
 
 // frob:tests crates/gob-cli/src/cli.rs::Cli.fail_startup

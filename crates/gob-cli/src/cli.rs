@@ -287,15 +287,8 @@ impl Cli {
         let matches = match self.build(relaxed).try_get_matches_from(&full) {
             Ok(m) => m,
             Err(e) => {
-                let mut exec = self.parse_failure(&e, &full);
-                if exec.exit != 0 && !sniff_json(&full) {
-                    let cwd = default_cwd.map_or_else(
-                        || std::env::current_dir().unwrap_or_default(),
-                        Path::to_path_buf,
-                    );
-                    self.add_failure_help(&mut exec, &cwd);
-                }
-                return exec;
+                // A usage error already lists the valid values; generic next-command help adds nothing.
+                return self.parse_failure(&e, &full);
             }
         };
         let (path, leaf) = leaf_of(&matches);
@@ -365,7 +358,7 @@ impl Cli {
             Err(err) => {
                 tracing::debug!(error = %err, "verb failed");
                 let mut exec = render::failure(Some(&dotted), &err, ctx.json);
-                if !ctx.json {
+                if !ctx.json && wants_failure_help(&err) {
                     self.add_failure_help(&mut exec, &ctx.cwd);
                 }
                 exec
@@ -730,6 +723,17 @@ fn resolve_cwd(flag: Option<&PathBuf>, default_cwd: Option<&Path>) -> Result<Pat
             "--cwd {} is not a directory",
             gob_path::Shown::with_home(&cwd, None)
         )))
+    }
+}
+
+/// Whether a failed verb gets the presenter's generic next-command help: not a usage error and not a
+/// refusal that already names its own remedy, because a second, unrelated suggestion buries the first.
+// frob:ticket 01M9NNFC68H7WPFMFCDWKX2T3H
+fn wants_failure_help(err: &CliError) -> bool {
+    match err {
+        CliError::Usage(_) => false,
+        CliError::Refusal(r) => r.remedy.is_none(),
+        _ => true,
     }
 }
 

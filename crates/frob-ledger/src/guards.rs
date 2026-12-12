@@ -1,7 +1,7 @@
 //! Hook traits other crates implement: close guards and lease checks.
 
 use crate::index::Summary;
-use crate::model::{Outcome, Ticket};
+use crate::model::{Category, Outcome, Ticket, TicketType};
 
 /// What a close guard sees when a ticket would reach `done`.
 #[derive(Debug)]
@@ -50,19 +50,42 @@ impl CloseGuard for OutcomeGuard {
         "has_outcome"
     }
 
+    // frob:ticket 01M9NNFE9K43CG4Z0897X3NJY1
     fn check(&self, cx: &CloseContext<'_>) -> Result<(), GuardFailure> {
         if cx.outcome.is_some() {
             return Ok(());
         }
+        let outcome = suggested_outcome(cx.ticket.front.ty);
+        let start = if cx.ticket.front.category == Category::Todo {
+            format!(
+                "; it is still todo, so run `frob work {}` first (evidence is recorded against a lease)",
+                cx.handle
+            )
+        } else {
+            String::new()
+        };
         Err(GuardFailure {
             code: "E-CLOSE-OUTCOME".to_owned(),
             message: format!(
-                "closing {} needs an outcome ({})",
+                "closing {} needs an outcome ({}){start}",
                 cx.handle,
                 Outcome::NAMES.join(", ")
             ),
-            remedy: Some(format!("frob ticket close {} --outcome done", cx.handle)),
+            remedy: Some(format!(
+                "frob ticket close {} --outcome {outcome}",
+                cx.handle
+            )),
         })
+    }
+}
+
+/// The outcome a successful close of a `ty` ticket normally carries: a defect is `fixed`, the rest `done`.
+// frob:ticket 01M9NNFE9K43CG4Z0897X3NJY1
+#[must_use]
+pub fn suggested_outcome(ty: TicketType) -> &'static str {
+    match ty {
+        TicketType::Bug | TicketType::Security => Outcome::Fixed.as_str(),
+        _ => Outcome::Done.as_str(),
     }
 }
 

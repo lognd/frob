@@ -237,11 +237,7 @@ impl Command for TestVerb {
             all,
             record_failures,
         } = gob_cli::parse::<TestArgs>(m)?;
-        if base.is_none() && !all {
-            return Err(CliError::Usage(
-                "test needs --base <ref> (or --all)".to_owned(),
-            ));
-        }
+        // A missing --base is resolved in `run`: a leased worktree supplies the base its lease pinned.
         Ok(Self {
             base,
             all,
@@ -250,11 +246,13 @@ impl Command for TestVerb {
     }
 
     // frob:ticket 01M9GMH3YGY83QZM9W7QB2P78J
+    // frob:ticket 01M9NNEE940FY8GG0M8DTWN9WW
     fn run(&self, ctx: &Context) -> Outcome<TestData> {
         let ws = Workspace::open(&ctx.cwd, ctx.clock.clone()).map_err(EvidenceError::into_cli)?;
         frob_lease::heartbeat(&ctx.cwd, ctx.clock.clone());
         let repo = ws.ledger.repo();
-        let (touched, selected) = match (&self.base, self.all) {
+        let (base, inferred) = resolve_base(self.base.as_deref(), self.all, repo, ctx)?;
+        let (touched, selected) = match (&base, self.all) {
             (Some(base), false) => {
                 let base = &claim_base(&ws, base, ctx);
                 let graph = build_repo_graph(&ws.root).map_err(TestsError::into_cli)?;
@@ -266,7 +264,7 @@ impl Command for TestVerb {
         };
         let plan: Vec<String> = selected.iter().map(TestTarget::plan_line).collect();
         let mut data = TestData {
-            base: self.base.clone(),
+            base: base.clone(),
             dry_run: ctx.dry_run,
             touched,
             selected,
@@ -286,6 +284,7 @@ impl Command for TestVerb {
             .into_iter()
             .map(|f| format!("unresolved {}: {}", f.rule, f.message))
             .collect();
+        warnings.extend(inferred_note(inferred, base.as_deref()));
         // frob:ticket 01M4FDPNXX3X842GBA3FP0SDK3
         if self.all
             || data
@@ -320,7 +319,7 @@ impl Command for TestVerb {
         opts.unity_editor.clone_from(&ws.unity.editor);
         let ran = run(&ws.runner(), &data.selected, &opts);
         // frob:ticket 01M4VN38GBQAPJWK0FZPSDN1CC
-        if self.base.is_some() {
+        if base.is_some() {
             bump_mtimes(&ws.root, &data.touched.files);
         }
         let report = ran.map_err(TestsError::into_cli)?;
@@ -375,6 +374,39 @@ fn claim_base(ws: &Workspace, base: &str, ctx: &Context) -> String {
     } else {
         base.to_owned()
     }
+}
+
+/// The base `test` diffs against and whether it was inferred: the given `--base`, else (without `--all`) the
+/// commit this checkout's lease pinned; a usage error when neither exists.
+// frob:ticket 01M9NNEE940FY8GG0M8DTWN9WW
+fn resolve_base(
+    given: Option<&str>,
+    all: bool,
+    repo: &gob_git::Repo,
+    ctx: &Context,
+) -> Result<(Option<String>, bool), CliError> {
+    if given.is_some() || all {
+        return Ok((given.map(str::to_owned), false));
+    }
+    let pinned = frob_lease::open_store_from_repo(repo, ctx.clock.clone())
+        .ok()
+        .and_then(|(store, root)| store.base_for_worktree(&root).ok().flatten());
+    match pinned {
+        Some(p) => Ok((Some(p), true)),
+        None => Err(CliError::Usage(
+            "test needs --base <ref> (or --all); this checkout has no lease that pinned one"
+                .to_owned(),
+        )),
+    }
+}
+
+/// The warning that says which base was used when `--base` was not given.
+// frob:ticket 01M9NNEE940FY8GG0M8DTWN9WW
+fn inferred_note(inferred: bool, base: Option<&str>) -> Option<String> {
+    let b = base.filter(|_| inferred)?;
+    Some(format!(
+        "no --base given; using the base this lease pinned ({b})"
+    ))
 }
 
 /// True when `base` names the current commit.

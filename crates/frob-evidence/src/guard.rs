@@ -170,6 +170,18 @@ impl CloseGuard for EvidenceGuard {
         if self.measured > 0 || self.bypass.is_some() {
             return Ok(());
         }
+        // frob:ticket 01M9NNFE9K43CG4Z0897X3NJY1
+        if cx.ticket.front.category == frob_ledger::model::Category::Todo {
+            return Err(GuardFailure {
+                code: CODE_MISSING.to_owned(),
+                message: format!(
+                    "closing {} ({ty}) needs a measured evidence record, and `frob test` records it against a lease; \
+                     this ticket was never started, so run `frob work {}` first",
+                    cx.handle, cx.handle
+                ),
+                remedy: Some(format!("frob work {}", cx.handle)),
+            });
+        }
         Err(GuardFailure {
             code: CODE_MISSING.to_owned(),
             message: format!(

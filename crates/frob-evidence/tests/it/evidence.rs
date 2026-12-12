@@ -91,7 +91,8 @@ fn guard_refuses_a_task_without_evidence_and_passes_with_a_measured_record() {
             message,
         } => {
             assert_eq!(code, CODE_MISSING);
-            assert!(remedy.expect("remedy").contains("frob test --base"));
+            // A never-started ticket has no lease to record against: the remedy is `frob work`.
+            assert!(remedy.expect("remedy").contains("frob work"));
             assert!(message.contains(&handle), "{message}");
         }
         other => panic!("unexpected {other}"),

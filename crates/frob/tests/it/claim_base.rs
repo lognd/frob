@@ -49,3 +49,46 @@ fn work_here_base_keeps_a_committed_change_in_the_test_diff() {
     let files = planned["data"]["touched"]["files"].to_string();
     assert!(files.contains("a/x.txt"), "{planned}");
 }
+
+// frob:tests crates/frob-tests/src/verb.rs::resolve_base
+#[test]
+fn test_without_base_uses_the_base_the_lease_pinned_and_says_so() {
+    let dir = common::git_repo();
+    let p = dir.path();
+    assert!(frob(p, &["init"])["ok"].as_bool().unwrap_or(false));
+    git(p, &["add", "-A"]);
+    git(p, &["commit", "-q", "-m", "base"]);
+    let id = frob(p, &["ticket", "new", "--title", "t", "--scope", "a/**"])["data"]["id"]
+        .as_str()
+        .expect("id")
+        .to_owned();
+    assert_eq!(frob(p, &["work", "--here", &id])["ok"], true);
+    std::fs::create_dir_all(p.join("a")).expect("mkdir");
+    std::fs::write(p.join("a/x.txt"), "hi\n").expect("write");
+    git(p, &["add", "-A"]);
+    git(p, &["commit", "-q", "-m", "change"]);
+    let planned = frob(p, &["test", "--dry-run"]);
+    assert_eq!(planned["ok"], true, "{planned}");
+    let files = planned["data"]["touched"]["files"].to_string();
+    assert!(files.contains("a/x.txt"), "{planned}");
+    assert!(
+        planned["warnings"].to_string().contains("lease pinned"),
+        "{planned}"
+    );
+}
+
+// frob:tests crates/frob-tests/src/verb.rs::resolve_base
+#[test]
+fn test_without_base_and_without_a_lease_is_still_a_usage_error() {
+    let dir = common::git_repo();
+    let p = dir.path();
+    assert!(frob(p, &["init"])["ok"].as_bool().unwrap_or(false));
+    git(p, &["add", "-A"]);
+    git(p, &["commit", "-q", "-m", "base"]);
+    let out = frob(p, &["test", "--dry-run"]);
+    assert_eq!(out["ok"], false, "{out}");
+    assert!(
+        out["error"]["message"].to_string().contains("--base"),
+        "{out}"
+    );
+}
