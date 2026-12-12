@@ -1,6 +1,6 @@
 //! The generic `check` verb: flags in, [`Product::check`] out, the sibling document as data.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::marker::PhantomData;
 
 use gob_check::{CheckError, FailOn};
@@ -79,14 +79,6 @@ impl Row {
         }
     }
 
-    /// Whether `other` is the same unresolved statement at the same place, so it folds into this row.
-    fn absorbs(&self, other: &Self) -> bool {
-        self.severity == "unresolved"
-            && other.severity == self.severity
-            && self.place == other.place
-            && self.message == other.message
-    }
-
     /// The row as one line: `file:line:col: severity RULE[, RULE...] message`.
     fn line(&self) -> String {
         format!(
@@ -135,6 +127,7 @@ fn no_detector_line(product: &str, pairs: &BTreeSet<(String, String)>) -> String
 
 // frob:ticket 01M9BV36GMBWQJSC2TJS3YT0AZ
 // frob:ticket 01M9G9VFXVV3TG7ENTS9KFS1EG
+// frob:ticket 01M9P8GN16P2G6Q3TXZ1BDAD9S
 /// One line per finding: `file:line:col: severity RULE message`. Unresolved findings that give
 /// the same reason at the same place (every rule that needed a scene that does not solve) share
 /// one line naming each rule, and every "has no LANG detector" row folds into one summary line at
@@ -142,15 +135,25 @@ fn no_detector_line(product: &str, pairs: &BTreeSet<(String, String)>) -> String
 fn lines_of(product: &str, doc: &Value) -> Vec<String> {
     let mut rows: Vec<Row> = Vec::new();
     let mut undetected: BTreeSet<(String, String)> = BTreeSet::new();
+    let mut folded: HashMap<(String, String), usize> = HashMap::new();
     for f in doc["findings"].as_array().into_iter().flatten() {
         if let Some(pair) = no_detector_of(f) {
             undetected.insert(pair);
             continue;
         }
         let row = Row::of(f);
-        match rows.iter_mut().find(|r| r.absorbs(&row)) {
-            Some(into) => into.rules.extend(row.rules),
-            None => rows.push(row),
+        // Only an unresolved row can absorb another, so those are found by (place, message) in
+        // one lookup rather than a scan of every earlier row (quadratic in the finding count).
+        if row.severity != "unresolved" {
+            rows.push(row);
+            continue;
+        }
+        match folded.get(&(row.place.clone(), row.message.clone())) {
+            Some(&at) => rows[at].rules.extend(row.rules),
+            None => {
+                folded.insert((row.place.clone(), row.message.clone()), rows.len());
+                rows.push(row);
+            }
         }
     }
     let mut lines: Vec<String> = rows.iter().map(Row::line).collect();
@@ -190,13 +193,14 @@ fn verdict(product: &str, c: gob_check::Counts, required: usize, rules: &[String
 }
 
 // frob:ticket 01M9G9VFXVV3TG7ENTS9KFS1EG
+// frob:ticket 01M9P8GN16P2G6Q3TXZ1BDAD9S
 /// The data of a text-mode run: counts and finding lines instead of the whole document.
-fn summary(product: &str, run: &ProductRun, doc: &Value) -> Value {
+fn summary(run: &ProductRun, lines: &[String]) -> Value {
     let c = gob_check::Counts::of(&run.report.findings);
     json!({
         "counts": {"error": c.error, "unresolved": c.unresolved},
         "suppressed": run.report.suppressed.len(),
-        "lines": lines_of(product, doc),
+        "lines": lines,
     })
 }
 
@@ -286,6 +290,7 @@ impl<P: Product> Command for Check<P> {
 ///
 /// The mapped [`CheckError`], or [`CliError::Gate`] when the report fails the gate.
 // frob:ticket 01M9G9VFXVV3TG7ENTS9KFS1EG
+// frob:ticket 01M9P8GN16P2G6Q3TXZ1BDAD9S
 pub fn sibling_check(
     product: &str,
     ctx: &Context,
@@ -293,10 +298,16 @@ pub fn sibling_check(
 ) -> Outcome<Value> {
     let run = run.map_err(|e| check_error(product, e))?;
     let doc = run.document.clone();
+    // The text view's lines, built once for both the summary data and the gate detail.
+    let lines = if ctx.json {
+        Vec::new()
+    } else {
+        lines_of(product, &doc)
+    };
     let data = if ctx.json {
         doc.clone()
     } else {
-        summary(product, &run, &doc)
+        summary(&run, &lines)
     };
     if run.report.exit_code() == ExitCode::Negative {
         let c = gob_check::Counts::of(&run.report.findings);
@@ -310,7 +321,7 @@ pub fn sibling_check(
                     run.report.required_unresolved(),
                     &required_rules(&run.report),
                 ),
-                detail: lines_of(product, &doc).join("\n"),
+                detail: lines.join("\n"),
                 detail_on_stdout: true,
                 data: data.clone(),
                 findings: Vec::new(),
@@ -369,6 +380,26 @@ mod lines_tests {
 
     fn row(rule: &str, severity: &str, line: u64, message: &str) -> Value {
         json!({"rule": rule, "severity": severity, "file": "a.html", "line": line, "column": 1, "message": message})
+    }
+
+    // frob:ticket 01M9P8GN16P2G6Q3TXZ1BDAD9S
+    // frob:tests crates/gob-product/src/check.rs::lines_of
+    #[test]
+    fn many_unresolved_rows_fold_by_place_and_keep_their_order() {
+        let mut findings = Vec::new();
+        for line in 1..=3000u64 {
+            findings.push(row("TW001", "unresolved", line, "no tailwind"));
+            findings.push(row("TW004", "unresolved", line, "no tailwind"));
+        }
+        findings.push(row("SCENE002", "error", 1, "no data-id"));
+        let lines = lines_of("crunk", &json!({"findings": findings}));
+        assert_eq!(lines.len(), 3001);
+        assert_eq!(lines[0], "a.html:1:1: unresolved TW001, TW004 no tailwind");
+        assert_eq!(
+            lines[2999],
+            "a.html:3000:1: unresolved TW001, TW004 no tailwind"
+        );
+        assert_eq!(lines[3000], "a.html:1:1: error SCENE002 no data-id");
     }
 
     // frob:ticket 01M9BV36GMBWQJSC2TJS3YT0AZ
