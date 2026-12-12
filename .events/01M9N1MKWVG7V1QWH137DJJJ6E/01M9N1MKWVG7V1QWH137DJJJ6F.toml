@@ -1,0 +1,8 @@
+kind = "create"
+title = "On a new Python or shell project the first grimble check fails with LOG001 and LOG002 before any model; guide step 2 says an empty model passes and never mentions the LOG family"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T11:53:58Z"
+actor = "lognd"
+rev = 1
