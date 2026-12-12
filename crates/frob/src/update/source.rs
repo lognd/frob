@@ -776,13 +776,12 @@ mod tests {
     // frob:tests crates/frob/src/update/source.rs::GithubSource.download
     #[test]
     fn github_download_refuses_a_body_over_the_limit() {
-        let (root, h) =
+        let (root, _served) =
             serve("HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\nabcd");
         let source = GithubSource::with_root("http://api.invalid", Some("tok".into()));
         let err = source
             .download(&format!("{root}/file"), 2)
             .expect_err("too big");
-        h.join().expect("join");
         assert!(matches!(err, SourceError::Malformed(_)));
     }
 

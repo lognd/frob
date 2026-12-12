@@ -526,6 +526,12 @@ mod tests {
             managed_by(exe, |p| p.ends_with("pyvenv.cfg")),
             Some(Managed::Pip)
         );
+    }
+
+    // frob:ticket 01M9N1GDHZEJJE83AZY2VQ4D4F
+    // frob:tests crates/frob/src/update/install.rs::managed_by
+    #[test]
+    fn a_windows_virtualenv_scripts_dir_is_a_pip_install_with_a_pyvenv_cfg() {
         let win = Path::new("work/.venv/Scripts/frob.exe");
         assert_eq!(
             managed_by(win, |p| p.ends_with("pyvenv.cfg")),
