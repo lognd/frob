@@ -4,6 +4,7 @@ title = 'A literal host prefix concatenated with a variable (fetch("https://host
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-12T11:53:52Z"
 updated = "2026-12-12T11:53:52Z"
