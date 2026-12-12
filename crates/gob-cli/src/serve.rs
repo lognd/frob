@@ -192,6 +192,44 @@ fn identity_of(arg: &Arg) -> (String, Option<String>, Option<char>, Option<usize
     (key, long, short, index)
 }
 
+/// The refusal for a `tools/call` naming no listed tool: the server is read-only, so a mutating
+/// verb is not a tool, and the listed tools are named.
+// frob:ticket 01M9NNF125911XS90V8EZY8WB3
+fn unknown_tool(name: &str, tools: &[Tool]) -> String {
+    let listed: Vec<&str> = tools.iter().map(|t| t.name.as_str()).collect();
+    format!(
+        "unknown tool `{name}`: serve is read-only and lists only read-only verbs, so a verb that \
+         changes state (lease, test, land, and the like) is not a tool and runs on the command \
+         line; tools: {}",
+        listed.join(", ")
+    )
+}
+
+/// The JSON Schema scalar type of an argument's value: `integer` when its clap value parser
+/// yields an integer type (a byte count, a limit), else `string`.
+// frob:ticket 01M9NNF125911XS90V8EZY8WB3
+fn scalar_type(arg: &Arg) -> &'static str {
+    use std::any::TypeId;
+    let id = arg.get_value_parser().type_id();
+    let integers = [
+        TypeId::of::<u8>(),
+        TypeId::of::<u16>(),
+        TypeId::of::<u32>(),
+        TypeId::of::<u64>(),
+        TypeId::of::<usize>(),
+        TypeId::of::<i8>(),
+        TypeId::of::<i16>(),
+        TypeId::of::<i32>(),
+        TypeId::of::<i64>(),
+        TypeId::of::<isize>(),
+    ];
+    if integers.iter().any(|t| id == *t) {
+        "integer"
+    } else {
+        "string"
+    }
+}
+
 /// The JSON Schema property for one clap argument, plus the way it is passed.
 fn param_of(arg: &Arg) -> Param {
     let shape = match arg.get_action() {
@@ -203,7 +241,7 @@ fn param_of(arg: &Arg) -> Param {
     };
     let (key, long, short, index) = identity_of(arg);
     let mut scalar = Map::new();
-    scalar.insert("type".into(), json!("string"));
+    scalar.insert("type".into(), json!(scalar_type(arg)));
     let values: Vec<String> = arg
         .get_possible_values()
         .iter()
@@ -469,7 +507,7 @@ impl Cli {
         let tool = tools
             .iter()
             .find(|t| t.name == name)
-            .ok_or_else(|| format!("unknown tool `{name}`"))?;
+            .ok_or_else(|| unknown_tool(name, tools))?;
         let empty = Map::new();
         let given = match params.get("arguments") {
             None | Some(Value::Null) => &empty,
@@ -538,5 +576,22 @@ impl Cli {
                 ))
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:ticket 01M9NNF125911XS90V8EZY8WB3
+    // frob:tests crates/gob-cli/src/serve.rs::scalar_type
+    #[test]
+    fn an_integer_valued_argument_is_typed_integer_in_the_tool_schema() {
+        let bytes = Arg::new("max-bytes")
+            .long("max-bytes")
+            .value_parser(clap::value_parser!(usize));
+        assert_eq!(param_of(&bytes).schema["type"], "integer");
+        let name = Arg::new("name").long("name");
+        assert_eq!(param_of(&name).schema["type"], "string");
     }
 }

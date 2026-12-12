@@ -333,6 +333,17 @@ fn a_mutating_verb_is_absent_and_uncallable_part_2() {
 }
 
 #[test]
+// frob:ticket 01M9NNF125911XS90V8EZY8WB3
+// frob:tests crates/gob-cli/src/serve.rs::unknown_tool
+fn an_unknown_tool_says_serve_is_read_only_and_lists_the_tools() {
+    let reply = call("dummy_thing_poke", &json!({}));
+    let message = reply["error"]["message"].as_str().expect("message");
+    assert!(message.contains("serve is read-only"), "{message}");
+    assert!(message.contains("command line"), "{message}");
+    assert!(message.contains("dummy_thing_peek"), "{message}");
+}
+
+#[test]
 // frob:tests crates/gob-cli/src/serve.rs::Cli.serve_mcp
 fn write_flags_are_not_exposed() {
     let replies = talk(&[json!({"jsonrpc":"2.0","id":1,"method":"tools/list"})]);
