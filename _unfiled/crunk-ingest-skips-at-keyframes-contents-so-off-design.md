@@ -4,7 +4,8 @@ title = "crunk ingest skips at-keyframes contents so off-design values there are
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-12T07:15:43Z"
-updated = "2026-12-12T07:15:43Z"
+updated = "2026-12-12T07:15:58Z"
 +++
