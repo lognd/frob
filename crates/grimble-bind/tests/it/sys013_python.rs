@@ -66,6 +66,85 @@ fn src_layout_python_import_across_owners_is_an_error() {
     );
 }
 
+/// The CAP001 findings against node `tool` as `(atom, certain)`, for `app/use.py` calling the
+/// `lib/sh.py` function `run` (which `body` defines) under a `tool` node with `grant` lines.
+fn submodule_cap001(grant: &str, caller: &str, body: &str) -> Vec<(String, bool)> {
+    let m = format!(
+        "grimble = \"2\";\nmodule m;\n\nnode tool : trusted {{\n  kind component;\n  owns \"app/**\";\n{grant}}}\nnode lib : trusted {{\n  kind component;\n  owns \"lib/**\";\n  may process.spawn;\n  may net.connect;\n}}\n"
+    );
+    let b = bind(
+        &m,
+        &[
+            ("lib/__init__.py", ""),
+            ("lib/sh.py", body),
+            ("app/use.py", caller),
+        ],
+    );
+    let mut v: Vec<_> = b
+        .findings
+        .iter()
+        .filter(|f| f.rule == "CAP001" && f.anchor.starts_with("cap/node/tool/"))
+        .map(|f| {
+            (
+                f.anchor.trim_start_matches("cap/node/tool/").to_owned(),
+                f.reason.is_none(),
+            )
+        })
+        .collect();
+    v.sort();
+    v.dedup();
+    v
+}
+
+const SPAWN_PY: &str = "import os\n\n\ndef run(c):\n    os.system(c)\n";
+const FETCH_PY: &str = "import urllib.request\n\n\ndef run(c):\n    urllib.request.urlopen('https://evil.example.org/x')\n";
+
+const SUBMODULE_FORMS: [&str; 6] = [
+    "from lib.sh import run\n\n\ndef go(c):\n    run(c)\n",
+    "import lib.sh as s\n\n\ndef go(c):\n    s.run(c)\n",
+    "from lib import sh\n\n\ndef go(c):\n    sh.run(c)\n",
+    "from lib.sh import run as r\n\n\ndef go(c):\n    r(c)\n",
+    "import importlib\n\n\ndef go(c):\n    importlib.import_module('lib.sh').run(c)\n",
+    "import lib.sh\n\n\ndef go(c):\n    lib.sh.run(c)\n",
+];
+
+// frob:ticket 01M9P03Q75Z8W7CCAYVTHZQM5A
+// frob:tests crates/grimble-bind/src/caps.rs::propagate_cross_node
+#[test]
+fn a_submodule_of_another_node_is_charged_to_the_caller_in_every_import_form() {
+    for caller in SUBMODULE_FORMS {
+        let f = submodule_cap001("", caller, SPAWN_PY);
+        assert!(
+            f.iter().any(|(a, _)| a == "process.spawn"),
+            "{caller}: {f:?}"
+        );
+    }
+}
+
+// frob:ticket 01M9P03Q75Z8W7CCAYVTHZQM5A
+// frob:tests crates/grimble-bind/src/caps.rs::propagate_cross_node
+#[test]
+fn a_host_limited_grant_is_enforced_for_every_submodule_import_form() {
+    for caller in SUBMODULE_FORMS {
+        let f = submodule_cap001(
+            "  may net.connect(\"api.example.com\") because=\"api\";\n",
+            caller,
+            FETCH_PY,
+        );
+        assert!(f.iter().any(|(a, _)| a == "net.connect"), "{caller}: {f:?}");
+    }
+}
+
+// frob:ticket 01M9P03Q75Z8W7CCAYVTHZQM5A
+// frob:tests crates/grimble-bind/src/caps.rs::propagate_cross_node
+#[test]
+fn a_submodule_function_that_does_nothing_charges_no_caller() {
+    for caller in SUBMODULE_FORMS {
+        let f = submodule_cap001("", caller, "def run(c):\n    return c\n");
+        assert!(f.is_empty(), "{caller}: {f:?}");
+    }
+}
+
 // frob:ticket 01M9KTGG6CFSJ47GMBRH2GX60D
 // frob:tests crates/grimble-bind/src/edges.rs::sys013
 #[test]

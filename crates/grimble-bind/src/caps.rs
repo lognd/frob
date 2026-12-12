@@ -213,6 +213,9 @@ struct Uses {
     unowned: Vec<Use>,
     /// Uses in code whose owner cannot be named and has no candidate (a hidden remainder).
     unseen: Vec<Use>,
+    /// Calls into repository code the graph has no edge for: a literal `import_module` / `getattr`
+    /// naming a repository function (ticket 01M9P03Q75Z8W7CCAYVTHZQM5A), by calling file.
+    dynamic_hops: Vec<(String, CallHop)>,
 }
 
 /// Why CAP001 and CAP002 have no subject: no node owns code, so no cell exists.
@@ -969,6 +972,7 @@ const SCANNED_LANGUAGES: [&str; 9] = [
 /// `getattr` / `import_module`, or an explicit `std::` / `tokio::` root that a same-named
 /// repository item hides from the call graph. Added to `uses` unless the call-graph pass already
 /// recorded the same atom on the same line of the same unit.
+// frob:ticket 01M9P03Q75Z8W7CCAYVTHZQM5A
 #[allow(clippy::too_many_lines)] // one pass per file: variants, hits and routing together
 fn scan_resolved(cx: &Cx<'_>, uses: &mut Uses) {
     let local = graph_resolved_calls(cx);
@@ -999,6 +1003,26 @@ fn scan_resolved(cx: &Cx<'_>, uses: &mut Uses) {
         };
         let file_unit = gob_symbols::Symref::file(path).to_string();
         for pu in found {
+            // frob:ticket 01M9P03Q75Z8W7CCAYVTHZQM5A
+            if code.language == "python"
+                && pu.dynamic
+                && !pu.computed
+                && let Some(to) = repo_symbol(cx, path, &pu.path)
+            {
+                let (unit, qual) = unit_at(cx, symbols, &file_unit, pu.offset);
+                tracing::debug!(file = path, line = pu.line, path = %pu.path, "literal dynamic lookup of a repository symbol");
+                uses.dynamic_hops.push((
+                    path.to_owned(),
+                    CallHop {
+                        from: qual,
+                        unit,
+                        line: Some(pu.line),
+                        text: pu.spelled.clone(),
+                        to,
+                        proven: !pu.maybe,
+                    },
+                ));
+            }
             if !pu.external_root
                 && !pu.dynamic
                 && !pu.maybe
@@ -1319,6 +1343,27 @@ struct StarOutcome<'a> {
     /// True only when exactly one wildcard module can supply the name and it is a known
     /// vocabulary module: the use then denotes that origin symbol exactly.
     certain: bool,
+}
+
+// frob:ticket 01M9P03Q75Z8W7CCAYVTHZQM5A
+/// The repository file and qualname a dotted Python path (`pkg.mod.run`) names: the longest module
+/// prefix that is a repository file, then a symbol that file itself defines. `None` for a relative
+/// path, a name the module only re-exports, or a path outside the repository.
+fn repo_symbol(cx: &Cx<'_>, importer: &str, dotted: &str) -> Option<(String, Vec<String>)> {
+    if dotted.starts_with('.') {
+        return None;
+    }
+    let segs: Vec<&str> = dotted.split('.').collect();
+    for k in (1..segs.len()).rev() {
+        let Some(file) = star_repo_file(cx, importer, &segs[..k].join(".")) else {
+            continue;
+        };
+        let defined = cx.code.file(&file)?.symbols()?.symbols.iter().any(
+            |s| matches!(s.symref.target(), Target::Symbol(t) if t.len() == 1 && t[0] == segs[k]),
+        );
+        return defined.then(|| (file, segs[k..].iter().map(|s| (*s).to_owned()).collect()));
+    }
+    None
 }
 
 /// What a repository module offers a wildcard importer under one name.
@@ -1954,6 +1999,7 @@ fn call_hops(cx: &Cx<'_>) -> BTreeMap<String, Vec<CallHop>> {
     by_file
 }
 
+// frob:ticket 01M9P03Q75Z8W7CCAYVTHZQM5A
 /// Carry the capability uses of functions owned by another node to the nodes that call them.
 ///
 /// For each resolved call edge whose callee unit has a different owner than the calling unit, a
@@ -1965,11 +2011,15 @@ fn propagate_cross_node(cx: &Cx<'_>, uses: &mut Uses) {
     if direct.is_empty() {
         return;
     }
+    let dynamic_hops = std::mem::take(&mut uses.dynamic_hops);
     let mut by_file: BTreeMap<&str, Vec<(usize, &Use)>> = BTreeMap::new();
     for (i, u) in direct.iter().enumerate() {
         by_file.entry(u.file.as_str()).or_default().push((i, u));
     }
-    let hops = call_hops(cx);
+    let mut hops = call_hops(cx);
+    for (file, hop) in dynamic_hops {
+        hops.entry(file).or_default().push(hop);
+    }
     // Every per-use fact the carry loop compares is interned to an integer once, so the loop
     // over (edges x reached uses) does no string work for a use it drops or has already carried.
     let mut strings = Interner::default();

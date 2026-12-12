@@ -56,6 +56,33 @@ fn has(found: &[(String, bool)], atom: &str, certain: bool) -> bool {
 
 const HELPER_PY: &str = "import os\n\n\ndef run(c):\n    os.system(c)\n";
 
+// frob:ticket 01M9P03Q75Z8W7CCAYVTHZQM5A
+// frob:tests crates/grimble-bind/src/caps.rs::evaluate
+#[test]
+fn python_submodule_imports_of_another_node_are_charged_to_the_caller() {
+    for caller in [
+        "from b.sh import run\n\n\ndef go(c):\n    run(c)\n",
+        "import b.sh as s\n\n\ndef go(c):\n    s.run(c)\n",
+        "from b import sh\n\n\ndef go(c):\n    sh.run(c)\n",
+        "from b.sh import run as r\n\n\ndef go(c):\n    r(c)\n",
+        "import importlib\n\n\ndef go(c):\n    importlib.import_module('b.sh').run(c)\n",
+        "import b.sh\n\n\ndef go(c):\n    b.sh.run(c)\n",
+    ] {
+        let f = cap001(
+            "a",
+            &[
+                ("src/b/sh.py", HELPER_PY),
+                ("src/b/__init__.py", ""),
+                ("src/a/x.py", caller),
+            ],
+        );
+        assert!(
+            has(&f, "process.spawn", true) || has(&f, "process.spawn", false),
+            "{caller}: {f:?}"
+        );
+    }
+}
+
 // frob:tests crates/grimble-bind/src/caps.rs::evaluate
 #[test]
 fn q07_cap_python_from_import_call_carries_the_callee_use() {

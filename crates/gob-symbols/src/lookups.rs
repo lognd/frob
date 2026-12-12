@@ -1344,7 +1344,10 @@ fn merge(paths: impl Iterator<Item = Option<(String, bool)>>) -> Option<(String,
 fn unwrap_expr(mut n: Node<'_>) -> Node<'_> {
     while matches!(
         n.kind(),
-        "parenthesized_expression" | "as_expression" | "non_null_expression" | "satisfies_expression"
+        "parenthesized_expression"
+            | "as_expression"
+            | "non_null_expression"
+            | "satisfies_expression"
     ) {
         let Some(inner) = named(n).into_iter().next() else {
             break;
@@ -1647,7 +1650,10 @@ mod tests {
             let u = uses("typescript", src);
             assert!(has(&u, "child_process.exec"), "{src}: {u:?}");
         }
-        let computed = uses("typescript", "const m = require; function f(n) { return m(n); }");
+        let computed = uses(
+            "typescript",
+            "const m = require; function f(n) { return m(n); }",
+        );
         assert!(computed.iter().any(|(_, c)| *c), "{computed:?}");
     }
 

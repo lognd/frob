@@ -68,6 +68,21 @@ fn module_name(path: &str) -> String {
     parts.join(".")
 }
 
+/// The dotted name of a file under a leading `lib/` with that directory kept (`lib/sh.py` is `lib.sh`), empty when `path` has no such root.
+// frob:ticket 01M9P03Q75Z8W7CCAYVTHZQM5A
+fn lib_module_name(path: &str) -> String {
+    let stem = path.rsplit_once('.').map_or(path, |(s, _)| s);
+    let mut parts: Vec<&str> = stem.split('/').collect();
+    if parts.last() == Some(&"__init__") {
+        parts.pop();
+    }
+    if parts.first() == Some(&"lib") && parts.len() > 1 && !parts.contains(&"src") {
+        parts.join(".")
+    } else {
+        String::new()
+    }
+}
+
 /// Splits a use target into its leading-dot count and its name segments (`..a.b` is `(2, [a, b])`).
 fn split_target(target: &str) -> (usize, Vec<String>) {
     let dots = target.chars().take_while(|c| *c == '.').count();
@@ -99,6 +114,15 @@ impl PyIndex {
                         .or_default()
                         .push((f.path.clone(), exact));
                 }
+            }
+            // frob:ticket 01M9P03Q75Z8W7CCAYVTHZQM5A
+            let kept = lib_module_name(&f.path);
+            if !kept.is_empty() {
+                let segs: Vec<&str> = kept.split('.').collect();
+                ix.modules
+                    .entry(kept.clone())
+                    .or_default()
+                    .push((f.path.clone(), segs.len() > 1));
             }
             ix.uses.insert(f.path.clone(), f.uses.clone());
             for s in &f.symbols {
@@ -576,6 +600,18 @@ mod tests {
         assert_eq!(module_name("__init__.py"), "");
         assert_eq!(module_name("tests/test_a.py"), "tests.test_a");
         assert_eq!(module_name("backend/src/pkg/api/h.py"), "pkg.api.h");
+    }
+
+    #[test]
+    // frob:ticket 01M9P03Q75Z8W7CCAYVTHZQM5A
+    // frob:tests crates/gob-symbols/src/graph/python.rs::lib_module_name
+    fn lib_roots_keep_their_directory_name() {
+        assert_eq!(lib_module_name("lib/sh.py"), "lib.sh");
+        assert_eq!(lib_module_name("lib/__init__.py"), "");
+        assert_eq!(lib_module_name("lib/pkg/__init__.py"), "lib.pkg");
+        assert_eq!(lib_module_name("lib.py"), "");
+        assert_eq!(lib_module_name("src/lib/a.py"), "");
+        assert_eq!(lib_module_name("app/use.py"), "");
     }
 
     #[test]
