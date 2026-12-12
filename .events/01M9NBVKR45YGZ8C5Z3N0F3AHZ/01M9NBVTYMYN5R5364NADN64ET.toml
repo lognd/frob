@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Given an invalid glob When any caller compiles it through the helper Then the mode (strict or skip) is explicit and the separator policy is the same"]
+moved = []
+at = "2026-12-12T14:52:41Z"
+actor = "lognd"
+rev = 1

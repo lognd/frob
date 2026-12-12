@@ -1,0 +1,6 @@
+kind = "field"
+field = "capability"
+new = "compile glob sets through one helper with one policy"
+at = "2026-12-12T14:52:41Z"
+actor = "lognd"
+rev = 1

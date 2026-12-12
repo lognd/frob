@@ -1,0 +1,6 @@
+kind = "field"
+field = "outcome_text"
+new = "Glob-set building has strict and skip modes and one separator policy in one crate."
+at = "2026-12-12T14:52:41Z"
+actor = "lognd"
+rev = 1
