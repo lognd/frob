@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble C#: a function-local variable named like a type (File) silently blinds every use of that type in the file"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T14:42:43Z"
+actor = "lognd"
+rev = 1
