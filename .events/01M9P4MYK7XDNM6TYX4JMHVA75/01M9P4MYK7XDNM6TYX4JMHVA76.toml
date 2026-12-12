@@ -1,0 +1,8 @@
+kind = "create"
+title = "an unwritten V-model test is MDL005 error, not planned as grmb 8.3 says"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T22:05:49Z"
+actor = "lognd"
+rev = 1
