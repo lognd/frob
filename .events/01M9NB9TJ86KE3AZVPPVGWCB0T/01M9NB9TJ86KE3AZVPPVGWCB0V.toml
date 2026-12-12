@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble Python: eval and exec of a literal string are silently allowed (no code.eval use, no Unresolved)"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T14:42:50Z"
+actor = "lognd"
+rev = 1
