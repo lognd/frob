@@ -66,7 +66,7 @@ grimble check --text
 
 An empty model passes (exit 0) and reports no errors. On the Rust file above it also prints one `unresolved` line ("4 rule/language pair(s) have no detector for rust": `ERR003`, `PAIR001`, `RES001`, `TYPING004`, so the file "cannot be judged"); it does not fail the gate. `check` prints the findings and
 exits 1 when any is at or above `fail_on` (default `error`; override with
-`--fail-on error|none`; `warn` and `advisory` were retired and are a usage error). Add `--text` for a human view, or pipe
+`--fail-on error|none`; `warn` and `advisory` were retired and are a usage error). The empty-model pass holds for this Rust file only: in a Python, TypeScript or shell project the code rules (`LOG001` for a `print` or `echo`, for example) run before any model exists and can fail the first check. Fix the code, or waive the finding with `frob:waive RULE reason` where the output is intended. Add `--text` for a human view, or pipe
 the output for the JSON envelope.
 
 ## 3. Write a model
