@@ -4,7 +4,8 @@ title = "frob check on a fresh repository counts frob's own .gitattributes and f
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T02:54:26Z"
-updated = "2026-12-12T02:54:26Z"
+updated = "2026-12-12T02:54:27Z"
 +++
