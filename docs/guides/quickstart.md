@@ -153,7 +153,7 @@ trusting fingerprints from the run.
 ## 6. Bind evidence to the criterion
 
 ```sh
-frob ticket evidence add ~Q5FEE2P --provider command --ref "cargo test" --accepts 1
+frob ticket evidence add ~Q5FEE2P --provider nextest --ref "mul_multiplies" --accepts 1
 frob ticket show ~Q5FEE2P --format md
 ```
 

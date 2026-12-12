@@ -366,14 +366,9 @@ fn reindex_after(
 }
 
 // frob:ticket 01M9NEP7NTKQ0S65MWZ5NJ0154
-/// Refuse a criteria removal (or clear, which a replacement needs) by the holder of the ticket's live lease: the holder is judged by those criteria, so it asks the coordinator instead.
-fn refuse_holder_criteria_edit(
-    ctx: &Context,
-    ledger: &frob_ledger::Ledger,
-    id: frob_ledger::TicketId,
-    patch: &Patch,
-) -> Result<(), CliError> {
-    let removes = patch.clear_acceptance
+/// True when `patch` removes or replaces acceptance criteria, or waives or retypes them away.
+fn removes_criteria(patch: &Patch) -> bool {
+    patch.clear_acceptance
         || !patch.remove_acceptance.is_empty()
         || patch.clears.iter().any(|c| c == "acceptance")
         || patch.add_labels.iter().any(|l| l == "no-criteria")
@@ -382,8 +377,18 @@ fn refuse_holder_criteria_edit(
                 && v.as_ref()
                     .and_then(toml::Value::as_str)
                     .is_some_and(|t| matches!(t, "chore" | "docs" | "epic"))
-        });
-    if !removes {
+        })
+}
+
+// frob:ticket 01M9NEP7NTKQ0S65MWZ5NJ0154
+/// Refuse a criteria removal (or clear, which a replacement needs) by the holder of the ticket's live lease: the holder is judged by those criteria, so it asks the coordinator instead.
+fn refuse_holder_criteria_edit(
+    ctx: &Context,
+    ledger: &frob_ledger::Ledger,
+    id: frob_ledger::TicketId,
+    patch: &Patch,
+) -> Result<(), CliError> {
+    if !removes_criteria(patch) {
         return Ok(());
     }
     let (store, _) = super::open_lease_store(ctx)?;

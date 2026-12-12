@@ -1274,20 +1274,23 @@ fn probe_python_alias_shadow_and_computed_name() {
             ),
         ],
     );
-    // A local rebinding or parameter named like the import is over-approximated as the import
-    // (a false positive, the safe direction): it must at least be reported.
+    // A local rebinding to a call result may still alias the import, so it is over-approximated as
+    // the import (a false positive, the safe direction): it must at least be reported.
     all_reported(
         "src/x.py",
-        &[
-            (
-                "local rebinding of the import name",
-                "import subprocess\ndef go(c):\n    subprocess = Fake()\n    subprocess.run(c)\n",
-            ),
-            (
-                "parameter named like the import",
-                "import subprocess\ndef go(subprocess, c):\n    subprocess.run(c)\n",
-            ),
-        ],
+        &[(
+            "local rebinding of the import name",
+            "import subprocess\ndef go(c):\n    subprocess = Fake()\n    subprocess.run(c)\n",
+        )],
+    );
+    // A parameter named like the import can never be the module, so the use is not the import's
+    // (ticket 01M9NGEGJNYGC5K5WEP65CWY7V).
+    all_clean(
+        "src/x.py",
+        &[(
+            "parameter named like the import",
+            "import subprocess\ndef go(subprocess, c):\n    subprocess.run(c)\n",
+        )],
     );
     all_reported(
         "src/x.py",
