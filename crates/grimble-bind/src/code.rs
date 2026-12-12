@@ -68,6 +68,8 @@ pub struct CodeFile {
 struct CacheHandle {
     cache: Arc<Cache>,
     folds: Arc<AtomicUsize>,
+    /// The one located content source of the build; later re-reads share its opened repository.
+    source: ContentSource,
 }
 
 impl std::fmt::Debug for CacheHandle {
@@ -103,9 +105,10 @@ impl CodeFile {
     }
 
     /// The source text re-read from disk (for textual receiver typing); `None` when unreadable.
+    // frob:ticket 01M9N1MJV3AXH5GPJH3CJTK6W9
     pub fn source(&self) -> Option<String> {
-        let (root, entry) = &self.origin;
-        match read_normalized(root, &entry.path) {
+        let (_, entry) = &self.origin;
+        match read_normalized(&self.cache.source, &entry.path) {
             Ok(t) => Some(t),
             Err(err) => {
                 tracing::warn!(path = %self.path, %err, "source unreadable for receiver typing");
@@ -126,7 +129,7 @@ impl CodeFile {
                 if self.unreadable {
                     return None;
                 }
-                let (root, entry) = &self.origin;
+                let (_, entry) = &self.origin;
                 if let (Some(a), Some(symbols)) = (adapter_for(&entry.language), &self.symbols)
                     && let Some((term, scopes)) = cached_term(&self.cache.cache, entry, a)
                 {
@@ -139,7 +142,7 @@ impl CodeFile {
                 }
                 tracing::debug!(path = %self.path, "folding on demand (term not cached)");
                 let text = if adapter_for(&entry.language).is_some() {
-                    match read_normalized(root, &entry.path) {
+                    match read_normalized(&self.cache.source, &entry.path) {
                         Ok(t) => t,
                         Err(err) => {
                             tracing::warn!(path = %self.path, %err, "file unreadable on demand");
@@ -234,11 +237,12 @@ impl Code {
     /// Like [`Code::build`] with an explicit artifact `cache`.
     pub fn build_with(root: &Path, entries: &[FileEntry], cache: &Arc<Cache>) -> Self {
         let cached = AtomicUsize::new(0);
+        let source = ContentSource::locate(root);
         let handle = CacheHandle {
             cache: Arc::clone(cache),
             folds: Arc::default(),
+            source: source.clone(),
         };
-        let source = ContentSource::locate(root);
         let mut files: Vec<CodeFile> = entries
             .par_iter()
             .map(|e| fold_entry(root, &source, e, &handle, &cached))
@@ -379,8 +383,9 @@ fn postcard_encode(fs: &FileSymbols) -> Option<Vec<u8>> {
 
 /// The text of `rel` as git would store it (CRLF checkouts read as LF), the text every other
 /// symbol-view writer and the walk's digests use; the symbol view is cached under a shared key.
-fn read_normalized(root: &Path, rel: &str) -> std::io::Result<String> {
-    ContentSource::locate(root).with_reader(|r| r.read_text(rel))
+// frob:ticket 01M9N1MJV3AXH5GPJH3CJTK6W9
+fn read_normalized(source: &ContentSource, rel: &str) -> std::io::Result<String> {
+    source.with_reader(|r| r.read_text(rel))
 }
 
 /// Read the entry's source when `wanted`; `Err(())` (already logged) when it is unreadable.

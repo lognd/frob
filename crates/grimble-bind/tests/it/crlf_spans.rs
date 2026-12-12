@@ -52,6 +52,18 @@ fn spans(root: &Path) -> Vec<String> {
         .collect()
 }
 
+// frob:ticket 01M9N1MJV3AXH5GPJH3CJTK6W9
+// frob:tests crates/grimble-bind/src/code.rs::CodeFile.source
+#[test]
+fn a_re_read_source_through_the_shared_content_source_is_lf_normalized() {
+    gob_git::install_content_backend();
+    let dir = repo("\r\n");
+    let walked = gob_walk::walk(dir.path(), &gob_walk::WalkConfig::default()).expect("walk");
+    let code = Code::build(dir.path(), &walked.files);
+    let text = code.file("lib.rs").expect("lib.rs folded").source();
+    assert_eq!(text.as_deref(), Some((LINES.join("\n") + "\n").as_str()));
+}
+
 // frob:tests crates/grimble-bind/src/code.rs::fold_entry
 #[test]
 fn a_crlf_worktree_folds_to_the_symbol_spans_of_its_lf_twin() {

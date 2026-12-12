@@ -1,0 +1,1 @@
+`grimble shrink` is about 2.7 times faster on a large repository: binding re-read each file's source through a freshly opened git repository, once per file, and now shares the one repository opened for the build.

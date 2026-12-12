@@ -281,6 +281,104 @@ fn safe_owns_dir(dir: &str) -> bool {
         .any(|c| c.is_control() || matches!(c, '"' | '\\' | '*' | '?' | '[' | '{'))
 }
 
+/// The distinct directories SYS001 reports unowned that can be written as an `owns` literal;
+/// one that cannot is noted in `skipped`.
+// frob:ticket 01M9N1MJV3AXH5GPJH3CJTK6W9
+fn unowned_dirs<'a>(findings: &'a [BindFinding], skipped: &mut Vec<String>) -> Vec<&'a str> {
+    let mut seen = std::collections::BTreeSet::new();
+    let mut dirs = Vec::new();
+    for f in findings
+        .iter()
+        .filter(|f| f.rule == "SYS001" && f.reason.is_none() && f.file.is_none())
+    {
+        let dir = f.anchor.as_str();
+        if dir == "." || !seen.insert(dir) {
+            continue;
+        }
+        if !safe_owns_dir(dir) {
+            tracing::warn!(%dir, "directory name cannot be written as an owns literal; owns not proposed");
+            skipped.push(format!("{dir:?}: not a plain directory name"));
+            continue;
+        }
+        dirs.push(dir);
+    }
+    dirs
+}
+
+/// Read `file` into `texts` once; false (and a note in `skipped`) when it cannot be read.
+// frob:ticket 01M9N1MJV3AXH5GPJH3CJTK6W9
+fn load_text(
+    texts: &mut BTreeMap<String, String>,
+    read: &mut dyn FnMut(&str) -> Option<String>,
+    file: &str,
+    skipped: &mut Vec<String>,
+) -> bool {
+    if texts.contains_key(file) {
+        return true;
+    }
+    let Some(t) = read(file) else {
+        tracing::warn!(%file, "shrink cannot read the model file; edit skipped");
+        skipped.push(format!("{file}: unreadable"));
+        return false;
+    };
+    texts.insert(file.to_owned(), t);
+    true
+}
+
+/// `old` with the `removals` ranges widened and cut and the `inserts` written in, back to front.
+// frob:ticket 01M9N1MJV3AXH5GPJH3CJTK6W9
+fn edit_file(
+    old: &str,
+    removals: &[(usize, usize)],
+    inserts: &[(usize, String, String)],
+) -> String {
+    // Edits as (start, end, replacement) over the old text, applied back to front.
+    let mut edits: Vec<(usize, usize, String)> = Vec::new();
+    for r in removals {
+        let (a, b) = widen(old, *r);
+        edits.push((a, b, String::new()));
+    }
+    for (pos, text, _) in inserts {
+        edits.push((*pos, *pos, text.clone()));
+    }
+    edits.sort_by_key(|e| std::cmp::Reverse((e.0, e.1)));
+    let mut new = old.to_owned();
+    for (a, b, rep) in &edits {
+        new.replace_range(*a..*b, rep);
+    }
+    new
+}
+
+/// Append the unified-style diff of one file's removals and inserts to `diff`.
+// frob:ticket 01M9N1MJV3AXH5GPJH3CJTK6W9
+fn write_diff(
+    diff: &mut String,
+    file: &str,
+    old: &str,
+    removals: &[(usize, usize)],
+    inserts: &[(usize, String, String)],
+) {
+    writeln!(diff, "--- a/{file}\n+++ b/{file}").ok();
+    for r in removals {
+        let (a, b) = widen(old, *r);
+        let line = line_of(old, a);
+        writeln!(diff, "@@ line {line} @@").ok();
+        for l in old[a..b].lines() {
+            writeln!(diff, "-{l}").ok();
+        }
+        let rest = format!("{}{}", &old[a..r.0], &old[r.1..b]);
+        if !rest.trim().is_empty() {
+            writeln!(diff, "+{}", rest.trim_end()).ok();
+        }
+    }
+    for (pos, text, _) in inserts {
+        writeln!(diff, "@@ line {} @@", line_of(old, *pos)).ok();
+        for l in text.lines() {
+            writeln!(diff, "+{l}").ok();
+        }
+    }
+}
+
 /// [`plan_with_owns`] where `decide` may return a reason to keep a grant: it then stays and an
 /// `// kept` comment is written after it rather than the grant being removed.
 // frob:ticket 01M9N1MHQMPFWQR6BKNKAQND96
@@ -301,13 +399,8 @@ pub fn plan_with_decider(
         let (Some(file), Some(range)) = (f.file.as_ref(), f.range) else {
             continue;
         };
-        if !texts.contains_key(file) {
-            let Some(t) = read(file) else {
-                tracing::warn!(%file, "shrink cannot read the model file; grant skipped");
-                out.skipped.push(format!("{file}: unreadable"));
-                continue;
-            };
-            texts.insert(file.clone(), t);
+        if !load_text(&mut texts, read, file, &mut out.skipped) {
+            continue;
         }
         let text = &texts[file];
         let Some(clause) = text
@@ -346,33 +439,14 @@ pub fn plan_with_decider(
     }
     out.removals
         .sort_by(|a, b| (&a.file, a.range.0).cmp(&(&b.file, b.range.0)));
-    let mut seen = std::collections::BTreeSet::new();
-    for f in findings
-        .iter()
-        .filter(|f| f.rule == "SYS001" && f.reason.is_none() && f.file.is_none())
-    {
-        let dir = f.anchor.as_str();
-        if dir == "." || !seen.insert(dir.to_owned()) {
-            continue;
-        }
-        if !safe_owns_dir(dir) {
-            tracing::warn!(%dir, "directory name cannot be written as an owns literal; owns not proposed");
-            out.skipped
-                .push(format!("{dir:?}: not a plain directory name"));
-            continue;
-        }
+    for dir in unowned_dirs(findings, &mut out.skipped) {
         let Some(site) = nearest_site(sites, dir) else {
             tracing::warn!(%dir, "no node is near the unowned directory; owns not proposed");
             out.skipped.push(format!("{dir}: no nearby node to own it"));
             continue;
         };
-        if !texts.contains_key(&site.file) {
-            let Some(t) = read(&site.file) else {
-                tracing::warn!(file = %site.file, "shrink cannot read the model file; owns skipped");
-                out.skipped.push(format!("{}: unreadable", site.file));
-                continue;
-            };
-            texts.insert(site.file.clone(), t);
+        if !load_text(&mut texts, read, &site.file, &mut out.skipped) {
+            continue;
         }
         let text = &texts[&site.file];
         let (pos, indent) = line_start_after(text, site.end);
@@ -402,39 +476,8 @@ pub fn plan_with_decider(
         rs.dedup();
         let mut ins = inserts.remove(&file).unwrap_or_default();
         ins.sort_by_key(|i| i.0);
-        // Edits as (start, end, replacement) over the old text, applied back to front.
-        let mut edits: Vec<(usize, usize, String)> = Vec::new();
-        for r in &rs {
-            let (a, b) = widen(old, *r);
-            edits.push((a, b, String::new()));
-        }
-        for (pos, text, _) in &ins {
-            edits.push((*pos, *pos, text.clone()));
-        }
-        edits.sort_by_key(|e| std::cmp::Reverse((e.0, e.1)));
-        let mut new = old.clone();
-        for (a, b, rep) in &edits {
-            new.replace_range(*a..*b, rep);
-        }
-        writeln!(out.diff, "--- a/{file}\n+++ b/{file}").ok();
-        for r in &rs {
-            let (a, b) = widen(old, *r);
-            let line = line_of(old, a);
-            writeln!(out.diff, "@@ line {line} @@").ok();
-            for l in old[a..b].lines() {
-                writeln!(out.diff, "-{l}").ok();
-            }
-            let rest = format!("{}{}", &old[a..r.0], &old[r.1..b]);
-            if !rest.trim().is_empty() {
-                writeln!(out.diff, "+{}", rest.trim_end()).ok();
-            }
-        }
-        for (pos, text, _) in &ins {
-            writeln!(out.diff, "@@ line {} @@", line_of(old, *pos)).ok();
-            for l in text.lines() {
-                writeln!(out.diff, "+{l}").ok();
-            }
-        }
+        let new = edit_file(old, &rs, &ins);
+        write_diff(&mut out.diff, &file, old, &rs, &ins);
         out.edited.insert(file, new);
     }
     tracing::info!(
