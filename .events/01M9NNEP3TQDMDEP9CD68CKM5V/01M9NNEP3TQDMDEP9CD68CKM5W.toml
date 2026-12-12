@@ -1,0 +1,9 @@
+kind = "create"
+title = "SCOPE001 and E-LAND-CHECK-RED guide poorly when the lease scope is empty: scope shown as (), remedy is circular"
+type = "bug"
+category = "todo"
+priority = "medium"
+body = "work warns 'empty scope; SCOPE001 will flag every changed file' but a ticket created without --scope lands red: 'src/main.rs is outside the scope lease of ticket <full ULID> ()' with remedy 'frob check --ticket ~ID' (the command that just failed). Name frob lease widen ~ID --from-diff and frob ticket update --add-scope in the finding or remedy; use the handle not the ULID; render an empty scope as 'empty'. Pilot 2026-12g finding 5."
+at = "2026-12-12T17:40:15Z"
+actor = "lognd"
+rev = 1
