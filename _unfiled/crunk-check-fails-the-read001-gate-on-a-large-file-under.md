@@ -4,7 +4,8 @@ title = "crunk check fails the READ001 gate on a large file under node_modules a
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T07:15:42Z"
-updated = "2026-12-12T07:15:42Z"
+updated = "2026-12-12T07:15:56Z"
 +++
