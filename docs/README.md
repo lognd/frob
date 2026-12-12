@@ -39,17 +39,27 @@ Each hand-written document starts with a header block (Status, Owner, Decisions)
 | Document | Title | Status | Owner |
 |---|---|---|---|
 | [audits/binding-duplication.md](audits/binding-duplication.md) | Language-binding duplication audit | current | frob |
+| [audits/code-pattern-taxonomy-2026-12.md](audits/code-pattern-taxonomy-2026-12.md) | Code pattern taxonomy and role enforcement, December 2026 | current | grimble |
 | [audits/completeness-2026-12.md](audits/completeness-2026-12.md) | Completeness and docs audit, December 2026 | historical | frob |
 | [audits/correctness-2026-12.md](audits/correctness-2026-12.md) | Correctness audit, December 2026: crunk, grimble and frob | current | frob |
 | [audits/crunk-pilot-2026-12.md](audits/crunk-pilot-2026-12.md) | crunk pilot audit, December 2026 | historical | crunk |
 | [audits/crunk-pilot-2026-12b.md](audits/crunk-pilot-2026-12b.md) | crunk pilot audit, December 2026, part two | current | crunk |
+| [audits/docs-2026-12g.md](audits/docs-2026-12g.md) | Docs audit, December 2026 (pass g) | current | frob |
 | [audits/docs-pilot-2026-12.md](audits/docs-pilot-2026-12.md) | Docs pilot audit, 2026-12 | current | frob |
 | [audits/frob-pilot-2026-12.md](audits/frob-pilot-2026-12.md) | frob pilot audit, December 2026 | current | frob |
 | [audits/grimble-pilot-2026-12.md](audits/grimble-pilot-2026-12.md) | grimble pilot audit, December 2026 | current | grimble |
 | [audits/grimble-pilot-2026-12b.md](audits/grimble-pilot-2026-12b.md) | grimble pilot audit, December 2026 (second pass) | current | grimble |
 | [audits/grimble-pilot-2026-12c.md](audits/grimble-pilot-2026-12c.md) | grimble pilot audit, December 2026 (third pass, large multi-language project) | current | grimble |
+| [audits/grimble-redteam-2026-12d.md](audits/grimble-redteam-2026-12d.md) | grimble red-team audit, 2026-12d | draft | grimble |
+| [audits/grimble-redteam-2026-12f.md](audits/grimble-redteam-2026-12f.md) | grimble red-team round 12f | current | grimble |
+| [audits/grimble-redteam-2026-12g.md](audits/grimble-redteam-2026-12g.md) | grimble red-team audit, December 2026 (pass g) | current | grimble |
 | [audits/performance-2026-12.md](audits/performance-2026-12.md) | Performance audit, 2026-12 | current | frob |
 | [audits/refactoring-2026-12.md](audits/refactoring-2026-12.md) | Refactoring audit, December 2026 | current | frob |
+| [audits/reuse-duplication-2026-12e.md](audits/reuse-duplication-2026-12e.md) | Reuse and duplication audit, December 2026 (e) | current | frob |
+| [audits/rules-gate-decision-2026-12.md](audits/rules-gate-decision-2026-12.md) | Rules as the gate for agentic building: decision (December 2026) | current | frob |
+| [audits/rules-gate-pass1-2026-12.md](audits/rules-gate-pass1-2026-12.md) | Rules as the gate for agentic building: design audit, pass 1 (December 2026) | current | frob |
+| [audits/rules-gate-pass2-2026-12.md](audits/rules-gate-pass2-2026-12.md) | Rules as the gate for agentic building: design audit, pass 2 (December 2026) | current | frob |
+| [audits/rules-gate-pass3-2026-12.md](audits/rules-gate-pass3-2026-12.md) | Rules as the gate for agentic building: design audit, pass 3 (December 2026) | current | frob |
 | [audits/security-2026-12.md](audits/security-2026-12.md) | Security audit, December 2026 | current | frob |
 | [audits/security-2026-12b.md](audits/security-2026-12b.md) | Security audit, December 2026 (part b) | current | frob |
 | [audits/security-2026-12c.md](audits/security-2026-12c.md) | Security audit, December 2026 (part c) | current | frob |
