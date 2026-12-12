@@ -1,0 +1,10 @@
+kind = "create"
+title = "crunk waivers: unknown rule id is silently ignored and a stale waiver is never reported"
+type = "bug"
+category = "todo"
+priority = "medium"
+points = 3
+body = "Pilot 12g. crunk:waive NOPE999 reason=... does nothing and says nothing. A waiver that no longer matches any finding is never flagged. Missing reason gives WAIVE001 correctly. Add a WAIVE rule for unknown ids and unused waivers."
+at = "2026-12-12T17:24:20Z"
+actor = "lognd"
+rev = 1
