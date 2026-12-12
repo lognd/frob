@@ -73,6 +73,21 @@ mod tests {
         assert!(run("rust", &["unsafe { $$$A }"], "fn f() { g(); }").is_empty());
     }
 
+    // frob:ticket 01M9P4T2DVTE4SV6SDWG5THRXN
+    // frob:tests crates/gob-pattern/src/detector.rs::sites
+    #[test]
+    fn rust_unsafe_item_patterns_compile_and_fire() {
+        let fire = |p: &str, src: &str| run("rust", &[p], src).len();
+        assert_eq!(
+            fire(
+                "unsafe fn $N($$$A) { $$$B }",
+                "unsafe fn f(p: *const u8) { }"
+            ),
+            1
+        );
+        assert_eq!(fire("unsafe fn $N($$$A) { $$$B }", "fn f() {}"), 0);
+    }
+
     // frob:tests crates/gob-pattern/src/detector.rs::import_patterns
     #[test]
     fn python_import_forms_fire() {

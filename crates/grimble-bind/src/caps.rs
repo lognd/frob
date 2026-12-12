@@ -1201,6 +1201,73 @@ fn scan_structural(cx: &Cx<'_>, uses: &mut Uses) {
     tracing::info!(added, "structural capability uses added");
 }
 
+/// The grammar patterns of Rust code that needs `unsafe`: a block, an `unsafe fn`, an `unsafe impl`
+/// and an `unsafe trait`. A raw-pointer dereference is legal only inside one of these, so each
+/// such use is covered by its enclosing site.
+const RUST_UNSAFE_PATTERNS: [&str; 7] = [
+    "unsafe { $$$A }",
+    "unsafe fn $N($$$A) { $$$B }",
+    "unsafe fn $N($$$A) -> $R { $$$B }",
+    "pub unsafe fn $N($$$A) { $$$B }",
+    "pub unsafe fn $N($$$A) -> $R { $$$B }",
+    "pub(crate) unsafe fn $N($$$A) { $$$B }",
+    "pub(crate) unsafe fn $N($$$A) -> $R { $$$B }",
+];
+
+// frob:ticket 01M9P4T2DVTE4SV6SDWG5THRXN
+/// Rust `unsafe` blocks, `unsafe fn`s, `unsafe impl`s and `unsafe trait`s raise the `unsafe` atom,
+/// found by parsing the file with grammar patterns (a spelled `unsafe` in a string or comment is
+/// no site). A file that does not parse fires nothing.
+fn scan_rust_unsafe(cx: &Cx<'_>, uses: &mut Uses) {
+    let mut seen = seen_uses(uses);
+    let patterns: Vec<String> = RUST_UNSAFE_PATTERNS
+        .iter()
+        .map(|p| (*p).to_owned())
+        .collect();
+    for path in scan_files(cx) {
+        let Some(code) = cx.code.file(path) else {
+            continue;
+        };
+        if code.language != "rust" {
+            continue;
+        }
+        let (Some(src), Some(symbols)) = (code.source(), code.symbols()) else {
+            continue;
+        };
+        let Ok(sites) = gob_pattern::detector::sites("rust", &patterns, &src) else {
+            tracing::warn!(file = path, "rust unsafe scan could not run");
+            continue;
+        };
+        let file_unit = gob_symbols::Symref::file(path).to_string();
+        for offset in sites {
+            let (unit, qual) = unit_at(cx, symbols, &file_unit, offset);
+            let Some(owner) = owner_of_use(cx, &unit, path) else {
+                continue;
+            };
+            let line = line_of(&src, offset);
+            if !seen.insert((unit.clone(), Some(line), "unsafe".to_owned(), true)) {
+                continue;
+            }
+            tracing::debug!(file = path, line, "rust unsafe capability use");
+            route(
+                uses,
+                &owner,
+                Use {
+                    atom: "unsafe".to_owned(),
+                    file: path.to_owned(),
+                    unit,
+                    qual,
+                    line: Some(line),
+                    offset: Some(offset),
+                    callee: "unsafe".to_owned(),
+                    certain: true,
+                    arg: None,
+                },
+            );
+        }
+    }
+}
+
 /// The Python and Rust files that may reach a vocabulary callee through a repository re-export
 /// (tickets 01M6422ZN7HKF98JDAP7XKRQQ2, 01M64230DV9KGPE0JH2D37NDVN): those that mention one, and
 /// those that mention the module name of such a file. A Rust file that holds an `include!` also
@@ -1900,6 +1967,7 @@ fn observe(cx: &Cx<'_>) -> Uses {
     scan_typed_receivers(cx, &mut uses);
     scan_python_receivers(cx, &mut uses);
     scan_structural(cx, &mut uses);
+    scan_rust_unsafe(cx, &mut uses);
     refine_open_modes(cx, &mut uses);
     attach_args(cx, &mut uses);
     propagate_cross_node(cx, &mut uses);

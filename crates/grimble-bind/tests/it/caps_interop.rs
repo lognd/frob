@@ -412,3 +412,33 @@ fn a_python_parameter_or_literal_local_named_like_a_module_is_not_the_module() {
     );
     assert!(has(&real, "process.spawn", true), "{real:?}");
 }
+
+// frob:ticket 01M9P4T2DVTE4SV6SDWG5THRXN
+// frob:tests crates/grimble-bind/src/caps.rs::scan_rust_unsafe
+#[test]
+fn rust_unsafe_block_raises_the_unsafe_atom() {
+    let found = cap001(
+        "src/x.rs",
+        "pub fn go(p: *const u8) -> u8 { unsafe { *p } }\n",
+    );
+    assert!(has(&found, "unsafe", true), "{found:?}");
+}
+
+// frob:ticket 01M9P4T2DVTE4SV6SDWG5THRXN
+// frob:tests crates/grimble-bind/src/caps.rs::scan_rust_unsafe
+#[test]
+fn rust_unsafe_fn_raises_the_unsafe_atom() {
+    let found = cap001("src/x.rs", "pub unsafe fn go(p: *const u8) -> u8 { *p }\n");
+    assert!(has(&found, "unsafe", true), "{found:?}");
+}
+
+// frob:ticket 01M9P4T2DVTE4SV6SDWG5THRXN
+// frob:tests crates/grimble-bind/src/caps.rs::scan_rust_unsafe
+#[test]
+fn rust_safe_code_and_spelled_unsafe_raise_nothing() {
+    let found = cap001(
+        "src/x.rs",
+        "// unsafe { x }\npub fn go() -> &'static str { \"unsafe { x }\" }\n",
+    );
+    assert!(!has(&found, "unsafe", true), "{found:?}");
+}
