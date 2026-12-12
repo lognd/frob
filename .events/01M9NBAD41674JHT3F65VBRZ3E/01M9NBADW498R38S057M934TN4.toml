@@ -1,0 +1,6 @@
+kind = "field"
+field = "body"
+new = "Repro: fs.writeFileSync.call(fs,'a','b'); function f<T extends typeof fs>(m:T){ m.writeFileSync('a','b'); }; Deno.writeTextFileSync('a','b'). Reflect.apply and (0,fs.writeFileSync)() are caught, these are not. Source: docs/audits/grimble-redteam-2026-12d.md"
+at = "2026-12-12T14:43:10Z"
+actor = "lognd"
+rev = 1

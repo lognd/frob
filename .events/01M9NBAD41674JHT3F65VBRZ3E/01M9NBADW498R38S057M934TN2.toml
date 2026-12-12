@@ -1,0 +1,6 @@
+kind = "field"
+field = "capability"
+new = "grimble resolves calls through Function.prototype.call and typed parameters"
+at = "2026-12-12T14:43:10Z"
+actor = "lognd"
+rev = 1

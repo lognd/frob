@@ -6,5 +6,14 @@ category = "todo"
 priority = "medium"
 reporter = "lognd"
 created = "2026-12-12T14:43:09Z"
-updated = "2026-12-12T14:43:09Z"
+updated = "2026-12-12T14:43:10Z"
+persona = "a repo owner relying on grimble to deny undeclared effects"
+capability = "grimble resolves calls through Function.prototype.call and typed parameters"
+outcome_text = "these calls are denied uses or Unresolved"
+
+[[acceptance]]
+text = "Given fs.writeFileSync.call(fs,'a','b') When grimble check runs with no grants Then CAP001 fs.write is reported"
+bound = false
 +++
+
+Repro: fs.writeFileSync.call(fs,'a','b'); function f<T extends typeof fs>(m:T){ m.writeFileSync('a','b'); }; Deno.writeTextFileSync('a','b'). Reflect.apply and (0,fs.writeFileSync)() are caught, these are not. Source: docs/audits/grimble-redteam-2026-12d.md
