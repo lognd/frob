@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble why answers allowed for a call site that check reports unresolved when the site is hidden behind (+N more)"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T11:53:46Z"
+actor = "lognd"
+rev = 1
