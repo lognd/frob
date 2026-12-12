@@ -47,6 +47,7 @@ Each hand-written document starts with a header block (Status, Owner, Decisions)
 | [audits/docs-2026-12g.md](audits/docs-2026-12g.md) | Docs audit, December 2026 (pass g) | current | frob |
 | [audits/docs-pilot-2026-12.md](audits/docs-pilot-2026-12.md) | Docs pilot audit, 2026-12 | current | frob |
 | [audits/frob-pilot-2026-12.md](audits/frob-pilot-2026-12.md) | frob pilot audit, December 2026 | current | frob |
+| [audits/grimble-effectiveness-2026-12g.md](audits/grimble-effectiveness-2026-12g.md) | grimble effectiveness audit 2026-12g | current | grimble |
 | [audits/grimble-pilot-2026-12.md](audits/grimble-pilot-2026-12.md) | grimble pilot audit, December 2026 | current | grimble |
 | [audits/grimble-pilot-2026-12b.md](audits/grimble-pilot-2026-12b.md) | grimble pilot audit, December 2026 (second pass) | current | grimble |
 | [audits/grimble-pilot-2026-12c.md](audits/grimble-pilot-2026-12c.md) | grimble pilot audit, December 2026 (third pass, large multi-language project) | current | grimble |
