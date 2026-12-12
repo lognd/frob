@@ -24,7 +24,8 @@ use crate::model::{ClassSelector, CustomProp, Declaration, LocatedMediaQuery, Sp
 use crate::waive::Waive;
 
 /// At-rules whose block holds style rules of their own, so the walk recurses into them.
-const GROUP_AT_RULES: [&str; 6] = [
+const GROUP_AT_RULES: [&str; 7] = [
+    "keyframes",
     "media",
     "supports",
     "layer",
@@ -214,6 +215,7 @@ impl Walker<'_> {
     }
 
     // frob:ticket 01M9AEMJHCW91YYBC6YRM5YSHG
+    // frob:ticket 01M9MHQ474VEDFFTPP99RZ1BM5
     fn at_rule(&mut self, node: NodeId, at: &style::AtRule) {
         let name = at.name.to_ascii_lowercase();
         if name == "keyframes"

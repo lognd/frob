@@ -42,6 +42,38 @@ fn decl(source: &str, d: &Declaration) -> Value {
     })
 }
 
+/// Byte ranges of the `@keyframes` blocks of `sheet`. The Python reference skipped their
+/// contents; Rust reads them (ticket 01M9MHQ474VEDFFTPP99RZ1BM5), so the parity dump leaves
+/// those declarations out.
+fn keyframe_blocks(sheet: &crunk_ingest::Stylesheet) -> Vec<(usize, usize)> {
+    let src = &sheet.source;
+    let starts: Vec<usize> = std::iter::once(0)
+        .chain(src.match_indices('\n').map(|(i, _)| i + 1))
+        .collect();
+    sheet
+        .keyframes
+        .iter()
+        .filter_map(|line| {
+            let from = *starts.get(*line as usize - 1)?;
+            let open = from + src[from..].find('{')?;
+            let mut depth = 0usize;
+            for (i, b) in src.bytes().enumerate().skip(open) {
+                match b {
+                    b'{' => depth += 1,
+                    b'}' => {
+                        depth -= 1;
+                        if depth == 0 {
+                            return Some((open, i));
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            None
+        })
+        .collect()
+}
+
 /// The Rust styles in the shape `dump_ingest.py` writes.
 fn dump(root: &Path, styles: &ProjectStyles) -> Value {
     json!({
@@ -49,7 +81,9 @@ fn dump(root: &Path, styles: &ProjectStyles) -> Value {
             "path": rel(root, &s.path),
             "bucket": s.bucket.map(crunk_ingest::Bucket::as_str),
             "component": s.component,
-            "declarations": s.declarations.iter().map(|d| decl(&s.source, d)).collect::<Vec<_>>(),
+            "declarations": s.declarations.iter()
+                .filter(|d| !keyframe_blocks(s).iter().any(|(a, b)| d.span.0 > *a && d.span.0 < *b))
+                .map(|d| decl(&s.source, d)).collect::<Vec<_>>(),
             "class_selectors": s.class_selectors.iter().map(|c| json!({"name": c.name, "line": c.line})).collect::<Vec<_>>(),
             "custom_props": s.custom_props.iter().map(|c| json!({"name": c.name, "line": c.line})).collect::<Vec<_>>(),
             "orphan_waivers": s.orphan_waivers.iter().map(|w| json!({"rule": w.rule, "reason": w.reason, "line": w.line})).collect::<Vec<_>>(),

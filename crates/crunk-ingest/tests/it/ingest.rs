@@ -179,6 +179,19 @@ fn malformed_css_keeps_the_rest_of_the_file_and_reports_a_diagnostic() {
     assert!(got.styles.diagnostics[0].message.contains("syntax error"));
 }
 
+// frob:ticket 01M9MHQ474VEDFFTPP99RZ1BM5
+// frob:tests crates/crunk-ingest/src/parse.rs::at_rule
+#[test]
+fn declarations_inside_keyframes_are_ingested() {
+    let css =
+        "@keyframes spin { from { margin: 3px; } 50% { color: #123456; } to { margin: 5px; } }\n";
+    let (_dir, spec) = synthetic(&[("styles/base/k.css", css)]);
+    let sheet = &ingest_tree(&spec, &Cache::null()).unwrap().styles.sheets[0].clone();
+    let props: Vec<_> = sheet.declarations.iter().map(|d| d.prop.as_str()).collect();
+    assert_eq!(props, ["margin", "color", "margin"]);
+    assert_eq!(sheet.keyframes, [1]);
+}
+
 // frob:ticket 01M9M05HGKXW3APBHAAQ1PNVB7
 // frob:tests crates/crunk-ingest/src/parse.rs::fold_forgiving
 #[test]
