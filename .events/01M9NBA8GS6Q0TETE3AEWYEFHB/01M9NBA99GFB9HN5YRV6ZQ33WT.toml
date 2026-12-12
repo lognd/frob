@@ -1,0 +1,6 @@
+kind = "field"
+field = "body"
+new = "Repro: async function c(){ const m = await import('fs'); m.writeFileSync('a','b'); } and with const n='fs'; await import(n). Neither yields CAP001 nor Unresolved. Source: docs/audits/grimble-redteam-2026-12d.md"
+at = "2026-12-12T14:43:05Z"
+actor = "lognd"
+rev = 1
