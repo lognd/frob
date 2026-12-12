@@ -170,6 +170,7 @@ fn safe_rel(p: &str) -> Result<(), AgentError> {
 }
 
 impl Manifest {
+    // frob:ticket 01M9NHZQ91B173NMADGEC3G3HT
     /// Parse `items` (`"KIND:NAME = SRC"`) and `hooks` (`"NAME:EVENT:MATCHER"`) as written in `frob.toml`.
     ///
     /// # Errors
@@ -187,7 +188,11 @@ impl Manifest {
             })?;
             let (name, src) = (name.trim(), src.trim());
             safe_rel(src)?;
-            if name.is_empty() || name.contains(['/', ' ', ':']) {
+            if name.is_empty()
+                || name.starts_with('.')
+                || name.contains(['/', '\\', ' ', ':'])
+                || name.chars().any(char::is_control)
+            {
                 return Err(AgentError::Manifest(format!(
                     "item `{entry}`: name must be a plain word"
                 )));

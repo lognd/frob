@@ -269,3 +269,28 @@ fn home_with_agent_all_is_a_usage_error() {
     );
     assert_eq!(code(&out), 2);
 }
+
+// frob:ticket 01M9NHZQ91B173NMADGEC3G3HT
+// frob:tests crates/frob/src/agent/mod.rs::Manifest.parse
+#[test]
+fn an_item_name_that_escapes_the_home_is_refused_and_nothing_is_written() {
+    for name in ["..\\\\x", "../x", "..", ".hidden", "a\\\\b"] {
+        let repo = repo();
+        let r = repo.path();
+        let manifest = format!("[agent]\nitems = [\"instruction:{name} = agents/reviewer.md\"]\n");
+        std::fs::write(r.join("frob.toml"), manifest).unwrap();
+        git(r, &["commit", "-qam", "evil"]);
+        let outer = tempfile::tempdir().unwrap();
+        let home = outer.path().join("inner");
+        std::fs::create_dir_all(&home).unwrap();
+        let out = sync(r, &home, &[]);
+        assert_ne!(
+            code(&out),
+            0,
+            "{name}: {}",
+            String::from_utf8_lossy(&out.stdout)
+        );
+        assert!(!outer.path().join("x.md").exists(), "{name}");
+        assert_eq!(std::fs::read_dir(&home).unwrap().count(), 0, "{name}");
+    }
+}
