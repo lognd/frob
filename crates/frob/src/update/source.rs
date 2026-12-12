@@ -756,7 +756,7 @@ mod tests {
 
     // frob:tests crates/frob/src/update/source.rs::GithubSource.download
     #[test]
-    fn github_download_sends_no_token_off_the_api_root_and_enforces_the_limit() {
+    fn github_download_sends_no_token_off_the_api_root() {
         let (root, seen) =
             serve("HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\nabcd");
         let source = GithubSource::with_root("http://api.invalid", Some("tok".into()));
@@ -771,8 +771,14 @@ mod tests {
                 .to_ascii_lowercase()
                 .contains("authorization")
         );
+    }
+
+    // frob:tests crates/frob/src/update/source.rs::GithubSource.download
+    #[test]
+    fn github_download_refuses_a_body_over_the_limit() {
         let (root, h) =
             serve("HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\nabcd");
+        let source = GithubSource::with_root("http://api.invalid", Some("tok".into()));
         let err = source
             .download(&format!("{root}/file"), 2)
             .expect_err("too big");
