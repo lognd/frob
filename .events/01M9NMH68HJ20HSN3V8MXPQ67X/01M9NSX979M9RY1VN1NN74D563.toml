@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Given a crunk JSON finding with a nearest token, when it is emitted, then the suggestion, distance and reason it is suggestion-only are structured fields"]
+moved = []
+at = "2026-12-12T18:58:08Z"
+actor = "lognd"
+rev = 1
