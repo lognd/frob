@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble shell: variable expansion of an env var (echo $HOME) is not an env.read use"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T14:42:57Z"
+actor = "lognd"
+rev = 1
