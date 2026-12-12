@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Given a legacy stylesheet, when crunk check runs, then duplicate selectors, ID selectors, !important and IE hacks are flagged and query dupes reports overlapping sheets"]
+moved = []
+at = "2026-12-12T18:58:11Z"
+actor = "lognd"
+rev = 1
