@@ -387,7 +387,7 @@ Flags a verb declares itself:
 | `update` | `--check` | Report whether an update exists and change nothing; exit 1 when one does |
 | `update` | `--dry-run` | Report what would change without changing it |
 | `update` | `--nightly` | Follow the rolling dev release instead of the latest stable |
-| `update` | `--no-prompt` | Never ask; report updates for grimble and crunk without installing them |
+| `update` | `--no-prompt` | Never ask; report newer sibling tools without installing them |
 | `update` | `--refresh` | Ask GitHub even when the cached release list is fresh |
 | `update` | `--version <X.Y.Z>` | Install exactly this stable version, up or down |
 | `update` | `-y, --yes` | Update grimble and crunk too without asking |

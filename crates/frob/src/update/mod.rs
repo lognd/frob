@@ -630,7 +630,7 @@ struct UpdateArgs {
     yes: bool,
     #[arg(
         long,
-        help = "Never ask; report updates for grimble and crunk without installing them"
+        help = "Never ask; report newer sibling tools without installing them"
     )]
     no_prompt: bool,
     #[arg(long, help = "Ask GitHub even when the cached release list is fresh")]
