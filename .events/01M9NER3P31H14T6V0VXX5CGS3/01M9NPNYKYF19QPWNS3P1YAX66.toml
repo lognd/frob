@@ -1,0 +1,7 @@
+kind = "field"
+field = "persona"
+old = "coordinator"
+new = "the frob coordinator"
+at = "2026-12-12T18:01:42Z"
+actor = "lognd"
+rev = 1
