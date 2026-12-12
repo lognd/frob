@@ -4,7 +4,8 @@ title = "conn.sendall on an accepted socket is an unresolved net.connect use, wh
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-12T06:14:51Z"
-updated = "2026-12-12T06:14:51Z"
+updated = "2026-12-12T06:15:01Z"
 +++
