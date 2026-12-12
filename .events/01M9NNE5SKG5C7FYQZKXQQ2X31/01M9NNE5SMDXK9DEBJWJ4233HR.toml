@@ -1,0 +1,9 @@
+kind = "create"
+title = "grimble: nodes cannot nest or inherit grants, so per-crate code-model nodes need duplicated cap grants"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+at = "2026-12-12T17:39:58Z"
+actor = "lognd"
+rev = 1
