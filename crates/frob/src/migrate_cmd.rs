@@ -63,26 +63,22 @@ pub enum Migrated {
 }
 
 /// The ratchet lock text at `path`, or `None` when the file does not exist.
+// frob:ticket 01M9KWXX9QVYK08M7R14NMG0RW
 fn read_lock(path: &Path) -> Result<Option<String>, CliError> {
-    match std::fs::read_to_string(path) {
-        Ok(t) => Ok(Some(t)),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            tracing::info!("migrate: no {RATCHET_LOCK_FILE}");
-            Ok(None)
-        }
-        Err(e) => Err(CliError::internal(e)),
+    let text = gob_fs::read_optional(path).map_err(CliError::internal)?;
+    if text.is_none() {
+        tracing::info!("migrate: no {RATCHET_LOCK_FILE}");
     }
+    Ok(text)
 }
 
 /// The parsed baseline at `path`, or `None` when the file does not exist.
+// frob:ticket 01M9KWXX9QVYK08M7R14NMG0RW
 fn read_baseline(path: &Path) -> Result<Option<Baseline>, CliError> {
-    match std::fs::read_to_string(path) {
-        Ok(t) => Ok(Some(
-            Baseline::parse(&t).map_err(|e| CliError::Usage(e.to_string()))?,
-        )),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(CliError::internal(e)),
-    }
+    gob_fs::read_optional(path)
+        .map_err(CliError::internal)?
+        .map(|t| Baseline::parse(&t).map_err(|e| CliError::Usage(e.to_string())))
+        .transpose()
 }
 
 /// Convert the lock at `root` into the baseline file, deleting the lock after a successful write.
@@ -276,5 +272,13 @@ mod tests {
             Migrated::NoLock
         );
         assert!(!dir.path().join(BASELINE_FILE).exists());
+    }
+
+    // frob:tests crates/frob/src/migrate_cmd.rs::read_lock
+    #[test]
+    fn an_unreadable_lock_is_an_error_not_a_missing_one() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir(dir.path().join(RATCHET_LOCK_FILE)).unwrap();
+        assert!(migrate_at(dir.path(), "r", "~T1").is_err());
     }
 }

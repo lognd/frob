@@ -124,12 +124,9 @@ fn full_run(ctx: &Context, root: &Path) -> Result<CheckReport, CliError> {
 }
 
 /// The baseline file text at `root`, or `None` when the file does not exist.
+// frob:ticket 01M9KWXX9QVYK08M7R14NMG0RW
 fn read_baseline(root: &Path) -> Result<Option<String>, CliError> {
-    match std::fs::read_to_string(root.join(BASELINE_FILE)) {
-        Ok(text) => Ok(Some(text)),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(CliError::internal(e)),
-    }
+    gob_fs::read_optional(&root.join(BASELINE_FILE)).map_err(CliError::internal)
 }
 
 /// Write `text` as the baseline file at `root`.

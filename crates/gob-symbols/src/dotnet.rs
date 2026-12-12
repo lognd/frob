@@ -312,10 +312,6 @@ impl Element {
     }
 }
 
-fn line_of(text: &str, at: usize) -> usize {
-    text[..at.min(text.len())].matches('\n').count() + 1
-}
-
 fn decode(s: &str) -> String {
     s.replace("&lt;", "<")
         .replace("&gt;", ">")
@@ -325,9 +321,10 @@ fn decode(s: &str) -> String {
 }
 
 /// Parses an `MSBuild` project file into elements; fails on any well-formedness fault.
+// frob:ticket 01M9KWXWJCSHH6K2NTV2NXJTZD
 fn parse_xml(text: &str) -> Result<Vec<Element>, DotnetError> {
     let err = |at: usize, reason: &str| DotnetError::Xml {
-        line: line_of(text, at),
+        line: gob_text::line_of(text, at),
         reason: reason.to_owned(),
     };
     let mut out: Vec<Element> = Vec::new();
@@ -948,6 +945,17 @@ mod tests {
         ] {
             assert!(parse_project("a.csproj", bad).is_err(), "{bad:?}");
         }
+    }
+
+    // frob:tests crates/gob-symbols/src/dotnet.rs::parse_xml
+    #[test]
+    fn xml_fault_reports_its_one_based_line() {
+        let text = "<Project>\n<PropertyGroup>\n</Project>";
+        let err = parse_xml(text).expect_err("mismatched close tag");
+        let DotnetError::Xml { line, .. } = err else {
+            panic!("expected an Xml error, got {err:?}");
+        };
+        assert_eq!(line, 3);
     }
 
     #[test]
