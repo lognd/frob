@@ -4,9 +4,10 @@ title = "docs: quickstart gives wrong reasons for AFFECT001 and COV004 advisorie
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-12T16:20:17Z"
-updated = "2026-12-12T16:20:17Z"
+updated = "2026-12-12T18:02:50Z"
 +++
 
 quickstart.md lines 182-186 attribute AFFECT001 and COV004 to 'no language adapter'. Reproduced: AFFECT001 concerns opaque text files (Cargo.lock, created by the quickstart's own cargo generate-lockfile); COV004 says 'rust coverage not run: cargo-llvm-cov is not installed'. cargo-llvm-cov is not listed as a prerequisite.
