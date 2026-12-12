@@ -117,10 +117,12 @@ fn snapshot_loads_advisory_files_from_a_directory() {
 
 /// Crates locked at several versions by transitive dependencies outside our control.
 // frob:ticket 01M9528SF9RDQRWXXAZ9CQMD1M
-const UNAVOIDABLE_DUPLICATES: [&str; 14] = [
+const UNAVOIDABLE_DUPLICATES: [&str; 15] = [
     "anstream",
     "anstyle-parse",
     "bitflags",
+    // blake3 pins 0.4 while zip (the self-update archive reader) pins 0.6; neither is ours to bump.
+    "constant_time_eq",
     "cpufeatures",
     "defmt",
     "embedded-io",
