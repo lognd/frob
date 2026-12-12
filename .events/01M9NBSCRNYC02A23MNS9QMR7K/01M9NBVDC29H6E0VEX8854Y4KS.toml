@@ -1,0 +1,6 @@
+kind = "field"
+field = "body"
+new = "Copies: crunk-rules/src/screen_files.rs, flow_files.rs, token_files.rs, component_files.rs, content_files.rs, scene_files.rs each repeat read_dir + suffix filter + sort + crunk_spec::read_design_file + parse + DesignFileProblem push. They bypass crunk-spec cap_names (MAX_DIR_FILES=1000) and left_out_message, so no file-count cap. Proposed home: crunk_rules generic load_dir<T>(spec, dir, suffix, parse) with the cap."
+at = "2026-12-12T14:52:27Z"
+actor = "lognd"
+rev = 1

@@ -1,0 +1,6 @@
+kind = "field"
+field = "capability"
+new = "load crunk design files through one capped directory loader"
+at = "2026-12-12T14:52:27Z"
+actor = "lognd"
+rev = 1

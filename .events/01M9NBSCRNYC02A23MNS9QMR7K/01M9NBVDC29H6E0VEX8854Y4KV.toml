@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Given a design dir with more than 1000 files When any crunk-rules loader runs Then it caps and reports left-out files like crunk-spec"]
+moved = []
+at = "2026-12-12T14:52:27Z"
+actor = "lognd"
+rev = 1
