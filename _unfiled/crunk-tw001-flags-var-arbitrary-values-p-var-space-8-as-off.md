@@ -4,7 +4,8 @@ title = "crunk TW001 flags var() arbitrary values (p-[var(--space-8)]) as off th
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T07:15:33Z"
-updated = "2026-12-12T07:15:33Z"
+updated = "2026-12-12T07:15:41Z"
 +++
