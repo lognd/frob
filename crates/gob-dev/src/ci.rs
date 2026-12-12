@@ -329,31 +329,45 @@ fn snapshots() -> Step {
 
 /// The `nextest` step: the single suite run, driven through cargo-insta.
 fn nextest_step(require_python: bool) -> Step {
-    // frob:ticket 01M47QV17V1KZ6K50C7H77MRSP
-    // The one suite run goes through cargo-insta, which drives nextest with the `ci` profile
+    nextest_step_for(require_python, host_is_linux())
+}
+
+/// The `nextest` step for a Linux or non-Linux host. Only Linux has `cargo-insta` (the Windows
+/// image has no `unzip` to install it, ~VJ7TP32), so elsewhere nextest runs directly; the snapshot
+/// checks are Linux's job.
+/// frob:ticket 01M9GNTW4R4XCYB43BGVJ7TP32
+fn nextest_step_for(require_python: bool, insta: bool) -> Step {
+    // The Linux run goes through cargo-insta, which drives nextest with the `ci` profile
     // (junit included), fails on pending (`--check`) and unreferenced snapshots, and skips the
     // doctest pass `cargo nextest run` never made.
-    let mut nextest = offloaded(cargo(
-        "nextest",
-        &[
+    let shared = [
+        "--workspace",
+        // The crunk screen gallery tests (gallery.rs, render_browser.rs, render_solve.rs) sit
+        // behind this opt-in feature; without it they never build in CI (~A758TVD).
+        "--features",
+        "crunk/gallery",
+    ];
+    let mut args: Vec<&str> = if insta {
+        vec![
             "insta",
             "test",
             "--check",
             "--unreferenced",
             "reject",
-            "--workspace",
-            // The crunk screen gallery tests (gallery.rs, render_browser.rs, render_solve.rs) sit
-            // behind this opt-in feature; without it they never build in CI (~A758TVD).
-            "--features",
-            "crunk/gallery",
             "--test-runner",
             "nextest",
             "--nextest-profile",
             "ci",
             "--disable-nextest-doctest",
-        ],
-    ));
-    nextest.needs = vec![CARGO_INSTA];
+        ]
+    } else {
+        vec!["nextest", "run", "--profile", "ci"]
+    };
+    args.extend(shared);
+    let mut nextest = offloaded(cargo("nextest", &args));
+    if insta {
+        nextest.needs = vec![CARGO_INSTA];
+    }
     nextest.uv_tools_on_path = true;
     nextest.env = vec![("INSTA_UPDATE".to_owned(), "no".to_owned())];
     if require_python {
@@ -1414,6 +1428,17 @@ mod tests {
         assert!(!f.seen.borrow().contains(&"check"));
     }
 
+    // frob:ticket 01M9GNTW4R4XCYB43BGVJ7TP32
+    // frob:tests crates/gob-dev/src/ci.rs::nextest_step_for
+    #[test]
+    fn a_host_without_cargo_insta_runs_nextest_directly() {
+        let plain = nextest_step_for(false, false);
+        assert!(plain.needs.is_empty());
+        assert_eq!(plain.args[..4], ["nextest", "run", "--profile", "ci"]);
+        assert!(plain.args.iter().any(|a| a == "crunk/gallery"));
+        assert_eq!(nextest_step_for(false, true).needs, vec![CARGO_INSTA]);
+    }
+
     #[test]
     fn docs_step_sets_rustdocflags_and_nextest_uses_ci_profile() {
         let all = real();
@@ -1422,7 +1447,7 @@ mod tests {
             docs.env,
             vec![("RUSTDOCFLAGS".to_owned(), "-D warnings".to_owned())]
         );
-        let nextest = all.iter().find(|s| s.name == "nextest").unwrap();
+        let nextest = nextest_step_for(false, true);
         assert!(
             nextest
                 .args
@@ -1551,7 +1576,7 @@ mod tests {
         assert!(at("snapshots") < at("nextest"));
         let s = &all[at("snapshots")];
         assert!(s.linux_only && s.args[1] == PENDING_SNAPSHOT_GUARD);
-        let n = &all[at("nextest")];
+        let n = &nextest_step_for(false, true);
         let joined = n.args.join(" ");
         assert!(
             joined.starts_with("insta test --check --unreferenced reject"),
