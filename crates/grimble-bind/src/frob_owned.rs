@@ -77,7 +77,12 @@ mod tests {
     // frob:tests crates/grimble-bind/src/frob_owned.rs::is_frob_owned
     #[test]
     fn the_files_grimble_init_writes_are_owned() {
-        for p in ["grimble.toml", "grimble.lock", ".gitignore", "design/model.grmb"] {
+        for p in [
+            "grimble.toml",
+            "grimble.lock",
+            ".gitignore",
+            "design/model.grmb",
+        ] {
             assert!(is_frob_owned(p, "tickets"), "{p}");
         }
         assert!(!is_frob_owned("svc/.gitignore", "tickets"));
