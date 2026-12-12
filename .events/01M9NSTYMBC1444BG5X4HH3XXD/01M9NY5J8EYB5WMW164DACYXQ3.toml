@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Given an artifact with no test, when grimble check runs, then an untested-artifact finding is reported", "Given a test tracing to nothing, when grimble check runs, then an orphan-test finding is reported", "Given a trace cycle, when grimble check runs, then a trace-cycle finding is reported"]
+moved = []
+at = "2026-12-12T20:12:34Z"
+actor = "lognd"
+rev = 1

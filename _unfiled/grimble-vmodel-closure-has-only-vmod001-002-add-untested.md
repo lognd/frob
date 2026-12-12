@@ -4,7 +4,23 @@ title = "grimble: vmodel closure has only VMOD001/002; add untested-artifact, or
 type = "story"
 category = "todo"
 priority = "medium"
+points = 5
 reporter = "lognd"
 created = "2026-12-12T18:56:52Z"
-updated = "2026-12-12T18:56:52Z"
+updated = "2026-12-12T20:12:34Z"
+persona = "a grimble rule author"
+capability = "the vmodel closure to report untested artifacts, orphan tests and trace cycles"
+outcome_text = "gaps in the requirement to test trace are caught by check"
+
+[[acceptance]]
+text = "Given an artifact with no test, when grimble check runs, then an untested-artifact finding is reported"
+bound = false
+
+[[acceptance]]
+text = "Given a test tracing to nothing, when grimble check runs, then an orphan-test finding is reported"
+bound = false
+
+[[acceptance]]
+text = "Given a trace cycle, when grimble check runs, then a trace-cycle finding is reported"
+bound = false
 +++
