@@ -302,6 +302,18 @@ fn tw005_spares_a_default_key_that_lands_on_the_declared_scale() {
     );
 }
 
+// frob:ticket 01M9NAYM51GK4R749VTHYDQ1YD
+// frob:tests crates/crunk-rules/src/rules/tw005.rs::Tw005
+#[test]
+fn tw005_spans_the_class_deep_in_a_multi_line_class_name() {
+    let text = "export const Card = () => (\n  <div\n    className=\"flex\n      gap-2 p-5\n      mt-1\"\n  />\n);\n";
+    let f = support::run::<Tw005>(&support::project("src/Card.tsx", text, None));
+    assert_eq!(f.len(), 1, "{f:?}");
+    let range = f[0].span.expect("located").range;
+    let (start, end) = (range.start().to_usize(), range.end().to_usize());
+    assert_eq!(&text[start..end], "p-5");
+}
+
 // frob:tests crates/crunk-rules/src/tokens_drift.rs::drift_message
 #[test]
 fn drift_messages_name_the_status_and_the_banner_only_case() {

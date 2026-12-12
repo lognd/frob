@@ -89,6 +89,7 @@ fn on_declared_scale(
 }
 
 impl<P: ?Sized + CrunkHost> RepoRule<P> for Tw005 {
+    // frob:ticket 01M9NAYM51GK4R749VTHYDQ1YD
     fn check(&self, host: &P, out: &mut Out<'_, Self>) {
         let (Some(spec), Some(styles), Some(facts)) = (host.spec(), host.styles(), host.tailwind())
         else {
@@ -115,10 +116,15 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Tw005 {
                 {
                     continue;
                 }
-                let offset = lines.offset(utility.line);
+                let (start, end) = lines.utility_range(utility);
                 let decls = match facts.class(&utility.name) {
                     ClassState::Unresolved(why) => {
-                        out.unresolved_in(&path, offset, unresolved_message(&utility.name, why));
+                        out.unresolved_range_in(
+                            &path,
+                            start,
+                            end,
+                            unresolved_message(&utility.name, why),
+                        );
                         continue;
                     }
                     ClassState::Invalid => continue,
@@ -128,9 +134,10 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Tw005 {
                     continue;
                 }
                 tracing::debug!(%path, line = utility.line, name = %utility.name, key, "TW005: default scale key");
-                out.fire_in(
+                out.fire_range_in(
                     &path,
-                    offset,
+                    start,
+                    end,
                     format!(
                         "utility '{}' resolves to Tailwind's default {scale_name} scale (key '{key}'), bypassing the declared {scale_name} scale",
                         utility.name
