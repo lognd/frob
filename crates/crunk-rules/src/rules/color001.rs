@@ -47,6 +47,7 @@ use crate::sheets::{examined_sheets, is_tokens_sheet, site_path};
 pub struct Color001;
 
 impl<P: ?Sized + CrunkHost> RepoRule<P> for Color001 {
+    // frob:ticket 01M9KRRM0A3BMEF082CJQ6PAAG
     fn check(&self, host: &P, out: &mut Out<'_, Self>) {
         let (Some(spec), Some(styles)) = (host.spec(), host.styles()) else {
             return;
@@ -83,12 +84,16 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Color001 {
                         tracing::debug!(%path, "COLOR001: the palette is empty, nothing to suggest");
                         continue;
                     };
+                    let literal = sheet
+                        .source
+                        .get(located.span.0..located.span.1)
+                        .unwrap_or_default();
                     let token = color_token(&spec.tokens, name);
                     let near = distance <= spec.lint.color_tolerance;
                     tracing::debug!(%path, mode = %mode.name, %token, distance, "COLOR001: off-palette literal");
                     let message = format!(
                         "{}{}",
-                        off_palette_message(located.color, &token, distance, near),
+                        off_palette_message(literal, located.color, &token, distance, near),
                         mode.suffix()
                     );
                     if near && mode.is_default() {

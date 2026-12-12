@@ -14,7 +14,7 @@ use std::sync::OnceLock;
 use gob_directives::{Directive, ScanConfig, Scanner};
 use gob_ir::{Location, Model, NodeId, style};
 use gob_languages::Language;
-use gob_symbols::fold_file;
+use gob_symbols::{Folded, fold_file};
 use gob_walk::FileEntry;
 use serde::{Deserialize, Serialize};
 
@@ -123,6 +123,39 @@ fn text_range(model: &Model, node: NodeId) -> Option<(usize, usize)> {
             u32::from(range.end()) as usize,
         )),
         _ => None,
+    }
+}
+
+// frob:ticket 01M9M05HGKXW3APBHAAQ1PNVB7
+/// Fold `source`, forgiving empty declarations (`margin: 4px;;`): they are valid CSS, but the
+/// grammar answers with an error node that starts at the stray `;` and swallows the rest of the
+/// block. Each such `;` is blanked (same length, so every span still slices the original) and the
+/// file folded again, until no error node starts with one. Returns the fold and the text it read.
+fn fold_forgiving(entry: &FileEntry, source: &str) -> Result<(Folded, String), FoldFailure> {
+    let mut text = source.to_owned();
+    loop {
+        let folded = fold_file(entry, &text).map_err(|e| FoldFailure {
+            path: entry.path.clone(),
+            detail: e.to_string(),
+        })?;
+        let stray: Vec<usize> = folded
+            .term
+            .ids()
+            .filter(|id| folded.term.node(*id).op().is_hole())
+            .filter_map(|id| match folded.term.node(id).location() {
+                Location::Text { range, .. } => Some(u32::from(range.start()) as usize),
+                _ => None,
+            })
+            .filter(|at| text.as_bytes().get(*at) == Some(&b';'))
+            .collect();
+        if stray.is_empty() {
+            return Ok((folded, text));
+        }
+        let mut bytes = text.into_bytes();
+        for at in stray {
+            bytes[at] = b' ';
+        }
+        text = String::from_utf8(bytes).unwrap_or_default();
     }
 }
 
@@ -395,10 +428,8 @@ pub fn parse_css_source(
     source: &str,
     root_font_size: f64,
 ) -> Result<ParsedCss, FoldFailure> {
-    let folded = fold_file(entry, source).map_err(|e| FoldFailure {
-        path: entry.path.clone(),
-        detail: e.to_string(),
-    })?;
+    let (folded, forgiven) = fold_forgiving(entry, source)?;
+    let source = forgiven.as_str();
     let lines = Lines::of(source);
     let model = Model::new(folded.term, folded.scopes);
     let mut walker = Walker {

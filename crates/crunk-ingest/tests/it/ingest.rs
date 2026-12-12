@@ -179,6 +179,36 @@ fn malformed_css_keeps_the_rest_of_the_file_and_reports_a_diagnostic() {
     assert!(got.styles.diagnostics[0].message.contains("syntax error"));
 }
 
+// frob:ticket 01M9M05HGKXW3APBHAAQ1PNVB7
+// frob:tests crates/crunk-ingest/src/parse.rs::fold_forgiving
+#[test]
+fn an_empty_declaration_is_valid_css_and_reports_no_diagnostic() {
+    let css = ".a { margin: 4px;; padding: 2px;;; }\n";
+    let (_dir, spec) = synthetic(&[("styles/base/e.css", css)]);
+    let got = ingest_tree(&spec, &Cache::null()).unwrap();
+    assert!(
+        got.styles.diagnostics.is_empty(),
+        "{:?}",
+        got.styles.diagnostics
+    );
+    assert_eq!(got.styles.sheets[0].declarations.len(), 2);
+}
+
+// frob:ticket 01M9KRRKE1CH0C32G3VTZ7CM80
+// frob:tests crates/crunk-ingest/src/parse.rs::parse_css_source
+#[test]
+fn an_unterminated_block_is_a_diagnostic() {
+    let css = ".a { color: #111111;\n";
+    let (_dir, spec) = synthetic(&[("styles/base/u.css", css)]);
+    let got = ingest_tree(&spec, &Cache::null()).unwrap();
+    assert_eq!(
+        got.styles.diagnostics.len(),
+        1,
+        "{:?}",
+        got.styles.diagnostics
+    );
+}
+
 // frob:tests crates/crunk-ingest/src/parse.rs::parse_css_source
 #[test]
 fn a_malformed_waiver_comment_is_a_diagnostic_not_a_silent_miss() {

@@ -87,16 +87,18 @@ fn finite_or_far(distance: f64) -> f64 {
     }
 }
 
+// frob:ticket 01M9KRRM0A3BMEF082CJQ6PAAG
 /// The COLOR001 message, alpha-aware: a translucent literal names the rgb distance and says the
 /// fix preserves alpha. `within_tolerance` states whether the nearest entry is close enough to
-/// replace automatically (`[lint] color_tolerance`).
+/// replace automatically (`[lint] color_tolerance`). `literal` is the colour as the source wrote it.
 pub fn off_palette_message(
+    literal: &str,
     color: Color,
     token: &str,
     distance: f64,
     within_tolerance: bool,
 ) -> String {
-    let hexed = color.to_hex();
+    let hexed = literal;
     let mut message = if color.is_opaque() {
         format!("color {hexed} is not a palette color; nearest is {token} (distance {distance:.2})")
     } else {

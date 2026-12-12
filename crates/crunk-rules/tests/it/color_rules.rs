@@ -52,6 +52,19 @@ fn a_translucent_off_palette_literal_says_the_fix_preserves_alpha() {
     );
 }
 
+// frob:ticket 01M9KRRM0A3BMEF082CJQ6PAAG
+// frob:tests crates/crunk-rules/src/rules/color001.rs::Color001
+#[test]
+fn the_message_quotes_the_literal_as_written() {
+    let found = support::run::<Color001>(&css(".a { color: rgba(10, 200, 30, .5); }\n"));
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(
+        found[0].message.starts_with("color rgba(10, 200, 30, .5) "),
+        "{}",
+        found[0].message
+    );
+}
+
 // frob:tests crates/crunk-rules/src/rules/color001.rs::Color001
 #[test]
 fn the_finding_is_located_at_the_literal_in_its_file() {
@@ -187,12 +200,13 @@ fn the_definition_set_unions_the_token_export_and_the_sheets_own_properties() {
 #[test]
 fn the_message_is_alpha_aware_and_names_the_tolerance() {
     let opaque = Color::parse("#1b1b1b").expect("opaque");
-    let near = crunk_rules::color::off_palette_message(opaque, "--color-ink", 1.0, true);
+    let near = crunk_rules::color::off_palette_message("#1b1b1b", opaque, "--color-ink", 1.0, true);
     assert_eq!(
         near,
         "color #1b1b1b is not a palette color; nearest is --color-ink (distance 1.00)"
     );
-    let far = crunk_rules::color::off_palette_message(opaque, "--color-ink", 30.0, false);
+    let far =
+        crunk_rules::color::off_palette_message("#1b1b1b", opaque, "--color-ink", 30.0, false);
     assert!(
         far.ends_with("beyond color_tolerance, so no automatic replacement"),
         "{far}"
