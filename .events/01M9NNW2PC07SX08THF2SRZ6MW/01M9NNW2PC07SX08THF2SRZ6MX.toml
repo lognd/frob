@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble: --only filter does not skip the slow phase of check on the design dir"
+type = "task"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T17:47:30Z"
+actor = "lognd"
+rev = 1
