@@ -143,7 +143,6 @@
 // frob:ticket 01M5XNNJ994RN6Y24AT6ZD117V
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-use std::fmt::Write as _;
 
 use gob_ir::Answer;
 use gob_ir::core_pack::{names_callee, wildcard_prefix};
@@ -3075,17 +3074,11 @@ fn covers(grant: &Grant, atom: &str, u: &Use) -> bool {
     named && grant.at.as_ref().is_none_or(|sel| selects_use(sel, u))
 }
 
+/// Every call site of `uses` as `file:line callee`. Never folded into a count: `grimble why`
+/// answers from these sites, so a site hidden behind `(+N more)` would read as allowed.
+// frob:ticket 01M9N1M91B94Z01B4RZ6M2FA2C
 fn list(uses: &[&Use]) -> String {
-    let mut s = uses
-        .iter()
-        .take(EXAMPLES)
-        .map(|u| u.site())
-        .collect::<Vec<_>>()
-        .join("; ");
-    if uses.len() > EXAMPLES {
-        write!(s, " (+{} more)", uses.len() - EXAMPLES).ok();
-    }
-    s
+    uses.iter().map(|u| u.site()).collect::<Vec<_>>().join("; ")
 }
 
 /// The narrowest `may` line that would allow `u`: its atom, the observed argument when it is
@@ -5704,5 +5697,35 @@ mod pytype_tests {
         let body = "x\n".repeat(500);
         let src = format!("import pathlib\na = pathlib.Path(\n{body}b = pathlib.Path(\"x\")\n");
         assert!(is_path(&src, "b"));
+    }
+}
+
+#[cfg(test)]
+mod list_tests {
+    use super::*;
+
+    fn use_at(line: u32) -> Use {
+        Use {
+            atom: "net.connect".to_owned(),
+            file: "src/a.py".to_owned(),
+            unit: String::new(),
+            qual: Vec::new(),
+            line: Some(line),
+            offset: None,
+            callee: "get".to_owned(),
+            certain: true,
+            arg: None,
+        }
+    }
+
+    // frob:tests crates/grimble-bind/src/caps.rs::list
+    /// Every site is named, however many there are, so no site hides behind a count.
+    #[test]
+    fn list_names_every_site() {
+        let uses: Vec<Use> = (1..=9).map(use_at).collect();
+        let refs: Vec<&Use> = uses.iter().collect();
+        let text = list(&refs);
+        assert!(text.contains("src/a.py:9 get"));
+        assert!(!text.contains("more)"));
     }
 }
