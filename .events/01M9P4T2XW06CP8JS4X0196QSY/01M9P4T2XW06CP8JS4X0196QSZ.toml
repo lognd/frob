@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble CAP001: Python runpy.run_path/run_module, importlib spec.loader.exec_module and imp.load_source are not code.eval"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T22:08:38Z"
+actor = "lognd"
+rev = 1
