@@ -6,5 +6,16 @@ category = "todo"
 priority = "medium"
 reporter = "lognd"
 created = "2026-12-12T14:40:23Z"
-updated = "2026-12-12T14:40:23Z"
+updated = "2026-12-12T14:40:33Z"
+persona = "a security reviewer of a Java service"
+capability = "have CAP001 report script evaluation, Panama native calls, process exit, stdio, clock and rng in Java"
+outcome_text = "a Java file using these APIs is reported with the narrowest grant, resolved through imports and fully qualified names"
+
+[[acceptance]]
+text = "Given a Java file importing javax.script.ScriptEngineManager and calling engine.eval, When grimble check runs, Then CAP001 reports code.eval"
+bound = false
+
+[[acceptance]]
+text = "Given a Java file that calls Files.newByteChannel or FileChannel.open, When grimble check runs, Then CAP001 reports fs.read"
+bound = false
 +++

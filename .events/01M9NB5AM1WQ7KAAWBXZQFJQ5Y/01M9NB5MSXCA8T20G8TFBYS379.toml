@@ -1,0 +1,6 @@
+kind = "field"
+field = "capability"
+new = "have CAP001 report script evaluation, Panama native calls, process exit, stdio, clock and rng in Java"
+at = "2026-12-12T14:40:33Z"
+actor = "lognd"
+rev = 1
