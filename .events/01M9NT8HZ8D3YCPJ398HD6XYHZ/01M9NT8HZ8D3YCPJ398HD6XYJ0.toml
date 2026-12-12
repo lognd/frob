@@ -1,0 +1,10 @@
+kind = "create"
+title = "Fix pre-existing main CI failures: quickstart land evidence, stale python alias probe, COH001 in ticket write"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+body = "Quickstart step 6 used command-provider evidence that land now refuses; the symbolic audit probe predated parameter shadowing; refuse_holder_criteria_edit did two jobs."
+at = "2026-12-12T19:04:18Z"
+actor = "lognd"
+rev = 1
