@@ -1,0 +1,9 @@
+kind = "create"
+title = "grimble: silent WARN 'evaluation failed; group result not cached' (repo:binding) with no cause when a node is foreign or authenticated"
+type = "bug"
+category = "todo"
+priority = "medium"
+points = 2
+at = "2026-12-12T17:06:14Z"
+actor = "lognd"
+rev = 1
