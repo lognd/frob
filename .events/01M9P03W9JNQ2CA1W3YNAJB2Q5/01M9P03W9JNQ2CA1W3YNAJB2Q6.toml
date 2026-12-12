@@ -1,0 +1,12 @@
+kind = "create"
+title = "grimble: no-detector languages (.ipynb, .pyw, .svelte, .vue) pass the gate with a non-required unresolved"
+type = "bug"
+category = "todo"
+priority = "high"
+points = 3
+labels = ["grimble", "redteam"]
+acceptance = ["A notebook or .pyw owned by a no-grant node containing os.system fails the gate or at least gets a required unresolved", "Notebook code cells are scanned as Python"]
+body = "Related to 12f note on fail_on_unresolved; the pass-through is confirmed for ipynb, .pyw, .svelte and .vue (exit 0, check: ok). The non-UTF-8 Python case (12f ~3WZFXM4) was re-measured and still passes: exit 0, no CAP001 line."
+at = "2026-12-12T20:46:36Z"
+actor = "lognd"
+rev = 1
