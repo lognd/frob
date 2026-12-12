@@ -1,0 +1,10 @@
+kind = "create"
+title = "crunk extract-token leaves tokens.css unlinked and skips named colors"
+type = "bug"
+category = "todo"
+priority = "medium"
+points = 2
+body = "Pilot 12g. After extract-token rewrites to var(--color-brand), nothing warns that tokens.css is not linked or imported by the HTML or CSS, so the vars are undefined at runtime. Extracting #fff did not rewrite color:white."
+at = "2026-12-12T17:24:02Z"
+actor = "lognd"
+rev = 1
