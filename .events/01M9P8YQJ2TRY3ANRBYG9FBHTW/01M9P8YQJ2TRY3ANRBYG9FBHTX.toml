@@ -1,0 +1,8 @@
+kind = "create"
+title = "cycle assign needs --over-commit at 100 points and prints planned for an active cycle"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T23:21:04Z"
+actor = "lognd"
+rev = 1
