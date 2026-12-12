@@ -204,8 +204,10 @@ impl TsFold<'_> {
             }
             if matches!(s.kind(), "program" | "statement_block") {
                 for statement in named(s) {
-                    if let Some(found) = self.declared_in(statement, name) {
-                        return found;
+                    if let Some((constant, value)) = self.declared_in(statement, name) {
+                        return value
+                            .and_then(Self::unwrap_expression)
+                            .filter(|o| constant && o.kind() == "object");
                     }
                 }
             }
@@ -215,9 +217,9 @@ impl TsFold<'_> {
     }
 
     // frob:ticket 01M9MHQ4KB4CE2HK2EC2GGMF3S
-    /// `Some(object)` when `statement` declares `name` with `const` and an object, `Some(None)`
-    /// when it declares `name` any other way, `None` when it does not declare it.
-    fn declared_in<'t>(&self, statement: Node<'t>, name: &str) -> Option<Option<Node<'t>>> {
+    /// Whether `statement` declares `name` with `const`, and the value it is given; `None` when it
+    /// does not declare `name`.
+    fn declared_in<'t>(&self, statement: Node<'t>, name: &str) -> Option<(bool, Option<Node<'t>>)> {
         let declaration = match statement.kind() {
             "export_statement" => named(statement)
                 .into_iter()
@@ -231,11 +233,7 @@ impl TsFold<'_> {
                 && d.child_by_field_name("name")
                     .is_some_and(|n| n.kind() == "identifier" && self.t(n) == name)
         })?;
-        let object = declarator
-            .child_by_field_name("value")
-            .and_then(Self::unwrap_expression)
-            .filter(|o| constant && o.kind() == "object");
-        Some(object)
+        Some((constant, declarator.child_by_field_name("value")))
     }
 
     // frob:ticket 01M9MHQ4KB4CE2HK2EC2GGMF3S
