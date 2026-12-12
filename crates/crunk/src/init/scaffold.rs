@@ -82,13 +82,36 @@ fn ensure_gitattributes(root: &Path) -> Result<Option<PathBuf>, InitError> {
     Ok(Some(path))
 }
 
+/// Conventional stylesheet directories, in the order they are preferred.
+const CSS_DIRS: [&str; 5] = ["css", "style", "stylesheets", "src/css", "src/styles"];
+
+// frob:ticket 01M9NMGP6FAJ97JR5TANCP81XC
+/// The conventional stylesheet directory `root` already has, when it is not the preset's `styles`
+/// default: scaffolding `styles/` beside an existing `css/` would leave the project's real CSS
+/// ungoverned. `None` when `styles/` exists or no candidate directory does.
+fn existing_css_dir(root: &Path) -> Option<String> {
+    if root.join("styles").is_dir() {
+        return None;
+    }
+    CSS_DIRS
+        .iter()
+        .find(|d| root.join(d).is_dir())
+        .map(|d| (*d).to_owned())
+}
+
 /// Write the scaffold for `preset` into `root`.
 ///
 /// # Errors
 ///
 /// [`InitError::Exists`] when `crunk.toml` exists without `force`; other variants for an
 /// unknown preset, an invalid generated spec or an unwritable path.
-pub fn scaffold(root: &Path, preset: &str, force: bool) -> Result<InitData, InitError> {
+// frob:ticket 01M9NMGP6FAJ97JR5TANCP81XC
+pub fn scaffold(
+    root: &Path,
+    preset: &str,
+    force: bool,
+    css_root: Option<&str>,
+) -> Result<InitData, InitError> {
     let config = root.join("crunk.toml");
     if config.exists() && !force {
         return Err(InitError::Exists);
@@ -96,7 +119,29 @@ pub fn scaffold(root: &Path, preset: &str, force: bool) -> Result<InitData, Init
     let base =
         crunk_spec::presets::preset(preset).ok_or_else(|| InitError::Preset(preset.to_owned()))?;
     let found = detect::detect(root);
-    let (extra, detected) = detect::sections(&found);
+    let (extra, mut detected) = detect::sections(&found);
+    let mut base = base.to_owned();
+    let chosen = css_root
+        .map(str::to_owned)
+        .or_else(|| existing_css_dir(root));
+    if let Some(dir) = chosen {
+        let line = format!("css_root = {dir:?}");
+        let swapped = base
+            .lines()
+            .map(|l| {
+                if l.trim_start().starts_with("css_root") && l.contains('=') {
+                    line.clone()
+                } else {
+                    l.to_owned()
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        base = swapped;
+        if css_root.is_none() {
+            detected.push(format!("css_root={dir}"));
+        }
+    }
     let text = format!("{}{extra}", base.trim_end_matches('\n').to_owned() + "\n");
     let spec =
         crunk_spec::parse_spec(&text, &config, root).map_err(|e| InitError::Spec(e.to_string()))?;

@@ -44,6 +44,33 @@ fn init_in_empty_vite_project_then_check_exits_zero() {
     assert_eq!(code, 0, "check: {out} {err}");
 }
 
+// frob:ticket 01M9NMGP6FAJ97JR5TANCP81XC
+// frob:tests crates/crunk/src/init/scaffold.rs::existing_css_dir
+#[test]
+fn init_adopts_an_existing_css_dir_instead_of_scaffolding_styles() {
+    let dir = vite_project();
+    std::fs::create_dir(dir.path().join("css")).expect("css");
+    std::fs::write(dir.path().join("css/app.css"), ".a { margin: 0; }\n").expect("sheet");
+    let (code, out, err) = crunk(dir.path(), &["init"]);
+    assert_eq!(code, 0, "init: {out} {err}");
+    assert!(dir.path().join("css/tokens.css").is_file(), "tokens in css/");
+    assert!(dir.path().join("css/base/reset.css").is_file());
+    assert!(!dir.path().join("styles").exists(), "no styles/ scaffold");
+    let toml = std::fs::read_to_string(dir.path().join("crunk.toml")).expect("toml");
+    assert!(toml.contains("css_root = \"css\""), "{toml}");
+}
+
+// frob:ticket 01M9NMGP6FAJ97JR5TANCP81XC
+// frob:tests crates/crunk/src/init/scaffold.rs::scaffold
+#[test]
+fn init_css_root_flag_names_the_stylesheet_directory() {
+    let dir = vite_project();
+    let (code, out, err) = crunk(dir.path(), &["init", "--css-root", "web/css"]);
+    assert_eq!(code, 0, "init: {out} {err}");
+    assert!(dir.path().join("web/css/base/reset.css").is_file());
+    assert!(!dir.path().join("styles").exists());
+}
+
 // frob:ticket 01M963KAETS0NWY2E188GT8Y61
 // frob:tests crates/crunk/src/init/scaffold.rs::scaffold
 #[test]

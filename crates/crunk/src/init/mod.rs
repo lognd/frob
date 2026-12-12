@@ -24,6 +24,7 @@ use serde::Serialize;
 pub struct Init {
     preset: String,
     force: bool,
+    css_root: Option<String>,
 }
 
 /// `Init` flags.
@@ -40,6 +41,12 @@ struct InitArgs {
     preset: String,
     #[arg(long, help = "Overwrite an existing crunk.toml and reset.css")]
     force: bool,
+    #[arg(
+        long,
+        value_name = "DIR",
+        help = "Directory holding the stylesheets (default: an existing css/ style/ stylesheets/ dir, else styles)"
+    )]
+    css_root: Option<String>,
 }
 
 /// Output of `init`.
@@ -65,11 +72,13 @@ impl Command for Init {
         Ok(Self {
             preset: a.preset,
             force: a.force,
+            css_root: a.css_root,
         })
     }
 
     fn run(&self, ctx: &Context) -> Outcome<InitData> {
-        let data = scaffold::scaffold(&ctx.cwd, &self.preset, self.force).map_err(|e| match e {
+        let data = scaffold::scaffold(&ctx.cwd, &self.preset, self.force, self.css_root.as_deref())
+            .map_err(|e| match e {
             scaffold::InitError::Exists => {
                 tracing::info!("init: crunk.toml already present");
                 CliError::Usage("init: crunk.toml already present; use --force".to_owned())
