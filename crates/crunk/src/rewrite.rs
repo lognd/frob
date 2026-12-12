@@ -273,7 +273,65 @@ impl HexMatcher {
         }
         (normalize_hex(&text[k..end])? == self.wanted).then(|| (end - k, self.replacement.clone()))
     }
+
+    // frob:ticket 01M9NMGZQRCJK8PKP7480SXV72
+    /// Offer position `k` of a stylesheet: a named colour (`white` for `#fff`) written as a whole
+    /// declaration value word is the same colour as the hex literal and is rewritten with it.
+    #[must_use]
+    pub fn named_at(&self, text: &str, k: usize) -> Option<Hit> {
+        let bytes = text.as_bytes();
+        if !bytes[k].is_ascii_alphabetic() {
+            return None;
+        }
+        let end = k + bytes[k..]
+            .iter()
+            .take_while(|b| b.is_ascii_alphabetic())
+            .count();
+        let word = &text[k..end];
+        let (_, hex) = NAMED_COLORS
+            .iter()
+            .find(|(name, _)| word.eq_ignore_ascii_case(name))?;
+        if *hex != self.wanted {
+            return None;
+        }
+        if bytes.get(end).is_some_and(|&b| is_ident(b) || b == b'(') {
+            return None;
+        }
+        // A value word: after a colon, space, comma or open paren, inside a declaration.
+        let before = &text[..k];
+        let prev = before.as_bytes().last().copied()?;
+        if !matches!(prev, b':' | b' ' | b'\t' | b',' | b'(' | b'\n') {
+            return None;
+        }
+        let stmt = before.rfind(['{', ';', '}']).map_or(0, |i| i + 1);
+        before[stmt..]
+            .contains(':')
+            .then(|| (end - k, self.replacement.clone()))
+    }
 }
+
+/// The CSS colour keywords that name a six-digit hex colour, lowercase.
+const NAMED_COLORS: [(&str, &str); 19] = [
+    ("white", "#ffffff"),
+    ("black", "#000000"),
+    ("red", "#ff0000"),
+    ("blue", "#0000ff"),
+    ("green", "#008000"),
+    ("yellow", "#ffff00"),
+    ("gray", "#808080"),
+    ("grey", "#808080"),
+    ("orange", "#ffa500"),
+    ("purple", "#800080"),
+    ("silver", "#c0c0c0"),
+    ("navy", "#000080"),
+    ("teal", "#008080"),
+    ("lime", "#00ff00"),
+    ("aqua", "#00ffff"),
+    ("cyan", "#00ffff"),
+    ("fuchsia", "#ff00ff"),
+    ("magenta", "#ff00ff"),
+    ("maroon", "#800000"),
+];
 
 /// The table name of a TOML header line (`[palette.modes.dark]` gives `palette.modes.dark`), None
 /// for any other line; array-of-tables headers give None too.

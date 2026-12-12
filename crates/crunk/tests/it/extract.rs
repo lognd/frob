@@ -70,6 +70,35 @@ fn refused(dir: &Path, args: &[&str], code: &str) {
     );
 }
 
+// frob:ticket 01M9NMGZQRCJK8PKP7480SXV72
+// frob:tests crates/crunk/src/rewrite.rs::HexMatcher.named_at
+// frob:tests crates/crunk/src/extract.rs::tokens_linked
+#[test]
+fn extracting_a_hex_also_rewrites_its_named_colour_and_warns_when_the_tokens_sheet_is_unlinked() {
+    let dir = project();
+    let p = dir.path();
+    std::fs::write(
+        p.join("styles/base/c.css"),
+        ".e { color: white; border-color: #FFF; background: whitesmoke; }\n.white { margin: 0; }\n",
+    )
+    .unwrap();
+    let (code, out, err) = crunk(p, &["extract-token", "#fff"]);
+    assert_eq!(code, 0, "{out} {err}");
+    let css = read(p, "styles/base/c.css");
+    assert!(css.contains("color: var(--color-cfff"), "{css}");
+    assert!(css.contains("border-color: var("), "{css}");
+    assert!(
+        css.contains("whitesmoke"),
+        "an unrelated colour stays: {css}"
+    );
+    assert!(css.contains(".white {"), "a class named white stays: {css}");
+    assert!(!css.contains("color: white"), "{css}");
+    assert!(
+        out.contains("not linked from any"),
+        "expected an unlinked-tokens warning: {out} {err}"
+    );
+}
+
 // frob:tests crates/crunk/src/extract.rs::ExtractToken
 // frob:tests crates/crunk/src/extract.rs::LengthMatcher.new
 // frob:tests crates/crunk/src/extract.rs::LengthMatcher.at

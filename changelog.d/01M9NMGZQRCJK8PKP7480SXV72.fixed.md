@@ -1,0 +1,1 @@
+`crunk extract-token` of a hex colour now also rewrites the matching colour keyword in stylesheets (`white` for `#fff`), and it warns when the generated tokens sheet is not linked from any stylesheet, script or html file, since the new `var()` would not resolve.

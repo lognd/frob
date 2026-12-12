@@ -7,8 +7,9 @@
 
 // frob:ticket 01M4CXRB2DX0B0BW7YJPAN1YXT
 // frob:ticket 01M5H3RXZHDEDM508R6K4DBBVJ
+// frob:ticket 01M9NMGZQRCJK8PKP7480SXV72
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crunk_spec::DesignSpec;
 use crunk_spec::naming::{
@@ -89,7 +90,7 @@ impl Command for ExtractToken {
 
     fn run(&self, ctx: &Context) -> Outcome<RewriteData> {
         let root = gob_product::workspace::locate_root(PRODUCT, &ctx.cwd);
-        let (name, changes) = plan(
+        let (name, changes, warnings) = plan(
             &root,
             &self.literal,
             self.name.as_deref(),
@@ -113,7 +114,8 @@ impl Command for ExtractToken {
             tracing::info!(files = changes.len(), token = %name, "extract-token: written");
         }
         let lines = data.lines();
-        Ok(Payload::new(data).with_rendered(lines))
+        let payload = Payload::new(data).with_rendered(lines);
+        Ok(warnings.into_iter().fold(payload, |p, w| p.with_warning(w)))
     }
 }
 
@@ -352,13 +354,15 @@ enum Matcher {
     Length(LengthMatcher),
 }
 
-/// Compute the new token name and every file change, without writing anything.
+/// Compute the new token name, every file change and any warnings, without writing anything.
+// frob:ticket 01M9NMGZQRCJK8PKP7480SXV72
 fn plan(
     root: &Path,
     literal: &str,
     key: Option<&str>,
     scale: Option<&str>,
-) -> Result<(String, Vec<Change>), CliError> {
+) -> Result<(String, Vec<Change>, Vec<String>), CliError> {
+    let mut warnings = Vec::new();
     let request = classify(literal)?;
     let (spec, tokens) = load(root).map_err(|e| refuse("E-EXTRACT-SPEC", e.to_string()))?;
     let toml_path = root.join("crunk.toml");
@@ -393,13 +397,22 @@ fn plan(
     let mut changes = reference_changes(&files, |text, lang| {
         scan(text, lang, |t, k, site| match site {
             Site::Code => match &matcher {
-                Matcher::Hex(m) => m.at(t, k),
+                Matcher::Hex(m) => m
+                    .at(t, k)
+                    .or_else(|| (lang == Lang::Css).then(|| m.named_at(t, k)).flatten()),
                 Matcher::Length(m) => m.at(t, k),
             },
             Site::Str { .. } => None,
         })
     })
     .map_err(|e| refuse("E-EXTRACT-UNREADABLE", e))?;
+    if !tokens_linked(root, &new_spec, &files) {
+        tracing::warn!("extract-token: the tokens sheet is not linked from any source");
+        warnings.push(format!(
+            "{} is not linked from any stylesheet, script or html file, so var({name}) will not resolve; import it from your entry point",
+            relative_tokens(root, &new_spec)
+        ));
+    }
     changes.insert(
         0,
         Change {
@@ -411,7 +424,31 @@ fn plan(
         },
     );
     changes.extend(generated_changes(&generated));
-    Ok((name, changes))
+    Ok((name, changes, warnings))
+}
+
+/// The tokens sheet's path relative to the project root, with forward slashes.
+fn relative_tokens(root: &Path, spec: &DesignSpec) -> String {
+    let path = spec.tokens_path();
+    gob_path::forward_slashes(path.strip_prefix(root).unwrap_or(&path))
+}
+
+// frob:ticket 01M9NMGZQRCJK8PKP7480SXV72
+/// True when some stylesheet, script or html entry names the generated tokens sheet's file name.
+fn tokens_linked(root: &Path, spec: &DesignSpec, files: &[(PathBuf, Lang)]) -> bool {
+    let tokens = spec.tokens_path();
+    let Some(file) = tokens.file_name().map(|n| n.to_string_lossy().into_owned()) else {
+        return true;
+    };
+    let html = ["index.html", "public/index.html", "src/index.html"]
+        .into_iter()
+        .map(|p| root.join(p));
+    files
+        .iter()
+        .map(|(p, _)| p.clone())
+        .chain(html)
+        .filter(|p| *p != tokens)
+        .any(|p| std::fs::read_to_string(&p).is_ok_and(|text| text.contains(&file)))
 }
 
 /// The palette definition for a hex colour.
