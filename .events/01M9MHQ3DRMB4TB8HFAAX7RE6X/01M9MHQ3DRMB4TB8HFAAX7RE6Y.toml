@@ -1,0 +1,8 @@
+kind = "create"
+title = "crunk query uses --color-ink is rejected as an unexpected argument and suggests --color"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T07:15:43Z"
+actor = "lognd"
+rev = 1
