@@ -148,6 +148,7 @@ pub use go::{GoAdapter, is_go_path};
 pub use gob_caps::Lang;
 /// The facet digest scheme these digests are computed under (recorded in every lock file).
 pub use gob_ir::DIGEST_SCHEME;
+pub use gob_ir::registry::vocab_digest;
 pub use graph::{
     CallEdge, EdgeBasis, EdgeKind, FileInfo, GapReason, InputsHasher, LinkCache, ReachSet,
     ResolveError, Status, StatusEdge, SymbolGraph,

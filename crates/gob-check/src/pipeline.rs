@@ -36,11 +36,14 @@ use crate::tools::{ToolRun, applicable_stages, expand_files, start_tools};
 /// The rule's own version is already part of each per-file and repo-rule key,
 /// so a result is reused only by the same build, extractor and rule version.
 // frob:ticket 01M4MD9FEH1F337CTWPZ03B67Y
+// frob:ticket 01M9NWWRCHV3TJEW7XZDB3YMDQ
+// The vocabulary digest makes editing a capability vocabulary invalidate stored results without a hand-bumped version.
 pub fn engine_fingerprint() -> String {
     format!(
-        "{}/extractor-v{}",
+        "{}/extractor-v{}/vocab-{}",
         gob_cache::default_engine(),
-        gob_symbols::EXTRACTOR_VERSION
+        gob_symbols::EXTRACTOR_VERSION,
+        gob_symbols::vocab_digest()
     )
 }
 
@@ -825,4 +828,19 @@ pub fn run<P: Product>(
         "check finished"
     );
     Ok(report)
+}
+
+#[cfg(test)]
+mod engine_fingerprint_tests {
+    use super::engine_fingerprint;
+
+    // frob:ticket 01M9NWWRCHV3TJEW7XZDB3YMDQ
+    // frob:tests crates/gob-check/src/pipeline.rs::fingerprint_folds_in_the_vocabulary_digest
+    #[test]
+    fn fingerprint_folds_in_the_vocabulary_digest() {
+        let fp = engine_fingerprint();
+        let digest = gob_symbols::vocab_digest();
+        assert_eq!(digest.len(), 16);
+        assert!(fp.ends_with(&format!("/vocab-{digest}")), "{fp}");
+    }
 }

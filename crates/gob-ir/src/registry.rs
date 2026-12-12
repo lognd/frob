@@ -195,6 +195,24 @@ pub fn vocab_classes() -> BTreeSet<&'static str> {
     out.into_iter().map(|k| canonical(k).unwrap_or(k)).collect()
 }
 
+// frob:ticket 01M9NWWRCHV3TJEW7XZDB3YMDQ
+/// A digest of every statically registered callee vocabulary (inventory and core pack), order-independent, so a cache key can
+/// change whenever a vocabulary name is added, removed or moved.
+pub fn vocab_digest() -> String {
+    let mut rows: Vec<String> = inventory::iter::<VocabEntry>
+        .into_iter()
+        .chain(core_pack::vocabs().iter().copied())
+        .map(|v| format!("{}\u{1}{}\u{1}{}", v.lang, v.kind, v.names.join("\u{2}")))
+        .collect();
+    rows.sort();
+    let mut h = blake3::Hasher::new();
+    for r in &rows {
+        h.update(r.as_bytes());
+        h.update(b"\n");
+    }
+    h.finalize().to_hex().as_str()[..16].to_owned()
+}
+
 /// A matrix-build excuse template contributed by a pack (packs-and-plugins.md 6.7).
 #[derive(Debug)]
 pub struct TemplateEntry {
