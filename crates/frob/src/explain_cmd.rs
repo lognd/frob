@@ -119,14 +119,39 @@ impl Command for Explain {
         Ok(Self { rule: a.rule })
     }
 
+    // frob:ticket 01M9NZQ1T4G2BD8YWD3XHR0P4X
     fn run(&self, ctx: &Context) -> Outcome<ExplainData> {
-        gob_cli::explain(ctx, PAGES, &self.rule)
+        gob_cli::explain(ctx, PAGES, &self.rule).map_err(with_sibling_hint)
+    }
+}
+
+/// An unknown-rule refusal, plus where the sibling products' rules are explained.
+// frob:ticket 01M9NZQ1T4G2BD8YWD3XHR0P4X
+fn with_sibling_hint(err: CliError) -> CliError {
+    match err {
+        CliError::Usage(message) => CliError::Usage(format!(
+            "{message} ({})",
+            frob_check::sibling_explain_hint()
+        )),
+        other => other,
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // frob:ticket 01M9NZQ1T4G2BD8YWD3XHR0P4X
+    // frob:tests crates/frob/src/explain_cmd.rs::with_sibling_hint
+    #[test]
+    fn an_id_of_a_sibling_product_is_refused_with_the_tool_that_explains_it() {
+        let err = gob_cli::find(PAGES, "LOG001").expect_err("LOG001 is not a frob rule");
+        let CliError::Usage(message) = with_sibling_hint(err) else {
+            panic!("still a usage error");
+        };
+        assert!(message.contains("grimble explain RULE"), "{message}");
+        assert!(message.contains("crunk explain RULE"), "{message}");
+    }
 
     // frob:tests crates/frob/src/explain_cmd.rs::PAGES
     #[test]

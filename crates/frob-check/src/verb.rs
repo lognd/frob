@@ -810,15 +810,54 @@ fn page_of(meta: &gob_rules::RuleMeta) -> Explained {
     }
 }
 
-/// `--explain`: the registry's page for one rule.
+/// The [`Explained`] page of one rule the product declares (a rule crate's `RuleDef`).
+// frob:ticket 01M9NZQ1T4G2BD8YWD3XHR0P4X
+fn page_of_def(def: &gob_rules::RuleDef) -> Explained {
+    Explained {
+        id: def.id.to_owned(),
+        slug: def.slug.to_owned(),
+        severity: format!("{:?}", def.severity).to_ascii_lowercase(),
+        summary: def.summary().to_owned(),
+        explanation: def.doc.to_owned(),
+    }
+}
+
+/// The rule of this product's declared rule crates with `id` (any case) or slug.
+// frob:ticket 01M9NZQ1T4G2BD8YWD3XHR0P4X
+fn declared_rule(id: &str) -> Option<&'static gob_rules::RuleDef> {
+    let wanted = id.trim().to_ascii_uppercase();
+    crate::product_rules::RULE_INDEXES
+        .iter()
+        .flat_map(|index| index.metas.iter().copied())
+        .find(|def| def.id == wanted || def.slug == id.trim())
+}
+
+/// The sentence naming where the rules of the sibling products are explained.
+// frob:ticket 01M9NZQ1T4G2BD8YWD3XHR0P4X
+pub fn sibling_explain_hint() -> &'static str {
+    "grimble rules are explained by `grimble explain RULE`, crunk rules by `crunk explain RULE`"
+}
+
+/// `--explain`: the page of one rule, from the product's rule crates or the registry.
+// frob:ticket 01M9NZQ1T4G2BD8YWD3XHR0P4X
 fn explain(id: &str) -> Outcome<CheckData> {
     let wanted = id.trim().to_ascii_uppercase();
-    let meta = Registry::global()
-        .by_id(&wanted)
-        .or_else(|| Registry::global().by_slug(id.trim()))
-        .ok_or_else(|| CliError::Usage(format!("no rule `{id}`; see docs/reference/rules")))?;
+    let page = if let Some(def) = declared_rule(id) {
+        page_of_def(def)
+    } else {
+        let meta = Registry::global()
+            .by_id(&wanted)
+            .or_else(|| Registry::global().by_slug(id.trim()))
+            .ok_or_else(|| {
+                CliError::Usage(format!(
+                    "no rule `{id}`; see docs/reference/rules ({})",
+                    sibling_explain_hint()
+                ))
+            })?;
+        page_of(meta)
+    };
     let mut data = CheckData::empty();
-    data.explain = Some(page_of(meta));
+    data.explain = Some(page);
     Ok(Payload::new(data))
 }
 
@@ -924,6 +963,18 @@ mod tests {
                 .precision
                 .is_empty()
         );
+    }
+
+    // frob:ticket 01M9NZQ1T4G2BD8YWD3XHR0P4X
+    // frob:tests crates/frob-check/src/verb.rs::explain
+    #[test]
+    fn explain_accepts_a_rule_a_product_crate_declares_and_refuses_a_sibling_rule_with_a_pointer() {
+        let page = explain("cov001").expect("COV001 is a frob rule").data;
+        assert_eq!(page.explain.expect("page").id, "COV001");
+        let Err(CliError::Usage(message)) = explain("DUP004") else {
+            panic!("DUP004 is a grimble rule");
+        };
+        assert!(message.contains("grimble explain RULE"), "{message}");
     }
 
     // frob:ticket 01M4GKBXQS0VY1PWG3B6QH12NZ
