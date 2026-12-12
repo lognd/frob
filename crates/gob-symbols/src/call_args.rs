@@ -1,4 +1,4 @@
-//! Statically known call arguments of Rust, Python and TypeScript call sites.
+//! Statically known call arguments of Rust, Python, TypeScript and Go call sites.
 //!
 //! The capability rules (`grimble-bind` CAP001) judge a use against the `may` grant arguments
 //! of its atom, so they need the argument a call passes when the source states it. [`call_args`]
@@ -73,11 +73,13 @@ pub fn subscript_args(language: &str, source: &str) -> Vec<CallArgs> {
 }
 
 // frob:ticket 01M9ME7MJ1T1AR5N6G0JW1MFBM
+// frob:ticket 01M9N1MCCFGF5VAEBSX752DJ33
 fn scan(language: &str, source: &str, subscripts: bool) -> Vec<CallArgs> {
     let lang = match language {
         "rust" => Language::Rust,
         "python" => Language::Python,
         "typescript" => Language::TypeScript,
+        "go" => Language::Go,
         _ => return Vec::new(),
     };
     let ParseResult::Parsed(mut tree) = parse(lang, source, &ParseLimits::default()) else {
@@ -95,12 +97,14 @@ fn scan(language: &str, source: &str, subscripts: bool) -> Vec<CallArgs> {
     let src: &str = &tree.text;
     let python = lang == Language::Python;
     let ts = lang == Language::TypeScript;
-    let consts = collect_consts(src, tree.root(), python, ts);
+    let go = lang == Language::Go;
+    let consts = collect_consts(src, tree.root(), python, ts, go);
     let cx = Cx {
         src,
         consts,
         python,
         ts,
+        go,
     };
     let mut out = Vec::new();
     let mut stack = vec![tree.root()];
@@ -134,7 +138,11 @@ fn scan(language: &str, source: &str, subscripts: bool) -> Vec<CallArgs> {
         ) else {
             continue;
         };
-        out.push(cx.call(n, f, a));
+        let mut call = cx.call(n, f, a);
+        if go {
+            go_shift_args(&mut call);
+        }
+        out.push(call);
     }
     out.sort_by_key(|c| c.offset);
     tracing::debug!(language, calls = out.len(), "call_args: scanned");
@@ -147,6 +155,28 @@ struct Cx<'a> {
     consts: BTreeMap<String, Option<usize>>,
     python: bool,
     ts: bool,
+    go: bool,
+}
+
+/// Drop the leading arguments of a Go call that are not the host, path or program the capability
+/// rules judge (the network of `net.Dial`, the context of `exec.CommandContext`), so slot 0 is the
+/// judged operand. A shape this does not know is left with no known arguments: unresolved, never wrong.
+// frob:ticket 01M9N1MCCFGF5VAEBSX752DJ33
+fn go_shift_args(call: &mut CallArgs) {
+    let last = call.callee.rsplit('.').next().unwrap_or(&call.callee);
+    let drop = match (last, call.args.len()) {
+        ("Dial" | "Listen" | "ListenPacket", 2) => 1,
+        ("Dial", 3) if call.callee == "tls.Dial" => 1,
+        ("Dial" | "Listen" | "ListenPacket", _) => usize::MAX,
+        ("DialTimeout" | "NewRequest" | "CommandContext", _) => 1,
+        ("DialContext" | "NewRequestWithContext", _) => 2,
+        _ => 0,
+    };
+    if drop >= call.args.len() && drop != 0 {
+        call.args.clear();
+    } else {
+        call.args.drain(..drop);
+    }
 }
 
 /// Folds Python expressions to gob-ir [`ConstValue`]s with the same rules `call_args` uses
@@ -162,9 +192,10 @@ impl<'a> Folder<'a> {
         Self {
             cx: Cx {
                 src,
-                consts: collect_consts(src, root, true, false),
+                consts: collect_consts(src, root, true, false, false),
                 python: true,
                 ts: false,
+                go: false,
             },
         }
     }
@@ -202,11 +233,13 @@ impl<'a> Folder<'a> {
 
 /// `(start, end)` byte ranges are not storable beside the tree, so constants keep the byte
 /// offset of their value node and are re-found by `value_at`.
+// frob:ticket 01M9N1MCCFGF5VAEBSX752DJ33
 fn collect_consts(
     src: &str,
     root: Node<'_>,
     python: bool,
     ts: bool,
+    go: bool,
 ) -> BTreeMap<String, Option<usize>> {
     let mut found: BTreeMap<String, Vec<usize>> = BTreeMap::new();
     let mut binds: BTreeMap<String, usize> = BTreeMap::new();
@@ -253,6 +286,25 @@ fn collect_consts(
                     .or_default()
                     .push(v.start_byte());
             }
+        } else if go {
+            if is_go_binding(n) {
+                *binds.entry(text(src, n).to_owned()).or_default() += 1;
+            }
+            if n.kind() == "const_spec"
+                && n.parent()
+                    .and_then(|d| d.parent())
+                    .is_some_and(|g| g.kind() == "source_file")
+                && let (Some(name), Some(v)) = (
+                    n.child_by_field_name("name"),
+                    n.child_by_field_name("value"),
+                )
+                && name.kind() == "identifier"
+            {
+                found
+                    .entry(text(src, name).to_owned())
+                    .or_default()
+                    .push(v.start_byte());
+            }
         } else if matches!(n.kind(), "const_item" | "static_item") {
             let mutable = {
                 let mut cc = n.walk();
@@ -275,7 +327,7 @@ fn collect_consts(
     found
         .into_iter()
         .map(|(name, at)| {
-            let unique = at.len() == 1 && (!(python || ts) || binds.get(&name) == Some(&1));
+            let unique = at.len() == 1 && (!(python || ts || go) || binds.get(&name) == Some(&1));
             let v = if unique { Some(at[0]) } else { None };
             (name, v)
         })
@@ -293,6 +345,31 @@ fn is_toplevel_const(src: &str, decl: Node<'_>) -> bool {
                 && g.parent().is_some_and(|gg| gg.kind() == "program"))
     });
     top && text(src, list).starts_with("const")
+}
+
+/// True when this node introduces or rebinds a Go name: an over-approximation (parameters,
+/// declarations and the left side of `:=`, `=` and `range`), so a shadowed constant never folds.
+// frob:ticket 01M9N1MCCFGF5VAEBSX752DJ33
+fn is_go_binding(n: Node<'_>) -> bool {
+    if n.kind() != "identifier" {
+        return false;
+    }
+    let Some(p) = n.parent() else { return false };
+    match p.kind() {
+        "const_spec"
+        | "var_spec"
+        | "parameter_declaration"
+        | "variadic_parameter_declaration"
+        | "type_switch_statement" => true,
+        "function_declaration" | "method_declaration" => p.child_by_field_name("name") == Some(n),
+        "expression_list" => p.parent().is_some_and(|g| {
+            matches!(
+                g.kind(),
+                "short_var_declaration" | "assignment_statement" | "range_clause"
+            ) && g.child_by_field_name("left") == Some(p)
+        }),
+        _ => false,
+    }
 }
 
 /// True when this node introduces or rebinds a TypeScript name: an over-approximation, so a
@@ -421,6 +498,7 @@ impl Cx<'_> {
         }
     }
 
+    // frob:ticket 01M9N1MCCFGF5VAEBSX752DJ33
     fn eval(&self, n: Node<'_>, depth: usize) -> Option<ArgValue> {
         if depth > MAX_DEPTH {
             return None;
@@ -430,6 +508,8 @@ impl Cx<'_> {
             self.eval_python(n, d)
         } else if self.ts {
             self.eval_ts(n, d)
+        } else if self.go {
+            self.eval_go(n, d)
         } else {
             self.eval_rust(n, d)
         }
@@ -552,6 +632,34 @@ impl Cx<'_> {
                 } else {
                     None
                 }
+            }
+            _ => None,
+        }
+    }
+
+    // frob:ticket 01M9N1MCCFGF5VAEBSX752DJ33
+    fn eval_go(&self, n: Node<'_>, d: usize) -> Option<ArgValue> {
+        match n.kind() {
+            "interpreted_string_literal" => {
+                let body = text(self.src, n).strip_prefix('"')?.strip_suffix('"')?;
+                (!body.contains('\\')).then(|| ArgValue::Str(body.to_owned()))
+            }
+            "raw_string_literal" => {
+                let body = text(self.src, n).strip_prefix('`')?.strip_suffix('`')?;
+                Some(ArgValue::Str(body.to_owned()))
+            }
+            "int_literal" => Some(ArgValue::Str(text(self.src, n).to_owned())),
+            "parenthesized_expression" => self.eval(n.named_child(0)?, d),
+            "expression_list" if n.named_child_count() == 1 => self.eval(n.named_child(0)?, d),
+            "identifier" => self.constant(text(self.src, n), d, root_of(n)),
+            "binary_expression" => {
+                let op = n.child_by_field_name("operator")?;
+                if text(self.src, op) != "+" {
+                    return None;
+                }
+                let l = self.eval_str(n.child_by_field_name("left")?, d)?;
+                let r = self.eval_str(n.child_by_field_name("right")?, d)?;
+                Some(ArgValue::Str(l + &r))
             }
             _ => None,
         }
@@ -845,6 +953,61 @@ mod tests {
     // frob:tests crates/gob-symbols/src/call_args.rs::call_args
     #[test]
     fn other_languages_give_nothing() {
-        assert!(call_args("go", "f(1)").is_empty());
+        assert!(call_args("c", "f(1);").is_empty());
+    }
+
+    // frob:ticket 01M9N1MCCFGF5VAEBSX752DJ33
+    // frob:tests crates/gob-symbols/src/call_args.rs::call_args
+    #[test]
+    fn go_literals_constants_and_concatenations_fold() {
+        let src = "package p\nconst Base = \"https://shop.example.com\"\nfunc f() {\n\thttp.Get(\"https://a.com/x\")\n\thttp.Get(`https://b.com/y`)\n\thttp.Get(Base + \"/orders\")\n\thttp.Get(url)\n\thttp.Get(\"x\\ny\")\n\tos.Getenv(\"HOME\")\n}\n";
+        let got: Vec<_> = call_args("go", src)
+            .into_iter()
+            .filter(|c| c.callee == "http.Get")
+            .map(|c| c.args[0].clone())
+            .collect();
+        assert_eq!(
+            got,
+            vec![
+                s("https://a.com/x"),
+                s("https://b.com/y"),
+                s("https://shop.example.com/orders"),
+                None,
+                None
+            ]
+        );
+        assert_eq!(first("go", src, "os.Getenv").args, vec![s("HOME")]);
+    }
+
+    // frob:ticket 01M9N1MCCFGF5VAEBSX752DJ33
+    // frob:tests crates/gob-symbols/src/call_args.rs::is_go_binding
+    #[test]
+    fn go_shadowed_and_rebound_constants_do_not_fold() {
+        let src = "package p\nconst U = \"https://a.com\"\nfunc f(U string) { http.Get(U) }\nconst V = \"https://b.com\"\nfunc g() { V := other(); http.Get(V) }\n";
+        let got: Vec<_> = call_args("go", src)
+            .into_iter()
+            .filter(|c| c.callee == "http.Get")
+            .map(|c| c.args[0].clone())
+            .collect();
+        assert_eq!(got, vec![None, None]);
+    }
+
+    // frob:ticket 01M9N1MCCFGF5VAEBSX752DJ33
+    // frob:tests crates/gob-symbols/src/call_args.rs::go_shift_args
+    #[test]
+    fn go_leading_network_and_context_arguments_are_skipped() {
+        let src = "package p\nfunc f() {\n\tnet.Dial(\"tcp\", \"h.com:80\")\n\tnet.DialTimeout(\"tcp\", \"i.com:80\", t)\n\texec.CommandContext(ctx, \"git\")\n\thttp.NewRequest(\"GET\", \"https://j.com\", nil)\n\thttp.NewRequestWithContext(ctx, \"GET\", \"https://k.com\", nil)\n\tl.Listen(ctx, \"tcp\", \":80\")\n}\n";
+        assert_eq!(first("go", src, "net.Dial").args, vec![s("h.com:80")]);
+        assert_eq!(first("go", src, "net.DialTimeout").args[0], s("i.com:80"));
+        assert_eq!(first("go", src, "exec.CommandContext").args, vec![s("git")]);
+        assert_eq!(
+            first("go", src, "http.NewRequest").args[0],
+            s("https://j.com")
+        );
+        assert_eq!(
+            first("go", src, "http.NewRequestWithContext").args[0],
+            s("https://k.com")
+        );
+        assert!(first("go", src, "l.Listen").args.is_empty());
     }
 }

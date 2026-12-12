@@ -432,3 +432,37 @@ fn a_csharp_computed_access_open_may_write() {
     );
     assert!(!has(&f, "fs.write", true), "{f:?}");
 }
+
+/// The CAP001 findings of a Go `src` under a node granting `net.connect("shop.example.com")`: `(certain, message)`.
+fn go_granted_host_findings(src: &str) -> Vec<(bool, String)> {
+    let b = bind_src(
+        "src/x.go",
+        src,
+        "  may net.connect(\"shop.example.com\") because=\"api\";\n",
+    );
+    b.findings
+        .iter()
+        .filter(|f| f.rule == "CAP001")
+        .map(|f| (f.reason.is_none(), f.message.clone()))
+        .collect()
+}
+
+// frob:ticket 01M9N1MCCFGF5VAEBSX752DJ33
+// frob:tests crates/grimble-bind/src/caps.rs::evaluate
+#[test]
+fn a_go_get_to_a_foreign_literal_host_is_a_certain_violation() {
+    let f = go_granted_host_findings(
+        "package x\n\nimport \"net/http\"\n\nfunc A() { http.Get(\"https://evil.example.org/x\") }\n",
+    );
+    assert!(f.iter().any(|(certain, _)| *certain), "{f:?}");
+}
+
+// frob:ticket 01M9N1MCCFGF5VAEBSX752DJ33
+// frob:tests crates/grimble-bind/src/caps.rs::evaluate
+#[test]
+fn a_go_get_to_the_granted_literal_host_is_covered() {
+    let f = go_granted_host_findings(
+        "package x\n\nimport \"net/http\"\n\nconst Base = \"https://shop.example.com\"\n\nfunc A() { http.Get(Base + \"/orders\") }\n",
+    );
+    assert!(f.is_empty(), "{f:?}");
+}
