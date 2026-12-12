@@ -250,6 +250,7 @@ pub(crate) fn lookup<'a>(root: &'a toml::Value, dotted: &str) -> Option<&'a toml
     dotted.split('.').try_fold(root, |cur, seg| cur.get(seg))
 }
 
+// frob:ticket 01M9MHQ50SPN9PB6HP9YW8C588
 fn reject_unknown(desc: &TableDescription, key: &str) -> Result<(), ConfigError> {
     if desc.fields.iter().any(|f| f.key == key) {
         return Ok(());
@@ -260,6 +261,7 @@ fn reject_unknown(desc: &TableDescription, key: &str) -> Result<(), ConfigError>
         table: desc.table.clone(),
         key: key.to_owned(),
         suggestion,
+        at: None,
     })
 }
 

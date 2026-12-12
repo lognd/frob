@@ -183,6 +183,7 @@ impl Product for Crunk {
             .unwrap_or_else(|| root.join(self.state_dir()))
     }
 
+    // frob:ticket 01M9MHQ50SPN9PB6HP9YW8C588
     fn collect(&self, cx: &mut CollectCx<'_>) -> Result<Collected<Self>, CheckError> {
         let spec = match crunk_spec::load_spec(&cx.core.root) {
             Ok(spec) => Some(spec),
@@ -191,7 +192,8 @@ impl Product for Crunk {
                 None
             }
             Err(err) => {
-                tracing::warn!(%err, "crunk collect: crunk.toml is unusable; the check refuses to run");
+                // The refusal below carries the reason to the caller; logging it as a warning too printed it twice.
+                tracing::debug!(%err, "crunk collect: crunk.toml is unusable; the check refuses to run");
                 return Err(CheckError::Config(err.into_config_error()));
             }
         };

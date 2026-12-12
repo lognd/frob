@@ -84,6 +84,18 @@ fn unknown_key_suggests_nearest() {
     insta::assert_snapshot!(err.to_string());
 }
 
+// frob:ticket 01M9MHQ50SPN9PB6HP9YW8C588
+#[test]
+fn an_unknown_key_with_a_location_shows_it() {
+    let err = ConfigError::UnknownKey {
+        table: "t".to_owned(),
+        key: "k".to_owned(),
+        suggestion: None,
+        at: Some("f.toml:3:1".to_owned()),
+    };
+    assert_eq!(err.to_string(), "unknown key `k` in [t] at f.toml:3:1");
+}
+
 #[test]
 fn unknown_key_without_close_match_has_no_suggestion() {
     let dir = tempfile::tempdir().unwrap();

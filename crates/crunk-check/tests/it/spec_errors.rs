@@ -43,6 +43,19 @@ fn an_unknown_key_in_a_known_table_fails_naming_table_and_key() {
     );
 }
 
+// frob:ticket 01M9MHQ50SPN9PB6HP9YW8C588
+// frob:tests crates/crunk-spec/src/error.rs::SpecError.into_config_error
+#[test]
+fn an_unknown_key_error_names_the_file_line_and_column() {
+    let text = spec().replace("[org]\n", "[org]\nmystery = 1\n");
+    let line = text.lines().position(|l| l == "mystery = 1").expect("line") + 1;
+    let shown = refused(&text).to_string();
+    assert!(
+        shown.contains(&format!("crunk.toml:{line}:1")),
+        "the message names the line: {shown}"
+    );
+}
+
 // frob:tests crates/crunk-check/src/product.rs::Crunk
 #[test]
 fn v1_shaped_layers_content_fails_the_load() {

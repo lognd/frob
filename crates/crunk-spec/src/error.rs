@@ -121,6 +121,7 @@ impl SpecError {
 }
 
 impl SpecError {
+    // frob:ticket 01M9MHQ50SPN9PB6HP9YW8C588
     /// This failure as the shared [`ConfigError`] a check run reports, naming the offending table
     /// and key the way a `frob.toml` error does; the location is kept in the message.
     pub fn into_config_error(self) -> ConfigError {
@@ -140,7 +141,8 @@ impl SpecError {
                 key: Some(key),
                 suggestion,
                 detail,
-                ..
+                path,
+                at,
             } => {
                 let table = detail
                     .strip_prefix('[')
@@ -150,6 +152,7 @@ impl SpecError {
                     table,
                     key,
                     suggestion,
+                    at: Some(format!("{}{}", path.display(), at_text(at))),
                 }
             }
             Self::Invalid {
