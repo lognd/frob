@@ -98,6 +98,11 @@ pub struct LocatedUtility {
     pub line: u32,
     /// The variant prefixes in order (`hover`, `[&>x]`), outermost first.
     pub variants: Vec<String>,
+    // frob:ticket 01M9MHQ25W3TDT3TFVTJ0580BN
+    /// Byte span of the whole token (variants included) in the source, read from the parsed
+    /// string literal; `None` when the token came from a constant in another place.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub span: Option<Span>,
 }
 
 /// A `className` site (or `createElement` class entry) with a part that is not statically known,

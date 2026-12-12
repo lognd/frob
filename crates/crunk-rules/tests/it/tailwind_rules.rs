@@ -114,6 +114,18 @@ fn tw001_messages_name_the_neighbours_the_token_and_the_layers() {
     assert_eq!(f[0].severity, Severity::Error);
 }
 
+// frob:ticket 01M9MHQ25W3TDT3TFVTJ0580BN
+// frob:tests crates/crunk-rules/src/rules/tw001.rs::Tw001
+#[test]
+fn tw001_spans_the_class_deep_in_a_multi_line_class_name() {
+    let text = "export const Card = () => (\n  <div\n    className=\"flex\n      gap-2 p-[13px]\n      mt-1\"\n  />\n);\n";
+    let f = support::run::<Tw001>(&support::project("src/Card.tsx", text, None));
+    assert_eq!(f.len(), 1, "{f:?}");
+    let range = f[0].span.expect("located").range;
+    let (start, end) = (range.start().to_usize(), range.end().to_usize());
+    assert_eq!(&text[start..end], "p-[13px]");
+}
+
 // frob:ticket 01M9GN6QX3QE53JDR9H6FGDY1N
 // frob:tests crates/crunk-rules/src/rules/tw001.rs::Tw001
 // frob:tests crates/crunk-rules/src/tailwind/mod.rs::resolve_tailwind_vars

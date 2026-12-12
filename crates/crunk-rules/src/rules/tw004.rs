@@ -34,6 +34,7 @@ use crate::tailwind::{ClassState, category_split, missing_facts, strip_alpha, un
 pub struct Tw004;
 
 impl<P: ?Sized + CrunkHost> RepoRule<P> for Tw004 {
+    // frob:ticket 01M9MHQ25W3TDT3TFVTJ0580BN
     fn check(&self, host: &P, out: &mut Out<'_, Self>) {
         let (Some(spec), Some(styles), Some(facts)) = (host.spec(), host.styles(), host.tailwind())
         else {
@@ -50,10 +51,15 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Tw004 {
                 if !V3_COLOR_NAMES.contains(&colorpart) || facts.theme.contains_key(colorpart) {
                     continue;
                 }
-                let offset = lines.offset(utility.line);
+                let (start, end) = lines.utility_range(utility);
                 let decls = match facts.class(&utility.name) {
                     ClassState::Unresolved(why) => {
-                        out.unresolved_in(&path, offset, unresolved_message(&utility.name, why));
+                        out.unresolved_range_in(
+                            &path,
+                            start,
+                            end,
+                            unresolved_message(&utility.name, why),
+                        );
                         continue;
                     }
                     ClassState::Invalid => continue,
@@ -81,9 +87,10 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Tw004 {
                 };
                 let token = color_token(&spec.tokens, nearest);
                 tracing::debug!(%path, line = utility.line, name = %utility.name, colorpart, "TW004: default colour");
-                out.fire_in(
+                out.fire_range_in(
                     &path,
-                    offset,
+                    start,
+                    end,
                     format!(
                         "utility '{}' resolves to Tailwind's default color '{colorpart}' ({hex}), not the project theme; nearest is {token} (distance {distance:.2})",
                         utility.name

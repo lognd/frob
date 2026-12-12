@@ -13,7 +13,7 @@ use gob_symbols::ConstProject;
 
 use super::cx::Cx;
 use super::literals::{blind_segments, is_literal, literal_segments};
-use super::tokens::{Segment, is_utility_class_list, tokenize_text, utilities_of};
+use super::tokens::{Segment, segment_utilities, tokenize_text, utilities_of};
 use crate::model::{DynamicClass, LocatedUtility};
 
 /// Attribute and props-entry names that carry class names.
@@ -32,15 +32,12 @@ pub(super) struct Found {
 }
 
 impl Found {
+    // frob:ticket 01M9MHQ25W3TDT3TFVTJ0580BN
     /// Tokenize `segments`; with `gate`, a segment must look like a class list to count.
     fn push_segments(&mut self, cx: &Cx<'_>, segments: &[Segment], gate: bool) {
         for seg in segments {
-            let tokens = tokenize_text(&seg.text, seg.left, seg.right);
-            if gate && !is_utility_class_list(&tokens.join(" ")) {
-                continue;
-            }
             self.utilities
-                .extend(utilities_of(&tokens, cx.lines.line_of(seg.start)));
+                .extend(segment_utilities(seg, cx.lines.line_of(seg.start), gate));
         }
     }
 }

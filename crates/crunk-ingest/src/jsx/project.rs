@@ -16,7 +16,7 @@ use crate::glob::glob_match;
 use crate::model::{Bucket, ParseDiagnostic, Stylesheet};
 
 /// Bump when the parsed output changes for the same input; part of the cache key.
-pub const JSX_INGEST_VERSION: u32 = 1;
+pub const JSX_INGEST_VERSION: u32 = 2;
 
 /// Directories the walk never enters, whatever the ignore files say (as for ungoverned CSS).
 const NOISE_DIRS: [&str; 9] = [

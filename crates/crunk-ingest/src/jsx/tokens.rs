@@ -49,9 +49,11 @@ pub(super) fn split_variants(token: &str) -> (String, Vec<String>) {
     (name, segments.into_iter().map(str::to_owned).collect())
 }
 
-/// Whitespace-separated tokens of `text`, dropping the outermost token that touches a template
-/// boundary without whitespace in between (a half-token is never fabricated into a name).
-pub(super) fn tokenize_text(text: &str, left: bool, right: bool) -> Vec<&str> {
+// frob:ticket 01M9MHQ25W3TDT3TFVTJ0580BN
+/// Byte spans within `text` of its whitespace-separated tokens, dropping the outermost token that
+/// touches a template boundary without whitespace in between (a half-token is never fabricated
+/// into a name).
+pub(super) fn token_spans(text: &str, left: bool, right: bool) -> Vec<(usize, usize)> {
     let mut spans: Vec<(usize, usize)> = Vec::new();
     let mut open: Option<usize> = None;
     for (i, ch) in text.char_indices() {
@@ -73,7 +75,16 @@ pub(super) fn tokenize_text(text: &str, left: bool, right: bool) -> Vec<&str> {
     if right && spans.last().is_some_and(|&(_, e)| e == text.len()) {
         spans.pop();
     }
-    spans.into_iter().map(|(s, e)| &text[s..e]).collect()
+    spans
+}
+
+// frob:ticket 01M9MHQ25W3TDT3TFVTJ0580BN
+/// The tokens of [`token_spans`] as text.
+pub(super) fn tokenize_text(text: &str, left: bool, right: bool) -> Vec<&str> {
+    token_spans(text, left, right)
+        .into_iter()
+        .map(|(s, e)| &text[s..e])
+        .collect()
 }
 
 /// True when `token` has only utility characters (`a-z 0-9 : / [ ] -`) and at least one letter.
@@ -96,7 +107,8 @@ pub(super) fn is_utility_class_list(text: &str) -> bool {
     }
 }
 
-/// The utilities of `tokens`, all on `line`.
+// frob:ticket 01M9MHQ25W3TDT3TFVTJ0580BN
+/// The utilities of `tokens`, all on `line`, with no span.
 pub(super) fn utilities_of(tokens: &[&str], line: u32) -> Vec<LocatedUtility> {
     tokens
         .iter()
@@ -106,9 +118,27 @@ pub(super) fn utilities_of(tokens: &[&str], line: u32) -> Vec<LocatedUtility> {
                 name,
                 line,
                 variants,
+                span: None,
             }
         })
         .collect()
+}
+
+// frob:ticket 01M9MHQ25W3TDT3TFVTJ0580BN
+/// The utilities of the literal `seg`, each carrying the byte span of its token in the source,
+/// read from where the parsed literal starts. The gate (`gate`) drops a literal that is not a
+/// class list.
+pub(super) fn segment_utilities(seg: &Segment, line: u32, gate: bool) -> Vec<LocatedUtility> {
+    let spans = token_spans(&seg.text, seg.left, seg.right);
+    let tokens: Vec<&str> = spans.iter().map(|&(s, e)| &seg.text[s..e]).collect();
+    if gate && !is_utility_class_list(&tokens.join(" ")) {
+        return Vec::new();
+    }
+    let mut utilities = utilities_of(&tokens, line);
+    for (utility, (s, e)) in utilities.iter_mut().zip(spans) {
+        utility.span = Some((seg.start + s, seg.start + e));
+    }
+    utilities
 }
 
 #[cfg(test)]

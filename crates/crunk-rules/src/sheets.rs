@@ -66,6 +66,16 @@ impl LineStarts {
         let at = line.saturating_sub(1) as usize;
         self.starts.get(at).copied().unwrap_or(self.len)
     }
+
+    // frob:ticket 01M9MHQ25W3TDT3TFVTJ0580BN
+    /// The byte range a finding about `utility` covers: the token's own span, read from the
+    /// parsed literal at ingest, or the start of its line when it has none.
+    pub fn utility_range(&self, utility: &crunk_ingest::LocatedUtility) -> (usize, usize) {
+        utility.span.unwrap_or_else(|| {
+            let at = self.offset(utility.line);
+            (at, at)
+        })
+    }
 }
 
 #[cfg(test)]

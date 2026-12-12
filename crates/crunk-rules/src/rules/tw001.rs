@@ -164,6 +164,7 @@ fn declared_colour(decls: &[ClassDeclaration]) -> Option<Color> {
 }
 
 impl<P: ?Sized + CrunkHost> RepoRule<P> for Tw001 {
+    // frob:ticket 01M9MHQ25W3TDT3TFVTJ0580BN
     fn check(&self, host: &P, out: &mut Out<'_, Self>) {
         let (Some(spec), Some(styles), Some(facts)) = (host.spec(), host.styles(), host.tailwind())
         else {
@@ -180,16 +181,21 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Tw001 {
                 if ZINDEX_PREFIXES.contains(&prefix) && spec.layers.is_empty() {
                     continue;
                 }
-                let offset = lines.offset(utility.line);
+                let (start, end) = lines.utility_range(utility);
                 match facts.class(&utility.name) {
                     ClassState::Unresolved(why) => {
-                        out.unresolved_in(&path, offset, unresolved_message(&utility.name, why));
+                        out.unresolved_range_in(
+                            &path,
+                            start,
+                            end,
+                            unresolved_message(&utility.name, why),
+                        );
                     }
                     ClassState::Invalid => {}
                     ClassState::Valid(decls) => {
                         if let Some(message) = judge(&basis, &utility.name, prefix, decls) {
                             tracing::debug!(%path, line = utility.line, name = %utility.name, "TW001: off-design arbitrary value");
-                            out.fire_in(&path, offset, message);
+                            out.fire_range_in(&path, start, end, message);
                         }
                     }
                 }

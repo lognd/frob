@@ -40,11 +40,13 @@ fn declaration(line: u32, refs: &[&str]) -> Declaration {
     }
 }
 
+// frob:ticket 01M9MHQ25W3TDT3TFVTJ0580BN
 fn utility(name: &str, line: u32) -> LocatedUtility {
     LocatedUtility {
         name: name.to_owned(),
         line,
         variants: Vec::new(),
+        span: None,
     }
 }
 
