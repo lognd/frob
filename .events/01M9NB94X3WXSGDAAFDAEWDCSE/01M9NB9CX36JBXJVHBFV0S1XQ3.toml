@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Given a TS file that imports fs and one function declares a local const fs When grimble check runs with no grants Then the other functions' fs.writeFileSync uses are still reported CAP001 fs.write"]
+moved = []
+at = "2026-12-12T14:42:36Z"
+actor = "lognd"
+rev = 1

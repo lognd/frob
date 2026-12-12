@@ -1,0 +1,6 @@
+kind = "field"
+field = "body"
+new = "Repro: ts/m4.ts has import * as fs from 'fs'; function e01(){fs.writeFileSync('a','b')}; function e02(){const fs={writeFileSync(a,b){}}; fs.writeFileSync('a','b')}; function e03(){fs.writeFileSync('a','b')}. With a model granting nothing, grimble check reports no CAP001 for e01 or e03; delete e02 and both are reported. A decoy shadow is an evasion. Source: docs/audits/grimble-redteam-2026-12d.md"
+at = "2026-12-12T14:42:36Z"
+actor = "lognd"
+rev = 1

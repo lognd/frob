@@ -1,0 +1,6 @@
+kind = "field"
+field = "outcome_text"
+new = "a local shadow in one function never hides the same import's use in another function"
+at = "2026-12-12T14:42:36Z"
+actor = "lognd"
+rev = 1

@@ -1,0 +1,6 @@
+kind = "field"
+field = "capability"
+new = "grimble flags an effect through an imported module in every function of the file"
+at = "2026-12-12T14:42:36Z"
+actor = "lognd"
+rev = 1
