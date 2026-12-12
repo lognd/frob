@@ -4,7 +4,8 @@ title = "MDL019 message, rule page and guide tell the user to include a model bu
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-12T06:14:49Z"
-updated = "2026-12-12T06:14:49Z"
+updated = "2026-12-12T06:14:59Z"
 +++
