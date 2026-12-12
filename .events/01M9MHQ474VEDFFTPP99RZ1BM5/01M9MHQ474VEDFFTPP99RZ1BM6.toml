@@ -1,0 +1,8 @@
+kind = "create"
+title = "crunk ingest skips at-keyframes contents so off-design values there are never checked"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T07:15:43Z"
+actor = "lognd"
+rev = 1
