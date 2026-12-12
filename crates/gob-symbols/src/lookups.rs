@@ -1660,7 +1660,7 @@ mod tests {
     // frob:ticket 01M9P03NJBW92ADG6RZ4Y596SK
     // frob:tests crates/gob-symbols/src/lookups.rs::scan
     #[test]
-    fn typescript_local_look_alikes_are_not_the_module_member() {
+    fn typescript_local_lookalike_names_are_not_the_module_member() {
         for src in [
             "function exec(x) {} setTimeout(exec, 1); [exec]; ({ run: exec });",
             "function f(exec) { return [exec]; } f(1);",

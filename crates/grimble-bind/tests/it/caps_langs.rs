@@ -86,7 +86,7 @@ fn typescript_aliased_process_spawns_are_charged() {
 // frob:ticket 01M9P03NJBW92ADG6RZ4Y596SK
 // frob:tests crates/grimble-bind/src/caps.rs::evaluate
 #[test]
-fn typescript_local_look_alikes_are_not_charged() {
+fn typescript_local_lookalike_names_are_not_charged() {
     for src in [
         "const exec = (s: string) => s;\nexport function go(x: string) { [exec].forEach(e => e(x)); }\n",
         "export function go(exec: (s: string) => void, x: string) { setTimeout(exec, 1, x); }\n",
