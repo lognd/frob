@@ -202,6 +202,10 @@ readonly = true
 exit = [0, 1, 2, 3]
 budget_ms = 500
 
+# frob:ticket 01M9N1GDHZEJJE83AZY2VQ4D4F
+[scenario."frob update"]
+skip = "network-dependent: reads GitHub releases and replaces the running executable, so it is not safe or repeatable to time against the repo fixture; covered by the update tests in crates/frob/src/update/tests.rs"
+
 # frob:ticket 01M3ZX88FHDWF9C082QZR1PXXA
 [scenario."frob ticket url"]
 skip = "needs an origin remote and a ticket id, which the repo fixture does not provide; covered by crates/frob/tests/it/ticket_url.rs"
