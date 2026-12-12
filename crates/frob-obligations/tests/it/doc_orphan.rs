@@ -20,6 +20,7 @@ fn doc007(files: &[(&str, &str)]) -> Vec<Finding> {
         .collect()
 }
 
+// frob:ticket 01M9P49ETMKNPDCXME9KHM5DDC
 // frob:tests doc007
 #[test]
 fn page_nothing_links_to_is_named_with_the_heuristic() {
@@ -30,7 +31,7 @@ fn page_nothing_links_to_is_named_with_the_heuristic() {
     ]);
     assert_eq!(found.len(), 1, "{found:?}");
     assert!(
-        found[0].message.contains("frob:waive"),
+        found[0].message.contains("frob:defer DOC007") && !found[0].message.contains("frob:waive"),
         "{}",
         found[0].message
     );

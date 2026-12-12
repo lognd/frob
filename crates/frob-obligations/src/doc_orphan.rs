@@ -14,8 +14,10 @@ use crate::unity::tracked_paths;
 use crate::util::{def_id, finding_def};
 
 /// Why the rule is a heuristic, quoted in every finding so a waiver can answer it.
+// frob:ticket 01M9P49ETMKNPDCXME9KHM5DDC
 const HEURISTIC: &str = "orphans are found by following markdown links from the root pages; \
-    waive with `frob:waive DOC007` when a tool or a non-markdown reference is the page's only entry";
+    when a tool or a non-markdown reference is the page's only entry, defer it with \
+    `<!-- frob:defer DOC007 because=\"<reason>\" ticket=<ticket id> -->` on the page";
 
 /// True for a tracked markdown path.
 fn is_markdown(path: &str) -> bool {
