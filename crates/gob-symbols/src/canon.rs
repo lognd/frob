@@ -1500,6 +1500,41 @@ mod python {
         depth: usize,
     }
 
+    /// The names a `match` pattern captures: a bare name, a `*rest`, a `**rest`, an `as` alias or a
+    /// keyword sub-pattern's value. A class name, a keyword key and a dotted value (`Color.RED`)
+    /// bind nothing.
+    // frob:ticket 01M9P03RKTZKHYT2QVJYWWDBHP
+    fn capture_names(src: &str, n: Node<'_>, out: &mut Vec<String>) {
+        let mut c = n.walk();
+        let kids: Vec<_> = n.named_children(&mut c).collect();
+        match n.kind() {
+            "identifier" => out.push(ident(src, n)),
+            "dotted_name" => {
+                if let [only] = kids.as_slice()
+                    && only.kind() == "identifier"
+                {
+                    out.push(ident(src, *only));
+                }
+            }
+            "class_pattern" => {
+                for k in kids.iter().skip(1) {
+                    capture_names(src, *k, out);
+                }
+            }
+            "keyword_pattern" => {
+                if let Some(v) = kids.last() {
+                    capture_names(src, *v, out);
+                }
+            }
+            "attribute" | "string" | "concatenated_string" | "integer" | "float" => {}
+            _ => {
+                for k in kids {
+                    capture_names(src, k, out);
+                }
+            }
+        }
+    }
+
     /// The identifiers bound by an assignment target or parameter list.
     fn names_in(src: &str, n: Node<'_>, out: &mut Vec<String>) {
         match n.kind() {
@@ -1713,6 +1748,13 @@ mod python {
                         names_in(src, nm, &mut names);
                         shadow(names, map);
                     }
+                }
+                // frob:ticket 01M9P03RKTZKHYT2QVJYWWDBHP
+                // a `case` pattern binds every capture in it (`case os:`, `case [a, *os]:`)
+                "case_pattern" => {
+                    let mut names = Vec::new();
+                    capture_names(src, n, &mut names);
+                    shadow(names, map);
                 }
                 "as_pattern" => {
                     if let Some(al) = n.child_by_field_name("alias") {
@@ -2572,6 +2614,42 @@ def f(loads):
     fn python_shadowing_strings_and_comments_do_not_match() {
         let src = "import subprocess as sp\nfrom subprocess import run\ndef f(sp):\n    sp.run(1)\ndef g():\n    run = 3\n    run(1)\ndef run2():\n    \"\"\"sp.run(1)\"\"\"\n    s = 'sp.run(1)'  # sp.run(2)\n";
         assert!(path_uses("python", src).is_empty());
+    }
+
+    // frob:ticket 01M9P03RKTZKHYT2QVJYWWDBHP
+    // frob:tests crates/gob-symbols/src/canon.rs::path_uses
+    #[test]
+    fn python_loop_except_comprehension_and_match_names_shadow_an_import() {
+        for src in [
+            "import os\ndef f(items, x):\n    for os in items:\n        os.system(x)\n",
+            "import os\ndef f(items, x):\n    for a, os in items:\n        os.system(x)\n",
+            "import os\ndef f(x):\n    try:\n        pass\n    except Exception as os:\n        os.system(x)\n",
+            "import os\ndef f(xs, x):\n    return [os.system(x) for os in xs]\n",
+            "import os\ndef f(xs, x):\n    return {k: os.system(x) for k, os in xs}\n",
+            "import os\ndef f(v, x):\n    match v:\n        case os:\n            os.system(x)\n",
+            "import os\ndef f(v, x):\n    match v:\n        case [a, *os]:\n            os.system(x)\n",
+            "import os\ndef f(v, x):\n    match v:\n        case {'k': os}:\n            os.system(x)\n",
+            "import os\ndef f(v, x):\n    match v:\n        case Foo(a=os):\n            os.system(x)\n",
+            "import os\ndef f(x):\n    os = os_wrapper()\n    os.system(x)\n",
+            "import os\ndef f(x):\n    os = type(x)()\n    os.system(x)\n",
+            "import os\ndef f(x):\n    with opener() as os:\n        os.system(x)\n",
+        ] {
+            let got = paths("python", src);
+            assert!(got.is_empty(), "{src}: {got:?}");
+        }
+        // the same name unbound by any of these is still the import
+        for src in [
+            "import os\ndef f(items, x):\n    for i in items:\n        os.system(x)\n",
+            "import os\ndef f(xs, x):\n    return [os.system(x) for _ in xs]\n",
+            "import os\ndef f(v, x):\n    match v:\n        case other:\n            os.system(x)\n",
+            "import os\ndef f(x):\n    try:\n        pass\n    except Exception as e:\n        os.system(x)\n",
+        ] {
+            let got = paths("python", src);
+            assert!(
+                got.iter().any(|(p, _, _)| p == "os.system"),
+                "{src}: {got:?}"
+            );
+        }
     }
 
     // frob:tests crates/gob-symbols/src/canon.rs::path_uses

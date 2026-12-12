@@ -1842,7 +1842,7 @@ fn observe(cx: &Cx<'_>) -> Uses {
         let vocab = vocabs
             .entry(code.language.clone())
             .or_insert_with(|| vocabularies(&code.language, cx.packs));
-        let hits = atoms_of(vocab, &code.language, callee, &mut is_path);
+        let mut hits = atoms_of(vocab, &code.language, callee, &mut is_path);
         // a parameter or literal local named like the callee's root is not the module (01M9NGEGJNYGC5K5WEP65CWY7V)
         if !hits.is_empty()
             && code.language == "python"
@@ -1853,6 +1853,15 @@ fn observe(cx: &Cx<'_>) -> Uses {
         {
             tracing::debug!(callee, "callee root is shadowed by a local: no use");
             continue;
+        }
+        // frob:ticket 01M9P03RKTZKHYT2QVJYWWDBHP
+        // A spelled Python `os.system` is no proof: its head may be a loop, `except`, comprehension,
+        // `case` or `with` binding, so the import-resolving pass (`scan_resolved`) alone proves it.
+        if code.language == "python"
+            && let Some((recv, _)) = callee.rsplit_once('.')
+            && !is_path(recv)
+        {
+            hits.retain(|h| !h.certain);
         }
         if !hits.is_empty() && builder_import(&mut expanded, code, e.line, callee) {
             tracing::debug!(callee, "import roots the call in a non-process crate");

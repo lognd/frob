@@ -174,6 +174,46 @@ fn p10_cap_parameters_and_function_locals_still_shadow_an_import() {
     }
 }
 
+// frob:ticket 01M9P03RKTZKHYT2QVJYWWDBHP
+// frob:tests crates/gob-symbols/src/canon.rs::path_uses
+#[test]
+fn a_local_binding_of_an_imported_name_is_not_a_certain_capability_use() {
+    for src in [
+        "import os\n\n\ndef go(items, x):\n    for os in items:\n        os.system(x)\n",
+        "import os\n\n\ndef go(items, x):\n    for a, os in items:\n        os.system(x)\n",
+        "import os\n\n\ndef go(x):\n    try:\n        pass\n    except Exception as os:\n        os.system(x)\n",
+        "import os\n\n\ndef go(xs, x):\n    return [os.system(x) for os in xs]\n",
+        "import os\n\n\ndef go(xs, x):\n    return {k: os.system(x) for k, os in xs}\n",
+        "import os\n\n\ndef go(v, x):\n    match v:\n        case os:\n            os.system(x)\n",
+        "import os\n\n\ndef go(v, x):\n    match v:\n        case [a, *os]:\n            os.system(x)\n",
+        "import os\n\n\ndef go(v, x):\n    match v:\n        case {'k': os}:\n            os.system(x)\n",
+        "import os\n\n\ndef go(v, x):\n    match v:\n        case Foo(a=os):\n            os.system(x)\n",
+        "import os\n\n\ndef go(x):\n    os = os_wrapper()\n    os.system(x)\n",
+        "import os\n\n\ndef go(x):\n    os = type(x)()\n    os.system(x)\n",
+        "import os\n\n\ndef go(x):\n    with open_it() as os:\n        os.system(x)\n",
+        "import os\nos = os_wrapper()\n\n\ndef go(x):\n    os.system(x)\n",
+        "import os\nos = type(1)()\n\n\ndef go(x):\n    os.system(x)\n",
+    ] {
+        let f = one(src);
+        assert!(!has(&f, "process.spawn", true), "{src}: {f:?}");
+    }
+}
+
+// frob:ticket 01M9P03RKTZKHYT2QVJYWWDBHP
+// frob:tests crates/gob-symbols/src/canon.rs::path_uses
+#[test]
+fn an_unshadowed_import_is_still_a_certain_capability_use() {
+    for src in [
+        "import os\n\n\ndef go(items, x):\n    for i in items:\n        os.system(x)\n",
+        "import os\n\n\ndef go(xs, x):\n    return [os.system(x) for _ in xs]\n",
+        "import os\n\n\ndef go(v, x):\n    match v:\n        case other:\n            os.system(x)\n",
+        "import os\n\n\ndef go(x):\n    try:\n        pass\n    except Exception as e:\n        os.system(x)\n",
+    ] {
+        let f = one(src);
+        assert!(has(&f, "process.spawn", true), "{src}: {f:?}");
+    }
+}
+
 // frob:tests crates/grimble-bind/src/caps.rs::evaluate
 #[test]
 fn p26_cap_a_conditional_shadow_of_an_import_is_reported_unresolved() {
