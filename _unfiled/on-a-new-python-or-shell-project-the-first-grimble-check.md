@@ -4,7 +4,8 @@ title = "On a new Python or shell project the first grimble check fails with LOG
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-12T11:53:58Z"
-updated = "2026-12-12T11:53:58Z"
+updated = "2026-12-12T11:53:59Z"
 +++
