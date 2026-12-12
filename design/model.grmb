@@ -71,6 +71,7 @@ node std_rules : trusted {
 flow crunk_to_frob : crunk -> frob {
   producer "crates/crunk/src/lib.rs";
   consumer "crates/frob/tests/siblings/web_conformance.rs";
+  contract sibling_document;
   label Internal;
 }
 
@@ -99,7 +100,20 @@ flow gob_to_grimble : gob -> grimble {
 flow grimble_to_frob : grimble -> frob {
   producer "crates/grimble/src/lib.rs";
   consumer "crates/frob/tests/siblings/remedies.rs";
+  contract sibling_document;
   label Internal;
+}
+
+/// The one document every goblin emits for `frob check` to host: the emitter-built SiblingDocument that crunk and grimble both serialize and frob parses.
+contract sibling_document {
+  shape "crates/gob-check/src/sibling_doc.rs::SiblingDocument";
+  versioning scheme=semver current="1.0.0" compat=backward;
+}
+
+/// Grimble reads models and code, never the network: its only outward effects are files, git and the pager.
+claim grimble_has_no_network {
+  never grimble uses net;
+  proof L1;
 }
 
 /// The conformance test in gob-plan runs the compiled-in std rule modules against their plans.
