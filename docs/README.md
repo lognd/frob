@@ -57,6 +57,7 @@ Each hand-written document starts with a header block (Status, Owner, Decisions)
 | [audits/grimble-redteam-2026-12d.md](audits/grimble-redteam-2026-12d.md) | grimble red-team audit, 2026-12d | draft | grimble |
 | [audits/grimble-redteam-2026-12f.md](audits/grimble-redteam-2026-12f.md) | grimble red-team round 12f | current | grimble |
 | [audits/grimble-redteam-2026-12g.md](audits/grimble-redteam-2026-12g.md) | grimble red-team audit, December 2026 (pass g) | current | grimble |
+| [audits/grimble-redteam-2026-12h.md](audits/grimble-redteam-2026-12h.md) | grimble red-team audit, December 2026 (pass h) | current | grimble |
 | [audits/performance-2026-12.md](audits/performance-2026-12.md) | Performance audit, 2026-12 | current | frob |
 | [audits/performance-2026-12g.md](audits/performance-2026-12g.md) | Performance audit, 2026-12g | current | frob |
 | [audits/refactoring-2026-12.md](audits/refactoring-2026-12.md) | Refactoring audit, December 2026 | current | frob |
