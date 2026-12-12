@@ -89,6 +89,23 @@ fn cached_group(
     Some(hit)
 }
 
+// frob:ticket 01M9NKGCSMPTPCD5TW618TKKV3
+/// `rule: error` for each failed evaluation in `found`, so the warning names its cause.
+fn failure_causes(found: &[Finding]) -> String {
+    let mut causes: Vec<String> = found
+        .iter()
+        .filter_map(|f| match &f.required {
+            Some(gob_rules::RequiredReason::EvaluationFailed { rule, error }) => {
+                Some(format!("{rule}: {error}"))
+            }
+            _ => None,
+        })
+        .collect();
+    causes.sort();
+    causes.dedup();
+    causes.join("; ")
+}
+
 /// Stores `found` per declared rule, unless an evaluation failed; strays of undeclared rules are dropped.
 fn store_group(
     cache: &Cache,
@@ -114,7 +131,11 @@ fn store_group(
         )
     });
     if failed {
-        tracing::warn!(group = name, "evaluation failed; group result not cached");
+        tracing::warn!(
+            group = name,
+            cause = %failure_causes(found),
+            "evaluation failed; group result not cached"
+        );
         by_rule.clear();
     }
     for rule in rules.iter().filter(|_| !failed) {
@@ -406,6 +427,31 @@ mod tests {
             },
         );
         (computed, found.len())
+    }
+
+    // frob:ticket 01M9NKGCSMPTPCD5TW618TKKV3
+    // frob:tests crates/gob-check/src/repo.rs::failure_causes
+    #[test]
+    fn a_failed_evaluation_warning_names_rule_and_error() {
+        let mk = |rule: &str, error: &str| {
+            Finding::new(
+                "PROC001".parse().unwrap(),
+                Severity::Unresolved,
+                None,
+                "x",
+                "repository",
+            )
+            .with_required(gob_rules::RequiredReason::EvaluationFailed {
+                rule: rule.into(),
+                error: error.into(),
+            })
+        };
+        let found = [
+            mk("BIND001", "node is foreign"),
+            mk("BIND001", "node is foreign"),
+        ];
+        assert_eq!(failure_causes(&found), "BIND001: node is foreign");
+        assert_eq!(failure_causes(&[]), "");
     }
 
     // frob:tests crates/gob-check/src/repo.rs::cached

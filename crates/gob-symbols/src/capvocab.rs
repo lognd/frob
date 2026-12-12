@@ -12,6 +12,7 @@
 // frob:ticket 01M64230AR8DHJZY9QQS3EC85S
 // frob:ticket 01M6422ZVVSTEKVMY0PR269X33
 // frob:ticket 01M973TCJ90FQDPJHT1WTY5YN7
+// frob:ticket 01M9NKG8EFHYTEVAK5M762WHX2
 
 use gob_ir::VocabEntry;
 
@@ -98,7 +99,8 @@ inventory::submit! {
         "axios.get", "axios.post", "axios.put", "axios.delete", "axios.patch", "axios.request",
         "axios.head", "node-fetch", "got", "got.get", "got.post", "got.put", "got.delete",
         "got.patch", "got.head", "undici.fetch", "undici.request", "Deno.connect",
-        "Deno.connectTls",
+        "Deno.connectTls", "navigator.sendBeacon", "window.navigator.sendBeacon",
+        "globalThis.navigator.sendBeacon", "self.navigator.sendBeacon",
     ] }
 }
 

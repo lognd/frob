@@ -100,6 +100,12 @@ fn typescript_filesystem_network_environment_and_globals() {
         "export const a = (u: string) => globalThis.fetch(u);\n",
     );
     assert!(has(&f, "net.connect", true), "{f:?}");
+    // frob:ticket 01M9NKG8EFHYTEVAK5M762WHX2
+    let f = cap001(
+        "src/x.ts",
+        "export const a = (u: string) => navigator.sendBeacon(u, \"\");\n",
+    );
+    assert!(has(&f, "net.connect", true), "{f:?}");
     let f = cap001(
         "src/x.ts",
         "import http from \"http\";\nexport const a = () => http.createServer();\n",

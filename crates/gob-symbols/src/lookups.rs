@@ -32,6 +32,7 @@
 // frob:ticket 01M973TCJ90FQDPJHT1WTY5YN7
 // frob:ticket 01M9NB94X3WXSGDAAFDAEWDCSE
 // frob:ticket 01M9NB9K7VT8WJYVGQ5CNFJ9K7
+// frob:ticket 01M9NKG8EFHYTEVAK5M762WHX2
 
 use gob_ir::const_value::{ConstValue, Fragment};
 use gob_ir::name_lookup::{LookupKind, Resolved, concat, literal, primitive, resolve_name};
@@ -52,6 +53,7 @@ const TS_GLOBALS: &[&str] = &[
     "Date",
     "performance",
     "XMLHttpRequest",
+    "navigator",
     "WebSocket",
     "EventSource",
     "globalThis",
