@@ -4,7 +4,8 @@ title = "grimble init skips seeding design/model.grmb when any other .grmb exist
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T06:14:43Z"
-updated = "2026-12-12T06:14:43Z"
+updated = "2026-12-12T06:14:58Z"
 +++
