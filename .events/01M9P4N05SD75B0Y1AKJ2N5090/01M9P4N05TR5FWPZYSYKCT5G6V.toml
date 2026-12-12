@@ -1,0 +1,8 @@
+kind = "create"
+title = "PLAN006 uncovered outcome arm never fires"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T22:05:51Z"
+actor = "lognd"
+rev = 1
