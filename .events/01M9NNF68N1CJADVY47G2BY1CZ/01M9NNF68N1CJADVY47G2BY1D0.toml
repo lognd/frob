@@ -1,0 +1,9 @@
+kind = "create"
+title = "Handle typed without the ~ fails 'no ticket matches' with remedy ticket list; show and accept the handle form"
+type = "story"
+category = "todo"
+priority = "medium"
+body = "frob ticket new prints handle ~7D8QJ32, but frob work 7D8QJ32 fails E-TICKET-NOT-FOUND 'no ticket matches' with remedy 'frob ticket list'. Accept a bare handle or say 'handles start with ~'. Pilot 2026-12g finding 11."
+at = "2026-12-12T17:40:32Z"
+actor = "lognd"
+rev = 1
