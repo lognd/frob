@@ -1,0 +1,1 @@
+Ticket titles and other ledger text in the text output (`ticket list`, `ticket show` and every other verb) have terminal escape and control characters shown as `\u{..}` escapes instead of reaching the terminal.

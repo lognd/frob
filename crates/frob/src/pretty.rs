@@ -302,10 +302,15 @@ pub(crate) trait PrettyExt: Sized {
 }
 
 impl<T> PrettyExt for Payload<T> {
-    /// Attach the decorated rows as the pre-rendered text view.
+    /// Attach the decorated rows as the pre-rendered text view; control and ESC characters in the
+    /// rows (ledger-sourced titles and bodies) are escaped first, so only frob's own colour reaches the terminal.
+    // frob:ticket 01M9NHZRAFWTE6E93KQWTCV0TK
     fn with_pretty(self, rows: Vec<String>) -> Self {
         let t = theme();
-        let fitted = rows.iter().map(|r| t.fit(r, 0)).collect();
+        let fitted = rows
+            .iter()
+            .map(|r| t.fit(&gob_diagnostics::escape_text(r), 0))
+            .collect();
         self.with_rendered(t.decorate(fitted))
     }
 }
@@ -320,6 +325,19 @@ mod tests {
 
     fn rows(lines: &[&str]) -> Vec<String> {
         lines.iter().map(|s| (*s).to_owned()).collect()
+    }
+
+    // frob:ticket 01M9NHZRAFWTE6E93KQWTCV0TK
+    // frob:tests crates/frob/src/pretty.rs::PrettyExt.with_pretty
+    #[test]
+    fn pretty_rows_escape_control_and_escape_sequences() {
+        let p = Payload::new(0u8).with_pretty(rows(&["~ABC  hi\u{1b}[2J\u{1b}]0;pwn\u{7}"]));
+        let shown = p.rendered.expect("rendered").join("\n");
+        assert!(
+            !shown.contains('\x1b') && !shown.contains('\x07'),
+            "{shown:?}"
+        );
+        assert!(shown.contains("\\u{1b}[2J"));
     }
 
     // frob:tests crates/frob/src/pretty.rs::Theme.decorate

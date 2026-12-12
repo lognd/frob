@@ -142,6 +142,7 @@ pub(crate) fn append_line(text: &mut String, line: &str) {
 }
 
 /// Render a successful verb.
+// frob:ticket 01M9NHZRAFWTE6E93KQWTCV0TK
 pub(crate) fn success(
     verb: &str,
     erased: Erased,
@@ -189,7 +190,7 @@ pub(crate) fn success(
         head
     };
     for w in &erased.warnings {
-        writeln!(out, "warning: {w}").ok();
+        writeln!(out, "warning: {}", escape_text(w)).ok();
     }
     if !erased.findings.is_empty() {
         out.push('\n');
@@ -401,9 +402,10 @@ fn status_scalar(v: &Value, style: &Style) -> String {
     role.map_or(text.clone(), |r| style.paint(r, &text))
 }
 
+// frob:ticket 01M9NHZRAFWTE6E93KQWTCV0TK
 fn scalar(v: &Value) -> String {
     match v {
-        Value::String(s) => s.clone(),
+        Value::String(s) => escape_text(s).into_owned(),
         Value::Null => "none".to_owned(),
         other => other.to_string(),
     }
@@ -467,6 +469,17 @@ mod tests {
             on(&env(&[("TERM", "dumb")]), true, true, Stream::Stdout),
             "x"
         );
+    }
+
+    // frob:ticket 01M9NHZRAFWTE6E93KQWTCV0TK
+    // frob:tests crates/gob-cli/src/render.rs::scalar
+    #[test]
+    fn value_lines_escape_escape_sequences_in_strings() {
+        let v = serde_json::json!({"title": "a\u{1b}[2J\u{1b}]0;pwn\u{7}b"});
+        let mut out = String::new();
+        value_lines(&v, 1, &mut out);
+        assert!(!out.contains('\x1b') && !out.contains('\x07'), "{out:?}");
+        assert!(out.contains("\\u{1b}[2J"));
     }
 
     // frob:ticket 01M62W1RDJQXY7GD8CW13J001Y
