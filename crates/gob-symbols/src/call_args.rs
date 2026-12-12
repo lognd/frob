@@ -169,10 +169,10 @@ struct Cx<'a> {
 fn go_shift_args(call: &mut CallArgs) {
     let last = call.callee.rsplit('.').next().unwrap_or(&call.callee);
     let drop = match (last, call.args.len()) {
-        ("Dial" | "Listen" | "ListenPacket", 2) => 1,
+        ("Dial" | "Listen" | "ListenPacket", 2)
+        | ("DialTimeout" | "NewRequest" | "CommandContext", _) => 1,
         ("Dial", 3) if call.callee == "tls.Dial" => 1,
         ("Dial" | "Listen" | "ListenPacket", _) => usize::MAX,
-        ("DialTimeout" | "NewRequest" | "CommandContext", _) => 1,
         ("DialContext" | "NewRequestWithContext", _) => 2,
         _ => 0,
     };
@@ -677,8 +677,7 @@ impl Cx<'_> {
                 }
                 match format.find('%') {
                     None if parts.len() == 1 => Some(ArgValue::Str(format)),
-                    None => None,
-                    Some(0) => None,
+                    None | Some(0) => None,
                     Some(at) => Some(ArgValue::Prefix(format[..at].to_owned())),
                 }
             }
