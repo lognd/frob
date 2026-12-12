@@ -222,6 +222,43 @@ inventory::submit! {
     ] }
 }
 
+// WebClient and web-socket members, archive extraction and runtime compilation or assembly loading
+// (ticket 01M9P4T5X2T7QV50N9HGF0PADE).
+inventory::submit! {
+    VocabEntry { lang: "csharp", kind: "net.connect", names: &[
+        "System.Net.WebClient.*", "System.Net.WebSockets.ClientWebSocket.*",
+    ] }
+}
+
+inventory::submit! {
+    VocabEntry { lang: "csharp", kind: "fs.write", names: &[
+        "System.IO.Compression.ZipFile.ExtractToDirectory",
+        "System.IO.Compression.ZipFile.CreateFromDirectory",
+        "System.IO.Compression.ZipFileExtensions.ExtractToDirectory",
+        "System.IO.Compression.ZipFileExtensions.ExtractToFile",
+    ] }
+}
+
+inventory::submit! {
+    VocabEntry { lang: "csharp", kind: "fs.read", names: &[
+        "System.IO.Compression.ZipFile.OpenRead", "System.IO.Compression.ZipFile.Open",
+    ] }
+}
+
+inventory::submit! {
+    VocabEntry { lang: "csharp", kind: "code.eval", names: &[
+        "System.AppDomain.Load", "System.AppDomain.CurrentDomain.Load",
+        "System.AppDomain.ExecuteAssembly", "System.AppDomain.CurrentDomain.ExecuteAssembly",
+        "System.Reflection.Assembly.UnsafeLoadFrom",
+        "System.Runtime.Loader.AssemblyLoadContext.LoadFromAssemblyPath",
+        "System.Runtime.Loader.AssemblyLoadContext.LoadFromStream",
+        "System.CodeDom.Compiler.CodeDomProvider.CompileAssemblyFromFile",
+        "System.CodeDom.Compiler.CodeDomProvider.CompileAssemblyFromDom",
+        "Microsoft.CSharp.CSharpCodeProvider.*",
+        "Microsoft.CodeAnalysis.CSharp.Scripting.CSharpScript.*",
+    ] }
+}
+
 // Native interop and dynamic loading, ticket S3EC85S. A trailing `.*` names every member.
 inventory::submit! {
     VocabEntry { lang: "csharp", kind: "ffi", names: &[

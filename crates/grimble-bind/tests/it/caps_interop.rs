@@ -147,6 +147,61 @@ fn c02_csharp_assembly_load_from_a_path_is_unresolved_eval() {
     assert!(has(&found, "code.eval", false), "{found:?}");
 }
 
+// frob:ticket 01M9P4T5X2T7QV50N9HGF0PADE
+// frob:tests crates/grimble-bind/src/caps.rs::evaluate
+#[test]
+fn csharp_web_client_and_web_socket_members_are_net_connects() {
+    let client = cap001(
+        "src/x.cs",
+        "using System.Net;\nclass A { void Go(string u){ new WebClient().DownloadStringTaskAsync(u); } }\n",
+    );
+    assert!(has(&client, "net.connect", true), "{client:?}");
+    let socket = cap001(
+        "src/x.cs",
+        "using System.Net.WebSockets;\nclass A { void Go(System.Uri u){ var w = new ClientWebSocket(); w.ConnectAsync(u, default); } }\n",
+    );
+    assert!(has(&socket, "net.connect", true), "{socket:?}");
+}
+
+// frob:ticket 01M9P4T5X2T7QV50N9HGF0PADE
+// frob:tests crates/grimble-bind/src/caps.rs::evaluate
+#[test]
+fn csharp_zip_extraction_is_an_fs_write() {
+    let found = cap001(
+        "src/x.cs",
+        "using System.IO.Compression;\nclass A { void Go(string z, string d){ ZipFile.ExtractToDirectory(z, d); } }\n",
+    );
+    assert!(has(&found, "fs.write", true), "{found:?}");
+}
+
+// frob:ticket 01M9P4T5X2T7QV50N9HGF0PADE
+// frob:tests crates/grimble-bind/src/caps.rs::evaluate
+#[test]
+fn csharp_runtime_compilation_and_app_domain_load_are_code_eval() {
+    let script = cap001(
+        "src/x.cs",
+        "class A { void Go(string s){ Microsoft.CodeAnalysis.CSharp.Scripting.CSharpScript.EvaluateAsync(s); } }\n",
+    );
+    // A spelled eval is never certain (resolved_only), so it is a May use.
+    assert!(has(&script, "code.eval", false), "{script:?}");
+    let domain = cap001(
+        "src/x.cs",
+        "using System;\nclass A { void Go(byte[] b){ AppDomain.CurrentDomain.Load(b); } }\n",
+    );
+    assert!(has(&domain, "code.eval", false), "{domain:?}");
+}
+
+// frob:ticket 01M9P4T5X2T7QV50N9HGF0PADE
+// frob:tests crates/grimble-bind/src/caps.rs::evaluate
+#[test]
+fn csharp_local_zip_file_class_names_nothing() {
+    let found = cap001(
+        "src/x.cs",
+        "class ZipFile { public static void ExtractToDirectory(string a, string b){} }\nclass A { void Go(){ ZipFile.ExtractToDirectory(\"a\", \"b\"); } }\n",
+    );
+    assert!(lacks(&found, "fs.write"), "{found:?}");
+}
+
 // frob:tests crates/grimble-bind/src/caps.rs::evaluate
 #[test]
 fn c02_csharp_local_marshal_class_names_nothing() {
