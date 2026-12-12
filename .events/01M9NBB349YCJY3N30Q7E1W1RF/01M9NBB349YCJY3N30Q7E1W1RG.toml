@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble C#: CSharpCodeProvider (runtime compile) is silently not a code.eval use"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T14:43:32Z"
+actor = "lognd"
+rev = 1
