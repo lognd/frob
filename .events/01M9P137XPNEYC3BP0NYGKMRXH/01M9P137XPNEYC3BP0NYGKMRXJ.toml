@@ -1,0 +1,10 @@
+kind = "create"
+title = "COLOR001 flags transparent as off-palette with a nonsense nearest token"
+type = "bug"
+category = "todo"
+priority = "medium"
+points = 1
+body = "background: transparent and border: 0 solid transparent fire COLOR001 'nearest is --color-ink ... fix preserves alpha'. Fully transparent paints nothing. Fixed: alpha 0 literals are skipped."
+at = "2026-12-12T21:03:43Z"
+actor = "lognd"
+rev = 1
