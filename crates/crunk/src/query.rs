@@ -102,6 +102,7 @@ pub struct QueryData {
     pub results: Results,
 }
 
+// frob:ticket 01M9MHQ3DRMB4TB8HFAAX7RE6X
 /// `Query` flags.
 #[derive(Debug, Clone, clap::Args)]
 #[command(about = None, long_about = None)]
@@ -114,6 +115,7 @@ struct QueryArgs {
     kind: String,
     #[arg(
         value_name = "ARG",
+        allow_hyphen_values = true,
         help = "The name (find, component, uses) or CSS color (color) to ask about"
     )]
     arg: Option<String>,

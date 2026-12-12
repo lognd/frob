@@ -76,6 +76,17 @@ fn unused_lists_tokens_nothing_references() {
     assert!(!names.contains(&"--color-ink"), "{names:?}");
 }
 
+// frob:ticket 01M9MHQ3DRMB4TB8HFAAX7RE6X
+// frob:tests crates/crunk/src/query.rs::Query
+#[test]
+fn uses_takes_the_token_name_with_its_leading_dashes() {
+    let dir = project();
+    let (code, out, err) = crunk(dir.path(), &["query", "uses", "--color-ink", "--json"]);
+    assert_eq!(code, 0, "{out} {err}");
+    let rows = json(&out)["data"]["results"].clone();
+    assert_eq!(rows[0]["path"], "styles/components/card.css");
+}
+
 // frob:tests crates/crunk/src/query.rs::Query
 #[test]
 fn uses_and_find_see_the_var_reference() {
