@@ -4,7 +4,8 @@ title = "GRL compiler error codes (GRL001-GRL018) have no generated reference pa
 type = "docs"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-12T02:13:24Z"
-updated = "2026-12-12T02:13:24Z"
+updated = "2026-12-12T02:13:26Z"
 +++
