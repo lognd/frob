@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble: builtin exec/eval/compile on a dynamic string is only a non-gating unresolved CAP001 (exit 0, no code.eval grant)"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T16:12:40Z"
+actor = "lognd"
+rev = 1
