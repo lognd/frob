@@ -4,7 +4,8 @@ title = "frob doctor shows pytest as not found (no remedy) when pytest runs fine
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T02:54:20Z"
-updated = "2026-12-12T02:54:20Z"
+updated = "2026-12-12T02:54:22Z"
 +++
