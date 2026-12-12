@@ -127,3 +127,22 @@ fn an_excluded_file_is_never_read_or_reported() {
     assert_eq!(report.fidelity.skipped.files, 0);
     assert_eq!(report.exit_code(), ExitCode::Ok);
 }
+
+// frob:ticket 01M9MHQ2K1WSQENR08NBBZNM9Z
+// frob:tests crates/gob-check/src/core.rs::oversized_skips
+#[test]
+fn an_oversized_dependency_file_names_the_directory_to_exclude() {
+    let dir = clean_repo();
+    write(dir.path(), "frob.toml", b"[check]\nsize_cap = 64\n");
+    write(dir.path(), "web/node_modules/pkg/lib/big.txt", &[b'x'; 200]);
+    let report = run(dir.path(), &options()).expect("run");
+    let found = read001(&report.findings);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(
+        found[0]
+            .message
+            .contains("[check] exclude = [\"web/node_modules/\"]"),
+        "{}",
+        found[0].message
+    );
+}

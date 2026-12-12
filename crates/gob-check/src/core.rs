@@ -115,6 +115,22 @@ fn walk_untimed(
     Ok((core, started.elapsed()))
 }
 
+// frob:ticket 01M9MHQ2K1WSQENR08NBBZNM9Z
+/// The directory an oversized file at `path` is best excluded as: the `node_modules` directory
+/// it sits under (a dependency install holds many such files), else its own directory, else the
+/// file itself. Always ends in `/` for a directory, the form `[check] exclude` takes.
+fn exclude_hint(path: &str) -> String {
+    let parts: Vec<&str> = path.split('/').collect();
+    if let Some(at) = parts.iter().position(|p| *p == "node_modules") {
+        return format!("{}/", parts[..=at].join("/"));
+    }
+    match path.rsplit_once('/') {
+        Some((dir, _)) => format!("{dir}/"),
+        None => path.to_owned(),
+    }
+}
+
+// frob:ticket 01M9MHQ2K1WSQENR08NBBZNM9Z
 /// One READ001 skip per oversized file.
 fn oversized_skips(oversized: &[gob_walk::Oversized], size_cap: u64) -> Vec<SkippedFile> {
     oversized
@@ -124,7 +140,12 @@ fn oversized_skips(oversized: &[gob_walk::Oversized], size_cap: u64) -> Vec<Skip
             SkippedFile {
                 path: big.path.clone(),
                 kind: SkipKind::Size,
-                detail: format!("{} bytes exceeds size_cap {}", big.size, size_cap),
+                detail: format!(
+                    "{} bytes exceeds size_cap {}; exclude it with [check] exclude = [\"{}\"] or raise size_cap",
+                    big.size,
+                    size_cap,
+                    exclude_hint(&big.path)
+                ),
             }
         })
         .collect()
