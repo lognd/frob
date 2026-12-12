@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble TypeScript: createRequire(...)('fs'), re-exported fs bindings and setTimeout(string) are silently missed"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T14:43:07Z"
+actor = "lognd"
+rev = 1
