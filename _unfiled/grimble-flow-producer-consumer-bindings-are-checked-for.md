@@ -7,5 +7,6 @@ priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-12T17:06:20Z"
-updated = "2026-12-12T17:06:20Z"
+updated = "2026-12-12T18:01:43Z"
+persona = "the grimble model author"
 +++
