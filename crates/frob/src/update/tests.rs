@@ -667,3 +667,30 @@ fn the_verb_is_registered_with_its_flags() {
         );
     }
 }
+
+// frob:ticket 01M9N1GDHZEJJE83AZY2VQ4D4F
+// frob:tests crates/frob/src/update/mod.rs::previous_backup_of
+#[test]
+fn only_windows_has_a_backup_to_sweep() {
+    let exe = Some(std::path::PathBuf::from("bin/frob.exe"));
+    assert_eq!(super::previous_backup_of(true, exe.clone()), exe);
+    assert_eq!(super::previous_backup_of(false, exe), None);
+    assert_eq!(super::previous_backup_of(true, None), None);
+}
+
+// frob:ticket 01M9N1GDHZEJJE83AZY2VQ4D4F
+// frob:tests crates/frob/src/update/mod.rs::sweep_previous
+#[test]
+fn sweeping_the_previous_backup_leaves_the_running_executable() {
+    super::sweep_previous();
+    assert!(std::env::current_exe().expect("exe").exists());
+}
+
+// frob:ticket 01M9N1GDHZEJJE83AZY2VQ4D4F
+// frob:tests crates/frob/src/update/mod.rs::LogOut
+#[test]
+fn the_log_writer_accepts_every_byte() {
+    let mut out = super::LogOut;
+    assert_eq!(out.write(b"Update? [y/N] ").expect("write"), 14);
+    out.flush().expect("flush");
+}

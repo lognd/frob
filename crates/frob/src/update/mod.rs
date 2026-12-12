@@ -184,7 +184,9 @@ impl<R: BufRead, W: Write> ReadPrompter<R, W> {
 impl<R: BufRead, W: Write> Prompter for ReadPrompter<R, W> {
     // frob:ticket 01M9N1GDHZEJJE83AZY2VQ4D4F
     fn confirm(&mut self, question: &str) -> bool {
-        if write!(self.out, "{question} [y/N] ")
+        if self
+            .out
+            .write_all(format!("{question} [y/N] ").as_bytes())
             .and_then(|()| self.out.flush())
             .is_err()
         {
@@ -195,6 +197,23 @@ impl<R: BufRead, W: Write> Prompter for ReadPrompter<R, W> {
             return false;
         }
         matches!(line.trim().to_ascii_lowercase().as_str(), "y" | "yes")
+    }
+}
+
+/// A writer that sends each write to the logging layer as one warning, so a question reaches the
+/// terminal at the default verbosity without a direct stderr handle.
+pub struct LogOut;
+
+impl Write for LogOut {
+    // frob:ticket 01M9N1GDHZEJJE83AZY2VQ4D4F
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        tracing::warn!("{}", String::from_utf8_lossy(buf).trim_end());
+        Ok(buf.len())
+    }
+
+    // frob:ticket 01M9N1GDHZEJJE83AZY2VQ4D4F
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
     }
 }
 
@@ -734,7 +753,7 @@ impl Command for UpdateVerb {
             .find_map(|k| ctx.env.get(k).filter(|v| !v.trim().is_empty()));
         let source = GithubSource::new(token);
         let mut catalog = Catalog::open(&source, cache_file(ctx), ctx.clock.now().unix());
-        let mut prompt = ReadPrompter::new(std::io::stdin().lock(), std::io::stderr());
+        let mut prompt = ReadPrompter::new(std::io::stdin().lock(), LogOut);
         let cwd = ctx.cwd.clone();
         let data = execute(&env, &opts, &mut catalog, &source, &mut prompt, &|p| {
             runs(p, &cwd)
@@ -781,11 +800,16 @@ pub(crate) fn register(cli: gob_cli::Cli) -> gob_cli::Cli {
 /// Remove the backup a previous update left beside the running executable (Windows only).
 // frob:ticket 01M9N1GDHZEJJE83AZY2VQ4D4F
 pub fn sweep_previous() {
-    if cfg!(windows)
-        && let Ok(exe) = std::env::current_exe()
-    {
-        install::sweep_old(&exe);
-    }
+    previous_backup_of(cfg!(windows), std::env::current_exe().ok())
+        .iter()
+        .for_each(|exe| install::sweep_old(exe));
+}
+
+/// The executable whose backup should be swept: only on Windows, the only host that keeps one.
+// frob:ticket 01M9N1GDHZEJJE83AZY2VQ4D4F
+#[must_use]
+pub fn previous_backup_of(windows: bool, exe: Option<PathBuf>) -> Option<PathBuf> {
+    exe.filter(|_| windows)
 }
 
 #[cfg(test)]
