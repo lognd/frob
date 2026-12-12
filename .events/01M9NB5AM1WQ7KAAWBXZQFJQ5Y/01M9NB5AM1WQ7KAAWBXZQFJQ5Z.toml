@@ -1,0 +1,8 @@
+kind = "create"
+title = "Java effect vocabulary misses ScriptEngine eval, Panama FFI, exit, stdio, clock, rng and the rest of java.nio.file and java.io"
+type = "story"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T14:40:23Z"
+actor = "lognd"
+rev = 1
