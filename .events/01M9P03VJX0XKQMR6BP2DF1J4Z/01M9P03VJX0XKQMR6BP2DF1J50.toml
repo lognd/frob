@@ -1,0 +1,12 @@
+kind = "create"
+title = "grimble: Rust qualified-path call <std::process::Command>::new is not detected; a std::process glob import yields a spurious exit unresolved"
+type = "bug"
+category = "todo"
+priority = "low"
+points = 2
+labels = ["grimble", "redteam"]
+acceptance = ["<std::process::Command>::new(x).status() is process.spawn", "use std::process::*; does not produce an exit unresolved on std::process itself"]
+body = "Measured s26 in the shadowing scratch repo."
+at = "2026-12-12T20:46:35Z"
+actor = "lognd"
+rev = 1
