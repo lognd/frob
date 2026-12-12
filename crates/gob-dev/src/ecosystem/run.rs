@@ -53,19 +53,19 @@ impl Options {
     }
 }
 
+// frob:ticket 01M9NBRZHGB4SMA1XS42T3QTGX
 fn git(runner: &Runner, cwd: &Path, args: &[&str]) -> Result<String, String> {
-    let mut spec = gob_git::git_spec(cwd, args, GIT_TIMEOUT);
-    spec.env = vec![("GIT_TERMINAL_PROMPT".to_owned(), "0".to_owned())];
-    let out = runner
-        .run(&spec)
-        .map_err(|e| format!("git {}: {e}", args.first().copied().unwrap_or_default()))?;
-    match out.status {
-        gob_exec::Outcome::Exited(0) => Ok(out.stdout_raw),
-        other => Err(format!(
-            "git {} ended {other:?}: {}",
-            args.first().copied().unwrap_or_default(),
+    let opts = gob_git::GitOpts::with_timeout(GIT_TIMEOUT).env("GIT_TERMINAL_PROMPT", "0");
+    let verb = args.first().copied().unwrap_or_default();
+    let out = gob_git::run_git(runner, cwd, args, &opts).map_err(|e| format!("git {verb}: {e}"))?;
+    if out.ok() {
+        Ok(out.stdout)
+    } else {
+        Err(format!(
+            "git {verb} exited {}: {}",
+            out.code,
             out.stderr.trim()
-        )),
+        ))
     }
 }
 

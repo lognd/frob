@@ -7,7 +7,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use gob_exec::{Outcome, Runner};
+use gob_exec::Runner;
 use tempfile::TempDir;
 
 use super::ProfileError;
@@ -40,16 +40,16 @@ impl Fixture {
 /// # Errors
 /// [`ProfileError::Git`] when git cannot start or exits non-zero.
 pub fn git(runner: &Runner, cwd: &Path, args: &[&str]) -> Result<String, ProfileError> {
-    let out = runner
-        .run(&gob_git::git_spec(cwd, args, GIT_TIMEOUT))
+    let opts = gob_git::GitOpts::with_timeout(GIT_TIMEOUT);
+    let out = gob_git::run_git(runner, cwd, args, &opts)
         .map_err(|e| ProfileError::Git(format!("git {}: {e}", args.join(" "))))?;
-    if out.status == Outcome::Exited(0) {
+    if out.ok() {
         Ok(out.stdout.trim().to_owned())
     } else {
         Err(ProfileError::Git(format!(
-            "git {} ended {:?}: {}",
+            "git {} exited {}: {}",
             args.join(" "),
-            out.status,
+            out.code,
             out.stderr.trim()
         )))
     }

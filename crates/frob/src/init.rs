@@ -520,15 +520,11 @@ fn append_line(path: &Path, existing: &str, line: &str) -> Result<(), CliError> 
 }
 
 /// Run `git <args>` in `root`, returning its exit code and trimmed stdout.
+// frob:ticket 01M9NBRZHGB4SMA1XS42T3QTGX
 fn git(runner: &Runner, root: &Path, args: &[&str]) -> Result<(i32, String), CliError> {
-    let spec = gob_git::git_spec(root, args, GIT_TIMEOUT);
-    let out = runner.run(&spec).map_err(CliError::internal)?;
-    match out.status {
-        ExecOutcome::Exited(code) => Ok((code, out.stdout.trim().to_owned())),
-        other => Err(CliError::internal(format!(
-            "git {args:?} ended abnormally: {other:?}"
-        ))),
-    }
+    let opts = gob_git::GitOpts::with_timeout(GIT_TIMEOUT);
+    let out = gob_git::run_git(runner, root, args, &opts).map_err(CliError::internal)?;
+    Ok((out.code, out.stdout.trim().to_owned()))
 }
 
 /// The running executable, canonical when possible.
