@@ -82,6 +82,7 @@ Each hand-written document starts with a header block (Status, Owner, Decisions)
 | [design/frob/output.md](design/frob/output.md) | Output: pretty TTY presentation, stage events and logging | draft | frob |
 | [design/frob/pm-and-releases.md](design/frob/pm-and-releases.md) | Project management and releases: enforcement, cycles, flow and scrumban releases | current | frob |
 | [design/frob/tickets.md](design/frob/tickets.md) | Tickets: storage, model, evidence, landing, navigation and the tracker mirror | current | frob |
+| [design/frob/update.md](design/frob/update.md) | Update: `frob update`, self-update from GitHub releases | draft | frob |
 | [design/grimble/README.md](design/grimble/README.md) | Grimble design: index | current | grimble |
 | [design/grimble/binding-capability-matrix.md](design/grimble/binding-capability-matrix.md) | Binding: the capability matrix as a view over B | draft | grimble |
 | [design/grimble/binding-corpus-and-open.md](design/grimble/binding-corpus-and-open.md) | Binding: queries, worked examples, corpus and open questions | draft | grimble |

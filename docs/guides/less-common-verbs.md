@@ -56,6 +56,7 @@ and [crunk](../reference/cli/crunk.md) (generated). New to frob? Start with
 | `frob plan` | Propose (or create) tickets for design entities that no live ticket implements. |
 | `frob tour`, `frob teach`, `frob profile` | The repository tour, forgetting taught rules so the next check explains in full, and the `newcomer`/`experienced` reader profile. |
 | `frob trust` | Review untrusted packs; needs a terminal and a person. |
+| `frob update` | Check GitHub releases and install a newer frob, then offer grimble and crunk. `--check` only reports; `--nightly` takes the dev build. See [update](../design/frob/update.md). |
 
 ## grimble
 

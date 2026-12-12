@@ -38,6 +38,7 @@ then [shared/architecture.md](shared/architecture.md) and [shared/cli-contract.m
 | [distributed-tickets.md](frob/distributed-tickets.md) | many people and agents on one ledger: claims, leases, freshness, sync, land divergence |
 | [pm-and-releases.md](frob/pm-and-releases.md) | user stories, definition of ready/done, cycles, forecasts, WIP; the scrumban release flow |
 | [output.md](frob/output.md) | draft: pretty TTY output, stage events, logging |
+| [update.md](frob/update.md) | `frob update`: build identity and order, release source and cache, consent, checksum, the executable swap, exit codes |
 | [migration.md](frob/migration.md) | what migrates from v1 and the compatibility promises |
 | [mirror/model.md](mirror/model.md) | the formal TLA+ model of the one-way ticket mirror, with its TLC configs |
 

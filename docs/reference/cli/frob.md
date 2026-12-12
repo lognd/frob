@@ -117,6 +117,7 @@
 | `train run` | yes | no | 0 ok, 3 refused, 4 internal | Run one round of the land train over the queued tickets. |
 | `train status` | yes | no | 0 ok, 3 refused, 4 internal | Show the land train: queue, current candidate, batch size. |
 | `trust` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Review untrusted packs interactively; needs a terminal and a person. |
+| `update` | no | yes | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Replace frob, and on consent grimble and crunk, with a newer release. |
 | `work` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Lease a ticket, create its worktree and branch, and move it to in-progress; `--here` leases it for this checkout instead. |
 
 ## Flags
@@ -383,6 +384,13 @@ Flags a verb declares itself:
 | `train run` | `--wait <SECS>` | Wait up to this many seconds for the land lock (default 0) |
 | `trust` | `--tools` | Grant the [[check.tool]] programs frob.toml declares, after listing them |
 | `trust` | `--yes` | With --tools, skip the confirmation question |
+| `update` | `--check` | Report whether an update exists and change nothing; exit 1 when one does |
+| `update` | `--dry-run` | Report what would change without changing it |
+| `update` | `--nightly` | Follow the rolling dev release instead of the latest stable |
+| `update` | `--no-prompt` | Never ask; report updates for grimble and crunk without installing them |
+| `update` | `--refresh` | Ask GitHub even when the cached release list is fresh |
+| `update` | `--version <X.Y.Z>` | Install exactly this stable version, up or down |
+| `update` | `-y, --yes` | Update grimble and crunk too without asking |
 | `work` | `--anyway` | Work on a ticket another clone has claimed, without taking the claim (needs --reason) |
 | `work` | `--anyway-days <N>` | Days until the --anyway escape expires (default 7) |
 | `work` | `--anyway-scope <GLOB>` | Limit the --anyway work to these globs instead of the ticket's scope (repeatable) |
