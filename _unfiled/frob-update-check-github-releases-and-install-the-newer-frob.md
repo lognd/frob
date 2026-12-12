@@ -7,16 +7,16 @@ priority = "medium"
 points = 8
 reporter = "lognd"
 created = "2026-12-12T11:51:40Z"
-updated = "2026-12-12T12:43:51Z"
+updated = "2026-12-12T13:27:38Z"
 persona = "frob user with installed frob, grimble and crunk binaries"
 capability = "run frob update (optionally --nightly) to check GitHub releases and install newer binaries"
 outcome_text = "I stay current without reinstalling by hand or downgrading a newer dev build"
 
 [[acceptance]]
-text = "frob update --check reports current, newer, or dev-ahead without installing"
+text = "Given an installed frob, when frob update --check runs, then it reports current, newer or dev-ahead without installing anything"
 bound = false
 
 [[acceptance]]
-text = "a newer dev build is never downgraded to the latest stable release and an older dev build upgrades"
+text = "Given a dev build newer than the latest stable release, when frob update runs, then it is not downgraded, and given an older dev build then it upgrades"
 bound = false
 +++
