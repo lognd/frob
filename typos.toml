@@ -26,7 +26,8 @@ extend-ignore-identifiers-re = ["[0-9A-HJKMNP-TV-Z]{26}"]
 # Deliberate tokens; each group says why it is not a typo.
 [default.extend-words]
 # Rule-id and language-name fragments, short identifiers and test inputs.
-pn = "pn"          # PN-prefixed rule ids and pn_* test names
+yiu = "yiu"        # surname of a cited author (Chen, Cheung and Yiu) in audit references
+pn = "pn"        # PN-prefixed rule ids and pn_* test names
 ba = "ba"          # short identifier in prop tests and design tables
 fo = "fo"          # short identifier in the grimble fold code
 caf = "caf"        # short identifier and cafe-style fixture word in tests

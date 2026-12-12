@@ -3,10 +3,16 @@ AMB002|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged,
 AMB006|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
 CAP003|retired|docs/design/grimble/binding-capability-matrix.md:230 (it 'used to' fire; deny by default replaced it)
 CLAIM002|planned|docs/design/grimble/binding-corpus-and-open.md:351; ticket 01M9BEN22FHJ530YPH20Z2H4QJ
+COV010|planned|proposed in docs/audits/rules-gate-pass1-2026-12.md:408; ticket 01M9NPRJ3Y00TK1NKGQGWVT437
 COV006|mapped|an example id in a doc sample (docs/design/shared/rules.md:1046-1356), not a rule claim
 COV007|mapped|an example id in a doc sample (docs/design/shared/rules.md:1046-1356), not a rule claim
+DEAD002|planned|proposed in docs/audits/rules-gate-pass1-2026-12.md:481; ticket 01M9NPRJ3Y00TK1NKGQGWVT437
+DOC008|planned|proposed in docs/audits/rules-gate-decision-2026-12.md:139; ticket 01M9NPRJ3Y00TK1NKGQGWVT437
+DOC010|planned|proposed in docs/audits/rules-gate-decision-2026-12.md:139; ticket 01M9NPRJ3Y00TK1NKGQGWVT437
+ERR004|planned|proposed in docs/audits/rules-gate-decision-2026-12.md:132; ticket 01M9NPRJ3Y00TK1NKGQGWVT437
 ERR005|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
 ERR006|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
+EXC018|planned|proposed in docs/audits/rules-gate-decision-2026-12.md:91; ticket 01M9NEQAMZD198KTHS80VJVA3Z
 EXC002|planned|design-only id (docs/design/shared/rules.md, charter.md, binding-*.md); ticket 01M9BEN2YM5EZ46XPW95QC7VMG
 EXC004|planned|design-only id (docs/design/shared/rules.md, charter.md, binding-*.md); ticket 01M9BEN2YM5EZ46XPW95QC7VMG
 EXC006|planned|design-only id (docs/design/shared/rules.md, charter.md, binding-*.md); ticket 01M9BEN2YM5EZ46XPW95QC7VMG
@@ -35,9 +41,14 @@ GRL015|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimbl
 GRL017|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimble explain, not a #[rule]; page ticketed 01M9BEN3CTEBM8C2B7QDQHPARC
 GRL018|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimble explain, not a #[rule]; page ticketed 01M9BEN3CTEBM8C2B7QDQHPARC
 GRL019|diagnostic|GRL compiler diagnostic code (grl-spec.md), reported by grimble explain, not a #[rule]; page ticketed 01M9BEN3CTEBM8C2B7QDQHPARC
+INV003|planned|proposed in docs/audits/rules-gate-pass2-2026-12.md:644; ticket 01M9NPRJ3Y00TK1NKGQGWVT437
+LARGE002|planned|proposed in docs/audits/rules-gate-pass1-2026-12.md:466; ticket 01M9NPRJ3Y00TK1NKGQGWVT437
 MDL018|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
 MDL099|reserved|range/placeholder id in docs/design/shared/charter.md rule-id table
 PACK009|retired|docs/design/shared/security.md:612 (retired, never reused)
+TESTQ004|planned|proposed in docs/audits/rules-gate-pass1-2026-12.md:413; ticket 01M9NPRJ3Y00TK1NKGQGWVT437
+TESTQ005|planned|proposed in docs/audits/rules-gate-pass1-2026-12.md:421; ticket 01M9NPRJ3Y00TK1NKGQGWVT437
+TESTQ006|planned|proposed in docs/audits/rules-gate-pass1-2026-12.md:426; ticket 01M9NPRJ3Y00TK1NKGQGWVT437
 PACK010|planned|design-only id (docs/design/shared/rules.md, charter.md, binding-*.md); ticket 01M9BEN2YM5EZ46XPW95QC7VMG
 PACK099|reserved|range/placeholder id in docs/design/shared/charter.md rule-id table
 PLAN011|mapped|implemented in grimble-bind outcome.rs UNMODELED_FAILURE_RULE with no rule file or page (grmb-rules.md:134)
