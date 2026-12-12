@@ -707,7 +707,7 @@ recorded as dropped with a reason.
 | `clean` | gob-cache, `frob clean`; Milestone 2 or later (D36) |
 | `verify dispose`, flake quarantine | dropped: they belong to deferred verification and `[land] verify = "ci"` (docs/design/shared/rules.md section 6), Milestone 2 or later (D36) |
 | `ci_validity` (CI evidence staleness through affects) | frob-gh (**Status: planned**); Milestone 2 or later (D36) |
-| scaffold templates | dropped for the product; `cargo dev scaffold-rule` is dev-only in gob-dev |
+| scaffold templates | dropped for the product; `cargo dev new-rule` is dev-only in gob-dev |
 | tool-output parse library | frob-check (parsers for `[[check.tool]]`); Milestone 2 or later (D36) |
 | JUnit emitter | gob-diagnostics; Milestone 2 or later (D36) |
 | LSP and SCIP consumption, PyO3 leaf crate | deferred, no crate yet; Milestone 2 or later (D36) |

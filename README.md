@@ -257,8 +257,8 @@ which is the gate saying "not yet modelled", not a fault. See
 - [docs/guides/ticket-branch.md](docs/guides/ticket-branch.md): keeping the ledger on its own branch.
 - [docs/guides/less-common-verbs.md](docs/guides/less-common-verbs.md): baseline, train, claim, mirror, rule new and the other verbs without a tutorial.
 - [docs/glossary.md](docs/glossary.md): ack, cycle, obligation, ticket lease and the short definitions.
-- [docs/reference/cli/frob.md](docs/reference/cli/frob.md): every `frob` verb and flag (generated).
-- [docs/reference/config/frob.md](docs/reference/config/frob.md): every `frob.toml` key (generated).
+- [docs/reference/cli/frob.md](docs/reference/cli/frob.md): every `frob` verb and flag (generated); the same tables exist for [grimble](docs/reference/cli/grimble.md) and [crunk](docs/reference/cli/crunk.md), and [any.md](docs/reference/cli/any.md) holds the verbs every product shares (`schema`, `serve`).
+- [docs/reference/config/frob.md](docs/reference/config/frob.md): every `frob.toml` and `grimble.toml` key; [docs/reference/config/crunk.md](docs/reference/config/crunk.md): every `crunk.toml` key (generated).
 - [docs/reference/rules/](docs/reference/rules/): one page per check rule (generated).
 - [docs/contributing/release.md](docs/contributing/release.md): cutting a frob release.
 - [docs/design/README.md](docs/design/README.md): the design set; [docs/decisions/README.md](docs/decisions/README.md): the decision log.

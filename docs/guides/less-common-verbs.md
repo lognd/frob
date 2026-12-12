@@ -26,7 +26,26 @@ and [crunk](../reference/cli/crunk.md) (generated). New to frob? Start with
 |---|---|
 | `frob train status\|run\|drain\|drop` | Several tickets are ready to land. The land train batches them (`[land] train`, `train_max`): `status` shows the queue, `run` lands one round, `drain` runs rounds until empty, `drop` removes an entry with a reason. |
 | `frob claim touch\|hold\|resume\|notices\|evict\|restore` | A claim is the holder's right to a ticket, with an idle clock (`[claims]`). `touch` is the heartbeat an agent hook sends, `hold` pauses the clock while you are away, `evict` parks an idle holder's work and frees the ticket, `restore` brings it back as `ticket/<handle>`. A claim is not a [lease](../glossary.md#ticket-lease), which is the file globs. |
+| `frob requeue TICKET --reason TEXT` | You leased a ticket and will not finish it now. Releases the lease and moves the ticket back to `todo` so someone else can take it. |
+| `frob config show\|sync` | `show` prints every config table merged (defaults, then `frob.toml`) with provenance; `sync` adds the knobs a materialized table is missing to `frob.toml` and keeps your comments (rule CFG001 flags the absent ones). |
+| `frob migrate --reason TEXT --ticket T` | Once, when upgrading from v1: converts `frob-ratchet.lock.json` into `frob-baseline.toml` and deletes the lock. See [../migration/upgrade-from-v1.md](../migration/upgrade-from-v1.md). |
 | `frob coord status` | List the live full `frob check` runs of every worktree of the repository. |
+
+## frob: ticket upkeep
+
+| Verb | Use it when |
+|---|---|
+| `frob ticket comment ID --body TEXT` | Add a note, decision, question or answer to a ticket's thread. |
+| `frob ticket link ID TARGET --kind K` / `unlink` | Add or remove a typed link (blocks, relates, duplicates) between two tickets; both are idempotent. |
+| `frob ticket drop ID --reason TEXT` | The work will not be done: close it as wont-fix. |
+| `frob ticket reopen ID --reason TEXT` | A done ticket was not: put it back in `todo`. |
+| `frob ticket closeout ID --reason TEXT` | The work landed without the ticket (a hotfix): close it after the fact with bound evidence and a reason; takes no lease and counts toward no cycle. |
+| `frob ticket usage ID --input N --output N` | Record token usage as an audit event; `frob stats` sums it into cost per token. |
+| `frob lease release` / `lease rekind` | Release the lease on a finished-but-unlanded ticket (`land` re-takes it), or re-claim it as a human or a labelled agent to switch its idle window. |
+| `frob cycle list\|plan\|unassign\|close` | List cycles, propose (`--apply` assigns) a fill from ready work in rank order, take a ticket out, or close the cycle and carry unfinished work. |
+| `frob milestone list\|show` | List milestones, or show one with its epics and exit criteria. |
+| `frob agent status\|digest` | `status` reports drift between the repository's agent manifest and each agent's home (exit 1 on drift); `digest CMD...` runs a command, stores its full output and prints the head, tail and error lines, for long logs an agent should not paste whole. |
+| `frob graph affects\|why` | The transitive dependents of a symbol grouped by file; or the bindings and acks that make a finding fire for it. |
 
 ## frob: trackers, rules and onboarding
 
@@ -44,6 +63,8 @@ and [crunk](../reference/cli/crunk.md) (generated). New to frob? Start with
 |---|---|
 | `grimble vet` | Vet the locked dependencies: advisories, unvetted additions, duplicate versions and registry metadata. `vet-refresh` updates the advisory snapshot. |
 | `grimble shrink [--apply]` | The model grants more than the code uses: propose (and with `--apply` perform) removing unobserved grants and `owns` for unowned directories. |
+| `grimble explain RULE` | Print the full page of one rule offline; an unknown id exits 2 with the closest ids. |
+| `grimble exceptions list` | List the `accept`, `defer` and `hotfix` exceptions of the model with their suppress counts, to see which waivers are still in use. |
 | `grimble trace` | Show a scenario's derived path from goals to steps with its verification status. |
 | `grimble status`, `grimble matrix` | Grant count and breadth per node with the delta since the lock; the capability matrix. |
 

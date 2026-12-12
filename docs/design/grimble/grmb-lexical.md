@@ -132,7 +132,7 @@ difference (exit 1), not a rule finding.
 ### 2.6 Keywords
 
 One table, the single source of the generated editor grammar and of the
-parser's word lists (`cargo dev gen editors` reads it from the `Keyword`
+parser's word lists (a planned generator would read it from the `Keyword`
 derive in grimble-model; D155, evidence E2-E4, E18-E21). Classes:
 
 - RESERVED: a keyword in every position; an identifier equal to one is

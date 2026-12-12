@@ -69,9 +69,9 @@ This table is the one path table; every other file links here.
 | sibling contract schema | `docs/schemas/sibling.json` (`grimble-graph.json` is planned) | the sibling `--json` types (grimble/grmb-spec.md 20.2, 9.3) | `cargo dev gen schemas` |
 | docs index | `docs/README.md` | the status header of each document under `docs/` (DOC003 checks the headers) | `cargo dev gen docs-index` |
 | Decision log | `docs/decisions/README.md` | `docs/decisions/decisions.toml` | `cargo dev gen decisions` |
-| ADR index | `docs/decisions/README.md` | ADR frontmatter | `cargo dev gen adr-index` |
-| web types | `web/src/api.ts` | response schemas | `cargo dev gen ts` |
-| editor grammar | `editors/grimble.tmLanguage.json` | grimble keyword table | `cargo dev gen editors` |
+| ADR index | none: the decision log above is the only index | none | none |
+| web types (planned: no `web/` tree yet) | `web/src/api.ts` | response schemas | none |
+| editor grammar (planned: no `editors/` tree yet) | `editors/grimble.tmLanguage.json` | grimble keyword table | none |
 | `CHANGELOG.md` | `CHANGELOG.md` | fragments | `frob release changelog --version X` (frob-release; `cargo dev gen` calls it) |
 | tutorial, howto, explanation, architecture, ADR bodies | `docs/guides/`, `docs/design/`, `docs/decisions/*.md` | humans | none; linted and drift-checked only |
 
@@ -307,7 +307,7 @@ forms, and prefers the strongest that fits:
 - Includes nest; a cycle is SYNC003. The copy carries the source digest
   in the end marker (the closing comment gains `digest=blake3:...`) so
   staleness is a digest comparison, not a re-render.
-- `frob fix` (or `cargo dev gen docs` in this repository) re-renders
+- `frob fix` (planned; `cargo dev gen all` in this repository) re-renders
   every region; GEN001's check covers them.
 
 ##### 10.3.1.1 Existing include syntaxes are read, not replaced

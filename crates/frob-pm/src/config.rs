@@ -210,7 +210,7 @@ pub struct PmClassesTable {
     /// Expedite tickets that may exceed the repository WIP limit at once; 1 lets one critical fix through without opening the floodgates.
     #[config(default = 1, enforcement)]
     pub expedite_max: u32,
-    /// Largest share (0.0 to 1.0) of a cycle's points that intangible work (chores, debt) may take, checked by PM035; 0.2 keeps upkeep from crowding out features.
+    /// Largest share (0.0 to 1.0) of a cycle's points that intangible work (chores, debt) may take; reserved: nothing reads it yet (rule PM035 is designed, not built); 0.2 keeps upkeep from crowding out features.
     #[config(default = 0.2, enforcement)]
     pub intangible_share: f64,
 }

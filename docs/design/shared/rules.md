@@ -427,7 +427,7 @@ and `$$$ARGS` binds zero or more siblings, a `fix` template splices the captures
 `RuleFile::find_source` runs a rule over source text and returns its findings. A rule
 authored at level 1
 can be promoted to level 2 by changing `language`, and to level 3 by
-`cargo dev scaffold-rule`, keeping its id and tests.
+`cargo dev new-rule`, keeping its id and tests.
 
 ## 4. The check pipeline
 

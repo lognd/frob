@@ -1635,7 +1635,7 @@
             },
             "intangible_share": {
               "default": 0.2,
-              "description": "Largest share (0.0 to 1.0) of a cycle's points that intangible work (chores, debt) may take, checked by PM035; 0.2 keeps upkeep from crowding out features.",
+              "description": "Largest share (0.0 to 1.0) of a cycle's points that intangible work (chores, debt) may take; reserved: nothing reads it yet (rule PM035 is designed, not built); 0.2 keeps upkeep from crowding out features.",
               "format": "double",
               "type": "number"
             }

@@ -717,7 +717,7 @@ the GUI and the CLI at once because the ledger is the only truth.
   only access control.
 - TypeScript types for every request and response are generated from
   the same schemars output as `--json`, so the front end cannot drift
-  from the CLI (`cargo dev gen ts` writes `web/src/api.ts`).
+  from the CLI (`web/src/api.ts` is planned: no `gen ts` exists yet).
 
 ### 3.3 Screens (first cut)
 

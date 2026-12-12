@@ -376,7 +376,7 @@ Materialized: yes.
 | Key | Type | Default | Enforcement | Doc |
 |---|---|---|---|---|
 | `expedite_max` | `u32` | `1` | yes | Expedite tickets that may exceed the repository WIP limit at once; 1 lets one critical fix through without opening the floodgates. |
-| `intangible_share` | `f64` | `0.2` | yes | Largest share (0.0 to 1.0) of a cycle's points that intangible work (chores, debt) may take, checked by PM035; 0.2 keeps upkeep from crowding out features. |
+| `intangible_share` | `f64` | `0.2` | yes | Largest share (0.0 to 1.0) of a cycle's points that intangible work (chores, debt) may take; reserved: nothing reads it yet (rule PM035 is designed, not built); 0.2 keeps upkeep from crowding out features. |
 
 ## `[pm.max_age_days]`
 
