@@ -23,6 +23,9 @@ use crate::canon::path_uses;
 /// Deepest alias chain followed (`a = b; b = c; ..`).
 const MAX_ALIAS_DEPTH: usize = 8;
 
+/// The type of a connection returned by `accept()` on a socket: a socket, but not a constructor.
+pub const ACCEPTED: &str = "socket.<accepted>";
+
 /// One method call `recv.method(..)` on a Python receiver, with the receiver's constructor path.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ReceiverCall {
@@ -71,6 +74,8 @@ enum Bound {
     Call(String),
     /// A plain function definition, by the index of its scope.
     Func(usize),
+    /// The connection from `name.accept()`: only the first element of the unpacked pair.
+    Accepted(String),
     /// Anything else: a parameter, a loop target, an import, an unresolved call.
     Other,
 }
@@ -250,6 +255,7 @@ impl Walk<'_> {
 
     /// What binding `v` to a name gives it.
     // frob:ticket 01M65JKV4GY7XHQ0ER4YRQVZCV
+    // frob:ticket 01M9ME7NEHBHKWFN97TNPDCX5R
     fn value_bound(&self, v: Node<'_>) -> Bound {
         if let Some(p) = self.ctor_of(v) {
             return Bound::Ctor(p);
@@ -258,10 +264,22 @@ impl Walk<'_> {
             "identifier" => Bound::Alias(self.text(v)),
             "call" => match v.child_by_field_name("function") {
                 Some(f) if f.kind() == "identifier" => Bound::Call(self.text(f)),
-                _ => Bound::Other,
+                Some(f) => self.accepted_from(f).map_or(Bound::Other, Bound::Accepted),
+                None => Bound::Other,
             },
             _ => Bound::Other,
         }
+    }
+
+    /// The receiver name when the callee `f` is `name.accept`.
+    // frob:ticket 01M9ME7NEHBHKWFN97TNPDCX5R
+    fn accepted_from(&self, f: Node<'_>) -> Option<String> {
+        let (obj, attr) = (
+            f.child_by_field_name("object")?,
+            f.child_by_field_name("attribute")?,
+        );
+        (f.kind() == "attribute" && obj.kind() == "identifier" && self.text(attr) == "accept")
+            .then(|| self.text(obj))
     }
 
     /// The qualified constructor path of `n` when it is a call of an import-resolved callee.
@@ -297,6 +315,7 @@ impl Walk<'_> {
     /// constructor call (`a, b = socket.socketpair()`) binds each plain name to that constructor.
     // frob:ticket 01M65JKV4GY7XHQ0ER4YRQVZCV
     // frob:ticket 01M65JKTKG95V20BG9SQZ5SJDH
+    // frob:ticket 01M9ME7NEHBHKWFN97TNPDCX5R
     fn bind_value(
         &mut self,
         target: Node<'_>,
@@ -314,9 +333,14 @@ impl Walk<'_> {
             "attribute" => self.note_attr(target, bound, scope),
             "pattern_list" | "tuple_pattern" | "list_pattern" => {
                 let mut c = target.walk();
-                for k in target.named_children(&mut c) {
+                for (i, k) in target.named_children(&mut c).enumerate() {
                     match (&bound, k.kind()) {
                         (Bound::Ctor(_), "identifier") => {
+                            let name = self.text(k);
+                            let b = self.binding(bound.clone(), end);
+                            self.bind(scope, name, b);
+                        }
+                        (Bound::Accepted(_), "identifier") if i == 0 => {
                             let name = self.text(k);
                             let b = self.binding(bound.clone(), end);
                             self.bind(scope, name, b);
@@ -589,6 +613,7 @@ impl Walk<'_> {
     /// The constructor one binding gives, else `None`.
     // frob:ticket 01M65H96VGNFJW5GY8BVMAW61Q
     // frob:ticket 01M65JKV4GY7XHQ0ER4YRQVZCV
+    // frob:ticket 01M9ME7NEHBHKWFN97TNPDCX5R
     fn eval(&self, b: &Binding, name: Option<&str>, scope: usize, depth: usize) -> Option<String> {
         match &b.b {
             Bound::Ctor(p) => Some(p.clone()),
@@ -596,6 +621,10 @@ impl Walk<'_> {
                 self.resolve(o, scope, Some(b.off), b.looped, depth + 1)
             }
             Bound::Call(f) => self.resolve_call(f, scope, Some(b.off), b.looped, depth + 1),
+            Bound::Accepted(o) => self
+                .resolve(o, scope, Some(b.off), b.looped, depth + 1)
+                .filter(|p| p.starts_with("socket."))
+                .map(|_| ACCEPTED.to_owned()),
             Bound::Alias(_) | Bound::Func(_) | Bound::Other => None,
         }
     }
@@ -867,6 +896,26 @@ mod tests {
         );
         assert_eq!(sock(&t, "send").as_deref(), Some("socket.socketpair"));
         assert_eq!(sock(&t, "recv").as_deref(), Some("socket.socketpair"));
+    }
+
+    // frob:ticket 01M9ME7NEHBHKWFN97TNPDCX5R
+    // frob:tests crates/gob-symbols/src/pyrecv.rs::python_receiver_calls
+    #[test]
+    fn an_accepted_connection_is_typed_as_accepted_not_as_a_constructor() {
+        let t = tys(
+            "import socket\ndef go():\n    s = socket.socket()\n    s.listen()\n    conn, addr = s.accept()\n    conn.sendall(b'')\n",
+        );
+        assert_eq!(sock(&t, "sendall").as_deref(), Some(ACCEPTED));
+    }
+
+    // frob:ticket 01M9ME7NEHBHKWFN97TNPDCX5R
+    // frob:tests crates/gob-symbols/src/pyrecv.rs::python_receiver_calls
+    #[test]
+    fn the_address_of_an_accept_pair_stays_untyped() {
+        let t = tys(
+            "import socket\ndef go():\n    s = socket.socket()\n    conn, addr = s.accept()\n    addr.count(1)\n",
+        );
+        assert_eq!(sock(&t, "count"), None);
     }
 
     // frob:tests crates/gob-symbols/src/pyrecv.rs::python_receiver_calls
