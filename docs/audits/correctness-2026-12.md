@@ -1,9 +1,6 @@
 # Correctness audit, December 2026: crunk, grimble and frob
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: contributor
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** contributor
 
 A pilot-driven audit of rule correctness: tiny Rust, TypeScript, Python and CSS projects were built, `frob check`, `grimble check` and `crunk check` were run on them, and every surprise was traced to the code that produced it. Parsers decide every result; nothing here relies on a lexical scan of source text. Ticket 01M9M05MK2VCNETS18HZHT860W tracks the audit.
 

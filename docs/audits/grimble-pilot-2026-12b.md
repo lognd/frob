@@ -1,9 +1,6 @@
 # grimble pilot audit, December 2026 (second pass)
 
-Status: current
-Owner: grimble
-Decisions: none
-Audience: contributor
+> **Status:** current | **Owner:** grimble | **Decisions:** none | **Audience:** contributor
 
 Method: one small multi-language project built in a temp directory (not committed): a Python service (`api/`, sockets through an aliased import, `subprocess.run`, environment reads, file writes, a decoy comment and string), a TypeScript consumer (`web/`, `http.get` with a callback, `console.log`, aliased `readFileSync`) and a small second TypeScript node, with one model `design/model.grmb` (four nodes, a flow with producer and consumer, claims, extra unused grants) plus a deliberately broken `design/x/bad.grmb`. The loop ran with a debug build: `init` twice, `check` (text and JSON, `--only`, `--fail-on`), `fmt --check`, `ack` (dry run, real, refused), `ack --grants`, `shrink`, `status`, `matrix`, `graph`, `why`, `explain`, `config`, `doctor`, and exit codes for each. Detection was checked against parsed code, not text.
 

@@ -1,10 +1,6 @@
 # Binding: queries, worked examples, corpus and open questions
 
-Status: draft
-Owner: grimble
-Decisions: none
-Audience: contributor
-Implementation: partial
+> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor | **Implementation:** partial
 
 One purpose: the supporting material of binding: required queries (normative), worked examples (informative), corpus outline (normative for tests) and open questions (informative).
 

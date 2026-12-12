@@ -1,9 +1,6 @@
 # Measure coverage across languages
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: developer
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** developer
 
 How-to guide (Diataxis: task). Read this to collect line coverage for Rust,
 Python, JavaScript/TypeScript and C# with one flag, merge it into a single lcov

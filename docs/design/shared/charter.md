@@ -1,9 +1,6 @@
 # Charter: goals, products, monorepo and boundaries
 
-Status: current
-Owner: gob
-Decisions: none
-Audience: contributor
+> **Status:** current | **Owner:** gob | **Decisions:** none | **Audience:** contributor
 
 The charter of frob, grimble and crunk: what the project is for (part 1), the product split (part 2), the
 shared workspace (part 3) and the boundaries with their one placement test and one crate table (part 4).

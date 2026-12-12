@@ -1,9 +1,6 @@
 # Keep the ledger on its own branch
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: user
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** user
 
 How-to (Diataxis: task). By default frob commits ledger events to your code
 branch, so every ticket write is a commit there. With the ticket branch the

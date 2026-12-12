@@ -1,10 +1,6 @@
 # The .grmb language: rule tables and graph JSON
 
-Status: draft
-Owner: grimble
-Decisions: D6, D58, D65, D70-D74, D77, D124-D133, D139-D207
-Audience: rule author
-Implementation: implemented
+> **Status:** draft | **Owner:** grimble | **Decisions:** D6, D58, D65, D70-D74, D77, D124-D133, D139-D207 | **Audience:** rule author | **Implementation:** implemented
 
 One purpose: the normative rule tables of the language (no rule is defined elsewhere) and the machine outputs. The generated rule pages are derived from the Rule derive.
 

@@ -1,9 +1,6 @@
 # Refactoring audit, December 2026
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: contributor
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** contributor
 
 An audit of the `crates/*` workspace for duplicated logic, oversized code, underused public
 facilities and re-implementations of what a shared crate already offers. Each finding was checked

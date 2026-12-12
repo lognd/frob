@@ -1,9 +1,6 @@
 # Security of packs, plugins, tool stages and the mirror
 
-Status: current
-Owner: gob
-Decisions: D82
-Audience: contributor
+> **Status:** current | **Owner:** gob | **Decisions:** D82 | **Audience:** contributor
 
 Provenance: ACCEPTED (D82, ticket ~AR02B3E), from the pessimistic audit
 notes/review/plugin-security-audit.md (34 findings: 4 critical, 17 high,

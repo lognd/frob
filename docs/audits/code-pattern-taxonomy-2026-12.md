@@ -1,9 +1,6 @@
 # Code pattern taxonomy and role enforcement, December 2026
 
-Status: current
-Owner: grimble
-Decisions: none
-Audience: maintainer
+> **Status:** current | **Owner:** grimble | **Decisions:** none | **Audience:** maintainer
 
 A study of one question from the owner: what does code generally do, and can that taxonomy become
 structure the tools enforce? It reads the COH and NEAT rules as built, the universal model, GRL and

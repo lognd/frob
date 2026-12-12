@@ -1,9 +1,6 @@
 # grimble red-team round 12f
 
-Status: current
-Owner: grimble
-Decisions: none
-Audience: maintainer
+> **Status:** current | **Owner:** grimble | **Decisions:** none | **Audience:** maintainer
 
 Prebuilt debug grimble.exe from the target-coord dir (may predate fixes in this worktree base). Scratch projects under a temp dir. Probed Python, Rust, TypeScript, Go, C# capability detection, grant argument matching, waivers, fmt, claims. Most of it held: Python aliasing, getattr folding, eval strings, path-traversal grant arguments, Rust macros and aliases, Go and C# all produced correct findings. Repeats of round 12d were checked at the end (the 12d file is only in the main checkout); the exec-with-literal-string item there is adjacent to finding 4 but is a different case.
 

@@ -1,10 +1,6 @@
 # grimble: use-case modeling, a worked example
 
-Status: draft
-Owner: grimble
-Decisions: none
-Audience: user, contributor
-Implementation: implemented
+> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** user, contributor | **Implementation:** implemented
 
 One purpose: show how a project models what its users do in grimble's planning layer, using this repository's own `design/usecases/` as the example. The entity grammar is in [grmb-entities.md](grmb-entities.md) and the chain rules are in [planning-semantics.md](planning-semantics.md); this page is the practice.
 

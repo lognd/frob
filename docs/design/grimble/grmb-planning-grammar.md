@@ -1,10 +1,6 @@
 # The .grmb planning layer: grammar and entities
 
-Status: draft
-Owner: grimble
-Decisions: D6, D58, D65, D70-D74, D77, D124-D133, D139-D207
-Audience: rule author
-Implementation: implemented
+> **Status:** draft | **Owner:** grimble | **Decisions:** D6, D58, D65, D70-D74, D77, D124-D133, D139-D207 | **Audience:** rule author | **Implementation:** implemented
 
 One purpose: the grammar and entities of the planning layer. Normative; semantics are in planning-semantics.md.
 

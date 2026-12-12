@@ -1,9 +1,6 @@
 # v1 ticket import
 
-Status: historical
-Owner: frob
-Decisions: none
-Audience: contributor
+> **Status:** historical | **Owner:** frob | **Decisions:** none | **Audience:** contributor
 
 Merging v2 `main` into a branch that still has the v1 `tickets/` tree needs a recipe, not a plain merge; see [Merge v2 main into a v1 branch](upgrade-from-v1.md#merge-v2-main-into-a-v1-branch).
 

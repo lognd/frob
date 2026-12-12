@@ -1,9 +1,6 @@
 # crunk quickstart: init, check, fix, explain, suppress, CI
 
-Status: current
-Owner: crunk
-Decisions: none
-Audience: user
+> **Status:** current | **Owner:** crunk | **Decisions:** none | **Audience:** user
 
 Tutorial (Diataxis: learning). You will scaffold a crunk project, break a
 stylesheet on purpose, read the findings, let `crunk fix` repair what it can,

@@ -1,9 +1,6 @@
 # Binding semantics over U (G02)
 
-Status: draft
-Owner: grimble
-Decisions: none
-Audience: contributor
+> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor
 
 Provenance: DRAFT under T-0001 (a v1-format id that migrates with an alias);
 written under ticket 01M3Z712KRPYF3DQG6ZFCWVPS7 (G02). It makes

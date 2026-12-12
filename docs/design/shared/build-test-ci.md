@@ -1,9 +1,6 @@
 # Build, test, docs generation, CI
 
-Status: current
-Owner: frob
-Decisions: D36, D51, D55, D102, D137
-Audience: contributor
+> **Status:** current | **Owner:** frob | **Decisions:** D36, D51, D55, D102, D137 | **Audience:** contributor
 
 Provenance: written under T-0001 (a v1-format id that migrates with an alias). Inputs: notes/research/rust-ecosystem.md sections 1 and
 5, notes/v1/ops-and-integrations.md section 8 (v1 CI: 7 green of the

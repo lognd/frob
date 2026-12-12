@@ -1,9 +1,6 @@
 # Docs pilot audit, 2026-12
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: user
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** user
 
 The quickstart, grimble and crunk guides and the README were followed literally in scratch
 directories outside the repo, using the prebuilt binaries (frob, grimble and crunk 0.533.4, built

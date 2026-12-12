@@ -1,10 +1,6 @@
 # Rule family: COH function cohesion
 
-Status: draft
-Owner: grimble
-Decisions: D59, D60, D118, D120, D121
-Audience: rule author
-Implementation: implemented
+> **Status:** draft | **Owner:** grimble | **Decisions:** D59, D60, D118, D120, D121 | **Audience:** rule author | **Implementation:** implemented
 
 One purpose: the COH family (one job per function, effects, abstraction levels, vocabularies). Normative; implemented in grimble-check.
 

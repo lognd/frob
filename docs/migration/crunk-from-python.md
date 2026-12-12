@@ -1,9 +1,6 @@
 # Migrating from the Python crunk
 
-Status: current
-Owner: crunk
-Decisions: none
-Audience: user
+> **Status:** current | **Owner:** crunk | **Decisions:** none | **Audience:** user
 
 <!-- frob:ticket 01M43AVMAY5VB8K1885CDYEYV6 -->
 

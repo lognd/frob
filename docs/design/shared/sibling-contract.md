@@ -1,9 +1,6 @@
 # The sibling JSON contract (G03)
 
-Status: current
-Owner: gob
-Decisions: D67, D69
-Audience: contributor
+> **Status:** current | **Owner:** gob | **Decisions:** D67, D69 | **Audience:** contributor
 
 Provenance: DRAFT under T-0001 (a v1-format id that migrates with an alias);
 written under ticket 01M3Z712PSRGMHPGJ01CMBK6TR (G03). It makes

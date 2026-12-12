@@ -1,9 +1,6 @@
 # crunk: an agent-first design tool where every interface is batch-checkable (D108-D117)
 
-Status: draft
-Owner: crunk
-Decisions: D108-D117, D96
-Audience: contributor
+> **Status:** draft | **Owner:** crunk | **Decisions:** D108-D117, D96 | **Audience:** contributor
 
 crunk is a member of this Cargo workspace (`crates/crunk*`, one lockstep version
 with frob and grimble; docs/design/shared/charter.md part 3), not a separate

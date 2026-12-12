@@ -1,9 +1,6 @@
 # Architecture: workspace, git, paths and time
 
-Status: current
-Owner: gob
-Decisions: D86, D93
-Audience: contributor
+> **Status:** current | **Owner:** gob | **Decisions:** D86, D93 | **Audience:** contributor
 
 How the workspace is built and run (part 1), how it reaches git and GitHub (part 2), and the two typed
 disciplines that run from type to lint (part 3: paths, then time). Merged from the former

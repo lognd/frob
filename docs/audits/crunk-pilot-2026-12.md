@@ -1,9 +1,6 @@
 # crunk pilot audit, December 2026
 
-Status: historical
-Owner: crunk
-Decisions: none
-Audience: maintainer
+> **Status:** historical | **Owner:** crunk | **Decisions:** none | **Audience:** maintainer
 
 A correctness and completeness pass over `crunk` and its supporting crates, driven by
 two small real sample projects (an HTML page with a stylesheet and a script, and an

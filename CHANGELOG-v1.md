@@ -1,9 +1,6 @@
 # Changelog (frob v1, archived)
 
-Status: historical
-Owner: frob
-Decisions: none
-Audience: user
+> **Status:** historical | **Owner:** frob | **Decisions:** none | **Audience:** user
 
 Archived: this is the changelog of frob v1, the Python line that ended at
 0.531.0. It is kept as history and is not maintained. The v2 changelog

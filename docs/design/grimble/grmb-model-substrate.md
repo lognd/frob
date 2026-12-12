@@ -1,10 +1,6 @@
 # The .grmb language: open questions, the model and the substrate
 
-Status: draft
-Owner: grimble
-Decisions: D6, D58, D65, D70-D74, D77, D124-D133, D139-D207
-Audience: rule author
-Implementation: partial
+> **Status:** draft | **Owner:** grimble | **Decisions:** D6, D58, D65, D70-D74, D77, D124-D133, D139-D207 | **Audience:** rule author | **Implementation:** partial
 
 One purpose: the open questions of the language (informative), and the kernel and substrate the language sits on (informative).
 

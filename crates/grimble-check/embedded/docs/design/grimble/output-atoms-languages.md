@@ -1,10 +1,6 @@
 # Output atoms: per-language catalogue
 
-Status: draft
-Owner: grimble
-Decisions: none
-Audience: contributor
-Implementation: partial
+> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor | **Implementation:** partial
 
 One purpose: the per-language catalogue of output atoms. Informative data source for LOG001 and LOG002.
 

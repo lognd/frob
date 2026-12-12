@@ -1,10 +1,6 @@
 # grimble: system requirements
 
-Status: draft
-Owner: grimble
-Decisions: none
-Audience: user, contributor
-Implementation: implemented
+> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** user, contributor | **Implementation:** implemented
 
 One purpose: what a machine, a toolchain and a repository must provide for grimble to run, and what grimble guarantees in return (determinism, hermeticity, a bounded security surface, performance budgets, a compatibility promise). Normative for the rows whose id starts with `R-`; the rest is informative. Every `R-` row is also a `requirement_spec` vmodel in [design/requirements.grmb](../../../design/requirements.grmb), which is the machine-checked copy: `grimble check` reports a row with no satisfied need or no evidence, and the test `every_requirement_row_has_a_vmodel` in `crates/grimble-check/tests/it/design_docs.rs` fails when a row here has no vmodel there (or the reverse). Edit both together.
 

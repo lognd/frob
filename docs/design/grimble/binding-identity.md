@@ -1,10 +1,6 @@
 # Binding: identity, rename and cross-language edges
 
-Status: draft
-Owner: grimble
-Decisions: none
-Audience: contributor
-Implementation: implemented
+> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor | **Implementation:** implemented
 
 One purpose: how a binding keeps naming the same thing across commits, renames and languages, and what each v1 mechanism became. Normative.
 

@@ -1,9 +1,6 @@
 # grimble pilot audit, December 2026 (third pass, large multi-language project)
 
-Status: current
-Owner: grimble
-Decisions: none
-Audience: contributor
+> **Status:** current | **Owner:** grimble | **Decisions:** none | **Audience:** contributor
 
 Method: a new user adopting grimble on a larger project, following only `docs/guides/grimble.md` and `--help`. The scratch project (outside the repository, deleted afterwards) had 41 files: a Python service (six route modules and six engine modules, a `shell.py` with `subprocess.run(..., shell=True)`, an `exfil.py` calling `urllib.request.urlopen` on an unlisted host), a TypeScript web app (six components, `fetch` helpers, `process.env`, `readFileSync`, a tracker call to an unlisted host), a Go tool (`net/http`, `os.Getenv`, `os.WriteFile`, `os/exec`), shared JSON and TOML config and a shell script, with a six-node model and one flow. A debug build of v0.533.4 ran `init`, `doctor`, `fmt`, `check`, `why`, `status`, `matrix`, `shrink`, `graph`, `ack`, `ack --grants`, `serve`, `frob init`, `frob ack` and `frob check`; a 300-file stress directory was added and removed for scale timings. Earlier passes are [grimble-pilot-2026-12](grimble-pilot-2026-12.md) and [grimble-pilot-2026-12b](grimble-pilot-2026-12b.md); findings they already ticketed are not refiled.
 

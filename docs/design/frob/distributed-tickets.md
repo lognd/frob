@@ -1,9 +1,6 @@
 # Distributed tickets: many people and agents on one ledger
 
-Status: draft
-Owner: frob
-Decisions: none (proposal for owner review)
-Audience: contributor
+> **Status:** draft | **Owner:** frob | **Decisions:** none (proposal for owner review) | **Audience:** contributor
 
 Provenance: research pass 2026-10-20 against the `experimental` tip
 556d2260d5, the release binary and the open ledger. It answers: when do

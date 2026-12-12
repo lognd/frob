@@ -1,9 +1,6 @@
 # Dup: duplicate-code tiers and their cost
 
-Status: draft
-Owner: grimble
-Decisions: none
-Audience: contributor
+> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor
 
 Provenance: ticket ~107NYEF. Documents the clone tiers used by the
 duplicate-code rule family. This file changes no code.

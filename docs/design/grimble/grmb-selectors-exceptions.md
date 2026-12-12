@@ -1,10 +1,6 @@
 # The .grmb language: selectors, exceptions and directives
 
-Status: draft
-Owner: grimble
-Decisions: D6, D58, D65, D70-D74, D77, D124-D133, D139-D207
-Audience: rule author
-Implementation: implemented
+> **Status:** draft | **Owner:** grimble | **Decisions:** D6, D58, D65, D70-D74, D77, D124-D133, D139-D207 | **Audience:** rule author | **Implementation:** implemented
 
 One purpose: how a model names code (selectors and their specificity), how a finding is excepted, and how directives bind to entities. Normative.
 

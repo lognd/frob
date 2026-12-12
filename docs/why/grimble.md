@@ -1,9 +1,6 @@
 # Why grimble: what each part catches
 
-Status: current
-Owner: grimble
-Decisions: none
-Audience: user
+> **Status:** current | **Owner:** grimble | **Decisions:** none | **Audience:** user
 
 Grimble is the rule language and checker for how a codebase is put together: what each part of it may do, who owns it, how it connects to other parts, and whether the design written down still matches the code. Each card below is closed by default. Open one to see what a rule family catches, why that matters in plain words, a real story (a public incident with a source, or a commit from this repository), and the rule ids and commands that catch it.
 

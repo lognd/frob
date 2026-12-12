@@ -1,9 +1,6 @@
 # Glossary
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: user
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** user
 
 The frob concepts that turn up in every guide. Each entry says what the thing is and which verbs touch it.
 

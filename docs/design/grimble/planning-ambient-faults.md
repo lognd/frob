@@ -1,9 +1,6 @@
 # The .grmb planning layer: ambient faults, holes and open sets
 
-Status: draft
-Owner: grimble
-Audience: rule author
-Implementation: implemented
+> **Status:** draft | **Owner:** grimble | **Audience:** rule author | **Implementation:** implemented
 
 One purpose: ambient faults, holes, unknown and open sets. Normative.
 

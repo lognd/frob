@@ -1,9 +1,6 @@
 # Formal model of the one-way ticket mirror
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: contributor
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** contributor
 
 Provenance: model-checked 2026-10-03 with TLC 2.19 (tla2tools.jar of the
 v1.7.4 release, sha256 936a2620...0e88). Subject: docs/design/frob/tickets.md

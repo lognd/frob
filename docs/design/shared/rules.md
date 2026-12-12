@@ -1,9 +1,6 @@
 # Rules, gates, and the check pipeline
 
-Status: current
-Owner: gob
-Decisions: D3, D32, D88, D89, D21, D28, D45, D107, D106, D98, D103, D122
-Audience: contributor
+> **Status:** current | **Owner:** gob | **Decisions:** D3, D32, D88, D89, D21, D28, D45, D107, D106, D98, D103, D122 | **Audience:** contributor
 
 Provenance: written under T-0001 (a v1-format id that migrates with an alias). Ownership after charter.md: the rule framework (sections 1, 2, 5, 6) is `gob-rules`; family ownership between frob and grimble is in charter.md. Inputs: notes/v1/gates-and-rules.md (667 rule
 ids behind ~72 gate functions; 145 keep, 144 merge, 378 drop).

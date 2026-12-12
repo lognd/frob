@@ -1,9 +1,6 @@
 # Contributing to frob
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: contributor
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** contributor
 
 frob is a Rust workspace, and since the self-host switch this repository
 is checked, ticketed and landed by frob v2 built from its own tree. The

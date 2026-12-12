@@ -1,9 +1,6 @@
 # Cut a release
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: owner
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** owner
 
 How-to guide (Diataxis: task). Read this if you are the owner cutting a frob
 release, here 0.533.0 as the worked example (0.532.0 is already tagged). It lists the one-time setup, the

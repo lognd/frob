@@ -1,10 +1,6 @@
 # The .grmb language: lexical structure, files and use
 
-Status: draft
-Owner: grimble
-Decisions: D6, D58, D65, D70-D74, D77, D124-D133, D139-D207
-Audience: rule author
-Implementation: implemented
+> **Status:** draft | **Owner:** grimble | **Decisions:** D6, D58, D65, D70-D74, D77, D124-D133, D139-D207 | **Audience:** rule author | **Implementation:** implemented
 
 One purpose: how a .grmb file is tokenised, which words are keywords, and how files include each other. Normative; implemented in grimble-model (lex, parse, keywords).
 

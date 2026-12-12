@@ -1,9 +1,6 @@
 # crunk pilots audit, December 2026, part g
 
-Status: current
-Owner: crunk
-Decisions: none
-Audience: maintainer
+> **Status:** current | **Owner:** crunk | **Decisions:** none | **Audience:** maintainer
 
 Seven pilots with `crunk` 0.533.4 (release build of this branch), each a scratch project
 outside the repo: a messy legacy site, a React/TSX app with a real `tailwindcss@3` install, a BEM

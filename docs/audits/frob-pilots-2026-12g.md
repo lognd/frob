@@ -1,9 +1,6 @@
 # frob pilot audit, December 2026 (round g)
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: contributor
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** contributor
 
 Method: one scratch project outside the repository (deleted afterwards): a Rust binary crate with an inline test, a TypeScript package with vitest tests and a Python module with a pytest test, all in one git repository. It was driven as a new user and as a careless AI agent would drive it, with the prebuilt debug frob 0.533.4 on Windows 11 (no real Python or pytest, Node present, no `origin` remote). Covered: `init`, `init --agent`, `doctor`, `check`, `ticket new|update|close|doctor|evidence`, `work` (worktree and `--here`), two overlapping leases, `requeue`, `lease widen`, `test` (including `--dry-run`), `ticket fragment`, `land`, `agent sync|status`, `serve --mcp` over stdio, a corrupted and a misspelled `frob.toml`, `board` and `stats`. Findings already in `frob-pilot-2026-12.md` (opaque `.gitattributes` AFFECT001 noise, ledger-on-trunk worktree warning) are not repeated.
 

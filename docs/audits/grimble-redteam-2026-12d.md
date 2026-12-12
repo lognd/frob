@@ -1,9 +1,6 @@
 # grimble red-team audit, 2026-12d
 
-Status: draft
-Owner: grimble
-Decisions: none
-Audience: contributor
+> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor
 
 One purpose: record an adversarial pass over grimble's capability and effect resolution in every language it detects, with a model that grants nothing, and the tickets filed for each false negative or silent unresolved.
 

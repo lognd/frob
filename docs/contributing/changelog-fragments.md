@@ -1,9 +1,6 @@
 # Changelog fragments
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: contributor
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** contributor
 
 Every user-visible change carries one fragment in `changelog.d/`. At release,
 `frob release changelog --version X` compiles them into a new section at the top

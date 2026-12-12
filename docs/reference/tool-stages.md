@@ -1,9 +1,6 @@
 # Tool stages (`[[check.tool]]`)
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: user
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** user
 
 A tool stage runs an external command after the built-in rules of `frob check`. Design: `docs/design/grimble/rule-families.md section 3.
 

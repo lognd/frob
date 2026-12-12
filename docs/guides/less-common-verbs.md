@@ -1,9 +1,6 @@
 # Verbs the guides do not walk through
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: user
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** user
 
 Reference (Diataxis: lookup). One line per verb that has no tutorial: when you
 reach for it, and where its flags are. Every verb takes `--help`; the exhaustive

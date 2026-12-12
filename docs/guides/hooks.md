@@ -1,9 +1,6 @@
 # Hooks
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: user
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** user
 
 Hooks that keep frob in the loop: Claude Code hooks and the agent manifest, and the freshness hooks that keep the local ticket ledger current.
 

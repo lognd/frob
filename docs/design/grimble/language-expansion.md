@@ -1,9 +1,6 @@
 # Language expansion: ranked target set and per-language semantics
 
-Status: draft
-Owner: grimble
-Decisions: none
-Audience: contributor
+> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor
 
 Provenance: research deliverable of ticket ~49P22KK (alias T-1598,
 cluster D2). It is the evidence base that later per-language adapter

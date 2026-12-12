@@ -1,9 +1,6 @@
 # Rules as the gate for agentic building: design audit, pass 1 (December 2026)
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: contributor
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** contributor
 
 Goal set by the owner: make the check rules of all three tools (frob, grimble, crunk) the gate
 for agentic building, so that an agent that follows the gate cannot produce poor-quality code.

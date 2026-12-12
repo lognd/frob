@@ -1,9 +1,6 @@
 # CLI contract, diagnostics and GUI
 
-Status: current
-Owner: frob
-Decisions: D78, D36
-Audience: contributor
+> **Status:** current | **Owner:** frob | **Decisions:** D78, D36 | **Audience:** contributor
 
 The command-line contract (part 1), the diagnostics and fixes it renders (part 2), and the stateless GUI
 over the same handlers (part 3, draft, milestone 2 or later). Merged from the former cli.md, diagnostics.md

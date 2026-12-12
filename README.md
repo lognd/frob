@@ -9,10 +9,7 @@
 
 # frob
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: user
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** user
 
 **Three small command-line tools that check your work instead of trusting it: frob tracks and gates the work, grimble checks the code against a design you wrote down, and crunk checks the look and accessibility of a web interface.**
 

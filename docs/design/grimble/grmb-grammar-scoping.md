@@ -1,10 +1,6 @@
 # The .grmb language: templates, extend, ceilings, grammar and names
 
-Status: draft
-Owner: grimble
-Decisions: D6, D58, D65, D70-D74, D77, D124-D133, D139-D207
-Audience: rule author
-Implementation: implemented
+> **Status:** draft | **Owner:** grimble | **Decisions:** D6, D58, D65, D70-D74, D77, D124-D133, D139-D207 | **Audience:** rule author | **Implementation:** implemented
 
 One purpose: the remaining entity forms, the one EBNF of the item grammar, and name resolution. Normative.
 

@@ -1,9 +1,6 @@
 # Reuse and duplication audit, December 2026 (e)
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: contributor
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** contributor
 
 Goal: everything as compact as possible, and an improvement to a shared gob-* library reaches frob, grimble, crunk and every crate without per-tool work. Findings were confirmed by reading both bodies, not by lexical match. `frob dup` is absent from the prebuilt binary, so the scan used Grep and Read. Items already ticketed by `refactoring-2026-12.md` (line_of, read_optional, capped readers in crunk crates, backslash replaces, test git helper, build scripts) are referenced, not repeated.
 

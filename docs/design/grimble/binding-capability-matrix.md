@@ -1,10 +1,6 @@
 # Binding: the capability matrix as a view over B
 
-Status: draft
-Owner: grimble
-Decisions: none
-Audience: contributor
-Implementation: implemented
+> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor | **Implementation:** implemented
 
 One purpose: the capability matrix, one cell per node and atom, derived from B and the capability grants. Normative; implemented in crates/grimble-capabilities.
 

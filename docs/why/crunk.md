@@ -1,9 +1,6 @@
 # Why crunk: what each part catches
 
-Status: current
-Owner: crunk
-Decisions: none
-Audience: user
+> **Status:** current | **Owner:** crunk | **Decisions:** none | **Audience:** user
 
 Crunk is the checker for a project's visual and interaction design: the colours, type, spacing, layout, components, screens, copy and accessibility that make up what people actually see and use. It keeps three things in agreement: the written design (tokens, components, screens), the code that implements it, and the rules of readable, usable interfaces. Each card below is closed by default. Open one to see what a rule family catches, why it matters in plain words, a real story (a public source, or a commit from this repository), and the rule ids and commands that catch it.
 

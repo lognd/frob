@@ -1,9 +1,6 @@
 # grimble user guide: model files, check, fmt and the first rules
 
-Status: current
-Owner: grimble
-Decisions: none
-Audience: user
+> **Status:** current | **Owner:** grimble | **Decisions:** none | **Audience:** user
 
 Tutorial (Diataxis: learning). You will describe a small program as a model
 (nodes, a flow between them, a capability grant), run `grimble check` against

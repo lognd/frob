@@ -1,10 +1,6 @@
 # Rule families: CI and DK
 
-Status: draft
-Owner: grimble
-Decisions: D59, D60, D118, D120, D121
-Audience: rule author
-Implementation: partial
+> **Status:** draft | **Owner:** grimble | **Decisions:** D59, D60, D118, D120, D121 | **Audience:** rule author | **Implementation:** partial
 
 One purpose: the CI and DK families. Normative; implemented in grimble-ci.
 

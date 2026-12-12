@@ -1,9 +1,6 @@
 # Security audit, December 2026
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: user
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** user
 
 Read-only code audit of untrusted-input parsing, path handling, command execution, release flows and attestation.
 Findings are ranked by severity; each cites file and line and gives a concrete failure scenario.

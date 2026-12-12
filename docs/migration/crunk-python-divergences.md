@@ -1,9 +1,6 @@
 # Python crunk divergences and the CI step
 
-Status: current
-Owner: crunk
-Decisions: none
-Audience: contributor
+> **Status:** current | **Owner:** crunk | **Decisions:** none | **Audience:** contributor
 
 <!-- frob:ticket 01M4CXSH25SNDV9NGGJ1DF39BA -->
 

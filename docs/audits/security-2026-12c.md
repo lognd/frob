@@ -1,9 +1,6 @@
 # Security audit, December 2026 (part c)
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: user
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** user
 
 Third December security pass over frob, grimble and crunk, covering process spawning, path handling, untrusted-input parsing, secret handling and CI hygiene.
 It was asked to write `security-2026-12b.md`, but that name was already taken by part b, so the findings are here instead.

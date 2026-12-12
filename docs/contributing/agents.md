@@ -1,9 +1,6 @@
 # Agent ground rules
 
-Status: current
-Owner: frob
-Decisions: D36
-Audience: agents
+> **Status:** current | **Owner:** frob | **Decisions:** D36 | **Audience:** agents
 
 How-to (Diataxis: task). The rules an implementer agent follows in this repository. The state
 log and dispatch tables of the milestone-1 build are gone; the history is in the ledger and in
@@ -38,6 +35,7 @@ See also [quickstart.md](../guides/quickstart.md) for the loop end to end and
   line, ASCII only in every file.
 - Docs in `docs/` are normative; notes under `notes/` are frozen evidence and are never edited
   after their decision lands (see [../../notes/README.md](../../notes/README.md)).
+- Every doc under `docs/` opens, right under the `# Title`, with one header line that renders as a compact block: `> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** contributor` (DOC003 checks the status word). The older plain form, one `Key: value` line per key, is still accepted but new docs use the blockquote.
 - Moved or removed docs: fix the inbound links in the same change (DOC002 names every broken one). `frob doc remap` rewrites references from a `docs/MOVED.toml` map for adopters that keep one; this repository does not.
 
 ## Build hygiene

@@ -1,10 +1,6 @@
 # Binding: the four ranked sources
 
-Status: draft
-Owner: grimble
-Decisions: none
-Audience: contributor
-Implementation: implemented
+> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor | **Implementation:** implemented
 
 One purpose: which of the four ranked sources (directive, manual, SCIP/LSP, inference) produces each fact of the relation B and how conflicting sources merge. Normative.
 

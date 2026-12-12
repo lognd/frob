@@ -1,9 +1,6 @@
 # Performance audit, 2026-12
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: maintainer
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** maintainer
 
 This audit measured where `frob check` and `grimble check` spend their time on this repository, using
 `frob check --timing` output, the per-run `.frob/telemetry.jsonl` and `.grimble/telemetry.jsonl` stage

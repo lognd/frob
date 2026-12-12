@@ -1,9 +1,6 @@
 # GRL: the grimble rule language
 
-Status: draft
-Owner: grimble
-Decisions: D80, D123
-Audience: rule author
+> **Status:** draft | **Owner:** grimble | **Decisions:** D80, D123 | **Audience:** rule author
 
 Related grimble specs: [grmb-spec](../grimble/grmb-spec.md), [capabilities](../grimble/capabilities.md), [binding](../grimble/binding.md), [rule families](../grimble/rule-families.md).
 

@@ -1,9 +1,6 @@
 # Rule families: NEAT, COH, CI and DK
 
-Status: draft
-Owner: grimble
-Decisions: D59, D60, D118, D120, D121
-Audience: rule author
+> **Status:** draft | **Owner:** grimble | **Decisions:** D59, D60, D118, D120, D121 | **Audience:** rule author
 
 The grimble rule families that judge code and repository structure, each
 stated once under one template: Purpose (what it judges and why),

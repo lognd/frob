@@ -1,9 +1,6 @@
 # Contributor Covenant Code of Conduct
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: user
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** user
 
 ## Our Pledge
 

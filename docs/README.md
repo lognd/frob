@@ -20,7 +20,11 @@ This is the one index of every document under docs/. It lists each document with
 | to know why it is built this way | [design/README.md](design/README.md) and the [decision log](decisions/README.md) |
 | to contribute, release or work as an agent | [contributing/agents.md](contributing/agents.md), [contributing/changelog-fragments.md](contributing/changelog-fragments.md), [contributing/release.md](contributing/release.md) |
 
-Each hand-written document starts with a header block (Status, Owner, Decisions) in this vocabulary, and the DOC003 rule checks it:
+Each hand-written document starts with a header block (Status, Owner, Decisions, Audience) in this vocabulary, and the DOC003 rule checks it. Write the block as one blockquote line right under the title, which renders as one compact line:
+
+`> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** user`
+
+The older plain form, one `Key: value` line per key, is still read.
 
 - `current`: decided and, where it names code, built.
 - `draft`: decided or proposed but not (fully) built, or still under review.

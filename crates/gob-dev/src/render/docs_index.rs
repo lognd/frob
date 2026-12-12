@@ -66,7 +66,11 @@ const START: &str = "## Start here
 
 ";
 /// The vocabulary section of the index, in the words the DOC003 rule enforces.
-const VOCABULARY: &str = "Each hand-written document starts with a header block (Status, Owner, Decisions) in this vocabulary, and the DOC003 rule checks it:
+const VOCABULARY: &str = "Each hand-written document starts with a header block (Status, Owner, Decisions, Audience) in this vocabulary, and the DOC003 rule checks it. Write the block as one blockquote line right under the title, which renders as one compact line:
+
+`> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** user`
+
+The older plain form, one `Key: value` line per key, is still read.
 
 - `current`: decided and, where it names code, built.
 - `draft`: decided or proposed but not (fully) built, or still under review.
@@ -249,6 +253,7 @@ mod tests {
     use super::*;
 
     #[test]
+    // frob:ticket 01M9NZQD5VFGQDK2JVY970QXDT
     // frob:tests crates/gob-dev/src/render/docs_index.rs::generate
     fn lists_each_document_with_its_status_under_a_valid_marker() {
         let dir = tempfile::tempdir().expect("tempdir");
@@ -256,11 +261,17 @@ mod tests {
         std::fs::create_dir_all(&docs).expect("mkdir");
         std::fs::write(docs.join("a.md"), "# Alpha\n\nStatus: draft\nOwner: frob\n").expect("a");
         std::fs::write(docs.join("b.md"), "# Beta\n\nno header\n").expect("b");
+        std::fs::write(
+            docs.join("c.md"),
+            "# Gamma\n\n> **Status:** current | **Owner:** gob | **Decisions:** none\n",
+        )
+        .expect("c");
         let files = generate(dir.path()).expect("generate");
         assert_eq!(files.len(), 1);
         assert_eq!(files[0].path, PATH);
         let text = &files[0].content;
         assert!(text.contains("| Alpha | draft | frob |"), "{text}");
+        assert!(text.contains("| Gamma | current | gob |"), "{text}");
         assert!(text.contains("| Beta | invalid | - |"), "{text}");
         assert!(text.contains("## Start here"), "{text}");
         assert_eq!(crate::files::marker_problem(text), None);

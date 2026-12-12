@@ -1,8 +1,6 @@
 # The .grmb planning layer: semantics, binding, impl chains and ambient faults
 
-Status: draft
-Owner: grimble
-Audience: rule author
+> **Status:** draft | **Owner:** grimble | **Audience:** rule author
 
 Sections 12-15 of the [.grmb language specification](grmb-spec.md), moved here verbatim by ticket ~EBGD47R to keep that file under 2500 lines. The section numbers are unchanged, so a citation such as "12.8" or "14.7" names the section below. Sections 1-11 and 16-21 stay in the specification.
 

@@ -1,9 +1,6 @@
 # Why it exists: cards for frob, grimble and crunk
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: user
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** user
 
 Explanation (Diataxis: why). Each product has a page of collapsible cards. A card
 answers one question: what does this feature catch, and what happens in real

@@ -54,6 +54,33 @@ fn superseded_by_naming_a_missing_document_is_named() {
     );
 }
 
+// frob:ticket 01M9NZQD5VFGQDK2JVY970QXDT
+// frob:tests crates/frob-obligations/src/docstatus.rs::doc003
+#[test]
+fn blockquote_header_is_read_like_the_plain_one() {
+    let found = doc003(&[
+        (
+            "docs/a.md",
+            "# A\n\n> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** user\n\nBody.\n",
+        ),
+        (
+            "docs/b.md",
+            "# B\n\n> **Status:** superseded-by `a.md` | **Owner:** frob\n",
+        ),
+        ("docs/c.md", "# C\n\n> **Status:** wip | **Owner:** frob\n"),
+        (
+            "docs/d.md",
+            "# D\n\n> **Status:** superseded-by `nowhere.md` | **Owner:** frob\n",
+        ),
+    ]);
+    assert_eq!(found.len(), 2, "{found:?}");
+    assert!(found.iter().any(|f| f.message.contains("wip")), "{found:?}");
+    assert!(
+        found.iter().any(|f| f.message.contains("nowhere.md")),
+        "{found:?}"
+    );
+}
+
 // frob:tests doc003
 #[test]
 fn valid_headers_and_existing_targets_are_clean() {

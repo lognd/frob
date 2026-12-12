@@ -1,9 +1,6 @@
 # Output: pretty TTY presentation, stage events and logging
 
-Status: draft
-Owner: frob
-Decisions: none
-Audience: contributor
+> **Status:** draft | **Owner:** frob | **Decisions:** none | **Audience:** contributor
 
 Provenance: design for epic ~E2QBC17 (owner request 2026-10-26), ticket
 ~BAYVPRM. Modelled on lognd/clocx (ratatui 0.30, anstyle 1, tracing and

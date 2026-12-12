@@ -1,10 +1,6 @@
 # Language expansion: grammars, comment syntax and public symbols
 
-Status: draft
-Owner: grimble
-Decisions: none
-Audience: contributor
-Implementation: partial
+> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor | **Implementation:** partial
 
 One purpose: the per-language facts an adapter author reads before writing an adapter. Informative research.
 

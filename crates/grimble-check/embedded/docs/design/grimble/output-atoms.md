@@ -1,9 +1,6 @@
 # Output atoms: every way a program writes, per language
 
-Status: draft
-Owner: grimble
-Decisions: none
-Audience: contributor
+> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor
 
 Provenance: research for ticket ~JXNJRTQ (owner request 2026-10-26),
 the data source for the logging rule ~JKKJPTT ("all output goes through

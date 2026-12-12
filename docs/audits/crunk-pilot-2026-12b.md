@@ -1,9 +1,6 @@
 # crunk pilot audit, December 2026, part two
 
-Status: current
-Owner: crunk
-Decisions: none
-Audience: maintainer
+> **Status:** current | **Owner:** crunk | **Decisions:** none | **Audience:** maintainer
 
 A second pass over `crunk` 0.533.4, covering what the first pilot (`crunk-pilot-2026-12.md`)
 did not: CSS with nesting, custom properties and `@media`, a TSX component set, a Tailwind

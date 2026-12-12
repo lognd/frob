@@ -1,9 +1,6 @@
 # Tickets: storage, model, evidence, landing, navigation and the tracker mirror
 
-Status: current
-Owner: frob
-Decisions: D7, D8, D14, D23, D24, D26, D33, D46, D47, D48, D79, D81, D92, D99
-Audience: contributor
+> **Status:** current | **Owner:** frob | **Decisions:** D7, D8, D14, D23, D24, D26, D33, D46, D47, D48, D79, D81, D92, D99 | **Audience:** contributor
 
 The ticket ledger end to end: how it is stored and identified (part 2), the data model (3), Jira mapping,
 evidence, landing and verbs (4 to 8), where ticket files live and how the reindex moves them (11), and the

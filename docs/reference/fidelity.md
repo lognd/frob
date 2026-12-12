@@ -1,9 +1,6 @@
 # Fidelity accounting
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: user
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** user
 
 `frob check` never skips a file silently. Every walked file is classified per
 rule by `gob_check::subject_status_for` (design: `docs/design/shared/universal-model.md`

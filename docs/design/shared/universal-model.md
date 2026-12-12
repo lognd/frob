@@ -1,9 +1,6 @@
 # The universal structural model (gob-ir)
 
-Status: current
-Owner: gob
-Decisions: D56, D57, D64, D100, D119
-Audience: contributor
+> **Status:** current | **Owner:** gob | **Decisions:** D56, D57, D64, D100, D119 | **Audience:** contributor
 
 Provenance: DRAFT under T-0001; decision D56 is accepted (2026-10-04) and this
 file supersedes docs/design/shared/code-model.md section 5 (now a pointer here). Evidence: notes/research/paradigms.md (202

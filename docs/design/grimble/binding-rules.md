@@ -1,10 +1,6 @@
 # Binding: the drift and binding rules over B
 
-Status: draft
-Owner: grimble
-Decisions: none
-Audience: contributor
-Implementation: implemented
+> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor | **Implementation:** implemented
 
 One purpose: the drift and binding rules (SYS family) stated as predicates over the relation B. Normative; each rule has a corpus case in crates/grimble-bind/tests/corpus.
 

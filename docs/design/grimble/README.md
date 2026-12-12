@@ -1,9 +1,6 @@
 # Grimble design: index
 
-Status: current
-Owner: grimble
-Decisions: none
-Audience: contributor
+> **Status:** current | **Owner:** grimble | **Decisions:** none | **Audience:** contributor
 
 The map of the grimble design. One concept has one normative file. Section numbers are stable: code and tests cite "grmb-spec 6.5" or "binding.md section 7", and each hub file below carries a Contents table naming the file that now holds every section. Implementation status was set by comparing every rule id and feature with the code; the status words are implemented, partial and planned. N is normative (a statement a rule or a test enforces), I is informative.
 

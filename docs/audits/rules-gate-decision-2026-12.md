@@ -1,9 +1,6 @@
 # Rules as the gate for agentic building: decision (December 2026)
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: contributor
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** contributor
 
 This page decides what is built from the three-pass design audit
 ([pass 1](rules-gate-pass1-2026-12.md), [pass 2](rules-gate-pass2-2026-12.md),

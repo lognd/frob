@@ -1,9 +1,6 @@
 # Completeness and docs audit, December 2026
 
-Status: historical
-Owner: frob
-Decisions: none
-Audience: contributor
+> **Status:** historical | **Owner:** frob | **Decisions:** none | **Audience:** contributor
 
 Provenance: an audit of crunk, grimble and frob at v0.533.4, done by running the
 binaries (`--help`, small pilots in empty directories) and cross-checking the

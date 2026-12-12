@@ -1,9 +1,6 @@
 # The .grmb planning layer: binding, verification and impl chains
 
-Status: draft
-Owner: grimble
-Audience: rule author
-Implementation: implemented
+> **Status:** draft | **Owner:** grimble | **Audience:** rule author | **Implementation:** implemented
 
 One purpose: how planning entities bind to code and evidence, the V-model levels, and impl chains. Normative.
 

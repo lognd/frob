@@ -1,9 +1,6 @@
 # Packs and plugins: one extension mechanism, data packs and the drift-lock
 
-Status: draft
-Owner: gob
-Decisions: D76, D68
-Audience: contributor
+> **Status:** draft | **Owner:** gob | **Decisions:** D76, D68 | **Audience:** contributor
 
 Build status: no `grimble packs` verb exists (`list`, `show`, `lint`, `fetch`, `lock`, `verify`, `diff`,
 `update`, `outdated`) and neither does `grimble pack build`; grimble answers them with a usage error. Local

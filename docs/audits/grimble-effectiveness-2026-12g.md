@@ -1,9 +1,6 @@
 # grimble effectiveness audit 2026-12g
 
-Status: current
-Owner: grimble
-Decisions: none
-Audience: user
+> **Status:** current | **Owner:** grimble | **Decisions:** none | **Audience:** user
 
 ## Question and method
 

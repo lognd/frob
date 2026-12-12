@@ -1,9 +1,6 @@
 # Project management and releases: enforcement, cycles, flow and scrumban releases
 
-Status: current
-Owner: frob
-Decisions: D17, D19, D36, D83, D90, D105, D135
-Audience: contributor
+> **Status:** current | **Owner:** frob | **Decisions:** D17, D19, D36, D83, D90, D105, D135 | **Audience:** contributor
 
 How frob enforces project management (part 1 to 10: hierarchy, stories, quality goals, ready and done, cycles
 and capacity, estimates, flow and WIP, the PM rule family, agents and the design join) and how a scrumban flow

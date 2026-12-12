@@ -1,9 +1,6 @@
 # Grimble capability language
 
-Status: draft
-Owner: grimble
-Decisions: none
-Audience: rule author
+> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** rule author
 
 Related grimble specs: [grmb-spec](grmb-spec.md), [GRL](../shared/grl-spec.md), [binding](binding.md), [vet](../shared/charter.md#4231-grimble-vet-implemented).
 

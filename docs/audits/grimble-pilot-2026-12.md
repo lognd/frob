@@ -1,9 +1,6 @@
 # grimble pilot audit, December 2026
 
-Status: current
-Owner: grimble
-Decisions: none
-Audience: contributor
+> **Status:** current | **Owner:** grimble | **Decisions:** none | **Audience:** contributor
 
 Method: three small projects built in a temp directory (not committed), each with real effects (sockets, files, subprocess, logging, errors): a Python service, a TypeScript service and a Go service. Each got a hand-written model with `grimble init`, then `check`, `graph`, `matrix`, `status`, `why`, `shrink` and `doctor` ran against it with a debug build of v0.533.4. The Python and TypeScript projects also carry a "tricky" file: aliased imports (`import socket as sk`, `from subprocess import run as r`, `import { writeFileSync as wf }`), effect names inside comments and string literals, `eval`, and environment reads.
 

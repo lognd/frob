@@ -1,9 +1,6 @@
 # grimble red-team audit, December 2026 (pass g)
 
-Status: current
-Owner: grimble
-Decisions: none
-Audience: contributor
+> **Status:** current | **Owner:** grimble | **Decisions:** none | **Audience:** contributor
 
 Method: a debug `grimble check --only CAP001` against throwaway repositories (one `trusted` node owning `src/**`, no grants) holding Python, TypeScript, Rust, Go and shell files, each function exercising one effect. Every claim below was reproduced by running the tool. No earlier `grimble-redteam-*` report existed to deduplicate against.
 

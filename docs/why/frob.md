@@ -1,9 +1,6 @@
 # Why frob: what each part catches
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: user
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** user
 
 Explanation (Diataxis: why). One collapsible card per frob verb family. Each card
 says what the verb does, why it matters, a real story (a public incident, or a

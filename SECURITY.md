@@ -1,9 +1,6 @@
 # Security Policy
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: user
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** user
 
 ## Supported versions
 

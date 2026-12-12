@@ -1,9 +1,6 @@
 # The development loop
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: contributor
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** contributor
 
 How-to guide (Diataxis: task). How to keep the edit-check-land loop of this repository fast: what to run
 before a push, how to tell that the binary you run is stale, and how to work in several worktrees at once

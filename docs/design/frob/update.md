@@ -1,9 +1,6 @@
 # Update: `frob update`, self-update from GitHub releases
 
-Status: draft
-Owner: frob
-Decisions: none
-Audience: contributor
+> **Status:** draft | **Owner:** frob | **Decisions:** none | **Audience:** contributor
 
 Provenance: ticket 01M9N1GDHZEJJE83AZY2VQ4D4F. Code: `crates/frob/src/update/`.
 

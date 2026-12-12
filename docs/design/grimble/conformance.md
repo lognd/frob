@@ -1,8 +1,6 @@
 # The .grmb language: conformance, example and milestones
 
-Status: draft
-Owner: grimble
-Audience: rule author
+> **Status:** draft | **Owner:** grimble | **Audience:** rule author
 
 Section 18 of the [.grmb language specification](grmb-spec.md), moved here verbatim by ticket ~EBGD47R to keep that file under 2500 lines. The section numbers are unchanged, so a citation such as "18.2" or "18.3" names the section below.
 

@@ -1,9 +1,6 @@
 # Security audit, December 2026 (part g)
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: user
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** user
 
 Dynamic audit of frob, grimble and crunk built from this worktree. Every finding below was reproduced by running the built binary or a local failing test; nothing here comes from reading alone.
 Findings already in security-2026-12, 12b and 12c are not repeated.

@@ -1,9 +1,6 @@
 # frob pilot audit, December 2026
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: contributor
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** contributor
 
 Method: three small projects built in a scratch directory outside the repository (not committed), each driven as a new user would from the guides: a Python package with a pytest test (`pyproject.toml`, `src/shapes`, `tests/`), a TypeScript package with a vitest test and `npm install`, and a Rust crate with an inline test. Each got `frob init`, `frob doctor`, a plain `frob check`, then a ticket through `cycle new`, `ticket new`, `work`, a code change in the worktree, `test --base main`, `ticket evidence add`, `ticket fragment`, `check --ticket` and `land`, with a debug build of v0.533.4 on Windows 11 (the Microsoft Store `python` alias first on `PATH` and the real Python 3.15 behind it; Node 26; no `uv`). Known tickets 01M9KM8GS3V6H7X9AE5W7RCVSM (fresh-check failures; the README now documents them), 01M9KM8F3XM2ZD2G2HCZRN3YFF and 01M9KM8JSCMBSXA4ESCMP8JCYS (worktree warnings) are not repeated here.
 

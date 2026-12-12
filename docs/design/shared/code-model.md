@@ -1,9 +1,6 @@
 # Code model, symbolic binding, and the directive DSL
 
-Status: current
-Owner: gob
-Decisions: D5, D43, D44, D49, D91, D96, D101, D94
-Audience: contributor
+> **Status:** current | **Owner:** gob | **Decisions:** D5, D43, D44, D49, D91, D96, D101, D94 | **Audience:** contributor
 
 Provenance: written under T-0001 (a v1-format id that migrates with an alias).
 Ownership after charter.md: sections 1-4 and 8-9 are `gob-symbols`,

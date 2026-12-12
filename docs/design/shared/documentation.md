@@ -1,9 +1,6 @@
 # Documentation: what is written, what is generated, and where rationale lives
 
-Status: current
-Owner: gob
-Decisions: D20, D50, D84, D85
-Audience: contributor
+> **Status:** current | **Owner:** gob | **Decisions:** D20, D50, D84, D85 | **Audience:** contributor
 
 Provenance: written under T-0001 (a v1-format id that migrates with an alias). Inputs: notes/research/documentation.md (rustdoc
 conventions, how ruff, uv, ty, cargo, rust-analyzer, tokio and bevy

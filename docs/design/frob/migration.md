@@ -1,9 +1,6 @@
 # Migration from v1 and rollout
 
-Status: draft
-Owner: frob
-Decisions: D36, D95
-Audience: contributor
+> **Status:** draft | **Owner:** frob | **Decisions:** D36, D95 | **Audience:** contributor
 
 Provenance: written under T-0001 (a v1-format id that migrates with an alias).
 

@@ -1,9 +1,6 @@
 # Design map
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: contributor
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** contributor
 
 How frob, grimble and crunk are built, and why. These pages are for contributors; to use a product, start
 at the [docs index](../README.md). Accepted decisions and their precedence are in the

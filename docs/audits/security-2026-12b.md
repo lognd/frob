@@ -1,9 +1,6 @@
 # Security audit, December 2026 (part b)
 
-Status: current
-Owner: frob
-Decisions: none
-Audience: user
+> **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** user
 
 Read-only code audit of the areas the first December audit (`security-2026-12.md`) listed as not covered: `frob-release`, the lockfile and pack manifest parsers, worktree and lease path joins, crunk render commands, and two low items that had no ticket.
 Findings are ranked by severity; each cites file and line and gives a concrete scenario.
