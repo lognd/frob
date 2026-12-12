@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble shell: output redirection (> and >>) is not an fs.write use"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T14:42:55Z"
+actor = "lognd"
+rev = 1
