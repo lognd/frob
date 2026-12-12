@@ -1,0 +1,6 @@
+kind = "field"
+field = "capability"
+new = "grimble follows module aliases, re-exports and string eval sinks in TypeScript"
+at = "2026-12-12T14:43:08Z"
+actor = "lognd"
+rev = 1

@@ -1,0 +1,6 @@
+kind = "field"
+field = "outcome_text"
+new = "each of these is a denied use or Unresolved"
+at = "2026-12-12T14:43:08Z"
+actor = "lognd"
+rev = 1

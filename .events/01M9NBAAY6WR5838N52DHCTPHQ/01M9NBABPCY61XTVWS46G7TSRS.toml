@@ -1,0 +1,6 @@
+kind = "field"
+field = "body"
+new = "Repro: (1) const req=createRequire(import.meta.url); req('fs').writeFileSync('a','b'). (2) re.ts: export { writeFileSync as reexported } from 'fs'; m.ts: import {reexported} from './re'; reexported('a'). (3) setTimeout('alert(1)',1) is code.eval. None yields CAP001 or Unresolved. Source: docs/audits/grimble-redteam-2026-12d.md"
+at = "2026-12-12T14:43:08Z"
+actor = "lognd"
+rev = 1
