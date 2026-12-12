@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Given a shell file that defines a function named curl and elsewhere runs curl When grimble check runs with no grants Then the other curl calls are still CAP001 net.connect or reported Unresolved"]
+moved = []
+at = "2026-12-12T14:42:49Z"
+actor = "lognd"
+rev = 1

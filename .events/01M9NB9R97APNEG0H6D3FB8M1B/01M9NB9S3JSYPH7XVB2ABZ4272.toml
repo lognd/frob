@@ -1,0 +1,6 @@
+kind = "field"
+field = "body"
+new = "Repro: sh/m.sh has k01() { curl http://x; } and k26() { curl() { :; }; curl http://x; }. grimble check reports no CAP001 net.connect at k01 (also hides command curl and env curl); delete k26 and all three are reported. Source: docs/audits/grimble-redteam-2026-12d.md"
+at = "2026-12-12T14:42:49Z"
+actor = "lognd"
+rev = 1

@@ -1,0 +1,6 @@
+kind = "field"
+field = "outcome_text"
+new = "a decoy function curl() never hides real curl calls elsewhere in the script"
+at = "2026-12-12T14:42:49Z"
+actor = "lognd"
+rev = 1
