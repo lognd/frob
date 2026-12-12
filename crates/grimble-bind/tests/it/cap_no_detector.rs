@@ -213,6 +213,17 @@ fn nodet_csharp_aliased_forms_and_negatives_resolve() {
     assert!(cap001(&[("src/A.cs", local)]).is_empty());
 }
 
+// frob:ticket 01M9N1MB9KXQ0RHCGMDK1Z0X8X
+// frob:tests crates/grimble-bind/src/caps.rs::is_go_manifest
+#[test]
+fn nodet_go_module_manifests_are_data() {
+    for name in ["go.mod", "go.sum", "go.work"] {
+        let path = format!("src/{name}");
+        let m = no_detector(&[(path.as_str(), "module example.org/m\n")]);
+        assert!(m.is_empty(), "{name}: {m:?}");
+    }
+}
+
 // frob:ticket 01M99N5RVSYBH8FXY67EWBX1Q8
 // frob:tests crates/grimble-bind/src/caps.rs::unmeasured_tag
 #[test]

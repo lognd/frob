@@ -4251,9 +4251,18 @@ fn is_data_file(f: &crate::code::CodeFile) -> bool {
 /// Adapter languages whose files are executable but that carry no capability detector rows.
 const UNMEASURED_ADAPTERS: &[&str] = &["dockerfile", "github-actions"];
 
+/// True for a Go module manifest (`go.mod`, `go.sum`, `go.work`): dependency data, not code, even
+/// though its extension (`mod`) is unlisted.
+// frob:ticket 01M9N1MB9KXQ0RHCGMDK1Z0X8X
+fn is_go_manifest(path: &str) -> bool {
+    let name = path.rsplit(['/', '\\']).next().unwrap_or(path);
+    matches!(name, "go.mod" | "go.sum" | "go.work" | "go.work.sum")
+}
+
 /// The unmeasured-language tag of `f` (`shell`, `dockerfile`, ...), or `None` when the file is
 /// data or its language has detectors.
 // frob:ticket 01M99N5RVSYBH8FXY67EWBX1Q8
+// frob:ticket 01M9N1MB9KXQ0RHCGMDK1Z0X8X
 fn unmeasured_tag(f: &crate::code::CodeFile) -> Option<String> {
     if gob_symbols::is_workflow_path(&f.path) {
         return Some("github-actions".to_owned());
@@ -4261,6 +4270,9 @@ fn unmeasured_tag(f: &crate::code::CodeFile) -> Option<String> {
     if f.language == crate::code::OPAQUE {
         if gob_symbols::is_dockerfile_path(&f.path) {
             return Some("dockerfile".to_owned());
+        }
+        if is_go_manifest(&f.path) {
+            return None;
         }
         let gob_walk::LanguageHint::Other(ext) = &f.hint else {
             return None;
