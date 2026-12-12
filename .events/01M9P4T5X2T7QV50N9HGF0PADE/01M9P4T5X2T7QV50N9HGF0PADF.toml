@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble CAP001: C# WebClient, ClientWebSocket, ZipFile.ExtractToDirectory, CSharpScript/CodeDom compile, AppDomain.Load and Marshal.GetDelegateForFunctionPointer are not attributed"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T22:08:41Z"
+actor = "lognd"
+rev = 1
