@@ -7,7 +7,8 @@ use frob_ledger::model::{
 use frob_ledger::ops::{NewTicket, Patch};
 use frob_ledger::schema::parse_text_value;
 use gob_cli::clap::ArgMatches;
-use gob_cli::{CliError, Command, Context, Outcome as CliOutcome};
+use gob_cli::{CliError, Command, Context, Outcome as CliOutcome, Refusal, RefusalClass};
+use gob_diagnostics::RemedyCommand;
 
 use super::{ChangeData, TicketArg, choices, cli_err, open, parsed, payload, resolve};
 
@@ -364,6 +365,51 @@ fn reindex_after(
     }))
 }
 
+// frob:ticket 01M9NEP7NTKQ0S65MWZ5NJ0154
+/// Refuse a criteria removal (or clear, which a replacement needs) by the holder of the ticket's live lease: the holder is judged by those criteria, so it asks the coordinator instead.
+fn refuse_holder_criteria_edit(
+    ctx: &Context,
+    ledger: &frob_ledger::Ledger,
+    id: frob_ledger::TicketId,
+    patch: &Patch,
+) -> Result<(), CliError> {
+    let removes = patch.clear_acceptance
+        || !patch.remove_acceptance.is_empty()
+        || patch.clears.iter().any(|c| c == "acceptance")
+        || patch.add_labels.iter().any(|l| l == "no-criteria")
+        || patch.sets.iter().any(|(f, v)| {
+            f == "type"
+                && v.as_ref()
+                    .and_then(toml::Value::as_str)
+                    .is_some_and(|t| matches!(t, "chore" | "docs" | "epic"))
+        });
+    if !removes {
+        return Ok(());
+    }
+    let (store, _) = super::open_lease_store(ctx)?;
+    let actor = ledger.actor().map_err(cli_err)?;
+    let held = store
+        .live_lease(id)?
+        .is_some_and(|l| l.holder.actor == actor);
+    if !held {
+        return Ok(());
+    }
+    tracing::warn!(ticket = %id, %actor, "lease holder refused a criteria removal");
+    Err(Refusal::new(
+        "E-LEASE-HOLDER-CRITERIA",
+        RefusalClass::GuardNeedsAction,
+        format!(
+            "{actor} holds the lease on {id} and is judged by its acceptance criteria, so it cannot remove or replace them, waive them with the no-criteria label, or retype the ticket to chore, docs or epic; adding a criterion is allowed. Ask the coordinator with a question comment, or hand the ticket back"
+        ),
+    )
+    .with_command(
+        RemedyCommand::new("frob", "requeue")
+            .arg(id.to_string())
+            .flag("reason", "<why the criterion is wrong>"),
+    )
+    .into())
+}
+
 // frob:ticket 01M9GB7A51SEFJF1E40ETXYJD5
 /// A criterion's text with case, punctuation and spacing folded away, so near-equal wording compares equal.
 fn folded_criterion(text: &str) -> String {
@@ -585,6 +631,7 @@ impl Command for Update {
     }
 
     // frob:ticket 01M9GB7A51SEFJF1E40ETXYJD5
+    // frob:ticket 01M9NEP7NTKQ0S65MWZ5NJ0154
     fn run(&self, ctx: &Context) -> CliOutcome<UpdateData> {
         frob_lease::heartbeat(&ctx.cwd, ctx.clock.clone());
         let ledger = open(ctx)?;
@@ -619,6 +666,7 @@ impl Command for Update {
             let value = parse_text_value(name, &text).map_err(CliError::Usage)?;
             patch.sets.push((name.clone(), value));
         }
+        refuse_holder_criteria_edit(ctx, &ledger, id, &patch)?;
         let lost = lost_evidence(&ledger, id, &patch)?;
         let repeated = repeated_criteria(&ledger, id, &patch);
         // frob:ticket 01M5DJ4K69T67D50C19B4NY6RM

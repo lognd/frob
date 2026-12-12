@@ -1,0 +1,1 @@
+frob ticket update refuses to remove or clear the acceptance criteria of a ticket whose live lease the caller holds, and refuses the holder adding the no-criteria label or retyping it to chore, docs or epic; adding a criterion is still allowed, and the refusal names frob requeue.

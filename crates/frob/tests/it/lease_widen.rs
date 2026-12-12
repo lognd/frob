@@ -189,6 +189,63 @@ fn lease_widen_rereads_the_scope_and_is_idempotent() {
     );
 }
 
+// frob:ticket 01M9NEP7NTKQ0S65MWZ5NJ0154
+// frob:tests crates/frob/src/ticket/write.rs::refuse_holder_criteria_edit
+#[test]
+fn the_lease_holder_cannot_remove_or_replace_its_criteria_but_can_add_one() {
+    let repo = Repo::new();
+    let (id, _) = repo.leased("Test User", "a/**");
+    repo.ok(&["ticket", "update", &id, "--add-acceptance", "first"]);
+    for args in [
+        vec!["--remove-acceptance", "1"],
+        vec!["--clear-acceptance"],
+        vec!["--remove-acceptance", "1", "--add-acceptance", "swapped"],
+        vec!["--add-label", "no-criteria"],
+        vec!["--set", "type=chore"],
+    ] {
+        let mut full = vec!["ticket", "update", &id];
+        full.extend(args);
+        let out = repo.frob(&full);
+        assert_eq!(
+            code(&out),
+            3,
+            "{full:?}: {}",
+            String::from_utf8_lossy(&out.stdout)
+        );
+        let v = json(&out);
+        assert_eq!(v["error"]["code"], "E-LEASE-HOLDER-CRITERIA");
+        assert!(v["error"]["remedy"].to_string().contains("requeue"), "{v}");
+    }
+    repo.ok(&["ticket", "update", &id, "--add-acceptance", "second"]);
+    let shown = repo.ok(&["ticket", "show", &id]);
+    assert_eq!(
+        shown["data"]["fields"]["acceptance"]
+            .as_array()
+            .map(Vec::len),
+        Some(2)
+    );
+}
+
+// frob:ticket 01M9NEP7NTKQ0S65MWZ5NJ0154
+// frob:tests crates/frob/src/ticket/write.rs::refuse_holder_criteria_edit
+#[test]
+fn a_non_holder_such_as_the_coordinator_can_still_replace_criteria() {
+    let repo = Repo::new();
+    let (id, _) = repo.leased("Someone Else", "a/**");
+    repo.ok(&["ticket", "update", &id, "--add-acceptance", "first"]);
+    repo.ok(&[
+        "ticket",
+        "update",
+        &id,
+        "--remove-acceptance",
+        "1",
+        "--add-acceptance",
+        "swapped",
+    ]);
+    let shown = repo.ok(&["ticket", "show", &id]);
+    assert_eq!(shown["data"]["fields"]["acceptance"][0]["text"], "swapped");
+}
+
 #[test]
 fn lease_widen_without_a_lease_is_refused() {
     let repo = Repo::new();
