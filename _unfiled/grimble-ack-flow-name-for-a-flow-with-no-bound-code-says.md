@@ -4,7 +4,8 @@ title = "grimble ack flow/NAME for a flow with no bound code says only not a bou
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T11:53:55Z"
-updated = "2026-12-12T11:53:55Z"
+updated = "2026-12-12T11:53:56Z"
 +++
