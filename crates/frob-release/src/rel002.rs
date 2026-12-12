@@ -112,6 +112,7 @@ fn mismatch(kind: &str, name: &str, manifest: &str, version: &str, expected: &st
 }
 
 // frob:ticket 01M9KM69HSA8SRC9N0EQ6MHH0A
+// frob:ticket 01M9P6BS1DN9Y9EYZ8EV39JPD5
 /// Expand one `[workspace] members` entry; only literal paths and a trailing `/*` are supported.
 /// A child that is a symlink is not a member, so a `dir/*` cannot reach outside the root through one.
 fn expand(root: &Path, pattern: &str) -> Result<Vec<String>, ManifestError> {
@@ -123,26 +124,46 @@ fn expand(root: &Path, pattern: &str) -> Result<Vec<String>, ManifestError> {
             "workspace member pattern `{pattern}` leaves the repository; release tooling edits only manifests under the root"
         )));
     }
-    let Some(parent) = pattern.strip_suffix("/*") else {
-        if pattern.contains(['*', '?', '[']) {
-            return Err(ManifestError::Shape(format!(
-                "workspace member pattern `{pattern}` is not a literal path or a `dir/*` glob"
-            )));
-        }
+    let segments: Vec<&str> = pattern.split('/').collect();
+    let plain = |s: &&str| !s.contains(['*', '?', '[']);
+    if segments.iter().all(plain) {
         return Ok(vec![pattern.to_owned()]);
-    };
-    if parent.contains(['*', '?', '[']) {
+    }
+    if segments.iter().any(|s| !plain(s) && *s != "*") {
         return Err(ManifestError::Shape(format!(
-            "workspace member pattern `{pattern}` is not a literal path or a `dir/*` glob"
+            "workspace member pattern `{pattern}` is not a literal path or a `dir/*` glob (a whole path segment may be `*`)"
         )));
     }
-    let dir = root.join(parent);
-    let mut found: Vec<String> = std::fs::read_dir(&dir)
-        .map_err(|e| ManifestError::Read(format!("{}: {e}", Shown::of(&dir))))?
-        .filter_map(Result::ok)
-        .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()))
-        .filter(|e| e.path().join("Cargo.toml").is_file())
-        .map(|e| format!("{parent}/{}", name_text(&e.file_name())))
+    // Each `*` segment fans out to the child directories (symlinks are not followed) of every path so far.
+    let mut dirs = vec![String::new()];
+    for seg in &segments {
+        let mut next = Vec::new();
+        for base in &dirs {
+            let join = |name: &str| {
+                if base.is_empty() {
+                    name.to_owned()
+                } else {
+                    format!("{base}/{name}")
+                }
+            };
+            if *seg != "*" {
+                next.push(join(seg));
+                continue;
+            }
+            let dir = root.join(base);
+            let kids = std::fs::read_dir(&dir)
+                .map_err(|e| ManifestError::Read(format!("{}: {e}", Shown::of(&dir))))?;
+            next.extend(
+                kids.filter_map(Result::ok)
+                    .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()))
+                    .map(|e| join(&name_text(&e.file_name()))),
+            );
+        }
+        dirs = next;
+    }
+    let mut found: Vec<String> = dirs
+        .into_iter()
+        .filter(|d| root.join(d).join("Cargo.toml").is_file())
         .collect();
     found.sort();
     Ok(found)
@@ -366,6 +387,29 @@ pub fn evaluate(root: &Path) -> Evaluation {
         "REL002 evaluated"
     );
     out
+}
+
+#[cfg(test)]
+mod nested_glob_tests {
+    use super::*;
+
+    // frob:ticket 01M9P6BS1DN9Y9EYZ8EV39JPD5
+    // frob:tests crates/frob-release/src/rel002.rs::expand
+    #[test]
+    fn a_two_level_glob_expands_to_the_nested_members() {
+        let d = tempfile::tempdir().unwrap();
+        let root = d.path();
+        for m in ["crates/a/one", "crates/b/two", "crates/b/nomanifest"] {
+            std::fs::create_dir_all(root.join(m)).unwrap();
+        }
+        std::fs::write(root.join("crates/a/one/Cargo.toml"), "").unwrap();
+        std::fs::write(root.join("crates/b/two/Cargo.toml"), "").unwrap();
+        assert_eq!(
+            expand(root, "crates/*/*").unwrap(),
+            vec!["crates/a/one".to_owned(), "crates/b/two".to_owned()]
+        );
+        assert!(expand(root, "crates/*/t*").is_err());
+    }
 }
 
 #[cfg(all(test, unix))]
