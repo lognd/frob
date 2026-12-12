@@ -1,0 +1,8 @@
+kind = "create"
+title = "frob land after rebasing a ticket branch warns evidence sha is not an ancestor even when evidence was re-added"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T22:05:44Z"
+actor = "lognd"
+rev = 1
