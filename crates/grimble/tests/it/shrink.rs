@@ -62,3 +62,24 @@ fn shrink_prints_the_diff_and_writes_only_with_apply() {
         "{doc}"
     );
 }
+
+// frob:ticket 01M9ME7M3DWVZN562GYQM0E10R
+// frob:tests crates/grimble/src/shrink_cmd.rs::Shrink
+#[test]
+fn shrink_judges_a_node_that_also_owns_a_data_file() {
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        dir.path(),
+        "grimble.toml",
+        "[grimble]\nmodels = [\"design/m.grmb\"]\n",
+    );
+    write(dir.path(), "design/m.grmb", MODEL);
+    write(dir.path(), "src/x.py", PY);
+    write(dir.path(), "src/package.json", "{\"name\": \"x\"}\n");
+    let (code, doc) = grimble(dir.path(), &["shrink", "--json"]);
+    assert_eq!(code, 0, "{doc}");
+    assert_eq!(
+        doc["data"]["removals"][0]["clause"], "may fs.write;",
+        "{doc}"
+    );
+}

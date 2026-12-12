@@ -3844,6 +3844,7 @@ pub fn grant_cells(cx: &Cx<'_>, out: &mut Output) -> Vec<GrantCell> {
 }
 
 /// `grant_cells` over already-observed uses, so `evaluate` observes once for CAP001 and CAP002.
+// frob:ticket 01M9ME7M3DWVZN562GYQM0E10R
 fn grant_cells_with(cx: &Cx<'_>, uses: &Uses, out: &mut Output) -> Vec<GrantCell> {
     let mut cells = Vec::new();
     for e in cx
@@ -3855,15 +3856,15 @@ fn grant_cells_with(cx: &Cx<'_>, uses: &Uses, out: &mut Output) -> Vec<GrantCell
         // A node without grants is still a subject: its cells are all `denied`, nothing to judge.
         out.count("CAP002", usize::from(e.grants.is_empty()));
         let (files, may_owned) = owned_files(cx, &e.anchor);
-        let langs: BTreeSet<&str> = files
-            .iter()
-            .filter_map(|f| cx.code.file(f))
-            .map(|f| f.language.as_str())
-            .collect();
-        let unseen = files
-            .iter()
-            .filter_map(|f| cx.code.file(f))
-            .any(CodeFile::has_unseen);
+        // A data file (package.json, a lockfile) holds no code to miss, so it judges nothing.
+        let code_files = || {
+            files
+                .iter()
+                .filter_map(|f| cx.code.file(f))
+                .filter(|f| !is_data_file(f))
+        };
+        let langs: BTreeSet<&str> = code_files().map(|f| f.language.as_str()).collect();
+        let unseen = code_files().any(CodeFile::has_unseen);
         let mut reported: BTreeSet<(String, String)> = BTreeSet::new();
         for g in &e.grants {
             out.count("CAP002", 1);
@@ -4210,6 +4211,12 @@ pub(crate) fn is_data_ext(path: &str) -> bool {
         .extension()
         .and_then(gob_path::exact_text)
         .is_none_or(|e| DATA_EXTS.contains(&e.to_ascii_lowercase().as_str()))
+}
+
+/// True when `f` is a readable opaque file with a data extension, which holds nothing executable.
+// frob:ticket 01M9ME7M3DWVZN562GYQM0E10R
+fn is_data_file(f: &crate::code::CodeFile) -> bool {
+    f.is_opaque() && !f.unreadable && unmeasured_tag(f).is_none()
 }
 
 /// Adapter languages whose files are executable but that carry no capability detector rows.
