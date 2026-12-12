@@ -1,0 +1,10 @@
++++
+id = "01M9M05EK60ZNEGPC43JAMQ4WK"
+title = "grimble ERR003 misjudges logging: self._logger.exception is flagged and login() counts as logging"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-12T02:08:58Z"
+updated = "2026-12-12T02:08:58Z"
++++
