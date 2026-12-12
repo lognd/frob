@@ -6,5 +6,12 @@ category = "todo"
 priority = "medium"
 reporter = "lognd"
 created = "2026-12-12T14:40:21Z"
-updated = "2026-12-12T14:40:21Z"
+updated = "2026-12-12T14:40:28Z"
+persona = "a maintainer of a Java repository"
+capability = "see which effect atoms grimble resolves for Java in grimble doctor"
+outcome_text = "the Java doctor row lists fs, net, process, env, ffi and code.eval as lexical, as it does for Go"
+
+[[acceptance]]
+text = "Given a Java file that calls Files.readAllBytes, When grimble doctor runs, Then the java row shows fs.read as lexical"
+bound = false
 +++
