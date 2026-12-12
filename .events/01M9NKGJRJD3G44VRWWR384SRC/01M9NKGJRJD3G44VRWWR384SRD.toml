@@ -1,0 +1,9 @@
+kind = "create"
+title = "grimble: flow producer/consumer bindings are checked for symbol existence only, not for a real call or data relation or direction"
+type = "story"
+category = "todo"
+priority = "medium"
+points = 5
+at = "2026-12-12T17:06:20Z"
+actor = "lognd"
+rev = 1
