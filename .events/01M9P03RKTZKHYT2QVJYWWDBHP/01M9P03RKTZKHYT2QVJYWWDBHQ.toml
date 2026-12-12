@@ -1,0 +1,12 @@
+kind = "create"
+title = "grimble: Python for, except-as, comprehension and match-capture variables shadowing a module name are flagged as the module"
+type = "bug"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["grimble", "redteam"]
+acceptance = ["for os in items: os.system(x); except Exception as os; [os.system(x) for os in xs]; case os: os.system(x) are not CAP001 errors", "os = os_wrapper() and os = type(..)() local rebinding is not flagged as the os module"]
+body = "Parameters, lambdas and nested defs are already handled (12g); these binders are not. Measured fp17, fp21-23, fp25, p26."
+at = "2026-12-12T20:46:32Z"
+actor = "lognd"
+rev = 1
