@@ -45,16 +45,12 @@ fn declared_runners(root: &Path) -> Vec<&'static str> {
 }
 
 // frob:ticket 01M9G9TGCR6ATKNGXNBYJZEH8P
+// frob:ticket 01M9M2R5Y548YEQ5QHN2XY0ZVQ
 /// The installed `node_modules/.bin/<name>` nearest `cwd` (up to `root`), when there is one.
 fn local_bin(root: &Path, cwd: &Path, name: &str) -> Option<PathBuf> {
     gob_fs::node_modules_dirs(root, cwd)
         .into_iter()
-        .find_map(|modules| {
-            let bin = modules.join(".bin");
-            [bin.join(name), bin.join(format!("{name}.cmd"))]
-                .into_iter()
-                .find(|c| c.is_file())
-        })
+        .find_map(|modules| gob_fs::bin_shim(&modules.join(".bin"), name))
 }
 
 // frob:ticket 01M9G9TGCR6ATKNGXNBYJZEH8P

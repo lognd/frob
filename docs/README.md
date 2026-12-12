@@ -43,6 +43,7 @@ Each hand-written document starts with a header block (Status, Owner, Decisions)
 | [audits/correctness-2026-12.md](audits/correctness-2026-12.md) | Correctness audit, December 2026: crunk, grimble and frob | current | frob |
 | [audits/crunk-pilot-2026-12.md](audits/crunk-pilot-2026-12.md) | crunk pilot audit, December 2026 | historical | crunk |
 | [audits/docs-pilot-2026-12.md](audits/docs-pilot-2026-12.md) | Docs pilot audit, 2026-12 | current | frob |
+| [audits/frob-pilot-2026-12.md](audits/frob-pilot-2026-12.md) | frob pilot audit, December 2026 | current | frob |
 | [audits/grimble-pilot-2026-12.md](audits/grimble-pilot-2026-12.md) | grimble pilot audit, December 2026 | current | grimble |
 | [audits/performance-2026-12.md](audits/performance-2026-12.md) | Performance audit, 2026-12 | current | frob |
 | [audits/refactoring-2026-12.md](audits/refactoring-2026-12.md) | Refactoring audit, December 2026 | current | frob |

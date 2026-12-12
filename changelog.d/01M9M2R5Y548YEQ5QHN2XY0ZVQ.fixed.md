@@ -1,0 +1,1 @@
+On Windows, `frob test` and `frob doctor` now pick the `.cmd` shim in `node_modules/.bin` instead of the extensionless shell script, so vitest and jest run (they failed with `E-INTERNAL`, os error 193) and doctor no longer reports an installed vitest as missing.

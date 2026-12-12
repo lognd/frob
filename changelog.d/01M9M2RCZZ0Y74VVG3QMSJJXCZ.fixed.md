@@ -1,0 +1,1 @@
+The `E-EVIDENCE-RUNNER-MISSING` remedy for vitest and jest now says to run `npm install` in the ticket work tree when package.json already lists the runner, since `node_modules` is not shared between worktrees.

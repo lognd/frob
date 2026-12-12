@@ -1004,12 +1004,12 @@ pub fn parse_js_json(json: &str, cwd: &Path, member: &str) -> Parsed {
 }
 
 // frob:ticket 01M48NCJSRM2PV84779RNQ92ZK
+// frob:ticket 01M9M2R5Y548YEQ5QHN2XY0ZVQ
 /// The runner binary `name`: `node_modules/.bin/<name>` in `cwd` or an ancestor up to `root`, else `name` on `PATH`.
 pub(crate) fn find_js_runner(root: &Path, cwd: &Path, name: &str) -> Option<PathBuf> {
     for modules in gob_fs::node_modules_dirs(root, cwd) {
-        let bin = modules.join(".bin");
-        let candidates = [bin.join(name), bin.join(format!("{name}.cmd"))];
-        if let Some(hit) = candidates.into_iter().find(|c| c.is_file()) {
+        // frob:ticket 01M9M2R5Y548YEQ5QHN2XY0ZVQ
+        if let Some(hit) = gob_fs::bin_shim(&modules.join(".bin"), name) {
             return Some(hit);
         }
     }

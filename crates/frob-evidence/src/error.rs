@@ -280,7 +280,8 @@ impl EvidenceError {
                         // frob:ticket 01M44YQWY2SWCH7PS9F9W0WEA9
                         "install the .NET SDK (https://dotnet.microsoft.com/download) so `dotnet --version` runs, or set [evidence.dotnet] path to the dotnet executable, then rerun".to_owned()
                     } else {
-                        format!("install {runner} in the package (npm install --save-dev {runner}) or on PATH so `{runner} --version` runs, then rerun")
+                        // frob:ticket 01M9M2RCZZ0Y74VVG3QMSJJXCZ
+                        format!("install {runner} in the package (npm install --save-dev {runner}; when package.json already lists it, run `npm install` in this work tree, since node_modules is not shared between ticket worktrees) or on PATH so `{runner} --version` runs, then rerun")
                     }),
             ),
             // frob:ticket 01M4FDPNXX3X842GBA3FP0SDK3
@@ -432,6 +433,26 @@ mod tests {
             CliError::Refusal(r) => {
                 assert_eq!(r.code, "E-EVIDENCE-RUNNER-MISSING");
                 assert!(r.remedy.is_some_and(|m| m.contains("pip install pytest")));
+            }
+            other => panic!("expected a refusal, got {other:?}"),
+        }
+    }
+
+    // frob:tests crates/frob-evidence/src/error.rs::EvidenceError.into_cli
+    // frob:ticket 01M9M2RCZZ0Y74VVG3QMSJJXCZ
+    #[test]
+    fn a_missing_vitest_remedy_says_to_npm_install_in_the_work_tree() {
+        let e = EvidenceError::RunnerMissing {
+            missing: "vitest".to_owned(),
+            runner: "vitest".to_owned(),
+        };
+        match e.into_cli() {
+            CliError::Refusal(r) => {
+                let remedy = r.remedy.unwrap_or_default();
+                assert!(
+                    remedy.contains("run `npm install` in this work tree"),
+                    "{remedy}"
+                );
             }
             other => panic!("expected a refusal, got {other:?}"),
         }
