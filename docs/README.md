@@ -49,6 +49,7 @@ Each hand-written document starts with a header block (Status, Owner, Decisions)
 | [audits/refactoring-2026-12.md](audits/refactoring-2026-12.md) | Refactoring audit, December 2026 | current | frob |
 | [audits/security-2026-12.md](audits/security-2026-12.md) | Security audit, December 2026 | current | frob |
 | [audits/security-2026-12b.md](audits/security-2026-12b.md) | Security audit, December 2026 (part b) | current | frob |
+| [audits/security-2026-12c.md](audits/security-2026-12c.md) | Security audit, December 2026 (part c) | current | frob |
 
 ## contributing
 
