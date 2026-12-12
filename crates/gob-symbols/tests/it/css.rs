@@ -53,6 +53,43 @@ fn span_text<'s>(model: &Model, node: NodeId, src: &'s str) -> &'s str {
 }
 
 #[test]
+// frob:ticket 01M9NMGJPVA6P3JXZVMFNB6J9H
+// frob:tests crates/gob-symbols/src/css/mod.rs::in_at_rule_prelude
+fn a_container_query_nested_in_a_block_is_not_a_syntax_error() {
+    let srcs = [
+        "@layer c {\n .d { color: red; }\n @container (min-width: 400px) {\n .d { padding: 14px; }\n }\n}\n",
+        ".a {\n @container (min-width: 400px) {\n padding: 14px;\n }\n}\n",
+    ];
+    for src in srcs {
+        let model = model_of(src);
+        let t = model.term();
+        assert!(
+            t.ids().all(|i| !t.node(i).op().is_hole()),
+            "no hole expected in {src:?}"
+        );
+    }
+}
+
+#[test]
+// frob:ticket 01M9NMGJPVA6P3JXZVMFNB6J9H
+// frob:tests crates/gob-symbols/src/css/mod.rs::body
+fn an_error_the_walk_does_not_reach_is_a_hole_at_its_own_line() {
+    let src = "a { color: red; }\nb { color: red; }\nc { margin: 1px 2px (; }\n";
+    let model = model_of(src);
+    let t = model.term();
+    let holes: Vec<usize> = t
+        .ids()
+        .filter(|i| t.node(*i).op().is_hole())
+        .filter_map(|i| match t.node(i).location() {
+            Location::Text { range, .. } => Some(u32::from(range.start()) as usize),
+            _ => None,
+        })
+        .collect();
+    assert!(!holes.is_empty(), "an error is expected");
+    assert!(holes.iter().all(|h| *h >= 36), "hole starts on line 3: {holes:?}");
+}
+
+#[test]
 // frob:tests crates/gob-symbols/src/css/mod.rs::declaration
 fn nested_media_declarations_report_property_value_selector_chain_and_span() {
     let src = "\

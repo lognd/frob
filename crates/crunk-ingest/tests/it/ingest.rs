@@ -222,6 +222,26 @@ fn an_unterminated_block_is_a_diagnostic() {
     );
 }
 
+// frob:ticket 01M9NMGJPVA6P3JXZVMFNB6J9H
+// frob:tests crates/crunk-ingest/src/parse.rs::parse_css_source
+#[test]
+fn a_container_rule_inside_a_layer_parses_cleanly() {
+    let css = "@layer components {\n  .d { color: red; }\n  @container (min-width: 400px) {\n    .d { padding: 14px; }\n  }\n}\n.d2 { transition: all .3s; }\n";
+    let (_dir, spec) = synthetic(&[("styles/base/l.css", css)]);
+    let got = ingest_tree(&spec, &Cache::null()).unwrap();
+    assert!(
+        got.styles.diagnostics.is_empty(),
+        "{:?}",
+        got.styles.diagnostics
+    );
+    let props: Vec<_> = got.styles.sheets[0]
+        .declarations
+        .iter()
+        .map(|d| d.prop.as_str())
+        .collect();
+    assert_eq!(props, ["color", "padding", "transition"]);
+}
+
 // frob:tests crates/crunk-ingest/src/parse.rs::parse_css_source
 #[test]
 fn a_malformed_waiver_comment_is_a_diagnostic_not_a_silent_miss() {

@@ -47,6 +47,7 @@ pub fn defined_names(
 /// The generated tokens sheet is a source whether or not the spec export already lists its
 /// names (a hand edit may add more), css files outside `css_root` that nothing governs can
 /// define properties, and a file that failed to parse hides its definitions.
+// frob:ticket 01M9NMGJPVA6P3JXZVMFNB6J9H
 pub fn unindexed_sources(spec: &DesignSpec, styles: &ProjectStyles) -> Vec<String> {
     let mut missing = Vec::new();
     let tokens = site_path(spec, &spec.tokens_path());
@@ -66,9 +67,12 @@ pub fn unindexed_sources(spec: &DesignSpec, styles: &ProjectStyles) -> Vec<Strin
         ));
     }
     if !styles.diagnostics.is_empty() {
+        let first = &styles.diagnostics[0];
         missing.push(format!(
-            "{} file(s) failed to ingest",
-            styles.diagnostics.len()
+            "{} file(s) failed to ingest, first {}: {}",
+            styles.diagnostics.len(),
+            first.path.display(),
+            first.message
         ));
     }
     missing

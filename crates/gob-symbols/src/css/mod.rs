@@ -142,10 +142,39 @@ impl Css<'_> {
         let mut kids = self.items(root)?;
         if self.holes == 0 && self.has_unforgiven_error(root) {
             // An error the walk did not reach (inside a value or selector): the file is still a partial parse.
-            kids.push(self.hole(root)?);
+            // The hole sits on the first such error so its line is the real one, not the file's first.
+            let at = error_nodes(root)
+                .into_iter()
+                .find(|e| !self.is_forgiven(*e))
+                .unwrap_or(root);
+            kids.push(self.hole(at)?);
         }
         Ok(kids)
     }
+
+    /// True when the error node `e` is one a declaration forgave or one in an at-rule prelude.
+    // frob:ticket 01M9NMGJPVA6P3JXZVMFNB6J9H
+    fn is_forgiven(&self, e: Node<'_>) -> bool {
+        self.forgiven.contains(&(e.start_byte(), e.end_byte())) || in_at_rule_prelude(e)
+    }
+}
+
+// frob:ticket 01M9NMGJPVA6P3JXZVMFNB6J9H
+/// True when `e` lies in the prelude of an at-rule, before its block. The grammar lexes the
+/// `(min-width: 400px)` of an `@container` inside a block as a declaration-like value and errors
+/// on the unit, yet the block after it parses cleanly; the prelude is only kept as text, so the
+/// error costs nothing and must not mark the whole file broken.
+fn in_at_rule_prelude(e: Node<'_>) -> bool {
+    let Some(parent) = e.parent() else {
+        return false;
+    };
+    if parent.kind() != "at_rule" {
+        return false;
+    }
+    children(parent)
+        .into_iter()
+        .find(|c| c.kind() == "block")
+        .is_some_and(|b| e.end_byte() <= b.start_byte())
 }
 
 /// The scope graph of a stylesheet: one cascade scope holding every custom property at May, every `var()` in it.
@@ -237,7 +266,7 @@ impl Css<'_> {
             && (n.kind() == "ERROR"
                 || error_nodes(n)
                     .iter()
-                    .any(|e| !self.forgiven.contains(&(e.start_byte(), e.end_byte()))))
+                    .any(|e| !self.is_forgiven(*e)))
     }
 
     fn hole(&mut self, n: Node<'_>) -> R<NodeId> {
