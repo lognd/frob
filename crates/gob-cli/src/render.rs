@@ -1,7 +1,6 @@
 //! Rendering and the single place that writes to stdout and stderr.
 
 use std::fmt::Write as _;
-use std::io::Write as _;
 
 use gob_diagnostics::{
     ColorChoice, Envelope, EnvelopeError, ExitCode, FindingRecord, MemorySources, Report,
@@ -420,17 +419,18 @@ pub(crate) fn emit(exec: &Execution) {
     let mut stdout = std::io::stdout().lock();
     // frob:defer LOG001 because="the one place the CLI writes its rendered diagnostics to stderr" ticket=01M79PWQP03T5YH7QVM72KW077
     let mut stderr = std::io::stderr().lock();
-    if let Err(e) = stdout
-        .write_all(exec.stdout.as_bytes())
-        .and_then(|()| stdout.flush())
+    write_quietly(&mut stdout, &exec.stdout, "stdout");
+    write_quietly(&mut stderr, &exec.stderr, "stderr");
+}
+
+/// Write `text` and flush; a reader that closed the pipe early (`| head`) is
+/// not a fault, so a broken pipe is silent and any other failure is logged.
+// frob:ticket 01M9P49FBDMD7M29KGT7CK94B1
+fn write_quietly(out: &mut impl std::io::Write, text: &str, stream: &str) {
+    if let Err(e) = out.write_all(text.as_bytes()).and_then(|()| out.flush())
+        && e.kind() != std::io::ErrorKind::BrokenPipe
     {
-        tracing::warn!(error = %e, "writing stdout failed");
-    }
-    if let Err(e) = stderr
-        .write_all(exec.stderr.as_bytes())
-        .and_then(|()| stderr.flush())
-    {
-        tracing::warn!(error = %e, "writing stderr failed");
+        tracing::warn!(error = %e, stream, "writing output failed");
     }
 }
 
@@ -439,6 +439,24 @@ mod tests {
     use super::*;
     use gob_diagnostics::{Refusal, RefusalClass};
     use gob_rules::{Audience, Finding};
+
+    struct Closed(std::io::ErrorKind);
+    impl std::io::Write for Closed {
+        fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+            Err(self.0.into())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    // frob:ticket 01M9P49FBDMD7M29KGT7CK94B1
+    // frob:tests crates/gob-cli/src/render.rs::write_quietly
+    #[test]
+    fn a_broken_pipe_is_silent_and_other_failures_do_not_panic() {
+        write_quietly(&mut Closed(std::io::ErrorKind::BrokenPipe), "x", "stdout");
+        write_quietly(&mut Closed(std::io::ErrorKind::Other), "x", "stdout");
+    }
 
     // frob:ticket 01M62W1RDJQXY7GD8CW13J001Y
     #[test]
