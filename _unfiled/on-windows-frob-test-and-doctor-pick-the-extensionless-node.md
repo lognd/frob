@@ -4,7 +4,8 @@ title = "On Windows frob test and doctor pick the extensionless node_modules/.bi
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-12T02:54:08Z"
-updated = "2026-12-12T02:54:08Z"
+updated = "2026-12-12T02:54:16Z"
 +++
