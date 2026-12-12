@@ -70,6 +70,13 @@ thiserror = "2"
 toml = "1"
 tracing = "0.1"
 which = "8"
+# Self-update (docs/design/frob/update.md): version order, checksum, archive extraction, HTTPS.
+semver = "1"
+sha2 = "0.10"
+lzma-rs = { version = "0.3", default-features = false }
+tar = { version = "0.4", default-features = false }
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+ureq = { version = "3", default-features = false, features = ["rustls"] }
 
 [dev-dependencies]
 assert_cmd = "2"

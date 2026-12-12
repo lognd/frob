@@ -115,6 +115,8 @@ impl Product for FrobProduct {
         let cli = crate::migrate_cmd::register(cli);
         let cli = crate::profile_cmd::register(cli);
         let cli = crate::tour_cmd::register(cli);
+        // frob:ticket 01M9N1GDHZEJJE83AZY2VQ4D4F
+        let cli = crate::update::register(cli);
         // frob:ticket 01M3ZX7VDVTM9DJCW5228YRZ8Z
         let cli = cli.register::<crate::trust_cmd::Trust>();
         // frob:ticket 01M3ZX81N4AFEA0W55R756T5RD

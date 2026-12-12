@@ -51,6 +51,7 @@ fn watch_head() {
     println!("cargo:rerun-if-env-changed=FROB_BUILD_ID");
 }
 
+// frob:ticket 01M9N1GDHZEJJE83AZY2VQ4D4F
 fn main() {
     let version = std::env::var("CARGO_PKG_VERSION").unwrap_or_default();
     watch_head();
@@ -72,4 +73,8 @@ fn main() {
     let top = git(&["rev-parse", "--show-toplevel"]).unwrap_or_default();
     println!("cargo:rustc-env=FROB_BUILD_HEAD={head}");
     println!("cargo:rustc-env=FROB_BUILD_TOPLEVEL={top}");
+    // Commit time of HEAD (unix seconds), for `frob update` to order this build against a release
+    // offline; empty when unknown (no git checkout).
+    let committed = git(&["show", "-s", "--format=%ct", "HEAD"]).unwrap_or_default();
+    println!("cargo:rustc-env=FROB_BUILD_COMMIT_TIME={committed}");
 }

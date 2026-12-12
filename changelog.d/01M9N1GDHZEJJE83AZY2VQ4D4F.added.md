@@ -1,0 +1,1 @@
+`frob update` installs the newer stable release (or the rolling dev release with `--nightly`, or `--version X.Y.Z`) over the running frob, then offers the same for grimble and crunk; `--check` and `--dry-run` change nothing, downloads are verified against the published checksum, and a dev build newer than the latest stable is never downgraded.

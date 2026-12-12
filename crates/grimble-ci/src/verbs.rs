@@ -91,6 +91,7 @@ pub const VERBS: &[(&str, &[&str])] = &[
     ("profile", &[]),
     ("tour", &[]),
     ("trust", &[]),
+    ("update", &[]),
     ("teach", &[]),
     (
         "release",

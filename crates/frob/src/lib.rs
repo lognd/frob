@@ -56,6 +56,7 @@ mod text_view;
 pub mod ticket;
 pub mod tour_cmd;
 pub mod trust_cmd;
+pub mod update;
 mod workspace;
 
 use gob_cli::Cli;

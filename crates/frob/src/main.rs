@@ -2,6 +2,8 @@
 
 /// Runs the product with each discovered repository shared for the whole command.
 fn run_scoped() -> i32 {
+    // frob:ticket 01M9N1GDHZEJJE83AZY2VQ4D4F
+    frob_cli::update::sweep_previous();
     gob_git::install_content_backend();
     // One process is one command: share each discovered repository for its whole run.
     let _scope = gob_git::DiscoverScope::begin();

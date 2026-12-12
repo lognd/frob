@@ -23,6 +23,7 @@ const NO_CONFIG_VERBS: &[&str] = &[
     "config show",
     "config sync",
     "merge-driver",
+    "update",
 ];
 
 /// The two-sentence intro, the one command, and what `frob init` writes (docs/design/shared/cli-contract.md section 1.4).
