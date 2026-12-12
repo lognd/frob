@@ -4,7 +4,8 @@ title = "E-EVIDENCE-RUNNER-MISSING remedy for a declared vitest or jest says npm
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-12T02:54:16Z"
-updated = "2026-12-12T02:54:16Z"
+updated = "2026-12-12T02:54:19Z"
 +++
