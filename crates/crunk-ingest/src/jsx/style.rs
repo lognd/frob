@@ -172,7 +172,10 @@ pub(super) fn declarations(cx: &Cx<'_>, root_font_size: f64) -> Vec<Declaration>
             }
             for (inner, text) in branches.1 {
                 let at = start + branches.0 + inner;
-                found.push((at, text_declaration(cx, &d.property, text, at, root_font_size)));
+                found.push((
+                    at,
+                    text_declaration(cx, &d.property, text, at, root_font_size),
+                ));
             }
             continue;
         };
