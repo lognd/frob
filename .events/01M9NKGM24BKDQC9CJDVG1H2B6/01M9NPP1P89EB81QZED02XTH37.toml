@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Given a layering claim and an import in the forbidden direction that no flow declares When grimble check runs Then it reports the import", "Given only imports in allowed directions When grimble check runs Then the layering claim reports no finding"]
+moved = []
+at = "2026-12-12T18:01:45Z"
+actor = "lognd"
+rev = 1

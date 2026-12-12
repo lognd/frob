@@ -1,0 +1,6 @@
+kind = "field"
+field = "capability"
+new = "declare a layering claim that the code is checked against"
+at = "2026-12-12T18:01:45Z"
+actor = "lognd"
+rev = 1

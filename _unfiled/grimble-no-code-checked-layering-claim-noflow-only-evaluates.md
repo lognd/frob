@@ -7,6 +7,16 @@ priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-12T17:06:22Z"
-updated = "2026-12-12T18:01:44Z"
+updated = "2026-12-12T18:01:45Z"
 persona = "the grimble model author"
+capability = "declare a layering claim that the code is checked against"
+outcome_text = "an undeclared import in a forbidden direction no longer passes"
+
+[[acceptance]]
+text = "Given a layering claim and an import in the forbidden direction that no flow declares When grimble check runs Then it reports the import"
+bound = false
+
+[[acceptance]]
+text = "Given only imports in allowed directions When grimble check runs Then the layering claim reports no finding"
+bound = false
 +++

@@ -1,0 +1,6 @@
+kind = "field"
+field = "outcome_text"
+new = "an undeclared import in a forbidden direction no longer passes"
+at = "2026-12-12T18:01:45Z"
+actor = "lognd"
+rev = 1
