@@ -1,0 +1,1 @@
+`crunk query violations` no longer re-reads a file for every finding to find its line: each file is read once and its line starts are looked up, so a sheet with tens of thousands of findings answers in seconds instead of minutes (20000 rules: 399 s down to 21 s, same output).

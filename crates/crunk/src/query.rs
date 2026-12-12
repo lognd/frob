@@ -345,6 +345,7 @@ impl Query {
         }
     }
 
+    // frob:ticket 01M9NMGGDN3KVBCR012E8HEQ01
     /// Run the check pipeline and list every finding (suppressed ones flagged `waived`).
     fn violations(&self, loaded: &Loaded) -> Result<Vec<ViolationRow>, CliError> {
         let run =
@@ -365,6 +366,7 @@ impl Query {
             .suppressed
             .iter()
             .map(|(f, e)| (f, Some(e.reason.clone())));
+        let mut lines = LineCache::new();
         let mut rows: Vec<ViolationRow> = active
             .chain(waived)
             .map(|(f, waiver_reason)| {
@@ -376,7 +378,7 @@ impl Query {
                         let line = if start == 0 {
                             0
                         } else {
-                            line_of(&loaded.root, &path, start)
+                            lines.line_of(&loaded.root, &path, start)
                         };
                         (path, line)
                     }
@@ -424,15 +426,64 @@ pub(crate) fn line_of(root: &std::path::Path, path: &str, offset: u32) -> u32 {
     line_of_capped(root, path, offset, LINE_READ_CAP)
 }
 
+// frob:ticket 01M9NMGGDN3KVBCR012E8HEQ01
 /// [`line_of`] with an explicit read `cap`.
 // frob:ticket 01M9NBVN0RCRTJ023458R0Q72V
 fn line_of_capped(root: &std::path::Path, path: &str, offset: u32, cap: u64) -> u32 {
-    let Ok(Some(bytes)) = gob_fs::read_regular_capped_bytes(&root.join(path), cap) else {
-        return 0;
+    LineCache::capped(cap).line_of(root, path, offset)
+}
+
+// frob:ticket 01M9NMGGDN3KVBCR012E8HEQ01
+/// Line lookups over many findings: each file is read once and its newline offsets kept, so a
+/// lookup is a binary search, not a re-read of the file per finding.
+struct LineCache {
+    cap: u64,
+    /// Newline byte offsets per path; `None` when the file cannot be used (fails closed to line 0).
+    files: std::collections::HashMap<String, Option<Vec<u32>>>,
+}
+
+impl LineCache {
+    fn new() -> Self {
+        Self::capped(LINE_READ_CAP)
+    }
+
+    fn capped(cap: u64) -> Self {
+        Self {
+            cap,
+            files: std::collections::HashMap::new(),
+        }
+    }
+
+    // frob:ticket 01M9NMGGDN3KVBCR012E8HEQ01
+    /// The 1-based line holding byte `offset` of `root/path`; the same answer as [`line_of`].
+    fn line_of(&mut self, root: &std::path::Path, path: &str, offset: u32) -> u32 {
+        let cap = self.cap;
+        let newlines = self
+            .files
+            .entry(path.to_owned())
+            .or_insert_with(|| newline_offsets(&root.join(path), cap));
+        let Some(newlines) = newlines else {
+            return 0;
+        };
+        let before = newlines.partition_point(|&n| n < offset);
+        u32::try_from(before + 1).unwrap_or(u32::MAX)
+    }
+}
+
+/// The byte offsets of every `\n` in `full`, or `None` when it is unreadable, not a regular file,
+/// or larger than `cap`.
+fn newline_offsets(full: &std::path::Path, cap: u64) -> Option<Vec<u32>> {
+    let Ok(Some(bytes)) = gob_fs::read_regular_capped_bytes(full, cap) else {
+        return None;
     };
-    let want = usize::try_from(offset).map_or(bytes.len(), |n| n.min(bytes.len()));
-    let lines = bytes[..want].split(|b| *b == b'\n').count();
-    u32::try_from(lines).unwrap_or(u32::MAX)
+    Some(
+        bytes
+            .iter()
+            .enumerate()
+            .filter(|(_, b)| **b == b'\n')
+            .filter_map(|(i, _)| u32::try_from(i).ok())
+            .collect(),
+    )
 }
 
 #[cfg(test)]
@@ -450,5 +501,25 @@ mod tests {
         assert_eq!(line_of_capped(dir.path(), "a.css", 2, 3), 0, "over the cap");
         assert_eq!(line_of_capped(dir.path(), "missing.css", 2, 64), 0);
         assert_eq!(line_of_capped(dir.path(), ".", 2, 64), 0, "a directory");
+    }
+
+    // frob:ticket 01M9NMGGDN3KVBCR012E8HEQ01
+    // frob:tests crates/crunk/src/query.rs::LineCache.line_of
+    #[test]
+    fn a_cache_answers_every_offset_of_a_file_like_a_fresh_read() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let text = "a\nbb\n\nccc\n";
+        std::fs::write(dir.path().join("a.css"), text).expect("write");
+        let mut cache = super::LineCache::new();
+        for offset in 0..=u32::try_from(text.len()).expect("small") + 2 {
+            let upto = usize::try_from(offset).expect("small").min(text.len());
+            let expected = text[..upto].matches('\n').count() + 1;
+            assert_eq!(
+                cache.line_of(dir.path(), "a.css", offset),
+                u32::try_from(expected).expect("small"),
+                "offset {offset}"
+            );
+        }
+        assert_eq!(cache.line_of(dir.path(), "missing.css", 2), 0);
     }
 }
