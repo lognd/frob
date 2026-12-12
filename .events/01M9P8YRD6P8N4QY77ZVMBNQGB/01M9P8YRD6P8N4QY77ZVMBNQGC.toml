@@ -1,0 +1,8 @@
+kind = "create"
+title = "land flags a file under an excluded path (conformance/** prep.py)"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T23:21:05Z"
+actor = "lognd"
+rev = 1
