@@ -62,3 +62,16 @@ fn provides_without_via_is_a_parse_error() {
     );
     assert!(parsed.is_damaged());
 }
+
+// frob:ticket 01M9NKGBG2X21KP398BXMK56X3
+// frob:tests crates/grimble-model/src/parse.rs::may
+#[test]
+fn may_via_says_it_is_not_implemented_and_points_at_the_alternatives() {
+    let parsed = parse_file(
+        "design/m.grmb",
+        b"grimble = \"2\";\nmodule m;\nnode a : trusted {\n  may fs.write(\"d/**\") via \"src/a.rs::f\";\n}\n",
+    );
+    assert!(parsed.is_damaged());
+    let msg = format!("{:?}", parsed.diags);
+    assert!(msg.contains("not implemented") && msg.contains("provides"), "{msg}");
+}

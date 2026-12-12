@@ -1411,6 +1411,7 @@ impl Parser<'_> {
         })
     }
 
+    // frob:ticket 01M9NKGBG2X21KP398BXMK56X3
     fn may(&mut self) -> PResult<May> {
         let atom = self.atom()?;
         let args = self.grant_args()?;
@@ -1419,6 +1420,14 @@ impl Parser<'_> {
         } else {
             None
         };
+        if self.at_kw("via") {
+            return fail(
+                self.peek().span,
+                "`may ... via` is in the capabilities grammar but not implemented yet: a grant takes \
+                 `at` (the calling symbol) only; declare the boundary with `provides ... via` on the \
+                 provider's node and restrict callers with `at` or a `claim never ... except via`",
+            );
+        }
         let attrs = self.key_vals()?;
         Ok(May {
             atom,
