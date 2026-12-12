@@ -1,0 +1,6 @@
+kind = "field"
+field = "body"
+new = """Repro: k() { find . -exec rm {} +; } and k2() { python3 -c 'import os; os.system("x")'; }. Neither is reported (xargs rm is). Source: docs/audits/grimble-redteam-2026-12d.md"""
+at = "2026-12-12T14:43:00Z"
+actor = "lognd"
+rev = 1
