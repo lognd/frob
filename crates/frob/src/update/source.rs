@@ -171,6 +171,7 @@ impl GithubSource {
 
     /// GET `url`; the token and the JSON accept header go only to this source's API root.
     // frob:ticket 01M9N1GDHZEJJE83AZY2VQ4D4F
+    // frob:ticket 01M9NHZMQGATQN45GACSSGPN1S
     fn get(
         &self,
         url: &str,
@@ -180,7 +181,7 @@ impl GithubSource {
             .method("GET")
             .uri(url)
             .header(header::USER_AGENT, USER_AGENT);
-        if url.starts_with(&self.root) {
+        if same_origin(url, &self.root) {
             b = b
                 .header(header::ACCEPT, "application/vnd.github+json")
                 .header("X-GitHub-Api-Version", "2022-11-28");
@@ -281,13 +282,45 @@ impl ReleaseSource for GithubSource {
     }
 
     // frob:ticket 01M9N1GDHZEJJE83AZY2VQ4D4F
+    // frob:ticket 01M9NHZMQGATQN45GACSSGPN1S
     fn download(&self, url: &str, max: u64) -> Result<Vec<u8>, SourceError> {
+        let secure = url
+            .parse::<ureq::http::Uri>()
+            .is_ok_and(|u| u.scheme_str() == Some("https"));
+        if !secure && !same_origin(url, &self.root) {
+            return Err(SourceError::Malformed(format!(
+                "refusing a download over a non-https url: {url}"
+            )));
+        }
         let mut resp = self.get(url, None)?;
         resp.body_mut()
             .with_config()
             .limit(max)
             .read_to_vec()
             .map_err(|e| SourceError::Malformed(format!("download of {url}: {e}")))
+    }
+}
+
+/// The scheme, lowercase host and port (default filled in) of `url`, or `None` when it is not an absolute http(s) URL.
+// frob:ticket 01M9NHZMQGATQN45GACSSGPN1S
+fn origin_of(url: &str) -> Option<(String, String, u16)> {
+    let uri: ureq::http::Uri = url.parse().ok()?;
+    let scheme = uri.scheme_str()?.to_ascii_lowercase();
+    let port = match (uri.port_u16(), scheme.as_str()) {
+        (Some(p), _) => p,
+        (None, "https") => 443,
+        (None, "http") => 80,
+        _ => return None,
+    };
+    Some((scheme, uri.host()?.to_ascii_lowercase(), port))
+}
+
+/// Whether `url` has exactly the scheme, host and port of `root`; a prefix match is not enough.
+// frob:ticket 01M9NHZMQGATQN45GACSSGPN1S
+fn same_origin(url: &str, root: &str) -> bool {
+    match (origin_of(url), origin_of(root)) {
+        (Some(a), Some(b)) => a == b,
+        _ => false,
     }
 }
 
@@ -756,14 +789,44 @@ mod tests {
 
     // frob:tests crates/frob/src/update/source.rs::GithubSource.download
     #[test]
-    fn github_download_sends_no_token_off_the_api_root() {
-        let (root, seen) =
+    fn github_download_refuses_a_plain_http_url_off_the_api_root() {
+        let (root, _seen) =
             serve("HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\nabcd");
-        let source = GithubSource::with_root("http://api.invalid", Some("tok".into()));
-        let got = source
+        let source = GithubSource::with_root("https://api.invalid", Some("tok".into()));
+        let err = source
             .download(&format!("{root}/file"), 100)
-            .expect("download");
-        assert_eq!(got, b"abcd");
+            .expect_err("http refused");
+        assert!(matches!(err, SourceError::Malformed(_)));
+    }
+
+    // frob:ticket 01M9NHZMQGATQN45GACSSGPN1S
+    // frob:tests crates/frob/src/update/source.rs::same_origin
+    #[test]
+    fn same_origin_is_exact_on_scheme_host_and_port() {
+        let root = "https://api.github.com";
+        assert!(same_origin("https://api.github.com/repos/x", root));
+        assert!(same_origin("https://API.github.com:443/x", root));
+        assert!(!same_origin("https://api.github.com.evil.example/x", root));
+        assert!(!same_origin("https://api.github.com@evil.example/x", root));
+        assert!(!same_origin("http://api.github.com/x", root));
+        assert!(!same_origin("https://api.github.com:8443/x", root));
+        assert!(!same_origin("not a url", root));
+        let local = "http://127.0.0.1:5361";
+        assert!(same_origin("http://127.0.0.1:5361/a.zip", local));
+        assert!(!same_origin("http://127.0.0.1:53613/a.zip", local));
+        assert!(!same_origin("http://127.0.0.1:536/a.zip", local));
+    }
+
+    // frob:ticket 01M9NHZMQGATQN45GACSSGPN1S
+    // frob:tests crates/frob/src/update/source.rs::GithubSource.get
+    #[test]
+    fn github_get_sends_no_token_to_a_host_the_root_merely_prefixes() {
+        let (other, seen) =
+            serve("HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\nabcd");
+        // The root's text is a strict prefix of the listener's url (the port loses its last digit).
+        let prefix = &other[..other.len() - 1];
+        let source = GithubSource::with_root(prefix, Some("tok".into()));
+        source.get(&format!("{other}/a.zip"), None).expect("get");
         assert!(
             !seen
                 .join()
@@ -778,7 +841,7 @@ mod tests {
     fn github_download_refuses_a_body_over_the_limit() {
         let (root, _served) =
             serve("HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\nabcd");
-        let source = GithubSource::with_root("http://api.invalid", Some("tok".into()));
+        let source = GithubSource::with_root(root.clone(), Some("tok".into()));
         let err = source
             .download(&format!("{root}/file"), 2)
             .expect_err("too big");
