@@ -1785,8 +1785,23 @@ fn shadowed_root(
         .shadows(root, line)
 }
 
+// frob:ticket 01M9P03RKTZKHYT2QVJYWWDBHP
+fn spelled_is_no_proof(
+    language: &str,
+    callee: &str,
+    mut hits: Vec<Hit>,
+    is_path: &mut impl FnMut(&str) -> bool,
+) -> Vec<Hit> {
+    if language == "python" && callee.rsplit_once('.').is_some_and(|(r, _)| !is_path(r)) {
+        hits.retain(|h| !h.certain);
+    }
+    hits
+}
+
 // frob:ticket 01M98BEV7QARMMTN7GAFBV51ZG
 // frob:ticket 01M9NGEGJNYGC5K5WEP65CWY7V
+// frob:ticket 01M9P03RKTZKHYT2QVJYWWDBHP
+#[allow(clippy::too_many_lines)]
 fn observe(cx: &Cx<'_>) -> Uses {
     let edges: Vec<_> = cx
         .graph
@@ -1842,7 +1857,8 @@ fn observe(cx: &Cx<'_>) -> Uses {
         let vocab = vocabs
             .entry(code.language.clone())
             .or_insert_with(|| vocabularies(&code.language, cx.packs));
-        let mut hits = atoms_of(vocab, &code.language, callee, &mut is_path);
+        let hits = atoms_of(vocab, &code.language, callee, &mut is_path);
+        let hits = spelled_is_no_proof(&code.language, callee, hits, &mut is_path);
         // a parameter or literal local named like the callee's root is not the module (01M9NGEGJNYGC5K5WEP65CWY7V)
         if !hits.is_empty()
             && code.language == "python"
@@ -1857,12 +1873,6 @@ fn observe(cx: &Cx<'_>) -> Uses {
         // frob:ticket 01M9P03RKTZKHYT2QVJYWWDBHP
         // A spelled Python `os.system` is no proof: its head may be a loop, `except`, comprehension,
         // `case` or `with` binding, so the import-resolving pass (`scan_resolved`) alone proves it.
-        if code.language == "python"
-            && let Some((recv, _)) = callee.rsplit_once('.')
-            && !is_path(recv)
-        {
-            hits.retain(|h| !h.certain);
-        }
         if !hits.is_empty() && builder_import(&mut expanded, code, e.line, callee) {
             tracing::debug!(callee, "import roots the call in a non-process crate");
             continue;
