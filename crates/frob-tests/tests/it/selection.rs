@@ -155,6 +155,25 @@ fn a_changed_file_with_no_adapter_is_unresolved_not_ignored() {
     assert!(findings[0].message.contains("tools/gen.lua"));
 }
 
+// frob:ticket 01M9M2RK17BXQRPT4QQ9FTV16X
+// frob:tests crates/frob-tests/src/touched.rs::touched_set
+#[test]
+fn files_the_base_gained_after_the_branch_point_are_not_touched() {
+    let (dir, _base) = fixture();
+    let p = dir.path();
+    git(p, &["checkout", "-q", "-b", "topic"]);
+    git(p, &["checkout", "-q", "main"]);
+    write(p, "tickets/T1/events/0001.toml", "kind = \"claimed\"\n");
+    git(p, &["add", "-A"]);
+    git(p, &["commit", "-q", "-m", "main moves on"]);
+    git(p, &["checkout", "-q", "topic"]);
+    let repo = Repo::discover(p).expect("repo");
+    let graph = build_repo_graph(p).expect("graph");
+    let touched = touched_set(&repo, &graph, "main").expect("touched");
+    assert!(touched.files.is_empty(), "{:?}", touched.files);
+    assert!(touched.unresolved_files.is_empty());
+}
+
 #[test]
 fn an_untouched_tree_selects_nothing_and_a_touched_test_file_selects_its_tests() {
     let (dir, base) = fixture();

@@ -166,7 +166,18 @@ pub fn bump_mtimes(root: &Path, files: &[String]) -> usize {
     bumped
 }
 
-/// Files changed between `base` and the work tree, and the changed symbols among `graph`'s.
+// frob:ticket 01M9M2RK17BXQRPT4QQ9FTV16X
+/// The commit to diff the work tree against: the merge base of `base` and `HEAD`, so what `base` gained after the branch point is not counted as this branch's change.
+///
+/// `base` itself when it shares no history with `HEAD` or either does not resolve (the diff then reports the resolution error).
+fn diff_base(repo: &Repo, base: &str) -> String {
+    match repo.merge_base(base, "HEAD") {
+        Ok(Some(oid)) => oid.to_string(),
+        Ok(None) | Err(_) => base.to_owned(),
+    }
+}
+
+/// Files changed between `base` (from its merge base with `HEAD`) and the work tree, and the changed symbols among `graph`'s.
 ///
 /// A symbol is touched when it is new in a changed Rust, Python or C# file or its signature or
 /// body digest differs from the same symref at `base`. Deleted symbols cannot be
@@ -176,7 +187,10 @@ pub fn bump_mtimes(root: &Path, files: &[String]) -> usize {
 /// # Errors
 ///
 /// [`crate::TestsError::Git`] when `base` does not resolve or a diff fails.
+// frob:ticket 01M9M2RK17BXQRPT4QQ9FTV16X
 pub fn touched_set(repo: &Repo, graph: &SymbolGraph, base: &str) -> Result<TouchedSet> {
+    let merge_base = diff_base(repo, base);
+    let base = merge_base.as_str();
     let changed = repo.diff_names(&TreeRef::Ref(base.to_owned()), &TreeRef::WorkTree)?;
     let files: Vec<String> = changed.iter().map(|c| c.path.clone()).collect();
     let mut symbols: BTreeSet<Symref> = BTreeSet::new();
