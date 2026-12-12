@@ -61,8 +61,16 @@ impl Command for Why {
         Ok(Self { target: a.target })
     }
 
+    // frob:ticket 01M9KTG9EXWBVMJMMQXVA410WG
     fn run(&self, ctx: &Context) -> Outcome<WhyData> {
         let root = locate_root(&ctx.cwd);
+        let file = target_file(&self.target);
+        if !root.join(file).is_file() {
+            return Err(CliError::Usage(format!(
+                "`{}` names no file under the repository (`{file}`); give `file:line` or `file::symbol`",
+                self.target
+            )));
+        }
         // Read-only view: leave no telemetry or precision history behind.
         let options = CheckOptions {
             skip_telemetry: true,
@@ -79,6 +87,18 @@ impl Command for Why {
         lines.extend(data.findings.iter().map(|f| format!("  finding: {f}")));
         lines.extend(data.exceptions.iter().map(|e| format!("  exception: {e}")));
         Ok(Payload::new(data).with_rendered(lines))
+    }
+}
+
+// frob:ticket 01M9KTG9EXWBVMJMMQXVA410WG
+/// The file part of a `file:line` or `file::symbol` target (the whole text when it has neither).
+fn target_file(target: &str) -> &str {
+    if let Some((file, _)) = target.split_once("::") {
+        return file;
+    }
+    match target.rsplit_once(':') {
+        Some((file, line)) if !line.is_empty() && line.bytes().all(|b| b.is_ascii_digit()) => file,
+        _ => target,
     }
 }
 
@@ -148,6 +168,14 @@ mod tests {
         let d = why_of(&doc(), &[], "src/x.py:3");
         assert_eq!(d.verdict, "denied");
         assert!(d.findings[0].contains("narrowest grant: may fs.write"));
+    }
+
+    // frob:tests crates/grimble/src/why_cmd.rs::target_file
+    #[test]
+    fn target_file_strips_line_and_symbol() {
+        assert_eq!(target_file("src/x.py:30"), "src/x.py");
+        assert_eq!(target_file("src/x.py::f"), "src/x.py");
+        assert_eq!(target_file("bad"), "bad");
     }
 
     // frob:tests crates/grimble/src/why_cmd.rs::why_of
