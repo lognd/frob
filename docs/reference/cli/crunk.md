@@ -120,6 +120,7 @@ Flags a verb declares itself:
 | `gallery triage` | `--state <ID>` | Only this state |
 | `import dtcg` | `--dry-run` | Report what would change without changing it |
 | `import dtcg` | `--store <PATH>` | Where to keep the document (default design/tokens.dtcg.json) |
+| `init` | `--css-root <DIR>` | Directory holding the stylesheets (default: an existing css/ style/ stylesheets/ dir, else styles) |
 | `init` | `--force` | Overwrite an existing crunk.toml and reset.css |
 | `init` | `--preset <PRESET>` | Starter design spec to write |
 | `new` | `--dry-run` | Report what would change without changing it |
