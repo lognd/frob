@@ -470,6 +470,17 @@ fn assign_and_unassign_are_idempotent_and_say_capacity_is_not_enforced_yet() {
 }
 
 #[test]
+fn assign_shows_the_state_derived_for_today_not_the_stored_planned() {
+    // frob:ticket 01M9P6BN8RA5X9WYS01YTYAHWN
+    // frob:tests crates/frob/src/cycle_cmd.rs::CycleAssign
+    let repo = Repo::new();
+    let c = window(&repo, -1, 5, None);
+    let t = repo.ticket("todo", "3");
+    let v = repo.ok(&["cycle", "assign", &t, id(&c)]);
+    assert_eq!(v["data"]["cycle"]["state"], "active");
+}
+
+#[test]
 fn assign_defaults_to_the_open_cycle_holding_today_else_the_next_planned() {
     // frob:tests crates/frob/src/cycle_cmd.rs::CycleAssign
     // frob:tests crates/frob-pm/src/cycle/assign.rs::default_cycle

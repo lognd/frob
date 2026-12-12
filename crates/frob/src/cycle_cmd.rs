@@ -136,7 +136,10 @@ pub struct CycleView {
 impl CycleView {
     /// View `c`, reading its member tickets from `ledger` and its review events from `store`.
     // frob:ticket 01M92Y4FMXMDA2EQM1G1DR1HHS
+    // frob:ticket 01M9P6BN8RA5X9WYS01YTYAHWN
     fn of(c: &Cycle, store: PmStore<'_>) -> Self {
+        // A cycle folded from the ledger carries its stored state; show the one derived for today.
+        let c = &with_state(c.clone(), store.today());
         let ledger = store.ledger();
         let summaries = member_summaries(ledger, &c.tickets);
         let tickets = c
