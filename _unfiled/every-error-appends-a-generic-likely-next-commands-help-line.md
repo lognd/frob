@@ -4,9 +4,10 @@ title = "Every error appends a generic 'likely next commands' help line and a gu
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T17:40:38Z"
-updated = "2026-12-12T17:40:38Z"
+updated = "2026-12-12T19:04:09Z"
 +++
 
 Each failure, including usage errors, prints 'help: likely next commands: frob ticket doable, frob work ~ID, frob check' and 'help: guide: docs/guides/quickstart.md' regardless of the error. In a scratch project docs/guides/quickstart.md does not exist (path is relative to the frob source repo). Make the hint relate to the error, and point at a URL or 'frob tour' or drop it. Pilot 2026-12g finding 13.
