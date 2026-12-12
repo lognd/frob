@@ -1,0 +1,12 @@
+kind = "create"
+title = "grimble: TypeScript remote import, Deno and Bun runtimes, and common third-party spawn/db clients give no finding"
+type = "bug"
+category = "todo"
+priority = "medium"
+points = 5
+labels = ["grimble", "redteam"]
+acceptance = ["import 'https://..' and import('https://..') report net.connect or code.eval; Deno.run, Deno.readTextFile, Bun.spawn map to process.spawn and fs.read", "execa, shelljs, open, ky, pg, better-sqlite3 and worker_threads Worker have vocabulary entries or an unknown-callee unresolved"]
+body = "Also (0,eval)(s) and setTimeout(string) are silent. Measured 12h: t13, t24, t25, t27, u11-13, u36, u41, u42, u44, u50-52."
+at = "2026-12-12T20:46:30Z"
+actor = "lognd"
+rev = 1
