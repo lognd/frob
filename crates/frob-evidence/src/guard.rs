@@ -39,19 +39,35 @@ fn short(text: &str) -> String {
 /// One warning per record whose `head` is not an ancestor of `tip` (a force push or rebase after measuring).
 ///
 /// Records without a `head` and heads the repository cannot resolve are skipped: only a provable non-ancestor warns.
+/// A record that a later record of the same reference and criteria (`records` are oldest first) re-measured
+/// on an ancestor of `tip` is superseded and does not warn: evidence re-added after a rebase is the fix.
+// frob:ticket 01M9P4MSRGAG2JJV3XFM25NQAN
 pub fn stale_head_warnings(
     repo: &gob_git::Repo,
     records: &[EvidenceRecord],
     tip: &str,
 ) -> Vec<String> {
-    records
+    let ancestry: Vec<Option<bool>> = records
         .iter()
-        .filter_map(|r| {
+        .map(|r| {
             let head = r.head.as_deref()?;
             let measured = repo.rev_parse(head).ok()?;
-            let ancestor = repo.merge_base(head, tip).ok()? == Some(measured);
+            Some(repo.merge_base(head, tip).ok()? == Some(measured))
+        })
+        .collect();
+    records
+        .iter()
+        .enumerate()
+        .filter_map(|(i, r)| {
+            let head = r.head.as_deref()?;
+            let ancestor = ancestry[i]?;
             tracing::debug!(reference = %r.reference, head, tip, ancestor, "evidence head checked");
-            (!ancestor).then(|| {
+            let superseded = (i + 1..records.len()).any(|j| {
+                ancestry[j] == Some(true)
+                    && records[j].reference == r.reference
+                    && records[j].accepts == r.accepts
+            });
+            (!ancestor && !superseded).then(|| {
                 format!(
                     "evidence `{}` measured {}, which is not an ancestor of {}; re-measure after the rebase or force push",
                     r.reference,

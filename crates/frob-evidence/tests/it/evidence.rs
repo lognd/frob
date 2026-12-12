@@ -1229,6 +1229,43 @@ fn stale_head_warns_only_for_a_head_that_is_not_an_ancestor_of_the_tip() {
     assert!(warns[0].contains(&side[..12]), "{warns:?}");
 }
 
+// frob:ticket 01M9P4MSRGAG2JJV3XFM25NQAN
+// frob:tests crates/frob-evidence/src/guard.rs::stale_head_warnings
+#[test]
+fn evidence_re_added_after_a_rebase_supersedes_the_stale_record() {
+    let dir = repo("base");
+    let p = dir.path();
+    let repo_h = Repo::discover(p).expect("repo");
+    let first = frob_evidence::guard::head_of(&repo_h).expect("head");
+    git(p, &["commit", "-q", "--allow-empty", "-m", "second"]);
+    let tip = frob_evidence::guard::head_of(&Repo::discover(p).expect("repo")).expect("tip");
+    git(p, &["checkout", "-q", "-b", "side", &first]);
+    git(p, &["commit", "-q", "--allow-empty", "-m", "side"]);
+    let side = frob_evidence::guard::head_of(&Repo::discover(p).expect("repo")).expect("side");
+    let mk = |head: &str, reference: &str| {
+        let mut r = hash_file(
+            p,
+            "data.txt",
+            &[],
+            frob_ledger::model::Stamp::from_unix(1_800_000_000),
+        )
+        .expect("hash");
+        r.head = Some(head.to_owned());
+        r.reference = reference.to_owned();
+        r
+    };
+    let repo_h = Repo::discover(p).expect("repo");
+    // Old measurement on the pre-rebase commit, then the same reference re-measured on the tip.
+    let redone = [mk(&side, "data.txt"), mk(&tip, "data.txt")];
+    assert!(frob_evidence::guard::stale_head_warnings(&repo_h, &redone, &tip).is_empty());
+    // A different reference is not a re-measurement of the stale one.
+    let other = [mk(&side, "data.txt"), mk(&tip, "other.txt")];
+    assert_eq!(
+        frob_evidence::guard::stale_head_warnings(&repo_h, &other, &tip).len(),
+        1
+    );
+}
+
 // frob:ticket 01M7Y5ZP89J1XC63S4448HACSB
 // frob:tests crates/frob-evidence/src/provider.rs::run_command
 #[test]
