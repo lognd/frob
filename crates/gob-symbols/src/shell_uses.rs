@@ -4,8 +4,10 @@
 //! A path is `sh.` plus the command name (`sh.rm`). Resolution is over tree-sitter nodes:
 //!
 //! - an alias (`alias r=rm`) is followed to its target word, so `r -rf x` is `sh.rm`;
-//! - a function the file defines (`rm() { ...; }`) shadows the command of that name, so a call to
-//!   it names nothing;
+//! - a function the file defines (`rm() { ...; }`) shadows the command of that name from its
+//!   definition on, so a call to it names nothing; a top-level one shadows the rest of the file, one
+//!   defined inside function `F` the rest of `F`. A use another function's definition may or may
+//!   not have shadowed is `maybe` (reported Unresolved), never dropped;
 //! - an absolute path in a standard bin directory (`/bin/rm`) is the command of that basename;
 //! - the wrappers `env`, `command`, `exec`, `nohup`, `sudo`, `xargs`, `time`, `builtin` are
 //!   reported and the command they run is resolved too;
@@ -18,12 +20,14 @@
 //! functions defined in a sourced file, `PATH` rewrites and `command_not_found` handlers.
 
 // frob:ticket 01M64VBRKZE3BBSQNX21PKHMPA
+// frob:ticket 01M9NB9R97APNEG0H6D3FB8M1B
 
 use std::collections::BTreeMap;
 
 use tree_sitter::Node;
 
 use crate::canon::PathUse;
+use crate::lexscope::{Span, Table};
 
 /// Deepest alias chain followed (`alias a=b; alias b=rm`).
 const MAX_ALIAS_DEPTH: usize = 6;
@@ -45,10 +49,33 @@ const BIN_DIRS: &[&str] = &[
 /// Shells whose `-c` argument is a script run by name.
 const SHELLS: &[&str] = &["bash", "sh", "zsh", "dash", "ksh"];
 
+/// Whether a function the file defines stands in for a command at one use.
+enum Shadow {
+    /// No function of that name can have run: the command is the real one.
+    Real,
+    /// The function has run by now, so the use calls it, not the command.
+    Shadowed,
+    /// The function may have run (a definition in another function, or after a call site).
+    Maybe,
+}
+
+/// The function definition enclosing `n`, if any.
+fn enclosing_function(n: Node<'_>) -> Option<Node<'_>> {
+    let mut at = n.parent();
+    while let Some(p) = at {
+        if p.kind() == "function_definition" {
+            return Some(p);
+        }
+        at = p.parent();
+    }
+    None
+}
+
 /// Per-file facts gathered before commands are resolved.
 struct Cx<'s> {
     src: &'s str,
-    funcs: Vec<String>,
+    /// Defined functions, each visible from its definition in the scope that defines it.
+    funcs: Table<()>,
     aliases: BTreeMap<String, String>,
     out: Vec<PathUse>,
 }
@@ -57,16 +84,12 @@ struct Cx<'s> {
 pub(crate) fn scan(src: &str, root: Node<'_>) -> Vec<PathUse> {
     let mut cx = Cx {
         src,
-        funcs: Vec::new(),
+        funcs: Table::default(),
         aliases: BTreeMap::new(),
         out: Vec::new(),
     };
     cx.collect(root);
-    tracing::debug!(
-        funcs = cx.funcs.len(),
-        aliases = cx.aliases.len(),
-        "shell: definitions bound"
-    );
+    tracing::debug!(aliases = cx.aliases.len(), "shell: definitions bound");
     cx.visit(root);
     cx.out
 }
@@ -130,7 +153,16 @@ impl Cx<'_> {
         match n.kind() {
             "function_definition" => {
                 if let Some(name) = n.child_by_field_name("name") {
-                    self.funcs.push(self.text(name).to_owned());
+                    let span = match enclosing_function(n) {
+                        Some(f) => Span::new(f.start_byte(), f.end_byte(), n.start_byte()),
+                        None => Span {
+                            from: n.start_byte(),
+                            ..Span::file()
+                        },
+                    };
+                    let src = self.src;
+                    self.funcs
+                        .declare(&src[name.start_byte()..name.end_byte()], span, ());
                 }
             }
             "command" => {
@@ -167,9 +199,35 @@ impl Cx<'_> {
         }
     }
 
+    /// Whether a function the file defines stands in for the command `name` run at `at`.
+    ///
+    /// A function shadows from its definition on: a top-level one for the rest of the file, one
+    /// defined inside function `F` for the rest of `F`'s body. Anywhere else a definition may or
+    /// may not have run (a call inside a function, a use after `F` defined it) and the use is
+    /// [`Shadow::Maybe`], so it is reported Unresolved rather than dropped (ticket 3FB8M1B).
+    // frob:ticket 01M9NB9R97APNEG0H6D3FB8M1B
+    fn shadow(&self, name: &str, at: Node<'_>) -> Shadow {
+        let (start, end) = (at.start_byte(), at.end_byte());
+        let defs = self.funcs.declared(name);
+        if defs.is_empty() {
+            return Shadow::Real;
+        }
+        if !self.funcs.visible(name, start, end).is_empty() {
+            return Shadow::Shadowed;
+        }
+        let top_level = enclosing_function(at).is_none();
+        if defs.iter().all(|d| top_level && start < d.span.from) {
+            Shadow::Real
+        } else {
+            Shadow::Maybe
+        }
+    }
+
     /// Follows aliases, then strips a standard bin directory; `None` when a function shadows it
-    /// or the word is a path to some other file.
-    fn canon(&self, name: &str) -> Option<String> {
+    /// or the word is a path to some other file. The flag is true when a function only possibly
+    /// shadows it (see [`Self::shadow`]).
+    // frob:ticket 01M9NB9R97APNEG0H6D3FB8M1B
+    fn canon(&self, name: &str, at: Node<'_>) -> Option<(String, bool)> {
         let mut cur = name.to_owned();
         for _ in 0..MAX_ALIAS_DEPTH {
             match self.aliases.get(&cur) {
@@ -177,17 +235,27 @@ impl Cx<'_> {
                 _ => break,
             }
         }
-        if self.funcs.contains(&cur) {
-            tracing::trace!(name, "shell: function shadows command");
-            return None;
-        }
+        let maybe = match self.shadow(&cur, at) {
+            Shadow::Shadowed => {
+                tracing::trace!(name, "shell: function shadows command");
+                return None;
+            }
+            Shadow::Maybe => {
+                tracing::debug!(
+                    name,
+                    "shell: a function of this name may shadow the command"
+                );
+                true
+            }
+            Shadow::Real => false,
+        };
         if let Some(base) = BIN_DIRS.iter().find_map(|d| cur.strip_prefix(d)) {
-            return Some(base.to_owned());
+            return Some((base.to_owned(), maybe));
         }
-        (!cur.contains('/') && !cur.is_empty()).then_some(cur)
+        (!cur.contains('/') && !cur.is_empty()).then_some((cur, maybe))
     }
 
-    fn emit(&mut self, at: Node<'_>, path: String, computed: bool) {
+    fn emit(&mut self, at: Node<'_>, path: String, computed: bool, maybe: bool) {
         let spelled = self.text(at).to_owned();
         self.out.push(PathUse {
             offset: at.start_byte(),
@@ -199,7 +267,7 @@ impl Cx<'_> {
             external_root: false,
             computed,
             wildcards: Vec::new(),
-            maybe: false,
+            maybe,
         });
     }
 
@@ -211,15 +279,17 @@ impl Cx<'_> {
                 at = head.start_byte(),
                 "shell: expansion in command position"
             );
-            self.emit(head, String::new(), true);
+            self.emit(head, String::new(), true, false);
             return;
         };
-        let Some(cmd) = self.canon(&name) else { return };
+        let Some((cmd, maybe)) = self.canon(&name, head) else {
+            return;
+        };
         let args = &words[1..];
         let any_dynamic = args.iter().any(|a| self.literal(*a).is_none());
         let computed = (cmd == "eval" && any_dynamic)
             || (SHELLS.contains(&cmd.as_str()) && self.dynamic_script(args));
-        self.emit(head, format!("sh.{cmd}"), computed);
+        self.emit(head, format!("sh.{cmd}"), computed, maybe);
         if WRAPPERS.contains(&cmd.as_str()) {
             let next = args.iter().position(|a| {
                 self.literal(*a)
@@ -274,6 +344,44 @@ mod tests {
     fn function_shadows_the_command() {
         let p = paths("rm() { echo hi; }\nrm -rf x\n");
         assert!(!p.contains(&"sh.rm".to_owned()), "{p:?}");
+    }
+
+    fn curl_maybe(src: &str) -> Vec<bool> {
+        uses(src)
+            .into_iter()
+            .filter(|u| u.path == "sh.curl")
+            .map(|u| u.maybe)
+            .collect()
+    }
+
+    // frob:ticket 01M9NB9R97APNEG0H6D3FB8M1B
+    // frob:tests crates/gob-symbols/src/canon.rs::path_uses
+    #[test]
+    fn a_decoy_function_in_one_function_does_not_hide_curl_elsewhere() {
+        let src = "k1() { curl http://x; }\nk2() { curl() { :; }; curl http://x; }\nk3() { curl http://y; }\n";
+        // k1 and k3 may run after k2 defined the decoy: reported, never dropped.
+        assert_eq!(curl_maybe(src), vec![true, true], "{src}");
+    }
+
+    // frob:ticket 01M9NB9R97APNEG0H6D3FB8M1B
+    // frob:tests crates/gob-symbols/src/canon.rs::path_uses
+    #[test]
+    fn a_top_level_use_before_the_definition_is_real() {
+        assert_eq!(curl_maybe("curl http://x\ncurl() { :; }\n"), vec![false]);
+        assert_eq!(
+            curl_maybe("curl() { :; }\ncurl http://x\n"),
+            Vec::<bool>::new()
+        );
+    }
+
+    // frob:ticket 01M9NB9R97APNEG0H6D3FB8M1B
+    // frob:tests crates/gob-symbols/src/canon.rs::path_uses
+    #[test]
+    fn a_call_inside_a_function_before_a_later_definition_is_maybe() {
+        assert_eq!(
+            curl_maybe("f() { curl http://x; }\ncurl() { :; }\nf\n"),
+            vec![true]
+        );
     }
 
     // frob:tests crates/gob-symbols/src/canon.rs::path_uses

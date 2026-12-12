@@ -10,7 +10,9 @@
 //! "node:child_process"`, `const { exec } = require("child_process")`, `import fs = require("fs")`
 //! and the ambient globals (`fetch`, `process`, `Deno`, `globalThis.fetch`) in the TypeScript
 //! family; `using` namespaces, `using static`, `using A = X.Y`, `global::` and fully qualified
-//! names in C#. A name the program binds itself (a local `fs`, a class `File`) resolves to nothing.
+//! names in C#. A name the program binds itself (a local `fs`, a class `File`) resolves to nothing, but
+//! only where that binding is in scope (see `lexscope`): a shadow in one function leaves the
+//! import visible in every other, and a use two bindings could reach is reported unresolved.
 //!
 //! `import("m").then(cb)` binds the first parameter of an inline callback `cb` to the module `m`,
 //! inside `cb` only (so `m` may name different modules in different callbacks). A callback that is
@@ -28,14 +30,15 @@
 // frob:ticket 01M642307T98S89GQ4APKW7X2J
 // frob:ticket 01M67HFSK2YWDBR37W8NTP5BXK
 // frob:ticket 01M973TCJ90FQDPJHT1WTY5YN7
-
-use std::collections::BTreeMap;
+// frob:ticket 01M9NB94X3WXSGDAAFDAEWDCSE
+// frob:ticket 01M9NB9K7VT8WJYVGQ5CNFJ9K7
 
 use gob_ir::const_value::{ConstValue, Fragment};
 use gob_ir::name_lookup::{LookupKind, Resolved, concat, literal, primitive, resolve_name};
 use tree_sitter::Node;
 
 use crate::canon::{COMPUTED, PathUse, known_prefix};
+use crate::lexscope::{Span, Table};
 use crate::tree_text::text;
 
 /// Ambient TypeScript-family globals a capability can hide behind when the program binds none.
@@ -92,21 +95,24 @@ enum Bind<'t> {
     Opaque,
 }
 
-/// A name a `.then` callback binds to the module its `import(..)` loads, visible only inside that callback.
-struct Scoped<'t> {
-    start: usize,
-    end: usize,
-    name: String,
-    bind: Bind<'t>,
+/// What a name denotes at one position.
+enum Found<'a, 't> {
+    /// No declaration of the name is visible there.
+    Unbound,
+    /// The visible declarations of the innermost scope that declares it (several when it may have
+    /// been rebound, or is declared twice in one scope).
+    /// `None` is a value nothing is known about (a parameter, or a rebinding).
+    Bound(Vec<Option<&'a Bind<'t>>>),
 }
 
 struct Cx<'s, 't> {
     src: &'s str,
     /// The language tag the primitive table is keyed by (`typescript` or `csharp`).
     lang: &'static str,
-    binds: BTreeMap<String, Vec<Bind<'t>>>,
-    /// Module-bound `.then` callback parameters, resolved lexically (the same name may name different modules).
-    scoped: Vec<Scoped<'t>>,
+    /// Every declaration, each visible only in its own lexical scope (ticket AEWDCSE).
+    binds: Table<Bind<'t>>,
+    /// Plain assignments `name = ..`, applied once every declaration is known.
+    assigns: Vec<(Node<'t>, String)>,
     /// C# `using Ns;` namespaces.
     usings: Vec<String>,
     /// C# `using static Type;` types.
@@ -119,6 +125,59 @@ fn named(n: Node<'_>) -> Vec<Node<'_>> {
     n.named_children(&mut c).collect()
 }
 
+/// TypeScript scopes a `let`, `const`, class or function name lives in.
+const BLOCK_SCOPES: &[&str] = &[
+    "statement_block",
+    "program",
+    "for_statement",
+    "for_in_statement",
+    "switch_body",
+    "class_static_block",
+];
+
+/// TypeScript scopes a `var` lives in: its function (or the file).
+const FUNCTION_SCOPES: &[&str] = &[
+    "function_declaration",
+    "generator_function_declaration",
+    "function_expression",
+    "function",
+    "generator_function",
+    "arrow_function",
+    "method_definition",
+    "class_static_block",
+    "program",
+];
+
+/// C# scopes a declared name lives in: a block, loop, `using`, switch section, class body or file.
+const CSHARP_SCOPES: &[&str] = &[
+    "block",
+    "for_statement",
+    "foreach_statement",
+    "using_statement",
+    "switch_section",
+    "declaration_list",
+    "compilation_unit",
+];
+
+/// The nearest ancestor of `n` whose kind is one of `kinds`.
+// frob:ticket 01M9NB94X3WXSGDAAFDAEWDCSE
+fn enclosing<'t>(n: Node<'t>, kinds: &[&str]) -> Option<Node<'t>> {
+    let mut at = n.parent();
+    while let Some(p) = at {
+        if kinds.contains(&p.kind()) {
+            return Some(p);
+        }
+        at = p.parent();
+    }
+    None
+}
+
+/// The scope `n` spans, with a name declared in it visible from `from`.
+// frob:ticket 01M9NB94X3WXSGDAAFDAEWDCSE
+fn node_span(n: Node<'_>, from: usize) -> Span {
+    Span::new(n.start_byte(), n.end_byte(), from)
+}
+
 /// Scans a TypeScript-family or C# tree for name-computed lookups.
 pub(crate) fn scan(language: &str, src: &str, root: Node<'_>) -> Vec<PathUse> {
     let lang = if language == "csharp" {
@@ -129,13 +188,14 @@ pub(crate) fn scan(language: &str, src: &str, root: Node<'_>) -> Vec<PathUse> {
     let mut cx = Cx {
         src,
         lang,
-        binds: BTreeMap::new(),
-        scoped: Vec::new(),
+        binds: Table::default(),
+        assigns: Vec::new(),
         usings: Vec::new(),
         static_usings: Vec::new(),
         out: Vec::new(),
     };
     cx.collect(root);
+    cx.apply_assignments();
     cx.visit(root);
     tracing::debug!(language, uses = cx.out.len(), "lookups: scanned");
     cx.out
@@ -146,142 +206,135 @@ impl<'t> Cx<'_, 't> {
         self.lang == "csharp"
     }
 
-    fn bind(&mut self, name: &str, b: Bind<'t>) {
-        self.binds.entry(name.to_owned()).or_default().push(b);
+    /// Declares `name` in the scope of `span`.
+    // frob:ticket 01M9NB94X3WXSGDAAFDAEWDCSE
+    fn bind_in(&mut self, name: &str, span: Span, b: Bind<'t>) {
+        self.binds.declare(name, span, b);
     }
 
-    /// Binds `name` inside callback `f` only; an ambient global it shadows is also marked user-bound.
+    /// Declares `name` for the whole file (an import, a using alias).
+    // frob:ticket 01M9NB94X3WXSGDAAFDAEWDCSE
+    fn bind_file(&mut self, name: &str, b: Bind<'t>) {
+        self.binds.declare(name, Span::file(), b);
+    }
+
+    /// Binds `name` inside the node `f` only, from its start.
+    // frob:ticket 01M9NB94X3WXSGDAAFDAEWDCSE
     fn bind_scoped(&mut self, f: Node<'t>, name: &str, bind: Bind<'t>) {
-        if self.ambient(name) {
-            self.bind(name, Bind::Opaque);
-        }
-        self.scoped.push(Scoped {
-            start: f.start_byte(),
-            end: f.end_byte(),
-            name: name.to_owned(),
-            bind,
-        });
+        self.bind_in(name, node_span(f, f.start_byte()), bind);
     }
 
-    /// The binding of identifier `e` named `name`: the innermost enclosing module-bound callback parameter, else the file's one binding.
-    fn binding_at(&self, e: Node<'t>, name: &str) -> Option<&Bind<'t>> {
-        self.scoped
+    /// Binds every name of `pattern` as unknown ([`Bind::Opaque`]) over `span`.
+    // frob:ticket 01M9NB94X3WXSGDAAFDAEWDCSE
+    fn bind_opaque(&mut self, pattern: Node<'t>, span: Span) {
+        let mut names = Vec::new();
+        idents(self.src, pattern, &mut names);
+        for x in names {
+            self.bind_in(&x, span, Bind::Opaque);
+        }
+    }
+
+    /// What `name` denotes at expression `e`: the declarations of the innermost scope that holds
+    /// it there. A name rebound by an assignment also stands for an unknown value.
+    // frob:ticket 01M9NB94X3WXSGDAAFDAEWDCSE
+    fn lookup(&self, e: Node<'t>, name: &str) -> Found<'_, 't> {
+        let here = self.binds.innermost(name, e.start_byte(), e.end_byte());
+        if here.is_empty() {
+            return Found::Unbound;
+        }
+        // a declared type or `dynamic` is the more specific fact about the same name
+        if let Some(t) = here
             .iter()
-            .filter(|s| s.name == name && s.start <= e.start_byte() && e.end_byte() <= s.end)
-            .min_by_key(|s| s.end - s.start)
-            .map(|s| &s.bind)
-            .or_else(|| self.only(name))
-    }
-
-    /// The one binding of `name`, when it has exactly one and it is informative.
-    fn only(&self, name: &str) -> Option<&Bind<'t>> {
-        let all = self.binds.get(name)?;
-        // the same module imported again in another scope still names that module
-        if let [Bind::Import(first), rest @ ..] = all.as_slice()
-            && rest
-                .iter()
-                .all(|b| matches!(b, Bind::Import(p) if p == first))
+            .find(|d| matches!(d.bind, Bind::Type(_) | Bind::Dynamic))
         {
-            return all.first();
+            return Found::Bound(vec![Some(&t.bind)]);
         }
-        match all.as_slice() {
-            [b @ (Bind::Plain(_) | Bind::Member(..) | Bind::Import(_))] => Some(b),
-            _ => None,
+        let mut all: Vec<Option<&Bind<'t>>> = Vec::new();
+        for d in here {
+            let known = (!matches!(d.bind, Bind::Opaque)).then_some(&d.bind);
+            let dup = matches!(known, Some(Bind::Import(p))
+                if all.iter().any(|b| matches!(b, Some(Bind::Import(q)) if q == p)));
+            if !dup {
+                all.push(known);
+            }
+            if d.reassigned && known.is_some() {
+                all.push(None);
+            }
+        }
+        Found::Bound(all)
+    }
+
+    /// The one known binding of `name` at `e`, when exactly one is visible and nothing rebinds it.
+    // frob:ticket 01M9NB94X3WXSGDAAFDAEWDCSE
+    fn only(&self, e: Node<'t>, name: &str) -> Option<&Bind<'t>> {
+        match self.lookup(e, name) {
+            Found::Bound(all) => match all.as_slice() {
+                [Some(b)] => Some(*b),
+                _ => None,
+            },
+            Found::Unbound => None,
         }
     }
 
-    /// True when the program binds `name` itself (so it is not the ambient builtin).
-    fn user_bound(&self, name: &str) -> bool {
-        self.binds.contains_key(name)
+    /// Records each assignment `name = ..` against the declaration it may rebind; an assignment
+    /// to a name nothing declares makes it an unknown global.
+    // frob:ticket 01M9NB94X3WXSGDAAFDAEWDCSE
+    fn apply_assignments(&mut self) {
+        for (at, name) in std::mem::take(&mut self.assigns) {
+            if !self.binds.reassign(&name, at.start_byte(), at.end_byte()) {
+                self.bind_file(&name, Bind::Opaque);
+            }
+        }
     }
 
+    // frob:ticket 01M9NB94X3WXSGDAAFDAEWDCSE
+    // frob:ticket 01M9NB9K7VT8WJYVGQ5CNFJ9K7
     fn collect(&mut self, n: Node<'t>) {
-        let src = self.src;
         if let Some(call) = self.then_import_call(n) {
             self.collect_then_callback(n, call);
             return;
         }
         match n.kind() {
-            "variable_declarator" => {
-                let name = n.child_by_field_name("name");
-                let value = if self.csharp() {
-                    named(n)
-                        .into_iter()
-                        .find(|c| Some(c.id()) != name.map(|x| x.id()))
-                } else {
-                    n.child_by_field_name("value")
-                };
-                match (name, value) {
-                    (Some(nm), Some(v)) if nm.kind() == "identifier" => {
-                        self.bind(text(src, nm), Bind::Plain(v));
-                    }
-                    (Some(nm), Some(v)) if nm.kind() == "object_pattern" => {
-                        self.bind_object_pattern(nm, v);
-                    }
-                    (Some(nm), _) => {
-                        let mut names = Vec::new();
-                        idents(src, nm, &mut names);
-                        for x in names {
-                            self.bind(&x, Bind::Opaque);
-                        }
-                    }
-                    _ => {}
-                }
-            }
+            "variable_declarator" => self.collect_declarator(n),
             "variable_declaration" if self.csharp() => self.bind_typed_declaration(n),
             "property_declaration" if self.csharp() => self.bind_typed_property(n),
             "import_statement" => self.collect_import(n),
             "import_require_clause" => self.collect_import_require(n),
             "using_directive" => self.collect_using(n),
-            "assignment_expression"
-            | "augmented_assignment_expression"
-            | "for_in_statement"
-            | "for_statement" => {
-                if let Some(l) = n.child_by_field_name("left") {
-                    let mut names = Vec::new();
-                    idents(src, l, &mut names);
-                    for x in names {
-                        self.bind(&x, Bind::Opaque);
-                    }
-                }
+            "assignment_expression" | "augmented_assignment_expression" => {
+                self.collect_assignment(n);
             }
+            "for_in_statement" => self.collect_for_in(n),
+            "foreach_statement" => self.collect_foreach(n),
+            "formal_parameters" => self.collect_bare_parameters(n),
             "required_parameter" | "optional_parameter" | "parameter" => {
                 self.bind_typed_parameter(n);
                 let target = n
                     .child_by_field_name("pattern")
                     .or_else(|| n.child_by_field_name("name"));
                 if let Some(t) = target {
-                    let mut names = Vec::new();
-                    idents(src, t, &mut names);
-                    for x in names {
-                        self.bind(&x, Bind::Opaque);
-                    }
+                    let scope = Self::parameter_scope(n);
+                    self.bind_opaque(t, node_span(scope, scope.start_byte()));
                 }
             }
-            "arrow_function" | "catch_clause" => {
+            "arrow_function" | "catch_clause" | "lambda_expression" => {
                 if let Some(t) = n
                     .child_by_field_name("parameter")
-                    .or_else(|| n.child_by_field_name("parameters"))
+                    .filter(|t| matches!(t.kind(), "identifier" | "implicit_parameter"))
                 {
-                    let mut names = Vec::new();
-                    idents(src, t, &mut names);
-                    for x in names {
-                        self.bind(&x, Bind::Opaque);
-                    }
+                    self.bind_opaque(t, node_span(n, n.start_byte()));
                 }
             }
+            "catch_declaration" | "single_variable_designation" => self.collect_csharp_name(n),
             "function_declaration"
             | "generator_function_declaration"
             | "class_declaration"
-            | "foreach_statement" => {
-                if let Some(nm) = n
-                    .child_by_field_name("name")
-                    .or_else(|| n.child_by_field_name("left"))
-                    && nm.kind() == "identifier"
-                {
-                    self.bind(text(src, nm), Bind::Opaque);
-                }
-            }
+            | "abstract_class_declaration"
+            | "enum_declaration"
+            | "struct_declaration"
+            | "interface_declaration"
+            | "record_declaration"
+            | "local_function_statement" => self.collect_named_declaration(n),
             _ => {}
         }
         for k in named(n) {
@@ -289,21 +342,189 @@ impl<'t> Cx<'_, 't> {
         }
     }
 
-    /// Binds `name` to the declared type `ty` inside `scope` only (`dynamic` binds [`Bind::Dynamic`]).
+    /// `const a = v`, `var a = v`, `T a = v`, `const { k: a } = v`: each binds its names in the
+    /// scope the language gives the declaration.
+    // frob:ticket 01M9NB94X3WXSGDAAFDAEWDCSE
+    // frob:ticket 01M9NB9K7VT8WJYVGQ5CNFJ9K7
+    fn collect_declarator(&mut self, n: Node<'t>) {
+        let name = n.child_by_field_name("name");
+        let value = if self.csharp() {
+            named(n)
+                .into_iter()
+                .find(|c| Some(c.id()) != name.map(|x| x.id()))
+        } else {
+            n.child_by_field_name("value")
+        };
+        let span = self.declarator_span(n);
+        match (name, value) {
+            (Some(nm), Some(v)) if nm.kind() == "identifier" => {
+                self.bind_in(text(self.src, nm), span, Bind::Plain(v));
+            }
+            (Some(nm), Some(v)) if nm.kind() == "object_pattern" => {
+                self.bind_object_pattern(nm, v, span);
+            }
+            (Some(nm), _) => self.bind_opaque(nm, span),
+            _ => {}
+        }
+    }
+
+    /// The scope a variable declarator's names live in: a TypeScript `var` the function, a `let` or
+    /// `const` the enclosing block; a C# local the enclosing block from the declarator on, a field
+    /// the whole class body.
+    // frob:ticket 01M9NB94X3WXSGDAAFDAEWDCSE
+    // frob:ticket 01M9NB9K7VT8WJYVGQ5CNFJ9K7
+    fn declarator_span(&self, n: Node<'t>) -> Span {
+        if self.csharp() {
+            return Self::csharp_span(n, n.start_byte());
+        }
+        let is_var = n
+            .parent()
+            .is_some_and(|d| d.kind() == "variable_declaration");
+        let scopes = if is_var {
+            FUNCTION_SCOPES
+        } else {
+            BLOCK_SCOPES
+        };
+        enclosing(n, scopes).map_or_else(Span::file, |s| node_span(s, s.start_byte()))
+    }
+
+    /// The scope of a C# name declared at `n`, visible from `from`: the enclosing block (or loop,
+    /// `using`, switch section) after `from`, a class member throughout its class body.
+    // frob:ticket 01M9NB9K7VT8WJYVGQ5CNFJ9K7
+    fn csharp_span(n: Node<'t>, from: usize) -> Span {
+        match enclosing(n, CSHARP_SCOPES) {
+            Some(s) if matches!(s.kind(), "declaration_list" | "compilation_unit") => {
+                node_span(s, s.start_byte())
+            }
+            Some(s) => node_span(s, from),
+            None => Span::file(),
+        }
+    }
+
+    /// The function a parameter node belongs to (its list sits in the function).
+    // frob:ticket 01M9NB94X3WXSGDAAFDAEWDCSE
+    fn parameter_scope(n: Node<'t>) -> Node<'t> {
+        n.parent().and_then(|p| p.parent()).unwrap_or(n)
+    }
+
+    /// `x = v`: the declaration of `x` in scope may no longer denote its first value.
+    // frob:ticket 01M9NB94X3WXSGDAAFDAEWDCSE
+    fn collect_assignment(&mut self, n: Node<'t>) {
+        let Some(l) = n.child_by_field_name("left") else {
+            return;
+        };
+        self.note_assigned(n, l);
+    }
+
+    /// Queues an assignment to each plain name of the target `l` (never `a.b` or `a[i]`).
+    // frob:ticket 01M9NB94X3WXSGDAAFDAEWDCSE
+    fn note_assigned(&mut self, at: Node<'t>, l: Node<'t>) {
+        let mut names = Vec::new();
+        if l.kind() == "identifier" || l.kind().ends_with("pattern") {
+            idents(self.src, l, &mut names);
+        }
+        for x in names {
+            self.assigns.push((at, x));
+        }
+    }
+
+    /// `for (const k in o)` declares `k` in the loop (a `var`, in the function); `for (k in o)` assigns it.
+    // frob:ticket 01M9NB94X3WXSGDAAFDAEWDCSE
+    fn collect_for_in(&mut self, n: Node<'t>) {
+        let Some(l) = n.child_by_field_name("left") else {
+            return;
+        };
+        match n.child_by_field_name("kind") {
+            Some(k) if text(self.src, k) == "var" => {
+                let span = enclosing(n, FUNCTION_SCOPES)
+                    .map_or_else(Span::file, |s| node_span(s, s.start_byte()));
+                self.bind_opaque(l, span);
+            }
+            Some(_) => self.bind_opaque(l, node_span(n, n.start_byte())),
+            None => self.note_assigned(n, l),
+        }
+    }
+
+    /// C# `foreach (var x in xs)` declares `x` in the loop.
+    // frob:ticket 01M9NB9K7VT8WJYVGQ5CNFJ9K7
+    fn collect_foreach(&mut self, n: Node<'t>) {
+        if let Some(nm) = n
+            .child_by_field_name("name")
+            .or_else(|| n.child_by_field_name("left"))
+        {
+            self.bind_opaque(nm, node_span(n, n.start_byte()));
+        }
+    }
+
+    /// JavaScript parameters are bare patterns (`function f(fs, { a }, b = 1)`) of the function.
+    // frob:ticket 01M9NB94X3WXSGDAAFDAEWDCSE
+    fn collect_bare_parameters(&mut self, n: Node<'t>) {
+        let Some(f) = n.parent() else {
+            return;
+        };
+        for p in named(n) {
+            if matches!(
+                p.kind(),
+                "identifier"
+                    | "assignment_pattern"
+                    | "rest_pattern"
+                    | "object_pattern"
+                    | "array_pattern"
+            ) {
+                self.bind_opaque(p, node_span(f, f.start_byte()));
+            }
+        }
+    }
+
+    /// A C# `catch (E e)` name (in its clause) or pattern/`out` variable (in its block, from here).
+    // frob:ticket 01M9NB9K7VT8WJYVGQ5CNFJ9K7
+    fn collect_csharp_name(&mut self, n: Node<'t>) {
+        let span = if n.kind() == "catch_declaration" {
+            let clause = n.parent().unwrap_or(n);
+            node_span(clause, clause.start_byte())
+        } else {
+            Self::csharp_span(n, n.start_byte())
+        };
+        let name = if n.kind() == "catch_declaration" {
+            n.child_by_field_name("name")
+        } else {
+            Some(n)
+        };
+        if let Some(nm) = name {
+            self.bind_in(text(self.src, nm), span, Bind::Opaque);
+        }
+    }
+
+    /// A function, class, local function or type name binds in the block (class body, namespace) that holds it.
+    // frob:ticket 01M9NB94X3WXSGDAAFDAEWDCSE
+    // frob:ticket 01M9NB9K7VT8WJYVGQ5CNFJ9K7
+    fn collect_named_declaration(&mut self, n: Node<'t>) {
+        let Some(nm) = n.child_by_field_name("name") else {
+            return;
+        };
+        if !matches!(nm.kind(), "identifier" | "type_identifier") {
+            return;
+        }
+        let scopes = if self.csharp() {
+            CSHARP_SCOPES
+        } else {
+            BLOCK_SCOPES
+        };
+        let span = enclosing(n, scopes).map_or_else(Span::file, |s| node_span(s, s.start_byte()));
+        self.bind_in(text(self.src, nm), span, Bind::Opaque);
+    }
+
+    /// Binds `name` to the declared type `ty` inside `span` only (`dynamic` binds [`Bind::Dynamic`]).
     // frob:ticket 01M64VBRNZ32N2JR6EYVVKBEKG
-    fn bind_declared(&mut self, scope: Node<'t>, name: &str, ty: Node<'t>) {
+    // frob:ticket 01M9NB9K7VT8WJYVGQ5CNFJ9K7
+    fn bind_declared(&mut self, span: Span, name: &str, ty: Node<'t>) {
         let bind = if text(self.src, ty) == "dynamic" {
             Bind::Dynamic
         } else {
             Bind::Type(ty)
         };
-        tracing::debug!(
-            name,
-            scope_line = scope.start_position().row + 1,
-            ty = text(self.src, ty),
-            "lookups: typed binding"
-        );
-        self.bind_scoped(scope, name, bind);
+        tracing::debug!(name, ty = text(self.src, ty), "lookups: typed binding");
+        self.bind_in(name, span, bind);
     }
 
     /// A parameter with a declared type (C# `HttpClient c`, TypeScript `app: Express`) is a value of that type inside its function.
@@ -317,9 +538,7 @@ impl<'t> Cx<'_, 't> {
             return;
         };
         // a parameter list sits in its function (method, constructor, lambda, local function)
-        let Some(scope) = n.parent().and_then(|p| p.parent()) else {
-            return;
-        };
+        let scope = Self::parameter_scope(n);
         // TypeScript wraps the type in a `type_annotation`
         let ty = if ty.kind() == "type_annotation" {
             match named(ty).first() {
@@ -331,28 +550,27 @@ impl<'t> Cx<'_, 't> {
         };
         if name.kind() == "identifier" {
             let name = text(self.src, name).to_owned();
-            self.bind_declared(scope, &name, ty);
+            self.bind_declared(node_span(scope, scope.start_byte()), &name, ty);
         }
     }
 
-    /// A C# declaration with an explicit (non-`var`) type binds its names to that type in its block or class body.
+    /// A C# declaration with an explicit (non-`var`) type binds its names to that type in its block (after the declarator) or class body.
     // frob:ticket 01M64VBRNZ32N2JR6EYVVKBEKG
+    // frob:ticket 01M9NB9K7VT8WJYVGQ5CNFJ9K7
     fn bind_typed_declaration(&mut self, n: Node<'t>) {
-        let (Some(ty), Some(scope)) = (n.child_by_field_name("type"), n.parent()) else {
+        let Some(ty) = n.child_by_field_name("type") else {
             return;
         };
         if text(self.src, ty) == "var" {
             return;
         }
-        // a field's scope is its class body; a local's is the block holding the statement
-        let scope = scope.parent().unwrap_or(scope);
         for d in named(n)
             .into_iter()
             .filter(|c| c.kind() == "variable_declarator")
         {
             if let Some(nm) = d.child_by_field_name("name") {
                 let name = text(self.src, nm).to_owned();
-                self.bind_declared(scope, &name, ty);
+                self.bind_declared(Self::csharp_span(d, d.start_byte()), &name, ty);
             }
         }
     }
@@ -366,7 +584,7 @@ impl<'t> Cx<'_, 't> {
             n.parent(),
         ) {
             let name = text(self.src, nm).to_owned();
-            self.bind_declared(scope, &name, ty);
+            self.bind_declared(node_span(scope, scope.start_byte()), &name, ty);
         }
     }
 
@@ -481,14 +699,15 @@ impl<'t> Cx<'_, 't> {
         }
     }
 
-    /// Binds each name of `const { a, k: b } = v` as a member of `v`.
-    fn bind_object_pattern(&mut self, pattern: Node<'t>, v: Node<'t>) {
+    /// Binds each name of `const { a, k: b } = v` as a member of `v`, over `span`.
+    // frob:ticket 01M9NB94X3WXSGDAAFDAEWDCSE
+    fn bind_object_pattern(&mut self, pattern: Node<'t>, v: Node<'t>, span: Span) {
         let src = self.src;
         for p in named(pattern) {
             match p.kind() {
                 "shorthand_property_identifier_pattern" => {
                     let k = text(src, p).to_owned();
-                    self.bind(&k.clone(), Bind::Member(v, k));
+                    self.bind_in(&k.clone(), span, Bind::Member(v, k));
                 }
                 "pair_pattern" => {
                     if let (Some(k), Some(val)) =
@@ -496,9 +715,12 @@ impl<'t> Cx<'_, 't> {
                         && val.kind() == "identifier"
                     {
                         let key = text(src, k).to_owned();
-                        self.bind(text(src, val), Bind::Member(v, key));
+                        self.bind_in(text(src, val), span, Bind::Member(v, key));
+                    } else if let Some(val) = p.child_by_field_name("value") {
+                        self.bind_opaque(val, span);
                     }
                 }
+                "object_assignment_pattern" | "rest_pattern" => self.bind_opaque(p, span),
                 _ => {}
             }
         }
@@ -515,10 +737,10 @@ impl<'t> Cx<'_, 't> {
         for clause in named(n).into_iter().filter(|c| c.kind() == "import_clause") {
             for part in named(clause) {
                 match part.kind() {
-                    "identifier" => self.bind(text(src, part), Bind::Import(module.clone())),
+                    "identifier" => self.bind_file(text(src, part), Bind::Import(module.clone())),
                     "namespace_import" => {
                         for id in named(part) {
-                            self.bind(text(src, id), Bind::Import(module.clone()));
+                            self.bind_file(text(src, id), Bind::Import(module.clone()));
                         }
                     }
                     "named_imports" => {
@@ -532,7 +754,7 @@ impl<'t> Cx<'_, 't> {
                             let member = text(src, nm).trim_matches(['"', '\'']).to_owned();
                             let local =
                                 local.map_or_else(|| member.clone(), |a| text(src, a).to_owned());
-                            self.bind(&local, Bind::Import(format!("{module}.{member}")));
+                            self.bind_file(&local, Bind::Import(format!("{module}.{member}")));
                         }
                     }
                     _ => {}
@@ -551,7 +773,7 @@ impl<'t> Cx<'_, 't> {
         };
         if let Resolved::Literal(module) = resolve_name(&self.fold(source, 0)) {
             let local = text(self.src, id).to_owned();
-            self.bind(&local, Bind::Import(module));
+            self.bind_file(&local, Bind::Import(module));
         }
     }
 
@@ -572,7 +794,7 @@ impl<'t> Cx<'_, 't> {
             .to_owned();
         if let Some(a) = alias {
             let local = text(self.src, a).to_owned();
-            self.bind(&local, Bind::Import(target));
+            self.bind_file(&local, Bind::Import(target));
         } else if text(self.src, n)
             .split_whitespace()
             .take(3)
@@ -612,7 +834,7 @@ impl<'t> Cx<'_, 't> {
                     _ => ConstValue::Unknown,
                 }
             }
-            "identifier" => match self.only(text(self.src, n)) {
+            "identifier" => match self.only(n, text(self.src, n)) {
                 Some(Bind::Plain(v)) => self.fold(*v, d),
                 _ => ConstValue::Unknown,
             },
@@ -711,19 +933,9 @@ impl<'t> Cx<'_, 't> {
             | "generic_name" => self.resolve(*named(e).first()?, d),
             "identifier" | "type_identifier" => {
                 let name = text(self.src, e);
-                match self.binding_at(e, name) {
-                    Some(Bind::Import(p)) => Some((p.clone(), false)),
-                    Some(Bind::Member(v, key)) => {
-                        let (p, dy) = self.resolve(*v, d)?;
-                        Some((format!("{p}.{key}"), dy))
-                    }
-                    Some(Bind::Plain(v)) => self.resolve(*v, d),
-                    Some(Bind::Type(t)) => self.resolve(*t, d),
-                    Some(Bind::Dynamic) => Some((COMPUTED.to_owned(), true)),
-                    None if !self.user_bound(name) && self.ambient(name) => {
-                        Some((name.to_owned(), false))
-                    }
-                    Some(Bind::Opaque) | None => None,
+                match self.lookup(e, name) {
+                    Found::Unbound => self.ambient(name).then(|| (name.to_owned(), false)),
+                    Found::Bound(all) => merge(all.into_iter().map(|b| self.resolve_bind(b, d))),
                 }
             }
             // a value built by `new T(..)` is a `T`: its methods resolve as `T.method`
@@ -781,18 +993,36 @@ impl<'t> Cx<'_, 't> {
         }
     }
 
+    /// The path one binding of a name denotes (`None` for a binding nothing is known about).
+    // frob:ticket 01M9NB94X3WXSGDAAFDAEWDCSE
+    fn resolve_bind(&self, b: Option<&Bind<'t>>, d: usize) -> Option<(String, bool)> {
+        match b? {
+            Bind::Import(p) => Some((p.clone(), false)),
+            Bind::Member(v, key) => {
+                let (p, dy) = self.resolve(*v, d)?;
+                Some((format!("{p}.{key}"), dy))
+            }
+            Bind::Plain(v) => self.resolve(*v, d),
+            Bind::Type(t) => self.resolve(*t, d),
+            Bind::Dynamic => Some((COMPUTED.to_owned(), true)),
+            Bind::Opaque => None,
+        }
+    }
+
     /// `require(n)`, `import(n)` and `Reflect.get(o, n)`.
     fn resolve_ts_call(&self, call: Node<'t>, d: usize) -> Option<(String, bool)> {
         let f = call.child_by_field_name("function")?;
+        // calling an imported factory (`const app = express()`) builds a value of that module
+        if f.kind() == "identifier"
+            && let Found::Bound(all) = self.lookup(f, text(self.src, f))
+        {
+            return merge(all.into_iter().map(|b| match b {
+                Some(Bind::Import(_)) => self.resolve_bind(b, d),
+                Some(Bind::Plain(v)) if v.kind() == "call_expression" => self.resolve_bind(b, d),
+                _ => None,
+            }));
+        }
         let callee = match f.kind() {
-            // calling an imported factory (`const app = express()`) builds a value of that module
-            "identifier" if self.user_bound(text(self.src, f)) => {
-                return match self.binding_at(f, text(self.src, f)) {
-                    Some(Bind::Import(p)) => Some((p.clone(), false)),
-                    Some(Bind::Plain(v)) if v.kind() == "call_expression" => self.resolve(*v, d),
-                    _ => None,
-                };
-            }
             "import" | "identifier" | "member_expression" => {
                 text(self.src, f).split_whitespace().collect::<String>()
             }
@@ -1001,6 +1231,23 @@ impl<'t> Cx<'_, 't> {
     }
 }
 
+/// The path several possible bindings of one name agree on: none when no binding denotes a path,
+/// that path when all do and agree, otherwise a computed use (the name may be any of them), never
+/// a silent drop.
+// frob:ticket 01M9NB94X3WXSGDAAFDAEWDCSE
+fn merge(paths: impl Iterator<Item = Option<(String, bool)>>) -> Option<(String, bool)> {
+    let all: Vec<Option<(String, bool)>> = paths.collect();
+    let first = all.first()?.clone();
+    if all.iter().all(|p| *p == first) {
+        return first;
+    }
+    if all.iter().all(Option::is_none) {
+        return None;
+    }
+    tracing::debug!("lookups: a name with several bindings is a computed use");
+    Some((COMPUTED.to_owned(), true))
+}
+
 /// For `import(..).then(..)`, the `.then` member and the `import(..)` call it is called on.
 fn then_callee<'t>(src: &str, call: Node<'t>) -> Option<(Node<'t>, Node<'t>)> {
     if call.kind() != "call_expression" {
@@ -1036,8 +1283,14 @@ fn normalize(path: String, csharp: bool) -> String {
 /// The identifiers bound by a pattern or parameter node.
 fn idents(src: &str, n: Node<'_>, out: &mut Vec<String>) {
     match n.kind() {
-        "identifier" | "shorthand_property_identifier_pattern" => {
+        "identifier" | "shorthand_property_identifier_pattern" | "implicit_parameter" => {
             out.push(text(src, n).to_owned());
+        }
+        // `a = default`: only the target binds, never the default's names
+        "assignment_pattern" | "object_assignment_pattern" => {
+            if let Some(l) = n.child_by_field_name("left") {
+                idents(src, l, out);
+            }
         }
         _ => {
             for c in named(n) {
@@ -1187,6 +1440,61 @@ mod tests {
             let u = uses("typescript", src);
             assert!(!has(&u, "fetch") && !has(&u, "fs.readFile"), "{src}: {u:?}");
         }
+    }
+
+    /// `(line, computed, maybe)` of each use of `path`.
+    fn pairs(lang: &str, src: &str, path: &str) -> Vec<(u32, bool, bool)> {
+        path_uses(lang, src)
+            .into_iter()
+            .filter(|u| u.path == path)
+            .map(|u| (u.line, u.computed, u.maybe))
+            .collect()
+    }
+
+    /// The distinct lines of plain (neither computed nor maybe) uses; asserts none is flagged.
+    fn lines(got: &[(u32, bool, bool)]) -> Vec<u32> {
+        assert!(got.iter().all(|&(_, c, m)| !c && !m), "{got:?}");
+        let mut l: Vec<u32> = got.iter().map(|g| g.0).collect();
+        l.dedup();
+        l
+    }
+
+    // frob:ticket 01M9NB94X3WXSGDAAFDAEWDCSE
+    // frob:tests crates/gob-symbols/src/lookups.rs::scan
+    #[test]
+    fn typescript_a_local_shadow_hides_only_its_own_scope() {
+        let src = "import * as fs from 'fs';\n\
+            function a() { fs.writeFileSync('x', 'y'); }\n\
+            function b() { const fs = {}; fs.writeFileSync('x', 'y'); }\n\
+            function c(fs) { fs.writeFileSync('x', 'y'); }\n\
+            function d() { { const fs = 1; } fs.writeFileSync('x', 'y'); }\n\
+            function e() { fs.writeFileSync('x', 'y'); const fs = 1; }\n";
+        let got = pairs("typescript", src, "fs.writeFileSync");
+        // a and d (the shadow is in a closed inner block) still resolve; b, c and e (a `const`
+        // is hoisted over its whole block, so the early use hits it) are shadowed.
+        assert_eq!(lines(&got), vec![2, 5], "{got:?}");
+    }
+
+    // frob:ticket 01M9NB94X3WXSGDAAFDAEWDCSE
+    // frob:tests crates/gob-symbols/src/lookups.rs::scan
+    #[test]
+    fn typescript_a_reassigned_import_is_unresolved_not_dropped() {
+        let src = "import * as fs from 'fs';\nfunction a() { fs = other(); fs.writeFileSync('x', 'y'); }\n";
+        let u = path_uses("typescript", src);
+        assert!(u.iter().any(|u| u.computed && u.path.is_empty()), "{u:?}");
+    }
+
+    // frob:ticket 01M9NB9K7VT8WJYVGQ5CNFJ9K7
+    // frob:tests crates/gob-symbols/src/lookups.rs::scan
+    #[test]
+    fn csharp_a_local_named_like_a_type_hides_only_its_own_scope() {
+        let src = "using System.IO;\nclass M {\n\
+            void A() { File.WriteAllText(\"x\", \"y\"); }\n\
+            void B() { var File = new { }; File.WriteAllText(\"x\", \"y\"); }\n\
+            void C() { File.WriteAllText(\"x\", \"y\"); var File = 1; }\n\
+            void D() { { var File = 1; } File.WriteAllText(\"x\", \"y\"); }\n}\n";
+        let got = pairs("csharp", src, "System.IO.File.WriteAllText");
+        assert_eq!(lines(&got), vec![3, 5, 6], "{got:?}");
     }
 
     // frob:tests crates/gob-symbols/src/lookups.rs::scan

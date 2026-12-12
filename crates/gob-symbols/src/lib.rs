@@ -84,6 +84,7 @@ mod model;
 mod dotenv;
 mod lang;
 mod languages_page;
+mod lexscope;
 mod lookups;
 mod manifest_read;
 mod nodejs;
