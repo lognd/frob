@@ -20,7 +20,7 @@ use frob_lease::{Holder, Lease, LeaseError, LeaseStore};
 use frob_ledger::model::{Category, CommentSubtype, TicketType};
 use frob_ledger::{Ledger, TicketId};
 use gob_diagnostics::{Refusal, RefusalClass};
-use gob_exec::{Outcome, Program};
+use gob_exec::Program;
 use gob_git::{MergeOutcome, Repo};
 
 use crate::anyway::Anyway;
@@ -977,10 +977,11 @@ pub fn normalize_mtimes(repo: &Repo, root: &Path) -> usize {
 }
 
 /// Stdout of `git <args>` in `cwd` through the repository's runner, or `None` when it fails.
+// frob:ticket 01M9NBRZHGB4SMA1XS42T3QTGX
 fn git_out(repo: &Repo, cwd: &Path, args: &[&str]) -> Option<String> {
-    let spec = gob_git::git_spec(cwd, args, std::time::Duration::from_secs(60));
-    let out = repo.runner().run(&spec).ok()?;
-    (out.status == Outcome::Exited(0)).then_some(out.stdout)
+    let opts = gob_git::GitOpts::with_timeout(std::time::Duration::from_secs(60));
+    let out = repo.git(cwd, args, &opts).ok()?;
+    out.ok().then_some(out.stdout)
 }
 
 /// State directories whose shared cache a new worktree is seeded for.

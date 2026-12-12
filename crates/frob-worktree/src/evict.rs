@@ -18,7 +18,6 @@
 use std::path::Path;
 use std::time::Duration;
 
-use gob_exec::Outcome;
 use gob_git::{RemoteProbe, RemoteRun, Repo};
 
 use crate::claim::{remote_claim, sync_settings};
@@ -302,16 +301,14 @@ fn git_failed(what: &str, text: &str) -> WorktreeError {
 }
 
 /// Run one local git command in `repo`, returning trimmed stdout.
+// frob:ticket 01M9NBRZHGB4SMA1XS42T3QTGX
 fn git_out(repo: &Repo, args: &[&str], cwd: Option<&Path>) -> Result<String, WorktreeError> {
-    let mut spec = gob_git::git_spec(Path::new(""), args, Duration::from_secs(30));
-    spec.cwd = cwd
-        .map(Path::to_path_buf)
-        .or_else(|| repo.work_dir().map(Path::to_path_buf));
+    let cwd = cwd.or_else(|| repo.work_dir()).unwrap_or(Path::new(""));
+    let opts = gob_git::GitOpts::with_timeout(Duration::from_secs(30));
     let out = repo
-        .runner()
-        .run(&spec)
+        .git(cwd, args, &opts)
         .map_err(|e| git_failed("git", &e.to_string()))?;
-    if out.status == Outcome::Exited(0) {
+    if out.ok() {
         Ok(out.stdout.trim().to_owned())
     } else {
         Err(git_failed(&args.join(" "), &out.stderr))
