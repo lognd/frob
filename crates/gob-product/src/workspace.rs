@@ -99,13 +99,16 @@ pub fn config_refusal(product: &str, e: &ConfigError) -> CliError {
 /// The `E-CHECK-ONLY` text; a rule-id-shaped name also learns why a project `.grl` rule is not selectable.
 fn unknown_only_message(product: &str, name: &str) -> String {
     let base = format!("E-CHECK-ONLY: `{name}` is neither a rule family nor a rule id");
+    // frob:ticket 01M9NKGFHJ3539E903XFYQJJ9G
+    // A crunk id (TW001, COLOR001) given to grimble is not unknown, just not grimble's: the grimble
+    // binary does not link crunk's rule set, so the hint names the sibling instead of checking ids.
     let shaped = name.trim_end_matches(|c: char| c.is_ascii_digit());
     let id_like = shaped.len() < name.len()
         && !shaped.is_empty()
         && shaped.chars().all(|c| c.is_ascii_alphabetic());
     if product == "grimble" && id_like {
         format!(
-            "{base}; if it is a project rule in rules/*.grl: `check` does not load project rules in this build, so they cannot be selected here. Run them with `grimble rule test` (examples) and `grimble rule check` (compile)"
+            "{base}; if it is a crunk rule (design lints such as TW001), run it with `crunk check --only {name}`; if it is a project rule in rules/*.grl: `check` does not load project rules in this build, so they cannot be selected here. Run them with `grimble rule test` (examples) and `grimble rule check` (compile)"
         )
     } else {
         base

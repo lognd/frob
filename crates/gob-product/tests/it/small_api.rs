@@ -88,6 +88,22 @@ fn a_project_rule_id_for_only_names_the_limitation_in_grimble() {
     assert!(!msg("frob", "NAME001").contains("rules/*.grl"));
 }
 
+// frob:ticket 01M9NKGFHJ3539E903XFYQJJ9G
+#[test]
+fn another_products_rule_id_for_only_names_its_owner() {
+    // frob:tests crates/gob-product/src/workspace.rs::check_error
+    let msg = |p: &str, n: &str| match check_error(p, CheckError::UnknownFamily(n.to_owned())) {
+        CliError::Usage(m) => m,
+        other => panic!("expected usage, got {other:?}"),
+    };
+    let m = msg("grimble", "TW001");
+    assert!(m.contains("crunk check --only TW001"), "{m}");
+    assert!(
+        !msg("frob", "TW001").contains("crunk check"),
+        "only grimble gets the hint"
+    );
+}
+
 #[test]
 fn a_config_failure_is_a_refused_exit() {
     // frob:tests crates/gob-product/src/workspace.rs::check_error

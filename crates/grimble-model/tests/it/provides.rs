@@ -73,5 +73,8 @@ fn may_via_says_it_is_not_implemented_and_points_at_the_alternatives() {
     );
     assert!(parsed.is_damaged());
     let msg = format!("{:?}", parsed.diags);
-    assert!(msg.contains("not implemented") && msg.contains("provides"), "{msg}");
+    assert!(
+        msg.contains("not implemented") && msg.contains("provides"),
+        "{msg}"
+    );
 }
