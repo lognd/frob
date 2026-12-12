@@ -464,6 +464,8 @@ struct Checker<'a> {
     owns_by_full: BTreeMap<String, Option<Vec<gob_walk::Glob>>>,
     /// Byte offset of each line start, by file index, built when a site needs a line number.
     line_starts: BTreeMap<usize, Vec<usize>>,
+    /// The planning graph, built the first time a V-model link target resolves to no entity.
+    plan: Option<crate::plan_index::PlanModel>,
 }
 
 impl<'a> Checker<'a> {
@@ -502,6 +504,7 @@ impl<'a> Checker<'a> {
             pack_refs,
             owns_by_full,
             line_starts: BTreeMap::new(),
+            plan: None,
         }
     }
 
@@ -2201,6 +2204,24 @@ impl<'a> Checker<'a> {
         }
     }
 
+    /// True when `target`, read from inside `ctx`, names a planning entity (a goal, scenario, step,
+    /// impl or page): a V-model link may end there (grmb-entities 4.5).
+    // frob:ticket 01M9P4MZDB3YVBN0AA9TF34XYZ
+    fn names_planning_entity(&mut self, ctx: &[String], target: &crate::ast::RefPath) -> bool {
+        let idx = &self.idx;
+        let plan = self
+            .plan
+            .get_or_insert_with(|| crate::plan_index::PlanModel::build(idx));
+        let dotted = target.dotted();
+        let top = if target.rooted { 0 } else { ctx.len() };
+        (0..=top).rev().any(|n| {
+            let full = crate::plan_check::join(&ctx[..n], &dotted);
+            plan.nodes.iter().any(|node| {
+                node.anchor.split_once('/').is_some_and(|(_, f)| f == full)
+            })
+        })
+    }
+
     fn vmodel_link(
         &mut self,
         rec: &EntityRec<'_>,
@@ -2215,6 +2236,11 @@ impl<'a> Checker<'a> {
             self.raise("MDL014", None, file, c.span, msg, anchor);
         }
         let Some(r) = self.idx.resolve(&rec.ctx, &l.target) else {
+            // frob:ticket 01M9P4MZDB3YVBN0AA9TF34XYZ
+            if self.names_planning_entity(&rec.ctx, &l.target) {
+                tracing::debug!(target = %l.target.written(), "V-model link to a planning entity");
+                return;
+            }
             let sev = self.unresolved_sev();
             let msg = format!("`{}` resolves to no entity", l.target.written());
             self.raise("MDL006", sev, file, l.target.span, msg, anchor);

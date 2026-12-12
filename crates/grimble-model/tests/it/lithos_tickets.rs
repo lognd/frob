@@ -25,6 +25,38 @@ fn fmt_keeps_verified_by_manual_on_a_scenario_and_a_step_parseable() {
     assert_eq!(format_file(&again).expect("formats"), out);
 }
 
+fn rules_of(body: &str) -> Vec<(String, String)> {
+    let text = format!("{H}{body}");
+    let model = ModelFiles::new()
+        .with_file("m.grmb", text.as_bytes())
+        .with_root("m.grmb");
+    check_model(&model)
+        .into_iter()
+        .map(|f| (f.rule.to_string(), f.message))
+        .collect()
+}
+
+// frob:ticket 01M9P4MZDB3YVBN0AA9TF34XYZ
+// frob:tests crates/grimble-model/src/check.rs::names_planning_entity
+#[test]
+fn a_vmodel_link_to_a_goal_or_scenario_is_not_mdl006() {
+    let sys = "system s {\n  actor u : human;\n  goal u { buy; }\n  step u.go;\n  scenario sc realizes u.buy { u.go -> end ok; }\n}\n";
+    let vm = |target: &str| {
+        format!(
+            "{sys}vmodel req {{\n  kind artifact;\n  level requirements;\n  ref \"README.md#top\";\n  satisfies {target};\n}}\n"
+        )
+    };
+    for target in ["s.sc", "s.u.buy"] {
+        let got = rules_of(&vm(target));
+        assert!(
+            got.iter().all(|(r, _)| r != "MDL006"),
+            "{target}: {got:?}"
+        );
+    }
+    let got = rules_of(&vm("s.nowhere"));
+    assert!(got.iter().any(|(r, _)| r == "MDL006"), "{got:?}");
+}
+
 fn mdl005(body: &str) -> Vec<String> {
     let text = format!("{H}{body}");
     let model = ModelFiles::new()
