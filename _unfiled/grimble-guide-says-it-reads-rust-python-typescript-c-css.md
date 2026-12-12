@@ -4,7 +4,8 @@ title = "grimble guide says it reads Rust, Python, TypeScript, C#, CSS, HTML but
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T00:30:09Z"
-updated = "2026-12-12T00:30:09Z"
+updated = "2026-12-12T00:30:12Z"
 +++
