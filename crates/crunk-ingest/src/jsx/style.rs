@@ -61,12 +61,7 @@ fn entry_source(entry: &str) -> Option<(usize, &str)> {
 /// Empty unless the value has a conditional or logical operator. A literal inside call
 /// arguments, an index, an object or an array is an argument, not a branch, and is left out.
 fn branch_literals(value: &str) -> Vec<(usize, &str)> {
-    let branches = value.contains("||")
-        || value.contains("&&")
-        || value
-            .match_indices('?')
-            .any(|(i, _)| !value[i + 1..].starts_with('.'));
-    if !branches {
+    if !has_branch_operator(value) {
         return Vec::new();
     }
     let mut found = Vec::new();
@@ -104,6 +99,16 @@ fn branch_literals(value: &str) -> Vec<(usize, &str)> {
         }
     }
     found
+}
+
+// frob:ticket 01M9MHQ4KB4CE2HK2EC2GGMF3S
+/// Whether `value` has a conditional (`?` not followed by `.`) or a logical `||` / `&&`.
+fn has_branch_operator(value: &str) -> bool {
+    value.contains("||")
+        || value.contains("&&")
+        || value
+            .match_indices('?')
+            .any(|(i, _)| !value[i + 1..].starts_with('.'))
 }
 
 /// The text between the quotes when `value` is exactly one string or substitution-free template.

@@ -354,10 +354,10 @@ fn static_mode_and_a_missing_install_are_unresolved_and_start_nothing_part_2() {
 #[test]
 fn a_missing_install_reason_names_no_path_and_gives_the_remedy() {
     let why = Unresolved::TailwindMissing {
-        project_root: "C:/a/very/long/project/root".to_owned(),
+        project_root: "very-long-project-root-marker".to_owned(),
     }
     .to_string();
-    assert!(!why.contains("project/root"), "{why}");
+    assert!(!why.contains("project-root-marker"), "{why}");
     assert!(why.contains("install it, or use static mode"), "{why}");
 }
 
