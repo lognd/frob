@@ -4,7 +4,8 @@ title = "No user doc explains grimble serve: the per-run token is on stderr and 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-12T11:54:00Z"
-updated = "2026-12-12T11:54:00Z"
+updated = "2026-12-12T11:54:01Z"
 +++
