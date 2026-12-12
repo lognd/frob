@@ -4,7 +4,8 @@ title = "grimble: builtin exec/eval/compile on a dynamic string is only a non-ga
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 5
 reporter = "lognd"
 created = "2026-12-12T16:12:40Z"
-updated = "2026-12-12T16:12:40Z"
+updated = "2026-12-12T18:02:49Z"
 +++
