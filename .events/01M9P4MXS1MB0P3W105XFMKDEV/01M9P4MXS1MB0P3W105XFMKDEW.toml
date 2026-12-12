@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble status --sorry does not exist and PLAN015 is Error though docs say Warn"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T22:05:49Z"
+actor = "lognd"
+rev = 1
