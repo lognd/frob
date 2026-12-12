@@ -50,6 +50,9 @@ extend node frob {
   // net
   may net.connect("api.github.com") at "crates/frob-mirror/src/github/http.rs" because="the GitHub mirror talks to api.github.com over HTTPS with ureq (http.rs:60, 120)";
   may net.listen at "crates/frob-mirror/src/github/http.rs::tests.**" because="the mirror's HTTP tests answer on a loopback listener instead of reaching GitHub (http.rs:154, 238)";
+  may net.connect("api.github.com", "github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com") at "crates/frob/src/update/source.rs" because="frob update lists releases on api.github.com and downloads the archive from github.com, which redirects to GitHub's release asset hosts (source.rs:197)";
+  may net.connect("127.0.0.1") at "crates/frob/src/update/source.rs::tests.**" because="the update tests fetch from a loopback listener instead of reaching GitHub (source.rs:664, 807)";
+  may net.listen at "crates/frob/src/update/source.rs::tests.**" because="the update tests answer on a loopback listener instead of reaching GitHub (source.rs:664, 807)";
 
   // process.spawn
   may process.spawn at "crates/frob/build.rs" because="asks git for the commit stamped into the binary (build.rs:17)";
