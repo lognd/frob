@@ -4,7 +4,8 @@ title = "grimble: capability vocabulary change does not invalidate cached result
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T19:50:15Z"
-updated = "2026-12-12T19:50:15Z"
+updated = "2026-12-12T20:12:39Z"
 +++
