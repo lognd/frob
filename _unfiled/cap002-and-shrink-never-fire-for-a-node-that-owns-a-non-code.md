@@ -4,7 +4,8 @@ title = "CAP002 and shrink never fire for a node that owns a non-code data file 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-12T06:14:50Z"
-updated = "2026-12-12T06:14:50Z"
+updated = "2026-12-12T06:15:00Z"
 +++
