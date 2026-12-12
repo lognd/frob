@@ -582,7 +582,7 @@ pub fn parse_project(path: &str, text: &str) -> Result<Project, DotnetError> {
                 "implicitusings" => p.implicit_usings = truthy(v),
                 "nullable" if p.nullable.is_none() => {
                     p.nullable = Some(NullableSetting {
-                        line: line_of(text, e.at),
+                        line: gob_text::line_of(text, e.at),
                         value: v.to_owned(),
                     });
                 }
