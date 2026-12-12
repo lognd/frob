@@ -1569,13 +1569,18 @@ mod tests {
 
     // frob:tests crates/gob-dev/src/ci.rs::snapshots
     #[test]
-    fn nextest_runs_the_suite_once_through_insta_rejecting_unreferenced_snapshots() {
+    fn the_snapshot_guard_runs_before_nextest_on_linux_only() {
         let all = real();
         let names: Vec<_> = all.iter().map(|s| s.name).collect();
         let at = |n: &str| names.iter().position(|x| *x == n).unwrap();
         assert!(at("snapshots") < at("nextest"));
         let s = &all[at("snapshots")];
         assert!(s.linux_only && s.args[1] == PENDING_SNAPSHOT_GUARD);
+    }
+
+    // frob:tests crates/gob-dev/src/ci.rs::nextest_step_for
+    #[test]
+    fn nextest_runs_the_suite_once_through_insta_rejecting_unreferenced_snapshots() {
         let n = &nextest_step_for(false, true);
         let joined = n.args.join(" ");
         assert!(
@@ -1583,9 +1588,14 @@ mod tests {
             "{joined}"
         );
         assert_eq!(n.needs, vec![CARGO_INSTA]);
-        assert!(CARGO_INSTA.install_command().contains(CARGO_INSTA_VERSION));
         let want = ("INSTA_UPDATE".to_owned(), "no".to_owned());
         assert!(n.env.contains(&want));
+    }
+
+    #[test]
+    // frob:ticket 01M9GNTW4R4XCYB43BGVJ7TP32
+    fn cargo_insta_installs_at_the_pinned_version() {
+        assert!(CARGO_INSTA.install_command().contains(CARGO_INSTA_VERSION));
     }
 
     #[test]
