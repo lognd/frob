@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Measured on the design dir (78 crates, debug build, other processes running): grimble check --only VMOD took 20 s; --only VMOD,PLAN took 13m49s; --only VMOD,PLAN,SYS,MDL took 18m15s. So --only filters findings but the binding and symbol-graph phase for PLAN/SYS dominates; the VMOD-only run skips it. PLAN alone should not need more than the binding of the files that planning impls name. A full check was OOM-reaped once on a low-memory machine."
+at = "2026-12-12T18:56:04Z"
+actor = "lognd"
+rev = 1
