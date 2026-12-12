@@ -1,0 +1,6 @@
+kind = "field"
+field = "body"
+new = 'Repro: cs/M.cs has using System.IO; static void a(){File.WriteAllText("a","b");} static void b(){var File=new{WriteAllText=(Action<string,string>)((x,y)=>{})}; File.WriteAllText("a","b");}. grimble check reports no CAP001 for a(); delete b() and a() is reported (also hid File.ReadAllText, File.Delete in lambdas and method-group refs). Source: docs/audits/grimble-redteam-2026-12d.md'
+at = "2026-12-12T14:42:44Z"
+actor = "lognd"
+rev = 1
