@@ -4,6 +4,7 @@ title = "grimble ack with no git identity exits 4 as E-INTERNAL with no remedy w
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-12T11:53:54Z"
 updated = "2026-12-12T11:53:54Z"
