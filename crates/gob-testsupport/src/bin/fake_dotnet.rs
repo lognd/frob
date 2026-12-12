@@ -49,6 +49,20 @@ fn put_trx(args: &[String]) -> std::io::Result<()> {
     }
 }
 
+/// Write the canned coverage and test reports.
+fn put_reports(args: &[String]) -> std::io::Result<()> {
+    put_coverage(args)?;
+    put_trx(args)
+}
+
+/// The canned exit code, or 0 when there is none.
+fn canned_exit() -> u8 {
+    std::fs::read_to_string("fake-dotnet.exit")
+        .ok()
+        .and_then(|t| t.trim().parse::<u8>().ok())
+        .unwrap_or(0)
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().map(String::as_str) == Some("--version") {
@@ -56,17 +70,9 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
     println!("fake-dotnet args: {}", args.join(" "));
-    if let Err(e) = put_coverage(&args) {
-        eprintln!("fake-dotnet: cannot write the coverage report: {e}");
+    if let Err(e) = put_reports(&args) {
+        eprintln!("fake-dotnet: cannot write a report: {e}");
         return ExitCode::from(2);
     }
-    if let Err(e) = put_trx(&args) {
-        eprintln!("fake-dotnet: cannot write the report: {e}");
-        return ExitCode::from(2);
-    }
-    let code = std::fs::read_to_string("fake-dotnet.exit")
-        .ok()
-        .and_then(|t| t.trim().parse::<u8>().ok())
-        .unwrap_or(0);
-    ExitCode::from(code)
+    ExitCode::from(canned_exit())
 }

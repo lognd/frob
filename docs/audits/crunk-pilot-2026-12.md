@@ -32,7 +32,7 @@ rules run over a parsed element tree); nothing here relies on text matching.
 |---|---|---|
 | 01M9KRR82APT8K0G75WDT3NTE2 | Class selectors inside `:is()`, `:not()`, `:where()`, `:has()` were not ingested, so `crunk query component` and `unused` undercounted. | fixed |
 | 01M9KRRBEM790K835K1VN40BA6 | WEBPERF106 missed `HERO.PNG` and `hero.jpg?v=2`. | fixed |
-| 01M9KRRHFMZ5R87A43D5TFYG26 | Pack rules compare attribute values exactly: `rel="Canonical"`, `rel="shortcut icon"`, `rel="preload stylesheet"`, `name="Description"` and `type="MODULE"` are missed or mis-judged. `rel` is a token list and these values are case-insensitive in HTML. Needs a token-aware, case-folding `has attribute` in the rule engine. | open |
+| 01M9KRRHFMZ5R87A43D5TFYG26 | Pack rules compare attribute values exactly: `rel="Canonical"`, `rel="shortcut icon"`, `rel="preload stylesheet"`, `name="Description"` and `type="MODULE"` are missed or misjudged. `rel` is a token list and these values are case-insensitive in HTML. Needs a token-aware, case-folding `has attribute` in the rule engine. | open |
 | 01M9KRRJ6BN7RYQN5Y8BHF1DG2 | `<style>` blocks and `style=""` attributes in HTML are not parsed as CSS: WEBPERF108 (`@font-face` without `font-display`) and every CSS rule never see inline styles. The only signal is the generic `not analyzed` warning. | open |
 | 01M9KRRJWHY29EW2QE7PHV5D5M | Colour literals inside other functions (`linear-gradient(135deg, #667eea, #764ba2)`, `calc()`) are skipped by design (`value_facts`), silently, so COLOR001 passes off-palette gradients. | open |
 | 01M9KRRKE1CH0C32G3VTZ7CM80 | An unterminated CSS block (`.x { color: red` at end of file) produces no warning or finding; the last declaration is dropped. | open |
