@@ -1,0 +1,12 @@
+kind = "create"
+title = "grimble: a dynamic argument under an argument-restricted grant passes the gate"
+type = "bug"
+category = "todo"
+priority = "high"
+points = 3
+labels = ["grimble", "redteam"]
+acceptance = ["With may net.connect('api.example.com'), urlopen('https://'+h+'/x'), fetch(u) and fetch('//evil.com') (protocol-relative) are an error or a required unresolved, not exit 0", "Protocol-relative URLs are parsed for their host"]
+body = "Today these give only a non-required unresolved finding, so the restricted grant can be bypassed by making the argument non-literal."
+at = "2026-12-12T20:46:31Z"
+actor = "lognd"
+rev = 1
