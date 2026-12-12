@@ -109,6 +109,14 @@ fn an_in_tolerance_color_is_rewritten_to_its_token() {
     assert_eq!(fixed, ".a { color: var(--color-ink); }\n");
 }
 
+// frob:tests crates/crunk-rules/src/rules/color001.rs::is_invisible
+#[test]
+fn a_fully_transparent_color_is_never_off_palette() {
+    let text = ".a { background: transparent; border-color: rgba(9, 9, 9, 0); }\n";
+    let found = support::run::<Color001>(&css(text));
+    assert!(found.is_empty(), "{found:?}");
+}
+
 // frob:tests crates/crunk-rules/src/rules/color001.rs::Color001
 #[test]
 fn a_far_color_carries_no_fix() {

@@ -81,7 +81,11 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Color001 {
                     );
                 }
                 for located in sheet.declarations.iter().flat_map(|d| &d.colors) {
-                    if every.iter().any(|p| p.conforms(located.color)) {
+                    // A fully transparent colour (`transparent`, `rgba(.., 0)`) paints nothing, so it
+                    // has no hue to hold to the palette.
+                    if is_invisible(located.color)
+                        || every.iter().any(|p| p.conforms(located.color))
+                    {
                         continue;
                     }
                     let Some((name, distance)) = palette.nearest(located.color) else {
@@ -145,6 +149,12 @@ fn unreadable_reason(literal: &str) -> String {
         Err(other) => other.to_string(),
         Ok(_) => "it was read as a colour elsewhere".to_owned(),
     }
+}
+
+// frob:ticket 01M9P137XPNEYC3BP0NYGKMRXH
+/// Whether `color` is fully transparent, so it paints nothing and is never off-palette.
+fn is_invisible(color: crunk_values::Color) -> bool {
+    color.a <= 0.0
 }
 
 impl<P: ?Sized + CrunkHost> Measured<P> for Color001 {
