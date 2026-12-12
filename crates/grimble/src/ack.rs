@@ -87,6 +87,24 @@ fn bind_root(root: &Path) -> Result<grimble_bind::Binding, CliError> {
     grimble_check::bind_repo(root).map_err(check_error)
 }
 
+/// The error a failed git write becomes: a missing author is the same `E-GIT-IDENTITY` refusal
+/// `frob ack` gives, carrying the `git config` remedy; anything else is internal.
+// frob:ticket 01M9N1MFK9AZQ3921PNAZFH07W
+fn git_write_error(e: gob_git::GitError) -> CliError {
+    match e {
+        gob_git::GitError::NoIdentity => Refusal::new(
+            e.code(),
+            RefusalClass::GuardNeedsAction,
+            e.to_string(),
+        )
+        .with_remedy(
+            "run: git config user.name \"Your Name\"  and  git config user.email \"you@example.com\"  (add --global to set them for every repository), then rerun",
+        )
+        .into(),
+        other => CliError::internal(other),
+    }
+}
+
 /// Commit `bytes` as the repo-relative file `name` (the lock or the grant ledger) on the current branch; `None` outside a repository (written plainly).
 fn write_lock(
     root: &Path,
@@ -117,7 +135,7 @@ fn write_lock(
                     message,
                     &CommitOptions::default(),
                 )
-                .map_err(CliError::internal)?;
+                .map_err(git_write_error)?;
             tracing::info!(%branch, commit = %done.oid, file = name, "ack committed");
             Ok((Some(done.oid.to_string()), Some(branch)))
         }
@@ -335,5 +353,30 @@ impl Command for Ack {
             data.branch = branch;
         }
         Ok(Payload::new(data).with_already(already))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:tests crates/grimble/src/ack.rs::git_write_error
+    // frob:ticket 01M9N1MFK9AZQ3921PNAZFH07W
+    #[test]
+    fn a_missing_git_identity_is_a_refusal_with_the_config_remedy() {
+        let CliError::Refusal(r) = git_write_error(gob_git::GitError::NoIdentity) else {
+            panic!("expected a refusal");
+        };
+        assert_eq!(r.code, "E-GIT-IDENTITY");
+        let remedy = r.remedy.expect("remedy");
+        assert!(remedy.contains("user.name") && remedy.contains("user.email"));
+    }
+
+    // frob:tests crates/grimble/src/ack.rs::git_write_error
+    // frob:ticket 01M9N1MFK9AZQ3921PNAZFH07W
+    #[test]
+    fn any_other_git_failure_stays_internal() {
+        let e = git_write_error(gob_git::GitError::BadPath("x".to_owned()));
+        assert!(matches!(e, CliError::Internal(_)));
     }
 }
