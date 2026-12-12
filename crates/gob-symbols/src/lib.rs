@@ -96,6 +96,7 @@ mod docker_image;
 mod pin;
 mod pipeline;
 mod pyrecv;
+mod pyshadow;
 mod python;
 mod qualifier;
 mod registry;
@@ -175,6 +176,7 @@ pub use pipeline::{
     build_graph_with_stats_typed, extract_file, fold_file, key, workspace_rust_error_facts,
 };
 pub use pyrecv::{PythonReceivers, ReceiverCall, python_receiver_calls};
+pub use pyshadow::{PythonShadows, python_shadows};
 pub use python::{
     PythonAdapter, UnitErrorFacts, is_python_path, is_python_test_file, is_python_test_fn,
     is_python_test_module, python_error_facts,

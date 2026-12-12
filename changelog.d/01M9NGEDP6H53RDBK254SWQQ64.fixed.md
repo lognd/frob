@@ -1,0 +1,1 @@
+A builtin exec, eval or compile in Python and eval, new Function or vm.runInNewContext in TypeScript is now a certain code.eval use that an ungranted node fails on, and no longer an unresolved finding blaming a receiver type.

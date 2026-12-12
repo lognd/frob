@@ -316,28 +316,31 @@ fn t02_javascript_computed_import_is_unresolved() {
     assert!(lacks(&found, "process.spawn"), "{found:?}");
 }
 
+// frob:ticket 01M9NGEDP6H53RDBK254SWQQ64
 // frob:tests crates/grimble-bind/src/caps.rs::evaluate
 #[test]
-fn t02_javascript_eval_is_unresolved_eval() {
+fn t02_javascript_eval_is_a_certain_eval() {
     let found = cap001("src/x.js", "function go(s){ return eval(s); }\n");
-    assert!(has(&found, "code.eval", false), "{found:?}");
+    assert!(has(&found, "code.eval", true), "{found:?}");
 }
 
+// frob:ticket 01M9NGEDP6H53RDBK254SWQQ64
 // frob:tests crates/grimble-bind/src/caps.rs::evaluate
 #[test]
-fn t02_javascript_function_constructor_is_unresolved_eval() {
+fn t02_javascript_function_constructor_is_a_certain_eval() {
     let found = cap001("src/x.js", "function go(s){ return new Function(s)(); }\n");
-    assert!(has(&found, "code.eval", false), "{found:?}");
+    assert!(has(&found, "code.eval", true), "{found:?}");
 }
 
+// frob:ticket 01M9NGEDP6H53RDBK254SWQQ64
 // frob:tests crates/grimble-bind/src/caps.rs::evaluate
 #[test]
-fn t02_javascript_aliased_eval_is_unresolved_eval() {
+fn t02_javascript_aliased_eval_is_a_certain_eval() {
     let found = cap001(
         "src/x.js",
         "const e = eval;\nfunction go(s){ return e(s); }\n",
     );
-    assert!(has(&found, "code.eval", false), "{found:?}");
+    assert!(has(&found, "code.eval", true), "{found:?}");
 }
 
 // frob:tests crates/grimble-bind/src/caps.rs::evaluate
@@ -376,4 +379,36 @@ fn t02_javascript_process_dlopen_is_native_interop() {
         "function go(m, f){ return process.dlopen(m, f); }\n",
     );
     assert!(has(&found, "ffi", true), "{found:?}");
+}
+
+// frob:ticket 01M9NGEDP6H53RDBK254SWQQ64
+// frob:tests crates/grimble-bind/src/caps.rs::builtin_eval_is_certain
+#[test]
+fn typescript_vm_run_in_new_context_is_a_certain_eval() {
+    let found = cap001(
+        "src/x.ts",
+        "import vm from \"vm\";\nexport function h(s: string) { return vm.runInNewContext(s); }\n",
+    );
+    assert!(has(&found, "code.eval", true), "{found:?}");
+}
+
+// frob:ticket 01M9NGEGJNYGC5K5WEP65CWY7V
+// frob:tests crates/grimble-bind/src/caps.rs::observe
+#[test]
+fn a_python_parameter_or_literal_local_named_like_a_module_is_not_the_module() {
+    for src in [
+        "import os\n\n\ndef a(os):\n    return os.system('x')\n",
+        "import requests\n\n\ndef h(requests):\n    requests.get('x')\n",
+        "import socket\n\n\ndef i(socket):\n    socket.create_connection(('h', 1))\n",
+        "import urllib\n\n\ndef j(urllib):\n    urllib.request.urlopen('x')\n",
+        "def k():\n    open = lambda p: p\n    return open('x')\n",
+    ] {
+        let found = cap001("src/x.py", src);
+        assert!(found.is_empty(), "{src}: {found:?}");
+    }
+    let real = cap001(
+        "src/x.py",
+        "import os\n\n\ndef a():\n    return os.system('x')\n",
+    );
+    assert!(has(&real, "process.spawn", true), "{real:?}");
 }

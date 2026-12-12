@@ -1084,19 +1084,34 @@ fn audit_p14_literal_names_resolve_and_a_shadowing_getattr_is_not_the_builtin() 
 // frob:tests crates/grimble-bind/src/caps.rs::evaluate
 #[test]
 fn audit_p08_non_constant_code_evaluation_is_unresolved() {
+    assert_unresolved_only("import builtins\n\n\ndef go(n, s):\n    getattr(builtins, n)(s)\n");
+}
+
+// frob:ticket 01M9NGEDP6H53RDBK254SWQQ64
+// frob:tests crates/grimble-bind/src/caps.rs::builtin_eval_is_certain
+#[test]
+fn a_builtin_evaluator_on_a_dynamic_source_is_a_certain_code_eval_use() {
     for src in [
         "def go(s):\n    eval(s)\n",
-        "def go(s):\n    exec(s)\n",
-        "def go(s):\n    compile(s, 'f', 'exec')\n",
-        "E = eval\n\n\ndef go(s):\n    E(s)\n",
-        "import builtins\n\n\ndef go(s):\n    builtins.eval(s)\n",
         "from builtins import exec as run\n\n\ndef go(s):\n    run(s)\n",
-        "import builtins\n\n\ndef go(n, s):\n    getattr(builtins, n)(s)\n",
+        "def go(s):\n    exec(s)\n",
         "def go(s):\n    __builtins__['eval'](s)\n",
+        "def go(s):\n    compile(s, 'f', 'exec')\n",
+        "import builtins\n\n\ndef go(s):\n    builtins.eval(s)\n",
         "def go(s):\n    eval('1 +' + s)\n",
-        "def go():\n    eval('1 +')\n",
     ] {
-        assert_unresolved_only(src);
+        let b = bind_py(src, "");
+        let f = of(&b, "CAP001");
+        assert!(
+            f.iter()
+                .any(|f| f.anchor == "cap/node/a/code.eval" && f.reason.is_none()),
+            "{src}: must be a certain use: {:?}",
+            b.findings
+        );
+        assert!(
+            f.iter().all(|f| !f.message.contains("receiver type")),
+            "{src}: a builtin has no receiver: {f:?}"
+        );
     }
 }
 

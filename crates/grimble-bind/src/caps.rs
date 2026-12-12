@@ -36,9 +36,10 @@
 //! Python `eval`, `exec` and `compile` (atom `code.eval`, ticket T78E2WZ) resolve through the same
 //! alias and import machinery (`e = eval`, `builtins.eval`, `from builtins import exec as run`,
 //! `getattr(builtins, 'eval')`, `__builtins__['eval']`). A constant source is parsed and its uses
-//! are scanned in the scopes of the call; any other source, an unparsable or over-nested one, or a
+//! are scanned in the scopes of the call; any other source, an unparsable or over-nested one, is a
+//! certain `code.eval` use (ticket 01M9NGEDP6H53RDBK254SWQQ64); a
 //! function value is reported Unresolved against `code.eval`, naming the call. A spelled name alone
-//! is never a certain use, so the finding is never an error.
+//! is never a certain use, but a called builtin evaluator on a non-constant source is.
 //!
 //! Python entry points (ticket 01M6422ZVVSTEKVMY0PR269X33): the os exec, spawn and fork family,
 //! `pty`, asyncio subprocesses, `http.client`, urllib3, httpx, smtplib, ftplib, asyncio streams
@@ -56,7 +57,7 @@
 //! registry entries live in `gob_symbols::capvocab`; they are matched against paths resolved
 //! through ES imports, `require`, `import x = require`, ambient globals, and C# `using`
 //! (namespace, `static`, alias, `global::`). A computed `require(n)` or `obj[n]` stays Unresolved,
-//! and `eval` / `Function` / `Assembly.Load` are never a certain use.
+//! and `Assembly.Load` is never a certain use (a TypeScript `eval` / `Function` / `vm.run*` is).
 //!
 //! No-detector languages (ticket 01M5XNNHET0VW6RFJAF0QH7RRS): a node owning shell, Dockerfile or
 //! workflow code, for which no atom has a detector, reports one CAP001 Unresolved naming the
@@ -868,6 +869,33 @@ fn vocab_hits<'a>(
         .collect()
 }
 
+/// Whether a `code.eval` use resolved from an import is certain.
+///
+/// A Python `exec` / `eval` / `compile` builtin reaches here only when its source is not a
+/// constant (a constant one is scanned for its own uses), and a TypeScript `eval`, `Function` or
+/// `vm.run*` evaluates its argument whatever it is: the use is certain, with no receiver involved.
+/// Every other language keeps `base`, which is false for a spelled evaluator.
+// frob:ticket 01M9NGEDP6H53RDBK254SWQQ64
+fn builtin_eval_is_certain(
+    language: &str,
+    pu: &gob_symbols::PathUse,
+    callee: &str,
+    base: bool,
+) -> bool {
+    match language {
+        "python" => {
+            base || (pu.dynamic
+                && pu.call
+                && matches!(
+                    callee,
+                    "builtins.eval" | "builtins.exec" | "builtins.compile"
+                ))
+        }
+        "typescript" => !pu.computed && !pu.maybe && pu.wildcards.is_empty() && pu.call,
+        _ => base && !resolved_only(language),
+    }
+}
+
 /// The paths a use may denote once repository re-exports are followed, with whether each is unproven.
 fn rewrite_path(
     cx: &Cx<'_>,
@@ -1016,8 +1044,13 @@ fn scan_resolved(cx: &Cx<'_>, uses: &mut Uses) {
                     && !unproven
                     && star.as_ref().is_none_or(|st| st.certain);
                 for atom in hits {
-                    // a spelled `eval` / `Function` / `Assembly.Load` names no source: only unproven
-                    let certain = certain && !(atom == CODE_EVAL && resolved_only(&code.language));
+                    // a spelled `Assembly.Load` names no source: only unproven; a builtin evaluator
+                    // is certain (ticket 01M9NGEDP6H53RDBK254SWQQ64)
+                    let certain = if atom == CODE_EVAL {
+                        builtin_eval_is_certain(&code.language, &pu, &callee, certain)
+                    } else {
+                        certain
+                    };
                     if !seen.insert((unit.clone(), Some(pu.line), atom.to_owned(), certain)) {
                         continue;
                     }
@@ -1686,7 +1719,29 @@ fn drop_shadowed_guesses(uses: &mut Uses) {
     );
 }
 
+/// Whether the callee's root name is a parameter or literal local at `line` (python).
+// frob:ticket 01M9NGEGJNYGC5K5WEP65CWY7V
+fn shadowed_root(
+    cache: &mut BTreeMap<String, gob_symbols::PythonShadows>,
+    path: &str,
+    code: &CodeFile,
+    callee: &str,
+    line: Option<u32>,
+) -> bool {
+    let Some(line) = line else { return false };
+    let root = callee.split('.').next().unwrap_or(callee);
+    cache
+        .entry(path.to_owned())
+        .or_insert_with(|| {
+            code.source()
+                .map(|src| gob_symbols::python_shadows(&src))
+                .unwrap_or_default()
+        })
+        .shadows(root, line)
+}
+
 // frob:ticket 01M98BEV7QARMMTN7GAFBV51ZG
+// frob:ticket 01M9NGEGJNYGC5K5WEP65CWY7V
 fn observe(cx: &Cx<'_>) -> Uses {
     let edges: Vec<_> = cx
         .graph
@@ -1700,6 +1755,7 @@ fn observe(cx: &Cx<'_>) -> Uses {
     let mut vocabs: BTreeMap<String, Vec<(&str, BTreeSet<&str>)>> = BTreeMap::new();
     // A name-only call carries one edge per same-named method: judge the site once.
     let mut judged: BTreeSet<(String, Option<u32>, String)> = BTreeSet::new();
+    let mut py_shadows: BTreeMap<String, gob_symbols::PythonShadows> = BTreeMap::new();
     for e in &edges {
         let Some(text) = &e.text else { continue };
         let path = e.from.path();
@@ -1742,6 +1798,17 @@ fn observe(cx: &Cx<'_>) -> Uses {
             .entry(code.language.clone())
             .or_insert_with(|| vocabularies(&code.language, cx.packs));
         let hits = atoms_of(vocab, &code.language, callee, &mut is_path);
+        // a parameter or literal local named like the callee's root is not the module (01M9NGEGJNYGC5K5WEP65CWY7V)
+        if !hits.is_empty()
+            && code.language == "python"
+            && vocab
+                .iter()
+                .any(|(_, names)| names_callee(&code.language, names, callee))
+            && shadowed_root(&mut py_shadows, path, code, callee, e.line)
+        {
+            tracing::debug!(callee, "callee root is shadowed by a local: no use");
+            continue;
+        }
         if !hits.is_empty() && builder_import(&mut expanded, code, e.line, callee) {
             tracing::debug!(callee, "import roots the call in a non-process crate");
             continue;

@@ -145,8 +145,6 @@ fn typescript_unresolvable_forms_are_unresolved_never_clean() {
     for src in [
         "export function a(n: string) { return require(n); }\n",
         "const fs = require('fs');\nexport function a(k: string) { return fs[k]('x'); }\n",
-        "export function a(s: string) { return eval(s); }\n",
-        "export function a(s: string) { return new Function(s); }\n",
         "export function a(k: string) { return process.env[k]; }\n",
     ] {
         let f = cap001("src/x.ts", src);
