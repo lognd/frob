@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble CAP001: Python multiprocessing.Process, ProcessPoolExecutor and os.kill are not process.spawn; socket.gethostbyname, xmlrpc ServerProxy, telnetlib not net.connect; logging.FileHandler and ConfigParser.read not fs"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T22:08:38Z"
+actor = "lognd"
+rev = 1
