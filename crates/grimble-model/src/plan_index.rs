@@ -585,7 +585,10 @@ impl Build<'_, '_> {
                 _ => {}
             }
         }
-        n.whole_sorry = i.clauses.iter().any(|c| matches!(c.kind, PClauseKind::Sorry(_)));
+        n.whole_sorry = i
+            .clauses
+            .iter()
+            .any(|c| matches!(c.kind, PClauseKind::Sorry(_)));
         n.waypoints = plan_waypoints(&anchor, &i.clauses);
         n.set_clauses(&i.clauses);
         self.nodes.push(n);
@@ -609,7 +612,10 @@ impl Build<'_, '_> {
                 _ => {}
             }
         }
-        n.whole_sorry = p.clauses.iter().any(|c| matches!(c.kind, PClauseKind::Sorry(_)));
+        n.whole_sorry = p
+            .clauses
+            .iter()
+            .any(|c| matches!(c.kind, PClauseKind::Sorry(_)));
         n.set_clauses(&p.clauses);
         self.nodes.push(n);
     }

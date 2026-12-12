@@ -2216,9 +2216,9 @@ impl<'a> Checker<'a> {
         let top = if target.rooted { 0 } else { ctx.len() };
         (0..=top).rev().any(|n| {
             let full = crate::plan_check::join(&ctx[..n], &dotted);
-            plan.nodes.iter().any(|node| {
-                node.anchor.split_once('/').is_some_and(|(_, f)| f == full)
-            })
+            plan.nodes
+                .iter()
+                .any(|node| node.anchor.split_once('/').is_some_and(|(_, f)| f == full))
         })
     }
 

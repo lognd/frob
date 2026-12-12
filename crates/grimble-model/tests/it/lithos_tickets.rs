@@ -1,8 +1,8 @@
 //! Fixes reported downstream by lithos: formatting and planning-rule behaviour.
 
 use grimble_model::fmt::format_file;
-use grimble_model::{ModelFiles, check_model};
 use grimble_model::parse::parse_file;
+use grimble_model::{ModelFiles, check_model};
 
 const H: &str = "grimble = \"2\";\nmodule m;\n";
 
@@ -48,10 +48,7 @@ fn a_vmodel_link_to_a_goal_or_scenario_is_not_mdl006() {
     };
     for target in ["s.sc", "s.u.buy"] {
         let got = rules_of(&vm(target));
-        assert!(
-            got.iter().all(|(r, _)| r != "MDL006"),
-            "{target}: {got:?}"
-        );
+        assert!(got.iter().all(|(r, _)| r != "MDL006"), "{target}: {got:?}");
     }
     let got = rules_of(&vm("s.nowhere"));
     assert!(got.iter().any(|(r, _)| r == "MDL006"), "{got:?}");
@@ -74,9 +71,8 @@ fn mdl005(body: &str) -> Vec<String> {
 // frob:tests crates/grimble-model/src/check.rs::selector_planned
 #[test]
 fn a_verified_by_naming_no_file_is_planned_not_mdl005() {
-    let planned = mdl005(
-        "node a : trusted {\n  owns \"src/**\";\n  verified_by \"tests/later.rs::t\";\n}\n",
-    );
+    let planned =
+        mdl005("node a : trusted {\n  owns \"src/**\";\n  verified_by \"tests/later.rs::t\";\n}\n");
     assert!(planned.is_empty(), "{planned:?}");
     let owns = mdl005("node a : trusted {\n  owns \"nowhere/**\";\n}\n");
     assert_eq!(owns.len(), 1, "other selectors still report: {owns:?}");
