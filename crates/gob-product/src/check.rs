@@ -148,12 +148,12 @@ fn lines_of(product: &str, doc: &Value) -> Vec<String> {
             rows.push(row);
             continue;
         }
-        match folded.get(&(row.place.clone(), row.message.clone())) {
-            Some(&at) => rows[at].rules.extend(row.rules),
-            None => {
-                folded.insert((row.place.clone(), row.message.clone()), rows.len());
-                rows.push(row);
-            }
+        let key = (row.place.clone(), row.message.clone());
+        if let Some(&at) = folded.get(&key) {
+            rows[at].rules.extend(row.rules);
+        } else {
+            folded.insert(key, rows.len());
+            rows.push(row);
         }
     }
     let mut lines: Vec<String> = rows.iter().map(Row::line).collect();
