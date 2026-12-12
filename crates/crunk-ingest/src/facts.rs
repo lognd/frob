@@ -4,7 +4,7 @@
 // frob:ticket 01M43ARY91XZ35DN9SCHRHS033
 // frob:ticket 01M48NF9E0WTVHPA4XQ3200J6N
 
-use crunk_values::{Color, Length};
+use crunk_values::{Color, Length, LengthKind};
 
 use crate::lex::{Kind, Tok, inner_tokens, tokenize, unescape};
 use crate::model::{LocatedColor, LocatedLength, LocatedVarRef, Span};
@@ -107,6 +107,101 @@ fn contains_var(src: &str, tok: &Tok) -> bool {
     !nested.is_empty()
 }
 
+/// A term of a `calc()` sum: a length in px, or a bare number.
+#[derive(Clone, Copy)]
+enum Term {
+    Length(f64),
+    Number(f64),
+}
+
+// frob:ticket 01M9MHQ4KB4CE2HK2EC2GGMF3S
+/// The term of one operand token, `None` for anything but a px, rem, zero or bare number.
+fn calc_term(src: &str, tok: &Tok, root_font_size: f64) -> Option<Term> {
+    let text = tok.text(src);
+    match tok.kind {
+        Kind::Dimension => Length::parse(text, root_font_size)
+            .ok()
+            .and_then(|l| l.px)
+            .map(Term::Length),
+        Kind::Number => text.parse().ok().map(Term::Number),
+        _ => None,
+    }
+}
+
+// frob:ticket 01M9MHQ4KB4CE2HK2EC2GGMF3S
+/// `left op right` for the four calc operators, `None` when the units do not fit.
+fn calc_apply(op: &str, left: Term, right: Term) -> Option<Term> {
+    use Term::{Length as L, Number as N};
+    match (op, left, right) {
+        ("+", L(a), L(b)) => Some(L(a + b)),
+        ("-", L(a), L(b)) => Some(L(a - b)),
+        ("+", N(a), N(b)) => Some(N(a + b)),
+        ("-", N(a), N(b)) => Some(N(a - b)),
+        ("*", L(a), N(b)) | ("*", N(b), L(a)) => Some(L(a * b)),
+        ("*", N(a), N(b)) => Some(N(a * b)),
+        ("/", L(a), N(b)) if b != 0.0 => Some(L(a / b)),
+        ("/", N(a), N(b)) if b != 0.0 => Some(N(a / b)),
+        _ => None,
+    }
+}
+
+// frob:ticket 01M9MHQ4KB4CE2HK2EC2GGMF3S
+/// The px value of the `calc(` token `tok` when it is plain arithmetic over px, rem and bare
+/// numbers (no nested function, percentage or other unit), `None` otherwise.
+///
+/// `*` and `/` bind tighter than `+` and `-`; the result must be a length.
+fn calc_px(src: &str, tok: &Tok, root_font_size: f64) -> Option<f64> {
+    let parts: Vec<Tok> = inner_tokens(src, tok)
+        .into_iter()
+        .filter(|t| !t.is_trivia())
+        .collect();
+    let mut sum: Option<Term> = None;
+    let mut sum_op = "+";
+    let mut product: Option<Term> = None;
+    let mut product_op = "*";
+    let mut want_operand = true;
+    for part in &parts {
+        if want_operand {
+            let term = calc_term(src, part, root_font_size)?;
+            product = Some(match product {
+                None => term,
+                Some(p) => calc_apply(product_op, p, term)?,
+            });
+            want_operand = false;
+            continue;
+        }
+        if part.kind != Kind::Literal {
+            return None;
+        }
+        match part.text(src) {
+            op @ ("*" | "/") => product_op = if op == "*" { "*" } else { "/" },
+            op @ ("+" | "-") => {
+                let done = product.take()?;
+                sum = Some(match sum {
+                    None => done,
+                    Some(s) => calc_apply(sum_op, s, done)?,
+                });
+                sum_op = if op == "+" { "+" } else { "-" };
+                product_op = "*";
+            }
+            _ => return None,
+        }
+        want_operand = true;
+    }
+    if want_operand {
+        return None;
+    }
+    let done = product?;
+    let total = match sum {
+        None => done,
+        Some(s) => calc_apply(sum_op, s, done)?,
+    };
+    match total {
+        Term::Length(px) if px.is_finite() => Some(px),
+        _ => None,
+    }
+}
+
 // frob:ticket 01M9MHQ4KB4CE2HK2EC2GGMF3S
 /// The colours and `var()` references of the fallback of the `var(` token `tok` (the text after
 /// its first top-level comma), merged into `facts`: `var(--x, #f00)` carries a literal colour.
@@ -170,6 +265,20 @@ pub fn value_facts(src: &str, base: usize, root_font_size: f64) -> ValueFacts {
             }
         }
         if tok.kind == Kind::Function {
+            if src
+                .get(tok.start..tok.start + 5)
+                .is_some_and(|p| p.eq_ignore_ascii_case("calc("))
+                && let Some(px) = calc_px(src, &tok, root_font_size)
+            {
+                facts.lengths.push(LocatedLength {
+                    length: Length {
+                        raw: tok.text(src).to_owned(),
+                        px: Some(px),
+                        kind: LengthKind::Px,
+                    },
+                    span: shift(&tok),
+                });
+            }
             let mut nested = Vec::new();
             nested_var_refs(src, &tok, &mut nested);
             facts.var_refs.extend(nested.into_iter().map(|mut r| {
@@ -307,6 +416,36 @@ mod tests {
         let f = value_facts("var(--a, var(--b, rgb(zz)))", 0, 16.0);
         assert_eq!(f.var_refs.len(), 2);
         assert_eq!(f.unreadable_colors.len(), 1);
+    }
+
+    // frob:tests crates/crunk-ingest/src/facts.rs::calc_px
+    #[test]
+    fn a_literal_calc_sum_is_one_length_over_the_call() {
+        let f = value_facts("calc(13px + 2px)", 4, 16.0);
+        assert_eq!(f.lengths.len(), 1);
+        assert_eq!(f.lengths[0].length.px, Some(15.0));
+        assert_eq!(f.lengths[0].span, (4, 4 + 16));
+    }
+
+    // frob:tests crates/crunk-ingest/src/facts.rs::calc_px
+    #[test]
+    fn calc_multiplication_binds_tighter_than_addition() {
+        let f = value_facts("calc(1px + 2px * 3 - 1rem)", 0, 16.0);
+        assert_eq!(f.lengths[0].length.px, Some(1.0 + 6.0 - 16.0));
+    }
+
+    // frob:tests crates/crunk-ingest/src/facts.rs::calc_px
+    #[test]
+    fn calc_over_a_var_a_percentage_or_mixed_units_is_not_evaluated() {
+        for src in [
+            "calc(var(--a) * 2)",
+            "calc(100% - 13px)",
+            "calc(1em + 2px)",
+            "calc(1px * 2px)",
+            "calc(1px +)",
+        ] {
+            assert!(value_facts(src, 0, 16.0).lengths.is_empty(), "{src}");
+        }
     }
 
     // frob:tests crates/crunk-ingest/src/facts.rs::channel_triplet
