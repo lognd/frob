@@ -2,11 +2,13 @@ rule WEBPERF106 "legacy-image-format" {
   lang [typescript, html]
   severity error
 
-  find a: attribute where a.name == "src" and a.value matches "*.png" or a.name == "src" and a.value matches "*.jpg" or a.name == "src" and a.value matches "*.jpeg" or a.name == "src" and a.value matches "*.gif"
+  find a: attribute where a.name == "src" and a.value ~ /(?i)\.(png|jpe?g|gif)([?#].*)?$/
   report a "image uses a legacy format: serve WebP or AVIF through picture and source"
 
   example fire html """
     <img src="hero.png" alt="Hero">  <!--~ error -->
+    <img src="HERO.PNG" alt="Hero">  <!--~ error -->
+    <img src="hero.jpg?v=2" alt="Hero">  <!--~ error -->
   """
   example clean html """
     <img src="hero.webp" alt="Hero">

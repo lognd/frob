@@ -373,3 +373,18 @@ fn an_oversized_stylesheet_is_a_diagnostic_not_a_read() {
         got.styles.diagnostics
     );
 }
+
+// frob:ticket 01M9KRR82APT8K0G75WDT3NTE2
+// frob:tests crates/crunk-ingest/src/parse.rs::selector_classes
+#[test]
+fn classes_inside_functional_pseudo_classes_are_ingested() {
+    let css = ".a:is(.b, .c) { margin: 0; }\n.a:not(.d):where(.e:has(.f)) { margin: 0; }\n";
+    let (_dir, spec) = synthetic(&[("styles/base/p.css", css)]);
+    let got = ingest_tree(&spec, &Cache::null()).unwrap();
+    let names: Vec<&str> = got.styles.sheets[0]
+        .class_selectors
+        .iter()
+        .map(|c| c.name.as_str())
+        .collect();
+    assert_eq!(names, ["a", "b", "c", "a", "d", "e", "f"]);
+}

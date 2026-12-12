@@ -156,7 +156,15 @@ impl Walker<'_> {
             .iter()
             .position(|t| t.kind == Kind::Block('{'))
             .unwrap_or(toks.len());
-        for (i, tok) in toks[..prelude_end].iter().enumerate() {
+        self.selector_classes(text, start, &toks[..prelude_end], 0);
+        self.visit_children(node);
+    }
+
+    // frob:ticket 01M9KRR82APT8K0G75WDT3NTE2
+    /// Record the class selectors of one selector token run, descending into the arguments of
+    /// functional pseudo-classes (`:is(.a)`, `:not(.b)`, `:where(.c)`, `:has(.d)`).
+    fn selector_classes(&mut self, text: &str, start: usize, toks: &[Tok], depth: usize) {
+        for (i, tok) in toks.iter().enumerate() {
             if tok.kind == Kind::Literal
                 && tok.text(text) == "."
                 && toks.get(i + 1).is_some_and(|n| n.kind == Kind::Ident)
@@ -165,9 +173,11 @@ impl Walker<'_> {
                     name: unescape(toks[i + 1].text(text)),
                     line: self.lines.line_of(start + tok.start),
                 });
+            } else if tok.kind == Kind::Function && depth < 8 {
+                let inner = inner_tokens(text, tok);
+                self.selector_classes(text, start, &inner, depth + 1);
             }
         }
-        self.visit_children(node);
     }
 
     // frob:ticket 01M9AEMJHCW91YYBC6YRM5YSHG
