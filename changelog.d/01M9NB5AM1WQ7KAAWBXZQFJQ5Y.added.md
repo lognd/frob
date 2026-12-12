@@ -1,0 +1,1 @@
+Java effect detection now covers more java.nio and java.io file calls, datagram and async socket channels, `System.exit` and `Runtime.halt`, `ScriptEngine.eval` and the in-process compiler as code.eval, and the Panama `Linker` and `SymbolLookup` as ffi.

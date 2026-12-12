@@ -722,6 +722,19 @@ mod tests {
 
     // frob:tests crates/gob-symbols/src/canon.rs::path_uses
     #[test]
+    fn an_imported_interface_parameter_resolves_its_call() {
+        let p = paths(&wrap(
+            "import javax.script.ScriptEngine;",
+            "new Object() { void g(ScriptEngine e) throws Exception { e.eval(c); } };",
+        ));
+        assert!(
+            p.contains(&"javax.script.ScriptEngine.eval".to_owned()),
+            "{p:?}"
+        );
+    }
+
+    // frob:tests crates/gob-symbols/src/canon.rs::path_uses
+    #[test]
     fn declared_types_and_foreign_imports_hide_the_name() {
         let own = "class ProcessBuilder { void start() {} }\nclass A { void f() { new ProcessBuilder().start(); } }\n";
         assert!(paths(own).is_empty(), "{:?}", paths(own));

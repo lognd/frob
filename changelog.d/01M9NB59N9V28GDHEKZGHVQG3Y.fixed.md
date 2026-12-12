@@ -1,0 +1,1 @@
+`grimble doctor` now reports the Java effect atoms (fs.read, fs.write, net.connect, net.listen, env.read, exit, process.spawn, code.eval, ffi) as lexical instead of none; the core-effects pack is 1.3.2.

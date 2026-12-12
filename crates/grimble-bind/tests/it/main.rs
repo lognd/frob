@@ -10,6 +10,7 @@ mod caps;
 mod caps_cross_node;
 mod caps_grant_window;
 mod caps_interop;
+mod caps_java;
 mod caps_langs;
 mod caps_provider;
 mod caps_python_alias;

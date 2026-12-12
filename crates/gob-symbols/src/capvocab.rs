@@ -256,6 +256,13 @@ inventory::submit! {
         "java.nio.file.Files.list", "java.nio.file.Files.walk", "java.nio.file.Files.find",
         "java.nio.file.Files.exists", "java.nio.file.Files.size",
         "java.nio.file.Files.newDirectoryStream",
+        // metadata, attribute and channel reads (ticket 01M9NB5AM1WQ7KAAWBXZQFJQ5Y)
+        "java.nio.file.Files.newByteChannel", "java.nio.file.Files.readAttributes",
+        "java.nio.file.Files.isDirectory", "java.nio.file.Files.isRegularFile",
+        "java.nio.file.Files.isReadable", "java.nio.file.Files.notExists",
+        "java.nio.file.Files.getLastModifiedTime", "java.nio.file.Files.readSymbolicLink",
+        "java.nio.file.Files.walkFileTree", "java.nio.file.Files.isSameFile",
+        "java.nio.channels.FileChannel.open", "java.io.File.canRead", "java.io.File.lastModified",
     ] }
 }
 
@@ -271,6 +278,12 @@ inventory::submit! {
         "java.nio.file.Files.createFile", "java.nio.file.Files.createDirectory",
         "java.nio.file.Files.createDirectories", "java.nio.file.Files.createTempFile",
         "java.nio.file.Files.createTempDirectory", "java.nio.file.Files.createSymbolicLink",
+        // links, attributes and channel writes (ticket 01M9NB5AM1WQ7KAAWBXZQFJQ5Y)
+        "java.nio.file.Files.createLink", "java.nio.file.Files.setAttribute",
+        "java.nio.file.Files.setLastModifiedTime", "java.nio.file.Files.setPosixFilePermissions",
+        "java.nio.file.Files.setOwner", "java.nio.channels.FileChannel.open",
+        "java.io.File.setReadable", "java.io.File.setWritable", "java.io.File.setExecutable",
+        "java.io.File.setLastModified", "java.io.File.deleteOnExit",
     ] }
 }
 
@@ -282,13 +295,28 @@ inventory::submit! {
         "java.net.http.HttpClient.newBuilder", "java.net.http.HttpClient.send",
         "java.net.http.HttpClient.sendAsync", "java.net.InetAddress.getByName",
         "java.net.InetAddress.getAllByName", "java.nio.channels.SocketChannel",
+        // async and datagram channels, URL content and web sockets (ticket 01M9NB5AM1WQ7KAAWBXZQFJQ5Y)
+        "java.nio.channels.AsynchronousSocketChannel", "java.nio.channels.DatagramChannel",
+        "java.net.URL.getContent", "java.net.http.HttpClient.newWebSocketBuilder",
+        "javax.net.SocketFactory.createSocket", "javax.net.ssl.SSLSocketFactory.createSocket",
     ] }
 }
 
 inventory::submit! {
     VocabEntry { lang: "java", kind: "net.listen", names: &[
         "java.net.ServerSocket", "java.net.DatagramSocket",
-        "java.nio.channels.ServerSocketChannel",
+        "java.nio.channels.ServerSocketChannel", "java.net.MulticastSocket",
+        "java.nio.channels.AsynchronousServerSocketChannel", "java.nio.channels.DatagramChannel",
+        "javax.net.ServerSocketFactory.createServerSocket",
+        "javax.net.ssl.SSLServerSocketFactory.createServerSocket",
+    ] }
+}
+
+// Process exit (ticket 01M9NB5AM1WQ7KAAWBXZQFJQ5Y).
+inventory::submit! {
+    VocabEntry { lang: "java", kind: "exit", names: &[
+        "java.lang.System.exit", "java.lang.Runtime.exit", "java.lang.Runtime.halt",
+        "java.lang.Runtime.getRuntime.exit", "java.lang.Runtime.getRuntime.halt",
     ] }
 }
 
@@ -304,6 +332,9 @@ inventory::submit! {
         "java.lang.Runtime.load", "java.lang.Runtime.loadLibrary",
         "java.lang.Runtime.getRuntime.load", "java.lang.Runtime.getRuntime.loadLibrary",
         "java.lang.System.class",
+        // the foreign function and memory API (Panama) loads and calls native code (ticket 01M9NB5AM1WQ7KAAWBXZQFJQ5Y)
+        "java.lang.foreign.Linker.*", "java.lang.foreign.SymbolLookup.libraryLookup",
+        "java.lang.foreign.SymbolLookup.loaderLookup",
     ] }
 }
 
@@ -319,6 +350,13 @@ inventory::submit! {
         "java.lang.invoke.MethodHandles.lookup.*", "java.lang.invoke.MethodHandles.publicLookup.*",
         "java.lang.invoke.MethodHandles.privateLookupIn.*", "java.lang.invoke.MethodHandles.Lookup.*",
         "java.lang.invoke.MethodHandles.lookup.in.*",
+        // script engines and runtime compilation evaluate source text (ticket 01M9NB5AM1WQ7KAAWBXZQFJQ5Y)
+        "javax.script.ScriptEngine.eval", "javax.script.Compilable.compile",
+        "javax.script.ScriptEngineManager.getEngineByName",
+        "javax.script.ScriptEngineManager.getEngineByExtension",
+        "javax.script.ScriptEngineManager.getEngineByMimeType",
+        "javax.tools.JavaCompiler.run", "javax.tools.JavaCompiler.getTask",
+        "javax.tools.ToolProvider.getSystemJavaCompiler", "jdk.jshell.JShell.eval",
     ] }
 }
 

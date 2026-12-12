@@ -541,6 +541,12 @@ atoms = ["fs.read", "fs.write", "net.connect", "net.listen", "env.read", "proces
 langs = ["typescript", "csharp", "go"]
 kind = "callee"
 
+# Java resolves callees through imports, static imports, fully qualified names and typed locals (ticket 01M9NB59N9V28GDHEKZGHVQG3Y).
+[[detector]]
+atoms = ["fs.read", "fs.write", "net.connect", "net.listen", "env.read", "exit", "process.spawn", "code.eval", "ffi"]
+lang = "java"
+kind = "callee"
+
 [[detector]]
 atoms = "*"
 langs = ["css", "markdown", "toml", "json"]

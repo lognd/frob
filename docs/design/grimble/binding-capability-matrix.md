@@ -255,8 +255,10 @@ The cell of `(n, a)` is computed, in this order:
    net.listen, process.env, code.eval) live in `gob-symbols` `capvocab`,
    and a consistency test ties them to the grimble-check effects table.
    A computed `require(n)`, `obj[n]`, `eval`, `new Function` and
-   `Assembly.Load` are Unresolved, never certain and never clean. Go,
-   Java, C and shell still have no grammar and are not covered.
+   `Assembly.Load` are Unresolved, never certain and never clean. Java
+   resolves callees through single-type, wildcard and static imports,
+   fully qualified names, typed locals and `var` aliases. C and shell
+   still have no grammar and are not covered.
 
 Effect of May ownership. A use found at an identity in `Y(n)` is in `Use_hi`
 of n and not in `Use_lo`: it can prevent `declared-unused` (a use might
