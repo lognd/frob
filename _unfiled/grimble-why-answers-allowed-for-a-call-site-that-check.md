@@ -4,7 +4,8 @@ title = "grimble why answers allowed for a call site that check reports unresolv
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T11:53:46Z"
-updated = "2026-12-12T11:53:46Z"
+updated = "2026-12-12T11:53:48Z"
 +++
