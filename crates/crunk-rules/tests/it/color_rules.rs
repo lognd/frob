@@ -252,6 +252,24 @@ fn an_unreadable_colour_literal_is_unresolved_never_clean() {
     }
 }
 
+// frob:ticket 01M9MHQ4KB4CE2HK2EC2GGMF3S
+// frob:tests crates/crunk-rules/src/rules/color001.rs::Color001
+#[test]
+fn an_unreadable_literal_names_itself_and_why() {
+    let found = support::run::<Color001>(&css(
+        ".a { color: color-mix(in srgb, #fff 50%, #000); }\n.b { color: #12345; }\n",
+    ));
+    assert_eq!(found.len(), 2, "{found:?}");
+    let mix = &found[0].message;
+    assert!(
+        mix.contains("`color-mix(in srgb, #fff 50%, #000)`"),
+        "{mix}"
+    );
+    assert!(mix.contains("only known at render time"), "{mix}");
+    let hex = &found[1].message;
+    assert!(hex.contains("hex color has 5 digits"), "{hex}");
+}
+
 // frob:ticket 01M48NF9E0WTVHPA4XQ3200J6N
 // frob:tests crates/crunk-rules/src/rules/color001.rs::Color001
 #[test]

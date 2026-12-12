@@ -21,6 +21,7 @@
 // frob:ticket 01M97DS0913T70GYGEK0WT6HRZ
 
 use crunk_spec::naming::color_token;
+use crunk_values::{Color, ColorError};
 use gob_rules::{Measured, Out, RepoRule, rule};
 
 use crate::color::{Palette, off_palette_message};
@@ -48,6 +49,7 @@ pub struct Color001;
 
 impl<P: ?Sized + CrunkHost> RepoRule<P> for Color001 {
     // frob:ticket 01M9KRRM0A3BMEF082CJQ6PAAG
+    // frob:ticket 01M9MHQ4KB4CE2HK2EC2GGMF3S
     fn check(&self, host: &P, out: &mut Out<'_, Self>) {
         let (Some(spec), Some(styles)) = (host.spec(), host.styles()) else {
             return;
@@ -67,11 +69,13 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Color001 {
                 let path = site_path(spec, &sheet.path);
                 for span in sheet.declarations.iter().flat_map(|d| &d.unreadable_colors) {
                     tracing::debug!(%path, mode = %mode.name, "COLOR001: unreadable colour literal");
+                    let literal = sheet.source.get(span.0..span.1).unwrap_or_default();
                     out.unresolved_in(
                         &path,
                         span.0,
                         format!(
-                            "this colour literal could not be read, so it was not checked against the palette{}",
+                            "the colour literal `{literal}` could not be read ({}), so it was not checked against the palette{}",
+                            unreadable_reason(literal),
                             mode.suffix()
                         ),
                     );
@@ -125,6 +129,21 @@ impl<P: ?Sized + CrunkHost> RepoRule<P> for Color001 {
 
     fn inapplicable(&self, host: &P) -> Option<String> {
         missing_inputs(host)
+    }
+}
+
+// frob:ticket 01M9MHQ4KB4CE2HK2EC2GGMF3S
+/// Why `literal` is not a readable colour: the colour parser's own refusal, with a form that is
+/// no colour syntax at all (`color-mix()` without a `var()`) named as one that is mixed at render time.
+fn unreadable_reason(literal: &str) -> String {
+    match Color::parse(literal) {
+        Err(ColorError::Unrecognized(_)) => {
+            "it is not a hex, rgb, hsl, oklch or named colour, so its value is only known at render time; \
+             give it as a palette token or a colour this checker can read"
+                .to_owned()
+        }
+        Err(other) => other.to_string(),
+        Ok(_) => "it was read as a colour elsewhere".to_owned(),
     }
 }
 
