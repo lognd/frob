@@ -2057,8 +2057,9 @@ const REMOVING_MARKER: &str = frob_worktree::gc::removing::MARKER;
 /// Deleting a worktree with a large build directory took 4-9 s of the land
 /// (frob:ticket 01M4D6NFCDSW5E4FD9X8J3BE8W); a rename is instant, and the caller prunes the
 /// now-dangling registration. The process may exit before the deletion finishes: the next
-/// land sweeps the `.removing` leftover synchronously. Returns false when the rename failed (the caller
-/// then removes the worktree through git).
+/// land sweeps the `.removing` leftover synchronously (on Windows the deletion is synchronous, so none is left).
+/// Returns false when the rename failed (the caller then removes the worktree through git).
+// frob:ticket 01M9P4MTHTK4T17H72CDN33QGQ
 fn detach_worktree(wt_path: &Path) -> bool {
     let (Some(parent), Some(name)) = (wt_path.parent(), wt_path.file_name()) else {
         return false;
@@ -2077,7 +2078,13 @@ fn detach_worktree(wt_path: &Path) -> bool {
         return false;
     }
     tracing::info!(aside = %Shown::of(&aside), "worktree renamed aside; deleting in the background");
-    std::thread::spawn(move || remove_aside(&aside));
+    if cfg!(windows) {
+        // A thread still deleting when the process exits leaves the `.removing` directory behind, and on
+        // Windows the exit comes right after the land; the rename already freed the path, so delete here.
+        remove_aside(&aside);
+    } else {
+        std::thread::spawn(move || remove_aside(&aside));
+    }
     true
 }
 
@@ -2647,6 +2654,18 @@ mod tests {
             "old leftovers are gone before detach returns"
         );
         sweep_removing(tmp.path());
+        assert!(!tmp.path().join(format!("wt{REMOVING_SUFFIX}")).exists());
+    }
+
+    // frob:ticket 01M9P4MTHTK4T17H72CDN33QGQ
+    // frob:tests crates/frob-land/src/land.rs::detach_worktree
+    #[cfg(windows)]
+    #[test]
+    fn on_windows_detaching_leaves_no_removing_directory_behind() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let wt = tmp.path().join("wt");
+        std::fs::create_dir_all(wt.join("src")).expect("mkdir");
+        assert!(detach_worktree(&wt));
         assert!(!tmp.path().join(format!("wt{REMOVING_SUFFIX}")).exists());
     }
 
