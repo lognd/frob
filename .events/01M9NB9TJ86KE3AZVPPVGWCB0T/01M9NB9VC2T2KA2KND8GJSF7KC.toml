@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Given a Python function calling exec with a string literal When grimble check runs with no grants Then CAP001 code.eval is reported (or Unresolved) for that call"]
+moved = []
+at = "2026-12-12T14:42:51Z"
+actor = "lognd"
+rev = 1

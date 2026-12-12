@@ -1,0 +1,6 @@
+kind = "field"
+field = "body"
+new = """Repro: def a(): exec("import os; os.system('ls')") and def b(): eval("1+1"). grimble why py/m.py:56 says allowed and check has no CAP001; eval(src) with a variable is reported Unresolved, so the literal case is the silent one. Source: docs/audits/grimble-redteam-2026-12d.md"""
+at = "2026-12-12T14:42:51Z"
+actor = "lognd"
+rev = 1
