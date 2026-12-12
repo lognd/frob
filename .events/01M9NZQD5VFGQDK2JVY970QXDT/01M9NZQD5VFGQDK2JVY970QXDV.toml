@@ -1,0 +1,8 @@
+kind = "create"
+title = "Docs header renders as one compact blockquote line"
+type = "task"
+category = "todo"
+priority = "medium"
+at = "2026-12-12T20:39:46Z"
+actor = "lognd"
+rev = 1
