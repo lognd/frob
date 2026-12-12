@@ -4,7 +4,8 @@ title = "grimble shrink proposes owns svc/app/** inside one node for an unowned 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T11:53:56Z"
-updated = "2026-12-12T11:53:56Z"
+updated = "2026-12-12T11:53:57Z"
 +++
