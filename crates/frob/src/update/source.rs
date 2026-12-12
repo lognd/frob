@@ -680,7 +680,7 @@ mod tests {
         (root, h)
     }
 
-    // frob:tests crates/frob/src/update/source.rs::GithubSource::releases
+    // frob:tests crates/frob/src/update/source.rs::GithubSource.releases
     #[test]
     fn github_releases_parse_and_carry_the_etag_and_a_generic_agent() {
         let body = r#"[{"tag_name":"frob-v0.533.4","prerelease":false,"assets":[{"name":"a.zip","browser_download_url":"https://x/a.zip","size":5,"digest":"sha256:ab"}]}]"#;
@@ -706,7 +706,7 @@ mod tests {
         assert!(!lower.contains("authorization"));
     }
 
-    // frob:tests crates/frob/src/update/source.rs::GithubSource::with_root
+    // frob:tests crates/frob/src/update/source.rs::GithubSource.with_root
     #[test]
     #[allow(clippy::type_complexity)]
     fn github_status_codes_map_to_the_error_with_its_remedy() {
@@ -738,7 +738,7 @@ mod tests {
         }
     }
 
-    // frob:tests crates/frob/src/update/source.rs::GithubSource::new
+    // frob:tests crates/frob/src/update/source.rs::GithubSource.new
     #[test]
     fn github_not_modified_is_reported_and_a_token_goes_to_the_api_only() {
         let (root, seen) = serve("HTTP/1.1 304 Not Modified\r\nConnection: close\r\n\r\n");
@@ -754,7 +754,7 @@ mod tests {
         assert!(!format!("{public:?}").contains("tok\""));
     }
 
-    // frob:tests crates/frob/src/update/source.rs::GithubSource::download
+    // frob:tests crates/frob/src/update/source.rs::GithubSource.download
     #[test]
     fn github_download_sends_no_token_off_the_api_root_and_enforces_the_limit() {
         let (root, seen) =
@@ -780,7 +780,7 @@ mod tests {
         assert!(matches!(err, SourceError::Malformed(_)));
     }
 
-    // frob:tests crates/frob/src/update/source.rs::GithubSource::commit_time
+    // frob:tests crates/frob/src/update/source.rs::GithubSource.commit_time
     #[test]
     fn github_commit_time_reads_the_committer_date_and_refuses_a_non_sha() {
         let body = r#"{"commit":{"committer":{"date":"2026-01-02T03:04:05Z"}}}"#;
@@ -819,7 +819,7 @@ mod tests {
         );
     }
 
-    // frob:tests crates/frob/src/update/source.rs::Catalog::releases
+    // frob:tests crates/frob/src/update/source.rs::Catalog.releases
     #[test]
     fn a_fresh_cache_makes_no_request_and_a_stale_one_revalidates_with_the_etag() {
         let dir = tempfile::tempdir().expect("dir");
@@ -839,7 +839,7 @@ mod tests {
         assert_eq!(seen.as_slice(), [None, Some("\"e1\"".to_owned())]);
     }
 
-    // frob:tests crates/frob/src/update/source.rs::Catalog::releases
+    // frob:tests crates/frob/src/update/source.rs::Catalog.releases
     #[test]
     fn refresh_bypasses_a_fresh_cache() {
         let src = fake();
@@ -854,7 +854,7 @@ mod tests {
         assert_eq!(src.seen_etag.borrow().len(), 2);
     }
 
-    // frob:tests crates/frob/src/update/source.rs::Catalog::open
+    // frob:tests crates/frob/src/update/source.rs::Catalog.open
     #[test]
     fn a_corrupt_cache_file_is_ignored_not_fatal() {
         let dir = tempfile::tempdir().expect("dir");
@@ -865,7 +865,7 @@ mod tests {
         assert_eq!(c.releases(false).expect("list").len(), 1);
     }
 
-    // frob:tests crates/frob/src/update/source.rs::Catalog::commit_time
+    // frob:tests crates/frob/src/update/source.rs::Catalog.commit_time
     #[test]
     fn a_commit_time_is_looked_up_once_then_cached_forever() {
         let dir = tempfile::tempdir().expect("dir");

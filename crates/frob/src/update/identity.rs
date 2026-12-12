@@ -300,7 +300,7 @@ mod tests {
         }
     }
 
-    // frob:tests crates/frob/src/update/identity.rs::Build::parse
+    // frob:tests crates/frob/src/update/identity.rs::Build.parse
     #[test]
     fn parse_reads_stable_and_dev_version_text() {
         let table = [
@@ -320,7 +320,7 @@ mod tests {
         }
     }
 
-    // frob:tests crates/frob/src/update/identity.rs::Build::parse
+    // frob:tests crates/frob/src/update/identity.rs::Build.parse
     #[test]
     fn parse_treats_a_missing_or_bad_commit_time_as_unknown() {
         for time in ["", "0", "-3", "soon"] {
@@ -332,19 +332,19 @@ mod tests {
         );
     }
 
-    // frob:tests crates/frob/src/update/identity.rs::Build::parse
+    // frob:tests crates/frob/src/update/identity.rs::Build.parse
     #[test]
     fn parse_rejects_text_that_is_not_a_version() {
         assert!(Build::parse("frob", "", "").is_err());
     }
 
-    // frob:tests crates/frob/src/update/identity.rs::Build::running
+    // frob:tests crates/frob/src/update/identity.rs::Build.running
     #[test]
     fn the_running_build_parses() {
         assert!(Build::running().is_ok());
     }
 
-    // frob:tests crates/frob/src/update/identity.rs::Build::from_version_output
+    // frob:tests crates/frob/src/update/identity.rs::Build.from_version_output
     #[test]
     fn version_output_names_the_build_after_the_product_word() {
         let b = Build::from_version_output("grimble 0.533.4-dev+abc123456\n").unwrap();
@@ -352,7 +352,7 @@ mod tests {
         assert!(Build::from_version_output("grimble (no version)").is_err());
     }
 
-    // frob:tests crates/frob/src/update/identity.rs::Build::label
+    // frob:tests crates/frob/src/update/identity.rs::Build.label
     #[test]
     fn the_label_shows_the_short_sha_for_a_dev_build_only() {
         assert_eq!(stable("1.2.3", None).label(), "1.2.3");
@@ -525,7 +525,7 @@ mod tests {
         }
     }
 
-    // frob:tests crates/frob/src/update/identity.rs::Why::code
+    // frob:tests crates/frob/src/update/identity.rs::Why.code
     #[test]
     fn every_reason_has_a_distinct_code() {
         let all = [
@@ -543,7 +543,7 @@ mod tests {
         assert_eq!(codes.len(), all.len());
     }
 
-    // frob:tests crates/frob/src/update/identity.rs::Verdict::reason
+    // frob:tests crates/frob/src/update/identity.rs::Verdict.reason
     #[test]
     fn a_verdict_reason_names_why() {
         assert_eq!(Verdict::Upgrade.reason(), "newer-release");
@@ -551,7 +551,7 @@ mod tests {
         assert_eq!(Verdict::Current(Why::UpToDate).reason(), "up-to-date");
     }
 
-    // frob:tests crates/frob/src/update/identity.rs::Verdict::installs
+    // frob:tests crates/frob/src/update/identity.rs::Verdict.installs
     #[test]
     fn only_an_upgrade_or_a_pinned_downgrade_installs() {
         assert!(Verdict::Upgrade.installs());
