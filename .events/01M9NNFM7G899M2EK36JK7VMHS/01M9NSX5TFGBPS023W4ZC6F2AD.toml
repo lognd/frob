@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Given a requeued ticket, when requeue succeeds, then the output states what remains of the worktree and branch", "Given a held lease, when E-LEASE-HELD is raised, then it names the holder handle and the requeue and wait options"]
+moved = []
+at = "2026-12-12T18:58:05Z"
+actor = "lognd"
+rev = 1
