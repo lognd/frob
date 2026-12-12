@@ -1,0 +1,1 @@
+The first `grimble check` on a Python or shell project that prints now says how to get out of LOG002 (`[log] exempt`, `[log] modules` or a waiver), and guide step 2 explains the LOG001 and LOG002 failures.

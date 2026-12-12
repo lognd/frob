@@ -328,12 +328,27 @@ fn too_deep_finding(f: &PathFile<'_>) -> PathFinding {
     }
 }
 
+// frob:ticket 01M9N1MKWVG7V1QWH137DJJJ6E
+/// The LOG002 text: names the program, the first output seen and the ways out (add a logging
+/// crate, list scripts under `[log] exempt`, or waive), so a first `grimble check` on a project
+/// that has never configured logging says what to do.
+fn no_logging_message(gid: &str, what: &str, replacement: &str) -> String {
+    format!(
+        "the {gid} program emits output ({what}) but configures no logging crate. \
+         Agents: add and configure one (use {replacement}) in the logging module and route output through it. \
+         Humans: if no logging layer is wanted, waive with `frob:waive LOG002 <reason>` (the reason is required); \
+         scripts and tools that print on purpose can be listed under `[log] exempt` in grimble.toml, \
+         and the files that make up your logging layer under `[log] modules`."
+    )
+}
+
 /// Run LOG001 and LOG002 over `files` with `opts`.
 #[allow(
     clippy::too_many_lines,
     reason = "one linear pass: parse, scan rounds, then findings"
 )]
 // frob:ticket 01M92B4BCFYRFHDE5D5KYX3RD6
+// frob:ticket 01M9N1MKWVG7V1QWH137DJJJ6E
 pub fn analyze(files: &[PathFile<'_>], opts: &LogOptions) -> PathReport {
     let mut report = PathReport::default();
     let cat = match Catalogue::builtin() {
@@ -521,12 +536,7 @@ pub fn analyze(files: &[PathFile<'_>], opts: &LogOptions) -> PathReport {
             severity: Severity::Error,
             file,
             range,
-            message: format!(
-                "the {gid} program emits output ({what}) but configures no logging crate. \
-                 Agents: add and configure one (use {}) in the logging module and route output through it. \
-                 Humans: if no logging layer is wanted, waive with `frob:waive LOG002 <reason>` (the reason is required).",
-                group.replacement
-            ),
+            message: no_logging_message(gid, &what, &group.replacement),
             reason: None,
             anchor: format!("LOG002:{gid}"),
         });
@@ -543,6 +553,16 @@ pub fn analyze(files: &[PathFile<'_>], opts: &LogOptions) -> PathReport {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // frob:ticket 01M9N1MKWVG7V1QWH137DJJJ6E
+    // frob:tests crates/grimble-check/src/log/pass.rs::no_logging_message
+    #[test]
+    fn the_log002_message_names_the_exempt_and_modules_keys() {
+        let m = no_logging_message("python", "stdout via `builtins.print`", "logging.getLogger");
+        assert!(m.contains("`[log] exempt`"), "{m}");
+        assert!(m.contains("`[log] modules`"), "{m}");
+        assert!(m.contains("frob:waive LOG002"), "{m}");
+    }
 
     // frob:ticket 01M9B3YTYGK7CCZXMZ5B286FFV
     // frob:tests crates/grimble-check/src/log/pass.rs::is_exempt
