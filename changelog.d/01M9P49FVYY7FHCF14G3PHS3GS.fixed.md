@@ -1,0 +1,1 @@
+The `[evidence] allowed_tools` default now lists `python`, so a `command` criterion that runs `python` (the name Windows installs) is accepted without a frob.toml edit; the `-c` and `-m` flag denials apply to it as to `python3`.

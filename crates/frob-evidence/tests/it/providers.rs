@@ -71,11 +71,14 @@ fn doc_line(path: &str, needle: &str) -> String {
 
 #[test]
 fn the_allowed_tools_default_is_the_documented_list_and_includes_dotnet() {
+    // frob:ticket 01M9P49FVYY7FHCF14G3PHS3GS
     // frob:tests crates/frob-evidence/src/config.rs::EvidenceTable
     let tools = EvidenceTable::default().allowed_tools;
     assert_eq!(
         tools,
-        ["cargo", "git", "pytest", "vitest", "jest", "dotnet"],
+        [
+            "cargo", "git", "pytest", "vitest", "jest", "dotnet", "python"
+        ],
         "update docs/reference/config/frob.md and docs/guides/quickstart.md with the default"
     );
     let reference = doc_line("docs/reference/config/frob.md", "| `allowed_tools` |");
