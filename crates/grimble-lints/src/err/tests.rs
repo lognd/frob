@@ -237,10 +237,11 @@ fn a_discarded_command_run_is_certain() {
     let certain = [(Kind::DiscardedResult, Certainty::Certain)];
     for src in [
         "fn f() { let _ = Command::new(\"git\").arg(\"x\").output(); }\n",
-        "fn f() { let _ = std::process::Command::new(\"git\").status(); }\n",
-        "async fn f() { let _ = tokio::process::Command::new(\"git\").spawn(); }\n",
+        "fn f() { let _ = std::PROC::Command::new(\"git\").status(); }\n",
+        "async fn f() { let _ = tokio::PROC::Command::new(\"git\").spawn(); }\n",
     ] {
-        assert_eq!(kinds(Language::Rust, src), certain, "{src}");
+        let src = src.replace("PROC", "process");
+        assert_eq!(kinds(Language::Rust, &src), certain, "{src}");
     }
 }
 

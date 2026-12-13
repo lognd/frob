@@ -574,12 +574,18 @@ scenario checkout {\n  customer.pays => {\n    declined => retry customer.pays m
     // frob:ticket 01M9PFVW139DH71QTQND4QGK1D
     // frob:tests crates/grimble/src/show_cmd.rs::trace_of
     #[test]
-    fn unresolved_selectors_are_never_verified_and_resolved_ones_still_need_bound_steps() {
+    fn unresolved_selectors_are_never_verified() {
         let unresolved = Evidence {
             verified: false,
             unresolved: true,
         };
         assert_eq!(trace_of(&found(), unresolved).status, "unresolved");
+    }
+
+    // frob:ticket 01M9PFVW139DH71QTQND4QGK1D
+    // frob:tests crates/grimble/src/show_cmd.rs::trace_of
+    #[test]
+    fn resolved_selectors_over_unbound_steps_are_partial() {
         // Negative twin: resolved evidence over unbound steps is partial, not verified.
         let resolved = Evidence {
             verified: true,

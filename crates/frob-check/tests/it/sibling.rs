@@ -636,19 +636,31 @@ fn a_nine_megabyte_sibling_document_is_read_whole_every_time() {
 // frob:ticket 01M9PFW87TDN39B2V2H3X2C22G
 // frob:tests crates/frob-check/src/sibling/mod.rs::unavailable
 #[test]
-fn an_unparseable_sibling_gates_even_under_never_and_a_failed_one_does_not() {
+fn an_unparseable_sibling_gates_even_under_never() {
     let never = "[check]\nfail_on_unresolved = \"never\"\n";
     let bad = repo("malformed", never);
     assert_eq!(
         run(bad.path(), &opts()).expect("run").exit_code(),
         ExitCode::Negative
     );
+}
+
+// frob:ticket 01M9PFW87TDN39B2V2H3X2C22G
+// frob:tests crates/frob-check/src/sibling/mod.rs::unavailable
+#[test]
+fn a_failed_sibling_stays_unresolved_under_never() {
     // Negative twin: a sibling that exited with a failure stays an Unresolved the `never` policy waves through.
-    let failed = repo("exit3", never);
+    let failed = repo("exit3", "[check]\nfail_on_unresolved = \"never\"\n");
     assert_eq!(
         run(failed.path(), &opts()).expect("run").exit_code(),
         ExitCode::Ok
     );
+}
+
+// frob:ticket 01M9PFW87TDN39B2V2H3X2C22G
+// frob:tests crates/frob-check/src/sibling/mod.rs::unavailable
+#[test]
+fn an_unparseable_optional_sibling_does_not_gate() {
     // Negative twin: with siblings not required, an unparseable one does not gate.
     let optional = repo(
         "malformed",
