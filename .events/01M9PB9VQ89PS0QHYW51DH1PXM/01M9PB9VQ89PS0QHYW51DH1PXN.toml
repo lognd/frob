@@ -1,0 +1,8 @@
+kind = "create"
+title = "frob doctor executes a repo-committed node_modules/.bin vitest or jest shim with no trust gate"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-13T00:02:06Z"
+actor = "lognd"
+rev = 1
