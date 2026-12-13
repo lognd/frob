@@ -147,3 +147,42 @@ fn corrupting_rewrite_is_rolled_back_and_reported() {
         SRC
     );
 }
+
+// frob:tests crates/gob-fix/src/plan.rs::plan
+#[test]
+fn planning_many_disjoint_fixes_is_not_quadratic() {
+    let n = 30_000;
+    let fixes: Vec<Fix> = (0..n)
+        .map(|i| fix("R", vec![edit("min.css", i * 10, i * 10 + 7, "x")]))
+        .collect();
+    let started = std::time::Instant::now();
+    let p = plan(fixes, Tier::A);
+    let took = started.elapsed();
+    assert_eq!(p.accepted.len(), n);
+    assert!(
+        took < std::time::Duration::from_secs(2),
+        "planning {n} disjoint fixes took {took:?}"
+    );
+}
+
+// frob:tests crates/gob-fix/src/plan.rs::plan
+#[test]
+fn overlap_among_many_accepted_fixes_names_the_first_overlapped() {
+    let mut fixes: Vec<Fix> = (0..50)
+        .map(|i| fix("R", vec![edit("a", i * 10, i * 10 + 5, "x")]))
+        .collect();
+    fixes.push(fix(
+        "Z",
+        vec![edit("a", 1000, 1000, "ins"), edit("a", 102, 104, "y")],
+    ));
+    let p = plan(fixes, Tier::A);
+    assert_eq!(p.accepted.len(), 50);
+    assert_eq!(p.dropped.len(), 1);
+    match &p.dropped[0].reason {
+        DropReason::Overlap { winner_rule, edit } => {
+            assert_eq!(winner_rule, "R");
+            assert_eq!((edit.start, edit.end), (102, 104));
+        }
+        r => panic!("{r:?}"),
+    }
+}

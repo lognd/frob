@@ -1,5 +1,7 @@
 //! Edits, fixes, tiers and the deterministic overlap-resolving planner.
 
+use std::collections::{BTreeMap, HashMap};
+
 use gob_rules::Applicability;
 
 /// One byte-range replacement in one file.
@@ -19,12 +21,13 @@ impl Edit {
     /// Whether this edit's span intersects `other`'s in the same file.
     #[must_use]
     pub fn overlaps(&self, other: &Edit) -> bool {
-        self.path == other.path
-            && ((self.start < other.end && other.start < self.end)
-                || (self.start == self.end
-                    && other.start == other.end
-                    && self.start == other.start))
+        self.path == other.path && spans_overlap((self.start, self.end), (other.start, other.end))
     }
+}
+
+/// Whether two `(start, end)` spans intersect; two insertions at one point do too.
+const fn spans_overlap(a: (usize, usize), b: (usize, usize)) -> bool {
+    (a.0 < b.1 && b.0 < a.1) || (a.0 == a.1 && b.0 == b.1 && a.0 == b.0)
 }
 
 /// A rule's proposed change: one or more edits applied together or not at all.
@@ -116,12 +119,32 @@ fn self_consistent(f: &Fix) -> bool {
             .all(|(i, a)| f.edits[i + 1..].iter().all(|b| !a.overlaps(b)))
 }
 
+/// Spans of the accepted fixes' edits per file, keyed `(start, end)` to the accepted fix's index.
+/// Accepted edits never overlap one another, so a lookup walks back from the new edit's end and
+/// stops at the first span that finishes before the new edit starts.
+type Accepted = HashMap<String, BTreeMap<(usize, usize), usize>>;
+
+// frob:ticket 01M9Q0YVZVHXYD13W9H8T96GM1
+/// The index of the earliest accepted fix holding an edit that overlaps `e`.
+fn first_overlapped(accepted: &Accepted, e: &Edit) -> Option<usize> {
+    let spans = accepted.get(&e.path)?;
+    spans
+        .range(..=(e.end, usize::MAX))
+        .rev()
+        .take_while(|((_, end), _)| *end >= e.start)
+        .filter(|((start, end), _)| spans_overlap((*start, *end), (e.start, e.end)))
+        .map(|(_, idx)| *idx)
+        .min()
+}
+
+// frob:ticket 01M9Q0YVZVHXYD13W9H8T96GM1
 /// Choose the fixes to apply: earlier span wins, losers are returned with rule and span.
 #[must_use]
 pub fn plan(fixes: Vec<Fix>, tier: Tier) -> Plan {
     let mut fixes = fixes;
     fixes.sort_by_cached_key(sort_key);
     let mut out = Plan::default();
+    let mut spans = Accepted::new();
     for fix in fixes {
         let reason = if fix.edits.is_empty() || !tier.admits(fix.applicability) {
             Some(DropReason::Tier)
@@ -129,14 +152,9 @@ pub fn plan(fixes: Vec<Fix>, tier: Tier) -> Plan {
             Some(DropReason::Invalid)
         } else {
             fix.edits.iter().find_map(|e| {
-                out.accepted.iter().find_map(|w| {
-                    w.edits
-                        .iter()
-                        .any(|we| we.overlaps(e))
-                        .then(|| DropReason::Overlap {
-                            winner_rule: w.rule.clone(),
-                            edit: e.clone(),
-                        })
+                first_overlapped(&spans, e).map(|w| DropReason::Overlap {
+                    winner_rule: out.accepted[w].rule.clone(),
+                    edit: e.clone(),
                 })
             })
         };
@@ -145,6 +163,12 @@ pub fn plan(fixes: Vec<Fix>, tier: Tier) -> Plan {
             out.dropped.push(Dropped { fix, reason });
         } else {
             tracing::debug!(rule = %fix.rule, edits = fix.edits.len(), "fix accepted");
+            for e in &fix.edits {
+                spans
+                    .entry(e.path.clone())
+                    .or_default()
+                    .insert((e.start, e.end), out.accepted.len());
+            }
             out.accepted.push(fix);
         }
     }
