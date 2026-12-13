@@ -127,6 +127,13 @@ fn run() -> i32 {
             doc["build_id"] = json!(id);
             println!("{}", envelope(&doc));
         }
+        "secretish" => {
+            // frob:ticket 01M9PBFHB6C980H137F22KCZ5T
+            // A message that merely looks like a secret assignment: masking it would break the JSON.
+            let mut doc = valid(&Value::Null, "");
+            doc["findings"][0]["message"] = json!(r#"set key="a b" in the config"#);
+            println!("{}", envelope(&doc));
+        }
         "nomark" => {
             let mut doc = valid(&Value::Null, "");
             doc["findings"][0]

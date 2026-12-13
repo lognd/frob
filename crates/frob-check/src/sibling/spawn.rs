@@ -190,6 +190,7 @@ pub(super) fn run(run: &Run) -> Spawned {
     }
 }
 
+// frob:ticket 01M9PBFHB6C980H137F22KCZ5T
 fn exec(run: &Run) -> Result<Doc, Failure> {
     let runner = Runner::new(Limits { jobs: 1 })
         .allow_tools([run.product.to_owned()])
@@ -246,12 +247,16 @@ fn exec(run: &Run) -> Result<Doc, Failure> {
             tracing::debug!(
                 product = run.product,
                 code,
-                bytes = output.stdout.len(),
+                bytes = output.stdout_raw.len(),
                 "sibling exited; reading document"
             );
-            let doc = parse(run.product, run.compute_digest.as_deref(), &output.stdout)?;
+            let doc = parse(
+                run.product,
+                run.compute_digest.as_deref(),
+                &output.stdout_raw,
+            )?;
             if let Some((cache, key)) = &cache {
-                cache.put_artifact(key, output.stdout.as_bytes());
+                cache.put_artifact(key, output.stdout_raw.as_bytes());
             }
             Ok(doc)
         }
@@ -260,7 +265,7 @@ fn exec(run: &Run) -> Result<Doc, Failure> {
                 Reason::Failed,
                 format!("exited {code}: {}", tail(&output.stderr, &output.stdout)),
             );
-            if let Ok(env) = serde_json::from_str::<Envelope>(output.stdout.trim())
+            if let Ok(env) = serde_json::from_str::<Envelope>(output.stdout_raw.trim())
                 && let Some(err) = env.error
             {
                 failure.own_remedy = err.remedy;

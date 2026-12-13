@@ -252,6 +252,22 @@ fn only_sib_keeps_the_stage_and_other_families_skip_it() {
     );
 }
 
+// frob:ticket 01M9PBFHB6C980H137F22KCZ5T
+// frob:tests crates/frob-check/src/sibling/spawn.rs::exec
+#[test]
+fn a_document_that_looks_like_it_holds_a_secret_is_parsed_as_printed() {
+    let dir = repo("secretish", "");
+    let r = run(dir.path(), &opts()).expect("run");
+    assert!(of_rule(&r, "SIB001").is_empty(), "{:?}", r.findings);
+    let warn = of_rule(&r, "SYS006");
+    assert_eq!(warn.len(), 1);
+    assert!(
+        warn[0].message.contains("key=\"a b\""),
+        "{}",
+        warn[0].message
+    );
+}
+
 // frob:tests crates/frob-check/src/sibling/mod.rs::Siblings
 #[test]
 fn an_unconfigured_sibling_is_not_run_and_says_nothing() {
