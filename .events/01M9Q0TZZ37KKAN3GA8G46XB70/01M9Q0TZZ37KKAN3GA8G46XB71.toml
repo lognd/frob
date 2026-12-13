@@ -1,0 +1,10 @@
+kind = "create"
+title = "crunk TW006 (tailwind collision) is emitted but has no rule page and crunk explain TW006 fails, unlike TW001-TW005"
+type = "bug"
+category = "todo"
+priority = "medium"
+acceptance = ["crunk explain TW006 and frob explain GATE001 print a rule page; a test lists every emitted rule id against docs/reference/rules"]
+body = """Repro: cd into a crunk project; 'crunk explain TW006' -> E-USAGE 'no rule with the id TW006'. COLLISION_RULE = "TW006" in crates/crunk-ingest/src/tailwind/collisions.rs; docs/reference/rules has TW001-TW005 only and docs/guides/crunk.md mentions only data.collisions. Existing ticket S4H0Q9 covers pack rules (SEC1xx, GALLERY*...) but not TW006, MDT001/MDT002 or GATE001, which are also emitted yet have neither a page nor an explain entry (frob explain GATE001 -> 'no rule GATE001')."""
+at = "2026-12-13T06:18:28Z"
+actor = "lognd"
+rev = 1
