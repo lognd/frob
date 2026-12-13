@@ -4,7 +4,8 @@ title = "grimble CAP001: Python runpy.run_path/run_module, importlib spec.loader
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T22:08:38Z"
-updated = "2026-12-12T22:08:38Z"
+updated = "2026-12-13T03:51:02Z"
 +++
