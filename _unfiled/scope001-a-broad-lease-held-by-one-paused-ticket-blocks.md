@@ -4,7 +4,8 @@ title = "SCOPE001: a broad lease held by one paused ticket blocks landing anothe
 type = "task"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T02:36:12Z"
-updated = "2026-12-13T02:41:11Z"
+updated = "2026-12-13T03:51:37Z"
 +++
