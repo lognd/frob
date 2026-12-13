@@ -486,6 +486,7 @@ fn unverified(cx: &Cx<'_>, n: &PlanNode) -> Option<Ob> {
 }
 
 // frob:ticket 01M9P4MW7DT6DD27VXKAZY03GM
+// frob:ticket 01M9PNSX31316VCTF48967H8AN
 fn typed_obligations(cx: &Cx<'_>) -> Vec<Ob> {
     let mut out: Vec<Ob> = Vec::new();
     for n in cx.nodes.values() {
@@ -514,8 +515,12 @@ fn typed_obligations(cx: &Cx<'_>) -> Vec<Ob> {
                 }
                 out.extend(unverified(cx, n));
                 out.extend(uncovered_pair_obs(cx, n));
+                out.extend(unbound_pair_obs(cx, n));
             }
             "impl" | "page" => {
+                if n.kind == "impl" {
+                    out.extend(unbound_pair_obs(cx, n));
+                }
                 let real: Vec<&str> = Cx::realizations(n).collect();
                 if n.whole_sorry {
                     // PLAN015 reports the `sorry` in place of PLAN004 (grmb-spec 15.3)
@@ -778,6 +783,42 @@ fn uncovered_pair_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
         ob.undecided = ev.iter().any(|a| cx.ok(a, true));
         tracing::debug!(anchor = %n.anchor, step = %c.step, variant = %c.variant, undecided = ob.undecided, "uncovered collected pair");
         out.push(ob);
+    }
+    out
+}
+
+/// PLAN006 for the `verified_by ... for PAIR` clauses of a scenario or an impl that name no pair they can cover:
+/// a scenario covers only outcomes of the steps it uses, an impl only outcomes of its own step.
+// frob:ticket 01M9PNSX31316VCTF48967H8AN
+fn unbound_pair_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
+    let mut out = Vec::new();
+    for c in n.clauses.iter().filter(|c| c.realization_kind.is_none()) {
+        let Some(written) = c.pair.as_deref() else {
+            continue;
+        };
+        let steps: Vec<&str> = if n.kind == "scenario" {
+            n.uses.iter().map(String::as_str).collect()
+        } else {
+            n.impl_step.as_deref().into_iter().collect()
+        };
+        let bound = steps.iter().any(|st| {
+            cx.nodes
+                .get(*st)
+                .is_some_and(|sn| sn.outcomes.iter().any(|(v, _)| pair_names(written, st, v)))
+        });
+        if bound {
+            continue;
+        }
+        tracing::debug!(anchor = %n.anchor, pair = written, "verified_by for names no pair it can cover");
+        out.push(Ob::new(
+            "PLAN006",
+            "unbound_evidence",
+            n,
+            format!(
+                "verified_by ... for {written} on {} names no pair it can cover",
+                n.name
+            ),
+        ));
     }
     out
 }
