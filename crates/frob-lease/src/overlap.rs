@@ -292,9 +292,13 @@ fn cached_matcher(glob: &str) -> Result<Arc<GlobMatcher>, LeaseError> {
     Ok(compiled)
 }
 
+// frob:ticket 01M9PY513YYE7T55SR2ZD1RGYS
 fn literal_vs_wild(literal: &str, wild: &str) -> Result<bool, LeaseError> {
     let m = cached_matcher(wild)?;
-    Ok(m.is_match(literal) || literal_prefix(wild).starts_with(&format!("{literal}/")))
+    // A wildcard-free entry covers its whole subtree (see `ScopeMatcher`), so test `literal/**` too.
+    Ok(m.is_match(literal)
+        || literal_prefix(wild).starts_with(&format!("{literal}/"))
+        || (!literal.is_empty() && wild_segments_overlap(&format!("{literal}/**"), wild)))
 }
 
 /// Resolves scope globs to repository files, walking the tree at most once.
@@ -523,6 +527,32 @@ mod tests {
         assert!(covers("src/*.rs", "src/a.rs"));
         // an empty entry covers nothing
         assert!(!covers("", "src/a.rs"));
+    }
+
+    // frob:ticket 01M9PY513YYE7T55SR2ZD1RGYS
+    // frob:tests crates/frob-lease/src/overlap.rs::globs_overlap
+    #[test]
+    fn a_bare_directory_overlaps_a_wildcard_reaching_into_its_subtree() {
+        let yes = [
+            ("crates/frob", "crates/*/Cargo.toml"),
+            ("src", "*/x.rs"),
+            ("crates/frob", "crates/frob/**"),
+            ("crates/frob", "**/Cargo.toml"),
+        ];
+        for (a, b) in yes {
+            assert!(globs_overlap(a, b).unwrap(), "{a} vs {b}");
+            assert!(globs_overlap(b, a).unwrap(), "{b} vs {a}");
+        }
+        let no = [
+            ("docs", "crates/*/Cargo.toml"),
+            ("src", "lib/*.rs"),
+            ("crates/frob", "crates/other/*/x"),
+            ("crates/frob/src", "crates/*/Cargo.toml"),
+        ];
+        for (a, b) in no {
+            assert!(!globs_overlap(a, b).unwrap(), "{a} vs {b}");
+            assert!(!globs_overlap(b, a).unwrap(), "{b} vs {a}");
+        }
     }
 
     #[test]

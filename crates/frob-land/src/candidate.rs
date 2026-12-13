@@ -462,6 +462,15 @@ mod tests {
         (dir, repo, base)
     }
 
+    #[test]
+    fn a_bare_directory_scope_overlaps_a_wildcard_scope_reaching_into_it() {
+        // frob:ticket 01M9PY513YYE7T55SR2ZD1RGYS
+        // frob:tests crates/frob-land/src/candidate.rs::scopes_overlap
+        let s = |v: &[&str]| v.iter().map(|x| (*x).to_owned()).collect::<Vec<_>>();
+        assert!(scopes_overlap(&s(&["crates/frob"]), &s(&["crates/*/Cargo.toml"])).unwrap());
+        assert!(!scopes_overlap(&s(&["docs"]), &s(&["crates/*/Cargo.toml"])).unwrap());
+    }
+
     fn member(dir: &Path, handle: &str, file: &str) -> CandidateMember {
         let branch = format!("ticket-{handle}");
         CandidateMember {

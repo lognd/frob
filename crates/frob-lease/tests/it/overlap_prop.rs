@@ -77,13 +77,32 @@ proptest! {
     }
 
     // Literal vs wild: a wildcard that matches the literal always overlaps it, and one
-    // whose literal prefix sits under the literal directory overlaps it.
+    // whose literal prefix sits under the literal directory overlaps it. (A bare
+    // directory also overlaps a wildcard reaching into its subtree, so those two
+    // conditions are sufficient, not necessary.)
+    // frob:ticket 01M9PY513YYE7T55SR2ZD1RGYS
     #[test]
     fn literal_vs_wild_unchanged(l in literal_path(), w in wild_glob()) {
         let m = matcher(&w).unwrap();
         let prefix_under = w
             .find(['*', '?'])
             .is_some_and(|i| w[..i].starts_with(&format!("{l}/")));
-        prop_assert_eq!(globs_overlap(&l, &w).unwrap(), m.is_match(&l) || prefix_under);
+        if m.is_match(&l) || prefix_under {
+            prop_assert!(globs_overlap(&l, &w).unwrap());
+        }
+    }
+
+    // A bare directory overlaps a wildcard exactly when some path in its subtree
+    // (the directory itself or below it) matches the wildcard.
+    // frob:ticket 01M9PY513YYE7T55SR2ZD1RGYS
+    #[test]
+    fn literal_vs_wild_overlap_is_sound(l in literal_path(), w in wild_glob()) {
+        if !globs_overlap(&l, &w).unwrap() {
+            let m = matcher(&w).unwrap();
+            for p in all_paths() {
+                let under = p == l || p.starts_with(&format!("{l}/"));
+                prop_assert!(!(under && m.is_match(&p)), "{l} vs {w} share {p}");
+            }
+        }
     }
 }
