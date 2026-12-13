@@ -87,6 +87,30 @@ fn a_waiver_without_a_reason_fires_waive001_and_does_not_suppress() {
     assert_eq!(w.severity, Severity::Error);
 }
 
+// frob:ticket 01M9PZBZV2VEAQDTYQT4RJCX7P
+// frob:tests crates/crunk-rules/src/rules/waive001.rs::Waive001
+#[test]
+fn a_bare_text_reason_is_told_the_required_reason_syntax() {
+    let r = run_over(
+        spec(),
+        &[(
+            "styles/a.css",
+            ".a { color: #ff0000; /* crunk:waive COLOR001 brand red */ }\n",
+        )],
+    );
+    let w = r
+        .report
+        .findings
+        .iter()
+        .find(|f| f.rule.as_str() == "WAIVE001")
+        .expect("WAIVE001");
+    assert!(
+        w.message.contains("reason=\"why\""),
+        "message must show the syntax: {}",
+        w.message
+    );
+}
+
 // frob:tests crates/crunk-rules/src/waiver.rs::exceptions
 #[test]
 fn a_waiver_with_a_reason_suppresses_its_rule_only() {

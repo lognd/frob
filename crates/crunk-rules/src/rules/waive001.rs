@@ -31,6 +31,7 @@ use crate::waiver::scan;
 pub struct Waive001;
 
 impl<P: ?Sized + CrunkHost> FileRule<P> for Waive001 {
+    // frob:ticket 01M9PZBZV2VEAQDTYQT4RJCX7P
     fn check(&self, cx: &FileCx<'_, P>, out: &mut Out<'_, Self>) {
         for waiver in scan(cx.language, cx.text)
             .into_iter()
@@ -39,7 +40,10 @@ impl<P: ?Sized + CrunkHost> FileRule<P> for Waive001 {
             tracing::debug!(rule = %waiver.rule, line = waiver.line, "WAIVE001: waiver has no reason");
             out.fire(
                 waiver.offset,
-                format!("waiver for {} has no reason", waiver.rule),
+                format!(
+                    "waiver for {rule} has no reason; write it as `crunk:waive {rule} reason=\"why\"` (the reason must be a quoted reason=\"...\", bare text after the rule is not read)",
+                    rule = waiver.rule
+                ),
             );
         }
     }
