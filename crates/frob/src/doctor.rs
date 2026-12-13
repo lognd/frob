@@ -699,6 +699,7 @@ impl Doctor {
     // frob:ticket 01M97H3T8QATWW5QA5WZBTSVNB
     // frob:ticket 01M9GMGY3AKD20QGM9S3NAYZA9
     // frob:ticket 01M9M2RG17WVCX54SN890AHWHM
+    // frob:ticket 01M9PZC1D5XNS18HASX7SMYV48
     pub fn run(&self, ctx: &Context) -> Outcome<DoctorData> {
         let runner = Runner::new(Limits { jobs: 2 });
         let located = Located::discover(&ctx.cwd);
@@ -785,7 +786,7 @@ impl Doctor {
         warnings.extend(demotion_warnings(&located.root, &cfg));
         // frob:ticket 01M7BP3DVBGTPRC7R3THSP1Y5P
         warnings.extend(attester_warnings(&runner, &located.root, &cfg));
-        warnings.extend(identity_warning(&located));
+        warnings.extend(located_base_warning(&runner, &located, &cfg));
         let payload = Payload::new(DoctorData {
             toolchain,
             git,
@@ -840,6 +841,49 @@ fn attester_warnings(runner: &Runner, root: &std::path::Path, cfg: &FrobConfig) 
             Vec::new()
         }
     }
+}
+
+// frob:ticket 01M9PZC1D5XNS18HASX7SMYV48
+/// The git identity warning, then `base_warning` for the configured base when the project is in a git work tree.
+fn located_base_warning(runner: &Runner, located: &Located, cfg: &FrobConfig) -> Vec<String> {
+    let base = located
+        .repo
+        .as_ref()
+        .filter(|r| r.work_dir().is_some())
+        .and_then(|repo| base_warning(runner, repo, &located.root, &cfg.check.base));
+    identity_warning(located).into_iter().chain(base).collect()
+}
+
+// frob:ticket 01M9PZC1D5XNS18HASX7SMYV48
+/// The warning for a `[check] base` that names no commit, which makes every changed-since check fail; `None` when it resolves, is unset, or the repository has no commits yet.
+fn base_warning(
+    runner: &Runner,
+    repo: &gob_git::Repo,
+    root: &std::path::Path,
+    base: &str,
+) -> Option<String> {
+    let resolves = |rev: &str| {
+        let spec = gob_git::git_spec(
+            root,
+            ["rev-parse", "--verify", "--quiet", rev],
+            PROBE_TIMEOUT,
+        );
+        matches!(runner.run(&spec), Ok(o) if o.status == ExecOutcome::Exited(0))
+    };
+    if base.trim().is_empty() || !resolves("HEAD^{commit}") {
+        return None;
+    }
+    if !base.starts_with('-') && resolves(&format!("{base}^{{commit}}")) {
+        return None;
+    }
+    tracing::warn!(base, "check.base names no commit");
+    let detected = crate::init::default_branch(repo, root).ok();
+    let hint = detected.map_or_else(String::new, |d| {
+        format!("; this repository's default branch is `{d}`")
+    });
+    Some(format!(
+        "[check] base `{base}` in frob.toml names no commit, so changed-since checks cannot run{hint}; fix: set `base` under [check] in frob.toml to your default branch"
+    ))
 }
 
 // frob:ticket 01M7BP3DVBGTPRC7R3THSP1Y5P
@@ -1596,6 +1640,48 @@ mod verb_tests {
         data.toolchain.pytest_remedy = Some(PYTEST_REMEDY.to_owned());
         let rows = crate::text_view::doctor_rows(&data).join("\n");
         assert!(rows.contains("not found; install it"), "{rows}");
+    }
+
+    // frob:ticket 01M9PZC1D5XNS18HASX7SMYV48
+    // frob:tests crates/frob/src/doctor.rs::base_warning
+    #[test]
+    fn a_stale_check_base_is_flagged_with_the_real_default_branch() {
+        let dir = tempfile::tempdir().unwrap();
+        let git = |args: &[&str]| {
+            let spec = gob_git::git_spec(dir.path(), args, PROBE_TIMEOUT);
+            let out = Runner::new(Limits { jobs: 1 }).run(&spec).expect("git");
+            assert_eq!(
+                out.status,
+                ExecOutcome::Exited(0),
+                "git {args:?}: {}",
+                out.stderr
+            );
+        };
+        git(&["init", "-q", "-b", "trunk"]);
+        let runner = Runner::new(Limits { jobs: 1 });
+        let repo = gob_git::Repo::discover(dir.path()).expect("repo");
+        // No commits yet: nothing to resolve against, so no warning.
+        assert!(base_warning(&runner, &repo, dir.path(), "main").is_none());
+        git(&[
+            "-c",
+            "user.name=T",
+            "-c",
+            "user.email=t@example.com",
+            "commit",
+            "-q",
+            "--allow-empty",
+            "-m",
+            "x",
+        ]);
+        let warn = base_warning(&runner, &repo, dir.path(), "main").expect("stale base");
+        assert!(
+            warn.contains("`main`") && warn.contains("`trunk`"),
+            "{warn}"
+        );
+        assert!(base_warning(&runner, &repo, dir.path(), "trunk").is_none());
+        assert!(base_warning(&runner, &repo, dir.path(), "HEAD").is_none());
+        assert!(base_warning(&runner, &repo, dir.path(), "--oops").is_some());
+        assert!(base_warning(&runner, &repo, dir.path(), "").is_none());
     }
 
     // frob:ticket 01M97H3T8QATWW5QA5WZBTSVNB
