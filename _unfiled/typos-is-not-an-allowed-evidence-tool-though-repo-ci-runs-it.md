@@ -4,7 +4,8 @@ title = "typos is not an allowed evidence tool though repo CI runs it"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T15:08:43Z"
-updated = "2026-12-13T15:08:43Z"
+updated = "2026-12-13T15:08:52Z"
 +++
