@@ -4,7 +4,8 @@ title = "evidence command: git short options with attached values (-f../file, -X
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-13T04:16:44Z"
-updated = "2026-12-13T04:16:44Z"
+updated = "2026-12-13T04:16:47Z"
 +++
