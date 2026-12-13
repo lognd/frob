@@ -4,7 +4,8 @@ title = "frob check red: pipe-table links invisible to DOC007, snapshot defer te
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T00:32:27Z"
-updated = "2026-12-13T00:32:27Z"
+updated = "2026-12-13T03:51:35Z"
 +++
