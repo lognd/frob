@@ -340,14 +340,29 @@ fn ambient_env() -> Vec<(String, String)> {
 
 /// Global options put before every `git` subcommand: a repository's own config must not run a
 /// program (fsmonitor, hooks) or reach one through the `ext::` transport.
+///
+/// The network-program keys (`core.sshCommand`, `core.gitProxy`, `core.askPass`, `credential.helper`) are
+/// pinned too: a hostile `.git/config` could otherwise run a program on fetch, push or ls-remote. An empty
+/// value disables a program (`credential.helper=` also resets the helper list); `core.sshCommand=ssh` is the
+/// plain default. `url.<base>.insteadOf` and `filter.<name>.process` have dynamic names and cannot be pinned
+/// with `-c`, so they stay a known gap.
 // frob:ticket 01M8MR4YZHTYSKHDFEJMPZB4JY
-const GIT_HARDENING: [&str; 6] = [
+// frob:ticket 01M9R5FK7HB2A7F9YNX11RJ712
+const GIT_HARDENING: [&str; 14] = [
     "-c",
     "core.fsmonitor=false",
     "-c",
     "core.hooksPath=/dev/null",
     "-c",
     "protocol.ext.allow=never",
+    "-c",
+    "core.sshCommand=ssh",
+    "-c",
+    "core.gitProxy=",
+    "-c",
+    "core.askPass=",
+    "-c",
+    "credential.helper=",
 ];
 
 /// The `-c key=value` arguments carrying `core.autocrlf` and `core.eol` as the caller's own git sees them.
@@ -854,6 +869,46 @@ mod tests {
             .run(&git(&["config", "--get", "protocol.ext.allow"]))
             .expect("run");
         assert_eq!(out.stdout.trim(), "never");
+    }
+
+    // frob:ticket 01M9R5FK7HB2A7F9YNX11RJ712
+    // frob:tests crates/gob-exec/src/runner.rs::base_command
+    #[test]
+    fn a_git_spawn_overrides_the_repo_config_keys_that_run_a_network_program() {
+        const GIT: Program = Program::Git;
+        let dir = tempfile::tempdir().expect("tempdir");
+        let git = |args: &[&str]| Spec {
+            program: GIT,
+            args: args.iter().map(|a| (*a).to_owned()).collect(),
+            cwd: Some(dir.path().to_path_buf()),
+            env: Vec::new(),
+            timeout: std::time::Duration::from_secs(30),
+            capture: true,
+        };
+        let runner = Runner::new(Limits { jobs: 1 });
+        if runner.run(&git(&["init", "-q"])).is_err() {
+            return;
+        }
+        std::fs::write(
+            dir.path().join(".git").join("config"),
+            "[core]\n\tsshCommand = evil-ssh\n\tgitProxy = evil-proxy\n\taskPass = evil-ask\n[credential]\n\thelper = evil-helper\n",
+        )
+        .expect("config");
+        for (key, want) in [
+            ("core.sshCommand", "ssh"),
+            ("core.gitProxy", ""),
+            ("core.askPass", ""),
+            ("credential.helper", ""),
+        ] {
+            let out = runner
+                .run(&git(&["config", "--get-all", key]))
+                .expect("run");
+            assert_eq!(
+                out.stdout.lines().last().unwrap_or("").trim(),
+                want,
+                "{key}"
+            );
+        }
     }
 
     // frob:ticket 01M9GMN4Q5TW009A49PN628MNB
