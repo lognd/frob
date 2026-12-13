@@ -4,7 +4,8 @@ title = "frob check SIB001 cannot parse grimble's large JSON output (malformed a
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T00:05:11Z"
-updated = "2026-12-13T00:05:11Z"
+updated = "2026-12-13T03:51:07Z"
 +++
