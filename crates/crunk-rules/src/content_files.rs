@@ -300,6 +300,7 @@ pub fn quote(literal: &str) -> String {
 /// taken as the key's stand-in render and is not flagged for it; an attribute is flagged unless
 /// its `data-copy-<attribute>` twin is present.
 #[must_use]
+// frob:ticket 01M9Q0TXB7JSX7T2YJN19JZKYP
 pub fn literal_copy(file: &SceneDocFile) -> Vec<LiteralCopy> {
     let mut out = Vec::new();
     for el in &file.doc.elements {
@@ -338,7 +339,7 @@ pub fn literal_copy(file: &SceneDocFile) -> Vec<LiteralCopy> {
         }
     }
     let void_text = void_owned_text(file);
-    let newlines = newline_offsets(&file.text);
+    let lines = gob_text::LineIndex::new(&file.text).unwrap_or_default();
     for (n, (offset, text)) in top_level_text(&file.text).into_iter().enumerate() {
         // The adapter hangs text after a void tag on that tag; the element hit already has it.
         let owned_by_void = void_text
@@ -355,7 +356,7 @@ pub fn literal_copy(file: &SceneDocFile) -> Vec<LiteralCopy> {
         tracing::debug!(path = %file.path, offset, "top-level text node is literal copy");
         out.push(LiteralCopy {
             offset,
-            line: line_of(&newlines, offset),
+            line: lines.line_at(offset),
             literal: text,
             attribute: None,
             top_level: true,
@@ -379,19 +380,6 @@ fn void_owned_text(file: &SceneDocFile) -> HashMap<&str, usize> {
         }
     }
     first
-}
-
-/// The byte offset of every newline in `text`, ascending.
-fn newline_offsets(text: &str) -> Vec<usize> {
-    text.match_indices(char::from(b'\n'))
-        .map(|(at, _)| at)
-        .collect()
-}
-
-/// 1-based line of byte `offset`, given the [`newline_offsets`] of the text.
-fn line_of(newlines: &[usize], offset: usize) -> u32 {
-    let before = newlines.partition_point(|at| *at < offset);
-    u32::try_from(before + 1).unwrap_or(u32::MAX)
 }
 
 /// The byte offset of the first ASCII-case-insensitive match of the lowercase `needle` in `hay`,
@@ -655,24 +643,5 @@ mod tests {
         let runs = top_level_text(&src);
         assert_eq!(runs.len(), 1);
         assert_eq!(runs[0].1, "tail");
-    }
-
-    // frob:tests crates/crunk-rules/src/content_files.rs::line_of
-    #[test]
-    fn line_of_counts_the_newlines_before_the_offset() {
-        let src = "a\nbc\n\nd";
-        let newlines = newline_offsets(src);
-        assert_eq!(newlines, vec![1, 4, 5]);
-        let lines: Vec<u32> = [0, 1, 2, 4, 5, 6]
-            .iter()
-            .map(|at| line_of(&newlines, *at))
-            .collect();
-        assert_eq!(lines, vec![1, 1, 2, 2, 3, 4]);
-    }
-
-    // frob:tests crates/crunk-rules/src/content_files.rs::newline_offsets
-    #[test]
-    fn newline_offsets_of_text_without_newlines_is_empty() {
-        assert!(newline_offsets("no break").is_empty());
     }
 }

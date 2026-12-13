@@ -1126,15 +1126,11 @@ fn structural_rows<'a>(packs: &'a BTreeMap<String, PackPin>, lang: &str) -> Vec<
         .collect()
 }
 
-/// The 1-based line holding byte `offset` of `src`.
-fn line_of(src: &str, offset: usize) -> u32 {
-    u32::try_from(gob_text::line_of(src, offset)).unwrap_or(u32::MAX)
-}
-
 /// Pack `import`, `attribute` and `pattern` detector rows (ticket 01M5XNNJHXH8FFQ9JHJP21FHB9): run
 /// each row's grammar patterns over every scanned file of its language and route one certain use
 /// per match to the owner of the enclosing unit. A pattern that does not compile, or a file that
 /// does not parse, is logged and fires nothing (the cell is never reported clean by guessing).
+// frob:ticket 01M9Q0TXB7JSX7T2YJN19JZKYP
 fn scan_structural(cx: &Cx<'_>, uses: &mut Uses) {
     if !cx
         .packs
@@ -1161,6 +1157,7 @@ fn scan_structural(cx: &Cx<'_>, uses: &mut Uses) {
             continue;
         };
         let file_unit = gob_symbols::Symref::file(path).to_string();
+        let lines = gob_text::LineIndex::new(&src).unwrap_or_default();
         for (atom, kind, patterns) in rows.iter() {
             let sites = match gob_pattern::detector::sites(&code.language, patterns, &src) {
                 Ok(s) => s,
@@ -1174,7 +1171,7 @@ fn scan_structural(cx: &Cx<'_>, uses: &mut Uses) {
                 let Some(owner) = owner_of_use(cx, &unit, path) else {
                     continue;
                 };
-                let line = line_of(&src, offset);
+                let line = lines.line_at(offset);
                 if !seen.insert((unit.clone(), Some(line), (*atom).to_owned(), true)) {
                     continue;
                 }
@@ -1218,6 +1215,7 @@ const RUST_UNSAFE_PATTERNS: [&str; 7] = [
 /// Rust `unsafe` blocks, `unsafe fn`s, `unsafe impl`s and `unsafe trait`s raise the `unsafe` atom,
 /// found by parsing the file with grammar patterns (a spelled `unsafe` in a string or comment is
 /// no site). A file that does not parse fires nothing.
+// frob:ticket 01M9Q0TXB7JSX7T2YJN19JZKYP
 fn scan_rust_unsafe(cx: &Cx<'_>, uses: &mut Uses) {
     let mut seen = seen_uses(uses);
     let patterns: Vec<String> = RUST_UNSAFE_PATTERNS
@@ -1239,12 +1237,13 @@ fn scan_rust_unsafe(cx: &Cx<'_>, uses: &mut Uses) {
             continue;
         };
         let file_unit = gob_symbols::Symref::file(path).to_string();
+        let lines = gob_text::LineIndex::new(&src).unwrap_or_default();
         for offset in sites {
             let (unit, qual) = unit_at(cx, symbols, &file_unit, offset);
             let Some(owner) = owner_of_use(cx, &unit, path) else {
                 continue;
             };
-            let line = line_of(&src, offset);
+            let line = lines.line_at(offset);
             if !seen.insert((unit.clone(), Some(line), "unsafe".to_owned(), true)) {
                 continue;
             }

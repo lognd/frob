@@ -22,6 +22,7 @@ gob-cache = { version = "0.533.4", path = "../gob-cache" }
 gob-path = { version = "0.533.4", path = "../gob-path" }
 gob-exec = { version = "0.533.4", path = "../gob-exec" }
 gob-fs = { version = "0.533.4", path = "../gob-fs" }
+gob-text = { version = "0.533.4", path = "../gob-text" }
 gob-directives = { version = "0.533.4", path = "../gob-directives" }
 gob-ir = { version = "0.533.4", path = "../gob-ir" }
 gob-languages = { version = "0.533.4", path = "../gob-languages" }

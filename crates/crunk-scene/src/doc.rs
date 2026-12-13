@@ -189,6 +189,7 @@ fn refuse_failed_parse(status: &ParseStatus) -> Result<(), SceneError> {
 /// [`SceneError::Unparsed`] when the reader produces no tree, [`SceneError::Fold`] when the HTML
 /// adapter builds an ill-formed term (an adapter bug).
 // frob:ticket 01M91B1F2DWV8TJ1AFYQMKKCAJ
+// frob:ticket 01M9Q0TXB7JSX7T2YJN19JZKYP
 pub fn parse_scene_html(text: &str) -> Result<SceneDoc, SceneError> {
     if text.trim().is_empty() {
         tracing::debug!("scene is empty");
@@ -203,7 +204,7 @@ pub fn parse_scene_html(text: &str) -> Result<SceneDoc, SceneError> {
     let folded = fold_file(&entry, text).map_err(|e| SceneError::Fold(e.to_string()))?;
     refuse_failed_parse(&folded.file.parse_status)?;
     let model = Model::new(folded.term, folded.scopes);
-    let lines = LineIndex::of(text);
+    let lines = gob_text::LineIndex::new(text).map_err(|e| SceneError::Fold(e.to_string()))?;
 
     let raw_elements = markup::elements(&model);
     let mut parents: HashMap<NodeId, usize> = HashMap::new();
@@ -248,7 +249,7 @@ pub fn parse_scene_html(text: &str) -> Result<SceneDoc, SceneError> {
                 text,
                 parent: parents.get(&el.node).copied(),
                 offset,
-                line: lines.line_of(offset),
+                line: lines.line_at(offset),
             }
         })
         .collect();
@@ -268,7 +269,7 @@ pub fn parse_scene_html(text: &str) -> Result<SceneDoc, SceneError> {
                 value: d.raw.trim().to_owned(),
                 at_rule: d.owner.and_then(|o| at_rule_names.get(&o).cloned()),
                 offset,
-                line: lines.line_of(offset),
+                line: lines.line_at(offset),
             }
         })
         .collect();
@@ -290,8 +291,9 @@ pub fn parse_scene_html(text: &str) -> Result<SceneDoc, SceneError> {
     Ok(doc)
 }
 
+// frob:ticket 01M9Q0TXB7JSX7T2YJN19JZKYP
 /// Every at-rule of the model with its position, in node order.
-fn at_rule_sites_of(model: &Model, lines: &LineIndex) -> Vec<SceneAtRule> {
+fn at_rule_sites_of(model: &Model, lines: &gob_text::LineIndex) -> Vec<SceneAtRule> {
     style::at_rules(model)
         .into_iter()
         .map(|a| {
@@ -300,7 +302,7 @@ fn at_rule_sites_of(model: &Model, lines: &LineIndex) -> Vec<SceneAtRule> {
                 name: a.name,
                 prelude: a.prelude.trim().to_owned(),
                 offset,
-                line: lines.line_of(offset),
+                line: lines.line_at(offset),
             }
         })
         .collect()
@@ -308,8 +310,13 @@ fn at_rule_sites_of(model: &Model, lines: &LineIndex) -> Vec<SceneAtRule> {
 
 // frob:ticket 01M5XDN67KE9HCKFSX3CDS3X1G
 // frob:ticket 01M91ABYD2ZGW4PXQA9YEABRRT
+// frob:ticket 01M9Q0TXB7JSX7T2YJN19JZKYP
 /// Every style rule of the model with its matched elements and enclosing at-rule, in source order.
-fn rules_of(model: &Model, lines: &LineIndex, elements: &[SceneElement]) -> Vec<SceneRule> {
+fn rules_of(
+    model: &Model,
+    lines: &gob_text::LineIndex,
+    elements: &[SceneElement],
+) -> Vec<SceneRule> {
     // First occurrence wins, as a front-to-back search of the at-rule list would.
     let mut at_nodes: HashMap<NodeId, usize> = HashMap::new();
     for (i, a) in style::at_rules(model).into_iter().enumerate() {
@@ -336,7 +343,7 @@ fn rules_of(model: &Model, lines: &LineIndex, elements: &[SceneElement]) -> Vec<
                 selector,
                 at_rule,
                 offset,
-                line: lines.line_of(offset),
+                line: lines.line_at(offset),
             }
         })
         .collect();
@@ -371,23 +378,6 @@ fn classify(tag: &str) -> ElementKind {
         ElementKind::Html
     } else {
         ElementKind::Unknown
-    }
-}
-
-/// Byte offsets of line starts (`\n` terminated, so CRLF and LF agree).
-struct LineIndex(Vec<usize>);
-
-impl LineIndex {
-    fn of(text: &str) -> Self {
-        let mut starts = vec![0];
-        starts.extend(text.match_indices('\n').map(|(i, _)| i + 1));
-        Self(starts)
-    }
-
-    /// 1-based line holding `offset`.
-    fn line_of(&self, offset: usize) -> u32 {
-        let n = self.0.partition_point(|&s| s <= offset);
-        u32::try_from(n).unwrap_or(u32::MAX)
     }
 }
 

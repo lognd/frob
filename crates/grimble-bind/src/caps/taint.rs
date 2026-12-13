@@ -17,7 +17,7 @@ use gob_rules::Severity;
 use gob_symbols::Target;
 use gob_walk::{Owner, selects_unit_or_enclosing};
 
-use super::{Cx, Output, line_of, owner_of_use, scan_files, unit_at};
+use super::{Cx, Output, owner_of_use, scan_files, unit_at};
 use crate::model::Model;
 use crate::types::Reason;
 
@@ -78,6 +78,7 @@ pub fn claim005_inapplicable(model: &Model) -> Option<&'static str> {
 
 /// CLAIM005: report each secret environment value that reaches a print, log or HTTP sink.
 // frob:ticket 01M99N5G9QN80M21P76B7YZHDZ
+// frob:ticket 01M9Q0TXB7JSX7T2YJN19JZKYP
 pub fn claim005(cx: &Cx<'_>, out: &mut Output) {
     let declassify = declassify_names(cx);
     tracing::debug!(count = declassify.len(), "declassify symbols resolved");
@@ -98,10 +99,11 @@ pub fn claim005(cx: &Cx<'_>, out: &mut Output) {
         };
         scanned += 1;
         let file_unit = gob_symbols::Symref::file(path).to_string();
+        let lines = gob_text::LineIndex::new(&src).unwrap_or_default();
         let python = code.language == "python";
         for hit in scan_source(&src, python, &declassify) {
             let (unit, _) = unit_at(cx, symbols, &file_unit, hit.offset);
-            let line = line_of(&src, hit.offset);
+            let line = lines.line_at(hit.offset);
             let what = |node: &str| {
                 format!(
                     "secret environment value `{}` reaches `{}` unredacted in code `{node}` owns ({path}:{line}); route it through a declassify symbol",

@@ -30,6 +30,7 @@ const TIER_NOT_RUN: &str =
 
 /// One piece of evidence: a finding, located.
 // frob:ticket 01M8MRHE4BSTRRQ6XY8WT7ZDHK
+// frob:ticket 01M9Q0TXB7JSX7T2YJN19JZKYP
 /// `waiver_reason` is `Some` for a finding an exception suppressed, and is kept in the report.
 fn evidence_of(run: &CrunkRun, f: &Finding, waiver_reason: Option<&str>) -> Value {
     let (file, line) = match f.span {
@@ -39,7 +40,7 @@ fn evidence_of(run: &CrunkRun, f: &Finding, waiver_reason: Option<&str>) -> Valu
             let line = if start == 0 {
                 0
             } else {
-                crate::query::line_of(&run.root, &path, start)
+                crate::query::line_in_file(&run.root, &path, start)
             };
             (Some(path), line)
         }

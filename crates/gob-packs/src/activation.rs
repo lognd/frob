@@ -87,14 +87,6 @@ pub struct Activation {
     entries: Vec<Enable>,
 }
 
-fn line_of(text: &str, offset: usize) -> usize {
-    text[..offset.min(text.len())]
-        .bytes()
-        .filter(|&b| b == b'\n')
-        .count()
-        + 1
-}
-
 fn bad(file: &str, key: &str, line: usize, reason: impl Into<String>) -> PackError {
     PackError::Malformed {
         file: file.into(),
@@ -109,15 +101,16 @@ impl Activation {
     ///
     /// # Errors
     /// PACK005 [`PackError::Malformed`] naming file, key and line.
+    // frob:ticket 01M9Q0TXB7JSX7T2YJN19JZKYP
     pub fn parse(file: &str, text: &str) -> Result<Self, PackError> {
         let root: Root = toml::from_str(text).map_err(|e| {
-            let line = e.span().map_or(1, |s| line_of(text, s.start));
+            let line = e.span().map_or(1, |s| gob_text::line_of(text, s.start));
             bad(file, "packs", line, e.message().to_string())
         })?;
         let mut entries = Vec::new();
         if let Some(p) = root.packs {
             if let Some(list) = p.enabled {
-                let line = line_of(text, list.span().start);
+                let line = gob_text::line_of(text, list.span().start);
                 for name in list.into_inner() {
                     entries.push(Enable {
                         name,
@@ -137,7 +130,7 @@ impl Activation {
                 ));
             }
             for sp in p.enable {
-                let line = line_of(text, sp.span().start);
+                let line = gob_text::line_of(text, sp.span().start);
                 let raw = sp.into_inner();
                 if raw.paths.len() > MAX_PATHS {
                     return Err(bad(

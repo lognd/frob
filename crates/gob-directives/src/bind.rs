@@ -1,7 +1,7 @@
 //! Binding rules (code-model section 4): which symbol a directive attaches to.
 
 use gob_symbols::{SymbolRecord, Symref};
-use gob_text::{LineIndex, TextSize};
+use gob_text::LineIndex;
 
 /// What a directive is bound to.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -25,11 +25,6 @@ pub(crate) struct Site {
     /// True for languages whose comments are `#` lines (YAML, TOML): such lines
     /// belong to the directive block like `//` lines do in Rust.
     pub(crate) hash_comments: bool,
-}
-
-fn line_of(index: &LineIndex, offset: usize) -> Option<u32> {
-    let off = TextSize::new(u32::try_from(offset).ok()?);
-    index.line_col(off).map(|lc| lc.line)
 }
 
 fn span_range(s: &SymbolRecord) -> std::ops::Range<usize> {
@@ -95,6 +90,7 @@ fn block_limit(index: &LineIndex, text: &str, from: u32, hash_comments: bool) ->
 
 // frob:ticket 01M40H2JYVEHBZD62WV8Z6EXFW
 // frob:ticket 01M418CXCED7DEBX4WV2PM2R2K
+// frob:ticket 01M9Q0TXB7JSX7T2YJN19JZKYP
 /// The symbol a directive at `site` binds to, or `None` for the file.
 ///
 /// Order: the outermost symbol that starts after the directive within its
@@ -108,7 +104,7 @@ pub(crate) fn bind<'s>(
     symbols: &'s [SymbolRecord],
     site: Site,
 ) -> Option<&'s SymbolRecord> {
-    let dline = line_of(index, site.start)?;
+    let dline = index.try_line_at(site.start)?;
     if site.allow_following && !(site.hash_comments && is_trailing(index, text, dline, site.start))
     {
         let limit = block_limit(index, text, dline, site.hash_comments);
@@ -116,7 +112,7 @@ pub(crate) fn bind<'s>(
             .iter()
             .filter(|s| {
                 let r = span_range(s);
-                r.start >= site.end && line_of(index, r.start).is_some_and(|l| l <= limit)
+                r.start >= site.end && index.try_line_at(r.start).is_some_and(|l| l <= limit)
             })
             .min_by_key(|s| (s.span.start(), std::cmp::Reverse(s.span.len())));
         if let Some(s) = next {
@@ -165,8 +161,9 @@ pub(crate) fn is_test_item(index: &LineIndex, text: &str, sym: &SymbolRecord) ->
 }
 
 /// True when an attribute line above `sym` (skipping comments) mentions `test`.
+// frob:ticket 01M9Q0TXB7JSX7T2YJN19JZKYP
 fn attribute_marks_test(index: &LineIndex, text: &str, sym: &SymbolRecord) -> bool {
-    let Some(mut line) = line_of(index, span_range(sym).start) else {
+    let Some(mut line) = index.try_line_at(span_range(sym).start) else {
         return false;
     };
     while line > 1 {

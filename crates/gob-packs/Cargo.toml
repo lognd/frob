@@ -18,6 +18,7 @@ tracing = "0.1"
 gob-ir = { version = "0.533.4", path = "../gob-ir" }
 gob-path = { version = "0.533.4", path = "../gob-path" }
 gob-plan = { version = "0.533.4", path = "../gob-plan" }
+gob-text = { version = "0.533.4", path = "../gob-text" }
 gob-trust = { version = "0.533.4", path = "../gob-trust" }
 
 [target.'cfg(windows)'.dependencies]
@@ -27,7 +28,6 @@ winapi-util = "0.1"
 proptest = "1"
 tempfile = "3"
 gob-symbols = { version = "0.533.4", path = "../gob-symbols" }
-gob-text = { version = "0.533.4", path = "../gob-text" }
 regex = "1"
 serde_json = "1"
 
@@ -40,7 +40,7 @@ name = "b2_equality"
 
 # The B2 bench reuses the gob-plan B1 harness through #[path]; shear cannot see those files.
 [package.metadata.cargo-shear]
-ignored = ["gob-symbols", "gob-text", "regex"]
+ignored = ["gob-symbols", "regex"]
 
 [lints]
 workspace = true

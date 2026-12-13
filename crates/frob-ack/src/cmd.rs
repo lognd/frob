@@ -219,15 +219,14 @@ pub struct WhyData {
     pub findings: Vec<WhyFinding>,
 }
 
-fn line_of(root: &std::path::Path, file: &str, offset: u32) -> u32 {
+// frob:ticket 01M9Q0TXB7JSX7T2YJN19JZKYP
+/// The line index of `file`'s git-normalized text, or `None` when it cannot be read.
+fn line_index_of(root: &std::path::Path, file: &str) -> Option<gob_text::LineIndex> {
     // Offsets are into the git-normalized text (see `inputs::scan_file`).
-    let Ok(text) = ContentSource::locate(root).with_reader(|r| r.read_text(file)) else {
-        return 0;
-    };
-    let newlines = text
-        .get(..offset as usize)
-        .map_or(0, |s| s.matches('\n').count());
-    u32::try_from(newlines + 1).unwrap_or(u32::MAX)
+    let text = ContentSource::locate(root)
+        .with_reader(|r| r.read_text(file))
+        .ok()?;
+    gob_text::LineIndex::new(&text).ok()
 }
 
 fn changed_facets(inputs: &Inputs, rec: &SymbolRecord) -> Vec<String> {
@@ -283,10 +282,12 @@ impl Command for GraphWhy {
         Ok(Self { symbol: a.symbol })
     }
 
+    // frob:ticket 01M9Q0TXB7JSX7T2YJN19JZKYP
     fn run(&self, ctx: &Context) -> Outcome<WhyData> {
         let root = root_of(ctx);
         let inputs = Inputs::collect(&root)?;
         let rec = resolve_one(&inputs, &self.symbol)?;
+        let mut lines = gob_text::LineCache::new();
         let bindings = inputs
             .docs
             .iter()
@@ -299,7 +300,11 @@ impl Command for GraphWhy {
                 }
                 .to_owned(),
                 file: d.file.clone(),
-                line: line_of(&root, &d.file, u32::from(d.span.range.start())),
+                line: lines.line_in(
+                    &d.file,
+                    usize::try_from(u32::from(d.span.range.start())).unwrap_or(usize::MAX),
+                    || line_index_of(&root, &d.file),
+                ),
                 symbol: d.symbol.to_string(),
                 target: d.target.to_string(),
                 target_exists: inputs.graph.get(&d.target).is_some(),

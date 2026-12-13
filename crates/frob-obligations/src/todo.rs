@@ -12,14 +12,6 @@ use crate::rules::todo002::Todo002;
 use crate::tickets::{Standing, Tickets};
 use crate::util::{finding, is_marker};
 
-/// 1-based line of byte `offset`, or 0 when it cannot be computed.
-fn line_of(index: &LineIndex, offset: usize) -> u32 {
-    u32::try_from(offset)
-        .ok()
-        .and_then(|o| index.line_col(TextSize::new(o)))
-        .map_or(0, |lc| lc.line)
-}
-
 /// The byte range of `[start, start+len)` as a [`TextRange`], clamped to `u32`.
 pub(crate) fn range(start: usize, len: usize) -> TextRange {
     let clamp = |n: usize| TextSize::new(u32::try_from(n).unwrap_or(u32::MAX));
@@ -57,6 +49,7 @@ fn inline_owner(rest: &str) -> bool {
 }
 
 /// TODO001 over one file: bare markers without a `frob:todo` on the same or previous line.
+// frob:ticket 01M9Q0TXB7JSX7T2YJN19JZKYP
 pub(crate) fn todo001(
     file: FileId,
     path: &str,
@@ -74,10 +67,9 @@ pub(crate) fn todo001(
         .iter()
         .filter(|d| d.verb == "todo" && Todo::parse_args(&d.args).is_ok())
         .map(|d| {
-            line_of(
-                &index,
-                usize::try_from(u32::from(d.span.range.start())).unwrap_or(0),
-            )
+            index
+                .try_line_at(usize::try_from(u32::from(d.span.range.start())).unwrap_or(0))
+                .unwrap_or(0)
         })
         .collect();
     let mut out = Vec::new();
@@ -86,7 +78,7 @@ pub(crate) fn todo001(
             continue;
         };
         let start = cl.offset + at;
-        let line = line_of(&index, start);
+        let line = index.try_line_at(start).unwrap_or(0);
         if owner_lines.iter().any(|&l| l == line || l + 1 == line) {
             continue;
         }

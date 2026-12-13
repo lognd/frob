@@ -206,6 +206,7 @@ pub(super) fn declarations(cx: &Cx<'_>, root_font_size: f64) -> Vec<Declaration>
 
 // frob:ticket 01M9MHQ4KB4CE2HK2EC2GGMF3S
 /// The declaration of `property` whose value is the literal `text` at byte `at`.
+// frob:ticket 01M9Q0TXB7JSX7T2YJN19JZKYP
 fn text_declaration(
     cx: &Cx<'_>,
     property: &str,
@@ -217,7 +218,7 @@ fn text_declaration(
     Declaration {
         prop: property.to_owned(),
         value: text.to_owned(),
-        line: cx.lines.line_of(at),
+        line: cx.lines.line_at(at),
         span: (at, at + text.len()),
         waivers: Vec::new(),
         colors: facts.colors,
@@ -228,6 +229,7 @@ fn text_declaration(
 }
 
 /// A numeric style value: `px` unless the property is unitless.
+// frob:ticket 01M9Q0TXB7JSX7T2YJN19JZKYP
 fn number(property: &str, text: &str, at: usize, cx: &Cx<'_>) -> Declaration {
     let span = (at, at + text.len());
     let lengths = match parse_number(text) {
@@ -249,7 +251,7 @@ fn number(property: &str, text: &str, at: usize, cx: &Cx<'_>) -> Declaration {
     Declaration {
         prop: property.to_owned(),
         value: text.to_owned(),
-        line: cx.lines.line_of(at),
+        line: cx.lines.line_at(at),
         span,
         waivers: Vec::new(),
         colors: Vec::new(),

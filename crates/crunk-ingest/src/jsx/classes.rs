@@ -34,10 +34,11 @@ pub(super) struct Found {
 impl Found {
     // frob:ticket 01M9MHQ25W3TDT3TFVTJ0580BN
     /// Tokenize `segments`; with `gate`, a segment must look like a class list to count.
+    // frob:ticket 01M9Q0TXB7JSX7T2YJN19JZKYP
     fn push_segments(&mut self, cx: &Cx<'_>, segments: &[Segment], gate: bool) {
         for seg in segments {
             self.utilities
-                .extend(segment_utilities(seg, cx.lines.line_of(seg.start), gate));
+                .extend(segment_utilities(seg, cx.lines.line_at(seg.start), gate));
         }
     }
 }
@@ -221,6 +222,7 @@ struct Resolver<'a, 'g> {
 impl Resolver<'_, '_> {
     /// An identifier operand: the constant it names, tokenized, on the line of its declaration
     /// (line 1 when the constant lives in another file).
+    // frob:ticket 01M9Q0TXB7JSX7T2YJN19JZKYP
     fn reference(&self, id: NodeId) -> Resolved {
         let evaluated = self.project.evaluate(self.path, id, Budget::default());
         let Some(tokens) = value_tokens(&evaluated.value) else {
@@ -233,7 +235,7 @@ impl Resolver<'_, '_> {
             Some(o) if o.path == self.path => self
                 .cx
                 .lines
-                .line_of(usize::try_from(o.start).unwrap_or_default()),
+                .line_at(usize::try_from(o.start).unwrap_or_default()),
             Some(_) => 1,
             None => self.cx.line(id),
         };

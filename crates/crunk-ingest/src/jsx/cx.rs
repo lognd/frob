@@ -4,23 +4,6 @@
 
 use gob_ir::{Location, Model, NodeId, Operator, Universal};
 
-/// Byte offsets of line starts (tree-sitter rows: only `\n` ends a line).
-pub(super) struct Lines(Vec<usize>);
-
-impl Lines {
-    /// The line starts of `src`.
-    pub(super) fn of(src: &str) -> Self {
-        let mut starts = vec![0];
-        starts.extend(src.match_indices('\n').map(|(i, _)| i + 1));
-        Self(starts)
-    }
-
-    /// The 1-based line holding byte `offset`.
-    pub(super) fn line_of(&self, offset: usize) -> u32 {
-        u32::try_from(self.0.partition_point(|&s| s <= offset)).unwrap_or(u32::MAX)
-    }
-}
-
 /// A folded source and its text.
 pub(super) struct Cx<'a> {
     /// The folded file.
@@ -28,16 +11,17 @@ pub(super) struct Cx<'a> {
     /// The file text the model's ranges address.
     pub src: &'a str,
     /// Line starts of `src`.
-    pub lines: Lines,
+    pub lines: gob_text::LineIndex,
 }
 
 impl<'a> Cx<'a> {
     /// A view over `model` and `src`.
+    // frob:ticket 01M9Q0TXB7JSX7T2YJN19JZKYP
     pub(super) fn new(model: &'a Model, src: &'a str) -> Self {
         Self {
             model,
             src,
-            lines: Lines::of(src),
+            lines: gob_text::LineIndex::new(src).unwrap_or_default(),
         }
     }
 
@@ -56,8 +40,9 @@ impl<'a> Cx<'a> {
     }
 
     /// The 1-based line `id` starts on (1 without a location).
+    // frob:ticket 01M9Q0TXB7JSX7T2YJN19JZKYP
     pub(super) fn line(&self, id: NodeId) -> u32 {
-        self.range(id).map_or(1, |(s, _)| self.lines.line_of(s))
+        self.range(id).map_or(1, |(s, _)| self.lines.line_at(s))
     }
 
     /// The children of `id`.

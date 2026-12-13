@@ -64,25 +64,11 @@ struct UnitRef {
 struct Solver<'a> {
     inputs: &'a [CalleeInput<'a>],
     opts: &'a Coh002Options,
-    lines: Vec<Vec<usize>>,
+    lines: Vec<gob_text::LineIndex>,
     edges: HashMap<Symref, Vec<&'a StatusEdge>>,
     units: HashMap<Symref, UnitRef>,
     memo: HashMap<Symref, Inferred>,
     active: HashSet<Symref>,
-}
-
-/// The offsets at which each line of `text` starts.
-// frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
-fn line_starts(text: &str) -> Vec<usize> {
-    std::iter::once(0)
-        .chain(text.match_indices('\n').map(|(i, _)| i + 1))
-        .collect()
-}
-
-/// The one-based line of byte `offset`.
-// frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
-fn line_of(starts: &[usize], offset: usize) -> u32 {
-    u32::try_from(starts.partition_point(|&s| s <= offset)).unwrap_or(u32::MAX)
 }
 
 /// Every call node under `n`, nested units included: a closure's effects are the unit's effects.
@@ -192,6 +178,7 @@ impl<'a> Solver<'a> {
 
     /// The call sites of `unit` with the Must target of each, when there is one.
     // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
+    // frob:ticket 01M9Q0TXB7JSX7T2YJN19JZKYP
     fn sites_of(&self, symref: &Symref, u: &UnitRef) -> Vec<Site> {
         let input = &self.inputs[u.input];
         let term = &input.folded.term;
@@ -204,8 +191,8 @@ impl<'a> Solver<'a> {
                 let path = callee_path(term, c);
                 let name = path.last()?.clone();
                 let lines = (
-                    line_of(&self.lines[u.input], key.0),
-                    line_of(&self.lines[u.input], key.1.saturating_sub(1)),
+                    self.lines[u.input].line_at(key.0),
+                    self.lines[u.input].line_at(key.1.saturating_sub(1)),
                 );
                 let found = self.call_edges(symref, lines, &name);
                 Some(Site {
@@ -324,6 +311,7 @@ fn call_edges_by_caller(graph: &SymbolGraph) -> HashMap<Symref, Vec<&StatusEdge>
 /// function: [`EffectClass::Effect`] for an impure body, [`EffectClass::Trivial`] for a pure one.
 /// Calls whose callee is unresolved, ambiguous or whose body stays open have no entry.
 // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
+// frob:ticket 01M9Q0TXB7JSX7T2YJN19JZKYP
 pub fn infer_callee_effects(
     inputs: &[CalleeInput<'_>],
     opts: &Coh002Options,
@@ -338,7 +326,10 @@ pub fn infer_callee_effects(
     let mut solver = Solver {
         inputs,
         opts,
-        lines: inputs.iter().map(|i| line_starts(i.text)).collect(),
+        lines: inputs
+            .iter()
+            .map(|i| gob_text::LineIndex::new(i.text).unwrap_or_default())
+            .collect(),
         edges: call_edges_by_caller(&graph),
         units,
         memo: HashMap::new(),
