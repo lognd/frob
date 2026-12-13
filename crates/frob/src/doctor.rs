@@ -589,13 +589,24 @@ fn detected_tools(
         .collect()
 }
 
+// frob:ticket 01M9R5HCWYJK9JJ9MT9XAARQWP
+/// Whether a Python marker file (`pyproject.toml`, `requirements.txt`, ...) sits at the repository root.
+fn is_python_project(root: &std::path::Path) -> bool {
+    needs_for(&root_names(root))
+        .iter()
+        .any(|n| n.language == "python")
+}
+
+// frob:ticket 01M9R5HCWYJK9JJ9MT9XAARQWP
+/// The install remedy for a missing pytest, only when the root is a Python project.
+fn pytest_remedy(root: &std::path::Path, missing: bool) -> Option<String> {
+    (missing && is_python_project(root)).then(|| PYTEST_REMEDY.to_owned())
+}
+
 // frob:ticket 01M9GMGY3AKD20QGM9S3NAYZA9
 /// The warning for a Python project with no runnable Python (naming the Store stub when that is what `PATH` holds), `None` otherwise.
 fn python_warning(root: &std::path::Path, python: &PythonProbe) -> Option<String> {
-    let is_python_project = needs_for(&root_names(root))
-        .iter()
-        .any(|n| n.language == "python");
-    if python.version.is_some() || !is_python_project {
+    if python.version.is_some() || !is_python_project(root) {
         return None;
     }
     let found = if python.store_stub {
@@ -700,6 +711,7 @@ impl Doctor {
     // frob:ticket 01M9GMGY3AKD20QGM9S3NAYZA9
     // frob:ticket 01M9M2RG17WVCX54SN890AHWHM
     // frob:ticket 01M9PZC1D5XNS18HASX7SMYV48
+    // frob:ticket 01M9R5HCWYJK9JJ9MT9XAARQWP
     pub fn run(&self, ctx: &Context) -> Outcome<DoctorData> {
         let runner = Runner::new(Limits { jobs: 2 });
         let located = Located::discover(&ctx.cwd);
@@ -717,7 +729,7 @@ impl Doctor {
             cargo: probe(&runner, Program::Cargo, &ctx.cwd),
             python: python.version,
             pytest: pytest.clone(),
-            pytest_remedy: pytest.is_none().then(|| PYTEST_REMEDY.to_owned()),
+            pytest_remedy: pytest_remedy(&located.root, pytest.is_none()),
             detected: detected_tools(&runner, &located.root, &ctx.cwd),
         };
         let git = git_info(&located, &ctx.cwd);
@@ -1696,7 +1708,48 @@ mod verb_tests {
         assert!(base_warning(&runner, &repo, dir.path(), "").is_none());
     }
 
+    // frob:ticket 01M9R5HCWYJK9JJ9MT9XAARQWP
+    // frob:tests crates/frob/src/doctor.rs::Doctor.run
+    #[test]
+    fn a_project_with_no_python_is_not_told_pytest_is_missing() {
+        let dir = tempfile::tempdir().unwrap();
+        let data = Doctor::default()
+            .run(&context(dir.path()))
+            .expect("doctor survey should succeed in a bare directory")
+            .data;
+        assert!(
+            data.toolchain.pytest_remedy.is_none(),
+            "{:?}",
+            data.toolchain
+        );
+        let rows = crate::text_view::doctor_rows(&data).join("\n");
+        assert!(!rows.contains("not found; install it"), "{rows}");
+    }
+
+    // frob:ticket 01M9R5HCWYJK9JJ9MT9XAARQWP
+    // frob:tests crates/frob/src/doctor.rs::Doctor.run
+    #[test]
+    fn a_python_project_still_gets_the_pytest_remedy_when_it_is_missing() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("pyproject.toml"),
+            "[project]\nname = \"x\"\n",
+        )
+        .unwrap();
+        let data = Doctor::default()
+            .run(&context(dir.path()))
+            .expect("doctor survey should succeed")
+            .data;
+        assert_eq!(
+            data.toolchain.pytest.is_none(),
+            data.toolchain.pytest_remedy.is_some(),
+            "{:?}",
+            data.toolchain
+        );
+    }
+
     // frob:ticket 01M97H3T8QATWW5QA5WZBTSVNB
+    // frob:ticket 01M9R5HCWYJK9JJ9MT9XAARQWP
     // frob:tests crates/frob/src/text_view.rs::doctor_rows
     #[test]
     fn the_toolchain_rows_name_python_and_pytest_even_when_absent() {

@@ -375,18 +375,20 @@ fn kv(label: &str, value: Option<&str>) -> Vec<String> {
 #[allow(clippy::too_many_lines)] // one flat list of sections; splitting would only scatter it
 pub fn doctor_rows(d: &DoctorData) -> Vec<String> {
     let mut out = vec!["frob doctor".to_owned()];
-    let pytest_missing = d
-        .toolchain
-        .pytest_remedy
-        .as_ref()
-        .map(|r| format!("- (not found; {r})"));
+    let pytest_missing = d.toolchain.pytest_remedy.as_ref().map_or_else(
+        || "- (not needed; no Python project at the repository root)".to_owned(),
+        |r| format!("- (not found; {r})"),
+    );
     let mut toolchain = vec![
         kv("rustc", d.toolchain.rustc.as_deref()),
         kv("cargo", d.toolchain.cargo.as_deref()),
         kv("python", d.toolchain.python.as_deref()),
         kv(
             "pytest",
-            d.toolchain.pytest.as_deref().or(pytest_missing.as_deref()),
+            d.toolchain
+                .pytest
+                .as_deref()
+                .or(Some(pytest_missing.as_str())),
         ),
     ];
     toolchain.extend(d.toolchain.detected.iter().map(|t| {
