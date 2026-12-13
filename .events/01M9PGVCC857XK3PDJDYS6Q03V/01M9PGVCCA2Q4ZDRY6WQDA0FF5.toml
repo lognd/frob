@@ -1,0 +1,8 @@
+kind = "create"
+title = "DOC002 reports explicit <a id> anchors (decisions README rows) as matching no heading"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-13T01:39:01Z"
+actor = "lognd"
+rev = 1
