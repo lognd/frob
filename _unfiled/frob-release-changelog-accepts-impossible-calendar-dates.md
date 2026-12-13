@@ -4,9 +4,10 @@ title = "frob release changelog accepts impossible calendar dates (2025-02-31) a
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-13T05:25:48Z"
-updated = "2026-12-13T05:25:48Z"
+updated = "2026-12-13T05:25:53Z"
 +++
 
 Repro: in the repo root run 'frob release changelog --version 99.0.0 --date 2025-02-31 --dry-run --json'. It returns ok:true and a section headed '## 99.0.0 - 2025-02-31'. 2026-13-01 is refused with E-CHANGELOG-ARGS, so the check is only partial.
