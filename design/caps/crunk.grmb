@@ -40,8 +40,9 @@ extend node crunk {
   may fs.write at "crates/crunk-gallery/node/**" because="the Playwright helpers write the accessibility and box results back for the Rust side (boxes.mjs:98, render.mjs:91)";
 
   // net
-  may net.listen("127.0.0.1") at "crates/crunk-gallery/src/triage/server.rs" because="the triage UI serves the gallery on a loopback port for the reviewer's browser (server.rs:341-352)";
-  may net.connect("127.0.0.1", "localhost") at "crates/*/tests/**" because="gallery tests talk to the triage server they start";
+  may net.listen at "crates/crunk-gallery/src/triage/server.rs::bind" because="the triage UI serves the gallery on a loopback port for the reviewer's browser; bind takes the port as a parameter (0 picks a free one) and writes the host as the literal 127.0.0.1 (server.rs:342). A host-restricted listen grant cannot be satisfied by a port that is not static, so the grant names the one function instead of the host";
+  may net.connect("*") at "crates/crunk-gallery/tests/it/triage.rs::http" until=2027-06-30 because="the gallery tests connect to 127.0.0.1 on the port the triage server they started picked at runtime; a host grant needs a static port, so the grant names the http test helper and expires for review (triage.rs:76)";
+  may net.connect("*") at "crates/crunk/tests/it/gallery.rs::http" until=2027-06-30 because="the gallery test connects to 127.0.0.1 on the port the triage server it started picked at runtime; a host grant needs a static port, so the grant names the http test helper and expires for review (gallery.rs:124)";
   may net.listen at "crates/*/tests/**" because="gallery tests bind a loopback port for the triage server";
 
   // process.spawn

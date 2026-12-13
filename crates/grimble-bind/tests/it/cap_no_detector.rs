@@ -284,3 +284,18 @@ fn nodet_unlisted_extension_is_named_not_skipped() {
     assert_eq!(m.len(), 1, "{m:?}");
     assert!(m[0].contains("nim code"), "{m:?}");
 }
+
+// frob:ticket 01M9PZ0G7T8PVAJJVS1YQ9RNCE
+// frob:tests crates/grimble-bind/src/caps.rs::evaluate
+#[test]
+fn nodet_fonts_allowlists_proptest_seeds_and_specs_are_data() {
+    let m = no_detector(&[
+        ("src/a.ttf", "font"),
+        ("src/a.allow", "x"),
+        ("src/a.proptest-regressions", "cc 1"),
+        ("src/a.grl", "rule"),
+        ("src/a.tla", "spec"),
+        ("src/a.lean", "theorem t : True := trivial"),
+    ]);
+    assert!(m.is_empty(), "{m:?}");
+}

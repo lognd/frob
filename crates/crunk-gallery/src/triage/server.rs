@@ -4,7 +4,7 @@
 
 use std::fmt::Write as _;
 use std::io::{Read, Write};
-use std::net::{SocketAddr, TcpListener, TcpStream};
+use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -338,8 +338,9 @@ pub fn new_token() -> Result<String, TriageError> {
 /// # Errors
 ///
 /// [`TriageError::Io`] when the port cannot be bound.
+// frob:ticket 01M9PZ0G7T8PVAJJVS1YQ9RNCE
 pub fn bind(port: u16) -> Result<TcpListener, TriageError> {
-    let l = TcpListener::bind(SocketAddr::from(([127, 0, 0, 1], port)))?;
+    let l = TcpListener::bind(("127.0.0.1", port))?;
     tracing::info!(addr = ?l.local_addr().ok(), "triage server bound");
     Ok(l)
 }

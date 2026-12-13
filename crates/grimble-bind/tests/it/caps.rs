@@ -725,6 +725,16 @@ fn a_granted_literal_or_protocol_relative_host_still_passes() {
     assert!(of(&b, "CAP001").is_empty(), "{:?}", b.findings);
 }
 
+// frob:ticket 01M9PZ0G7T8PVAJJVS1YQ9RNCE
+// frob:tests crates/grimble-bind/src/caps.rs::judge_use
+#[test]
+fn the_open_host_grant_covers_a_host_the_binder_cannot_fold() {
+    let open = "  may net.connect(\"*\") until=2099-01-01 because=\"any host\";\n";
+    let src = "import urllib.request\n\ndef go(u):\n    urllib.request.urlopen(u)\n";
+    let b = bind_py(src, open);
+    assert!(of(&b, "CAP001").is_empty(), "{:?}", b.findings);
+}
+
 // frob:ticket 01M61Y35309KEQP2SPTQHP1AT8
 // frob:tests crates/grimble-bind/src/caps.rs::evaluate
 #[test]

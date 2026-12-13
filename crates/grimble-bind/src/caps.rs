@@ -3178,8 +3178,20 @@ fn use_arg_kind(packs: &BTreeMap<String, PackPin>, atom: &str) -> Option<ArgKind
 
 /// The `Judgement` of the use against one argument-scoped grant: any grant argument that matches
 /// is `Match`; otherwise `Unknown` if any could not be decided or the use has no folded argument.
+// frob:ticket 01M9PZ0G7T8PVAJJVS1YQ9RNCE
 fn judge_use(packs: &BTreeMap<String, PackPin>, grant: &Grant, atom: &str, u: &Use) -> Judgement {
-    let (Some(kind), Some(obs)) = (use_arg_kind(packs, atom), u.arg.as_deref()) else {
+    let kind = use_arg_kind(packs, atom);
+    // the open host `*` is every host and port, so it covers a host the binder cannot fold too;
+    // the checker already demands `until=` and `because=` beside it (MDL008)
+    if kind == Some(ArgKind::Host)
+        && grant
+            .args
+            .iter()
+            .any(|a| a == grimble_model::args::ANY_HOST)
+    {
+        return Judgement::Match;
+    }
+    let (Some(kind), Some(obs)) = (kind, u.arg.as_deref()) else {
         return Judgement::Unknown;
     };
     let mut out = Judgement::NoMatch;
@@ -4394,6 +4406,7 @@ const UNMEASURED_EXTS: &[&str] = &[
     "swift", "c", "cc", "cpp", "h", "hpp", "scala", "ex", "exs", "r", "dart",
 ];
 
+// frob:ticket 01M9PZ0G7T8PVAJJVS1YQ9RNCE
 /// Extensions of opaque files that are data, documents or media, never executed: they are neither
 /// measured nor reported. Any other unlisted extension is reported by name.
 const DATA_EXTS: &[&str] = &[
@@ -4444,6 +4457,13 @@ const DATA_EXTS: &[&str] = &[
     "plan",
     "golden",
     "expected",
+    // Fonts, allowlists, proptest seeds, rule-pack text, TLA+ specs and Lean proofs: read, never run.
+    "ttf",
+    "allow",
+    "proptest-regressions",
+    "grl",
+    "tla",
+    "lean",
 ];
 
 /// True when `path` has no extension or one of [`DATA_EXTS`].
