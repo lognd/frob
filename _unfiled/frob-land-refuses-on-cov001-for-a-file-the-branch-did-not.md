@@ -4,7 +4,8 @@ title = "frob land refuses on COV001 for a file the branch did not touch under p
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T15:08:48Z"
-updated = "2026-12-13T15:08:48Z"
+updated = "2026-12-13T15:08:55Z"
 +++
