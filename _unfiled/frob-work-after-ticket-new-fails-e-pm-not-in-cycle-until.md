@@ -4,7 +4,8 @@ title = "frob work after ticket new fails E-PM-NOT-IN-CYCLE until cycle assign; 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T22:35:41Z"
-updated = "2026-12-12T22:35:41Z"
+updated = "2026-12-13T03:51:47Z"
 +++
