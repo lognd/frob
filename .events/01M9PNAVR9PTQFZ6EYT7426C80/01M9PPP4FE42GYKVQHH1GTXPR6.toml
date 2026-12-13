@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Measured on release build: crunk check --json 0.22 s, --text 0.23-0.38 s on 200 generated TSX files with Tailwind classes (371 KB JSON). The 5.9 s in docs/audits/perf-correctness-2026-12k.md was before the lines_of fix or needs the original scratch project; no hotspot found. Close if not reproduced on the original project."
+at = "2026-12-13T03:21:03Z"
+actor = "lognd"
+rev = 1
