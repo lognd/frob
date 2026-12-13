@@ -4,7 +4,8 @@ title = "agent sync copies a symlinked manifest src file, reading targets outsid
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T00:02:08Z"
-updated = "2026-12-13T00:02:08Z"
+updated = "2026-12-13T03:51:45Z"
 +++
