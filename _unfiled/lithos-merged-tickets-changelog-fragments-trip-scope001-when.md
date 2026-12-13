@@ -4,7 +4,8 @@ title = "lithos: merged tickets' changelog fragments trip SCOPE001 when another 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-13T05:32:30Z"
-updated = "2026-12-13T05:32:30Z"
+updated = "2026-12-13T05:32:31Z"
 +++
