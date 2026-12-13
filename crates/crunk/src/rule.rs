@@ -66,6 +66,7 @@ impl Command for RuleCatalog {
         Ok(Self)
     }
 
+    // frob:ticket 01M9R5HDFZVR3Y36PGRJT5J6NH
     fn run(&self, ctx: &Context) -> Outcome<RuleCatalogData> {
         let root = gob_product::workspace::locate_root(PRODUCT, &ctx.cwd);
         let spec = crunk_spec::load_spec(&root).map_err(|e| {
@@ -90,7 +91,10 @@ impl Command for RuleCatalog {
             .map(|r| format!("{:<10} {:<8} {}", r.pack, r.family, r.rule))
             .collect();
         if lines.is_empty() {
-            lines.push("no pack is switched on in [packs]".to_owned());
+            lines.push(
+                "no pack is switched on in [packs]; the core rules are always enforced (`crunk explain RULE` shows a rule's page)"
+                    .to_owned(),
+            );
         }
         Ok(Payload::new(RuleCatalogData { packs }).with_rendered(lines))
     }

@@ -47,6 +47,22 @@ fn the_catalog_is_empty_until_crunk_web_is_switched_on_part_2() {
     );
 }
 
+// frob:ticket 01M9R5HDFZVR3Y36PGRJT5J6NH
+// frob:tests crates/crunk/src/rule.rs::RuleCatalog
+#[test]
+fn an_empty_catalog_says_the_core_rules_are_still_enforced() {
+    let dir = project("");
+    let out = Command::cargo_bin("crunk")
+        .expect("crunk binary")
+        .current_dir(dir.path())
+        .args(["rule", "catalog", "--text"])
+        .output()
+        .expect("runs");
+    let text = String::from_utf8_lossy(&out.stdout).into_owned();
+    assert!(text.contains("core rules"), "{text}");
+    assert!(text.contains("crunk explain"), "{text}");
+}
+
 // frob:tests crates/crunk/src/rule.rs::RuleCatalog
 #[test]
 fn the_catalog_lists_the_pack_rules_when_crunk_web_is_on() {
