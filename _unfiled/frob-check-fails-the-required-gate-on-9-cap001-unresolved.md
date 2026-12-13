@@ -4,7 +4,8 @@ title = "frob check fails the required gate on 9 CAP001 unresolved items (unfold
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-13T05:46:31Z"
-updated = "2026-12-13T05:46:31Z"
+updated = "2026-12-13T05:46:52Z"
 +++
