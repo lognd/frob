@@ -419,6 +419,16 @@
           "description": "Repository-relative path of the declaring .grmb file.",
           "type": "string"
         },
+        "files": {
+          "description": "Files the entity's `realization` and `verified_by` clauses name by a literal selector (frob seeds a ticket scope from them); planning entities only.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "kind": {
           "$ref": "#/$defs/EntityKind",
           "description": "Entity kind."

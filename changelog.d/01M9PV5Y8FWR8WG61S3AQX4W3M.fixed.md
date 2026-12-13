@@ -1,0 +1,1 @@
+`frob plan --from-design` now parents a task to its scenario's story (not the goal epic), seeds ticket scope from the realization and `verified_by` files (grimble's graph export gains `files` and a scenario's `plan.arms`), writes one Given/When/Then acceptance line per scenario arm, and prints the title without a trailing space in the dry-run text.

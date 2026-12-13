@@ -526,6 +526,9 @@ pub struct Entity {
     /// Rollup counts for goals, scenarios and systems.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rollup: Option<Rollup>,
+    /// Files the entity's `realization` and `verified_by` clauses name by a literal selector (frob seeds a ticket scope from them); planning entities only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub files: Option<Vec<String>>,
 }
 
 /// Role of a binding row (binding.md 1.2).

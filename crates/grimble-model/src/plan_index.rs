@@ -105,6 +105,8 @@ pub struct PlanNode {
     pub collected: Vec<CollectedPair>,
     /// Scenario: steps used directly, in order of first use.
     pub uses: Vec<String>,
+    /// Scenario: the patterns of its match and handle arms, in written order.
+    pub arms: Vec<String>,
     /// Scenario: scenarios included.
     pub includes: Vec<String>,
     /// Scenario: anchor of the first main-chain element (a step or an included scenario).
@@ -333,6 +335,8 @@ struct Walk<'t> {
     uses: Vec<String>,
     includes: Vec<String>,
     seen_uses: BTreeSet<String>,
+    /// The patterns of the match and handle arms, in written order.
+    arms: Vec<String>,
     seen_includes: BTreeSet<String>,
     edges: BTreeSet<PlanEdge>,
     scenario: String,
@@ -395,6 +399,7 @@ impl Walk<'_> {
             Tail::Match { elem, arms } => {
                 self.elem(elem, &mut prev);
                 for arm in arms {
+                    self.arms.push(arm.pattern.written());
                     self.chain(&arm.chain, prev.clone());
                 }
             }
@@ -517,6 +522,7 @@ impl Build<'_, '_> {
             uses: Vec::new(),
             includes: Vec::new(),
             seen_uses: BTreeSet::new(),
+            arms: Vec::new(),
             seen_includes: BTreeSet::new(),
             edges: BTreeSet::new(),
             scenario: anchor.clone(),
@@ -531,6 +537,7 @@ impl Build<'_, '_> {
                 }
                 ScMember::Handle(h) => {
                     for arm in &h.arms {
+                        w.arms.push(arm.pattern.written());
                         w.chain(&arm.chain, None);
                     }
                 }
@@ -541,6 +548,7 @@ impl Build<'_, '_> {
             |m| matches!(m, ScMember::Chain(_, c) if c.links.is_empty() && matches!(c.tail, Tail::Sorry(_))),
         );
         n.uses = w.uses;
+        n.arms = w.arms;
         n.includes = w.includes;
         self.edges.extend(w.edges);
         let clauses: Vec<_> = s

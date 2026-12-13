@@ -148,13 +148,44 @@ fn seed_scope(graph: &DesignGraph, entity: &Entity) -> Vec<String> {
     files.into_iter().collect()
 }
 
-/// The acceptance criteria seeded for a ticket of `ty` implementing `entity`.
+/// The ticket a new ticket for `anchor` (at `depth`) is parented to: the ticket of its nearest planned design ancestor, so an impl goes under its scenario's story and not the goal epic above it.
+// frob:ticket 01M9PV5Y8FWR8WG61S3AQX4W3M
+fn nearest_parent(
+    graph: &DesignGraph,
+    anchor: &str,
+    depth: usize,
+    tickets: &BTreeMap<String, TicketId>,
+) -> Option<TicketId> {
+    graph
+        .self_and_ancestors(anchor)
+        .into_iter()
+        .filter(|a| a != anchor)
+        .filter_map(|a| {
+            let (d, _) = graph.entity(&a).and_then(|e| plan_type(&e.kind))?;
+            (d < depth).then_some((d, *tickets.get(&a)?))
+        })
+        .max_by_key(|(d, _)| *d)
+        .map(|(_, t)| t)
+}
+
+/// The acceptance criteria seeded for a ticket of `ty` implementing `entity`; a story gets one line per scenario arm.
+// frob:ticket 01M9PV5Y8FWR8WG61S3AQX4W3M
 fn seed_acceptance(ty: TicketType, entity: &Entity) -> Vec<String> {
     match ty {
-        TicketType::Story => vec![format!(
+        TicketType::Story if entity.arms.is_empty() => vec![format!(
             "Given the scenario {} is set up, when it runs, then it reaches its terminal",
             entity.name
         )],
+        TicketType::Story => entity
+            .arms
+            .iter()
+            .map(|arm| {
+                format!(
+                    "Given the scenario {} is set up, when it takes the {arm} arm, then it reaches that arm's terminal",
+                    entity.name
+                )
+            })
+            .collect(),
         TicketType::Task => vec![
             "Given the realization selectors and verified_by tests, when checked, then the selectors resolve and the tests pass"
                 .to_owned(),
@@ -259,17 +290,7 @@ impl Command for Plan {
             .collect();
         let mut rows = Vec::new();
         for (depth, ty, entity) in order_by_requires(&graph, unplanned(&graph, &state)) {
-            let parent = graph
-                .self_and_ancestors(&entity.anchor)
-                .into_iter()
-                .filter(|a| *a != entity.anchor)
-                .filter(|a| {
-                    graph
-                        .entity(a)
-                        .and_then(|e| plan_type(&e.kind))
-                        .is_some_and(|(d, _)| d < depth)
-                })
-                .find_map(|a| tickets.get(&a).copied());
+            let parent = nearest_parent(&graph, &entity.anchor, depth, &tickets);
             let scope = seed_scope(&graph, entity);
             let blocked_anchors = graph.requires_of(&entity.anchor);
             let mut row = PlanRow {
@@ -319,13 +340,18 @@ impl Command for Plan {
         } else {
             rows.iter()
                 .map(|r| {
-                    format!(
+                    let mut line = format!(
                         "{} {} {} {}",
                         if self.apply { "created" } else { "propose" },
                         r.ty,
                         r.anchor,
-                        r.handle.as_deref().unwrap_or("")
-                    )
+                        r.title
+                    );
+                    if let Some(h) = &r.handle {
+                        line.push(' ');
+                        line.push_str(h);
+                    }
+                    line
                 })
                 .collect::<Vec<_>>()
         };
@@ -356,6 +382,46 @@ mod tests {
     use frob_ledger::design::AnchorOverlay;
 
     const GRAPH: &str = r#"{"schema":"grimble.graph/1","entities":[{"anchor":"goal/a","kind":"goal","status":"covered","status_hi":"covered","name":"A"},{"anchor":"impl/a.b","kind":"impl","status":"covered","status_hi":"covered","name":"B"}],"obligations":[],"edges":[{"from":"impl/a.b","to":"goal/a","kind":"serves"}]}"#;
+
+    const SCENARIO_GRAPH: &str = r#"{"schema":"grimble.graph/1","entities":[{"anchor":"goal/a","kind":"goal","name":"A"},{"anchor":"scenario/a.s","kind":"scenario","name":"s","plan":{"arms":["duplicate","ok"]}},{"anchor":"impl/a.s.i","kind":"impl","name":"i","files":["src/x.py"]}],"obligations":[],"edges":[{"from":"impl/a.s.i","to":"scenario/a.s","kind":"impl_for"},{"from":"scenario/a.s","to":"goal/a","kind":"realizes"}]}"#;
+
+    // frob:ticket 01M9PV5Y8FWR8WG61S3AQX4W3M
+    // frob:tests crates/frob/src/plan_cmd.rs::nearest_parent
+    #[test]
+    fn an_impl_is_parented_to_its_scenario_story_not_the_goal_epic() {
+        let graph = DesignGraph::from_json(SCENARIO_GRAPH).expect("graph");
+        let epic = TicketId::mint();
+        let story = TicketId::mint();
+        let tickets: BTreeMap<String, TicketId> = [
+            ("goal/a".to_owned(), epic),
+            ("scenario/a.s".to_owned(), story),
+        ]
+        .into_iter()
+        .collect();
+        assert_eq!(
+            nearest_parent(&graph, "impl/a.s.i", 2, &tickets),
+            Some(story)
+        );
+        // Negative twin: with no story ticket the epic is the parent.
+        let only_epic: BTreeMap<String, TicketId> =
+            [("goal/a".to_owned(), epic)].into_iter().collect();
+        assert_eq!(
+            nearest_parent(&graph, "impl/a.s.i", 2, &only_epic),
+            Some(epic)
+        );
+    }
+
+    // frob:ticket 01M9PV5Y8FWR8WG61S3AQX4W3M
+    // frob:tests crates/frob/src/plan_cmd.rs::seed_acceptance
+    #[test]
+    fn a_story_gets_one_acceptance_line_per_arm_and_scope_from_its_impl() {
+        let graph = DesignGraph::from_json(SCENARIO_GRAPH).expect("graph");
+        let story = graph.entity("scenario/a.s").expect("scenario");
+        let lines = seed_acceptance(TicketType::Story, story);
+        assert_eq!(lines.len(), 2);
+        assert!(lines[0].contains("duplicate") && lines[1].contains("ok"));
+        assert_eq!(seed_scope(&graph, story), ["src/x.py"]);
+    }
 
     fn state(of: Overlay) -> BTreeMap<String, AnchorOverlay> {
         ["goal/a", "impl/a.b"]

@@ -93,6 +93,8 @@ pub struct Entity {
     pub name: String,
     /// Realization and `verified_by` files the export names for the entity; seeds a ticket scope.
     pub files: Vec<String>,
+    /// A scenario's match and handle arm patterns in written order (the export's `plan.arms`); one acceptance line each.
+    pub arms: Vec<String>,
     /// The `verified_by[i]` indices that are `manual` rows (the export's `plan.manual_rows`; empty when it has none or grimble predates it).
     pub manual_rows: Vec<usize>,
 }
@@ -206,6 +208,12 @@ impl DesignGraph {
                     .into_iter()
                     .flatten()
                     .filter_map(|f| f.as_str().map(str::to_owned))
+                    .collect(),
+                arms: e["plan"]["arms"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|a| a.as_str().map(str::to_owned))
                     .collect(),
                 manual_rows: e["plan"]["manual_rows"]
                     .as_array()

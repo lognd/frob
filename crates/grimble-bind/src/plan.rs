@@ -394,6 +394,20 @@ fn level(n: &PlanNode) -> Value {
     }
 }
 
+/// The files a node's `realization` and `verified_by` clauses name by a literal selector (`path` or `path::qual`), sorted and unique; frob seeds a ticket scope from them.
+// frob:ticket 01M9PV5Y8FWR8WG61S3AQX4W3M
+fn clause_files(n: &PlanNode) -> Vec<String> {
+    let files: BTreeSet<String> = n
+        .clauses
+        .iter()
+        .filter_map(|c| c.sel.parsed.as_ref().ok())
+        .filter_map(|s| s.literal())
+        .map(|g| g.path().to_owned())
+        .filter(|p| !p.is_empty())
+        .collect();
+    files.into_iter().collect()
+}
+
 fn plan_object(n: &PlanNode) -> Option<Value> {
     let mut object = plan_kind_object(n)?;
     // frob reads these to tell a `manual` row from a test row (grmb-spec 12.8, D202)
@@ -429,7 +443,7 @@ fn plan_kind_object(n: &PlanNode) -> Option<Value> {
             tracing::debug!(anchor = %n.anchor, errors = n.error_set.len(), collected = collected.len(), "scenario plan row");
             json!({
                 "realizes": n.realizes, "fails_with": n.fails_with,
-                "error_set": n.error_set, "collected": collected,
+                "error_set": n.error_set, "collected": collected, "arms": n.arms,
             })
         }
         "impl" => json!({
@@ -1072,6 +1086,10 @@ pub fn report(model: &Model, rel: &Relation) -> PlanReport {
         }
         if let Some(r) = cx.rollup(n) {
             m.insert("rollup".into(), r);
+        }
+        let files = clause_files(n);
+        if !files.is_empty() {
+            m.insert("files".into(), json!(files));
         }
         fields.insert(n.anchor.clone(), m);
     }
