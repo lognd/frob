@@ -4,7 +4,8 @@ title = "an unwritten V-model test is MDL005 error, not planned as grmb 8.3 says
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T22:05:49Z"
-updated = "2026-12-12T22:05:49Z"
+updated = "2026-12-13T03:51:30Z"
 +++
