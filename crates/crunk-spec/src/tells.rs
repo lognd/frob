@@ -76,7 +76,8 @@ struct Raw {
     tell: Vec<Tell>,
 }
 
-/// True for a plausible `YYYY-MM-DD` day.
+/// True for a `YYYY-MM-DD` day that exists on the calendar.
+// frob:ticket 01M9PXTXEFHFCZK6JN1DTBC9FZ
 fn is_day(text: &str) -> bool {
     let parts: Vec<&str> = text.split('-').collect();
     let [y, m, d] = parts.as_slice() else {
@@ -87,7 +88,16 @@ fn is_day(text: &str) -> bool {
             && s.bytes().all(|b| b.is_ascii_digit())
             && s.parse::<u32>().is_ok_and(|n| (1..=max).contains(&n))
     };
-    y.len() == 4 && y.bytes().all(|b| b.is_ascii_digit()) && num(m, 2, 12) && num(d, 2, 31)
+    y.len() == 4
+        && y.bytes().all(|b| b.is_ascii_digit())
+        && num(m, 2, 12)
+        && num(d, 2, 31)
+        && gob_time::Day::from_ymd(
+            y.parse().unwrap_or(-1),
+            m.parse().unwrap_or(0),
+            d.parse().unwrap_or(0),
+        )
+        .is_some()
 }
 
 /// A rule's tell list: entries in file order.

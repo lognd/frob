@@ -85,6 +85,37 @@ fn day_shifts_and_counts_days() {
     assert_eq!(day.days_since(later), -4);
 }
 
+// frob:ticket 01M9PXTXEFHFCZK6JN1DTBC9FZ
+// frob:tests crates/gob-time/src/day.rs::from_ymd
+#[test]
+fn from_ymd_accepts_only_days_that_exist_in_years_0_to_9999() {
+    assert_eq!(
+        Day::from_ymd(2024, 2, 29).map(|d| d.to_string()).as_deref(),
+        Some("2024-02-29")
+    );
+    assert!(Day::from_ymd(2023, 2, 29).is_none());
+    assert!(Day::from_ymd(1900, 2, 29).is_none());
+    assert!(Day::from_ymd(2000, 2, 29).is_some());
+    assert!(Day::from_ymd(2024, 4, 31).is_none());
+    assert!(Day::from_ymd(2024, 13, 1).is_none());
+    assert!(Day::from_ymd(2024, 1, 0).is_none());
+    assert!(Day::from_ymd(10_000, 1, 1).is_none());
+    assert!(Day::from_ymd(-1, 1, 1).is_none());
+    assert!(Day::from_ymd(i64::MAX, 1, 1).is_none());
+    assert!(Day::from_ymd(2024, i64::MAX, 1).is_none());
+}
+
+// frob:ticket 01M9PXTXEFHFCZK6JN1DTBC9FZ
+// frob:tests crates/gob-time/src/day.rs::unix_days
+#[test]
+fn unix_days_counts_from_the_epoch() {
+    let at = |y, m, d| Day::from_ymd(y, m, d).map(Day::unix_days);
+    assert_eq!(at(1970, 1, 1), Some(0));
+    assert_eq!(at(1970, 3, 1), Some(59));
+    assert_eq!(at(2000, 3, 1), Some(11_017));
+    assert_eq!(at(1969, 12, 31), Some(-1));
+}
+
 // frob:tests crates/gob-time/src/clock.rs::FixedClock
 // frob:tests crates/gob-time/src/clock.rs::Clock.now
 #[test]

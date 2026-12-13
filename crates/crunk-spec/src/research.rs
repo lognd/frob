@@ -16,60 +16,31 @@ pub const PERSONAS_DIR: &str = "design/personas";
 /// Directory holding journey files, relative to the project root.
 pub const JOURNEYS_DIR: &str = "design/journeys";
 
-/// Days in `month` (1 to 12) of `year`, Gregorian leap years included.
-fn days_in_month(year: i64, month: u32) -> u32 {
-    match month {
-        2 if year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) => 29,
-        2 => 28,
-        4 | 6 | 9 | 11 => 30,
-        _ => 31,
-    }
-}
-
-/// The largest year a [`Date`] holds: four digits, so day counts stay far from overflow.
-const MAX_YEAR: i64 = 9999;
-
 /// A calendar date, `YYYY-MM-DD`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub struct Date {
-    year: i64,
-    month: u32,
-    day: u32,
-}
+pub struct Date(gob_time::Day);
 
 impl Date {
     /// Parse `YYYY-MM-DD`; `None` for any other shape, a year past 9999 or an impossible month or day.
     // frob:ticket 01M93KKHA2APG6CC5D3JVG0B1N
+    // frob:ticket 01M9PXTXEFHFCZK6JN1DTBC9FZ
     #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
         let mut parts = text.trim().split('-');
         let year: i64 = parts.next()?.parse().ok()?;
         let month: u32 = parts.next()?.parse().ok()?;
         let day: u32 = parts.next()?.parse().ok()?;
-        if parts.next().is_some()
-            || !(0..=MAX_YEAR).contains(&year)
-            || !(1..=12).contains(&month)
-            || !(1..=days_in_month(year, month)).contains(&day)
-        {
+        if parts.next().is_some() {
             return None;
         }
-        Some(Self { year, month, day })
+        gob_time::Day::from_ymd(year, month.into(), day.into()).map(Self)
     }
 
     /// Days since 1970-01-01 (proleptic Gregorian), so two dates subtract to an age in days.
+    // frob:ticket 01M9PXTXEFHFCZK6JN1DTBC9FZ
     #[must_use]
     pub fn days(self) -> i64 {
-        let y = if self.month <= 2 {
-            self.year - 1
-        } else {
-            self.year
-        };
-        let era = y.div_euclid(400);
-        let yoe = y.rem_euclid(400);
-        let mp = i64::from((self.month + 9) % 12);
-        let doy = (153 * mp + 2) / 5 + i64::from(self.day) - 1;
-        let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-        era * 146_097 + doe - 719_468
+        self.0.unix_days()
     }
 }
 

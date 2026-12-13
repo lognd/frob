@@ -229,18 +229,9 @@ pub const DEFAULT_ACCEPT_MAX_DAYS: u32 = 90;
 pub const MAX_ACCEPT_MAX_DAYS: u32 = 3650;
 
 /// Days since 1970-01-01 of the civil date `YYYY-MM-DD`; `None` for a malformed date.
+// frob:ticket 01M9PXTXEFHFCZK6JN1DTBC9FZ
 fn day_number(date: &str) -> Option<i64> {
-    if !date_ok(date) {
-        return None;
-    }
-    let mut it = date.split('-').map(|p| p.parse::<i64>().ok());
-    let (y, m, d) = (it.next()??, it.next()??, it.next()??);
-    let y = if m <= 2 { y - 1 } else { y };
-    let era = y.div_euclid(400);
-    let yoe = y - era * 400;
-    let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + d - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    Some(era * 146_097 + doe - 719_468)
+    parse_day(date).map(gob_time::Day::unix_days)
 }
 
 // frob:ticket 01M9B3YTYGK7CCZXMZ5B286FFV
@@ -282,27 +273,24 @@ fn owner_ok(v: &Value) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
 }
 
+/// True when `s` is a `YYYY-MM-DD` date that exists on the calendar.
+// frob:ticket 01M9PXTXEFHFCZK6JN1DTBC9FZ
 fn date_ok(s: &str) -> bool {
+    parse_day(s).is_some()
+}
+
+/// The calendar day of `s` (`YYYY-MM-DD`, each part unsigned digits), if it exists.
+// frob:ticket 01M9PXTXEFHFCZK6JN1DTBC9FZ
+fn parse_day(s: &str) -> Option<gob_time::Day> {
     let p: Vec<&str> = s.split('-').collect();
     let [year, month, day] = p[..] else {
-        return false;
+        return None;
     };
-    let (Ok(year), Ok(month), Ok(day)) = (
-        year.parse::<u32>(),
-        month.parse::<u32>(),
-        day.parse::<u32>(),
-    ) else {
-        return false;
-    };
-    let leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
-    let days = match month {
-        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
-        4 | 6 | 9 | 11 => 30,
-        2 if leap => 29,
-        2 => 28,
-        _ => return false,
-    };
-    (1..=days).contains(&day)
+    gob_time::Day::from_ymd(
+        year.parse::<u32>().ok()?.into(),
+        month.parse::<u32>().ok()?.into(),
+        day.parse::<u32>().ok()?.into(),
+    )
 }
 
 fn allowed(kind: EntityKind, key: &str) -> bool {

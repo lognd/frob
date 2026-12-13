@@ -84,31 +84,14 @@ impl Meta {
     }
 }
 
-/// Days since 1970-01-01 of the civil date `y-m-d` (proleptic Gregorian).
-fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
-    let y = if m <= 2 { y - 1 } else { y };
-    let era = y.div_euclid(400);
-    let yoe = y - era * 400;
-    let mp = (m + 9) % 12;
-    let doy = (153 * mp + 2) / 5 + d - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    era * 146_097 + doe - 719_468
-}
-
 /// Parse `YYYY-MM-DD` into days since the epoch; `None` when malformed.
+// frob:ticket 01M9PXTXEFHFCZK6JN1DTBC9FZ
 pub fn parse_date(text: &str) -> Option<i64> {
     let mut parts = text.trim().splitn(3, '-');
     let y: i64 = parts.next()?.parse().ok()?;
     let m: i64 = parts.next()?.parse().ok()?;
     let d: i64 = parts.next()?.get(..2)?.parse().ok()?;
-    let longest = match m {
-        2 if y % 4 == 0 && (y % 100 != 0 || y % 400 == 0) => 29,
-        2 => 28,
-        4 | 6 | 9 | 11 => 30,
-        _ => 31,
-    };
-    ((0..=9999).contains(&y) && (1..=12).contains(&m) && (1..=longest).contains(&d))
-        .then(|| days_from_civil(y, m, d))
+    gob_time::Day::from_ymd(y, m, d).map(gob_time::Day::unix_days)
 }
 
 /// Tokens of an SPDX expression, with the legacy `/` separator read as `OR`.

@@ -14,6 +14,7 @@ categories = ["config", "web-programming"]
 workspace = true
 
 [dependencies]
+gob-time = { version = "0.533.4", path = "../gob-time" }
 crunk-values = { version = "0.533.4", path = "../crunk-values" }
 gob-config = { version = "0.533.4", path = "../gob-config" }
 gob-diagnostics = { version = "0.533.4", path = "../gob-diagnostics" }

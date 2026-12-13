@@ -28,6 +28,27 @@ impl Day {
         Self::of(Stamp::from_unix(secs))
     }
 
+    /// The day `year-month-day` of the proleptic Gregorian calendar; `None` when the month or day does
+    /// not exist or the year is outside `0..=9999` (four digits, so day counts stay far from overflow).
+    // frob:ticket 01M9PXTXEFHFCZK6JN1DTBC9FZ
+    #[must_use]
+    pub fn from_ymd(year: i64, month: i64, day: i64) -> Option<Self> {
+        let small = |n: i64| i8::try_from(n).ok();
+        let year = i16::try_from(year)
+            .ok()
+            .filter(|y| (0..=9999).contains(y))?;
+        jiff::civil::Date::new(year, small(month)?, small(day)?)
+            .ok()
+            .map(Self)
+    }
+
+    /// Days since 1970-01-01 (negative before it), so two days subtract to an age in days.
+    // frob:ticket 01M9PXTXEFHFCZK6JN1DTBC9FZ
+    #[must_use]
+    pub fn unix_days(self) -> i64 {
+        self.days_since(Self(jiff::civil::date(1970, 1, 1)))
+    }
+
     /// This day shifted by `days` (negative goes back); `Err` when the result leaves the calendar.
     ///
     /// # Errors
