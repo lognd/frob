@@ -513,3 +513,52 @@ fn show_prose_and_trace_render_the_checkout_scenario() {
     let (code, _, _) = grimble(dir.path(), &["trace", "nope", "--json"]);
     assert_ne!(code, 0);
 }
+
+/// Write the `web_app` corpus into `dir`, replacing the checkout scenario's evidence clause.
+fn web_repo_with_checkout_evidence(dir: &Path, evidence: &str) {
+    write(
+        dir,
+        "grimble.toml",
+        "[grimble]\nmodels = [\"model.grmb\"]\n",
+    );
+    for rel in [
+        "model.grmb",
+        "web_app/goals.grmb",
+        "web_app/customer_flow.grmb",
+    ] {
+        let mut text = corpus(rel);
+        if rel.ends_with("customer_flow.grmb") {
+            text = text.replace("verified_by \"tests/e2e/checkout.spec.ts\";", evidence);
+        }
+        write(dir, rel, &text);
+    }
+}
+
+// frob:ticket 01M9PFVW139DH71QTQND4QGK1D
+// frob:tests crates/grimble/src/show_cmd.rs::Trace
+#[test]
+fn trace_reports_a_verified_by_selector_that_resolves_to_no_test_as_unresolved() {
+    let dir = repo();
+    web_repo_with_checkout_evidence(dir.path(), "verified_by \"tests/e2e/checkout.spec.ts\";");
+    let (code, env, err) = grimble(dir.path(), &["trace", "checkout", "--json"]);
+    assert_eq!(code, 0, "{env} {err}");
+    assert_eq!(env["data"]["verified_by"], 1);
+    assert_eq!(env["data"]["manual"], 0);
+    assert_eq!(env["data"]["status"], "unresolved", "{env}");
+}
+
+// frob:ticket 01M9PFVW139DH71QTQND4QGK1D
+// frob:tests crates/grimble/src/show_cmd.rs::Trace
+#[test]
+fn trace_shows_a_manual_because_as_manual_not_as_a_verified_test() {
+    let dir = repo();
+    web_repo_with_checkout_evidence(
+        dir.path(),
+        "verified_by manual because=\"needs a physical rig\";",
+    );
+    let (code, env, err) = grimble(dir.path(), &["trace", "checkout", "--json"]);
+    assert_eq!(code, 0, "{env} {err}");
+    assert_eq!(env["data"]["verified_by"], 0);
+    assert_eq!(env["data"]["manual"], 1, "{env}");
+    assert_eq!(env["data"]["status"], "manual", "{env}");
+}
