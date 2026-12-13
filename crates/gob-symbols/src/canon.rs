@@ -1724,10 +1724,11 @@ mod python {
                         if left.kind() == "identifier" {
                             let name = ident(src, left);
                             let aliased = right.and_then(|r| self.resolve(r, 0));
-                            match aliased {
-                                Some((p, d)) => bind(map, &name, Binding::Alias(p, d)),
-                                None => bind(map, &name, Binding::Shadow),
-                            }
+                            let b = match aliased {
+                                Some((p, d)) => Binding::Alias(p, d),
+                                None => self.rebinding(&name, right),
+                            };
+                            bind(map, &name, b);
                         } else {
                             let mut names = Vec::new();
                             names_in(src, left, &mut names);
@@ -1769,6 +1770,27 @@ mod python {
             let kids: Vec<_> = n.children(&mut c).collect();
             for k in kids {
                 self.collect_into(k, map, false);
+            }
+        }
+
+        /// What a plain `name = value` binds when `value` resolves to no import. A call result may
+        /// still alias an import of the same name in an enclosing scope (`os = wrap(os)`), so it
+        /// keeps that origin as a possibility (the safe over-approximation); any other value (a
+        /// literal, a builtin such as `print`) can never be the module, so it shadows.
+        // frob:ticket 01M9P03RKTZKHYT2QVJYWWDBHP
+        // frob:ticket 01M9P9T7Z9D63NRZ7TTZK6MWT9
+        fn rebinding(&self, name: &str, value: Option<Node<'_>>) -> Binding {
+            let may_alias = value.is_some_and(|v| v.kind() == "call");
+            match self.lookup(name) {
+                Some(outer) if may_alias => {
+                    let (origins, _) = outer.parts();
+                    if origins.is_empty() {
+                        Binding::Shadow
+                    } else {
+                        Binding::Maybe(origins, true)
+                    }
+                }
+                _ => Binding::Shadow,
             }
         }
 
@@ -2617,6 +2639,7 @@ def f(loads):
     }
 
     // frob:ticket 01M9P03RKTZKHYT2QVJYWWDBHP
+    // frob:ticket 01M9P9T7Z9D63NRZ7TTZK6MWT9
     // frob:tests crates/gob-symbols/src/canon.rs::path_uses
     #[test]
     fn python_loop_except_comprehension_and_match_names_shadow_an_import() {
@@ -2630,12 +2653,21 @@ def f(loads):
             "import os\ndef f(v, x):\n    match v:\n        case [a, *os]:\n            os.system(x)\n",
             "import os\ndef f(v, x):\n    match v:\n        case {'k': os}:\n            os.system(x)\n",
             "import os\ndef f(v, x):\n    match v:\n        case Foo(a=os):\n            os.system(x)\n",
-            "import os\ndef f(x):\n    os = os_wrapper()\n    os.system(x)\n",
-            "import os\ndef f(x):\n    os = type(x)()\n    os.system(x)\n",
             "import os\ndef f(x):\n    with opener() as os:\n        os.system(x)\n",
         ] {
             let got = paths("python", src);
             assert!(got.is_empty(), "{src}: {got:?}");
+        }
+        // a plain rebinding to a call result may still alias the import: a possible use remains
+        for src in [
+            "import os\ndef f(x):\n    os = os_wrapper()\n    os.system(x)\n",
+            "import os\ndef f(x):\n    os = type(x)()\n    os.system(x)\n",
+        ] {
+            let got = path_uses("python", src);
+            assert!(
+                got.iter().any(|u| u.path == "os.system" && u.maybe),
+                "{src}: {got:?}"
+            );
         }
         // the same name unbound by any of these is still the import
         for src in [
