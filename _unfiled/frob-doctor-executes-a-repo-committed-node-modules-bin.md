@@ -4,7 +4,8 @@ title = "frob doctor executes a repo-committed node_modules/.bin vitest or jest 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T00:02:06Z"
-updated = "2026-12-13T00:02:06Z"
+updated = "2026-12-13T03:51:05Z"
 +++
