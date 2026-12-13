@@ -4,7 +4,8 @@ title = "frob ticket list --text lets a ticket title containing a newline forge 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T05:52:40Z"
-updated = "2026-12-13T05:52:40Z"
+updated = "2026-12-13T05:52:43Z"
 +++
