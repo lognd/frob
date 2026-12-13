@@ -4,7 +4,8 @@ title = "crunk crunk_web pack has no security-flavoured HTML rules (javascript: 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T05:52:52Z"
-updated = "2026-12-13T05:52:52Z"
+updated = "2026-12-13T05:52:53Z"
 +++
