@@ -4,7 +4,8 @@ title = "COH002 fires on calls through a pure-module qualifier such as os.path"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T10:55:52Z"
-updated = "2026-12-13T10:55:52Z"
+updated = "2026-12-13T10:55:59Z"
 +++
