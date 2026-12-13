@@ -58,7 +58,13 @@ fn simple_commands(line: &str) -> Vec<&str> {
 }
 
 /// Programs that run the command after them (`sudo cargo add x`).
-const WRAPPERS: [&str; 7] = ["env", "sudo", "time", "command", "nohup", "exec", "nice"];
+const WRAPPERS: [&str; 8] = [
+    "env", "sudo", "time", "command", "nohup", "exec", "nice", "xargs",
+];
+
+/// The name an install the hook cannot read statically is reported under, so it is vetted (and
+/// refused) like any crate off the allowlist.
+pub const UNRESOLVED_INSTALL: &str = "<unresolved cargo install command>";
 
 /// Shells whose `-c` argument is a script of its own.
 const SHELLS: [&str; 5] = ["bash", "sh", "zsh", "dash", "ksh"];
@@ -111,6 +117,7 @@ fn wrapper_flag_takes_value(wrapper: &str, flag: &str) -> bool {
         ],
         "env" => &["-u", "-C", "--unset", "--chdir"],
         "nice" => &["-n", "--adjustment"],
+        "xargs" => &["-n", "-I", "-L", "-P", "-d", "-E", "-s", "-a", "-J"],
         _ => &[],
     };
     valued.contains(&flag)
@@ -122,13 +129,69 @@ fn base_name(program: &str) -> &str {
 }
 
 /// The registry crates one simple command installs; empty when it is not `cargo add|install`.
+// frob:ticket 01M9R5G30KN973CGFQ0YDS7365
 fn parse_simple(cmd: &str, depth: usize) -> Vec<InstallRequest> {
     let all = command_tokens(cmd);
-    match shell_script(&all) {
+    let script = shell_script(&all).or_else(|| eval_script(&all));
+    match script {
         Some(script) if depth < MAX_NESTING => parse_depth(&script, depth + 1),
         Some(_) => Vec::new(),
-        None => cargo_installs(cmd, &all),
+        None => {
+            let mut found = cargo_installs(cmd, &all);
+            let fed_by_xargs = cmd.split_whitespace().any(|t| base_name(t) == "xargs");
+            if found.is_empty() && fed_by_xargs && is_cargo_install(&all) {
+                // the crate names arrive on stdin
+                found.push(unresolved());
+            }
+            found
+        }
     }
+}
+
+// frob:ticket 01M9R5G30KN973CGFQ0YDS7365
+/// The request standing for an install the hook cannot read.
+fn unresolved() -> InstallRequest {
+    InstallRequest {
+        name: UNRESOLVED_INSTALL.to_owned(),
+        version: None,
+    }
+}
+
+// frob:ticket 01M9R5G30KN973CGFQ0YDS7365
+/// True when `tokens` are `cargo [flags] add|install ..`.
+fn is_cargo_install(tokens: &[&str]) -> bool {
+    let mut it = tokens.iter().copied();
+    it.next()
+        .map(base_name)
+        .is_some_and(|t| t == "cargo" || t == "cargo.exe")
+        && matches!(cargo_subcommand(&mut it), Some("add" | "install"))
+}
+
+// frob:ticket 01M9R5G30KN973CGFQ0YDS7365
+/// The script `eval` runs: its arguments, joined.
+fn eval_script(tokens: &[&str]) -> Option<String> {
+    (tokens.first().map(|t| base_name(t))? == "eval").then(|| tokens[1..].join(" "))
+}
+
+// frob:ticket 01M9R5G30KN973CGFQ0YDS7365
+/// True when a `cargo` word of `line` has its subcommand built by expansion (`cargo $(echo add)`),
+/// or a variable stands where the program goes (`$c add`).
+fn builds_install_by_expansion(line: &str) -> bool {
+    let words: Vec<&str> = line
+        .split_whitespace()
+        .map(|t| t.trim_matches(['"', '\'']))
+        .collect();
+    let expands = |t: &str| t.contains(['$', '`']);
+    words.iter().enumerate().any(|(i, w)| {
+        let program_by_variable = w.starts_with('$')
+            && words
+                .get(i + 1)
+                .is_some_and(|n| matches!(*n, "add" | "install"));
+        let cargo_with_expanded_subcommand = (base_name(w) == "cargo"
+            || base_name(w) == "cargo.exe")
+            && cargo_subcommand(&mut words[i + 1..].iter().copied()).is_some_and(expands);
+        program_by_variable || cargo_with_expanded_subcommand
+    })
 }
 
 /// The text after the `-c` flag when `tokens` run a shell, else `None`.
@@ -137,13 +200,17 @@ fn shell_script(tokens: &[&str]) -> Option<String> {
     Some(tokens[at + 1..].join(" "))
 }
 
+// frob:ticket 01M9R5G30KN973CGFQ0YDS7365
 /// The index of the `-c` flag when `tokens` run a shell, else `None`.
 fn shell_c_flag(tokens: &[&str]) -> Option<usize> {
     let program = tokens.first().map(|t| base_name(t))?;
     SHELLS.contains(&program).then_some(())?;
-    tokens
-        .iter()
-        .position(|t| t.starts_with('-') && !t.starts_with("--") && t.contains('c'))
+    tokens.iter().position(|t| {
+        t.starts_with('-')
+            && !t.starts_with("--")
+            && t[1..].chars().all(|c| c.is_ascii_alphabetic())
+            && t.contains('c')
+    })
 }
 
 // frob:ticket 01M93J785JVMG4DS3TETK77V27
@@ -211,11 +278,16 @@ fn cargo_installs(cmd: &str, tokens: &[&str]) -> Vec<InstallRequest> {
 }
 
 /// [`parse_install`] with the nesting of `sh -c` scripts counted.
+// frob:ticket 01M9R5G30KN973CGFQ0YDS7365
 fn parse_depth(command: &str, depth: usize) -> Vec<InstallRequest> {
-    simple_commands(command)
+    let mut out: Vec<InstallRequest> = simple_commands(command)
         .into_iter()
         .flat_map(|c| parse_simple(c, depth))
-        .collect()
+        .collect();
+    if out.is_empty() && builds_install_by_expansion(command) {
+        out.push(unresolved());
+    }
+    out
 }
 
 /// Parse `command` into the registry crates it would install (empty for any other command).

@@ -206,3 +206,28 @@ fn a_wrapper_flag_with_no_value_left_reads_nothing_and_does_not_panic() {
     assert!(parse_install("sudo -u").is_empty());
     assert!(parse_install("time -p cargo build").is_empty());
 }
+
+// frob:ticket 01M9R5G30KN973CGFQ0YDS7365
+// frob:tests crates/grimble-vet/src/hook.rs::parse_depth
+#[test]
+fn an_install_behind_xargs_eval_or_expansion_is_not_read_as_clean() {
+    for line in [
+        "xargs cargo add evil",
+        "eval \"cargo add evil\"",
+        "cargo $(echo add) evil",
+        "c=cargo; $c add evil",
+        "env -S \"cargo add evil\"",
+        "echo evil | xargs -n1 cargo add",
+    ] {
+        assert!(!parse_install(line).is_empty(), "{line}");
+    }
+    assert!(parse_install("echo hi | xargs -n1 echo").is_empty());
+}
+
+// frob:ticket 01M9R5G30KN973CGFQ0YDS7365
+// frob:tests crates/grimble-vet/src/hook.rs::shell_c_flag
+#[test]
+fn a_shell_flag_that_is_not_dash_c_does_not_start_a_script() {
+    assert!(parse_install("sh -x cargo add evil").is_empty());
+    assert_eq!(parse_install("sh -lc 'cargo add evil'").len(), 1);
+}
