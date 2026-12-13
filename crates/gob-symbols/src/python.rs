@@ -928,6 +928,9 @@ impl<'a> Fold<'a> {
                 }
             }
         }
+        if let Some(attr) = self.getattr_literal(&target, &arg_nodes) {
+            self.record_getattr_use(caller, n, &attr);
+        }
         tracing::trace!(path = self.path, callee = %target.name, "python call");
         self.sites.push(Site {
             caller,
@@ -947,6 +950,54 @@ impl<'a> Fold<'a> {
             span: span_of(n),
             text: call_text(&self.chain(f)),
         });
+    }
+
+    /// The attribute a `getattr(obj, "name"[, default])` call spells, when the name is one plain string literal identifier.
+    // frob:ticket 01M9QGPW5V31X2T2DJNHTQY19V
+    fn getattr_literal(&self, target: &CallTarget, args: &[Node<'_>]) -> Option<String> {
+        if target.name != "getattr"
+            || target.method
+            || target.dynamic
+            || target.qualifier.is_some()
+            || self.is_bound("getattr")
+        {
+            return None;
+        }
+        let name = args.get(1).filter(|a| a.kind() == "string")?;
+        if children(*name).iter().any(|c| c.kind() == "interpolation") {
+            return None;
+        }
+        let text = self.id(*name);
+        let inner = ['"', '\'']
+            .iter()
+            .find_map(|q| text.strip_prefix(*q)?.strip_suffix(*q))?;
+        let mut chars = inner.chars();
+        let first = chars.next()?;
+        ((first.is_ascii_alphabetic() || first == '_')
+            && chars.all(|c| c.is_ascii_alphanumeric() || c == '_'))
+        .then(|| inner.to_owned())
+    }
+
+    /// Records `getattr(obj, "attr")` as a use of `attr`: a name-only method call and a function value, as `obj.attr` would be.
+    // frob:ticket 01M9QGPW5V31X2T2DJNHTQY19V
+    fn record_getattr_use(&mut self, caller: usize, n: Node<'_>, attr: &str) {
+        tracing::trace!(path = self.path, attr, "python getattr literal");
+        for value in [false, true] {
+            self.sites.push(Site {
+                caller,
+                value,
+                name: attr.to_owned(),
+                qualifier: None,
+                method: !value,
+                receiver: (!value).then_some(Receiver::Expr),
+                node: None,
+                args: 0,
+                qual_path: Vec::new(),
+                line: line_of(n),
+                span: span_of(n),
+                text: format!(".{attr}"),
+            });
+        }
     }
 
     /// Records a `raise` statement: the exception type by name, never by matching source text.

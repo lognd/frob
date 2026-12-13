@@ -69,6 +69,21 @@ def run(x):
     x._hook()
 ```
 
+### Clean case 4
+
+```python expect=clean file=src/m.py
+class A:
+    def _hook(self):
+        pass
+
+def _helper():
+    pass
+
+def run(x, m):
+    getattr(x, "_hook")()
+    return getattr(m, "_helper", None)
+```
+
 ## Examples
 
 ### DEAD001 arch-dead-unit / Examples / Fires case 1 #1 (line 22) (fire)
@@ -102,4 +117,19 @@ class B:
 
 def run(x):
     x._hook()
+```
+
+### DEAD001 arch-dead-unit / Examples / Clean case 4 #4 (line 55) (clean)
+
+```python
+class A:
+    def _hook(self):
+        pass
+
+def _helper():
+    pass
+
+def run(x, m):
+    getattr(x, "_hook")()
+    return getattr(m, "_helper", None)
 ```
