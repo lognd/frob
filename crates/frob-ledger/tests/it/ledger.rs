@@ -1511,6 +1511,42 @@ fn scope_edits_dedupe_and_respect_the_cap(layout: Layout) {
 }
 both_layouts!(scope_edits_dedupe_and_respect_the_cap);
 
+/// A scope glob that climbs out of the repo, is absolute or names a drive is refused; plain globs pass.
+// frob:ticket 01M9PZC2W5VR1X4F44CRQAG5JS
+// frob:tests crates/frob-ledger/src/ops.rs::edit_list
+#[test]
+fn scope_edits_refuse_climbing_absolute_and_drive_globs() {
+    let (_dir, ledger) = fixture(Layout::Dir, RefMode::Trunk);
+    let t = ledger
+        .new_ticket(NewTicket::new("T", TicketType::Task))
+        .expect("new");
+    let id = t.ticket.front.id;
+    for bad in [
+        "../x/**",
+        "a/../../b",
+        "..\\x",
+        "/etc/**",
+        "\\srv\\x",
+        "C:/x/**",
+        "c:\\x",
+        "",
+    ] {
+        let patch = Patch {
+            add_scope: vec![bad.into()],
+            ..Patch::default()
+        };
+        let err = ledger.update(id, &patch).expect_err(bad);
+        assert!(matches!(err, LedgerError::Invalid { .. }), "{bad}: {err:?}");
+    }
+    for good in ["crates/**", "a/b.rs", "docs/..hidden/*.md", "**/*.md"] {
+        let patch = Patch {
+            add_scope: vec![good.into()],
+            ..Patch::default()
+        };
+        ledger.update(id, &patch).expect(good);
+    }
+}
+
 #[test]
 fn update_with_comment_is_one_ledger_commit() {
     let (_dir, ledger) = fixture(Layout::Dir, RefMode::Trunk);

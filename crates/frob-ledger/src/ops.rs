@@ -1522,7 +1522,24 @@ fn is_empty_list(v: &toml::Value) -> bool {
 /// Most globs a ticket scope may hold; a runaway per-file widen loop hits this instead of the history.
 pub const MAX_SCOPE_GLOBS: usize = 64;
 
+/// Why a scope glob is refused, or `None` when it is a repo-relative glob that stays inside the repo.
+fn scope_glob_problem(glob: &str) -> Option<&'static str> {
+    let b = glob.as_bytes();
+    if glob.trim().is_empty() {
+        Some("is empty")
+    } else if glob.starts_with('/') || glob.starts_with('\\') {
+        Some("is an absolute path")
+    } else if b.len() >= 2 && b[0].is_ascii_alphabetic() && b[1] == b':' {
+        Some("is a drive path")
+    } else if glob.split(['/', '\\']).any(|c| c == "..") {
+        Some("climbs out of the repo with `..`")
+    } else {
+        None
+    }
+}
+
 /// Add and remove entries of list field `name` on `work`; the field change when the list differs.
+// frob:ticket 01M9PZC2W5VR1X4F44CRQAG5JS
 fn edit_list(
     work: &mut Ticket,
     name: &str,
@@ -1531,6 +1548,15 @@ fn edit_list(
 ) -> Result<Option<FieldChange>> {
     if add.is_empty() && remove.is_empty() {
         return Ok(None);
+    }
+    if name == "scope" {
+        for a in add {
+            if let Some(why) = scope_glob_problem(a) {
+                return Err(LedgerError::invalid(format!(
+                    "scope glob `{a}` {why}; a scope is a repo-relative glob such as `crates/**`"
+                )));
+            }
+        }
     }
     let old = get_field(work, name);
     let mut list = match &old {
