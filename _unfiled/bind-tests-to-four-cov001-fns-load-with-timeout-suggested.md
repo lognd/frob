@@ -4,7 +4,8 @@ title = "Bind tests to four COV001 fns: load_with_timeout, suggested_outcome, su
 type = "task"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T10:36:11Z"
-updated = "2026-12-13T10:36:11Z"
+updated = "2026-12-13T10:36:28Z"
 +++
