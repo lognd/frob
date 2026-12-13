@@ -346,11 +346,83 @@ fn check_texts(
             return (vec![index_failure(&err, texts)], texts.len());
         }
     };
+    let tables: Vec<Vec<(usize, usize)>> = files.iter().map(|t| table_regions(t)).collect();
     let findings = find_clones_keyed(&files, &keys, min_tokens, min_occurrences)
         .into_iter()
+        .filter(|c| !is_table_clone(c, &tables))
         .map(|c| finding(&c, texts, &files))
         .collect();
     (findings, texts.len())
+}
+
+// frob:ticket 01M9QGPX6TFNXWZ3F6J4MT5NH6
+/// Token ranges (`start..end`, end exclusive) of whole `enum` declarations and of
+/// `impl ... Display for ...` blocks: tables whose entries share a shape by construction.
+fn table_regions(toks: &[Tok<'_>]) -> Vec<(usize, usize)> {
+    let mut regions = Vec::new();
+    for (i, t) in toks.iter().enumerate() {
+        let table = match t.text {
+            "enum" => true,
+            "Display" => {
+                toks.get(i + 1).is_some_and(|n| n.text == "for")
+                    && toks[i.saturating_sub(12)..i]
+                        .iter()
+                        .rev()
+                        .take_while(|p| !matches!(p.text, ";" | "{" | "}"))
+                        .any(|p| p.text == "impl")
+            }
+            _ => false,
+        };
+        if !table {
+            continue;
+        }
+        let Some(open) = toks[i..]
+            .iter()
+            .position(|p| matches!(p.text, "{" | ";" | "(" | "=" | "."))
+            .map(|o| i + o)
+            .filter(|&o| toks[o].text == "{")
+        else {
+            continue;
+        };
+        let mut depth = 0_usize;
+        for (j, p) in toks.iter().enumerate().skip(open) {
+            match p.text {
+                "{" => depth += 1,
+                "}" => {
+                    depth -= 1;
+                    if depth == 0 {
+                        // From the declaration head (attributes, `pub`) through the closing brace.
+                        let head = toks[..i]
+                            .iter()
+                            .rposition(|p| matches!(p.text, ";" | "{" | "}"))
+                            .map_or(0, |b| b + 1);
+                        regions.push((head, j + 1));
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    // Touching tables form one region, so a block may run from one table into the next.
+    regions.sort_unstable();
+    let mut merged: Vec<(usize, usize)> = Vec::with_capacity(regions.len());
+    for (lo, hi) in regions {
+        match merged.last_mut() {
+            Some(last) if lo <= last.1 => last.1 = last.1.max(hi),
+            _ => merged.push((lo, hi)),
+        }
+    }
+    merged
+}
+
+// frob:ticket 01M9QGPX6TFNXWZ3F6J4MT5NH6
+/// True for a non-exact clone whose every copy lies inside one table region of its file.
+fn is_table_clone(c: &Clone, tables: &[Vec<(usize, usize)>]) -> bool {
+    c.rung != Rung::Exact
+        && c.sites
+            .iter()
+            .all(|&(f, p)| tables[f].iter().any(|&(lo, hi)| lo <= p && p + c.len <= hi))
 }
 
 /// The token stream of every file, or the token count reached when the walk passed `max_tokens`.
@@ -466,6 +538,7 @@ fn finding(c: &Clone, texts: &[(&str, bool, String)], files: &[Vec<Tok<'_>>]) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fmt::Write as _;
 
     /// Lex `srcs` as brace-style files.
     fn lex<'a>(srcs: &[&'a str]) -> Vec<Vec<Tok<'a>>> {
@@ -554,6 +627,59 @@ mod tests {
         let (found, examined) = check_texts(&texts, 10, 3, None, (1_000_000, usize::MAX));
         assert_eq!(examined, 2);
         assert!(found.iter().all(|v| v.severity != Severity::Unresolved));
+    }
+
+    /// An enum of 12 payload variants named `{p}0` ... `{p}11`.
+    fn table_enum(name: &str, p: &str) -> String {
+        let mut s = format!("pub enum {name} {{\n");
+        for i in 0..12 {
+            let _ = writeln!(s, "    {p}{i}(u8),");
+        }
+        s.push_str("}\n");
+        s
+    }
+
+    // frob:ticket 01M9QGPX6TFNXWZ3F6J4MT5NH6
+    // frob:tests crates/grimble-arch/src/dup.rs::table_regions
+    // frob:tests crates/grimble-arch/src/dup.rs::is_table_clone
+    #[test]
+    fn same_shape_enum_bodies_are_tables_not_clones() {
+        let src: String = [("A", "x"), ("B", "y"), ("C", "z")]
+            .iter()
+            .map(|(n, p)| table_enum(n, p))
+            .collect();
+        let files = lex(&[&src]);
+        // The raw detector sees the shape match; the rule drops it.
+        assert!(!find_clones(&files, 50, 3).is_empty());
+        let texts = vec![("a.rs", false, src.clone())];
+        let (found, _) = check_texts(&texts, 50, 3, None, (1_000_000, usize::MAX));
+        assert!(found.is_empty(), "{found:?}");
+        // The same shape outside an enum still fires.
+        let mut fns = String::new();
+        for i in 0..3 {
+            let _ = writeln!(fns, "fn f{i}() {{");
+            for j in 0..12 {
+                let _ = writeln!(fns, "    v{i}{j}(u8);");
+            }
+            fns.push_str("}\n");
+        }
+        let texts = vec![("b.rs", false, fns)];
+        let (found, _) = check_texts(&texts, 50, 3, None, (1_000_000, usize::MAX));
+        assert!(!found.is_empty());
+    }
+
+    // frob:tests crates/grimble-arch/src/dup.rs::table_regions
+    #[test]
+    fn display_impl_bodies_are_table_regions() {
+        let toks = tokens(
+            "impl fmt::Display for A { fn fmt(&self) { x } }\nfn g() { y }\n",
+            false,
+        );
+        let regions = table_regions(&toks);
+        assert_eq!(regions.len(), 1, "{regions:?}");
+        assert_eq!(regions[0].0, 0);
+        assert_eq!(toks[regions[0].1 - 1].text, "}");
+        assert_eq!(toks[regions[0].1].text, "fn");
     }
 
     // frob:tests crates/grimble-arch/src/dup.rs::find_clones
