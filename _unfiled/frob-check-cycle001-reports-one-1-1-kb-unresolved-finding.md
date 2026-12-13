@@ -4,9 +4,10 @@ title = "frob check CYCLE001 reports one 1.1 KB unresolved finding naming ~55 cr
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-13T05:35:28Z"
-updated = "2026-12-13T05:35:28Z"
+updated = "2026-12-13T05:35:31Z"
 +++
 
 Repro: 'frob check --json --fail-on none' at the repo root (about 14 minutes here) yields 3 CYCLE001 rows in the finding set; the line is 'crates/crunk-check/src/coverage.rs:1:1: unresolved CYCLE001 possible import cycle between crates/crunk-ingest, crates/crunk-rules, ... crates/grimble-vet (needs a May import edge)', listing about 55 crates including leaf-like ones (gob-ir, frob-lease, frob-metrics). Cargo forbids crate dependency cycles, so the strongly-connected set built over May (possible) edges is a coarse over-approximation reported as a finding instead of narrowed to the one May edge that would close a cycle.
