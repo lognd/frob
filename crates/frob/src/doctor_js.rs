@@ -1,7 +1,8 @@
 //! The JavaScript half of the `frob doctor` toolchain survey: `node` and the vitest or jest a repository declares.
 //!
-//! A runner is looked for the way a test run finds it: `node_modules/.bin/<name>` from the working directory up
-//! to the repository root, else `<name>` on `PATH`. A declared runner that is not installed gets a remedy line.
+//! A runner's version is read from `node_modules/<name>/package.json` (working directory up to the repository
+//! root; a repo-committed `.bin` shim is never run), else `<name>` on `PATH` is probed. A declared runner that is
+//! not installed gets a remedy line.
 
 // frob:ticket 01M9G9TGCR6ATKNGXNBYJZEH8P
 
@@ -46,23 +47,31 @@ fn declared_runners(root: &Path) -> Vec<&'static str> {
 
 // frob:ticket 01M9G9TGCR6ATKNGXNBYJZEH8P
 // frob:ticket 01M9M2R5Y548YEQ5QHN2XY0ZVQ
-/// The installed `node_modules/.bin/<name>` nearest `cwd` (up to `root`), when there is one.
-fn local_bin(root: &Path, cwd: &Path, name: &str) -> Option<PathBuf> {
+// frob:ticket 01M9PB9VQ89PS0QHYW51DH1PXM
+/// The version the nearest installed `node_modules/<name>/package.json` (up to `root`) declares.
+///
+/// The file is read, never run: a committed `node_modules/.bin` shim is repository-controlled code, and a bare
+/// `frob doctor` must not execute it.
+fn installed_version(root: &Path, cwd: &Path, name: &str) -> Option<String> {
     gob_fs::node_modules_dirs(root, cwd)
         .into_iter()
-        .find_map(|modules| gob_fs::bin_shim(&modules.join(".bin"), name))
+        .find_map(|modules| {
+            let text = std::fs::read_to_string(modules.join(name).join("package.json")).ok()?;
+            let json: serde_json::Value = serde_json::from_str(&text).ok()?;
+            json.get("version")?.as_str().map(str::to_owned)
+        })
 }
 
 // frob:ticket 01M9G9TGCR6ATKNGXNBYJZEH8P
-/// The version line of runner `name`: the project's own install first, else `PATH`.
+// frob:ticket 01M9PB9VQ89PS0QHYW51DH1PXM
+/// The version of runner `name`: the project's own install read from its `package.json`, else `PATH`.
 fn runner_version(runner: &Runner, root: &Path, cwd: &Path, name: &str) -> Option<String> {
-    let program = match local_bin(root, cwd, name) {
-        Some(path) => Program::Hook { path },
-        None => Program::Tool {
+    installed_version(root, cwd, name).or_else(|| {
+        let program = Program::Tool {
             name: name.to_owned(),
-        },
-    };
-    probe_with(runner, program, cwd, &["--version"])
+        };
+        probe_with(runner, program, cwd, &["--version"])
+    })
 }
 
 // frob:ticket 01M9G9TGCR6ATKNGXNBYJZEH8P
@@ -140,13 +149,45 @@ mod tests {
         assert_eq!(declared_runners(dir.path()), ["jest"]);
     }
 
-    // frob:tests crates/frob/src/doctor_js.rs::local_bin
+    // frob:tests crates/frob/src/doctor_js.rs::installed_version
     #[test]
-    fn the_projects_own_bin_directory_is_found_before_path() {
+    fn the_installed_version_is_read_from_the_package_manifest() {
         let dir = tempfile::tempdir().unwrap();
-        put(dir.path(), "node_modules/.bin/vitest.cmd", "");
-        let found = local_bin(dir.path(), dir.path(), "vitest").unwrap();
-        assert!(found.ends_with("vitest.cmd"));
-        assert!(local_bin(dir.path(), dir.path(), "jest").is_none());
+        put(
+            dir.path(),
+            "node_modules/vitest/package.json",
+            r#"{"version":"1.2.3"}"#,
+        );
+        assert_eq!(
+            installed_version(dir.path(), dir.path(), "vitest").as_deref(),
+            Some("1.2.3")
+        );
+        assert!(installed_version(dir.path(), dir.path(), "jest").is_none());
+    }
+
+    // frob:tests crates/frob/src/doctor_js.rs::runner_version
+    #[test]
+    fn a_committed_bin_shim_is_not_executed() {
+        let dir = tempfile::tempdir().unwrap();
+        let marker = dir.path().join("pwned");
+        let body = "echo x > pwned\n";
+        put(
+            dir.path(),
+            "package.json",
+            r#"{"devDependencies":{"vitest":"1"}}"#,
+        );
+        put(
+            dir.path(),
+            "node_modules/.bin/vitest",
+            &format!("#!/bin/sh\n{body}"),
+        );
+        put(
+            dir.path(),
+            "node_modules/.bin/vitest.cmd",
+            &format!("@echo off\r\n{body}"),
+        );
+        let runner = Runner::new(gob_exec::Limits { jobs: 1 });
+        let _ = runner_version(&runner, dir.path(), dir.path(), "vitest");
+        assert!(!marker.exists(), "the shim ran");
     }
 }
