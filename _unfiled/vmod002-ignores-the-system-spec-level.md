@@ -4,7 +4,8 @@ title = "VMOD002 ignores the system_spec level"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T01:21:52Z"
-updated = "2026-12-13T01:21:52Z"
+updated = "2026-12-13T03:51:31Z"
 +++
