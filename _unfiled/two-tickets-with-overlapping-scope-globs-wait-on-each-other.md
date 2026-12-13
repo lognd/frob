@@ -4,7 +4,8 @@ title = "Two tickets with overlapping scope globs wait on each other's leases an
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T00:05:13Z"
-updated = "2026-12-13T00:05:13Z"
+updated = "2026-12-13T03:51:24Z"
 +++
