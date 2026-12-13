@@ -4,7 +4,8 @@ title = "LOG002 fires on a file of the logging module itself"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T10:55:53Z"
-updated = "2026-12-13T10:55:53Z"
+updated = "2026-12-13T10:56:00Z"
 +++
