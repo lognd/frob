@@ -11,7 +11,7 @@ use tracing::{debug, trace};
 use super::File;
 use super::read::{
     Part, Parts, adapter, is_apply, join_paths, last_segment, leaves, line_of, lit,
-    normalize_server, path_of, py_parts, ref_name, rs_parts, ts_parts, unit_names, unquote,
+    normalize_server, path_of, py_parts, ref_name, rs_parts, ts_parts, unit_names,
 };
 use crate::types::{Method, Route, Status};
 
@@ -117,6 +117,7 @@ fn leaves_of_children(term: &Term, id: NodeId) -> Vec<(String, String)> {
 }
 
 /// The string value of the keyword argument `key` among the `call_args` of a Python call.
+// frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
 fn kwarg(term: &Term, call_args: &[NodeId], key: &str) -> Option<Parts> {
     call_args.iter().find_map(|&a| {
         if adapter(term, a) != Some("keyword_argument") {
@@ -129,7 +130,9 @@ fn kwarg(term: &Term, call_args: &[NodeId], key: &str) -> Option<Parts> {
         }
         let value = *kids.last()?;
         Some(match lit(term, value) {
-            Some(("string", s)) => Some(vec![Part::Lit(unquote(s))]),
+            Some(("string", s)) => Some(vec![Part::Lit(
+                gob_text::unquote_matching(s, &['"', '\'', '`']).to_owned(),
+            )]),
             _ => py_parts(&leaves(term, value)),
         })
     })

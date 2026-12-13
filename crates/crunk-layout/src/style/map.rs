@@ -934,7 +934,7 @@ impl<'a> Mapper<'a> {
                     };
                     let line = split_top(&rest).len();
                     for name in value[i + 1..i + len].split_whitespace() {
-                        if !is_ident(name) {
+                        if !is_custom_ident(name) {
                             return Err(self.bad(
                                 prop,
                                 value,
@@ -1000,7 +1000,7 @@ impl<'a> Mapper<'a> {
                 if cell.chars().all(|ch| ch == '.') {
                     continue;
                 }
-                if !is_ident(cell) {
+                if !is_custom_ident(cell) {
                     return Err(self.bad(prop, value, format!("`{cell}` is not an area name")));
                 }
                 let (r1, c1) = (to_u16(r + 1), to_u16(c + 1));
@@ -1084,7 +1084,7 @@ impl<'a> Mapper<'a> {
         }
         let words = split_top(part);
         match words.as_slice() {
-            ["span", n] | [n, "span"] if is_ident(n) => {
+            ["span", n] | [n, "span"] if is_custom_ident(n) => {
                 Ok(GridPlacement::NamedSpan((*n).to_owned(), 1))
             }
             ["span", n] | [n, "span"] => match n.parse::<u16>() {
@@ -1096,7 +1096,7 @@ impl<'a> Mapper<'a> {
                 )),
             },
             ["span", n, name] | [n, "span", name] | ["span", name, n] | [name, "span", n]
-                if is_ident(name)
+                if is_custom_ident(name)
                     && n.parse::<u16>()
                         .is_ok_and(|s| (1..=MAX_GRID_TRACKS_U16).contains(&s)) =>
             {
@@ -1105,7 +1105,7 @@ impl<'a> Mapper<'a> {
                     n.parse().unwrap_or(1),
                 ))
             }
-            [n] if is_ident(n) => Ok(GridPlacement::NamedLine((*n).to_owned(), 0)),
+            [n] if is_custom_ident(n) => Ok(GridPlacement::NamedLine((*n).to_owned(), 0)),
             [n] => match n.parse::<i16>() {
                 Ok(l) if l != 0 && l.unsigned_abs() <= MAX_GRID_TRACKS_U16 => {
                     Ok(GridPlacement::from_line_index(l))
@@ -1117,7 +1117,7 @@ impl<'a> Mapper<'a> {
                 )),
             },
             [name, n] | [n, name]
-                if is_ident(name)
+                if is_custom_ident(name)
                     && n.parse::<i16>()
                         .is_ok_and(|i| i != 0 && i.unsigned_abs() <= MAX_GRID_TRACKS_U16) =>
             {
@@ -1251,11 +1251,9 @@ impl<'a> Mapper<'a> {
 type TemplateParts = (Vec<GridTemplateComponent<String>>, Vec<Vec<String>>);
 
 /// Whether `s` is a usable custom identifier (an area or line name, not a CSS keyword).
-fn is_ident(s: &str) -> bool {
-    let mut cs = s.chars();
-    cs.next()
-        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
-        && cs.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+// frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
+fn is_custom_ident(s: &str) -> bool {
+    gob_text::is_dashed_ident(s)
         && !matches!(s, "auto" | "span" | "none" | "min-content" | "max-content")
 }
 

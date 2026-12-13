@@ -103,16 +103,16 @@ fn read_stdin() -> Result<String, String> {
 const MAX_HOOK_BYTES: u64 = 16 << 20;
 
 /// All of `input` as text, refusing more than `cap` bytes.
+// frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
 fn read_capped(input: impl Read, cap: u64) -> Result<String, String> {
-    let mut text = String::new();
-    input
-        .take(cap.saturating_add(1))
-        .read_to_string(&mut text)
-        .map_err(|e| e.to_string())?;
-    if text.len() as u64 > cap {
-        return Err(format!("payload is larger than {cap} bytes"));
-    }
-    Ok(text)
+    let bytes = gob_fs::read_capped_bytes(input, cap).map_err(|e| {
+        if e.kind() == std::io::ErrorKind::InvalidInput {
+            format!("payload is larger than {cap} bytes")
+        } else {
+            e.to_string()
+        }
+    })?;
+    String::from_utf8(bytes).map_err(|_| "stream did not contain valid UTF-8".to_owned())
 }
 
 /// The command keys `heavy-profile.toml` lists; empty (with a log line) when absent or unreadable.

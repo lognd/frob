@@ -68,19 +68,12 @@ pub fn split_namespace(var_name: &str) -> String {
 }
 
 /// The text of the first quoted string in an at-rule prelude.
+// frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
 fn first_string(prelude: &str) -> Option<String> {
     let toks = tokenize(prelude);
     toks.iter()
         .find(|t| t.kind == Kind::Str)
-        .map(|t| unquote(t.text(prelude)))
-}
-
-fn unquote(text: &str) -> String {
-    let inner = text
-        .strip_prefix(['"', '\''])
-        .and_then(|t| t.strip_suffix(['"', '\'']))
-        .unwrap_or(text);
-    inner.to_owned()
+        .map(|t| gob_text::unquote_loose(t.text(prelude), &['"', '\'']).to_owned())
 }
 
 /// The `--name` a value refers to when it is only one `var(--name)` call.
@@ -114,6 +107,7 @@ fn contains_calc(raw: &str) -> bool {
 /// The path of the first top-level `@config "path";` (the CSS adapter keeps no node for this
 /// block-less at-rule, so the source is tokenized; blocks are single tokens, so only top-level
 /// statements are seen).
+// frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
 fn top_level_config_ref(source: &str) -> Option<String> {
     let toks = tokenize(source);
     let mut iter = toks.iter().filter(|t| !t.is_trivia());
@@ -122,7 +116,7 @@ fn top_level_config_ref(source: &str) -> Option<String> {
             return iter
                 .next()
                 .filter(|t| t.kind == Kind::Str)
-                .map(|t| unquote(t.text(source)));
+                .map(|t| gob_text::unquote_loose(t.text(source), &['"', '\'']).to_owned());
         }
     }
     None

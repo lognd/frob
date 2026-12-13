@@ -103,21 +103,17 @@ pub fn blocks(masked: &str) -> Vec<Block> {
     found
 }
 
-/// Whether `byte` can continue a CSS identifier.
-fn is_ident(byte: u8) -> bool {
-    byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_'
-}
-
 /// The byte offsets where `word` occurs in `text` as a whole identifier (not inside a longer one).
 #[must_use]
+// frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
 pub fn find_words(text: &str, word: &str) -> Vec<usize> {
     let bytes = text.as_bytes();
     text.match_indices(word)
         .map(|(at, _)| at)
         .filter(|&at| {
-            let before_ok = at == 0 || !is_ident(bytes[at - 1]);
+            let before_ok = at == 0 || !gob_text::is_css_name_byte(bytes[at - 1]);
             let after = at + word.len();
-            let after_ok = after >= bytes.len() || !is_ident(bytes[after]);
+            let after_ok = after >= bytes.len() || !gob_text::is_css_name_byte(bytes[after]);
             before_ok && after_ok
         })
         .collect()

@@ -183,7 +183,11 @@ fn over_cap(cap: u64) -> io::Error {
 }
 
 /// Read the whole of `file`, never more than `cap` bytes.
-fn read_capped_bytes(file: fs::File, cap: u64) -> io::Result<Vec<u8>> {
+///
+/// # Errors
+/// [`io::ErrorKind::InvalidInput`] when more than `cap` bytes are available, and any read error.
+// frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
+pub fn read_capped_bytes(file: impl io::Read, cap: u64) -> io::Result<Vec<u8>> {
     use io::Read as _;
     let mut bytes = Vec::new();
     // the limit holds even if the file grows between the metadata call and the read
@@ -249,6 +253,16 @@ fn copy_file(from: &Path, to: &Path) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
+    // frob:tests crates/gob-fs/src/ensure.rs::read_capped_bytes
+    #[test]
+    fn read_capped_bytes_reads_up_to_the_cap_and_refuses_one_byte_more() {
+        assert_eq!(read_capped_bytes(&b"abcd"[..], 4).unwrap(), b"abcd");
+        assert_eq!(read_capped_bytes(&b""[..], 0).unwrap(), b"");
+        let e = read_capped_bytes(&b"abcde"[..], 4).unwrap_err();
+        assert_eq!(e.kind(), io::ErrorKind::InvalidInput);
+    }
 
     #[test]
     fn copy_tree_copies_nested_files() {

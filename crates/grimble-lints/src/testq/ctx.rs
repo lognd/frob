@@ -270,11 +270,13 @@ impl<'t> Ctx<'t> {
         self.aliases.insert(local, segs);
     }
 
+    // frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
     fn js_import(&mut self, n: Node<'t>) {
         let Some(source) = n.child_by_field_name("source") else {
             return;
         };
-        let source = unquote(text(source, self.src)).to_owned();
+        let source =
+            gob_text::trim_quote_chars(text(source, self.src), &['"', '\'', '`']).to_owned();
         for clause in children(n)
             .into_iter()
             .filter(|c| c.kind() == "import_clause")
@@ -308,6 +310,7 @@ impl<'t> Ctx<'t> {
     }
 
     /// A `const x = () => ...` definition, or a `const x = require('m')` import.
+    // frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
     fn js_declarator(&mut self, n: Node<'t>) {
         let (Some(name), Some(value)) = (
             n.child_by_field_name("name"),
@@ -334,7 +337,8 @@ impl<'t> Ctx<'t> {
                 let (true, Some(arg)) = (is_require, arg) else {
                     return;
                 };
-                let source = unquote(text(arg, self.src)).to_owned();
+                let source =
+                    gob_text::trim_quote_chars(text(arg, self.src), &['"', '\'', '`']).to_owned();
                 match name.kind() {
                     "identifier" => self.js_bind(text(name, self.src).to_owned(), &source, None),
                     "object_pattern" => {
@@ -584,11 +588,6 @@ impl<'t> Ctx<'t> {
             }
         }
     }
-}
-
-/// The text of a JS string literal without its quotes.
-fn unquote(s: &str) -> &str {
-    s.trim_matches(['"', '\'', '`'])
 }
 
 /// The plain path components of a module specifier (`node:assert/strict` -> `assert`, `strict`).

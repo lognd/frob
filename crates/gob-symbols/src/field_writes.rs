@@ -8,14 +8,11 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
-fn is_ident(b: u8) -> bool {
-    b.is_ascii_alphanumeric() || b == b'_'
-}
-
 /// Names that `text` writes: `x =`, `x += 1`, `x++`, `--x`, `ref x`, `out x`, object initializers.
 ///
 /// The scan is lexical and name-based: a local or parameter of the same name counts as a writer, which
 /// only ever hides a report, never invents one. Line comments and string literals are skipped.
+// frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
 pub fn written_names(text: &str) -> HashSet<&str> {
     const COMPOUND: [&str; 11] = [
         "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=", "??=",
@@ -37,9 +34,9 @@ pub fn written_names(text: &str) -> HashSet<&str> {
                 }
                 i += 1;
             }
-            c if is_ident(c) && !c.is_ascii_digit() => {
+            c if gob_text::is_code_ident_byte(c) && !c.is_ascii_digit() => {
                 let start = i;
-                while i < b.len() && is_ident(b[i]) {
+                while i < b.len() && gob_text::is_code_ident_byte(b[i]) {
                     i += 1;
                 }
                 let after = text[i..].trim_start_matches([' ', '\t']);

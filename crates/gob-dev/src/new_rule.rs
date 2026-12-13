@@ -127,12 +127,6 @@ fn io(path: &Path) -> impl FnOnce(std::io::Error) -> NewRuleError + '_ {
     }
 }
 
-/// True for a bare identifier (letters and digits, not starting with a digit).
-fn is_ident(s: &str) -> bool {
-    s.chars().next().is_some_and(|c| c.is_ascii_alphabetic())
-        && s.chars().all(|c| c.is_ascii_alphanumeric())
-}
-
 /// The family letters of a valid id (2 to 8 capitals before the last three digits).
 fn family(id: &str) -> Option<&str> {
     let letters = id.trim_end_matches(|c: char| c.is_ascii_digit());
@@ -152,12 +146,16 @@ fn slug_ok(slug: &str) -> bool {
 }
 
 /// The first name in `spec` (needs, then languages) that is not a bare identifier, if any.
+// frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
 fn bad_name(spec: &RuleSpec) -> Option<&String> {
     let langs: &[String] = match &spec.applies {
         Applies::Universal => &[],
         Applies::Languages(l) => l,
     };
-    spec.needs.iter().chain(langs).find(|n| !is_ident(n))
+    spec.needs
+        .iter()
+        .chain(langs)
+        .find(|n| !gob_text::is_alnum_ident(n))
 }
 
 /// Check the id, slug and names of `spec` before touching the disk.

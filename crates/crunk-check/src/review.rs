@@ -248,19 +248,9 @@ fn require_regular_file(path: &Path) -> std::io::Result<()> {
     clippy::disallowed_methods,
     reason = "screen sources are spec-declared paths outside the walk, read with a cap"
 )]
+// frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
 fn read_capped(path: &Path) -> std::io::Result<Vec<u8>> {
-    use std::io::Read as _;
-    let mut bytes = Vec::new();
-    std::fs::File::open(path)?
-        .take(MAX_REVIEW_FILE_BYTES + 1)
-        .read_to_end(&mut bytes)?;
-    if u64::try_from(bytes.len()).unwrap_or(u64::MAX) > MAX_REVIEW_FILE_BYTES {
-        return Err(std::io::Error::new(
-            std::io::ErrorKind::InvalidInput,
-            "larger than the review read cap",
-        ));
-    }
-    Ok(bytes)
+    gob_fs::read_capped_bytes(std::fs::File::open(path)?, MAX_REVIEW_FILE_BYTES)
 }
 
 /// The bytes of the regular, non-link file at `path`, at most [`MAX_REVIEW_FILE_BYTES`].

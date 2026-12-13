@@ -52,13 +52,10 @@ impl Weakening {
     }
 }
 
-fn unquote(v: &str) -> &str {
-    v.trim().trim_matches('"')
-}
-
 /// Severity rank: higher is stricter; `None` for an unknown token.
+// frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
 fn severity_rank(v: &str) -> Option<u8> {
-    match unquote(v) {
+    match gob_text::trim_quote_chars(v.trim(), &['"']) {
         "off" | "none" | "allow" | "ignore" => Some(0),
         "advisory" | "info" => Some(1),
         "warn" | "warning" => Some(2),
@@ -68,8 +65,9 @@ fn severity_rank(v: &str) -> Option<u8> {
 }
 
 /// `fail_on` threshold rank: higher means fewer severities fail the gate.
+// frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
 fn threshold_rank(v: &str) -> Option<u8> {
-    match unquote(v) {
+    match gob_text::trim_quote_chars(v.trim(), &['"']) {
         "advisory" | "info" => Some(1),
         "warn" | "warning" => Some(2),
         "error" => Some(3),
@@ -105,6 +103,7 @@ fn is_loosening_family(key: &str) -> bool {
 }
 
 /// Whether `change` makes policy weaker (conservative for unknown shapes).
+// frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
 fn is_weakening(change: &PolicyChange) -> bool {
     let key = change.key.as_str();
     let old = change.old.as_deref();
@@ -120,7 +119,9 @@ fn is_weakening(change: &PolicyChange) -> bool {
         };
     }
     if last == "disabled" || root == "disable" {
-        let on = |v: Option<&str>| v.is_some_and(|v| unquote(v) != "false");
+        let on = |v: Option<&str>| {
+            v.is_some_and(|v| gob_text::trim_quote_chars(v.trim(), &['"']) != "false")
+        };
         return on(new) && !on(old);
     }
     if root.starts_with("fail_on") {

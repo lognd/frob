@@ -138,11 +138,6 @@ fn mask(text: &str, strings: bool) -> String {
     String::from_utf8(out).unwrap_or_default()
 }
 
-/// True when `c` can continue a C# identifier.
-fn is_ident(c: u8) -> bool {
-    c.is_ascii_alphanumeric() || c == b'_'
-}
-
 /// True when `args` is made only of numeric literals and arithmetic on them.
 fn all_numeric(args: &str) -> bool {
     let b = args.as_bytes();
@@ -156,11 +151,15 @@ fn all_numeric(args: &str) -> bool {
 }
 
 /// `args` with each leading C# named-argument label (`r: 1f`) removed from its comma-separated pieces.
+// frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
 fn strip_labels(args: &str) -> String {
     args.split(',')
         .map(|piece| {
             let trimmed = piece.trim_start();
-            let name_len = trimmed.bytes().take_while(|&c| is_ident(c)).count();
+            let name_len = trimmed
+                .bytes()
+                .take_while(|&c| gob_text::is_code_ident_byte(c))
+                .count();
             let rest = trimmed[name_len..].trim_start();
             if name_len > 0 && rest.starts_with(':') {
                 &rest[1..]
@@ -267,11 +266,12 @@ fn ctor_hits(text: &str, code: &str, hits: &mut Vec<Hit>) {
 // frob:ticket 01M93G16CPDSY5EBED3QA9ABHC
 /// Whether the `Color.` at byte `at` of `code` names `UnityEngine.Color`: not the tail of another
 /// identifier or member access, except the `UnityEngine.` namespace written out.
+// frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
 fn is_color_receiver(code: &str, at: usize) -> bool {
     let Some(&last) = code.as_bytes()[..at].last() else {
         return true;
     };
-    if is_ident(last) {
+    if gob_text::is_code_ident_byte(last) {
         return false;
     }
     if last != b'.' {
@@ -282,12 +282,13 @@ fn is_color_receiver(code: &str, at: usize) -> bool {
         .is_some_and(|rest| {
             rest.as_bytes()
                 .last()
-                .is_none_or(|&c| !is_ident(c) && c != b'.')
+                .is_none_or(|&c| !gob_text::is_code_ident_byte(c) && c != b'.')
         })
 }
 
 // frob:ticket 01M93G16CPDSY5EBED3QA9ABHC
 /// Every colour and font-size literal of a prefab generator `text` (empty for other files).
+// frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
 pub(crate) fn literals(text: &str) -> Vec<Hit> {
     let code = mask(text, true);
     if is_generated_token_file(text, &code) {
@@ -344,7 +345,7 @@ pub(crate) fn literals(text: &str) -> Vec<Hit> {
     }
     for (at, _) in code.match_indices("fontSize") {
         let b = code.as_bytes();
-        if at > 0 && is_ident(b[at - 1]) {
+        if at > 0 && gob_text::is_code_ident_byte(b[at - 1]) {
             continue;
         }
         let rest = code[at + 8..].trim_start();
@@ -360,7 +361,9 @@ pub(crate) fn literals(text: &str) -> Vec<Hit> {
             .take_while(|c| c.is_ascii_digit() || *c == '.')
             .collect();
         let after = rest.trim_start()[num.len()..].trim_start_matches(['f', 'F']);
-        if !num.is_empty() && !after.starts_with(|c: char| u8::try_from(c).is_ok_and(is_ident)) {
+        if !num.is_empty()
+            && !after.starts_with(|c: char| u8::try_from(c).is_ok_and(gob_text::is_code_ident_byte))
+        {
             hits.push(Hit {
                 offset: at,
                 len: 8,

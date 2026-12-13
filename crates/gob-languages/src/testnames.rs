@@ -77,6 +77,7 @@ fn record_call(node: Node<'_>, text: &str, chain: &mut Vec<String>, out: &mut Ve
 }
 
 /// `(is_suite, title)` when the call is `describe("t", ..)`/`it.only("t", ..)`/`test("t", ..)`.
+// frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
 fn wrapper(call: Node<'_>, text: &str) -> Option<(bool, String)> {
     let func = call.child_by_field_name("function")?;
     let name = match func.kind() {
@@ -98,9 +99,9 @@ fn wrapper(call: Node<'_>, text: &str) -> Option<(bool, String)> {
     let args = call.child_by_field_name("arguments")?;
     let first = args.named_child(0)?;
     let title = match first.kind() {
-        "string" => unquote(node_text(first, text)),
+        "string" => gob_text::strip_outer(node_text(first, text)).to_owned(),
         "template_string" if !node_text(first, text).contains("${") => {
-            unquote(node_text(first, text))
+            gob_text::strip_outer(node_text(first, text)).to_owned()
         }
         _ => return None,
     };
@@ -109,12 +110,6 @@ fn wrapper(call: Node<'_>, text: &str) -> Option<(bool, String)> {
 
 fn node_text<'a>(node: Node<'_>, text: &'a str) -> &'a str {
     text.get(node.start_byte()..node.end_byte()).unwrap_or("")
-}
-
-fn unquote(raw: &str) -> String {
-    raw.get(1..raw.len().saturating_sub(1))
-        .unwrap_or("")
-        .to_owned()
 }
 
 #[cfg(test)]

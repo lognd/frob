@@ -141,17 +141,6 @@ fn collect_leaves(term: &Term, id: NodeId, out: &mut Vec<(String, String)>) {
     }
 }
 
-/// `s` without its surrounding quotes.
-pub(super) fn unquote(s: &str) -> String {
-    let b = s.as_bytes();
-    match (b.first(), b.last()) {
-        (Some(q @ (b'"' | b'\'' | b'`')), Some(e)) if q == e && b.len() >= 2 => {
-            s[1..s.len() - 1].to_owned()
-        }
-        _ => s.to_owned(),
-    }
-}
-
 /// The path parameter name an interpolated expression stands for.
 fn param_name(term: &Term, expr: Option<&NodeId>) -> String {
     expr.and_then(|&e| ref_name(term, e))
@@ -160,10 +149,13 @@ fn param_name(term: &Term, expr: Option<&NodeId>) -> String {
 }
 
 /// The string value of a TypeScript expression: literals, template strings and `+` concatenations.
+// frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
 pub(super) fn ts_parts(term: &Term, id: NodeId) -> Parts {
     if let Some((kind, lexeme)) = lit(term, id) {
         return match kind {
-            "string" => Some(vec![Part::Lit(unquote(lexeme))]),
+            "string" => Some(vec![Part::Lit(
+                gob_text::unquote_matching(lexeme, &['"', '\'', '`']).to_owned(),
+            )]),
             "str" => Some(vec![Part::Lit(lexeme.to_owned())]),
             _ => None,
         };
@@ -205,6 +197,7 @@ pub(super) fn ts_parts(term: &Term, id: NodeId) -> Parts {
 }
 
 /// The string value spelled by Python tokens: strings (f-strings with their interpolations), concatenated.
+// frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
 pub(super) fn py_parts(tokens: &[(String, String)]) -> Parts {
     let mut out = Vec::new();
     let mut seen_string = false;
@@ -236,7 +229,9 @@ pub(super) fn py_parts(tokens: &[(String, String)]) -> Parts {
             "+" => {}
             "string" => {
                 seen_string = true;
-                out.push(Part::Lit(unquote(lexeme)));
+                out.push(Part::Lit(
+                    gob_text::unquote_matching(lexeme, &['"', '\'', '`']).to_owned(),
+                ));
             }
             _ => out.push(Part::Param(if kind == "identifier" {
                 lexeme.clone()

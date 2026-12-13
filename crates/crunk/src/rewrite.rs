@@ -58,11 +58,6 @@ pub enum Site {
 /// What a matcher returns for a hit: the byte length it consumes and its replacement.
 pub type Hit = (usize, String);
 
-/// True for bytes that continue a CSS identifier.
-fn is_ident(b: u8) -> bool {
-    b.is_ascii_alphanumeric() || b == b'_' || b == b'-'
-}
-
 /// Scan `text` as `lang`, offering every non-comment position to `at`; return the rewritten text
 /// and the number of replacements. CSS strings are never offered.
 pub fn scan(
@@ -189,15 +184,18 @@ impl RenameMatcher {
 
     /// Offer position `k` of `text`; a hit consumes the old name.
     #[must_use]
+    // frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
     pub fn at(&self, text: &str, k: usize, site: Site) -> Option<Hit> {
         let bytes = text.as_bytes();
-        if k > 0 && is_ident(bytes[k - 1]) {
+        if k > 0 && gob_text::is_css_name_byte(bytes[k - 1]) {
             return None;
         }
         for (old, new) in &self.pairs {
             let end = k + old.len();
             if !bytes[k..].starts_with(old.as_bytes())
-                || bytes.get(end).is_some_and(|&b| is_ident(b))
+                || bytes
+                    .get(end)
+                    .is_some_and(|&b| gob_text::is_css_name_byte(b))
             {
                 continue;
             }
@@ -255,9 +253,12 @@ impl HexMatcher {
 
     /// Offer position `k` of `text`.
     #[must_use]
+    // frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
     pub fn at(&self, text: &str, k: usize) -> Option<Hit> {
         let bytes = text.as_bytes();
-        if bytes[k] != b'#' || (k > 0 && (is_ident(bytes[k - 1]) || bytes[k - 1] == b'&')) {
+        if bytes[k] != b'#'
+            || (k > 0 && (gob_text::is_css_name_byte(bytes[k - 1]) || bytes[k - 1] == b'&'))
+        {
             return None;
         }
         if text[..k].ends_with("url(") {
@@ -268,7 +269,10 @@ impl HexMatcher {
             .take_while(|b| b.is_ascii_hexdigit())
             .count();
         let end = k + 1 + run;
-        if bytes.get(end).is_some_and(|&b| is_ident(b)) {
+        if bytes
+            .get(end)
+            .is_some_and(|&b| gob_text::is_css_name_byte(b))
+        {
             return None;
         }
         (normalize_hex(&text[k..end])? == self.wanted).then(|| (end - k, self.replacement.clone()))
@@ -278,6 +282,7 @@ impl HexMatcher {
     /// Offer position `k` of a stylesheet: a named colour (`white` for `#fff`) written as a whole
     /// declaration value word is the same colour as the hex literal and is rewritten with it.
     #[must_use]
+    // frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
     pub fn named_at(&self, text: &str, k: usize) -> Option<Hit> {
         let bytes = text.as_bytes();
         if !bytes[k].is_ascii_alphabetic() {
@@ -294,7 +299,10 @@ impl HexMatcher {
         if *hex != self.wanted {
             return None;
         }
-        if bytes.get(end).is_some_and(|&b| is_ident(b) || b == b'(') {
+        if bytes
+            .get(end)
+            .is_some_and(|&b| gob_text::is_css_name_byte(b) || b == b'(')
+        {
             return None;
         }
         // A value word: after a colon, space, comma or open paren, inside a declaration.

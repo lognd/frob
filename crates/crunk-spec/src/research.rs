@@ -130,22 +130,12 @@ pub struct JourneyFile {
     pub evidence: Vec<String>,
 }
 
-/// Strip one pair of matching quotes.
-fn unquote(v: &str) -> &str {
-    let v = v.trim();
-    for q in ['"', '\''] {
-        if let Some(inner) = v.strip_prefix(q).and_then(|r| r.strip_suffix(q)) {
-            return inner;
-        }
-    }
-    v
-}
-
 /// Parse a research note's front matter (the block between the leading `---` lines).
 ///
 /// # Errors
 /// [`ResearchError`] at the offending line for a missing or unclosed block, a malformed line, or a
 /// missing `id` or missing/invalid `date`.
+// frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
 pub fn parse_research(text: &str) -> Result<ResearchDoc, ResearchError> {
     // Editors on Windows prepend a UTF-8 byte-order mark; it is not part of the first line.
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
@@ -179,11 +169,12 @@ pub fn parse_research(text: &str) -> Result<ResearchDoc, ResearchError> {
             ));
         };
         match key.trim() {
-            "id" => id = Some(unquote(value).to_owned()),
+            "id" => id = Some(gob_text::unquote_matching(value.trim(), &['"', '\'']).to_owned()),
             "date" => {
-                let d = Date::parse(unquote(value)).ok_or_else(|| {
-                    ResearchError::at(n, format!("invalid date `{}`", value.trim()))
-                })?;
+                let d = Date::parse(gob_text::unquote_matching(value.trim(), &['"', '\'']))
+                    .ok_or_else(|| {
+                        ResearchError::at(n, format!("invalid date `{}`", value.trim()))
+                    })?;
                 date = Some(d);
             }
             _ => {}

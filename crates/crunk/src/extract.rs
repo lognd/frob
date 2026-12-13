@@ -201,11 +201,6 @@ fn number_at(bytes: &[u8], k: usize) -> Option<(usize, f64)> {
     Some((i - k, text.parse().ok()?))
 }
 
-/// True for bytes that continue a CSS identifier.
-fn is_ident(b: u8) -> bool {
-    b.is_ascii_alphanumeric() || b == b'_' || b == b'-'
-}
-
 /// Matches one px/rem length wherever it is written, in any case or number form.
 pub struct LengthMatcher {
     value: f64,
@@ -239,13 +234,15 @@ impl LengthMatcher {
     /// Offer position `k`: number form and case are normalised, but signed values, identifier
     /// fragments, `url(...)` and at-rule preludes (where `var()` is invalid) are never rewritten.
     #[must_use]
+    // frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
     pub fn at(&self, text: &str, k: usize) -> Option<Hit> {
         let bytes = text.as_bytes();
         if !(bytes[k].is_ascii_digit() || bytes[k] == b'.') {
             return None;
         }
         if k > 0
-            && (is_ident(bytes[k - 1]) || matches!(bytes[k - 1], b'.' | b'+' | b'#' | b'\\' | b'&'))
+            && (gob_text::is_css_name_byte(bytes[k - 1])
+                || matches!(bytes[k - 1], b'.' | b'+' | b'#' | b'\\' | b'&'))
         {
             return None;
         }
@@ -256,7 +253,10 @@ impl LengthMatcher {
             .take_while(|b| b.is_ascii_alphabetic())
             .count();
         let end = unit_start + unit_len;
-        if bytes.get(end).is_some_and(|&b| is_ident(b) || b == b'%') {
+        if bytes
+            .get(end)
+            .is_some_and(|&b| gob_text::is_css_name_byte(b) || b == b'%')
+        {
             return None;
         }
         let spelled = &text[unit_start..end];

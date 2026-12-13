@@ -31,17 +31,10 @@ fn check_blob_file(path: &Path) -> std::io::Result<()> {
 
 /// Read the blob at `path` once [`check_blob_file`] accepts it; the cap holds even when the file
 /// grows between the metadata check and the read.
+// frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
 fn read_capped(path: &Path) -> std::io::Result<Vec<u8>> {
-    use std::io::Read as _;
     check_blob_file(path)?;
-    let mut bytes = Vec::new();
-    std::fs::File::open(path)?
-        .take(MAX_BLOB_BYTES + 1)
-        .read_to_end(&mut bytes)?;
-    if bytes.len() as u64 > MAX_BLOB_BYTES {
-        return Err(std::io::Error::other("blob exceeds the read cap"));
-    }
-    Ok(bytes)
+    gob_fs::read_capped_bytes(std::fs::File::open(path)?, MAX_BLOB_BYTES)
 }
 
 /// Store schemes of later milestones, rejected with a clear message.

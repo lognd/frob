@@ -10,7 +10,6 @@ use tracing::trace;
 
 use super::read::{
     Part, adapter, enclosing_symref, is_apply, leaves, line_of, lit, path_of, ref_name, ts_parts,
-    unquote,
 };
 use super::{ClientCall, File, Library};
 use crate::types::{Method, Status};
@@ -23,6 +22,7 @@ enum Prop {
 }
 
 /// Looks `key` up in the object literal `obj`; `Unknown` when it is not an object or has spreads.
+// frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
 fn prop(f: &File<'_>, obj: NodeId, key: &str) -> Prop {
     let term = f.term;
     if adapter(term, obj) != Some("object") {
@@ -38,7 +38,7 @@ fn prop(f: &File<'_>, obj: NodeId, key: &str) -> Prop {
             let kids = term.node(c).children();
             let name = kids.first().and_then(|&k| lit(term, k)).map(|(kind, l)| {
                 if kind == "string" {
-                    unquote(l)
+                    gob_text::unquote_matching(l, &['"', '\'', '`']).to_owned()
                 } else {
                     l.to_owned()
                 }

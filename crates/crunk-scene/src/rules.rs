@@ -19,6 +19,7 @@ struct Compound {
 }
 
 /// Parse one compound such as `div.card#main`; `None` when it uses anything unsupported.
+// frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
 fn parse_compound(text: &str) -> Option<Compound> {
     let mut out = Compound::default();
     let mut rest = text;
@@ -26,7 +27,7 @@ fn parse_compound(text: &str) -> Option<Compound> {
         let end = rest.find(['.', '#']).unwrap_or(rest.len());
         let (tag, tail) = rest.split_at(end);
         if tag != "*" {
-            if !is_ident(tag) {
+            if !gob_text::is_css_name(tag) {
                 return None;
             }
             out.tag = Some(tag.to_owned());
@@ -37,7 +38,7 @@ fn parse_compound(text: &str) -> Option<Compound> {
         let body = &rest[1..];
         let end = body.find(['.', '#']).unwrap_or(body.len());
         let (name, tail) = body.split_at(end);
-        if !is_ident(name) {
+        if !gob_text::is_css_name(name) {
             return None;
         }
         match sigil {
@@ -48,13 +49,6 @@ fn parse_compound(text: &str) -> Option<Compound> {
         rest = tail;
     }
     Some(out)
-}
-
-/// Whether `s` is a plain CSS identifier (letters, digits, `-`, `_`; not empty).
-fn is_ident(s: &str) -> bool {
-    !s.is_empty()
-        && s.chars()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'))
 }
 
 /// Parse a descendant chain (`ul li.item`), outermost first; `None` when unsupported.

@@ -27,7 +27,9 @@
 
 mod citation;
 mod file;
+mod ident;
 mod line_index;
+mod quote;
 mod size;
 mod snippet;
 mod source;
@@ -35,7 +37,11 @@ mod wildcard;
 
 pub use citation::{Citation, Headings, Locator, scan_line, scan_markdown};
 pub use file::{FileId, FileInterner, Span};
+pub use ident::{
+    is_alnum_ident, is_code_ident_byte, is_css_name, is_css_name_byte, is_dashed_ident,
+};
 pub use line_index::{LineCache, LineCol, LineIndex, line_of};
+pub use quote::{strip_outer, trim_quote_chars, unquote_loose, unquote_matching};
 pub use size::{TextRange, TextSize, TextTooLarge};
 pub use snippet::{Snippet, render_snippet};
 pub use source::SourceText;

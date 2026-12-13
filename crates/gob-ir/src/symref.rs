@@ -73,12 +73,6 @@ pub struct Symref {
     lang: Option<String>,
 }
 
-fn is_ident(s: &str) -> bool {
-    let mut chars = s.chars();
-    matches!(chars.next(), Some(c) if c.is_ascii_alphabetic() || c == '_')
-        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
-}
-
 /// Index of the last `@` at bracket depth zero.
 fn last_top_level_at(s: &str) -> Option<usize> {
     let mut depth = 0i32;
@@ -206,6 +200,7 @@ impl Symref {
 impl FromStr for Symref {
     type Err = SymrefError;
 
+    // frob:ticket 01M9Q0TYNE734EWXSC0TKS0WXC
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let (locator, rest) = match s.find("::") {
             Some(i) => (&s[..i], Some(&s[i + 2..])),
@@ -220,14 +215,14 @@ impl FromStr for Symref {
                 None => (rest, None),
             };
             if let Some(l) = lang
-                && !is_ident(l)
+                && !gob_text::is_dashed_ident(l)
             {
                 return Err(SymrefError::BadLang(l.to_owned()));
             }
             (locator, parse_qualname(q)?, lang)
         } else {
             match locator.rfind('@') {
-                Some(i) if is_ident(&locator[i + 1..]) => {
+                Some(i) if gob_text::is_dashed_ident(&locator[i + 1..]) => {
                     (&locator[..i], Vec::new(), Some(&locator[i + 1..]))
                 }
                 _ => (locator, Vec::new(), None),
