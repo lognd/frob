@@ -4,7 +4,8 @@ title = "grimble trace reports verified for requirements whose verified_by selec
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T01:21:49Z"
-updated = "2026-12-13T01:21:49Z"
+updated = "2026-12-13T03:51:22Z"
 +++
