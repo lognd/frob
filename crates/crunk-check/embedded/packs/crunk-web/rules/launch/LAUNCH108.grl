@@ -1,0 +1,22 @@
+rule LAUNCH108 "inline-event-handler" {
+  lang [html]
+  severity error
+
+  find a: attribute where a.name ~ /(?i)^on[a-z]+$/
+  report a "inline event handler attribute: it needs unsafe-inline in a content security policy"
+
+  example fire html """
+    <button onclick="save()">Save</button>  <!--~ error -->
+  """
+  example clean html """
+    <button id="save">Save</button>
+  """
+  example notapplicable markdown """
+    The attribute onclick="save()" is described in prose.
+  """
+  explain """
+    An `on*` attribute such as `onclick` runs script from markup, so a content security policy that forbids inline script must be weakened with `unsafe-inline` for the page to work.
+    ## Remedy
+    Attach the handler from a script with `addEventListener`.
+  """
+}

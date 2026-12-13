@@ -301,6 +301,10 @@ is read from `crunk.toml` by `crunk_spec` (`DesignSpec::packs`) and listed by `c
 | LAUNCH | LAUNCH102 | a favicon `link rel="icon"` carries an `href` attribute |
 | LAUNCH | LAUNCH103 | a `link rel="manifest"` carries an `href` attribute |
 | LAUNCH | LAUNCH104 | a `meta property="og:image"` carries a `content` attribute |
+| LAUNCH | LAUNCH105 | an `href` is not a `javascript:` URL |
+| LAUNCH | LAUNCH106 | a `target="_blank"` link carries `rel="noopener"` (or `noreferrer`) |
+| LAUNCH | LAUNCH107 | a `script` `src` does not load over `http://` |
+| LAUNCH | LAUNCH108 | an HTML element carries no inline `on*` event handler attribute |
 | WEBPERF | WEBPERF101 | `img` elements carry a `width` attribute |
 | WEBPERF | WEBPERF102 | `img` elements carry a `height` attribute |
 | WEBPERF | WEBPERF103 | `img` elements carry a `loading` attribute (lazy loading) |

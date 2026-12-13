@@ -36,6 +36,10 @@ fn catalog_lists_the_pack_rules_when_on() {
             ("LAUNCH", "LAUNCH102"),
             ("LAUNCH", "LAUNCH103"),
             ("LAUNCH", "LAUNCH104"),
+            ("LAUNCH", "LAUNCH105"),
+            ("LAUNCH", "LAUNCH106"),
+            ("LAUNCH", "LAUNCH107"),
+            ("LAUNCH", "LAUNCH108"),
             ("SEO", "SEO101"),
             ("SEO", "SEO102"),
             ("SEO", "SEO103"),
@@ -150,7 +154,7 @@ fn every_launch_rule_passes_its_examples() {
         assert_eq!(t.examples.len(), 3, "{file}");
         ran += 1;
     }
-    assert_eq!(ran, 4);
+    assert_eq!(ran, 8);
 }
 
 // frob:ticket 01M43AVJWX0T0XSYDX323BQFSY

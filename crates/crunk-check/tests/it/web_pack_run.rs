@@ -284,3 +284,30 @@ fn a_page_next_to_a_scene_document_is_still_judged_by_the_pack() {
         "{got:?}"
     );
 }
+
+// frob:ticket 01M9PZC4B81QHTEW804AB30XF5
+// frob:tests crates/crunk-check/src/web_pack.rs::external
+#[test]
+fn the_security_rules_fire_on_a_risky_page_and_stay_quiet_on_a_safe_one() {
+    let dir = planted(true);
+    write(
+        dir.path(),
+        "public/index.html",
+        "<html lang=\"en\"><body>\n<a href=\"javascript:void(0)\">x</a>\n<a href=\"https://e.com\" target=\"_blank\">y</a>\n<script src=\"http://cdn.example.com/a.js\"></script>\n<button onclick=\"go()\">z</button>\n</body></html>\n",
+    );
+    let got = ids(dir.path(), &["LAUNCH"]).expect("run");
+    for want in ["LAUNCH105", "LAUNCH106", "LAUNCH107", "LAUNCH108"] {
+        assert!(got.iter().any(|g| g == want), "{want} missing from {got:?}");
+    }
+    write(
+        dir.path(),
+        "public/index.html",
+        "<html lang=\"en\"><body>\n<a href=\"/x\">x</a>\n<a href=\"https://e.com\" target=\"_blank\" rel=\"noopener noreferrer\">y</a>\n<script src=\"https://cdn.example.com/a.js\"></script>\n<button id=\"b\">z</button>\n</body></html>\n",
+    );
+    let got = ids(
+        dir.path(),
+        &["LAUNCH105", "LAUNCH106", "LAUNCH107", "LAUNCH108"],
+    )
+    .expect("run");
+    assert!(got.is_empty(), "{got:?}");
+}

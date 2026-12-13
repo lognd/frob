@@ -20,7 +20,7 @@ pub const FILE: &str = "<builtin>/crunk-web/pack.toml";
 const MANIFEST_TEXT: &str = include_str!("../embedded/packs/crunk-web/pack.toml");
 
 /// Embedded GRL sources by pack-relative path, one rule per file.
-pub const RULES: [(&str, &str); 18] = [
+pub const RULES: [(&str, &str); 22] = [
     (
         "rules/A11Y101.grl",
         include_str!("../embedded/packs/crunk-web/rules/A11Y101.grl"),
@@ -48,6 +48,22 @@ pub const RULES: [(&str, &str); 18] = [
     (
         "rules/launch/LAUNCH104.grl",
         include_str!("../embedded/packs/crunk-web/rules/launch/LAUNCH104.grl"),
+    ),
+    (
+        "rules/launch/LAUNCH105.grl",
+        include_str!("../embedded/packs/crunk-web/rules/launch/LAUNCH105.grl"),
+    ),
+    (
+        "rules/launch/LAUNCH106.grl",
+        include_str!("../embedded/packs/crunk-web/rules/launch/LAUNCH106.grl"),
+    ),
+    (
+        "rules/launch/LAUNCH107.grl",
+        include_str!("../embedded/packs/crunk-web/rules/launch/LAUNCH107.grl"),
+    ),
+    (
+        "rules/launch/LAUNCH108.grl",
+        include_str!("../embedded/packs/crunk-web/rules/launch/LAUNCH108.grl"),
     ),
     (
         "rules/SEO101.grl",

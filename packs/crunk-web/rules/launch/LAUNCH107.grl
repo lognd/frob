@@ -1,0 +1,22 @@
+rule LAUNCH107 "insecure-script-src" {
+  lang [typescript, html]
+  severity error
+
+  find e: element where e.tag == "script" and some s: attribute inside e where s.name == "src" and s.value ~ /(?i)^\s*http:\/\//
+  report e "script loads over http://: anyone on the network path can replace it"
+
+  example fire html """
+    <script src="http://cdn.example.com/app.js"></script>  <!--~ error -->
+  """
+  example clean html """
+    <script src="https://cdn.example.com/app.js"></script>
+  """
+  example notapplicable markdown """
+    A tag such as <script src="http://example.com/a.js"> is described in prose.
+  """
+  explain """
+    A script fetched over plain HTTP can be rewritten in transit, and browsers block it as mixed content on an HTTPS page.
+    ## Remedy
+    Load the script over `https://`, or serve it from the same origin.
+  """
+}

@@ -1,0 +1,22 @@
+rule LAUNCH105 "javascript-url-href" {
+  lang [typescript, html]
+  severity error
+
+  find a: attribute where a.name == "href" and a.value ~ /(?i)^\s*javascript:/
+  report a "href runs script from a javascript: URL: it bypasses a strict content security policy and is an injection sink"
+
+  example fire html """
+    <a href="javascript:void(0)">menu</a>  <!--~ error -->
+  """
+  example clean html """
+    <a href="/menu">menu</a>
+  """
+  example notapplicable markdown """
+    A link such as `<a href="javascript:void(0)">` is described in prose.
+  """
+  explain """
+    A `javascript:` URL in `href` executes script when the link is followed. It cannot be allowed without `unsafe-inline` in a content security policy, and any user-controlled text reaching it becomes script injection.
+    ## Remedy
+    Link to a real URL, or use a `<button type="button">` with an event listener attached from script.
+  """
+}

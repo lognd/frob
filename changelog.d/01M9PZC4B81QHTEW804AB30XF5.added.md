@@ -1,0 +1,1 @@
+The crunk-web pack gains four security rules in the LAUNCH family: LAUNCH105 (`javascript:` URL in `href`), LAUNCH106 (`target="_blank"` link without `rel="noopener"` or `noreferrer`), LAUNCH107 (`script` loaded over `http://`) and LAUNCH108 (inline `on*` event handler attribute in HTML).

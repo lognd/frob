@@ -1,0 +1,22 @@
+rule LAUNCH106 "blank-target-without-noopener" {
+  lang [typescript, html]
+  severity error
+
+  find e: element where e.tag == "a" and e has attribute(name = "target", value = "_blank") and no r: attribute inside e where r.name == "rel" and r.value ~ /(?i)\b(noopener|noreferrer)\b/
+  report e "a target=\"_blank\" link has no rel=\"noopener\": the opened page can reach back through window.opener"
+
+  example fire html """
+    <a href="https://example.com" target="_blank">docs</a>  <!--~ error -->
+  """
+  example clean html """
+    <a href="https://example.com" target="_blank" rel="noopener noreferrer">docs</a>
+  """
+  example notapplicable markdown """
+    The attribute target="_blank" is described in prose.
+  """
+  explain """
+    A link that opens a new browsing context without `rel="noopener"` hands that page a reference to this one (`window.opener`), which it can navigate (reverse tabnabbing).
+    ## Remedy
+    Add `rel="noopener noreferrer"` to the link.
+  """
+}
