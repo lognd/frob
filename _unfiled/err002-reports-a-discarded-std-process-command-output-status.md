@@ -4,7 +4,8 @@ title = "ERR002 reports a discarded std process Command output/status/spawn Resu
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T02:06:22Z"
-updated = "2026-12-13T02:06:22Z"
+updated = "2026-12-13T03:51:06Z"
 +++
