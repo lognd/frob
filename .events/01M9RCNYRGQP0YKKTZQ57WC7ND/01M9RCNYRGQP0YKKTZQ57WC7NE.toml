@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble websec/sysdesign rules match call source text with a regex instead of parsed facts (SQL102, SQL104, STORE103-105, SEC101, ROUTE101, WEBPERF202 and others)"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-13T19:04:39Z"
+actor = "lognd"
+rev = 1
