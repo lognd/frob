@@ -147,6 +147,37 @@ fn doctor_runs_without_a_config_and_reports_it_absent() {
     assert_eq!(env["data"]["version"], env!("CARGO_PKG_VERSION"));
 }
 
+// frob:ticket 01M9PTHNQM23CTDTGPB4EV85AA
+// frob:tests crates/crunk/src/lib.rs::doctor
+#[test]
+fn doctor_exits_nonzero_when_crunk_toml_cannot_be_parsed() {
+    let dir = repo();
+    write(dir.path(), "crunk.toml", "x = [");
+    let (code, env, err) = crunk(dir.path(), &["doctor", "--json"]);
+    assert_eq!(code, 1, "{env} {err}");
+    let status = env["data"]["config"]["status"].as_str().expect("status");
+    assert!(status.contains("cannot parse"), "{status}");
+    let (code, _, err) = crunk(dir.path(), &["doctor", "--text"]);
+    assert_eq!(code, 1, "{err}");
+    assert!(err.contains("doctor: problems"), "{err}");
+}
+
+// frob:ticket 01M9PTHNQM23CTDTGPB4EV85AA
+// frob:tests crates/crunk/src/lib.rs::doctor
+#[test]
+fn doctor_still_exits_zero_for_a_valid_or_absent_config() {
+    let dir = repo();
+    let (code, _, err) = crunk(dir.path(), &["doctor", "--text"]);
+    assert_eq!(code, 0, "{err}");
+    write(
+        dir.path(),
+        "crunk.toml",
+        crunk_spec::presets::preset("default").expect("default preset"),
+    );
+    let (code, _, err) = crunk(dir.path(), &["doctor", "--text"]);
+    assert_eq!(code, 0, "{err}");
+}
+
 // frob:tests crates/crunk/src/lib.rs::cli
 #[test]
 fn version_flag_prints_the_workspace_version() {

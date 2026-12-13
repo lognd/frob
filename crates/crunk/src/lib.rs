@@ -219,8 +219,19 @@ impl Product for CrunkProduct {
         gob_cli::augment::<GateArgs>(gob_product::shared_flags(cmd))
     }
 
+    // frob:ticket 01M9PTHNQM23CTDTGPB4EV85AA
     fn doctor(_ctx: &Context, root: &Path, _matches: &ArgMatches) -> Outcome<doctor::DoctorData> {
-        Ok(doctor::report(root))
+        let report = doctor::report(root);
+        if report.data.config.is_problem() {
+            let message = format!("doctor: problems: config: {}", report.data.config.status);
+            let data = serde_json::to_value(&report.data).map_err(gob_cli::CliError::internal)?;
+            return Err(gob_cli::CliError::Gate {
+                message,
+                data,
+                warnings: report.warnings,
+            });
+        }
+        Ok(report)
     }
 
     fn register(cli: Cli) -> Cli {

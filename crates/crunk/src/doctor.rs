@@ -80,6 +80,14 @@ fn spec_error(root: &std::path::Path) -> Option<String> {
     }
 }
 
+impl ConfigRow {
+    // frob:ticket 01M9PTHNQM23CTDTGPB4EV85AA
+    /// True when the status is neither `ok` nor `absent`, so the config cannot be used.
+    pub fn is_problem(&self) -> bool {
+        self.status != "ok" && self.status != "absent"
+    }
+}
+
 // frob:ticket 01M9MHQ30JXC9NWETMHCC0RZMN
 fn config_row(root: &std::path::Path) -> ConfigRow {
     let present = crunk_check::has_config(root);
