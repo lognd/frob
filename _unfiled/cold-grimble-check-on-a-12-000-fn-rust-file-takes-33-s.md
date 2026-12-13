@@ -4,7 +4,8 @@ title = "Cold grimble check on a 12,000-fn Rust file takes 33 s, spread over par
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T02:56:47Z"
-updated = "2026-12-13T03:21:02Z"
+updated = "2026-12-13T03:51:42Z"
 +++
