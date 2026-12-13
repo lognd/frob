@@ -4,7 +4,8 @@ title = "grimble check does not report a design .grmb file that is not in fmt fo
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T03:05:36Z"
-updated = "2026-12-13T03:05:36Z"
+updated = "2026-12-13T03:51:18Z"
 +++
