@@ -1,0 +1,8 @@
+kind = "create"
+title = "SCOPE001: a broad lease held by one paused ticket blocks landing another; options for the user"
+type = "task"
+category = "todo"
+priority = "medium"
+at = "2026-12-13T02:36:12Z"
+actor = "lognd"
+rev = 1
