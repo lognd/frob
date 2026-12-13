@@ -4,7 +4,8 @@ title = "grimble: partially binding a .grmb file raises SYS015 and full binding 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-13T07:25:30Z"
-updated = "2026-12-13T07:25:30Z"
+updated = "2026-12-13T08:38:01Z"
 +++
