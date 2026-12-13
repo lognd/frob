@@ -4,7 +4,8 @@ title = "DEAD001 fires on a private method reached only through getattr with a l
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T10:55:46Z"
-updated = "2026-12-13T10:55:46Z"
+updated = "2026-12-13T10:55:57Z"
 +++
