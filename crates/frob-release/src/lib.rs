@@ -76,6 +76,7 @@ fn valid_version(v: &str) -> bool {
     semver::Version::parse(v).is_ok_and(|p| p.build.is_empty())
 }
 
+// frob:ticket 01M9PXTJ9XBY7T2TTWWCBSHRFZ
 fn valid_date(d: &str) -> bool {
     let parts: Vec<&str> = d.split('-').collect();
     let [year, month, day] = parts[..] else {
@@ -88,6 +89,7 @@ fn valid_date(d: &str) -> bool {
         && digits(day, 2)
         && in_range(month, 12)
         && in_range(day, 31)
+        && d.parse::<gob_time::Day>().is_ok()
 }
 
 fn io(op: &'static str, path: &Path, e: &std::io::Error) -> ReleaseError {

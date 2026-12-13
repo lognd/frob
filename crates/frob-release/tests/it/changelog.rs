@@ -544,3 +544,36 @@ fn an_impossible_date_or_a_zero_padded_version_is_refused() {
         Err(ReleaseError::InvalidVersion(_))
     ));
 }
+
+#[test]
+fn impossible_calendar_dates_are_refused_and_real_ones_pass() {
+    // frob:ticket 01M9PXTJ9XBY7T2TTWWCBSHRFZ
+    // frob:tests crates/frob-release/src/lib.rs::valid_date
+    let d = repo();
+    for bad in ["2025-02-31", "2025-04-31", "2023-02-29", "2026-13-01"] {
+        let o = Options {
+            date: bad.into(),
+            ..opts(Mode::Check)
+        };
+        assert!(
+            matches!(
+                run(d.path(), &o, &resolver),
+                Err(ReleaseError::InvalidDate(_))
+            ),
+            "{bad} must be refused"
+        );
+    }
+    for good in ["2024-02-29", "2025-04-30", "2025-12-31"] {
+        let o = Options {
+            date: good.into(),
+            ..opts(Mode::Check)
+        };
+        assert!(
+            !matches!(
+                run(d.path(), &o, &resolver),
+                Err(ReleaseError::InvalidDate(_))
+            ),
+            "{good} must pass the date check"
+        );
+    }
+}
