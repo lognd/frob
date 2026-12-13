@@ -4,7 +4,8 @@ title = "ticket doctor parses every ticket twice on a large ledger"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T11:06:04Z"
-updated = "2026-12-13T11:06:04Z"
+updated = "2026-12-13T11:06:17Z"
 +++
