@@ -84,6 +84,8 @@ pub struct Output {
     /// Not redacted, so a payload that merely looks like a secret (CSS with `secret=`) stays intact.
     /// Never log or store it; use [`Output::stdout`] for that.
     pub stdout_raw: String,
+    /// The stdout reader was given up on before it saw the end of the stream (a grandchild kept the pipe open and went quiet), so `stdout` and `stdout_raw` may be cut short.
+    pub stdout_truncated: bool,
     /// Captured stderr, redacted; empty when not captured.
     pub stderr: String,
     /// When the child was spawned (after a pool slot was acquired).
@@ -236,17 +238,16 @@ impl Runner {
             return Err(ExecError::OutputCap { limit: cap });
         }
         let duration = started.elapsed();
-        let join_deadline = Instant::now() + JOIN_GRACE;
         // frob:ticket 01M4DYPFE1Z7MXVNG8MJ7N30N5
-        let stdout_raw = out_t.map(|d| collect(d, join_deadline)).unwrap_or_default();
+        let (stdout_raw, stdout_truncated) = out_t.map(collect).unwrap_or_default();
         let stdout = gob_log::redact(&stdout_raw).into_owned();
-        let stderr = gob_log::redact(&err_t.map(|d| collect(d, join_deadline)).unwrap_or_default())
-            .into_owned();
+        let stderr = gob_log::redact(&err_t.map(|d| collect(d).0).unwrap_or_default()).into_owned();
         info!(program = %label, ?status, ?duration, "exec finished");
         Ok(Output {
             status,
             stdout,
             stdout_raw,
+            stdout_truncated,
             stderr,
             started,
             duration,
@@ -498,17 +499,38 @@ fn drain(mut r: impl Read + Send + 'static, cap: usize, exceeded: &Arc<AtomicBoo
     Drain { handle, buf }
 }
 
-/// Wait for a reader until `deadline`, then return what it read as lossy UTF-8 (redaction is the caller's choice).
+/// Wait for a reader to see the end of its stream, then return what it read as lossy UTF-8 (redaction is the caller's choice)
+/// and whether the reader was given up on.
 ///
-/// A reader still blocked at the deadline (a grandchild holds the pipe open) is detached.
-fn collect(d: Drain, deadline: Instant) -> String {
-    while !d.handle.is_finished() && Instant::now() < deadline {
+/// The child has already exited, so a reader that is still making progress is draining the backlog and is waited for
+/// however long that takes (a loaded machine can starve it for seconds; cutting it at a fixed deadline lost the tail of
+/// a large document, ticket 01M9PFW87TDN39B2V2H3X2C22G). A reader that makes no progress for [`JOIN_GRACE`]
+/// (a grandchild holds the pipe open) is detached and the result flagged truncated.
+// frob:ticket 01M9PFW87TDN39B2V2H3X2C22G
+fn collect(d: Drain) -> (String, bool) {
+    let len = |d: &Drain| {
+        d.buf
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .len()
+    };
+    let mut seen = len(&d);
+    let mut stalled_since = Instant::now();
+    while !d.handle.is_finished() && stalled_since.elapsed() < JOIN_GRACE {
         thread::sleep(POLL);
+        let now = len(&d);
+        if now != seen {
+            seen = now;
+            stalled_since = Instant::now();
+        }
     }
-    if d.handle.is_finished() {
-        d.handle.join().ok();
+    let truncated = !d.handle.is_finished();
+    if truncated {
+        warn!(
+            "output reader made no progress after the child ended; abandoning it, its output may be cut short"
+        );
     } else {
-        warn!("output reader still blocked after the child ended; abandoning it");
+        d.handle.join().ok();
     }
     let bytes = std::mem::take(
         &mut *d
@@ -516,7 +538,7 @@ fn collect(d: Drain, deadline: Instant) -> String {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner),
     );
-    String::from_utf8_lossy(&bytes).into_owned()
+    (String::from_utf8_lossy(&bytes).into_owned(), truncated)
 }
 
 /// Poll the child until exit, `timeout` or an exceeded output cap, killing the group on timeout.

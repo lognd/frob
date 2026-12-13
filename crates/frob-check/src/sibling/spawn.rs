@@ -243,6 +243,10 @@ fn exec(run: &Run) -> Result<Doc, Failure> {
             Reason::Failed,
             "the sibling was terminated by a signal",
         )),
+        Outcome::Exited(0 | 1) if output.stdout_truncated => Err(Failure::new(
+            Reason::Malformed,
+            "stdout was cut short: the reader gave up before the end of the stream, so the document is incomplete",
+        )),
         Outcome::Exited(code @ (0 | 1)) => {
             tracing::debug!(
                 product = run.product,

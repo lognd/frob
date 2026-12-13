@@ -257,6 +257,11 @@ fn output_under_the_cap_is_returned_whole() {
         .run(&spec)
         .unwrap();
     assert_eq!(out.stdout.trim(), "small");
+    // frob:ticket 01M9PFW87TDN39B2V2H3X2C22G
+    assert!(
+        !out.stdout_truncated,
+        "a reader that reached the end is whole"
+    );
 }
 
 // frob:ticket 01M4CTDYG696JWM20AZPYFAH0T
@@ -322,6 +327,11 @@ fn normal_exit_does_not_block_on_pipe_held_by_background_child() {
         out.stdout.contains("out"),
         "partial output kept: {:?}",
         out.stdout
+    );
+    // frob:ticket 01M9PFW87TDN39B2V2H3X2C22G
+    assert!(
+        out.stdout_truncated,
+        "an abandoned reader is reported, not silent"
     );
     out.stdout.lines().next().into_iter().for_each(|pid| {
         std::process::Command::new("kill").arg(pid).status().ok();

@@ -2,7 +2,7 @@
 //!
 //! It ignores its argv except to echo it into a finding message, and reads its
 //! behaviour from `.fake-sibling` in the working directory (the repository root):
-//! `valid <ticket>`, `build <id>` (a valid document at frob's own version that reports build id `<id>`), `incompatible`, `baddigest`, `flood`, `badproduct`, `malformed`, `nomark`, `hang`,
+//! `valid <ticket>`, `build <id>` (a valid document at frob's own version that reports build id `<id>`), `incompatible`, `baddigest`, `flood`, `big [bytes]`, `badproduct`, `malformed`, `nomark`, `hang`,
 //! `exit3` or `failenv`.
 //!
 //! It answers as `crunk` when its executable is named `crunk` (a test copies it there),
@@ -133,6 +133,22 @@ fn run() -> i32 {
             let mut doc = valid(&Value::Null, "");
             doc["findings"][0]["message"] = json!(r#"set key="a b" in the config"#);
             println!("{}", envelope(&doc));
+        }
+        "big" => {
+            // frob:ticket 01M9PFW87TDN39B2V2H3X2C22G
+            // A valid document padded to `<bytes>` (default 9 MB), written in small pieces like a real tool's stream.
+            let bytes: usize = words
+                .next()
+                .and_then(|n| n.parse().ok())
+                .unwrap_or(9_000_000);
+            let mut doc = valid(&Value::Null, "");
+            doc["findings"][0]["message"] = json!("p".repeat(bytes));
+            let text = envelope(&doc);
+            let mut out = std::io::stdout().lock();
+            for piece in text.as_bytes().chunks(997) {
+                std::io::Write::write_all(&mut out, piece).expect("write");
+            }
+            std::io::Write::write_all(&mut out, b"\n").expect("write");
         }
         "nomark" => {
             let mut doc = valid(&Value::Null, "");

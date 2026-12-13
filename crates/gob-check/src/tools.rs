@@ -1788,6 +1788,7 @@ mod tests {
             stderr: stderr.to_owned(),
             started: std::time::Instant::now(),
             duration: std::time::Duration::ZERO,
+            stdout_truncated: false,
         }
     }
 
@@ -1989,6 +1990,7 @@ mod tests {
             stderr: stderr.to_owned(),
             started: Instant::now(),
             duration: Duration::ZERO,
+            stdout_truncated: false,
         }
     }
 
@@ -2534,6 +2536,7 @@ mod tests {
             stderr: String::new(),
             started: Instant::now(),
             duration: Duration::ZERO,
+            stdout_truncated: false,
         }
     }
 

@@ -160,7 +160,12 @@ fn every_failure_is_one_required_sib001_with_its_reason_and_fails_the_gate() {
         let r = run(dir.path(), &opts()).expect("run");
         let sib = of_rule(&r, "SIB001");
         assert_eq!(sib.len(), 1, "{mode}: exactly one SIB001");
-        assert_eq!(sib[0].severity, Severity::Unresolved);
+        let want = if *code == "malformed" {
+            Severity::Error
+        } else {
+            Severity::Unresolved
+        };
+        assert_eq!(sib[0].severity, want, "{mode}");
         assert_eq!(
             sib[0].required,
             Some(RequiredReason::SiblingMissing {
@@ -607,4 +612,62 @@ fn a_sibling_of_another_build_at_frobs_version_warns_only_when_the_ids_differ_pa
         "{:?}",
         r.warnings
     );
+}
+
+// frob:ticket 01M9PFW87TDN39B2V2H3X2C22G
+// frob:tests crates/frob-check/src/sibling/spawn.rs::exec
+#[test]
+fn a_nine_megabyte_sibling_document_is_read_whole_every_time() {
+    for round in 0..8 {
+        let dir = repo("big 9000000", "[check]\nfail_on_unresolved = \"never\"\n");
+        let r = run(dir.path(), &opts()).expect("run");
+        let sib: Vec<String> = of_rule(&r, "SIB001")
+            .iter()
+            .map(|f| f.message.chars().take(200).collect())
+            .collect();
+        assert!(
+            sib.is_empty(),
+            "round {round}: a complete document is not malformed: {sib:?}"
+        );
+        assert_eq!(of_rule(&r, "SYS006").len(), 1, "round {round}");
+    }
+}
+
+// frob:ticket 01M9PFW87TDN39B2V2H3X2C22G
+// frob:tests crates/frob-check/src/sibling/mod.rs::unavailable
+#[test]
+fn an_unparseable_sibling_gates_even_under_never_and_a_failed_one_does_not() {
+    let never = "[check]\nfail_on_unresolved = \"never\"\n";
+    let bad = repo("malformed", never);
+    assert_eq!(
+        run(bad.path(), &opts()).expect("run").exit_code(),
+        ExitCode::Negative
+    );
+    // Negative twin: a sibling that exited with a failure stays an Unresolved the `never` policy waves through.
+    let failed = repo("exit3", never);
+    assert_eq!(
+        run(failed.path(), &opts()).expect("run").exit_code(),
+        ExitCode::Ok
+    );
+    // Negative twin: with siblings not required, an unparseable one does not gate.
+    let optional = repo(
+        "malformed",
+        "[check]\nfail_on_unresolved = \"never\"\nrequire_siblings = false\n",
+    );
+    assert_eq!(
+        run(optional.path(), &opts()).expect("run").exit_code(),
+        ExitCode::Ok
+    );
+}
+
+// frob:ticket 01M9PFW87TDN39B2V2H3X2C22G
+// frob:tests crates/frob-check/src/sibling/spawn.rs::exec
+#[test]
+fn a_sibling_document_over_the_cap_is_a_loud_malformed_not_a_truncated_read() {
+    let dir = repo("big 3000000", "[check]\noutput_cap_bytes = 1000000\n");
+    let r = run(dir.path(), &opts()).expect("run");
+    let sib = of_rule(&r, "SIB001");
+    assert_eq!(sib.len(), 1);
+    assert!(sib[0].message.contains("(malformed)"), "{}", sib[0].message);
+    assert!(sib[0].message.contains("cap"), "{}", sib[0].message);
 }

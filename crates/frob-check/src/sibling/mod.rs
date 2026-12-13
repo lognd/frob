@@ -37,7 +37,9 @@ use spawn::{Failure, Reason, Run, Spawned};
 /// reason code (`absent`, `incompatible`, `failed`, `timeout`, `malformed`) and an
 /// exact remedy command. It is a required Unresolved of kind `sibling_missing` while
 /// `[check] require_siblings` is true (the default), so the default gate fails; with
-/// the knob off it still prints and fails only under `fail_on_unresolved = "all"`.
+/// the knob off it still prints and fails only under `fail_on_unresolved = "all"`. A sibling whose
+/// output could not be parsed (`malformed`, including a truncated read) is reported as an Error
+/// while the knob is on, so it fails the default `fail_on` gate whatever `fail_on_unresolved` says.
 #[derive(Debug, Clone, Copy, Default, gob_rules::Rule)]
 #[rule(
     id = "SIB001",
@@ -413,6 +415,7 @@ fn sibling_row(product: &str, location: &str, path: Option<&Path>) -> SiblingRow
 }
 
 /// The one `SIB001` of `product` for `failure`, required when `require` is set.
+// frob:ticket 01M9PFW87TDN39B2V2H3X2C22G
 fn unavailable(product: &str, failure: &Failure, require: bool) -> Finding {
     // The SIB001 finding below is the user-facing report; the log line is diagnostic only.
     tracing::info!(product, reason = failure.reason.code(), detail = %failure.detail, "sibling unavailable");
@@ -426,7 +429,14 @@ fn unavailable(product: &str, failure: &Failure, require: bool) -> Finding {
         .meta()
         .rule_id()
         .unwrap_or_else(|e| unreachable!("derive validates the id: {e}"));
-    let finding = Finding::new(id, Severity::Unresolved, None, message, product);
+    // A sibling whose own output failed to parse is an Error, so `fail_on_unresolved = "never"` cannot
+    // wave through a run whose findings were never read (frob:ticket 01M9PFW87TDN39B2V2H3X2C22G).
+    let severity = if require && failure.reason == Reason::Malformed {
+        Severity::Error
+    } else {
+        Severity::Unresolved
+    };
+    let finding = Finding::new(id, severity, None, message, product);
     if require {
         finding.with_required(RequiredReason::SiblingMissing {
             product: product.to_owned(),
