@@ -5,7 +5,7 @@ A design artifact satisfies no requirement.
 
 ## What it does
 
-Fires when a `vmodel` artifact at the `system_design` or `component_design` level declares no `satisfies` link that resolves to an artifact. The finding names the design.
+Fires when a `vmodel` artifact at the `system_spec`, `system_design` or `component_design` level declares no `satisfies` link that resolves to an artifact. The finding names the design.
 
 ## Why it matters
 

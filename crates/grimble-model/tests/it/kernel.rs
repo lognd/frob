@@ -95,3 +95,24 @@ fn a_design_with_no_satisfies_is_an_unjustified_design() {
     assert_eq!(got[0].0, "VMOD002");
     assert!(got[0].1.contains("des_a"), "{got:?}");
 }
+
+// frob:ticket 01M9PFVXNJ0M0NAZ8NGK6BB3EP
+// frob:tests crates/grimble-model/src/kernel.rs::vmodel_findings
+#[test]
+fn a_system_spec_with_no_satisfies_is_an_unjustified_design() {
+    let got = vmod_findings("vmodel spec_a {\n  kind artifact;\n  level system_spec;\n}\n");
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert_eq!(got[0].0, "VMOD002");
+    assert!(got[0].1.contains("spec_a"), "{got:?}");
+}
+
+// frob:ticket 01M9PFVXNJ0M0NAZ8NGK6BB3EP
+// frob:tests crates/grimble-model/src/kernel.rs::vmodel_findings
+#[test]
+fn a_system_spec_satisfying_a_requirement_is_not_flagged() {
+    let body = format!(
+        "{REQ}vmodel spec_a {{\n  kind artifact;\n  level system_spec;\n  satisfies req_a;\n}}\n"
+    );
+    let got = vmod_findings(&body);
+    assert!(got.is_empty(), "{got:?}");
+}

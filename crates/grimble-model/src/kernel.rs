@@ -236,8 +236,9 @@ fn is_artifact(e: &Entity) -> bool {
 
 /// The V-model closure findings of `idx` (grmb-spec 4.5): an orphan requirement is a
 /// `requirements`-level artifact no artifact `satisfies`; an unjustified design is a
-/// `system_design` or `component_design` artifact with no resolving `satisfies` link. Each
-/// artifact is one root cause and yields at most one finding.
+/// `system_spec`, `system_design` or `component_design` artifact with no resolving `satisfies`
+/// link. Each artifact is one root cause and yields at most one finding.
+// frob:ticket 01M9PFVXNJ0M0NAZ8NGK6BB3EP
 pub fn vmodel_findings(idx: &Index<'_>) -> Vec<VmodelFinding> {
     let mut satisfied = vec![false; idx.entities.len()];
     for rec in &idx.entities {
@@ -269,7 +270,7 @@ pub fn vmodel_findings(idx: &Index<'_>) -> Vec<VmodelFinding> {
                 VmodelRule::OrphanRequirement,
                 format!("requirement `{name}` is satisfied by no design artifact"),
             ),
-            Some("system_design" | "component_design") if !satisfies_any => (
+            Some("system_spec" | "system_design" | "component_design") if !satisfies_any => (
                 VmodelRule::UnjustifiedDesign,
                 format!("design `{name}` satisfies no requirement"),
             ),
