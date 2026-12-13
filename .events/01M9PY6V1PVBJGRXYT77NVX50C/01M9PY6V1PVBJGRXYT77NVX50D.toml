@@ -1,0 +1,8 @@
+kind = "create"
+title = "lithos: merged tickets' changelog fragments trip SCOPE001 when another live ticket leases changelog.d/*.md; glob scope refused"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-13T05:32:30Z"
+actor = "lognd"
+rev = 1
