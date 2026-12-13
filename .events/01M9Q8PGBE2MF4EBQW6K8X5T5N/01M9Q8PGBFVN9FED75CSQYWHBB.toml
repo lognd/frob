@@ -1,0 +1,8 @@
+kind = "create"
+title = "ticket doctor is slow on a large ledger"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-13T08:35:48Z"
+actor = "lognd"
+rev = 1
