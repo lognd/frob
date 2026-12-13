@@ -4,7 +4,8 @@ title = """crunk WAIVE001 says 'has no reason' for a bare-text reason (crunk:wai
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-13T05:52:47Z"
-updated = "2026-12-13T05:52:47Z"
+updated = "2026-12-13T05:52:48Z"
 +++
