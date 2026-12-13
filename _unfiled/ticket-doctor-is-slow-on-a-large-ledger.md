@@ -4,7 +4,8 @@ title = "ticket doctor is slow on a large ledger"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T08:35:48Z"
-updated = "2026-12-13T08:35:48Z"
+updated = "2026-12-13T10:18:57Z"
 +++
