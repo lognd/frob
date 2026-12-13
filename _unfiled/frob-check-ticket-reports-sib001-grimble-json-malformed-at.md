@@ -4,7 +4,8 @@ title = "frob check --ticket reports SIB001 (grimble JSON malformed at column 14
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-13T07:25:33Z"
-updated = "2026-12-13T07:25:33Z"
+updated = "2026-12-13T08:38:02Z"
 +++
