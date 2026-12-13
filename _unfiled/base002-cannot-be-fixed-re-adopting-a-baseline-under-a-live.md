@@ -4,7 +4,8 @@ title = "BASE002 cannot be fixed: re-adopting a baseline under a live ticket is 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T23:21:00Z"
-updated = "2026-12-12T23:21:00Z"
+updated = "2026-12-13T03:51:37Z"
 +++
