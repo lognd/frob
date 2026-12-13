@@ -4,6 +4,7 @@ title = "crunk check and fix are quadratic on a minified single-line stylesheet:
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-13T06:20:35Z"
 updated = "2026-12-13T06:20:35Z"
