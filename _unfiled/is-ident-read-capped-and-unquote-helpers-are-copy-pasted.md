@@ -4,9 +4,10 @@ title = "is_ident, read_capped and unquote helpers are copy-pasted across crates
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-13T06:18:26Z"
-updated = "2026-12-13T06:18:26Z"
+updated = "2026-12-13T06:18:27Z"
 
 [[acceptance]]
 text = "One bounded-read helper in gob-fs and one named identifier-char predicate per lexical class are used by every crate; no local copies remain"
