@@ -4,9 +4,10 @@ title = "Five hand-rolled YYYY-MM-DD parsers and three days-from-civil copies du
 type = "chore"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-13T05:25:59Z"
-updated = "2026-12-13T05:25:59Z"
+updated = "2026-12-13T05:26:03Z"
 +++
 
 gob_time::Day (crates/gob-time/src/day.rs, jiff-backed, FromStr, days_since) is documented as the one calendar-day type, yet these re-implement date validation and Hinnant days-from-civil arithmetic:
