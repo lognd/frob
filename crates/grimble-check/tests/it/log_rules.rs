@@ -373,6 +373,17 @@ fn log002_requires_a_logging_crate() {
     assert!(with.is_empty(), "{with:#?}");
 }
 
+// frob:ticket 01M9QGPZ0WX3TC2TYFSK6PQ3V7
+// frob:tests crates/grimble-check/src/log/pass.rs::analyze
+#[test]
+fn log002_does_not_fire_on_the_logging_module_itself() {
+    let found = findings(
+        "LOG002",
+        &[("log/sink.py", "print('x')\n"), ("app.py", "x = 1\n")],
+    );
+    assert!(found.is_empty(), "{found:#?}");
+}
+
 // frob:tests crates/grimble-check/src/log/pass.rs::analyze
 #[test]
 fn logging_module_and_tests_are_not_judged() {

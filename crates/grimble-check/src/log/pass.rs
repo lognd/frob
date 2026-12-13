@@ -349,6 +349,7 @@ fn no_logging_message(gid: &str, what: &str, replacement: &str) -> String {
 )]
 // frob:ticket 01M92B4BCFYRFHDE5D5KYX3RD6
 // frob:ticket 01M9N1MKWVG7V1QWH137DJJJ6E
+// frob:ticket 01M9QGPZ0WX3TC2TYFSK6PQ3V7
 pub fn analyze(files: &[PathFile<'_>], opts: &LogOptions) -> PathReport {
     let mut report = PathReport::default();
     let cat = match Catalogue::builtin() {
@@ -475,12 +476,14 @@ pub fn analyze(files: &[PathFile<'_>], opts: &LogOptions) -> PathReport {
         for h in &s.hits {
             let atom = &group.atoms[h.atom];
             let channels = format!("{} via `{}`", atom.ch, h.path);
+            if p.module {
+                // The logging module is the logging layer: its output satisfies LOG002.
+                logging.insert(p.gid);
+                continue;
+            }
             first_hit
                 .entry(p.gid)
                 .or_insert_with(|| (p.file.path.to_owned(), (h.start, h.end), channels.clone()));
-            if p.module {
-                continue;
-            }
             let key = format!("{}:{}", atom.id, h.path);
             let nth = seen.entry(key.clone()).or_insert(0);
             let anchor = format!("{}:{key}:{nth}", p.file.path);
