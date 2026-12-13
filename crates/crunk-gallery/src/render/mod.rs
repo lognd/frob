@@ -302,6 +302,7 @@ pub(crate) fn remove_stale(path: &Path) -> std::io::Result<()> {
 }
 
 /// Render one cell through the renderer its platform names, then verify and hash the PNG.
+// frob:ticket 01M9PY4HN4ZR3XNS7K08P8497P
 fn render_cell(
     runner: &Runner,
     spec: &DesignSpec,
@@ -330,7 +331,7 @@ fn render_cell(
     }
     Ok(Rendered {
         path: name,
-        sha256: hex(&Sha256::digest(&bytes)),
+        sha256: gob_text::hex_lower(&Sha256::digest(&bytes)),
     })
 }
 
@@ -342,15 +343,6 @@ fn no_output_or_io(err: std::io::Error, target: &Path) -> RenderError {
     } else {
         RenderError::Io(err)
     }
-}
-
-/// Lowercase hex of `bytes`.
-fn hex(bytes: &[u8]) -> String {
-    use std::fmt::Write as _;
-    bytes.iter().fold(String::new(), |mut acc, b| {
-        write!(acc, "{b:02x}").ok();
-        acc
-    })
 }
 
 /// The scrubbed environment every renderer child gets.

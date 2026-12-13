@@ -18,6 +18,7 @@ getrandom = "0.3"
 gob-exec = { version = "0.533.4", path = "../gob-exec" }
 gob-fs = { version = "0.533.4", path = "../gob-fs" }
 gob-path = { version = "0.533.4", path = "../gob-path" }
+gob-text = { version = "0.533.4", path = "../gob-text" }
 gob-time = { version = "0.533.4", path = "../gob-time" }
 jsonschema = { version = "0.58.5", default-features = false }
 serde = { version = "1", features = ["derive"] }

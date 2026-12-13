@@ -15,7 +15,7 @@
 
 // frob:ticket 01M3Z714XYJEHXHNWXKVXAYFQJ
 
-use std::fmt::{self, Write as _};
+use std::fmt;
 use std::io::{BufRead, Write};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, mpsc};
@@ -75,15 +75,11 @@ impl Token {
     /// # Errors
     ///
     /// [`ServeError::Entropy`] when the OS random source fails.
+    // frob:ticket 01M9PY4HN4ZR3XNS7K08P8497P
     pub fn generate() -> Result<Self, ServeError> {
         let mut bytes = [0u8; TOKEN_BYTES];
         getrandom::fill(&mut bytes).map_err(|e| ServeError::Entropy(e.to_string()))?;
-        let hex = bytes
-            .iter()
-            .fold(String::with_capacity(TOKEN_BYTES * 2), |mut acc, b| {
-                write!(acc, "{b:02x}").ok();
-                acc
-            });
+        let hex = gob_text::hex_lower(&bytes);
         tracing::debug!("launch token generated");
         Ok(Self(hex))
     }

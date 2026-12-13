@@ -645,6 +645,7 @@ dependencies = [
  "gob-exec",
  "gob-fs",
  "gob-path",
+ "gob-text",
  "gob-time",
  "jsonschema",
  "serde",
@@ -1346,6 +1347,7 @@ dependencies = [
  "gob-product",
  "gob-rules",
  "gob-symbols",
+ "gob-text",
  "gob-time",
  "gob-trust",
  "gob-walk",
@@ -3182,6 +3184,7 @@ name = "gob-serve"
 version = "0.533.4"
 dependencies = [
  "getrandom 0.3.4",
+ "gob-text",
  "serde_json",
  "subtle",
  "thiserror",

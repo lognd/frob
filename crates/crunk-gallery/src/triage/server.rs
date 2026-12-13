@@ -2,7 +2,6 @@
 
 // frob:ticket 01M43ATE06MNRNVJJ314KW24RJ
 
-use std::fmt::Write as _;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
@@ -324,13 +323,11 @@ pub fn accept_token(candidate: &str) -> Result<String, TriageError> {
 /// # Errors
 ///
 /// [`TriageError::Invalid`] when the system random source fails.
+// frob:ticket 01M9PY4HN4ZR3XNS7K08P8497P
 pub fn new_token() -> Result<String, TriageError> {
     let mut bytes = [0u8; 16];
     getrandom::fill(&mut bytes).map_err(|e| TriageError::Invalid(format!("no randomness: {e}")))?;
-    Ok(bytes.iter().fold(String::new(), |mut acc, b| {
-        write!(acc, "{b:02x}").ok();
-        acc
-    }))
+    Ok(gob_text::hex_lower(&bytes))
 }
 
 /// Bind `127.0.0.1:port` (0 picks a free port); the caller reads the address, then calls [`serve`].

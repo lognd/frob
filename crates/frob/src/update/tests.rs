@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::io::{Cursor, Write};
 use std::path::Path;
 
+use gob_text::hex_lower;
 use sha2::{Digest, Sha256};
 
 use super::identity::{Build, Channel};
@@ -74,16 +75,6 @@ impl Prompter for Script {
     }
 }
 
-fn hex(bytes: &[u8]) -> String {
-    use std::fmt::Write as _;
-    Sha256::digest(bytes)
-        .iter()
-        .fold(String::new(), |mut s, b| {
-            write!(s, "{b:02x}").ok();
-            s
-        })
-}
-
 /// The binary a release carries, tagged so it can be told from the old one.
 fn new_bytes(tag: &str) -> Vec<u8> {
     format!("MZ-new-{tag}").into_bytes()
@@ -103,6 +94,7 @@ fn zip_of(name: &str, body: &[u8]) -> Vec<u8> {
 
 impl Fake {
     /// Publish a release `tag` whose archives are named by `name_of`.
+    // frob:ticket 01M9PY4HN4ZR3XNS7K08P8497P
     fn publish(&mut self, tag: &str, prerelease: bool, name_of: impl Fn(&Product) -> String) {
         let mut assets = Vec::new();
         for p in PRODUCTS {
@@ -113,7 +105,7 @@ impl Fake {
                 name,
                 url: url.clone(),
                 size: archive.len() as u64,
-                digest: Some(format!("sha256:{}", hex(&archive))),
+                digest: Some(format!("sha256:{}", hex_lower(&Sha256::digest(&archive)))),
             });
             self.files.insert(url, archive);
         }

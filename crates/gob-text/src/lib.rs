@@ -27,6 +27,7 @@
 
 mod citation;
 mod file;
+mod hex;
 mod ident;
 mod line_index;
 mod quote;
@@ -37,6 +38,7 @@ mod wildcard;
 
 pub use citation::{Citation, Headings, Locator, scan_line, scan_markdown};
 pub use file::{FileId, FileInterner, Span};
+pub use hex::hex_lower;
 pub use ident::{
     is_alnum_ident, is_code_ident_byte, is_css_name, is_css_name_byte, is_dashed_ident,
 };

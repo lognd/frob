@@ -9,6 +9,7 @@ use std::io::{Cursor, Read};
 use std::path::{Path, PathBuf};
 
 use gob_path::Shown;
+use gob_text::hex_lower as hex;
 use sha2::{Digest, Sha256};
 
 use super::source::Asset;
@@ -235,16 +236,6 @@ fn check_hashes(
     Ok(Verified {
         sha256: got,
         checked_against: published.into_iter().map(|(s, _)| s).collect(),
-    })
-}
-
-/// Lowercase hex of `bytes`.
-// frob:ticket 01M9N1GDHZEJJE83AZY2VQ4D4F
-fn hex(bytes: &[u8]) -> String {
-    use std::fmt::Write as _;
-    bytes.iter().fold(String::new(), |mut s, b| {
-        write!(s, "{b:02x}").ok();
-        s
     })
 }
 

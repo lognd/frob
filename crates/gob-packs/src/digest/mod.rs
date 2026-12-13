@@ -7,7 +7,6 @@
 //! device files and paths escaping the root are refused as PACK005 and no
 //! digest is produced.
 
-use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
 
@@ -52,11 +51,9 @@ pub fn tree_digest(root: &Path, included: &[Digest]) -> Result<Digest, PackError
 }
 
 /// Renders a digest as lowercase hex.
+// frob:ticket 01M9PY4HN4ZR3XNS7K08P8497P
 pub fn to_hex(d: &Digest) -> String {
-    d.iter().fold(String::with_capacity(64), |mut s, b| {
-        write!(s, "{b:02x}").ok();
-        s
-    })
+    gob_text::hex_lower(d)
 }
 
 fn bad(file: &str, key: &str, reason: impl Into<String>) -> PackError {
