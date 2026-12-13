@@ -4,9 +4,10 @@ title = "frob doctor takes 28 s and ticket doctor 20 s on a 4341-ticket ledger, 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 5
 reporter = "lognd"
 created = "2026-12-13T06:18:21Z"
-updated = "2026-12-13T06:18:21Z"
+updated = "2026-12-13T06:18:23Z"
 
 [[acceptance]]
 text = "frob doctor on a 4000-ticket ledger finishes in a few seconds; absent land commits yield one aggregated warning, not one per ticket"
