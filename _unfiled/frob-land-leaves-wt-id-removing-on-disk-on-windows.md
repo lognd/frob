@@ -4,7 +4,8 @@ title = "frob land leaves .wt/<id>.removing on disk on Windows"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T22:05:45Z"
-updated = "2026-12-12T22:05:45Z"
+updated = "2026-12-13T03:51:23Z"
 +++
