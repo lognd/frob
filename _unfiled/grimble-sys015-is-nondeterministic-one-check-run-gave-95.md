@@ -4,7 +4,8 @@ title = "grimble SYS015 is nondeterministic: one check run gave 95 findings, rep
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T03:05:35Z"
-updated = "2026-12-13T03:05:35Z"
+updated = "2026-12-13T03:51:08Z"
 +++
