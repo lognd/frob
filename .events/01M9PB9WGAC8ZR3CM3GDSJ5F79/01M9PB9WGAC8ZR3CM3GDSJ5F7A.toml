@@ -1,0 +1,8 @@
+kind = "create"
+title = "mirror recreate and proposals accept take the destination repo from repo-controlled frob.toml without checking it against the origin remote"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-13T00:02:07Z"
+actor = "lognd"
+rev = 1
