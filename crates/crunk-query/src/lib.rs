@@ -478,6 +478,7 @@ pub fn close_matches<'a>(wanted: &str, candidates: impl Iterator<Item = &'a str>
 }
 
 /// Each candidate within `limit` edits of `wanted` (or containing it), scored by distance.
+// frob:ticket 01M9R5EM9XMGQV2W12H3GFCG9Q
 fn score_matches<'a>(
     wanted: &str,
     limit: usize,
@@ -495,23 +496,8 @@ fn score_matches<'a>(
             if wanted_chars.abs_diff(lower.chars().count()) > limit {
                 return None;
             }
-            let distance = edit_distance(wanted, &lower);
+            let distance = gob_text::edit_distance(wanted, &lower);
             (distance <= limit).then_some((distance, c))
         })
         .collect()
-}
-
-/// Levenshtein distance between `a` and `b`.
-fn edit_distance(a: &str, b: &str) -> usize {
-    let b: Vec<char> = b.chars().collect();
-    let mut prev: Vec<usize> = (0..=b.len()).collect();
-    for (i, ca) in a.chars().enumerate() {
-        let mut cur = vec![i + 1];
-        for (j, cb) in b.iter().enumerate() {
-            let cost = usize::from(ca != *cb);
-            cur.push((prev[j] + cost).min(prev[j + 1] + 1).min(cur[j] + 1));
-        }
-        prev = cur;
-    }
-    prev[b.len()]
 }

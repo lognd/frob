@@ -67,30 +67,13 @@ pub struct ExplainData {
     pub page: String,
 }
 
-/// Levenshtein distance between two strings, by chars.
-fn distance(a: &str, b: &str) -> usize {
-    let b: Vec<char> = b.chars().collect();
-    let mut row: Vec<usize> = (0..=b.len()).collect();
-    for (i, ca) in a.chars().enumerate() {
-        let mut diag = row[0];
-        row[0] = i + 1;
-        for (j, cb) in b.iter().enumerate() {
-            let above = row[j + 1];
-            row[j + 1] = (diag + usize::from(ca != *cb))
-                .min(above + 1)
-                .min(row[j] + 1);
-            diag = above;
-        }
-    }
-    row[b.len()]
-}
-
 /// The ids of `pages` closest to `wanted` (upper-case), best first, at most `SUGGESTIONS`.
+// frob:ticket 01M9R5EM9XMGQV2W12H3GFCG9Q
 pub fn closest(pages: &[Page], wanted: &str) -> Vec<&'static str> {
     let mut scored: Vec<(usize, &'static str)> = pages
         .iter()
         .map(|(id, _)| {
-            let mut d = distance(id, wanted);
+            let mut d = gob_text::edit_distance(id, wanted);
             if id.starts_with(wanted) || wanted.starts_with(id) {
                 d = d.min(1);
             }

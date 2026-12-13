@@ -142,10 +142,16 @@ pub fn plan_new(
 }
 
 /// The [`MilestoneError::UnknownVersion`] for `input`, suggesting the closest of `existing`.
+// frob:ticket 01M9R5EM9XMGQV2W12H3GFCG9Q
 pub fn unknown_version(existing: &[Milestone], input: &str) -> MilestoneError {
     let mut scored: Vec<(usize, &str)> = existing
         .iter()
-        .map(|m| (distance(&m.version, input), m.version.as_str()))
+        .map(|m| {
+            (
+                gob_text::edit_distance(&m.version, input),
+                m.version.as_str(),
+            )
+        })
         .filter(|(d, _)| *d <= 3)
         .collect();
     scored.sort_unstable();
@@ -157,22 +163,6 @@ pub fn unknown_version(existing: &[Milestone], input: &str) -> MilestoneError {
             .map(|(_, v)| v.to_owned())
             .collect(),
     }
-}
-
-/// Levenshtein distance between two short strings.
-pub(crate) fn distance(a: &str, b: &str) -> usize {
-    let b: Vec<char> = b.chars().collect();
-    let mut row: Vec<usize> = (0..=b.len()).collect();
-    for (i, ca) in a.chars().enumerate() {
-        let mut prev = row[0];
-        row[0] = i + 1;
-        for (j, cb) in b.iter().enumerate() {
-            let cur = row[j + 1];
-            row[j + 1] = (prev + usize::from(ca != *cb)).min(row[j] + 1).min(cur + 1);
-            prev = cur;
-        }
-    }
-    row[b.len()]
 }
 
 #[cfg(test)]
@@ -199,12 +189,5 @@ mod tests {
         ] {
             assert!(parse_version(v).is_err(), "{v}");
         }
-    }
-
-    #[test]
-    fn distance_basics() {
-        assert_eq!(distance("0.532.0", "0.532.0"), 0);
-        assert_eq!(distance("0.532.0", "0.533.0"), 1);
-        assert_eq!(distance("", "abc"), 3);
     }
 }

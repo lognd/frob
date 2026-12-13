@@ -1084,21 +1084,6 @@ fn sys010(cx: &Cx<'_>, out: &mut Output) {
     }
 }
 
-/// Levenshtein distance of two strings, by characters.
-fn edit_distance(a: &str, b: &str) -> usize {
-    let b: Vec<char> = b.chars().collect();
-    let mut prev: Vec<usize> = (0..=b.len()).collect();
-    for (i, ca) in a.chars().enumerate() {
-        let mut cur = vec![i + 1];
-        for (j, cb) in b.iter().enumerate() {
-            let sub = prev[j] + usize::from(ca != *cb);
-            cur.push(sub.min(prev[j + 1] + 1).min(cur[j] + 1));
-        }
-        prev = cur;
-    }
-    prev[b.len()]
-}
-
 /// The real test ids of one file as `(qualifier text, selector spelling)` pairs.
 fn real_ids(file: &crate::code::CodeFile) -> Vec<(String, String)> {
     if let Some(lang) = gob_languages::Language::detect(&file.path) {
@@ -1130,6 +1115,7 @@ fn real_ids(file: &crate::code::CodeFile) -> Vec<(String, String)> {
 }
 
 /// A `; nearest real id: ...` suffix naming the closest test id of the clause's files, or empty.
+// frob:ticket 01M9R5EM9XMGQV2W12H3GFCG9Q
 fn nearest_hint(cx: &Cx<'_>, c: &crate::model::Clause) -> String {
     let Some(sel) = c.selector.as_ref() else {
         return String::new();
@@ -1151,7 +1137,7 @@ fn nearest_hint(cx: &Cx<'_>, c: &crate::model::Clause) -> String {
         .filter_map(|m| cx.code.file(&m.path))
         .flat_map(real_ids)
         .filter(|(q, _)| q.chars().count().abs_diff(wanted) <= reach)
-        .map(|(q, spelled)| (edit_distance(want, &q), spelled))
+        .map(|(q, spelled)| (gob_text::edit_distance(want, &q), spelled))
         .min_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
     match best {
         Some((d, spelled)) if d <= reach => {

@@ -4,7 +4,6 @@
 
 use frob_ledger::TicketId;
 
-use crate::milestone::distance;
 use crate::model::{Cycle, Day, ObjectId, State};
 
 /// A cycle request that cannot be honoured, each with the fix the caller needs.
@@ -254,10 +253,11 @@ pub fn plan_next(
 }
 
 /// The [`CycleError::Unknown`] for `input`, suggesting the closest aliases of `existing`.
+// frob:ticket 01M9R5EM9XMGQV2W12H3GFCG9Q
 pub fn unknown_cycle(existing: &[Cycle], input: &str) -> CycleError {
     let mut scored: Vec<(usize, String)> = existing
         .iter()
-        .map(|c| (distance(&c.alias(), input), c.alias()))
+        .map(|c| (gob_text::edit_distance(&c.alias(), input), c.alias()))
         .filter(|(d, _)| *d <= 6)
         .collect();
     scored.sort_unstable();

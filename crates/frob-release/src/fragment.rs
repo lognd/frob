@@ -108,6 +108,7 @@ impl Prefixes {
 /// product (but not equal) is a probable typo and is refused with a did-you-mean; any other
 /// word and colon (for example `Note:`) is ordinary text and files under the first product.
 // frob:ticket 01M9BV3411DHTHVDDC2X7M780D
+// frob:ticket 01M9R5EM9XMGQV2W12H3GFCG9Q
 fn split_product(
     file: &str,
     body: &str,
@@ -124,7 +125,7 @@ fn split_product(
         }
         if let Some(p) = prefixes
             .accepted()
-            .find(|p| edit_distance(&p.to_ascii_lowercase(), &word) <= 2)
+            .find(|p| gob_text::edit_distance(&p.to_ascii_lowercase(), &word) <= 2)
         {
             return Err(FragmentError::UnknownProduct {
                 file: file.to_owned(),
@@ -135,24 +136,6 @@ fn split_product(
         }
     }
     Ok((prefixes.default_product().to_owned(), join_lines(first)))
-}
-
-/// Levenshtein distance between two ASCII words.
-fn edit_distance(a: &str, b: &str) -> usize {
-    let (a, b) = (a.as_bytes(), b.as_bytes());
-    let mut prev: Vec<usize> = (0..=b.len()).collect();
-    for (i, ca) in a.iter().enumerate() {
-        let mut cur = vec![i + 1];
-        for (j, cb) in b.iter().enumerate() {
-            cur.push(
-                (prev[j] + usize::from(ca != cb))
-                    .min(prev[j + 1] + 1)
-                    .min(cur[j] + 1),
-            );
-        }
-        prev = cur;
-    }
-    prev[b.len()]
 }
 
 fn join_lines(s: &str) -> String {

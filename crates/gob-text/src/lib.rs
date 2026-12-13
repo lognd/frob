@@ -26,6 +26,7 @@
 //! ```
 
 mod citation;
+mod distance;
 mod file;
 mod hex;
 mod ident;
@@ -37,6 +38,7 @@ mod source;
 mod wildcard;
 
 pub use citation::{Citation, Headings, Locator, scan_line, scan_markdown};
+pub use distance::{edit_distance, edit_distance_swap};
 pub use file::{FileId, FileInterner, Span};
 pub use hex::hex_lower;
 pub use ident::{

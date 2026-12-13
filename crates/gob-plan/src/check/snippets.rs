@@ -235,6 +235,7 @@ fn name_of(mv: &MetaVar) -> Option<String> {
 }
 
 /// GRL008 for every named metavariable of a fix snippet that no matcher binds.
+// frob:ticket 01M9R5EM9XMGQV2W12H3GFCG9Q
 fn unbound(c: &Collected<'_>, out: &mut Vec<Diagnostic>) {
     let bound: Vec<(&str, &MetaVar)> = c
         .matchers
@@ -263,29 +264,13 @@ fn unbound(c: &Collected<'_>, out: &mut Vec<Diagnostic>) {
                 .with_help(format!("did you mean `${only}`?"));
         } else if let Some(near) = names
             .iter()
-            .min_by_key(|n| distance(n, name))
-            .filter(|n| distance(n, name) <= 2)
+            .min_by_key(|n| gob_text::edit_distance(n, name))
+            .filter(|n| gob_text::edit_distance(n, name) <= 2)
         {
             d = d.with_help(format!("did you mean `${near}`?"));
         }
         out.push(d);
     }
-}
-
-/// Edit distance between two metavariable names.
-fn distance(a: &str, b: &str) -> usize {
-    let b: Vec<char> = b.chars().collect();
-    let mut row: Vec<usize> = (0..=b.len()).collect();
-    for (i, ca) in a.chars().enumerate() {
-        let mut prev = row[0];
-        row[0] = i + 1;
-        for (j, cb) in b.iter().enumerate() {
-            let cur = row[j + 1];
-            row[j + 1] = (prev + usize::from(ca != *cb)).min(row[j] + 1).min(cur + 1);
-            prev = cur;
-        }
-    }
-    row[b.len()]
 }
 
 impl<'r> Collected<'r> {
