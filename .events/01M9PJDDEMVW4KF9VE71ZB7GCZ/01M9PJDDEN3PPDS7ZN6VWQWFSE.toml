@@ -1,0 +1,8 @@
+kind = "create"
+title = "ERR002 reports a discarded std process Command output/status/spawn Result as unresolved instead of certain"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-13T02:06:22Z"
+actor = "lognd"
+rev = 1
