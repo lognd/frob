@@ -4,7 +4,8 @@ title = "a V-model link to a goal or scenario is MDL006, so requirement rows and
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T22:05:50Z"
-updated = "2026-12-12T22:05:50Z"
+updated = "2026-12-13T03:51:39Z"
 +++
