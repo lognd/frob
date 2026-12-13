@@ -863,8 +863,8 @@ skips it).
 
 | Layer | Name | Crates |
 |---|---|---|
-| 0 | foundation | gob-path, gob-term |
-| 1 | base | crunk-values, frob-present, gob-caps, gob-fs, gob-log, gob-macros, gob-serve, gob-text, gob-time |
+| 0 | foundation | gob-path, gob-term, gob-text |
+| 1 | base | crunk-values, frob-present, gob-caps, gob-fs, gob-log, gob-macros, gob-serve, gob-time |
 | 2 | io | gob-exec, gob-languages, gob-lock, gob-walk |
 | 3 | repo | gob-git, gob-trust |
 | 4 | model | gob-cache, gob-ir |
