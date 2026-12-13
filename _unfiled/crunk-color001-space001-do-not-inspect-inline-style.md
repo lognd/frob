@@ -4,6 +4,7 @@ title = 'crunk COLOR001/SPACE001 do not inspect inline style attributes in HTML,
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-13T05:52:46Z"
 updated = "2026-12-13T05:52:46Z"
