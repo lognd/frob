@@ -1,0 +1,8 @@
+kind = "create"
+title = "LOG002 fires on a file of the logging module itself"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-13T10:55:53Z"
+actor = "lognd"
+rev = 1
