@@ -75,6 +75,25 @@ fn pages_reached_from_the_index_or_a_root_page_are_clean() {
     assert!(found.is_empty(), "{found:?}");
 }
 
+// frob:ticket 01M9PY6S8AYPRXE3W5V9GJR6ST
+// frob:tests doc007
+#[test]
+fn the_deferral_the_message_suggests_is_a_known_directive_and_silences_the_page() {
+    let found = doc007(&[
+        ("docs/README.md", "# Index\n"),
+        (
+            "docs/lost.md",
+            "# Lost\n\n<!-- frob:defer DOC007 because=\"tool entry\" ticket=01M9PY6S8AYPRXE3W5V9GJR6ST -->\n",
+        ),
+    ]);
+    assert!(
+        found
+            .iter()
+            .all(|f| f.severity != gob_rules::Severity::Error),
+        "{found:?}"
+    );
+}
+
 // frob:tests doc007
 #[test]
 fn historical_pages_are_exempt() {

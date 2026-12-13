@@ -1,0 +1,1 @@
+A regression test pins that the `frob:defer DOC007` comment the DOC007 message suggests is an accepted directive, not an unknown one (the message itself was corrected under 01M9P49ETMKNPDCXME9KHM5DDC).
