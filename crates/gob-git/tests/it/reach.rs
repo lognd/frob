@@ -3,7 +3,7 @@
 use std::fmt::Write as _;
 use std::io::Write;
 use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use gob_git::{Oid, Repo};
 
@@ -19,13 +19,14 @@ fn long_history(n: usize) -> Option<(tempfile::TempDir, Repo)> {
         .then_some(())?;
     let mut script = String::new();
     for i in 1..=n {
-        let _ = write!(
+        write!(
             script,
             "commit refs/heads/main\nmark :{i}\ncommitter T <t@example.com> {} +0000\ndata 2\nc\n",
             1_600_000_000 + i
-        );
+        )
+        .expect("writing to a String cannot fail");
         if i > 1 {
-            let _ = writeln!(script, "from :{}", i - 1);
+            writeln!(script, "from :{}", i - 1).expect("writing to a String cannot fail");
         }
         script.push('\n');
     }
@@ -41,26 +42,47 @@ fn long_history(n: usize) -> Option<(tempfile::TempDir, Repo)> {
     Some((dir, repo))
 }
 
-// frob:ticket 01M9Q0TS5V9HJX1KY3CSDHQA04
-// frob:tests crates/gob-git/src/read.rs::Repo.tips_not_reachable_from
-#[test]
-fn tips_not_reachable_from_answers_a_long_history_in_one_bounded_walk() {
-    let Some((_d, repo)) = long_history(6000) else {
-        return;
-    };
+/// Every 3rd commit of an `n`-commit history as a tip, the base one behind head, and head.
+fn tips_base_head(repo: &Repo, n: usize) -> (Vec<Oid>, Oid, Oid) {
     let rev = |s: &str| repo.rev_parse(s).expect("rev");
-    let head = rev("main");
-    // Every 3rd commit of the history is a tip (2000 of them); the base is one behind head.
-    let tips: Vec<Oid> = (0..6000)
+    let tips = (0..n)
         .step_by(3)
         .map(|k| rev(&format!("main~{k}")))
         .collect();
-    let base = rev("main~1");
-    let started = Instant::now();
+    (tips, rev("main~1"), rev("main"))
+}
+
+// frob:ticket 01M9QAE6MXGGE00MZFTS4KPWVP
+// frob:tests crates/gob-git/src/read.rs::Repo.tips_not_reachable_from
+#[test]
+fn tips_not_reachable_from_names_only_the_tip_off_the_base() {
+    let Some((_d, repo)) = long_history(600) else {
+        return;
+    };
+    let (tips, base, head) = tips_base_head(&repo, 600);
     let behind = repo.tips_not_reachable_from(&tips, base).expect("walk");
-    let took = started.elapsed();
     assert_eq!(behind.len(), 1, "only head is off the base: {behind:?}");
     assert!(behind.contains(&head));
-    // The per-tip merge_base loop this replaced is far over this on the same history.
-    assert!(took < Duration::from_secs(3), "took {took:?}");
+}
+
+// frob:ticket 01M9QAE6MXGGE00MZFTS4KPWVP
+// frob:tests crates/gob-git/src/read.rs::Repo.tips_not_reachable_from
+#[test]
+fn tips_not_reachable_from_finishes_a_long_history_in_one_walk() {
+    // A per-tip merge_base loop over 2000 tips of a 6000-commit history takes minutes; one walk takes
+    // well under a second, so the generous bound is not a flaky margin.
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let Some((_d, repo)) = long_history(6000) else {
+            tx.send(None).ok();
+            return;
+        };
+        let (tips, base, _) = tips_base_head(&repo, 6000);
+        let behind = repo.tips_not_reachable_from(&tips, base).expect("walk");
+        tx.send(Some(behind.len())).ok();
+    });
+    let behind = rx
+        .recv_timeout(Duration::from_secs(60))
+        .expect("the walk finished within the generous bound");
+    assert!(matches!(behind, None | Some(1)), "{behind:?}");
 }

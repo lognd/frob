@@ -160,7 +160,7 @@ fn planning_many_disjoint_fixes_is_not_quadratic() {
         let fixes: Vec<Fix> = (0..n)
             .map(|i| fix("R", vec![edit("min.css", i * 10, i * 10 + 7, "x")]))
             .collect();
-        let _ = tx.send(plan(fixes, Tier::A).accepted.len());
+        tx.send(plan(fixes, Tier::A).accepted.len()).ok();
     });
     let accepted = rx
         .recv_timeout(std::time::Duration::from_secs(60))

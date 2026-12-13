@@ -259,10 +259,8 @@ mod tests {
         assert_eq!(line_of("\u{e9}\nx", 1), 1);
     }
 
+    // frob:ticket 01M9QAE6MXGGE00MZFTS4KPWVP
     // frob:tests crates/gob-text/src/line_index.rs::line_at
-    // frob:tests crates/gob-text/src/line_index.rs::try_line_at
-    // frob:tests crates/gob-text/src/line_index.rs::from_bytes
-    // frob:tests crates/gob-text/src/line_index.rs::default
     #[test]
     fn line_at_matches_line_of_for_every_offset_and_clamps() {
         for text in ["", "a", "a\nb\nc", "a\r\nb\n", "\n\n", "\u{e9}\nx\n"] {
@@ -276,7 +274,12 @@ mod tests {
             }
             assert_eq!(idx.line_at(usize::MAX), idx.line_at(text.len()));
         }
-        // A newline byte belongs to the line it ends; the next byte starts the next line.
+    }
+
+    // frob:ticket 01M9QAE6MXGGE00MZFTS4KPWVP
+    // frob:tests crates/gob-text/src/line_index.rs::line_at
+    #[test]
+    fn line_at_puts_a_newline_byte_on_the_line_it_ends() {
         let idx = LineIndex::new("a\nb").unwrap();
         assert_eq!((idx.line_at(1), idx.line_at(2)), (1, 2));
         // The vector the crunk-rules newline-table copy pinned before it moved here.
@@ -286,15 +289,30 @@ mod tests {
             .map(|at| idx.line_at(*at))
             .collect();
         assert_eq!(lines, vec![1, 1, 2, 2, 3, 4]);
-        // The strict form agrees in range and refuses past the end, as the two copies did.
+    }
+
+    // frob:ticket 01M9QAE6MXGGE00MZFTS4KPWVP
+    // frob:tests crates/gob-text/src/line_index.rs::try_line_at
+    #[test]
+    fn try_line_at_agrees_in_range_and_refuses_past_the_end() {
         let idx = LineIndex::new("a\nb").unwrap();
         assert_eq!((idx.try_line_at(0), idx.try_line_at(3)), (Some(1), Some(2)));
         assert_eq!(idx.try_line_at(4), None);
         assert_eq!(idx.try_line_at(usize::MAX), None);
-        // Raw bytes that are not UTF-8 keep their own offsets.
+    }
+
+    // frob:ticket 01M9QAE6MXGGE00MZFTS4KPWVP
+    // frob:tests crates/gob-text/src/line_index.rs::from_bytes
+    #[test]
+    fn raw_bytes_keep_their_own_offsets() {
         let raw = LineIndex::from_bytes(b"\xff\n\xfe\nz").unwrap();
         assert_eq!((raw.line_at(0), raw.line_at(2), raw.line_at(5)), (1, 2, 3));
-        // The empty-text fallback reads every offset as line 1.
+    }
+
+    // frob:ticket 01M9QAE6MXGGE00MZFTS4KPWVP
+    // frob:tests crates/gob-text/src/line_index.rs::default
+    #[test]
+    fn the_empty_fallback_reads_every_offset_as_line_one() {
         assert_eq!(LineIndex::default().line_at(40), 1);
     }
 
