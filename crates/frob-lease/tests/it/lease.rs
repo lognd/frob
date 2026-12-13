@@ -613,7 +613,7 @@ fn rescope_into_another_live_lease_is_refused_and_leaves_the_lease() {
         LeaseError::Held {
             holder: h, ticket, ..
         } => {
-            assert_eq!(h, holder("bob"));
+            assert_eq!(*h, holder("bob"));
             assert_eq!(ticket, b);
         }
         other => panic!("{other:?}"),
@@ -1460,4 +1460,128 @@ fn acquire_and_refusal_are_journaled_as_activity_signals() {
     );
     // The journal lives in the git common dir, never in the work tree.
     assert!(!dir.path().join("frob").exists());
+}
+
+/// A store whose holders have changed exactly `changed` (frob:ticket 01M9PM41DTGNX91BY3VRW11TDQ).
+fn store_with_changes(dir: &Path, changed: Option<&[&str]>) -> LeaseStore {
+    let changed: Option<std::collections::BTreeSet<String>> =
+        changed.map(|c| c.iter().map(|s| (*s).to_owned()).collect());
+    store_in(dir, LeaseConfig::default()).with_change_reader(move |_| changed.clone())
+}
+
+// frob:ticket 01M9PM41DTGNX91BY3VRW11TDQ
+// frob:tests crates/frob-lease/src/store.rs::acquire
+#[test]
+fn a_broad_lease_does_not_block_a_path_its_holder_has_not_changed() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let store = store_with_changes(dir.path(), Some(&["docs/review/a.md"]));
+    let (a, b) = (TicketId::mint(), TicketId::mint());
+    store
+        .acquire(a, &holder("alice"), &scope(&["docs/review/**"]))
+        .expect("alice holds the whole directory");
+    store
+        .acquire(b, &holder("bob"), &scope(&["docs/review/b.md"]))
+        .expect("bob takes a file alice never touched");
+}
+
+// frob:ticket 01M9PM41DTGNX91BY3VRW11TDQ
+// frob:tests crates/frob-lease/src/store.rs::acquire
+#[test]
+fn a_broad_lease_still_blocks_a_path_its_holder_changed_and_names_the_holder_and_idle_age() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let store = store_with_changes(dir.path(), Some(&["docs/review/a.md"]));
+    let (a, b) = (TicketId::mint(), TicketId::mint());
+    store
+        .acquire(a, &holder("alice"), &scope(&["docs/review/**"]))
+        .expect("alice");
+    let err = store
+        .acquire(b, &holder("bob"), &scope(&["docs/review/a.md"]))
+        .expect_err("alice changed that file");
+    let text = err.to_string();
+    assert!(
+        matches!(&err, LeaseError::Held { ticket, .. } if *ticket == a),
+        "{text}"
+    );
+    assert!(text.contains("alice") && text.contains("idle"), "{text}");
+    assert!(text.contains("docs/review/a.md"), "{text}");
+}
+
+// frob:ticket 01M9PM41DTGNX91BY3VRW11TDQ
+// frob:tests crates/frob-lease/src/store.rs::rescope
+#[test]
+fn widening_onto_an_untouched_path_of_a_broad_lease_works_and_a_changed_one_is_refused() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let store = store_with_changes(dir.path(), Some(&["docs/review/a.md"]));
+    let (a, b) = (TicketId::mint(), TicketId::mint());
+    store
+        .acquire(a, &holder("alice"), &scope(&["docs/review/**"]))
+        .expect("alice");
+    store
+        .acquire(b, &holder("bob"), &scope(&["docs/other/**"]))
+        .expect("bob");
+    store
+        .rescope(
+            b,
+            &holder("bob"),
+            &scope(&["docs/other/**", "docs/review/s.md"]),
+            store.config(),
+        )
+        .expect("an untouched path is free");
+    let err = store
+        .rescope(
+            b,
+            &holder("bob"),
+            &scope(&["docs/other/**", "docs/review/s.md", "docs/review/a.md"]),
+            store.config(),
+        )
+        .expect_err("a changed path is held");
+    assert!(matches!(err, LeaseError::Held { ticket, .. } if ticket == a));
+}
+
+// frob:ticket 01M9PM41DTGNX91BY3VRW11TDQ
+// frob:tests crates/frob-lease/src/store.rs::acquire
+#[test]
+fn a_broad_lease_whose_changes_are_unknown_keeps_blocking_everything_under_it() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let store = store_with_changes(dir.path(), None);
+    let (a, b) = (TicketId::mint(), TicketId::mint());
+    store
+        .acquire(a, &holder("alice"), &scope(&["docs/review/**"]))
+        .expect("alice");
+    assert!(matches!(
+        store.acquire(b, &holder("bob"), &scope(&["docs/review/b.md"])),
+        Err(LeaseError::Held { .. })
+    ));
+}
+
+// frob:ticket 01M9PM41DTGNX91BY3VRW11TDQ
+// frob:tests crates/frob-lease/src/store.rs::acquire
+#[test]
+fn a_literal_lease_entry_stays_reserved_even_when_unchanged() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let store = store_with_changes(dir.path(), Some(&[]));
+    let (a, b) = (TicketId::mint(), TicketId::mint());
+    store
+        .acquire(a, &holder("alice"), &scope(&["docs/review/a.md"]))
+        .expect("alice");
+    assert!(matches!(
+        store.acquire(b, &holder("bob"), &scope(&["docs/review/a.md"])),
+        Err(LeaseError::Held { .. })
+    ));
+}
+
+// frob:ticket 01M9PM41DTGNX91BY3VRW11TDQ
+// frob:tests crates/frob-lease/src/store.rs::contending_snapshot
+#[test]
+fn the_contending_snapshot_lists_only_what_a_broad_holder_changed() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let store = store_with_changes(dir.path(), Some(&["docs/review/a.md"]));
+    let a = TicketId::mint();
+    store
+        .acquire(a, &holder("alice"), &scope(&["docs/review/**", "src/x.rs"]))
+        .expect("alice");
+    let snap = store.contending_snapshot().expect("snapshot");
+    assert_eq!(snap.len(), 1);
+    assert_eq!(snap[0].scope, scope(&["docs/review/a.md", "src/x.rs"]));
+    assert_eq!(store.live_snapshot().expect("raw")[0].scope.len(), 2);
 }

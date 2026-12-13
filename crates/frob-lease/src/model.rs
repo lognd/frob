@@ -87,6 +87,14 @@ impl Lease {
             .saturating_add(i64::try_from(self.ttl_secs).unwrap_or(i64::MAX))
     }
 
+    /// Seconds since the holder last renewed or touched the lease (frob:ticket 01M9PM41DTGNX91BY3VRW11TDQ).
+    pub fn idle_secs(&self, now: Stamp) -> u32 {
+        let last = self.touched_at.map_or(self.renewed_at.unix(), |t| {
+            t.unix().max(self.renewed_at.unix())
+        });
+        u32::try_from((now.unix() - last).max(0)).unwrap_or(u32::MAX)
+    }
+
     /// True while `now` is before the expiry.
     pub fn is_live(&self, now: Stamp) -> bool {
         now.unix() < self.expires_at()

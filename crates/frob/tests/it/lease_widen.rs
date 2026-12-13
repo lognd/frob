@@ -499,3 +499,25 @@ fn lease_widen_wait_succeeds_once_the_holder_releases() {
 fn code_of(out: &std::process::Output) -> i32 {
     out.status.code().expect("exit code")
 }
+
+// frob:ticket 01M9PM41DTGNX91BY3VRW11TDQ
+// frob:tests crates/frob/src/lease_cmd.rs::run
+#[test]
+fn from_diff_that_absorbs_nothing_because_another_lease_holds_the_file_fails_naming_the_holder() {
+    let repo = Repo::new();
+    let (id, t) = repo.leased("Test User", "a/**");
+    repo.leased("Someone Else", "held/**");
+    repo.touch("held/x.rs");
+    let out = repo.frob(&["lease", "widen", &id, "--from-diff", "--base", "main"]);
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert_eq!(code(&out), 3, "{text}");
+    assert!(
+        text.contains("E-LEASE-HELD") && text.contains("Someone Else"),
+        "{text}"
+    );
+    assert!(
+        text.contains("idle") && text.contains("held/x.rs"),
+        "{text}"
+    );
+    assert_eq!(repo.lease_scope(t), ["a/**"]);
+}

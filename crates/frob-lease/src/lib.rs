@@ -15,6 +15,7 @@
 //! for `ticket doable`), [`scope001`], and [`register`] for the `lease list` and
 //! `lease list --contention` verbs.
 
+pub mod changes;
 pub mod config;
 pub mod error;
 pub mod fragment_kind;

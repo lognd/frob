@@ -213,6 +213,7 @@ impl Command for LeaseWiden {
         })
     }
 
+    // frob:ticket 01M9PM41DTGNX91BY3VRW11TDQ
     fn run(&self, ctx: &Context) -> Outcome<WidenData> {
         let ledger = open(ctx)?;
         let id = resolve(&ledger, &self.ticket)?;
@@ -230,6 +231,21 @@ impl Command for LeaseWiden {
                 &table.base,
             )
             .map_err(|e| CliError::Usage(e.to_string()))?;
+            // frob:ticket 01M9PM41DTGNX91BY3VRW11TDQ
+            let nothing_new =
+                plan.add.is_empty() && self.globs.is_empty() && self.new_globs.is_empty();
+            if let (true, Some((path, other))) = (nothing_new, plan.held.first())
+                && let Some(h) = store.live_lease(*other)?
+            {
+                return Err(LeaseError::Held {
+                    idle_secs: h.idle_secs(store.clock_now()),
+                    holder: Box::new(h.holder),
+                    ticket: *other,
+                    since: h.acquired_at,
+                    overlap: path.clone(),
+                }
+                .into());
+            }
             (plan.add, plan.held)
         } else {
             (Vec::new(), Vec::new())
@@ -324,9 +340,10 @@ fn own_lease(store: &LeaseStore, id: TicketId, actor: &str) -> Result<Lease, Cli
     if lease.holder.actor != actor {
         tracing::info!(ticket = %id, holder = %lease.holder, %actor, "refused: not the holder");
         return Err(LeaseError::Held {
-            holder: lease.holder,
+            idle_secs: lease.idle_secs(store.clock_now()),
             ticket: id,
             since: lease.acquired_at,
+            holder: Box::new(lease.holder),
             overlap: SAME_TICKET.to_owned(),
         }
         .into());

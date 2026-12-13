@@ -25,6 +25,7 @@ use gob_time::Clock;
 use schemars::JsonSchema;
 use serde::Serialize;
 
+use crate::changes::{ChangeReader, holder_changes, narrowed_lease};
 use crate::config::LeaseConfig;
 use crate::error::{LeaseError, SAME_TICKET};
 use crate::model::{Holder, Lease, StealRecord, Waiter};
@@ -107,6 +108,16 @@ pub struct LeaseStore {
     resolver: Resolver,
     clock: Arc<dyn Clock>,
     agent: Option<String>,
+    changes: ChangeSource,
+}
+
+/// How a broad holder's changed paths are read.
+struct ChangeSource(Arc<ChangeReader>);
+
+impl std::fmt::Debug for ChangeSource {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("ChangeSource")
+    }
 }
 
 impl LeaseStore {
@@ -152,6 +163,7 @@ impl LeaseStore {
             agent: std::env::var(frob_ledger::claim_agent::AGENT_ENV)
                 .ok()
                 .filter(|a| !a.trim().is_empty()),
+            changes: ChangeSource(Arc::new(holder_changes)),
         })
     }
 
@@ -167,6 +179,42 @@ impl LeaseStore {
     /// The clock instant at the whole-second precision of lease files.
     fn now(&self) -> Stamp {
         self.clock.now().seconds()
+    }
+
+    /// The clock instant, for ages in refusals.
+    // frob:ticket 01M9PM41DTGNX91BY3VRW11TDQ
+    pub fn clock_now(&self) -> Stamp {
+        self.now()
+    }
+
+    /// Read holders' changed paths with `read` instead of git.
+    // frob:ticket 01M9PM41DTGNX91BY3VRW11TDQ
+    #[must_use]
+    pub fn with_change_reader(
+        mut self,
+        read: impl Fn(&Lease) -> Option<std::collections::BTreeSet<String>> + Send + Sync + 'static,
+    ) -> Self {
+        self.changes = ChangeSource(Arc::new(read));
+        self
+    }
+
+    /// `live` with every wildcard entry narrowed to what its holder changed, minus `skip`'s own lease.
+    // frob:ticket 01M9PM41DTGNX91BY3VRW11TDQ
+    fn contenders(&self, live: &[Lease], skip: Option<TicketId>) -> Vec<Lease> {
+        live.iter()
+            .filter(|l| Some(l.ticket) != skip)
+            .map(|l| narrowed_lease(l, &*self.changes.0))
+            .collect()
+    }
+
+    /// Live leases as contenders see them: wildcard entries narrowed to what the holder changed (read-only).
+    ///
+    /// # Errors
+    ///
+    /// I/O and format failures.
+    // frob:ticket 01M9PM41DTGNX91BY3VRW11TDQ
+    pub fn contending_snapshot(&self) -> Result<Vec<Lease>, LeaseError> {
+        Ok(self.contenders(&self.live_snapshot()?, None))
     }
 
     /// Set the agent label stamped on newly taken claims (default: `FROB_AGENT` at open time).
@@ -454,9 +502,10 @@ impl LeaseStore {
             tracing::info!(%ticket, holder = %e.holder, "acquire refused: ticket held");
             self.record_signal(ticket, |at| Signal::LeaseRefused { at });
             return Err(LeaseError::Held {
-                holder: e.holder.clone(),
+                holder: Box::new(e.holder.clone()),
                 ticket,
                 since: e.acquired_at,
+                idle_secs: e.idle_secs(now),
                 overlap: SAME_TICKET.to_owned(),
             }
             .into());
@@ -481,7 +530,7 @@ impl LeaseStore {
         if existing.is_none() {
             self.check_queue(ticket, scope, now)?;
         }
-        for other in live.iter().filter(|l| l.ticket != ticket) {
+        for other in &self.contenders(&live, Some(ticket)) {
             if let Some(overlap) = scopes_overlap(
                 (scope, ticket),
                 (&other.scope, other.ticket),
@@ -491,9 +540,10 @@ impl LeaseStore {
                 tracing::info!(%ticket, other = %other.ticket, holder = %other.holder, %overlap, "acquire refused: overlap");
                 self.record_signal(ticket, |at| Signal::LeaseRefused { at });
                 return Err(LeaseError::Held {
-                    holder: other.holder.clone(),
+                    holder: Box::new(other.holder.clone()),
                     ticket: other.ticket,
                     since: other.acquired_at,
+                    idle_secs: other.idle_secs(now),
                     overlap,
                 }
                 .into());
@@ -742,7 +792,7 @@ impl LeaseStore {
         let now = self.now();
         let mut lease = self.find(ticket)?.ok_or(LeaseError::NotHeld { ticket })?;
         if &lease.holder != holder {
-            return Err(held_by(&lease, SAME_TICKET));
+            return Err(held_by(&lease, self.now(), SAME_TICKET));
         }
         lease.renewed_at = now;
         lease.ttl_secs = self.cfg.ttl_secs;
@@ -766,7 +816,7 @@ impl LeaseStore {
         let now = self.now();
         let mut lease = self.find(ticket)?.ok_or(LeaseError::NotHeld { ticket })?;
         if &lease.holder != holder {
-            return Err(held_by(&lease, SAME_TICKET));
+            return Err(held_by(&lease, self.now(), SAME_TICKET));
         }
         lease.renewed_at = now;
         lease.ttl_secs = self.cfg.ttl_secs;
@@ -793,7 +843,7 @@ impl LeaseStore {
         let lock = self.lock()?;
         let mut lease = self.find(ticket)?.ok_or(LeaseError::NotHeld { ticket })?;
         if &lease.holder != holder {
-            return Err(held_by(&lease, SAME_TICKET));
+            return Err(held_by(&lease, self.now(), SAME_TICKET));
         }
         if lease.base.is_none() {
             lease.base = Some(base.to_owned());
@@ -839,7 +889,7 @@ impl LeaseStore {
         let now = self.now();
         let mut lease = self.find(ticket)?.ok_or(LeaseError::NotHeld { ticket })?;
         if &lease.holder != holder {
-            return Err(held_by(&lease, SAME_TICKET));
+            return Err(held_by(&lease, self.now(), SAME_TICKET));
         }
         let before = lease.holder_kind();
         lease.agent = agent;
@@ -870,7 +920,7 @@ impl LeaseStore {
         let lock = self.lock()?;
         let mut lease = self.find(ticket)?.ok_or(LeaseError::NotHeld { ticket })?;
         if &lease.holder != holder {
-            return Err(held_by(&lease, SAME_TICKET));
+            return Err(held_by(&lease, self.now(), SAME_TICKET));
         }
         lease.queued = queued;
         self.write(&lock, &lease)?;
@@ -976,7 +1026,7 @@ impl LeaseStore {
             .ok_or(LeaseError::NotHeld { ticket })?;
         if &lease.holder != holder {
             tracing::info!(%ticket, holder = %lease.holder, caller = %holder, "rescope refused: not the holder");
-            return Err(held_by(&lease, SAME_TICKET));
+            return Err(held_by(&lease, self.now(), SAME_TICKET));
         }
         if lease.scope == new_scope {
             tracing::debug!(%ticket, "rescope: scope already in force");
@@ -991,7 +1041,7 @@ impl LeaseStore {
             return Err(LeaseError::FragmentGlob { glob: glob.clone() });
         }
         if widens {
-            for other in live.iter().filter(|l| l.ticket != ticket) {
+            for other in &self.contenders(&live, Some(ticket)) {
                 if let Some(overlap) = scopes_overlap(
                     (new_scope, ticket),
                     (&other.scope, other.ticket),
@@ -1000,9 +1050,10 @@ impl LeaseStore {
                 )? {
                     tracing::info!(%ticket, other = %other.ticket, holder = %other.holder, %overlap, "rescope refused: overlap");
                     return Err(LeaseError::Held {
-                        holder: other.holder.clone(),
+                        holder: Box::new(other.holder.clone()),
                         ticket: other.ticket,
                         since: other.acquired_at,
+                        idle_secs: other.idle_secs(now),
                         overlap,
                     });
                 }
@@ -1166,11 +1217,13 @@ impl LeaseStore {
     }
 }
 
-fn held_by(lease: &Lease, overlap: &str) -> LeaseError {
+// frob:ticket 01M9PM41DTGNX91BY3VRW11TDQ
+fn held_by(lease: &Lease, now: Stamp, overlap: &str) -> LeaseError {
     LeaseError::Held {
-        holder: lease.holder.clone(),
+        holder: Box::new(lease.holder.clone()),
         ticket: lease.ticket,
         since: lease.acquired_at,
+        idle_secs: lease.idle_secs(now),
         overlap: overlap.to_owned(),
     }
 }

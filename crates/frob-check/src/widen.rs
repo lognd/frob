@@ -63,7 +63,7 @@ pub fn plan_from_diff(
         .into_iter()
         .map(|p| p.as_str().to_owned())
         .collect();
-    let others = store.live_snapshot()?;
+    let others = store.contending_snapshot()?;
     let plan = plan_absorb(id, &scope, &changed, &others, store.shared())?;
     tracing::info!(%id, %base, add = plan.add.len(), held = plan.held.len(), "diff widen planned");
     Ok(plan)

@@ -12,20 +12,32 @@ use crate::model::Holder;
 /// The `overlap` text of a [`LeaseError::Held`] caused by the ticket's own lease rather than a scope collision.
 pub const SAME_TICKET: &str = "the ticket itself";
 
+/// A short human age such as `45s`, `12m` or `3h 5m` (frob:ticket 01M9PM41DTGNX91BY3VRW11TDQ).
+fn idle_text(secs: u32) -> String {
+    match secs {
+        0..=119 => format!("{secs}s"),
+        120..=7199 => format!("{}m", secs / 60),
+        _ => format!("{}h {}m", secs / 3600, secs % 3600 / 60),
+    }
+}
+
 /// Why a lease operation did not happen.
 #[derive(Debug, thiserror::Error)]
 pub enum LeaseError {
     /// Another holder owns a lease that overlaps (or the ticket's own lease).
     #[error(
-        "E-LEASE-HELD: ticket {ticket} is leased by {holder} since {since}; overlap: {overlap}"
+        "E-LEASE-HELD: ticket {ticket} is leased by {holder} since {since}, idle {}; overlap: {overlap}",
+        idle_text(*idle_secs)
     )]
     Held {
-        /// The holder of the blocking lease.
-        holder: Holder,
+        /// The holder of the blocking lease (boxed to keep `LeaseError` small for clippy).
+        holder: Box<Holder>,
         /// The ticket the blocking lease belongs to.
         ticket: TicketId,
         /// When the blocking lease was taken.
         since: Stamp,
+        /// Seconds since the holder last renewed or touched the lease (frob:ticket 01M9PM41DTGNX91BY3VRW11TDQ).
+        idle_secs: u32,
         /// The globs or files that collide, comma separated.
         overlap: String,
     },
