@@ -10,8 +10,8 @@ This is the one index of every document under docs/. It lists each document with
 
 | You want | Read |
 |---|---|
-| to use frob | [guides/quickstart.md](guides/quickstart.md), then [guides/ticket-branch.md](guides/ticket-branch.md), [guides/hooks.md](guides/hooks.md) and [guides/coverage.md](guides/coverage.md) |
-| to use grimble | [guides/grimble.md](guides/grimble.md), then the rule packs [grimble-sysdesign](packs/grimble-sysdesign.md) and [grimble-websec](packs/grimble-websec.md) |
+| to use frob | [guides/quickstart.md](guides/quickstart.md), then [guides/ticket-triage.md](guides/ticket-triage.md) (inbox and tracker proposals), [guides/ticket-branch.md](guides/ticket-branch.md), [guides/hooks.md](guides/hooks.md) and [guides/coverage.md](guides/coverage.md) |
+| to use grimble | [guides/grimble.md](guides/grimble.md), then [guides/grimble-scenarios-and-rules.md](guides/grimble-scenarios-and-rules.md) (scenarios, `show`, `trace`, your own rules), then the rule packs [grimble-sysdesign](packs/grimble-sysdesign.md) and [grimble-websec](packs/grimble-websec.md) |
 | to use crunk | [guides/crunk-quickstart.md](guides/crunk-quickstart.md) (init, check, fix, explain, suppress, CI), then [guides/crunk.md](guides/crunk.md) for every verb; coming from the Python crunk: [migration/crunk-from-python.md](migration/crunk-from-python.md) |
 | every verb, flag, config key, rule and directive | `reference/` ([cli](reference/cli/frob.md), [config](reference/config/frob.md), [rules](reference/rules/), [directives](reference/directives.md)) |
 | the words frob uses | [glossary.md](glossary.md) |
@@ -161,11 +161,13 @@ The older plain form, one `Key: value` line per key, is still read.
 | [guides/coverage.md](guides/coverage.md) | Measure coverage across languages | current | frob |
 | [guides/crunk-quickstart.md](guides/crunk-quickstart.md) | crunk quickstart: init, check, fix, explain, suppress, CI | current | crunk |
 | [guides/crunk.md](guides/crunk.md) | crunk user guide | current | crunk |
+| [guides/grimble-scenarios-and-rules.md](guides/grimble-scenarios-and-rules.md) | grimble: planning scenarios and writing your own rule | current | grimble |
 | [guides/grimble.md](guides/grimble.md) | grimble user guide: model files, check, fmt and the first rules | current | grimble |
 | [guides/hooks.md](guides/hooks.md) | Hooks | current | frob |
 | [guides/less-common-verbs.md](guides/less-common-verbs.md) | Verbs the guides do not walk through | current | frob |
 | [guides/quickstart.md](guides/quickstart.md) | Quickstart: from `frob init` to a landed ticket | current | frob |
 | [guides/ticket-branch.md](guides/ticket-branch.md) | Keep the ledger on its own branch | current | frob |
+| [guides/ticket-triage.md](guides/ticket-triage.md) | Triage the inbox and review tracker proposals | current | frob |
 
 ## migration
 

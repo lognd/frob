@@ -34,6 +34,7 @@ mod explain;
 mod first_run;
 mod fragment;
 mod gc;
+mod guide_verbs;
 mod init_adopt;
 mod init_eol_pin;
 mod land_config;

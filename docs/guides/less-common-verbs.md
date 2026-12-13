@@ -77,7 +77,7 @@ and [crunk](../reference/cli/crunk.md) (generated). New to frob? Start with
 | `grimble schema` | Print the JSON schema of the output envelope and of every config table; `--schema` on any verb prints that verb's data schema. |
 | `grimble status`, `grimble matrix` | Grant count and breadth per node with the delta since the lock; the capability matrix. |
 
-The first-run tutorials are [grimble.md](grimble.md) and
+The first-run tutorials are [grimble.md](grimble.md), [grimble-scenarios-and-rules.md](grimble-scenarios-and-rules.md), [ticket-triage.md](ticket-triage.md) and
 [crunk-quickstart.md](crunk-quickstart.md).
 
 ## Verbs the design pages mention that do not exist
