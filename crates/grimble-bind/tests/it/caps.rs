@@ -1683,3 +1683,43 @@ fn a_malformed_grant_window_or_profile_grants_nothing() {
         );
     }
 }
+
+// frob:ticket 01M9PZBWBW3637AQ0XZA4DJC17
+// frob:tests crates/grimble-bind/src/caps.rs::cap001
+#[test]
+fn an_aliased_evaluator_called_on_a_dynamic_source_is_one_certain_code_eval_use() {
+    let b = bind_py("def go(s):\n    e = eval\n    e(s)\n", "");
+    let f = of(&b, "CAP001");
+    assert!(
+        f.iter()
+            .any(|f| f.anchor == "cap/node/a/code.eval" && f.reason.is_none()),
+        "{:?}",
+        b.findings
+    );
+    assert!(
+        f.iter().all(|f| f.reason.is_none()),
+        "the alias binding is covered by the certain call, as pickle.loads is: {f:?}"
+    );
+}
+
+// frob:ticket 01M9PZBWBW3637AQ0XZA4DJC17
+// frob:tests crates/grimble-bind/src/caps.rs::cap001
+#[test]
+fn an_untraced_evaluator_value_names_the_function_not_a_receiver() {
+    for src in [
+        "def go(s):\n    f = eval\n    map(f, s)\n",
+        "def go(s):\n    x = [exec]\n    x[0](s)\n",
+    ] {
+        let b = bind_py(src, "");
+        let f = of(&b, "CAP001");
+        assert!(
+            f.iter().any(|f| f.reason.is_some()),
+            "{src}: still Unresolved: {:?}",
+            b.findings
+        );
+        assert!(
+            f.iter().all(|f| !f.message.contains("receiver type")),
+            "{src}: a builtin has no receiver: {f:?}"
+        );
+    }
+}

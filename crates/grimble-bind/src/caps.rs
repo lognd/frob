@@ -3692,7 +3692,34 @@ fn env_level(cx: &Cx<'_>, e: &crate::model::Entity, atom: &str, us: &[&Use]) -> 
 /// Argument findings keyed by (atom, observed argument or None when unfolded, granted arguments).
 type ByArg<'a> = BTreeMap<(&'a str, Option<String>, Vec<String>), Vec<&'a Use>>;
 
+/// Why a May use of `atom` stays Unresolved. A Python evaluator builtin has no receiver: its
+/// unresolved use is a function value that is never traced to a call with a known source.
+// frob:ticket 01M9PZBWBW3637AQ0XZA4DJC17
+fn unresolved_why(atom: &str) -> &'static str {
+    if atom == CODE_EVAL {
+        "an evaluator function value was not traced to a call with a known source"
+    } else {
+        "the receiver type of the call could not be resolved"
+    }
+}
+
+/// The units that certainly evaluate code: a bare reference to an evaluator in one of them is
+/// covered by that use, exactly as for `pickle.loads`.
+// frob:ticket 01M9PZBWBW3637AQ0XZA4DJC17
+fn certain_eval_units<'a>(
+    sets: [&'a BTreeMap<String, Vec<Use>>; 2],
+    anchor: &str,
+) -> BTreeSet<&'a str> {
+    sets.into_iter()
+        .filter_map(|s| s.get(anchor))
+        .flatten()
+        .filter(|u| u.atom == CODE_EVAL && u.certain)
+        .map(|u| u.unit.as_str())
+        .collect()
+}
+
 // frob:ticket 01M9P03QYDMMHG35W3KSBFJ39G
+// frob:ticket 01M9PZBWBW3637AQ0XZA4DJC17
 #[allow(clippy::too_many_lines)] // one pass per node: exact, argument and may findings together
 fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, out: &mut Output) {
     let undeclared = matrix_undeclared(cx, uses, today);
@@ -3713,9 +3740,13 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
             let mut by_atom: BTreeMap<(&str, bool), Vec<&Use>> = BTreeMap::new();
             // argument findings: (atom, observed, granted) -> uses; observed None is unfolded
             let mut by_arg: ByArg<'_> = BTreeMap::new();
+            let evaluating = certain_eval_units([&uses.lo, &uses.hi], &e.anchor);
             for u in found {
                 // One root cause, one finding: a use in excused code is CAP004, not CAP001.
                 if is_excused(excuses, u) {
+                    continue;
+                }
+                if u.atom == CODE_EVAL && !u.certain && evaluating.contains(u.unit.as_str()) {
                     continue;
                 }
                 // A use a grant covers is no finding, so an accept is not credited with it (CAP009).
@@ -3848,8 +3879,9 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                         "CAP001",
                         Reason::UnresolvedEdge,
                         &format!(
-                            "`{atom}` may be used by `{}` with no grant; the receiver type of the call could not be resolved: {}",
+                            "`{atom}` may be used by `{}` with no grant; {}: {}",
                             e.anchor,
+                            unresolved_why(atom),
                             list(&us)
                         ),
                         &anchor,
@@ -3882,6 +3914,7 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
 /// A certain use in `Foreign` code is an Error; an unresolved receiver, or code whose owner is
 /// hidden (an unseen remainder), is Unresolved, never silent. Frob-owned and `[check] exclude`d
 /// files are not in the walk of uses (see `owner_of_use`).
+// frob:ticket 01M9PZBWBW3637AQ0XZA4DJC17
 fn cap001_unowned(cx: &Cx<'_>, uses: &Uses, out: &mut Output) {
     out.count("CAP001", 1);
     // (atom, receiver unresolved, owner hidden) -> uses
@@ -3928,7 +3961,8 @@ fn cap001_unowned(cx: &Cx<'_>, uses: &Uses, out: &mut Output) {
                 "CAP001",
                 Reason::UnresolvedEdge,
                 &format!(
-                    "`{atom}` may be used by unowned code, which has no grant; the receiver type of the call could not be resolved: {}",
+                    "`{atom}` may be used by unowned code, which has no grant; {}: {}",
+                    unresolved_why(atom),
                     list(&us)
                 ),
                 &anchor,
