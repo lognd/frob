@@ -173,12 +173,12 @@ jobs:
       # ~VJ7TP32: the failure was not bash: the Windows image has no `unzip`, which installing
       # cargo-insta needs ("unzip: command not found"). Only Linux runs insta, deny, shear and typos,
       # so Windows installs nextest alone.
-      - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         id: install-tools
         continue-on-error: true
         with:
           tool: ${{ runner.os == 'Linux' && 'nextest,cargo-insta@1.48.0,cargo-deny@0.19.9,cargo-shear@1.14.0,typos@1.50.3' || 'nextest' }}
-      - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         if: steps.install-tools.outcome == 'failure'
         with:
           tool: ${{ runner.os == 'Linux' && 'nextest,cargo-insta@1.48.0,cargo-deny@0.19.9,cargo-shear@1.14.0,typos@1.50.3' || 'nextest' }}
@@ -416,7 +416,7 @@ jobs:
           rustup toolchain install "$channel" --profile minimal --component rustfmt --component clippy
           rustup default "$channel"
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
           tool: nextest
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
@@ -520,7 +520,7 @@ jobs:
           rustup toolchain install "$channel" --profile minimal
           rustup default "$channel"
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
           tool: nextest
       # frob:accept TOOL002 because="a local composite action must be addressed with ./; actionlint rejects the $/ form zizmor suggests"
