@@ -38,6 +38,7 @@ which = "8"
 
 [dev-dependencies]
 proptest = "1"
+gob-log = { path = "../gob-log", features = ["test-util"] }
 gob-testsupport = { path = "../gob-testsupport" }
 tempfile = "3"
 

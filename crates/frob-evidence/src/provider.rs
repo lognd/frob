@@ -1216,6 +1216,7 @@ const COMMAND_ENV: &[&str] = &[
 ///
 /// [`EvidenceError::BadReference`] for an empty command, [`EvidenceError::ToolNotAllowed`]
 /// for a tool outside the allowlist, [`EvidenceError::Exec`] when it cannot start.
+// frob:ticket 01M9R5HBSKNX4YMF36V6G7WBED
 pub fn run_command(
     runner: &Runner,
     allowed: &[String],
@@ -1236,7 +1237,7 @@ pub fn run_command(
         tracing::debug!(tool, path = %Shown::of(&path), "command evidence: running frob tool allowed by default");
         Program::Hook { path }
     } else {
-        tracing::warn!(tool, "command evidence refused: tool not allowlisted");
+        tracing::debug!(tool, "command evidence refused: tool not allowlisted");
         return Err(EvidenceError::ToolNotAllowed { tool: tool.clone() });
     };
     if matches!(
@@ -3037,6 +3038,27 @@ fn refuse_empty(cap: &Capture, empty: bool, what: &str, reference: &str) -> Resu
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // frob:ticket 01M9R5HBSKNX4YMF36V6G7WBED
+    // frob:tests crates/frob-evidence/src/provider.rs::run_command
+    #[test]
+    fn a_refused_command_tool_logs_no_raw_warn_line_above_the_error() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let runner = Runner::new(gob_exec::Limits { jobs: 1 });
+        let mut refused = false;
+        let events = gob_log::testing::capture("warn", || {
+            let got = run_command(
+                &runner,
+                &[],
+                dir.path(),
+                &["frob-no-such-tool".to_owned()],
+                Duration::from_secs(5),
+            );
+            refused = matches!(got, Err(EvidenceError::ToolNotAllowed { .. }));
+        });
+        assert!(refused);
+        assert!(events.is_empty(), "{events:?}");
+    }
 
     // frob:tests crates/frob-evidence/src/provider.rs::read_regular_under
     // frob:ticket 01M9NBVN0RCRTJ023458R0Q72V

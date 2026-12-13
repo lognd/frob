@@ -1,0 +1,1 @@
+A sibling version or build mismatch and a refused command-evidence tool no longer print a raw tracing WARN line (timestamp and key=value pairs) beside the human `warning:` or error; the facts are logged at debug and shown once.

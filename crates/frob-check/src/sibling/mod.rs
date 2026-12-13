@@ -309,29 +309,14 @@ impl Siblings {
             });
             timing.push(format!("sibling:{product}"), spawned.elapsed, false);
             // frob:ticket 01M6BDWBY1XVHFBVCMK8P8875B
-            if let Ok(doc) = &spawned.result
-                && let Some(w) = doc
-                    .product_version
-                    .as_deref()
-                    .and_then(|theirs| {
-                        version_mismatch_warning(
-                            product,
-                            row.as_ref().and_then(|r| r.path.as_deref()),
-                            theirs,
-                            env!("CARGO_PKG_VERSION"),
-                        )
-                    })
-                    .or_else(|| {
-                        build_mismatch_warning(
-                            product,
-                            row.as_ref().and_then(|r| r.path.as_deref()),
-                            doc.build_id.as_deref(),
-                            gob_check::build_id::build_id(),
-                        )
-                    })
-            {
-                tracing::warn!(product, theirs = ?doc.product_version, theirs_build = ?doc.build_id, ours = env!("CARGO_PKG_VERSION"), ours_build = ?gob_check::build_id::build_id(), "sibling version or build differs from frob");
-                out.warnings.push(w);
+            if let Ok(doc) = &spawned.result {
+                note_mismatch(
+                    &mut out.warnings,
+                    product,
+                    row.as_ref().and_then(|r| r.path.as_deref()),
+                    doc.product_version.as_deref(),
+                    doc.build_id.as_deref(),
+                );
             }
             if let Some(mut row) = row {
                 // frob:ticket 01M421F7Q66MW38R7J1JS1VMBC
@@ -366,6 +351,36 @@ impl Siblings {
             }
         }
         out
+    }
+}
+
+/// Push the one human warning for a sibling whose version or build differs from frob's, if either does.
+///
+/// The warning is the only report: the same fact is logged at debug, never as a raw WARN line beside it.
+// frob:ticket 01M6BDWBY1XVHFBVCMK8P8875B
+// frob:ticket 01M9R5HBSKNX4YMF36V6G7WBED
+fn note_mismatch(
+    warnings: &mut Vec<String>,
+    product: &str,
+    path: Option<&str>,
+    theirs: Option<&str>,
+    theirs_build: Option<&str>,
+) {
+    let found = theirs
+        .and_then(|theirs| {
+            version_mismatch_warning(product, path, theirs, env!("CARGO_PKG_VERSION"))
+        })
+        .or_else(|| {
+            build_mismatch_warning(product, path, theirs_build, gob_check::build_id::build_id())
+        });
+    if let Some(w) = found {
+        tracing::debug!(
+            product,
+            theirs,
+            theirs_build,
+            "sibling version or build differs from frob"
+        );
+        warnings.push(w);
     }
 }
 
@@ -479,6 +494,25 @@ mod tests {
         assert!(build_mismatch_warning("crunk", None, Some("aaa"), Some("aaa")).is_none());
         assert!(build_mismatch_warning("crunk", None, None, Some("aaa")).is_none());
         assert!(build_mismatch_warning("crunk", None, Some("aaa"), None).is_none());
+    }
+
+    // frob:ticket 01M9R5HBSKNX4YMF36V6G7WBED
+    // frob:tests crates/frob-check/src/sibling/mod.rs::note_mismatch
+    #[test]
+    fn a_sibling_mismatch_is_one_human_warning_and_no_raw_warn_line() {
+        let mut warnings = Vec::new();
+        let events = gob_log::testing::capture("warn", || {
+            note_mismatch(
+                &mut warnings,
+                "grimble",
+                Some("/old/grimble"),
+                Some("0.0.1"),
+                None,
+            );
+        });
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
+        assert!(warnings[0].contains("differs from frob"), "{warnings:?}");
+        assert!(events.is_empty(), "{events:?}");
     }
 
     // frob:tests crates/frob-check/src/sibling/mod.rs::version_mismatch_warning

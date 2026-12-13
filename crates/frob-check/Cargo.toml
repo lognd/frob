@@ -54,6 +54,7 @@ thiserror = "2"
 
 [dev-dependencies]
 gob-caps = { version = "0.533.4", path = "../gob-caps" }
+gob-log = { path = "../gob-log", features = ["test-util"] }
 gob-mdtest = { path = "../gob-mdtest" }
 criterion = { version = "0.5", default-features = false }
 gob-testsupport = { path = "../gob-testsupport" }

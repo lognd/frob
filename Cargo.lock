@@ -1288,6 +1288,7 @@ dependencies = [
  "gob-git",
  "gob-languages",
  "gob-lock",
+ "gob-log",
  "gob-mdtest",
  "gob-packs",
  "gob-path",
