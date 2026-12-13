@@ -4,6 +4,7 @@ title = "lithos: BASE002 keeps failing frob check for frob-baseline.toml entries
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T05:32:36Z"
 updated = "2026-12-13T05:32:36Z"
