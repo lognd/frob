@@ -4,7 +4,8 @@ title = "grimble CAP001: Rust unsafe blocks, unsafe fn and raw-pointer deref nev
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T22:08:36Z"
-updated = "2026-12-12T22:08:36Z"
+updated = "2026-12-13T03:51:26Z"
 +++
