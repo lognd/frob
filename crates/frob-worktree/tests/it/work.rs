@@ -211,8 +211,14 @@ fn another_holder_is_refused_and_can_steal_with_a_reason() {
     };
     let id = Fixture::ticket(&alice, "Do it", TicketType::Task, &["src/newmod/**"]);
     let other = Fixture::ticket(&alice, "Overlaps", TicketType::Task, &["src/newmod/a.rs"]);
-    ws_a.work(&id.to_string(), &WorkOptions::default())
-        .expect("alice works");
+    let alice_wt = ws_a
+        .work(&id.to_string(), &WorkOptions::default())
+        .expect("alice works")
+        .path;
+    // frob:ticket 01M9PM41DTGNX91BY3VRW11TDQ
+    // alice changes a path inside the overlap, so the broad lease contends for it
+    std::fs::create_dir_all(alice_wt.join("src/newmod")).expect("mkdir");
+    std::fs::write(alice_wt.join("src/newmod/a.rs"), "x\n").expect("write");
 
     let err = ws_b
         .work(&id.to_string(), &WorkOptions::default())
@@ -1392,8 +1398,14 @@ fn wait_times_out_cleanly_and_a_queued_waiter_blocks_overlapping_work() {
     let held = Fixture::ticket(&alice, "Held", TicketType::Task, &["src/q/**"]);
     let waiting = Fixture::ticket(&alice, "Waits", TicketType::Task, &["src/q/a.rs"]);
     let third = Fixture::ticket(&alice, "Third", TicketType::Task, &["src/q/b.rs"]);
-    ws_a.work(&held.to_string(), &WorkOptions::default())
-        .expect("alice works");
+    let alice_wt = ws_a
+        .work(&held.to_string(), &WorkOptions::default())
+        .expect("alice works")
+        .path;
+    // frob:ticket 01M9PM41DTGNX91BY3VRW11TDQ
+    // alice changes a path inside the overlap, so the broad lease contends for it
+    std::fs::create_dir_all(alice_wt.join("src/q")).expect("mkdir");
+    std::fs::write(alice_wt.join("src/q/a.rs"), "x\n").expect("write");
 
     let err = ws_b
         .work(

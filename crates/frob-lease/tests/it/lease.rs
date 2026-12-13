@@ -1479,9 +1479,12 @@ fn a_broad_lease_does_not_block_a_path_its_holder_has_not_changed() {
     store
         .acquire(a, &holder("alice"), &scope(&["docs/review/**"]))
         .expect("alice holds the whole directory");
-    store
+    let bobs = store
         .acquire(b, &holder("bob"), &scope(&["docs/review/b.md"]))
         .expect("bob takes a file alice never touched");
+    assert_eq!(bobs.lease.ticket, b);
+    assert_eq!(bobs.lease.scope, scope(&["docs/review/b.md"]));
+    assert_eq!(store.live_snapshot().expect("snapshot").len(), 2);
 }
 
 // frob:ticket 01M9PM41DTGNX91BY3VRW11TDQ
@@ -1584,4 +1587,28 @@ fn the_contending_snapshot_lists_only_what_a_broad_holder_changed() {
     assert_eq!(snap.len(), 1);
     assert_eq!(snap[0].scope, scope(&["docs/review/a.md", "src/x.rs"]));
     assert_eq!(store.live_snapshot().expect("raw")[0].scope.len(), 2);
+}
+
+// frob:ticket 01M9PM41DTGNX91BY3VRW11TDQ
+// frob:tests crates/frob-lease/src/changes.rs::holder_changes
+#[test]
+fn a_holder_whose_worktree_is_no_repository_has_unknown_changes() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let store = store_in(dir.path(), LeaseConfig::default());
+    let lease = store
+        .acquire(TicketId::mint(), &holder("alice"), &scope(&["docs/**"]))
+        .expect("alice");
+    assert_eq!(frob_lease::changes::holder_changes(&lease.lease), None);
+}
+
+// frob:ticket 01M9PM41DTGNX91BY3VRW11TDQ
+// frob:tests crates/frob-lease/src/store.rs::clock_now
+#[test]
+fn a_fresh_lease_is_idle_for_no_time_at_the_store_clock() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let store = store_in(dir.path(), LeaseConfig::default());
+    let got = store
+        .acquire(TicketId::mint(), &holder("alice"), &scope(&["docs/**"]))
+        .expect("alice");
+    assert_eq!(got.lease.idle_secs(store.clock_now()), 0);
 }
