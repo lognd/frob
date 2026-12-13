@@ -4,7 +4,8 @@ title = "Fix ERR002/COH001/TESTQ002 findings in gob-fix, gob-git and gob-text te
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T09:06:13Z"
-updated = "2026-12-13T09:06:13Z"
+updated = "2026-12-13T09:06:17Z"
 +++
