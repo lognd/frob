@@ -77,7 +77,7 @@ approved.
 **What grimble does.** You write the design as a small model (`.grmb` files):
 nodes, flows and the capabilities each node may use. `grimble check` compares
 the code to it, with deny by default. grimble reads Rust, Python, TypeScript,
-C#, CSS and HTML, and also checks CI workflows, container files and the
+C#, CSS and HTML (and Go, Java, C, C++ and shell at lower fidelity; see [languages](docs/reference/languages.md)), and also checks CI workflows, container files and the
 dependency lockfile.
 
 ```sh no-run
