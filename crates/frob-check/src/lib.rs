@@ -42,6 +42,7 @@ pub mod grl;
 mod host;
 mod ledger_protection;
 mod memo;
+mod no_detector;
 mod options;
 mod packs;
 mod product;

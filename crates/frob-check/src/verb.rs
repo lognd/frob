@@ -602,6 +602,7 @@ fn blocking(report: &CheckReport, finding: &Finding) -> bool {
             .is_some_and(|t| finding.severity >= t && finding.severity != Severity::Unresolved)
 }
 
+// frob:ticket 01M9R5HAQ73KNRBMSQHTRKC7M7
 /// Split the report lines into the full lines and one count line per `(rule, severity)` for the rest.
 ///
 /// A finding is full when its file is in `diff`, its rule judges the diff, or it is [`blocking`].
@@ -611,6 +612,7 @@ fn lead_lines(
     diff: &BTreeSet<String>,
 ) -> (Vec<String>, Vec<String>) {
     let mut full = Vec::new();
+    let mut fold = crate::no_detector::NoDetector::default();
     let mut counts: BTreeMap<(String, String), usize> = BTreeMap::new();
     for (finding, record) in report.findings.iter().zip(records) {
         let in_diff = record
@@ -619,13 +621,16 @@ fn lead_lines(
             .map(gob_path::RelPath::as_str)
             .is_some_and(|f| diff.contains(f));
         if in_diff || DIFF_RULES.contains(&record.rule.as_str()) || blocking(report, finding) {
-            full.push(line_of(record));
+            if !fold.take(record) {
+                full.push(line_of(record));
+            }
         } else {
             *counts
                 .entry((record.rule.clone(), record.severity.clone()))
                 .or_default() += 1;
         }
     }
+    full.extend(fold.lines());
     let total: usize = counts.values().sum();
     tracing::debug!(
         full = full.len(),
@@ -705,6 +710,20 @@ fn baselined_section(
     }
 }
 
+// frob:ticket 01M9R5HAQ73KNRBMSQHTRKC7M7
+/// One text line per record, except that every "has no LANG detector" row folds into one line per language.
+fn text_lines(records: &[FindingRecord]) -> Vec<String> {
+    let mut fold = crate::no_detector::NoDetector::default();
+    let mut lines: Vec<String> = records
+        .iter()
+        .filter(|r| !fold.take(r))
+        .map(line_of)
+        .collect();
+    lines.extend(fold.lines());
+    lines
+}
+
+// frob:ticket 01M9R5HAQ73KNRBMSQHTRKC7M7
 /// Build the verb data of `report`; `lead` is the ticket diff when the text view should lead with it.
 fn data_of(
     root: &std::path::Path,
@@ -726,7 +745,7 @@ fn data_of(
         .collect();
     let (lines, elsewhere) = match lead {
         Some(diff) => lead_lines(report, &records, diff),
-        None => (records.iter().map(line_of).collect(), Vec::new()),
+        None => (text_lines(&records), Vec::new()),
     };
     CheckData {
         counts: Counts::of(&report.findings),
