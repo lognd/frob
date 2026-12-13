@@ -339,7 +339,19 @@ fn history(wt: &Repo, cwd: &Path, base: &str) -> Vec<Commit> {
         .collect()
 }
 
-/// Open tickets that block lands (carry [`BLOCKS_LANDS_LABEL`]) other than the one landing.
+/// A blocking fix ticket as the refusal names it: its handle and the finding its title states.
+// frob:ticket 01M9PBFK63RWW952WRJWFEX3RV
+fn blocker_line(handle: &str, title: &str) -> String {
+    let title = title.trim();
+    if title.is_empty() {
+        handle.to_owned()
+    } else {
+        format!("{handle} ({title})")
+    }
+}
+
+/// Open tickets that block lands (carry [`BLOCKS_LANDS_LABEL`]) other than the one landing, each with its title.
+// frob:ticket 01M9PBFK63RWW952WRJWFEX3RV
 fn open_blockers(ledger: &Ledger, landing: &str) -> Vec<String> {
     let filter = ListFilter {
         label: Some(BLOCKS_LANDS_LABEL.to_owned()),
@@ -349,7 +361,7 @@ fn open_blockers(ledger: &Ledger, landing: &str) -> Vec<String> {
         Ok(all) => all
             .into_iter()
             .filter(|t| t.category != Category::Done && t.handle != landing)
-            .map(|t| t.handle)
+            .map(|t| blocker_line(&t.handle, &t.title))
             .collect(),
         Err(e) => {
             tracing::warn!(error = %e, "blocking tickets unreadable; not gating on them");
@@ -538,6 +550,17 @@ mod tests {
         ));
         assert!(gob_text::wildcard_match_ci("a*b*c", "aXbYc"));
         assert!(!gob_text::wildcard_match_ci("a*b*c", "aXcYb"));
+    }
+
+    // frob:ticket 01M9PBFK63RWW952WRJWFEX3RV
+    // frob:tests crates/frob-land/src/base_ci.rs::blocker_line
+    #[test]
+    fn a_blocker_is_named_with_the_finding_its_title_states() {
+        assert_eq!(
+            blocker_line("~ABC1234", "CI red: rust (windows-latest)"),
+            "~ABC1234 (CI red: rust (windows-latest))"
+        );
+        assert_eq!(blocker_line("~ABC1234", "  "), "~ABC1234");
     }
 
     // frob:tests crates/frob-land/src/base_ci.rs::judge
