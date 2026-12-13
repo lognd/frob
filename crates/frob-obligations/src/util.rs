@@ -4,13 +4,21 @@ use gob_rules::{Finding, Rule, RuleDef, RuleId};
 use gob_text::Span;
 
 // frob:ticket 01M9M2RP2P8YNMTH8Z4PVB66AW
-/// True for the files `frob init` and the ledger write: config, git attributes and ignore, tickets, fragments.
+// frob:ticket 01M9R5HCAYW2WV7VCWRFKJTK25
+/// True for the files the `init` commands and the ledger write: configs, git attributes and ignore, tickets, fragments.
 ///
 /// Frob wrote them, so no rule's "opaque text file was not examined" caveat names them.
 #[must_use]
 pub fn is_frob_owned(path: &str) -> bool {
-    matches!(path, "frob.toml" | ".gitattributes" | ".gitignore")
-        || path.starts_with("tickets/")
+    matches!(
+        path,
+        "frob.toml"
+            | ".gitattributes"
+            | ".gitignore"
+            | "crunk.toml"
+            | "grimble.toml"
+            | "package.json"
+    ) || path.starts_with("tickets/")
         || path.starts_with("changelog.d/")
 }
 

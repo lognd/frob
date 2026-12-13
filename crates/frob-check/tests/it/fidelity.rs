@@ -208,3 +208,23 @@ fn a_fresh_repository_with_only_frob_owned_files_has_no_unresolved_finding() {
         .collect();
     assert!(unresolved.is_empty(), "{unresolved:?}");
 }
+
+// frob:ticket 01M9R5HCAYW2WV7VCWRFKJTK25
+// frob:tests crates/frob-obligations/src/util.rs::is_frob_owned
+#[test]
+fn the_config_files_the_sibling_inits_scaffold_are_not_counted_as_opaque() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let root = dir.path();
+    write(root, "frob.toml", b"# frob config\n");
+    write(root, "crunk.toml", b"# crunk config\n");
+    write(root, "grimble.toml", b"# grimble config\n");
+    write(root, "package.json", b"{\"name\": \"x\"}\n");
+    write(root, "a.py", b"def f():\n    return 1\n");
+    let report = run(root, &options()).expect("run");
+    let opaque: Vec<_> = report
+        .findings
+        .iter()
+        .filter(|f| f.message.contains("opaque text file"))
+        .collect();
+    assert!(opaque.is_empty(), "{opaque:?}");
+}
