@@ -1,0 +1,8 @@
+kind = "create"
+title = "creates: warning suggests a label command that does not exist; unknown-flag usage errors list no valid options"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-13T02:36:09Z"
+actor = "lognd"
+rev = 1
