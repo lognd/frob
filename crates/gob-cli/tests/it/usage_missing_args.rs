@@ -135,3 +135,24 @@ fn suggested_subcommand_is_carried_as_a_structured_command() {
         assert!(text.starts_with("usagetest "), "{text}");
     }
 }
+
+// frob:tests crates/gob-cli/src/cli.rs::Cli.valid_options
+#[test]
+fn an_unknown_flag_lists_the_options_the_verb_does_take() {
+    let e = failure(&["grp", "put", "--label", "x"]);
+    let remedy = e["remedy"].as_str().unwrap();
+    assert!(
+        remedy.contains("valid options:")
+            && remedy.contains("--provider")
+            && remedy.contains("--mode"),
+        "{remedy}"
+    );
+}
+
+// frob:tests crates/gob-cli/src/cli.rs::Cli.valid_options
+#[test]
+fn a_missing_argument_does_not_list_options() {
+    let e = failure(&["grp", "put"]);
+    let remedy = e["remedy"].as_str().unwrap();
+    assert!(!remedy.contains("valid options"), "{remedy}");
+}

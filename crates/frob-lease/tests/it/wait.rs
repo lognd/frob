@@ -163,14 +163,23 @@ fn a_waiter_is_live_until_its_heartbeat_ttl_passes() {
 #[test]
 fn a_scope_miss_message_names_the_glob_and_any_suggestion() {
     use frob_lease::unmatched::ScopeMiss;
+    let ticket = TicketId::mint();
     let miss = ScopeMiss {
+        ticket,
         glob: "src/lib.rss".to_owned(),
         suggestions: vec!["src/lib.rs".to_owned()],
     };
     let text = ScopeMiss::message(&miss);
     assert!(text.contains("src/lib.rss"), "{text}");
     assert!(text.contains("did you mean `src/lib.rs`"), "{text}");
+    let command = format!("frob ticket update {ticket} --add-label creates:src/lib.rss");
+    assert!(
+        text.contains(&command),
+        "names a command that exists: {text}"
+    );
+    assert!(!text.contains("--label creates"), "{text}");
     let bare = ScopeMiss::message(&ScopeMiss {
+        ticket,
         glob: "nothing/**".to_owned(),
         suggestions: vec![],
     });

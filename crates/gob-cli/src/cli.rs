@@ -462,18 +462,25 @@ impl Cli {
             return Vec::new();
         }
         let root = self.build(false);
-        let mut group = &root;
-        for word in argv.iter().skip(1).filter_map(gob_path::exact_text) {
-            match group.find_subcommand(word) {
-                Some(next) => group = next,
-                None if word.starts_with('-') => {}
-                None => break,
-            }
-        }
+        let group = deepest_command(&root, argv);
         group
             .get_subcommands()
             .filter(|c| !c.is_hide_set())
             .map(|c| c.get_name().to_owned())
+            .collect()
+    }
+
+    // frob:ticket 01M9PM3ZDMK2YPHXKFNX5RYPRY
+    /// The long options of the verb an unexpected argument was typed under (clap lists none).
+    fn valid_options(&self, e: &clap::Error, argv: &[OsString]) -> Vec<String> {
+        if e.kind() != ErrorKind::UnknownArgument {
+            return Vec::new();
+        }
+        let root = self.build(false);
+        deepest_command(&root, argv)
+            .get_arguments()
+            .filter(|a| !a.is_hide_set() && !a.is_global_set())
+            .filter_map(|a| a.get_long().map(|l| format!("--{l}")))
             .collect()
     }
 
@@ -482,8 +489,12 @@ impl Cli {
         if matches!(e.kind(), ErrorKind::DisplayHelp | ErrorKind::DisplayVersion) {
             return Execution::out(e.to_string());
         }
-        let (message, remedy, command) =
-            usage_parts(e, self.product, &self.group_subcommands(e, argv));
+        let (message, remedy, command) = usage_parts(
+            e,
+            self.product,
+            &self.group_subcommands(e, argv),
+            &self.valid_options(e, argv),
+        );
         tracing::debug!(kind = ?e.kind(), "usage error");
         let mut err = gob_diagnostics::Refusal::new(
             "E-USAGE",
@@ -497,6 +508,19 @@ impl Cli {
         }
         render::failure(None, &CliError::Refusal(err), sniff_json(argv))
     }
+}
+
+/// The deepest command the words of `argv` name, skipping flags (the root when none match).
+fn deepest_command<'a>(root: &'a clap::Command, argv: &[OsString]) -> &'a clap::Command {
+    let mut group = root;
+    for word in argv.iter().skip(1).filter_map(gob_path::exact_text) {
+        match group.find_subcommand(word) {
+            Some(next) => group = next,
+            None if word.starts_with('-') => {}
+            None => break,
+        }
+    }
+    group
 }
 
 /// Strings held by a clap context entry, whether it carries one value or a list.
@@ -523,6 +547,7 @@ fn usage_parts(
     e: &clap::Error,
     product: &str,
     group_subs: &[String],
+    valid_options: &[String],
 ) -> (
     String,
     Option<String>,
@@ -532,7 +557,7 @@ fn usage_parts(
     if let Some(command) = suggested_command(e, product) {
         return (message, Some(command.render()), Some(command));
     }
-    (message, hint_remedy(e, group_subs), None)
+    (message, hint_remedy(e, group_subs, valid_options), None)
 }
 
 /// A suggested verb is itself the remedy: the exact command to run instead.
@@ -544,7 +569,7 @@ fn suggested_command(e: &clap::Error, product: &str) -> Option<gob_diagnostics::
 }
 
 /// The `;`-joined hints (did-you-mean, usage line, valid subcommands), if any apply.
-fn hint_remedy(e: &clap::Error, group_subs: &[String]) -> Option<String> {
+fn hint_remedy(e: &clap::Error, group_subs: &[String], valid_options: &[String]) -> Option<String> {
     let mut hints = Vec::new();
     let args = context_strings(e, ContextKind::SuggestedArg);
     if let Some(s) = args.last() {
@@ -574,6 +599,9 @@ fn hint_remedy(e: &clap::Error, group_subs: &[String]) -> Option<String> {
     }
     if !subcommands.is_empty() {
         hints.push(format!("subcommands: {}", subcommands.join(", ")));
+    }
+    if !valid_options.is_empty() {
+        hints.push(format!("valid options: {}", valid_options.join(", ")));
     }
     (!hints.is_empty()).then(|| hints.join("; "))
 }

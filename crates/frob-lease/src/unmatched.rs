@@ -31,6 +31,8 @@ pub fn creates_label(glob: &str) -> String {
 /// One scope entry that matches no tracked file, with the nearest tracked paths (possibly none).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ScopeMiss {
+    /// The ticket whose scope holds the entry; named in the command the warning suggests.
+    pub ticket: TicketId,
     /// The entry as written in the ticket scope.
     pub glob: String,
     /// Near tracked paths, best first; empty when nothing is close enough to suggest.
@@ -38,6 +40,7 @@ pub struct ScopeMiss {
 }
 
 impl ScopeMiss {
+    // frob:ticket 01M9PM3ZDMK2YPHXKFNX5RYPRY
     /// The one-line warning text for this entry, naming the glob and the escape hatch.
     pub fn message(&self) -> String {
         let hint = match self.suggestions.as_slice() {
@@ -51,8 +54,9 @@ impl ScopeMiss {
             ),
         };
         format!(
-            "scope glob `{}` matches no tracked file, so its lease covers nothing{hint} (if the ticket will create it, declare it with the label `{}`)",
+            "scope glob `{}` matches no tracked file, so its lease covers nothing{hint} (if the ticket will create it, declare it with `frob ticket update {} --add-label {}`)",
             self.glob,
+            self.ticket,
             creates_label(&self.glob)
         )
     }
@@ -95,6 +99,7 @@ pub fn unmatched(
         let suggestions = suggest(&g, tracked);
         tracing::info!(%ticket, glob = %g, suggestions = ?suggestions, "scope entry matches no tracked file");
         out.push(ScopeMiss {
+            ticket,
             glob: entry.clone(),
             suggestions,
         });
