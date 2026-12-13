@@ -95,3 +95,28 @@ fn the_allowed_tools_default_is_the_documented_list_and_includes_dotnet() {
         );
     }
 }
+
+#[test]
+fn the_repository_allows_every_hygiene_tool_its_ci_and_check_stages_run() {
+    // frob:ticket 01M9QZ5Y3Z3X0ZQW87HJ4YZJJ6
+    // frob:tests crates/frob-evidence/src/config.rs::EvidenceTable
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let text = std::fs::read_to_string(root.join("frob.toml")).expect("frob.toml");
+    let doc: toml::Table = text.parse().expect("frob.toml parses");
+    let allowed: Vec<&str> = doc["evidence"]["allowed_tools"]
+        .as_array()
+        .expect("allowed_tools")
+        .iter()
+        .filter_map(|v| v.as_str())
+        .collect();
+    let tools = doc["check"]["tool"].as_array().expect("[[check.tool]]");
+    for tool in tools {
+        let Some(command) = tool.get("command").and_then(|c| c.as_str()) else {
+            continue;
+        };
+        assert!(
+            allowed.contains(&command),
+            "`{command}` runs as a check tool but is not in [evidence] allowed_tools: {allowed:?}"
+        );
+    }
+}
