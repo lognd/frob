@@ -1,0 +1,8 @@
+kind = "create"
+title = "evidence command: git short options with attached values (-f../file, -X../file) skip the outside-repo path check"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-13T04:16:44Z"
+actor = "lognd"
+rev = 1
