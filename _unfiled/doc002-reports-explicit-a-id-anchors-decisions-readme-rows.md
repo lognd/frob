@@ -4,7 +4,8 @@ title = "DOC002 reports explicit <a id> anchors (decisions README rows) as match
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T01:39:01Z"
-updated = "2026-12-13T01:39:01Z"
+updated = "2026-12-13T03:51:46Z"
 +++
