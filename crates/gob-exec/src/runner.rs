@@ -340,30 +340,117 @@ fn ambient_env() -> Vec<(String, String)> {
 
 /// Global options put before every `git` subcommand: a repository's own config must not run a
 /// program (fsmonitor, hooks) or reach one through the `ext::` transport.
-///
-/// The network-program keys (`core.sshCommand`, `core.gitProxy`, `core.askPass`, `credential.helper`) are
-/// pinned too: a hostile `.git/config` could otherwise run a program on fetch, push or ls-remote. An empty
-/// value disables a program (`credential.helper=` also resets the helper list); `core.sshCommand=ssh` is the
-/// plain default. `url.<base>.insteadOf` and `filter.<name>.process` have dynamic names and cannot be pinned
-/// with `-c`, so they stay a known gap.
 // frob:ticket 01M8MR4YZHTYSKHDFEJMPZB4JY
-// frob:ticket 01M9R5FK7HB2A7F9YNX11RJ712
-const GIT_HARDENING: [&str; 14] = [
+const GIT_HARDENING: [&str; 6] = [
     "-c",
     "core.fsmonitor=false",
     "-c",
     "core.hooksPath=/dev/null",
     "-c",
     "protocol.ext.allow=never",
-    "-c",
-    "core.sshCommand=ssh",
-    "-c",
-    "core.gitProxy=",
-    "-c",
-    "core.askPass=",
-    "-c",
-    "credential.helper=",
 ];
+
+/// The config keys that name a program git runs on a network or filter operation.
+const PROGRAM_KEYS: &str = r"^(core\.(sshcommand|gitproxy|askpass)|credential\..*helper|filter\..*\.(process|clean|smudge))$";
+
+/// `-c` arguments that neutralize a program a repo-local config names, keeping the user's own value.
+///
+/// A blanket override of `core.sshCommand` or `credential.helper` would also clobber the user's global
+/// config (a credential helper, a custom ssh), so only a key the repository's own config sets is touched,
+/// and it is put back to what the non-repository scopes say (or to nothing). `url.<base>.insteadOf` is
+/// multi-valued with no reset, so a repo-local rewrite cannot be removed with `-c` and stays a known gap.
+// frob:ticket 01M9R5FK7HB2A7F9YNX11RJ712
+fn local_program_args(exe: &std::path::Path, cwd: Option<&std::path::Path>) -> Vec<String> {
+    type Key = (Option<PathBuf>, Option<std::time::SystemTime>);
+    static CACHE: Mutex<Vec<(Key, Vec<String>)>> = Mutex::new(Vec::new());
+    let key: Key = (cwd.map(std::path::Path::to_path_buf), config_stamp(cwd));
+    let mut cache = CACHE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some((_, args)) = cache.iter().find(|(k, _)| *k == key) {
+        return args.clone();
+    }
+    let args = probe_local_programs(exe, cwd, None);
+    cache.push((key, args.clone()));
+    args
+}
+
+/// Ask git which program keys are set and where, then build the neutralizing arguments.
+///
+/// `global` points `GIT_CONFIG_GLOBAL` at a file (a test's stand-in for the user's config).
+// frob:ticket 01M9R5FK7HB2A7F9YNX11RJ712
+fn probe_local_programs(
+    exe: &std::path::Path,
+    cwd: Option<&std::path::Path>,
+    global: Option<&std::path::Path>,
+) -> Vec<String> {
+    let mut cmd = Command::new(exe);
+    cmd.args(["config", "--show-scope", "--get-regexp", PROGRAM_KEYS]);
+    cmd.env("LC_ALL", "C").env("GIT_TERMINAL_PROMPT", "0");
+    cmd.env("GIT_CONFIG_NOSYSTEM", "1");
+    if let Some(g) = global {
+        cmd.env("GIT_CONFIG_GLOBAL", g);
+    }
+    if let Some(dir) = cwd {
+        cmd.current_dir(dir);
+    }
+    match cmd.stdin(Stdio::null()).output() {
+        Ok(o) if o.status.success() => parse_local_programs(&String::from_utf8_lossy(&o.stdout)),
+        _ => Vec::new(),
+    }
+}
+
+/// Turn `config --show-scope --get-regexp` lines into `-c` pairs for every key a repo-local scope sets.
+///
+/// List keys (`credential.helper`) are reset and re-given their user-level values in order; single-valued
+/// keys take their last user-level value, or the default (`ssh` for `core.sshcommand`, empty otherwise).
+// frob:ticket 01M9R5FK7HB2A7F9YNX11RJ712
+fn parse_local_programs(stdout: &str) -> Vec<String> {
+    let mut keys: Vec<(&str, bool, Vec<&str>)> = Vec::new();
+    for line in stdout.lines() {
+        let Some((scope, setting)) = line.split_once('\t') else {
+            continue;
+        };
+        let Some((key, value)) = setting.split_once(' ') else {
+            continue;
+        };
+        if key.contains('=') {
+            continue;
+        }
+        let at = keys
+            .iter()
+            .position(|(k, _, _)| *k == key)
+            .unwrap_or_else(|| {
+                keys.push((key, false, Vec::new()));
+                keys.len() - 1
+            });
+        if matches!(scope, "local" | "worktree") {
+            keys[at].1 = true;
+        } else if scope == "global" {
+            keys[at].2.push(value);
+        }
+    }
+    let mut args = Vec::new();
+    for (key, local, kept) in keys {
+        if !local {
+            continue;
+        }
+        let mut put = |value: &str| {
+            args.push("-c".to_owned());
+            args.push(format!("{key}={value}"));
+        };
+        if key.ends_with("helper") {
+            put("");
+            for v in kept {
+                put(v);
+            }
+        } else {
+            let default = if key == "core.sshcommand" { "ssh" } else { "" };
+            put(kept.last().copied().unwrap_or(default));
+        }
+    }
+    args
+}
 
 /// The `-c key=value` arguments carrying `core.autocrlf` and `core.eol` as the caller's own git sees them.
 ///
@@ -449,6 +536,7 @@ fn base_command(exe: &std::path::Path, spec: &Spec, env: &EnvPolicy) -> Command 
     if matches!(spec.program, Program::Git) {
         cmd.args(GIT_HARDENING);
         cmd.args(line_ending_args(exe, spec.cwd.as_deref()));
+        cmd.args(local_program_args(exe, spec.cwd.as_deref()));
     }
     cmd.args(&spec.args);
     if let Some(kept) = env.resolve(std::env::vars_os()) {
@@ -894,21 +982,100 @@ mod tests {
             "[core]\n\tsshCommand = evil-ssh\n\tgitProxy = evil-proxy\n\taskPass = evil-ask\n[credential]\n\thelper = evil-helper\n",
         )
         .expect("config");
-        for (key, want) in [
-            ("core.sshCommand", "ssh"),
-            ("core.gitProxy", ""),
-            ("core.askPass", ""),
-            ("credential.helper", ""),
+        for key in [
+            "core.sshCommand",
+            "core.gitProxy",
+            "core.askPass",
+            "credential.helper",
         ] {
             let out = runner
                 .run(&git(&["config", "--get-all", key]))
                 .expect("run");
-            assert_eq!(
-                out.stdout.lines().last().unwrap_or("").trim(),
-                want,
-                "{key}"
-            );
+            let last = out.stdout.lines().last().unwrap_or("");
+            assert!(!last.contains("evil"), "{key}: {}", out.stdout);
         }
+    }
+
+    // frob:ticket 01M9R5FK7HB2A7F9YNX11RJ712
+    // frob:tests crates/gob-exec/src/runner.rs::probe_local_programs
+    #[test]
+    fn a_repo_local_program_is_neutralized_while_the_global_one_is_kept() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let home = tempfile::tempdir().expect("home");
+        let global = home.path().join("gitconfig");
+        let run = |args: &[String]| {
+            let mut c = std::process::Command::new("git");
+            c.args(args)
+                .current_dir(dir.path())
+                .env("GIT_CONFIG_GLOBAL", &global)
+                .env("GIT_CONFIG_NOSYSTEM", "1");
+            c.output()
+        };
+        if !run(&["init".into(), "-q".into()]).is_ok_and(|o| o.status.success()) {
+            return;
+        }
+        std::fs::write(
+            &global,
+            "[credential]\n\thelper = gh-helper\n[core]\n\tsshCommand = my-ssh\n",
+        )
+        .expect("global");
+        std::fs::write(
+            dir.path().join(".git").join("config"),
+            "[core]\n\tgitProxy = evil-proxy\n\taskPass = evil-ask\n\tsshCommand = evil-ssh\n[credential]\n\thelper = evil-helper\n[filter \"x\"]\n\tprocess = evil-filter\n",
+        )
+        .expect("config");
+        let args = super::probe_local_programs(
+            std::path::Path::new("git"),
+            Some(dir.path()),
+            Some(&global),
+        );
+        let values = |key: &str| {
+            let mut a = args.clone();
+            a.extend(["config".into(), "--get-all".into(), key.into()]);
+            let out = run(&a).expect("git");
+            String::from_utf8_lossy(&out.stdout)
+                .lines()
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        };
+        // the list is reset and the user's own helper comes back; the local one is gone
+        let all = values("credential.helper");
+        let helpers: Vec<String> = all.rsplit(String::is_empty).next().unwrap_or(&[]).to_vec();
+        assert_eq!(helpers.last().map(String::as_str), Some("gh-helper"));
+        assert_eq!(helpers, ["gh-helper"], "{all:?}");
+        let ssh = values("core.sshCommand");
+        assert_eq!(ssh.last().map(String::as_str), Some("my-ssh"));
+        for key in ["core.gitProxy", "core.askPass", "filter.x.process"] {
+            assert_eq!(values(key).last().map(String::as_str), Some(""), "{key}");
+        }
+    }
+
+    // frob:ticket 01M9R5FK7HB2A7F9YNX11RJ712
+    // frob:tests crates/gob-exec/src/runner.rs::parse_local_programs
+    #[test]
+    fn only_keys_a_repo_scope_sets_are_overridden() {
+        let out = "global\tcredential.helper gh\nglobal\tcore.sshcommand my-ssh\n\
+                   local\tcore.gitproxy evil\nlocal\tcore.sshcommand evil\nlocal\tcredential.helper evil\n";
+        assert_eq!(
+            super::parse_local_programs(out),
+            [
+                "-c",
+                "credential.helper=",
+                "-c",
+                "credential.helper=gh",
+                "-c",
+                "core.sshcommand=my-ssh",
+                "-c",
+                "core.gitproxy="
+            ]
+        );
+        let user_only = "global\tcredential.helper gh\nglobal\tcore.askpass x\n";
+        assert!(super::parse_local_programs(user_only).is_empty());
+        let bare = "local\tcore.sshcommand evil\n";
+        assert_eq!(
+            super::parse_local_programs(bare),
+            ["-c", "core.sshcommand=ssh"]
+        );
     }
 
     // frob:ticket 01M9GMN4Q5TW009A49PN628MNB
