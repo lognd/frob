@@ -4,7 +4,8 @@ title = "File evidence on a CRLF working copy fails E-EVIDENCE-FILE-UNCOMMITTED"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T23:21:03Z"
-updated = "2026-12-12T23:21:03Z"
+updated = "2026-12-13T03:51:13Z"
 +++
