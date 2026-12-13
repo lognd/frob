@@ -209,12 +209,12 @@ Entity records (shared/sibling-contract.md 3.7) gain, for planning kinds:
 
 | Key | Type | Meaning |
 |---|---|---|
-| `status` | `declared` `bound` `verified` | from `lo` (12.8; the rung `covered`). shared/sibling-contract.md 3.8.1, D151 |
+| `status` | `declared` `bound` `covered` | from `lo` (12.8). shared/sibling-contract.md 3.8.1, D151 |
 | `status_hi` | same | from `hi`; equal to `status` unless a selector is May or Unknown |
 | `level` | V-model level or null | 13.3 |
 | `system` | anchor | the owning system |
 | `plan` | object per kind | actor `{kind, node}`; goal `{dimension, parent, leaf, requires[]}`; step `{owner, outcome: [{variant, payload}]}`; scenario `{realizes[], fails_with, error_set[], collected: [{step, variant, handled_by}]}`; impl `{step, scenario (null for *), node, pages[]}`; page `{entry, from[]}` |
-| `rollup` | object | goals, scenarios, systems: `{declared, bound, verified}` counts of the leaf impls below |
+| `rollup` | object | goals, scenarios, systems: `{declared, bound, covered}` counts of the leaf impls below |
 
 Top-level `obligations`: an array of `{rule, kind, anchor, detail}`,
 one per PLAN obligation of 16.2 (kinds `unrealized_goal`,

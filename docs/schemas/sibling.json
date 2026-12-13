@@ -1375,7 +1375,7 @@
       "type": "object"
     },
     "PlanStatus": {
-      "description": "Planning status of an entity (docs/design/grimble/planning-semantics.md section 12.8), ordered `declared < bound < verified`.",
+      "description": "Planning status of an entity (docs/design/grimble/planning-semantics.md section 12.8), ordered `declared < bound < covered`.",
       "oneOf": [
         {
           "const": "declared",
@@ -1388,8 +1388,8 @@
           "type": "string"
         },
         {
-          "const": "verified",
-          "description": "Evidence resolves too.",
+          "const": "covered",
+          "description": "Evidence selectors resolve too; grimble never runs tests, so this is not a pass.",
           "type": "string"
         }
       ]
@@ -1708,14 +1708,14 @@
           "minimum": 0,
           "type": "integer"
         },
-        "declared": {
-          "description": "Count at `declared`.",
+        "covered": {
+          "description": "Count at `covered`.",
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
         },
-        "verified": {
-          "description": "Count at `verified`.",
+        "declared": {
+          "description": "Count at `declared`.",
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
@@ -1724,7 +1724,7 @@
       "required": [
         "declared",
         "bound",
-        "verified"
+        "covered"
       ],
       "type": "object"
     },

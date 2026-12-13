@@ -382,7 +382,7 @@ pub struct TraceData {
     pub verified_by: usize,
     /// Number of `manual because=` clauses on the scenario; a manual row is not a test.
     pub manual: usize,
-    /// `verified` (every selector resolves to a test and every step is verified), `manual`
+    /// `covered` (every selector resolves to a test and every step is bound; no test is run), `manual`
     /// (only manual evidence), `unresolved` (a `verified_by` selector resolves to no test),
     /// `partial` or `unverified`.
     pub status: String,
@@ -391,14 +391,15 @@ pub struct TraceData {
 /// What the check run says about one scenario's evidence.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 struct Evidence {
-    /// The planning status of the scenario is `verified`: its evidence selectors resolve.
-    verified: bool,
+    /// The planning status of the scenario is `covered`: its evidence selectors resolve.
+    covered: bool,
     /// PLAN005 reports the scenario: a `verified_by` selector resolves to no test.
     unresolved: bool,
 }
 
 /// The evidence facts of scenario `name` (in `system`) from the planning report of a check run.
 // frob:ticket 01M9PFVW139DH71QTQND4QGK1D
+// frob:ticket 01M9PV5XBWX60SMSS0M2781YRZ
 fn evidence_of(plan: &grimble_bind::plan::PlanReport, system: &str, name: &str) -> Evidence {
     let exact = format!("scenario/{system}.{name}");
     let suffix = format!(".{name}");
@@ -417,22 +418,23 @@ fn evidence_of(plan: &grimble_bind::plan::PlanReport, system: &str, name: &str) 
     let Some(anchor) = anchor else {
         return Evidence::default();
     };
-    let verified = plan.fields[&anchor]
+    let covered = plan.fields[&anchor]
         .get("status")
         .and_then(|s| s.as_str())
-        .is_some_and(|s| s == "verified");
+        .is_some_and(|s| s == "covered");
     let unresolved = plan
         .obligations
         .iter()
         .any(|o| o["rule"] == "PLAN005" && o["anchor"].as_str() == Some(anchor.as_str()));
     Evidence {
-        verified,
+        covered,
         unresolved,
     }
 }
 
 /// Build the trace of `found`; `ev` is what the check run says about its evidence.
 // frob:ticket 01M9PFVW139DH71QTQND4QGK1D
+// frob:ticket 01M9PV5XBWX60SMSS0M2781YRZ
 fn trace_of(found: &Found, ev: Evidence) -> TraceData {
     let sc = &found.scenario;
     let steps: Vec<TraceStep> = scenario_steps(sc)
@@ -460,8 +462,8 @@ fn trace_of(found: &Found, ev: Evidence) -> TraceData {
         })
         .count();
     let all_bound = steps.iter().all(|s| s.bound);
-    let status = if verified_by > 0 && ev.verified && all_bound {
-        "verified"
+    let status = if verified_by > 0 && ev.covered && all_bound {
+        "covered"
     } else if verified_by > 0 && ev.unresolved {
         "unresolved"
     } else if verified_by == 0 && manual > 0 {
@@ -576,7 +578,7 @@ scenario checkout {\n  customer.pays => {\n    declined => retry customer.pays m
     #[test]
     fn unresolved_selectors_are_never_verified() {
         let unresolved = Evidence {
-            verified: false,
+            covered: false,
             unresolved: true,
         };
         assert_eq!(trace_of(&found(), unresolved).status, "unresolved");
@@ -586,9 +588,9 @@ scenario checkout {\n  customer.pays => {\n    declined => retry customer.pays m
     // frob:tests crates/grimble/src/show_cmd.rs::trace_of
     #[test]
     fn resolved_selectors_over_unbound_steps_are_partial() {
-        // Negative twin: resolved evidence over unbound steps is partial, not verified.
+        // Negative twin: resolved evidence over unbound steps is partial, not covered.
         let resolved = Evidence {
-            verified: true,
+            covered: true,
             unresolved: false,
         };
         assert_eq!(trace_of(&found(), resolved).status, "partial");

@@ -562,3 +562,54 @@ fn trace_shows_a_manual_because_as_manual_not_as_a_verified_test() {
     assert_eq!(env["data"]["manual"], 1, "{env}");
     assert_eq!(env["data"]["status"], "manual", "{env}");
 }
+
+/// The scenario and impl rows of a one-goal design whose evidence rows are `evidence`.
+fn graph_statuses(evidence: &str) -> (Value, Value) {
+    let dir = repo();
+    write(
+        dir.path(),
+        "grimble.toml",
+        "[grimble]\nmodels = [\"m.grmb\"]\n",
+    );
+    let text = format!(
+        "grimble = \"2\";\nmodule m;\nsystem s {{\n  actor customer : human;\n  goal customer {{ attr dimension = action; buy; }}\n  step customer.pays;\n  scenario checkout realizes customer.buy {{ customer.pays -> end ok; {evidence} }}\n  impl customer.pays for checkout {{ handler = \"src/lib.rs::pay\"; {evidence} }}\n}}\n"
+    );
+    write(dir.path(), "m.grmb", &text);
+    write(
+        dir.path(),
+        "src/lib.rs",
+        "pub fn pay() {}\npub fn test_pay() {}\n",
+    );
+    let (code, env, err) = grimble(dir.path(), &["graph", "--json"]);
+    assert_eq!(code, 0, "{env} {err}");
+    let row = |kind: &str| {
+        env["data"]["entities"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|e| e["kind"] == kind)
+            .unwrap_or_else(|| panic!("no {kind} in {env}"))
+            .clone()
+    };
+    (row("scenario"), row("impl"))
+}
+
+// frob:ticket 01M9PV5XBWX60SMSS0M2781YRZ
+// frob:tests crates/grimble-bind/src/plan.rs::report
+#[test]
+fn an_entity_whose_verified_by_resolves_is_covered_never_verified() {
+    // grimble never runs tests: resolving evidence is `covered` (12.8, D151), not `verified`.
+    let (scenario, imp) = graph_statuses("verified_by \"src/lib.rs::test_pay\";");
+    assert_eq!(scenario["status"], "covered", "{scenario}");
+    assert_eq!(imp["status"], "covered", "{imp}");
+}
+
+// frob:ticket 01M9PV5XBWX60SMSS0M2781YRZ
+// frob:tests crates/grimble-bind/src/plan.rs::report
+#[test]
+fn an_entity_with_no_verified_by_stays_bound() {
+    // Negative twin: no evidence row, so the rung stops at `bound`.
+    let (scenario, imp) = graph_statuses("");
+    assert_eq!(scenario["status"], "bound", "{scenario}");
+    assert_eq!(imp["status"], "bound", "{imp}");
+}

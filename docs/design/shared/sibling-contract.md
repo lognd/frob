@@ -307,14 +307,14 @@ sibling.json and will move to docs/schemas/grimble-graph.json
 Planning entities (`system`, `actor`, `goal`, `scenario`, `step`,
 `page`, `impl`; grimble/grmb-spec.md Part II) are entity rows with no directives
 and three extra keys: `status` and `status_hi` (`declared`, `bound`,
-`verified`; the lo and hi bindings, so a May row or a hidden unit
+`covered`; the lo and hi bindings, so a May row or a hidden unit
 cannot raise `status`) and `level` (`requirements` for a goal under an
 actor, `requirement_spec` for a goal under a goal, `system_spec` for a
 scenario, `system_design` for a page, `component_design` for an impl;
 null for system, actor and step). Step, actor and system status is a
 derived roll-up (the minimum over the impls beneath), not a declared
 fact. Scenario, goal and system rows also carry `rollup`
-(`declared`/`bound`/`verified` leaf-impl counts). Edges for the plan
+(`declared`/`bound`/`covered` leaf-impl counts). Edges for the plan
 carry a `scenario` key on successor edges. Impl anchors are
 `impl/S.SCENARIO.OWNER.STEP` (`_` for `for *`). A planning entity whose
 `verified_by` clauses include `verified_by manual because=` rows carries

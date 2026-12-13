@@ -2,7 +2,7 @@
 //!
 //! [`report`] reads the planning nodes of the model and the selector answers of the relation and
 //! returns, per planning entity, the `status`, `status_hi`, `level`, `plan` and `rollup` keys of the
-//! sibling document, the planning edges, and the PLAN obligations. Nothing here runs tests: `verified`
+//! sibling document, the planning edges, and the PLAN obligations. Nothing here runs tests: `covered`
 //! means an evidence selector resolves, never that the evidence passed.
 
 // frob:ticket 01M4FDBBXG990QVX35HERF5VCQ
@@ -21,20 +21,21 @@ use crate::types::{BindFinding, Reason};
 use gob_ir::error_flow::{ErrorFacts, OutcomeMapClaim};
 use gob_rules::Severity;
 
-/// The design status of an entity, ordered `declared < bound < verified`.
+/// The design status of an entity, ordered `declared < bound < covered`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum St {
     Declared,
     Bound,
-    Verified,
+    Covered,
 }
 
 impl St {
+    // frob:ticket 01M9PV5XBWX60SMSS0M2781YRZ
     fn word(self) -> &'static str {
         match self {
             St::Declared => "declared",
             St::Bound => "bound",
-            St::Verified => "verified",
+            St::Covered => "covered",
         }
     }
 }
@@ -159,11 +160,12 @@ impl<'a> Cx<'a> {
     }
 
     /// Status of an impl or page.
+    // frob:ticket 01M9PV5XBWX60SMSS0M2781YRZ
     fn artifact(&self, n: &PlanNode, hi: bool) -> St {
         if !self.bound(n, hi) {
             St::Declared
         } else if self.own_verified(n, hi) {
-            St::Verified
+            St::Covered
         } else {
             St::Bound
         }
@@ -232,8 +234,9 @@ impl<'a> Cx<'a> {
         base
     }
 
+    // frob:ticket 01M9PV5XBWX60SMSS0M2781YRZ
     fn cap(&self, n: &PlanNode, base: St, hi: bool) -> St {
-        if base == St::Verified && !self.own_verified(n, hi) {
+        if base == St::Covered && !self.own_verified(n, hi) {
             St::Bound
         } else {
             base
@@ -343,6 +346,7 @@ impl<'a> Cx<'a> {
         }
     }
 
+    // frob:ticket 01M9PV5XBWX60SMSS0M2781YRZ
     fn rollup(&self, n: &PlanNode) -> Option<Value> {
         let mut found: BTreeMap<String, &PlanNode> = BTreeMap::new();
         match n.kind {
@@ -372,7 +376,7 @@ impl<'a> Cx<'a> {
         Some(json!({
             "declared": sts.len(),
             "bound": sts.iter().filter(|s| **s >= St::Bound).count(),
-            "verified": sts.iter().filter(|s| **s == St::Verified).count(),
+            "covered": sts.iter().filter(|s| **s == St::Covered).count(),
         }))
     }
 }

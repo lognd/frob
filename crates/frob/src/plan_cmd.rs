@@ -14,9 +14,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use frob_ledger::TicketId;
-use frob_ledger::design::{
-    DesignGraph, DesignStatus, Entity, Overlay, RowVerdict, link_of, overlay,
-};
+use frob_ledger::design::{DesignGraph, Entity, Overlay, RowVerdict, link_of, overlay};
 use frob_ledger::model::TicketType;
 use frob_ledger::ops::NewTicket;
 use gob_cli::clap::{ArgMatches, Command as ClapCommand};
@@ -112,13 +110,16 @@ fn plan_type(kind: &str) -> Option<(usize, TicketType)> {
 }
 
 /// The unplanned entities of `graph` in parent-first order, each paired with its type.
+///
+/// Planned means a live ticket implements the anchor, whatever the entity's design status: `covered`
+/// only says the evidence selectors resolve, never that any test ran (planning-semantics 12.8).
+// frob:ticket 01M9PV5XBWX60SMSS0M2781YRZ
 fn unplanned<'g>(
     graph: &'g DesignGraph,
     state: &BTreeMap<String, frob_ledger::design::AnchorOverlay>,
 ) -> Vec<(usize, TicketType, &'g Entity)> {
     let mut rows: Vec<_> = graph
         .entities()
-        .filter(|e| e.status != Some(DesignStatus::Verified))
         .filter(|e| {
             state
                 .get(&e.anchor)
@@ -347,4 +348,48 @@ impl Command for Plan {
 /// Verbs of this module, registered on the root in one place.
 pub(crate) fn register(cli: gob_cli::Cli) -> gob_cli::Cli {
     cli.register::<Plan>()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use frob_ledger::design::AnchorOverlay;
+
+    const GRAPH: &str = r#"{"schema":"grimble.graph/1","entities":[{"anchor":"goal/a","kind":"goal","status":"covered","status_hi":"covered","name":"A"},{"anchor":"impl/a.b","kind":"impl","status":"covered","status_hi":"covered","name":"B"}],"obligations":[],"edges":[{"from":"impl/a.b","to":"goal/a","kind":"serves"}]}"#;
+
+    fn state(of: Overlay) -> BTreeMap<String, AnchorOverlay> {
+        ["goal/a", "impl/a.b"]
+            .into_iter()
+            .map(|a| {
+                (
+                    a.to_owned(),
+                    AnchorOverlay {
+                        anchor: a.to_owned(),
+                        state: of,
+                        tickets: Vec::new(),
+                        verdict: None,
+                    },
+                )
+            })
+            .collect()
+    }
+
+    // frob:ticket 01M9PV5XBWX60SMSS0M2781YRZ
+    // frob:tests crates/frob/src/plan_cmd.rs::unplanned
+    #[test]
+    fn covered_entities_with_no_ticket_are_still_proposed() {
+        let graph = DesignGraph::from_json(GRAPH).expect("graph");
+        let rows = unplanned(&graph, &state(Overlay::Unplanned));
+        let anchors: Vec<&str> = rows.iter().map(|r| r.2.anchor.as_str()).collect();
+        assert_eq!(anchors, ["goal/a", "impl/a.b"]);
+    }
+
+    // frob:ticket 01M9PV5XBWX60SMSS0M2781YRZ
+    // frob:tests crates/frob/src/plan_cmd.rs::unplanned
+    #[test]
+    fn covered_entities_a_live_ticket_implements_are_not_proposed() {
+        // Negative twin: the overlay, not the design status, decides what is planned.
+        let graph = DesignGraph::from_json(GRAPH).expect("graph");
+        assert!(unplanned(&graph, &state(Overlay::Planned)).is_empty());
+    }
 }

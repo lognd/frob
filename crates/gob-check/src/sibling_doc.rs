@@ -435,7 +435,7 @@ pub enum EntityKind {
     Page,
 }
 
-/// Planning status of an entity (docs/design/grimble/planning-semantics.md section 12.8), ordered `declared < bound < verified`.
+/// Planning status of an entity (docs/design/grimble/planning-semantics.md section 12.8), ordered `declared < bound < covered`.
 #[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum PlanStatus {
@@ -443,8 +443,8 @@ pub enum PlanStatus {
     Declared,
     /// Realization resolves.
     Bound,
-    /// Evidence resolves too.
-    Verified,
+    /// Evidence selectors resolve too; grimble never runs tests, so this is not a pass.
+    Covered,
 }
 
 /// Rollup counts of planning statuses under one entity.
@@ -455,8 +455,8 @@ pub struct Rollup {
     pub declared: u32,
     /// Count at `bound`.
     pub bound: u32,
-    /// Count at `verified`.
-    pub verified: u32,
+    /// Count at `covered`.
+    pub covered: u32,
 }
 
 /// A frob directive attached to an entity by the position rule of grmb-spec 8.1.

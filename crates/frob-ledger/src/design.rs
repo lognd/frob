@@ -44,34 +44,36 @@ pub enum DesignError {
     Unavailable(String),
 }
 
-/// A design status rung of grmb-spec 12.8, ordered `declared < bound < verified`.
+/// A design status rung of grmb-spec 12.8, ordered `declared < bound < covered`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DesignStatus {
     /// Nothing binds the entity yet.
     Declared,
     /// A realization binds it.
     Bound,
-    /// Its own evidence passes.
-    Verified,
+    /// Its own evidence selectors resolve; nothing says the evidence ran or passed.
+    Covered,
 }
 
 impl DesignStatus {
+    // frob:ticket 01M9PV5XBWX60SMSS0M2781YRZ
     /// The rung named by `s`, or `None` for an unknown word.
     pub fn parse(s: &str) -> Option<Self> {
         match s {
             "declared" => Some(Self::Declared),
             "bound" => Some(Self::Bound),
-            "verified" => Some(Self::Verified),
+            "covered" | "verified" => Some(Self::Covered),
             _ => None,
         }
     }
 
+    // frob:ticket 01M9PV5XBWX60SMSS0M2781YRZ
     /// The rung's graph-JSON word.
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Declared => "declared",
             Self::Bound => "bound",
-            Self::Verified => "verified",
+            Self::Covered => "covered",
         }
     }
 }
@@ -402,7 +404,7 @@ pub struct AnchorOverlay {
     pub state: Overlay,
     /// The live tickets implementing it.
     pub tickets: Vec<TicketId>,
-    /// The graph's `status` for the entity: the test verdict (`verified` when its evidence passes).
+    /// The graph's `status` for the entity: `covered` when its evidence selectors resolve (nothing says the tests ran).
     pub verdict: Option<DesignStatus>,
 }
 
@@ -810,7 +812,7 @@ mod tests {
     fn words_and_links_render() {
         assert_eq!(DesignStatus::Declared.as_str(), "declared");
         assert_eq!(DesignStatus::Bound.as_str(), "bound");
-        assert_eq!(DesignStatus::Verified.as_str(), "verified");
+        assert_eq!(DesignStatus::Covered.as_str(), "covered");
         assert_eq!(Overlay::Unplanned.as_str(), "unplanned");
         assert_eq!(Overlay::Planned.as_str(), "planned");
         assert_eq!(Overlay::InProgress.as_str(), "in-progress");
