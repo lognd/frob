@@ -1,0 +1,8 @@
+kind = "create"
+title = "frob-baseline.toml pointing at a closed ticket gives BASE002 and repoint is refused"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-13T15:08:46Z"
+actor = "lognd"
+rev = 1
