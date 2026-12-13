@@ -13,7 +13,8 @@ pub use schemars::Schema as SchemaDocument;
 
 use crate::id::TicketId;
 use crate::model::{
-    Acceptance, Category, Class, Link, Outcome, Points, Priority, Stamp, Ticket, TicketType,
+    Acceptance, Category, Class, Link, Outcome, Points, PointsError, Priority, Stamp, Ticket,
+    TicketType,
 };
 
 /// How a field's value is typed and parsed.
@@ -501,6 +502,7 @@ pub fn field_map(t: &Ticket) -> serde_json::Map<String, serde_json::Value> {
 ///
 /// A message when the field is unknown, not settable here, required but unset,
 /// or the value has the wrong type or spelling.
+// frob:ticket 01M9PXVKFZGQZMXAXPRNQE5MJS
 pub fn set_field(t: &mut Ticket, name: &str, value: Option<&toml::Value>) -> Result<(), String> {
     let desc = field(name).ok_or_else(|| format!("unknown field `{name}`"))?;
     if !desc.settable {
@@ -539,8 +541,7 @@ pub fn set_field(t: &mut Ticket, name: &str, value: Option<&toml::Value>) -> Res
             let n = v
                 .as_integer()
                 .ok_or_else(|| "field `points` expects an integer".to_owned())?;
-            let n = u8::try_from(n)
-                .map_err(|_| format!("points must be a whole number from 1 to 255 (got {n})"))?;
+            let n = u8::try_from(n).map_err(|_| PointsError(n.to_string()).to_string())?;
             fm.points = Some(Points::new(n).map_err(|e| e.to_string())?);
         }
         "claim_idle_days" => {

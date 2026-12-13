@@ -239,7 +239,7 @@ impl Points {
     /// [`PointsError`] when `n` is zero.
     pub fn new(n: u8) -> Result<Self, PointsError> {
         if n == 0 {
-            Err(PointsError(0))
+            Err(PointsError("0".to_owned()))
         } else {
             Ok(Self(n))
         }
@@ -254,7 +254,7 @@ impl Points {
 /// A rejected points value.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("points must be a whole number from 1 to 255 (got {0})")]
-pub struct PointsError(pub i64);
+pub struct PointsError(pub String);
 
 string_enum!(
     /// Which point values a ticket may be entered with (`[pm] point_scale`).
@@ -311,13 +311,17 @@ impl PointScale {
     }
 }
 
+// frob:ticket 01M9PXVKFZGQZMXAXPRNQE5MJS
 impl FromStr for Points {
     type Err = PointsError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let n: i64 = s.trim().parse().map_err(|_| PointsError(-1))?;
+        let n: i64 = s
+            .trim()
+            .parse()
+            .map_err(|_| PointsError(s.trim().to_owned()))?;
         u8::try_from(n)
-            .map_err(|_| PointsError(n))
+            .map_err(|_| PointsError(n.to_string()))
             .and_then(Self::new)
     }
 }
@@ -332,7 +336,7 @@ impl<'de> Deserialize<'de> for Points {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let n = i64::deserialize(d)?;
         u8::try_from(n)
-            .map_err(|_| PointsError(n))
+            .map_err(|_| PointsError(n.to_string()))
             .and_then(Self::new)
             .map_err(serde::de::Error::custom)
     }
@@ -522,6 +526,17 @@ mod tests {
                 .to_string()
                 .contains("1, 2, 3, 5, 8, 13")
         );
+    }
+
+    #[test]
+    fn a_refused_points_value_is_quoted_as_typed() {
+        // frob:ticket 01M9PXVKFZGQZMXAXPRNQE5MJS
+        // frob:tests crates/frob-ledger/src/model.rs::Points.from_str
+        for typed in ["1.5", "abc", "0", "-1", "1000000"] {
+            let msg = typed.parse::<Points>().unwrap_err().to_string();
+            assert!(msg.ends_with(&format!("(got {typed})")), "{msg}");
+        }
+        assert!("5".parse::<Points>().is_ok());
     }
 
     #[test]
