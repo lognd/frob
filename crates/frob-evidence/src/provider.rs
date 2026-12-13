@@ -1418,6 +1418,9 @@ fn check_denied_flags(tool: &str, args: &[String]) -> Result<()> {
         check_git_subcommand(tool, args)?;
         check_git_paths(tool, args)?;
     }
+    if name == "cargo" {
+        check_cargo(tool, args)?;
+    }
     Ok(())
 }
 
@@ -1430,26 +1433,96 @@ fn escapes_repo(text: &str) -> bool {
     text.starts_with(['/', '\\']) || drive || text.split(['/', '\\']).any(|c| c == "..")
 }
 
-/// Refuse a git argument (or `--flag=value` value) that is an absolute path or climbs out with `..`.
+/// True when an option argument names a place outside the repository: a long option's `=value`, or any
+/// suffix of a short option or cluster (`-f../pats`, `-nf/abs`), since the attached value starts anywhere.
+/// Conservative: an attached relative value holding a slash (`-fdir/pats`) is refused too; spell it `-f dir/pats`.
+// frob:ticket 01M9PSW3G2TGV1TB0JPY8GT86A
+fn option_escapes(arg: &str) -> bool {
+    if arg.starts_with("--") {
+        return escapes_repo(arg.split_once('=').map_or("", |(_, v)| v));
+    }
+    arg.char_indices()
+        .skip(1)
+        .any(|(at, _)| escapes_repo(&arg[at..]))
+}
+
+/// Refuse a git argument (or option value) that is an absolute path or climbs out with `..`.
 ///
 /// Evidence reads the repository; a path elsewhere is a file the ticket author is not entitled to cite.
 /// Revision ranges such as `a..b` carry no `..` component and pass.
 // frob:ticket 01M8MR4YF97H8206VC83NRBAMB
+// frob:ticket 01M9PSW3G2TGV1TB0JPY8GT86A
 fn check_git_paths(tool: &str, args: &[String]) -> Result<()> {
     for arg in args {
-        let candidate = if arg.starts_with("--") {
-            arg.split_once('=').map_or("", |(_, v)| v)
-        } else if arg.starts_with('-') {
-            continue;
+        let escapes = if arg.starts_with('-') && arg != "-" {
+            option_escapes(arg)
         } else {
-            arg.as_str()
+            escapes_repo(arg)
         };
-        if escapes_repo(candidate) {
+        if escapes {
             return Err(EvidenceError::FlagDenied {
                 tool: tool.to_owned(),
                 flag: arg.clone(),
                 why: "a git argument must be a path inside the repository, not an absolute or `..` path".to_owned(),
             });
+        }
+    }
+    Ok(())
+}
+
+// frob:ticket 01M9PSW0Z6292Q9FEE6N6WJ8VE
+/// Cargo subcommands evidence may run: they build or inspect the repository and install nothing.
+const CARGO_ALLOWED: &[&str] = &[
+    "test", "check", "build", "clippy", "nextest", "doc", "bench", "metadata", "tree",
+];
+
+/// Cargo options that point it at code or a manifest outside the repository.
+const CARGO_DENIED: &[&str] = &["--path", "--manifest-path", "--git"];
+
+// frob:ticket 01M9PSW0Z6292Q9FEE6N6WJ8VE
+/// Refuse a cargo subcommand outside [`CARGO_ALLOWED`] (`install`, `run`, `publish`, ...), the options in
+/// [`CARGO_DENIED`], and any path argument that is absolute or climbs out with `..`.
+/// Arguments after a bare `--` belong to the test binary and are not inspected.
+fn check_cargo(tool: &str, args: &[String]) -> Result<()> {
+    let deny = |flag: &str, why: &str| {
+        Err(EvidenceError::FlagDenied {
+            tool: tool.to_owned(),
+            flag: flag.to_owned(),
+            why: why.to_owned(),
+        })
+    };
+    let outside = "a cargo path must be inside the repository, not an absolute or `..` path";
+    let mut sub_seen = false;
+    let mut skip = false;
+    for arg in args.iter().take_while(|a| *a != "--") {
+        if std::mem::take(&mut skip) {
+            if escapes_repo(arg) {
+                return deny(arg, outside);
+            }
+            continue;
+        }
+        let stem = arg.split_once('=').map_or(arg.as_str(), |(s, _)| s);
+        if CARGO_DENIED.contains(&stem) {
+            return deny(
+                stem,
+                "it points cargo at code or a manifest outside the repository",
+            );
+        }
+        if arg.starts_with('-') && arg != "-" {
+            if option_escapes(arg) {
+                return deny(arg, outside);
+            }
+            skip = arg == "--color";
+        } else if !sub_seen {
+            sub_seen = true;
+            if !CARGO_ALLOWED.contains(&arg.as_str()) {
+                return deny(
+                    arg,
+                    "only test, check, build, clippy, nextest, doc, bench, metadata and tree may run as cargo evidence",
+                );
+            }
+        } else if escapes_repo(arg) {
+            return deny(arg, outside);
         }
     }
     Ok(())
@@ -1544,6 +1617,7 @@ fn check_git_subcommand(tool: &str, args: &[String]) -> Result<()> {
 
 /// `Some(attached value)` when `arg` is `flag`, `flag=value`, an abbreviation of a long `flag`, or (short
 /// `flag`) a cluster holding it. The text is the value attached to the flag, empty when none.
+// frob:ticket 01M9PSW3G2TGV1TB0JPY8GT86A
 fn flag_tail<'a>(arg: &'a str, flag: &str, value_options: &[&str]) -> Option<&'a str> {
     if arg.starts_with("--") {
         let (stem, value) = arg.split_once('=').unwrap_or((arg, ""));
@@ -1555,6 +1629,10 @@ fn flag_tail<'a>(arg: &'a str, flag: &str, value_options: &[&str]) -> Option<&'a
         .strip_prefix('-')
         .filter(|l| l.len() == 1 && !flag.starts_with("--"))?;
     for (at, c) in arg[1..].char_indices() {
+        // A cluster is letters; a path or other punctuation starts an attached value, not more flags.
+        if !c.is_ascii_alphabetic() {
+            return None;
+        }
         let rest = &arg[1 + at + c.len_utf8()..];
         if letter.starts_with(c) {
             return Some(rest);
@@ -3727,6 +3805,92 @@ mod tests {
             denied_flag("git", &format!("diff {arg}")).as_deref(),
             Some(arg.as_str())
         );
+    }
+
+    // frob:ticket 01M9PSW0Z6292Q9FEE6N6WJ8VE
+    #[test]
+    fn cargo_evidence_is_limited_to_build_and_test_subcommands_inside_the_repo() {
+        // frob:tests crates/frob-evidence/src/provider.rs::check_cargo
+        for line in [
+            "install ripgrep",
+            "run",
+            "publish",
+            "test --path .",
+            "build --manifest-path ../x/Cargo.toml",
+            "build --manifest-path=../x/Cargo.toml",
+            "check --git https://example.com/x",
+            "test --target-dir ../out",
+            "build --target-dir=/tmp/out",
+            "test -p ../crate",
+        ] {
+            assert!(
+                matches!(
+                    check_denied_flags("cargo", &argv(line)),
+                    Err(EvidenceError::FlagDenied { .. })
+                ),
+                "{line}"
+            );
+        }
+    }
+
+    // frob:ticket 01M9PSW0Z6292Q9FEE6N6WJ8VE
+    #[test]
+    fn cargo_evidence_twin_ordinary_subcommands_pass() {
+        // frob:tests crates/frob-evidence/src/provider.rs::check_cargo
+        for line in [
+            "test -p frob-evidence",
+            "check --all-targets",
+            "build --release --target-dir target/ev",
+            "clippy --all-targets -- -D warnings",
+            "nextest run --no-fail-fast",
+            "test -- --manifest-path ../ignored",
+            "--version",
+            "--color always test",
+        ] {
+            assert_eq!(denied_flag("cargo", line), None, "{line}");
+        }
+    }
+
+    // frob:ticket 01M9PSW3G2TGV1TB0JPY8GT86A
+    #[test]
+    fn git_short_options_with_attached_paths_are_checked_for_escape() {
+        // frob:tests crates/frob-evidence/src/provider.rs::check_git_paths
+        // frob:tests crates/frob-evidence/src/provider.rs::flag_tail
+        for line in [
+            "grep -f../pats needle",
+            "grep -f/etc/passwd needle",
+            "grep -nf../pats needle",
+            "log -fC:/secret",
+        ] {
+            assert!(
+                matches!(
+                    check_denied_flags("git", &argv(line)),
+                    Err(EvidenceError::FlagDenied { .. })
+                ),
+                "{line}"
+            );
+        }
+    }
+
+    // frob:ticket 01M9PSW3G2TGV1TB0JPY8GT86A
+    #[test]
+    fn git_short_option_twin_inside_paths_pass_and_x_in_a_path_is_not_the_x_flag() {
+        // frob:tests crates/frob-evidence/src/provider.rs::check_git_paths
+        // frob:tests crates/frob-evidence/src/provider.rs::flag_tail
+        for line in [
+            "grep -fpats needle",
+            "grep -nfpats.txt needle",
+            "log -1 -n5",
+        ] {
+            assert_eq!(denied_flag("git", line), None, "{line}");
+        }
+        // The `x` in `.txt` must be reported as the path escape it is, not as the denied `-x` flag.
+        assert_eq!(
+            denied_flag("git", "grep -f../outside.txt needle"),
+            Some("-f../outside.txt".to_owned())
+        );
+        assert!(check_git_paths("git", &argv("grep -f../outside.txt needle")).is_err());
+        assert_eq!(denied_flag("git", "grep -nx needle"), Some("-x".to_owned()));
     }
 
     // frob:ticket 01M7Y5ZP89J1XC63S4448HACSB

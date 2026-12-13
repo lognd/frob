@@ -1,0 +1,1 @@
+Command evidence now applies the outside-repository path check to git short options with attached values (-f../pats), and a path containing an x (-f../outside.txt) is no longer mistaken for the denied -x flag.
