@@ -124,6 +124,8 @@ pub struct ListFilter {
     pub krate: Option<String>,
     /// Only tickets whose scope touches a crate of this product.
     pub product: Option<String>,
+    /// Only tickets whose title or body contains this text, ignoring case.
+    pub text: Option<String>,
 }
 
 /// The SQLite-backed index of one worktree.
@@ -445,6 +447,7 @@ impl Index {
     /// # Errors
     ///
     /// A SQLite error.
+    // frob:ticket 01M9Q0TW0G10PXAJMP474Y3RQA
     pub fn list(&self, filter: &ListFilter) -> Result<Vec<Summary>> {
         let mut clauses: Vec<&str> = Vec::new();
         let mut args: Vec<String> = Vec::new();
@@ -476,6 +479,13 @@ impl Index {
         if let Some(p) = &filter.product {
             clauses.push("instr(',' || products || ',', ',' || ? || ',') > 0");
             args.push(p.clone());
+        }
+        if let Some(t) = &filter.text {
+            clauses.push(
+                "(instr(lower(title), lower(?)) > 0 OR instr(lower(json_extract(doc, '$.body')), lower(?)) > 0)",
+            );
+            args.push(t.clone());
+            args.push(t.clone());
         }
         let wher = if clauses.is_empty() {
             String::new()

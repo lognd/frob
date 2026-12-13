@@ -311,7 +311,10 @@ Flags a verb declares itself:
 | `ticket list` | `--depth <TEXT>` | With --tree: show this many levels (1 = top only); deeper tickets fold into a count |
 | `ticket list` | `--full` | Also emit every listed ticket's aliases and events, read in one pass |
 | `ticket list` | `--label <TEXT>` | Only tickets with this label |
+| `ticket list` | `--limit <TEXT>` | List at most this many tickets; `total` in the output still counts every match |
+| `ticket list` | `--offset <TEXT>` | Skip this many matching tickets first (default 0) |
 | `ticket list` | `--parent <TEXT>` | Only children of this ticket |
+| `ticket list` | `--search <TEXT>` | Only tickets whose title or body contains this text, ignoring case |
 | `ticket list` | `--tree` | The backlog as a parent hierarchy with points roll-ups and percent done |
 | `ticket list` | `--type <VALUE>` | Only this type |
 | `ticket migrate` | `--dry-run` | Report what would change without changing it |

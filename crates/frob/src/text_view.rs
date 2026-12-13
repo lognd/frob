@@ -57,9 +57,17 @@ fn points(p: Option<impl ToString>) -> String {
 pub fn list_rows(data: &ListData) -> Vec<String> {
     let mut out = Vec::new();
     let noun = if data.count == 1 { "ticket" } else { "tickets" };
+    let of_total = if data.total > data.count {
+        format!(" of {}", data.total)
+    } else {
+        String::new()
+    };
     match &data.at {
-        Some(at) => out.push(format!("{} {noun} (inbox as of {})", data.count, at)),
-        None => out.push(format!("{} {noun}", data.count)),
+        Some(at) => out.push(format!(
+            "{}{of_total} {noun} (inbox as of {})",
+            data.count, at
+        )),
+        None => out.push(format!("{}{of_total} {noun}", data.count)),
     }
     let rows: Vec<Vec<String>> = data.tickets.iter().map(list_cells).collect();
     out.extend(table(&rows));

@@ -65,6 +65,7 @@ mod ticket;
 mod ticket_branch;
 mod ticket_branch_refs;
 mod ticket_code_readme;
+mod ticket_list_paging;
 mod ticket_migrate;
 mod ticket_misfiled;
 mod ticket_moves;

@@ -301,8 +301,10 @@ impl From<InboxEntry> for ListRow {
 /// Output of `ticket list` and `ticket doable`.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct ListData {
-    /// Number of tickets listed.
+    /// Number of tickets listed (after `--offset` and `--limit`).
     pub count: usize,
+    /// Number of tickets that matched the filters, before `--offset` and `--limit` cut the page.
+    pub total: usize,
     /// The inbox instant of a `--category triage` listing.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub at: Option<Stamp>,
@@ -317,6 +319,7 @@ impl ListData {
     fn of(tickets: Vec<Summary>) -> Self {
         Self {
             count: tickets.len(),
+            total: tickets.len(),
             at: None,
             tree: None,
             tickets: tickets
@@ -355,6 +358,9 @@ pub struct List {
     full: bool,
     tree: bool,
     depth: Option<usize>,
+    search: Option<String>,
+    limit: Option<usize>,
+    offset: usize,
 }
 
 /// The flags of `ticket list`, declared once.
@@ -399,6 +405,34 @@ struct ListArgs {
         help = "With --tree: show this many levels (1 = top only); deeper tickets fold into a count"
     )]
     depth: Option<String>,
+    #[arg(
+        long,
+        value_name = "TEXT",
+        help = "Only tickets whose title or body contains this text, ignoring case"
+    )]
+    search: Option<String>,
+    #[arg(
+        long,
+        value_name = "TEXT",
+        help = "List at most this many tickets; `total` in the output still counts every match"
+    )]
+    limit: Option<String>,
+    #[arg(
+        long,
+        value_name = "TEXT",
+        help = "Skip this many matching tickets first (default 0)"
+    )]
+    offset: Option<String>,
+}
+
+/// A `--limit` or `--offset` value: a non-negative whole number.
+// frob:ticket 01M9Q0TW0G10PXAJMP474Y3RQA
+fn page_number(flag: &str, text: &str) -> Result<usize, CliError> {
+    text.parse::<usize>().map_err(|_| {
+        CliError::Usage(format!(
+            "--{flag} expects a non-negative number, got `{text}`"
+        ))
+    })
 }
 
 impl Command for List {
@@ -429,10 +463,19 @@ impl Command for List {
                     ))),
                 })
                 .transpose()?,
+            search: a.search,
+            limit: a.limit.map(|l| page_number("limit", &l)).transpose()?,
+            offset: a.offset.map_or(Ok(0), |o| page_number("offset", &o))?,
         })
     }
 
+    // frob:ticket 01M9Q0TW0G10PXAJMP474Y3RQA
     fn run(&self, ctx: &Context) -> CliOutcome<ListData> {
+        if self.tree && (self.limit.is_some() || self.offset > 0) {
+            return Err(CliError::Usage(
+                "--limit and --offset do not apply with --tree".to_owned(),
+            ));
+        }
         if self.category != Some(Category::Triage) && (self.at.is_some() || self.all) {
             return Err(CliError::Usage(
                 "--at and --all apply only with --category triage".to_owned(),
@@ -463,6 +506,7 @@ impl Command for List {
             parent,
             label: self.label.clone(),
             blocked: self.blocked.then_some(true),
+            text: self.search.clone(),
             ..ListFilter::default()
         };
         let tickets = ledger.list(&filter).map_err(cli_err)?;
@@ -470,7 +514,9 @@ impl Command for List {
         if self.tree {
             return Ok(self.tree_payload(ctx, &ledger, &tickets));
         }
-        let mut data = ListData::of(tickets);
+        let total = tickets.len();
+        let mut data = ListData::of(self.page(tickets));
+        data.total = total;
         if self.full {
             fill_full(&ledger, &mut data)?;
         }
@@ -502,6 +548,16 @@ fn fill_full(ledger: &frob_ledger::Ledger, data: &mut ListData) -> Result<(), Cl
 }
 
 impl List {
+    /// The page `--offset` and `--limit` select out of `rows`.
+    // frob:ticket 01M9Q0TW0G10PXAJMP474Y3RQA
+    fn page<T>(&self, rows: Vec<T>) -> Vec<T> {
+        let rest = rows.into_iter().skip(self.offset);
+        match self.limit {
+            Some(n) => rest.take(n).collect(),
+            None => rest.collect(),
+        }
+    }
+
     /// The `--tree` view of `tickets`: doable markers from the live-lease check, text rendered as an indented hierarchy.
     // frob:ticket 01M48Q2A6GSSETPGKGJ6NJDNWV
     fn tree_payload(
@@ -523,6 +579,7 @@ impl List {
         let rows = tree.render();
         let payload = Payload::new(ListData {
             count: tickets.len(),
+            total: tickets.len(),
             at: None,
             tickets: Vec::new(),
             tree: Some(tree),
@@ -552,12 +609,16 @@ impl List {
             ty: self.ty,
             parent,
             blocked: self.blocked.then_some(true),
+            text: self.search.clone(),
             ..ListFilter::default()
         };
         let entries = ledger.inbox(&filter, at, self.all).map_err(cli_err)?;
         tracing::debug!(count = entries.len(), %at, "ticket list: triage inbox");
+        let total = entries.len();
+        let entries = self.page(entries);
         let data = ListData {
             count: entries.len(),
+            total,
             at: Some(at),
             tree: None,
             tickets: entries.into_iter().map(ListRow::from).collect(),
@@ -770,6 +831,7 @@ fn good_first_first(
     rows.extend(ListData::of(rest).tickets);
     Ok(ListData {
         count: rows.len(),
+        total: rows.len(),
         at: None,
         tree: None,
         tickets: rows,
@@ -806,6 +868,7 @@ fn newcomer_rows(
     rows.sort_by_key(|r| good_first::order_key(r.summary.points, r.summary.id));
     Ok(ListData {
         count: rows.len(),
+        total: rows.len(),
         at: None,
         tree: None,
         tickets: rows,
