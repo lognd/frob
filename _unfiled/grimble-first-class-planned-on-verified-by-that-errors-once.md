@@ -4,7 +4,8 @@ title = "grimble: first-class planned on verified_by that errors once its target
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T03:05:38Z"
-updated = "2026-12-13T03:05:38Z"
+updated = "2026-12-13T03:51:17Z"
 +++
