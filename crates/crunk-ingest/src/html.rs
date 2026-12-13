@@ -1,4 +1,4 @@
-//! Inline `style="..."` attributes of the project's HTML pages, as [`Declaration`]s of a
+//! Inline `style="..."` attributes and `<style>` blocks of the project's HTML pages, as [`Declaration`]s of a
 //! [`Bucket::Html`] sheet.
 //!
 //! The HTML adapter folds each style attribute to a css region of declarations located in the
@@ -8,9 +8,11 @@
 //!
 //! The walk covers every `.html` and `.htm` file under the project root (ignore files honored,
 //! build and vendor directories skipped) except authored `*.scene.html` mockups, which the scene
-//! rules own. A page with no `style` text at all is never folded. `<style>` blocks are not read.
+//! rules own. A page with no `style` text at all is never folded. `<style>` blocks are read too,
+//! as stylesheets (their rules, class selectors, media queries and keyframes).
 
 // frob:ticket 01M9PZBY4CNK8WMJD7Q28CG67Z
+// frob:ticket 01M9KRRJ6BN7RYQN5Y8BHF1DG2
 
 use std::path::PathBuf;
 
@@ -25,7 +27,7 @@ use crate::model::{ParseDiagnostic, Stylesheet};
 use crate::parse::{ParsedCss, parse_html_source};
 
 /// Bump when the parsed output changes for the same input; part of the cache key.
-const HTML_INGEST_VERSION: u32 = 1;
+const HTML_INGEST_VERSION: u32 = 2;
 
 fn identity(root_font_size: f64) -> String {
     format!(
@@ -138,7 +140,7 @@ pub(crate) fn ingest(
                 }
             }
         };
-        if parsed.declarations.is_empty() {
+        if parsed.declarations.is_empty() && parsed.class_selectors.is_empty() {
             continue;
         }
         if !parsed.errors.is_empty() {
@@ -151,11 +153,11 @@ pub(crate) fn ingest(
             bucket: None,
             source,
             declarations: parsed.declarations,
-            class_selectors: Vec::new(),
+            class_selectors: parsed.class_selectors,
             custom_props: parsed.custom_props,
             orphan_waivers: Vec::new(),
-            media_queries: Vec::new(),
-            keyframes: Vec::new(),
+            media_queries: parsed.media_queries,
+            keyframes: parsed.keyframes,
             utilities: Vec::new(),
             dynamic_classes: Vec::new(),
         });

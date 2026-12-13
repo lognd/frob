@@ -310,3 +310,18 @@ fn an_html_style_attribute_with_a_waiver_is_quiet() {
     let f = findings_of(spec(), "public/index.html", waived);
     assert!(f.iter().all(|f| f.rule.as_str() != "COLOR001"), "{f:?}");
 }
+
+// frob:ticket 01M9KRRJ6BN7RYQN5Y8BHF1DG2
+// frob:tests crates/crunk-ingest/src/parse.rs::parse_html_source
+#[test]
+fn an_html_style_block_is_judged_at_its_byte_offset_in_the_page() {
+    let page = "<!doctype html>\n<html lang=\"en\"><head>\n<style>.x{color:#123456;margin:7px}</style>\n</head><body></body></html>\n";
+    let f = findings_of(spec(), "public/index.html", page);
+    let hits: Vec<_> = f.iter().filter(|f| f.rule.as_str() == "COLOR001").collect();
+    assert_eq!(hits.len(), 1, "{f:?}");
+    assert!(f.iter().any(|f| f.rule.as_str() == "SPACE001"), "{f:?}");
+    // Negative twin: an on-palette literal in the block is quiet.
+    let quiet = page.replace("#123456", "#1a1a1a");
+    let f = findings_of(spec(), "public/index.html", &quiet);
+    assert!(f.iter().all(|f| f.rule.as_str() != "COLOR001"), "{f:?}");
+}

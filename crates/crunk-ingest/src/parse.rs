@@ -12,7 +12,7 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 
 use gob_directives::{Directive, ScanConfig, Scanner};
-use gob_ir::{Location, Model, NodeId, markup, style};
+use gob_ir::{Location, Model, NodeId, Operator, markup, style};
 use gob_languages::Language;
 use gob_symbols::{Folded, fold_file};
 use gob_walk::FileEntry;
@@ -446,11 +446,12 @@ fn walker_over<'a>(source: &'a str, model: &'a Model, root_font_size: f64) -> Wa
 }
 
 // frob:ticket 01M9PZBY4CNK8WMJD7Q28CG67Z
-/// Parse the inline `style="..."` attributes of one HTML file's `source` into located facts.
+// frob:ticket 01M9KRRJ6BN7RYQN5Y8BHF1DG2
+/// Parse the inline `style="..."` attributes and `<style>` blocks of one HTML file's `source` into located facts.
 ///
 /// Each declaration of each style attribute is read exactly as a stylesheet declaration is, with
 /// every span a byte offset into the HTML `source`, so a finding points at the value in the page
-/// and a fix edits it in place. `<style>` blocks are not read here. Malformed markup never
+/// and a fix edits it in place. A `<style>` block is read as a stylesheet is. Malformed markup never
 /// fails: syntax errors become [`ParsedCss::errors`].
 ///
 /// # Errors
@@ -467,7 +468,18 @@ pub fn parse_html_source(
     })?;
     let model = Model::new(folded.term, folded.scopes);
     let mut walker = walker_over(source, &model, root_font_size);
+    let css_region = Operator::region("css");
     for element in markup::elements(&model) {
+        if element.tag.as_deref() == Some("style") {
+            // The adapter lowers a `<style>` body into a css region holding its rules.
+            for child in &element.children {
+                if let markup::Child::Expr(region) = child
+                    && model.term().node(*region).op() == &css_region
+                {
+                    walker.visit_children(*region);
+                }
+            }
+        }
         for attr in element
             .attributes
             .iter()
