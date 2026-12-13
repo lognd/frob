@@ -282,6 +282,12 @@ mod tests {
     fn line_at_puts_a_newline_byte_on_the_line_it_ends() {
         let idx = LineIndex::new("a\nb").unwrap();
         assert_eq!((idx.line_at(1), idx.line_at(2)), (1, 2));
+    }
+
+    // frob:ticket 01M9QAE6MXGGE00MZFTS4KPWVP
+    // frob:tests crates/gob-text/src/line_index.rs::line_at
+    #[test]
+    fn line_at_matches_the_vector_the_crunk_rules_newline_table_pinned() {
         // The vector the crunk-rules newline-table copy pinned before it moved here.
         let idx = LineIndex::new("a\nbc\n\nd").unwrap();
         let lines: Vec<u32> = [0, 1, 2, 4, 5, 6]

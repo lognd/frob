@@ -44,6 +44,7 @@ const OWNERS: &[(&str, &str)] = &[
     ("EXC", "frob-obligations"),
     ("EXPORT", "crunk-rules"),
     ("FLOW", "grimble-model"),
+    ("GATE", "gob-check"),
     ("GRL", "frob-check"),
     ("GX", "crunk-rules"),
     ("HUMAN", "crunk-rules"),

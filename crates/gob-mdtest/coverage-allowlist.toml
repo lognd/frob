@@ -100,6 +100,28 @@ rule = "TOOL002"
 kind = "unresolved"
 ticket = "~G6YQBDT"
 
+# GATE001 is raised only by `check --base REF`, which compares the policy at two git revisions;
+# the mdtest runner builds one directory with no base ref, so no block can reach any of its cases.
+# Its behaviour is covered by the unit tests in crates/gob-check/src/gate001.rs.
+
+[[gap]]
+product = "frob"
+rule = "GATE001"
+kind = "fire"
+ticket = "~G46XB70"
+
+[[gap]]
+product = "frob"
+rule = "GATE001"
+kind = "clean"
+ticket = "~G46XB70"
+
+[[gap]]
+product = "frob"
+rule = "GATE001"
+kind = "unresolved"
+ticket = "~G46XB70"
+
 # Language-matrix gaps (docs/design/shared/rules.md section 12.4): a Universal rule cell with no block yet.
 
 [[matrix_gap]]
