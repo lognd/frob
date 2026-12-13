@@ -693,6 +693,22 @@ fn unresolved_argument_reason_is_dedicated_not_unresolved_edge() {
     assert_eq!(f[0].reason, Some(grimble_bind::Reason::UnresolvedArgument));
 }
 
+// frob:ticket 01M9R5GR0QDFZ81K5WJ0X6FGN5
+// frob:tests crates/grimble-bind/src/caps.rs::cap001
+#[test]
+fn an_unresolved_argument_finding_names_a_remedy() {
+    let grant = "  may fs.read(\"config/**\") because=\"cfg\";\n";
+    let b = bind_py("def go(p):\n    open(p)\n", grant);
+    let f = of(&b, "CAP001");
+    assert_eq!(f.len(), 1, "{:?}", b.findings);
+    assert!(
+        f[0].message
+            .contains("to resolve it, pass a string literal"),
+        "{}",
+        f[0].message
+    );
+}
+
 // frob:ticket 01M9P03QYDMMHG35W3KSBFJ39G
 // frob:tests crates/grimble-bind/src/caps.rs::cap001
 #[test]

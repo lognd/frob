@@ -280,6 +280,7 @@ impl BindFinding {
         }
     }
 
+    // frob:ticket 01M9R5GR0QDFZ81K5WJ0X6FGN5
     /// Intern the span and build the [`Finding`].
     pub fn into_finding(self, files: &mut FileInterner) -> Option<Finding> {
         let id: RuleId = match self.rule.parse() {
@@ -305,10 +306,14 @@ impl BindFinding {
             None => finding,
         };
         Some(if self.required {
+            let error = if self.reason == Some(Reason::UnresolvedArgument) {
+                "an argument-restricted grant cannot be checked against a non-literal argument, so it gates the run at any trust level"
+            } else {
+                "an unresolved use or edge in a node below `trusted` is not a pass"
+            };
             finding.with_required(RequiredReason::EvaluationFailed {
                 rule: self.rule.to_owned(),
-                error: "an unresolved use or edge in a node below `trusted` is not a pass"
-                    .to_owned(),
+                error: error.to_owned(),
             })
         } else {
             finding
@@ -338,6 +343,31 @@ mod tests {
                 .expect("valid rule id");
             assert_eq!(f.reason, Some(typed));
         }
+    }
+
+    // frob:ticket 01M9R5GR0QDFZ81K5WJ0X6FGN5
+    // frob:tests crates/grimble-bind/src/types.rs::BindFinding.into_finding
+    #[test]
+    fn a_required_unresolved_argument_does_not_claim_the_node_is_below_trusted() {
+        let mut b = BindFinding::unresolved("CAP001", Reason::UnresolvedArgument, "m", "a", None);
+        b.required = true;
+        let f = b
+            .into_finding(&mut FileInterner::default())
+            .expect("valid rule id");
+        let Some(RequiredReason::EvaluationFailed { error, .. }) = f.required else {
+            panic!("required: {:?}", f.required);
+        };
+        assert!(!error.contains("below `trusted`"), "{error}");
+        assert!(error.contains("any trust level"), "{error}");
+        let mut other = BindFinding::unresolved("CAP001", Reason::UnresolvedEdge, "m", "a", None);
+        other.required = true;
+        let f = other
+            .into_finding(&mut FileInterner::default())
+            .expect("valid rule id");
+        let Some(RequiredReason::EvaluationFailed { error, .. }) = f.required else {
+            panic!("required");
+        };
+        assert!(error.contains("below `trusted`"), "{error}");
     }
 
     #[test]

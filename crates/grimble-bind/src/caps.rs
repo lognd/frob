@@ -3754,6 +3754,7 @@ fn certain_eval_units<'a>(
 
 // frob:ticket 01M9P03QYDMMHG35W3KSBFJ39G
 // frob:ticket 01M9PZBWBW3637AQ0XZA4DJC17
+// frob:ticket 01M9R5GR0QDFZ81K5WJ0X6FGN5
 #[allow(clippy::too_many_lines)] // one pass per node: exact, argument and may findings together
 fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, out: &mut Output) {
     let undeclared = matrix_undeclared(cx, uses, today);
@@ -3874,7 +3875,7 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                             "CAP001",
                             Reason::UnresolvedArgument,
                             &format!(
-                                "`{atom}` is used by `{}` with an argument that cannot be resolved statically, so the granted arguments ({allowed}) cannot be checked: {}",
+                                "`{atom}` is used by `{}` with an argument that cannot be resolved statically, so the granted arguments ({allowed}) cannot be checked: {}; to resolve it, pass a string literal or a constant the analysis can fold, or drop the argument from the `may {atom}` grant",
                                 e.anchor,
                                 list(&us)
                             ),
