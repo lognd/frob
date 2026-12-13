@@ -1,0 +1,1 @@
+CYCLE001 narrows a possible import cycle to the shortest cycle through one May import edge, names that edge, and anchors the finding at the file holding it, instead of listing every crate in the over-approximated component at an arbitrary file.

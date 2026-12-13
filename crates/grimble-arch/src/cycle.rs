@@ -78,6 +78,7 @@ fn is_dev_edge(from: &str, tests: &BTreeSet<String>, parents: &BTreeMap<String, 
 }
 
 /// Findings for import cycles, and the number of nodes examined.
+// frob:ticket 01M9PYC8VAYV24XZ358BVMPZGJ
 pub(crate) fn check(
     graph: &SymbolGraph,
     crates: &BTreeMap<String, String>,
@@ -98,6 +99,7 @@ pub(crate) fn check(
     let (tests, parents) = test_scaffolding(graph);
     let mut must: Vec<(usize, usize)> = Vec::new();
     let mut may: Vec<(usize, usize)> = Vec::new();
+    let mut may_site: BTreeMap<(usize, usize), String> = BTreeMap::new();
     for e in graph.edges_with_status() {
         if !matches!(
             e.kind,
@@ -118,7 +120,15 @@ pub(crate) fn check(
         }
         match e.status {
             Status::Must => must.push((a, b)),
-            Status::May => may.push((a, b)),
+            Status::May => {
+                may.push((a, b));
+                let site = may_site
+                    .entry((a, b))
+                    .or_insert_with(|| e.from.path().to_owned());
+                if e.from.path() < site.as_str() {
+                    e.from.path().clone_into(site);
+                }
+            }
             Status::Unknown => {}
         }
     }
@@ -128,7 +138,7 @@ pub(crate) fn check(
     }
     let crate_names: BTreeSet<&String> = crates.values().collect();
     let rootless: Vec<bool> = names.iter().map(|n| !crate_names.contains(n)).collect();
-    let findings = findings_of(&names, &rootless, &first_file, &must, &may);
+    let findings = findings_of(&names, &rootless, &first_file, &must, &may, &may_site);
     tracing::debug!(
         nodes = names.len(),
         cycles = findings.len(),
@@ -137,6 +147,7 @@ pub(crate) fn check(
     (findings, names.len())
 }
 
+// frob:ticket 01M9PYC8VAYV24XZ358BVMPZGJ
 /// Cycle findings over interned `must` and `may` edges; May edges touching a file outside any crate
 /// (`rootless[node]`) are ignored, since such a file is its own node and a possible edge there proves nothing.
 fn findings_of(
@@ -145,6 +156,7 @@ fn findings_of(
     first_file: &[String],
     must: &[(usize, usize)],
     may: &[(usize, usize)],
+    may_site: &BTreeMap<(usize, usize), String>,
 ) -> Vec<Verdict> {
     let mut strict: Adj = vec![BTreeSet::new(); names.len()];
     for &(a, b) in must {
@@ -165,15 +177,87 @@ fn findings_of(
     }
     for comp in cycles(&loose) {
         if !sure.contains(&comp) {
-            findings.push(report(
-                &comp,
-                names,
-                first_file,
-                Some(UnresolvedReason::EdgeMay),
+            findings.push(report_may(
+                &comp, names, first_file, &strict, &loose, may_site,
             ));
         }
     }
     findings
+}
+
+/// Shortest path `from` to `to` over `adj`, staying inside `comp`, as node indices including both ends.
+// frob:ticket 01M9PYC8VAYV24XZ358BVMPZGJ
+fn shortest_path(adj: &Adj, comp: &BTreeSet<usize>, from: usize, to: usize) -> Option<Vec<usize>> {
+    let mut prev: BTreeMap<usize, usize> = BTreeMap::new();
+    let mut queue = std::collections::VecDeque::from([from]);
+    let mut seen = BTreeSet::from([from]);
+    while let Some(v) = queue.pop_front() {
+        if v == to {
+            let mut path = vec![v];
+            let mut at = v;
+            while let Some(&p) = prev.get(&at) {
+                path.push(p);
+                at = p;
+            }
+            path.reverse();
+            return Some(path);
+        }
+        for &w in &adj[v] {
+            if comp.contains(&w) && seen.insert(w) {
+                prev.insert(w, v);
+                queue.push_back(w);
+            }
+        }
+    }
+    None
+}
+
+/// A May-only component narrowed to its shortest cycle through a May edge: names the cycle and the
+/// May edge to resolve, anchored at the file holding that edge.
+// frob:ticket 01M9PYC8VAYV24XZ358BVMPZGJ
+fn report_may(
+    comp: &BTreeSet<usize>,
+    names: &[String],
+    first_file: &[String],
+    strict: &Adj,
+    loose: &Adj,
+    may_site: &BTreeMap<(usize, usize), String>,
+) -> Verdict {
+    let mut best: Option<(Vec<usize>, (usize, usize))> = None;
+    for &a in comp {
+        for &b in &loose[a] {
+            if !comp.contains(&b) || strict[a].contains(&b) {
+                continue;
+            }
+            let Some(path) = shortest_path(loose, comp, b, a) else {
+                continue;
+            };
+            if best.as_ref().is_none_or(|(c, _)| path.len() + 1 < c.len()) {
+                let mut cycle = vec![a];
+                cycle.extend(path);
+                best = Some((cycle, (a, b)));
+            }
+        }
+    }
+    let Some((cycle, (a, b))) = best else {
+        return report(comp, names, first_file, Some(UnresolvedReason::EdgeMay));
+    };
+    let route: Vec<&str> = cycle.iter().map(|&i| names[i].as_str()).collect();
+    let file = may_site
+        .get(&(a, b))
+        .map_or(first_file[a].as_str(), String::as_str);
+    Verdict::unresolved(
+        CYCLE,
+        UnresolvedReason::EdgeMay,
+        (file, (0, 0)),
+        format!(
+            "possible import cycle {} (resolve the May import edge {} -> {} in {file})",
+            route.join(" -> "),
+            names[a],
+            names[b],
+        ),
+        format!("cycle/{}", route[..route.len() - 1].join(",")),
+    )
 }
 
 /// One cycle finding naming every member.
@@ -229,6 +313,7 @@ mod tests {
         (0..n).map(|i| i == 0).collect()
     }
 
+    // frob:ticket 01M9PYC8VAYV24XZ358BVMPZGJ
     #[test]
     fn test_units_are_dev_edges() {
         // frob:tests crates/grimble-arch/src/cycle.rs::is_dev_edge
@@ -248,37 +333,73 @@ mod tests {
         ));
     }
 
+    // frob:ticket 01M9PYC8VAYV24XZ358BVMPZGJ
     #[test]
     fn may_cycle_through_a_crateless_file_is_ignored() {
         // frob:tests crates/grimble-arch/src/cycle.rs::findings_of
         let n = names(&["loose.rs", "a", "b"]);
         let may = [(0, 1), (1, 2), (2, 0)];
-        assert!(findings_of(&n, &rootless(3), &files(3), &[], &may).is_empty());
+        assert!(findings_of(&n, &rootless(3), &files(3), &[], &may, &BTreeMap::new()).is_empty());
     }
 
+    // frob:ticket 01M9PYC8VAYV24XZ358BVMPZGJ
     #[test]
     fn may_cycle_between_crates_is_unresolved() {
         // frob:tests crates/grimble-arch/src/cycle.rs::findings_of
         let n = names(&["loose.rs", "a", "b"]);
         let may = [(1, 2), (2, 1), (0, 1)];
-        let found = findings_of(&n, &rootless(3), &files(3), &[], &may);
+        let found = findings_of(&n, &rootless(3), &files(3), &[], &may, &BTreeMap::new());
         assert_eq!(found.len(), 1);
     }
 
+    // frob:ticket 01M9PYC8VAYV24XZ358BVMPZGJ
     #[test]
     fn must_cycle_between_crates_is_reported() {
         // frob:tests crates/grimble-arch/src/cycle.rs::findings_of
         let n = names(&["loose.rs", "a", "b"]);
         let must = [(1, 2), (2, 1)];
-        let found = findings_of(&n, &rootless(3), &files(3), &must, &[(0, 1)]);
+        let found = findings_of(
+            &n,
+            &rootless(3),
+            &files(3),
+            &must,
+            &[(0, 1)],
+            &BTreeMap::new(),
+        );
         assert_eq!(found.len(), 1);
     }
 
+    // frob:ticket 01M9PYC8VAYV24XZ358BVMPZGJ
     #[test]
     fn must_cycle_through_a_crateless_file_is_still_reported() {
         // frob:tests crates/grimble-arch/src/cycle.rs::findings_of
         let n = names(&["loose.rs", "a"]);
-        let found = findings_of(&n, &rootless(2), &files(2), &[(0, 1), (1, 0)], &[]);
+        let found = findings_of(
+            &n,
+            &rootless(2),
+            &files(2),
+            &[(0, 1), (1, 0)],
+            &[],
+            &BTreeMap::new(),
+        );
         assert_eq!(found.len(), 1);
+    }
+
+    // frob:ticket 01M9PYC8VAYV24XZ358BVMPZGJ
+    #[test]
+    fn may_cycle_names_the_one_edge_and_its_file() {
+        // frob:tests crates/grimble-arch/src/cycle.rs::report_may
+        let n = names(&["x", "a", "b", "c", "d"]);
+        let may = [(1, 2), (2, 1), (2, 3), (3, 4), (4, 2)];
+        let sites = BTreeMap::from([((1, 2), "crates/a/src/lib.rs".to_owned())]);
+        let found = findings_of(&n, &rootless(5), &files(5), &[], &may, &sites);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].file, "crates/a/src/lib.rs");
+        assert!(
+            found[0].message.contains("a -> b -> a"),
+            "{}",
+            found[0].message
+        );
+        assert!(!found[0].message.contains("-> d"), "{}", found[0].message);
     }
 }
