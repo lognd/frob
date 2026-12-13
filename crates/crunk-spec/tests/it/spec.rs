@@ -312,6 +312,13 @@ fn roles_must_be_a_table() {
     assert!(detail(&err(&text)).contains("[palette].roles"));
 }
 
+/// The default preset with `SPACE001 = "warn"` added to `[lint]`, then `from` replaced by `to`.
+fn swap_sp(from: &str, to: &str) -> String {
+    let text = full().replacen("[lint]\n", "[lint]\nSPACE001 = \"warn\"\n", 1);
+    assert!(text.contains(from));
+    text.replacen(from, to, 1)
+}
+
 fn swap_in(text: &str, from: &str, to: &str) -> String {
     assert!(text.contains(from));
     text.replacen(from, to, 1)
@@ -335,8 +342,13 @@ fn layers_are_optional_ints() {
 // frob:tests crates/crunk-spec/src/model.rs::DesignSpec.severity
 #[test]
 fn lint_catalog_and_overrides() {
-    let spec = ok(full());
+    let spec = ok(&swap_sp("SPACE001 = \"warn\"", "SPACE001 = \"warn\""));
     assert_eq!(spec.severity("SPACE001"), Severity::Warn, "override");
+    // frob:ticket 01M9PTHJKKE0H25QF8VY13BP97
+    assert!(
+        ok(full()).lint.rules.is_empty(),
+        "the shipped preset sets no [lint] severity (it used to ship SPACE001 = \"warn\")"
+    );
     assert_eq!(
         spec.severity("COLOR001"),
         Severity::Error,
@@ -357,17 +369,17 @@ fn lint_catalog_and_overrides() {
 // frob:tests crates/crunk-spec/src/model.rs::DesignSpec.severity
 #[test]
 fn lint_catalog_and_overrides_part_2() {
-    let spec = ok(&swap("SPACE001 = \"warn\"", "SPACE001 = \"off\""));
+    let spec = ok(&swap_sp("SPACE001 = \"warn\"", "SPACE001 = \"off\""));
     assert_eq!(spec.severity("SPACE001"), Severity::Off);
 }
 
 #[test]
 fn lint_errors_are_located() {
-    let e = err(&swap("SPACE001 = \"warn\"", "SPACE01 = \"warn\""));
+    let e = err(&swap_sp("SPACE001 = \"warn\"", "SPACE01 = \"warn\""));
     assert_eq!(e.key(), Some("SPACE01"));
     assert_eq!(e.suggestion(), Some("SPACE001"));
     assert!(detail(&e).contains("unknown rule id"));
-    let e = err(&swap("SPACE001 = \"warn\"", "SPACE001 = \"loud\""));
+    let e = err(&swap_sp("SPACE001 = \"warn\"", "SPACE001 = \"loud\""));
     assert!(detail(&e).contains("severity must be error/warn/off"));
     let e = err(&swap("fix_tolerance = 0.15", "fix_tolerance = 1.5"));
     assert!(detail(&e).contains("fix_tolerance"));
@@ -379,10 +391,7 @@ fn lint_errors_are_located() {
 
 #[test]
 fn lint_absent_defaults() {
-    let text = swap(
-        "[lint]\nSPACE001 = \"warn\"\nfix_tolerance = 0.15\ncolor_tolerance = 8.0\n",
-        "",
-    );
+    let text = swap("[lint]\nfix_tolerance = 0.15\ncolor_tolerance = 8.0\n", "");
     let spec = ok(&text);
     assert!(spec.lint.rules.is_empty());
     assert!((spec.lint.fix_tolerance - 0.15).abs() < f64::EPSILON);
@@ -395,7 +404,7 @@ fn lint_absent_defaults() {
 // frob:tests crates/crunk-spec/src/model.rs::DesignSpec.severity
 #[test]
 fn lint_accepts_any_rule_id_and_any_family_prefix() {
-    let spec = ok(&swap(
+    let spec = ok(&swap_sp(
         "SPACE001 = \"warn\"",
         "SPACE001 = \"warn\"\nGX002 = \"off\"\nGX = \"off\"\nCRAFT = \"warn\"\nTW = \"off\"",
     ));
@@ -406,7 +415,7 @@ fn lint_accepts_any_rule_id_and_any_family_prefix() {
     assert_eq!(spec.severity("SPACE001"), Severity::Warn);
     assert!(spec.lint_names("GX005") && !spec.lint_names("UX001"));
     // An id that is no rule is still refused, with the nearest suggestion.
-    let e = err(&swap("SPACE001 = \"warn\"", "GX99 = \"off\""));
+    let e = err(&swap_sp("SPACE001 = \"warn\"", "GX99 = \"off\""));
     assert!(detail(&e).contains("unknown rule id"), "{}", detail(&e));
     assert!(catalog::is_rule_id("GX002") && !catalog::is_rule_id("GX0002"));
     assert!(catalog::is_family("GX") && !catalog::is_family("ZZ"));

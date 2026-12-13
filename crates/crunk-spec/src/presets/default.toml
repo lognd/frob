@@ -42,6 +42,5 @@ component_prefix = true
 tokens_only_custom_props = true
 
 [lint]
-SPACE001 = "warn"
 fix_tolerance = 0.15
 color_tolerance = 8.0

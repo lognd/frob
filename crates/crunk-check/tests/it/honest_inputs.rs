@@ -64,3 +64,46 @@ fn an_unhonoured_ticket_scope_is_noted_in_the_warnings() {
     let plain = run(dir.path(), &CheckOptions::default()).expect("run");
     assert!(plain.warnings.iter().all(|w| !w.contains("--ticket-scope")));
 }
+
+// frob:ticket 01M9PTHJKKE0H25QF8VY13BP97
+// frob:tests crates/crunk-check/src/coverage.rs::notes
+#[test]
+fn a_lint_warn_severity_is_noted_as_read_as_error() {
+    let dir = repo(".card { margin: 13px; }\n");
+    let text = crunk_spec::presets::preset("default")
+        .expect("default preset")
+        .replace("[lint]", "[lint]\nCOLOR001 = \"warn\"");
+    write(dir.path(), "crunk.toml", &text);
+    let found = run(dir.path(), &CheckOptions::default()).expect("run");
+    assert!(
+        found
+            .warnings
+            .iter()
+            .any(|w| w.contains("COLOR001") && w.contains("read as error")),
+        "{:?}",
+        found.warnings
+    );
+}
+
+// frob:ticket 01M9PTHJKKE0H25QF8VY13BP97
+// frob:tests crates/crunk-check/src/coverage.rs::notes
+#[test]
+fn the_shipped_preset_and_an_error_severity_draw_no_lint_note() {
+    let dir = repo(".card { margin: 13px; }\n");
+    let found = run(dir.path(), &CheckOptions::default()).expect("run");
+    assert!(
+        !found.warnings.iter().any(|w| w.contains("read as error")),
+        "{:?}",
+        found.warnings
+    );
+    let text = crunk_spec::presets::preset("default")
+        .expect("default preset")
+        .replace("[lint]", "[lint]\nCOLOR001 = \"error\"");
+    write(dir.path(), "crunk.toml", &text);
+    let found = run(dir.path(), &CheckOptions::default()).expect("run");
+    assert!(
+        !found.warnings.iter().any(|w| w.contains("read as error")),
+        "{:?}",
+        found.warnings
+    );
+}

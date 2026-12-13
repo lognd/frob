@@ -30,6 +30,17 @@ pub fn notes(snap: &Snapshot<Crunk>) -> Vec<String> {
             "not analyzed: Tailwind utilities were not resolved ({why}); utility colours, sizes and spacing are unchecked (`crunk doctor` shows what Tailwind needs)"
         ));
     }
+    // frob:ticket 01M9PTHJKKE0H25QF8VY13BP97
+    // crunk has no warning level (rules.md 6.1.1): `warn` gates like `error`, so say so.
+    if let Some(spec) = snap.inputs.spec.as_ref() {
+        for (rule, severity) in &spec.lint.rules {
+            if *severity == crunk_spec::Severity::Warn {
+                out.push(format!(
+                    "[lint] {rule} = \"warn\" is read as error: crunk has no warning level, so its findings still fail the run; use \"error\" or \"off\""
+                ));
+            }
+        }
+    }
     tracing::debug!(notes = out.len(), "coverage notes");
     out
 }
