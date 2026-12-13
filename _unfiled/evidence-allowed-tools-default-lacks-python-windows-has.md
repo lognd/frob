@@ -4,7 +4,8 @@ title = "evidence allowed_tools default lacks python (Windows has python, not py
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T21:59:34Z"
-updated = "2026-12-12T21:59:34Z"
+updated = "2026-12-13T03:51:08Z"
 +++
