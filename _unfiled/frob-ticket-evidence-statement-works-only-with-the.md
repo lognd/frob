@@ -4,7 +4,8 @@ title = "frob ticket evidence --statement works only with the attestation provid
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T22:35:47Z"
-updated = "2026-12-12T22:35:47Z"
+updated = "2026-12-13T03:51:38Z"
 +++
