@@ -410,10 +410,31 @@ fn observe_claims(ledger: &Ledger, plan: &SyncPlan<'_>, rep: &mut RefreshReport)
         Ok(n) => rep.claim_returns = n,
         Err(e) => tracing::warn!(error = %e, "holder return scan failed"),
     }
+    complete_crashes(ledger, &cfg, &store);
     if plan.push_wip {
         push_claim_wip(ledger, &store);
     } else {
         tracing::debug!("[sync] push_wip is off; claim branches not pushed");
+    }
+}
+
+/// Finish evictions that crashed between the claim delete and the ledger record; failures are logged, never refusals.
+// frob:ticket 01M9PYCZRVS1VCQ543FPW1TY6K
+fn complete_crashes(ledger: &Ledger, cfg: &FrobConfig, store: &frob_lease::LeaseStore) {
+    let ws = frob_worktree::Workspace {
+        ledger,
+        leases: store,
+        config: &cfg.worktree,
+    };
+    match ws.complete_crashed_evictions() {
+        Ok(done) if !done.is_empty() => {
+            tracing::info!(
+                completed = done.len(),
+                "crashed evictions completed during sync"
+            );
+        }
+        Ok(_) => {}
+        Err(e) => tracing::warn!(error = %e, "crashed eviction scan failed"),
     }
 }
 

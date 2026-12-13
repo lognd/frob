@@ -208,6 +208,33 @@ impl Workspace<'_> {
         Ok(Some(short))
     }
 
+    /// Finish every eviction that crashed between the claim delete and the ledger record.
+    ///
+    /// Runs [`Self::complete_crashed_eviction`] over each in-progress ticket, as every sync must;
+    /// a ticket that fails is logged and skipped so one bad ticket cannot block the rest.
+    /// Returns `(handle, parked ref)` for each eviction completed.
+    ///
+    /// # Errors
+    /// The ledger failure listing the in-progress tickets.
+    // frob:ticket 01M9PYCZRVS1VCQ543FPW1TY6K
+    pub fn complete_crashed_evictions(&self) -> Result<Vec<(String, String)>, WorktreeError> {
+        let filter = frob_ledger::index::ListFilter {
+            category: Some(Category::InProgress),
+            ..frob_ledger::index::ListFilter::default()
+        };
+        let mut done = Vec::new();
+        for summary in self.ledger.list(&filter)? {
+            match self.complete_crashed_eviction(&summary.id.to_string()) {
+                Ok(Some(parked)) => done.push((summary.handle.clone(), parked)),
+                Ok(None) => {}
+                Err(e) => {
+                    tracing::warn!(handle = %summary.handle, error = %e, "crash completion failed");
+                }
+            }
+        }
+        Ok(done)
+    }
+
     /// Evict the idle in-progress claim of `ticket` for `reason`, park its work and return the ticket to todo.
     ///
     /// A repeat eviction of the same holder inside the flap window needs `yes`.

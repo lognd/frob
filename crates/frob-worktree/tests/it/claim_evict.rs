@@ -358,3 +358,36 @@ fn evict_confirming_asks_and_a_no_refuses_while_a_yes_evicts() {
     ws.evict_claim_confirming(&t, "away", &human_policy(true), &mut |_| true)
         .expect("a yes evicts");
 }
+
+// frob:ticket 01M9PYCZRVS1VCQ543FPW1TY6K
+// frob:tests crates/frob-worktree/src/claim_evict.rs::complete_crashed_evictions
+#[test]
+fn a_sweep_completes_an_eviction_that_crashed_before_the_ledger_record() {
+    let Some(fx) = Fixture::new(None) else { return };
+    let leases = fx.leases().with_agent(Some("claude".to_owned()));
+    let (id, handle) = new_ticket(&fx.ledger());
+    let cfg = WorktreeConfig::load(&fx.root).expect("config");
+    let policy = evict_policy_at(true, noon_offset(7 * 3600 + 1800));
+    agent_claim(&fx, &leases, &handle);
+    let ledger = ledger_ahead(&fx, 5 * 3600);
+    let ws = Workspace {
+        ledger: &ledger,
+        leases: &leases,
+        config: &cfg,
+    };
+    let t = format!("~{handle}");
+    ws.evict_claim(&t, "stalled", false, &policy)
+        .expect("evict");
+    // Undo the ledger half: the claim branch is deleted and the work parked, yet the ticket
+    // reads in progress, exactly the state a crash between the two steps leaves.
+    let ticket = ledger.resolve(&id).expect("resolve");
+    ledger
+        .transition(ticket, frob_ledger::model::Category::InProgress, None, None)
+        .expect("back to in progress");
+    let done = ws.complete_crashed_evictions().expect("sweep");
+    assert_eq!(done.len(), 1, "{done:?}");
+    assert!(done[0].1.contains(&handle), "{done:?}");
+    let after = ledger.show(ticket).expect("show").summary.category;
+    assert_eq!(after, frob_ledger::model::Category::Todo);
+    assert!(ws.complete_crashed_evictions().expect("again").is_empty());
+}
