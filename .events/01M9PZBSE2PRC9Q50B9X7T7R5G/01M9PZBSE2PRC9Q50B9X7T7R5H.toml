@@ -1,0 +1,8 @@
+kind = "create"
+title = "frob ticket list --text lets a ticket title containing a newline forge extra rows (control chars escaped but LF passes)"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-13T05:52:40Z"
+actor = "lognd"
+rev = 1
