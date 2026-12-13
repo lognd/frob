@@ -90,3 +90,22 @@ fn a_grl_file_outside_the_rules_directory_is_not_a_project_rule() {
     let doc = check(&[("elsewhere/NOPE001.grl", NO_PRINT), ("src/a.py", PRINTS)]);
     assert!(rows(&doc, "NOPE001").is_empty(), "{}", doc["findings"]);
 }
+
+// frob:ticket 01M9QFJY82D6M52RMP6WZB5TPA
+// frob:tests crates/grimble-check/src/project_rules.rs::join
+#[test]
+fn project_rule_findings_and_warnings_join_the_run_together() {
+    let dir = tempfile::tempdir().unwrap();
+    write(dir.path(), "grimble.toml", "");
+    write(dir.path(), "rules/NOPE001.grl", NO_PRINT);
+    write(
+        dir.path(),
+        "rules/BAD001.grl",
+        "rule BAD001 \"x\" {\n  severty error\n}\n",
+    );
+    write(dir.path(), "src/a.py", PRINTS);
+    let run = run(dir.path(), &CheckOptions::default()).unwrap();
+    let doc = sibling_document(&run);
+    assert_eq!(rows(&doc, "NOPE001").len(), 1, "{}", doc["findings"]);
+    assert!(run.warnings.join("\n").contains("rules/BAD001.grl"));
+}

@@ -81,6 +81,7 @@ impl CloseGuard for OutcomeGuard {
 
 /// The outcome a successful close of a `ty` ticket normally carries: a defect is `fixed`, the rest `done`.
 // frob:ticket 01M9NNFE9K43CG4Z0897X3NJY1
+// frob:ticket 01M9QFJY82D6M52RMP6WZB5TPA
 #[must_use]
 pub fn suggested_outcome(ty: TicketType) -> &'static str {
     match ty {
@@ -115,5 +116,19 @@ pub struct NoLeases;
 impl LeaseCheck for NoLeases {
     fn is_free(&self, _ticket: &Summary, _scope: &[String]) -> bool {
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:ticket 01M9QFJY82D6M52RMP6WZB5TPA
+    // frob:tests crates/frob-ledger/src/guards.rs::suggested_outcome
+    #[test]
+    fn defects_suggest_fixed_and_every_other_type_done() {
+        assert_eq!(suggested_outcome(TicketType::Bug), "fixed");
+        assert_eq!(suggested_outcome(TicketType::Security), "fixed");
+        assert_eq!(suggested_outcome(TicketType::Task), "done");
     }
 }

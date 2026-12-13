@@ -80,6 +80,7 @@ pub fn external(snap: &Snapshot<Grimble>, files: &mut FileInterner) -> External 
 
 /// `base` with the project rules' findings, rule ids and warnings added.
 // frob:ticket 01M9BTVAA4YFN5S2XWYNGP7R16
+// frob:ticket 01M9QFJY82D6M52RMP6WZB5TPA
 pub fn join(mut base: External, snap: &Snapshot<Grimble>, files: &mut FileInterner) -> External {
     let project = external(snap, files);
     base.findings.extend(project.findings);

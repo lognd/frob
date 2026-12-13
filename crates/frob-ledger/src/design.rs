@@ -273,6 +273,7 @@ impl DesignGraph {
     /// # Errors
     ///
     /// [`DesignError::Unavailable`] when grimble is absent, exits non-zero, times out or prints no graph.
+    // frob:ticket 01M9QFJY82D6M52RMP6WZB5TPA
     pub fn load_with_timeout(root: &Path, timeout: Duration) -> Result<Self, DesignError> {
         let spec = graph_spec(root, timeout);
         tracing::debug!(program = ?spec.program, root = ?root, ?timeout, "running grimble graph --json");
@@ -662,6 +663,17 @@ mod tests {
 
     fn id() -> TicketId {
         TicketId::mint()
+    }
+
+    // frob:ticket 01M9QFJY82D6M52RMP6WZB5TPA
+    // frob:tests crates/frob-ledger/src/design.rs::DesignGraph.load_with_timeout
+    #[test]
+    fn a_run_in_a_missing_directory_is_unavailable_not_a_panic() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let missing = dir.path().join("absent");
+        let err = DesignGraph::load_with_timeout(&missing, Duration::from_secs(5))
+            .expect_err("no graph without a directory to run in");
+        assert!(matches!(err, DesignError::Unavailable(_)), "{err:?}");
     }
 
     // frob:ticket 01M9KP6T7ME629263NJ1B0SRBJ

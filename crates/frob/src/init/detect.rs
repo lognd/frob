@@ -331,6 +331,7 @@ pub(crate) fn declares_dependency(path: &Path, name: &str) -> bool {
 }
 
 // frob:ticket 01M9BTVC8W2DCPP6CZTE6175HD
+// frob:ticket 01M9QFJY82D6M52RMP6WZB5TPA
 /// The one-line-per-finding text of what was detected, for the human report.
 pub fn summary_lines(found: &Detected) -> Vec<String> {
     let ci = found.ci.iter().map(|c| match &c.problem {
@@ -368,6 +369,42 @@ mod tests {
         let folder = dir.path().join("Cargo.toml");
         std::fs::create_dir(&folder).unwrap();
         assert_eq!(read_manifest(&folder, 100), None);
+    }
+
+    // frob:ticket 01M9QFJY82D6M52RMP6WZB5TPA
+    // frob:tests crates/frob/src/init/detect.rs::summary_lines
+    #[test]
+    fn the_summary_has_one_line_per_ci_file_and_workspace() {
+        let ci = |path: &str, runs_frob: bool, problem: Option<&str>| CiConfig {
+            path: path.to_owned(),
+            provider: "github-actions".to_owned(),
+            name: None,
+            triggers: Vec::new(),
+            jobs: Vec::new(),
+            runs_frob,
+            problem: problem.map(str::to_owned),
+        };
+        let found = Detected {
+            ci: vec![
+                ci("a.yml", false, Some("bad yaml")),
+                ci("b.yml", true, None),
+                ci("c.yml", false, None),
+            ],
+            workspaces: vec![WorkspaceInfo {
+                kind: "cargo".to_owned(),
+                manifest: "Cargo.toml".to_owned(),
+                members: vec!["x".to_owned(), "y".to_owned()],
+            }],
+        };
+        assert_eq!(
+            summary_lines(&found),
+            [
+                "CI: a.yml (github-actions) kept as is; bad yaml",
+                "CI: b.yml (github-actions) already runs frob; left alone",
+                "CI: c.yml (github-actions) found; left alone",
+                "workspace: cargo Cargo.toml with 2 member(s)",
+            ]
+        );
     }
 
     /// Write `text` at `rel` under `root`, creating directories.
