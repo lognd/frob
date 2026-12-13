@@ -1,0 +1,10 @@
++++
+id = "01M9PZBY4CNK8WMJD7Q28CG67Z"
+title = 'crunk COLOR001/SPACE001 do not inspect inline style attributes in HTML, so style="color:#123456" bypasses the token rules'
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-13T05:52:46Z"
+updated = "2026-12-13T05:52:46Z"
++++
