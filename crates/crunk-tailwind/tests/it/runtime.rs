@@ -358,7 +358,28 @@ fn a_missing_install_reason_names_no_path_and_gives_the_remedy() {
     }
     .to_string();
     assert!(!why.contains("project-root-marker"), "{why}");
-    assert!(why.contains("install it, or use static mode"), "{why}");
+    assert!(why.contains("npm install tailwindcss"), "{why}");
+}
+
+// frob:ticket 01M9R5GRK44SJWG1ESJ4NRC78A
+// frob:tests crates/crunk-tailwind/src/runtime/model.rs::Unresolved
+#[test]
+fn an_unresolved_reason_never_offers_static_mode_as_a_way_out() {
+    let missing = [
+        Unresolved::TailwindMissing {
+            project_root: String::new(),
+        },
+        Unresolved::NodeMissing {
+            binary: "node".to_owned(),
+        },
+    ];
+    for why in missing.map(|u| u.to_string()) {
+        assert!(!why.contains("or use static mode"), "{why}");
+        assert!(
+            why.contains("static mode does not check utilities"),
+            "{why}"
+        );
+    }
 }
 
 // frob:tests crates/crunk-tailwind/src/runtime/mod.rs::Runtime.evaluate_candidates
