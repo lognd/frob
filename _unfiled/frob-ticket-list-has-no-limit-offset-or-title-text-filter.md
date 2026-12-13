@@ -4,6 +4,7 @@ title = "frob ticket list has no --limit, --offset or title/text filter: 4341 ti
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-13T06:18:24Z"
 updated = "2026-12-13T06:18:24Z"
