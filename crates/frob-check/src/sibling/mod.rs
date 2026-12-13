@@ -414,17 +414,29 @@ fn sibling_row(product: &str, location: &str, path: Option<&Path>) -> SiblingRow
     }
 }
 
+// frob:ticket 01M9QZ61VC1X6171JVHJY2RH04
+/// The `SIB001` message; a sibling that timed out did start and run, so it says so rather than "unusable".
+fn failure_message(product: &str, failure: &Failure) -> String {
+    let code = failure.reason.code();
+    let remedy = failure.remedy(product);
+    if failure.reason == Reason::Timeout {
+        return format!(
+            "{product} ran but did not finish ({code}): {}; none of its findings are in this report; remedy: {remedy}",
+            failure.detail
+        );
+    }
+    format!(
+        "{product} is configured but unusable ({code}): {}; remedy: {remedy}",
+        failure.detail
+    )
+}
+
 /// The one `SIB001` of `product` for `failure`, required when `require` is set.
 // frob:ticket 01M9PFW87TDN39B2V2H3X2C22G
 fn unavailable(product: &str, failure: &Failure, require: bool) -> Finding {
     // The SIB001 finding below is the user-facing report; the log line is diagnostic only.
     tracing::info!(product, reason = failure.reason.code(), detail = %failure.detail, "sibling unavailable");
-    let message = format!(
-        "{product} is configured but unusable ({}): {}; remedy: {}",
-        failure.reason.code(),
-        failure.detail,
-        failure.remedy(product)
-    );
+    let message = failure_message(product, failure);
     let id = Sib001
         .meta()
         .rule_id()

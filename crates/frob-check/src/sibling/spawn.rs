@@ -235,7 +235,7 @@ fn exec(run: &Run) -> Result<Doc, Failure> {
         Outcome::TimedOut => Err(Failure::new(
             Reason::Timeout,
             format!(
-                "no document within {}s; the child was killed",
+                "it started and was killed after {}s without printing a document",
                 run.timeout.as_secs()
             ),
         )),

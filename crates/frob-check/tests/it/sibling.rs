@@ -683,3 +683,19 @@ fn a_sibling_document_over_the_cap_is_a_loud_malformed_not_a_truncated_read() {
     assert!(sib[0].message.contains("(malformed)"), "{}", sib[0].message);
     assert!(sib[0].message.contains("cap"), "{}", sib[0].message);
 }
+
+// frob:ticket 01M9QZ61VC1X6171JVHJY2RH04
+// frob:tests crates/frob-check/src/sibling/mod.rs::failure_message
+#[test]
+fn a_sibling_that_hits_the_timeout_is_reported_as_having_run_and_been_killed() {
+    let dir = repo("hang", "[check]\nsibling_timeout_secs = 1\n");
+    let r = run(dir.path(), &opts()).expect("run");
+    let sib = of_rule(&r, "SIB001");
+    assert_eq!(sib.len(), 1);
+    let m = &sib[0].message;
+    eprintln!("SIB001 message: {m}");
+    assert!(m.contains("ran but did not finish (timeout)"), "{m}");
+    assert!(m.contains("killed after 1s"), "{m}");
+    assert!(!m.contains("unusable"), "{m}");
+    assert!(m.contains("none of its findings are in this report"), "{m}");
+}
