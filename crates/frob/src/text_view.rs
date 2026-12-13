@@ -15,7 +15,15 @@ fn day(stamp: &str) -> &str {
 }
 
 /// Left-align `rows` into columns separated by two spaces, dropping trailing blanks.
+///
+/// A newline inside a cell (a ticket title is free text) is shown as `\n`, so one row is always one line.
+// frob:ticket 01M9PZBSE2PRC9Q50B9X7T7R5G
 pub(crate) fn table(rows: &[Vec<String>]) -> Vec<String> {
+    let flat: Vec<Vec<String>> = rows
+        .iter()
+        .map(|r| r.iter().map(|c| c.replace('\n', "\\n")).collect())
+        .collect();
+    let rows = &flat;
     let cols = rows.iter().map(Vec::len).max().unwrap_or(0);
     let widths: Vec<usize> = (0..cols)
         .map(|c| {
@@ -560,6 +568,23 @@ fn gc_rows(out: &mut Vec<String>, gc: &GcInfo) {
 #[cfg(test)]
 mod doctor_tests {
     use super::*;
+
+    // frob:ticket 01M9PZBSE2PRC9Q50B9X7T7R5G
+    // frob:tests crates/frob/src/text_view.rs::table
+    #[test]
+    fn a_newline_in_a_cell_cannot_forge_an_extra_row() {
+        let rows = vec![
+            vec![
+                "~AAAAAAA".to_owned(),
+                "real\n~FORGED1  high  todo".to_owned(),
+            ],
+            vec!["~BBBBBBB".to_owned(), "second".to_owned()],
+        ];
+        let out = table(&rows);
+        assert_eq!(out.len(), 2, "{out:?}");
+        assert!(out.iter().all(|l| !l.contains('\n')), "{out:?}");
+        assert!(out[0].contains("real\\n~FORGED1"), "{out:?}");
+    }
 
     // frob:tests crates/frob/src/text_view.rs::human_bytes
     #[test]
