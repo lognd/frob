@@ -14,6 +14,9 @@ use frob_ledger::{Ledger, TicketId};
 
 use crate::error::LandError;
 
+/// How many absent-commit handles the one aggregated warning names.
+const ABSENT_SAMPLE: usize = 5;
+
 /// A done ticket whose land commit is not on the remote base.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LocalLand {
@@ -34,6 +37,10 @@ pub struct Divergence {
     pub evicted: usize,
     /// Ledger paths the last union could not resolve.
     pub conflicts: usize,
+    /// Done tickets whose recorded land commit is not in this clone.
+    pub absent: usize,
+    /// The first few handles of those tickets.
+    pub absent_sample: Vec<String>,
 }
 
 /// The done tickets whose last `land` commit is not an ancestor of `remote_base`, plus the evicted-claim count; empty when the ref is absent. `conflicts` is left 0 for the caller.
@@ -42,6 +49,7 @@ pub struct Divergence {
 ///
 /// Ledger and git read failures.
 // frob:ticket 01M5DRXH9KKWX3W0A99VESJVC8
+// frob:ticket 01M9Q0TS5V9HJX1KY3CSDHQA04
 pub fn diverged_lands(ledger: &Ledger, remote_base: &str) -> Result<Divergence, LandError> {
     let repo = ledger.repo();
     if repo.rev_parse(remote_base).is_err() {
@@ -54,8 +62,11 @@ pub fn diverged_lands(ledger: &Ledger, remote_base: &str) -> Result<Divergence, 
     let all = ledger.list(&ListFilter::default())?;
     let ids: BTreeSet<TicketId> = all.iter().map(|s| s.id).collect();
     let events = ledger.events_many(&ids)?;
-    let mut lands = Vec::new();
+    let base_oid = repo.rev_parse(remote_base)?;
+    let mut candidates: Vec<(TicketId, String, String, gob_git::Oid)> = Vec::new();
     let mut evicted = 0;
+    let mut absent = 0;
+    let mut absent_sample = Vec::new();
     for s in all {
         let evs = events.get(&s.id).map_or(&[][..], Vec::as_slice);
         let last_lease = evs.iter().rev().find_map(|e| match &e.body {
@@ -75,17 +86,28 @@ pub fn diverged_lands(ledger: &Ledger, remote_base: &str) -> Result<Divergence, 
             continue;
         };
         let Ok(commit) = repo.rev_parse(&land.commit) else {
-            tracing::warn!(ticket = %s.handle, commit = %land.commit, "recorded land commit is not in this clone");
+            absent += 1;
+            if absent_sample.len() < ABSENT_SAMPLE {
+                absent_sample.push(s.handle);
+            }
             continue;
         };
-        if repo.merge_base(&land.commit, remote_base)? != Some(commit) {
-            lands.push(LocalLand {
-                id: s.id,
-                handle: s.handle,
-                commit: land.commit.clone(),
-            });
-        }
+        candidates.push((s.id, s.handle, land.commit.clone(), commit));
     }
+    if absent > 0 {
+        tracing::warn!(
+            count = absent,
+            first = %absent_sample.join(", "),
+            "recorded land commits are not in this clone"
+        );
+    }
+    let tips: Vec<gob_git::Oid> = candidates.iter().map(|c| c.3).collect();
+    let behind = repo.tips_not_reachable_from(&tips, base_oid)?;
+    let lands: Vec<LocalLand> = candidates
+        .into_iter()
+        .filter(|c| behind.contains(&c.3))
+        .map(|(id, handle, commit, _)| LocalLand { id, handle, commit })
+        .collect();
     tracing::info!(
         lands = lands.len(),
         evicted,
@@ -95,6 +117,8 @@ pub fn diverged_lands(ledger: &Ledger, remote_base: &str) -> Result<Divergence, 
         lands,
         evicted,
         conflicts: 0,
+        absent,
+        absent_sample,
     })
 }
 

@@ -4,6 +4,7 @@ mod discover_scope;
 mod git_spec;
 mod index_diff;
 mod ledger;
+mod reach;
 mod read_blobs;
 mod shallow_overlay;
 mod shared_reader;

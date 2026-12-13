@@ -251,6 +251,44 @@ impl Repo {
         }
     }
 
+    /// Which of `tips` are NOT reachable from `base`, from one hidden-set walk instead of a `merge_base` per tip.
+    ///
+    /// # Errors
+    /// [`GitError::Odb`] on a read failure.
+    // frob:ticket 01M9Q0TS5V9HJX1KY3CSDHQA04
+    pub fn tips_not_reachable_from(
+        &self,
+        tips: &[Oid],
+        base: Oid,
+    ) -> Result<std::collections::HashSet<Oid>, GitError> {
+        if tips.is_empty() {
+            return Ok(std::collections::HashSet::new());
+        }
+        let walk = self
+            .gix
+            .rev_walk(tips.iter().copied())
+            .with_hidden([base])
+            .all()
+            .map_err(odb_err)?;
+        let wanted: std::collections::HashSet<Oid> = tips.iter().copied().collect();
+        let mut out = std::collections::HashSet::new();
+        for info in walk {
+            let id = info.map_err(odb_err)?.id;
+            if wanted.contains(&id) {
+                out.insert(id);
+                if out.len() == wanted.len() {
+                    break;
+                }
+            }
+        }
+        debug!(
+            tips = tips.len(),
+            unreachable = out.len(),
+            "tips checked against base"
+        );
+        Ok(out)
+    }
+
     /// Commits reachable from `tip` but not from `base`, newest first, at most `limit`, with their subject lines.
     ///
     /// # Errors

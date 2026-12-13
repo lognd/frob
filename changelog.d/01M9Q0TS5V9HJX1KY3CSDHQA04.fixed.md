@@ -1,0 +1,1 @@
+Doctor on a large ledger checks which land commits origin lacks with one history walk instead of a merge-base per done ticket, and reports land commits missing from the clone as a single warning with a count and the first few tickets.
