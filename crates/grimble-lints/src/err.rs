@@ -468,22 +468,70 @@ fn let_underscore<'a>(term: &Term, id: NodeId, text: &'a str) -> Option<Span<'a>
     rest.starts_with([' ', ':', '=']).then_some(sp)
 }
 
+/// True when the `let` declaration's value is a `Command::new(..)` method chain ending in
+/// `output`, `status` or `spawn`: each returns an `io::Result` (read from the parsed tree).
+// frob:ticket 01M9PJDDEMVW4KF9VE71ZB7GCZ
+fn is_command_run(let_decl: Node<'_>, src: &str) -> bool {
+    let Some(mut cur) = let_decl.child_by_field_name("value") else {
+        return false;
+    };
+    while cur.kind() == "await_expression" {
+        let Some(inner) = cur.named_child(0) else {
+            return false;
+        };
+        cur = inner;
+    }
+    let ends_in_run = cur
+        .child_by_field_name("function")
+        .filter(|f| f.kind() == "field_expression")
+        .and_then(|f| f.child_by_field_name("field"))
+        .is_some_and(|f| matches!(text(f, src), "output" | "status" | "spawn"));
+    if cur.kind() != "call_expression" || !ends_in_run {
+        return false;
+    }
+    // Walk the receiver chain down to the innermost call.
+    while let Some(recv) = cur
+        .child_by_field_name("function")
+        .filter(|f| f.kind() == "field_expression")
+        .and_then(|f| f.child_by_field_name("value"))
+    {
+        cur = recv;
+    }
+    cur.kind() == "call_expression"
+        && cur
+            .child_by_field_name("function")
+            .filter(|f| f.kind() == "scoped_identifier")
+            .is_some_and(|f| {
+                f.child_by_field_name("name")
+                    .is_some_and(|n| text(n, src) == "new")
+                    && f.child_by_field_name("path")
+                        .is_some_and(|p| text(p, src).ends_with("Command"))
+            })
+}
+
 /// The `ERR002` site of the `bind(let)` node `id`, if it discards a call's result.
+// frob:ticket 01M9PJDDEMVW4KF9VE71ZB7GCZ
 fn discarded_let(
     term: &Term,
     id: NodeId,
     text: &str,
+    root: Node<'_>,
     declared: &BTreeMap<String, Declared>,
 ) -> Option<Site> {
     let sp = let_underscore(term, id, text)?;
     let rhs_group = *term.node(id).children().get(1)?;
     let rhs = *term.node(rhs_group).children().last()?;
     let name = rhs_callee(term, rhs, text)?;
-    Some(site(
-        Kind::DiscardedResult,
-        sp,
-        discard_certainty(&name, declared)?,
-    ))
+    let (s, e) = (u32::from(sp.range.start()), u32::from(sp.range.end()));
+    let command = !declared.contains_key(&name)
+        && node_at(root, s as usize, e as usize, "let_declaration")
+            .is_some_and(|n| is_command_run(n, text));
+    let certainty = if command {
+        Certainty::Certain
+    } else {
+        discard_certainty(&name, declared)?
+    };
+    Some(site(Kind::DiscardedResult, sp, certainty))
 }
 
 /// The Rust sites of the model: empty `Err` arms and `if let Err`, and discarded results.
@@ -510,7 +558,7 @@ fn rust_sites(term: &Term, text: &str, root: Node<'_>) -> Vec<Site> {
         }
         match term.node(id).op() {
             Operator::Universal(Universal::Bind { kind, .. }) if kind == "let" => {
-                out.extend(discarded_let(term, id, text, &declared));
+                out.extend(discarded_let(term, id, text, root, &declared));
             }
             _ => {}
         }

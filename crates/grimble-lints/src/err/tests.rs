@@ -230,3 +230,32 @@ fn a_csharp_filter_makes_a_handler_specific() {
     let src = "class A { void M() { try { F(); } catch (Exception e) when (e.Ok) { } } }\n";
     assert!(kinds(Language::CSharp, src).is_empty());
 }
+
+// frob:tests crates/grimble-lints/src/err.rs::discarded_let
+#[test]
+fn a_discarded_command_run_is_certain() {
+    let certain = [(Kind::DiscardedResult, Certainty::Certain)];
+    for src in [
+        "fn f() { let _ = Command::new(\"git\").arg(\"x\").output(); }\n",
+        "fn f() { let _ = std::process::Command::new(\"git\").status(); }\n",
+        "async fn f() { let _ = tokio::process::Command::new(\"git\").spawn(); }\n",
+    ] {
+        assert_eq!(kinds(Language::Rust, src), certain, "{src}");
+    }
+}
+
+// frob:tests crates/grimble-lints/src/err.rs::discarded_let
+#[test]
+fn an_output_call_not_on_a_command_is_not_certain() {
+    for src in [
+        "fn f(b: B) { let _ = b.output(); }\n",
+        "fn f() { let _ = Builder::new().output(); }\n",
+        "fn f() { let _ = Command::new(\"git\").arg(\"x\"); }\n",
+    ] {
+        let got = kinds(Language::Rust, src);
+        assert!(
+            !got.iter().any(|k| k.1 == Certainty::Certain),
+            "{src}: {got:?}"
+        );
+    }
+}
