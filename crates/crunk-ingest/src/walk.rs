@@ -329,6 +329,15 @@ impl<'a> Ingest<'a> {
         Ok(())
     }
 
+    /// Add the inline `style` attributes of the project's HTML pages (or the named ones).
+    // frob:ticket 01M9PZBY4CNK8WMJD7Q28CG67Z
+    fn html(&mut self, only: Option<&[PathBuf]>) -> Result<(), IngestError> {
+        let html = crate::html::ingest(self.spec, self.cache, only)?;
+        self.styles.sheets.extend(html.sheets);
+        self.styles.diagnostics.extend(html.diagnostics);
+        Ok(())
+    }
+
     fn finish(self) -> Ingested {
         tracing::info!(
             sheets = self.styles.sheets.len(),
@@ -434,6 +443,7 @@ pub fn ingest_tree(spec: &DesignSpec, cache: &Cache) -> Result<Ingested, IngestE
     ingest.styles.ungoverned = find_ungoverned(spec, &css_root)?;
     ingest.files(&files);
     ingest.jsx(None)?;
+    ingest.html(None)?;
     Ok(ingest.finish())
 }
 
@@ -468,6 +478,7 @@ pub fn ingest_paths(
     named.sort_by(|a, b| component_key(a).cmp(&component_key(b)));
     ingest.files(&named);
     ingest.jsx(Some(paths))?;
+    ingest.html(Some(paths))?;
     Ok(ingest.finish())
 }
 

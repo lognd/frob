@@ -12,7 +12,7 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 
 use gob_directives::{Directive, ScanConfig, Scanner};
-use gob_ir::{Location, Model, NodeId, style};
+use gob_ir::{Location, Model, NodeId, markup, style};
 use gob_languages::Language;
 use gob_symbols::{Folded, fold_file};
 use gob_walk::FileEntry;
@@ -417,6 +417,87 @@ fn attach_waivers(
     }
 }
 
+// frob:ticket 01M9PZBY4CNK8WMJD7Q28CG67Z
+/// A walker over `model`, folded from `source`, with every style node of the model indexed.
+fn walker_over<'a>(source: &'a str, model: &'a Model, root_font_size: f64) -> Walker<'a> {
+    Walker {
+        source,
+        lines: Lines::of(source),
+        root_font_size,
+        model,
+        declarations: style::declarations(model)
+            .into_iter()
+            .map(|d| (d.node, d))
+            .collect(),
+        customs: style::custom_properties(model)
+            .into_iter()
+            .map(|c| (c.node, c))
+            .collect(),
+        rules: style::style_rules(model)
+            .into_iter()
+            .map(|r| (r.node, r))
+            .collect(),
+        at_rules: style::at_rules(model)
+            .into_iter()
+            .map(|a| (a.node, a))
+            .collect(),
+        out: ParsedCss::default(),
+    }
+}
+
+// frob:ticket 01M9PZBY4CNK8WMJD7Q28CG67Z
+/// Parse the inline `style="..."` attributes of one HTML file's `source` into located facts.
+///
+/// Each declaration of each style attribute is read exactly as a stylesheet declaration is, with
+/// every span a byte offset into the HTML `source`, so a finding points at the value in the page
+/// and a fix edits it in place. `<style>` blocks are not read here. Malformed markup never
+/// fails: syntax errors become [`ParsedCss::errors`].
+///
+/// # Errors
+///
+/// [`FoldFailure`] when the HTML adapter builds an ill-formed term (an adapter bug).
+pub fn parse_html_source(
+    entry: &FileEntry,
+    source: &str,
+    root_font_size: f64,
+) -> Result<ParsedCss, FoldFailure> {
+    let folded = fold_file(entry, source).map_err(|e| FoldFailure {
+        path: entry.path.clone(),
+        detail: e.to_string(),
+    })?;
+    let model = Model::new(folded.term, folded.scopes);
+    let mut walker = walker_over(source, &model, root_font_size);
+    for element in markup::elements(&model) {
+        for attr in element
+            .attributes
+            .iter()
+            .filter(|a| a.name.as_deref() == Some("style"))
+        {
+            let kids: Vec<NodeId> = model.term().node(attr.node).children().to_vec();
+            // The attribute's children are the decoded value (no children) and the css region
+            // whose children are the declarations.
+            for kid in kids {
+                walker.visit_children(kid);
+            }
+        }
+    }
+    let Walker { lines, mut out, .. } = walker;
+    for id in model.term().ids() {
+        if model.term().node(id).op().is_hole() {
+            let line = text_range(&model, id).map_or(1, |(s, _)| lines.line_of(s));
+            out.errors.push(format!("html syntax error at line {line}"));
+        }
+    }
+    tracing::debug!(
+        path = %entry.path,
+        decls = out.declarations.len(),
+        errors = out.errors.len(),
+        "ingest: html inline styles parsed"
+    );
+    Ok(out)
+}
+
+// frob:ticket 01M9PZBY4CNK8WMJD7Q28CG67Z
 /// Parse one CSS file's `source` into its located facts.
 ///
 /// Malformed CSS never fails: syntax errors become [`ParsedCss::errors`] and the rest of the
@@ -432,31 +513,8 @@ pub fn parse_css_source(
 ) -> Result<ParsedCss, FoldFailure> {
     let (folded, forgiven) = fold_forgiving(entry, source)?;
     let source = forgiven.as_str();
-    let lines = Lines::of(source);
     let model = Model::new(folded.term, folded.scopes);
-    let mut walker = Walker {
-        source,
-        lines,
-        root_font_size,
-        model: &model,
-        declarations: style::declarations(&model)
-            .into_iter()
-            .map(|d| (d.node, d))
-            .collect(),
-        customs: style::custom_properties(&model)
-            .into_iter()
-            .map(|c| (c.node, c))
-            .collect(),
-        rules: style::style_rules(&model)
-            .into_iter()
-            .map(|r| (r.node, r))
-            .collect(),
-        at_rules: style::at_rules(&model)
-            .into_iter()
-            .map(|a| (a.node, a))
-            .collect(),
-        out: ParsedCss::default(),
-    };
+    let mut walker = walker_over(source, &model, root_font_size);
     let root = model.term().root();
     walker.visit_children(root);
     let Walker { lines, mut out, .. } = walker;

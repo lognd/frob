@@ -1,0 +1,1 @@
+crunk now reads inline `style="..."` attributes in the project's `.html` and `.htm` pages as declarations, at their byte offsets in the page, so COLOR001 and SPACE001 judge (and fix) `style="color:#123456"` like the same value in a stylesheet; a `crunk:waive` comment on the element's line waives it. Authored `*.scene.html` mockups and `<style>` blocks are not read by this pass.

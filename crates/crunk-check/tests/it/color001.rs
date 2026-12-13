@@ -271,3 +271,36 @@ fn a_dark_palette_literal_is_not_off_palette_and_a_stray_one_is_reported_once() 
     assert!(hits[0].message.contains("#123456"), "{}", hits[0].message);
     assert!(!hits[0].message.contains(" in mode"), "{}", hits[0].message);
 }
+
+// frob:ticket 01M9PZBY4CNK8WMJD7Q28CG67Z
+// frob:tests crates/crunk-rules/src/rules/color001.rs::Color001
+#[test]
+fn an_html_style_attribute_is_judged_at_its_byte_offset_in_the_page() {
+    let page = "<!doctype html>\n<html lang=\"en\"><body>\n<p STYLE=\"margin:0; color:#123456\">x</p>\n</body></html>\n";
+    let f = findings_of(spec(), "public/index.html", page);
+    let hits: Vec<_> = f.iter().filter(|f| f.rule.as_str() == "COLOR001").collect();
+    assert_eq!(hits.len(), 1, "{f:?}");
+    let start = u32::from(hits[0].span.as_ref().expect("located").range.start()) as usize;
+    assert_eq!(
+        &page[start..start + 7],
+        "#123456",
+        "span starts on the literal"
+    );
+}
+
+// frob:ticket 01M9PZBY4CNK8WMJD7Q28CG67Z
+// frob:tests crates/crunk-rules/src/rules/color001.rs::Color001
+#[test]
+fn an_html_style_attribute_with_an_on_palette_value_or_a_waiver_is_quiet() {
+    let on_palette =
+        "<p style=\"color:#1a1a1a\">x</p>\n<p style=\"color:var(--color-ink)\">y</p>\n";
+    let f = findings_of(spec(), "public/index.html", on_palette);
+    assert!(
+        f.iter().all(|f| f.rule.as_str() != "COLOR001"),
+        "a token reference is not a literal: {f:?}"
+    );
+    let waived =
+        "<p style=\"color:#123456\">x</p> <!-- crunk:waive COLOR001 reason=\"legacy\" -->\n";
+    let f = findings_of(spec(), "public/index.html", waived);
+    assert!(f.iter().all(|f| f.rule.as_str() != "COLOR001"), "{f:?}");
+}

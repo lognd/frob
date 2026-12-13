@@ -52,7 +52,7 @@ use crate::model::{Declaration, DynamicClass, LocatedUtility};
 use crate::parse::FoldFailure;
 use cx::Cx;
 
-pub(crate) use project::ingest;
+pub(crate) use project::{NOISE_DIRS, ingest, named};
 
 /// Everything read from one JSX or TS source; the cacheable unit.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]

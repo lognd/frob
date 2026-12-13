@@ -40,6 +40,7 @@ pub mod attrs;
 mod error;
 mod facts;
 pub mod glob;
+mod html;
 pub mod jsx;
 mod lex;
 pub mod model;
@@ -61,6 +62,6 @@ pub use model::{
     LocatedMediaQuery, LocatedUtility, LocatedVarRef, ParseDiagnostic, ProjectStyles, Span,
     Stylesheet, Waiver,
 };
-pub use parse::{FoldFailure, ParsedCss, parse_css_source};
+pub use parse::{FoldFailure, ParsedCss, parse_css_source, parse_html_source};
 pub use waive::Waive;
 pub use walk::{INGEST_VERSION, IngestStats, Ingested, bucket_for, ingest_paths, ingest_tree};

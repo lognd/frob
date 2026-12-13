@@ -19,7 +19,7 @@ use crate::model::{Bucket, ParseDiagnostic, Stylesheet};
 pub const JSX_INGEST_VERSION: u32 = 2;
 
 /// Directories the walk never enters, whatever the ignore files say (as for ungoverned CSS).
-const NOISE_DIRS: [&str; 9] = [
+pub(crate) const NOISE_DIRS: [&str; 9] = [
     "node_modules",
     "venv",
     "dist",
@@ -184,7 +184,7 @@ fn parse_tree(sources: &[Source], candidates: &[&Source], root_font_size: f64) -
 }
 
 /// Whether the named `paths` (files or directories) cover the candidate at `absolute`.
-fn named(paths: &[PathBuf], absolute: &Path) -> bool {
+pub(crate) fn named(paths: &[PathBuf], absolute: &Path) -> bool {
     let canon = gob_exec::canonical(absolute).unwrap_or_else(|_| absolute.to_path_buf());
     paths.iter().any(|p| {
         let p = gob_exec::canonical(p).unwrap_or_else(|_| p.clone());
