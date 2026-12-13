@@ -246,6 +246,60 @@ fn fmt_check_fails_on_an_unformatted_file_and_fmt_fixes_it() {
     assert_eq!(env["already"], true);
 }
 
+// frob:ticket 01M9PNSW3DVRNVNTN759H2RW15
+// frob:tests crates/gob-product/src/check.rs::Check
+#[test]
+fn check_stays_silent_about_a_model_that_is_not_in_fmt_form() {
+    let dir = repo();
+    write(
+        dir.path(),
+        "grimble.toml",
+        "[grimble]\nmodels = [\"design/m.grmb\"]\n",
+    );
+    write(
+        dir.path(),
+        "design/m.grmb",
+        "grimble   =   \"2\";\nmodule m;\nnode   a : trusted {   kind component; }\n",
+    );
+    let (code, env, _) = grimble(dir.path(), &["check", "--json"]);
+    assert_eq!(code, 0, "style is fmt's job, not a finding: {env}");
+    assert_eq!(
+        env["data"]["findings"].as_array().unwrap().len(),
+        0,
+        "{env}"
+    );
+    let (code, _, _) = grimble(dir.path(), &["fmt", "--check", "--json"]);
+    assert_eq!(code, 1, "the same file is a fmt --check difference");
+}
+
+// frob:ticket 01M9PNSW3DVRNVNTN759H2RW15
+// frob:tests crates/gob-product/src/check.rs::Check
+#[test]
+fn check_still_reports_a_real_error_in_a_model_that_is_not_in_fmt_form() {
+    let dir = repo();
+    write(
+        dir.path(),
+        "grimble.toml",
+        "[grimble]\nmodels = [\"design/m.grmb\"]\n",
+    );
+    write(
+        dir.path(),
+        "design/m.grmb",
+        "grimble   =   \"2\";\nmodule m;\nnode   a : trusted {   kind component; }\nnode   a : trusted {   kind component; }\n",
+    );
+    let (code, env, _) = grimble(dir.path(), &["check", "--json"]);
+    assert_eq!(code, 1, "{env}");
+    let findings = env["data"]["findings"].as_array().unwrap();
+    assert!(
+        findings.iter().any(|f| f["rule"] == "MDL001"),
+        "{findings:#?}"
+    );
+    assert!(
+        findings.iter().all(|f| f["rule"] == "MDL001"),
+        "no style finding rides along: {findings:#?}"
+    );
+}
+
 // frob:tests crates/gob-product/src/doctor.rs::Doctor
 #[test]
 fn doctor_reports_fidelity_model_and_config_status() {

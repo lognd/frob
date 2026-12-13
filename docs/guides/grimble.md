@@ -110,6 +110,9 @@ form; `--check` only reports and exits 1 on a difference, which is what you
 run in CI. Here the first `--check` reports the file, `fmt` fixes it, and the
 second `--check` is clean.
 
+`grimble check` never reports style: a `.grmb` file that is not in `fmt` form
+passes `check` and is caught only by `grimble fmt --check`, so run both in CI.
+
 ## 4. Read the findings
 
 ```sh

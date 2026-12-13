@@ -1,0 +1,1 @@
+`grimble check` deliberately does not report a design `.grmb` file that is not in `fmt` form; this is now documented in the user guide and pinned by tests, and `grimble fmt --check` is the gate for style.
