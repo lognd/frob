@@ -4,7 +4,8 @@ title = "frob check errors in recently landed tests and doctor code"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T07:49:01Z"
-updated = "2026-12-13T07:49:01Z"
+updated = "2026-12-13T08:12:42Z"
 +++
