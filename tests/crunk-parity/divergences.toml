@@ -61,3 +61,9 @@ id = "tokens-check-text-empty"
 cases = ["int04_default/tokens_--check", "gallery005_routes/tokens_--check", "screens_v1_1/tokens_--check"]
 fields = ["stdout"]
 reason = "Rust `tokens --check` reports the status in the envelope (`data.status`) and prints nothing in text mode; Python printed `tokens: <status>`."
+
+[[divergence]]
+id = "query-uses-unknown-token"
+cases = ["screens_v1_1/query_uses_color-ink_--json"]
+fields = ["exit", "stdout"]
+reason = "Python `query uses` printed an empty list (exit 0) for a token the project does not export; Rust refuses an unknown token as a usage error (exit 2) with close-match suggestions, like `explain`. A defined but unused token still answers with an empty list."

@@ -235,6 +235,7 @@ impl Command for Query {
         })
     }
 
+    // frob:ticket 01M9PTHP9G0BQR7WA1SR8PCSXC
     fn run(&self, ctx: &Context) -> Outcome<QueryData> {
         tracing::debug!(kind = %self.kind, no_cache = self.no_cache, "query");
         let threshold = self.threshold()?;
@@ -278,11 +279,27 @@ impl Command for Query {
                 (Results::Unused(rows), lines)
             }
             "uses" => {
-                let rows = model.uses(&name?);
-                let lines = rows
-                    .iter()
-                    .map(|s| format!("{}:{}", s.path, s.line))
-                    .collect();
+                let name = name?;
+                let rows = model.uses(&name);
+                if rows.is_empty()
+                    && let Err(close) = model.explain(&name, None)
+                {
+                    let mut message = format!(
+                        "query uses: token name not found among the project's exported tokens: '{name}'"
+                    );
+                    if !close.is_empty() {
+                        message.push_str("\ndid you mean: ");
+                        message.push_str(&close.join(", "));
+                    }
+                    return Err(CliError::Usage(message));
+                }
+                let lines = if rows.is_empty() {
+                    vec!["0 uses".to_owned()]
+                } else {
+                    rows.iter()
+                        .map(|s| format!("{}:{}", s.path, s.line))
+                        .collect()
+                };
                 (Results::Uses(rows), lines)
             }
             "color" => {

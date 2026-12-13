@@ -89,11 +89,28 @@ fn unused_matches_python_for_every_project() {
 #[test]
 fn uses_matches_python_for_every_project() {
     for p in projects() {
-        assert_query(
-            &p,
-            "query_uses_color-ink_--json",
-            &["query", "uses", "color-ink", "--json"],
+        // frob:ticket 01M9PTHP9G0BQR7WA1SR8PCSXC
+        // The Python golden is an empty list for a project that has no `color-ink` token; crunk
+        // now refuses that as a usage error (exit 2) instead, so those projects are checked for
+        // the refusal and the rest stay golden-compared.
+        let want = golden(
+            &parity_root()
+                .join("expected/matrix")
+                .join(&p)
+                .join("query_uses_color-ink_--json.stdout"),
         );
+        let empty = want["results"].as_array().is_some_and(Vec::is_empty);
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let dir = tmp.path().join(&p);
+        copy_tree(&parity_root().join("fixtures/static").join(&p), &dir);
+        disable_ramp(&dir);
+        let args = ["query", "uses", "color-ink", "--json"];
+        let (code, out, _) = run_for_test(&crunk::cli(), &args, &dir);
+        if empty && code == 2 {
+            assert!(out.contains("token name not found"), "{p}: {out}");
+        } else {
+            assert_query(&p, "query_uses_color-ink_--json", &args);
+        }
     }
 }
 

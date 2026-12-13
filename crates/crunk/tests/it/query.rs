@@ -283,3 +283,30 @@ fn a_waived_violation_keeps_the_waivers_reason() {
     assert!(!waived.is_empty(), "{out}");
     assert_eq!(waived[0]["waiver_reason"], "brand partner colour", "{out}");
 }
+
+// frob:ticket 01M9PTHP9G0BQR7WA1SR8PCSXC
+// frob:tests crates/crunk/src/query.rs::Query
+#[test]
+fn uses_of_an_unknown_token_is_a_usage_error_with_suggestions() {
+    let dir = project();
+    let (code, out, err) = crunk(dir.path(), &["query", "uses", "color-inc", "--json"]);
+    assert_eq!(code, 2, "{out} {err}");
+    let text = format!("{out}{err}");
+    assert!(text.contains("did you mean"), "{text}");
+    assert!(text.contains("color-ink"), "{text}");
+    let (code, out, err) = crunk(dir.path(), &["query", "uses", "nonexistent", "--text"]);
+    assert_eq!(code, 2, "{out} {err}");
+}
+
+// frob:ticket 01M9PTHP9G0BQR7WA1SR8PCSXC
+// frob:tests crates/crunk/src/query.rs::Query
+#[test]
+fn uses_of_a_defined_but_unused_token_prints_zero_uses() {
+    let dir = project();
+    let (code, out, err) = crunk(dir.path(), &["query", "uses", "--color-accent", "--text"]);
+    assert_eq!(code, 0, "{out} {err}");
+    assert!(out.contains("0 uses"), "{out}");
+    let (code, out, err) = crunk(dir.path(), &["query", "uses", "--color-ink", "--text"]);
+    assert_eq!(code, 0, "{out} {err}");
+    assert!(!out.contains("0 uses"), "{out}");
+}
