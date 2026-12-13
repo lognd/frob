@@ -4,7 +4,8 @@ title = "A github-actions detector pack judges workflow run steps, actions and s
 type = "story"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-13T13:51:15Z"
-updated = "2026-12-13T13:51:15Z"
+updated = "2026-12-13T13:51:23Z"
 +++
