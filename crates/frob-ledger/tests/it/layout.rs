@@ -530,3 +530,35 @@ fn a_ticket_titled_index_is_listed() {
         .expect("list");
     assert_eq!(rows.len(), 1);
 }
+
+// frob:ticket 01M9QH9NG67GDG7N47D8X8ABV2
+// frob:tests crates/frob-ledger/src/doctor.rs::doctor_visiting
+// frob:tests crates/frob-ledger/src/ledger.rs::Ledger.read_tickets_many_at
+#[test]
+fn doctor_parses_each_ticket_card_once() {
+    let (dir, ledger) = fixture();
+    for title in ["One", "Two", "Three", "Four"] {
+        ledger
+            .new_ticket(NewTicket::new(title, TicketType::Task))
+            .expect("ticket");
+    }
+    // A fresh handle has no cached scan, so its first doctor run does every parse itself.
+    let cfg = LedgerConfig {
+        ref_name: BRANCH.to_owned(),
+        ..LedgerConfig::default()
+    };
+    let fresh = Ledger::open(
+        Repo::discover(dir.path()).expect("discover"),
+        cfg,
+        std::sync::Arc::new(gob_time::SystemClock),
+    )
+    .with_layout(Layout::Branch);
+    assert_eq!(fresh.ticket_parses(), 0);
+    let report = fresh.doctor(false).expect("doctor");
+    assert_eq!(report.tickets, 4);
+    assert_eq!(
+        fresh.ticket_parses(),
+        4,
+        "one parse per card, not one in the scan and another in the bulk read"
+    );
+}

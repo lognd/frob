@@ -217,6 +217,7 @@ pub struct Ledger {
     /// Git reads that resolve a revision (tree walks and path reads) this handle has made.
     // frob:ticket 01M4DPJG0W39SCKZE5N807V4XM
     git_reads: std::sync::atomic::AtomicUsize,
+    ticket_parses: std::sync::atomic::AtomicUsize,
     /// Which point values a write may enter (`[pm] point_scale`); folding accepts any.
     // frob:ticket 01M4FDAKV07ZFX861ZHJKMRAQ6
     point_scale: crate::model::PointScale,
@@ -234,6 +235,8 @@ pub(crate) struct BranchScan {
     pub duplicates: Vec<(TicketId, String, String)>,
     /// Markdown files in a ticket position that name no ticket id at all (unreadable as tickets).
     pub unreadable: Vec<String>,
+    /// The parsed document of each kept ticket file that parsed, by path, so a bulk read does not parse it again.
+    pub parsed: std::collections::BTreeMap<String, Ticket>,
 }
 
 /// Most blobs one ticket-branch scan walks before it refuses the branch.
@@ -501,6 +504,7 @@ impl Ledger {
             branch_scan: std::sync::Mutex::new(None),
             rebuilds: std::sync::atomic::AtomicUsize::new(0),
             git_reads: std::sync::atomic::AtomicUsize::new(0),
+            ticket_parses: std::sync::atomic::AtomicUsize::new(0),
             point_scale: crate::model::PointScale::Fibonacci,
         }
     }
@@ -841,6 +845,7 @@ impl Ledger {
     /// Walk the ticket-branch commit `tip` once: every ticket file by its frontmatter ULID and every
     /// `.events/<ULID>/` directory (cached for the last full-hash commit, which cannot change).
     // frob:ticket 01M93KJFD7VSH94YRXAGQPNVZH
+    // frob:ticket 01M9QH9NG67GDG7N47D8X8ABV2
     pub(crate) fn branch_scan_at(&self, tip: &str) -> Result<std::sync::Arc<BranchScan>> {
         let cacheable = tip.len() == 40 && tip.bytes().all(|b| b.is_ascii_hexdigit());
         if cacheable
@@ -871,11 +876,13 @@ impl Ledger {
                 continue;
             };
             budget.charge_bytes(text.len())?;
+            self.count_ticket_parse();
             let parsed = doc::parse(&path, &text).ok();
             let canonical = parsed
                 .as_ref()
                 .is_some_and(|t| is_canonical_path(&path, t.front.id, &t.front.title));
             let Some(id) = parsed
+                .as_ref()
                 .map(|t| t.front.id)
                 .or_else(|| layout::peek_ticket_id(&text))
             else {
@@ -883,6 +890,9 @@ impl Ledger {
                 scan.unreadable.push(path);
                 continue;
             };
+            if let Some(t) = parsed {
+                scan.parsed.insert(path.clone(), t);
+            }
             claims.entry(id).or_default().push((canonical, path));
         }
         for (id, mut paths) in claims {
@@ -893,6 +903,9 @@ impl Ledger {
             }
             scan.files.insert(id, kept);
         }
+        // Only the kept claimant of each id is ever read back as that ticket.
+        let kept: std::collections::BTreeSet<&String> = scan.files.values().collect();
+        scan.parsed.retain(|path, _| kept.contains(path));
         let scan = std::sync::Arc::new(scan);
         if cacheable && let Ok(mut guard) = self.branch_scan.lock() {
             *guard = Some((tip.to_owned(), scan.clone()));
@@ -1151,6 +1164,7 @@ impl Ledger {
     ///
     /// Git read failures of the walk itself.
     // frob:ticket 01M4DPJG0W39SCKZE5N807V4XM
+    // frob:ticket 01M9QH9NG67GDG7N47D8X8ABV2
     pub fn read_tickets_many_at(
         &self,
         tip: &str,
@@ -1175,10 +1189,26 @@ impl Ledger {
         };
         let mut out: BTreeMap<TicketId, Result<Option<Ticket>>> =
             ids.iter().map(|id| (*id, Ok(None))).collect();
+        // The branch scan already parsed every readable card; reuse it instead of parsing again.
+        if self.layout == Layout::Branch {
+            let scan = self.branch_scan_at(tip)?;
+            wanted.retain(|path, id| {
+                let Some(t) = scan.parsed.get(path) else {
+                    return true;
+                };
+                out.insert(*id, Ok(Some(t.clone())));
+                false
+            });
+            if wanted.is_empty() {
+                tracing::debug!(tickets = ids.len(), "ticket documents taken from the scan");
+                return Ok(out);
+            }
+        }
         for (path, oid) in self.list_blobs(&spec)? {
             let Some(id) = wanted.remove(&path) else {
                 continue;
             };
+            self.count_ticket_parse();
             let parsed = self
                 .text_of(&path, &oid)
                 .and_then(|t| doc::parse(&path, &t))
@@ -1306,6 +1336,19 @@ impl Ledger {
             tree,
             key,
         }))
+    }
+
+    /// Count one ticket document parse by a scan or bulk read.
+    fn count_ticket_parse(&self) {
+        self.ticket_parses
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// How many ticket documents the branch scan and bulk reads of this handle have parsed (tests and diagnostics).
+    // frob:ticket 01M9QH9NG67GDG7N47D8X8ABV2
+    pub fn ticket_parses(&self) -> usize {
+        self.ticket_parses
+            .load(std::sync::atomic::Ordering::Relaxed)
     }
 
     /// Count one git read that resolves a revision.
