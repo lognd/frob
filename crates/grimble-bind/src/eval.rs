@@ -767,6 +767,32 @@ fn unbound_end(cx: &Cx<'_>, flow: &Entity, role: Role) -> End {
     }
 }
 
+/// Names the selectors of an empty end whose file was found but whose symbol was not, so the
+/// reader learns the symbol did not resolve rather than that the end is merely unbound.
+// frob:ticket 01M9R5GQDX3XAD6PBQ11BJS961
+fn unresolved_hint(cx: &Cx<'_>, flow: &Entity, role: Role) -> String {
+    let missing: Vec<&str> = cx
+        .rel
+        .clauses
+        .iter()
+        .filter(|c| c.entity == flow.anchor && c.clause.role == role)
+        .filter(|c| c.files_matched > 0 && c.matches.is_empty() && c.hidden.is_empty())
+        .filter_map(|c| c.clause.selector_text.as_deref())
+        .filter(|t| t.contains("::"))
+        .collect();
+    if missing.is_empty() {
+        return String::new();
+    }
+    format!(
+        "; the file was found but the symbol did not resolve: {}",
+        missing
+            .iter()
+            .map(|t| format!("`{t}`"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
+}
+
 fn expected(model: &Model, flow: &Entity, role: Role) -> bool {
     let Some((from, to)) = &flow.ends else {
         return false;
@@ -832,6 +858,7 @@ fn is_checked_claim(e: &Entity) -> bool {
 }
 
 // frob:ticket 01M9ME7K5A7HM2ZQH5EY0WW65C
+// frob:ticket 01M9R5GQDX3XAD6PBQ11BJS961
 fn flows(cx: &Cx<'_>, out: &mut Output) {
     for f in cx
         .model
@@ -880,7 +907,7 @@ fn flows(cx: &Cx<'_>, out: &mut Output) {
             let anchor = format!("{}/{}", f.anchor, role.as_str());
             match state {
                 End::Empty if f.infer_requested => out.unresolved("SYS009", Reason::InferenceUnavailable, &format!("the {} end of {} is unbound and asked for pack inference, which cannot run yet", role.as_str(), f.anchor), &anchor, site),
-                End::Empty => out.fire("SYS009", Severity::Error, format!("the {} end of {} binds no code while the other end does", role.as_str(), f.anchor), &anchor, site),
+                End::Empty => out.fire("SYS009", Severity::Error, format!("the {} end of {} binds no code while the other end does{}", role.as_str(), f.anchor, unresolved_hint(cx, f, role)), &anchor, site),
                 End::Maybe(reason) => out.unresolved("SYS009", reason, &format!("the {} end of {} binds only May rows or hidden units", role.as_str(), f.anchor), &anchor, site),
                 End::Bound | End::Future => {}
             }

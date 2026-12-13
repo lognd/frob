@@ -132,6 +132,49 @@ fn sys009_examines_a_flow_end_and_fires_on_an_unbound_one() {
     assert!(!b.not_applicable.contains_key("SYS009"));
 }
 
+// frob:ticket 01M9R5GQDX3XAD6PBQ11BJS961
+// frob:tests crates/grimble-bind/src/eval.rs::flows
+#[test]
+fn sys009_says_the_symbol_did_not_resolve_when_its_file_was_found() {
+    let model = format!(
+        "{PLAIN}\nnode b : trusted {{ owns \"dst/**\"; }}\nflow f : a -> b {{ producer \"src/lib.rs::send\"; consumer \"dst/lib.rs::absent\"; }}\n"
+    );
+    let b = bind(&[
+        ("design/m.grmb", &model),
+        ("src/lib.rs", "pub fn send() {}\n"),
+        ("dst/lib.rs", "pub fn recv() {}\n"),
+    ]);
+    let f = b
+        .findings
+        .iter()
+        .find(|f| f.rule == "SYS009")
+        .expect("SYS009 fires");
+    assert!(
+        f.message.contains("symbol did not resolve") && f.message.contains("dst/lib.rs::absent"),
+        "{}",
+        f.message
+    );
+}
+
+// frob:ticket 01M9R5GPVRPV6929Q6M1DQDKNX
+// frob:tests crates/grimble-bind/src/eval.rs::flows
+#[test]
+fn a_flow_end_naming_a_java_method_binds() {
+    let model = format!(
+        "{PLAIN}\nnode b : trusted {{ owns \"dst/**\"; }}\nflow f : a -> b {{ producer \"src/lib.rs::send\"; consumer \"dst/S.java::S.total\"; }}\n"
+    );
+    let b = bind(&[
+        ("design/m.grmb", &model),
+        ("src/lib.rs", "pub fn send() {}\n"),
+        ("dst/S.java", "class S {\n  int total() { return 1; }\n}\n"),
+    ]);
+    assert!(
+        !b.findings.iter().any(|f| f.rule == "SYS009"),
+        "{:?}",
+        b.findings
+    );
+}
+
 // frob:tests crates/grimble-bind/src/eval.rs::evaluate
 #[test]
 fn sys010_examines_a_claim_and_fires_without_evidence() {
