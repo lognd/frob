@@ -4,8 +4,8 @@ digest_scheme = 1
 
 [[pack]]
 name = "core-effects"
-version = "1.3.2"
-tree = "blake3:089b5d74c5e24a8b314c4ed85fa159a51da9c9dcb3f4d2f45f77edd26a8aca30"
+version = "1.3.3"
+tree = "blake3:495981bfdfeba04927cb16f9a5daa56fbc766a252984f5e1240abfffeaa9139c"
 
 [pack.effects]
 
@@ -155,6 +155,7 @@ tree = "blake3:089b5d74c5e24a8b314c4ed85fa159a51da9c9dcb3f4d2f45f77edd26a8aca30"
 "vocab:python/clock" = "blake3:18fae5222c24cbebd2aee26b028fac42ab0e2c2e3f12f76790159990b8d2ceba"
 "vocab:python/code.eval" = "blake3:4df56595acce1d6a5b4f397475d7d10796939c0147cb5eaca64cd49ceb1eb0f1"
 "vocab:python/coh002.methods" = "blake3:f3c53bcf52ff1c0a772d844029ba00dd8334c9293669f227e4f231cc9351e3ec"
+"vocab:python/coh002.pure.prefixes" = "blake3:d3ae15daf43ff7585bc9ba7ff365e5e4e0d2c2e7b6f57c84870f5ca3251ab4aa"
 "vocab:python/coh002.qualifiers" = "blake3:b6841095b709b5bae581762c3e100c9dcbe30b21218a9fef09e9a53a3b04e67b"
 "vocab:python/coh002.trivial.names" = "blake3:f6e07a19828e03b772ae4b7bb9d2614b18fc136d7d9778968ff2404fc14abf30"
 "vocab:python/coh002.trivial.qualifiers" = "blake3:47a26124d7a5d5c3ab9a353ca062aae5a7ec4836161f8e1a581a0754f704a831"

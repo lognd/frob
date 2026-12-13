@@ -86,6 +86,31 @@ fn module_qualified_io_fires_in_python_rust_and_typescript() {
     )));
 }
 
+// frob:ticket 01M9QGPY4EV16PP1S0PBS2C7MV
+// frob:tests crates/grimble-check/src/coh002.rs::coh002
+// frob:tests crates/gob-caps/src/effects.rs::EffectsCapability.classify
+#[test]
+fn pure_path_calls_through_an_io_module_are_clean() {
+    assert_eq!(
+        verdict("a.py", "python", &py("os.path.join(x, x)")),
+        Coh002::Clean
+    );
+    assert_eq!(
+        verdict("a.py", "python", &py("posixpath.basename(x)")),
+        Coh002::Clean
+    );
+    // The IO members of the same module still fire.
+    assert!(is_fire(&verdict("a.py", "python", &py("os.remove(x)"))));
+    assert!(is_fire(&verdict("a.py", "python", &py("os.makedirs(x)"))));
+    let cap = effects_for("python").unwrap();
+    let path = |p: &[&str]| p.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+    assert_eq!(
+        cap.classify(&path(&["os", "path", "join"])),
+        EffectClass::Trivial
+    );
+    assert_eq!(cap.classify(&path(&["os", "remove"])), EffectClass::Effect);
+}
+
 // frob:tests crates/grimble-check/src/coh002.rs::coh002
 // frob:tests crates/gob-caps/src/effects.rs::EffectsCapability.classify
 #[test]

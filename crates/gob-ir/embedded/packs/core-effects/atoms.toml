@@ -526,6 +526,13 @@ lang = "typescript"
 class = "coh002.trivial.names"
 names = ["log", "debug", "info", "warn", "error", "assert"]
 
+# `coh002.pure.prefixes`: qualifier prefixes of pure submodules of an IO module (string
+# manipulation of paths); a call through one is trivial. ticket 01M9QGPY4EV16PP1S0PBS2C7MV
+[[vocab]]
+lang = "python"
+class = "coh002.pure.prefixes"
+names = ["os.path", "posixpath", "ntpath"]
+
 [[detector]]
 atoms = ["fs.read", "fs.write", "net.connect", "net.listen", "env.read", "env.write", "clock", "rng", "stdio.read", "stdio.write", "exit", "process.spawn", "unsafe", "ffi"]
 lang = "rust"

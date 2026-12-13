@@ -64,6 +64,7 @@ fn build(lang: &'static str) -> EffectsCapability {
         effect_methods: leak(coh002_names(lang, "coh002.methods")),
         trivial_qualifiers: leak(coh002_names(lang, "coh002.trivial.qualifiers")),
         trivial_names: leak(coh002_names(lang, "coh002.trivial.names")),
+        pure_prefixes: leak(coh002_names(lang, "coh002.pure.prefixes")),
     };
     debug!(
         lang,

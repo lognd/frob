@@ -39,9 +39,13 @@ pub struct EffectsCapability {
     pub trivial_qualifiers: &'static [&'static str],
     /// Bare callee names that are trivial (`log`, `assert`, `print` free of IO guarantees).
     pub trivial_names: &'static [&'static str],
+    /// Qualifier prefixes (`os.path`, joined by `.` or `::`) of pure submodules of an IO module:
+    /// a call through one is trivial though its first segment is an IO qualifier.
+    pub pure_prefixes: &'static [&'static str],
 }
 
 impl EffectsCapability {
+    // frob:ticket 01M9QGPY4EV16PP1S0PBS2C7MV
     /// Classify a call by its head `path` (qualifier segments, then the callee name last).
     ///
     /// Trivial wins over effect; a qualifier decides before the bare name; an empty path or a
@@ -51,7 +55,14 @@ impl EffectsCapability {
             return EffectClass::Unknown;
         };
         let has = |set: &[&str]| qualifiers.iter().any(|q| set.contains(&q.as_str()));
-        let class = if has(self.trivial_qualifiers) || self.trivial_names.contains(&name.as_str()) {
+        let pure = self.pure_prefixes.iter().any(|p| {
+            let want: Vec<&str> = p.split(['.', ':']).filter(|s| !s.is_empty()).collect();
+            qualifiers.len() >= want.len() && qualifiers.iter().zip(&want).all(|(q, w)| q == w)
+        });
+        let class = if pure
+            || has(self.trivial_qualifiers)
+            || self.trivial_names.contains(&name.as_str())
+        {
             EffectClass::Trivial
         } else if has(self.effect_qualifiers)
             || self.effect_methods.contains(&name.as_str()) && !qualifiers.is_empty()
