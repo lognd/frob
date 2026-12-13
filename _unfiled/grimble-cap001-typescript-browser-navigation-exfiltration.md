@@ -4,7 +4,8 @@ title = "grimble CAP001: TypeScript browser navigation exfiltration not net.conn
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T22:08:39Z"
-updated = "2026-12-12T22:08:39Z"
+updated = "2026-12-13T03:51:11Z"
 +++
