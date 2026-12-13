@@ -311,3 +311,19 @@ fn the_security_rules_fire_on_a_risky_page_and_stay_quiet_on_a_safe_one() {
     .expect("run");
     assert!(got.is_empty(), "{got:?}");
 }
+
+// frob:ticket 01M9PTHMMR312WJ9QRJ3YQ0JKP
+// frob:tests crates/crunk-check/src/web_pack.rs::external
+#[test]
+fn a_style_block_in_html_is_judged_by_the_pack_and_the_css_rules() {
+    let dir = planted(true);
+    let page = "<html lang=\"en\"><head>\n<style>.x{color:#123456;margin:7px}@font-face{font-family:Y;src:url(y.woff2)}</style>\n</head><body><p style=\"margin:7px;color:#654321\">x</p></body></html>\n";
+    write(dir.path(), "public/inline.html", page);
+    let got = ids(dir.path(), &["WEBPERF108", "COLOR001", "SPACE001"]).expect("run");
+    assert_eq!(got, ["COLOR001", "SPACE001", "WEBPERF108"], "{got:?}");
+    // Negative twin: a font-display in the block quiets WEBPERF108 only.
+    let ok = page.replace("src:url(y.woff2)", "src:url(y.woff2);font-display:swap");
+    write(dir.path(), "public/inline.html", &ok);
+    let got = ids(dir.path(), &["WEBPERF108", "COLOR001"]).expect("run");
+    assert_eq!(got, ["COLOR001"], "{got:?}");
+}

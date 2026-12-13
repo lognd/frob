@@ -1,5 +1,5 @@
 rule WEBPERF108 "font-face-without-font-display" {
-  lang [css]
+  lang [css, html]
   severity error
 
   find a: at_rule where a.name == "font-face" and not a has declaration(property = "font-display")
@@ -8,6 +8,12 @@ rule WEBPERF108 "font-face-without-font-display" {
   example fire css {
     file "a.css" """
       @font-face { font-family: "Inter"; src: url("inter.woff2"); }
+    """
+    expect "line 1: error"
+  }
+  example fire html {
+    file "a.html" """
+      <style>@font-face { font-family: "Inter"; src: url("inter.woff2"); }</style>
     """
     expect "line 1: error"
   }

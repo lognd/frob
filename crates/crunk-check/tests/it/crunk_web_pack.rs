@@ -171,6 +171,7 @@ fn launch_rules_carry_teaching_text_and_a_remedy() {
 
 // frob:ticket 01M43AVK7C2CY8SQA204JWTCCP
 // frob:ticket 01M5F3BZ0WB8P8DKSRGNDAWKEE
+// frob:ticket 01M9PTHMMR312WJ9QRJ3YQ0JKP
 // frob:tests compile_rule
 #[test]
 fn webperf_assets_clean_and_firing_examples_pass() {
@@ -178,7 +179,9 @@ fn webperf_assets_clean_and_firing_examples_pass() {
     for (file, src) in packs::RULES.iter().filter(|(f, _)| f.contains("WEBPERF")) {
         let t = gob_plan::verbs::test::test_file(file, src);
         assert!(t.passed(), "{file}: {:?} {:?}", t.diagnostics, t.examples);
-        assert_eq!(t.examples.len(), 3, "{file}");
+        // WEBPERF108 also reads html, so it carries one extra firing example.
+        let want = if file.contains("WEBPERF108") { 4 } else { 3 };
+        assert_eq!(t.examples.len(), want, "{file}");
         ran += 1;
     }
     assert_eq!(ran, 8);
