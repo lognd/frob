@@ -4,9 +4,10 @@ title = "line_of byte-offset to line conversion is hand-rolled in 14 places acro
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-13T06:18:25Z"
-updated = "2026-12-13T06:18:25Z"
+updated = "2026-12-13T06:18:26Z"
 
 [[acceptance]]
 text = "Only gob-text defines a byte-offset to line function; no crate-local line_of remains and per-hit loops use a prebuilt LineIndex"
