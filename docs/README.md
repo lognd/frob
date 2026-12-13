@@ -10,8 +10,8 @@ This is the one index of every document under docs/. It lists each document with
 
 | You want | Read |
 |---|---|
-| to use frob | [guides/quickstart.md](guides/quickstart.md), then [guides/ticket-triage.md](guides/ticket-triage.md) (inbox and tracker proposals), [guides/ticket-branch.md](guides/ticket-branch.md), [guides/hooks.md](guides/hooks.md) and [guides/coverage.md](guides/coverage.md) |
-| to use grimble | [guides/grimble.md](guides/grimble.md), then [guides/grimble-scenarios-and-rules.md](guides/grimble-scenarios-and-rules.md) (scenarios, `show`, `trace`, your own rules), then the rule packs [grimble-sysdesign](packs/grimble-sysdesign.md) and [grimble-websec](packs/grimble-websec.md) |
+| to use frob | [guides/quickstart.md](guides/quickstart.md), then [guides/ticket-branch.md](guides/ticket-branch.md), [guides/hooks.md](guides/hooks.md) and [guides/coverage.md](guides/coverage.md) |
+| to use grimble | [guides/grimble.md](guides/grimble.md), then the rule packs [grimble-sysdesign](packs/grimble-sysdesign.md) and [grimble-websec](packs/grimble-websec.md) |
 | to use crunk | [guides/crunk-quickstart.md](guides/crunk-quickstart.md) (init, check, fix, explain, suppress, CI), then [guides/crunk.md](guides/crunk.md) for every verb; coming from the Python crunk: [migration/crunk-from-python.md](migration/crunk-from-python.md) |
 | every verb, flag, config key, rule and directive | `reference/` ([cli](reference/cli/frob.md), [config](reference/config/frob.md), [rules](reference/rules/), [directives](reference/directives.md)) |
 | the words frob uses | [glossary.md](glossary.md) |

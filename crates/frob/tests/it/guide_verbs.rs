@@ -86,8 +86,8 @@ fn ticket_triage_guide_commands_parse() {
         &bin_dir().join("frob"),
     );
     assert!(n >= 8, "the guide shows the triage verbs, found {n}");
-    let text = std::fs::read_to_string(repo_root().join("docs/guides/ticket-triage.md"))
-        .expect("guide");
+    let text =
+        std::fs::read_to_string(repo_root().join("docs/guides/ticket-triage.md")).expect("guide");
     for verb in ["accept", "duplicate", "decline", "snooze"] {
         assert!(
             text.contains(&format!("frob ticket triage {verb}")),
@@ -115,6 +115,10 @@ fn grimble_scenarios_and_rules_guide_commands_parse() {
         // A local `-p frob-cli` run does not build the siblings.
         return;
     }
-    let n = assert_commands_parse("docs/guides/grimble-scenarios-and-rules.md", "grimble", &grimble);
+    let n = assert_commands_parse(
+        "docs/guides/grimble-scenarios-and-rules.md",
+        "grimble",
+        &grimble,
+    );
     assert!(n >= 7, "the guide shows scenario and rule verbs, found {n}");
 }
