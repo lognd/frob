@@ -1,0 +1,1 @@
+Python capability detection now counts os.kill, os.killpg, multiprocessing workers and ProcessPoolExecutor as process use, hostname lookups, xmlrpc ServerProxy and telnetlib as network use, and logging file handlers as file writes.

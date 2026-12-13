@@ -457,6 +457,36 @@ inventory::submit! {
     ] }
 }
 
+// Process control and worker processes: signalling an arbitrary pid and forking a worker are
+// process uses; hostname lookup, XML-RPC and telnet reach the network; a log file handler opens a
+// file (ticket 01M9P4T3DR1581J8QVRGRYXPJS).
+// frob:ticket 01M9P4T3DR1581J8QVRGRYXPJS
+inventory::submit! {
+    VocabEntry { lang: "python", kind: "process.spawn", names: &[
+        "os.kill", "os.killpg", "multiprocessing.Process", "multiprocessing.Pool",
+        "multiprocessing.pool.Pool", "multiprocessing.context.Process",
+        "concurrent.futures.ProcessPoolExecutor",
+        "concurrent.futures.process.ProcessPoolExecutor",
+    ] }
+}
+
+// frob:ticket 01M9P4T3DR1581J8QVRGRYXPJS
+inventory::submit! {
+    VocabEntry { lang: "python", kind: "net.connect", names: &[
+        "socket.gethostbyname", "socket.gethostbyname_ex", "socket.gethostbyaddr",
+        "socket.getaddrinfo", "xmlrpc.client.ServerProxy", "xmlrpc.client.Server",
+        "telnetlib.Telnet",
+    ] }
+}
+
+// frob:ticket 01M9P4T3DR1581J8QVRGRYXPJS
+inventory::submit! {
+    VocabEntry { lang: "python", kind: "fs.write", names: &[
+        "logging.FileHandler", "logging.handlers.RotatingFileHandler",
+        "logging.handlers.TimedRotatingFileHandler", "logging.handlers.WatchedFileHandler",
+    ] }
+}
+
 inventory::submit! {
     VocabEntry { lang: "python", kind: "net.connect", names: &[
         "http.client.HTTPConnection", "http.client.HTTPSConnection", "urllib3.PoolManager",
@@ -576,6 +606,37 @@ inventory::submit! {
 
 inventory::submit! {
     VocabEntry { lang: "go", kind: "ffi", names: &["plugin.Open", "plugin.Plugin", "plugin.Symbol"] }
+}
+
+// Go gaps: cgo's pseudo-package `C` (an `import "C"` call reaches any native function, and the
+// libc process starters are spelled out), golang.org/x/sys/unix process replacement, net/rpc
+// clients and zip archive opening (ticket 01M9P4T4YB641MJW16BH31VQ9J). `filepath.Walk` and
+// `template.ParseFiles` stay out of vocabulary, as judged earlier.
+// frob:ticket 01M9P4T4YB641MJW16BH31VQ9J
+inventory::submit! {
+    VocabEntry { lang: "go", kind: "process.spawn", names: &[
+        "C.system", "C.popen", "C.execl", "C.execle", "C.execlp", "C.execv", "C.execve",
+        "C.execvp", "C.execvpe", "C.fexecve", "C.posix_spawn", "C.posix_spawnp",
+        "golang.org/x/sys/unix.Exec", "golang.org/x/sys/unix.ForkExec",
+    ] }
+}
+
+// frob:ticket 01M9P4T4YB641MJW16BH31VQ9J
+inventory::submit! {
+    VocabEntry { lang: "go", kind: "ffi", names: &["C.*"] }
+}
+
+// frob:ticket 01M9P4T4YB641MJW16BH31VQ9J
+inventory::submit! {
+    VocabEntry { lang: "go", kind: "net.connect", names: &[
+        "net/rpc.Dial", "net/rpc.DialHTTP", "net/rpc.DialHTTPPath", "net/rpc.NewClient",
+        "net/rpc/jsonrpc.Dial", "net/rpc/jsonrpc.NewClient",
+    ] }
+}
+
+// frob:ticket 01M9P4T4YB641MJW16BH31VQ9J
+inventory::submit! {
+    VocabEntry { lang: "go", kind: "fs.read", names: &["archive/zip.OpenReader"] }
 }
 
 // Go reflection: a method looked up by name and called is dynamic dispatch by a computed name

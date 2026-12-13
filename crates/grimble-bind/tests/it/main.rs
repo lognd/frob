@@ -8,6 +8,7 @@ mod cap002_select_once;
 mod cap_no_detector;
 mod caps;
 mod caps_cross_node;
+mod caps_gaps;
 mod caps_grant_window;
 mod caps_interop;
 mod caps_java;
