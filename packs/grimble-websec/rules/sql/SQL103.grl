@@ -2,11 +2,16 @@ rule SQL103 "sql-built-by-concatenation" {
   lang python
   severity error
 
-  find c: call where c.callee.name == "execute" and c.code ~ /execute\(\s*["'][^"']*["']\s*[%+]/
+  find c: call where c.callee.name in ["execute", "executemany"] and c.arg0.shape in ["concat", "percent"]
   report c "SQL text is built by concatenation or percent formatting: parameters are not separated from the query"
 
   example fire python """
     cur.execute("SELECT * FROM users WHERE id = " + uid)  #~ error
+    cur.execute("SELECT * FROM users WHERE id = %s" % uid)  #~ error
+    cur.executemany("INSERT INTO " + table + " VALUES (%s)", rows)  #~ error
+    def load(cur, uid):
+        q = "SELECT * FROM users WHERE id = " + uid
+        cur.execute(q)  #~ error
   """
   example clean python """
     cur.execute("SELECT * FROM users WHERE id = %s", (uid,))
@@ -15,7 +20,7 @@ rule SQL103 "sql-built-by-concatenation" {
     Prose has no queries.
   """
   explain """
-    Joining a literal query with `+` or formatting it with `%` before it reaches the driver lets input rewrite the query (injection). A tuple passed as the second argument is the safe form and does not match. Other languages and drivers need an adapter and are reported Unresolved by the family, never clean.
+    Joining a literal query with `+` or formatting it with `%` before it reaches the driver lets input rewrite the query (injection). The rule reads the parsed first argument of `execute` or `executemany`, directly or through a name bound once in the same function (a name grown with `+=` counts as concatenation). A tuple passed as the second argument is the safe form and does not match. A name bound twice, a parameter, or a query built in another function is not followed. Other languages and drivers need an adapter and are reported Unresolved by the family, never clean.
     ## Remedy
     Keep the query a literal and pass values as the second argument: `execute("... WHERE id = %s", (uid,))`.
   """

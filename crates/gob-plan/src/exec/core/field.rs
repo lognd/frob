@@ -405,11 +405,13 @@ impl<'a> Reader<'a> {
         Datum::text(target)
     }
 
+    // frob:ticket 01M9R5PJ9Y40SNB0SEHK8D5ETZ
     fn dotted(&self, node: NodeId, head: &str, rest: &str) -> Datum {
         match (head, rest) {
             ("callee", "name") => self.callee(node).map_or(Datum::Absent, |c| {
                 Datum::text(c.rsplit(['.', ':']).next().unwrap_or(&c))
             }),
+            ("arg0", "shape") => self.arg0_shape(node),
             ("file", "path") => self.field(node, "path"),
             ("file", "bucket" | "component") => self.field(node, rest),
             ("target", "path" | "anchor") => match self.link_dest(node) {
@@ -427,6 +429,26 @@ impl<'a> Reader<'a> {
             },
             _ => Datum::Unknown,
         }
+    }
+
+    /// The parsed shape of the first argument of a Python call (`fstring`, `percent`, `format`,
+    /// `concat`, `literal`, `other`), following a name through its one assignment. Unknown when
+    /// the file is not Python or its text is not at hand.
+    ///
+    /// frob:ticket 01M9R5PJ9Y40SNB0SEHK8D5ETZ
+    fn arg0_shape(&self, node: NodeId) -> Datum {
+        let gob_ir::Location::Text { range, .. } = self.model.term().node(node).location() else {
+            return Datum::Unknown;
+        };
+        let Some(source) = self.source else {
+            return Datum::Unknown;
+        };
+        if !gob_symbols::is_python_path(self.file_path_str(node)) {
+            return Datum::Unknown;
+        }
+        let r = range.to_usize_range();
+        gob_symbols::arg_shape("python", source.as_str(), r.start, r.end)
+            .map_or(Datum::Unknown, Datum::text)
     }
 
     fn kind(&self, node: NodeId) -> Datum {

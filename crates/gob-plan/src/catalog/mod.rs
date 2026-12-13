@@ -167,6 +167,7 @@ pub const REF_FIELDS: &[Field] = &[
     field("line", FieldType::Int, "3", false),
     field("file", FieldType::Ref, "l.target.file", false),
     field("lang", FieldType::Str, "\"rust\"", false),
+    field("shape", FieldType::Str, "\"fstring\"", false),
 ];
 
 const MARKUP: Answers = Answers::Capability(Capability::Markup);
@@ -228,9 +229,10 @@ pub const KINDS: &[Kind] = &[
         "call",
         "Q13, Q20",
         Answers::Code,
-        "a call; `.callee` is the callee as written, `.callee.name` its last segment",
+        "a call; `.callee` is the callee as written, `.callee.name` its last segment, `.arg0.shape` the parsed shape of a Python call's first argument",
         &[
             field("callee", FieldType::Ref, "\"exit\"", false),
+            field("arg0", FieldType::Ref, "\"exit\"", false),
             field("args", FieldType::Any, "args", false),
         ],
     ),

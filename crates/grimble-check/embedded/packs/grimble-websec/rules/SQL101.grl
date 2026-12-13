@@ -2,20 +2,29 @@ rule SQL101 "sql-built-by-interpolation" {
   lang python
   severity error
 
-  find c: call where c.callee.name == "execute" and c.code ~ /execute\(\s*f["']/
+  find c: call where c.callee.name in ["execute", "executemany"] and c.arg0.shape == "fstring"
   report c "SQL text is built with an f-string: parameters are not separated from the query"
 
   example fire python """
     cur.execute(f"SELECT * FROM users WHERE id = {uid}")  #~ error
+    cur.execute(F"SELECT * FROM users WHERE id = {uid}")  #~ error
+    cur.execute(rf"SELECT * FROM users WHERE id = {uid}")  #~ error
+    cur.executemany(f"INSERT INTO {table} VALUES (%s)", rows)  #~ error
+    def load(cur, uid):
+        q = f"SELECT * FROM users WHERE id = {uid}"
+        cur.execute(q)  #~ error
   """
   example clean python """
     cur.execute("SELECT * FROM users WHERE id = %s", (uid,))
+    def load(cur, uid):
+        q = f"SELECT * FROM users"
+        cur.execute(q)
   """
   example notapplicable markdown """
     Prose has no queries.
   """
   explain """
-    Interpolating values into SQL text lets input rewrite the query (injection).
+    Interpolating values into SQL text lets input rewrite the query (injection). The rule reads the parsed first argument of `execute` or `executemany`: an f-string with a substitution (any prefix case, `F""` and `rf""` included), directly or through a name bound once in the same function (`q = f"..."; cur.execute(q)`). A name bound twice, a parameter, or a query built in another function is not followed.
     ## Remedy
     Pass the values as bound parameters: `execute("... WHERE id = %s", (uid,))`.
   """
