@@ -149,11 +149,26 @@ fn is_external_gap(edge: &StatusEdge) -> bool {
     }
 }
 
+/// True when `owner` names a node declared `kind test`: its code exercises the design, it is not
+/// a component the design moves data through, so its edges need no flow.
+// frob:ticket 01M9PV5Z0Z3Y3XYVP4DBKT1VY2
+fn is_test_owner(cx: &Cx<'_>, owner: &str) -> bool {
+    cx.model.entities.values().any(|e| {
+        e.kind == EntityKind::Node
+            && e.test_node
+            && (e.anchor == owner || e.anchor.strip_prefix("node/") == Some(owner))
+    })
+}
+
 // frob:ticket 01M9KTGG6CFSJ47GMBRH2GX60D
+// frob:ticket 01M9PV5Z0Z3Y3XYVP4DBKT1VY2
 fn classify(cx: &Cx<'_>, edge: &StatusEdge, out: &mut Output, t: &mut Tally) {
     out.count(RULE, 1);
     let from = end_of(cx, &edge.from.to_string());
     if matches!(from, End::Foreign) {
+        return;
+    }
+    if matches!(&from, End::Node(n) if is_test_owner(cx, n)) {
         return;
     }
     let owner_label = match &from {

@@ -66,6 +66,29 @@ fn src_layout_python_import_across_owners_is_an_error() {
     );
 }
 
+// frob:tests crates/grimble-bind/src/edges.rs::classify
+#[test]
+fn imports_from_a_node_of_kind_test_need_no_flow() {
+    let m = model("backend/tests/**", "backend/src/**").replacen("kind component", "kind test", 1);
+    let b = bind(
+        &m,
+        &[
+            ("backend/src/pkg/__init__.py", ""),
+            ("backend/src/pkg/api/__init__.py", ""),
+            (
+                "backend/src/pkg/api/health.py",
+                "def check():\n    return 1\n",
+            ),
+            (
+                "backend/tests/test_health.py",
+                "from pkg.api.health import check\n\n\ndef test_check():\n    assert check() == 1\n",
+            ),
+        ],
+    );
+    let f = sys013(&b);
+    assert!(f.is_empty(), "a test node needs no flow: {f:?}");
+}
+
 /// The CAP001 findings against node `tool` as `(atom, certain)`, for `app/use.py` calling the
 /// `lib/sh.py` function `run` (which `body` defines) under a `tool` node with `grant` lines.
 fn submodule_cap001(grant: &str, caller: &str, body: &str) -> Vec<(String, bool)> {
