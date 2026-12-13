@@ -4,7 +4,8 @@ title = "ticket update --add-scope accepts ../, absolute and drive-letter globs 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-13T05:52:50Z"
-updated = "2026-12-13T05:52:50Z"
+updated = "2026-12-13T05:52:51Z"
 +++
