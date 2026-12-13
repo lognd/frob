@@ -34,6 +34,7 @@
 // frob:ticket 01M9NB9K7VT8WJYVGQ5CNFJ9K7
 // frob:ticket 01M9NKG8EFHYTEVAK5M762WHX2
 // frob:ticket 01M9P03NJBW92ADG6RZ4Y596SK
+// frob:ticket 01M9P4T4E34GNJCHY345WVGGZ7
 
 use gob_ir::const_value::{ConstValue, Fragment};
 use gob_ir::name_lookup::{LookupKind, Resolved, concat, literal, primitive, resolve_name};
@@ -57,6 +58,9 @@ const TS_GLOBALS: &[&str] = &[
     "navigator",
     "WebSocket",
     "EventSource",
+    "RTCPeerConnection",
+    "location",
+    "document",
     "globalThis",
     "window",
     "self",
@@ -1398,14 +1402,16 @@ fn spelled_chain(src: &str, n: Node<'_>) -> String {
 /// The callee of `call` when it is a parenthesised comma expression, whose value is its last
 /// operand: `(0, eval)(s)` calls `eval`.
 // frob:ticket 01M9P4T3XJNKETCRSZ34WM44TW
-fn sequence_callee<'t>(call: Node<'t>) -> Option<Node<'t>> {
+fn sequence_callee(call: Node<'_>) -> Option<Node<'_>> {
     let f = unwrap_expr(call.child_by_field_name("function")?);
     if f.kind() != "sequence_expression" {
         return None;
     }
     let mut right = f.child_by_field_name("right").or_else(|| named(f).pop())?;
     while right.kind() == "sequence_expression" {
-        right = right.child_by_field_name("right").or_else(|| named(right).pop())?;
+        right = right
+            .child_by_field_name("right")
+            .or_else(|| named(right).pop())?;
     }
     Some(unwrap_expr(right))
 }
@@ -1447,12 +1453,15 @@ fn then_callee<'t>(src: &str, call: Node<'t>) -> Option<(Node<'t>, Node<'t>)> {
 
 /// A resolved path with the `node:` scheme and any global-object root dropped (`globalThis.fetch`
 /// names `fetch`).
+// frob:ticket 01M9P4T4E34GNJCHY345WVGGZ7
 fn normalize(path: String, csharp: bool) -> String {
     if csharp {
         return path;
     }
     let path = path.strip_prefix("node:").unwrap_or(&path);
     match path.split_once('.') {
+        // `window.open(u)` navigates; a bare `open` is the npm package, so keep the root
+        Some((root, "open")) if GLOBAL_ROOTS.contains(&root) => "window.open".to_owned(),
         Some((root, rest)) if GLOBAL_ROOTS.contains(&root) => rest.to_owned(),
         _ => path.to_owned(),
     }

@@ -104,6 +104,16 @@ inventory::submit! {
     ] }
 }
 
+// frob:ticket 01M9P4T4E34GNJCHY345WVGGZ7
+inventory::submit! {
+    VocabEntry { lang: "typescript", kind: "net.connect", names: &[
+        "location.assign", "location.replace", "document.location.assign",
+        "document.location.replace", "RTCPeerConnection",
+        "window.open", "globalThis.open", "self.open",
+        "window.location.assign", "window.location.replace",
+    ] }
+}
+
 inventory::submit! {
     VocabEntry { lang: "typescript", kind: "net.listen", names: &[
         "http.createServer", "https.createServer", "http2.createServer",

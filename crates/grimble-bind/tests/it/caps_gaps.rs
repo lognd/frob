@@ -1,4 +1,4 @@
-﻿//! CAP001 gaps from the 2026-12j red-team pass: Python process control, lookups and log files; Go
+//! CAP001 gaps from the 2026-12j red-team pass: Python process control, lookups and log files; Go
 //! cgo, rpc, unix.Exec and zip; TypeScript indirect reach; browser navigation. Each case also has
 //! a no-false-positive twin.
 
@@ -52,12 +52,18 @@ fn certain(rel: &str, src: &str, atom: &str) -> bool {
 #[test]
 fn python_signals_workers_lookups_and_log_files_are_attributed() {
     for (atom, src) in [
-        ("process.spawn", "import os\n\ndef go(pid):\n    os.kill(pid, 9)\n"),
+        (
+            "process.spawn",
+            "import os\n\ndef go(pid):\n    os.kill(pid, 9)\n",
+        ),
         (
             "process.spawn",
             "from os import kill as k\n\ndef go(pid):\n    k(pid, 9)\n",
         ),
-        ("process.spawn", "import os\n\ndef go(pg):\n    os.killpg(pg, 9)\n"),
+        (
+            "process.spawn",
+            "import os\n\ndef go(pg):\n    os.killpg(pg, 9)\n",
+        ),
         (
             "process.spawn",
             "import multiprocessing as mp\n\ndef go(f):\n    mp.Process(target=f).start()\n",
@@ -174,11 +180,58 @@ fn typescript_indirect_reach_is_attributed() {
             "process.spawn",
             "export function a(x: string) { (module.constructor as any)._load('child_process').exec(x); }\n",
         ),
-        ("code.eval", "export function a(s: string) { (0, eval)(s); }\n"),
-        ("code.eval", "export function a(s: string) { setTimeout('go(' + s + ')', 1); }\n"),
-        ("code.eval", "export function a(s: string) { setInterval(`go(${s})`, 1); }\n"),
+        (
+            "code.eval",
+            "export function a(s: string) { (0, eval)(s); }\n",
+        ),
+        (
+            "code.eval",
+            "export function a(s: string) { setTimeout('go(' + s + ')', 1); }\n",
+        ),
+        (
+            "code.eval",
+            "export function a(s: string) { setInterval(`go(${s})`, 1); }\n",
+        ),
     ] {
-        assert!(any_use("src/x.ts", src, atom), "{src}: {:?}", cap001("src/x.ts", src));
+        assert!(
+            any_use("src/x.ts", src, atom),
+            "{src}: {:?}",
+            cap001("src/x.ts", src)
+        );
+    }
+}
+
+// frob:ticket 01M9P4T4E34GNJCHY345WVGGZ7
+// frob:tests crates/grimble-bind/src/caps.rs::scan_resolved
+#[test]
+fn typescript_browser_navigation_calls_are_attributed() {
+    for src in [
+        "export function a(u: string) { window.open(u); }\n",
+        "export function a(u: string) { location.assign(u); }\n",
+        "export function a(u: string) { window.location.replace(u); }\n",
+        "export function a(u: string) { document.location.assign(u); }\n",
+        "export function a() { return new RTCPeerConnection(); }\n",
+    ] {
+        assert!(
+            any_use("src/x.ts", src, "net.connect"),
+            "{src}: {:?}",
+            cap001("src/x.ts", src)
+        );
+    }
+}
+
+// frob:ticket 01M9P4T4E34GNJCHY345WVGGZ7
+// frob:tests crates/grimble-bind/src/caps.rs::scan_resolved
+#[test]
+fn typescript_browser_navigation_lookalikes_are_not_uses() {
+    for src in [
+        "export function a(u: string, window: { open(x: string): void }) { window.open(u); }\n",
+        "export function a(location: { assign(x: string): void }, u: string) { location.assign(u); }\n",
+        "export function a(u: string) { return u.replace('a', 'b'); }\n",
+        "class RTCPeerConnection {}\nexport function a() { return new RTCPeerConnection(); }\n",
+    ] {
+        let f = cap001("src/x.ts", src);
+        assert!(f.is_empty(), "{src}: {f:?}");
     }
 }
 
@@ -196,4 +249,3 @@ fn typescript_indirect_reach_lookalikes_are_not_uses() {
         assert!(f.is_empty(), "{src}: {f:?}");
     }
 }
-
