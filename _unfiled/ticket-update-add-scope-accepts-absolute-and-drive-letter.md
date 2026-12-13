@@ -1,0 +1,10 @@
++++
+id = "01M9PZC2W5VR1X4F44CRQAG5JS"
+title = "ticket update --add-scope accepts ../, absolute and drive-letter globs without validation"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-13T05:52:50Z"
+updated = "2026-12-13T05:52:50Z"
++++
