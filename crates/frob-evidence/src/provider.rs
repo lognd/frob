@@ -1357,6 +1357,7 @@ const DENY_RULES: &[DenyRule] = &[
 ];
 
 // frob:ticket 01M7Y5ZP89J1XC63S4448HACSB
+// frob:ticket 01M9PY6WNNRGHJFCWZS9MBXCX7
 /// Refuse a flag of `tool` that executes arbitrary code or injects config ([`DENY_RULES`]).
 ///
 /// Matches `--flag value`, `--flag=value`, unambiguous long-option abbreviations (git accepts them), and
@@ -1401,7 +1402,10 @@ fn check_denied_flags(tool: &str, args: &[String]) -> Result<()> {
                 if value.is_some_and(|v| allowed.contains(&v)) {
                     continue;
                 }
-                let why = if allowed.is_empty() {
+                // frob:ticket 01M9PY6WNNRGHJFCWZS9MBXCX7
+                let why = if name == "python" && flag == "-c" {
+                    "it runs inline code; put the code in a committed script and run `python path/to/script.py`, or run a test runner with `python -m pytest`"
+                } else if allowed.is_empty() {
                     "it runs arbitrary code or injects configuration"
                 } else {
                     "only `pytest` and `unittest` may be run as a module"
@@ -3727,6 +3731,16 @@ mod tests {
             Err(e) => panic!("unexpected {e}"),
             Ok(()) => None,
         }
+    }
+
+    // frob:ticket 01M9PY6WNNRGHJFCWZS9MBXCX7
+    // frob:tests crates/frob-evidence/src/provider.rs::check_denied_flags
+    #[test]
+    fn python_dash_c_refusal_says_to_run_a_committed_script() {
+        let err = check_denied_flags("python3", &argv("-c print(1)")).expect_err("denied");
+        let msg = err.to_string();
+        assert!(msg.contains("committed script"), "{msg}");
+        assert!(msg.contains("python path/to/script.py"), "{msg}");
     }
 
     // frob:ticket 01M7Y5ZP89J1XC63S4448HACSB
