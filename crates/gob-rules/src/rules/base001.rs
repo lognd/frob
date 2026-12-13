@@ -1,8 +1,9 @@
 //! BASE001: a baseline table gained a key or changed its ticket against the base tip.
 
 // frob:ticket 01M5XMJH35MV9Z2PFF27FDF275
+// frob:ticket 01M9P8YM11WQ98DYVCPT73CSA6
 
-use crate::baseline::{BASELINE_FILE, BaselineHost, growth};
+use crate::baseline::{BASELINE_FILE, BaselineHost, TicketLife, growth};
 use crate::decl::{Measured, Out, RepoRule};
 use crate::rule;
 
@@ -48,7 +49,12 @@ impl<P: ?Sized + BaselineHost> RepoRule<P> for Base001 {
                     ),
                 );
             }
-            if let Some((was, now)) = g.ticket_changed {
+            // A dead burn-down ticket must be re-pointed at a live one (BASE002 demands it), so
+            // retargeting away from a dead base ticket is not growth.
+            if let Some((was, now)) = g
+                .ticket_changed
+                .filter(|(was, _)| host.ticket_life(was) != TicketLife::Dead)
+            {
                 out.fire_in(
                     BASELINE_FILE,
                     0,

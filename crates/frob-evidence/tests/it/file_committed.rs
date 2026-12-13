@@ -66,6 +66,20 @@ fn a_tracked_unmodified_file_is_accepted_including_a_spaced_name() {
     require_committed(&w, "with space.json").expect("spaces");
 }
 
+// frob:ticket 01M9P8YNZYM7NM7A7V96WNZ363
+#[test]
+fn a_crlf_working_copy_of_committed_lf_content_is_accepted() {
+    // frob:tests crates/frob-evidence/src/provider.rs::require_committed
+    let dir = repo();
+    let p = dir.path();
+    std::fs::write(p.join("tracked.json"), "{\r\n}\r\n").expect("crlf");
+    let w = ws(p);
+    // Committed content is "{}\n"; "{\r\n}\r\n" normalizes to "{\n}\n", which differs.
+    assert!(refusal(&w, "tracked.json").contains("modified"));
+    std::fs::write(p.join("tracked.json"), "{}\r\n").expect("crlf");
+    require_committed(&w, "tracked.json").expect("crlf copy of committed lf");
+}
+
 #[test]
 fn a_gitignored_untracked_or_staged_file_is_refused_with_a_remedy() {
     // frob:tests crates/frob-evidence/src/provider.rs::require_committed

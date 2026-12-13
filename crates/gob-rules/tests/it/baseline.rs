@@ -271,6 +271,19 @@ fn base001_fails_key_growth_versus_the_base_tip() {
     assert_eq!(Base001::DEF.id, "BASE001");
 }
 
+// frob:ticket 01M9P8YM11WQ98DYVCPT73CSA6
+#[test]
+fn base001_allows_retargeting_a_dead_ticket_but_not_a_live_one() {
+    // frob:tests crates/gob-rules/src/rules/base001.rs::Base001
+    let retarget = |dead| Host {
+        head: Some(adopted("PM009", &["a"], "~T9")),
+        base: Some(adopted("PM009", &["a"], "~T1")),
+        dead,
+    };
+    assert!(run_repo(&Base001, &retarget("~T1")).is_empty());
+    assert_eq!(run_repo(&Base001, &retarget("")).len(), 1);
+}
+
 #[test]
 fn base002_fails_a_table_without_a_live_ticket() {
     // frob:tests crates/gob-rules/src/rules/base002.rs::Base002

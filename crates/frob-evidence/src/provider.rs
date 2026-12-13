@@ -1674,13 +1674,37 @@ pub fn build_record(
 ///
 /// Gitignored, untracked, staged-but-uncommitted, modified, symlinked, absolute and
 /// `..`-escaping paths all fail: the hash would name content that exists on no ref.
-/// The comparison is on raw bytes, so a working tree that rewrites line endings on
-/// checkout counts as modified.
+/// The comparison is on raw bytes, except that a working copy whose only difference is CRLF
+/// line endings (a checkout that rewrites them) equals its committed LF content.
 ///
 /// # Errors
 ///
 /// [`EvidenceError::FileNotCommitted`] with the reason; [`EvidenceError::Io`] when the file cannot be read.
+// frob:ticket 01M9P8YNZYM7NM7A7V96WNZ363
 pub fn require_committed(ws: &Workspace, path: &str) -> Result<()> {
+    committed_content(ws, path).map(drop)
+}
+
+/// `bytes` with every CRLF pair turned into LF.
+// frob:ticket 01M9P8YNZYM7NM7A7V96WNZ363
+fn crlf_to_lf(bytes: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(bytes.len());
+    for (i, b) in bytes.iter().enumerate() {
+        if *b == b'\r' && bytes.get(i + 1) == Some(&b'\n') {
+            continue;
+        }
+        out.push(*b);
+    }
+    out
+}
+
+/// The committed (`HEAD`) bytes of `path`, once the working copy is verified to match them; see [`require_committed`].
+///
+/// # Errors
+///
+/// As [`require_committed`].
+// frob:ticket 01M9P8YNZYM7NM7A7V96WNZ363
+fn committed_content(ws: &Workspace, path: &str) -> Result<Vec<u8>> {
     let refuse = |reason: &str| {
         tracing::warn!(path, reason, "file evidence refused");
         Err(EvidenceError::FileNotCommitted {
@@ -1706,12 +1730,12 @@ pub fn require_committed(ws: &Workspace, path: &str) -> Result<()> {
     };
     match committed {
         None => refuse("is not tracked at HEAD (it is untracked, gitignored or only staged)"),
-        Some(committed) if committed != disk => {
+        Some(committed) if committed != disk && committed != crlf_to_lf(&disk) => {
             refuse("differs from its committed content (it is modified)")
         }
-        Some(_) => {
+        Some(committed) => {
             tracing::debug!(path, "file evidence matches HEAD");
-            Ok(())
+            Ok(committed)
         }
     }
 }
@@ -1723,11 +1747,17 @@ pub fn require_committed(ws: &Workspace, path: &str) -> Result<()> {
 /// [`EvidenceError::Io`] when the file cannot be read.
 pub fn hash_file(root: &Path, path: &str, accepts: &[usize], at: Stamp) -> Result<EvidenceRecord> {
     let bytes = read_regular_under(root, path)?;
+    Ok(file_record(path, &bytes, accepts, at))
+}
+
+/// The `file` record for `bytes`, the content to hash.
+// frob:ticket 01M9P8YNZYM7NM7A7V96WNZ363
+fn file_record(path: &str, bytes: &[u8], accepts: &[usize], at: Stamp) -> EvidenceRecord {
     tracing::info!(path, bytes = bytes.len(), "file evidence hashed");
-    Ok(EvidenceRecord {
+    EvidenceRecord {
         provider: Provider::File,
         reference: path.to_owned(),
-        digest: digest_hex(&bytes),
+        digest: digest_hex(bytes),
         uri: None,
         status: Status::Measured,
         captured_at: at.seconds(),
@@ -1746,7 +1776,7 @@ pub fn hash_file(root: &Path, path: &str, accepts: &[usize], at: Stamp) -> Resul
         dirty: false,
         coverage: None,
         design: Vec::new(),
-    })
+    }
 }
 
 // frob:ticket 01M44YQWY2SWCH7PS9F9W0WEA9
@@ -2676,8 +2706,13 @@ fn capture_unstamped(
     let cap = match provider {
         Provider::File => {
             // frob:ticket 01M4HW9GZT9T70NGGAHAH1CKJF
-            require_committed(ws, reference)?;
-            return hash_file(&ws.root, reference, accepts, ws.ledger.clock().now());
+            let committed = committed_content(ws, reference)?;
+            return Ok(file_record(
+                reference,
+                &committed,
+                accepts,
+                ws.ledger.clock().now(),
+            ));
         }
         Provider::Attestation => {
             return Err(EvidenceError::BadReference(
