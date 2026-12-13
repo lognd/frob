@@ -106,7 +106,8 @@ fn failure_causes(found: &[Finding]) -> String {
     causes.join("; ")
 }
 
-/// Stores `found` per declared rule, unless an evaluation failed; strays of undeclared rules are dropped.
+// frob:ticket 01M9PNSV1TQAJHXXJRB2J215B5
+/// Stores `found` per declared rule, unless an evaluation failed; findings of undeclared rules ride in one strays row.
 fn store_group(
     cache: &Cache,
     digest: &str,
@@ -142,16 +143,72 @@ fn store_group(
         let mine = by_rule.remove(rule.id).unwrap_or_default();
         cache.put_repo_rule(&key(digest, *rule), rule.id, &store::encode(&mine, files));
     }
-    for (rule, strays) in by_rule {
-        tracing::warn!(
-            rule,
-            count = strays.len(),
-            group = name,
-            "finding of an undeclared rule is not cached"
-        );
+    if !failed {
+        store_strays(cache, digest, name, files, by_rule);
     }
 }
 
+// frob:ticket 01M9PNSV1TQAJHXXJRB2J215B5
+/// Schema version of the strays row (a group's findings of rules it does not declare, e.g. SYS015 lifted by binding).
+const STRAYS_VERSION: u32 = 1;
+
+// frob:ticket 01M9PNSV1TQAJHXXJRB2J215B5
+/// The row id of `group`'s stray findings.
+fn strays_id(group: &str) -> String {
+    format!("{group}:strays")
+}
+
+// frob:ticket 01M9PNSV1TQAJHXXJRB2J215B5
+/// Stores the findings of rules `group` does not declare as one row, in rule order, so a warm run replays them.
+fn store_strays(
+    cache: &Cache,
+    digest: &str,
+    group: &str,
+    files: &FileInterner,
+    by_rule: HashMap<String, Vec<Finding>>,
+) {
+    let mut ordered: Vec<(String, Vec<Finding>)> = by_rule.into_iter().collect();
+    ordered.sort_by(|a, b| a.0.cmp(&b.0));
+    for (rule, strays) in &ordered {
+        tracing::debug!(
+            rule,
+            count = strays.len(),
+            group,
+            "findings of an undeclared rule cached with the group"
+        );
+    }
+    let all: Vec<Finding> = ordered.into_iter().flat_map(|(_, v)| v).collect();
+    let id = strays_id(group);
+    let row = key(
+        digest,
+        RuleKey {
+            id: "STRAYS",
+            version: STRAYS_VERSION,
+        },
+    );
+    cache.put_repo_rule(&row, &id, &store::encode(&all, files));
+}
+
+// frob:ticket 01M9PNSV1TQAJHXXJRB2J215B5
+/// The cached stray findings of `group`, or `None` when the row is missing.
+fn cached_strays(
+    cache: &Cache,
+    digest: &str,
+    group: &str,
+    files: &mut FileInterner,
+) -> Option<Vec<Finding>> {
+    let row = key(
+        digest,
+        RuleKey {
+            id: "STRAYS",
+            version: STRAYS_VERSION,
+        },
+    );
+    let bytes = cache.get_repo_rule(&row, &strays_id(group))?;
+    store::decode(&bytes, |p| Some(files.intern(p)))
+}
+
+// frob:ticket 01M9PNSV1TQAJHXXJRB2J215B5
 /// Cached or freshly computed findings of `group`; counters go to `stats`.
 pub(crate) fn cached(
     cache: &Cache,
@@ -162,7 +219,11 @@ pub(crate) fn cached(
     stats: &mut Stats,
     compute: impl FnOnce(&mut FileInterner) -> Vec<Finding>,
 ) -> Vec<Finding> {
-    let Some(hit) = cached_group(cache, digest, rules, files) else {
+    let hit = cached_group(cache, digest, rules, files).and_then(|mut hit| {
+        hit.extend(cached_strays(cache, digest, name, files)?);
+        Some(hit)
+    });
+    let Some(hit) = hit else {
         stats.repo_misses += 1;
         return compute_group(cache, digest, name, rules, files, compute);
     };
@@ -452,6 +513,64 @@ mod tests {
         ];
         assert_eq!(failure_causes(&found), "BIND001: node is foreign");
         assert_eq!(failure_causes(&[]), "");
+    }
+
+    /// One cached PROC001 group run whose compute yields `n` findings of the undeclared rule SYS015.
+    fn run_with_strays(cache: &Cache, n: usize) -> (bool, usize) {
+        let metas = [RuleKey::from(Proc001.meta())];
+        let id: RuleId = "SYS015".parse().unwrap();
+        let mut computed = false;
+        let found = cached(
+            cache,
+            "inputs",
+            "repo:binding",
+            &metas,
+            &mut FileInterner::default(),
+            &mut Stats::default(),
+            |_| {
+                computed = true;
+                (0..n)
+                    .map(|i| {
+                        Finding::new(
+                            id.clone(),
+                            Severity::Error,
+                            None,
+                            format!("pair {i}"),
+                            "scenario",
+                        )
+                    })
+                    .collect()
+            },
+        );
+        (computed, found.len())
+    }
+
+    // frob:ticket 01M9PNSV1TQAJHXXJRB2J215B5
+    // frob:tests crates/gob-check/src/repo.rs::cached
+    #[test]
+    fn a_warm_group_replays_findings_of_a_rule_it_does_not_declare() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = Cache::open(dir.path());
+        assert_eq!(run_with_strays(&cache, 3), (true, 3), "cold run reports");
+        assert_eq!(
+            run_with_strays(&cache, 3),
+            (false, 3),
+            "warm run reports the same"
+        );
+    }
+
+    // frob:ticket 01M9PNSV1TQAJHXXJRB2J215B5
+    // frob:tests crates/gob-check/src/repo.rs::cached
+    #[test]
+    fn a_warm_group_with_no_undeclared_findings_replays_none() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = Cache::open(dir.path());
+        assert_eq!(run_with_strays(&cache, 0), (true, 0));
+        assert_eq!(
+            run_with_strays(&cache, 0),
+            (false, 0),
+            "no finding appears from nowhere"
+        );
     }
 
     // frob:tests crates/gob-check/src/repo.rs::cached
