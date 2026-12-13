@@ -4,7 +4,8 @@ title = "mirror recreate and proposals accept take the destination repo from rep
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T00:02:07Z"
-updated = "2026-12-13T00:02:07Z"
+updated = "2026-12-13T03:51:24Z"
 +++
