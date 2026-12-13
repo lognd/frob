@@ -1079,9 +1079,14 @@ impl<'t> Cx<'_, 't> {
                 },
             },
             "member_expression" => {
-                let spelled: String = text(self.src, f).split_whitespace().collect();
+                // type assertions and non-null marks do not change what is reached:
+                // `process.mainModule!.require`, `(module.constructor as any)._load`
+                // frob:ticket 01M9P4T3XJNKETCRSZ34WM44TW
+                let spelled = spelled_chain(self.src, f);
                 Some(match spelled.as_str() {
                     "process.mainModule.require"
+                    | "module.constructor._load"
+                    | "module.constructor.prototype.require"
                     | "module.require"
                     | "require.main.require"
                     | "globalThis.require"
@@ -1245,10 +1250,43 @@ impl<'t> Cx<'_, 't> {
         self.push_uses(call, &path, false, true, true);
     }
 
+    /// Calls that reach a capability without naming it as the callee: `(0, eval)(s)` calls the
+    /// last operand of the comma expression, and `setTimeout("code", ..)` / `setInterval("code",
+    /// ..)` with a string evaluates it as code. A shadowed `setTimeout` is not the global.
+    // frob:ticket 01M9P4T3XJNKETCRSZ34WM44TW
+    fn emit_indirect_callee(&mut self, call: Node<'t>) {
+        if self.csharp() {
+            return;
+        }
+        if let Some(target) = sequence_callee(call) {
+            self.emit(target, true);
+            return;
+        }
+        let Some(f) = call.child_by_field_name("function") else {
+            return;
+        };
+        let f = unwrap_expr(f);
+        let name = text(self.src, f);
+        if f.kind() == "identifier"
+            && matches!(name, "setTimeout" | "setInterval" | "setImmediate")
+            && matches!(self.lookup(f, name), Found::Unbound)
+            && Self::args(call).first().is_some_and(|a| {
+                matches!(
+                    unwrap_expr(*a).kind(),
+                    "string" | "template_string" | "binary_expression"
+                )
+            })
+        {
+            tracing::debug!(%name, "lookups: a timer given a string evaluates it");
+            self.push_uses(call, "eval", true, false, false);
+        }
+    }
+
     // frob:ticket 01M9P03NJBW92ADG6RZ4Y596SK
     fn visit(&mut self, n: Node<'t>) {
         if n.kind() == "call_expression" {
             self.emit_opaque_then(n);
+            self.emit_indirect_callee(n);
         }
         // a bound name called directly: `const { exec } = require("m"); exec(x)`
         if n.kind() == "identifier"
@@ -1341,6 +1379,37 @@ fn merge(paths: impl Iterator<Item = Option<(String, bool)>>) -> Option<(String,
 }
 
 /// `n` with enclosing parentheses, type assertions and non-null marks peeled off.
+/// A member chain spelled without whitespace, looking through parentheses, `as` casts and `!`
+/// on each object (`(module.constructor as any)._load` is `module.constructor._load`).
+// frob:ticket 01M9P4T3XJNKETCRSZ34WM44TW
+fn spelled_chain(src: &str, n: Node<'_>) -> String {
+    let n = unwrap_expr(n);
+    if n.kind() == "member_expression"
+        && let (Some(o), Some(p)) = (
+            n.child_by_field_name("object"),
+            n.child_by_field_name("property"),
+        )
+    {
+        return format!("{}.{}", spelled_chain(src, o), text(src, p));
+    }
+    text(src, n).split_whitespace().collect()
+}
+
+/// The callee of `call` when it is a parenthesised comma expression, whose value is its last
+/// operand: `(0, eval)(s)` calls `eval`.
+// frob:ticket 01M9P4T3XJNKETCRSZ34WM44TW
+fn sequence_callee<'t>(call: Node<'t>) -> Option<Node<'t>> {
+    let f = unwrap_expr(call.child_by_field_name("function")?);
+    if f.kind() != "sequence_expression" {
+        return None;
+    }
+    let mut right = f.child_by_field_name("right").or_else(|| named(f).pop())?;
+    while right.kind() == "sequence_expression" {
+        right = right.child_by_field_name("right").or_else(|| named(right).pop())?;
+    }
+    Some(unwrap_expr(right))
+}
+
 fn unwrap_expr(mut n: Node<'_>) -> Node<'_> {
     while matches!(
         n.kind(),

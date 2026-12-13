@@ -157,3 +157,43 @@ fn go_local_lookalikes_of_cgo_rpc_unix_and_zip_are_not_uses() {
     }
 }
 
+fn any_use(rel: &str, src: &str, atom: &str) -> bool {
+    cap001(rel, src).iter().any(|(a, _)| a == atom)
+}
+
+// frob:ticket 01M9P4T3XJNKETCRSZ34WM44TW
+// frob:tests crates/grimble-bind/src/caps.rs::scan_resolved
+#[test]
+fn typescript_indirect_reach_is_attributed() {
+    for (atom, src) in [
+        (
+            "process.spawn",
+            "export function a(x: string) { process.mainModule!.require('child_process').exec(x); }\n",
+        ),
+        (
+            "process.spawn",
+            "export function a(x: string) { (module.constructor as any)._load('child_process').exec(x); }\n",
+        ),
+        ("code.eval", "export function a(s: string) { (0, eval)(s); }\n"),
+        ("code.eval", "export function a(s: string) { setTimeout('go(' + s + ')', 1); }\n"),
+        ("code.eval", "export function a(s: string) { setInterval(`go(${s})`, 1); }\n"),
+    ] {
+        assert!(any_use("src/x.ts", src, atom), "{src}: {:?}", cap001("src/x.ts", src));
+    }
+}
+
+// frob:ticket 01M9P4T3XJNKETCRSZ34WM44TW
+// frob:tests crates/grimble-bind/src/caps.rs::scan_resolved
+#[test]
+fn typescript_indirect_reach_lookalikes_are_not_uses() {
+    for src in [
+        "export function a() { setTimeout(() => 1, 1); }\n",
+        "export function a(s: string) { const setTimeout = (x: string, n: number) => x; setTimeout(s, 1); }\n",
+        "export function a(f: (x: string) => void, x: string) { (0, f)(x); }\n",
+        "export function a() { process.mainModule!.require('path').join('a'); }\n",
+    ] {
+        let f = cap001("src/x.ts", src);
+        assert!(f.is_empty(), "{src}: {f:?}");
+    }
+}
+
