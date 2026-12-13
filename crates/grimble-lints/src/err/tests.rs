@@ -194,6 +194,39 @@ fn an_empty_if_let_err_is_flagged_and_one_with_an_else_is_not() {
     );
 }
 
+// frob:ticket 01M9R5JN9S39DFBHPX9P9DKTGQ
+// frob:tests crates/grimble-lints/src/err.rs::scan
+#[test]
+fn every_spelling_of_an_empty_err_handler_is_flagged() {
+    for src in [
+        "fn f(r: R) { if let Err(_e) = r {} }\n",
+        "fn f(r: R) { if let Err(_) = r {} }\n",
+        "fn f(r: R) { if let Err(_e) = r { } }\n",
+        "fn f(r: R) { match r { Ok(_) => {}, Result::Err(_) => {} } }\n",
+        "fn f(r: R) { match r { Ok(_) => {}, std::result::Result::Err(_) => {} } }\n",
+        "fn f(r: R) { match r { Ok(_) => {}, Err(_) => { /* nothing */ } } }\n",
+        "fn f(r: R) { match r { Ok(_) => {}, Err(_) => { // nothing\n } } }\n",
+        "fn f(r: R) { if let Err(_) = r { /* ignored */ } }\n",
+        "fn f(r: R) { match r { Ok(_) => {}, Err(_) | Err(_) => {} } }\n",
+    ] {
+        assert_eq!(kinds(Language::Rust, src), ONE_EMPTY, "{src}");
+    }
+}
+
+// frob:ticket 01M9R5JN9S39DFBHPX9P9DKTGQ
+// frob:tests crates/grimble-lints/src/err.rs::scan
+#[test]
+fn an_err_handler_with_a_statement_or_a_non_err_pattern_stays_clean() {
+    for src in [
+        "fn f(r: R) { match r { Ok(_) => {}, Result::Err(e) => { g(e); } } }\n",
+        "fn f(r: R) { match r { Ok(_) => {}, Err(_) | Ok(_) => {} } }\n",
+        "fn f(r: R) { match r { Ok(_) => {}, MyErr(_) => {} } }\n",
+        "fn f(r: R) { if let Err(_e) = r { /* x */ g(); } }\n",
+    ] {
+        assert!(kinds(Language::Rust, src).is_empty(), "{src}");
+    }
+}
+
 #[test]
 fn an_unsupported_language_has_no_sites() {
     assert!(kinds(Language::Markdown, "# x\n").is_empty());

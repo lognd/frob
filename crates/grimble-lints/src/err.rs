@@ -181,10 +181,11 @@ fn handler_body(handler: Node<'_>) -> Option<Node<'_>> {
 
 /// The named children of `node` that are not comments.
 // frob:ticket 01M9H5YCSAN41MXX1TAR4HQNZB
+// frob:ticket 01M9R5JN9S39DFBHPX9P9DKTGQ
 fn code_children(node: Node<'_>) -> Vec<Node<'_>> {
     let mut cursor = node.walk();
     node.named_children(&mut cursor)
-        .filter(|c| c.kind() != "comment")
+        .filter(|c| !matches!(c.kind(), "comment" | "line_comment" | "block_comment"))
         .collect()
 }
 
@@ -377,18 +378,35 @@ fn callee(expr: &str) -> Option<String> {
     (!name.is_empty()).then(|| if bang { format!("{name}!") } else { name })
 }
 
-/// True when `pattern` is an `Err(..)` tuple-struct pattern (possibly wrapped in a `match_pattern`).
+/// True when `pattern` is an `Err(..)` tuple-struct pattern (possibly wrapped in a `match_pattern`),
+/// spelled `Err`, `Result::Err` or any longer path ending in `Err`, or an or-pattern of only those.
 // frob:ticket 01M9H5YCSAN41MXX1TAR4HQNZB
+// frob:ticket 01M9R5JN9S39DFBHPX9P9DKTGQ
 fn is_err_pattern(pattern: Node<'_>, src: &str) -> bool {
     let inner = if pattern.kind() == "match_pattern" {
         pattern.named_child(0).unwrap_or(pattern)
     } else {
         pattern
     };
-    inner.kind() == "tuple_struct_pattern"
-        && inner
-            .child_by_field_name("type")
-            .is_some_and(|t| text(t, src) == "Err")
+    match inner.kind() {
+        "or_pattern" => {
+            let mut cursor = inner.walk();
+            let mut alternatives = inner
+                .named_children(&mut cursor)
+                .filter(|c| !matches!(c.kind(), "comment" | "line_comment" | "block_comment"))
+                .peekable();
+            alternatives.peek().is_some() && alternatives.all(|a| is_err_pattern(a, src))
+        }
+        "tuple_struct_pattern" => inner.child_by_field_name("type").is_some_and(|t| {
+            let name = if t.kind() == "scoped_identifier" {
+                t.child_by_field_name("name").unwrap_or(t)
+            } else {
+                t
+            };
+            text(name, src) == "Err"
+        }),
+        _ => false,
+    }
 }
 
 /// True when `body` is an empty block or the unit value `()`.
@@ -537,12 +555,17 @@ fn discarded_let(
 
 /// The Rust sites of the model: empty `Err` arms and `if let Err`, and discarded results.
 // frob:ticket 01M9H5YCSAN41MXX1TAR4HQNZB
+// frob:ticket 01M9R5JN9S39DFBHPX9P9DKTGQ
 fn rust_sites(term: &Term, text: &str, root: Node<'_>) -> Vec<Site> {
     let declared = declared_fns(term, text);
     let mut out = Vec::new();
     for id in term.ids() {
         let tree_kind = match term.node(id).op() {
             Operator::Universal(Universal::Bind { kind, .. }) if kind == "pattern" => "match_arm",
+            // An `if let` whose pattern binds a name (`Err(_e)`) is a `bind(if-let)`, not an adapter.
+            Operator::Universal(Universal::Bind { kind, .. }) if kind == "if-let" => {
+                "if_expression"
+            }
             Operator::Adapter(a) if a.name == "if_expression" => "if_expression",
             _ => "",
         };
