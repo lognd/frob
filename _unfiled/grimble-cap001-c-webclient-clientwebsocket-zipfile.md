@@ -4,7 +4,8 @@ title = "grimble CAP001: C# WebClient, ClientWebSocket, ZipFile.ExtractToDirecto
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T22:08:41Z"
-updated = "2026-12-12T22:08:41Z"
+updated = "2026-12-13T03:51:27Z"
 +++
