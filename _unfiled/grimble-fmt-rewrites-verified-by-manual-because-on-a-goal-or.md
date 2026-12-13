@@ -4,7 +4,8 @@ title = "grimble fmt rewrites verified_by manual because= on a goal or scenario 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T22:05:46Z"
-updated = "2026-12-12T22:05:46Z"
+updated = "2026-12-13T03:51:34Z"
 +++
