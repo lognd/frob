@@ -224,10 +224,20 @@ fn fallback_facts(src: &str, tok: &Tok, base: usize, root_font_size: f64, facts:
 /// Extract the colors, lengths and `var()` references of the value `src`, spans shifted by
 /// `base` so they address the owning source file.
 ///
-/// A `var()` at the top level is a reference and nothing else; a color function is a color; any
-/// other function contributes only its nested `var()` references (its literals are the host
-/// function's business).
+/// A `var()` at the top level is a reference and nothing else; a color function is a color; a
+/// `calc()` that does not fold to one length contributes only its nested `var()` references; any
+/// other function (`linear-gradient`, `drop-shadow`, `light-dark`, `clamp`, `min`, ...) is read
+/// through to its arguments, so the colours and lengths nested in it are facts of the value too
+/// (inside a function only a px or rem dimension is a length: not `45deg`, `1fr` or a bare number), except
+/// `url()`, whose argument is a path.
+// frob:ticket 01M9R5GDGQC5KSYXHW143KZDSH
 pub fn value_facts(src: &str, base: usize, root_font_size: f64) -> ValueFacts {
+    value_facts_at(src, base, root_font_size, 0)
+}
+
+/// [`value_facts`] at function depth `depth`; `depth > 0` means the text is a function's arguments.
+// frob:ticket 01M9R5GDGQC5KSYXHW143KZDSH
+fn value_facts_at(src: &str, base: usize, root_font_size: f64, depth: usize) -> ValueFacts {
     let mut facts = ValueFacts::default();
     let shift = |t: &Tok| -> Span { (t.start + base, t.end + base) };
     for tok in tokenize(src) {
@@ -279,6 +289,16 @@ pub fn value_facts(src: &str, base: usize, root_font_size: f64) -> ValueFacts {
                     span: shift(&tok),
                 });
             }
+            if reads_through(src, &tok) && depth < MAX_NESTING {
+                if let Some((lo, hi)) = tok.inner {
+                    let inner = value_facts_at(&src[lo..hi], base + lo, root_font_size, depth + 1);
+                    facts.colors.extend(inner.colors);
+                    facts.lengths.extend(inner.lengths);
+                    facts.var_refs.extend(inner.var_refs);
+                    facts.unreadable_colors.extend(inner.unreadable_colors);
+                }
+                continue;
+            }
             let mut nested = Vec::new();
             nested_var_refs(src, &tok, &mut nested);
             facts.var_refs.extend(nested.into_iter().map(|mut r| {
@@ -289,6 +309,9 @@ pub fn value_facts(src: &str, base: usize, root_font_size: f64) -> ValueFacts {
         }
         if matches!(tok.kind, Kind::Dimension | Kind::Number | Kind::Percentage)
             && let Ok(length) = Length::parse(tok.text(src), root_font_size)
+            // Inside a function only a px or rem length is a fact: `45deg`, `1fr` and bare
+            // numbers there are not lengths a scale could judge.
+            && (depth == 0 || length.px.is_some() && tok.kind == Kind::Dimension)
         {
             facts.lengths.push(LocatedLength {
                 length,
@@ -297,6 +320,18 @@ pub fn value_facts(src: &str, base: usize, root_font_size: f64) -> ValueFacts {
         }
     }
     facts
+}
+
+/// True when the function token `tok` is one whose arguments are read for colours and lengths:
+/// not `calc()` (a non-foldable one is exempt), a colour function (read whole) or `url()`.
+// frob:ticket 01M9R5GDGQC5KSYXHW143KZDSH
+fn reads_through(src: &str, tok: &Tok) -> bool {
+    let name = tok
+        .text(src)
+        .split_once('(')
+        .map_or("", |(n, _)| n.trim())
+        .to_ascii_lowercase();
+    name != "calc" && name != "url" && !COLOR_FUNCTIONS.contains(&name.as_str())
 }
 
 /// A custom property whose value is exactly three bare integers 0-255 reads as an opaque color
@@ -446,6 +481,41 @@ mod tests {
         ] {
             assert!(value_facts(src, 0, 16.0).lengths.is_empty(), "{src}");
         }
+    }
+
+    // frob:tests crates/crunk-ingest/src/facts.rs::value_facts
+    // frob:tests crates/crunk-ingest/src/facts.rs::reads_through
+    #[test]
+    fn colours_and_lengths_nested_in_other_functions_are_facts() {
+        let f = value_facts("linear-gradient(#123456, #654321)", 3, 16.0);
+        assert_eq!(f.colors.len(), 2);
+        assert_eq!(f.colors[0].span, (3 + 16, 3 + 23));
+        let f = value_facts("drop-shadow(0 0 4px #abcdef)", 0, 16.0);
+        assert_eq!(f.colors.len(), 1);
+        assert!(f.lengths.iter().any(|l| l.length.px == Some(4.0)));
+        let f = value_facts("light-dark(#123456, rgb(1 2 3))", 0, 16.0);
+        assert_eq!(f.colors.len(), 2);
+        let f = value_facts("clamp(11px, 3vw, 37px)", 0, 16.0);
+        let px: Vec<_> = f.lengths.iter().map(|l| l.length.px).collect();
+        assert!(
+            px.contains(&Some(11.0)) && px.contains(&Some(37.0)),
+            "{px:?}"
+        );
+        let f = value_facts("min(13px, 5%)", 0, 16.0);
+        assert!(f.lengths.iter().any(|l| l.length.px == Some(13.0)));
+        let f = value_facts("radial-gradient(circle, rgb(zz), var(--a, #fff))", 0, 16.0);
+        assert_eq!(f.unreadable_colors.len(), 1);
+        assert_eq!(f.var_refs.len(), 1);
+        assert_eq!(f.colors.len(), 1);
+    }
+
+    // frob:tests crates/crunk-ingest/src/facts.rs::value_facts
+    #[test]
+    fn bare_numbers_and_url_arguments_in_functions_are_not_facts() {
+        let f = value_facts("cubic-bezier(0.1, 0.7, 1, 0.1)", 0, 16.0);
+        assert!(f.lengths.is_empty());
+        let f = value_facts("image-set(url(a-13px.png) 1x)", 0, 16.0);
+        assert!(f.lengths.is_empty() && f.colors.is_empty());
     }
 
     // frob:tests crates/crunk-ingest/src/facts.rs::channel_triplet

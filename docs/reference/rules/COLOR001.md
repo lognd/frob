@@ -63,6 +63,14 @@ alpha survives.
 }
 ```
 
+### A literal nested in a gradient fires
+
+```css expect=fire file=styles/app.css
+.hero {
+  background: linear-gradient(#123456, #654321);
+}
+```
+
 ### A custom property holding an off-palette literal fires
 
 ```css expect=fire file=styles/app.css
@@ -124,7 +132,15 @@ export function Button() {
 }
 ```
 
-### COLOR001 color-off-palette / Examples / A custom property holding an off-palette literal fires #2 (line 49) (fire)
+### COLOR001 color-off-palette / Examples / A literal nested in a gradient fires #2 (line 49) (fire)
+
+```css
+.hero {
+  background: linear-gradient(#123456, #654321);
+}
+```
+
+### COLOR001 color-off-palette / Examples / A custom property holding an off-palette literal fires #3 (line 57) (fire)
 
 ```css
 :root {
@@ -132,7 +148,7 @@ export function Button() {
 }
 ```
 
-### COLOR001 color-off-palette / Examples / A named colour in a JSX style prop fires #3 (line 57) (fire)
+### COLOR001 color-off-palette / Examples / A named colour in a JSX style prop fires #4 (line 65) (fire)
 
 ```tsx
 export function Button() {
@@ -140,7 +156,7 @@ export function Button() {
 }
 ```
 
-### COLOR001 color-off-palette / Examples / A palette colour is clean #4 (line 65) (clean)
+### COLOR001 color-off-palette / Examples / A palette colour is clean #5 (line 73) (clean)
 
 ```css
 .btn {
@@ -149,7 +165,7 @@ export function Button() {
 }
 ```
 
-### COLOR001 color-off-palette / Examples / A translucent variant of an opaque palette colour is clean #5 (line 74) (clean)
+### COLOR001 color-off-palette / Examples / A translucent variant of an opaque palette colour is clean #6 (line 82) (clean)
 
 ```css
 .shade {
@@ -157,7 +173,7 @@ export function Button() {
 }
 ```
 
-### COLOR001 color-off-palette / Examples / A token reference and a non-colour keyword are clean #6 (line 82) (clean)
+### COLOR001 color-off-palette / Examples / A token reference and a non-colour keyword are clean #7 (line 90) (clean)
 
 ```css
 .btn {
@@ -167,7 +183,7 @@ export function Button() {
 }
 ```
 
-### COLOR001 color-off-palette / Examples / The generated tokens sheet is skipped #7 (line 92) (clean)
+### COLOR001 color-off-palette / Examples / The generated tokens sheet is skipped #8 (line 100) (clean)
 
 ```css
 :root {

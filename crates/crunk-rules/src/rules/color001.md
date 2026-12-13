@@ -44,6 +44,14 @@ alpha survives.
 }
 ```
 
+### A literal nested in a gradient fires
+
+```css expect=fire file=styles/app.css
+.hero {
+  background: linear-gradient(#123456, #654321);
+}
+```
+
 ### A custom property holding an off-palette literal fires
 
 ```css expect=fire file=styles/app.css
