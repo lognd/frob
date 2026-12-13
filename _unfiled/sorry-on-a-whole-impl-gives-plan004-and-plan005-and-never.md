@@ -4,7 +4,8 @@ title = "sorry on a whole impl gives PLAN004 and PLAN005 and never PLAN015, cont
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T22:05:47Z"
-updated = "2026-12-12T22:05:47Z"
+updated = "2026-12-13T03:51:19Z"
 +++
