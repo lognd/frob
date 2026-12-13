@@ -4,7 +4,8 @@ title = "frob land prints hundreds of lines for baselined findings"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T22:35:45Z"
-updated = "2026-12-12T22:35:45Z"
+updated = "2026-12-13T03:51:19Z"
 +++
