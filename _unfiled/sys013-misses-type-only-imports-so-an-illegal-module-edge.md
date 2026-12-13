@@ -1,0 +1,10 @@
++++
+id = "01M9PFVY4S34V65561RXKSHQ55"
+title = "SYS013 misses type-only imports so an illegal module edge passes"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-13T01:21:53Z"
+updated = "2026-12-13T01:21:53Z"
++++

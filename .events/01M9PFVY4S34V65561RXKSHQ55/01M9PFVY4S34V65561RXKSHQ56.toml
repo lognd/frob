@@ -1,0 +1,8 @@
+kind = "create"
+title = "SYS013 misses type-only imports so an illegal module edge passes"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-13T01:21:53Z"
+actor = "lognd"
+rev = 1
