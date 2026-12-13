@@ -621,12 +621,19 @@ impl<'a> Ctx<'a> {
         )?;
         // frob:ticket 01M5EF4AH2KXS5K18WQPAQ4JC0
         let mut screen_tables = raw.screen.unwrap_or_default();
-        let (from_files, load_problems) = crate::screen_file::load_screen_files(root);
+        let (from_files, load_problems) = crate::screen_file::load_screen_files_located(root);
         tracing::debug!(
             count = from_files.len(),
             "merging screen files into screens"
         );
-        screen_tables.extend(from_files);
+        // frob:ticket 01M9PTHPVGRNGWDG3SPRPFHRNA
+        let mut origins: Vec<String> =
+            vec!["crunk.toml [[screen]]".to_owned(); screen_tables.len()];
+        for (path, screen) in from_files {
+            origins.push(path);
+            screen_tables.push(screen);
+        }
+        duplicate_screen_origin(&screen_tables, &origins)?;
         let screens = validate::screens(
             &screen_tables,
             &validate::Platforms::new(&platforms),
@@ -686,6 +693,32 @@ impl<'a> Ctx<'a> {
 
 // frob:ticket 01M9MHQ50SPN9PB6HP9YW8C588
 /// The first of `problems` carrying the others as its `also` list, `None` for no problem.
+// frob:ticket 01M9PTHPVGRNGWDG3SPRPFHRNA
+/// Fail on the first screen id defined twice, naming both places it is defined: screens live in
+/// `crunk.toml` `[[screen]]` tables and in `design/screens/*.screen.toml` files, one id per place.
+fn duplicate_screen_origin(
+    screens: &[crate::table::ScreenConfig],
+    origins: &[String],
+) -> Result<(), Problem> {
+    for (i, screen) in screens.iter().enumerate() {
+        let Some(first) = screens[..i].iter().position(|s| s.id == screen.id) else {
+            continue;
+        };
+        return Err(validate::fail(
+            vec![
+                Seg::Key("screen".to_owned()),
+                Seg::Idx(i),
+                Seg::Key("id".to_owned()),
+            ],
+            format!(
+                "duplicate screen id `{}`: defined in both {} and {}; keep it in one place",
+                screen.id, origins[first], origins[i]
+            ),
+        ));
+    }
+    Ok(())
+}
+
 fn merged(problems: Vec<SpecError>) -> Option<SpecError> {
     let mut problems = problems.into_iter();
     let mut first = problems.next()?;

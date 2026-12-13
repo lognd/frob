@@ -84,6 +84,24 @@ fn render_screen_without_scene_exits_2_naming_it() {
     );
 }
 
+// frob:ticket 01M9PTHPVGRNGWDG3SPRPFHRNA
+// frob:tests crates/crunk/src/render.rs::no_cell_reason
+#[test]
+fn render_with_screens_but_no_platform_names_the_missing_platform_and_the_scenes_dir() {
+    let dir = project(None);
+    let spec = include_str!("../../../crunk-spec/tests/fixtures/valid/gallery005_routes.toml");
+    std::fs::write(dir.path().join("crunk.toml"), spec).expect("spec without a platform");
+    let (code, out, err) = crunk(dir.path(), &["render", "--json"]);
+    assert_eq!(code, 2, "{out} {err}");
+    let text = format!("{out}{err}");
+    assert!(text.contains("[[platform]]"), "{text}");
+    assert!(text.contains("design/scenes"), "{text}");
+    // Negative twin: with a platform the same project renders.
+    let dir = project(None);
+    let (code, out, err) = crunk(dir.path(), &["render", "--json"]);
+    assert_eq!(code, 0, "{out} {err}");
+}
+
 #[cfg(not(feature = "gallery"))]
 // frob:tests crates/crunk/src/render.rs::Render
 #[test]

@@ -1526,6 +1526,29 @@ fn screen_file_is_merged_into_spec_screens() {
     assert!(spec.load_problems[0].message.contains("invalid"));
 }
 
+// frob:ticket 01M9PTHPVGRNGWDG3SPRPFHRNA
+// frob:tests crates/crunk-spec/src/load.rs::duplicate_screen_origin
+#[test]
+fn a_screen_id_in_crunk_toml_and_in_a_screen_file_names_both_places() {
+    let dir = tempfile::tempdir().unwrap();
+    let both = format!(
+        "{}\n[[screen]]\nid = \"dupe\"\nentry = \"/\"\n[[screen.states]]\nid = \"a\"\n",
+        full()
+    );
+    std::fs::write(dir.path().join("crunk.toml"), both).unwrap();
+    let screens = dir.path().join("design/screens");
+    std::fs::create_dir_all(&screens).unwrap();
+    let file = "id = \"dupe\"\nentry = \"/\"\n[[states]]\nid = \"default\"\n";
+    std::fs::write(screens.join("dupe.screen.toml"), file).unwrap();
+    let e = load_spec(dir.path()).unwrap_err().to_string();
+    assert!(e.contains("duplicate screen id `dupe`"), "{e}");
+    assert!(e.contains("crunk.toml [[screen]]"), "{e}");
+    assert!(e.contains("design/screens/dupe.screen.toml"), "{e}");
+    // Negative twin: the file alone is not a duplicate.
+    std::fs::write(dir.path().join("crunk.toml"), full()).unwrap();
+    assert!(load_spec(dir.path()).is_ok());
+}
+
 // frob:tests crates/crunk-spec/src/screen_file.rs::load_screen_files
 #[test]
 fn unreadable_screen_file_is_recorded_not_skipped() {

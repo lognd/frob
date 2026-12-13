@@ -167,6 +167,40 @@ fn refusal(code: &str, message: impl Into<String>) -> Refusal {
     Refusal::new(code, RefusalClass::GuardNeedsAction, message)
 }
 
+// frob:ticket 01M9PTHPVGRNGWDG3SPRPFHRNA
+/// Why no cell is wanted: names the missing part (no `[[platform]]`, no screens, or the filters
+/// that matched nothing) and where each lives, so the message is a remedy rather than a dead end.
+fn no_cell_reason(spec: &DesignSpec, select: &SelectArgs) -> String {
+    let base = "no (screen, state, platform) cell matches the filters";
+    if spec.screens.is_empty() {
+        return format!(
+            "{base}: the project declares no screens; add one with `crunk new screen NAME` (design/screens/NAME.screen.toml) or a `[[screen]]` table in crunk.toml"
+        );
+    }
+    if spec.platforms.is_empty() {
+        return format!(
+            "{base}: crunk.toml declares no `[[platform]]`, and a cell is a screen state on a platform; add a `[[platform]]` table, then put each scene in {}/<screen>.<state>.scene.html",
+            select.scenes
+        );
+    }
+    let filters: Vec<String> = [
+        ("--screen", &select.screen),
+        ("--state", &select.state),
+        ("--platform", &select.platform),
+    ]
+    .into_iter()
+    .filter_map(|(flag, v)| v.as_ref().map(|v| format!("{flag} {v}")))
+    .collect();
+    if filters.is_empty() {
+        format!("{base}: no screen applies to any declared platform (check `applies_to`)")
+    } else {
+        format!(
+            "{base} ({}); run `crunk outline` to list the cells",
+            filters.join(", ")
+        )
+    }
+}
+
 /// The `(screen, state, platform)` triples of `spec` passing `select`, in declaration order.
 fn triples(spec: &DesignSpec, select: &SelectArgs) -> Vec<(String, String, String)> {
     let keep = |want: &Option<String>, have: &str| want.as_deref().is_none_or(|w| w == have);
@@ -328,9 +362,7 @@ pub(crate) fn plan(ctx: &Context, select: &SelectArgs) -> Result<Plan, CliError>
     confine_rel(&root, "--scenes", &select.scenes)?;
     let wanted = triples(&spec, select);
     if wanted.is_empty() {
-        return Err(usage(
-            "no (screen, state, platform) cell matches the filters".to_owned(),
-        ));
+        return Err(usage(no_cell_reason(&spec, select)));
     }
     let (items, skipped) = resolve_items(&root, &spec, select, wanted)?;
     let jobs = select

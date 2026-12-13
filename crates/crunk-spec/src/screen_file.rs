@@ -91,6 +91,13 @@ pub struct LoadProblem {
 /// A missing directory yields no screens. An unreadable or invalid file is left out of the screens
 /// and recorded in the returned problems, so the caller can say it was not loaded.
 pub fn load_screen_files(root: &Path) -> (Vec<ScreenConfig>, Vec<LoadProblem>) {
+    let (located, problems) = load_screen_files_located(root);
+    (located.into_iter().map(|(_, s)| s).collect(), problems)
+}
+
+// frob:ticket 01M9PTHPVGRNGWDG3SPRPFHRNA
+/// [`load_screen_files`] with each screen paired with its file, relative to the project root.
+pub fn load_screen_files_located(root: &Path) -> (Vec<(String, ScreenConfig)>, Vec<LoadProblem>) {
     let dir = root.join(SCREENS_DIR);
     let mut problems = Vec::new();
     let entries = match std::fs::read_dir(&dir) {
@@ -146,7 +153,7 @@ pub fn load_screen_files(root: &Path) -> (Vec<ScreenConfig>, Vec<LoadProblem>) {
                 parse_screen_file(&text).map_err(|err| format!("screen file invalid: {err}"))
             });
         match parsed {
-            Ok(screen) => screens.push(screen),
+            Ok(screen) => screens.push((rel, screen)),
             Err(message) => {
                 tracing::warn!(path = %rel, %message, "screen file skipped");
                 problems.push(LoadProblem { path: rel, message });

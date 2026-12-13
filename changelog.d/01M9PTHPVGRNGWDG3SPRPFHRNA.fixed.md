@@ -1,0 +1,1 @@
+`crunk render` on a project with screens but no `[[platform]]` now says the platform is missing and where scenes go, and a screen id defined in both `crunk.toml` and `design/screens/` names both places.
