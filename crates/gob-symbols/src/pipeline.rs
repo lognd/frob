@@ -36,7 +36,7 @@ use crate::types::TypeFacts;
 // frob:ticket 01M9P4T4E34GNJCHY345WVGGZ7
 /// Bump when extraction output changes for the same input; part of the
 /// cache key.
-pub const EXTRACTOR_VERSION: u32 = 49;
+pub const EXTRACTOR_VERSION: u32 = 50;
 
 /// Files read per filter pipeline (building one loads the index and attributes).
 const READ_CHUNK: usize = 256;

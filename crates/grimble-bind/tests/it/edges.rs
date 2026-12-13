@@ -101,6 +101,101 @@ fn an_unknown_edge_is_unresolved_never_clean() {
     );
 }
 
+/// An App that only imports a type from the api owner: no call, no value import.
+const TYPE_ONLY_APP: &str = "import type { User } from \"@api/client\";\nexport function App(u: User) {\n  return <div>{u.name}</div>;\n}\n";
+
+// frob:ticket 01M9PFVY4S34V65561RXKSHQ55
+// frob:tests crates/grimble-bind/src/edges.rs::sys013
+#[test]
+fn a_type_only_import_across_owners_with_no_flow_fires() {
+    let b = bind_web(NODES, &[("src/components/App.tsx", TYPE_ONLY_APP)]);
+    let fired: Vec<_> = sys013(&b)
+        .into_iter()
+        .filter(|f| f.reason.is_none() && f.anchor == "edge/node/ui->node/api")
+        .collect();
+    assert_eq!(fired.len(), 1, "{:?}", sys013(&b));
+}
+
+// frob:ticket 01M9PFVY4S34V65561RXKSHQ55
+// frob:tests crates/grimble-bind/src/edges.rs::sys013
+#[test]
+fn a_type_only_import_across_owners_with_a_flow_stays_quiet() {
+    let model = format!("{NODES}flow uses : ui -> api {{ }}\n");
+    let b = bind_web(&model, &[("src/components/App.tsx", TYPE_ONLY_APP)]);
+    assert!(
+        sys013(&b).iter().all(|f| f.reason.is_some()),
+        "{:?}",
+        sys013(&b)
+    );
+}
+
+const RUST_NODES: &str = "grimble = \"2\";\nmodule rs;\n\nnode ui : trusted {\n  kind component;\n  owns \"src/ui/**\";\n}\nnode api : trusted {\n  kind component;\n  owns \"src/api/**\";\n}\n";
+
+/// Bind a tiny one-crate Rust repo made of `files` under `model`.
+fn bind_rust(model: &str, files: &[(&str, &str)]) -> Binding {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(dir.path().join("design")).unwrap();
+    std::fs::write(dir.path().join("design/rs.grmb"), model).unwrap();
+    std::fs::write(
+        dir.path().join("Cargo.toml"),
+        "[package]\nname = \"app\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    )
+    .unwrap();
+    for (rel, text) in files {
+        let p = dir.path().join(rel);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, text).unwrap();
+    }
+    let walked = gob_walk::walk(dir.path(), &gob_walk::WalkConfig::default()).unwrap();
+    let mf = ModelFiles::new().with_file("design/rs.grmb", model.as_bytes().to_vec());
+    grimble_bind::bind(&BindInput {
+        root: dir.path(),
+        entries: &walked.files,
+        model: &mf,
+        modeled: &[],
+        strict: false,
+        rename_min_tokens: 12,
+        ledger_dir: "tickets",
+    })
+}
+
+const RUST_FILES: [(&str, &str); 3] = [
+    ("src/lib.rs", "pub mod api;\npub mod ui;\n"),
+    (
+        "src/api/mod.rs",
+        "pub struct User {\n    pub name: String,\n}\n",
+    ),
+    (
+        "src/ui/mod.rs",
+        "use crate::api::User;\n\npub struct Card {\n    pub user: Option<User>,\n}\n",
+    ),
+];
+
+// frob:ticket 01M9PFVY4S34V65561RXKSHQ55
+// frob:tests crates/grimble-bind/src/edges.rs::sys013
+#[test]
+fn a_rust_use_of_a_type_only_across_owners_with_no_flow_fires() {
+    let b = bind_rust(RUST_NODES, &RUST_FILES);
+    let fired: Vec<_> = sys013(&b)
+        .into_iter()
+        .filter(|f| f.reason.is_none() && f.anchor == "edge/node/ui->node/api")
+        .collect();
+    assert_eq!(fired.len(), 1, "{:?} {:?}", sys013(&b), b.not_applicable);
+}
+
+// frob:ticket 01M9PFVY4S34V65561RXKSHQ55
+// frob:tests crates/grimble-bind/src/edges.rs::sys013
+#[test]
+fn a_rust_use_of_a_type_only_across_owners_with_a_flow_stays_quiet() {
+    let model = format!("{RUST_NODES}flow uses : ui -> api {{ }}\n");
+    let b = bind_rust(&model, &RUST_FILES);
+    assert!(
+        sys013(&b).iter().all(|f| f.reason.is_some()),
+        "{:?}",
+        sys013(&b)
+    );
+}
+
 // frob:tests crates/grimble-bind/src/edges.rs::sys013_inapplicable
 #[test]
 fn one_code_owning_node_leaves_sys013_not_applicable() {

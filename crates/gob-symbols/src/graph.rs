@@ -964,6 +964,30 @@ impl SymbolGraph {
         }
     }
 
+    /// Links an import of `b` by `a` and records its status edge once, so the import reaches
+    /// the edge consumers (SYS013) whatever the importing language and whatever it imports (a
+    /// type, a value or a module).
+    // frob:ticket 01M9PFVY4S34V65561RXKSHQ55
+    fn link_import(&mut self, a: NodeIndex, b: NodeIndex, status: Status) {
+        let new = !self.edge_ix.contains_key(&(a, b, EdgeKind::Imports));
+        self.link(a, b, EdgeKind::Imports, status);
+        if new {
+            let (from, to) = (self.graph[a].symref.clone(), self.graph[b].symref.clone());
+            self.status_edges.push(StatusEdge {
+                basis: EdgeBasis::Symbolic,
+                from,
+                name: Some(to.to_string()),
+                to: Some(to),
+                kind: EdgeKind::Imports,
+                status,
+                reason: None,
+                qualifier: None,
+                line: None,
+                text: None,
+            });
+        }
+    }
+
     fn add_file(&mut self, f: &FileSymbols) {
         let file_ref = Symref::file(&f.path);
         let digest = FacetDigest::of(f.file_digest.as_bytes());
@@ -1120,7 +1144,7 @@ impl SymbolGraph {
             let from = self.index[&Symref::file(&imp.from_file)];
             for &t in targets {
                 if t != from {
-                    self.link(from, t, EdgeKind::Imports, Status::Must);
+                    self.link_import(from, t, Status::Must);
                 }
             }
         }

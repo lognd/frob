@@ -582,7 +582,7 @@ impl SymbolGraph {
         for (a, b, must) in links {
             if a != b {
                 let status = if must { Status::Must } else { Status::May };
-                self.link(a, b, super::EdgeKind::Imports, status);
+                self.link_import(a, b, status);
             }
         }
     }

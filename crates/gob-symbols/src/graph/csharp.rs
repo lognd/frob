@@ -882,7 +882,7 @@ impl SymbolGraph {
         links.sort();
         for (a, b) in links {
             if a != b {
-                self.link(a, b, super::EdgeKind::Imports, Status::Must);
+                self.link_import(a, b, Status::Must);
             }
         }
     }
