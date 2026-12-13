@@ -122,11 +122,14 @@ impl Command for TicketDoctor {
     fn run(&self, ctx: &Context) -> CliOutcome<DoctorData> {
         let ticket_branch_created = Self::ensure_branch(ctx, self.fix)?;
         let ledger = open(ctx)?;
-        let mut report = ledger.doctor(self.fix).map_err(cli_err)?;
+        let attesters = attesters(ctx)?;
+        // The doctor's own event read feeds the attestation re-verification: no second read of every event.
+        let mut report = ledger
+            .doctor_visiting(self.fix, &mut |id, events| {
+                frob_evidence::attestation::attestation_issues(id, events, &attesters)
+            })
+            .map_err(cli_err)?;
         report.issues.extend(unmerged_done_issues(&ledger)?);
-        report
-            .issues
-            .extend(attestation_reverify_issues(ctx, &ledger)?);
         // frob:ticket 01M42MGN8882Y65TVXH0V1WTNR
         let stale = terminal_lease::stale_leases(ctx, &ledger)?;
         let reaped_leases = if self.fix {
@@ -223,21 +226,12 @@ impl TicketDoctor {
 }
 
 // frob:ticket 01M9KJCV0VE5JP3JQZBY2JJYMA
-/// `E-DOCTOR-ATTESTATION` issues for every ticket's attestation events that fail re-verification against the current `[evidence] attesters`.
-fn attestation_reverify_issues(
-    ctx: &Context,
-    ledger: &frob_ledger::Ledger,
-) -> Result<Vec<Issue>, CliError> {
+// frob:ticket 01M9Q8PGBE2MF4EBQW6K8X5T5N
+/// The `[evidence] attesters` that every ticket's attestation events are re-verified against (`E-DOCTOR-ATTESTATION`).
+fn attesters(ctx: &Context) -> Result<Vec<String>, CliError> {
     let (_, root) = Located::discover(&ctx.cwd).into_repo()?;
     let cfg = FrobConfig::load(&root).map_err(|e| config_refusal(&e))?;
-    let ids = ledger.ticket_ids().map_err(cli_err)?;
-    let events = ledger.events_many(&ids).map_err(cli_err)?;
-    Ok(events
-        .iter()
-        .flat_map(|(id, evs)| {
-            frob_evidence::attestation::attestation_issues(*id, evs, &cfg.evidence.attesters)
-        })
-        .collect())
+    Ok(cfg.evidence.attesters)
 }
 
 // frob:ticket 01M41RHBJ03PGD6JY0J6JTAH9Q
@@ -275,6 +269,7 @@ fn scrub_with(ledger: &frob_ledger::Ledger, scrub: &PathScrub) -> Result<ScrubRe
 
 // frob:ticket 01M42M1KBKRWKN4D3A1CKZS2R3
 // frob:ticket 01M963JVN870TV2M6QB85QJX1K
+// frob:ticket 01M9Q8PGBE2MF4EBQW6K8X5T5N
 /// One `E-DOCTOR-UNMERGED` issue per done or fixed ticket whose branch still holds commits the base lacks and that carries no `land-exempt` audit event.
 fn unmerged_done_issues(ledger: &frob_ledger::Ledger) -> Result<Vec<Issue>, CliError> {
     let base = frob_worktree::work::base_branch(ledger);
@@ -282,8 +277,18 @@ fn unmerged_done_issues(ledger: &frob_ledger::Ledger) -> Result<Vec<Issue>, CliE
         category: Some(frob_ledger::model::Category::Done),
         ..Default::default()
     };
+    // One listing of the local ticket branches; a done ticket without one has nothing unmerged,
+    // so it costs no ref lookup of its own.
+    let branch_prefix = frob_evidence::done::ticket_branch("");
+    let branches = ledger
+        .repo()
+        .refs_under(&format!("refs/heads/{branch_prefix}"))
+        .map_err(CliError::internal)?;
     let mut pending = Vec::new();
     for s in ledger.list(&filter).map_err(cli_err)? {
+        if !branches.contains(s.handle.trim_start_matches('~')) {
+            continue;
+        }
         if !frob_evidence::done::guards_apply(s.outcome) {
             continue;
         }

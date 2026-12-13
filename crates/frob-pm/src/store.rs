@@ -30,7 +30,7 @@ struct PlannedOn(Option<String>);
 
 /// Parse the event files of one object, in fold order; `dir` is where they live and `object` names it in warnings.
 // frob:ticket 01M92Y4FMXMDA2EQM1G1DR1HHS
-fn parse_events(dir: &str, object: &str, files: Vec<TreeFile>) -> Result<Vec<PmEvent>> {
+pub(crate) fn parse_events(dir: &str, object: &str, files: Vec<TreeFile>) -> Result<Vec<PmEvent>> {
     let mut events = Vec::new();
     for file in files {
         let Some(eid) = file
@@ -227,6 +227,33 @@ impl<'a> PmStore<'a> {
                     text: file.text,
                 });
             }
+        }
+        Ok(by_dir)
+    }
+
+    /// Every file of every object of `kind` at `tip` (cards and events), from one tree walk and one batched read.
+    ///
+    /// Keyed by directory name (a ULID or not); each file's path is relative to that directory, so
+    /// the card is `milestone.md` / `cycle.md` and an event is `events/<ULID>.toml`. `doctor` reads
+    /// every object through this instead of walking the tree and opening git once per object.
+    // frob:ticket 01M9Q8PGBE2MF4EBQW6K8X5T5N
+    pub(crate) fn object_files_at(
+        self,
+        tip: &str,
+        kind: ObjectKind,
+    ) -> Result<BTreeMap<String, Vec<TreeFile>>> {
+        let mut by_dir: BTreeMap<String, Vec<TreeFile>> = BTreeMap::new();
+        for file in self
+            .ledger
+            .read_files_below(tip, &self.kind_dir(kind), &|_| true)?
+        {
+            let Some((dir, rest)) = file.path.split_once('/') else {
+                continue;
+            };
+            by_dir.entry(dir.to_owned()).or_default().push(TreeFile {
+                path: rest.to_owned(),
+                text: file.text,
+            });
         }
         Ok(by_dir)
     }
@@ -770,20 +797,5 @@ impl<'a> PmStore<'a> {
             last = Some(folded);
         }
         Ok(last)
-    }
-
-    /// Group the files below a kind directory by object directory name.
-    pub(crate) fn files_by_dir(
-        self,
-        tip: &str,
-        kind: ObjectKind,
-    ) -> Result<BTreeMap<String, Vec<String>>> {
-        let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
-        for p in self.ledger.list_files_below(tip, &self.kind_dir(kind))? {
-            if let Some((d, rest)) = p.split_once('/') {
-                out.entry(d.to_owned()).or_default().push(rest.to_owned());
-            }
-        }
-        Ok(out)
     }
 }

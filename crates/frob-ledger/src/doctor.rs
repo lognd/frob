@@ -85,6 +85,23 @@ impl Ledger {
     ///
     /// Git read or commit failures; unreadable tickets are reported as issues, not errors.
     pub fn doctor(&self, fix: bool) -> Result<DoctorReport> {
+        self.doctor_visiting(fix, &mut |_, _| Vec::new())
+    }
+
+    /// [`Ledger::doctor`], also handing each ticket's folded-order events to `visit` and adding the issues it returns.
+    ///
+    /// The events are the ones the doctor already read, so a caller that checks every ticket's
+    /// events (attestations, for one) does not read all of them a second time.
+    ///
+    /// # Errors
+    ///
+    /// Git read or commit failures; unreadable tickets are reported as issues, not errors.
+    // frob:ticket 01M9Q8PGBE2MF4EBQW6K8X5T5N
+    pub fn doctor_visiting(
+        &self,
+        fix: bool,
+        visit: &mut dyn FnMut(TicketId, &[crate::event::Event]) -> Vec<Issue>,
+    ) -> Result<DoctorReport> {
         // frob:ticket 01M4GSTXC34Q811RXW8SH36RMT
         let ref_name = if fix {
             self.ledger_write_ref()?
@@ -154,7 +171,7 @@ impl Ledger {
                 card: cards.as_mut().and_then(|m| m.remove(id)),
                 events: event_sets.as_mut().and_then(|m| m.remove(id)),
             };
-            if self.check_ticket(&hex, *id, &known, pre, &mut report) {
+            if self.check_ticket(&hex, *id, &known, pre, visit, &mut report) {
                 to_fix.push(*id);
             }
         }
@@ -239,6 +256,7 @@ impl Ledger {
         id: TicketId,
         known: &std::collections::BTreeSet<TicketId>,
         pre: Prefetched,
+        visit: &mut dyn FnMut(TicketId, &[crate::event::Event]) -> Vec<Issue>,
         report: &mut DoctorReport,
     ) -> bool {
         let issue = |code: &str, message: String| Issue {
@@ -283,6 +301,7 @@ impl Ledger {
             }
         };
         report.events += events.len();
+        report.issues.extend(visit(id, &events));
         for ev in &events {
             let ulid_secs = i64::try_from(ev.id.timestamp_ms() / 1000).unwrap_or(0);
             if let Some(skew) = order_skew(ev.at.unix(), ulid_secs) {

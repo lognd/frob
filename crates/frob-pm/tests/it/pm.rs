@@ -968,6 +968,47 @@ fn listing_cycles_walks_the_tree_once_however_many_cycles_and_events_exist() {
     assert_eq!(few, many, "list must not read git once per cycle or event");
 }
 
+// frob:tests crates/frob-pm/src/doctor.rs::PmStore.doctor
+// frob:tests crates/frob-pm/src/store.rs::PmStore.object_files_at
+// frob:ticket 01M9Q8PGBE2MF4EBQW6K8X5T5N
+#[test]
+fn doctor_reads_git_the_same_number_of_times_however_many_cycles_exist() {
+    let reads_for = |cycles: u32| {
+        let (_dir, ledger) = fixture();
+        let pm = PmStore::new(&ledger);
+        for n in 0..cycles {
+            let start = format!("2026-10-{:02}", n * 2 + 1);
+            let end = format!("2026-10-{:02}", n * 2 + 2);
+            let c = pm
+                .create(NewObject::Cycle {
+                    start: day(&start),
+                    end: day(&end),
+                    goal: "g".into(),
+                    capacity_points: Some(n + 1),
+                })
+                .expect("cycle");
+            pm.set_field(
+                ObjectKind::Cycle,
+                c.object.id(),
+                "goal",
+                Some(toml::Value::String("again".into())),
+            )
+            .expect("second event");
+        }
+        let before = ledger.git_reads();
+        let report = pm.doctor(false).expect("doctor");
+        let reads = ledger.git_reads() - before;
+        assert!(report.is_clean(), "{:?}", report.issues);
+        assert_eq!(report.objects, cycles as usize);
+        reads
+    };
+    let (few, many) = (reads_for(2), reads_for(7));
+    assert_eq!(
+        few, many,
+        "doctor must not read git once per cycle or event"
+    );
+}
+
 // frob:tests crates/frob-pm/src/cycle/history.rs::member_summaries
 // frob:ticket 01M92Y4FMXMDA2EQM1G1DR1HHS
 #[test]

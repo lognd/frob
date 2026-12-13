@@ -4,10 +4,12 @@ use std::collections::BTreeMap;
 
 use frob_ledger::doctor::order_skew;
 
-use crate::error::Result;
+use frob_ledger::objects::TreeFile;
+
+use crate::error::{PmError, Result};
 use crate::fold::fold;
 use crate::model::{Day, Object, ObjectId, ObjectKind};
-use crate::store::PmStore;
+use crate::store::{PmStore, parse_events};
 
 /// One problem found in an object.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -60,10 +62,10 @@ impl PmStore<'_> {
         for kind in ObjectKind::ALL {
             let mut aliases: BTreeMap<String, Vec<String>> = BTreeMap::new();
             let mut highest: BTreeMap<(Day, Day), u32> = BTreeMap::new();
-            for (dir, files) in self.files_by_dir(&tip, kind)? {
+            for (dir, files) in self.object_files_at(&tip, kind)? {
                 report.objects += 1;
                 let mut found = Vec::new();
-                let checked = self.check_object(&tip, kind, &dir, &files, &mut found)?;
+                let checked = self.check_object(&tip, kind, &dir, files, &mut found)?;
                 report
                     .issues
                     .extend(found.into_iter().map(|(code, message)| PmIssue {
@@ -150,22 +152,36 @@ impl PmStore<'_> {
     }
 
     /// Check one object directory, pushing `(code, message)` problems onto `found`; `None` when it cannot be folded.
+    // frob:ticket 01M9Q8PGBE2MF4EBQW6K8X5T5N
     fn check_object(
         self,
         tip: &str,
         kind: ObjectKind,
         dir: &str,
-        files: &[String],
+        files: Vec<TreeFile>,
         found: &mut Vec<(&'static str, String)>,
     ) -> Result<Option<Checked>> {
         let Ok(id) = dir.parse::<ObjectId>() else {
             found.push(("E-PM-ID", format!("`{dir}` is not a ULID directory name")));
             return Ok(None);
         };
-        if !files.iter().any(|f| f == kind.file()) {
+        if !files.iter().any(|f| f.path == kind.file()) {
             found.push(("E-PM-UNREADABLE", format!("missing {}", kind.file())));
         }
-        let events = match self.read_events_at(tip, kind, id) {
+        let mut card = None;
+        let mut event_files = Vec::new();
+        for f in files {
+            if f.path == kind.file() {
+                card = Some(f);
+            } else if let Some(name) = f.path.strip_prefix("events/") {
+                event_files.push(TreeFile {
+                    path: name.to_owned(),
+                    text: f.text,
+                });
+            }
+        }
+        let events_dir = format!("{}/events", self.object_dir(kind, id));
+        let events = match parse_events(&events_dir, &id.to_string(), event_files) {
             Ok(e) => e,
             Err(e) => {
                 found.push(("E-PM-UNREADABLE", e.to_string()));
@@ -212,7 +228,8 @@ impl PmStore<'_> {
                 ));
             }
         }
-        let drift = match self.read_stored_at(tip, kind, id) {
+        let card_path = format!("{}/{}", self.object_dir(kind, id), kind.file());
+        let drift = match parse_card(kind, &card_path, card) {
             Ok(Some(stored)) => stored != folded.object,
             Ok(None) => {
                 found.push(("E-PM-UNREADABLE", format!("{} is missing", kind.file())));
@@ -233,6 +250,17 @@ impl PmStore<'_> {
             },
             drift,
         }))
+    }
+}
+
+/// The stored frontmatter from an already-read card file; `None` when the object has no card.
+// frob:ticket 01M9Q8PGBE2MF4EBQW6K8X5T5N
+fn parse_card(kind: ObjectKind, path: &str, card: Option<TreeFile>) -> Result<Option<Object>> {
+    match card.map(|f| f.text) {
+        None => Ok(None),
+        Some(Some(Ok(text))) => Object::parse(kind, path, &text).map(Some),
+        Some(Some(Err(why))) => Err(PmError::malformed(path, why)),
+        Some(None) => Err(PmError::malformed(path, "listed but unreadable")),
     }
 }
 
