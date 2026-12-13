@@ -1064,13 +1064,17 @@ impl Parser<'_> {
                         "`verified_by` on a system is a deprecated spelling and is ignored; a system has no status, put the evidence on a step or goal (grmb-spec 11.1, 12.8)",
                     ));
                 }
+                // frob:ticket 01M9PNSY1RAXAV8K2MM9C2EJE2
+                // `planned` is the marker only before a string selector, so a selector may still start with the word
+                let planned = (self.at_kw("planned") && matches!(self.peek_n(1).tok, Tok::Str(_)))
+                    .then(|| self.bump().span);
                 let sel = self.selector_for()?;
                 let pair = if self.eat_kw("for") {
                     Some(self.ref_path("a step variant")?)
                 } else {
                     None
                 };
-                PClauseKind::Verified(Verified { sel, pair })
+                PClauseKind::Verified(Verified { planned, sel, pair })
             }
             ("node", Host::Actor) => {
                 let kw = self.bump();

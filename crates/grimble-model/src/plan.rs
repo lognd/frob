@@ -74,6 +74,8 @@ impl PlanItem {
 /// `verified_by SEL [for STEP.VARIANT];`
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Verified {
+    /// The span of the `planned` word of `verified_by planned SEL;`: the test is named before it is written.
+    pub planned: Option<Span>,
     /// The acceptance-test selector.
     pub sel: Sel,
     /// The `for step.variant` pair, if any.

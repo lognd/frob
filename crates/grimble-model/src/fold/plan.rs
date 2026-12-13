@@ -468,6 +468,10 @@ impl Folder<'_> {
                             ],
                         ));
                     }
+                    // frob:ticket 01M9PNSY1RAXAV8K2MM9C2EJE2
+                    if let Some(p) = v.planned {
+                        kids.push(lit("ident", "planned", p));
+                    }
                     (vec![attr("verified_by", sp, kids)], Place::Body)
                 }
                 PClauseKind::Common(cl) => {

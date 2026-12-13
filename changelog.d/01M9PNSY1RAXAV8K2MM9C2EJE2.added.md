@@ -1,0 +1,1 @@
+A `verified_by planned "path::test";` clause is first-class on planning entities only (goal variants, scenario, impl, page, step; node-level verified_by does not take `planned`): it counts as no evidence, and once a file matches its path the new MDL035 reports the stale marker as an error.

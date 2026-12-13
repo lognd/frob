@@ -55,7 +55,9 @@ pub fn pclause_text(c: &PClause) -> String {
     match &c.kind {
         PClauseKind::Title(s) => format!("title {}", quote(&s.value)),
         PClauseKind::Verified(v) => {
-            let mut t = format!("verified_by {}", selector_text(&v.sel));
+            // frob:ticket 01M9PNSY1RAXAV8K2MM9C2EJE2
+            let planned = if v.planned.is_some() { "planned " } else { "" };
+            let mut t = format!("verified_by {planned}{}", selector_text(&v.sel));
             if let Some(p) = &v.pair {
                 write!(t, " for {}", p.written()).ok();
             }

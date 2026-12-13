@@ -77,3 +77,55 @@ fn a_verified_by_naming_no_file_is_planned_not_mdl005() {
     let owns = mdl005("node a : trusted {\n  owns \"nowhere/**\";\n}\n");
     assert_eq!(owns.len(), 1, "other selectors still report: {owns:?}");
 }
+
+fn mdl035(verified: &str) -> Vec<String> {
+    let text = format!(
+        "{H}system s {{\n  actor u : human;\n  step u.go;\n  scenario t {{\n    {verified}\n    u.go -> end ok;\n  }}\n}}\n"
+    );
+    let model = ModelFiles::new()
+        .with_file("m.grmb", text.as_bytes())
+        .with_root("m.grmb")
+        .with_walk(vec!["src/a.rs".to_owned()]);
+    check_model(&model)
+        .into_iter()
+        .filter(|f| f.rule.to_string() == "MDL035")
+        .map(|f| f.message)
+        .collect()
+}
+
+// frob:ticket 01M9PNSY1RAXAV8K2MM9C2EJE2
+// frob:tests crates/grimble-model/src/check.rs::planned_landed
+#[test]
+fn a_planned_verified_by_errors_once_its_file_exists() {
+    let landed = mdl035("verified_by planned \"src/a.rs::t\";");
+    assert_eq!(landed.len(), 1, "{landed:?}");
+    let ahead = mdl035("verified_by planned \"tests/later.rs::t\";");
+    assert!(
+        ahead.is_empty(),
+        "a file not written yet stays planned: {ahead:?}"
+    );
+}
+
+// frob:ticket 01M9PNSY1RAXAV8K2MM9C2EJE2
+// frob:tests crates/grimble-model/src/check.rs::planned_landed
+#[test]
+fn a_verified_by_without_planned_is_never_mdl035() {
+    let plain = mdl035("verified_by \"src/a.rs::t\";");
+    assert!(plain.is_empty(), "{plain:?}");
+}
+
+// frob:ticket 01M9PNSY1RAXAV8K2MM9C2EJE2
+// frob:tests crates/grimble-model/src/fmt/plan.rs::pclause_text
+#[test]
+fn fmt_keeps_planned_on_a_verified_by() {
+    let src = format!(
+        "{H}system s {{\n  actor u : human;\n  step u.go;\n  scenario t {{\n    verified_by planned \"tests/later.rs::t\";\n    u.go -> end ok;\n  }}\n}}\n"
+    );
+    let out = format_file(&parse_file("m.grmb", src.as_bytes())).expect("formats");
+    assert!(
+        out.contains("verified_by planned \"tests/later.rs::t\";"),
+        "{out}"
+    );
+    let again = parse_file("m.grmb", out.as_bytes());
+    assert!(again.diags.is_empty(), "{:?}\n{out}", again.diags);
+}

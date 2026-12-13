@@ -75,6 +75,8 @@ pub struct PlanNode {
     pub clauses: Vec<PlanClause>,
     /// The `verified_by[i]` indices of `verified_by manual because=` rows (grmb-spec 12.8).
     pub manual_rows: Vec<usize>,
+    /// The `verified_by planned SEL;` rows: named before the test exists, so they are evidence of nothing and absent from `clauses` (MDL035 reads them).
+    pub planned_rows: Vec<PlanClause>,
     /// A whole-body `sorry` stands for the body (scenario: a main chain of one `sorry`; impl, page: a `sorry` clause); PLAN015 reports it instead of PLAN004 and PLAN005 (grmb-spec 15.3).
     pub whole_sorry: bool,
     /// Actor kind word.
@@ -269,17 +271,23 @@ fn plan_waypoints(anchor: &str, clauses: &[crate::plan::PClause]) -> Vec<PlanWay
 impl PlanNode {
     /// Set `clauses` and `manual_rows` from the written clauses of this node.
     fn set_clauses(&mut self, clauses: &[crate::plan::PClause]) {
-        let (out, manual) = plan_clauses(&self.anchor, clauses);
+        let (out, manual, planned) = plan_clauses(&self.anchor, clauses);
+        self.planned_rows = planned;
         self.clauses = out;
         self.manual_rows = manual;
     }
 }
 
 /// The selector clauses of `clauses`, and the `verified_by` indices (counting selector and `manual` rows alike) that are `manual`.
-fn plan_clauses(anchor: &str, clauses: &[crate::plan::PClause]) -> (Vec<PlanClause>, Vec<usize>) {
+// frob:ticket 01M9PNSY1RAXAV8K2MM9C2EJE2
+fn plan_clauses(
+    anchor: &str,
+    clauses: &[crate::plan::PClause],
+) -> (Vec<PlanClause>, Vec<usize>, Vec<PlanClause>) {
     let (mut real, mut ver) = (0usize, 0usize);
     let mut out = Vec::new();
     let mut manual = Vec::new();
+    let mut planned = Vec::new();
     for c in clauses {
         match &c.kind {
             PClauseKind::Realization(r) => {
@@ -294,7 +302,12 @@ fn plan_clauses(anchor: &str, clauses: &[crate::plan::PClause]) -> (Vec<PlanClau
                 real += 1;
             }
             PClauseKind::Verified(v) => {
-                out.push(PlanClause {
+                let dest = if v.planned.is_some() {
+                    &mut planned
+                } else {
+                    &mut out
+                };
+                dest.push(PlanClause {
                     anchor: format!("{anchor}/verified_by[{ver}]"),
                     realization_kind: None,
                     name: None,
@@ -311,7 +324,7 @@ fn plan_clauses(anchor: &str, clauses: &[crate::plan::PClause]) -> (Vec<PlanClau
             _ => {}
         }
     }
-    (out, manual)
+    (out, manual, planned)
 }
 
 struct Walk<'t> {

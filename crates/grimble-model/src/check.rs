@@ -589,6 +589,7 @@ impl<'a> Checker<'a> {
             let sev = f.unresolved.then_some(Severity::Unresolved);
             self.raise(f.rule, sev, f.file, f.span, f.message, &f.anchor);
         }
+        self.planned_landed();
         for rec in self.idx.extensions.clone() {
             self.extension(&rec);
         }
@@ -1075,6 +1076,42 @@ impl<'a> Checker<'a> {
     // frob:ticket 01M9P4MYK7XDNM6TYX4JMHVA75
     fn selector_planned(&mut self, rec: &EntityRec<'_>, sel: &Sel, anchor: &str) {
         self.selector_at(rec, sel, anchor, false);
+    }
+
+    /// MDL035: a `verified_by planned SEL;` whose path now matches a file in the walk is a stale marker.
+    // frob:ticket 01M9PNSY1RAXAV8K2MM9C2EJE2
+    fn planned_landed(&mut self) {
+        let Some(walk) = self.input.walk.as_ref() else {
+            return;
+        };
+        let idx = &self.idx;
+        let plan = self
+            .plan
+            .get_or_insert_with(|| crate::plan_index::PlanModel::build(idx));
+        let mut stale = Vec::new();
+        for node in &plan.nodes {
+            for row in &node.planned_rows {
+                let Ok(parsed) = &row.sel.parsed else {
+                    continue;
+                };
+                let mut globs = Vec::new();
+                collect_globs(parsed.root(), &mut globs);
+                if globs.iter().any(|g| walk.iter().any(|p| g.matches_path(p))) {
+                    stale.push((
+                        node.file,
+                        row.span,
+                        selector_text(&row.sel),
+                        row.anchor.clone(),
+                    ));
+                }
+            }
+        }
+        for (file, span, text, anchor) in stale {
+            let msg = format!(
+                "`verified_by planned {text}` names a file that now exists; drop `planned` so the clause counts as evidence"
+            );
+            self.raise("MDL035", None, file, span, msg, &anchor);
+        }
     }
 
     fn selector_at(&mut self, rec: &EntityRec<'_>, sel: &Sel, anchor: &str, no_file: bool) {

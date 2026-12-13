@@ -376,6 +376,7 @@
 | [MDL032](MDL032.md) | mdl-unknown-arm | error | manual | P+ | false | An `unknown` arm that is the only arm, or a known variant has no arm. |
 | [MDL033](MDL033.md) | mdl-open-match | error | manual | P+ | false | A match over an `open` outcome set has neither `unknown` nor `_`. |
 | [MDL034](MDL034.md) | mdl-exclusive | error | manual | P+ | false | A `one_of exclusive` group whose alternatives overlap. |
+| [MDL035](MDL035.md) | mdl-planned-landed | error | manual | P+ | false | A `verified_by planned` selector whose file now exists. |
 
 ## ORG
 

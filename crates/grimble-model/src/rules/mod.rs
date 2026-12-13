@@ -93,6 +93,8 @@ pub mod mdl032;
 pub mod mdl033;
 /// Rule `MDL034`.
 pub mod mdl034;
+/// Rule `MDL035`.
+pub mod mdl035;
 /// Rule `PLAN012`.
 pub mod plan012;
 /// Rule `PLAN013`.
@@ -171,6 +173,7 @@ gob_rules::rule_set! {
     mdl032 Mdl032 Repo,
     mdl033 Mdl033 Repo,
     mdl034 Mdl034 Repo,
+    mdl035 Mdl035 Repo,
     plan012 Plan012 Repo,
     plan013 Plan013 Repo,
     plan014 Plan014 Repo,
