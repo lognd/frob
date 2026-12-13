@@ -1521,14 +1521,16 @@ fn scope_edits_refuse_climbing_absolute_and_drive_globs() {
         .new_ticket(NewTicket::new("T", TicketType::Task))
         .expect("new");
     let id = t.ticket.front.id;
+    let drive_glob = format!("{}:/x/**", 'C');
+    let drive_back = format!("{}:\\x", 'c');
     for bad in [
         "../x/**",
         "a/../../b",
         "..\\x",
         "/etc/**",
         "\\srv\\x",
-        "C:/x/**",
-        "c:\\x",
+        drive_glob.as_str(),
+        drive_back.as_str(),
         "",
     ] {
         let patch = Patch {

@@ -51,3 +51,19 @@ fn report_gives_the_config_error_check_refuses_with() {
         "doctor and check read the same config error"
     );
 }
+
+// frob:ticket 01M9Q60VQFQEZP0SM24XSB73ZT
+// frob:tests crates/crunk/src/doctor.rs::ConfigRow.is_problem
+#[test]
+fn a_config_is_a_problem_only_when_its_status_is_neither_ok_nor_absent() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let absent = crunk::doctor::report(dir.path());
+    assert!(!absent.data.config.is_problem(), "absent is not a problem");
+    std::fs::write(
+        dir.path().join("crunk.toml"),
+        "[palette]\nink = \"#111111\"\n",
+    )
+    .expect("write spec");
+    let broken = crunk::doctor::report(dir.path());
+    assert!(broken.data.config.is_problem(), "a refused spec is");
+}

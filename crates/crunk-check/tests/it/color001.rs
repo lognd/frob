@@ -291,7 +291,7 @@ fn an_html_style_attribute_is_judged_at_its_byte_offset_in_the_page() {
 // frob:ticket 01M9PZBY4CNK8WMJD7Q28CG67Z
 // frob:tests crates/crunk-rules/src/rules/color001.rs::Color001
 #[test]
-fn an_html_style_attribute_with_an_on_palette_value_or_a_waiver_is_quiet() {
+fn an_html_style_attribute_with_an_on_palette_value_is_quiet() {
     let on_palette =
         "<p style=\"color:#1a1a1a\">x</p>\n<p style=\"color:var(--color-ink)\">y</p>\n";
     let f = findings_of(spec(), "public/index.html", on_palette);
@@ -299,6 +299,12 @@ fn an_html_style_attribute_with_an_on_palette_value_or_a_waiver_is_quiet() {
         f.iter().all(|f| f.rule.as_str() != "COLOR001"),
         "a token reference is not a literal: {f:?}"
     );
+}
+
+// frob:ticket 01M9Q60VQFQEZP0SM24XSB73ZT
+// frob:tests crates/crunk-rules/src/rules/color001.rs::Color001
+#[test]
+fn an_html_style_attribute_with_a_waiver_is_quiet() {
     let waived =
         "<p style=\"color:#123456\">x</p> <!-- crunk:waive COLOR001 reason=\"legacy\" -->\n";
     let f = findings_of(spec(), "public/index.html", waived);

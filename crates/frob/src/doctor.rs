@@ -862,6 +862,16 @@ fn base_warning(
     root: &std::path::Path,
     base: &str,
 ) -> Option<String> {
+    if !base_names_no_commit(runner, root, base) {
+        return None;
+    }
+    tracing::warn!(base, "check.base names no commit");
+    Some(base_warning_text(repo, root, base))
+}
+
+// frob:ticket 01M9Q60VQFQEZP0SM24XSB73ZT
+/// True when `base` is set, the repository has a commit, and `base` still names no commit.
+fn base_names_no_commit(runner: &Runner, root: &std::path::Path, base: &str) -> bool {
     let resolves = |rev: &str| {
         let spec = gob_git::git_spec(
             root,
@@ -871,19 +881,21 @@ fn base_warning(
         matches!(runner.run(&spec), Ok(o) if o.status == ExecOutcome::Exited(0))
     };
     if base.trim().is_empty() || !resolves("HEAD^{commit}") {
-        return None;
+        return false;
     }
-    if !base.starts_with('-') && resolves(&format!("{base}^{{commit}}")) {
-        return None;
-    }
-    tracing::warn!(base, "check.base names no commit");
+    base.starts_with('-') || !resolves(&format!("{base}^{{commit}}"))
+}
+
+// frob:ticket 01M9Q60VQFQEZP0SM24XSB73ZT
+/// The warning text for an unresolvable `[check] base`, with the detected default branch as a hint.
+fn base_warning_text(repo: &gob_git::Repo, root: &std::path::Path, base: &str) -> String {
     let detected = crate::init::default_branch(repo, root).ok();
     let hint = detected.map_or_else(String::new, |d| {
         format!("; this repository's default branch is `{d}`")
     });
-    Some(format!(
+    format!(
         "[check] base `{base}` in frob.toml names no commit, so changed-since checks cannot run{hint}; fix: set `base` under [check] in frob.toml to your default branch"
-    ))
+    )
 }
 
 // frob:ticket 01M7BP3DVBGTPRC7R3THSP1Y5P

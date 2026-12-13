@@ -148,21 +148,24 @@ fn corrupting_rewrite_is_rolled_back_and_reported() {
     );
 }
 
+// frob:ticket 01M9Q60VQFQEZP0SM24XSB73ZT
 // frob:tests crates/gob-fix/src/plan.rs::plan
 #[test]
 fn planning_many_disjoint_fixes_is_not_quadratic() {
-    let n = 30_000;
-    let fixes: Vec<Fix> = (0..n)
-        .map(|i| fix("R", vec![edit("min.css", i * 10, i * 10 + 7, "x")]))
-        .collect();
-    let started = std::time::Instant::now();
-    let p = plan(fixes, Tier::A);
-    let took = started.elapsed();
-    assert_eq!(p.accepted.len(), n);
-    assert!(
-        took < std::time::Duration::from_secs(2),
-        "planning {n} disjoint fixes took {took:?}"
-    );
+    // A quadratic plan over this many fixes needs ~5e10 comparisons (minutes); a linear or
+    // log-linear one finishes far inside the generous bound, so the bound is not a flaky margin.
+    let n = 300_000;
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let fixes: Vec<Fix> = (0..n)
+            .map(|i| fix("R", vec![edit("min.css", i * 10, i * 10 + 7, "x")]))
+            .collect();
+        let _ = tx.send(plan(fixes, Tier::A).accepted.len());
+    });
+    let accepted = rx
+        .recv_timeout(std::time::Duration::from_secs(60))
+        .expect("planning disjoint fixes finished within the generous bound");
+    assert_eq!(accepted, n);
 }
 
 // frob:tests crates/gob-fix/src/plan.rs::plan
