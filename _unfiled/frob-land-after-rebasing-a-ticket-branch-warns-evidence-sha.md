@@ -4,7 +4,8 @@ title = "frob land after rebasing a ticket branch warns evidence sha is not an a
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T22:05:44Z"
-updated = "2026-12-12T22:05:44Z"
+updated = "2026-12-13T03:51:33Z"
 +++
