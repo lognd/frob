@@ -258,4 +258,12 @@ mod tests {
         assert_eq!(w.len(), 1);
         assert!(weakenings(&delta("", "[packs]\nx = 1\n")).is_empty());
     }
+
+    // frob:ticket 01M9Q0TZZ37KKAN3GA8G46XB70
+    // frob:tests crates/gob-check/src/rules.rs::Gate001
+    #[test]
+    fn the_emitted_rule_id_is_a_declared_rule() {
+        use gob_rules::Rule;
+        assert_eq!(crate::rules::Gate001.meta().id, GATE001);
+    }
 }

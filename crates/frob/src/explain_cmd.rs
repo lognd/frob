@@ -27,6 +27,7 @@ static PAGES: &[Page] = gob_cli::rule_pages![
     "INV001",
     "PM013",
     "CFG001",
+    "GATE001",
     "REL001",
     "COV003",
     "COV001",

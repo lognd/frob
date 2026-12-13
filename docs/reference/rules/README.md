@@ -264,6 +264,12 @@
 | [FLOW002](FLOW002.md) | flow-unendorsed | error | manual | P+ | false | A flow into a higher-trust node has no endorse boundary reaching that trust. |
 | [FLOW003](FLOW003.md) | flow-no-rate | error | manual | P+ | false | A flow from a foreign node declares no rate. |
 
+## GATE
+
+| Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |
+|---|---|---|---|---|---|---|
+| [GATE001](GATE001.md) | policy-weakened | error | manual | P+ | false | The effective policy got weaker between the base ref and head. |
+
 ## GRL
 
 | Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |

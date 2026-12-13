@@ -1,4 +1,4 @@
-//! Rules declared by this crate: `PROC001`, `PROC002`, `TOOL001`, `TOOL002`, `PERF001` and `READ001`.
+//! Rules declared by this crate: `PROC001`, `PROC002`, `TOOL001`, `TOOL002`, `PERF001`, `READ001` and `GATE001`.
 
 use gob_rules::Rule;
 
@@ -123,3 +123,26 @@ pub struct Read001;
     version = 1
 )]
 pub struct Tool002;
+
+// frob:ticket 01M9Q0TZZ37KKAN3GA8G46XB70
+/// The effective policy got weaker between the base ref and head.
+///
+/// Raised by `check --base REF` (one finding per weakened setting, naming its
+/// old and new value) when a severity drops, a rule is newly disabled, a
+/// `fail_on` threshold loosens, an exclusion or grant is added, or a pack or
+/// trust setting is removed or changed. Strengthening is silent. Clear it with
+/// an exception that carries a ticket or a reviewer label, or revert the
+/// weakening.
+#[derive(Debug, Clone, Copy, Default, Rule)]
+#[rule(
+    id = "GATE001",
+    slug = "policy-weakened",
+    family = "GATE",
+    severity = Error,
+    tier = Universal,
+    scope = Repo,
+    fix = Manual,
+    polarity = Pplus,
+    version = 1
+)]
+pub struct Gate001;
