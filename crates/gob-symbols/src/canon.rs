@@ -350,10 +350,18 @@ pub(crate) fn python_head_renames(src: &str, root: Node<'_>) -> BTreeMap<usize, 
         .collect()
 }
 
+// frob:ticket 01M9QTR45AEB94EHD9HBD14EVM
 /// Every import-resolved call and function-valued reference in `source`, in source order.
 /// `language` is the adapter tag (`rust`, `python`, or a `typescript`/`csharp` family tag, where
-/// only name-computed lookups are reported, `go`, `java`, `c` or `cpp`); other languages and unparsable files give nothing.
+/// only name-computed lookups are reported, `go`, `java`, `c` or `cpp`; `github-actions` reads a
+/// workflow's `run:` scripts, `uses:` actions and `secrets` expressions); other languages and unparsable files give nothing.
 pub fn path_uses(language: &str, source: &str) -> Vec<PathUse> {
+    if language == "github-actions" {
+        let mut out = crate::actions_uses::scan(source);
+        out.sort_by_key(|u| u.offset);
+        out.dedup_by(|a, b| a.offset == b.offset && a.path == b.path);
+        return out;
+    }
     let lang = match language {
         "rust" => Language::Rust,
         "python" => Language::Python,

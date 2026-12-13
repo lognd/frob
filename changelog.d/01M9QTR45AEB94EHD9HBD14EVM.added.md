@@ -1,0 +1,1 @@
+A GitHub Actions workflow is now judged by CAP001: its `run:` scripts, non-local `uses:` actions, `shell:` interpreters and `secrets` expressions resolve to capability uses instead of an unresolved no-detector finding.

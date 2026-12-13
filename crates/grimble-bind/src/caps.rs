@@ -346,7 +346,7 @@ fn computed_reaches(lang: &str, name: &str, path: &str) -> bool {
 fn resolved_only(lang: &str) -> bool {
     matches!(
         lang,
-        "typescript" | "csharp" | "go" | "java" | "c" | "cpp" | "shell"
+        "typescript" | "csharp" | "go" | "java" | "c" | "cpp" | "shell" | "github-actions"
     )
 }
 
@@ -363,9 +363,30 @@ struct Hit {
     certain: bool,
 }
 
+// frob:ticket 01M9QTR45AEB94EHD9HBD14EVM
 /// Every atom with a callee vocabulary in `lang` and that vocabulary: the shared registry's atoms
 /// and the atoms of the enabled repository packs whose detector row is a `callee` row.
+///
+/// A workflow's `run:` scripts are shell, so the `github-actions` vocabulary also holds the shell
+/// command words (ticket 01M9QTR45AEB94EHD9HBD14EVM).
 fn vocabularies<'a>(
+    lang: &str,
+    packs: &'a BTreeMap<String, PackPin>,
+) -> Vec<(&'a str, BTreeSet<&'a str>)> {
+    let mut out = vocabularies_of(lang, packs);
+    if lang == "github-actions" {
+        for (atom, names) in vocabularies_of("shell", packs) {
+            match out.iter_mut().find(|(a, _)| *a == atom) {
+                Some((_, have)) => have.extend(names),
+                None => out.push((atom, names)),
+            }
+        }
+    }
+    out
+}
+
+/// The vocabularies of `lang` alone.
+fn vocabularies_of<'a>(
     lang: &str,
     packs: &'a BTreeMap<String, PackPin>,
 ) -> Vec<(&'a str, BTreeSet<&'a str>)> {
@@ -937,14 +958,14 @@ fn prepare_path_uses<'a>(
         .par_iter()
         .filter_map(|&path| {
             let code = cx.code.file(path)?;
-            let vocab = vocabs.get(code.language.as_str())?;
+            let vocab = vocabs.get(lang_of(code))?;
             let src = code.source()?;
-            if !file_is_relevant(&code.language, &src, vocab) && !reaching.contains(path) {
+            if !file_is_relevant(lang_of(code), &src, vocab) && !reaching.contains(path) {
                 return None;
             }
             code.symbols()?;
-            let mut found = gob_symbols::path_uses(&code.language, &src);
-            if code.language == "rust" {
+            let mut found = gob_symbols::path_uses(lang_of(code), &src);
+            if lang_of(code) == "rust" {
                 found.extend(included_uses(cx, &memo, path, &src, 0));
             }
             Some((path, found))
@@ -954,8 +975,19 @@ fn prepare_path_uses<'a>(
     out
 }
 
+// frob:ticket 01M9QTR45AEB94EHD9HBD14EVM
+/// The language capability detectors judge `code` under: a workflow file folds through the YAML
+/// adapter but is judged as `github-actions`; every other file is judged by its adapter language.
+fn lang_of(code: &crate::code::CodeFile) -> &str {
+    if gob_symbols::is_workflow_path(&code.path) {
+        "github-actions"
+    } else {
+        code.language.as_str()
+    }
+}
+
 /// Languages the import-resolution pass reads.
-const SCANNED_LANGUAGES: [&str; 9] = [
+const SCANNED_LANGUAGES: [&str; 10] = [
     "rust",
     "python",
     "typescript",
@@ -965,6 +997,7 @@ const SCANNED_LANGUAGES: [&str; 9] = [
     "c",
     "cpp",
     "shell",
+    "github-actions",
 ];
 
 /// Uses found by import resolution (ticket D36SRKP): calls and function values whose written
@@ -989,12 +1022,12 @@ fn scan_resolved(cx: &Cx<'_>, uses: &mut Uses) {
         let Some(code) = cx.code.file(path) else {
             continue;
         };
-        if !SCANNED_LANGUAGES.contains(&code.language.as_str()) {
+        if !SCANNED_LANGUAGES.contains(&lang_of(code)) {
             continue;
         }
         let vocab = vocabs
-            .entry(code.language.clone())
-            .or_insert_with(|| vocabularies(&code.language, cx.packs));
+            .entry(lang_of(code).to_owned())
+            .or_insert_with(|| vocabularies(lang_of(code), cx.packs));
         let Some(found) = prepared.remove(path) else {
             continue;
         };
@@ -1004,7 +1037,7 @@ fn scan_resolved(cx: &Cx<'_>, uses: &mut Uses) {
         let file_unit = gob_symbols::Symref::file(path).to_string();
         for pu in found {
             // frob:ticket 01M9P03Q75Z8W7CCAYVTHZQM5A
-            if code.language == "python"
+            if lang_of(code) == "python"
                 && pu.dynamic
                 && !pu.computed
                 && let Some(to) = repo_symbol(cx, path, &pu.path)
@@ -1036,14 +1069,14 @@ fn scan_resolved(cx: &Cx<'_>, uses: &mut Uses) {
                 continue;
             }
             let star = (!pu.wildcards.is_empty())
-                .then(|| resolve_star(cx, &mut stars, path, &code.language, vocab, &pu));
+                .then(|| resolve_star(cx, &mut stars, path, lang_of(code), vocab, &pu));
             // a path may be rewritten by a repository module's own re-exports (Python modules,
             // Rust modules, type aliases and `mod x;` files; ticket 01M64230DV9KGPE0JH2D37NDVN)
             let variants = if star.is_none() && !pu.computed {
                 rewrite_path(
                     cx,
                     path,
-                    &code.language,
+                    lang_of(code),
                     &pu,
                     &mut modules,
                     &mut rust_modules,
@@ -1052,7 +1085,7 @@ fn scan_resolved(cx: &Cx<'_>, uses: &mut Uses) {
                 vec![(pu.path.clone(), false)]
             };
             for (callee, unproven) in variants {
-                let hits = vocab_hits(&code.language, vocab, star.as_ref(), &pu, &callee);
+                let hits = vocab_hits(lang_of(code), vocab, star.as_ref(), &pu, &callee);
                 if hits.is_empty() {
                     continue;
                 }
@@ -1071,7 +1104,7 @@ fn scan_resolved(cx: &Cx<'_>, uses: &mut Uses) {
                     // a spelled `Assembly.Load` names no source: only unproven; a builtin evaluator
                     // is certain (ticket 01M9NGEDP6H53RDBK254SWQQ64)
                     let certain = if atom == CODE_EVAL {
-                        builtin_eval_is_certain(&code.language, &pu, &callee, certain)
+                        builtin_eval_is_certain(lang_of(code), &pu, &callee, certain)
                     } else {
                         certain
                     };
@@ -3357,7 +3390,7 @@ fn matrix_undeclared(
         // against the grants that cover it at its own file.
         let mut inputs: BTreeMap<(&str, &str), NodeInput> = BTreeMap::new();
         for u in found.iter().filter(|u| u.certain) {
-            let Some(lang) = cx.code.file(&u.file).map(|c| c.language.as_str()) else {
+            let Some(lang) = cx.code.file(&u.file).map(lang_of) else {
                 continue;
             };
             let input = inputs
@@ -4041,7 +4074,7 @@ fn report_no_detector(
     {
         let mut no_detector: BTreeSet<&str> = BTreeSet::new();
         for f in files {
-            let Some(lang) = cx.code.file(f).map(|c| c.language.as_str()) else {
+            let Some(lang) = cx.code.file(f).map(lang_of) else {
                 continue;
             };
             if lang != crate::code::OPAQUE && pack_answer(cx.packs, a, lang).is_none() {
@@ -4587,7 +4620,8 @@ fn cap_no_detector(cx: &Cx<'_>, out: &mut Output) {
             let Some(f) = cx.code.file(uo.file.as_str()) else {
                 continue;
             };
-            let tag = unmeasured_tag(f).filter(|_| lang_has_no_detector(cx, &f.language));
+            // frob:ticket 01M9QTR45AEB94EHD9HBD14EVM
+            let tag = unmeasured_tag(f).filter(|_| lang_has_no_detector(cx, lang_of(f)));
             if let Some(t) = tag {
                 langs.insert(t);
             }

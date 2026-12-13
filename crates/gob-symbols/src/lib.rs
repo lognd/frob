@@ -92,6 +92,7 @@ mod opaque;
 mod paths;
 // frob:ticket 01M3Z71542Y6NZG3G8A83EFRF2
 mod actions;
+mod actions_uses;
 mod docker_image;
 mod pin;
 mod pipeline;

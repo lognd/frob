@@ -554,6 +554,29 @@ atoms = ["fs.read", "fs.write", "net.connect", "net.listen", "env.read", "exit",
 lang = "java"
 kind = "callee"
 
+# GitHub Actions workflows (ticket 01M9QTR45AEB94EHD9HBD14EVM). A step's `run:` is shell, read through the shell
+# vocabulary; `gha.action` is a non-local `uses:` (code fetched and run), `gha.secret` a `${{ secrets.* }}` read and
+# `gha.shell.other` a `run:` under a `shell:` other than bash or sh.
+[[vocab]]
+lang = "github-actions"
+class = "process.spawn"
+names = ["gha.action", "gha.shell.other"]
+
+[[vocab]]
+lang = "github-actions"
+class = "net.connect"
+names = ["gha.action"]
+
+[[vocab]]
+lang = "github-actions"
+class = "env.read"
+names = ["gha.secret"]
+
+[[detector]]
+atoms = ["fs.read", "fs.write", "net.connect", "env.read", "process.spawn", "code.eval"]
+lang = "github-actions"
+kind = "callee"
+
 [[detector]]
 atoms = "*"
 langs = ["css", "markdown", "toml", "json"]

@@ -74,15 +74,30 @@ fn nodet_dockerfile_and_ci_yaml_are_unmeasured_too() {
     assert!(m[0].contains("dockerfile"), "{m:?}");
 }
 
+// frob:ticket 01M9QTR45AEB94EHD9HBD14EVM
 // frob:tests crates/grimble-bind/src/caps.rs::evaluate
 #[test]
-fn nodet_dockerfile_and_ci_yaml_are_unmeasured_too_part_2() {
-    let m = no_detector(&[(
-        ".github/workflows/ci.yml",
-        "name: ci\non: push\njobs:\n  b:\n    runs-on: ubuntu-latest\n    steps:\n      - run: curl http://x\n",
-    )]);
-    assert_eq!(m.len(), 1, "{m:?}");
-    assert!(m[0].contains("github-actions"), "{m:?}");
+fn nodet_ci_yaml_is_measured_by_the_github_actions_detector() {
+    let wf = ".github/workflows/ci.yml";
+    let src = "name: ci\non: push\njobs:\n  b:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: curl http://x\n        env:\n          T: ${{ secrets.T }}\n";
+    assert!(no_detector(&[(wf, src)]).is_empty());
+    let atoms: Vec<String> = cap001(&[(wf, src)]).into_iter().map(|(a, _)| a).collect();
+    for want in ["net.connect", "process.spawn", "env.read"] {
+        assert!(atoms.iter().any(|a| a == want), "{want}: {atoms:?}");
+    }
+}
+
+// frob:ticket 01M9QTR45AEB94EHD9HBD14EVM
+// frob:tests crates/grimble-bind/src/caps.rs::evaluate
+#[test]
+fn nodet_ci_yaml_without_effects_is_clean_and_an_expression_command_is_unresolved() {
+    let wf = ".github/workflows/ci.yml";
+    let clean = "on: push\njobs:\n  b:\n    steps:\n      - run: echo hi\n";
+    assert!(cap001(&[(wf, clean)]).is_empty());
+    let computed = "on: push\njobs:\n  b:\n    steps:\n      - run: ${{ matrix.cmd }} go\n";
+    let found = cap001(&[(wf, computed)]);
+    assert!(!found.is_empty(), "{found:?}");
+    assert!(found.iter().all(|(_, certain)| !certain), "{found:?}");
 }
 
 /// The CAP001 findings of `files` whose anchor contains `part`: `(required, message)`.
