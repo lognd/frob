@@ -4,7 +4,8 @@ title = "DUP002 fires on enum bodies and Display impls that match only in shape"
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T10:55:51Z"
-updated = "2026-12-13T10:55:51Z"
+updated = "2026-12-13T10:55:58Z"
 +++
