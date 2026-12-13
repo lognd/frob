@@ -4,7 +4,8 @@ title = "check exclude of docs/spec/** is not honored by DOC003 and DOC007 (lith
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T21:59:30Z"
-updated = "2026-12-12T21:59:30Z"
+updated = "2026-12-13T03:51:05Z"
 +++
