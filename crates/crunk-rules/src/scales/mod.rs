@@ -2,13 +2,14 @@
 //! `crunk/rules/_scales.py`): is a px-comparable length on its scale, and if not, which steps
 //! bracket it and which one is nearest.
 //!
-//! Only px and rem lengths carry a comparable px value; zero, percent, `auto`, `calc()` and other
-//! units are exempt. The tolerance convention has exactly one home, [`off_scale`]: relative
+//! Only px and rem lengths carry a comparable px value (a `calc()` of only px and rem terms folds
+//! to one such length); zero, percent, `auto`, any other `calc()` and other units are exempt. The tolerance convention has exactly one home, [`off_scale`]: relative
 //! (`|value - step| <= tolerance * step`), with step 0 borrowing `tolerance * smallest nonzero
 //! step` as an absolute allowance.
 
 // frob:ticket 01M43ATBDWVSJBXP7TEQ6DBW3W
 // frob:ticket 01M54H34N0CPKAZ7TP91EYXGVV
+// frob:ticket 01M9R5MTQ6YJ77TM2M6YANGDNG
 
 use crunk_ingest::ProjectStyles;
 use crunk_spec::DesignSpec;

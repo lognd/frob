@@ -9,8 +9,11 @@ file in a project whose `crunk.toml` is the default preset (spacing 0, 4, 8, 12,
 
 Flags a px or rem length in `margin`, `padding`, `gap`, `inset` or an edge offset (and their
 longhands) that is not a step of `[scales] spacing`, and names the two steps it falls between and the
-nearest one. A negative length is judged by its magnitude. Zero, percentages, `auto`, `calc()` and
-other units carry no comparable px value and are exempt. A project with no stylesheet to judge is
+nearest one. A negative length is judged by its magnitude. A `calc()` of only px and rem terms
+(`calc(13px + 1px)`) is folded to one length and judged by that value; a `calc()` that mixes in a
+percentage, another unit or a `var()` cannot be folded and is exempt. Zero, percentages, `auto` and
+other units carry no comparable px value and are exempt. `scroll-margin` and `scroll-padding` (and
+their longhands) are not spacing properties here and are never judged. A project with no stylesheet to judge is
 Unresolved, never clean.
 
 ## Why it matters
@@ -66,7 +69,24 @@ export const Card = () => <div style={{ padding: 13 }} />;
 }
 ```
 
-### Percentages, auto, calc and other units are exempt
+### A calc of only px terms is judged by its folded value
+
+```css expect=fire file=styles/app.css
+.card {
+  padding: calc(13px + 1px);
+}
+```
+
+### Scroll margins are not judged
+
+```css expect=clean file=styles/app.css
+.card {
+  scroll-margin: 13px;
+  scroll-padding: 13px;
+}
+```
+
+### Percentages, auto, unfoldable calc and other units are exempt
 
 ```css expect=clean file=styles/app.css
 .card {

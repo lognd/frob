@@ -28,8 +28,11 @@ file in a project whose `crunk.toml` is the default preset (spacing 0, 4, 8, 12,
 
 Flags a px or rem length in `margin`, `padding`, `gap`, `inset` or an edge offset (and their
 longhands) that is not a step of `[scales] spacing`, and names the two steps it falls between and the
-nearest one. A negative length is judged by its magnitude. Zero, percentages, `auto`, `calc()` and
-other units carry no comparable px value and are exempt. A project with no stylesheet to judge is
+nearest one. A negative length is judged by its magnitude. A `calc()` of only px and rem terms
+(`calc(13px + 1px)`) is folded to one length and judged by that value; a `calc()` that mixes in a
+percentage, another unit or a `var()` cannot be folded and is exempt. Zero, percentages, `auto` and
+other units carry no comparable px value and are exempt. `scroll-margin` and `scroll-padding` (and
+their longhands) are not spacing properties here and are never judged. A project with no stylesheet to judge is
 Unresolved, never clean.
 
 ## Why it matters
@@ -85,7 +88,24 @@ export const Card = () => <div style={{ padding: 13 }} />;
 }
 ```
 
-### Percentages, auto, calc and other units are exempt
+### A calc of only px terms is judged by its folded value
+
+```css expect=fire file=styles/app.css
+.card {
+  padding: calc(13px + 1px);
+}
+```
+
+### Scroll margins are not judged
+
+```css expect=clean file=styles/app.css
+.card {
+  scroll-margin: 13px;
+  scroll-padding: 13px;
+}
+```
+
+### Percentages, auto, unfoldable calc and other units are exempt
 
 ```css expect=clean file=styles/app.css
 .card {
@@ -123,7 +143,7 @@ export const Card = () => <div style={{ padding: 13 }} />;
 
 ## Examples
 
-### SPACE001 spacing-off-scale / Examples / A margin between two steps fires #1 (line 30) (fire)
+### SPACE001 spacing-off-scale / Examples / A margin between two steps fires #1 (line 33) (fire)
 
 ```css
 .card {
@@ -131,7 +151,7 @@ export const Card = () => <div style={{ padding: 13 }} />;
 }
 ```
 
-### SPACE001 spacing-off-scale / Examples / One bad length in a shorthand fires #2 (line 38) (fire)
+### SPACE001 spacing-off-scale / Examples / One bad length in a shorthand fires #2 (line 41) (fire)
 
 ```css
 .card {
@@ -139,7 +159,7 @@ export const Card = () => <div style={{ padding: 13 }} />;
 }
 ```
 
-### SPACE001 spacing-off-scale / Examples / A rem length is converted before it is compared #3 (line 46) (fire)
+### SPACE001 spacing-off-scale / Examples / A rem length is converted before it is compared #3 (line 49) (fire)
 
 ```css
 .card {
@@ -147,13 +167,13 @@ export const Card = () => <div style={{ padding: 13 }} />;
 }
 ```
 
-### SPACE001 spacing-off-scale / Examples / A style prop in TSX fires #4 (line 54) (fire)
+### SPACE001 spacing-off-scale / Examples / A style prop in TSX fires #4 (line 57) (fire)
 
 ```tsx
 export const Card = () => <div style={{ padding: 13 }} />;
 ```
 
-### SPACE001 spacing-off-scale / Examples / Lengths on the scale are clean #5 (line 60) (clean)
+### SPACE001 spacing-off-scale / Examples / Lengths on the scale are clean #5 (line 63) (clean)
 
 ```css
 .card {
@@ -164,7 +184,24 @@ export const Card = () => <div style={{ padding: 13 }} />;
 }
 ```
 
-### SPACE001 spacing-off-scale / Examples / Percentages, auto, calc and other units are exempt #6 (line 71) (clean)
+### SPACE001 spacing-off-scale / Examples / A calc of only px terms is judged by its folded value #6 (line 74) (fire)
+
+```css
+.card {
+  padding: calc(13px + 1px);
+}
+```
+
+### SPACE001 spacing-off-scale / Examples / Scroll margins are not judged #7 (line 82) (clean)
+
+```css
+.card {
+  scroll-margin: 13px;
+  scroll-padding: 13px;
+}
+```
+
+### SPACE001 spacing-off-scale / Examples / Percentages, auto, unfoldable calc and other units are exempt #8 (line 91) (clean)
 
 ```css
 .card {
@@ -175,7 +212,7 @@ export const Card = () => <div style={{ padding: 13 }} />;
 }
 ```
 
-### SPACE001 spacing-off-scale / Examples / Properties outside the spacing family are not judged #7 (line 82) (clean)
+### SPACE001 spacing-off-scale / Examples / Properties outside the spacing family are not judged #9 (line 102) (clean)
 
 ```css
 .card {
@@ -184,7 +221,7 @@ export const Card = () => <div style={{ padding: 13 }} />;
 }
 ```
 
-### SPACE001 spacing-off-scale / Examples / A logical margin fires #8 (line 91) (fire)
+### SPACE001 spacing-off-scale / Examples / A logical margin fires #10 (line 111) (fire)
 
 ```css
 .card {
@@ -192,7 +229,7 @@ export const Card = () => <div style={{ padding: 13 }} />;
 }
 ```
 
-### SPACE001 spacing-off-scale / Examples / A logical padding on the scale is clean #9 (line 99) (clean)
+### SPACE001 spacing-off-scale / Examples / A logical padding on the scale is clean #11 (line 119) (clean)
 
 ```css
 .card {
