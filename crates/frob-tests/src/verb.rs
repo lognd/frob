@@ -50,6 +50,7 @@ fn unselectable_languages(files: &[String]) -> Vec<&'static str> {
 }
 
 // frob:ticket 01M9GMH3YGY83QZM9W7QB2P78J
+// frob:ticket 01M9R5HB8BWCAVWPSTM1JPCB3Z
 /// The warning when selection found no tests: plain when the touched files are all selectable languages, and naming the languages `frob test` cannot select for otherwise.
 fn nothing_selected_warning(touched: &[String]) -> String {
     let base = "no tests reach the touched set; nothing was run";
@@ -58,7 +59,7 @@ fn nothing_selected_warning(touched: &[String]) -> String {
         return base.to_owned();
     }
     format!(
-        "{base}. `frob test` selects tests for Rust, Python, TypeScript/JavaScript and C# only, so touched {} files cannot be mapped to tests; run that language's own test command through a `command` evidence provider (see docs/guides/coverage.md)",
+        "{base}. `frob test` selects tests for Rust, Python, TypeScript/JavaScript and C# only, so touched {} files cannot be mapped to tests; run that language's own test command through a `command` evidence provider (see docs/guides/coverage.md#6-languages-without-a-provider)",
         langs.join(", ")
     )
 }
@@ -488,6 +489,26 @@ mod tests {
             "{text}"
         );
         assert!(text.contains("touched Go, Java files"), "{text}");
+    }
+
+    // frob:ticket 01M9R5HB8BWCAVWPSTM1JPCB3Z
+    // frob:tests crates/frob-tests/src/verb.rs::nothing_selected_warning
+    #[test]
+    fn the_unselectable_warning_links_the_recipe_section_of_the_coverage_guide() {
+        let text = nothing_selected_warning(&["A.java".to_owned()]);
+        assert!(
+            text.contains("docs/guides/coverage.md#6-languages-without-a-provider"),
+            "{text}"
+        );
+        let guide = std::fs::read_to_string(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/guides/coverage.md"),
+        )
+        .expect("coverage guide");
+        assert!(guide.contains("\n## 6. Languages without a provider\n"));
+        assert!(
+            guide.contains("--provider command"),
+            "the guide has a recipe"
+        );
     }
 
     // frob:ticket 01M4CTTYH76JQASEJJQC02YD0F

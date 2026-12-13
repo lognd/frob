@@ -96,3 +96,26 @@ reports every language against its own threshold. The coverage tools
 themselves are not run, so the test needs none of them installed.
 
 Why this exists: see the evidence card in [why/frob.md](../why/frob.md#evidence-and-tests).
+
+## 6. Languages without a provider
+
+`frob test` cannot select tests for Go, Java, C or C++, so it reports that no
+tests reach the touched set. Record the language's own test command through the
+`command` evidence provider instead. The program must be in `[evidence]
+allowed_tools` in `frob.toml`, or the run is refused with `E-EVIDENCE-TOOL`.
+Add it to the existing list:
+
+```toml
+[evidence]
+allowed_tools = ["cargo", "git", "pytest", "vitest", "jest", "dotnet", "python", "mvn"]
+```
+
+Then run the command and record the result:
+
+```
+frob ticket evidence add '~ABC1234' --provider command --ref "mvn test"
+frob ticket evidence add '~ABC1234' --provider command --ref "go test ./..."
+```
+
+Use `gradle` or `go` in `allowed_tools` for those projects. Coverage is not
+collected for these runs; `--coverage` applies to the providers in section 1.
