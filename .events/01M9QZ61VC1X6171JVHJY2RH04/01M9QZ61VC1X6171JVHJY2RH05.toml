@@ -1,0 +1,8 @@
+kind = "create"
+title = "grimble timeout at 120s inside frob check is reported as SIB001 so unclear if it ran"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-13T15:08:47Z"
+actor = "lognd"
+rev = 1
