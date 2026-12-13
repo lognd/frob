@@ -96,7 +96,12 @@ fn render_with_screens_but_no_platform_names_the_missing_platform_and_the_scenes
     let text = format!("{out}{err}");
     assert!(text.contains("[[platform]]"), "{text}");
     assert!(text.contains("design/scenes"), "{text}");
-    // Negative twin: with a platform the same project renders.
+}
+
+// frob:ticket 01M9PTHPVGRNGWDG3SPRPFHRNA
+// frob:tests crates/crunk/src/render.rs::no_cell_reason
+#[test]
+fn render_with_screens_and_a_platform_renders() {
     let dir = project(None);
     let (code, out, err) = crunk(dir.path(), &["render", "--json"]);
     assert_eq!(code, 0, "{out} {err}");

@@ -159,9 +159,11 @@ fn masked_script(text: &str, value: Node<'_>) -> String {
             range.end,
             true,
         ),
-        "double_quote_scalar" | "single_quote_scalar" => {
-            (range.start + 1, range.end.saturating_sub(1).max(range.start + 1), false)
-        }
+        "double_quote_scalar" | "single_quote_scalar" => (
+            range.start + 1,
+            range.end.saturating_sub(1).max(range.start + 1),
+            false,
+        ),
         _ => (range.start, range.end, false),
     };
     for (dst, &b) in bytes[from..to].iter_mut().zip(&text.as_bytes()[from..to]) {
@@ -204,10 +206,8 @@ fn secrets(text: &str, node: Node<'_>, out: &mut Vec<PathUse>) {
         if reads_secrets(inner) {
             let mut u = use_at(text, node, SECRET, inner, false);
             u.offset = node.start_byte() + start;
-            u.line = u32::try_from(
-                text[..u.offset].bytes().filter(|b| *b == b'\n').count() + 1,
-            )
-            .unwrap_or(u32::MAX);
+            u.line = u32::try_from(text[..u.offset].bytes().filter(|b| *b == b'\n').count() + 1)
+                .unwrap_or(u32::MAX);
             out.push(u);
         }
     }

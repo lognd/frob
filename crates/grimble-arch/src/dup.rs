@@ -633,7 +633,7 @@ mod tests {
     fn table_enum(name: &str, p: &str) -> String {
         let mut s = format!("pub enum {name} {{\n");
         for i in 0..12 {
-            let _ = writeln!(s, "    {p}{i}(u8),");
+            writeln!(s, "    {p}{i}(u8),").expect("write to String");
         }
         s.push_str("}\n");
         s
@@ -654,12 +654,17 @@ mod tests {
         let texts = vec![("a.rs", false, src.clone())];
         let (found, _) = check_texts(&texts, 50, 3, None, (1_000_000, usize::MAX));
         assert!(found.is_empty(), "{found:?}");
-        // The same shape outside an enum still fires.
+    }
+
+    // frob:ticket 01M9QGPX6TFNXWZ3F6J4MT5NH6
+    // frob:tests crates/grimble-arch/src/dup.rs::is_table_clone
+    #[test]
+    fn same_shape_bodies_outside_an_enum_still_fire() {
         let mut fns = String::new();
         for i in 0..3 {
-            let _ = writeln!(fns, "fn f{i}() {{");
+            writeln!(fns, "fn f{i}() {{").expect("write to String");
             for j in 0..12 {
-                let _ = writeln!(fns, "    v{i}{j}(u8);");
+                writeln!(fns, "    v{i}{j}(u8);").expect("write to String");
             }
             fns.push_str("}\n");
         }

@@ -195,10 +195,7 @@ fn check_target_exists(root: &std::path::Path, target: &str) -> Result<(), CliEr
                 "`{target}` names no symbol: `{file}` defines no `{symbol}`; give `file:line` or `file::symbol`"
             )));
         }
-    } else if let Some(line) = rest
-        .strip_prefix(':')
-        .and_then(|l| l.parse::<usize>().ok())
-    {
+    } else if let Some(line) = rest.strip_prefix(':').and_then(|l| l.parse::<usize>().ok()) {
         let lines = text.lines().count();
         if line == 0 || line > lines {
             return Err(CliError::Usage(format!(
@@ -287,8 +284,14 @@ mod tests {
     #[test]
     fn allowed_names_the_owner() {
         let rows = vec![json!({"role": "owns", "entity": "node/api", "identity": "src/a.py"})];
-        assert_eq!(owners_of(&rows, "src/a.py:3"), vec!["node/api owns src/a.py"]);
-        assert_eq!(owners_of(&rows, "src/a.py::f"), vec!["node/api owns src/a.py"]);
+        assert_eq!(
+            owners_of(&rows, "src/a.py:3"),
+            vec!["node/api owns src/a.py"]
+        );
+        assert_eq!(
+            owners_of(&rows, "src/a.py::f"),
+            vec!["node/api owns src/a.py"]
+        );
         assert!(owners_of(&rows, "src/b.py:3").is_empty());
     }
 }

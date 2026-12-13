@@ -57,6 +57,10 @@ node repo_support : trusted {
   owns "proofs/**";
   owns "scripts/**";
   owns "tests/**";
+  may fs.read;
+  may fs.write;
+  may net.connect;
+  may process.spawn;
 }
 
 /// The std rules compiled to Rust by `cargo dev gen std-rules`: no grants, so any ambient effect in them is CAP001.
