@@ -226,6 +226,7 @@ struct Pending {
 }
 
 /// The named units of `term` with their legacy segments (before disambiguation).
+// frob:ticket 01M9R5GPVRPV6929Q6M1DQDKNX
 fn collect_pending(term: &Term, naming: Naming) -> Vec<Pending> {
     let mut base: HashMap<NodeId, Vec<String>> = HashMap::new();
     let mut pending: Vec<Pending> = Vec::new();
@@ -246,13 +247,19 @@ fn collect_pending(term: &Term, naming: Naming) -> Vec<Pending> {
             .and_then(|p| base.get(&p).cloned())
             .unwrap_or_default();
         let mut full = parent_base.clone();
-        full.push(
-            if naming == Naming::Style || (naming == Naming::Html && is_style_unit(kind)) {
-                style_segment(&seg_text(seg))
+        if naming == Naming::Style || (naming == Naming::Html && is_style_unit(kind)) {
+            full.push(style_segment(&seg_text(seg)));
+        } else {
+            // an adapter that names a member `Type.member` in one segment would print a symref
+            // that parses back as two, so a grant, `why` and a flow endpoint spell it differently
+            let text = seg_text(seg);
+            let parts = crate::symref::split_qual(&text);
+            if parts.iter().any(String::is_empty) {
+                full.push(text);
             } else {
-                seg_text(seg)
-            },
-        );
+                full.extend(parts);
+            }
+        }
         let mut b = parent_base;
         if kind == "impl" {
             b.push(seg_name(seg));

@@ -33,6 +33,21 @@ fn c_bare_call_resolves_to_same_file_function() {
     assert!(t.iter().any(|(to, _)| to.ends_with("::helper")), "{t:?}");
 }
 
+// frob:ticket 01M9R5GPVRPV6929Q6M1DQDKNX
+// frob:tests crates/gob-symbols/src/view.rs::collect_pending
+#[test]
+fn java_method_symref_round_trips_through_parse() {
+    let f = extract("A.java", "class A {\n  void notify() {}\n}\n");
+    let m = f
+        .symbols
+        .iter()
+        .find(|s| s.symref.to_string() == "A.java::A.notify")
+        .expect("method symbol");
+    assert_eq!(m.symref.segments(), ["A", "notify"], "{:?}", m.symref);
+    let parsed = gob_symbols::Symref::parse("A.java::A.notify").expect("parses");
+    assert_eq!(parsed, m.symref);
+}
+
 // frob:ticket 01M7BSMQWJ77EENS87BQBQWFB4
 // frob:tests crates/gob-symbols/src/graph/flat.rs::SymbolGraph.resolve_flat
 #[test]

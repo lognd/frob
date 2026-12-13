@@ -114,10 +114,42 @@ fn match_status(s: Status) -> MatchStatus {
     }
 }
 
+// frob:ticket 01M9R5GPVRPV6929Q6M1DQDKNX
 fn quals(term: &Term, node: NodeId) -> Vec<String> {
     term.symref_of(node)
-        .map(|s| s.qual().iter().map(ToString::to_string).collect())
+        .map(|s| {
+            s.qual()
+                .iter()
+                .flat_map(|seg| split_dotted(&seg.to_string()))
+                .collect()
+        })
         .unwrap_or_default()
+}
+
+/// One qualname segment split on `.` outside `[...]`, so an adapter that names a member
+/// `Type.member` in one segment is addressed like a nested one (the selector grammar nests
+/// with `.`); a segment with an empty part stays whole.
+// frob:ticket 01M9R5GPVRPV6929Q6M1DQDKNX
+fn split_dotted(text: &str) -> Vec<String> {
+    let (mut depth, mut cur, mut out) = (0u32, String::new(), Vec::new());
+    for ch in text.chars() {
+        match ch {
+            '[' => depth += 1,
+            ']' => depth = depth.saturating_sub(1),
+            '.' if depth == 0 => {
+                out.push(std::mem::take(&mut cur));
+                continue;
+            }
+            _ => {}
+        }
+        cur.push(ch);
+    }
+    out.push(cur);
+    if out.iter().any(String::is_empty) {
+        vec![text.to_owned()]
+    } else {
+        out
+    }
 }
 
 fn attr_lookup(term: &Term, node: NodeId, name: &str) -> Option<AttrValue> {

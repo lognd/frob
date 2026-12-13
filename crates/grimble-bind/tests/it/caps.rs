@@ -1630,6 +1630,23 @@ fn cap001_suggests_the_narrowest_grant_at_the_call_site() {
     );
 }
 
+// frob:ticket 01M9R5GPVRPV6929Q6M1DQDKNX
+// frob:tests crates/grimble-bind/src/caps.rs::suggested_grant
+#[test]
+fn cap001_suggestion_nests_a_member_with_a_dot_not_a_double_colon() {
+    let b = bind_py(
+        "class C:\n    def go(self):\n        open(\"/tmp/o\", \"w\")\n",
+        "  may fs.read;\n",
+    );
+    let f = of(&b, "CAP001");
+    assert_eq!(f.len(), 1, "{:?}", b.findings);
+    assert!(
+        f[0].message.contains("at \"src/x.py::C.go\""),
+        "{}",
+        f[0].message
+    );
+}
+
 // frob:tests crates/grimble-bind/src/caps.rs::cap004
 #[test]
 fn an_excused_unresolved_use_below_trusted_still_gates() {

@@ -3332,6 +3332,7 @@ fn list(uses: &[&Use]) -> String {
 /// The narrowest `may` line that would allow `u`: its atom, the observed argument when it is
 /// statically known and the atom takes one, scoped `at` the file and enclosing symbol of the call
 /// (CAP diagnostics, ticket JMQ3SX6). Copy-pasteable into the node.
+// frob:ticket 01M9R5GPVRPV6929Q6M1DQDKNX
 fn suggested_grant(packs: &BTreeMap<String, PackPin>, u: &Use) -> String {
     let arg = match (use_arg_kind(packs, &u.atom), u.arg.as_deref()) {
         (Some(kind), Some(a)) => grimble_model::args::suggest_arg(kind, a)
@@ -3344,7 +3345,8 @@ fn suggested_grant(packs: &BTreeMap<String, PackPin>, u: &Use) -> String {
     let at = if u.qual.is_empty() {
         u.file.clone()
     } else {
-        format!("{}::{}", u.file, u.qual.join("::"))
+        // the selector grammar nests qualname segments with `.`, never `::`
+        format!("{}::{}", u.file, u.qual.join("."))
     };
     // `because=` is mandatory on every grant, so the suggestion parses as written
     format!("may {}{arg} at {at:?} because=\"TODO: state why\";", u.atom)
