@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Duplicate of a decided point: [worktree] dir is operator config per security-2026-12b"
+at = "2026-12-13T00:02:54Z"
+actor = "lognd"
+rev = 1
