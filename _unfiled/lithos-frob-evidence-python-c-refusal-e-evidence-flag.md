@@ -4,7 +4,8 @@ title = "lithos: frob evidence python -c refusal (E-EVIDENCE-FLAG) message shoul
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-13T05:32:32Z"
-updated = "2026-12-13T05:32:32Z"
+updated = "2026-12-13T05:32:34Z"
 +++
