@@ -308,6 +308,33 @@ mod tests {
         assert!(quiet.sites.is_empty());
     }
 
+    // frob:ticket 01M9R5KMCEGQGMEPGRFH3XWGST
+    // frob:tests crates/grimble-lints/src/path.rs::scan
+    #[test]
+    fn host_path_in_a_format_string_is_still_flagged() {
+        let cases = [
+            (
+                Language::Rust,
+                "fn f() { let a = format!(\"/tmp/work-{}\", i); }\n",
+            ),
+            (Language::Rust, "fn f() { println!(\"/home/bob/{id}\"); }\n"),
+            (Language::Python, "a = f\"/tmp/work-{i}\"\n"),
+            (Language::Python, "a = \"/tmp/work-{}\".format(i)\n"),
+        ];
+        for (language, src) in cases {
+            let r = scan(language, src, &Options::default()).expect("parses");
+            let hits = r
+                .sites
+                .iter()
+                .filter(|s| s.kind == Kind::AbsoluteHostPath)
+                .count();
+            assert_eq!(hits, 1, "{src}");
+        }
+        let quantifier = "fn f() { let a = \"/tmp/a{2,3}\"; }\n";
+        let r = scan(Language::Rust, quantifier, &Options::default()).expect("parses");
+        assert!(r.sites.is_empty());
+    }
+
     // frob:tests crates/grimble-lints/src/path.rs::scan
     #[test]
     fn path_as_data_strings_are_not_host_paths() {

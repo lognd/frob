@@ -160,11 +160,40 @@ const HOST_PREFIXES: &[&str] = &["/home/", "/Users/", "/root/", "/tmp/"];
 /// Regex or glob syntax that never appears in a plain host path.
 const REGEX_MARKERS: &[char] = &['(', ')', '[', ']', '{', '}', '|', '^', '$', '+', '?'];
 
+/// `value` with format placeholders (`{}`, `{name}`, `${name}`, `{0:>5}`) and `{{`/`}}`
+/// escapes removed, so their braces are not mistaken for regex syntax. A brace group
+/// holding a comma, like the quantifier `{2,3}`, is not a placeholder.
+// frob:ticket 01M9R5KMCEGQGMEPGRFH3XWGST
+fn strip_placeholders(value: &str) -> String {
+    let value = value.replace("{{", "").replace("}}", "");
+    let mut out = String::with_capacity(value.len());
+    let mut rest = value.as_str();
+    while let Some(open) = rest.find('{') {
+        let (head, tail) = rest.split_at(open);
+        out.push_str(head.strip_suffix('$').unwrap_or(head));
+        let body = &tail[1..];
+        let placeholder = body.find('}').filter(|&end| {
+            let name = body[..end].split([':', '!']).next().unwrap_or("");
+            name.chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '[' | ']'))
+        });
+        if let Some(end) = placeholder {
+            rest = &body[end + 1..];
+        } else {
+            out.push('{');
+            rest = body;
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
 /// True when `value` is text that merely starts like a path: multi-line text (YAML, a
 /// backslash-newline continuation), a regex pattern, or a `key: value` string.
+// frob:ticket 01M9R5KMCEGQGMEPGRFH3XWGST
 fn is_path_as_data(value: &str) -> bool {
     value.contains(['\n', '\r'])
-        || value.contains(REGEX_MARKERS)
+        || strip_placeholders(value).contains(REGEX_MARKERS)
         || value.contains(".*")
         || value.contains(": ")
 }
