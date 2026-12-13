@@ -4,7 +4,8 @@ title = "A local rebinding of an imported Python capability name to a call resul
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T23:36:04Z"
-updated = "2026-12-12T23:36:04Z"
+updated = "2026-12-13T03:51:48Z"
 +++
