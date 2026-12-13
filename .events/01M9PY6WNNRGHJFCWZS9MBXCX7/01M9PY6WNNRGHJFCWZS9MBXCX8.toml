@@ -1,0 +1,8 @@
+kind = "create"
+title = "lithos: frob evidence python -c refusal (E-EVIDENCE-FLAG) message should say what to use instead"
+type = "bug"
+category = "todo"
+priority = "medium"
+at = "2026-12-13T05:32:32Z"
+actor = "lognd"
+rev = 1
