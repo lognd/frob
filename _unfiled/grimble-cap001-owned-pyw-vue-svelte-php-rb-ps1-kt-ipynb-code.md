@@ -4,7 +4,8 @@ title = "grimble CAP001: owned .pyw, .vue, .svelte, .php, .rb, .ps1, .kt, .ipynb
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T22:08:41Z"
-updated = "2026-12-12T22:08:41Z"
+updated = "2026-12-13T03:51:49Z"
 +++
