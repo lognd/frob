@@ -4,7 +4,8 @@ title = "creates: warning suggests a label command that does not exist; unknown-
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T02:36:09Z"
-updated = "2026-12-13T02:36:09Z"
+updated = "2026-12-13T03:51:43Z"
 +++
