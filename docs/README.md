@@ -77,6 +77,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [audits/security-2026-12b.md](audits/security-2026-12b.md) | Security audit, December 2026 (part b) | current | frob |
 | [audits/security-2026-12c.md](audits/security-2026-12c.md) | Security audit, December 2026 (part c) | current | frob |
 | [audits/security-2026-12g.md](audits/security-2026-12g.md) | Security audit, December 2026 (part g) | current | frob |
+| [audits/security-2026-12l.md](audits/security-2026-12l.md) | Security audit 2026-12l | current | frob |
 
 ## contributing
 

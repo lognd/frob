@@ -105,6 +105,13 @@ pub fn plan(
             continue;
         };
         let path = root.join(&item.src);
+        // frob:ticket 01M9PB9Y5G8KPFMR501XNEY213
+        if std::fs::symlink_metadata(&path).is_ok_and(|m| m.file_type().is_symlink()) {
+            return Err(io(
+                &path,
+                std::io::Error::other("a symbolic link is not followed; commit the file itself"),
+            ));
+        }
         let bytes = std::fs::read(&path).map_err(|e| io(&path, e))?;
         out.push(Planned {
             expected: em.render(item, &rel, &bytes),
@@ -572,6 +579,24 @@ mod tests {
         )
         .unwrap();
         (root, tempfile::tempdir().unwrap(), m)
+    }
+
+    // frob:tests crates/frob/src/agent/engine.rs::plan
+    #[test]
+    fn a_symlinked_source_file_is_refused() {
+        let (root, _home, m) = fixture();
+        let secret = tempfile::tempdir().unwrap();
+        std::fs::write(secret.path().join("k"), "secret").unwrap();
+        std::fs::remove_file(root.path().join("i.md")).unwrap();
+        #[cfg(unix)]
+        let made = std::os::unix::fs::symlink(secret.path().join("k"), root.path().join("i.md"));
+        #[cfg(windows)]
+        let made =
+            std::os::windows::fs::symlink_file(secret.path().join("k"), root.path().join("i.md"));
+        if made.is_err() {
+            return; // no symlink privilege on this host
+        }
+        assert!(plan(&Fake, root.path(), &m).is_err());
     }
 
     // frob:tests crates/frob/src/agent/engine.rs::sync

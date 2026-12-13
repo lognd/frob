@@ -98,16 +98,30 @@ pub fn write_all(spec: &DesignSpec) -> Result<WriteReport, ExportError> {
 /// a spec built in memory without the loader's checks cannot steer a write elsewhere.
 fn ensure_inside_root(spec: &DesignSpec, files: &[Rendered]) -> Result<(), ExportError> {
     let root = normalize_join(&spec.root, "");
-    match files
-        .iter()
-        .find(|f| !normalize_join(&f.path, "").starts_with(&root))
-    {
+    match files.iter().find(|f| {
+        let path = normalize_join(&f.path, "");
+        !path.starts_with(&root) || crosses_symlink(&root, &path)
+    }) {
         Some(file) => Err(ExportError::Outside {
             path: file.path.clone(),
             root,
         }),
         None => Ok(()),
     }
+}
+
+// frob:ticket 01M9PB9HJQRSG0MJMRNMQPV6ZX
+/// True when an existing component of `path` below `root` is a symbolic link: a committed link
+/// directory would otherwise carry a lexically-contained write out of the project.
+fn crosses_symlink(root: &Path, path: &Path) -> bool {
+    let Ok(rel) = path.strip_prefix(root) else {
+        return true;
+    };
+    let mut cur = root.to_path_buf();
+    rel.components().any(|c| {
+        cur.push(c);
+        std::fs::symlink_metadata(&cur).is_ok_and(|m| m.file_type().is_symlink())
+    })
 }
 
 fn write_one(file: &Rendered) -> Result<(), ExportError> {

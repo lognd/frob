@@ -326,3 +326,22 @@ fn a_file_resolving_outside_the_root_is_refused_before_anything_is_written() {
     assert!(!dir.path().join("styles/tokens.css").exists());
     assert!(!dir.path().join("../escaped").exists());
 }
+
+// frob:tests crates/crunk-tokens/src/export/write.rs::write_all
+#[test]
+fn a_symlinked_directory_inside_the_root_cannot_carry_a_write_outside() {
+    let (dir, mut spec) = project();
+    let outside = tempfile::tempdir().unwrap();
+    let link = dir.path().join("linked");
+    #[cfg(unix)]
+    let made = std::os::unix::fs::symlink(outside.path(), &link).is_ok();
+    #[cfg(windows)]
+    let made = std::os::windows::fs::symlink_dir(outside.path(), &link).is_ok();
+    if !made {
+        return; // no symlink privilege on this host
+    }
+    spec.tokens.json_file = "linked/tokens.json".to_owned();
+    let err = write_all(&spec).unwrap_err();
+    assert!(matches!(err, ExportError::Outside { .. }), "{err}");
+    assert!(!outside.path().join("tokens.json").exists());
+}
