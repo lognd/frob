@@ -184,3 +184,37 @@ fn qualified_react_hook_and_unrelated_calls_are_discovered_correctly() {
     let outside = "function C() { setInterval(f, 1); useEffect(() => {}, []); }";
     assert!(sites(outside).is_empty());
 }
+
+// frob:ticket 01M9R5M31H5VR9155HZFYZDNK1
+// frob:tests crates/grimble-lints/src/effect.rs::pair_of
+#[test]
+fn global_qualified_timers_in_an_effect_fire_like_bare_ones() {
+    for q in ["window", "globalThis", "self"] {
+        let src = format!(
+            "function C() {{ useEffect(() => {{ const id = {q}.setInterval(tick, 10); }}, []); }}"
+        );
+        assert_eq!(
+            reasons(&src),
+            [("set-interval", Certainty::Certain, Reason::NoCleanup)],
+            "{q}"
+        );
+    }
+    let clean = "function C() { useEffect(() => { const id = window.setTimeout(f, 1); \
+                 return () => window.clearTimeout(id); }, []); }";
+    assert!(sites(clean).is_empty());
+}
+
+// frob:ticket 01M9R5M31H5VR9155HZFYZDNK1
+// frob:tests crates/grimble-lints/src/effect.rs::effect_callback
+#[test]
+fn an_effect_passed_by_name_is_judged_like_an_inline_one() {
+    let leaky = "function C() { const eff = () => { const id = setInterval(tick, 10); }; \
+                 useEffect(eff, []); }";
+    assert_eq!(
+        reasons(leaky),
+        [("set-interval", Certainty::Certain, Reason::NoCleanup)]
+    );
+    let clean = "function C() { const eff = () => { const id = setInterval(tick, 10); \
+                 return () => clearInterval(id); }; useEffect(eff, []); }";
+    assert!(sites(clean).is_empty());
+}

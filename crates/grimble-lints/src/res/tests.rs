@@ -142,3 +142,19 @@ fn every_adapter_language_scans_and_only_the_js_family_yields_the_site() {
         assert_eq!(sites.len(), usize::from(js_family), "{}", language.name());
     }
 }
+
+// frob:ticket 01M9R5M31H5VR9155HZFYZDNK1
+// frob:tests crates/grimble-lints/src/res.rs::scan
+#[test]
+fn a_controller_only_read_for_its_signal_is_certain_like_pair001() {
+    assert_eq!(
+        found(
+            "function f(u) { const ctl = new AbortController(); fetch(u, { signal: ctl.signal }); }\n"
+        ),
+        [("abort-controller", Certainty::Certain)]
+    );
+    assert_eq!(
+        found("function f(u) { const ctl = new AbortController(); keep(ctl); }\n"),
+        [("abort-controller", Certainty::Unknown)]
+    );
+}

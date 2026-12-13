@@ -95,8 +95,10 @@ fn args_of(call: Node<'_>) -> Vec<Node<'_>> {
         .unwrap_or_default()
 }
 
-/// The hook name when `call` is `useEffect(..)` or `React.useEffect(..)`.
-fn effect_callback<'t>(call: Node<'t>, src: &str) -> Option<Node<'t>> {
+/// The effect callback when `call` is `useEffect(..)` or `React.useEffect(..)`: an inline function,
+/// or an identifier naming a function declared in the file.
+// frob:ticket 01M9R5M31H5VR9155HZFYZDNK1
+fn effect_callback<'t>(call: Node<'t>, root: Node<'t>, src: &str) -> Option<Node<'t>> {
     if call.kind() != "call_expression" {
         return None;
     }
@@ -105,10 +107,14 @@ fn effect_callback<'t>(call: Node<'t>, src: &str) -> Option<Node<'t>> {
     if !EFFECT_HOOKS.contains(&name) {
         return None;
     }
-    args_of(call)
-        .first()
-        .copied()
-        .filter(|a| is_function(a.kind()))
+    let first = args_of(call).first().copied()?;
+    if is_function(first.kind()) {
+        Some(first)
+    } else if first.kind() == "identifier" {
+        local_function(root, text(first, src), src)
+    } else {
+        None
+    }
 }
 
 fn is_async(f: Node<'_>) -> bool {
@@ -336,6 +342,9 @@ fn hook_name(head: &str) -> &str {
 }
 
 /// The [`PAIRS`] entry whose acquire the call `c` is, if any.
+///
+/// A timer or `fetch` qualified by a global object (`window.setInterval`) is the same acquire.
+// frob:ticket 01M9R5M31H5VR9155HZFYZDNK1
 fn pair_of(c: &UCall) -> Option<&'static Pair> {
     let member = match c.kind.as_str() {
         "method" => c.head.strip_prefix('.'),
@@ -343,7 +352,13 @@ fn pair_of(c: &UCall) -> Option<&'static Pair> {
         _ => None,
     };
     PAIRS.iter().find(|p| match p.start {
-        Start::Call(name) => c.kind == "call" && member.is_none() && c.head == name,
+        Start::Call(name) => {
+            c.kind == "call"
+                && (c.head == name
+                    || ["window.", "globalThis.", "self."]
+                        .iter()
+                        .any(|q| c.head.strip_prefix(q) == Some(name)))
+        }
         Start::Method(name) => member == Some(name),
         Start::New(ctor) => c.kind == "new" && c.head == ctor,
     })
@@ -540,6 +555,7 @@ fn judge(
 /// # Errors
 ///
 /// [`ScanError::Parse`] when the file does not parse within the limits.
+// frob:ticket 01M9R5M31H5VR9155HZFYZDNK1
 pub fn scan(language: Language, text: &str) -> Result<Vec<Site>, ScanError> {
     if !matches!(
         language,
@@ -562,7 +578,7 @@ pub fn scan(language: Language, text: &str) -> Result<Vec<Site>, ScanError> {
         let Some(call) = node_at(root, hook.start, hook.end, "call_expression") else {
             continue;
         };
-        let Some(func) = effect_callback(call, text) else {
+        let Some(func) = effect_callback(call, root, text) else {
             continue;
         };
         let asynchronous = is_async(func);

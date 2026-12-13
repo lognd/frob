@@ -459,6 +459,23 @@ pub(crate) fn count_word(haystack: &str, word: &str) -> usize {
         .count()
 }
 
+/// Mentions of `name` that only read its `.signal`: a signal cannot abort the controller, so such a
+/// mention does not let the handle escape.
+// frob:ticket 01M9R5M31H5VR9155HZFYZDNK1
+fn signal_reads(haystack: &str, name: &str) -> usize {
+    let ident = |c: char| c.is_alphanumeric() || c == '_' || c == '$';
+    haystack
+        .match_indices(name)
+        .filter(|(i, _)| {
+            let after = &haystack[i + name.len()..];
+            !haystack[..*i].chars().next_back().is_some_and(ident)
+                && after
+                    .strip_prefix(".signal")
+                    .is_some_and(|r| !r.chars().next().is_some_and(ident))
+        })
+        .count()
+}
+
 pub(crate) fn span(start: usize, end: usize) -> TextRange {
     let clamp = |n: usize| TextSize::new(u32::try_from(n).unwrap_or(u32::MAX));
     TextRange::new(clamp(start), clamp(end))
@@ -493,6 +510,7 @@ fn acquires<'a>(pair: &Pair, c: &'a Call, maps: &[String]) -> Option<&'a str> {
 /// # Errors
 ///
 /// [`ScanError::Model`] when the universal model of the file cannot be built.
+// frob:ticket 01M9R5M31H5VR9155HZFYZDNK1
 pub fn scan(language: Language, text: &str) -> Result<Vec<Site>, ScanError> {
     if !matches!(
         language,
@@ -532,7 +550,7 @@ pub fn scan(language: Language, text: &str) -> Result<Vec<Site>, ScanError> {
                 Some(Some(name)) => {
                     let scope_text = text.get(lo..hi).unwrap_or_default();
                     let bare = name.rsplit('.').next().unwrap_or(name);
-                    if count_word(scope_text, bare) > 1 {
+                    if count_word(scope_text, bare) - signal_reads(scope_text, bare) > 1 {
                         Certainty::Unknown
                     } else {
                         Certainty::Certain
