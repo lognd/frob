@@ -4,7 +4,8 @@ title = "DOC007 message suggests frob:waive DOC007 which yields DSL001; frob:acc
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T21:59:33Z"
-updated = "2026-12-12T21:59:33Z"
+updated = "2026-12-13T03:51:32Z"
 +++
