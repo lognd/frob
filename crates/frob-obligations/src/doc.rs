@@ -122,7 +122,33 @@ fn resolve(base_dir: &Path, rel: &str) -> Option<PathBuf> {
         })
 }
 
-/// Heading slugs of markdown `text` at `path`.
+// frob:ticket 01M9PGVCC857XK3PDJDYS6Q03V
+/// The `id` and `name` values of the `<a ..>` tags in `text`: explicit anchors a link may target.
+fn html_anchor_ids(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut rest = text;
+    while let Some(i) = rest.find("<a ") {
+        rest = &rest[i + 3..];
+        let tag = rest.split('>').next().unwrap_or("");
+        for attr in ["id", "name"] {
+            let needle = format!("{attr}=\"");
+            let mut from = 0;
+            while let Some(p) = tag[from..].find(&needle) {
+                let at = from + p;
+                let boundary = at == 0 || tag.as_bytes()[at - 1].is_ascii_whitespace();
+                let start = at + needle.len();
+                if let (true, Some(len)) = (boundary, tag[start..].find('"')) {
+                    out.push(tag[start..start + len].to_owned());
+                }
+                from = start;
+            }
+        }
+    }
+    out
+}
+
+// frob:ticket 01M9PGVCC857XK3PDJDYS6Q03V
+/// Heading slugs of markdown `text` at `path`, plus its explicit `<a id="..">` anchors.
 fn heading_slugs(path: &str, text: &str) -> HashSet<String> {
     let entry = FileEntry {
         path: path.to_owned(),
@@ -137,6 +163,7 @@ fn heading_slugs(path: &str, text: &str) -> HashSet<String> {
             Target::Anchor(slug) => Some(slug.clone()),
             _ => None,
         })
+        .chain(html_anchor_ids(text))
         .collect()
 }
 
@@ -263,6 +290,16 @@ fn with_moved(msg: String, root: &Path, rel: &str, anchor: Option<&str>) -> Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // frob:ticket 01M9PGVCC857XK3PDJDYS6Q03V
+    // frob:tests crates/frob-obligations/src/doc.rs::heading_slugs
+    #[test]
+    fn explicit_html_anchors_count_as_link_targets() {
+        let text = "# Title\n\n| <a id=\"d56\"></a>D56 | x |\n<a name=\"old\" href=\"#x\">y</a>\n<a href=\"#xid=\"z\"></a>\n";
+        let s = heading_slugs("a.md", text);
+        assert!(s.contains("d56") && s.contains("old") && s.contains("title"));
+        assert!(!s.contains("z"));
+    }
 
     #[test]
     fn destinations_and_schemes() {

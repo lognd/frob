@@ -382,19 +382,30 @@ mod lines_tests {
         json!({"rule": rule, "severity": severity, "file": "a.html", "line": line, "column": 1, "message": message})
     }
 
-    // frob:ticket 01M9P8GN16P2G6Q3TXZ1BDAD9S
-    // frob:tests crates/gob-product/src/check.rs::lines_of
-    #[test]
-    fn many_unresolved_rows_fold_by_place_and_keep_their_order() {
+    fn many_rows() -> Vec<String> {
         let mut findings = Vec::new();
         for line in 1..=3000u64 {
             findings.push(row("TW001", "unresolved", line, "no tailwind"));
             findings.push(row("TW004", "unresolved", line, "no tailwind"));
         }
         findings.push(row("SCENE002", "error", 1, "no data-id"));
-        let lines = lines_of("crunk", &json!({"findings": findings}));
+        lines_of("crunk", &json!({"findings": findings}))
+    }
+
+    // frob:ticket 01M9P8GN16P2G6Q3TXZ1BDAD9S
+    // frob:tests crates/gob-product/src/check.rs::lines_of
+    #[test]
+    fn many_unresolved_rows_fold_by_place() {
+        let lines = many_rows();
         assert_eq!(lines.len(), 3001);
         assert_eq!(lines[0], "a.html:1:1: unresolved TW001, TW004 no tailwind");
+    }
+
+    // frob:ticket 01M9P8GN16P2G6Q3TXZ1BDAD9S
+    // frob:tests crates/gob-product/src/check.rs::lines_of
+    #[test]
+    fn many_unresolved_rows_keep_their_order() {
+        let lines = many_rows();
         assert_eq!(
             lines[2999],
             "a.html:3000:1: unresolved TW001, TW004 no tailwind"
