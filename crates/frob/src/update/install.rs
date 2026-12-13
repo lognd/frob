@@ -17,6 +17,9 @@ use super::source::Asset;
 /// Largest binary an archive may unpack to.
 const MAX_BINARY: u64 = 512 * 1024 * 1024;
 
+/// Largest a `.tar.xz` may inflate to in memory: the binary plus room for the other release files.
+const MAX_UNPACKED: u64 = MAX_BINARY + 64 * 1024 * 1024;
+
 /// Why a release could not be installed; each message ends with what to do.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum InstallError {
@@ -275,9 +278,7 @@ pub fn extract(archive: &[u8], ext: &str, exe: &str) -> Result<Vec<u8>, InstallE
         }
         out
     } else {
-        let mut tar_bytes = Vec::new();
-        lzma_rs::xz_decompress(&mut Cursor::new(archive), &mut tar_bytes)
-            .map_err(|e| bad(e.to_string()))?;
+        let tar_bytes = unxz_bounded(archive, MAX_UNPACKED).map_err(bad)?;
         let mut tar = tar::Archive::new(Cursor::new(tar_bytes));
         let mut out = None;
         for entry in tar.entries().map_err(|e| bad(e.to_string()))? {
@@ -301,6 +302,45 @@ pub fn extract(archive: &[u8], ext: &str, exe: &str) -> Result<Vec<u8>, InstallE
         return Err(InstallError::NotExecutable(exe.to_owned()));
     }
     Ok(bytes)
+}
+
+/// A writer that refuses to take more than `left` more bytes, so a decompression bomb stops early.
+struct CappedVec {
+    /// Bytes written so far.
+    buf: Vec<u8>,
+    /// How many more bytes may be written.
+    left: u64,
+}
+
+impl std::io::Write for CappedVec {
+    fn write(&mut self, data: &[u8]) -> std::io::Result<usize> {
+        let n = u64::try_from(data.len()).unwrap_or(u64::MAX);
+        if n > self.left {
+            return Err(std::io::Error::other("decompressed archive is too large"));
+        }
+        self.left -= n;
+        self.buf.extend_from_slice(data);
+        Ok(data.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+/// Decompress an xz stream, refusing to hold more than `cap` bytes of output.
+///
+/// # Errors
+///
+/// The decoder's message when the stream is corrupt or inflates past `cap`.
+// frob:ticket 01M9R5FKTHNX77TJ5K0SYCN078
+fn unxz_bounded(archive: &[u8], cap: u64) -> Result<Vec<u8>, String> {
+    let mut out = CappedVec {
+        buf: Vec::new(),
+        left: cap,
+    };
+    lzma_rs::xz_decompress(&mut Cursor::new(archive), &mut out).map_err(|e| e.to_string())?;
+    Ok(out.buf)
 }
 
 /// The last `/` or `\` separated part of an archive entry name.
@@ -667,6 +707,18 @@ mod tests {
             extract(b"junk", "tar.xz", "frob"),
             Err(InstallError::BadArchive(..))
         ));
+    }
+
+    // frob:ticket 01M9R5FKTHNX77TJ5K0SYCN078
+    // frob:tests crates/frob/src/update/install.rs::unxz_bounded
+    #[test]
+    fn an_xz_stream_that_inflates_past_the_cap_is_refused_before_it_is_held() {
+        let body = vec![0u8; 100_000];
+        let mut xz = Vec::new();
+        lzma_rs::xz_compress(&mut Cursor::new(&body), &mut xz).expect("xz");
+        assert_eq!(unxz_bounded(&xz, 100_000).expect("fits"), body);
+        let err = unxz_bounded(&xz, 99_999).expect_err("over the cap");
+        assert!(err.contains("too large"), "{err}");
     }
 
     // frob:tests crates/frob/src/update/install.rs::looks_executable
