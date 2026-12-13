@@ -73,11 +73,12 @@ pub enum ScanError {
     Model(String),
 }
 
+// frob:ticket 01M9PN9R864ENY3KGX5VNMXW2W
 /// The adapter path whose extension selects the universal-model fold for `language`.
 fn model_path(language: Language) -> &'static str {
     match language {
-        Language::Rust => "time.rs",
-        _ => "time.py",
+        Language::Rust => "model.rs",
+        _ => "model.py",
     }
 }
 

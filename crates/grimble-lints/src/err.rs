@@ -75,16 +75,17 @@ pub enum ScanError {
     Model(String),
 }
 
+// frob:ticket 01M9PN9R864ENY3KGX5VNMXW2W
 /// The adapter path whose extension selects the fold for `language`, if a detector exists.
 fn model_path(language: Language) -> Option<&'static str> {
     match language {
-        Language::Rust => Some("err.rs"),
-        Language::Python => Some("err.py"),
+        Language::Rust => Some("model.rs"),
+        Language::Python => Some("model.py"),
         Language::TypeScript => Some("err.ts"),
         Language::Tsx => Some("err.tsx"),
         Language::JavaScript => Some("err.js"),
         Language::Jsx => Some("err.jsx"),
-        Language::CSharp => Some("err.cs"),
+        Language::CSharp => Some("model.cs"),
         _ => None,
     }
 }

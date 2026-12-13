@@ -77,6 +77,7 @@ mod field_writes;
 // frob:ticket 01M44YQW33GJMXQ8PQBECEBCQ1
 mod dotnet;
 mod fold;
+mod fold_memo;
 mod graph;
 mod markdown;
 mod model;

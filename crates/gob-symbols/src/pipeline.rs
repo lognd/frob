@@ -113,7 +113,10 @@ fn input_of<'a>(entry: &'a FileEntry, digest: &'a str, text_len: usize) -> FileI
     }
 }
 
+// frob:ticket 01M9PN9R864ENY3KGX5VNMXW2W
 /// Folds one file's `text` into its term, scope graph and compatibility view.
+///
+/// The same path, digest and text fold once per process (see `fold_memo`); later calls get a copy.
 ///
 /// Adapter-less files fold to one opaque unit at F0; `text` is not read for them.
 ///
@@ -133,8 +136,16 @@ pub fn fold_file(entry: &FileEntry, text: &str) -> Result<Folded, crate::FoldErr
         return opaque_fold(&input);
     };
     let input = input_of(entry, &digest, text.len());
-    let tree = adapter.parse(text, &ParseLimits::default());
-    adapter.fold(&tree, &input)
+    let key = (
+        entry.path.clone(),
+        digest.clone(),
+        blake3::hash(text.as_bytes()).to_hex().to_string(),
+        format!("{:?}", entry.language),
+    );
+    crate::fold_memo::shared().get_or_fold(key, text.len(), || {
+        let tree = adapter.parse(text, &ParseLimits::default());
+        adapter.fold(&tree, &input)
+    })
 }
 
 // frob:ticket 01M68YF34HSMN38Y5MXEDBM1EV

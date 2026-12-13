@@ -9,12 +9,13 @@ use tree_sitter::Node;
 
 use crate::effect::model_path;
 
+// frob:ticket 01M9PN9R864ENY3KGX5VNMXW2W
 /// The adapter path whose extension selects the universal-model fold for `language`.
 fn path_model_path(language: Language) -> &'static str {
     match language {
-        Language::Rust => "path.rs",
-        Language::Python => "path.py",
-        Language::CSharp => "path.cs",
+        Language::Rust => "model.rs",
+        Language::Python => "model.py",
+        Language::CSharp => "model.cs",
         other => model_path(other),
     }
 }

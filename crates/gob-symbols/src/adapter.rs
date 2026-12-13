@@ -110,7 +110,7 @@ pub struct FileInput<'a> {
 }
 
 /// The output of [`Adapter::fold`].
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Folded {
     /// The sorted term of the artifact.
     pub term: Term,

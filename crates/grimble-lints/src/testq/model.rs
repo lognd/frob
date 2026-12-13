@@ -10,12 +10,13 @@ use crate::fn_spans;
 
 pub(super) use crate::fn_spans::covers;
 
+// frob:ticket 01M9PN9R864ENY3KGX5VNMXW2W
 /// The adapter path whose extension selects the universal-model fold for `language`.
 fn model_path(language: Language) -> &'static str {
     match language {
-        Language::Rust => "testq.rs",
-        Language::Python => "testq.py",
-        Language::CSharp => "testq.cs",
+        Language::Rust => "model.rs",
+        Language::Python => "model.py",
+        Language::CSharp => "model.cs",
         other => effect::model_path(other),
     }
 }
