@@ -1041,6 +1041,40 @@ fn a_branch_touching_an_out_of_scope_file_still_fires_scope001() {
     assert!(hits[0].contains("src/c/lib.rs"), "{hits:?}");
 }
 
+// frob:ticket 01M9PY6V1PVBJGRXYT77NVX50C
+// frob:tests crates/frob-check/src/scope.rs::without_merged_fragments
+#[test]
+fn fragments_already_on_the_default_base_are_not_scope001_but_new_foreign_ones_are() {
+    let merged = "changelog.d/01ARZ3NDEKTSV4RRFFQ69G5FAV.fixed.md";
+    let fresh = "changelog.d/01ARZ3NDEKTSV4RRFFQ69G5FAW.fixed.md";
+    let (dir, id) = branched(
+        &[
+            ("src/a/lib.rs", "pub fn a() {}\n"),
+            (merged, "merged\n"),
+            (fresh, "new\n"),
+        ],
+        &[(merged, "merged\n")],
+    );
+    let repo = Repo::discover(dir.path()).expect("discover");
+    let root = repo
+        .merge_base("main", "work")
+        .expect("merge base")
+        .expect("common ancestor")
+        .to_string();
+    // The lease base stays at the old root commit, as after `work --here` then a merge of main.
+    let r = run(
+        dir.path(),
+        &CheckOptions {
+            base: Some(root),
+            ..ticket_opts(&id)
+        },
+    )
+    .expect("run");
+    let hits = scope001_paths(&r);
+    assert_eq!(hits.len(), 1, "{hits:?}");
+    assert!(hits[0].contains(fresh), "{hits:?}");
+}
+
 #[test]
 fn the_ledger_directory_is_exempt_from_scope001() {
     let (dir, id) = branched(

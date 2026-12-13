@@ -409,6 +409,35 @@ pub(crate) fn branch_changes(
     Ok(paths)
 }
 
+/// `paths` minus other tickets' changelog fragments already on the default base, byte for byte.
+///
+/// A branch that took in `fallback` while its lease base stayed older sees every merged ticket's
+/// fragment in its diff; those are not this branch's changes. A fragment the branch added or
+/// edited differs from `fallback` (or is absent there) and is kept. An unreadable side keeps it.
+// frob:ticket 01M9PY6V1PVBJGRXYT77NVX50C
+fn without_merged_fragments(
+    repo: &Repo,
+    root: &std::path::Path,
+    fallback: &str,
+    paths: Vec<RelPath>,
+) -> Vec<RelPath> {
+    paths
+        .into_iter()
+        .filter(|p| {
+            if !p.as_str().starts_with("changelog.d/") {
+                return true;
+            }
+            let there = repo.read_blob_at_capped(fallback, p.as_str(), gob_fs::MAX_CONFIG_BYTES);
+            let here = gob_fs::read_regular_capped(&root.join(p.as_str()), gob_fs::MAX_CONFIG_BYTES);
+            let merged = matches!((there, here), (Ok(Some(a)), Ok(Some(b))) if a == b.as_bytes());
+            if merged {
+                tracing::debug!(path = %p, fallback, "fragment already on the default base; not a branch change");
+            }
+            !merged
+        })
+        .collect()
+}
+
 // frob:ticket 01M4FEMT44H1WREASQ7EK8T90W
 /// The `ids` still to check against the base: under `ref_mode = branch` the ledger lives on the
 /// checked-out branch, so ids already present on that branch are resolved and dropped here.
@@ -465,6 +494,7 @@ fn unknown_on_fallback<'a>(ids: &[&'a str], fallback: &str, ledger: &Ledger) -> 
 
 // frob:ticket 01M413V8CDKKBSBV8JDV92VDGB
 // frob:ticket 01M4FDQ3841JN891PHV248NC9A
+// frob:ticket 01M9PY6V1PVBJGRXYT77NVX50C
 /// `SCOPE001` (diff against `base` versus the lease) and `TICK002` (referenced tickets on `base`).
 ///
 /// `base` is the effective base (explicit, else the lease-start commit, else `fallback`). When it
@@ -523,6 +553,7 @@ pub(crate) fn ticket_rules(
     let mut out = Vec::new();
     match branch_changes(&repo, base, state.ledger.config()) {
         Ok(paths) => {
+            let paths = without_merged_fragments(&repo, &snap.core.root, fallback, paths);
             out.extend(scope001(&paths, lease, shared));
             tracing::debug!(paths = paths.len(), "ticket diff set recorded");
             *diff = Some(paths.iter().map(|p| p.as_str().to_owned()).collect());
