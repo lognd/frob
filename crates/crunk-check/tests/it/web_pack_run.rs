@@ -201,6 +201,34 @@ fn a_preceding_comment_waives_an_html_element_and_a_font_face() {
     assert!(got.is_empty(), "{got:?}");
 }
 
+// frob:ticket 01M9PTHN6M57STGKYZ7E8MVYKV
+// frob:tests crates/crunk-rules/src/waiver.rs::covered_region
+#[test]
+fn a_trailing_comment_waives_the_html_element_on_its_line_and_no_other() {
+    let dir = planted(true);
+    let img = "<img src=\"y.webp\" width=\"1\" height=\"1\" loading=\"lazy\">";
+    write(
+        dir.path(),
+        "public/index.html",
+        &format!(
+            "<html lang=\"en\"><body>\n{img} <!-- crunk:waive A11Y101 reason=\"trailing\" -->\n</body></html>\n"
+        ),
+    );
+    let got = ids(dir.path(), &["A11Y101"]).expect("run");
+    assert!(got.is_empty(), "{got:?}");
+    // Negative twin: the same comment on an unrelated line, away from the element, waives nothing
+    // of that element.
+    write(
+        dir.path(),
+        "public/index.html",
+        &format!(
+            "<html lang=\"en\"><body>\n<p>x</p> <!-- crunk:waive A11Y101 reason=\"trailing\" -->\n\n{img}\n</body></html>\n"
+        ),
+    );
+    let got = ids(dir.path(), &["A11Y101"]).expect("run");
+    assert_eq!(got, vec!["A11Y101".to_owned()], "{got:?}");
+}
+
 /// `(rule, file)` of every finding of `root`'s run, sorted.
 fn fired(root: &Path) -> Vec<(String, String)> {
     let r = run(root, &CheckOptions::default()).expect("run");

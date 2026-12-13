@@ -1,0 +1,1 @@
+A trailing `crunk:waive` comment on the same line as an HTML element now waives that element's finding, as the quickstart says; the waived region of a trailing comment includes the line break that ends its line.

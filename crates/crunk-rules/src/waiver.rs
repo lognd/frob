@@ -203,6 +203,7 @@ fn unquote(after_open: &str) -> Option<(String, &str)> {
     None
 }
 
+// frob:ticket 01M9PTHN6M57STGKYZ7E8MVYKV
 /// The region a waiver at `offset` covers: its own line when code precedes the comment there,
 /// else from the next line carrying code to the first `;` (or the end of that line). `None` when
 /// nothing follows.
@@ -213,7 +214,12 @@ fn covered_region(
     line_end: usize,
 ) -> Option<Range<usize>> {
     if code_before_opener(&text[line_start..offset]) {
-        return Some(line_start..line_end);
+        // The line break is included: a markup span takes the break that follows its element, so
+        // a finding on the element on this line must lie inside the waiver.
+        let end = text[line_end..]
+            .strip_prefix('\n')
+            .map_or(line_end, |_| line_end + 1);
+        return Some(line_start..end);
     }
     let mut pos = line_end + 1;
     while pos < text.len() {
