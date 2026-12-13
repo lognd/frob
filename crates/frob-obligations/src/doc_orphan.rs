@@ -17,7 +17,7 @@ use crate::util::{def_id, finding_def};
 // frob:ticket 01M9P49ETMKNPDCXME9KHM5DDC
 const HEURISTIC: &str = "orphans are found by following markdown links from the root pages; \
     when a tool or a non-markdown reference is the page's only entry, defer it with \
-    `<!-- frob:defer DOC007 because=\"<reason>\" ticket=<ticket id> -->` on the page";
+    an HTML comment on the page that reads `frob:defer DOC007 because=\"<reason>\" ticket=<ticket id>`";
 
 /// True for a tracked markdown path.
 fn is_markdown(path: &str) -> bool {

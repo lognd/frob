@@ -591,6 +591,12 @@ mod tests {
             .long("max-bytes")
             .value_parser(clap::value_parser!(usize));
         assert_eq!(param_of(&bytes).schema["type"], "integer");
+    }
+
+    // frob:ticket 01M9NNF125911XS90V8EZY8WB3
+    // frob:tests crates/gob-cli/src/serve.rs::scalar_type
+    #[test]
+    fn an_untyped_argument_stays_a_string_in_the_tool_schema() {
         let name = Arg::new("name").long("name");
         assert_eq!(param_of(&name).schema["type"], "string");
     }

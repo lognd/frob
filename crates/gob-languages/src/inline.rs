@@ -8,13 +8,14 @@ use tree_sitter::{Node, Parser, Point};
 
 use crate::{Language, ParsedTree};
 
-/// Collect `inline` nodes (paragraph and heading text) of the block tree.
+// frob:ticket 01M9PD1E6Z4R4XKBMZ1N3K2Z3N
+/// Collect `inline` nodes (paragraph and heading text) and pipe-table cells of the block tree.
 fn inline_nodes(root: Node<'_>) -> Vec<Node<'_>> {
     let mut out = Vec::new();
     let mut cursor = root.walk();
     let mut stack = vec![root];
     while let Some(n) = stack.pop() {
-        if n.kind() == "inline" {
+        if matches!(n.kind(), "inline" | "pipe_table_cell") {
             out.push(n);
             continue;
         }
@@ -197,6 +198,13 @@ mod tests {
             dests("[a](<p q.md>) ![i](img.png \"t\")\n"),
             ["p q.md", "img.png"]
         );
+    }
+
+    // frob:ticket 01M9PD1E6Z4R4XKBMZ1N3K2Z3N
+    #[test]
+    fn links_in_table_cells_are_destinations() {
+        let src = "| Doc | Title |\n|---|---|\n| [a](x.md) | see [b](y.md) and `[c](z.md)` |\n";
+        assert_eq!(dests(src), ["x.md", "y.md"]);
     }
 
     #[test]

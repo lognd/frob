@@ -416,22 +416,27 @@ fn scalar(v: &Value) -> String {
 /// code is the contract, not the bytes.
 pub(crate) fn emit(exec: &Execution) {
     // frob:defer LOG001 because="the one place the CLI writes its rendered result to stdout" ticket=01M79PWQP03T5YH7QVM72KW077
-    let mut stdout = std::io::stdout().lock();
+    write_quietly(&mut std::io::stdout().lock(), &exec.stdout, "stdout");
     // frob:defer LOG001 because="the one place the CLI writes its rendered diagnostics to stderr" ticket=01M79PWQP03T5YH7QVM72KW077
-    let mut stderr = std::io::stderr().lock();
-    write_quietly(&mut stdout, &exec.stdout, "stdout");
-    write_quietly(&mut stderr, &exec.stderr, "stderr");
+    write_quietly(&mut std::io::stderr().lock(), &exec.stderr, "stderr");
 }
 
 /// Write `text` and flush; a reader that closed the pipe early (`| head`) is
 /// not a fault, so a broken pipe is silent and any other failure is logged.
 // frob:ticket 01M9P49FBDMD7M29KGT7CK94B1
 fn write_quietly(out: &mut impl std::io::Write, text: &str, stream: &str) {
-    if let Err(e) = out.write_all(text.as_bytes()).and_then(|()| out.flush())
-        && e.kind() != std::io::ErrorKind::BrokenPipe
-    {
+    if let Some(e) = write_failure(out, text) {
         tracing::warn!(error = %e, stream, "writing output failed");
     }
+}
+
+/// The failure of writing `text` to `out` that deserves a log line: none for success or a broken pipe.
+// frob:ticket 01M9P49FBDMD7M29KGT7CK94B1
+fn write_failure(out: &mut impl std::io::Write, text: &str) -> Option<std::io::Error> {
+    out.write_all(text.as_bytes())
+        .and_then(|()| out.flush())
+        .err()
+        .filter(|e| e.kind() != std::io::ErrorKind::BrokenPipe)
 }
 
 #[cfg(test)]
@@ -451,10 +456,13 @@ mod tests {
     }
 
     // frob:ticket 01M9P49FBDMD7M29KGT7CK94B1
-    // frob:tests crates/gob-cli/src/render.rs::write_quietly
+    // frob:tests crates/gob-cli/src/render.rs::write_failure
     #[test]
-    fn a_broken_pipe_is_silent_and_other_failures_do_not_panic() {
-        write_quietly(&mut Closed(std::io::ErrorKind::BrokenPipe), "x", "stdout");
+    fn a_broken_pipe_is_silent_and_other_failures_are_reported() {
+        let pipe = write_failure(&mut Closed(std::io::ErrorKind::BrokenPipe), "x");
+        assert!(pipe.is_none(), "{pipe:?}");
+        let other = write_failure(&mut Closed(std::io::ErrorKind::Other), "x");
+        assert_eq!(other.map(|e| e.kind()), Some(std::io::ErrorKind::Other));
         write_quietly(&mut Closed(std::io::ErrorKind::Other), "x", "stdout");
     }
 
