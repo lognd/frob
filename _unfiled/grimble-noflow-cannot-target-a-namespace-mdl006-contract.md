@@ -4,7 +4,8 @@ title = "grimble: noflow cannot target a namespace (MDL006); contract shape on a
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T22:35:47Z"
-updated = "2026-12-12T22:35:47Z"
+updated = "2026-12-13T03:51:16Z"
 +++
