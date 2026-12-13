@@ -4,7 +4,8 @@ title = "evidence --accepts fails unless the ticket already has acceptance crite
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-12T23:21:03Z"
-updated = "2026-12-12T23:21:03Z"
+updated = "2026-12-13T03:51:36Z"
 +++
