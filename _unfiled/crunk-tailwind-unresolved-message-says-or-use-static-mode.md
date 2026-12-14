@@ -4,9 +4,10 @@ title = "crunk Tailwind-unresolved message says 'or use static mode' but --stati
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-13T16:59:30Z"
-updated = "2026-12-13T16:59:30Z"
+updated = "2026-12-14T22:52:31Z"
 labels = ["no-story"]
 +++
 
