@@ -1,0 +1,10 @@
++++
+id = "01M9V015F3MERBR941PWVAG3HM"
+title = "tests assume trunk ref_mode after the orphan default"
+type = "bug"
+category = "todo"
+priority = "medium"
+reporter = "lognd"
+created = "2026-12-14T19:21:18Z"
+updated = "2026-12-14T19:21:18Z"
++++
