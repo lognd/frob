@@ -4,9 +4,10 @@ title = "grimble CAP001 suggested grant path (OrderService::notify) does not res
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T16:59:28Z"
-updated = "2026-12-13T16:59:28Z"
+updated = "2026-12-14T22:52:28Z"
 labels = ["no-story"]
 +++
 
