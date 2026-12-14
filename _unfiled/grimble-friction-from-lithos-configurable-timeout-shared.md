@@ -4,7 +4,8 @@ title = "grimble friction from lithos: configurable timeout, shared load for che
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 5
 reporter = "lognd"
 created = "2026-12-14T18:45:06Z"
-updated = "2026-12-14T18:45:06Z"
+updated = "2026-12-14T22:52:44Z"
 +++
