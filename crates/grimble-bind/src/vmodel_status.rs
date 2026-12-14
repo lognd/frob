@@ -316,7 +316,7 @@ struct Builder<'a> {
     by_entity: BTreeMap<&'a str, Vec<&'a ClauseResult>>,
 }
 
-impl<'a> Builder<'a> {
+impl Builder<'_> {
     fn evidence_of(&self, entity: &str, roles: &[Role]) -> Vec<EvItem> {
         let mut out = Vec::new();
         for cr in self.by_entity.get(entity).into_iter().flatten() {
@@ -461,7 +461,8 @@ fn collect_vmodel(
     satisfies: &mut Vec<(String, String)>,
 ) {
     // Group by full name so an `extend` part adds to its entity.
-    let mut kinds: BTreeMap<&str, (Option<Kind>, Option<String>, bool, usize)> = BTreeMap::new();
+    type Slot = (Option<Kind>, Option<String>, bool, usize);
+    let mut kinds: BTreeMap<&str, Slot> = BTreeMap::new();
     for rec in &idx.entities {
         if rec.entity.kind != EntityKind::Vmodel {
             continue;
