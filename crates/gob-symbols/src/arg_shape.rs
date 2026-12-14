@@ -386,14 +386,14 @@ fn is_parameter(src: &str, func: Node<'_>, ident: &str) -> bool {
 mod tests {
     use super::{arg_shape, arg_text, kwarg_text};
 
-    // frob:ticket 01M9R5PJ9Y40SNB0SEHK8D5ETZ
+    // frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
     // frob:tests crates/gob-symbols/src/arg_shape.rs::arg_shape
     fn shape_of(src: &str, needle: &str) -> Option<&'static str> {
         let start = src.find(needle).expect("needle");
         arg_shape("python", src, start, start + needle.len())
     }
 
-    // frob:ticket 01M9R5PJ9Y40SNB0SEHK8D5ETZ
+    // frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
     // frob:tests crates/gob-symbols/src/arg_shape.rs::arg_shape
     #[test]
     fn inline_arguments_are_classified_by_their_parse() {
@@ -413,22 +413,40 @@ mod tests {
         }
     }
 
-    // frob:ticket 01M9R5PJ9Y40SNB0SEHK8D5ETZ
+    // frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
     // frob:tests crates/gob-symbols/src/arg_shape.rs::arg_shape
     #[test]
     fn a_name_is_followed_through_its_single_assignment() {
         let src = "def f(cur, x):\n    q = f'select {x}'\n    cur.execute(q)\n";
         assert_eq!(shape_of(src, "cur.execute(q)"), Some("fstring"));
+    }
+
+    // frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
+    // frob:tests crates/gob-symbols/src/arg_shape.rs::arg_shape
+    #[test]
+    fn a_name_assigned_twice_is_not_followed() {
         let twice =
             "def f(cur, x):\n    q = f'select {x}'\n    q = 'select 1'\n    cur.execute(q)\n";
         assert_eq!(shape_of(twice, "cur.execute(q)"), Some("other"));
+    }
+
+    // frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
+    // frob:tests crates/gob-symbols/src/arg_shape.rs::arg_shape
+    #[test]
+    fn a_name_grown_by_augmented_assignment_is_a_concat() {
         let grown = "def f(cur, x):\n    q = 'select '\n    q += x\n    cur.execute(q)\n";
         assert_eq!(shape_of(grown, "cur.execute(q)"), Some("concat"));
+    }
+
+    // frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
+    // frob:tests crates/gob-symbols/src/arg_shape.rs::arg_shape
+    #[test]
+    fn a_parameter_is_not_followed() {
         let param = "def f(cur, q):\n    cur.execute(q)\n";
         assert_eq!(shape_of(param, "cur.execute(q)"), Some("other"));
     }
 
-    // frob:ticket 01M9R5PJ9Y40SNB0SEHK8D5ETZ
+    // frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
     // frob:tests crates/gob-symbols/src/arg_shape.rs::arg_shape
     #[test]
     fn other_languages_and_missing_calls_give_nothing() {

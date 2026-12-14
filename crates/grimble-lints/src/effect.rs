@@ -97,8 +97,21 @@ fn args_of(call: Node<'_>) -> Vec<Node<'_>> {
 
 /// The effect callback when `call` is `useEffect(..)` or `React.useEffect(..)`: an inline function,
 /// or an identifier naming a function declared in the file.
-// frob:ticket 01M9R5M31H5VR9155HZFYZDNK1
+// frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
 fn effect_callback<'t>(call: Node<'t>, root: Node<'t>, src: &str) -> Option<Node<'t>> {
+    let first = effect_first_arg(call, src)?;
+    if is_function(first.kind()) {
+        Some(first)
+    } else if first.kind() == "identifier" {
+        local_function(root, text(first, src), src)
+    } else {
+        None
+    }
+}
+
+/// The first argument of `call` when it is an effect-hook call (`useEffect(..)`, `React.useEffect(..)`).
+// frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
+fn effect_first_arg<'t>(call: Node<'t>, src: &str) -> Option<Node<'t>> {
     if call.kind() != "call_expression" {
         return None;
     }
@@ -107,14 +120,7 @@ fn effect_callback<'t>(call: Node<'t>, root: Node<'t>, src: &str) -> Option<Node
     if !EFFECT_HOOKS.contains(&name) {
         return None;
     }
-    let first = args_of(call).first().copied()?;
-    if is_function(first.kind()) {
-        Some(first)
-    } else if first.kind() == "identifier" {
-        local_function(root, text(first, src), src)
-    } else {
-        None
-    }
+    args_of(call).first().copied()
 }
 
 fn is_async(f: Node<'_>) -> bool {

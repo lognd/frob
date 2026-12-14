@@ -57,10 +57,12 @@ node repo_support : trusted {
   owns "proofs/**";
   owns "scripts/**";
   owns "tests/**";
-  may fs.read;
-  may fs.write;
-  may net.connect;
-  may process.spawn;
+  may fs.read because="repo support code (tests, scripts, packaging, fuzz targets) reads the repository tree and fixtures";
+  may fs.write because="repo support code (tests, scripts, packaging) writes temp dirs, generated files and build outputs";
+  may net.connect("127.0.0.1") because="support tests talk to loopback listeners they start themselves; nothing here reaches a remote host";
+  may net.connect("api.github.com") because="release and packaging scripts query the GitHub API for releases";
+  may net.connect("github.com") because="packaging scripts download release assets from github.com";
+  may process.spawn because="support tests and scripts run git, cargo and the built frob and crunk binaries";
 }
 
 /// The std rules compiled to Rust by `cargo dev gen std-rules`: no grants, so any ambient effect in them is CAP001.

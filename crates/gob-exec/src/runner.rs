@@ -959,7 +959,7 @@ mod tests {
         assert_eq!(out.stdout.trim(), "never");
     }
 
-    // frob:ticket 01M9R5FK7HB2A7F9YNX11RJ712
+    // frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
     // frob:tests crates/gob-exec/src/runner.rs::base_command
     #[test]
     fn a_git_spawn_overrides_the_repo_config_keys_that_run_a_network_program() {
@@ -996,7 +996,7 @@ mod tests {
         }
     }
 
-    // frob:ticket 01M9R5FK7HB2A7F9YNX11RJ712
+    // frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
     // frob:tests crates/gob-exec/src/runner.rs::probe_local_programs
     #[test]
     fn a_repo_local_program_is_neutralized_while_the_global_one_is_kept() {
@@ -1050,7 +1050,7 @@ mod tests {
         }
     }
 
-    // frob:ticket 01M9R5FK7HB2A7F9YNX11RJ712
+    // frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
     // frob:tests crates/gob-exec/src/runner.rs::parse_local_programs
     #[test]
     fn only_keys_a_repo_scope_sets_are_overridden() {
@@ -1069,8 +1069,20 @@ mod tests {
                 "core.gitproxy="
             ]
         );
+    }
+
+    // frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
+    // frob:tests crates/gob-exec/src/runner.rs::parse_local_programs
+    #[test]
+    fn user_only_settings_override_nothing() {
         let user_only = "global\tcredential.helper gh\nglobal\tcore.askpass x\n";
         assert!(super::parse_local_programs(user_only).is_empty());
+    }
+
+    // frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
+    // frob:tests crates/gob-exec/src/runner.rs::parse_local_programs
+    #[test]
+    fn a_repo_only_setting_is_reset_to_the_bare_program() {
         let bare = "local\tcore.sshcommand evil\n";
         assert_eq!(
             super::parse_local_programs(bare),

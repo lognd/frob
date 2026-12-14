@@ -308,7 +308,7 @@ mod tests {
         assert!(quiet.sites.is_empty());
     }
 
-    // frob:ticket 01M9R5KMCEGQGMEPGRFH3XWGST
+    // frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
     // frob:tests crates/grimble-lints/src/path.rs::scan
     #[test]
     fn host_path_in_a_format_string_is_still_flagged() {
@@ -330,6 +330,12 @@ mod tests {
                 .count();
             assert_eq!(hits, 1, "{src}");
         }
+    }
+
+    // frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
+    // frob:tests crates/grimble-lints/src/path.rs::scan
+    #[test]
+    fn a_regex_quantifier_in_a_path_string_is_not_a_host_path() {
         let quantifier = "fn f() { let a = \"/tmp/a{2,3}\"; }\n";
         let r = scan(Language::Rust, quantifier, &Options::default()).expect("parses");
         assert!(r.sites.is_empty());

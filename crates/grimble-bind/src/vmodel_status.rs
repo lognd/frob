@@ -331,15 +331,27 @@ fn case_stub(path: &str, input: &VInput<'_>) -> Option<bool> {
 }
 
 /// The resolution state of one clause result, before any `planned` marker.
+// frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
 fn resolved_state(cr: &ClauseResult, input: &VInput<'_>) -> EvState {
     if cr.clause.selector.is_none() {
-        // A ref or evidence ref: a document anchor or a code unit.
-        return if cr.lo() >= 1 {
-            EvState::Bound
-        } else {
-            EvState::Missing
-        };
+        return ref_state(cr);
     }
+    selector_state(cr, input)
+}
+
+/// A ref or evidence ref: a document anchor or a code unit.
+// frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
+fn ref_state(cr: &ClauseResult) -> EvState {
+    if cr.lo() >= 1 {
+        EvState::Bound
+    } else {
+        EvState::Missing
+    }
+}
+
+/// A selector clause: bound by a test unit, or by a real (non-stub) case path.
+// frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
+fn selector_state(cr: &ClauseResult, input: &VInput<'_>) -> EvState {
     let tests = cr
         .matches
         .iter()

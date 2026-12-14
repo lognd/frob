@@ -483,18 +483,37 @@ mod tests {
         }
     }
 
+    // frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
     // frob:tests crates/crunk-ingest/src/facts.rs::value_facts
     // frob:tests crates/crunk-ingest/src/facts.rs::reads_through
     #[test]
-    fn colours_and_lengths_nested_in_other_functions_are_facts() {
+    fn colours_nested_in_a_gradient_are_facts_with_their_spans() {
         let f = value_facts("linear-gradient(#123456, #654321)", 3, 16.0);
         assert_eq!(f.colors.len(), 2);
         assert_eq!(f.colors[0].span, (3 + 16, 3 + 23));
+    }
+
+    // frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
+    // frob:tests crates/crunk-ingest/src/facts.rs::value_facts
+    #[test]
+    fn a_colour_and_a_length_nested_in_drop_shadow_are_facts() {
         let f = value_facts("drop-shadow(0 0 4px #abcdef)", 0, 16.0);
         assert_eq!(f.colors.len(), 1);
         assert!(f.lengths.iter().any(|l| l.length.px == Some(4.0)));
+    }
+
+    // frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
+    // frob:tests crates/crunk-ingest/src/facts.rs::value_facts
+    #[test]
+    fn colours_in_light_dark_are_facts() {
         let f = value_facts("light-dark(#123456, rgb(1 2 3))", 0, 16.0);
         assert_eq!(f.colors.len(), 2);
+    }
+
+    // frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
+    // frob:tests crates/crunk-ingest/src/facts.rs::value_facts
+    #[test]
+    fn lengths_nested_in_clamp_and_min_are_facts() {
         let f = value_facts("clamp(11px, 3vw, 37px)", 0, 16.0);
         let px: Vec<_> = f.lengths.iter().map(|l| l.length.px).collect();
         assert!(
@@ -503,6 +522,12 @@ mod tests {
         );
         let f = value_facts("min(13px, 5%)", 0, 16.0);
         assert!(f.lengths.iter().any(|l| l.length.px == Some(13.0)));
+    }
+
+    // frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
+    // frob:tests crates/crunk-ingest/src/facts.rs::value_facts
+    #[test]
+    fn an_unreadable_colour_and_a_var_ref_in_a_gradient_are_reported() {
         let f = value_facts("radial-gradient(circle, rgb(zz), var(--a, #fff))", 0, 16.0);
         assert_eq!(f.unreadable_colors.len(), 1);
         assert_eq!(f.var_refs.len(), 1);

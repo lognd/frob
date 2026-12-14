@@ -1504,7 +1504,7 @@ mod protection_tests {
         assert_eq!(i.protection, "unresolved");
     }
 
-    // frob:ticket 01M9TRY860TJQJKAC5XCFM7989
+    // frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
     // frob:tests crates/frob/src/doctor.rs::protection_check
     #[test]
     fn non_orphan_layout_is_skipped() {
@@ -1512,8 +1512,8 @@ mod protection_tests {
         let mut i = info();
         let mut cfg = FrobConfig::default();
         cfg.tickets.ref_mode = crate::config::RefModeKnob::Trunk;
-        assert!(protection_check(&mut i, &cfg, REMOTE, &probe).is_none());
-        assert_eq!(i.protection, "skipped");
+        let no_finding = protection_check(&mut i, &cfg, REMOTE, &probe).is_none();
+        assert_eq!((no_finding, i.protection.as_str()), (true, "skipped"));
     }
 }
 
