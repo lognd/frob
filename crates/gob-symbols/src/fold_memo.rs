@@ -9,7 +9,7 @@ use crate::adapter::{FoldError, Folded, ParseStatus};
 
 // frob:ticket 01M9PN9R864ENY3KGX5VNMXW2W
 /// Total source bytes the memo keeps before it drops its oldest entries.
-const MEMO_BYTES: usize = 24 * 1024 * 1024;
+const MEMO_BYTES: usize = 0;
 
 // frob:ticket 01M9PN9R864ENY3KGX5VNMXW2W
 /// What a fold depends on: the path, the caller's digest, the text's own digest and the language.
