@@ -4,9 +4,10 @@ title = "crunk rule catalog prints only 'no pack is switched on in [packs]' on a
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-13T16:59:51Z"
-updated = "2026-12-13T16:59:51Z"
+updated = "2026-12-14T22:52:41Z"
 labels = ["no-story"]
 +++
 
