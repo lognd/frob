@@ -4,9 +4,10 @@ title = "frob doctor reports 'pytest not found' and Rust/Python toolchains for a
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T16:59:50Z"
-updated = "2026-12-13T16:59:50Z"
+updated = "2026-12-14T22:52:47Z"
 labels = ["no-story"]
 +++
 
