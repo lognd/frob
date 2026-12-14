@@ -4,7 +4,8 @@ title = "DOC007 remedy says frob:waive DOC007 carries the reason, but a standalo
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-14T18:51:36Z"
-updated = "2026-12-14T18:51:36Z"
+updated = "2026-12-14T22:52:35Z"
 +++
