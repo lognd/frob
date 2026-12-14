@@ -68,7 +68,7 @@ Query: Q16. Languages: code languages (not data, prose or style files).
 
 ## `call`
 
-a call; `.callee` is the callee as written, `.callee.name` its last segment, `.arg0.shape` the parsed shape of a Python call's first argument.
+a call; `.callee` is the callee as written, `.callee.name` its last segment, `.arg0.shape` the parsed shape of a Python call's first argument, `.arg0.text` the string it starts with, `.kw.<name>` the source text of a Python keyword argument (absent when not passed).
 
 Query: Q13, Q20. Languages: code languages (not data, prose or style files).
 
@@ -76,6 +76,7 @@ Query: Q13, Q20. Languages: code languages (not data, prose or style files).
 |---|---|---|---|
 | `.callee` | node | `"exit"` | never |
 | `.arg0` | node | `"exit"` | never |
+| `.kw` | node | `"exit"` | never |
 | `.args` | any | `args` | never |
 
 ## `cell`

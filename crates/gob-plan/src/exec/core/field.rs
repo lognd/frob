@@ -412,6 +412,8 @@ impl<'a> Reader<'a> {
                 Datum::text(c.rsplit(['.', ':']).next().unwrap_or(&c))
             }),
             ("arg0", "shape") => self.arg0_shape(node),
+            ("arg0", "text") => self.arg0_text(node),
+            ("kw", name) => self.kwarg(node, name),
             ("file", "path") => self.field(node, "path"),
             ("file", "bucket" | "component") => self.field(node, rest),
             ("target", "path" | "anchor") => match self.link_dest(node) {
@@ -437,18 +439,50 @@ impl<'a> Reader<'a> {
     ///
     /// frob:ticket 01M9R5PJ9Y40SNB0SEHK8D5ETZ
     fn arg0_shape(&self, node: NodeId) -> Datum {
+        let Some((source, start, end)) = self.python_call(node) else {
+            return Datum::Unknown;
+        };
+        gob_symbols::arg_shape("python", source, start, end).map_or(Datum::Unknown, Datum::text)
+    }
+
+    /// The text of a Python call's first argument up to its first substitution (`arg0.text`).
+    ///
+    /// frob:ticket 01M9RCNYRGQP0YKKTZQ57WC7ND
+    fn arg0_text(&self, node: NodeId) -> Datum {
+        let Some((source, start, end)) = self.python_call(node) else {
+            return Datum::Unknown;
+        };
+        gob_symbols::arg_text("python", source, start, end).map_or(Datum::Unknown, Datum::text)
+    }
+
+    /// The source text of keyword argument `name` of a Python call (`kw.<name>`); absent when the
+    /// call does not pass it.
+    ///
+    /// frob:ticket 01M9RCNYRGQP0YKKTZQ57WC7ND
+    fn kwarg(&self, node: NodeId, name: &str) -> Datum {
+        let Some((source, start, end)) = self.python_call(node) else {
+            return Datum::Unknown;
+        };
+        match gob_symbols::kwarg_text("python", source, start, end, name) {
+            None => Datum::Unknown,
+            Some(None) => Datum::Absent,
+            Some(Some(v)) => Datum::text(v),
+        }
+    }
+
+    /// The file text and byte range of a call node in a Python file; `None` otherwise.
+    ///
+    /// frob:ticket 01M9RCNYRGQP0YKKTZQ57WC7ND
+    fn python_call(&self, node: NodeId) -> Option<(&str, usize, usize)> {
         let gob_ir::Location::Text { range, .. } = self.model.term().node(node).location() else {
-            return Datum::Unknown;
+            return None;
         };
-        let Some(source) = self.source else {
-            return Datum::Unknown;
-        };
+        let source = self.source?;
         if !gob_symbols::is_python_path(self.file_path_str(node)) {
-            return Datum::Unknown;
+            return None;
         }
         let r = range.to_usize_range();
-        gob_symbols::arg_shape("python", source.as_str(), r.start, r.end)
-            .map_or(Datum::Unknown, Datum::text)
+        Some((source.as_str(), r.start, r.end))
     }
 
     fn kind(&self, node: NodeId) -> Datum {

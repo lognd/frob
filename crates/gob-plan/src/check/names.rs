@@ -918,6 +918,7 @@ impl<'a> Checker<'a> {
     }
 
     /// Resolve `x.f.g` against the variables in scope, the side-relation roots and the field tables.
+    // frob:ticket 01M9RCNYRGQP0YKKTZQ57WC7ND
     fn path(&mut self, p: &Path) -> Ty {
         let first = &p.segments[0];
         let mut ty = if let Some(v) = self.lookup(&first.text) {
@@ -937,7 +938,12 @@ impl<'a> Checker<'a> {
             self.unbound(first, NamePos::Var);
             return Ty::Any;
         };
-        for seg in &p.segments[1..] {
+        for (i, seg) in p.segments.iter().enumerate().skip(1) {
+            // `call.kw.<name>`: the keyword name is data, not a catalogued field.
+            if i == 2 && p.segments[1].text == "kw" && matches!(ty, Ty::Ref) {
+                ty = Ty::Str;
+                continue;
+            }
             ty = self.field_of(&ty, seg);
         }
         ty

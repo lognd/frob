@@ -125,7 +125,7 @@ pub use adapter::{
     ParseStatus, Precision,
 };
 pub use ambient::{AMBIENT_CLASSES, is_ambient_name};
-pub use arg_shape::arg_shape;
+pub use arg_shape::{arg_shape, arg_text, kwarg_text};
 pub use c::{CAdapter, is_c_path, is_cpp_path};
 pub use call_args::{ArgValue, CallArgs, call_args, subscript_args};
 pub use canon::{

@@ -229,10 +229,11 @@ pub const KINDS: &[Kind] = &[
         "call",
         "Q13, Q20",
         Answers::Code,
-        "a call; `.callee` is the callee as written, `.callee.name` its last segment, `.arg0.shape` the parsed shape of a Python call's first argument",
+        "a call; `.callee` is the callee as written, `.callee.name` its last segment, `.arg0.shape` the parsed shape of a Python call's first argument, `.arg0.text` the string it starts with, `.kw.<name>` the source text of a Python keyword argument (absent when not passed)",
         &[
             field("callee", FieldType::Ref, "\"exit\"", false),
             field("arg0", FieldType::Ref, "\"exit\"", false),
+            field("kw", FieldType::Ref, "\"exit\"", false),
             field("args", FieldType::Any, "args", false),
         ],
     ),

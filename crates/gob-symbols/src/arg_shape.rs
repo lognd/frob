@@ -29,6 +29,75 @@ thread_local! {
 /// `None` when the file is not Python, does not parse, or no call spans exactly those bytes.
 // frob:ticket 01M9R5PJ9Y40SNB0SEHK8D5ETZ
 pub fn arg_shape(language: &str, source: &str, start: usize, end: usize) -> Option<&'static str> {
+    with_first_arg(language, source, start, end, |src, first| {
+        Some(shape(src, first, 0))
+    })
+}
+
+/// The string text of the first positional argument of the Python call spanning `start..end`
+/// that is known before its first substitution, following a name through its one assignment:
+/// `"  SELECT * FROM t"` for a plain string, a triple-quoted string, an f-string cut at its first
+/// `{`, or a `+` / `%` / `.format` built string cut where the unknown part begins. `None` when the
+/// file is not Python, the call is not found, or the argument is not a string.
+// frob:ticket 01M9RCNYRGQP0YKKTZQ57WC7ND
+pub fn arg_text(language: &str, source: &str, start: usize, end: usize) -> Option<String> {
+    with_first_arg(language, source, start, end, |src, first| {
+        let (t, _) = known_text(src, first, 0)?;
+        Some(t)
+    })
+}
+
+/// The source text of keyword argument `name` of the Python call spanning `start..end`:
+/// `Some(Some("False"))` for `verify=False`, `Some(None)` when the call does not pass it, `None`
+/// when the file is not Python or the call is not found.
+// frob:ticket 01M9RCNYRGQP0YKKTZQ57WC7ND
+pub fn kwarg_text(
+    language: &str,
+    source: &str,
+    start: usize,
+    end: usize,
+    name: &str,
+) -> Option<Option<String>> {
+    with_call(language, source, start, end, |src, call| {
+        let args = call.child_by_field_name("arguments")?;
+        let mut c = args.walk();
+        let found = args.named_children(&mut c).find_map(|a| {
+            if a.kind() != "keyword_argument" {
+                return None;
+            }
+            let n = a.child_by_field_name("name")?;
+            (text(src, n) == name).then(|| a.child_by_field_name("value"))?
+        });
+        Some(found.map(|v| text(src, v).trim().to_string()))
+    })
+}
+
+// frob:ticket 01M9RCNYRGQP0YKKTZQ57WC7ND
+fn with_first_arg<T>(
+    language: &str,
+    source: &str,
+    start: usize,
+    end: usize,
+    f: impl FnOnce(&str, Node<'_>) -> Option<T>,
+) -> Option<T> {
+    with_call(language, source, start, end, |src, call| {
+        let args = call.child_by_field_name("arguments")?;
+        let mut c = args.walk();
+        let first = args
+            .named_children(&mut c)
+            .find(|a| !matches!(a.kind(), "keyword_argument" | "comment"))?;
+        f(src, first)
+    })
+}
+
+// frob:ticket 01M9RCNYRGQP0YKKTZQ57WC7ND
+fn with_call<T>(
+    language: &str,
+    source: &str,
+    start: usize,
+    end: usize,
+    f: impl FnOnce(&str, Node<'_>) -> Option<T>,
+) -> Option<T> {
     if language != "python" {
         return None;
     }
@@ -42,13 +111,75 @@ pub fn arg_shape(language: &str, source: &str, start: usize, end: usize) -> Opti
         }
         let tree = slot.as_ref()?;
         let call = find_call(tree.root(), start, end)?;
-        let args = call.child_by_field_name("arguments")?;
-        let mut c = args.walk();
-        let first = args
-            .named_children(&mut c)
-            .find(|a| !matches!(a.kind(), "keyword_argument" | "comment"))?;
-        Some(shape(&tree.text, first, 0))
+        f(&tree.text, call)
     })
+}
+
+/// The text a string-valued expression is known to start with, and whether that is all of it.
+// frob:ticket 01M9RCNYRGQP0YKKTZQ57WC7ND
+fn known_text(src: &str, n: Node<'_>, depth: usize) -> Option<(String, bool)> {
+    if depth > MAX_DEPTH {
+        return None;
+    }
+    match n.kind() {
+        "parenthesized_expression" => known_text(src, n.named_child(0)?, depth + 1),
+        "string" | "concatenated_string" => {
+            let mut out = String::new();
+            let complete = string_text(src, n, &mut out);
+            Some((out, complete))
+        }
+        "binary_operator" => {
+            let op = text(src, n.child_by_field_name("operator")?);
+            let (mut l, lc) = known_text(src, n.child_by_field_name("left")?, depth + 1)?;
+            match op {
+                "%" => Some((l, false)),
+                "+" if lc => {
+                    let right = known_text(src, n.child_by_field_name("right")?, depth + 1);
+                    let (r, rc) = right.unwrap_or_default();
+                    l.push_str(&r);
+                    Some((l, rc))
+                }
+                "+" => Some((l, false)),
+                _ => None,
+            }
+        }
+        "call" => {
+            let f = n.child_by_field_name("function")?;
+            let is_format = f.kind() == "attribute"
+                && f.child_by_field_name("attribute")
+                    .is_some_and(|a| text(src, a) == "format");
+            if !is_format {
+                return None;
+            }
+            let (t, _) = known_text(src, f.child_by_field_name("object")?, depth + 1)?;
+            Some((t, false))
+        }
+        "identifier" => {
+            let (rhs, augmented) = binding(src, n)?;
+            let (t, c) = known_text(src, rhs, depth + 1)?;
+            Some((t, c && !augmented))
+        }
+        _ => None,
+    }
+}
+
+/// Appends the literal text of a string node, stopping at its first substitution; false when it stopped.
+// frob:ticket 01M9RCNYRGQP0YKKTZQ57WC7ND
+fn string_text(src: &str, n: Node<'_>, out: &mut String) -> bool {
+    let mut c = n.walk();
+    for ch in n.children(&mut c) {
+        match ch.kind() {
+            "string_content" | "escape_sequence" => out.push_str(text(src, ch)),
+            "interpolation" => return false,
+            "string" => {
+                if !string_text(src, ch, out) {
+                    return false;
+                }
+            }
+            _ => {}
+        }
+    }
+    true
 }
 
 /// The `call` node spanning exactly `start..end`.
@@ -150,7 +281,30 @@ fn string_like(src: &str, n: Node<'_>, depth: usize) -> bool {
 /// The shape of a name through the one assignment that binds it in its function (or module).
 /// Two plain assignments, or a binding that is not an assignment (a parameter, a loop variable),
 /// give `other`; a `+=` onto a string-built name gives `concat`.
+// frob:ticket 01M9RCNYRGQP0YKKTZQ57WC7ND
 fn bound_shape(src: &str, name: Node<'_>, depth: usize) -> &'static str {
+    match binding(src, name) {
+        Some((rhs, true)) => {
+            let base = shape(src, rhs, depth + 1);
+            if matches!(
+                base,
+                "literal" | "fstring" | "concat" | "format" | "percent"
+            ) {
+                "concat"
+            } else {
+                "other"
+            }
+        }
+        Some((rhs, false)) => shape(src, rhs, depth + 1),
+        None => "other",
+    }
+}
+
+/// The right-hand side of the one plain assignment that binds `name` in its function (or
+/// module), and whether a `+=` also grows it. `None` for a parameter, a name bound twice, or a
+/// binding that is not a plain assignment.
+// frob:ticket 01M9RCNYRGQP0YKKTZQ57WC7ND
+fn binding<'t>(src: &str, name: Node<'t>) -> Option<(Node<'t>, bool)> {
     let ident = text(src, name);
     let mut scope = name.parent();
     while let Some(s) = scope {
@@ -159,9 +313,7 @@ fn bound_shape(src: &str, name: Node<'_>, depth: usize) -> &'static str {
         }
         scope = s.parent();
     }
-    let Some(scope) = scope else {
-        return "other";
-    };
+    let scope = scope?;
     let mut plain: Vec<Node<'_>> = Vec::new();
     let mut augmented = false;
     let mut opaque = false;
@@ -202,22 +354,11 @@ fn bound_shape(src: &str, name: Node<'_>, depth: usize) -> &'static str {
         }
     }
     if scope.kind() == "function_definition" && is_parameter(src, scope, ident) {
-        return "other";
+        return None;
     }
-    match (plain.len(), augmented, opaque) {
-        (1, true, false) => {
-            let base = shape(src, plain[0], depth + 1);
-            if matches!(
-                base,
-                "literal" | "fstring" | "concat" | "format" | "percent"
-            ) {
-                "concat"
-            } else {
-                "other"
-            }
-        }
-        (1, false, false) => shape(src, plain[0], depth + 1),
-        _ => "other",
+    match (plain.len(), opaque) {
+        (1, false) => Some((plain[0], augmented)),
+        _ => None,
     }
 }
 
@@ -248,7 +389,7 @@ fn is_parameter(src: &str, func: Node<'_>, ident: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::arg_shape;
+    use super::{arg_shape, arg_text, kwarg_text};
 
     // frob:ticket 01M9R5PJ9Y40SNB0SEHK8D5ETZ
     // frob:tests crates/gob-symbols/src/arg_shape.rs::arg_shape
@@ -298,5 +439,43 @@ mod tests {
     fn other_languages_and_missing_calls_give_nothing() {
         assert_eq!(arg_shape("rust", "f(1)", 0, 4), None);
         assert_eq!(arg_shape("python", "f(1)", 0, 3), None);
+    }
+
+    // frob:ticket 01M9RCNYRGQP0YKKTZQ57WC7ND
+    // frob:tests crates/gob-symbols/src/arg_shape.rs::arg_text
+    #[test]
+    fn arg_text_is_the_literal_head_of_the_first_argument() {
+        let text_of = |src: &str, needle: &str| {
+            let start = src.find(needle).expect("needle");
+            arg_text("python", src, start, start + needle.len())
+        };
+        let triple = "cur.execute(\"\"\"\n    SELECT * FROM t\"\"\")";
+        assert_eq!(
+            text_of(triple, triple).as_deref(),
+            Some("\n    SELECT * FROM t")
+        );
+        let f = "cur.execute(f\"SELECT * FROM {t}\")";
+        assert_eq!(text_of(f, f).as_deref(), Some("SELECT * FROM "));
+        let cat = "cur.execute(\"DELETE FROM t \" + extra)";
+        assert_eq!(text_of(cat, cat).as_deref(), Some("DELETE FROM t "));
+        let bound = "def g(cur):\n    q = 'SELECT * FROM t'\n    cur.execute(q)\n";
+        assert_eq!(
+            text_of(bound, "cur.execute(q)").as_deref(),
+            Some("SELECT * FROM t")
+        );
+        let param = "def g(cur, q):\n    cur.execute(q)\n";
+        assert_eq!(text_of(param, "cur.execute(q)"), None);
+    }
+
+    // frob:ticket 01M9RCNYRGQP0YKKTZQ57WC7ND
+    // frob:tests crates/gob-symbols/src/arg_shape.rs::kwarg_text
+    #[test]
+    fn kwarg_text_reads_a_keyword_by_exact_name() {
+        let call = "requests.get(url, ssl_verify=False, verify  =  True)";
+        let kw = |name: &str| kwarg_text("python", call, 0, call.len(), name);
+        assert_eq!(kw("verify"), Some(Some("True".to_string())));
+        assert_eq!(kw("ssl_verify"), Some(Some("False".to_string())));
+        assert_eq!(kw("timeout"), Some(None));
+        assert_eq!(kwarg_text("rust", call, 0, call.len(), "verify"), None);
     }
 }
