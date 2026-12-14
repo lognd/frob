@@ -1,0 +1,1 @@
+`frob land` refuses with `E-LAND-BASE-REDIRECT` when the invoking checkout's `[tickets] ref` differs from the one the base's committed `frob.toml` declares, and a base CI job that never started (a `startup_failure`, no runner acquired it) is reported as Unresolved (`E-LAND-BASE-CI-INFRA` under `block_on_unknown_ci`) instead of `E-LAND-BASE-RED`.

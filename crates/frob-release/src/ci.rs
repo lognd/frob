@@ -154,6 +154,9 @@ struct CheckRunsPage {
     check_runs: Vec<CheckRun>,
 }
 
+/// The [`CiFailure::conclusion`] of a check whose job never started (no runner acquired it).
+pub const UNSTARTED: &str = "unstarted";
+
 /// One check run as GitHub reports it.
 #[derive(Debug, Deserialize)]
 struct CheckRun {
@@ -198,6 +201,7 @@ struct Check {
 
 impl From<CheckRun> for Check {
     /// Completed `success`, `skipped` and `neutral` pass; unfinished is pending; `cancelled` (a superseded run) is pending; every other conclusion fails (unknown is never green).
+    // frob:ticket 01M9TY88AM57NQMH2P8MKPF1NF
     fn from(r: CheckRun) -> Self {
         let verdict = if r.status == "completed" {
             match r.conclusion.as_deref() {
@@ -206,6 +210,8 @@ impl From<CheckRun> for Check {
                     tracing::warn!(check = %r.name, "check cancelled (superseded run); treating as pending");
                     Verdict::Pending
                 }
+                // A job no runner ever acquired (startup failure) says nothing about the code.
+                Some("startup_failure") => Verdict::Fail(UNSTARTED.to_owned()),
                 Some(other) => Verdict::Fail(other.to_owned()),
                 None => Verdict::Fail("no conclusion".to_owned()),
             }
@@ -744,6 +750,18 @@ mod tests {
                 running: vec!["dist".to_owned()]
             }
         );
+    }
+
+    // frob:ticket 01M9TY88AM57NQMH2P8MKPF1NF
+    #[test]
+    fn a_startup_failure_is_unstarted_not_a_code_failure() {
+        // frob:tests crates/frob-release/src/ci.rs::check_tip
+        let body = runs(&[("rust", "completed", Some("startup_failure"))]);
+        let fake = FakeGh::new(&body, NO_STATUS, None);
+        let CiState::Red { failures } = fake.tip(ORIGIN) else {
+            panic!("expected red");
+        };
+        assert_eq!(failures[0].conclusion, UNSTARTED);
     }
 
     #[test]

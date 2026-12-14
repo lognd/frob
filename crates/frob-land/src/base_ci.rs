@@ -38,6 +38,9 @@ pub const CODE_BASE_RED: &str = "E-LAND-BASE-RED";
 /// Stable code of the refusal when base CI is unreadable and `block_on_unknown_ci` is set.
 pub const CODE_BASE_UNKNOWN: &str = "E-LAND-BASE-CI-UNKNOWN";
 
+/// Stable code of the refusal when base CI jobs never started (infrastructure) and `block_on_unknown_ci` is set.
+pub const CODE_BASE_INFRA: &str = "E-LAND-BASE-CI-INFRA";
+
 /// The `[land]` table: which base CI checks gate a land and what an unreadable state does.
 #[derive(Debug, Clone, ConfigTable)]
 #[config(table = "land")]
@@ -202,7 +205,34 @@ impl LandConfig {
     }
 }
 
+// frob:ticket 01M9TY88AM57NQMH2P8MKPF1NF
+/// Report jobs that never started as Unresolved, or refuse with [`CODE_BASE_INFRA`] when `blocks`.
+fn note_unstarted(
+    gate: &mut Gate,
+    short: &str,
+    unstarted: &[frob_release::ci::CiFailure],
+    blocks: bool,
+) -> Result<(), LandError> {
+    if unstarted.is_empty() {
+        return Ok(());
+    }
+    let msg = format!(
+        "base CI at {short} has jobs that never started (runner shutdown or cancelled before start): {}",
+        join(unstarted.iter().map(|f| &f.name))
+    );
+    if blocks {
+        return Err(needs_action(
+            CODE_BASE_INFRA,
+            msg,
+            "rerun the base CI jobs, set `[land] block_on_unknown_ci = false`, or rerun with `--override-base-ci --reason <text>`",
+        ));
+    }
+    gate.warnings.push(format!("Unresolved: {msg}"));
+    Ok(())
+}
+
 /// Judge `state` of `sha` under `cfg`; `override_reason` lets a red or unreadable base through, audited.
+// frob:ticket 01M9TY88AM57NQMH2P8MKPF1NF
 pub(crate) fn judge(
     cfg: &LandConfig,
     state: CiState,
@@ -238,6 +268,12 @@ pub(crate) fn judge(
             }
             let (counted, ignored): (Vec<_>, Vec<_>) =
                 failures.into_iter().partition(|f| cfg.counts(&f.name));
+            // A job no runner acquired is infrastructure, not a verdict on the code.
+            let (unstarted, counted): (Vec<_>, Vec<_>) = counted
+                .into_iter()
+                .partition(|f| f.conclusion == frob_release::ci::UNSTARTED);
+            let blocks = cfg.block_on_unknown_ci && override_reason.is_none() && counted.is_empty();
+            note_unstarted(&mut gate, short, &unstarted, blocks)?;
             if !ignored.is_empty() {
                 gate.warnings.push(format!(
                     "base CI at {short} has failing checks that do not gate a land: {}",
@@ -561,6 +597,21 @@ mod tests {
             "~ABC1234 (CI red: rust (windows-latest))"
         );
         assert_eq!(blocker_line("~ABC1234", "  "), "~ABC1234");
+    }
+
+    // frob:ticket 01M9TY88AM57NQMH2P8MKPF1NF
+    // frob:tests crates/frob-land/src/base_ci.rs::judge
+    #[test]
+    fn an_unstarted_job_is_infrastructure_not_base_red() {
+        let mut c = fail("rust (linux)");
+        c.conclusion = frob_release::ci::UNSTARTED.to_owned();
+        let red = CiState::Red { failures: vec![c] };
+        let gate = judge(&cfg(), red.clone(), "abcdef0123456789", None).expect("not refused");
+        assert!(gate.warnings.iter().any(|w| w.contains("Unresolved")));
+        let mut strict = cfg();
+        strict.block_on_unknown_ci = true;
+        let e = judge(&strict, red, "abcdef0123456789", None).expect_err("refused");
+        assert_eq!(e.refusal().expect("refusal").code, CODE_BASE_INFRA);
     }
 
     // frob:tests crates/frob-land/src/base_ci.rs::judge

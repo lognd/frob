@@ -764,6 +764,7 @@ pub(crate) struct Begun {
 }
 
 // frob:ticket 01M4Z1ND9ZM2NPAFJBF67JHDV6
+// frob:ticket 01M9TY88AM57NQMH2P8MKPF1NF
 /// Open the repository at `root` and resolve the ticket `opts` names (shared by `land` and the train).
 pub(crate) fn begin(
     root: &Path,
@@ -780,6 +781,7 @@ pub(crate) fn begin(
     let view = here.ledger.show(id)?;
     let handle = view.summary.handle.clone();
     let base = frob_worktree::work::base_branch(&here.ledger);
+    refuse_redirected_base(&repo, &base, &here.ledger.config().ref_name)?;
     Ok(Begun {
         repo,
         cwd_root,
@@ -790,6 +792,43 @@ pub(crate) fn begin(
         handle,
         base,
     })
+}
+
+// frob:ticket 01M9TY88AM57NQMH2P8MKPF1NF
+/// The `[tickets] ref` the committed `frob.toml` declares, when it declares one different from `invoking`.
+pub(crate) fn redirected_ref(committed_toml: &str, invoking: &str) -> Option<String> {
+    let doc: toml::Table = committed_toml.parse().ok()?;
+    let declared = doc.get("tickets")?.get("ref")?.as_str()?;
+    (declared != invoking).then(|| declared.to_owned())
+}
+
+// frob:ticket 01M9TY88AM57NQMH2P8MKPF1NF
+/// Refuse a land whose invoking checkout names a base other than the one the base's own committed `frob.toml` names.
+///
+/// The invoking checkout is usually a ticket branch, so its `[tickets] ref` can differ from the base's;
+/// land must not let a branch redirect its own land.
+fn refuse_redirected_base(repo: &Repo, base: &str, invoking_ref: &str) -> Result<(), LandError> {
+    let committed = repo
+        .read_blob_at_capped(
+            &format!("refs/heads/{base}"),
+            "frob.toml",
+            gob_fs::MAX_CONFIG_BYTES,
+        )
+        .ok()
+        .flatten()
+        .and_then(|b| String::from_utf8(b).ok());
+    match committed.and_then(|t| redirected_ref(&t, invoking_ref)) {
+        Some(declared) => Err(needs_action(
+            "E-LAND-BASE-REDIRECT",
+            format!(
+                "this checkout's `[tickets] ref` is `{invoking_ref}` but `{base}:frob.toml` declares `{declared}`; refusing to land onto a base the checkout chose for itself"
+            ),
+            format!(
+                "align `[tickets] ref` in this checkout's frob.toml with `{base}`'s (`{declared}`)"
+            ),
+        )),
+        None => Ok(()),
+    }
 }
 
 // frob:ticket 01M4Z1ND9ZM2NPAFJBF67JHDV6
@@ -2242,6 +2281,19 @@ fn run_cleanup(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // frob:ticket 01M9TY88AM57NQMH2P8MKPF1NF
+    // frob:tests crates/frob-land/src/land.rs::redirected_ref
+    #[test]
+    fn a_committed_ref_differing_from_the_invoking_one_is_a_redirect() {
+        let toml = "[tickets]\nref = \"refs/heads/main\"\n";
+        assert_eq!(
+            redirected_ref(toml, "refs/heads/dev").as_deref(),
+            Some("refs/heads/main")
+        );
+        assert!(redirected_ref(toml, "refs/heads/main").is_none());
+        assert!(redirected_ref("", "refs/heads/dev").is_none());
+    }
 
     fn run_git(repo: &Repo, dir: &Path, args: &[&str]) {
         let run = git(repo, dir, args).expect("spawn git");
