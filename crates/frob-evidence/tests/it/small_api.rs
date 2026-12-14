@@ -11,6 +11,7 @@ use frob_ledger::model::TicketType;
 use frob_ledger::ops::NewTicket;
 
 /// A workspace over a fresh repository plus the id of one ticket in its ledger.
+// frob:ticket 01M9V015F3MERBR941PWVAG3HM
 fn workspace() -> (tempfile::TempDir, Workspace, frob_ledger::TicketId) {
     let dir = tempfile::tempdir().expect("tempdir");
     gob_git::Repo::init(dir.path()).expect("init");
@@ -18,6 +19,11 @@ fn workspace() -> (tempfile::TempDir, Workspace, frob_ledger::TicketId) {
     let mut text = std::fs::read_to_string(&config).expect("config");
     text.push_str("[user]\n\tname = Owner\n\temail = owner@example.com\n");
     std::fs::write(&config, text).expect("identity");
+    std::fs::write(
+        dir.path().join("frob.toml"),
+        "[tickets]\nref_mode = \"trunk\"\n",
+    )
+    .expect("frob.toml");
     let ws =
         Workspace::open(dir.path(), std::sync::Arc::new(gob_time::SystemClock)).expect("workspace");
     let t = ws

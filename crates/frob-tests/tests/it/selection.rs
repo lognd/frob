@@ -65,6 +65,7 @@ fn integration_quad() {
 ";
 
 /// Two crates (`beta` depends on `alpha`), committed on `main`; returns the dir and the base commit.
+// frob:ticket 01M9V015F3MERBR941PWVAG3HM
 fn fixture() -> (tempfile::TempDir, String) {
     let dir = tempfile::tempdir().expect("tempdir");
     let p = dir.path();
@@ -92,6 +93,7 @@ fn fixture() -> (tempfile::TempDir, String) {
     );
     write(p, "beta/src/lib.rs", BETA);
     write(p, "beta/tests/it.rs", BETA_IT);
+    write(p, "frob.toml", "[tickets]\nref_mode = \"trunk\"\n");
     git(p, &["add", "-A"]);
     git(p, &["commit", "-q", "-m", "base"]);
     let base = git(p, &["rev-parse", "HEAD"]);
@@ -259,7 +261,7 @@ fn test_verb_runs_the_selection_and_appends_evidence_in_a_leased_worktree() {
     write(
         p,
         "frob.toml",
-        "[evidence]\nnextest_profile = \"default\"\n",
+        "[tickets]\nref_mode = \"trunk\"\n\n[evidence]\nnextest_profile = \"default\"\n",
     );
     change_double(p);
 
@@ -332,6 +334,7 @@ class TestKit:
 ";
 
 /// A Python project (`pkg/calc.py`, `tests/test_calc.py`), committed on `main`; returns the dir and the base commit.
+// frob:ticket 01M9V015F3MERBR941PWVAG3HM
 fn python_fixture() -> (tempfile::TempDir, String) {
     let dir = tempfile::tempdir().expect("tempdir");
     let p = dir.path();
@@ -344,6 +347,7 @@ fn python_fixture() -> (tempfile::TempDir, String) {
     write(p, "conftest.py", "");
     write(p, "pkg/calc.py", CALC);
     write(p, "tests/test_calc.py", TEST_CALC);
+    write(p, "frob.toml", "[tickets]\nref_mode = \"trunk\"\n");
     git(p, &["add", "-A"]);
     git(p, &["commit", "-q", "-m", "base"]);
     let base = git(p, &["rev-parse", "HEAD"]);
@@ -463,7 +467,7 @@ fn dry_run_prints_the_resolved_pytest_runner() {
     write(
         dir.path(),
         "frob.toml",
-        "[tests]\npython = \"python3.12\"\n",
+        "[tickets]\nref_mode = \"trunk\"\n\n[tests]\npython = \"python3.12\"\n",
     );
     assert_eq!(dry(dir.path()), "python3.12 -m pytest");
 }

@@ -2,7 +2,7 @@
 
 > **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** user
 
-How-to (Diataxis: task). By default frob commits ledger events to your code
+How-to (Diataxis: task). With `ref_mode = "trunk"` frob commits ledger events to your code
 branch, so every ticket write is a commit there. With the ticket branch the
 ledger lives on a separate orphan branch, `frob-tickets`: ledger writes never
 touch any checkout's index or work tree, and code branches stay code-only (no
@@ -34,14 +34,26 @@ git add -A && git commit -m "chore: frob init"
 `ref_mode = "orphan"`, the default, means "write the ledger to the branch named
 by `[tickets] branch` (default `frob-tickets`)"; `[tickets] ref` stays your code
 base branch, the one `frob work` branches from and `frob land` advances. `frob
-init` writes `ref_mode` explicitly and creates the branch. A repository that
-keeps `ref_mode = "trunk"` (the layout before the default changed) switches with:
+init` writes `ref_mode` explicitly and creates the branch, so there is nothing
+more to switch on. `frob ticket branch init` is safe to run again; it creates
+the branch only when it is missing and otherwise reports `already`:
 
 ```sh
-sed 's/ref_mode = "trunk"/ref_mode = "orphan"/' frob.toml > frob.toml.new && mv frob.toml.new frob.toml
 frob ticket branch init
-git add -A && git commit -m "chore: ledger on the ticket branch"
+git status --short
 ```
+
+To keep the ledger on your code branch instead (the layout before the default
+changed), set `ref_mode = "trunk"` in `frob.toml` and commit it:
+
+```toml
+[tickets]
+ref_mode = "trunk"
+```
+
+A repository on trunk moves to the ticket branch by setting `ref_mode =
+"orphan"` (or deleting the line), running `frob ticket branch init`, and
+committing the config change.
 
 A repository created before the default changed and never given a `ref_mode`
 now reads as orphan; `frob doctor` warns when `tickets/` is still on the code
@@ -133,10 +145,11 @@ git add -A; git commit -m "init"
 frob init
 git add -A; git commit -m "chore: frob init"
 
-# flip the ledger to the orphan branch (instead of sed)
-(Get-Content frob.toml) -replace 'ref_mode = "trunk"', 'ref_mode = "orphan"' | Set-Content frob.toml -Encoding ascii
+# orphan is the default; this only confirms the branch exists
 frob ticket branch init
-git add -A; git commit -m "chore: ledger on the ticket branch"
+
+# to keep the ledger on the code branch instead
+(Get-Content frob.toml) -replace 'ref_mode = "orphan"', 'ref_mode = "trunk"' | Set-Content frob.toml -Encoding ascii
 ```
 
 ## Commit volume

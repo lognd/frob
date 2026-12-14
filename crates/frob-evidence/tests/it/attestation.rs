@@ -30,6 +30,7 @@ fn git(dir: &Path, args: &[&str]) -> String {
 }
 
 /// A repository on `main` with one commit and `attesters` written to its frob.toml.
+// frob:ticket 01M9V015F3MERBR941PWVAG3HM
 fn repo(attesters: &str) -> tempfile::TempDir {
     let dir = tempfile::tempdir().expect("tempdir");
     let p = dir.path();
@@ -40,7 +41,7 @@ fn repo(attesters: &str) -> tempfile::TempDir {
     git(p, &["config", "core.autocrlf", "false"]);
     std::fs::write(
         p.join("frob.toml"),
-        format!("[evidence]\nattesters = {attesters}\n"),
+        format!("[tickets]\nref_mode = \"trunk\"\n\n[evidence]\nattesters = {attesters}\n"),
     )
     .expect("write");
     git(p, &["add", "-A"]);

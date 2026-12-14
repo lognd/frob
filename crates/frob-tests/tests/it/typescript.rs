@@ -32,6 +32,7 @@ const VITEST_ID: &str = "src/api/client.test.ts::test$fetchUser_returns_the_id";
 const JEST_ID: &str = "legacy/src/sum.test.ts::suite$math::test$adds";
 
 /// The web conformance fixture plus a `legacy` member that uses jest, committed on `main`; returns the dir and base commit.
+// frob:ticket 01M9V015F3MERBR941PWVAG3HM
 fn fixture() -> (tempfile::TempDir, String) {
     let dir = tempfile::tempdir().expect("tempdir");
     let p = dir.path();
@@ -51,6 +52,7 @@ fn fixture() -> (tempfile::TempDir, String) {
     );
     write(p, "legacy/src/sum.ts", SUM);
     write(p, "legacy/src/sum.test.ts", SUM_TEST);
+    write(p, "frob.toml", "[tickets]\nref_mode = \"trunk\"\n");
     git(p, &["add", "-A"]);
     git(p, &["commit", "-q", "-m", "base"]);
     let base = git(p, &["rev-parse", "HEAD"]);

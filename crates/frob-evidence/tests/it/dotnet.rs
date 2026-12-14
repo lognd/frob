@@ -55,6 +55,7 @@ fn git(dir: &Path, args: &[&str]) {
 }
 
 /// A repository whose `frob.toml` points `[evidence.dotnet] path` at `dotnet` (the fake, or a missing path).
+// frob:ticket 01M9V015F3MERBR941PWVAG3HM
 fn repo(dotnet: &Path, trx: Option<&str>, exit: Option<u8>) -> tempfile::TempDir {
     let dir = tempfile::tempdir().expect("tempdir");
     let p = dir.path();
@@ -66,7 +67,7 @@ fn repo(dotnet: &Path, trx: Option<&str>, exit: Option<u8>) -> tempfile::TempDir
     std::fs::write(
         p.join("frob.toml"),
         format!(
-            "[evidence.dotnet]\npath = '{}'\n",
+            "[tickets]\nref_mode = \"trunk\"\n\n[evidence.dotnet]\npath = '{}'\n",
             Shown::with_home(dotnet, None)
         ),
     )
@@ -258,7 +259,7 @@ fn an_option_like_reference_and_a_missing_allowlist_entry_are_refused() {
     assert_eq!(count, 0);
     std::fs::write(
         dir.path().join("frob.toml"),
-        "[evidence]\nallowed_tools = [\"cargo\"]\n",
+        "[tickets]\nref_mode = \"trunk\"\n\n[evidence]\nallowed_tools = [\"cargo\"]\n",
     )
     .expect("frob.toml");
     let (code, out, err, count) = add_dotnet(dir.path(), "A.B.M");

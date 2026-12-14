@@ -36,6 +36,7 @@ fn git(dir: &Path, args: &[&str]) {
 }
 
 /// A repository on `main` with one commit whose message is `message`.
+// frob:ticket 01M9V015F3MERBR941PWVAG3HM
 fn repo(message: &str) -> tempfile::TempDir {
     let dir = tempfile::tempdir().expect("tempdir");
     let p = dir.path();
@@ -45,6 +46,8 @@ fn repo(message: &str) -> tempfile::TempDir {
     git(p, &["config", "user.email", "test@example.com"]);
     git(p, &["config", "core.autocrlf", "false"]);
     std::fs::write(p.join("data.txt"), "hello\n").expect("write");
+    // These tests keep the ledger on the working branch, so state the mode the default no longer gives.
+    std::fs::write(p.join("frob.toml"), "[tickets]\nref_mode = \"trunk\"\n").expect("frob.toml");
     git(p, &["add", "-A"]);
     git(p, &["commit", "-q", "-m", message]);
     dir
@@ -479,6 +482,7 @@ fn a_hyphen_led_ref_is_taken_whole() {
 }
 
 /// A repository holding a one-test cargo package, so nextest has something to match against.
+// frob:ticket 01M9V015F3MERBR941PWVAG3HM
 fn cargo_repo() -> tempfile::TempDir {
     let dir = tempfile::tempdir().expect("tempdir");
     let p = dir.path();
@@ -497,7 +501,7 @@ fn cargo_repo() -> tempfile::TempDir {
     // An explicit profile keeps an outer `NEXTEST_PROFILE` (set when this test runs under nextest) out of the probe.
     std::fs::write(
         p.join("frob.toml"),
-        "[evidence]\nnextest_profile = \"default\"\n",
+        "[tickets]\nref_mode = \"trunk\"\n\n[evidence]\nnextest_profile = \"default\"\n",
     )
     .expect("frob.toml");
     git(p, &["add", "-A"]);
@@ -817,6 +821,7 @@ fn captured_paths_become_placeholders_in_the_event_data() {
 }
 
 /// A repository with one passing and one failing pytest test (the failure message carries a non-ASCII letter).
+// frob:ticket 01M9V015F3MERBR941PWVAG3HM
 fn pytest_repo(allowed_tools: Option<&str>) -> tempfile::TempDir {
     let dir = repo("base");
     let p = dir.path();
@@ -829,7 +834,7 @@ fn pytest_repo(allowed_tools: Option<&str>) -> tempfile::TempDir {
     if let Some(tools) = allowed_tools {
         std::fs::write(
             p.join("frob.toml"),
-            format!("[evidence]\nallowed_tools = {tools}\n"),
+            format!("[tickets]\nref_mode = \"trunk\"\n\n[evidence]\nallowed_tools = {tools}\n"),
         )
         .expect("frob.toml");
     }

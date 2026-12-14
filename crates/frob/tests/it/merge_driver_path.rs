@@ -15,9 +15,19 @@ use serde_json::Value;
 const KEY: &str = "merge.frob-ledger.driver";
 
 /// A temp repository (never this repository's own config).
+// frob:ticket 01M9V015F3MERBR941PWVAG3HM
 fn repo() -> tempfile::TempDir {
     let dir = tempfile::tempdir().expect("tempdir");
     gob_git::Repo::init(dir.path()).expect("git init");
+    // `init` seeds the orphan ticket branch by default, which needs a commit author.
+    for (key, value) in [("user.name", "Test User"), ("user.email", "t@example.com")] {
+        let st = std::process::Command::new("git")
+            .args(["config", "--local", key, value])
+            .current_dir(dir.path())
+            .status()
+            .expect("git config");
+        assert!(st.success());
+    }
     dir
 }
 
