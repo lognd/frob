@@ -132,14 +132,13 @@ fn known_text(src: &str, n: Node<'_>, depth: usize) -> Option<(String, bool)> {
             let op = text(src, n.child_by_field_name("operator")?);
             let (mut l, lc) = known_text(src, n.child_by_field_name("left")?, depth + 1)?;
             match op {
-                "%" => Some((l, false)),
                 "+" if lc => {
                     let right = known_text(src, n.child_by_field_name("right")?, depth + 1);
                     let (r, rc) = right.unwrap_or_default();
                     l.push_str(&r);
                     Some((l, rc))
                 }
-                "+" => Some((l, false)),
+                "%" | "+" => Some((l, false)),
                 _ => None,
             }
         }
@@ -171,11 +170,7 @@ fn string_text(src: &str, n: Node<'_>, out: &mut String) -> bool {
         match ch.kind() {
             "string_content" | "escape_sequence" => out.push_str(text(src, ch)),
             "interpolation" => return false,
-            "string" => {
-                if !string_text(src, ch, out) {
-                    return false;
-                }
-            }
+            "string" if !string_text(src, ch, out) => return false,
             _ => {}
         }
     }
