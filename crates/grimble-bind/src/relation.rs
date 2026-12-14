@@ -349,6 +349,7 @@ fn residual(entity: &str, clause: &Clause, reason: Reason) -> Row {
     }
 }
 
+// frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
 fn selector_clause(code: &Code, entity: &str, clause: &Clause, sel: &Selector, rel: &mut Relation) {
     let pm = select_files(sel, &code.walk);
     code.prefold(pm.iter().map(|m| m.path.as_str()));
@@ -484,6 +485,7 @@ fn declared_js_title(sel: &Selector, file: &CodeFile) -> Option<String> {
         .then_some(title)
 }
 
+// frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
 fn ref_clause(
     code: &Code,
     cache: &UnitCache,

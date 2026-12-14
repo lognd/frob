@@ -298,6 +298,7 @@ fn grants_state(
     clippy::too_many_lines,
     reason = "one linear pipeline: model, relation, owners, rules, drift, grants"
 )]
+// frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
 pub fn bind(input: &BindInput<'_>) -> Binding {
     let model = model::load(input.model);
     let lock_path = input.root.join(gob_lock::file_name(PRODUCT));
