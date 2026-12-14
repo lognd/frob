@@ -4,7 +4,8 @@ title = "vmodel v2 slice 1: status --vmodel and VMOD001/004"
 type = "chore"
 category = "todo"
 priority = "medium"
+points = 5
 reporter = "lognd"
 created = "2026-12-14T19:12:11Z"
-updated = "2026-12-14T19:12:11Z"
+updated = "2026-12-14T22:52:36Z"
 +++
