@@ -54,8 +54,8 @@ expression: v
     "ledger": {
       "error": "[error]",
       "oid": null,
-      "protection": "skipped",
-      "protection_detail": null,
+      "protection": "unresolved",
+      "protection_detail": "no GitHub repository: set [mirror] repo or an origin remote",
       "reachable": false,
       "ref": "refs/heads/main"
     },
@@ -646,15 +646,28 @@ expression: v
     {
       "column": null,
       "file": null,
-      "fingerprint": "2ea2b451f086c09854e5c24dbab66445a4dabccf27039daeb7685cb5977d7584",
+      "fingerprint": "f654cce18cb34154662e5822629104ac528e852a99f8d1f1425437ecec13e947",
       "fix": null,
       "line": null,
-      "message": "missing materialized knob `tickets.ref_mode` in frob.toml (default \"trunk\"); run `frob init` (or `frob config sync`) to write it",
+      "message": "missing materialized knob `tickets.ref_mode` in frob.toml (default \"orphan\"); run `frob init` (or `frob config sync`) to write it",
       "message_origin": "std",
       "required": null,
       "rule": "CFG001",
       "severity": "error",
       "slug": "missing-materialized-knob"
+    },
+    {
+      "column": null,
+      "file": null,
+      "fingerprint": "208fca40bbef54dfb5ce6bca8b108c4821e12683912830dd3ff435549a713052",
+      "fix": null,
+      "line": null,
+      "message": "ledger branch `frob-tickets` protection could not be checked: no GitHub repository: set [mirror] repo or an origin remote",
+      "message_origin": "std",
+      "required": null,
+      "rule": "TICK011",
+      "severity": "unresolved",
+      "slug": "ledger-branch-unprotected"
     }
   ],
   "ok": true,

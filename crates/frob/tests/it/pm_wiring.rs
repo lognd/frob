@@ -45,6 +45,7 @@ impl Repo {
         git(dir.path(), &["config", "user.email", "test@example.com"]);
         git(dir.path(), &["config", "core.autocrlf", "false"]);
         let repo = Self { dir };
+        crate::common::seed_trunk(repo.path());
         assert_eq!(code(&repo.frob(&["init"])), 0);
         // `frob init` writes the driver itself; the merge below runs exactly what a user gets.
         let toml = repo.path().join("frob.toml");

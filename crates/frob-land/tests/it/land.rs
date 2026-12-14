@@ -104,6 +104,7 @@ impl Fixture {
     }
 
     /// A fixture with PM033 (the ready-queue rule) left on, for tests that read its message.
+    // frob:ticket 01M9TRY860TJQJKAC5XCFM7989
     fn with_ready_queue_rule() -> Self {
         Self::configured_off(
             "criteria_evidenced",
@@ -113,6 +114,7 @@ impl Fixture {
     }
 
     /// Like `configured`, with exactly the rules in `off` switched off in `frob.toml`.
+    // frob:ticket 01M9TRY860TJQJKAC5XCFM7989
     fn configured_off(requirement: &str, extra: &str, off: &[&str]) -> Self {
         use std::fmt::Write as _;
         let mut rules_off = String::new();
@@ -148,7 +150,7 @@ impl Fixture {
                 (
                     RelPath::new("frob.toml").expect("path"),
                     Some(
-                        format!("[rules]\nramp = false\n{rules_off}[pm]\ndone_requires = [\"{requirement}\"]\n{extra}").into_bytes(),
+                        format!("[tickets]\nref_mode = \"trunk\"\n[rules]\nramp = false\n{rules_off}[pm]\ndone_requires = [\"{requirement}\"]\n{extra}").into_bytes(),
                     ),
                 ),
                 (
@@ -715,6 +717,7 @@ fn conflicting_base_refuses_with_paths_and_leaves_the_worktree_clean() {
 }
 
 // frob:tests crates/frob-land/src/land.rs::merge_base_in
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
 #[test]
 fn a_conflict_in_frob_toml_refuses_with_the_conflict_code_and_restores_the_worktree() {
     if !git_available() {
@@ -725,7 +728,7 @@ fn a_conflict_in_frob_toml_refuses_with_the_conflict_code_and_restores_the_workt
     Fixture::commit_in(
         &s.wt,
         "frob.toml",
-        "[pm]\ndone_requires = [\"criteria_evidenced\", \"no_open_children\"]\n",
+        "[tickets]\nref_mode = \"trunk\"\n[pm]\ndone_requires = [\"criteria_evidenced\", \"no_open_children\"]\n",
     );
     Fixture::evidence(&s, "frob.toml");
     fx.repo()
@@ -734,7 +737,7 @@ fn a_conflict_in_frob_toml_refuses_with_the_conflict_code_and_restores_the_workt
             &[(
                 RelPath::new("frob.toml").expect("path"),
                 Some(
-                    b"[pm]\ndone_requires = [\"criteria_evidenced\", \"objective_target_met\"]\n"
+                    b"[tickets]\nref_mode = \"trunk\"\n[pm]\ndone_requires = [\"criteria_evidenced\", \"objective_target_met\"]\n"
                         .to_vec(),
                 ),
             )],
@@ -763,6 +766,7 @@ fn a_conflict_in_frob_toml_refuses_with_the_conflict_code_and_restores_the_workt
 }
 
 // frob:tests crates/frob-land/src/land.rs::merge_base_in
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
 #[test]
 fn a_conflict_in_frob_toml_and_a_lockfile_probes_with_the_committed_config_and_refuses() {
     if !git_available() {
@@ -785,14 +789,14 @@ fn a_conflict_in_frob_toml_and_a_lockfile_probes_with_the_committed_config_and_r
     Fixture::commit_in(
         &s.wt,
         "frob.toml",
-        "[pm]\ndone_requires = [\"criteria_evidenced\", \"no_open_children\"]\n",
+        "[tickets]\nref_mode = \"trunk\"\n[pm]\ndone_requires = [\"criteria_evidenced\", \"no_open_children\"]\n",
     );
     Fixture::evidence(&s, "frob.toml");
     move_main(&fx.root, "uv.lock", "moved\n");
     move_main(
         &fx.root,
         "frob.toml",
-        "[pm]\ndone_requires = [\"criteria_evidenced\", \"objective_target_met\"]\n",
+        "[tickets]\nref_mode = \"trunk\"\n[pm]\ndone_requires = [\"criteria_evidenced\", \"objective_target_met\"]\n",
     );
     let head = git_out(&s.wt, &["rev-parse", "HEAD"]).1;
     let status = git_out(&s.wt, &["status", "--porcelain"]).1;
@@ -1656,6 +1660,7 @@ fn a_repository_level_finding_on_the_base_does_not_block_an_unrelated_ticket() {
 }
 
 // frob:tests crates/frob-land/src/land.rs::land
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
 #[test]
 fn a_release_finding_the_ticket_introduces_refuses() {
     if !git_available() {
@@ -1666,7 +1671,7 @@ fn a_release_finding_the_ticket_introduces_refuses() {
     commit_on_main(
         &fx,
         "frob.toml",
-        "[rules]\nramp = false\n[pm]\ndone_requires = [\"criteria_evidenced\"]\n[release]\ntag = \"v{version}\"\n",
+        "[tickets]\nref_mode = \"trunk\"\n[rules]\nramp = false\n[pm]\ndone_requires = [\"criteria_evidenced\"]\n[release]\ntag = \"v{version}\"\n",
     );
     stray_tag(&fx, "v0.1.0");
     stray_tag(&fx, "app-v0.2.0");
@@ -1674,7 +1679,7 @@ fn a_release_finding_the_ticket_introduces_refuses() {
     Fixture::commit_in(
         &s.wt,
         "frob.toml",
-        "[rules]\nramp = false\n[pm]\ndone_requires = [\"criteria_evidenced\"]\n[release]\ntag = \"{product}-v{version}\"\nproducts = [\"app\"]\n",
+        "[tickets]\nref_mode = \"trunk\"\n[rules]\nramp = false\n[pm]\ndone_requires = [\"criteria_evidenced\"]\n[release]\ntag = \"{product}-v{version}\"\nproducts = [\"app\"]\n",
     );
     Fixture::evidence(&s, "frob.toml");
     let before = fx.main_tip();
@@ -2296,6 +2301,7 @@ fn an_unreadable_base_ci_is_reported_unresolved_and_the_default_policy_lands() {
 
 // frob:ticket 01M4CTDWJRKBC64EBQPGHMWDGG
 // frob:tests crates/frob-land/src/base_ci.rs::gate
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
 #[test]
 fn a_configured_block_on_unknown_refuses_an_unreadable_base_ci() {
     if !git_available() {
@@ -2305,7 +2311,7 @@ fn a_configured_block_on_unknown_refuses_an_unreadable_base_ci() {
     commit_on_main(
         &fx,
         "frob.toml",
-        "[pm]\ndone_requires = [\"criteria_evidenced\"]\n[land]\nblock_on_unknown_ci = true\n",
+        "[tickets]\nref_mode = \"trunk\"\n[pm]\ndone_requires = [\"criteria_evidenced\"]\n[land]\nblock_on_unknown_ci = true\n",
     );
     let unknown = frob_release::ci::CiState::Unknown(frob_release::ci::CiUnknown {
         reason: "no network".to_owned(),
@@ -2369,6 +2375,7 @@ fn an_overridden_land_on_a_red_base_still_files_the_culprit_ticket() {
 
 // frob:ticket 01M4CTDWJRKBC64EBQPGHMWDGG
 // frob:tests crates/frob-land/src/base_ci.rs::gate
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
 #[test]
 fn require_base_green_false_skips_the_ci_read_entirely() {
     if !git_available() {
@@ -2378,7 +2385,7 @@ fn require_base_green_false_skips_the_ci_read_entirely() {
     commit_on_main(
         &fx,
         "frob.toml",
-        "[pm]\ndone_requires = [\"criteria_evidenced\"]\n[land]\nrequire_base_green = false\n",
+        "[tickets]\nref_mode = \"trunk\"\n[pm]\ndone_requires = [\"criteria_evidenced\"]\n[land]\nrequire_base_green = false\n",
     );
     let ci = CannedCi::new(failing("rust (linux)"));
     let (_, out) = ci_land(&fx, ci.clone(), |_| {});

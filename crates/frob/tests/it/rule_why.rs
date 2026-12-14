@@ -28,6 +28,7 @@ fn rule_why_prints_the_trace_for_a_location_and_exits_zero() {
         .status()
         .unwrap();
     assert!(init.success());
+    crate::common::seed_trunk(dir.path());
     let (code, out, err) = run_for_test(&frob_cli::cli(), &["init"], dir.path());
     assert_eq!(code, 0, "{out}{err}");
     std::fs::create_dir_all(dir.path().join("rules")).unwrap();
@@ -53,6 +54,7 @@ fn repo_with_a_broken_rule_file() -> tempfile::TempDir {
         .status()
         .unwrap();
     assert!(init.success());
+    crate::common::seed_trunk(dir.path());
     let (code, out, err) = run_for_test(&frob_cli::cli(), &["init"], dir.path());
     assert_eq!(code, 0, "{out}{err}");
     std::fs::create_dir_all(dir.path().join("rules")).unwrap();

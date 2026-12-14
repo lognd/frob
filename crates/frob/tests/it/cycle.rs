@@ -46,6 +46,7 @@ impl Repo {
         git(dir.path(), &["config", "user.email", "test@example.com"]);
         git(dir.path(), &["config", "core.autocrlf", "false"]);
         let repo = Self { dir };
+        crate::common::seed_trunk(repo.path());
         assert_eq!(code(&repo.run(&["--json", "init"])), 0);
         common::set_done_requires(repo.dir.path(), &["no_open_children"]);
         git(repo.dir.path(), &["add", "-A"]);

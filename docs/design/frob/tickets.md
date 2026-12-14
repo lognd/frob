@@ -285,10 +285,11 @@ Acks are not events: they live in the ack log of the product lock file.
   only, and refuses with a remedy if those paths have local edits.
   `[tickets] ref_mode = "branch"` puts ledger commits on the current
   branch instead, for protected-trunk and fork flows (`ref_mode =
-  "trunk"`, the default, commits to `[tickets] ref`, default
-  `refs/heads/main`). A reconcile commit is made when concurrent event
+  "trunk"` commits to `[tickets] ref`, default
+  `refs/heads/main`; the default is `ref_mode = "orphan"`, the ticket
+  branch). A reconcile commit is made when concurrent event
   writes leave the frontmatter behind the fold. No mirror step, no
-  overlay. In the default mode a land carries no ledger diff because the
+  overlay. In trunk and orphan modes a land carries no ledger diff because the
   ledger was never branch-local.
   In trunk mode with a feature branch checked out, every ticket verb
   adds a warning to its envelope naming the ref it reads and commits to

@@ -6,9 +6,9 @@ The frob concepts that turn up in every guide. Each entry says what the thing is
 
 ## Short definitions
 
-- **Ticket**: one unit of work, stored in git as event files, committed to your base branch
-  by default (`[tickets] ref_mode = "trunk"`; [ticket-branch](guides/ticket-branch.md) moves
-  them to an orphan `frob-tickets` branch). Its **handle** (`~Q5FEE2P`) is a short alias of its
+- **Ticket**: one unit of work, stored in git as event files, committed to an orphan
+  `frob-tickets` branch by default (`[tickets] ref_mode = "orphan"`); `ref_mode = "trunk"` keeps them on
+  your base branch, see [ticket-branch](guides/ticket-branch.md). Its **handle** (`~Q5FEE2P`) is a short alias of its
   26-character ULID; either works wherever a ticket is named.
 - **Ledger**: tickets, cycles and milestones as event files committed by frob itself (commits
   titled `tickets(...)`); never edit them by hand.

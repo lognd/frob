@@ -51,7 +51,7 @@ fn clone_with_origin() -> (tempfile::TempDir, tempfile::TempDir) {
     assert!(st.success(), "git clone");
     std::fs::write(
         clone.path().join("frob.toml"),
-        "[tickets]\nref = \"main\"\n",
+        "[tickets]\nref = \"main\"\nref_mode = \"trunk\"\n",
     )
     .expect("toml");
     (origin, clone)
@@ -76,7 +76,11 @@ fn refresh_probes_then_status_reads_the_cache() {
 fn no_remote_is_local_only_without_warnings() {
     let repo = common::git_repo();
     git(repo.path(), &["commit", "-q", "--allow-empty", "-m", "c1"]);
-    std::fs::write(repo.path().join("frob.toml"), "[tickets]\nref = \"main\"\n").expect("toml");
+    std::fs::write(
+        repo.path().join("frob.toml"),
+        "[tickets]\nref = \"main\"\nref_mode = \"trunk\"\n",
+    )
+    .expect("toml");
     let (code, v) = frob(repo.path(), &["refresh"]);
     assert_eq!(code, 0, "{v}");
     assert_eq!(v["data"]["status"], "frob:local-only");
@@ -91,7 +95,7 @@ fn missing_base_exits_one_with_e_sync_no_base() {
     let (_origin, clone) = clone_with_origin();
     std::fs::write(
         clone.path().join("frob.toml"),
-        "[tickets]\nref = \"experimental\"\n",
+        "[tickets]\nref = \"experimental\"\nref_mode = \"trunk\"\n",
     )
     .expect("toml");
     let (code, v) = frob(clone.path(), &["refresh"]);
@@ -284,7 +288,7 @@ fn refresh_keeps_independent_roots_report_only() {
     git(local.path(), &["remote", "add", "origin", &url]);
     std::fs::write(
         local.path().join("frob.toml"),
-        "[tickets]\nref = \"main\"\n",
+        "[tickets]\nref = \"main\"\nref_mode = \"trunk\"\n",
     )
     .expect("toml");
     let (code, v) = frob(local.path(), &["refresh"]);

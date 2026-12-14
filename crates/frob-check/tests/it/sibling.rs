@@ -351,6 +351,7 @@ fn crunk_findings_are_merged_under_crunks_namespace() {
 
 // frob:ticket 01M43ARWKFWVZZAR84NF50FAHB
 // frob:tests crates/frob-check/src/sibling/mod.rs::Sib001
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
 #[test]
 fn a_crunk_with_another_schema_version_is_a_required_unresolved_and_exit_one() {
     let bin = tempfile::tempdir().expect("tempdir");
@@ -374,6 +375,7 @@ fn a_crunk_with_another_schema_version_is_a_required_unresolved_and_exit_one() {
 }
 
 /// A repository with a ledger holding an open ticket scoped to `src/a/**` and a dropped one.
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
 fn ledger_repo(mode_for: impl Fn(&str, &str) -> String) -> (tempfile::TempDir, String, String) {
     let dir = tempfile::tempdir().expect("tempdir");
     let repo = Repo::init(dir.path()).expect("init");
@@ -388,10 +390,16 @@ fn ledger_repo(mode_for: impl Fn(&str, &str) -> String) -> (tempfile::TempDir, S
     let repo = Repo::discover(dir.path()).expect("discover");
     repo.commit_paths(
         "refs/heads/main",
-        &[(
-            RelPath::new(".gitignore").expect("path"),
-            Some(b".frob/\n".to_vec()),
-        )],
+        &[
+            (
+                RelPath::new(".gitignore").expect("path"),
+                Some(b".frob/\n".to_vec()),
+            ),
+            (
+                RelPath::new("frob.toml").expect("path"),
+                Some(b"[tickets]\nref_mode = \"trunk\"\n".to_vec()),
+            ),
+        ],
         "root",
         &CommitOptions::default(),
     )

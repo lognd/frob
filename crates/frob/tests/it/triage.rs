@@ -17,6 +17,7 @@ impl Repo {
     fn new() -> Self {
         let dir = common::git_repo();
         let repo = Self { dir };
+        crate::common::seed_trunk(repo.path());
         assert_eq!(code(&repo.frob(&["init"])), 0);
         let git = |args: &[&str]| {
             let s = std::process::Command::new("git")

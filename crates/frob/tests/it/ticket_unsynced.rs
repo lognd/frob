@@ -41,6 +41,7 @@ fn comment_from_a_linked_worktree_warns_about_the_blocked_primary() {
     git(p, &["config", "user.name", "Test User"]);
     git(p, &["config", "user.email", "test@example.com"]);
     git(p, &["config", "core.autocrlf", "false"]);
+    crate::common::seed_trunk(p);
     assert!(frob(p, &["init"]).status.success());
     git(p, &["add", "-A"]);
     git(p, &["commit", "-q", "-m", "base"]);

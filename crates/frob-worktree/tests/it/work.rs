@@ -67,6 +67,7 @@ impl Fixture {
         Self { _tmp: tmp, root }
     }
 
+    // frob:ticket 01M9TRY860TJQJKAC5XCFM7989
     fn ledger(&self, actor: Option<&str>) -> Ledger {
         let cfg = LedgerConfig {
             actor: actor.map(str::to_owned),
@@ -81,7 +82,9 @@ impl Fixture {
 
     /// Write `text` as `frob.toml` in the work tree and commit it to `main`, as a repository whose init files are committed has it.
     // frob:ticket 01M9GMN8EM4GEHMTJW1SY81SV0
+    // frob:ticket 01M9TRY860TJQJKAC5XCFM7989
     fn write_config(&self, text: &str) {
+        let text = &format!("[tickets]\nref_mode = \"trunk\"\n{text}");
         std::fs::write(self.root.join("frob.toml"), text).expect("config");
         let repo = Repo::discover(&self.root).expect("repo");
         repo.commit_paths(
@@ -560,12 +563,14 @@ fn json(out: &str) -> serde_json::Value {
     serde_json::from_str(out).unwrap_or_else(|e| panic!("json {e}: {out}"))
 }
 
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
 #[test]
 fn cli_work_twice_reports_already_and_other_actor_gets_exit_3() {
     if !git_available() {
         return;
     }
     let fx = Fixture::new();
+    fx.write_config("");
     let ledger = fx.ledger(Some("alice"));
     let id = Fixture::ticket(&ledger, "Do it", TicketType::Task, &["crates/x/**"]);
     drop(ledger);
@@ -875,6 +880,7 @@ fn cli_work_past_the_repository_limit_exits_3_with_the_wip_code() {
 }
 
 /// Commit `text` as `frob.toml` on the ledger ref, leaving the work tree file alone.
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
 fn commit_base_config(fx: &Fixture, text: &str) {
     let repo = Repo::discover(&fx.root).expect("repo");
     repo.commit_paths(
@@ -892,14 +898,22 @@ fn commit_base_config(fx: &Fixture, text: &str) {
 // frob:ticket 01M4GWKEMB266C6GTFEP4R3G7W
 // frob:tests crates/frob-worktree/src/verbs.rs::Work
 #[test]
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
 fn work_takes_the_repository_wip_limit_from_the_base_ref_not_the_worktree_copy() {
     if !git_available() {
         return;
     }
     let fx = Fixture::new();
     // The worktree copy is stale (cap 1); the base ref raised it to 3.
-    commit_base_config(&fx, "[pm.wip]\nin_progress = 3\n");
-    std::fs::write(fx.root.join("frob.toml"), "[pm.wip]\nin_progress = 1\n").expect("stale");
+    commit_base_config(
+        &fx,
+        "[tickets]\nref_mode = \"trunk\"\n[pm.wip]\nin_progress = 3\n",
+    );
+    std::fs::write(
+        fx.root.join("frob.toml"),
+        "[tickets]\nref_mode = \"trunk\"\n[pm.wip]\nin_progress = 1\n",
+    )
+    .expect("stale");
     let ledger = fx.ledger(None);
     let a = Fixture::ticket(&ledger, "First", TicketType::Task, &["a/**"]);
     let b = Fixture::ticket(&ledger, "Second", TicketType::Task, &["b/**"]);

@@ -290,3 +290,13 @@ pub fn ticket_markdown(dir: &std::path::Path, id: &str) -> String {
     );
     String::from_utf8(out.stdout).expect("utf-8 markdown")
 }
+
+/// Pin `<root>/frob.toml` to `ref_mode = "trunk"` before `frob init`, so a fixture that tests the trunk layout keeps it now that a fresh repository defaults to the orphan ticket branch; init keeps the explicit knob and fills in the rest.
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
+pub fn seed_trunk(root: &Path) {
+    let path = root.join("frob.toml");
+    if path.exists() {
+        return;
+    }
+    std::fs::write(path, "[tickets]\nref_mode = \"trunk\"\n").expect("seed frob.toml");
+}

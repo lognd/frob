@@ -41,6 +41,12 @@ fn repo() -> tempfile::TempDir {
         .status()
         .expect("git config");
     assert!(status.success());
+    let status = std::process::Command::new("git")
+        .args(["config", "user.name", "Test"])
+        .current_dir(dir.path())
+        .status()
+        .expect("git config");
+    assert!(status.success());
     dir
 }
 

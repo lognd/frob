@@ -56,7 +56,7 @@ fn doable_skips_tickets_claimed_on_origin_without_a_ledger_event() {
     );
     std::fs::write(
         clone.path().join("frob.toml"),
-        "[tickets]\nref = \"main\"\n",
+        "[tickets]\nref = \"main\"\nref_mode = \"trunk\"\n",
     )
     .expect("toml");
     let mut handles = Vec::new();

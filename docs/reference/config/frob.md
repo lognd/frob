@@ -472,7 +472,7 @@ Materialized: yes.
 | `handle_min_len` | `u32` | `7` | no | Shortest ticket handle shown (`~` plus this many id characters). |
 | `index_writer` | `IndexWriterKnob` | `"local"` | no | `local`: a parent or title change writes its reindex commit at once; `ci`: it writes only the decision commit and the CI job runs `frob ticket reindex` (`tickets.md` 11.2). |
 | `ref` | `String` | `"refs/heads/main"` | yes | Ref holding the ledger; the ledger merge driver and `doctor` resolve it. |
-| `ref_mode` | `RefModeKnob` | `"trunk"` | yes | `trunk` commits to `ref`; `branch` commits to the checked-out branch; `orphan` commits to the ticket branch `branch` in the ticket-branch layout and keeps `ref` as the code base. |
+| `ref_mode` | `RefModeKnob` | `"orphan"` | yes | `orphan` (the default) commits to the ticket branch `branch` in the ticket-branch layout and keeps `ref` as the code base; `trunk` commits to `ref`; `branch` commits to the checked-out branch. |
 
 ## `[tour]`
 

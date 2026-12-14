@@ -31,16 +31,21 @@ frob init
 git add -A && git commit -m "chore: frob init"
 ```
 
-Switch the ledger to the orphan branch. `ref_mode = "orphan"` means "write the
-ledger to the branch named by `[tickets] branch` (default `frob-tickets`)";
-`[tickets] ref` stays your code base branch, the one `frob work` branches from
-and `frob land` advances:
+`ref_mode = "orphan"`, the default, means "write the ledger to the branch named
+by `[tickets] branch` (default `frob-tickets`)"; `[tickets] ref` stays your code
+base branch, the one `frob work` branches from and `frob land` advances. `frob
+init` writes `ref_mode` explicitly and creates the branch. A repository that
+keeps `ref_mode = "trunk"` (the layout before the default changed) switches with:
 
 ```sh
 sed 's/ref_mode = "trunk"/ref_mode = "orphan"/' frob.toml > frob.toml.new && mv frob.toml.new frob.toml
 frob ticket branch init
 git add -A && git commit -m "chore: ledger on the ticket branch"
 ```
+
+A repository created before the default changed and never given a `ref_mode`
+now reads as orphan; `frob doctor` warns when `tickets/` is still on the code
+branch, and `ref_mode = "trunk"` under `[tickets]` keeps the old layout.
 
 `ticket branch init` creates the root commit of `frob-tickets` through
 plumbing, so your checkout is untouched. It also commits the branch's
@@ -141,7 +146,7 @@ writes (an `update` plus its comment is one commit, and a batch close is one
 commit for all its tickets). With `ref_mode = "orphan"` those commits go to
 `frob-tickets`, so a code branch on which you work any number of tickets
 carries no ledger commits at all: its history is code only, and a pull request
-from it never conflicts on ticket files. With the default `ref_mode = "trunk"`
+from it never conflicts on ticket files. With `ref_mode = "trunk"` (the old default)
 the same commits land on the trunk branch instead.
 
 ## Push, clone and CI

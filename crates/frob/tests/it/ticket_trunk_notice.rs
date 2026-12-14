@@ -42,6 +42,7 @@ fn notices(v: &Value) -> Vec<String> {
 fn list_and_new_on_a_feature_branch_name_the_trunk_ref_but_main_stays_quiet() {
     let dir = common::git_repo();
     let root = dir.path();
+    crate::common::seed_trunk(root);
     run(root, &["init"]);
     git(root, &["add", "-A"]);
     git(root, &["commit", "-q", "-m", "base"]);

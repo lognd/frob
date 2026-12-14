@@ -23,6 +23,7 @@ fn set_autocrlf(dir: &Path, value: &str) {
 fn init(dir: &Path, extra: &[&str]) -> Value {
     // Hide the machine's own git config (Windows runners ship `core.autocrlf=true`), so only the
     // repository-local setting a test makes is visible.
+    common::seed_trunk(dir);
     let no_global = dir.join(".git").join("no-global-config");
     std::fs::write(&no_global, "").expect("empty global config");
     let out = common::frob_command()

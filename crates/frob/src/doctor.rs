@@ -856,14 +856,19 @@ fn attester_warnings(runner: &Runner, root: &std::path::Path, cfg: &FrobConfig) 
 }
 
 // frob:ticket 01M9PZC1D5XNS18HASX7SMYV48
-/// The git identity warning, then `base_warning` for the configured base when the project is in a git work tree.
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
+/// The git identity warning, then `base_warning` for the configured base when the project is in a git work tree, then `implicit_orphan_warning`.
 fn located_base_warning(runner: &Runner, located: &Located, cfg: &FrobConfig) -> Vec<String> {
     let base = located
         .repo
         .as_ref()
         .filter(|r| r.work_dir().is_some())
         .and_then(|repo| base_warning(runner, repo, &located.root, &cfg.check.base));
-    identity_warning(located).into_iter().chain(base).collect()
+    identity_warning(located)
+        .into_iter()
+        .chain(base)
+        .chain(implicit_orphan_warning(located, cfg))
+        .collect()
 }
 
 // frob:ticket 01M9PZC1D5XNS18HASX7SMYV48
@@ -1086,6 +1091,38 @@ fn cache_info(located: &Located, cfg: &FrobConfig) -> CacheInfo {
         findings: stats.findings,
         repo_rule: stats.repo_rule,
     }
+}
+
+/// The warning for a repository that predates the orphan default: `ref_mode` is not set in `frob.toml`, the ticket branch does not exist, but `tickets/` sits on the configured ref.
+///
+/// Such a repository kept its ledger on the code branch (the old `trunk` default); with the
+/// orphan default its tickets would silently look missing, so name both ways out.
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
+fn implicit_orphan_warning(located: &Located, cfg: &FrobConfig) -> Option<String> {
+    if cfg.tickets.ref_mode != crate::config::RefModeKnob::Orphan {
+        return None;
+    }
+    let repo = located.repo.as_ref()?;
+    let text = std::fs::read_to_string(located.root.join("frob.toml")).unwrap_or_default();
+    let explicit = text
+        .parse::<toml::Table>()
+        .ok()
+        .and_then(|t| t.get("tickets")?.get("ref_mode").cloned())
+        .is_some();
+    let branch = &cfg.tickets.branch;
+    let ledger_ref = &cfg.tickets.r#ref;
+    if explicit
+        || repo.rev_parse(&format!("refs/heads/{branch}")).is_ok()
+        || repo
+            .rev_parse(&format!("{ledger_ref}:{}", cfg.tickets.dir))
+            .is_err()
+    {
+        return None;
+    }
+    Some(format!(
+        "`{}/` exists on `{ledger_ref}` but [tickets] ref_mode is not set, so it defaults to orphan and the ticket branch `{branch}` does not exist; remedy: add `ref_mode = \"trunk\"` under [tickets] in frob.toml to keep the ledger on `{ledger_ref}`, or run `frob ticket branch init` to move to the ticket-branch layout",
+        cfg.tickets.dir
+    ))
 }
 
 // frob:ticket 01M963JBEE5DG72PB4B6SF4XPN
@@ -1467,12 +1504,15 @@ mod protection_tests {
         assert_eq!(i.protection, "unresolved");
     }
 
+    // frob:ticket 01M9TRY860TJQJKAC5XCFM7989
     // frob:tests crates/frob/src/doctor.rs::protection_check
     #[test]
     fn non_orphan_layout_is_skipped() {
         let probe = Fixed(Err("never asked".to_owned()));
         let mut i = info();
-        assert!(protection_check(&mut i, &FrobConfig::default(), REMOTE, &probe).is_none());
+        let mut cfg = FrobConfig::default();
+        cfg.tickets.ref_mode = crate::config::RefModeKnob::Trunk;
+        assert!(protection_check(&mut i, &cfg, REMOTE, &probe).is_none());
         assert_eq!(i.protection, "skipped");
     }
 }

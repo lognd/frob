@@ -376,11 +376,16 @@ fn ticket_fixture() -> (tempfile::TempDir, String) {
 }
 
 /// [`ticket_fixture`] with the ticket scoped to `scope`.
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
 fn ticket_fixture_scoped(scope: &[&str]) -> (tempfile::TempDir, String) {
     ticket_fixture_typed(scope, TicketType::Task)
 }
 
+/// The `frob.toml` a trunk-layout ticket fixture commits: the shipped default is the orphan ticket branch.
+const TRUNK_TOML: &str = "[tickets]\nref_mode = \"trunk\"\n";
+
 /// [`ticket_fixture_scoped`] with the ticket of type `ty`.
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
 fn ticket_fixture_typed(scope: &[&str], ty: TicketType) -> (tempfile::TempDir, String) {
     let dir = tempfile::tempdir().expect("tempdir");
     let repo = Repo::init(dir.path()).expect("init");
@@ -395,10 +400,16 @@ fn ticket_fixture_typed(scope: &[&str], ty: TicketType) -> (tempfile::TempDir, S
     let repo = Repo::discover(dir.path()).expect("discover");
     repo.commit_paths(
         "refs/heads/main",
-        &[(
-            RelPath::new(".gitignore").expect("path"),
-            Some(b".frob/\n".to_vec()),
-        )],
+        &[
+            (
+                RelPath::new(".gitignore").expect("path"),
+                Some(b".frob/\n".to_vec()),
+            ),
+            (
+                RelPath::new("frob.toml").expect("path"),
+                Some(TRUNK_TOML.as_bytes().to_vec()),
+            ),
+        ],
         "root",
         &CommitOptions::default(),
     )
@@ -1154,6 +1165,7 @@ fn zero_subject_rules(report: &frob_check::CheckReport) -> Vec<String> {
 }
 
 // frob:tests crates/frob-check/src/product.rs::applicable
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
 #[test]
 fn a_configured_ledger_that_is_absent_fails_the_gate_but_an_unconfigured_one_does_not() {
     let dir = tempfile::tempdir().expect("tempdir");
@@ -1165,7 +1177,7 @@ fn a_configured_ledger_that_is_absent_fails_the_gate_but_an_unconfigured_one_doe
     );
     assert_eq!(silent.exit_code(), ExitCode::Ok);
 
-    write(dir.path(), "frob.toml", "[tickets]\n");
+    write(dir.path(), "frob.toml", TRUNK_TOML);
     // Nothing references a ticket or a todo owner: not applicable, not a required silence.
     let nothing = run(dir.path(), &quiet()).expect("configured, no references");
     assert!(
@@ -1232,10 +1244,11 @@ fn cov001_counts_rust_files_and_is_not_required_without_a_test_capable_language_
 
 // frob:ticket 01M4069Z0HH5RV8TNPFVA936C5
 // frob:tests crates/frob-check/src/product.rs::ledger_rule_applicable
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
 #[test]
 fn ref001_and_todo002_apply_only_when_they_have_a_reference_to_judge() {
     let dir = tempfile::tempdir().expect("tempdir");
-    write(dir.path(), "frob.toml", "[tickets]\n");
+    write(dir.path(), "frob.toml", TRUNK_TOML);
     write(
         dir.path(),
         "src/lib.rs",
@@ -1263,6 +1276,7 @@ fn ref001_and_todo002_apply_only_when_they_have_a_reference_to_judge() {
 
 // frob:ticket 01M4069Z0HH5RV8TNPFVA936C5
 // frob:tests crates/frob-check/src/product.rs::ledger_rule_applicable
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
 #[test]
 fn ref001_and_todo002_apply_only_when_they_have_a_reference_to_judge_part_2() {
     let bare = tempfile::tempdir().expect("tempdir");
@@ -1271,7 +1285,7 @@ fn ref001_and_todo002_apply_only_when_they_have_a_reference_to_judge_part_2() {
         "src/lib.rs",
         "// TODO: later\npub const X: u8 = 1;\n",
     );
-    write(bare.path(), "frob.toml", "[tickets]\n");
+    write(bare.path(), "frob.toml", TRUNK_TOML);
     let markers = run(bare.path(), &quiet()).expect("bare marker");
     assert!(
         zero_subject_rules(&markers).is_empty(),
@@ -1453,11 +1467,12 @@ fn chore_branch(files: &[(&str, &str)]) -> (tempfile::TempDir, String) {
     (dir, id)
 }
 
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
 #[test]
 fn rel003_skips_a_tests_only_branch_of_a_listed_ticket_type() {
     // frob:ticket 01M5NWA3HFZWBJWZ11VN8JRN7F
     // frob:tests crates/frob-check/src/product.rs::rel003_missing
-    let toml = "[pm]\ndone_requires = [\"changelog_fragment\"]\nchangelog_tests_only_types = [\"chore\"]\n";
+    let toml = "[tickets]\nref_mode = \"trunk\"\n[pm]\ndone_requires = [\"changelog_fragment\"]\nchangelog_tests_only_types = [\"chore\"]\n";
     let (dir, id) = chore_branch(&[("tests/it/a.rs", "fn t() {}\n")]);
     write(dir.path(), "frob.toml", toml);
     let run_rel003 = |dir: &Path| {

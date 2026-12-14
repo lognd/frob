@@ -46,6 +46,7 @@ fn leased() -> (tempfile::TempDir, String, frob_ledger::TicketId, LeaseStore) {
     git(p, &["symbolic-ref", "HEAD", "refs/heads/main"]);
     git(p, &["config", "user.name", "Test User"]);
     git(p, &["config", "user.email", "test@example.com"]);
+    crate::common::seed_trunk(p);
     assert_eq!(frob(p, &["init"]).status.code(), Some(0));
     git(p, &["add", "-A"]);
     git(p, &["commit", "-q", "-m", "base"]);

@@ -111,12 +111,15 @@ impl Fresh {
     }
 
     /// `frob init` (the ledger ref follows the checked-out branch), then init again and commit.
-    fn init_committed(&self) {
+    fn init_committed(&self, orphan: bool) {
+        if !orphan {
+            common::seed_trunk(&self.root);
+        }
         let env = Self::ok(&self.root, &["init"]);
         assert_eq!(env["verb"], "init");
-        assert_eq!(env["data"]["config"]["created"], true);
+        assert_eq!(env["data"]["config"]["created"], orphan);
         assert_eq!(env["data"]["gitignore"]["changed"], true);
-        assert_eq!(env["data"]["gitattributes"]["changed"], true);
+        assert_eq!(env["data"]["gitattributes"]["changed"], !orphan);
         assert_eq!(env["data"]["merge_driver"]["changed"], true);
         let again = Self::ok(&self.root, &["init"]);
         assert_eq!(again["data"]["config"]["created"], false, "init repeats");
@@ -133,26 +136,11 @@ fn full_loop(branch: &str) {
     full_loop_in(branch, false);
 }
 
-/// Switch `root` to the orphan ticket branch: `ref_mode = "orphan"`, the branch created, the config committed.
-fn use_orphan_ledger(root: &Path) {
-    let path = root.join("frob.toml");
-    let text = std::fs::read_to_string(&path).expect("read frob.toml");
-    let edited = text.replace("ref_mode = \"trunk\"", "ref_mode = \"orphan\"");
-    assert_ne!(text, edited, "init materializes ref_mode = trunk");
-    std::fs::write(&path, edited).expect("write frob.toml");
-    Fresh::ok(root, &["ticket", "branch", "init"]);
-    git(root, &["add", "-A"]);
-    git(root, &["commit", "-q", "-m", "chore: ticket branch"]);
-}
-
 /// The full loop; with `orphan` the ledger lives on `frob-tickets` and the code branch stays code-only.
 fn full_loop_in(branch: &str, orphan: bool) {
     let repo = Fresh::new(branch);
     let root = repo.root.as_path();
-    repo.init_committed();
-    if orphan {
-        use_orphan_ledger(root);
-    }
+    repo.init_committed(orphan);
     let commits_before = git(root, &["rev-list", "--count", branch]);
 
     // ticket new
@@ -352,7 +340,7 @@ fn check_before_init_says_to_run_init() {
 #[test]
 fn check_after_init_on_a_fresh_repository_passes() {
     let repo = Fresh::new("main");
-    repo.init_committed();
+    repo.init_committed(false);
     let out = Fresh::frob(&repo.root, &["check"]);
     assert_eq!(
         code(&out),

@@ -44,6 +44,7 @@ impl Repo {
         // gob-git compares raw disk bytes with blobs, so CRLF conversion would look like local edits.
         git(dir.path(), &["config", "core.autocrlf", "false"]);
         let repo = Self { dir };
+        crate::common::seed_trunk(repo.path());
         assert_eq!(code(&repo.frob(&["init"])), 0);
         common::set_done_requires(repo.path(), &["no_open_children"]);
         // `frob init` writes the driver itself; the merge below runs exactly what a user gets.

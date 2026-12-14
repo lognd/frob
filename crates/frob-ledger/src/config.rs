@@ -59,8 +59,9 @@ pub struct TicketsTable {
     /// Directory of ticket files, relative to the repository root.
     #[config(default = "tickets".to_owned())]
     pub dir: String,
-    /// `trunk` commits to `ref`; `branch` commits to the checked-out branch; `orphan` commits to the ticket branch `branch` in the ticket-branch layout and keeps `ref` as the code base.
-    #[config(default = RefModeKnob::Trunk, enforcement)]
+    /// `orphan` (the default) commits to the ticket branch `branch` in the ticket-branch layout and keeps `ref` as the code base; `trunk` commits to `ref`; `branch` commits to the checked-out branch.
+    // frob:ticket 01M9TRY860TJQJKAC5XCFM7989
+    #[config(default = RefModeKnob::Orphan, enforcement)]
     pub ref_mode: RefModeKnob,
     /// `local`: a parent or title change writes its reindex commit at once; `ci`: it writes only the decision commit and the CI job runs `frob ticket reindex` (`tickets.md` 11.2).
     #[config(default = IndexWriterKnob::Local)]

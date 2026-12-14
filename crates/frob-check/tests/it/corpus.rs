@@ -228,6 +228,7 @@ fn repo_runner(case: &Case) -> Vec<Finding> {
 }
 
 /// `SIB001`: the block is the fake sibling's mode file in a repository configured for `grimble`.
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
 fn sib_runner(case: &Case) -> Vec<Finding> {
     let dir = tempfile::tempdir().expect("tempdir");
     let root = dir.path();
@@ -248,10 +249,14 @@ fn sib_runner(case: &Case) -> Vec<Finding> {
 }
 
 /// `SCOPE001`/`TICK002`: a ticket scoped to `src/a/**` and the block written as a new file (`{ticket}` expands to its id).
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
 fn scope_runner(case: &Case) -> Vec<Finding> {
     let dir = tempfile::tempdir().expect("tempdir");
     let root = dir.path();
-    let repo = init_root_repo(root, &[(".gitignore", ".frob/\n")]);
+    let repo = init_root_repo(
+        root,
+        &[(".gitignore", ".frob/\n"), ("frob.toml", TRUNK_TOML)],
+    );
     let ledger = Ledger::open(
         repo,
         LedgerConfig::default(),
@@ -277,6 +282,9 @@ fn scope_runner(case: &Case) -> Vec<Finding> {
         .filter(|f| f.rule.as_str() == case.rule.as_str())
         .collect()
 }
+
+/// The `frob.toml` of a trunk-layout ledger fixture: the shipped default is the orphan ticket branch.
+const TRUNK_TOML: &str = "[tickets]\nref_mode = \"trunk\"\n";
 
 /// Initialise a repository at `root` on `main` with an identity and a root commit holding `files`.
 fn init_root_repo(root: &Path, files: &[(&str, &str)]) -> Repo {
@@ -310,6 +318,7 @@ fn commit_files(repo: &Repo, reference: &str, files: &[(&str, Option<Vec<u8>>)],
 }
 
 /// The findings of a full ledger check of `root` for the block's rule.
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
 fn ledger_findings(root: &Path, case: &Case) -> Vec<Finding> {
     run(root, &quiet())
         .expect("check runs")
@@ -324,10 +333,14 @@ fn ledger_findings(root: &Path, case: &Case) -> Vec<Finding> {
 /// `TICK001` and `TICK003` apply the block's `key = value` lines to the committed `ticket.md` (replacing the key's
 /// line, else inserting it after the title); `TICK004` and `TICK005` take the block as the ticket body, and
 /// `TICK005` then defines the private term `hush-term` in the local `frob/privacy.toml`.
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
 fn tick_dir_runner(case: &Case) -> Vec<Finding> {
     let dir = tempfile::tempdir().expect("tempdir");
     let root = dir.path();
-    let repo = init_root_repo(root, &[(".gitignore", ".frob/\n")]);
+    let repo = init_root_repo(
+        root,
+        &[(".gitignore", ".frob/\n"), ("frob.toml", TRUNK_TOML)],
+    );
     let ledger = Ledger::open(
         repo,
         LedgerConfig::default(),
@@ -492,6 +505,7 @@ fn tick_branch_runner(case: &Case) -> Vec<Finding> {
 }
 
 /// `TOOL001`/`TOOL002`: a fake tool stage; `TOOL001` runs the block as the stage's shell script, `TOOL002` prints it as zizmor JSON.
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
 fn tool_runner(case: &Case) -> Vec<Finding> {
     let dir = tempfile::tempdir().expect("tempdir");
     let root = dir.path();
@@ -538,10 +552,14 @@ fn tool_runner(case: &Case) -> Vec<Finding> {
 ///
 /// The block's `=== path` sections (or its own file) are written into the tree; `{{OPEN}}` and `{{DONE}}` expand to the
 /// two ticket ids. A `vacuous` block gets an empty ledger, so the rule is applicable yet examines nothing.
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
 fn ledger_ref_runner(case: &Case) -> Vec<Finding> {
     let dir = tempfile::tempdir().expect("tempdir");
     let root = dir.path();
-    let repo = init_root_repo(root, &[(".gitignore", ".frob/\n")]);
+    let repo = init_root_repo(
+        root,
+        &[(".gitignore", ".frob/\n"), ("frob.toml", TRUNK_TOML)],
+    );
     let ledger = Ledger::open(
         repo,
         LedgerConfig::default(),
@@ -566,7 +584,7 @@ fn ledger_ref_runner(case: &Case) -> Vec<Finding> {
         open = open_id.to_string();
         done = done_id.to_string();
     }
-    write_file(root, "frob.toml", "[tickets]\n");
+    write_file(root, "frob.toml", TRUNK_TOML);
     for step in steps(case) {
         if let Step::File(path, text) = step {
             let text = text

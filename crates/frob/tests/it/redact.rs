@@ -31,6 +31,7 @@ impl Repo {
             dir: common::git_repo(),
             config: tempfile::tempdir().expect("config dir"),
         };
+        crate::common::seed_trunk(repo.path());
         assert_eq!(code(&repo.frob(&["init"])), 0);
         // ~AG0CHE0: opt the fixture out of the release severity ramp so rules new this release keep their error severity.
         {

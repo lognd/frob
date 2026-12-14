@@ -44,8 +44,15 @@ fn doctor_piped_is_json_envelope_even_with_cfg001() {
     assert_eq!(v["ok"], true);
     assert_eq!(v["verb"], "doctor");
     let findings = v["findings"].as_array().expect("findings");
-    assert_eq!(findings.len(), 45, "one CFG001 per materialized knob");
-    assert!(findings.iter().all(|f| f["rule"] == "CFG001"));
+    assert_eq!(
+        findings.len(),
+        46,
+        "one CFG001 per materialized knob plus the unresolved TICK011 for the orphan ledger branch"
+    );
+    assert_eq!(
+        findings.iter().filter(|f| f["rule"] == "CFG001").count(),
+        45
+    );
     insta::with_settings!({ sort_maps => true }, {
         assert_json_snapshot!("doctor_fresh_repo", v, {
             ".data.toolchain.rustc" => "[version]",
@@ -137,6 +144,7 @@ fn doctor_outside_a_repo_still_succeeds() {
 /// A repo after its first `frob init`, with the output of that run.
 fn initialized() -> (tempfile::TempDir, Output) {
     let dir = repo();
+    common::seed_trunk(dir.path());
     // Windows runners default to autocrlf=true, which adds the eol pin line this test does not expect.
     let status = std::process::Command::new("git")
         .args(["config", "core.autocrlf", "false"])
@@ -491,4 +499,78 @@ fn assert_foreign_crunk_dropped() {
         !std::env::split_paths(&hermetic).any(|d| d == foreign.path()),
         "the foreign crunk directory is dropped from the harness PATH"
     );
+}
+
+fn git_in(dir: &Path, args: &[&str]) {
+    let status = std::process::Command::new("git")
+        .args(args)
+        .current_dir(dir)
+        .status()
+        .expect("git");
+    assert!(status.success(), "git {args:?}");
+}
+
+/// A repository whose `main` already carries a committed `tickets/` tree and no ticket branch (the old trunk default).
+fn legacy_trunk_repo() -> tempfile::TempDir {
+    let dir = repo();
+    std::fs::create_dir_all(dir.path().join("tickets")).expect("tickets dir");
+    std::fs::write(dir.path().join("tickets").join("keep.txt"), "x\n").expect("write");
+    git_in(dir.path(), &["add", "-A"]);
+    git_in(dir.path(), &["commit", "-q", "-m", "seed"]);
+    dir
+}
+
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
+// frob:tests crates/frob/src/init.rs::legacy_trunk_mode
+#[test]
+fn a_fresh_init_defaults_to_the_orphan_ticket_branch() {
+    let dir = repo();
+    let out = frob(dir.path(), &["init"]);
+    assert_eq!(code(&out), 0, "{}", String::from_utf8_lossy(&out.stdout));
+    let toml = read_or_empty(dir.path(), "frob.toml");
+    assert!(toml.contains("ref_mode = \"orphan\""), "{toml}");
+    git_in(
+        dir.path(),
+        &["rev-parse", "--verify", "refs/heads/frob-tickets"],
+    );
+    let attrs = read_or_empty(dir.path(), ".gitattributes");
+    assert!(!attrs.contains("tickets/"), "{attrs}");
+}
+
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
+// frob:tests crates/frob/src/init.rs::legacy_trunk_mode
+#[test]
+fn init_on_a_repository_with_tickets_on_main_keeps_trunk() {
+    let dir = legacy_trunk_repo();
+    let out = frob(dir.path(), &["init"]);
+    assert_eq!(code(&out), 0, "{}", String::from_utf8_lossy(&out.stdout));
+    let toml = read_or_empty(dir.path(), "frob.toml");
+    assert!(toml.contains("ref_mode = \"trunk\""), "{toml}");
+}
+
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
+// frob:tests crates/frob/src/doctor.rs::implicit_orphan_warning
+#[test]
+fn doctor_warns_when_tickets_are_on_main_and_ref_mode_is_implicit() {
+    let dir = legacy_trunk_repo();
+    std::fs::write(dir.path().join("frob.toml"), "").expect("empty frob.toml");
+    let v = json(&frob(dir.path(), &["doctor"]));
+    let warned = v["warnings"].to_string();
+    assert!(warned.contains("ref_mode"), "{warned}");
+    assert!(warned.contains("ref_mode = \\\"trunk\\\""), "{warned}");
+}
+
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
+// frob:tests crates/frob/src/doctor.rs::implicit_orphan_warning
+#[test]
+fn doctor_is_quiet_when_ref_mode_is_explicit() {
+    let dir = legacy_trunk_repo();
+    std::fs::write(
+        dir.path().join("frob.toml"),
+        "[tickets]\nref_mode = \"trunk\"\n",
+    )
+    .expect("frob.toml");
+    let v = json(&frob(dir.path(), &["doctor"]));
+    let warned = v["warnings"].to_string();
+    assert!(!warned.contains("is not set"), "{warned}");
 }

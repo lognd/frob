@@ -58,7 +58,7 @@ fn clone_with_origin() -> (tempfile::TempDir, tempfile::TempDir) {
     git(clone.path(), &["config", "user.email", "t@t"]);
     std::fs::write(
         clone.path().join("frob.toml"),
-        "[tickets]\nref = \"main\"\n",
+        "[tickets]\nref = \"main\"\nref_mode = \"trunk\"\n",
     )
     .expect("toml");
     (origin, clone)

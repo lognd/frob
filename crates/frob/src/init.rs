@@ -18,7 +18,7 @@ mod freshness_hooks;
 mod workflow_yaml;
 
 use crate::PRODUCT;
-use crate::config::RefModeKnob;
+use crate::config::{FrobConfig, RefModeKnob};
 use crate::config_cmd::{SyncData, sync_config};
 use crate::ticket::branch_cmd::ensure_ticket_branch;
 use crate::workspace::Located;
@@ -263,8 +263,56 @@ pub(crate) fn detected_default(
         "tickets.ref" => ledger_ref_of_default_branch(repo, root).map(text),
         "check.base" => default_branch(repo, root).map(text),
         "evidence.attesters" => Ok(owner_attesters(repo)),
+        "tickets.ref_mode" => Ok(legacy_trunk_mode(repo, root).and_then(text)),
         _ => Ok(None),
     }
+}
+
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
+/// `"trunk"` for a repository that already keeps `tickets/` on its ledger ref and has no ticket branch, else `None` (the orphan default is written).
+///
+/// `ref_mode` defaults to orphan, so writing it for such a repository would silently hide its tickets.
+fn legacy_trunk_mode(repo: &Repo, root: &Path) -> Option<String> {
+    let cfg = crate::workspace::load_config(root).ok()?;
+    if repo
+        .rev_parse(&format!("refs/heads/{}", cfg.tickets.branch))
+        .is_ok()
+    {
+        return None;
+    }
+    let mut refs = vec![cfg.tickets.r#ref.clone()];
+    refs.extend(ledger_ref_of_default_branch(repo, root).ok());
+    let has_tickets = refs
+        .iter()
+        .any(|r| repo.rev_parse(&format!("{r}:{}", cfg.tickets.dir)).is_ok());
+    has_tickets.then(|| {
+        tracing::info!(
+            "tickets/ found on the ledger ref and no ticket branch; keeping ref_mode = trunk"
+        );
+        "trunk".to_owned()
+    })
+}
+
+// frob:ticket 01M9TRY860TJQJKAC5XCFM7989
+/// The config the layout steps follow after the sync: the file just written, or on a dry run the `ref_mode` it would write.
+///
+/// The sync may have written `ref_mode` (trunk for a repository that already keeps tickets/ on its ref).
+fn reload_after_sync(
+    mut cfg: FrobConfig,
+    config: &SyncData,
+    repo: &Repo,
+    root: &Path,
+    dry_run: bool,
+) -> Result<FrobConfig, CliError> {
+    if !dry_run {
+        return crate::workspace::load_config(root);
+    }
+    if config.added.iter().any(|k| k == "tickets.ref_mode")
+        && legacy_trunk_mode(repo, root).is_some()
+    {
+        cfg.tickets.ref_mode = RefModeKnob::Trunk;
+    }
+    Ok(cfg)
 }
 
 // frob:ticket 01M9BV34W5QX29CN38PFP3JPKA
@@ -931,6 +979,7 @@ impl Command for Init {
                 _ => detected_default(repo, root, key),
             }),
         )?;
+        let cfg = reload_after_sync(cfg, &config, repo, root, ctx.dry_run)?;
         let python_stage = ensure_python_stage(root, ctx.dry_run)?;
         let detected = detect::detect(root);
         let web_stages = ensure_web_stages(root, &detected, ctx.dry_run)?;

@@ -46,6 +46,7 @@ fn legacy_repo() -> tempfile::TempDir {
     std::fs::write(p.join("code.txt"), "code\n").expect("write");
     git(p, &["add", "-A"]);
     git(p, &["commit", "-qm", "code"]);
+    crate::common::seed_trunk(p);
     ok(p, &["init"]);
     git(p, &["add", "-A"]);
     git(p, &["commit", "-qm", "init"]);
@@ -249,6 +250,7 @@ fn an_empty_ledger_migrates_with_pages_and_stays_current() {
     std::fs::write(p.join("code.txt"), "code\n").expect("write");
     git(p, &["add", "-A"]);
     git(p, &["commit", "-qm", "code"]);
+    crate::common::seed_trunk(p);
     ok(p, &["init"]);
     git(p, &["add", "-A"]);
     git(p, &["commit", "-qm", "init"]);

@@ -2,6 +2,13 @@
 source: crates/frob/tests/it/cli.rs
 expression: toml1
 ---
+[tickets]
+ref_mode = "trunk"
+# Ref holding the ledger; the ledger merge driver and `doctor` resolve it.
+ref = "refs/heads/main"
+# Name of the orphan branch `frob ticket branch init` creates for the ledger (`tickets.md` section 2.1).
+branch = "frob-tickets"
+
 [check]
 # Lowest severity that makes `frob check` exit 1; `none` never fails.
 fail_on = "error"
@@ -112,11 +119,3 @@ tag = "v{version}"
 products = []
 # Products that ship as a preview: their tag message and changelog heading carry " (preview)".
 preview = []
-
-[tickets]
-# Ref holding the ledger; the ledger merge driver and `doctor` resolve it.
-ref = "refs/heads/main"
-# Name of the orphan branch `frob ticket branch init` creates for the ledger (`tickets.md` section 2.1).
-branch = "frob-tickets"
-# `trunk` commits to `ref`; `branch` commits to the checked-out branch; `orphan` commits to the ticket branch `branch` in the ticket-branch layout and keeps `ref` as the code base.
-ref_mode = "trunk"
