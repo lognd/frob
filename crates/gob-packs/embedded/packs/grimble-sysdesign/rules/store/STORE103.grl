@@ -2,20 +2,30 @@ rule STORE103 "select-star-query" {
   lang python
   severity error
 
-  find c: call where c.callee.name == "execute" and c.text ~ /execute\(\s*["'][Ss][Ee][Ll][Ee][Cc][Tt]\s+\*/
+  find c: call where c.callee.name in ["execute", "executemany"] and c.arg0.text ~ /(?i)^\s*select\s+(distinct\s+)?\*/
   report c "SELECT * couples the code to the table layout: name the columns"
 
   example fire python """
     cur.execute("SELECT * FROM users")  #~ error
+    q = '''
+        SELECT * FROM users
+    '''
+    cur.execute(q)  #~ error
+    cur.execute(f"select * from {table}")  #~ error
+    def load(cur):
+        q = "SELECT * FROM users"
+        cur.execute(q)  #~ error
   """
   example clean python """
     cur.execute("SELECT id, name FROM users")
+    cur.execute("SELECT count(*) FROM users")
+    log("SELECT * is banned")
   """
   example notapplicable markdown """
     Prose runs no queries.
   """
   explain """
-    `SELECT *` returns every column, so adding a wide or sensitive column silently changes what the code reads and defeats covering indexes.
+    `SELECT *` returns every column, so adding a wide or sensitive column silently changes what the code reads and defeats covering indexes. The rule reads the parsed first argument of `execute` or `executemany` (the `arg0.text` field): a triple-quoted or indented string, an f-string, and a name bound once in the same function are all read; a query built in another function is not followed.
     ## Remedy
     List the columns the caller needs.
   """
