@@ -2,11 +2,14 @@ rule WEBPERF202 "unbounded-fetchall" {
   lang python
   severity error
 
-  find c: call where c.code ~ /\.fetchall\(\)/
+  find c: call where c.callee.name == "fetchall"
   report c "fetchall() loads every matching row into memory in one response"
 
   example fire python """
     rows = cur.fetchall()  #~ error
+    rows = sorted(
+        cur.fetchall()  #~ error
+    )
   """
   example clean python """
     rows = cur.fetchmany(100)
@@ -15,7 +18,7 @@ rule WEBPERF202 "unbounded-fetchall" {
     Prose has no queries.
   """
   explain """
-    A handler that reads a whole result set grows its memory and response time with the table, so one large table makes every request slow (WEBPERF, server side).
+    A handler that reads a whole result set grows its memory and response time with the table, so one large table makes every request slow (WEBPERF, server side). The rule matches the parsed callee `fetchall`, so it reports the call itself and not an enclosing call that merely contains it.
     ## Remedy
     Page the query with LIMIT and OFFSET (or a keyset), or read it with `fetchmany(n)` or a cursor iterator and stream the rows.
   """
