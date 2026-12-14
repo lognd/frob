@@ -4,9 +4,10 @@ title = "PAIR001 misses window.setInterval/setTimeout in an effect and an effect
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T17:01:19Z"
-updated = "2026-12-13T17:01:19Z"
+updated = "2026-12-14T22:52:38Z"
 +++
 
 Evidence (grimble check, tsx file):
