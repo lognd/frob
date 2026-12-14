@@ -352,14 +352,23 @@ fn ref_state(cr: &ClauseResult) -> EvState {
 /// A selector clause: bound by a test unit, or by a real (non-stub) case path.
 // frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
 fn selector_state(cr: &ClauseResult, input: &VInput<'_>) -> EvState {
-    let tests = cr
-        .matches
-        .iter()
-        .filter(|(h, _)| h.status == Status::Must && is_test_unit(&h.symref))
-        .count();
-    if tests >= 1 {
+    if has_test_unit(cr) {
         return EvState::Bound;
     }
+    case_path_state(cr, input)
+}
+
+/// True when a test unit is among the clause's must-matches.
+// frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
+fn has_test_unit(cr: &ClauseResult) -> bool {
+    cr.matches
+        .iter()
+        .any(|(h, _)| h.status == Status::Must && is_test_unit(&h.symref))
+}
+
+/// The state a clause's case paths give: bound by a real case, stub when only stubs, else missing.
+// frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
+fn case_path_state(cr: &ClauseResult, input: &VInput<'_>) -> EvState {
     let cases: Vec<bool> = cr
         .paths
         .iter()
