@@ -2049,6 +2049,11 @@
           "default": "accepted",
           "description": "The status a vmodel row that writes none is read as: `accepted` (checked), `draft` or `retired` (never reported).",
           "type": "string"
+        },
+        "task_id_pattern": {
+          "default": "",
+          "description": "A regex a whole `ticket=` value of a `// planned:` marker may match besides a ticket id (lithos cites `T10`); empty accepts ticket ids only.",
+          "type": "string"
         }
       },
       "type": "object"

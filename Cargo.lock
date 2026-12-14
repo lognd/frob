@@ -3384,6 +3384,7 @@ dependencies = [
  "grimble-model",
  "postcard",
  "rayon",
+ "regex",
  "serde_json",
  "tempfile",
  "thiserror",

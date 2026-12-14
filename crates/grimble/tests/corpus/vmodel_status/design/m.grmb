@@ -30,3 +30,26 @@ vmodel req_c {
 }
 
 vmodel req_d { kind artifact; level requirement_spec; satisfies need_a; runnable "tests/t.rs::nope"; }
+
+vmodel req_e {
+  kind artifact;
+  level requirement_spec;
+  satisfies need_a;
+  // planned: the test is not written yet ticket=01M9V1R1YK9W8534SXHHY74Q2S
+  runnable "tests/t.rs::not_written_yet";
+}
+
+vmodel req_f {
+  kind artifact;
+  level requirement_spec;
+  satisfies need_a;
+  // planned: write the test ticket=01M9V1R1YK9W8534SXHHY74Q2S
+  runnable "tests/t.rs::it_works";
+}
+
+vmodel req_g {
+  kind artifact;
+  level requirement_spec;
+  satisfies need_a;
+  runnable "tests/t.rs::later"; // planned: lithos task ticket=T10
+}

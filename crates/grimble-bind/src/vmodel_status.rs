@@ -105,13 +105,26 @@ impl NodeStatus {
     }
 }
 
+/// A `// planned:` marker on an evidence clause (vmodel-v2.md 3.4).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Marker {
+    /// The reason text after `planned:`, with any `ticket=` token removed.
+    pub reason: String,
+    /// The `ticket=ID` value, when written.
+    pub ticket: Option<String>,
+}
+
 /// One evidence item of a node and its state.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EvItem {
     /// The selector or ref as written.
     pub item: String,
-    /// Its state.
+    /// Its state (a stale marker leaves the resolved state, see `marker`).
     pub state: EvState,
+    /// The `planned` marker on the clause, if any.
+    pub marker: Option<Marker>,
+    /// What the target resolves to, ignoring any marker.
+    pub resolved: EvState,
 }
 
 /// One node of the checked graph.
@@ -148,7 +161,7 @@ pub struct VNode {
 /// One Advisory finding.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VFinding {
-    /// `VMOD001` or `VMOD004`.
+    /// `VMOD001`, `VMOD004`, `VMOD013` or `VMOD020`.
     pub rule: &'static str,
     /// The node.
     pub node: String,
@@ -202,6 +215,40 @@ pub struct VInput<'a> {
     pub read: &'a dyn Fn(&str) -> Option<String>,
     /// `[vmodel] default_status`.
     pub default_status: NodeStatus,
+    /// `[vmodel] task_id_pattern`: a regex a whole `ticket=` value may match besides a ticket id.
+    pub task_id_pattern: Option<&'a str>,
+}
+
+/// Check a `[vmodel] task_id_pattern` value; the error names what is wrong with the regex.
+///
+/// # Errors
+///
+/// The regex error text for a pattern that does not compile.
+// frob:ticket 01M9V1R1YK9W8534SXHHY74Q2S
+pub fn check_task_id_pattern(pattern: &str) -> Result<(), String> {
+    regex::Regex::new(pattern)
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+/// The severity of a finding rule at the check, land and release gates (vmodel-v2.md 3.2). The rule
+/// macro has no entry for these ids, so `status --vmodel` reports them as advisory and shows this.
+// frob:ticket 01M9V1R1YK9W8534SXHHY74Q2S
+pub const fn gates(rule: &str) -> [&'static str; 3] {
+    match rule.as_bytes() {
+        b"VMOD001" => ["advisory", "error-if-new", "error"],
+        b"VMOD004" => ["advisory", "error-if-new", "error-unless-waived"],
+        b"VMOD013" => ["warn", "error-if-diff-made-it-resolve", "error"],
+        _ => ["advisory", "advisory", "warn"],
+    }
+}
+
+/// True when `id` has the shape of a ticket id: 26 Crockford base32 characters.
+fn is_ticket_id(id: &str) -> bool {
+    id.len() == 26
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b.is_ascii_uppercase() && !b"ILOU".contains(&b)))
 }
 
 fn kind_of_level(level: &str) -> Option<Kind> {
@@ -213,19 +260,14 @@ fn kind_of_level(level: &str) -> Option<Kind> {
     }
 }
 
-/// True when the `.grmb` text carries a `// planned:` marker on the clause's line or the line before.
-// frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
-pub fn has_planned_marker(text: &str, start: usize, end: usize) -> bool {
+/// The `// planned:` marker on the clause's line or the line before, parsed.
+// frob:ticket 01M9V1R1YK9W8534SXHHY74Q2S
+pub fn planned_marker(text: &str, start: usize, end: usize) -> Option<Marker> {
     let trailing = text
         .get(end.min(text.len())..)
         .and_then(|t| t.split('\n').next())
         .unwrap_or("");
-    if trailing.contains("// planned:") {
-        return true;
-    }
-    let Some(before) = text.get(..start.min(text.len())) else {
-        return false;
-    };
+    let before = text.get(..start.min(text.len()))?;
     // The clause's own line start, then the line above it.
     let line_start = before.rfind('\n').map_or(0, |i| i + 1);
     let head = &before[..line_start];
@@ -234,8 +276,30 @@ pub fn has_planned_marker(text: &str, start: usize, end: usize) -> bool {
         .unwrap_or(head)
         .rsplit('\n')
         .next()
-        .unwrap_or("");
-    prev.trim_start().starts_with("// planned:") || before[line_start..].contains("// planned:")
+        .unwrap_or("")
+        .trim_start();
+    let body = trailing
+        .split_once("// planned:")
+        .map(|(_, r)| r)
+        .or_else(|| prev.strip_prefix("// planned:"))
+        .or_else(|| {
+            before[line_start..]
+                .split_once("// planned:")
+                .map(|(_, r)| r)
+        })?;
+    let mut ticket = None;
+    let mut words = Vec::new();
+    for w in body.split_whitespace() {
+        if let Some(v) = w.strip_prefix("ticket=") {
+            ticket = Some(v.trim_end_matches([',', '.', ';']).to_owned());
+        } else {
+            words.push(w);
+        }
+    }
+    Some(Marker {
+        reason: words.join(" "),
+        ticket,
+    })
 }
 
 /// The state of a case path: `Some(true)` for a stub case, `Some(false)` for a real one, `None` when
@@ -317,24 +381,32 @@ struct Builder<'a> {
 }
 
 impl Builder<'_> {
+    // frob:ticket 01M9V1R1YK9W8534SXHHY74Q2S
     fn evidence_of(&self, entity: &str, roles: &[Role]) -> Vec<EvItem> {
         let mut out = Vec::new();
         for cr in self.by_entity.get(entity).into_iter().flatten() {
             if !roles.contains(&cr.clause.role) {
                 continue;
             }
-            let mut state = resolved_state(cr, self.input);
+            let resolved = resolved_state(cr, self.input);
             let text = self.input.model.files.get(&cr.clause.file);
-            let planned = text.is_some_and(|b| {
+            let marker = text.and_then(|b| {
                 std::str::from_utf8(b)
-                    .is_ok_and(|t| has_planned_marker(t, cr.clause.span.start, cr.clause.span.end))
+                    .ok()
+                    .and_then(|t| planned_marker(t, cr.clause.span.start, cr.clause.span.end))
             });
-            if planned {
-                state = EvState::Planned;
-            }
+            // A marker on a target that now resolves to `bound` is stale: the evidence is real
+            // (VMOD013). On a stub or a missing target it is the stated debt, `planned`.
+            let state = if marker.is_some() && resolved != EvState::Bound {
+                EvState::Planned
+            } else {
+                resolved
+            };
             out.push(EvItem {
                 item: clause_label(cr),
                 state,
+                marker,
+                resolved,
             });
         }
         out
@@ -406,6 +478,7 @@ fn descendants<'n>(id: &str, nodes: &'n BTreeMap<String, VNode>) -> Vec<&'n VNod
 
 /// Build the report: nodes and edges from the scanned model, evidence from the binding.
 // frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
+// frob:ticket 01M9V1R1YK9W8534SXHHY74Q2S
 pub fn report(input: &VInput<'_>) -> VReport {
     let mut by_entity: BTreeMap<&str, Vec<&ClauseResult>> = BTreeMap::new();
     for cr in &input.binding.clauses {
@@ -445,7 +518,7 @@ pub fn report(input: &VInput<'_>) -> VReport {
         n.parents.sort();
         n.children.sort();
     }
-    let findings = findings(&nodes);
+    let findings = findings(&nodes, input.task_id_pattern);
     let needs = need_rows(&nodes);
     VReport {
         nodes: nodes.into_values().collect(),
@@ -518,6 +591,7 @@ fn collect_vmodel(
     }
 }
 
+// frob:ticket 01M9V1R1YK9W8534SXHHY74Q2S
 fn collect_planning(
     b: &mut Builder<'_>,
     root: &grimble_model::model::LoadedRoot,
@@ -536,6 +610,8 @@ fn collect_planning(
         evidence.extend(n.planned_rows.iter().map(|r| EvItem {
             item: r.sel.text.trim().to_owned(),
             state: EvState::Planned,
+            marker: None,
+            resolved: EvState::Missing,
         }));
         b.add(VNode {
             id: n.anchor.clone(),
@@ -560,10 +636,49 @@ fn collect_planning(
     }
 }
 
-/// The Advisory findings over accepted vmodel-origin nodes. Planning nodes are never reported here:
-/// an arm with no `verified_by` is PLAN006's finding.
-fn findings(nodes: &BTreeMap<String, VNode>) -> Vec<VFinding> {
+/// VMOD013 (a marker whose target now resolves to `bound`) and VMOD020 (a marker that names no
+/// ticket id or configured task id), over vmodel-origin nodes that are not retired. Both are
+/// well-formedness checks, so a `draft` node is included.
+// frob:ticket 01M9V1R1YK9W8534SXHHY74Q2S
+fn marker_findings(nodes: &BTreeMap<String, VNode>, task_ids: Option<&str>) -> Vec<VFinding> {
+    let task = task_ids.and_then(|p| regex::Regex::new(&format!("^(?:{p})$")).ok());
+    let names_a_task = |t: &str| is_ticket_id(t) || task.as_ref().is_some_and(|r| r.is_match(t));
     let mut out = Vec::new();
+    for n in nodes.values() {
+        if n.origin != "vmodel" || n.status == NodeStatus::Retired {
+            continue;
+        }
+        for e in &n.evidence {
+            let Some(m) = &e.marker else { continue };
+            if e.resolved == EvState::Bound {
+                out.push(VFinding {
+                    rule: "VMOD013",
+                    node: n.id.clone(),
+                    message: format!(
+                        "planned marker on `{}` of `{}` is stale: the target now resolves to bound evidence; remove the marker",
+                        e.item, n.id
+                    ),
+                });
+            } else if !m.ticket.as_deref().is_some_and(names_a_task) {
+                out.push(VFinding {
+                    rule: "VMOD020",
+                    node: n.id.clone(),
+                    message: format!(
+                        "planned marker on `{}` of `{}` names no ticket id or configured task id (write `ticket=ID`)",
+                        e.item, n.id
+                    ),
+                });
+            }
+        }
+    }
+    out
+}
+
+/// The findings over vmodel-origin nodes. Planning nodes are never reported here: an arm with no
+/// `verified_by` is PLAN006's finding.
+// frob:ticket 01M9V1R1YK9W8534SXHHY74Q2S
+fn findings(nodes: &BTreeMap<String, VNode>, task_ids: Option<&str>) -> Vec<VFinding> {
+    let mut out = marker_findings(nodes, task_ids);
     let mut unmet_parents: BTreeSet<&str> = BTreeSet::new();
     let mut unmet: Vec<(&VNode, String)> = Vec::new();
     for n in nodes.values() {

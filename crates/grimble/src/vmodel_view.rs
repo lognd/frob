@@ -85,10 +85,12 @@ pub struct VmodelNode {
 /// One Advisory finding.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct VmodelFindingRow {
-    /// `VMOD001` or `VMOD004`.
+    /// `VMOD001`, `VMOD004`, `VMOD013` or `VMOD020`.
     pub rule: String,
-    /// Always `advisory`.
+    /// Always `advisory` here: the rule macro has no severity for these ids.
     pub severity: String,
+    /// The severity the design table gives it at the check, land and release gates.
+    pub gates: Vec<String>,
     /// The node.
     pub node: String,
     /// The message.
@@ -97,6 +99,7 @@ pub struct VmodelFindingRow {
 
 /// The serializable form of `r`.
 // frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
+// frob:ticket 01M9V1R1YK9W8534SXHHY74Q2S
 pub fn data(r: &VReport) -> VmodelData {
     VmodelData {
         needs: r
@@ -150,6 +153,9 @@ pub fn data(r: &VReport) -> VmodelData {
             .map(|f| VmodelFindingRow {
                 rule: f.rule.to_owned(),
                 severity: "advisory".to_owned(),
+                gates: grimble_bind::vmodel_status::gates(f.rule)
+                    .map(str::to_owned)
+                    .to_vec(),
                 node: f.node.clone(),
                 message: f.message.clone(),
             })

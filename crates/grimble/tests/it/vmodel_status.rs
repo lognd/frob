@@ -98,7 +98,7 @@ fn closure_is_transitive_through_same_kind_nesting() {
         .iter()
         .find(|n| n["need"] == "need_a")
         .unwrap();
-    assert_eq!(need["reqs"], 5);
+    assert_eq!(need["reqs"], 8);
     assert!(
         node(&v, "req_a")["children"]
             .as_array()
@@ -124,6 +124,74 @@ fn planned_on_a_stub_target_is_planned_without_vmod004() {
             .iter()
             .all(|f| f["severity"] == "advisory")
     );
+}
+
+fn finding<'a>(v: &'a Value, rule: &str, node: &str) -> Option<&'a Value> {
+    v["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|f| f["rule"] == rule && f["node"] == node)
+}
+
+// frob:ticket 01M9V1R1YK9W8534SXHHY74Q2S
+// frob:tests crates/grimble/tests/it/vmodel_status.rs::planned_on_a_missing_target_stays_planned
+#[test]
+fn planned_on_a_missing_target_stays_planned() {
+    let dir = corpus();
+    let v = report(dir.path());
+    let e = node(&v, "req_e");
+    assert_eq!(e["state"], "planned");
+    assert_eq!(e["evidence"][0]["state"], "planned");
+    for rule in ["VMOD004", "VMOD013", "VMOD020"] {
+        assert!(finding(&v, rule, "req_e").is_none(), "{rule}");
+    }
+    // The stub target of req_b is a planned debt too, not stale.
+    assert!(finding(&v, "VMOD013", "req_b").is_none());
+}
+
+// frob:ticket 01M9V1R1YK9W8534SXHHY74Q2S
+// frob:tests crates/grimble/tests/it/vmodel_status.rs::planned_whose_target_resolves_is_stale_vmod013
+#[test]
+fn planned_whose_target_resolves_is_stale_vmod013() {
+    let dir = corpus();
+    let v = report(dir.path());
+    // The evidence is real, so the node reads as bound and the marker is the finding.
+    assert_eq!(node(&v, "req_f")["state"], "bound");
+    let f = finding(&v, "VMOD013", "req_f").expect("VMOD013");
+    assert_eq!(f["severity"], "advisory");
+    assert_eq!(f["gates"][0], "warn");
+    assert_eq!(f["gates"][2], "error");
+    assert!(finding(&v, "VMOD020", "req_f").is_none());
+}
+
+// frob:ticket 01M9V1R1YK9W8534SXHHY74Q2S
+// frob:tests crates/grimble/tests/it/vmodel_status.rs::planned_marker_without_a_ticket_is_advisory_vmod020
+#[test]
+fn planned_marker_without_a_ticket_is_advisory_vmod020() {
+    let dir = corpus();
+    let v = report(dir.path());
+    // req_b names nothing; req_e names a ticket id; req_g names a task id that no pattern allows yet.
+    assert!(finding(&v, "VMOD020", "req_b").is_some());
+    assert!(finding(&v, "VMOD020", "req_e").is_none());
+    assert!(finding(&v, "VMOD020", "req_g").is_some());
+    // A trailing marker still makes the missing target `planned`.
+    assert_eq!(node(&v, "req_g")["state"], "planned");
+    assert!(finding(&v, "VMOD004", "req_g").is_none());
+}
+
+// frob:ticket 01M9V1R1YK9W8534SXHHY74Q2S
+// frob:tests crates/grimble/tests/it/vmodel_status.rs::task_id_pattern_accepts_a_configured_task_id
+#[test]
+fn task_id_pattern_accepts_a_configured_task_id() {
+    let dir = corpus();
+    let toml = dir.path().join("grimble.toml");
+    let mut text = std::fs::read_to_string(&toml).unwrap();
+    text.push_str("\n[vmodel]\ntask_id_pattern = \"T[0-9]+\"\n");
+    std::fs::write(&toml, text).unwrap();
+    let v = report(dir.path());
+    assert!(finding(&v, "VMOD020", "req_g").is_none());
+    assert!(finding(&v, "VMOD020", "req_b").is_some());
 }
 
 // frob:tests crates/grimble/tests/it/vmodel_status.rs::excluded_directories_still_resolve_cited_evidence

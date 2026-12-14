@@ -223,12 +223,16 @@ impl LogTable {
 
 /// The `[vmodel]` table (vmodel-v2.md 3.1): how a vmodel row with no `status` is read.
 // frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
+// frob:ticket 01M9V1R1YK9W8534SXHHY74Q2S
 #[derive(Debug, Clone, PartialEq, Eq, ConfigTable)]
 #[config(table = "vmodel")]
 pub struct VmodelTable {
     /// The status a vmodel row that writes none is read as: `accepted` (checked), `draft` or `retired` (never reported).
     #[config(default = "accepted".to_owned())]
     pub default_status: String,
+    /// A regex a whole `ticket=` value of a `// planned:` marker may match besides a ticket id (lithos cites `T10`); empty accepts ticket ids only.
+    #[config(default = String::new())]
+    pub task_id_pattern: String,
 }
 
 impl VmodelTable {

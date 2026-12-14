@@ -360,6 +360,7 @@ pub fn bind_models(
 ///
 /// [`CheckError`] for a bad `grimble.toml` table or a failed walk.
 // frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
+// frob:ticket 01M9V1R1YK9W8534SXHHY74Q2S
 pub fn vmodel_report(root: &Path) -> Result<grimble_bind::vmodel_status::VReport, CheckError> {
     use grimble_bind::vmodel_status::{NodeStatus, VInput};
     let scanned = walk_repo(root)?;
@@ -372,6 +373,15 @@ pub fn vmodel_report(root: &Path) -> Result<grimble_bind::vmodel_status::VReport
             message: "`default_status` must be `accepted`, `draft` or `retired`".to_owned(),
         })
     })?;
+    let pattern = vtable.task_id_pattern.trim();
+    if !pattern.is_empty() {
+        grimble_bind::vmodel_status::check_task_id_pattern(pattern).map_err(|message| {
+            CheckError::Config(gob_config::ConfigError::Invalid {
+                table: "vmodel".to_owned(),
+                message: format!("`task_id_pattern` is not a regex: {message}"),
+            })
+        })?;
+    }
     let content = gob_walk::ContentSource::locate(root);
     let model = content.with_reader(|r| read_models(root, &scanned, &table, &mut |p| r.read(p)));
     let binding = bind_models(root, &resolvable, &model, &table);
@@ -385,6 +395,7 @@ pub fn vmodel_report(root: &Path) -> Result<grimble_bind::vmodel_status::VReport
         walk: &walk,
         read: &read,
         default_status,
+        task_id_pattern: (!pattern.is_empty()).then_some(pattern),
     }))
 }
 

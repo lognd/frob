@@ -517,6 +517,7 @@ Materialized: no.
 | Key | Type | Default | Enforcement | Doc |
 |---|---|---|---|---|
 | `default_status` | `String` | `"accepted"` | no | The status a vmodel row that writes none is read as: `accepted` (checked), `draft` or `retired` (never reported). |
+| `task_id_pattern` | `String` | `""` | no | A regex a whole `ticket=` value of a `// planned:` marker may match besides a ticket id (lithos cites `T10`); empty accepts ticket ids only. |
 
 ## `[worktree]`
 
