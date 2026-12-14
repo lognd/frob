@@ -4,9 +4,10 @@ title = "frob test warning for Java points to docs/guides/coverage.md for a 'com
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 1
 reporter = "lognd"
 created = "2026-12-13T16:59:49Z"
-updated = "2026-12-13T16:59:49Z"
+updated = "2026-12-14T22:52:29Z"
 labels = ["no-story"]
 +++
 
