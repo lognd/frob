@@ -4,9 +4,10 @@ title = "ERR001 misses Rust empty Err handlers written as Result::Err(_), if let
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T17:00:32Z"
-updated = "2026-12-13T17:00:32Z"
+updated = "2026-12-14T22:52:43Z"
 +++
 
 Evidence (grimble check, rust file):
