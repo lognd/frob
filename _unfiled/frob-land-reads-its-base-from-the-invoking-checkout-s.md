@@ -4,7 +4,8 @@ title = "frob land reads its base from the invoking checkout's [tickets] ref, so
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-14T18:50:14Z"
-updated = "2026-12-14T18:50:14Z"
+updated = "2026-12-14T22:52:43Z"
 +++
