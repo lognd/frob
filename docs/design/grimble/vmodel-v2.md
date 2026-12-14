@@ -180,7 +180,7 @@ The digest of a piece of evidence is exactly: the body of the selected test unit
 
 ## 5. Reports, impact, next actions, scaffolding
 
-All views are over the one graph, `--json` and text. They run in process (no `grimble --json` round trip), honor `[check] exclude`, and `--json` on a large model has an NDJSON form (one node per line, opt-in) because an 8.8 MB single document timed out for lithos. Budget: under 2 s cold and 200 ms incremental on a 119-row, 1507-case model; results cached by node digest.
+All views are over the one graph, `--json` and text. They run in process (no `grimble --json` round trip), honor `[check] exclude` as a scan filter only (it limits which files are scanned for findings, never which files can be cited as evidence or ref targets: grimble.toml's exclude, not frob.toml's, and a case or doc under an excluded directory still resolves), and `--json` on a large model has an NDJSON form (one node per line, opt-in) because an 8.8 MB single document timed out for lithos. Budget: under 2 s cold and 200 ms incremental on a 119-row, 1507-case model; results cached by node digest.
 
 ### 5.1 Coverage and status
 
@@ -282,8 +282,8 @@ The current syntax is accepted unchanged: five levels, `kind artifact`, `ref "pa
 No grammar change, no new gate, no migration. One PR:
 
 1. `grimble status --vmodel [--json]`: the coverage table and the per-node `{parents, children, evidence state}` triple of 5.1, over existing vmodel entities and planning artifacts, reading v1 levels through 2.1 and the nesting read of 2.2, with the six states of 2.3 (`stub`, `planned` recognized; `verified` shown only when a record exists, which is none yet).
-2. `[vmodel] default_status` (default `accepted`) and `[check] exclude` honored.
-3. VMOD001 and VMOD004 as **Advisory** only.
+2. `[vmodel] default_status` (default `accepted`) and `[check] exclude` honored as a scan filter only: it never narrows resolution, so evidence selectors, case directories and refs under an excluded directory (for example `conformance/**`, `docs/spec/**`) still resolve.
+3. VMOD001 and VMOD004 as **Advisory** only, reported by `status --vmodel` (grimble has no Advisory rule severity yet). VMOD004 does not report scenario arms: an arm with no `verified_by` is owned by PLAN006, so there is no duplicate finding.
 4. A corpus test over the repository's own `design/` that pins the counts.
 
 Everything else is a follow-up (section 11). Documentation consolidation of the 32 rule files is not part of the slice.
