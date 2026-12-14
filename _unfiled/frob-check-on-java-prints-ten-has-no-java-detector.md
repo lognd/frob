@@ -4,9 +4,10 @@ title = "frob check on Java prints ten 'has no java detector' unresolved lines p
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T16:59:48Z"
-updated = "2026-12-13T16:59:48Z"
+updated = "2026-12-14T22:52:45Z"
 labels = ["no-story"]
 +++
 
