@@ -2,11 +2,15 @@ rule SQL102 "sql-built-by-format" {
   lang python
   severity error
 
-  find c: call where c.callee.name == "execute" and c.code ~ /execute\(\s*["'][^"']*["']\s*\.format\(/
+  find c: call where c.callee.name in ["execute", "executemany"] and c.arg0.shape == "format"
   report c "SQL text is built with str.format: parameters are not separated from the query"
 
   example fire python """
     cur.execute("SELECT * FROM users WHERE id = {}".format(uid))  #~ error
+    cur.execute("SELECT * FROM users WHERE name = 'a' AND id = {}".format(uid))  #~ error
+    def load(cur, uid):
+        q = "SELECT * FROM users WHERE id = {}".format(uid)
+        cur.execute(q)  #~ error
   """
   example clean python """
     cur.execute("SELECT * FROM users WHERE id = %s", (uid,))
@@ -15,7 +19,7 @@ rule SQL102 "sql-built-by-format" {
     Prose has no queries.
   """
   explain """
-    Formatting values into SQL text with `.format()` lets input rewrite the query (injection), the same sink SQL101 flags for f-strings. Other languages and drivers need an adapter and are reported Unresolved by the family, never clean.
+    Formatting values into SQL text with `.format()` lets input rewrite the query (injection), the same sink SQL101 flags for f-strings. The rule reads the parsed first argument of `execute` or `executemany`, directly or through a name bound once in the same function, so a query holding quote characters or bound to a name is still found. Other languages and drivers need an adapter and are reported Unresolved by the family, never clean.
     ## Remedy
     Pass the values as bound parameters: `execute("... WHERE id = %s", (uid,))`.
   """
