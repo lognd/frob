@@ -43,6 +43,7 @@ fn words(line: &str) -> Vec<String> {
 }
 
 /// The command lines of the fenced `text` blocks of `markdown` that start with `program` and a space.
+// frob:ticket 01M9TRMQSGXNHGY13G14M24T2Q
 fn commands(markdown: &str, program: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut inside = false;
@@ -51,7 +52,10 @@ fn commands(markdown: &str, program: &str) -> Vec<String> {
             inside = true;
         } else if line.trim_end() == "```" {
             inside = false;
-        } else if inside && line.starts_with(&format!("{program} ")) {
+        } else if inside
+            && line.starts_with(&format!("{program} "))
+            && !line.starts_with(&format!("{program} ="))
+        {
             out.push(line.to_owned());
         }
     }
