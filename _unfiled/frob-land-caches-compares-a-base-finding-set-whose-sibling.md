@@ -4,7 +4,8 @@ title = "frob land caches/compares a base finding set whose sibling (grimble) ru
 type = "bug"
 category = "todo"
 priority = "high"
+points = 2
 reporter = "lognd"
 created = "2026-12-14T18:50:12Z"
-updated = "2026-12-14T18:50:12Z"
+updated = "2026-12-14T22:52:25Z"
 +++
