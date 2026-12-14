@@ -110,7 +110,7 @@ fn ticket_triage_guide_commands_parse() {
 // frob:ticket 01M9PNDW035XN9WDYBQ0RY0K60
 #[test]
 fn grimble_scenarios_and_rules_guide_commands_parse() {
-    let grimble = bin_dir().join("grimble");
+    let grimble = bin_dir().join(format!("grimble{}", std::env::consts::EXE_SUFFIX));
     if !grimble.exists() {
         assert!(
             std::env::var_os("CI").is_none(),
