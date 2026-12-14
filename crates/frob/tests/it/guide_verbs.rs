@@ -19,6 +19,7 @@ fn bin_dir() -> PathBuf {
 }
 
 /// Split a command line on spaces, keeping single- and double-quoted words whole and dropping the quotes.
+// frob:ticket 01M9TRMQSGXNHGY13G14M24T2Q
 fn words(line: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut cur = String::new();
@@ -26,14 +27,13 @@ fn words(line: &str) -> Vec<String> {
     for c in line.chars() {
         match (quote, c) {
             (Some(q), c) if c == q => quote = None,
-            (Some(_), c) => cur.push(c),
             (None, '\'' | '"') => quote = Some(c),
             (None, ' ') => {
                 if !cur.is_empty() {
                     out.push(std::mem::take(&mut cur));
                 }
             }
-            (None, c) => cur.push(c),
+            (Some(_) | None, c) => cur.push(c),
         }
     }
     if !cur.is_empty() {
