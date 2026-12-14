@@ -4,9 +4,10 @@ title = "SQL101/SQL103 match call source text by regex: variable-bound queries, 
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-13T17:02:40Z"
-updated = "2026-12-13T17:02:40Z"
+updated = "2026-12-14T22:52:42Z"
 +++
 
 SQL101 and SQL103 (packs/grimble-websec/rules/SQL101.grl, sql/SQL103.grl) match with a regex on the call source text (c.code ~ /execute\(\s*f.../), not on the parsed argument, so they miss equivalent injectable shapes. Probe (python, grimble-websec enabled, grimble check):
