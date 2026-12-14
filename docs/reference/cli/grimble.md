@@ -71,6 +71,7 @@ Flags a verb declares itself:
 | `serve` | `--mcp` | Speak MCP over stdio (the default and only transport) |
 | `show` | `--prose` | Render the scenario as numbered English steps |
 | `shrink` | `--apply` | Write the removals to the model files (default: print the diff only) |
+| `status` | `--vmodel` | Report vmodel node states (missing < stub < planned < stale < bound < verified) and the advisory VMOD001/VMOD004 findings instead of grants |
 | `vet` | `--advisory-db <ADVISORY_DB>` | Directory of RustSec advisory TOML files (default .grimble/advisory-db) |
 | `vet` | `--base <BASE>` | Only vet packages that are new relative to Cargo.lock at this ref |
 | `vet-refresh` | `--check` | Only check the snapshot's as_of age; exit 1 when stale, write nothing |

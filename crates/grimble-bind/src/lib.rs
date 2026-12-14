@@ -53,6 +53,7 @@ pub mod eval;
 pub mod host;
 pub mod rules;
 pub mod types;
+pub mod vmodel_status;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -107,6 +108,8 @@ pub struct Binding {
     pub grants: grant_ack::GrantState,
     /// Manual tests (`manual because=`): vmodel anchor to its reason, for `grimble status`.
     pub manual_tests: BTreeMap<String, String>,
+    /// Every selector and ref clause result, for `grimble status --vmodel`.
+    pub clauses: Vec<relation::ClauseResult>,
     /// Design status, planning edges and PLAN obligations of the planning entities.
     pub plan: plan::PlanReport,
     /// Where each node's `owns` clauses sit, for `grimble shrink` owns proposals.
@@ -408,6 +411,7 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
         not_applicable,
         owners,
         edges: rel.edges,
+        clauses: rel.clauses,
         live,
         flow_contracts,
         manual_tests,

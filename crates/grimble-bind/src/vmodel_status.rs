@@ -1,0 +1,672 @@
+//! The vmodel v2 slice 1 report: node states over the v1 levels and the planning entities, the
+//! coverage rows per need, and the Advisory VMOD001 and VMOD004 findings (vmodel-v2.md 2.3, 5.1, 9.2).
+//!
+//! Read only. Evidence resolution comes from the binding's clause results, which are computed over
+//! the whole walk: `[check] exclude` limits which `.grmb` files are scanned for nodes, never which
+//! files can be cited as evidence or ref targets.
+
+// frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use grimble_model::ModelFiles;
+use grimble_model::ast::{ClauseKind, EntityKind, LinkKind};
+use grimble_model::model::{Index, load_roots};
+use grimble_model::plan_index::PlanModel;
+use grimble_model::text::canonical_level;
+
+use crate::Binding;
+use crate::eval::is_test_unit;
+use crate::relation::ClauseResult;
+use crate::types::{Role, Status};
+
+/// The evidence state of one item or one node, ordered weakest first (vmodel-v2.md 2.3).
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
+pub enum EvState {
+    /// No evidence, or a target that resolves to nothing.
+    Missing,
+    /// The target resolves to a stub case.
+    Stub,
+    /// A `planned` marker is the evidence: a stated debt.
+    Planned,
+    /// The digest changed since it was bound (no digest source exists in slice 1).
+    Stale,
+    /// The target resolves to a real test unit, a non-stub case or a ref target; never recorded as run.
+    Bound,
+    /// Bound and a recorded passing result exists (no record source exists in slice 1).
+    Verified,
+}
+
+impl EvState {
+    /// The state as the design spells it.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Missing => "missing",
+            Self::Stub => "stub",
+            Self::Planned => "planned",
+            Self::Stale => "stale",
+            Self::Bound => "bound",
+            Self::Verified => "verified",
+        }
+    }
+}
+
+/// The report grouping of a level (vmodel-v2.md 2.1).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Kind {
+    /// `requirements`, or a planning goal.
+    Need,
+    /// `requirement_spec`, `system_spec`, or a planning scenario.
+    Requirement,
+    /// `system_design`, `component_design`, or a planning impl.
+    Design,
+}
+
+impl Kind {
+    /// The kind word.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Need => "need",
+            Self::Requirement => "requirement",
+            Self::Design => "design",
+        }
+    }
+}
+
+/// The authored status of a node; slice 1 has no `status` clause, so every node takes the default.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum NodeStatus {
+    /// Well-formedness only: no VMOD finding.
+    Draft,
+    /// Checked.
+    Accepted,
+    /// Readable, never reported.
+    Retired,
+}
+
+impl NodeStatus {
+    /// Parse `[vmodel] default_status`; anything else is `None`.
+    pub fn parse(text: &str) -> Option<Self> {
+        match text {
+            "draft" => Some(Self::Draft),
+            "accepted" => Some(Self::Accepted),
+            "retired" => Some(Self::Retired),
+            _ => None,
+        }
+    }
+
+    /// The status word.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Draft => "draft",
+            Self::Accepted => "accepted",
+            Self::Retired => "retired",
+        }
+    }
+}
+
+/// One evidence item of a node and its state.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EvItem {
+    /// The selector or ref as written.
+    pub item: String,
+    /// Its state.
+    pub state: EvState,
+}
+
+/// One node of the checked graph.
+#[derive(Clone, Debug)]
+pub struct VNode {
+    /// The node id (vmodel full name, or planning anchor).
+    pub id: String,
+    /// `vmodel` or `planning`.
+    pub origin: &'static str,
+    /// The v1 level, or `goal`, `scenario`, `impl`.
+    pub level: String,
+    /// The report grouping.
+    pub kind: Kind,
+    /// The status it is read as.
+    pub status: NodeStatus,
+    /// The nodes it satisfies (or realizes).
+    pub parents: Vec<String>,
+    /// The nodes that satisfy it.
+    pub children: Vec<String>,
+    /// Its own evidence.
+    pub evidence: Vec<EvItem>,
+    /// The weakest own evidence state; `None` with no own evidence.
+    pub own: Option<EvState>,
+    /// The weakest state among its children; `None` with no children.
+    pub children_state: Option<EvState>,
+    /// The node state: the weakest of own and children; `missing` with neither.
+    pub state: EvState,
+    /// True when it has no own evidence and takes its children's state.
+    pub via_children: bool,
+    /// The file declaring it.
+    pub file: String,
+}
+
+/// One Advisory finding.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VFinding {
+    /// `VMOD001` or `VMOD004`.
+    pub rule: &'static str,
+    /// The node.
+    pub node: String,
+    /// The message.
+    pub message: String,
+}
+
+/// The coverage row of one need.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct NeedRow {
+    /// The need.
+    pub need: String,
+    /// Requirements under it, through nesting.
+    pub reqs: usize,
+    /// Requirements that are not draft.
+    pub specified: usize,
+    /// Requirements with a design under them.
+    pub designed: usize,
+    /// Requirements with a component whose own evidence is bound.
+    pub built: usize,
+    /// Requirements at `bound` or stronger.
+    pub bound: usize,
+    /// Requirements at `verified`.
+    pub verified: usize,
+    /// Requirements in each state, keyed by the state word.
+    pub by_state: BTreeMap<&'static str, usize>,
+    /// Requirements with no own evidence.
+    pub via_children: usize,
+}
+
+/// The whole report.
+#[derive(Clone, Debug, Default)]
+pub struct VReport {
+    /// Every node, by id.
+    pub nodes: Vec<VNode>,
+    /// One row per need.
+    pub needs: Vec<NeedRow>,
+    /// Advisory findings, by node.
+    pub findings: Vec<VFinding>,
+}
+
+/// What the report reads from outside the model.
+pub struct VInput<'a> {
+    /// The scanned `.grmb` files (honouring `[check] exclude`).
+    pub model: &'a ModelFiles,
+    /// The binding computed over the unexcluded walk.
+    pub binding: &'a Binding,
+    /// Every walked path (unexcluded), for case directories.
+    pub walk: &'a BTreeSet<String>,
+    /// Reads a repo-relative file (an `expect.toml`).
+    pub read: &'a dyn Fn(&str) -> Option<String>,
+    /// `[vmodel] default_status`.
+    pub default_status: NodeStatus,
+}
+
+fn kind_of_level(level: &str) -> Option<Kind> {
+    match canonical_level(level) {
+        "requirements" => Some(Kind::Need),
+        "requirement_spec" | "system_spec" => Some(Kind::Requirement),
+        "system_design" | "component_design" => Some(Kind::Design),
+        _ => None,
+    }
+}
+
+/// True when the `.grmb` text carries a `// planned:` marker on the clause's line or the line before.
+// frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
+pub fn has_planned_marker(text: &str, start: usize, end: usize) -> bool {
+    let trailing = text
+        .get(end.min(text.len())..)
+        .and_then(|t| t.split('\n').next())
+        .unwrap_or("");
+    if trailing.contains("// planned:") {
+        return true;
+    }
+    let Some(before) = text.get(..start.min(text.len())) else {
+        return false;
+    };
+    // The clause's own line start, then the line above it.
+    let line_start = before.rfind('\n').map_or(0, |i| i + 1);
+    let head = &before[..line_start];
+    let prev = head
+        .strip_suffix('\n')
+        .unwrap_or(head)
+        .rsplit('\n')
+        .next()
+        .unwrap_or("");
+    prev.trim_start().starts_with("// planned:")
+        || before[line_start..].contains("// planned:")
+}
+
+/// The state of a case path: `Some(true)` for a stub case, `Some(false)` for a real one, `None` when
+/// the path is no case (no `expect.toml` beside it).
+fn case_stub(path: &str, input: &VInput<'_>) -> Option<bool> {
+    let expect = if path == "expect.toml" || path.ends_with("/expect.toml") {
+        path.to_owned()
+    } else {
+        let dir = path.rsplit_once('/').map_or("", |(d, _)| d);
+        if dir.is_empty() {
+            "expect.toml".to_owned()
+        } else {
+            format!("{dir}/expect.toml")
+        }
+    };
+    if !input.walk.contains(&expect) {
+        return None;
+    }
+    let text = (input.read)(&expect)?;
+    let stub = toml::from_str::<toml::Table>(&text)
+        .ok()
+        .and_then(|t| t.get("status").and_then(|s| s.as_str()).map(|s| s == "stub"))
+        .unwrap_or(false);
+    Some(stub)
+}
+
+/// The resolution state of one clause result, before any `planned` marker.
+fn resolved_state(cr: &ClauseResult, input: &VInput<'_>) -> EvState {
+    if cr.clause.selector.is_none() {
+        // A ref or evidence ref: a document anchor or a code unit.
+        return if cr.lo() >= 1 {
+            EvState::Bound
+        } else {
+            EvState::Missing
+        };
+    }
+    let tests = cr
+        .matches
+        .iter()
+        .filter(|(h, _)| h.status == Status::Must && is_test_unit(&h.symref))
+        .count();
+    if tests >= 1 {
+        return EvState::Bound;
+    }
+    let cases: Vec<bool> = cr
+        .paths
+        .iter()
+        .filter_map(|p| case_stub(p, input))
+        .collect();
+    if cases.iter().any(|stub| !stub) {
+        EvState::Bound
+    } else if !cases.is_empty() {
+        EvState::Stub
+    } else {
+        EvState::Missing
+    }
+}
+
+fn clause_label(cr: &ClauseResult) -> String {
+    cr.clause
+        .selector_text
+        .clone()
+        .or_else(|| cr.clause.symref.clone())
+        .unwrap_or_else(|| cr.clause.anchor.clone())
+}
+
+fn weakest(states: impl Iterator<Item = EvState>) -> Option<EvState> {
+    states.min()
+}
+
+struct Builder<'a> {
+    input: &'a VInput<'a>,
+    nodes: BTreeMap<String, VNode>,
+    by_entity: BTreeMap<&'a str, Vec<&'a ClauseResult>>,
+}
+
+impl<'a> Builder<'a> {
+    fn evidence_of(&self, entity: &str, roles: &[Role]) -> Vec<EvItem> {
+        let mut out = Vec::new();
+        for cr in self.by_entity.get(entity).into_iter().flatten() {
+            if !roles.contains(&cr.clause.role) {
+                continue;
+            }
+            let mut state = resolved_state(cr, self.input);
+            let text = self.input.model.files.get(&cr.clause.file);
+            let planned = text.is_some_and(|b| {
+                std::str::from_utf8(b)
+                    .is_ok_and(|t| has_planned_marker(t, cr.clause.span.start, cr.clause.span.end))
+            });
+            if planned {
+                state = EvState::Planned;
+            }
+            out.push(EvItem {
+                item: clause_label(cr),
+                state,
+            });
+        }
+        out
+    }
+
+    fn add(&mut self, node: VNode) {
+        self.nodes.entry(node.id.clone()).or_insert(node);
+    }
+
+    fn link(&mut self, child: &str, parent: &str) {
+        if child == parent || !self.nodes.contains_key(child) || !self.nodes.contains_key(parent) {
+            return;
+        }
+        let c = self.nodes.get_mut(child).expect("checked");
+        if !c.parents.iter().any(|p| p == parent) {
+            c.parents.push(parent.to_owned());
+        }
+        let p = self.nodes.get_mut(parent).expect("checked");
+        if !p.children.iter().any(|x| x == child) {
+            p.children.push(child.to_owned());
+        }
+    }
+}
+
+/// Resolve the state of `id`, memoised; a cycle contributes nothing on its second visit.
+fn settle(
+    id: &str,
+    nodes: &BTreeMap<String, VNode>,
+    memo: &mut BTreeMap<String, EvState>,
+    open: &mut BTreeSet<String>,
+) -> EvState {
+    if let Some(s) = memo.get(id) {
+        return *s;
+    }
+    let n = &nodes[id];
+    open.insert(id.to_owned());
+    let mut kids: Vec<EvState> = Vec::new();
+    for c in &n.children {
+        if !open.contains(c) {
+            kids.push(settle(c, nodes, memo, open));
+        }
+    }
+    open.remove(id);
+    let own = weakest(n.evidence.iter().map(|e| e.state));
+    let state = match (own, weakest(kids.into_iter())) {
+        (Some(a), Some(b)) => a.min(b),
+        (Some(a), None) | (None, Some(a)) => a,
+        (None, None) => EvState::Missing,
+    };
+    memo.insert(id.to_owned(), state);
+    state
+}
+
+/// Every node reachable below `id` through children.
+fn descendants<'n>(id: &str, nodes: &'n BTreeMap<String, VNode>) -> Vec<&'n VNode> {
+    let mut seen = BTreeSet::new();
+    let mut stack = vec![id.to_owned()];
+    let mut out = Vec::new();
+    while let Some(at) = stack.pop() {
+        for c in &nodes[&at].children {
+            if seen.insert(c.clone()) {
+                out.push(&nodes[c]);
+                stack.push(c.clone());
+            }
+        }
+    }
+    out
+}
+
+/// Build the report: nodes and edges from the scanned model, evidence from the binding.
+// frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
+pub fn report(input: &VInput<'_>) -> VReport {
+    let mut by_entity: BTreeMap<&str, Vec<&ClauseResult>> = BTreeMap::new();
+    for cr in &input.binding.clauses {
+        by_entity.entry(cr.entity.as_str()).or_default().push(cr);
+    }
+    let mut b = Builder {
+        input,
+        nodes: BTreeMap::new(),
+        by_entity,
+    };
+    let roots = load_roots(input.model);
+    let mut satisfies: Vec<(String, String)> = Vec::new();
+    for root in &roots {
+        let idx = Index::build(root);
+        collect_vmodel(&mut b, root, &idx, &mut satisfies);
+        collect_planning(&mut b, root, &idx, &mut satisfies);
+    }
+    for (child, parent) in &satisfies {
+        b.link(child, parent);
+    }
+    let nodes = b.nodes;
+    let mut memo = BTreeMap::new();
+    let ids: Vec<String> = nodes.keys().cloned().collect();
+    for id in &ids {
+        settle(id, &nodes, &mut memo, &mut BTreeSet::new());
+    }
+    let mut nodes = nodes;
+    for (id, n) in &mut nodes {
+        n.own = weakest(n.evidence.iter().map(|e| e.state));
+        n.state = memo[id];
+    }
+    let states: BTreeMap<String, EvState> =
+        nodes.iter().map(|(k, n)| (k.clone(), n.state)).collect();
+    for n in nodes.values_mut() {
+        n.children_state = weakest(n.children.iter().filter_map(|c| states.get(c).copied()));
+        n.via_children = n.own.is_none() && n.children_state.is_some();
+        n.parents.sort();
+        n.children.sort();
+    }
+    let findings = findings(&nodes);
+    let needs = need_rows(&nodes);
+    VReport {
+        nodes: nodes.into_values().collect(),
+        needs,
+        findings,
+    }
+}
+
+fn collect_vmodel(
+    b: &mut Builder<'_>,
+    root: &grimble_model::model::LoadedRoot,
+    idx: &Index<'_>,
+    satisfies: &mut Vec<(String, String)>,
+) {
+    // Group by full name so an `extend` part adds to its entity.
+    let mut kinds: BTreeMap<&str, (Option<Kind>, Option<String>, bool, usize)> = BTreeMap::new();
+    for rec in &idx.entities {
+        if rec.entity.kind != EntityKind::Vmodel {
+            continue;
+        }
+        let slot = kinds
+            .entry(rec.full.as_str())
+            .or_insert((None, None, false, rec.file));
+        for c in &rec.entity.clauses {
+            match &c.kind {
+                ClauseKind::Kind(k) if k.text == "artifact" => slot.2 = true,
+                ClauseKind::Level(l) => {
+                    slot.0 = kind_of_level(&l.text);
+                    slot.1 = Some(canonical_level(&l.text).to_owned());
+                }
+                _ => {}
+            }
+        }
+    }
+    for (full, (kind, level, artifact, file)) in &kinds {
+        let (Some(kind), Some(level), true) = (kind, level, artifact) else {
+            continue;
+        };
+        let anchor = format!("vmodel/{full}");
+        let evidence = b.evidence_of(&anchor, &[Role::Evidence, Role::Ref, Role::Runnable]);
+        b.add(VNode {
+            id: (*full).to_owned(),
+            origin: "vmodel",
+            level: level.clone(),
+            kind: *kind,
+            status: b.input.default_status,
+            parents: Vec::new(),
+            children: Vec::new(),
+            evidence,
+            own: None,
+            children_state: None,
+            state: EvState::Missing,
+            via_children: false,
+            file: root.files[*file].parsed.path.clone(),
+        });
+    }
+    for rec in &idx.entities {
+        if rec.entity.kind != EntityKind::Vmodel {
+            continue;
+        }
+        for c in &rec.entity.clauses {
+            if let ClauseKind::Link(l) = &c.kind
+                && l.kind == LinkKind::Satisfies
+                && let Some(r) = idx.resolve(&rec.ctx, &l.target)
+            {
+                satisfies.push((rec.full.clone(), idx.entities[r.rec].full.clone()));
+            }
+        }
+    }
+}
+
+fn collect_planning(
+    b: &mut Builder<'_>,
+    root: &grimble_model::model::LoadedRoot,
+    idx: &Index<'_>,
+    satisfies: &mut Vec<(String, String)>,
+) {
+    let plan = PlanModel::build(idx);
+    for n in &plan.nodes {
+        let kind = match n.kind {
+            "goal" => Kind::Need,
+            "scenario" => Kind::Requirement,
+            "impl" => Kind::Design,
+            _ => continue,
+        };
+        let mut evidence = b.evidence_of(&n.anchor, &[Role::VerifiedBy]);
+        evidence.extend(n.planned_rows.iter().map(|r| EvItem {
+            item: r.sel.text.trim().to_owned(),
+            state: EvState::Planned,
+        }));
+        b.add(VNode {
+            id: n.anchor.clone(),
+            origin: "planning",
+            level: n.kind.to_owned(),
+            kind,
+            status: b.input.default_status,
+            parents: Vec::new(),
+            children: Vec::new(),
+            evidence,
+            own: None,
+            children_state: None,
+            state: EvState::Missing,
+            via_children: false,
+            file: root.files[n.file].parsed.path.clone(),
+        });
+    }
+    for e in &plan.edges {
+        if matches!(e.kind, "realizes" | "impl_of") {
+            satisfies.push((e.from.clone(), e.to.clone()));
+        }
+    }
+}
+
+/// The Advisory findings over accepted vmodel-origin nodes. Planning nodes are never reported here:
+/// an arm with no `verified_by` is PLAN006's finding.
+fn findings(nodes: &BTreeMap<String, VNode>) -> Vec<VFinding> {
+    let mut out = Vec::new();
+    let mut unmet_parents: BTreeSet<&str> = BTreeSet::new();
+    let mut unmet: Vec<(&VNode, String)> = Vec::new();
+    for n in nodes.values() {
+        if n.origin != "vmodel" || n.status != NodeStatus::Accepted {
+            continue;
+        }
+        let below = descendants(&n.id, nodes);
+        let why = match n.kind {
+            Kind::Need if !below.iter().any(|d| d.kind == Kind::Requirement) => {
+                Some(format!("need `{}` has no requirement under it", n.id))
+            }
+            Kind::Requirement if n.evidence.is_empty() => {
+                if !below.iter().any(|d| d.kind == Kind::Design) {
+                    Some(format!(
+                        "requirement `{}` has no design and no evidence of its own",
+                        n.id
+                    ))
+                } else if !n.children.is_empty()
+                    && n.children
+                        .iter()
+                        .all(|c| matches!(nodes[c].state, EvState::Missing | EvState::Stub))
+                {
+                    Some(format!(
+                        "requirement `{}` has no evidence of its own and every child is stub or missing",
+                        n.id
+                    ))
+                } else {
+                    None
+                }
+            }
+            _ => None,
+        };
+        if let Some(m) = why {
+            unmet_parents.insert(n.id.as_str());
+            unmet.push((n, m));
+        }
+    }
+    for (n, m) in unmet {
+        // A parent reported once covers its children.
+        if n.parents.iter().any(|p| unmet_parents.contains(p.as_str())) {
+            continue;
+        }
+        out.push(VFinding {
+            rule: "VMOD001",
+            node: n.id.clone(),
+            message: m,
+        });
+    }
+    for n in nodes.values() {
+        if n.origin == "vmodel"
+            && n.status == NodeStatus::Accepted
+            && n.kind == Kind::Requirement
+            && matches!(n.state, EvState::Missing | EvState::Stub | EvState::Stale)
+        {
+            out.push(VFinding {
+                rule: "VMOD004",
+                node: n.id.clone(),
+                message: format!(
+                    "requirement `{}` is {} (own: {}, children: {})",
+                    n.id,
+                    n.state.as_str(),
+                    n.own.map_or("none", EvState::as_str),
+                    n.children_state.map_or("none", EvState::as_str),
+                ),
+            });
+        }
+    }
+    out.sort_by(|a, b| (&a.node, a.rule).cmp(&(&b.node, b.rule)));
+    out
+}
+
+fn need_rows(nodes: &BTreeMap<String, VNode>) -> Vec<NeedRow> {
+    let mut rows = Vec::new();
+    for n in nodes.values().filter(|n| n.kind == Kind::Need) {
+        let below = descendants(&n.id, nodes);
+        let mut row = NeedRow {
+            need: n.id.clone(),
+            ..NeedRow::default()
+        };
+        for r in below.iter().filter(|d| d.kind == Kind::Requirement) {
+            row.reqs += 1;
+            if r.status != NodeStatus::Draft {
+                row.specified += 1;
+            }
+            let under = descendants(&r.id, nodes);
+            if under.iter().any(|d| d.kind == Kind::Design) {
+                row.designed += 1;
+            }
+            if under.iter().any(|d| {
+                d.kind == Kind::Design
+                    && d.level != "system_design"
+                    && d.own.is_some_and(|s| s >= EvState::Bound)
+            }) {
+                row.built += 1;
+            }
+            if r.state >= EvState::Bound {
+                row.bound += 1;
+            }
+            if r.state == EvState::Verified {
+                row.verified += 1;
+            }
+            *row.by_state.entry(r.state.as_str()).or_default() += 1;
+            if r.via_children {
+                row.via_children += 1;
+            }
+        }
+        rows.push(row);
+    }
+    rows
+}

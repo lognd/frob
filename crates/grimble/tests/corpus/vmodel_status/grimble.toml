@@ -1,0 +1,5 @@
+[grimble]
+models = ["design/m.grmb"]
+
+[check]
+exclude = ["excluded/**"]

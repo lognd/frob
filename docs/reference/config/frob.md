@@ -508,6 +508,16 @@ Materialized: no.
 |---|---|---|---|---|
 | `teach` | `String` | `"first"` | no | Inline explain text: `first` (once per rule, state in `.frob/seen.toml`), `never` (help lines only) or `always`. |
 
+## `[vmodel]`
+
+The `[vmodel]` table (vmodel-v2.md 3.1): how a vmodel row with no `status` is read.
+
+Materialized: no.
+
+| Key | Type | Default | Enforcement | Doc |
+|---|---|---|---|---|
+| `default_status` | `String` | `"accepted"` | no | The status a vmodel row that writes none is read as: `accepted` (checked), `draft` or `retired` (never reported). |
+
 ## `[worktree]`
 
 Where `frob work` creates worktrees.

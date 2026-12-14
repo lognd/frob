@@ -259,6 +259,26 @@ pub fn walk_repo(root: &Path) -> Result<Vec<FileEntry>, CheckError> {
     Ok(walked.files)
 }
 
+/// Walk `root` as [`walk_repo`] does but ignoring `[check] exclude`: the files that may be cited
+/// as evidence or ref targets. `exclude` limits what is scanned for findings, never what resolves.
+///
+/// # Errors
+///
+/// The [`CheckError`] for an unreadable `[check]` table or a failed walk.
+// frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
+pub fn walk_repo_unfiltered(root: &Path) -> Result<Vec<FileEntry>, CheckError> {
+    let table = gob_check::CheckTable::load(root, PRODUCT)?;
+    let walked = gob_walk::walk(
+        root,
+        &gob_walk::WalkConfig {
+            exclude: vec![format!("/.{PRODUCT}/"), "/target/".to_owned()],
+            size_cap: table.size_cap,
+            ..gob_walk::WalkConfig::default()
+        },
+    )?;
+    Ok(walked.files)
+}
+
 /// Read the `.grmb` files among `entries` and declare the `[grimble] models` roots.
 pub fn read_models(
     root: &Path,
@@ -328,6 +348,45 @@ pub fn bind_models(
         rename_min_tokens: usize::try_from(table.rename_min_tokens).unwrap_or(usize::MAX),
         ledger_dir: &ledger_dir,
     })
+}
+
+/// The vmodel v2 slice 1 report of the repository at `root` (`grimble status --vmodel`).
+///
+/// `.grmb` files are scanned honouring `[check] exclude` (grimble.toml only); the binding that
+/// resolves evidence and refs runs over the unexcluded walk, so an excluded directory can still
+/// hold a cited case or a ref'd document.
+///
+/// # Errors
+///
+/// [`CheckError`] for a bad `grimble.toml` table or a failed walk.
+// frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
+pub fn vmodel_report(root: &Path) -> Result<grimble_bind::vmodel_status::VReport, CheckError> {
+    use grimble_bind::vmodel_status::{NodeStatus, VInput};
+    let scanned = walk_repo(root)?;
+    let resolvable = walk_repo_unfiltered(root)?;
+    let table = GrimbleTable::load(root)?;
+    let vtable = config::VmodelTable::load(root)?;
+    let default_status = NodeStatus::parse(vtable.default_status.trim()).ok_or_else(|| {
+        CheckError::Config(gob_config::ConfigError::Invalid {
+            table: "vmodel".to_owned(),
+            message: "`default_status` must be `accepted`, `draft` or `retired`".to_owned(),
+        })
+    })?;
+    let content = gob_walk::ContentSource::locate(root);
+    let model = content.with_reader(|r| read_models(root, &scanned, &table, &mut |p| r.read(p)));
+    let binding = bind_models(root, &resolvable, &model, &table);
+    let walk: std::collections::BTreeSet<String> =
+        resolvable.iter().map(|e| e.path.clone()).collect();
+    let read = |p: &str| {
+        content.with_reader(|r| r.read(p).ok().and_then(|b| String::from_utf8(b).ok()))
+    };
+    Ok(grimble_bind::vmodel_status::report(&VInput {
+        model: &model,
+        binding: &binding,
+        walk: &walk,
+        read: &read,
+        default_status,
+    }))
 }
 
 /// Walk and bind the repository at `root` exactly as `grimble check` does; what `grimble ack` plans over.

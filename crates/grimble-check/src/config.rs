@@ -221,6 +221,27 @@ impl LogTable {
     }
 }
 
+/// The `[vmodel]` table (vmodel-v2.md 3.1): how a vmodel row with no `status` is read.
+// frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
+#[derive(Debug, Clone, PartialEq, Eq, ConfigTable)]
+#[config(table = "vmodel")]
+pub struct VmodelTable {
+    /// The status a vmodel row that writes none is read as: `accepted` (checked), `draft` or `retired` (never reported).
+    #[config(default = "accepted".to_owned())]
+    pub default_status: String,
+}
+
+impl VmodelTable {
+    /// Load `[vmodel]` from `<root>/grimble.toml` (a missing file or table means defaults).
+    ///
+    /// # Errors
+    ///
+    /// The [`ConfigError`] for an unreadable file, bad TOML, unknown key or mistyped value.
+    pub fn load(root: &Path) -> Result<Self, ConfigError> {
+        Ok(gob_config::load::<Self>(root, PRODUCT)?.value)
+    }
+}
+
 /// The warning printed when packs are requested but not loaded.
 pub const PACKS_NOT_LOADED: &str = "packs are enabled in grimble.toml but this build loads only local/ packs (atoms); external packs and the lock are not loaded, and only PACK005, PACK006 and the core-effects PACK001 lock drift are evaluated";
 

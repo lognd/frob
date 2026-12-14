@@ -2041,6 +2041,18 @@
       },
       "type": "object"
     },
+    "vmodel": {
+      "additionalProperties": false,
+      "description": "The `[vmodel]` table (vmodel-v2.md 3.1): how a vmodel row with no `status` is read.",
+      "properties": {
+        "default_status": {
+          "default": "accepted",
+          "description": "The status a vmodel row that writes none is read as: `accepted` (checked), `draft` or `retired` (never reported).",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "worktree": {
       "additionalProperties": false,
       "description": "Where `frob work` creates worktrees.",

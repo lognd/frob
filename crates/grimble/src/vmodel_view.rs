@@ -1,0 +1,206 @@
+//! The data and text of `grimble status --vmodel` (vmodel-v2.md 5.1, 9.2).
+
+// frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
+
+use std::collections::BTreeMap;
+
+use grimble_bind::vmodel_status::VReport;
+use schemars::JsonSchema;
+use serde::Serialize;
+
+/// The vmodel v2 slice 1 report (`status --vmodel`).
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct VmodelData {
+    /// One row per need.
+    pub needs: Vec<VmodelNeed>,
+    /// Every node with its parents, children and evidence state.
+    pub nodes: Vec<VmodelNode>,
+    /// Advisory findings (VMOD001, VMOD004); they never fail a run.
+    pub findings: Vec<VmodelFindingRow>,
+}
+
+/// The coverage row of one need.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct VmodelNeed {
+    /// The need.
+    pub need: String,
+    /// Requirements under it, through nesting.
+    pub reqs: usize,
+    /// Requirements that are not draft.
+    pub specified: usize,
+    /// Requirements with a design under them.
+    pub designed: usize,
+    /// Requirements with a component whose own evidence is bound.
+    pub built: usize,
+    /// Requirements at `bound` or stronger ("bound, never run" until a run record exists).
+    pub bound: usize,
+    /// Requirements at `verified`.
+    pub verified: usize,
+    /// Requirements per state word.
+    pub by_state: BTreeMap<String, usize>,
+    /// Requirements with no own evidence.
+    pub via_children: usize,
+}
+
+/// One evidence item and its state.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct VmodelItem {
+    /// The selector or ref as written.
+    pub item: String,
+    /// `missing`, `stub`, `planned`, `stale`, `bound` or `verified`.
+    pub state: String,
+}
+
+/// One node of the checked graph.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct VmodelNode {
+    /// The node id.
+    pub id: String,
+    /// `vmodel` or `planning`.
+    pub origin: String,
+    /// The v1 level, or `goal`, `scenario`, `impl`.
+    pub level: String,
+    /// `need`, `requirement` or `design`.
+    pub kind: String,
+    /// `draft`, `accepted` or `retired`.
+    pub status: String,
+    /// The nodes it satisfies.
+    pub parents: Vec<String>,
+    /// The nodes that satisfy it.
+    pub children: Vec<String>,
+    /// Its own evidence.
+    pub evidence: Vec<VmodelItem>,
+    /// The weakest own state, when it has own evidence.
+    pub own: Option<String>,
+    /// The weakest child state, when it has children.
+    pub children_state: Option<String>,
+    /// The node state: the weakest of own and children.
+    pub state: String,
+    /// True when it has no own evidence and takes its children's state.
+    pub via_children: bool,
+    /// The declaring file.
+    pub file: String,
+}
+
+/// One Advisory finding.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct VmodelFindingRow {
+    /// `VMOD001` or `VMOD004`.
+    pub rule: String,
+    /// Always `advisory`.
+    pub severity: String,
+    /// The node.
+    pub node: String,
+    /// The message.
+    pub message: String,
+}
+
+/// The serializable form of `r`.
+// frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
+pub fn data(r: &VReport) -> VmodelData {
+    VmodelData {
+        needs: r
+            .needs
+            .iter()
+            .map(|n| VmodelNeed {
+                need: n.need.clone(),
+                reqs: n.reqs,
+                specified: n.specified,
+                designed: n.designed,
+                built: n.built,
+                bound: n.bound,
+                verified: n.verified,
+                by_state: n
+                    .by_state
+                    .iter()
+                    .map(|(k, v)| ((*k).to_owned(), *v))
+                    .collect(),
+                via_children: n.via_children,
+            })
+            .collect(),
+        nodes: r
+            .nodes
+            .iter()
+            .map(|n| VmodelNode {
+                id: n.id.clone(),
+                origin: n.origin.to_owned(),
+                level: n.level.clone(),
+                kind: n.kind.as_str().to_owned(),
+                status: n.status.as_str().to_owned(),
+                parents: n.parents.clone(),
+                children: n.children.clone(),
+                evidence: n
+                    .evidence
+                    .iter()
+                    .map(|e| VmodelItem {
+                        item: e.item.clone(),
+                        state: e.state.as_str().to_owned(),
+                    })
+                    .collect(),
+                own: n.own.map(|s| s.as_str().to_owned()),
+                children_state: n.children_state.map(|s| s.as_str().to_owned()),
+                state: n.state.as_str().to_owned(),
+                via_children: n.via_children,
+                file: n.file.clone(),
+            })
+            .collect(),
+        findings: r
+            .findings
+            .iter()
+            .map(|f| VmodelFindingRow {
+                rule: f.rule.to_owned(),
+                severity: "advisory".to_owned(),
+                node: f.node.clone(),
+                message: f.message.clone(),
+            })
+            .collect(),
+    }
+}
+
+/// Human lines: the coverage table, a state line per need, then the findings.
+// frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
+pub fn render(v: &VmodelData) -> Vec<String> {
+    let mut out = vec![format!(
+        "{:<28} {:>5} {:>9} {:>8} {:>5} {:>6} {:>8}",
+        "need", "reqs", "specified", "designed", "built", "bound", "verified"
+    )];
+    for n in &v.needs {
+        out.push(format!(
+            "{:<28} {:>5} {:>9} {:>8} {:>5} {:>6} {:>8}",
+            n.need, n.reqs, n.specified, n.designed, n.built, n.bound, n.verified
+        ));
+        let count = |s: &str| n.by_state.get(s).copied().unwrap_or(0);
+        out.push(format!(
+            "  unbuilt: {}  missing: {}  planned: {}  stub: {}  stale: {}  via-children: {}",
+            n.reqs.saturating_sub(n.built),
+            count("missing"),
+            count("planned"),
+            count("stub"),
+            count("stale"),
+            n.via_children
+        ));
+    }
+    out.push("bound means the evidence resolves and has never been recorded as run; verified needs a run record, and none exists yet".to_owned());
+    for f in &v.findings {
+        out.push(format!("advisory {}: {}", f.rule, f.message));
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:tests crates/grimble/src/vmodel_view.rs::render
+    #[test]
+    fn render_has_a_header_and_the_never_run_note_even_with_no_needs() {
+        let v = VmodelData {
+            needs: Vec::new(),
+            nodes: Vec::new(),
+            findings: Vec::new(),
+        };
+        let lines = render(&v);
+        assert!(lines[0].starts_with("need"));
+        assert!(lines.iter().any(|l| l.contains("never been recorded as run")));
+    }
+}

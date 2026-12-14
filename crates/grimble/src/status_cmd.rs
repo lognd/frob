@@ -24,6 +24,7 @@ use grimble_model::ModelFiles;
 use schemars::JsonSchema;
 use serde::Serialize;
 
+use crate::vmodel_view::{self, VmodelData};
 use crate::workspace::{check_error, config_refusal, locate_root};
 
 /// Most first-parent commits searched for the commit that last changed the lock.
@@ -39,12 +40,20 @@ const LOCK: &str = grimble_bind::drift::LOCK_ANCHOR;
     idempotent = true,
     exits(ok, usage, internal)
 )]
-pub struct Status;
+pub struct Status {
+    vmodel: bool,
+}
 
-/// `Status` takes no flags.
+/// `Status` flags.
 #[derive(Debug, Clone, clap::Args)]
 #[command(about = None, long_about = None)]
-struct StatusArgs {}
+struct StatusArgs {
+    #[arg(
+        long,
+        help = "Report vmodel node states (missing < stub < planned < stale < bound < verified) and the advisory VMOD001/VMOD004 findings instead of grants"
+    )]
+    vmodel: bool,
+}
 
 /// One node's grants now and at the baseline.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
@@ -105,6 +114,8 @@ pub struct StatusData {
     pub external_nodes: usize,
     /// Manual tests (`manual because=`): vmodel anchor to the reason it is not run.
     pub manual_tests: Vec<ManualRow>,
+    /// The vmodel report; present only under `--vmodel`.
+    pub vmodel: Option<VmodelData>,
 }
 
 /// One manual test: a vmodel test with no runnable, and why.
@@ -135,12 +146,21 @@ impl Command for Status {
     }
 
     fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
-        gob_cli::parse::<StatusArgs>(m)?;
-        Ok(Self)
+        let a = gob_cli::parse::<StatusArgs>(m)?;
+        Ok(Self { vmodel: a.vmodel })
     }
 
+    // frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
     fn run(&self, ctx: &Context) -> Outcome<StatusData> {
         let root = locate_root(&ctx.cwd);
+        if self.vmodel {
+            let report = grimble_check::vmodel_report(&root).map_err(check_error)?;
+            let view = vmodel_view::data(&report);
+            let mut data = to_data(&grants::ratchet(&[], None), None, &[], None);
+            let lines = vmodel_view::render(&view);
+            data.vmodel = Some(view);
+            return Ok(Payload::new(data).with_rendered(lines));
+        }
         let entries = grimble_check::walk_repo(&root).map_err(check_error)?;
         let table = GrimbleTable::load(&root).map_err(|e| config_refusal(&e))?;
         let content = gob_walk::ContentSource::locate(&root);
@@ -221,6 +241,7 @@ fn to_data(
         ungated_nodes: Vec::new(),
         external_nodes: 0,
         manual_tests: Vec::new(),
+        vmodel: None,
     }
 }
 

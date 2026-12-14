@@ -255,6 +255,8 @@ pub struct ClauseResult {
     pub hidden: Vec<Reason>,
     /// Files whose path the selector may match (zero means MDL005 territory).
     pub files_matched: usize,
+    /// The walked paths a selector clause matched (empty for a ref clause); `grimble status --vmodel` reads case directories from them.
+    pub paths: Vec<String>,
 }
 
 impl ClauseResult {
@@ -356,6 +358,7 @@ fn selector_clause(code: &Code, entity: &str, clause: &Clause, sel: &Selector, r
         matches: Vec::new(),
         hidden: Vec::new(),
         files_matched: pm.len(),
+        paths: pm.iter().map(|m| m.path.clone()).collect(),
     };
     let name = EntityName::from(entity.to_owned());
     for m in &pm {
@@ -496,6 +499,7 @@ fn ref_clause(
         matches: Vec::new(),
         hidden: Vec::new(),
         files_matched: 0,
+        paths: Vec::new(),
     };
     let at = Some((clause.file.as_str(), (clause.span.start, clause.span.end)));
     match resolve_cached(code, cache, text) {

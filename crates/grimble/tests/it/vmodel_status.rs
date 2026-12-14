@@ -1,0 +1,161 @@
+//! `grimble status --vmodel` end to end over a lithos-shaped corpus (vmodel-v2.md 9.2).
+
+// frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
+
+use std::path::Path;
+use std::process::Command;
+
+use gob_cli::run_for_test;
+use serde_json::Value;
+
+fn copy_tree(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for e in std::fs::read_dir(from).unwrap() {
+        let e = e.unwrap();
+        let dest = to.join(e.file_name());
+        if e.file_type().unwrap().is_dir() {
+            copy_tree(&e.path(), &dest);
+        } else {
+            std::fs::copy(e.path(), dest).unwrap();
+        }
+    }
+}
+
+fn git(dir: &Path, args: &[&str]) {
+    let ok = Command::new("git")
+        .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
+        .args(args)
+        .current_dir(dir)
+        .status()
+        .unwrap()
+        .success();
+    assert!(ok, "git {args:?}");
+}
+
+fn corpus() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/corpus/vmodel_status");
+    copy_tree(&src, dir.path());
+    git(dir.path(), &["init", "-q"]);
+    git(dir.path(), &["add", "-A"]);
+    git(dir.path(), &["commit", "-q", "-m", "base"]);
+    dir
+}
+
+fn report(dir: &Path) -> Value {
+    let (code, out, err) = run_for_test(&grimble::cli(), &["status", "--vmodel", "--json"], dir);
+    assert_eq!(code, 0, "{out} {err}");
+    let doc: Value = serde_json::from_str(&out).unwrap_or_else(|e| panic!("{e}: {out} {err}"));
+    doc["data"]["vmodel"].clone()
+}
+
+fn node<'a>(v: &'a Value, id: &str) -> &'a Value {
+    v["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|n| n["id"] == id)
+        .unwrap_or_else(|| panic!("no node {id}: {v}"))
+}
+
+fn has_finding(v: &Value, rule: &str, node: &str) -> bool {
+    v["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|f| f["rule"] == rule && f["node"] == node)
+}
+
+// frob:tests crates/grimble/tests/it/vmodel_status.rs::states_are_the_weakest_of_own_and_children
+#[test]
+fn states_are_the_weakest_of_own_and_children() {
+    let dir = corpus();
+    let v = report(dir.path());
+    // Rows with no status read as accepted.
+    assert_eq!(node(&v, "req_a")["status"], "accepted");
+    // Own evidence resolves, a child's does not: the parent is the weaker.
+    let a = node(&v, "req_a");
+    assert_eq!(a["own"], "bound");
+    assert_eq!(a["children_state"], "missing");
+    assert_eq!(a["state"], "missing");
+    // A node with no evidence takes its children's state.
+    let s = node(&v, "sys_a");
+    assert!(s["own"].is_null());
+    assert_eq!(s["via_children"], true);
+    // Needs have no evidence of their own.
+    assert!(node(&v, "need_a")["own"].is_null());
+}
+
+// frob:tests crates/grimble/tests/it/vmodel_status.rs::closure_is_transitive_through_same_kind_nesting
+#[test]
+fn closure_is_transitive_through_same_kind_nesting() {
+    let dir = corpus();
+    let v = report(dir.path());
+    // sys_a satisfies req_a (both requirements): nesting; the need still sees the chain.
+    let need = v["needs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|n| n["need"] == "need_a")
+        .unwrap();
+    assert_eq!(need["reqs"], 5);
+    assert!(node(&v, "req_a")["children"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|c| c == "sys_a"));
+}
+
+// frob:tests crates/grimble/tests/it/vmodel_status.rs::planned_on_a_stub_target_is_planned_without_vmod004
+#[test]
+fn planned_on_a_stub_target_is_planned_without_vmod004() {
+    let dir = corpus();
+    let v = report(dir.path());
+    assert_eq!(node(&v, "req_b")["state"], "planned");
+    assert!(!has_finding(&v, "VMOD004", "req_b"));
+    assert!(has_finding(&v, "VMOD004", "req_d"));
+    assert_eq!(node(&v, "req_d")["state"], "missing");
+    assert!(
+        v["findings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|f| f["severity"] == "advisory")
+    );
+}
+
+// frob:tests crates/grimble/tests/it/vmodel_status.rs::excluded_directories_still_resolve_cited_evidence
+#[test]
+fn excluded_directories_still_resolve_cited_evidence() {
+    let dir = corpus();
+    let v = report(dir.path());
+    let c = node(&v, "req_c");
+    assert_eq!(c["state"], "bound", "{c}");
+    assert!(!has_finding(&v, "VMOD004", "req_c"));
+}
+
+// frob:tests crates/grimble/tests/it/vmodel_status.rs::default_status_draft_reads_unmarked_rows_as_draft
+#[test]
+fn default_status_draft_reads_unmarked_rows_as_draft() {
+    let dir = corpus();
+    let toml = dir.path().join("grimble.toml");
+    let mut text = std::fs::read_to_string(&toml).unwrap();
+    text.push_str("\n[vmodel]\ndefault_status = \"draft\"\n");
+    std::fs::write(&toml, text).unwrap();
+    let v = report(dir.path());
+    assert_eq!(node(&v, "req_a")["status"], "draft");
+    assert!(!has_finding(&v, "VMOD004", "req_d"));
+}
+
+// frob:tests crates/grimble/tests/it/vmodel_status.rs::vmodel_flag_is_read_only
+#[test]
+fn vmodel_flag_is_read_only() {
+    let dir = corpus();
+    let _ = report(dir.path());
+    let out = Command::new("git")
+        .args(["status", "--porcelain"])
+        .current_dir(dir.path())
+        .output()
+        .unwrap();
+    assert!(out.stdout.is_empty(), "{}", String::from_utf8_lossy(&out.stdout));
+}
