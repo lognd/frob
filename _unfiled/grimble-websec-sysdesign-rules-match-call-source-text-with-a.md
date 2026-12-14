@@ -4,7 +4,8 @@ title = "grimble websec/sysdesign rules match call source text with a regex inst
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 8
 reporter = "lognd"
 created = "2026-12-13T19:04:39Z"
-updated = "2026-12-13T19:04:39Z"
+updated = "2026-12-14T22:52:32Z"
 +++
