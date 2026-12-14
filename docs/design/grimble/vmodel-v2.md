@@ -2,216 +2,249 @@
 
 > **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor | **Implementation:** planned
 
-One purpose: propose how the `vmodel` entity should be reworked so that a project's specification (needs, requirements, design, code, tests) is checked for closure and consistency the way a compiler checks types, and so the result tells a person or an agent what to do next. This is a proposal, not a normative page: nothing here changes [grmb-entities.md](grmb-entities.md) 4.5 until the decisions in section 12 are made. Sections 1 to 10 are the recommendation; the first slice is section 9, amended by the consumer requirements of section 11.
+One purpose: propose how grimble's `vmodel` should be extended so that a project's specification (needs, requirements, design, code, tests) is checked for closure and consistency the way a compiler checks types, and so the result tells a person or an agent what to do next. This is a proposal, not a normative page: nothing here changes [grmb-entities.md](grmb-entities.md) 4.5 until it is promoted. The shape is a **hybrid**: the v1 data model and syntax stay exactly as they are (D164: nothing is removed), and v2 is a checker, derived links, a status field, a ratchet and a set of views built on top. The first slice is section 9.
 
 ## 1. Where we are
 
-Facts established by reading the tree (not by the original audit alone):
+Facts established by reading the tree:
 
-- `vmodel` is used. `design/requirements.grmb` holds 26 `vmodel` entities (4 `requirements`, 14 `requirement_spec`, 4 `system_spec`, 4 `component_design`) that mirror the `R-` rows of [system-requirements.md](system-requirements.md). A pinning test (`every_requirement_row_has_a_vmodel`) keeps the two copies equal, which is a parallel graph maintained by hand. No other part of the repository, and no frob/crunk requirement, is declared this way.
-- A second V-model already exists and is better used: the planning layer (`design/usecases/*.grmb`: goal, scenario, step, impl) is derived into V-model artifacts by construction ([planning-binding-and-chains.md](planning-binding-and-chains.md) 13.3) and carries PLAN001/005/010 and PM046-PM049. So there are two ways to say "this need has a requirement with a test", and a third one in tickets (`implements: [design:<anchor>]`).
-- Real traceability runs through tickets and annotations: `// frob:ticket <id>`, `// frob:tests <path>::<fn>`, a changelog fragment per ticket. That is provenance (why this code changed), not satisfaction (what this code is for).
-- The kernel implements only VMOD001 (orphan requirement) and VMOD002 (unjustified design). The other three closure rules (untested artifact, orphan test, trace cycle) have ids marked "open", so most of the "type checker" does not exist.
-- Surface: ten levels in five pairs plus aliases, seven link verbs, two evidence spellings, a deprecated `kind test` form (MDL012), and rule text in about 32 files. The corpus fixtures disagree with the spec (`kind requirement; level system` versus `kind artifact; level requirements`).
+- `vmodel` is used. `design/requirements.grmb` holds 26 `vmodel` entities (4 `requirements`, 14 `requirement_spec`, 4 `system_spec`, 4 `component_design`) that mirror the `R-` rows of [system-requirements.md](system-requirements.md), pinned by the test `every_requirement_row_has_a_vmodel`: a graph kept by hand next to the doc it copies. The first large consumer, lithos, has 119 rows (10 `requirements`, 29 `requirement_spec`, 12 `system_spec`, 27 `system_design`, 41 `component_design`), 182 `satisfies` edges and 456 evidence selectors, of which 227 do not resolve (79 stub cases, 148 missing).
+- A second V-model exists: the planning layer (`design/usecases/*.grmb`: goal, scenario, step, impl) is derived into V-model artifacts ([planning-binding-and-chains.md](planning-binding-and-chains.md) 13.3), with PLAN001/005/006/010/050-052 and PM046-PM049. Tickets add a third (`implements: [design:<anchor>]`).
+- Real traceability runs through `// frob:ticket`, `// frob:tests`, `// frob:doc` and `changelog.d`. That is provenance, not satisfaction.
+- The kernel implements only VMOD001 (orphan requirement) and VMOD002 (unjustified design). The other three closure rules (untested artifact, orphan test, trace cycle) have "open" ids.
+- A lithos land passes today with no grimble findings when the grimble sibling times out or prints unparsable output, so no rule matters until that is closed (section 3.3).
 
-The idea (levels, links, closure) is right. The problem is that the user must write every node and edge by hand, the vocabulary is large, and the checks that would make the effort pay (verified, stale, impact) are not there.
+The idea (levels, links, closure) is right. What is missing is the checker, the derivation that removes hand-kept mirrors, and the reports that make the effort pay.
 
 ## 2. What "type-checking a spec" means
 
-A spec is a typed graph. Checking it is two passes, like a compiler: **well-formedness** (each node and edge is legal on its own) and **closure** (every node that must be connected to something is, in the right direction). A third pass, **freshness**, is the analogue of incremental recompilation: when a node changes, what downstream is now suspect.
+A spec is a typed graph. Checking has three passes: **well-formedness** (each node and edge is legal), **closure** (every node that must be connected is, in the right direction) and **freshness** (when a node changes, what downstream is now suspect).
 
-### 2.1 The types
+### 2.1 The data model is v1; the kinds are a reading
 
-Four node types and one evidence clause. Tests are not nodes.
+The five v1 levels stay first-class spellings, shown as written in every report. They group into three **kinds**, which exist only as a report grouping and as the vocabulary of the rules:
 
-| Type | Meaning | Lives in | Level (derived, never written) |
-|---|---|---|---|
-| `need` | A stakeholder outcome in the user's words ("a maintainer can trust a landed change"). Not testable by itself; accepted by a demo, review or a set of requirements | `.grmb`, or a planning `goal` whose parent is an actor | 1 |
-| `requirement` | A verifiable "shall" with a pass condition. Functional or not (`R-RES-3`: a read is capped) | `.grmb`, or an `R-` row of a doc table, or a planning `scenario` | 2 |
-| `design` | An element that is claimed to meet requirements: a subsystem, a contract, or a component. A component is a design with a `ref` to a code unit; it needs no entity of its own when it is only annotated in code (section 4) | `.grmb`, or a code annotation, or a planning `impl`/`flow`/`contract` | 3 |
-| `decision` | A recorded choice among alternatives, with a reason, that constrains design or requirements and can be superseded | `.grmb` (or an ADR doc anchor) | side node |
-| evidence (clause `verified_by`) | A test unit, a document anchor, a `manual because=` attestation, or a `claim` (section 6) that discharges a node | clause on any node | derived from the node's type |
-
-The ten v1 levels collapse to three because the other seven were the test-side mirror (derived from the node's type) and two distinctions (`requirement_spec` versus `system_spec`, `system_design` versus `component_design`) that nothing checks. Where a project needs a finer split it nests: a `requirement` may be `under` another requirement (a tree, not a new level).
-
-### 2.2 The edges
-
-| Verb | Direction | Legal pairs | Declared or derived |
-|---|---|---|---|
-| `satisfies` | lower to higher | requirement to need; design to requirement | declared, or derived from `// frob:satisfies` (section 4) |
-| `under` | child to parent, same type | requirement/need/design | declared (replaces v1 `refines`) |
-| `supersedes X because="..."` | same type | any | declared |
-| `about X` | decision to any node | decision | declared (replaces v1 `decides`) |
-| `verified_by` | node to evidence | any non-decision | declared, or derived from `// frob:verifies` / `// frob:tests` |
-
-Dropped: `allocates` (a design that `satisfies` a requirement is the allocation; ownership is `owner`), `blocked_by` (tickets own blocking; see the ticket `blocked-by` link), `verifies` (it was the test-side spelling of `verified_by`). Five verbs instead of seven, one spelling each.
-
-### 2.3 Well-formedness and closure rules
-
-Existing ids are kept where a rule already exists (VMOD001, VMOD002, SYS010, SYS011, PLAN052, PM047, PM048); new ids continue the VMOD family so one family reads as one checker. Severities are the default for an `accepted` node (section 3).
-
-| Id | Name | Fires when | Default | Exists today |
-|---|---|---|---|---|
-| VMOD001 | unallocated-requirement | a `requirement` has no `design` satisfying it (and no own evidence that is a design-free check, section 2.4) | Warn | yes (as orphan-requirement over `requirements`; re-scoped) |
-| VMOD002 | unjustified-design | a `design` satisfies no requirement | Warn | yes |
-| VMOD003 | unmet-need | a `need` has no `requirement` satisfying it | Warn | no (v1 VMOD001 conflated it) |
-| VMOD004 | unverified-requirement | a requirement has no passing-or-bound evidence of its own and not every design satisfying it is verified | Warn | no |
-| VMOD005 | untested-component | a component (design with a code `ref`) has no test unit bound by `frob:tests`, the `verified_by` clause or a name match | Warn | no (was "untested artifact", id open) |
-| VMOD006 | orphan-test | a `frob:verifies` or `verified_by` names a node that does not exist, or a test unit bound to no node and annotated as a trace test | Advisory | no (was "orphan test", id open) |
-| VMOD007 | trace-cycle | `under`, `satisfies` or `supersedes` form a cycle | Error | no (was "trace cycle", id open) |
-| VMOD008 | wrong-direction-or-skip | a `satisfies` pair not in the table of 2.2, e.g. a design satisfying a need directly | Error for wrong direction, Advisory for a skipped level | no |
-| VMOD009 | unowned-node | an `accepted` need or requirement has no `owner` (a person, a team or an actor) | Advisory | no |
-| VMOD010 | lifecycle-conflict | a `retired` or `superseded` node still has live `satisfies` children or passing evidence that nothing else claims; a `superseded` node with no successor; an `accepted` node whose parent is `draft` or `retired` | Warn | no |
-| VMOD011 | decision-incomplete | a `decision` has no `because`, is `about` nothing, or its `supersedes` chain has two heads | Advisory | no |
-| VMOD012 | duplicate-trace | two spellings of the same edge (e.g. an annotation and a declaration that agree is fine; two that disagree on the child's parent is VMOD012) | Warn | partial (MDL017) |
-| SYS011 | link-broken | a `ref` or evidence names a missing anchor or test unit | Error | yes, unchanged |
-| SYS010 | claim-without-evidence | a claim above L1 without evidence | Warn | yes, unchanged |
-| PLAN052 | suspect-evidence | the node's digest changed since the evidence last changed or was acked (stale evidence, section 5.3) | Advisory | planned |
-| PM047, PM048 | design-verified, manual-unrecorded | ticket close guard; manual evidence not run or digest drifted | Error when enabled, Advisory | yes (PM047 default off) |
-
-SYS011 and the PLAN/PM rules are deliberately not renamed: dangling links and stale evidence are binding concerns that already have a home, and one root cause keeps one finding.
-
-### 2.4 Verified means closed downward
-
-A requirement is verified when it has its own evidence, or when every design that satisfies it is verified; a design is verified when its evidence, or every component under it, is. A need is verified when every requirement satisfying it is. This gives the closure a direction: coverage is a fold from code and tests up to needs, and "unverified" is the first node on a path whose fold fails, not the whole subtree.
-
-## 3. Severity, status and which gate uses what
-
-A global strictness switch makes a half-specified project unusable and a finished one under-checked. Types check "gradually": the node's own `status` selects how strict the checker is, as a type annotation selects checking in a gradually typed language.
-
-| `status` | Meaning | Closure rules apply | Typical |
-|---|---|---|---|
-| `draft` (default for a new node) | being written | well-formedness only (VMOD007, 008, 011, SYS011); no closure | a need just captured |
-| `accepted` | committed to | VMOD001, 003, 009 (is it designed and owned) | a requirement agreed in review |
-| `implemented` | built | adds VMOD002, 005 (is the design justified and its component tested) | code landed |
-| `verified` is never written; it is computed (2.4) and shown | | VMOD004 applies from `accepted` on, but is Advisory until `implemented` | |
-| `retired` | out of scope | VMOD010 only | removed feature |
-
-Workflow gates are profiles over those same findings, so no rule has a per-gate copy:
-
-| Gate | What it enforces | Mechanism |
+| Kind | v1 levels | Reads as |
 |---|---|---|
-| `frob check` (edit loop, CI per push) | well-formedness always; closure findings only on nodes touched by the diff or a ticket's `implements`; severities as in 2.3 | existing changed-scope reporting |
-| `frob land` (merge gate) | no new Error; no regression against the committed baseline (a ratchet: counts of unallocated/unverified may fall, not rise); a node moved to `accepted` or `implemented` in the diff must already pass its closure rules | baseline file plus the existing diff gate |
-| Ticket closeout | PM047: every node the ticket `implements` is `verified`; `done` is refused for a node still `draft` | existing close guard, turned on once the dogfood slice lands |
-| Release | every `accepted` or `implemented` need and requirement is `verified`; no `manual` evidence unrecorded or digest-stale (PM048); no `draft` node reachable from a release-scoped ticket; changelog lists nodes whose status changed | a release profile, Error severity |
+| need | `requirements` (`kind artifact`) | a stakeholder outcome, not testable by itself |
+| requirement | `requirement_spec`, `system_spec` | a verifiable "shall"; the two levels stay distinct |
+| design | `system_design`, `component_design` | an element claimed to meet requirements; a `ref` to a code unit makes it a component |
 
-The ratchet is the migration-friendly part: a project with 40 unverified requirements today is not blocked; it is blocked from making it 41.
+`requirement_spec` and `system_spec` stay distinct because the `strict-levels` profile (2.2, VMOD008) checks that a `system_spec` satisfies a `requirement_spec` and not the reverse; a merged kind could not say that. The test-side levels stay as they are (v1 evidence; MDL012 already deprecates only the `kind test` spelling). Needs that are actorless system qualities (lithos has 10 `need_*` rows) stay `requirements` rows with no evidence of their own.
+
+A planning goal is a need (no second declaration), a scenario is a requirement, an impl is a component, and a scenario arm is an **evidence slot**, not another requirement. Not every need is a goal.
+
+Evidence is a clause, not a node: a test unit, a conformance case, a document anchor, a `manual because=` attestation. A `decision` is a side node (section 4.3).
+
+### 2.2 Edges: v1 verbs kept, direction read by kind
+
+All seven v1 verbs keep their spelling: `satisfies`, `refines`, `supersedes ... because`, `decides`, `verifies`, `allocates`, `blocked_by`, plus `verified_by`. v2 adds nothing to the verb list and removes nothing. What v2 adds is how edges are read:
+
+- **Same-kind `satisfies` reads as `under`.** `component_design -> system_design` (design to design) and `system_spec -> requirement_spec` (requirement to requirement) are nesting, not satisfaction; 98 of lithos's 182 edges are of this kind. Closure is **transitive through the nesting**: a `requirement_spec` met via a `system_spec` that is met by a design is met.
+- Cross-kind `satisfies` goes lower to higher: requirement to need, design to requirement. The reverse is a wrong direction (VMOD008, Error).
+- A requirement may satisfy a planning goal; a planning entity may be a `satisfies` source (this lifts MDL006/MDL014 for planning joins; section 11 row 9).
+- `allocates` and `blocked_by` are read as plain trace edges with no closure meaning (the ticket `blocked-by` link owns blocking). They are not removed.
+
+### 2.3 Evidence states
+
+A node's evidence state is one of six, and reports never merge them:
+
+| State | Meaning |
+|---|---|
+| `missing` | no evidence, no `planned` marker |
+| `planned` | a `planned:` marker is the evidence (a stated debt) |
+| `stub` | the target resolves but is a stub case (`status = "stub"`) |
+| `bound` | the target resolves to a real test unit or non-stub case; **never recorded as run** |
+| `verified` | `bound` and a recorded passing result exists for the current digest |
+| `stale` | the digest of the evidence or the cited section changed since it was bound or last acked |
+
+The state a node shows is its **own** evidence state; absent that, the weakest state over its children, shown as `via children` and only when there is at least one child. **Zero children is never vacuously bound or verified.** Lithos has 779 stub cases and today no non-stub case is ever run, so reports say "bound, never run" apart from "passed", and `verified` needs a record of a pass (open question 14: where it is stored).
+
+### 2.4 Rules
+
+Existing ids are kept (VMOD001, VMOD002, SYS010, SYS011, PLAN052, PM047, PM048); new ones continue the VMOD family. Fifteen rules; VMOD003, VMOD015, VMOD016 and VMOD017 are not allocated because their ground is covered (unmet-need folds into VMOD001, orphan-row into VMOD002, childless-parent into VMOD001, arm-without-evidence stays PLAN006).
+
+| Id | Name | Fires when |
+|---|---|---|
+| VMOD001 | unmet | a need has no requirement under it, or a requirement has no design and no evidence of its own, counting nesting transitively (2.2); a parent whose every child is stub or missing is reported on the parent once |
+| VMOD002 | unjustified-design | a design satisfies no requirement (includes a materialized doc row that satisfies nothing; a top-level row never fires; a private `ref` is exempt) |
+| VMOD004 | unverified-requirement | a requirement's state (2.3) is `missing`, `stub` or `stale`; `planned` is a stated debt, reported by the gate not by this rule |
+| VMOD005 | untested-component | a component has no test unit bound by `frob:tests`, `verified_by` or a name match |
+| VMOD006 | orphan-test | `frob:verifies` or `verified_by` names a node that does not exist, or a trace-annotated test binds to nothing |
+| VMOD007 | trace-cycle | `satisfies`, `under`-read edges or `supersedes` form a cycle |
+| VMOD008 | wrong-direction-or-skip | a cross-kind `satisfies` the wrong way round; a level skip (Advisory, or Error under profile `strict-levels`) |
+| VMOD009 | unowned-node | an accepted need or requirement has no owner after inheriting from its parent or the project default |
+| VMOD010 | lifecycle-conflict | a `retired` or superseded node still has live children or evidence nothing else claims; a superseded node with no successor; an accepted node under a retired parent |
+| VMOD011 | decision-incomplete-or-open | a decision has no `because` or `about`, two heads in its chain, or is `proposed`/`provisional` and about an in-scope node (Error only at release) |
+| VMOD012 | disagreement | two sources for one id (two `text`, two doc tables), or two spellings of one edge that name different other ends. Agreement is silent; `frob:tests` and `frob:doc` are each honored and never both required |
+| VMOD013 | stale-planned-marker | a `planned` marker whose target now resolves (120 of lithos's are stale today) |
+| VMOD014 | evidence-not-evidence | a selector that exists but is not a test fn or a non-stub case, and is not `planned`; a missing target is SYS011 |
+| VMOD018 | evidence-mismatch | evidence not exercising what it claims; decidable only where the case format declares the operation (`[vmodel.evidence.case] exercises`), else Unresolved, never guessed |
+| VMOD019 | waiver-expired | a waiver (3.4) past its expiry |
+
+SYS010, SYS011, PLAN052 (suspect evidence), PM047 and PM048 are reused unchanged. `planned` suppresses SYS011 and MDL005 for a missing target (148 of lithos's selectors), so a stated debt is one finding in the debt report, not an Error. The id is a family, not 15 switches: `[vmodel.rules]` can disable or re-severity any id.
+
+## 3. Status, severity and gates
+
+### 3.1 Status
+
+Authored statuses are `draft`, `accepted`, `retired`. `built` is **derived** (a component with a bound code unit), never written, so it cannot go stale the way hand-kept markers do; `verified` is a computed state (2.3). A decision also takes `proposed`, `provisional`, `rejected` and `superseded` (4.3).
+
+A node with no `status` reads as `accepted`: `[vmodel] default_status = "accepted"` is the project default, overridable per file, so v1-spelled rows with no status are checked and the checker is never silently inert. Scaffolding (5.4) writes `draft` explicitly. `draft` means well-formedness only (VMOD007, VMOD008 direction, VMOD012, VMOD013, VMOD014, SYS011); `retired` means VMOD010 only, and retired nodes stay readable (4.3).
+
+### 3.2 One table: rule x status x gate
+
+Severity for an `accepted` node, per gate. `-` means the rule does not run there. `Adv` is Advisory. Check is the edit loop (scoped to the diff plus a reverse index, so deleting a test or heading reaches its node); Land is the merge gate; Release is the whole model in release scope (3.4).
+
+| Rule | Check | Land | Release |
+|---|---|---|---|
+| VMOD001 unmet | Adv | Error if new (3.3) | Error (unmet need: Error) |
+| VMOD002 unjustified-design | Adv | Warn | Warn |
+| VMOD004 unverified-requirement | Adv | Error if new | Error unless waived; any `planned`, `stub` or `stale` in scope: Error |
+| VMOD005 untested-component | Adv | Warn | Warn |
+| VMOD006 orphan-test | Adv | Adv | Adv |
+| VMOD007 cycle | Error | Error | Error |
+| VMOD008 direction / skip | Error / Adv | Error / Adv | Error / Adv (`strict-levels`: Error) |
+| VMOD009 unowned | Adv | Adv | Warn |
+| VMOD010 lifecycle | Warn | Warn | Warn |
+| VMOD011 decision | Adv | Adv | Error if open about an in-scope node |
+| VMOD012 disagreement | Warn; two sources for one id: Error | same | same |
+| VMOD013 stale planned | Warn | Error only for markers the diff made resolve, rest baselined | Error |
+| VMOD014 evidence-not-evidence | Error | Error | Error |
+| VMOD018 mismatch | Warn | Warn | Warn |
+| VMOD019 waiver-expired | - | - | Error |
+| SYS011 / MDL005 broken ref | Error unless `planned` | same | same |
+| PLAN052 suspect evidence | Warn | Warn | Error |
+| PM047 ticket closeout | - | - | frob only: every node the ticket `implements` is bound or better; `done` refused for a `draft` node |
+
+Landing-ticket rule: the landing ticket's own `planned` markers still open are an Error at Land. A marker whose ticket is terminal while evidence is still missing is an Error everywhere. A newly accepted node that fails closure is an Error at Land.
+
+### 3.3 Ratchet and the failing sibling
+
+The adoption path is a **committed baseline**: a lock-like file holding the **set of `(rule, node)` pairs** that fail today. Land fails on any pair not in the baseline on an accepted node. A count would be gameable (fix one, add one; demote to `draft`; delete the row), so the gate also reports every **demotion, retirement and deletion** of a node as a Warn, using the reverse index. Each land appends a snapshot (counts by state, age of each `planned` marker, burn-down by ticket) so debt over time is a report, not a guess.
+
+Precondition for every gate: a grimble sibling that **times out or emits unparsable output fails the gate** (ticket 01M9TY86KFYMF49J3CF0H391B2). Silent success on a dead checker is the worst case for a gate; the check "did the checker run" is an Error, not a rule id.
+
+### 3.4 Release profile, waivers, planned markers
+
+- **Release scope** is `[vmodel.release] scope = { tier = "..." | milestone = "..." }`, so an early tier is not blocked by a later one. An unscoped "everything verified" is allowed only by writing it.
+- **Waiver:** `waive NODE reason="..." until=DATE`, listed in the release report. `planned` is not a waiver. Expired: VMOD019.
+- **`planned` marker:** `// planned: <reason> ticket=ID` (line before or trailing). New markers must name a ticket or a configured task id (`[vmodel] task_id_pattern`; lithos cites `T10` style). Bare markers already in the baseline are allowed: Warn at check, Error at release.
 
 ## 4. Derive, do not hand-write
 
-Principle: a fact is written where the author is already looking, once, and the other end is derived. The graph file is a cache and a place for what code cannot express.
+A fact is written once where the author already is, and the other end is derived. The graph file is a cache plus what code cannot express. All derivation is **additive**: no v1 spelling stops working, and no derived edge overrides a declared one.
 
-| Link | Derived from | Rule | What stays declared |
-|---|---|---|---|
-| component exists | a `// frob:satisfies REQ` annotation on a code unit; or a planning `impl` | the annotated unit is an implicit `design` (kind component, `ref` = its symref, status `implemented`); no entity is written | the annotation |
-| design satisfies requirement | the same annotation; or a ticket whose `implements: [design:REQ]` touched the unit through `frob:ticket` (offered as a `suggest` quick-fix, never auto-accepted) | declared wins over suggested | any non-component design, any many-to-many that code cannot show |
-| code unit to its tests | existing `// frob:tests path::fn`; or a name/file match through the binding layer's test-unit recognition | already implemented | none |
-| requirement verified | a test annotated `// frob:verifies REQ` (reverse of `verified_by`); an `R-` doc row's evidence column; a planning scenario's `verified_by` | both ends merge into one edge; VMOD012 if they disagree | manual evidence and its reason |
-| requirement exists | an id-bearing doc table row or a heading anchor in a doc, via the existing document-anchor rules (`{#R-PLAT-1}`) | the doc row is the source; the `.grmb` node is materialized, not copied; this removes the hand-kept mirror of `system-requirements.md` | the `need`, the `status`, the `owner` |
-| need exists | a planning `goal` under an actor | the goal is the need; no second declaration | non-planning needs (a compliance obligation) |
-| provenance and impact | `frob:ticket` annotations, `frob:ticket` in commit trailers, `changelog.d` fragments | feeds impact and staleness (section 5), never closure | none |
-| staleness | digests of the node's anchor body and of the `ref`d unit versus the lock | PLAN052 | `frob ack` to accept |
+### 4.1 Derived links
 
-What cannot be derived and therefore stays declared: why a design meets a requirement when two designs touch the same unit; the needs themselves; ownership; the status transitions; decisions and their reasons; manual evidence. That is the human-judgement layer, and it is the smaller half.
+| Link | Derived from | What stays declared |
+|---|---|---|
+| component exists | `// frob:satisfies REQ` on a code unit; a planning `impl` | the annotation |
+| design satisfies requirement | the same annotation; a ticket's `implements` through `frob:ticket` (offered as `suggest`, never auto-accepted) | non-component designs, many-to-many |
+| code to its tests | existing `// frob:tests path::fn`; name/file match | none |
+| requirement verified | `// frob:verifies REQ`, the doc row's evidence column, a scenario's `verified_by` | manual evidence and reason |
+| doc `ref` | existing `ref`, and `// frob:doc` (the code-to-anchor spelling of the same edge) | none |
+| need exists | a planning goal under an actor | needs with no actor |
+| requirement exists | **opt-in doc tables** (4.2) | `status`, `owner` overlay |
+| provenance and impact | `frob:ticket`, commit trailers, `changelog.d` | feeds impact and staleness, never closure |
 
-New directive spellings: `// frob:satisfies ID` and `// frob:verifies ID`, both accepted wherever `frob:ticket` is (code comments, markdown comments). They follow the existing directive DSL ([code-model.md](../shared/code-model.md) section 8) and are one line each, so the cost of the trace is one comment, written at the moment the code is.
+An edge exists if either side states it; VMOD012 fires only when the two sides disagree. New directives `// frob:satisfies ID` and `// frob:verifies ID` follow the directive DSL ([code-model.md](../shared/code-model.md) section 8).
 
-## 5. Reports, impact and next actions
+### 4.2 Doc tables are an opt-in source, never an id shape
 
-All of these are views over the one graph, available as `--json` and text, owned by grimble (the only product that reads the model; frob consumes them through `grimble --json`).
+A doc table becomes a source of nodes only when declared, with named columns:
+
+```
+[[vmodel.tables]]
+doc = "docs/design/grimble/system-requirements.md"
+id = "ID"  text = "Requirement"  evidence = "Evidence"  status = "Status"
+level = "requirement_spec"
+```
+
+Never by id shape: lithos has 1499 code rows and a decision register that must not become requirements. **One source per id**: a `.grmb` entity may overlay `status` and `owner` on a materialized node, but a second `text` is an Error (VMOD012). External id schemes (`U-D26`, `CANON K8`) are config: `[[vmodel.ids]] scheme pattern defined_in`; the id is the node's name in every rule and report, with no alias entity. Decisions materialize from register rows by the same mechanism.
+
+### 4.3 Decisions and refinement history
+
+The result must show how the spec got here, not only where it is. A `decision` is a recorded choice among alternatives, with clauses (all additive): `about X`, `because "..."`, `rejected "ALT" because "..."` (repeatable), `evidence` (spike, trial, benchmark), `date`, `source` (who or what ruled), `status` (`proposed`, `provisional`, `accepted`, `rejected`, `superseded`), `replaced_by`, `erratum`.
+
+Retired and superseded nodes stay readable; nothing pressures deletion (VMOD010 only checks the chain is consistent). `grimble vmodel history NODE` prints the supersedes/`replaced_by` chain, the decisions about it with their rejected alternatives, and the tickets that changed it. `grimble vmodel show NEED` renders one view per need: the need, its requirements, designs, evidence state per item, waivers and decisions, with the anchored prose inline, so product, design and refinement read in one place.
+
+### 4.4 Staleness (PLAN052)
+
+The digest of a piece of evidence is exactly: the body of the selected test unit (or the case's `expect.toml` and inputs), the **section under the cited anchor** up to the next heading of equal or higher rank, and the **ref'd symbol's body when `ref` names a symbol** or the unit is annotated. A `ref` to a file with no symbol is **never digested whole** (many lithos `c_*` refs are `lib.rs`): it is reported as an Advisory "unpinned ref" and the node gets no digest from it. Edits elsewhere in a file never stale a node; mtime is never read. Basis is `frob.lock`; `frob ack` accepts.
+
+## 5. Reports, impact, next actions, scaffolding
+
+All views are over the one graph, `--json` and text. They run in process (no `grimble --json` round trip), honor `[check] exclude`, and `--json` on a large model has an NDJSON form (one node per line, opt-in) because an 8.8 MB single document timed out for lithos. Budget: under 2 s cold and 200 ms incremental on a 119-row, 1507-case model; results cached by node digest.
 
 ### 5.1 Coverage and status
 
-`grimble status --vmodel` prints, per need, the four stages as a count of requirements at each stage:
+`grimble status --vmodel` prints, per need, requirements by stage, and always separates `bound` from `verified`:
 
 ```
-need                         reqs  specified  designed  built  verified
-n_trust_gate                    3          3         3      2         1
-n_fast_everywhere               4          4         2      2         2
-  unspecified: 0   unbuilt: 3   unverified: 4   suspect: 1   draft: 2
+need                       reqs  specified  designed  built  bound  verified
+n_trust_gate                  3          3         3      2      2         0
+  unspecified: 0  unbuilt: 3  missing: 4  planned: 2  stub: 1  stale: 1  via-children: 1
 ```
 
-`specified` means accepted and owned, `designed` means at least one design, `built` means a component with a bound code unit, `verified` means 2.4. The three headline numbers the title asks for (unspecified, unbuilt, unverified) are computed from the same fold, not separate scans.
+`--json` emits per node `{parents, children, evidence: [{item, state}], waivers, decisions}` with state one of 2.3. Reports say "bound, never run" apart from "passed".
 
-### 5.2 Impact: what does changing this touch
+### 5.2 Impact
 
-`grimble vmodel impact NODE` (and `--diff BASE..HEAD` for every anchor changed in a revision range) walks down and across:
-
-- the designs and components under it, with their code units;
-- the evidence to rerun (a test list usable as `frob test --select`);
-- the tickets that previously touched those units (from `frob:ticket`), so the reviewer can see who knows the area;
-- the needs above it, i.e. whose outcome is at risk.
-
-A changed requirement body marks every downstream evidence row suspect (PLAN052) until re-run or acked, which is how "stale evidence" gets a mechanical meaning.
+`grimble vmodel impact NODE`, and `--diff BASE..HEAD` which takes the changed anchors, tests, cases and units, then their ancestors, then a runnable test selection (usable as `frob test --select`) and the tickets that previously touched them. A changed requirement body marks downstream evidence `stale` until re-run or acked.
 
 ### 5.3 Next actions
 
-`grimble vmodel next` (consumed by `frob next` and by agent prompts) returns an ordered, typed work queue, each entry already shaped as a ticket:
+`grimble vmodel next` returns an ordered typed queue, each entry shaped as a ticket and carrying the node id, the rule id and the exact command (left of the V first):
 
-| Order | State of the node | Suggested action | Ticket form |
-|---|---|---|---|
-| 1 | a need with no requirement | write the requirements | `frob ticket new --type story --implements design:NEED` |
-| 2 | an accepted requirement with no design | design it, or mark `draft` | `--type task` |
-| 3 | a design with no component | build it | `--type feature --implements design:REQ` |
-| 4 | an implemented component with no test | write the test | `--type chore` |
-| 5 | suspect or failing evidence | re-verify | `--type bug` |
+| Order | State | Action |
+|---|---|---|
+| 1 | need with no requirement | write requirements (`--type story --implements design:NEED`) |
+| 2 | accepted requirement with no design | design it or mark `draft` |
+| 3 | design with no component | build it |
+| 4 | component with no test | write the test |
+| 5 | `stale`, `stub` or failing evidence | re-verify |
 
-Order is "left of the V first" because a missing requirement makes all work to its right unguided. The JSON entry carries the node id, the reason (the rule id), and the exact command, so an agent does not interpret prose.
+### 5.4 Scaffolding
 
-### 5.4 Scaffolding for a new project
-
-`frob init` (or `grimble init --vmodel`) seeds, by template, `design/needs.grmb` and `design/requirements.grmb` with a skeleton the user fills in, all `draft` so the first `frob check` is clean:
-
-```
-need n_install    { text "TODO: who installs this and what do they get"; status draft; owner "TODO"; }
-requirement r_install_1 { satisfies n_install; text "TODO: a verifiable shall"; status draft; }
-```
-
-Templates per project kind (library, cli, service) pre-fill the non-functional requirements every such project has (a supported platform list, a size limit, a compatibility promise; the `R-PLAT`, `R-RES`, `R-COMPAT` rows of [system-requirements.md](system-requirements.md) are the seed). A `draft` node costs nothing; promoting it to `accepted` is the act that turns the checker on for it.
+`grimble init --vmodel` seeds `design/needs.grmb` and `design/requirements.grmb` with explicit `status draft` skeletons so the first `frob check` is clean, with per-kind (library, cli, service) non-functional seeds from the `R-PLAT`, `R-RES`, `R-COMPAT` rows. Promoting a node to `accepted` is what turns the checker on for it.
 
 ## 6. Smaller surface, and where it lives
 
-- **Levels:** three (`need`, `requirement`, `design`), derived from the node `kind`. One canonical spelling each; no aliases. The test-side level is derived.
-- **Verbs:** five (2.2). One evidence clause (`verified_by`), one inverse annotation (`frob:verifies`) that merges into it.
-- **Where the rules live:** the entity syntax stays in the core grammar (a parser cannot be extended by a pack), but the closure rules and the `status`/`next`/`impact` views ship as an optional pack (`vmodel`), switched on by the first `vmodel` entity or by `[grimble] packs`. A project with no vmodel sees zero findings and pays zero cost. This is the cheapest way to make the feature optional without a second grammar. Whether it is a built-in pack or a plugin is section 12.
-- **Planning entities:** a goal is a need, a scenario a requirement, an impl a component (already 13.3). v2 does not add a fourth spelling; it makes the existing derivation the first-class path and `vmodel` the escape hatch for what planning cannot say (non-functional requirements, decisions, needs with no actor). One closure checker runs over both, one finding per root cause as 13.3 already states.
-- **Claims:** a `claim` (a noflow, reach or capability guarantee) is machine-checked and therefore the strongest evidence. A requirement may write `verified_by claim no_net_egress;`, and the requirement is then verified exactly when the claim's proof rung is met (SYS010 stays the finding for a claim with no evidence). A vmodel `verified_by` and a claim's `verified_by` are the same clause (8.3): one evidence grammar, two kinds of owner.
+- **Levels and verbs:** unchanged. v2 reduces the surface by deriving, not by removing: one canonical clause for evidence (`verified_by`; the old spellings stay deprecated under MDL012), one inverse annotation (`frob:verifies`), no new verbs.
+- **Where rules live:** a **built-in pack** (`vmodel`), on when the first `vmodel` entity exists or by `[grimble] packs`. A project with no vmodel sees zero findings and pays zero cost. Entity syntax stays in core (a parser cannot be extended by a pack).
+- **Planning entities:** one closure checker runs over vmodel and planning, one finding per root cause (13.3). v2 adds no fourth spelling.
+- **Claims:** deferred. A claim as the strongest evidence (`verified_by claim X`) waits until proof rungs are settled; SYS010 is untouched.
 
 ## 7. Worked example
 
-Need, requirement, design and decision for the `frob check` exit contract, written in v2 (the first two come from a planning goal and a doc row in practice; shown as `.grmb` for clarity):
+The `frob check` exit contract in v1 spelling plus additive v2 clauses (the `exit_code` fn is illustrative):
 
 ```
-grimble = "2";
-part of frob_repo;
-
-need n_trust_gate {
+vmodel n_trust_gate {
+  kind artifact; level requirements;
   text "A maintainer can trust that a change which lands passed the checks.";
   owner "release_manager";
-  status accepted;
 }
 
-requirement r_gate_exit {
+vmodel r_gate_exit {
+  kind artifact; level requirement_spec;
   satisfies n_trust_gate;
-  text "frob check exits 1 when an Error finding is present and 0 otherwise; --fail-on none forces 0.";
-  ref "docs/design/shared/cli-contract.md#12-output-contract";   // the doc anchor is the source text
-  owner "frob";
-  status accepted;
+  ref "docs/design/shared/cli-contract.md#12-output-contract";
   verified_by "crates/frob/tests/check_verb.rs::error_finding_exits_1_and_fail_on_none_exits_0";
 }
 
-decision d_exit_code {
-  about r_gate_exit;
-  because "A single numeric gate is scriptable from any CI; a finer scheme is a flag, not a new code.";
+vmodel d_exit_code {
+  kind decision; decides r_gate_exit;
+  because "A single numeric gate is scriptable from any CI.";
+  rejected "one code per finding family" because "callers parse codes, not families";
   status accepted;
 }
 ```
 
-and in code, where the author already is (no `design` entity written):
+and in code, with no design entity written:
 
 ```rust
-// frob:ticket 01M9MHQ2K1WSQENR08NBBZNM9Z   (illustrative)
 // frob:satisfies r_gate_exit
 fn exit_code(report: &Report, fail_on: FailOn) -> i32 { /* ... */ }
 
@@ -220,105 +253,105 @@ fn exit_code(report: &Report, fail_on: FailOn) -> i32 { /* ... */ }
 fn error_finding_exits_1_and_fail_on_none_exits_0() { /* ... */ }
 ```
 
-What the checker derives: an implicit component `exit_code` (satisfying `r_gate_exit`), a verified requirement (own evidence bound and passing), a verified need (its only requirement is), and no VMOD finding. Delete the test and the requirement drops to `unverified` (VMOD004), the component to `untested` (VMOD005), and `frob land` refuses the diff because the node is `accepted` and now regresses. Edit the doc anchor text and PLAN052 marks the test suspect until it is re-run, with `grimble vmodel impact r_gate_exit` listing `exit_code`, the test, and the tickets that last touched them.
+The checker derives an implicit component, reads the requirement as `bound` (shown "bound, never run" until a recorded pass makes it `verified`) and the need as `bound` via children. Delete the test and the requirement becomes `missing` (VMOD004), the component untested (VMOD005), and `frob land` refuses the diff: the `(VMOD004, r_gate_exit)` pair is new against the baseline. Edit the anchor text and the digest changes, PLAN052 marks the test `stale` until re-run or acked, and `grimble vmodel impact r_gate_exit` lists `exit_code`, the test and the tickets that last touched them.
 
-## 8. Dogfooding on frob itself
-
-Express four real traces first; each uses material that already exists, so no new design work is needed.
+## 8. Dogfooding on frob
 
 | Trace | Need | Requirement | Component and evidence |
 |---|---|---|---|
-| Exit contract | a maintainer can trust a landed change | `cli-contract.md` 12 output contract (exit codes) | the exit-code function and `check_verb.rs::error_finding_exits_1_...` |
-| Capped reads | grimble never reads unbounded input | `R-RES-3` (already a vmodel row) | `gob-fs/src/ensure.rs::read_regular_capped` and its three named tests, already in the evidence column |
-| Spans in a multi-line className (crunk) | a crunk finding points at the real line | TW001/TW004 carry the class's real span | `utility_range` and the test added with ticket 01M9MHQ25W3TDT3TFVTJ0580BN (path to be confirmed when written) |
-| Oversize file hint (check) | a failed read tells the user what to do | READ001 names the directory to exclude | ticket 01M9MHQ2K1WSQENR08NBBZNM9Z and its test |
+| Exit contract | a maintainer can trust a landed change | `cli-contract.md` 12 exit codes | the exit-code fn and `check_verb.rs::error_finding_exits_1_...` |
+| Capped reads | grimble never reads unbounded input | `R-RES-3` (already a vmodel row) | `gob-fs/src/ensure.rs::read_regular_capped` and its named tests |
+| Spans in multi-line className (crunk) | a finding points at the real line | TW001/TW004 real span | `utility_range` and the test of ticket 01M9MHQ25W3TDT3TFVTJ0580BN |
+| Oversize file hint | a failed read says what to do | READ001 names the directory to exclude | ticket 01M9MHQ2K1WSQENR08NBBZNM9Z |
 
-Steps: (1) convert `design/requirements.grmb` to v2 and delete the hand mirror, deriving requirements from the doc rows; (2) add `frob:satisfies` to the components behind the four traces; (3) run `grimble status --vmodel` and file tickets from `grimble vmodel next` for what it finds missing. The first real finding is the point: if the checker reports nothing useful on frob, the design is wrong.
+Steps: (1) declare the `system-requirements.md` table in `[[vmodel.tables]]` and delete the hand mirror and its pinning test; (2) add `frob:satisfies` to the components behind the four traces; (3) run `grimble status --vmodel` and file tickets from `grimble vmodel next`. If the checker reports nothing useful on frob, the design is wrong. PM047 is turned on for frob only.
 
 ## 9. Migration and first slice
 
-### 9.1 Mapping from v1
+### 9.1 Migration is nothing
 
-Amended by section 11: the five levels and `kind artifact` stay accepted unchanged; the mapping below is how they are read, and only the already-deprecated spellings warn.
+The current syntax is accepted unchanged: five levels, `kind artifact`, `ref "path#anchor"`, `verified_by "path.rs::fn"` and case paths, `satisfies`, `allocates`, `blocked_by`, `verifies`. Everything in v2 is an additive clause (`status`, `owner`, `waive`, decision clauses), a comment directive (`planned:`, `frob:satisfies`, `frob:verifies`) or config. MDL012 keeps warning only for spellings already deprecated. Nothing is removed in major 2, and removal of any v1 spelling is a separate, later user decision. The fixture disagreement (`kind requirement; level system` versus the spec's form) is fixed in the corpus by the same PR that touches fixtures.
 
-| v1 | v2 |
-|---|---|
-| `kind artifact; level requirements` | `kind need` |
-| `level requirement_spec` or `system_spec` | `kind requirement` (nest with `under` if a split was meant) |
-| `level system_design` or `component_design` | `kind design` (a `ref` to a code unit makes it a component) |
-| `level customer_test`, `unit`, `acceptance`, and the other test levels | removed; derived from the node type |
-| `kind decision`, `decides X` | `kind decision`, `about X` |
-| `satisfies`, `supersedes`, `refines` | `satisfies`, `supersedes`, `under` |
-| `allocates`, `blocked_by`, `verifies` | dropped (see 2.2); `verifies` folds into `verified_by` |
-| `kind test; runnable SEL; verifies X` | already MDL012; becomes `verified_by SEL` on X |
-| `evidence tests`/`evidence ref` | already MDL012; `verified_by` |
+### 9.2 Slice 1: a read-only report
 
-Mechanism: v1 stays readable through major 2 with an MDL012 `Warn` per deprecated spelling (the existing bridge), and a `grimble fmt --migrate vmodel` that rewrites a single entity's spelling in place and emits `suggest` quick-fixes for anything that moves a clause between entities (the existing pattern, D150). v2 syntax is accepted in the same major, since it is a strict subset of new keywords and the corpus fixtures are updated in the same slice. Removal of v1 is a major-3 decision. The fixture disagreement (`kind requirement; level system` versus the spec's form) is fixed here: the migration mapping is the one table both sides cite.
+No grammar change, no new gate, no migration. One PR:
 
-### 9.2 Minimal first slice: one small PR
+1. `grimble status --vmodel [--json]`: the coverage table and the per-node `{parents, children, evidence state}` triple of 5.1, over existing vmodel entities and planning artifacts, reading v1 levels through 2.1 and the nesting read of 2.2, with the six states of 2.3 (`stub`, `planned` recognized; `verified` shown only when a record exists, which is none yet).
+2. `[vmodel] default_status` (default `accepted`) and `[check] exclude` honored.
+3. VMOD001 and VMOD004 as **Advisory** only.
+4. A corpus test over the repository's own `design/` that pins the counts.
 
-Ships value with no grammar change, so it cannot break anyone and has no migration:
-
-1. `grimble status --vmodel` (and `--json`): the coverage table of 5.1 computed over the vmodel entities and derived planning artifacts that already exist, reading the v1 levels through the 9.1 mapping. About one module in `grimble-check`, plus a JSON shape documented in `grmb-rules.md`.
-2. Two Advisory rules in the VMOD family, VMOD003 (unmet need) and VMOD004 (unverified requirement), over `design/requirements.grmb`. Advisory means no existing build or gate fails.
-3. A corpus test that runs them over the repository's own `design/` and pins the numbers.
-4. Docs: this page promoted to the normative home for the V-model rules; the other pages (grmb-entities 4.5, planning-binding-and-chains 13.3, the two `vmod00*.md` rule pages) shrink to a link here. This is the start of the 32-file consolidation.
-
-Not in slice 1: the annotations, the ratchet, the pack, `next` and `impact`. Order after the slice: `frob:satisfies` and `frob:verifies` (largest reduction in hand-kept graph), then the status field with gradual severities, then `impact`/`next`, then the ratchet and the release profile, then scaffolding, then the v1 removal.
+Everything else is a follow-up (section 11). Documentation consolidation of the 32 rule files is not part of the slice.
 
 ## 10. Trade-offs considered
 
-- **Keep ten levels, add checks only.** Cheapest, but nothing checks the extra seven distinctions, and the surface is what keeps people from writing any. Rejected for the reason it is unused.
-- **Drop `vmodel` for planning goals and tickets only.** Tickets are work, not specification; they close and are forgotten, while a requirement lives for years, and planning has no home for non-functional requirements or decisions. Rejected, but this is why v2 treats planning as the main path.
-- **Derive everything from code, declare nothing.** Cannot express needs, ownership or a reason; a spec inferred only from the code is a description of the code. Rejected; the declared layer stays small instead.
-- **Global strictness.** Simple, but forces all-or-nothing adoption. The per-node `status` plus a ratchet is more machinery but is what lets an existing repository adopt it.
-- **Pack versus core.** A pack keeps the rule load off projects that do not model needs; the cost is a seam between grammar (core) and rules (pack) that must be tested together.
+- **Three-level rewrite (earlier draft of this page).** Simpler surface, but it made 98 of lithos's edges illegal, dropped three accepted verbs against D164, and merged two levels the `strict-levels` profile needs distinct. Rejected for the hybrid: keep v1, change how it is read.
+- **Checks only, no derivation.** Cheapest, but the hand-kept mirror stays. Rejected for opt-in derivation.
+- **Drop `vmodel` for planning and tickets.** Tickets close and are forgotten; planning has no home for non-functional requirements or decisions. Kept both, with one checker.
+- **Global strictness.** All-or-nothing adoption. Per-node status plus a set-valued ratchet is more machinery and is what lets an existing repository adopt it.
+- **Pack versus core.** A built-in pack keeps load off projects that do not model needs; cost is a grammar/rules seam to test together.
 
-## 11. Consumer requirements (lithos)
+## 11. Consumer requirements (lithos) and follow-up tickets
 
-Input from the first large consumer, lithos (119 vmodel rows, 1507 conformance cases). These are requirements on v2 and they amend sections 2 to 9 where stated. Compatibility is a hard constraint: **the current syntax is accepted unchanged** (five levels, `kind artifact`, `ref "path#anchor"`, `verified_by "path.rs::fn"` and conformance case paths, `satisfies`). The three-type model of 2.1 is therefore a reading of the five levels (the 9.1 mapping applied internally), not a rewrite a consumer must perform; v2 additions are additive, and the MDL012 Warn applies only to spellings already deprecated, never to the five levels. Section 9.1 is amended: no level is removed in major 2.
+Lithos (119 rows, 1507 cases) reviewed this page; its requirements and breaks are folded into the sections above. Where each lands:
 
-| # | Requirement | Design response |
+| Lithos ask | Where |
+|---|---|
+| Current syntax accepted unchanged | 2.1, 9.1 |
+| `// planned:` marker, stale is an error, suppresses SYS011/MDL005 | 2.4 (VMOD013), 3.4 |
+| Case dir with `expect.toml` is evidence, honor `status = "stub"` | 2.3, `[vmodel.evidence.case]` |
+| Configurable id schemes | 4.2 |
+| `frob:tests`/`frob:doc` either side, report only disagreement | 4.1, VMOD012 |
+| Staleness by hashing the cited unit/case/section/symbol | 4.4 |
+| Stage-gated debt with ratchet | 3.3, 3.4 |
+| Default noise policy (private refs exempt, children-verified parent) | 2.4, `[vmodel.noise]` |
+| Join vmodel rows with goals (lift MDL006) | 2.2 |
+| `[check] exclude`, performance | 5, 9.2 |
+| Reports {parents, children, evidence state}, diff impact | 5.1, 5.2 |
+| Refinement history, one view per need | 4.3 |
+| Failing sibling fails the gate | 3.3 |
+
+Follow-up tickets (each its own small PR, in order):
+
+1. Sibling timeout / unparsable output fails `frob land` (exists: 01M9TY86KFYMF49J3CF0H391B2).
+2. Slice 1: `status --vmodel`, `default_status`, exclude, two Advisory rules (9.2).
+3. `planned` marker as a rule input: VMOD013, SYS011/MDL005 suppression, ticket naming (3.4).
+4. Case evidence kind and stub handling; `[[vmodel.ids]]` schemes.
+5. `frob:satisfies`, `frob:verifies`, `frob:doc` derivation and VMOD012.
+6. `status` field, gradual severities, the one rule table (3.2).
+7. Digest and PLAN052 per 4.4.
+8. Committed set-valued baseline, demotion/deletion report, debt snapshots (3.3).
+9. Release profile, scope, waivers, VMOD019, PM047 for frob (3.4).
+10. Opt-in doc tables and the frob dogfood conversion (4.2, 8).
+11. Lift MDL006/MDL014 for goal joins (2.2).
+12. Decision clauses, `history`, `show` (4.3).
+13. `impact`, `next`, NDJSON and the performance budget (5).
+14. A recorded test-result source so `verified` exists (2.3).
+15. Scaffolding, and consolidating the 32 rule pages into this one.
+
+## 12. Decisions and open questions
+
+Taken by the decider (Fable) on this draft; the user may overturn any of them:
+
+| # | Question | Decision |
 |---|---|---|
-| 1 | `// planned: <reason>` is first-class (line before or trailing); an error once the target resolves | A comment directive (code-model section 8) that records a debt, not evidence. It discharges VMOD004 and VMOD005 as `planned`. New VMOD013 stale-planned-marker (Error): the target now resolves to real evidence, so delete the marker |
-| 2 | A case dir with `expect.toml` is evidence; `status = "stub"` is not; the rule is configurable | Evidence kind `case`: `[vmodel.evidence.case] marker = "expect.toml"`, `stub_when = { status = "stub" }`. A stub resolves (no SYS011) but counts as `planned`, never verified. The what-counts rule is config |
-| 3 | External id schemes by config (`U-D26`, `CANON K8`), anchors and table rows as targets | `[[vmodel.ids]] scheme = "U-D", pattern = "U-D[0-9]+", defined_in = "path/or/table"`. A reference matching a scheme resolves through the defining table row (code-model 2.1 row ids) and that id is the node's name in every rule and report; no rename or alias entity |
-| 4 | Honor `// frob:tests` and `// frob:doc`; derive from either side; report only disagreement; never require both | Section 4 made explicit: an edge exists if either side states it; VMOD012 fires only when the two sides disagree about the other end. `frob:doc` is the code-to-anchor spelling of the same edge as `ref` |
-| 5 | Staleness by hashing the cited test fn or case and the cited anchor's section | PLAN052 digest inputs are exactly: the body of the selected test unit (or the case dir's `expect.toml` and inputs) and the section under the anchor up to the next heading of equal or higher rank. Edits elsewhere in the file do not stale it; mtime is never read |
-| 6 | Stage-gated debt; adoption by baseline/ratchet | `planned: reason` may carry `ticket=ID`. Warn at `frob check` while that ticket is non-terminal; Error at `frob land` for the landing ticket's markers; Error at release for every marker left. No ticket: Warn at check, Error at release. The section 3 ratchet is the adoption path |
-| 7 | Default noise policy | VMOD002 applies only to crate-level or public-contract designs (a private `ref` is exempt). VMOD004 is not raised on a parent verified through its children (2.4). A leaf at the lowest level needs no child. Tunable under `[vmodel.noise]` |
-| 8 | Error set | Rule ids in the table below |
-| 9 | Join vmodel rows and use-case goals | Lift the MDL006/MDL014 restriction: `satisfies`, `under`, `about` may target a planning goal, scenario or arm, and a planning entity may be a `satisfies` source. Section 6 already treats a goal as a need and a scenario as a requirement; this makes the join explicit |
-| 10 | Honor `[check] exclude`; incremental, in process or streamed; 8.8 MB JSON times out | The checker reads the same exclude set as `frob check`. Views (`status --vmodel`, `next`, `impact`) run in process over the bound graph, with no `grimble --json` round trip; `--json` on a large model streams NDJSON (one node per line). Results are cached by node digest so only nodes whose cited anchor, unit or case changed are re-evaluated |
-| 11 | Reports: per requirement {parents, children, evidence state}; impact from a diff | `status --vmodel --json` emits that triple per node, evidence state one of `verified`, `bound`, `planned`, `stub`, `stale`, `missing`. `impact --diff BASE..HEAD` lists rows whose `ref` section digest or evidence digest changed, then their ancestors (5.2) |
+| 1 | Three kinds or five levels | Keep five levels; kinds are only a report grouping |
+| 2 | Need and goal | A goal is a need; not every need is a goal |
+| 3 | Doc rows as a source | Opt-in per table with declared columns |
+| 4 | New directives | Additive; `.grmb` edges stay |
+| 5 | Strictness | Per-node status; v1 rows with none read as `accepted` |
+| 6 | Ratchet baseline | Committed file, set of `(rule, node)` pairs |
+| 7 | PM047 | On for frob only |
+| 8 | Release, unverified requirement | Error, with an explicit waiver |
+| 9 | `owner` | Optional, advisory, inherited |
+| 10 | Pack and v1 | Built-in pack; v1 kept |
+| 11 | Claims | Deferred |
+| 12 | Performance | Under 2 s cold, 200 ms incremental; NDJSON opt-in |
+| 13 | Bare `planned` | New markers name a ticket or task id; baseline bare ones Warn, Error at release |
 
-Rules for requirement 8 (Error for a node at `accepted` or later unless noted):
+Still open for the user:
 
-| Id | Name | Fires when |
-|---|---|---|
-| VMOD013 | stale-planned-marker | a `planned` marker whose target now resolves to real evidence |
-| VMOD014 | evidence-not-evidence | a selector that exists but is not a `#[test]` fn or a non-stub case, and is not `planned` (SYS011 keeps a missing file or anchor) |
-| VMOD004 | unverified-requirement | amended: a leaf with no evidence and no `planned`; Error from `implemented` |
-| VMOD015 | orphan-row | a non-top-level row that satisfies nothing (generalizes VMOD002; a top-level row never fires) |
-| VMOD016 | childless-parent | a parent with no child and no evidence of its own |
-| VMOD008 | wrong-direction-or-skip | amended: a level skip is Error under profile `strict-levels`, Advisory by default |
-| VMOD017 | arm-without-evidence | a use-case arm with no evidence, reported in this family once its scenario is joined to a requirement; PLAN006 is then suppressed (one root cause, one finding, 13.3) |
-| VMOD018 | evidence-mismatch | evidence that does not exercise what it claims (a `check` case cited for an `update` step). Decidable only where the case format declares the exercised operation (`[vmodel.evidence.case] exercises = "key"`); otherwise Unresolved, never guessed |
-
-Effect on the slice plan (9.2): slice 1 gains the per-requirement `{parents, children, evidence state}` JSON, the `planned` marker (without ticket gating), stub-aware case evidence and `[check] exclude`, because those make the first report correct on lithos. Id-scheme config, ticket-gated severity and the NDJSON stream are slice 2. It stays "no grammar change", since `planned` is a comment directive.
-
-## 12. Open questions for the user
-
-1. Is the three-type model (need, requirement, design plus decision) right, or must a project be able to keep the finer system/subsystem/component levels of v1?
-2. Should a `need` and a planning `goal` be one thing (recommended) or stay separate with an explicit link?
-3. Is a doc table row (`R-` id) allowed to be the source of a requirement, with the `.grmb` node materialized from it (recommended), or must every requirement be written in `.grmb`?
-4. Accept two new directives, `frob:satisfies` and `frob:verifies`, as the primary way to write trace edges, with `.grmb` edges kept for what code cannot show?
-5. Per-node `status` as the strictness switch (recommended), or a single project-level maturity setting?
-6. Should the ratchet baseline be committed in the repository (a lock-like file) or computed against the base branch at `frob land` time?
-7. Turn the ticket close guard PM047 on by default for this repository after the dogfood slice, and turn it on by default for new projects?
-8. At release, is an unverified `accepted` requirement an Error (strict, recommended for frob) or a Warn with an explicit waiver?
-9. Is `owner` required on every accepted need and requirement, or optional?
-10. Built-in pack or a separately installed plugin for the `vmodel` rules; and does the v1 syntax get removed in the next major or kept indefinitely behind MDL012?
-11. Should "verified by a claim" (6) be in scope for v2, or deferred until claim proof rungs are settled?
-12. What performance budget (wall time and memory on a lithos-size model, 119 rows and 1507 cases) must slice 1 meet, and is NDJSON an acceptable replacement for the single JSON document?
-13. Must every `planned` marker name the ticket that will retire it, or is a bare marker allowed (Warn until release)?
+14. Where is a "recorded passing result" stored (in `frob.lock`, in a run record under `.frob/`, or taken from CI), so that `verified` can exist?
+15. Is the release scope keyed by tier, by milestone, or both, and where is that list kept?
+16. Should authored `implemented` be accepted for compatibility (lithos advises deriving `built` only), or rejected?
+17. Does the committed baseline live beside `frob.lock` or in its own file?
