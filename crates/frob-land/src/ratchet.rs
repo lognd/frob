@@ -328,6 +328,9 @@ impl BaseCheckout {
     }
 
     /// Run the unscoped check in the checkout, without the tool stages when `skip_tools`.
+    ///
+    /// Refuses when a sibling run failed, so no base set built without its findings is cached or compared.
+    // frob:ticket 01M9TY86KFYMF49J3CF0H391B2
     fn run(&self, ledger: &LedgerConfig, skip_tools: bool) -> Result<Vec<FindingNote>, LandError> {
         let result = frob_check::run(
             &self.dir,
@@ -338,8 +341,35 @@ impl BaseCheckout {
                 ..CheckOptions::default()
             },
         );
-        Ok(notes(&result?))
+        let found = notes(&result?);
+        if let Some(refusal) = sibling_failure(&found) {
+            return Err(refusal);
+        }
+        Ok(found)
     }
+}
+
+/// The refusal for a base run whose sibling (`SIB001`) failed, naming the sibling and the cause; `None` when none did.
+///
+/// A base set missing a sibling's findings would make every one of them read as new at the head.
+// frob:ticket 01M9TY86KFYMF49J3CF0H391B2
+fn sibling_failure(found: &[FindingNote]) -> Option<LandError> {
+    let broken: Vec<&str> = found
+        .iter()
+        .filter(|n| n.rule == "SIB001")
+        .map(|n| n.message.as_str())
+        .collect();
+    if broken.is_empty() {
+        return None;
+    }
+    Some(crate::error::needs_action(
+        "E-LAND-BASE-SIBLING",
+        format!(
+            "the base check could not be compared because a sibling run failed, so its findings would all read as new: {}",
+            broken.join("; ")
+        ),
+        "fix or re-run the sibling (raise [check] sibling_timeout_secs on a timeout) and land again",
+    ))
 }
 
 /// The ratchet's decision for one land.
@@ -520,6 +550,19 @@ mod count_tests {
         assert_eq!(cache_key(&cfg), cache_key_for(&engine, &cfg));
         let swapped = engine.replacen("/rules-", "/rules-x", 1);
         assert_ne!(cache_key(&cfg), cache_key_for(&swapped, &cfg));
+    }
+
+    // frob:tests crates/frob-land/src/ratchet.rs::sibling_failure
+    #[test]
+    fn a_failed_sibling_in_the_base_run_refuses_instead_of_comparing() {
+        // frob:ticket 01M9TY86KFYMF49J3CF0H391B2
+        let mut sib = note("s");
+        sib.rule = "SIB001".to_owned();
+        sib.message = "grimble ran but did not finish (timeout): killed after 60s".to_owned();
+        assert!(sibling_failure(&[note("x")]).is_none());
+        let err = sibling_failure(&[note("x"), sib]).expect("refusal");
+        let text = err.to_string();
+        assert!(text.contains("grimble") && text.contains("timeout"), "{text}");
     }
 
     // frob:tests crates/frob-land/src/ratchet.rs::cache_key
