@@ -1,0 +1,8 @@
+kind = "create"
+title = "docs: design proposal for vmodel v2 (type-checked specification)"
+type = "chore"
+category = "todo"
+priority = "medium"
+at = "2026-12-14T18:44:33Z"
+actor = "lognd"
+rev = 1
