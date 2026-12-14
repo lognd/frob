@@ -377,9 +377,8 @@ pub fn vmodel_report(root: &Path) -> Result<grimble_bind::vmodel_status::VReport
     let binding = bind_models(root, &resolvable, &model, &table);
     let walk: std::collections::BTreeSet<String> =
         resolvable.iter().map(|e| e.path.clone()).collect();
-    let read = |p: &str| {
-        content.with_reader(|r| r.read(p).ok().and_then(|b| String::from_utf8(b).ok()))
-    };
+    let read =
+        |p: &str| content.with_reader(|r| r.read(p).ok().and_then(|b| String::from_utf8(b).ok()));
     Ok(grimble_bind::vmodel_status::report(&VInput {
         model: &model,
         binding: &binding,

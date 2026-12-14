@@ -99,11 +99,13 @@ fn closure_is_transitive_through_same_kind_nesting() {
         .find(|n| n["need"] == "need_a")
         .unwrap();
     assert_eq!(need["reqs"], 5);
-    assert!(node(&v, "req_a")["children"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|c| c == "sys_a"));
+    assert!(
+        node(&v, "req_a")["children"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|c| c == "sys_a")
+    );
 }
 
 // frob:tests crates/grimble/tests/it/vmodel_status.rs::planned_on_a_stub_target_is_planned_without_vmod004
@@ -157,5 +159,9 @@ fn vmodel_flag_is_read_only() {
         .current_dir(dir.path())
         .output()
         .unwrap();
-    assert!(out.stdout.is_empty(), "{}", String::from_utf8_lossy(&out.stdout));
+    assert!(
+        out.stdout.is_empty(),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
 }

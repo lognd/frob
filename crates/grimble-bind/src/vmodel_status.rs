@@ -235,8 +235,7 @@ pub fn has_planned_marker(text: &str, start: usize, end: usize) -> bool {
         .rsplit('\n')
         .next()
         .unwrap_or("");
-    prev.trim_start().starts_with("// planned:")
-        || before[line_start..].contains("// planned:")
+    prev.trim_start().starts_with("// planned:") || before[line_start..].contains("// planned:")
 }
 
 /// The state of a case path: `Some(true)` for a stub case, `Some(false)` for a real one, `None` when
@@ -258,7 +257,11 @@ fn case_stub(path: &str, input: &VInput<'_>) -> Option<bool> {
     let text = (input.read)(&expect)?;
     let stub = toml::from_str::<toml::Table>(&text)
         .ok()
-        .and_then(|t| t.get("status").and_then(|s| s.as_str()).map(|s| s == "stub"))
+        .and_then(|t| {
+            t.get("status")
+                .and_then(|s| s.as_str())
+                .map(|s| s == "stub")
+        })
         .unwrap_or(false);
     Some(stub)
 }

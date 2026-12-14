@@ -562,7 +562,10 @@ mod count_tests {
         assert!(sibling_failure(&[note("x")]).is_none());
         let err = sibling_failure(&[note("x"), sib]).expect("refusal");
         let text = err.to_string();
-        assert!(text.contains("grimble") && text.contains("timeout"), "{text}");
+        assert!(
+            text.contains("grimble") && text.contains("timeout"),
+            "{text}"
+        );
     }
 
     // frob:tests crates/frob-land/src/ratchet.rs::cache_key

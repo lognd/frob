@@ -201,6 +201,10 @@ mod tests {
         };
         let lines = render(&v);
         assert!(lines[0].starts_with("need"));
-        assert!(lines.iter().any(|l| l.contains("never been recorded as run")));
+        assert!(
+            lines
+                .iter()
+                .any(|l| l.contains("never been recorded as run"))
+        );
     }
 }

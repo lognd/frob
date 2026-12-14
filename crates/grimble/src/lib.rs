@@ -26,9 +26,9 @@ pub mod serve_tools;
 pub mod show_cmd;
 pub mod shrink_cmd;
 pub mod status_cmd;
-pub mod vmodel_view;
 pub mod vet_cmd;
 pub mod vet_refresh;
+pub mod vmodel_view;
 pub mod why_cmd;
 mod workspace;
 
