@@ -4,9 +4,10 @@ title = "PATH001 skips an absolute host path inside any string with a format pla
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T17:01:04Z"
-updated = "2026-12-13T17:01:04Z"
+updated = "2026-12-14T22:52:40Z"
 +++
 
 Evidence (grimble check, default config):
