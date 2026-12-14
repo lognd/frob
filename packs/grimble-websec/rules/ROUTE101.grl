@@ -2,11 +2,17 @@ rule ROUTE101 "unsafe-method-on-get-route" {
   lang python
   severity error
 
-  find c: call where c.code ~ /add_url_rule\(.*"GET".*"(POST|PUT|DELETE)"/
+  find c: call where c.callee.name == "add_url_rule" and c.kw.methods ~ /["']GET["']/ and c.kw.methods ~ /["'](POST|PUT|DELETE)["']/
   report c "one route serves GET and a state-changing method"
 
   example fire python """
     app.add_url_rule("/item", view_func=item, methods=["GET", "DELETE"])  #~ error
+    app.add_url_rule("/item", view_func=item, methods=['POST', 'GET'])  #~ error
+    app.add_url_rule(  #~ error
+        "/item",
+        view_func=item,
+        methods=["DELETE", "GET"],
+    )
   """
   example clean python """
     app.add_url_rule("/item", view_func=item, methods=["GET"])
@@ -15,7 +21,7 @@ rule ROUTE101 "unsafe-method-on-get-route" {
     Prose has no routes.
   """
   explain """
-    A GET handler that also changes state can be triggered by a link, a prefetch or a crawler.
+    A GET handler that also changes state can be triggered by a link, a prefetch or a crawler. The rule reads the parsed `methods` argument of the `add_url_rule` call: either quote style, any order, and a call split over several lines.
     ## Remedy
     Split the route: GET reads, and POST, PUT or DELETE changes state.
   """

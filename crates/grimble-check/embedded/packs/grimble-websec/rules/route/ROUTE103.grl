@@ -2,11 +2,17 @@ rule ROUTE103 "trace-method-exposed" {
   lang python
   severity error
 
-  find c: call where c.code ~ /add_url_rule\(.*"(TRACE|CONNECT)"/
+  find c: call where c.callee.name == "add_url_rule" and c.kw.methods ~ /(?i)["'](TRACE|CONNECT)["']/
   report c "a route accepts TRACE or CONNECT, which application handlers should never serve"
 
   example fire python """
     app.add_url_rule("/echo", view_func=echo, methods=["GET", "TRACE"])  #~ error
+    app.add_url_rule("/echo", view_func=echo, methods=['GET', 'trace'])  #~ error
+    app.add_url_rule(  #~ error
+        "/echo",
+        view_func=echo,
+        methods=["CONNECT"],
+    )
   """
   example clean python """
     app.add_url_rule("/echo", view_func=echo, methods=["GET"])
@@ -15,7 +21,7 @@ rule ROUTE103 "trace-method-exposed" {
     Prose has no routes.
   """
   explain """
-    TRACE echoes the request back, including credentials added by proxies, and CONNECT opens tunnels. Neither belongs on an application route.
+    TRACE echoes the request back, including credentials added by proxies, and CONNECT opens tunnels. Neither belongs on an application route. The rule reads the parsed `methods` argument of the `add_url_rule` call: either quote style, any case, and a call split over several lines.
     ## Remedy
     List only the methods the handler needs, for example `methods=["GET", "POST"]`.
   """
