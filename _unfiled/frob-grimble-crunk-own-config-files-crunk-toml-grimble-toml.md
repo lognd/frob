@@ -4,9 +4,10 @@ title = "frob/grimble/crunk own config files (crunk.toml, grimble.toml, package.
 type = "bug"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-13T16:59:50Z"
-updated = "2026-12-13T16:59:50Z"
+updated = "2026-12-14T22:52:38Z"
 labels = ["no-story"]
 +++
 
