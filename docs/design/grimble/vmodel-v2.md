@@ -58,7 +58,7 @@ A node's evidence state is one of six, and reports never merge them:
 | `verified` | `bound` and a recorded passing result exists for the current digest |
 | `stale` | the digest of the evidence or the cited section changed since it was bound or last acked |
 
-The state a node shows is its **own** evidence state; absent that, the weakest state over its children, shown as `via children` and only when there is at least one child. **Zero children is never vacuously bound or verified.** Lithos has 779 stub cases and today no non-stub case is ever run, so reports say "bound, never run" apart from "passed", and `verified` needs a record of a pass (open question 14: where it is stored).
+Items are ordered from weakest to strongest: **`missing` < `stub` < `planned` < `stale` < `bound` < `verified`**. A node with several evidence items takes the weakest of them (8 lithos rows mix resolving and unresolved selectors). A node's state is the **weakest of its own evidence and its children's**, and reports show both (`own: bound, children: stub`), so one test on a parent never masks unfinished design (15 lithos rows have all own selectors resolving and a child with unresolved ones). A node with no own evidence takes its children's state, shown as `via children`. **No own evidence and no children is `missing`, never vacuously bound or verified.** A `planned` marker on a stub or missing target gives state `planned` and raises no VMOD004. Lithos has 779 stub cases and no non-stub case is run today, so reports say "bound, never run" apart from "passed", and `verified` needs a recorded pass (section 12, question 14).
 
 ### 2.4 Rules
 
@@ -67,7 +67,7 @@ Existing ids are kept (VMOD001, VMOD002, SYS010, SYS011, PLAN052, PM047, PM048);
 | Id | Name | Fires when |
 |---|---|---|
 | VMOD001 | unmet | a need has no requirement under it, or a requirement has no design and no evidence of its own, counting nesting transitively (2.2); a parent whose every child is stub or missing is reported on the parent once |
-| VMOD002 | unjustified-design | a design satisfies no requirement (includes a materialized doc row that satisfies nothing; a top-level row never fires; a private `ref` is exempt) |
+| VMOD002 | unjustified-design | a design satisfies no requirement, directly or through its nesting ancestors, as in VMOD001 (all 41 lithos `component_design` rows satisfy only a `system_design`, read as nesting; includes a materialized doc row that satisfies nothing; a top-level row never fires; a private `ref` is exempt) |
 | VMOD004 | unverified-requirement | a requirement's state (2.3) is `missing`, `stub` or `stale`; `planned` is a stated debt, reported by the gate not by this rule |
 | VMOD005 | untested-component | a component has no test unit bound by `frob:tests`, `verified_by` or a name match |
 | VMOD006 | orphan-test | `frob:verifies` or `verified_by` names a node that does not exist, or a trace-annotated test binds to nothing |
@@ -75,9 +75,9 @@ Existing ids are kept (VMOD001, VMOD002, SYS010, SYS011, PLAN052, PM047, PM048);
 | VMOD008 | wrong-direction-or-skip | a cross-kind `satisfies` the wrong way round; a level skip (Advisory, or Error under profile `strict-levels`) |
 | VMOD009 | unowned-node | an accepted need or requirement has no owner after inheriting from its parent or the project default |
 | VMOD010 | lifecycle-conflict | a `retired` or superseded node still has live children or evidence nothing else claims; a superseded node with no successor; an accepted node under a retired parent |
-| VMOD011 | decision-incomplete-or-open | a decision has no `because` or `about`, two heads in its chain, or is `proposed`/`provisional` and about an in-scope node (Error only at release) |
+| VMOD011 | decision-incomplete-or-open | a decision has no `because` or `decides`, two heads in its chain, or is `proposed`/`provisional` and decides an in-scope node (Error only at release) |
 | VMOD012 | disagreement | two sources for one id (two `text`, two doc tables), or two spellings of one edge that name different other ends. Agreement is silent; `frob:tests` and `frob:doc` are each honored and never both required |
-| VMOD013 | stale-planned-marker | a `planned` marker whose target now resolves (120 of lithos's are stale today) |
+| VMOD013 | stale-planned-marker | a `planned` marker whose target now resolves **to `bound`** (a real test unit or non-stub case). A target that is a stub or missing keeps state `planned` and is not stale (79 of lithos's planned selectors point at stubs); 120 are stale today |
 | VMOD014 | evidence-not-evidence | a selector that exists but is not a test fn or a non-stub case, and is not `planned`; a missing target is SYS011 |
 | VMOD018 | evidence-mismatch | evidence not exercising what it claims; decidable only where the case format declares the operation (`[vmodel.evidence.case] exercises`), else Unresolved, never guessed |
 | VMOD019 | waiver-expired | a waiver (3.4) past its expiry |
@@ -88,7 +88,7 @@ SYS010, SYS011, PLAN052 (suspect evidence), PM047 and PM048 are reused unchanged
 
 ### 3.1 Status
 
-Authored statuses are `draft`, `accepted`, `retired`. `built` is **derived** (a component with a bound code unit), never written, so it cannot go stale the way hand-kept markers do; `verified` is a computed state (2.3). A decision also takes `proposed`, `provisional`, `rejected` and `superseded` (4.3).
+Authored statuses are `draft`, `accepted`, `retired`. `implemented` is **not** an authored status: `built` is derived (a component with a bound code unit), so it cannot go stale the way hand-kept markers do. If a project's grimble already accepts `implemented`, it is read as `accepted` with an MDL012 Warn; `verified` is a computed state (2.3). A decision also takes `proposed`, `provisional`, `rejected` and `superseded` (4.3).
 
 A node with no `status` reads as `accepted`: `[vmodel] default_status = "accepted"` is the project default, overridable per file, so v1-spelled rows with no status are checked and the checker is never silently inert. Scaffolding (5.4) writes `draft` explicitly. `draft` means well-formedness only (VMOD007, VMOD008 direction, VMOD012, VMOD013, VMOD014, SYS011); `retired` means VMOD010 only, and retired nodes stay readable (4.3).
 
@@ -107,7 +107,7 @@ Severity for an `accepted` node, per gate. `-` means the rule does not run there
 | VMOD008 direction / skip | Error / Adv | Error / Adv | Error / Adv (`strict-levels`: Error) |
 | VMOD009 unowned | Adv | Adv | Warn |
 | VMOD010 lifecycle | Warn | Warn | Warn |
-| VMOD011 decision | Adv | Adv | Error if open about an in-scope node |
+| VMOD011 decision | Adv | Adv | Error if open on an in-scope node |
 | VMOD012 disagreement | Warn; two sources for one id: Error | same | same |
 | VMOD013 stale planned | Warn | Error only for markers the diff made resolve, rest baselined | Error |
 | VMOD014 evidence-not-evidence | Error | Error | Error |
@@ -115,19 +115,24 @@ Severity for an `accepted` node, per gate. `-` means the rule does not run there
 | VMOD019 waiver-expired | - | - | Error |
 | SYS011 / MDL005 broken ref | Error unless `planned` | same | same |
 | PLAN052 suspect evidence | Warn | Warn | Error |
-| PM047 ticket closeout | - | - | frob only: every node the ticket `implements` is bound or better; `done` refused for a `draft` node |
 
-Landing-ticket rule: the landing ticket's own `planned` markers still open are an Error at Land. A marker whose ticket is terminal while evidence is still missing is an Error everywhere. A newly accepted node that fails closure is an Error at Land.
+**Ticket closeout** is a fourth gate, not a release column: PM047 (frob only) refuses `done` while any node the ticket `implements` is below `bound` or is `draft`. It runs at `frob ticket done`, in addition to Land.
+
+Landing-ticket rule: the landing ticket's own `planned` markers still open are an Error at Land. A marker that names a **ticket id** which is terminal while evidence is still not `bound` is an Error everywhere (a task id such as `T10` is never terminal, so this rule applies to ticket ids only). A newly accepted node that fails closure is an Error at Land.
 
 ### 3.3 Ratchet and the failing sibling
 
-The adoption path is a **committed baseline**: a lock-like file holding the **set of `(rule, node)` pairs** that fail today. Land fails on any pair not in the baseline on an accepted node. A count would be gameable (fix one, add one; demote to `draft`; delete the row), so the gate also reports every **demotion, retirement and deletion** of a node as a Warn, using the reverse index. Each land appends a snapshot (counts by state, age of each `planned` marker, burn-down by ticket) so debt over time is a report, not a guess.
+The adoption path is a **committed baseline** in its own file, `vmodel-baseline.toml` (like `frob-baseline.toml`; not `frob.lock`), holding the **set of keys** that fail today, one sorted entry per line so merges are easy. The key is `(rule, node)` for node-level rules (VMOD001) and `(rule, node, selector)` for **evidence-level** rules (VMOD004, VMOD013, VMOD014, VMOD018, and `planned` markers). A coarser key would let a newly stale marker on an already listed node pass (117 lithos stale markers sit on 24 nodes), and the selector key is also how a new `planned` marker is told from a baselined one (3.4).
+
+The **ratchet applies only to rules whose Land cell in 3.2 is Error** ("Error if new"); Warn and Advisory rules are never baselined. Land fails on any such key not in the baseline on an accepted node. A count would be gameable (fix one, add one; demote to `draft`; delete the row), so the gate also reports every **demotion, retirement and deletion** of a node as a Warn, using the reverse index.
+
+**Land with no baseline file yet:** every key that would be "if new" is reported as a Warn, and the message carries the exact command to write it (`grimble vmodel baseline write`), so adoption is one explicit commit and never a silent pass or a surprise wall of Errors. Nothing is appended to the file by a land: appended snapshots would conflict on every land. History (counts by state, age of each `planned` marker, burn-down by ticket) comes from per-land records or from the file's git history.
 
 Precondition for every gate: a grimble sibling that **times out or emits unparsable output fails the gate** (ticket 01M9TY86KFYMF49J3CF0H391B2). Silent success on a dead checker is the worst case for a gate; the check "did the checker run" is an Error, not a rule id.
 
 ### 3.4 Release profile, waivers, planned markers
 
-- **Release scope** is `[vmodel.release] scope = { tier = "..." | milestone = "..." }`, so an early tier is not blocked by a later one. An unscoped "everything verified" is allowed only by writing it.
+- **Release scope** selects on a node clause and a config list. A node may carry `tier "v0"` (additive clause), **inherited downward along nesting**. A milestone is a named set in `[vmodel.release]` in `grimble.toml` (reviewed like code): `milestones.v0 = { tiers = ["v0"], roots = ["need_x"] }`, where a root includes its subtree. `grimble release --milestone v0` checks that scope, so an early tier is not blocked by a later one. **A node with no tier is in every scope**, so nothing drops out silently, and the release report lists what the scope excluded.
 - **Waiver:** `waive NODE reason="..." until=DATE`, listed in the release report. `planned` is not a waiver. Expired: VMOD019.
 - **`planned` marker:** `// planned: <reason> ticket=ID` (line before or trailing). New markers must name a ticket or a configured task id (`[vmodel] task_id_pattern`; lithos cites `T10` style). Bare markers already in the baseline are allowed: Warn at check, Error at release.
 
@@ -165,7 +170,7 @@ Never by id shape: lithos has 1499 code rows and a decision register that must n
 
 ### 4.3 Decisions and refinement history
 
-The result must show how the spec got here, not only where it is. A `decision` is a recorded choice among alternatives, with clauses (all additive): `about X`, `because "..."`, `rejected "ALT" because "..."` (repeatable), `evidence` (spike, trial, benchmark), `date`, `source` (who or what ruled), `status` (`proposed`, `provisional`, `accepted`, `rejected`, `superseded`), `replaced_by`, `erratum`.
+The result must show how the spec got here, not only where it is. A `decision` is a recorded choice among alternatives, with clauses (all additive): `decides X` (the one spelling; there is no `about`), `because "..."`, `rejected "ALT" because "..."` (repeatable), `evidence` (spike, trial, benchmark), `date`, `source` (who or what ruled), `status` (`proposed`, `provisional`, `accepted`, `rejected`, `superseded`), `replaced_by`, `erratum`.
 
 Retired and superseded nodes stay readable; nothing pressures deletion (VMOD010 only checks the chain is consistent). `grimble vmodel history NODE` prints the supersedes/`replaced_by` chain, the decisions about it with their rejected alternatives, and the tickets that changed it. `grimble vmodel show NEED` renders one view per need: the need, its requirements, designs, evidence state per item, waivers and decisions, with the anchored prose inline, so product, design and refinement read in one place.
 
@@ -320,8 +325,8 @@ Follow-up tickets (each its own small PR, in order):
 5. `frob:satisfies`, `frob:verifies`, `frob:doc` derivation and VMOD012.
 6. `status` field, gradual severities, the one rule table (3.2).
 7. Digest and PLAN052 per 4.4.
-8. Committed set-valued baseline, demotion/deletion report, debt snapshots (3.3).
-9. Release profile, scope, waivers, VMOD019, PM047 for frob (3.4).
+8. Committed baseline file (set of keys), demotion/deletion report, per-land debt records (3.3).
+9. Release profile, tier clause and milestones, waivers, VMOD019 (3.4); PM047 closeout for frob (3.2).
 10. Opt-in doc tables and the frob dogfood conversion (4.2, 8).
 11. Lift MDL006/MDL014 for goal joins (2.2).
 12. Decision clauses, `history`, `show` (4.3).
@@ -340,8 +345,8 @@ Taken by the decider (Fable) on this draft; the user may overturn any of them:
 | 3 | Doc rows as a source | Opt-in per table with declared columns |
 | 4 | New directives | Additive; `.grmb` edges stay |
 | 5 | Strictness | Per-node status; v1 rows with none read as `accepted` |
-| 6 | Ratchet baseline | Committed file, set of `(rule, node)` pairs |
-| 7 | PM047 | On for frob only |
+| 6 | Ratchet baseline | Committed file, set of keys: `(rule, node)`, or `(rule, node, selector)` for evidence-level rules |
+| 7 | PM047 | On for frob only (a closeout gate, 3.2) |
 | 8 | Release, unverified requirement | Error, with an explicit waiver |
 | 9 | `owner` | Optional, advisory, inherited |
 | 10 | Pack and v1 | Built-in pack; v1 kept |
@@ -349,9 +354,9 @@ Taken by the decider (Fable) on this draft; the user may overturn any of them:
 | 12 | Performance | Under 2 s cold, 200 ms incremental; NDJSON opt-in |
 | 13 | Bare `planned` | New markers name a ticket or task id; baseline bare ones Warn, Error at release |
 
-Still open for the user:
+Still open for the user; each carries the recommendation made by the first consumer (lithos) after review:
 
-14. Where is a "recorded passing result" stored (in `frob.lock`, in a run record under `.frob/`, or taken from CI), so that `verified` can exist?
-15. Is the release scope keyed by tier, by milestone, or both, and where is that list kept?
-16. Should authored `implemented` be accepted for compatibility (lithos advises deriving `built` only), or rejected?
-17. Does the committed baseline live beside `frob.lock` or in its own file?
+14. Where is a "recorded passing result" stored? Recommended: a **generated run record**, never `frob.lock` and nothing hand-editable, keyed by `(selector, evidence digest, commit, platform)`. The CI record for the exact commit is authoritative at release; `.frob/` is a local cache for display only. A generic result file (one JSON object per line with selector and status, or JUnit) is accepted, so non-Rust evidence such as conformance cases can report. Until a source exists, release requires `bound` and says so in the report.
+15. Release scope: tier, milestone, or both? Recommended: both, one list (3.4). A node may carry `tier "v0"`, inherited down nesting; a milestone is a named set of tiers and/or root node ids in `[vmodel.release]` in `grimble.toml`. A node with no tier is in every scope, and the report lists what the scope excluded.
+16. Authored `implemented`? Recommended: reject. `status` is new in v2 and no existing row has one, so there is nothing to stay compatible with; if some grimble already accepts it, read it as `accepted` with an MDL012 Warn (3.1).
+17. Where does the baseline live? Recommended: its own file, `vmodel-baseline.toml`, one sorted entry per line; no snapshots appended (every land would conflict); history in per-land records or the file's git history (3.3).
