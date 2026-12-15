@@ -2,7 +2,8 @@
 id = "01M9A2G4BDNM3ZEW6SXY69PG51"
 title = "TEST001 and TEST002 detect test attributes by text, not by the parsed attribute"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
