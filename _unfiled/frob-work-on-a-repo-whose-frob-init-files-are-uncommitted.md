@@ -2,7 +2,8 @@
 id = "01M9GMN8EM4GEHMTJW1SY81SV0"
 title = "frob work on a repo whose frob init files are uncommitted fails E-NO-CONFIG without naming the commit step"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
