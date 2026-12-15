@@ -1,0 +1,9 @@
+kind = "cycle"
+op = "over-commit"
+ticket = "01M9V9E023EQXAPNF2PFE0XFHX"
+committed = 26
+text = "Cycle goal is the 0.533.5 release and the fold memo redesign; the computed capacity is 0 because velocity over the last six cycles was very uneven (mean 85.5, stddev 190.7), so the carried work and the memo ticket are committed deliberately."
+capacity = 0
+at = "2026-12-15T01:05:41Z"
+actor = "lognd"
+rev = 1
