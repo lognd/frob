@@ -2,7 +2,8 @@
 id = "01M9B4KCMHY26NHMG3VV7JXYZ2"
 title = "grimble-ci DK004: a download piped into a shell inside a subshell parenthesis is not detected"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
