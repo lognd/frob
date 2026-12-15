@@ -2,7 +2,8 @@
 id = "01M9P49FBDMD7M29KGT7CK94B1"
 title = "frob init --agent --text piped to head logs a broken-pipe WARN"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
