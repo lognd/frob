@@ -2,7 +2,8 @@
 id = "01M9N1MJV3AXH5GPJH3CJTK6W9"
 title = "grimble shrink takes 5.8 s on 341 files where check, matrix, graph and status take 0.3 s on the same tree (cache not shared)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
