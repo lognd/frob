@@ -2,7 +2,8 @@
 id = "01M9NBVN0RCRTJ023458R0Q72V"
 title = "Capped byte readers in grimble, frob-evidence and crunk query use gob-fs"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
