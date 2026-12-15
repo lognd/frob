@@ -2,7 +2,8 @@
 id = "01M9ME7ESPYB7AY5NM236RE9JW"
 title = "grimble init skips seeding design/model.grmb when any other .grmb exists, with no hint"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
