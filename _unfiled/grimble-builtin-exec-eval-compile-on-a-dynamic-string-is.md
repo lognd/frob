@@ -2,7 +2,8 @@
 id = "01M9NGEDP6H53RDBK254SWQQ64"
 title = "grimble: builtin exec/eval/compile on a dynamic string is only a non-gating unresolved CAP001 (exit 0, no code.eval grant)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"
