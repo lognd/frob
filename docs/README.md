@@ -109,15 +109,23 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/frob/pm-and-releases.md](design/frob/pm-and-releases.md) | Project management and releases: enforcement, cycles, flow and scrumban releases | current | frob |
 | [design/frob/tickets.md](design/frob/tickets.md) | Tickets: storage, model, evidence, landing, navigation and the tracker mirror | current | frob |
 | [design/frob/update.md](design/frob/update.md) | Update: `frob update`, self-update from GitHub releases | draft | frob |
+| [design/grimble/LANGUAGE.md](design/grimble/LANGUAGE.md) | The grimble language: canonical reference | draft | grimble |
 | [design/grimble/README.md](design/grimble/README.md) | Grimble design: index | current | grimble |
+| [design/grimble/SOURCE-OF-TRUTH-CHECKLIST.md](design/grimble/SOURCE-OF-TRUTH-CHECKLIST.md) | Grimble language: source-of-truth checklist | draft | grimble |
 | [design/grimble/binding-capability-matrix.md](design/grimble/binding-capability-matrix.md) | Binding: the capability matrix as a view over B | draft | grimble |
 | [design/grimble/binding-corpus-and-open.md](design/grimble/binding-corpus-and-open.md) | Binding: queries, worked examples, corpus and open questions | draft | grimble |
 | [design/grimble/binding-identity.md](design/grimble/binding-identity.md) | Binding: identity, rename and cross-language edges | draft | grimble |
 | [design/grimble/binding-rules.md](design/grimble/binding-rules.md) | Binding: the drift and binding rules over B | draft | grimble |
 | [design/grimble/binding-sources.md](design/grimble/binding-sources.md) | Binding: the four ranked sources | draft | grimble |
 | [design/grimble/binding.md](design/grimble/binding.md) | Binding semantics over U (G02) | draft | grimble |
+| [design/grimble/boundaries.md](design/grimble/boundaries.md) | Boundaries: a trust or label change that is bound to a flow, a level pair, an enforcer and evidence | draft | grimble |
 | [design/grimble/capabilities.md](design/grimble/capabilities.md) | Grimble capability language | draft | grimble |
+| [design/grimble/code-proofs.md](design/grimble/code-proofs.md) | Code proofs: when static analysis may discharge a claim, and what a step keyword forbids | draft | grimble |
+| [design/grimble/concurrency.md](design/grimble/concurrency.md) | Concurrency: overlap is the default, and the words that remove it are checked | draft | grimble |
 | [design/grimble/conformance.md](design/grimble/conformance.md) | The .grmb language: conformance, example and milestones | draft | grimble |
+| [design/grimble/debt-forms.md](design/grimble/debt-forms.md) | Debt forms: four words, and permanent told apart from temporary | draft | grimble |
+| [design/grimble/distributed-stacks.md](design/grimble/distributed-stacks.md) | Distributed stacks: guarantees a store, a channel or an edge makes, checked like labels | draft | grimble |
+| [design/grimble/evidence-foundations.md](design/grimble/evidence-foundations.md) | Evidence foundations: a first-principles review of the evidence design | draft | grimble |
 | [design/grimble/evidence-strength.md](design/grimble/evidence-strength.md) | Evidence strength: every promise the model makes is owed proof at the right level | draft | grimble |
 | [design/grimble/grmb-entities.md](design/grimble/grmb-entities.md) | The .grmb language: entities | draft | grimble |
 | [design/grimble/grmb-grammar-scoping.md](design/grimble/grmb-grammar-scoping.md) | The .grmb language: templates, extend, ceilings, grammar and names | draft | grimble |
@@ -127,15 +135,20 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/grimble/grmb-rules.md](design/grimble/grmb-rules.md) | The .grmb language: rule tables and graph JSON | draft | grimble |
 | [design/grimble/grmb-selectors-exceptions.md](design/grimble/grmb-selectors-exceptions.md) | The .grmb language: selectors, exceptions and directives | draft | grimble |
 | [design/grimble/grmb-spec.md](design/grimble/grmb-spec.md) | The .grmb language specification | draft | grimble |
+| [design/grimble/independent-approval.md](design/grimble/independent-approval.md) | Independent approval: nobody approves their own change | draft | grimble |
 | [design/grimble/keyword-renames.md](design/grimble/keyword-renames.md) | Keyword renames before v1 | draft | grimble |
+| [design/grimble/language-audit.md](design/grimble/language-audit.md) | Language audit: every word of `.grmb`, and what `boundary ... via` should mean | draft | grimble |
 | [design/grimble/language-expansion-grammars.md](design/grimble/language-expansion-grammars.md) | Language expansion: grammars, comment syntax and public symbols | draft | grimble |
 | [design/grimble/language-expansion.md](design/grimble/language-expansion.md) | Language expansion: ranked target set and per-language semantics | draft | grimble |
+| [design/grimble/link-staleness-opinion.md](design/grimble/link-staleness-opinion.md) | Link staleness: required `until=` or fingerprint pin (second opinion) | superseded-by links.md | grimble |
+| [design/grimble/links.md](design/grimble/links.md) | Links: edges the call graph cannot see, between tests and targets and between code regions | draft | grimble |
 | [design/grimble/lint-classification.md](design/grimble/lint-classification.md) | Design lint classification: portable vs language-specific | draft | grimble |
 | [design/grimble/output-atoms-languages.md](design/grimble/output-atoms-languages.md) | Output atoms: per-language catalogue | draft | grimble |
 | [design/grimble/output-atoms.md](design/grimble/output-atoms.md) | Output atoms: every way a program writes, per language | draft | grimble |
 | [design/grimble/planning-ambient-faults.md](design/grimble/planning-ambient-faults.md) | The .grmb planning layer: ambient faults, holes and open sets | draft | grimble |
 | [design/grimble/planning-binding-and-chains.md](design/grimble/planning-binding-and-chains.md) | The .grmb planning layer: binding, verification and impl chains | draft | grimble |
 | [design/grimble/planning-semantics.md](design/grimble/planning-semantics.md) | The .grmb planning layer: semantics, binding, impl chains and ambient faults | draft | grimble |
+| [design/grimble/reach-rules.md](design/grimble/reach-rules.md) | Reach rules: when a test statically reaches what it is cited for | draft | grimble |
 | [design/grimble/rule-families-ci.md](design/grimble/rule-families-ci.md) | Rule families: CI and DK | draft | grimble |
 | [design/grimble/rule-families-coh.md](design/grimble/rule-families-coh.md) | Rule family: COH function cohesion | draft | grimble |
 | [design/grimble/rule-families-neat.md](design/grimble/rule-families-neat.md) | Rule family: NEAT neatness | draft | grimble |

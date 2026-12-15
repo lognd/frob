@@ -51,7 +51,9 @@ fn rank(lattice: &[&str], name: &str) -> Option<usize> {
     lattice.iter().position(|e| *e == name)
 }
 
-/// The trust element and clearance of node record `rec` (clearance defaults to `Secret`).
+/// The trust element and clearance of node record `rec`. A node with no `clearance` is MDL008 and
+/// is read as `Public`, the lowest element, so any labelled flow into it fails closed.
+// frob:ticket 01M9X5TCH4K3TSZ6JBEQM41GKK
 fn node_levels(idx: &Index<'_>, rec: usize) -> (Option<String>, String) {
     let e = idx.entities[rec].entity;
     let trust = match &e.header {
@@ -65,7 +67,7 @@ fn node_levels(idx: &Index<'_>, rec: usize) -> (Option<String>, String) {
             ClauseKind::Clearance(l) => Some(l.text.clone()),
             _ => None,
         })
-        .unwrap_or_else(|| "Secret".to_owned());
+        .unwrap_or_else(|| LABELS[0].to_owned());
     (trust, clearance)
 }
 

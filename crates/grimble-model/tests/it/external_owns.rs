@@ -5,7 +5,9 @@
 use grimble_model::{ModelFiles, check_model};
 
 fn findings(body: &str) -> Vec<String> {
-    let text = format!("grimble = \"2\";\nmodule m;\nnode a : trusted {{\n  {body}\n}}\n");
+    let text = format!(
+        "grimble = \"2\";\nmodule m;\nnode a : trusted {{\n  clearance Secret;\n  {body}\n}}\n"
+    );
     let model = ModelFiles::new()
         .with_file("design/model.grmb", text.as_bytes())
         .with_root("design/model.grmb");

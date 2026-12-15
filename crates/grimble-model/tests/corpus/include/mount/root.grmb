@@ -1,6 +1,6 @@
 grimble = "2";
 module m;
 use "api.grmb" as api;
-node cli : trusted {
+node cli : trusted { clearance Secret;
 }
 flow h : cli -> api.handlers { label Public; }

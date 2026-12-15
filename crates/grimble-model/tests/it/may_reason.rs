@@ -7,7 +7,7 @@ use grimble_model::{ModelFiles, check_model};
 /// The MDL008 messages `check_model` yields for a node whose body is `body`.
 fn reason_findings(body: &str) -> Vec<String> {
     let text = format!(
-        "grimble = \"2\";\nmodule m;\nnode a : trusted {{\n  owns \"src/**\";\n  {body}\n}}\n"
+        "grimble = \"2\";\nmodule m;\nnode a : trusted {{\n  clearance Secret;\n  owns \"src/**\";\n  {body}\n}}\n"
     );
     let model = ModelFiles::new()
         .with_file("design/model.grmb", text.as_bytes())

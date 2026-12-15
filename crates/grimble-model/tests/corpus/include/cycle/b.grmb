@@ -1,5 +1,5 @@
 grimble = "2";
 part of m;
 use "a.grmb";
-node in_b : trusted {
+node in_b : trusted { clearance Secret;
 }

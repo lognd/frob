@@ -1,5 +1,5 @@
 grimble = "2";
 part of m;
-node dup : trusted {
+node dup : trusted { clearance Secret;
   alias x;
 }

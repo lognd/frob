@@ -7,7 +7,8 @@ use grimble_model::{ModelFiles, check_model};
 
 /// The messages of rule `rule` for a model whose single node `a` has body `body`.
 fn messages(rule: &str, body: &str, walk: Option<Vec<String>>) -> Vec<String> {
-    let text = format!("grimble = \"2\";\nmodule m;\nnode a : trusted {{\n{body}}}\n");
+    let text =
+        format!("grimble = \"2\";\nmodule m;\nnode a : trusted {{ clearance Secret;\n{body}}}\n");
     let mut model = ModelFiles::new()
         .with_file("design/model.grmb", text.as_bytes())
         .with_root("design/model.grmb");

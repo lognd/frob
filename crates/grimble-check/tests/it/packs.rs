@@ -14,7 +14,7 @@ use std::path::Path;
 use grimble_check::{CheckOptions, run, sibling_document};
 
 const PACK: &str = "format = 1\n\n[pack]\nname = \"logand-effects\"\nversion = \"1.0.0\"\ndescription = \"d\"\nlicence = \"MIT\"\n\n[[atom]]\nname = \"fetch_url\"\ndoc = \"Fetches a URL.\"\nargs = \"host\"\n";
-const MODEL: &str = "grimble = \"2\";\nmodule m;\npack le { ref \"local/logand-effects\"; version \"1.0.0\"; }\nnode a : trusted { owns \"src/**\";\nmay fetch_url at \"src/**\"; }\n";
+const MODEL: &str = "grimble = \"2\";\nmodule m;\npack le { ref \"local/logand-effects\"; version \"1.0.0\"; }\nnode a : trusted { clearance Secret; owns \"src/**\";\nmay fetch_url at \"src/**\"; }\n";
 
 fn write(dir: &Path, rel: &str, text: &str) {
     let path = dir.join(rel);
@@ -121,8 +121,8 @@ fn the_packs_table_doc_and_generated_references_describe_what_loads() {
 
 // frob:ticket 01M4HEMAM737MTY3385G7VKXQ4
 const DETECTED_PACK: &str = "format = 1\n\n[pack]\nname = \"logand-effects\"\nversion = \"1.0.0\"\ndescription = \"d\"\nlicence = \"MIT\"\n\n[[atom]]\nname = \"fetch_url\"\ndoc = \"Fetches a URL.\"\n\n[[vocab]]\nlang = \"python\"\nclass = \"fetch_url\"\nnames = [\"fetchlib.get\", \"requests.get\"]\n\n[[vocab]]\nlang = \"typescript\"\nclass = \"fetch_url\"\nnames = [\"fetch\"]\n\n[[detector]]\natom = \"fetch_url\"\nlangs = [\"python\", \"typescript\"]\nkind = \"callee\"\n";
-const GRANTED: &str = "grimble = \"2\";\nmodule m;\npack le { ref \"local/logand-effects\"; version \"1.0.0\"; }\nnode a : trusted { owns \"src/**\";\nmay fetch_url at \"src/**\"; }\n";
-const UNGRANTED: &str = "grimble = \"2\";\nmodule m;\npack le { ref \"local/logand-effects\"; version \"1.0.0\"; }\nnode a : trusted { owns \"src/**\"; }\n";
+const GRANTED: &str = "grimble = \"2\";\nmodule m;\npack le { ref \"local/logand-effects\"; version \"1.0.0\"; }\nnode a : trusted { clearance Secret; owns \"src/**\";\nmay fetch_url at \"src/**\"; }\n";
+const UNGRANTED: &str = "grimble = \"2\";\nmodule m;\npack le { ref \"local/logand-effects\"; version \"1.0.0\"; }\nnode a : trusted { clearance Secret; owns \"src/**\"; }\n";
 
 fn check(
     pack: &str,
@@ -212,7 +212,7 @@ const HOST_PACK: &str = "format = 1\n\n[pack]\nname = \"logand-effects\"\nversio
 
 fn model_with(grant: &str) -> String {
     format!(
-        "grimble = \"2\";\nmodule m;\npack le {{ ref \"local/logand-effects\"; version \"1.0.0\"; }}\nnode a : trusted {{ owns \"src/**\";\n{grant} }}\n"
+        "grimble = \"2\";\nmodule m;\npack le {{ ref \"local/logand-effects\"; version \"1.0.0\"; }}\nnode a : trusted {{ clearance Secret; owns \"src/**\";\n{grant} }}\n"
     )
 }
 

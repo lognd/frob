@@ -1,4 +1,4 @@
 grimble = "2";
 part of m;
-node crlf_ok : trusted {
+node crlf_ok : trusted { clearance Secret;
 }

@@ -2,7 +2,7 @@ grimble = "2";
 module m;
 
 /// Doc text.
-node n : trusted {
+node n : trusted { clearance Secret;
   kind component;
   owns "crates/a/**";
   attr timeout = 30 s;

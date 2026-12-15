@@ -1,7 +1,7 @@
 grimble = "2";
 module m;
 
-node cli : trusted {
+node cli : trusted { clearance Secret;
   baseline SYS004;
 }
 accept SYS004 on cli because "bare string";

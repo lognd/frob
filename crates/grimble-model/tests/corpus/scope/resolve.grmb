@@ -1,10 +1,10 @@
 grimble = "2";
 module m;
 
-node cli : trusted {
+node cli : trusted { clearance Secret;
 }
 namespace api {
-  node cli : trusted {
+  node cli : trusted { clearance Secret;
   }
   flow f : cli -> cli {
     label Public;

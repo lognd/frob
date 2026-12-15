@@ -1,53 +1,59 @@
 === fw/thermostat.grmb
 lang_param="grimble=\"2\""
-decl:unit kind=module role=declaration @0..1878 symref=fw/thermostat.grmb
+decl:unit kind=module role=declaration @0..1932 symref=fw/thermostat.grmb
   decl:attr name=grimble-version @0..14
     exp:lit kind=string "2" @0..14
   decl:attr name=module @15..26
     exp:lit kind=ident "fw" @23..25
-  exp:group unordered @0..1878
-    decl:unit kind=flow role=declaration name=f_adc_core @1728..1777 anchor=flow/f_adc_core symref=fw/thermostat.grmb::f_adc_core
-      exp:apply kind=connect @1746..1757 facet=sig
-        use:ref "adc" @1746..1749
-        use:ref "core" @1753..1757
-      decl:attr name=label @1760..1775 anchor=flow/f_adc_core/label[0] facet=sig
-        use:ref "Internal" @1766..1774
-    decl:unit kind=flow role=declaration name=f_core_adc @1778..1827 anchor=flow/f_core_adc symref=fw/thermostat.grmb::f_core_adc
-      exp:apply kind=connect @1796..1807 facet=sig
-        use:ref "core" @1796..1800
-        use:ref "adc" @1804..1807
-      decl:attr name=label @1810..1825 anchor=flow/f_core_adc/label[0] facet=sig
-        use:ref "Internal" @1816..1824
-    decl:unit kind=flow role=declaration name=f_core_hal @1828..1877 anchor=flow/f_core_hal symref=fw/thermostat.grmb::f_core_hal
-      exp:apply kind=connect @1846..1857 facet=sig
-        use:ref "core" @1846..1850
-        use:ref "hal" @1854..1857
-      decl:attr name=label @1860..1875 anchor=flow/f_core_hal/label[0] facet=sig
-        use:ref "Internal" @1866..1874
-    decl:unit kind=node role=declaration name=adc @1561..1605 anchor=node/adc symref=fw/thermostat.grmb::adc
+  exp:group unordered @0..1932
+    decl:unit kind=flow role=declaration name=f_adc_core @1782..1831 anchor=flow/f_adc_core symref=fw/thermostat.grmb::f_adc_core
+      exp:apply kind=connect @1800..1811 facet=sig
+        use:ref "adc" @1800..1803
+        use:ref "core" @1807..1811
+      decl:attr name=label @1814..1829 anchor=flow/f_adc_core/label[0] facet=sig
+        use:ref "Internal" @1820..1828
+    decl:unit kind=flow role=declaration name=f_core_adc @1832..1881 anchor=flow/f_core_adc symref=fw/thermostat.grmb::f_core_adc
+      exp:apply kind=connect @1850..1861 facet=sig
+        use:ref "core" @1850..1854
+        use:ref "adc" @1858..1861
+      decl:attr name=label @1864..1879 anchor=flow/f_core_adc/label[0] facet=sig
+        use:ref "Internal" @1870..1878
+    decl:unit kind=flow role=declaration name=f_core_hal @1882..1931 anchor=flow/f_core_hal symref=fw/thermostat.grmb::f_core_hal
+      exp:apply kind=connect @1900..1911 facet=sig
+        use:ref "core" @1900..1904
+        use:ref "hal" @1908..1911
+      decl:attr name=label @1914..1929 anchor=flow/f_core_hal/label[0] facet=sig
+        use:ref "Internal" @1920..1928
+    decl:unit kind=node role=declaration name=adc @1561..1623 anchor=node/adc symref=fw/thermostat.grmb::adc
       decl:attr name=trust @1573..1580 facet=sig
         use:ref "trusted" @1573..1580
-      exp:group unordered @1561..1605
-        decl:attr name=owns @1583..1603 anchor=node/adc/owns[0]
-          exp:apply kind=select @1588..1602
-            exp:lit kind=glob "fw/src/adc.c" @1588..1602
-    decl:unit kind=node role=declaration name=core @1606..1678 anchor=node/core symref=fw/thermostat.grmb::core
-      decl:attr name=trust @1618..1625 facet=sig
-        use:ref "trusted" @1618..1625
-      exp:group unordered @1606..1678
-        decl:attr name=owns @1628..1653 anchor=node/core/owns[0]
-          exp:apply kind=select @1633..1652
-            exp:lit kind=glob "fw/src/control.rs" @1633..1652
-        decl:attr name=owns @1654..1676 anchor=node/core/owns[1]
-          exp:apply kind=select @1659..1675
-            exp:lit kind=glob "fw/src/timer.c" @1659..1675
-    decl:unit kind=node role=declaration name=hal @1679..1727 anchor=node/hal symref=fw/thermostat.grmb::hal
-      decl:attr name=trust @1691..1698 facet=sig
-        use:ref "trusted" @1691..1698
-      exp:group unordered @1679..1727
-        decl:attr name=owns @1701..1725 anchor=node/hal/owns[0]
-          exp:apply kind=select @1706..1724
-            exp:lit kind=glob "fw/src/heater.rs" @1706..1724
+      exp:group unordered @1561..1623
+        decl:attr name=clearance @1583..1600 anchor=node/adc/clearance[0]
+          use:ref "Secret" @1593..1599
+        decl:attr name=owns @1601..1621 anchor=node/adc/owns[0]
+          exp:apply kind=select @1606..1620
+            exp:lit kind=glob "fw/src/adc.c" @1606..1620
+    decl:unit kind=node role=declaration name=core @1624..1714 anchor=node/core symref=fw/thermostat.grmb::core
+      decl:attr name=trust @1636..1643 facet=sig
+        use:ref "trusted" @1636..1643
+      exp:group unordered @1624..1714
+        decl:attr name=clearance @1646..1663 anchor=node/core/clearance[0]
+          use:ref "Secret" @1656..1662
+        decl:attr name=owns @1664..1689 anchor=node/core/owns[0]
+          exp:apply kind=select @1669..1688
+            exp:lit kind=glob "fw/src/control.rs" @1669..1688
+        decl:attr name=owns @1690..1712 anchor=node/core/owns[1]
+          exp:apply kind=select @1695..1711
+            exp:lit kind=glob "fw/src/timer.c" @1695..1711
+    decl:unit kind=node role=declaration name=hal @1715..1781 anchor=node/hal symref=fw/thermostat.grmb::hal
+      decl:attr name=trust @1727..1734 facet=sig
+        use:ref "trusted" @1727..1734
+      exp:group unordered @1715..1781
+        decl:attr name=clearance @1737..1754 anchor=node/hal/clearance[0]
+          use:ref "Secret" @1747..1753
+        decl:attr name=owns @1755..1779 anchor=node/hal/owns[0]
+          exp:apply kind=select @1760..1778
+            exp:lit kind=glob "fw/src/heater.rs" @1760..1778
     decl:unit kind=system role=declaration name=thermostat @50..1559 anchor=system/thermostat symref=fw/thermostat.grmb::thermostat
       exp:group unordered @50..1559
         decl:unit kind=actor role=declaration name=temp_sensor @94..137 anchor=actor/thermostat.temp_sensor symref=fw/thermostat.grmb::thermostat.temp_sensor
@@ -212,18 +218,21 @@ decl:unit kind=module role=declaration @0..1878 symref=fw/thermostat.grmb
       decl:attr name=doc @28..49
         exp:lit kind=prose "Heater controller" @28..49
 --- refs
-ref "adc" @1746 -> Must adc
-ref "core" @1753 -> Must core
-ref "Internal" @1766 -> Must Internal
-ref "core" @1796 -> Must core
-ref "adc" @1804 -> Must adc
-ref "Internal" @1816 -> Must Internal
-ref "core" @1846 -> Must core
-ref "hal" @1854 -> Must hal
-ref "Internal" @1866 -> Must Internal
+ref "adc" @1800 -> Must adc
+ref "core" @1807 -> Must core
+ref "Internal" @1820 -> Must Internal
+ref "core" @1850 -> Must core
+ref "adc" @1858 -> Must adc
+ref "Internal" @1870 -> Must Internal
+ref "core" @1900 -> Must core
+ref "hal" @1908 -> Must hal
+ref "Internal" @1920 -> Must Internal
 ref "trusted" @1573 -> Must trusted
-ref "trusted" @1618 -> Must trusted
-ref "trusted" @1691 -> Must trusted
+ref "Secret" @1593 -> Must Secret
+ref "trusted" @1636 -> Must trusted
+ref "Secret" @1656 -> Must Secret
+ref "trusted" @1727 -> Must trusted
+ref "Secret" @1747 -> Must Secret
 ref "device" @114 -> Unknown
 ref "adc" @131 -> Must adc
 ref "timer" @85 -> Unknown

@@ -14,16 +14,20 @@ ref "part.grmb" @29 -> Unknown
 
 === part.grmb
 lang_param="grimble=\"2\""
-decl:unit kind=module role=declaration @0..47 symref=part.grmb
+decl:unit kind=module role=declaration @0..65 symref=part.grmb
   decl:attr name=grimble-version @0..14
     exp:lit kind=string "2" @0..14
   decl:attr name=module @15..25
     exp:lit kind=ident "m" @23..24
-  exp:group unordered @0..47
-    decl:unit kind=node role=declaration name=p @26..46 anchor=node/p symref=part.grmb::p
+  exp:group unordered @0..65
+    decl:unit kind=node role=declaration name=p @26..64 anchor=node/p symref=part.grmb::p
       decl:attr name=trust @35..42 facet=sig
         use:ref "trusted" @35..42
+      exp:group unordered @26..64
+        decl:attr name=clearance @45..62 anchor=node/p/clearance[0]
+          use:ref "Secret" @55..61
 --- refs
 ref "trusted" @35 -> Must trusted
+ref "Secret" @55 -> Must Secret
 --- directives
 

@@ -5,4 +5,5 @@ module m;
 /* A block comment, still a comment */
 /// Doc for a.
 node a : trusted {
+  clearance Secret;
 }

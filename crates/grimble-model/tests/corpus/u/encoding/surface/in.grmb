@@ -1,5 +1,5 @@
 grimble = "2";
 module m;
-node s : trusted {
+node s : trusted { clearance Secret;
   surface kind(function) & "crates/a/**";
 }

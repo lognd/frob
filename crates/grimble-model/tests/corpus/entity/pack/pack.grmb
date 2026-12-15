@@ -19,7 +19,7 @@ pack dig {
   version "1.0.0";
   digest "blake3:bb";
 }
-node n : trusted {
+node n : trusted { clearance Secret;
   may threat::injection.sql at "x/**";
   may threat::nope at "x/**";
 }

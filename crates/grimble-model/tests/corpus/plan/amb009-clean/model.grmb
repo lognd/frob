@@ -1,8 +1,8 @@
 grimble = "2";
 module m;
 
-node mcu : trusted { attr stateful; }
-node db : trusted { kind store; }
+node mcu : trusted { clearance Secret; attr stateful; }
+node db : trusted { clearance Secret; kind store; }
 flow save : mcu -> db { label Internal; }
 
 system s {

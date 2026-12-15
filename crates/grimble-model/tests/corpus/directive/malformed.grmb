@@ -5,5 +5,5 @@ module m;
 // frob:ticket abc
 // frob:ticket 01J9QKX3
 // frob:doc
-node a : trusted {
+node a : trusted { clearance Secret;
 }

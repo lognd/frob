@@ -4,7 +4,7 @@
 
 use grimble_model::{ModelFiles, check_model};
 
-const NODES: &str = "grimble = \"2\";\nmodule m;\nnode a : trusted {\n}\nnode b : trusted {\n}\nnode c : trusted {\n}\n";
+const NODES: &str = "grimble = \"2\";\nmodule m;\nnode a : trusted {\n  clearance Secret;\n}\nnode b : trusted {\n  clearance Secret;\n}\nnode c : trusted {\n  clearance Secret;\n}\n";
 const FLOWS: &str =
     "flow f1 : a -> b {\n  label Public;\n}\nflow f2 : b -> c {\n  label Public;\n}\n";
 

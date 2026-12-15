@@ -1,6 +1,6 @@
 grimble = "2";
 module m;
-node o : trusted {
+node o : trusted { clearance Secret;
   owns "crates/a/**";
   owns "crates/a/src/lib.rs::f";
 }

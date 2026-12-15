@@ -1,7 +1,7 @@
 grimble = "2";
 module m;
 
-node mcu : trusted { attr stateful; }
+node mcu : trusted { clearance Secret; attr stateful; }
 
 system s {
   on_fault restart max 2 { verified_by "tests/a.py"; }

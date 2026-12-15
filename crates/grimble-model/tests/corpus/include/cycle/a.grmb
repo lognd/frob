@@ -1,6 +1,6 @@
 grimble = "2";
 module m;
 use "b.grmb";
-node in_a : trusted {
+node in_a : trusted { clearance Secret;
 }
 flow f : in_a -> in_b { label Public; }

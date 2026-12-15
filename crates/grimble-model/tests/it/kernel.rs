@@ -55,6 +55,51 @@ fn boundary_and_rate_clear_the_findings() {
     assert!(got.is_empty(), "{got:?}");
 }
 
+/// The messages of every `rule` finding of `body` wrapped in a module header.
+fn rule_messages(rule: &str, body: &str) -> Vec<String> {
+    let text = format!("grimble = \"2\";\nmodule m;\n{body}");
+    let model = ModelFiles::new().with_file("design/model.grmb", text.as_bytes());
+    check_model(&model)
+        .into_iter()
+        .filter(|f| f.rule.to_string() == rule)
+        .map(|f| f.message)
+        .collect()
+}
+
+// frob:ticket 01M9X5TCH4K3TSZ6JBEQM41GKK
+// frob:tests crates/grimble-model/src/check.rs::required
+#[test]
+fn a_node_without_clearance_is_an_mdl008_error() {
+    let got = rule_messages("MDL008", "node a : trusted {\n  kind component;\n}\n");
+    assert!(
+        got.iter()
+            .any(|m| m.contains("missing required field `clearance`")),
+        "{got:?}"
+    );
+}
+
+// frob:ticket 01M9X5TCH4K3TSZ6JBEQM41GKK
+// frob:tests crates/grimble-model/src/check.rs::required
+#[test]
+fn a_node_with_clearance_is_not_an_mdl008_error() {
+    let got = rule_messages("MDL008", "node a : trusted {\n  clearance Internal;\n}\n");
+    assert!(got.is_empty(), "{got:?}");
+}
+
+// frob:ticket 01M9X5TCH4K3TSZ6JBEQM41GKK
+// frob:tests crates/grimble-model/src/kernel.rs::node_levels
+#[test]
+fn a_flow_into_a_node_without_clearance_fails_closed_as_flow001() {
+    let got = flow_findings(
+        "node a : trusted {\n  clearance Secret;\n}\nnode b : trusted {\n}\n\
+         flow f3 : a -> b {\n  label Internal;\n}\n",
+    );
+    assert!(
+        got.iter().any(|(r, m)| r == "FLOW001" && m.contains("f3")),
+        "{got:?}"
+    );
+}
+
 /// The (rule, message) of every VMOD finding of `body` wrapped in a module header.
 fn vmod_findings(body: &str) -> Vec<(String, String)> {
     let text = format!("grimble = \"2\";\nmodule m;\n{body}");

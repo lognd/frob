@@ -1,5 +1,5 @@
 grimble = "2";
 part of m;
-node handlers : trusted {
+node handlers : trusted { clearance Secret;
 }
 flow g : ::cli -> handlers { label Internal; }

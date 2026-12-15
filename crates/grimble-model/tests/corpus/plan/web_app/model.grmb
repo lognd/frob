@@ -6,9 +6,9 @@ use "web_app/customer_flow.grmb" as web_app;
 /// Web shop
 system web_app { }
 
-node frontend : authenticated { owns "src/frontend/**"; }
-node backend  : trusted       { owns "api/**"; }
-node payments : foreign       { kind external; }
+node frontend : authenticated { clearance Secret; owns "src/frontend/**"; }
+node backend  : trusted       { clearance Secret; owns "api/**"; }
+node payments : foreign       { clearance Secret; kind external; }
 
 flow f_ui_api  : frontend -> backend  { label Pii; }
 flow f_api_ui  : backend  -> frontend { label Internal; }

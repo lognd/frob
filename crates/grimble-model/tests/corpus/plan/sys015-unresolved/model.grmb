@@ -1,7 +1,7 @@
 grimble = "2";
 module m;
-node n1 : trusted { attr stateful; }
-node n2 : trusted { kind store; }
+node n1 : trusted { clearance Secret; attr stateful; }
+node n2 : trusted { clearance Secret; kind store; }
 
 
 system s {

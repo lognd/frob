@@ -1,6 +1,6 @@
 grimble = "2";
 module m;
-node a : trusted {
+node a : trusted { clearance Secret;
   attr timeout = 30 s;
   attr marker;
   attr tags = ["x", "y"];

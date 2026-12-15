@@ -1,6 +1,6 @@
 grimble = "2";
 module m;
-node m1 : trusted {
+node m1 : trusted { clearance Secret;
   may fs.read;
   may net.connect("a.com", "b.com") at "crates/**";
 }

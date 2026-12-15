@@ -1,11 +1,11 @@
 grimble = "2";
 module m;
 
-node _a1 : trusted {
+node _a1 : trusted { clearance Secret;
 }
-node abc_9 : trusted {
+node abc_9 : trusted { clearance Secret;
 }
-node node : trusted {
+node node : trusted { clearance Secret;
 }
 node "str" : trusted {
 }

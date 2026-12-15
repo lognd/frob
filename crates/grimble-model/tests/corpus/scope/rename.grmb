@@ -1,7 +1,7 @@
 grimble = "2";
 module m;
 
-node new_name : trusted {
+node new_name : trusted { clearance Secret;
   renamed_from old_name;
   alias legacy;
 }

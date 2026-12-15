@@ -24,7 +24,7 @@ A flow's label exceeds the destination node's clearance and no declassify bounda
 
 ## What it does
 
-Fires when a flow's `label` is above the `clearance` of its destination node (default `Secret`) and no `declassify` boundary on the flow lowers the label to or below that clearance. The finding names the flow.
+Fires when a flow's `label` is above the `clearance` of its destination node (a node with no `clearance` is MDL008 and counts as `Public`) and no `declassify` boundary on the flow lowers the label to or below that clearance. The finding names the flow.
 
 ## Why it matters
 

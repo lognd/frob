@@ -57,7 +57,7 @@ Only the clause name, what it is for and its status. Types and multiplicity are 
 | every entity | `accept`, `defer`, `hotfix` | exception clauses (section 4) | adopted; `defer` removal planned, `hotfix` open | [SE 7.1](grmb-selectors-exceptions.md), [DF 5](debt-forms.md) |
 | `node` | `: TRUST` | `foreign` < `authenticated` < `trusted`; required | adopted | [grmb-entities 4.1](grmb-entities.md) |
 | `node` | `kind` | `component store queue cache gateway external test`; default `component` | adopted | [grmb-entities 4.1](grmb-entities.md) |
-| `node` | `clearance` | highest label that may rest here; `Public` < `Internal` < `Pii` < `Secret`; default `Secret` | adopted; **required with no default** is planned (ruling E) | [grmb-entities 4.1](grmb-entities.md), [BD 2](boundaries.md) |
+| `node` | `clearance` | highest label that may rest here; `Public` < `Internal` < `Pii` < `Secret`; required, no default (MDL008) | adopted (ruling E) | [grmb-entities 4.1](grmb-entities.md), [BD 2](boundaries.md) |
 | `node` | `owns`, `may`, `use NAME`, `surface` | owned code; grant; include a policy; intended public API | adopted (`surface` has no rule: LA 6 asks to delete it, open) | [grmb-entities 4.1](grmb-entities.md) |
 | `node` | `shared NAME = SEL : DISCIPLINE` | shared state and the discipline every access is checked against | planned (CC decision 2) | [CC 3.1](concurrency.md) |
 | `node`, `flow` | `offers`, `config` | a guarantee offered; the committed files that back it | open (DS 7) | [DS 3.1](distributed-stacks.md) |
@@ -247,7 +247,7 @@ Per [boundaries.md](boundaries.md), after owner rulings A, B, C and E. Built tod
 | The enforcer is checked by entry port, guard shapes G1 to G3 | planned (ruling C) | [BD 3](boundaries.md) |
 | `via SEL {, SEL}` is written only with zero or several candidates | planned; a written list of several is open (BD 14 item 2) | [BD 4](boundaries.md) |
 | Obligations `routed` and `enforced`; `verified_by` is always written; one negative item is owed | planned | [BD 6](boundaries.md) |
-| `clearance` is required, no default | planned (ruling E; slice B0) | [BD 2](boundaries.md) |
+| `clearance` is required, no default | adopted (ruling E; slice B0) | [BD 2](boundaries.md) |
 | One sanitizer spelling: the enforcer of a `declassify` boundary. `provides secret.declassify via` is removed; `taint ... sanitize` is never added | planned; a node-local form is open (BD 14 item 3) | [BD 8](boundaries.md) |
 | Rules FLOW004 `boundary-bypassed`, FLOW005 `boundary-enforcer-unclear` | planned | [BD 7](boundaries.md) |
 | Approval class `boundary` | open (BD 14 item 1) | [BD 10.3](boundaries.md) |

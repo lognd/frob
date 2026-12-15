@@ -1,36 +1,42 @@
 === model.grmb
 lang_param="grimble=\"2\""
-decl:unit kind=module role=declaration @0..157 symref=model.grmb
+decl:unit kind=module role=declaration @0..197 symref=model.grmb
   decl:attr name=grimble-version @0..14
     exp:lit kind=string "2" @0..14
   decl:attr name=module @15..24
     exp:lit kind=ident "m" @22..23
-  exp:group unordered @0..157
-    decl:unit kind=flow role=declaration name=step @108..156 anchor=flow/step symref=model.grmb::step
-      exp:apply kind=connect @120..134 facet=sig
-        use:ref "system" @120..126
-        use:ref "page" @130..134
-      decl:attr name=label @139..154 anchor=flow/step/label[0] facet=sig
-        use:ref "Internal" @145..153
-    decl:unit kind=node role=declaration name=page @26..64 anchor=node/page symref=model.grmb::page
+  exp:group unordered @0..197
+    decl:unit kind=flow role=declaration name=step @148..196 anchor=flow/step symref=model.grmb::step
+      exp:apply kind=connect @160..174 facet=sig
+        use:ref "system" @160..166
+        use:ref "page" @170..174
+      decl:attr name=label @179..194 anchor=flow/step/label[0] facet=sig
+        use:ref "Internal" @185..193
+    decl:unit kind=node role=declaration name=page @26..84 anchor=node/page symref=model.grmb::page
       decl:attr name=trust @38..45 facet=sig
         use:ref "trusted" @38..45
-      exp:group unordered @26..64
-        decl:attr name=owns @50..62 anchor=node/page/owns[0]
-          exp:apply kind=select @55..61
-            exp:lit kind=glob "b/**" @55..61
-    decl:unit kind=node role=declaration name=system @66..106 anchor=node/system symref=model.grmb::system
-      decl:attr name=trust @80..87 facet=sig
-        use:ref "trusted" @80..87
-      exp:group unordered @66..106
-        decl:attr name=owns @92..104 anchor=node/system/owns[0]
-          exp:apply kind=select @97..103
-            exp:lit kind=glob "a/**" @97..103
+      exp:group unordered @26..84
+        decl:attr name=clearance @50..67 anchor=node/page/clearance[0]
+          use:ref "Secret" @60..66
+        decl:attr name=owns @70..82 anchor=node/page/owns[0]
+          exp:apply kind=select @75..81
+            exp:lit kind=glob "b/**" @75..81
+    decl:unit kind=node role=declaration name=system @86..146 anchor=node/system symref=model.grmb::system
+      decl:attr name=trust @100..107 facet=sig
+        use:ref "trusted" @100..107
+      exp:group unordered @86..146
+        decl:attr name=clearance @112..129 anchor=node/system/clearance[0]
+          use:ref "Secret" @122..128
+        decl:attr name=owns @132..144 anchor=node/system/owns[0]
+          exp:apply kind=select @137..143
+            exp:lit kind=glob "a/**" @137..143
 --- refs
-ref "system" @120 -> Must system
-ref "page" @130 -> Must page
-ref "Internal" @145 -> Must Internal
+ref "system" @160 -> Must system
+ref "page" @170 -> Must page
+ref "Internal" @185 -> Must Internal
 ref "trusted" @38 -> Must trusted
-ref "trusted" @80 -> Must trusted
+ref "Secret" @60 -> Must Secret
+ref "trusted" @100 -> Must trusted
+ref "Secret" @122 -> Must Secret
 --- directives
 

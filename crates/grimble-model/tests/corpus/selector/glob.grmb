@@ -1,7 +1,7 @@
 grimble = "2";
 module m;
 
-node a : trusted {
+node a : trusted { clearance Secret;
   owns "src/*.rs";
   owns "src/**/mod.rs";
   owns "src/?.rs";

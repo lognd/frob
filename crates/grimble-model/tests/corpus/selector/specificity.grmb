@@ -1,15 +1,15 @@
 grimble = "2";
 module m;
 
-node broad : trusted {
+node broad : trusted { clearance Secret;
   owns "src/**";
 }
-node narrow : trusted {
+node narrow : trusted { clearance Secret;
   owns "src/*/mod.rs";
 }
-node tie_a : trusted {
+node tie_a : trusted { clearance Secret;
   owns "lib/*.rs";
 }
-node tie_b : trusted {
+node tie_b : trusted { clearance Secret;
   owns "lib/?.rs";
 }

@@ -1399,6 +1399,7 @@ impl<'a> Checker<'a> {
         }
     }
 
+    // frob:ticket 01M9X5TCH4K3TSZ6JBEQM41GKK
     fn required(&mut self, rec: &EntityRec<'_>, anchor: &str, sev: Option<Severity>) {
         let e = rec.entity;
         let has = |keys: &[&str]| {
@@ -1407,6 +1408,7 @@ impl<'a> Checker<'a> {
                 .any(|c| keys.contains(&clause_key(&c.kind)))
         };
         let need: &[(&str, &[&str])] = match e.kind {
+            EntityKind::Node => &[("clearance", &["clearance"])],
             EntityKind::Flow => &[("label", &["label"])],
             EntityKind::Contract => &[("shape", &["shape"])],
             EntityKind::Claim => &[("what", &["noflow", "reach", "never", "attests", "bound"])],

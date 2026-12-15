@@ -1,7 +1,7 @@
 grimble = "2";
 module m;
 
-node a : trusted {
+node a : trusted { clearance Secret;
   attr t1 = 30s;
   attr t2 = 30 s;
   attr t3 = 4KiB;

@@ -1,6 +1,6 @@
 grimble = "2";
 module m;
-node shell : trusted {
+node shell : trusted { clearance Secret;
 }
 claim cwe_78_vet {
   attests "shell arguments are vetted before exec" on shell;

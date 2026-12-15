@@ -1,6 +1,6 @@
 grimble = "2";
 module m;
-node n : trusted {
+node n : trusted { clearance Secret;
   owns "b/**" | "a/**" & !"c/**";
   owns "a/**" & "b/**";
   owns "b/**" & "a/**";

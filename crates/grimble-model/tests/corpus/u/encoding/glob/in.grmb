@@ -1,5 +1,5 @@
 grimble = "2";
 module m;
-node n : trusted {
+node n : trusted { clearance Secret;
   owns "crates/*/src/**/mod.rs::a.*.b";
 }

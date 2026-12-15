@@ -1,7 +1,7 @@
 grimble = "2";
 module m;
 
-node cli : trusted {
+node cli : trusted { clearance Secret;
   owns "a/**";
 }
 extend node cli {

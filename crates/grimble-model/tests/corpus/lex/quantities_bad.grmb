@@ -1,7 +1,7 @@
 grimble = "2";
 module m;
 
-node a : trusted {
+node a : trusted { clearance Secret;
   attr t1 = 30 parsec;
 }
 flow f : a -> a {

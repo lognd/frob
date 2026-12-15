@@ -2,7 +2,7 @@ grimble = "2";
 module m;
 /// Documents n.
 /// Second line.
-node n : trusted {
+node n : trusted { clearance Secret;
   /// Documents the clause.
   kind component;
 }

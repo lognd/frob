@@ -13,5 +13,5 @@ module m;
 // frob:pure
 // grimble:accept SYS004 because="use the clause form"
 // grimble:node cli
-node a : trusted {
+node a : trusted { clearance Secret;
 }

@@ -3,6 +3,7 @@ module m;
 
 node a : trusted {
   kind component;
+  clearance Secret;
   owns "a/**" | "b/**";
 }
 

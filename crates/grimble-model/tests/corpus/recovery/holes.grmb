@@ -1,7 +1,7 @@
 grimble = "2";
 module m;
 
-node a : trusted {
+node a : trusted { clearance Secret;
   owns "a/**";
   label ;
   surface "s/**";
@@ -9,11 +9,11 @@ node a : trusted {
   kind component;
 }
 bogus item here;
-node b : trusted {
+node b : trusted { clearance Secret;
   owns "b/**";
 }
-node c : trusted {
+node c : trusted { clearance Secret;
   kind component
 }
-node d : trusted {
+node d : trusted { clearance Secret;
 }

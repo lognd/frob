@@ -2,10 +2,12 @@ grimble = "2";
 module m;
 
 node page : trusted {
+  clearance Secret;
   owns "b/**";
 }
 
 node system : trusted {
+  clearance Secret;
   owns "a/**";
 }
 

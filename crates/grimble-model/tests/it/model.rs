@@ -25,8 +25,8 @@ fn messages(mf: &ModelFiles) -> Vec<(String, String)> {
 #[test]
 // frob:tests crates/grimble-model/src/model.rs::ModelFiles.new
 fn duplicate_entities_are_reported_independent_of_include_order() {
-    let a = format!("{P}node dup : trusted {{\n}}\n");
-    let b = format!("{P}node dup : trusted {{\n}}\n");
+    let a = format!("{P}node dup : trusted {{\n  clearance Secret;\n}}\n");
+    let b = format!("{P}node dup : trusted {{\n  clearance Secret;\n}}\n");
     let ab = ModelFiles::new()
         .with_file(
             "root.grmb",
@@ -76,7 +76,9 @@ fn glob_includes_expand_in_byte_order_and_the_diamond_loads_once() {
 
 #[test]
 fn an_extension_is_one_identity_with_two_parts() {
-    let text = format!("{H}node cli : trusted {{\n}}\nextend node cli {{\n  owns \"x/**\";\n}}\n");
+    let text = format!(
+        "{H}node cli : trusted {{\n  clearance Secret;\n}}\nextend node cli {{\n  owns \"x/**\";\n}}\n"
+    );
     let parsed = parse_file("m.grmb", text.as_bytes());
     let f = fold_file(&parsed, "").expect("fold");
     let cli: Vec<_> = f
@@ -100,7 +102,10 @@ fn an_extension_is_one_identity_with_two_parts() {
 fn mounting_prefixes_anchors_and_the_term_binds_the_prefix() {
     let mf = ModelFiles::new()
         .with_file("root.grmb", format!("{H}use \"api.grmb\" as api;\n"))
-        .with_file("api.grmb", format!("{P}node handlers : trusted {{\n}}\n"));
+        .with_file(
+            "api.grmb",
+            format!("{P}node handlers : trusted {{\n  clearance Secret;\n}}\n"),
+        );
     let root = load_roots(&mf).remove(0);
     assert_eq!(root.files[1].mount, "api");
     let f = fold_file(&root.files[1].parsed, "api").expect("fold");
@@ -136,7 +141,8 @@ fn the_adapter_is_f4_and_folds_through_the_gob_symbols_contract() {
     let caps = a.capabilities();
     assert_eq!(caps.precision(Capability::ResolveRef), Precision::Lexical);
     assert_eq!(caps.precision(Capability::Expand), Precision::NotApplicable);
-    let text = format!("{H}// frob:doc docs/a.md#n\nnode n : trusted {{\n}}\n");
+    let text =
+        format!("{H}// frob:doc docs/a.md#n\nnode n : trusted {{\n  clearance Secret;\n}}\n");
     let input = FileInput {
         path: "design/m.grmb",
         digest: "00",
@@ -211,10 +217,10 @@ fn an_exception_edit_changes_only_the_attr_facet() {
             .map(|(f, d)| (f, format!("{d:?}")))
     };
     let base = digests(&format!(
-        "{H}/// Doc.\nnode n : trusted {{\n  kind component;\n}}\n"
+        "{H}/// Doc.\nnode n : trusted {{\n  clearance Secret;\n  kind component;\n}}\n"
     ));
     let with_exc = digests(&format!(
-        "{H}/// Doc.\nnode n : trusted {{\n  kind component;\n  accept CAP003 owner=lognd until=2999-01-01 because=\"by design\";\n}}\n"
+        "{H}/// Doc.\nnode n : trusted {{\n  clearance Secret;\n  kind component;\n  accept CAP003 owner=lognd until=2999-01-01 because=\"by design\";\n}}\n"
     ));
     let changed: Vec<Facet> = base
         .iter()
@@ -228,7 +234,7 @@ fn an_exception_edit_changes_only_the_attr_facet() {
         "adding an accept never makes its own entity changed"
     );
     let doc_edit = digests(&format!(
-        "{H}/// Other.\nnode n : trusted {{\n  kind component;\n}}\n"
+        "{H}/// Other.\nnode n : trusted {{\n  clearance Secret;\n  kind component;\n}}\n"
     ));
     let changed: Vec<Facet> = base
         .iter()
@@ -238,7 +244,7 @@ fn an_exception_edit_changes_only_the_attr_facet() {
         .collect();
     assert_eq!(changed, [Facet::Doc]);
     let trust_edit = digests(&format!(
-        "{H}/// Doc.\nnode n : foreign {{\n  kind component;\n}}\n"
+        "{H}/// Doc.\nnode n : foreign {{\n  clearance Secret;\n  kind component;\n}}\n"
     ));
     assert!(
         base.iter()
@@ -246,7 +252,7 @@ fn an_exception_edit_changes_only_the_attr_facet() {
             .any(|(a, b)| a.0 == Facet::Sig && a.1 != b.1)
     );
     let reformatted = digests(&format!(
-        "{H}\n\n/// Doc.\nnode   n:trusted{{kind component;}}\n"
+        "{H}\n\n/// Doc.\nnode   n:trusted{{clearance Secret;kind component;}}\n"
     ));
     assert_eq!(base, reformatted, "reformatting never changes a digest");
 }
@@ -277,7 +283,9 @@ fn a_binary_linking_grimble_model_sees_grmb_at_f4_in_the_report() {
 // frob:ticket 01M3ZEH3S0PG61C2AEBM691F69
 // frob:tests crates/grimble-model/src/adapter.rs::fold_text
 fn the_file_symbols_of_a_grmb_file_list_its_entities() {
-    let text = format!("{H}node n : trusted {{\n}}\nnode k : trusted {{\n}}\n");
+    let text = format!(
+        "{H}node n : trusted {{\n  clearance Secret;\n}}\nnode k : trusted {{\n  clearance Secret;\n}}\n"
+    );
     let input = FileInput {
         path: "design/m.grmb",
         digest: "00",
