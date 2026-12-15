@@ -1,0 +1,10 @@
+kind = "create"
+title = "frob: cycle assign requires points"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+body = "cycle assign should require (or derive) story points for assigned tickets. Related: ~JKMRAQ6 (derived points)."
+at = "2026-12-15T14:06:56Z"
+actor = "lognd"
+rev = 1
