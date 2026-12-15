@@ -4,6 +4,8 @@
 
 One purpose: define the properties a step may promise, how each is checked against the model and against code, what evidence is owed when the code-side check cannot decide, and prove the whole design on one worked system (a fake bank, section 7). It extends [evidence-strength.md](evidence-strength.md) (obligations, owners, levels, kinds, `critical`), whose vocabulary is used without restating it, and uses the approved words of [keyword-renames.md](keyword-renames.md). Every rule id below was checked against the code and `grmb-rules.md`: PLAN060-PLAN063 and CAP008 are unused.
 
+> **Overridden in part by [code-proofs.md](code-proofs.md) (CP), by owner decision.** Where the two differ, CP holds: every "proven" verdict below is "evidence required" until CP's certificate slices land (CP 6); the evidence shapes of 3.1-3.4 and the keyword-specific VMOD021 reasons of 3.5 and 6 are dropped, and code shapes replace them (CP 11); PLAN016's repeated set includes `restart` and at-least-once consumers (CP 8); `timeout`, `duplicate` and compensation placement are derived (CP 8.5); `critical` reaches a step property only by need (CP 9).
+
 ## 1. Summary
 
 | Property | Written as | Promise | Consumed by (model) | Code-side check | Evidence when undecided |
@@ -251,6 +253,8 @@ decision d_one_txn { decides c_move_funds;  because "debit and credit in one tra
 
 ### 7.2 What the checker derives
 
+> See CP 6, 8 and 9.3: no row below is "proven" yet (each owes an item); `moves_funds` is repeated by the system's `on_fault restart`, and its `idempotent` and `atomic` are critical because scenario `transfer` needs them.
+
 Assumed code facts: `move_funds` does two `UPDATE`s inside one `transaction.atomic()` and an `INSERT ... ON CONFLICT (transfer_id) DO NOTHING`; `debit` and `refund` are each one keyed `UPDATE`; `send` does `requests.post` with an idempotency-key header and `timeout=config.PAYOUT_TIMEOUT`; `post_interest` loops `UPDATE`s in one transaction; `read_statement` only reads.
 
 | Obligation | Owner | Level | Tier | Code verdict | Evidence required |
@@ -351,6 +355,8 @@ Open tickets are named by handle and title as listed in the ledger; their bodies
 evidence-strength slices 1-4 come first (they make evidence mean something); slice 0 here can run in parallel with them. The bank model of 7.1, with its tests as empty fixtures of the right shape, is the corpus case for every slice.
 
 ## 10. Open decisions for the user
+
+> Answered in CP 13: decision 1 (`atomic` and `compensate` are critical exactly when a critical scenario needs them, CP 9) and decision 3 (the overrun variant is `timeout`, derived, CP 8.5). Decision 2 now falls under EF's general `double` rule.
 
 1. **Should `atomic` and `compensate` be derived critical** when the step is on a retried or restarted path? Today only `idempotent` on a repeated write is.
 2. **Store doubles.** Refusing every test-defined store double for the four properties is strict; projects without a fast real store will feel it. Alternative: allow doubles listed in `[evidence] store_doubles`, each an explicit, reviewed entry.

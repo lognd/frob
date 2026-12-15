@@ -4,6 +4,8 @@
 
 One purpose: say how a `.grmb` model and the code facts behind it catch concurrency bugs (threads, async, tasks, redelivery) in Rust, Python, TypeScript/JS, C#, Java and Go, which of them can be decided statically, which need evidence, and which are out of reach. It builds on [step-properties.md](step-properties.md) (SP: `idempotent`, `atomic`, `compensate`, `within`, three verdicts, the `store.read`/`store.write` atoms), [evidence-foundations.md](evidence-foundations.md) (EF: defeaters, `judge(Facts)`, `sorry`/`assumed`/`accept`), [links.md](links.md) (LK: one hop table, ports, sync and async mechanisms), [capabilities.md](capabilities.md) (CAP: atoms, slots, the extraction ladder, `forbid`), [distributed-stacks.md](distributed-stacks.md) (DS: `dimension`/`offers`/`needs`, GUAR001-004) and [reach-rules.md](reach-rules.md) (RR). A proposal; it changes no other page. Examples extend the bank of SP 7. Ids were checked against the code and the docs: `PLAN066`-`PLAN068` and the family `RACE` are unused (`PLAN064` and `PLAN065` are claimed by [code-proofs.md](code-proofs.md), CP, whose proof certificate section 5.3 reuses); `CONC001` is taken (frob-check's bucket for external linter findings, section 9).
 
+> **Overridden in part by CP, by owner decision.** Where the two differ, CP holds: "proven by shape" and "proven by guard" are "evidence required" until CP's certificate slices land (CP 6); PLAN065 is named `plan-keyword-unneeded` and CP also claims PLAN069 and PLAN070 (CP 8.4); the `conflict` variant of PLAN067 (a) is derived, as `timeout` and `duplicate` are (CP 8.5); a `shared` item is not critical by being reached from a critical owner (section 6 below; CP 9.2); the word verdicts for `shared`, `exclusive` and `via` are in CP 12.
+
 ## 1. Verdict in one page
 
 A concurrency bug is one fact: **two activities overlap on one piece of state, and the result depends on the interleaving**. So the design needs three things and no more: what the state is, what may overlap, and what discipline makes the overlap harmless.
@@ -205,6 +207,8 @@ Kinds stay as they are; nothing is added to EF's set.
 | the code verdicts of section 4 | `static`, with a certificate | the shape or guard, under CP P1-P10 and Q1-Q8 | - |
 
 **Which obligations.** `for exclusive` on an impl when the code verdict is undecided; a `shared` clause's body when its discipline is undecided; nothing for a proven verdict. **Derived critical**: an `exclusive` step that writes a store and is in PLAN068's repeated set, and any `shared` item reached from a `critical;` owner. Critical needs two kinds as everywhere, so a stress test alone never suffices: pair it with `static` or with schedule exploration, and (open decision 7) its passing run event must carry `detector=race` where the language has one.
+
+> See CP 9: criticality follows need, not reach. A `shared` item is critical when written so, or when the span of a critical `exclusive` step accesses it; "reached from a `critical;` owner" above no longer applies.
 
 **Defeaters added to D** (EF 8.1), each three-valued, applying only to items cited `for exclusive` or on a `shared` clause:
 
