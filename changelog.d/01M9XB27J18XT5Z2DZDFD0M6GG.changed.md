@@ -1,0 +1,1 @@
+gob-path: `lexical` gains `normalize_clamped`, `fold_path` with a named `AboveRoot` policy (refuse, drop, keep) and `join_repo_relative`, replacing the private lexical `.`/`..` joins copied across the workspace
