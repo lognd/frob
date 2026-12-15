@@ -32,8 +32,8 @@ mod plan;
 
 pub use approval::{
     ApprovalEntry, ApprovalVerdict, Assurance, CommitFact, Distinct, Facts, LeaseFact, NotLive,
-    Policy, Principal, PrincipalClass, Standing, Tier, WILDCARD_AGENT, authors, default_classes,
-    independent, live, override_count, standing,
+    Policy, Principal, PrincipalClass, Standing, Tier, WILDCARD_AGENT, approval_from_review,
+    authors, default_classes, independent, live, override_count, standing,
 };
 pub use diff::{Facet, LockDiff, diff};
 pub use file::{

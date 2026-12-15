@@ -479,3 +479,27 @@ fn an_oversized_frob_toml_names_no_attesters() {
     );
     assert!(grant_ack::attesters(dir.path()).is_empty());
 }
+
+// frob:tests crates/grimble-bind/src/grant_ack.rs::Approval
+#[test]
+fn a_grant_row_reads_as_a_human_tier_approval_row() {
+    let a = Approval {
+        node: "node/a".into(),
+        atom: "exec".into(),
+        args: vec!["x".into(), "y".into()],
+        rule: String::new(),
+        until: "2030-01-01".into(),
+        profiles: vec!["test".into()],
+        selectors: vec!["\"src/**\"".into()],
+        attester: ME.into(),
+        reason: "needed".into(),
+        at: AT.into(),
+    };
+    let row = a.to_approval_entry();
+    assert_eq!(row.subject, "grant:node/a::process.spawn(x,y)");
+    assert_eq!(row.class, "grant");
+    assert_eq!(row.approved_by, format!("human:{ME}"));
+    assert_eq!(row.tier, gob_lock::Tier::Human);
+    assert_eq!(row.fingerprint, a.fingerprint());
+    assert_eq!(row.at, AT);
+}

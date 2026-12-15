@@ -69,6 +69,55 @@ pub struct Approval {
 }
 
 impl Approval {
+    /// The canonical subject of this grant or exception as an `[[approval]]` subject:
+    /// `grant:NODE:RULE:ATOM(ARGS)`, the same identity [`Self::key`] sorts by.
+    #[must_use]
+    pub fn subject(&self) -> String {
+        format!(
+            "grant:{}:{}:{}({})",
+            self.node,
+            self.rule,
+            canonical_atom(&self.atom),
+            self.args.join(",")
+        )
+    }
+
+    /// The fingerprint the approval covers: the approved selectors, `until` and profiles.
+    #[must_use]
+    pub fn fingerprint(&self) -> String {
+        format!(
+            "selectors={};until={};profile={}",
+            self.selectors.join("|"),
+            self.until,
+            self.profiles.join("|")
+        )
+    }
+
+    /// This ledger row read as an `[[approval]]` row (migration, design section 10): a human
+    /// attester at the `human` tier, claimed assurance, the reason kept as the claim text.
+    #[must_use]
+    pub fn to_approval_entry(&self) -> gob_lock::ApprovalEntry {
+        gob_lock::ApprovalEntry {
+            subject: self.subject(),
+            class: "grant".to_owned(),
+            fingerprint: self.fingerprint(),
+            claim: self.reason.clone(),
+            packet: None,
+            verdict: gob_lock::ApprovalVerdict::Approved,
+            tier: gob_lock::Tier::Human,
+            authors: Vec::new(),
+            approved_by: format!("human:{}", self.attester),
+            model: None,
+            session: None,
+            assurance: gob_lock::Assurance::Claimed,
+            document: None,
+            attempts: 1,
+            at: self.at.clone(),
+            sig: None,
+            self_override: None,
+        }
+    }
+
     fn key(&self) -> Identity {
         (
             self.node.clone(),

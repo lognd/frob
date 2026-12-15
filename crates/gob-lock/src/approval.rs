@@ -13,6 +13,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
+use crate::file::{ReviewEntry, ReviewVerdict};
+
 /// The author wildcard: provenance was lost, so only a `human` principal is independent of it.
 pub const WILDCARD_AGENT: &str = "agent:*";
 
@@ -589,6 +591,45 @@ pub fn override_count(rows: &[ApprovalEntry], facts: &Facts, policy: &Policy) ->
         .count()
 }
 
+/// A crunk `[[review]]` row read as an approval (design section 10, migration): the review's
+/// digest is the fingerprint, the reviewer a `human` approver at the `human` tier, and an
+/// interactive review is `process` assurance where `--non-interactive` stays `claimed`.
+/// `subject`, `class` and `claim` name what the review was about, which the row alone does not.
+#[must_use]
+pub fn approval_from_review(
+    subject: &str,
+    class: &str,
+    claim: &str,
+    review: &ReviewEntry,
+) -> ApprovalEntry {
+    ApprovalEntry {
+        subject: subject.to_owned(),
+        class: class.to_owned(),
+        fingerprint: review.digest.clone(),
+        claim: claim.to_owned(),
+        packet: None,
+        verdict: match review.verdict {
+            ReviewVerdict::Approved => ApprovalVerdict::Approved,
+            ReviewVerdict::Rejected => ApprovalVerdict::Rejected,
+        },
+        tier: Tier::Human,
+        authors: Vec::new(),
+        approved_by: format!("human:{}", review.reviewer),
+        model: None,
+        session: None,
+        assurance: if review.non_interactive {
+            Assurance::Claimed
+        } else {
+            Assurance::Process
+        },
+        document: None,
+        attempts: 1,
+        at: review.at.clone(),
+        sig: None,
+        self_override: None,
+    }
+}
+
 /// One commit's contribution to authorship.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CommitFact {
@@ -635,6 +676,32 @@ pub fn authors(commits: &[CommitFact]) -> BTreeSet<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // frob:tests crates/gob-lock/src/approval.rs::approval_from_review
+    #[test]
+    fn a_review_row_reads_as_a_human_tier_approval() {
+        let mut r = ReviewEntry {
+            digest: "d".into(),
+            verdict: ReviewVerdict::Approved,
+            reviewer: "ann@x".into(),
+            at: "t".into(),
+            note: None,
+            render: None,
+            non_interactive: false,
+            inputs: BTreeMap::new(),
+        };
+        let a = approval_from_review("screen:home", "attestation", "c", &r);
+        assert_eq!(a.fingerprint, "d");
+        assert_eq!(a.approved_by, "human:ann@x");
+        assert_eq!(a.tier, Tier::Human);
+        assert_eq!(a.assurance, Assurance::Process);
+        assert_eq!(a.verdict, ApprovalVerdict::Approved);
+        r.verdict = ReviewVerdict::Rejected;
+        r.non_interactive = true;
+        let a = approval_from_review("screen:home", "attestation", "c", &r);
+        assert_eq!(a.verdict, ApprovalVerdict::Rejected);
+        assert_eq!(a.assurance, Assurance::Claimed);
+    }
 
     fn human(id: &str, email: &str) -> Principal {
         Principal {
