@@ -2,7 +2,8 @@
 id = "01M9Q0TYNE734EWXSC0TKS0WXC"
 title = "is_ident, read_capped and unquote helpers are copy-pasted across crates with divergent definitions"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
