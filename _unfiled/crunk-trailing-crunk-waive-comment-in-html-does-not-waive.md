@@ -2,7 +2,8 @@
 id = "01M9PTHN6M57STGKYZ7E8MVYKV"
 title = "crunk: trailing crunk:waive comment in HTML does not waive, though quickstart says 'on the line before it (or trailing it)'"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
