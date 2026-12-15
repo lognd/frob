@@ -1,0 +1,10 @@
+kind = "create"
+title = "test: flaky land_opens_each_repository_once, frob-check opens_once, gob-git discover_scope, crunk-check stylelint"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 3
+body = "Four flaky tests seen in CI; diagnose and fix or quarantine with reasons."
+at = "2026-12-15T14:06:54Z"
+actor = "lognd"
+rev = 1
