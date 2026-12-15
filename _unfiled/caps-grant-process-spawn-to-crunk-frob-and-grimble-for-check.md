@@ -2,7 +2,8 @@
 id = "01M98YME83D5JRRYPQ877JNTFY"
 title = "caps: grant process.spawn to crunk, frob and grimble for check-pipeline child processes (CAP001)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
