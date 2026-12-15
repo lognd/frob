@@ -2,7 +2,8 @@
 id = "01M9H5YHY4E6FRD7M7HZYQP5FZ"
 title = "gob-symbols adapters repeat hole(), adapter tail and scope-walk (go, java, c, shell, python)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"
