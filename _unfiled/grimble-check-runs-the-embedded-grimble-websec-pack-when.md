@@ -2,7 +2,8 @@
 id = "01M99T2VGWB685GGBF3FC71CX0"
 title = "grimble check runs the embedded grimble-websec pack when enabled; other project languages report one Unresolved per rule"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"
