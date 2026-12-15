@@ -1,0 +1,9 @@
+kind = "create"
+title = "frob dismiss records a reason but does not unblock land; its output should say so"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 3
+at = "2026-12-15T04:26:04Z"
+actor = "lognd"
+rev = 1
