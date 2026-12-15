@@ -29,6 +29,7 @@ pub mod doc_cmd;
 pub mod doctor;
 pub(crate) mod doctor_js;
 pub mod explain_cmd;
+pub mod find_cmd;
 pub mod first_run;
 mod forecast_view;
 pub(crate) use frob_ledger::freshness;

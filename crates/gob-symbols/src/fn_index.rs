@@ -105,7 +105,7 @@ fn first_doc_line(src: &str, n: Node<'_>) -> String {
         match p.kind() {
             "attribute_item" => {}
             "line_comment" if t.starts_with("///") => {
-                first = t.trim_start_matches('/').trim().to_owned();
+                t.trim_start_matches('/').trim().clone_into(&mut first);
             }
             "line_comment" if t.starts_with("//") => {}
             _ => break,

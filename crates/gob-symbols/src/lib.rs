@@ -106,11 +106,11 @@ mod registry;
 mod rust;
 mod shell_uses;
 // frob:ticket 01M4MC43CFCTQ7TQCHCF0C0YRR
+mod fn_index;
 mod source_model;
 mod stdtypes;
 mod symref;
 mod test_path;
-mod fn_index;
 mod tree_text;
 mod types;
 // frob:ticket 01M43ARXMH7RJ63G8096KKJF80

@@ -1,0 +1,1 @@
+frob find WORDS... lists the public fns of the workspace whose name, signature or doc line mention the words (names weigh double), with the matching owners.toml rows first, so a builder can see whether something already does a job; --json gives the rows.
