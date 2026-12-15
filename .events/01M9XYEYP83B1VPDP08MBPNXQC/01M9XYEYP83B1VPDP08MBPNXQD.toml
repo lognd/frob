@@ -1,0 +1,9 @@
+kind = "create"
+title = "code proofs: slice 1"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+at = "2026-12-15T22:51:37Z"
+actor = "lognd"
+rev = 1
