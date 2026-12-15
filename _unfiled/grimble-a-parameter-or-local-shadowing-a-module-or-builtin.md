@@ -2,7 +2,8 @@
 id = "01M9NGEGJNYGC5K5WEP65CWY7V"
 title = "grimble: a parameter or local shadowing a module or builtin name (os, requests, socket, open) raises CAP001 errors on honest code"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
