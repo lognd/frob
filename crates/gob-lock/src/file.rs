@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::approval::ApprovalEntry;
+
 /// The on-disk format version this crate writes (version 1 is still read, as all-REATTEST).
 pub const LOCK_VERSION: u32 = 2;
 
@@ -309,6 +311,9 @@ pub struct LockFile {
     // frob:ticket 01M5XCZ18GTA7MKKF4Z0MD95W3
     /// Handoff records (`[[ready]]`) in subject order.
     pub ready: BTreeMap<String, ReadyEntry>,
+    // frob:ticket 01M9XEZ8TM4X1Z6YS5S2M48WSH
+    /// Independent-approval rows (`[[approval]]`), sorted by subject, fingerprint, claim, approver, time.
+    pub approvals: Vec<ApprovalEntry>,
 }
 
 impl Default for LockFile {
@@ -322,6 +327,7 @@ impl Default for LockFile {
             ack_log: Vec::new(),
             reviews: BTreeMap::new(),
             ready: BTreeMap::new(),
+            approvals: Vec::new(),
         }
     }
 }
@@ -406,6 +412,8 @@ struct FileV2 {
     review: Vec<ReviewRow>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     ready: Vec<ReadyRow>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    approval: Vec<ApprovalEntry>,
 }
 
 impl LockFile {
@@ -429,9 +437,11 @@ impl LockFile {
             ack_log: Vec::new(),
             reviews: BTreeMap::new(),
             ready: BTreeMap::new(),
+            approvals: Vec::new(),
         }
     }
 
+    // frob:ticket 01M9XEZ8TM4X1Z6YS5S2M48WSH
     fn from_v2(v2: FileV2, origin: &Path) -> Result<Self, LockError> {
         let dup = |what: &str, key: &str| LockError::Parse {
             path: origin.to_path_buf(),
@@ -446,7 +456,10 @@ impl LockFile {
             ack_log: v2.ack_log,
             reviews: BTreeMap::new(),
             ready: BTreeMap::new(),
+            approvals: v2.approval,
         };
+        lock.approvals
+            .sort_by(|a, b| a.sort_key().cmp(&b.sort_key()));
         for r in v2.review {
             if lock.reviews.insert(r.subject.clone(), r.entry).is_some() {
                 return Err(dup("review", &r.subject));
@@ -540,6 +553,11 @@ impl LockFile {
                     entry: e.clone(),
                 })
                 .collect(),
+            approval: {
+                let mut rows = self.approvals.clone();
+                rows.sort_by(|a, b| a.sort_key().cmp(&b.sort_key()));
+                rows
+            },
         }
     }
 

@@ -25,10 +25,16 @@
 //! assert_eq!(LockFile::from_toml(&text).unwrap(), lock);
 //! ```
 
+mod approval;
 mod diff;
 mod file;
 mod plan;
 
+pub use approval::{
+    ApprovalEntry, ApprovalVerdict, Assurance, CommitFact, Distinct, Facts, LeaseFact, NotLive,
+    Policy, Principal, PrincipalClass, Standing, Tier, WILDCARD_AGENT, authors, default_classes,
+    independent, live, override_count, standing,
+};
 pub use diff::{Facet, LockDiff, diff};
 pub use file::{
     AckLogEntry, AckLogKind, DIGEST_SCHEME, EntryKind, FlowEnd, FlowEntry, LOCK_VERSION, LockEntry,

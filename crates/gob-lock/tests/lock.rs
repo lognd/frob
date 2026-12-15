@@ -465,3 +465,57 @@ fn a_directory_named_frob_lock_is_an_io_error_not_an_empty_lock() {
     let err = LockFile::load(&path).unwrap_err();
     assert!(matches!(err, LockError::Io { .. }), "{err}");
 }
+
+fn approval_row(subject: &str, by: &str, at: &str) -> gob_lock::ApprovalEntry {
+    gob_lock::ApprovalEntry {
+        subject: subject.to_owned(),
+        class: "link".to_owned(),
+        fingerprint: "b3:f1".to_owned(),
+        claim: "b3:c1".to_owned(),
+        packet: None,
+        verdict: gob_lock::ApprovalVerdict::Approved,
+        tier: gob_lock::Tier::Review,
+        authors: vec!["human:h@x".to_owned()],
+        approved_by: by.to_owned(),
+        model: Some("m1".to_owned()),
+        session: None,
+        assurance: gob_lock::Assurance::Process,
+        document: None,
+        attempts: 1,
+        at: at.to_owned(),
+        sig: None,
+        self_override: None,
+    }
+}
+
+// frob:ticket 01M9XEZ8TM4X1Z6YS5S2M48WSH
+// frob:tests crates/gob-lock/src/file.rs::LockFile::to_toml
+#[test]
+fn approval_rows_round_trip_byte_stable_and_sort_on_write() {
+    let mut lock = LockFile::default();
+    lock.approvals
+        .push(approval_row("z", "reviewer:b", "2026-12-15T10:00:00Z"));
+    lock.approvals
+        .push(approval_row("a", "reviewer:a", "2026-12-15T09:00:00Z"));
+    let text = lock.to_toml().unwrap();
+    assert!(text.find("subject = \"a\"").unwrap() < text.find("subject = \"z\"").unwrap());
+    let back = LockFile::from_toml(&text).unwrap();
+    assert_eq!(back.approvals[0].subject, "a");
+    assert_eq!(back.to_toml().unwrap(), text);
+}
+
+// frob:ticket 01M9XEZ8TM4X1Z6YS5S2M48WSH
+// frob:tests crates/gob-lock/src/file.rs::LockFile::to_toml
+#[test]
+fn a_lock_with_no_approvals_writes_no_approval_table_and_clearing_them_keeps_the_rest() {
+    let mut lock = LockFile::default();
+    lock.entries.insert("a.rs::f".to_owned(), entry("1"));
+    let without = lock.to_toml().unwrap();
+    assert!(!without.contains("approval"));
+    lock.approvals
+        .push(approval_row("s", "reviewer:a", "2026-12-15T09:00:00Z"));
+    let mut cleared = LockFile::from_toml(&lock.to_toml().unwrap()).unwrap();
+    cleared.approvals.clear();
+    assert_eq!(cleared.to_toml().unwrap(), without);
+    assert_eq!(cleared.entries, lock.entries);
+}
