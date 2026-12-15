@@ -2,7 +2,8 @@
 id = "01M9NDS2DZZEE6Y8WHKJ45XDVW"
 title = "CI fixes: update verb table row, install swap exemption, bind drift ack, unsized tickets"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
