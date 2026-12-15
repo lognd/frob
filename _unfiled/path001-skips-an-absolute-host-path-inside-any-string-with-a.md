@@ -2,7 +2,8 @@
 id = "01M9R5KMCEGQGMEPGRFH3XWGST"
 title = "PATH001 skips an absolute host path inside any string with a format placeholder (format!, println!, f-string, str.format)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
