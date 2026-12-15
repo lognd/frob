@@ -2,7 +2,8 @@
 id = "01M9R5HCWYJK9JJ9MT9XAARQWP"
 title = "frob doctor reports 'pytest not found' and Rust/Python toolchains for a Java+TypeScript project and never mentions JDK, node, maven or vitest"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
