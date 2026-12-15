@@ -3,11 +3,11 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use globset::Glob;
 use gob_directives::DirectiveRecord;
 use gob_rules::{Finding, RuleDecl, Severity};
 use gob_symbols::{ImportEdge, SymbolGraph, Target};
 use gob_text::{FileInterner, Span};
+use gob_walk::{Dialect, Pattern};
 
 use crate::config::{ForbidImport, InvariantsConfig};
 use crate::rules::inv001::Inv001;
@@ -77,15 +77,15 @@ enum Matcher {
     /// A directory named so anywhere in the path.
     Crate(String),
     /// A path glob.
-    Glob(globset::GlobMatcher),
+    Glob(Pattern),
 }
 
 impl Matcher {
-    fn compile(from: &str) -> Result<Self, globset::Error> {
+    fn compile(from: &str) -> Result<Self, gob_walk::PatternError> {
         if is_crate_name(from) {
             return Ok(Self::Crate(from.to_owned()));
         }
-        Ok(Self::Glob(Glob::new(from)?.compile_matcher()))
+        Ok(Self::Glob(Pattern::new(from, Dialect::Plain)?))
     }
 
     fn matches(&self, path: &str) -> bool {

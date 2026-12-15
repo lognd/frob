@@ -15,7 +15,6 @@ gob-check = { version = "0.533.6", path = "../gob-check" }
 frob-evidence = { version = "0.533.6", path = "../frob-evidence" }
 frob-ledger = { version = "0.533.6", path = "../frob-ledger" }
 frob-tests = { version = "0.533.6", path = "../frob-tests" }
-globset = "0.4"
 gob-config = { version = "0.533.6", path = "../gob-config" }
 gob-directives = { version = "0.533.6", path = "../gob-directives" }
 gob-fs = { version = "0.533.6", path = "../gob-fs" }

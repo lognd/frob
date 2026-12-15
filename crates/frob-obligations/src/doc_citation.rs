@@ -8,7 +8,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
-use globset::{Glob, GlobSet, GlobSetBuilder};
+use gob_walk::{Dialect, Pattern, PatternSet};
 
 use frob_doc::{MOVED_PATH, MovedMap, Resolved};
 use gob_languages::Language;
@@ -218,21 +218,20 @@ fn is_markdown(path: &str) -> bool {
 }
 
 /// The `external_citations` globs compiled; an invalid glob is skipped with a warning.
-fn external_set(globs: &[String]) -> GlobSet {
-    let mut b = GlobSetBuilder::new();
-    for g in globs {
-        match Glob::new(g) {
-            Ok(glob) => {
-                b.add(glob);
-            }
+fn external_set(globs: &[String]) -> PatternSet {
+    let valid: Vec<&String> = globs
+        .iter()
+        .filter(|g| match Pattern::new(g, Dialect::Plain) {
+            Ok(_) => true,
             Err(e) => {
                 tracing::warn!(glob = %g, error = %e, "invalid external_citations glob skipped");
+                false
             }
-        }
-    }
-    b.build().unwrap_or_else(|e| {
+        })
+        .collect();
+    PatternSet::new(valid, Dialect::Plain).unwrap_or_else(|e| {
         tracing::warn!(error = %e, "external_citations set did not build");
-        GlobSet::empty()
+        PatternSet::empty()
     })
 }
 

@@ -6,10 +6,10 @@ use std::path::Path;
 
 use frob_tests::catalog::is_test_fn;
 use frob_tests::reach::Sources;
-use globset::GlobSet;
 use gob_rules::{Finding, RuleDecl as _, Severity};
 use gob_symbols::SymbolGraph;
 use gob_text::FileInterner;
+use gob_walk::PatternSet;
 
 use crate::ObligationInputs;
 use crate::config::{TestingConfig, UnitCaseMinimum};
@@ -40,7 +40,7 @@ fn unresolved(
 
 // frob:ticket 01M9KP6M6PW2B5X42ZED2KJ8PR
 /// The number of test functions of `graph` whose file `matcher` accepts.
-fn count_cases(root: &Path, graph: &SymbolGraph, matcher: &GlobSet) -> u64 {
+fn count_cases(root: &Path, graph: &SymbolGraph, matcher: &PatternSet) -> u64 {
     let mut sources = Sources::new(root);
     let mut count = 0;
     for rec in graph

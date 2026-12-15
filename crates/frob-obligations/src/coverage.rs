@@ -7,9 +7,9 @@ use std::path::Path;
 
 use frob_evidence::coverage::lcov::{FileCov, Lcov};
 use frob_evidence::coverage::{CoverageProvider, PROVIDERS, language_report};
-use globset::{Glob, GlobSet, GlobSetBuilder};
 use gob_rules::{Finding, RuleDecl as _, Severity};
 use gob_text::{FileInterner, Span};
+use gob_walk::{Dialect, PatternSet};
 
 use crate::config::{CoverageConfig, CoverageThreshold};
 use crate::rules::cov004::Cov004;
@@ -40,20 +40,22 @@ impl Tally {
 }
 
 /// A matcher for `scope`: the glob itself, plus everything below it when it has no glob characters.
-pub(crate) fn scope_matcher(scope: &str) -> Result<GlobSet, globset::Error> {
-    let mut b = GlobSetBuilder::new();
-    b.add(Glob::new(scope)?);
+///
+/// The `PathSegments` dialect, as the lease reads the same scope text: `crates/*/x` is one level,
+/// not any depth (audit D2 divergence).
+pub(crate) fn scope_matcher(scope: &str) -> Result<PatternSet, gob_walk::PatternError> {
+    let mut globs = vec![scope.to_owned()];
     if !scope.contains(['*', '?', '[', '{']) {
         let mut below = scope.trim_end_matches('/').to_owned();
         below.push('/');
         below.push_str("**");
-        b.add(Glob::new(&below)?);
+        globs.push(below);
     }
-    b.build()
+    PatternSet::new(globs, Dialect::PathSegments)
 }
 
 /// Line and branch tallies of every reported file `matcher` accepts, with the file count.
-fn tally(report: &BTreeMap<String, FileCov>, matcher: &GlobSet) -> (Tally, Tally, usize) {
+fn tally(report: &BTreeMap<String, FileCov>, matcher: &PatternSet) -> (Tally, Tally, usize) {
     let (mut lines, mut branches, mut files) = (Tally::default(), Tally::default(), 0);
     for (path, cov) in report.iter().filter(|(p, _)| matcher.is_match(p.as_str())) {
         files += 1;
@@ -330,6 +332,18 @@ mod tests {
         fn to_lcov(&self, _: &Workspace, _: &CoveragePlan) -> Result<String, CoverageError> {
             Err(CoverageError::Unparseable(String::new()))
         }
+    }
+
+    // frob:tests scope_matcher
+    #[test]
+    fn a_scope_star_stays_in_one_segment_like_the_lease_reads_it() {
+        let m = scope_matcher("crates/*/x").expect("glob");
+        assert!(m.is_match("crates/a/x"));
+        assert!(!m.is_match("crates/a/b/x"));
+        let dir = scope_matcher("crates/a").expect("glob");
+        assert!(dir.is_match("crates/a") && dir.is_match("crates/a/src/lib.rs"));
+        assert!(!dir.is_match("crates/ab/lib.rs"));
+        assert!(scope_matcher("a{b").is_err());
     }
 
     fn run(root: &Path, providers: &[&dyn CoverageProvider]) -> Vec<Finding> {
