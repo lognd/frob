@@ -1,0 +1,9 @@
+kind = "create"
+title = "Pilot G1: parse and decide forbid ATOM so never-runs-submitted-code is a checked claim, thread atom detector rows"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+at = "2026-12-15T19:05:49Z"
+actor = "lognd"
+rev = 1
