@@ -177,6 +177,8 @@ static MARK_SKIP: LazyLock<Regex> = LazyLock::new(|| {
     )
 });
 static MARK_REASON: LazyLock<Regex> = LazyLock::new(|| re(r#"["']([^"']*)["']"#));
+static MARK_NAMED_REASON: LazyLock<Regex> =
+    LazyLock::new(|| re(r#"(?:reason|Skip)\s*=\s*["']([^"']*)["']"#));
 
 /// The skip or `xfail` marker in `text` (decorator lines or a unit's first line), if any.
 ///
@@ -199,10 +201,12 @@ pub fn skip_mark_of(text: &str) -> Option<SkipMark> {
         } else {
             continue;
         };
-        let reason = MARK_REASON
-            .captures_iter(t)
+        // a named `reason=`/`Skip=` text wins over the first quoted string of the line
+        let reason = MARK_NAMED_REASON
+            .captures(t)
+            .or_else(|| MARK_REASON.captures(t))
             .map(|c| c[1].to_owned())
-            .find(|r| !r.is_empty() && !r.contains("pytest") && !r.ends_with(".skip"))
+            .filter(|r| !r.is_empty())
             .unwrap_or_else(|| name.to_owned());
         return Some(SkipMark { source, reason });
     }

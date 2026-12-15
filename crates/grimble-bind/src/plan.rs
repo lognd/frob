@@ -501,7 +501,9 @@ impl DerivedSorry {
             self.item, self.reason, self.anchor
         );
         if let Some(o) = &self.obligation {
-            s.push_str(&format!(" ({o})"));
+            s.push_str(" (");
+            s.push_str(o);
+            s.push(')');
         }
         if self.written {
             s.push_str("  [also a written sorry: reported once]");
