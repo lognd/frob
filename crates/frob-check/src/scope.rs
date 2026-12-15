@@ -5,10 +5,10 @@ use std::collections::{BTreeSet, HashMap};
 
 use frob_lease::{Holder, Lease, LeaseConfig, LeaseStore, overlap::glob_set, scope001};
 use frob_ledger::{Ledger, LedgerConfig, RefMode, TicketId};
-use globset::GlobSet;
 use gob_git::{GitError, RelPath, Repo, TreeRef};
 use gob_rules::{Finding, RuleDecl, RuleId, Severity};
 use gob_symbols::{Admit, CallEdge, CallQualifier, SymbolGraph, SymbolRecord};
+use gob_walk::PatternSet;
 
 use gob_check::{BranchChanges, CheckError, ScopeView, Snapshot, public_surface_differs};
 
@@ -31,7 +31,7 @@ pub struct TicketScope {
 }
 
 /// The lease-scope globs and the shared-file globs; a set that does not compile matches nothing.
-type EditGlobs = (Option<GlobSet>, Option<GlobSet>);
+type EditGlobs = (Option<PatternSet>, Option<PatternSet>);
 
 impl ScopeView for TicketScope {
     fn label(&self) -> &str {
@@ -76,7 +76,7 @@ impl TicketScope {
                 glob_set(&self.shared_files).ok(),
             )
         });
-        let hit = |set: &Option<GlobSet>| set.as_ref().is_some_and(|s| s.is_match(path));
+        let hit = |set: &Option<PatternSet>| set.as_ref().is_some_and(|s| s.is_match(path));
         hit(scope) || hit(shared)
     }
 }
