@@ -7,7 +7,7 @@
 
 // frob:ticket 01M3ZX7K04VN51PGCXT9DCYMWB
 
-use std::path::{Component, Path, PathBuf};
+use std::path::Path;
 
 use gob_cli::clap::ArgMatches;
 use gob_cli::{CliError, Command, Context, Outcome, Payload, Refusal, RefusalClass};
@@ -113,18 +113,10 @@ pub fn config_for(
     })
 }
 
+// frob:ticket 01M9XB27J18XT5Z2DZDFD0M6GG
 /// `arg` made relative to `root` (lexically, against `cwd` when relative), or `None` when it lies outside.
 fn root_relative(root: &Path, cwd: &Path, arg: &str) -> Option<String> {
-    let mut full = PathBuf::new();
-    for c in cwd.join(arg).components() {
-        match c {
-            Component::ParentDir => {
-                full.pop();
-            }
-            Component::CurDir => {}
-            other => full.push(other),
-        }
-    }
+    let full = gob_path::fold_path(&cwd.join(arg), gob_path::AboveRoot::Drop).unwrap_or_default();
     RelPath::from_host(root, &full)
         .ok()
         .map(|rel| rel.as_str().to_owned())
