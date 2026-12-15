@@ -146,9 +146,9 @@ fn never_claim_over_an_unknown_node_is_unresolved_reference() {
 // frob:ticket 01M6D5C4JDEMNSMNKBK62N4Y9Y
 // frob:tests crates/grimble-model/src/parse.rs::parse_file
 #[test]
-fn attests_with_and_without_on_parses_and_resolves() {
+fn assumed_statement_with_and_without_on_parses_and_resolves() {
     let text = format!(
-        "{NODES}claim k {{\n  attests \"s\" on a;\n  assumed because=\"b\" until=2026-10-15 owner=l;\n}}\nclaim w {{\n  attests \"t\";\n  assumed because=\"b\" until=2026-10-15 owner=l;\n}}\n"
+        "{NODES}claim k {{\n  assumed \"s\" on a because=\"b\" until=2026-10-15 owner=l;\n}}\nclaim w {{\n  assumed \"t\" because=\"b\" until=2026-10-15 owner=l;\n}}\n"
     );
     let model = ModelFiles::new().with_file("design/model.grmb", text.as_bytes());
     let got: Vec<String> = check_model(&model)
@@ -164,9 +164,9 @@ fn attests_with_and_without_on_parses_and_resolves() {
 // frob:ticket 01M6D5C4JDEMNSMNKBK62N4Y9Y
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
-fn attests_over_an_unknown_node_or_empty_statement_is_reported() {
+fn assumed_statement_over_an_unknown_node_or_empty_statement_is_reported() {
     let text = format!(
-        "{NODES}claim k {{\n  attests \"s\" on ghost;\n}}\nclaim e {{\n  attests \"\";\n}}\n"
+        "{NODES}claim k {{\n  assumed \"s\" on ghost because=\"b\" until=2026-10-15 owner=l;\n}}\nclaim e {{\n  assumed \"\" because=\"b\" until=2026-10-15 owner=l;\n}}\n"
     );
     let model = ModelFiles::new().with_file("design/model.grmb", text.as_bytes());
     let got: Vec<String> = check_model(&model)
@@ -188,13 +188,12 @@ fn all_findings(claims: &str) -> Vec<(String, String)> {
 }
 
 // frob:ticket 01M6D5C4JDEMNSMNKBK62N4Y9Y
-// frob:tests crates/grimble-model/src/claim.rs::attests_verdict
+// frob:tests crates/grimble-model/src/claim.rs::assumed_statement_verdict
 #[test]
-fn attests_without_evidence_is_unresolved_naming_the_owner_at_any_proof() {
+fn assumed_statement_without_evidence_is_unresolved_naming_the_owner_at_any_proof() {
     let text = "claim k {
-  attests \"s\" on a;
+  assumed \"s\" on a because=\"b\" until=2026-10-15 owner=logan;
   proof L1;
-  assumed because=\"b\" until=2026-10-15 owner=logan;
 }
 ";
     let got: Vec<_> = all_findings(text)
@@ -206,12 +205,11 @@ fn attests_without_evidence_is_unresolved_naming_the_owner_at_any_proof() {
 }
 
 // frob:ticket 01M6D5C4JDEMNSMNKBK62N4Y9Y
-// frob:tests crates/grimble-model/src/claim.rs::attests_verdict
+// frob:tests crates/grimble-model/src/claim.rs::assumed_statement_verdict
 #[test]
-fn attests_with_evidence_raises_no_claim_finding() {
+fn assumed_statement_with_evidence_raises_no_claim_finding() {
     let text = "claim k {
-  attests \"s\";
-  assumed because=\"b\" until=2026-10-15 owner=logan;
+  assumed \"s\" because=\"b\" until=2026-10-15 owner=logan;
   verified_by \"docs/t.md\";
 }
 ";
@@ -222,27 +220,49 @@ fn attests_with_evidence_raises_no_claim_finding() {
 // frob:ticket 01M6D5C4JDEMNSMNKBK62N4Y9Y
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
-fn attests_without_assumed_is_mdl008() {
+fn assumed_statement_without_until_is_mdl008_naming_it() {
     let got = all_findings(
         "claim k {
-  attests \"s\";
+  assumed \"s\" because=\"b\" owner=logan;
   verified_by \"docs/t.md\";
 }
 ",
     );
-    assert!(got.iter().any(|f| f.0 == "MDL008"), "{got:?}");
+    assert!(
+        got.iter()
+            .any(|f| f.0 == "MDL008" && f.1.contains("`until=`")),
+        "{got:?}"
+    );
+}
+
+// frob:ticket 01M9X5TD5K7VFWMPW7SMPGPH7X
+// frob:tests crates/grimble-model/src/keywords.rs::renamed_message
+#[test]
+fn attests_is_mdl000_naming_the_statement_form_of_assumed() {
+    let got = all_findings(
+        "claim k {
+  attests \"s\";
+  assumed because=\"b\" until=2026-10-15 owner=logan;
+}
+",
+    );
+    assert!(
+        got.iter()
+            .any(|f| f.0 == "MDL000" && f.1.contains("assumed \"STATEMENT\"")),
+        "{got:?}"
+    );
 }
 
 // frob:ticket 01M6D5C4JDEMNSMNKBK62N4Y9Y
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
-fn extend_may_not_set_attests() {
+fn extend_may_not_set_a_statement_assumed() {
     let got = all_findings(
         "claim k {
   noflow a -> b;
 }
 extend claim k {
-  attests \"s\";
+  assumed \"s\" because=\"b\" until=2026-10-15 owner=logan;
 }
 ",
     );

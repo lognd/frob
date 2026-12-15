@@ -1296,15 +1296,6 @@ impl Parser<'_> {
                     args,
                 })
             }
-            "attests" => {
-                let statement = self.string_joined("a statement string")?;
-                let on = if self.eat_kw("on") {
-                    Some(self.ref_path("a node name")?)
-                } else {
-                    None
-                };
-                ClauseKind::What(ClaimWhat::Attests { statement, on })
-            }
             "bound" => {
                 let metric = self.any_ident("a metric")?;
                 let target = self.ref_path("a node or flow name")?;
@@ -1317,6 +1308,20 @@ impl Parser<'_> {
                 })
             }
             "proof" => ClauseKind::Proof(self.any_ident("a proof level")?),
+            "assumed" if matches!(self.peek().tok, Tok::Str(_)) => {
+                let statement = self.string_joined("a statement string")?;
+                let on = if self.eat_kw("on") {
+                    Some(self.ref_path("a node name")?)
+                } else {
+                    None
+                };
+                let attrs = self.key_vals()?;
+                ClauseKind::What(ClaimWhat::Assumed {
+                    statement,
+                    on,
+                    attrs,
+                })
+            }
             "assumed" => ClauseKind::Assumed(self.key_vals()?),
             "evidence" => {
                 tracing::debug!(span = %start, "bridged `evidence` clause; reporting MDL012");

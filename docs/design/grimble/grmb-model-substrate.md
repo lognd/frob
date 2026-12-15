@@ -111,7 +111,7 @@ capacity utilisation, V-model closure (paired levels, five structural
 rules, milestone known gaps), claim verdicts PROVED / REFUTED(witness) /
 UNPROVABLE with auto-generated assumes, assume ownership and expiry.
 An assumption that states no flow (a CWE weakness, a PII duty) is an
-`attests "..."` claim: owner and `until` date mandatory, Unresolved until
+statement-form `assumed "..."` claim: owner and `until` date mandatory, Unresolved until
 evidence, REFUTED once overdue, never a false `noflow` (section 4.4).
 Everything else is a join between the model and the code graph.
 

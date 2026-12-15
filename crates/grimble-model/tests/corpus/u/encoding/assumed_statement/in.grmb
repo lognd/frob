@@ -3,12 +3,10 @@ module m;
 node a : trusted { clearance Secret;
 }
 claim s {
-  attests "x holds" on a;
-  assumed because="b" until=2026-10-15 owner=l;
+  assumed "x holds" on a because="b" until=2026-10-15 owner=l;
   verified_by "docs/t.md";
 }
 claim w {
-  attests "y holds";
-  assumed because="b" until=2026-10-15 owner=l;
+  assumed "y holds" because="b" until=2026-10-15 owner=l;
   verified_by "docs/t.md";
 }

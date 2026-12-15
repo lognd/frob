@@ -3,31 +3,27 @@ module m;
 node shell : trusted { clearance Secret;
 }
 claim cwe_78_vet {
-  attests "shell arguments are vetted before exec" on shell;
-  assumed because="inputs come from argv only" until=2026-10-15 owner=logan;
+  assumed "shell arguments are vetted before exec" on shell because="inputs come from argv only" until=2026-10-15 owner=logan;
   verified_by "docs/threat/cwe-78.md";
 }
 claim pii_retention {
-  attests "email is deleted after 30 days";
-  assumed because="policy" until=2026-10-15 owner=logan;
+  assumed "email is deleted after 30 days" because="policy" until=2026-10-15 owner=logan;
 }
 claim empty {
-  attests "";
-  assumed because="x" until=2026-10-15 owner=logan;
+  assumed "" because="x" until=2026-10-15 owner=logan;
   verified_by "docs/e.md";
 }
 claim ghost {
-  attests "s" on nowhere;
-  assumed because="x" until=2026-10-15 owner=logan;
+  assumed "s" on nowhere because="x" until=2026-10-15 owner=logan;
   verified_by "docs/g.md";
 }
 claim bare {
-  attests "no assumed clause";
+  assumed "no until" because="x" owner=logan;
   verified_by "docs/b.md";
 }
 claim pure {
   noflow shell -> shell;
 }
 extend claim pure {
-  attests "set by extend";
+  assumed "set by extend" because="x" until=2026-10-15 owner=logan;
 }

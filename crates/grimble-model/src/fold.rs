@@ -978,10 +978,21 @@ fn what_t(w: &ClaimWhat, sp: Span) -> T {
             operands.extend(args.iter().map(|a| lit("string", &a.value, a.span)));
             apply("never", sp, operands)
         }
-        ClaimWhat::Attests { statement, on } => {
+        ClaimWhat::Assumed {
+            statement,
+            on,
+            attrs,
+        } => {
             let mut operands = vec![lit("string", &statement.value, statement.span)];
             operands.extend(on.iter().map(|n| reference(&n.written(), n.span)));
-            apply("attests", sp, operands)
+            operands.push(unordered(
+                sp,
+                attrs
+                    .iter()
+                    .map(|kv| kv_attr_named(kv, assumed_key(&kv.key.text)))
+                    .collect(),
+            ));
+            apply("assumed", sp, operands)
         }
         ClaimWhat::Bound {
             metric,

@@ -33,7 +33,7 @@ T = expressible today. A = small addition (section 3). P = pack data only, no gr
 | 17 | Idempotency keys | T/SP | `idempotent`, PLAN016, `verified_by ... for idempotent` (evidence-strength slice 2) |
 | 18 | Sagas, outbox, two-phase commit | SP | `compensate` and `atomic` belong to SP. This page adds one tie: an `atomic` step whose hops cross a node that offers `consistency` below `serial` is GUAR001. 2PC as a protocol is O |
 | 19 | Leader election, locks, leases, fencing | A/O | `offers exclusion = fenced;` on the lock service, `needs exclusion >= fenced;` on the step, slot `fencing` of `store.write(op=lock)`. That the token is checked at the resource, and that the consensus protocol is correct, is O for the checker: cite a proof harness (kind `static`) |
-| 20 | Time and clock skew | T/O | `claim { never billing uses clock(kind=wall); }` (CLAIM004) today. The skew magnitude is a runtime fact: `attests` with `assumed ... until=` |
+| 20 | Time and clock skew | T/O | `claim { never billing uses clock(kind=wall); }` (CLAIM004) today. The skew magnitude is a runtime fact: a statement-form `assumed "..." ... until=` |
 | 21 | Observability: a critical step emits an audit event | A | `claim { always play.system.charges uses audit.emit; }` (CLAIM006), the dual of `never` |
 | 22 | Disaster recovery: RTO, RPO | A/O | `offers rpo = 5 min; offers rto = 30 min;`. RPO binds to backup or replication config (GUAR003). RTO is only ever measured by a drill: class C, and the honest static state is Unresolved (section 5) |
 | 23 | Third-party SaaS | T | `actor psp : external { in node psp_api; }`, `node psp_api : foreign { kind external; }`, `step psp.authorizes : open { ok, declined };`, `may net.connect("api.psp.example")` |

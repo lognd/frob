@@ -149,7 +149,7 @@ claim no_frob_to_grimble {
 | Field | Clause | Type | Required | Meaning |
 |---|---|---|---|---|
 | name | `claim NAME` | name | yes | |
-| what | `noflow A -> B;` or `reach A -> B;` or `never NODE uses ATOM;` or `bound METRIC TARGET <= Q;` or `attests "STATEMENT" [on NODE];` | exactly one | yes | the proposition. `noflow` and `reach` take node refs; `never` takes a node ref and a capability atom with optional `(ARGS)` and is judged against the code the node owns (below); `bound` takes a metric (`age`, `rate`, `latency`, `size`, `utilization`), a TARGET and a quantity of the metric's dimension. TARGET is a node or flow, or a planning entity (a step, scenario, goal or system; D158): `bound latency pump.infuse <= 50 ms;` is the time budget of the scenario `pump.infuse`. `attests` is the assumption form with no flow proposition (below). `independent` and `readers(x) == S` of v1 had no surface and stay out |
+| what | `noflow A -> B;` or `reach A -> B;` or `never NODE uses ATOM;` or `bound METRIC TARGET <= Q;` or `assumed "STATEMENT" [on NODE] because="WHY" owner=ID until=DATE;` | exactly one | yes | the proposition. `noflow` and `reach` take node refs; `never` takes a node ref and a capability atom with optional `(ARGS)` and is judged against the code the node owns (below); `bound` takes a metric (`age`, `rate`, `latency`, `size`, `utilization`), a TARGET and a quantity of the metric's dimension. TARGET is a node or flow, or a planning entity (a step, scenario, goal or system; D158): `bound latency pump.infuse <= 50 ms;` is the time budget of the scenario `pump.infuse`. the statement-form `assumed` is the assumption form with no flow proposition (below). `independent` and `readers(x) == S` of v1 had no surface and stay out |
 | proof | `proof LEVEL;` | `L1`..`L5` | no, default from `[grimble] default_proof` | the required rung. The rung ladder is an ordered label to the kernel; its meaning is G03 |
 | assumed | `assumed because="..." until=DATE owner=IDENT [ticket="..."];` | the debt key set (7); `because`, `until` and `owner` required | no | the claim is an assumption: named, owned, expiring (v1 `assume`); past `until` is REFUTED, as in v1. `review=DATE` is the major-2 spelling of `until=` (MDL012) |
 | evidence | `verified_by SEL;` | list | no | what discharges the claim above L1: test units or a document unit (a markdown anchor is a unit, 4.5.1); the one evidence clause of 8.3. `evidence tests SEL;` and `evidence ref "S";` are the deprecated major-2 spellings |
@@ -161,27 +161,28 @@ Verdicts: a `noflow` with a declared flow path, or a `reach` with none, is REFUT
 CLAIM005 (opt-in) is a lexical taint check over Python and Rust: a name assigned from a secret-named environment read (a variable containing KEY, SECRET, TOKEN, PASSWORD or CREDENTIAL) that reaches a print, log or HTTP call fires, unless the value passes through a symbol a node declares with `provides secret.declassify via SEL;`. It runs only when some node declares that boundary, sees one function at a time, and is not interprocedural.
 
 <!-- frob:ticket 01M4FGYK3ZMG2PFK5FF7N3TMXS -->
-The `attests` proposition. Many v1 assumptions state no flow at all: a
+The statement-form `assumed`. Many v1 assumptions state no flow at all: a
 weakness the team accepts (`weakness:CWE-78:vet`), a data handling duty
 (`pii:email:retention`). Encoding one as a `noflow` would be a false
-proposition the kernel REFUTES, so `attests "STATEMENT" [on NODE];` says
-only "an owner states this holds". STATEMENT is a non-empty string (empty
-is MDL008); `on NODE` names the node it is about (an unresolved or
-non-node ref is MDL006; without it the claim is about the whole model).
-An `attests` requires `assumed` (MDL008 otherwise: an attestation with no
-owner or expiry is not an assumption anyone holds); for the other forms
-`assumed` stays optional. The model cannot decide an `attests`: with no
-evidence it is Unresolved "attested by OWNER, no evidence" (CLAIM003)
-whatever its `proof`, never PROVED by say-so and never REFUTED by the flow
-graph; with evidence the kernel (G03) assigns the verdict of an evidenced
-`assumed` claim at the declared rung; a past `until` is REFUTED. An
-`extend` may not set `attests` (a scalar, MDL008).
+proposition the kernel REFUTES, so `assumed "STATEMENT" [on NODE]
+because="WHY" owner=ID until=DATE;` says only "an owner assumes this
+holds". It replaces the old `attests` plus a separate `assumed` clause
+(`attests` is now MDL000 and names this form; debt-forms.md 4.2). STATEMENT
+is a non-empty string (empty is MDL008); `on NODE` names the node it is
+about (an unresolved or non-node ref is MDL006; without it the claim is
+about the whole model). A statement pins nothing, so `because`, `owner` and
+`until` are all required (MDL008); for the other forms a separate `assumed`
+clause stays optional. The model cannot decide it: with no evidence it is
+Unresolved "attested by OWNER, no evidence" (CLAIM003) whatever its
+`proof`, never PROVED by say-so and never REFUTED by the flow graph; with
+evidence the kernel (G03) assigns the verdict of an evidenced `assumed`
+claim at the declared rung; a past `until` is REFUTED. An `extend` may not
+set it (a scalar, MDL008).
 
 ```
 claim cwe_78_vet {
   attr id = "weakness:CWE-78:vet";
-  attests "shell arguments are vetted before exec" on shell;
-  assumed because="inputs come from argv only" until=2026-10-15 owner=logan;
+  assumed "shell arguments are vetted before exec" on shell because="inputs come from argv only" until=2026-10-15 owner=logan;
   verified_by "docs/threat/cwe-78.md";
 }
 ```

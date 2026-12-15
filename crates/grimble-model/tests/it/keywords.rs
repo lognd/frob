@@ -76,6 +76,7 @@ fn item_heads_equal_the_spec_row() {
 fn title_is_deprecated_not_a_table_word_and_chain_is() {
     assert!(!is_table_word("title"));
     assert!(is_table_word("chain"));
-    assert!(is_table_word("attests"));
+    assert!(!is_table_word("attests"));
+    assert!(is_table_word("assumed"));
     assert!(!is_table_word("widget"));
 }

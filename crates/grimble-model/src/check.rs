@@ -9,7 +9,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 use gob_directives::is_full_ulid;
-use gob_rules::{Finding, Registry, RequiredReason, RuleId, Severity};
+use gob_rules::{
+    Finding, Registry, RequiredReason, RuleId, Severity, UNKNOWN_REASONS, is_unknown_reason,
+};
 use gob_text::{FileInterner, Span as TextSpan, TextRange};
 use gob_walk::selector::{Expr, Node};
 
@@ -221,17 +223,6 @@ pub const GUARD_RULES: [(&str, &str); 7] = [
     ("SYS003", "fix the binding the message names"),
 ];
 
-/// The reason codes a capability exception's `reason=` may name: the kinds of undecidable use it passes.
-// frob:ticket 01M9X0DXEKKWG38QJS3PHSRJW8
-pub const UNKNOWN_REASONS: [&str; 6] = [
-    "unresolved-edge",
-    "unresolved-argument",
-    "may-only-owner",
-    "no-detector",
-    "unknown-dep",
-    "unseen-remainder",
-];
-
 /// The default longest an `accept` may run, in days (`[grimble] accept_max_days`).
 pub const DEFAULT_ACCEPT_MAX_DAYS: u32 = 90;
 
@@ -330,7 +321,14 @@ fn allowed(kind: EntityKind, key: &str) -> bool {
         EntityKind::Contract => matches!(key, "shape" | "versioning"),
         EntityKind::Claim => matches!(
             key,
-            "noflow" | "reach" | "never" | "attests" | "bound" | "proof" | "assumed" | "evidence"
+            "noflow"
+                | "reach"
+                | "never"
+                | "assumed statement"
+                | "bound"
+                | "proof"
+                | "assumed"
+                | "evidence"
         ),
         EntityKind::Vmodel => {
             matches!(
@@ -368,7 +366,7 @@ fn is_list(key: &str) -> bool {
 
 fn scalar_group(key: &str) -> &str {
     match key {
-        "noflow" | "reach" | "never" | "attests" | "bound" => "what",
+        "noflow" | "reach" | "never" | "assumed statement" | "bound" => "what",
         k => k,
     }
 }
@@ -1312,47 +1310,36 @@ impl<'a> Checker<'a> {
                 rec.entity.name.span,
             ),
         };
-        let attests = clauses
-            .iter()
-            .find(|c| matches!(c.kind, ClauseKind::What(ClaimWhat::Attests { .. })));
-        if let Some(att) = attests {
-            self.attests_verdict(rec, att.span, anchor);
+        let statement = clauses.iter().find_map(|c| match &c.kind {
+            ClauseKind::What(ClaimWhat::Assumed { attrs, .. }) => Some((c.span, attrs)),
+            _ => None,
+        });
+        if let Some((at, attrs)) = statement {
+            self.assumed_statement_verdict(rec, at, attrs, anchor);
             return;
         }
         let v = crate::claim::evidence_verdict(&rec.full, rung, has_evidence);
         self.claim_verdict(rec, span, &v, anchor);
     }
 
-    /// An `attests` needs `assumed` (MDL008) and, with no evidence, is Unresolved (grmb-spec 4.4).
-    fn attests_verdict(&mut self, rec: &EntityRec<'_>, span: Span, anchor: &str) {
-        let clauses = &rec.entity.clauses;
-        let owner = clauses.iter().find_map(|c| match &c.kind {
-            ClauseKind::Assumed(kvs) => kvs
-                .iter()
-                .find(|kv| kv.key.text == "owner")
-                .map(|kv| crate::text::value_text(&kv.value.value)),
-            _ => None,
-        });
-        let assumed = clauses
+    /// A statement-form `assumed` with no evidence is Unresolved, naming its owner (grmb-spec 4.4).
+    fn assumed_statement_verdict(
+        &mut self,
+        rec: &EntityRec<'_>,
+        span: Span,
+        attrs: &[KeyVal],
+        anchor: &str,
+    ) {
+        let owner = attrs
             .iter()
-            .any(|c| matches!(c.kind, ClauseKind::Assumed(_)));
-        if !assumed {
-            self.raise(
-                "MDL008",
-                None,
-                rec.file,
-                span,
-                format!(
-                    "claim `{}` attests without `assumed`; an attestation with no owner or expiry is not an assumption anyone holds",
-                    rec.full
-                ),
-                anchor,
-            );
-        }
-        let has_evidence = clauses
+            .find(|kv| kv.key.text == "owner")
+            .map(|kv| crate::text::value_text(&kv.value.value));
+        let has_evidence = rec
+            .entity
+            .clauses
             .iter()
             .any(|c| matches!(c.kind, ClauseKind::Evidence(_)));
-        let v = crate::claim::attests_verdict(owner.as_deref(), has_evidence);
+        let v = crate::claim::assumed_statement_verdict(owner.as_deref(), has_evidence);
         self.claim_verdict(rec, span, &v, anchor);
     }
 
@@ -1405,7 +1392,10 @@ impl<'a> Checker<'a> {
             EntityKind::Node => &[("clearance", &["clearance"])],
             EntityKind::Flow => &[("label", &["label"])],
             EntityKind::Contract => &[("shape", &["shape"])],
-            EntityKind::Claim => &[("what", &["noflow", "reach", "never", "attests", "bound"])],
+            EntityKind::Claim => &[(
+                "what",
+                &["noflow", "reach", "never", "assumed statement", "bound"],
+            )],
             EntityKind::Vmodel => &[("kind", &["kind"]), ("level", &["level"])],
             EntityKind::Pack => &[("ref", &["ref"]), ("version", &["version"])],
             EntityKind::Template => &[("exempt", &["exempt"])],
@@ -1720,49 +1710,7 @@ impl<'a> Checker<'a> {
                     );
                 }
             }
-            ClauseKind::Assumed(kvs) => {
-                for k in ["owner", "until", "because"] {
-                    // `review=` is the bridged major-2 spelling of `until=` (grmb-spec 7, D160)
-                    let alt = if k == "until" { "review" } else { k };
-                    if !kvs.iter().any(|kv| kv.key.text == k || kv.key.text == alt) {
-                        self.raise(
-                            "MDL008",
-                            None,
-                            rec.file,
-                            c.span,
-                            format!("`assumed` requires `{k}=`"),
-                            anchor,
-                        );
-                    }
-                }
-                for kv in kvs {
-                    if kv.key.text == "review" {
-                        tracing::debug!(span = %kv.key.span, "bridged `review=` key; reporting MDL012");
-                        self.raise(
-                            "MDL012",
-                            None,
-                            rec.file,
-                            kv.key.span,
-                            "`review=` is a deprecated spelling; write `until=` (grmb-spec 7, 11.1)"
-                                .to_owned(),
-                            anchor,
-                        );
-                    }
-                    if matches!(kv.key.text.as_str(), "review" | "until")
-                        && !matches!(kv.value.value, Value::Date(_))
-                    {
-                        self.raise(
-                            "MDL009",
-                            None,
-                            rec.file,
-                            kv.value.span,
-                            format!("`{}=` needs a date", kv.key.text),
-                            anchor,
-                        );
-                    }
-                    self.value_dates(rec, &kv.value.value, kv.value.span, anchor);
-                }
-            }
+            ClauseKind::Assumed(kvs) => self.assumed_keys(rec, c.span, kvs, anchor),
             ClauseKind::Level(i) => {
                 let canon = canonical_level(&i.text);
                 let known = LEVEL_PAIRS.iter().any(|(a, b)| *a == canon || *b == canon);
@@ -1856,6 +1804,51 @@ impl<'a> Checker<'a> {
         }
     }
 
+    /// The keys of an `assumed` in either form: `owner`, `until` and `because` are required and dates are dates.
+    fn assumed_keys(&mut self, rec: &EntityRec<'_>, span: Span, kvs: &[KeyVal], anchor: &str) {
+        for k in ["owner", "until", "because"] {
+            // `review=` is the bridged major-2 spelling of `until=` (grmb-spec 7, D160)
+            let alt = if k == "until" { "review" } else { k };
+            if !kvs.iter().any(|kv| kv.key.text == k || kv.key.text == alt) {
+                self.raise(
+                    "MDL008",
+                    None,
+                    rec.file,
+                    span,
+                    format!("`assumed` requires `{k}=`"),
+                    anchor,
+                );
+            }
+        }
+        for kv in kvs {
+            if kv.key.text == "review" {
+                tracing::debug!(span = %kv.key.span, "bridged `review=` key; reporting MDL012");
+                self.raise(
+                    "MDL012",
+                    None,
+                    rec.file,
+                    kv.key.span,
+                    "`review=` is a deprecated spelling; write `until=` (grmb-spec 7, 11.1)"
+                        .to_owned(),
+                    anchor,
+                );
+            }
+            if matches!(kv.key.text.as_str(), "review" | "until")
+                && !matches!(kv.value.value, Value::Date(_))
+            {
+                self.raise(
+                    "MDL009",
+                    None,
+                    rec.file,
+                    kv.value.span,
+                    format!("`{}=` needs a date", kv.key.text),
+                    anchor,
+                );
+            }
+            self.value_dates(rec, &kv.value.value, kv.value.span, anchor);
+        }
+    }
+
     fn what(&mut self, rec: &EntityRec<'_>, w: &ClaimWhat, anchor: &str) {
         match w {
             ClaimWhat::Noflow(a, b) | ClaimWhat::Reach(a, b) => {
@@ -1887,17 +1880,22 @@ impl<'a> Checker<'a> {
                     anchor,
                 );
             }
-            ClaimWhat::Attests { statement, on } => {
+            ClaimWhat::Assumed {
+                statement,
+                on,
+                attrs,
+            } => {
                 if statement.value.is_empty() {
                     self.raise(
                         "MDL008",
                         None,
                         rec.file,
                         statement.span,
-                        "`attests` needs a non-empty statement".to_owned(),
+                        "`assumed` needs a non-empty statement".to_owned(),
                         anchor,
                     );
                 }
+                self.assumed_keys(rec, statement.span, attrs, anchor);
                 if let Some(n) = on {
                     self.resolve_kind(
                         (rec.file, &rec.ctx),
@@ -2099,9 +2097,7 @@ impl<'a> Checker<'a> {
                 ("because" | "atom", Value::Str(s)) => !s.trim().is_empty(),
                 ("owner", v) => owner_ok(v),
                 ("at", Value::Str(s)) => parse_exception_at(s).is_some(),
-                ("reason", Value::Str(s) | Value::Ident(s)) => {
-                    UNKNOWN_REASONS.contains(&s.as_str())
-                }
+                ("reason", Value::Str(s) | Value::Ident(s)) => is_unknown_reason(s),
                 ("ticket", Value::Str(s)) => is_full_ulid(s),
                 ("until", Value::Date(d)) => date_ok(d),
                 _ => false,

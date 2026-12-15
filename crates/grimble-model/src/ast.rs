@@ -288,12 +288,14 @@ pub enum ClaimWhat {
         /// The optional `(ARGS)` that narrow the claim to uses passing a matching argument.
         args: Vec<Spanned<String>>,
     },
-    /// `attests "STATEMENT" [on NODE];`: an owner states that the proposition holds (grmb-spec 4.4).
-    Attests {
-        /// The attested statement.
+    /// `assumed "STATEMENT" [on NODE] because= owner= until=;`: an owner assumes a sentence the kernel cannot decide (debt-forms.md 4.2).
+    Assumed {
+        /// The assumed statement.
         statement: Spanned<String>,
         /// The node the statement is about; the whole model when absent.
         on: Option<RefPath>,
+        /// The `because`, `owner` and `until` keys; a statement pins nothing, so `until` is required.
+        attrs: Vec<KeyVal>,
     },
     /// `bound METRIC TARGET <= Q;`
     Bound {

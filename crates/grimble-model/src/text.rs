@@ -178,7 +178,7 @@ pub fn clause_key(k: &ClauseKind) -> &'static str {
         ClauseKind::What(ClaimWhat::Noflow(..)) => "noflow",
         ClauseKind::What(ClaimWhat::Reach(..)) => "reach",
         ClauseKind::What(ClaimWhat::Never { .. }) => "never",
-        ClauseKind::What(ClaimWhat::Attests { .. }) => "attests",
+        ClauseKind::What(ClaimWhat::Assumed { .. }) => "assumed statement",
         ClauseKind::What(ClaimWhat::Bound { .. }) => "bound",
         ClauseKind::Proof(_) => "proof",
         ClauseKind::Assumed(_) => "assumed",
@@ -333,10 +333,20 @@ pub fn clause_text(k: &ClauseKind) -> String {
             };
             format!("never {} uses {}{args}", subject.written(), atom_text(atom))
         }
-        ClauseKind::What(ClaimWhat::Attests { statement, on }) => match on {
-            Some(n) => format!("attests {} on {}", quote(&statement.value), n.written()),
-            None => format!("attests {}", quote(&statement.value)),
-        },
+        ClauseKind::What(ClaimWhat::Assumed {
+            statement,
+            on,
+            attrs,
+        }) => {
+            let on = on
+                .as_ref()
+                .map_or_else(String::new, |n| format!(" on {}", n.written()));
+            format!(
+                "assumed {}{on} {}",
+                quote(&statement.value),
+                key_vals_text(attrs)
+            )
+        }
         ClauseKind::What(ClaimWhat::Bound {
             metric,
             target,

@@ -592,7 +592,7 @@ child by this placement alone):
 | `noflow A -> B` `reach A -> B` | `apply(kind=noflow\|reach)(ref(A); ref(B))` in the claim body | exp | |
 | `bound M T <= Q` | `apply(kind=bound)(lit(ident, M); ref(T); lit(quantity, Q))` | exp | |
 | `proof L` | `attr(name=proof)(unit; lit(ident, L))` | decl | |
-| `attests "S" [on N]` | `apply(kind=attests)(lit(string, S); ref(N)?)` in the claim body | exp | |
+| `assumed "S" [on N] KEYS` | `apply(kind=assumed)(lit(string, S); ref(N)?; unordered(attr(...)))` in the claim body | exp | |
 | `assumed because=.. until=.. owner=.. [ticket=..]` | `attr(name=assumed)(unit; group(unordered)(attr(because), attr(until), attr(owner), attr(ticket)?))` | decl | the bridged `review=` produces `attr(until)` (one digest for both spellings) |
 | `verified_by SEL [for e.v]`, `verified_by manual because=..` | `attr(name=verified_by)(unit; apply(kind=select) or attr(name=manual)(lit(string)); apply(kind=arm_ref)(ref(e); lit(ident, v))?)` | decl | the deprecated `evidence tests SEL`, `evidence ref "S"` and the `runnable` of a test vmodel produce the same term (one digest for both spellings) |
 | vmodel `kind`, `level` | `attr(name=kind)`, `attr(name=level)` with `lit(ident)` | decl | alias levels print canonical |

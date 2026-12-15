@@ -123,11 +123,11 @@ pub fn evidence_verdict(claim: &str, proof: &str, has_evidence: bool) -> Verdict
     verdict
 }
 
-/// Decide an `attests`: the model cannot decide it, so with no evidence it is Unresolved
+/// Decide a statement-form `assumed`: the model cannot decide it, so with no evidence it is Unresolved
 /// ("attested by OWNER, no evidence") whatever its `proof`, never satisfied by say-so.
 ///
 /// With evidence the kernel assigns the verdict (G03), so the model raises nothing.
-pub fn attests_verdict(owner: Option<&str>, has_evidence: bool) -> Verdict {
+pub fn assumed_statement_verdict(owner: Option<&str>, has_evidence: bool) -> Verdict {
     if has_evidence {
         return Verdict::Satisfied;
     }
@@ -135,6 +135,6 @@ pub fn attests_verdict(owner: Option<&str>, has_evidence: bool) -> Verdict {
         "attested by {}, no evidence",
         owner.unwrap_or("an unnamed owner")
     ));
-    tracing::debug!(?owner, "attests has no evidence");
+    tracing::debug!(?owner, "assumed statement has no evidence");
     verdict
 }

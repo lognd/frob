@@ -11,7 +11,6 @@ pub const KEYWORDS: &[&str] = &[
     "as",
     "assumed",
     "at",
-    "attests",
     "attr",
     "blocked_by",
     "bound",
@@ -140,6 +139,7 @@ pub fn renamed_word(word: &str) -> Option<&'static str> {
         "ambient" => Some("on_fault"),
         "escalate" => Some("propagate"),
         "excuse" | "excuses" => Some("exempt"),
+        "attests" => Some("assumed"),
         "defer" | "hotfix" => Some("accept"),
         _ => None,
     }
@@ -152,6 +152,11 @@ pub fn renamed_message(word: &str) -> Option<String> {
         "defer" | "hotfix" => Some(format!(
             "`{word}` was removed; write `accept RULE ticket=\"ULID\" owner=NAME until=DATE because=\"WHY\"`"
         )),
+        // debt-forms.md 5: the statement and its assumption are one clause.
+        "attests" => Some(
+            "`attests` was removed; write `assumed \"STATEMENT\" [on NODE] because=\"WHY\" owner=NAME until=DATE;`, folding in the separate `assumed` clause"
+                .to_owned(),
+        ),
         "excuses" => Some(
             "`excuses` was removed; write `exempt ATOM for SELECTOR because=\"WHY\"`, or a `may` grant"
                 .to_owned(),

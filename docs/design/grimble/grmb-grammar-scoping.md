@@ -135,7 +135,7 @@ claim     = "claim" name "{" { what | "proof" ident ";" | assumed | common } "}"
 what      = ( "noflow" | "reach" ) ref "->" ref ";"
           | "never" ref "uses" atom ";"
           | "bound" ident ref "<=" quantity ";"
-          | "attests" string [ "on" ref ] ";" ;
+          | "assumed" string [ "on" ref ] { keyval } ";" ;
 assumed   = "assumed" { keyval } ";" ;                       (* the debt key set, 7 *)
 vmodel    = "vmodel" name "{" { "kind" ident ";" | "level" ident ";" | "ref" string ";"
           | link | "runnable" selector ";" | "manual" keyval ";" | common } "}" ;
