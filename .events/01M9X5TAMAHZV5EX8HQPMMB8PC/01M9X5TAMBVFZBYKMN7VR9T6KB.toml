@@ -1,0 +1,10 @@
+kind = "create"
+title = "grimble: fix Rust receiver typing so the 18 agent-added accepts in design/model.grmb can be removed"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+body = "Until fixed, rewrite their text to 'pending receiver typing, unreviewed'."
+at = "2026-12-15T15:40:55Z"
+actor = "lognd"
+rev = 1
