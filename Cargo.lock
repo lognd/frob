@@ -1277,7 +1277,6 @@ dependencies = [
  "frob-release",
  "frob-tests",
  "frob-worktree",
- "globset",
  "gob-cache",
  "gob-caps",
  "gob-check",
@@ -1492,7 +1491,6 @@ version = "0.533.6"
 dependencies = [
  "clap",
  "frob-ledger",
- "globset",
  "gob-cli",
  "gob-config",
  "gob-diagnostics",
@@ -1589,7 +1587,6 @@ dependencies = [
  "frob-evidence",
  "frob-ledger",
  "frob-tests",
- "globset",
  "gob-check",
  "gob-config",
  "gob-directives",
@@ -2723,7 +2720,6 @@ name = "gob-check"
 version = "0.533.6"
 dependencies = [
  "blake3",
- "globset",
  "gob-cache",
  "gob-caps",
  "gob-config",
@@ -3068,13 +3064,13 @@ name = "gob-packs"
 version = "0.533.6"
 dependencies = [
  "blake3",
- "globset",
  "gob-ir",
  "gob-path",
  "gob-plan",
  "gob-symbols",
  "gob-text",
  "gob-trust",
+ "gob-walk",
  "proptest",
  "regex",
  "serde",
@@ -3118,7 +3114,6 @@ name = "gob-plan"
 version = "0.533.6"
 dependencies = [
  "criterion",
- "globset",
  "gob-caps",
  "gob-ir",
  "gob-path",
@@ -3127,6 +3122,7 @@ dependencies = [
  "gob-symbols",
  "gob-testsupport",
  "gob-text",
+ "gob-walk",
  "grimble-check",
  "gungraun",
  "insta",
@@ -3452,12 +3448,12 @@ dependencies = [
 name = "grimble-ci"
 version = "0.533.6"
 dependencies = [
- "globset",
  "gob-languages",
  "gob-mdtest",
  "gob-rules",
  "gob-symbols",
  "gob-text",
+ "gob-walk",
  "grimble-verdict",
  "indexmap",
  "serde",

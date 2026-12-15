@@ -108,9 +108,7 @@ const CONFINED: &[Confined] = &[
         api: "globset::{Glob, GlobBuilder, GlobSetBuilder}::new",
         patterns: &["Glob::new(", "GlobBuilder::new(", "GlobSetBuilder::new("],
         owners: &["gob-walk"],
-        allow: &[
-            ("grimble-ci", 1),
-        ],
+        allow: &[],
     },
     Confined {
         api: "std::fs::read_dir",

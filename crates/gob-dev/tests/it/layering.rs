@@ -360,15 +360,13 @@ struct Owned {
 }
 
 // frob:ticket 01M9XB2C5R40NNQAPYT8RVCACW
-/// Third-party crates with a workspace owner, and today's other users (24 grandfathered edges).
+/// Third-party crates with a workspace owner, and today's other users (grandfathered edges).
 /// Remove a crate from `allowed` when it moves to the owner; never add one.
 const OWNED: &[Owned] = &[
     Owned {
         krate: "globset",
         owners: &["gob-walk"],
-        allowed: &[
-            "grimble-ci",
-        ],
+        allowed: &[],
     },
     Owned {
         krate: "walkdir",

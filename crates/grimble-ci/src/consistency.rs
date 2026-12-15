@@ -12,6 +12,7 @@ use std::collections::BTreeSet;
 
 use crate::yaml::Value;
 use gob_rules::Severity;
+use gob_walk::{Dialect, Pattern};
 
 use crate::finding::fire;
 use crate::verbs::unknown_verbs;
@@ -399,23 +400,16 @@ fn entry_glob(pattern: &str) -> (String, bool) {
 /// ending in a plain name) selects everything below it.
 fn selects(pattern: &str, path: &str) -> bool {
     let (glob, ancestors) = entry_glob(pattern);
-    let Ok(glob) = globset::GlobBuilder::new(&glob)
-        .literal_separator(true)
-        .build()
-    else {
+    let Ok(glob) = Pattern::new(&glob, Dialect::PathSegments) else {
         return false;
     };
-    prefix_matches(
-        &glob.compile_matcher(),
-        path,
-        (ancestors, pattern.ends_with('/')),
-    )
+    prefix_matches(&glob, path, (ancestors, pattern.ends_with('/')))
 }
 
 // frob:ticket 01M99NCRBFD9QX817WS0FJ4KY7
 /// True when `matcher` accepts `path` itself (unless the entry is directory-only) or, when
 /// ancestors are allowed, one of its parent directories. `flags` is `(ancestors, dir_only)`.
-fn prefix_matches(matcher: &globset::GlobMatcher, path: &str, flags: (bool, bool)) -> bool {
+fn prefix_matches(matcher: &Pattern, path: &str, flags: (bool, bool)) -> bool {
     let parts: Vec<&str> = path.split('/').collect();
     (1..=parts.len()).any(|n| {
         let is_file = n == parts.len();
