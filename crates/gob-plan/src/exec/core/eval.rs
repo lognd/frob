@@ -181,8 +181,6 @@ pub(crate) struct Eval<'a> {
     views: RefCell<FastMap<ViewKey, Verdict>>,
     /// Spare variable slots for def bodies, reused across calls.
     envs: RefCell<Vec<Env>>,
-    /// A reusable buffer for `resolve(..)` results that are only compared, never kept.
-    scratch: RefCell<String>,
     steps: Cell<u64>,
     /// Snippet matches by op: the byte ranges found in the file text, computed once per run.
     snippets: RefCell<FastMap<OpId, SnippetRanges>>,
@@ -286,7 +284,6 @@ impl<'a> Eval<'a> {
             domains: RefCell::new(domains),
             views: RefCell::default(),
             envs: RefCell::default(),
-            scratch: RefCell::default(),
             steps: Cell::new(0),
             snippets: RefCell::default(),
         }
@@ -443,8 +440,8 @@ impl<'a> Eval<'a> {
         let other = self.borrowed_text(other, env)?;
         let path = self.borrowed_text(&a.operand(), env)??;
         let from = self.borrowed_text(&b.operand(), env)??;
-        let mut buf = self.scratch.borrow_mut();
-        let resolved = super::call::resolve_into(path, from, &mut buf).then_some(buf.as_str());
+        let resolved = super::call::resolve_path(path, from);
+        let resolved = resolved.as_deref();
         let holds = match (resolved, other) {
             (None, None) => matches!(op, CmpOp::Eq | CmpOp::Le | CmpOp::Ge),
             (None, Some(_)) | (Some(_), None) => op == CmpOp::Ne,

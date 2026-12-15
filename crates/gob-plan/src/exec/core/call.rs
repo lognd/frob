@@ -40,37 +40,13 @@ pub(super) fn resolve_str(path: &str, from: &str) -> Datum {
 
 /// Joins `path` onto the directory of `from`, normalising `.` and `..`; a leading `/` is
 /// relative to the repository root. None when the result escapes the root.
-fn resolve_path(path: &str, from: &str) -> Option<String> {
-    let mut out = String::with_capacity(from.len() + path.len() + 1);
-    resolve_into(path, from, &mut out).then_some(out)
-}
-
-/// [`resolve_path`] written into `out` (cleared first): false when the result escapes the root.
-pub(super) fn resolve_into(path: &str, from: &str, out: &mut String) -> bool {
-    out.clear();
+// frob:ticket 01M9XB27J18XT5Z2DZDFD0M6GG
+pub(super) fn resolve_path(path: &str, from: &str) -> Option<String> {
     let base = match path.strip_prefix('/') {
         Some(_) => "",
-        None => from.rsplit_once('/').map_or("", |(dir, _)| dir),
+        None => gob_path::dir_of(from),
     };
-    for seg in base.split('/').chain(path.split('/')) {
-        match seg {
-            "" | "." => {}
-            ".." => {
-                // Dropping the last segment; nothing left to drop escapes the root.
-                if out.is_empty() {
-                    return false;
-                }
-                out.truncate(out.rfind('/').unwrap_or(0));
-            }
-            s => {
-                if !out.is_empty() {
-                    out.push('/');
-                }
-                out.push_str(s);
-            }
-        }
-    }
-    true
+    gob_path::normalize(base, path)
 }
 
 #[cfg(test)]
@@ -93,5 +69,6 @@ mod tests {
             Some("r/b.md")
         );
         assert_eq!(resolve_path("../../b.md", "docs/a.md"), None);
+        assert_eq!(resolve_path("", "docs/a.md").as_deref(), Some("docs"));
     }
 }
