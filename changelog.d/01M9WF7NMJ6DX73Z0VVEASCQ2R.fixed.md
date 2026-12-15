@@ -1,0 +1,1 @@
+The release procedure in docs/contributing/release.md no longer tells the releaser to re-make the release tags onto the docs-regeneration commit, which rule REL001 reports as a moved tag. Tags stay at the cut commit and the docs regeneration is a follow-up commit.
