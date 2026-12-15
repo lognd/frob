@@ -2,7 +2,8 @@
 id = "01M9BFRZJEESEY3SMD525JP5VE"
 title = "gob-symbols: a tuple-struct field receiver (self.0.run()) is typed, so it stops fanning out to every method of that name"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
