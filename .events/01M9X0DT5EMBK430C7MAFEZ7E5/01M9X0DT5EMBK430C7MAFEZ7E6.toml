@@ -1,0 +1,10 @@
+kind = "create"
+title = "grimble: delete verified_by manual and proof L1..L5 rungs"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+body = "Removal described in docs/design/grimble/evidence-strength.md (section 10); pre-v1 free rename applies."
+at = "2026-12-15T14:06:42Z"
+actor = "lognd"
+rev = 1
