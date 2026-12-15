@@ -1,0 +1,9 @@
+kind = "create"
+title = "grimble: rename ambient/escalate/excuse to on_fault/propagate/exempt"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+at = "2026-12-15T13:21:09Z"
+actor = "lognd"
+rev = 1
