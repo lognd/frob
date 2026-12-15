@@ -2,7 +2,8 @@
 id = "01M9NHZMQGATQN45GACSSGPN1S"
 title = "update: the GitHub token is sent to any download URL that merely starts with the API root"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
