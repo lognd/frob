@@ -187,19 +187,23 @@ pub fn scan_with(crates_dir: &Path, declared: &[ProductCrates]) -> Result<(), Re
     }
 }
 
-fn collect_rs(dir: &Path, out: &mut Vec<PathBuf>) -> std::io::Result<()> {
-    let mut entries: Vec<_> = std::fs::read_dir(dir)?
-        .filter_map(Result::ok)
-        .map(|e| e.path())
-        .collect();
-    entries.sort();
-    for p in entries {
-        if p.is_dir() {
-            collect_rs(&p, out)?;
-        } else if p.extension().is_some_and(|e| e == "rs") {
-            out.push(p);
-        }
-    }
+// frob:ticket 01M9XB28QWBZEXR1SVD6JVATKB
+/// Appends every `.rs` file under `dir` (sorted by path) to `out`.
+pub(crate) fn collect_rs(dir: &Path, out: &mut Vec<PathBuf>) -> std::io::Result<()> {
+    std::fs::metadata(dir)?;
+    let config = gob_walk::WalkConfig {
+        size_cap: u64::MAX,
+        ignore_files: false,
+        ..gob_walk::WalkConfig::default()
+    };
+    let found = gob_walk::walk_paths(dir, &config).map_err(std::io::Error::other)?;
+    out.extend(
+        found
+            .files
+            .iter()
+            .filter(|f| f.path.ends_with(".rs"))
+            .map(|f| dir.join(&f.path)),
+    );
     Ok(())
 }
 

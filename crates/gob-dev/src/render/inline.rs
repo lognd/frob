@@ -238,25 +238,14 @@ pub fn extract(path: &str, text: &str) -> Result<Vec<Block>, InlineError> {
 /// Every `.rs` file under `dir`, sorted; none when the directory is absent.
 fn rust_files(dir: &Path) -> Result<Vec<PathBuf>, InlineError> {
     let mut out = Vec::new();
-    let mut stack = vec![dir.to_path_buf()];
-    while let Some(d) = stack.pop() {
-        let entries = match std::fs::read_dir(&d) {
-            Ok(entries) => entries,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
-            Err(source) => return Err(InlineError::Io { path: d, source }),
-        };
-        for entry in entries {
-            let path = entry
-                .map_err(|source| InlineError::Io {
-                    path: d.clone(),
-                    source,
-                })?
-                .path();
-            if path.is_dir() {
-                stack.push(path);
-            } else if path.extension().is_some_and(|e| e == "rs") {
-                out.push(path);
-            }
+    match crate::registry::collect_rs(dir, &mut out) {
+        Ok(()) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(source) => {
+            return Err(InlineError::Io {
+                path: dir.to_path_buf(),
+                source,
+            });
         }
     }
     out.sort();

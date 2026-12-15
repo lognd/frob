@@ -135,7 +135,7 @@ const CONFINED: &[Confined] = &[
             ("gob-check", 2),
             ("gob-cli", 2),
             ("gob-config", 1),
-            ("gob-dev", 18),
+            ("gob-dev", 15),
             ("gob-exec", 1),
             ("gob-frameworks", 2),
             ("gob-git", 2),

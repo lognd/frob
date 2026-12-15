@@ -97,19 +97,14 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), DocsIndexError> {
         path: dir.to_path_buf(),
         source,
     };
-    let mut entries: Vec<PathBuf> = std::fs::read_dir(dir)
-        .map_err(io)?
-        .map(|e| e.map(|e| e.path()))
-        .collect::<Result<_, _>>()
-        .map_err(io)?;
-    entries.sort();
-    for path in entries {
-        if path.is_dir() {
-            walk(&path, out)?;
-        } else {
-            out.push(path);
-        }
-    }
+    std::fs::metadata(dir).map_err(io)?;
+    let config = gob_walk::WalkConfig {
+        size_cap: u64::MAX,
+        ignore_files: false,
+        ..gob_walk::WalkConfig::default()
+    };
+    let found = gob_walk::walk_paths(dir, &config).map_err(|e| io(std::io::Error::other(e)))?;
+    out.extend(found.files.iter().map(|f| dir.join(&f.path)));
     Ok(())
 }
 
