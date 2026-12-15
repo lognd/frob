@@ -1,0 +1,10 @@
+kind = "create"
+title = "grimble: accept owner must resolve to a principal recorded in the approval ledger"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+body = "Reject accept owners that do not resolve to a recorded principal."
+at = "2026-12-15T15:40:54Z"
+actor = "lognd"
+rev = 1
