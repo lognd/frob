@@ -2,7 +2,8 @@
 id = "01M999P2C6XKRKR6R1B3JFP6JX"
 title = "DEAD001 counts one target once when a unit names a function repeatedly or in cfg-gated variants"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
