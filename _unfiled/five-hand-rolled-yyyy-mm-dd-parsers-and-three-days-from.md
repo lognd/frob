@@ -2,7 +2,8 @@
 id = "01M9PXTXEFHFCZK6JN1DTBC9FZ"
 title = "Five hand-rolled YYYY-MM-DD parsers and three days-from-civil copies duplicate gob_time::Day"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
