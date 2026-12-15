@@ -2,7 +2,8 @@
 id = "01M9R5HB8BWCAVWPSTM1JPCB3Z"
 title = "frob test warning for Java points to docs/guides/coverage.md for a 'command' provider recipe that the page does not contain; mvn/gradle are not in default allowed_tools"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
