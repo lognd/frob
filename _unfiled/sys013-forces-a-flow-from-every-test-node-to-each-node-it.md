@@ -2,7 +2,8 @@
 id = "01M9PV5Z0Z3Y3XYVP4DBKT1VY2"
 title = "SYS013 forces a flow from every test node to each node it calls, and each such flow then fails SYS004 and SYS016 so a model with tests cannot be clean"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"
