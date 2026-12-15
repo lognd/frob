@@ -119,7 +119,7 @@ A `via` unit is refused with **FLOW005** and a reason when it: cannot refuse or 
 |---|---|---|---|---|
 | `bound` | A | section 2 rows 1 to 3, and a sentence exists | the model | - |
 | `enforcer` | B | one unit (or a written set) is the check | inference, or `via` | evidence |
-| `mediated` | B | every port is guarded by the enforcer | refuted by FLOW004 from one `Must` witness. Proven only by a **routing certificate** (10.2). A port whose guard is undecided is discharged for that port by a negative item that enters at that port | a test alone, for the whole boundary: a test shows one door |
+| `guarded` | B | every port is guarded by the enforcer | refuted by FLOW004 from one `Must` witness. Proven only by a **routing certificate** (10.2). A port whose guard is undecided is discharged for that port by a negative item that enters at that port | a test alone, for the whole boundary: a test shows one door |
 | `enforced` | C, derived critical (ES 5) | the enforcer refuses what the sentence says must be refused | two kinds of evidence (ES 5), at least one item **negative** (section 11); with `via a, b`, one negative item per unit | a certificate: nothing static says what a check checks |
 
 ### 6.2 Routing certificate against negative test
@@ -128,9 +128,9 @@ A `via` unit is refused with **FLOW005** and a reason when it: cannot refuse or 
 |---|---|---|
 | question | is there a way in that skips the enforcer? | does the enforcer refuse? |
 | quantifier | every port (universal) | one port (existential) |
-| produced by | the tool, from registration facts; printed by `grimble explain proof BOUNDARY mediated` | the author; cited with `verified_by` |
+| produced by | the tool, from registration facts; printed by `grimble explain proof BOUNDARY guarded` | the author; cited with `verified_by` |
 | cannot show | that the check is right | that no other door exists |
-| before CP slice 1 | does not exist: `mediated` reads `not refuted (7 ports guarded)`, which is not a pass and not a finding | owed today |
+| before CP slice 1 | does not exist: `guarded` reads `not refuted (7 ports guarded)`, which is not a pass and not a finding | owed today |
 | absent | no finding (FLOW004 still refutes) | PLAN005 / VMOD021, an Error for a critical obligation |
 
 A positive test (a valid token is accepted) is evidence of nothing for a boundary: a system with no guard passes it. It may be the second kind; it is never the negative item.
@@ -239,7 +239,7 @@ Until a framework has rows, its boundaries need `via` and are judged by G3 only,
 
 ### 10.2 Proof certificates (CP)
 
-`mediated` is a universal claim, so `proven` exists only with a certificate (CP rule 1). Scope `U`: every registration unit of the checking node, the attachment sites, and the enforcer. Premises: CP's P1, P2, P4 (decorators and middleware are implicit calls) and P6, plus three of its own:
+`guarded` is a universal claim, so `proven` exists only with a certificate (CP rule 1). Scope `U`: every registration unit of the checking node, the attachment sites, and the enforcer. Premises: CP's P1, P2, P4 (decorators and middleware are implicit calls) and P6, plus three of its own:
 
 | Premise | Holds when | Unresolved reason |
 |---|---|---|
@@ -247,7 +247,7 @@ Until a framework has rows, its boundaries need `via` and are judged by G3 only,
 | guard-decided | every port has a guard of one shape, unconditional, with its order decided | `guard-conditional`, `order-unknown`, `guard-opaque` |
 | token-closed (G1 only) | every constructor of `T` is inside `E`. Rust: private fields and no derive, by the compiler. Elsewhere: P3 and P6 over the node, so often Unresolved | `open-edge`, `dynamic` |
 
-It rests on no effect row, so it needs CP slices 1, 2 and 4 only. A certificate resting on a `via` unit in a framework with no rows is `proven on assumptions`. It discharges `mediated` and nothing else; trust level, `accept` and baselines do not turn a premise into Holds. Until slice 1, CP 6 applies: no `proven`, and FLOW004 still refutes.
+It rests on no effect row, so it needs CP slices 1, 2 and 4 only. A certificate resting on a `via` unit in a framework with no rows is `proven on assumptions`. It discharges `guarded` and nothing else; trust level, `accept` and baselines do not turn a premise into Holds. Until slice 1, CP 6 applies: no `proven`, and FLOW004 still refutes.
 
 ### 10.3 Independent approval (IA)
 
@@ -316,7 +316,7 @@ boundary b_session   endorse f_web_api : authenticated -> trusted      "only sig
              POST /transfers     api/routes.py:31   G2 router dependency   api/routes.py:9  APIRouter(dependencies=[Depends(verify_session)])
              GET  /statement     api/routes.py:58   G1 token               session: Session = Depends(verify_session); Session is built only in verify_session
              ... 5 more, all G2
-  mediated   not refuted (7 of 7 guarded)   not proven: P4 decorator api/routes.py:57 @cached is not resolved
+  guarded   not refuted (7 of 7 guarded)   not proven: P4 decorator api/routes.py:57 @cached is not resolved
   enforced   critical: needs 2 kinds, has 2 (test, property)
              negative  test_rejects_forged_token   enters POST /transfers, asserts r.status_code == 401 (= L22)
   approved   2026-12-15 by reviewer:rev-a   facets: sentence, pair, enforcer, refusal, evidence
@@ -347,11 +347,11 @@ boundary b_session   endorse f_web_api : authenticated -> trusted      "only sig
 | B5 | **Evidence**: RR's `boundary` row, `not-negative`, the widened `mocked` (section 11) | EF slice 6 (the walk) | rows 1, 7 (tests still count) and 8; a test asserting `== 200` is cited: VMOD021 `not-negative`; `explain reach` for `test_rejects_forged_token` ends at the port and names `verify_session` |
 | B6 | **One sanitizer**: CLAIM005 reads `declassify` enforcers; `provides secret.declassify` is MDL000 with the replacement; sink-atom out ports; CAP 9.1 loses `sanitize` | B2 | every existing CLAIM005 corpus case gives the same verdict after its model is migrated; the migration message's text parses |
 | B7 | **Approval**: class `boundary`, the facets of 6.3, `stale` naming the facet | IA A4 | rewording the sentence stales the approval and un-counts no item; re-wrapping it stales nothing; row 7; S9 (a changed inferred enforcer is `stale (enforcer)`); deleting every approval removes no finding |
-| B8 | **Routing certificate** | CP slices 1, 2, 4 | no fixture yields `mediated: proven` with an Unresolved premise; a `CRUDRouter` use voids it (`port-unknown`); the bank proves `b_webhook` and not `b_session` (P4) |
+| B8 | **Routing certificate** | CP slices 1, 2, 4 | no fixture yields `guarded: proven` with an Unresolved premise; a `CRUDRouter` use voids it (`port-unknown`); the bank proves `b_webhook` and not `b_session` (P4) |
 
 Order: B0 and B1 first (model-only, and they end the cheapest waiver in the language); B2, B3 with LK K0 and K4; B4 to B6 in any order; B7 with IA A4; B8 last. FLOW004 needs no completeness and ships before any proof.
 
-**Edits owed elsewhere** (not made here): RR 2 and 3 (section 11). grmb-entities 4.6, grmb-grammar-scoping 4.10: the grammar of section 1; `clearance` required (4.2 row); `verified_by` on a boundary. grmb-lexical 2.6: `via` gains the boundary position; `when` leaves the table. grmb-rules: FLOW004, FLOW005. CP: B1, section 10 row 1 and slice 12 point here; PLAN063 loses `boundary-bypassed`; PLAN070 is not created (it is FLOW005). ES 3: boundary obligations are `mediated` and `enforced`. CAP 5.3 and 9.1: section 8. LK 6.2: `link-into-boundary`. IA 4: class `boundary`. SP 7.1, DS 4 examples: drop `when`, add the sentence. README index: a row for this page.
+**Edits owed elsewhere** (not made here): RR 2 and 3 (section 11). grmb-entities 4.6, grmb-grammar-scoping 4.10: the grammar of section 1; `clearance` required (4.2 row); `verified_by` on a boundary. grmb-lexical 2.6: `via` gains the boundary position; `when` leaves the table. grmb-rules: FLOW004, FLOW005. CP: B1, section 10 row 1 and slice 12 point here; PLAN063 loses `boundary-bypassed`; PLAN070 is not created (it is FLOW005). ES 3: boundary obligations are `guarded` and `enforced`. CAP 5.3 and 9.1: section 8. LK 6.2: `link-into-boundary`. IA 4: class `boundary`. SP 7.1, DS 4 examples: drop `when`, add the sentence. README index: a row for this page.
 
 ## 14. Remaining decisions for the owner
 
@@ -368,12 +368,12 @@ Order: B0 and B1 first (model-only, and they end the cheapest waiver in the lang
 
 - **Not proved by anything here**, printed by `explain` as limits: that the enforcer is correct beyond its tests; that production runs this router and this middleware order; that no other process reaches a store around the node (that is `never` and the store grants); a session revoked after the check; a skip inside the enforcer that its tests do not exercise; whether a `declassify` test asserts absence.
 - **Deployment bypass** (a network path around a gateway, S6) is outside code facts; `noflow` and DS GUAR003 cover the committed part.
-- **Words.** `mediated`, `enforced`, "port", "guard", "enforcer", the reasons of section 7 and the class `boundary` were **not polled**; poll before slice B2. `via` on a boundary was polled in LA 5.3 (the blind reader named the unit correctly and missed the consequence), so FLOW004 and the doc line must carry it: "every way in goes through this unit".
+- **Words.** `guarded`, `enforced`, "port", "guard", "enforcer", the reasons of section 7 and the class `boundary` were **not polled**; poll before slice B2. `via` on a boundary was polled in LA 5.3 (the blind reader named the unit correctly and missed the consequence), so FLOW004 and the doc line must carry it: "every way in goes through this unit".
 - **Sources.** Read in full for this page: LA, LK, CP, RR, EF, IA, CC; SP 7.1, CAP 9, ES 5 and the MDL rule table by section. Code facts (what `kernel.rs`, `check.rs`, `caps/taint.rs` and `relation.rs` do today) are taken from LA 1 and were not re-read; no code was run. FLOW004 and FLOW005 were checked unused in `crates/` and `docs/` outside LA. The framework rows of section 9 are from LA 2 and from memory, and should be checked per framework in slice B3.
 
 ## Decisions recorded 2026-12-15
 
-Owner rulings A (head kept, truly bound, ambiguity enumerated), B (`when` deleted, `///` carries the sentence), C (entry ports, `via` only on ambiguity), E (`clearance` required) are applied above. The six remaining decisions were delegated to the coordinator, who took the recommended option in each: (1) class `boundary` at tier `review`, gating at land and release; (2) a written `via a, b` is allowed; (3) a sanitizer inside one node is modelled as a node and a flow (one spelling); (4) a negative test entering at an undecided port discharges it; (5) several candidates prefer the unit holding a `verifier` pack row, else FLOW005; (6) a shared-library enforcer is allowed at trust B or above. Ticket ~X8NGY6Z. Kill line: if the Haiku litmus on `mediated`/`enforced`/`enforcer` fails, rename before slice B2.
+Owner rulings A (head kept, truly bound, ambiguity enumerated), B (`when` deleted, `///` carries the sentence), C (entry ports, `via` only on ambiguity), E (`clearance` required) are applied above. The six remaining decisions were delegated to the coordinator, who took the recommended option in each: (1) class `boundary` at tier `review`, gating at land and release; (2) a written `via a, b` is allowed; (3) a sanitizer inside one node is modelled as a node and a flow (one spelling); (4) a negative test entering at an undecided port discharges it; (5) several candidates prefer the unit holding a `verifier` pack row, else FLOW005; (6) a shared-library enforcer is allowed at trust B or above. Ticket ~X8NGY6Z. Kill line: if the Haiku litmus on `guarded`/`enforced`/`enforcer` fails, rename before slice B2.
 
 ## Haiku litmus, 2026-12-15
 

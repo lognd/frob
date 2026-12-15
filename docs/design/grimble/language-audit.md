@@ -144,7 +144,7 @@ A boundary owes two obligations, and they must not be confused:
 
 | Obligation | Class | Says | Discharged by |
 |---|---|---|---|
-| `mediated` | B | every way in goes through `E` | until CP slice 1: nothing; only FLOW004 refutes. After: a certificate (3.7). Never by a test: a test shows one route |
+| `guarded` | B | every way in goes through `E` | until CP slice 1: nothing; only FLOW004 refutes. After: a certificate (3.7). Never by a test: a test shows one route |
 | `ensures` | C, derived critical (ES 5) | `E` establishes the predicate | two kinds of evidence, and at least one item must be **negative**: it enters at an in port of the boundary and its assertion derives from `E`'s rejecting exit (forged token refused, tampered signature refused) |
 
 Not proved by anything here, printed by `explain` as limits: that `E` is correct beyond its tests; that production runs this router and not another; that no other process reaches the store around the node (that is `never` and the store grants); a session revoked after the check.
@@ -155,7 +155,7 @@ RR 2's `subsystem` rule (U8) is amended for this owner only: the two anchors are
 
 - **Links (LK).** In ports come from LK's port facts, so this design needs K0 and benefits from K1 and K4; it needs no link. `link-begs-flow` stands. New: `link-into-boundary` above, and LK invariant 10 gains "adding a link never removes a FLOW finding" (already implied; now tested).
 - **Concurrency (CC): the validate-then-mutate gap.** Four cases. (1) The raw value is used after the check: `raw-after-check`. (2) The validated object is changed after the check: `token-mutated`. (3) `E` reads a store (a balance, a permission row) that a later write depends on: this is CC's check-then-act, and PLAN066 already demands `exclusive` on the step; the boundary adds only that `E`'s reads are part of the step's read set. (4) A suspension point between the check and the use on a cooperative runtime, with the checked state changing meanwhile: not decided statically; a stated limit, as CC 10 does for its own. No new rule in cases 3 and 4.
-- **Proof certificates (CP).** `mediated` is a universal claim, so it is issued only with a certificate: CP's P1, P2, P4 (decorators and middleware are implicit calls) and P6 over the destination node's port set, plus one premise of its own, **port-complete**: every registration in the node is a `Must` fact. It rests on no effect row, so it does not need CP slices 3 or 5. A certificate that rests on a declared link or a `via` unit in a framework with no rows is `proven on assumptions`. It discharges `mediated` only; `ensures` is never static.
+- **Proof certificates (CP).** `guarded` is a universal claim, so it is issued only with a certificate: CP's P1, P2, P4 (decorators and middleware are implicit calls) and P6 over the destination node's port set, plus one premise of its own, **port-complete**: every registration in the node is a `Must` fact. It rests on no effect row, so it does not need CP slices 3 or 5. A certificate that rests on a declared link or a `via` unit in a framework with no rows is `proven on assumptions`. It discharges `guarded` only; `ensures` is never static.
 - **`provides ... via` and taint.** A `declassify` boundary's enforcer *is* the sanitizer of CAP 9 and of CLAIM005. One declaration should serve all three: CLAIM005 and the planned taint pass read the enforcers of `declassify` boundaries, and `provides secret.declassify via` and the `sanitize` clause are retired (section 7 row 3).
 
 ### 3.7 Example
@@ -172,7 +172,7 @@ error FLOW005 boundary b_webhook: the enforcer is unclear (no-candidate)
   fix         name it: boundary b_webhook endorse f_paynet_api : foreign -> trusted ensures "webhook signature verified" via "api/webhooks.py::check_signature";
 ```
 
-Slices: (B1) `verified_by` on a boundary, `ensures`, the negative-item rule: model-only, no code facts. (B2) ports and G3 with a written `via`: FLOW004 `port-unguarded`, `raw-after-check`, `enforcer-never-refuses`. (B3) G2 rows per framework and inference; FLOW005. (B4) G1 constructor facts and the forgery list. (B5) the `mediated` certificate, after CP slice 1. B1 alone ends finding 1 of section 0.
+Slices: (B1) `verified_by` on a boundary, `ensures`, the negative-item rule: model-only, no code facts. (B2) ports and G3 with a written `via`: FLOW004 `port-unguarded`, `raw-after-check`, `enforcer-never-refuses`. (B3) G2 rows per framework and inference; FLOW005. (B4) G1 constructor facts and the forgery list. (B5) the `guarded` certificate, after CP slice 1. B1 alone ends finding 1 of section 0.
 
 # Part 2. The language
 
@@ -278,7 +278,7 @@ Sources: `crates/grimble-model/src/keywords.rs` (75 reserved, 8 item heads, 32 p
 | `impl ... for *` | the default when a step has one impl |
 | `because=` on a grant whose `via` already says why | arguable: keep (grants are security) |
 | the `claim NAME { ... }` wrapper around a one-line proposition with no evidence and no debt | `never jobs uses net;` at item position, named by its text; the wrapper only when it carries `verified_by` or `assumed` |
-| `verified_by` on a boundary's `mediated` obligation | never owed: it is class B |
+| `verified_by` on a boundary's `guarded` obligation | never owed: it is class B |
 
 **Places where inference is ambiguous and a word must be required.**
 
@@ -376,6 +376,7 @@ All six decided on 2026-12-15.
 ## Re-poll (coordinator, one Haiku sample)
 
 - `routed` renamed to **`mediated`** (decided). Ranking: `mediated` ok (clearest about control) > old `routed` ok (path only) > `covered` poor (reads as tests or insurance).
+- Owner ruling 2026-12-15: the word is **`guarded`** (the owner reads a castle, drawbridge and moat: every way in is guarded). `mediated` was the interim name; it was chosen from one sample. "Port", "guard" and "enforcer" already read the same way, so the obligation and the vocabulary agree. Not re-polled.
 - `pure`: good. Add "no side effects" to its page and say plainly whether determinism is implied.
 - `explain critical`: good; the output names the requirement the failure breaks.
 - `duplicate` read as "makes a copy" (poor) when asked as the idempotent-safe-repeat modifier; keep `idempotent` (passed earlier) as the only spelling and do not introduce `duplicate` in that sense.
