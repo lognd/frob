@@ -80,6 +80,8 @@ pub struct Verified {
     pub sel: Sel,
     /// The `for step.variant` pair, if any.
     pub pair: Option<RefPath>,
+    /// The span of the `idempotent` word of `verified_by SEL for idempotent;`: the evidence owed by the step fact of that name (evidence-strength.md 3).
+    pub idempotent: Option<Span>,
 }
 
 /// `KIND [NAME] = SELECTOR;`

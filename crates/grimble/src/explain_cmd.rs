@@ -171,6 +171,7 @@ static PAGES: &[Page] = gob_cli::rule_pages![
     "TESTQ002",
     "TESTQ003",
     "TYPING004",
+    "VMOD014",
 ];
 
 /// Print the full page of one rule offline; an unknown id exits 2 with the closest ids.

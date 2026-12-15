@@ -10,9 +10,10 @@
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
-use grimble_model::plan_index::{PlanEdge, PlanNode};
+use grimble_model::plan_index::{ClauseFor, PlanEdge, PlanNode};
 use serde_json::{Map, Value, json};
 
+use crate::evidence::{Reach, Repeat};
 use crate::model::Model;
 use crate::outcome::{OUTCOME_RULE, plan_outcome_map};
 use crate::owner::Owners;
@@ -62,6 +63,8 @@ pub(crate) struct Cx<'a> {
     covering_of: BTreeMap<&'a str, Vec<&'a PlanNode>>,
     /// Statuses of finished scenario bases per `(anchor, hi)`: a diamond of includes is walked once.
     base_memo: RefCell<BTreeMap<(String, bool), St>>,
+    /// The code and call graph a repeated-call check reads; `None` when the caller has neither.
+    reach: Option<Reach<'a>>,
 }
 
 /// How deep a scenario's includes are followed before the rest counts as declared.
@@ -117,6 +120,7 @@ impl<'a> Cx<'a> {
             impls,
             covering_of,
             base_memo: RefCell::new(BTreeMap::new()),
+            reach: None,
         }
     }
 
@@ -125,6 +129,14 @@ impl<'a> Cx<'a> {
         self.results
             .get(anchor)
             .is_some_and(|r| if hi { !r.hi_empty() } else { r.lo() > 0 })
+    }
+
+    /// Does the evidence clause resolve to a real test unit or a non-stub case (at `hi`: could it)?
+    // frob:ticket 01M9WXZ80AX255ZB5S864DVW47
+    fn ok_evidence(&self, anchor: &str, hi: bool) -> bool {
+        self.results
+            .get(anchor)
+            .is_some_and(|r| if hi { r.evidence_hi() } else { r.evidence_lo() })
     }
 
     fn realizations(n: &PlanNode) -> impl Iterator<Item = &str> {
@@ -144,7 +156,7 @@ impl<'a> Cx<'a> {
 
     fn own_verified(&self, n: &PlanNode, hi: bool) -> bool {
         let ev = Self::evidence(n);
-        !ev.is_empty() && ev.iter().all(|a| self.ok(a, hi))
+        !ev.is_empty() && ev.iter().all(|a| self.ok_evidence(a, hi))
     }
 
     fn bound(&self, n: &PlanNode, hi: bool) -> bool {
@@ -563,9 +575,131 @@ fn typed_obligations(cx: &Cx<'_>) -> Vec<Ob> {
             }
             _ => {}
         }
+        out.extend(not_evidence_obs(cx, n));
+        if n.kind == "impl" {
+            out.extend(idempotent_obs(cx, n));
+        }
     }
     out.sort_by(|a, b| (&a.anchor, a.rule, &a.detail).cmp(&(&b.anchor, b.rule, &b.detail)));
     out
+}
+
+/// VMOD014 for each `verified_by` clause of `n` that resolves, surely, to nothing that is a test.
+///
+/// A handler, a helper under `tests/` or any other non-test unit is not evidence; the entity keeps
+/// PLAN005 because the clause does not count.
+// frob:ticket 01M9WXZ80AX255ZB5S864DVW47
+fn not_evidence_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
+    let mut out = Vec::new();
+    for a in Cx::evidence(n) {
+        let Some(r) = cx.results.get(a) else {
+            continue;
+        };
+        if r.matches.is_empty() || r.evidence_hi() {
+            continue;
+        }
+        let units: Vec<&str> = r.matches.iter().map(|(h, _)| h.symref.as_str()).collect();
+        tracing::debug!(anchor = %n.anchor, clause = a, "verified_by resolves to no test unit");
+        out.push(Ob::new(
+            "VMOD014",
+            "not_evidence",
+            n,
+            format!(
+                "verified_by {a} of {} cites {}, which is not a test unit",
+                n.name,
+                units.join(", ")
+            ),
+        ));
+    }
+    out
+}
+
+/// PLAN006 for an impl of an `idempotent` step: it owes a test that calls its unit twice with a shared argument.
+///
+/// Assertions are not read yet (evidence-strength.md slice 3); only the repeated call is checked.
+// frob:ticket 01M9WXZ80AX255ZB5S864DVW47
+fn idempotent_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
+    let step_idem = n
+        .impl_step
+        .as_deref()
+        .and_then(|s| cx.nodes.get(s))
+        .is_some_and(|s| s.idempotent);
+    if !step_idem || n.whole_sorry {
+        return Vec::new();
+    }
+    let targets: BTreeSet<&str> = Cx::realizations(n)
+        .filter_map(|a| cx.results.get(a))
+        .flat_map(|r| r.matches.iter())
+        .filter(|(h, _)| h.status == crate::types::Status::Must)
+        .map(|(h, _)| h.symref.as_str())
+        .collect();
+    if targets.is_empty() {
+        // PLAN004 / SYS004 already report an impl that binds nothing
+        return Vec::new();
+    }
+    let clauses: Vec<&ClauseResult> = n
+        .clauses
+        .iter()
+        .filter(|c| c.realization_kind.is_none() && c.pair == Some(ClauseFor::Idempotent))
+        .filter_map(|c| cx.results.get(c.anchor.as_str()).copied())
+        .collect();
+    let fire = |detail: String, undecided: bool| {
+        let mut ob = Ob::new("PLAN006", "uncovered_fact", n, detail);
+        ob.undecided = undecided;
+        vec![ob]
+    };
+    if clauses.is_empty() {
+        return fire(
+            format!(
+                "{} implements an idempotent step but has no verified_by ... for idempotent",
+                n.name
+            ),
+            false,
+        );
+    }
+    let mut why: Vec<String> = Vec::new();
+    let mut undecided = false;
+    for c in &clauses {
+        if c.case_ok {
+            return Vec::new();
+        }
+        let Some(reach) = cx.reach else {
+            if c.evidence_lo() {
+                return Vec::new();
+            }
+            continue;
+        };
+        if c.tests.is_empty() {
+            undecided |= c.evidence_hi();
+            why.push("cites no test unit".to_owned());
+            continue;
+        }
+        for t in c.test_hits() {
+            for target in &targets {
+                match reach.repeats(&t.symref, target) {
+                    Repeat::Yes => return Vec::new(),
+                    Repeat::Unknown => undecided = true,
+                    Repeat::No(w) => why.push(format!("{}: {w}", t.symref)),
+                }
+            }
+        }
+    }
+    if cx.reach.is_none() {
+        return fire(
+            format!("{}: the idempotent evidence cites no test unit", n.name),
+            false,
+        );
+    }
+    why.sort();
+    why.dedup();
+    fire(
+        format!(
+            "{} implements an idempotent step but no cited test calls it twice with a shared argument ({})",
+            n.name,
+            why.join("; ")
+        ),
+        undecided,
+    )
 }
 
 /// How a scenario is started, from its first main-chain element (grmb-spec 12.6, D199).
@@ -771,7 +905,8 @@ impl Cx<'_> {
             .filter(|c| c.realization_kind.is_none())
             .filter(|c| {
                 c.pair
-                    .as_deref()
+                    .as_ref()
+                    .and_then(ClauseFor::pair_text)
                     .is_some_and(|w| pair_names(w, step, variant))
             })
             .map(|c| c.anchor.as_str())
@@ -784,7 +919,7 @@ fn uncovered_pair_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
     let mut out = Vec::new();
     for c in &n.collected {
         let ev = cx.covering_evidence(n, &c.step, &c.variant);
-        if ev.iter().any(|a| cx.ok(a, false)) {
+        if ev.iter().any(|a| cx.ok_evidence(a, false)) {
             continue;
         }
         let step = c.step.split_once('/').map_or(c.step.as_str(), |(_, f)| f);
@@ -798,7 +933,7 @@ fn uncovered_pair_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
                 step, c.variant, n.name
             ),
         );
-        ob.undecided = ev.iter().any(|a| cx.ok(a, true));
+        ob.undecided = ev.iter().any(|a| cx.ok_evidence(a, true));
         tracing::debug!(anchor = %n.anchor, step = %c.step, variant = %c.variant, undecided = ob.undecided, "uncovered collected pair");
         out.push(ob);
     }
@@ -811,7 +946,27 @@ fn uncovered_pair_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
 fn unbound_pair_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
     let mut out = Vec::new();
     for c in n.clauses.iter().filter(|c| c.realization_kind.is_none()) {
-        let Some(written) = c.pair.as_deref() else {
+        let Some(pair) = c.pair.as_ref() else {
+            continue;
+        };
+        let Some(written) = pair.pair_text() else {
+            // `for idempotent` is bound only on an impl of a step that is declared idempotent
+            let step_idem = n
+                .impl_step
+                .as_deref()
+                .and_then(|s| cx.nodes.get(s))
+                .is_some_and(|s| s.idempotent);
+            if n.kind != "impl" || !step_idem {
+                out.push(Ob::new(
+                    "PLAN006",
+                    "unbound_evidence",
+                    n,
+                    format!(
+                        "verified_by ... for idempotent on {} is not on an impl of an idempotent step",
+                        n.name
+                    ),
+                ));
+            }
             continue;
         };
         let steps: Vec<&str> = if n.kind == "scenario" {
@@ -935,11 +1090,26 @@ pub fn findings_with_facts(
     owners: &Owners,
     facts: &BTreeMap<String, ErrorFacts>,
 ) -> PlanFindings {
+    findings_with_evidence(model, rel, owners, facts, None)
+}
+
+// frob:ticket 01M9WXZ80AX255ZB5S864DVW47
+/// [`findings_with_facts`] plus the repeated-call check of `for idempotent` evidence, read from `reach`.
+///
+/// Without `reach` a `for idempotent` clause that cites a test unit counts as met.
+pub fn findings_with_evidence(
+    model: &Model,
+    rel: &Relation,
+    owners: &Owners,
+    facts: &BTreeMap<String, ErrorFacts>,
+    reach: Option<Reach<'_>>,
+) -> PlanFindings {
     let mut out = PlanFindings::default();
     if model.plan.is_empty() {
         return out;
     }
-    let cx = Cx::build(model, rel);
+    let mut cx = Cx::build(model, rel);
+    cx.reach = reach;
     count_subjects(&cx, &mut out);
     lift_obligations(model, &cx, owners, &mut out);
     out.findings
@@ -977,6 +1147,10 @@ fn lift_outcome_maps(model: &Model, facts: &BTreeMap<String, ErrorFacts>, out: &
 /// Count the subjects each PLAN rule examines over the graph nodes of `cx`.
 fn count_subjects(cx: &Cx<'_>, out: &mut PlanFindings) {
     for n in cx.nodes.values() {
+        let evidence = Cx::evidence(n).len();
+        if evidence > 0 {
+            *out.subjects.entry("VMOD014").or_default() += evidence;
+        }
         match n.kind {
             "goal" if n.leaf => {
                 *out.subjects.entry("PLAN001").or_default() += 1;
@@ -992,6 +1166,14 @@ fn count_subjects(cx: &Cx<'_>, out: &mut PlanFindings) {
             "impl" | "page" => {
                 *out.subjects.entry("PLAN004").or_default() += 1;
                 *out.subjects.entry("PLAN005").or_default() += 1;
+                if n.kind == "impl"
+                    && n.impl_step
+                        .as_deref()
+                        .and_then(|s| cx.nodes.get(s))
+                        .is_some_and(|s| s.idempotent)
+                {
+                    *out.subjects.entry("PLAN006").or_default() += 1;
+                }
                 if n.kind == "page" || !n.pages.is_empty() {
                     *out.subjects.entry("PLAN008").or_default() += 1;
                 }

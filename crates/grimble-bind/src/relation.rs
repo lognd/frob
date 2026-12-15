@@ -4,7 +4,7 @@
 // frob:ticket 01M3Z71450ZE377RBK3EG1XSWC
 
 use std::cell::{OnceCell, RefCell};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
 use gob_ir::{UnitIndex, owner_of_unit_in, select};
@@ -257,6 +257,10 @@ pub struct ClauseResult {
     pub files_matched: usize,
     /// The walked paths a selector clause matched (empty for a ref clause); `grimble status --vmodel` reads case directories from them.
     pub paths: Vec<String>,
+    /// The matched units that are real test units (the universal model marker, or a test file cited whole); set for `verified_by` clauses only.
+    pub tests: BTreeSet<String>,
+    /// True when the clause names only non-stub case directories (valid evidence until runners exist).
+    pub case_ok: bool,
 }
 
 impl ClauseResult {
@@ -274,6 +278,26 @@ impl ClauseResult {
             .iter()
             .filter(|(h, _)| h.status != Status::Must)
             .count()
+    }
+
+    /// Must-matched real test units (evidence-strength.md 4, item 1).
+    pub fn test_hits(&self) -> impl Iterator<Item = &UnitHit> {
+        self.matches
+            .iter()
+            .map(|(h, _)| h)
+            .filter(|h| h.status == Status::Must && self.tests.contains(&h.symref))
+    }
+
+    /// True when the clause surely is evidence: a Must test unit, or a non-stub case path.
+    pub fn evidence_lo(&self) -> bool {
+        self.case_ok || self.test_hits().next().is_some()
+    }
+
+    /// True when the clause could be evidence: it is, or a May or hidden match could be a test.
+    pub fn evidence_hi(&self) -> bool {
+        self.evidence_lo()
+            || !self.hidden.is_empty()
+            || self.matches.iter().any(|(h, _)| h.status != Status::Must)
     }
 
     /// True when `hi` is empty: no Must, no May and no hidden placeholder.
@@ -360,6 +384,8 @@ fn selector_clause(code: &Code, entity: &str, clause: &Clause, sel: &Selector, r
         hidden: Vec::new(),
         files_matched: pm.len(),
         paths: pm.iter().map(|m| m.path.clone()).collect(),
+        tests: BTreeSet::new(),
+        case_ok: false,
     };
     let name = EntityName::from(entity.to_owned());
     for m in &pm {
@@ -416,7 +442,9 @@ fn selector_clause(code: &Code, entity: &str, clause: &Clause, sel: &Selector, r
                 file.path.clone(),
             ));
         }
-        if clause.role == Role::Runnable && !result.matches.iter().any(|(_, p)| *p == file.path) {
+        if matches!(clause.role, Role::Runnable | Role::VerifiedBy)
+            && !result.matches.iter().any(|(_, p)| *p == file.path)
+        {
             js_title_hit(sel, file, entity, clause, rel, &mut result);
         }
         for _ in selection.hidden {
@@ -425,6 +453,7 @@ fn selector_clause(code: &Code, entity: &str, clause: &Clause, sel: &Selector, r
             rel.rows.push(residual(entity, clause, reason));
         }
     }
+    crate::evidence::classify(code, &mut result);
     rel.clauses.push(result);
 }
 
@@ -502,6 +531,8 @@ fn ref_clause(
         hidden: Vec::new(),
         files_matched: 0,
         paths: Vec::new(),
+        tests: BTreeSet::new(),
+        case_ok: false,
     };
     let at = Some((clause.file.as_str(), (clause.span.start, clause.span.end)));
     match resolve_cached(code, cache, text) {

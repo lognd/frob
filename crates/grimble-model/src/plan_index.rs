@@ -26,10 +26,29 @@ pub struct PlanClause {
     pub name: Option<String>,
     /// The selector as written.
     pub sel: Sel,
-    /// The `for step.variant` pair of a `verified_by`, as written.
-    pub pair: Option<String>,
+    /// What a `verified_by ... for` names, as written.
+    pub pair: Option<ClauseFor>,
     /// The whole clause span.
     pub span: Span,
+}
+
+/// What the `for` of a `verified_by` names (evidence-strength.md 3).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ClauseFor {
+    /// `for step.variant`, as written.
+    Pair(String),
+    /// `for idempotent`: the evidence owed by the `idempotent` fact of the impl's step.
+    Idempotent,
+}
+
+impl ClauseFor {
+    /// The written `step.variant` of a pair; `None` for a step fact.
+    pub fn pair_text(&self) -> Option<&str> {
+        match self {
+            Self::Pair(p) => Some(p),
+            Self::Idempotent => None,
+        }
+    }
 }
 
 // frob:ticket 01M69BW9J521P25FVVAK6GAMTK
@@ -58,6 +77,7 @@ pub struct PlanEdge {
 
 /// One planning entity with the facts of its kind filled in.
 #[derive(Clone, Debug, Default)]
+#[allow(clippy::struct_excessive_bools)] // one flag per planning fact of the entity kinds
 pub struct PlanNode {
     /// `kind/full`.
     pub anchor: String,
@@ -95,6 +115,8 @@ pub struct PlanNode {
     pub owner: String,
     /// Step: `(variant, payload)` outcomes.
     pub outcomes: Vec<(String, Option<String>)>,
+    /// Step: the trailing `idempotent` fact is written; each impl of the step owes evidence for it.
+    pub idempotent: bool,
     /// Scenario: goals realized.
     pub realizes: Vec<String>,
     /// Scenario: the declared `fails with` set.
@@ -314,7 +336,11 @@ fn plan_clauses(
                     realization_kind: None,
                     name: None,
                     sel: v.sel.clone(),
-                    pair: v.pair.as_ref().map(RefPath::written),
+                    pair: v
+                        .pair
+                        .as_ref()
+                        .map(|p| ClauseFor::Pair(p.written()))
+                        .or_else(|| v.idempotent.map(|_| ClauseFor::Idempotent)),
                     span: c.span,
                 });
                 ver += 1;
@@ -680,6 +706,7 @@ impl Build<'_, '_> {
                         .collect(),
                     None => vec![("ok".to_owned(), None)],
                 };
+                n.idempotent = s.idempotent;
                 n.set_clauses(&s.clauses);
                 self.nodes.push(n);
             }

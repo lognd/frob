@@ -60,6 +60,8 @@ pub fn pclause_text(c: &PClause) -> String {
             let mut t = format!("verified_by {planned}{}", selector_text(&v.sel));
             if let Some(p) = &v.pair {
                 write!(t, " for {}", p.written()).ok();
+            } else if v.idempotent.is_some() {
+                t.push_str(" for idempotent");
             }
             t
         }

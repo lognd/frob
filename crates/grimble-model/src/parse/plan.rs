@@ -1073,12 +1073,21 @@ impl Parser<'_> {
                 let planned = (self.at_kw("planned") && matches!(self.peek_n(1).tok, Tok::Str(_)))
                     .then(|| self.bump().span);
                 let sel = self.selector_for()?;
-                let pair = if self.eat_kw("for") {
-                    Some(self.ref_path("a step variant")?)
-                } else {
-                    None
-                };
-                PClauseKind::Verified(Verified { planned, sel, pair })
+                // frob:ticket 01M9WXZ80AX255ZB5S864DVW47
+                let (mut pair, mut idempotent) = (None, None);
+                if self.eat_kw("for") {
+                    if self.at_kw("idempotent") {
+                        idempotent = Some(self.bump().span);
+                    } else {
+                        pair = Some(self.ref_path("a step variant")?);
+                    }
+                }
+                PClauseKind::Verified(Verified {
+                    planned,
+                    sel,
+                    pair,
+                    idempotent,
+                })
             }
             ("node", Host::Actor) => {
                 let kw = self.bump();

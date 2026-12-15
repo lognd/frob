@@ -776,6 +776,7 @@
 |---|---|---|---|---|---|---|
 | [VMOD001](VMOD001.md) | orphan-requirement | error | manual | P+ | false | A requirement is satisfied by no design artifact. |
 | [VMOD002](VMOD002.md) | unjustified-design | error | manual | P+ | false | A design artifact satisfies no requirement. |
+| [VMOD014](VMOD014.md) | evidence-not-evidence | error | manual | P- | false | A `verified_by` clause cites a unit that is not a test, so it is not evidence. |
 
 ## WAIVE
 

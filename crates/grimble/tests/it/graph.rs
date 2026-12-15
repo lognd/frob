@@ -413,7 +413,11 @@ fn plan006_fires_for_an_uncovered_pair_and_is_silenced_by_a_covering_verified_by
             "grimble = \"2\";\nmodule m;\nsystem s {{\n  actor customer : human;\n  goal customer {{ attr dimension = action; buy; }}\n  step customer.lands;\n  step system.flaky : {{ ok, bad }};\n  scenario sc realizes customer.buy fails with {{ bad }} {{\n    {ev}customer.lands -> system.flaky -!> end ok;\n  }}\n}}\n"
         );
         write(dir.path(), "m.grmb", &text);
-        write(dir.path(), "src/lib.rs", "pub fn run() {}\n");
+        write(
+            dir.path(),
+            "src/lib.rs",
+            "pub fn run() {}\n#[test]\nfn run_test() {}\n",
+        );
         let (_, env, err) = grimble(dir.path(), &["check", "--json"]);
         assert_valid_sibling(&env);
         env["data"]["findings"]
@@ -427,7 +431,7 @@ fn plan006_fires_for_an_uncovered_pair_and_is_silenced_by_a_covering_verified_by
         run("").iter().any(|r| r == "PLAN006"),
         "uncovered pair must fire"
     );
-    let covered = run("verified_by \"src/lib.rs::run\" for system.flaky.bad;\n  ");
+    let covered = run("verified_by \"src/lib.rs::run_test\" for system.flaky.bad;\n  ");
     assert!(
         covered.iter().all(|r| r != "PLAN006"),
         "covered pair must not fire: {covered:?}"
@@ -578,7 +582,7 @@ fn graph_statuses(evidence: &str) -> (Value, Value) {
     write(
         dir.path(),
         "src/lib.rs",
-        "pub fn pay() {}\npub fn test_pay() {}\n",
+        "pub fn pay() {}\n#[test]\nfn test_pay() {}\n",
     );
     let (code, env, err) = grimble(dir.path(), &["graph", "--json"]);
     assert_eq!(code, 0, "{env} {err}");

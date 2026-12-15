@@ -38,6 +38,7 @@ pub mod code;
 pub mod directives;
 pub mod drift;
 pub mod edges;
+pub mod evidence;
 pub mod frob_owned;
 pub mod grant_ack;
 pub mod grants;
@@ -340,7 +341,10 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
             r.overridden = n.as_str() != r.entity;
         }
     }
-    let graph = if edges::needs_graph(&model) || caps::caps_inapplicable(&model).is_none() {
+    let graph = if edges::needs_graph(&model)
+        || evidence::needs_reach(&model)
+        || caps::caps_inapplicable(&model).is_none()
+    {
         edges::build_graph(input.root, &code)
     } else {
         gob_symbols::SymbolGraph::default()
@@ -393,7 +397,17 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
         out.subjects.remove(rule);
     }
     let plan = plan::report(&model, &rel);
-    let lifted = plan::findings(&model, &rel, &owners);
+    let reach = evidence::Reach {
+        code: &code,
+        graph: &graph,
+    };
+    let lifted = plan::findings_with_evidence(
+        &model,
+        &rel,
+        &owners,
+        &std::collections::BTreeMap::new(),
+        Some(reach),
+    );
     out.findings.extend(lifted.findings);
     for (rule, n) in lifted.subjects {
         out.count(rule, n);

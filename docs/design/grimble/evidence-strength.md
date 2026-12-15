@@ -293,6 +293,12 @@ One PR each. **Slices 1 and 2 close the `idempotent` hole for the normal tier**;
 
 Order: 1, 2, 3, 4, 5, 6, 6b, 7, 8. Slices 9 and 10 are independent; do 9 before 5 so the owner-level code is written against the new heads. Slice 6 is the largest and the riskiest.
 
+**Built: slices 1 and 2** (ticket 01M9WXZ80AX255ZB5S864DVW47). `evidence.rs` in grimble-bind classifies each `verified_by` match against the universal-model test marker (`SymbolRecord.test`, the TypeScript runner convention, a test file cited whole) or a non-stub case path; `Cx::ok_evidence` feeds `own_verified` and the pair coverage. `PlanClause.pair` is `Option<ClauseFor>`; `PlanNode.idempotent` is set on step nodes. Differences from the table above:
+
+- The repeated set `plan_check.rs` computes for PLAN016 is not added to `PlanNode`: only the critical tier (slice 4) reads it, and the obligation exists for every `idempotent` step.
+- Reach is direct only: the calls in the cited test's own body. A call through a helper or fixture, or one the walk cannot place, is Unresolved, never a pass. A TypeScript test the graph does not know is Unresolved.
+- Assertions are not checked until slice 3, so a test that repeats the call and asserts nothing passes. `static` proof harnesses are not recognized until slice 3. There is no loop rule yet.
+
 ## 11. Open decisions for the user
 
 Decided and folded in: an impl is always a unit-level owner (no addition to 13.3); the derived-critical list; static levels with no CI input; `proof` deleted; `differential` kept; the renames; baseline as adoption aid for external upgrades only; normal tier at `bound`, critical at `verified` from frob evidence events; "via children" only at `requirements` level, staged behind slice 6 and dogfooded without a baseline; `artifact`/`decision` heads replace the `vmodel` block (which also removes the `kind test` form).

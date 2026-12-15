@@ -84,7 +84,7 @@ page_cl     = "entry" ";" | "from" ref { "," ref } ";" | realization | common ;
 on_fault    = "on_fault" policy ( ";" | "{" { verified_by } "}" ) ;
 policy      = "propagate" | "terminate"
             | ( "retry" | "restart" ) [ "max" number ] [ "within" quantity ] [ "else" policy ] ;   (* max and else required: AMB003 *)
-verified_by = "verified_by" ( selector [ "for" pair ] | "manual" "because" "=" string ) ";" ;
+verified_by = "verified_by" ( selector [ "for" ( pair | "idempotent" ) ] | "manual" "because" "=" string ) ";" ;
 sorry       = "sorry" { debt_key } ;                (* the debt key set of section 7 *)
 debt_key    = ( "because" | "ticket" ) "=" string | "until" "=" date | "owner" "=" ident ;
 ```
@@ -281,7 +281,7 @@ scenario checkout realizes customer.place_order {
 | fails with | `fails with { v, ... }` | no | the declared error set; collected variants listed here propagate to an including scenario instead of being handled (12.4) |
 | main chain | one `chain` statement | yes, exactly one (or the whole-body `sorry`, 15.3) | the main success scenario with its alternates; zero or several are MDL026 and MDL031 |
 | handle | `handle { arms }` | no, at most one | end-of-scenario exhaustive match over the collected set |
-| verified_by | `verified_by SEL [for STEP.VARIANT];` | list | acceptance tests; with `for`, the arm(s) covering that pair (13.2) |
+| verified_by | `verified_by SEL [for STEP.VARIANT | for idempotent];` | list | acceptance tests; with `for`, the arm(s) covering that pair (13.2); `for idempotent` on an impl of an idempotent step owes a test that repeats the call (PLAN006) |
 
 `scenario` is the construct name because `flow` is taken (data movement,
 4.2). A grmb scenario is a USE-CASE-LEVEL flow: one triggering actor step,

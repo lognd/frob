@@ -468,6 +468,9 @@ impl Folder<'_> {
                             ],
                         ));
                     }
+                    if let Some(sp) = v.idempotent {
+                        kids.push(lit("ident", "idempotent", sp));
+                    }
                     // frob:ticket 01M9PNSY1RAXAV8K2MM9C2EJE2
                     if let Some(p) = v.planned {
                         kids.push(lit("ident", "planned", p));

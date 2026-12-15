@@ -304,7 +304,7 @@ pub fn planned_marker(text: &str, start: usize, end: usize) -> Option<Marker> {
 
 /// The `expect.toml` a matched path belongs to: the file itself, or the one beside it.
 // frob:ticket 01M9WV4WN6QYQ4NT1TKQBERC9K
-fn expect_of(path: &str) -> String {
+pub(crate) fn expect_of(path: &str) -> String {
     if path == "expect.toml" || path.ends_with("/expect.toml") {
         return path.to_owned();
     }
@@ -317,7 +317,7 @@ fn expect_of(path: &str) -> String {
 /// The case directory a selector names as a bare literal path (`cases/a`, `cases/a/`), as the
 /// `expect.toml` inside it. A glob or a `::` selector is never read as a directory.
 // frob:ticket 01M9WV4WN6QYQ4NT1TKQBERC9K
-fn bare_dir_expect(cr: &ClauseResult) -> Option<String> {
+pub(crate) fn bare_dir_expect(cr: &ClauseResult) -> Option<String> {
     let text = cr.clause.selector_text.as_deref()?.trim().trim_matches('"');
     let dir = text.trim_end_matches('/');
     if dir.is_empty() || dir.contains(|c| "*?[]{}!&|()".contains(c)) || dir.contains("::") {
