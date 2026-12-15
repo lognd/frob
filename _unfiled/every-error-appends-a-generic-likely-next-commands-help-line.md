@@ -2,7 +2,8 @@
 id = "01M9NNFC68H7WPFMFCDWKX2T3H"
 title = "Every error appends a generic 'likely next commands' help line and a guide path that does not exist in the user's repository"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
