@@ -1,0 +1,9 @@
+kind = "create"
+title = "Pilot G2: taint with a code-sink set so hostile data never interpreted is one statement"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 8
+at = "2026-12-15T19:05:55Z"
+actor = "lognd"
+rev = 1
