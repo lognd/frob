@@ -1,0 +1,10 @@
+kind = "create"
+title = "frob: inherited evidence (~BZC52PK follow-up)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+body = "Follow-up to ~BZC52PK (stacked ticket branch inherits done evidence from its ancestor)."
+at = "2026-12-15T14:06:55Z"
+actor = "lognd"
+rev = 1
