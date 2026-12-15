@@ -1,0 +1,10 @@
+kind = "create"
+title = "gob-dev: stray_pending_snapshot pre-existing check"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 2
+body = "Pre-existing gob-dev check failure; investigate and fix."
+at = "2026-12-15T14:06:54Z"
+actor = "lognd"
+rev = 1
