@@ -2,7 +2,8 @@
 id = "01M9R5EM9XMGQV2W12H3GFCG9Q"
 title = "Levenshtein edit distance is hand-copied in 7 places across 5 crates (one is byte-wise, the rest char-wise)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
