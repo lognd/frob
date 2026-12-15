@@ -143,7 +143,7 @@ const CONFINED: &[Confined] = &[
             ("gob-mdtest", 1),
             ("gob-packs", 3),
             ("gob-pattern", 1),
-            ("gob-plan", 7),
+            ("gob-plan", 6),
             ("gob-rules", 7),
             ("gob-symbols", 11),
             ("gob-testsupport", 1),

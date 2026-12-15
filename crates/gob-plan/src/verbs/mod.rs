@@ -19,31 +19,29 @@ use std::path::Path;
 
 use gob_text::SourceText;
 
-/// Directories rule discovery never descends into.
-const SKIPPED_DIRS: [&str; 4] = [".git", "target", "node_modules", ".jj"];
+/// Directories rule discovery never descends into (on top of `gob-walk`'s `target` and `node_modules`).
+const SKIPPED_DIRS: [&str; 2] = [".git", ".jj"];
 
 /// Every `.grl` file under `dir`, as `/`-separated paths relative to `root`, sorted.
 ///
 /// # Errors
-/// The I/O error of the first directory that cannot be read.
+/// An I/O error when `dir` is not a readable directory.
+// frob:ticket 01M9XB28QWBZEXR1SVD6JVATKB
 pub fn discover_rules(root: &Path, dir: &Path) -> std::io::Result<Vec<String>> {
-    fn walk(root: &Path, dir: &Path, out: &mut Vec<String>) -> std::io::Result<()> {
-        for entry in std::fs::read_dir(dir)? {
-            let entry = entry?;
-            let path = entry.path();
-            if entry.file_type()?.is_dir() {
-                if !SKIPPED_DIRS.iter().any(|s| entry.file_name() == *s) {
-                    walk(root, &path, out)?;
-                }
-            } else if path.extension().is_some_and(|e| e == "grl") {
-                let rel = path.strip_prefix(root).unwrap_or(&path);
-                out.push(gob_path::forward_slashes(rel));
-            }
-        }
-        Ok(())
+    if !std::fs::metadata(dir)?.is_dir() {
+        return Err(std::io::Error::other("not a directory"));
     }
-    let mut out = Vec::new();
-    walk(root, dir, &mut out)?;
+    let found = gob_walk::walk_paths(dir, &gob_walk::WalkConfig::source_scan(&SKIPPED_DIRS))
+        .map_err(std::io::Error::other)?;
+    let mut out: Vec<String> = found
+        .files
+        .iter()
+        .filter(|f| f.path.ends_with(".grl"))
+        .map(|f| {
+            let abs = dir.join(&f.path);
+            gob_path::forward_slashes(abs.strip_prefix(root).unwrap_or(&abs))
+        })
+        .collect();
     out.sort();
     Ok(out)
 }
