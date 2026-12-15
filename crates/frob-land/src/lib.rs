@@ -37,7 +37,7 @@ pub use error::LandError;
 pub use land::land;
 pub use lock::{HolderRecord, LandLock, LockOptions, LockStatus, StallAction};
 pub use plan::{LandOptions, LandOutcome, RetryPolicy, StageTiming};
-pub use ratchet::FindingNote;
+pub use ratchet::{BaselineUse, FindingNote};
 #[doc(hidden)]
 pub use ratchet::{base_findings, cache_key, code_tree_key};
 pub use train::{

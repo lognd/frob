@@ -1573,6 +1573,118 @@ fn a_new_finding_refuses_naming_only_the_new_one() {
     assert_eq!(fx.main_tip(), before, "base did not move");
 }
 
+/// A baseline file text listing `key` under `TODO001`.
+fn todo_baseline(key: &str) -> String {
+    format!(
+        "version = 1\n\n[rules.TODO001]\nreason = \"legacy markers\"\nticket = \"~T1\"\nfindings = [\"{key}\"]\n"
+    )
+}
+
+/// The fingerprint of the `TODO001` finding at `path` in the checkout `dir`.
+fn todo_key(dir: &Path, path: &str) -> String {
+    let report = frob_check::run(
+        dir,
+        &frob_check::CheckOptions {
+            skip_tools: true,
+            skip_telemetry: true,
+            ..frob_check::CheckOptions::default()
+        },
+    )
+    .expect("check");
+    let f = report
+        .findings
+        .iter()
+        .find(|f| {
+            f.rule.as_str() == "TODO001"
+                && f.span
+                    .and_then(|s| report.files.path(s.file))
+                    .is_some_and(|p| p == path)
+        })
+        .unwrap_or_else(|| panic!("no TODO001 finding at {path}"));
+    f.fingerprint.to_hex()
+}
+
+// frob:ticket 01M9W2VQGYSXW94JAV0CKHG3S2
+// frob:tests crates/frob-land/src/land.rs::verify_check
+#[test]
+fn a_baseline_on_the_base_tip_mutes_head_findings_and_the_output_says_so() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    let s = fx.start("Add a marked file", &["src/**"]);
+    Fixture::commit_in(&s.wt, "src/new.rs", &marked(""));
+    Fixture::evidence(&s, "src/new.rs");
+    let key = todo_key(&s.wt, "src/new.rs");
+    commit_on_main(&fx, "frob-baseline.toml", &todo_baseline(&key));
+
+    let out = land(
+        &fx.root,
+        &Fixture::opts(&s),
+        &(Arc::new(gob_time::SystemClock) as Arc<dyn gob_time::Clock>),
+    )
+    .expect("a finding the base tip baselines does not block");
+    assert!(out.closed);
+    let used = out.baseline.expect("the baseline used is reported");
+    assert_eq!((used.from.as_str(), used.keys, used.muted), ("main", 1, 1));
+}
+
+// frob:ticket 01M9W2VQGYSXW94JAV0CKHG3S2
+// frob:tests crates/frob-land/src/land.rs::verify_check
+#[test]
+fn a_baseline_only_the_branch_adds_is_not_honoured() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    let s = fx.start("Add a marked file and baseline it", &["src/**"]);
+    Fixture::commit_in(&s.wt, "src/new.rs", &marked(""));
+    let key = todo_key(&s.wt, "src/new.rs");
+    Fixture::commit_in(&s.wt, "frob-baseline.toml", &todo_baseline(&key));
+    Fixture::evidence(&s, "src/new.rs");
+    let before = fx.main_tip();
+
+    let err = land(
+        &fx.root,
+        &Fixture::opts(&s),
+        &(Arc::new(gob_time::SystemClock) as Arc<dyn gob_time::Clock>),
+    )
+    .expect_err("a branch cannot baseline its own finding away");
+    let msg = refusal(&err).message.clone();
+    assert_eq!(refusal(&err).code, "E-LAND-CHECK-RED");
+    assert!(msg.contains("TODO001 src/new.rs"), "{msg}");
+    assert!(msg.contains("the base has none"), "{msg}");
+    assert_eq!(fx.main_tip(), before, "base did not move");
+}
+
+// frob:ticket 01M9W2VQGYSXW94JAV0CKHG3S2
+// frob:tests crates/frob-land/src/land.rs::refuse
+#[test]
+fn a_red_land_lists_every_new_finding_not_the_first_ten() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    let s = fx.start("Add many marked files", &["src/**"]);
+    for i in 0..13 {
+        Fixture::commit_in(&s.wt, &format!("src/n{i}.rs"), &marked(""));
+    }
+    Fixture::evidence(&s, "src/n0.rs");
+
+    let err = land(
+        &fx.root,
+        &Fixture::opts(&s),
+        &(Arc::new(gob_time::SystemClock) as Arc<dyn gob_time::Clock>),
+    )
+    .expect_err("new findings refuse");
+    let msg = refusal(&err).message.clone();
+    assert!(msg.contains("has 13 new blocking finding(s)"), "{msg}");
+    for i in 0..13 {
+        assert!(msg.contains(&format!("TODO001 src/n{i}.rs")), "{i}: {msg}");
+    }
+    assert!(!msg.contains("more blocking"), "{msg}");
+}
+
 // frob:tests crates/frob-land/src/ratchet.rs::verdict
 #[test]
 fn a_second_identical_finding_in_the_ticket_refuses_though_the_base_has_one() {

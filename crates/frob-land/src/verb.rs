@@ -238,6 +238,13 @@ impl Command for Land {
             &out.pre_existing,
         ));
         warnings.extend(finding_warnings("resolved finding", &out.resolved));
+        // frob:ticket 01M9W2VQGYSXW94JAV0CKHG3S2
+        warnings.extend(out.baseline.iter().map(|u| {
+            format!(
+                "baseline: applied the {} key(s) of frob-baseline.toml on {}, muting {} head finding(s)",
+                u.keys, u.from, u.muted
+            )
+        }));
         let timed = self.timing.then(|| timing_rows(&out));
         let report = LandReport::One(out);
         let rows = timed.unwrap_or_else(|| crate::land_view::land_rows(&report));

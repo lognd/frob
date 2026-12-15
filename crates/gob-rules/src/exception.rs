@@ -60,9 +60,17 @@ impl BoundException {
         if ctx.files.path(span.file) != Some(self.path.as_str()) {
             return false;
         }
+        let start = to_usize(u32::from(span.range.start()));
+        let end = to_usize(u32::from(span.range.end()));
         self.range.as_ref().is_none_or(|r| {
-            r.start <= to_usize(u32::from(span.range.start()))
-                && to_usize(u32::from(span.range.end())) <= r.end
+            if is_clone_block_rule(f.rule.as_str()) {
+                // frob:ticket 01M9W2VQGYSXW94JAV0CKHG3S2
+                // A clone block can start in one declaration and run into the next, so an
+                // accept on any line the block touches covers it.
+                start < r.end && r.start < end.max(start + 1)
+            } else {
+                r.start <= start && end <= r.end
+            }
         })
     }
 
@@ -70,6 +78,11 @@ impl BoundException {
     pub fn width(&self) -> usize {
         self.range.as_ref().map_or(usize::MAX, |r| r.end - r.start)
     }
+}
+
+/// True for the rules whose finding spans a copied block (`DUP001`, `DUP002`), where an exception covers by overlap.
+fn is_clone_block_rule(rule: &str) -> bool {
+    matches!(rule, "DUP001" | "DUP002")
 }
 
 fn to_usize(n: u32) -> usize {
@@ -186,6 +199,26 @@ mod tests {
         assert_eq!(r.suppressed.len(), 1);
         assert_eq!(r.suppressed[0].0, inside);
         assert_eq!(r.findings, vec![outside, other_file, spanless]);
+    }
+
+    // frob:ticket 01M9W2VQGYSXW94JAV0CKHG3S2
+    // frob:tests crates/gob-rules/src/exception.rs::BoundException::covers
+    #[test]
+    fn a_clone_block_is_covered_by_an_accept_touching_only_its_tail() {
+        let mut files = FileInterner::new();
+        let mut dup = finding(&mut files, "a.rs", 10, 40);
+        dup.rule = "DUP002".parse().unwrap();
+        let mut cov = finding(&mut files, "a.rs", 10, 40);
+        cov.rule = "COV001".parse().unwrap();
+        let ctx = ExceptionCtx { files: &files };
+        let mut tail = bound("a.rs", Some(35..60));
+        tail.exception.rule = "DUP002".parse().unwrap();
+        assert!(tail.covers(&dup, &ctx), "the accept overlaps the tail");
+        let mut after = bound("a.rs", Some(40..60));
+        after.exception.rule = "DUP002".parse().unwrap();
+        assert!(!after.covers(&dup, &ctx), "an accept past the block does not");
+        // Other rules still need the whole finding inside the binding.
+        assert!(!bound("a.rs", Some(35..60)).covers(&cov, &ctx));
     }
 
     #[test]
