@@ -24,7 +24,7 @@ grimble = "2";
 module m;
 
 system s {
-  ambient escalate { verified_by "tests/a.py"; }
+  on_fault propagate { verified_by "tests/a.py"; }
   actor u : human;
   step u.go :  { ok, bad };
 
@@ -54,7 +54,7 @@ grimble = "2";
 module m;
 
 system s {
-  ambient escalate { verified_by "tests/a.py"; }
+  on_fault propagate { verified_by "tests/a.py"; }
   actor u : human;
   step u.go :  { ok, bad };
 

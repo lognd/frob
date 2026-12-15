@@ -77,7 +77,7 @@ pub fn pclause_text(c: &PClause) -> String {
         }
         PClauseKind::Realization(r) => realization_text(r),
         // frob:ticket 01M6CFZKEKAJM0YF9FB5820W3Y
-        PClauseKind::Ambient(a) => format!("ambient {}", policy_text(&a.policy)),
+        PClauseKind::Ambient(a) => format!("on_fault {}", policy_text(&a.policy)),
         PClauseKind::NonGoal(n) => format!("non_goal {}", n.written()),
         PClauseKind::Chain(_) => "chain".to_owned(),
         PClauseKind::Sorry(d) => debt_text(d),
@@ -96,7 +96,7 @@ fn realization_text(r: &Realization) -> String {
     t
 }
 
-/// The printed ambient policy: `action [max N] [within Q] [else POLICY]`.
+/// The printed `on_fault` policy: `action [max N] [within Q] [else POLICY]`.
 fn policy_text(p: &Policy) -> String {
     let mut t = p.action.text.clone();
     if let Some(m) = &p.max {

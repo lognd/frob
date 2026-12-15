@@ -20,7 +20,7 @@
 grimble = "2";
 module frob_cli;
 /// frob check
-system frob { ambient terminate; }
+system frob { on_fault terminate; }
 actor dev : human;
 goal dev { gate_ticket; }
 step dev.runs_check;

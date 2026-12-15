@@ -10,11 +10,11 @@
 //   PLAN005 goal leaf user.get_answer
 //   PLAN006 pairs ok, rate_limited, refused (the unknown arm is no
 //     coverage subject)
-//   PLAN016 the ambient retry policy (system.formats_answer is not
+//   PLAN016 the on_fault retry policy (system.formats_answer is not
 //     idempotent; actor steps are never repeated); absent on rate_limited => retry max 3 (calls_tool is
 //     idempotent)
 //   SYS015 Unresolved on every pair (no impls)
-//   AMB004 ambient retry max 2 over rate_limited => retry max 3 on
+//   AMB004 on_fault retry max 2 over rate_limited => retry max 3 on
 //     system.calls_tool (product 6)
 //   AMB008 assistant policy
 // IF EDITED
@@ -27,7 +27,7 @@
 
 grimble = "2";
 module agent;
-system assistant { ambient retry max 2 else escalate; }
+system assistant { on_fault retry max 2 else propagate; }
 actor user : human; actor llm : external;
 goal user { get_answer; }
 step user.asks;

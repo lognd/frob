@@ -21,9 +21,32 @@ fn printed(body: &str) -> String {
 #[test]
 fn a_comment_before_a_braced_ambient_prints_once() {
     let out = printed(
-        "system s {\n  // keep-me-ambient\n  ambient terminate { verified_by \"tests/a.py\"; }\n}\n",
+        "system s {\n  // keep-me-ambient\n  on_fault terminate { verified_by \"tests/a.py\"; }\n}\n",
     );
     assert_eq!(out.matches("keep-me-ambient").count(), 1, "{out}");
+}
+
+// frob:ticket 01M9WXTDZYB0WP2ZGGPXQMB4GH
+// frob:tests crates/grimble-model/src/keywords.rs::renamed_message
+#[test]
+fn the_old_spellings_of_renamed_words_name_the_new_one() {
+    for (src, old, new) in [
+        ("system s { ambient terminate; }", "ambient", "on_fault"),
+        ("system s { on_fault escalate; }", "escalate", "propagate"),
+        (
+            "template t { excuse net.listen for lang(rust) because=\"x\"; }",
+            "excuse",
+            "exempt",
+        ),
+    ] {
+        let f = parse_file("m.grmb", format!("{H}{src}\n").as_bytes());
+        let want = format!("`{old}` was renamed to `{new}`");
+        let hit = f
+            .diags
+            .iter()
+            .any(|d| d.rule == "MDL000" && d.message.contains(&want));
+        assert!(hit, "{old}: {:?}", f.diags);
+    }
 }
 
 // frob:tests crates/grimble-model/src/fmt.rs::format_file

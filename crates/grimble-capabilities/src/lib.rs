@@ -4,7 +4,7 @@
 //! Cells come from the detector registry (`gob_ir::registry::detectors`): an atom with no
 //! detector in a node's language is `unknown`, one whose detector declares the capability
 //! impossible is `not-applicable`. Known limits: excuses are resolved to files by the caller
-//! (`excuse`), and `grimble-bind` routes its CAP001 findings through [`build`].
+//! (`exempt`), and `grimble-bind` routes its CAP001 findings through [`build`].
 
 // frob:ticket 01M3Z714EEST9EGEHWWV56RXG4
 // frob:ticket 01M59RWT16TFNSACMMTTXX200T

@@ -332,7 +332,7 @@ fn allowed(kind: EntityKind, key: &str) -> bool {
         }
         EntityKind::Boundary => false,
         EntityKind::Pack => matches!(key, "ref" | "version" | "digest"),
-        EntityKind::Template => key == "excuse",
+        EntityKind::Template => key == "exempt",
         EntityKind::Policy => matches!(key, "may" | "use"),
     }
 }
@@ -347,7 +347,7 @@ fn is_list(key: &str) -> bool {
             | "use"
             | "provides"
             | "excuses"
-            | "excuse"
+            | "exempt"
             | "surface"
             | "producer"
             | "consumer"
@@ -1401,7 +1401,7 @@ impl<'a> Checker<'a> {
             EntityKind::Claim => &[("what", &["noflow", "reach", "never", "attests", "bound"])],
             EntityKind::Vmodel => &[("kind", &["kind"]), ("level", &["level"])],
             EntityKind::Pack => &[("ref", &["ref"]), ("version", &["version"])],
-            EntityKind::Template => &[("excuse", &["excuse"])],
+            EntityKind::Template => &[("exempt", &["exempt"])],
             _ => &[],
         };
         for (name, keys) in need {
@@ -1573,7 +1573,7 @@ impl<'a> Checker<'a> {
                         None,
                         rec.file,
                         c.span,
-                        format!("`excuse {}` requires `for SELECTOR`", x.atom.written()),
+                        format!("`exempt {}` requires `for SELECTOR`", x.atom.written()),
                         anchor,
                     ),
                 }
@@ -1586,7 +1586,7 @@ impl<'a> Checker<'a> {
                         rec.file,
                         c.span,
                         format!(
-                            "`excuse {}` requires a non-empty `because=\"...\"`",
+                            "`exempt {}` requires a non-empty `because=\"...\"`",
                             x.atom.written()
                         ),
                         anchor,

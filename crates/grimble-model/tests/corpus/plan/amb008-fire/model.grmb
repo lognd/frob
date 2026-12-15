@@ -2,5 +2,5 @@ grimble = "2";
 module m;
 
 system s {
-  ambient escalate;
+  on_fault propagate;
 }

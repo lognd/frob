@@ -33,7 +33,7 @@ of an Error (the model must fail loudly, not quietly pass).
 | MDL005 | MDL-SELECTOR-NO-FILE | Warn | a selector's PATH matches no file in the walk. A WARNING by design: a model may legitimately describe code that does not exist yet. It suppresses SYS001 for the same selector so one root cause is one finding; a selector whose file matches but whose units do not is SYS001 |
 | MDL006 | MDL-UNRESOLVED-REF | Error | a reference (flow endpoint, claim operand, link, exception target, `frob:tests` target) resolves to no entity, or to an entity of the wrong kind (except a V-model link target that is neither a vmodel nor a planning entity, which is MDL014) |
 | MDL007 | MDL-VERSION | Error | missing header, unsupported major, or files of one model with different majors |
-| MDL008 | MDL-FIELD | Error | a required field is missing (`trust`, flow `label`, contract `shape`, claim `what`, vmodel `kind` and `level`, a template's `excuse` clause, an excuse's `for` or non-empty `because`), a scalar clause appears twice, two waypoints of one chain share a name, or an `extend` sets a scalar; also a `may` grant with neither `because=` nor `ticket=` (Warn) |
+| MDL008 | MDL-FIELD | Error | a required field is missing (`trust`, flow `label`, contract `shape`, claim `what`, vmodel `kind` and `level`, a template's `exempt` clause, an excuse's `for` or non-empty `because`), a scalar clause appears twice, two waypoints of one chain share a name, or an `extend` sets a scalar; also a `may` grant with neither `because=` nor `ticket=` (Warn) |
 | MDL009 | MDL-TYPE | Error | an ill-typed value: unit outside the table, comparing dimensions, a path with `..` or empty, a boundary pair on the wrong lattice, a malformed date |
 | MDL010 | MDL-SELECTOR-EMPTY-BY-CONSTRUCTION | Warn | a selector that cannot match anything whatever the repository holds (`lang(rust) & lang(python)`, `a & !a`) |
 | MDL011 | MDL-MODULE | Error | `part of` name differs from the root `module`, or two roots declare the same module name, or an included file declares `module` |
@@ -106,7 +106,7 @@ to ship Advisory and graduate by ratchet, C35). Advisory is retired
 | PLAN013 | PLAN-UNUSED-IMPL | Advisory | an impl `for *` whose step no scenario uses (11.7; for a named target it is MDL031) | - |
 | PLAN014 | PLAN-DEAD-OR-EMPTY | Advisory | a step used nowhere, a REFINEMENT set with one variant counting the variants inside its groups (a `goal` block whose PATH is a goal, or a `one_of` group); an actor's own set may have one variant (11.4, D187) | - |
 | PLAN015 | PLAN-SORRY-POLICY | Warn; Error under a release profile | every `sorry` (one finding per `sorry`, naming its tainted dependents; D190) | - |
-| PLAN016 | PLAN-RETRY-HAZARD | Warn | a `retry`, in an arm or in an ambient policy, whose repeated path contains a step that is not `idempotent` (one finding per retry, naming the steps; D169) | - |
+| PLAN016 | PLAN-RETRY-HAZARD | Warn | a `retry`, in an arm or in an `on_fault` policy, whose repeated path contains a step that is not `idempotent` (one finding per retry, naming the steps; D169) | - |
 | PLAN018 | PLAN-ONE-OF-UNREALIZED | Advisory | no alternative of a `one_of` is realized | - |
 | PLAN020 | PLAN-VARIANT-AS-ARM | Advisory | an input-chosen alternative modeled as an outcome arm | - |
 | PLAN021 | PLAN-COMPLETENESS-REGRESSION | Advisory | a completeness ratio (12.8 rollup) below its ratchet value | - |
@@ -161,9 +161,9 @@ with `[rules.<id>]` (shared/rules.md 7); there is no severity that reports witho
 
 | Id | Alias | Severity | Condition |
 |---|---|---|---|
-| AMB001 | AMB-POLICY-MISSING | Error | a system with no ambient policy (quick-fix inserts `terminate`) |
+| AMB001 | AMB-POLICY-MISSING | Error | a system with no `on_fault` policy (quick-fix inserts `terminate`) |
 | AMB003 | AMB-UNBOUNDED | Error | a `retry` or `restart` policy with no `max` or no `else` tail (parsed so the message is specific, as MDL027 for arm retries; D190) |
-| AMB004 | AMB-RETRY-AMPLIFY | Warn | an arm `retry` whose step lies on the repeated path of the ambient `retry` that applies to it (15.1); ONE finding per (arm retry, applying policy), naming the policy and the product of the two `max` counts; an arm retry reached from triggered scenarios with different policies gets one finding per distinct policy (D188, D192, D196) |
+| AMB004 | AMB-RETRY-AMPLIFY | Warn | an arm `retry` whose step lies on the repeated path of the on_fault `retry` that applies to it (15.1); ONE finding per (arm retry, applying policy), naming the policy and the product of the two `max` counts; an arm retry reached from triggered scenarios with different policies gets one finding per distinct policy (D188, D192, D196) |
 | AMB005 | AMB-OVERCATCH | Error | an ambient type or root catch-all in an outcome map |
 | AMB007 | AMB-DOMAIN-PANIC | Warn | a mapped domain error converted to a panic |
 | AMB008 | AMB-POLICY-UNVERIFIED | Advisory | a system policy with no `verified_by` in its body (15.1) |

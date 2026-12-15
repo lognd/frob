@@ -25,7 +25,7 @@ enum Host {
     Scenario,
     Impl,
     Page,
-    /// The body of an `ambient` or a waypoint: `verified_by` only.
+    /// The body of an `on_fault` or a waypoint: `verified_by` only.
     Leaf,
 }
 
@@ -136,7 +136,8 @@ impl Parser<'_> {
     /// True when the cursor is on a clause of the system itself rather than on an item.
     fn at_system_clause(&self) -> bool {
         matches!(&self.peek().tok, Tok::Ident(w)
-            if w == "title" || w == "verified_by" || w == "ambient" || w == "non_goal"
+            if w == "title" || w == "verified_by" || w == "on_fault" || w == "non_goal"
+                || w == "ambient"
                 || COMMON_WORDS.contains(&w.as_str()))
     }
 
@@ -477,6 +478,7 @@ impl Parser<'_> {
             }
         } else if word == "title"
             || word == "verified_by"
+            || word == "on_fault"
             || word == "ambient"
             || COMMON_WORDS.contains(&word.as_str())
         {
@@ -849,7 +851,7 @@ impl Parser<'_> {
         Ok(Realization { kind, name, sel })
     }
 
-    /// `escalate | terminate | (retry|restart) [max N] [within Q] [else POLICY]`
+    /// `propagate | terminate | (retry|restart) [max N] [within Q] [else POLICY]`
     fn policy(&mut self) -> PResult<Policy> {
         if self.depth >= MAX_NESTING {
             return fail(
@@ -860,14 +862,16 @@ impl Parser<'_> {
         let action = self.any_ident("a policy action")?;
         if !matches!(
             action.text.as_str(),
-            "escalate" | "terminate" | "retry" | "restart"
+            "propagate" | "terminate" | "retry" | "restart"
         ) {
             return fail(
                 action.span,
-                format!(
-                    "`{}` is not a policy; expected `escalate`, `terminate`, `retry` or `restart`",
-                    action.text
-                ),
+                crate::keywords::renamed_message(&action.text).unwrap_or_else(|| {
+                    format!(
+                        "`{}` is not a policy; expected `propagate`, `terminate`, `retry` or `restart`",
+                        action.text
+                    )
+                }),
             );
         }
         let counted = matches!(action.text.as_str(), "retry" | "restart");
@@ -1126,7 +1130,7 @@ impl Parser<'_> {
                 self.bump();
                 PClauseKind::NonGoal(self.name("a non-goal name")?)
             }
-            ("ambient", Host::System | Host::Scenario) => {
+            ("on_fault", Host::System | Host::Scenario) => {
                 self.bump();
                 let policy = self.policy()?;
                 let mut clauses = Vec::new();
@@ -1141,7 +1145,7 @@ impl Parser<'_> {
                 let id = self.id();
                 let span = start.to(end);
                 self.register(id, span.start, span.end, span.end, None);
-                tracing::debug!(braced, "ambient policy");
+                tracing::debug!(braced, "on_fault policy");
                 return Ok(PClause {
                     id,
                     kind: PClauseKind::Ambient(Ambient {
@@ -1189,7 +1193,8 @@ impl Parser<'_> {
             (w, _) => {
                 return fail(
                     start,
-                    format!("`{w}` is not a clause of this planning item"),
+                    crate::keywords::renamed_message(w)
+                        .unwrap_or_else(|| format!("`{w}` is not a clause of this planning item")),
                 );
             }
         };

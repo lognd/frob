@@ -2,7 +2,7 @@ grimble = "2";
 module m;
 
 system s {
-  ambient retry max 2 { verified_by "tests/a.py"; }
+  on_fault retry max 2 { verified_by "tests/a.py"; }
   actor u : human;
   step u.go;
   step system.flaky : { ok, bad };

@@ -118,6 +118,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/grimble/binding.md](design/grimble/binding.md) | Binding semantics over U (G02) | draft | grimble |
 | [design/grimble/capabilities.md](design/grimble/capabilities.md) | Grimble capability language | draft | grimble |
 | [design/grimble/conformance.md](design/grimble/conformance.md) | The .grmb language: conformance, example and milestones | draft | grimble |
+| [design/grimble/evidence-strength.md](design/grimble/evidence-strength.md) | Evidence strength: every promise the model makes is owed proof at the right level | draft | grimble |
 | [design/grimble/grmb-entities.md](design/grimble/grmb-entities.md) | The .grmb language: entities | draft | grimble |
 | [design/grimble/grmb-grammar-scoping.md](design/grimble/grmb-grammar-scoping.md) | The .grmb language: templates, extend, ceilings, grammar and names | draft | grimble |
 | [design/grimble/grmb-lexical.md](design/grimble/grmb-lexical.md) | The .grmb language: lexical structure, files and use | draft | grimble |
@@ -126,6 +127,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/grimble/grmb-rules.md](design/grimble/grmb-rules.md) | The .grmb language: rule tables and graph JSON | draft | grimble |
 | [design/grimble/grmb-selectors-exceptions.md](design/grimble/grmb-selectors-exceptions.md) | The .grmb language: selectors, exceptions and directives | draft | grimble |
 | [design/grimble/grmb-spec.md](design/grimble/grmb-spec.md) | The .grmb language specification | draft | grimble |
+| [design/grimble/keyword-renames.md](design/grimble/keyword-renames.md) | Keyword renames before v1 | draft | grimble |
 | [design/grimble/language-expansion-grammars.md](design/grimble/language-expansion-grammars.md) | Language expansion: grammars, comment syntax and public symbols | draft | grimble |
 | [design/grimble/language-expansion.md](design/grimble/language-expansion.md) | Language expansion: ranked target set and per-language semantics | draft | grimble |
 | [design/grimble/lint-classification.md](design/grimble/lint-classification.md) | Design lint classification: portable vs language-specific | draft | grimble |

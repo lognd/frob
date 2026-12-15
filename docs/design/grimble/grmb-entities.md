@@ -73,7 +73,7 @@ Nodes that are not `kind external` (owning nothing) and have no `owns` clause wi
 as ungated (`ungated_nodes`), next to `gated_nodes` and `external_nodes` counts: no capability
 rule (CAP001, CAP002) judges them. Pack-declared atoms are not in the every-atom universe.
 
-A node without a `trust` is MDL008. A node carries NO excuse clause:
+A node without a `trust` is MDL008. A node carries NO exempt clause:
 capabilities are denied by default (binding.md 7.2), so a node never
 needs to say "not this atom"; a not-granted atom is simply denied, and
 observed use of it is CAP001. Below `trusted` CAP001 is stricter: an ungranted

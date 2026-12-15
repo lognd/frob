@@ -22,7 +22,7 @@
 
 grimble = "2";
 module etl;
-system nightly { ambient restart max 2 within 1 h else escalate; }
+system nightly { on_fault restart max 2 within 1 h else propagate; }
 actor scheduler : timer { attr period = 24 h; }
 goal scheduler { refresh; }
 step scheduler.fires;

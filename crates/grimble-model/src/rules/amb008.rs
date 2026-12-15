@@ -1,4 +1,4 @@
-//! AMB008: A system ambient policy has no `verified_by` test.
+//! AMB008: A system `on_fault` policy has no `verified_by` test.
 
 // frob:ticket 01M6CKH5NBZR6KXAXQDSAVFSVM
 
@@ -6,7 +6,7 @@ use gob_rules::{Out, RepoRule, rule};
 
 use crate::host::MdlHost;
 
-/// A system ambient policy has no `verified_by` test.
+/// A system `on_fault` policy has no `verified_by` test.
 #[derive(Debug, Clone, Copy, Default)]
 #[rule(
     id = "AMB008",

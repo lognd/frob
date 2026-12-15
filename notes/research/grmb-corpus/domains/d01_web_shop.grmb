@@ -24,7 +24,7 @@
 grimble = "2";
 module shop;
 /// Web shop
-system web_app { ambient restart max 3 within 60 s else escalate; }
+system web_app { on_fault restart max 3 within 60 s else propagate; }
 actor customer : human;
 actor gateway : external;
 goal customer { browse; place_order requires browse; track_order requires place_order; }

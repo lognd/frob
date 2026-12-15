@@ -55,7 +55,7 @@ node store : trusted {
 /// The shop.
 system shop;
 system shop {
-  ambient terminate {
+  on_fault terminate {
     verified_by "src/lib.rs::pays";
   }
 }

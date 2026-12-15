@@ -1,4 +1,4 @@
-//! AMB004: An arm `retry` of a system step is also repeated by an applying ambient `retry`, so the attempts multiply.
+//! AMB004: An arm `retry` of a system step is also repeated by an applying `on_fault` `retry`, so the attempts multiply.
 
 // frob:ticket 01M6CKH5NBZR6KXAXQDSAVFSVM
 
@@ -6,7 +6,7 @@ use gob_rules::{Out, RepoRule, rule};
 
 use crate::host::MdlHost;
 
-/// An arm `retry` of a system step is also repeated by an applying ambient `retry`, so the attempts multiply.
+/// An arm `retry` of a system step is also repeated by an applying `on_fault` `retry`, so the attempts multiply.
 #[derive(Debug, Clone, Copy, Default)]
 #[rule(
     id = "AMB004",

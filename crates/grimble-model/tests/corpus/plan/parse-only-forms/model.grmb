@@ -4,10 +4,10 @@ module m;
 node a : trusted; node b : trusted;
 
 system portal {
-  ambient restart max 3 within 60 s else escalate;
+  on_fault restart max 3 within 60 s else propagate;
   non_goal cross_tenant_read;
 }
-system guarded { ambient terminate { verified_by "tests/ambient.py"; } }
+system guarded { on_fault terminate { verified_by "tests/ambient.py"; } }
 
 actor customer : human;
 actor sensor : external { in node a; }
@@ -19,7 +19,7 @@ step customer.pays : { ok, declined, stall };
 step system.confirms;
 
 scenario checkout realizes customer.start {
-  ambient escalate;
+  on_fault propagate;
   customer.pays => {
     ok => system.confirms -> end ok;
     declined => end err(declined);

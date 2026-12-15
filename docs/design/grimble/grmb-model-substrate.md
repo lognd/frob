@@ -162,7 +162,7 @@ drift-lock (packs-and-plugins.md). The decisions below are D58.
 grimble-model owns a U adapter for .grmb at fidelity F4: entities are
 `unit` nodes (kinds node, flow, contract, claim, vmodel, pack, template), selector
 expressions are `apply(kind=select)` with May edges to the units they
-match, and the four exception kinds are `attr` nodes (a matrix-build `template` is a unit of kind template whose `excuse` clauses are `attr` nodes), and
+match, and the four exception kinds are `attr` nodes (a matrix-build `template` is a unit of kind template whose `exempt` clauses are `attr` nodes), and
 directives (`frob:doc`, `frob:ticket`, `grimble:...`) bind to entities
 exactly as they bind to code units, so inside grimble every rule that
 works on code works on the model, and `grimble fmt` is the alpha-normal

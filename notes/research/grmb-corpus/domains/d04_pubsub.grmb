@@ -24,7 +24,7 @@
 
 grimble = "2";
 module events;
-system bus_app { ambient escalate; }
+system bus_app { on_fault propagate; }
 node publisher : trusted; node subscriber : trusted;
 flow f_evt : publisher -> subscriber { label Internal; }
 actor clerk : human;

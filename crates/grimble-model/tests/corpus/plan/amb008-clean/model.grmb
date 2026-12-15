@@ -2,5 +2,5 @@ grimble = "2";
 module m;
 
 system s {
-  ambient escalate { verified_by "tests/ambient.py"; }
+  on_fault propagate { verified_by "tests/ambient.py"; }
 }

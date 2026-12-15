@@ -28,7 +28,7 @@ fn pclause_key(k: &PClauseKind) -> &'static str {
         PClauseKind::RequiresPage(_) => "on_page",
         PClauseKind::Node(_) | PClauseKind::InNode(_) => "in_node",
         PClauseKind::Hole(_) => "hole",
-        PClauseKind::Ambient(_) => "ambient",
+        PClauseKind::Ambient(_) => "on_fault",
         PClauseKind::NonGoal(_) => "non_goal",
         PClauseKind::Chain(_) => "chain",
         PClauseKind::Sorry(_) => "sorry",
@@ -480,7 +480,7 @@ impl Folder<'_> {
                 }
                 PClauseKind::Entry => (vec![attr("entry", sp, vec![])], Place::Body),
                 // frob:ticket 01M6CFZKEKAJM0YF9FB5820W3Y
-                PClauseKind::Ambient(_) => (vec![attr("ambient", sp, vec![])], Place::Body),
+                PClauseKind::Ambient(_) => (vec![attr("on_fault", sp, vec![])], Place::Body),
                 PClauseKind::NonGoal(n) => (
                     vec![attr("non_goal", sp, vec![lit("ident", &n.text, n.span)])],
                     Place::Body,

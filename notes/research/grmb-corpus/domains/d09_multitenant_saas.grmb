@@ -23,7 +23,7 @@
 
 grimble = "2";
 module saas;
-system portal { ambient escalate; non_goal cross_tenant_read; }
+system portal { on_fault propagate; non_goal cross_tenant_read; }
 node api : authenticated; node db : trusted;
 flow f_db : api -> db { label Pii; }
 boundary b_api endorse f_db : authenticated -> trusted when "tenant scoped";

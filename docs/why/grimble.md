@@ -143,7 +143,7 @@ An earlier commit, `cf1ebaa95f` "name-only call edges no longer hide capability 
 <details>
 <summary><strong>Ambient failure policy</strong>: retries that multiply, unbounded restarts, no stated policy (AMB001, AMB003 to AMB005, AMB008, AMB009)</summary>
 
-**What it catches.** A system with no declared policy for failures, a `retry` or `restart` with no `max` or no `else` tail, a step retried both by the arm and by the ambient policy so attempts multiply, an ambient catch-all used as an error source, an ambient policy with no test that verifies it, and a `restart` policy over an impl with state and no flow to a store.
+**What it catches.** A system with no declared policy for failures, a `retry` or `restart` with no `max` or no `else` tail, a step retried both by the arm and by the `on_fault` policy so attempts multiply, an ambient catch-all used as an error source, an `on_fault` policy with no test that verifies it, and a `restart` policy over an impl with state and no flow to a store.
 
 **Why it matters.** Retrying is a decision with a cost. Written down once, it can be checked everywhere; scattered, it multiplies.
 

@@ -1,4 +1,4 @@
-//! AMB001: A system declares no ambient policy.
+//! AMB001: A system declares no `on_fault` policy.
 
 // frob:ticket 01M6P033P70RJ9JZJ5NWV5AWNB
 
@@ -6,7 +6,7 @@ use gob_rules::{Out, RepoRule, rule};
 
 use crate::host::MdlHost;
 
-/// A system declares no ambient policy.
+/// A system declares no `on_fault` policy.
 #[derive(Debug, Clone, Copy, Default)]
 #[rule(
     id = "AMB001",

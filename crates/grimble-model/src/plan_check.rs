@@ -1598,7 +1598,7 @@ fn max_count(max: Option<&crate::ast::Spanned<String>>) -> Option<u64> {
     max?.value.parse::<u64>().ok().filter(|n| *n >= 1)
 }
 
-/// The ambient clause of a system or scenario clause list.
+/// The `on_fault` clause of a system or scenario clause list.
 fn ambient_of(clauses: &[crate::plan::PClause]) -> Option<&crate::plan::Ambient> {
     clauses.iter().find_map(|c| match &c.kind {
         PClauseKind::Ambient(a) => Some(a),
@@ -1671,7 +1671,7 @@ fn hazardous(t: &Tables<'_>, keys: &BTreeSet<String>, system_only: bool) -> Vec<
 /// PLAN016: a `retry` (arm or ambient) whose repeated path holds a step that is not `idempotent`.
 ///
 /// An arm `retry` repeats the chain path from its target to the matched element (12.5); an
-/// ambient `retry` repeats every system step of the scenarios it covers and their includes
+/// `on_fault` `retry` repeats every system step of the scenarios it covers and their includes
 /// (15.1). Handle-arm retries are not read: their repeated path is not specified.
 // frob:ticket 01M6D467FK4WW4H4HB6NTVM2T5
 fn plan016(t: &mut Tables<'_>, uses: &HashMap<String, BTreeSet<String>>) {
@@ -1734,7 +1734,7 @@ fn plan016(t: &mut Tables<'_>, uses: &HashMap<String, BTreeSet<String>>) {
             let bad = hazardous(t, &run, true);
             if !bad.is_empty() {
                 let msg = format!(
-                    "the ambient `retry` repeats non-idempotent system step(s): {}",
+                    "the on_fault `retry` repeats non-idempotent system step(s): {}",
                     bad.join(", ")
                 );
                 out.push(("PLAN016", rec.clone(), p.action.span, msg));
@@ -1771,16 +1771,16 @@ const ROOT_CATCHERS: [&str; 3] = ["Throwable", "BaseException", "recover"];
 /// Source words that name a panic-converting call (`unwrap`, `expect`, `panic`) in an outcome map (AMB007).
 const PANIC_CONVERSIONS: [&str; 3] = ["unwrap", "expect", "panic"];
 
-/// AMB001: a system with no ambient policy.
+/// AMB001: a system with no `on_fault` policy.
 fn amb001(t: &Tables<'_>, out: &mut Vec<AmbFinding>) {
     for (rec, sys) in t.system_decls.values() {
         if ambient_of(&sys.clauses).is_none() {
-            tracing::debug!(system = %rec.full, "AMB001: no ambient policy");
+            tracing::debug!(system = %rec.full, "AMB001: no on_fault policy");
             out.push((
                 "AMB001",
                 rec.clone(),
                 sys.name.span,
-                format!("system `{}` declares no ambient policy", rec.full),
+                format!("system `{}` declares no on_fault policy", rec.full),
             ));
         }
     }
@@ -1818,7 +1818,7 @@ fn amb003(t: &Tables<'_>, out: &mut Vec<AmbFinding>) {
                     rec.clone(),
                     p.action.span,
                     format!(
-                        "the ambient `{}` policy of `{}` has no {}",
+                        "the on_fault `{}` policy of `{}` has no {}",
                         p.action.text,
                         rec.full,
                         missing.join(" and ")
@@ -2005,7 +2005,7 @@ fn amb008(t: &Tables<'_>, out: &mut Vec<AmbFinding>) {
                 rec.clone(),
                 a.policy.action.span,
                 format!(
-                    "the ambient `{}` policy of system `{}` has no `verified_by` test",
+                    "the on_fault `{}` policy of system `{}` has no `verified_by` test",
                     a.policy.action.text, rec.full
                 ),
             ));
@@ -2013,7 +2013,7 @@ fn amb008(t: &Tables<'_>, out: &mut Vec<AmbFinding>) {
     }
 }
 
-/// AMB004: an arm `retry` that an applying ambient `retry` repeats, multiplying the attempts.
+/// AMB004: an arm `retry` that an applying `on_fault` `retry` repeats, multiplying the attempts.
 fn amb004(t: &Tables<'_>, out: &mut Vec<AmbFinding>) {
     for r in &t.arm_retries {
         if !t.steps.get(&r.target).is_some_and(|s| s.is_system) {
@@ -2035,7 +2035,7 @@ fn amb004(t: &Tables<'_>, out: &mut Vec<AmbFinding>) {
                 r.rec.clone(),
                 r.span,
                 format!(
-                    "`retry {}` (max {arm_n}) is also repeated by the ambient `retry max {amb_n}`: up to {} attempts",
+                    "`retry {}` (max {arm_n}) is also repeated by the on_fault `retry max {amb_n}`: up to {} attempts",
                     r.step,
                     arm_n * amb_n
                 ),

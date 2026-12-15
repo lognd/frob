@@ -19,7 +19,7 @@
 
 grimble = "2";
 module notes_app;
-system app { ambient restart max 3 within 30 s else escalate; }
+system app { on_fault restart max 3 within 30 s else propagate; }
 actor user : human;
 goal user { edit_offline; }
 step user.edits;

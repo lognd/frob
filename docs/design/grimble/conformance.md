@@ -30,7 +30,7 @@ grimble = "2";
 module shop;
 
 /// The web shop.
-system web_app { ambient restart max 3 within 60 s else escalate; }
+system web_app { on_fault restart max 3 within 60 s else propagate; }
 
 node frontend : authenticated { owns "src/frontend/**"; }
 node backend : trusted { owns "api/**"; }

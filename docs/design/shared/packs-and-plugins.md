@@ -300,7 +300,7 @@ The deny-by-default decision (D75) is unchanged and becomes pack data:
   and their vocabularies are tier-1 content of the pack that owns the
   atom family. The std pack `core-effects` owns `fs`, `net`, `env`,
   `clock`, `rng`, `stdio`, `exit`, `process`, `unsafe`.
-- Matrix-build excuse templates (`excuse ATOM for SELECTOR because=`) are
+- Matrix-build excuse templates (`exempt ATOM for SELECTOR because=`) are
   tier-1 content too, either in a pack (only for atoms that pack owns) or
   in the model's `template` entities. Their selectors run over U, so one
   template covers every language with an adapter.

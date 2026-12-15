@@ -229,7 +229,7 @@ pub struct Excuses {
     pub attrs: Vec<KeyVal>,
 }
 
-/// An `excuse ATOM for SEL because="..."` clause of a template (grmb-spec 4.7).
+/// An `exempt ATOM for SEL because="..."` clause of a template (grmb-spec 4.7).
 ///
 /// `selector` and `because` are optional in the tree so a missing one is MDL008, not a syntax error.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -439,7 +439,7 @@ pub enum ClauseKind {
     Provides(Provides),
     /// `excuses ...;`
     Excuses(Excuses),
-    /// `excuse ATOM for SEL because="...";` (template only).
+    /// `exempt ATOM for SEL because="...";` (template only).
     Excuse(TemplateExcuse),
     /// `label L;`
     Label(Ident),

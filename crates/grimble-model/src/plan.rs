@@ -114,7 +114,7 @@ pub enum PClauseKind {
     RequiresPage(RefPath),
     /// `in node REF;` (impl).
     InNode(RefPath),
-    /// `ambient POLICY ( ; | { verified_by ... } )` (system, scenario).
+    /// `on_fault POLICY ( ; | { verified_by ... } )` (system, scenario).
     Ambient(Ambient),
     /// `non_goal NAME;` (system).
     NonGoal(Ident),
@@ -127,10 +127,10 @@ pub enum PClauseKind {
     Hole(String),
 }
 
-/// An ambient failure policy: `escalate`, `terminate` or `retry|restart [max N] [within Q] [else P]`.
+/// An `on_fault` failure policy: `propagate`, `terminate` or `retry|restart [max N] [within Q] [else P]`.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Policy {
-    /// The action word (`escalate`, `terminate`, `retry` or `restart`).
+    /// The action word (`propagate`, `terminate`, `retry` or `restart`).
     pub action: Ident,
     /// The `max` bound as written (absent is reported by a later rule).
     pub max: Option<Spanned<String>>,
@@ -140,7 +140,7 @@ pub struct Policy {
     pub otherwise: Option<Box<Policy>>,
 }
 
-/// `ambient POLICY ( ; | { verified_by ... } )`
+/// `on_fault POLICY ( ; | { verified_by ... } )`
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Ambient {
     /// The policy.

@@ -164,7 +164,7 @@ pub fn clause_key(k: &ClauseKind) -> &'static str {
         ClauseKind::Use(_) => "use",
         ClauseKind::Provides(_) => "provides",
         ClauseKind::Excuses(_) => "excuses",
-        ClauseKind::Excuse(_) => "excuse",
+        ClauseKind::Excuse(_) => "exempt",
         ClauseKind::Label(_) => "label",
         ClauseKind::Quantity(k, _) => k.keyword(),
         ClauseKind::Fanout(_) => "fanout",
@@ -296,7 +296,7 @@ pub fn clause_text(k: &ClauseKind) -> String {
                 .to_owned()
         }
         ClauseKind::Excuse(e) => {
-            let mut out = format!("excuse {}", e.atom.written());
+            let mut out = format!("exempt {}", e.atom.written());
             if let Some(sel) = &e.selector {
                 write!(out, " for {}", selector_text(sel)).ok();
             }

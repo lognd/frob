@@ -1564,7 +1564,7 @@ fn rename_destination_non_literal_is_unresolved_never_clean() {
 /// A model with a template excusing `atom` for `sel` beside node `a` granting the usual atoms.
 fn excused(sel: &str, atom: &str) -> String {
     format!(
-        "}}\ntemplate gen {{\n  excuse {atom} for {sel} because=\"generated\";\n}}\nnode z : trusted {{\n  owns \"design/**\";\n"
+        "}}\ntemplate gen {{\n  exempt {atom} for {sel} because=\"generated\";\n}}\nnode z : trusted {{\n  owns \"design/**\";\n"
     )
 }
 

@@ -103,7 +103,7 @@ pub struct Provider {
     pub span: Span,
 }
 
-/// A template `excuse ATOM for SEL because="..."` clause with its selector parsed (grmb-spec 4.7).
+/// A template `exempt ATOM for SEL because="..."` clause with its selector parsed (grmb-spec 4.7).
 #[derive(Clone, Debug)]
 pub struct TemplateExcuse {
     /// The excused atom name without its pack prefix.
@@ -310,7 +310,7 @@ pub struct Entity {
     pub providers: Vec<Provider>,
     /// The `accept`/`defer` exceptions of CAP rules, each naming one atom.
     pub cap_exceptions: Vec<CapException>,
-    /// The matrix-build `excuse` clauses (templates only carry them).
+    /// The matrix-build `exempt` clauses (templates only carry them).
     pub excuses: Vec<TemplateExcuse>,
     /// The proof rung of a claim, `1` to `5`, when written.
     pub proof: Option<u8>,

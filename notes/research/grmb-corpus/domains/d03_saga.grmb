@@ -11,7 +11,7 @@
 //   PLAN005 goal leaf buyer.place
 //   PLAN006 arms ok (reserve), out_of_stock, ok (charge), declined
 //   PLAN014 system.refund (a step used nowhere)
-//   PLAN016 the ambient retry policy (system.charge and system.release_stock
+//   PLAN016 the on_fault retry policy (system.charge and system.release_stock
 //     are not idempotent; actor steps are never repeated)
 //   SYS016 Unresolved on f1 and f2 (no step use has a known node)
 //   SYS015 Unresolved on every pair (no impls)
@@ -24,7 +24,7 @@
 
 grimble = "2";
 module saga;
-system orders { ambient retry max 3 else escalate; }
+system orders { on_fault retry max 3 else propagate; }
 node order_svc : trusted; node pay_svc : trusted; node stock_svc : trusted;
 flow f1 : order_svc -> pay_svc { label Secret; }
 flow f2 : order_svc -> stock_svc { label Internal; }

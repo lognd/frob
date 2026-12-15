@@ -5,7 +5,7 @@ A `retry` repeats a step that is not marked `idempotent`.
 
 ## What it does
 
-An arm `retry` re-runs the chain path from its target to the matched element; an ambient `retry` re-runs every system step of the scenarios it covers and their includes. The rule reports one finding per retry, naming the repeated steps that lack the trailing `idempotent` fact. An ambient `restart` is not read, and neither is a `retry` in a `handle` arm.
+An arm `retry` re-runs the chain path from its target to the matched element; an on_fault `retry` re-runs every system step of the scenarios it covers and their includes. The rule reports one finding per retry, naming the repeated steps that lack the trailing `idempotent` fact. An ambient `restart` is not read, and neither is a `retry` in a `handle` arm.
 
 ## Why it matters
 

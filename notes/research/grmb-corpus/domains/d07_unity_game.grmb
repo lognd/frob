@@ -22,7 +22,7 @@
 
 grimble = "2";
 module game;
-system arcade { ambient terminate; }
+system arcade { on_fault terminate; }
 node client : trusted { owns "Assets/Scripts/**"; }
 actor player : human;
 actor frame : timer { attr period = 16 ms; }

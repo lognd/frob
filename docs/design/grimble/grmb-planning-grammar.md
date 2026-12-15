@@ -35,7 +35,7 @@ plan_item   = system | actor | goal | step | scenario | impl | page ;
 body(C)     = "{" { C } "}" | sorry ";" ;           (* a planning body or a hole, 15.3 *)
 
 system      = "system" ( ref ";" | name "{" { sys_member } "}" ) ;   (* marker or declaration, 11.2 *)
-sys_member  = ( item - use ) | ambient | "non_goal" name ";" | alias_etc
+sys_member  = ( item - use ) | on_fault | "non_goal" name ";" | alias_etc
             | verified_by ;                         (* bridged: ignored with MDL012, 11.1; no `use`, D181 *)
 
 actor       = "actor" name ":" ident ( ";" | "{" { actor_cl } "}" ) ;
@@ -54,7 +54,7 @@ step_fact   = "idempotent" ;
 
 scenario    = "scenario" name [ "realizes" ref { "," ref } ] [ fails ] body(sc_member) ;
 fails       = "fails" "with" "{" name { "," name } [ "," ] "}" ;
-sc_member   = chain_stmt | handle | ambient | common ;
+sc_member   = chain_stmt | handle | on_fault | common ;
 chain_stmt  = chain ( ";" | (* nothing when the chain ends with "}" *) ) ;
 chain       = { elem link } tail ;
 link        = "->" | "-!>" ;
@@ -81,8 +81,8 @@ source      = ident | number | "_" ;                (* error type, status, or th
 page        = "page" name ( ";" | body(page_cl) ) ;
 page_cl     = "entry" ";" | "from" ref { "," ref } ";" | realization | common ;
 
-ambient     = "ambient" policy ( ";" | "{" { verified_by } "}" ) ;
-policy      = "escalate" | "terminate"
+on_fault    = "on_fault" policy ( ";" | "{" { verified_by } "}" ) ;
+policy      = "propagate" | "terminate"
             | ( "retry" | "restart" ) [ "max" number ] [ "within" quantity ] [ "else" policy ] ;   (* max and else required: AMB003 *)
 verified_by = "verified_by" ( selector [ "for" pair ] | "manual" "because" "=" string ) ";" ;
 sorry       = "sorry" { debt_key } ;                (* the debt key set of section 7 *)
@@ -125,7 +125,7 @@ Notes on the productions.
 
 `system NAME { ... }` declares an entity and a containment prefix, like a
 `namespace` that has an identity: items inside get the prefix `NAME.`, and
-its body holds the system's own clauses (`ambient`, `non_goal`). More
+its body holds the system's own clauses (`on_fault`, `non_goal`). More
 files join a system in one of two ways (D157):
 
 1. MOUNT: `use "web_app/flow.grmb" as web_app;` gives the file's items the

@@ -1227,7 +1227,7 @@ impl Parser<'_> {
                 let attrs = self.key_vals()?;
                 ClauseKind::Excuses(Excuses { atom, attrs })
             }
-            "excuse" => {
+            "exempt" => {
                 let atom = self.atom()?;
                 let selector = if self.eat_kw("for") {
                     Some(self.selector_to(true)?)
@@ -1356,7 +1356,11 @@ impl Parser<'_> {
                 );
             }
             other => {
-                return fail(start, format!("unexpected `{other}`, expected a clause"));
+                return fail(
+                    start,
+                    crate::keywords::renamed_message(other)
+                        .unwrap_or_else(|| format!("unexpected `{other}`, expected a clause")),
+                );
             }
         })
     }

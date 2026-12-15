@@ -22,7 +22,7 @@
 
 grimble = "2";
 module infusion;
-system pump { ambient terminate; }
+system pump { on_fault terminate; }
 actor nurse : human;
 goal nurse { start_infusion; }
 goal nurse.start_infusion { one_of { manual_rate; library_drug; } }

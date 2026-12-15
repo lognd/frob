@@ -2,5 +2,5 @@ grimble = "2";
 module m;
 
 system s {
-  ambient terminate { verified_by "tests/a.py"; }
+  on_fault terminate { verified_by "tests/a.py"; }
 }

@@ -1,6 +1,6 @@
 # Keyword renames before v1
 
-> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor | **Implementation:** planned
+> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor | **Implementation:** implemented (the three renames; the `realizes` swap hint is not built)
 
 One purpose: rename the few `.grmb` words that a reader poll showed are guessed wrong, and say what is deliberately kept. Moved out of [evidence-strength.md](evidence-strength.md); the two pages are independent.
 

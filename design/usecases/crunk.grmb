@@ -5,7 +5,7 @@ part of frob_repo;
 system crunk_product;
 
 system crunk_product {
-  ambient terminate {
+  on_fault terminate {
     verified_by "crates/gob-product/tests/it/small_api.rs::any_other_pipeline_failure_is_an_internal_exit";
   }
 }

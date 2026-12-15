@@ -21,10 +21,10 @@ which is how a repository qualifies atoms for its own generated code. A
 
 ```
 template gen_proto {
-  excuse net.listen
+  exempt net.listen
     for kind(function) & lang(rust) & attr(generated_by = "protoc")
     because="generated stubs declare a server trait but never bind a socket";
-  excuse fs.write
+  exempt fs.write
     for "crates/*/src/gen/**" & lang(rust)
     because="build-time generated code only writes under OUT_DIR, which build.script already covers";
 }
@@ -34,8 +34,8 @@ Grammar (EBNF, over the tokens of section 2):
 
 ```
 template  = "template" name "{" { tclause } "}" ;
-tclause   = excuse | alias_etc ;                (* alias_etc of 4.10: no verified_by on a template *)
-excuse    = "excuse" atom "for" selector "because" "=" string ";" ;
+tclause   = exempt | alias_etc ;                (* alias_etc of 4.10: no verified_by on a template *)
+exempt    = "exempt" atom "for" selector "because" "=" string ";" ;
 atom      = ident { "." ident } | ident "::" ident { "." ident } ;
 ```
 
@@ -48,17 +48,17 @@ attribute comes from the adapter or from a `grimble:` directive).
 | Field | Clause | Type | Required | Meaning |
 |---|---|---|---|---|
 | name | `template NAME` | name | yes | entity name (section 5); the reference the check output, the lock and exceptions use |
-| excuse | `excuse ATOM for SELECTOR because="..."` | excuse | list, at least one | the atom does not apply to the selected units; ATOM resolves against the registry (unknown is MDL016); an atom whose registry entry lists no detector for a selected language is still excusable |
+| exempt | `exempt ATOM for SELECTOR because="..."` | exempt | list, at least one | the atom does not apply to the selected units; ATOM resolves against the registry (unknown is MDL016); an atom whose registry entry lists no detector for a selected language is still excusable |
 
 Rules.
 
 - `because` is mandatory and a string; a missing or empty reason is
   MDL008. Reasons are judged by EXC rules, as for other reasons (7).
-- `for SELECTOR` is mandatory: there is no "excuse everywhere". The
+- `for SELECTOR` is mandatory: there is no "exempt everywhere". The
   selector has no `at` default; it never defaults to a node's `owns`
   set, because an excuse is about code, not about an owner.
-- An excuse for A covers A and every descendant atom of A: `excuse
-  fs.write` covers `fs.write` and nothing broader; `excuse fs` covers
+- An excuse for A covers A and every descendant atom of A: `exempt
+  fs.write` covers `fs.write` and nothing broader; `exempt fs` covers
   `fs.read` and `fs.write` (hierarchy, docs/design/grimble/binding.md section 7). An excuse
   with ARGS is not expressible: an excuse never narrows by argument.
 - An excuse never hides an observed use. If detectors observe the excused

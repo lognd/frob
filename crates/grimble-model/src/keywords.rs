@@ -27,8 +27,8 @@ pub const KEYWORDS: &[&str] = &[
     "digest",
     "endorse",
     "evidence",
-    "excuse",
     "excuses",
+    "exempt",
     "extend",
     "fanout",
     "flow",
@@ -93,14 +93,12 @@ pub const PLANNING_ITEM_WORDS: &[&str] = &[
 /// Body words of the planning layer, recognized inside planning items only (grmb-spec 2.6).
 pub const PLANNING_BODY_WORDS: &[&str] = &[
     "_",
-    "ambient",
     "chain",
     "closed",
     "else",
     "end",
     "entry",
     "err",
-    "escalate",
     "exclusive",
     "fails",
     "from",
@@ -110,9 +108,11 @@ pub const PLANNING_BODY_WORDS: &[&str] = &[
     "max",
     "non_goal",
     "ok",
+    "on_fault",
     "one_of",
     "open",
     "page",
+    "propagate",
     "realizes",
     "requires",
     "restart",
@@ -134,4 +134,20 @@ pub fn is_planning_word(word: &str) -> bool {
 /// True when `word` is in any class of the 2.6 table; a pack kind equal to one is refused (MDL031).
 pub fn is_table_word(word: &str) -> bool {
     is_keyword(word) || is_planning_word(word)
+}
+
+/// The new spelling of a word renamed before v1 (`ambient`, `escalate`, `excuse`), so the old one
+/// can be refused with a message naming its replacement (keyword-renames.md 2).
+pub fn renamed_word(word: &str) -> Option<&'static str> {
+    match word {
+        "ambient" => Some("on_fault"),
+        "escalate" => Some("propagate"),
+        "excuse" => Some("exempt"),
+        _ => None,
+    }
+}
+
+/// The MDL000 text for a renamed word written in its old spelling.
+pub fn renamed_message(word: &str) -> Option<String> {
+    renamed_word(word).map(|new| format!("`{word}` was renamed to `{new}`; write `{new}`"))
 }

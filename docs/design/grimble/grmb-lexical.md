@@ -60,7 +60,7 @@ One keyword, one meaning, for the words that appear in several clauses
 
 | Word | Meaning, everywhere it appears |
 |---|---|
-| `for` | restricted to: `impl S for SC` (to one scenario), `verified_by ... for PAIR` (to one arm), `excuse A for SEL` (to a selection) |
+| `for` | restricted to: `impl S for SC` (to one scenario), `verified_by ... for PAIR` (to one arm), `exempt A for SEL` (to a selection) |
 | `kind` | the kind of this thing: node kind, vmodel kind, `kind(...)` unit-kind predicate |
 | `on` | about or at a target: `accept R on REF`, `attests ... on NODE`, `on page P` |
 | `in` | located in: `in node N` on an actor or an impl |
@@ -150,9 +150,9 @@ derive in grimble-model; D155, evidence E2-E4, E18-E21). Classes:
 
 | Class | Words |
 |---|---|
-| reserved | `accept age allocates alias as assumed at attests attr blocked_by bound boundary claim clearance condition consumer contract declassify decides defer digest endorse evidence excuse excuses extend fanout flow for growth hotfix include kind label latency level manual may module namespace node never noflow of on owns pack part policy producer proof provides rate reach ref refines renamed_from runnable satisfies shape size supersedes surface template tests transport use utilization verifies version versioning via vmodel when` |
+| reserved | `accept age allocates alias as assumed at attests attr blocked_by bound boundary claim clearance condition consumer contract declassify decides defer digest endorse evidence excuses exempt extend fanout flow for growth hotfix include kind label latency level manual may module namespace node never noflow of on owns pack part policy producer proof provides rate reach ref refines renamed_from runnable satisfies shape size supersedes surface template tests transport use utilization verifies version versioning via vmodel when` |
 | item head | `system actor goal step scenario impl page use` (`system` and `page` are also planning words, next row) |
-| planning word | `_ ambient chain closed else end entry err escalate exclusive fails from handle idempotent in max non_goal ok one_of open page realizes requires restart retry sorry system terminate unknown verified_by with within` |
+| planning word | `_ chain closed else end entry err exclusive fails from handle idempotent in max non_goal ok on_fault one_of open page propagate realizes requires restart retry sorry system terminate unknown verified_by with within` |
 | deprecated (words and keys recognized only to report MDL012) | `title` (planning word; `title "t";` is MDL012, D159); the attribute key `review=` (MDL012, D160; the one key the parser must recognize). `evidence`, `runnable`, `tests` (reserved above) carry the deprecated evidence spellings (8.3) |
 | marker | `outside` (after a `use` path); `lang` (selector predicate head) |
 
@@ -175,7 +175,7 @@ because `chain {` and `KIND {` could not otherwise be told apart (E2).
 
 Rev 2 audit (~4APZQA2). Every contextual word the rev 2 productions of
 11.1 and 15 introduce (`chain sorry unknown open closed one_of exclusive
-non_goal ambient idempotent`) is a row of the planning-word class above
+non_goal on_fault idempotent`) is a row of the planning-word class above
 and of `PLANNING_BODY_WORDS` in grimble-model, and the test
 `crates/grimble-model/tests/it/keywords.rs` parses this table against the
 code. `outcome` and the waypoint `via` are not keywords (they left the

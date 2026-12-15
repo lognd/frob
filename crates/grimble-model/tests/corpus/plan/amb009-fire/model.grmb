@@ -4,7 +4,7 @@ module m;
 node mcu : trusted { attr stateful; }
 
 system s {
-  ambient restart max 2 { verified_by "tests/a.py"; }
+  on_fault restart max 2 { verified_by "tests/a.py"; }
   actor u : human;
   step u.go;
   step system.work;

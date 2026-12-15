@@ -813,7 +813,7 @@ impl Folder<'_> {
                     kids.push(select_t(sel));
                 }
                 kids.extend(x.attrs.iter().map(kv_attr));
-                (attr("excuse", sp, kids), Place::Body)
+                (attr("exempt", sp, kids), Place::Body)
             }
             ClauseKind::Label(i) => (
                 attr("label", sp, vec![reference(&i.text, i.span)]),
