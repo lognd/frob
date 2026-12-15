@@ -1,0 +1,10 @@
+kind = "create"
+title = "ci: Windows job duplicates clippy and docs work and relinks test binaries every run"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 3
+body = "Windows CI job redundancy; see .github/workflows/ci.yml."
+at = "2026-12-15T14:06:52Z"
+actor = "lognd"
+rev = 1
