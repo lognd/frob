@@ -13,8 +13,6 @@ vmodel design {
   level system_design;
   ref "docs/design/a.md#design";
   satisfies req;
-  refines req;
-  allocates req;
 }
 vmodel t_ok {
   kind test;
@@ -31,7 +29,6 @@ vmodel d2 {
   kind decision;
   level system_design;
   supersedes d1 because="d1 was wrong";
-  blocked_by d1;
 }
 vmodel t_missing {
   kind test;

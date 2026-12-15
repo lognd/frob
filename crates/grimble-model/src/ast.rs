@@ -326,28 +326,19 @@ pub enum LinkKind {
     Satisfies,
     /// `verifies`
     Verifies,
-    /// `refines`
-    Refines,
-    /// `allocates`
-    Allocates,
     /// `decides`
     Decides,
     /// `supersedes`
     Supersedes,
-    /// `blocked_by`
-    BlockedBy,
 }
 
 impl LinkKind {
     /// Every link kind.
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 4] = [
         Self::Satisfies,
         Self::Verifies,
-        Self::Refines,
-        Self::Allocates,
         Self::Decides,
         Self::Supersedes,
-        Self::BlockedBy,
     ];
 
     /// The keyword.
@@ -355,11 +346,8 @@ impl LinkKind {
         match self {
             Self::Satisfies => "satisfies",
             Self::Verifies => "verifies",
-            Self::Refines => "refines",
-            Self::Allocates => "allocates",
             Self::Decides => "decides",
             Self::Supersedes => "supersedes",
-            Self::BlockedBy => "blocked_by",
         }
     }
 }

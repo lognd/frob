@@ -38,14 +38,13 @@ A planning goal is a need (no second declaration), a scenario is a requirement, 
 
 Evidence is a clause, not a node: a test unit, a conformance case, a document anchor, a `manual because=` attestation. A `decision` is a side node (section 4.3).
 
-### 2.2 Edges: v1 verbs kept, direction read by kind
+### 2.2 Edges: direction read by kind (`refines`, `allocates`, `blocked_by` deleted)
 
-All seven v1 verbs keep their spelling: `satisfies`, `refines`, `supersedes ... because`, `decides`, `verifies`, `allocates`, `blocked_by`, plus `verified_by`. v2 adds nothing to the verb list and removes nothing. What v2 adds is how edges are read:
+Four v1 verbs keep their spelling: `satisfies`, `supersedes ... because`, `decides`, `verifies`, plus `verified_by`. `refines`, `allocates` and `blocked_by` are deleted (owner ruling, [reserved-words.md](reserved-words.md) RW3): same-kind `satisfies` already reads as nesting, `owns` and `satisfies` carry allocation, and the ticket `blocked-by` link owns blocking. The plan-index edge label `refines` (goal to parent goal) is not the keyword and stays. What v2 adds is how edges are read:
 
 - **Same-kind `satisfies` reads as `under`.** `component_design -> system_design` (design to design) and `system_spec -> requirement_spec` (requirement to requirement) are nesting, not satisfaction; 98 of lithos's 182 edges are of this kind. Closure is **transitive through the nesting**: a `requirement_spec` met via a `system_spec` that is met by a design is met.
 - Cross-kind `satisfies` goes lower to higher: requirement to need, design to requirement. The reverse is a wrong direction (VMOD008, Error).
 - A requirement may satisfy a planning goal; a planning entity may be a `satisfies` source (this lifts MDL006/MDL014 for planning joins; section 11 row 9).
-- `allocates` and `blocked_by` are read as plain trace edges with no closure meaning (the ticket `blocked-by` link owns blocking). They are not removed.
 
 ### 2.3 Evidence states
 
