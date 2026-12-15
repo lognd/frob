@@ -2,7 +2,8 @@
 id = "01M9PV5XBWX60SMSS0M2781YRZ"
 title = "grimble reports a scenario and its steps as verified when their tests have never run, so frob plan --from-design skips them and says every design entity is planned"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
