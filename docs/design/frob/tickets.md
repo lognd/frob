@@ -481,6 +481,13 @@ be planned into a cycle. Epics are not sized; their children are.
   re-leases it in place on the same terms, with no requeue; a stale lease can be taken
   with `--steal` and a reason. Leases release automatically on every
   terminal transition and on `requeue`.
+  The cheap preflight refusals are reported together: when `land` (or
+  `land --dry-run`) is refused for the lease, missing evidence
+  (`E-EVIDENCE-MISSING`) or unbound criteria (`E-DONE-CRITERIA-UNBOUND`), the one
+  refusal carries the first code in that order as its code and lists every other
+  problem with its fix command in the message, all before the check runs. With no
+  lease there is no worktree, so only the ledger-only guards (evidence and
+  criteria) are evaluated alongside `E-LAND-NOT-LEASED`.
 - Overlap is glob intersection OR resolved-set intersection (in code, a
   conservative intersection test over the glob text, with the resolved
   file set as a backstop; for two wildcard globs the text test is

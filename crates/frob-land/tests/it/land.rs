@@ -959,6 +959,91 @@ fn missing_evidence_refuses_unless_bypassed_with_a_reason() {
     assert!(out.closed);
 }
 
+/// Land `s` (a leased ticket with evidence missing and an unbound criterion), optionally as a dry run.
+fn land_unproven(fx: &Fixture, dry_run: bool) -> LandError {
+    let s = fx.start_with("Add g", &["src/**"], &["it works"]);
+    Fixture::commit_in(&s.wt, "src/g.rs", "fn g() {}\n");
+    let opts = LandOptions {
+        dry_run,
+        ..Fixture::opts(&s)
+    };
+    land(
+        &fx.root,
+        &opts,
+        &(Arc::new(gob_time::SystemClock) as Arc<dyn gob_time::Clock>),
+    )
+    .expect_err("unproven")
+}
+
+// frob:ticket 01M9WGXKN1ND6ZSM40H0N40TFZ
+#[test]
+fn a_leased_land_reports_missing_evidence_and_unbound_criteria_together() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    let err = land_unproven(&fx, false);
+    let r = refusal(&err);
+    assert_eq!(r.code, "E-EVIDENCE-MISSING", "{r:?}");
+    assert!(
+        r.message.contains("E-DONE-CRITERIA-UNBOUND"),
+        "{}",
+        r.message
+    );
+    assert!(r.message.contains("--accepts-all"), "{}", r.message);
+}
+
+// frob:ticket 01M9WGXKN1ND6ZSM40H0N40TFZ
+#[test]
+fn a_dry_run_reports_the_same_combined_refusal() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    let err = land_unproven(&fx, true);
+    let r = refusal(&err);
+    assert_eq!(r.code, "E-EVIDENCE-MISSING", "{r:?}");
+    assert!(
+        r.message.contains("E-DONE-CRITERIA-UNBOUND"),
+        "{}",
+        r.message
+    );
+}
+
+// frob:ticket 01M9WGXKN1ND6ZSM40H0N40TFZ
+#[test]
+fn an_unleased_land_also_reports_the_evidence_and_criteria_problems() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    let mut req = NewTicket::new("Idle", TicketType::Task);
+    req.scope = vec!["docs/**".to_owned()];
+    req.acceptance = vec!["it works".to_owned()];
+    let idle = fx.ledger().new_ticket(req).expect("new");
+    let err = land(
+        &fx.root,
+        &LandOptions {
+            handle: Some(idle.handle.clone()),
+            ..LandOptions::default()
+        },
+        &(Arc::new(gob_time::SystemClock) as Arc<dyn gob_time::Clock>),
+    )
+    .expect_err("not leased");
+    let r = refusal(&err);
+    assert_eq!(r.code, "E-LAND-NOT-LEASED", "{r:?}");
+    assert!(r.message.contains("E-EVIDENCE-MISSING"), "{}", r.message);
+    assert!(
+        r.message.contains("E-DONE-CRITERIA-UNBOUND"),
+        "{}",
+        r.message
+    );
+    assert_eq!(
+        r.remedy.as_deref(),
+        Some(format!("frob work {}", idle.handle).as_str())
+    );
+}
+
 // frob:ticket 01M412CMSRCHNXHEEENY8ZYBDW
 // frob:tests crates/frob-land/src/land.rs::land
 #[test]

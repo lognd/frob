@@ -294,6 +294,7 @@ pub(crate) struct Preconditions {
 }
 
 // frob:ticket 01M4Z1ND9ZM2NPAFJBF67JHDV6
+// frob:ticket 01M9WGXKN1ND6ZSM40H0N40TFZ
 /// Check the lease, worktree, cleanliness, close guards and base-CI gate; takes no lock and runs no merge or check.
 pub(crate) fn preconditions(
     repo: Repo,
@@ -307,7 +308,15 @@ pub(crate) fn preconditions(
     let clock = here.ledger.clock().clone();
     let id = view.ticket.front.id;
     let handle = view.summary.handle.clone();
-    let lease = held_lease(&repo, leases, &here.ledger, view, id, &handle, cwd_root)?;
+    let lease = match held_lease(&repo, leases, &here.ledger, view, id, &handle, cwd_root) {
+        Ok(lease) => lease,
+        Err(LandError::Refused(r)) if r.code == "E-LAND-NOT-LEASED" => {
+            return Err(unleased_with_guards(
+                &repo, cwd_root, &here, view, &handle, opts, r,
+            ));
+        }
+        Err(e) => return Err(e),
+    };
     let wt_path = lease.holder.worktree.clone();
     let primary = primary_root(&repo)?;
     check_worktree(&repo, cwd_root, &wt_path, &handle)?;
@@ -1679,7 +1688,80 @@ fn refuse(
     )
 }
 
-/// Evaluate the same close guards `ticket close` applies, before anything moves.
+// frob:ticket 01M9WGXKN1ND6ZSM40H0N40TFZ
+/// Fold `rest` into the first refusal: its code, class and remedy stay, the others are listed with their commands.
+fn combine_refusals(first: Refusal, rest: &[Refusal]) -> Refusal {
+    if rest.is_empty() {
+        return first;
+    }
+    let mut message = format!(
+        "{}; {} more problem(s) block this land:",
+        first.message,
+        rest.len()
+    );
+    for r in rest {
+        let _ = write!(message, "\n  - {}: {}", r.code, r.message);
+        if let Some(fix) = &r.remedy {
+            let _ = write!(message, " (fix: {fix})");
+        }
+    }
+    Refusal { message, ..first }
+}
+
+// frob:ticket 01M9WGXKN1ND6ZSM40H0N40TFZ
+/// Without a lease there is no worktree, so only the ledger-only guards run: evidence and criteria binding.
+///
+/// Returns the lease refusal `lease`, combined with whichever of those also refuse.
+fn unleased_with_guards(
+    repo: &Repo,
+    cwd_root: &Path,
+    here: &Workspace,
+    view: &TicketView,
+    handle: &str,
+    opts: &LandOptions,
+    lease: Refusal,
+) -> LandError {
+    const LEDGER_ONLY: [&str; 3] = [
+        frob_evidence::done::CODE_CRITERIA,
+        frob_evidence::done::CODE_NO_CRITERIA,
+        frob_evidence::done::CODE_CRITERIA_UNTESTED,
+    ];
+    let root = primary_root(repo).unwrap_or_else(|_| cwd_root.to_path_buf());
+    let Ok((evidence, done)) = build_guards(here, view.ticket.front.id, &root, opts) else {
+        return LandError::Refused(lease);
+    };
+    let cx = CloseContext {
+        ticket: &view.ticket,
+        handle,
+        outcome: Some(opts.outcome),
+    };
+    let mut rest = Vec::new();
+    if let Err(f) = evidence.check(&cx) {
+        rest.push(guard_refusal(f));
+    }
+    if let Err(f) = done.check(&cx)
+        && LEDGER_ONLY.contains(&f.code.as_str())
+    {
+        rest.push(guard_refusal(f));
+    }
+    tracing::info!(
+        extra = rest.len(),
+        "land: no lease, reporting the ledger-only guards too"
+    );
+    LandError::Refused(combine_refusals(lease, &rest))
+}
+
+/// The refusal for a failed close guard.
+fn guard_refusal(f: frob_ledger::guards::GuardFailure) -> Refusal {
+    let r = Refusal::new(f.code, RefusalClass::GuardNeedsAction, f.message);
+    match f.remedy {
+        Some(c) => r.with_remedy(c),
+        None => r,
+    }
+}
+
+// frob:ticket 01M9WGXKN1ND6ZSM40H0N40TFZ
+/// Evaluate the same close guards `ticket close` applies, before anything moves; every refusal is reported together.
 fn run_guards(
     view: &TicketView,
     handle: &str,
@@ -1699,17 +1781,21 @@ fn run_guards(
         handle,
         outcome: Some(opts.outcome),
     };
+    let mut failures = Vec::new();
     for g in guards {
         if let Err(f) = g.check(&cx) {
             tracing::info!(guard = g.name(), code = %f.code, "land close guard refused");
-            let r = Refusal::new(f.code, RefusalClass::GuardNeedsAction, f.message);
-            return Err(LandError::Refused(match f.remedy {
-                Some(c) => r.with_remedy(c),
-                None => r,
-            }));
+            failures.push(guard_refusal(f));
         }
     }
-    Ok(())
+    let mut failures = failures.into_iter();
+    match failures.next() {
+        Some(first) => Err(LandError::Refused(combine_refusals(
+            first,
+            &failures.collect::<Vec<_>>(),
+        ))),
+        None => Ok(()),
+    }
 }
 
 /// The pieces of the locked publish.
