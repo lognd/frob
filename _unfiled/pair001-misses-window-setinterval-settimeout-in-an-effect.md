@@ -2,7 +2,8 @@
 id = "01M9R5M31H5VR9155HZFYZDNK1"
 title = "PAIR001 misses window.setInterval/setTimeout in an effect and an effect passed by name, though RES001 sees the same acquire"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
