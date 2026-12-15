@@ -7,7 +7,8 @@ priority = "medium"
 points = 1
 reporter = "lognd"
 created = "2026-12-13T05:26:22Z"
-updated = "2026-12-13T05:26:25Z"
+updated = "2026-12-15T15:35:31Z"
+labels = ["no-criteria"]
 +++
 
 Repro: 'frob ticket update <id> --points=1.5 --json' (also --points abc) -> E-USAGE 'points must be a whole number from 1 to 255 (got -1)'. 0, -1 and 1000000 echo correctly.
