@@ -2,7 +2,8 @@
 id = "01M9MHQ4KB4CE2HK2EC2GGMF3S"
 title = "crunk silently skips colours in var fallbacks, calc, and TSX ternary or hoisted style objects, while color-mix reports an unreadable literal with no detail"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"
