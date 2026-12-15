@@ -367,7 +367,6 @@ const OWNED: &[Owned] = &[
         krate: "globset",
         owners: &["gob-walk"],
         allowed: &[
-            "gob-check",
             "gob-packs",
             "gob-plan",
             "grimble-ci",
@@ -408,7 +407,6 @@ const OWNED: &[Owned] = &[
         owners: &["gob-languages", "gob-symbols"],
         allowed: &[
             "crunk-ingest",
-            "gob-check",
             "gob-pattern",
             "grimble-bind",
             "grimble-check",

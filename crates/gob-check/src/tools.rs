@@ -13,6 +13,7 @@ use gob_exec::{
 };
 use gob_rules::{Finding, RequiredReason, Rule, RuleId, Severity};
 use gob_text::{FileInterner, LineCol, LineIndex, Span, TextRange, TextSize};
+use gob_walk::{Dialect, PatternSet};
 
 use crate::config::{FILE_TOKEN, ToolParser, ToolStage};
 use crate::packages::Affected;
@@ -61,12 +62,8 @@ fn field(h: &mut blake3::Hasher, tag: &str, value: &[u8]) {
 const IMPLICIT_INPUTS: &[&str] = &["frob.toml"];
 
 /// The glob set of the stage's declared `inputs`; `None` when a glob is invalid.
-fn input_globs(stage: &ToolStage) -> Option<globset::GlobSet> {
-    let mut builder = globset::GlobSetBuilder::new();
-    for glob in &stage.inputs {
-        builder.add(globset::Glob::new(glob).ok()?);
-    }
-    builder.build().ok()
+fn input_globs(stage: &ToolStage) -> Option<PatternSet> {
+    PatternSet::new(&stage.inputs, Dialect::Plain).ok()
 }
 
 /// Folds what identifies the stage's command, parser, arguments and version range into `h`.
@@ -1115,22 +1112,10 @@ fn untouched(stage: &ToolStage, files: &std::collections::BTreeSet<String>) -> b
     if stage.inputs.is_empty() || files.iter().any(|f| IMPLICIT_INPUTS.contains(&f.as_str())) {
         return false;
     }
-    let mut builder = globset::GlobSetBuilder::new();
-    for glob in &stage.inputs {
-        match globset::Glob::new(glob) {
-            Ok(g) => {
-                builder.add(g);
-            }
-            Err(e) => {
-                tracing::warn!(stage = %stage.name, %glob, error = %e, "bad tool input glob; the stage runs");
-                return false;
-            }
-        }
-    }
-    match builder.build() {
+    match PatternSet::new(&stage.inputs, Dialect::Plain) {
         Ok(set) => !files.iter().any(|f| set.is_match(f)),
         Err(e) => {
-            tracing::warn!(stage = %stage.name, error = %e, "tool inputs not compiled; the stage runs");
+            tracing::warn!(stage = %stage.name, glob = %e.glob(), error = %e, "bad tool input glob; the stage runs");
             false
         }
     }
