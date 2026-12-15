@@ -7,7 +7,8 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-13T05:35:51Z"
-updated = "2026-12-13T05:35:53Z"
+updated = "2026-12-15T15:38:50Z"
+labels = ["no-criteria"]
 +++
 
 docs/design/frob/distributed-tickets.md section 4.5 step 4 says a crash between steps 2 and 3 leaves 'in-progress, branch absent, parked ref present' and 'every sync recognises that state and completes step 3 (Workspace::complete_crashed_eviction, built on needs_completion and read_park_record)'.
