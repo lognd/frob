@@ -2,7 +2,8 @@
 id = "01M9PY4HN4ZR3XNS7K08P8497P"
 title = "Lowercase-hex encoder copied into frob update, crunk-gallery, gob-packs and the update tests; no shared helper in gob-text"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
