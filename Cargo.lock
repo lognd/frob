@@ -3279,6 +3279,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "gob-version"
+version = "0.533.6"
+
+[[package]]
 name = "gob-walk"
 version = "0.533.6"
 dependencies = [

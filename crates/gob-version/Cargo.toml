@@ -1,0 +1,12 @@
+[package]
+name = "gob-version"
+version.workspace = true
+description = "The one owner of version-literal parsing, comparison and prose scanning for the frob/grimble/crunk goblins."
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true

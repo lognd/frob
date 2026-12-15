@@ -65,3 +65,14 @@ capability = "test attribute detection"
 owners = ["gob-languages", "gob-symbols"]
 fn_patterns = ["is_*test_attr*"]
 fn_allowed = []
+
+[[owner]]
+capability = "version literals"
+owners = ["gob-version"]
+fn_patterns = ["parse_*version*"]
+fn_allowed = [
+  "frob-check::parse_version_line",
+  "frob-evidence::parse_unity_version",
+  "frob-pm::parse_version",
+  "gob-check::parse_version",
+]
