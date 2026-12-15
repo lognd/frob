@@ -1,0 +1,9 @@
+kind = "create"
+title = "frob land ignores a baseline adopted on the ticket branch that frob check --ticket honours; make land agree or say why it ignores it"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 3
+at = "2026-12-15T04:26:03Z"
+actor = "lognd"
+rev = 1
