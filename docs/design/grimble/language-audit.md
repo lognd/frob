@@ -363,7 +363,7 @@ All six decided on 2026-12-15.
 ### 10.1 Haiku litmus results, 2026-12-15
 
 - Pass: `accept`, `exempt`, `assumed`, `sorry`, boundary `endorse`, `enforcer`, `double`, `clearance`, `enforced`.
-- FAIL: `mediated` (read as "delegated"). Rename before slice B2; candidates `covered`, `mediated`.
+- FAIL: `routed` (read as "delegated"). Rename before slice B2; candidates `covered`, `mediated`.
 
 ## 11. What was not read
 
