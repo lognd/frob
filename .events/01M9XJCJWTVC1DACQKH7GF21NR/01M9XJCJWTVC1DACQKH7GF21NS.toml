@@ -1,0 +1,9 @@
+kind = "create"
+title = "Owner table: one file maps capability to owner crate, banned dependencies and fn-name patterns; layering test, DUP006 and a name-pattern rule read it; frob work prints matches"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 8
+at = "2026-12-15T19:20:36Z"
+actor = "lognd"
+rev = 1
