@@ -2,7 +2,8 @@
 id = "01M9BH5NYEM13WE4E3QVQJNESK"
 title = "gob-symbols: a type declared in the file's own crate is not an alias just because a linked crate aliases the same name behind a glob import"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
