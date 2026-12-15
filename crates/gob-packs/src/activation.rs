@@ -7,7 +7,7 @@
 //! the filesystem, so a nested `pack.toml` or `grimble.toml` cannot change
 //! what applies below it. Every answer names the config line it came from.
 
-use globset::{Glob, GlobSet, GlobSetBuilder};
+use gob_walk::{Dialect, PatternSet};
 use serde::Deserialize;
 use toml::Spanned;
 
@@ -64,7 +64,7 @@ pub struct Enable {
     pub required: bool,
     /// One-based line of the entry in the root configuration.
     pub line: usize,
-    set: Option<GlobSet>,
+    set: Option<PatternSet>,
 }
 
 /// A pack found active for a path, with the config location that activated it.
@@ -143,14 +143,8 @@ impl Activation {
                 let set = if raw.paths.is_empty() {
                     None
                 } else {
-                    let mut b = GlobSetBuilder::new();
-                    for g in &raw.paths {
-                        let glob = Glob::new(g)
-                            .map_err(|e| bad(file, "packs.enable.paths", line, e.to_string()))?;
-                        b.add(glob);
-                    }
                     Some(
-                        b.build()
+                        PatternSet::new(&raw.paths, Dialect::Plain)
                             .map_err(|e| bad(file, "packs.enable.paths", line, e.to_string()))?,
                     )
                 };

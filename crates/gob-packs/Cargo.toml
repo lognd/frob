@@ -12,7 +12,6 @@ authors.workspace = true
 serde = { version = "1", features = ["derive"] }
 thiserror = "2"
 blake3 = "1"
-globset = "0.4"
 toml = "1"
 tracing = "0.1"
 gob-ir = { version = "0.533.6", path = "../gob-ir" }
@@ -20,6 +19,7 @@ gob-path = { version = "0.533.6", path = "../gob-path" }
 gob-plan = { version = "0.533.6", path = "../gob-plan" }
 gob-text = { version = "0.533.6", path = "../gob-text" }
 gob-trust = { version = "0.533.6", path = "../gob-trust" }
+gob-walk = { version = "0.533.6", path = "../gob-walk" }
 
 [target.'cfg(windows)'.dependencies]
 winapi-util = "0.1"

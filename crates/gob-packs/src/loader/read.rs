@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use std::io::Read as _;
 use std::path::Path;
 
-use globset::Glob;
+use gob_walk::{Dialect, Pattern};
 
 use crate::error::PackError;
 
@@ -73,9 +73,8 @@ pub(crate) fn expand(
         .map_err(|e| PackError::malformed(&label, key, format!("cannot list: {e}")))?;
     let mut found = BTreeSet::new();
     for p in patterns {
-        let matcher = Glob::new(p)
-            .map_err(|e| PackError::malformed(&label, key, format!("bad glob `{p}`: {e}")))?
-            .compile_matcher();
+        let matcher = Pattern::new(p, Dialect::Plain)
+            .map_err(|e| PackError::malformed(&label, key, format!("bad glob `{p}`: {e}")))?;
         let before = found.len();
         found.extend(
             files
