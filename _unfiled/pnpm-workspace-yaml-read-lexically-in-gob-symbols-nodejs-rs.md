@@ -2,7 +2,8 @@
 id = "01M9GMW8FARR67DRW0SBW9A19M"
 title = "pnpm-workspace.yaml read lexically in gob-symbols nodejs.rs and duplicated in frob-evidence coverage/js.rs; share one YAML-parsed reader"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
