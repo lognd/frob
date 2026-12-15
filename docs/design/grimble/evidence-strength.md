@@ -42,7 +42,7 @@ A and B need no evidence clause: the verdict is recomputed on every check. `nofl
 | Owner | V-model level | Paired test level | Reach level and target (4.1) |
 |---|---|---|---|
 | goal under an actor; `requirements` row | `requirements` | `customer_test` | owes nothing of its own: its state is that of the scenarios and rows under it. PLAN005 and VMOD004 do not apply. A `verified_by` written here is optional extra evidence, judged at `system` level like any other and joined by weakest-of |
-| goal under a goal; `requirement_spec` row | `requirement_spec` | `customer_test_plan` | `system`: as a scenario that realizes it. **An artifact: at least one unit of every design that satisfies it**, through nesting |
+| goal under a goal; `requirement_spec` row | `requirement_spec` | `customer_test_plan` | `acceptance` (4.1): through the actor's real affordance, for a scenario that realizes it. **An artifact: at least one unit of every design that satisfies it**, through nesting |
 | scenario, fault policy; `system_spec` row | `system_spec` | `system_integration_test_plan` | `system`: the scenario's entry realization and a unit of the impl of the step concerned (the arm's step; else the last step of the main chain); a row: as above |
 | flow, contract, page, boundary; `system_design` row | `system_design` | `subsystem_integration_test_plan` | `subsystem`: both ends (producer and consumer units; units of two component children) |
 | impl, waypoint; `component_design` row | `component_design` | `component_unit_test` | `component`: a unit bound by the owner (a row: its `frob:satisfies` units) |
@@ -58,7 +58,7 @@ An artifact's `ref` is its **identity** (the document anchor or code unit it des
 
 ```
 verified_by = "verified_by" selector [ "for" obligation ] ";" ;
-obligation  = pair | "idempotent" ;        (* pair = step_ref "." name, as today *)
+obligation  = pair | "idempotent" | "atomic" | "compensate" | "within" ;   (* step properties: step-properties.md *)
 critical    = "critical" ";" ;             (* section 5 *)
 ```
 
@@ -97,7 +97,7 @@ An item **counts** towards an obligation only when all of these hold. A check th
 2. **It asserts.** The evidence pass computes assertion presence itself (the TESTQ001 detector), whatever that rule's severity; a proof harness's own assertion counts. Two items whose only assertion is the same shared helper are one item.
 3. **It reaches the target, at the owner's level, and the target is not mocked.** Section 4.1.
 4. **Property items generate the input.** A generated variable must flow, inside the test function, into a call that reaches the target.
-5. **`idempotent` items repeat the call.** The test, or a helper in its file, calls the bound unit at two call sites on different lines that share an argument binding (the same variable or key: the same request twice, not two requests).
+5. **Step-property items have the shape the property needs** ([step-properties.md](step-properties.md) 3): for `idempotent`, the same unmodified arguments twice and an assertion derived from the second result or a later state read; no test-defined store double. A property the code-side check proves owes no evidence; an undecided check fails closed (CAP008 for capability uses).
 
 **Kind** is detected, never written:
 
@@ -118,12 +118,12 @@ The level of a test is never written and never read from a run. It is derived fr
 |---|---|
 | `component` | calls a unit of the target |
 | `subsystem` | calls a unit at **each end** (a producer-bound and a consumer-bound unit; units in two nodes) |
+| `acceptance` | names the actor's affordance (page route, public route, CLI command) and calls no impl unit directly; equal to `system` for `timer` and `device` actors ([step-properties.md](step-properties.md) 5) |
 | `system` | calls or names the scenario's entry realization, and the walk through resolved calls from there reaches the later impl (or the test also names that step's route) |
 
 - **A literal stands for one end only.** A route, topic or page literal that matches a realization counts as that end, by text match: this part is a declared convention, not derived. So a literal alone never makes a test `subsystem`; a contract test counts only as a pair (a consumer-side test and a provider-side verification, joined by the same literal, one reaching each end); and an E2E test (Playwright, Cypress), which drives URLs, matches by the entry's page or route literal plus a later step's literal.
 - **Opaque is Unresolved, once per test**: an unknown receiver, a pytest fixture, a `dyn Trait`. VMOD018 is an Error only when decided: every call resolves and none is in the target.
 - **Mocks.** If the test file patches a symbol in the target (`mock.patch`, `jest.mock`, `mockall`) the call does not count. A store mocked *below* the target (the handler's database client) is not visible to this check; that limit is stated, not hidden.
-- A per-test coverage record, where a project has one, may be offered later as an optional way to settle an Unresolved reach. Nothing requires it.
 
 ### 4.2 Conformance cases and looped runners
 
@@ -154,7 +154,7 @@ Two tiers, constants: **normal** needs one kind, **critical** needs two distinct
 | every `boundary` (`endorse`, `declassify`) | the only legal trust or label change |
 | a `never` or `noflow` claim | a negative security guarantee |
 
-A written `critical;` (on a goal variant, scenario, impl, page, artifact, claim, flow or contract) only **raises**. Inheritance has two steps and no more: a `requirements`-level owner, which owes nothing itself, passes `critical` to the system-level owners directly under it (the scenarios that realize it, the spec rows that satisfy it); any other owner passes it only to owners **of its own reach level** (a scenario to its arms and policy override, a spec row to spec rows nested under it). It never descends to every impl.
+A written `critical;` (on a goal variant, scenario, impl, page, artifact, claim, flow or contract) only **raises**. Inheritance has two steps and no more: a `requirements`-level owner, which owes nothing itself, passes `critical` to the owners directly under it (the scenarios that realize it, the spec rows that satisfy it); any other owner passes it only to owners **of its own reach level** (a scenario to its arms and policy override, a spec row to spec rows nested under it). It never descends to every impl.
 
 Lowering is not possible in the model or the config, and the baseline is not a back door. **A baseline is an adoption aid, not a waiver** (decided by the user): it exists for dogfooding frob itself and for a consumer who upgrades and meets new rules, a one-time ratchet that only shrinks (shared/rules.md 6.1.2). So a VMOD021 finding on a critical obligation is **not baselinable at the release gate**. The one exit is `accept VMOD021 on X owner=ID until=DATE because="..."`, with an owner and an expiry, listed in the release report.
 
@@ -292,12 +292,6 @@ One PR each. **Slices 1 and 2 close the `idempotent` hole for the normal tier**;
 | 10 | **Doc edits** of section 8 | docs | - | - |
 
 Order: 1, 2, 3, 4, 5, 6, 6b, 7, 8. Slices 9 and 10 are independent; do 9 before 5 so the owner-level code is written against the new heads. Slice 6 is the largest and the riskiest.
-
-**Built: slices 1 and 2** (ticket 01M9WXZ80AX255ZB5S864DVW47). `evidence.rs` in grimble-bind classifies each `verified_by` match against the universal-model test marker (`SymbolRecord.test`, the TypeScript runner convention, a test file cited whole) or a non-stub case path; `Cx::ok_evidence` feeds `own_verified` and the pair coverage. `PlanClause.pair` is `Option<ClauseFor>`; `PlanNode.idempotent` is set on step nodes. Differences from the table above:
-
-- The repeated set `plan_check.rs` computes for PLAN016 is not added to `PlanNode`: only the critical tier (slice 4) reads it, and the obligation exists for every `idempotent` step.
-- Reach is direct only: the calls in the cited test's own body. A call through a helper or fixture, or one the walk cannot place, is Unresolved, never a pass. A TypeScript test the graph does not know is Unresolved.
-- Assertions are not checked until slice 3, so a test that repeats the call and asserts nothing passes. `static` proof harnesses are not recognized until slice 3. There is no loop rule yet.
 
 ## 11. Open decisions for the user
 
