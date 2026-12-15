@@ -2,7 +2,8 @@
 id = "01M9A2G5CHK0S29DJPTTF9C9W4"
 title = "CLAIM005 reads comments and strings: use the parse tree"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
