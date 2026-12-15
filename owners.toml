@@ -1,0 +1,67 @@
+# The one owner table: which crate owns each capability, which third-party crates only the owner may
+# depend on, and which fn names may only be defined in the owner (docs/design/library-reuse-audit.md 7.1).
+# Read by crates/gob-dev/tests/it/layering.rs (bans) and owner_fns.rs (fn_patterns), and printed by
+# `frob ticket show` for tickets whose title names a capability word.
+#
+# Every grandfathered list below can only shrink: remove a row when it is fixed, never add one.
+#   capability  words a ticket title is matched against (case-insensitive)
+#   owners      crates that may define the fn patterns and use the banned crates
+#   bans        third-party crate (`name*` is a family) with the other workspace crates still using it
+#   fn_patterns fn names (`*` wildcard) that only an owner may define
+#   fn_allowed  `crate::fn` definitions outside the owner that exist today
+
+[[owner]]
+capability = "file walking and globs"
+owners = ["gob-walk"]
+bans = [
+  { crate = "globset", allowed = [] },
+  { crate = "walkdir", allowed = ["gob-exec", "gob-mdtest"] },
+  { crate = "ignore", allowed = [] },
+]
+
+[[owner]]
+capability = "git"
+owners = ["gob-git"]
+bans = [{ crate = "gix", allowed = [] }]
+
+[[owner]]
+capability = "time and dates"
+owners = ["gob-time"]
+bans = [{ crate = "jiff", allowed = ["frob-ack", "frob-evidence", "gob-dev"] }]
+
+[[owner]]
+capability = "ticket ids and ulids"
+owners = ["frob-ledger"]
+bans = [{ crate = "ulid", allowed = ["frob-evidence"] }]
+
+[[owner]]
+capability = "toml editing and config"
+owners = ["gob-config"]
+bans = [{ crate = "toml_edit", allowed = ["crunk", "crunk-spec", "crunk-tokens", "frob-release"] }]
+
+[[owner]]
+capability = "tree-sitter parsing and languages"
+owners = ["gob-languages", "gob-symbols"]
+bans = [
+  { crate = "tree-sitter*", allowed = [
+    "crunk-ingest",
+    "gob-check",
+    "gob-pattern",
+    "grimble-bind",
+    "grimble-check",
+    "grimble-ci",
+    "grimble-lints",
+  ] },
+]
+
+[[owner]]
+capability = "path joins and normalisation"
+owners = ["gob-path"]
+fn_patterns = ["normalize_path", "join_repo_relative"]
+fn_allowed = ["gob-dev::normalize_path"]
+
+[[owner]]
+capability = "test attribute detection"
+owners = ["gob-languages", "gob-symbols"]
+fn_patterns = ["is_*test_attr*"]
+fn_allowed = []

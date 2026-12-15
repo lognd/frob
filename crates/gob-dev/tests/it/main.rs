@@ -9,6 +9,8 @@ mod embedded;
 mod fuzz_nightly;
 mod inline;
 mod layering;
+mod owner_fns;
+mod owners;
 mod readme_status;
 mod rule_pages;
 mod small_api;

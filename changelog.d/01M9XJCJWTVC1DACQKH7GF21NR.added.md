@@ -1,0 +1,1 @@
+`owners.toml` is now the single table of capability owners: the crates only an owner may depend on and the fn names only an owner may define. The layering test reads it, and a new architecture test fails when a fn such as `normalize_path` or `is_*test_attr*` is defined outside its owner crate (today's definitions are grandfathered and can only shrink).

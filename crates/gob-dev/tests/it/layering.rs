@@ -351,67 +351,40 @@ fn docs_name_the_import_example_not_a_gob_dev_importer() {
 }
 
 /// One third-party crate (or `name*` family) whose workspace owner wraps it (library-reuse-audit.md
-/// 7.1 rule 1; the cargo-deny `[bans] wrappers` list, kept here because cargo-deny is not run by
-/// the test suite). Other crates may use it only while on `allowed`; the list can only shrink.
+/// 7.1 rule 1; the cargo-deny `[bans] wrappers` list, kept in `owners.toml` because cargo-deny is not
+/// run by the test suite). Other crates may use it only while on `allowed`; the list can only shrink.
 struct Owned {
-    krate: &'static str,
-    owners: &'static [&'static str],
-    allowed: &'static [&'static str],
+    krate: String,
+    owners: Vec<String>,
+    allowed: Vec<String>,
 }
 
-// frob:ticket 01M9XB2C5R40NNQAPYT8RVCACW
-/// Third-party crates with a workspace owner, and today's other users (grandfathered edges).
-/// Remove a crate from `allowed` when it moves to the owner; never add one.
-const OWNED: &[Owned] = &[
+/// An `Owned` row from literals.
+fn owned(krate: &str, owners: &[&str], allowed: &[&str]) -> Owned {
+    let own = |l: &[&str]| l.iter().map(|s| (*s).to_string()).collect();
     Owned {
-        krate: "globset",
-        owners: &["gob-walk"],
-        allowed: &[],
-    },
-    Owned {
-        krate: "walkdir",
-        owners: &["gob-walk"],
-        allowed: &["gob-exec", "gob-mdtest"],
-    },
-    Owned {
-        krate: "ignore",
-        owners: &["gob-walk"],
-        allowed: &[],
-    },
-    Owned {
-        krate: "gix",
-        owners: &["gob-git"],
-        allowed: &[],
-    },
-    Owned {
-        krate: "jiff",
-        owners: &["gob-time"],
-        allowed: &["frob-ack", "frob-evidence", "gob-dev"],
-    },
-    Owned {
-        krate: "ulid",
-        owners: &["frob-ledger"],
-        allowed: &["frob-evidence"],
-    },
-    Owned {
-        krate: "toml_edit",
-        owners: &["gob-config"],
-        allowed: &["crunk", "crunk-spec", "crunk-tokens", "frob-release"],
-    },
-    Owned {
-        krate: "tree-sitter*",
-        owners: &["gob-languages", "gob-symbols"],
-        allowed: &[
-            "crunk-ingest",
-            "gob-check",
-            "gob-pattern",
-            "grimble-bind",
-            "grimble-check",
-            "grimble-ci",
-            "grimble-lints",
-        ],
-    },
-];
+        krate: krate.to_string(),
+        owners: own(owners),
+        allowed: own(allowed),
+    }
+}
+
+// frob:ticket 01M9XJCJWTVC1DACQKH7GF21NR
+/// Third-party crates with a workspace owner, and today's other users (grandfathered edges), from
+/// the `bans` of `owners.toml`. Remove a crate from `allowed` when it moves to the owner; never add one.
+fn owned_rows() -> Vec<Owned> {
+    super::owners::load()
+        .into_iter()
+        .flat_map(|row| {
+            let owners = row.owners;
+            row.bans.into_iter().map(move |ban| Owned {
+                krate: ban.krate,
+                owners: owners.clone(),
+                allowed: ban.allowed,
+            })
+        })
+        .collect()
+}
 
 /// Whether dependency `name` is the row's crate (`foo*` matches `foo` and `foo-bar`).
 // frob:ticket 01M9XB2C5R40NNQAPYT8RVCACW
@@ -429,11 +402,11 @@ fn owner_failures(rows: &[Owned], pairs: &BTreeSet<(String, String)>) -> Vec<Str
     for row in rows {
         let users: BTreeSet<&str> = pairs
             .iter()
-            .filter(|(_, dep)| row_matches(row.krate, dep))
+            .filter(|(_, dep)| row_matches(&row.krate, dep))
             .map(|(user, _)| user.as_str())
             .collect();
         for user in &users {
-            if !row.owners.contains(user) && !row.allowed.contains(user) {
+            if !row.owners.iter().any(|o| o == user) && !row.allowed.iter().any(|a| a == user) {
                 out.push(format!(
                     "{user} depends on `{}`, which {} owns: use the owner instead of the raw crate",
                     row.krate,
@@ -441,8 +414,8 @@ fn owner_failures(rows: &[Owned], pairs: &BTreeSet<(String, String)>) -> Vec<Str
                 ));
             }
         }
-        for user in row.allowed {
-            if !users.contains(user) {
+        for user in &row.allowed {
+            if !users.contains(user.as_str()) {
                 out.push(format!(
                     "stale owner-list row {user} -> {}: remove it from OWNED",
                     row.krate
@@ -457,7 +430,7 @@ fn owner_failures(rows: &[Owned], pairs: &BTreeSet<(String, String)>) -> Vec<Str
 #[test]
 fn workspace_uses_owned_third_party_crates_only_through_their_owner() {
     let (_, pairs) = dependency_pairs(&metadata(), true);
-    let bad = owner_failures(OWNED, &pairs);
+    let bad = owner_failures(&owned_rows(), &pairs);
     assert!(bad.is_empty(), "owner-list violations:\n{}", bad.join("\n"));
 }
 
@@ -478,11 +451,7 @@ fn row_matches_is_exact_or_a_prefix_family() {
 
 #[test]
 fn a_new_user_of_an_owned_crate_fails_naming_the_owner() {
-    let rows = [Owned {
-        krate: "walkdir",
-        owners: &["gob-walk"],
-        allowed: &[],
-    }];
+    let rows = [owned("walkdir", &["gob-walk"], &[])];
     assert!(owner_failures(&rows, &pairs(&[("gob-walk", "walkdir")])).is_empty());
     let bad = owner_failures(&rows, &pairs(&[("gob-new", "walkdir")]));
     assert_eq!(bad.len(), 1, "{bad:?}");
@@ -494,11 +463,7 @@ fn a_new_user_of_an_owned_crate_fails_naming_the_owner() {
 
 #[test]
 fn an_allowed_user_passes_until_it_moves_then_the_stale_row_fails() {
-    let rows = [Owned {
-        krate: "tree-sitter*",
-        owners: &["gob-languages"],
-        allowed: &["gob-pattern"],
-    }];
+    let rows = [owned("tree-sitter*", &["gob-languages"], &["gob-pattern"])];
     assert!(owner_failures(&rows, &pairs(&[("gob-pattern", "tree-sitter-rust")])).is_empty());
     let stale = owner_failures(&rows, &pairs(&[("gob-pattern", "serde")]));
     assert_eq!(stale.len(), 1, "{stale:?}");
@@ -507,7 +472,7 @@ fn an_allowed_user_passes_until_it_moves_then_the_stale_row_fails() {
 
 #[test]
 fn the_owned_table_is_sorted_within_each_row() {
-    for row in OWNED {
+    for row in owned_rows() {
         assert!(
             row.allowed.windows(2).all(|w| w[0] < w[1]),
             "{}: allowed must be sorted and unique",
