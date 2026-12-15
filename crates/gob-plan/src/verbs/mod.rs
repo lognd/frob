@@ -36,7 +36,7 @@ pub fn discover_rules(root: &Path, dir: &Path) -> std::io::Result<Vec<String>> {
     let mut out: Vec<String> = found
         .files
         .iter()
-        .filter(|f| f.path.ends_with(".grl"))
+        .filter(|f| Path::new(&f.path).extension().is_some_and(|e| e == "grl"))
         .map(|f| {
             let abs = dir.join(&f.path);
             gob_path::forward_slashes(abs.strip_prefix(root).unwrap_or(&abs))
