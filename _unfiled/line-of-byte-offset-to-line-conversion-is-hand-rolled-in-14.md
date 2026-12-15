@@ -2,7 +2,8 @@
 id = "01M9Q0TXB7JSX7T2YJN19JZKYP"
 title = "line_of byte-offset to line conversion is hand-rolled in 14 places across 10 crates, several re-scanning or re-reading the file per call"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
