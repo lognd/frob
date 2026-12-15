@@ -1,0 +1,10 @@
+kind = "create"
+title = "grimble: bind browser/e2e tests to page and ui impls; derive tests that cross frontend/backend boundary"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 8
+body = "Follows the maturity gap list (ticket 50). Related: step-properties acceptance level."
+at = "2026-12-15T14:06:58Z"
+actor = "lognd"
+rev = 1
