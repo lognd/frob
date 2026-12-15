@@ -2,7 +2,8 @@
 id = "01M9R5HDFZVR3Y36PGRJT5J6NH"
 title = "crunk rule catalog prints only 'no pack is switched on in [packs]' on a freshly init'd project that is actively enforcing COLOR/SPACE/TYPE/ORG rules"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
