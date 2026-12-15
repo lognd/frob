@@ -234,6 +234,7 @@ Materialized: yes.
 | `default_proof` | `String` | `"L1"` | no | The proof rung (`L1`..`L5`) of a claim that writes no `proof` clause (grmb-spec 4.4); above `L1` it needs evidence or `assumed` (CLAIM003). |
 | `dup_min_occurrences` | `u64` | `3` | no | Disjoint copies a block needs before DUP001 fires; below 2 turns the rule off. |
 | `dup_min_tokens` | `u64` | `50` | no | Tokens a window needs to count as a DUP001 clone; 0 turns the rule off. |
+| `dup_owners` | `Vec<String>` | `[]` | no | Crates whose public functions DUP006 protects from copies (`gob-path`, `gob-fs`, ...): a function elsewhere with the same statement shapes at a 30-token floor fires; empty turns the rule off. |
 | `dup_scan` | `bool` | `false` | no | Run the whole-repo structural clone scan DUP005 (a nightly job, not a land); `GRIMBLE_DUP_SCAN=1` turns it on too. |
 | `large_lines` | `u64` | `400` | no | A function, method or type longer than this many lines fires LARGE001; 0 turns the rule off. |
 | `modeled` | `Vec<String>` | `[]` | no | Selectors whose public units must have an owner (SYS005); empty turns the rule off. |

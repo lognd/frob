@@ -1270,6 +1270,14 @@
           "minimum": 0,
           "type": "integer"
         },
+        "dup_owners": {
+          "default": [],
+          "description": "Crates whose public functions DUP006 protects from copies (`gob-path`, `gob-fs`, ...): a function elsewhere with the same statement shapes at a 30-token floor fires; empty turns the rule off.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "dup_scan": {
           "default": false,
           "description": "Run the whole-repo structural clone scan DUP005 (a nightly job, not a land); `GRIMBLE_DUP_SCAN=1` turns it on too.",
