@@ -2,7 +2,8 @@
 id = "01M67XMFG8F77JHFRM7ST6HAEZ"
 title = "Replace text searches in C# test-framework and Rust attribute detection with node reads"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "low"
 points = 2
 reporter = "lognd"
