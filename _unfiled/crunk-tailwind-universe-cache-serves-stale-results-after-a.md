@@ -2,7 +2,8 @@
 id = "01M9G9P6J49EHY2QJ4SH74WQJJ"
 title = "crunk tailwind universe cache serves stale results after a rebuild with the same version when the embedded helper changed"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
