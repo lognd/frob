@@ -1,0 +1,10 @@
+kind = "create"
+title = "grimble: remove or give a rule to ten reserved words nothing reads (when, surface, fanout, condition, growth, utilization, refines, allocates, blocked_by, transport)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+body = "Reserved words with no reader: remove or give each a rule."
+at = "2026-12-15T15:40:57Z"
+actor = "lognd"
+rev = 1
