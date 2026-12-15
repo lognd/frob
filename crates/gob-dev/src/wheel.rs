@@ -536,6 +536,12 @@ mod tests {
             msg,
             "frob --json init: ended Exited(3) (stdout: {\"ok\":false})"
         );
+    }
+
+    // frob:ticket 01M9VTVTEDKA0JAC77AY3AFCBF
+    // frob:tests crates/gob-dev/src/wheel.rs::failure_message
+    #[test]
+    fn a_failed_step_with_stderr_reports_stderr_only() {
         let both = failure_message("x", "Exited(1)", "", "boom\n");
         assert_eq!(both, "x: ended Exited(1): boom");
     }
