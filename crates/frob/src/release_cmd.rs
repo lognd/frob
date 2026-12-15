@@ -360,6 +360,7 @@ fn report_for(
             &version,
             cfg.pm.pm.min_history,
         )?),
+        overrides: crate::approve_cmd::live_override_lines(root),
         version,
     };
     Ok(assess_with(&input, cfg.release.registry_setup))

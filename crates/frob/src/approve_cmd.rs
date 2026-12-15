@@ -18,8 +18,8 @@ use gob_cli::{CliError, Command, Context, Outcome, Payload, Presence, Refusal, R
 use gob_exec::{Limits, Outcome as ExecOutcome, Runner};
 use gob_git::{CommitOptions, RelPath};
 use gob_lock::{
-    ApprovalEntry, ApprovalVerdict, Assurance, CommitFact, LockFile, Policy, Principal,
-    PrincipalClass, Tier, authors, independent,
+    ApprovalEntry, ApprovalVerdict, Assurance, CommitFact, Facts, LockFile, Policy, Principal,
+    PrincipalClass, Tier, authors, independent, override_count,
 };
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -283,6 +283,50 @@ pub fn parse_policy(text: &str) -> Result<Policy, String> {
         })
         .unwrap_or_default();
     Ok(with_attesters(policy, &attesters))
+}
+
+/// One line per live single-member self-approval override recorded in `frob.lock`, for the
+/// release report; empty when the lock, the policy or the subject files cannot be read. Judged
+/// by [`override_count`], so a stale, revoked or no-longer-single-member override is not listed.
+#[must_use]
+pub fn live_override_lines(root: &std::path::Path) -> Vec<String> {
+    let text = std::fs::read_to_string(root.join("frob.toml")).unwrap_or_default();
+    let Ok(policy) = parse_policy(&text) else {
+        return Vec::new();
+    };
+    let Ok(lock) = LockFile::load(&root.join(gob_lock::file_name("frob"))) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for row in lock.approvals.iter().filter(|r| r.self_override.is_some()) {
+        let Some((path, rule)) = split_accept(&row.subject) else {
+            continue;
+        };
+        let Ok(bytes) = std::fs::read(root.join(path)) else {
+            continue;
+        };
+        let facts = Facts {
+            class: row.class.clone(),
+            fingerprint: blake3::hash(&bytes).to_hex().to_string(),
+            claim: blake3::hash(rule.as_bytes()).to_hex().to_string(),
+            authors: BTreeSet::new(),
+        };
+        let same: Vec<ApprovalEntry> = lock
+            .approvals
+            .iter()
+            .filter(|r| r.subject == row.subject)
+            .cloned()
+            .collect();
+        if override_count(&same, &facts, &policy) > 0 {
+            out.push(format!(
+                "{} by {} ({})",
+                row.subject,
+                row.approved_by,
+                row.self_override.as_deref().unwrap_or_default()
+            ));
+        }
+    }
+    out
 }
 
 /// Output of `frob approve`.

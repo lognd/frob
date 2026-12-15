@@ -162,6 +162,8 @@ pub struct Input {
     pub release_tier: ReleaseTierFacts,
     /// The one-line forecast from `frob_metrics::forecast::forecast_line`, when the caller computed it.
     pub forecast: Option<String>,
+    /// One line per live single-member self-approval override (`frob approve --override-self`).
+    pub overrides: Vec<String>,
 }
 
 // frob:ticket 01M4CXSM408E7A05DWKENDB7V4
@@ -243,6 +245,8 @@ pub struct Report {
     /// The forecast line, absent when the caller supplied none.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub forecast: Option<String>,
+    /// The live single-member self-approval overrides, listed so the owner sees each one.
+    pub overrides: Vec<String>,
     /// `READY` or `NOT READY: N blocker(s)`.
     pub verdict: String,
     /// The version assessed.
@@ -551,6 +555,10 @@ fn glance(r: &Report, input: &Input) -> Vec<String> {
         ReleaseTierFacts::Findings(f) => format!("release-tier findings: {}", f.len()),
         ReleaseTierFacts::Unresolved(why) => format!("release-tier findings: unresolved ({why})"),
     });
+    l.push(format!("self-approval overrides: {}", r.overrides.len()));
+    for o in &r.overrides {
+        l.push(format!("  {o}"));
+    }
     l.push(format!("fragments: {}", r.fragments.state));
     for e in &r.fragments.errors {
         l.push(format!("  {e}"));
@@ -619,6 +627,7 @@ pub fn assess_with(input: &Input, registry_setup: bool) -> Report {
         ready,
         unresolved: unresolved_of(input, registry_setup),
         forecast: input.forecast.clone(),
+        overrides: input.overrides.clone(),
         verdict,
         version: input.version.clone(),
     };
@@ -740,7 +749,24 @@ mod tests {
             ci: ci(CiState::Green { checks: 3 }, true),
             release_tier: ReleaseTierFacts::Clean,
             forecast: None,
+            overrides: Vec::new(),
         }
+    }
+
+    // frob:tests crates/frob-release/src/status.rs::assess
+    #[test]
+    fn the_report_lists_each_self_approval_override_without_blocking() {
+        let mut i = input(vec![crit(1, true)]);
+        i.overrides = vec!["accept:a.rs:DOC001 by human:me (sole owner)".to_owned()];
+        let r = assess(&i);
+        assert!(r.ready);
+        assert_eq!(r.overrides, i.overrides);
+        assert!(
+            r.at_a_glance
+                .iter()
+                .any(|l| l == "self-approval overrides: 1")
+        );
+        assert!(r.at_a_glance.iter().any(|l| l.contains("sole owner")));
     }
 
     // frob:tests crates/frob-release/src/status.rs::assess
