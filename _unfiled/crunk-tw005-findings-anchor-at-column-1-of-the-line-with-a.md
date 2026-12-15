@@ -2,7 +2,8 @@
 id = "01M9NAYM51GK4R749VTHYDQ1YD"
 title = "crunk TW005 findings anchor at column 1 of the line with a zero width range"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
