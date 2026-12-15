@@ -10,10 +10,10 @@ The owner's rules, used as the tests below: (R1) implicit is fine except where a
 
 ## 0. Headline findings
 
-1. **`boundary` is today the cheapest waiver in the language.** One line with no owner, no date and no evidence silences FLOW001 or FLOW002, and nothing in the model or the code is checked against it. `when "..."` is parsed, printed and read by no rule. Every other escape (`accept`, `assumed`, `sorry`) costs more than the construct that is supposed to be the security control.
+1. **`boundary` is today the cheapest waiver in the language.** One line with no owner, no date and no evidence silences FLOW001 or FLOW002, and nothing in the model or the code is checked against it. `when "..."` is parsed, folded and printed but no rule checks it (owner ruling B, 2026-12-15: delete it; `///` carries the sentence). Every other escape (`accept`, `assumed`, `sorry`) costs more than the construct that is supposed to be the security control.
 2. **CP's check-unit rule has the wrong shape for most frameworks.** "A path from the consumer to the trusted node that does not pass through the check unit" assumes the handler calls the verifier. With FastAPI `Depends`, Spring filters, Express middleware and decorators the framework calls it *beside* the handler, so no path passes through it and every honest boundary would look bypassed (or, read loosely, none would). The check must quantify over **entry ports**, not over paths (section 4).
 3. **Three spellings of one idea already exist**: the `boundary ... declassify` item (model lattice), `provides secret.declassify via SEL` (CLAIM005 lexical taint), and the planned `taint { sanitize SEL }` item of CAP 9. The boundary's enforcer would be a fourth unless they are joined.
-4. **Ten reserved words have no rule that reads them** (section 6), and ES already deletes seven more. The table can lose about a quarter of its reserved words with no loss of checking.
+4. **Ten reserved words are parsed but carry no rule-visible meaning** (section 5.1 lists who reads each; this corrects an earlier claim that nothing reads them: the parser, the checker's value checks, the fold and one plan-index edge do). Decide per word: keep with teeth (a rule that reads it) or delete. ES already deletes seven more.
 5. **The debt vocabulary is five forms, not three**: `defer` and `hotfix` exist beside `sorry`/`accept`/`assumed`, plus `attests`, `excuse`, a baseline, and (in four draft pages) `accept` of an Unresolved finding, which EXC016 forbids.
 6. **Blind-poll misses that matter**: `-!>` (read as a forbidden transition), `exclusive` on a step (read as "outcomes are mutually exclusive"), `critical` (read as priority), `always` (read as "on every path"; DS defines it as "on some path"), `when` on a boundary (read as a checked guard condition), `via` on a grant (read as a location, which is `at`).
 
@@ -189,17 +189,17 @@ Sources: `crates/grimble-model/src/keywords.rs` (75 reserved, 8 item heads, 32 p
 | `node`, `: LEVEL` | a component and its trust | owner of code; trust drives FLOW002, FLOW003, `ceiling`, gating of unknowns | B pass (`foreign`); R `external` | `foreign` vs `kind external` say one thing twice | keep; derive `kind external` from "owns nothing" or drop one |
 | `kind` | node kind (`component store queue cache gateway external test`) | `test` selects the profile; `external` forbids `owns`; `store` and others read by DS, CC | - | the vmodel `kind`, which ES deletes | keep on node only |
 | `owns` | code the node owns | every binding rule | R pass | - | keep |
-| `clearance` | highest label that may rest here | FLOW001. **Default `Secret`**, the most permissive value | B pass; R `ceiling` | `ceiling` (reverse poll gave `ceiling` for this concept) | keep; default must fail closed (decision E) |
+| `clearance` | highest label that may rest here | FLOW001. **Default `Secret`**, the most permissive value | B pass; R `ceiling` | `ceiling` (reverse poll gave `ceiling` for this concept) | keep; **required, no default** (decision E; built on dev-next, MDL008) |
 | `may` ... `at` / `via` / keys | grant; location; only through a provider | CAP001, CAP002, CAP005, CAP007 | `may` B pass, R `allow`; `at` pass; `via` **B fail** (read as a location) | `at` vs `via` | keep; doc line "at = where the call is written, via = the wrapper it must go through" |
 | `forbid` (CAP 2) | denies an atom, overrides grants | CAP001. Used by SP 7.1 and CC; **absent from `keywords.rs`**, and I found no clause parser for it (only a lexer word list) | B pass; R `deny` | `ceiling ... forbids`, `never` | keep; add to the table or stop using it in designs |
 | `provides ATOM via SEL` | SEL is the sanctioned wrapper for an effect | stops effect propagation; callers judged by the declared effect | B weak; R `wrapper` | `offers`; "boundary" in CAP prose | keep; see row `boundary` for the declassify form |
 | `ceiling L forbids ...` | nodes at or below L may not be granted atoms | rejects a grant | B pass; R `quarantine` | `forbid`, `clearance` | keep. `ceiling`, `forbids`, `uses`, `except`, `outside` are contextual and missing from the keyword table: list them |
 | `policy`, `use NAME` | a named bundle of grants; include it | grants apply | B pass | `use "file"` (file include) is the same word | keep |
-| `surface` | intended public API | SYS014 is "reserved"; **none found** | B pass; R `api` | - | delete until SYS014 exists |
+| `surface` | intended public API | SYS014 is "reserved"; **none found** | B pass; R `api` | - | delete until SYS014 exists. Read by: `parse.rs` (clause), `fold.rs` (attr), `check.rs` (clause-placement lists); no rule |
 | `flow`, `label` | a data path between nodes; its confidentiality | FLOW001-003, SYS015; `label` required | B pass | - | keep |
 | `rate` | flow rate | FLOW003 (foreign flow without one) | - | - | keep |
-| `age`, `size`, `latency`, `utilization`, `growth` | flow quantities and `bound` metrics | feed only `bound` claims, and every `bound` is Unresolved today (CLAIM003). `growth`, `utilization`: **none found** | - | DS `offers age` | keep `age`, `size`, `latency` with the `bound` work; delete `growth`, `utilization` |
-| `fanout`, `condition`, `transport` | flow annotations | value-checked and folded; **no rule reads them** (LK would compare `transport` with a link's mechanism) | B plausible guesses, unverifiable | LK mechanism | delete `fanout`, `condition`; keep `transport` only if LK reads it |
+| `age`, `size`, `latency`, `utilization`, `growth` | flow quantities and `bound` metrics | feed only `bound` claims, and every `bound` is Unresolved today (CLAIM003). `growth`, `utilization`: **none found**. Read by: `growth` in `parse.rs`, `fold.rs`, `check.rs` (quantity unit check); `utilization` only in `check.rs` (a metric name accepted in `bound`) | - | DS `offers age` | keep `age`, `size`, `latency` with the `bound` work; per word: `growth`, `utilization` keep-with-teeth or delete |
+| `fanout`, `condition`, `transport` | flow annotations | parsed (`parse.rs`), value-checked (`check.rs`: `condition` must be `on_ok`/`on_err`, `transport` must be a known atom), folded to attrs (`fold.rs`); **no rule consumes the result** (LK would compare `transport` with a link's mechanism) | B plausible guesses, unverifiable | LK mechanism | per word: `fanout`, `condition` keep-with-teeth or delete; `transport` keep only if LK reads it |
 | `producer`, `consumer` | code ends of a flow | SYS drift rules; reach anchors; the in ports of section 3 | - | - | keep |
 | `contract`, `shape`, `versioning` | a data shape | `shape` required; binding rules; `versioning` consequence not verified | - | - | keep; verify `versioning` |
 | `claim` | wrapper for one proposition | carries name, evidence, debt | - | - | keep |
@@ -211,10 +211,10 @@ Sources: `crates/grimble-model/src/keywords.rs` (75 reserved, 8 item heads, 32 p
 | `proof Ln` | required rung | default from config; opaque ladder. ES deletes it | B weak | CP certificate | delete (ES) |
 | `evidence`, `tests`, `runnable`, `manual`, `vmodel`, `level`, `ref` (as evidence) | major-2 evidence spellings | MDL012 bridges; ES replaces all with `artifact`, `decision`, `verified_by` | - | `verified_by` | delete with ES slice 9. KR 3 still lists `manual` as "unchanged": fix |
 | `satisfies`, `decides` | lower row meets higher; a decision governs | VMOD status roll-up; demotion gate | pass | `realizes` | keep |
-| `verifies`, `refines`, `allocates`, `blocked_by`, `supersedes` | other V-model edges | `verifies` and `supersedes` are value-checked; **no rule found** for `refines`, `allocates`, `blocked_by`. R gave `verifies` for the `verified_by` concept | - | `verified_by`; `satisfies` | delete `verifies` (ES removes the `kind test` row it served); delete the three unread verbs or give each a rule. vmodel-v2 was not read: confirm first |
-| `boundary`, `endorse`, `declassify`, `when` | section 1 | suppresses FLOW001/002; `when`: **none** | `boundary` B pass, R `gate`; `endorse` B pass, R `promote`; `declassify` pass; `when` **B wrong, R fail** | `provides secret.declassify via`; `taint sanitize` | keep the three; `when` to `ensures`; add `via` (section 3) |
+| `verifies`, `refines`, `allocates`, `blocked_by`, `supersedes` | other V-model edges | `verifies` and `supersedes` are value-checked; **no rule found** for `refines`, `allocates`, `blocked_by`. Read by: `refines` has one plan-index edge (`plan_index.rs:501`); `allocates` and `blocked_by` appear only in the edge-verb name table (`ast.rs`), nothing consumes them. R gave `verifies` for the `verified_by` concept | - | `verified_by`; `satisfies` | delete `verifies` (ES removes the `kind test` row it served); per verb: keep-with-teeth (a rule) or delete. vmodel-v2 was not read: confirm first |
+| `boundary`, `endorse`, `declassify`, `when` | section 1 | suppresses FLOW001/002; `when`: **none** | `boundary` B pass, R `gate`; `endorse` B pass, R `promote`; `declassify` pass; `when` **B wrong, R fail** | `provides secret.declassify via`; `taint sanitize` | DECIDED 2026-12-15: keep the head and the three words (A); delete `when`, `///` carries the sentence (B); `via` only on ambiguity (C). `when` is read by `parse.rs`, `fold.rs`, `fmt.rs` and no rule |
 | `accept` | a decided finding stands, owned, dated | parks one finding; REATTEST; not for Unresolved (EXC016) | B pass; R `waiver` | `defer`, `hotfix` | keep |
-| `defer`, `hotfix` | park a finding on a ticket | as `accept`, with a ticket; `hotfix` differs only by an expiry frob applies | B could not tell them apart | `accept`, `sorry` | merge into one, or into `accept ticket=` (decision D) |
+| `defer`, `hotfix` | park a finding on a ticket | as `accept`, with a ticket; `hotfix` differs only by an expiry frob applies | B could not tell them apart | `accept`, `sorry` | DECIDED (D): debt forms consolidated, permanent vs temporary distinguished (debt-forms.md: `sorry`, `accept`, `exempt`, `assumed`); `defer`, `hotfix` fold into `accept ticket=` |
 | `template`, `extend`, `excuse`, `excuses` | reusable node shape; add list clauses; atom does not apply | CAP004, MDL018 | B pass; R `exempt` | `accept` | keep; `excuse` to `exempt` (KR, confirmed) |
 | `pack`, `version`, `digest` | pinned vocabulary pack | MDL004 | - | - | keep |
 | `module`, `part of`, `namespace`, `use`/`include`, `as`, `alias`, `renamed_from`, `attr`, `for`, `on`, `of` | structure and identity | scoping; MDL012 on `renamed_from`, `include` | - | `include` is also a chain element | keep; `include` (file) is deprecated, delete at v1 |
@@ -235,7 +235,7 @@ Sources: `crates/grimble-model/src/keywords.rs` (75 reserved, 8 item heads, 32 p
 | `handle` | arms for collected errors | exhaustiveness | B pass | - | keep |
 | `retry`, `max`, `within`, `else` | repeat policy | MDL027, AMB003, PLAN016 | B pass | step `within` | keep |
 | `ambient` | default fault policy | AMB rules | B guessed from the rest of the line; R `supervise` | - | `on_fault` (KR): B pass |
-| `escalate` | hand the fault to the enclosing policy | AMB | **B pass, R first choice** | - | KR renames it to `propagate` on an earlier poll; this one disagrees. Re-poll before spending the churn (decision F) |
+| `escalate` | hand the fault to the enclosing policy | AMB | **B pass, R first choice** | - | DECIDED (F): re-polled 5 times with Haiku, `propagate` won 4 of 5 (`escalate` reads as paging a human or raising severity). KEEP `propagate` |
 | `terminate`, `restart` | fault policies | AMB; `restart` joins the repeated set (CP 8) | B: "the system is shut down" (scope unclear) | - | keep; doc line for `terminate`'s scope |
 | `idempotent` | twice equals once | PLAN016 | pass both | - | keep |
 | `sorry` | owed, not written | PLAN015; taints dependents | B roughly; R `pending`, `owed` | `defer`; V2 `planned:` | keep (D180) |
@@ -261,7 +261,7 @@ Sources: `crates/grimble-model/src/keywords.rs` (75 reserved, 8 item heads, 32 p
 | `double`, `unit`, `stands_for` | EF 6.2 | a test fake counts only with a contract test | B pass; R `fake` | `link` (both are `assumed`) | keep |
 | `via` on a boundary | CP 10; section 3 here | FLOW004, FLOW005 | B: "names the code that implements or evidences the check; the checker confirms it exists" (right about naming, wrong about the consequence); R `checker`, `verifier` | `verified_by` (the blind reader said "evidences") | keep `via`: it matches its three other uses. The doc line and FLOW004 must carry the meaning: "every way in goes through this unit" |
 | `reach explicit` | RR 4.2 | replaced by `link` (EF 9b) | - | `link` | delete from RR |
-| `on_fault`, `propagate`, `exempt` | KR | renames | `on_fault`, `exempt` confirmed; `propagate` not | - | see `escalate` |
+| `on_fault`, `propagate`, `exempt` | KR | renames | `on_fault`, `exempt` confirmed; `propagate` confirmed 4 of 5 | - | see `escalate` |
 
 ## 6. Ceremony, and missing words
 
@@ -336,8 +336,8 @@ About 68 words against roughly 140 today counting the drafts. The cut is: the te
 |---|---|---|
 | 1 | Boundary slice B1: accept `verified_by` on a boundary, require the predicate, require one negative item; amend RR 2 for it | closes the cheapest waiver in the language with no code facts |
 | 2 | One rule for unknowns: remove every `accept` of an Unresolved finding from SP 4, DS 3.5, RR 4.1 and state the three exits once, in grmb-selectors-exceptions 7 | R5; four pages contradict a shipped rule |
-| 3 | Delete the unread words (`surface`, `fanout`, `condition`, `growth`, `utilization`, `refines`, `allocates`, `blocked_by`) after confirming against vmodel-v2 and the corpus; MDL000 names nothing to migrate to | R2; pre-v1 is the only free moment |
-| 4 | Make `clearance` fail closed (no default, or the lowest label), with the corpus migrated | R4; one line of kernel |
+| 3 | Per parsed-but-meaningless word (`when` is already deleted by ruling B; `surface`, `fanout`, `condition`, `growth`, `utilization`, `refines`, `allocates`, `blocked_by`, `transport`): keep-with-teeth or delete, after confirming against vmodel-v2 and the corpus; MDL000 names nothing to migrate to | R2; pre-v1 is the only free moment |
+| 4 | DONE on dev-next: `clearance` required, no default (MDL008); migrate the corpus when it merges | R4; one line of kernel |
 | 5 | Reconcile the link pages into LK: delete EF 4's grammar and RR 4.2, record the pin decision | two grammars for one item before either is built |
 | 6 | Rule-id pass: split boundary findings into FLOW004/FLOW005; one slug for PLAN063; "step keyword" everywhere; retire the CAP006 row of CAP 13 | ids freeze at 0.533 |
 | 7 | Rename the step fact `exclusive` and fix `always` (section 5.3) before either is implemented | both failed blind |
@@ -349,14 +349,21 @@ About 68 words against roughly 140 today counting the drafts. The cut is: the te
 
 ## 10. Owner decisions
 
-| | Question | A | B |
-|---|---|---|---|
-| A | Boundary head | keep `boundary NAME endorse FLOW : A -> B` (or `declassify`); the sentence is the `///` doc (recommended: the name is what `accept`, evidence and `explain` cite, and the lattice pair is what FLOW001/002 check) | the owner's form `boundary "sentence" ... via`: shorter, but the flow, direction and levels must then be inferred, and two boundaries on one flow become ambiguous |
-| B | The predicate | rename `when` to `ensures`, required, part of the fingerprint (recommended) | delete it; the `///` doc carries the sentence and evidence carries the meaning |
-| C | Enforcer check | by entry port, with shapes G1-G3 and `via` only on ambiguity (recommended) | CP 10 as written: path-through and `verifier` rows |
-| D | Debt forms | fold `defer` and `hotfix` into `accept` with an optional `ticket=`, and `attests` into `assumed` (recommended: three forms, as R5 says) | keep five; document the difference |
-| E | `clearance` default | none: required, like trust (recommended) | lowest label by default |
-| F | Polled symbols and renames | re-poll `escalate`/`propagate` and `-!>` with five samples each before KR's migration; rename only on a majority miss (recommended) | apply KR as approved |
+All six decided on 2026-12-15.
+
+| | Question | Decision |
+|---|---|---|
+| A | Boundary head | KEPT: `boundary NAME endorse FLOW : A -> B` (or `declassify`); design in boundaries.md |
+| B | The predicate | `when` DELETED; the `///` doc carries the sentence |
+| C | Enforcer check | by entry port; `via` written only on ambiguity |
+| D | Debt forms | consolidated; permanent vs temporary distinguished (debt-forms.md: `sorry`, `accept`, `exempt`, `assumed`) |
+| E | `clearance` default | `clearance` required, no default; built on dev-next (MDL008) |
+| F | Polled symbols | `escalate`/`propagate` re-polled 5 times with Haiku: `propagate` won 4 of 5 (`escalate` reads as paging a human or raising severity). KEEP `propagate`; keep `-!>` |
+
+### 10.1 Haiku litmus results, 2026-12-15
+
+- Pass: `accept`, `exempt`, `assumed`, `sorry`, boundary `endorse`, `enforcer`, `double`, `clearance`, `enforced`.
+- FAIL: `routed` (read as "delegated"). Rename before slice B2; candidates `covered`, `mediated`.
 
 ## 11. What was not read
 

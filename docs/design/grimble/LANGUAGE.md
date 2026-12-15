@@ -57,13 +57,13 @@ Only the clause name, what it is for and its status. Types and multiplicity are 
 | every entity | `accept`, `defer`, `hotfix` | exception clauses (section 4) | adopted; `defer` removal planned, `hotfix` open | [SE 7.1](grmb-selectors-exceptions.md), [DF 5](debt-forms.md) |
 | `node` | `: TRUST` | `foreign` < `authenticated` < `trusted`; required | adopted | [grmb-entities 4.1](grmb-entities.md) |
 | `node` | `kind` | `component store queue cache gateway external test`; default `component` | adopted | [grmb-entities 4.1](grmb-entities.md) |
-| `node` | `clearance` | highest label that may rest here; `Public` < `Internal` < `Pii` < `Secret`; required, no default (MDL008) | adopted (ruling E) | [grmb-entities 4.1](grmb-entities.md), [BD 2](boundaries.md) |
+| `node` | `clearance` | highest label that may rest here; `Public` < `Internal` < `Pii` < `Secret`; default `Secret` | adopted; **required with no default** is planned (ruling E) | [grmb-entities 4.1](grmb-entities.md), [BD 2](boundaries.md) |
 | `node` | `owns`, `may`, `use NAME`, `surface` | owned code; grant; include a policy; intended public API | adopted (`surface` has no rule: LA 6 asks to delete it, open) | [grmb-entities 4.1](grmb-entities.md) |
 | `node` | `shared NAME = SEL : DISCIPLINE` | shared state and the discipline every access is checked against | planned (CC decision 2) | [CC 3.1](concurrency.md) |
 | `node`, `flow` | `offers`, `config` | a guarantee offered; the committed files that back it | open (DS 7) | [DS 3.1](distributed-stacks.md) |
 | `flow`, step body, `impl`, `scenario` | `needs` | a guarantee required | open (DS 7 items 1, 2) | [DS 3.1](distributed-stacks.md) |
 | `flow` | `label` (required), `rate`, `age`, `size`, `producer`, `consumer`, `contract` | data label, quantities, code ends | adopted | [grmb-entities 4.2](grmb-entities.md) |
-| `flow` | `growth`, `fanout`, `condition`, `transport` | annotations no rule reads | adopted (parsed); deletion open (LA 6, LA 9 task 3) | [LA 5.1](language-audit.md) |
+| `flow` | `growth`, `fanout`, `condition`, `transport` | parsed, folded, value-checked; no rule consumes them (LA 5.1 lists readers) | adopted (parsed); per word keep-with-teeth or delete: open (LA 9 task 3) | [LA 5.1](language-audit.md) |
 | `contract` | `shape` (required), `versioning` | the data shape | adopted | [grmb-entities 4.3](grmb-entities.md) |
 | `claim` | `noflow`, `reach`, `never ... uses`, `bound`, `attests` | the proposition | adopted; `attests` removal planned | [grmb-entities 4.4](grmb-entities.md), [DF 4.2](debt-forms.md) |
 | `claim` | `proof Ln` | required rung | adopted; removal planned (ES 11, decided) | [ES 8](evidence-strength.md) |
@@ -154,7 +154,7 @@ Classes are those of [grmb-lexical 2.6](grmb-lexical.md): reserved (every positi
 | `ambient` | default fault policy | adopted; renamed `on_fault` (dev-next) | B guessed; R `supervise` | [KR 2](keyword-renames.md) |
 | `on_fault` | the fault policy of a system or scenario | adopted (dev-next) | B pass | [KR 2](keyword-renames.md) |
 | `escalate` | hand the fault to the enclosing policy | adopted; renamed `propagate` (dev-next) | B pass, R first choice | [KR 2](keyword-renames.md), [LA 5.2](language-audit.md) |
-| `propagate` | as `escalate` | adopted (dev-next); LA asks for a re-poll first (section 10) | CP pass; LA "not confirmed" | [KR 2](keyword-renames.md) |
+| `propagate` | as `escalate` | adopted (dev-next); kept after a 5-sample re-poll, 4 of 5 (LA 10 F) | CP pass; LA 4 of 5 | [KR 2](keyword-renames.md) |
 | `terminate`, `restart` | fault policies | adopted | B: scope unclear | [planning-ambient-faults 15.1](planning-ambient-faults.md) |
 | `idempotent` | twice equals once | adopted | pass both | [SP 3.1](step-properties.md) |
 | `sorry` | owed, not written | adopted | B roughly; R `pending`, `owed` (kept by D180) | [planning-ambient-faults 15.3](planning-ambient-faults.md), [DF 1](debt-forms.md) |
@@ -246,8 +246,8 @@ Per [boundaries.md](boundaries.md), after owner rulings A, B, C and E. Built tod
 | `when "..."` is removed (MDL000 naming `///`); no `ensures` | planned (ruling B); still parsed | [BD 1](boundaries.md) |
 | The enforcer is checked by entry port, guard shapes G1 to G3 | planned (ruling C) | [BD 3](boundaries.md) |
 | `via SEL {, SEL}` is written only with zero or several candidates | planned; a written list of several is open (BD 14 item 2) | [BD 4](boundaries.md) |
-| Obligations `routed` and `enforced`; `verified_by` is always written; one negative item is owed | planned | [BD 6](boundaries.md) |
-| `clearance` is required, no default | adopted (ruling E; slice B0) | [BD 2](boundaries.md) |
+| Obligations `routed` (rename open: failed litmus, LA 10.1) and `enforced` (litmus pass); `verified_by` is always written; one negative item is owed | planned | [BD 6](boundaries.md) |
+| `clearance` is required, no default | planned (ruling E; slice B0) | [BD 2](boundaries.md) |
 | One sanitizer spelling: the enforcer of a `declassify` boundary. `provides secret.declassify via` is removed; `taint ... sanitize` is never added | planned; a node-local form is open (BD 14 item 3) | [BD 8](boundaries.md) |
 | Rules FLOW004 `boundary-bypassed`, FLOW005 `boundary-enforcer-unclear` | planned | [BD 7](boundaries.md) |
 | Approval class `boundary` | open (BD 14 item 1) | [BD 10.3](boundaries.md) |
@@ -330,7 +330,7 @@ Pre-v1 there are no aliases: the old word is MDL000 and the message names the ne
 | Old | New | Status | Source |
 |---|---|---|---|
 | `ambient POLICY` | `on_fault POLICY` | adopted (dev-next) | [KR 2](keyword-renames.md) |
-| `escalate` | `propagate` | adopted (dev-next); re-poll asked by LA 10 F | [KR 2](keyword-renames.md) |
+| `escalate` | `propagate` | adopted (dev-next); re-poll done, 4 of 5 for `propagate` (LA 10 F) | [KR 2](keyword-renames.md) |
 | `excuse ATOM for SEL` | `exempt ATOM for SEL` | adopted (dev-next) | [KR 2](keyword-renames.md) |
 | `excuses ATOM` (node) | deleted: a template `exempt`, or a `may` grant | planned | [DF 5](debt-forms.md) |
 | `defer RULE ticket=` | `accept RULE ticket= owner= until= because=` | planned | [DF 5](debt-forms.md) |
@@ -381,7 +381,7 @@ Kept on purpose: `-!>`, `realizes` and `satisfies` both, `idempotent`, `requires
 |---|---|---|
 | Rule-form `exempt`; `hotfix`; vouched unknown as `accept` or `assumed`; event lifetimes; `assumed` date; code-side directives | DF 8 items 1 to 6 | [DF 8](debt-forms.md) |
 | Boundary approval, several enforcers, node-local sanitizer, undecided port, several candidates, shared-library enforcer | BD 14 items 1 to 6 | [BD 14](boundaries.md) |
-| Re-poll `escalate`/`propagate` and `-!>` before migrating | LA 10 F; the rename is already built on dev-next | [LA 10](language-audit.md) |
+| Rename `routed` (failed litmus; `covered` or `mediated`) before slice B2; `propagate` and `-!>` settled, kept | LA 10 F, 10.1 | [LA 10](language-audit.md) |
 | The step word `exclusive` | CC decided "reuse"; LA 5.3 and LA 9 task 7 say rename (`serial`, `isolated`) | [CC decisions](concurrency.md), [LA 5.3](language-audit.md) |
 | Critical across a declared link | LK decision 5 (interim rule A in force) | [LK decisions](links.md) |
 | Derived compensation, `timeout` for every network step, timeout on a non-atomic write, the pivot, critical through `include`, `verifier` rows | CP 13 remaining 1 to 6 | [CP 13](code-proofs.md) |
