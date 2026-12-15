@@ -18,7 +18,7 @@ One purpose: replace "every approval needs a human attester at a terminal" with 
 
    The tool **recommends an agent review of the work** whenever the override is used (`frob review run`), so that a second opinion exists even though it does not satisfy the tier. The override is not available once a second principal is listed, and an agent cannot use it.
 
-Open decisions 1, 4, 5 and 6 of section 11 have no separate answer recorded and stay open.
+Open decisions 1, 4, 5 and 6 of section 11: the owner left them to the coordinator ("make the best decisions"); on 2026-12-15 the coordinator took the recommended option in each, **provisionally** and revisable by the owner pre-v1: (1) A, `dual` default with a short `grant-high` list at `human`; (4) A, `[[approval]]` in each product lock and verdict documents on the ledger; (5) A, stale audit items are a Warn at release; (6) A, keep HUMAN001/002 and CAP005 ids, change messages.
 
 ## 1. Verdict
 
@@ -310,7 +310,7 @@ Order: A0, A1 (no behaviour change, pure refactor onto one row), A2, A3, then A4
 
 ## 11. Open decisions for the owner
 
-> 2026-12-15: the owner agrees with the direction and amended items 2 and 3 (see "Decisions recorded 2026-12-15" at the top). Items 1, 4, 5 and 6 stay open.
+> 2026-12-15: the owner agrees with the direction and amended items 2 and 3 (see "Decisions recorded 2026-12-15" at the top). Items 1, 4, 5 and 6: coordinator took the recommended option (A), provisionally.
 
 1. **Default for capability grants.** A: `dual` (a human, or two distinct reviewers), with a short `grant-high` list that stays `human` (recommended). B: all grants stay `human`, as CAP005 today.
 2. **A human approving their own change.** A: allowed and recorded as `self`, counted in status. B: refused like any self-approval; a reviewer supplies the second opinion, automatically (recommended: one invariant, no exception, and it costs the owner nothing). **Amended 2026-12-15:** B, with one exception: a single-member group (one human, no second principal) has an explicit dangerous override (named, loud, recorded, counted in status, visible at the release gate), and an agent review of the work is recommended whenever it is used. Also recorded: an agent-authored `accept` is allowed at the `review` tier, approved by an independent reviewer.
