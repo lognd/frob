@@ -1,1 +1,0 @@
-COLOR002 also judges a `var()` whose prefix is one edit away from a configured token namespace (`--colr-ink` for `--color-`), so a typo in the prefix no longer hides an undefined token; COLOR002 is version 2.

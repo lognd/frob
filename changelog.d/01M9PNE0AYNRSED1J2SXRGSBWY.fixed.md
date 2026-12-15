@@ -1,1 +1,0 @@
-The less-common-verbs guide now lists `frob ack`, `refresh`, `doc remap`, `ticket doable|triage|proposals` and the grimble `why`, `graph`, `show`, `config`, `compile` and `schema` verbs, and the README names every language grimble reads.

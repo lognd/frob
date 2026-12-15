@@ -1,1 +1,0 @@
-`frob check --explain RULE` now accepts every rule frob declares (COV001 and the other frob rules it used to refuse), the same set as `frob explain RULE`, and both name `grimble explain` and `crunk explain` for the sibling products rules; the quickstart says so.

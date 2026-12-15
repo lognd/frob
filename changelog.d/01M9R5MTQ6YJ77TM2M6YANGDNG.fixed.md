@@ -1,1 +1,0 @@
-The SPACE001 page and the scale-judgment docs now say what the rule does: a `calc()` of only px and rem terms is folded and judged by that value, any other `calc()` is exempt, and `scroll-margin` and `scroll-padding` are not judged.

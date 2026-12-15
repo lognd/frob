@@ -1,1 +1,0 @@
-The crunk-web pack accepts SEO, LAUNCH and WEBPERF ids and families in `[lint]`, honours `crunk:waive` before an HTML element or a CSS `@font-face`, and a bad `[lint]` key no longer makes `--only` report the pack as off.

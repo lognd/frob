@@ -1,1 +1,0 @@
-The type-facts stage of `frob check` now runs its type-checker program only through the tool-trust gate, so `--trust-from`, the user trust store and `--skip-tools` stop an untrusted `[[check.tool]]` stage there as they do for every other stage.

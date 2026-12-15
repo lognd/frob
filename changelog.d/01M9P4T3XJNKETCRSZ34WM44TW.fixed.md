@@ -1,1 +1,0 @@
-grimble: TypeScript capability reach through `process.mainModule!.require(..)`, `(module.constructor as any)._load(..)`, the comma-sequence callee `(0, eval)(s)` and string-argument `setTimeout`/`setInterval`/`setImmediate` is attributed.

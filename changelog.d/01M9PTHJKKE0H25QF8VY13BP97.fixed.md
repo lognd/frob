@@ -1,1 +1,0 @@
-`crunk check` now notes in its warnings that a `[lint]` severity of `"warn"` is read as `error` (crunk has no warning level), and the shipped default preset no longer sets `SPACE001 = "warn"`; the guide says so.

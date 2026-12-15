@@ -1,1 +1,0 @@
-`grimble fmt` keeps a file's CRLF or LF line endings instead of rewriting CRLF to LF, `fmt --check` no longer fails a CRLF file on its line endings alone, and a file with mixed endings is normalized with a note.

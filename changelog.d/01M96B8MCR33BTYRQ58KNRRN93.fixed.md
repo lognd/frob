@@ -1,1 +1,0 @@
-`grimble check` and `crunk check` now refuse `--fail-on warn`, `--fail-on advisory` and any unknown value with a usage error (exit 2) instead of silently using the configured default; only `error` and `none` exist.

@@ -1,1 +1,0 @@
-`grimble ack flow/NAME` for a flow with no bound code now says how to bind each end (`producer` / `consumer` clauses or `grimble:binds`), and the grimble guide shows how to bind a flow once the SYS004 switch-off is in place.

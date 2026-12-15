@@ -1,1 +1,0 @@
-Links inside markdown pipe-table cells now count as links, so DOC007 no longer reports pages the docs index lists in a table as orphans, and a quoted `frob:defer` in a crate's test snapshots is no longer parsed as a directive.

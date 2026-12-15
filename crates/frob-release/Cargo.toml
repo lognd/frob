@@ -10,19 +10,19 @@ authors.workspace = true
 
 [dependencies]
 blake3 = "1"
-frob-lease = { version = "0.533.4", path = "../frob-lease" }
-frob-ledger = { version = "0.533.4", path = "../frob-ledger" }
-frob-pm = { version = "0.533.4", path = "../frob-pm" }
-gob-caps = { version = "0.533.4", path = "../gob-caps" }
-gob-config = { version = "0.533.4", path = "../gob-config" }
-gob-exec = { version = "0.533.4", path = "../gob-exec" }
-gob-fs = { version = "0.533.4", path = "../gob-fs" }
-gob-git = { version = "0.533.4", path = "../gob-git" }
-gob-path = { version = "0.533.4", path = "../gob-path" }
-gob-rules = { version = "0.533.4", path = "../gob-rules" }
-gob-text = { version = "0.533.4", path = "../gob-text" }
-gob-time = { version = "0.533.4", path = "../gob-time" }
-gob-walk = { version = "0.533.4", path = "../gob-walk" }
+frob-lease = { version = "0.533.5", path = "../frob-lease" }
+frob-ledger = { version = "0.533.5", path = "../frob-ledger" }
+frob-pm = { version = "0.533.5", path = "../frob-pm" }
+gob-caps = { version = "0.533.5", path = "../gob-caps" }
+gob-config = { version = "0.533.5", path = "../gob-config" }
+gob-exec = { version = "0.533.5", path = "../gob-exec" }
+gob-fs = { version = "0.533.5", path = "../gob-fs" }
+gob-git = { version = "0.533.5", path = "../gob-git" }
+gob-path = { version = "0.533.5", path = "../gob-path" }
+gob-rules = { version = "0.533.5", path = "../gob-rules" }
+gob-text = { version = "0.533.5", path = "../gob-text" }
+gob-time = { version = "0.533.5", path = "../gob-time" }
+gob-walk = { version = "0.533.5", path = "../gob-walk" }
 quick-xml = "0.41"
 schemars = "1"
 semver = "1"

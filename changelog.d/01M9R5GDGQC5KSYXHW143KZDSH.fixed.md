@@ -1,1 +1,0 @@
-COLOR001 and SPACE001 now see the colours and px or rem lengths nested inside other CSS functions (`linear-gradient`, `drop-shadow`, `light-dark`, `clamp`, `min`), where an off-palette colour or off-scale length used to read as clean.

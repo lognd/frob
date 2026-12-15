@@ -1,1 +1,0 @@
-CAP001 now resolves the literal argument of a Python `os.environ["NAME"]` subscript and of a TypeScript call made through an aliased import (`rf("conf.json")`), found by parsed call position instead of the spelled callee.

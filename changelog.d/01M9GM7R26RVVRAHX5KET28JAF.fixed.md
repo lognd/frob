@@ -1,1 +1,0 @@
-The check lock release and stale-lock discard, the land worktree leftover removal, the evidence provider scratch directories, the freshness hook install and removal, and lease release and waiter removal now ride out Windows sharing violations through the shared `gob-fs` retry.

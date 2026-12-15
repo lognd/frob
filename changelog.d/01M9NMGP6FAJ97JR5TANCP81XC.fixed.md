@@ -1,1 +1,0 @@
-`crunk init` now adopts an existing `css/`, `style/`, `stylesheets/`, `src/css/` or `src/styles/` directory as `css_root` (reporting it under detected) instead of scaffolding a parallel `styles/`, and a new `--css-root DIR` flag names the stylesheet directory explicitly.

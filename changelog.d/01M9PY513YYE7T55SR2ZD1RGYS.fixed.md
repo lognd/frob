@@ -1,1 +1,0 @@
-A bare directory scope (`crates/frob`) is now reported as overlapping a wildcard scope that reaches into it (`crates/*/Cargo.toml`), so the train no longer batches two such tickets into one candidate as if disjoint.

@@ -1,1 +1,0 @@
-design: the grimble system requirements (platform, toolchain, resources, determinism, hermeticity, security, performance, compatibility) are stated in `docs/design/grimble/system-requirements.md` and as V-model items with traceability in `design/requirements.grmb`; a test keeps the two in step.

@@ -1,1 +1,0 @@
-Grimble now charges aliased TypeScript process spawns (call/apply/bind, array, object and class-field values, callbacks, promisify) and resolves aliased require, parenthesized require and createRequire.

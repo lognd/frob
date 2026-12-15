@@ -1,1 +1,0 @@
-SQL101 and SQL103 now read the parsed first argument of `execute` and `executemany` (new GRL field `call.arg0.shape`) instead of matching the call text, so a query bound to a name first, `executemany`, and `F""` or `rf""` prefixes are no longer missed. The other string-matching rules of the websec pack are unchanged.

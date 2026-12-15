@@ -1,1 +1,0 @@
-grimble trace no longer prints `verified` for a scenario whose `verified_by` selectors resolve to no test (it reports `unresolved`), and a `manual because=` clause is counted and shown as `manual`, never as a test.

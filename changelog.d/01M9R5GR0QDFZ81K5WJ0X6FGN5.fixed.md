@@ -1,1 +1,0 @@
-An unresolved CAP001 for a non-literal argument no longer says the node is below `trusted`: the gate reason states that an argument-restricted grant gates the run at any trust level, and the message names the remedy (a string literal or foldable constant, or drop the argument from the grant).

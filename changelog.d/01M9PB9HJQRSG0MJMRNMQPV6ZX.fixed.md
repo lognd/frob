@@ -1,1 +1,0 @@
-Managed token exports (`crunk tokens write`, `crunk init`) now refuse to write through a symbolic link inside the project, so a committed link directory can no longer carry an export outside the project root.

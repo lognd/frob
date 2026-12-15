@@ -1,1 +1,0 @@
-frob check now also warns when a cargo-built frob binary is older than a Rust source of the frob source tree it runs in (an uncommitted edit, or a target/ binary of another checkout), not only when the checkout's HEAD moved past the commit the binary was built from.

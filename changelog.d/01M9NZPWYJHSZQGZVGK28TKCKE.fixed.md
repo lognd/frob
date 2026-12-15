@@ -1,1 +1,0 @@
-The README, the grimble guide and the DUP004 page now say that `grimble.toml` in a repository with no function in a parsed language makes `frob check` exit 1 on a required DUP004 zero-subjects unresolved, and name the remedy.

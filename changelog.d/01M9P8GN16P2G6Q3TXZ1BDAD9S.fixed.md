@@ -1,1 +1,0 @@
-`crunk check --text` and `grimble check --text` no longer slow down quadratically with the number of findings: a run with 32,000 unresolved findings spent about six seconds folding rows that share a place.

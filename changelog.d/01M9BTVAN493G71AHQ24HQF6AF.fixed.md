@@ -1,1 +1,0 @@
-A snippet rule that matches a bare Python statement reported one finding twice (the statement and its call span the same text); findings of one report on bindings with identical source ranges are now one, in `rule test`, `grimble check` and `crunk`.

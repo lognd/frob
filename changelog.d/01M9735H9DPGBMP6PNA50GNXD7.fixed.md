@@ -1,1 +1,0 @@
-A changelog fragment that still holds git conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`) is now refused by `frob release changelog` and the fragment check instead of being compiled into CHANGELOG.md verbatim.

@@ -1,1 +1,0 @@
-The symbol graph resolves `super::f()` and `self::f()` calls to the parent or own module's free function, and a type declared in the calling file shadows same-named types elsewhere in the crate for `Type::f()` and typed-receiver calls.

@@ -1,1 +1,0 @@
-The COV004 "no coverage report" finding now names a complete command, `frob ticket evidence add <TICKET> --provider <PROVIDER> --coverage`, and the `[coverage] require_reports = false` opt-out, instead of an `evidence add --coverage` that is missing its required arguments.

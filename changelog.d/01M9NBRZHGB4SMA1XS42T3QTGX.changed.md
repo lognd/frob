@@ -1,1 +1,0 @@
-gob-git gains one audited local-git helper, `Repo::git` with `GitOpts` and `GitOut`, that retries with backoff on a held `index.lock`; frob-land and the worktree, init and gob-dev wrappers now run through it instead of building their own specs.

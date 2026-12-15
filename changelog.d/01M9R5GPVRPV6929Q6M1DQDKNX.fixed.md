@@ -1,1 +1,0 @@
-A Java method is now addressed as `File.java::Type.member` everywhere: the symbol spelling printed by `grimble why`, CAP001's suggested grant and a flow end now parses back to the same symbol, so pasting the suggested grant or naming the method in `grimble why` or a flow resolves; CAP001 suggestions also nest members with `.` rather than `::`.

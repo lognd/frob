@@ -1,1 +1,0 @@
-Design proposal docs/design/grimble/vmodel-v2.md for reworking vmodel into a type-checked specification (three node types, five verbs, derived links, status-gated closure rules, coverage and next-action reports, first slice).

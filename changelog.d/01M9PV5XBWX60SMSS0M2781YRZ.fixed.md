@@ -1,1 +1,0 @@
-grimble reports a design entity whose verified_by selectors resolve as covered instead of verified, since it never runs tests, and frob plan --from-design now proposes tickets for covered entities that no live ticket implements instead of skipping them.

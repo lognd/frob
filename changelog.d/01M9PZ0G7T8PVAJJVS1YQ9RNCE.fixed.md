@@ -1,1 +1,0 @@
-grimble: an open-host `net.connect("*")` grant (which already needs `until=`) now covers a host the binder cannot fold, and fonts, allowlists, proptest seeds, rule packs, TLA+ specs and Lean proofs count as data rather than unmeasured code, so the repository's own `frob check` no longer gates on them.

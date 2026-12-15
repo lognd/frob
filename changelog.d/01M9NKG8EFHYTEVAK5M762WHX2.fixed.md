@@ -1,1 +1,0 @@
-grimble now detects `navigator.sendBeacon(...)` in TypeScript and JavaScript (also through `window`, `globalThis` and `self`) as a `net.connect` use, so a beacon to a host outside the grant is reported instead of passing silently.

@@ -1,1 +1,0 @@
-grimble: browser navigation and peer-connection calls (`window.open`, `location.assign`, `location.replace`, `document.location.*`, `new RTCPeerConnection`) are attributed as network connects. Property-assignment navigation (`location.href = u`, `img.src = u`) and `import(url)` are not yet covered.

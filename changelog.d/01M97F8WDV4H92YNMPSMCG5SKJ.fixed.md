@@ -1,1 +1,0 @@
-docs: grmb-rules.md no longer says PLAN003, PLAN005 and PLAN012 are advisory and never fail the gate; every implemented PLAN rule reports Error (the Advisory severity is retired), and a project lowers or turns one off with `[rules.<id>]`.

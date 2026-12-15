@@ -1,1 +1,0 @@
-grimble: a Python `eval` / `exec` / `compile` bound to a name and called on a dynamic source is one certain `code.eval` use, as `pickle.loads` is, and an untraced evaluator value is reported as an evaluator function value rather than an unresolved receiver type.

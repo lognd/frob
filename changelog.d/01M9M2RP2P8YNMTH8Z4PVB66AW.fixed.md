@@ -1,1 +1,0 @@
-A fresh `frob check` no longer opens with an opaque-file caveat about the `frob.toml`, `.gitattributes` and `.gitignore` that `frob init` wrote: COV001 and the per-file rules now skip frob-owned files the way the other rules already did.

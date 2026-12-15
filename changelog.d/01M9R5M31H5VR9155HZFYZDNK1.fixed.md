@@ -1,1 +1,0 @@
-PAIR001 now recognises a timer or fetch qualified by a global object (`window.setInterval`, `globalThis.setTimeout`, `self.fetch`) and an effect passed by name (`useEffect(eff, [])`) as an effect acquire. RES001 no longer reports a `new AbortController()` as unresolved when the controller is only read through `.signal`, so it agrees with PAIR001 on a fetch that is never aborted.

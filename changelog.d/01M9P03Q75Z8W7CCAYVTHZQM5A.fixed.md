@@ -1,1 +1,0 @@
-Python imports of another node's submodule (`from lib.sh import run`, `import lib.sh as s`, `from lib import sh`, aliased imports and `importlib.import_module('lib.sh')`) are now charged to the calling node.

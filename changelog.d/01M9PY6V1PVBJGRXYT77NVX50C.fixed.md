@@ -1,1 +1,0 @@
-SCOPE001 no longer reports another ticket's changelog fragment that is already on the default base byte for byte, so a branch that merged the base while its lease base stayed older is not blamed for merged tickets' fragments.

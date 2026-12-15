@@ -1,1 +1,0 @@
-A scope-glob warning ("matches no tracked file") now names a command that exists, `frob ticket update <id> --add-label creates:<glob>`, instead of only "the label", and an unknown option on any verb (for example `ticket update --label`) now lists that verb's valid options in the usage error instead of a bare usage line.

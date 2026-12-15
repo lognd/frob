@@ -1,1 +1,0 @@
-Fixed the `frob check` errors in recently landed code: split two tests and `base_warning` into single-job units, built the drive-path fixtures at run time, bound `ConfigRow::is_problem` to a test, and made the disjoint-fix planning test deterministic.
