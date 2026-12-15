@@ -1,0 +1,10 @@
+kind = "create"
+title = "audit D3+D4+L4: one directory walk and skip list (gob_walk::walk_paths with WalkConfig presets)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 8
+body = "Merge target: gob-walk walk_paths with presets (source, any_file_named, children); GENERATED_DIRS the only skip list; no-ignore child lister in gob-fs for state dirs. Move gob-walk to layer 1 or PROC001 out of gob-exec. Source: docs/design/library-reuse-audit.md rank 5."
+at = "2026-12-15T17:12:38Z"
+actor = "lognd"
+rev = 1
