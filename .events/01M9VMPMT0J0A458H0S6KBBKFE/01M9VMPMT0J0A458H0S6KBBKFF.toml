@@ -1,0 +1,8 @@
+kind = "create"
+title = "vmodel: specify and test that a step verified_by without for covers all variants, with a for clause overriding"
+type = "chore"
+category = "todo"
+priority = "medium"
+at = "2026-12-15T01:22:34Z"
+actor = "lognd"
+rev = 1
