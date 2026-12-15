@@ -2,7 +2,8 @@
 id = "01M9PYC8VAYV24XZ358BVMPZGJ"
 title = "frob check CYCLE001 reports one 1.1 KB unresolved finding naming ~55 crates as a cycle, anchored at crunk-check/src/coverage.rs:1:1"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
