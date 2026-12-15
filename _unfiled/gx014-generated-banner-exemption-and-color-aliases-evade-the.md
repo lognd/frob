@@ -2,7 +2,8 @@
 id = "01M9A2G39ESQQRREAF82D4AQXV"
 title = "GX014 GENERATED banner exemption and Color aliases evade the check"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
