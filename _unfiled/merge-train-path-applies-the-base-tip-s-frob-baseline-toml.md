@@ -2,7 +2,8 @@
 id = "01M9WG2FWK3W8PTCH8T6HA201F"
 title = "merge-train path applies the base tip's frob-baseline.toml like land"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
