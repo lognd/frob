@@ -2,7 +2,8 @@
 id = "01M9MHQ30JXC9NWETMHCC0RZMN"
 title = "crunk doctor reports ok for a crunk.toml that check refuses with E-CONFIG"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
