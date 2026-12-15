@@ -1,0 +1,7 @@
+kind = "transition"
+from = "open"
+to = "released"
+reason = "release cut 0.533.7"
+at = "2026-12-15T18:52:28Z"
+actor = "lognd"
+rev = 1
