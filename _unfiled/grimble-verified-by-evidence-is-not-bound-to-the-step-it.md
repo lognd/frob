@@ -2,7 +2,8 @@
 id = "01M9PNSX31316VCTF48967H8AN"
 title = "grimble verified_by evidence is not bound to the step it exercises; mismatches are accepted (lithos batch 9)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
