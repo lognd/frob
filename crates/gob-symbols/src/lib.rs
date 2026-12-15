@@ -110,6 +110,7 @@ mod source_model;
 mod stdtypes;
 mod symref;
 mod test_path;
+mod fn_index;
 mod tree_text;
 mod types;
 // frob:ticket 01M43ARXMH7RJ63G8096KKJF80
@@ -148,6 +149,7 @@ pub use dotnet::{
     SolutionEntry, parse_project, parse_solution,
 };
 pub use field_writes::{FieldWrites, written_names};
+pub use fn_index::{IndexedFn, fn_index};
 pub use go::{GoAdapter, is_go_path};
 pub use gob_caps::Lang;
 /// The facet digest scheme these digests are computed under (recorded in every lock file).
