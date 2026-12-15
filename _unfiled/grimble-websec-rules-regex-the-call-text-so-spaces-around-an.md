@@ -2,7 +2,8 @@
 id = "01M9B4YF6VX3T222FS27WVNT4P"
 title = "grimble-websec: rules regex the call text, so spaces around an attribute dot (requests . get(...)) evade 20+ rules"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
