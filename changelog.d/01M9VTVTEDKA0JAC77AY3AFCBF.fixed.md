@@ -1,0 +1,1 @@
+`frob init` no longer fails with exit 3 on a host with no git identity (a CI runner or fresh container): the orphan ticket branch's bootstrap commit falls back to a fixed `frob <frob@localhost>` author instead of refusing with E-GIT-IDENTITY. The wheel smoke's failure message now includes the failed step's stdout.

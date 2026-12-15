@@ -232,16 +232,29 @@ pub fn run_ok(what: &str, spec: &Spec) -> Result<String, WheelError> {
         Outcome::Exited(0) => Ok(out.stdout),
         other => {
             tracing::error!(what, ?other, stderr = %out.stderr, "step failed");
-            Err(WheelError::Exec(format!(
-                "{what}: ended {other:?}{}",
-                if out.stderr.is_empty() {
-                    String::new()
-                } else {
-                    format!(": {}", out.stderr.trim())
-                }
+            Err(WheelError::Exec(failure_message(
+                what,
+                &format!("{other:?}"),
+                &out.stdout,
+                &out.stderr,
             )))
         }
     }
+}
+
+/// The message of a failed step: how it ended, then its stderr and stdout when either is non-empty.
+///
+/// frob's JSON error envelope is on stdout, so a failure with an empty stderr is still explained.
+// frob:ticket 01M9VTVTEDKA0JAC77AY3AFCBF
+fn failure_message(what: &str, ended: &str, stdout: &str, stderr: &str) -> String {
+    let mut msg = format!("{what}: ended {ended}");
+    if !stderr.trim().is_empty() {
+        msg.push_str(&format!(": {}", stderr.trim()));
+    }
+    if !stdout.trim().is_empty() {
+        msg.push_str(&format!(" (stdout: {})", stdout.trim()));
+    }
+    msg
 }
 
 /// Inputs of a wheel build, resolved to absolute paths.
@@ -513,6 +526,19 @@ pub fn build_from_env(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // frob:ticket 01M9VTVTEDKA0JAC77AY3AFCBF
+    // frob:tests crates/gob-dev/src/wheel.rs::failure_message
+    #[test]
+    fn a_failed_step_with_empty_stderr_still_reports_its_stdout() {
+        let msg = failure_message("frob --json init", "Exited(3)", "{\"ok\":false}\n", "");
+        assert_eq!(
+            msg,
+            "frob --json init: ended Exited(3) (stdout: {\"ok\":false})"
+        );
+        let both = failure_message("x", "Exited(1)", "", "boom\n");
+        assert_eq!(both, "x: ended Exited(1): boom");
+    }
 
     const TRIPLES: [&str; 5] = [
         "x86_64-unknown-linux-gnu",

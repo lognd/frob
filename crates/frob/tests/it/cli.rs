@@ -537,6 +537,34 @@ fn a_fresh_init_defaults_to_the_orphan_ticket_branch() {
     assert!(!attrs.contains("tickets/"), "{attrs}");
 }
 
+// frob:ticket 01M9VTVTEDKA0JAC77AY3AFCBF
+// frob:tests crates/frob-ledger/src/branch.rs::bootstrap_author
+#[test]
+fn init_creates_the_ticket_branch_on_a_host_with_no_git_identity() {
+    let dir = repo();
+    git_in(dir.path(), &["config", "--unset", "user.name"]);
+    git_in(dir.path(), &["config", "--unset", "user.email"]);
+    let none = dir.path().join("no-such-gitconfig");
+    let out = common::frob_command()
+        .current_dir(dir.path())
+        .env_remove("FROB_LOG")
+        .env("GIT_CONFIG_GLOBAL", &none)
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env_remove("GIT_AUTHOR_NAME")
+        .env_remove("GIT_AUTHOR_EMAIL")
+        .env_remove("GIT_COMMITTER_NAME")
+        .env_remove("GIT_COMMITTER_EMAIL")
+        .env_remove("EMAIL")
+        .args(["--json", "init"])
+        .output()
+        .expect("run frob");
+    assert_eq!(code(&out), 0, "{}", String::from_utf8_lossy(&out.stdout));
+    git_in(
+        dir.path(),
+        &["rev-parse", "--verify", "refs/heads/frob-tickets"],
+    );
+}
+
 // frob:ticket 01M9TRY860TJQJKAC5XCFM7989
 // frob:tests crates/frob/src/init.rs::legacy_trunk_mode
 #[test]

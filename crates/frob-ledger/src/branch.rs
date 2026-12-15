@@ -166,6 +166,16 @@ fn pin_eol(repo: &Repo, branch: &str, full: &str, tip: Oid, cas_retries: u32) ->
     }
 }
 
+/// The author of the mechanical bootstrap commit: the configured identity, else a fixed `frob` one.
+///
+/// A CI runner or a fresh container has no `user.name` / `user.email`; the bootstrap commit
+/// carries no authorship worth refusing over, so `frob init` must not fail there.
+// frob:ticket 01M9VTVTEDKA0JAC77AY3AFCBF
+pub(crate) fn bootstrap_author(configured: Option<(String, String)>) -> (String, String) {
+    configured.unwrap_or_else(|| ("frob".to_owned(), "frob@localhost".to_owned()))
+}
+
+// frob:ticket 01M9VTVTEDKA0JAC77AY3AFCBF
 /// Create the local ticket branch `branch`: adopt `origin`'s copy when it has one (fetching it, shallowly in a shallow clone), else a fresh orphan with a placeholder `README.md` and the merge-driver `.gitattributes`; report it as already there when it is.
 ///
 /// # Errors
@@ -202,7 +212,7 @@ pub fn init_branch(repo: &Repo, branch: &str, cas_retries: u32) -> Result<Branch
     ];
     let opts = CommitOptions {
         cas_retries,
-        author: None,
+        author: Some(bootstrap_author(repo.config_user())),
     };
     let out = repo.commit_paths(
         &full,
@@ -242,6 +252,18 @@ pub fn ensure_for_config(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // frob:ticket 01M9VTVTEDKA0JAC77AY3AFCBF
+    // frob:tests crates/frob-ledger/src/branch.rs::bootstrap_author
+    #[test]
+    fn the_bootstrap_commit_falls_back_to_a_fixed_author_when_git_has_no_identity() {
+        assert_eq!(
+            bootstrap_author(None),
+            ("frob".to_owned(), "frob@localhost".to_owned())
+        );
+        let own = ("A".to_owned(), "a@x".to_owned());
+        assert_eq!(bootstrap_author(Some(own.clone())), own);
+    }
 
     // frob:ticket 01M3ZX8141MTBF6G2E6BAD33TS
     #[test]
