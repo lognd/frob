@@ -183,6 +183,9 @@ pub struct LandOutcome {
     /// Base findings this ticket fixed.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub resolved: Vec<FindingNote>,
+    /// The base tip's `frob-baseline.toml` as land applied it (ref, keys, findings muted); absent when the base has none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub baseline: Option<crate::ratchet::BaselineUse>,
     /// The reason of the `--no-changelog` exemption this land recorded, when it did.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub changelog_exempt: Option<String>,

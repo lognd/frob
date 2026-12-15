@@ -26,6 +26,8 @@ pub struct DismissData {
     pub fingerprint: String,
     /// The reason recorded for the dismissal.
     pub reason: String,
+    /// What a dismissal does not do (it does not unblock land) and what does.
+    pub note: String,
 }
 
 /// The flags of `dismiss`.
@@ -60,6 +62,9 @@ pub struct Dismiss {
     fingerprint: String,
     reason: String,
 }
+
+/// Said after every dismissal: it only records precision history, it never changes a verdict.
+const DISMISS_NOTE: &str = "note: a dismissal records a reason in the precision history only; it does not unblock `frob land`. To unblock land, fix the finding, or adopt a baseline for it on the base branch (`frob baseline adopt`).";
 
 /// Map a history failure to the CLI: a bad reason is the caller's mistake, I/O and format are internal.
 fn history_err(e: HistoryError) -> CliError {
@@ -100,14 +105,16 @@ impl Command for Dismiss {
         )
         .map_err(history_err)?;
         tracing::info!(rule = %rule, fingerprint = %self.fingerprint, "finding dismissed");
-        let rows = vec![format!(
-            "dismissed {rule} {} ({})",
-            self.fingerprint, self.reason
-        )];
+        // frob:ticket 01M9VZ6M17GYY33205TYX55K77
+        let rows = vec![
+            format!("dismissed {rule} {} ({})", self.fingerprint, self.reason),
+            DISMISS_NOTE.to_owned(),
+        ];
         Ok(Payload::new(DismissData {
             rule: rule.to_string(),
             fingerprint: self.fingerprint.clone(),
             reason: self.reason.clone(),
+            note: DISMISS_NOTE.to_owned(),
         })
         .with_pretty(rows))
     }

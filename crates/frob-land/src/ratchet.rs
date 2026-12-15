@@ -40,6 +40,18 @@ pub struct FindingNote {
     pub message: String,
 }
 
+/// The base tip's baseline as land applied it to the head findings.
+// frob:ticket 01M9W2VQGYSXW94JAV0CKHG3S2
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct BaselineUse {
+    /// The ref the baseline was read from.
+    pub from: String,
+    /// Keys the baseline lists, over every rule.
+    pub keys: usize,
+    /// Head findings those keys muted.
+    pub muted: usize,
+}
+
 /// The finding fingerprints of one commit, as cached.
 #[derive(Debug, Serialize, Deserialize)]
 struct BaseSet {
@@ -66,6 +78,8 @@ pub(crate) struct Ratchet {
     // frob:ticket 01M66G70CZQMQ6Y55Y5QJPFKV3
     /// Prune evidence from the full head run, for the baseline prune on the merge tree.
     pub prune: Option<gob_rules::PruneInput>,
+    /// The base tip's baseline applied to the head findings, when the base has one.
+    pub baseline: Option<BaselineUse>,
 }
 
 /// The notes of every finding in `report`, with fingerprints as the report prints them.

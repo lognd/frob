@@ -92,6 +92,30 @@ fn base_baseline_text(wt: &Repo, base_oid: &str) -> Result<Option<String>, LandE
     }
 }
 
+/// The baseline file at the base tip `base_oid`, parsed; `None` when the base has none.
+///
+/// Only the base tip's table is ever honoured by land, so a branch cannot baseline away its own findings (docs/design/shared/rules.md section 6.1.2).
+///
+/// # Errors
+///
+/// `E-LAND-BASELINE` when the base file cannot be read or parsed (merge markers).
+// frob:ticket 01M9W2VQGYSXW94JAV0CKHG3S2
+pub(crate) fn base_tip_baseline(
+    wt: &Repo,
+    base_oid: &str,
+) -> Result<Option<gob_rules::Baseline>, LandError> {
+    let Some(text) = base_baseline_text(wt, base_oid)? else {
+        return Ok(None);
+    };
+    gob_rules::Baseline::parse(&text).map(Some).map_err(|e| {
+        needs_action(
+            CODE_BASELINE,
+            format!("{BASELINE_FILE} at {base_oid} cannot be parsed: {e}"),
+            "repair the baseline on the base branch, then frob land again",
+        )
+    })
+}
+
 /// Prune the baseline of a land-train candidate: one full unscoped check of the candidate tree, then the merge-tree prune.
 ///
 /// Skipped (no check run) when the candidate carries no baseline file. frob:ticket 01M66JP3Y9AHPNPNK5S9ZHTAS8

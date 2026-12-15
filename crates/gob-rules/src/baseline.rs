@@ -287,6 +287,13 @@ impl Baseline {
                 .is_some_and(|t| t.findings.binary_search(&f.fingerprint.to_hex()).is_ok())
     }
 
+    /// True when `rule`'s table lists `key` (a fingerprint in reported hex form).
+    pub fn covers_key(&self, rule: &str, key: &str) -> bool {
+        self.rules
+            .get(rule)
+            .is_some_and(|t| t.findings.binary_search(&key.to_owned()).is_ok())
+    }
+
     /// Split `findings` into `(live, baselined)`; baselined ones are muted but never dropped.
     pub fn partition(&self, findings: Vec<Finding>) -> (Vec<Finding>, Vec<Finding>) {
         let (base, live): (Vec<_>, Vec<_>) = findings.into_iter().partition(|f| self.covers(f));

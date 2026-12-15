@@ -455,6 +455,7 @@ fn prepare(
         warnings,
         pre_existing: ratchet.pre_existing,
         resolved: ratchet.resolved,
+        baseline: ratchet.baseline,
         stages,
         ..blank_outcome(id, &handle, base, opts)
     };
@@ -942,6 +943,7 @@ pub(crate) fn blank_outcome(
         warnings: Vec::new(),
         pre_existing: Vec::new(),
         resolved: Vec::new(),
+        baseline: None,
         changelog_exempt: None,
         stages: Vec::new(),
         profile: None,
@@ -1361,7 +1363,7 @@ fn verify_check(
     // frob:ticket 01M4W7DAHAVC5HDWJJ5NPGXR8M
     let mut stages = Vec::new();
     let timer = Instant::now();
-    let (scoped, _, cone) = frob_check::run_with_cone(wt_path, &options(Some(handle)))?;
+    let (mut scoped, _, cone) = frob_check::run_with_cone(wt_path, &options(Some(handle)))?;
     record(&mut stages, "scoped", timer.elapsed());
     stages.extend(
         scoped
@@ -1372,12 +1374,28 @@ fn verify_check(
             .map(|s| StageTiming::new(s.name.clone(), Duration::from_millis(s.ms))),
     );
     let timer = Instant::now();
-    let head = frob_check::run(wt_path, &options(None))?;
+    let mut head = frob_check::run(wt_path, &options(None))?;
     record(&mut stages, "head", timer.elapsed());
     let prune = frob_check::baseline_prune::prune_input(&head);
     let timer = Instant::now();
     let base_oid = wt.rev_parse(&base_ref(base))?.to_string();
-    let base_set = ratchet::base_findings(wt, wt_path, &base_oid, ledger.config())?;
+    let mut base_set = ratchet::base_findings(wt, wt_path, &base_oid, ledger.config())?;
+    // frob:ticket 01M9W2VQGYSXW94JAV0CKHG3S2
+    // The BASE TIP's baseline mutes head findings the way `frob check` does; a table the branch
+    // adds or grows is never read, so a branch cannot baseline away its own findings.
+    let base_baseline = crate::baseline_prune::base_tip_baseline(wt, &base_oid)?;
+    let baseline_use = base_baseline.as_ref().map(|b| {
+        let before = head.findings.len();
+        head.findings.retain(|f| !b.covers(f));
+        let muted = before - head.findings.len();
+        scoped.findings.retain(|f| !b.covers(f));
+        base_set.retain(|n| !b.covers_key(&n.rule, &n.fingerprint));
+        ratchet::BaselineUse {
+            from: base.to_owned(),
+            keys: b.key_count(),
+            muted,
+        }
+    });
     record(&mut stages, "base-findings", timer.elapsed());
     tracing::info!(?stages, "land check stage timings");
     let mut verdict = ratchet::verdict(&scoped, &head, &base_set);
@@ -1401,20 +1419,30 @@ fn verify_check(
             cone,
             stages,
             prune: Some(prune),
+            baseline: baseline_use,
         });
     }
     tracing::warn!(blocking = verdict.new.len(), "land check red");
     if tool_failures_only(&verdict.new) && !is_timeout_only(&verdict.new) {
         // A tool stage failure may be flaky: rerun once and report a pass as retryable.
         tracing::info!("land check red on tool stages only; rerunning once to detect a flake");
-        let rerun = frob_check::run_with_cone(wt_path, &options(Some(handle)))?.0;
+        let mut rerun = frob_check::run_with_cone(wt_path, &options(Some(handle)))?.0;
+        if let Some(b) = &base_baseline {
+            rerun.findings.retain(|f| !b.covers(f));
+        }
         let again = ratchet::verdict(&rerun, &head, &base_set);
         if again.new.is_empty() {
             tracing::warn!("tool stage failed then passed on rerun; reporting flaky");
             return Err(flaky_refusal(&verdict.new, handle));
         }
     }
-    Err(refuse(&scoped, &verdict, (handle, base)))
+    let has_baseline = wt_path.join(gob_rules::BASELINE_FILE).is_file();
+    Err(refuse(
+        &scoped,
+        &verdict,
+        (handle, base),
+        (has_baseline, baseline_use.as_ref()),
+    ))
 }
 
 /// Rule id of a tool stage failure.
@@ -1534,20 +1562,50 @@ fn record_recheck(
     out.stages.extend(prefixed("recheck", r.stages));
     out.pre_existing = r.pre_existing;
     out.resolved = r.resolved;
+    out.baseline = r.baseline;
     *cone = r.cone;
 }
 
+/// What to add to a red refusal about baselines: the base tip's baseline land applied, and that a branch's own is not honoured.
+// frob:ticket 01M9W2VQGYSXW94JAV0CKHG3S2
+fn baseline_hint(has_baseline: bool, used: Option<&ratchet::BaselineUse>, base: &str) -> String {
+    let mut hint = String::new();
+    if let Some(u) = used {
+        write!(
+            hint,
+            "; baseline: applied the {} key(s) of frob-baseline.toml on {} (muted {} finding(s))",
+            u.keys, u.from, u.muted
+        )
+        .ok();
+    }
+    if has_baseline {
+        let scope = if used.is_some() {
+            "keys this branch adds to its own frob-baseline.toml are not honoured"
+        } else {
+            "the frob-baseline.toml on this branch is not honoured because the base has none"
+        };
+        write!(
+            hint,
+            "; note: land honours only the baseline on {base}, so {scope} (a branch cannot baseline its own findings away; frob check --ticket honours the branch file, land does not); adopt the baseline on {base} first, or fix the findings; `frob dismiss` does not unblock land"
+        )
+        .ok();
+    }
+    hint
+}
+
+// frob:ticket 01M9W2VQGYSXW94JAV0CKHG3S2
 /// The `E-LAND-CHECK-RED` refusal naming only the new blocking findings of `verdict`.
 fn refuse(
     report: &frob_check::CheckReport,
     verdict: &ratchet::Verdict,
     (handle, base): (&str, &str),
+    (has_baseline, used): (bool, Option<&ratchet::BaselineUse>),
 ) -> LandError {
     let new = &verdict.new;
     let (non_blocking, pre_existing) = (verdict.non_blocking, verdict.pre_existing.len());
+    // Every new finding is listed: a cap hid which clone blocks still needed an accept.
     let listed: Vec<String> = new
         .iter()
-        .take(LIST_CAP)
         .map(|n| {
             format!(
                 "{} {}: {}",
@@ -1557,11 +1615,7 @@ fn refuse(
             )
         })
         .collect();
-    let hidden = new.len().saturating_sub(LIST_CAP);
     let mut tail = String::new();
-    if hidden > 0 {
-        write!(tail, "; and {hidden} more blocking finding(s)").ok();
-    }
     if non_blocking > 0 {
         write!(tail, "; and {non_blocking} non-blocking findings").ok();
     }
@@ -1572,6 +1626,7 @@ fn refuse(
         )
         .ok();
     }
+    tail.push_str(&baseline_hint(has_baseline, used, base));
     if is_timeout_only(new) {
         return timeout_refusal(new, handle);
     }
@@ -2618,6 +2673,27 @@ mod tests {
         assert!(push_ledger(&repo, &orphan, &mut warnings));
         let out = git(&repo, &origin, &["rev-parse", "frob-tickets"]).expect("spawn git");
         assert!(out.ok(), "origin has the ledger branch: {}", out.text);
+    }
+
+    // frob:ticket 01M9W2VQGYSXW94JAV0CKHG3S2
+    // frob:tests crates/frob-land/src/land.rs::baseline_hint
+    #[test]
+    fn a_branch_baseline_is_named_as_ignored_by_land_with_the_remedy() {
+        assert_eq!(baseline_hint(false, None, "main"), "");
+        let hint = baseline_hint(true, None, "main");
+        assert!(hint.contains("not honoured because the base has none"));
+        assert!(hint.contains("adopt the baseline on main first, or fix the findings"));
+        assert!(hint.contains("`frob dismiss` does not unblock land"));
+        let used = ratchet::BaselineUse {
+            from: "main".to_owned(),
+            keys: 20,
+            muted: 3,
+        };
+        let hint = baseline_hint(true, Some(&used), "main");
+        assert!(hint.contains("applied the 20 key(s) of frob-baseline.toml on main (muted 3"));
+        assert!(hint.contains("keys this branch adds to its own frob-baseline.toml are not honoured"));
+        let only_base = baseline_hint(false, Some(&used), "main");
+        assert!(only_base.contains("applied the 20 key(s)") && !only_base.contains("note:"));
     }
 
     fn note(rule: &str, message: &str) -> ratchet::FindingNote {
