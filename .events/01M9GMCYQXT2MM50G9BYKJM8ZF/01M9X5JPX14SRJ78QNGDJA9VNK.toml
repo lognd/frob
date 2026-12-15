@@ -1,0 +1,5 @@
+kind = "changelog-exempt"
+reason = "fixed in 44b9778a3d on experimental (bulk-closed by triage)"
+at = "2026-12-15T15:36:46Z"
+actor = "lognd"
+rev = 1
