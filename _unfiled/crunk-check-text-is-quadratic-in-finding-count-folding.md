@@ -2,7 +2,8 @@
 id = "01M9P8GN16P2G6Q3TXZ1BDAD9S"
 title = "crunk check --text is quadratic in finding count: folding unresolved rows scans every earlier row (32k findings, 6s)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
