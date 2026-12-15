@@ -2,7 +2,8 @@
 id = "01M99NCRBFD9QX817WS0FJ4KY7"
 title = "CI012: CODEOWNERS coverage of .github uses gitignore-style glob matching and requires an owner"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
