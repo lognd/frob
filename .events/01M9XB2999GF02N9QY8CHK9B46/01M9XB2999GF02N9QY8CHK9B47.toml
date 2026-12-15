@@ -1,0 +1,10 @@
+kind = "create"
+title = "audit L2+L5: remove language names from language-agnostic core"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 8
+body = "Merge target: vocabulary rows keyed by canonical path; applicability from gob_caps::MATRIX instead of Language::<Variant> matches in core and lang_* files. Source: docs/design/library-reuse-audit.md rank 6."
+at = "2026-12-15T17:12:39Z"
+actor = "lognd"
+rev = 1
