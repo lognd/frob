@@ -1300,6 +1300,7 @@ dependencies = [
  "gob-text",
  "gob-time",
  "gob-trust",
+ "gob-version",
  "gob-walk",
  "grimble-check",
  "gungraun",

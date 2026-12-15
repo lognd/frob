@@ -342,16 +342,12 @@ fn incompatible(run: &Run, line: &str) -> Failure {
 }
 
 /// `<product> <major>.<minor>.<patch>[-pre]` as numbers, or `None` for any other line.
+// frob:ticket 01M9XHXFYTRX0F035RFQ1PMBRT
 fn parse_version_line(product: &str, line: &str) -> Option<[u64; 3]> {
     let rest = line.strip_prefix(product)?.trim();
-    let core = rest.split(['-', '+', ' ']).next()?;
-    let mut parts = core.split('.');
-    let v = [
-        parts.next()?.parse().ok()?,
-        parts.next()?.parse().ok()?,
-        parts.next()?.parse().ok()?,
-    ];
-    parts.next().is_none().then_some(v)
+    let literal = rest.split_whitespace().next()?;
+    let version = gob_version::parse_semver(literal).ok()?;
+    Some(version.core())
 }
 
 /// The last few hundred characters of stderr (else stdout), for a failure message.
@@ -479,5 +475,14 @@ mod tests {
         assert_eq!(parse_version_line("crunk", "crunk 0.1"), None);
         assert_eq!(parse_version_line("crunk", "crunk 0.1.1.1"), None);
         assert_eq!(parse_version_line("crunk", "{\"ok\":true}"), None);
+        // Real `--version` output is cargo-built `<name> <semver>[-dev+sha]`, never a
+        // leading-zero number or a dangling `-`; those are now refused as unrecognised
+        // (the probe then continues, as for any other unrecognised line).
+        assert_eq!(
+            parse_version_line("crunk", "crunk 0.533.4-dev+abc123456"),
+            Some([0, 533, 4])
+        );
+        assert_eq!(parse_version_line("crunk", "crunk 0.01.1"), None);
+        assert_eq!(parse_version_line("crunk", "crunk 0.1.1-"), None);
     }
 }

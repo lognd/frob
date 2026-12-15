@@ -42,6 +42,7 @@ gob-time = { version = "0.533.6", path = "../gob-time" }
 gob-trust = { version = "0.533.6", path = "../gob-trust" }
 gob-symbols = { version = "0.533.6", path = "../gob-symbols" }
 gob-text = { version = "0.533.6", path = "../gob-text" }
+gob-version = { version = "0.533.6", path = "../gob-version" }
 gob-walk = { version = "0.533.6", path = "../gob-walk" }
 rayon = "1"
 schemars = "1"
