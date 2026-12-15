@@ -2,7 +2,8 @@
 id = "01M9R5GQDX3XAD6PBQ11BJS961"
 title = "grimble flow producer/consumer naming a Java method gives SYS009 'binds no code' with no hint the symbol did not resolve"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
