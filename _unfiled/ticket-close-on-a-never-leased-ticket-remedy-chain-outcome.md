@@ -2,7 +2,8 @@
 id = "01M9NNFE9K43CG4Z0897X3NJY1"
 title = "ticket close on a never-leased ticket: remedy chain (--outcome done, then frob test --base) cannot succeed"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
