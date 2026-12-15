@@ -2,7 +2,8 @@
 id = "01M9PZ0G7T8PVAJJVS1YQ9RNCE"
 title = "frob check fails the required gate on 9 CAP001 unresolved items (unfoldable net hosts, inert files read as unscanned, inline script)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
