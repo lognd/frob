@@ -33,36 +33,23 @@ fn fn_names(src: &str) -> Vec<String> {
     out
 }
 
-/// `.rs` files under `dir`, recursively.
-fn rust_files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            rust_files(&path, out);
-        } else if path.extension().is_some_and(|e| e == "rs") {
-            out.push(path);
-        }
-    }
-}
-
 /// Every `crate::fn` definition in non-test crate source that matches a row's pattern outside the
 /// row's owners.
 // frob:ticket 01M9XJCJWTVC1DACQKH7GF21NR
 fn offenders(rows: &[Row], crates_dir: &Path) -> BTreeSet<(usize, String)> {
     let mut out = BTreeSet::new();
-    let Ok(entries) = std::fs::read_dir(crates_dir) else {
+    let Ok(listing) = gob_walk::walk_paths(crates_dir, &gob_walk::WalkConfig::source_scan(&[]))
+    else {
         return out;
     };
-    for entry in entries.flatten() {
-        let Some(krate) = gob_path::exact_text(&entry.file_name()).map(str::to_owned) else {
-            continue;
-        };
-        let mut files = Vec::new();
-        rust_files(&entry.path().join("src"), &mut files);
-        for file in files {
+    {
+        for entry in listing.files.iter().filter(|e| e.path.ends_with(".rs")) {
+            let mut parts = entry.path.split('/');
+            let (Some(krate), Some("src")) = (parts.next(), parts.next()) else {
+                continue;
+            };
+            let krate = krate.to_owned();
+            let file = crates_dir.join(&entry.path);
             let Ok(src) = std::fs::read_to_string(&file) else {
                 continue;
             };
