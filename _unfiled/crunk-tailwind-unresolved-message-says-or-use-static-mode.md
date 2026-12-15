@@ -2,7 +2,8 @@
 id = "01M9R5GRK44SJWG1ESJ4NRC78A"
 title = "crunk Tailwind-unresolved message says 'or use static mode' but --static (and [tailwind] engine=static) leaves the same TW001/TW004 unresolved"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
