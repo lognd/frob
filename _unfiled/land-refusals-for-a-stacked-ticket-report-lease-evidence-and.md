@@ -2,7 +2,8 @@
 id = "01M9WGXKN1ND6ZSM40H0N40TFZ"
 title = "land refusals for a stacked ticket: report lease, evidence and criteria binding up front in one message with exact commands"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
