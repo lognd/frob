@@ -2,7 +2,8 @@
 id = "01M9P49CH0CGSB9RZYD1H47B6B"
 title = "check exclude of docs/spec/** is not honored by DOC003 and DOC007 (lithos: 694 errors)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
