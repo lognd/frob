@@ -2,7 +2,8 @@
 id = "01M9NB94X3WXSGDAAFDAEWDCSE"
 title = "grimble TypeScript: a function-local binding named like an import silently blinds every use of that import in the file"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
