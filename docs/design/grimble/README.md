@@ -88,6 +88,7 @@ Design status: **adopted** (the page describes the language as built, or every d
 |---|---|---|---|
 | Audit of every word; owner decisions A to F | [language-audit.md](language-audit.md) | open (decision F); its section 3 is superseded by boundaries.md | review only |
 | Ten reserved words with no meaning: keep with a rule or delete | [reserved-words.md](reserved-words.md) | draft | planned |
+| Pilot: code-illion, a practice-programming service that never runs a submission (expressivity test) | [pilot-code-illion.md](pilot-code-illion.md) | draft | planned |
 | The three keyword renames | [keyword-renames.md](keyword-renames.md) | adopted | on dev-next |
 | Debt forms: `sorry`, `accept`, `exempt`, `assumed` | [debt-forms.md](debt-forms.md) | open (its section 8) | planned |
 | Boundaries: flow, level pair, enforcer, evidence | [boundaries.md](boundaries.md) | open (its section 14); rulings A, B, C, E applied | planned |
