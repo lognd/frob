@@ -2,7 +2,8 @@
 id = "01M9PTHP9G0BQR7WA1SR8PCSXC"
 title = "crunk query uses TOKEN is silent with exit 0 for an unused or nonexistent token (explain errors)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
