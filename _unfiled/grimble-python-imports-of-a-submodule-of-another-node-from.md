@@ -7,8 +7,8 @@ priority = "high"
 points = 5
 reporter = "lognd"
 created = "2026-12-12T20:46:31Z"
-updated = "2026-12-12T20:46:31Z"
-labels = ["grimble", "redteam"]
+updated = "2026-12-15T15:36:10Z"
+labels = ["grimble", "redteam", "no-criteria"]
 
 [[acceptance]]
 text = "In a two-node repo, app code calling lib.sh.run (which spawns) via from lib.sh import run, import lib.sh as s, from lib import sh, from lib.sh import run as r, and importlib.import_module('lib.sh') is charged or reported by CAP001 or SYS013"
