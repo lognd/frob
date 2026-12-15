@@ -4,6 +4,7 @@ start = "2026-12-15"
 end = "2026-12-21"
 goal = "Release 0.533.5, bound the fold memo, and keep the frob self-check green in CI"
 state = "planned"
+tickets = ["01M43AVMZGQ4JYB8QYWAYA6294"]
 created = "2026-12-15T00:21:00Z"
-updated = "2026-12-15T00:21:00Z"
+updated = "2026-12-15T00:21:01Z"
 +++
