@@ -42,7 +42,7 @@ pub enum MilestoneError {
 ///
 /// [`MilestoneError::BadVersion`] naming the first rule it breaks.
 // frob:ticket 01M9XHXFYTRX0F035RFQ1PMBRT
-pub fn parse_version(input: &str) -> Result<String, MilestoneError> {
+pub fn validate_semver(input: &str) -> Result<String, MilestoneError> {
     gob_version::parse_semver(input)
         .map(|_| input.to_owned())
         .map_err(|gob_version::VersionError(reason)| {
@@ -141,7 +141,7 @@ mod tests {
             "1.2.3+build.5",
             "1.0.0-alpha-1+x",
         ] {
-            assert_eq!(parse_version(v).as_deref(), Ok(v), "{v}");
+            assert_eq!(validate_semver(v).as_deref(), Ok(v), "{v}");
         }
     }
 
@@ -150,7 +150,7 @@ mod tests {
         for v in [
             "", "1", "1.2", "v1.2.3", "01.2.3", "1.2.x", "1.2.3-", "1.2.3-01", "1.2.3+", "1.2.3.4",
         ] {
-            assert!(parse_version(v).is_err(), "{v}");
+            assert!(validate_semver(v).is_err(), "{v}");
         }
     }
 }

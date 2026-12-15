@@ -8,7 +8,7 @@
 use crate::pretty::PrettyExt;
 use frob_ledger::Ledger;
 use frob_ledger::model::{Stamp, TicketType};
-use frob_pm::milestone::{MilestoneError, NewPlan, parse_version, plan_new, unknown_version};
+use frob_pm::milestone::{MilestoneError, NewPlan, plan_new, unknown_version, validate_semver};
 use frob_pm::model::{Day, Milestone};
 use frob_pm::{NewObject, ObjectKind, PmError, PmStore};
 use gob_cli::clap::{ArgMatches, Command as ClapCommand};
@@ -391,7 +391,7 @@ impl Command for MilestoneNew {
     }
 
     fn run(&self, ctx: &Context) -> Outcome<MilestoneData> {
-        let version = parse_version(&self.version).map_err(|e| refusal(&e))?;
+        let version = validate_semver(&self.version).map_err(|e| refusal(&e))?;
         let target = self
             .target
             .as_deref()
