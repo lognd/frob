@@ -2,7 +2,8 @@
 id = "01M9V015F3MERBR941PWVAG3HM"
 title = "tests assume trunk ref_mode after the orphan default"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
