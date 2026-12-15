@@ -2,7 +2,8 @@
 id = "01M9PN9R864ENY3KGX5VNMXW2W"
 title = "Cold grimble check on a 12,000-fn Rust file takes 33 s, spread over parse and lowering (DUP001 is not the cost)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
