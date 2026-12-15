@@ -1,0 +1,9 @@
+kind = "create"
+title = "frob find: a text-preserving workspace index of public fn signatures and doc first lines, and the find verb over it"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+at = "2026-12-15T20:36:27Z"
+actor = "lognd"
+rev = 1
