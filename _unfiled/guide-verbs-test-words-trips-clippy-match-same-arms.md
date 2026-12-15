@@ -2,7 +2,8 @@
 id = "01M9TRMQSGXNHGY13G14M24T2Q"
 title = "guide_verbs test words() trips clippy match_same_arms"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
