@@ -1,0 +1,10 @@
+kind = "create"
+title = "grimble: approval required for agent-authored accept/sorry regardless of whether grimble.grants.toml exists (CAP005 trigger gap)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+body = "CAP005 only triggers when a grants file exists; agent-authored accept/sorry must always require approval."
+at = "2026-12-15T15:40:54Z"
+actor = "lognd"
+rev = 1
