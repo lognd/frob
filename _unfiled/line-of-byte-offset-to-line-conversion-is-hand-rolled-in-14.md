@@ -7,7 +7,8 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-13T06:18:25Z"
-updated = "2026-12-13T06:18:26Z"
+updated = "2026-12-15T15:32:39Z"
+labels = ["no-criteria"]
 
 [[acceptance]]
 text = "Only gob-text defines a byte-offset to line function; no crate-local line_of remains and per-hit loops use a prebuilt LineIndex"
