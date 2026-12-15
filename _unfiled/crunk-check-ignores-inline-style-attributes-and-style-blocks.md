@@ -2,7 +2,8 @@
 id = "01M9PTHMMR312WJ9QRJ3YQ0JKP"
 title = 'crunk check ignores inline style="" attributes and <style> blocks in HTML, silently (TSX style props are checked)'
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
