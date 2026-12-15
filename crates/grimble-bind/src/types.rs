@@ -359,6 +359,7 @@ mod tests {
     }
 
     // frob:ticket 01M9R5GR0QDFZ81K5WJ0X6FGN5
+    // frob:ticket 01M9XVVNRP39GDTV31ENX7WKK8
     // frob:tests crates/grimble-bind/src/types.rs::BindFinding.into_finding
     #[test]
     fn a_required_unresolved_argument_does_not_claim_the_node_is_below_trusted() {
@@ -380,7 +381,8 @@ mod tests {
         let Some(RequiredReason::EvaluationFailed { error, .. }) = f.required else {
             panic!("required");
         };
-        assert!(error.contains("below `trusted`"), "{error}");
+        assert!(error.contains("fails closed"), "{error}");
+        assert!(!error.contains("any trust level"), "{error}");
     }
 
     #[test]

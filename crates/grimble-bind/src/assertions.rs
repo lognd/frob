@@ -291,6 +291,14 @@ impl Body {
             text.push('\n');
             text.push_str(&l.text);
         }
+        // a unit whose span starts at its decorator carries the marker in its own leading lines
+        for l in self.lines.iter().take_while(|l| {
+            let t = l.text.trim_start();
+            t.starts_with('@') || t.starts_with("#[")
+        }) {
+            text.push('\n');
+            text.push_str(&l.text);
+        }
         skip_mark_of(&text)
     }
 
