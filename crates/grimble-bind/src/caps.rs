@@ -1376,7 +1376,7 @@ fn included_uses(
     let dir = file.rsplit_once('/').map_or("", |(d, _)| d);
     let mut out = Vec::new();
     for inc in gob_symbols::rust_includes(src) {
-        let target = rust_modules::join_normalized(dir, &inc.target)
+        let target = gob_path::normalize(dir, &inc.target)
             .filter(|t| depth < MAX_INCLUDE_DEPTH && cx.code.file(t).is_some());
         let nested = target.as_deref().and_then(|t| {
             memo.get_or((t.to_owned(), depth), || {

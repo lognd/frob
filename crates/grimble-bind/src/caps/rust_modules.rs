@@ -14,6 +14,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use gob_path::normalize;
 use gob_symbols::RustModule;
 
 use super::Cx;
@@ -219,21 +220,6 @@ fn dir_of(path: &str) -> &str {
     path.rsplit_once('/').map_or("", |(d, _)| d)
 }
 
-/// `dir/rel` with `.` and `..` segments folded away; `None` when `rel` climbs above the root.
-pub(super) fn join_normalized(dir: &str, rel: &str) -> Option<String> {
-    let mut parts: Vec<&str> = dir.split('/').filter(|p| !p.is_empty()).collect();
-    for seg in rel.split('/') {
-        match seg {
-            "" | "." => {}
-            ".." => {
-                parts.pop()?;
-            }
-            s => parts.push(s),
-        }
-    }
-    Some(parts.join("/"))
-}
-
 /// The file name of `path` (after the last `/`).
 fn base_of(path: &str) -> &str {
     path.rsplit_once('/').map_or(path, |(_, f)| f)
@@ -246,7 +232,7 @@ fn children_dir(file: &str) -> String {
         "lib.rs" | "main.rs" | "mod.rs" => dir.to_owned(),
         other => {
             let stem = other.strip_suffix(".rs").unwrap_or(other);
-            join_normalized(dir, stem).unwrap_or_default()
+            normalize(dir, stem).unwrap_or_default()
         }
     }
 }
@@ -256,7 +242,7 @@ fn crate_root(cx: &Cx<'_>, file: &str) -> Option<String> {
     let mut dir = dir_of(file).to_owned();
     loop {
         for root in ["lib.rs", "main.rs"] {
-            let cand = join_normalized(&dir, root)?;
+            let cand = normalize(&dir, root)?;
             if cx.code.file(&cand).is_some() {
                 return Some(cand);
             }
@@ -279,7 +265,7 @@ fn rootless_child(cx: &Cx<'_>, file: &str, name: &str) -> Option<String> {
     }
     [format!("{name}.rs"), format!("{name}/mod.rs")]
         .iter()
-        .filter_map(|c| join_normalized(&dir, c))
+        .filter_map(|c| normalize(&dir, c))
         .find(|c| cx.code.file(c).is_some())
 }
 
@@ -294,11 +280,11 @@ fn parent_file(cx: &Cx<'_>, file: &str) -> Option<String> {
     let pdir = if base == "mod.rs" { dir_of(dir) } else { dir };
     let mut cands: Vec<String> = ["mod.rs", "lib.rs", "main.rs"]
         .iter()
-        .filter_map(|f| join_normalized(pdir, f))
+        .filter_map(|f| normalize(pdir, f))
         .collect();
     if !pdir.is_empty() {
         let name = base_of(pdir);
-        cands.extend(join_normalized(dir_of(pdir), &format!("{name}.rs")));
+        cands.extend(normalize(dir_of(pdir), &format!("{name}.rs")));
     }
     cands
         .into_iter()
@@ -308,17 +294,15 @@ fn parent_file(cx: &Cx<'_>, file: &str) -> Option<String> {
 /// The file a `mod name;` declaration in `parent` loads (its `#[path]` when it has one).
 fn child_file(cx: &Cx<'_>, parent: &Loc, name: &str, attr: Option<&str>) -> Option<String> {
     let cands: Vec<String> = if let Some(rel) = attr {
-        join_normalized(dir_of(&parent.file), rel)
-            .into_iter()
-            .collect()
+        normalize(dir_of(&parent.file), rel).into_iter().collect()
     } else {
         let mut base = children_dir(&parent.file);
         for seg in &parent.chain {
-            base = join_normalized(&base, seg)?;
+            base = normalize(&base, seg)?;
         }
         [format!("{name}.rs"), format!("{name}/mod.rs")]
             .iter()
-            .filter_map(|c| join_normalized(&base, c))
+            .filter_map(|c| normalize(&base, c))
             .collect()
     };
     cands.into_iter().find(|c| cx.code.file(c).is_some())
