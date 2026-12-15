@@ -2,7 +2,8 @@
 id = "01M9NHZRAFWTE6E93KQWTCV0TK"
 title = "text output prints ticket titles raw, so terminal escape sequences from a ledger reach the terminal"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
