@@ -1,0 +1,6 @@
+kind = "criterion"
+op = "add"
+text = "crates-verify passes and every wheel smoke job passes, including frob init on a host with no git identity"
+at = "2026-12-15T04:03:14Z"
+actor = "lognd"
+rev = 1
