@@ -1,0 +1,9 @@
++++
+id = "01M9VH5XEWB07Q7JZMTQWJ0PES"
+start = "2026-12-15"
+end = "2026-12-21"
+goal = "Release 0.533.5, bound the fold memo, and keep the frob self-check green in CI"
+state = "planned"
+created = "2026-12-15T00:21:00Z"
+updated = "2026-12-15T00:21:00Z"
++++
