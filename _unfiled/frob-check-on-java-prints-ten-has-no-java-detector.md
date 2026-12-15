@@ -2,7 +2,8 @@
 id = "01M9R5HAQ73KNRBMSQHTRKC7M7"
 title = "frob check on Java prints ten 'has no java detector' unresolved lines per file (COH001-004, ERR001-003, PATH001-003, TIME001-002), burying the real findings"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
