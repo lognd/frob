@@ -2,7 +2,8 @@
 id = "01M9QAE6MXGGE00MZFTS4KPWVP"
 title = "Fix ERR002/COH001/TESTQ002 findings in gob-fix, gob-git and gob-text tests"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
