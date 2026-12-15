@@ -2,7 +2,8 @@
 id = "01M9GPDZR03GDE8MAX5C6GYP9M"
 title = "crunk explain --color-ink is read as the global --color flag instead of the token name"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
