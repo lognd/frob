@@ -7,8 +7,8 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-12T20:46:32Z"
-updated = "2026-12-12T20:46:32Z"
-labels = ["grimble", "redteam"]
+updated = "2026-12-15T15:36:49Z"
+labels = ["grimble", "redteam", "no-criteria"]
 
 [[acceptance]]
 text = "for os in items: os.system(x); except Exception as os; [os.system(x) for os in xs]; case os: os.system(x) are not CAP001 errors"
