@@ -2176,6 +2176,21 @@ impl<'a> Checker<'a> {
                 );
             }
         }
+        // frob:ticket 01M9XWQH2SAJNKJCZJQ3QM6R8G
+        // A vouched unknown names the one site it covers (debt-forms.md 4.4): `reason=` needs `at=`.
+        if x.attrs.iter().any(|a| a.key.text == "reason")
+            && !x.attrs.iter().any(|a| a.key.text == "at")
+        {
+            self.raise(
+                "MDL013",
+                None,
+                file,
+                span,
+                "`reason=` needs `at=`: an unknown is vouched for one site, never for the whole atom"
+                    .to_owned(),
+                anchor,
+            );
+        }
         // frob:ticket 01M8MRTCNNMQX8XJKW2JPWCPHW
         let mut seen: BTreeSet<&str> = BTreeSet::new();
         for a in &x.attrs {
