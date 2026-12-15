@@ -1,0 +1,6 @@
+kind = "criterion"
+op = "add"
+text = "frob init creates the ticket branch on a host with no git identity (test init_creates_the_ticket_branch_on_a_host_with_no_git_identity passes)"
+at = "2026-12-15T05:21:22Z"
+actor = "lognd"
+rev = 1

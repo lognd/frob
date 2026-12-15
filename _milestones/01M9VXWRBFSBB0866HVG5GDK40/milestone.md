@@ -6,4 +6,8 @@ state = "open"
 epics = ["01M9VXWRM330SZRX7DK5QF4DQJ"]
 created = "2026-12-15T04:03:12Z"
 updated = "2026-12-15T05:21:22Z"
+
+[[criteria]]
+text = "frob init creates the ticket branch on a host with no git identity (test init_creates_the_ticket_branch_on_a_host_with_no_git_identity passes)"
+bound = false
 +++
