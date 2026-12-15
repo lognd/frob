@@ -7,7 +7,8 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-13T06:18:24Z"
-updated = "2026-12-13T06:18:24Z"
+updated = "2026-12-15T15:37:33Z"
+labels = ["no-criteria"]
 
 [[acceptance]]
 text = "ticket list --limit 20 --json returns 20 rows plus the total; ticket list --search TEXT returns only tickets whose title or body contains TEXT"
