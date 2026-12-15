@@ -259,8 +259,9 @@ fn prepare<'r>(p: &PlanParts, rels: &'r Relations) -> Result<Prepared<'r>, ExecE
             }
             Op::MatchGlob { pattern, .. } => {
                 let src = &p.strings[*pattern as usize];
-                let g = globset::Glob::new(src).map_err(|e| bad_pattern(p, src, &e))?;
-                matchers.insert(id, Matcher::Glob(g.compile_matcher()));
+                let g = gob_walk::Pattern::new(src, gob_walk::Dialect::Plain)
+                    .map_err(|e| bad_pattern(p, src, &e))?;
+                matchers.insert(id, Matcher::Glob(g));
             }
             Op::InSide { table, column, .. } => {
                 let members = side_members(p, rels, *table, *column)?;
@@ -273,15 +274,17 @@ fn prepare<'r>(p: &PlanParts, rels: &'r Relations) -> Result<Prepared<'r>, ExecE
                     .get(name)
                     .ok_or_else(|| missing(p, "side table", name))?;
                 let col = &p.strings[*column as usize];
-                let mut set = globset::GlobSetBuilder::new();
+                let mut globs = Vec::new();
                 for row in 0..t.len() {
                     let row = u32::try_from(row).expect("side tables are far below u32::MAX rows");
                     if let Datum::Known(Scalar::Str(src)) = t.cell(row, col) {
-                        let g = globset::Glob::new(&src).map_err(|e| bad_pattern(p, &src, &e))?;
-                        set.add(g);
+                        gob_walk::Pattern::new(&src, gob_walk::Dialect::Plain)
+                            .map_err(|e| bad_pattern(p, &src, &e))?;
+                        globs.push(src);
                     }
                 }
-                let set = set.build().map_err(|e| bad_pattern(p, name, &e))?;
+                let set = gob_walk::PatternSet::new(&globs, gob_walk::Dialect::Plain)
+                    .map_err(|e| bad_pattern(p, name, &e))?;
                 tracing::debug!(table = name.as_str(), rows = t.len(), "glob set compiled");
                 matchers.insert(id, Matcher::Set(set));
             }

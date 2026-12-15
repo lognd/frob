@@ -367,7 +367,6 @@ const OWNED: &[Owned] = &[
         krate: "globset",
         owners: &["gob-walk"],
         allowed: &[
-            "gob-plan",
             "grimble-ci",
         ],
     },

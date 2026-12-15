@@ -76,7 +76,7 @@ fn string_word(word: &str, s: &str) -> bool {
         "relative" => is_relative(s),
         "integer" => is_integer(s),
         "bem_kebab" | "bem_snake" | "bem_camel" => is_bem_case(s, word),
-        _ => globset::Glob::new(s).is_ok(),
+        _ => gob_walk::Pattern::new(s, gob_walk::Dialect::Plain).is_ok(),
     }
 }
 
@@ -269,8 +269,8 @@ impl Eval<'_> {
     ) -> Verdict {
         match (self.datum(subject, env), self.datum(pattern, env)) {
             (Datum::Known(Scalar::Str(s)), Datum::Known(Scalar::Str(g))) => {
-                match globset::Glob::new(&g) {
-                    Ok(glob) => Verdict::certain(glob.compile_matcher().is_match(&s)),
+                match gob_walk::Pattern::new(&g, gob_walk::Dialect::Plain) {
+                    Ok(glob) => Verdict::certain(glob.is_match(&s)),
                     Err(e) => {
                         tracing::debug!(glob = %g, error = %e, "invalid glob operand is unknown");
                         Verdict::unknown(self.describe(pattern, env))

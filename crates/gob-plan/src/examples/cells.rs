@@ -12,10 +12,10 @@
 
 // frob:ticket 01M5ETB7SWJPH7EVK97WHEVEHY
 
-use globset::Glob;
 use gob_ir::core_pack::names_callee;
 use gob_ir::{Answer, Model, Operator, Universal};
 use gob_text::SourceText;
+use gob_walk::{Dialect, Pattern};
 
 use super::model_reader::{ModelNodeRow, ScopedGrant};
 use crate::catalog::{Column, FieldType};
@@ -56,8 +56,8 @@ fn covers(grant: &str, atom: &str) -> bool {
 fn owns(row: &ModelNodeRow, path: &str) -> bool {
     row.selectors.iter().any(|sel| {
         let sel = sel.trim_matches('"');
-        match Glob::new(sel) {
-            Ok(g) => g.compile_matcher().is_match(path),
+        match Pattern::new(sel, Dialect::Plain) {
+            Ok(g) => g.is_match(path),
             Err(e) => {
                 tracing::warn!(selector = sel, error = %e, "unreadable owns selector owns nothing");
                 false
@@ -98,8 +98,8 @@ fn grant_covers_call(grant: &ScopedGrant, path: &str, symbol: &str) -> bool {
         Some((f, s)) => (f, Some(s)),
         None => (at, None),
     };
-    let file_ok = match Glob::new(file) {
-        Ok(g) => g.compile_matcher().is_match(path),
+    let file_ok = match Pattern::new(file, Dialect::Plain) {
+        Ok(g) => g.is_match(path),
         Err(e) => {
             tracing::warn!(selector = at, error = %e, "unreadable at selector grants nothing");
             false
@@ -111,11 +111,10 @@ fn grant_covers_call(grant: &ScopedGrant, path: &str, symbol: &str) -> bool {
     let Some(pattern) = sym else {
         return true;
     };
-    let Ok(g) = Glob::new(pattern) else {
+    let Ok(m) = Pattern::new(pattern, Dialect::Plain) else {
         tracing::warn!(selector = at, "unreadable at symbol pattern grants nothing");
         return false;
     };
-    let m = g.compile_matcher();
     // a pattern naming a symbol also covers the symbols nested in it
     let mut prefix = String::new();
     for part in symbol.split('.').filter(|p| !p.is_empty()) {

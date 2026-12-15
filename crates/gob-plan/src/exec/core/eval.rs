@@ -118,9 +118,9 @@ enum ViewKey {
 /// A compiled `matches` pattern.
 pub(crate) enum Matcher {
     Regex(Regex),
-    Glob(globset::GlobMatcher),
+    Glob(gob_walk::Pattern),
     /// Any glob of a side-relation column.
-    Set(globset::GlobSet),
+    Set(gob_walk::PatternSet),
     /// The values of a side-relation column (`x in config.layers.value`).
     Members(Vec<Scalar>),
     /// A grammar-level snippet pattern.
@@ -137,7 +137,7 @@ pub(crate) struct Wired<'a> {
     /// Kind words (by string id) that range over rows of the side table of the same id.
     pub(crate) row_kinds: FastSet<StrId>,
     /// The `owned by` globs per model node name, built from `model.selectors`.
-    pub(crate) owners: HashMap<String, globset::GlobSet>,
+    pub(crate) owners: HashMap<String, gob_walk::PatternSet>,
     /// The `[rules]` knob overrides.
     pub(crate) knobs: Knobs,
     /// The most condition evaluations before the run gives up.
