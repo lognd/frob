@@ -2,7 +2,8 @@
 id = "01M9PTHPVGRNGWDG3SPRPFHRNA"
 title = "crunk render on a project with screens but no [[platform]] says 'no (screen,state,platform) cell matches the filters'; new screen scaffolds a screen render cannot use"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
