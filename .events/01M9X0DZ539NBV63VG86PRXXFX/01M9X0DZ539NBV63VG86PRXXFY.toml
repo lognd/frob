@@ -1,0 +1,10 @@
+kind = "create"
+title = "caps: interpreter-binary rule for process.spawn, then implement argv and shell slots"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+body = "From the capability review (docs/design/grimble/capabilities.md); hardening list in priority order."
+at = "2026-12-15T14:06:47Z"
+actor = "lognd"
+rev = 1
