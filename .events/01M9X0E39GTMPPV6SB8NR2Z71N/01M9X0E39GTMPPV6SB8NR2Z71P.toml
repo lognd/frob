@@ -1,0 +1,10 @@
+kind = "create"
+title = "grimble: read IaC (Terraform, k8s, cassandra.yaml) as data to bind declared guarantees to real config"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 8
+body = "Follow-up to docs/design/grimble/distributed-stacks.md. Related: ~J4YX5HQ (Terraform/HCL ingestion)."
+at = "2026-12-15T14:06:52Z"
+actor = "lognd"
+rev = 1
