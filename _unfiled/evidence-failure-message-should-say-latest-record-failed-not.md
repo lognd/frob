@@ -2,7 +2,8 @@
 id = "01M9WH4FZN2YV5W3D7EQV3DSHF"
 title = "evidence failure message should say 'latest record failed' not E-EVIDENCE-MISSING; land leaves .wt/<handle>.removing dirs on Windows"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
