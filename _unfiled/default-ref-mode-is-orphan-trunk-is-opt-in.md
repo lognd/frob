@@ -2,7 +2,8 @@
 id = "01M9TRY860TJQJKAC5XCFM7989"
 title = "Default ref_mode is orphan, trunk is opt-in"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
