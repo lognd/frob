@@ -167,25 +167,13 @@ fn refusal(code: &str, message: &str) -> Refusal {
     Refusal::new(code, RefusalClass::GuardNeedsAction, message)
 }
 
-/// `path` with `.` and `..` components folded away, so it prefixes the ingest's normalized paths.
-fn lexical(path: &std::path::Path) -> PathBuf {
-    use std::path::Component;
-    let mut out = PathBuf::new();
-    for part in path.components() {
-        match part {
-            Component::CurDir => {}
-            Component::ParentDir => {
-                out.pop();
-            }
-            other => out.push(other.as_os_str()),
-        }
-    }
-    out
-}
-
 /// Locate the root, load the spec, ingest the tree and derive the tokens, or refuse.
 pub(crate) fn load(verb: &str, ctx: &Context) -> Result<Loaded, CliError> {
-    let root = lexical(&gob_product::workspace::locate_root(PRODUCT, &ctx.cwd));
+    let root = gob_path::fold_path(
+        &gob_product::workspace::locate_root(PRODUCT, &ctx.cwd),
+        gob_path::AboveRoot::Drop,
+    )
+    .unwrap_or_default();
     let spec = crunk_spec::load_spec(&root).map_err(|e| {
         tracing::info!(verb, error = %e, "spec did not load");
         refusal(

@@ -6,7 +6,7 @@
 
 // frob:ticket 01M4DVX3DEBN2QS1WVQACE8EHJ
 
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 use super::v4::read_v4;
 
@@ -26,19 +26,10 @@ const SCAN_DEPTH: usize = 4;
 /// Directory names never scanned for a CSS entry.
 const SKIPPED_DIRS: [&str; 4] = ["node_modules", "target", "dist", "build"];
 
+// frob:ticket 01M9XB27J18XT5Z2DZDFD0M6GG
 /// Resolve `.` and `..` lexically, so `web/src/../tailwind.config.ts` equals `web/tailwind.config.ts`.
 fn normalize(path: &Path) -> PathBuf {
-    let mut out = PathBuf::new();
-    for part in path.components() {
-        match part {
-            Component::CurDir => {}
-            Component::ParentDir => {
-                out.pop();
-            }
-            other => out.push(other.as_os_str()),
-        }
-    }
-    out
+    gob_path::fold_path(path, gob_path::AboveRoot::Drop).unwrap_or_default()
 }
 
 /// Whether the CSS file at `path` is a v4 entry; with `config` also requires its `@config` to name it.

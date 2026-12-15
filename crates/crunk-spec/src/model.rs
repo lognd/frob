@@ -3,7 +3,7 @@
 
 // frob:ticket 01M43ARX764095Q4VWABWXXV5H
 
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 use crunk_values::Color;
 use indexmap::IndexMap;
@@ -269,21 +269,10 @@ fn serialize_palette<S: Serializer>(
     }))
 }
 
+// frob:ticket 01M9XB27J18XT5Z2DZDFD0M6GG
 /// Join `base` and `rel` and collapse `.` and `..` lexically, without touching the filesystem.
 pub fn normalize_join(base: &Path, rel: &str) -> PathBuf {
-    let mut out = PathBuf::new();
-    for component in base.join(rel).components() {
-        match component {
-            Component::CurDir => {}
-            Component::ParentDir => {
-                if !out.pop() {
-                    out.push("..");
-                }
-            }
-            other => out.push(other.as_os_str()),
-        }
-    }
-    out
+    gob_path::fold_path(&base.join(rel), gob_path::AboveRoot::Keep).unwrap_or_default()
 }
 
 impl DesignSpec {
