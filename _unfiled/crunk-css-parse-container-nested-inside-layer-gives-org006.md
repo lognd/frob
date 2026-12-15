@@ -2,7 +2,8 @@
 id = "01M9NMGJPVA6P3JXZVMFNB6J9H"
 title = "crunk CSS parse: @container nested inside @layer gives ORG006, then COLOR002 blames other files"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "high"
 points = 5
 reporter = "lognd"
