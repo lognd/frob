@@ -1,0 +1,6 @@
+kind = "criterion"
+op = "add"
+text = "frob land removes the .removing leftovers it created on Windows"
+at = "2026-12-15T19:23:57Z"
+actor = "lognd"
+rev = 1
