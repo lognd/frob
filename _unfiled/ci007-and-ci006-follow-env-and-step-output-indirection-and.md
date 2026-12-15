@@ -2,7 +2,8 @@
 id = "01M99NCQPHYAJH51KP93YCHNME"
 title = "CI007 and CI006: follow env and step-output indirection and read contexts from parsed expressions; CI009 flags every secret read reaching a publish step"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
