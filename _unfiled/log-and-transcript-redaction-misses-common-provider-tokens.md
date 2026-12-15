@@ -2,7 +2,8 @@
 id = "01M9GMNS160FH97XE7D0VSTEQE"
 title = "log and transcript redaction misses common provider tokens (npm, PyPI, GitLab, Slack, Stripe, Google, JWT)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
