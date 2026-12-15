@@ -112,6 +112,78 @@ pub fn parse(text: &str) -> Result<Version, VersionError> {
     Ok(v)
 }
 
+/// Parse `text` as exactly one strict `SemVer` 2.0.0 version: `MAJOR.MINOR.PATCH` with optional
+/// `-pre` and `+build`, with no `v` prefix, tag, partial or PEP 440 spelling.
+///
+/// # Errors
+///
+/// [`VersionError`] naming the first rule broken (one reason per rule, for user-facing messages).
+// frob:ticket 01M9XHXFYTRX0F035RFQ1PMBRT
+pub fn parse_semver(text: &str) -> Result<Version, VersionError> {
+    let (rest, build) = match text.split_once('+') {
+        Some((r, b)) => (r, Some(b)),
+        None => (text, None),
+    };
+    let (core, pre) = match rest.split_once('-') {
+        Some((c, p)) => (c, Some(p)),
+        None => (rest, None),
+    };
+    let parts: Vec<&str> = core.split('.').collect();
+    if parts.len() != 3 {
+        return Err(VersionError("expected MAJOR.MINOR.PATCH"));
+    }
+    let mut nums = [0u64; 3];
+    for (slot, p) in nums.iter_mut().zip(&parts) {
+        if p.is_empty() || !p.bytes().all(|b| b.is_ascii_digit()) {
+            return Err(VersionError("MAJOR, MINOR and PATCH must be plain numbers"));
+        }
+        if p.len() > 1 && p.starts_with('0') {
+            return Err(VersionError("numbers must not have leading zeros"));
+        }
+        *slot = p.parse().map_err(|_| VersionError("number too large"))?;
+    }
+    let ident_ok =
+        |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
+    let mut ids = Vec::new();
+    if let Some(pre) = pre {
+        for id in pre.split('.') {
+            if !ident_ok(id) {
+                return Err(VersionError(
+                    "pre-release identifiers must be non-empty ASCII letters, digits or `-`",
+                ));
+            }
+            if id.bytes().all(|b| b.is_ascii_digit()) {
+                if id.len() > 1 && id.starts_with('0') {
+                    return Err(VersionError(
+                        "numeric pre-release identifiers must not have leading zeros",
+                    ));
+                }
+                let n = id.parse().map_err(|_| VersionError("number too large"))?;
+                ids.push(PreId::Num(n));
+            } else {
+                ids.push(PreId::Alpha(id.to_owned()));
+            }
+        }
+    }
+    if let Some(build) = build
+        && !build.split('.').all(ident_ok)
+    {
+        return Err(VersionError(
+            "build identifiers must be non-empty ASCII letters, digits or `-`",
+        ));
+    }
+    Ok(Version {
+        raw: text.to_owned(),
+        span: 0..text.len(),
+        product: None,
+        major: nums[0],
+        minor: nums[1],
+        patch: Some(nums[2]),
+        pre: ids,
+        build: build.map(str::to_owned),
+    })
+}
+
 const PEP_WORDS: [&str; 8] = ["preview", "alpha", "beta", "pre", "rc", "a", "b", "c"];
 
 fn is_ident(b: u8) -> bool {

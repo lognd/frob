@@ -1,0 +1,1 @@
+`gob-version::parse_semver` reads strict SemVer 2.0.0 only (no `v`, tag, partial or PEP 440 forms) and names the first rule broken; `frob-pm` `parse_version` now delegates to it (same reasons; a number above u64 is now refused as too large).

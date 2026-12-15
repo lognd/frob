@@ -94,3 +94,34 @@ fn scan_skips_non_versions() {
         assert!(scan(t).is_empty(), "{t}: {:?}", scan(t));
     }
 }
+
+#[test]
+fn parse_semver_reads_strict_semver_and_names_the_broken_rule() {
+    let x = parse_semver("1.2.3-rc.1+b.5").unwrap();
+    assert_eq!((x.major, x.minor, x.patch), (1, 2, Some(3)));
+    assert_eq!(x.pre, vec![PreId::Alpha("rc".into()), PreId::Num(1)]);
+    assert_eq!(x.build.as_deref(), Some("b.5"));
+    assert_eq!(x.span, 0..14);
+    for (t, why) in [
+        ("1.2", "expected MAJOR.MINOR.PATCH"),
+        ("v1.2.3", "MAJOR, MINOR and PATCH must be plain numbers"),
+        ("1.2.3.4", "expected MAJOR.MINOR.PATCH"),
+        ("01.2.3", "numbers must not have leading zeros"),
+        (
+            "1.2.3-01",
+            "numeric pre-release identifiers must not have leading zeros",
+        ),
+        (
+            "1.2.3-",
+            "pre-release identifiers must be non-empty ASCII letters, digits or `-`",
+        ),
+        (
+            "1.2.3+",
+            "build identifiers must be non-empty ASCII letters, digits or `-`",
+        ),
+        ("99999999999999999999.0.0", "number too large"),
+        ("0.533.7rc1", "MAJOR, MINOR and PATCH must be plain numbers"),
+    ] {
+        assert_eq!(parse_semver(t), Err(VersionError(why)), "{t}");
+    }
+}
