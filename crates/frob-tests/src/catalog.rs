@@ -13,7 +13,9 @@
 //! file under a `tests/` directory. The fallback over-approximates helpers in
 //! `tests/`; selecting a helper only adds a filter that matches nothing.
 
-use gob_languages::{Language, ParseLimits, ParseResult, parse, rust_attributes};
+use gob_languages::{
+    Language, ParseLimits, ParseResult, is_rust_test_attr, parse, rust_attributes,
+};
 use gob_path::Shown;
 use std::cell::RefCell;
 use std::collections::hash_map::DefaultHasher;
@@ -26,12 +28,6 @@ use gob_symbols::{SymbolKind, SymbolRecord, Target};
 
 /// Directories whose files are crate roots of their own (no module prefix).
 const ROOT_DIRS: &[&str] = &["tests", "benches", "examples"];
-
-/// True when the parsed attribute path `path` marks a test function (last segment `test`, `rstest`, `test_case`).
-fn is_test_attribute(path: &str) -> bool {
-    let last = path.rsplit("::").next().unwrap_or_default();
-    matches!(last, "test" | "rstest" | "test_case")
-}
 
 type StartCache = Option<(u64, Arc<HashSet<usize>>)>;
 
@@ -60,7 +56,7 @@ fn test_item_starts(text: &str) -> Arc<HashSet<usize>> {
     let starts: HashSet<usize> = match parse(Language::Rust, text, &ParseLimits::default()) {
         ParseResult::Parsed(tree) => rust_attributes(&tree)
             .into_iter()
-            .filter(|a| !a.inner && is_test_attribute(&a.path))
+            .filter(is_rust_test_attr)
             .filter_map(|a| a.item_start)
             .collect(),
         ParseResult::Unresolved(_) => HashSet::new(),
@@ -215,14 +211,17 @@ pub fn test_name(rec: &SymbolRecord, path_in_package: &Path) -> String {
 mod tests {
     use super::*;
 
+    // frob:ticket 01M9XB2863HCWJNWZBCAJWVT6H
+    // frob:tests crates/frob-tests/src/catalog.rs::is_test_fn
     #[test]
-    fn attributes_are_recognised_by_last_segment() {
-        for ok in ["test", "tokio::test", "rstest", "test_case"] {
-            assert!(is_test_attribute(ok), "{ok}");
+    fn every_test_attribute_form_is_a_test_item() {
+        let text = "#[test]\nfn a() {}\n#[tokio::test]\nasync fn b() {}\n#[rstest]\nfn c() {}\n#[cfg(test)]\nmod m {}\n#[test]\n#[ignore]\nfn d() {}\n#[ignore]\nfn e() {}\n";
+        let starts = test_item_starts(text);
+        let at = |needle: &str| starts.contains(&text.find(needle).unwrap());
+        for yes in ["fn a", "async fn b", "fn c", "mod m", "fn d"] {
+            assert!(at(yes), "{yes}");
         }
-        for no in ["cfg", "derive", "allow", "tests", "test_helper"] {
-            assert!(!is_test_attribute(no), "{no}");
-        }
+        assert!(!at("fn e"));
     }
 
     // frob:ticket 01M9A2G4BDNM3ZEW6SXY69PG51
@@ -236,7 +235,7 @@ mod tests {
         assert!(at("fn wrapped"));
         assert!(!at("fn commented"));
         assert!(!at("fn stringy"));
-        assert!(!at("fn only_cfg"));
+        assert!(at("fn only_cfg"));
     }
 
     #[test]

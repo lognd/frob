@@ -608,16 +608,7 @@ struct Lead<'t> {
     comments: Vec<Node<'t>>,
 }
 
-/// Whether an outer attribute's text marks a test (`#[test]`, `#[tokio::test]`, `#[cfg(test)]`).
-fn is_test_attr(text: &str) -> bool {
-    let body: String = text.chars().filter(|c| !c.is_whitespace()).collect();
-    let inner = body.trim_start_matches("#[").trim_end_matches(']');
-    inner == "cfg(test)"
-        || inner
-            .split('(')
-            .next()
-            .is_some_and(|p| p == "test" || p.ends_with("::test"))
-}
+use gob_languages::is_rust_test_attr_text as is_test_attr;
 
 enum SiteKind {
     Call { method: bool, in_macro: bool },
@@ -5068,5 +5059,33 @@ fn c() -> R3<u8> { Ok(1) }
             one("enum E { A }\nstruct S;\nimpl S { fn m(&self) -> Result<(), E> { Ok(()) } }\n");
         assert!(matches!(f.error, RustErrorType::ClosedEnum { .. }));
         assert!(f.symref.to_string().contains('m'));
+    }
+
+    // frob:ticket 01M9XB2863HCWJNWZBCAJWVT6H
+    // frob:tests crates/gob-symbols/src/rust.rs::is_test_attr
+    #[test]
+    fn every_test_attribute_form_marks_its_item() {
+        let src = "#[test]\nfn a() {}\n#[tokio::test(flavor = \"x\")]\nasync fn b() {}\n#[rstest]\nfn c() {}\n#[cfg(test)]\nmod m {}\n#[test]\n#[ignore]\nfn d() {}\n#[ignore]\nfn e() {}\nfn f() {}\n";
+        let a = RustAdapter;
+        let tree = a.parse(src, &ParseLimits::default());
+        let input = FileInput {
+            path: "src/lib.rs",
+            digest: "d",
+            size: u32::try_from(src.len()).unwrap(),
+        };
+        let folded = a.fold(&tree, &input).expect("fold");
+        let term = &folded.term;
+        let mut marked: Vec<String> = term
+            .ids()
+            .filter(|id| {
+                matches!(
+                    term.node(*id).attrs().get("test"),
+                    Some(gob_ir::AttrValue::Bool(true))
+                )
+            })
+            .filter_map(|id| term.node(id).name().map(str::to_owned))
+            .collect();
+        marked.sort();
+        assert_eq!(marked, ["a", "b", "c", "d", "m"]);
     }
 }

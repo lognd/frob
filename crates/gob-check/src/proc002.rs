@@ -53,11 +53,7 @@ pub fn is_checked_path(rel: &str, presenters: &[String]) -> bool {
     checked
 }
 
-/// Whether an attribute marks the next item as test-only code.
-fn is_test_attr(text: &str) -> bool {
-    let t: String = text.split_whitespace().collect();
-    t == "#[test]" || t.starts_with("#[cfg(test)") || t.contains("cfg(test)]")
-}
+use gob_languages::is_rust_test_attr_text as is_test_attr;
 
 /// Collect print-macro invocations under `node`, skipping test-only items.
 fn walk(node: tree_sitter::Node<'_>, text: &str, path: &Path, out: &mut Vec<Proc002Hit>) {
@@ -131,6 +127,28 @@ mod tests {
         let hits = scan_text(Path::new("x.rs"), src);
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].line, 7);
+    }
+
+    // frob:ticket 01M9XB2863HCWJNWZBCAJWVT6H
+    // frob:tests crates/gob-check/src/proc002.rs::scan_text
+    #[test]
+    fn every_test_attribute_form_exempts_its_item() {
+        for attr in [
+            "#[test]",
+            "#[tokio::test]",
+            "#[tokio::test(flavor = \"x\")]",
+            "#[rstest]",
+            "#[cfg(test)]",
+        ] {
+            let src =
+                format!("{attr}\nfn t() {{ println!(\"a\"); }}\nfn real() {{ eprint!(\"c\"); }}\n");
+            let hits = scan_text(Path::new("x.rs"), &src);
+            assert_eq!(hits.len(), 1, "{attr}");
+        }
+        let src = "#[test]\n#[ignore]\nfn t() { println!(\"a\"); }\n#[ignore]\nfn u() { println!(\"b\"); }\n";
+        let hits = scan_text(Path::new("x.rs"), src);
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].line, 5);
     }
 
     // frob:tests crates/gob-check/src/proc002.rs::is_checked_path

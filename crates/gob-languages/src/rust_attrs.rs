@@ -192,6 +192,40 @@ pub fn rust_attributes(tree: &ParsedTree) -> Vec<RustAttribute> {
     out
 }
 
+/// The one definition of a Rust test attribute: a path ending in `test`, `rstest` or `test_case`
+/// (`#[test]`, `#[tokio::test]`, `#[rstest]`), or `#[cfg(test)]`. `#[ignore]` is not a test
+/// attribute on its own, so an ignored test stays a test through its `#[test]`.
+// frob:ticket 01M9XB2863HCWJNWZBCAJWVT6H
+pub fn is_rust_test_attribute(path: &str, args: &[String]) -> bool {
+    let last = path.rsplit("::").next().unwrap_or_default();
+    matches!(last, "test" | "rstest" | "test_case") || (path == "cfg" && args == ["test"])
+}
+
+/// [`is_rust_test_attribute`] for one parsed outer attribute.
+pub fn is_rust_test_attr(attr: &RustAttribute) -> bool {
+    !attr.inner && is_rust_test_attribute(&attr.path, &attr.args)
+}
+
+/// [`is_rust_test_attribute`] for the text of one outer attribute node (`#[tokio::test(flavor = "x")]`),
+/// for callers that walk the tree themselves.
+pub fn is_rust_test_attr_text(text: &str) -> bool {
+    let body = squeeze(text);
+    let Some(inner) = body.strip_prefix("#[").and_then(|b| b.strip_suffix(']')) else {
+        return false;
+    };
+    match inner.split_once('(') {
+        Some((path, rest)) => {
+            let args: Vec<String> = rest
+                .strip_suffix(')')
+                .map(str::to_owned)
+                .into_iter()
+                .collect();
+            is_rust_test_attribute(path, &args)
+        }
+        None => is_rust_test_attribute(inner, &[]),
+    }
+}
+
 #[cfg(all(test, feature = "rust"))]
 mod tests {
     use super::*;
@@ -249,5 +283,39 @@ mod tests {
         assert!(a[0].inner && a[0].item_start.is_none());
         assert!(a[1].has_value && a[1].path == "doc");
         assert_eq!(a[2].path, "tokio::test");
+    }
+
+    // frob:ticket 01M9XB2863HCWJNWZBCAJWVT6H
+    // frob:tests crates/gob-languages/src/rust_attrs.rs::is_rust_test_attribute
+    #[test]
+    fn every_test_attribute_form_is_one_definition() {
+        let text = "#[test]\nfn a() {}\n#[tokio::test(\n flavor = \"x\"\n)]\nasync fn b() {}\n#[rstest]\nfn c() {}\n#[cfg(test)]\nmod m {}\n#[test]\n#[ignore]\nfn d() {}\n#[ignore]\nfn e() {}\n#[derive(Debug)]\nstruct S;\n#[cfg(unix)]\nfn f() {}\n";
+        let found: Vec<&str> = attrs(text)
+            .iter()
+            .filter(|a| is_rust_test_attr(a))
+            .filter_map(|a| a.item_start)
+            .map(|s| text[s..].lines().next().unwrap())
+            .collect();
+        assert_eq!(
+            found,
+            [
+                "fn a() {}",
+                "async fn b() {}",
+                "fn c() {}",
+                "mod m {}",
+                "fn d() {}"
+            ]
+        );
+        for t in [
+            "#[test]",
+            "#[tokio::test(flavor = \"x\")]",
+            "#[rstest]",
+            "#[cfg(test)]",
+        ] {
+            assert!(is_rust_test_attr_text(t), "{t}");
+        }
+        for n in ["#[ignore]", "#[cfg(unix)]", "#[derive(Debug)]", "#[tests]"] {
+            assert!(!is_rust_test_attr_text(n), "{n}");
+        }
     }
 }
