@@ -187,6 +187,10 @@ pub fn run(root: &Path, opts: &CheckOptions) -> Result<GrimbleRun, CheckError> {
             ),
         );
     }
+    // frob:ticket 01M9XWQH2SAJNKJCZJQ3QM6R8G
+    if let Some(line) = exception_header(trace.view.as_ref()) {
+        warnings.insert(0, line);
+    }
     if packs.requests_packs() {
         warnings.push(config::PACKS_NOT_LOADED.to_owned());
     }
@@ -217,6 +221,30 @@ pub fn run(root: &Path, opts: &CheckOptions) -> Result<GrimbleRun, CheckError> {
         warnings,
         weakened_by_config,
     })
+}
+
+/// The split exception counter and the atom-wide list (debt-forms.md 6.2), printed whether the gate passes or not.
+///
+/// `None` when the model writes no atom-wide exception. A parent-atom ("family") exception is not distinguished yet.
+fn exception_header(view: Option<&Arc<ModelView>>) -> Option<String> {
+    let view = view?;
+    let wide: Vec<String> = view
+        .exceptions
+        .iter()
+        .filter(|e| e.atom_wide)
+        .map(|e| format!("{} {}:{}", e.rule, e.file, e.line))
+        .collect();
+    if wide.is_empty() {
+        return None;
+    }
+    let count = |kind: &str| view.exceptions.iter().filter(|e| e.kind == kind).count();
+    Some(format!(
+        "accepted {} ({} atom-wide)   exempt {}   atom-wide exceptions cover every use of the atom in the node: {}",
+        count("accept"),
+        wide.len(),
+        count("exempt"),
+        wide.join("; ")
+    ))
 }
 
 /// Milliseconds since `started`, logged together with the counts of `report`.

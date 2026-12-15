@@ -73,6 +73,8 @@ pub struct ExceptionRow {
     pub ticket: Option<String>,
     /// The binding `gob_rules` matches findings against, when the rule id is well formed.
     pub bound: Option<BoundException>,
+    /// A capability exception with `atom=` and no `at=`: it covers every use of the atom in the node (debt-forms.md 6.2).
+    pub atom_wide: bool,
 }
 
 /// One matrix-build template excuse (grmb-spec 4.7), as listed in `template_excuses`.
@@ -185,6 +187,9 @@ fn exception_row(x: &grimble_model::ast::Exception, site: &Site<'_>) -> Exceptio
         attr("ticket")
     };
     let until = attr("until");
+    let atom_wide = grimble_model::check::is_cap_exception_rule(&x.rule.text)
+        && attr("atom").is_some()
+        && attr("at").is_none();
     // A CAP exception silences one atom, decided by the capability pass itself (CAP005 audits it);
     // binding it over the whole entity range would silence every atom of the rule.
     let bound = x
@@ -215,6 +220,7 @@ fn exception_row(x: &grimble_model::ast::Exception, site: &Site<'_>) -> Exceptio
         until,
         ticket,
         bound,
+        atom_wide,
     }
 }
 

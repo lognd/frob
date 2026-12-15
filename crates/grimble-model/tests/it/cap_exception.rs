@@ -64,7 +64,7 @@ fn accept_cap001_without_an_atom_is_an_error() {
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
 fn accept_cap001_without_an_expiry_is_an_error() {
-    let got = exception_findings("accept CAP001 atom=\"process.spawn\" owner=lognd because=\"x\";");
+    let got = exception_findings("accept CAP001 atom=\"clock\" owner=lognd because=\"x\";");
     assert_eq!(got.len(), 1, "{got:?}");
     assert!(got[0].contains("until="), "{got:?}");
 }
@@ -80,8 +80,7 @@ fn accept_sys005_without_an_expiry_is_an_error() {
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
 fn accept_without_an_owner_is_an_error() {
-    let got =
-        exception_findings("accept CAP001 atom=\"process.spawn\" until=2999-01-01 because=\"x\";");
+    let got = exception_findings("accept CAP001 atom=\"clock\" until=2999-01-01 because=\"x\";");
     assert_eq!(got.len(), 1, "{got:?}");
     assert!(got[0].contains("owner="), "{got:?}");
 }
@@ -106,13 +105,13 @@ fn an_owner_is_an_identifier_or_an_email() {
         "\"a.b@example.com\"",
     ] {
         let got = exception_findings(&format!(
-            "accept CAP001 atom=\"process.spawn\" owner={ok} until=2999-01-01 because=\"x\";"
+            "accept CAP001 atom=\"clock\" owner={ok} until=2999-01-01 because=\"x\";"
         ));
         assert!(got.is_empty(), "{ok}: {got:?}");
     }
     for bad in ["\"\"", "\"two words\"", "\"@x.com\"", "\"a@b\"", "\"7up\""] {
         let got = exception_findings(&format!(
-            "accept CAP001 atom=\"process.spawn\" owner={bad} until=2999-01-01 because=\"x\";"
+            "accept CAP001 atom=\"clock\" owner={bad} until=2999-01-01 because=\"x\";"
         ));
         assert_eq!(got.len(), 1, "{bad}: {got:?}");
     }
@@ -121,7 +120,7 @@ fn an_owner_is_an_identifier_or_an_email() {
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
 fn accept_cap001_with_the_full_shape_is_clean() {
-    let got = exception_findings(&format!("accept CAP001 atom=\"process.spawn\" {FULL};"));
+    let got = exception_findings(&format!("accept CAP001 atom=\"clock\" {FULL};"));
     assert!(got.is_empty(), "{got:?}");
 }
 
@@ -153,7 +152,7 @@ fn accept_with_a_ticket_of_a_cap_rule_obeys_owner_and_horizon() {
     {
         let kw = "accept";
         let ok = format!(
-            "{kw} CAP001 atom=\"process.spawn\" ticket=\"{ticket}\" owner=lognd until=2027-02-26 because=\"x\";"
+            "{kw} CAP001 atom=\"clock\" ticket=\"{ticket}\" owner=lognd until=2027-02-26 because=\"x\";"
         );
         assert!(horizon_findings(&ok, "2026-11-29", 90).is_empty(), "{kw}");
         let far = ok.replace("2027-02-26", "2027-03-01");
@@ -171,7 +170,7 @@ fn accept_with_a_ticket_of_a_cap_rule_obeys_owner_and_horizon() {
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
 fn a_repeated_key_in_an_exception_clause_is_an_error() {
-    let body = "accept CAP001 atom=\"process.spawn\" atom=\"net.connect\" owner=lognd until=2999-01-01 because=\"x\";";
+    let body = "accept CAP001 atom=\"clock\" atom=\"net.connect\" owner=lognd until=2999-01-01 because=\"x\";";
     let got = exception_findings(body);
     assert_eq!(got.len(), 1, "{got:?}");
     assert!(got[0].contains("twice"), "{got:?}");

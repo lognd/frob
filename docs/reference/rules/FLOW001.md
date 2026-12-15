@@ -66,6 +66,7 @@ flow f2 : a -> b {
   label Secret;
   rate 1 req/s;
 }
+/// the secret leaves only as public data
 boundary b1 declassify f2 : Secret -> Public;
 ```
 
@@ -117,10 +118,11 @@ flow f2 : a -> b {
   label Secret;
   rate 1 req/s;
 }
+/// the secret leaves only as public data
 boundary b1 declassify f2 : Secret -> Public;
 ```
 
-### FLOW001 flow-label-closure / Examples / Clean case 3 #3 (line 55) (clean)
+### FLOW001 flow-label-closure / Examples / Clean case 3 #3 (line 56) (clean)
 
 ```grmb
 grimble = "2";

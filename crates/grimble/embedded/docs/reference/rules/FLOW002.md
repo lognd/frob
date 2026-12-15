@@ -64,7 +64,27 @@ flow f1 : a -> b {
   label Public;
   rate 1 req/s;
 }
-boundary b1 endorse f1 : foreign -> trusted when "checked";
+/// the payload is accepted only when it is checked
+boundary b1 endorse f1 : foreign -> trusted;
+```
+
+### Fires case 3
+
+The endorse boundaries of a flow form one chain; a step missing from it leaves the flow unendorsed.
+
+```grmb expect=fire file=design/model.grmb
+grimble = "2";
+module m;
+node a : foreign {
+}
+node b : trusted {
+}
+flow f : a -> b {
+  label Public;
+  rate 1 req/s;
+}
+/// only the first step is checked
+boundary b1 endorse f : foreign -> authenticated;
 ```
 
 ## Examples
@@ -97,5 +117,23 @@ flow f1 : a -> b {
   label Public;
   rate 1 req/s;
 }
-boundary b1 endorse f1 : foreign -> trusted when "checked";
+/// the payload is accepted only when it is checked
+boundary b1 endorse f1 : foreign -> trusted;
+```
+
+### FLOW002 flow-unendorsed / Examples / Fires case 3 #3 (line 56) (fire)
+
+```grmb
+grimble = "2";
+module m;
+node a : foreign {
+}
+node b : trusted {
+}
+flow f : a -> b {
+  label Public;
+  rate 1 req/s;
+}
+/// only the first step is checked
+boundary b1 endorse f : foreign -> authenticated;
 ```
