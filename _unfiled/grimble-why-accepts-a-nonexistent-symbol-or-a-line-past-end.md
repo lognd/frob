@@ -2,7 +2,8 @@
 id = "01M9PV5ZVRKCVKYK3B9J6C84MV"
 title = "grimble why accepts a nonexistent symbol or a line past end of file and answers 'allowed'"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
