@@ -2,7 +2,8 @@
 id = "01M9P03RKTZKHYT2QVJYWWDBHP"
 title = "grimble: Python for, except-as, comprehension and match-capture variables shadowing a module name are flagged as the module"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
