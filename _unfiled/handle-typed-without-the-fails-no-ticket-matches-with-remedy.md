@@ -7,7 +7,8 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-12T17:40:32Z"
-updated = "2026-12-12T18:57:49Z"
+updated = "2026-12-15T15:38:24Z"
+labels = ["no-criteria"]
 
 [[acceptance]]
 text = "Given a ticket handle typed without the leading tilde, when frob work runs on it, then it resolves the ticket instead of failing with no ticket matches"
