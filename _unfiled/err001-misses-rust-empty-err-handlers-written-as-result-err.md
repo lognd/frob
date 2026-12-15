@@ -7,7 +7,8 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-13T17:00:32Z"
-updated = "2026-12-14T22:52:43Z"
+updated = "2026-12-15T15:35:37Z"
+labels = ["no-criteria"]
 +++
 
 Evidence (grimble check, rust file):
