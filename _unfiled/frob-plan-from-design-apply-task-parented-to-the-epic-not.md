@@ -2,7 +2,8 @@
 id = "01M9PV5Y8FWR8WG61S3AQX4W3M"
 title = "frob plan --from-design --apply: task parented to the epic not its scenario story, scope seeded empty, story acceptance not per arm (differs from pm-and-releases 10.5)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
