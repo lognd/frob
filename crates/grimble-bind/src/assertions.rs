@@ -159,6 +159,56 @@ pub struct Stmt {
     pub opaque: bool,
 }
 
+/// A skip or `xfail` marker on a test: the source of a derived `sorry` (evidence-foundations.md 7).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SkipMark {
+    /// `skipped`, `xfail` or `skipped(conditional)`.
+    pub source: &'static str,
+    /// The marker's reason text; the marker's name when it gives none.
+    pub reason: String,
+}
+
+static MARK_XFAIL: LazyLock<Regex> = LazyLock::new(|| re(r"xfail|\bit\.failing|\.fixme\b"));
+static MARK_COND: LazyLock<Regex> =
+    LazyLock::new(|| re(r"skipif|skipIf|skipUnless|importorskip|cfg_attr\s*\([^)]*ignore"));
+static MARK_SKIP: LazyLock<Regex> = LazyLock::new(|| {
+    re(
+        r"#\[ignore\b|pytest\.mark\.skip\b|unittest\.skip\b|\b(?:it|test|describe)\.skip\b|\bxit\s*\(|\bxdescribe\s*\(|\btest\.todo\b|\[Ignore\b|Skip\s*=",
+    )
+});
+static MARK_REASON: LazyLock<Regex> = LazyLock::new(|| re(r#"["']([^"']*)["']"#));
+
+/// The skip or `xfail` marker in `text` (decorator lines or a unit's first line), if any.
+///
+/// The one detector of source-level markers. An expected failure wins over a skip; a conditional
+/// skip is named apart because it is a derived sorry only until a run redeems it
+/// (evidence-foundations.md 7).
+// frob:ticket 01M9X5TB8M96VC9EYCBTZFNR69
+pub fn skip_mark_of(text: &str) -> Option<SkipMark> {
+    for line in text.lines() {
+        let t = line.trim();
+        if t.starts_with("//") || (t.starts_with('#') && !t.starts_with("#[")) {
+            continue;
+        }
+        let (source, name) = if MARK_XFAIL.is_match(t) {
+            ("xfail", "xfail")
+        } else if MARK_COND.is_match(t) {
+            ("skipped(conditional)", "skipif")
+        } else if MARK_SKIP.is_match(t) {
+            ("skipped", "skip")
+        } else {
+            continue;
+        };
+        let reason = MARK_REASON
+            .captures_iter(t)
+            .map(|c| c[1].to_owned())
+            .find(|r| !r.is_empty() && !r.contains("pytest") && !r.ends_with(".skip"))
+            .unwrap_or_else(|| name.to_owned());
+        return Some(SkipMark { source, reason });
+    }
+    None
+}
+
 /// The lines of one test unit, and what the lines say.
 #[derive(Clone, Debug)]
 pub struct Body {
@@ -222,6 +272,22 @@ impl Body {
             s.push_str(&self.code(l));
         }
         s
+    }
+
+    /// The skip or `xfail` marker on this unit, if any (evidence-foundations.md 7).
+    ///
+    /// Reads the decorator and attribute lines above the unit plus, for a JS or C# unit, its first
+    /// line (`it.skip(...)`, `[Fact(Skip = "...")]`), through [`skip_mark_of`].
+    // frob:ticket 01M9X5TB8M96VC9EYCBTZFNR69
+    pub fn skip_mark(&self) -> Option<SkipMark> {
+        let mut text = self.head.clone();
+        if matches!(self.lang, Lang::Js | Lang::CSharp)
+            && let Some(l) = self.lines.first()
+        {
+            text.push('\n');
+            text.push_str(&l.text);
+        }
+        skip_mark_of(&text)
     }
 
     /// The kind of evidence this unit is.
@@ -763,6 +829,43 @@ mod tests {
 
     fn body(lang_path: &str, text: &str) -> Body {
         Body::of(lang_path, text, 0, text.len()).expect("body")
+    }
+
+    // frob:tests crates/grimble-bind/src/assertions.rs::skip_mark_of
+    #[test]
+    fn skip_markers_are_read_with_their_reason_across_languages() {
+        let m = |t: &str| skip_mark_of(t).map(|m| (m.source, m.reason));
+        let x = |s: &'static str, r: &str| Some((s, r.to_owned()));
+        assert_eq!(
+            m("@pytest.mark.xfail(reason=\"flaky on CI\")"),
+            x("xfail", "flaky on CI")
+        );
+        assert_eq!(
+            m("@pytest.mark.skip(\"needs fixture\")"),
+            x("skipped", "needs fixture")
+        );
+        assert_eq!(m("@pytest.mark.skip"), x("skipped", "skip"));
+        assert_eq!(m("#[ignore = \"slow\"]"), x("skipped", "slow"));
+        assert_eq!(m("#[ignore]"), x("skipped", "skip"));
+        assert_eq!(
+            m("@pytest.mark.skipif(sys.platform == 'win32', reason=\"posix\")"),
+            x("skipped(conditional)", "posix")
+        );
+        assert_eq!(m("it.skip('later', () => {"), x("skipped", "later"));
+        assert_eq!(m("# pytest.mark.skip in a comment"), None);
+        assert_eq!(m("@given(st.text())"), None);
+    }
+
+    // frob:tests crates/grimble-bind/src/assertions.rs::Body::skip_mark
+    #[test]
+    fn a_unit_reports_the_marker_above_it_and_none_when_removed() {
+        let marked = "@pytest.mark.xfail(reason=\"r\")\ndef test_a():\n    assert 1\n";
+        let at = marked.find("def ").unwrap();
+        let b = Body::of("t.py", marked, at, marked.len()).expect("body");
+        assert_eq!(b.skip_mark().map(|m| m.source), Some("xfail"));
+        let plain = "def test_a():\n    assert 1\n";
+        let b = Body::of("t.py", plain, 0, plain.len()).expect("body");
+        assert_eq!(b.skip_mark(), None);
     }
 
     // frob:tests crates/grimble-bind/src/assertions.rs::Body::kind

@@ -42,6 +42,7 @@ const LOCK: &str = grimble_bind::drift::LOCK_ANCHOR;
 )]
 pub struct Status {
     vmodel: bool,
+    sorry: bool,
 }
 
 /// `Status` flags.
@@ -53,6 +54,11 @@ struct StatusArgs {
         help = "Report vmodel node states (missing < stub < planned < stale < bound < verified) and the advisory VMOD001/VMOD004 findings instead of grants"
     )]
     vmodel: bool,
+    #[arg(
+        long,
+        help = "List the sorries: each skipped or xfail test a plan cites is a derived sorry bound to the test, with its reason"
+    )]
+    sorry: bool,
 }
 
 /// One node's grants now and at the baseline.
@@ -116,6 +122,44 @@ pub struct StatusData {
     pub manual_tests: Vec<ManualRow>,
     /// The vmodel report; present only under `--vmodel`.
     pub vmodel: Option<VmodelData>,
+    /// The derived sorries; present only under `--sorry`.
+    pub sorries: Option<Vec<SorryRow>>,
+}
+
+/// One derived sorry: a skipped or `xfail` test a plan cites.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct SorryRow {
+    /// `skipped`, `xfail` or `skipped(conditional)`.
+    pub source: String,
+    /// The test selector, `file::name`.
+    pub item: String,
+    /// The marker's reason text.
+    pub reason: String,
+    /// The planning anchor that cites the test.
+    pub anchor: String,
+    /// True when the anchor also carries a written sorry (reported once).
+    pub written: bool,
+}
+
+/// The `--sorry` rows of a planning report.
+// frob:ticket 01M9X5TB8M96VC9EYCBTZFNR69
+fn sorry_rows(plan: &grimble_bind::plan::PlanReport) -> (Vec<SorryRow>, Vec<String>) {
+    let derived = grimble_bind::plan::derived_sorries(plan);
+    let lines = derived
+        .iter()
+        .map(grimble_bind::plan::DerivedSorry::line)
+        .collect();
+    let rows = derived
+        .into_iter()
+        .map(|d| SorryRow {
+            source: d.source,
+            item: d.item,
+            reason: d.reason,
+            anchor: d.anchor,
+            written: d.written,
+        })
+        .collect();
+    (rows, lines)
 }
 
 /// One manual test: a vmodel test with no runnable, and why.
@@ -147,7 +191,10 @@ impl Command for Status {
 
     fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
         let a = gob_cli::parse::<StatusArgs>(m)?;
-        Ok(Self { vmodel: a.vmodel })
+        Ok(Self {
+            vmodel: a.vmodel,
+            sorry: a.sorry,
+        })
     }
 
     // frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
@@ -159,6 +206,16 @@ impl Command for Status {
             let mut data = to_data(&grants::ratchet(&[], None), None, &[], None);
             let lines = vmodel_view::render(&view);
             data.vmodel = Some(view);
+            return Ok(Payload::new(data).with_rendered(lines));
+        }
+        if self.sorry {
+            let binding = grimble_check::bind_repo(&root).map_err(check_error)?;
+            let (rows, mut lines) = sorry_rows(&binding.plan);
+            if lines.is_empty() {
+                lines.push("no sorries".to_owned());
+            }
+            let mut data = to_data(&grants::ratchet(&[], None), None, &[], None);
+            data.sorries = Some(rows);
             return Ok(Payload::new(data).with_rendered(lines));
         }
         let entries = grimble_check::walk_repo(&root).map_err(check_error)?;
@@ -242,6 +299,7 @@ fn to_data(
         external_nodes: 0,
         manual_tests: Vec::new(),
         vmodel: None,
+        sorries: None,
     }
 }
 

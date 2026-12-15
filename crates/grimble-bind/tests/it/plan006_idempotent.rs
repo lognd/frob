@@ -296,3 +296,15 @@ fn the_plan_graph_carries_kind_and_assertion_sites_per_evidence_item() {
         "{helper:?}"
     );
 }
+
+// frob:tests crates/grimble-bind/src/plan.rs::evidence_items
+#[test]
+fn an_xfail_cited_test_carries_its_skip_marker_and_unxfailing_removes_it() {
+    let marked = items(
+        "@pytest.mark.xfail(reason=\"flaky on CI\")\ndef test_a():\n    r = charge(\"o\")\n    assert charge(\"o\") == r\n",
+    );
+    assert_eq!(marked[0]["skip"]["source"], "xfail", "{marked:?}");
+    assert_eq!(marked[0]["skip"]["reason"], "flaky on CI");
+    let plain = items("def test_a():\n    r = charge(\"o\")\n    assert charge(\"o\") == r\n");
+    assert!(plain[0].get("skip").is_none(), "{plain:?}");
+}

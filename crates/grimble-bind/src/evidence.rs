@@ -125,6 +125,8 @@ pub struct Item {
     pub sites: Vec<String>,
     /// True when every site is a helper's, none is in the unit itself.
     pub via_helper: bool,
+    /// A skip or `xfail` marker on the unit: a derived `sorry` bound to it (evidence-foundations.md 7).
+    pub skip: Option<crate::assertions::SkipMark>,
 }
 
 /// A call site of the target: its line, last line and the arguments as written.
@@ -209,6 +211,7 @@ impl Reach<'_> {
         out
     }
 
+    // frob:ticket 01M9X5TB8M96VC9EYCBTZFNR69
     /// What kind of evidence `test` is and what it asserts; a unit the walk cannot read is an unknown `test`.
     pub fn item(&self, test: &str) -> Item {
         let Some((_, sym, src, body)) = self.unit(test) else {
@@ -218,6 +221,7 @@ impl Reach<'_> {
                 asserts: Asserts::Unknown,
                 sites: Vec::new(),
                 via_helper: false,
+                skip: None,
             };
         };
         let stmts = Self::statements(sym, &src, test, &body);
@@ -254,6 +258,7 @@ impl Reach<'_> {
             asserts,
             sites,
             via_helper,
+            skip: body.skip_mark(),
         }
     }
 

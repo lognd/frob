@@ -426,7 +426,88 @@ fn plan_object(n: &PlanNode) -> Option<Value> {
     if !n.manual_rows.is_empty() {
         object["manual_rows"] = json!(n.manual_rows);
     }
+    // a written `sorry` on the entity: a derived sorry on it is reported once beside this one
+    if n.whole_sorry {
+        object["sorry"] = json!(true);
+    }
     Some(object)
+}
+
+/// One sorry of `grimble status --sorry`: a derived one bound to a skipped or `xfail` test.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DerivedSorry {
+    /// The planning anchor whose cited test carries the marker.
+    pub anchor: String,
+    /// `skipped`, `xfail` or `skipped(conditional)`.
+    pub source: String,
+    /// The test's selector, `file::name`.
+    pub item: String,
+    /// The marker's reason text.
+    pub reason: String,
+    /// The obligation the clause is for (`idempotent`, a pair), when it names one.
+    pub obligation: Option<String>,
+    /// The anchor also carries a written `sorry`: one report, naming this test.
+    pub written: bool,
+}
+
+/// The derived sorries of a planning report, read from the evidence items; none suppresses anything.
+///
+/// A test marker removed from the code leaves no item `skip`, so the sorry is gone with no model edit.
+// frob:ticket 01M9X5TB8M96VC9EYCBTZFNR69
+#[must_use]
+pub fn derived_sorries(plan: &PlanReport) -> Vec<DerivedSorry> {
+    let mut out: Vec<DerivedSorry> = Vec::new();
+    for (anchor, fields) in &plan.fields {
+        let Some(p) = fields.get("plan") else {
+            continue;
+        };
+        let written = p.get("sorry").and_then(Value::as_bool).unwrap_or(false);
+        let Some(items) = p.get("evidence").and_then(Value::as_array) else {
+            continue;
+        };
+        for it in items {
+            let Some(skip) = it.get("skip") else { continue };
+            let row = DerivedSorry {
+                anchor: anchor.clone(),
+                source: skip["source"].as_str().unwrap_or("skipped").to_owned(),
+                item: it["unit"].as_str().unwrap_or_default().to_owned(),
+                reason: skip["reason"].as_str().unwrap_or_default().to_owned(),
+                obligation: it["for"].as_str().map(str::to_owned),
+                written,
+            };
+            // one test cited by two clauses of an anchor is one sorry
+            if !out
+                .iter()
+                .any(|r| r.anchor == row.anchor && r.item == row.item)
+            {
+                out.push(row);
+            }
+        }
+    }
+    out
+}
+
+impl DerivedSorry {
+    /// The line `explain` and `status --sorry` print.
+    // frob:ticket 01M9X5TB8M96VC9EYCBTZFNR69
+    #[must_use]
+    pub fn line(&self) -> String {
+        let kind = self.source.strip_prefix("skipped(").map_or_else(
+            || self.source.clone(),
+            |_| "skipped, conditional".to_owned(),
+        );
+        let mut s = format!(
+            "sorry (derived, {kind})  {}  \"{}\"  for {}",
+            self.item, self.reason, self.anchor
+        );
+        if let Some(o) = &self.obligation {
+            s.push_str(&format!(" ({o})"));
+        }
+        if self.written {
+            s.push_str("  [also a written sorry: reported once]");
+        }
+        s
+    }
 }
 
 fn plan_kind_object(n: &PlanNode) -> Option<Value> {
@@ -1290,6 +1371,9 @@ pub fn evidence_items(
                     "assertion_sites": item.sites,
                     "via_helper": item.via_helper,
                 }));
+                if let (Some(m), Some(last)) = (&item.skip, list.last_mut()) {
+                    last["skip"] = json!({"source": m.source, "reason": m.reason});
+                }
             }
             if r.case_ok {
                 list.push(json!({
@@ -1339,4 +1423,58 @@ pub fn report(model: &Model, rel: &Relation) -> PlanReport {
         "plan report built"
     );
     out
+}
+
+#[cfg(test)]
+mod derived_sorry_tests {
+    use super::*;
+
+    fn report(written: bool, skip: Option<Value>) -> PlanReport {
+        let mut ev = json!({"clause": "c", "for": "idempotent", "unit": "t/test_a.py::test_x"});
+        if let Some(s) = skip {
+            ev["skip"] = s;
+        }
+        let mut plan = json!({"evidence": [ev, ev.clone()]});
+        if written {
+            plan["sorry"] = json!(true);
+        }
+        let mut m = Map::new();
+        m.insert("plan".into(), plan);
+        let mut r = PlanReport::default();
+        r.fields.insert("impl/a".into(), m);
+        r
+    }
+
+    // frob:tests crates/grimble-bind/src/plan.rs::derived_sorries
+    #[test]
+    fn a_marked_test_is_one_derived_sorry_and_an_unmarked_one_is_none() {
+        let s = json!({"source": "xfail", "reason": "flaky"});
+        let got = derived_sorries(&report(false, Some(s)));
+        assert_eq!(got.len(), 1, "{got:?}");
+        assert_eq!(got[0].item, "t/test_a.py::test_x");
+        assert_eq!(got[0].reason, "flaky");
+        assert!(!got[0].written);
+        assert!(derived_sorries(&report(false, None)).is_empty());
+    }
+
+    // frob:tests crates/grimble-bind/src/plan.rs::derived_sorries
+    #[test]
+    fn a_written_sorry_on_the_anchor_is_flagged_so_it_is_reported_once() {
+        let s = json!({"source": "skipped", "reason": "later"});
+        let got = derived_sorries(&report(true, Some(s)));
+        assert_eq!(got.len(), 1);
+        assert!(got[0].written);
+        assert!(got[0].line().contains("reported once"));
+    }
+
+    // frob:tests crates/grimble-bind/src/plan.rs::DerivedSorry::line
+    #[test]
+    fn the_line_names_selector_reason_and_obligation() {
+        let s = json!({"source": "xfail", "reason": "flaky on CI"});
+        let line = derived_sorries(&report(false, Some(s)))[0].line();
+        assert_eq!(
+            line,
+            "sorry (derived, xfail)  t/test_a.py::test_x  \"flaky on CI\"  for impl/a (idempotent)"
+        );
+    }
 }
