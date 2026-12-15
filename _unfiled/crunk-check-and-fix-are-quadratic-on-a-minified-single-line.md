@@ -7,7 +7,8 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-13T06:20:35Z"
-updated = "2026-12-13T06:20:35Z"
+updated = "2026-12-15T15:37:46Z"
+labels = ["no-criteria"]
 
 [[acceptance]]
 text = "crunk check on a 700 KB single-line stylesheet takes no more than 2x the time of the same rules one per line"
