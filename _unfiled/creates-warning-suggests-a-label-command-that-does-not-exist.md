@@ -2,7 +2,8 @@
 id = "01M9PM3ZDMK2YPHXKFNX5RYPRY"
 title = "creates: warning suggests a label command that does not exist; unknown-flag usage errors list no valid options"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
