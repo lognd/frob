@@ -2,7 +2,8 @@
 id = "01M9KP6M6PW2B5X42ZED2KJ8PR"
 title = "COV001 builds the call adjacency twice and clones each file's text once per symbol"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
