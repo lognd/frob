@@ -2,7 +2,8 @@
 id = "01M9R5FK7HB2A7F9YNX11RJ712"
 title = "git hardening (GIT_HARDENING) does not neutralize repo-local core.sshCommand, core.gitProxy, core.askPass, credential.helper, url.insteadOf"
 type = "security"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "low"
 points = 3
 reporter = "lognd"
