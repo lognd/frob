@@ -2,7 +2,8 @@
 id = "01M9Q8PGBE2MF4EBQW6K8X5T5N"
 title = "ticket doctor is slow on a large ledger"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
