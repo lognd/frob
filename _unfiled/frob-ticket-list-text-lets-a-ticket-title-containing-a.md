@@ -2,7 +2,8 @@
 id = "01M9PZBSE2PRC9Q50B9X7T7R5G"
 title = "frob ticket list --text lets a ticket title containing a newline forge extra rows (control chars escaped but LF passes)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
