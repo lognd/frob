@@ -1,0 +1,10 @@
+kind = "create"
+title = "grimble: accept breadth limit raises the approval tier"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+body = "Accepts exceeding the breadth limit require a higher approval tier."
+at = "2026-12-15T15:40:55Z"
+actor = "lognd"
+rev = 1
