@@ -463,6 +463,7 @@ existing crate it marks the one capability as not yet built.
 | gob-db | **Status: planned** (no crate yet; Milestone 2 or later, D36). salsa database trait, File inputs, system abstraction | incremental core for all three |
 | gob-path | repository-relative path type, host-path bridges and display paths (architecture.md section 3.1) | one path discipline |
 | gob-time | one clock and one zone: `Stamp`, `Day`, `Shown`, `Clock` (architecture.md section 3.2) | one time discipline |
+| gob-version | the one owner of version-literal parsing: SemVer/PEP 440/tag forms, precedence compare, prose scan | one version reader |
 | gob-term | terminal capability detection and the semantic colour palette | identical look in three binaries |
 | gob-fs | filesystem primitives (atomic file write) | one write path |
 | gob-caps | the closed language list, fidelity ladder and const capability matrix every adapter and rule reads | adapters and rules agree on what each language answers |
@@ -863,7 +864,7 @@ skips it).
 
 | Layer | Name | Crates |
 |---|---|---|
-| 0 | foundation | gob-path, gob-term, gob-text |
+| 0 | foundation | gob-path, gob-term, gob-text, gob-version |
 | 1 | base | crunk-values, frob-present, gob-caps, gob-fs, gob-log, gob-macros, gob-serve, gob-time |
 | 2 | io | gob-exec, gob-languages, gob-lock, gob-walk |
 | 3 | repo | gob-git, gob-trust |
