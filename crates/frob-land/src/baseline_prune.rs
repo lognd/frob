@@ -94,7 +94,7 @@ fn base_baseline_text(wt: &Repo, base_oid: &str) -> Result<Option<String>, LandE
 
 /// The baseline file at the base tip `base_oid`, parsed; `None` when the base has none.
 ///
-/// Only the base tip's table is ever honoured by land, so a branch cannot baseline away its own findings (docs/design/shared/rules.md section 6.1.2).
+/// Only the base tip's table is ever honoured by land, so a branch cannot baseline away its own findings (docs/design/shared/rules.md section 6.1).
 ///
 /// # Errors
 ///

@@ -1594,18 +1594,9 @@ fn baseline_hint(has_baseline: bool, used: Option<&ratchet::BaselineUse>, base: 
 }
 
 // frob:ticket 01M9W2VQGYSXW94JAV0CKHG3S2
-/// The `E-LAND-CHECK-RED` refusal naming only the new blocking findings of `verdict`.
-fn refuse(
-    report: &frob_check::CheckReport,
-    verdict: &ratchet::Verdict,
-    (handle, base): (&str, &str),
-    (has_baseline, used): (bool, Option<&ratchet::BaselineUse>),
-) -> LandError {
-    let new = &verdict.new;
-    let (non_blocking, pre_existing) = (verdict.non_blocking, verdict.pre_existing.len());
-    // Every new finding is listed: a cap hid which clone blocks still needed an accept.
-    let listed: Vec<String> = new
-        .iter()
+/// One `RULE path: message` entry per new finding; every one is listed, since a cap hid which clone blocks still needed an accept.
+fn list_new_findings(new: &[ratchet::FindingNote]) -> Vec<String> {
+    new.iter()
         .map(|n| {
             format!(
                 "{} {}: {}",
@@ -1614,7 +1605,17 @@ fn refuse(
                 n.message
             )
         })
-        .collect();
+        .collect()
+}
+
+// frob:ticket 01M9W2VQGYSXW94JAV0CKHG3S2
+/// The non-blocking, pre-existing and baseline notes appended to the refusal message.
+fn refusal_tail(
+    verdict: &ratchet::Verdict,
+    (has_baseline, used): (bool, Option<&ratchet::BaselineUse>),
+    base: &str,
+) -> String {
+    let (non_blocking, pre_existing) = (verdict.non_blocking, verdict.pre_existing.len());
     let mut tail = String::new();
     if non_blocking > 0 {
         write!(tail, "; and {non_blocking} non-blocking findings").ok();
@@ -1627,6 +1628,20 @@ fn refuse(
         .ok();
     }
     tail.push_str(&baseline_hint(has_baseline, used, base));
+    tail
+}
+
+// frob:ticket 01M9W2VQGYSXW94JAV0CKHG3S2
+/// The `E-LAND-CHECK-RED` refusal naming only the new blocking findings of `verdict`.
+fn refuse(
+    report: &frob_check::CheckReport,
+    verdict: &ratchet::Verdict,
+    (handle, base): (&str, &str),
+    (has_baseline, used): (bool, Option<&ratchet::BaselineUse>),
+) -> LandError {
+    let new = &verdict.new;
+    let listed = list_new_findings(new);
+    let tail = refusal_tail(verdict, (has_baseline, used), base);
     if is_timeout_only(new) {
         return timeout_refusal(new, handle);
     }
@@ -2691,7 +2706,9 @@ mod tests {
         };
         let hint = baseline_hint(true, Some(&used), "main");
         assert!(hint.contains("applied the 20 key(s) of frob-baseline.toml on main (muted 3"));
-        assert!(hint.contains("keys this branch adds to its own frob-baseline.toml are not honoured"));
+        assert!(
+            hint.contains("keys this branch adds to its own frob-baseline.toml are not honoured")
+        );
         let only_base = baseline_hint(false, Some(&used), "main");
         assert!(only_base.contains("applied the 20 key(s)") && !only_base.contains("note:"));
     }

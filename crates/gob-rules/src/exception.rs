@@ -177,6 +177,16 @@ mod tests {
         }
     }
 
+    /// Whether an accept of `rule` bound to `range` covers a finding of `rule` over bytes 10..40 of a.rs.
+    fn accept_covers_block(rule: &str, range: Range<usize>) -> bool {
+        let mut files = FileInterner::new();
+        let mut block = finding(&mut files, "a.rs", 10, 40);
+        block.rule = rule.parse().unwrap();
+        let mut accept = bound("a.rs", Some(range));
+        accept.exception.rule = rule.parse().unwrap();
+        accept.covers(&block, &ExceptionCtx { files: &files })
+    }
+
     // frob:tests crates/gob-rules/src/exception.rs::apply_exceptions
     #[test]
     fn covered_findings_are_suppressed_and_the_rest_stand() {
@@ -202,23 +212,30 @@ mod tests {
     }
 
     // frob:ticket 01M9W2VQGYSXW94JAV0CKHG3S2
-    // frob:tests crates/gob-rules/src/exception.rs::BoundException::covers
+    // frob:tests crates/gob-rules/src/exception.rs::BoundException.covers
     #[test]
-    fn a_clone_block_is_covered_by_an_accept_touching_only_its_tail() {
-        let mut files = FileInterner::new();
-        let mut dup = finding(&mut files, "a.rs", 10, 40);
-        dup.rule = "DUP002".parse().unwrap();
-        let mut cov = finding(&mut files, "a.rs", 10, 40);
-        cov.rule = "COV001".parse().unwrap();
-        let ctx = ExceptionCtx { files: &files };
-        let mut tail = bound("a.rs", Some(35..60));
-        tail.exception.rule = "DUP002".parse().unwrap();
-        assert!(tail.covers(&dup, &ctx), "the accept overlaps the tail");
-        let mut after = bound("a.rs", Some(40..60));
-        after.exception.rule = "DUP002".parse().unwrap();
-        assert!(!after.covers(&dup, &ctx), "an accept past the block does not");
-        // Other rules still need the whole finding inside the binding.
-        assert!(!bound("a.rs", Some(35..60)).covers(&cov, &ctx));
+    fn an_accept_overlapping_a_clone_blocks_tail_covers_it() {
+        assert!(
+            accept_covers_block("DUP002", 35..60),
+            "the accept overlaps the tail"
+        );
+    }
+
+    // frob:ticket 01M9W2VQGYSXW94JAV0CKHG3S2
+    // frob:tests crates/gob-rules/src/exception.rs::BoundException.covers
+    #[test]
+    fn an_accept_past_a_clone_block_does_not_cover_it() {
+        assert!(
+            !accept_covers_block("DUP002", 40..60),
+            "an accept past the block does not"
+        );
+    }
+
+    // frob:ticket 01M9W2VQGYSXW94JAV0CKHG3S2
+    // frob:tests crates/gob-rules/src/exception.rs::BoundException.covers
+    #[test]
+    fn other_rules_still_need_the_whole_finding_inside_the_binding() {
+        assert!(!accept_covers_block("COV001", 35..60));
     }
 
     #[test]
