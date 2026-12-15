@@ -2,7 +2,8 @@
 id = "01M9PXTJ9XBY7T2TTWWCBSHRFZ"
 title = "frob release changelog accepts impossible calendar dates (2025-02-31) and writes them into CHANGELOG.md"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
