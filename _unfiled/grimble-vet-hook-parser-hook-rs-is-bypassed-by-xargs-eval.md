@@ -2,7 +2,8 @@
 id = "01M9R5G30KN973CGFQ0YDS7365"
 title = "grimble vet hook parser (hook.rs) is bypassed by xargs, eval, command substitution, variables, env -S"
 type = "security"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "low"
 points = 5
 reporter = "lognd"
