@@ -4,6 +4,22 @@
 
 One purpose: replace "every approval needs a human attester at a terminal" with one second-party mechanism for frob, grimble and crunk. Owner direction (2026-12-15): "I really prefer to be hands-off: something that just stops the agent from approving its OWN thing and needs a second opinion (maybe from a smarter model or a reviewer). I want this to be a thing for crunk's HUMAN checks as well." It uses the vocabulary of [evidence-foundations.md](evidence-foundations.md) (EF), [links.md](links.md) (LK), [link-staleness-opinion.md](link-staleness-opinion.md) (LS), [capabilities.md](capabilities.md) (CAP) and [../crunk/crunk.md](../crunk/crunk.md) 4.1 (CR). A proposal; it changes no other page.
 
+## Decisions recorded 2026-12-15
+
+**The owner agrees with the design direction**: hands-off by default; an agent cannot approve its own work; the second opinion comes from a different or smarter reviewer; the same mechanism serves crunk's human checks. Two amendments, to open decisions 2 and 3 of section 11; where the body below differs, this section holds.
+
+1. **An agent-authored `accept` is allowed at the `review` tier.** An agent may write an `accept`; an independent reviewer approves it (class `accept`, section 4). The agent never approves its own.
+2. **Single-member groups get an explicit, dangerous override.** Where the principal list holds one human and no second principal (no reviewer, no CI), the invariant of section 2 cannot be met for that human's own subjects, and decision 3's fallback to `human` has nobody independent to fall back to. For that case only, the one human may approve their own subject through an override that is:
+   - **explicit and named**: a separate, deliberately spelled action that says it is dangerous, never a default and never implied by another flag;
+   - **loud**: it prints what is being bypassed (no independent approver exists) each time it is used;
+   - **recorded**: the `[[approval]]` row marks it as a self-approval by override, with the reason;
+   - **counted in status**: overrides have their own count on the status line, apart from independent approvals;
+   - **visible at the release gate**: the release report lists every live override.
+
+   The tool **recommends an agent review of the work** whenever the override is used (`frob review run`), so that a second opinion exists even though it does not satisfy the tier. The override is not available once a second principal is listed, and an agent cannot use it.
+
+Open decisions 1, 4, 5 and 6 of section 11 have no separate answer recorded and stay open.
+
 ## 1. Verdict
 
 Today's rule is "a person at a TTY who is in `[evidence] attesters`". It checks the wrong property. What the designs need is **independence** (the approver is not the party that benefits from the approval); what the code checks is **humanity** (`Presence`: two TTY flags and eight environment markers), which is both too strong (the owner must be present for every link) and, on one machine, not actually enforced (section 9). The replacement:
@@ -32,7 +48,7 @@ What does not change: an approval never makes an item count, never upgrades evid
 | a verdict whose text was applied as an edit | nothing, because verdicts carry reasons and never patches (C25); a reviewer that wants a different change rejects |
 | unknown (a commit with no lease, a squash that lost authorship) | the wildcard `agent:*`: only a `human` principal is then independent |
 
-Two consequences. A human and an agent that commit under one git `user.email` are **different principals**: the email is an attribute of a principal, not the principal. And a human may approve an agent's change, a reviewer may approve a human's change, but a human does not approve a subject only that human authored (open decision 2).
+Two consequences. A human and an agent that commit under one git `user.email` are **different principals**: the email is an attribute of a principal, not the principal. And a human may approve an agent's change, a reviewer may approve a human's change, but a human does not approve a subject only that human authored (decision 2), except through the single-member override recorded on 2026-12-15, which is marked, counted and shown at release.
 
 ## 3. Principals and how identity is established
 
@@ -252,9 +268,11 @@ Three crunk-specific rules. **Runner-made renders**: the reviewer never sees an 
 | 16 | suppresses the audit (predicts the sample, ages items out) | the sample depends on a future commit hash; aged items warn at release | a human who never opens the queue (9) |
 | 17 | supplies its own screenshots for a visual review | runner-made renders with digest equality (7) | renderer differs from production (CR's existing limit) |
 | 18 | deletes the lock or ledger to reset rejections and revocations | deletion seen in git history is reported and everything is pending; revocations are also ledger events | history rewritten on an unprotected branch |
+| 19 | uses the single-member override as the normal path, or uses it where a second principal exists | the override exists only while the base ref's principal list holds one human and nothing else; an agent session cannot use it; each use is named, loud, a marked row, counted apart in status and listed in the release report; an agent review is recommended each time | a sole owner who overrides everything: nothing independent exists in such a repository, and the count is the only signal |
 
 ## 9. Honest limits
 
+- **A single-member group has no independent approver.** The override recorded on 2026-12-15 makes that visible; it does not make the approval independent. A recommended agent review narrows the gap and does not close it.
 - **Same machine, same user: no enforcement.** Everything local is a speed bump with a log. The guarantee is only as strong as the place that holds the key and the branch protection in front of it. A repository with no CI and no remote reviewer has `process` assurance at best, and `status` says so on every line.
 - **A reviewer model is not an independent mind.** A different model is less correlated, not uncorrelated; a "stronger" model is a config assertion the tool cannot check. Canary and overturn rates are the only measured quantity, and they measure the corpus.
 - **A structured verdict is not understanding.** Cites prove the reviewer quoted real lines, probes prove it read the packet; neither proves the judgement is right. EF's R3 applies to reviews as it does to tests.
@@ -281,7 +299,7 @@ New verbs (one object each, cli-contract 4.0): `frob review run|queue|audit` (th
 | # | Slice | Acceptance tests |
 |---|---|---|
 | A0 | **Model and judge**: `Principal`, `Tier`, `[[approval]]` in gob-lock, the pure `live(approval, facts, policy)` function, `authors()` over git and lease facts | property tests: no approval with approver in authors is live; raising a tier never makes a row live; deleting all approvals removes no finding (invariant 13); round-trip of the lock is byte-stable; a commit without a lease yields `agent:*` |
-| A1 | **Human path on the new row**: `frob approve`, aliases for the four existing verbs, readers for `grimble.grants.toml` and crunk `[[review]]` | every existing test in `ack_grants.rs`, `grant_ack.rs`, crunk review and `accept_review` passes unchanged; a human approving a subject only they authored is refused under decision 2B; an agent-marker session gets `E-APPROVE-SELF`, or `E-ATTEST-NOT-HUMAN` on a `human`-tier class |
+| A1 | **Human path on the new row**: `frob approve`, aliases for the four existing verbs, readers for `grimble.grants.toml` and crunk `[[review]]` | every existing test in `ack_grants.rs`, `grant_ack.rs`, crunk review and `accept_review` passes unchanged; a human approving a subject only they authored is refused under decision 2B, and with one human and no second principal it succeeds only through the named override, which writes a marked row and raises the status count; an agent-marker session gets `E-APPROVE-SELF`, or `E-ATTEST-NOT-HUMAN` on a `human`-tier class |
 | A2 | **Packet and verdict schema** per class, cite checking, probes, with a scripted fake reviewer | a verdict with one wrong cite or probe is void; `cannot-tell` yields `escalate`; a packet built twice from the same commits has one digest; injected text in `because` appears only inside the quoted field |
 | A3 | **Runner**: `frob review run` local (`process`) and in CI (`key`), policy from the base ref, signature verification in `frob land` and the train | row hand-written without a signature is not live where the floor is `key`; lowering a tier in the change does not change the verdict; a second run after `rejected` is `E-APPROVE-REJECTED`; unchanged fingerprint costs zero provider calls |
 | A4 | **Tiers on real subjects**: CAP005 and LK's `unapproved` read liveness; `dual`, `under-tier`, `distinct` | bank fixture: `payout_queue` is live with one reviewer, inert when a critical item crosses it until the second verdict; LK cheat 4 keeps every CAP finding with or without approval; two sessions of one model do not satisfy `dual` |
@@ -292,9 +310,11 @@ Order: A0, A1 (no behaviour change, pure refactor onto one row), A2, A3, then A4
 
 ## 11. Open decisions for the owner
 
+> 2026-12-15: the owner agrees with the direction and amended items 2 and 3 (see "Decisions recorded 2026-12-15" at the top). Items 1, 4, 5 and 6 stay open.
+
 1. **Default for capability grants.** A: `dual` (a human, or two distinct reviewers), with a short `grant-high` list that stays `human` (recommended). B: all grants stay `human`, as CAP005 today.
-2. **A human approving their own change.** A: allowed and recorded as `self`, counted in status. B: refused like any self-approval; a reviewer supplies the second opinion, automatically (recommended: one invariant, no exception, and it costs the owner nothing).
-3. **Where enforcement lives.** A: `dual` requires `key` assurance, so a repository without CI or a remote reviewer cannot reach `dual` and falls back to `human` (recommended). B: `process` is enough everywhere; forgery is accepted as evident-only.
+2. **A human approving their own change.** A: allowed and recorded as `self`, counted in status. B: refused like any self-approval; a reviewer supplies the second opinion, automatically (recommended: one invariant, no exception, and it costs the owner nothing). **Amended 2026-12-15:** B, with one exception: a single-member group (one human, no second principal) has an explicit dangerous override (named, loud, recorded, counted in status, visible at the release gate), and an agent review of the work is recommended whenever it is used. Also recorded: an agent-authored `accept` is allowed at the `review` tier, approved by an independent reviewer.
+3. **Where enforcement lives.** A: `dual` requires `key` assurance, so a repository without CI or a remote reviewer cannot reach `dual` and falls back to `human` (recommended). B: `process` is enough everywhere; forgery is accepted as evident-only. **Amended 2026-12-15:** where the fallback to `human` meets a single-member group whose one human is the author, the override of decision 2 is the only exit, and it is never silent.
 4. **Where rows live.** A: `[[approval]]` in each product's lock, verdict documents on frob's ledger (recommended; works without frob). B: everything as frob ledger events, locks hold nothing, grimble and crunk need frob to approve.
 5. **The audit at release.** A: stale audit items are a Warn (recommended: hands-off). B: an Error, so every release has a person's sample behind it.
 6. **Names.** A: keep HUMAN001/002 and CAP005 ids, change messages (recommended). B: rename to APPROVE001-003 across products with aliases (free before v1 for grimble).

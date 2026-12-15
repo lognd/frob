@@ -4,6 +4,21 @@
 
 One purpose: rebuild the evidence design from what a claim is and what a static tool can honestly say about it, judge [evidence-strength.md](evidence-strength.md) (ES), [step-properties.md](step-properties.md) (SP), [reach-rules.md](reach-rules.md) (RR), [distributed-stacks.md](distributed-stacks.md) (DS) and [vmodel-v2.md](vmodel-v2.md) (V2) against that, and answer five owner requirements: named links (4), transit (5), seeding (6), skips as `sorry` (7), formalisation (8). The verdict is section 9. A review and proposal; it changes no other page. Examples use the bank of SP 7.
 
+## Decisions recorded 2026-12-15
+
+Owner answers to the open decisions of 9(f). Where the body below differs, this section holds.
+
+| # | Decision | Answer |
+|---|---|---|
+| 1 | Transit | **Never counts**, for any tier: every function is tested on its own (section 5 as written) |
+| 2 | Links | A `link` is a **model item bound to code**. The pin is the widened one of [link-staleness-opinion.md](link-staleness-opinion.md) 4 and 5: a facet-wise site fingerprint, an `open-key` label, a release-time `link-unexercised` check, and `until=` **optional**. **Provisional** until the owner confirms. Approval of a link is by [independent-approval.md](independent-approval.md), not a human ack per link |
+| 3 | Planned evidence | Retire V2's `planned:` marker. **No new grammar**: a cited test that is skipped or `xfail` is a **derived `sorry`** (nothing was tested), and `verified_by sorry` stays the written form |
+| 4 | Derived sorry | **Suppresses nothing, but taints** (section 3 as written) |
+| 5 | Code-level proofs | A **complete code-level proof discharges a claim alone** (it is better than a test), but **only with a proof certificate** ([code-proofs.md](code-proofs.md) 3; until its slices land, code-proofs.md 6 applies) |
+| 6 | Runs, normal obligations | A recorded failing or skipped run **defeats**; the absence of a run does not. Passing recorded runs are **required only for release** |
+| 7 | Bespoke evidence shapes | **Dropped** for `atomic`, `compensate`, `within` and `offers`. The keywords have teeth instead: enforced arms and code shapes (code-proofs.md 8 and 11) |
+| 8 | Formalisation | still open (9(f) item 8) |
+
 ## 1. First principles
 
 **A claim** is a proposition about the running system that the model states and somebody could be wrong about: "`move_funds` twice equals once", "the `insufficient` arm of `transfer` ends in `err(insufficient)`". ES's three classes are the right first cut and stay: A (decided by the model), B (decided by static code facts), C (behavioural). Only class C needs evidence; this page is about class C.
@@ -36,12 +51,12 @@ So the tool can never say "the claim is true". It can say exactly one thing: **"
 |---|---|---|
 | obligations derived from the model | **keep**, the core | the only mechanism that makes silence a finding |
 | owner decides where evidence sits | **keep the idea, replace the level lattice** | ES has four levels, SP orders them `component < subsystem < system < acceptance`, RR has five. A test has no level. What an obligation has is an **anchor set**: units or literals the one counting path must touch (one unit; both ends of a flow; entry plus the step's impl; an affordance literal and no direct call). "Level" is the shape of the anchor set. One predicate `reaches(item, anchors)` replaces "derive the test's level, compare with the owner's", and "a higher test counts lower" stops being a rule (it is false for acceptance and wrong for transit, section 5) |
-| kinds `test`, `property`, `static`, `differential` | **keep three, demote one** | kinds are a cheap proxy for independence. `differential` serves one consumer through two config keys: keep it as config, build it last. A sound class B verdict is a decision, not an item: see open decision 5 |
+| kinds `test`, `property`, `static`, `differential` | **keep three, demote one** | kinds are a cheap proxy for independence. `differential` serves one consumer through two config keys: keep it as config, build it last. A sound class B verdict is a decision, not an item: decided, it discharges the claim alone when it carries a proof certificate (decision 5) |
 | critical needs two kinds | **keep, but redefine critical as a strictness profile** | two vacuous items of two kinds pass; "a second kind reduces the risk of a wrong assertion" (ES 6) is a hope. Critical should mean: two kinds **and** a passing run event **and** no item resting on an unaccepted assumption **and** at least one item on real, non-hand-seeded state. Tier stays orthogonal to anchors |
 | store doubles (SP 3.5) | **replace** by the provenance rule of section 6 | it contradicts SP's own `atomic` and `within` shapes, which patch below the target; it is one case of a general question (what was replaced, and whose is it) |
 | the reach walk (RR) | **keep, with three corrections** | one walk is right. Setup must not establish reach (6.1); transit must not count (5); the bridge is a model object, not a clause tail (4) |
 | unresolved fails closed with `accept` | **keep fail-closed, drop `accept` as the exit** | `accept` cannot park an Unresolved finding (EXC016, grmb-selectors-exceptions 7.1), and an `accept` on the entity silences the whole obligation. The exits are a named `link` (`assumed`) or a written `sorry` (section 3) |
-| bespoke evidence shapes for `atomic`, `compensate`, `within` (SP 3.2-3.4) | **not worth it now** | each is a per-language pattern recogniser (failure "after the first write", read-call-call-read) that an agent satisfies by imitation and an honest test misses by style. Keep the two-call rule for `idempotent` (built), keep all model rules (PLAN060-063) and the three code verdicts, and require only a direct counting item cited `for atomic` etc. State the limit |
+| bespoke evidence shapes for `atomic`, `compensate`, `within` (SP 3.2-3.4) | **dropped** (decision 7) | each is a per-language pattern recogniser (failure "after the first write", read-call-call-read) that an agent satisfies by imitation and an honest test misses by style. The two-call rule for `idempotent` goes too (code-proofs.md 13 (6): not merged). Keep all model rules (PLAN060-063) and the three code verdicts, and require only a direct counting item cited `for atomic` etc. State the limit |
 | `offers` as class C obligations (DS 3.3, slice D7) | **drop** | "a write at quorum with one replica down" is statically indistinguishable from any DAO test; the obligation would add ritual, not evidence. GUAR001-004 (class A and B) carry DS's value |
 
 ## 3. One debt vocabulary
@@ -51,7 +66,7 @@ The language already has the forms; the evidence design must add none. `sorry` i
 | Form | Means | Use in evidence | Does the item count? | Gate |
 |---|---|---|---|---|
 | `sorry` | owed, not there | a written evidence hole; **derived**: a skipped test (7), an expired or failed assumption | no | PLAN015: Warn, Error at release |
-| `assumed` | a fact the tool cannot check, asserted by an owner until a date | a `link` (4); a `double` with no conformance evidence (6) | yes for normal; for critical only with an `accept` | none when normal; VMOD022 when critical |
+| `assumed` | a fact the tool cannot check, asserted by an owner until a date (on a `link` the date is optional, decision 2) | a `link` (4); a `double` with no conformance evidence (6) | yes for normal; for critical only with an `accept` | none when normal; VMOD022 when critical |
 | `accept` | a **decided** finding stands and an owner carries it until a date | VMOD022 for one item; any decided evidence finding | unchanged: an accept never makes an item count | parks that one finding |
 | `defer`, `hotfix` | a decided finding parked on a ticket | unchanged, and **refused on missing-evidence rules** (PLAN005, PLAN006, VMOD004, VMOD021: MDL013 "write `verified_by sorry`"), since they carry no taint | unchanged | as EXC rules |
 
@@ -98,7 +113,7 @@ link payout_queue : queue {
 | the gap site's receiver has a declared type that `to`'s owner implements | `di` | VMOD023 |
 | the gap site spells `to`'s last name segment | `reflection`, `codegen` | VMOD023 |
 | nothing beyond the first three; `because` is the only description | `other` | - |
-| `assumed` has `because`, `owner`, `until`; body digests of both ends are pinned (the REATTEST mechanism) | all | expired or stale: the link stops carrying, and each item that crossed it is a **derived sorry** `link-expired` |
+| `assumed` has `because` and `owner`; `until` is optional; a facet-wise **site fingerprint** is pinned, not body digests (decision 2, provisional; links.md 5.2 as widened by link-staleness-opinion.md 4) | all | stale, unapproved or (when dated) expired: the link stops carrying evidence, and each item that crossed it is a **derived sorry** (`link-stale`, `link-expired`) |
 
 **What it taints.** Only evidence items whose counting path crosses the link, and only with `assumed(payout_queue)`. Every other check on those items runs unchanged on both sides of the link (liveness, mocks, assertion, skip), every other item of the same obligation is untouched, and no finding on the owner is suppressed. For a normal obligation the item counts and the obligation reads `met on assumptions: payout_queue`. For a critical obligation an item crossing a link is VMOD022 `assumed-under-critical` (the generalisation of ES 7's "`assumed` on a critical claim is an Error"), and the only exit is narrow:
 
@@ -171,6 +186,8 @@ double fake_ledger {
 
 The conformance runner is an ordinary evidence item with anchor set {`unit`, `stands_for`}: it must reach both through the parametrized-callee rule, assert, and not be skipped. Then items using the double count without taint for normal obligations. With `assumed because= owner= until=` instead of `verified_by`, they count as `assumed(fake_ledger)` and follow section 4's rules. An undeclared double of an owned store is the defeater `double-undeclared`. For a critical obligation at least one counting item must use no double at all. This answers SP open decision 2 with a checked object instead of an allowlist, and removes SP's `store-double` special case. **Honest limits**, not checkable and stated in `explain`: that the test database is the production engine (an engine's own in-memory mode is product configuration, invisible here); that hand-inserted rows satisfy the system's invariants; that production-seeded state is the state that matters; that a conformance suite is thorough; a mock applied through a computed target (`patch-opaque`, undecided). `seed:` and the double are the reviewer's cue, not a proof.
 
+> See [step-properties.md](step-properties.md), Decisions recorded 2026-12-15: a store double is admitted by a `[evidence.store_double.NAME]` entry with differential conformance and required fault cases. The `double` item's syntax above is not yet reconciled with that form.
+
 ## 7. Skips are `sorry` (requirement 4)
 
 No new surface. A cited test that carries any skip marker is a **derived sorry**: it contributes no evidence, PLAN015 reports it (Warn; Error under a release profile), it appears in `grimble status --sorry` and in the `sorry` counter, and its owner is tainted like any dependent of a sorry.
@@ -239,6 +256,8 @@ Paths.
                                                          or satisfies up from owner(O)
 ```
 
+Amended by the decisions of 2026-12-15, not yet folded into the rules above. **STATIC** (decision 5) is issued only with a proof certificate whose premises all hold (code-proofs.md 3), and such an item discharges O alone: MET-C's second kind is not asked of it. **MET-N** (decision 6): an item with `ran(i)` in {fail, skipped} is defeated; `ran(i) = none` is not a defeater, except under the release profile, where MET-N also requires `ran(i) = pass`.
+
 ### 8.2 What "sound" means, and the assumptions
 
 **Soundness is one direction only: no false accept relative to D.** If `i counts for O`, then no catalogued defeater holds of `(i, O)`, and under the assumptions a run of `i` at this commit (where `ran = pass` is required) executed its act call and passed, and that call may reach every anchor. It is *not* claimed that the anchors ran, that the assertion is sensitive, or that the claim is true (R2, R3, R4 beyond D).
@@ -279,7 +298,7 @@ A proof assistant becomes worth it only if, after v1, the judgement is stable an
 
 ### (a) Keep
 
-Classes A/B/C; obligations derived from model facts; `verified_by ... for OBLIGATION` and `frob:verifies`; VMOD014 (evidence must be a test); "kind, level, strength are never written"; the derived-critical list and "critical only raises, lowering is impossible"; one finding per root cause; the single walk, its fixture and helper resolution, liveness, mock and derived-assertion checks (RR 2.1, 3 rows 1, 3-6, 8); the two-call rule for `idempotent`; the three code verdicts and PLAN016/060-063/CAP008 (class A and B); `grimble explain reach`; no presets (RR 5); runner-as-item for looped cases; `verified` from frob events; V2's ladder, demotion report and status view; DS's `dimension`/`offers`/`needs` and GUAR001-004.
+Classes A/B/C; obligations derived from model facts; `verified_by ... for OBLIGATION` and `frob:verifies`; VMOD014 (evidence must be a test); "kind, level, strength are never written"; the derived-critical list and "critical only raises, lowering is impossible"; one finding per root cause; the single walk, its fixture and helper resolution, liveness, mock and derived-assertion checks (RR 2.1, 3 rows 1, 3-6, 8); the three code verdicts and PLAN016/060-063/CAP008 (class A and B); `grimble explain reach`; no presets (RR 5); runner-as-item for looped cases; `verified` from frob events; V2's ladder, demotion report and status view; DS's `dimension`/`offers`/`needs` and GUAR001-004.
 
 ### (b) Drop or merge
 
@@ -290,7 +309,7 @@ Classes A/B/C; obligations derived from model facts; `verified_by ... for OBLIGA
 | `reach explicit` on `verified_by` (RR 4.2) | replace by the `link` object (4) |
 | `accept VMOD018 on ENTITY`, `accept PLAN006` for an undecided property (RR 4.1, SP 4), "the only way past is `accept`" (DS 3.5) | drop: `link` (`assumed`) or `verified_by sorry` |
 | `store-double` (SP 3.5) and `[evidence] store_doubles` (SP open 2) | replace by provenance and the `double` object (6) |
-| evidence shapes for `atomic`, `compensate`, `within` (SP 3.2-3.4) and their reasons | drop for now; a direct item cited `for X` suffices |
+| evidence shapes for `atomic`, `compensate`, `within` (SP 3.2-3.4) and their reasons | dropped (decision 7); a direct item cited `for X` suffices outside the code shapes of code-proofs.md 11 |
 | conditional skips count (RR 3 row 2) | replace by derived sorry with redemption (7) |
 | V2's `planned:` marker, `waive`, VMOD019, `vmodel-baseline.toml`, Adv/Warn cells | merge into `sorry`, `accept`, `frob-baseline.toml` (ES 8 lists most; the `planned` marker is new here) |
 | `offers` as class C obligations (DS 3.3, D7); `differential` | drop the first; keep the second as config and build it last |
@@ -317,10 +336,10 @@ Classes A/B/C; obligations derived from model facts; `verified_by ... for OBLIGA
 ### (d) Gaps
 
 1. **Arms are not distinguished.** Nothing checks that the item cited `for moves_funds.insufficient` drives that variant; the same test passes for all three arms (5).
-2. **Normal obligations never need a run.** `bound` is enough, so a normal obligation can be met by a test that has never passed; only skip redemption (7) touches this. See open decision 6.
+2. **Normal obligations never need a run.** `bound` is enough, so a normal obligation can be met by a test that has never passed; only skip redemption (7) touches this. Decided (decision 6): a recorded failure or skip defeats, and a release requires a passing recorded run.
 3. **Re-levelling as an escape.** A `requirements`-level owner owes nothing; moving a row up, or deleting `critical;`, is silent unless V2's demotion report covers level and tier changes. It must.
 4. **`restart` and repeats.** SP 7.2 calls `moves_funds` normal because "a `restart` re-enters at the trigger with state lost"; if the trigger replays the same transfer, that is a repeat of a write. Decide whether `restart` joins the repeated set.
-5. **Ritual second kinds.** A `never` / `noflow` claim that class B fully proves still owes a test (`web_never_ledger`, `no_web_to_paynet` are "short" in SP 7.2) that can show nothing about absence (open decision 5).
+5. **Ritual second kinds.** A `never` / `noflow` claim that class B fully proves still owes a test (`web_never_ledger`, `no_web_to_paynet` are "short" in SP 7.2) that can show nothing about absence. Decided (decision 5): a certificate-backed proof discharges the claim alone.
 6. **Uncited code** has no obligations (`transit-only` is the only light on it; coverage is out of scope and ES 1 should say so), and nothing checks that a property item's strategy covers the claim's domain beyond "not constant".
 
 ### (e) Minimal slice order
@@ -336,6 +355,8 @@ Classes A/B/C; obligations derived from model facts; `verified_by ... for OBLIGA
 | 8 | Owner narrowing ("via children" only at `requirements`), runners, `artifact`/`decision` heads, doc edits | as ES 6b, 7, 9, 10 |
 
 ### (f) Open decisions for the user
+
+> Items 1 to 7 were answered by the owner on 2026-12-15: see "Decisions recorded 2026-12-15" at the top (item 2 provisionally; item 6 is A, plus a passing recorded run at release). Only item 8 remains open.
 
 1. **Transit never counts** (5): a unit bound as its own impl needs a test that enters at it. Yes / no (no = transit counts for normal "it works" only, reported).
 2. **`link` as a model item with `assumed` keys**, replacing `reach explicit`. Yes / no. If yes: A `until` required (as `assumed` today), or B digest-pinned only.

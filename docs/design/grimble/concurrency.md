@@ -6,6 +6,20 @@ One purpose: say how a `.grmb` model and the code facts behind it catch concurre
 
 > **Overridden in part by CP, by owner decision.** Where the two differ, CP holds: "proven by shape" and "proven by guard" are "evidence required" until CP's certificate slices land (CP 6); PLAN065 is named `plan-keyword-unneeded` and CP also claims PLAN069 and PLAN070 (CP 8.4); the `conflict` variant of PLAN067 (a) is derived, as `timeout` and `duplicate` are (CP 8.5); a `shared` item is not critical by being reached from a critical owner (section 6 below; CP 9.2); the word verdicts for `shared`, `exclusive` and `via` are in CP 12.
 
+## Decisions recorded 2026-12-15
+
+The seven open decisions of section 12, decided by the coordinator under the owner's delegation ("take a look and go ahead"). Each is the option the page recommended, so the body stands as written.
+
+| # | Decision | Answer |
+|---|---|---|
+| 1 | The word for the step fact | **A**: reuse `exclusive` |
+| 2 | `shared` as a node clause | **Yes** |
+| 3 | No `reentrant` | **Yes**: an overlapping repeat needs `idempotent` and `exclusive` (PLAN068) |
+| 4 | No `cancellable` | **Yes**: cancellation is a fault at a suspension point (4.3) |
+| 5 | Parallel steps | **A**: fork/join is deferred; a spawn or join over units bound to two steps is Unresolved `parallel-steps` and fails closed |
+| 6 | Default overlap for every system step | **Yes**, with a baseline (`frob-baseline.toml`) for adoption |
+| 7 | Race detectors | **A**: a run condition on the frob event, not an evidence kind |
+
 ## 1. Verdict in one page
 
 A concurrency bug is one fact: **two activities overlap on one piece of state, and the result depends on the interleaving**. So the design needs three things and no more: what the state is, what may overlap, and what discipline makes the overlap harmless.
@@ -79,7 +93,7 @@ Disciplines are pack rows in the table that holds callee rows, so a new runtime 
 | `exclusive` on a step | **PLAN066**: the step reads a state item and writes it (or a later step in an arm of its outcome writes it) while a conflicting writer exists | the read-then-write shape; one `static` item when proven | code verdict of 4.1; **PLAN063** when refuted; **PLAN067** for its shape; `for exclusive` evidence when undecided |
 | deleting either word | the rule on the left fires again | - | as SP 3.5: deletion is never an escape |
 
-`exclusive` reuses the word of `one_of exclusive` with the same sense (no two at once, MDL034), so the lexer gains nothing; open decision 1.
+`exclusive` reuses the word of `one_of exclusive` with the same sense (no two at once, MDL034), so the lexer gains nothing (decision 1).
 
 **PLAN067 `plan-exclusive-shape`.** (a) An `exclusive` step whose discipline is optimistic (a version or condition on the write, a serializable transaction that may abort) has no `conflict` variant: the loser would be silent, as `within` without `timeout` is in PLAN062. (b) An `exclusive` step proven only by a process-local guard writes a store with no `instances = 1` offer. (c) A `shared` item with `lock(G)` where `G` is itself not a resolved guard.
 
@@ -102,7 +116,7 @@ This is the `mut` and `Send` part: declaring changes what callers must do.
 |---|---|
 | `reentrant` | it is the conjunction `idempotent exclusive`: `idempotent` covers a sequential repeat, `exclusive` covers the overlap of the dedupe check with its insert. A third word would have no rule of its own (PLAN068 already demands the pair) |
 | `cancellable` | cancellation is a failure injected at a suspension point; `atomic` already promises all-or-nothing on failure. A marker would say "may be cancelled" and reject nothing: every async step may be |
-| `concurrent { a; b }` / fork-join in a chain (open question 13) | a real gap (4.4), but it needs arms and error sets for two branches; deferred, and it fails closed meanwhile (open decision 5) |
+| `concurrent { a; b }` / fork-join in a chain (open question 13) | a real gap (4.4), but it needs arms and error sets for two branches; deferred, and it fails closed meanwhile (decision 5) |
 | `serial`, `threadsafe`, `guarded_by` as keywords | the first is derived (3.2); the second is the absence of RACE findings; the third is the `lock(G)` row |
 | `async` on a step | a code fact (5.1); a model that restated it would drift |
 | `detached` | a slot: `may thread(op=spawn, join=detached) at "..." because="..."` (5.1). Deny by default already gives it teeth |
@@ -145,7 +159,7 @@ A step is **cancellable in fact** when it or a step that calls it has `within`, 
 
 ### 4.4 Parallel work inside an impl
 
-A join of two tasks (`gather`, `Promise.all`, `join!`, `errgroup`) is ordinary code and needs nothing when both targets are unbound units. When a spawn or join site reaches units bound to **two different steps**, the model has no way to say they run together, and a sequential chain misses the case "B's write stands when A fails": the verdict is Unresolved `parallel-steps`, required (open decision 5).
+A join of two tasks (`gather`, `Promise.all`, `join!`, `errgroup`) is ordinary code and needs nothing when both targets are unbound units. When a spawn or join site reaches units bound to **two different steps**, the model has no way to say they run together, and a sequential chain misses the case "B's write stands when A fails": the verdict is Unresolved `parallel-steps`, required (decision 5).
 
 ## 5. Code facts
 
@@ -206,7 +220,7 @@ Kinds stay as they are; nothing is added to EF's set.
 | race detector (`go test -race`, TSan, Miri) | **not a kind: a run condition**. The frob event carries `detector=race` | no race was observed on executed paths | unexecuted paths; logical races (rows 1-3) |
 | the code verdicts of section 4 | `static`, with a certificate | the shape or guard, under CP P1-P10 and Q1-Q8 | - |
 
-**Which obligations.** `for exclusive` on an impl when the code verdict is undecided; a `shared` clause's body when its discipline is undecided; nothing for a proven verdict. **Derived critical**: an `exclusive` step that writes a store and is in PLAN068's repeated set, and any `shared` item reached from a `critical;` owner. Critical needs two kinds as everywhere, so a stress test alone never suffices: pair it with `static` or with schedule exploration, and (open decision 7) its passing run event must carry `detector=race` where the language has one.
+**Which obligations.** `for exclusive` on an impl when the code verdict is undecided; a `shared` clause's body when its discipline is undecided; nothing for a proven verdict. **Derived critical**: an `exclusive` step that writes a store and is in PLAN068's repeated set, and any `shared` item reached from a `critical;` owner. Critical needs two kinds as everywhere, so a stress test alone never suffices: pair it with `static` or with schedule exploration, and (decision 7) its passing run event must carry `detector=race` where the language has one.
 
 > See CP 9: criticality follows need, not reach. A `shared` item is critical when written so, or when the span of a critical `exclusive` step accesses it; "reached from a `critical;` owner" above no longer applies.
 
@@ -278,7 +292,7 @@ Three evidence cheats on `test_two_debits_one_balance`: both `debit` calls made 
 | CAP 3.5 `thread` | this page supplies its first rows and the `join` slot; CAP008 covers an undecided spawn |
 | `CONC001` (frob-check: ruff `ASYNC*`, typescript-eslint promise rules, `VSTHRD*`) | **overlaps** RACE004 and RACE006. Different engines and gates; where both fire on one line the release report should show one. The tool mappings stay: they cover library calls the vocabulary lacks |
 | SYSDESIGN and STORE tickets on locking and races, if any exist in the ledger | not read; to be reconciled when slices are ticketed |
-| planning open question 13 (fork/join, fire-and-forget) | half answered: fire-and-forget is RACE006 plus a grant slot; fork/join stays open (decision 5) |
+| planning open question 13 (fork/join, fire-and-forget) | half answered: fire-and-forget is RACE006 plus a grant slot; fork/join is deferred and fails closed (decision 5) |
 
 ## 10. Limits
 
@@ -311,6 +325,8 @@ Corpus case `race_bank` holds section 8; every slice adds rows to it. No slice s
 C0-C2 need no model change and no other design's slices: they are the cheapest useful cut and cover taxonomy rows 4-8 and 10.
 
 ## 12. Open decisions for the owner
+
+> All seven were decided on 2026-12-15 by the coordinator under owner delegation: 1 A, 2 yes, 3 yes, 4 yes, 5 A, 6 yes, 7 A. See "Decisions recorded 2026-12-15" at the top. None remains open.
 
 1. **The word for the step fact.** A: reuse `exclusive` (recommended; no new token, same sense as in `one_of exclusive`). B: a new word (`isolated` or `serial`) to keep the goal-group flag unambiguous.
 2. **`shared` as a node clause.** Yes (recommended: the discipline is a specification each access is checked against) / no (derive disciplines from code only, with `accept` as the single exit for a contended item).

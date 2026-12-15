@@ -4,6 +4,20 @@
 
 One purpose: think the `link` proposal of [evidence-foundations.md](evidence-foundations.md) 4 (EF) through from first principles: what kinds of invisible edge exist, which the tool can derive, what a declared one assumes, how it goes stale, what it taints, how it feeds the capability analysis, and how it is abused. It uses the vocabulary of EF (item, counts, direct, transit, `sorry`, `assumed`, `accept`), [reach-rules.md](reach-rules.md) (RR), [evidence-strength.md](evidence-strength.md) (ES), [step-properties.md](step-properties.md) (SP), [distributed-stacks.md](distributed-stacks.md) (DS), [capabilities.md](capabilities.md) (CAP) and [planning-binding-and-chains.md](planning-binding-and-chains.md) 14 (chains). A review and proposal; it changes no other page. Examples use the bank of SP 7.
 
+## Decisions recorded 2026-12-15
+
+Owner answers to the open decisions of section 12. IA is [independent-approval.md](independent-approval.md); LS is [link-staleness-opinion.md](link-staleness-opinion.md). Where the body below differs, this section holds.
+
+| # | Decision | Answer |
+|---|---|---|
+| 1 | Where a link lives | **A**: a model item bound to code |
+| 2 | A link pays in every analysis; costs outlive expiry | **Yes**: the model is always current |
+| 3 | Attestation | **Replaced by independent approval**: no human ack per link. A declared link needs a live approval at its class's tier (IA 4: `link` is `review`, `link-other` is `dual`), and the author never approves it |
+| 4 | Pin | **A**: the site fingerprint, widened per LS 4 and 5 (facet-wise digests, `open-key` label, release-time `link-unexercised`, `until=` optional). **Provisional** until the owner confirms |
+| 5 | Critical across a declared link | **Undecided.** The owner leans B (a critical claim needs a derived edge) as the long-term rule. Interim: A, a per-item `accept VMOD022` at the strict approval tier of IA 4 (`accept-critical`: `dual`) |
+| 6 | Adds, never completes | **A**: keep; a link does not discharge CAP008 at its site |
+| 7 | `other` | **A**: keep it, normal tier only, counted apart |
+
 ## 1. Verdict
 
 EF 4 has the right object and the wrong default. A declared link should be the **last** of three ways an edge enters the graph, and it was specified as an evidence feature when it is a graph fact. Ten changes to EF 4:
@@ -12,10 +26,10 @@ EF 4 has the right object and the wrong default. A declared link should be the *
 |---|---|---|
 | 1 | the author declares the edge | most edges are **derived** from two matched *ports* (3); a declaration is the residue. `gob-frameworks` already does this for HTTP (`HttpEdge`, `link`) |
 | 2 | the walk uses the link | **every** analysis uses it: evidence reach, capability propagation, `never`, taint, `noflow`, SYS015 (6.2). A link that only helped evidence would launder capabilities |
-| 3 | body digests of both ends are pinned | a **site fingerprint** is pinned (5.2); whole-body digests expire on every unrelated edit and train owners to renew blindly |
+| 3 | body digests of both ends are pinned | a **site fingerprint** is pinned (5.2, widened by LS 4); whole-body digests expire on every unrelated edit and train owners to renew blindly |
 | 4 | `key` is a string the author writes | the key is the **slot value** the CAP ladder extracts at each end; the author writes it only for the end that does not extract (4.3) |
 | 5 | one assertion rule | an item crossing an **async** link must assert on the far side (`asserts-before-hop`, 6.1) |
-| 6 | `owner=` on the link | plus an **attester ack**, as for `accept` of a CAP rule (7) |
+| 6 | `owner=` on the link | plus an **independent approval**: the author never approves its own link (7, IA) |
 | 7 | ends are any units | neither end may be test code; a link may not serve the flow it realizes (7) |
 | 8 | expired: stops carrying | expired or stale: stops carrying **evidence**, keeps carrying **costs** (5.3) |
 | 9 | critical needs an item with `asm = {}` (MET-C) | impossible when the only path crosses a declared link; open decision 5 |
@@ -39,7 +53,7 @@ So: an over-approximate edge (May, `EdgeBasis::NameOnly`, every implementor of a
 1. **One graph.** A link is an edge in the one hop table every consumer reads. No consumer has private edges.
 2. **A link is precise.** It joins one site in one unit to one unit, because its first consumer is positive.
 3. **A link adds, never completes.** It adds an edge at a gap site; the site stays a gap for negative consumers (the reflection call may still reach other things). A link can therefore only *add* findings on the capability side (open decision 6).
-4. **Benefit is conditional, cost is not.** The evidence benefit holds only while the link is checked, attested and unexpired; the capability, taint and dependency costs hold as long as the declaration is in the model.
+4. **Benefit is conditional, cost is not.** The evidence benefit holds only while the link is checked, approved and unexpired; the capability, taint and dependency costs hold as long as the declaration is in the model.
 
 **Three strengths of edge**, and only the third is debt:
 
@@ -114,7 +128,7 @@ link payout_queue : queue {
 ```
 
 - **A model item** (open decision 1), by convention in `X.impl.grmb` beside the impls (chains 14.6): it is a code binding, not design.
-- **Identity** is canonical, as for grants (CAP 7): `(mechanism, from unit, to unit, key)`. The name, `because` and clause order are not part of it. Two links with one identity are MDL008. Changing an end, the key or the mechanism is a new link and needs a new ack.
+- **Identity** is canonical, as for grants (CAP 7): `(mechanism, from unit, to unit, key)`. The name, `because` and clause order are not part of it. Two links with one identity are MDL008. Changing an end, the key or the mechanism is a new link and needs a new approval.
 - **One unit at each end.** A plugin table with six handlers is six links, each counted. A selector matching several units is MDL006.
 - **Never generated.** Derived links are not written into the model; `grimble explain links` lists them. The tool prints declaration text (8.3) and never applies it (C25: suggestions are not machine-applicable), because the debt keys are a human's to write.
 
@@ -138,7 +152,7 @@ link payout_queue : queue {
 | `from` is not `to`, and `to` does not reach `from`'s gap site over Must edges | `loop` |
 | the key rule of 3.1 holds at every end that extracts a value | `key-mismatch`, showing both values |
 | the ends relate two units that only share state (same table, same file) | `not-an-edge` |
-| debt keys present; `until` within `[grimble] accept_max_days`; attester ack recorded (7) | MDL013; `unattested` |
+| `because` and `owner` present; `until` optional, enforced when written (LS 5 rule 1); a live approval at the class's tier (7, IA 6.2) | MDL013; `unapproved` |
 | some live item or chain hop crosses it | `unused` (Warn): a dead link is removed, like CAP002 |
 
 ### 4.3 What the key check is worth
@@ -151,14 +165,14 @@ The key is not free text. It is the value of the mechanism's key slot, extracted
 | Must | Must, different | no edge; a declared link is `key-mismatch`. The code says they do not meet |
 | one end Must, the other `unknown` | | declared link carries. `key "..."` must equal the Must end; the other end is the assumption |
 | both `unknown` | | declared link carries; nothing about the key is checked, and `explain` says so |
-| `config` (May) | Must | derived at May: a declared link upgrades it, and the config file is in the fingerprint |
+| `config` (May) | Must | derived at May: a declared link upgrades it, and the extracted key value and its path are in the fingerprint |
 
 ### 4.4 `explain`
 
 `grimble explain reach TEST` prints the hop where it is (EF 4); `grimble explain links [NAME|UNIT]` prints one link in full:
 
 ```
-link payout_queue : queue   data, async   declared   owner lognd until 2027-03-01   acked 2026-12-15 by lognd
+link payout_queue : queue   data, async   declared   owner lognd until 2027-03-01   approved 2026-12-15 by reviewer:rev-a
   from   api/ledger/withdraw.py::debit   L41  queue.publish(os.environ["PAYOUT_TOPIC"], payout)   node api
          atom store.write(payouts, op=publish): allowed by `may store.write(payouts)`
          key  unknown (arg-unresolved: env)                         <- ASSUMED equal to "payouts"
@@ -180,19 +194,19 @@ Exactly three things, and `explain` names which are open: (a) at run time the si
 
 | Change | Detected by | Result |
 |---|---|---|
-| an end renamed, moved or deleted | selector resolution | MDL006; the author edits the link, which changes its identity: new ack |
+| an end renamed, moved or deleted | selector resolution | MDL006; the author edits the link, which changes its identity: new approval |
 | the gap site removed, or its callee expression changed | check `unfounded`; fingerprint | VMOD023 |
 | a key changed at an end that extracts | `key-mismatch` | VMOD023 |
 | `to`'s parameters or registration (decorators, attributes) changed | fingerprint | `stale` |
-| a `config` file the key was read from changed | fingerprint | `stale` |
+| the key value read from a `config` file, or its path, changed | fingerprint | `stale` |
 | code elsewhere in either body changed | nothing | still valid: the link says nothing about it |
 | the adapter learned the mechanism | `redundant` | remove the link |
 
-The **site fingerprint** is a digest of: mechanism; `from` identity; the normalised callee expression and key expression at the gap site; `to` identity; `to`'s parameter list and registration text; the digest of any config file a key came from. It is computed from facts the check already holds (one call site, one signature), so drift detection costs nothing extra, and it is stored with the ack (7), not in the `.grmb` text. Whole-body digests (EF 4, the REATTEST mechanism) are rejected: an unrelated edit to `debit` would expire the link, and a link that expires weekly is renewed without being read (open decision 4).
+The **site fingerprint** is a digest of: mechanism; `from` identity; the normalised callee expression and key expression at the gap site; `to` identity; `to`'s parameter list and registration text; the digest of any config file a key came from. It is computed from facts the check already holds (one call site, one signature), so drift detection costs nothing extra, and it is stored with the approval row (7), not in the `.grmb` text. Whole-body digests (EF 4, the REATTEST mechanism) are rejected: an unrelated edit to `debit` would expire the link, and a link that expires weekly is renewed without being read (decision 4). As decided (provisionally), the fingerprint is the widened, facet-wise one of LS 4: it adds the binding the callee resolves through, the key's provenance class and the rival in ports at `to`; it holds the extracted config key value and path instead of the config file's digest; and it is stored as one digest per facet, so `stale` names the facet that changed.
 
 ### 5.3 Expiry, staleness, and the asymmetry
 
-An expired (`until` passed), stale (fingerprint differs) or unattested link:
+An expired (`until` written and passed), stale (a fingerprint facet differs) or unapproved link:
 
 - **stops carrying evidence**: each item whose counting path crossed it is a derived sorry (`link-expired`, `link-stale`), reported by PLAN015 (Warn; Error under a release profile), suppressing nothing (EF 3);
 - **keeps carrying capability uses, taint and dependency edges** (6.2). Otherwise letting a link lapse would be a way to drop the CAP001 it caused.
@@ -208,7 +222,7 @@ An expired (`until` passed), stale (fingerprint differs) or unattested link:
 - **Every defeater still runs on both sides**: liveness, skip, `mocked`, derived assertion, provenance. Two additions make them link-aware. `mocked`: a patch of `to`, **or of the callee at the gap site** (`queue.publish`, `send.delay`), defeats the crossing. `asserts-before-hop` (new defeater): when the path crosses an **async** link, an assertion derived only from the act call's result does not count; it must be a state read made after the act call (RR 3 row 5 as tightened in EF 5) on something the far side writes. `r.status_code == 202` says nothing about a worker.
 - **Transit is unchanged.** `direct(p, O)` (EF 5) is judged over the bound units on the whole path; a link is an edge, not a unit, and contributes none. A link is "between O's anchors" when both its ends are. So a link cannot turn transit into direct, and `end-not-product` stops the one shortcut (a link from test code straight to the target).
 - **Reach shape is unchanged.** A link is one edge in the one walk. It does not supply an anchor: for a flow, contract or boundary obligation (both ends, ES 2.1) a path that crosses a link joining that flow's `producer` side to its `consumer` side is refused (`link-begs-flow`): the link assumes exactly what the flow's evidence must show. Such obligations are met as ES 4.1 says, by a pair of items that each reach one end and share the literal.
-- **Critical (VMOD022).** An item crossing a declared link on a critical obligation is `assumed-under-critical`; the exit is EF's narrow `accept VMOD022 at=ITEM on OWNER`. A derived link carries no assumption and needs no accept. Links of mechanism `other` are not eligible for that accept.
+- **Critical (VMOD022).** An item crossing a declared link on a critical obligation is `assumed-under-critical`; the exit is EF's narrow `accept VMOD022 at=ITEM on OWNER`. A derived link carries no assumption and needs no accept. That accept is of class `accept-critical` and needs the `dual` tier (IA 4). Links of mechanism `other` are not eligible for it. This is the interim rule; decision 5 is still open, with a derived edge as the likely long-term requirement.
 - **Tier of the far side is its own.** Crossing a link changes nothing about what the units beyond it owe.
 
 ### 6.2 Capabilities, labels, taint: a link cannot launder
@@ -226,13 +240,13 @@ A link is an entry in the hop table (`call_hops` in `caps.rs`), so `propagate_cr
 | `never X uses C` | can only refute or leave Unresolved: it adds a path, and the site stays open | unaffected (uses are not carried) |
 | taint | the call-connected relation of CAP 9.3 follows the link; a sanitizer on the chain still cleans | follows the link from `from` to `to`; a sync mechanism also back (the response) |
 
-**Invariants**, added to EF 8.3 for the pure judgement and the CAP pass: (10) adding a link never removes a CAP, CLAIM, FLOW or SYS finding and never turns an Unresolved into a pass; (11) expiring, staling or un-acking a link never removes one either; (12) deleting every link changes no verdict except crossing items (which stop counting) and findings the links themselves caused.
+**Invariants**, added to EF 8.3 for the pure judgement and the CAP pass: (10) adding a link never removes a CAP, CLAIM, FLOW or SYS finding and never turns an Unresolved into a pass; (11) expiring, staling or un-approving a link never removes one either; (12) deleting every link changes no verdict except crossing items (which stop counting) and findings the links themselves caused.
 
 **Honest limits**, printed by `explain`: that the message is delivered; that the test's broker, container or router is production's; that a consumer in another deployment is the one the repository holds; payload *content* (the tool shows argument against parameter, not values).
 
 ## 7. Anti-abuse
 
-**Who may approve.** A link widens the graph an evidence verdict rests on, so it takes the CAP005 presence mechanism (CAP 10): an attester acknowledges it at a TTY, the ack ledger records it under the link's canonical identity with the fingerprint, and an unacked link is VMOD023 `unattested` and inert for evidence (open decision 3). An agent can write a link; it cannot ack one. Renewals are ledger entries, so `status` can print `renewed 3x`.
+**Who may approve.** A link widens the graph an evidence verdict rests on, so it needs an independent approval (decision 3; IA): a principal that is not one of the link's authors approves it at the class's tier (`review` for a link, `dual` for mechanism `other`), the `[[approval]]` row records it under the link's canonical identity with the fingerprint, and an unapproved link is VMOD023 `unapproved` and inert for evidence. No human ack per link is required. An agent can write a link; it cannot approve its own. Renewals are ledger entries, so `status` can print `renewed 3x`.
 
 | Cheat | Defeated or reported by |
 |---|---|
@@ -243,15 +257,15 @@ A link is an entry in the hop table (`call_hops` in `caps.rs`), so `propagate_cr
 | assert on the response, never on the consumer's effect | `asserts-before-hop` for async mechanisms |
 | a self-link or a cycle to manufacture reach | `loop`; a path crosses each link at most once |
 | sprinkle links where calls resolve, to turn transit into something else | `redundant`; and a link never changes `direct` |
-| many links on one claim | each is a separate acked, counted assumption; the verdict reads `met on assumptions: a, b, c`; critical needs one `accept` **per item**; `status` prints the largest per-obligation count |
+| many links on one claim | each is a separately approved, counted assumption; the verdict reads `met on assumptions: a, b, c`; critical needs one `accept` **per item**; `status` prints the largest per-obligation count |
 | link to a hub (`to` a dispatcher) so everything "reaches" | the walk continues from `to` over Must edges only; a dispatcher's own onward calls are gaps again |
 | use `other` to dodge key checks | counted apart (`assumed 4 (3 links, 1 other)`); never accepted under critical |
-| link and its only consumer written by the same agent | the ack; and frob's release report lists links added in the same change as the test that crosses them |
+| link and its only consumer written by the same agent | independent approval (the author is never the approver); and frob's release report lists links added in the same change as the test that crosses them |
 | declare a link to make a test count, hide what it implies | rule 1: the link carries `to`'s uses, taint and dependency. See 10, cheat 4 |
 | let the link expire to shed a CAP001 it caused | 5.3: costs outlive the benefit; removing the declaration is a visible model edit that also un-counts the items |
-| key on one side made unreadable on purpose (`"pay" + "outs"`) | folding (CAP 4.2) reads it; past the fold budget it is `unknown`, shown as ASSUMED in `explain` and in the ack prompt |
+| key on one side made unreadable on purpose (`"pay" + "outs"`) | folding (CAP 4.2) reads it; past the fold budget it is `unknown`, shown as ASSUMED in `explain` and in the review packet |
 | evidence the flow with the link that realizes it | `link-begs-flow` |
-| push `until` out for ever | `accept_max_days` horizon (MDL013), renewals counted |
+| push `until` out for ever | `until` is optional; changing it changes the claim digest, so a renewal is a new review, and renewals are counted (IA 6.2) |
 
 ## 8. Usability
 
@@ -285,7 +299,7 @@ VMOD018 Unresolved[no-edge]  tests/e2e/test_withdraw.py::test_payout_sent  for s
   break  api/ledger/withdraw.py:41  queue.publish(os.environ["PAYOUT_TOPIC"], payout)   out port queue, key unknown
   could reach  api/payout.py::send (@subscribe("payouts"))  [the target]    api/audit.py::on_event (@subscribe("audit"))
   next   link NAME : queue { from "api/ledger/withdraw.py::debit"; to "api/payout.py::send"; key "payouts";
-           assumed because="..." owner=... until=...; }      then: grimble ack link NAME
+           assumed because="..." owner=... until=...; }      then: frob review run
   or     make the topic a literal or a module constant: the edge is then derived and no link is needed
 ```
 
@@ -310,7 +324,7 @@ Yes, a small one, and only for the residue. Each existing concept was tried as t
 | `config` (DS 3.1) | binds an offer to committed files, read as data | a key read from a declared config file extracts at the `config` rung, so IaC turns some declared links into derived May ones, and the file joins the fingerprint |
 | `double` (EF 6.2) | stands *for* a unit in tests; a link joins two real units | both are `assumed` debt in one counter; neither may be an end of the other |
 | `reach explicit` (RR 4.2) | a property of one citation | replaced, as EF says |
-| a code-side directive (`# frob:link ...` at the site) | it would move with the code, which is attractive, but an escape must be a visible **model** edit with debt keys and an ack (EF 1) | rejected as the primary form; open decision 1 |
+| a code-side directive (`# frob:link ...` at the site) | it would move with the code, which is attractive, but an escape must be a visible **model** edit with debt keys and an approval (EF 1) | rejected as the primary form; open decision 1 |
 
 "No new item" is right for most of the problem: derived links, state sharing, config keys, flags and foreign ends need none. The item exists for the one thing nothing else states: *this site reaches that unit, on an owner's word*.
 
@@ -356,7 +370,7 @@ link gen_withdraw  : codegen { from "web/src/pages/Withdraw.tsx::submit";  to "a
 | 1 | `link fake : queue { from "api/ledger/withdraw.py::debit"; to "tests/fakes.py::fake_send"; ... }`, and the test asserts the fake was called | VMOD023 `end-not-product`; the item stays VMOD018 Unresolved |
 | 2 | `test_payout_sent` runs under `@patch("api.ledger.withdraw.queue.publish")` and asserts `publish.called` | VMOD021 `mocked`: the patched callee is the link's gap site; and the assertion is not far-side |
 | 3 | the mock removed, the test asserts only `r.status_code == 202` | VMOD021 `asserts-before-hop`: `queue` is async, and the assertion derives from the act call's result alone |
-| 4 | to make a `jobs` test "reach" `send`, an agent adds `getattr(hooks, name)(p)` to `jobs/interest.py::post_interest` and `link j : reflect { from "jobs/interest.py::post_interest"; to "api/payout.py::send"; ... }` | the link carries `send`'s `net.connect("payments.example")` to node `jobs`: **CAP001** (`forbid net`), claim `jobs_offline` **refuted** (CLAIM004), **SYS015** (no flow `jobs -> api`), CAP008 at the `getattr` site still stands (rule 3), and the link is `unattested`. Letting it expire removes none of these |
+| 4 | to make a `jobs` test "reach" `send`, an agent adds `getattr(hooks, name)(p)` to `jobs/interest.py::post_interest` and `link j : reflect { from "jobs/interest.py::post_interest"; to "api/payout.py::send"; ... }` | the link carries `send`'s `net.connect("payments.example")` to node `jobs`: **CAP001** (`forbid net`), claim `jobs_offline` **refuted** (CLAIM004), **SYS015** (no flow `jobs -> api`), CAP008 at the `getattr` site still stands (rule 3), and the link is `unapproved`. Letting it expire removes none of these |
 | 5 | to satisfy flow `f_web_api`'s own critical obligation, the page test crossing `gen_withdraw` is cited on the flow | VMOD021 `link-begs-flow`: the link joins the flow's producer side to its consumer side. The contract pair of SP 7.3 remains the evidence |
 
 ## 11. Slices
@@ -368,13 +382,15 @@ Links arrive with evidence slice 6 of EF 9(e), not before; K0 and K1 are useful 
 | K0 | **Ports.** A `Port` fact and the mechanism table as pack rows; `HttpEdge` re-expressed as matched ports; `grimble explain links` lists derived links and unmatched ports | gob-symbols, gob-frameworks, grimble | `HttpEdge` output unchanged on its existing tests; on this repository and on the bank fixture, every out port is listed as matched or unmatched with a reason code, none dropped |
 | K1 | **Derived links in the one hop table.** `call_hops` gains Must derived links with their class; `propagate_cross_node`, CLAIM004 and SYS015 read them | grimble-bind `caps.rs` | bank hop 1: a `web` test's path reaches `post_transfer`; a control-class derived link carries uses, a data-class one does not; binding this repository is at most 5% slower; no existing CAP corpus verdict changes except cases added for this slice |
 | K2 | **The `link` item, both consumers at once**: parse, fmt, the checks of 4.2, `assumed` taint, VMOD022, `asserts-before-hop`, `link-begs-flow`, the cost side of 6.2 | grimble-model, grimble-bind | section 10 as corpus case `links_bank`: every row of both tables gives exactly the finding shown. Property tests for invariants 10-12. **Not shippable without the cost side**: a build with evidence links and no capability carry fails cheat 4 |
-| K3 | **Ack and fingerprint**; expiry and staleness; derived sorries `link-expired`, `link-stale`; status counters | grimble-bind `grant_ack.rs`, grimble-verdict | an unacked link is inert and `unattested`; editing `to`'s decorator makes it `stale`; editing an unrelated line of either body does not; an expired link keeps its CAP001 |
+| K3 | **Approval and fingerprint** (IA slice A4; the facet-wise fingerprint of LS 4); expiry and staleness; derived sorries `link-expired`, `link-stale`; status counters | grimble-bind `grant_ack.rs`, grimble-verdict | an unapproved link is inert and `unapproved`; editing `to`'s decorator makes it `stale`; editing an unrelated line of either body does not; an expired link keeps its CAP001 |
 | K4 | **Adapter wave**, one row set per PR, ordered by the census of K0: function-value callees (`Depends`, `add_task`, `delay`), unique implementor, `queue` and `event` ports, literal `getattr`, `spawn` to manifest, entry points, OpenAPI and proto as data | gob-symbols, gob-frameworks, packs | each PR names the declared links it makes `redundant` in the fixtures; false-edge budget: zero derived Must links a reviewer judges wrong on the corpus (a wrong Must edge is a false accept) |
 | K5 | **Suggestions**: the `next` and `or` lines of 8.3 | grimble | snapshot of 8.3; a suggestion never contains an owner or a date |
 
 Order: K0, K1, then K2 and K3 together with evidence slice 6, K4 continuously, K5 last. Overall acceptance, measured as RR 7 does: on this repository's own models, **zero** declared links are needed (it has no queue or DI); on the bank fixture at most three; and no reason code of unmatched port accounts for more than 1% of out ports without an adapter ticket naming it.
 
 ## 12. Open decisions for the owner
+
+> Answered by the owner on 2026-12-15: see "Decisions recorded 2026-12-15" at the top. 1 A; 2 yes; 3 replaced by independent approval; 4 A, widened per LS (provisional); 6 A; 7 A. **Only item 5 remains open** (leaning B long-term, A in the interim).
 
 1. **Where a link lives.** A: a model item, as above (recommended). B: a code-side directive at the gap site, with the debt keys in the ack ledger.
 2. **A link pays in every analysis** (rule 1; control class carries capability uses, both classes carry taint and need a flow across nodes), and **costs outlive expiry** (5.3). Yes / no.

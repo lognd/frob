@@ -6,6 +6,44 @@ One purpose: define the properties a step may promise, how each is checked again
 
 > **Overridden in part by [code-proofs.md](code-proofs.md) (CP), by owner decision.** Where the two differ, CP holds: every "proven" verdict below is "evidence required" until CP's certificate slices land (CP 6); the evidence shapes of 3.1-3.4 and the keyword-specific VMOD021 reasons of 3.5 and 6 are dropped, and code shapes replace them (CP 11); PLAN016's repeated set includes `restart` and at-least-once consumers (CP 8); `timeout`, `duplicate` and compensation placement are derived (CP 8.5); `critical` reaches a step property only by need (CP 9).
 
+## Decisions recorded 2026-12-15
+
+**Store doubles** (open decision 2; the first row of 3.5). A test-defined store double is neither refused outright nor allowed by name alone: it is **admitted through conformance**. Where the body below differs, this section holds.
+
+```toml
+[evidence.store_double.NAME]
+stands_in_for = ...     # the real store this double replaces
+conformance   = ...     # the conformance cases
+```
+
+1. **Differential testing of the double.** The **same** conformance cases run against the double and against a real store. A case on which the two disagree is a failure of the double, and items that use it stop counting.
+2. **Required fault cases per property.** A double is admitted for a property only when its conformance cases include that property's fault case:
+
+   | Property | Required fault case |
+   |---|---|
+   | `atomic` | fail after the Nth write |
+   | `idempotent` | replay |
+   | `compensate` | the original followed by its compensation |
+   | `within` | stall and timeout |
+
+3. **A real store needs no declaration.** Only a double is declared. An undeclared double of an owned store still does not count (EF 6.2 `double-undeclared`).
+4. **Why it is worth it.** Most tests then run on the double, and only the conformance cases need the real store, so the suite gets faster for small work without the double being taken on trust.
+
+**When differential testing of a double is not possible**, and what to do then:
+
+| Not possible when | Example |
+|---|---|
+| no real store is available in CI | a managed service with no local or containerised form |
+| the store's behaviour is nondeterministic | ordering, timing or eventual consistency that differs run to run, so the two sides cannot be compared case by case |
+| the service is licensed or paid | each conformance run costs money or needs a seat |
+| the operations are destructive | the case would delete or corrupt data that cannot be recreated |
+| the behaviour depends on scale or time | it appears only at volume, under load or after long retention |
+| the store has external side effects | sending email, charging a card |
+
+In those cases the double is not admitted by conformance. The exits are: an `accept` carrying the approval tier of [independent-approval.md](independent-approval.md) 4; a written `sorry` (the property stays owed and taints); or a **contract test against a recorded fixture** (the double is checked against recorded responses of the real store, and the recording's age is part of what is shown).
+
+Not reconciled here: EF 6.2 writes the same idea as a `double` model item with `stands_for` and `verified_by`; one of the two spellings must go.
+
 ## 1. Summary
 
 | Property | Written as | Promise | Consumed by (model) | Code-side check | Evidence when undecided |
@@ -75,7 +113,7 @@ Which store a call touches comes from the grant the use is judged under (`may st
 
 | Cheat | Counter |
 |---|---|
-| the test replaces the store with a double defined in test code (a fake that dedups, a dict) or patches a store-vocabulary symbol | the item does not count for these four obligations (reason `store-double`); the engine's own in-memory mode is fine because it is not test code |
+| the test replaces the store with a double defined in test code (a fake that dedups, a dict) or patches a store-vocabulary symbol | the item does not count for these four obligations (reason `store-double`) **unless the double is declared under `[evidence.store_double.NAME]` and passes its conformance cases** (Decisions recorded 2026-12-15); the engine's own in-memory mode is fine because it is not test code |
 | two calls, no assertion; or an assertion on the first result only | does not count (`no-assertion`, `assertion-before-second-call`) |
 | a helper or the handler cited as the test | VMOD014 |
 | a unit test cited for the scenario-level claim | not at the owner's level (VMOD021) |
@@ -305,7 +343,7 @@ Model rules that run on 7.1 with no finding: PLAN060 (in `withdraw`, both failur
 | 1 | cite `tests/unit/test_transfer.py::test_moves` on `d_ledger` or on scenario `transfer` | "no item at subsystem (system) level: the test reaches `move_funds` only" | VMOD021 |
 | 2 | `test_same_transfer_id_twice` calls `move_funds` twice and asserts nothing, or asserts only the first result | item does not count: `no-assertion` / `assertion-before-second-call` | VMOD021 |
 | 3 | the test patches `django.db.transaction` or the session to a mock | item does not count: `store-double` | VMOD021 |
-| 4 | the test passes a `FakeLedger` from `tests/fakes.py` that dedups by id | item does not count: `store-double` (the double is test code) | VMOD021 |
+| 4 | the test passes a `FakeLedger` from `tests/fakes.py` that dedups by id | item does not count: `store-double` (the double is test code), unless `FakeLedger` is a declared store double that passes conformance, including the replay case | VMOD021 |
 | 5 | `test_crash_mid_batch_posts_nothing` raises before the first `UPDATE` | item does not count: `fault-before-first-write` | VMOD021 |
 | 6 | `refund` is rewritten to `return Ok` | "the compensation writes nothing to `ledger`" | PLAN063 |
 | 7 | `debit` gains `getattr(hooks, name)(...)`, which can spawn a process | undecided use: Error; and `debit`'s `atomic` verdict falls from proven to undecided, so evidence is owed | CAP008, PLAN006 |
@@ -356,7 +394,7 @@ evidence-strength slices 1-4 come first (they make evidence mean something); sli
 
 ## 10. Open decisions for the user
 
-> Answered in CP 13: decision 1 (`atomic` and `compensate` are critical exactly when a critical scenario needs them, CP 9) and decision 3 (the overrun variant is `timeout`, derived, CP 8.5). Decision 2 now falls under EF's general `double` rule.
+> Answered in CP 13: decision 1 (`atomic` and `compensate` are critical exactly when a critical scenario needs them, CP 9) and decision 3 (the overrun variant is `timeout`, derived, CP 8.5). Decision 2 was answered by the owner on 2026-12-15: store doubles are admitted through conformance (see "Decisions recorded 2026-12-15" at the top).
 
 1. **Should `atomic` and `compensate` be derived critical** when the step is on a retried or restarted path? Today only `idempotent` on a repeated write is.
 2. **Store doubles.** Refusing every test-defined store double for the four properties is strict; projects without a fast real store will feel it. Alternative: allow doubles listed in `[evidence] store_doubles`, each an explicit, reviewed entry.
