@@ -1,0 +1,9 @@
+kind = "create"
+title = "frob init creates the orphan ticket branch on a host with no git identity"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 2
+at = "2026-12-15T03:10:13Z"
+actor = "lognd"
+rev = 1
