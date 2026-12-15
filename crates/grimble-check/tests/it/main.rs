@@ -16,6 +16,7 @@ mod coh003;
 mod coh003_external;
 mod coh003_layers;
 mod coh003_rule;
+mod coh003_scope;
 mod coh004;
 mod coh004_rule;
 mod corpus;

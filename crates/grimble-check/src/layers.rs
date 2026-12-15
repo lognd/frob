@@ -17,6 +17,7 @@
 // frob:ticket 01M5HJDX1Q27XGZ77ACWXQ03KP
 // frob:ticket 01M5M1TVWKJPZX3BMF736VJAHT
 // frob:ticket 01M5M34XTDZEZ08TAA78872RRP
+// frob:ticket 01M9WV73N1PRGMC7VDTQHWEDJ0
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -252,12 +253,68 @@ fn fold_names(defs: &[Definitions], per_file: &[Option<u32>]) -> BTreeMap<String
         .collect()
 }
 
+/// The scope a repo-relative path belongs to: `crates/<name>` for a workspace crate, else its top directory.
+// frob:ticket 01M9WV73N1PRGMC7VDTQHWEDJ0
+#[must_use]
+pub fn scope_of(path: &str) -> &str {
+    let mut slashes = path.match_indices('/').map(|(i, _)| i);
+    let first = slashes.next();
+    if path.starts_with("crates/")
+        && let Some(i) = slashes.next()
+    {
+        return &path[..i];
+    }
+    first.map_or("", |i| &path[..i])
+}
+
+/// For each name defined in more than one scope, its layer within each scope that defines it.
+// frob:ticket 01M9WV73N1PRGMC7VDTQHWEDJ0
+fn scoped_layers(
+    defs: &[Definitions],
+    per_file: &[Option<u32>],
+) -> BTreeMap<String, BTreeMap<String, Option<u32>>> {
+    let mut scopes_of: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+    for d in defs {
+        for f in &d.functions {
+            scopes_of.entry(f).or_default().insert(scope_of(&d.path));
+        }
+    }
+    let mut out: BTreeMap<String, BTreeMap<String, Option<u32>>> = BTreeMap::new();
+    for (d, &layer) in defs.iter().zip(per_file) {
+        let scope = scope_of(&d.path);
+        for f in &d.functions {
+            if scopes_of.get(f.as_str()).is_none_or(|s| s.len() < 2) {
+                continue;
+            }
+            out.entry(scope.to_owned())
+                .or_default()
+                .entry(f.clone())
+                .and_modify(|cur| {
+                    if *cur != layer {
+                        *cur = None;
+                    }
+                })
+                .or_insert(layer);
+        }
+    }
+    out
+}
+
 /// Place every defined function on a layer: from the model when it declares any layer, else from module depth.
 pub fn callee_layers(
     model: &ModelLayers,
     defs: &[Definitions],
     primitive_layer: u32,
 ) -> CalleeLayers {
+    file_layers(model, defs, primitive_layer).0
+}
+
+/// [`callee_layers`] plus the layer of each file in `defs` order.
+fn file_layers(
+    model: &ModelLayers,
+    defs: &[Definitions],
+    primitive_layer: u32,
+) -> (CalleeLayers, Vec<Option<u32>>) {
     let (source, per_file) = if model.is_empty() {
         (
             LayerSource::ModuleDepth,
@@ -283,14 +340,16 @@ pub fn callee_layers(
         source
     };
     debug!(?source, placed = layers.len(), "callee layers built");
-    CalleeLayers { source, layers }
+    (CalleeLayers { source, layers }, per_file)
 }
 
 /// COH003 options with `layers` filled from the model, falling back to module depth.
 #[must_use]
 pub fn coh003_options(model: &ModelLayers, defs: &[Definitions]) -> Coh003Options {
     let mut opts = Coh003Options::default();
-    opts.layers = callee_layers(model, defs, opts.primitive_layer).layers;
+    let (table, per_file) = file_layers(model, defs, opts.primitive_layer);
+    opts.layers = table.layers;
+    opts.scoped = scoped_layers(defs, &per_file);
     opts.defined = Some(
         defs.iter()
             .flat_map(|d| d.functions.iter().cloned())

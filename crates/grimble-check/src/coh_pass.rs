@@ -25,9 +25,11 @@ use rayon::prelude::*;
 use crate::callee_effects::{CalleeInput, infer_callee_effects};
 use crate::coh001::{Coh001, CohOptions, coh001};
 use crate::coh002::{Coh002, Coh002Options, Coh002Unresolved, UnitRole, coh002, first_call_named};
-use crate::coh003::{Coh003, Coh003Options, Coh003Unresolved, DEFAULT_MAX_LEVEL_SPREAD, coh003};
+use crate::coh003::{
+    Coh003, Coh003Options, Coh003Unresolved, DEFAULT_MAX_LEVEL_SPREAD, coh003_in_scope,
+};
 use crate::coh004::{Coh004, Coh004Options, coh004, is_test_unit};
-use crate::layers::{ModelLayers, coh003_options, definitions};
+use crate::layers::{ModelLayers, coh003_options, definitions, scope_of};
 use crate::unit_role::{declared_roles, resolve_role};
 
 /// Rule id of the independent-jobs rule.
@@ -404,6 +406,7 @@ fn judge_coh004(f: &PathFile<'_>, folded: &Folded, opts: &Coh004Options, report:
     }
 }
 
+// frob:ticket 01M9WV73N1PRGMC7VDTQHWEDJ0
 // frob:ticket 01M9AEK1Q5QH1G8S6WTSS778GB
 /// Judge every function of one file with COH003 under `opts` and push the findings.
 ///
@@ -422,7 +425,13 @@ fn judge_coh003(
     }
     for unit in function_units(folded) {
         let name = folded.term.node(unit).name().unwrap_or("<anonymous>");
-        match coh003(&folded.term, tag(f.language), unit, opts) {
+        match coh003_in_scope(
+            &folded.term,
+            tag(f.language),
+            unit,
+            opts,
+            Some(scope_of(f.path)),
+        ) {
             Coh003::Fire { spread, high, low } => {
                 let names = |calls: &[crate::coh003::LayeredCall]| -> String {
                     let mut v: Vec<String> = calls

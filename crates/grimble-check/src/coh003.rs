@@ -11,6 +11,7 @@
 
 // frob:ticket 01M4CXSSGYVE2QQ7ACW7T5Y51S
 // frob:ticket 01M5M34XTDZEZ08TAA78872RRP
+// frob:ticket 01M9WV73N1PRGMC7VDTQHWEDJ0
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -44,6 +45,10 @@ pub struct Coh003Options {
     /// Every function name a walked file defines; `None` means unknown, so every unplaced callee counts.
     /// When set, a callee outside it is external (a library call) and is neither placed nor Unresolved.
     pub defined: Option<BTreeSet<String>>,
+    /// Per-scope (crate) layers of names defined in more than one scope: a unit resolves such a name
+    /// inside its own scope first, so a same-named private helper elsewhere cannot place it.
+    /// `None` for a name means the scope's own definitions disagree (unplaced).
+    pub scoped: BTreeMap<String, BTreeMap<String, Option<u32>>>,
 }
 
 impl Default for Coh003Options {
@@ -81,6 +86,7 @@ impl Default for Coh003Options {
             .to_vec(),
             trivial: CohOptions::default().trivial,
             defined: None,
+            scoped: BTreeMap::new(),
         }
     }
 }
@@ -185,9 +191,11 @@ fn collect_calls(term: &Term, unit: NodeId, syntax: &DefUseSyntax) -> Vec<(NodeI
 }
 
 /// Splits `found` into calls placed on a layer and callees no layer knows.
+// frob:ticket 01M9WV73N1PRGMC7VDTQHWEDJ0
 fn place_calls(
     found: Vec<(NodeId, String)>,
     opts: &Coh003Options,
+    scope: Option<&str>,
 ) -> (Vec<LayeredCall>, BTreeSet<String>) {
     let mut placed = Vec::new();
     let mut unknown = BTreeSet::new();
@@ -199,7 +207,12 @@ fn place_calls(
             trace!(%callee, "coh003 index operator is layer-neutral");
             continue;
         }
-        let layer = if let Some(&l) = opts.layers.get(&callee) {
+        let local = scope
+            .and_then(|s| opts.scoped.get(s))
+            .and_then(|m| m.get(&callee));
+        let layer = if let Some(&l) = local {
+            l
+        } else if let Some(&l) = opts.layers.get(&callee) {
             Some(l)
         } else if opts.primitive_calls.contains(&callee) {
             trace!(%callee, "coh003 built-in is layer-neutral");
@@ -227,11 +240,23 @@ fn place_calls(
 
 /// Judge `unit` of `term` (language tag `lang`); a language without syntax tables is Clean.
 pub fn coh003(term: &Term, lang: &str, unit: NodeId, opts: &Coh003Options) -> Coh003 {
+    coh003_in_scope(term, lang, unit, opts, None)
+}
+
+/// [`coh003`] for a unit living in `scope` (its crate): names defined in several scopes resolve in `scope` first.
+// frob:ticket 01M9WV73N1PRGMC7VDTQHWEDJ0
+pub fn coh003_in_scope(
+    term: &Term,
+    lang: &str,
+    unit: NodeId,
+    opts: &Coh003Options,
+    scope: Option<&str>,
+) -> Coh003 {
     let Some(syntax) = syntax_for(lang) else {
         return Coh003::Clean;
     };
     let found = collect_calls(term, unit, syntax);
-    let (placed, unknown) = place_calls(found, opts);
+    let (placed, unknown) = place_calls(found, opts, scope);
     let top = placed.iter().map(|c| c.layer).max();
     let bottom = placed.iter().map(|c| c.layer).min();
     debug!(unit = ?unit, placed = placed.len(), unknown = unknown.len(), ?top, ?bottom, "coh003 judged");
