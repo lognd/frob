@@ -1,0 +1,10 @@
+kind = "create"
+title = "grimble: acceptance level drives the actor entry affordance vs e2e (decide and implement)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+body = "See docs/design/grimble/step-properties.md (when committed)."
+at = "2026-12-15T14:06:44Z"
+actor = "lognd"
+rev = 1
