@@ -2,7 +2,8 @@
 id = "01M9GB7A51SEFJF1E40ETXYJD5"
 title = "frob ticket update --add-acceptance does not warn when the ticket already has an equal or near-equal criterion"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
