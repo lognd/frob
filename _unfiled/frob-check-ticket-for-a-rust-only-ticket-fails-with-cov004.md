@@ -2,7 +2,8 @@
 id = "01M9G9VR4M6G6RDX10MY56A1FQ"
 title = "frob check --ticket for a Rust-only ticket fails with COV004 javascript (a language the ticket did not touch) while frob land passes: scoped check and land disagree"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"
