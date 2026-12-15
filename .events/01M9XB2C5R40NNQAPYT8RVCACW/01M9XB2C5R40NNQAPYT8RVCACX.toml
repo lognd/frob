@@ -1,0 +1,10 @@
+kind = "create"
+title = "prevention: cargo-deny wrapper bans for owned third-party crates"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 2
+body = "deny.toml [bans] deny with wrappers for globset, walkdir, ignore, gix, jiff, ulid, blake3, sha2, tree-sitter*, toml_edit; start with today's users as wrappers and shrink. Source: docs/design/library-reuse-audit.md section 7.1 rule 1."
+at = "2026-12-15T17:12:42Z"
+actor = "lognd"
+rev = 1
