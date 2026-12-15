@@ -2,7 +2,8 @@
 id = "01M9PTHJKKE0H25QF8VY13BP97"
 title = 'crunk: [lint] severity "warn" is ignored (findings stay error, exit 1), though docs and the shipped preset use it'
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
