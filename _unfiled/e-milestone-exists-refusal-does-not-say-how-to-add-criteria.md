@@ -2,7 +2,8 @@
 id = "01M9G9SW4MPS8NTXJ8R9DV7TKF"
 title = "E-MILESTONE-EXISTS refusal does not say how to add criteria to an existing milestone"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
