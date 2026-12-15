@@ -2,7 +2,8 @@
 id = "01M9PD1E6Z4R4XKBMZ1N3K2Z3N"
 title = "frob check red: pipe-table links invisible to DOC007, snapshot defer text parsed as directive, COH001/TESTQ001 in gob-cli"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
