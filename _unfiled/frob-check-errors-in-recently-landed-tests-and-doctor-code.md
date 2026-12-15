@@ -2,7 +2,8 @@
 id = "01M9Q60VQFQEZP0SM24XSB73ZT"
 title = "frob check errors in recently landed tests and doctor code"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
