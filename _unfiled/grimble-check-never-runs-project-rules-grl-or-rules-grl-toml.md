@@ -2,7 +2,8 @@
 id = "01M9BTVAA4YFN5S2XWYNGP7R16"
 title = "grimble check never runs project rules/*.grl or rules/*.grl.toml although rule new scaffolds them"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"
