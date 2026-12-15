@@ -2,7 +2,8 @@
 id = "01M9TXXYN9TGTSFXV4MZDCJJNM"
 title = "docs: design proposal for vmodel v2 (type-checked specification)"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
