@@ -2,7 +2,8 @@
 id = "01M9PYCZRVS1VCQ543FPW1TY6K"
 title = "Crashed claim-eviction recovery (complete_crashed_eviction) and evict_batch are built and tested but never called, so a crash between delete and record strands the ticket in-progress"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
