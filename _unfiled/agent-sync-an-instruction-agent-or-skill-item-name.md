@@ -2,7 +2,8 @@
 id = "01M9NHZQ91B173NMADGEC3G3HT"
 title = "agent sync: an instruction, agent or skill item name containing a backslash writes outside the agent home on Windows"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
