@@ -2,7 +2,8 @@
 id = "01M9PNDW035XN9WDYBQ0RY0K60"
 title = "docs: no guide covers ticket triage/proposals, grimble scenarios (show/trace) and rule authoring"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
