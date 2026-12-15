@@ -1,0 +1,10 @@
+kind = "create"
+title = "grimble: step-level within DURATION with timeout outcome and retry arithmetic"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+body = "See docs/design/grimble/step-properties.md (when committed)."
+at = "2026-12-15T14:06:43Z"
+actor = "lognd"
+rev = 1
