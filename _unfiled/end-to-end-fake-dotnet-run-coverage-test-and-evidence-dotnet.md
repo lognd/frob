@@ -2,7 +2,8 @@
 id = "01M62ZVPV0Z5MYVNJE04RXXRNQ"
 title = "End-to-end fake-dotnet run_coverage test and [evidence.dotnet] path in the coverage plan"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
