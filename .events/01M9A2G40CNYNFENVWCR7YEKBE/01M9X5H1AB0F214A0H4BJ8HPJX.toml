@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "fixed"
+reason = "fixed in 0e4af42ef8 on experimental (bulk-closed by triage)"
+at = "2026-12-15T15:35:51Z"
+actor = "lognd"
+rev = 1

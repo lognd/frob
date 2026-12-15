@@ -2,7 +2,8 @@
 id = "01M9A2G40CNYNFENVWCR7YEKBE"
 title = "COLOR002 property prefix typo"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
