@@ -2,7 +2,8 @@
 id = "01M9A2G3NH7BYKMXQ22P7BNBFJ"
 title = "crunk scale property lists miss logical properties and the font shorthand"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
