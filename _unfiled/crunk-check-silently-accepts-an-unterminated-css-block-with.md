@@ -2,7 +2,8 @@
 id = "01M9KRRKE1CH0C32G3VTZ7CM80"
 title = "crunk check silently accepts an unterminated CSS block with no parse warning"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
