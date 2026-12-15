@@ -2,7 +2,8 @@
 id = "01M9PZC1D5XNS18HASX7SMYV48"
 title = "frob init pins tickets.ref and check.base to the branch at init time (master); renaming to main breaks ticket new and --ticket checks, frob doctor does not flag the stale base"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
