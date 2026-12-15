@@ -1,0 +1,9 @@
+kind = "create"
+title = "merge-train path applies the base tip's frob-baseline.toml like land"
+type = "bug"
+category = "todo"
+priority = "medium"
+points = 3
+at = "2026-12-15T09:20:54Z"
+actor = "lognd"
+rev = 1
