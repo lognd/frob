@@ -2,7 +2,8 @@
 id = "01M9P6BQPS223C19SWGMWSTFRZ"
 title = "frob land --wait without a value errors; give it a default"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
