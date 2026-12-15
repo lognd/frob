@@ -1,0 +1,1 @@
+A red `frob land` now says that land ignores a `frob-baseline.toml` adopted on the ticket branch (unlike `frob check --ticket`) and names the remedy (adopt the baseline on the base branch, or fix the findings).

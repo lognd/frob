@@ -1414,7 +1414,8 @@ fn verify_check(
             return Err(flaky_refusal(&verdict.new, handle));
         }
     }
-    Err(refuse(&scoped, &verdict, (handle, base)))
+    let has_baseline = wt_path.join(gob_rules::BASELINE_FILE).is_file();
+    Err(refuse(&scoped, &verdict, (handle, base), has_baseline))
 }
 
 /// Rule id of a tool stage failure.
@@ -1537,11 +1538,24 @@ fn record_recheck(
     *cone = r.cone;
 }
 
+/// What to add to a red refusal when the branch carries a `frob-baseline.toml`: land does not honour it.
+// frob:ticket 01M9VZ6KQW5S6KW7N9QSEDWC94
+fn baseline_hint(has_baseline: bool, base: &str) -> String {
+    if !has_baseline {
+        return String::new();
+    }
+    format!(
+        "; note: land judges new findings against {base}, not against a frob-baseline.toml adopted on this branch (frob check --ticket honours it, land does not, so a branch cannot baseline its own findings away); adopt the baseline on {base} first, or fix the findings; `frob dismiss` does not unblock land"
+    )
+}
+
+// frob:ticket 01M9VZ6KQW5S6KW7N9QSEDWC94
 /// The `E-LAND-CHECK-RED` refusal naming only the new blocking findings of `verdict`.
 fn refuse(
     report: &frob_check::CheckReport,
     verdict: &ratchet::Verdict,
     (handle, base): (&str, &str),
+    has_baseline: bool,
 ) -> LandError {
     let new = &verdict.new;
     let (non_blocking, pre_existing) = (verdict.non_blocking, verdict.pre_existing.len());
@@ -1572,6 +1586,7 @@ fn refuse(
         )
         .ok();
     }
+    tail.push_str(&baseline_hint(has_baseline, base));
     if is_timeout_only(new) {
         return timeout_refusal(new, handle);
     }
@@ -2618,6 +2633,17 @@ mod tests {
         assert!(push_ledger(&repo, &orphan, &mut warnings));
         let out = git(&repo, &origin, &["rev-parse", "frob-tickets"]).expect("spawn git");
         assert!(out.ok(), "origin has the ledger branch: {}", out.text);
+    }
+
+    // frob:ticket 01M9VZ6KQW5S6KW7N9QSEDWC94
+    // frob:tests crates/frob-land/src/land.rs::baseline_hint
+    #[test]
+    fn a_branch_baseline_is_named_as_ignored_by_land_with_the_remedy() {
+        assert_eq!(baseline_hint(false, "main"), "");
+        let hint = baseline_hint(true, "main");
+        assert!(hint.contains("not against a frob-baseline.toml adopted on this branch"));
+        assert!(hint.contains("adopt the baseline on main first, or fix the findings"));
+        assert!(hint.contains("`frob dismiss` does not unblock land"));
     }
 
     fn note(rule: &str, message: &str) -> ratchet::FindingNote {

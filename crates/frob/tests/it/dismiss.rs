@@ -21,6 +21,7 @@ fn a_dismissal_with_a_reason_is_recorded_in_the_precision_history() {
     );
     assert_eq!(code, 0, "{stdout}{stderr}");
     assert!(stdout.contains("abc123"), "{stdout}");
+    assert!(stdout.contains("does not unblock `frob land`"), "{stdout}");
     let found = walk(dir.path())
         .into_iter()
         .find(|p| p.file_name().is_some_and(|n| n == "precision-history.json"))
