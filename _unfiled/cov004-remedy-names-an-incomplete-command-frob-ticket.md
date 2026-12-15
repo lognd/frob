@@ -2,7 +2,8 @@
 id = "01M9G9QGFP0DXDBRMBBGR3E6Z2"
 title = "COV004 remedy names an incomplete command: frob ticket evidence add needs a ticket and --provider"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
