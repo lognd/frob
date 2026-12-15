@@ -1,0 +1,9 @@
+kind = "create"
+title = "DUP002 fires on field-only struct declarations and one-line accessors with no shared logic; skip them or raise the token floor"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 3
+at = "2026-12-15T04:26:02Z"
+actor = "lognd"
+rev = 1
