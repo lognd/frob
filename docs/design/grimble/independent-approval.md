@@ -18,6 +18,10 @@ One purpose: replace "every approval needs a human attester at a terminal" with 
 
    The tool **recommends an agent review of the work** whenever the override is used (`frob review run`), so that a second opinion exists even though it does not satisfy the tier. The override is not available once a second principal is listed, and an agent cannot use it.
 
+3. **The `human` tier is satisfiable by an independent reviewer principal, which may be an AI (owner ruling, 2026-12-15).** The hard rule is independence, not humanity: the author of a subject never approves their own subject. An AI author cannot ack its own work, and a reviewer must not share the author's session or identity. A human is still required wherever a rule says so by name (for example a crunk kind marked `human`, or the single-member override above). Where this contradicts a section body that reads `human` as "a person", this ruling holds.
+
+   **This does not change what is currently merged.** The capability fail-closed merge stays gated until the approval mechanism exists and the 18 agent-added accepts in `design/model.grmb` are independently approved.
+
 Open decisions 1, 4, 5 and 6 of section 11: the owner left them to the coordinator ("make the best decisions"); on 2026-12-15 the coordinator took the recommended option in each, **provisionally** and revisable by the owner pre-v1: (1) A, `dual` default with a short `grant-high` list at `human`; (4) A, `[[approval]]` in each product lock and verdict documents on the ledger; (5) A, stale audit items are a Warn at release; (6) A, keep HUMAN001/002 and CAP005 ids, change messages.
 
 ## 1. Verdict

@@ -62,7 +62,7 @@ Ordered by how much is built on the wrong side. Each needs a decision or an edit
 | 14 | PLAN063 slug | step-properties 6: `plan-fact-refuted` | code-proofs 12: `plan-keyword-refuted` (proposed) |
 | 15 | `always S uses A` | distributed-stacks 3.2: "reaches on some path" | language-audit 5.3: readers take it as "every path" |
 | 16 | Derived or written | step-properties 3.3, 3.4: the author writes `timeout` and `S` in each arm | code-proofs 8.5: both are derived |
-| 17 | Who approves an exception | capabilities 10: an attester at a TTY | independent-approval 4: a tier per class, no person needed below `human` |
+| 17 | Who approves an exception | capabilities 10: an attester at a TTY | independent-approval 4: a tier per class; any tier is satisfiable by an independent reviewer (may be an AI), never by the subject's author; a person only where a rule names one |
 | 18 | `manual` | keyword-renames 3: "unchanged" | evidence-strength 3: `verified_by manual` deleted |
 | 19 | Rule severity | grmb-rules 16.1 to 16.5: Warn and Advisory columns | SR 6.1.1: Error only (grmb-rules notes this itself) |
 | 20 | What is frozen | README.md, Stability: the grammar and keyword table of major 2 are frozen at 0.533 | keyword-renames 1: pre-v1, words are renamed with no alias |
