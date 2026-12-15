@@ -53,3 +53,13 @@ vmodel req_g {
   satisfies need_a;
   runnable "tests/t.rs::later"; // planned: lithos task ticket=T10
 }
+
+vmodel need_b { kind artifact; level requirements; }
+
+vmodel req_h { kind artifact; level requirement_spec; satisfies need_b; verified_by "cases/stub1"; }
+
+vmodel req_i { kind artifact; level requirement_spec; satisfies need_b; verified_by "cases/real1"; }
+
+vmodel req_j { kind artifact; level requirement_spec; satisfies need_b; verified_by "cases/stub2/"; }
+
+vmodel req_k { kind artifact; level requirement_spec; satisfies need_b; verified_by "cases/**"; }

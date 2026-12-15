@@ -233,3 +233,16 @@ fn vmodel_flag_is_read_only() {
         String::from_utf8_lossy(&out.stdout)
     );
 }
+
+// frob:ticket 01M9WV4WN6QYQ4NT1TKQBERC9K
+// frob:tests crates/grimble/tests/it/vmodel_status.rs::case_directory_selector_resolves_by_its_expect_toml
+#[test]
+fn case_directory_selector_resolves_by_its_expect_toml() {
+    let dir = corpus();
+    let v = report(dir.path());
+    let states: Vec<String> = ["req_h", "req_i", "req_j", "req_k"]
+        .iter()
+        .map(|id| node(&v, id)["state"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(states, ["stub", "bound", "stub", "stub"], "{v}");
+}

@@ -321,7 +321,11 @@ Follow-up tickets (each its own small PR, in order):
 1. Sibling timeout / unparsable output fails `frob land` (exists: 01M9TY86KFYMF49J3CF0H391B2).
 2. Slice 1: `status --vmodel`, `default_status`, exclude, two Advisory rules (9.2).
 3. `planned` marker as a rule input: VMOD013, SYS011/MDL005 suppression, ticket naming (3.4).
-4. Case evidence kind and stub handling; `[[vmodel.ids]]` schemes.
+4. Case evidence kind and stub handling; `[[vmodel.ids]]` schemes. **Done for case evidence** (decisions below); `[[vmodel.ids]]` stays open because it materializes nodes from doc tables (4.2), which is item 10's ground.
+   - A selector names a case as a directory with an `expect.toml`: a bare literal path (`cases/a`), the same with a trailing slash, a path to a file inside it, or a glob over its files.
+   - `status = "stub"` in that `expect.toml` is a stub case; any other `expect.toml` (no `status`, or any other value) is a real case.
+   - A clause that covers several case directories takes the weakest of them (one stub among ten real cases makes the clause `stub`), the same rule as several evidence items in 2.3. Earlier slice 1 read any real case as `bound`.
+   - The markers are fixed at `expect.toml` and `status = "stub"` for now. The `[vmodel.evidence.case]` table (marker file, stub value, `exercises` for VMOD018) is not read yet and lands with VMOD018, when a second key exists to configure.
 5. `frob:satisfies`, `frob:verifies`, `frob:doc` derivation and VMOD012.
 6. `status` field, gradual severities, the one rule table (3.2).
 7. Digest and PLAN052 per 4.4.

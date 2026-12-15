@@ -302,23 +302,38 @@ pub fn planned_marker(text: &str, start: usize, end: usize) -> Option<Marker> {
     })
 }
 
-/// The state of a case path: `Some(true)` for a stub case, `Some(false)` for a real one, `None` when
-/// the path is no case (no `expect.toml` beside it).
-fn case_stub(path: &str, input: &VInput<'_>) -> Option<bool> {
-    let expect = if path == "expect.toml" || path.ends_with("/expect.toml") {
-        path.to_owned()
-    } else {
-        let dir = path.rsplit_once('/').map_or("", |(d, _)| d);
-        if dir.is_empty() {
-            "expect.toml".to_owned()
-        } else {
-            format!("{dir}/expect.toml")
-        }
-    };
-    if !input.walk.contains(&expect) {
+/// The `expect.toml` a matched path belongs to: the file itself, or the one beside it.
+// frob:ticket 01M9WV4WN6QYQ4NT1TKQBERC9K
+fn expect_of(path: &str) -> String {
+    if path == "expect.toml" || path.ends_with("/expect.toml") {
+        return path.to_owned();
+    }
+    match path.rsplit_once('/') {
+        Some((dir, _)) if !dir.is_empty() => format!("{dir}/expect.toml"),
+        _ => "expect.toml".to_owned(),
+    }
+}
+
+/// The case directory a selector names as a bare literal path (`cases/a`, `cases/a/`), as the
+/// `expect.toml` inside it. A glob or a `::` selector is never read as a directory.
+// frob:ticket 01M9WV4WN6QYQ4NT1TKQBERC9K
+fn bare_dir_expect(cr: &ClauseResult) -> Option<String> {
+    let text = cr.clause.selector_text.as_deref()?.trim().trim_matches('"');
+    let dir = text.trim_end_matches('/');
+    if dir.is_empty() || dir.contains(|c| "*?[]{}!&|()".contains(c)) || dir.contains("::") {
         return None;
     }
-    let text = (input.read)(&expect)?;
+    Some(format!("{dir}/expect.toml"))
+}
+
+/// Whether the `expect.toml` at `expect` marks a stub case: `Some(true)` for a stub, `Some(false)`
+/// for a real case, `None` when no such file is in the walk.
+// frob:ticket 01M9WV4WN6QYQ4NT1TKQBERC9K
+fn expect_is_stub(expect: &str, input: &VInput<'_>) -> Option<bool> {
+    if !input.walk.contains(expect) {
+        return None;
+    }
+    let text = (input.read)(expect)?;
     let stub = toml::from_str::<toml::Table>(&text)
         .ok()
         .and_then(|t| {
@@ -366,20 +381,28 @@ fn has_test_unit(cr: &ClauseResult) -> bool {
         .any(|(h, _)| h.status == Status::Must && is_test_unit(&h.symref))
 }
 
-/// The state a clause's case paths give: bound by a real case, stub when only stubs, else missing.
+/// The state a clause's cases give: the weakest of the distinct case directories it covers (`stub`
+/// when any is a stub, `bound` when all are real), `missing` when it covers none. A bare directory
+/// path (`cases/a`) is a case when `cases/a/expect.toml` exists.
 // frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
+// frob:ticket 01M9WV4WN6QYQ4NT1TKQBERC9K
 fn case_path_state(cr: &ClauseResult, input: &VInput<'_>) -> EvState {
-    let cases: Vec<bool> = cr
+    let expects: BTreeSet<String> = cr
         .paths
         .iter()
-        .filter_map(|p| case_stub(p, input))
+        .map(|p| expect_of(p))
+        .chain(bare_dir_expect(cr))
         .collect();
-    if cases.iter().any(|stub| !stub) {
-        EvState::Bound
-    } else if !cases.is_empty() {
+    let stubs: Vec<bool> = expects
+        .iter()
+        .filter_map(|e| expect_is_stub(e, input))
+        .collect();
+    if stubs.is_empty() {
+        EvState::Missing
+    } else if stubs.contains(&true) {
         EvState::Stub
     } else {
-        EvState::Missing
+        EvState::Bound
     }
 }
 
