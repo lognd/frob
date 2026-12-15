@@ -200,6 +200,9 @@ pub fn is_cap_exception_rule(rule: &str) -> bool {
     matches!(rule, "CAP001" | "CAP002")
 }
 
+/// Atoms whose atom-wide `accept` is refused outright: each is a high grant (debt-forms.md 6.2).
+const ATOM_WIDE_REFUSED: [&str; 2] = ["process.spawn", "eval"];
+
 /// The guard rules: they police the policy itself, so no exception may park them.
 ///
 /// Each maps to the fix the reviewer should ask for instead (audit 16 F3).
@@ -2188,6 +2191,29 @@ impl<'a> Checker<'a> {
                 span,
                 "`reason=` needs `at=`: an unknown is vouched for one site, never for the whole atom"
                     .to_owned(),
+                anchor,
+            );
+        }
+        // frob:ticket 01M9XWQH2SAJNKJCZJQ3QM6R8G
+        // An atom-wide accept of a high-grant atom is a dated grant (debt-forms.md 6.2): refused.
+        if x.kind == crate::ast::ExcKind::Accept
+            && is_cap_exception_rule(&x.rule.text)
+            && !x.attrs.iter().any(|a| a.key.text == "at")
+            && let Some(atom) = x.attrs.iter().find_map(|a| match &a.value.value {
+                Value::Str(s) if a.key.text == "atom" && ATOM_WIDE_REFUSED.contains(&s.trim()) => {
+                    Some(s.trim())
+                }
+                _ => None,
+            })
+        {
+            self.raise(
+                "MDL013",
+                None,
+                file,
+                span,
+                format!(
+                    "an atom-wide `accept` of `{atom}` is a grant with a date on it; name the site with `at=`, or write a reviewed `may {atom}` grant"
+                ),
                 anchor,
             );
         }
