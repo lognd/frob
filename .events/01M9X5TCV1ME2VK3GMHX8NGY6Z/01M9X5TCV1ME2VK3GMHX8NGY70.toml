@@ -1,0 +1,10 @@
+kind = "create"
+title = "grimble: boundary enforcer checked by entry port, via only on ambiguity"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+body = "Design in docs/design/grimble/boundaries.md when it lands."
+at = "2026-12-15T15:40:57Z"
+actor = "lognd"
+rev = 1
