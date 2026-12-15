@@ -1,0 +1,10 @@
+kind = "create"
+title = "ci: frob check takes 12 minutes, find a cache or cone selection speedup"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 5
+body = "Profile frob check in CI; look at caching and cone selection."
+at = "2026-12-15T14:06:53Z"
+actor = "lognd"
+rev = 1
