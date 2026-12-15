@@ -2,7 +2,8 @@
 id = "01M9NB9K7VT8WJYVGQ5CNFJ9K7"
 title = "grimble C#: a function-local variable named like a type (File) silently blinds every use of that type in the file"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
