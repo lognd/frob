@@ -2,7 +2,8 @@
 id = "01M9PY6WNNRGHJFCWZS9MBXCX7"
 title = "lithos: frob evidence python -c refusal (E-EVIDENCE-FLAG) message should say what to use instead"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
