@@ -2,7 +2,8 @@
 id = "01M9NNF68N1CJADVY47G2BY1CZ"
 title = "Handle typed without the ~ fails 'no ticket matches' with remedy ticket list; show and accept the handle form"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
