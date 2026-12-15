@@ -2,7 +2,8 @@
 id = "01M9WV4WN6QYQ4NT1TKQBERC9K"
 title = "vmodel v2: case-directory evidence with stub handling"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"
