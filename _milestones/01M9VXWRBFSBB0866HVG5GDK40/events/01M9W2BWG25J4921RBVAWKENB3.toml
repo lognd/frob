@@ -1,0 +1,7 @@
+kind = "criterion"
+op = "remove"
+position = 1
+moved = [0]
+at = "2026-12-15T05:21:22Z"
+actor = "lognd"
+rev = 1
