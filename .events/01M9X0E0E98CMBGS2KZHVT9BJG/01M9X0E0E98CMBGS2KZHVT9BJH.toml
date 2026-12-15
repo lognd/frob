@@ -1,0 +1,10 @@
+kind = "create"
+title = "caps: Rust method call on unknown-type receiver becomes a May use"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+body = "From the capability review (docs/design/grimble/capabilities.md); hardening list in priority order."
+at = "2026-12-15T14:06:49Z"
+actor = "lognd"
+rev = 1
