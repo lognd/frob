@@ -2,7 +2,8 @@
 id = "01M9ME7NEHBHKWFN97TNPDCX5R"
 title = "conn.sendall on an accepted socket is an unresolved net.connect use, which also hides CAP002 for net.connect grants"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
