@@ -232,6 +232,7 @@ Materialized: yes.
 |---|---|---|---|---|
 | `accept_max_days` | `u64` | `90` | no | The longest an `accept` may run, in days from today: a later `until=` is MDL013. Values above 3650 are clamped to 3650. `owner=` is a free identifier or an email address and is recorded, never resolved against a directory. |
 | `default_proof` | `String` | `"L1"` | no | The proof rung (`L1`..`L5`) of a claim that writes no `proof` clause (grmb-spec 4.4); above `L1` it needs evidence or `assumed` (CLAIM003). |
+| `dup_min_fn_tokens` | `u64` | `30` | no | Tokens a function body needs before DUP006 compares it, so tiny getters do not flood findings; 0 turns DUP006 off. |
 | `dup_min_occurrences` | `u64` | `3` | no | Disjoint copies a block needs before DUP001 fires; below 2 turns the rule off. |
 | `dup_min_tokens` | `u64` | `50` | no | Tokens a window needs to count as a DUP001 clone; 0 turns the rule off. |
 | `dup_owners` | `Vec<String>` | `[]` | no | Crates whose public functions DUP006 protects from copies (`gob-path`, `gob-fs`, ...): a function elsewhere with the same statement shapes at a 30-token floor fires; empty turns the rule off. |

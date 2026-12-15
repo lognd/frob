@@ -91,6 +91,30 @@ fn run_owned(
     dup_scan: bool,
     owners: &[String],
 ) -> Vec<Verdict> {
+    run_floor(
+        root,
+        large_lines,
+        dup_min_tokens,
+        dup_min_occurrences,
+        changed,
+        dup_scan,
+        owners,
+        30,
+    )
+}
+
+/// Like [`run_owned`] with the `dup_min_fn_tokens` floor given.
+#[allow(clippy::too_many_arguments)]
+fn run_floor(
+    root: &Path,
+    large_lines: usize,
+    dup_min_tokens: usize,
+    dup_min_occurrences: usize,
+    changed: &BTreeSet<String>,
+    dup_scan: bool,
+    owners: &[String],
+    dup_min_fn_tokens: usize,
+) -> Vec<Verdict> {
     let walked = gob_walk::walk(root, &gob_walk::WalkConfig::default()).expect("walk");
     let code = Code::build(root, &walked.files);
     let graph = grimble_bind::edges::build_graph(root, &code);
@@ -113,6 +137,7 @@ fn run_owned(
         changed,
         dup_scan,
         dup_owners: owners,
+        dup_min_fn_tokens,
         is_engine_entry: &|_| false,
     })
     .findings
@@ -334,6 +359,7 @@ fn empty_repository_makes_the_rules_not_applicable() {
         changed: &BTreeSet::new(),
         dup_scan: false,
         dup_owners: &[],
+        dup_min_fn_tokens: 30,
         is_engine_entry: &|_| false,
     });
     let ids: Vec<_> = report.not_applicable.keys().copied().collect();
@@ -378,6 +404,7 @@ fn a_repository_without_rust_makes_vis001_not_applicable_beside_the_rules_with_n
         changed: &BTreeSet::new(),
         dup_scan: false,
         dup_owners: &[],
+        dup_min_fn_tokens: 30,
         is_engine_entry: &|_| false,
     });
     let ids: Vec<_> = report.not_applicable.keys().copied().collect();
@@ -420,6 +447,7 @@ fn a_rust_repository_without_pub_free_functions_makes_vis001_not_applicable() {
         changed: &BTreeSet::new(),
         dup_scan: false,
         dup_owners: &[],
+        dup_min_fn_tokens: 30,
         is_engine_entry: &|_| false,
     });
     assert!(report.not_applicable.contains_key("VIS001"));
@@ -716,6 +744,7 @@ fn dead_messages(root: &Path, is_entry: &dyn Fn(&str) -> bool) -> Vec<String> {
         changed: &BTreeSet::new(),
         dup_scan: false,
         dup_owners: &[],
+        dup_min_fn_tokens: 30,
         is_engine_entry: is_entry,
     });
     report
@@ -778,6 +807,7 @@ fn large_on_an_unreadable_file_is_unresolved() {
         changed: &BTreeSet::new(),
         dup_scan: false,
         dup_owners: &[],
+        dup_min_fn_tokens: 30,
         is_engine_entry: &|_| false,
     })
     .findings;
@@ -973,6 +1003,7 @@ fn a_single_file_with_no_edges_still_runs_the_other_rules() {
         changed: &BTreeSet::new(),
         dup_scan: false,
         dup_owners: &[],
+        dup_min_fn_tokens: 30,
         is_engine_entry: &|_| false,
     });
     for id in ["LARGE001", "DEAD001", "DUP001"] {
@@ -1049,4 +1080,32 @@ fn dup006_reports_a_renamed_copy_of_an_owner_function() {
 fn dup006_is_off_without_owners() {
     // frob:tests crates/grimble-arch/src/rules/dup006.rs::Dup006
     assert!(dup006(COPY, &[]).is_empty());
+}
+
+#[test]
+fn dup006_skips_a_function_under_dup_min_fn_tokens() {
+    // frob:tests crates/grimble-arch/src/lib.rs::check_dup_owner
+    // frob:ticket 01M9XZ9KFZN6DHA4H7VSCJZ26M
+    let owners = ["own".to_owned()];
+    let dir = tempfile::tempdir().expect("tempdir");
+    owner_crate(dir.path());
+    write(dir.path(), "app/src/lib.rs", COPY);
+    let count = |floor| {
+        run_floor(
+            dir.path(),
+            400,
+            50,
+            3,
+            &BTreeSet::new(),
+            false,
+            &owners,
+            floor,
+        )
+        .iter()
+        .filter(|f| f.rule == "DUP006")
+        .count()
+    };
+    assert_eq!(count(30), 1);
+    assert_eq!(count(10_000), 0);
+    assert_eq!(count(0), 0);
 }

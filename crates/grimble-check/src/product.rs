@@ -758,6 +758,7 @@ fn arch_report(
         changed,
         dup_scan: table.scan_enabled(),
         dup_owners: &table.dup_owners,
+        dup_min_fn_tokens: usize::try_from(table.dup_min_fn_tokens).unwrap_or(usize::MAX),
         is_engine_entry: &is_entry,
     })
 }
@@ -925,9 +926,10 @@ fn reports(
     // The unity pack roots engine messages for DEAD001, so enabling it changes the report.
     let vocab = unity_vocab(&cx.core.root);
     let arch_kind = format!(
-        "arch-{}-{}-{changed_digest}-{}-{}",
+        "arch-{}-{}-{changed_digest}-{}-{}-{}",
         table.dup_min_tokens,
         table.dup_min_occurrences,
+        table.dup_min_fn_tokens,
         u8::from(table.scan_enabled()),
         u8::from(vocab.is_some())
     );

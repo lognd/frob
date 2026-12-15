@@ -84,8 +84,8 @@ pub const DUP_SCAN: &str = "DUP005";
 /// Rule id of the owner-clone rule: a function outside an owner crate that copies an owner's public function.
 pub const DUP_OWNER: &str = "DUP006";
 
-/// Token floor of a `DUP006` function; far below the window size because owner functions are short.
-pub const DUP_OWNER_MIN_TOKENS: usize = 30;
+/// Default token floor of a `DUP006` function (the `dup_min_fn_tokens` knob); far below the window size because owner functions are short.
+pub const DUP_OWNER_MIN_TOKENS: u64 = 30;
 
 /// Default tokens a window needs to count as a clone; shorter repeats are idiom, not copy and paste.
 pub const DUP_MIN_TOKENS: u64 = 50;
@@ -115,6 +115,9 @@ pub struct ArchInput<'a> {
     pub dup_scan: bool,
     /// Crates whose public functions `DUP006` protects from copies; empty turns the rule off (not applicable).
     pub dup_owners: &'a [String],
+    /// Tokens a function needs before `DUP006` compares it, so tiny getters do not flood findings ([`DUP_OWNER_MIN_TOKENS`] by default); 0 turns `DUP006` off.
+    // frob:ticket 01M9XZ9KFZN6DHA4H7VSCJZ26M
+    pub dup_min_fn_tokens: usize,
     /// True for a method name the active engine pack calls itself (`Update`); `DEAD001` treats such C# methods as live roots.
     pub is_engine_entry: &'a dyn Fn(&str) -> bool,
 }
@@ -207,7 +210,7 @@ fn check_dup_owner(input: &ArchInput<'_>, report: &mut ArchReport) {
         input.read,
         input.crates,
         input.dup_owners,
-        DUP_OWNER_MIN_TOKENS,
+        input.dup_min_fn_tokens,
     );
     report.subjects.insert(DUP_OWNER, lexed);
     report.findings.extend(findings);

@@ -286,6 +286,10 @@ pub struct GrimbleTable {
     // frob:ticket 01M9XB2DCMCBM0CXVBFZGE8T60
     #[config(default = Vec::new())]
     pub dup_owners: Vec<String>,
+    /// Tokens a function body needs before DUP006 compares it, so tiny getters do not flood findings; 0 turns DUP006 off.
+    // frob:ticket 01M9XZ9KFZN6DHA4H7VSCJZ26M
+    #[config(default = grimble_arch::DUP_OWNER_MIN_TOKENS)]
+    pub dup_min_fn_tokens: u64,
     /// The proof rung (`L1`..`L5`) of a claim that writes no `proof` clause (grmb-spec 4.4); above `L1` it needs evidence or `assumed` (CLAIM003).
     #[config(default = "L1".to_owned())]
     pub default_proof: String,
