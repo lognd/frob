@@ -2,7 +2,8 @@
 id = "01M9GMK7HTPJZJPS7PCR4MXWVW"
 title = "mirror repo owner/name from frob.toml or a remote may carry dot segments that retarget the authenticated GitHub API path"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
