@@ -1,0 +1,9 @@
+kind = "create"
+title = "reserved words RW4-RW6: SYS014 public-outside-surface rule, transport link rule or deletion, docs"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+at = "2026-12-15T20:51:03Z"
+actor = "lognd"
+rev = 1
