@@ -295,13 +295,13 @@ pub(crate) fn owner_clones(
             .get(&u.path)
             .is_some_and(|c| owners.iter().any(|o| o == c))
     };
-    let mut owned: BTreeMap<u128, &Unit> = BTreeMap::new();
+    let mut originals: BTreeMap<u128, &Unit> = BTreeMap::new();
     for u in units.iter().filter(|u| u.public && is_owner(u)) {
-        owned.entry(u.shape).or_insert(u);
+        originals.entry(u.shape).or_insert(u);
     }
     let mut found = Vec::new();
     for u in units.iter().filter(|u| !is_owner(u)) {
-        let Some(owner) = owned.get(&u.shape) else {
+        let Some(owner) = originals.get(&u.shape) else {
             continue;
         };
         tracing::debug!(unit = %u.name, owner = %owner.name, "owner clone");
