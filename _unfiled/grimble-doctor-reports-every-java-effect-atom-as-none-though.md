@@ -2,7 +2,8 @@
 id = "01M9NB59N9V28GDHEKZGHVQG3Y"
 title = "grimble doctor reports every Java effect atom as none though Java effects resolve in check"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
