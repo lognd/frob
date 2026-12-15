@@ -2,7 +2,8 @@
 id = "01M9P6BS1DN9Y9EYZ8EV39JPD5"
 title = "crates/*/* workspace members trigger REL002"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
