@@ -1,0 +1,1 @@
+A failed latest evidence record now says so in the `E-EVIDENCE-MISSING` refusal (the code is unchanged): the message names the failed record and its exit code instead of only asking for a measured record.

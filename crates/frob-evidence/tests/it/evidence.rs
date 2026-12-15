@@ -182,6 +182,44 @@ fn failing_runs_and_unmeasured_records_do_not_satisfy_the_guard() {
     assert_eq!(EvidenceGuard::from_records(&[rec], &st).measured(), 0);
 }
 
+// frob:ticket 01M9WH4FZN2YV5W3D7EQV3DSHF
+#[test]
+fn a_failed_latest_record_is_named_in_the_refusal_under_the_stable_code() {
+    // frob:tests crates/frob-evidence/src/guard.rs::EvidenceGuard.check
+    let dir = repo("base");
+    let ledger = ledger(dir.path());
+    let st = store(dir.path(), 16_384);
+    let (id, handle) = ticket(&ledger, TicketType::Task);
+    ledger
+        .transition(id, frob_ledger::model::Category::InProgress, None, None)
+        .expect("start");
+    let mut rec = hash_file(
+        dir.path(),
+        "data.txt",
+        &[],
+        frob_ledger::model::Stamp::from_unix(1_800_000_000),
+    )
+    .expect("hash");
+    rec.passed = Some(false);
+    rec.exit_code = Some(101);
+    let guard = EvidenceGuard::from_records(&[rec], &st);
+    let err = ledger
+        .close(id, Some(Outcome::Done), None, &[&guard])
+        .expect_err("failed evidence");
+    match err {
+        LedgerError::GuardRefused { code, message, .. } => {
+            assert_eq!(code, CODE_MISSING);
+            assert!(
+                message.contains("latest evidence record failed"),
+                "{message}"
+            );
+            assert!(message.contains("exited 101"), "{message}");
+            assert!(message.contains(&handle), "{message}");
+        }
+        other => panic!("unexpected {other}"),
+    }
+}
+
 #[test]
 fn transcripts_over_the_threshold_go_to_the_dir_store() {
     let dir = repo("base");

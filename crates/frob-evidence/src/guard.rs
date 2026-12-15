@@ -104,11 +104,32 @@ pub fn count_deciding(records: &[EvidenceRecord], ok: impl Fn(&EvidenceRecord) -
     unscoped + newest.values().filter(|g| **g).count()
 }
 
+// frob:ticket 01M9WH4FZN2YV5W3D7EQV3DSHF
+/// What the newest record says when it failed (its reference and exit code); `None` when it did not fail.
+fn latest_failure(records: &[EvidenceRecord]) -> Option<String> {
+    let last = records.last().filter(|r| r.passed == Some(false))?;
+    Some(match last.exit_code {
+        Some(code) => format!("`{}` exited {code}", last.reference),
+        None => format!("`{}` did not pass", last.reference),
+    })
+}
+
+// frob:ticket 01M9WH4FZN2YV5W3D7EQV3DSHF
+/// The refusal text when no record counts because the latest one failed (the code stays `E-EVIDENCE-MISSING`).
+fn failed_latest_message(handle: &str, ty: TicketType, failure: &str) -> String {
+    format!(
+        "closing {handle} ({ty}) has no passing evidence: the latest evidence record failed ({failure}), \
+         so there is no measured passing record to count; fix the cause and re-run `frob test --base <ref>`, \
+         or record a passing run with `frob ticket evidence add {handle} --provider nextest --ref <filter>`"
+    )
+}
+
 /// Requires at least one measured, non-failing evidence record to close a code-changing ticket.
 #[derive(Debug, Clone, Default)]
 pub struct EvidenceGuard {
     measured: usize,
     bypass: Option<String>,
+    latest_failed: Option<String>,
 }
 
 impl EvidenceGuard {
@@ -119,6 +140,7 @@ impl EvidenceGuard {
         Self {
             measured,
             bypass: None,
+            latest_failed: latest_failure(records),
         }
     }
 
@@ -196,6 +218,13 @@ impl CloseGuard for EvidenceGuard {
                     cx.handle, cx.handle
                 ),
                 remedy: Some(format!("frob work {}", cx.handle)),
+            });
+        }
+        if let Some(failed) = &self.latest_failed {
+            return Err(GuardFailure {
+                code: CODE_MISSING.to_owned(),
+                message: failed_latest_message(cx.handle, ty, failed),
+                remedy: Some("frob test --base <ref>".to_owned()),
             });
         }
         Err(GuardFailure {

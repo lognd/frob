@@ -1023,6 +1023,25 @@ fn sole_holder(held: &[TicketId], cwd_root: &Path) -> Result<TicketId, LandError
     }
 }
 
+/// The `E-LAND-NOT-LEASED` text for a ticket that is not in progress, naming the command to run.
+///
+/// `existing` is the worktree already checked out on `ticket/<handle>`: `frob work` reuses that
+/// branch (it only creates the branch when it is missing), so the text says the work is kept.
+// frob:ticket 01M9WH4FN2CAV30FX4381A0RVM
+fn not_in_progress_message(handle: &str, category: Category, existing: Option<&Path>) -> String {
+    match existing {
+        Some(wt) => format!(
+            "{handle} is {category}, not in progress, so it holds no lease; its branch ticket/{} is already checked out at {}. \
+             Run `frob work {handle}` to lease it again: it reuses that existing branch and keeps its commits",
+            handle.trim_start_matches('~'),
+            Shown::of(wt)
+        ),
+        None => format!(
+            "{handle} is {category}, not in progress, so it holds no lease; run `frob work {handle}` to start it"
+        ),
+    }
+}
+
 /// The live lease of an in-progress ticket held by this actor.
 pub(crate) fn held_lease(
     repo: &Repo,
@@ -1036,9 +1055,10 @@ pub(crate) fn held_lease(
     let not_leased =
         |why: String| needs_action("E-LAND-NOT-LEASED", why, format!("frob work {handle}"));
     if view.summary.category != Category::InProgress {
-        return Err(not_leased(format!(
-            "{handle} is {}, not in progress",
-            view.summary.category
+        return Err(not_leased(not_in_progress_message(
+            handle,
+            view.summary.category,
+            ticket_worktree(repo, view).as_deref(),
         )));
     }
     let actor = ledger.actor()?;
@@ -2983,5 +3003,16 @@ mod tests {
         };
         assert_eq!(code(sole_holder(&[a, b], here)), "E-LAND-AMBIGUOUS");
         assert_eq!(code(sole_holder(&[], here)), "E-LAND-NOT-LEASED");
+    }
+
+    // frob:ticket 01M9WH4FN2CAV30FX4381A0RVM
+    // frob:tests crates/frob-land/src/land.rs::not_in_progress_message
+    #[test]
+    fn a_todo_ticket_with_a_branch_is_told_to_run_work_which_reuses_it() {
+        let text =
+            not_in_progress_message("~ABC123", Category::Todo, Some(Path::new("/wt/ABC123")));
+        assert!(text.contains("`frob work ~ABC123`"), "{text}");
+        assert!(text.contains("ticket/ABC123"), "{text}");
+        assert!(text.contains("reuses that existing branch"), "{text}");
     }
 }
