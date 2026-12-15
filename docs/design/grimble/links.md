@@ -13,7 +13,7 @@ Owner answers to the open decisions of section 12. IA is [independent-approval.m
 | 1 | Where a link lives | **A**: a model item bound to code |
 | 2 | A link pays in every analysis; costs outlive expiry | **Yes**: the model is always current |
 | 3 | Attestation | **Replaced by independent approval**: no human ack per link. A declared link needs a live approval at its class's tier (IA 4: `link` is `review`, `link-other` is `dual`), and the author never approves it |
-| 4 | Pin | **A**: the site fingerprint, widened per LS 4 and 5 (facet-wise digests, `open-key` label, release-time `link-unexercised`, `until=` optional). **Provisional** until the owner confirms |
+| 4 | Pin | **A, widened (option B of LS): DECIDED.** The site fingerprint per LS 4 and 5: facet-wise digests, `open-key` label, release-time `link-unexercised` (an Error at release for normal obligations), `until=` optional |
 | 5 | Critical across a declared link | **Undecided.** The owner leans B (a critical claim needs a derived edge) as the long-term rule. Interim: A, a per-item `accept VMOD022` at the strict approval tier of IA 4 (`accept-critical`: `dual`) |
 | 6 | Adds, never completes | **A**: keep; a link does not discharge CAP008 at its site |
 | 7 | `other` | **A**: keep it, normal tier only, counted apart |
@@ -390,11 +390,11 @@ Order: K0, K1, then K2 and K3 together with evidence slice 6, K4 continuously, K
 
 ## 12. Open decisions for the owner
 
-> Answered by the owner on 2026-12-15: see "Decisions recorded 2026-12-15" at the top. 1 A; 2 yes; 3 replaced by independent approval; 4 A, widened per LS (provisional); 6 A; 7 A. **Only item 5 remains open** (leaning B long-term, A in the interim).
+> Answered by the owner on 2026-12-15: see "Decisions recorded 2026-12-15" at the top. 1 A; 2 yes; 3 replaced by independent approval; 4 A, widened per LS (DECIDED); 6 A; 7 A. **Only item 5 remains open** (leaning B long-term, A in the interim).
 
-1. **Where a link lives.** A: a model item, as above (recommended). B: a code-side directive at the gap site, with the debt keys in the ack ledger.
+1. **Where a link lives.** A: a model item, as above (recommended). B: a code-side directive at the gap site, with the debt keys in the approval ledger.
 2. **A link pays in every analysis** (rule 1; control class carries capability uses, both classes carry taint and need a flow across nodes), and **costs outlive expiry** (5.3). Yes / no.
-3. **Attestation.** A: every declared link needs an attester ack (recommended; links should be rare after K4). B: only links crossed by an item of a critical obligation.
+3. **Approval** (was "attestation"). A: every declared link needs a live independent approval at its tier (recommended; links should be rare after K4). B: only links crossed by an item of a critical obligation.
 4. **Pin.** A: the site fingerprint of 5.2 (recommended). B: whole-body digests of both ends, as EF 4.
 5. **Critical across a declared link.** EF's MET-C wants one item with `asm = {}`, which no item can have when the only path crosses a declared link. A: an `accept VMOD022` per item suffices, and the `asm = {}` requirement applies to doubles only (recommended). B: a critical obligation needs a derived edge, so the adapter work is the only exit.
 6. **Adds, never completes** (rule 3): a link does not discharge CAP008 at its site. A: keep (recommended, sound, sometimes two declarations for one site). B: allow `only` on a link, making its targets the site's whole target set under the same assumption.

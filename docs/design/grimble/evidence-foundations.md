@@ -11,13 +11,13 @@ Owner answers to the open decisions of 9(f). Where the body below differs, this 
 | # | Decision | Answer |
 |---|---|---|
 | 1 | Transit | **Never counts**, for any tier: every function is tested on its own (section 5 as written) |
-| 2 | Links | A `link` is a **model item bound to code**. The pin is the widened one of [link-staleness-opinion.md](link-staleness-opinion.md) 4 and 5: a facet-wise site fingerprint, an `open-key` label, a release-time `link-unexercised` check, and `until=` **optional**. **Provisional** until the owner confirms. Approval of a link is by [independent-approval.md](independent-approval.md), not a human ack per link |
+| 2 | Links | A `link` is a **model item bound to code**. The pin is the widened one of [link-staleness-opinion.md](link-staleness-opinion.md) 4 and 5: a facet-wise site fingerprint, an `open-key` label, a release-time `link-unexercised` check, and `until=` **optional**. **DECIDED** (widened option B). Approval of a link is by [independent-approval.md](independent-approval.md), not a human ack per link |
 | 3 | Planned evidence | Retire V2's `planned:` marker. **No new grammar**: `verified_by sorry` is the written form when the test is not written yet; it is the existing `sorry` in a fourth position (section 3). A cited test that is skipped or `xfail` is **treated as a derived `sorry` bound to that test**: its site is the test's selector (`file::name`), its reason is the marker's reason text, and it disappears with no model edit when the marker is removed and the test passes (section 7) |
 | 4 | Derived sorry | **Suppresses nothing, but taints** (section 3 as written) |
 | 5 | Code-level proofs | A **complete code-level proof discharges a claim alone** (it is better than a test), but **only with a proof certificate** ([code-proofs.md](code-proofs.md) 3; until its slices land, code-proofs.md 6 applies) |
 | 6 | Runs, normal obligations | A recorded failing or skipped run **defeats**; the absence of a run does not. Passing recorded runs are **required only for release** |
 | 7 | Bespoke evidence shapes | **Dropped** for `atomic`, `compensate`, `within` and `offers`. The keywords have teeth instead: enforced arms and code shapes (code-proofs.md 8 and 11) |
-| 8 | Formalisation | still open (9(f) item 8) |
+| 8 | Formalisation | **DECIDED**: the normative spec (8.1), one pure `judge(Facts) -> Verdict`, and property tests plus the cheat corpus (8.4). No proof assistant before v1 |
 | 9 | Store doubles | **A model item**: `double NAME { unit ...; stands_for ...; verified_by ...; }` (6.2). There is no config form (`[evidence.store_double.NAME]` and `[evidence] store_doubles` are dropped). A test-defined double of an owned store never counts unless it is a declared `double` whose conformance evidence holds |
 | 10 | Exits for an undecided verdict | One wording for every page: **an undecided verdict never passes by default; it is discharged by an ordinary direct counting test, by a written `verified_by sorry`, or by an `accept` that carries a `reason=` code and a live independent approval at its class's tier ([independent-approval.md](independent-approval.md) 4). An `accept` with no `reason=` code never parks an Unresolved finding (EXC016).** Where the gap is an invisible edge, a `link` is the declaration that removes it (section 4) |
 | 11 | Critical and assumptions (MET-C, 8.1) | The item with no assumption is required **for doubles only**: at least one counting item runs on no double. A link crossing uses a per-item `accept VMOD022` at the strict tier (IA 4 `accept-critical`: `dual`). This is the interim rule A of [links.md](links.md) decision 5, which is still open |
@@ -119,7 +119,7 @@ link payout_queue : queue {
 | the gap site's receiver has a declared type that `to`'s owner implements | `di` | VMOD023 |
 | the gap site spells `to`'s last name segment | `reflection`, `codegen` | VMOD023 |
 | nothing beyond the first three; `because` is the only description | `other` | - |
-| `assumed` has `because` and `owner`; `until` is optional; a facet-wise **site fingerprint** is pinned, not body digests (decision 2, provisional; links.md 5.2 as widened by link-staleness-opinion.md 4) | all | stale, unapproved or (when dated) expired: the link stops carrying evidence, and each item that crossed it is a **derived sorry** (`link-stale`, `link-expired`) |
+| `assumed` has `because` and `owner`; `until` is optional; a facet-wise **site fingerprint** is pinned, not body digests (decision 2, DECIDED; links.md 5.2 as widened by link-staleness-opinion.md 4) | all | stale, unapproved or (when dated) expired: the link stops carrying evidence, and each item that crossed it is a **derived sorry** (`link-stale`, `link-expired`) |
 
 **What it taints.** Only evidence items whose counting path crosses the link, and only with `assumed(payout_queue)`. Every other check on those items runs unchanged on both sides of the link (liveness, mocks, assertion, skip), every other item of the same obligation is untouched, and no finding on the owner is suppressed. For a normal obligation the item counts and the obligation reads `met on assumptions: payout_queue`. For a critical obligation an item crossing a link is VMOD022 `assumed-under-critical` (the generalisation of ES 7's "`assumed` on a critical claim is an Error"), and the only exit is narrow:
 
@@ -250,6 +250,8 @@ This replaces RR 3 row 2, where a conditional skip counted and only PM051 on cri
 
 ## 8. Do we need to prove theorems? (requirement 5)
 
+> **DECIDED 2026-12-15 (decision 8):** formalise as spec + pure `judge(Facts)` + property tests; no proof assistant before v1.
+
 **Formalise, yes; a proof assistant, no.** What is worth being precise about is small and combinatorial: one judgement over extracted facts. What is hard and bug-prone is outside any proof: extracting the facts (call edges, fixtures, patch sites) from Python, TypeScript and Rust.
 
 ### 8.1 The core
@@ -344,6 +346,15 @@ Write 8.1 as the normative spec, implement the judgement as **one pure function*
 | where the bugs are | A1-A3 (extraction), which the corpus tests | A1-A3, which the proof does not touch |
 
 A proof assistant becomes worth it only if, after v1, the judgement is stable and an outside party must audit it. Until then it would prove the cheap part twice and the expensive part not at all.
+
+## Staying liquid
+
+Pre-v1 the design must stay cheap to change.
+
+- **Trial first.** A new mechanism ships behind an experimental switch and is judged on real use before it is kept.
+- **Every design page carries a kill-date line**: "what would delete this", and by when we look.
+- **Pre-v1 deletion is free.** Nothing is kept for compatibility; a keyword, rule or spelling that has not earned its place is removed outright.
+- **Ceremony test.** If a rule adds author ceremony (a field, a ledger entry, an approval) without preventing a finding that a cheaper check does not, it fails and goes.
 
 ## 9. Verdict
 

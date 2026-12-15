@@ -21,7 +21,7 @@ All five rules are stated over one walk (new; evidence-strength slice 6), so a t
 
 | Reach level | Owed by | A test is at this level for target T iff |
 |---|---|---|
-| `unit` | step properties (`for idempotent`, `atomic`, `compensate`, `within`) and outcome-map entries, on an impl or waypoint | T **is the callee** of a frontier call (product depth 0), and the shape rule of step-properties 3 holds between sites in one test-code body |
+| `unit` | step properties (`for idempotent`, `atomic`, `compensate`, `within`) and outcome-map entries, on an impl or waypoint | T **is the callee** of a frontier call (product depth 0), (the bespoke shape rule of step-properties 3 is dropped, evidence-foundations.md decision 7; the keywords get teeth through enforced arms and code shapes, code-proofs.md 8 and 11) |
 | `component` | "it works" of an impl, waypoint, `component_design` artifact, one-node claim | T is in `P(f)` for some frontier call `f` |
 | `subsystem` | flow, contract, page, boundary, `system_design` artifact, two-node claim | a producer-bound unit and a consumer-bound unit are each reached by a counting path; at most one end by literal; the two ends are different units |
 | `system` | scenario, its arms, fault policy, `system_spec` artifact | one frontier call `f` **enters at the entry realization** (its callee is the entry unit, or its literal is the entry's route) and the step's impl unit is in `P(f)`, or the same test body also makes a driver call with that step's route; the assertion derives from `f` |
