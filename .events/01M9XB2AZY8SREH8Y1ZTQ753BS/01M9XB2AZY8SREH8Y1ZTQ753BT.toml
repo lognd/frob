@@ -1,0 +1,10 @@
+kind = "create"
+title = "audit D8: one hashing owner (Digest newtype, tagged(), parse_tagged())"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+body = "Merge target: gob-text or a new layer-0 gob-hash; the four digest newtypes become aliases. Source: docs/design/library-reuse-audit.md rank 9."
+at = "2026-12-15T17:12:41Z"
+actor = "lognd"
+rev = 1
