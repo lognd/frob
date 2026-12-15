@@ -767,6 +767,7 @@ dependencies = [
  "gob-config",
  "gob-diagnostics",
  "gob-fs",
+ "gob-path",
  "gob-testsupport",
  "gob-text",
  "gob-time",
