@@ -2,7 +2,8 @@
 id = "01M9NMGP6FAJ97JR5TANCP81XC"
 title = "crunk init ignores an existing css dir: hardcodes css_root=styles and scaffolds styles/"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "high"
 points = 3
 reporter = "lognd"
