@@ -1,0 +1,10 @@
+kind = "create"
+title = "grimble: clearance is required, no default"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 1
+body = "Remove the default clearance."
+at = "2026-12-15T15:40:57Z"
+actor = "lognd"
+rev = 1
