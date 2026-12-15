@@ -2,7 +2,8 @@
 id = "01M9AEMJXGYP2JJP6ZR8XNV0XV"
 title = "EXC017 reads zizmor and eslint markers from parsed comment spans only"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
