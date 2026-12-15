@@ -19,6 +19,7 @@ use std::path::{Path, PathBuf};
 use crate::dotnet::{Assignment, DotnetProjects, MalformedProject};
 use crate::nodejs::{JsResolution, NodeProjects};
 use crate::unity_project::{UnityAssignment, UnityProjects, is_unity_package};
+use gob_path::normalize_clamped;
 
 /// Named direct dependencies: (extern crate name with dashes mapped to underscores, crate directory).
 type NamedDeps = Vec<(String, String)>;
@@ -40,21 +41,6 @@ pub struct CrateDeps {
     dotnet: DotnetProjects,
     unity: UnityProjects,
     node: NodeProjects,
-}
-
-/// Joins `base` and a relative `rel` (`..` and `.` folded) into a repo-relative `/` path.
-pub(crate) fn join_rel(base: &str, rel: &str) -> String {
-    let mut parts: Vec<&str> = base.split('/').filter(|p| !p.is_empty()).collect();
-    for seg in rel.split('/') {
-        match seg {
-            "" | "." => {}
-            ".." => {
-                parts.pop();
-            }
-            s => parts.push(s),
-        }
-    }
-    parts.join("/")
 }
 
 /// One dependency entry of a Cargo manifest, read from its TOML table.
@@ -169,7 +155,7 @@ impl CrateDeps {
         };
         if let Ok(text) = crate::manifest_read::read_manifest_under(root, "Cargo.toml") {
             for (name, p) in workspace_paths(&text) {
-                s.workspace.insert(name, join_rel("", &p));
+                s.workspace.insert(name, normalize_clamped("", &p));
             }
         }
         s
@@ -256,7 +242,7 @@ impl CrateDeps {
         for dep in dependency_entries(&text, dev) {
             let extern_name = dep.name.replace('-', "_");
             if let Some(p) = &dep.path {
-                deps.push((extern_name, join_rel(krate, p)));
+                deps.push((extern_name, normalize_clamped(krate, p)));
             } else if dep.workspace
                 && let Some(dir) = self.workspace.get(&dep.name)
             {
@@ -509,12 +495,6 @@ mod tests {
         let m = "[package]\nname = \"frob-ack\"\nversion = \"0\"\n[dependencies]\nname = \"no\"\n";
         assert_eq!(package_name_of(m).as_deref(), Some("frob_ack"));
         assert_eq!(package_name_of("[workspace]\n"), None);
-    }
-
-    #[test]
-    fn join_rel_folds_dots() {
-        assert_eq!(join_rel("crates/a", "../b"), "crates/b");
-        assert_eq!(join_rel("", "crates/x"), "crates/x");
     }
 
     // frob:tests crates/gob-symbols/src/crates.rs::CrateDeps.extern_crates

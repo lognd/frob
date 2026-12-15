@@ -25,8 +25,8 @@ use std::sync::Arc;
 
 use serde_json::{Map, Value};
 
-use crate::crates::join_rel;
 use crate::dotnet::{glob_match, seg_match};
+use gob_path::normalize_clamped;
 
 /// Config file names tried in a directory, in order.
 const CONFIG_NAMES: [&str; 2] = ["tsconfig.json", "jsconfig.json"];
@@ -188,7 +188,7 @@ impl TsConfig {
         let include: Vec<String> = match (&self.include, &self.files) {
             (Some(i), _) => i.clone(),
             (None, Some(_)) => Vec::new(),
-            (None, None) => vec![join_rel(&self.dir, "**/*")],
+            (None, None) => vec![normalize_clamped(&self.dir, "**/*")],
         };
         let hit = |pats: &[String]| {
             pats.iter().any(|p| {
@@ -361,7 +361,8 @@ struct RawConfig {
 fn parse_raw_config(path: &str, text: &str) -> Result<RawConfig, NodeError> {
     let m = parse_object(path, text, true)?;
     let dir = dir_of(path);
-    let rel = |v: Vec<String>| -> Vec<String> { v.iter().map(|p| join_rel(dir, p)).collect() };
+    let rel =
+        |v: Vec<String>| -> Vec<String> { v.iter().map(|p| normalize_clamped(dir, p)).collect() };
     let opts = m.get("compilerOptions").and_then(Value::as_object);
     let extends = match m.get("extends") {
         Some(Value::String(s)) => vec![s.clone()],
@@ -382,11 +383,11 @@ fn parse_raw_config(path: &str, text: &str) -> Result<RawConfig, NodeError> {
         .flatten()
         .filter_map(|r| r.get("path").and_then(Value::as_str))
         .map(|p| {
-            let full = join_rel(dir, p);
+            let full = normalize_clamped(dir, p);
             if is_json(&full) {
                 full
             } else {
-                join_rel(&full, "tsconfig.json")
+                normalize_clamped(&full, "tsconfig.json")
             }
         })
         .collect();
@@ -395,7 +396,7 @@ fn parse_raw_config(path: &str, text: &str) -> Result<RawConfig, NodeError> {
         base_url: opts
             .and_then(|o| o.get("baseUrl"))
             .and_then(Value::as_str)
-            .map(|b| join_rel(dir, b)),
+            .map(|b| normalize_clamped(dir, b)),
         paths,
         include: string_list(m.get("include")).map(rel),
         files: string_list(m.get("files")).map(rel),
@@ -454,7 +455,7 @@ fn source_twin(dir: &str, rel: &str) -> Option<String> {
     let (head, tail) = rel.split_once('/')?;
     OUTPUT_DIRS
         .contains(&head)
-        .then(|| join_rel(dir, &format!("src/{tail}")))
+        .then(|| normalize_clamped(dir, &format!("src/{tail}")))
 }
 
 /// The package name of a bare specifier (`@s/n` for scoped, else the first segment) and the rest.
@@ -578,7 +579,7 @@ impl NodeProjects {
         }
         let mut cur = start.clone();
         let found = loop {
-            let cand = join_rel(&cur, "package.json");
+            let cand = normalize_clamped(&cur, "package.json");
             if self.is_file(&cand) {
                 break Some(cand);
             }
@@ -598,10 +599,10 @@ impl NodeProjects {
         }
         let mut cur = dir.to_owned();
         let found = loop {
-            let pkg = join_rel(&cur, "package.json");
+            let pkg = normalize_clamped(&cur, "package.json");
             let has_workspaces =
                 self.is_file(&pkg) && self.package(&pkg).is_some_and(|p| !p.workspaces.is_empty());
-            if has_workspaces || self.is_file(&join_rel(&cur, "pnpm-workspace.yaml")) {
+            if has_workspaces || self.is_file(&normalize_clamped(&cur, "pnpm-workspace.yaml")) {
                 break Some(cur.clone());
             }
             match parent_dir(&cur) {
@@ -634,7 +635,7 @@ impl NodeProjects {
             self.expand(base, rest, depth, out);
             if depth < MAX_GLOB_DEPTH {
                 for d in subdirs() {
-                    self.expand(&join_rel(base, &d), segs, depth + 1, out);
+                    self.expand(&normalize_clamped(base, &d), segs, depth + 1, out);
                 }
             }
         } else if seg.contains(['*', '?']) {
@@ -642,11 +643,11 @@ impl NodeProjects {
             for d in subdirs() {
                 let name: Vec<char> = d.chars().collect();
                 if seg_match(&pat, &name) {
-                    self.expand(&join_rel(base, &d), rest, depth, out);
+                    self.expand(&normalize_clamped(base, &d), rest, depth, out);
                 }
             }
         } else {
-            self.expand(&join_rel(base, seg), rest, depth, out);
+            self.expand(&normalize_clamped(base, seg), rest, depth, out);
         }
     }
 
@@ -659,7 +660,7 @@ impl NodeProjects {
             return hit.clone();
         }
         let mut patterns = self
-            .package(&join_rel(&root, "package.json"))
+            .package(&normalize_clamped(&root, "package.json"))
             .map(|p| p.workspaces.clone())
             .unwrap_or_default();
         if let Ok(text) = crate::manifest_read::read_manifest_under(
@@ -692,7 +693,7 @@ impl NodeProjects {
             {
                 continue;
             }
-            let pkg = join_rel(&d, "package.json");
+            let pkg = normalize_clamped(&d, "package.json");
             if !self.is_file(&pkg) {
                 continue;
             }
@@ -732,7 +733,7 @@ impl NodeProjects {
 
     fn extends_target(&mut self, dir: &str, spec: &str) -> Option<String> {
         if spec.starts_with("./") || spec.starts_with("../") {
-            return Some(with_json(join_rel(dir, spec)));
+            return Some(with_json(normalize_clamped(dir, spec)));
         }
         let (name, sub) = split_package(spec);
         let sub = if sub.is_empty() { "tsconfig.json" } else { sub };
@@ -743,7 +744,7 @@ impl NodeProjects {
         }
         let mut cur = dir.to_owned();
         loop {
-            homes.push(join_rel(&cur, &format!("node_modules/{name}")));
+            homes.push(normalize_clamped(&cur, &format!("node_modules/{name}")));
             match parent_dir(&cur) {
                 Some(p) => cur = p,
                 None => break,
@@ -751,7 +752,7 @@ impl NodeProjects {
         }
         homes
             .into_iter()
-            .map(|h| with_json(join_rel(&h, sub)))
+            .map(|h| with_json(normalize_clamped(&h, sub)))
             .find(|c| self.is_file(c))
     }
 
@@ -825,7 +826,10 @@ impl NodeProjects {
                 own.into_iter()
                     .map(|(pattern, targets)| PathAlias {
                         pattern,
-                        targets: targets.iter().map(|t| join_rel(&anchor, t)).collect(),
+                        targets: targets
+                            .iter()
+                            .map(|t| normalize_clamped(&anchor, t))
+                            .collect(),
                     })
                     .collect()
             }
@@ -838,7 +842,7 @@ impl NodeProjects {
     fn configs_in(&mut self, dir: &str) -> Vec<String> {
         let mut found = Vec::new();
         for n in CONFIG_NAMES {
-            let p = join_rel(dir, n);
+            let p = normalize_clamped(dir, n);
             if self.is_file(&p) {
                 found.push(p);
                 break;
@@ -886,7 +890,7 @@ impl NodeProjects {
     fn is_dependency(&mut self, dir: &str, name: &str) -> bool {
         let mut cur = dir.to_owned();
         loop {
-            let pkg = join_rel(&cur, "package.json");
+            let pkg = normalize_clamped(&cur, "package.json");
             if self.is_file(&pkg)
                 && self
                     .package(&pkg)
@@ -894,7 +898,7 @@ impl NodeProjects {
             {
                 return true;
             }
-            if self.is_dir(&join_rel(&cur, &format!("node_modules/{name}"))) {
+            if self.is_dir(&normalize_clamped(&cur, &format!("node_modules/{name}"))) {
                 return true;
             }
             match parent_dir(&cur) {
@@ -907,7 +911,7 @@ impl NodeProjects {
     fn package_entry(pkg: &Package, sub: &str) -> Vec<String> {
         let mut out = Vec::new();
         let mut push = |rel: &str| {
-            out.push(join_rel(&pkg.dir, rel));
+            out.push(normalize_clamped(&pkg.dir, rel));
             if let Some(t) = source_twin(&pkg.dir, rel) {
                 out.push(t);
             }
@@ -927,11 +931,11 @@ impl NodeProjects {
             for e in &pkg.entries {
                 push(e);
             }
-            out.push(join_rel(&pkg.dir, "src/index"));
-            out.push(join_rel(&pkg.dir, "index"));
+            out.push(normalize_clamped(&pkg.dir, "src/index"));
+            out.push(normalize_clamped(&pkg.dir, "index"));
         } else {
-            out.push(join_rel(&pkg.dir, sub));
-            out.push(join_rel(&pkg.dir, &format!("src/{sub}")));
+            out.push(normalize_clamped(&pkg.dir, sub));
+            out.push(normalize_clamped(&pkg.dir, &format!("src/{sub}")));
         }
         out
     }
@@ -952,7 +956,7 @@ impl NodeProjects {
             });
             for t in map.unwrap_or_default() {
                 if t.starts_with("./") {
-                    out.candidates.push(join_rel(&pkg_dir, &t));
+                    out.candidates.push(normalize_clamped(&pkg_dir, &t));
                 } else {
                     out.external |=
                         is_builtin(&t) || self.is_dependency(&pkg_dir, split_package(&t).0);
@@ -970,7 +974,7 @@ impl NodeProjects {
                 out.candidates.extend(targets);
             }
             if let Some(b) = &cfg.base_url {
-                out.candidates.push(join_rel(b, spec));
+                out.candidates.push(normalize_clamped(b, spec));
             }
         }
         let (name, sub) = split_package(spec);

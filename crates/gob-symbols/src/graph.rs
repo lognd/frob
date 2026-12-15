@@ -824,23 +824,12 @@ fn link_target(file: &str, dest: &str) -> Option<(String, Option<String>)> {
     if path.is_empty() {
         return Some((file.to_owned(), frag));
     }
-    let mut parts: Vec<&str> = if path.starts_with('/') {
-        Vec::new()
+    let base = if path.starts_with('/') {
+        ""
     } else {
-        let mut d: Vec<&str> = file.split('/').collect();
-        d.pop();
-        d
+        gob_path::dir_of(file)
     };
-    for seg in path.split('/') {
-        match seg {
-            "" | "." => {}
-            ".." => {
-                parts.pop();
-            }
-            s => parts.push(s),
-        }
-    }
-    Some((parts.join("/"), frag))
+    Some((gob_path::normalize_clamped(base, path), frag))
 }
 
 /// Call sites per parallel task in `link_calls` (small enough that one huge file cannot serialize the pass).

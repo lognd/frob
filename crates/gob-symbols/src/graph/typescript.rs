@@ -88,22 +88,6 @@ pub(super) struct TsIndex {
     bare: HashMap<(String, String), JsResolution>,
 }
 
-/// The directory of `from` joined with the relative `spec`, normalised; `None` above the root.
-fn join_relative(from: &str, spec: &str) -> Option<String> {
-    let mut parts: Vec<&str> = from.split('/').collect();
-    parts.pop();
-    for seg in spec.split('/') {
-        match seg {
-            "" | "." => {}
-            ".." => {
-                parts.pop()?;
-            }
-            s => parts.push(s),
-        }
-    }
-    Some(parts.join("/"))
-}
-
 /// True for `.`, `..`, `./x` and `../x`.
 fn is_relative(spec: &str) -> bool {
     spec == "." || spec == ".." || spec.starts_with("./") || spec.starts_with("../")
@@ -231,7 +215,7 @@ impl TsIndex {
                 Module::Bare
             };
         }
-        let Some(base) = join_relative(from, spec) else {
+        let Some(base) = gob_path::normalize(gob_path::dir_of(from), spec) else {
             return Module::Missing;
         };
         self.probe(&base).map_or(Module::Missing, Module::Local)

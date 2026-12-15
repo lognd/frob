@@ -16,7 +16,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use crate::crates::join_rel;
+use gob_path::normalize_clamped;
 
 /// Solution project type GUID of a solution folder (not a real project).
 const FOLDER_GUID: &str = "2150E333-8FDC-42A3-9474-D2E70F8ED6FD";
@@ -594,7 +594,7 @@ pub fn parse_project(path: &str, text: &str) -> Result<Project, DotnetError> {
                 p.compile.extend(compile_item(e));
             } else if e.is("ProjectReference") {
                 if let Some(inc) = e.attr("Include") {
-                    let target = join_rel(&dir, &norm_pattern(inc));
+                    let target = normalize_clamped(&dir, &norm_pattern(inc));
                     if !p.project_refs.contains(&target) {
                         p.project_refs.push(target);
                     }
@@ -668,7 +668,7 @@ pub fn parse_solution(path: &str, text: &str) -> Result<Vec<SolutionEntry>, Dotn
             path: if folder {
                 String::new()
             } else {
-                join_rel(dir, &rel)
+                normalize_clamped(dir, &rel)
             },
             folder,
         });
