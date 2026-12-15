@@ -1,0 +1,10 @@
+kind = "create"
+title = "grimble: rename ambient/escalate/excuse to on_fault/propagate/exempt (in progress on dev-next)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+body = "Pre-v1 free rename; in progress on dev-next. See docs/design/grimble/keyword-renames.md."
+at = "2026-12-15T14:06:51Z"
+actor = "lognd"
+rev = 1
