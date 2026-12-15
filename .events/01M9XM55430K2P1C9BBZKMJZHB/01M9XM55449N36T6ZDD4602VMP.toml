@@ -1,0 +1,9 @@
+kind = "create"
+title = "regenerate grimble.packs.lock after the core-effects pack change"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 1
+at = "2026-12-15T19:51:30Z"
+actor = "lognd"
+rev = 1
