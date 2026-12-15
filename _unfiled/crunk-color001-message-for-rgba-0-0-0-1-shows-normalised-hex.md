@@ -2,7 +2,8 @@
 id = "01M9KRRM0A3BMEF082CJQ6PAAG"
 title = "crunk COLOR001 message for rgba(0,0,0,.1) shows normalised hex instead of the source literal"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
