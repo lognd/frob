@@ -8,11 +8,12 @@ points = 3
 parent = "01M9NEN4NMB1D1AH928HNZNW45"
 reporter = "lognd"
 created = "2026-12-12T15:41:51Z"
-updated = "2026-12-12T15:41:51Z"
+updated = "2026-12-15T15:33:03Z"
 persona = "coordinator landing agent tickets"
 capability = "trust that an evidenced behavioural criterion was exercised by a test"
 outcome_text = "cargo --version or a committed file can no longer close a behavioural criterion"
 idempotency_key = "rules-gate-w1-t2"
+labels = ["no-criteria"]
 scope = ["crates/frob-evidence/**"]
 
 [[acceptance]]
