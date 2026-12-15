@@ -2,7 +2,8 @@
 id = "01M9P49FVYY7FHCF14G3PHS3GS"
 title = "evidence allowed_tools default lacks python (Windows has python, not python3)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
