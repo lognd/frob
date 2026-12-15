@@ -2,7 +2,8 @@
 id = "01M9R5JN9S39DFBHPX9P9DKTGQ"
 title = "ERR001 misses Rust empty Err handlers written as Result::Err(_), if let Err(_e), or with a comment-only body"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
