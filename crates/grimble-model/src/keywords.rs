@@ -23,18 +23,15 @@ pub const KEYWORDS: &[&str] = &[
     "contract",
     "declassify",
     "decides",
-    "defer",
     "digest",
     "endorse",
     "evidence",
-    "excuses",
     "exempt",
     "extend",
     "fanout",
     "flow",
     "for",
     "growth",
-    "hotfix",
     "include",
     "kind",
     "label",
@@ -142,12 +139,24 @@ pub fn renamed_word(word: &str) -> Option<&'static str> {
     match word {
         "ambient" => Some("on_fault"),
         "escalate" => Some("propagate"),
-        "excuse" => Some("exempt"),
+        "excuse" | "excuses" => Some("exempt"),
+        "defer" | "hotfix" => Some("accept"),
         _ => None,
     }
 }
 
 /// The MDL000 text for a renamed word written in its old spelling.
 pub fn renamed_message(word: &str) -> Option<String> {
-    renamed_word(word).map(|new| format!("`{word}` was renamed to `{new}`; write `{new}`"))
+    match word {
+        // debt-forms.md 5: the two ticket words are an `accept` with the owner and date they lacked.
+        "defer" | "hotfix" => Some(format!(
+            "`{word}` was removed; write `accept RULE ticket=\"ULID\" owner=NAME until=DATE because=\"WHY\"`"
+        )),
+        "excuses" => Some(
+            "`excuses` was removed; write `exempt ATOM for SELECTOR because=\"WHY\"`, or a `may` grant"
+                .to_owned(),
+        ),
+        _ => renamed_word(word)
+            .map(|new| format!("`{word}` was renamed to `{new}`; write `{new}`")),
+    }
 }

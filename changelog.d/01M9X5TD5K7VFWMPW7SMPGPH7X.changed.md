@@ -1,0 +1,1 @@
+grimble: `defer`, `hotfix` and node `excuses` are removed (MDL000 names the replacement); `accept` takes an optional `ticket=` beside its required `until=`; rule-form `exempt RULE owner= because=` is permanent and refuses `until=`/`ticket=` (debt-forms.md D1/D2).

@@ -220,15 +220,6 @@ impl May {
     }
 }
 
-/// An `excuses ATOM because="..."` clause.
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub struct Excuses {
-    /// The excused atom.
-    pub atom: Atom,
-    /// The `because` pairs (`because` is required).
-    pub attrs: Vec<KeyVal>,
-}
-
 /// An `exempt ATOM for SEL because="..."` clause of a template (grmb-spec 4.7).
 ///
 /// `selector` and `because` are optional in the tree so a missing one is MDL008, not a syntax error.
@@ -242,15 +233,13 @@ pub struct TemplateExcuse {
     pub attrs: Vec<KeyVal>,
 }
 
-/// The three exception clause kinds (grmb-spec 7).
+/// The two exception clause kinds (grmb-spec 7).
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub enum ExcKind {
     /// `accept`
     Accept,
-    /// `defer`
-    Defer,
-    /// `hotfix`
-    Hotfix,
+    /// `exempt` (rule form): permanent, so it takes no `until=` and no `ticket=`.
+    Exempt,
 }
 
 impl ExcKind {
@@ -258,8 +247,7 @@ impl ExcKind {
     pub const fn keyword(self) -> &'static str {
         match self {
             Self::Accept => "accept",
-            Self::Defer => "defer",
-            Self::Hotfix => "hotfix",
+            Self::Exempt => "exempt",
         }
     }
 }
@@ -267,7 +255,7 @@ impl ExcKind {
 /// An exception clause or top-level exception.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Exception {
-    /// accept, defer or hotfix.
+    /// accept or exempt.
     pub kind: ExcKind,
     /// The rule id token.
     pub rule: Ident,
@@ -437,8 +425,6 @@ pub enum ClauseKind {
     Use(Ident),
     /// `provides ... via SEL;`
     Provides(Provides),
-    /// `excuses ...;`
-    Excuses(Excuses),
     /// `exempt ATOM for SEL because="...";` (template only).
     Excuse(TemplateExcuse),
     /// `label L;`

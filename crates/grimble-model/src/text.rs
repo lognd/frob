@@ -163,7 +163,6 @@ pub fn clause_key(k: &ClauseKind) -> &'static str {
         ClauseKind::May(_) => "may",
         ClauseKind::Use(_) => "use",
         ClauseKind::Provides(_) => "provides",
-        ClauseKind::Excuses(_) => "excuses",
         ClauseKind::Excuse(_) => "exempt",
         ClauseKind::Label(_) => "label",
         ClauseKind::Quantity(k, _) => k.keyword(),
@@ -210,7 +209,7 @@ pub fn clause_rank(k: &ClauseKind) -> u8 {
         ClauseKind::Clearance(_) => 1,
         ClauseKind::Owns(_) => 2,
         ClauseKind::May(_) | ClauseKind::Provides(_) | ClauseKind::Use(_) => 3,
-        ClauseKind::Excuses(_) | ClauseKind::Excuse(_) => 4,
+        ClauseKind::Excuse(_) => 4,
         ClauseKind::Surface(_) => 5,
         ClauseKind::Producer(_) => 6,
         ClauseKind::Consumer(_) => 7,
@@ -290,11 +289,6 @@ pub fn clause_text(k: &ClauseKind) -> String {
         }
         ClauseKind::Use(i) => format!("use {}", i.written()),
         ClauseKind::Provides(p) => provides_text(p),
-        ClauseKind::Excuses(e) => {
-            format!("excuses {} {}", e.atom.written(), key_vals_text(&e.attrs))
-                .trim_end()
-                .to_owned()
-        }
         ClauseKind::Excuse(e) => {
             let mut out = format!("exempt {}", e.atom.written());
             if let Some(sel) = &e.selector {

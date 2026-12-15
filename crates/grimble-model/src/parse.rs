@@ -16,8 +16,8 @@ use gob_walk::selector::SyntaxError;
 
 use crate::ast::{
     Atom, Attachments, ClaimWhat, Clause, ClauseKind, Direction, Entity, EntityKind, Evidence,
-    ExcKind, Exception, Excuses, FileStatus, Header, Ident, Include, Item, KeyVal, Link, LinkKind,
-    May, ModuleDecl, ModuleKind, Namespace, ParsedFile, Provides, QuantKey, Quantity, RefPath, Sel,
+    ExcKind, Exception, FileStatus, Header, Ident, Include, Item, KeyVal, Link, LinkKind, May,
+    ModuleDecl, ModuleKind, Namespace, ParsedFile, Provides, QuantKey, Quantity, RefPath, Sel,
     Spanned, TemplateExcuse, TopException, Value, VersionHeader, Versioning,
 };
 use crate::keywords::is_keyword;
@@ -819,7 +819,11 @@ impl Parser<'_> {
             w if crate::plan::PLAN_HEADS.contains(&w) => {
                 self.plan_item(w).map(|p| Item::Plan(Box::new(p)))
             }
-            "accept" | "defer" | "hotfix" => self.top_exception().map(Item::Exception),
+            "accept" | "exempt" => self.top_exception().map(Item::Exception),
+            w @ ("defer" | "hotfix") => fail(
+                start,
+                crate::keywords::renamed_message(w).unwrap_or_default(),
+            ),
             "ceiling" => self.ceiling().map(Item::Ceiling),
             "baseline" => fail(
                 start,
@@ -989,8 +993,7 @@ impl Parser<'_> {
         };
         let kind = match word.as_str() {
             "accept" => ExcKind::Accept,
-            "defer" => ExcKind::Defer,
-            _ => ExcKind::Hotfix,
+            _ => ExcKind::Exempt,
         };
         let rule = self.any_ident("a rule id")?;
         if !is_rule_token(&rule.text) {
@@ -1211,7 +1214,12 @@ impl Parser<'_> {
                 };
                 ClauseKind::Attr { key, value }
             }
-            "accept" | "defer" | "hotfix" => {
+            "accept" => {
+                self.pos -= 1;
+                ClauseKind::Exception(self.exception()?)
+            }
+            // The rule form of `exempt` (a rule id follows); the atom form is the template exemption.
+            "exempt" if matches!(&self.peek().tok, Tok::Ident(n) if is_rule_token(n)) => {
                 self.pos -= 1;
                 ClauseKind::Exception(self.exception()?)
             }
@@ -1222,11 +1230,6 @@ impl Parser<'_> {
             "may" => ClauseKind::May(self.may()?),
             "use" => ClauseKind::Use(self.name("a policy name")?),
             "provides" => ClauseKind::Provides(self.provides()?),
-            "excuses" => {
-                let atom = self.atom()?;
-                let attrs = self.key_vals()?;
-                ClauseKind::Excuses(Excuses { atom, attrs })
-            }
             "exempt" => {
                 let atom = self.atom()?;
                 let selector = if self.eat_kw("for") {

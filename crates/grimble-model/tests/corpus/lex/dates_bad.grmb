@@ -2,7 +2,7 @@ grimble = "2";
 module m;
 
 node a : trusted { clearance Secret;
-  defer SYS005 ticket="01J9QKX3M8Z4T7N2V5B6C0D1E2" because="x" until=2026-02-30;
+  accept SYS005 ticket="01J9QKX3M8Z4T7N2V5B6C0D1E2" owner=lognd until=2026-02-30 because="x";
 }
 claim c {
   noflow a -> a;

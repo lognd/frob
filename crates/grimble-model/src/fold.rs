@@ -802,11 +802,6 @@ impl Folder<'_> {
                     Place::Body,
                 )
             }
-            ClauseKind::Excuses(x) => {
-                let mut kids = vec![reference(&x.atom.written(), x.atom.span)];
-                kids.extend(x.attrs.iter().map(kv_attr));
-                (attr("excuses", sp, kids), Place::Body)
-            }
             ClauseKind::Excuse(x) => {
                 let mut kids = vec![reference(&x.atom.written(), x.atom.span)];
                 if let Some(sel) = &x.selector {

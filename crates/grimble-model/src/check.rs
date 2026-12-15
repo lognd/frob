@@ -305,16 +305,13 @@ fn parse_day(s: &str) -> Option<gob_time::Day> {
 }
 
 fn allowed(kind: EntityKind, key: &str) -> bool {
-    if matches!(
-        key,
-        "alias" | "renamed_from" | "attr" | "accept" | "defer" | "hotfix"
-    ) {
+    if matches!(key, "alias" | "renamed_from" | "attr" | "accept" | "exempt") {
         return true;
     }
     match kind {
         EntityKind::Node => matches!(
             key,
-            "kind" | "clearance" | "owns" | "may" | "use" | "provides" | "excuses" | "surface"
+            "kind" | "clearance" | "owns" | "may" | "use" | "provides" | "surface"
         ),
         EntityKind::Flow => matches!(
             key,
@@ -357,7 +354,6 @@ fn is_list(key: &str) -> bool {
             | "may"
             | "use"
             | "provides"
-            | "excuses"
             | "exempt"
             | "surface"
             | "producer"
@@ -367,8 +363,6 @@ fn is_list(key: &str) -> bool {
             | "renamed_from"
             | "attr"
             | "accept"
-            | "defer"
-            | "hotfix"
     ) || LinkKind::ALL.iter().any(|l| l.keyword() == key)
 }
 
@@ -1446,7 +1440,10 @@ impl<'a> Checker<'a> {
             if matches!(c.kind, ClauseKind::Hole(_)) {
                 continue;
             }
-            if !allowed(e.kind, key) {
+            // `exempt ATOM for SEL` belongs to a template; `exempt RULE` to every other entity.
+            let exempt_misplaced = key == "exempt"
+                && matches!(c.kind, ClauseKind::Excuse(_)) != (e.kind == EntityKind::Template);
+            if exempt_misplaced || !allowed(e.kind, key) {
                 self.raise(
                     "MDL000",
                     None,
@@ -1562,20 +1559,6 @@ impl<'a> Checker<'a> {
                 self.atom(rec, &p.atom, false, anchor);
                 self.selector(rec, &p.via, anchor);
                 self.provider_owned(rec, p, c.span, anchor);
-            }
-            ClauseKind::Excuses(x) => {
-                self.atom(rec, &x.atom, false, anchor);
-                if !matches!(x.attrs.iter().find(|a| a.key.text == "because"), Some(KeyVal { value, .. }) if matches!(value.value, Value::Str(_)))
-                {
-                    self.raise(
-                        "MDL008",
-                        None,
-                        rec.file,
-                        c.span,
-                        format!("`excuses {}` requires `because=\"...\"`", x.atom.written()),
-                        anchor,
-                    );
-                }
             }
             ClauseKind::Excuse(x) => {
                 self.atom(rec, &x.atom, false, anchor);
@@ -2021,22 +2004,28 @@ impl<'a> Checker<'a> {
         }
         let (mut required, mut optional): (Vec<&str>, Vec<&str>) = match x.kind {
             // One shape: who owns the deviation, when it ends, and why (audit 16 F3).
-            crate::ast::ExcKind::Accept => (vec!["because", "owner", "until"], vec![]),
-            crate::ast::ExcKind::Defer => (vec!["ticket", "because"], vec!["until"]),
-            crate::ast::ExcKind::Hotfix => (vec!["ticket", "because"], vec![]),
+            // The ticket is an earlier exit, never a replacement for the date (debt-forms.md 4.2).
+            crate::ast::ExcKind::Accept => (vec!["because", "owner", "until"], vec!["ticket"]),
+            // Permanent: no date and no ticket (debt-forms.md 4.2).
+            crate::ast::ExcKind::Exempt => (vec!["because", "owner"], vec!["at"]),
         };
+        if x.kind == crate::ast::ExcKind::Exempt && is_cap_exception_rule(&x.rule.text) {
+            self.raise(
+                "MDL013",
+                None,
+                file,
+                x.rule.span,
+                format!(
+                    "`{}` cannot be exempted; the permanent form is a `may` grant (or remove the unused one)",
+                    x.rule.text
+                ),
+                anchor,
+            );
+        }
         // frob:ticket 01M8MRTCNNMQX8XJKW2JPWCPHW
-        if is_cap_exception_rule(&x.rule.text) {
+        if is_cap_exception_rule(&x.rule.text) && x.kind == crate::ast::ExcKind::Accept {
             // A capability exception names the atom it covers and expires.
             required.push("atom");
-            // defer and hotfix silence a CAP atom too, so they carry an owner and the same horizon.
-            if !required.contains(&"owner") {
-                required.push("owner");
-            }
-            if !required.contains(&"until") {
-                required.push("until");
-            }
-            optional.retain(|k| *k != "until");
             optional.push("at");
             // frob:ticket 01M9X0DXEKKWG38QJS3PHSRJW8
             // The kind of undecidable use the exception passes; an unknown is parked only with it.
@@ -2062,7 +2051,14 @@ impl<'a> Checker<'a> {
                     None,
                     file,
                     span,
-                    format!("`{}` requires `{r}=`", x.kind.keyword()),
+                    if *r == "until" {
+                        format!(
+                            "`{}` requires `until=`: an `accept` ends; if this is the design, write `exempt`",
+                            x.kind.keyword()
+                        )
+                    } else {
+                        format!("`{}` requires `{r}=`", x.kind.keyword())
+                    },
                     anchor,
                 );
             }
@@ -2088,7 +2084,13 @@ impl<'a> Checker<'a> {
                     None,
                     file,
                     a.key.span,
-                    format!("`{}` does not take `{k}=`", x.kind.keyword()),
+                    if x.kind == crate::ast::ExcKind::Exempt && matches!(k, "until" | "ticket") {
+                        format!(
+                            "`exempt` is permanent and takes no `{k}=`; for a deviation that ends, write `accept RULE ... until=DATE`"
+                        )
+                    } else {
+                        format!("`{}` does not take `{k}=`", x.kind.keyword())
+                    },
                     anchor,
                 );
                 continue;

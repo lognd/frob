@@ -155,9 +155,8 @@ fn exception_id(kind: &str, rule: &str, file: &str, start: usize) -> String {
 
 fn bound_kind(kind: ExcKind) -> ExceptionKind {
     match kind {
-        ExcKind::Accept => ExceptionKind::Accept,
-        ExcKind::Defer => ExceptionKind::Defer,
-        ExcKind::Hotfix => ExceptionKind::Hotfix,
+        // The rule-form `exempt` is permanent; frob's kinds have no separate word for it yet (debt-forms.md D5).
+        ExcKind::Accept | ExcKind::Exempt => ExceptionKind::Accept,
     }
 }
 

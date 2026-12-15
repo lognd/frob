@@ -31,7 +31,7 @@ pub struct ModelNodeRow {
     pub grants: Vec<String>,
     /// The `may ATOM at SELECTOR` grants, each covering only what its selector names.
     pub scoped_grants: Vec<ScopedGrant>,
-    /// The atoms the node excuses with `excuses ATOM because="..."`.
+    /// Always empty: node-level `excuses` was removed (debt-forms.md 5); kept for the `excused` cell column.
     pub excuses: Vec<String>,
 }
 

@@ -91,14 +91,8 @@ fn model_items_on(
                         _ => None,
                     })
                     .collect();
-                let excuses = e
-                    .clauses
-                    .iter()
-                    .filter_map(|c| match &c.kind {
-                        ClauseKind::Excuses(x) => Some(x.atom.name.clone()),
-                        _ => None,
-                    })
-                    .collect();
+                // Node-level `excuses` is gone (debt-forms.md 5); the row keeps the field, always empty.
+                let excuses = Vec::new();
                 rows.push(ModelNodeRow {
                     name: format!("{ns}{}", e.name.text),
                     kind: kind.to_owned(),

@@ -37,12 +37,6 @@ const CELLS: &str = r#"rule CEL001 "cells" {
     """
   }
   example clean rust {
-    model """node n { owns "src/**"; excuses net.listen because="legacy"; }"""
-    file "src/a.rs" """
-      fn serve() { std::net::TcpListener::bind("0.0.0.0:0"); }
-    """
-  }
-  example clean rust {
     model """node n { owns "docs/**"; }"""
     file "src/a.rs" """
       fn serve() { std::net::TcpListener::bind("0.0.0.0:0"); }

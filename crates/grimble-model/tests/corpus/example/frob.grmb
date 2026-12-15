@@ -12,7 +12,6 @@ node frob : trusted {
   may fs.read at "crates/frob*/**";
   may fs.write at "crates/frob-ledger/**";
   may exec at "crates/gob-exec/**";
-  excuses net.listen because="a CLI never serves; frob serve is milestone 2";
 }
 
 /// The design goblin. Crates are created by G08 onward.

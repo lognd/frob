@@ -4,9 +4,10 @@ module m;
 node cli : trusted { clearance Secret;
   accept NOPE999 owner=lognd until=2999-01-01 because="unknown id";
   accept SYS004 on cli owner=lognd until=2999-01-01 because="on inside";
-  defer SYS005 because="missing ticket";
-  defer SYS005 ticket="abc" because="short ticket";
-  hotfix SYS002 ticket="01J9QKX3M8Z4T7N2V5B6C0D1E2" because="x" until=2026-12-01;
+  accept SYS005 owner=lognd because="missing until";
+  accept SYS005 ticket="abc" owner=lognd until=2999-01-01 because="short ticket";
+  exempt SYS002 owner=lognd because="x" until=2026-12-01;
 }
 accept SYS004 on ghost owner=lognd until=2999-01-01 because="no target";
 accept SYS004 owner=lognd until=2999-01-01 because="missing on";
+exempt SYS004 on cli owner=lognd because="x" ticket="01J9QKX3M8Z4T7N2V5B6C0D1E2";

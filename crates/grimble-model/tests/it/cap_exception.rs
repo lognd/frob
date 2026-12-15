@@ -127,22 +127,31 @@ fn accept_cap001_with_the_full_shape_is_clean() {
 
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
-fn defer_cap001_needs_the_atom_and_an_owner_too() {
+fn accept_cap001_needs_the_atom_and_an_owner_too() {
     let ticket = "01M3ZEH3S0PG61C2AEBM691F69";
     let got = exception_findings(&format!(
-        "defer CAP001 ticket=\"{ticket}\" until=2999-01-01 because=\"x\";"
+        "accept CAP001 ticket=\"{ticket}\" until=2999-01-01 because=\"x\";"
     ));
     assert_eq!(got.len(), 2, "{got:?}");
     assert!(got.iter().any(|m| m.contains("atom=")), "{got:?}");
     assert!(got.iter().any(|m| m.contains("owner=")), "{got:?}");
 }
 
+// frob:tests crates/grimble-model/src/check.rs::check_model
+#[test]
+fn exempt_of_a_cap_rule_names_the_may_grant() {
+    let got = exception_findings("exempt CAP001 owner=lognd because=\"x\";");
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert!(got[0].contains("may"), "{got:?}");
+}
+
 // frob:ticket 01M8MRTCNNMQX8XJKW2JPWCPHW
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
-fn defer_and_hotfix_of_a_cap_rule_obey_owner_and_horizon() {
+fn accept_with_a_ticket_of_a_cap_rule_obeys_owner_and_horizon() {
     let ticket = "01M3ZEH3S0PG61C2AEBM691F69";
-    for kw in ["defer", "hotfix"] {
+    {
+        let kw = "accept";
         let ok = format!(
             "{kw} CAP001 atom=\"process.spawn\" ticket=\"{ticket}\" owner=lognd until=2027-02-26 because=\"x\";"
         );

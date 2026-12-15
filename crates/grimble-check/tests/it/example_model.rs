@@ -21,11 +21,11 @@ fn may_clauses_yield_grants() {
     let rows = read_example_model(
         r#"node a { owns "src/**";
 may net.listen;
-may fs.write at "x/**"; excuses net.connect because="legacy"; }"#,
+may fs.write at "x/**"; }"#,
     )
     .expect("parses");
     assert_eq!(rows[0].grants, ["net.listen"]);
-    assert_eq!(rows[0].excuses, ["net.connect"]);
+    assert!(rows[0].excuses.is_empty());
     assert_eq!(rows[0].scoped_grants.len(), 1);
     assert_eq!(rows[0].scoped_grants[0].atom, "fs.write");
 }

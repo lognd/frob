@@ -1,5 +1,0 @@
-grimble = "2";
-module m;
-node e : trusted { clearance Secret;
-  excuses net.listen because="never serves";
-}
