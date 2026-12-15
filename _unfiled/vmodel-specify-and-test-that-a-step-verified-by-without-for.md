@@ -4,7 +4,8 @@ title = "vmodel: specify and test that a step verified_by without for covers all
 type = "chore"
 category = "todo"
 priority = "medium"
+points = 2
 reporter = "lognd"
 created = "2026-12-15T01:22:34Z"
-updated = "2026-12-15T01:22:34Z"
+updated = "2026-12-15T01:34:11Z"
 +++
