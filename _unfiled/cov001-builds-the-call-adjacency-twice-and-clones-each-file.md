@@ -7,6 +7,7 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-11T23:14:48Z"
-updated = "2026-12-11T23:14:56Z"
+updated = "2026-12-15T15:34:20Z"
+labels = ["no-criteria"]
 scope = ["crates/frob-obligations"]
 +++
