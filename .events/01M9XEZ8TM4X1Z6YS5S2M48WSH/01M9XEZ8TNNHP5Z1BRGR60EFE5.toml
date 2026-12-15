@@ -1,0 +1,9 @@
+kind = "create"
+title = "Independent approval A0-A1: [[approval]] lock row, frob approve, self-approval refusal, single-member override"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 8
+at = "2026-12-15T18:20:54Z"
+actor = "lognd"
+rev = 1
