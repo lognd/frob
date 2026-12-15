@@ -1,0 +1,8 @@
+kind = "create"
+title = "vmodel: detect stale verified_by path::fn pointers (Warn at release) and unify the trace and status state vocabulary"
+type = "chore"
+category = "todo"
+priority = "medium"
+at = "2026-12-15T01:22:35Z"
+actor = "lognd"
+rev = 1
