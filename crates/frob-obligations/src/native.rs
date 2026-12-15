@@ -287,6 +287,12 @@ mod tests {
                 vec!["no-eval".to_owned(), "no-var".to_owned()]
             ]
         );
+    }
+
+    // frob:ticket 01M9WY708KW3MV9N79D7BKV1ST
+    // frob:tests crates/frob-obligations/src/native.rs::scan
+    #[test]
+    fn finds_a_yaml_zizmor_suppression() {
         let yaml = "on: push\n  # zizmor: ignore[unpinned-uses, artipacked]\n";
         let found = scan(Some(Language::Yaml), yaml);
         assert_eq!(
