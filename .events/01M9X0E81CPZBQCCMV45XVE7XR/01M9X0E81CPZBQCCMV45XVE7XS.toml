@@ -1,0 +1,10 @@
+kind = "create"
+title = "frob: merge-train BaselineUse reporting"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+body = "Report BaselineUse in the merge-train path like land does. Related: ~6HA201F."
+at = "2026-12-15T14:06:56Z"
+actor = "lognd"
+rev = 1
