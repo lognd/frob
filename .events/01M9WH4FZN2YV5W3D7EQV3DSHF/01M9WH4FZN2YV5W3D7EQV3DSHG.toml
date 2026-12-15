@@ -1,0 +1,9 @@
+kind = "create"
+title = "evidence failure message should say 'latest record failed' not E-EVIDENCE-MISSING; land leaves .wt/<handle>.removing dirs on Windows"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 2
+at = "2026-12-15T09:39:28Z"
+actor = "lognd"
+rev = 1
