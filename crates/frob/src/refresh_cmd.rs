@@ -122,6 +122,7 @@ impl Command for Refresh {
         })
     }
 
+    // frob:ticket 01M9WH4FZN2YV5W3D7EQV3DSHF
     fn run(&self, ctx: &Context) -> CliOutcome<RefreshReport> {
         let (repo, root) = Located::discover(&ctx.cwd).into_repo()?;
         let cfg = FrobConfig::load(&root).map_err(|e| config_refusal(&e))?;
@@ -151,6 +152,7 @@ impl Command for Refresh {
         }
         let ledger = cfg.ledger();
         let ledger_branch = (ledger.mode == RefMode::Orphan).then_some(ledger.branch.as_str());
+        sweep_leftovers(&repo, &cfg, ctx);
         let mode = if self.force {
             ProbeMode::Force
         } else {
@@ -416,6 +418,13 @@ fn observe_claims(ledger: &Ledger, plan: &SyncPlan<'_>, rep: &mut RefreshReport)
     } else {
         tracing::debug!("[sync] push_wip is off; claim branches not pushed");
     }
+}
+
+/// Delete the `.removing` worktree leftovers of earlier lands; a failure is warned once with its OS error, never a refusal.
+// frob:ticket 01M9WH4FZN2YV5W3D7EQV3DSHF
+fn sweep_leftovers(repo: &Repo, cfg: &FrobConfig, ctx: &Context) {
+    let ledger = Ledger::open(repo.clone(), cfg.ledger(), ctx.clock.clone());
+    frob_worktree::gc::glue::sweep_leftovers(&ledger, &cfg.worktree);
 }
 
 /// Finish evictions that crashed between the claim delete and the ledger record; failures are logged, never refusals.

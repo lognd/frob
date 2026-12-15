@@ -2216,25 +2216,10 @@ fn detach_worktree(wt_path: &Path) -> bool {
     true
 }
 
-/// Delete every `*.removing` directory directly under `parent` that carries this tool's marker; failures are logged.
+/// Delete every `*.removing` directory directly under `parent` that carries this tool's marker; a failure is warned once, with the OS error.
+// frob:ticket 01M9WH4FZN2YV5W3D7EQV3DSHF
 fn sweep_removing(parent: &Path) {
-    let Ok(entries) = std::fs::read_dir(parent) else {
-        return;
-    };
-    for e in entries.flatten() {
-        if !Shown::with_home(Path::new(&e.file_name()), None)
-            .as_str()
-            .ends_with(REMOVING_SUFFIX)
-        {
-            continue;
-        }
-        let dir = e.path();
-        if !dir.join(REMOVING_MARKER).is_file() {
-            tracing::debug!(dir = %Shown::of(&dir), "leaving a .removing directory this tool did not mark");
-            continue;
-        }
-        remove_aside(&dir);
-    }
+    frob_worktree::gc::removing::sweep_marked(parent);
 }
 
 /// Delete one renamed-aside worktree directory; a failure is logged.

@@ -108,9 +108,9 @@ impl Jail {
         let canon = self.admit(path).map_err(|e| e.to_string())?;
         let meta = std::fs::symlink_metadata(&canon).map_err(|e| e.to_string())?;
         let result = if meta.is_dir() {
-            std::fs::remove_dir_all(&canon)
+            gob_fs::remove_dir_all_if_present(&canon)
         } else {
-            std::fs::remove_file(&canon)
+            gob_fs::remove_file_if_present(&canon)
         };
         match result {
             Ok(()) => {

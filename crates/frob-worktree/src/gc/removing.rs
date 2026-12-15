@@ -46,6 +46,38 @@ pub fn leftovers(repo: &Repo, parent: &Path) -> Vec<PathBuf> {
     out
 }
 
+/// Delete every marked `*.removing` directory directly under `parent`, at once and whatever the gc throttle or report-only setting says.
+///
+/// A land on Windows can fail to delete the renamed-aside worktree because a build tool still holds a handle;
+/// the lock is transient, so the next entry point (`work`, `land`, `refresh`) deletes what is left. Returns one warning per
+/// directory that could not be deleted, each carrying the OS error text.
+// frob:ticket 01M9WH4FZN2YV5W3D7EQV3DSHF
+pub fn sweep_marked(parent: &Path) -> Vec<String> {
+    let Ok(entries) = std::fs::read_dir(parent) else {
+        return Vec::new();
+    };
+    let mut dirs: Vec<PathBuf> = entries
+        .flatten()
+        .filter(|e| crate::pathtext::name_text(&e.file_name()).ends_with(SUFFIX))
+        .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()))
+        .map(|e| e.path())
+        .filter(|p| marked(p))
+        .collect();
+    dirs.sort();
+    let mut failed = Vec::new();
+    for dir in dirs {
+        match gob_fs::remove_dir_all_if_present(&dir) {
+            Ok(()) => tracing::info!(dir = %Shown::of(&dir), "removing leftover deleted"),
+            Err(e) => {
+                let msg = format!("{}: leftover deletion failed: {e}", Shown::of(&dir));
+                tracing::warn!("{msg}");
+                failed.push(msg);
+            }
+        }
+    }
+    failed
+}
+
 /// Delete each of `dirs` through a jail rooted at `parent`; returns `(dir, bytes)` removed and the failures.
 pub fn sweep(parent: &Path, dirs: &[PathBuf]) -> (Vec<(PathBuf, u64)>, Vec<String>) {
     let jail = Jail::new([parent.to_path_buf()]);

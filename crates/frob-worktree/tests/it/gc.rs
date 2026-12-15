@@ -831,6 +831,31 @@ fn an_unmarked_removing_directory_is_never_swept() {
     assert!(!report.actions.iter().any(|a| a.category == "removing"));
 }
 
+// frob:ticket 01M9WH4FZN2YV5W3D7EQV3DSHF
+// frob:tests crates/frob-worktree/src/gc/removing.rs::sweep_marked
+#[test]
+fn the_entry_point_sweep_deletes_marked_leftovers_and_reports_no_failure() {
+    let dir = tempfile::tempdir().unwrap();
+    let marked = dir.path().join("OLD.removing");
+    write(&marked.join("target").join("big.bin"), 64, 10);
+    write(&marked.join(frob_worktree::gc::removing::MARKER), 1, 10);
+    let failed = frob_worktree::gc::removing::sweep_marked(dir.path());
+    assert!(failed.is_empty(), "{failed:?}");
+    assert!(!marked.exists());
+}
+
+// frob:ticket 01M9WH4FZN2YV5W3D7EQV3DSHF
+// frob:tests crates/frob-worktree/src/gc/removing.rs::sweep_marked
+#[test]
+fn the_entry_point_sweep_spares_an_unmarked_removing_directory() {
+    let dir = tempfile::tempdir().unwrap();
+    let foreign = dir.path().join("USER.removing");
+    write(&foreign.join("notes.txt"), 8, 10);
+    let failed = frob_worktree::gc::removing::sweep_marked(dir.path());
+    assert!(failed.is_empty(), "{failed:?}");
+    assert!(foreign.join("notes.txt").exists());
+}
+
 // frob:tests crates/frob-worktree/src/gc/removing.rs::marked
 #[test]
 fn a_directory_is_marked_only_by_a_regular_marker_file() {

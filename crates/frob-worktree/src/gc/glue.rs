@@ -59,6 +59,12 @@ pub fn run_for(
     let repo = ledger.repo();
     let primary = primary_root(ledger);
     let parent = worktree_parent(&primary, worktree);
+    // frob:ticket 01M9WH4FZN2YV5W3D7EQV3DSHF
+    let leftover_failures = if mode == Mode::Auto {
+        super::removing::sweep_marked(&parent)
+    } else {
+        Vec::new()
+    };
     let live: Vec<PathBuf> = match leases.live_snapshot() {
         Ok(l) => l.into_iter().map(|l| l.holder.worktree).collect(),
         Err(e) => {
@@ -82,7 +88,16 @@ pub fn run_for(
         free_bytes: &free::free_bytes,
         adapters: &adapters,
     };
-    pass::run(&env, mode)
+    let mut report = pass::run(&env, mode);
+    report.warnings.extend(leftover_failures);
+    report
+}
+
+/// Delete the `.removing` leftovers of earlier lands now; returns a warning per directory that would not go.
+// frob:ticket 01M9WH4FZN2YV5W3D7EQV3DSHF
+pub fn sweep_leftovers(ledger: &Ledger, worktree: &WorktreeConfig) -> Vec<String> {
+    let parent = worktree_parent(&primary_root(ledger), worktree);
+    super::removing::sweep_marked(&parent)
 }
 
 /// The warnings a verb should show for `report`: its problems, and each worktree kept because it holds unsaved work.

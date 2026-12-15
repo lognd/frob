@@ -27,8 +27,11 @@ pub fn remove_file_if_present(path: &Path) -> io::Result<()> {
 /// # Errors
 /// Any I/O error other than the directory not existing, after a transient sharing violation was retried.
 // frob:ticket 01M9G9P3AP344QAT3V49XXWFE1
+// frob:ticket 01M9WH4FZN2YV5W3D7EQV3DSHF
 pub fn remove_dir_all_if_present(path: &Path) -> io::Result<()> {
-    absent_is_ok(crate::retry_transient(|| fs::remove_dir_all(path)))
+    absent_is_ok(crate::transient::retry_transient_patient(|| {
+        fs::remove_dir_all(path)
+    }))
 }
 
 /// True when the file at `path` reads as UTF-8 text satisfying `pred`; unreadable counts as false.

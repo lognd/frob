@@ -76,6 +76,22 @@ pub fn retry_with<T>(
     }
 }
 
+/// The pause before retry number `attempt` (1-based) of a slow operation: 50, 100, 200 ms, then 400 ms (about 2 s over [`ATTEMPTS`]).
+// frob:ticket 01M9WH4FZN2YV5W3D7EQV3DSHF
+#[must_use]
+pub fn backoff_patient(attempt: u32) -> Duration {
+    Duration::from_millis(25 << attempt.clamp(1, 4))
+}
+
+/// Run `op` like [`retry_transient`] but with the patient backoff, for a tree removal a build tool may hold for about 2 s.
+///
+/// # Errors
+/// The error of the last attempt.
+// frob:ticket 01M9WH4FZN2YV5W3D7EQV3DSHF
+pub fn retry_transient_patient<T>(op: impl FnMut() -> io::Result<T>) -> io::Result<T> {
+    retry_with(is_transient, ATTEMPTS, backoff_patient, op)
+}
+
 /// Run `op`, riding out a transient contention error with a short bounded backoff.
 ///
 /// # Errors
@@ -105,6 +121,14 @@ mod tests {
         assert!(!is_transient_code(K::NotFound, Some(2), true));
         assert!(!is_transient_code(K::InvalidInput, None, true));
         assert!(!is_transient_code(K::PermissionDenied, Some(13), false));
+    }
+
+    // frob:tests crates/gob-fs/src/transient.rs::backoff_patient
+    // frob:ticket 01M9WH4FZN2YV5W3D7EQV3DSHF
+    #[test]
+    fn the_patient_backoff_totals_about_two_seconds() {
+        let total: Duration = (1..ATTEMPTS).map(backoff_patient).sum();
+        assert!(total >= Duration::from_millis(1500) && total <= Duration::from_millis(2500));
     }
 
     // frob:tests crates/gob-fs/src/transient.rs::retry_with
