@@ -2,7 +2,8 @@
 id = "01M9GPE0B1SGA6ZFHW9ZC7W4KV"
 title = "crunk explain --text prints the raw mdtest HTML comment of a rule page"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
