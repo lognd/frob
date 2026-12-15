@@ -2,7 +2,8 @@
 id = "01M9GMH1NEJ3Z422JSAZCZ7T0Q"
 title = 'frob land fails E-LAND-ADVANCE on a clean CRLF checkout (core.autocrlf=true) and prints a tab as \u{9}'
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
