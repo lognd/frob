@@ -1,8 +1,20 @@
 # Link staleness: required `until=` or fingerprint pin (second opinion)
 
-> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor | **Implementation:** planned
+> **Status:** adopted in part (provisional), superseded in part by [links.md](links.md) | **Owner:** grimble | **Decisions:** links.md, "Decisions recorded 2026-12-15" (3 and 4); evidence-foundations.md decisions 2 and 6 | **Audience:** contributor | **Implementation:** planned
 
 One purpose: an independent answer to [evidence-foundations.md](evidence-foundations.md) 9(f) decision 2 (EF) and [links.md](links.md) open decisions 2 to 4 (LK). **A**: a declared `link` carries a required calendar expiry (`until=`). **B**: it is pinned by a fingerprint of its sites and has no calendar expiry. A review; it changes no other page.
+
+## Outcome (owner decisions of 2026-12-15)
+
+| Part of this page | Outcome | Where it now lives |
+|---|---|---|
+| the widened, facet-wise fingerprint (4) | **adopted**, provisional until the owner confirms | LK decision 4, LK 5.2 |
+| `until=` optional on a link; `open-key` label; release-time `link-unexercised` (5 rules 1, 3, 6 and the table) | **adopted**, provisional | LK decision 4, LK 4.2 and 5.3; EF decision 2 |
+| a human ack per link at a TTY (5 rules 2 and 4), "attester" throughout | **superseded** by independent approval: a declared link needs a live approval at its class's tier (`link`: `review`; `link-other`: `dual`), and the author never approves it. Rules 2 and 4 are rewritten below | LK decision 3; [independent-approval.md](independent-approval.md) (IA) 4 and 6 |
+| the release table's "Error only if EF decision 6 is settled as B" | **settled**: EF decision 6 is A (a recorded failing or skipped run defeats; absence does not) plus a passing recorded run required at release. The row is rewritten below | EF decision 6 |
+| critical across a link (5 rule 5) | interim rule kept: a per-item `accept VMOD022`, class `accept-critical`, tier `dual`. LK decision 5 is still open | LK decision 5, LK 6.1 |
+
+Sections 2, 3, 6 and 7 are the argument as it was made, when approval meant an attester at a terminal; read "attester" and "ack" there as that earlier mechanism. Sections 4 and 5 are edited to match the decisions.
 
 ## 1. Verdict
 
@@ -48,36 +60,36 @@ LK 5.2 lists six inputs. Four amendments:
 | `config` | the **extracted key value and its path**, not the file digest | a whole `values.yaml` digest is the whole-body digest LK rejects: it changes weekly for unrelated reasons |
 | not covered | either body, any test code, the test harness's broker or container | bodies: the link says nothing about them. Tests: `mocked`, `asserts-before-hop` and liveness are re-judged on every check, so they need no pin |
 
-Store **one digest per facet** in the ack row, so `stale` names the facet and prints old and new text. A single digest can only say "something changed", which is A's failure mode with a hash instead of a date.
+Store **one digest per facet** in the approval row (IA 6.1), so `stale` names the facet and prints old and new text. A single digest can only say "something changed", which is A's failure mode with a hash instead of a date.
 
 ## 5. Recommendation: concrete rules
 
 1. `assumed` on a link requires `because` and `owner`. `until=` is **optional**; when written it is enforced as LK 5.3 (`link-expired`) with no horizon. No `review=` key. The `until within accept_max_days` clause of LK 4.2 is removed.
-2. Every declared link is acked (LK decision 3 A). The ack row holds the facet digests of 4 and the list of **open assumptions**: `key at from`, `key at to`, `target` (assumption a), `wiring` (assumption c, always). A link whose key is open at an end is printed as `open-key`.
-3. Stale means a facet differs. A stale, unattested or (when dated) expired link stops carrying evidence and keeps its costs (LK 5.3, invariants 10 to 12 unchanged).
-4. Re-ack is per link, at a TTY, after the facet diff is printed. No `--all` for links. The ledger counts re-acks.
-5. Critical: unchanged from LK 6.1. The `accept VMOD022 at=ITEM` is an `accept`, so it carries `until` inside `accept_max_days`. That is the only calendar, and it is per item. `other` and, I would add, **open-key links with no declared `config` source** show `open-key` in the accept prompt.
-6. No project-wide `link_review_days` knob now. If a user with real infrastructure drift asks, add it as a release-only Warn computed from the ack time in the ledger, never as a date in the model text.
+2. Every declared link needs a **live independent approval** at its class's tier (LK decision 3; IA 4: `link` is `review`, `link-other` is `dual`). The author of the link never approves it, and no person has to be at a terminal. The `[[approval]]` row holds the facet digests of 4 as its fingerprint, and the review packet lists the **open assumptions**: `key at from`, `key at to`, `target` (assumption a), `wiring` (assumption c, always). A link whose key is open at an end is printed as `open-key`.
+3. Stale means a facet differs. A stale, unapproved or (when dated) expired link stops carrying evidence and keeps its costs (LK 5.3, invariants 10 to 12 unchanged).
+4. Re-approval is per link, by an independent principal, with the facet diff in the packet (IA 5.1). There is no bulk approval without a verdict per link: one reviewer session may cover several links, one verdict each (IA 5.4). The row counts attempts, and a renewal is a new review that sees the renewal count (IA 6.2).
+5. Critical: unchanged from LK 6.1 (interim; LK decision 5 is open). The `accept VMOD022 at=ITEM` is an `accept`, so it carries `until` inside `accept_max_days`, and it is of class `accept-critical`, tier `dual`. That is the only calendar, and it is per item. `other` and, I would add, **open-key links with no declared `config` source** show `open-key` in the review packet of that accept.
+6. No project-wide `link_review_days` knob now. If a user with real infrastructure drift asks, add it as a release-only Warn computed from the approval time in the ledger, never as a date in the model text.
 
 | When | Checked | Finding |
 |---|---|---|
-| check (every run) | LK 4.2 checks; facets against the ack row; `until` if written | VMOD023 with reason (`stale`, `unattested`, `unfounded`, `key-mismatch`, ...); PLAN015 Warn `link-stale` / `link-expired` per crossing item |
+| check (every run) | LK 4.2 checks; facets against the approval row; `until` if written | VMOD023 with reason (`stale`, `unapproved`, `unfounded`, `key-mismatch`, ...); PLAN015 Warn `link-stale` / `link-expired` / `link-unapproved` per crossing item |
 | check | open assumptions | none; printed by `explain links` and in the status line: `assumed 3 (3 links, 1 open-key)` |
 | release | the same, under the release profile | PLAN015 **Error**; an expired `accept VMOD022` restores VMOD022 |
-| release | **exercise**: each declared link that carries a counted item has a crossing item with a recorded passing run at the release commit | critical: Error `link-unexercised`. Normal: listed, and Error only if EF decision 6 is settled as B |
-| release | report section | per link: ack age, re-ack count, open assumptions, last passing crossing run, and "added in the same change as its crossing test" (LK 7) |
+| release | **exercise**: each declared link that carries a counted item has a crossing item with a recorded passing run at the release commit | Error `link-unexercised`, for critical and normal obligations alike. Settled by EF decision 6 (A, plus a passing recorded run at release): at release every counting item needs a passing recorded run, so a link whose crossing items have none carries nothing. At check and CI the absence of a run is not a finding; a recorded failing or skipped run of a crossing item defeats that item at every gate |
+| release | report section | per link: approval age, approver class and assurance, renewal count, open assumptions, last passing crossing run, and "added in the same change as its crossing test" (LK 7) |
 
 ```
-VMOD023 stale  link payout_queue : queue   acked 2026-12-15 by lognd
+VMOD023 stale  link payout_queue : queue   approved 2026-12-15 by reviewer:rev-a
   changed  to.reg    @subscribe("payouts") -> @subscribe("payouts", group="batch")    api/payout.py:12
   same     from.site, from.key (unknown: env PAYOUT_TOPIC), to.sig, to.rivals
   effect   1 item stops counting (PLAN015 link-stale); capability, taint and flow costs are unchanged
-  next     read the change, then: grimble ack link payout_queue     or remove the link
+  next     request an independent review: frob review run     or remove the link   (the author of the change cannot approve it)
 
 PLAN015 link-stale  tests/e2e/test_withdraw.py::test_payout_sent  for scenario withdraw   (Warn; Error at release)
 
-release  links: declared 3 (1 open-key), stale 0, unattested 0, unexercised 0
-  payout_queue  queue  acked 74 d ago, re-acked 0x  open: key at from (env PAYOUT_TOPIC), wiring
+release  links: declared 3 (1 open-key), stale 0, unapproved 0, unexercised 0
+  payout_queue  queue  approved 74 d ago by reviewer:rev-a, renewed 0x  open: key at from (env PAYOUT_TOPIC), wiring
                 last crossing pass: test_payout_sent at 65c52a2   NOT CHECKED: that production sets PAYOUT_TOPIC=payouts
 ```
 
@@ -88,10 +100,10 @@ The `NOT CHECKED` line is the replacement for the date: it states the blind spot
 - The fingerprint of LK 5.2 is too narrow in three places (callee binding, key provenance, rival in ports) and too wide in one (config file digest).
 - "No expiry" must not read as "verified". An open-key link is a standing unverified claim about deployment; it is counted apart and named at release.
 - The date is kept as an optional key and stays mandatory, through `accept`, on critical crossings. Removing `until` from the key set for links would fork D160 for no gain.
-- Freshness is taken from a passing run across the link at release. Without run events (not built) B has no time-or-exercise signal at all; that is acceptable for normal obligations and is not acceptable for critical ones, which the accept covers.
+- Freshness is taken from a passing run across the link at release, for every tier (EF decision 6, settled after this was written). Without run events (not built) B has no time-or-exercise signal at all before release; for critical obligations the accept covers that gap.
 
 ## 7. Three risks of this recommendation
 
 1. **Silent rot of deployed wiring.** An open-key link can stay fresh for years while production routes the topic elsewhere. The mitigation is a label and a release line, which a hurried owner will also stop reading. If this project grows real multi-deployment infrastructure, rule 6's knob will be wanted.
-2. **The fingerprint becomes load-bearing.** Too narrow is a false "fresh" (a false accept); too wide is churn; normalisation is per language and per pack row, so bugs are per adapter. It is also only as strong as the ledger: I did not verify that an ack row cannot be hand-edited by an agent without the attester, and that must hold before B is safe.
+2. **The fingerprint becomes load-bearing.** Too narrow is a false "fresh" (a false accept); too wide is churn; normalisation is per language and per pack row, so bugs are per adapter. It is also only as strong as the ledger: I did not verify that an approval row cannot be hand-edited by an agent, and that must hold before B is safe; IA 3 and 8 now state what holds (evident at `process` assurance, prevented only at `key`, verified on the protected branch).
 3. **Two shapes of `assumed`.** A claim's `assumed` requires `until`, a link's does not. Authors will ask for the dateless form on claims and `attests`, where there is no fingerprint at all and the date is the only mechanism. The page that adopts this must say why the subset differs (a link has pinned facts; a claim has none), and the claim-side date should be enforced in code before that argument is made.

@@ -1,6 +1,6 @@
 # Evidence foundations: a first-principles review of the evidence design
 
-> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor | **Implementation:** planned
+> **Status:** draft | **Owner:** grimble | **Decisions:** see "Decisions recorded 2026-12-15" below | **Audience:** contributor | **Implementation:** planned
 
 One purpose: rebuild the evidence design from what a claim is and what a static tool can honestly say about it, judge [evidence-strength.md](evidence-strength.md) (ES), [step-properties.md](step-properties.md) (SP), [reach-rules.md](reach-rules.md) (RR), [distributed-stacks.md](distributed-stacks.md) (DS) and [vmodel-v2.md](vmodel-v2.md) (V2) against that, and answer five owner requirements: named links (4), transit (5), seeding (6), skips as `sorry` (7), formalisation (8). The verdict is section 9. A review and proposal; it changes no other page. Examples use the bank of SP 7.
 
@@ -12,12 +12,15 @@ Owner answers to the open decisions of 9(f). Where the body below differs, this 
 |---|---|---|
 | 1 | Transit | **Never counts**, for any tier: every function is tested on its own (section 5 as written) |
 | 2 | Links | A `link` is a **model item bound to code**. The pin is the widened one of [link-staleness-opinion.md](link-staleness-opinion.md) 4 and 5: a facet-wise site fingerprint, an `open-key` label, a release-time `link-unexercised` check, and `until=` **optional**. **Provisional** until the owner confirms. Approval of a link is by [independent-approval.md](independent-approval.md), not a human ack per link |
-| 3 | Planned evidence | Retire V2's `planned:` marker. **No new grammar**: a cited test that is skipped or `xfail` is a **derived `sorry`** (nothing was tested), and `verified_by sorry` stays the written form |
+| 3 | Planned evidence | Retire V2's `planned:` marker. **No new grammar**: `verified_by sorry` is the written form when the test is not written yet; it is the existing `sorry` in a fourth position (section 3). A cited test that is skipped or `xfail` is **treated as a derived `sorry` bound to that test**: its site is the test's selector (`file::name`), its reason is the marker's reason text, and it disappears with no model edit when the marker is removed and the test passes (section 7) |
 | 4 | Derived sorry | **Suppresses nothing, but taints** (section 3 as written) |
 | 5 | Code-level proofs | A **complete code-level proof discharges a claim alone** (it is better than a test), but **only with a proof certificate** ([code-proofs.md](code-proofs.md) 3; until its slices land, code-proofs.md 6 applies) |
 | 6 | Runs, normal obligations | A recorded failing or skipped run **defeats**; the absence of a run does not. Passing recorded runs are **required only for release** |
 | 7 | Bespoke evidence shapes | **Dropped** for `atomic`, `compensate`, `within` and `offers`. The keywords have teeth instead: enforced arms and code shapes (code-proofs.md 8 and 11) |
 | 8 | Formalisation | still open (9(f) item 8) |
+| 9 | Store doubles | **A model item**: `double NAME { unit ...; stands_for ...; verified_by ...; }` (6.2). There is no config form (`[evidence.store_double.NAME]` and `[evidence] store_doubles` are dropped). A test-defined double of an owned store never counts unless it is a declared `double` whose conformance evidence holds |
+| 10 | Exits for an undecided verdict | One wording for every page: **an undecided verdict never passes by default; it is discharged by an ordinary direct counting test, by a written `verified_by sorry`, or by an `accept` that carries a `reason=` code and a live independent approval at its class's tier ([independent-approval.md](independent-approval.md) 4). An `accept` with no `reason=` code never parks an Unresolved finding (EXC016).** Where the gap is an invisible edge, a `link` is the declaration that removes it (section 4) |
+| 11 | Critical and assumptions (MET-C, 8.1) | The item with no assumption is required **for doubles only**: at least one counting item runs on no double. A link crossing uses a per-item `accept VMOD022` at the strict tier (IA 4 `accept-critical`: `dual`). This is the interim rule A of [links.md](links.md) decision 5, which is still open |
 
 ## 1. First principles
 
@@ -53,9 +56,9 @@ So the tool can never say "the claim is true". It can say exactly one thing: **"
 | owner decides where evidence sits | **keep the idea, replace the level lattice** | ES has four levels, SP orders them `component < subsystem < system < acceptance`, RR has five. A test has no level. What an obligation has is an **anchor set**: units or literals the one counting path must touch (one unit; both ends of a flow; entry plus the step's impl; an affordance literal and no direct call). "Level" is the shape of the anchor set. One predicate `reaches(item, anchors)` replaces "derive the test's level, compare with the owner's", and "a higher test counts lower" stops being a rule (it is false for acceptance and wrong for transit, section 5) |
 | kinds `test`, `property`, `static`, `differential` | **keep three, demote one** | kinds are a cheap proxy for independence. `differential` serves one consumer through two config keys: keep it as config, build it last. A sound class B verdict is a decision, not an item: decided, it discharges the claim alone when it carries a proof certificate (decision 5) |
 | critical needs two kinds | **keep, but redefine critical as a strictness profile** | two vacuous items of two kinds pass; "a second kind reduces the risk of a wrong assertion" (ES 6) is a hope. Critical should mean: two kinds **and** a passing run event **and** no item resting on an unaccepted assumption **and** at least one item on real, non-hand-seeded state. Tier stays orthogonal to anchors |
-| store doubles (SP 3.5) | **replace** by the provenance rule of section 6 | it contradicts SP's own `atomic` and `within` shapes, which patch below the target; it is one case of a general question (what was replaced, and whose is it) |
+| store doubles (SP 3.5) | **replace** by the provenance rule of section 6 and the `double` item (decision 9) | it contradicts SP's own `atomic` and `within` shapes, which patch below the target; it is one case of a general question (what was replaced, and whose is it) |
 | the reach walk (RR) | **keep, with three corrections** | one walk is right. Setup must not establish reach (6.1); transit must not count (5); the bridge is a model object, not a clause tail (4) |
-| unresolved fails closed with `accept` | **keep fail-closed, drop `accept` as the exit** | `accept` cannot park an Unresolved finding (EXC016, grmb-selectors-exceptions 7.1), and an `accept` on the entity silences the whole obligation. The exits are a named `link` (`assumed`) or a written `sorry` (section 3) |
+| unresolved fails closed with `accept` | **keep fail-closed, narrow `accept` as an exit** (decision 10) | a bare `accept` cannot park an Unresolved finding (EXC016, grmb-selectors-exceptions 7.1), and an `accept` on the entity would silence the whole obligation. An undecided verdict is discharged by an ordinary direct counting test, by a written `verified_by sorry` (section 3), or by an `accept` that carries a `reason=` code and a live independent approval at its class's tier (IA 4). Where the gap is an invisible edge, a named `link` (`assumed`) removes it |
 | bespoke evidence shapes for `atomic`, `compensate`, `within` (SP 3.2-3.4) | **dropped** (decision 7) | each is a per-language pattern recogniser (failure "after the first write", read-call-call-read) that an agent satisfies by imitation and an honest test misses by style. The two-call rule for `idempotent` goes too (code-proofs.md 13 (6): not merged). Keep all model rules (PLAN060-063) and the three code verdicts, and require only a direct counting item cited `for atomic` etc. State the limit |
 | `offers` as class C obligations (DS 3.3, slice D7) | **drop** | "a write at quorum with one replica down" is statically indistinguishable from any DAO test; the obligation would add ritual, not evidence. GUAR001-004 (class A and B) carry DS's value |
 
@@ -65,9 +68,9 @@ The language already has the forms; the evidence design must add none. `sorry` i
 
 | Form | Means | Use in evidence | Does the item count? | Gate |
 |---|---|---|---|---|
-| `sorry` | owed, not there | a written evidence hole; **derived**: a skipped test (7), an expired or failed assumption | no | PLAN015: Warn, Error at release |
-| `assumed` | a fact the tool cannot check, asserted by an owner until a date (on a `link` the date is optional, decision 2) | a `link` (4); a `double` with no conformance evidence (6) | yes for normal; for critical only with an `accept` | none when normal; VMOD022 when critical |
-| `accept` | a **decided** finding stands and an owner carries it until a date | VMOD022 for one item; any decided evidence finding | unchanged: an accept never makes an item count | parks that one finding |
+| `sorry` | owed, not there | a written evidence hole (`verified_by sorry`: the test is not written yet); **derived**: a skipped or `xfail` test, bound to that test (7); an expired or failed assumption | no | PLAN015: Warn, Error at release |
+| `assumed` | a fact the tool cannot check, asserted by an owner until a date (on a `link` the date is optional, decision 2) and approved independently (IA 4) | a `link` (4); a `double` whose conformance cannot be run (6.2) | yes for normal; for critical only with an `accept` | none when normal; VMOD022 when critical |
+| `accept` | a **decided** finding stands and an owner carries it until a date; an Unresolved one only with a `reason=` code (decision 10, EXC016) | VMOD022 for one item; any decided evidence finding | unchanged: an accept never makes an item count | parks that one finding, once a live independent approval at its class's tier exists (IA 4) |
 | `defer`, `hotfix` | a decided finding parked on a ticket | unchanged, and **refused on missing-evidence rules** (PLAN005, PLAN006, VMOD004, VMOD021: MDL013 "write `verified_by sorry`"), since they carry no taint | unchanged | as EXC rules |
 
 `grimble status --sorry` is `#print axioms`: it already lists sorries; it also lists the assumptions each claim rests on. The status line is the reviewer's whole interface:
@@ -75,19 +78,22 @@ The language already has the forms; the evidence design must add none. `sorry` i
 sorry 5 (2 written, 3 derived: 2 skipped, 1 link-expired)   assumed 4 (3 links, 1 double)   accepted 1   transit-only 6
 ```
 
-**A written evidence sorry needs a fourth `sorry` position.** D180 allows exactly three (chain element, terminal, whole planning body); `verified_by` is not one. Minimal amendment, one alternative in one production:
+**`verified_by sorry` is the written form when the test is not written yet.** It is the existing `sorry`, not new grammar: the same hole, with the same keys, PLAN015 and taint, allowed in a fourth position. D180 lists three positions (chain element, terminal, whole planning body); the evidence clause is the fourth, so the only change is one alternative in the `verified_by` production:
 
 ```
 verified_by = "verified_by" ( selector | sorry ) [ "for" obligation ] ";" ;
 verified_by sorry for idempotent because="needs the ledger fixture" ticket="01M9..." until=2027-02-01;
 ```
 
-| | Written (`verified_by sorry ...`) | Derived (a cited test is skipped; an assumption lapsed) |
+| | Written (`verified_by sorry ...`) | Derived (a cited test is skipped or `xfail`; an assumption lapsed) |
 |---|---|---|
-| where | the model; a reviewed line with debt keys | test code or a date; nobody wrote a debt |
+| where | the model; a reviewed line with debt keys | test code or a date; nobody wrote a debt. A skip-derived sorry **binds to the actual test**: its site is the test's selector (`file::name`), not a line of the model |
 | effect on the obligation | fills it as a hole: PLAN005 / PLAN006 / VMOD021 for that obligation are replaced by the one PLAN015 (the whole-body rule of D189, per obligation); state `planned` | contributes no evidence and **suppresses nothing**: if no other item counts, the obligation's own Error stands. Otherwise a `@skip` would be a cheaper escape than a written debt |
-| debt keys | as written; an `until` in the past makes PLAN015 an Error at every gate | `because` is the skip reason or `link-expired`; to give it an owner and a date, write the sorry |
+| debt keys | as written; an `until` in the past makes PLAN015 an Error at every gate | `because` is the marker's reason text (`xfail(reason="...")`, `skip("...")`; the marker's name when it gives none) or `link-expired`; to give it an owner and a date, write the sorry |
+| how it ends | by an edit of the model: cite a test in place of `sorry` | with **no edit of the model**: when the marker is removed the test is live again, and the sorry is gone (at release the item also needs its passing run, decision 6) |
 | taint | the owner and everything that `realizes` / `satisfies` up from it | the same |
+
+A written sorry and a derived one on the same obligation are **reported once**: one PLAN015 for the obligation, which prints the written keys and names the skipped test, and one entry in the `sorry` counter. The derived one never suppresses anything; only the written one replaces the obligation's missing-evidence finding.
 
 This is also V2's `planned` state and its `// planned: reason ticket=ID` marker (V2 2.3, 3.4): the 2026-10-09 decision says `sorry` replaces the todo hole and the draft marker. One of them must go; keep `sorry`, and `planned` remains only as the name of the state a written sorry gives.
 
@@ -151,7 +157,7 @@ A test that posts to the API passes through forty units. Three questions: which 
 | counts for O | yes | **no**, for any tier. Listed under the obligation as `supporting (transit via UNIT)` |
 | bank | `test_moves` on impl `moves_funds`; `test_total_is_conserved` on scenario `transfer` (entry `post_transfer`, then `move_funds`: both are the scenario's chain) | `test_total_is_conserved` cited on impl `moves_funds` or on artifact `c_move_funds`: the path enters through `post_transfer`, which another impl binds |
 
-This reverses ES 2.1 ("a higher-level test may be cited on a lower-level owner") and RR 2 ("a test at a level is also at every lower one") and answers RR open question 2. The cost is honest: a unit the model names as its own impl needs a test that enters at it. The exit is modelling, not annotation: a unit only meaningful through its caller is a waypoint of the caller's chain (same owner, so direct), not an impl of its own.
+This reversed ES 2.1 ("a higher-level test may be cited on a lower-level owner") and RR 2 ("a test at a level is also at every lower one"), and answered RR open question 2; both sentences are now removed from those pages (decision 1). The cost is honest: a unit the model names as its own impl needs a test that enters at it. The exit is modelling, not annotation: a unit only meaningful through its caller is a waypoint of the caller's chain (same owner, so direct), not an impl of its own.
 
 **Inflation inside direct.** One end-to-end test can still be cited for the scenario's "it works" and all three arms of `moves_funds`. Two rules: (1) **arms are injective**: one item fills a slot for at most one variant of a step per owner; (2) where the impl's outcome map names a source for the variant (`InsufficientFunds => insufficient`), the item's assertion or expected-raise must reference that source or the variant's literal, else `arm-not-distinguished`. With no source in the model, only (1) is checkable.
 
@@ -175,22 +181,64 @@ RR 1 starts the walk at "the cited test unit plus its setup", so a fixture that 
 | target replaced | a patch or override on a unit of the counting path | defeater `mocked` (RR 3 row 4), unchanged |
 | fault injected below | a patch whose replacement raises or delays and otherwise calls through, or a `side_effect` exception | allowed where the obligation is about a fault (`atomic`, `within`, a fault arm, a `timeout` variant); elsewhere as the next two rows |
 | foreign dependency stubbed | the replaced symbol belongs to a `foreign` or `kind external` node, or is the `net.connect` host of one (`payments.example`) | counts: the model already says this is not ours. Not for a flow or boundary whose other end *is* that node |
-| own store or queue doubled | a test-code class or patch stands for a unit of a node the system owns | counts only through a `double` object, below |
+| own store or queue doubled | a test-code class or patch stands for a unit of a node the system owns | counts only through a declared `double` item whose conformance evidence holds, below; otherwise `double-undeclared` or `double-unverified` |
 
 ```
 double fake_ledger {
   unit "tests/fakes.py::FakeLedger";   stands_for "api/ledger/store.py::Ledger";
-  verified_by "tests/contract/test_ledger_contract.py::test_contract";      // one runner, parametrized over both
+  verified_by "tests/contract/test_ledger_contract.py::test_contract";                 // conformance: one runner, the SAME cases against both
+  verified_by "tests/contract/test_ledger_contract.py::test_replay" for idempotent;    // the fault case that admits it for `idempotent`
+  verified_by "tests/contract/test_ledger_contract.py::test_fails_after_second_write" for atomic;
 }
 ```
 
-The conformance runner is an ordinary evidence item with anchor set {`unit`, `stands_for`}: it must reach both through the parametrized-callee rule, assert, and not be skipped. Then items using the double count without taint for normal obligations. With `assumed because= owner= until=` instead of `verified_by`, they count as `assumed(fake_ledger)` and follow section 4's rules. An undeclared double of an owned store is the defeater `double-undeclared`. For a critical obligation at least one counting item must use no double at all. This answers SP open decision 2 with a checked object instead of an allowlist, and removes SP's `store-double` special case. **Honest limits**, not checkable and stated in `explain`: that the test database is the production engine (an engine's own in-memory mode is product configuration, invisible here); that hand-inserted rows satisfy the system's invariants; that production-seeded state is the state that matters; that a conformance suite is thorough; a mock applied through a computed target (`patch-opaque`, undecided). `seed:` and the double are the reviewer's cue, not a proof.
+**A store double is a model item** (decision 9). There is no config form: `[evidence.store_double.NAME]` and `[evidence] store_doubles` do not exist. A test-defined double of an owned store never counts unless it is a declared `double` whose conformance evidence holds. The conformance idea is carried by the item's `verified_by` clauses, with no new grammar:
 
-> See [step-properties.md](step-properties.md), Decisions recorded 2026-12-15: a store double is admitted by a `[evidence.store_double.NAME]` entry with differential conformance and required fault cases. The `double` item's syntax above is not yet reconciled with that form.
+- **The conformance clause** (`verified_by` with no `for`) cites one runner that runs the **same cases against the double and against a real store**. It is an ordinary evidence item with anchor set {`unit`, `stands_for`}: it must reach both through the parametrized-callee rule, assert, and not be skipped. Reaching both with the same cases is what makes its kind `differential`; a case on which the two disagree fails the runner, and every item that uses the double stops counting.
+- **Fault cases, per property** (`verified_by ... for PROPERTY`, the existing `for` tail). A double is admitted for a step property only when it cites that property's fault case, judged like the conformance clause (both units, same cases):
+
+  | Property | Required fault case |
+  |---|---|
+  | `atomic` | fail after the Nth write |
+  | `idempotent` | replay |
+  | `compensate` | the original followed by its compensation |
+  | `within` | stall and timeout |
+
+- **A real store needs no declaration.** Only a double is declared. Most tests then run on the double and only the conformance cases need the real store, so the suite is fast without the double being taken on trust.
+
+**Refusal reasons**, the same two names on every page (they replace SP's `store-double`):
+
+| Defeater | When |
+|---|---|
+| `double-undeclared` | a test-code class or patch stands for a unit of an owned store and no `double` item names it as `unit` |
+| `double-unverified` | the `double` is declared but its conformance evidence does not hold: no conformance clause, the runner does not count (does not reach both units, does not assert, is skipped, or has a recorded failure), or the item is cited for a property whose fault case the double does not cite. The message says which |
+
+With conformance holding, items that use the double count without taint for normal obligations. For a critical obligation at least one counting item must use no double at all (decision 11).
+
+**When differential testing of the double is not possible**: no real store in CI (a managed service with no local or containerised form); nondeterministic behaviour (ordering, timing, eventual consistency that cannot be compared case by case); a licensed or paid service; destructive operations; behaviour that appears only at scale or over time; external side effects (sending email, charging a card). Then the double is not admitted by conformance, and the exits are:
+
+1. **`assumed because= owner= until=` on the `double`, in place of the conformance clause.** It is a subject of independent approval, class `double`, tier `review` (IA 4); the author never approves it. Items that use it count as `assumed(fake_ledger)` and follow section 4's rules: `met on assumptions` when normal, VMOD022 when critical. Unapproved or expired, each item that used it is a derived sorry (`double-unapproved`, `double-expired`).
+2. **A contract test against a recorded fixture**, cited by the conformance clause beside that `assumed`: the double is checked against recorded responses of the real store. The runner reaches only `unit`, so the double stays `assumed`; the test is what the reviewer of exit 1 is shown, and `explain` prints the recording's age.
+3. **A written `verified_by sorry` on the property**: it stays owed and taints.
+
+An `accept` is not among them: `double-undeclared` and `double-unverified` are decided, and an accept never makes an item count (section 3).
+
+This answers SP open decision 2 with a checked object instead of an allowlist. **Honest limits**, not checkable and stated in `explain`: that the test database is the production engine (an engine's own in-memory mode is product configuration, invisible here); that hand-inserted rows satisfy the system's invariants; that production-seeded state is the state that matters; that a conformance suite is thorough; a mock applied through a computed target (`patch-opaque`, undecided). `seed:` and the double are the reviewer's cue, not a proof.
 
 ## 7. Skips are `sorry` (requirement 4)
 
-No new surface. A cited test that carries any skip marker is a **derived sorry**: it contributes no evidence, PLAN015 reports it (Warn; Error under a release profile), it appears in `grimble status --sorry` and in the `sorry` counter, and its owner is tainted like any dependent of a sorry.
+No new surface. A cited test that carries any skip or `xfail` marker is **treated as a derived sorry**: it contributes no evidence, PLAN015 reports it (Warn; Error under a release profile), it appears in `grimble status --sorry` and in the `sorry` counter, and its owner is tainted like any dependent of a sorry.
+
+**The derived sorry binds to the actual test.**
+
+| | Rule |
+|---|---|
+| site | the test's selector, `file::name` (for a marker on a suite or module, each cited test under it). The finding's location is the marker line in the test file, not the `verified_by` line |
+| reason | the marker's own reason text (`xfail(reason="flaky on CI")`, `skip("needs the ledger fixture")`, `#[ignore = "..."]`); the marker's name when it gives none |
+| where it is named | `grimble explain` on the obligation and `grimble status --sorry` both print the selector and the reason: `sorry (derived, xfail)  tests/e2e/test_transfer.py::test_total_is_conserved  "flaky on CI"  for scenario transfer` |
+| how it ends | **no edit of the model**: when the marker is removed the test is live again and the sorry is gone; at release the item also needs its passing recorded run (decision 6). The other ways are to stop citing the test or to write the debt |
+| with a written sorry on the same obligation | reported **once**: one PLAN015 and one counter entry, printing the written keys and naming the test |
+| suppression | none, ever: if no other item counts, the obligation's own Error stands (section 3) |
 
 | Marker | Class | Counts? |
 |---|---|---|
@@ -198,7 +246,7 @@ No new surface. A cited test that carries any skip marker is a **derived sorry**
 | any `xfail`, `it.failing`, `#[should_panic]` on a test cited for a non-failure claim | expected failure | never: an expected failure is not evidence, and an `XPASS` is not either |
 | `skipif(cond)`, `importorskip`, `#[cfg(target_os = ...)]`, `#[cfg_attr(.., ignore)]`, `it.skipIf`, a `pytest.skip()` / `t.Skip()` call in a live body position | conditional | **only when redeemed**: a frob event for the commit lists the test as executed and passed (not in `non_passing`). Unredeemed it is a derived sorry `skipped(conditional)` |
 
-This replaces RR 3 row 2, where a conditional skip counted and only PM051 on critical obligations stood behind it (RR open question 4: yes, and for every tier). The redemption is frob's overlay, as ES 6 already does for `verified`; grimble stays static and reports `conditional` until the overlay clears it. Two consequences. frob's `[tests] non_passing_counts` opt-in (build-test-ci.md) must not apply to grimble evidence: PM051 and the redemption read the executed-and-passed set only. And a skipped item cited beside a counting one still taints: the fix is to unskip it or stop citing it, which is the point. An author who knows the test is skipped writes the debt: `verified_by sorry for within because="needs the slow-network harness" ticket="..." until=...;` (section 3), and removes or keeps the citation. Shipping a release with a sorry uses the existing shape, `accept PLAN015 on OWNER owner=ID until=DATE because="..."`, and the taint stays visible. `status --sorry --json` gains `source: written | skipped | skipped(conditional) | link-expired | double-expired` and `item`.
+This replaces RR 3 row 2, where a conditional skip counted and only PM051 on critical obligations stood behind it (RR open question 4: yes, and for every tier). The redemption is frob's overlay, as ES 6 already does for `verified`; grimble stays static and reports `conditional` until the overlay clears it. Two consequences. frob's `[tests] non_passing_counts` opt-in (build-test-ci.md) must not apply to grimble evidence: PM051 and the redemption read the executed-and-passed set only. And a skipped item cited beside a counting one still taints: the fix is to unskip it or stop citing it, which is the point. An author whose test is not written yet writes the debt: `verified_by sorry for within because="needs the slow-network harness" ticket="..." until=...;` (section 3); when a skipped test is also cited, the two are reported once. Shipping a release with a sorry uses the existing shape, `accept PLAN015 on OWNER owner=ID until=DATE because="..."` (class `accept-critical`, tier `dual`, IA 4), and the taint stays visible. `status --sorry --json` gains `source: written | skipped | xfail | skipped(conditional) | link-stale | link-expired | link-unapproved | double-expired | double-unapproved`, `item` (the test's selector) and `reason` (the marker's text).
 
 ## 8. Do we need to prove theorems? (requirement 5)
 
@@ -215,12 +263,13 @@ Facts (extracted, three-valued where marked ?):
   bound(u) = owner of unit u, or none        O = (owner, what, anchors A, tier, shape S)
   d(i,p,O) in {no, yes, ?}  for each defeater d in D =
       {dead-call, mocked, not-derived, setup-only, self-oracle, fabricated-result,
-       double-undeclared, arm-not-distinguished, shape(S)}
+       double-undeclared, double-unverified, arm-not-distinguished, shape(S)}
 
 Paths.
   p : i ~> A      p starts at an act-position call of i, follows Must edges of G or links of L,
                   and visits every anchor in A
   asm(p)        = { l | p uses link l }  u  { b | p runs on an assumed double b }
+  dbl(p)        = { b | p runs on a declared double b, verified or assumed }
   direct(p,O)  iff  for all u on p:  bound(u) = none  or  bound(u) = owner(O)  or  u between anchors of O
 
   test(i)   live(i)   p : i ~> A(O)   direct(p,O)   for all d in D: d(i,p,O) = no
@@ -245,7 +294,7 @@ Paths.
 
   i1, i2 count for O;  kind(i1) != kind(i2);  ran(i1) = ran(i2) = pass
   for k in {1,2}, each x in asm(ik): accepted(VMOD022, O, ik) and that accept is live
-  some ik has asm = {} and is not hand-seeded
+  some ik has dbl = {} and is not hand-seeded
   ----------------------------------------------------------------------------------- (MET-C)  tier(O) = critical
   O met; assumptions(O) = asm(i1) u asm(i2)
 
@@ -257,6 +306,8 @@ Paths.
 ```
 
 Amended by the decisions of 2026-12-15, not yet folded into the rules above. **STATIC** (decision 5) is issued only with a proof certificate whose premises all hold (code-proofs.md 3), and such an item discharges O alone: MET-C's second kind is not asked of it. **MET-N** (decision 6): an item with `ran(i)` in {fail, skipped} is defeated; `ran(i) = none` is not a defeater, except under the release profile, where MET-N also requires `ran(i) = pass`.
+
+Folded in above (decisions 9 to 11). **MET-C**: the item with no assumption is required for doubles only (`dbl = {}`: it runs on no double, verified or assumed). A link in `asm(ik)` does not need a second, link-free item; it needs the per-item `accept VMOD022`, which is live only with an approval at the strict tier (`accept-critical`: `dual`, IA 4). This is interim rule A of links.md decision 5, which is still open; if it is settled as B, a critical obligation needs a derived edge and the accept stops being an exit. **SORRY-D** for a skip or `xfail` carries the test's selector as its site and the marker's text as its reason (section 7). **SORRY-W and SORRY-D on one obligation** are one entry: the written one decides the gate (PLAN015 replaces the missing-evidence finding), the derived one adds the test's name and never suppresses.
 
 ### 8.2 What "sound" means, and the assumptions
 
@@ -279,7 +330,7 @@ Amended by the decisions of 2026-12-15, not yet folded into the rules above. **S
 5. **Tier and anchors are orthogonal**: changing `tier(O)` changes no item's `counts`; changing `A(O)` changes no required number of kinds.
 6. **More evidence never unmeets**: adding an item never turns `met` into not met (it may add a taint). Only REFUTED overrides.
 7. **Locality**: an accept keyed `(rule, owner, obligation, item)` changes the verdict of no other key.
-8. **Sorry conservation**: the `sorry` counter equals written sorries plus cited items with `not live`, plus lapsed assumptions; no rule removes one except unskipping, redeeming, renewing or deleting the citation.
+8. **Sorry conservation**: the `sorry` counter equals written sorries plus cited items with `not live`, plus lapsed assumptions, with a written and a derived sorry on one obligation counted once; no rule removes one except unskipping, redeeming, renewing or deleting the citation. Unskipping removes a derived sorry with no edit of the model.
 9. **Determinism**: the verdict is a function of the facts, independent of item and file order.
 
 ### 8.4 Recommendation and cost
@@ -307,8 +358,8 @@ Classes A/B/C; obligations derived from model facts; `verified_by ... for OBLIGA
 | four or five derived test levels (ES 4.1, SP 5, RR 2) | merge into anchor sets and one `reaches` predicate; `unit` becomes "direct"; `acceptance` becomes an anchor shape |
 | "a higher-level test counts on a lower owner" (ES 2.1, RR 2) | drop: transit does not count (5) |
 | `reach explicit` on `verified_by` (RR 4.2) | replace by the `link` object (4) |
-| `accept VMOD018 on ENTITY`, `accept PLAN006` for an undecided property (RR 4.1, SP 4), "the only way past is `accept`" (DS 3.5) | drop: `link` (`assumed`) or `verified_by sorry` |
-| `store-double` (SP 3.5) and `[evidence] store_doubles` (SP open 2) | replace by provenance and the `double` object (6) |
+| a bare `accept VMOD018 on ENTITY`, `accept PLAN006` for an undecided property (RR 4.1, SP 4), "the only way past is `accept`" (DS 3.5) | replace by the one wording of decision 10: an ordinary direct counting test, a written `verified_by sorry`, or an `accept` with a `reason=` code and a live independent approval; a `link` where the gap is an invisible edge |
+| `store-double` (SP 3.5), `[evidence] store_doubles` (SP open 2) and `[evidence.store_double.NAME]` | replace by provenance and the `double` item (6.2, decision 9); the reasons are `double-undeclared` and `double-unverified` |
 | evidence shapes for `atomic`, `compensate`, `within` (SP 3.2-3.4) and their reasons | dropped (decision 7); a direct item cited `for X` suffices outside the code shapes of code-proofs.md 11 |
 | conditional skips count (RR 3 row 2) | replace by derived sorry with redemption (7) |
 | V2's `planned:` marker, `waive`, VMOD019, `vmodel-baseline.toml`, Adv/Warn cells | merge into `sorry`, `accept`, `frob-baseline.toml` (ES 8 lists most; the `planned` marker is new here) |

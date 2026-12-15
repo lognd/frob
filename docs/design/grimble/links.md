@@ -1,6 +1,6 @@
 # Links: edges the call graph cannot see, between tests and targets and between code regions
 
-> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor | **Implementation:** planned
+> **Status:** draft | **Owner:** grimble | **Decisions:** see "Decisions recorded 2026-12-15" below | **Audience:** contributor | **Implementation:** planned
 
 One purpose: think the `link` proposal of [evidence-foundations.md](evidence-foundations.md) 4 (EF) through from first principles: what kinds of invisible edge exist, which the tool can derive, what a declared one assumes, how it goes stale, what it taints, how it feeds the capability analysis, and how it is abused. It uses the vocabulary of EF (item, counts, direct, transit, `sorry`, `assumed`, `accept`), [reach-rules.md](reach-rules.md) (RR), [evidence-strength.md](evidence-strength.md) (ES), [step-properties.md](step-properties.md) (SP), [distributed-stacks.md](distributed-stacks.md) (DS), [capabilities.md](capabilities.md) (CAP) and [planning-binding-and-chains.md](planning-binding-and-chains.md) 14 (chains). A review and proposal; it changes no other page. Examples use the bank of SP 7.
 
@@ -32,7 +32,7 @@ EF 4 has the right object and the wrong default. A declared link should be the *
 | 6 | `owner=` on the link | plus an **independent approval**: the author never approves its own link (7, IA) |
 | 7 | ends are any units | neither end may be test code; a link may not serve the flow it realizes (7) |
 | 8 | expired: stops carrying | expired or stale: stops carrying **evidence**, keeps carrying **costs** (5.3) |
-| 9 | critical needs an item with `asm = {}` (MET-C) | impossible when the only path crosses a declared link; open decision 5 |
+| 9 | critical needs an item with `asm = {}` (MET-C, as first written) | impossible when the only path crosses a declared link. EF 8.1 is now amended: the assumption-free item is required for doubles only (`dbl = {}`), and a link crossing uses a per-item `accept VMOD022` at the strict tier (interim A; open decision 5) |
 | 10 | mechanisms are grammar words | mechanisms are **pack rows** with a class and a key rule (3); the word in the model is checked against the table |
 
 ## 2. First principles
@@ -211,7 +211,7 @@ An expired (`until` written and passed), stale (a fingerprint facet differs) or 
 - **stops carrying evidence**: each item whose counting path crossed it is a derived sorry (`link-expired`, `link-stale`), reported by PLAN015 (Warn; Error under a release profile), suppressing nothing (EF 3);
 - **keeps carrying capability uses, taint and dependency edges** (6.2). Otherwise letting a link lapse would be a way to drop the CAP001 it caused.
 
-**Skips, for the record.** The owner decided that a `verified_by` pointing at a test that is skipped or `xfail` is a derived `verified_by sorry`: no evidence, tainting, PLAN015 at release. A skipped item crosses nothing. So a link whose only crossing items are skipped is `unused`, and the sorry is reported as `skipped`, not as a link debt: one cause, one finding.
+**Skips, for the record.** The owner decided that a `verified_by` pointing at a test that is skipped or `xfail` is treated as a derived sorry bound to that test (EF 7): no evidence, tainting, PLAN015 at release; its site is the test's selector, its reason the marker's reason text, and it is gone with no model edit when the marker is removed. (`verified_by sorry` is the written form, for a test not written yet.) A skipped item crosses nothing. So a link whose only crossing items are skipped is `unused`, and the sorry is reported as `skipped`, not as a link debt: one cause, one finding.
 
 ## 6. What crosses a link
 

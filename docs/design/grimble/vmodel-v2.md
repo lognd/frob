@@ -1,6 +1,8 @@
 # vmodel v2: a type-checked specification
 
-> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor | **Implementation:** planned
+> **Status:** draft | **Owner:** grimble | **Decisions:** section 12; later owner decisions in [evidence-foundations.md](evidence-foundations.md), "Decisions recorded 2026-12-15" | **Audience:** contributor | **Implementation:** planned
+
+> **The `planned:` marker is retired** (owner decision 2026-12-15, evidence-foundations.md decision 3). The stated debt is written in the model as `verified_by sorry [for OBLIGATION] because="..." ticket=ID until=DATE;`, the existing `sorry` in the evidence position; there is no comment directive for it. `planned` remains only as the name of the state a written sorry gives. A cited test that is skipped or `xfail` is a derived sorry bound to that test and gives no `planned` state. The text below is edited to match.
 
 One purpose: propose how grimble's `vmodel` should be extended so that a project's specification (needs, requirements, design, code, tests) is checked for closure and consistency the way a compiler checks types, and so the result tells a person or an agent what to do next. This is a proposal, not a normative page: nothing here changes [grmb-entities.md](grmb-entities.md) 4.5 until it is promoted. The shape is a **hybrid**: the v1 data model and syntax stay exactly as they are (D164: nothing is removed), and v2 is a checker, derived links, a status field, a ratchet and a set of views built on top. The first slice is section 9.
 
@@ -51,14 +53,14 @@ A node's evidence state is one of six, and reports never merge them:
 
 | State | Meaning |
 |---|---|
-| `missing` | no evidence, no `planned` marker |
-| `planned` | a `planned:` marker is the evidence (a stated debt) |
+| `missing` | no evidence, no written `verified_by sorry` |
+| `planned` | a written `verified_by sorry` stands where the evidence is owed (a stated debt: the test is not written yet) |
 | `stub` | the target resolves but is a stub case (`status = "stub"`) |
 | `bound` | the target resolves to a real test unit or non-stub case; **never recorded as run** |
 | `verified` | `bound` and a recorded passing result exists for the current digest |
 | `stale` | the digest of the evidence or the cited section changed since it was bound or last acked |
 
-Items are ordered from weakest to strongest: **`missing` < `stub` < `planned` < `stale` < `bound` < `verified`**. A node with several evidence items takes the weakest of them (8 lithos rows mix resolving and unresolved selectors). A node's state is the **weakest of its own evidence and its children's**, and reports show both (`own: bound, children: stub`), so one test on a parent never masks unfinished design (15 lithos rows have all own selectors resolving and a child with unresolved ones). A node with no own evidence takes its children's state, shown as `via children`. **No own evidence and no children is `missing`, never vacuously bound or verified.** A `planned` marker on a stub or missing target gives state `planned` and raises no VMOD004. Lithos has 779 stub cases and no non-stub case is run today, so reports say "bound, never run" apart from "passed", and `verified` needs a recorded pass (section 12, question 14).
+Items are ordered from weakest to strongest: **`missing` < `stub` < `planned` < `stale` < `bound` < `verified`**. A node with several evidence items takes the weakest of them (8 lithos rows mix resolving and unresolved selectors). A node's state is the **weakest of its own evidence and its children's**, and reports show both (`own: bound, children: stub`), so one test on a parent never masks unfinished design (15 lithos rows have all own selectors resolving and a child with unresolved ones). A node with no own evidence takes its children's state, shown as `via children`. **No own evidence and no children is `missing`, never vacuously bound or verified.** A written `verified_by sorry` on a node whose evidence is a stub or missing gives state `planned` and raises no VMOD004; a cited test that is skipped or `xfail` is a derived sorry bound to that test, gives no `planned` state and suppresses nothing. Lithos has 779 stub cases and no non-stub case is run today, so reports say "bound, never run" apart from "passed", and `verified` needs a recorded pass (section 12, question 14).
 
 ### 2.4 Rules
 
@@ -77,12 +79,12 @@ Existing ids are kept (VMOD001, VMOD002, SYS010, SYS011, PLAN052, PM047, PM048);
 | VMOD010 | lifecycle-conflict | a `retired` or superseded node still has live children or evidence nothing else claims; a superseded node with no successor; an accepted node under a retired parent |
 | VMOD011 | decision-incomplete-or-open | a decision has no `because` or `decides`, two heads in its chain, or is `proposed`/`provisional` and decides an in-scope node (Error only at release) |
 | VMOD012 | disagreement | two sources for one id (two `text`, two doc tables), or two spellings of one edge that name different other ends. Agreement is silent; `frob:tests` and `frob:doc` are each honored and never both required |
-| VMOD013 | stale-planned-marker | a `planned` marker whose target now resolves **to `bound`** (a real test unit or non-stub case). A target that is a stub or missing keeps state `planned` and is not stale (79 of lithos's planned selectors point at stubs); 120 are stale today |
-| VMOD014 | evidence-not-evidence | a selector that exists but is not a test fn or a non-stub case, and is not `planned`; a missing target is SYS011 |
+| VMOD013 | stale-planned-marker | a written `verified_by sorry` on an obligation that a cited item now fills **at `bound`** (a real test unit or non-stub case): the debt is paid, remove the sorry. Beside a stub or nothing the state stays `planned` and the sorry is not stale (79 of lithos's planned selectors point at stubs); 120 are stale today |
+| VMOD014 | evidence-not-evidence | a selector that exists but is not a test fn or a non-stub case; a missing target is SYS011 |
 | VMOD018 | evidence-mismatch | evidence not exercising what it claims; decidable only where the case format declares the operation (`[vmodel.evidence.case] exercises`), else Unresolved, never guessed |
 | VMOD019 | waiver-expired | a waiver (3.4) past its expiry |
 
-SYS010, SYS011, PLAN052 (suspect evidence), PM047 and PM048 are reused unchanged. `planned` suppresses SYS011 and MDL005 for a missing target (148 of lithos's selectors), so a stated debt is one finding in the debt report, not an Error. The id is a family, not 15 switches: `[vmodel.rules]` can disable or re-severity any id.
+SYS010, SYS011, PLAN052 (suspect evidence), PM047 and PM048 are reused unchanged. A `verified_by sorry` cites no selector, so a test that does not exist yet raises no SYS011 or MDL005 (148 of lithos's selectors name a missing target today and become sorries): a stated debt is one finding in the debt report (PLAN015), not an Error. The id is a family, not 15 switches: `[vmodel.rules]` can disable or re-severity any id.
 
 ## 3. Status, severity and gates
 
@@ -109,32 +111,32 @@ Severity for an `accepted` node, per gate. `-` means the rule does not run there
 | VMOD010 lifecycle | Warn | Warn | Warn |
 | VMOD011 decision | Adv | Adv | Error if open on an in-scope node |
 | VMOD012 disagreement | Warn; two sources for one id: Error | same | same |
-| VMOD013 stale planned | Warn | Error only for markers the diff made resolve, rest baselined | Error |
+| VMOD013 stale planned | Warn | Error only for sorries the diff made stale, rest baselined | Error |
 | VMOD014 evidence-not-evidence | Error | Error | Error |
 | VMOD018 mismatch | Warn | Warn | Warn |
 | VMOD019 waiver-expired | - | - | Error |
-| SYS011 / MDL005 broken ref | Error unless `planned` | same | same |
+| SYS011 / MDL005 broken ref | Error (a test not written yet is `verified_by sorry`, which cites nothing) | same | same |
 | PLAN052 suspect evidence | Warn | Warn | Error |
 
 **Ticket closeout** is a fourth gate, not a release column: PM047 (frob only) refuses `done` while any node the ticket `implements` is below `bound` or is `draft`. It runs at `frob ticket done`, in addition to Land.
 
-Landing-ticket rule: the landing ticket's own `planned` markers still open are an Error at Land. A marker that names a **ticket id** which is terminal while evidence is still not `bound` is an Error everywhere (a task id such as `T10` is never terminal, so this rule applies to ticket ids only). A newly accepted node that fails closure is an Error at Land.
+Landing-ticket rule: a written `verified_by sorry` whose `ticket=` is the landing ticket and that is still open is an Error at Land. A sorry that names a **ticket id** which is terminal while evidence is still not `bound` is an Error everywhere (a task id such as `T10` is never terminal, so this rule applies to ticket ids only). A newly accepted node that fails closure is an Error at Land.
 
 ### 3.3 Ratchet and the failing sibling
 
-The adoption path is a **committed baseline** in its own file, `vmodel-baseline.toml` (like `frob-baseline.toml`; not `frob.lock`), holding the **set of keys** that fail today, one sorted entry per line so merges are easy. The key is `(rule, node)` for node-level rules (VMOD001) and `(rule, node, selector)` for **evidence-level** rules (VMOD004, VMOD013, VMOD014, VMOD018, and `planned` markers). A coarser key would let a newly stale marker on an already listed node pass (117 lithos stale markers sit on 24 nodes), and the selector key is also how a new `planned` marker is told from a baselined one (3.4).
+The adoption path is a **committed baseline** in its own file, `vmodel-baseline.toml` (like `frob-baseline.toml`; not `frob.lock`), holding the **set of keys** that fail today, one sorted entry per line so merges are easy. The key is `(rule, node)` for node-level rules (VMOD001) and `(rule, node, selector)` for **evidence-level** rules (VMOD004, VMOD013, VMOD014, VMOD018, and written sorries, keyed by node and obligation). A coarser key would let a newly stale sorry on an already listed node pass (117 lithos stale markers sit on 24 nodes), and the finer key is also how a new sorry is told from a baselined one (3.4).
 
 The **ratchet applies only to rules whose Land cell in 3.2 is Error** ("Error if new"); Warn and Advisory rules are never baselined. Land fails on any such key not in the baseline on an accepted node. A count would be gameable (fix one, add one; demote to `draft`; delete the row), so the gate also reports every **demotion, retirement and deletion** of a node as a Warn, using the reverse index.
 
-**Land with no baseline file yet:** every key that would be "if new" is reported as a Warn, and the message carries the exact command to write it (`grimble vmodel baseline write`), so adoption is one explicit commit and never a silent pass or a surprise wall of Errors. Nothing is appended to the file by a land: appended snapshots would conflict on every land. History (counts by state, age of each `planned` marker, burn-down by ticket) comes from per-land records or from the file's git history.
+**Land with no baseline file yet:** every key that would be "if new" is reported as a Warn, and the message carries the exact command to write it (`grimble vmodel baseline write`), so adoption is one explicit commit and never a silent pass or a surprise wall of Errors. Nothing is appended to the file by a land: appended snapshots would conflict on every land. History (counts by state, age of each written sorry, burn-down by ticket) comes from per-land records or from the file's git history.
 
 Precondition for every gate: a grimble sibling that **times out or emits unparsable output fails the gate** (ticket 01M9TY86KFYMF49J3CF0H391B2). Silent success on a dead checker is the worst case for a gate; the check "did the checker run" is an Error, not a rule id.
 
-### 3.4 Release profile, waivers, planned markers
+### 3.4 Release profile, waivers, planned evidence (`verified_by sorry`)
 
 - **Release scope** selects on a node clause and a config list. A node may carry `tier "v0"` (additive clause), **inherited downward along nesting**. A milestone is a named set in `[vmodel.release]` in `grimble.toml` (reviewed like code): `milestones.v0 = { tiers = ["v0"], roots = ["need_x"] }`, where a root includes its subtree. `grimble release --milestone v0` checks that scope, so an early tier is not blocked by a later one. **A node with no tier is in every scope**, so nothing drops out silently, and the release report lists what the scope excluded.
 - **Waiver:** `waive NODE reason="..." until=DATE`, listed in the release report. `planned` is not a waiver. Expired: VMOD019.
-- **`planned` marker:** `// planned: <reason> ticket=ID` (line before or trailing). New markers must name a ticket or a configured task id (`[vmodel] task_id_pattern`; lithos cites `T10` style). Bare markers already in the baseline are allowed: Warn at check, Error at release.
+- **Planned evidence:** `verified_by sorry [for OBLIGATION] because="<reason>" ticket=ID until=DATE;`, a clause of the model, in place of the retired `// planned:` comment marker. It is the existing `sorry` (PLAN015: Warn at check, Error at release; it taints, and `grimble status --sorry` lists it), not new grammar. A new sorry must name a ticket or a configured task id (`[vmodel] task_id_pattern`; lithos cites `T10` style). Bare ones already in the baseline are allowed: Warn at check, Error at release. A cited test that is skipped or `xfail` needs nothing written: it is a derived sorry bound to that test (evidence-foundations.md 7).
 
 ## 4. Derive, do not hand-write
 
@@ -275,7 +277,7 @@ Steps: (1) declare the `system-requirements.md` table in `[[vmodel.tables]]` and
 
 ### 9.1 Migration is nothing
 
-The current syntax is accepted unchanged: five levels, `kind artifact`, `ref "path#anchor"`, `verified_by "path.rs::fn"` and case paths, `satisfies`, `allocates`, `blocked_by`, `verifies`. Everything in v2 is an additive clause (`status`, `owner`, `waive`, decision clauses), a comment directive (`planned:`, `frob:satisfies`, `frob:verifies`) or config. MDL012 keeps warning only for spellings already deprecated. Nothing is removed in major 2, and removal of any v1 spelling is a separate, later user decision. The fixture disagreement (`kind requirement; level system` versus the spec's form) is fixed in the corpus by the same PR that touches fixtures.
+The current syntax is accepted unchanged: five levels, `kind artifact`, `ref "path#anchor"`, `verified_by "path.rs::fn"` and case paths, `satisfies`, `allocates`, `blocked_by`, `verifies`. Everything in v2 is an additive clause (`status`, `owner`, `waive`, decision clauses), a comment directive (`frob:satisfies`, `frob:verifies`) or config; planned evidence is the existing `verified_by sorry` clause, not a directive. MDL012 keeps warning only for spellings already deprecated. Nothing is removed in major 2, and removal of any v1 spelling is a separate, later user decision. The fixture disagreement (`kind requirement; level system` versus the spec's form) is fixed in the corpus by the same PR that touches fixtures.
 
 ### 9.2 Slice 1: a read-only report
 
@@ -303,7 +305,7 @@ Lithos (119 rows, 1507 cases) reviewed this page; its requirements and breaks ar
 | Lithos ask | Where |
 |---|---|
 | Current syntax accepted unchanged | 2.1, 9.1 |
-| `// planned:` marker, stale is an error, suppresses SYS011/MDL005 | 2.4 (VMOD013), 3.4 |
+| `// planned:` marker, stale is an error, suppresses SYS011/MDL005 (asked for as a comment marker; delivered as `verified_by sorry`, which cites nothing) | 2.4 (VMOD013), 3.4 |
 | Case dir with `expect.toml` is evidence, honor `status = "stub"` | 2.3, `[vmodel.evidence.case]` |
 | Configurable id schemes | 4.2 |
 | `frob:tests`/`frob:doc` either side, report only disagreement | 4.1, VMOD012 |
@@ -320,12 +322,8 @@ Follow-up tickets (each its own small PR, in order):
 
 1. Sibling timeout / unparsable output fails `frob land` (exists: 01M9TY86KFYMF49J3CF0H391B2).
 2. Slice 1: `status --vmodel`, `default_status`, exclude, two Advisory rules (9.2).
-3. `planned` marker as a rule input: VMOD013, SYS011/MDL005 suppression, ticket naming (3.4).
-4. Case evidence kind and stub handling; `[[vmodel.ids]]` schemes. **Done for case evidence** (decisions below); `[[vmodel.ids]]` stays open because it materializes nodes from doc tables (4.2), which is item 10's ground.
-   - A selector names a case as a directory with an `expect.toml`: a bare literal path (`cases/a`), the same with a trailing slash, a path to a file inside it, or a glob over its files.
-   - `status = "stub"` in that `expect.toml` is a stub case; any other `expect.toml` (no `status`, or any other value) is a real case.
-   - A clause that covers several case directories takes the weakest of them (one stub among ten real cases makes the clause `stub`), the same rule as several evidence items in 2.3. Earlier slice 1 read any real case as `bound`.
-   - The markers are fixed at `expect.toml` and `status = "stub"` for now. The `[vmodel.evidence.case]` table (marker file, stub value, `exercises` for VMOD018) is not read yet and lands with VMOD018, when a second key exists to configure.
+3. Written `verified_by sorry` as a rule input: VMOD013, no SYS011/MDL005 for an unwritten test, ticket naming (3.4).
+4. Case evidence kind and stub handling; `[[vmodel.ids]]` schemes.
 5. `frob:satisfies`, `frob:verifies`, `frob:doc` derivation and VMOD012.
 6. `status` field, gradual severities, the one rule table (3.2).
 7. Digest and PLAN052 per 4.4.
@@ -356,7 +354,7 @@ Taken by the decider (Fable) on this draft; the user may overturn any of them:
 | 10 | Pack and v1 | Built-in pack; v1 kept |
 | 11 | Claims | Deferred |
 | 12 | Performance | Under 2 s cold, 200 ms incremental; NDJSON opt-in |
-| 13 | Bare `planned` | New markers name a ticket or task id; baseline bare ones Warn, Error at release |
+| 13 | Bare `planned` | A new `verified_by sorry` names a ticket or task id; baselined bare ones Warn, Error at release (the `planned:` marker itself is retired) |
 
 Still open for the user; each carries the recommendation made by the first consumer (lithos) after review:
 

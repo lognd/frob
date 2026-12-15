@@ -1,6 +1,6 @@
 # Step properties: `idempotent`, `atomic`, `compensate`, `within`
 
-> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor | **Implementation:** planned
+> **Status:** draft | **Owner:** grimble | **Decisions:** see "Decisions recorded 2026-12-15" below | **Audience:** contributor | **Implementation:** planned
 
 One purpose: define the properties a step may promise, how each is checked against the model and against code, what evidence is owed when the code-side check cannot decide, and prove the whole design on one worked system (a fake bank, section 7). It extends [evidence-strength.md](evidence-strength.md) (obligations, owners, levels, kinds, `critical`), whose vocabulary is used without restating it, and uses the approved words of [keyword-renames.md](keyword-renames.md). Every rule id below was checked against the code and `grmb-rules.md`: PLAN060-PLAN063 and CAP008 are unused.
 
@@ -8,16 +8,18 @@ One purpose: define the properties a step may promise, how each is checked again
 
 ## Decisions recorded 2026-12-15
 
-**Store doubles** (open decision 2; the first row of 3.5). A test-defined store double is neither refused outright nor allowed by name alone: it is **admitted through conformance**. Where the body below differs, this section holds.
+**Store doubles** (open decision 2; the first row of 3.5). A test-defined store double is neither refused outright nor allowed by name alone: it is **admitted through conformance**, and it is a **model item**, the `double` of [evidence-foundations.md](evidence-foundations.md) 6.2 (EF). There is no config form: `[evidence.store_double.NAME]` and `[evidence] store_doubles` are dropped. A test-defined double never counts unless it is a declared `double` whose conformance evidence holds. Where the body below differs, this section holds.
 
-```toml
-[evidence.store_double.NAME]
-stands_in_for = ...     # the real store this double replaces
-conformance   = ...     # the conformance cases
+```
+double fake_ledger {
+  unit "tests/fakes.py::FakeLedger";   stands_for "api/ledger/store.py::Ledger";
+  verified_by "tests/contract/test_ledger_contract.py::test_contract";                 // conformance: the SAME cases against both
+  verified_by "tests/contract/test_ledger_contract.py::test_replay" for idempotent;    // the fault case for `idempotent`
+}
 ```
 
-1. **Differential testing of the double.** The **same** conformance cases run against the double and against a real store. A case on which the two disagree is a failure of the double, and items that use it stop counting.
-2. **Required fault cases per property.** A double is admitted for a property only when its conformance cases include that property's fault case:
+1. **Differential testing of the double.** The conformance clause (`verified_by` with no `for`) cites one runner that runs the **same** cases against the double and against a real store; reaching both `unit` and `stands_for` with the same cases is what makes its kind `differential`. A case on which the two disagree is a failure of the double, and items that use it stop counting.
+2. **Required fault cases per property.** A double is admitted for a property only when it cites that property's fault case with `verified_by ... for PROPERTY`:
 
    | Property | Required fault case |
    |---|---|
@@ -26,7 +28,7 @@ conformance   = ...     # the conformance cases
    | `compensate` | the original followed by its compensation |
    | `within` | stall and timeout |
 
-3. **A real store needs no declaration.** Only a double is declared. An undeclared double of an owned store still does not count (EF 6.2 `double-undeclared`).
+3. **A real store needs no declaration.** Only a double is declared. The refusal reasons are EF's two, on every page: `double-undeclared` (a test-defined double of an owned store that no `double` item names) and `double-unverified` (a declared `double` whose conformance evidence does not hold, or that lacks the fault case of the property it is used for). They replace the reason `store-double` of 3.5, 6 and 7.4.
 4. **Why it is worth it.** Most tests then run on the double, and only the conformance cases need the real store, so the suite gets faster for small work without the double being taken on trust.
 
 **When differential testing of a double is not possible**, and what to do then:
@@ -40,9 +42,15 @@ conformance   = ...     # the conformance cases
 | the behaviour depends on scale or time | it appears only at volume, under load or after long retention |
 | the store has external side effects | sending email, charging a card |
 
-In those cases the double is not admitted by conformance. The exits are: an `accept` carrying the approval tier of [independent-approval.md](independent-approval.md) 4; a written `sorry` (the property stays owed and taints); or a **contract test against a recorded fixture** (the double is checked against recorded responses of the real store, and the recording's age is part of what is shown).
+In those cases the double is not admitted by conformance. The exits are those of EF 6.2, written on the `double` item or on the property:
 
-Not reconciled here: EF 6.2 writes the same idea as a `double` model item with `stands_for` and `verified_by`; one of the two spellings must go.
+1. **`assumed because= owner= until=` on the `double`, in place of the conformance clause.** It needs a live independent approval, class `double`, tier `review` ([independent-approval.md](independent-approval.md) 4). Items that use the double then count as `assumed(NAME)`: `met on assumptions` for a normal obligation, VMOD022 for a critical one.
+2. **A contract test against a recorded fixture**, cited by the conformance clause beside that `assumed`: the double is checked against recorded responses of the real store, and the recording's age is part of what is shown.
+3. **A written `verified_by sorry`** on the property: it stays owed and taints.
+
+An `accept` is not an exit here: `double-undeclared` and `double-unverified` are decided findings, and an accept never makes an item count (EF 3).
+
+**Exits for an undecided verdict** (sections 1 and 4; the one wording of EF decision 10). An undecided verdict never passes by default; it is discharged by an ordinary direct counting test, by a written `verified_by sorry`, or by an `accept` that carries a `reason=` code and a live independent approval at its class's tier (independent-approval.md 4). An `accept` with no `reason=` code never parks an Unresolved finding (EXC016). The word "attester" in the body reads "independent approval".
 
 ## 1. Summary
 
@@ -62,7 +70,7 @@ obligation  = pair | "idempotent" | "atomic" | "compensate" | "within" ;     (* 
 
 Each property is owned by **each impl of the step** (an impl is always a unit-level owner), so its evidence is `component` level and is written on the impl. The cross-component version of the same promise (a transfer conserves money end to end) is the scenario's own claim at the scenario's level.
 
-**One rule for all four: the code-side check has three verdicts.** *Proven*: no evidence is owed and the property holds one automatic `static` item. *Refuted*: PLAN063, whatever evidence exists. *Undecided* (an unresolved callee, a language with no detector, a shape outside the narrow lists): **fails closed**, the obligation stands and is an Error (PLAN006) unless a counting evidence item or an `accept` discharges it.
+**One rule for all four: the code-side check has three verdicts.** *Proven*: no evidence is owed and the property holds one automatic `static` item. *Refuted*: PLAN063, whatever evidence exists. *Undecided* (an unresolved callee, a language with no detector, a shape outside the narrow lists): **fails closed**, the obligation stands and is an Error (PLAN006). It is discharged by an ordinary direct counting test, by a written `verified_by sorry`, or by an `accept` that carries a `reason=` code and a live independent approval at its class's tier ([independent-approval.md](independent-approval.md) 4); an `accept` with no `reason=` code never parks an Unresolved finding (EXC016).
 
 ## 2. Prerequisite: read and write atoms, and a store vocabulary
 
@@ -113,7 +121,7 @@ Which store a call touches comes from the grant the use is judged under (`may st
 
 | Cheat | Counter |
 |---|---|
-| the test replaces the store with a double defined in test code (a fake that dedups, a dict) or patches a store-vocabulary symbol | the item does not count for these four obligations (reason `store-double`) **unless the double is declared under `[evidence.store_double.NAME]` and passes its conformance cases** (Decisions recorded 2026-12-15); the engine's own in-memory mode is fine because it is not test code |
+| the test replaces the store with a double defined in test code (a fake that dedups, a dict) or patches a store-vocabulary symbol | the item does not count (`double-undeclared`) **unless the double is a declared `double` item whose conformance evidence holds**, including the fault case of the property cited (else `double-unverified`; Decisions recorded 2026-12-15, EF 6.2). A patch that only injects a fault below the target and otherwise calls through is not a double (EF 6.2). The engine's own in-memory mode is fine because it is not test code |
 | two calls, no assertion; or an assertion on the first result only | does not count (`no-assertion`, `assertion-before-second-call`) |
 | a helper or the handler cited as the test | VMOD014 |
 | a unit test cited for the scenario-level claim | not at the owner's level (VMOD021) |
@@ -124,9 +132,9 @@ Which store a call touches comes from the grant the use is judged under (`may st
 User decision. A capability use the checker cannot decide (an unresolvable dynamic call, a language with no detector, an argument past the fold budget, an owner that is not certain) is an **Error by default for every atom and every trust level**: **CAP008 `cap-undecided`**. Today it is a non-gating CAP001 note for `trusted` nodes (capabilities.md 4.4), and the "Warn by default" finding planned there is superseded. It passes only by:
 
 - a **grant that covers it** with the undecided slot left open (`may process.spawn at "tools/run.py::dispatch" because="..."`): the author takes the whole slot on purpose; or
-- an **`accept CAP008 atom=... at=... owner=ID until=DATE because="..."`**, whose `owner` is the attester; an unattested or widened one is CAP005, an expired one CAP007.
+- an **`accept CAP008 reason=CODE atom=... at=... owner=ID until=DATE because="..."`**: `reason=` names the Unresolved reason it parks, and without it the accept parks nothing (EXC016). It needs a live independent approval at its class's tier ([independent-approval.md](independent-approval.md) 4); `owner` is who carries the debt, not who approves it. An unapproved or widened one is CAP005, an expired one CAP007.
 
-The same rule governs the properties: an undecided code-side check never passes by default. It is the "undecided" verdict of section 1, discharged only by counting evidence or an `accept` of PLAN006 with owner and expiry.
+The same rule governs the properties: an undecided verdict never passes by default. It is the "undecided" verdict of section 1, discharged by an ordinary direct counting test, by a written `verified_by sorry`, or by an `accept` that carries a `reason=` code and a live independent approval at its class's tier (`accept PLAN006 reason=CODE ...`). An `accept` with no `reason=` code never parks an Unresolved finding (EXC016), and under a critical obligation no `accept` discharges an undecided verdict (CP 8).
 
 ## 5. Acceptance and end-to-end are different, and statically distinguishable
 
@@ -147,8 +155,8 @@ They **merge for `timer` and `device` actors**: such an actor has no affordance 
 | PLAN062 `plan-deadline` (new) | `within` with no `timeout` variant; a retry or scenario budget inconsistent with step budgets | A | all |
 | PLAN063 `plan-fact-refuted` (new) | code contradicts a property: `atomic` across two stores or around a net write; a compensation that writes nothing to the original's store; a timeout larger than `within` or absent | B | all |
 | PLAN006 (subjects widened again) | a property whose code-side check is undecided has no evidence on the impl | C | all |
-| CAP008 `cap-undecided` (new) | a capability use that cannot be decided, with no covering open grant and no `accept` | B | all |
-| VMOD014, VMOD018, VMOD021, PM051 | as evidence-strength 7; VMOD021 gains the reasons `store-double`, `different-arguments`, `assertion-before-second-call`, `fault-before-first-write`, `constant-strategy` | C | as there |
+| CAP008 `cap-undecided` (new) | a capability use that cannot be decided, with no covering open grant and no approved `accept` carrying a `reason=` code | B | all |
+| VMOD014, VMOD018, VMOD021, PM051 | as evidence-strength 7. A test-defined store double is the general defeater `double-undeclared` or `double-unverified` (EF 6.2), not a keyword-specific reason: `store-double` is retired, and `different-arguments`, `assertion-before-second-call`, `fault-before-first-write`, `constant-strategy` are not introduced (CP 8.4) | C | as there |
 
 ## 7. Thought experiment: a bank
 
@@ -342,8 +350,8 @@ Model rules that run on 7.1 with no finding: PLAN060 (in `withdraw`, both failur
 |---|---|---|---|
 | 1 | cite `tests/unit/test_transfer.py::test_moves` on `d_ledger` or on scenario `transfer` | "no item at subsystem (system) level: the test reaches `move_funds` only" | VMOD021 |
 | 2 | `test_same_transfer_id_twice` calls `move_funds` twice and asserts nothing, or asserts only the first result | item does not count: `no-assertion` / `assertion-before-second-call` | VMOD021 |
-| 3 | the test patches `django.db.transaction` or the session to a mock | item does not count: `store-double` | VMOD021 |
-| 4 | the test passes a `FakeLedger` from `tests/fakes.py` that dedups by id | item does not count: `store-double` (the double is test code), unless `FakeLedger` is a declared store double that passes conformance, including the replay case | VMOD021 |
+| 3 | the test patches `django.db.transaction` or the session to a mock | item does not count: `double-undeclared` (a mock of an owned store that no `double` item names) | VMOD021 |
+| 4 | the test passes a `FakeLedger` from `tests/fakes.py` that dedups by id | item does not count: `double-undeclared` (the double is test code). Declared as `double fake_ledger { ... }` it counts only while its conformance runner holds and it cites the replay case `for idempotent`; otherwise `double-unverified` | VMOD021 |
 | 5 | `test_crash_mid_batch_posts_nothing` raises before the first `UPDATE` | item does not count: `fault-before-first-write` | VMOD021 |
 | 6 | `refund` is rewritten to `return Ok` | "the compensation writes nothing to `ledger`" | PLAN063 |
 | 7 | `debit` gains `getattr(hooks, name)(...)`, which can spawn a process | undecided use: Error; and `debit`'s `atomic` verdict falls from proven to undecided, so evidence is owed | CAP008, PLAN006 |
@@ -373,7 +381,7 @@ Open tickets are named by handle and title as listed in the ledger; their bodies
 | ~870VBCF (SYSDESIGN301 timeouts), ~8D47X8P (SYSDESIGN410) and ~ZYFWQ88 (SYSDESIGN303) on idempotency, ~V9E6M2A (STORE303) and ~BZ8MG5A (STORE104) on atomic writes | overlaps | each re-detects a fact this page computes; they should read the timeout extraction, the `idempotent` verdict and the `atomic` verdict |
 | ~DV558BD "capability kinds per store client library", ~AZ2MT42 "engine vocabulary", epic ~3VM7F8C (STORE) | **prerequisite, shared** | slice 0 must be one table for STORE rules and for this page, not two |
 | ~C707FRF "Playwright test collector" | prerequisite | acceptance items in TypeScript need it |
-| ~84P9467 "subject constructed in the test file" | reuse | the `store-double` detection |
+| ~84P9467 "subject constructed in the test file" | reuse | the detection behind `double-undeclared` |
 | ~4SWQQ64 (dynamic `exec` only a non-gating note), ~752DJ33 (Go literal arguments unresolved) | fixed by / blocks | CAP008 makes the first an Error; the second must be fixed first or Go repositories fail closed wholesale |
 | capabilities.md 4.4 and 13: planned "CAP006 unresolved use, Warn" and the `unresolved-arg` ratchet | superseded | shipped CAP006 is another rule; CAP008, Error by default |
 | D158 (a budget is a `bound` claim, not a keyword) | reconciled | `within` on a step is sugar for that claim, not a second mechanism |
@@ -383,7 +391,7 @@ Open tickets are named by handle and title as listed in the ledger; their bodies
 | # | Slice | Needs | Acceptance |
 |---|---|---|---|
 | 0 | Read/write atoms and the store vocabulary (section 2), shared with the STORE epic | ~DV558BD, ~AZ2MT42 agreed as one table | a Django, an SQLAlchemy, a Redis and a Kafka fixture yield `store.read`/`store.write` with `op`; a transaction scope is recognised |
-| 1 | CAP008, unknown fails closed | ~752DJ33 fixed first | cheat 7; a covering open grant passes; an `accept` without owner is CAP005 |
+| 1 | CAP008, unknown fails closed | ~752DJ33 fixed first | cheat 7; a covering open grant passes; an `accept` without a `reason=` code parks nothing (EXC016); one without a live approval is CAP005 |
 | 2 | `idempotent` three verdicts and the strengthened evidence shape | slice 0; evidence-strength slices 1-3 | 7.2 rows for `reads_statement`, `sends_payout`, `moves_funds`; cheats 2, 3, 4 |
 | 3 | `atomic`: grammar, PLAN060, code check, evidence shape | slice 0, 2 | cheats 5, 9, 10; `move_funds` proven |
 | 4 | `compensate`: grammar, PLAN061, PLAN063 no-op, evidence shape | slice 3 | cheat 6; the `withdraw` scenario passes PLAN060 |
@@ -394,10 +402,10 @@ evidence-strength slices 1-4 come first (they make evidence mean something); sli
 
 ## 10. Open decisions for the user
 
-> Answered in CP 13: decision 1 (`atomic` and `compensate` are critical exactly when a critical scenario needs them, CP 9) and decision 3 (the overrun variant is `timeout`, derived, CP 8.5). Decision 2 was answered by the owner on 2026-12-15: store doubles are admitted through conformance (see "Decisions recorded 2026-12-15" at the top).
+> Answered in CP 13: decision 1 (`atomic` and `compensate` are critical exactly when a critical scenario needs them, CP 9) and decision 3 (the overrun variant is `timeout`, derived, CP 8.5). Decision 2 was answered by the owner on 2026-12-15: store doubles are admitted through conformance, as a `double` model item and not as config (see "Decisions recorded 2026-12-15" at the top).
 
 1. **Should `atomic` and `compensate` be derived critical** when the step is on a retried or restarted path? Today only `idempotent` on a repeated write is.
-2. **Store doubles.** Refusing every test-defined store double for the four properties is strict; projects without a fast real store will feel it. Alternative: allow doubles listed in `[evidence] store_doubles`, each an explicit, reviewed entry.
+2. **Store doubles.** Refusing every test-defined store double for the four properties is strict; projects without a fast real store will feel it. Alternative: allow doubles that are declared one by one, each an explicit, reviewed entry. (Decided: a declared `double` item with conformance evidence; the config list first proposed here is dropped.)
 3. **`within` needs a `timeout` variant** (PLAN062). Or allow a step to state another variant as its overrun outcome?
 4. **CAP008 order of work.** It is an Error for every atom on day one; ~752DJ33 (Go literal arguments) and other known unresolved-by-defect cases must be fixed first or those repositories fail wholesale. Fix first (recommended) or ship CAP008 off and turn it on per language.
 5. **Four reach levels** (`acceptance` above `system`), merged for `timer` and `device` actors. Confirm.

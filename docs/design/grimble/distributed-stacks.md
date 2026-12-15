@@ -77,7 +77,7 @@ Ids checked against `origin/dev-next` and the ledger: the `GUAR` family has no h
 
 ### 3.3 Evidence owed
 
-An `offers` is a promise about the running system, so it is also a class C obligation. Owner: the node or flow that writes it, level `system_design`, paired test level `subsystem_integration_test_plan`. The evidence must reach **both ends**: a unit of the client node and the store end. A managed store owns no code, so its end is the literal (keyspace, topic, bucket) that the flow's realization names; evidence-strength 4.1 already says a literal stands for one end. In practice that is a test that calls the DAO or producer unit against a real or containerised engine and names the keyspace or topic. SP's `store-double` rule applies unchanged: a fake store defined in test code does not count. A `needs` owes nothing of its own: it is class A.
+An `offers` is a promise about the running system, so it is also a class C obligation. Owner: the node or flow that writes it, level `system_design`, paired test level `subsystem_integration_test_plan`. The evidence must reach **both ends**: a unit of the client node and the store end. A managed store owns no code, so its end is the literal (keyspace, topic, bucket) that the flow's realization names; evidence-strength 4.1 already says a literal stands for one end. In practice that is a test that calls the DAO or producer unit against a real or containerised engine and names the keyspace or topic. The double rule of [evidence-foundations.md](evidence-foundations.md) 6.2 applies unchanged: a fake store defined in test code never counts (`double-undeclared`) unless it is a declared `double` model item whose conformance evidence holds, that is, the same cases run against the double and against a real or containerised engine, plus the fault case of any step property it is used for (else `double-unverified`). There is no config form for doubles. Where a managed store has no local or containerised form, the exits are EF 6.2's: `assumed` on the `double` under independent approval (class `double`), a contract test against a recorded fixture, or a written `verified_by sorry`. A `needs` owes nothing of its own: it is class A.
 
 | Promise | Class A or B | Class C evidence, level | Critical (two kinds) when |
 |---|---|---|---|
@@ -87,7 +87,7 @@ An `offers` is a promise about the running system, so it is also a class C oblig
 | `offers channel = mtls` | GUAR003 | a subsystem test that a plaintext call is refused | every boundary is already critical |
 | arm for `stale`, `unavailable`, `shed`, `off` | MDL022, PLAN041 | PLAN006 on the scenario: a system-level test that drives the entry with the fault injected | when the scenario realizes a `critical;` goal |
 | `within`, `bound latency` | PLAN062, PLAN063 (SP) | SP's delay-injection item per step; the sum is arithmetic. Measured latency is not grimble's (section 5) | - |
-| `offers rpo`, `offers rto` | GUAR003 for `rpo` | a recorded drill; no static form | not derivable: `accept` with an owner and an expiry |
+| `offers rpo`, `offers rto` | GUAR003 for `rpo` | a recorded drill; no static form | not derivable: a written `sorry`, or an `accept` with a `reason=` code, an owner and an expiry under independent approval (3.5) |
 
 ### 3.4 Atoms and config keys (pack data)
 
@@ -104,7 +104,7 @@ Config rows map a file format and a key path to a dimension: `{ format = "cql", 
 
 ### 3.5 Failing closed
 
-Every unknown is an Unresolved that gates, and the only way past it is the existing `accept RULE on X owner=ID until=DATE because="..."` (grmb-selectors-exceptions 7.1). There is no `ignore`, no default offer and no "unknown engine is fine". A node of kind `store`, `queue` or `cache` that offers nothing is legal; the first `needs` that meets it is GUAR001 Unresolved. So a model that says nothing costs nothing, and a model that asks a question always gets an answer or a named debt.
+Every unknown is an Unresolved that gates. The exits are the ones every evidence page uses (evidence-foundations.md, decision 10): an undecided verdict never passes by default; it is discharged by an ordinary direct counting test, by a written `verified_by sorry`, or by an `accept` that carries a `reason=` code and a live independent approval at its class's tier ([independent-approval.md](independent-approval.md) 4): `accept RULE reason=CODE on X owner=ID until=DATE because="..."`. An `accept` with no `reason=` code never parks an Unresolved finding (EXC016, grmb-selectors-exceptions 7.1). For an unknown offer the first exit is the declaration itself (write the `offers`, or the config row that shows it). There is no `ignore`, no default offer and no "unknown engine is fine". A node of kind `store`, `queue` or `cache` that offers nothing is legal; the first `needs` that meets it is GUAR001 Unresolved. So a model that says nothing costs nothing, and a model that asks a question always gets an answer or a named debt.
 
 ### 3.6 Rejected as bloat
 
@@ -221,7 +221,7 @@ system play {
 | the origin is reached only through the shield | CLAIM001 over declared flows, plus the automatic `static` item (no code edge from `cdn_edge` units to `origin` units); GUAR003 that the origin's ingress in `infra/origin/*.tf` names only the shield | critical (`noflow`): a second kind, a test that a direct request to the origin is refused |
 | signed URL checked at the edge | FLOW002 needs `b_signed` | the boundary's test plus a property test over expiry and signature (subsystem; critical) |
 | every charge is audited | CLAIM006 over the impls of `charges` | a unit test asserting the audit record, on the impl |
-| history at `rpo` 5 min | GUAR003 against the snapshot and commit-log archive settings in `cassandra.yaml` | a restore drill: not static. `accept GUAR003 on history_eu owner=sre until=2027-06-30 because="drill 2026-Q4"` if the config cannot show it |
+| history at `rpo` 5 min | GUAR003 against the snapshot and commit-log archive settings in `cassandra.yaml` | a restore drill: not static. `accept GUAR003 reason=config-opaque on history_eu owner=sre until=2027-06-30 because="drill 2026-Q4"` if the config cannot show it (the `reason=` code is required for an Unresolved finding, 3.5; it needs an independent approval) |
 
 ### 4.2 Cheats and misconfigurations
 
@@ -256,7 +256,7 @@ system play {
 | Planned work | Relation |
 |---|---|
 | evidence-strength slices 1-9 | builds on. `offers` obligations enter PLAN005 with the architecture promises of slice 7; nothing here changes slices 1-4 |
-| step-properties.md (SP) | builds on, and shares its slice 0: the `store.read`/`store.write` atoms and callee rows, CAP008 for undecided uses, PLAN062/063 for budgets, the step body, the `store-double` rule. SP's section 8 already lists ~8D47X8P, ~ZYFWQ88, ~870VBCF, ~DV558BD and ~AZ2MT42 as shared; the two pages agree |
+| step-properties.md (SP) | builds on, and shares its slice 0: the `store.read`/`store.write` atoms and callee rows, CAP008 for undecided uses, PLAN062/063 for budgets, the step body, and the `double` model item of EF 6.2 for test-defined stores (`double-undeclared`, `double-unverified`). SP's section 8 already lists ~8D47X8P, ~ZYFWQ88, ~870VBCF, ~DV558BD and ~AZ2MT42 as shared; the two pages agree |
 | capabilities.md, ~FZ3G6WK, ~867GGVJ (core-effects pack), ~6ZD117V (effect summaries) | builds on: typed slots, the `config` rung, summaries for CLAIM006. GUAR002 is one more reader of the per-use slot values |
 | ~5NR79CM and the embedded `grimble-sysdesign` pack (STORE101-105, SYSDESIGN101-104, GRAMMAR101-104 exist) | builds on: engine-specific arithmetic (GUAR004 rows) and product lints belong in that pack as GRL over the model |
 | ~G99DAXB, ~43DYKWJ, ~JFZHKS8 (store, cache, queue and node clauses) | **collides.** They add about fifteen keywords, and their scopes name the v1 Python tree (`strata-core/...`, `src/frob/strata/_models.py`). Recommend re-scoping each to dimension rows in the pack |

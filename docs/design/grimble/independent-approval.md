@@ -1,6 +1,6 @@
 # Independent approval: nobody approves their own change
 
-> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor | **Implementation:** planned
+> **Status:** draft | **Owner:** grimble | **Decisions:** see "Decisions recorded 2026-12-15" below | **Audience:** contributor | **Implementation:** planned
 
 One purpose: replace "every approval needs a human attester at a terminal" with one second-party mechanism for frob, grimble and crunk. Owner direction (2026-12-15): "I really prefer to be hands-off: something that just stops the agent from approving its OWN thing and needs a second opinion (maybe from a smarter model or a reviewer). I want this to be a thing for crunk's HUMAN checks as well." It uses the vocabulary of [evidence-foundations.md](evidence-foundations.md) (EF), [links.md](links.md) (LK), [link-staleness-opinion.md](link-staleness-opinion.md) (LS), [capabilities.md](capabilities.md) (CAP) and [../crunk/crunk.md](../crunk/crunk.md) 4.1 (CR). A proposal; it changes no other page.
 
@@ -87,10 +87,10 @@ Default risk classes (each row is one key under `[approval.class]`; a repository
 | Class | Subject | Today | Default tier |
 |---|---|---|---|
 | `symbol` | `frob ack` of a changed symbol digest (`frob.lock`) | self-ack with a reason, any identity | `review`, batched per land (5.4) |
-| `accept` | `frob:accept` / `.grmb` `accept` of a decided finding, normal tier | `frob accept-review` for Error rules | `review` |
+| `accept` | `frob:accept` / `.grmb` `accept` of a decided finding, normal tier; an `accept` of an Unresolved finding only when it carries a `reason=` code (without one it parks nothing: EXC016, EF decision 10) | `frob accept-review` for Error rules | `review` |
 | `sorry` | a written `sorry` (EF 3) | none | `none`: it taints and is counted; honest debt needs no permission |
 | `link` | a declared `link` (LK 7) | attester ack proposed | `review` |
-| `double` | `assumed` on a `double` (EF 6.2) | none specified | `review` |
+| `double` | `assumed` on a `double` model item (EF 6.2): the exit when the double's conformance cannot be run against a real store. A `double` whose `verified_by` conformance evidence holds is checked, not approved, and is not a subject | none specified | `review` |
 | `link-other` | a link of mechanism `other` | attester ack, never under critical | `dual` |
 | `accept-critical` | `accept VMOD022` per item; `accept PLAN015` at release | `owner=` only | `dual` |
 | `grant` | new or widened `may`, CAP001/CAP002 exception (CAP005, CAP 10) | human at TTY | `dual` |
@@ -147,7 +147,7 @@ A JSON document against a schema per class. Free text only in `reasons`. Each an
 | `grant` | each file the grant now covers that the last approval did not; the use site that needs the atom; the narrowest selector and argument constraint that would still pass; does the same change add the code that uses it |
 | `accept` | the finding and the rule's stated harm; is the finding true (an accept is for a true finding); is the scope the one item; is `until` the first date the fix could land |
 | `symbol` | does the reason describe this diff; did the signature or contract facet move, and is every dependent listed by `frob graph affects` touched or named |
-| `double` | which unit it stands for; which behaviour of the real unit the test relies on that the double does not implement |
+| `double` | which unit it stands for; which behaviour of the real unit the test relies on that the double does not implement; which of the reasons of EF 6.2 makes differential conformance impossible here (no real store in CI, nondeterminism, cost, destructive, scale or time, external side effects) and whether `because` speaks to that one; for a recorded-fixture contract test, the recording's age |
 | crunk | section 7 |
 
 ### 5.3 Anti-rubber-stamp
@@ -207,7 +207,7 @@ An approval is **live** when all hold: `verdict = approved`; the subject's curre
 | `grant` | canonical identity (CAP 7), the set of covered files, `until`, profiles: today's `added`/`widened` logic unchanged |
 | `accept` | (rule, owner, obligation, item) plus the finding's fingerprint; EXC005 body digest where the rule has one |
 | `symbol` | the five digests of the `[[symbol]]` row |
-| `double` | both units' signature facets and the `stands_for` binding |
+| `double` | both units' signature facets, the `stands_for` binding, and the cited recorded-fixture test when there is one |
 | `attestation` | the statement digest, the criterion text digest and the `body_digest` already stored (tickets.md 6) |
 | crunk | the subject digest of CR 4.1 with its per-input map |
 
@@ -220,7 +220,7 @@ Extending `until`, changing `because` or `owner` changes the claim digest: a ren
 | State | Evidence side | Cost side (capability, taint, dependency) |
 |---|---|---|
 | live | the escape works: the link carries with `assumed(NAME)`, the accept parks its finding | carried |
-| none, stale, rejected, revoked, under-tier, suspect at release | inert: derived sorry `link-unapproved` / the finding returns | **still carried** (LK 5.3) |
+| none, stale, rejected, revoked, under-tier, suspect at release | inert: derived sorry `link-unapproved` or `double-unapproved` / the finding returns | **still carried** (LK 5.3) |
 
 EF invariants gain one: (13) deleting every approval removes no finding and makes no item start counting. Status adds one segment to the reviewer's line: `sorry 5 ...   assumed 4 ...   accepted 1   approved 14 (2 human, 12 independent; 1 under-tier)`.
 
