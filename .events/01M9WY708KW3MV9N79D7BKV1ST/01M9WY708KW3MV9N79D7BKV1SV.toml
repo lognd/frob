@@ -1,0 +1,9 @@
+kind = "create"
+title = "Fix frob check COH003/ERR002 findings in land guards, native test, and generated rule template"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 2
+at = "2026-12-15T13:28:00Z"
+actor = "lognd"
+rev = 1
