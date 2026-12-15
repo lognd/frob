@@ -2,7 +2,8 @@
 id = "01M9QGPY4EV16PP1S0PBS2C7MV"
 title = "COH002 fires on calls through a pure-module qualifier such as os.path"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
