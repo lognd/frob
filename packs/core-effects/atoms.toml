@@ -186,6 +186,11 @@ cwe = ["CWE-78"]
 severity = { CAP001 = "error", CAP002 = "warn" }
 
 [[atom]]
+name = "thread"
+doc = "starts a concurrent activity: a thread, a task or a spawned coroutine (concurrency.md 5.1)"
+severity = { CAP001 = "warn", CAP002 = "warn" }
+
+[[atom]]
 name = "unsafe"
 doc = "bypasses the language memory or type safety"
 cwe = ["CWE-119"]
@@ -415,6 +420,22 @@ names = [
 ]
 
 [[vocab]]
+lang = "rust"
+class = "thread"
+names = [
+    "thread::spawn", "thread::Builder::spawn", "tokio::spawn", "task::spawn", "task::spawn_local",
+    "task::spawn_blocking", "rayon::spawn",
+]
+
+[[vocab]]
+lang = "python"
+class = "thread"
+names = [
+    "threading.Thread", "asyncio.create_task", "asyncio.ensure_future", "asyncio.to_thread",
+    "concurrent.futures.ThreadPoolExecutor",
+]
+
+[[vocab]]
 lang = "python"
 class = "process.spawn"
 names = [
@@ -534,12 +555,12 @@ class = "coh002.pure.prefixes"
 names = ["os.path", "posixpath", "ntpath"]
 
 [[detector]]
-atoms = ["fs.read", "fs.write", "net.connect", "net.listen", "env.read", "env.write", "clock", "rng", "stdio.read", "stdio.write", "exit", "process.spawn", "unsafe", "ffi"]
+atoms = ["fs.read", "fs.write", "net.connect", "net.listen", "env.read", "env.write", "clock", "rng", "stdio.read", "stdio.write", "exit", "process.spawn", "thread", "unsafe", "ffi"]
 lang = "rust"
 kind = "callee"
 
 [[detector]]
-atoms = ["fs.read", "fs.write", "net.connect", "net.listen", "env.read", "env.write", "clock", "rng", "stdio.read", "stdio.write", "exit", "process.spawn", "unsafe", "code.eval", "ffi"]
+atoms = ["fs.read", "fs.write", "net.connect", "net.listen", "env.read", "env.write", "clock", "rng", "stdio.read", "stdio.write", "exit", "process.spawn", "thread", "unsafe", "code.eval", "ffi"]
 lang = "python"
 kind = "callee"
 

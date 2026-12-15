@@ -58,6 +58,7 @@ pub mod packs;
 mod product;
 pub mod product_rules;
 pub mod project_rules;
+pub mod race;
 pub mod report_cache;
 pub mod rules;
 pub mod sibling;
