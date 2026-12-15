@@ -2,7 +2,8 @@
 id = "01M9G9VM27BNH3GM7HT07JV6W5"
 title = "default WARN tracing lines (gc report-only, rule measured nothing, no coverage report) print to the terminal beside every verb result"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
