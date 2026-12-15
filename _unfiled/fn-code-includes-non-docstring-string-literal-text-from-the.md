@@ -2,7 +2,8 @@
 id = "01M9BATMDSTXCH688T4FTGSJ2V"
 title = "fn.code includes non-docstring string literal text from the function body, so a string can make a function rule fire"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
