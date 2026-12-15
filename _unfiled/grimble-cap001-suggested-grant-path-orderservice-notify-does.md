@@ -2,7 +2,8 @@
 id = "01M9R5GPVRPV6929Q6M1DQDKNX"
 title = "grimble CAP001 suggested grant path (OrderService::notify) does not resolve for Java; applying it verbatim leaves CAP001 and adds CAP002"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
