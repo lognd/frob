@@ -2,7 +2,8 @@
 id = "01M9V1R1YK9W8534SXHHY74Q2S"
 title = "vmodel v2 slice 2: planned markers and VMOD013"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"
