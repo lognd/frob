@@ -16,8 +16,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use crate::fragment_kind::FragmentKind;
 use frob_ledger::TicketId;
-use globset::{Glob, GlobBuilder, GlobMatcher, GlobSet, GlobSetBuilder};
-use gob_walk::WalkConfig;
+use gob_walk::{Dialect, Pattern, PatternSet, WalkConfig};
 
 use crate::error::LeaseError;
 
@@ -88,9 +87,9 @@ pub fn literal_prefix(glob: &str) -> &str {
 /// # Errors
 ///
 /// [`LeaseError::BadGlob`] when the pattern does not parse.
-pub fn matcher(glob: &str) -> Result<GlobMatcher, LeaseError> {
+pub fn matcher(glob: &str) -> Result<Pattern, LeaseError> {
     let g = normalize(glob);
-    builder(&g).map(|g| g.compile_matcher())
+    Pattern::new(&g, Dialect::PathSegments).map_err(|e| bad_glob(&e))
 }
 
 /// How one scope entry covers paths: the glob itself, plus `entry/**` for a bare directory name.
@@ -102,8 +101,8 @@ pub fn matcher(glob: &str) -> Result<GlobMatcher, LeaseError> {
 // frob:ticket 01M4HW9FXBQ4BMRS0D4KS41FS3
 #[derive(Debug, Clone)]
 pub struct ScopeMatcher {
-    exact: Arc<GlobMatcher>,
-    below: Option<Arc<GlobMatcher>>,
+    exact: Arc<Pattern>,
+    below: Option<Arc<Pattern>>,
 }
 
 impl ScopeMatcher {
@@ -129,14 +128,11 @@ impl ScopeMatcher {
     }
 }
 
-fn builder(g: &str) -> Result<Glob, LeaseError> {
-    GlobBuilder::new(g)
-        .literal_separator(true)
-        .build()
-        .map_err(|e| LeaseError::BadGlob {
-            glob: g.to_owned(),
-            message: e.to_string(),
-        })
+fn bad_glob(e: &gob_walk::PatternError) -> LeaseError {
+    LeaseError::BadGlob {
+        glob: e.glob().to_owned(),
+        message: e.message().to_owned(),
+    }
 }
 
 /// Compile many globs into one set.
@@ -144,15 +140,12 @@ fn builder(g: &str) -> Result<Glob, LeaseError> {
 /// # Errors
 ///
 /// [`LeaseError::BadGlob`] for the first pattern that does not parse.
-pub fn glob_set<'a>(globs: impl IntoIterator<Item = &'a String>) -> Result<GlobSet, LeaseError> {
-    let mut b = GlobSetBuilder::new();
-    for g in globs {
-        b.add(builder(&normalize(g))?);
-    }
-    b.build().map_err(|e| LeaseError::BadGlob {
-        glob: "<set>".to_owned(),
-        message: e.to_string(),
-    })
+pub fn glob_set<'a>(globs: impl IntoIterator<Item = &'a String>) -> Result<PatternSet, LeaseError> {
+    PatternSet::new(
+        globs.into_iter().map(|g| normalize(g)),
+        Dialect::PathSegments,
+    )
+    .map_err(|e| bad_glob(&e))
 }
 
 /// The conservative text test for two scope globs.
@@ -274,8 +267,8 @@ fn dir_contains(dir: &str, path: &str) -> bool {
 /// Compiling a glob costs far more than matching with it, and `doable` tests every candidate
 /// scope against every live lease.
 // frob:ticket 01M4MGNX6AWFK18T5YJ566VMKA
-fn cached_matcher(glob: &str) -> Result<Arc<GlobMatcher>, LeaseError> {
-    static CACHE: OnceLock<Mutex<HashMap<String, Arc<GlobMatcher>>>> = OnceLock::new();
+fn cached_matcher(glob: &str) -> Result<Arc<Pattern>, LeaseError> {
+    static CACHE: OnceLock<Mutex<HashMap<String, Arc<Pattern>>>> = OnceLock::new();
     let cache = CACHE.get_or_init(Mutex::default);
     if let Some(hit) = cache
         .lock()
@@ -399,7 +392,7 @@ impl Resolver {
     pub fn resolve(
         &self,
         scope: &[String],
-        shared: &GlobSet,
+        shared: &PatternSet,
     ) -> Result<BTreeSet<String>, LeaseError> {
         Ok(self
             .matching(scope)?
@@ -414,7 +407,7 @@ impl Resolver {
 ///
 /// A glob covering other tickets' fragments (legacy `changelog.d/**`) and a literal naming
 /// the ticket's own fragment never contend: every ticket owns its fragment without a lease.
-fn effective(scope: &[String], shared: &GlobSet, ticket: TicketId) -> Vec<String> {
+fn effective(scope: &[String], shared: &PatternSet, ticket: TicketId) -> Vec<String> {
     scope
         .iter()
         .map(|g| normalize(g))
@@ -441,7 +434,7 @@ fn effective(scope: &[String], shared: &GlobSet, ticket: TicketId) -> Vec<String
 pub fn scopes_overlap(
     (a, a_ticket): (&[String], TicketId),
     (b, b_ticket): (&[String], TicketId),
-    shared: &GlobSet,
+    shared: &PatternSet,
     resolver: &Resolver,
 ) -> Result<Option<String>, LeaseError> {
     // frob:ticket 01M4MGNX6AWFK18T5YJ566VMKA
@@ -457,7 +450,7 @@ pub fn scopes_overlap(
 /// Compute it once per scope and pass it to [`effective_overlap`] when one scope is tested
 /// against many others.
 // frob:ticket 01M4MGNX6AWFK18T5YJ566VMKA
-pub fn effective_scope(scope: &[String], shared: &GlobSet, ticket: TicketId) -> Vec<String> {
+pub fn effective_scope(scope: &[String], shared: &PatternSet, ticket: TicketId) -> Vec<String> {
     effective(scope, shared, ticket)
 }
 
@@ -470,7 +463,7 @@ pub fn effective_scope(scope: &[String], shared: &GlobSet, ticket: TicketId) -> 
 pub fn effective_overlap(
     (ea, a_ticket): (&[String], TicketId),
     (eb, b_ticket): (&[String], TicketId),
-    shared: &GlobSet,
+    shared: &PatternSet,
     resolver: &Resolver,
 ) -> Result<Option<String>, LeaseError> {
     for ga in ea {

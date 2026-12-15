@@ -19,9 +19,9 @@ use std::time::{Duration, Instant};
 use frob_ledger::TicketId;
 use frob_ledger::activity::{Journal, Signal};
 use frob_ledger::model::Stamp;
-use globset::GlobSet;
 use gob_git::Repo;
 use gob_time::Clock;
+use gob_walk::PatternSet;
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -104,7 +104,7 @@ pub struct LeaseStore {
     holder_limit: u32,
     repo_limit: u32,
     expedite_max: u32,
-    shared: GlobSet,
+    shared: PatternSet,
     resolver: Resolver,
     clock: Arc<dyn Clock>,
     agent: Option<String>,
@@ -271,7 +271,7 @@ impl LeaseStore {
     }
 
     /// The compiled `[lease] shared_files` and `generated_files` patterns.
-    pub fn shared(&self) -> &GlobSet {
+    pub fn shared(&self) -> &PatternSet {
         &self.shared
     }
 
@@ -1194,7 +1194,7 @@ impl LeaseStore {
     /// Lock, I/O, glob and walk failures.
     pub fn contention(&self) -> Result<Vec<Contended>, LeaseError> {
         let live = self.list()?;
-        let none = GlobSet::empty();
+        let none = PatternSet::empty();
         let mut by_file: BTreeMap<String, Vec<TicketId>> = BTreeMap::new();
         for lease in &live {
             for file in self.resolver.resolve(&lease.scope, &none)? {

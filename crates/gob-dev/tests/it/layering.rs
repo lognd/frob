@@ -368,7 +368,6 @@ const OWNED: &[Owned] = &[
         owners: &["gob-walk"],
         allowed: &[
             "frob-check",
-            "frob-lease",
             "frob-obligations",
             "gob-check",
             "gob-packs",

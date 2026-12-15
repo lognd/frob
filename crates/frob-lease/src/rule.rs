@@ -50,7 +50,7 @@ pub fn scope001(diff_paths: &[RelPath], lease: &Lease, shared: &[String]) -> Vec
         .collect();
     let shared = glob_set(shared).unwrap_or_else(|e| {
         tracing::warn!(error = %e, "shared globs ignored");
-        globset::GlobSet::empty()
+        gob_walk::PatternSet::empty()
     });
     diff_paths
         .iter()

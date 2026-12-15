@@ -109,7 +109,6 @@ const CONFINED: &[Confined] = &[
         patterns: &["Glob::new(", "GlobBuilder::new(", "GlobSetBuilder::new("],
         owners: &["gob-walk"],
         allow: &[
-            ("frob-lease", 2),
             ("frob-obligations", 6),
             ("gob-check", 4),
             ("gob-packs", 3),
@@ -133,7 +132,6 @@ const CONFINED: &[Confined] = &[
             ("frob-docgen", 3),
             ("frob-evidence", 19),
             ("frob-land", 6),
-            ("frob-lease", 2),
             ("frob-ledger", 8),
             ("frob-pm", 2),
             ("frob-release", 7),

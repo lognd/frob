@@ -13,7 +13,6 @@ clap = { version = "4", features = ["derive"] }
 frob-ledger = { version = "0.533.6", path = "../frob-ledger" }
 gob-path = { version = "0.533.6", path = "../gob-path" }
 gob-time = { version = "0.533.6", path = "../gob-time" }
-globset = "0.4"
 strsim = "0.11"
 gob-cli = { version = "0.533.6", path = "../gob-cli" }
 gob-config = { version = "0.533.6", path = "../gob-config" }

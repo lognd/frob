@@ -5,7 +5,7 @@
 //! (`lease widen --from-diff`, `check --ticket --widen`) apply the answer through the ledger and
 //! the lease store.
 
-use globset::GlobSet;
+use gob_walk::PatternSet;
 
 use frob_ledger::TicketId;
 
@@ -104,7 +104,7 @@ pub fn plan_absorb(
     scope: &[String],
     changed: &[String],
     others: &[Lease],
-    shared: &GlobSet,
+    shared: &PatternSet,
 ) -> Result<Absorb, LeaseError> {
     let (mine, theirs) = compile_scopes(ticket, scope, others)?;
     let mut out = Absorb::default();
@@ -166,7 +166,14 @@ mod tests {
     fn plan(scope: &[&str], changed: &[&str], others: &[Lease]) -> Absorb {
         let s: Vec<String> = scope.iter().map(|s| (*s).to_owned()).collect();
         let c: Vec<String> = changed.iter().map(|s| (*s).to_owned()).collect();
-        plan_absorb(A.parse().expect("ulid"), &s, &c, others, &GlobSet::empty()).expect("plan")
+        plan_absorb(
+            A.parse().expect("ulid"),
+            &s,
+            &c,
+            others,
+            &PatternSet::empty(),
+        )
+        .expect("plan")
     }
 
     #[test]

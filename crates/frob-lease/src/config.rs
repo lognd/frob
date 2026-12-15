@@ -37,7 +37,7 @@ pub fn default_generated_files() -> Vec<String> {
 /// True when `path` matches the default shared-file patterns (the very ones [`default_shared_files`] returns).
 #[must_use]
 pub fn is_lockfile(path: &str) -> bool {
-    static SET: std::sync::OnceLock<globset::GlobSet> = std::sync::OnceLock::new();
+    static SET: std::sync::OnceLock<gob_walk::PatternSet> = std::sync::OnceLock::new();
     SET.get_or_init(|| {
         crate::overlap::glob_set(&default_shared_files())
             .unwrap_or_else(|e| unreachable!("default lockfile patterns are valid globs: {e}"))
