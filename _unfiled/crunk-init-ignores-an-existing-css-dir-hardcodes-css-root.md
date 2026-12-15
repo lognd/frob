@@ -7,7 +7,8 @@ priority = "high"
 points = 3
 reporter = "lognd"
 created = "2026-12-12T17:23:53Z"
-updated = "2026-12-12T19:03:55Z"
+updated = "2026-12-15T15:35:27Z"
+labels = ["no-criteria"]
 
 [[acceptance]]
 text = "Given a project that already has a css directory, when crunk init runs, then it adopts that directory as css_root and scaffolds nothing over it"
