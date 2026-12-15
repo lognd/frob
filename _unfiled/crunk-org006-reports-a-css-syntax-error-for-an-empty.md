@@ -2,7 +2,8 @@
 id = "01M9M05HGKXW3APBHAAQ1PNVB7"
 title = "crunk ORG006 reports a CSS syntax error for an empty declaration (margin: 4px;;), valid CSS"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
