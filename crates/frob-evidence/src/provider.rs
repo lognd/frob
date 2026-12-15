@@ -478,6 +478,35 @@ fn refuse_unknown_package(cap: &Capture) -> Result<()> {
     }
 }
 
+// frob:ticket 01M9WV753NNREEGXM6K914BFDZ
+/// The first error line when a nextest run failed to build (compile or link error) and so ran no test, or `None`.
+///
+/// A failed build measures nothing: recording it would put an environment problem (a missing toolchain or target dir) on the ticket as a run.
+pub fn build_failure(cap: &Capture) -> Option<String> {
+    if !cap.tests.is_empty() || cap.exit_code == Some(0) || cap.exit_code.is_none() {
+        return None;
+    }
+    let marked = |l: &str| {
+        l.contains("could not compile")
+            || l.contains("error: linking with")
+            || l.contains("error: linker")
+            || l.contains("LNK1")
+    };
+    cap.transcript
+        .lines()
+        .find(|l| marked(l))
+        .map(|l| l.trim().to_owned())
+}
+
+// frob:ticket 01M9WV753NNREEGXM6K914BFDZ
+/// Refuse a nextest capture whose build failed, so a failed build is never a measured run.
+fn refuse_build_failure(cap: &Capture) -> Result<()> {
+    match build_failure(cap) {
+        Some(detail) => Err(EvidenceError::BuildFailed { detail }),
+        None => Ok(()),
+    }
+}
+
 /// True when a nextest run executed no test because its filter matched none.
 ///
 /// nextest exits 4 (or says "no tests to run") then; a build failure also runs no test but is a real failed measurement.
@@ -2812,6 +2841,7 @@ fn capture_unstamped(
                 ws.timeout(),
             )?;
             refuse_unknown_package(&cap)?;
+            refuse_build_failure(&cap)?;
             refuse_empty(
                 &cap,
                 matched_no_tests(&cap),
@@ -3119,6 +3149,32 @@ mod tests {
         );
         assert_eq!(unknown_package(&cap), None);
         assert!(refuse_unknown_package(&cap).is_ok());
+    }
+
+    // frob:ticket 01M9WV753NNREEGXM6K914BFDZ
+    // frob:tests crates/frob-evidence/src/provider.rs::build_failure
+    #[test]
+    fn a_link_error_is_a_build_failure_not_a_measurement() {
+        let cap = cargo_failed(
+            "error: linking with `link.exe` failed: exit code: 1181
+",
+        );
+        assert!(build_failure(&cap).is_some());
+        assert!(refuse_build_failure(&cap).is_err());
+    }
+
+    // frob:ticket 01M9WV753NNREEGXM6K914BFDZ
+    // frob:tests crates/frob-evidence/src/provider.rs::build_failure
+    #[test]
+    fn a_ran_test_is_not_a_build_failure() {
+        let mut cap = cargo_failed(
+            "FAIL x
+",
+        );
+        assert!(refuse_build_failure(&cap).is_ok());
+        cap.tests = vec!["a".to_owned()];
+        cap.transcript = "could not compile".to_owned();
+        assert!(build_failure(&cap).is_none());
     }
 
     // frob:tests crates/frob-evidence/src/provider.rs::private_run_dir

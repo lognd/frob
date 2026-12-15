@@ -1,0 +1,1 @@
+ticket evidence add on the nextest provider now refuses a failed build (a compile or link error such as an msvc link failure without RUSTUP_TOOLCHAIN or CARGO_TARGET_DIR) with E-EVIDENCE-BUILD-FAILED instead of recording it as a measured run.

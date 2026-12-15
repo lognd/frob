@@ -76,6 +76,15 @@ pub enum EvidenceError {
         /// ` ; collection errors in <paths>` or the last transcript line, ready to append.
         files: String,
     },
+    // frob:ticket 01M9WV753NNREEGXM6K914BFDZ
+    /// The test binaries did not build (a compile or link error), so no test ran and nothing was measured.
+    #[error(
+        "E-EVIDENCE-BUILD-FAILED: the build failed before any test ran ({detail}); nothing was recorded"
+    )]
+    BuildFailed {
+        /// The first error line of the transcript.
+        detail: String,
+    },
     // frob:ticket 01M44YQZWPY9W2S61NW7TYPNJQ
     /// No usable Unity editor: none at the configured path or Hub location, or none for the version the project names.
     #[error(
@@ -283,6 +292,13 @@ impl EvidenceError {
                         // frob:ticket 01M9M2RCZZ0Y74VVG3QMSJJXCZ
                         format!("install {runner} in the package (npm install --save-dev {runner}; when package.json already lists it, run `npm install` in this work tree, since node_modules is not shared between ticket worktrees) or on PATH so `{runner} --version` runs, then rerun")
                     }),
+            ),
+            // frob:ticket 01M9WV753NNREEGXM6K914BFDZ
+            Self::BuildFailed { .. } => Some(
+                Refusal::new("E-EVIDENCE-BUILD-FAILED", GuardNeedsAction, self.to_string())
+                    .with_remedy(
+                        "fix the build error named above; for a link error (msvc `link.exe`) run with the project's RUSTUP_TOOLCHAIN and CARGO_TARGET_DIR set, then rerun",
+                    ),
             ),
             // frob:ticket 01M4FDPNXX3X842GBA3FP0SDK3
             Self::RunnerError { .. } => Some(runner_error_refusal(self.to_string())),
