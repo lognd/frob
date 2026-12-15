@@ -1,0 +1,9 @@
+kind = "create"
+title = "land E-LAND-NOT-LEASED for a ticket that already has a branch and worktree: say what to run, and clarify whether frob work reuses the branch"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 2
+at = "2026-12-15T09:39:28Z"
+actor = "lognd"
+rev = 1
