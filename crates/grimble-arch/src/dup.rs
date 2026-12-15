@@ -355,14 +355,57 @@ fn check_texts(
     (findings, texts.len())
 }
 
+/// Most tokens in the body of a fn still counted as a one-line accessor.
+const ACCESSOR_BODY_TOKENS: usize = 12;
+
+// frob:ticket 01M9VZ6JKZ2Q4Y1X0W9ZQQAAW6
+/// The token range of the whole `fn` at `toks[i]` when its body is one short
+/// expression (no `;`, no nested block): a getter or forwarder, not logic.
+fn accessor_region(toks: &[Tok<'_>], i: usize) -> Option<(usize, usize)> {
+    let mut depth = 0_usize;
+    let mut open = None;
+    for (j, p) in toks.iter().enumerate().skip(i + 1) {
+        match p.text {
+            "(" | "[" => depth += 1,
+            ")" | "]" => depth = depth.saturating_sub(1),
+            "{" if depth == 0 => {
+                open = Some(j);
+                break;
+            }
+            ";" if depth == 0 => return None,
+            _ => {}
+        }
+    }
+    let open = open?;
+    let close = open
+        + 1
+        + toks[open + 1..]
+            .iter()
+            .position(|p| matches!(p.text, "{" | "}" | ";"))?;
+    if toks[close].text != "}" || close - open - 1 > ACCESSOR_BODY_TOKENS {
+        return None;
+    }
+    let head = toks[..i]
+        .iter()
+        .rposition(|p| matches!(p.text, ";" | "{" | "}"))
+        .map_or(0, |b| b + 1);
+    Some((head, close + 1))
+}
+
 // frob:ticket 01M9QGPX6TFNXWZ3F6J4MT5NH6
-/// Token ranges (`start..end`, end exclusive) of whole `enum` declarations and of
-/// `impl ... Display for ...` blocks: tables whose entries share a shape by construction.
+// frob:ticket 01M9VZ6JKZ2Q4Y1X0W9ZQQAAW6
+/// Token ranges (`start..end`, end exclusive) of whole `enum` and braced `struct`
+/// declarations, of `impl ... Display for ...` blocks, and of one-line accessor fns:
+/// tables whose entries share a shape by construction, with no logic to extract.
 fn table_regions(toks: &[Tok<'_>]) -> Vec<(usize, usize)> {
     let mut regions = Vec::new();
     for (i, t) in toks.iter().enumerate() {
         let table = match t.text {
-            "enum" => true,
+            "enum" | "struct" => true,
+            "fn" => {
+                regions.extend(accessor_region(toks, i));
+                false
+            }
             "Display" => {
                 toks.get(i + 1).is_some_and(|n| n.text == "for")
                     && toks[i.saturating_sub(12)..i]
@@ -656,6 +699,60 @@ mod tests {
         assert!(found.is_empty(), "{found:?}");
     }
 
+    /// Whether `src` in one file yields any DUP002 finding at the shipped-style floor.
+    fn fires(src: String) -> bool {
+        let texts = vec![("s.rs", false, src)];
+        !check_texts(&texts, 50, 3, None, (1_000_000, usize::MAX))
+            .0
+            .is_empty()
+    }
+
+    // frob:ticket 01M9VZ6JKZ2Q4Y1X0W9ZQQAAW6
+    // frob:tests crates/grimble-arch/src/dup.rs::table_regions
+    #[test]
+    fn field_only_structs_of_the_same_shape_are_not_clones() {
+        let mut src = String::new();
+        for (n, p) in [("A", "x"), ("B", "y"), ("C", "z")] {
+            writeln!(src, "pub struct {n} {{").expect("write to String");
+            for i in 0..12 {
+                writeln!(src, "    pub {p}{i}: u8,").expect("write to String");
+            }
+            src.push_str("}\n");
+        }
+        // The raw detector sees the match; the rule drops it.
+        assert!(!find_clones(&lex(&[&src]), 50, 3).is_empty());
+        assert!(!fires(src));
+    }
+
+    // frob:ticket 01M9VZ6JKZ2Q4Y1X0W9ZQQAAW6
+    // frob:tests crates/grimble-arch/src/dup.rs::accessor_region
+    #[test]
+    fn one_line_accessors_of_the_same_shape_are_not_clones() {
+        let mut src = String::new();
+        for p in ["x", "y", "z"] {
+            for i in 0..12 {
+                writeln!(src, "fn {p}{i}(&self) -> u8 {{ self.{p}{i} }}").expect("write to String");
+            }
+        }
+        assert!(!find_clones(&lex(&[&src]), 50, 3).is_empty());
+        assert!(!fires(src));
+    }
+
+    // frob:ticket 01M9VZ6JKZ2Q4Y1X0W9ZQQAAW6
+    // frob:tests crates/grimble-arch/src/dup.rs::accessor_region
+    #[test]
+    fn multi_statement_fns_of_the_same_shape_still_fire() {
+        let mut src = String::new();
+        for p in ["x", "y", "z"] {
+            writeln!(src, "fn {p}f(a: i64) -> i64 {{").expect("write to String");
+            for i in 0..6 {
+                writeln!(src, "    let {p}{i} = a * {i} + a;").expect("write to String");
+            }
+            writeln!(src, "    {p}0 + {p}5\n}}").expect("write to String");
+        }
+        assert!(fires(src));
+    }
+
     // frob:ticket 01M9QGPX6TFNXWZ3F6J4MT5NH6
     // frob:tests crates/grimble-arch/src/dup.rs::is_table_clone
     #[test]
@@ -677,7 +774,7 @@ mod tests {
     #[test]
     fn display_impl_bodies_are_table_regions() {
         let toks = tokens(
-            "impl fmt::Display for A { fn fmt(&self) { x } }\nfn g() { y }\n",
+            "impl fmt::Display for A { fn fmt(&self) { x } }\nfn g() { y; z }\n",
             false,
         );
         let regions = table_regions(&toks);
