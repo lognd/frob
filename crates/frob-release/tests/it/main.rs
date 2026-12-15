@@ -12,6 +12,7 @@ mod rel001_corpus;
 mod rel002;
 mod rel003;
 mod rel003_corpus;
+mod rel004;
 mod release_workflow;
 mod rules_bind;
 mod skeleton;

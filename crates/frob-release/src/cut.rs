@@ -497,6 +497,8 @@ fn edit_and_commit(
         },
         resolver,
     )?;
+    // frob:ticket 01M9XHNSFKVP8V0MJJMJ6XEGHN
+    crate::rel004::rewrite_docs(plan.root, &plan.version).map_err(CutError::Io)?;
     let mut changes: Vec<(RelPath, Option<Vec<u8>>)> = Vec::new();
     let mut files = Vec::new();
     for entry in repo.status(&StatusOptions::default())? {

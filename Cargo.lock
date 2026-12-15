@@ -1665,6 +1665,7 @@ dependencies = [
  "gob-rules",
  "gob-text",
  "gob-time",
+ "gob-version",
  "gob-walk",
  "quick-xml",
  "schemars",

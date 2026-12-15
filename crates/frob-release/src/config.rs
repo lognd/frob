@@ -38,6 +38,9 @@ pub struct ReleaseConfig {
     /// When true, `frob release status` lists frob's own registry setup (trusted publishing on `PyPI` and `crates.io`) as an owner action; false for every other project.
     #[config(default = false)]
     pub registry_setup: bool,
+    /// Docs REL004 checks for stale product version literals and `frob release cut` rewrites: files or directories (every `.md` under them) relative to the repository root. A literal marked `<!-- version: current -->` follows the release; `<!-- version: past -->` is left alone.
+    #[config(default = vec!["README.md".to_owned()])]
+    pub version_docs: Vec<String>,
 }
 
 /// The products of a repository and the pattern naming their release tags.

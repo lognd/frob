@@ -27,6 +27,7 @@ pub(crate) mod pathtext;
 pub mod rel001;
 pub mod rel002;
 pub mod rel003;
+pub mod rel004;
 pub mod rules;
 pub mod skeleton;
 pub mod status;
