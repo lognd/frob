@@ -2,7 +2,8 @@
 id = "01M9PBFK63RWW952WRJWFEX3RV"
 title = "A blocked land does not name the blocking finding"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
