@@ -7,7 +7,8 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-13T05:25:59Z"
-updated = "2026-12-13T05:26:03Z"
+updated = "2026-12-15T15:38:12Z"
+labels = ["no-criteria"]
 +++
 
 gob_time::Day (crates/gob-time/src/day.rs, jiff-backed, FromStr, days_since) is documented as the one calendar-day type, yet these re-implement date validation and Hinnant days-from-civil arithmetic:
