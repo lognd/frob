@@ -4,6 +4,7 @@
 
 // frob:ticket 01M48EFBCF70PK5KGS0PDZD40N
 
+use gob_path::normalize;
 use tracing::trace;
 
 /// One exported name of an export list.
@@ -106,23 +107,6 @@ pub(crate) fn export_specs(text: &str) -> Vec<ExportSpec> {
 /// Source extensions tried for a module specifier without one.
 const MODULE_EXTENSIONS: [&str; 4] = ["ts", "tsx", "js", "jsx"];
 
-/// `rel` (a relative path, `./` and `../` allowed) joined to the directory `dir` with dot segments removed.
-///
-/// `None` when `rel` climbs above the repository root.
-pub(crate) fn normalize(dir: &str, rel: &str) -> Option<String> {
-    let mut parts: Vec<&str> = dir.split('/').filter(|p| !p.is_empty()).collect();
-    for seg in rel.split('/') {
-        match seg {
-            "" | "." => {}
-            ".." => {
-                parts.pop()?;
-            }
-            other => parts.push(other),
-        }
-    }
-    Some(parts.join("/"))
-}
-
 /// The file paths a relative module specifier `spec` written in `from` may stand for, best first.
 ///
 /// Empty for a bare specifier (a package). A `.js` ending also names the `.ts` file it compiles from.
@@ -131,6 +115,7 @@ pub(crate) fn module_candidates(from: &str, spec: &str) -> Vec<String> {
         return Vec::new();
     }
     let dir = from.rsplit_once('/').map_or("", |(d, _)| d);
+    // frob:ticket 01M9XB27J18XT5Z2DZDFD0M6GG
     let Some(base) = normalize(dir, spec) else {
         return Vec::new();
     };
@@ -152,21 +137,7 @@ pub(crate) fn module_candidates(from: &str, spec: &str) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{ExportSpec, export_specs, module_candidates, normalize};
-
-    #[test]
-    // frob:tests crates/gob-frameworks/src/exports.rs::normalize
-    fn dot_segments_are_removed_and_the_root_cannot_be_left() {
-        assert_eq!(
-            normalize("apps/a/app", "./x.tsx").as_deref(),
-            Some("apps/a/app/x.tsx")
-        );
-        assert_eq!(
-            normalize("apps/a/app", "../b/./y").as_deref(),
-            Some("apps/a/b/y")
-        );
-        assert_eq!(normalize("a", "../../x"), None);
-    }
+    use super::{ExportSpec, export_specs, module_candidates};
 
     #[test]
     // frob:tests crates/gob-frameworks/src/exports.rs::module_candidates
@@ -175,6 +146,7 @@ mod tests {
         assert_eq!(c[0], "src/h");
         assert!(c.contains(&"src/h.ts".to_owned()));
         assert!(c.contains(&"src/h/index.tsx".to_owned()));
+        assert!(module_candidates("a.ts", "../../x").is_empty());
         assert!(module_candidates("src/a.ts", "some-pkg").is_empty());
         assert!(module_candidates("src/a.ts", "./h.js").contains(&"src/h.ts".to_owned()));
     }

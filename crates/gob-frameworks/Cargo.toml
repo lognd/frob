@@ -13,6 +13,7 @@ workspace = true
 
 [dependencies]
 gob-ir = { version = "0.533.6", path = "../gob-ir" }
+gob-path = { version = "0.533.6", path = "../gob-path" }
 gob-text = { version = "0.533.6", path = "../gob-text" }
 gob-symbols = { version = "0.533.6", path = "../gob-symbols" }
 gob-walk = { version = "0.533.6", path = "../gob-walk" }
@@ -20,5 +21,4 @@ inventory = "0.3"
 tracing = "0.1"
 
 [dev-dependencies]
-gob-path = { version = "0.533.6", path = "../gob-path" }
 tempfile = "3"
