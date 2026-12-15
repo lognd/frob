@@ -2,7 +2,8 @@
 id = "01M9NBVP9C433H87SNJQRWWB6D"
 title = "gob-trust key write uses gob-fs private write and no-clobber link"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
