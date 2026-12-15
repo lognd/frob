@@ -5,7 +5,7 @@ use gob_directives::{Binding, Directive, DirectiveRecord};
 use gob_lock::LockFile;
 use gob_rules::{
     BoundException, Exception, ExceptionCtx, ExceptionKind, Finding, ReasonPolicy, Resolved,
-    RuleDecl, RuleId, Severity, apply_exceptions, check_reason,
+    RuleDecl, RuleId, Severity, Vouch, apply_exceptions, check_reason,
 };
 use gob_symbols::{SymbolGraph, Symref};
 use gob_text::{FileInterner, Span};
@@ -27,6 +27,15 @@ pub(crate) struct Bound {
     at: Span,
     /// The symref lock entries are keyed by (the file symref for file-bound).
     symref: Symref,
+    /// The `reason=` code of an accept (the kind of unknown it vouches for).
+    vouch: Option<String>,
+}
+
+impl Bound {
+    /// What this exception may do to an Unresolved finding: a reason code and a symbol binding park it.
+    fn verdict(&self) -> Vouch {
+        Vouch::of(self.vouch.as_deref(), self.inner.range.is_some())
+    }
 }
 
 fn to_usize(n: u32) -> usize {
@@ -41,23 +50,32 @@ pub(crate) fn collect(
 ) -> Vec<Bound> {
     let mut out = Vec::new();
     for d in directives.iter().filter(|d| d.namespace == "frob") {
-        let (rule, kind, because, ticket, until): (RuleId, _, _, _, _) = match d.verb.as_str() {
-            "accept" => match Accept::parse_args(&d.args) {
-                Ok(a) => (a.rule, ExceptionKind::Accept, a.because, None, a.until),
-                Err(_) => continue,
-            },
-            "defer" => match Defer::parse_args(&d.args) {
-                Ok(a) => (
-                    a.rule,
-                    ExceptionKind::Defer,
-                    a.because,
-                    Some(a.ticket),
-                    a.until,
-                ),
-                Err(_) => continue,
-            },
-            _ => continue,
-        };
+        let (rule, kind, because, ticket, until, vouch): (RuleId, _, _, _, _, _) =
+            match d.verb.as_str() {
+                "accept" => match Accept::parse_args(&d.args) {
+                    Ok(a) => (
+                        a.rule,
+                        ExceptionKind::Accept,
+                        a.because,
+                        None,
+                        a.until,
+                        a.reason,
+                    ),
+                    Err(_) => continue,
+                },
+                "defer" => match Defer::parse_args(&d.args) {
+                    Ok(a) => (
+                        a.rule,
+                        ExceptionKind::Defer,
+                        a.because,
+                        Some(a.ticket),
+                        a.until,
+                        None,
+                    ),
+                    Err(_) => continue,
+                },
+                _ => continue,
+            };
         let Some(own) = files.path(d.span.file) else {
             continue;
         };
@@ -88,6 +106,7 @@ pub(crate) fn collect(
             },
             at: d.span,
             symref,
+            vouch,
         });
     }
     out
@@ -244,7 +263,7 @@ fn expiry(b: &Bound, today: Day) -> Option<Finding> {
 }
 
 // frob:ticket 01M3Z713C4RW0T6XK1ZB7VH1B4
-/// Apply `exceptions` to `raw`; an Unresolved finding yields only to a defer, and each accept that names one gets EXC016.
+/// Apply `exceptions` to `raw`; an Unresolved finding yields only to a defer or to an accept with `reason=` and a symbol site, and any other accept that names one gets EXC016.
 fn apply_in_force(
     raw: Vec<Finding>,
     exceptions: &[BoundException],
@@ -256,9 +275,14 @@ fn apply_in_force(
         .into_iter()
         .partition(|f| f.severity == Severity::Unresolved);
     let mut resolved = apply_exceptions(resolvable, exceptions, &ctx);
+    let vouching = |b: &BoundException| {
+        bound
+            .iter()
+            .any(|x| x.inner == *b && x.verdict() == Vouch::Parks)
+    };
     let deferrable: Vec<BoundException> = exceptions
         .iter()
-        .filter(|b| b.exception.kind != ExceptionKind::Accept)
+        .filter(|b| b.exception.kind != ExceptionKind::Accept || vouching(b))
         .cloned()
         .collect();
     for b in bound
@@ -269,15 +293,14 @@ fn apply_in_force(
             .iter()
             .filter(|f| b.inner.covers(f, &ctx))
             .count();
-        if hit > 0 {
-            let ex = &b.inner.exception;
+        let ex = &b.inner.exception;
+        if hit > 0
+            && let Some(why) = b.verdict().refusal(ex.rule.as_str(), hit)
+        {
             resolved.findings.push(finding(
                 &Exc016,
                 Some(b.at),
-                format!(
-                    "`frob:accept {}` covers {hit} Unresolved finding(s), which an accept cannot park; they stand. Park with `frob:defer {}` and a ticket, or baseline them",
-                    ex.rule, ex.rule
-                ),
+                why,
                 &format!("{}:{}", b.symref, ex.rule),
             ));
         }
@@ -344,6 +367,7 @@ mod tests {
             },
             at: Span::new(file, TextRange::new(TextSize::new(0), TextSize::new(5))),
             symref: Symref::file("a.rs"),
+            vouch: None,
         }
     }
 
@@ -370,6 +394,36 @@ mod tests {
         assert!(r.suppressed.is_empty());
         let ids: Vec<&str> = r.findings.iter().map(|f| f.rule.as_str()).collect();
         assert_eq!(ids, vec!["EXC016", "COV001"]);
+    }
+
+    /// Run one accept over an Unresolved finding at 10..12 with `reason` and, when `site`, a symbol range around it.
+    fn vouched(reason: Option<&str>, site: bool) -> Resolved {
+        let mut files = FileInterner::new();
+        let mut b = bound(ExceptionKind::Accept, &mut files);
+        b.vouch = reason.map(str::to_owned);
+        b.inner.range = site.then_some(0..40);
+        let raw = vec![unresolved(&mut files)];
+        let ex = vec![b.inner.clone()];
+        apply_in_force(raw, &ex, &files, &[b])
+    }
+
+    // frob:ticket 01M9X5TD5K7VFWMPW7SMPGPH7X
+    #[test]
+    fn an_accept_with_a_reason_code_and_a_site_parks_an_unresolved_finding() {
+        let r = vouched(Some("no-detector"), true);
+        assert!(r.findings.is_empty(), "{:?}", r.findings);
+        assert_eq!(r.suppressed.len(), 1);
+    }
+
+    // frob:ticket 01M9X5TD5K7VFWMPW7SMPGPH7X
+    #[test]
+    fn a_reason_code_without_a_site_or_a_bad_code_still_raises_exc016() {
+        for (reason, site) in [(Some("no-detector"), false), (Some("nope"), true)] {
+            let r = vouched(reason, site);
+            assert!(r.suppressed.is_empty());
+            let ids: Vec<&str> = r.findings.iter().map(|f| f.rule.as_str()).collect();
+            assert_eq!(ids, vec!["EXC016", "COV001"], "{reason:?} site={site}");
+        }
     }
 
     // frob:ticket 01M3Z713C4RW0T6XK1ZB7VH1B4

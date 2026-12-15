@@ -114,6 +114,9 @@ pub struct Accept {
     /// An optional date or metric after which the acceptance is revisited.
     #[arg(key = "until", optional)]
     pub until: Option<String>,
+    /// The kind of unknown this vouches for; with a symbol binding it parks an Unresolved finding.
+    #[arg(key = "reason", optional)]
+    pub reason: Option<String>,
 }
 
 /// Park one rule's finding at this site until a ticket pays it.

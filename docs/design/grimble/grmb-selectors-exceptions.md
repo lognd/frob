@@ -183,7 +183,7 @@ accept SYS004 on cli owner=lognd until=2027-01-31 because="one-way import by des
 
 | Kind | Clause | Required attrs | Optional | Notes |
 |---|---|---|---|---|
-| accept | `accept RULE [atom="ATOM"] [at="SEL"] [on REF] owner=ID until=DATE because="..."` | `owner`, `until`, `because` (non-blank) | `atom`, `at` | one shape (7.2): who owns the deviation, when it ends, why; a capability rule (CAP001, CAP002) also needs `atom=`; REATTEST compares the entity's Body digest with the attested one (docs/design/shared/rules.md section 10.1) |
+| accept | `accept RULE [atom="ATOM"] [at="SEL"] [on REF] owner=ID until=DATE because="..."` | `owner`, `until`, `because` (non-blank) | `atom`, `at`, `reason` | one shape (7.2): who owns the deviation, when it ends, why; a capability rule (CAP001, CAP002) also needs `atom=`; REATTEST compares the entity's Body digest with the attested one (docs/design/shared/rules.md section 10.1) |
 | defer | `defer RULE [on REF] ticket="ULID" because="..."` | `ticket`, `because` | `until=DATE` | the `ticket` value is an opaque non-empty string to grimble, which checks nothing else (frob checks that it is a full ULID; an abbreviation is frob's DSL002, D178); standalone grimble reports UnresolvedExit |
 | hotfix | `hotfix RULE [on REF] ticket="ULID" because="..."` | `ticket`, `because` | | grimble itself sets no expiry from `[exceptions] hotfix_days` (the frob EXC rules, shared/rules.md, apply it); a hotfix of CAP001 or CAP002 carries `atom=`, `owner=` and `until=` like an accept and obeys the same horizon |
 | baseline | none | | | never written in a .grmb file: pools live in `<product>-ratchet.lock.json` (docs/design/shared/rules.md section 10.2). `grimble graph` synthesizes an `attr(baseline)` node on each entity that a pool key names, for display and for suppressed-finding accounting only; a hand-written `baseline` is MDL000 |
@@ -222,8 +222,11 @@ A key outside the set, or a required key missing, is MDL013 (MDL008 for
   EXPIRED; docs/design/shared/rules.md section 10.6), not by MDL rules; MDL013 only
   checks structure (kind and attribute combination, position, known
   rule id, `ticket` and `until` shape).
-- An accept cannot park an Unresolved finding (EXC016); that is checked
-  at evaluation, not at parse.
+- An accept parks an Unresolved finding only with `reason=CODE` (one of
+  `unresolved-edge`, `unresolved-argument`, `may-only-owner`, `no-detector`,
+  `unknown-dep`, `unseen-remainder`) and a site (`at=`); otherwise it parks
+  nothing and is EXC016, checked at evaluation, not at parse. The list and
+  the verdict are the one definition `gob_rules::Vouch`, shared with frob.
 - Matching: an exception on entity E suppresses findings of RULE whose
   logical location is `E` or lies inside E's clauses (for example
   `node/cli` and `node/cli/owns`). Rule id equality is exact.
@@ -231,9 +234,13 @@ A key outside the set, or a required key missing, is MDL013 (MDL008 for
 ### 7.2 The one accept shape (audit 16 F3, ticket ~39CKVKD)
 
 ```
-accept RULE [atom="ATOM"] [at="SEL"] [on REF] owner=ID until=DATE because="...";
+accept RULE [atom="ATOM"] [at="SEL"] [reason=CODE] [on REF] owner=ID until=DATE because="...";
 ```
 
+- `reason=CODE` names the kind of unknown a capability accept vouches for
+  (see 7.1 for the codes); it takes effect only with `at=`, and the same
+  key is written on a code directive, `frob:accept RULE reason=CODE
+  because="..."`, bound to a symbol. An unknown code is MDL013.
 - `because` must be non-blank. A blank or whitespace string is MDL013.
 - `until` is required and capped: at most `[grimble] accept_max_days` days
   from today (default 90, hard ceiling 3650: a larger setting is clamped). A later date is MDL013 and the message names

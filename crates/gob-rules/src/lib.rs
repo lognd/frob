@@ -34,6 +34,7 @@ pub mod rule_set;
 pub mod rules;
 mod settings;
 pub mod tool_stage_ids;
+mod vouch;
 pub(crate) use gob_ir::vocab::{finding, id, nature, required, unresolved};
 
 pub use baseline::{
@@ -78,6 +79,7 @@ pub use required::{PackFailure, RequiredReason};
 pub use rule_set::{Hosted, RuleSet, bind_kind};
 pub use settings::{drop_disabled_product_findings, shipped_in};
 pub use unresolved::{RuleReport, UnknownClass, UnresolvedReason};
+pub use vouch::{UNKNOWN_REASONS, Vouch, is_unknown_reason};
 
 /// A declared rule; implemented by `#[derive(Rule)]`. Object safe.
 pub trait Rule {

@@ -141,9 +141,12 @@ pub struct Exc014;
 /// An accept directive names a rule at a site where the finding is Unresolved.
 ///
 /// An Unresolved finding means the tool could not examine the site. Accepting
-/// it would silence the failure without supplying the declaration that fixes
-/// it, so the accept does not suppress it and the finding stands. Park it with
-/// `frob:defer` and a ticket, or put it in a baseline.
+/// it without saying which unknown and where would silence the failure without
+/// supplying the declaration that fixes it, so an accept with no `reason=` code
+/// (one of the shared unknown codes), an unknown code, or no symbol site does
+/// not suppress it and the finding stands. Park it with `frob:accept ...
+/// reason=CODE` on the symbol, with `frob:defer` and a ticket, or put it in a
+/// baseline.
 #[derive(Debug, Clone, Copy, Default, Rule)]
 #[rule(
     id = "EXC016",

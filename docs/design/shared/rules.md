@@ -992,11 +992,17 @@ An exception suppresses one rule at one site. What differs is how it
 ends. The kind is mandatory and determines the exit condition the tool
 can evaluate without human judgement; there is no kind whose exit is
 "someone remembers". Which findings each kind may park: an Unresolved
-finding (universal-model.md 4.2) can be parked only by `defer` (with a
-ticket) or `baseline`, never by `accept`, because accepting a loud
-"could not examine" would silence the failure without supplying the
-declaration that fixes it; an `accept` that names an Unresolved finding
-is EXC016.
+finding (universal-model.md 4.2) can be parked by `defer` (with a
+ticket), by `baseline`, or by an `accept` that names the kind of unknown
+(`reason=CODE`, one of `unresolved-edge`, `unresolved-argument`,
+`may-only-owner`, `no-detector`, `unknown-dep`, `unseen-remainder`) and a
+site (`at=` in a model file, a symbol binding in a code directive). A bare
+`accept`, one with an unknown code, or one with a code but no site parks
+nothing, because accepting a loud "could not examine" without saying which
+unknown and where would silence the failure without supplying the
+declaration that fixes it; that accept is EXC016. The code list and the
+verdict are one definition (`gob_rules::Vouch`), read by grimble and frob
+alike.
 
 | Kind | Meaning | Exit condition (evaluated by the tool) | Must carry |
 |---|---|---|---|
@@ -1031,7 +1037,7 @@ EXC finding is what fails the gate, with two exceptions. A `defer` whose
 `until=YYYY-MM-DD` day (UTC, inclusive) has passed no longer suppresses and
 raises EXC014; an `until` holding a `:` is a metric target that only the
 product knowing the metric evaluates. An `accept` on an Unresolved finding
-does not suppress it and raises EXC016. EXC017 reads the tool ids that a
+without a known `reason=` code and a site does not suppress it and raises EXC016. EXC017 reads the tool ids that a
 `[[check.tool]]` `id_map` binds (a parser's built-in map is not read yet).
 
 ### 10.2 Syntax
@@ -1153,7 +1159,7 @@ earlier draft is re-spelled below):
 | EXC005 | `accept` whose bound symbol body digest differs from the digest in `frob.lock` (REATTEST) | Warn | frob-obligations |
 | EXC007 | `defer` names a ticket that does not exist | Error | frob-obligations (ticket-bound, frob only) |
 | EXC014 | `defer` EXPIRED by date (`until=YYYY-MM-DD`; metric targets such as `until=ticket-closed:` are decided by the product that knows the metric) | Error | frob-obligations (ticket-bound, frob only) |
-| EXC016 | `accept` names a rule at a site where the finding is Unresolved (park it with `defer` or `baseline`) | Error | gob-rules |
+| EXC016 | `accept` names a rule where the finding is Unresolved and it has no `reason=` code, an unknown code, or no site (park it with `accept ... reason=CODE` at a site, `defer` or `baseline`) | Error | gob-rules |
 | EXC017 | a native suppression (`#[allow(...)]`, `# zizmor: ignore[...]`, `// eslint-disable`) of a rule bound through a `[[check.tool]]` stage with no matching frob exception | Error | gob-rules |
 
 **Status: planned** (Milestone 2 or later, D36; no rule file or page under docs/reference/rules yet):
