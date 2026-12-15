@@ -2,7 +2,8 @@
 id = "01M9R5MTQ6YJ77TM2M6YANGDNG"
 title = "SPACE001 page says calc() is exempt but a pure-length calc() is evaluated and flagged"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
