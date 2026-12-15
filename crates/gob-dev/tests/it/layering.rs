@@ -131,8 +131,8 @@ fn failures(
     out
 }
 
-/// Normal and build edges between workspace crates, from `cargo metadata --no-deps`.
-fn workspace_edges() -> (BTreeSet<String>, BTreeSet<(String, String)>) {
+/// `cargo metadata --no-deps` of the workspace.
+fn metadata() -> serde_json::Value {
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string());
     let out = Command::new(cargo)
         .args([
@@ -150,21 +150,40 @@ fn workspace_edges() -> (BTreeSet<String>, BTreeSet<(String, String)>) {
         "cargo metadata failed: {}",
         String::from_utf8_lossy(&out.stderr)
     );
-    let meta: serde_json::Value = serde_json::from_slice(&out.stdout).expect("metadata is json");
+    serde_json::from_slice(&out.stdout).expect("metadata is json")
+}
+
+/// Workspace crate names and the (crate, dependency) pairs of `meta`; dev-dependencies only when `dev`.
+fn dependency_pairs(
+    meta: &serde_json::Value,
+    dev: bool,
+) -> (BTreeSet<String>, BTreeSet<(String, String)>) {
     let packages = meta["packages"].as_array().expect("packages");
-    let names: BTreeSet<String> = packages
+    let names = packages
         .iter()
         .map(|p| p["name"].as_str().unwrap().to_string())
         .collect();
-    let mut edges = BTreeSet::new();
+    let mut pairs = BTreeSet::new();
     for p in packages {
         for d in p["dependencies"].as_array().expect("dependencies") {
-            let name = d["name"].as_str().unwrap();
-            if d["kind"].as_str() != Some("dev") && names.contains(name) {
-                edges.insert((p["name"].as_str().unwrap().to_string(), name.to_string()));
+            if dev || d["kind"].as_str() != Some("dev") {
+                pairs.insert((
+                    p["name"].as_str().unwrap().to_string(),
+                    d["name"].as_str().unwrap().to_string(),
+                ));
             }
         }
     }
+    (names, pairs)
+}
+
+/// Normal and build edges between workspace crates, from `cargo metadata --no-deps`.
+fn workspace_edges() -> (BTreeSet<String>, BTreeSet<(String, String)>) {
+    let (names, pairs) = dependency_pairs(&metadata(), false);
+    let edges = pairs
+        .into_iter()
+        .filter(|(_, d)| names.contains(d))
+        .collect();
     (names, edges)
 }
 
@@ -329,4 +348,178 @@ fn docs_name_the_import_example_not_a_gob_dev_importer() {
         offenders.is_empty(),
         "docs must point at `cargo run -p frob-evidence --example import_v1`: {offenders:?}"
     );
+}
+
+/// One third-party crate (or `name*` family) whose workspace owner wraps it (library-reuse-audit.md
+/// 7.1 rule 1; the cargo-deny `[bans] wrappers` list, kept here because cargo-deny is not run by
+/// the test suite). Other crates may use it only while on `allowed`; the list can only shrink.
+struct Owned {
+    krate: &'static str,
+    owners: &'static [&'static str],
+    allowed: &'static [&'static str],
+}
+
+// frob:ticket 01M9XB2C5R40NNQAPYT8RVCACW
+/// Third-party crates with a workspace owner, and today's other users (24 grandfathered edges).
+/// Remove a crate from `allowed` when it moves to the owner; never add one.
+const OWNED: &[Owned] = &[
+    Owned {
+        krate: "globset",
+        owners: &["gob-walk"],
+        allowed: &[
+            "frob-check",
+            "frob-lease",
+            "frob-obligations",
+            "gob-check",
+            "gob-packs",
+            "gob-plan",
+            "grimble-ci",
+        ],
+    },
+    Owned {
+        krate: "walkdir",
+        owners: &["gob-walk"],
+        allowed: &["gob-exec", "gob-mdtest"],
+    },
+    Owned {
+        krate: "ignore",
+        owners: &["gob-walk"],
+        allowed: &[],
+    },
+    Owned {
+        krate: "gix",
+        owners: &["gob-git"],
+        allowed: &[],
+    },
+    Owned {
+        krate: "jiff",
+        owners: &["gob-time"],
+        allowed: &["frob-ack", "frob-evidence", "gob-dev"],
+    },
+    Owned {
+        krate: "ulid",
+        owners: &["frob-ledger"],
+        allowed: &["frob-evidence"],
+    },
+    Owned {
+        krate: "toml_edit",
+        owners: &["gob-config"],
+        allowed: &["crunk", "crunk-spec", "crunk-tokens", "frob-release"],
+    },
+    Owned {
+        krate: "tree-sitter*",
+        owners: &["gob-languages", "gob-symbols"],
+        allowed: &[
+            "crunk-ingest",
+            "gob-check",
+            "gob-pattern",
+            "grimble-bind",
+            "grimble-check",
+            "grimble-ci",
+            "grimble-lints",
+        ],
+    },
+];
+
+/// Whether dependency `name` is the row's crate (`foo*` matches `foo` and `foo-bar`).
+// frob:ticket 01M9XB2C5R40NNQAPYT8RVCACW
+fn row_matches(row_crate: &str, name: &str) -> bool {
+    row_crate
+        .strip_suffix('*')
+        .map_or(row_crate == name, |prefix| name.starts_with(prefix))
+}
+
+/// Every owner-list failure of `pairs` against `rows`: a user that is neither owner nor allowed, and
+/// an allowed user that no longer depends on the crate (stale).
+// frob:ticket 01M9XB2C5R40NNQAPYT8RVCACW
+fn owner_failures(rows: &[Owned], pairs: &BTreeSet<(String, String)>) -> Vec<String> {
+    let mut out = Vec::new();
+    for row in rows {
+        let users: BTreeSet<&str> = pairs
+            .iter()
+            .filter(|(_, dep)| row_matches(row.krate, dep))
+            .map(|(user, _)| user.as_str())
+            .collect();
+        for user in &users {
+            if !row.owners.contains(user) && !row.allowed.contains(user) {
+                out.push(format!(
+                    "{user} depends on `{}`, which {} owns: use the owner instead of the raw crate",
+                    row.krate,
+                    row.owners.join(" / ")
+                ));
+            }
+        }
+        for user in row.allowed {
+            if !users.contains(user) {
+                out.push(format!(
+                    "stale owner-list row {user} -> {}: remove it from OWNED",
+                    row.krate
+                ));
+            }
+        }
+    }
+    out
+}
+
+// frob:tests workspace_uses_owned_third_party_crates_only_through_their_owner
+#[test]
+fn workspace_uses_owned_third_party_crates_only_through_their_owner() {
+    let (_, pairs) = dependency_pairs(&metadata(), true);
+    let bad = owner_failures(OWNED, &pairs);
+    assert!(bad.is_empty(), "owner-list violations:\n{}", bad.join("\n"));
+}
+
+fn pairs(rows: &[(&str, &str)]) -> BTreeSet<(String, String)> {
+    rows.iter()
+        .map(|(a, b)| (a.to_string(), b.to_string()))
+        .collect()
+}
+
+#[test]
+fn row_matches_is_exact_or_a_prefix_family() {
+    assert!(row_matches("globset", "globset"));
+    assert!(!row_matches("globset", "globset-extra"));
+    assert!(row_matches("tree-sitter*", "tree-sitter"));
+    assert!(row_matches("tree-sitter*", "tree-sitter-rust"));
+    assert!(!row_matches("tree-sitter*", "tree-sit"));
+}
+
+#[test]
+fn a_new_user_of_an_owned_crate_fails_naming_the_owner() {
+    let rows = [Owned {
+        krate: "walkdir",
+        owners: &["gob-walk"],
+        allowed: &[],
+    }];
+    assert!(owner_failures(&rows, &pairs(&[("gob-walk", "walkdir")])).is_empty());
+    let bad = owner_failures(&rows, &pairs(&[("gob-new", "walkdir")]));
+    assert_eq!(bad.len(), 1, "{bad:?}");
+    assert!(
+        bad[0].contains("gob-new") && bad[0].contains("gob-walk"),
+        "{bad:?}"
+    );
+}
+
+#[test]
+fn an_allowed_user_passes_until_it_moves_then_the_stale_row_fails() {
+    let rows = [Owned {
+        krate: "tree-sitter*",
+        owners: &["gob-languages"],
+        allowed: &["gob-pattern"],
+    }];
+    assert!(owner_failures(&rows, &pairs(&[("gob-pattern", "tree-sitter-rust")])).is_empty());
+    let stale = owner_failures(&rows, &pairs(&[("gob-pattern", "serde")]));
+    assert_eq!(stale.len(), 1, "{stale:?}");
+    assert!(stale[0].contains("stale owner-list row gob-pattern -> tree-sitter*"));
+}
+
+#[test]
+fn the_owned_table_is_sorted_within_each_row() {
+    for row in OWNED {
+        assert!(
+            row.allowed.windows(2).all(|w| w[0] < w[1]),
+            "{}: allowed must be sorted and unique",
+            row.krate
+        );
+    }
 }
