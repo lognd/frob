@@ -2,7 +2,8 @@
 id = "01M9MHQ474VEDFFTPP99RZ1BM5"
 title = "crunk ingest skips at-keyframes contents so off-design values there are never checked"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
