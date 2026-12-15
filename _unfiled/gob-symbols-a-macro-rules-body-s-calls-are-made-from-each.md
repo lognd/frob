@@ -2,7 +2,8 @@
 id = "01M9BP6M9NW2P2QY5MZM43PJET"
 title = "gob-symbols: a macro_rules! body's calls are made from each invoking module (expansion-site attribution), not unresolved from the declaration (DEAD001 fold_tree x6)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
