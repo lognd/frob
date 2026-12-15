@@ -1,0 +1,10 @@
+kind = "create"
+title = "grimble: debt-forms consolidation with permanent vs temporary grammar"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+body = "Design in debt-forms.md when it lands."
+at = "2026-12-15T15:40:58Z"
+actor = "lognd"
+rev = 1
