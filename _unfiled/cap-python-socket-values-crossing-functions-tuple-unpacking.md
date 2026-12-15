@@ -2,7 +2,8 @@
 id = "01M65JKV4GY7XHQ0ER4YRQVZCV"
 title = "CAP: Python socket values crossing functions, tuple unpacking (socketpair) and modules are not typed"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
