@@ -7,8 +7,8 @@ priority = "high"
 points = 3
 reporter = "lognd"
 created = "2026-12-12T20:46:31Z"
-updated = "2026-12-12T20:46:31Z"
-labels = ["grimble", "redteam"]
+updated = "2026-12-15T15:35:57Z"
+labels = ["grimble", "redteam", "no-criteria"]
 
 [[acceptance]]
 text = "With may net.connect('api.example.com'), urlopen('https://'+h+'/x'), fetch(u) and fetch('//evil.com') (protocol-relative) are an error or a required unresolved, not exit 0"
