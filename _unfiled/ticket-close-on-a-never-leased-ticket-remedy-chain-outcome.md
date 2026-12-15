@@ -7,7 +7,8 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-12T17:40:40Z"
-updated = "2026-12-12T18:58:01Z"
+updated = "2026-12-15T15:37:42Z"
+labels = ["no-criteria"]
 
 [[acceptance]]
 text = "Given a todo ticket that was never leased, when ticket close fails, then the first error says to run frob work first and names the fixed outcome for the ticket type"
