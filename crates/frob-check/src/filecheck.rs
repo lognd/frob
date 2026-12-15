@@ -1,7 +1,7 @@
 //! frob's per-file checks: the obligation rules and the link-target side input of `DOC002`.
 
 use std::collections::BTreeSet;
-use std::path::{Component, Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 
 use frob_obligations::{Todo001, evaluate_file};
@@ -20,23 +20,6 @@ fn is_markdown(path: &str) -> bool {
         Path::new(path).extension().and_then(|e| e.to_str()),
         Some("md" | "markdown")
     )
-}
-
-/// `base_dir` joined with `rel`, normalized; `None` when it escapes the root.
-fn normalize(base_dir: &Path, rel: &str) -> Option<PathBuf> {
-    let joined = match rel.strip_prefix('/') {
-        Some(root_rel) => PathBuf::from(root_rel),
-        None => base_dir.join(rel),
-    };
-    let mut out = PathBuf::new();
-    for comp in joined.components() {
-        match comp {
-            Component::Normal(p) => out.push(p),
-            Component::ParentDir if !out.pop() => return None,
-            _ => {}
-        }
-    }
-    Some(out)
 }
 
 /// The longest link destination, in characters, that [`link_destinations`] reads; a longer one
@@ -86,7 +69,7 @@ pub(crate) fn link_target_digest(ctx: &SharedCtx<'_, Frob>, path: &str, text: &s
     // One state per distinct target: a file repeating a link does not repeat its filesystem probe.
     let mut parts: Vec<String> = Vec::new();
     for target in targets {
-        let state = match normalize(base_dir, target) {
+        let state = match gob_path::join_repo_relative(base_dir, target) {
             None => "escape".to_owned(),
             Some(p) => {
                 let rel = gob_path::forward_slashes(&p);

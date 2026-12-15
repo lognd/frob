@@ -1,7 +1,7 @@
 //! DOC001 (undocumented public items) and DOC002 (broken markdown links).
 
 use std::collections::{HashMap, HashSet};
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 use gob_languages::{
     Language, ParseLimits, ParseResult, markdown_link_destinations, parse, rust_attributes,
@@ -102,24 +102,6 @@ fn is_external(dest: &str) -> bool {
         && scheme
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '.' | '-'))
-}
-
-/// `base_dir` joined with `rel`, normalized; `None` when it escapes the root.
-fn resolve(base_dir: &Path, rel: &str) -> Option<PathBuf> {
-    let start = match rel.strip_prefix('/') {
-        Some(root_rel) => Path::new(root_rel).to_path_buf(),
-        None => base_dir.join(rel),
-    };
-    start
-        .components()
-        .try_fold(PathBuf::new(), |mut acc, comp| {
-            match comp {
-                Component::Normal(p) => acc.push(p),
-                Component::ParentDir if !acc.pop() => return None,
-                _ => {}
-            }
-            Some(acc)
-        })
 }
 
 // frob:ticket 01M9PGVCC857XK3PDJDYS6Q03V
@@ -246,7 +228,7 @@ fn check_link(
     };
     let resolved = if target.is_empty() {
         PathBuf::from(path)
-    } else if let Some(p) = resolve(base_dir, target) {
+    } else if let Some(p) = gob_path::join_repo_relative(base_dir, target) {
         p
     } else {
         return Some(format!("link target `{target}` leaves the repository"));
@@ -308,14 +290,17 @@ mod tests {
     }
 
     #[test]
-    fn resolve_normalizes_and_rejects_escape() {
+    fn link_join_normalizes_and_rejects_escape() {
         assert_eq!(
-            resolve(Path::new("docs"), "../a/./b.md"),
+            gob_path::join_repo_relative(Path::new("docs"), "../a/./b.md"),
             Some(PathBuf::from("a/b.md"))
         );
-        assert_eq!(resolve(Path::new("docs"), "../../x"), None);
         assert_eq!(
-            resolve(Path::new("docs"), "/top.md"),
+            gob_path::join_repo_relative(Path::new("docs"), "../../x"),
+            None
+        );
+        assert_eq!(
+            gob_path::join_repo_relative(Path::new("docs"), "/top.md"),
             Some(PathBuf::from("top.md"))
         );
     }
