@@ -391,5 +391,5 @@ Kept on purpose: `-!>`, `realizes` and `satisfies` both, `idempotent`, `requires
 | Acceptance setup calls, `explain reach` form, `unit` as a named level | RR 8 items 3, 5, 6 | [RR 8](reach-rules.md) |
 | Run record, release scope, authored `implemented`, baseline file | V2 12 items 14 to 17 | [V2 12](vmodel-v2.md) |
 | SP's own open decisions (other than doubles) | SP 10 | [SP 10](step-properties.md) |
-| Unread words (`surface`, `fanout`, `condition`, `growth`, `utilization`, `refines`, `allocates`, `blocked_by`); `forbid` and the contextual words missing from the table | LA 9 tasks 3 and 8 | [LA 9](language-audit.md) |
+| Unread words (`surface`, `fanout`, `condition`, `growth`, `utilization`, `refines`, `allocates`, `blocked_by`); `forbid` and the contextual words missing from the table | LA 9 tasks 3 and 8; per-word verdicts in [reserved-words.md](reserved-words.md) | [LA 9](language-audit.md) |
 | PLAN063 slug; owning page for FLOW001 to FLOW003, CAP009, MDL035; VMOD020 | section 8 | [SOURCE-OF-TRUTH-CHECKLIST.md](SOURCE-OF-TRUTH-CHECKLIST.md) |
