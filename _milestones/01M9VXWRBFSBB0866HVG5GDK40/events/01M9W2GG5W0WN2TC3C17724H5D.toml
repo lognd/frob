@@ -1,0 +1,81 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-15T05:21:25Z"
+digest = "f3f28202c706e048e833cf6252b95d0979864effbb93c1875662c27538f3a88f"
+exit_code = 0
+head = "00080cddd99ad698712f49f8e8559e2be7f57ed4"
+inline = '''
+   Compiling gob-languages v0.533.5 (<worktree>\crates\gob-languages)
+   Compiling gob-check v0.533.5 (<worktree>\crates\gob-check)
+   Compiling ring v0.17.14
+   Compiling gob-rules v0.533.5 (<worktree>\crates\gob-rules)
+   Compiling gob-pattern v0.533.5 (<worktree>\crates\gob-pattern)
+   Compiling gob-config v0.533.5 (<worktree>\crates\gob-config)
+   Compiling gob-diagnostics v0.533.5 (<worktree>\crates\gob-diagnostics)
+   Compiling grimble-verdict v0.533.5 (<worktree>\crates\grimble-verdict)
+   Compiling gob-cli v0.533.5 (<worktree>\crates\gob-cli)
+   Compiling frob-ledger v0.533.5 (<worktree>\crates\frob-ledger)
+   Compiling gob-trust v0.533.5 (<worktree>\crates\gob-trust)
+   Compiling gob-cache v0.533.5 (<worktree>\crates\gob-cache)
+   Compiling gob-symbols v0.533.5 (<worktree>\crates\gob-symbols)
+   Compiling gob-directives v0.533.5 (<worktree>\crates\gob-directives)
+   Compiling gob-plan v0.533.5 (<worktree>\crates\gob-plan)
+   Compiling gob-packs v0.533.5 (<worktree>\crates\gob-packs)
+   Compiling frob-pm v0.533.5 (<worktree>\crates\frob-pm)
+   Compiling frob-lease v0.533.5 (<worktree>\crates\frob-lease)
+   Compiling grimble-capabilities v0.533.5 (<worktree>\crates\grimble-capabilities)
+   Compiling grimble-model v0.533.5 (<worktree>\crates\grimble-model)
+   Compiling rustls v0.23.46
+   Compiling frob-release v0.533.5 (<worktree>\crates\frob-release)
+   Compiling grimble-bind v0.533.5 (<worktree>\crates\grimble-bind)
+   Compiling crunk-spec v0.533.5 (<worktree>\crates\crunk-spec)
+   Compiling rustls-webpki v0.103.16
+   Compiling grimble-arch v0.533.5 (<worktree>\crates\grimble-arch)
+   Compiling frob-evidence v0.533.5 (<worktree>\crates\frob-evidence)
+   Compiling frob-doc v0.533.5 (<worktree>\crates\frob-doc)
+   Compiling grimble-lints v0.533.5 (<worktree>\crates\grimble-lints)
+   Compiling crunk-tailwind v0.533.5 (<worktree>\crates\crunk-tailwind)
+   Compiling crunk-scene v0.533.5 (<worktree>\crates\crunk-scene)
+   Compiling grimble-ci v0.533.5 (<worktree>\crates\grimble-ci)
+   Compiling grimble-vet v0.533.5 (<worktree>\crates\grimble-vet)
+   Compiling ureq v3.4.2
+   Compiling grimble-check v0.533.5 (<worktree>\crates\grimble-check)
+   Compiling frob-ack v0.533.5 (<worktree>\crates\frob-ack)
+   Compiling frob-tests v0.533.5 (<worktree>\crates\frob-tests)
+   Compiling frob-obligations v0.533.5 (<worktree>\crates\frob-obligations)
+   Compiling frob-mirror v0.533.5 (<worktree>\crates\frob-mirror)
+   Compiling crunk-ingest v0.533.5 (<worktree>\crates\crunk-ingest)
+   Compiling crunk-tokens v0.533.5 (<worktree>\crates\crunk-tokens)
+   Compiling frob-worktree v0.533.5 (<worktree>\crates\frob-worktree)
+   Compiling gob-product v0.533.5 (<worktree>\crates\gob-product)
+   Compiling frob-check v0.533.5 (<worktree>\crates\frob-check)
+   Compiling crunk-layout v0.533.5 (<worktree>\crates\crunk-layout)
+   Compiling frob-metrics v0.533.5 (<worktree>\crates\frob-metrics)
+   Compiling frob-cli v0.533.5 (<worktree>\crates\frob)
+   Compiling frob-land v0.533.5 (<worktree>\crates\frob-land)
+   Compiling crunk-rules v0.533.5 (<worktree>\crates\crunk-rules)
+   Compiling crunk-gallery v0.533.5 (<worktree>\crates\crunk-gallery)
+   Compiling gob-frameworks v0.533.5 (<worktree>\crates\gob-frameworks)
+   Compiling crunk-check v0.533.5 (<worktree>\crates\crunk-check)
+   Compiling crunk-query v0.533.5 (<worktree>\crates\crunk-query)
+   Compiling gob-fix v0.533.5 (<worktree>\crates\gob-fix)
+   Compiling crunk v0.533.5 (<worktree>\crates\crunk)
+   Compiling grimble v0.533.5 (<worktree>\crates\grimble)
+    Finished `test` profile [unoptimized] target(s) in 2m 26s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID ebd2dc84-472e-4089-b2df-18283acfa909 with nextest profile: default
+    Starting 1 test across 4 binaries (757 tests skipped)
+        PASS [   0.766s] frob-cli::it cli::init_creates_the_ticket_branch_on_a_host_with_no_git_identity
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.775s] 1 test run: 1 passed, 757 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p frob-cli init_creates_the_ticket_branch_on_a_host_with_no_git_identity"
+size = 4107
+status = "measured"
+test_count = 1
+tests_digest = "2759915d61aa8036a1b0dd662b70a4fcd3b5dfce15373f1a8838ced33eda5ea3"
+at = "2026-12-15T05:21:25Z"
+actor = "lognd"
+rev = 1
