@@ -2,7 +2,8 @@
 id = "01M9NZQ1T4G2BD8YWD3XHR0P4X"
 title = "docs: quickstart says frob check --explain RULE prints the same page as frob explain, but it rejects COV001, LOG001 and DUP004 that frob explain COV001 accepts"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "low"
 points = 2
 reporter = "lognd"
