@@ -2,7 +2,8 @@
 id = "01M9P03QYDMMHG35W3KSBFJ39G"
 title = "grimble: a dynamic argument under an argument-restricted grant passes the gate"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "high"
 points = 3
 reporter = "lognd"
