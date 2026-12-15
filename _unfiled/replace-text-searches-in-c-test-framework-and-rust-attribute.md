@@ -7,7 +7,7 @@ priority = "low"
 points = 2
 reporter = "lognd"
 created = "2026-10-31T02:46:46Z"
-updated = "2026-12-15T15:36:03Z"
+updated = "2026-12-15T15:36:04Z"
 labels = ["no-story", "no-criteria"]
 scope = ["crates/gob-symbols/src/csharp.rs, crates/gob-symbols/src/rust.rs"]
 
