@@ -2,7 +2,8 @@
 id = "01M9ME7M3DWVZN562GYQM0E10R"
 title = "CAP002 and shrink never fire for a node that owns a non-code data file such as package.json (cell stays unknown)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
