@@ -2,7 +2,8 @@
 id = "01M9PSW0Z6292Q9FEE6N6WJ8VE"
 title = "evidence command: allowlisted cargo accepts install/--path/--manifest-path, so a ticket author can run code and write files outside the repo"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
