@@ -2,7 +2,8 @@
 id = "01M9Q0TS5V9HJX1KY3CSDHQA04"
 title = "frob doctor takes 28 s and ticket doctor 20 s on a 4341-ticket ledger, and doctor prints one raw JSON WARN line per ticket whose land commit is absent"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"
