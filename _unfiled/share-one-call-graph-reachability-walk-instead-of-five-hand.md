@@ -2,7 +2,8 @@
 id = "01M9AEK3FSD5DK067ZDN67GMZQ"
 title = "Share one call-graph reachability walk instead of five hand-rolled copies"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
