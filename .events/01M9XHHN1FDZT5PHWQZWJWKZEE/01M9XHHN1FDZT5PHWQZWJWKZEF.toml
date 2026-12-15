@@ -1,0 +1,9 @@
+kind = "create"
+title = "Pilot G6: bound over an owned counter (fuel, cells, depth) for a guest interpreter"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 8
+at = "2026-12-15T19:05:54Z"
+actor = "lognd"
+rev = 1
