@@ -2,7 +2,8 @@
 id = "01M9PXVKFZGQZMXAXPRNQE5MJS"
 title = "ticket update --points 1.5 (or abc) is refused with 'got -1', a sentinel not the value typed"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
