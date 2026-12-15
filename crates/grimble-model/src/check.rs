@@ -295,6 +295,7 @@ fn parse_day(s: &str) -> Option<gob_time::Day> {
     )
 }
 
+// frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
 fn allowed(kind: EntityKind, key: &str) -> bool {
     if matches!(key, "alias" | "renamed_from" | "attr" | "accept" | "exempt") {
         return true;
@@ -306,17 +307,7 @@ fn allowed(kind: EntityKind, key: &str) -> bool {
         ),
         EntityKind::Flow => matches!(
             key,
-            "label"
-                | "rate"
-                | "age"
-                | "size"
-                | "fanout"
-                | "growth"
-                | "transport"
-                | "condition"
-                | "producer"
-                | "consumer"
-                | "contract"
+            "label" | "rate" | "age" | "size" | "transport" | "producer" | "consumer" | "contract"
         ),
         EntityKind::Contract => matches!(key, "shape" | "versioning"),
         EntityKind::Claim => matches!(
@@ -1505,6 +1496,7 @@ impl<'a> Checker<'a> {
         clippy::too_many_lines,
         reason = "a flat dispatch with one arm per clause kind (grmb-spec 4 and 11)"
     )]
+    // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
     fn clause(&mut self, rec: &EntityRec<'_>, c: &Clause, anchor: &str) {
         let e = rec.entity;
         match &c.kind {
@@ -1657,34 +1649,9 @@ impl<'a> Checker<'a> {
                 };
                 self.quantity(rec, q, want, k.keyword(), anchor);
             }
-            ClauseKind::Growth(q) => {
-                self.quantity(rec, q, Dim::Rate, "growth", anchor);
-                if q.unit.contains('/') && !q.unit.starts_with('%') {
-                    self.raise(
-                        "MDL009",
-                        None,
-                        rec.file,
-                        q.span,
-                        "growth is a ratio per time such as `15 %/d`".to_owned(),
-                        anchor,
-                    );
-                }
-            }
             ClauseKind::Transport(atoms) => {
                 for a in atoms {
                     self.atom(rec, a, true, anchor);
-                }
-            }
-            ClauseKind::Condition(i) => {
-                if !["on_ok", "on_err"].contains(&i.text.as_str()) {
-                    self.raise(
-                        "MDL009",
-                        None,
-                        rec.file,
-                        i.span,
-                        format!("`{}` is not a condition (on_ok, on_err)", i.text),
-                        anchor,
-                    );
                 }
             }
             ClauseKind::Contract(r) => {
@@ -1849,6 +1816,7 @@ impl<'a> Checker<'a> {
         }
     }
 
+    // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
     fn what(&mut self, rec: &EntityRec<'_>, w: &ClaimWhat, anchor: &str) {
         match w {
             ClaimWhat::Noflow(a, b) | ClaimWhat::Reach(a, b) => {
@@ -1922,7 +1890,6 @@ impl<'a> Checker<'a> {
                     "age" | "latency" => Some(Dim::Time),
                     "rate" => Some(Dim::Rate),
                     "size" => Some(Dim::Size),
-                    "utilization" => Some(Dim::Ratio),
                     _ => None,
                 };
                 match want {
@@ -1935,7 +1902,7 @@ impl<'a> Checker<'a> {
                         rec.file,
                         metric.span,
                         format!(
-                            "`{}` is not a metric (age, rate, latency, size, utilization)",
+                            "`{}` is not a metric (age, rate, latency, size)",
                             metric.text
                         ),
                         anchor,

@@ -126,9 +126,9 @@ node_cl   = "kind" ident ";" | "clearance" ident ";" | "owns" selector ";"
           | "may" grant ";" | "use" name ";" | "surface" selector ";" | common ;
 policy    = "policy" name "{" { "may" grant ";" | "use" name ";" | common } "}" ;
 flow      = "flow" name ":" ref "->" ref ( ";" | "{" { flow_cl } "}" ) ;
-flow_cl   = "label" ident ";" | ( "rate" | "age" | "size" | "growth" ) quantity ";"
-          | "fanout" number ";" | "transport" ident { "," ident } ";"
-          | "condition" ident ";" | ( "producer" | "consumer" ) selector ";"
+flow_cl   = "label" ident ";" | ( "rate" | "age" | "size" ) quantity ";"
+          | "transport" ident { "," ident } ";"
+          | ( "producer" | "consumer" ) selector ";"
           | "contract" ref ";" | common ;
 contract  = "contract" name "{" { "shape" selector ";" | "versioning" { keyval } ";" | common } "}" ;
 claim     = "claim" name "{" { what | "proof" ident ";" | assumed | common } "}" ;
@@ -139,8 +139,8 @@ what      = ( "noflow" | "reach" ) ref "->" ref ";"
 assumed   = "assumed" { keyval } ";" ;                       (* the debt key set, 7 *)
 vmodel    = "vmodel" name "{" { "kind" ident ";" | "level" ident ";" | "ref" string ";"
           | link | "runnable" selector ";" | "manual" keyval ";" | common } "}" ;
-link      = ( "satisfies" | "verifies" | "refines" | "allocates" | "decides"
-          | "blocked_by" ) ref ";" | "supersedes" ref keyval ";" ;
+link      = ( "satisfies" | "verifies" | "decides" ) ref ";"
+          | "supersedes" ref keyval ";" ;
 boundary  = "boundary" name ( "endorse" | "declassify" ) ref ":" ident "->" ident
             [ "when" string ] ( ";" | "{" { alias_etc } "}" ) ;
 pack      = "pack" name "{" { ( "ref" | "version" | "digest" ) string ";" | alias_etc } "}" ;

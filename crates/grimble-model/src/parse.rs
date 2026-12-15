@@ -1190,6 +1190,7 @@ impl Parser<'_> {
         clippy::too_many_lines,
         reason = "a flat dispatch with one arm per clause keyword (grmb-spec 4)"
     )]
+    // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
     fn clause_kind(&mut self, word: &str, start: Span) -> PResult<ClauseKind> {
         if let Some(kind) = LinkKind::ALL.into_iter().find(|k| k.keyword() == word) {
             self.bump();
@@ -1248,18 +1249,6 @@ impl Parser<'_> {
             "rate" => ClauseKind::Quantity(QuantKey::Rate, self.quantity()?),
             "age" => ClauseKind::Quantity(QuantKey::Age, self.quantity()?),
             "size" => ClauseKind::Quantity(QuantKey::Size, self.quantity()?),
-            "fanout" => {
-                let t = self.peek().clone();
-                let Tok::Number(n) = t.tok else {
-                    return self.unexpected("a number");
-                };
-                self.bump();
-                ClauseKind::Fanout(Spanned {
-                    value: n,
-                    span: t.span,
-                })
-            }
-            "growth" => ClauseKind::Growth(self.quantity()?),
             "transport" => {
                 let mut atoms = vec![self.atom()?];
                 while self.eat_p(Punct::Comma) {
@@ -1267,7 +1256,6 @@ impl Parser<'_> {
                 }
                 ClauseKind::Transport(atoms)
             }
-            "condition" => ClauseKind::Condition(self.any_ident("`on_ok` or `on_err`")?),
             "producer" => ClauseKind::Producer(self.selector()?),
             "consumer" => ClauseKind::Consumer(self.selector()?),
             "contract" => ClauseKind::Contract(self.ref_path("a contract name")?),

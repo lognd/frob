@@ -14,5 +14,4 @@ flow f : a -> a {
   rate 100 req/s;
   age 5 min;
   size 4 KiB;
-  growth 15 %/d;
 }

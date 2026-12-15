@@ -9,8 +9,5 @@ flow f : a -> b {
   rate 100 req/s;
   age 5 min;
   size 4 KiB;
-  fanout 3;
-  growth 15 %/d;
   transport http, ipc;
-  condition on_err;
 }

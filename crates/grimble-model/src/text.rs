@@ -150,6 +150,7 @@ pub fn exception_text(e: &Exception) -> String {
 }
 
 /// The clause keyword used for anchors and ordering.
+// frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
 pub fn clause_key(k: &ClauseKind) -> &'static str {
     match k {
         ClauseKind::Alias(_) => "alias",
@@ -166,10 +167,7 @@ pub fn clause_key(k: &ClauseKind) -> &'static str {
         ClauseKind::Excuse(_) => "exempt",
         ClauseKind::Label(_) => "label",
         ClauseKind::Quantity(k, _) => k.keyword(),
-        ClauseKind::Fanout(_) => "fanout",
-        ClauseKind::Growth(_) => "growth",
         ClauseKind::Transport(_) => "transport",
-        ClauseKind::Condition(_) => "condition",
         ClauseKind::Producer(_) => "producer",
         ClauseKind::Consumer(_) => "consumer",
         ClauseKind::Contract(_) => "contract",
@@ -203,6 +201,7 @@ pub fn clause_written_key(k: &ClauseKind) -> &'static str {
 }
 
 /// The canonical order rank of a clause (grmb-spec 9.3 item 3, extended to every clause).
+// frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
 pub fn clause_rank(k: &ClauseKind) -> u8 {
     match k {
         ClauseKind::Kind(_) => 0,
@@ -216,10 +215,7 @@ pub fn clause_rank(k: &ClauseKind) -> u8 {
         ClauseKind::Contract(_) => 8,
         ClauseKind::Label(_) => 9,
         ClauseKind::Quantity(..) => 10,
-        ClauseKind::Fanout(_) => 11,
-        ClauseKind::Growth(_) => 12,
         ClauseKind::Transport(_) => 13,
-        ClauseKind::Condition(_) => 14,
         ClauseKind::Shape(_) => 15,
         ClauseKind::Versioning(_) => 16,
         ClauseKind::What(_) => 17,
@@ -258,6 +254,7 @@ fn provides_text(p: &crate::ast::Provides) -> String {
 }
 
 /// The canonical one-line text of a clause body (no `;`, no wrapping).
+// frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
 #[allow(clippy::too_many_lines)] // one arm per clause kind; splitting hurts readability
 pub fn clause_text(k: &ClauseKind) -> String {
     match k {
@@ -302,13 +299,10 @@ pub fn clause_text(k: &ClauseKind) -> String {
         }
         ClauseKind::Label(i) => format!("label {}", i.written()),
         ClauseKind::Quantity(key, q) => format!("{} {}", key.keyword(), quantity_text(q)),
-        ClauseKind::Fanout(n) => format!("fanout {}", n.value),
-        ClauseKind::Growth(q) => format!("growth {}", quantity_text(q)),
         ClauseKind::Transport(atoms) => {
             let parts: Vec<String> = atoms.iter().map(atom_text).collect();
             format!("transport {}", parts.join(", "))
         }
-        ClauseKind::Condition(i) => format!("condition {}", i.written()),
         ClauseKind::Producer(s) => format!("producer {}", selector_text(s)),
         ClauseKind::Consumer(s) => format!("consumer {}", selector_text(s)),
         ClauseKind::Contract(r) => format!("contract {}", r.written()),

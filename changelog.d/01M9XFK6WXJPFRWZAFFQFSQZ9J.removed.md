@@ -1,0 +1,1 @@
+Grimble no longer reserves `fanout`, `condition`, `growth` and the `bound` metric `utilization`: they mapped to no rule, and a model still writing them now gets the unknown-word error (MDL000, or MDL009 for the metric).

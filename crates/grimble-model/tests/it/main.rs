@@ -23,6 +23,7 @@ mod planning;
 mod policy;
 mod provides;
 mod python_ffi_atom;
+mod removed_words;
 mod repeated_clauses;
 mod roundtrip;
 mod rules;

@@ -8,5 +8,4 @@ flow f : a -> a {
   label Public;
   rate 5 s;
   age 4 KiB;
-  growth 15 %/month;
 }

@@ -12,13 +12,13 @@ The test applied to every word: what does it state that code or another entity c
 |---|---|---|---|
 | `surface` | **keep** | SYS014 (reserved in binding 11.3), slice RW4 | the v1 rule SYS009 existed; a node's public API is a real, checkable fact |
 | `transport` | **keep** | link rule (id owed), slice RW5 | LK 6.2 already says a flow's `transport` must agree with the link's mechanism |
-| `fanout` | delete | none | a receiver count is derived from links (LK 3.1), never hand-written |
-| `condition` | delete | none | outcome edges (`=>`, `-!>`, `on_fault`) already state success and failure paths |
-| `growth` | delete | none | a rate-of-change claim nothing can measure; code growth is CC's RACE008 |
-| `utilization` | delete | none | a `bound` metric that stays Unresolved by design (DS 5 item 4) |
-| `refines` | delete | none | same-kind `satisfies` reads as nesting (V2 2.2); the plan-index edge label stays |
-| `allocates` | delete | none | no closure meaning (V2 2.2); `owns` and `satisfies` carry allocation |
-| `blocked_by` | delete | none | the ticket `blocked-by` link owns blocking (V2 2.2) |
+| `fanout` | deleted (RW1) | none | a receiver count is derived from links (LK 3.1), never hand-written |
+| `condition` | deleted (RW1) | none | outcome edges (`=>`, `-!>`, `on_fault`) already state success and failure paths |
+| `growth` | deleted (RW1) | none | a rate-of-change claim nothing can measure; code growth is CC's RACE008 |
+| `utilization` | deleted (RW2) | none | a `bound` metric that stays Unresolved by design (DS 5 item 4) |
+| `refines` | deleted (RW3) | none | same-kind `satisfies` reads as nesting (V2 2.2); the plan-index edge label stays |
+| `allocates` | deleted (RW3) | none | no closure meaning (V2 2.2); `owns` and `satisfies` carry allocation |
+| `blocked_by` | deleted (RW3) | none | the ticket `blocked-by` link owns blocking (V2 2.2) |
 | `when` | deleted (ruling) | none | LA 10 B |
 
 Result: 2 kept, 7 deleted here, `when` already deleted. After RW1 to RW3 the reserved list loses 7 entries.
@@ -89,9 +89,9 @@ Result: 2 kept, 7 deleted here, `when` already deleted. After RW1 to RW3 the res
 
 | Slice | Content | Test | Depends on |
 |---|---|---|---|
-| RW1 | Delete flow clauses `fanout`, `condition`, `growth`: `ast.rs`, `parse.rs`, `fold.rs`, `fmt.rs`, `text.rs`, `check.rs` placement and value lists, `keywords.rs`, corpus `entity/flow.grmb`, `lex/quantities*.grmb`, `u/encoding/flow-fields`; grmb-entities flow rows | keyword test (`keywords.rs` agrees with grmb-lexical 2.6); a removed word becomes an ordinary identifier | none |
-| RW2 | Delete `utilization` as a `bound` metric; MDL009 text | MDL009 corpus case lists four metrics | none |
-| RW3 | Delete vmodel verbs `refines`, `allocates`, `blocked_by`: `LinkKind`, grmb-grammar-scoping `link` production, grmb-entities links row, grmb-lexical 2.6, V2 2.2, keyword-renames | vmodel corpus | owner confirms the V2 override |
+| RW1 (done) | Delete flow clauses `fanout`, `condition`, `growth`: `ast.rs`, `parse.rs`, `fold.rs`, `fmt.rs`, `text.rs`, `check.rs` placement and value lists, `keywords.rs`, corpus `entity/flow.grmb`, `lex/quantities*.grmb`, `u/encoding/flow-fields`; grmb-entities flow rows | keyword test (`keywords.rs` agrees with grmb-lexical 2.6); a removed word becomes an ordinary identifier | none |
+| RW2 (done) | Delete `utilization` as a `bound` metric; MDL009 text | MDL009 corpus case lists four metrics | none |
+| RW3 (done) | Delete vmodel verbs `refines`, `allocates`, `blocked_by`: `LinkKind`, grmb-grammar-scoping `link` production, grmb-entities links row, grmb-lexical 2.6, V2 2.2, keyword-renames | vmodel corpus | owner confirmed the V2 override (done) |
 | RW4 | `surface`: SYS014 `public-outside-surface` | corpus `rules/sys014-surface/`: symbol inside, outside, no `surface` (clean), Unknown visibility (Unresolved) | SYS013 edge relation |
 | RW5 | `transport`: link rule and the trust-crossing FLOW rule; mechanism-to-atom table as pack rows | corpus: `http` flow over an `ffi` link (Error), absent `transport` (clean), `in_process` across trust levels | LK slice K0 (ports) |
 | RW6 | Doc edits: LANGUAGE.md flow, vmodel and reserved rows; LA 5.1 rows; LA 9 task 3 closed | `docstatus` check and the source-of-truth check | RW1 to RW3 |

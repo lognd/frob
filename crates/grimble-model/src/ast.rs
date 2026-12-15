@@ -433,14 +433,8 @@ pub enum ClauseKind {
     Label(Ident),
     /// `rate|age|size Q;`
     Quantity(QuantKey, Quantity),
-    /// `fanout N;`
-    Fanout(Spanned<String>),
-    /// `growth Q;`
-    Growth(Quantity),
     /// `transport ATOM, ATOM;`
     Transport(Vec<Atom>),
-    /// `condition on_ok;`
-    Condition(Ident),
     /// `producer SEL;`
     Producer(Sel),
     /// `consumer SEL;`

@@ -13,10 +13,7 @@ flow f1 : a -> b {
   rate 100 req/s;
   age 5 min;
   size 4 KiB;
-  fanout 3;
-  growth 15 %/d;
   transport http, ipc;
-  condition on_ok;
   producer "tools/gen.py::main";
   consumer "y.rs::g";
   contract c1;

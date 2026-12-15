@@ -63,13 +63,13 @@ Only the clause name, what it is for and its status. Types and multiplicity are 
 | `node`, `flow` | `offers`, `config` | a guarantee offered; the committed files that back it | open (DS 7) | [DS 3.1](distributed-stacks.md) |
 | `flow`, step body, `impl`, `scenario` | `needs` | a guarantee required | open (DS 7 items 1, 2) | [DS 3.1](distributed-stacks.md) |
 | `flow` | `label` (required), `rate`, `age`, `size`, `producer`, `consumer`, `contract` | data label, quantities, code ends | adopted | [grmb-entities 4.2](grmb-entities.md) |
-| `flow` | `growth`, `fanout`, `condition`, `transport` | parsed, folded, value-checked; no rule consumes them (LA 5.1 lists readers) | adopted (parsed); per word keep-with-teeth or delete: open (LA 9 task 3) | [LA 5.1](language-audit.md) |
+| `flow` | `transport` | parsed, folded, value-checked; no rule consumes it yet | adopted (parsed); kept for the link rule (reserved-words.md RW5); `growth`, `fanout`, `condition` deleted (RW1) | [LA 5.1](language-audit.md) |
 | `contract` | `shape` (required), `versioning` | the data shape | adopted | [grmb-entities 4.3](grmb-entities.md) |
 | `claim` | `noflow`, `reach`, `never ... uses`, `bound`, `attests` | the proposition | adopted; `attests` removal planned | [grmb-entities 4.4](grmb-entities.md), [DF 4.2](debt-forms.md) |
 | `claim` | `proof Ln` | required rung | adopted; removal planned (ES 11, decided) | [ES 8](evidence-strength.md) |
 | `claim` | `assumed` | owner-asserted fact (section 4) | adopted | [grmb-entities 4.4](grmb-entities.md) |
 | `claim` | `always S uses A` | positive counterpart of `never` | open (failed the blind poll; DS 7 item 1) | [DS 3.1](distributed-stacks.md), [LA 5.3](language-audit.md) |
-| `vmodel` | `kind`, `level`, `ref`, `runnable`, `manual`, `satisfies`, `verifies`, `refines`, `allocates`, `decides`, `blocked_by`, `supersedes` | row kind, level, identity, edges | adopted; `kind`, `level`, `runnable`, `manual`, `verifies` removal planned (ES 3, 8); `refines`, `allocates`, `blocked_by` deletion open (LA 5.1) | [grmb-entities 4.5](grmb-entities.md), [V2 2.2](vmodel-v2.md) |
+| `vmodel` | `kind`, `level`, `ref`, `runnable`, `manual`, `satisfies`, `verifies`, `decides`, `supersedes` | row kind, level, identity, edges | adopted; `kind`, `level`, `runnable`, `manual`, `verifies` removal planned (ES 3, 8); `refines`, `allocates`, `blocked_by` deleted (reserved-words.md RW3) | [grmb-entities 4.5](grmb-entities.md), [V2 2.2](vmodel-v2.md) |
 | owner of evidence | `critical;` | the obligation needs two kinds of evidence | planned (ES 11 decided; scope by need: CP 13 answer 4) | [ES 5](evidence-strength.md), [CP 9](code-proofs.md) |
 | `boundary` | see section 6 | | | [BD](boundaries.md) |
 | `template` | `excuse ATOM for SEL because=` | the atom does not apply to the selected units | adopted; spelled `exempt` (dev-next) | [grmb-grammar-scoping 4.7](grmb-grammar-scoping.md) |
@@ -109,8 +109,7 @@ Classes are those of [grmb-lexical 2.6](grmb-lexical.md): reserved (every positi
 | `surface` | intended public API | adopted; no rule reads it (deletion open) | B pass; R `api` | [LA 5.1](language-audit.md) |
 | `flow`, `label` | a data path between nodes; its confidentiality | adopted | B pass | [grmb-entities 4.2](grmb-entities.md) |
 | `rate`, `age`, `size`, `latency` | flow quantities and `bound` metrics | adopted | - | [grmb-entities 4.2](grmb-entities.md) |
-| `growth`, `utilization` | quantities no rule reads | adopted; deletion open | - | [LA 5.1](language-audit.md) |
-| `fanout`, `condition`, `transport` | flow annotations no rule reads | adopted; deletion open (`transport` kept only if LK reads it) | B unverifiable | [LA 5.1](language-audit.md) |
+| `transport` | flow annotation no rule reads yet | adopted (`transport` kept only if LK reads it; `growth`, `fanout`, `condition`, `utilization` deleted, reserved-words.md RW1 and RW2) | B unverifiable | [LA 5.1](language-audit.md) |
 | `producer`, `consumer` | code ends of a flow | adopted | - | [grmb-entities 4.2](grmb-entities.md) |
 | `contract`, `shape`, `versioning` | a data shape | adopted | - | [grmb-entities 4.3](grmb-entities.md) |
 | `claim` | wrapper for one proposition | adopted | - | [grmb-entities 4.4](grmb-entities.md) |
@@ -123,7 +122,6 @@ Classes are those of [grmb-lexical 2.6](grmb-lexical.md): reserved (every positi
 | `evidence`, `tests`, `runnable`, `manual`, `level`, `vmodel`, `ref` | major-2 evidence and V-model spellings | adopted; removal planned with `artifact` and `decision` (`ref` stays as identity) | - | [ES 3 and 8](evidence-strength.md) |
 | `satisfies`, `decides` | a lower row meets a higher one; a decision governs | adopted | pass | [grmb-entities 4.5](grmb-entities.md) |
 | `verifies`, `supersedes` | V-model edges | adopted; `verifies` removal planned (ES 3) | - | [V2 2.2](vmodel-v2.md) |
-| `refines`, `allocates`, `blocked_by` | V-model edges no rule reads | adopted; deletion open | - | [LA 5.1](language-audit.md) |
 | `boundary`, `endorse`, `declassify` | the only legal trust or label change, on one flow | adopted | B pass; R `gate`, `promote` | [BD 1](boundaries.md) |
 | `when` | boundary predicate text | adopted; removed by ruling B (still parsed) | B wrong, R fail | [BD 1](boundaries.md) |
 | `accept` | a true finding stands until a date | adopted | B pass; R `waiver` | [DF 1](debt-forms.md) |
@@ -391,5 +389,5 @@ Kept on purpose: `-!>`, `realizes` and `satisfies` both, `idempotent`, `requires
 | Acceptance setup calls, `explain reach` form, `unit` as a named level | RR 8 items 3, 5, 6 | [RR 8](reach-rules.md) |
 | Run record, release scope, authored `implemented`, baseline file | V2 12 items 14 to 17 | [V2 12](vmodel-v2.md) |
 | SP's own open decisions (other than doubles) | SP 10 | [SP 10](step-properties.md) |
-| Unread words (`surface`, `fanout`, `condition`, `growth`, `utilization`, `refines`, `allocates`, `blocked_by`); `forbid` and the contextual words missing from the table | LA 9 tasks 3 and 8; per-word verdicts in [reserved-words.md](reserved-words.md) | [LA 9](language-audit.md) |
+| Unread words (`surface`, `transport`); `forbid` and the contextual words missing from the table | LA 9 tasks 3 and 8; per-word verdicts in [reserved-words.md](reserved-words.md) | [LA 9](language-audit.md) |
 | PLAN063 slug; owning page for FLOW001 to FLOW003, CAP009, MDL035; VMOD020 | section 8 | [SOURCE-OF-TRUTH-CHECKLIST.md](SOURCE-OF-TRUTH-CHECKLIST.md) |

@@ -715,6 +715,7 @@ impl Folder<'_> {
         clippy::too_many_lines,
         reason = "a flat dispatch with one arm per clause kind (grmb-spec 9.2)"
     )]
+    // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
     fn clause(entity: EntityKind, c: &Clause) -> (T, Place) {
         let sp = c.span;
         let sel_attr =
@@ -822,18 +823,6 @@ impl Folder<'_> {
                 ),
                 Place::Body,
             ),
-            ClauseKind::Fanout(n) => (
-                attr("fanout", sp, vec![lit("number", &n.value, n.span)]),
-                Place::Body,
-            ),
-            ClauseKind::Growth(q) => (
-                attr(
-                    "growth",
-                    sp,
-                    vec![lit("quantity", &quantity_text(q), q.span)],
-                ),
-                Place::Body,
-            ),
             ClauseKind::Transport(atoms) => (
                 attr(
                     "transport",
@@ -846,10 +835,6 @@ impl Folder<'_> {
                             .collect(),
                     )],
                 ),
-                Place::Body,
-            ),
-            ClauseKind::Condition(i) => (
-                attr("condition", sp, vec![lit("ident", &i.text, i.span)]),
                 Place::Body,
             ),
             ClauseKind::Producer(s) => sel_attr("producer", s, Place::Sig),
