@@ -2,7 +2,8 @@
 id = "01M65JKTKG95V20BG9SQZ5SJDH"
 title = "CAP: Python attribute receivers (self.sock) from constructor assignments are not typed"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
