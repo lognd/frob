@@ -2,7 +2,8 @@
 id = "01M9GT8Z53NEEH4HFTJN81NSZS"
 title = "normalize(base, rel) and dir_of path helpers are copied across frob-doc, frob-obligations, gob-dev and others"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
