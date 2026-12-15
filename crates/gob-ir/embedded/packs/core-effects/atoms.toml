@@ -566,7 +566,13 @@ kind = "callee"
 
 [[detector]]
 atoms = ["fs.read", "fs.write", "net.connect", "net.listen", "env.read", "process.spawn", "code.eval", "ffi"]
-langs = ["typescript", "csharp", "go"]
+langs = ["csharp", "go"]
+kind = "callee"
+
+# TypeScript also detects `thread` (Worker, worker_threads.Worker) so `forbid thread` is decidable there (ticket 01M9XHHH47CX34S6PP86JCHZGD).
+[[detector]]
+atoms = ["fs.read", "fs.write", "net.connect", "net.listen", "env.read", "process.spawn", "code.eval", "ffi", "thread"]
+lang = "typescript"
 kind = "callee"
 
 # Java resolves callees through imports, static imports, fully qualified names and typed locals (ticket 01M9NB59N9V28GDHEKZGHVQG3Y).

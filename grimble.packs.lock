@@ -4,8 +4,8 @@ digest_scheme = 1
 
 [[pack]]
 name = "core-effects"
-version = "1.4.0"
-tree = "blake3:231791cb6e65ed87d7ce1f64d1045b4221dd181dc10c36f4375a63fc427d8457"
+version = "1.5.0"
+tree = "blake3:d1fee03f6e982694c7a6e0083041b7cc5099dec4d003012b51df1201250d8204"
 
 [pack.effects]
 
@@ -159,6 +159,7 @@ tree = "blake3:231791cb6e65ed87d7ce1f64d1045b4221dd181dc10c36f4375a63fc427d8457"
 "detector:thread/python/callee" = "blake3:f346bbfd3b3431ad3b6dd0795739fa70bcdd4f190f8329bc4a09d74f5dccdf06"
 "detector:thread/rust/callee" = "blake3:773c0b7d35934279b823d452dc5ee68c2d0962437f8d0c6ea4b9ef55a015cc91"
 "detector:thread/toml/notapplicable" = "blake3:8d1a1bd6e0d112515609a12c1e316962c00ba815937f435d36ce77a6db31a686"
+"detector:thread/typescript/callee" = "blake3:0b5a93faad4e27bc41f2ee97e1e97c3d1e1160697dd99752696fc09dbfb9b112"
 "detector:unsafe/css/notapplicable" = "blake3:88c43884c1d73904b1b29cada5caada787a9b76766d06061b17545ce4323db5a"
 "detector:unsafe/json/notapplicable" = "blake3:ee3b8e1431402f93fefb104f85236b3ff3fa50f0cfa6cae55a4b9ac72482daf2"
 "detector:unsafe/markdown/notapplicable" = "blake3:b24cb17ddc3e85ba000a5aff04bd078f985834afc49da5d7b9e60156ab683577"

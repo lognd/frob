@@ -143,6 +143,15 @@ inventory::submit! {
     ] }
 }
 
+// frob:ticket 01M9XHHH47CX34S6PP86JCHZGD
+// Concurrent activity: a worker thread (Node `worker_threads`, the Web/Deno `Worker`).
+inventory::submit! {
+    VocabEntry { lang: "typescript", kind: "thread", names: &[
+        "worker_threads.Worker", "Worker", "SharedWorker", "window.Worker", "globalThis.Worker",
+        "self.Worker",
+    ] }
+}
+
 inventory::submit! {
     VocabEntry { lang: "csharp", kind: "process.spawn", names: &[
         "System.Diagnostics.Process.Start", "System.Diagnostics.Process",

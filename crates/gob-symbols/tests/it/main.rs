@@ -27,6 +27,7 @@ mod python_types;
 mod scss;
 mod symbolic_guard;
 mod symbols;
+mod ts_thread;
 mod typescript;
 mod typescript_consteval;
 mod typescript_exports;
