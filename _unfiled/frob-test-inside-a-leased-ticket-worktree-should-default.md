@@ -7,7 +7,8 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-12T17:40:07Z"
-updated = "2026-12-12T18:58:02Z"
+updated = "2026-12-15T15:38:13Z"
+labels = ["no-criteria"]
 
 [[acceptance]]
 text = "Given a leased ticket worktree, when frob test runs without --base, then it uses the lease's pinned base and says which base it used"
