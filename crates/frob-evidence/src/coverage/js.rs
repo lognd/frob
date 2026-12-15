@@ -46,25 +46,12 @@ fn is_source(name: &str) -> bool {
 // frob:ticket 01M9GT8EQN716G23453DY7M1EW
 /// Whether any JavaScript or TypeScript test file lives under `dir` (`in_tests` inside a `__tests__` directory).
 fn any_js_test(dir: &Path, in_tests: bool) -> bool {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return false;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        let name = entry.file_name();
-        let Some(text) = gob_path::exact_text(Path::new(&name)) else {
-            continue;
-        };
-        if gob_fs::is_real_dir(&path) {
-            if !SKIPPED.contains(&text) && any_js_test(&path, in_tests || text == "__tests__") {
-                return true;
-            }
-        } else if gob_symbols::is_typescript_runner_test_file(text) || (in_tests && is_source(text))
-        {
-            return true;
-        }
-    }
-    false
+    // frob:ticket 01M9XB28QWBZEXR1SVD6JVATKB
+    gob_walk::any_file(dir, &gob_walk::WalkConfig::source_scan(SKIPPED), |rel| {
+        let (parents, name) = rel.rsplit_once('/').unwrap_or(("", rel));
+        gob_symbols::is_typescript_runner_test_file(name)
+            || ((in_tests || parents.split('/').any(|d| d == "__tests__")) && is_source(name))
+    })
 }
 
 // frob:ticket 01M9GT8SGMZDP8NQQHVHTWVTG2

@@ -13,31 +13,16 @@ use crate::workspace::Workspace;
 #[derive(Debug, Clone, Copy, Default)]
 pub struct RustCoverage;
 
-/// Directories never searched for Rust tests.
-const SKIPPED: &[&str] = &["target", ".git", ".frob", "node_modules"];
-
 // frob:ticket 01M8M95CFGE93NDR60FPATX686
 /// Whether any `.rs` file under `dir` declares a test; links are not followed.
 fn any_rust_test(dir: &Path) -> bool {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return false;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        let name = entry.file_name();
-        if gob_fs::is_real_dir(&path) {
-            if !SKIPPED.iter().any(|s| name == *s) && any_rust_test(&path) {
-                return true;
-            }
-        } else if path.extension().is_some_and(|x| x == "rs")
-            && crate::pathtext::text_matches(&path, |t| {
+    // frob:ticket 01M9XB28QWBZEXR1SVD6JVATKB
+    gob_walk::any_file(dir, &gob_walk::WalkConfig::source_scan(&[]), |rel| {
+        Path::new(rel).extension().is_some_and(|x| x == "rs")
+            && crate::pathtext::text_matches(&dir.join(rel), |t| {
                 t.contains("#[test]") || t.contains("#[cfg(test)]")
             })
-        {
-            return true;
-        }
-    }
-    false
+    })
 }
 
 impl CoverageProvider for RustCoverage {

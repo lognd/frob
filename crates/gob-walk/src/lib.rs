@@ -130,6 +130,31 @@ pub struct WalkConfig {
     pub size_cap: u64,
     /// Whether to follow symlinks (default false).
     pub follow_links: bool,
+    /// Directory names pruned at any depth, on top of [`STATE_DIRS`] and the generated report directories.
+    pub skip_dirs: Vec<String>,
+    /// Whether `.gitignore`, `.ignore` and global ignore files prune the walk (default true).
+    pub ignore_files: bool,
+}
+
+// frob:ticket 01M9XB28QWBZEXR1SVD6JVATKB
+impl WalkConfig {
+    /// The raw-tree preset for "does any file under here match" scans: no size cap, no ignore
+    /// files, dependency and build output (`target`, `node_modules`) pruned, plus `extra_skip`.
+    #[must_use]
+    pub fn source_scan(extra_skip: &[&str]) -> Self {
+        let mut skip_dirs: Vec<String> = Vec::new();
+        for name in ["target", "node_modules"].iter().chain(extra_skip) {
+            if !skip_dirs.iter().any(|d| d == name) {
+                skip_dirs.push((*name).to_owned());
+            }
+        }
+        Self {
+            size_cap: u64::MAX,
+            skip_dirs,
+            ignore_files: false,
+            ..Self::default()
+        }
+    }
 }
 
 impl Default for WalkConfig {
@@ -138,6 +163,8 @@ impl Default for WalkConfig {
             exclude: Vec::new(),
             size_cap: 4 * 1024 * 1024,
             follow_links: false,
+            skip_dirs: Vec::new(),
+            ignore_files: true,
         }
     }
 }
@@ -235,16 +262,25 @@ fn walker(root: &Path, config: &WalkConfig) -> Result<WalkBuilder, WalkError> {
     let rules = generated::active_rules(&config.exclude);
     let overrides = exclude_overrides(root, config)?;
 
+    let skip_dirs = config.skip_dirs.clone();
     let mut builder = WalkBuilder::new(root);
     builder
         .hidden(false)
+        .ignore(config.ignore_files)
+        .git_ignore(config.ignore_files)
+        .git_global(config.ignore_files)
+        .git_exclude(config.ignore_files)
+        .parents(config.ignore_files)
         .require_git(false)
         .follow_links(config.follow_links)
         .overrides(overrides)
         .filter_entry(move |e| {
             let generated = e.file_type().is_some_and(|t| t.is_dir())
                 && generated::is_generated(&rules, e.path());
-            !(is_state_entry(e) || generated)
+            let skipped = e.depth() > 0
+                && e.file_type().is_some_and(|t| t.is_dir())
+                && skip_dirs.iter().any(|d| e.file_name() == d.as_str());
+            !(is_state_entry(e) || generated || skipped)
         });
     Ok(builder)
 }
@@ -357,6 +393,15 @@ pub fn walk_paths(root: &Path, config: &WalkConfig) -> Result<PathWalkResult, Wa
         files,
         oversized: out.oversized,
     })
+}
+
+// frob:ticket 01M9XB28QWBZEXR1SVD6JVATKB
+/// True when any file under `root` (its `/`-relative path) satisfies `pred`, under `config`.
+///
+/// An unwalkable `root` or a bad exclude glob answers false.
+#[must_use]
+pub fn any_file(root: &Path, config: &WalkConfig, mut pred: impl FnMut(&str) -> bool) -> bool {
+    walk_paths(root, config).is_ok_and(|r| r.files.iter().any(|f| pred(&f.path)))
 }
 
 /// Walks `root` in parallel honoring ignore files and `config.exclude`.

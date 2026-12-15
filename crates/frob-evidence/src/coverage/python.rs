@@ -15,17 +15,8 @@ use crate::workspace::Workspace;
 #[derive(Debug, Clone, Copy, Default)]
 pub struct PythonCoverage;
 
-/// Directories never searched for Python tests.
-const SKIPPED: &[&str] = &[
-    "target",
-    ".git",
-    ".frob",
-    "node_modules",
-    ".venv",
-    "venv",
-    "__pycache__",
-    ".tox",
-];
+/// Directories never searched for Python tests, beyond the walk's own `target` and `node_modules`.
+const SKIPPED: &[&str] = &[".venv", "venv", "__pycache__", ".tox"];
 
 /// Whether `name` is a file pytest collects by default (`test_*.py` or `*_test.py`).
 fn is_test_file(name: &str) -> bool {
@@ -35,21 +26,10 @@ fn is_test_file(name: &str) -> bool {
 
 /// Whether any collectable Python test file lives under `dir`.
 fn any_python_test(dir: &Path) -> bool {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return false;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        let name = entry.file_name();
-        if gob_fs::is_real_dir(&path) {
-            if !SKIPPED.iter().any(|s| name == *s) && any_python_test(&path) {
-                return true;
-            }
-        } else if gob_path::exact_text(Path::new(&name)).is_some_and(is_test_file) {
-            return true;
-        }
-    }
-    false
+    // frob:ticket 01M9XB28QWBZEXR1SVD6JVATKB
+    gob_walk::any_file(dir, &gob_walk::WalkConfig::source_scan(SKIPPED), |rel| {
+        is_test_file(rel.rsplit('/').next().unwrap_or(rel))
+    })
 }
 
 impl CoverageProvider for PythonCoverage {

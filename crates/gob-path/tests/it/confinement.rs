@@ -124,7 +124,7 @@ const CONFINED: &[Confined] = &[
             ("frob", 28),
             ("frob-check", 1),
             ("frob-docgen", 3),
-            ("frob-evidence", 19),
+            ("frob-evidence", 14),
             ("frob-land", 6),
             ("frob-ledger", 8),
             ("frob-pm", 2),

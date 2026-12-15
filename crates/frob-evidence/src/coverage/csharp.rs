@@ -22,17 +22,8 @@ pub const LANGUAGE: &str = "csharp";
 /// The file name coverlet writes its lcov report to (inside a per-run directory).
 const REPORT_FILE: &str = "coverage.info";
 
-/// Directories never searched for C# tests or projects.
-const SKIPPED: &[&str] = &[
-    "target",
-    ".git",
-    ".frob",
-    "node_modules",
-    "bin",
-    "obj",
-    "Library",
-    "Temp",
-];
+/// Directories never searched for C# tests or projects, beyond the walk's own `target` and `node_modules`.
+const SKIPPED: &[&str] = &["bin", "obj", "Library", "Temp"];
 
 /// Attributes that mark a method as a test in `xUnit`, `NUnit` and `MSTest`.
 const TEST_ATTRIBUTES: &[&str] = &[
@@ -47,56 +38,25 @@ const TEST_ATTRIBUTES: &[&str] = &[
 
 /// Whether any `.cs` file under `dir` declares a test method.
 fn any_csharp_test(dir: &Path) -> bool {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return false;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        let name = entry.file_name();
-        let Some(text) = gob_path::exact_text(Path::new(&name)) else {
-            continue;
-        };
-        if gob_fs::is_real_dir(&path) {
-            if !SKIPPED.contains(&text) && any_csharp_test(&path) {
-                return true;
-            }
-        } else if path.extension().is_some_and(|x| x == "cs")
-            && crate::pathtext::text_matches(&path, |t| {
+    // frob:ticket 01M9XB28QWBZEXR1SVD6JVATKB
+    gob_walk::any_file(dir, &gob_walk::WalkConfig::source_scan(SKIPPED), |rel| {
+        Path::new(rel).extension().is_some_and(|x| x == "cs")
+            && crate::pathtext::text_matches(&dir.join(rel), |t| {
                 TEST_ATTRIBUTES.iter().any(|a| t.contains(a))
             })
-        {
-            return true;
-        }
-    }
-    false
+    })
 }
 
 /// Whether any `.csproj` or `Directory.Packages.props`/`Directory.Build.props` under `dir` names `coverlet.collector`.
 fn references_coverlet(dir: &Path) -> bool {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return false;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        let name = entry.file_name();
-        let Some(text) = gob_path::exact_text(Path::new(&name)) else {
-            continue;
-        };
-        if gob_fs::is_real_dir(&path) {
-            if !SKIPPED.contains(&text) && references_coverlet(&path) {
-                return true;
-            }
-        } else if path
-            .extension()
-            .is_some_and(|x| x.eq_ignore_ascii_case("csproj") || x.eq_ignore_ascii_case("props"))
-            && crate::pathtext::text_matches(&path, |t| {
+    // frob:ticket 01M9XB28QWBZEXR1SVD6JVATKB
+    gob_walk::any_file(dir, &gob_walk::WalkConfig::source_scan(SKIPPED), |rel| {
+        let ext = Path::new(rel).extension();
+        ext.is_some_and(|x| x.eq_ignore_ascii_case("csproj") || x.eq_ignore_ascii_case("props"))
+            && crate::pathtext::text_matches(&dir.join(rel), |t| {
                 t.to_ascii_lowercase().contains("coverlet.collector")
             })
-        {
-            return true;
-        }
-    }
-    false
+    })
 }
 
 /// The first `coverage.info` under `dir` (coverlet nests it in a per-run GUID directory).
