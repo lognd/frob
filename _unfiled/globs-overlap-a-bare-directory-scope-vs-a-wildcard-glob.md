@@ -2,7 +2,8 @@
 id = "01M9PY513YYE7T55SR2ZD1RGYS"
 title = "globs_overlap: a bare directory scope vs a wildcard glob reaching into it reports disjoint (crates/frob vs crates/*/Cargo.toml)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
