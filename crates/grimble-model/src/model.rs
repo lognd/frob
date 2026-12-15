@@ -78,6 +78,39 @@ impl PackDetectorKind {
     }
 }
 
+/// How an undecidable capability use is judged (`[grimble] unknowns`).
+// frob:ticket 01M9X0DX1SX4THQS1FKY9WYNG1
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Unknowns {
+    /// Every undecidable use gates the run, whatever the atom or trust level (the default).
+    #[default]
+    Error,
+    /// An undecidable use is listed but never gates.
+    Warn,
+    /// A migration value: only a node below `trusted` gates, as before the fail-closed rule.
+    TrustedExempt,
+}
+
+impl Unknowns {
+    /// The config spelling.
+    #[must_use]
+    pub const fn text(self) -> &'static str {
+        match self {
+            Self::Error => "error",
+            Self::Warn => "warn",
+            Self::TrustedExempt => "trusted-exempt",
+        }
+    }
+
+    /// The value a config spelling names; `None` for an unknown spelling.
+    #[must_use]
+    pub fn parse(s: &str) -> Option<Self> {
+        [Self::Error, Self::Warn, Self::TrustedExempt]
+            .into_iter()
+            .find(|u| u.text() == s.trim())
+    }
+}
+
 /// Everything the model rules need, supplied by the caller (no I/O happens in this crate).
 #[derive(Clone, Debug, Default)]
 pub struct ModelFiles {
@@ -108,6 +141,9 @@ pub struct ModelFiles {
     /// `None` skips the horizon check.
     // frob:ticket 01M8MA2XQW5MY4JRABF39CKVKD
     pub accept_horizon: Option<(String, u32)>,
+    /// `[grimble] unknowns`: how an undecidable capability use is judged.
+    // frob:ticket 01M9X0DX1SX4THQS1FKY9WYNG1
+    pub unknowns: Unknowns,
 }
 
 impl ModelFiles {
@@ -164,6 +200,14 @@ impl ModelFiles {
     #[must_use]
     pub fn with_accept_horizon(mut self, today: &str, max_days: u32) -> Self {
         self.accept_horizon = Some((today.to_owned(), max_days));
+        self
+    }
+
+    /// Sets how undecidable capability uses are judged (`[grimble] unknowns`).
+    // frob:ticket 01M9X0DX1SX4THQS1FKY9WYNG1
+    #[must_use]
+    pub fn with_unknowns(mut self, unknowns: Unknowns) -> Self {
+        self.unknowns = unknowns;
         self
     }
 

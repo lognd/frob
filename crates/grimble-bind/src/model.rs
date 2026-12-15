@@ -167,6 +167,9 @@ pub struct CapException {
     pub span: Span,
     /// The written `owner=` (an identifier or an email).
     pub owner: Option<String>,
+    /// The written `reason=` code (`unresolved-edge`, `no-detector`, ...): the kind of undecidable use the exception passes.
+    // frob:ticket 01M9X0DXEKKWG38QJS3PHSRJW8
+    pub reason: Option<String>,
     /// How many uses or grants this exception silenced; an active one that silenced nothing is CAP009.
     // frob:ticket 01M8MA2XQW5MY4JRABF39CKVKD
     pub hits: std::sync::Arc<std::sync::atomic::AtomicU32>,
@@ -209,6 +212,12 @@ impl CapException {
                     _ => None,
                 })
             }),
+            reason: text("reason").or_else(|| {
+                x.attrs.iter().find_map(|a| match &a.value.value {
+                    Value::Ident(s) if a.key.text == "reason" => Some(s.clone()),
+                    _ => None,
+                })
+            }),
             hits: std::sync::Arc::default(),
         })
     }
@@ -240,25 +249,52 @@ pub fn silenced(
     file: Option<&str>,
     today: gob_time::Day,
 ) -> bool {
-    silencer(ent, rule, atom, file, today).is_some_and(|x| {
+    silencer(ent, rule, atom, file, today, None).is_some_and(|x| {
+        x.hits.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        true
+    })
+}
+
+/// Like [`silenced`] for an undecidable use: the exception must also carry `reason=` equal to the
+/// use's reason `code`, so an `accept` written for a decided finding never parks an unknown, and
+/// an unknown is parked for the kind the author named. An `atom="*"` exception with the
+/// `no-detector` or `unseen-remainder` reason covers every atom of a file no detector reads.
+// frob:ticket 01M9X0DXEKKWG38QJS3PHSRJW8
+pub fn silenced_undecided(
+    ent: &Entity,
+    rule: &str,
+    atom: &str,
+    file: Option<&str>,
+    today: gob_time::Day,
+    code: &str,
+) -> bool {
+    silencer(ent, rule, atom, file, today, Some(code)).is_some_and(|x| {
         x.hits.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         true
     })
 }
 
 /// The active exception of `rule` for `atom` that covers `file` on `today`, without recording a hit.
+/// With `reason` it must also carry that `reason=` code.
 fn silencer<'a>(
     ent: &'a Entity,
     rule: &str,
     atom: &str,
     file: Option<&str>,
     today: gob_time::Day,
+    reason: Option<&str>,
 ) -> Option<&'a CapException> {
     let canon = canonical_atom(atom);
     let hit = ent
         .cap_exceptions
         .iter()
-        .filter(|x| x.rule == rule && x.atom == canon)
+        .filter(|x| {
+            x.rule == rule
+                && (x.atom == canon
+                    || (x.atom == "*"
+                        && matches!(reason, Some("no-detector" | "unseen-remainder"))))
+        })
+        .filter(|x| reason.is_none_or(|r| x.reason.as_deref() == Some(r)))
         .filter(|x| match (&x.at, file) {
             (None, _) => true,
             (Some(sel), Some(f)) => gob_walk::selects_unit_or_enclosing::<&str>(sel, f, &[]),

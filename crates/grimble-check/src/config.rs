@@ -296,6 +296,10 @@ pub struct GrimbleTable {
     // frob:ticket 01M6QD4EKJ72F7J6CGQ9AK1STA
     #[config(default = String::new())]
     pub profile: String,
+    /// How a capability use the checker cannot decide (an unresolved edge or argument, a language with no detector, an argument past the fold budget, an unowned callee, a file that does not parse, an unknown dependency) is judged: `error` (default) gates the run for every atom and trust level, passing only through a covering grant with the slot open or an `accept` with `owner`, `until` and `reason=`; `warn` lists it without gating; `trusted-exempt` is a migration value that gates only nodes below `trusted`.
+    // frob:ticket 01M9X0DX1SX4THQS1FKY9WYNG1
+    #[config(default = "error".to_owned())]
+    pub unknowns: String,
 }
 
 /// The environment variable that turns the `DUP005` scan on without editing `grimble.toml`.

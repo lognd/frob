@@ -11,6 +11,11 @@ node crunk : trusted {
   clearance Internal;
   owns "crates/crunk-*/**";
   owns "crates/crunk/**";
+  accept CAP001 atom="env.read" owner=lognd until=2027-03-10 because="the callee receiver type is not statically resolved yet (Rust receiver typing); the use is expected and reviewed" reason="unresolved-edge";
+  accept CAP001 atom="ffi" owner=lognd until=2027-03-10 because="the callee receiver type is not statically resolved yet (Rust receiver typing); the use is expected and reviewed" reason="unresolved-edge";
+  accept CAP001 atom="net.connect" owner=lognd until=2027-03-10 because="the callee receiver type is not statically resolved yet (Rust receiver typing); the use is expected and reviewed" reason="unresolved-edge";
+  accept CAP001 atom="rng" owner=lognd until=2027-03-10 because="the callee receiver type is not statically resolved yet (Rust receiver typing); the use is expected and reviewed" reason="unresolved-edge";
+  accept CAP001 atom="stdio.write" owner=lognd until=2027-03-10 because="the callee receiver type is not statically resolved yet (Rust receiver typing); the use is expected and reviewed" reason="unresolved-edge";
 }
 
 /// The ticket goblin.
@@ -19,6 +24,8 @@ node frob : trusted {
   clearance Internal;
   owns "crates/frob-*/**";
   owns "crates/frob/**";
+  accept CAP001 atom="ffi" owner=lognd until=2027-03-10 because="the callee receiver type is not statically resolved yet (Rust receiver typing); the use is expected and reviewed" reason="unresolved-edge";
+  accept CAP001 atom="net.connect" owner=lognd until=2027-03-10 because="the callee receiver type is not statically resolved yet (Rust receiver typing); the use is expected and reviewed" reason="unresolved-edge";
 }
 
 /// The shared substrate.
@@ -26,6 +33,9 @@ node gob : trusted {
   kind component;
   clearance Internal;
   owns "crates/gob-*/**";
+  accept CAP001 atom="net.connect" owner=lognd until=2027-03-10 because="the callee receiver type is not statically resolved yet (Rust receiver typing); the use is expected and reviewed" reason="unresolved-edge";
+  accept CAP001 atom="clock" owner=lognd until=2027-03-10 because="a warn-level atom the node has no grant for; the use is expected and reviewed" reason="may-only-owner";
+  accept CAP001 atom="stdio.write" owner=lognd until=2027-03-10 because="a warn-level atom the node has no grant for; the use is expected and reviewed" reason="may-only-owner";
 }
 
 /// The design goblin.
@@ -34,6 +44,10 @@ node grimble : trusted {
   clearance Internal;
   owns "crates/grimble-*/**";
   owns "crates/grimble/**";
+  accept CAP001 atom="ffi" owner=lognd until=2027-03-10 because="the callee receiver type is not statically resolved yet (Rust receiver typing); the use is expected and reviewed" reason="unresolved-edge";
+  accept CAP001 atom="process.spawn" owner=lognd until=2027-03-10 because="the callee receiver type is not statically resolved yet (Rust receiver typing); the use is expected and reviewed" reason="unresolved-edge";
+  accept CAP001 atom="rng" owner=lognd until=2027-03-10 because="the callee receiver type is not statically resolved yet (Rust receiver typing); the use is expected and reviewed" reason="unresolved-edge";
+  accept CAP001 atom="stdio.write" owner=lognd until=2027-03-10 because="the callee receiver type is not statically resolved yet (Rust receiver typing); the use is expected and reviewed" reason="unresolved-edge";
 }
 
 /// Everything that is not product code: tests and parity corpora, docs, notes, packs, packaging, CI, fuzz targets, scripts and root metadata.
@@ -57,6 +71,10 @@ node repo_support : trusted {
   owns "proofs/**";
   owns "scripts/**";
   owns "tests/**";
+  accept CAP001 atom="clock" owner=lognd until=2027-03-10 because="the callee receiver type is not statically resolved yet (Rust receiver typing); the use is expected and reviewed" reason="unresolved-edge";
+  accept CAP001 atom="env.read" owner=lognd until=2027-03-10 because="the callee receiver type is not statically resolved yet (Rust receiver typing); the use is expected and reviewed" reason="unresolved-edge";
+  accept CAP001 atom="ffi" owner=lognd until=2027-03-10 because="the callee receiver type is not statically resolved yet (Rust receiver typing); the use is expected and reviewed" reason="unresolved-edge";
+  accept CAP001 atom="unknown-callee" owner=lognd until=2027-03-10 because="the callee receiver type is not statically resolved yet (Rust receiver typing); the use is expected and reviewed" reason="unresolved-edge";
   may fs.read because="repo support code (tests, scripts, packaging, fuzz targets) reads the repository tree and fixtures";
   may fs.write because="repo support code (tests, scripts, packaging) writes temp dirs, generated files and build outputs";
   may net.connect("*") because="support tests reach loopback listeners and release scripts reach api.github.com and github.com; the hosts are not statically resolvable yet" until=2027-03-31;

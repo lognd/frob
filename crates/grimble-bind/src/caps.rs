@@ -3723,6 +3723,28 @@ fn env_level(cx: &Cx<'_>, e: &crate::model::Entity, atom: &str, us: &[&Use]) -> 
     )
 }
 
+/// Why a flagged use is undecidable, or `None` when its finding is a decided denial.
+// frob:ticket 01M9X0DXEKKWG38QJS3PHSRJW8
+fn undecided_reason(cov: &Coverage, must: bool, u: &Use) -> Option<Reason> {
+    let decided = must && u.certain;
+    match cov {
+        Coverage::Covered => None,
+        Coverage::Uncovered | Coverage::Mismatch { .. } if decided => None,
+        Coverage::Uncovered if !u.certain => Some(Reason::UnresolvedEdge),
+        Coverage::Uncovered | Coverage::Mismatch { .. } => Some(Reason::MayOnlyOwner),
+        Coverage::Unknown { .. } => Some(Reason::UnresolvedArgument),
+    }
+}
+
+/// The hint every undecidable-use finding ends with: how it can pass.
+// frob:ticket 01M9X0DXEKKWG38QJS3PHSRJW8
+fn pass_hint(reason: Reason) -> String {
+    format!(
+        "; an undecidable use fails closed: grant the atom with the slot open, or `accept CAP001 atom=... owner=... until=... because=... reason=\"{}\"`",
+        reason.code()
+    )
+}
+
 /// Argument findings keyed by (atom, observed argument or None when unfolded, granted arguments).
 type ByArg<'a> = BTreeMap<(&'a str, Option<String>, Vec<String>), Vec<&'a Use>>;
 
@@ -3765,7 +3787,8 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
         .filter(|e| e.kind == EntityKind::Node && !e.external && e.owns_code())
     {
         let site = Some((e.file.as_str(), (e.span.start, e.span.end)));
-        let low = below_trusted(e);
+        // frob:ticket 01M9X0DX1SX4THQS1FKY9WYNG1
+        let low = cx.unknown_gates(e);
         out.count("CAP001", 1);
         for (set, must) in [(&uses.lo, true), (&uses.hi, false)] {
             let Some(found) = set.get(&e.anchor) else {
@@ -3798,7 +3821,24 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                     }
                     Coverage::Mismatch { .. } | Coverage::Unknown { .. } => true,
                 };
-                if !flagged || crate::model::silenced(e, "CAP001", &u.atom, Some(&u.file), today) {
+                if !flagged {
+                    continue;
+                }
+                // frob:ticket 01M9X0DXEKKWG38QJS3PHSRJW8
+                // A decided finding yields to any active accept; an undecidable use yields only to
+                // an accept that names its `reason=` code.
+                let parked = match undecided_reason(&cov, must, u) {
+                    None => crate::model::silenced(e, "CAP001", &u.atom, Some(&u.file), today),
+                    Some(r) => crate::model::silenced_undecided(
+                        e,
+                        "CAP001",
+                        &u.atom,
+                        Some(&u.file),
+                        today,
+                        r.code(),
+                    ),
+                };
+                if parked {
                     continue;
                 }
                 match cov {
@@ -3875,9 +3915,10 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                             "CAP001",
                             Reason::UnresolvedArgument,
                             &format!(
-                                "`{atom}` is used by `{}` with an argument that cannot be resolved statically, so the granted arguments ({allowed}) cannot be checked: {}; to resolve it, pass a string literal or a constant the analysis can fold, or drop the argument from the `may {atom}` grant",
+                                "`{atom}` is used by `{}` with an argument that cannot be resolved statically, so the granted arguments ({allowed}) cannot be checked: {}; to resolve it, pass a string literal or a constant the analysis can fold, or drop the argument from the `may {atom}` grant{}",
                                 e.anchor,
-                                list(&us)
+                                list(&us),
+                                pass_hint(Reason::UnresolvedArgument)
                             ),
                             &anchor,
                             site,
@@ -3914,10 +3955,11 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                         "CAP001",
                         Reason::UnresolvedEdge,
                         &format!(
-                            "`{atom}` may be used by `{}` with no grant; {}: {}",
+                            "`{atom}` may be used by `{}` with no grant; {}: {}{}",
                             e.anchor,
                             unresolved_why(atom),
-                            list(&us)
+                            list(&us),
+                            pass_hint(Reason::UnresolvedEdge)
                         ),
                         &anchor,
                         site,
@@ -3931,9 +3973,10 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                         "CAP001",
                         Reason::MayOnlyOwner,
                         &format!(
-                            "`{atom}` may be used by `{}` with no grant; the code is owned only at May: {}",
+                            "`{atom}` may be used by `{}` with no grant; the code is owned only at May: {}{}",
                             e.anchor,
-                            list(&us)
+                            list(&us),
+                            pass_hint(Reason::MayOnlyOwner)
                         ),
                         &anchor,
                         site,
@@ -3952,6 +3995,8 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
 // frob:ticket 01M9PZBWBW3637AQ0XZA4DJC17
 fn cap001_unowned(cx: &Cx<'_>, uses: &Uses, out: &mut Output) {
     out.count("CAP001", 1);
+    // frob:ticket 01M9X0DX1SX4THQS1FKY9WYNG1
+    let gates = cx.unowned_unknown_gates();
     // (atom, receiver unresolved, owner hidden) -> uses
     let mut by_atom: BTreeMap<(&str, bool, bool), Vec<&Use>> = BTreeMap::new();
     for (set, hidden) in [(&uses.unowned, false), (&uses.unseen, true)] {
@@ -3967,7 +4012,7 @@ fn cap001_unowned(cx: &Cx<'_>, uses: &Uses, out: &mut Output) {
             let anchor = format!("cap/unowned/{atom}");
             deny(
                 out,
-                false,
+                gates,
                 level_of(cx, atom),
                 format!(
                     "unowned code uses `{atom}`; no node owns it, so nothing grants it ({} use(s)): {}{}",
@@ -3980,7 +4025,9 @@ fn cap001_unowned(cx: &Cx<'_>, uses: &Uses, out: &mut Output) {
             );
         } else if hidden {
             let anchor = format!("cap/unowned/{atom}/hidden");
-            out.unresolved(
+            emit_unresolved(
+                out,
+                gates,
                 "CAP001",
                 Reason::UnseenRemainder,
                 &format!(
@@ -3992,7 +4039,9 @@ fn cap001_unowned(cx: &Cx<'_>, uses: &Uses, out: &mut Output) {
             );
         } else {
             let anchor = format!("cap/unowned/{atom}/receiver");
-            out.unresolved(
+            emit_unresolved(
+                out,
+                gates,
                 "CAP001",
                 Reason::UnresolvedEdge,
                 &format!(
@@ -4089,9 +4138,12 @@ fn report_no_detector(
                 continue;
             }
             tracing::warn!(node = %e.anchor, atom = %a, lang, "pack atom has no detector for the language; not enforced");
-            out.unresolved(
+            // frob:ticket 01M9X0DX1SX4THQS1FKY9WYNG1
+            emit_unresolved(
+                out,
+                cx.unknown_gates(e),
                 "CAP002",
-                Reason::Fidelity,
+                Reason::NoDetector,
                 &format!(
                     "`{a}` is granted to `{}` but no pack detector covers it in {lang} (no-detector); its use in {lang} code is not enforced",
                     e.anchor
@@ -4347,8 +4399,8 @@ fn cap004(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], out: &mut Output) {
                     "`{}` uses `{}` in code a template excuse covers (because \"{}\"); an excuse never masks an observed use: {list}",
                     c.node, c.atom, c.because
                 );
-                // The same gate CAP001 applies: an excuse never downgrades an Unresolved below `trusted`.
-                let low = below_trusted(e);
+                // The same gate CAP001 applies: an excuse never downgrades an Unresolved.
+                let low = cx.unknown_gates(e);
                 if c.certain {
                     let anchor = format!("cap/{}/{}/excused", c.node, c.atom);
                     out.fire("CAP004", Severity::Error, what, &anchor, None);
@@ -4605,7 +4657,7 @@ fn lang_has_no_detector(cx: &Cx<'_>, lang: &str) -> bool {
 /// One Unresolved per node (ticket 01M5XNNHET0VW6RFJAF0QH7RRS) that owns executable code in a
 /// language with no capability detector at all: its uses cannot be judged, so the node must not
 /// read as clean. The message names the languages and every atom left unknown.
-fn cap_no_detector(cx: &Cx<'_>, out: &mut Output) {
+fn cap_no_detector(cx: &Cx<'_>, today: gob_time::Day, out: &mut Output) {
     for e in cx
         .model
         .entities
@@ -4645,21 +4697,31 @@ fn cap_no_detector(cx: &Cx<'_>, out: &mut Output) {
                     .cloned(),
             );
         }
-        let list = langs.iter().cloned().collect::<Vec<_>>().join(", ");
         let names = atoms.iter().cloned().collect::<Vec<_>>().join(", ");
-        tracing::warn!(node = %e.anchor, langs = %list, "node owns code in a language with no capability detector");
-        // frob:ticket 01M9P4T6D0F8QN8H54HZY40A1E
-        // required: an unscanned language must gate the run, not exit 0
-        out.unresolved_required(
-            "CAP001",
-            Reason::Fidelity,
-            &format!(
-                "`{}` owns {list} code but no capability detector covers that language (no-detector); its use of {names} is unknown, not clean",
-                e.anchor
-            ),
-            &format!("cap/{}/no-detector", e.anchor),
-            Some((e.file.as_str(), (e.span.start, e.span.end))),
-        );
+        // frob:ticket 01M9X0DX1SX4THQS1FKY9WYNG1
+        // One finding per node and language, so an `accept` names one language and a new language
+        // is a new finding.
+        for lang in langs {
+            if crate::model::silenced_undecided(e, "CAP001", "*", None, today, "no-detector") {
+                continue;
+            }
+            tracing::warn!(node = %e.anchor, %lang, "node owns code in a language with no capability detector");
+            // frob:ticket 01M9P4T6D0F8QN8H54HZY40A1E
+            // gates under `error` and `trusted-exempt`: an unscanned language must not exit 0
+            emit_unresolved(
+                out,
+                cx.unowned_unknown_gates(),
+                "CAP001",
+                Reason::NoDetector,
+                &format!(
+                    "`{}` owns {lang} code but no capability detector covers that language (no-detector); its use of {names} is unknown, not clean{}",
+                    e.anchor,
+                    pass_hint(Reason::NoDetector)
+                ),
+                &format!("cap/{}/no-detector/{lang}", e.anchor),
+                Some((e.file.as_str(), (e.span.start, e.span.end))),
+            );
+        }
     }
 }
 
@@ -4717,7 +4779,7 @@ fn html_has_inline_script(src: &str) -> bool {
 // frob:ticket 01M9P4T6D0F8QN8H54HZY40A1E
 /// One required Unresolved per node file holding an inline `<script>`: the script body is code
 /// the capability scan does not read, so the node must not read as clean.
-fn cap_inline_script(cx: &Cx<'_>, out: &mut Output) {
+fn cap_inline_script(cx: &Cx<'_>, today: gob_time::Day, out: &mut Output) {
     for e in cx
         .model
         .entities
@@ -4740,15 +4802,77 @@ fn cap_inline_script(cx: &Cx<'_>, out: &mut Output) {
             if f.language != "html" || !f.source().is_some_and(|s| html_has_inline_script(&s)) {
                 continue;
             }
+            if crate::model::silenced_undecided(e, "CAP001", "*", Some(path), today, "no-detector")
+            {
+                continue;
+            }
             tracing::warn!(node = %e.anchor, file = path, "inline script is not scanned");
-            out.unresolved_required(
+            emit_unresolved(
+                out,
+                cx.unowned_unknown_gates(),
                 "CAP001",
-                Reason::Fidelity,
+                Reason::NoDetector,
                 &format!(
-                    "`{}` owns `{path}` with an inline `<script>` that no capability detector reads (inline-script); its uses are unknown, not clean",
-                    e.anchor
+                    "`{}` owns `{path}` with an inline `<script>` that no capability detector reads (inline-script); its uses are unknown, not clean{}",
+                    e.anchor,
+                    pass_hint(Reason::NoDetector)
                 ),
                 &format!("cap/{}/inline-script/{path}", e.anchor),
+                Some((path, (0, 0))),
+            );
+        }
+    }
+}
+
+/// One Unresolved per owned file of a detector language that did not read or parse cleanly: the
+/// uses in the unseen part are unknown, not absent (a parse failure never reads as clean).
+// frob:ticket 01M9X0DX1SX4THQS1FKY9WYNG1
+fn cap_unparsed(cx: &Cx<'_>, today: gob_time::Day, out: &mut Output) {
+    for e in cx
+        .model
+        .entities
+        .values()
+        .filter(|e| e.kind == EntityKind::Node && !e.external && e.owns_code())
+    {
+        let mut files: BTreeSet<&str> = BTreeSet::new();
+        for uo in cx.owners.units.values() {
+            let Owner::Must(n) = &uo.merged.owner else {
+                continue;
+            };
+            if n.as_str() == e.anchor {
+                files.insert(uo.file.as_str());
+            }
+        }
+        for path in files {
+            let Some(f) = cx.code.file(path) else {
+                continue;
+            };
+            // `unreadable` is a read or fold failure; `has_unseen` also counts unexpanded macro
+            // regions, which the per-use findings already report.
+            if f.is_opaque() || !f.unreadable {
+                continue;
+            }
+            if crate::model::silenced_undecided(
+                e,
+                "CAP001",
+                "*",
+                Some(path),
+                today,
+                "unseen-remainder",
+            ) {
+                continue;
+            }
+            tracing::warn!(node = %e.anchor, file = path, "owned file did not parse cleanly");
+            emit_unresolved(
+                out,
+                cx.unknown_gates(e),
+                "CAP001",
+                Reason::UnseenRemainder,
+                &format!(
+                    "`{}` owns `{path}`, which did not parse cleanly (unseen-remainder); the capability uses in the unread part are unknown, not clean; fix the syntax, or `accept CAP001 atom=\"*\" owner=... until=... because=... reason=\"unseen-remainder\"`",
+                    e.anchor
+                ),
+                &format!("cap/{}/unparsed/{path}", e.anchor),
                 Some((path, (0, 0))),
             );
         }
@@ -4850,10 +4974,27 @@ fn claim004(cx: &Cx<'_>, uses: &Uses, out: &mut Output) {
                 out.fire("CLAIM004", Severity::Error, what, &anchor, None);
             } else if must {
                 let anchor = format!("{}/never/receiver", e.anchor);
-                out.unresolved("CLAIM004", Reason::UnresolvedEdge, &what, &anchor, None);
+                // frob:ticket 01M9X0DX1SX4THQS1FKY9WYNG1
+                emit_unresolved(
+                    out,
+                    cx.unowned_unknown_gates(),
+                    "CLAIM004",
+                    Reason::UnresolvedEdge,
+                    &what,
+                    &anchor,
+                    None,
+                );
             } else {
                 let anchor = format!("{}/never/may", e.anchor);
-                out.unresolved("CLAIM004", Reason::MayOnlyOwner, &what, &anchor, None);
+                emit_unresolved(
+                    out,
+                    cx.unowned_unknown_gates(),
+                    "CLAIM004",
+                    Reason::MayOnlyOwner,
+                    &what,
+                    &anchor,
+                    None,
+                );
             }
         }
     }
@@ -5092,8 +5233,9 @@ pub fn evaluate_on(cx: &Cx<'_>, today: gob_time::Day, out: &mut Output) {
     let excuses = template_excuses(cx);
     cap001(cx, &uses, &excuses, today, out);
     cap001_unowned(cx, &uses, out);
-    cap_no_detector(cx, out);
-    cap_inline_script(cx, out);
+    cap_no_detector(cx, today, out);
+    cap_inline_script(cx, today, out);
+    cap_unparsed(cx, today, out);
     cap002(cx, &uses, today, out);
     cap004(cx, &uses, &excuses, out);
     sys012(cx, &excuses, out);
@@ -5256,6 +5398,7 @@ mod cell_tests {
             packs: &files.packs,
             pack_severity: &files.pack_severity,
             grant_ledger: None,
+            unknowns: files.unknowns,
         };
         let mut out = Output::default();
         let cells = grant_cells(&cx, &mut out);
@@ -5340,6 +5483,7 @@ mod cell_tests {
             packs: &files.packs,
             pack_severity: &files.pack_severity,
             grant_ledger: None,
+            unknowns: files.unknowns,
         };
         let mut out = Output::default();
         match today {
@@ -5548,9 +5692,10 @@ def go():
 
     // frob:ticket 01M8MA2YN20NS2TT93C2A59NJG
     // frob:tests crates/grimble-bind/src/caps.rs::emit_unresolved
-    /// A warn-level use below `trusted` is a required Unresolved; in a trusted node it is not.
+    // frob:ticket 01M9X0DX1SX4THQS1FKY9WYNG1
+    /// An undecidable use fails closed by default at every trust level: required Unresolved.
     #[test]
-    fn an_unresolved_use_below_trusted_is_required() {
+    fn an_unresolved_use_is_required_at_every_trust_level() {
         fn unresolved(o: &Output) -> Vec<&crate::BindFinding> {
             o.findings
                 .iter()
@@ -5567,7 +5712,7 @@ def go():
         );
         assert!(!unresolved(&high).is_empty(), "{:?}", high.findings);
         assert!(
-            unresolved(&high).iter().all(|f| !f.required),
+            unresolved(&high).iter().all(|f| f.required),
             "{:?}",
             high.findings
         );

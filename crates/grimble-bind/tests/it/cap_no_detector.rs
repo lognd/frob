@@ -35,7 +35,7 @@ fn no_detector(files: &[(&str, &str)]) -> Vec<String> {
     bind_files(files)
         .findings
         .iter()
-        .filter(|f| f.rule == "CAP001" && f.anchor == "cap/node/a/no-detector")
+        .filter(|f| f.rule == "CAP001" && f.anchor.starts_with("cap/node/a/no-detector"))
         .map(|f| f.message.clone())
         .collect()
 }
@@ -45,7 +45,7 @@ fn cap001(files: &[(&str, &str)]) -> Vec<(String, bool)> {
     bind_files(files)
         .findings
         .iter()
-        .filter(|f| f.rule == "CAP001" && f.anchor != "cap/node/a/no-detector")
+        .filter(|f| f.rule == "CAP001" && !f.anchor.starts_with("cap/node/a/no-detector"))
         .map(|f| {
             (
                 f.anchor.trim_start_matches("cap/node/a/").to_owned(),
@@ -154,14 +154,24 @@ fn an_html_page_without_executable_inline_script_is_quiet() {
 
 // frob:tests crates/grimble-bind/src/caps.rs::evaluate
 #[test]
-fn nodet_several_unmeasured_files_report_once_per_node() {
+fn nodet_several_unmeasured_files_report_once_per_node_and_language() {
     let m = no_detector(&[
         ("src/a.zsh", "echo a\n"),
         ("src/b.zsh", "echo b\n"),
         ("src/Dockerfile", "FROM alpine\n"),
     ]);
+    assert_eq!(m.len(), 2, "{m:?}");
+    assert!(m.iter().any(|x| x.contains("dockerfile code")), "{m:?}");
+    assert!(m.iter().any(|x| x.contains("zsh code")), "{m:?}");
+}
+
+// frob:ticket 01M9X0DX1SX4THQS1FKY9WYNG1
+// frob:tests crates/grimble-bind/src/caps.rs::cap_no_detector
+#[test]
+fn nodet_is_required_even_in_a_trusted_node() {
+    let m = anchored(&[("src/run.zsh", "echo a\n")], "no-detector");
     assert_eq!(m.len(), 1, "{m:?}");
-    assert!(m[0].contains("dockerfile, zsh"), "{m:?}");
+    assert!(m[0].0, "a trusted node's no-detector gates: {m:?}");
 }
 
 // frob:tests crates/grimble-bind/src/caps.rs::evaluate

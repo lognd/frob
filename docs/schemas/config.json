@@ -1321,6 +1321,11 @@
           "default": false,
           "description": "Deprecated no-op: every grimble rule is an Error (rules.md 6.1.6); still accepted, logs a deprecation, removed after one release.",
           "type": "boolean"
+        },
+        "unknowns": {
+          "default": "error",
+          "description": "How a capability use the checker cannot decide (an unresolved edge or argument, a language with no detector, an argument past the fold budget, an unowned callee, a file that does not parse, an unknown dependency) is judged: `error` (default) gates the run for every atom and trust level, passing only through a covering grant with the slot open or an `accept` with `owner`, `until` and `reason=`; `warn` lists it without gating; `trusted-exempt` is a migration value that gates only nodes below `trusted`.",
+          "type": "string"
         }
       },
       "type": "object"

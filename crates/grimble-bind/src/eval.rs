@@ -50,6 +50,27 @@ pub struct Cx<'a> {
     pub pack_severity: &'a BTreeMap<String, BTreeMap<String, String>>,
     /// The grant approvals ledger; `None` when the repository keeps none (CAP005 off).
     pub grant_ledger: Option<&'a crate::grant_ack::Ledger>,
+    /// `[grimble] unknowns`: whether an undecidable capability use gates the run.
+    // frob:ticket 01M9X0DX1SX4THQS1FKY9WYNG1
+    pub unknowns: grimble_model::Unknowns,
+}
+
+impl Cx<'_> {
+    /// True when an undecidable capability use in `e` gates the run (`[grimble] unknowns`).
+    // frob:ticket 01M9X0DX1SX4THQS1FKY9WYNG1
+    pub(crate) fn unknown_gates(&self, e: &Entity) -> bool {
+        match self.unknowns {
+            grimble_model::Unknowns::Error => true,
+            grimble_model::Unknowns::Warn => false,
+            grimble_model::Unknowns::TrustedExempt => crate::caps::below_trusted(e),
+        }
+    }
+
+    /// True when an undecidable use that no node owns gates the run.
+    // frob:ticket 01M9X0DX1SX4THQS1FKY9WYNG1
+    pub(crate) fn unowned_unknown_gates(&self) -> bool {
+        self.unknowns != grimble_model::Unknowns::Warn
+    }
 }
 
 /// The findings and subject counts of one evaluation.

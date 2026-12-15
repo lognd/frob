@@ -316,6 +316,12 @@ pub fn read_models(
     let model = grimble_bind::rules::METAS
         .iter()
         .fold(model, |m, def| m.with_rule(def.id));
+    // frob:ticket 01M9X0DX1SX4THQS1FKY9WYNG1
+    // An unknown spelling fails closed: it reads as the default `error`.
+    let unknowns = grimble_model::Unknowns::parse(&table.unknowns).unwrap_or_else(|| {
+        tracing::warn!(value = %table.unknowns, "`[grimble] unknowns` is not error, warn or trusted-exempt; using error");
+        grimble_model::Unknowns::Error
+    });
     model
         .with_declared_roots(table.models.clone())
         .with_default_proof(&table.default_proof)
@@ -326,6 +332,7 @@ pub fn read_models(
                 .min(grimble_model::check::MAX_ACCEPT_MAX_DAYS),
         )
         .with_profile(&table.profile)
+        .with_unknowns(unknowns)
 }
 
 /// Build the binding relation over `entries` with the `[grimble]` knobs in force.

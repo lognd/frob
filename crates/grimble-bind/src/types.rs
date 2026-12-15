@@ -170,6 +170,12 @@ pub enum Reason {
     UnresolvedEdge,
     /// A call argument cannot be resolved statically, so an argument-scoped grant cannot be checked.
     UnresolvedArgument,
+    /// No enabled detector covers the language (or the pack atom in it), so its uses are unknown.
+    // frob:ticket 01M9X0DX1SX4THQS1FKY9WYNG1
+    NoDetector,
+    /// A dependency, package or macro the analysis does not know, so what it does is unknown.
+    // frob:ticket 01M9X0DX1SX4THQS1FKY9WYNG1
+    UnknownDep,
 }
 
 impl Reason {
@@ -184,6 +190,8 @@ impl Reason {
             Self::LockUnreadable => "lock-unreadable",
             Self::UnresolvedEdge => "unresolved-edge",
             Self::UnresolvedArgument => "unresolved-argument",
+            Self::NoDetector => "no-detector",
+            Self::UnknownDep => "unknown-dep",
         }
     }
 }
@@ -200,6 +208,8 @@ impl Reason {
             Self::LockUnreadable,
             Self::UnresolvedEdge,
             Self::UnresolvedArgument,
+            Self::NoDetector,
+            Self::UnknownDep,
         ]
         .into_iter()
         .find(|r| r.code() == code)
@@ -218,6 +228,8 @@ impl Reason {
             UnresolvedReason::Opaque(code) if code == "unresolved-argument" => {
                 Self::UnresolvedArgument
             }
+            UnresolvedReason::Opaque(code) if code == "no-detector" => Self::NoDetector,
+            UnresolvedReason::Opaque(code) if code == "unknown-dep" => Self::UnknownDep,
             _ => return None,
         })
     }
@@ -225,9 +237,10 @@ impl Reason {
     /// The typed reason [`gob_rules::Finding::reason`] carries for this binding reason.
     pub fn typed(self) -> UnresolvedReason {
         match self {
-            Self::UnseenRemainder | Self::UnresolvedArgument => {
-                UnresolvedReason::Opaque(self.code().to_owned())
-            }
+            Self::UnseenRemainder
+            | Self::UnresolvedArgument
+            | Self::NoDetector
+            | Self::UnknownDep => UnresolvedReason::Opaque(self.code().to_owned()),
             Self::MayOnlyOwner => UnresolvedReason::EdgeMay,
             Self::Fidelity => UnresolvedReason::Fidelity,
             Self::InferenceUnavailable => UnresolvedReason::Partial,
@@ -309,7 +322,7 @@ impl BindFinding {
             let error = if self.reason == Some(Reason::UnresolvedArgument) {
                 "an argument-restricted grant cannot be checked against a non-literal argument, so it gates the run at any trust level"
             } else {
-                "an unresolved use or edge in a node below `trusted` is not a pass"
+                "an undecidable capability use fails closed: grant it, or accept it with a `reason=` code"
             };
             finding.with_required(RequiredReason::EvaluationFailed {
                 rule: self.rule.to_owned(),

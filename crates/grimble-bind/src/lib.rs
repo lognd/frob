@@ -364,6 +364,7 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
         packs: &input.model.packs,
         pack_severity: &input.model.pack_severity,
         grant_ledger: grant_ledger.as_ref(),
+        unknowns: input.model.unknowns,
     };
     let not_applicable = inapplicable_verdicts(&model, &rel, &graph, &lock);
     let mut out = eval::evaluate(&cx);

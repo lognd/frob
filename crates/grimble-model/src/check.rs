@@ -221,6 +221,17 @@ pub const GUARD_RULES: [(&str, &str); 7] = [
     ("SYS003", "fix the binding the message names"),
 ];
 
+/// The reason codes a capability exception's `reason=` may name: the kinds of undecidable use it passes.
+// frob:ticket 01M9X0DXEKKWG38QJS3PHSRJW8
+pub const UNKNOWN_REASONS: [&str; 6] = [
+    "unresolved-edge",
+    "unresolved-argument",
+    "may-only-owner",
+    "no-detector",
+    "unknown-dep",
+    "unseen-remainder",
+];
+
 /// The default longest an `accept` may run, in days (`[grimble] accept_max_days`).
 pub const DEFAULT_ACCEPT_MAX_DAYS: u32 = 90;
 
@@ -2025,6 +2036,9 @@ impl<'a> Checker<'a> {
             }
             optional.retain(|k| *k != "until");
             optional.push("at");
+            // frob:ticket 01M9X0DXEKKWG38QJS3PHSRJW8
+            // The kind of undecidable use the exception passes; an unknown is parked only with it.
+            optional.push("reason");
         }
         if let Some((_, fix)) = GUARD_RULES.iter().find(|(r, _)| *r == x.rule.text) {
             self.raise(
@@ -2081,6 +2095,9 @@ impl<'a> Checker<'a> {
                 ("because" | "atom", Value::Str(s)) => !s.trim().is_empty(),
                 ("owner", v) => owner_ok(v),
                 ("at", Value::Str(s)) => parse_exception_at(s).is_some(),
+                ("reason", Value::Str(s) | Value::Ident(s)) => {
+                    UNKNOWN_REASONS.contains(&s.as_str())
+                }
                 ("ticket", Value::Str(s)) => is_full_ulid(s),
                 ("until", Value::Date(d)) => date_ok(d),
                 _ => false,
@@ -2091,7 +2108,7 @@ impl<'a> Checker<'a> {
                     None,
                     file,
                     a.value.span,
-                    format!("`{k}=` is malformed (because: non-blank string, owner: identifier or email, atom: non-empty string, at: selector string, ticket: full ULID string, until: calendar date)"),
+                    format!("`{k}=` is malformed (because: non-blank string, owner: identifier or email, atom: non-empty string, at: selector string, reason: one of {}, ticket: full ULID string, until: calendar date)", UNKNOWN_REASONS.join(", ")),
                     anchor,
                 );
             }

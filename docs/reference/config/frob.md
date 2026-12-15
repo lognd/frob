@@ -242,6 +242,7 @@ Materialized: yes.
 | `rename_min_tokens` | `u64` | `12` | no | A Body with fewer tokens than this cannot be paired as a rename (binding.md 5.4 item 3). |
 | `require_ledger` | `bool` | `false` | no | The grant approvals ledger `grimble.grants.toml` must exist: when true its absence (deleted, never committed) is a CAP005 Error on every run, not only the run after the deletion. |
 | `strict` | `bool` | `false` | no | Deprecated no-op: every grimble rule is an Error (rules.md 6.1.6); still accepted, logs a deprecation, removed after one release. |
+| `unknowns` | `String` | `"error"` | no | How a capability use the checker cannot decide (an unresolved edge or argument, a language with no detector, an argument past the fold budget, an unowned callee, a file that does not parse, an unknown dependency) is judged: `error` (default) gates the run for every atom and trust level, passing only through a covering grant with the slot open or an `accept` with `owner`, `until` and `reason=`; `warn` lists it without gating; `trusted-exempt` is a migration value that gates only nodes below `trusted`. |
 
 ## `[invariants]`
 

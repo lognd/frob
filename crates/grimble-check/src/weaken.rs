@@ -63,6 +63,13 @@ pub fn collect(
             grimble_model::check::DEFAULT_ACCEPT_MAX_DAYS
         ));
     }
+    // frob:ticket 01M9X0DX1SX4THQS1FKY9WYNG1
+    if model.unknowns != grimble_model::Unknowns::Error {
+        out.push(format!(
+            "`[grimble] unknowns = \"{}\"` lets an undecidable capability use pass without a grant or an `accept`; the default `error` fails closed",
+            model.unknowns.text()
+        ));
+    }
     out.extend(excluded_owned(root, model, walked));
     if baseline.key_count() > 0 {
         out.push(format!(
