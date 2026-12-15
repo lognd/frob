@@ -7,8 +7,8 @@ priority = "medium"
 points = 1
 reporter = "lognd"
 created = "2026-12-13T16:59:51Z"
-updated = "2026-12-14T22:52:41Z"
-labels = ["no-story"]
+updated = "2026-12-15T15:35:02Z"
+labels = ["no-story", "no-criteria"]
 +++
 
 Pilot21. After crunk init, crunk check enforces many core rules, yet crunk rule catalog --text prints a single line 'no pack is switched on in [packs]' and no rule list. A new user trying to discover rule ids reads this as 'no rules'. Expected: catalog lists the core rules (or the message says 'core rules: see crunk explain RULE / docs/reference/rules').
