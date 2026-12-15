@@ -2,7 +2,8 @@
 id = "01M9NMGBZ5P1QAF803MGXF50YB"
 title = "crunk serve: the crunk_check MCP tool always fails with unexpected argument '--skip-tools'"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "high"
 points = 3
 reporter = "lognd"
