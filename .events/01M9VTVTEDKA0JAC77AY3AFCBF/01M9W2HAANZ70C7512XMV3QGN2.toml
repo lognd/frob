@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "done"
+reason = "retroactive closeout: Fixed in 29e2749406 (frob init uses a fallback author when no git identity exists); regression test init_creates_the_ticket_branch_on_a_host_with_no_git_identity passes"
+at = "2026-12-15T05:24:20Z"
+actor = "lognd"
+rev = 1
