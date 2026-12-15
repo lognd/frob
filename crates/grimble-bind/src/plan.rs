@@ -616,7 +616,8 @@ fn not_evidence_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
 
 /// PLAN006 for an impl of an `idempotent` step: it owes a test that calls its unit twice with a shared argument.
 ///
-/// Assertions are not read yet (evidence-strength.md slice 3); only the repeated call is checked.
+/// The test repeats the call with a shared unmodified argument and asserts on the second result or a later state read
+/// (evidence-strength.md slice 3, step-properties.md 3.1).
 // frob:ticket 01M9WXZ80AX255ZB5S864DVW47
 fn idempotent_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
     let step_idem = n
@@ -676,7 +677,7 @@ fn idempotent_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
         }
         for t in c.test_hits() {
             for target in &targets {
-                match reach.repeats(&t.symref, target) {
+                match reach.idempotent(&t.symref, target) {
                     Repeat::Yes => return Vec::new(),
                     Repeat::Unknown => undecided = true,
                     Repeat::No(w) => why.push(format!("{}: {w}", t.symref)),
@@ -694,7 +695,7 @@ fn idempotent_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
     why.dedup();
     fire(
         format!(
-            "{} implements an idempotent step but no cited test calls it twice with a shared argument ({})",
+            "{} implements an idempotent step but no cited test calls it twice with a shared argument and asserts on the second result ({})",
             n.name,
             why.join("; ")
         ),
@@ -1248,6 +1249,57 @@ fn edge_json(e: &PlanEdge) -> Value {
         v["scenario"] = json!(s);
     }
     v
+}
+
+/// The evidence items of every planning entity for the plan graph (evidence-strength.md 5.1, slice 3).
+///
+/// Per anchor, one object per cited test unit of each `verified_by` clause: `{clause, for, unit, kind,
+/// asserts, assertion_sites, via_helper}`; a clause that cites only non-stub cases gives one `{clause,
+/// for, case: true, kind: "test"}` object. `kind` is `test`, `property` or `static`; `differential` needs
+/// a case runner with an `oracle` (slice 7). The level and the `counts` verdict follow with slices 5 and 6.
+// frob:ticket 01M9X0DNS8YE3DKM6SFW2G4ECA
+pub fn evidence_items(
+    model: &Model,
+    rel: &Relation,
+    reach: Reach<'_>,
+) -> BTreeMap<String, Vec<Value>> {
+    let mut out: BTreeMap<String, Vec<Value>> = BTreeMap::new();
+    if model.plan.is_empty() {
+        return out;
+    }
+    let cx = Cx::build(model, rel);
+    for n in cx.nodes.values() {
+        for c in n.clauses.iter().filter(|c| c.realization_kind.is_none()) {
+            let Some(r) = cx.results.get(c.anchor.as_str()) else {
+                continue;
+            };
+            let target = match &c.pair {
+                Some(ClauseFor::Pair(p)) => json!(p),
+                Some(ClauseFor::Idempotent) => json!("idempotent"),
+                None => Value::Null,
+            };
+            let list = out.entry(n.anchor.clone()).or_default();
+            for hit in r.test_hits() {
+                let item = reach.item(&hit.symref);
+                list.push(json!({
+                    "clause": c.anchor,
+                    "for": target,
+                    "unit": item.unit,
+                    "kind": item.kind.word(),
+                    "asserts": item.asserts.word(),
+                    "assertion_sites": item.sites,
+                    "via_helper": item.via_helper,
+                }));
+            }
+            if r.case_ok {
+                list.push(json!({
+                    "clause": c.anchor, "for": target, "case": true, "kind": "test",
+                }));
+            }
+        }
+    }
+    out.retain(|_, v| !v.is_empty());
+    out
 }
 
 /// Compute statuses, roll-ups, edges and obligations of the planning graph.

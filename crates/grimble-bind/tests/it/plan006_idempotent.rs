@@ -103,18 +103,147 @@ fn two_calls_with_different_arguments_fire() {
 
 // frob:tests crates/grimble-bind/src/plan.rs::idempotent_obs
 #[test]
-fn two_calls_sharing_an_argument_pass() {
+fn two_calls_sharing_an_argument_with_an_assertion_pass() {
     let hits = run(
         Some("test_pay.py::test_a"),
-        "def test_a():\n    charge(\"o\")\n    charge(\"o\")\n",
+        "def test_a():\n    r1 = charge(\"o\")\n    r2 = charge(\"o\")\n    assert r2 == r1\n",
     );
     assert!(hits.is_empty(), "{hits:?}");
 }
 
 // frob:tests crates/grimble-bind/src/plan.rs::idempotent_obs
 #[test]
+fn a_repeated_call_asserting_nothing_fires() {
+    let hits = run(
+        Some("test_pay.py::test_a"),
+        "def test_a():\n    charge(\"o\")\n    charge(\"o\")\n",
+    );
+    assert_eq!(hits.len(), 1, "{hits:?}");
+    assert!(hits[0].contains("no-assertion"), "{hits:?}");
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::idempotent_obs
+#[test]
+fn an_assertion_on_the_first_result_only_fires() {
+    let hits = run(
+        Some("test_pay.py::test_a"),
+        "def test_a():\n    r1 = charge(\"o\")\n    charge(\"o\")\n    assert r1 == \"o\"\n",
+    );
+    assert_eq!(hits.len(), 1, "{hits:?}");
+    assert!(hits[0].contains("assertion-before-second-call"), "{hits:?}");
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::idempotent_obs
+#[test]
+fn an_assertion_before_the_second_call_fires() {
+    let hits = run(
+        Some("test_pay.py::test_a"),
+        "def test_a():\n    r1 = charge(\"o\")\n    assert r1 == \"o\"\n    charge(\"o\")\n",
+    );
+    assert_eq!(hits.len(), 1, "{hits:?}");
+    assert!(hits[0].contains("assertion-before-second-call"), "{hits:?}");
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::idempotent_obs
+#[test]
+fn an_assertion_on_a_state_read_after_the_second_call_passes() {
+    let hits = run(
+        Some("test_pay.py::test_a"),
+        "def test_a():\n    charge(\"o\")\n    charge(\"o\")\n    n = refund(\"o\")\n    assert n == \"o\"\n",
+    );
+    assert!(hits.is_empty(), "{hits:?}");
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::idempotent_obs
+#[test]
+fn a_loop_of_two_counts_as_two_calls() {
+    let hits = run(
+        Some("test_pay.py::test_a"),
+        "def test_a():\n    for _ in range(2):\n        r = charge(\"o\")\n    assert r == \"o\"\n",
+    );
+    assert!(hits.is_empty(), "{hits:?}");
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::idempotent_obs
+#[test]
+fn a_loop_of_one_does_not() {
+    let hits = run(
+        Some("test_pay.py::test_a"),
+        "def test_a():\n    for _ in range(1):\n        r = charge(\"o\")\n    assert r == \"o\"\n",
+    );
+    assert_eq!(hits.len(), 1, "{hits:?}");
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::idempotent_obs
+#[test]
+fn a_loop_variable_in_the_arguments_does_not_share_a_binding() {
+    let hits = run(
+        Some("test_pay.py::test_a"),
+        "def test_a():\n    for i in range(2):\n        r = charge(i)\n    assert r == 1\n",
+    );
+    assert_eq!(hits.len(), 1, "{hits:?}");
+    assert!(hits[0].contains("loop variable"), "{hits:?}");
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::idempotent_obs
+#[test]
+fn an_argument_reassigned_between_the_calls_fires() {
+    let hits = run(
+        Some("test_pay.py::test_a"),
+        "def test_a():\n    o = 1\n    charge(o)\n    o = 2\n    r = charge(o)\n    assert r == 2\n",
+    );
+    assert_eq!(hits.len(), 1, "{hits:?}");
+    assert!(hits[0].contains("modified-between-calls"), "{hits:?}");
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::idempotent_obs
+#[test]
+fn a_same_file_assertion_helper_after_the_second_call_counts() {
+    let hits = run(
+        Some("test_pay.py::test_a"),
+        "def check(v):\n    assert v == \"o\"\n\ndef test_a():\n    charge(\"o\")\n    r = charge(\"o\")\n    check(r)\n",
+    );
+    assert!(hits.is_empty(), "{hits:?}");
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::idempotent_obs
+#[test]
+fn a_property_test_with_a_constant_strategy_fires() {
+    let hits = run(
+        Some("test_pay.py::test_a"),
+        "@given(st.just(\"o\"))\ndef test_a(o):\n    charge(o)\n    r = charge(o)\n    assert r == o\n",
+    );
+    assert_eq!(hits.len(), 1, "{hits:?}");
+    assert!(hits[0].contains("constant-strategy"), "{hits:?}");
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::idempotent_obs
+#[test]
+fn a_property_test_whose_generated_value_feeds_both_calls_passes() {
+    let hits = run(
+        Some("test_pay.py::test_a"),
+        "@given(st.text())\ndef test_a(o):\n    charge(o)\n    r = charge(o)\n    assert r == o\n",
+    );
+    assert!(hits.is_empty(), "{hits:?}");
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::idempotent_obs
+#[test]
+fn a_property_test_that_ignores_its_generated_value_fires() {
+    let hits = run(
+        Some("test_pay.py::test_a"),
+        "@given(st.text())\ndef test_a(o):\n    charge(\"x\")\n    r = charge(\"x\")\n    assert r == \"x\"\n",
+    );
+    assert_eq!(hits.len(), 1, "{hits:?}");
+    assert!(hits[0].contains("generated-input-unused"), "{hits:?}");
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::idempotent_obs
+#[test]
 fn with_two_impls_the_unevidenced_one_fires() {
-    let t = test_file("def test_a():\n    charge(\"o\")\n    charge(\"o\")\n    refund(\"o\")\n");
+    let t = test_file(
+        "def test_a():\n    r = charge(\"o\")\n    assert charge(\"o\") == r\n    refund(\"o\")\n",
+    );
     let pay_test = ("test_pay.py", t.1.as_str());
     let second = "  impl system.charge for sc {\n    handler = \"pay.py::refund\";\n    verified_by \"test_pay.py::test_a\";\n  }\n";
     let impls = format!("{}{second}", one_impl(Some("test_pay.py::test_a")));
@@ -124,5 +253,46 @@ fn with_two_impls_the_unevidenced_one_fires() {
     assert!(
         hits[0].contains("no verified_by ... for idempotent"),
         "{hits:?}"
+    );
+}
+
+/// The evidence items the plan graph carries for the impl of `charge`.
+fn items(body: &str) -> Vec<serde_json::Value> {
+    let t = test_file(body);
+    let pay_test = ("test_pay.py", t.1.as_str());
+    let b = bind(&one_impl(Some("test_pay.py::test_a")), &[PAY, pay_test]);
+    b.plan
+        .fields
+        .iter()
+        .filter(|(a, _)| a.starts_with("impl/"))
+        .filter_map(|(_, m)| m.get("plan")?.get("evidence"))
+        .filter_map(|v| v.as_array())
+        .flatten()
+        .filter(|v| v["for"] == "idempotent")
+        .cloned()
+        .collect()
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::evidence_items
+#[test]
+fn the_plan_graph_carries_kind_and_assertion_sites_per_evidence_item() {
+    let plain = items("def test_a():\n    r = charge(\"o\")\n    assert charge(\"o\") == r\n");
+    assert_eq!(plain.len(), 1, "{plain:?}");
+    assert_eq!(plain[0]["kind"], "test");
+    assert_eq!(plain[0]["asserts"], "yes");
+    assert_eq!(plain[0]["assertion_sites"][0], "test_pay.py:5", "{plain:?}");
+    assert_eq!(plain[0]["via_helper"], false);
+
+    let prop = items("@given(st.text())\ndef test_a(o):\n    charge(o)\n    assert charge(o)\n");
+    assert_eq!(prop[0]["kind"], "property", "{prop:?}");
+
+    let none = items("def test_a():\n    charge(\"o\")\n");
+    assert_eq!(none[0]["asserts"], "no", "{none:?}");
+
+    let helper = items("def check(v):\n    assert v\n\ndef test_a():\n    check(charge(\"o\"))\n");
+    assert_eq!(helper[0]["via_helper"], true, "{helper:?}");
+    assert_eq!(
+        helper[0]["assertion_sites"][0], "test_pay.py::check",
+        "{helper:?}"
     );
 }

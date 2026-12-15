@@ -3,15 +3,20 @@
 //! Two questions live here. [`classify`] marks, per `verified_by` clause, the matched units that are
 //! real test units (the universal model's test marker, the TypeScript runner convention, a test file
 //! cited whole) or a non-stub case path; a handler or a helper under `tests/` is not evidence
-//! (VMOD014). [`Reach::repeats`] answers the `idempotent` question: does one test call the unit twice,
-//! on different lines, with an argument in common. Assertions are not read here (slice 3).
+//! (VMOD014). [`Reach::repeats`] answers the repeat half of the `idempotent` question: does one test call
+//! the unit twice, on different lines or in a loop of two, with an unmodified argument in common.
+//! [`Reach::idempotent`] adds the assertion rules of the strengthened two-call rule (step-properties.md 3.1,
+//! evidence-strength slice 3), and [`Reach::item`] gives the kind and assertion sites of one evidence unit
+//! for the plan graph.
 
 // frob:ticket 01M9WXZ80AX255ZB5S864DVW47
+// frob:ticket 01M9X0DNS8YE3DKM6SFW2G4ECA
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use gob_symbols::{EdgeKind, FileSymbols, Status as EdgeStatus, SymbolGraph};
 
+use crate::assertions::{self, Asserts, Body, Kind, SecondResult, Stmt};
 use crate::code::{Code, CodeFile};
 use crate::eval::path_of;
 use crate::relation::ClauseResult;
@@ -98,37 +103,223 @@ pub struct Reach<'a> {
 /// What a repeat check decided about one test unit and one target unit.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Repeat {
-    /// Two call sites on different lines share an argument.
+    /// The test repeats the call with a shared binding and asserts on the second result.
     Yes,
     /// Decided no; says what the test does instead.
     No(String),
-    /// A call the walk cannot place could be the target, or a call site cannot be read.
+    /// A call the walk cannot place could be the target, a call site cannot be read, or an assertion helper is out of sight.
     Unknown,
 }
 
-/// A call site of the target: its line and the arguments as written.
+/// One evidence item as the plan graph shows it (evidence-strength.md 4, 5.1): a unit and what it is.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Item {
+    /// The unit's symref.
+    pub unit: String,
+    /// `test`, `property`, `static` (`differential` needs runners, slice 7).
+    pub kind: Kind,
+    /// Whether it asserts at all.
+    pub asserts: Asserts,
+    /// The distinct assertion sites: `path:line` of a direct assertion, the symref of an asserting same-file helper.
+    /// Two items whose only sites are the same helper are one item.
+    pub sites: Vec<String>,
+    /// True when every site is a helper's, none is in the unit itself.
+    pub via_helper: bool,
+}
+
+/// A call site of the target: its line, last line and the arguments as written.
+#[derive(Clone, Debug)]
 struct Site {
     line: u32,
+    end: u32,
     args: Vec<String>,
 }
 
+/// How two call sites bind their arguments.
+#[derive(Debug, PartialEq, Eq)]
+enum Share {
+    /// A shared argument no line between the calls touches.
+    Shared,
+    /// Nothing in common.
+    Disjoint,
+    /// Something in common, but a line between the calls reassigns or mutates it.
+    Modified(String),
+}
+
+/// The repeated calls of one test.
+struct Repeated {
+    sites: Vec<Site>,
+    body: Body,
+    /// The second call (start and end line): the later of two sites, or the one site inside a loop of 2 or more.
+    second: (u32, u32),
+}
+
 impl Reach<'_> {
-    /// Does the test unit `test` call `target` at two sites on different lines that share an argument binding?
+    /// The unit `test`: its file, symbols, source and body lines.
+    fn unit(&self, test: &str) -> Option<(&CodeFile, &FileSymbols, String, Body)> {
+        let file = self.code.file(path_of(test))?;
+        let sym = file.symbols()?;
+        let rec = sym.symbols.iter().find(|r| r.symref.to_string() == test)?;
+        let src = file.source()?;
+        let body = Body::of(
+            &file.path,
+            &src,
+            u32::from(rec.span.start()) as usize,
+            u32::from(rec.span.end()) as usize,
+        )?;
+        Some((file, sym, src, body))
+    }
+
+    /// The assertion statements of a unit: its own, and the calls to a same-file helper that asserts
+    /// (or an assertion-like helper out of sight, which is `opaque`).
+    fn statements(sym: &FileSymbols, src: &str, test: &str, body: &Body) -> Vec<Stmt> {
+        let mut out = body.direct_assertions();
+        let mut seen: BTreeSet<String> = BTreeSet::new();
+        for c in sym.calls.iter().filter(|c| c.caller.to_string() == test) {
+            let Some(helper) = sym.symbols.iter().find(|r| {
+                name_of(&r.symref.to_string()) == c.callee && r.symref.to_string() != test
+            }) else {
+                if assertions::helper_like(&c.callee)
+                    && let Some((end, text)) = body.statement_at(c.line)
+                {
+                    out.push(Stmt {
+                        start: c.line,
+                        end,
+                        text,
+                        helper: None,
+                        opaque: true,
+                    });
+                }
+                continue;
+            };
+            let h = helper.symref.to_string();
+            if !seen.insert(format!("{h}@{}", c.line)) || !asserts_in(sym, src, helper, 0) {
+                continue;
+            }
+            if let Some((end, text)) = body.statement_at(c.line) {
+                out.push(Stmt {
+                    start: c.line,
+                    end,
+                    text,
+                    helper: Some(h),
+                    opaque: false,
+                });
+            }
+        }
+        out
+    }
+
+    /// What kind of evidence `test` is and what it asserts; a unit the walk cannot read is an unknown `test`.
+    pub fn item(&self, test: &str) -> Item {
+        let Some((_, sym, src, body)) = self.unit(test) else {
+            return Item {
+                unit: test.to_owned(),
+                kind: Kind::Test,
+                asserts: Asserts::Unknown,
+                sites: Vec::new(),
+                via_helper: false,
+            };
+        };
+        let stmts = Self::statements(sym, &src, test, &body);
+        let path = path_of(test);
+        let mut sites: Vec<String> = stmts
+            .iter()
+            .filter(|s| !s.opaque)
+            .map(|s| {
+                s.helper
+                    .clone()
+                    .unwrap_or_else(|| format!("{path}:{}", s.start))
+            })
+            .collect();
+        sites.sort();
+        sites.dedup();
+        let asserts = if !sites.is_empty() {
+            Asserts::Yes
+        } else if stmts.iter().any(|s| s.opaque) {
+            Asserts::Unknown
+        } else {
+            Asserts::No
+        };
+        let via_helper = !stmts.is_empty() && stmts.iter().all(|s| s.helper.is_some());
+        tracing::debug!(
+            unit = test,
+            kind = body.kind().word(),
+            asserts = asserts.word(),
+            sites = sites.len(),
+            "evidence item"
+        );
+        Item {
+            unit: test.to_owned(),
+            kind: body.kind(),
+            asserts,
+            sites,
+            via_helper,
+        }
+    }
+
+    /// Does the test unit `test` call `target` twice with a shared, unmodified argument binding?
+    ///
+    /// Two call sites on different lines, or one inside a loop with a literal bound of 2 or more
+    /// (step-properties.md 3.1). Assertions are not read here; see [`Reach::idempotent`].
+    pub fn repeats(&self, test: &str, target: &str) -> Repeat {
+        match self.repeated(test, target) {
+            Ok(_) => Repeat::Yes,
+            Err(r) => r,
+        }
+    }
+
+    /// The full `idempotent` evidence shape for one test and one target (step-properties.md 3.1).
+    ///
+    /// The unit repeats the call with a shared unmodified binding, an assertion is derived from the second
+    /// result or a state read after it, and a property unit's strategy is not constant and feeds the call.
+    pub fn idempotent(&self, test: &str, target: &str) -> Repeat {
+        let rep = match self.repeated(test, target) {
+            Ok(r) => r,
+            Err(r) => return r,
+        };
+        let want = want_of(target);
+        let Some((_, sym, src, _)) = self.unit(test) else {
+            return Repeat::Unknown;
+        };
+        if rep.body.kind() == Kind::Property {
+            let g = rep.body.generated();
+            if g.constant {
+                return Repeat::No(
+                    "constant-strategy: the property strategy generates one value".to_owned(),
+                );
+            }
+            let fed = !g.names.is_empty()
+                && g.names.iter().any(|n| {
+                    rep.sites
+                        .iter()
+                        .flat_map(|s| &s.args)
+                        .any(|a| assertions::mentions(a, n))
+                });
+            if !g.names.is_empty() && !fed {
+                return Repeat::No(
+                    "generated-input-unused: no generated value reaches the call".to_owned(),
+                );
+            }
+        }
+        let stmts = Self::statements(sym, &src, test, &rep.body);
+        match assertions::second_result_asserted(&rep.body, &stmts, want, rep.second) {
+            SecondResult::Yes => Repeat::Yes,
+            SecondResult::No(why) => Repeat::No(format!(
+                "{why}: no assertion reads the second result or a later state read"
+            )),
+            SecondResult::Unknown => Repeat::Unknown,
+        }
+    }
+
+    /// The repeated call sites of `target` in `test`, or why there are none.
     ///
     /// Direct calls only: the calls in the test's own body. A call through a helper, a fixture or an
     /// opaque receiver is Unknown when it could be the target, never a pass.
-    pub fn repeats(&self, test: &str, target: &str) -> Repeat {
-        let Some(file) = self.code.file(path_of(test)) else {
-            return Repeat::Unknown;
+    fn repeated(&self, test: &str, target: &str) -> Result<Repeated, Repeat> {
+        let Some((_, sym, src, body)) = self.unit(test) else {
+            return Err(Repeat::Unknown);
         };
-        let Some(sym) = file.symbols() else {
-            return Repeat::Unknown;
-        };
-        if !sym.symbols.iter().any(|r| r.symref.to_string() == test) {
-            return Repeat::Unknown;
-        }
-        let want = target.rsplit("::").next().unwrap_or(target);
-        let want = want.rsplit('.').next().unwrap_or(want);
+        let want = want_of(target);
         let mut lines: BTreeSet<u32> = BTreeSet::new();
         let mut unknown = false;
         for e in self.graph.edges_with_status() {
@@ -146,39 +337,103 @@ impl Reach<'_> {
                 Some(_) | None => {}
             }
         }
+        let Some(sites) = sites_of(&src, sym, test, want, &lines) else {
+            return Err(Repeat::Unknown);
+        };
         if lines.len() < 2 {
-            return if unknown {
+            let looped = lines
+                .iter()
+                .next()
+                .and_then(|l| body.loop_of(*l).map(|(_, v)| (*l, v)));
+            if let (Some((l, var)), Some(s)) = (looped, sites.first()) {
+                if var != "_" && s.args.iter().any(|a| assertions::mentions(a, &var)) {
+                    return Err(Repeat::No(format!(
+                        "the loop variable {var} is an argument, so the repeated calls differ"
+                    )));
+                }
+                let second = (l, s.end);
+                return Ok(Repeated {
+                    sites,
+                    body,
+                    second,
+                });
+            }
+            return Err(if unknown {
                 Repeat::Unknown
             } else {
                 Repeat::No(format!(
                     "calls {want} on {} line(s), at least 2 are needed",
                     lines.len()
                 ))
-            };
+            });
         }
-        let Some(sites) = sites_of(file, sym, test, want, &lines) else {
-            return Repeat::Unknown;
-        };
-        if shares_binding(&sites) {
-            Repeat::Yes
-        } else {
-            Repeat::No(format!(
+        match shared_binding(&sites, &body) {
+            Share::Shared => {
+                let second = sites.get(1).map_or((0, 0), |s| (s.line, s.end));
+                Ok(Repeated {
+                    sites,
+                    body,
+                    second,
+                })
+            }
+            Share::Disjoint => Err(Repeat::No(format!(
                 "calls {want} {} times with no argument in common",
                 sites.len()
-            ))
+            ))),
+            Share::Modified(a) => Err(Repeat::No(format!(
+                "modified-between-calls: {a} changes between the calls to {want}"
+            ))),
         }
     }
 }
 
+/// The simple name of a target symref (`api/pay.py::charge` gives `charge`).
+fn want_of(target: &str) -> &str {
+    let w = target.rsplit("::").next().unwrap_or(target);
+    w.rsplit('.').next().unwrap_or(w)
+}
+
+/// The simple name of a symref text.
+fn name_of(symref: &str) -> &str {
+    want_of(symref)
+}
+
+/// True when the unit `rec` holds an assertion itself or calls a same-file helper that does (two levels deep).
+fn asserts_in(sym: &FileSymbols, src: &str, rec: &gob_symbols::SymbolRecord, depth: u8) -> bool {
+    let Some(body) = Body::of(
+        &sym.path,
+        src,
+        u32::from(rec.span.start()) as usize,
+        u32::from(rec.span.end()) as usize,
+    ) else {
+        return false;
+    };
+    if !body.direct_assertions().is_empty() {
+        return true;
+    }
+    if depth >= 2 {
+        return false;
+    }
+    let me = rec.symref.to_string();
+    sym.calls
+        .iter()
+        .filter(|c| c.caller.to_string() == me)
+        .any(|c| {
+            sym.symbols
+                .iter()
+                .find(|r| name_of(&r.symref.to_string()) == c.callee && r.symref.to_string() != me)
+                .is_some_and(|h| asserts_in(sym, src, h, depth + 1))
+        })
+}
+
 /// The call sites of `want` in the body of `test` on `lines`, with their arguments read from source.
 fn sites_of(
-    file: &CodeFile,
+    src: &str,
     sym: &FileSymbols,
     test: &str,
     want: &str,
     lines: &BTreeSet<u32>,
 ) -> Option<Vec<Site>> {
-    let src = file.source()?;
     let mut out: Vec<Site> = Vec::new();
     for c in &sym.calls {
         if c.callee != want || c.caller.to_string() != test || !lines.contains(&c.line) {
@@ -188,8 +443,10 @@ fn sites_of(
             return None;
         }
         let call = src.get(c.start..c.end)?;
+        let end = c.line + u32::try_from(call.bytes().filter(|b| *b == b'\n').count()).ok()?;
         out.push(Site {
             line: c.line,
+            end,
             args: arguments(call)?,
         });
     }
@@ -245,15 +502,26 @@ fn arguments(text: &str) -> Option<Vec<String>> {
     None
 }
 
-/// True when two sites on different lines carry the same argument text, or both carry none.
-fn shares_binding(sites: &[Site]) -> bool {
-    sites.iter().enumerate().any(|(i, a)| {
-        sites[i + 1..].iter().any(|b| {
-            a.line != b.line
-                && ((a.args.is_empty() && b.args.is_empty())
-                    || a.args.iter().any(|x| b.args.contains(x)))
-        })
-    })
+/// How the sites on different lines bind their arguments: a shared argument no line between them changes.
+fn shared_binding(sites: &[Site], body: &Body) -> Share {
+    let mut modified: Option<String> = None;
+    for (i, a) in sites.iter().enumerate() {
+        for b in sites[i + 1..].iter().filter(|b| a.line != b.line) {
+            if a.args.is_empty() && b.args.is_empty() {
+                return Share::Shared;
+            }
+            for x in a.args.iter().filter(|x| b.args.contains(x)) {
+                let plain = x.chars().all(|c| c.is_alphanumeric() || c == '_');
+                let (lo, hi) = (a.line.min(b.line), a.line.max(b.line));
+                if plain && body.modified_between(x, lo, hi) {
+                    modified.get_or_insert_with(|| x.clone());
+                } else {
+                    return Share::Shared;
+                }
+            }
+        }
+    }
+    modified.map_or(Share::Disjoint, Share::Modified)
 }
 
 /// True when some planning clause is `verified_by ... for idempotent`, so the call graph is needed.
@@ -286,18 +554,44 @@ mod tests {
         assert_eq!(arguments("run(a"), None);
     }
 
+    fn site(line: u32, args: &[&str]) -> Site {
+        Site {
+            line,
+            end: line,
+            args: args.iter().map(|s| (*s).to_owned()).collect(),
+        }
+    }
+
+    // frob:tests crates/grimble-bind/src/evidence.rs::shared_binding
     #[test]
     fn a_shared_argument_on_two_lines_is_a_binding() {
-        let site = |line, args: &[&str]| Site {
-            line,
-            args: args.iter().map(|s| (*s).to_owned()).collect(),
-        };
-        assert!(shares_binding(&[
-            site(3, &["o", "1"]),
-            site(4, &["o", "2"])
-        ]));
-        assert!(!shares_binding(&[site(3, &["o1"]), site(4, &["o2"])]));
-        assert!(shares_binding(&[site(3, &[]), site(4, &[])]));
-        assert!(!shares_binding(&[site(3, &["o"]), site(3, &["o"])]));
+        let body = Body::of("t.py", "def t():\n    a\n    b\n    c\n", 0, 28).expect("body");
+        assert_eq!(
+            shared_binding(&[site(3, &["o", "1"]), site(4, &["o", "2"])], &body),
+            Share::Shared
+        );
+        assert_eq!(
+            shared_binding(&[site(3, &["o1"]), site(4, &["o2"])], &body),
+            Share::Disjoint
+        );
+        assert_eq!(
+            shared_binding(&[site(3, &[]), site(4, &[])], &body),
+            Share::Shared
+        );
+        assert_eq!(
+            shared_binding(&[site(3, &["o"]), site(3, &["o"])], &body),
+            Share::Disjoint
+        );
+    }
+
+    // frob:tests crates/grimble-bind/src/evidence.rs::shared_binding
+    #[test]
+    fn a_shared_argument_changed_between_the_calls_is_not_a_binding() {
+        let src = "def t():\n    charge(o)\n    o = other()\n    charge(o)\n";
+        let body = Body::of("t.py", src, 0, src.len()).expect("body");
+        assert_eq!(
+            shared_binding(&[site(2, &["o"]), site(4, &["o"])], &body),
+            Share::Modified("o".to_owned())
+        );
     }
 }

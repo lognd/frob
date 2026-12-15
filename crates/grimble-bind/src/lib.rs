@@ -32,6 +32,7 @@
 
 pub mod ack;
 pub mod anchors;
+pub mod assertions;
 pub mod behaviour;
 pub mod caps;
 pub mod code;
@@ -396,11 +397,25 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
     for rule in not_applicable.keys() {
         out.subjects.remove(rule);
     }
-    let plan = plan::report(&model, &rel);
+    let mut plan = plan::report(&model, &rel);
     let reach = evidence::Reach {
         code: &code,
         graph: &graph,
     };
+    for (anchor, items) in plan::evidence_items(&model, &rel, reach) {
+        if let Some(fields) = plan.fields.get_mut(&anchor) {
+            // The entity's open `plan` payload carries it; the entity itself is closed.
+            let slot = fields
+                .entry("plan".to_owned())
+                .or_insert_with(|| serde_json::Value::Object(serde_json::Map::new()));
+            if slot.is_null() {
+                *slot = serde_json::Value::Object(serde_json::Map::new());
+            }
+            if let Some(plan_obj) = slot.as_object_mut() {
+                plan_obj.insert("evidence".into(), serde_json::Value::Array(items));
+            }
+        }
+    }
     let lifted = plan::findings_with_evidence(
         &model,
         &rel,
