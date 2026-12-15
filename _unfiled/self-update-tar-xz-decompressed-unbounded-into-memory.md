@@ -2,7 +2,8 @@
 id = "01M9R5FKTHNX77TJ5K0SYCN078"
 title = "self-update: tar.xz decompressed unbounded into memory; checksum from same origin as asset"
 type = "security"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "low"
 points = 3
 reporter = "lognd"
