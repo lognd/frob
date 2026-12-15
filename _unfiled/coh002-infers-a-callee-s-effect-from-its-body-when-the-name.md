@@ -2,7 +2,8 @@
 id = "01M99MK2ZV40C4EKQ0QR1F0XYW"
 title = "COH002 infers a callee's effect from its body when the name classifier cannot place it"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"
