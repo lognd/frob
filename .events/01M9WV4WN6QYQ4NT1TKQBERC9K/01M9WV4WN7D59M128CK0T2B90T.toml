@@ -1,0 +1,9 @@
+kind = "create"
+title = "vmodel v2: case-directory evidence with stub handling"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+at = "2026-12-15T12:34:27Z"
+actor = "lognd"
+rev = 1
