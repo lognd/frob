@@ -2,7 +2,8 @@
 id = "01M9PM41DTGNX91BY3VRW11TDQ"
 title = "SCOPE001: a broad lease held by one paused ticket blocks landing another; options for the user"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
