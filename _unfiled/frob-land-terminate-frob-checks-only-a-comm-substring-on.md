@@ -2,7 +2,8 @@
 id = "01M9KM67RG482V4Q7MXKBNZ5HD"
 title = "frob-land: terminate_frob checks only a comm substring on Linux and nothing elsewhere (lock.rs:648)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
