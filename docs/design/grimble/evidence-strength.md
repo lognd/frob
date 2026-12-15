@@ -32,7 +32,7 @@ A and B need no evidence clause: the verdict is recomputed on every check. `nofl
 
 | Obligation | Owner (where the promise is written, and where its evidence goes) |
 |---|---|
-| "it works" | the entity itself: goal leaf, scenario, impl, waypoint, page, flow, contract, vmodel row, claim |
+| "it works" | the entity itself: goal leaf, scenario, impl, waypoint, page, flow, contract, artifact, claim |
 | arm `(step, variant)` of a `=>` or `handle` block | the **scenario** that holds the arm (`for STEP.VARIANT` on the scenario) |
 | outcome-map entry `source => variant` | the **waypoint** (or flat impl) that holds the map (`for STEP.VARIANT` on it) |
 | step fact `idempotent` | each **impl** of the step (`for idempotent`); a step has no level |
@@ -42,15 +42,15 @@ A and B need no evidence clause: the verdict is recomputed on every check. `nofl
 | Owner | V-model level | Paired test level | Reach level and target (4.1) |
 |---|---|---|---|
 | goal under an actor; `requirements` row | `requirements` | `customer_test` | owes nothing of its own: its state is that of the scenarios and rows under it. PLAN005 and VMOD004 do not apply. A `verified_by` written here is optional extra evidence, judged at `system` level like any other and joined by weakest-of |
-| goal under a goal; `requirement_spec` row | `requirement_spec` | `customer_test_plan` | `system`: as a scenario that realizes it. **A vmodel row: at least one unit of every design that satisfies it**, through nesting |
+| goal under a goal; `requirement_spec` row | `requirement_spec` | `customer_test_plan` | `system`: as a scenario that realizes it. **An artifact: at least one unit of every design that satisfies it**, through nesting |
 | scenario, fault policy; `system_spec` row | `system_spec` | `system_integration_test_plan` | `system`: the scenario's entry realization and a unit of the impl of the step concerned (the arm's step; else the last step of the main chain); a row: as above |
-| flow, contract, page, boundary; `system_design` row; **an impl whose waypoints lie in more than one node** | `system_design` | `subsystem_integration_test_plan` | `subsystem`: both ends (producer and consumer units; units in two of the nodes or of two component children) |
+| flow, contract, page, boundary; `system_design` row | `system_design` | `subsystem_integration_test_plan` | `subsystem`: both ends (producer and consumer units; units of two component children) |
 | impl, waypoint; `component_design` row | `component_design` | `component_unit_test` | `component`: a unit bound by the owner (a row: its `frob:satisfies` units) |
 | claim | what its proposition names: one node (`never`, `attests on`) is `component_design`; two nodes (`noflow`, `reach`) are `system_design`; a planning entity (`bound`) is that entity's level | its pair | as that level, plus the automatic static item (4) |
 
-The same pair `system.charges.declined` can be owed twice, each at its own level: as the scenario's arm (system: a test must drive the entry and reach the impl of `charges`) and as an entry in a waypoint's outcome map (component: a unit test that makes the unit produce `declined`). A `match` inside a function with no model entity is not an obligation; it is covered through the impl bound to that function. Evidence written on one owner never discharges another owner's obligation, but a higher-level test may be cited on a lower-level owner. `idempotent` on an ordinary impl is a unit claim; on an impl whose waypoints cross nodes it is a subsystem claim. "An impl spanning nodes is `system_design`" is the one addition to 13.3.
+The same pair `system.charges.declined` can be owed twice, each at its own level: as the scenario's arm (system: a test must drive the entry and reach the impl of `charges`) and as an entry in a waypoint's outcome map (component: a unit test that makes the unit produce `declined`). A `match` inside a function with no model entity is not an obligation; it is covered through the impl bound to that function. Evidence written on one owner never discharges another owner's obligation, but a higher-level test may be cited on a lower-level owner. An impl binds to a step, not to a scenario, so **an impl is always a unit-level owner**, whatever nodes its waypoints touch: `idempotent` on an impl needs unit evidence. Cross-component behaviour, repeat-safety across a boundary included, is the scenario's own claim at the scenario's level (its arms and "it works"). 13.3 is used as it stands.
 
-A vmodel row's `ref` is its **identity** (the document anchor or code unit it describes), never evidence. A subject with nothing bound has no reach target; that is already PLAN003/PLAN004/VMOD001.
+An artifact's `ref` is its **identity** (the document anchor or code unit it describes), never evidence. A subject with nothing bound has no reach target; that is already PLAN003/PLAN004/VMOD001.
 
 ## 3. Mechanism: keep `verified_by`, derive the obligation
 
@@ -63,6 +63,22 @@ critical    = "critical" ";" ;             (* section 5 *)
 ```
 
 Code side, one spelling of the reverse link, the `frob:verifies` of vmodel-v2 4.1: `// frob:verifies impl/web_app.checkout.system.charges for=idempotent`.
+
+**The `vmodel NAME { kind K; level L; }` block is replaced** (decided by the user) by one item head per kind, with the level in the header as on `node` and `actor` (`:` reads "has type"):
+
+```
+artifact = "artifact" name ":" level ( ";" | "{" { ref_cl | link | critical | verified_by | common } "}" ) ;
+decision = "decision" name "{" { "decides" ref ";" | decision_cl | common } "}" ;
+
+artifact r_gate_exit : requirement_spec {
+  satisfies n_trust_gate;
+  ref "docs/design/shared/cli-contract.md#12-output-contract";
+  verified_by "crates/frob/tests/check_verb.rs::error_finding_exits_1_and_fail_on_none_exits_0";
+}
+decision d_exit_code { decides r_gate_exit; because "one numeric gate is scriptable"; }
+```
+
+`vmodel`, the `kind` clause on it and the `level L;` clause are removed, and with them the deprecated `kind test` form (`runnable`, `verifies` as evidence). A level is required for an artifact and impossible on a decision, so two MDL014 cases disappear. "Row" in this page means an `artifact`.
 
 | Option | Verdict | Reason |
 |---|---|---|
@@ -138,7 +154,7 @@ Two tiers, constants: **normal** needs one kind, **critical** needs two distinct
 | every `boundary` (`endorse`, `declassify`) | the only legal trust or label change |
 | a `never` or `noflow` claim | a negative security guarantee |
 
-A written `critical;` (on a goal variant, scenario, impl, page, vmodel row, claim, flow or contract) only **raises**. Inheritance has two steps and no more: a `requirements`-level owner, which owes nothing itself, passes `critical` to the system-level owners directly under it (the scenarios that realize it, the spec rows that satisfy it); any other owner passes it only to owners **of its own reach level** (a scenario to its arms and policy override, a spec row to spec rows nested under it). It never descends to every impl.
+A written `critical;` (on a goal variant, scenario, impl, page, artifact, claim, flow or contract) only **raises**. Inheritance has two steps and no more: a `requirements`-level owner, which owes nothing itself, passes `critical` to the system-level owners directly under it (the scenarios that realize it, the spec rows that satisfy it); any other owner passes it only to owners **of its own reach level** (a scenario to its arms and policy override, a spec row to spec rows nested under it). It never descends to every impl.
 
 Lowering is not possible in the model or the config, and the baseline is not a back door. **A baseline is an adoption aid, not a waiver** (decided by the user): it exists for dogfooding frob itself and for a consumer who upgrades and meets new rules, a one-time ratchet that only shrinks (shared/rules.md 6.1.2). So a VMOD021 finding on a critical obligation is **not baselinable at the release gate**. The one exit is `accept VMOD021 on X owner=ID until=DATE because="..."`, with an owner and an expiry, listed in the release report.
 
@@ -192,15 +208,15 @@ One root cause, one finding: no evidence at all is PLAN005, PLAN006, AMB008, SYS
 | PLAN050, PLAN051 (never built); vmodel-v2's `waive`, VMOD019, `exercises`, run-record file | the owner rule and VMOD021; PLAN005 subjects; `accept`; frob evidence events |
 | "evidence for a pair is one fact wherever it is written" (13.2) | the owner rule: `covering_evidence` (`plan.rs`) stops merging scenario and impl clauses |
 
-**Count.** Language: +1 clause (`critical`), +1 `for` target (`idempotent`), -2 (`manual`, `proof` and its rungs). Config: +5 keys (`[evidence] shared`; `[[evidence.runner]] cases`, `unit`, `oracle`, `compares`), -2. CLI: 0. Rules: +2 ids (VMOD021, PM051); 2 planned ids built wider (VMOD014, VMOD018); 4 changed (PLAN005, PLAN006, AMB008, VMOD004), 1 restated (SYS010); -4 never built (PLAN050, PLAN051, VMOD019, PM048).
+**Count.** Language: +1 clause (`critical`), +1 `for` target (`idempotent`), +2 item heads (`artifact`, `decision`); -2 (`manual`, `proof` and its rungs), -1 item head (`vmodel`), -3 clauses on it (`kind`, `level`, `runnable`). Config: +5 keys (`[evidence] shared`; `[[evidence.runner]] cases`, `unit`, `oracle`, `compares`), -2. CLI: 0. Rules: +2 ids (VMOD021, PM051); 2 planned ids built wider (VMOD014, VMOD018); 4 changed (PLAN005, PLAN006, AMB008, VMOD004), 1 restated (SYS010); -4 never built (PLAN050, PLAN051, VMOD019, PM048).
 
-**Expected flips, measured from source, to be re-measured by slice 5.** In this repository's `design/requirements.grmb` (26 rows): all 4 `system_spec` rows, all 4 `component_design` rows and 8 of 14 `requirement_spec` rows have no `verified_by` of their own, so narrowing "via children" turns up to 16 rows `missing`. No tracked model under `design/` uses `verified_by manual`; ten `proof Ln;` clauses exist in tracked `.grmb` files and are removed. The audit estimated 12 rows in consumer models losing their only evidence when `manual` goes; that figure is not re-measured here. These are adoption findings: baselined once, then burned down.
+**Expected flips, measured from source, to be re-measured by slice 6.** In this repository's `design/requirements.grmb` (26 rows): all 4 `system_spec` rows, all 4 `component_design` rows and 8 of 14 `requirement_spec` rows have no `verified_by` of their own, so narrowing "via children" turns up to 16 rows `missing`. No tracked model under `design/` uses `verified_by manual`; ten `proof Ln;` clauses exist in tracked `.grmb` files and are removed. The audit estimated 12 rows in consumer models losing their only evidence when `manual` goes; that figure is not re-measured here. **Dogfood first** (decided by the user): these rows are not baselined. The narrowing ships after static reach (slice 6b), off, and goes to Error only when this repository's and the first consumer's models carry real own-level evidence or an explicit fix (the row removed, re-levelled, or an `accept` with owner and expiry). The baseline remains only for external consumers who upgrade.
 
-Edits to other pages (slice 9):
+Edits to other pages (slice 10):
 
 - **vmodel-v2.md**: 2.1: a `ref` or document anchor is identity, not evidence; no `manual` evidence. 2.3: "via children" only at `requirements` level; a recorded fail is `missing`; `verified` comes from frob evidence events. 2.4: VMOD014 covers all evidence; VMOD018 is decided by static reach, Unresolved when opaque; no `exercises`. 3.2: no Adv or Warn cells. 3.3, question 17: `frob-baseline.toml`, an adoption aid. 3.4: `waive` becomes `accept`; VMOD019 retired. 5.1: evidence entries gain `kind`, `level`, `counts`. Section 11 noise policy ("children-verified parent"): removed. Question 14: answered here.
-- **planning-binding-and-chains.md**: 13.2: the owner rule replaces "one fact wherever written". 13.3: an impl spanning nodes is `system_design`; the acceptance row loses "may be `manual`"; PLAN050 removed.
-- **grmb-entities.md**: 4.4: no `proof`. 4.5 and 4.5.2: no `manual`, no deprecated `kind test` form (its `runnable` and `manual` go with it); `ref` is identity. Common clauses: `verified_by` accepted on `boundary`.
+- **planning-binding-and-chains.md**: 13.2: the owner rule replaces "one fact wherever written". 13.3: the level table is unchanged; the acceptance row loses "may be `manual`"; PLAN050 removed.
+- **grmb-entities.md**: 4.4: no `proof`. 4.5 and 4.5.2: `artifact NAME : LEVEL` and `decision NAME` replace `vmodel`, `kind`, `level` and the `kind test` form; no `manual`; `ref` is identity (grmb-lexical 2.6 keyword table follows). Common clauses: `verified_by` accepted on `boundary`.
 - **shared/rules.md** 6.1.2: the baseline is an adoption aid; critical VMOD021 is not baselinable at release.
 
 ## 9. Worked examples
@@ -259,7 +275,7 @@ CLAIM004 finds no use and nothing Unresolved: one automatic `static` item. The s
 
 ## 10. Implementation slices
 
-One PR each. **Slices 1 and 2 close the `idempotent` hole for the normal tier**; the critical tier needs 3 and 4, and `idempotent` on an impl that spans nodes waits for 6.
+One PR each. **Slices 1 and 2 close the `idempotent` hole for the normal tier**; the critical tier needs 3 and 4. `idempotent` never waits for slice 6: an impl is always a unit-level owner.
 
 | # | Slice | Where | Rules | Acceptance |
 |---|---|---|---|---|
@@ -267,18 +283,18 @@ One PR each. **Slices 1 and 2 close the `idempotent` hole for the normal tier**;
 | 2 | **`for idempotent`.** `PlanClause.pair` becomes an enum; `PlanNode` (`plan_index.rs`) gains `idempotent` and the repeated set `plan_check.rs` computes for PLAN016; a new `uncovered_fact_obs`, per impl; direct-call reach with the two-call rule (two lines, shared argument binding). Assertion presence is not checked until slice 3 | grimble-model (`parse`, `plan_index.rs`, `plan_check.rs`), grimble-bind `plan.rs` | PLAN006 | no evidence fires; one call fires; two calls with different arguments fire; two with one binding pass; two impls, the unevidenced one fires |
 | 3 | **Kinds and assertions.** Detection of `test`, `property`, `static`; generated-input flow; assertion presence and the shared-helper rule | gob-symbols adapters, grimble-lints `testq` detector, grimble-bind | - | proptest, hypothesis, fast-check, kani fixtures detect; an assertion-free test does not count |
 | 4 | **Critical and counting, component level.** `critical;`, derivation from the CAP pass, slot counting; remove `manual`, `proof`; restate SYS010; the two automatic `static` items; release ignores the baseline for critical VMOD021 | grimble-model, grimble-bind, gob-rules | VMOD021 | 9.1 steps 4-5, 9.3; a repeated read is normal tier; a baselined critical finding fails release |
-| 5 | **Owner levels and narrowing.** Owner level per 2.1 in `vmodel_status.rs` (`collect_planning` maps only goal, scenario and impl and reads only `realizes` and `impl_of`: add `refines`, waypoints, pages, flows, contracts); "via children" only at `requirements`; `covering_evidence` split by owner; outcome-map entries as PLAN006 subjects; critical inheritance; re-measure the flips of section 8 | grimble-bind `vmodel_status.rs`, `plan.rs` | VMOD004, VMOD001, PLAN005, PLAN006 | a spec row with verified children and no own evidence is `missing`; an actor goal with none is silent; waypoint evidence no longer covers a scenario arm |
-| 6 | **Static reach above component.** A call-walk query for evidence (the only walk today is `caps.rs`; PLAN031 hop reach is not built), both-ends rule, literal matching, the pair rule, mock guard, vmodel row reach | grimble-bind | VMOD018, VMOD021 level check | 9.2; an opaque call is Unresolved once per test; a patched target does not count; a literal alone is one end |
+| 5 | **Owner levels.** Owner level per 2.1 in `vmodel_status.rs` (`collect_planning` maps only goal, scenario and impl and reads only `realizes` and `impl_of`: add `refines`, waypoints, pages, flows, contracts); `covering_evidence` split by owner; outcome-map entries as PLAN006 subjects; critical inheritance. "Via children" is **not** narrowed yet | grimble-bind `vmodel_status.rs`, `plan.rs` | PLAN005, PLAN006 | an actor goal with no evidence is silent; waypoint evidence no longer covers a scenario arm; `status --vmodel` shows each owner's required level |
+| 6 | **Static reach above component.** A call-walk query for evidence (the only walk today is `caps.rs`; PLAN031 hop reach is not built), both-ends rule, literal matching, the pair rule, mock guard, artifact reach | grimble-bind | VMOD018, VMOD021 level check | 9.2; an opaque call is Unresolved once per test; a patched target does not count; a literal alone is one end |
+| 6b | **Narrow "via children", dogfooded.** Only `requirements`-level owners take their children's state. Ships **off**; `status --vmodel` lists every row that would flip. Turned to Error in this repository and the first consumer only after each such row has own-level evidence or an explicit fix; no baseline entry for either. External consumers may baseline once on upgrade | grimble-bind `vmodel_status.rs`; this repository's `design/` | VMOD004, VMOD001 | a spec artifact with verified children and no own evidence is `missing`; this repository's model has zero such rows and zero baseline entries for VMOD004 when the rule is turned on |
 | 7 | **Runners and cases; architecture promises.** `[[evidence.runner]]`, stubs, one item per runner, `oracle`/`compares`; `verified_by` in a boundary block; flow, contract, boundary in PLAN005; AMB008's evidence half and scenario overrides in grimble-bind | grimble-model, grimble-bind | VMOD014, VMOD018, PLAN005, AMB008 | 40 cases of one runner are one item; an overlapping oracle is VMOD018; a boundary and an override without evidence fire |
 | 8 | **`verified` for critical.** frob overlays its test-evidence events onto critical items at the release gate | frob-pm, frob-evidence | PM051 (`gates = [release]`) | 9.1 step 6; a failing or missing event fails release; a normal obligation passes at `bound` |
-| 9 | **Doc edits** of section 8 | docs | - | - |
+| 9 | **`artifact` and `decision` item heads** (section 3): parser, formatter, keyword table; migrate the 26 rows of `design/requirements.grmb`, the corpus and fixtures in one mechanical commit; old `vmodel` is MDL000 naming the new form | grimble-model (`keywords`, `parse`, `fmt`) | MDL000 hint | repository models and corpus load with zero findings |
+| 10 | **Doc edits** of section 8 | docs | - | - |
 
-Order: 1, 2, 3, 4, 5, 6, 7, 8; 9 any time. Slice 6 is the largest and the riskiest.
+Order: 1, 2, 3, 4, 5, 6, 6b, 7, 8. Slices 9 and 10 are independent; do 9 before 5 so the owner-level code is written against the new heads. Slice 6 is the largest and the riskiest.
 
 ## 11. Open decisions for the user
 
-Decided and folded in: the derived-critical list; static levels with no CI input; `proof` deleted; `differential` kept; the renames; baseline as adoption aid; normal tier at `bound`, critical at `verified` from frob evidence events; "via children" only at `requirements` level.
+Decided and folded in: an impl is always a unit-level owner (no addition to 13.3); the derived-critical list; static levels with no CI input; `proof` deleted; `differential` kept; the renames; baseline as adoption aid for external upgrades only; normal tier at `bound`, critical at `verified` from frob evidence events; "via children" only at `requirements` level, staged behind slice 6 and dogfooded without a baseline; `artifact`/`decision` heads replace the `vmodel` block (which also removes the `kind test` form).
 
-1. **An impl whose waypoints span nodes is `system_design`** (the one addition to 13.3). Confirm.
-2. **Deleting the deprecated `kind test` vmodel form** together with `manual` (grmb-entities 4.5). It follows from deleting `manual`, but it is a second spelling removed; confirm.
-3. **Adoption cost of narrowing "via children"**: up to 16 of this repository's 26 rows need own-level evidence or a one-time baseline entry (section 8). Accept, or stage it behind slice 6 so own-level evidence can be judged before the rows flip.
+1. **The words `artifact` and `decision`** with the level in the header (`artifact NAME : LEVEL`). Alternative heads considered: one head per level (five new words, and the level names are long), or `requirement`/`design` (three kinds, but vmodel-v2 keeps five levels distinct). Confirm the words.
