@@ -2,7 +2,8 @@
 id = "01M9PZC2W5VR1X4F44CRQAG5JS"
 title = "ticket update --add-scope accepts ../, absolute and drive-letter globs without validation"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
