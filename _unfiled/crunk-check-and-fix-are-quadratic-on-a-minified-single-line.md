@@ -2,7 +2,8 @@
 id = "01M9Q0YVZVHXYD13W9H8T96GM1"
 title = "crunk check and fix are quadratic on a minified single-line stylesheet: 20000 rules in 670 KB take 36 s to check, 40000 take 48 s to dry-run fix"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
