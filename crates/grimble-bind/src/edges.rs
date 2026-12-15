@@ -300,3 +300,131 @@ pub fn sys013(cx: &Cx<'_>, out: &mut Output) {
         "SYS013 evaluated"
     );
 }
+/// The rule id of `public-outside-surface`.
+const SURFACE_RULE: &str = "SYS014";
+
+/// True when some node declares a `surface`: the only models SYS014 can apply to.
+pub fn has_surface(model: &Model) -> bool {
+    model
+        .entities
+        .values()
+        .any(|e| e.kind == EntityKind::Node && !e.surface.is_empty())
+}
+
+/// Why SYS014 has no subject, or `None` when a node declares a `surface` and the snapshot has edges.
+pub fn sys014_inapplicable(model: &Model, graph: &SymbolGraph) -> Option<&'static str> {
+    if !has_surface(model) {
+        return Some("no node declares a `surface`, so no symbol has an intended public API");
+    }
+    (!graph.edges_with_status().iter().any(is_subject))
+        .then_some("the snapshot has no import or call edge to check")
+}
+
+/// The `surface` selectors of the node `owner`, empty when it writes none.
+fn surface_of<'m>(cx: &'m Cx<'_>, owner: &str) -> &'m [gob_walk::Selector] {
+    cx.model
+        .entities
+        .values()
+        .find(|e| {
+            e.kind == EntityKind::Node
+                && (e.anchor == owner || e.anchor.strip_prefix("node/") == Some(owner))
+        })
+        .map_or(&[], |e| e.surface.as_slice())
+}
+
+/// Evaluate SYS014 over the edges of `graph`: a symbol of node N visible outside N and reached by an
+/// edge from another node, though N's `surface` does not select it. A node with no `surface` is
+/// never checked; an edge that is not Must is Unresolved.
+// frob:ticket 01M9XQJ65K88WZ7AKDAZHVPZ1Y
+pub fn sys014(cx: &Cx<'_>, out: &mut Output) {
+    if !has_surface(cx.model) {
+        return;
+    }
+    let mut crossing: BTreeMap<(String, String), Crossing> = BTreeMap::new();
+    let mut soft: BTreeMap<String, (usize, Vec<String>)> = BTreeMap::new();
+    let mut seen = BTreeSet::new();
+    for edge in cx
+        .graph
+        .edges_with_status()
+        .iter()
+        .filter(|e| is_subject(e))
+    {
+        if !seen.insert((edge.from.to_string(), edge.to.clone(), edge.kind)) {
+            continue;
+        }
+        let Some(to) = &edge.to else { continue };
+        let (End::Node(a), End::Node(b)) = (
+            end_of(cx, &edge.from.to_string()),
+            end_of(cx, &to.to_string()),
+        ) else {
+            continue;
+        };
+        if a == b || is_test_owner(cx, &a) {
+            continue;
+        }
+        let surface = surface_of(cx, &b);
+        if surface.is_empty() {
+            continue;
+        }
+        let Some(rec) = cx.graph.get(to) else {
+            continue;
+        };
+        if rec.visibility == gob_symbols::Visibility::Private {
+            continue;
+        }
+        if surface
+            .iter()
+            .any(|s| gob_walk::selects_unit_or_enclosing(s, to.path(), to.segments()))
+        {
+            continue;
+        }
+        out.count(SURFACE_RULE, 1);
+        if edge.status == EdgeStatus::Must {
+            let (n, shown) = crossing.entry((a, b)).or_default();
+            *n += 1;
+            if shown.len() < EXAMPLES {
+                shown.push((edge.from.path().to_owned(), spell(edge)));
+            }
+        } else {
+            let e = soft.entry(b).or_default();
+            e.0 += 1;
+            if e.1.len() < EXAMPLES {
+                e.1.push(spell(edge));
+            }
+        }
+    }
+    for ((a, b), (n, edges)) in crossing {
+        let shown = edges
+            .iter()
+            .map(|(_, e)| e.as_str())
+            .collect::<Vec<_>>()
+            .join("; ");
+        let site = edges.first().map(|(f, _)| f.clone());
+        out.fire(
+            SURFACE_RULE,
+            Severity::Error,
+            format!(
+                "{n} edge(s) from `{a}` reach public symbols of `{b}` outside its `surface`: {shown}"
+            ),
+            &format!("surface/{a}->{b}"),
+            site.as_deref().map(|f| (f, (0, 0))),
+        );
+    }
+    for (b, (n, examples)) in soft {
+        out.unresolved(
+            SURFACE_RULE,
+            Reason::UnresolvedEdge,
+            &format!(
+                "{n} edge(s) into `{b}` outside its `surface` are not proven ({}): {}",
+                Reason::UnresolvedEdge.code(),
+                examples.join("; ")
+            ),
+            &format!("surface/{b}"),
+            None,
+        );
+    }
+    tracing::info!(
+        subjects = out.subjects.get(SURFACE_RULE).copied().unwrap_or(0),
+        "SYS014 evaluated"
+    );
+}

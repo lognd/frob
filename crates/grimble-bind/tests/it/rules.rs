@@ -161,6 +161,7 @@ fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
     // frob:tests crates/grimble-bind/src/rules/sys011.rs::Sys011
     // frob:tests crates/grimble-bind/src/rules/sys012.rs::Sys012
     // frob:tests crates/grimble-bind/src/rules/sys013.rs::Sys013
+    // frob:tests crates/grimble-bind/src/rules/sys014.rs::Sys014
     let dir = tempfile::tempdir().expect("tempdir");
     let root = dir.path();
     let words = case.config.as_deref().unwrap_or("");
@@ -198,6 +199,18 @@ fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
     }
     if has("taintforged") {
         write(root, "src/x.py", TAINT_FORGED_PY);
+    }
+    if has("surface") || has("surfaceok") {
+        write(root, "api/__init__.py", "");
+        write(root, "api/ledger.py", "def debit():\n    return 1\n");
+        write(root, "api/routes.py", "def route():\n    return 1\n");
+        write(root, "jobs/__init__.py", "");
+        let call = if has("surface") {
+            "from api.ledger import debit\n\n\ndef run():\n    return debit()\n"
+        } else {
+            "from api.routes import route\n\n\ndef run():\n    return route()\n"
+        };
+        write(root, "jobs/run.py", call);
     }
     if has("grants") {
         write(

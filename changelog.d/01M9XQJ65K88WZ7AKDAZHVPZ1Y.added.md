@@ -1,0 +1,1 @@
+New grimble rule SYS014 `public-outside-surface`: a symbol of a node that has a `surface` clause, visible outside the node and reached by a Must import or call edge from another node, but not selected by that surface. A node with no `surface` is never checked; the `surface` word is kept.

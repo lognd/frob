@@ -624,6 +624,7 @@
 | [SYS011](SYS011.md) | sys-vmodel-link-broken | error | manual | P- | false | A vmodel ref or runnable resolves to nothing. |
 | [SYS012](SYS012.md) | sys-excuse-grant | error | manual | P+ | false | A template excuse overlaps a may grant. |
 | [SYS013](SYS013.md) | sys-undeclared-flow | error | manual | P+ | false | An import or call edge between two owners with no flow between them. |
+| [SYS014](SYS014.md) | public-outside-surface | error | manual | P- | false | A public symbol reached from another node that its node's `surface` does not select. |
 | [SYS015](SYS015.md) | sys-behavior-flow | error | manual | P+ | false | A consecutive step-use pair across two nodes has no declared flow. |
 | [SYS016](SYS016.md) | sys-flow-absent | error | manual | P- | false | A declared flow is exercised by no step use or waypoint hop. |
 

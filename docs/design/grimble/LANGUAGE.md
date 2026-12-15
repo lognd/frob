@@ -58,7 +58,7 @@ Only the clause name, what it is for and its status. Types and multiplicity are 
 | `node` | `: TRUST` | `foreign` < `authenticated` < `trusted`; required | adopted | [grmb-entities 4.1](grmb-entities.md) |
 | `node` | `kind` | `component store queue cache gateway external test`; default `component` | adopted | [grmb-entities 4.1](grmb-entities.md) |
 | `node` | `clearance` | highest label that may rest here; `Public` < `Internal` < `Pii` < `Secret`; default `Secret` | adopted; **required with no default** is planned (ruling E) | [grmb-entities 4.1](grmb-entities.md), [BD 2](boundaries.md) |
-| `node` | `owns`, `may`, `use NAME`, `surface` | owned code; grant; include a policy; intended public API | adopted (`surface` has no rule: LA 6 asks to delete it, open) | [grmb-entities 4.1](grmb-entities.md) |
+| `node` | `owns`, `may`, `use NAME`, `surface` | owned code; grant; include a policy; intended public API | adopted (`surface` is read by SYS014, reserved-words.md RW4) | [grmb-entities 4.1](grmb-entities.md) |
 | `node` | `shared NAME = SEL : DISCIPLINE` | shared state and the discipline every access is checked against | planned (CC decision 2) | [CC 3.1](concurrency.md) |
 | `node`, `flow` | `offers`, `config` | a guarantee offered; the committed files that back it | open (DS 7) | [DS 3.1](distributed-stacks.md) |
 | `flow`, step body, `impl`, `scenario` | `needs` | a guarantee required | open (DS 7 items 1, 2) | [DS 3.1](distributed-stacks.md) |
@@ -106,7 +106,7 @@ Classes are those of [grmb-lexical 2.6](grmb-lexical.md): reserved (every positi
 | `via` | the provider a use must go through; on a boundary (planned), the enforcer | adopted on grants; boundary position planned | B fail on a grant (read as a location); CP: B pass, R weak | [CAP 5.3](capabilities.md), [BD 4](boundaries.md) |
 | `provides` | names the sanctioned wrapper for an effect | adopted | B weak; R `wrapper` | [CAP 5.3](capabilities.md) |
 | `policy`, `use` | a named bundle of grants; include it (also the file include) | adopted | B pass | [grmb-lexical 3.2](grmb-lexical.md) |
-| `surface` | intended public API | adopted; no rule reads it (deletion open) | B pass; R `api` | [LA 5.1](language-audit.md) |
+| `surface` | intended public API | adopted; read by SYS014 `public-outside-surface` | B pass; R `api` | [LA 5.1](language-audit.md) |
 | `flow`, `label` | a data path between nodes; its confidentiality | adopted | B pass | [grmb-entities 4.2](grmb-entities.md) |
 | `rate`, `age`, `size`, `latency` | flow quantities and `bound` metrics | adopted | - | [grmb-entities 4.2](grmb-entities.md) |
 | `transport` | flow annotation no rule reads yet | adopted (`transport` kept only if LK reads it; `growth`, `fanout`, `condition`, `utilization` deleted, reserved-words.md RW1 and RW2) | B unverifiable | [LA 5.1](language-audit.md) |
@@ -289,7 +289,7 @@ The definition of a built rule is its generated page under `docs/reference/rules
 | PLAN066 `plan-check-then-act`, PLAN067 `plan-exclusive-shape`, PLAN068 `plan-overlapping-repeat` | [CC 4.2](concurrency.md) | planned |
 | PLAN070 `plan-check-unit-unclear` | [CP 8.4](code-proofs.md) | not created: it is FLOW005 ([BD 13](boundaries.md)) |
 | SYS001 to SYS013 | [binding-rules](binding-rules.md) | adopted |
-| SYS014 | [binding](binding.md) 11.3 | reserved |
+| SYS014 | [binding](binding.md) 11.3 | implemented (`public-outside-surface`, reserved-words.md RW4) |
 | SYS015, SYS016 | [grmb-rules 16.3](grmb-rules.md) | adopted |
 | AMB001, AMB003, AMB004, AMB005, AMB007, AMB008, AMB009 (AMB002, AMB006 retired) | [grmb-rules 16.4](grmb-rules.md) | adopted |
 | FLOW001 `flow-label-closure`, FLOW002 `flow-unendorsed`, FLOW003 `flow-no-rate` | none: generated pages only; described in [LA 1](language-audit.md) | adopted; owning page open |

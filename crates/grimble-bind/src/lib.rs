@@ -148,6 +148,7 @@ fn inapplicable_verdicts(
         ("SYS011", eval::sys011_inapplicable(model)),
         ("SYS012", caps::sys012_inapplicable(model)),
         ("SYS013", edges::sys013_inapplicable(model, graph)),
+        ("SYS014", edges::sys014_inapplicable(model, graph)),
         ("CAP001", caps::caps_inapplicable(model)),
         ("CAP002", caps::caps_inapplicable(model)),
         ("CAP004", caps::cap004_inapplicable(model)),

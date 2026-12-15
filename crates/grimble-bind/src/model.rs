@@ -363,6 +363,9 @@ pub struct Entity {
     /// For a claim `never NODE uses ATOM`: the subject node anchor and the canonical atom.
     // frob:ticket 01M5XNNJQN463MG3PT8NBEC70D
     pub never: Option<NeverClaim>,
+    /// A node's `surface SEL;` selectors: the symbols it intends to expose (SYS014); empty when none is written.
+    // frob:ticket 01M9XQJ65K88WZ7AKDAZHVPZ1Y
+    pub surface: Vec<Selector>,
 }
 
 /// The target of a `never NODE uses ATOM` claim, resolved against the model.
@@ -626,6 +629,12 @@ fn add_clause(ent: &mut Entity, file: &str, c: &grimble_model::ast::Clause) {
                 tracing::debug!(entity = %ent.anchor, atom = %x.atom.name, "excuse selector missing or did not parse; excuse skipped");
             }
         },
+        ClauseKind::Surface(s) => match &s.parsed {
+            Ok(sel) => ent.surface.push(sel.clone()),
+            Err(_) => {
+                tracing::debug!(entity = %ent.anchor, "surface selector did not parse; clause skipped");
+            }
+        },
         ClauseKind::Ref(s) => push(ent, Role::Ref, None, Some(s.value.clone())),
         ClauseKind::Manual(b) => ent.manual = Some(b.value.clone()),
         ClauseKind::Kind(k) if k.text == "external" => ent.external = true,
@@ -731,6 +740,7 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                 compat: None,
                 manual: None,
                 never: None,
+                surface: Vec::new(),
             });
         if let Header::Node { trust: Some(t) } = &e.header {
             ent.trust = Some(t.text.clone());

@@ -104,7 +104,6 @@ PM049|planned|docs/design/frob/pm-and-releases.md:407-411 status planned; ticket
 PM050|planned|docs/design/frob/pm-and-releases.md:407-411 status planned; ticket 01M9BEN2GGDA1J1PCPP2NZA6AE
 SEC002|mapped|an example id in a doc sample (docs/design/shared/rules.md:1046-1356), not a rule claim
 SIB099|reserved|range/placeholder id in docs/design/shared/charter.md rule-id table
-SYS014|planned|design-only id (docs/design/shared/rules.md, charter.md, binding-*.md); ticket 01M9BEN2YM5EZ46XPW95QC7VMG
 SYS108|retired|docs/design/grimble/binding-identity.md:30 (v1 attr interface check, replaced by surface SEL)
 TIME003|planned|design-only id (docs/design/shared/rules.md, charter.md, binding-*.md); ticket 01M9BEN2YM5EZ46XPW95QC7VMG
 TYPING001|reserved|range/placeholder id in docs/design/shared/charter.md rule-id table
