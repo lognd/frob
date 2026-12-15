@@ -1,0 +1,9 @@
+kind = "create"
+title = "Release version marks: hand-written docs tag a version literal current or past; cut rewrites current ones, a rule flags an unmarked stale literal"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+at = "2026-12-15T19:08:09Z"
+actor = "lognd"
+rev = 1
