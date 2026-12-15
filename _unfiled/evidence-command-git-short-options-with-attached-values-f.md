@@ -2,7 +2,8 @@
 id = "01M9PSW3G2TGV1TB0JPY8GT86A"
 title = "evidence command: git short options with attached values (-f../file, -X../file) skip the outside-repo path check"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
