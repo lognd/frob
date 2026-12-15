@@ -2,7 +2,8 @@
 id = "01M9B4KDJRMRRA1K79NBSB1TY8"
 title = "grimble-ci DK004: download-pipe text inside an echo or a RUN heredoc body fires as if it ran"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
