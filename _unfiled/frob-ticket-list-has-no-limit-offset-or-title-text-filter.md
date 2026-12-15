@@ -2,7 +2,8 @@
 id = "01M9Q0TW0G10PXAJMP474Y3RQA"
 title = "frob ticket list has no --limit, --offset or title/text filter: 4341 tickets return 1.6 MB of JSON, and the same unbounded payload is what the MCP ticket.list tool returns"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
