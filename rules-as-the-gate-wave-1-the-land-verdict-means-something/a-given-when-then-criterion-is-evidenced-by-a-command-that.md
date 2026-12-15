@@ -2,7 +2,8 @@
 id = "01M9NENX43ECY70CDR03RAQ271"
 title = "A Given/When/Then criterion is evidenced by a command that ran no test, or by a file"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "high"
 points = 3
 parent = "01M9NEN4NMB1D1AH928HNZNW45"
