@@ -2,7 +2,8 @@
 id = "01M65H96VGNFJW5GY8BVMAW61Q"
 title = "CAP: Python multi-binding names are not ordered flow-sensitively"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
