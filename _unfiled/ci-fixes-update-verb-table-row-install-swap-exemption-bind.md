@@ -7,10 +7,11 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-12T15:26:07Z"
-updated = "2026-12-12T15:26:07Z"
+updated = "2026-12-15T15:34:57Z"
 persona = "maintainer"
 capability = "get a green CI run after frob update landed"
 outcome_text = "the release pipeline passes"
+labels = ["no-criteria"]
 
 [[acceptance]]
 text = "Given the update verb is registered, when the verb admission test runs, then it finds its row"
