@@ -2,7 +2,8 @@
 id = "01M9AEMJHCW91YYBC6YRM5YSHG"
 title = "CRAFT010 reads @keyframes from the parsed sheet, not its source text"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
