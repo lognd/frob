@@ -28,6 +28,10 @@
           "description": "An ADR, a style anchor or one sentence.",
           "type": "string"
         },
+        "reason": {
+          "description": "The kind of unknown this vouches for; with a symbol binding it parks an Unresolved finding.",
+          "type": "string"
+        },
         "rule": {
           "description": "The rule being accepted.",
           "type": "string"

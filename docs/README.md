@@ -157,6 +157,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/grimble/system-requirements.md](design/grimble/system-requirements.md) | grimble: system requirements | draft | grimble |
 | [design/grimble/use-case-modeling.md](design/grimble/use-case-modeling.md) | grimble: use-case modeling, a worked example | draft | grimble |
 | [design/grimble/vmodel-v2.md](design/grimble/vmodel-v2.md) | vmodel v2: a type-checked specification | draft | grimble |
+| [design/library-reuse-audit.md](design/library-reuse-audit.md) | Library reuse audit: how the workspace uses its own crates | invalid | - |
 | [design/mirror/model.md](design/mirror/model.md) | Formal model of the one-way ticket mirror | current | frob |
 | [design/shared/architecture.md](design/shared/architecture.md) | Architecture: workspace, git, paths and time | current | gob |
 | [design/shared/build-test-ci.md](design/shared/build-test-ci.md) | Build, test, docs generation, CI | current | frob |

@@ -22,6 +22,7 @@ Accept one rule's finding at this site permanently, with a reason.
 | rule | `<rule>` | string | yes | The rule being accepted. |
 | because | `because=<v>` | string | yes | An ADR, a style anchor or one sentence. |
 | until | `until=<v>` | string | no | An optional date or metric after which the acceptance is revisited. |
+| reason | `reason=<v>` | string | no | The kind of unknown this vouches for; with a symbol binding it parks an Unresolved finding. |
 
 ## `frob:defer`
 
