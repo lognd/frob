@@ -98,7 +98,7 @@ boundary = "boundary" name ( "endorse" | "declassify" ) ref ":" ident "->" ident
 
 ### 3.2 What the code-side check is: entries, not paths
 
-An **in port** is LK 3.1's fact: a route registration, a queue subscription, an RPC method, a CLI entry. The in ports *of a boundary* are those in the flow's destination node that the flow's `consumer` selector covers, plus any in port there that a derived or declared link from the source node's out ports reaches. A unit `E` **guards** a port in one of three shapes, a closed list in the manner of CP 11:
+An **in port** is LK 3.1's fact: a route registration, a queue subscription, an RPC method, a CLI entry. The in ports *of a boundary* are those in the flow's destination node that the flow's `consumer` selector covers, plus any in port there that a derived or declared link from the source node's out ports reaches. An enforcer `E` **covers** a port in one of three shapes, a closed list in the manner of CP 11:
 
 | Shape | Recognised as | Typical code |
 |---|---|---|
@@ -106,20 +106,20 @@ An **in port** is LK 3.1's fact: a route registration, a queue subscription, an 
 | **G2 attachment** | a framework row says the registration runs `E` before the handler: path, router or app `dependencies`, middleware, a decorator, a Spring filter or `@PreAuthorize`, a NestJS guard | `APIRouter(dependencies=[Depends(verify_session)])`, `router.use(auth)` |
 | **G3 dominating call** | the handler `Must`-calls `E` and every state-changing use is dominated by the non-rejecting branch of that call | `if not verify(sig, body): raise ...` at the top of a webhook handler |
 
-`E` must be **able to refuse**: it has a rejecting exit (a raise, an error return, a 401/403 row). A guard that cannot refuse is refuted, as a compensation that writes nothing is (CP 8).
+`E` must be **able to refuse**: it has a rejecting exit (a raise, an error return, a 401/403 row). An enforcer that cannot refuse is refuted, as a compensation that writes nothing is (CP 8).
 
 ### 3.3 Deriving the enforcer; when `via` is written
 
 | Situation | Result |
 |---|---|
-| exactly one refuse-capable unit guards **every** in port of the boundary | inferred; `grimble explain boundary NAME` prints it and the shape per port. Nothing written (R1) |
-| several such units guard every port (session check, then a rate limiter that can 429) | prefer the one with a `Must` use of a pack `verifier` row; still several: **FLOW005**, write `via` |
-| no unit guards every port, and one guards most | not ambiguity: the unguarded ports are **FLOW004** `boundary-bypassed`, naming the candidate |
+| exactly one refuse-capable unit covers **every** in port of the boundary | inferred; `grimble explain boundary NAME` prints it and the shape per port. Nothing written (R1) |
+| several such units cover every port (session check, then a rate limiter that can 429) | prefer the one with a `Must` use of a pack `verifier` row; still several: **FLOW005**, write `via` |
+| no unit covers every port, and one covers most | not ambiguity: the uncovered ports are **FLOW004** `boundary-bypassed`, naming the candidate |
 | no candidate at all | **FLOW005**, write `via`; the ports are then judged against it |
 | `via` written, and it equals what would be inferred | reported once as unneeded (the PLAN065 treatment); not an error |
 | `via` names a unit that is not refuse-capable, or is test code, or owned by a node that is neither end of the flow nor declared on its path | **FLOW005** with the reason |
 
-So `via` has teeth in both directions (R3): without it an ambiguous boundary is rejected; with it, every port not guarded by that unit is rejected and the evidence must reach that unit. For `declassify` the enforcer is in the **sending** node and the ports are that node's out ports on the flow (U3); a gateway enforcer in a third node is legal only when the flow is split into two flows through that node, which makes the model say what the deployment does.
+So `via` has teeth in both directions (R3): without it an ambiguous boundary is rejected; with it, every port not covered by that unit is rejected and the evidence must reach that unit. For `declassify` the enforcer is in the **sending** node and the ports are that node's out ports on the flow (U3); a gateway enforcer in a third node is legal only when the flow is split into two flows through that node, which makes the model say what the deployment does.
 
 The adapters that supply G2 are rows, not grammar, and are the same rows LK K4 needs for `di` and function-value ports: FastAPI (`Depends`, `Security`, router and app `dependencies`), Starlette and Express middleware, Flask `before_request`, Django middleware and decorators, Spring filter chain and method security, NestJS guards and pipes, axum `layer` and extractors, tRPC middleware. G1 needs constructor facts for Pydantic, Zod, dataclasses and Rust structs. Until a framework has rows, its boundaries need `via` and are judged by G3 only, which is honest and cheap.
 
@@ -127,16 +127,16 @@ The adapters that supply G2 are rows, not grammar, and are the same rows LK K4 n
 
 | Reason | Witness |
 |---|---|
-| `port-unguarded` | an in port of the boundary with complete registration facts and no guard of any shape |
+| `port-bypassed` | an in port of the boundary with complete registration facts and no enforcer of any shape |
 | `port-unmodelled` | an in port in the destination node that no flow's `consumer` covers and that a lower-trust node's out port reaches. Default-deny: an entry nobody classified |
 | `token-forged` | G1: `T` is constructed outside `E`: `model_construct`, a struct literal outside the owning module, `as T`, `cast`, `object.__new__`, `transmute`, a `Deserialize` derive on `T` |
 | `token-mutated` | G1: a field of a `T` value is assigned outside `E` and `T` is neither frozen nor validated on assignment |
 | `raw-after-check` | G3: the value passed to `E` is used by a state-changing use instead of, or as well as, `E`'s result ("validate, then use the raw one") |
-| `guard-overridden` | a product-code write to a framework override table (`dependency_overrides`, a permissive matcher placed before the guarded one) |
+| `enforcer-overridden` | a product-code write to a framework override table (`dependency_overrides`, a permissive matcher placed before the covered one) |
 | `enforcer-never-refuses` | `E` has no rejecting exit |
-| `link-into-boundary` | a declared `link` whose `to` is a unit behind the ports and whose `from` is in a lower-trust node: a link is a new in port and must be guarded (an addition to LK 6.2: a link cannot launder trust, as it cannot launder capabilities) |
+| `link-into-boundary` | a declared `link` whose `to` is a unit behind the ports and whose `from` is in a lower-trust node: a link is a new in port and must be covered (an addition to LK 6.2: a link cannot launder trust, as it cannot launder capabilities) |
 
-Unknown fails closed (R4): a route table built by calls, a port whose registration is `Unknown`, an unresolved decorator on a handler: **Unresolved, required**, never "guarded". A refutation needs none of this to be complete, so FLOW004 can ship before any proof exists.
+Unknown fails closed (R4): a route table built by calls, a port whose registration is `Unknown`, an unresolved decorator on a handler: **Unresolved, required**, never "covered". A refutation needs none of this to be complete, so FLOW004 can ship before any proof exists.
 
 ### 3.5 Proved, and what needs a test
 
@@ -144,7 +144,7 @@ A boundary owes two obligations, and they must not be confused:
 
 | Obligation | Class | Says | Discharged by |
 |---|---|---|---|
-| `guarded` | B | every way in goes through `E` | until CP slice 1: nothing; only FLOW004 refutes. After: a certificate (3.7). Never by a test: a test shows one route |
+| `sealed` | B | every way in goes through `E` | until CP slice 1: nothing; only FLOW004 refutes. After: a certificate (3.7). Never by a test: a test shows one route |
 | `ensures` | C, derived critical (ES 5) | `E` establishes the predicate | two kinds of evidence, and at least one item must be **negative**: it enters at an in port of the boundary and its assertion derives from `E`'s rejecting exit (forged token refused, tampered signature refused) |
 
 Not proved by anything here, printed by `explain` as limits: that `E` is correct beyond its tests; that production runs this router and not another; that no other process reaches the store around the node (that is `never` and the store grants); a session revoked after the check.
@@ -155,24 +155,24 @@ RR 2's `subsystem` rule (U8) is amended for this owner only: the two anchors are
 
 - **Links (LK).** In ports come from LK's port facts, so this design needs K0 and benefits from K1 and K4; it needs no link. `link-begs-flow` stands. New: `link-into-boundary` above, and LK invariant 10 gains "adding a link never removes a FLOW finding" (already implied; now tested).
 - **Concurrency (CC): the validate-then-mutate gap.** Four cases. (1) The raw value is used after the check: `raw-after-check`. (2) The validated object is changed after the check: `token-mutated`. (3) `E` reads a store (a balance, a permission row) that a later write depends on: this is CC's check-then-act, and PLAN066 already demands `exclusive` on the step; the boundary adds only that `E`'s reads are part of the step's read set. (4) A suspension point between the check and the use on a cooperative runtime, with the checked state changing meanwhile: not decided statically; a stated limit, as CC 10 does for its own. No new rule in cases 3 and 4.
-- **Proof certificates (CP).** `guarded` is a universal claim, so it is issued only with a certificate: CP's P1, P2, P4 (decorators and middleware are implicit calls) and P6 over the destination node's port set, plus one premise of its own, **port-complete**: every registration in the node is a `Must` fact. It rests on no effect row, so it does not need CP slices 3 or 5. A certificate that rests on a declared link or a `via` unit in a framework with no rows is `proven on assumptions`. It discharges `guarded` only; `ensures` is never static.
+- **Proof certificates (CP).** `sealed` is a universal claim, so it is issued only with a certificate: CP's P1, P2, P4 (decorators and middleware are implicit calls) and P6 over the destination node's port set, plus one premise of its own, **port-complete**: every registration in the node is a `Must` fact. It rests on no effect row, so it does not need CP slices 3 or 5. A certificate that rests on a declared link or a `via` unit in a framework with no rows is `proven on assumptions`. It discharges `sealed` only; `ensures` is never static.
 - **`provides ... via` and taint.** A `declassify` boundary's enforcer *is* the sanitizer of CAP 9 and of CLAIM005. One declaration should serve all three: CLAIM005 and the planned taint pass read the enforcers of `declassify` boundaries, and `provides secret.declassify via` and the `sanitize` clause are retired (section 7 row 3).
 
 ### 3.7 Example
 
 ```
-error FLOW004 boundary b_session: bypassed (port-unguarded)
-  enforcer    api/auth.py::verify_session            inferred: guards 6 of 7 in ports of flow f_web_api (G2, router dependency)
-  unguarded   api/routes_admin.py:14  @admin.post("/ledger/adjust")   admin = APIRouter()   no dependency, no token parameter
+error FLOW004 boundary b_session: bypassed (port-bypassed)
+  enforcer    api/auth.py::verify_session            inferred: covers 6 of 7 in ports of flow f_web_api (G2, router dependency)
+  uncovered   api/routes_admin.py:14  @admin.post("/ledger/adjust")   admin = APIRouter()   no dependency, no token parameter
   reached by  web/src/admin/adjust.ts:9  call("POST", "/ledger/adjust")   [derived link, http, Must]
-  fix         register the route on the guarded router, or take `session: Session` as a parameter
+  fix         register the route on the covered router, or take `session: Session` as a parameter
 
 error FLOW005 boundary b_webhook: the enforcer is unclear (no-candidate)
   ports       api/webhooks.py:8  @app.post("/paynet/settle")   no dependency, no token parameter, no verifier call found
   fix         name it: boundary b_webhook endorse f_paynet_api : foreign -> trusted ensures "webhook signature verified" via "api/webhooks.py::check_signature";
 ```
 
-Slices: (B1) `verified_by` on a boundary, `ensures`, the negative-item rule: model-only, no code facts. (B2) ports and G3 with a written `via`: FLOW004 `port-unguarded`, `raw-after-check`, `enforcer-never-refuses`. (B3) G2 rows per framework and inference; FLOW005. (B4) G1 constructor facts and the forgery list. (B5) the `guarded` certificate, after CP slice 1. B1 alone ends finding 1 of section 0.
+Slices: (B1) `verified_by` on a boundary, `ensures`, the negative-item rule: model-only, no code facts. (B2) ports and G3 with a written `via`: FLOW004 `port-bypassed`, `raw-after-check`, `enforcer-never-refuses`. (B3) G2 rows per framework and inference; FLOW005. (B4) G1 constructor facts and the forgery list. (B5) the `sealed` certificate, after CP slice 1. B1 alone ends finding 1 of section 0.
 
 # Part 2. The language
 
@@ -278,7 +278,7 @@ Sources: `crates/grimble-model/src/keywords.rs` (75 reserved, 8 item heads, 32 p
 | `impl ... for *` | the default when a step has one impl |
 | `because=` on a grant whose `via` already says why | arguable: keep (grants are security) |
 | the `claim NAME { ... }` wrapper around a one-line proposition with no evidence and no debt | `never jobs uses net;` at item position, named by its text; the wrapper only when it carries `verified_by` or `assumed` |
-| `verified_by` on a boundary's `guarded` obligation | never owed: it is class B |
+| `verified_by` on a boundary's `sealed` obligation | never owed: it is class B |
 
 **Places where inference is ambiguous and a word must be required.**
 
@@ -376,7 +376,7 @@ All six decided on 2026-12-15.
 ## Re-poll (coordinator, one Haiku sample)
 
 - `routed` renamed to **`mediated`** (decided). Ranking: `mediated` ok (clearest about control) > old `routed` ok (path only) > `covered` poor (reads as tests or insurance).
-- Owner ruling 2026-12-15: the word is **`guarded`** (the owner reads a castle, drawbridge and moat: every way in is guarded). `mediated` was the interim name; it was chosen from one sample. "Port", "guard" and "enforcer" already read the same way, so the obligation and the vocabulary agree. Not re-polled.
+- Owner ruling 2026-12-15: the final word is **`sealed`** (the owner reads a castle, drawbridge and moat: every way in is sealed). `guarded` was interim: "guard" overlapped the port/enforcer vocabulary and concurrency.md `guarded_by`; `mediated` and `routed` came earlier (`mediated` was chosen from one sample). Not re-polled.
 - `pure`: good. Add "no side effects" to its page and say plainly whether determinism is implied.
 - `explain critical`: good; the output names the requirement the failure breaks.
 - `duplicate` read as "makes a copy" (poor) when asked as the idempotent-safe-repeat modifier; keep `idempotent` (passed earlier) as the only spelling and do not introduce `duplicate` in that sense.

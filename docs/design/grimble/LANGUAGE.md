@@ -244,9 +244,9 @@ Per [boundaries.md](boundaries.md), after owner rulings A, B, C and E. Built tod
 | Head `boundary NAME (endorse or declassify) FLOW : A -> B` is kept; flow, direction and levels are always written | adopted (ruling A) | [BD 1](boundaries.md) |
 | The `///` sentence is required (MDL008 without it) and is a facet of the fingerprint | planned (ruling B) | [BD 6.3](boundaries.md) |
 | `when "..."` is removed (MDL000 naming `///`); no `ensures` | planned (ruling B); still parsed | [BD 1](boundaries.md) |
-| The enforcer is checked by entry port, guard shapes G1 to G3 | planned (ruling C) | [BD 3](boundaries.md) |
+| The enforcer is checked by entry port, enforcer shapes G1 to G3 | planned (ruling C) | [BD 3](boundaries.md) |
 | `via SEL {, SEL}` is written only with zero or several candidates | planned; a written list of several is open (BD 14 item 2) | [BD 4](boundaries.md) |
-| Obligations `guarded` (renamed from `routed`, LA 10.1) and `enforced` (litmus pass); `verified_by` is always written; one negative item is owed | planned | [BD 6](boundaries.md) |
+| Obligations `sealed` (renamed from `routed`, then interim `guarded`, LA 10.1) and `enforced` (litmus pass); `verified_by` is always written; one negative item is owed | planned | [BD 6](boundaries.md) |
 | `clearance` is required, no default | planned (ruling E; slice B0) | [BD 2](boundaries.md) |
 | One sanitizer spelling: the enforcer of a `declassify` boundary. `provides secret.declassify via` is removed; `taint ... sanitize` is never added | planned; a node-local form is open (BD 14 item 3) | [BD 8](boundaries.md) |
 | Rules FLOW004 `boundary-bypassed`, FLOW005 `boundary-enforcer-unclear` | planned | [BD 7](boundaries.md) |
@@ -381,7 +381,7 @@ Kept on purpose: `-!>`, `realizes` and `satisfies` both, `idempotent`, `requires
 |---|---|---|
 | Rule-form `exempt`; `hotfix`; vouched unknown as `accept` or `assumed`; event lifetimes; `assumed` date; code-side directives | DF 8 items 1 to 6 | [DF 8](debt-forms.md) |
 | Boundary approval, several enforcers, node-local sanitizer, undecided port, several candidates, shared-library enforcer | BD 14 items 1 to 6 | [BD 14](boundaries.md) |
-| `routed` renamed to `guarded` (owner, 2026-12-15, castle and drawbridge imagery; earlier candidates `mediated`, `covered`); `propagate` and `-!>` settled, kept | LA 10 F, 10.1 | [LA 10](language-audit.md) |
+| `routed` renamed to `sealed` (owner, 2026-12-15, castle imagery; `guarded` was interim because "guard" overlapped port/enforcer and concurrency.md `guarded_by`; earlier candidates `mediated`, `covered`); `propagate` and `-!>` settled, kept | LA 10 F, 10.1 | [LA 10](language-audit.md) |
 | The step word `exclusive` | CC decided "reuse"; LA 5.3 and LA 9 task 7 say rename (`serial`, `isolated`) | [CC decisions](concurrency.md), [LA 5.3](language-audit.md) |
 | Critical across a declared link | LK decision 5 (interim rule A in force) | [LK decisions](links.md) |
 | Derived compensation, `timeout` for every network step, timeout on a non-atomic write, the pivot, critical through `include`, `verifier` rows | CP 13 remaining 1 to 6 | [CP 13](code-proofs.md) |
