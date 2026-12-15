@@ -2,7 +2,8 @@
 id = "01M65DW8H11TED28SHH942NFQ7"
 title = "LOG: C# native function-pointer imports and Activator/Delegate reflection are not followed"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
