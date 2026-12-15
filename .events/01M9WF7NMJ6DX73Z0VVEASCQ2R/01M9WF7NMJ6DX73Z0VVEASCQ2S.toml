@@ -1,0 +1,9 @@
+kind = "create"
+title = "release.md tag-move procedure contradicts REL001; cut should regenerate docs before tagging"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 3
+at = "2026-12-15T09:06:15Z"
+actor = "lognd"
+rev = 1
