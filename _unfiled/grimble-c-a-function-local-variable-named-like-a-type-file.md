@@ -7,10 +7,11 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-12T14:42:43Z"
-updated = "2026-12-12T15:30:03Z"
+updated = "2026-12-15T15:38:10Z"
 persona = "a repo owner relying on grimble to deny undeclared effects"
 capability = "grimble flags System.IO and other BCL effects in every method of the file"
 outcome_text = "a local named File in one method never hides File.WriteAllText in another"
+labels = ["no-criteria"]
 
 [[acceptance]]
 text = "Given a C# file where one method declares a local named File When grimble check runs with no grants Then File.WriteAllText in the other methods is still CAP001 fs.write"
