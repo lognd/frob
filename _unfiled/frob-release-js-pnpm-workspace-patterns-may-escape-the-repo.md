@@ -2,7 +2,8 @@
 id = "01M9KM5XK11WFN4H1N5F4B6D27"
 title = "frob-release: JS/pnpm workspace patterns may escape the repo root on bump (bump_js.rs:245)"
 type = "security"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
