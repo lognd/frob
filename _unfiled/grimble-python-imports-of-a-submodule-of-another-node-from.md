@@ -2,7 +2,8 @@
 id = "01M9P03Q75Z8W7CCAYVTHZQM5A"
 title = "grimble: Python imports of a submodule of another node (from lib.sh import run, import lib.sh, from lib import sh) are not charged to the caller"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "high"
 points = 5
 reporter = "lognd"
