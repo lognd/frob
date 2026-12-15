@@ -2,7 +2,8 @@
 id = "01M9R5GDGQC5KSYXHW143KZDSH"
 title = "COLOR001/SPACE001 never see colour or length literals nested in a non-colour CSS function (linear-gradient, drop-shadow, light-dark, clamp, min)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
