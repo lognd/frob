@@ -2,7 +2,8 @@
 id = "01M9NMGZQRCJK8PKP7480SXV72"
 title = "crunk extract-token leaves tokens.css unlinked and skips named colors"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
