@@ -2,7 +2,8 @@
 id = "01M9P03NJBW92ADG6RZ4Y596SK"
 title = "grimble: TypeScript aliasing of a capability function (.call, arrays, objects, class fields, callbacks, promisify, require aliases) is not tracked"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "high"
 points = 5
 reporter = "lognd"
