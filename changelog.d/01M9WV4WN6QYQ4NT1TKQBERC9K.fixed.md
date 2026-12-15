@@ -1,1 +1,0 @@
-grimble status --vmodel now resolves a verified_by selector that names a conformance case directory (a bare path such as `cases/a`) through its expect.toml: a stub case gives state stub, a real case gives bound, and a selector covering several case directories takes the weakest of them.

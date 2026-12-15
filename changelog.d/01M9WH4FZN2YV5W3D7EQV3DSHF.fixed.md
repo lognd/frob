@@ -1,2 +1,0 @@
-A failed latest evidence record now says so in the `E-EVIDENCE-MISSING` refusal (the code is unchanged): the message names the failed record and its exit code instead of only asking for a measured record.
- A leftover `.removing` worktree directory that a build tool still held at land time is now deleted on the next `frob work`, `frob land` or `frob refresh` (with a bounded retry of about 2 s, and a failure warns with the OS error) instead of piling up.
