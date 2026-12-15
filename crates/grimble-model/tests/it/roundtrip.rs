@@ -153,7 +153,7 @@ fn other_entity(i: usize) -> BoxedStrategy<String> {
         .prop_map(move |b| format!("vmodel v{i} {{ {b} }}"))
         .boxed(),
         4 => Just(format!(
-            "boundary b{i} endorse f0 : foreign -> trusted when \"ok\";"
+            "boundary b{i} endorse f0 : foreign -> trusted via \"a.py::ok\", \"b.py::ok\";"
         ))
         .boxed(),
         _ => Just(format!(

@@ -161,6 +161,7 @@ flow save : app -> store {
   rate 1 req/s;
 }
 
+/// only the scrubbed copy of the secret leaves
 boundary scrub declassify save : Secret -> Public;
 EOF
 printf '\n[rules.SYS004]\nseverity = "off"\nreason = "the flow binds no code yet"\n' >> grimble.toml

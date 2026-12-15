@@ -1,0 +1,4 @@
+# `when` is gone: the sentence is a `///` line
+error: MDL000
+error: FLOW002
+fmt: refuses

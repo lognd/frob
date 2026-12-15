@@ -7,4 +7,5 @@ node b : trusted { clearance Secret;
 flow f : a -> b {
   label Pii;
 }
+/// only the scrubbed copy leaves
 boundary bd declassify f : Pii -> Public;

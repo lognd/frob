@@ -594,7 +594,7 @@ pub enum Header {
         /// Target node reference.
         to: RefPath,
     },
-    /// `endorse|declassify FLOW : A -> B [when "T"]` of a boundary.
+    /// `endorse|declassify FLOW : A -> B [via SEL {, SEL}]` of a boundary.
     Boundary {
         /// The direction.
         direction: Direction,
@@ -604,8 +604,8 @@ pub enum Header {
         from: Ident,
         /// To element.
         to: Ident,
-        /// The opaque predicate.
-        when: Option<Spanned<String>>,
+        /// The written enforcer units (`via a, b`); empty when the enforcer is inferred.
+        via: Vec<Sel>,
     },
     /// No header.
     None,

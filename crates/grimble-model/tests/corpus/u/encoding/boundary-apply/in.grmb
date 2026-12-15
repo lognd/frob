@@ -7,4 +7,5 @@ node b : trusted { clearance Secret;
 flow f : a -> b {
   label Public;
 }
-boundary bd endorse f : foreign -> trusted when "checksum_verified";
+/// the payload is accepted only when its checksum verifies
+boundary bd endorse f : foreign -> trusted;

@@ -156,6 +156,7 @@ struct Parser<'a> {
     reserved_seen: Vec<String>,
     /// True while a selector is sliced that a depth-0 `at` ends (`forbid ... except via SEL at SEL`).
     stop_at_at: bool,
+    stop_at_comma: bool,
 }
 
 /// Checks the encoding rules of grmb-spec 2.1; `Err` is the opaque reason.
@@ -241,6 +242,7 @@ pub fn parse_file(path: &str, bytes: &[u8]) -> ParsedFile {
         retry_default: None,
         reserved_seen: Vec::new(),
         stop_at_at: false,
+        stop_at_comma: false,
     };
     p.file(&mut file);
     file.diags.append(&mut p.diags);
@@ -586,6 +588,7 @@ impl Parser<'_> {
                 Tok::P(Punct::Semi) if depth == 0 => break,
                 Tok::Ident(w) if depth == 0 && stop_at_for && w == "for" => break,
                 Tok::Ident(w) if depth == 0 && self.stop_at_at && w == "at" => break,
+                Tok::P(Punct::Comma) if depth == 0 && self.stop_at_comma => break,
                 // a word opening a new line right after a closed string or group is the next
                 // statement: the `;` is missing, which `expect_p` then reports where it belongs
                 Tok::Ident(_)
@@ -1096,17 +1099,30 @@ impl Parser<'_> {
                 let from = self.any_ident("a lattice element")?;
                 self.expect_p(Punct::Arrow)?;
                 let to = self.any_ident("a lattice element")?;
-                let when = if self.eat_kw("when") {
-                    Some(self.string("a predicate string")?)
-                } else {
-                    None
-                };
+                if self.at_kw("when") {
+                    return fail(
+                        self.peek().span,
+                        "`when` is gone: write the sentence as a `///` line above the boundary",
+                    );
+                }
+                let mut via = Vec::new();
+                if self.eat_kw("via") {
+                    loop {
+                        self.stop_at_comma = true;
+                        let sel = self.selector_to(false);
+                        self.stop_at_comma = false;
+                        via.push(sel?);
+                        if !self.eat_p(Punct::Comma) {
+                            break;
+                        }
+                    }
+                }
                 Ok(Header::Boundary {
                     direction,
                     flow,
                     from,
                     to,
-                    when,
+                    via,
                 })
             }
             _ => Ok(Header::None),

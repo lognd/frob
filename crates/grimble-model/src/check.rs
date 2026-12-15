@@ -327,7 +327,7 @@ fn allowed(kind: EntityKind, key: &str) -> bool {
                 "kind" | "level" | "ref" | "runnable" | "manual" | "evidence"
             ) || LinkKind::ALL.iter().any(|l| l.keyword() == key)
         }
-        EntityKind::Boundary => false,
+        EntityKind::Boundary => key == "evidence",
         EntityKind::Pack => matches!(key, "ref" | "version" | "digest"),
         EntityKind::Template => key == "exempt",
         EntityKind::Policy => matches!(key, "may" | "forbid" | "use"),
@@ -1367,8 +1367,120 @@ impl<'a> Checker<'a> {
                 for id in [from, to] {
                     self.lattice(rec, id, set, what, anchor);
                 }
+                self.boundary_pair(rec, *direction, flow, from, to, set, anchor);
             }
             Header::None => {}
+        }
+    }
+
+    /// The pair checks of a boundary (boundaries.md 2, S10): the direction of the lattice, the
+    /// flow's label for a `declassify`, and one boundary per `(direction, flow, A, B)`.
+    // frob:ticket 01M9XVXBDJ6Z6XV48ZWVTTXYT7
+    #[allow(clippy::too_many_arguments)]
+    fn boundary_pair(
+        &mut self,
+        rec: &EntityRec<'_>,
+        direction: Direction,
+        flow: &RefPath,
+        from: &Ident,
+        to: &Ident,
+        set: &[&str],
+        anchor: &str,
+    ) {
+        let rank = |id: &Ident| set.iter().position(|e| *e == id.text);
+        if let (Some(a), Some(b)) = (rank(from), rank(to)) {
+            let wrong = match direction {
+                Direction::Endorse => (a >= b).then_some("endorse raises trust"),
+                Direction::Declassify => (a <= b).then_some("declassify lowers a label"),
+            };
+            if let Some(why) = wrong {
+                self.raise(
+                    "MDL009",
+                    None,
+                    rec.file,
+                    from.span.to(to.span),
+                    format!(
+                        "{why}, and `{} -> {}` does not; write the pair as before -> after",
+                        from.text, to.text
+                    ),
+                    anchor,
+                );
+            }
+        }
+        let Some(target) = self
+            .idx
+            .resolve(&rec.ctx, flow)
+            .filter(|r| self.idx.kind(r.rec) == EntityKind::Flow)
+        else {
+            return;
+        };
+        if direction == Direction::Declassify {
+            let label = self.idx.entities[target.rec]
+                .entity
+                .clauses
+                .iter()
+                .find_map(|c| match &c.kind {
+                    ClauseKind::Label(l) => Some(l.text.clone()),
+                    _ => None,
+                });
+            if let Some(label) = label
+                && label != from.text
+            {
+                self.raise(
+                    "MDL009",
+                    None,
+                    rec.file,
+                    from.span,
+                    format!(
+                        "`{}` is not the label of flow `{}` (`{label}`): a declassify starts at the flow's label (pair-not-on-flow)",
+                        from.text,
+                        self.idx.entities[target.rec].full
+                    ),
+                    anchor,
+                );
+            }
+        }
+        let mut earlier = false;
+        for i in 0..self.idx.entities.len() {
+            let other = &self.idx.entities[i];
+            if std::ptr::eq(other.entity, rec.entity) {
+                break;
+            }
+            if let Header::Boundary {
+                direction: d,
+                flow: f,
+                from: a,
+                to: b,
+                ..
+            } = &other.entity.header
+                && *d == direction
+                && a.text == from.text
+                && b.text == to.text
+                && self
+                    .idx
+                    .resolve(&other.ctx, f)
+                    .is_some_and(|r| r.rec == target.rec)
+            {
+                earlier = true;
+                break;
+            }
+        }
+        if earlier {
+            self.raise(
+                "MDL001",
+                None,
+                rec.file,
+                rec.entity.name.span,
+                format!(
+                    "boundary `{}` repeats `{} {} : {} -> {}` already declared on this flow",
+                    rec.entity.name.text,
+                    direction.keyword(),
+                    flow.written(),
+                    from.text,
+                    to.text
+                ),
+                anchor,
+            );
         }
     }
 
@@ -1393,6 +1505,27 @@ impl<'a> Checker<'a> {
             EntityKind::Template => &[("exempt", &["exempt"])],
             _ => &[],
         };
+        if e.kind == EntityKind::Boundary && !e.extension {
+            let parsed = &self.root.files[rec.file].parsed;
+            let sentence = parsed
+                .attachments
+                .of(e.id)
+                .iter()
+                .any(|&i| parsed.comments[i].kind == crate::lex::CommentKind::Doc);
+            if !sentence {
+                self.raise(
+                    "MDL008",
+                    sev,
+                    rec.file,
+                    e.name.span,
+                    format!(
+                        "boundary `{}` is missing its sentence: write what it guarantees as a `///` line above it",
+                        e.name.text
+                    ),
+                    anchor,
+                );
+            }
+        }
         for (name, keys) in need {
             if !has(keys) {
                 self.raise(

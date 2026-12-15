@@ -146,11 +146,27 @@ fn flow_findings(idx: &Index<'_>, at: usize, rec: &EntityRec<'_>, out: &mut Vec<
         src_trust.as_deref().and_then(|t| rank(&TRUST_LEVELS, t)),
         dst_trust.as_deref().and_then(|t| rank(&TRUST_LEVELS, t)),
     ) {
-        let endorsed = bounds.iter().any(|(dir, f, t)| {
-            *dir == Direction::Endorse
-                && rank(&TRUST_LEVELS, f).is_some_and(|f| f <= s)
-                && rank(&TRUST_LEVELS, t).is_some_and(|t| t >= d)
-        });
+        // The endorse boundaries of a flow form one chain from the source trust to the
+        // destination trust (boundaries.md 2 row 3): follow steps that start at or below the
+        // trust reached so far.
+        let steps: Vec<(usize, usize)> = bounds
+            .iter()
+            .filter(|(dir, _, _)| *dir == Direction::Endorse)
+            .filter_map(|(_, f, t)| Some((rank(&TRUST_LEVELS, f)?, rank(&TRUST_LEVELS, t)?)))
+            .collect();
+        let mut reached = s;
+        while reached < d {
+            let next = steps
+                .iter()
+                .filter(|(f, t)| *f <= reached && *t > reached)
+                .map(|(_, t)| *t)
+                .max();
+            match next {
+                Some(t) => reached = t,
+                None => break,
+            }
+        }
+        let endorsed = reached >= d;
         if s < d && !endorsed {
             out.push(FlowFinding {
                 rule: FlowRule::Unendorsed,
@@ -158,8 +174,14 @@ fn flow_findings(idx: &Index<'_>, at: usize, rec: &EntityRec<'_>, out: &mut Vec<
                 flow: name.clone(),
                 span,
                 message: format!(
-                    "flow `{name}` crosses from `{}` to `{}` trust with no endorse boundary on it",
-                    TRUST_LEVELS[s], TRUST_LEVELS[d]
+                    "flow `{name}` crosses from `{}` to `{}` trust with no endorse boundary on it{}",
+                    TRUST_LEVELS[s],
+                    TRUST_LEVELS[d],
+                    if reached > s {
+                        format!(" past `{}`: the chain of boundaries has a gap there", TRUST_LEVELS[reached])
+                    } else {
+                        String::new()
+                    }
                 ),
             });
         }

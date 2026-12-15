@@ -1,0 +1,1 @@
+A boundary takes its sentence from a `///` line (MDL008 without one), `when` is removed (MDL000), `via a, b` is a parsed and formatted list, `verified_by` is accepted in the block, a pair on the wrong lattice, or a `declassify` not starting at the flow label, is MDL009, a repeated pair is MDL001, and FLOW002 follows the chain of endorse boundaries and names where it breaks.

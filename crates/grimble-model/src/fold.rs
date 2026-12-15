@@ -691,15 +691,15 @@ impl Folder<'_> {
                 flow,
                 from,
                 to,
-                when,
+                via,
             } => {
                 let mut kids = vec![
                     reference(&flow.written(), flow.span),
                     reference(&from.text, from.span),
                     reference(&to.text, to.span),
                 ];
-                if let Some(w) = when {
-                    kids.push(lit("string", &w.value, w.span));
+                for s in via {
+                    kids.push(lit("string", &s.text, s.span));
                 }
                 let kind = match direction {
                     Direction::Endorse => "endorse",

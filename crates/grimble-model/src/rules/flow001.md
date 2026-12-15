@@ -47,6 +47,7 @@ flow f2 : a -> b {
   label Secret;
   rate 1 req/s;
 }
+/// the secret leaves only as public data
 boundary b1 declassify f2 : Secret -> Public;
 ```
 

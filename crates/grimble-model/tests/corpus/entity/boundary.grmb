@@ -8,9 +8,13 @@ node b : trusted { clearance Secret;
 flow f : a -> b {
   label Pii;
 }
-boundary b1 endorse f : foreign -> trusted when "checksum_verified";
-boundary b2 declassify f : Secret -> Public;
+/// the payload is accepted only when its checksum verifies
+boundary b1 endorse f : foreign -> trusted;
+/// the scrubbed copy leaves as public
+boundary b2 declassify f : Pii -> Public;
+/// a scrubbed copy stays internal
 boundary b4 declassify f : Pii -> Internal {
   attr note = "scrubbed";
 }
+/// a misfiled pair on the wrong lattice
 boundary b3 endorse f : Public -> Secret;

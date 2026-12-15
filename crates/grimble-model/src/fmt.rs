@@ -373,7 +373,7 @@ impl Printer<'_> {
                     flow,
                     from,
                     to,
-                    when,
+                    via,
                 },
                 _,
             ) => {
@@ -385,8 +385,9 @@ impl Printer<'_> {
                     from.written(),
                     to.written()
                 );
-                if let Some(w) = when {
-                    write!(t, " when {}", quote(&w.value)).ok();
+                if !via.is_empty() {
+                    let texts: Vec<&str> = via.iter().map(|s| s.text.as_str()).collect();
+                    write!(t, " via {}", texts.join(", ")).ok();
                 }
                 t
             }

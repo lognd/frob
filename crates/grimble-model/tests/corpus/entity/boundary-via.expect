@@ -1,0 +1,3 @@
+# a verified_by in the block and a via list are accepted
+walk: tests/test_auth.py
+walk: api/auth.py

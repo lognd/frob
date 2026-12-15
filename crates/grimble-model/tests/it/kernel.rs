@@ -50,6 +50,7 @@ fn boundary_and_rate_clear_the_findings() {
     let got = flow_findings(
         "node a : foreign {\n}\nnode b : trusted {\n  clearance Public;\n}\n\
          flow f1 : a -> b {\n  label Public;\n  rate 10 req/s;\n}\n\
+         /// checked\n\
          boundary b1 endorse f1 : foreign -> trusted;\n",
     );
     assert!(got.is_empty(), "{got:?}");

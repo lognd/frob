@@ -1,0 +1,13 @@
+grimble = "2";
+module m;
+node a : foreign { clearance Public;
+}
+node b : trusted { clearance Public;
+}
+
+flow f : a -> b {
+  label Public;
+  rate 1 req/s;
+}
+/// only signed requests reach the ledger
+boundary b1 endorse f : foreign -> trusted when "checked";
