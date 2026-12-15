@@ -2,7 +2,8 @@
 id = "01M9GMGPW1G2YGVV32K5Y0N6MP"
 title = "release bump/cut refuse Go, Maven, Gradle and .NET repos with a circular remedy; uv.lock is not bumped with pyproject"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
