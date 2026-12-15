@@ -2,7 +2,8 @@
 id = "01M9NNF125911XS90V8EZY8WB3"
 title = "MCP server: unknown-tool error does not say the server is read-only or list the tools; max-bytes is typed string"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
