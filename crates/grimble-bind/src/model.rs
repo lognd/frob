@@ -103,6 +103,70 @@ pub struct Provider {
     pub span: Span,
 }
 
+/// What a `forbid` still allows: the `except` carve-out, parsed.
+// frob:ticket 01M9XHHH47CX34S6PP86JCHZGD
+#[derive(Clone, Debug)]
+pub enum ForbidCarve {
+    /// `except via SEL`: a use written inside the selected symbols stays allowed.
+    Via(Selector),
+    /// `except ATOM[(ARGS)]`: a use of the narrower atom (with one of the literal arguments, when
+    /// written) stays allowed; an argument that cannot be folded does not.
+    Atom {
+        /// The narrower atom name without its pack prefix.
+        atom: String,
+        /// The literal arguments it is limited to; empty is every argument.
+        args: Vec<String>,
+    },
+}
+
+/// A `forbid ATOM [except ...] [at SEL]` clause: removes authority and overrides every `may`
+/// (capabilities.md 8.1).
+// frob:ticket 01M9XHHH47CX34S6PP86JCHZGD
+#[derive(Clone, Debug)]
+pub struct Forbid {
+    /// The forbidden atom name without its pack prefix (or the parent atom).
+    pub atom: String,
+    /// The atom as written, for messages.
+    pub written: String,
+    /// The `at` selector. `None` forbids the atom over the whole node, and so does an `at` that
+    /// did not parse (`at_text` is then set): a forbid never silently narrows itself.
+    pub at: Option<Selector>,
+    /// The `at` selector text as written.
+    pub at_text: Option<String>,
+    /// The carve-out; an `except` that did not parse carves nothing out.
+    pub except: Option<ForbidCarve>,
+    /// The policy the forbid came from when applied with `use NAME;`.
+    pub via_policy: Option<String>,
+    /// The .grmb file the clause is written in.
+    pub file: String,
+    /// The clause span in that file.
+    pub span: Span,
+}
+
+/// The forbid one `forbid` clause writes.
+// frob:ticket 01M9XHHH47CX34S6PP86JCHZGD
+fn forbid_of(f: &grimble_model::ast::Forbid, file: &str, span: Span) -> Forbid {
+    use grimble_model::ast::ForbidExcept;
+    let except = match &f.except {
+        None => None,
+        Some(ForbidExcept::Via(s)) => s.parsed.as_ref().ok().cloned().map(ForbidCarve::Via),
+        Some(ForbidExcept::Atom { atom, args }) => Some(ForbidCarve::Atom {
+            atom: atom.name.clone(),
+            args: args.iter().map(|a| a.value.clone()).collect(),
+        }),
+    };
+    Forbid {
+        atom: f.atom.name.clone(),
+        written: f.atom.written(),
+        at: f.at.as_ref().and_then(|s| s.parsed.as_ref().ok().cloned()),
+        at_text: f.at.as_ref().map(|s| s.text.trim().to_owned()),
+        except,
+        via_policy: None,
+        file: file.to_owned(),
+        span,
+    }
+}
+
 /// A template `exempt ATOM for SEL because="..."` clause with its selector parsed (grmb-spec 4.7).
 #[derive(Clone, Debug)]
 pub struct TemplateExcuse {
@@ -344,6 +408,9 @@ pub struct Entity {
     pub grants: Vec<Grant>,
     /// The `provides ... via` boundaries (nodes only carry them).
     pub providers: Vec<Provider>,
+    /// The `forbid` clauses (a node carries its own and those of the policies it uses).
+    // frob:ticket 01M9XHHH47CX34S6PP86JCHZGD
+    pub forbids: Vec<Forbid>,
     /// The `accept`/`defer` exceptions of CAP rules, each naming one atom.
     pub cap_exceptions: Vec<CapException>,
     /// The matrix-build `exempt` clauses (templates only carry them).
@@ -600,6 +667,7 @@ fn add_clause(ent: &mut Entity, file: &str, c: &grimble_model::ast::Clause) {
                 ent.grants.push(g);
             }
         }
+        ClauseKind::Forbid(f) => ent.forbids.push(forbid_of(f, file, c.span)),
         ClauseKind::Provides(pv) => match &pv.via.parsed {
             Ok(sel) => {
                 tracing::debug!(entity = %ent.anchor, atom = %pv.atom.name, via = %pv.via.text.trim(), "provider boundary declared");
@@ -684,6 +752,7 @@ fn apply_policies(idx: &Index<'_>, out: &mut Model) {
         let mut seen = std::collections::BTreeSet::new();
         let mut stack = uses_of(rec);
         let mut merged = Vec::new();
+        let mut merged_forbids = Vec::new();
         while let Some(i) = stack.pop() {
             if !seen.insert(i) {
                 continue;
@@ -696,12 +765,18 @@ fn apply_policies(idx: &Index<'_>, out: &mut Model) {
                     g.via_policy = Some(prec.full.clone());
                     merged.push(g);
                 }
+                for f in pent.forbids.iter().filter(|f| f.via_policy.is_none()) {
+                    let mut f = f.clone();
+                    f.via_policy = Some(prec.full.clone());
+                    merged_forbids.push(f);
+                }
             }
             stack.extend(uses_of(prec));
         }
         tracing::debug!(%node, grants = merged.len(), policies = seen.len(), "policies applied");
         if let Some(ent) = out.entities.get_mut(&node) {
             ent.grants.extend(merged);
+            ent.forbids.extend(merged_forbids);
         }
     }
 }
@@ -731,6 +806,7 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                 trust: None,
                 grants: Vec::new(),
                 providers: Vec::new(),
+                forbids: Vec::new(),
                 cap_exceptions: Vec::new(),
                 excuses: Vec::new(),
                 proof: None,

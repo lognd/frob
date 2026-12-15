@@ -166,7 +166,7 @@ Symbols: `->`, `=>` and `-!>` are kept as they are ([KR 1 and 3](keyword-renames
 
 | Word | Where | Status | Source |
 |---|---|---|---|
-| `forbid` | `forbid ATOM [except ...] [at ...];` | open: specified in CAP 2 and used in examples; absent from `keywords.rs`, and LA found no clause parser | [CAP 8.1](capabilities.md), [LA 5.1](language-audit.md) |
+| `forbid` | `forbid ATOM [except ...] [at ...];` | adopted as a clause (parsed, formatted and decided by CAP001, an authority word of the lexer); still absent from the reserved-word table of `keywords.rs` | [CAP 8.1](capabilities.md), [LA 5.1](language-audit.md) |
 | `ceiling`, `forbids` | `ceiling L forbids ATOM, ...;` | adopted (contextual); adding them to the table is open (LA 9 task 8) | [grmb-grammar-scoping 4.11](grmb-grammar-scoping.md) |
 | `uses` | `never N uses A` | adopted (contextual); as above | [grmb-entities 4.4](grmb-entities.md) |
 | `except` | `forbid ... except` | open, with `forbid` | [CAP 2](capabilities.md) |
@@ -257,7 +257,7 @@ Per [boundaries.md](boundaries.md), after owner rulings A, B, C and E. Built tod
 | `may ATOM[(args)] [at SEL] [via SEL] [profile= or until=] [because= ticket= owner=]` | grant | adopted | [CAP 2](capabilities.md) |
 | `at` | the calling symbol the grant is limited to | adopted | [CAP 5.1](capabilities.md) |
 | `via`, `provides ATOM via SEL` | sanctioned provider; the use must pass through it | adopted | [CAP 5.3](capabilities.md) |
-| `forbid ATOM` | deny, overrides grants | open (section 3.3) | [CAP 8.1](capabilities.md) |
+| `forbid ATOM` | deny, overrides grants | adopted (decided by CAP001) | [CAP 8.1](capabilities.md) |
 | `never N uses A` | negative guarantee (CLAIM004) | adopted | [CAP 8.2](capabilities.md) |
 | `ceiling L forbids ATOM` | nodes at or below L may not be granted the atom | adopted | [grmb-grammar-scoping 4.11](grmb-grammar-scoping.md) |
 | `policy NAME`, `use NAME` | a named bundle of grants | adopted | [CAP 7](capabilities.md) |

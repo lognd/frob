@@ -3322,6 +3322,82 @@ fn covers(grant: &Grant, atom: &str, u: &Use) -> bool {
     named && grant.at.as_ref().is_none_or(|sel| selects_use(sel, u))
 }
 
+/// True when `atom` is `named` or one of its children (`fs` names `fs.write`).
+fn names_atom(named: &str, atom: &str) -> bool {
+    let named = gob_ir::registry::canonical(named).unwrap_or(named);
+    named == atom
+        || atom
+            .strip_prefix(named)
+            .is_some_and(|rest| rest.starts_with('.'))
+}
+
+/// The index of the first `forbid` that removes the authority for the use `u`, if any: it names
+/// the atom, `at` (when written and readable) selects the use, and no `except` carves it out. An
+/// `except ATOM(ARGS)` carves out only a use whose argument matches; a use whose argument cannot
+/// be folded stays forbidden (unknown fails closed).
+// frob:ticket 01M9XHHH47CX34S6PP86JCHZGD
+fn forbidding(
+    packs: &BTreeMap<String, PackPin>,
+    forbids: &[crate::model::Forbid],
+    u: &Use,
+) -> Option<usize> {
+    use crate::model::ForbidCarve;
+    forbids.iter().position(|f| {
+        if !names_atom(&f.atom, &u.atom) || f.at.as_ref().is_some_and(|s| !selects_use(s, u)) {
+            return false;
+        }
+        match &f.except {
+            None => true,
+            Some(ForbidCarve::Via(sel)) => !selects_use(sel, u),
+            Some(ForbidCarve::Atom { atom, args }) => {
+                if !names_atom(atom, &u.atom) {
+                    return true;
+                }
+                if args.is_empty() {
+                    return false;
+                }
+                let carve = Grant {
+                    atom: atom.clone(),
+                    written: atom.clone(),
+                    args: args.clone(),
+                    at: None,
+                    at_text: None,
+                    because: None,
+                    ticket: None,
+                    until: None,
+                    profiles: Vec::new(),
+                    via_policy: None,
+                    file: f.file.clone(),
+                    span: f.span,
+                };
+                judge_use(packs, &carve, &u.atom, u) != Judgement::Match
+            }
+        }
+    })
+}
+
+/// The canonical one-line text of a `forbid`, for messages.
+fn forbid_text(f: &crate::model::Forbid) -> String {
+    use crate::model::ForbidCarve;
+    let mut out = format!("forbid {}", f.written);
+    match &f.except {
+        Some(ForbidCarve::Via(_)) => out.push_str(" except via ..."),
+        Some(ForbidCarve::Atom { atom, .. }) => {
+            out.push_str(" except ");
+            out.push_str(atom);
+        }
+        None => {}
+    }
+    if let Some(at) = &f.at_text {
+        out.push_str(" at ");
+        out.push_str(at);
+    }
+    match &f.via_policy {
+        Some(p) => format!("{out}` (from policy `{p}"),
+        None => out,
+    }
+}
+
 /// Every call site of `uses` as `file:line callee`. Never folded into a count: `grimble why`
 /// answers from these sites, so a site hidden behind `(+N more)` would read as allowed.
 // frob:ticket 01M9N1M91B94Z01B4RZ6M2FA2C
@@ -3796,6 +3872,9 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
             };
             // (atom, receiver unresolved) -> uses; an unresolved receiver is a May use.
             let mut by_atom: BTreeMap<(&str, bool), Vec<&Use>> = BTreeMap::new();
+            // (atom, forbid index, receiver unresolved) -> uses a `forbid` removes the authority for
+            // frob:ticket 01M9XHHH47CX34S6PP86JCHZGD
+            let mut by_forbid: BTreeMap<(&str, usize, bool), Vec<&Use>> = BTreeMap::new();
             // argument findings: (atom, observed, granted) -> uses; observed None is unfolded
             let mut by_arg: ByArg<'_> = BTreeMap::new();
             let evaluating = certain_eval_units([&uses.lo, &uses.hi], &e.anchor);
@@ -3808,9 +3887,17 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                     continue;
                 }
                 // A use a grant covers is no finding, so an accept is not credited with it (CAP009).
-                let cov = coverage(cx.packs, node_profile(cx, e), &e.grants, &u.atom, u, today);
+                // A `forbid` overrides every grant: the use is judged as if no grant covered it.
+                // frob:ticket 01M9XHHH47CX34S6PP86JCHZGD
+                let forbidden = forbidding(cx.packs, &e.forbids, u);
+                let cov = if forbidden.is_some() {
+                    Coverage::Uncovered
+                } else {
+                    coverage(cx.packs, node_profile(cx, e), &e.grants, &u.atom, u, today)
+                };
                 let flagged = match cov {
                     Coverage::Covered => false,
+                    Coverage::Uncovered if forbidden.is_some() => true,
                     Coverage::Uncovered => {
                         !(must && u.certain)
                             || undeclared.contains(&(
@@ -3851,10 +3938,59 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                         .entry((u.atom.as_str(), None, granted))
                         .or_default()
                         .push(u),
-                    Coverage::Uncovered => by_atom
-                        .entry((u.atom.as_str(), !u.certain))
-                        .or_default()
-                        .push(u),
+                    Coverage::Uncovered => match forbidden {
+                        Some(i) => by_forbid
+                            .entry((u.atom.as_str(), i, !u.certain))
+                            .or_default()
+                            .push(u),
+                        None => by_atom
+                            .entry((u.atom.as_str(), !u.certain))
+                            .or_default()
+                            .push(u),
+                    },
+                }
+            }
+            // frob:ticket 01M9XHHH47CX34S6PP86JCHZGD
+            for ((atom, i, unresolved_receiver), us) in by_forbid {
+                let f = &e.forbids[i];
+                let rule = forbid_text(f);
+                let anchor = format!("cap/{}/{atom}/forbid", e.anchor);
+                push_flagged(out, e, atom, Cell::Undeclared);
+                if must && !unresolved_receiver {
+                    deny(
+                        out,
+                        low,
+                        Level::Error,
+                        format!(
+                            "`{}` uses `{atom}`, which `{rule}` forbids ({} use(s)); a `forbid` overrides every `may`: {}{}",
+                            e.anchor,
+                            us.len(),
+                            list(&us),
+                            advice(atom)
+                        ),
+                        &anchor,
+                        site,
+                    );
+                } else {
+                    let reason = if unresolved_receiver {
+                        Reason::UnresolvedEdge
+                    } else {
+                        Reason::MayOnlyOwner
+                    };
+                    emit_unresolved(
+                        out,
+                        low,
+                        "CAP001",
+                        reason,
+                        &format!(
+                            "`{atom}` may be used by `{}`, and `{rule}` forbids it; the use is not certain: {}{}",
+                            e.anchor,
+                            list(&us),
+                            pass_hint(reason)
+                        ),
+                        &anchor,
+                        site,
+                    );
                 }
             }
             for ((atom, observed, granted), us) in by_arg {
@@ -5434,7 +5570,7 @@ mod cell_tests {
     }
 
     /// Like [`cap001_trust_out`], judged on the pinned day `today` when given.
-    fn cap001_on(
+    pub(super) fn cap001_on(
         trust: &str,
         files: &[(&str, &str)],
         extra: &str,
@@ -6241,6 +6377,7 @@ mod pytype_tests {
 
 #[cfg(test)]
 mod list_tests {
+    use super::cell_tests::cap001_on;
     use super::*;
 
     fn use_at(line: u32) -> Use {
@@ -6266,5 +6403,110 @@ mod list_tests {
         let text = list(&refs);
         assert!(text.contains("src/a.py:9 get"));
         assert!(!text.contains("more)"));
+    }
+
+    const FORBID_SRC: &str = "import subprocess
+
+def go():
+    subprocess.run([\"ls\"])
+
+def safe():
+    subprocess.run([\"ls\"])
+";
+
+    /// The CAP001 messages of `out`.
+    fn cap001_messages(out: &Output) -> Vec<String> {
+        out.findings
+            .iter()
+            .filter(|f| f.rule == "CAP001")
+            .map(|f| f.message.clone())
+            .collect()
+    }
+
+    // frob:ticket 01M9XHHH47CX34S6PP86JCHZGD
+    // frob:tests crates/grimble-bind/src/caps.rs::forbidding
+    /// A `forbid` overrides a `may` of the same atom: the granted use is still a finding.
+    #[test]
+    fn forbid_overrides_a_grant() {
+        let granted = cap001_on(
+            "trusted",
+            &[("src/a.py", FORBID_SRC)],
+            "may process.spawn because=\"x\";",
+            &[],
+            None,
+        );
+        assert!(
+            cap001_messages(&granted).is_empty(),
+            "{:?}",
+            granted.findings
+        );
+        let out = cap001_on(
+            "trusted",
+            &[("src/a.py", FORBID_SRC)],
+            "may process.spawn because=\"x\";\n  forbid process.spawn;",
+            &[],
+            None,
+        );
+        let got = cap001_messages(&out);
+        assert!(
+            got.iter().any(|m| m.contains("forbid process.spawn")),
+            "{got:?}"
+        );
+    }
+
+    // frob:ticket 01M9XHHH47CX34S6PP86JCHZGD
+    // frob:tests crates/grimble-bind/src/caps.rs::forbidding
+    /// `at` narrows the forbid's scope to the selected symbol.
+    #[test]
+    fn forbid_at_narrows_its_scope() {
+        let out = cap001_on(
+            "trusted",
+            &[("src/a.py", FORBID_SRC)],
+            "may process.spawn because=\"x\";\n  forbid process.spawn at \"src/a.py::safe\";",
+            &[],
+            None,
+        );
+        let got = cap001_messages(&out);
+        assert_eq!(got.len(), 1, "{got:?}");
+        assert!(got[0].contains("forbid process.spawn at"), "{got:?}");
+        assert!(
+            got[0].contains("src/a.py:7"),
+            "only `safe` is in scope: {got:?}"
+        );
+    }
+
+    // frob:ticket 01M9XHHH47CX34S6PP86JCHZGD
+    // frob:tests crates/grimble-bind/src/caps.rs::forbidding
+    /// `except via` leaves the named symbol allowed and the rest forbidden.
+    #[test]
+    fn forbid_except_via_allows_only_the_named_symbol() {
+        let out = cap001_on(
+            "trusted",
+            &[("src/a.py", FORBID_SRC)],
+            "may process.spawn because=\"x\";\n  forbid process.spawn except via \"src/a.py::safe\";",
+            &[],
+            None,
+        );
+        let got = cap001_messages(&out);
+        assert_eq!(got.len(), 1, "{got:?}");
+        assert!(
+            got[0].contains("src/a.py:4"),
+            "only `go` is forbidden: {got:?}"
+        );
+    }
+
+    // frob:ticket 01M9XHHH47CX34S6PP86JCHZGD
+    // frob:tests crates/grimble-bind/src/caps.rs::forbidding
+    /// A forbid of another atom decides nothing about this one.
+    #[test]
+    fn forbid_of_another_atom_is_silent() {
+        let out = cap001_on(
+            "trusted",
+            &[("src/a.py", FORBID_SRC)],
+            "may process.spawn because=\"x\";\n  forbid net;",
+            &[],
+            None,
+        );
+        assert!(cap001_messages(&out).is_empty(), "{:?}", out.findings);
     }
 }
