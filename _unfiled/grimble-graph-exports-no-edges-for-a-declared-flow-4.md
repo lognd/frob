@@ -2,7 +2,8 @@
 id = "01M9KTGD8N689709R0N16J3QAX"
 title = "grimble graph exports no edges for a declared flow (4 entities, 0 edges)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
