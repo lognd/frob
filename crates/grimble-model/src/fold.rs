@@ -781,6 +781,22 @@ impl Folder<'_> {
                 kids.extend(m.attrs.iter().map(kv_attr));
                 (attr("may", sp, vec![apply("grant", sp, kids)]), Place::Body)
             }
+            ClauseKind::Forbid(f) => {
+                let mut kids = vec![reference(&f.atom.written(), f.atom.span)];
+                match &f.except {
+                    Some(crate::ast::ForbidExcept::Via(s)) => kids.push(select_t(s)),
+                    Some(crate::ast::ForbidExcept::Atom { atom, args }) => {
+                        kids.push(reference(&atom.written(), atom.span));
+                        kids.extend(args.iter().map(|a| lit("string", &a.value, a.span)));
+                    }
+                    None => {}
+                }
+                if let Some(at) = &f.at {
+                    kids.push(select_t(at));
+                }
+                kids.extend(f.attrs.iter().map(kv_attr));
+                (attr("forbid", sp, kids), Place::Body)
+            }
             ClauseKind::Use(i) => (
                 attr("use", sp, vec![reference(&i.text, i.span)]),
                 Place::Body,

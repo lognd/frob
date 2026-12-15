@@ -303,7 +303,7 @@ fn allowed(kind: EntityKind, key: &str) -> bool {
     match kind {
         EntityKind::Node => matches!(
             key,
-            "kind" | "clearance" | "owns" | "may" | "use" | "provides" | "surface"
+            "kind" | "clearance" | "owns" | "may" | "forbid" | "use" | "provides" | "surface"
         ),
         EntityKind::Flow => matches!(
             key,
@@ -330,7 +330,7 @@ fn allowed(kind: EntityKind, key: &str) -> bool {
         EntityKind::Boundary => false,
         EntityKind::Pack => matches!(key, "ref" | "version" | "digest"),
         EntityKind::Template => key == "exempt",
-        EntityKind::Policy => matches!(key, "may" | "use"),
+        EntityKind::Policy => matches!(key, "may" | "forbid" | "use"),
     }
 }
 
@@ -341,6 +341,7 @@ fn is_list(key: &str) -> bool {
         "owns"
             | "runnable"
             | "may"
+            | "forbid"
             | "use"
             | "provides"
             | "exempt"
@@ -1534,6 +1535,20 @@ impl<'a> Checker<'a> {
                         ),
                         anchor,
                     );
+                }
+            }
+            // frob:ticket 01M9XHHH47CX34S6PP86JCHZGD
+            ClauseKind::Forbid(f) => {
+                self.atom(rec, &f.atom, false, anchor);
+                match &f.except {
+                    Some(crate::ast::ForbidExcept::Via(s)) => self.selector(rec, s, anchor),
+                    Some(crate::ast::ForbidExcept::Atom { atom, .. }) => {
+                        self.atom(rec, atom, false, anchor);
+                    }
+                    None => {}
+                }
+                if let Some(at) = &f.at {
+                    self.selector(rec, at, anchor);
                 }
             }
             ClauseKind::Use(name) => self.use_policy(rec, name, anchor),

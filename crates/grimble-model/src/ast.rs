@@ -171,6 +171,36 @@ pub struct May {
     pub attrs: Vec<KeyVal>,
 }
 
+/// What a `forbid ATOM except ...` carves back out.
+// frob:ticket 01M9XHHH47CX34S6PP86JCHZGD
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum ForbidExcept {
+    /// `except via SEL`: uses written inside the selected symbols stay allowed.
+    Via(Sel),
+    /// `except ATOM[(ARGS)]`: a narrower atom (and, when written, its literal arguments) stays allowed.
+    Atom {
+        /// The narrower atom.
+        atom: Atom,
+        /// Its constraining string arguments.
+        args: Vec<Spanned<String>>,
+    },
+}
+
+/// A `forbid ATOM [except ...] [at SEL];` clause (capabilities.md 8.1): removes authority and
+/// overrides every `may`.
+// frob:ticket 01M9XHHH47CX34S6PP86JCHZGD
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Forbid {
+    /// The forbidden atom (or parent atom).
+    pub atom: Atom,
+    /// The `except` carve-out, if any.
+    pub except: Option<ForbidExcept>,
+    /// The `at` selector narrowing the forbid's scope, if any.
+    pub at: Option<Sel>,
+    /// Trailing `because="..."` / `ticket="..."` attributes.
+    pub attrs: Vec<KeyVal>,
+}
+
 /// A `provides ATOM[(ARGS)] via SEL` clause: SEL is a capability boundary for the atom.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Provides {
@@ -411,6 +441,8 @@ pub enum ClauseKind {
     Surface(Sel),
     /// `may ...;`
     May(May),
+    /// `forbid ATOM [except ...] [at SEL];`
+    Forbid(Box<Forbid>),
     /// `use POLICY;` applies a named `policy` block's grants to the enclosing entity.
     Use(Ident),
     /// `provides ... via SEL;`

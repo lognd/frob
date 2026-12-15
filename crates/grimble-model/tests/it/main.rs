@@ -10,6 +10,7 @@ mod cycle1_spellings;
 mod debt_forms;
 mod external_owns;
 mod for_idempotent;
+mod forbid;
 mod inline;
 mod kernel;
 mod keywords;

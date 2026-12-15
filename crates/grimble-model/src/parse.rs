@@ -16,9 +16,10 @@ use gob_walk::selector::SyntaxError;
 
 use crate::ast::{
     Atom, Attachments, ClaimWhat, Clause, ClauseKind, Direction, Entity, EntityKind, Evidence,
-    ExcKind, Exception, FileStatus, Header, Ident, Include, Item, KeyVal, Link, LinkKind, May,
-    ModuleDecl, ModuleKind, Namespace, ParsedFile, Provides, QuantKey, Quantity, RefPath, Sel,
-    Spanned, TemplateExcuse, TopException, Value, VersionHeader, Versioning,
+    ExcKind, Exception, FileStatus, Forbid, ForbidExcept, Header, Ident, Include, Item, KeyVal,
+    Link, LinkKind, May, ModuleDecl, ModuleKind, Namespace, ParsedFile, Provides, QuantKey,
+    Quantity, RefPath, Sel, Spanned, TemplateExcuse, TopException, Value, VersionHeader,
+    Versioning,
 };
 use crate::keywords::is_keyword;
 use crate::lex::{Comment, CommentKind, Punct, Tok, Token, lex};
@@ -153,6 +154,8 @@ struct Parser<'a> {
     retry_default: Option<RefPath>,
     /// Reserved words already reported as a name in this file (MDL000).
     reserved_seen: Vec<String>,
+    /// True while a selector is sliced that a depth-0 `at` ends (`forbid ... except via SEL at SEL`).
+    stop_at_at: bool,
 }
 
 /// Checks the encoding rules of grmb-spec 2.1; `Err` is the opaque reason.
@@ -237,6 +240,7 @@ pub fn parse_file(path: &str, bytes: &[u8]) -> ParsedFile {
         depth: 0,
         retry_default: None,
         reserved_seen: Vec::new(),
+        stop_at_at: false,
     };
     p.file(&mut file);
     file.diags.append(&mut p.diags);
@@ -581,6 +585,7 @@ impl Parser<'_> {
                 Tok::Eof | Tok::P(Punct::RBrace | Punct::LBrace) => break,
                 Tok::P(Punct::Semi) if depth == 0 => break,
                 Tok::Ident(w) if depth == 0 && stop_at_for && w == "for" => break,
+                Tok::Ident(w) if depth == 0 && self.stop_at_at && w == "at" => break,
                 // a word opening a new line right after a closed string or group is the next
                 // statement: the `;` is missing, which `expect_p` then reports where it belongs
                 Tok::Ident(_)
@@ -1229,6 +1234,7 @@ impl Parser<'_> {
             "owns" => ClauseKind::Owns(self.selector()?),
             "surface" => ClauseKind::Surface(self.selector()?),
             "may" => ClauseKind::May(self.may()?),
+            "forbid" => ClauseKind::Forbid(Box::new(self.forbid()?)),
             "use" => ClauseKind::Use(self.name("a policy name")?),
             "provides" => ClauseKind::Provides(self.provides()?),
             "exempt" => {
@@ -1407,6 +1413,38 @@ impl Parser<'_> {
             atom,
             args,
             via,
+            attrs,
+        })
+    }
+
+    /// `forbid ATOM [except via SEL | except ATOM[(ARGS)]] [at SEL] [because=..]` (capabilities.md 8.1).
+    // frob:ticket 01M9XHHH47CX34S6PP86JCHZGD
+    fn forbid(&mut self) -> PResult<Forbid> {
+        let atom = self.atom()?;
+        let except = if self.eat_kw("except") {
+            if self.eat_kw("via") {
+                self.stop_at_at = true;
+                let sel = self.selector_to(true);
+                self.stop_at_at = false;
+                Some(ForbidExcept::Via(sel?))
+            } else {
+                let atom = self.atom()?;
+                let args = self.grant_args()?;
+                Some(ForbidExcept::Atom { atom, args })
+            }
+        } else {
+            None
+        };
+        let at = if self.eat_kw("at") {
+            Some(self.selector_to(true)?)
+        } else {
+            None
+        };
+        let attrs = self.key_vals()?;
+        Ok(Forbid {
+            atom,
+            except,
+            at,
             attrs,
         })
     }

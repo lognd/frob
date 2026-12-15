@@ -162,6 +162,7 @@ pub fn clause_key(k: &ClauseKind) -> &'static str {
         ClauseKind::Owns(_) => "owns",
         ClauseKind::Surface(_) => "surface",
         ClauseKind::May(_) => "may",
+        ClauseKind::Forbid(_) => "forbid",
         ClauseKind::Use(_) => "use",
         ClauseKind::Provides(_) => "provides",
         ClauseKind::Excuse(_) => "exempt",
@@ -207,7 +208,10 @@ pub fn clause_rank(k: &ClauseKind) -> u8 {
         ClauseKind::Kind(_) => 0,
         ClauseKind::Clearance(_) => 1,
         ClauseKind::Owns(_) => 2,
-        ClauseKind::May(_) | ClauseKind::Provides(_) | ClauseKind::Use(_) => 3,
+        ClauseKind::May(_)
+        | ClauseKind::Forbid(_)
+        | ClauseKind::Provides(_)
+        | ClauseKind::Use(_) => 3,
         ClauseKind::Excuse(_) => 4,
         ClauseKind::Surface(_) => 5,
         ClauseKind::Producer(_) => 6,
@@ -239,6 +243,34 @@ pub fn clause_rank(k: &ClauseKind) -> u8 {
 }
 
 /// The canonical text of a `provides ATOM[(ARGS)] via SEL [attrs]` clause body.
+/// The canonical text of a `forbid` clause body.
+// frob:ticket 01M9XHHH47CX34S6PP86JCHZGD
+fn forbid_text(f: &crate::ast::Forbid) -> String {
+    use crate::ast::ForbidExcept;
+    let mut out = format!("forbid {}", f.atom.written());
+    match &f.except {
+        Some(ForbidExcept::Via(s)) => {
+            write!(out, " except via {}", selector_text(s)).ok();
+        }
+        Some(ForbidExcept::Atom { atom, args }) => {
+            write!(out, " except {}", atom.written()).ok();
+            if !args.is_empty() {
+                let args: Vec<String> = args.iter().map(|a| quote(&a.value)).collect();
+                write!(out, "({})", args.join(", ")).ok();
+            }
+        }
+        None => {}
+    }
+    if let Some(at) = &f.at {
+        write!(out, " at {}", selector_text(at)).ok();
+    }
+    let attrs = key_vals_text(&f.attrs);
+    if !attrs.is_empty() {
+        write!(out, " {attrs}").ok();
+    }
+    out
+}
+
 fn provides_text(p: &crate::ast::Provides) -> String {
     let mut out = format!("provides {}", p.atom.written());
     if !p.args.is_empty() {
@@ -284,6 +316,7 @@ pub fn clause_text(k: &ClauseKind) -> String {
             }
             out
         }
+        ClauseKind::Forbid(f) => forbid_text(f),
         ClauseKind::Use(i) => format!("use {}", i.written()),
         ClauseKind::Provides(p) => provides_text(p),
         ClauseKind::Excuse(e) => {
