@@ -2,7 +2,8 @@
 id = "01M9NKGCSMPTPCD5TW618TKKV3"
 title = "grimble: silent WARN 'evaluation failed; group result not cached' (repo:binding) with no cause when a node is foreign or authenticated"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
