@@ -2,7 +2,8 @@
 id = "01M9PFVXNJ0M0NAZ8NGK6BB3EP"
 title = "VMOD002 ignores the system_spec level"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
