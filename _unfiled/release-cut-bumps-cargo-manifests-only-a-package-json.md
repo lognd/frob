@@ -7,7 +7,8 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-10T15:41:32Z"
-updated = "2026-12-10T18:53:08Z"
+updated = "2026-12-15T15:39:04Z"
+labels = ["no-criteria"]
 +++
 
 release bump and cut also set package.json version (root and workspace members), member pins and package-lock.json versions. Files: crates/frob-release/src/bump_js.rs.
