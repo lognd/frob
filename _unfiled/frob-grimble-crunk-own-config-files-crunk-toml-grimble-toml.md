@@ -2,7 +2,8 @@
 id = "01M9R5HCAYW2WV7VCWRFKJTK25"
 title = "frob/grimble/crunk own config files (crunk.toml, grimble.toml, package.json) are reported as 'opaque text files, no adapter' by AFFECT001 after init"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
