@@ -2,7 +2,8 @@
 id = "01M9R5HBSKNX4YMF36V6G7WBED"
 title = "Raw tracing WARN lines leak to stderr in text mode, inconsistent with the 'warning:' format and duplicated for the same condition"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
