@@ -7,10 +7,11 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-12T14:52:34Z"
-updated = "2026-12-12T14:52:43Z"
+updated = "2026-12-15T15:33:41Z"
 persona = "frob maintainer"
 capability = "read capped bytes through gob-fs"
 outcome_text = "Capped reads in grimble, frob-evidence and crunk query use gob-fs read_regular_capped_bytes."
+labels = ["no-criteria"]
 
 [[acceptance]]
 text = "Given a file over the cap When grimble, evidence or crunk query reads it Then gob-fs reports the oversize the same way"
