@@ -7,10 +7,11 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-12T14:42:48Z"
-updated = "2026-12-12T15:30:04Z"
+updated = "2026-12-15T15:37:18Z"
 persona = "a repo owner relying on grimble to deny undeclared effects"
 capability = "grimble flags net.connect for curl in a shell script"
 outcome_text = "a decoy function curl() never hides real curl calls elsewhere in the script"
+labels = ["no-criteria"]
 
 [[acceptance]]
 text = "Given a shell file that defines a function named curl and elsewhere runs curl When grimble check runs with no grants Then the other curl calls are still CAP001 net.connect or reported Unresolved"
