@@ -1,0 +1,10 @@
+kind = "create"
+title = "frob: evidence provider [test] env key so runs use the project toolchain/target-dir"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+body = "Let [test] config set env (e.g. RUSTUP_TOOLCHAIN, CARGO_TARGET_DIR) so evidence runs use the project toolchain. Related: ~914BFDZ."
+at = "2026-12-15T14:06:54Z"
+actor = "lognd"
+rev = 1
