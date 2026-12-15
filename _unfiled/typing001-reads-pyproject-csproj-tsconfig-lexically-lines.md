@@ -2,7 +2,8 @@
 id = "01M9GMW7HT341DQJAHKE5EMPXM"
 title = "TYPING001 reads pyproject/csproj/tsconfig lexically (lines/split_once/find); use toml and an XML parse"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
