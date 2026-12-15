@@ -1,0 +1,9 @@
+kind = "create"
+title = "cycle assign without points: error names ticket update --points"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 1
+at = "2026-12-15T23:36:23Z"
+actor = "lognd"
+rev = 1
