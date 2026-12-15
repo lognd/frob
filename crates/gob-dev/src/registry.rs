@@ -201,7 +201,7 @@ pub(crate) fn collect_rs(dir: &Path, out: &mut Vec<PathBuf>) -> std::io::Result<
         found
             .files
             .iter()
-            .filter(|f| f.path.ends_with(".rs"))
+            .filter(|f| Path::new(&f.path).extension().is_some_and(|e| e == "rs"))
             .map(|f| dir.join(&f.path)),
     );
     Ok(())
