@@ -59,9 +59,7 @@ node repo_support : trusted {
   owns "tests/**";
   may fs.read because="repo support code (tests, scripts, packaging, fuzz targets) reads the repository tree and fixtures";
   may fs.write because="repo support code (tests, scripts, packaging) writes temp dirs, generated files and build outputs";
-  may net.connect("127.0.0.1") because="support tests talk to loopback listeners they start themselves; nothing here reaches a remote host";
-  may net.connect("api.github.com") because="release and packaging scripts query the GitHub API for releases";
-  may net.connect("github.com") because="packaging scripts download release assets from github.com";
+  may net.connect("*") because="support tests reach loopback listeners and release scripts reach api.github.com and github.com; the hosts are not statically resolvable yet" until=2027-03-31;
   may process.spawn because="support tests and scripts run git, cargo and the built frob and crunk binaries";
 }
 
