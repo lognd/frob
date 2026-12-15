@@ -1,0 +1,582 @@
+//! `frob approve SUBJECT`: the human path onto the independent `[[approval]]` row
+//! (docs/design/grimble/independent-approval.md, slice A1).
+//!
+//! One invariant: the approver of a subject is never one of its authors. An agent session is
+//! refused (`E-APPROVE-SELF`, or `E-ATTEST-NOT-HUMAN` where the subject's tier is `human`); a
+//! human who authored the subject is refused too, and where the principal list holds one human
+//! and nothing else the only way through is the named override (`--override-self`), which writes
+//! a marked row. The subject of an `accept` is the one `frob accept-review` already names, so
+//! the two verbs share one subject spelling and one lock file.
+
+// frob:ticket 01M9XEZ8TM4X1Z6YS5S2M48WSH
+
+use std::collections::BTreeSet;
+use std::time::Duration;
+
+use gob_cli::clap::{ArgMatches, Command as ClapCommand};
+use gob_cli::{CliError, Command, Context, Outcome, Payload, Presence, Refusal, RefusalClass};
+use gob_exec::{Limits, Outcome as ExecOutcome, Runner};
+use gob_git::{CommitOptions, RelPath};
+use gob_lock::{
+    ApprovalEntry, ApprovalVerdict, Assurance, CommitFact, LockFile, Policy, Principal,
+    PrincipalClass, Tier, authors, independent,
+};
+use schemars::JsonSchema;
+use serde::Serialize;
+
+use crate::pretty::PrettyExt;
+use crate::workspace::Located;
+
+/// The risk class of `subject`: the text before its first colon (`accept:a.rs:DOC001` is `accept`).
+#[must_use]
+pub fn class_of(subject: &str) -> &str {
+    subject.split(':').next().unwrap_or(subject)
+}
+
+/// Splits an `accept:PATH:RULE` subject into its path and rule; `None` for any other subject.
+#[must_use]
+pub fn split_accept(subject: &str) -> Option<(&str, &str)> {
+    let rest = subject.strip_prefix("accept:")?;
+    let (path, rule) = rest.rsplit_once(':')?;
+    (!path.is_empty() && !rule.is_empty()).then_some((path, rule))
+}
+
+/// The refusal for a session that is not a person at a terminal: `E-ATTEST-NOT-HUMAN` where the
+/// subject's tier is `human`, otherwise `E-APPROVE-SELF` with the remedy of requesting a review.
+///
+/// # Errors
+///
+/// The refusal, when `presence` is not a person at an interactive terminal.
+pub fn gate_session(presence: &Presence, required: Tier) -> Result<(), Refusal> {
+    gate_session_with(presence, required, HUMAN_ONLY_SESSIONS)
+}
+
+/// Owner decision: the `human` tier is satisfiable by an independent reviewer principal, which
+/// may be an AI, so a non-human session is not refused for being non-human; the independence
+/// rule ([`check_independent`]) is the only hard refusal. This is the one switch a slice that
+/// wants the human-only session check back flips.
+pub const HUMAN_ONLY_SESSIONS: bool = false;
+
+/// [`gate_session`] with the human-only check explicitly on or off.
+///
+/// # Errors
+///
+/// The refusal, when `enforce` and `presence` is not a person at an interactive terminal.
+pub fn gate_session_with(
+    presence: &Presence,
+    required: Tier,
+    enforce: bool,
+) -> Result<(), Refusal> {
+    let reasons = presence.reasons();
+    if !enforce || reasons.is_empty() {
+        return Ok(());
+    }
+    if required == Tier::Human {
+        return Err(Refusal::new(
+            "E-ATTEST-NOT-HUMAN",
+            RefusalClass::GuardNeedsAction,
+            format!(
+                "E-ATTEST-NOT-HUMAN: this subject needs a `human` approval, a person's statement; refused because {}",
+                reasons.join("; ")
+            ),
+        )
+        .with_remedy("stop and tell the user which subject needs their approval; an agent never runs `frob approve` on a `human` tier")
+        .requiring_human());
+    }
+    Err(Refusal::new(
+        "E-APPROVE-SELF",
+        RefusalClass::GuardNeedsAction,
+        format!(
+            "E-APPROVE-SELF: an agent session cannot approve a subject; refused because {}",
+            reasons.join("; ")
+        ),
+    )
+    .with_remedy("request a review: `frob review run`"))
+}
+
+fn email_matches(p: &Principal, email: &str) -> bool {
+    p.class == PrincipalClass::Human
+        && p.email
+            .as_deref()
+            .is_some_and(|e| e.trim().eq_ignore_ascii_case(email.trim()))
+}
+
+/// The policy with each `[evidence] attesters` email not already listed added as a `human`
+/// principal, so an existing attester can approve without a second list.
+#[must_use]
+pub fn with_attesters(mut policy: Policy, attesters: &[String]) -> Policy {
+    for email in attesters {
+        if !policy.principals.iter().any(|p| email_matches(p, email)) {
+            policy.principals.push(Principal {
+                id: email.trim().to_owned(),
+                class: PrincipalClass::Human,
+                email: Some(email.trim().to_owned()),
+                model: None,
+            });
+        }
+    }
+    policy
+}
+
+/// The listed human principal whose email is `email`, ignoring case.
+#[must_use]
+pub fn human_principal<'a>(policy: &'a Policy, email: &str) -> Option<&'a Principal> {
+    policy.principals.iter().find(|p| email_matches(p, email))
+}
+
+/// Refuses a self-approval: the approver is one of the subject's `authors`. With
+/// `override_reason` and a single-member policy the self-approval is allowed and the reason is
+/// returned to mark the row with; a second principal listed closes the override.
+///
+/// # Errors
+///
+/// `E-APPROVE-SELF` when the approver authored the subject and no override was asked for;
+/// `E-APPROVE-OVERRIDE-UNAVAILABLE` when an override is asked for where it does not apply
+/// (the approval is independent, or a second principal is listed).
+pub fn check_independent(
+    principal: &Principal,
+    authors: &BTreeSet<String>,
+    policy: &Policy,
+    override_reason: Option<&str>,
+) -> Result<Option<String>, Refusal> {
+    let unavailable = |why: &str| {
+        Refusal::new(
+            "E-APPROVE-OVERRIDE-UNAVAILABLE",
+            RefusalClass::GuardNeedsAction,
+            format!("E-APPROVE-OVERRIDE-UNAVAILABLE: {why}"),
+        )
+    };
+    match (independent(principal, authors), override_reason) {
+        (true, None) => Ok(None),
+        (true, Some(_)) => Err(unavailable(
+            "this approval is independent, so drop --override-self",
+        )),
+        (false, None) => Err(Refusal::new(
+            "E-APPROVE-SELF",
+            RefusalClass::GuardNeedsAction,
+            format!(
+                "E-APPROVE-SELF: {} is one of this subject's authors; a different principal must approve it",
+                principal.key()
+            ),
+        )
+        .with_remedy(if policy.single_member() {
+            "request a review: `frob review run`; with one human and no second principal, `frob approve --override-self REASON` records a marked self-approval"
+        } else {
+            "request a review: `frob review run`, or ask another listed principal"
+        })),
+        (false, Some(reason)) => {
+            if policy.single_member() {
+                Ok(Some(reason.to_owned()))
+            } else {
+                Err(unavailable(
+                    "the override exists only while the principal list holds one human and nothing else",
+                ))
+            }
+        }
+    }
+}
+
+/// What a recorded approval is about.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Subject {
+    /// The canonical subject identity.
+    pub subject: String,
+    /// Its risk class.
+    pub class: String,
+    /// The fingerprint approved.
+    pub fingerprint: String,
+    /// The claim digest approved.
+    pub claim: String,
+    /// The authors computed now.
+    pub authors: BTreeSet<String>,
+}
+
+/// Builds the `approved` row a human `principal` writes for `subject`.
+#[must_use]
+pub fn build_row(
+    subject: &Subject,
+    principal: &Principal,
+    tier: Tier,
+    at: &str,
+    override_reason: Option<String>,
+) -> ApprovalEntry {
+    ApprovalEntry {
+        subject: subject.subject.clone(),
+        class: subject.class.clone(),
+        fingerprint: subject.fingerprint.clone(),
+        claim: subject.claim.clone(),
+        packet: None,
+        verdict: ApprovalVerdict::Approved,
+        tier,
+        authors: subject.authors.iter().cloned().collect(),
+        approved_by: principal.key(),
+        model: None,
+        session: None,
+        assurance: Assurance::Claimed,
+        document: None,
+        attempts: 1,
+        at: at.to_owned(),
+        sig: None,
+        self_override: override_reason,
+    }
+}
+
+/// Records `row`, replacing an earlier row of the same subject, fingerprint, claim and approver;
+/// rows stay in their on-disk sort order.
+pub fn record(lock: &mut LockFile, row: ApprovalEntry) {
+    lock.approvals.retain(|r| {
+        !(r.subject == row.subject
+            && r.fingerprint == row.fingerprint
+            && r.claim == row.claim
+            && r.approved_by == row.approved_by)
+    });
+    lock.approvals.push(row);
+    lock.approvals
+        .sort_by(|a, b| a.sort_key().cmp(&b.sort_key()));
+}
+
+/// Commit authorship of `path` as [`CommitFact`]s. No lease data is read here, so each commit
+/// carries the wildcard agent, which only ever removes non-human principals.
+fn commit_facts(root: &std::path::Path, path: &str) -> Vec<CommitFact> {
+    let spec = gob_git::git_spec(
+        root,
+        ["log", "--format=%ae|%ce", "--", path],
+        Duration::from_secs(30),
+    );
+    let Ok(out) = Runner::new(Limits { jobs: 1 }).run(&spec) else {
+        return Vec::new();
+    };
+    if !matches!(out.status, ExecOutcome::Exited(0)) {
+        return Vec::new();
+    }
+    out.stdout_raw
+        .lines()
+        .filter_map(|l| l.split_once('|'))
+        .map(|(a, c)| CommitFact {
+            author: a.trim().to_owned(),
+            committer: c.trim().to_owned(),
+            lease: None,
+        })
+        .collect()
+}
+
+/// Reads the `[approval]` policy and `[evidence] attesters` of a `frob.toml` text, raw so that a
+/// table the strict config does not yet know still loads.
+///
+/// # Errors
+///
+/// A message naming the malformed part.
+pub fn parse_policy(text: &str) -> Result<Policy, String> {
+    let table: toml::Table = text.parse().map_err(|e| format!("frob.toml: {e}"))?;
+    let policy = match table.get("approval").and_then(toml::Value::as_table) {
+        Some(t) => Policy::from_table(t).map_err(|e| format!("frob.toml [approval]: {e}"))?,
+        None => Policy::default(),
+    };
+    let attesters: Vec<String> = table
+        .get("evidence")
+        .and_then(|e| e.get("attesters"))
+        .and_then(toml::Value::as_array)
+        .map(|a| {
+            a.iter()
+                .filter_map(|v| v.as_str().map(str::to_owned))
+                .collect()
+        })
+        .unwrap_or_default();
+    Ok(with_attesters(policy, &attesters))
+}
+
+/// Output of `frob approve`.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct ApproveData {
+    /// The subject approved.
+    pub subject: String,
+    /// The approving principal, `class:id`.
+    pub approved_by: String,
+    /// The reason, when this was a single-member self-approval override.
+    pub self_override: Option<String>,
+    /// The commit that recorded the approval.
+    pub commit: Option<String>,
+}
+
+/// The flags of `approve`.
+#[derive(Debug, Clone, clap::Args)]
+#[command(about = None, long_about = None)]
+struct ApproveArgs {
+    #[arg(
+        required = true,
+        value_name = "SUBJECT",
+        help = "Subject to approve, `accept:PATH:RULE`"
+    )]
+    subject: String,
+    #[arg(
+        long = "override-self",
+        value_name = "REASON",
+        help = "DANGEROUS: approve your own work as the only human of a single-member group; recorded, counted and listed at release"
+    )]
+    override_self: Option<String>,
+}
+
+/// Record a human's independent approval of a subject on the `[[approval]]` row.
+#[derive(Debug, Clone, Default, gob_cli::Command)]
+#[command(
+    verb = "approve",
+    product = "frob",
+    exits(ok, refused, usage, internal)
+)]
+pub struct Approve {
+    subject: String,
+    override_self: Option<String>,
+}
+
+impl Command for Approve {
+    type Data = ApproveData;
+
+    fn configure(cmd: ClapCommand) -> ClapCommand {
+        gob_cli::augment::<ApproveArgs>(cmd)
+    }
+
+    fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
+        let a = gob_cli::parse::<ApproveArgs>(m)?;
+        Ok(Self {
+            subject: a.subject,
+            override_self: a.override_self,
+        })
+    }
+
+    fn run(&self, ctx: &Context) -> Outcome<ApproveData> {
+        let (repo, root) = Located::discover(&ctx.cwd).into_repo()?;
+        let text = std::fs::read_to_string(root.join("frob.toml")).unwrap_or_default();
+        let policy = parse_policy(&text).map_err(CliError::Usage)?;
+        let class = class_of(&self.subject);
+        let tier = policy.required_tier(class);
+        gate_session(&Presence::detect(), tier).map_err(CliError::from)?;
+        let (path, rule) = split_accept(&self.subject).ok_or_else(|| {
+            CliError::Usage(format!(
+                "`{}` is not a subject this verb can approve yet; use `accept:PATH:RULE`",
+                self.subject
+            ))
+        })?;
+        let (_, email) = repo
+            .config_user()
+            .ok_or_else(|| CliError::from(frob_ledger::LedgerError::identity_refusal()))?;
+        let principal = human_principal(&policy, &email).ok_or_else(|| {
+            CliError::from(Refusal::new(
+                "E-APPROVE-NOT-PRINCIPAL",
+                RefusalClass::GuardNeedsAction,
+                format!(
+                    "E-APPROVE-NOT-PRINCIPAL: `{email}` is not a listed human principal or [evidence] attester"
+                ),
+            ))
+        })?;
+        let bytes = std::fs::read(root.join(path))
+            .map_err(|e| CliError::Usage(format!("cannot read `{path}`: {e}")))?;
+        let subject = Subject {
+            subject: self.subject.clone(),
+            class: class.to_owned(),
+            fingerprint: blake3::hash(&bytes).to_hex().to_string(),
+            claim: blake3::hash(rule.as_bytes()).to_hex().to_string(),
+            authors: authors(&commit_facts(&root, path)),
+        };
+        let mark = check_independent(
+            principal,
+            &subject.authors,
+            &policy,
+            self.override_self.as_deref(),
+        )
+        .map_err(CliError::from)?;
+        let row = build_row(
+            &subject,
+            principal,
+            tier,
+            &ctx.clock.now().to_string(),
+            mark.clone(),
+        );
+        let lock_name = gob_lock::file_name("frob");
+        let lock_path = root.join(&lock_name);
+        let mut lock = if lock_path.exists() {
+            LockFile::load(&lock_path).map_err(CliError::internal)?
+        } else {
+            LockFile::default()
+        };
+        let who = row.approved_by.clone();
+        record(&mut lock, row);
+        let branch = repo
+            .current_branch()
+            .map_err(CliError::internal)?
+            .ok_or_else(|| CliError::Usage("HEAD is detached; check out a branch".to_owned()))?;
+        let toml = lock.to_toml().map_err(CliError::internal)?;
+        let done = repo
+            .commit_paths(
+                &branch,
+                &[(
+                    RelPath::new(lock_name).map_err(CliError::internal)?,
+                    Some(toml.into_bytes()),
+                )],
+                &format!("approve: {}", self.subject),
+                &CommitOptions::default(),
+            )
+            .map_err(CliError::internal)?;
+        let line = match &mark {
+            Some(r) => format!("OVERRIDE: {who} approved their own {} ({r})", self.subject),
+            None => format!("approved {} as {who}", self.subject),
+        };
+        Ok(Payload::new(ApproveData {
+            subject: self.subject.clone(),
+            approved_by: who,
+            self_override: mark,
+            commit: Some(done.oid.to_string()),
+        })
+        .with_pretty(vec![line]))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn human(id: &str, email: &str) -> Principal {
+        Principal {
+            id: id.into(),
+            class: PrincipalClass::Human,
+            email: Some(email.into()),
+            model: None,
+        }
+    }
+
+    fn subject(authors: &[&str]) -> Subject {
+        Subject {
+            subject: "accept:a.rs:DOC001".into(),
+            class: "accept".into(),
+            fingerprint: "f".into(),
+            claim: "c".into(),
+            authors: authors.iter().map(|s| (*s).to_owned()).collect(),
+        }
+    }
+
+    // frob:tests crates/frob/src/approve_cmd.rs::class_of
+    #[test]
+    fn class_is_the_subject_prefix() {
+        assert_eq!(class_of("accept:a.rs:DOC001"), "accept");
+        assert_eq!(class_of("bare"), "bare");
+    }
+
+    // frob:tests crates/frob/src/approve_cmd.rs::split_accept
+    #[test]
+    fn accept_subjects_split_and_others_do_not() {
+        assert_eq!(
+            split_accept("accept:a/b.rs:DOC001"),
+            Some(("a/b.rs", "DOC001"))
+        );
+        assert_eq!(split_accept("link:x:y"), None);
+        assert_eq!(split_accept("accept::R"), None);
+    }
+
+    // frob:tests crates/frob/src/approve_cmd.rs::gate_session_with
+    #[test]
+    fn the_session_check_is_one_switch() {
+        let agent = Presence::from_parts(true, true, |n| (n == "CLAUDECODE").then(|| "1".into()));
+        assert!(gate_session_with(&agent, Tier::Review, false).is_ok());
+        assert_eq!(
+            gate_session_with(&agent, Tier::Review, true)
+                .unwrap_err()
+                .code,
+            "E-APPROVE-SELF"
+        );
+        assert_eq!(
+            gate_session_with(&agent, Tier::Human, true)
+                .unwrap_err()
+                .code,
+            "E-ATTEST-NOT-HUMAN"
+        );
+        assert!(gate_session_with(&Presence::interactive(), Tier::Human, true).is_ok());
+        assert!(gate_session(&agent, Tier::Human).is_ok());
+    }
+
+    // frob:tests crates/frob/src/approve_cmd.rs::check_independent
+    #[test]
+    fn an_author_is_refused_and_the_override_needs_a_single_member() {
+        let me = human("me", "me@x");
+        let mut policy = Policy::default();
+        policy.principals.push(me.clone());
+        let authors: BTreeSet<String> = ["human:me@x".to_owned()].into();
+        let none = BTreeSet::new();
+        let code = |r: Result<Option<String>, Refusal>| r.unwrap_err().code;
+        assert_eq!(
+            code(check_independent(&me, &authors, &policy, None)),
+            "E-APPROVE-SELF"
+        );
+        assert_eq!(
+            check_independent(&me, &authors, &policy, Some("solo")).unwrap(),
+            Some("solo".into())
+        );
+        assert_eq!(check_independent(&me, &none, &policy, None).unwrap(), None);
+        assert_eq!(
+            code(check_independent(&me, &none, &policy, Some("r"))),
+            "E-APPROVE-OVERRIDE-UNAVAILABLE"
+        );
+        policy.principals.push(human("you", "you@x"));
+        assert_eq!(
+            code(check_independent(&me, &authors, &policy, Some("r"))),
+            "E-APPROVE-OVERRIDE-UNAVAILABLE"
+        );
+    }
+
+    // frob:tests crates/frob/src/approve_cmd.rs::with_attesters
+    #[test]
+    fn attesters_become_human_principals_once() {
+        let p = with_attesters(Policy::default(), &["A@x".into(), "a@x".into()]);
+        assert_eq!(p.principals.len(), 1);
+        assert!(human_principal(&p, "a@X").is_some());
+        assert!(human_principal(&p, "b@x").is_none());
+    }
+
+    // frob:tests crates/frob/src/approve_cmd.rs::parse_policy
+    #[test]
+    fn policy_reads_attesters_and_rejects_bad_toml() {
+        let p = parse_policy("[evidence]\nattesters = [\"a@x\"]\n").unwrap();
+        assert_eq!(p.principals.len(), 1);
+        assert!(parse_policy("[[[").is_err());
+    }
+
+    // frob:tests crates/frob/src/approve_cmd.rs::build_row
+    #[test]
+    fn a_row_names_the_approver_and_marks_an_override() {
+        let me = human("me", "me@x");
+        let row = build_row(
+            &subject(&["human:me@x"]),
+            &me,
+            Tier::Review,
+            "t",
+            Some("solo".into()),
+        );
+        assert_eq!(row.approved_by, "human:me");
+        assert_eq!(row.verdict, ApprovalVerdict::Approved);
+        assert_eq!(row.self_override.as_deref(), Some("solo"));
+        assert!(
+            build_row(&subject(&[]), &me, Tier::Review, "t", None)
+                .self_override
+                .is_none()
+        );
+    }
+
+    // frob:tests crates/frob/src/approve_cmd.rs::record
+    #[test]
+    fn recording_replaces_the_same_approver_and_stays_sorted() {
+        let me = human("me", "me@x");
+        let mut lock = LockFile::default();
+        let mut b = subject(&[]);
+        b.subject = "accept:b.rs:R".into();
+        record(&mut lock, build_row(&b, &me, Tier::Review, "t1", None));
+        record(
+            &mut lock,
+            build_row(&subject(&[]), &me, Tier::Review, "t1", None),
+        );
+        record(
+            &mut lock,
+            build_row(&subject(&[]), &me, Tier::Review, "t1", Some("x".into())),
+        );
+        assert_eq!(lock.approvals.len(), 2);
+        assert_eq!(lock.approvals[0].subject, "accept:a.rs:DOC001");
+        assert_eq!(lock.approvals[0].self_override.as_deref(), Some("x"));
+    }
+}
