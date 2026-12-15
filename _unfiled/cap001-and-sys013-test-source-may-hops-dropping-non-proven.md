@@ -2,7 +2,8 @@
 id = "01M9BRF7JCBDXZMW5H70401Z4T"
 title = "CAP001 and SYS013 test-source May hops: dropping non-proven hops from test code changes no counts"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
