@@ -41,54 +41,17 @@ pub enum MilestoneError {
 /// # Errors
 ///
 /// [`MilestoneError::BadVersion`] naming the first rule it breaks.
+// frob:ticket 01M9XHXFYTRX0F035RFQ1PMBRT
 pub fn parse_version(input: &str) -> Result<String, MilestoneError> {
-    let bad = |reason| {
-        tracing::debug!(input, reason, "version refused");
-        Err(MilestoneError::BadVersion {
-            input: input.to_owned(),
-            reason,
+    gob_version::parse_semver(input)
+        .map(|_| input.to_owned())
+        .map_err(|gob_version::VersionError(reason)| {
+            tracing::debug!(input, reason, "version refused");
+            MilestoneError::BadVersion {
+                input: input.to_owned(),
+                reason,
+            }
         })
-    };
-    let (rest, build) = match input.split_once('+') {
-        Some((r, b)) => (r, Some(b)),
-        None => (input, None),
-    };
-    let (core, pre) = match rest.split_once('-') {
-        Some((c, p)) => (c, Some(p)),
-        None => (rest, None),
-    };
-    let parts: Vec<&str> = core.split('.').collect();
-    if parts.len() != 3 {
-        return bad("expected MAJOR.MINOR.PATCH");
-    }
-    for p in &parts {
-        if p.is_empty() || !p.bytes().all(|b| b.is_ascii_digit()) {
-            return bad("MAJOR, MINOR and PATCH must be plain numbers");
-        }
-        if p.len() > 1 && p.starts_with('0') {
-            return bad("numbers must not have leading zeros");
-        }
-    }
-    let ident_ok =
-        |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
-    if let Some(pre) = pre {
-        for id in pre.split('.') {
-            if !ident_ok(id) {
-                return bad(
-                    "pre-release identifiers must be non-empty ASCII letters, digits or `-`",
-                );
-            }
-            if id.bytes().all(|b| b.is_ascii_digit()) && id.len() > 1 && id.starts_with('0') {
-                return bad("numeric pre-release identifiers must not have leading zeros");
-            }
-        }
-    }
-    if let Some(build) = build
-        && !build.split('.').all(ident_ok)
-    {
-        return bad("build identifiers must be non-empty ASCII letters, digits or `-`");
-    }
-    Ok(input.to_owned())
 }
 
 /// What `milestone new` should do given the milestones that already exist.

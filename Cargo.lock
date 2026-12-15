@@ -1627,6 +1627,7 @@ dependencies = [
  "gob-rules",
  "gob-text",
  "gob-time",
+ "gob-version",
  "schemars",
  "serde",
  "strsim",

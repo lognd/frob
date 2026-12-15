@@ -73,6 +73,5 @@ fn_patterns = ["parse_*version*"]
 fn_allowed = [
   "frob-check::parse_version_line",
   "frob-evidence::parse_unity_version",
-  "frob-pm::parse_version",
   "gob-check::parse_version",
 ]
