@@ -2,7 +2,8 @@
 id = "01M65MN85Z2KADZG0PN5R6GZCG"
 title = "CAP: Python connection-object and asyncio loop methods are not registered"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
