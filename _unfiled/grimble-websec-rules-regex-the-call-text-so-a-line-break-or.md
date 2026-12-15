@@ -2,7 +2,8 @@
 id = "01M9B4YFNGZVGT1VFS0NQSYHJY"
 title = "grimble-websec: rules regex the call text, so a line break or padding inside the parentheses evades PII and ROUTE and WEBPERF rules"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
