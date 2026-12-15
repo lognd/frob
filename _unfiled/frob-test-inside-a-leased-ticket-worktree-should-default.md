@@ -2,7 +2,8 @@
 id = "01M9NNEE940FY8GG0M8DTWN9WW"
 title = "frob test inside a leased ticket worktree should default --base to the lease's pinned base"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
