@@ -2,7 +2,8 @@
 id = "01M9R5PJ9Y40SNB0SEHK8D5ETZ"
 title = "SQL101/SQL103 match call source text by regex: variable-bound queries, executemany, F/rf prefixes are missed"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
