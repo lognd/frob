@@ -159,6 +159,10 @@ pub struct ShowData {
     /// The one-line forecast for an open ticket (same function as `release status`); absent once done.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub forecast: Option<String>,
+    /// Owner rows of `owners.toml` whose capability words appear in the title.
+    // frob:ticket 01M9XJCJWTVC1DACQKH7GF21NR
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub owners: Vec<crate::owners::OwnerRow>,
 }
 
 /// Show one ticket from the index; `--events` adds its timeline, `--format md` prints it as markdown.
@@ -230,6 +234,16 @@ impl Command for Show {
                 cfg.pm.pm.min_history,
             )?)
         };
+        let owners = crate::workspace::Located::discover(&ctx.cwd)
+            .into_repo()
+            .map(|(_, root)| {
+                let rows = crate::owners::load(&root);
+                crate::owners::matching(&rows, &view.ticket.front.title)
+                    .into_iter()
+                    .cloned()
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
         let data = ShowData {
             view,
             fields,
@@ -237,8 +251,10 @@ impl Command for Show {
             evidence,
             changelog_exempt,
             forecast,
+            owners,
         };
         let mut rows = rendered.unwrap_or_else(|| crate::text_view::show_rows(&data));
+        rows.extend(crate::owners::section(&data.owners));
         // frob:ticket 01M5D5PZVVDVE6ZJ2Z9CERYYYA
         let view = super::view_freshness(ctx);
         rows.extend(super::freshness_footer(view.as_ref()));

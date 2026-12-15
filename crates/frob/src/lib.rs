@@ -40,6 +40,7 @@ pub mod milestone_cmd;
 pub mod milestone_evidence_cmd;
 pub mod mirror_cmd;
 pub mod mirror_recreate_cmd;
+pub mod owners;
 pub(crate) mod pathtext;
 pub mod plan_cmd;
 mod pretty;
