@@ -187,6 +187,9 @@ pub struct SyncTable {
     /// Whether `frob refresh` pushes this clone's claimed `ticket/<handle>` branches as WIP (fast-forward only, never merged).
     #[config(default = true)]
     pub push_wip: bool,
+    /// Whether `frob work` pushes the claim branch; off keeps claims local with no push and no `W-CLAIM-UNPUBLISHED` warning.
+    #[config(default = true)]
+    pub publish_claims: bool,
 }
 
 impl LedgerConfig {

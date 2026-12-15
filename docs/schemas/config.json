@@ -1844,6 +1844,11 @@
           "minimum": 0,
           "type": "integer"
         },
+        "publish_claims": {
+          "default": true,
+          "description": "Whether `frob work` pushes the claim branch; off keeps claims local with no push and no `W-CLAIM-UNPUBLISHED` warning.",
+          "type": "boolean"
+        },
         "push_wip": {
           "default": true,
           "description": "Whether `frob refresh` pushes this clone's claimed `ticket/<handle>` branches as WIP (fast-forward only, never merged).",

@@ -63,6 +63,14 @@ pub(crate) fn sync_settings(repo: &Repo) -> (String, Duration) {
     )
 }
 
+/// Whether `[sync] publish_claims` in the repository's `frob.toml` allows pushing claims (true when absent).
+// frob:ticket 01M9WH4GA2R44VS373JCGQRJZR
+fn publishes_claims(repo: &Repo) -> bool {
+    repo.work_dir()
+        .and_then(|root| gob_config::load::<SyncTable>(root, "frob").ok())
+        .is_none_or(|l| l.value.publish_claims)
+}
+
 /// The oid of `refs/heads/<branch>` on `remote`, `Ok(None)` when absent, `Err(text)` when the remote did not answer.
 ///
 /// This is the unrecorded-claim probe: a branch on the remote with no ledger event is still a claim.
@@ -115,6 +123,7 @@ pub fn cached_remote_claim(repo: &Repo, remote: &str, branch: &str) -> Option<St
 ///
 /// # Errors
 /// [`WorktreeError::Git`] when git cannot be started or `src` does not resolve.
+// frob:ticket 01M9WH4GA2R44VS373JCGQRJZR
 pub fn publish(
     repo: &Repo,
     branch: &str,
@@ -122,6 +131,10 @@ pub fn publish(
     actor: &str,
 ) -> Result<Publication, WorktreeError> {
     let (remote, timeout) = sync_settings(repo);
+    if !publishes_claims(repo) {
+        tracing::debug!(branch, "[sync] publish_claims is off; claim stays local");
+        return Ok(Publication::LocalOnly);
+    }
     if repo.remote_url(&remote).is_none() {
         tracing::debug!(branch, remote, "no remote configured; claim stays local");
         return Ok(Publication::LocalOnly);

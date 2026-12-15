@@ -1,0 +1,1 @@
+`[sync] publish_claims = false` makes `frob work` keep claims local: no push of the claim branch and no `W-CLAIM-UNPUBLISHED` warning, for clones whose remote push is disabled on purpose; the default (true) is unchanged.

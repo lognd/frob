@@ -334,6 +334,49 @@ fn an_unreachable_remote_warns_and_proceeds_with_an_unpublished_claim() {
     );
 }
 
+// frob:tests crates/frob-worktree/src/claim.rs::publishes_claims
+#[test]
+fn publish_claims_off_keeps_the_claim_local_without_a_warning() {
+    let Some(fx) = Fixture::new(Some("/nonexistent/frob-claim-remote.git")) else {
+        return;
+    };
+    Repo::discover(&fx.root)
+        .expect("repo")
+        .commit_paths(
+            MAIN,
+            &[(
+                RelPath::new("frob.toml").expect("path"),
+                Some(b"[sync]\npublish_claims = false\n".to_vec()),
+            )],
+            "config",
+            &CommitOptions::default(),
+        )
+        .expect("commit config");
+    std::fs::write(
+        fx.root.join("frob.toml"),
+        "[sync]\npublish_claims = false\n",
+    )
+    .expect("config");
+    let (ledger, leases) = (fx.ledger(), fx.leases());
+    let cfg = WorktreeConfig::load(&fx.root).expect("config");
+    let ws = Workspace {
+        ledger: &ledger,
+        leases: &leases,
+        config: &cfg,
+    };
+    let (id, _) = new_ticket(&ledger);
+    let started = ws.work(&id, &WorkOptions::default()).expect("work");
+    assert!(started.created_worktree);
+    assert!(
+        started
+            .warnings
+            .iter()
+            .all(|w| !w.contains(W_CLAIM_UNPUBLISHED)),
+        "{:?}",
+        started.warnings
+    );
+}
+
 // frob:tests crates/frob-worktree/src/claim.rs::republish_unpublished
 #[test]
 fn a_later_sync_publishes_the_claim_that_work_left_unpublished() {
