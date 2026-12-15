@@ -1,0 +1,7 @@
+kind = "create"
+object = "milestone"
+version = "0.533.6"
+goal = "Ship the 0.533.5 content plus the frob init fix for hosts with no git identity"
+at = "2026-12-15T04:03:12Z"
+actor = "lognd"
+rev = 1
