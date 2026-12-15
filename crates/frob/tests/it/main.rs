@@ -7,6 +7,7 @@ mod agent_digest;
 mod agent_heavy;
 mod agent_hook;
 mod agent_install;
+mod approve;
 mod attestation;
 mod board;
 mod build_identity;
