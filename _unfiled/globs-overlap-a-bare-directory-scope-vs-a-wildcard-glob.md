@@ -7,7 +7,8 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-13T05:31:30Z"
-updated = "2026-12-13T05:31:34Z"
+updated = "2026-12-15T15:36:54Z"
+labels = ["no-criteria"]
 +++
 
 Repro (throwaway probe crate calling frob_lease::overlap::globs_overlap): ('crates/frob','crates/*/Cargo.toml') -> false; ('src','*/x.rs') -> false; control ('crates/frob','crates/frob/**') -> true. A wildcard-free entry is defined (ScopeMatcher, overlap.rs ~line 100) to cover the exact path AND everything below it, and (false,false) uses dir_contains for that, but literal_vs_wild (overlap.rs ~295) only tests m.is_match(literal) or literal_prefix(wild).starts_with('literal/'). The prefix of 'crates/*/Cargo.toml' is 'crates/', which is shorter than 'crates/frob/', so the dir-covers-subtree case is missed.
