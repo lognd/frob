@@ -2,7 +2,8 @@
 id = "01M9N1MB9KXQ0RHCGMDK1Z0X8X"
 title = "A Go node's go.mod is classed as language mod: CAP001 unresolved no-detector on every Go module plus a tracing WARN on every verb"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
