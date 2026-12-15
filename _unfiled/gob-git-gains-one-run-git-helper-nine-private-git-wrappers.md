@@ -2,7 +2,8 @@
 id = "01M9NBRZHGB4SMA1XS42T3QTGX"
 title = "gob-git gains one run-git helper; nine private git() wrappers go"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"
