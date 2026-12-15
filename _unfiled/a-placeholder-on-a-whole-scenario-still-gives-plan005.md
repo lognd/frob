@@ -2,7 +2,8 @@
 id = "01M9P4MWZP7CE540GXTC7F8D6V"
 title = "a placeholder on a whole scenario still gives PLAN005"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
