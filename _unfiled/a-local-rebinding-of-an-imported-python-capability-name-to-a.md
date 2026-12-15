@@ -2,7 +2,8 @@
 id = "01M9P9T7Z9D63NRZ7TTZK6MWT9"
 title = "A local rebinding of an imported Python capability name to a call result is silently clean instead of a possible use"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
