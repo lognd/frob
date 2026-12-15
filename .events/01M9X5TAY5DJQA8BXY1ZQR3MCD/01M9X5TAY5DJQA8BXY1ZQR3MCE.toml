@@ -1,0 +1,10 @@
+kind = "create"
+title = "grimble: EXC016 allows accept of an Unresolved finding with a reason= code under approval tier"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+body = "Add reason= to the accept grammar in grmb-selectors-exceptions 7.2."
+at = "2026-12-15T15:40:56Z"
+actor = "lognd"
+rev = 1
