@@ -1,0 +1,5 @@
+kind = "evidence-bypass"
+reason = "fixed in a5eae451e1 on experimental (bulk-closed by triage)"
+at = "2026-12-15T15:34:06Z"
+actor = "lognd"
+rev = 1
