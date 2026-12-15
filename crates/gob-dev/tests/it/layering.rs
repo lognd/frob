@@ -403,6 +403,7 @@ const OWNED: &[Owned] = &[
         owners: &["gob-languages", "gob-symbols"],
         allowed: &[
             "crunk-ingest",
+            "gob-check",
             "gob-pattern",
             "grimble-bind",
             "grimble-check",
