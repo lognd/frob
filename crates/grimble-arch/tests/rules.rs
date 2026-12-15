@@ -37,6 +37,25 @@ fn krate(root: &Path, name: &str, dep: Option<&str>) {
     write(root, &format!("{name}/src/lib.rs"), &body);
 }
 
+/// The body shared by the owner crate's `clamp_sum` and the examples' copies (about 40 tokens).
+const OWNER_BODY: &str = "    let lo = a.min(b);\n    let hi = a.max(b);\n    let mid = lo + (hi - lo) / 2;\n    mid.clamp(lo, hi)\n";
+
+/// A package `own` whose `pub fn clamp_sum` an example may copy, and the package `app` that holds the copy.
+fn owner_crate(root: &Path) {
+    for name in ["own", "app"] {
+        write(
+            root,
+            &format!("{name}/Cargo.toml"),
+            &format!("[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"),
+        );
+    }
+    write(
+        root,
+        "own/src/lib.rs",
+        &format!("pub fn clamp_sum(a: i64, b: i64) -> i64 {{\n{OWNER_BODY}}}\n"),
+    );
+}
+
 /// Analyze the repository at `root` with the `large_lines` knob.
 fn run(root: &Path, large_lines: usize) -> Vec<Verdict> {
     run_dup(root, large_lines, 50, 3, &BTreeSet::new(), false)
@@ -50,6 +69,27 @@ fn run_dup(
     dup_min_occurrences: usize,
     changed: &BTreeSet<String>,
     dup_scan: bool,
+) -> Vec<Verdict> {
+    run_owned(
+        root,
+        large_lines,
+        dup_min_tokens,
+        dup_min_occurrences,
+        changed,
+        dup_scan,
+        &[],
+    )
+}
+
+/// Analyze the repository at `root` with every knob and the `dup_owners` crates.
+fn run_owned(
+    root: &Path,
+    large_lines: usize,
+    dup_min_tokens: usize,
+    dup_min_occurrences: usize,
+    changed: &BTreeSet<String>,
+    dup_scan: bool,
+    owners: &[String],
 ) -> Vec<Verdict> {
     let walked = gob_walk::walk(root, &gob_walk::WalkConfig::default()).expect("walk");
     let code = Code::build(root, &walked.files);
@@ -72,6 +112,7 @@ fn run_dup(
         dup_index: index.is_dir().then_some(index.as_path()),
         changed,
         dup_scan,
+        dup_owners: owners,
         is_engine_entry: &|_| false,
     })
     .findings
@@ -92,6 +133,7 @@ fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
     // frob:tests crates/grimble-arch/src/rules/dup001.rs::Dup001
     // frob:tests crates/grimble-arch/src/rules/dup003.rs::Dup003
     // frob:tests crates/grimble-arch/src/rules/dup004.rs::Dup004
+    // frob:tests crates/grimble-arch/src/rules/dup006.rs::Dup006
     // frob:tests crates/grimble-arch/src/rules/dup005.rs::Dup005
     let dir = tempfile::tempdir().expect("tempdir");
     let root = dir.path();
@@ -103,12 +145,18 @@ fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
         krate(root, "a", Some("b"));
         krate(root, "b", None);
     }
+    let owners = if has("owner") {
+        owner_crate(root);
+        vec!["own".to_owned()]
+    } else {
+        Vec::new()
+    };
     write(root, &case.file_name, &case.text);
     let limit = if has("small") || has("big") { 3 } else { 400 };
     let mut files = FileInterner::new();
     // DUP004 is scoped to changed files: the example's own file is the changed one.
     let changed = BTreeSet::from([case.file_name.clone()]);
-    run_dup(root, limit, 50, 3, &changed, true)
+    run_owned(root, limit, 50, 3, &changed, true, &owners)
         .into_iter()
         .filter(|f| f.rule == case.rule.as_str())
         .filter_map(|f| f.into_finding(&mut files))
@@ -251,7 +299,7 @@ fn host_binds_and_converts() {
     // frob:tests crates/grimble-arch/src/rules/mod.rs::bind
     // frob:tests crates/grimble-arch/src/host.rs::ArchHost.arch_subjects_of
     // frob:tests crates/grimble-verdict/src/lib.rs::Verdict.into_finding
-    assert_eq!(grimble_arch::rules::bind::<Fixed>().len(), 9);
+    assert_eq!(grimble_arch::rules::bind::<Fixed>().len(), 10);
     assert_eq!(
         grimble_arch::host::ArchHost::arch_subjects_of(&Fixed, "DEAD001"),
         7
@@ -285,14 +333,15 @@ fn empty_repository_makes_the_rules_not_applicable() {
         dup_index: None,
         changed: &BTreeSet::new(),
         dup_scan: false,
+        dup_owners: &[],
         is_engine_entry: &|_| false,
     });
     let ids: Vec<_> = report.not_applicable.keys().copied().collect();
     assert_eq!(
         ids,
         [
-            "CYCLE001", "DEAD001", "DUP001", "DUP002", "DUP003", "DUP004", "DUP005", "LARGE001",
-            "VIS001"
+            "CYCLE001", "DEAD001", "DUP001", "DUP002", "DUP003", "DUP004", "DUP005", "DUP006",
+            "LARGE001", "VIS001"
         ]
     );
 }
@@ -328,10 +377,11 @@ fn a_repository_without_rust_makes_vis001_not_applicable_beside_the_rules_with_n
         dup_index: None,
         changed: &BTreeSet::new(),
         dup_scan: false,
+        dup_owners: &[],
         is_engine_entry: &|_| false,
     });
     let ids: Vec<_> = report.not_applicable.keys().copied().collect();
-    assert_eq!(ids, ["DEAD001", "DUP004", "DUP005", "VIS001"]);
+    assert_eq!(ids, ["DEAD001", "DUP004", "DUP005", "DUP006", "VIS001"]);
 }
 
 /// A Rust repository with no `pub` free function left to judge makes `VIS001` not applicable.
@@ -369,6 +419,7 @@ fn a_rust_repository_without_pub_free_functions_makes_vis001_not_applicable() {
         dup_index: None,
         changed: &BTreeSet::new(),
         dup_scan: false,
+        dup_owners: &[],
         is_engine_entry: &|_| false,
     });
     assert!(report.not_applicable.contains_key("VIS001"));
@@ -664,6 +715,7 @@ fn dead_messages(root: &Path, is_entry: &dyn Fn(&str) -> bool) -> Vec<String> {
         dup_index: None,
         changed: &BTreeSet::new(),
         dup_scan: false,
+        dup_owners: &[],
         is_engine_entry: is_entry,
     });
     report
@@ -725,6 +777,7 @@ fn large_on_an_unreadable_file_is_unresolved() {
         dup_index: None,
         changed: &BTreeSet::new(),
         dup_scan: false,
+        dup_owners: &[],
         is_engine_entry: &|_| false,
     })
     .findings;
@@ -919,6 +972,7 @@ fn a_single_file_with_no_edges_still_runs_the_other_rules() {
         dup_index: None,
         changed: &BTreeSet::new(),
         dup_scan: false,
+        dup_owners: &[],
         is_engine_entry: &|_| false,
     });
     for id in ["LARGE001", "DEAD001", "DUP001"] {
@@ -965,4 +1019,34 @@ fn dead001_variant_attribute_names_a_function_once() {
         "pub enum E {\n    #[error(\"x{}\", other_text(1))]\n    A,\n}\n\nfn other_text(n: u32) -> u32 {\n    n\n}\n",
     );
     assert!(found.is_empty(), "{found:?}");
+}
+
+/// The `DUP006` findings of an `own` owner crate and an `app` crate holding `app_body`, with `owners` listed.
+fn dup006(app_body: &str, owners: &[String]) -> Vec<Verdict> {
+    let dir = tempfile::tempdir().expect("tempdir");
+    owner_crate(dir.path());
+    write(dir.path(), "app/src/lib.rs", app_body);
+    run_owned(dir.path(), 400, 50, 3, &BTreeSet::new(), false, owners)
+        .into_iter()
+        .filter(|f| f.rule == "DUP006")
+        .collect()
+}
+
+/// A renamed copy of the owner crate's `clamp_sum`.
+const COPY: &str = "pub fn mid(x: i64, y: i64) -> i64 {\n    let m = x.min(y);\n    let n = x.max(y);\n    let k = m + (n - m) / 2;\n    k.clamp(m, n)\n}\n";
+
+#[test]
+fn dup006_reports_a_renamed_copy_of_an_owner_function() {
+    // frob:tests crates/grimble-arch/src/rules/dup006.rs::Dup006
+    // frob:tests crates/grimble-arch/src/lib.rs::check_dup_owner
+    let found = dup006(COPY, &["own".to_owned()]);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].file, "app/src/lib.rs");
+    assert!(found[0].anchor.starts_with("O:"));
+}
+
+#[test]
+fn dup006_is_off_without_owners() {
+    // frob:tests crates/grimble-arch/src/rules/dup006.rs::Dup006
+    assert!(dup006(COPY, &[]).is_empty());
 }

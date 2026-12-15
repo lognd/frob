@@ -757,6 +757,7 @@ fn arch_report(
         dup_index: grimble_arch::dup_index_dir(root).as_deref(),
         changed,
         dup_scan: table.scan_enabled(),
+        dup_owners: &table.dup_owners,
         is_engine_entry: &is_entry,
     })
 }

@@ -15,6 +15,8 @@ pub mod dup003;
 pub mod dup004;
 /// Rule `DUP005`.
 pub mod dup005;
+/// Rule `DUP006`.
+pub mod dup006;
 /// Rule `LARGE001`.
 pub mod large001;
 /// Rule `VIS001`.
@@ -28,6 +30,7 @@ gob_rules::rule_set! {
     dup003 Dup003 Measured,
     dup004 Dup004 Measured,
     dup005 Dup005 Measured,
+    dup006 Dup006 Measured,
     large001 Large001 Measured,
     vis001 Vis001 Measured,
 }

@@ -12,11 +12,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use gob_rules::Severity;
-use gob_symbols::{SymbolGraph, SymbolKind, SymbolRecord};
+use gob_symbols::{SymbolGraph, SymbolKind, SymbolRecord, Visibility};
 
 use crate::dup::fnv;
 use crate::dup_lex::{Kind, Tok, tokens};
-use crate::{DUP_SCAN, DUP_STRUCT, Verdict};
+use crate::{DUP_OWNER, DUP_SCAN, DUP_STRUCT, Verdict};
 
 /// Statements a function needs before its shape means anything; fewer is idiom, not a design.
 const MIN_STATEMENTS: usize = 4;
@@ -50,6 +50,8 @@ pub(crate) struct Unit {
     pub shape: u128,
     /// Hash of the statement shapes in order: equal only when the order is kept too.
     pub ordered: u128,
+    /// True for a `pub` symbol (the owner-clone rule fingerprints only the owners' public functions).
+    pub public: bool,
 }
 
 /// Fold 64-bit parts into one 128-bit hash.
@@ -100,9 +102,19 @@ fn statement_shapes(toks: &[Tok<'_>], hash_style: bool) -> Vec<u64> {
 }
 
 /// The `(shape, ordered)` fingerprint of a function body, `None` when it has too few statements.
+#[cfg(test)]
 pub(crate) fn fingerprint(toks: &[Tok<'_>], hash_style: bool) -> Option<(u128, u128)> {
+    fingerprint_min(toks, hash_style, MIN_STATEMENTS)
+}
+
+/// [`fingerprint`] with a caller-chosen statement floor (the owner-clone rule judges short functions).
+fn fingerprint_min(
+    toks: &[Tok<'_>],
+    hash_style: bool,
+    min_statements: usize,
+) -> Option<(u128, u128)> {
     let stmts = statement_shapes(toks, hash_style);
-    if stmts.len() < MIN_STATEMENTS {
+    if stmts.len() < min_statements {
         return None;
     }
     let ordered = fold(stmts.iter().copied());
@@ -121,6 +133,7 @@ fn units(
     graph: &SymbolGraph,
     read: &dyn Fn(&str) -> Option<String>,
     min_tokens: usize,
+    min_statements: usize,
 ) -> (Vec<Unit>, usize) {
     let mut by_file: BTreeMap<&str, Vec<&SymbolRecord>> = BTreeMap::new();
     for rec in graph.records().filter(|r| is_callable(r)) {
@@ -150,13 +163,16 @@ fn units(
             if hi <= lo || hi - lo < min_tokens {
                 continue;
             }
-            if let Some((shape, ordered)) = fingerprint(&toks[lo..hi], hash_style) {
+            if let Some((shape, ordered)) =
+                fingerprint_min(&toks[lo..hi], hash_style, min_statements)
+            {
                 out.push(Unit {
                     path: path.to_owned(),
                     name: rec.symref.to_string(),
                     range: (start, end),
                     shape,
                     ordered,
+                    public: rec.visibility == Visibility::Public,
                 });
             }
         }
@@ -230,7 +246,7 @@ pub(crate) fn check(
         tracing::debug!(min_tokens, "DUP004 off or nothing changed");
         return (Vec::new(), 0);
     }
-    let (units, lexed) = units(graph, read, min_tokens);
+    let (units, lexed) = units(graph, read, min_tokens, MIN_STATEMENTS);
     (clones(&units, changed, min_occurrences, DUP_STRUCT), lexed)
 }
 
@@ -249,7 +265,7 @@ pub(crate) fn scan(
         return (Vec::new(), 0);
     }
     let started = std::time::Instant::now();
-    let (units, lexed) = units(graph, read, min_tokens);
+    let (units, lexed) = units(graph, read, min_tokens, MIN_STATEMENTS);
     let everything: BTreeSet<String> = units.iter().map(|u| u.path.clone()).collect();
     let found = clones(&units, &everything, min_occurrences, DUP_SCAN);
     tracing::info!(
@@ -258,6 +274,74 @@ pub(crate) fn scan(
         clusters = found.len(),
         elapsed_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX),
         "DUP005 whole-repo scan finished"
+    );
+    (found, lexed)
+}
+
+/// Statements an owner function needs for `DUP006`: owner functions are short on purpose.
+const OWNER_MIN_STATEMENTS: usize = 2;
+
+/// The findings for every function outside the owner crates whose shape equals a public owner function's.
+///
+/// Each outside function is reported at its own site (not once per class) because the fix is local:
+/// call the owner. `units` come from the same lexer and fingerprint as `DUP004`, taken at the owner floor.
+pub(crate) fn owner_clones(
+    units: &[Unit],
+    crates: &BTreeMap<String, String>,
+    owners: &[String],
+) -> Vec<Verdict> {
+    let is_owner = |u: &Unit| {
+        crates
+            .get(&u.path)
+            .is_some_and(|c| owners.iter().any(|o| o == c))
+    };
+    let mut owned: BTreeMap<u128, &Unit> = BTreeMap::new();
+    for u in units.iter().filter(|u| u.public && is_owner(u)) {
+        owned.entry(u.shape).or_insert(u);
+    }
+    let mut found = Vec::new();
+    for u in units.iter().filter(|u| !is_owner(u)) {
+        let Some(owner) = owned.get(&u.shape) else {
+            continue;
+        };
+        tracing::debug!(unit = %u.name, owner = %owner.name, "owner clone");
+        found.push(Verdict::fire(
+            DUP_OWNER,
+            Severity::Error,
+            (&u.path, u.range),
+            format!(
+                "`{}` has the same statement shapes as `{}`, a function of an owner crate; call it instead of keeping a copy",
+                u.name, owner.name
+            ),
+            format!("O:{:032x}:{}", u.shape, u.name),
+        ));
+    }
+    found
+}
+
+/// Findings for functions that clone a public function of a `dup_owners` crate, and the files examined.
+///
+/// An empty `owners` or a `min_tokens` of 0 turns the check off.
+pub(crate) fn owner_check(
+    graph: &SymbolGraph,
+    read: &dyn Fn(&str) -> Option<String>,
+    crates: &BTreeMap<String, String>,
+    owners: &[String],
+    min_tokens: usize,
+) -> (Vec<Verdict>, usize) {
+    if owners.is_empty() || min_tokens == 0 {
+        tracing::debug!("DUP006 off: no owners or no floor");
+        return (Vec::new(), 0);
+    }
+    let started = std::time::Instant::now();
+    let (units, lexed) = units(graph, read, min_tokens, OWNER_MIN_STATEMENTS);
+    let found = owner_clones(&units, crates, owners);
+    tracing::info!(
+        files = lexed,
+        functions = units.len(),
+        clones = found.len(),
+        elapsed_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX),
+        "DUP006 owner-clone check finished"
     );
     (found, lexed)
 }
@@ -309,6 +393,7 @@ mod tests {
             range: (0, 1),
             shape,
             ordered,
+            public: true,
         }
     }
 
@@ -351,5 +436,49 @@ mod tests {
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].rule, DUP_SCAN);
         assert_eq!(found[0].file, "a.rs");
+    }
+
+    // frob:tests crates/grimble-arch/src/dup_struct.rs::owner_clones
+    #[test]
+    fn a_copy_outside_the_owner_is_reported_at_its_own_site() {
+        let units = [
+            unit("own/a.rs", "own::a", 7, 1),
+            unit("app/b.rs", "app::b", 7, 2),
+            unit("app/c.rs", "app::c", 8, 3),
+        ];
+        let crates: BTreeMap<String, String> = [
+            ("own/a.rs".to_owned(), "own".to_owned()),
+            ("app/b.rs".to_owned(), "app".to_owned()),
+            ("app/c.rs".to_owned(), "app".to_owned()),
+        ]
+        .into();
+        let found = owner_clones(&units, &crates, &["own".to_owned()]);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].rule, DUP_OWNER);
+        assert_eq!(found[0].file, "app/b.rs");
+        assert!(found[0].message.contains("own::a"), "{}", found[0].message);
+        assert!(owner_clones(&units, &crates, &[]).is_empty());
+    }
+
+    // frob:tests crates/grimble-arch/src/dup_struct.rs::owner_clones
+    #[test]
+    fn a_private_owner_function_is_not_an_original() {
+        let mut private = unit("own/a.rs", "own::a", 7, 1);
+        private.public = false;
+        let units = [private, unit("app/b.rs", "app::b", 7, 2)];
+        let crates: BTreeMap<String, String> = [
+            ("own/a.rs".to_owned(), "own".to_owned()),
+            ("app/b.rs".to_owned(), "app".to_owned()),
+        ]
+        .into();
+        assert!(owner_clones(&units, &crates, &["own".to_owned()]).is_empty());
+    }
+
+    // frob:tests crates/grimble-arch/src/dup_struct.rs::fingerprint_min
+    #[test]
+    fn the_owner_floor_accepts_a_two_statement_body() {
+        let toks = tokens("x = f(1); y = g(x);", false);
+        assert!(fingerprint_min(&toks, false, OWNER_MIN_STATEMENTS).is_some());
+        assert!(fingerprint(&toks, false).is_none());
     }
 }

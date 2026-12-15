@@ -13,6 +13,7 @@
 //! | `VIS001` | P- | a `pub` Rust free function outside the public API that no other package reaches | only a May edge reaches it from outside, or an Unknown edge from another package spells its name |
 //! | `DUP001` | Pn | a block of 50 or more tokens copied 3 or more times (exact, renamed or same shape) | never (a token match is exact) |
 //! | `DUP005` | Pn | a function whose statement shapes match another function's anywhere in the walk (off unless `dup_scan`) | never (a shape match is exact) |
+//! | `DUP006` | Pn | a function outside a `dup_owners` crate whose statement shapes match a public function of that crate, at a 30-token floor (off unless `dup_owners` is set) | never (a shape match is exact) |
 //! | `DUP004` | Pn | a function in a changed file whose statement shapes match another function's, in any order | never for a parsed function (a shape match is exact); required Unresolved when the repo has no function to examine |
 //!
 //! # Known limits
@@ -80,6 +81,12 @@ pub const DUP_STRUCT: &str = "DUP004";
 /// Rule id of the whole-repo structural clone scan (the nightly form of `DUP004`).
 pub const DUP_SCAN: &str = "DUP005";
 
+/// Rule id of the owner-clone rule: a function outside an owner crate that copies an owner's public function.
+pub const DUP_OWNER: &str = "DUP006";
+
+/// Token floor of a `DUP006` function; far below the window size because owner functions are short.
+pub const DUP_OWNER_MIN_TOKENS: usize = 30;
+
 /// Default tokens a window needs to count as a clone; shorter repeats are idiom, not copy and paste.
 pub const DUP_MIN_TOKENS: u64 = 50;
 
@@ -106,6 +113,8 @@ pub struct ArchInput<'a> {
     pub changed: &'a BTreeSet<String>,
     /// Run the whole-repo structural clone scan (`DUP005`); off, the rule is not applicable.
     pub dup_scan: bool,
+    /// Crates whose public functions `DUP006` protects from copies; empty turns the rule off (not applicable).
+    pub dup_owners: &'a [String],
     /// True for a method name the active engine pack calls itself (`Update`); `DEAD001` treats such C# methods as live roots.
     pub is_engine_entry: &'a dyn Fn(&str) -> bool,
 }
@@ -183,6 +192,27 @@ fn check_dup_struct(input: &ArchInput<'_>, report: &mut ArchReport) {
     }
 }
 
+/// Run `DUP006` when `dup_owners` names a crate, recording its subjects or why it does not apply.
+fn check_dup_owner(input: &ArchInput<'_>, report: &mut ArchReport) {
+    if input.dup_owners.is_empty() {
+        tracing::debug!("dup_owners is empty; DUP006 does not apply");
+        report.not_applicable.insert(
+            DUP_OWNER,
+            "no owner crate is listed (set `[grimble] dup_owners`)".to_owned(),
+        );
+        return;
+    }
+    let (findings, lexed) = dup_struct::owner_check(
+        input.graph,
+        input.read,
+        input.crates,
+        input.dup_owners,
+        DUP_OWNER_MIN_TOKENS,
+    );
+    report.subjects.insert(DUP_OWNER, lexed);
+    report.findings.extend(findings);
+}
+
 /// Run `CYCLE001`, `LARGE001`, `DEAD001`, `VIS001` and `DUP001` over `input`.
 pub fn analyze(input: &ArchInput<'_>) -> ArchReport {
     let mut report = ArchReport::default();
@@ -206,6 +236,7 @@ pub fn analyze(input: &ArchInput<'_>) -> ArchReport {
             DUP_INDEX,
             DUP_STRUCT,
             DUP_SCAN,
+            DUP_OWNER,
         ] {
             report
                 .not_applicable
@@ -259,6 +290,7 @@ pub fn analyze(input: &ArchInput<'_>) -> ArchReport {
     }
     report.findings.extend(findings);
     check_dup_struct(input, &mut report);
+    check_dup_owner(input, &mut report);
     report
         .findings
         .sort_by(|a, b| (&a.file, a.rule, &a.anchor).cmp(&(&b.file, b.rule, &b.anchor)));

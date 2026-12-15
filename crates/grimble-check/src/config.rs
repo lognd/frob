@@ -282,6 +282,10 @@ pub struct GrimbleTable {
     // frob:ticket 01M4P0SXJRVQ0ADAAH3FMYPAR6
     #[config(default = false)]
     pub dup_scan: bool,
+    /// Crates whose public functions DUP006 protects from copies (`gob-path`, `gob-fs`, ...): a function elsewhere with the same statement shapes at a 30-token floor fires; empty turns the rule off.
+    // frob:ticket 01M9XB2DCMCBM0CXVBFZGE8T60
+    #[config(default = Vec::new())]
+    pub dup_owners: Vec<String>,
     /// The proof rung (`L1`..`L5`) of a claim that writes no `proof` clause (grmb-spec 4.4); above `L1` it needs evidence or `assumed` (CLAIM003).
     #[config(default = "L1".to_owned())]
     pub default_proof: String,
