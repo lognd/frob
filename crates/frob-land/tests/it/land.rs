@@ -1657,6 +1657,37 @@ fn a_baseline_only_the_branch_adds_is_not_honoured() {
     assert_eq!(fx.main_tip(), before, "base did not move");
 }
 
+// frob:ticket 01M9WG2FWK3W8PTCH8T6HA201F
+// frob:tests crates/frob-land/src/train_check.rs::GitBackend
+#[test]
+fn a_baseline_on_the_base_tip_does_not_block_a_train_entry() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    let s = fx.start("Add a marked file", &["src/**"]);
+    Fixture::commit_in(&s.wt, "src/new.rs", &marked(""));
+    Fixture::evidence(&s, "src/new.rs");
+    let key = todo_key(&s.wt, "src/new.rs");
+    commit_on_main(&fx, "frob-baseline.toml", &todo_baseline(&key));
+    let clock = Arc::new(gob_time::SystemClock) as Arc<dyn gob_time::Clock>;
+    let lo = LandOptions {
+        handle: Some(s.handle.clone()),
+        ..LandOptions::default()
+    };
+    let queued = frob_land::enqueue(&s.wt, &lo, &clock).expect("enqueue");
+    assert!(matches!(queued, frob_land::Enqueued::Queued { .. }));
+    let opts = frob_land::TrainOptions {
+        land: LandOptions::default(),
+        runner: None,
+        enqueue_only: false,
+    };
+
+    let report = frob_land::train_drain(&fx.root, &opts, &clock).expect("drain");
+    let landed: usize = report.rounds.iter().map(|r| r.landed.len()).sum();
+    assert_eq!(landed, 1, "{report:?}");
+}
+
 // frob:ticket 01M9W2VQGYSXW94JAV0CKHG3S2
 // frob:tests crates/frob-land/src/land.rs::refuse
 #[test]

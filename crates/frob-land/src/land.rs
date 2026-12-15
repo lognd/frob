@@ -1334,6 +1334,7 @@ fn tool_offload_requested() -> bool {
 /// adds the ticket-only findings (SCOPE001, done rules) that no unscoped run
 /// has. Blocking findings already on the base are returned as pre-existing,
 /// base findings that are gone as resolved.
+// frob:ticket 01M9WG2FWK3W8PTCH8T6HA201F
 fn verify_check(
     wt: &Repo,
     wt_path: &Path,
@@ -1385,11 +1386,9 @@ fn verify_check(
     // adds or grows is never read, so a branch cannot baseline away its own findings.
     let base_baseline = crate::baseline_prune::base_tip_baseline(wt, &base_oid)?;
     let baseline_use = base_baseline.as_ref().map(|b| {
-        let before = head.findings.len();
-        head.findings.retain(|f| !b.covers(f));
-        let muted = before - head.findings.len();
-        scoped.findings.retain(|f| !b.covers(f));
-        base_set.retain(|n| !b.covers_key(&n.rule, &n.fingerprint));
+        let muted = crate::baseline_prune::mute_report(b, &mut head);
+        crate::baseline_prune::mute_report(b, &mut scoped);
+        crate::baseline_prune::mute_notes(b, &mut base_set);
         ratchet::BaselineUse {
             from: base.to_owned(),
             keys: b.key_count(),
@@ -1428,7 +1427,7 @@ fn verify_check(
         tracing::info!("land check red on tool stages only; rerunning once to detect a flake");
         let mut rerun = frob_check::run_with_cone(wt_path, &options(Some(handle)))?.0;
         if let Some(b) = &base_baseline {
-            rerun.findings.retain(|f| !b.covers(f));
+            crate::baseline_prune::mute_report(b, &mut rerun);
         }
         let again = ratchet::verdict(&rerun, &head, &base_set);
         if again.new.is_empty() {

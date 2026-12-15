@@ -28,6 +28,7 @@ use schemars::JsonSchema;
 use serde::Serialize;
 
 use crate::base_ci::{CachedCi, LandConfig, read_config};
+use crate::baseline_prune::mute_notes;
 use crate::batch_size::{self, Outcome as SizeOutcome};
 use crate::bisect::{self, CheckFault, Plan, Runner, Verdict};
 use crate::candidate::{CandidateMember, Skipped, build_candidate, scopes_overlap};
@@ -40,7 +41,9 @@ use crate::land::{
 use crate::lock::{CODE_LOCKED, LandLock};
 use crate::plan::{LandOptions, LandOutcome};
 use crate::ratchet::{self, FindingNote};
-use crate::train_check::{CandidateChecker, GitBackend, MemberInfo, run_member_rules};
+use crate::train_check::{
+    CandidateChecker, GitBackend, MemberInfo, baselined_base, run_member_rules,
+};
 use crate::train_close::{CloseMember, TrainCloser};
 use crate::train_state::{
     BatchSize, Bypass, Member, MemberStatus, Phase, QueueEntry, SCHEMA_VERSION, TicketResult,
@@ -1187,12 +1190,17 @@ pub fn enqueue(
 ///
 /// A ticket new-red on its own rules is refused here, before it takes a queue slot; otherwise the raw
 /// blocking findings are returned for the queue entry, and the driver re-ratchets them rather than re-run.
+// frob:ticket 01M9WG2FWK3W8PTCH8T6HA201F
 fn enqueue_rules(pre: &crate::land::Preconditions) -> Result<Vec<FindingNote>, LandError> {
     let ledger = pre.site.ledger.config().clone();
     let base_oid = pre.base_oid.to_string();
     let raw = run_member_rules(&pre.wt_path, &pre.handle, &base_oid, &ledger)?;
-    let base = ratchet::base_findings(&pre.wt, &pre.wt_path, &base_oid, &ledger)?;
-    let new = ratchet::without_base(raw.clone(), &base);
+    let (base, baseline) = baselined_base(&pre.wt, &pre.wt_path, &base_oid, &ledger)?;
+    let mut judged = raw.clone();
+    if let Some(b) = &baseline {
+        mute_notes(b, &mut judged);
+    }
+    let new = ratchet::without_base(judged, &base);
     if !new.is_empty() {
         let lines: Vec<String> = new
             .iter()

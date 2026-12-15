@@ -116,6 +116,28 @@ pub(crate) fn base_tip_baseline(
     })
 }
 
+/// Drop the findings of `report` the base tip's `baseline` covers; the count dropped.
+///
+/// Shared by `frob land` and the merge train so both apply the base tip's table the same way.
+// frob:ticket 01M9WG2FWK3W8PTCH8T6HA201F
+pub(crate) fn mute_report(
+    baseline: &gob_rules::Baseline,
+    report: &mut frob_check::CheckReport,
+) -> usize {
+    let before = report.findings.len();
+    report.findings.retain(|f| !baseline.covers(f));
+    before - report.findings.len()
+}
+
+/// Drop the notes the base tip's `baseline` covers (a base set, or findings stored at enqueue).
+// frob:ticket 01M9WG2FWK3W8PTCH8T6HA201F
+pub(crate) fn mute_notes(
+    baseline: &gob_rules::Baseline,
+    notes: &mut Vec<crate::ratchet::FindingNote>,
+) {
+    notes.retain(|n| !baseline.covers_key(&n.rule, &n.fingerprint));
+}
+
 /// Prune the baseline of a land-train candidate: one full unscoped check of the candidate tree, then the merge-tree prune.
 ///
 /// Skipped (no check run) when the candidate carries no baseline file. frob:ticket 01M66JP3Y9AHPNPNK5S9ZHTAS8

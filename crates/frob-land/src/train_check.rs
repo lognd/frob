@@ -14,7 +14,9 @@ use std::sync::Mutex;
 use frob_check::CheckOptions;
 use frob_ledger::LedgerConfig;
 use gob_git::Repo;
+use gob_rules::Baseline;
 
+use crate::baseline_prune::{base_tip_baseline, mute_notes, mute_report};
 use crate::bisect::{CheckFault, Runner, Verdict};
 use crate::candidate::{CandidateMember, build_candidate, scopes_overlap};
 use crate::error::LandError;
@@ -312,6 +314,28 @@ pub fn run_member_rules(
     Ok(ratchet::blocking(&report))
 }
 
+/// The base findings at `base_oid` minus those the base tip's baseline covers, with that baseline.
+///
+/// One definition for enqueue and the driver's checks, so every train path honours the table land does.
+///
+/// # Errors
+///
+/// `E-LAND-BASELINE` when the base baseline cannot be read, or the base findings cannot be computed.
+// frob:ticket 01M9WG2FWK3W8PTCH8T6HA201F
+pub(crate) fn baselined_base(
+    repo: &Repo,
+    at: &Path,
+    base_oid: &str,
+    ledger: &LedgerConfig,
+) -> Result<(Vec<FindingNote>, Option<Baseline>), LandError> {
+    let baseline = base_tip_baseline(repo, base_oid)?;
+    let mut set = ratchet::base_findings(repo, at, base_oid, ledger)?;
+    if let Some(b) = &baseline {
+        mute_notes(b, &mut set);
+    }
+    Ok((set, baseline))
+}
+
 impl GitBackend {
     fn options(&self) -> CheckOptions {
         CheckOptions {
@@ -321,30 +345,38 @@ impl GitBackend {
         }
     }
 
-    fn base(&self, at: &Path) -> Result<(Repo, Vec<FindingNote>), LandError> {
+    /// The base findings the train ratchets against, and the base tip's baseline that already muted them.
+    ///
+    /// The same table `frob land` applies: a finding the base tip baselines never blocks a train entry.
+    // frob:ticket 01M9WG2FWK3W8PTCH8T6HA201F
+    fn base(&self, at: &Path) -> Result<(Vec<FindingNote>, Option<Baseline>), LandError> {
         let repo = Repo::discover(&self.primary).map_err(|e| LandError::Config(e.to_string()))?;
-        let set = ratchet::base_findings(&repo, at, &self.base_oid, &self.ledger)?;
-        Ok((repo, set))
+        baselined_base(&repo, at, &self.base_oid, &self.ledger)
     }
 }
 
 impl CandidateBackend for GitBackend {
+    // frob:ticket 01M9WG2FWK3W8PTCH8T6HA201F
     fn member_rules(&self, handle: &str) -> Result<Vec<FindingNote>, CheckFault> {
         let dir = self
             .worktrees
             .get(handle)
             .ok_or_else(|| fault(format!("no worktree for {handle}")))?;
-        let (_, base) = self.base(dir).map_err(fault)?;
-        let raw = match self.stored.get(handle) {
+        let (base, baseline) = self.base(dir).map_err(fault)?;
+        let mut raw = match self.stored.get(handle) {
             Some(found) => {
                 tracing::info!(%handle, "train member rules taken from enqueue");
                 found.clone()
             }
             None => run_member_rules(dir, handle, &self.base_oid, &self.ledger).map_err(fault)?,
         };
+        if let Some(b) = &baseline {
+            mute_notes(b, &mut raw);
+        }
         Ok(ratchet::without_base(raw, &base))
     }
 
+    // frob:ticket 01M9WG2FWK3W8PTCH8T6HA201F
     fn union_run(&self, subset: &[String]) -> Result<Vec<FindingNote>, CheckFault> {
         let members: Vec<CandidateMember> = self
             .members
@@ -371,8 +403,8 @@ impl CandidateBackend for GitBackend {
         }
         let dir = cand.checkout();
         ratchet::isolate_build_dir(dir);
-        let (_, base) = self.base(dir).map_err(fault)?;
-        let report = frob_check::run(
+        let (base, baseline) = self.base(dir).map_err(fault)?;
+        let mut report = frob_check::run(
             dir,
             &CheckOptions {
                 diff_base: Some(self.base_oid.clone()),
@@ -380,6 +412,9 @@ impl CandidateBackend for GitBackend {
             },
         )
         .map_err(fault)?;
+        if let Some(b) = &baseline {
+            mute_report(b, &mut report);
+        }
         Ok(ratchet::new_blocking(&report, &base))
     }
 }
