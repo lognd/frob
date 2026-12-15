@@ -1,0 +1,9 @@
+kind = "create"
+title = "Derived link edges: framework port adapters so critical claims across a link need no accept VMOD022 (links decision 5B)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 8
+at = "2026-12-15T18:31:47Z"
+actor = "lognd"
+rev = 1
