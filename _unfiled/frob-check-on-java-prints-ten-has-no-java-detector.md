@@ -7,8 +7,8 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-13T16:59:48Z"
-updated = "2026-12-14T22:52:45Z"
-labels = ["no-story"]
+updated = "2026-12-15T15:39:01Z"
+labels = ["no-story", "no-criteria"]
 +++
 
 Pilot21, two Java files plus one TSX file: frob check --text printed 28 unresolved lines, 24 of them 'RULE has no java detector, so FILE cannot be judged' repeated per rule per file (plus TIME001/TIME002 'has no clock roles'). Real findings (LOG001, LOG002, CAP001, COLOR001) sit among them. Scales as rules x files. Expected: one line per language/file summarising 'N rules cannot judge Java files', with the list under -v/--json (the grimble standalone run already does this: 'unresolved: 17 rule/language pair(s) have no detector for java, tsx').
