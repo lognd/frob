@@ -2,43 +2,106 @@
 
 > **Status:** current | **Owner:** grimble | **Decisions:** none | **Audience:** contributor
 
-The map of the grimble design. One concept has one normative file. Section numbers are stable: code and tests cite "grmb-spec 6.5" or "binding.md section 7", and each hub file below carries a Contents table naming the file that now holds every section. Implementation status was set by comparing every rule id and feature with the code; the status words are implemented, partial and planned. N is normative (a statement a rule or a test enforces), I is informative.
+The map of the grimble design, and the one rule that keeps it from scattering.
 
-Requirements and the V-model of grimble live in [system-requirements.md](system-requirements.md) (the human view) and `design/requirements.grmb` (the machine view, checked by `grimble check`).
+## The rule: one source of truth
 
-## Concept to file
+**A fact of the `.grmb` language is DEFINED in exactly one place: [LANGUAGE.md](LANGUAGE.md), or its generated twin.** A fact is a keyword, an item head, a clause or key, a default, a debt or evidence form, a rule id, or a rename.
 
-| Concept | File | N or I | Status |
+- A design page holds the rationale: the problem, the options, the argument, the worked example, the slices. It names a fact and links to LANGUAGE.md; it does not restate the fact's definition, and a table of keywords or rule rows in a design page is a draft to be moved, not a second source.
+- A new or changed fact is first a row in LANGUAGE.md, marked `planned` or `open`, with a link to the page that argues for it. It becomes `adopted` in the commit that builds it.
+- What code already knows is generated, not written: the keyword lists come from `crates/grimble-model/src/keywords.rs`, a built rule from its declaration (`docs/reference/rules/`). Until the generated twin exists those two are the record and LANGUAGE.md follows them.
+- Syntax (EBNF) stays in the three grammar pages named below; LANGUAGE.md links to a production and does not copy it.
+- Places that still break this rule, and the check that will enforce it, are in [SOURCE-OF-TRUTH-CHECKLIST.md](SOURCE-OF-TRUTH-CHECKLIST.md).
+
+Section numbers are stable: code and tests cite "grmb-spec 6.5" or "binding.md section 7", and each hub file carries a Contents table naming the file that holds every section. N is normative (a statement a rule or a test enforces), I is informative.
+
+## Reading order
+
+1. [LANGUAGE.md](LANGUAGE.md): every word, form and rule id on one page, with its status.
+2. [grmb-spec.md](grmb-spec.md): purpose, scope, layers, the section map.
+3. Syntax: [grmb-lexical.md](grmb-lexical.md), [grmb-grammar-scoping.md](grmb-grammar-scoping.md), [grmb-planning-grammar.md](grmb-planning-grammar.md).
+4. Meaning: [grmb-entities.md](grmb-entities.md), [grmb-selectors-exceptions.md](grmb-selectors-exceptions.md), [planning-semantics.md](planning-semantics.md), [capabilities.md](capabilities.md), [binding.md](binding.md).
+5. Rules: [grmb-rules.md](grmb-rules.md), [binding-rules.md](binding-rules.md), [rule-families.md](rule-families.md), and `docs/design/shared/rules.md` for the pipeline and the EXC family.
+6. The review that started the cleanup: [language-audit.md](language-audit.md).
+7. The designs in flight, in dependency order: [evidence-strength.md](evidence-strength.md), [evidence-foundations.md](evidence-foundations.md), [reach-rules.md](reach-rules.md), [links.md](links.md), [independent-approval.md](independent-approval.md), [debt-forms.md](debt-forms.md), [boundaries.md](boundaries.md), [step-properties.md](step-properties.md), [code-proofs.md](code-proofs.md), [concurrency.md](concurrency.md), [distributed-stacks.md](distributed-stacks.md).
+
+Requirements and the V-model of grimble itself live in [system-requirements.md](system-requirements.md) (the human view) and `design/requirements.grmb` (the machine view, checked by `grimble check`).
+
+## Page status
+
+Design status: **adopted** (the page describes the language as built, or every decision it asked for is recorded), **open** (at least one owner decision is pending; LANGUAGE.md 10 lists them), **superseded** (replaced in whole or in part; the replacement is named). Built is the implementation status: implemented, partial, planned. This column is about the design; the `Status:` header of each page keeps the documentation vocabulary (`current`, `draft`, `historical`, `generated`, `superseded-by`).
+
+### The reference
+
+| Page | Holds | Design status |
+|---|---|---|
+| [LANGUAGE.md](LANGUAGE.md) | the canonical reference: every language fact, one line each | adopted as the source of truth; a skeleton until the generated twin exists |
+| [SOURCE-OF-TRUTH-CHECKLIST.md](SOURCE-OF-TRUTH-CHECKLIST.md) | duplicate definitions, contradictions, the generated split, the drift check | open (a work list) |
+
+### The specification (the language as built)
+
+| Concept | File | N or I | Design status | Built |
+|---|---|---|---|---|
+| The language, scope and the section index | [grmb-spec.md](grmb-spec.md) | N | adopted | implemented |
+| Lexical structure, keywords, `use`, versioning | [grmb-lexical.md](grmb-lexical.md) | N | adopted (the three renames are on dev-next) | implemented |
+| Architecture entities (node, flow, contract, claim, vmodel, boundary, pack) | [grmb-entities.md](grmb-entities.md) | N | adopted; boundary, `clearance`, `vmodel` and `proof` have decided changes not yet applied | implemented |
+| Templates, extend, ceilings, item EBNF, name scoping | [grmb-grammar-scoping.md](grmb-grammar-scoping.md) | N | adopted | implemented |
+| Selectors, exceptions, directives in `.grmb` | [grmb-selectors-exceptions.md](grmb-selectors-exceptions.md) | N | adopted; section 7 is to be rewritten around the four debt words (debt-forms slice D6) | implemented |
+| Planning layer grammar | [grmb-planning-grammar.md](grmb-planning-grammar.md) | N | adopted | implemented |
+| Planning semantics (sets, goals, scenario typing, error sets) | [planning-semantics.md](planning-semantics.md) | N | adopted | implemented |
+| Planning binding, V-model, impl chains | [planning-binding-and-chains.md](planning-binding-and-chains.md) | N | adopted | implemented, chain rules planned |
+| Ambient faults, holes, open sets | [planning-ambient-faults.md](planning-ambient-faults.md) | N | adopted | implemented |
+| Rule tables (MDL, PLAN, SYS015 and SYS016, AMB, PM), graph JSON | [grmb-rules.md](grmb-rules.md) | N | adopted | partial (see its status note) |
+| Open questions, the model and the substrate | [grmb-model-substrate.md](grmb-model-substrate.md) | I | adopted | partial |
+| Conformance corpus, worked example, milestones | [conformance.md](conformance.md) | N for 18.1, I otherwise | adopted | implemented |
+| Capability language (atoms, grants, providers, taint, exceptions) | [capabilities.md](capabilities.md) | N | adopted; section 13 ids collide with shipped ids (see its status note) | partial |
+| System requirements | [system-requirements.md](system-requirements.md) | N | adopted | implemented |
+| Use-case modeling | [use-case-modeling.md](use-case-modeling.md) | I | adopted | implemented |
+
+### Binding
+
+| Concept | File | N or I | Design status | Built |
+|---|---|---|---|---|
+| Definitions, decisions | [binding.md](binding.md) | N | adopted | implemented |
+| The four sources | [binding-sources.md](binding-sources.md) | N | adopted | partial (SCIP and LSP ingest planned) |
+| Identity, rename, cross-language | [binding-identity.md](binding-identity.md) | N | adopted | partial |
+| SYS drift and binding rules | [binding-rules.md](binding-rules.md) | N | adopted | implemented |
+| Capability matrix | [binding-capability-matrix.md](binding-capability-matrix.md) | N | adopted | implemented |
+| Queries, examples, corpus, open questions | [binding-corpus-and-open.md](binding-corpus-and-open.md) | N and I | adopted | partial |
+
+### Code rule families and atoms
+
+| Concept | File | N or I | Design status | Built |
+|---|---|---|---|---|
+| Rule families: index and decisions | [rule-families.md](rule-families.md) | N | adopted | partial |
+| NEAT | [rule-families-neat.md](rule-families-neat.md) | N | adopted | partial (see the status note in the file) |
+| COH | [rule-families-coh.md](rule-families-coh.md) | N | adopted | implemented |
+| CI and DK | [rule-families-ci.md](rule-families-ci.md) | N | adopted | implemented |
+| Lint portability | [lint-classification.md](lint-classification.md) | I | adopted | implemented |
+| Output atoms (LOG001, LOG002) | [output-atoms.md](output-atoms.md), [output-atoms-languages.md](output-atoms-languages.md) | I | adopted | partial |
+| New-language research | [language-expansion.md](language-expansion.md), [language-expansion-grammars.md](language-expansion-grammars.md) | I | adopted | informative |
+
+### Designs in flight (rationale; none is a source of language facts)
+
+| Concept | File | Design status | Built |
 |---|---|---|---|
-| The language, scope and the section index | [grmb-spec.md](grmb-spec.md) | N | implemented |
-| Lexical structure, keywords, `use`, versioning | [grmb-lexical.md](grmb-lexical.md) | N | implemented |
-| Architecture entities (node, flow, contract, claim, vmodel, boundary, pack) | [grmb-entities.md](grmb-entities.md) | N | implemented |
-| Templates, extend, ceilings, item EBNF, name scoping | [grmb-grammar-scoping.md](grmb-grammar-scoping.md) | N | implemented |
-| Selectors, exceptions, directives in `.grmb` | [grmb-selectors-exceptions.md](grmb-selectors-exceptions.md) | N | implemented |
-| Planning layer grammar | [grmb-planning-grammar.md](grmb-planning-grammar.md) | N | implemented |
-| Planning semantics (sets, goals, scenario typing, error sets) | [planning-semantics.md](planning-semantics.md) | N | implemented |
-| Planning binding, V-model, impl chains | [planning-binding-and-chains.md](planning-binding-and-chains.md) | N | implemented, chain rules planned |
-| Ambient faults, holes, open sets | [planning-ambient-faults.md](planning-ambient-faults.md) | N | implemented |
-| Every language rule table (MDL, SYS, FLOW, CLAIM, PLAN, AMB), graph JSON | [grmb-rules.md](grmb-rules.md) | N | partial (see the status note: PLAN021-026, PLAN030-034, PLAN040, PLAN050-056, PM040-PM049 planned) |
-| Open questions, the model and the substrate | [grmb-model-substrate.md](grmb-model-substrate.md) | I | partial |
-| Conformance corpus, worked example, milestones | [conformance.md](conformance.md) | N for 18.1, I otherwise | implemented |
-| Binding: definitions, decisions | [binding.md](binding.md) | N | implemented |
-| Binding: the four sources | [binding-sources.md](binding-sources.md) | N | partial (SCIP and LSP ingest planned) |
-| Binding: identity, rename, cross-language | [binding-identity.md](binding-identity.md) | N | partial |
-| Binding: SYS drift and binding rules | [binding-rules.md](binding-rules.md) | N | implemented |
-| Binding: capability matrix | [binding-capability-matrix.md](binding-capability-matrix.md) | N | implemented |
-| Binding: queries, examples, corpus, open questions | [binding-corpus-and-open.md](binding-corpus-and-open.md) | N and I | partial |
-| Capability language (atoms, grants, providers, taint, exceptions) | [capabilities.md](capabilities.md) | N | partial (section 13 ids collide with shipped ids: see its status note) |
-| Rule families: index and decisions | [rule-families.md](rule-families.md) | N | partial |
-| NEAT | [rule-families-neat.md](rule-families-neat.md) | N | partial (see the status note in the file) |
-| COH | [rule-families-coh.md](rule-families-coh.md) | N | implemented |
-| CI and DK | [rule-families-ci.md](rule-families-ci.md) | N | implemented |
-| Lint portability | [lint-classification.md](lint-classification.md) | I | implemented |
-| Output atoms (LOG001, LOG002) | [output-atoms.md](output-atoms.md), [output-atoms-languages.md](output-atoms-languages.md) | I | partial |
-| New-language research | [language-expansion.md](language-expansion.md), [language-expansion-grammars.md](language-expansion-grammars.md) | I | informative |
-| System requirements | [system-requirements.md](system-requirements.md) | N | implemented |
-| Use-case modeling | [use-case-modeling.md](use-case-modeling.md) | I | implemented |
+| Audit of every word; owner decisions A to F | [language-audit.md](language-audit.md) | open (decision F); its section 3 is superseded by boundaries.md | review only |
+| The three keyword renames | [keyword-renames.md](keyword-renames.md) | adopted | on dev-next |
+| Debt forms: `sorry`, `accept`, `exempt`, `assumed` | [debt-forms.md](debt-forms.md) | open (its section 8) | planned |
+| Boundaries: flow, level pair, enforcer, evidence | [boundaries.md](boundaries.md) | open (its section 14); rulings A, B, C, E applied | planned |
+| Evidence strength: obligations, tiers, `artifact` and `decision` | [evidence-strength.md](evidence-strength.md) | open (the two words) | partial (VMOD014 and `for idempotent` on dev-next) |
+| Evidence foundations: the decisions behind the evidence design | [evidence-foundations.md](evidence-foundations.md) | adopted (decision 11 is interim) | planned |
+| Reach rules: when a test reaches what it is cited for | [reach-rules.md](reach-rules.md) | open (its section 8 items 3, 5, 6); superseded in part by links.md and evidence-foundations.md | partial |
+| Links: edges the call graph cannot see | [links.md](links.md) | open (decision 5) | planned |
+| Link staleness, second opinion | [link-staleness-opinion.md](link-staleness-opinion.md) | superseded by links.md | - |
+| Independent approval | [independent-approval.md](independent-approval.md) | open (its section 11 items 1, 4, 5, 6) | planned |
+| Step properties: `idempotent`, `atomic`, `compensate`, `within` | [step-properties.md](step-properties.md) | open (its section 10) | planned |
+| Code proofs and keywords with teeth | [code-proofs.md](code-proofs.md) | open (its section 13, remaining); its boundary parts are superseded by boundaries.md | planned |
+| Concurrency: `exclusive`, `shared`, RACE rules | [concurrency.md](concurrency.md) | adopted (all seven decided) | planned |
+| Distributed stacks: `offers`, `needs`, GUAR rules | [distributed-stacks.md](distributed-stacks.md) | open (its section 7) | planned |
+| vmodel v2: a type-checked specification | [vmodel-v2.md](vmodel-v2.md) | open (its section 12 items 14 to 17); superseded in part by evidence-strength.md and evidence-foundations.md | partial (slice 1) |
 
 ## Stability
 
-Intended to be frozen at 0.533 (changing it is a language major bump, grmb-lexical 3.4): the `.grmb` grammar and keyword table of major 2, every rule id that has code, the `grimble.toml` key names, the JSON envelope. Experimental: rule ids marked planned, taint and profile coverage per language, the planning-layer chain rules, `grimble.packs.lock` pack contents.
+Intended to be frozen at 0.533 (changing it is a language major bump, grmb-lexical 3.4): the `.grmb` grammar and keyword table of major 2, every rule id that has code, the `grimble.toml` key names, the JSON envelope. The keyword table is not frozen in practice: before v1 a word is renamed or removed with no alias ([keyword-renames.md](keyword-renames.md) 1), which the checklist records as contradiction 20. Experimental: rule ids marked planned, taint and profile coverage per language, the planning-layer chain rules, `grimble.packs.lock` pack contents.

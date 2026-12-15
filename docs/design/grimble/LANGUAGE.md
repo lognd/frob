@@ -1,0 +1,395 @@
+# The grimble language: canonical reference
+
+> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor, rule author
+
+One purpose: be the one place where a fact of the `.grmb` language is DEFINED. A fact is a keyword, an item head, a clause or key, a default, a debt or evidence form, a rule id, or a rename. Every entry is one line and links to the design page that holds the reasoning. Design pages keep the argument and link back here; they do not define. The index and the rule are in [README.md](README.md); the places that still break the rule are listed in [SOURCE-OF-TRUTH-CHECKLIST.md](SOURCE-OF-TRUTH-CHECKLIST.md).
+
+This page is a skeleton written on 2026-12-15 from the pages as they stood. Nothing here is new: an entry that no page settles is marked `open` with the page to read.
+
+## 0. How to read an entry
+
+| Mark | Means |
+|---|---|
+| `adopted` | the parser or a rule reads it today on `experimental`. "(dev-next)" means it is built only on `origin/dev-next` |
+| `planned` | decided (an owner ruling, or a "Decisions recorded" section) and not built |
+| `open` | proposed with no ruling, or two pages disagree. The Source column names where the decision waits |
+| `removed` | decided to leave the language; "(still parsed)" when the parser still reads it |
+
+Litmus column (the Haiku litmus, defined in [code-proofs 12](code-proofs.md)): `B` blind reading, `R` reverse naming, from the single-sample poll of [language-audit 5](language-audit.md) unless "CP" (the earlier poll of code-proofs 12) is written. `-` means not polled. One sample is a signal, not a measurement.
+
+Sources of record until the generated twin exists (checklist, part 3): the keyword lists are `crates/grimble-model/src/keywords.rs`; the built rule ids are the generated pages under `docs/reference/rules/`.
+
+Short names used below: LA language-audit, KR keyword-renames, DF debt-forms, BD boundaries, ES evidence-strength, EF evidence-foundations, SP step-properties, CP code-proofs, CC concurrency, DS distributed-stacks, LK links, RR reach-rules, IA independent-approval, V2 vmodel-v2, CAP capabilities, SE grmb-selectors-exceptions, SR `docs/design/shared/rules.md`.
+
+## 1. Items and heads
+
+| Head | Layer | Header form | Status | Source |
+|---|---|---|---|---|
+| `node` | architecture | `node NAME : TRUST` | adopted | [grmb-entities 4.1](grmb-entities.md) |
+| `flow` | architecture | `flow NAME : A -> B` | adopted | [grmb-entities 4.2](grmb-entities.md) |
+| `contract` | architecture | `contract NAME { shape ...; }` | adopted | [grmb-entities 4.3](grmb-entities.md) |
+| `claim` | architecture | `claim NAME { PROPOSITION; }` | adopted | [grmb-entities 4.4](grmb-entities.md) |
+| `vmodel` | architecture | `vmodel NAME { kind K; level L; }` | adopted; removal planned (replaced by `artifact`, `decision`) | [grmb-entities 4.5](grmb-entities.md), [ES 3](evidence-strength.md) |
+| `artifact` | architecture | `artifact NAME : LEVEL` | planned; the word itself is open (ES 11 item 1) | [ES 3](evidence-strength.md) |
+| `decision` | architecture | `decision NAME { decides REF; }` | planned; the word itself is open (ES 11 item 1) | [ES 3](evidence-strength.md) |
+| `boundary` | architecture | `boundary NAME (endorse or declassify) FLOW : A -> B` | adopted; changes planned (section 6) | [grmb-entities 4.6](grmb-entities.md), [BD 1](boundaries.md) |
+| `pack` | architecture | `pack NAME { ref; version; digest; }` | adopted | [grmb-entities 4.6](grmb-entities.md) |
+| `template` | architecture | matrix-build template | adopted | [grmb-grammar-scoping 4.7](grmb-grammar-scoping.md) |
+| `policy` | architecture | `policy NAME { may ...; use NAME; }` | adopted | [grmb-grammar-scoping 4.10](grmb-grammar-scoping.md) |
+| `extend`, `namespace`, `use`, `ceiling` | structure | see the item EBNF | adopted | [grmb-grammar-scoping 4.9 to 4.11](grmb-grammar-scoping.md) |
+| top-level exception | structure | `accept RULE on REF ...;` | adopted | [SE 7.1](grmb-selectors-exceptions.md) |
+| `system`, `actor`, `goal`, `step`, `scenario`, `impl`, `page` | planning | see the planning EBNF | adopted | [grmb-planning-grammar 11.1](grmb-planning-grammar.md) |
+| `link` | code binding | `link NAME : MECH { from; to; key; assumed }` | planned (LK decisions 1 to 4) | [LK 4.1](links.md) |
+| `double` | code binding | `double NAME { unit; stands_for; verified_by }` | planned (EF decision 9) | [EF 6.2](evidence-foundations.md), [SP decisions](step-properties.md) |
+| `dimension` | guarantees | `dimension NAME { order or values or quantity; carried }` | open (DS 7 item 1; LA asks whether it is grammar at all) | [DS 3.1](distributed-stacks.md) |
+| `taint` | capabilities | `taint NAME { source; sink; }` | open: designed in CAP 9, not parsed; `sanitize` is never added (BD 8) | [CAP 9](capabilities.md) |
+
+The full item EBNF is in [grmb-grammar-scoping 4.10](grmb-grammar-scoping.md) and [grmb-planning-grammar 11.1](grmb-planning-grammar.md). It is not repeated here.
+
+## 2. Clauses and keys per item
+
+Only the clause name, what it is for and its status. Types and multiplicity are in the linked field table.
+
+| Item | Clause or key | Meaning | Status | Source |
+|---|---|---|---|---|
+| every entity | `alias`, `renamed_from`, `attr`, `/// doc` | names, user attributes, the doc facet | adopted | [grmb-entities 4](grmb-entities.md) |
+| every entity | `verified_by` | the one evidence clause (section 5) | adopted | [grmb-entities 4](grmb-entities.md) |
+| every entity | `accept`, `defer`, `hotfix` | exception clauses (section 4) | adopted; `defer` removal planned, `hotfix` open | [SE 7.1](grmb-selectors-exceptions.md), [DF 5](debt-forms.md) |
+| `node` | `: TRUST` | `foreign` < `authenticated` < `trusted`; required | adopted | [grmb-entities 4.1](grmb-entities.md) |
+| `node` | `kind` | `component store queue cache gateway external test`; default `component` | adopted | [grmb-entities 4.1](grmb-entities.md) |
+| `node` | `clearance` | highest label that may rest here; `Public` < `Internal` < `Pii` < `Secret`; default `Secret` | adopted; **required with no default** is planned (ruling E) | [grmb-entities 4.1](grmb-entities.md), [BD 2](boundaries.md) |
+| `node` | `owns`, `may`, `use NAME`, `surface` | owned code; grant; include a policy; intended public API | adopted (`surface` has no rule: LA 6 asks to delete it, open) | [grmb-entities 4.1](grmb-entities.md) |
+| `node` | `shared NAME = SEL : DISCIPLINE` | shared state and the discipline every access is checked against | planned (CC decision 2) | [CC 3.1](concurrency.md) |
+| `node`, `flow` | `offers`, `config` | a guarantee offered; the committed files that back it | open (DS 7) | [DS 3.1](distributed-stacks.md) |
+| `flow`, step body, `impl`, `scenario` | `needs` | a guarantee required | open (DS 7 items 1, 2) | [DS 3.1](distributed-stacks.md) |
+| `flow` | `label` (required), `rate`, `age`, `size`, `producer`, `consumer`, `contract` | data label, quantities, code ends | adopted | [grmb-entities 4.2](grmb-entities.md) |
+| `flow` | `growth`, `fanout`, `condition`, `transport` | annotations no rule reads | adopted (parsed); deletion open (LA 6, LA 9 task 3) | [LA 5.1](language-audit.md) |
+| `contract` | `shape` (required), `versioning` | the data shape | adopted | [grmb-entities 4.3](grmb-entities.md) |
+| `claim` | `noflow`, `reach`, `never ... uses`, `bound`, `attests` | the proposition | adopted; `attests` removal planned | [grmb-entities 4.4](grmb-entities.md), [DF 4.2](debt-forms.md) |
+| `claim` | `proof Ln` | required rung | adopted; removal planned (ES 11, decided) | [ES 8](evidence-strength.md) |
+| `claim` | `assumed` | owner-asserted fact (section 4) | adopted | [grmb-entities 4.4](grmb-entities.md) |
+| `claim` | `always S uses A` | positive counterpart of `never` | open (failed the blind poll; DS 7 item 1) | [DS 3.1](distributed-stacks.md), [LA 5.3](language-audit.md) |
+| `vmodel` | `kind`, `level`, `ref`, `runnable`, `manual`, `satisfies`, `verifies`, `refines`, `allocates`, `decides`, `blocked_by`, `supersedes` | row kind, level, identity, edges | adopted; `kind`, `level`, `runnable`, `manual`, `verifies` removal planned (ES 3, 8); `refines`, `allocates`, `blocked_by` deletion open (LA 5.1) | [grmb-entities 4.5](grmb-entities.md), [V2 2.2](vmodel-v2.md) |
+| owner of evidence | `critical;` | the obligation needs two kinds of evidence | planned (ES 11 decided; scope by need: CP 13 answer 4) | [ES 5](evidence-strength.md), [CP 9](code-proofs.md) |
+| `boundary` | see section 6 | | | [BD](boundaries.md) |
+| `template` | `excuse ATOM for SEL because=` | the atom does not apply to the selected units | adopted; spelled `exempt` (dev-next) | [grmb-grammar-scoping 4.7](grmb-grammar-scoping.md) |
+| `system` | `ambient POLICY`, `non_goal` | fault policy; out of scope | adopted; spelled `on_fault` (dev-next) | [planning-ambient-faults 15.1](planning-ambient-faults.md) |
+| `goal` | variants, `one_of [exclusive]`, `requires` | keyed variant sets | adopted | [grmb-planning-grammar 11.4](grmb-planning-grammar.md) |
+| `step` | `: [closed or open] { variants }` | outcome set; default `{ ok }`, default `closed` | adopted | [grmb-planning-grammar 11.5](grmb-planning-grammar.md) |
+| `step` | `idempotent` | twice equals once | adopted | [grmb-planning-grammar 11.5](grmb-planning-grammar.md) |
+| `step` | `atomic`, `compensate S;`, `within Q` | step keywords | planned | [SP 3](step-properties.md), [CP 8](code-proofs.md) |
+| `step` | `exclusive` | the read-to-write span is one critical section | planned (CC decision 1); LA asks to rename it: see section 10 | [CC 3.1](concurrency.md) |
+| `scenario` | `realizes`, `fails with`, chain (`->`, `-!>`, `=>`), `handle`, `retry`, `end ok`, `end err(V)` | the behaviour | adopted | [grmb-planning-grammar 11.6](grmb-planning-grammar.md), [planning-semantics](planning-semantics.md) |
+| `impl` | realization clauses, `in node`, `on page`, `chain { waypoints }` | a step bound to code | adopted; chain rules PLAN030 to PLAN034 planned | [grmb-planning-grammar 11.7](grmb-planning-grammar.md), [planning-binding-and-chains](planning-binding-and-chains.md) |
+| `page` | `entry`, `from` | navigation graph | adopted | [grmb-planning-grammar 11.8](grmb-planning-grammar.md) |
+| debt key set (D160) | `because=`, `until=`, `ticket=`, `owner=` | one type each, on every debt form | adopted | [SE 7.1](grmb-selectors-exceptions.md) |
+| `accept` | `atom=`, `at=` | breadth of a capability exception | adopted | [SE 7.2](grmb-selectors-exceptions.md), [CAP 10](capabilities.md) |
+| `accept` | `reason=CODE` | which kind of unknown is vouched for | adopted (dev-next); `at=` required with it is planned | [EF decision 10](evidence-foundations.md), [DF 4.4](debt-forms.md) |
+| bridged keys and clauses | `review=`, `title`, `include "path"`, `evidence tests`, `evidence ref` | major-2 spellings, MDL012; deleted at v1 | adopted (deprecated) | [grmb-planning-grammar 11.1](grmb-planning-grammar.md) |
+
+Config defaults that change what a form means: `accept_max_days` 90 (clamp 3650), `[exceptions] hotfix_days` 14, `max_hotfixes_open` 5 ([DF 2](debt-forms.md), SR 10.4); `[exceptions] site_max` 5 is planned ([DF 6.2](debt-forms.md)); `[grimble] default_proof` is removed with `proof` ([ES 8](evidence-strength.md)).
+
+## 3. Keywords
+
+Classes are those of [grmb-lexical 2.6](grmb-lexical.md): reserved (every position), item head (item position), planning word (inside planning items), marker. The word lists themselves are `KEYWORDS`, `PLANNING_ITEM_WORDS` and `PLANNING_BODY_WORDS` in `keywords.rs`.
+
+### 3.1 Reserved words
+
+| Word | Meaning | Status | Litmus | Rationale |
+|---|---|---|---|---|
+| `node` | a component and its trust | adopted | B pass | [grmb-entities 4.1](grmb-entities.md) |
+| `kind` | node kind (also the vmodel row kind, which ES removes) | adopted | - | [grmb-entities 4.1](grmb-entities.md) |
+| `owns` | code the node owns | adopted | R pass | [grmb-entities 4.1](grmb-entities.md) |
+| `clearance` | highest label that may rest on the node | adopted | B pass; R `ceiling` | [BD 2](boundaries.md) |
+| `may` | capability grant | adopted | B pass; R `allow` | [CAP 2](capabilities.md) |
+| `at` | where the granted call is written | adopted | pass | [CAP 5.1](capabilities.md) |
+| `via` | the provider a use must go through; on a boundary (planned), the enforcer | adopted on grants; boundary position planned | B fail on a grant (read as a location); CP: B pass, R weak | [CAP 5.3](capabilities.md), [BD 4](boundaries.md) |
+| `provides` | names the sanctioned wrapper for an effect | adopted | B weak; R `wrapper` | [CAP 5.3](capabilities.md) |
+| `policy`, `use` | a named bundle of grants; include it (also the file include) | adopted | B pass | [grmb-lexical 3.2](grmb-lexical.md) |
+| `surface` | intended public API | adopted; no rule reads it (deletion open) | B pass; R `api` | [LA 5.1](language-audit.md) |
+| `flow`, `label` | a data path between nodes; its confidentiality | adopted | B pass | [grmb-entities 4.2](grmb-entities.md) |
+| `rate`, `age`, `size`, `latency` | flow quantities and `bound` metrics | adopted | - | [grmb-entities 4.2](grmb-entities.md) |
+| `growth`, `utilization` | quantities no rule reads | adopted; deletion open | - | [LA 5.1](language-audit.md) |
+| `fanout`, `condition`, `transport` | flow annotations no rule reads | adopted; deletion open (`transport` kept only if LK reads it) | B unverifiable | [LA 5.1](language-audit.md) |
+| `producer`, `consumer` | code ends of a flow | adopted | - | [grmb-entities 4.2](grmb-entities.md) |
+| `contract`, `shape`, `versioning` | a data shape | adopted | - | [grmb-entities 4.3](grmb-entities.md) |
+| `claim` | wrapper for one proposition | adopted | - | [grmb-entities 4.4](grmb-entities.md) |
+| `noflow`, `reach` | no path, or some path, between nodes over declared flows | adopted | B pass; R `isolated` | [grmb-entities 4.4](grmb-entities.md) |
+| `never` | `never N uses A`: a negative guarantee over code | adopted | pass | [CAP 8.2](capabilities.md) |
+| `bound` | a quantity limit | adopted (every `bound` is Unresolved today) | B pass | [grmb-entities 4.4](grmb-entities.md) |
+| `attests` | an owner's sentence with no proposition | adopted; removal planned (becomes `assumed "..."`) | B pass | [DF 4.2](debt-forms.md) |
+| `assumed` | a fact outside the tool's view, taken as true | adopted | pass both | [DF 1](debt-forms.md) |
+| `proof` | required rung `L1..L5` | adopted; removal planned | B weak | [ES 8](evidence-strength.md) |
+| `evidence`, `tests`, `runnable`, `manual`, `level`, `vmodel`, `ref` | major-2 evidence and V-model spellings | adopted; removal planned with `artifact` and `decision` (`ref` stays as identity) | - | [ES 3 and 8](evidence-strength.md) |
+| `satisfies`, `decides` | a lower row meets a higher one; a decision governs | adopted | pass | [grmb-entities 4.5](grmb-entities.md) |
+| `verifies`, `supersedes` | V-model edges | adopted; `verifies` removal planned (ES 3) | - | [V2 2.2](vmodel-v2.md) |
+| `refines`, `allocates`, `blocked_by` | V-model edges no rule reads | adopted; deletion open | - | [LA 5.1](language-audit.md) |
+| `boundary`, `endorse`, `declassify` | the only legal trust or label change, on one flow | adopted | B pass; R `gate`, `promote` | [BD 1](boundaries.md) |
+| `when` | boundary predicate text | adopted; removed by ruling B (still parsed) | B wrong, R fail | [BD 1](boundaries.md) |
+| `accept` | a true finding stands until a date | adopted | B pass; R `waiver` | [DF 1](debt-forms.md) |
+| `defer` | a finding parked on a ticket | adopted; removal planned (`accept ticket=`) | B could not tell it from `hotfix` | [DF 4.2](debt-forms.md) |
+| `hotfix` | a quick fix to revisit | adopted; removal open (DF 8 item 2) | as `defer` | [DF 4.2](debt-forms.md) |
+| `excuse` | template: the atom does not apply | adopted; renamed `exempt` (dev-next) | R gave `exempt` | [KR 2](keyword-renames.md) |
+| `exempt` | this rule or atom does not apply here, permanently | atom form adopted (dev-next); rule form open (DF 8 item 1) | pass (CP); new forms not polled | [DF 4.1](debt-forms.md) |
+| `excuses` | node-level form removed by D75 | removed (still parsed, MDL018) | - | [grmb-grammar-scoping 4.8](grmb-grammar-scoping.md) |
+| `template`, `extend` | reusable node shape; add list clauses | adopted | B pass | [grmb-grammar-scoping 4.7, 4.9](grmb-grammar-scoping.md) |
+| `pack`, `version`, `digest` | pinned vocabulary pack | adopted | - | [grmb-entities 4.6](grmb-entities.md) |
+| `module`, `part`, `of`, `namespace`, `as`, `alias`, `renamed_from`, `attr`, `for`, `on` | structure and identity | adopted | - | [grmb-lexical 3](grmb-lexical.md), [grmb-grammar-scoping 5](grmb-grammar-scoping.md) |
+| `include` | deprecated file include (MDL012); also a chain element | adopted; the file form is deleted at v1 | - | [grmb-lexical 3.2](grmb-lexical.md) |
+
+### 3.2 Item heads and planning words
+
+| Word | Meaning | Status | Litmus | Rationale |
+|---|---|---|---|---|
+| `system`, `actor`, `goal`, `step`, `scenario`, `impl`, `page` | planning item heads | adopted | - | [grmb-planning-grammar 11](grmb-planning-grammar.md) |
+| `realizes` | a scenario implements a goal | adopted; kept beside `satisfies` (KR 3) | B pass; R `implements` | [KR 3](keyword-renames.md) |
+| `requires` | goal precedence | adopted | B pass | [grmb-planning-grammar 11.4](grmb-planning-grammar.md) |
+| `one_of`, `exclusive` (group) | alternatives; at most one | adopted | B pass | [planning-ambient-faults 15.5](planning-ambient-faults.md) |
+| `non_goal` | out of scope | adopted | pass | [grmb-planning-grammar 11.2](grmb-planning-grammar.md) |
+| `closed`, `open`, `unknown`, `_` | the outcome set is fixed or may grow; the arm for the rest | adopted | B pass | [planning-ambient-faults 15.4](planning-ambient-faults.md) |
+| `end`, `ok`, `err` | terminals and the success variant | adopted | - | [grmb-planning-grammar 11.6](grmb-planning-grammar.md) |
+| `fails`, `with` | `fails with { ... }`: the scenario's declared error set | adopted | B pass | [planning-semantics](planning-semantics.md) |
+| `handle` | arms for collected errors | adopted | B pass | [planning-semantics](planning-semantics.md) |
+| `retry`, `max`, `within`, `else` | repeat policy | adopted | B pass | [grmb-planning-grammar 11.1](grmb-planning-grammar.md) |
+| `ambient` | default fault policy | adopted; renamed `on_fault` (dev-next) | B guessed; R `supervise` | [KR 2](keyword-renames.md) |
+| `on_fault` | the fault policy of a system or scenario | adopted (dev-next) | B pass | [KR 2](keyword-renames.md) |
+| `escalate` | hand the fault to the enclosing policy | adopted; renamed `propagate` (dev-next) | B pass, R first choice | [KR 2](keyword-renames.md), [LA 5.2](language-audit.md) |
+| `propagate` | as `escalate` | adopted (dev-next); LA asks for a re-poll first (section 10) | CP pass; LA "not confirmed" | [KR 2](keyword-renames.md) |
+| `terminate`, `restart` | fault policies | adopted | B: scope unclear | [planning-ambient-faults 15.1](planning-ambient-faults.md) |
+| `idempotent` | twice equals once | adopted | pass both | [SP 3.1](step-properties.md) |
+| `sorry` | owed, not written | adopted | B roughly; R `pending`, `owed` (kept by D180) | [planning-ambient-faults 15.3](planning-ambient-faults.md), [DF 1](debt-forms.md) |
+| `verified_by` | cites evidence | adopted | R `verifies` | [ES 3](evidence-strength.md) |
+| `chain`, `entry`, `from`, `in`, `page`, `system` (body) | impl realization and the page graph | adopted | - | [grmb-planning-grammar 11.7, 11.8](grmb-planning-grammar.md) |
+| `outside`, `lang` | markers: after a `use` path; selector predicate head | adopted | - | [grmb-lexical 2.6](grmb-lexical.md) |
+
+Symbols: `->`, `=>` and `-!>` are kept as they are ([KR 1 and 3](keyword-renames.md)). `-!>` failed the blind poll (read as a forbidden transition); LA 10 F asks for a re-poll: open.
+
+### 3.3 Words used by the grammar that are not in the keyword table
+
+| Word | Where | Status | Source |
+|---|---|---|---|
+| `forbid` | `forbid ATOM [except ...] [at ...];` | open: specified in CAP 2 and used in examples; absent from `keywords.rs`, and LA found no clause parser | [CAP 8.1](capabilities.md), [LA 5.1](language-audit.md) |
+| `ceiling`, `forbids` | `ceiling L forbids ATOM, ...;` | adopted (contextual); adding them to the table is open (LA 9 task 8) | [grmb-grammar-scoping 4.11](grmb-grammar-scoping.md) |
+| `uses` | `never N uses A` | adopted (contextual); as above | [grmb-entities 4.4](grmb-entities.md) |
+| `except` | `forbid ... except` | open, with `forbid` | [CAP 2](capabilities.md) |
+
+### 3.4 Words the draft pages add
+
+| Word | Meaning | Status | Litmus | Rationale |
+|---|---|---|---|---|
+| `atomic` | the step writes all or nothing | planned | pass both | [SP 3.2](step-properties.md) |
+| `compensate` | `compensate S;`: S undoes this step | planned | pass both | [SP 3.3](step-properties.md) |
+| `within` (step) | a time budget for the step | planned | B pass; R `bounded`, `deadline` | [SP 3.4](step-properties.md) |
+| `exclusive` (step) | no overlapping execution of the step | planned (CC decision 1: reuse the word) | LA: B wrong; CP: roughly right | [CC 3](concurrency.md) |
+| `shared` | declared shared state with a discipline | planned | pass both (CP: R weak) | [CC 3.1](concurrency.md) |
+| `critical` | needs two kinds of evidence | planned | LA: B wrong ("priority"); CP: pass | [CP 9](code-proofs.md) |
+| `artifact`, `decision` | V-model item heads | planned; words open | B pass (`decides`) | [ES 3](evidence-strength.md) |
+| `link`, `from`, `to`, `key` | a connection the tool cannot see | planned | weak both (owner's word) | [LK 4](links.md) |
+| `double`, `unit`, `stands_for` | a test fake admitted through conformance | planned | B pass; R `fake` | [EF 6.2](evidence-foundations.md) |
+| `offers`, `needs`, `config` | guarantees offered and required | open | B pass; R misread | [DS 3](distributed-stacks.md) |
+| `dimension`, `order`, `values`, `quantity`, `carried` | a guarantee lattice | open | `carried` B weak | [DS 3.1](distributed-stacks.md) |
+| `always` | `always S uses A` | open | B wrong | [DS 3.1](distributed-stacks.md) |
+
+## 4. Debt forms
+
+The decided vocabulary is four words ([DF 1](debt-forms.md); owner ruling D of [LA 10](language-audit.md)). `until=` is the mark of temporary.
+
+| Word | Says | Lifetime | Required keys | Status |
+|---|---|---|---|---|
+| `sorry` | this is owed and not there | temporary: a release ends it | none (`because`, `until`, `ticket`, `owner` optional) | adopted. The fourth position `verified_by sorry` is planned (EF decision 3) |
+| `accept` | this finding is true and stands for now | temporary: a date, optionally a ticket | `owner`, `until`, `because`; `atom=` for CAP001 and CAP002 | adopted. `ticket=` as an earlier exit is planned (DF 4.2) |
+| `exempt` | this rule or atom does not apply here, by decision | permanent: `until=` and `ticket=` are refused | atom form: `for`, `because`. Rule form: `owner`, `because` | atom form adopted (dev-next; `excuse` on `experimental`). Rule form open (DF 8 item 1) |
+| `assumed` | a fact outside the tool's view is taken as true | until its pin changes, or its date | `owner`, `because`; `until` unless something is pinned | adopted on a claim (`because`, `until`, `owner` required today). Statement form and pin rule planned (DF 4.2; DF 8 item 5 open) |
+
+| Other form | Status | Source |
+|---|---|---|
+| `defer RULE ticket=` | adopted; removal planned: write `accept RULE ticket= owner= until= because=` | [DF 5](debt-forms.md) |
+| `hotfix RULE ticket=` | adopted; removal open (DF 8 item 2: delete it, `frob land --hotfix` writes a dated accept) | [DF 4.2](debt-forms.md) |
+| `attests "S" on N` + `assumed` | adopted; removal planned: `assumed "S" on N ...` | [DF 4.2](debt-forms.md) |
+| `excuses ATOM` (node) | removed by D75 (still parsed; MDL018 never raised) | [grmb-grammar-scoping 4.8](grmb-grammar-scoping.md) |
+| `baseline` | never written in `.grmb` (a hand-written one is MDL000); pools live in the ratchet lock | SR 10.2, [SE 7.1](grmb-selectors-exceptions.md) |
+| derived `sorry`: a cited test that is skipped or `xfail`, or a lapsed assumption. Suppresses nothing, taints | planned (EF decisions 3, 4) | [EF 7](evidence-foundations.md) |
+| vouched unknown: `accept RULE reason=CODE`, an Unresolved finding parked with a live approval | adopted (dev-next); `at=` required is planned; the alternative `assumed RULE reason=` is open (DF 8 item 3) | [DF 4.4](debt-forms.md) |
+
+What may park what is the table of [DF 4.3](debt-forms.md). Exits for an undecided verdict have one wording, [EF decision 10](evidence-foundations.md). Approval tiers per debt class are in [IA 4](independent-approval.md) and [DF 6](debt-forms.md).
+
+## 5. Evidence forms
+
+| Form | Meaning | Status | Source |
+|---|---|---|---|
+| `verified_by SEL;` | cites a test for the owner | adopted | [SE 8.3](grmb-selectors-exceptions.md) |
+| `verified_by SEL for STEP.VARIANT;` | covers one arm | adopted | [planning-binding-and-chains](planning-binding-and-chains.md) |
+| `verified_by SEL for idempotent;` | a repeated-call test for an idempotent step's impl (PLAN006) | adopted (dev-next) | [ES 3](evidence-strength.md) |
+| `... for atomic`, `for compensate`, `for within` | obligation targets | open: ES 3 lists them; EF decision 7 dropped the bespoke evidence shapes; SP keeps them as the fault cases a `double` cites | [ES 3](evidence-strength.md), [EF decisions](evidence-foundations.md) |
+| `... for exclusive` | the concurrency obligation | planned | [CC 3.1](concurrency.md) |
+| `verified_by manual because=` | manual evidence | adopted; removal planned (ES 3) | [grmb-entities 4.5.2](grmb-entities.md) |
+| `verified_by sorry [for O] ...;` | the test is not written yet | planned (EF decision 3; replaces V2's `planned:` marker) | [EF 3](evidence-foundations.md) |
+| `verified_by` in a `boundary` block | the `enforced` obligation | planned (MDL000 today) | [BD 6](boundaries.md) |
+| `evidence tests`, `evidence ref`, test `vmodel` | bridged major-2 spellings, MDL012 | adopted (deprecated) | [grmb-planning-grammar 11.1](grmb-planning-grammar.md) |
+| `frob:tests`, `frob:verifies` directives | the code-side reverse link | adopted (`frob:tests`); `frob:verifies ... for=` planned | [V2 4.1](vmodel-v2.md), [ES 3](evidence-strength.md) |
+| evidence states | defined once in V2 2.3 (`planned` is the state a written sorry gives) | planned | [V2 2.3](vmodel-v2.md) |
+| what makes an item count | reach, level, kind; transit never counts | planned (EF decision 1) | [ES 4](evidence-strength.md), [RR 2](reach-rules.md) |
+| reach levels | `unit`, `component`, `subsystem`, `system`, `acceptance` | open: four or five levels (RR 8 item 6; LA 7 row 7) | [RR 2](reach-rules.md) |
+| tiers | normal and critical | planned (ES 11 decided) | [ES 5 and 6](evidence-strength.md) |
+| proof certificate | a complete code-level proof discharges a claim alone, only with a certificate | planned (EF decision 5) | [CP 3](code-proofs.md) |
+| runs | a recorded failing or skipped run defeats; passing runs are required only for release | planned (EF decision 6) | [EF](evidence-foundations.md) |
+| `link`, `double` | assumptions that evidence may cross, each counted | planned | [LK 6.1](links.md), [EF 6.2](evidence-foundations.md) |
+
+## 6. Boundaries
+
+Per [boundaries.md](boundaries.md), after owner rulings A, B, C and E. Built today is the form of [grmb-entities 4.6](grmb-entities.md).
+
+| Fact | Status | Source |
+|---|---|---|
+| Head `boundary NAME (endorse or declassify) FLOW : A -> B` is kept; flow, direction and levels are always written | adopted (ruling A) | [BD 1](boundaries.md) |
+| The `///` sentence is required (MDL008 without it) and is a facet of the fingerprint | planned (ruling B) | [BD 6.3](boundaries.md) |
+| `when "..."` is removed (MDL000 naming `///`); no `ensures` | planned (ruling B); still parsed | [BD 1](boundaries.md) |
+| The enforcer is checked by entry port, guard shapes G1 to G3 | planned (ruling C) | [BD 3](boundaries.md) |
+| `via SEL {, SEL}` is written only with zero or several candidates | planned; a written list of several is open (BD 14 item 2) | [BD 4](boundaries.md) |
+| Obligations `routed` and `enforced`; `verified_by` is always written; one negative item is owed | planned | [BD 6](boundaries.md) |
+| `clearance` is required, no default | planned (ruling E; slice B0) | [BD 2](boundaries.md) |
+| One sanitizer spelling: the enforcer of a `declassify` boundary. `provides secret.declassify via` is removed; `taint ... sanitize` is never added | planned; a node-local form is open (BD 14 item 3) | [BD 8](boundaries.md) |
+| Rules FLOW004 `boundary-bypassed`, FLOW005 `boundary-enforcer-unclear` | planned | [BD 7](boundaries.md) |
+| Approval class `boundary` | open (BD 14 item 1) | [BD 10.3](boundaries.md) |
+
+## 7. Capability words
+
+| Word or form | Meaning | Status | Source |
+|---|---|---|---|
+| `may ATOM[(args)] [at SEL] [via SEL] [profile= or until=] [because= ticket= owner=]` | grant | adopted | [CAP 2](capabilities.md) |
+| `at` | the calling symbol the grant is limited to | adopted | [CAP 5.1](capabilities.md) |
+| `via`, `provides ATOM via SEL` | sanctioned provider; the use must pass through it | adopted | [CAP 5.3](capabilities.md) |
+| `forbid ATOM` | deny, overrides grants | open (section 3.3) | [CAP 8.1](capabilities.md) |
+| `never N uses A` | negative guarantee (CLAIM004) | adopted | [CAP 8.2](capabilities.md) |
+| `ceiling L forbids ATOM` | nodes at or below L may not be granted the atom | adopted | [grmb-grammar-scoping 4.11](grmb-grammar-scoping.md) |
+| `policy NAME`, `use NAME` | a named bundle of grants | adopted | [CAP 7](capabilities.md) |
+| `exempt ATOM for SEL` (today `excuse`) | the atom does not apply to the selected units | adopted | [grmb-grammar-scoping 4.7](grmb-grammar-scoping.md) |
+| `accept CAP001 atom= [at=]` | capability exception | adopted | [CAP 10](capabilities.md) |
+| `taint { source; sink; }`, secret classification | taint | open (partial detectors; item not parsed) | [CAP 9](capabilities.md) |
+| profiles (`profile=`, the `test` node kind) | environment profiles | adopted (partial) | [CAP 11](capabilities.md) |
+| atoms: `net`, `fs`, `process`, `env`, `clock`, `rng`, `thread`, `unsafe`, `ffi`, `eval`, `deserialize`, `reflect`, `db`, `ipc`, `log`, `secret`, `stdio` | the core vocabulary; slots per atom | adopted (pack data; slot coverage partial) | [CAP 3](capabilities.md), [output-atoms](output-atoms.md) |
+| `store.read`, `store.write` and a store vocabulary | read and write atoms the step keywords need | planned | [SP 2](step-properties.md) |
+| capability matrix cells | the view over the binding | adopted | [binding-capability-matrix](binding-capability-matrix.md) |
+| unknown fails closed | an undecided capability use gates (CAP008 `cap-undecided`) | planned in the design set; fail-closed behaviour is built on dev-next per DF 6.3 | [SP 4](step-properties.md) |
+
+## 8. Rule-id index
+
+The definition of a built rule is its generated page under `docs/reference/rules/` (from the rule declaration). "Owning page" is the one hand-written page that holds the design row. Ids in other families (NEAT, COH, CI, DK, LOG) are grimble code rules and are indexed by [rule-families.md](rule-families.md) and [output-atoms.md](output-atoms.md).
+
+| Ids | Owning page | Status |
+|---|---|---|
+| MDL000 to MDL034 | [grmb-rules 16.1](grmb-rules.md) | adopted (MDL018 has no generated page: reserved, never raised; retirement planned, DF 5) |
+| MDL035 `mdl-planned-landed` | none: a generated page exists and no design row | adopted; owning page open |
+| MDL020, MDL021, MDL022 as proposed in CAP 13 | superseded: the ids carry the meanings of grmb-rules 16.1 | - |
+| PLAN001 to PLAN010, PLAN012 to PLAN016, PLAN018, PLAN020, PLAN027, PLAN041, PLAN042, PLAN044 | [grmb-rules 16.2](grmb-rules.md) | adopted |
+| PLAN011, PLAN021, PLAN022, PLAN030 to PLAN034, PLAN040, PLAN052, PLAN056 to PLAN058 | [grmb-rules 16.2](grmb-rules.md) | planned |
+| PLAN050, PLAN051 | [grmb-rules 16.2](grmb-rules.md) | removed before being built ([ES 8](evidence-strength.md)) |
+| PLAN017, PLAN024, PLAN025, PLAN043, PLAN053 to PLAN055, PLAN059 retired; PLAN019, PLAN023, PLAN026 reserved | [grmb-rules 16.2](grmb-rules.md) | retired or reserved |
+| PLAN060 `plan-partial-effect`, PLAN061 `plan-compensate-shape`, PLAN062 `plan-deadline` | [SP 6](step-properties.md) (widened in CP 8.4, CC 4.2, DS 3.2) | planned |
+| PLAN063 | [SP 6](step-properties.md) | planned; slug open (`plan-fact-refuted` or `plan-keyword-refuted`) |
+| PLAN064 `plan-repeat-in-code`, PLAN065 `plan-keyword-unneeded`, PLAN069 `plan-duplicate-arm-writes` | [CP 8.4](code-proofs.md) | planned |
+| PLAN066 `plan-check-then-act`, PLAN067 `plan-exclusive-shape`, PLAN068 `plan-overlapping-repeat` | [CC 4.2](concurrency.md) | planned |
+| PLAN070 `plan-check-unit-unclear` | [CP 8.4](code-proofs.md) | not created: it is FLOW005 ([BD 13](boundaries.md)) |
+| SYS001 to SYS013 | [binding-rules](binding-rules.md) | adopted |
+| SYS014 | [binding](binding.md) 11.3 | reserved |
+| SYS015, SYS016 | [grmb-rules 16.3](grmb-rules.md) | adopted |
+| AMB001, AMB003, AMB004, AMB005, AMB007, AMB008, AMB009 (AMB002, AMB006 retired) | [grmb-rules 16.4](grmb-rules.md) | adopted |
+| FLOW001 `flow-label-closure`, FLOW002 `flow-unendorsed`, FLOW003 `flow-no-rate` | none: generated pages only; described in [LA 1](language-audit.md) | adopted; owning page open |
+| FLOW004, FLOW005 | [BD 7](boundaries.md) | planned |
+| CLAIM001 `claim-refuted`, CLAIM003 `claim-unresolved`, CLAIM004 `claim-never-refuted`, CLAIM005 `taint-secret-env` | [grmb-entities 4.4](grmb-entities.md) (prose, no table) | adopted |
+| CLAIM006 `always-refuted` | [DS 3.2](distributed-stacks.md) | open (with `always`) |
+| CAP001, CAP002, CAP005, CAP007 | [CAP 13](capabilities.md) | adopted |
+| CAP004 `cap-excuse-masks-use` | [grmb-grammar-scoping 4.7](grmb-grammar-scoping.md) | adopted |
+| CAP006 | built as `cap-grant-exceeds-ceiling`; CAP 13 gives it another meaning | adopted; the design row is wrong (checklist) |
+| CAP009 `cap-accept-unused` | none: generated page only | adopted; owning page open |
+| CAP008 `cap-undecided` | [SP 6](step-properties.md) | planned |
+| CAP003 | [CAP 13](capabilities.md) | retired |
+| VMOD001, VMOD002 | [V2 2.4](vmodel-v2.md) | adopted |
+| VMOD014 `evidence-not-evidence` | [ES 7](evidence-strength.md) | adopted (dev-next) |
+| VMOD004 to VMOD013, VMOD018 | [V2 2.4](vmodel-v2.md) (VMOD018 restated in ES 7) | planned |
+| VMOD019 `waiver-expired` | [V2 2.4](vmodel-v2.md) | retired before being built ([ES 8](evidence-strength.md)) |
+| VMOD021 `insufficient-evidence` | [ES 7](evidence-strength.md) | planned |
+| VMOD022, VMOD023 | [LK 4.2](links.md), [EF 4](evidence-foundations.md) | planned |
+| VMOD003, VMOD015 to VMOD017 not allocated; VMOD020 "taken" per ES 7 | [V2 2.4](vmodel-v2.md) | open: no design row found for VMOD020 |
+| RACE001 to RACE008 | [CC 4.2](concurrency.md) | planned |
+| GUAR001 to GUAR004 | [DS 3.2](distributed-stacks.md) | open (DS 7) |
+| EXC001 to EXC017 | SR 10.6 (frob owns the family) | EXC001, 003, 005, 007, 014, 016, 017 adopted; the rest planned |
+| EXC018 | `docs/audits/rules-gate-decision-2026-12.md`, per DF 5 | open: not checked here |
+| EXC019, EXC020; retirement of EXC006, EXC010, EXC012 | [DF 5 and 6](debt-forms.md) | planned (tied to DF 8 item 1) |
+| PM037 to PM039 | [grmb-rules 16.5](grmb-rules.md) | adopted |
+| PM040, PM041, PM043, PM046, PM047, PM049 | [grmb-rules 16.5](grmb-rules.md) | planned |
+| PM048 | [grmb-rules 16.5](grmb-rules.md) | removed before being built ([ES 8](evidence-strength.md)) |
+| PM051 `critical-not-verified` | [ES 7](evidence-strength.md) | planned |
+
+Severity: every implemented rule reports Error or Unresolved (SR 6.1.1); the Severity columns of grmb-rules are the earlier targets.
+
+## 9. Renames
+
+Pre-v1 there are no aliases: the old word is MDL000 and the message names the new one ([KR 1](keyword-renames.md)). Rule ids and slugs do not change with a word.
+
+| Old | New | Status | Source |
+|---|---|---|---|
+| `ambient POLICY` | `on_fault POLICY` | adopted (dev-next) | [KR 2](keyword-renames.md) |
+| `escalate` | `propagate` | adopted (dev-next); re-poll asked by LA 10 F | [KR 2](keyword-renames.md) |
+| `excuse ATOM for SEL` | `exempt ATOM for SEL` | adopted (dev-next) | [KR 2](keyword-renames.md) |
+| `excuses ATOM` (node) | deleted: a template `exempt`, or a `may` grant | planned | [DF 5](debt-forms.md) |
+| `defer RULE ticket=` | `accept RULE ticket= owner= until= because=` | planned | [DF 5](debt-forms.md) |
+| `hotfix RULE ticket=` | the same `accept`, written by `frob land --hotfix` | open (DF 8 item 2) | [DF 5](debt-forms.md) |
+| `attests "S" on N;` + `assumed ...;` | `assumed "S" on N because= owner= until=;` | planned | [DF 5](debt-forms.md) |
+| `when "TEXT"` on a boundary | the `///` sentence above the boundary | planned (ruling B) | [BD 1](boundaries.md) |
+| `provides secret.declassify via SEL` | a `declassify` boundary with `via SEL` | planned | [BD 8](boundaries.md) |
+| `vmodel NAME { kind K; level L; }` | `artifact NAME : LEVEL`, `decision NAME` | planned (words open) | [ES 3](evidence-strength.md) |
+| `proof L1..L5`, `[grimble] default_proof` | the two tiers, normal and critical | planned | [ES 8](evidence-strength.md) |
+| `verified_by manual because=` | nothing | planned | [ES 8](evidence-strength.md) |
+| `planned:` marker (V2) | `verified_by sorry` | planned (EF decision 3) | [V2 3.4](vmodel-v2.md) |
+| `waive` (V2 3.4; v1) | `accept` | planned for V2; done for v1 | [ES 8](evidence-strength.md), [SE 7](grmb-selectors-exceptions.md) |
+| `reach explicit` (RR 4.2) | the `link` item | planned | [LK](links.md) |
+| `[evidence.store_double.NAME]`, `[evidence] store_doubles` | the `double` item | planned (EF decision 9) | [EF 6.2](evidence-foundations.md) |
+| reason `store-double` | `double-undeclared`, `double-unverified` | planned | [SP decisions](step-properties.md) |
+| "attester", "ack" for approval | independent approval at a tier | planned | [IA](independent-approval.md) |
+| PLAN065 `plan-fact-unneeded` | `plan-keyword-unneeded` | planned | [CP 12](code-proofs.md) |
+| PLAN063 `plan-fact-refuted` | `plan-keyword-refuted` | open (proposed to SP) | [CP 12](code-proofs.md) |
+| PLAN070; PLAN063 reason `boundary-bypassed` | FLOW005; FLOW004 | planned | [BD 13](boundaries.md) |
+| `--json` `template_excuses` | `exemptions` | planned | [DF 5](debt-forms.md) |
+| `review=` | `until=` | adopted (bridged, MDL012; deleted at v1) | [grmb-planning-grammar 11.1](grmb-planning-grammar.md) |
+| `include "path"`; `title "t";`; `evidence tests`, `evidence ref`; `step S -> { }`; arm `p -> c`; `requires page P;`; actor `node N;`; `goal P as K { }` | `use`; a `///` line; `verified_by`; `step S : { }`; `p => c`; `on page P;`; `in node N;`; `attr dimension = K` | adopted (the closed bridge list, MDL012) | [grmb-planning-grammar 11.1](grmb-planning-grammar.md) |
+| planning ERR002, ERR003, ERR005 | PLAN041, PLAN042, PLAN044 | adopted (D165) | [grmb-rules 16.2](grmb-rules.md) |
+
+Kept on purpose: `-!>`, `realizes` and `satisfies` both, `idempotent`, `requires`, `verified_by`, `closed`, `open`, `never`, `noflow`, `sorry`, `terminate` ([KR 3](keyword-renames.md)); `exclusive` for the step keyword (CC decision 1); `critical`, `via`, `link`, `shared`, `within` ([CP 12](code-proofs.md)).
+
+## 10. Decided and open
+
+### Decided
+
+| Topic | Decision | Where recorded |
+|---|---|---|
+| Boundary head, predicate, enforcer check, clearance | rulings A, B, C, E | [BD](boundaries.md) header table |
+| Debt forms | ruling D: consolidate, and keep permanent and temporary distinct | [DF](debt-forms.md) header, DF 1 |
+| Transit, links, planned evidence, derived sorry, proofs, runs, bespoke shapes, formalisation, doubles, undecided exits | EF decisions 1 to 10 | [EF decisions](evidence-foundations.md) |
+| Link placement, cost, approval, pin, `other` | LK decisions 1 to 4, 6, 7 | [LK decisions](links.md) |
+| Concurrency | all seven, by the coordinator under owner delegation | [CC decisions](concurrency.md) |
+| Store doubles; exits for an undecided verdict | as EF | [SP decisions](step-properties.md) |
+| Approval direction; agent-written `accept`; single-member override | IA amendments to items 2 and 3 | [IA decisions](independent-approval.md) |
+| Class B downgrades, unknown external callee, `restart` joins the repeated set, critical by need, check unit | CP 13, "Answered by the owner" | [CP 13](code-proofs.md) |
+| `proof` deleted, derived-critical list, static levels, `artifact` and `decision` replace `vmodel` | ES 11 "decided and folded in" | [ES 11](evidence-strength.md) |
+| The three keyword renames | built on dev-next | [KR 2](keyword-renames.md) |
+| V2 questions 1 to 13 | taken by the decider; the owner may overturn | [V2 12](vmodel-v2.md) |
+
+### Open
+
+| Topic | Question | Where it waits |
+|---|---|---|
+| Rule-form `exempt`; `hotfix`; vouched unknown as `accept` or `assumed`; event lifetimes; `assumed` date; code-side directives | DF 8 items 1 to 6 | [DF 8](debt-forms.md) |
+| Boundary approval, several enforcers, node-local sanitizer, undecided port, several candidates, shared-library enforcer | BD 14 items 1 to 6 | [BD 14](boundaries.md) |
+| Re-poll `escalate`/`propagate` and `-!>` before migrating | LA 10 F; the rename is already built on dev-next | [LA 10](language-audit.md) |
+| The step word `exclusive` | CC decided "reuse"; LA 5.3 and LA 9 task 7 say rename (`serial`, `isolated`) | [CC decisions](concurrency.md), [LA 5.3](language-audit.md) |
+| Critical across a declared link | LK decision 5 (interim rule A in force) | [LK decisions](links.md) |
+| Derived compensation, `timeout` for every network step, timeout on a non-atomic write, the pivot, critical through `include`, `verifier` rows | CP 13 remaining 1 to 6 | [CP 13](code-proofs.md) |
+| The words `artifact` and `decision` | ES 11 item 1 | [ES 11](evidence-strength.md) |
+| `dimension`, `offers`, `needs`, `always`; critical offers; GUAR004 placement; `rf` | DS 7 items 1 to 9 | [DS 7](distributed-stacks.md) |
+| Grant tier default, where approval rows live, the release audit, rule names | IA 11 items 1, 4, 5, 6 | [IA 11](independent-approval.md) |
+| Acceptance setup calls, `explain reach` form, `unit` as a named level | RR 8 items 3, 5, 6 | [RR 8](reach-rules.md) |
+| Run record, release scope, authored `implemented`, baseline file | V2 12 items 14 to 17 | [V2 12](vmodel-v2.md) |
+| SP's own open decisions (other than doubles) | SP 10 | [SP 10](step-properties.md) |
+| Unread words (`surface`, `fanout`, `condition`, `growth`, `utilization`, `refines`, `allocates`, `blocked_by`); `forbid` and the contextual words missing from the table | LA 9 tasks 3 and 8 | [LA 9](language-audit.md) |
+| PLAN063 slug; owning page for FLOW001 to FLOW003, CAP009, MDL035; VMOD020 | section 8 | [SOURCE-OF-TRUTH-CHECKLIST.md](SOURCE-OF-TRUTH-CHECKLIST.md) |
