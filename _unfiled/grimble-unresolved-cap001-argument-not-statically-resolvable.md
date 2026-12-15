@@ -7,8 +7,8 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-13T16:59:29Z"
-updated = "2026-12-14T22:52:26Z"
-labels = ["no-story"]
+updated = "2026-12-15T15:32:34Z"
+labels = ["no-story", "no-criteria"]
 +++
 
 Pilot21. node api : trusted with 'may net.connect("mail.example.com") at "...OrderService.java::OrderService"' and code new URL("http://mail.example.com/send?u=" + user).openStream(). grimble check prints 'unresolved CAP001 net.connect ... argument that cannot be resolved statically' and under frob check it is marked [required: evaluation-failed: CAP001: an unresolved use or edge in a node below trusted is not a pass] although the node is declared trusted. A raw tracing line also appears on stderr: 'WARN gob_check::repo: evaluation failed; group result not cached group="repo:binding"'. No remedy says how to make the host resolvable (constant? drop the host argument from the grant?). Expected: wording matching the node's trust level, a remedy line, no raw log line for a normal finding.
