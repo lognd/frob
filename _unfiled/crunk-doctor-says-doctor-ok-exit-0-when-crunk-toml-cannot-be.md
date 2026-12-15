@@ -2,7 +2,8 @@
 id = "01M9PTHNQM23CTDTGPB4EV85AA"
 title = "crunk doctor says 'doctor: ok' (exit 0) when crunk.toml cannot be parsed"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
