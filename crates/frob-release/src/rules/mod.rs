@@ -7,11 +7,14 @@ pub mod rel001;
 pub mod rel002;
 /// Rule `REL003`.
 pub mod rel003;
+/// Rule `REL004`.
+pub mod rel004;
 
 gob_rules::rule_set! {
     rel001 Rel001 Relay,
     rel002 Rel002 Relay,
     rel003 Rel003 Relay,
+    rel004 Rel004 Relay,
 }
 
 /// This crate's rule index: the declarations plus renamed and retired ids.

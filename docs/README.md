@@ -145,6 +145,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/grimble/lint-classification.md](design/grimble/lint-classification.md) | Design lint classification: portable vs language-specific | draft | grimble |
 | [design/grimble/output-atoms-languages.md](design/grimble/output-atoms-languages.md) | Output atoms: per-language catalogue | draft | grimble |
 | [design/grimble/output-atoms.md](design/grimble/output-atoms.md) | Output atoms: every way a program writes, per language | draft | grimble |
+| [design/grimble/pilot-code-illion.md](design/grimble/pilot-code-illion.md) | Pilot: code-illion, a practice-programming service that never runs a submission on its servers | draft | grimble |
 | [design/grimble/planning-ambient-faults.md](design/grimble/planning-ambient-faults.md) | The .grmb planning layer: ambient faults, holes and open sets | draft | grimble |
 | [design/grimble/planning-binding-and-chains.md](design/grimble/planning-binding-and-chains.md) | The .grmb planning layer: binding, verification and impl chains | draft | grimble |
 | [design/grimble/planning-semantics.md](design/grimble/planning-semantics.md) | The .grmb planning layer: semantics, binding, impl chains and ambient faults | draft | grimble |
@@ -220,7 +221,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [reference/fidelity.md](reference/fidelity.md) | Fidelity accounting | current | frob |
 | [reference/grl/catalog.md](reference/grl/catalog.md) | GRL relation catalog | generated | - |
 | [reference/languages.md](reference/languages.md) | Languages | generated | - |
-| [reference/rules/](reference/rules/) | One page per entry (387 pages) | generated | - |
+| [reference/rules/](reference/rules/) | One page per entry (388 pages) | generated | - |
 | [reference/tool-stages.md](reference/tool-stages.md) | Tool stages (`[[check.tool]]`) | current | frob |
 
 ## why

@@ -1821,6 +1821,16 @@
           "default": "v{version}",
           "description": "Tag name pattern of a release: `{version}` is required, `{product}` is replaced by each product name (one tag per product).",
           "type": "string"
+        },
+        "version_docs": {
+          "default": [
+            "README.md"
+          ],
+          "description": "Docs REL004 checks for stale product version literals and `frob release cut` rewrites: files or directories (every `.md` under them) relative to the repository root. A literal marked `<!-- version: current -->` follows the release; `<!-- version: past -->` is left alone.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         }
       },
       "type": "object"

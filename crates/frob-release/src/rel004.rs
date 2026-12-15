@@ -4,7 +4,7 @@
 //! as "the current release is") in a doc listed by `[release] version_docs` must carry a trailing
 //! HTML comment on the same line: `<!-- version: current -->` or `<!-- version: past -->`. A
 //! `current` literal that differs from the workspace version is an Error; an unmarked literal that
-//! differs is a Warning. `frob release cut` rewrites the `current` literals ([`rewrite_docs`])
+//! differs is Unresolved (not gating). `frob release cut` rewrites the `current` literals ([`rewrite_docs`])
 //! in the cut commit. Literals are found by `gob-version`; generated pages, `CHANGELOG.md` and
 //! `docs/decisions` are exempt.
 
@@ -184,10 +184,7 @@ fn doc_files(root: &Path, entries: &[String]) -> Vec<PathBuf> {
 }
 
 fn rel_of(root: &Path, p: &Path) -> String {
-    p.strip_prefix(root)
-        .unwrap_or(p)
-        .to_string_lossy()
-        .replace('\\', "/")
+    crate::pathtext::rel_text(root, p)
 }
 
 /// The configured `[release] version_docs`, or the default.
@@ -220,7 +217,7 @@ pub fn evaluate(root: &Path) -> Evaluation {
     let mut findings = Vec::new();
     for path in &files {
         let Ok(text) = std::fs::read_to_string(path) else {
-            tracing::warn!(path = %path.display(), "REL004: doc unreadable; skipped");
+            tracing::warn!(path = %gob_path::Shown::of(path), "REL004: doc unreadable; skipped");
             continue;
         };
         if generated(&text) {
@@ -238,7 +235,7 @@ pub fn evaluate(root: &Path) -> Evaluation {
                 )
             } else {
                 (
-                    Severity::Warning,
+                    Severity::Unresolved,
                     "is not the workspace version and is not marked; mark it `<!-- version: past -->` or `<!-- version: current -->`; the workspace version is",
                 )
             };
@@ -299,7 +296,8 @@ pub fn rewrite_docs(root: &Path, version: &str) -> Result<Vec<String>, String> {
             continue;
         }
         if let Some(new) = rewrite_current(&text, version) {
-            std::fs::write(&path, new).map_err(|e| format!("write {}: {e}", path.display()))?;
+            std::fs::write(&path, new)
+                .map_err(|e| format!("write {}: {e}", gob_path::Shown::of(&path)))?;
             changed.push(rel_of(root, &path));
         }
     }

@@ -124,6 +124,13 @@ fn runner(case: &gob_mdtest::Case) -> Vec<gob_rules::Finding> {
     if case.rule.to_string() == "REL003" {
         return rel003_corpus::runner(case);
     }
+    if case.rule.to_string() == "REL004" {
+        // frob:tests crates/frob-release/src/rel004.rs::evaluate
+        let d = tempfile::tempdir().unwrap();
+        workspace(d.path(), "0.534.0");
+        write(d.path(), "README.md", &case.text);
+        return frob_release::rel004::evaluate(d.path()).findings;
+    }
     // frob:tests crates/frob-release/src/rel002.rs::evaluate
     let d = tempfile::tempdir().unwrap();
     for line in case.text.lines().filter(|l| !l.trim().is_empty()) {

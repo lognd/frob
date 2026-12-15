@@ -442,3 +442,38 @@ fn a_preview_product_tag_message_says_preview_and_the_others_do_not() {
         assert!(repo.find_tag(tag).unwrap().is_some());
     }
 }
+
+#[test]
+fn a_cut_rewrites_current_marked_doc_versions_in_the_same_commit() {
+    // frob:ticket 01M9XHNSFKVP8V0MJJMJ6XEGHN
+    // frob:tests crates/frob-release/src/cut.rs::cut
+    let (d, repo) = fixture();
+    let readme = "The current release is 0.0.0<!-- version: current -->; frob 0.0.0 <!-- version: past -->.\n";
+    repo.commit_paths(
+        "refs/heads/main",
+        &[(
+            RelPath::new("README.md").unwrap(),
+            Some(readme.as_bytes().to_vec()),
+        )],
+        "readme",
+        &opts(),
+    )
+    .unwrap();
+    let before = count(&repo);
+    let mut ledger = Fake {
+        ready: true,
+        ..Fake::default()
+    };
+    let out = cut(&plan(d.path(), None), &resolver, &mut ledger).unwrap();
+    assert_eq!(count(&repo), before + 1, "exactly one commit");
+    assert!(
+        out.files.contains(&"README.md".to_owned()),
+        "{:?}",
+        out.files
+    );
+    let text = String::from_utf8(repo.read_blob_at("main", "README.md").unwrap().unwrap()).unwrap();
+    assert_eq!(
+        text,
+        "The current release is 0.532.0<!-- version: current -->; frob 0.0.0 <!-- version: past -->.\n"
+    );
+}

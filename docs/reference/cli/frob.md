@@ -17,6 +17,7 @@
 | `agent status` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Report drift between the repository manifest and each selected agent's home; exits 1 on drift. |
 | `agent sync` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Publish the manifest into each selected agent's home behind a do-not-edit banner and register its hooks. |
 | `agent uninstall` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Remove only the files and registrations frob installed, leaving user additions alone. |
+| `approve` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Record a human's independent approval of a subject on the `[[approval]]` row. |
 | `baseline adopt` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Record the standing Error findings of `RULE` as baselined debt, under a reason and an owning ticket. |
 | `baseline prune` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Remove baseline keys whose finding no longer occurs, judged by one full unscoped check. |
 | `board` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show the scrumban board: columns by category with WIP limits, the expedite lane and card ages. |
@@ -165,6 +166,7 @@ Flags a verb declares itself:
 | `agent uninstall` | `--agent <AGENT>` | Agent to act on: an emitter id such as claude, or all |
 | `agent uninstall` | `--dry-run` | Report what would change without changing it |
 | `agent uninstall` | `--home <DIR>` | Target directory (single agent only; default: the agent's usual home) |
+| `approve` | `--override-self <REASON>` | DANGEROUS: approve your own work as the only human of a single-member group; recorded, counted and listed at release |
 | `baseline adopt` | `--reason <REASON>` | Why this debt is accepted |
 | `baseline adopt` | `--ticket <TICKET>` | Ticket that owns paying it down |
 | `board` | `--brief` | Compact view: in progress with last signal, next, blocked |

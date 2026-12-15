@@ -417,6 +417,7 @@ Materialized: yes.
 | `registry_setup` | `bool` | `false` | no | When true, `frob release status` lists frob's own registry setup (trusted publishing on `PyPI` and `crates.io`) as an owner action; false for every other project. |
 | `require_ci` | `bool` | `true` | yes | When true, a CI result that cannot be read (no checks, `gh` missing or unauthenticated, no network, non-GitHub remote) blocks the release like a red one; false reports it as Unresolved only. Unknown is never treated as green. |
 | `tag` | `String` | `"v{version}"` | yes | Tag name pattern of a release: `{version}` is required, `{product}` is replaced by each product name (one tag per product). |
+| `version_docs` | `Vec<String>` | `["README.md"]` | no | Docs REL004 checks for stale product version literals and `frob release cut` rewrites: files or directories (every `.md` under them) relative to the repository root. A literal marked `<!-- version: current -->` follows the release; `<!-- version: past -->` is left alone. |
 
 ## `[sync]`
 

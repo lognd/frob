@@ -31,7 +31,7 @@ fn an_unmarked_stale_literal_is_a_warning_and_past_is_quiet() {
     let d = repo("frob 0.533.4 shipped.\nfrob 0.500.0 <!-- version: past -->\n");
     let e = evaluate(d.path());
     assert_eq!(e.findings.len(), 1, "{:?}", e.findings);
-    assert_eq!(e.findings[0].severity, Severity::Warning);
+    assert_eq!(e.findings[0].severity, Severity::Unresolved);
     assert!(e.findings[0].message.contains("mark it"));
 }
 

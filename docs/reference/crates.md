@@ -69,6 +69,7 @@ Every workspace crate with its path and a one-line description.
 | `gob-text` | `crates/gob-text` | Text primitives (spans, line index, edits) for the frob/grimble/crunk goblins. |
 | `gob-time` | `crates/gob-time` | One clock and one zone for the frob/grimble/crunk goblins: Stamp, Day, Shown, Clock. |
 | `gob-trust` | `crates/gob-trust` | Product-neutral per-machine key and keyed-blake3 MAC primitives for trust entries, cache rows and markers. |
+| `gob-version` | `crates/gob-version` | The one owner of version-literal parsing, comparison and prose scanning for the frob/grimble/crunk goblins. |
 | `gob-walk` | `crates/gob-walk` | Ignore-aware parallel repository walk with blake3 digests for the frob goblins. |
 | `grimble` | `crates/grimble` | The grimble binary: check, init, doctor, fmt and exceptions list over the shared goblin CLI root. |
 | `grimble-arch` | `crates/grimble-arch` | The architecture rules CYCLE, LARGE and DEAD over the symbol graph: import cycles, oversized units and unreferenced private units. |
