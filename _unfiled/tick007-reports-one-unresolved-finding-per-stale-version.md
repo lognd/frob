@@ -2,7 +2,8 @@
 id = "01M9967RJHW373GM9RYZ6BZCKD"
 title = "TICK007 reports one Unresolved finding per stale-version reindex commit (20 for a ledger last reindexed by the previous release); collapse them into one"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
