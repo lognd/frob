@@ -268,16 +268,20 @@ pub(crate) fn exc017(
 mod tests {
     use super::*;
 
+    // frob:ticket 01M9WY708KW3MV9N79D7BKV1ST
+    /// The rule ids of each found suppression, in source order.
+    fn suppression_ids(found: &[Suppression]) -> Vec<Vec<String>> {
+        found.iter().map(|s| s.ids.clone()).collect()
+    }
+
     // frob:tests crates/frob-obligations/src/native.rs::scan
     #[test]
     fn finds_rust_zizmor_and_eslint_suppressions() {
         let text = "#[allow(clippy::a, reason = \"x\")]\nfn f() {}\n  # zizmor: ignore[unpinned-uses, artipacked]\n// eslint-disable-next-line no-eval, no-var -- why\nlet x = 1; // plain\n";
         let rust = scan(Some(Language::Rust), text);
-        let ids =
-            |v: &[Suppression]| -> Vec<Vec<String>> { v.iter().map(|s| s.ids.clone()).collect() };
         // The zizmor and eslint lines are not Rust comments of that form, but `// eslint-disable` is a comment.
         assert_eq!(
-            ids(&rust),
+            suppression_ids(&rust),
             vec![
                 vec!["clippy::a".to_owned()],
                 vec!["no-eval".to_owned(), "no-var".to_owned()]
@@ -286,7 +290,7 @@ mod tests {
         let yaml = "on: push\n  # zizmor: ignore[unpinned-uses, artipacked]\n";
         let found = scan(Some(Language::Yaml), yaml);
         assert_eq!(
-            ids(&found),
+            suppression_ids(&found),
             vec![vec!["unpinned-uses".to_owned(), "artipacked".to_owned()]]
         );
         assert_eq!(found[0].offset, yaml.find("  # zizmor").unwrap());
