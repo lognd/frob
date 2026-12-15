@@ -1,0 +1,10 @@
+kind = "create"
+title = "prevention: new owner-clone DUP rule (DUP006) with its own ~30-token floor"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+body = "grimble [grimble] dup_owners (gob-path, gob-fs, gob-text, gob-time, gob-walk): fingerprint public functions with the DUP004 statement-shape hash at ~30 tokens; report same-shape functions outside the owner. Also add dup_min_fn_tokens (60) for DUP004/DUP005. Source: docs/design/library-reuse-audit.md section 7.1 rule 3."
+at = "2026-12-15T17:12:43Z"
+actor = "lognd"
+rev = 1
