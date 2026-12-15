@@ -1,0 +1,9 @@
+kind = "create"
+title = "grimble: evidence must resolve to a test unit (VMOD014); for idempotent owes a repeated-call test per impl (PLAN006)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+at = "2026-12-15T13:23:46Z"
+actor = "lognd"
+rev = 1
