@@ -2,7 +2,8 @@
 id = "01M9KG3QNV6D2DX6NHWKM9X0RH"
 title = "frob-obligations declares an unused dependency on which (cargo-shear)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
