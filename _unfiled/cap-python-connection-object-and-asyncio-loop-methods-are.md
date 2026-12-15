@@ -7,7 +7,8 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-10-30T05:31:26Z"
-updated = "2026-11-03T05:56:37Z"
+updated = "2026-12-15T15:33:18Z"
+labels = ["no-criteria"]
 scope = ["crates/gob-symbols/**", "crates/grimble-bind/**"]
 +++
 
