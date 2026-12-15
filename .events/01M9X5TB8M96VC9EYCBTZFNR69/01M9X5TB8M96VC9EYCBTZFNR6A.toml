@@ -1,0 +1,10 @@
+kind = "create"
+title = "grimble: derived sorry from xfail/skip bound to the test selector"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+body = "xfail/skip yields a derived sorry bound to the test selector."
+at = "2026-12-15T15:40:56Z"
+actor = "lognd"
+rev = 1
