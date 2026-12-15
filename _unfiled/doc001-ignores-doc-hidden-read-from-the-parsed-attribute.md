@@ -2,7 +2,8 @@
 id = "01M9A2G514XZ6949TXZXBAJQB2"
 title = "DOC001 ignores doc(hidden) read from the parsed attribute"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
