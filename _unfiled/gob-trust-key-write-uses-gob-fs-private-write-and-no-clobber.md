@@ -7,10 +7,11 @@ priority = "medium"
 points = 1
 reporter = "lognd"
 created = "2026-12-12T14:52:36Z"
-updated = "2026-12-12T14:52:44Z"
+updated = "2026-12-15T15:35:43Z"
 persona = "frob maintainer"
 capability = "write trust keys through gob-fs"
 outcome_text = "gob-trust key.rs uses write_atomic_private and link_no_clobber."
+labels = ["no-criteria"]
 
 [[acceptance]]
 text = "Given an existing key When a second key write races Then link_no_clobber refuses and the first key survives"
