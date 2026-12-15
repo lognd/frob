@@ -2,7 +2,8 @@
 id = "01M9GMSS4J471GWCC76VYDGZMP"
 title = "SCOPE001 on a ticket with an empty scope prints empty parentheses and does not name the command that widens the lease"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
