@@ -7,7 +7,8 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-12T17:40:27Z"
-updated = "2026-12-12T18:58:04Z"
+updated = "2026-12-15T15:34:36Z"
+labels = ["no-criteria"]
 
 [[acceptance]]
 text = "Given an unknown or mutating tool called over MCP, when the server refuses it, then the error says serve is read-only and points to the CLI verbs"
