@@ -2,7 +2,8 @@
 id = "01M9V92PDHT5FHQFRCFGXDBT89"
 title = "clear the frob self-check errors on experimental"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
