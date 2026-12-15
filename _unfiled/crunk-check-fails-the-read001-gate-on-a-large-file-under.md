@@ -2,7 +2,8 @@
 id = "01M9MHQ2K1WSQENR08NBBZNM9Z"
 title = "crunk check fails the READ001 gate on a large file under node_modules and the remedy does not say to exclude it"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
