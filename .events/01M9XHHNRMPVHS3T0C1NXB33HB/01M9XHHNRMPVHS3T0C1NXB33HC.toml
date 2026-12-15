@@ -1,0 +1,9 @@
+kind = "create"
+title = "Pilot G11: honest capacity claim from measured cost event, assumed arrival rate and stated target"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 8
+at = "2026-12-15T19:05:55Z"
+actor = "lognd"
+rev = 1
