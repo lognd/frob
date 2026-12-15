@@ -2,7 +2,8 @@
 id = "01M9R5GR0QDFZ81K5WJ0X6FGN5"
 title = "grimble unresolved CAP001 (argument not statically resolvable) is a required gate failure labelled 'node below trusted' though the node is trusted, with raw WARN and no remedy"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
