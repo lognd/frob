@@ -2,7 +2,8 @@
 id = "01M9P4MW7DT6DD27VXKAZY03GM"
 title = "sorry on a whole impl gives PLAN004 and PLAN005 and never PLAN015, contradicting grmb 15.3"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
