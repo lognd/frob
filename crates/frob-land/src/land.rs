@@ -1700,9 +1700,9 @@ fn combine_refusals(first: Refusal, rest: &[Refusal]) -> Refusal {
         rest.len()
     );
     for r in rest {
-        let _ = write!(message, "\n  - {}: {}", r.code, r.message);
+        write!(message, "\n  - {}: {}", r.code, r.message).ok();
         if let Some(fix) = &r.remedy {
-            let _ = write!(message, " (fix: {fix})");
+            write!(message, " (fix: {fix})").ok();
         }
     }
     Refusal { message, ..first }
@@ -1761,6 +1761,30 @@ fn guard_refusal(f: frob_ledger::guards::GuardFailure) -> Refusal {
 }
 
 // frob:ticket 01M9WGXKN1ND6ZSM40H0N40TFZ
+/// Every refusal from the close guards `ticket close` applies, in guard order.
+fn guard_failures(
+    cx: &CloseContext<'_>,
+    evidence: &EvidenceGuard,
+    done: &DoneGuard,
+    wt_path: &Path,
+) -> Vec<Refusal> {
+    let defaults = default_close_guards();
+    let design = frob_ledger::design::DesignBoundGuard::new(wt_path);
+    let mut guards: Vec<&dyn CloseGuard> = defaults.iter().map(|g| &**g).collect();
+    guards.push(evidence);
+    guards.push(done);
+    guards.push(&design);
+    let mut failures = Vec::new();
+    for g in guards {
+        if let Err(f) = g.check(cx) {
+            tracing::info!(guard = g.name(), code = %f.code, "land close guard refused");
+            failures.push(guard_refusal(f));
+        }
+    }
+    failures
+}
+
+// frob:ticket 01M9WGXKN1ND6ZSM40H0N40TFZ
 /// Evaluate the same close guards `ticket close` applies, before anything moves; every refusal is reported together.
 fn run_guards(
     view: &TicketView,
@@ -1770,25 +1794,12 @@ fn run_guards(
     wt_path: &Path,
     opts: &LandOptions,
 ) -> Result<(), LandError> {
-    let defaults = default_close_guards();
-    let design = frob_ledger::design::DesignBoundGuard::new(wt_path);
-    let mut guards: Vec<&dyn CloseGuard> = defaults.iter().map(|g| &**g).collect();
-    guards.push(evidence);
-    guards.push(done);
-    guards.push(&design);
     let cx = CloseContext {
         ticket: &view.ticket,
         handle,
         outcome: Some(opts.outcome),
     };
-    let mut failures = Vec::new();
-    for g in guards {
-        if let Err(f) = g.check(&cx) {
-            tracing::info!(guard = g.name(), code = %f.code, "land close guard refused");
-            failures.push(guard_refusal(f));
-        }
-    }
-    let mut failures = failures.into_iter();
+    let mut failures = guard_failures(&cx, evidence, done, wt_path).into_iter();
     match failures.next() {
         Some(first) => Err(LandError::Refused(combine_refusals(
             first,

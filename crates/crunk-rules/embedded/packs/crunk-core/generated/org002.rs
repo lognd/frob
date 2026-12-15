@@ -64,5 +64,10 @@ pub enum RunError {
 /// A [`RunError`] when the embedded plan is malformed or the executor refuses it.
 pub fn run(input: &Input<'_>, rels: &Relations) -> Result<Outcomes, RunError> {
     let plan = plan().map_err(RunError::Plan)?;
-    outcomes(&plan, input, rels).map_err(RunError::Exec)
+    execute(&plan, input, rels)
+}
+
+/// Executes `plan` over `input`, naming the executor's refusal.
+fn execute(plan: &Plan, input: &Input<'_>, rels: &Relations) -> Result<Outcomes, RunError> {
+    outcomes(plan, input, rels).map_err(RunError::Exec)
 }
