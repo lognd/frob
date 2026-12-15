@@ -2,7 +2,8 @@
 id = "01M9BHWD69Z3PTGCX962WXJF1E"
 title = "gob-symbols: an item-level macro invocation (proptest!, rule_verbs!) records the calls and fn-name arguments it spells, with the enclosing module as caller"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
