@@ -7,10 +7,11 @@ priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-12T14:51:07Z"
-updated = "2026-12-12T14:51:19Z"
+updated = "2026-12-15T15:32:56Z"
 persona = "maintainer"
 capability = "run a local git command through one audited helper"
 outcome_text = "Every product spawns local git via gob-git with one timeout, env, lock-backoff and error shape"
+labels = ["no-criteria"]
 
 [[acceptance]]
 text = "Given a held index.lock When any product runs a local git command through gob-git Then it retries with backoff before failing"
