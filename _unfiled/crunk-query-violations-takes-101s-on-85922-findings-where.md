@@ -2,7 +2,8 @@
 id = "01M9NMGGDN3KVBCR012E8HEQ01"
 title = "crunk query violations takes 101s on 85922 findings where check takes 3.5s"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "high"
 points = 3
 reporter = "lognd"
