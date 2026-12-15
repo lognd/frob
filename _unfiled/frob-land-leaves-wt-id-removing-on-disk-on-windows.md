@@ -2,7 +2,8 @@
 id = "01M9P4MTHTK4T17H72CDN33QGQ"
 title = "frob land leaves .wt/<id>.removing on disk on Windows"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
