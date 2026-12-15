@@ -2,7 +2,8 @@
 id = "01M98YMCA09RVADTYJ65CBWVNR"
 title = "design: cross-node use-case pairs exercise the six declared flows again (SYS016 after node scoping)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
