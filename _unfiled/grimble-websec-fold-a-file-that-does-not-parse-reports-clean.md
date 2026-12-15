@@ -2,7 +2,8 @@
 id = "01M9B9QV597XT3NT4BD9GSE3V7"
 title = "grimble-websec fold: a file that does not parse reports Clean with only a log line; report Unresolved parse-failed"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
