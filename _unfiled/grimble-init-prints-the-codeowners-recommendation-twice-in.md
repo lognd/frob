@@ -2,7 +2,8 @@
 id = "01M9G9P530PR541JRDDVYDMR4D"
 title = "grimble init prints the CODEOWNERS recommendation twice in text output"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
