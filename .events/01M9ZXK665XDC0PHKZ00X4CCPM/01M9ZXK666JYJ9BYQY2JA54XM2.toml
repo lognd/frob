@@ -1,0 +1,9 @@
+kind = "create"
+title = 'grimble: named grant slots NAME:"v" with host/subdomain/port patterns for net.connect and net.listen'
+type = "task"
+category = "todo"
+priority = "medium"
+points = 8
+at = "2026-12-16T17:14:56Z"
+actor = "lognd"
+rev = 1
