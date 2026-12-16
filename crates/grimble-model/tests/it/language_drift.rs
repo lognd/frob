@@ -1,0 +1,35 @@
+//! Drift check: every reserved word of the real keyword table is defined in LANGUAGE.md 3.1.
+// frob:ticket 01M9X5TBWHBR8991E27444GXNY
+
+use grimble_model::keywords::{KEYWORDS, PLANNING_ITEM_WORDS};
+
+/// Backticked words in the first column of the LANGUAGE.md 3.1 table.
+fn section_words(doc: &str) -> Vec<String> {
+    let start = doc.find("### 3.1 Reserved words").expect("3.1 heading");
+    let rest = &doc[start..];
+    let end = rest[4..].find("\n### ").map_or(rest.len(), |i| i + 4);
+    let mut words = Vec::new();
+    for line in rest[..end].lines().filter(|l| l.starts_with("| `")) {
+        let cell = line.trim_start_matches('|').split('|').next().unwrap_or("");
+        words.extend(cell.split('`').skip(1).step_by(2).map(str::to_owned));
+    }
+    words
+}
+
+#[test]
+fn language_md_lists_every_reserved_word() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../docs/design/grimble/LANGUAGE.md"
+    );
+    let doc = std::fs::read_to_string(path).expect("LANGUAGE.md");
+    let listed = section_words(&doc);
+    let missing: Vec<&&str> = KEYWORDS
+        .iter()
+        .filter(|w| !PLANNING_ITEM_WORDS.contains(w) && !listed.iter().any(|l| l == *w))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "LANGUAGE.md 3.1 lacks reserved words from keywords.rs: {missing:?}"
+    );
+}
