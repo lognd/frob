@@ -2,12 +2,13 @@
 id = "01M8MRHE4BSTRRQ6XY8WT7ZDHK"
 title = "crunk waiver reasons are lost from reports; declared file rules warn once per non-text file"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "low"
 points = 2
 reporter = "lognd"
 created = "2026-11-29T22:59:15Z"
-updated = "2026-11-29T22:59:15Z"
+updated = "2026-12-16T15:06:17Z"
 labels = ["no-story"]
 
 [[acceptance]]
