@@ -1,0 +1,9 @@
+kind = "create"
+title = "gob-version: range API (Req) on semver; advisory.rs uses it"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 3
+at = "2026-12-16T06:05:13Z"
+actor = "lognd"
+rev = 1
