@@ -10,6 +10,18 @@ fn bind(cited: &str, files: &[(&str, &str)]) -> Binding {
     let src = format!(
         "grimble = \"2\";\nmodule m;\n\nsystem s {{\n  actor customer : human;\n  goal customer {{ attr dimension = action; buy; }}\n  step customer.lands;\n  scenario sc realizes customer.buy {{\n    customer.lands -> end ok;\n    verified_by \"{cited}\";\n  }}\n}}\n"
     );
+    bind_src(src, files)
+}
+
+/// A boundary that cites `cited` as its evidence, over `files`.
+fn bind_boundary(cited: &str, files: &[(&str, &str)]) -> Binding {
+    let src = format!(
+        "grimble = \"2\";\nmodule m;\n\nnode a : foreign {{\n  clearance Public;\n}}\nnode b : trusted {{\n  clearance Public;\n}}\nflow f : a -> b {{\n  label Public;\n  rate 1 req/s;\n}}\n/// only signed-in users reach the ledger\nboundary b1 endorse f : foreign -> trusted {{\n  verified_by \"{cited}\";\n}}\n"
+    );
+    bind_src(src, files)
+}
+
+fn bind_src(src: String, files: &[(&str, &str)]) -> Binding {
     let dir = tempfile::tempdir().expect("tempdir");
     for (rel, text) in files {
         let p = dir.path().join(rel);
@@ -91,4 +103,29 @@ fn a_non_stub_case_path_still_counts() {
     let input = ("cases/c1/input.txt", "x\n");
     let b = bind("cases/c1", &[expect, input]);
     assert_eq!(count(&b, "VMOD014", "scenario/s.sc"), 0, "{:?}", b.findings);
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::boundary_obligations
+#[test]
+fn a_boundary_citing_only_a_handler_fails_with_vmod014_and_plan005() {
+    let b = bind_boundary("src/lib.rs::run", &[LIB]);
+    assert_eq!(count(&b, "VMOD014", "b1"), 1, "{:?}", b.findings);
+    assert_eq!(count(&b, "PLAN005", "b1"), 1, "{:?}", b.findings);
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::boundary_obligations
+#[test]
+fn a_boundary_citing_a_real_test_passes() {
+    let t = ("tests/t.rs", "#[test]\nfn it_works() {}\n");
+    let b = bind_boundary("tests/t.rs::it_works", &[LIB, t]);
+    assert_eq!(count(&b, "VMOD014", "b1"), 0, "{:?}", b.findings);
+    assert_eq!(count(&b, "PLAN005", "b1"), 0, "{:?}", b.findings);
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::boundary_obligations
+#[test]
+fn a_boundary_citing_nothing_resolvable_is_never_vmod014_and_never_passes() {
+    let b = bind_boundary("tests/gone.rs::nope", &[LIB]);
+    assert_eq!(count(&b, "VMOD014", "b1"), 0, "{:?}", b.findings);
+    assert_eq!(count(&b, "PLAN005", "b1"), 1, "{:?}", b.findings);
 }

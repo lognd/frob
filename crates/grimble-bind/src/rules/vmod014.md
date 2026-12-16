@@ -5,7 +5,7 @@ A `verified_by` clause cites a unit that is not a test, so it is not evidence.
 
 ## What it does
 
-Fires once per `verified_by` clause of a planning entity (goal leaf, scenario, impl or page) whose selector resolves, surely, only to units that are not test units. A test unit is a function the universal model marks as a test (a Rust `#[test]`, a Python `test_` function or `unittest` method, a Go `Test` function, a TypeScript runner test), or a test file cited whole. A handler, a helper under `tests/` and any other production unit are not tests. A path to a case directory whose `expect.toml` is not `status = "stub"` stays valid until runners exist. The clause does not count, so the entity keeps its PLAN005 finding too. A May or hidden match that could be a test leaves the clause undecided and fires nothing.
+Fires once per `verified_by` clause of a planning entity (goal leaf, scenario, impl or page) or a boundary whose selector resolves, surely, only to units that are not test units. A test unit is a function the universal model marks as a test (a Rust `#[test]`, a Python `test_` function or `unittest` method, a Go `Test` function, a TypeScript runner test), or a test file cited whole. A handler, a helper under `tests/` and any other production unit are not tests. A path to a case directory whose `expect.toml` is not `status = "stub"` stays valid until runners exist. The clause does not count, so the entity keeps its PLAN005 finding too. A May or hidden match that could be a test leaves the clause undecided and fires nothing.
 
 ## Why it matters
 

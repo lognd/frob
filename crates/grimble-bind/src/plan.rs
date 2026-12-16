@@ -672,6 +672,7 @@ fn typed_obligations(cx: &Cx<'_>) -> Vec<Ob> {
 ///
 /// Unknown fails closed: a clause that only a May selector could settle is Unresolved, never a pass.
 // frob:ticket 01M9XVXBDJ6Z6XV48ZWVTTXYT7
+// frob:ticket 01M9YKBZ23H73AS8SB548JJXAF
 fn boundary_obligations(model: &Model, cx: &Cx<'_>) -> Vec<Ob> {
     let mut out = Vec::new();
     for e in model
@@ -697,6 +698,20 @@ fn boundary_obligations(model: &Model, cx: &Cx<'_>) -> Vec<Ob> {
             undecided: verified(true),
             sys004_dup: false,
         });
+        // a clause that surely cites only non-test units is cited, not evidence (boundaries.md 2 row 5)
+        for (a, units) in cited_not_evidence(cx, ev.clone()) {
+            out.push(Ob {
+                rule: "VMOD014",
+                kind: "not_evidence",
+                anchor: e.anchor.clone(),
+                detail: format!(
+                    "verified_by {a} of {} cites {units}, which is not a test unit",
+                    e.anchor
+                ),
+                undecided: false,
+                sys004_dup: false,
+            });
+        }
     }
     out
 }
@@ -712,9 +727,31 @@ fn boundary_site<'m>(model: &'m Model, anchor: &str) -> Option<(&'m str, (usize,
 /// A handler, a helper under `tests/` or any other non-test unit is not evidence; the entity keeps
 /// PLAN005 because the clause does not count.
 // frob:ticket 01M9WXZ80AX255ZB5S864DVW47
+// frob:ticket 01M9YKBZ23H73AS8SB548JJXAF
 fn not_evidence_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
+    cited_not_evidence(cx, Cx::evidence(n))
+        .into_iter()
+        .map(|(a, units)| {
+            Ob::new(
+                "VMOD014",
+                "not_evidence",
+                n,
+                format!(
+                    "verified_by {a} of {} cites {units}, which is not a test unit",
+                    n.name
+                ),
+            )
+        })
+        .collect()
+}
+
+/// The clauses among `anchors` that resolve, surely, only to non-test units, each with its joined unit names.
+///
+/// A May or hidden match that could be a test leaves the clause out: undecided is never settled (fail closed).
+// frob:ticket 01M9YKBZ23H73AS8SB548JJXAF
+fn cited_not_evidence(cx: &Cx<'_>, anchors: Vec<&str>) -> Vec<(String, String)> {
     let mut out = Vec::new();
-    for a in Cx::evidence(n) {
+    for a in anchors {
         let Some(r) = cx.results.get(a) else {
             continue;
         };
@@ -722,17 +759,8 @@ fn not_evidence_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
             continue;
         }
         let units: Vec<&str> = r.matches.iter().map(|(h, _)| h.symref.as_str()).collect();
-        tracing::debug!(anchor = %n.anchor, clause = a, "verified_by resolves to no test unit");
-        out.push(Ob::new(
-            "VMOD014",
-            "not_evidence",
-            n,
-            format!(
-                "verified_by {a} of {} cites {}, which is not a test unit",
-                n.name,
-                units.join(", ")
-            ),
-        ));
+        tracing::debug!(clause = a, "verified_by resolves to no test unit");
+        out.push((a.to_owned(), units.join(", ")));
     }
     out
 }
