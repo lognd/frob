@@ -1,7 +1,5 @@
 grimble = "2";
 module m;
-vmodel v {
-  kind artifact;
-  level requirements;
+artifact v : requirements {
   ref "docs/design/a.md#intro";
 }

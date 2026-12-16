@@ -1,65 +1,53 @@
 grimble = "2";
 module m;
 
-vmodel need_a { kind artifact; level requirements; }
+artifact need_a : requirements { }
 
-vmodel req_a { kind artifact; level requirement_spec; satisfies need_a; ref "docs/spec.md#a"; }
-vmodel sys_a { kind artifact; level system_spec; satisfies req_a; }
-vmodel des_a { kind artifact; level system_design; satisfies sys_a; runnable "tests/t.rs::it_works"; }
-vmodel comp_a {
-  kind artifact;
-  level component_design;
+artifact req_a : requirement_spec { satisfies need_a; ref "docs/spec.md#a"; }
+artifact sys_a : system_spec { satisfies req_a; }
+artifact des_a : system_design { satisfies sys_a; verified_by "tests/t.rs::it_works"; }
+artifact comp_a : component_design {
   satisfies des_a;
-  runnable "tests/t.rs::absent";
+  verified_by "tests/t.rs::absent";
 }
 
-vmodel req_b {
-  kind artifact;
-  level requirement_spec;
+artifact req_b : requirement_spec {
   satisfies need_a;
   // planned: the case lands with the next milestone
-  runnable "cases/stub1/expect.toml";
+  verified_by "cases/stub1/expect.toml";
 }
 
-vmodel req_c {
-  kind artifact;
-  level requirement_spec;
+artifact req_c : requirement_spec {
   satisfies need_a;
-  runnable "excluded/cases/c1/expect.toml";
+  verified_by "excluded/cases/c1/expect.toml";
   ref "excluded/doc.md#cited";
 }
 
-vmodel req_d { kind artifact; level requirement_spec; satisfies need_a; runnable "tests/t.rs::nope"; }
+artifact req_d : requirement_spec { satisfies need_a; verified_by "tests/t.rs::nope"; }
 
-vmodel req_e {
-  kind artifact;
-  level requirement_spec;
+artifact req_e : requirement_spec {
   satisfies need_a;
   // planned: the test is not written yet ticket=01M9V1R1YK9W8534SXHHY74Q2S
-  runnable "tests/t.rs::not_written_yet";
+  verified_by "tests/t.rs::not_written_yet";
 }
 
-vmodel req_f {
-  kind artifact;
-  level requirement_spec;
+artifact req_f : requirement_spec {
   satisfies need_a;
   // planned: write the test ticket=01M9V1R1YK9W8534SXHHY74Q2S
-  runnable "tests/t.rs::it_works";
+  verified_by "tests/t.rs::it_works";
 }
 
-vmodel req_g {
-  kind artifact;
-  level requirement_spec;
+artifact req_g : requirement_spec {
   satisfies need_a;
-  runnable "tests/t.rs::later"; // planned: lithos task ticket=T10
+  verified_by "tests/t.rs::later"; // planned: lithos task ticket=T10
 }
 
-vmodel need_b { kind artifact; level requirements; }
+artifact need_b : requirements { }
 
-vmodel req_h { kind artifact; level requirement_spec; satisfies need_b; verified_by "cases/stub1"; }
+artifact req_h : requirement_spec { satisfies need_b; verified_by "cases/stub1"; }
 
-vmodel req_i { kind artifact; level requirement_spec; satisfies need_b; verified_by "cases/real1"; }
+artifact req_i : requirement_spec { satisfies need_b; verified_by "cases/real1"; }
 
-vmodel req_j { kind artifact; level requirement_spec; satisfies need_b; verified_by "cases/stub2/"; }
+artifact req_j : requirement_spec { satisfies need_b; verified_by "cases/stub2/"; }
 
-vmodel req_k { kind artifact; level requirement_spec; satisfies need_b; verified_by "cases/**"; }
+artifact req_k : requirement_spec { satisfies need_b; verified_by "cases/**"; }

@@ -1,9 +1,5 @@
-# levels (with the `acceptance` alias), every link kind, and five MDL014 cases
-error: MDL012
-error: MDL012
-error: MDL012
-error: MDL012
-error: MDL012
+# artifact and decision heads: a bad level, every link kind, and five MDL014 cases
+error: MDL009
 error: MDL014
 error: MDL014
 error: MDL014

@@ -227,21 +227,18 @@ n_trust_gate                  3          3         3      2      2         0
 The `frob check` exit contract in v1 spelling plus additive v2 clauses (the `exit_code` fn is illustrative):
 
 ```
-vmodel n_trust_gate {
-  kind artifact; level requirements;
+artifact n_trust_gate : requirements {
   text "A maintainer can trust that a change which lands passed the checks.";
   owner "release_manager";
 }
 
-vmodel r_gate_exit {
-  kind artifact; level requirement_spec;
+artifact r_gate_exit : requirement_spec {
   satisfies n_trust_gate;
   ref "docs/design/shared/cli-contract.md#12-output-contract";
   verified_by "crates/frob/tests/check_verb.rs::error_finding_exits_1_and_fail_on_none_exits_0";
 }
 
-vmodel d_exit_code {
-  kind decision; decides r_gate_exit;
+decision d_exit_code { decides r_gate_exit;
   because "A single numeric gate is scriptable from any CI.";
   rejected "one code per finding family" because "callers parse codes, not families";
   status accepted;

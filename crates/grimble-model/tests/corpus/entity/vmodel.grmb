@@ -3,62 +3,36 @@ module m;
 
 node n : trusted { clearance Secret;
 }
-vmodel req {
-  kind artifact;
-  level requirements;
+artifact req : requirements {
   ref "docs/design/a.md#req";
 }
-vmodel design {
-  kind artifact;
-  level system_design;
+artifact design : system_design {
   ref "docs/design/a.md#design";
   satisfies req;
 }
-vmodel t_ok {
-  kind test;
-  level acceptance;
-  runnable "t.rs::ok";
-  verifies req;
-}
-vmodel d1 {
-  kind decision;
-  level system_design;
+decision d1 {
   decides design;
 }
-vmodel d2 {
-  kind decision;
-  level system_design;
+decision d2 {
   supersedes d1 because="d1 was wrong";
 }
-vmodel t_missing {
-  kind test;
-  level customer_test;
-}
-vmodel t_unpaired {
-  kind test;
-  level system_integration_test_plan;
-  runnable "t.rs::u";
-  verifies req;
-}
-vmodel t_dup {
-  kind test;
-  level customer_test;
-  runnable "t.rs::d";
-  verifies req;
-  verifies req;
-}
-vmodel t_wrong {
-  kind test;
-  level customer_test;
-  runnable "t.rs::w";
-  verifies n;
-}
-vmodel d3 {
-  kind decision;
-  level system_design;
+decision d3 {
   supersedes d1;
 }
-vmodel req_noref {
-  kind artifact;
-  level requirements;
+artifact req_noref : requirements {
+}
+artifact dup : system_design {
+  ref "docs/design/a.md#dup";
+  satisfies req;
+  satisfies req;
+}
+artifact wrong : system_design {
+  ref "docs/design/a.md#wrong";
+  satisfies n;
+}
+decision d4 {
+  satisfies design;
+}
+artifact odd : not_a_level {
+  ref "docs/design/a.md#odd";
 }

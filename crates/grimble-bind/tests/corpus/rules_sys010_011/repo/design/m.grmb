@@ -11,9 +11,6 @@ claim low { noflow a -> d; }
 claim excused { noflow a -> d; assumed owner="me" until=2030-01-01 because="x"; }
 claim docev { noflow a -> d; evidence ref "docs/spec.md#intro"; }
 
-vmodel req_ok { kind artifact; level requirements; ref "docs/spec.md#intro"; }
-vmodel req_bad { kind artifact; level requirements; ref "docs/spec.md#missing"; }
-vmodel req_future { kind artifact; level requirements; ref "docs/nowhere.md#x"; }
-vmodel t_ok { kind test; level customer_test; runnable "tests/t.rs::it_works"; }
-vmodel t_bad { kind test; level customer_test; runnable "tests/t.rs::absent"; }
-vmodel t_nontest { kind test; level customer_test; runnable "src/lib.rs::run"; }
+artifact req_ok : requirements { ref "docs/spec.md#intro"; }
+artifact req_bad : requirements { ref "docs/spec.md#missing"; }
+artifact req_future : requirements { ref "docs/nowhere.md#x"; }
