@@ -14,6 +14,7 @@ mod def_use;
 mod doc_claims;
 mod dotnet;
 mod dynamic_code;
+mod fresh_apis;
 mod gaps;
 mod html;
 mod inference;
