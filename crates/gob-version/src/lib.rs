@@ -3,8 +3,8 @@
 //! Reads `SemVer` 2.0 (pre-release and build metadata), a leading `v`, product tags
 //! (`frob-v0.533.7`), partial versions (`0.533`), PEP 440 spellings (`0.533.7rc1`,
 //! `0.533.7.dev1`) and build suffixes (`0.533.7+lognd`). PEP 440 `.postN` is not read.
-//! Dependency-free: `semver` is used by other crates for Cargo.toml bumping only and has no
-//! owner wrapper, so adding a second one would only duplicate it.
+//! Version ranges ([`Req`]) are Cargo-style requirements evaluated by the `semver` crate, kept
+//! private to this crate.
 // frob:ticket 01M9XHXFYTRX0F035RFQ1PMBRT
 
 use std::cmp::Ordering;
@@ -409,6 +409,54 @@ pub fn scan(text: &str) -> Vec<Found> {
         i = skip_run(b, i);
     }
     out
+}
+
+/// Why a requirement or version text could not be evaluated.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReqError(pub String);
+
+impl fmt::Display for ReqError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "unresolved version range: {}", self.0)
+    }
+}
+
+impl std::error::Error for ReqError {}
+
+/// A Cargo-style version requirement (`>=1.2.3`, `^1.2`, `<0.5, >=0.3`) as plain data.
+///
+/// Matching is the `semver` crate's, including its pre-release rule (a pre-release version only
+/// matches a comparator that names a pre-release of the same major.minor.patch).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Req(semver::VersionReq);
+
+impl Req {
+    /// Parse requirement text.
+    ///
+    /// # Errors
+    /// [`ReqError`] when `text` is not a valid requirement.
+    // frob:ticket 01M9YQ8XA6VWDQBMR89HTZBH1G
+    pub fn parse(text: &str) -> Result<Self, ReqError> {
+        semver::VersionReq::parse(text)
+            .map(Self)
+            .map_err(|e| ReqError(format!("{text}: {e}")))
+    }
+
+    /// Whether the strict `SemVer` version `version` satisfies this requirement.
+    ///
+    /// # Errors
+    /// [`ReqError`] when `version` is not a valid version; never `Ok(false)` for it.
+    // frob:ticket 01M9YQ8XA6VWDQBMR89HTZBH1G
+    pub fn matches_text(&self, version: &str) -> Result<bool, ReqError> {
+        let v = semver::Version::parse(version).map_err(|e| ReqError(format!("{version}: {e}")))?;
+        Ok(self.0.matches(&v))
+    }
+}
+
+impl fmt::Display for Req {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Display::fmt(&self.0, f)
+    }
 }
 
 #[cfg(test)]

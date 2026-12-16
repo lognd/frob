@@ -125,3 +125,34 @@ fn parse_semver_reads_strict_semver_and_names_the_broken_rule() {
         assert_eq!(parse_semver(t), Err(VersionError(why)), "{t}");
     }
 }
+
+#[test]
+fn req_matches_like_semver() {
+    let r = Req::parse(">=1.2.3, <2.0.0").unwrap();
+    assert_eq!(r.matches_text("1.2.3"), Ok(true));
+    assert_eq!(r.matches_text("1.2.2"), Ok(false));
+    assert_eq!(r.matches_text("2.0.0"), Ok(false));
+    assert_eq!(Req::parse("^1.2").unwrap().matches_text("1.9.0"), Ok(true));
+    assert_eq!(
+        Req::parse("<0.5.0").unwrap().matches_text("0.4.9"),
+        Ok(true)
+    );
+    assert_eq!(r.to_string(), ">=1.2.3, <2.0.0");
+}
+
+#[test]
+fn req_prerelease_rule_is_semvers() {
+    let r = Req::parse(">=1.2.3").unwrap();
+    assert_eq!(r.matches_text("1.3.0-rc.1"), Ok(false));
+    let p = Req::parse(">=1.3.0-rc.1").unwrap();
+    assert_eq!(p.matches_text("1.3.0-rc.2"), Ok(true));
+}
+
+#[test]
+fn unparseable_req_or_version_is_an_error_not_a_miss() {
+    assert!(Req::parse("not a req").is_err());
+    assert!(Req::parse(">=").is_err());
+    let r = Req::parse(">=1.0.0").unwrap();
+    assert!(r.matches_text("garbage").is_err());
+    assert!(r.matches_text("1.0").is_err());
+}

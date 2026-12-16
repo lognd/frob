@@ -3283,6 +3283,9 @@ dependencies = [
 [[package]]
 name = "gob-version"
 version = "0.533.6"
+dependencies = [
+ "semver",
+]
 
 [[package]]
 name = "gob-walk"
@@ -3531,6 +3534,7 @@ dependencies = [
  "gob-rules",
  "gob-text",
  "gob-time",
+ "gob-version",
  "grimble-verdict",
  "schemars",
  "semver",

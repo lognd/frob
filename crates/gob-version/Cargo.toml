@@ -8,5 +8,8 @@ repository.workspace = true
 rust-version.workspace = true
 authors.workspace = true
 
+[dependencies]
+semver = "1"
+
 [lints]
 workspace = true

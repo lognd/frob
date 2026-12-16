@@ -4,7 +4,8 @@
 use std::path::{Path, PathBuf};
 
 use gob_path::Shown;
-use semver::{Version, VersionReq};
+use gob_version::Req;
+use semver::Version;
 use serde::Deserialize;
 
 use crate::VetError;
@@ -18,8 +19,8 @@ pub struct Advisory {
     pub package: String,
     /// One-line title.
     pub title: String,
-    patched: Vec<VersionReq>,
-    unaffected: Vec<VersionReq>,
+    patched: Vec<Req>,
+    unaffected: Vec<Req>,
 }
 
 #[derive(Deserialize)]
@@ -56,9 +57,9 @@ impl Advisory {
             message,
         };
         let raw: RawFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        let reqs = |v: &[String]| -> Result<Vec<VersionReq>, VetError> {
+        let reqs = |v: &[String]| -> Result<Vec<Req>, VetError> {
             v.iter()
-                .map(|s| VersionReq::parse(s).map_err(|e| err(format!("{s}: {e}"))))
+                .map(|s| Req::parse(s).map_err(|e| err(e.to_string())))
                 .collect()
         };
         Ok(Self {
@@ -70,13 +71,16 @@ impl Advisory {
         })
     }
 
-    /// True when `version` is neither patched nor unaffected.
+    /// True when `version` is neither patched nor unaffected. A range the matcher cannot
+    /// evaluate counts as no match, so the advisory stays affecting (fail closed).
+    // frob:ticket 01M9YQ8XA6VWDQBMR89HTZBH1G
     pub fn affects(&self, version: &Version) -> bool {
+        let text = version.to_string();
         !self
             .patched
             .iter()
             .chain(&self.unaffected)
-            .any(|r| r.matches(version))
+            .any(|r| r.matches_text(&text).unwrap_or(false))
     }
 
     /// The fixed-version requirements, as written (`>=1.2.3`), empty when no fix exists.

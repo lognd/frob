@@ -1,0 +1,1 @@
+gob-version gains a plain-data `Req` range type (parse, matches_text) over the semver crate, and grimble-vet's advisory.rs uses it; an unparseable requirement or version is an error, never "not affected".
