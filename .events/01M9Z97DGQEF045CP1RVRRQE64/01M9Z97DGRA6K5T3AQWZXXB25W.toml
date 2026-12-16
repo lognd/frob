@@ -1,0 +1,9 @@
+kind = "create"
+title = "Make the TICK007 replay test failure diagnosable and investigate its full-run flake"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 2
+at = "2026-12-16T11:18:59Z"
+actor = "lognd"
+rev = 1
