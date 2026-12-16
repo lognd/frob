@@ -1,0 +1,9 @@
+kind = "create"
+title = "Resolve receiver types so crunk env.read, process.spawn and thread CAP001 unresolved-edge accepts can be removed"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 3
+at = "2026-12-16T15:15:39Z"
+actor = "lognd"
+rev = 1
