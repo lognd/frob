@@ -1,0 +1,9 @@
+kind = "create"
+title = "grimble: finish the routed/mediated to sealed rename in the boundaries design page"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+at = "2026-12-16T00:35:17Z"
+actor = "lognd"
+rev = 1
