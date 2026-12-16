@@ -1,0 +1,9 @@
+kind = "create"
+title = "grimble explain links: list http ports with direction key provenance outcome"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+at = "2026-12-16T04:05:30Z"
+actor = "lognd"
+rev = 1
