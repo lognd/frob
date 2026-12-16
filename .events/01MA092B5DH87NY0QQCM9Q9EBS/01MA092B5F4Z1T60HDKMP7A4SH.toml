@@ -1,0 +1,9 @@
+kind = "create"
+title = "drop the unused gob-languages dependency from grimble-ci (cargo-shear CI step)"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 1
+at = "2026-12-16T20:35:27Z"
+actor = "lognd"
+rev = 1
