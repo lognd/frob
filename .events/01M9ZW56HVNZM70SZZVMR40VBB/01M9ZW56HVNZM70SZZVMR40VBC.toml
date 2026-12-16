@@ -1,0 +1,9 @@
+kind = "create"
+title = "grimble: propagate capability effects through the runner so crate-wide thread/process.spawn grants can be per-symbol"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 8
+at = "2026-12-16T16:49:49Z"
+actor = "lognd"
+rev = 1
