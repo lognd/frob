@@ -1,0 +1,9 @@
+kind = "create"
+title = "build speed: measure rust-lld on Windows, dev-profile debug level and path-stable target dirs; sccache hits only 30-45% because workspace crate paths differ per worktree"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+at = "2026-12-16T17:53:05Z"
+actor = "lognd"
+rev = 1
