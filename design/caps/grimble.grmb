@@ -34,7 +34,7 @@ extend node grimble {
 
   // process.spawn
   may process.spawn at "crates/grimble-check/src/lib.rs::run" because="reached through gob_check::run (lib.rs:164), whose pipeline runs git through the gob-exec runner; grimble-check spawns nothing itself";
-  may process.spawn at "crates/grimble/src/explain_cmd.rs" because="`grimble explain` pages its output through gob_cli::explain (explain_cmd.rs:211), which spawns the user's pager with the gob-exec runner";
+  may process.spawn at "crates/grimble/src/explain_cmd.rs" because="`grimble explain` pages its output through gob_cli::explain (explain_cmd.rs:224), which spawns the user's pager with the gob-exec runner";
 
   // rng
   may rng at "crates/grimble/src/ack.rs" because="reached through gob-time retry jitter in the ack path; no RandomState in grimble itself. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
@@ -48,4 +48,4 @@ extend node grimble {
 
   // thread
   may thread at "crates/grimble-check/src/lib.rs::run" because="reached through gob_check::run (lib.rs:171), whose tool start spawns a thread (gob-check tools.rs:1386) and whose runner drains child output on one; grimble-check starts no thread itself";
-  may thread at "crates/grimble/src/explain_cmd.rs" because="reached through gob_cli::explain (explain_cmd.rs:211), which pages through the gob-exec runner (runner.rs:577); no thread of its own";}
+  may thread at "crates/grimble/src/explain_cmd.rs" because="reached through gob_cli::explain (explain_cmd.rs:224), which pages through the gob-exec runner (runner.rs:577); no thread of its own";}
