@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "The crunk and frob crate-wide src/** thread grants (and the existing process.spawn grants) exist because ~21 uses in crates/frob/src and ~23 in frob-worktree reach thread::spawn / Command::new only transitively through the gob-exec runner. Per-symbol grants would be dozens of identical, churning entries. Fix: effect propagation (a callee's summarised atoms attach to its callers) so only the runner needs a grant. Verify: replace the src/** grants with a grant on the runner and check that no CAP001 returns and that a new direct thread::spawn in crunk/frob is still flagged."
+at = "2026-12-16T16:49:53Z"
+actor = "lognd"
+rev = 1
