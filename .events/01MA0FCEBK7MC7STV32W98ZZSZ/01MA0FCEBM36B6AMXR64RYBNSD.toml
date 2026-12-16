@@ -1,0 +1,9 @@
+kind = "create"
+title = "A symbol at= pin on a carried or private-fn unresolved use silences nothing (CAP009)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+at = "2026-12-16T22:25:49Z"
+actor = "lognd"
+rev = 1
