@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "Resolve receiver types so crunk env.read, process.spawn and thread CAP001 unresolved-edge accepts can be removed"
+new = "Rust receiver typing for plain-value method calls: clears unresolved-edge env.read, process.spawn, thread and net.connect accepts"
+at = "2026-12-16T16:31:41Z"
+actor = "lognd"
+rev = 1
