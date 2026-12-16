@@ -12,7 +12,6 @@ authors.workspace = true
 workspace = true
 
 [dependencies]
-gob-languages = { version = "0.533.7", path = "../gob-languages" }
 gob-rules = { version = "0.533.7", path = "../gob-rules" }
 gob-symbols = { version = "0.533.7", path = "../gob-symbols" }
 gob-walk = { version = "0.533.7", path = "../gob-walk" }
