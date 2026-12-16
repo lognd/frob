@@ -51,6 +51,9 @@ fn every_refused_old_word_is_shown_as_not_a_keyword() {
             .lines()
             .find(|l| l.starts_with(&format!("| `{word}` |")) && l.contains("not a keyword"))
             .unwrap_or_else(|| panic!("LANGUAGE.md has no `not a keyword` row for `{word}`"));
-        assert!(row.contains(&format!("`{new}`")), "row for `{word}` omits `{new}`");
+        assert!(
+            row.contains(&format!("`{new}`")),
+            "row for `{word}` omits `{new}`"
+        );
     }
 }

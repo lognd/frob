@@ -33,6 +33,7 @@ pub mod ast;
 pub mod binding;
 pub mod check;
 pub mod claim;
+pub mod completeness;
 pub mod directive;
 pub mod dump;
 pub mod fmt;

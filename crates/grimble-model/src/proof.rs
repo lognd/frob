@@ -92,7 +92,6 @@ pub struct Premise {
 
 impl Premise {
     /// An established premise. Crate-private: only an analysis that computed it may say so.
-    #[cfg(test)]
     pub(crate) fn holds() -> Self {
         Self { state: Ok(()) }
     }
@@ -156,6 +155,18 @@ impl Certificate {
         }
     }
 
+    /// A certificate whose premises were computed by an analysis in this crate.
+    pub(crate) fn from_premises(
+        claim: &str,
+        subject: &str,
+        premises: Vec<(PremiseId, Premise)>,
+    ) -> Self {
+        Self {
+            claim: claim.to_string(),
+            subject: subject.to_string(),
+            premises,
+        }
+    }
     /// The premises with their verdicts, in P-number order.
     pub fn premises(&self) -> &[(PremiseId, Premise)] {
         &self.premises
