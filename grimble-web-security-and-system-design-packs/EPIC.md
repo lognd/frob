@@ -2,12 +2,13 @@
 id = "01M43AWG308SDDDQTE35NR79CM"
 title = "grimble web-security and system-design packs"
 type = "epic"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 8
 reporter = "lognd"
 created = "2026-10-04T11:30:45Z"
-updated = "2026-10-04T11:30:45Z"
+updated = "2026-12-16T17:14:41Z"
 idempotency_key = "crunk-plan-gepic"
 labels = ["area:grimble"]
 +++
