@@ -1,0 +1,9 @@
+kind = "create"
+title = "L1 slice: move gob-pattern, grimble-ci and crunk-ingest tree-sitter node walks behind gob-languages and shrink the owners.toml allow list"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+at = "2026-12-16T01:39:36Z"
+actor = "lognd"
+rev = 1
