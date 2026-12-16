@@ -1,0 +1,9 @@
+kind = "create"
+title = "grimble: `at` is a bare keyword in may/forbid but `at=` in accept/exempt; unify on one spelling (LANGUAGE.md 7.1)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+at = "2026-12-16T17:22:26Z"
+actor = "lognd"
+rev = 1
