@@ -826,24 +826,25 @@ fn idempotent_clauses<'a>(cx: &Cx<'a>, n: &'a PlanNode) -> Vec<&'a ClauseResult>
 /// (evidence-strength.md slice 3, step-properties.md 3.1).
 // frob:ticket 01M9WXZ80AX255ZB5S864DVW47
 fn idempotent_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
+    idempotent_targets(cx, n)
+        .and_then(|targets| idempotent_gap(cx, n, &targets))
+        .map(|(detail, undecided)| idempotent_ob(n, detail, undecided))
+        .into_iter()
+        .collect()
+}
+
+/// The symrefs `n` must repeat-test, or `None` when `n` owes no idempotence evidence.
+fn idempotent_targets<'a>(cx: &Cx<'a>, n: &PlanNode) -> Option<BTreeSet<&'a str>> {
     let step_idem = n
         .impl_step
         .as_deref()
         .and_then(|s| cx.nodes.get(s))
         .is_some_and(|s| s.idempotent);
     if !step_idem || n.whole_sorry {
-        return Vec::new();
+        return None;
     }
-    let targets = must_targets(cx, n);
-    if targets.is_empty() {
-        // PLAN004 / SYS004 already report an impl that binds nothing
-        return Vec::new();
-    }
-    let clauses = idempotent_clauses(cx, n);
-    match idempotent_gap(cx, n, &clauses, &targets) {
-        Some((detail, undecided)) => vec![idempotent_ob(n, detail, undecided)],
-        None => Vec::new(),
-    }
+    // PLAN004 / SYS004 already report an impl that binds nothing
+    Some(must_targets(cx, n)).filter(|t| !t.is_empty())
 }
 
 /// The PLAN006 obligation for `n`.
@@ -854,12 +855,8 @@ fn idempotent_ob(n: &PlanNode, detail: String, undecided: bool) -> Ob {
 }
 
 /// What `n` still owes for its idempotent step, as its detail and whether the verdict is undecided; `None` when covered.
-fn idempotent_gap(
-    cx: &Cx<'_>,
-    n: &PlanNode,
-    clauses: &[&ClauseResult],
-    targets: &BTreeSet<&str>,
-) -> Option<(String, bool)> {
+fn idempotent_gap(cx: &Cx<'_>, n: &PlanNode, targets: &BTreeSet<&str>) -> Option<(String, bool)> {
+    let clauses = idempotent_clauses(cx, n);
     if clauses.is_empty() {
         return Some((
             format!(
@@ -869,7 +866,7 @@ fn idempotent_gap(
             false,
         ));
     }
-    let (undecided, mut why) = match unmet_repeat(cx, clauses, targets) {
+    let (undecided, mut why) = match unmet_repeat(cx, &clauses, targets) {
         Ok(()) => return None,
         Err(unmet) => unmet,
     };
