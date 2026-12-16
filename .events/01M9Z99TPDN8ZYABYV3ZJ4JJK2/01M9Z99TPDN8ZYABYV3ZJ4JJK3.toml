@@ -1,0 +1,9 @@
+kind = "create"
+title = "grimble: parse, format and keep the atomic step fact (step-properties 1, slice 3 grammar)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+at = "2026-12-16T11:20:18Z"
+actor = "lognd"
+rev = 1
