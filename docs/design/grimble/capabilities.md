@@ -406,7 +406,7 @@ node api : authenticated {
 | MDL021 | `accept` of a CAP rule without atom, at, owner, until | error |
 | MDL022 | `until=` beyond the maximum horizon | error |
 
-CAP003 stays retired; CAP004 (template excuse) is unchanged. Rule ids CAP006, CAP007 and MDL020-022 are proposed here and are registered by the implementation tickets (section 14).
+CAP003 stays retired; CAP004 (template exemption) is unchanged. Rule ids CAP006, CAP007 and MDL020-022 are proposed here and are registered by the implementation tickets (section 14).
 
 ## 14. Prior art and implementation split
 

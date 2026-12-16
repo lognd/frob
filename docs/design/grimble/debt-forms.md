@@ -72,7 +72,7 @@ accept  = "accept" RULE [ "on" ref ] attrs ";" ;
           (* required: owner until because.  optional: ticket atom at reason *)
 exempt  = "exempt" RULE [ "on" ref ] attrs ";"
           (* required: owner because.  optional: at.  refused: until ticket atom reason *)
-        | "exempt" atom "for" selector "because" "=" string ";" ;   (* template only; today's excuse *)
+        | "exempt" atom "for" selector "because" "=" string ";" ;   (* template only; today's exempt *)
 assumed = "assumed" [ string [ "on" ref ] ] attrs ";" ;
           (* required: owner because.  until: required when nothing is pinned.  optional: ticket *)
 sorry   = "sorry" attrs ;        (* unchanged: no required key; four positions (EF 3) *)

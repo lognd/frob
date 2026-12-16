@@ -40,7 +40,7 @@ Severity column: proposed defaults; Warn rules become Error under
 | SYS009 | SYS-FLOW-END-UNBOUND | P- | Warn | a flow end | no |
 | SYS010 | SYS-CLAIM-WITHOUT-EVIDENCE | P- | Warn | a claim above L1 | no |
 | SYS011 | SYS-VMODEL-LINK-BROKEN | P- | Error | a vmodel `ref` or `runnable` | no |
-| SYS012 | SYS-EXCUSE-GRANT | P+ | Error | a template excuse and an atom | no |
+| SYS012 | SYS-EXCUSE-GRANT | P+ | Error | a template exemption and an atom | no |
 | SYS013 | SYS-UNDECLARED-FLOW | P+ | Error | an import or call edge of the symbol graph | no |
 
 ### 6.1 SYS001 unowned (P-)
@@ -289,38 +289,38 @@ One rule with a `kind` attribute on each finding. All kinds fire from `lo`:
   (MDL014) and the five kernel closure rules (G03, G16).
 - Required mark: none.
 
-### 6.12 SYS012 template excuse contradicts a grant (P+)
+### 6.12 SYS012 template exemption contradicts a grant (P+)
 
 D75 redefines this rule. It is a matrix-build check implemented in G14
 (grimble-capabilities), not in G11 with the other SYS rules; the id stays
 in this family because it was already allocated. Before D75 it checked a
 node-level `excuses` clause against that node's own grants. Node-level
-excuses no longer exist (grmb-spec 4.8, MDL018), so the rule now checks a
-matrix-build TEMPLATE excuse (grmb-spec 4.7, packs-and-plugins.md 6.7) against the
+exemptions no longer exist (grmb-spec 4.8, MDL018), so the rule now checks a
+matrix-build TEMPLATE exemption (grmb-spec 4.7, packs-and-plugins.md 6.7) against the
 grants of the model.
 
-- Subject: a template excuse `exempt A for S` (from a `template` entity or
+- Subject: a template exemption `exempt A for S` (from a `template` entity or
   an enabled pack) and a grant `may A' at G` of some node n in the model.
 - Predicate: A' overlaps A in the atom hierarchy (`A` equals A', is an
-  ancestor of A' as `fs` of `fs.read`, or a descendant) AND the excuse
+  ancestor of A' as `fs` of `fs.read`, or a descendant) AND the exemption
   selection `S` overlaps the grant scope (the grant's `at` selector, by
   default n's `owns` set): some unit is in both `sel(S)` and the grant
   scope, or the overlap cannot be shown empty. All of these are facts of
   the model and the pack: no code is read and no detector can be Unknown
   (the atom must be known: an atom in no registry is MDL016 and the
-  excuse is then not a subject).
-- Fires: the excuse and the grant are both in `lo` (model facts, always
-  Exact). The finding names the template, the excuse, the node and the
+  exemption is then not a subject).
+- Fires: the exemption and the grant are both in `lo` (model facts, always
+  Exact). The finding names the template, the exemption, the node and the
   grant and which to remove: the template says the atom does not apply to
   that code, the grant says the node may use it, and both cannot hold.
-- Certified clean: no overlapping (excuse, grant) pair exists.
+- Certified clean: no overlapping (exemption, grant) pair exists.
 - Unresolved: never, for a known atom. (An overlap that depends on an
   attribute unknown at the adapter's fidelity is decided conservatively
   as overlapping: the contradiction is reported, because the rule reads
   model facts only and a possible overlap is itself a model defect.)
-- Why this rule exists: a template excuse and a grant for the same code
+- Why this rule exists: a template exemption and a grant for the same code
   and atom would make the matrix cell ambiguous (section 7) and let the
-  excuse's reason hide a real grant. It is the model-side twin of CAP004,
+  exemption's reason hide a real grant. It is the model-side twin of CAP004,
   which catches the same contradiction against OBSERVED use.
 - Not this rule: a use observed in excused code is CAP004 (section 12), not SYS012.
 - Required mark: none.

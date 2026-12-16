@@ -8,7 +8,7 @@ Split from [grmb-spec.md](grmb-spec.md) (ticket 01M962VX1CWZTAKRDFXDBDATY2); the
 
 ### 4.7 template (matrix-build templates, D75)
 
-A TEMPLATE is the only place an excuse can be written. It declares how
+A TEMPLATE is the only place an exemption can be written. It declares how
 capability atoms apply across languages and unit kinds in the grimble IR:
 "atom A does not apply to the units S selects, because R". It is not a
 claim about a node. It is a matrix-build declaration that shapes the
@@ -41,7 +41,7 @@ atom      = ident { "." ident } | ident "::" ident { "." ident } ;
 
 `selector` is the grammar of 6.1 and nothing else; it selects UNITS, so
 the predicates `lang(L)`, `kind(k...)` and `attr(name [cmp value])` of
-6.3 decide the languages, unit kinds and attributes the excuse covers
+6.3 decide the languages, unit kinds and attributes the exemption covers
 (`attr(generated_by = "protoc")` is how generated code is told apart; the
 attribute comes from the adapter or from a `grimble:` directive).
 
@@ -56,23 +56,23 @@ Rules.
   MDL008. Reasons are judged by EXC rules, as for other reasons (7).
 - `for SELECTOR` is mandatory: there is no "exempt everywhere". The
   selector has no `at` default; it never defaults to a node's `owns`
-  set, because an excuse is about code, not about an owner.
-- An excuse for A covers A and every descendant atom of A: `exempt
+  set, because an exemption is about code, not about an owner.
+- An exemption for A covers A and every descendant atom of A: `exempt
   fs.write` covers `fs.write` and nothing broader; `exempt fs` covers
-  `fs.read` and `fs.write` (hierarchy, docs/design/grimble/binding.md section 7). An excuse
-  with ARGS is not expressible: an excuse never narrows by argument.
-- An excuse never hides an observed use. If detectors observe the excused
+  `fs.read` and `fs.write` (hierarchy, docs/design/grimble/binding.md section 7). An exemption
+  with ARGS is not expressible: an exemption never narrows by argument.
+- An exemption never hides an observed use. If detectors observe the excused
   atom in covered code, the result is CAP004 (binding.md 7.2), evaluated
-  before the excuse; an uncertain detection is Unresolved, never a pass.
-- An excuse that overlaps a grant `may A` of the model for the same atom
+  before the exemption; an uncertain detection is Unresolved, never a pass.
+- An exemption that overlaps a grant `may A` of the model for the same atom
   (or an ancestor or descendant) is SYS012 (binding.md 6.12): the model
   both permits and declares not-applicable.
-- Every template excuse is listed and counted in `grimble check --json`
+- Every template exemption is listed and counted in `grimble check --json`
   (shared/sibling-contract.md): a `template_excuses` array of
   `{template, atom, selector, because, source}` and a `template_excuses`
   total in the summary, so a reviewer sees the full set at a glance.
 - Not-applicable is unchanged: it remains declared only by detector data
-  (packs-and-plugins.md 6.5), never by a template. A template excuse is `excused`, a
+  (packs-and-plugins.md 6.5), never by a template. A template exemption is `excused`, a
   different cell.
 
 ### 4.8 Removed: the node-level `excuses` clause (MDL018)

@@ -13,7 +13,7 @@ not granted is denied, a blank cell means "denied" and not "not yet
 considered", and an observed use without a grant is CAP001. Cells are:
 uses (detector fired, Exact), undeclared (uses without a grant: CAP001),
 declared-unused (a grant without a use: CAP002), denied (blank: no grant
-and no use; no finding), excused (a matrix-build template excuse covers
+and no use; no finding), excused (a matrix-build template exemption covers
 the unit; shown as excused only when no use is observed, a use in
 excused code is shown as uses and raises CAP004), not-applicable (the
 atom's detector for this language declares the capability impossible,
@@ -29,9 +29,9 @@ Dockerfile or workflow code, naming the unknown atoms; TypeScript, JavaScript
 and C# have detector rows for the process, filesystem, network, environment,
 eval and ffi atoms.
 
-Implementation: `grimble-capabilities` holds the cells (`build`), template excuses and
+Implementation: `grimble-capabilities` holds the cells (`build`), template exemptions and
 CAP004 subjects (`exempt`), and the matrix text and census (`output`); `grimble-bind` derives
-the CAP001 subjects from the matrix. `grimble-bind` emits CAP004 (ticket 01M5A75BSA2RK08ERZERAD5ARW): model `template` excuses are resolved to files, a certain use in excused code is an Error and a May use is Unresolved. The matrix verb is not wired yet. CAP001 severity is per atom (ticket K4EMP90): `[packs.severity]`, else the atom row (a `warn` row or override makes the denied use Unresolved, reason `may-only-owner`, same anchor), else Error; its message carries the row's rationale and safer alternative.
+the CAP001 subjects from the matrix. `grimble-bind` emits CAP004 (ticket 01M5A75BSA2RK08ERZERAD5ARW): model `template` exemptions are resolved to files, a certain use in excused code is an Error and a May use is Unresolved. The matrix verb is not wired yet. CAP001 severity is per atom (ticket K4EMP90): `[packs.severity]`, else the atom row (a `warn` row or override makes the denied use Unresolved, reason `may-only-owner`, same anchor), else Error; its message carries the row's rationale and safer alternative.
 
 CAP001 severity resolution (ticket K4EMP90). The level of a denied use is the first of these that names one:
 
@@ -97,7 +97,7 @@ The cell of `(n, a)` is computed, in this order:
 2. Applicability. Partition `M(n) U Y(n)` by language. If `Det(L, a)` is
    NotApplicable for every language present: `not-applicable`. Identities of a
    language with NotApplicable leave the subject set for the rest.
-3. Observed uses, BEFORE any excuse. Each use is judged on its own against the
+3. Observed uses, BEFORE any exemption. Each use is judged on its own against the
    verdicts of capabilities.md 4.4 (allowed, denied, unresolved,
    deferred); a covered use never masks an uncovered use of the same atom, and
    `covered by a grant` below means the atom, every constrained argument slot,
@@ -192,7 +192,7 @@ The cell of `(n, a)` is computed, in this order:
    Not followed: tuple unpacking (`socketpair`), attribute receivers, and values returned by
    functions.
    Let `E(n, a)` be the identities of the
-   remaining subject set covered by a template excuse for a' covering a
+   remaining subject set covered by a template exemption for a' covering a
    (grmb-spec 4.7, packs-and-plugins.md 6.7); it is empty when no template applies. If
    some `i` in `M(n)` has `Use_lo(i, a)` non-empty:
    - `i` not in `E(n, a)` and covered by a grant at i (`i` in `Grants(n, a)`
@@ -202,7 +202,7 @@ The cell of `(n, a)` is computed, in this order:
      atom is denied, so the observed use is the finding.
    - `i` in `E(n, a)`: the cell is `uses` and CAP004 fires (P+ from `lo`,
      Error) instead of CAP001 for that use (one root cause, one finding),
-     whether or not a grant also covers it. An excuse never masks an
+     whether or not a grant also covers it. An exemption never masks an
      observed use.
 4. Unknown and uncertain. If any remaining language has `None`, or any
    remaining identity has `Use` Unknown, or `H(n)` is non-empty: the cell is
@@ -210,12 +210,12 @@ The cell of `(n, a)` is computed, in this order:
    uncertain identities are in `E(n, a)` (a May or Unknown use there, a
    missing or unavailable detector, F0 or F1 fidelity, an opaque cone), CAP004
    is Unresolved for them with the reason of the failed condition and the
-   cell is `unknown`, never `excused`: an excuse is not evidence of absence.
+   cell is `unknown`, never `excused`: an exemption is not evidence of absence.
 5. Excused. If `E(n, a)` is non-empty and items 3 and 4 did not decide the
    cell, the identities of `E(n, a)` leave the subject set for the rest of the
    computation (their detection was complete and found no use). When every
    remaining identity is in `E(n, a)` the cell is `excused` (with the
-   template name and reason). A template excuse that overlaps a grant `may A'`
+   template name and reason). A template exemption that overlaps a grant `may A'`
    is SYS012 (6.12) and does not change the cell.
 6. Declared-unused. If `Grants(n, a)` is non-empty and the whole grant scope
    is Must-owned, detector-covered (`Some`) and complete: `Use_hi` over the
@@ -289,9 +289,9 @@ A detector row with `detector_kind = none` and `impossible = true` for
 a Markdown file has no `exec`); the declaration carries a reason, is data
 in a pack or in gob-ir (G14, G04), and surfaces as the answer
 `detectors(lang, atom) = NotApplicable`. A model cannot declare an
-atom not applicable and cannot excuse one on a node. Excuses exist only in
+atom not applicable and cannot exemption one on a node. Exemptions exist only in
 matrix-build templates (grmb-spec 4.7, packs-and-plugins.md 6.7), each with a mandatory
-reason, listed and counted in `grimble check --json`, and an excuse never
+reason, listed and counted in `grimble check --json`, and an exemption never
 hides an observed use (CAP004, 7.2 item 3), so a model can never hide a
 measured or unmeasured cell by asserting impossibility or exemption. `not-applicable` is reported in
 the matrix and is never Unresolved.
@@ -353,9 +353,9 @@ this section does not restate them.
 Capabilities are denied by default (D75): a node's ungranted atom is
 denied and its observed use is CAP001; a blank cell means denied. The v1
 practice of waiving irrelevant capabilities with a reason is no longer a
-node clause; it survives only as a matrix-build template excuse (grmb-spec
+node clause; it survives only as a matrix-build template exemption (grmb-spec
 4.7, packs-and-plugins.md 6.7) that shapes how an atom applies to a kind of code, and
-an excuse never masks an observed use (CAP004). Scaling: a new atom
+an exemption never masks an observed use (CAP004). Scaling: a new atom
 needs one registry entry and detectors in the adapters that can
 observe it; until a detector exists the cell is `unknown` (reported,
 never clean), and once a detector ships its first ungranted use is

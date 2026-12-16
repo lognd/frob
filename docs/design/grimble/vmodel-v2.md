@@ -276,7 +276,7 @@ Steps: (1) declare the `system-requirements.md` table in `[[vmodel.tables]]` and
 
 ### 9.1 Migration is nothing
 
-The current syntax is accepted unchanged: five levels, `kind artifact`, `ref "path#anchor"`, `verified_by "path.rs::fn"` and case paths, `satisfies`, `allocates`, `blocked_by`, `verifies`. Everything in v2 is an additive clause (`status`, `owner`, `waive`, decision clauses), a comment directive (`frob:satisfies`, `frob:verifies`) or config; planned evidence is the existing `verified_by sorry` clause, not a directive. MDL012 keeps warning only for spellings already deprecated. Nothing is removed in major 2, and removal of any v1 spelling is a separate, later user decision. The fixture disagreement (`kind requirement; level system` versus the spec's form) is fixed in the corpus by the same PR that touches fixtures.
+The current syntax is accepted unchanged: five levels, `kind artifact`, `ref "path#anchor"`, `verified_by "path.rs::fn"` and case paths, `satisfies`, `verifies` (`refines`, `allocates` and `blocked_by` are deleted, 2.2). Everything in v2 is an additive clause (`status`, `owner`, `waive`, decision clauses), a comment directive (`frob:satisfies`, `frob:verifies`) or config; planned evidence is the existing `verified_by sorry` clause, not a directive. MDL012 keeps warning only for spellings already deprecated. Nothing is removed in major 2, and removal of any v1 spelling is a separate, later user decision. The fixture disagreement (`kind requirement; level system` versus the spec's form) is fixed in the corpus by the same PR that touches fixtures.
 
 ### 9.2 Slice 1: a read-only report
 

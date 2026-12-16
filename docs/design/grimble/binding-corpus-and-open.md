@@ -240,9 +240,9 @@ spans are parts with roles. Model: `node kb : trusted { owns "kb/**";
   non-recursive predicate renamed without touching its clauses has an equal
   Body and is paired at May by SYS008 (when its body is not trivial).
 
-### 9.5 Deny by default and an excuse that cannot hide a use (D75)
+### 9.5 Deny by default and an exemption that cannot hide a use (D75)
 
-Node `frob` (grmb-spec 13) has no grant for `net.listen` and no excuse; the
+Node `frob` (grmb-spec 13) has no grant for `net.listen` and no exemption; the
 model says nothing more. A Rust file under `crates/frob/**` calls
 `TcpListener::bind`. Cell `(frob, net.listen)`: item 3 of 7.2 finds
 `Use_lo` with no covering grant, so the cell is `undeclared` and CAP001
@@ -250,13 +250,13 @@ fires. With the file clean the same cell is `denied` (blank) and nothing
 fires: deny by default makes the blank cell a decision, and CAP003 is
 retired.
 
-Now a model `template gen_proto` excuses `net.listen` for
+Now a model `template gen_proto` exempts `net.listen` for
 `lang(rust) & attr(generated_by = "protoc")` (grmb-spec 4.7). Three
 cases for a generated file `E(n, a)` covers:
 
 | Observed in the generated file | Cell | Finding |
 |---|---|---|
-| no use, typed detector complete | `excused` (template and reason shown) | none; the excuse is listed and counted in `check --json` |
+| no use, typed detector complete | `excused` (template and reason shown) | none; the exemption is listed and counted in `check --json` |
 | `TcpListener::bind` (Must use) | `uses` | CAP004 Error; CAP001 is not also raised (one root cause) |
 | a call the detector reports May, or the file is F1 | `unknown` | CAP004 Unresolved with the reason (`may-use`, `fidelity`, `no-detector`), never a pass |
 
@@ -314,12 +314,12 @@ and the expected findings with reasons.
 | `rules/sys005-vacuous/` | modeled selector over an all-F1 language: required Unresolved `vacuous` |
 | `rules/sys006-matrix/` | the truth table of `S_p`, `S_c`, `S_live` (equal, one behind, both behind), Unknown on each side |
 | `rules/sys007-kinds/` | `facet`, `gone`, `scheme`; F0 and F1 Unresolved |
-| `rules/sys012-hierarchy/` | a template excuse for `fs` against a grant `may fs.read` with overlapping selection; disjoint selections are clean; unknown atom is MDL016, not SYS012 (G14) |
+| `rules/sys012-hierarchy/` | a template exemption for `fs` against a grant `may fs.read` with overlapping selection; disjoint selections are clean; unknown atom is MDL016, not SYS012 (G14) |
 | `rules/cap004/` | an excused atom observed in covered code: CAP004, no CAP001; a May or Unknown use, a missing detector and an F1 file give Unresolved, never a pass; a grant covering the same use still gives CAP004 |
 | `matrix/cells/` | each cell (uses, undeclared, declared-unused, denied, excused, not-applicable, unknown), the May-owner effects (7.2), the `no-code` row |
-| `matrix/not-applicable/` | detector-declared NotApplicable versus a template excuse; a node-level `excuses` is MDL018 |
+| `matrix/not-applicable/` | detector-declared NotApplicable versus a template exemption; a node-level `excuses` is MDL018 |
 | `example/deny-default/` | 9.5: the three template cases and the CAP001 case |
-| `matrix/excuse-order/` | 7.2 order: an observed use in excused code is evaluated before the excuse, so the cell is never `excused` over a use |
+| `matrix/exemption-order/` | 7.2 order: an observed use in excused code is evaluated before the exemption, so the cell is never `excused` over a use |
 | `matrix/aggregate/` | Rust plus Python plus CSS node: the per-language breakdown and the one Unresolved per node |
 | `example/frob-repo/` | the model of grmb-spec 13 over a small copy of this repository: expected rows of 9.1 |
 | `example/ffi/` | 9.2 |
@@ -374,11 +374,11 @@ and the expected findings with reasons.
 
 ### 11.2 Raised by this design
 
-1. SYS012 (RESOLVED by D75, 2026-10-04). The ticket title "excuse without
-   matching grant" was ambiguous. The owner removed node-level excuses
+1. SYS012 (RESOLVED by D75, 2026-10-04). The ticket title "exemption without
+   matching grant" was ambiguous. The owner removed node-level exemptions
    (they exist only in matrix-build templates) and redefined SYS012 as the
-   check that a template excuse does not contradict a grant in the model
-   (6.12), implemented in G14. The alternative reading, an excuse that no
+   check that a template exemption does not contradict a grant in the model
+   (6.12), implemented in G14. The alternative reading, an exemption that no
    detector or grant could involve, is not a rule. The same decision made
    a blank cell mean "denied" (deny by default), retired CAP003 and added
    CAP004 (excused but used, 7.2 item 3).
@@ -444,7 +444,7 @@ This file's ids and rules win. The edits that accompany it:
 | SYS009 SYS-SURFACE | public symbol outside `surface` | SYS014 | reserved |
 | (none) | FOREIGN, decided in docs/design/grimble/grmb-spec.md section 20.1 | SYS001 | new |
 | (none) | conflicting bindings; `SYS-CONTRACT-AMBIGUOUS` | SYS003 | new |
-| (none) | claims without evidence, vmodel links, template excuse versus grant | SYS010, SYS011, SYS012 | new (SYS012 redefined by D75 as a matrix-build check, G14) |
+| (none) | claims without evidence, vmodel links, template exemption versus grant | SYS010, SYS011, SYS012 | new (SYS012 redefined by D75 as a matrix-build check, G14) |
 
 3. grmb-spec.md: the references to SYS001, SYS002, SYS005 and SYS009 in its
    text (MDL005, 4.1, 4.2, 4.3, 6.4, 6.5, 10.3, 13 and 14.1) follow the table
