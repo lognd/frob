@@ -57,4 +57,5 @@ extend node crunk {
   may stdio.write at "crates/crunk/tests/**" because="tests run verbs that print envelopes, reached through gob_cli. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
 
   // thread
-  may thread at "crates/{crunk-check,crunk-gallery,crunk-tailwind}/src/**" because="reached through the gob-exec runner, which reads a child's output on a thread (runner.rs:577), and through gob_check::run (crunk-check lib.rs:185), whose tool start spawns one (gob-check tools.rs:1386); these crates start no thread themselves. Tests are covered by test_scaffolding";}
+  may thread at "crates/{crunk-check,crunk-gallery,crunk-tailwind}/src/**" because="reached through the gob-exec runner, which reads a child's output on a thread (runner.rs:577), and through gob_check::run (crunk-check lib.rs:185), whose tool start spawns one (gob-check tools.rs:1386); these crates start no thread themselves. Tests are covered by test_scaffolding";
+}

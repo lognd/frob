@@ -99,4 +99,5 @@ extend node gob {
   // thread
   may thread at "crates/gob-check/src/tools.rs::start_tools" because="starts each pipeline tool on its own thread (tools.rs:1386)";
   may thread at "crates/gob-exec/src/liveness.rs" because="reads the Windows liveness probe's stdout on a reader thread that ends when the child exits (liveness.rs:75)";
-  may thread at "crates/gob-exec/src/runner.rs" because="drains a child's output on a thread so the runner can enforce its timeout (runner.rs:577)";}
+  may thread at "crates/gob-exec/src/runner.rs" because="drains a child's output on a thread so the runner can enforce its timeout (runner.rs:577)";
+}
