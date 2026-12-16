@@ -1,0 +1,9 @@
+kind = "create"
+title = "L1 slice: PROC002 test-item exemption via adapter test spans so gob-check drops its tree-sitter dependency"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+at = "2026-12-16T01:39:36Z"
+actor = "lognd"
+rev = 1
