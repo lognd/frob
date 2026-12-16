@@ -1,0 +1,9 @@
+kind = "create"
+title = "grimble: read the real event-sourced ticket ledger for accept ticket= exits"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+at = "2026-12-16T16:49:14Z"
+actor = "lognd"
+rev = 1
