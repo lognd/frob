@@ -109,16 +109,21 @@ pub fn tips(root: &Path, branch: &str) -> Vec<(String, String)> {
 pub fn read(root: &Path, branch: &str, wanted: &BTreeSet<String>) -> Result<Standings, ReadError> {
     let repo = Repo::discover(root).map_err(|e| ReadError::NoLedger(e.to_string()))?;
     let tips = ledger_tips(&repo, branch)?;
+    Ok(standings_at(&repo, &tips, wanted))
+}
+
+/// The merged standing of each of `wanted` across the ledger refs `tips`.
+fn standings_at(repo: &Repo, tips: &[(String, Oid)], wanted: &BTreeSet<String>) -> Standings {
     let mut rows = BTreeMap::new();
     for id in wanted {
         let merged = tips
             .iter()
-            .map(|(name, tip)| ticket_at(&repo, name, tip, id))
+            .map(|(name, tip)| ticket_at(repo, name, tip, id))
             .fold(Lookup::Missing, merge);
         tracing::debug!(ticket = %id, standing = ?merged, "ticket standing read");
         rows.insert(id.clone(), merged);
     }
-    Ok(Standings { rows })
+    Standings { rows }
 }
 
 /// The ledger refs that resolve for `branch`, with their tips.

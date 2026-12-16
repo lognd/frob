@@ -801,6 +801,25 @@ fn unmet_repeat(
     Err((undecided, why))
 }
 
+/// The symrefs the realizations of `n` surely bind.
+fn must_targets<'a>(cx: &Cx<'a>, n: &PlanNode) -> BTreeSet<&'a str> {
+    Cx::realizations(n)
+        .filter_map(|a| cx.results.get(a))
+        .flat_map(|r| r.matches.iter())
+        .filter(|(h, _)| h.status == crate::types::Status::Must)
+        .map(|(h, _)| h.symref.as_str())
+        .collect()
+}
+
+/// The resolved `verified_by ... for idempotent` clauses of `n`.
+fn idempotent_clauses<'a>(cx: &Cx<'a>, n: &'a PlanNode) -> Vec<&'a ClauseResult> {
+    n.clauses
+        .iter()
+        .filter(|c| c.realization_kind.is_none() && c.pair == Some(ClauseFor::Idempotent))
+        .filter_map(|c| cx.results.get(c.anchor.as_str()).copied())
+        .collect()
+}
+
 /// PLAN006 for an impl of an `idempotent` step: it owes a test that calls its unit twice with a shared argument.
 ///
 /// The test repeats the call with a shared unmodified argument and asserts on the second result or a later state read
@@ -815,22 +834,12 @@ fn idempotent_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
     if !step_idem || n.whole_sorry {
         return Vec::new();
     }
-    let targets: BTreeSet<&str> = Cx::realizations(n)
-        .filter_map(|a| cx.results.get(a))
-        .flat_map(|r| r.matches.iter())
-        .filter(|(h, _)| h.status == crate::types::Status::Must)
-        .map(|(h, _)| h.symref.as_str())
-        .collect();
+    let targets = must_targets(cx, n);
     if targets.is_empty() {
         // PLAN004 / SYS004 already report an impl that binds nothing
         return Vec::new();
     }
-    let clauses: Vec<&ClauseResult> = n
-        .clauses
-        .iter()
-        .filter(|c| c.realization_kind.is_none() && c.pair == Some(ClauseFor::Idempotent))
-        .filter_map(|c| cx.results.get(c.anchor.as_str()).copied())
-        .collect();
+    let clauses = idempotent_clauses(cx, n);
     let fire = |detail: String, undecided: bool| {
         let mut ob = Ob::new("PLAN006", "uncovered_fact", n, detail);
         ob.undecided = undecided;
@@ -1528,11 +1537,16 @@ pub fn report(model: &Model, rel: &Relation) -> PlanReport {
 mod derived_sorry_tests {
     use super::*;
 
-    fn plan_json(written: bool, skip: Option<Value>) -> Value {
+    fn evidence_json(skip: Option<Value>) -> Value {
         let mut ev = json!({"clause": "c", "for": "idempotent", "unit": "t/test_a.py::test_x"});
         if let Some(s) = skip {
             ev["skip"] = s;
         }
+        ev
+    }
+
+    fn plan_json(written: bool, skip: Option<Value>) -> Value {
+        let ev = evidence_json(skip);
         let mut plan = json!({"evidence": [ev, ev.clone()]});
         if written {
             plan["sorry"] = json!(true);
