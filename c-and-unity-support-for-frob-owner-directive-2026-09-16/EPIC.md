@@ -2,12 +2,13 @@
 id = "01M2KR6WD1KXN9PGT16RCMBYFN"
 title = "C# and Unity support for frob (owner directive 2026-09-16)"
 type = "epic"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "low"
 points = 1
 reporter = "agent"
 created = "2026-09-16T00:00:00Z"
-updated = "2026-10-04T22:22:23Z"
+updated = "2026-12-16T17:14:37Z"
 aliases = ["T-4513"]
 labels = ["v1-cluster:D2", "triage:accepted"]
 scope = ["tickets/T-CSUNITY-EPIC/**"]
