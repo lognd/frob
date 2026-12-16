@@ -12,12 +12,12 @@ node crunk : trusted {
   owns "crates/crunk-*/**";
   owns "crates/crunk/**";
   accept CAP001 atom="env.read" owner=lognd until=2027-03-10 because="the callee receiver type is not statically resolved yet (Rust receiver typing); the use is expected and reviewed" reason="unresolved-edge";
-  accept CAP001 atom="ffi" at="crates/crunk-spec/tests/it/spec.rs" owner=lognd until=2027-03-10 because="test helpers in this file reach gob-fs O_NONBLOCK through calls whose receiver type is not resolved; the use is read-only file opens" reason="unresolved-edge";
-  accept CAP001 atom="ffi" at="crates/crunk/tests/it/parity.rs" owner=lognd until=2027-03-10 because="test helpers in this file reach gob-fs O_NONBLOCK through calls whose receiver type is not resolved; the use is read-only file opens" reason="unresolved-edge";
+  accept CAP001 atom="ffi" at="crates/crunk-spec/tests/it/spec.rs" owner=lognd until=2027-03-10 because="`load(..)` at spec.rs:651 (a crunk.toml loader call) is matched to gob-fs O_NONBLOCK by an unresolved receiver" reason="unresolved-edge";
+  accept CAP001 atom="ffi" at="crates/crunk/tests/it/parity.rs" owner=lognd until=2027-03-10 because="`observe(..)` and `judge(..)` (parity.rs:45, 47, 95, 109, 110, 112) are matched to gob-fs O_NONBLOCK by an unresolved receiver" reason="unresolved-edge";
   accept CAP001 atom="net.connect" at="crates/crunk/src/rename.rs" owner=lognd until=2027-03-10 because="`.get` on a toml table in edit_token_file is read as a network call because the receiver type is not resolved; the function only edits a token file" reason="unresolved-edge";
-  accept CAP001 atom="rng" at="crates/crunk/tests/it/parity.rs" owner=lognd until=2027-03-10 because="the parity helpers (observe, judge) reach gob-time retry jitter (RandomState) through calls whose receiver type is not resolved; test code, no secret use" reason="unresolved-edge";
-  accept CAP001 atom="stdio.write" at="crates/crunk-spec/tests/it/parity.rs" owner=lognd until=2027-03-10 because="the `ok` test helper runs a verb that prints through gob-cli and gob-log, reached through calls whose receiver type is not resolved; test output only" reason="unresolved-edge";
-  accept CAP001 atom="stdio.write" at="crates/crunk-spec/tests/it/spec.rs" owner=lognd until=2027-03-10 because="the `ok` test helper runs a verb that prints through gob-cli and gob-log, reached through calls whose receiver type is not resolved; test output only" reason="unresolved-edge";
+  accept CAP001 atom="rng" at="crates/crunk/tests/it/parity.rs" owner=lognd until=2027-03-10 because="`observe(..)` and `judge(..)` (parity.rs:45, 47, 95, 109, 110, 112) are matched to gob-time retry jitter (RandomState) by an unresolved receiver" reason="unresolved-edge";
+  accept CAP001 atom="stdio.write" at="crates/crunk-spec/tests/it/parity.rs" owner=lognd until=2027-03-10 because="the `ok(..)` helper (parity.rs:93) runs a verb in-process whose gob-cli/gob-log output is matched by an unresolved receiver" reason="unresolved-edge";
+  accept CAP001 atom="stdio.write" at="crates/crunk-spec/tests/it/spec.rs" owner=lognd until=2027-03-10 because="the `ok(..)` helper (spec.rs:20, 183, 207 and the later call sites) runs a verb in-process whose gob-cli/gob-log output is matched by an unresolved receiver" reason="unresolved-edge";
 }
 
 /// The ticket goblin.
@@ -26,8 +26,8 @@ node frob : trusted {
   clearance Internal;
   owns "crates/frob-*/**";
   owns "crates/frob/**";
-  accept CAP001 atom="ffi" at="crates/frob-release/tests/it/adopt.rs" owner=lognd until=2027-03-10 because="the `fixture` helper reaches gob-fs O_NONBLOCK through calls whose receiver type is not resolved; test code opening fixture files" reason="unresolved-edge";
-  accept CAP001 atom="ffi" at="crates/frob-release/tests/it/rel001.rs" owner=lognd until=2027-03-10 because="the `fixture` helper reaches gob-fs O_NONBLOCK through calls whose receiver type is not resolved; test code opening fixture files" reason="unresolved-edge";
+  accept CAP001 atom="ffi" at="crates/frob-release/tests/it/adopt.rs" owner=lognd until=2027-03-10 because="`fixture(..)` (adopt.rs:15, 50, 70) is matched to gob-fs O_NONBLOCK by an unresolved receiver" reason="unresolved-edge";
+  accept CAP001 atom="ffi" at="crates/frob-release/tests/it/rel001.rs" owner=lognd until=2027-03-10 because="`fixture(..)` (rel001.rs:30 to 319, eleven call sites) is matched to gob-fs O_NONBLOCK by an unresolved receiver" reason="unresolved-edge";
   accept CAP001 atom="net.connect" at="crates/frob-land/src/train_state.rs" owner=lognd until=2027-03-10 because="`.get` on a parsed value in TrainStore.load_run is read as a network call because the receiver type is not resolved; the function reads the train run file" reason="unresolved-edge";
   accept CAP001 atom="net.connect" at="crates/frob-release/src/bump.rs" owner=lognd until=2027-03-10 because="`.get` on a toml table in inherit is read as a network call because the receiver type is not resolved; the function edits Cargo.toml version inheritance" reason="unresolved-edge";
 }
@@ -47,10 +47,10 @@ node grimble : trusted {
   clearance Internal;
   owns "crates/grimble-*/**";
   owns "crates/grimble/**";
-  accept CAP001 atom="ffi" at="crates/grimble-ci/tests/rules.rs" owner=lognd until=2027-03-10 because="the `run` helper of the rule tests reaches gob-fs O_NONBLOCK through calls whose receiver type is not resolved; test code" reason="unresolved-edge";
+  accept CAP001 atom="ffi" at="crates/grimble-ci/tests/rules.rs" owner=lognd until=2027-03-10 because="`run(..)` (rules.rs:41 to 1221, 23 call sites) runs the grimble rule checks and is matched to gob-fs O_NONBLOCK by an unresolved receiver" reason="unresolved-edge";
   accept CAP001 atom="process.spawn" owner=lognd until=2027-03-10 because="the callee receiver type is not statically resolved yet (Rust receiver typing); the use is expected and reviewed" reason="unresolved-edge";
-  accept CAP001 atom="rng" at="crates/grimble-ci/tests/rules.rs" owner=lognd until=2027-03-10 because="the `run` helper of the rule tests reaches gob-time retry jitter (RandomState) through calls whose receiver type is not resolved; test code" reason="unresolved-edge";
-  accept CAP001 atom="stdio.write" at="crates/grimble-ci/tests/rules.rs" owner=lognd until=2027-03-10 because="the `run` helper of the rule tests reaches gob-cli and gob-log output through calls whose receiver type is not resolved; test code" reason="unresolved-edge";
+  accept CAP001 atom="rng" at="crates/grimble-ci/tests/rules.rs" owner=lognd until=2027-03-10 because="`run(..)` (rules.rs:41 to 1221, 23 call sites) runs the grimble rule checks and is matched to gob-time retry jitter (RandomState) by an unresolved receiver" reason="unresolved-edge";
+  accept CAP001 atom="stdio.write" at="crates/grimble-ci/tests/rules.rs" owner=lognd until=2027-03-10 because="`run(..)` (rules.rs:41 to 1221) runs the grimble rule checks in-process and is matched to gob-cli/gob-log output by an unresolved receiver" reason="unresolved-edge";
 }
 
 /// Everything that is not product code: tests and parity corpora, docs, notes, packs, packaging, CI, fuzz targets, scripts and root metadata.
@@ -74,13 +74,13 @@ node repo_support : trusted {
   owns "proofs/**";
   owns "scripts/**";
   owns "tests/**";
-  accept CAP001 atom="clock" at=".github/scripts/ensure-ledger-refs.sh" owner=lognd until=2027-03-10 because="git and fuzz-target calls in this file reach gob-exec and gob-fs timing through calls whose receiver type is not resolved" reason="unresolved-edge";
-  accept CAP001 atom="clock" at="fuzz/fuzz_targets/directives.rs" owner=lognd until=2027-03-10 because="git and fuzz-target calls in this file reach gob-exec and gob-fs timing through calls whose receiver type is not resolved" reason="unresolved-edge";
-  accept CAP001 atom="clock" at="packaging/smoke/fixture-loop.sh" owner=lognd until=2027-03-10 because="git and fuzz-target calls in this file reach gob-exec and gob-fs timing through calls whose receiver type is not resolved" reason="unresolved-edge";
-  accept CAP001 atom="env.read" at=".github/scripts/ensure-ledger-refs.sh" owner=lognd until=2027-03-10 because="git and fuzz-target calls in this file reach gob-exec and gob-cli environment reads through calls whose receiver type is not resolved" reason="unresolved-edge";
-  accept CAP001 atom="env.read" at="fuzz/fuzz_targets/directives.rs" owner=lognd until=2027-03-10 because="git and fuzz-target calls in this file reach gob-exec and gob-cli environment reads through calls whose receiver type is not resolved" reason="unresolved-edge";
-  accept CAP001 atom="env.read" at="packaging/smoke/fixture-loop.sh" owner=lognd until=2027-03-10 because="git and fuzz-target calls in this file reach gob-exec and gob-cli environment reads through calls whose receiver type is not resolved" reason="unresolved-edge";
-  accept CAP001 atom="ffi" at="fuzz/fuzz_targets/crunk_toml.rs" owner=lognd until=2027-03-10 because="the fuzz target calls parse_spec, which reaches gob-fs O_NONBLOCK through a call whose receiver type is not resolved; the one call in this file" reason="unresolved-edge";
+  accept CAP001 atom="clock" at=".github/scripts/ensure-ledger-refs.sh" owner=lognd until=2027-03-10 because="the `git fetch` and `git update-ref` lines (ensure-ledger-refs.sh:29-30) are matched to the gob-exec runner timeout and sleep (Instant::now, thread::sleep) by an unresolved callee; the script only runs git and sleeps nowhere" reason="unresolved-edge";
+  accept CAP001 atom="clock" at="fuzz/fuzz_targets/directives.rs" owner=lognd until=2027-03-10 because="`extract_file(..)` and `.scan(..)` (directives.rs:21, 23) are matched to gob-languages parse timing (Instant::now) by an unresolved receiver; the fuzz target reads no clock" reason="unresolved-edge";
+  accept CAP001 atom="clock" at="packaging/smoke/fixture-loop.sh" owner=lognd until=2027-03-10 because="the `git init/config/add/commit` lines and the `has` checks (fixture-loop.sh:50-135) are matched to the gob-exec runner timeout and sleep by an unresolved callee; the script only runs git and greps output, with no timing" reason="unresolved-edge";
+  accept CAP001 atom="env.read" at=".github/scripts/ensure-ledger-refs.sh" owner=lognd until=2027-03-10 because="the `git fetch` and `git update-ref` lines (ensure-ledger-refs.sh:29-30) are matched to the gob-exec runner environment reads (vars_os, var_os, current_dir, current_exe) by an unresolved callee; the script reads no variable beyond its own `name`" reason="unresolved-edge";
+  accept CAP001 atom="env.read" at="fuzz/fuzz_targets/directives.rs" owner=lognd until=2027-03-10 because="`extract_file(..)` and `.len(..)` (directives.rs:17-30) are matched to gob-cli env.rs var_os by an unresolved receiver; the fuzz target reads no environment variable" reason="unresolved-edge";
+  accept CAP001 atom="env.read" at="packaging/smoke/fixture-loop.sh" owner=lognd until=2027-03-10 because="the `git init/config/add/commit` lines and the `has` checks (fixture-loop.sh:50-135) are matched to the gob-exec runner environment reads by an unresolved callee; the script only runs git and greps output" reason="unresolved-edge";
+  accept CAP001 atom="ffi" at="fuzz/fuzz_targets/crunk_toml.rs" owner=lognd until=2027-03-10 because="`parse_spec(..)` (crunk_toml.rs:11) is matched to gob-fs O_NONBLOCK by an unresolved receiver; it parses an in-memory string and opens no file" reason="unresolved-edge";
   accept CAP001 atom="unknown-callee" owner=lognd until=2027-03-10 because="the callee receiver type is not statically resolved yet (Rust receiver typing); the use is expected and reviewed" reason="unresolved-edge";
   may fs.read because="repo support code (tests, scripts, packaging, fuzz targets) reads the repository tree and fixtures";
   may fs.write because="repo support code (tests, scripts, packaging) writes temp dirs, generated files and build outputs";
