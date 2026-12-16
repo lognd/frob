@@ -7,12 +7,11 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use semver::Version;
 use serde::{Deserialize, Serialize};
 use ureq::Agent;
 use ureq::http::{Request, header};
 
-use super::identity::DevRelease;
+use super::identity::{DevRelease, Version};
 
 /// GitHub API root.
 pub const API_ROOT: &str = "https://api.github.com";
@@ -504,6 +503,7 @@ pub struct Pick {
 
 /// The version a tag names: `frob-v0.533.4`, `crunk-v1.2.3` and `v1.2.3` all parse.
 // frob:ticket 01M9N1GDHZEJJE83AZY2VQ4D4F
+// frob:ticket 01M9YR4XBVZZV3B24GC30RD5AP
 #[must_use]
 pub fn tag_version(tag: &str) -> Option<Version> {
     let rest = tag

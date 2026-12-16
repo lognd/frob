@@ -360,7 +360,7 @@ fn pinned_version_installs_exactly_that_release_even_older() {
         .with_stable("0.533.2")
         .with_stable("0.533.4");
     let e = env(dir.path(), "0.533.4", "", "", &[]);
-    let v = semver::Version::parse("0.533.2").expect("version");
+    let v = super::identity::Version::parse("0.533.2").expect("version");
     let data = run(&fake, &e, &opts(Channel::Pinned(v))).expect("pinned");
     assert_eq!(data.tools[0].action, Action::Updated);
     assert_eq!(read(&e.exe), new_bytes("frob-v0.533.2"));

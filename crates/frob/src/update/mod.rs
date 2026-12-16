@@ -18,10 +18,9 @@ use gob_cli::{CliError, Command, Context, Outcome, Payload, Refusal, RefusalClas
 use gob_exec::{Limits, Program, Runner, find_sibling};
 use gob_path::Shown;
 use schemars::JsonSchema;
-use semver::Version;
 use serde::Serialize;
 
-use self::identity::{Build, Channel, Verdict, Why, decide, same_commit};
+use self::identity::{Build, Channel, Verdict, Version, Why, decide, same_commit};
 use self::install::{InstallError, Managed, managed_by};
 use self::source::{
     Catalog, GithubSource, PRODUCTS, Pick, Product, ReleaseSource, SourceError, dev_release,
@@ -714,6 +713,7 @@ impl Command for UpdateVerb {
     }
 
     // frob:ticket 01M9N1GDHZEJJE83AZY2VQ4D4F
+    // frob:ticket 01M9YR4XBVZZV3B24GC30RD5AP
     fn run(&self, ctx: &Context) -> Outcome<UpdateData> {
         let a = &self.args;
         let channel = match (&a.pin, a.nightly) {

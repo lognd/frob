@@ -5,7 +5,87 @@
 //! `X.Y.Z` and before stable `X.Y.(Z+1)`; two dev builds order by commit time. Nothing here touches
 //! the network: the caller supplies the release facts it fetched.
 
-use semver::Version;
+use std::cmp::Ordering;
+use std::fmt;
+
+/// A strict `SemVer` 2.0 version, read and ordered by the version-literal owner (`gob-version`).
+///
+/// Ordering is `SemVer` precedence with build metadata as the final tie-break, so two versions are
+/// equal only when their text is the same version.
+#[derive(Debug, Clone)]
+pub struct Version(gob_version::Version);
+
+impl Version {
+    /// Parse strict `MAJOR.MINOR.PATCH[-pre][+build]`; anything else (a `v` prefix, a partial, a PEP 440 spelling) is refused.
+    ///
+    /// # Errors
+    ///
+    /// The reason the text is not a strict `SemVer` version.
+    // frob:ticket 01M9YR4XBVZZV3B24GC30RD5AP
+    pub fn parse(text: &str) -> Result<Self, gob_version::VersionError> {
+        gob_version::parse_semver(text).map(Self)
+    }
+}
+
+/// Build metadata ordering: dot-separated identifiers, numbers before text, a prefix before its extension.
+// frob:ticket 01M9YR4XBVZZV3B24GC30RD5AP
+fn cmp_build(left: Option<&str>, right: Option<&str>) -> Ordering {
+    let (Some(lhs), Some(rhs)) = (left, right) else {
+        return left.is_some().cmp(&right.is_some());
+    };
+    let is_num = |id: &str| id.bytes().all(|byte| byte.is_ascii_digit());
+    let mut lids = lhs.split('.');
+    let mut rids = rhs.split('.');
+    loop {
+        let order = match (lids.next(), rids.next()) {
+            (Some(lid), Some(rid)) => match (is_num(lid), is_num(rid)) {
+                (true, true) => {
+                    let (lid, rid) = (lid.trim_start_matches('0'), rid.trim_start_matches('0'));
+                    lid.len().cmp(&rid.len()).then_with(|| lid.cmp(rid))
+                }
+                (true, false) => Ordering::Less,
+                (false, true) => Ordering::Greater,
+                (false, false) => lid.cmp(rid),
+            },
+            (lid, rid) => return lid.is_some().cmp(&rid.is_some()),
+        };
+        if order != Ordering::Equal {
+            return order;
+        }
+    }
+}
+
+impl Ord for Version {
+    // frob:ticket 01M9YR4XBVZZV3B24GC30RD5AP
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.0
+            .cmp_precedence(&other.0)
+            .then_with(|| cmp_build(self.0.build.as_deref(), other.0.build.as_deref()))
+    }
+}
+
+impl PartialOrd for Version {
+    // frob:ticket 01M9YR4XBVZZV3B24GC30RD5AP
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl PartialEq for Version {
+    // frob:ticket 01M9YR4XBVZZV3B24GC30RD5AP
+    fn eq(&self, other: &Self) -> bool {
+        self.cmp(other) == Ordering::Equal
+    }
+}
+
+impl Eq for Version {}
+
+impl fmt::Display for Version {
+    // frob:ticket 01M9YR4XBVZZV3B24GC30RD5AP
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0.raw)
+    }
+}
 
 /// Separator between the base version and the commit in a dev build's version text.
 const DEV_MARK: &str = "-dev+";
@@ -32,6 +112,7 @@ impl Build {
     ///
     /// A message when the version text has no parseable base version.
     // frob:ticket 01M9N1GDHZEJJE83AZY2VQ4D4F
+    // frob:ticket 01M9YR4XBVZZV3B24GC30RD5AP
     pub fn parse(version: &str, head: &str, time: &str) -> Result<Self, String> {
         let (base_text, short) = match version.split_once(DEV_MARK) {
             Some((base, sha)) => (base, Some(sha)),
