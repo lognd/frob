@@ -1,0 +1,10 @@
+kind = "create"
+title = "Burn down the 66 DUP005 structural clones grandfathered in frob-baseline.toml"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+idempotency_key = "dup005-burndown-01"
+at = "2026-12-16T19:36:17Z"
+actor = "lognd"
+rev = 1
