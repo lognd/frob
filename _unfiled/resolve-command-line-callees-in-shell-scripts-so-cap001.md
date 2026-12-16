@@ -7,5 +7,7 @@ priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-16T15:28:04Z"
-updated = "2026-12-16T15:28:04Z"
+updated = "2026-12-16T16:32:06Z"
 +++
+
+Command lines in shell scripts (the version-control calls in ensure-ledger-refs.sh and fixture-loop.sh) are resolved to gob-exec runner clock, env.read and thread leaves by an unresolved callee. Resolve shell command callees to the external tool. Verify: delete the clock, env.read and thread accepts at those two scripts in design/model.grmb and grimble check raises no CAP001 there.
