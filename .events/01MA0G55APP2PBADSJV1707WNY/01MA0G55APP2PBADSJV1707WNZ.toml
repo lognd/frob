@@ -1,0 +1,9 @@
+kind = "create"
+title = "Test scope for capability claims: a test-profile catalogue decided by reach and compiled target, with a proof that test-only units are absent from the shipped product"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+at = "2026-12-16T22:39:19Z"
+actor = "lognd"
+rev = 1
