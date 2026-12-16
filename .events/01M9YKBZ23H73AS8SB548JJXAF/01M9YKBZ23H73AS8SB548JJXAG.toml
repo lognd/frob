@@ -1,0 +1,9 @@
+kind = "create"
+title = "boundary whose verified_by is only cited (resolves to non-test units) raises VMOD014 and does not satisfy the boundary"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+at = "2026-12-16T04:56:59Z"
+actor = "lognd"
+rev = 1
