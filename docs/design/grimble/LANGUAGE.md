@@ -54,7 +54,7 @@ Only the clause name, what it is for and its status. Types and multiplicity are 
 |---|---|---|---|---|
 | every entity | `alias`, `renamed_from`, `attr`, `/// doc` | names, user attributes, the doc facet | adopted | [grmb-entities 4](grmb-entities.md) |
 | every entity | `verified_by` | the one evidence clause (section 5) | adopted | [grmb-entities 4](grmb-entities.md) |
-| every entity | `accept`, `defer`, `hotfix` | exception clauses (section 4) | adopted; `defer` removal planned, `hotfix` open | [SE 7.1](grmb-selectors-exceptions.md), [DF 5](debt-forms.md) |
+| every entity | `accept` | exception clauses (section 4) | adopted; `defer` and `hotfix` were removed pre-v1 (write `accept`) | [SE 7.1](grmb-selectors-exceptions.md), [DF 5](debt-forms.md) |
 | `node` | `: TRUST` | `foreign` < `authenticated` < `trusted`; required | adopted | [grmb-entities 4.1](grmb-entities.md) |
 | `node` | `kind` | `component store queue cache gateway external test`; default `component` | adopted | [grmb-entities 4.1](grmb-entities.md) |
 | `node` | `clearance` | highest label that may rest here; `Public` < `Internal` < `Pii` < `Secret`; default `Secret` | adopted; **required with no default** is planned (ruling E) | [grmb-entities 4.1](grmb-entities.md), [BD 2](boundaries.md) |
@@ -65,14 +65,14 @@ Only the clause name, what it is for and its status. Types and multiplicity are 
 | `flow` | `label` (required), `rate`, `age`, `size`, `producer`, `consumer`, `contract` | data label, quantities, code ends | adopted | [grmb-entities 4.2](grmb-entities.md) |
 | `flow` | `transport` | parsed, folded, value-checked; no rule consumes it yet | adopted (parsed); kept for the link rule (reserved-words.md RW5); `growth`, `fanout`, `condition` deleted (RW1) | [LA 5.1](language-audit.md) |
 | `contract` | `shape` (required), `versioning` | the data shape | adopted | [grmb-entities 4.3](grmb-entities.md) |
-| `claim` | `noflow`, `reach`, `never ... uses`, `bound`, `attests` | the proposition | adopted; `attests` removal planned | [grmb-entities 4.4](grmb-entities.md), [DF 4.2](debt-forms.md) |
+| `claim` | `noflow`, `reach`, `never ... uses`, `bound` | the proposition | adopted; `attests` was removed pre-v1 (write `assumed`) | [grmb-entities 4.4](grmb-entities.md), [DF 4.2](debt-forms.md) |
 | `claim` | `proof Ln` | required rung | adopted; removal planned (ES 11, decided) | [ES 8](evidence-strength.md) |
 | `claim` | `assumed` | owner-asserted fact (section 4) | adopted | [grmb-entities 4.4](grmb-entities.md) |
 | `claim` | `always S uses A` | positive counterpart of `never` | open (failed the blind poll; DS 7 item 1) | [DS 3.1](distributed-stacks.md), [LA 5.3](language-audit.md) |
 | `vmodel` | `kind`, `level`, `ref`, `runnable`, `manual`, `satisfies`, `verifies`, `decides`, `supersedes` | row kind, level, identity, edges | adopted; `kind`, `level`, `runnable`, `manual`, `verifies` removal planned (ES 3, 8); `refines`, `allocates`, `blocked_by` deleted (reserved-words.md RW3) | [grmb-entities 4.5](grmb-entities.md), [V2 2.2](vmodel-v2.md) |
 | owner of evidence | `critical;` | the obligation needs two kinds of evidence | planned (ES 11 decided; scope by need: CP 13 answer 4) | [ES 5](evidence-strength.md), [CP 9](code-proofs.md) |
 | `boundary` | see section 6 | | | [BD](boundaries.md) |
-| `template` | `excuse ATOM for SEL because=` | the atom does not apply to the selected units | adopted; spelled `exempt` (dev-next) | [grmb-grammar-scoping 4.7](grmb-grammar-scoping.md) |
+| `template` | `excuse ATOM for SEL because=` | the atom does not apply to the selected units | adopted; spelled `exempt` (`excuse` is refused) | [grmb-grammar-scoping 4.7](grmb-grammar-scoping.md) |
 | `system` | `ambient POLICY`, `non_goal` | fault policy; out of scope | adopted; spelled `on_fault` (dev-next) | [planning-ambient-faults 15.1](planning-ambient-faults.md) |
 | `goal` | variants, `one_of [exclusive]`, `requires` | keyed variant sets | adopted | [grmb-planning-grammar 11.4](grmb-planning-grammar.md) |
 | `step` | `: [closed or open] { variants }` | outcome set; default `{ ok }`, default `closed` | adopted | [grmb-planning-grammar 11.5](grmb-planning-grammar.md) |
@@ -120,7 +120,7 @@ Reserved words (63 in `KEYWORDS`, generated; edit `keywords.rs`, not this list):
 | `noflow`, `reach` | no path, or some path, between nodes over declared flows | adopted | B pass; R `isolated` | [grmb-entities 4.4](grmb-entities.md) |
 | `never` | `never N uses A`: a negative guarantee over code | adopted | pass | [CAP 8.2](capabilities.md) |
 | `bound` | a quantity limit | adopted (every `bound` is Unresolved today) | B pass | [grmb-entities 4.4](grmb-entities.md) |
-| `attests` | an owner's sentence with no proposition | adopted; removal planned (becomes `assumed "..."`) | B pass | [DF 4.2](debt-forms.md) |
+| `attests` | an owner's sentence with no proposition | not a keyword: removed pre-v1; refused with MDL000 naming `assumed` (`renamed_word`) | B pass | [DF 4.2](debt-forms.md) |
 | `assumed` | a fact outside the tool's view, taken as true | adopted | pass both | [DF 1](debt-forms.md) |
 | `proof` | required rung `L1..L5` | adopted; removal planned | B weak | [ES 8](evidence-strength.md) |
 | `evidence`, `tests`, `runnable`, `manual`, `level`, `vmodel`, `ref` | major-2 evidence and V-model spellings | adopted; removal planned with `artifact` and `decision` (`ref` stays as identity) | - | [ES 3 and 8](evidence-strength.md) |
@@ -129,11 +129,11 @@ Reserved words (63 in `KEYWORDS`, generated; edit `keywords.rs`, not this list):
 | `boundary`, `endorse`, `declassify` | the only legal trust or label change, on one flow | adopted | B pass; R `gate`, `promote` | [BD 1](boundaries.md) |
 | `when` | boundary predicate text | adopted; removed by ruling B (still parsed) | B wrong, R fail | [BD 1](boundaries.md) |
 | `accept` | a true finding stands until a date | adopted | B pass; R `waiver` | [DF 1](debt-forms.md) |
-| `defer` | a finding parked on a ticket | adopted; removal planned (`accept ticket=`) | B could not tell it from `hotfix` | [DF 4.2](debt-forms.md) |
-| `hotfix` | a quick fix to revisit | adopted; removal open (DF 8 item 2) | as `defer` | [DF 4.2](debt-forms.md) |
-| `excuse` | template: the atom does not apply | adopted; renamed `exempt` (dev-next) | R gave `exempt` | [KR 2](keyword-renames.md) |
+| `defer` | a finding parked on a ticket | not a keyword: removed pre-v1; refused with MDL000 naming `accept` (`accept ticket=`) | B could not tell it from `hotfix` | [DF 4.2](debt-forms.md) |
+| `hotfix` | a quick fix to revisit | not a keyword: removed pre-v1; refused with MDL000 naming `accept` | as `defer` | [DF 4.2](debt-forms.md) |
+| `excuse` | template: the atom does not apply | not a keyword: renamed to `exempt` pre-v1, no alias; refused with MDL000 naming `exempt` | R gave `exempt` | [KR 2](keyword-renames.md) |
 | `exempt` | this rule or atom does not apply here, permanently | atom form adopted (dev-next); rule form open (DF 8 item 1) | pass (CP); new forms not polled | [DF 4.1](debt-forms.md) |
-| `excuses` | node-level form removed by D75 | removed (still parsed, MDL018) | - | [grmb-grammar-scoping 4.8](grmb-grammar-scoping.md) |
+| `excuses` | node-level form removed by D75 | not a keyword: removed by D75; refused with MDL000 naming `exempt` | - | [grmb-grammar-scoping 4.8](grmb-grammar-scoping.md) |
 | `template`, `extend` | reusable node shape; add list clauses | adopted | B pass | [grmb-grammar-scoping 4.7, 4.9](grmb-grammar-scoping.md) |
 | `pack`, `version`, `digest` | pinned vocabulary pack | adopted | - | [grmb-entities 4.6](grmb-entities.md) |
 | `module`, `part`, `of`, `namespace`, `as`, `alias`, `renamed_from`, `attr`, `for`, `on` | structure and identity | adopted | - | [grmb-lexical 3](grmb-lexical.md), [grmb-grammar-scoping 5](grmb-grammar-scoping.md) |
@@ -200,15 +200,15 @@ The decided vocabulary is four words ([DF 1](debt-forms.md); owner ruling D of [
 |---|---|---|---|---|
 | `sorry` | this is owed and not there | temporary: a release ends it | none (`because`, `until`, `ticket`, `owner` optional) | adopted. The fourth position `verified_by sorry` is planned (EF decision 3) |
 | `accept` | this finding is true and stands for now | temporary: a date, optionally a ticket | `owner`, `until`, `because`; `atom=` for CAP001 and CAP002 | adopted. `ticket=` as an earlier exit is planned (DF 4.2) |
-| `exempt` | this rule or atom does not apply here, by decision | permanent: `until=` and `ticket=` are refused | atom form: `for`, `because`. Rule form: `owner`, `because` | atom form adopted (dev-next; `excuse` on `experimental`). Rule form open (DF 8 item 1) |
+| `exempt` | this rule or atom does not apply here, by decision | permanent: `until=` and `ticket=` are refused | atom form: `for`, `because`. Rule form: `owner`, `because` | atom form adopted (dev-next; `excuse` refused). Rule form open (DF 8 item 1) |
 | `assumed` | a fact outside the tool's view is taken as true | until its pin changes, or its date | `owner`, `because`; `until` unless something is pinned | adopted on a claim (`because`, `until`, `owner` required today). Statement form and pin rule planned (DF 4.2; DF 8 item 5 open) |
 
 | Other form | Status | Source |
 |---|---|---|
-| `defer RULE ticket=` | adopted; removal planned: write `accept RULE ticket= owner= until= because=` | [DF 5](debt-forms.md) |
-| `hotfix RULE ticket=` | adopted; removal open (DF 8 item 2: delete it, `frob land --hotfix` writes a dated accept) | [DF 4.2](debt-forms.md) |
-| `attests "S" on N` + `assumed` | adopted; removal planned: `assumed "S" on N ...` | [DF 4.2](debt-forms.md) |
-| `excuses ATOM` (node) | removed by D75 (still parsed; MDL018 never raised) | [grmb-grammar-scoping 4.8](grmb-grammar-scoping.md) |
+| `defer RULE ticket=` | removed pre-v1 (refused, MDL000): write `accept RULE ticket= owner= until= because=` | [DF 5](debt-forms.md) |
+| `hotfix RULE ticket=` | removed pre-v1 (refused, MDL000); `frob land --hotfix` writes a dated accept (DF 8 item 2 open) | [DF 4.2](debt-forms.md) |
+| `attests "S" on N` + `assumed` | `attests` removed pre-v1 (refused, MDL000): `assumed "S" on N ...` | [DF 4.2](debt-forms.md) |
+| `excuses ATOM` (node) | removed by D75 (refused, MDL000 naming `exempt`) | [grmb-grammar-scoping 4.8](grmb-grammar-scoping.md) |
 | `baseline` | never written in `.grmb` (a hand-written one is MDL000); pools live in the ratchet lock | SR 10.2, [SE 7.1](grmb-selectors-exceptions.md) |
 | derived `sorry`: a cited test that is skipped or `xfail`, or a lapsed assumption. Suppresses nothing, taints | planned (EF decisions 3, 4) | [EF 7](evidence-foundations.md) |
 | vouched unknown: `accept RULE reason=CODE`, an Unresolved finding parked with a live approval | adopted (dev-next); `at=` required is planned; the alternative `assumed RULE reason=` is open (DF 8 item 3) | [DF 4.4](debt-forms.md) |
@@ -265,7 +265,7 @@ Per [boundaries.md](boundaries.md), after owner rulings A, B, C and E. Built tod
 | `never N uses A` | negative guarantee (CLAIM004) | adopted | [CAP 8.2](capabilities.md) |
 | `ceiling L forbids ATOM` | nodes at or below L may not be granted the atom | adopted | [grmb-grammar-scoping 4.11](grmb-grammar-scoping.md) |
 | `policy NAME`, `use NAME` | a named bundle of grants | adopted | [CAP 7](capabilities.md) |
-| `exempt ATOM for SEL` (today `excuse`) | the atom does not apply to the selected units | adopted | [grmb-grammar-scoping 4.7](grmb-grammar-scoping.md) |
+| `exempt ATOM for SEL` (formerly `excuse`) | the atom does not apply to the selected units | adopted | [grmb-grammar-scoping 4.7](grmb-grammar-scoping.md) |
 | `accept CAP001 atom= [at=]` | capability exception | adopted | [CAP 10](capabilities.md) |
 | `taint { source; sink; }`, secret classification | taint | open (partial detectors; item not parsed) | [CAP 9](capabilities.md) |
 | profiles (`profile=`, the `test` node kind) | environment profiles | adopted (partial) | [CAP 11](capabilities.md) |
