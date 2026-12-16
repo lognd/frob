@@ -1,0 +1,9 @@
+kind = "create"
+title = "Probe LOG scanners (JS, Java, C/C++, C#, Zig) for alias, shadow, namespace and unresolved-name resolution"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+at = "2026-12-16T07:33:44Z"
+actor = "lognd"
+rev = 1
