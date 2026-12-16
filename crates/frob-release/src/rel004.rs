@@ -148,19 +148,19 @@ pub fn workspace_version(root: &Path) -> Option<String> {
         .map(str::to_owned)
 }
 
+// frob:ticket 01M9Z3DYQDY8WP9SEW130QG5QF
 fn walk_md(dir: &Path, out: &mut Vec<PathBuf>) {
-    let Ok(rd) = std::fs::read_dir(dir) else {
+    let config = gob_walk::WalkConfig::source_scan(&[]);
+    let Ok(walked) = gob_walk::walk_paths(dir, &config) else {
         return;
     };
-    let mut paths: Vec<PathBuf> = rd.filter_map(Result::ok).map(|e| e.path()).collect();
-    paths.sort();
-    for p in paths {
-        if p.is_dir() {
-            walk_md(&p, out);
-        } else if p.extension().is_some_and(|e| e == "md") {
-            out.push(p);
-        }
-    }
+    out.extend(
+        walked
+            .files
+            .iter()
+            .filter(|f| Path::new(&f.path).extension().is_some_and(|e| e == "md"))
+            .map(|f| dir.join(&f.path)),
+    );
 }
 
 /// The configured doc entries expanded to `.md` files under `root`, minus the exempt paths.

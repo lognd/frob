@@ -840,6 +840,12 @@ exit = [0, 3]
 [scenario."frob dismiss"]
 skip = "rewrites precision-history.json in the telemetry directory and needs a rule id, a fingerprint and a reason, so it is not safe to time against the repo fixture; the cost is one small file read-modify-write"
 
+[scenario."frob approve"]
+skip = "records an independent approval row in frob.lock and commits it, and refuses any session that is not a person at a terminal, so it is unsafe and not runnable against the repo fixture"
+
+[scenario."frob find"]
+skip = "read-only but parses the public fns of every workspace crate, so its cost is that of one repo-wide source scan; no budget is calibrated for it yet"
+
 [scenario."frob accept-review"]
 skip = "writes an approved review into frob.lock and needs a rule id and a path under review, so it is not safe to time against the repo fixture; the cost is one small file read-modify-write"
 

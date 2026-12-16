@@ -345,6 +345,8 @@ described in their own files, and are Milestone 2 or later (D36).
 | `baseline prune` | frob | frob (bin) | yes | 0 2 3 4 | 2 | effect: removes baseline keys whose finding no longer occurs |
 | `dismiss <RULE> <FINGERPRINT> --reason TEXT` | frob | frob (bin) | yes, a repeat of the same dismissal is a no-op | 0 2 3 4 | 2 | effect: records a finding dismissal in the precision history |
 | `accept-review <RULE> <PATH>` | frob | frob (bin) | yes, a repeat records the same review | 0 2 3 4 | 2 | effect: records an approved review of a rule finding in frob.lock |
+| `approve <SUBJECT> [--override-self REASON]` | frob | frob (bin) | yes, a repeat records the same approval | 0 1 2 4 | 2 | effect: writes the independent `[[approval]]` row of a subject (such as `accept:PATH:RULE`) in frob.lock and commits it; refused for an agent session or for the subject's own author (`E-APPROVE-SELF`, `E-ATTEST-NOT-HUMAN`) |
+| `find WORDS...` | frob | frob (bin) | yes, read-only | 0 1 2 4 | 2 | object: the index of public fns, searched by name, signature and doc line with the matching `owners.toml` rows first, to see whether something already does a job |
 | `fix` | frob | frob-check | yes | 0 2 3 4 | 2 | effect: rewrites files to fix findings **Planned, not built: there is no top-level `frob fix`; `check --fix` and `ticket doctor --fix` fix.** |
 | `ack` | frob | frob-ack | yes | 0 2 3 4 | 1 | effect: records a doc-drift acknowledgement |
 | `test [--base]` | frob | frob-tests | yes | 0 1 2 4 | 1 | policy: touched-set test selection |

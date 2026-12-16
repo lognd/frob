@@ -170,14 +170,22 @@ fn score(words: &[String], name: &str, signature: &str, doc: &str) -> u32 {
 }
 
 /// `(underscored crate name, directory)` of every `<root>/crates/*` package.
+// frob:ticket 01M9Z3DYQDY8WP9SEW130QG5QF
 fn workspace_crates(root: &Path) -> Vec<(String, PathBuf)> {
-    let Ok(rd) = std::fs::read_dir(root.join("crates")) else {
+    let crates = root.join("crates");
+    let config = gob_walk::WalkConfig::source_scan(&[]);
+    let Ok(walked) = gob_walk::walk_paths(&crates, &config) else {
         return Vec::new();
     };
-    let mut out: Vec<(String, PathBuf)> = rd
-        .filter_map(Result::ok)
-        .filter_map(|e| {
-            let dir = e.path();
+    let mut out: Vec<(String, PathBuf)> = walked
+        .files
+        .iter()
+        .filter_map(|f| {
+            let (name_dir, file) = f.path.split_once('/')?;
+            if file != "Cargo.toml" {
+                return None;
+            }
+            let dir = crates.join(name_dir);
             let manifest = std::fs::read_to_string(dir.join("Cargo.toml")).ok()?;
             let value: toml::Value = toml::from_str(&manifest).ok()?;
             let name = value
@@ -193,18 +201,19 @@ fn workspace_crates(root: &Path) -> Vec<(String, PathBuf)> {
 }
 
 /// Every `.rs` file under `dir`.
+// frob:ticket 01M9Z3DYQDY8WP9SEW130QG5QF
 fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
-    let Ok(rd) = std::fs::read_dir(dir) else {
+    let config = gob_walk::WalkConfig::source_scan(&[]);
+    let Ok(walked) = gob_walk::walk_paths(dir, &config) else {
         return;
     };
-    for e in rd.filter_map(Result::ok) {
-        let p = e.path();
-        if p.is_dir() {
-            rust_files(&p, out);
-        } else if p.extension().is_some_and(|x| x == "rs") {
-            out.push(p);
-        }
-    }
+    out.extend(
+        walked
+            .files
+            .iter()
+            .filter(|f| Path::new(&f.path).extension().is_some_and(|e| e == "rs"))
+            .map(|f| dir.join(&f.path)),
+    );
 }
 
 /// The text lines of `data`: owners first, then `path  signature  — doc`.

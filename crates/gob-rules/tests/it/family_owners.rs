@@ -108,6 +108,9 @@ const SPLIT_ALLOWED: &[(&str, &[&str])] = &[
     ("SYS", &["grimble-bind", "grimble-model"]),
     ("TICK", &["frob-ledger", "frob-obligations"]),
     ("UNITY", &["frob-obligations", "grimble-lints"]),
+    // VMOD014 needs the planning graph, which only `BindHost` (grimble-bind) offers; VMOD001/002 run
+    // on the model alone. Same split as CLAIM, PLAN and SYS above.
+    ("VMOD", &["grimble-bind", "grimble-model"]),
 ];
 
 /// Collect every `.rs` file under a crate's `src` directory.
