@@ -10,7 +10,7 @@ This page is a skeleton written on 2026-12-15 from the pages as they stood. Noth
 
 | Mark | Means |
 |---|---|
-| `adopted` | the parser or a rule reads it today on `experimental`. "(dev-next)" means it is built only on `origin/dev-next` |
+| `adopted` | the parser or a rule reads it today. |
 | `planned` | decided (an owner ruling, or a "Decisions recorded" section) and not built |
 | `open` | proposed with no ruling, or two pages disagree. The Source column names where the decision waits |
 | `removed` | decided to leave the language; "(still parsed)" when the parser still reads it |
@@ -84,7 +84,7 @@ Only the clause name, what it is for and its status. Types and multiplicity are 
 | `page` | `entry`, `from` | navigation graph | adopted | [grmb-planning-grammar 11.8](grmb-planning-grammar.md) |
 | debt key set (D160) | `because=`, `until=`, `ticket=`, `owner=` | one type each, on every debt form | adopted | [SE 7.1](grmb-selectors-exceptions.md) |
 | `accept` | `atom=`, `at=` | breadth of a capability exception | adopted | [SE 7.2](grmb-selectors-exceptions.md), [CAP 10](capabilities.md) |
-| `accept` | `reason=CODE` | which kind of unknown is vouched for | adopted (dev-next); `at=` required with it is planned | [EF decision 10](evidence-foundations.md), [DF 4.4](debt-forms.md) |
+| `accept` | `reason=CODE` | which kind of unknown is vouched for | adopted; `at=` required with it is planned | [EF decision 10](evidence-foundations.md), [DF 4.4](debt-forms.md) |
 | bridged keys and clauses | `review=`, `title`, `include "path"`, `evidence tests`, `evidence ref` | major-2 spellings, MDL012; deleted at v1 | adopted (deprecated) | [grmb-planning-grammar 11.1](grmb-planning-grammar.md) |
 
 Config defaults that change what a form means: `accept_max_days` 90 (clamp 3650), `[exceptions] hotfix_days` 14, `max_hotfixes_open` 5 ([DF 2](debt-forms.md), SR 10.4); `[exceptions] site_max` 5 is planned ([DF 6.2](debt-forms.md)); `[grimble] default_proof` is removed with `proof` ([ES 8](evidence-strength.md)).
@@ -132,7 +132,7 @@ Reserved words (63 in `KEYWORDS`, generated; edit `keywords.rs`, not this list):
 | `defer` | a finding parked on a ticket | not a keyword: removed pre-v1; refused with MDL000 naming `accept` (`accept ticket=`) | B could not tell it from `hotfix` | [DF 4.2](debt-forms.md) |
 | `hotfix` | a quick fix to revisit | not a keyword: removed pre-v1; refused with MDL000 naming `accept` | as `defer` | [DF 4.2](debt-forms.md) |
 | `excuse` | template: the atom does not apply | not a keyword: renamed to `exempt` pre-v1, no alias; refused with MDL000 naming `exempt` | R gave `exempt` | [KR 2](keyword-renames.md) |
-| `exempt` | this rule or atom does not apply here, permanently | atom form adopted (dev-next); rule form open (DF 8 item 1) | pass (CP); new forms not polled | [DF 4.1](debt-forms.md) |
+| `exempt` | this rule or atom does not apply here, permanently | atom form adopted; rule form open (DF 8 item 1) | pass (CP); new forms not polled | [DF 4.1](debt-forms.md) |
 | `excuses` | node-level form removed by D75 | not a keyword: removed by D75; refused with MDL000 naming `exempt` | - | [grmb-grammar-scoping 4.8](grmb-grammar-scoping.md) |
 | `template`, `extend` | reusable node shape; add list clauses | adopted | B pass | [grmb-grammar-scoping 4.7, 4.9](grmb-grammar-scoping.md) |
 | `pack`, `version`, `digest` | pinned vocabulary pack | adopted | - | [grmb-entities 4.6](grmb-entities.md) |
@@ -154,15 +154,14 @@ Reserved words (63 in `KEYWORDS`, generated; edit `keywords.rs`, not this list):
 | `handle` | arms for collected errors | adopted | B pass | [planning-semantics](planning-semantics.md) |
 | `retry`, `max`, `within`, `else` | repeat policy | adopted | B pass | [grmb-planning-grammar 11.1](grmb-planning-grammar.md) |
 | `ambient` | default fault policy | not a keyword: renamed to `on_fault` pre-v1, no alias; refused with MDL000 naming `on_fault` | B guessed; R `supervise` | [KR 2](keyword-renames.md) |
-| `on_fault` | the fault policy of a system or scenario | adopted (dev-next) | B pass | [KR 2](keyword-renames.md) |
+| `on_fault` | the fault policy of a system or scenario | adopted | B pass | [KR 2](keyword-renames.md) |
 | `escalate` | hand the fault to the enclosing policy | not a keyword: renamed to `propagate` pre-v1, no alias; refused with MDL000 naming `propagate` | B pass, R first choice | [KR 2](keyword-renames.md), [LA 5.2](language-audit.md) |
-| `propagate` | hand the fault to the enclosing policy | adopted (dev-next); kept after a 5-sample re-poll, 4 of 5 (LA 10 F) | CP pass; LA 4 of 5 | [KR 2](keyword-renames.md) |
+| `propagate` | hand the fault to the enclosing policy | adopted; kept after a 5-sample re-poll, 4 of 5 (LA 10 F) | CP pass; LA 4 of 5 | [KR 2](keyword-renames.md) |
 | `terminate`, `restart` | fault policies | adopted | B: scope unclear | [planning-ambient-faults 15.1](planning-ambient-faults.md) |
 | `idempotent` | twice equals once | adopted | pass both | [SP 3.1](step-properties.md) |
 | `sorry` | owed, not written | adopted | B roughly; R `pending`, `owed` (kept by D180) | [planning-ambient-faults 15.3](planning-ambient-faults.md), [DF 1](debt-forms.md) |
 | `verified_by` | cites evidence | adopted | R `verifies` | [ES 3](evidence-strength.md) |
 | `chain`, `entry`, `from`, `in`, `page`, `system` (body) | impl realization and the page graph | adopted | - | [grmb-planning-grammar 11.7, 11.8](grmb-planning-grammar.md) |
-| `outside`, `lang` | markers: after a `use` path; selector predicate head | adopted | - | [grmb-lexical 2.6](grmb-lexical.md) |
 
 Symbols: `->`, `=>` and `-!>` are kept as they are ([KR 1 and 3](keyword-renames.md)). `-!>` failed the blind poll (read as a forbidden transition); LA 10 F asks for a re-poll: open.
 
@@ -173,6 +172,7 @@ Symbols: `->`, `=>` and `-!>` are kept as they are ([KR 1 and 3](keyword-renames
 | `forbid` | `forbid ATOM [except ...] [at ...];` | adopted as a clause (parsed, formatted and decided by CAP001, an authority word of the lexer); still absent from the reserved-word table of `keywords.rs` | [CAP 8.1](capabilities.md), [LA 5.1](language-audit.md) |
 | `ceiling`, `forbids` | `ceiling L forbids ATOM, ...;` | adopted (contextual); adding them to the table is open (LA 9 task 8) | [grmb-grammar-scoping 4.11](grmb-grammar-scoping.md) |
 | `uses` | `never N uses A` | adopted (contextual); as above | [grmb-entities 4.4](grmb-entities.md) |
+| `outside`, `lang` | contextual markers, not reserved and not in `KEYWORDS`: `outside` is eaten after a `use` path (and `as` mount), `lang` heads the selector predicate `lang(ident)`; both stay valid identifiers elsewhere | adopted (contextual) | [grmb-lexical 2.6](grmb-lexical.md), [grmb-selectors-exceptions](grmb-selectors-exceptions.md) |
 | `except` | `forbid ... except` | open, with `forbid` | [CAP 2](capabilities.md) |
 
 ### 3.4 Words the draft pages add
@@ -200,7 +200,7 @@ The decided vocabulary is four words ([DF 1](debt-forms.md); owner ruling D of [
 |---|---|---|---|---|
 | `sorry` | this is owed and not there | temporary: a release ends it | none (`because`, `until`, `ticket`, `owner` optional) | adopted. The fourth position `verified_by sorry` is planned (EF decision 3) |
 | `accept` | this finding is true and stands for now | temporary: a date, optionally a ticket | `owner`, `until`, `because`; `atom=` for CAP001 and CAP002 | adopted. `ticket=` as an earlier exit is planned (DF 4.2) |
-| `exempt` | this rule or atom does not apply here, by decision | permanent: `until=` and `ticket=` are refused | atom form: `for`, `because`. Rule form: `owner`, `because` | atom form adopted (dev-next; `excuse` refused). Rule form open (DF 8 item 1) |
+| `exempt` | this rule or atom does not apply here, by decision | permanent: `until=` and `ticket=` are refused | atom form: `for`, `because`. Rule form: `owner`, `because` | atom form adopted (`excuse` refused). Rule form open (DF 8 item 1) |
 | `assumed` | a fact outside the tool's view is taken as true | until its pin changes, or its date | `owner`, `because`; `until` unless something is pinned | adopted on a claim (`because`, `until`, `owner` required today). Statement form and pin rule planned (DF 4.2; DF 8 item 5 open) |
 
 | Other form | Status | Source |
@@ -211,7 +211,7 @@ The decided vocabulary is four words ([DF 1](debt-forms.md); owner ruling D of [
 | `excuses ATOM` (node) | removed by D75 (refused, MDL000 naming `exempt`) | [grmb-grammar-scoping 4.8](grmb-grammar-scoping.md) |
 | `baseline` | never written in `.grmb` (a hand-written one is MDL000); pools live in the ratchet lock | SR 10.2, [SE 7.1](grmb-selectors-exceptions.md) |
 | derived `sorry`: a cited test that is skipped or `xfail`, or a lapsed assumption. Suppresses nothing, taints | planned (EF decisions 3, 4) | [EF 7](evidence-foundations.md) |
-| vouched unknown: `accept RULE reason=CODE`, an Unresolved finding parked with a live approval | adopted (dev-next); `at=` required is planned; the alternative `assumed RULE reason=` is open (DF 8 item 3) | [DF 4.4](debt-forms.md) |
+| vouched unknown: `accept RULE reason=CODE`, an Unresolved finding parked with a live approval | adopted; `at=` required is planned; the alternative `assumed RULE reason=` is open (DF 8 item 3) | [DF 4.4](debt-forms.md) |
 
 What may park what is the table of [DF 4.3](debt-forms.md). Exits for an undecided verdict have one wording, [EF decision 10](evidence-foundations.md). Approval tiers per debt class are in [IA 4](independent-approval.md) and [DF 6](debt-forms.md).
 
@@ -221,7 +221,7 @@ What may park what is the table of [DF 4.3](debt-forms.md). Exits for an undecid
 |---|---|---|---|
 | `verified_by SEL;` | cites a test for the owner | adopted | [SE 8.3](grmb-selectors-exceptions.md) |
 | `verified_by SEL for STEP.VARIANT;` | covers one arm | adopted | [planning-binding-and-chains](planning-binding-and-chains.md) |
-| `verified_by SEL for idempotent;` | a repeated-call test for an idempotent step's impl (PLAN006) | adopted (dev-next) | [ES 3](evidence-strength.md) |
+| `verified_by SEL for idempotent;` | a repeated-call test for an idempotent step's impl (PLAN006) | adopted | [ES 3](evidence-strength.md) |
 | `... for atomic`, `for compensate`, `for within` | obligation targets | open: ES 3 lists them; EF decision 7 dropped the bespoke evidence shapes; SP keeps them as the fault cases a `double` cites | [ES 3](evidence-strength.md), [EF decisions](evidence-foundations.md) |
 | `... for exclusive` | the concurrency obligation | planned | [CC 3.1](concurrency.md) |
 | `verified_by manual because=` | manual evidence | adopted; removal planned (ES 3) | [grmb-entities 4.5.2](grmb-entities.md) |
@@ -272,7 +272,7 @@ Per [boundaries.md](boundaries.md), after owner rulings A, B, C and E. Built tod
 | atoms: `net`, `fs`, `process`, `env`, `clock`, `rng`, `thread`, `unsafe`, `ffi`, `eval`, `deserialize`, `reflect`, `db`, `ipc`, `log`, `secret`, `stdio` | the core vocabulary; slots per atom | adopted (pack data; slot coverage partial) | [CAP 3](capabilities.md), [output-atoms](output-atoms.md) |
 | `store.read`, `store.write` and a store vocabulary | read and write atoms the step keywords need | planned | [SP 2](step-properties.md) |
 | capability matrix cells | the view over the binding | adopted | [binding-capability-matrix](binding-capability-matrix.md) |
-| unknown fails closed | an undecided capability use gates (CAP008 `cap-undecided`) | planned in the design set; fail-closed behaviour is built on dev-next per DF 6.3 | [SP 4](step-properties.md) |
+| unknown fails closed | an undecided capability use gates (CAP008 `cap-undecided`) | planned in the design set; no rule emits CAP008 yet (DF 6.3) | [SP 4](step-properties.md) |
 
 ## 8. Rule-id index
 
@@ -307,7 +307,7 @@ The definition of a built rule is its generated page under `docs/reference/rules
 | CAP008 `cap-undecided` | [SP 6](step-properties.md) | planned |
 | CAP003 | [CAP 13](capabilities.md) | retired |
 | VMOD001, VMOD002 | [V2 2.4](vmodel-v2.md) | adopted |
-| VMOD014 `evidence-not-evidence` | [ES 7](evidence-strength.md) | adopted (dev-next) |
+| VMOD014 `evidence-not-evidence` | [ES 7](evidence-strength.md) | adopted |
 | VMOD004 to VMOD013, VMOD018 | [V2 2.4](vmodel-v2.md) (VMOD018 restated in ES 7) | planned |
 | VMOD019 `waiver-expired` | [V2 2.4](vmodel-v2.md) | retired before being built ([ES 8](evidence-strength.md)) |
 | VMOD021 `insufficient-evidence` | [ES 7](evidence-strength.md) | planned |
@@ -331,9 +331,9 @@ Pre-v1 there are no aliases: the old word is MDL000 and the message names the ne
 
 | Old | New | Status | Source |
 |---|---|---|---|
-| `ambient POLICY` | `on_fault POLICY` | adopted (dev-next) | [KR 2](keyword-renames.md) |
-| `escalate` | `propagate` | adopted (dev-next); re-poll done, 4 of 5 for `propagate` (LA 10 F) | [KR 2](keyword-renames.md) |
-| `excuse ATOM for SEL` | `exempt ATOM for SEL` | adopted (dev-next) | [KR 2](keyword-renames.md) |
+| `ambient POLICY` | `on_fault POLICY` | adopted | [KR 2](keyword-renames.md) |
+| `escalate` | `propagate` | adopted; re-poll done, 4 of 5 for `propagate` (LA 10 F) | [KR 2](keyword-renames.md) |
+| `excuse ATOM for SEL` | `exempt ATOM for SEL` | adopted | [KR 2](keyword-renames.md) |
 | `excuses ATOM` (node) | deleted: a template `exempt`, or a `may` grant | planned | [DF 5](debt-forms.md) |
 | `defer RULE ticket=` | `accept RULE ticket= owner= until= because=` | planned | [DF 5](debt-forms.md) |
 | `hotfix RULE ticket=` | the same `accept`, written by `frob land --hotfix` | open (DF 8 item 2) | [DF 5](debt-forms.md) |
@@ -374,7 +374,7 @@ Kept on purpose: `-!>`, `realizes` and `satisfies` both, `idempotent`, `requires
 | Approval direction; agent-written `accept`; single-member override | IA amendments to items 2 and 3 | [IA decisions](independent-approval.md) |
 | Class B downgrades, unknown external callee, `restart` joins the repeated set, critical by need, check unit | CP 13, "Answered by the owner" | [CP 13](code-proofs.md) |
 | `proof` deleted, derived-critical list, static levels, `artifact` and `decision` replace `vmodel` | ES 11 "decided and folded in" | [ES 11](evidence-strength.md) |
-| The three keyword renames | built on dev-next | [KR 2](keyword-renames.md) |
+| The three keyword renames | adopted | [KR 2](keyword-renames.md) |
 | V2 questions 1 to 13 | taken by the decider; the owner may overturn | [V2 12](vmodel-v2.md) |
 
 ### Open
