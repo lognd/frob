@@ -141,7 +141,7 @@ const CONFINED: &[Confined] = &[
             ("gob-git", 2),
             ("gob-ir", 1),
             ("gob-mdtest", 1),
-            ("gob-packs", 3),
+            ("gob-packs", 2),
             ("gob-pattern", 1),
             ("gob-plan", 6),
             ("gob-rules", 7),
@@ -232,6 +232,7 @@ fn confined_failures(
 }
 
 // frob:tests every_confined_api_is_called_outside_its_owner_only_within_the_allowance
+// frob:ticket 01M9ZJJEZZ38NHD6ZMW2Q50VQQ
 #[test]
 fn every_confined_api_is_called_outside_its_owner_only_within_the_allowance() {
     for row in CONFINED {
