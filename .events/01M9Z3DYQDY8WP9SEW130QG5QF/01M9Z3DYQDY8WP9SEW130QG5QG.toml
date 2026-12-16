@@ -1,0 +1,9 @@
+kind = "create"
+title = "Clear dev-next health sweep failures: verb rows, docgen marker filter, VMOD split, read_dir confinement"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 3
+at = "2026-12-16T09:37:41Z"
+actor = "lognd"
+rev = 1
