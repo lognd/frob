@@ -18,7 +18,18 @@ fn bind_with_tickets(
     files: &[(&str, &str)],
     tickets: &[(&str, &str, &str)],
 ) -> Binding {
+    bind_in_repo(model_text, files, tickets, |_| {})
+}
+
+/// As [`bind_with_tickets`], first letting `setup` prepare the repository root (a `frob.toml`, a ledger ref).
+fn bind_in_repo(
+    model_text: &str,
+    files: &[(&str, &str)],
+    tickets: &[(&str, &str, &str)],
+    setup: impl FnOnce(&std::path::Path),
+) -> Binding {
     let dir = tempfile::tempdir().unwrap();
+    setup(dir.path());
     std::fs::create_dir_all(dir.path().join("design")).unwrap();
     for (rel, text) in files {
         let p = dir.path().join(rel);
@@ -293,4 +304,89 @@ fn an_expired_accept_is_cap007_and_the_use_is_enforced_again() {
     assert_eq!(count(&b, "CAP007"), 1, "{:?}", b.findings);
     assert!(count(&b, "CAP001") >= 1, "{:?}", b.findings);
     assert_eq!(count(&b, "CAP009"), 0, "{:?}", b.findings);
+}
+
+/// A repository whose `frob-tickets` ref holds `TK` open, event-sourced, with nothing checked out.
+fn with_open_ledger_ref(root: &std::path::Path) {
+    let repo = gob_git::Repo::init(root).unwrap();
+    let cfg = std::fs::read_to_string(repo.git_dir().join("config")).unwrap();
+    std::fs::write(
+        repo.git_dir().join("config"),
+        format!("{cfg}[user]\n\tname = T\n\temail = t@example.com\n"),
+    )
+    .unwrap();
+    drop(repo);
+    let repo = gob_git::Repo::discover(root).unwrap();
+    let create = "kind = \"create\"\ntitle = \"t\"\ntype = \"task\"\ncategory = \"todo\"\nat = \"2026-12-16T15:58:53Z\"\nactor = \"a\"\nrev = 1\n";
+    repo.commit_paths(
+        "refs/heads/frob-tickets",
+        &[(
+            gob_git::RelPath::new(format!(".events/{TK}/01M9ZS7Y3X3FTAXK25GNHG4F3V.toml")).unwrap(),
+            Some(create.as_bytes().to_vec()),
+        )],
+        "events",
+        &gob_git::CommitOptions::default(),
+    )
+    .unwrap();
+}
+
+fn mode_toml(mode: &str) -> impl FnOnce(&std::path::Path) {
+    let text = format!("[tickets]\nref_mode = \"{mode}\"\n");
+    move |root| std::fs::write(root.join("frob.toml"), text).unwrap()
+}
+
+// frob:ticket 01M9ZZN1VR5RXV8NKHA9DFRWW1
+// frob:tests crates/grimble-bind/src/caps.rs::cap007
+#[test]
+fn trunk_mode_reads_the_ticket_files_on_the_trunk() {
+    let accept = ticket_accept(&format!("ticket=\"{TK}\""));
+    let open = bind_in_repo(
+        &accept,
+        &[("src/w.rs", WRITE)],
+        &[(TK, "todo", "")],
+        mode_toml("trunk"),
+    );
+    assert_eq!(count(&open, "CAP007"), 0, "{:?}", open.findings);
+    assert_eq!(count(&open, "CAP001"), 0, "{:?}", open.findings);
+    let closed = bind_in_repo(
+        &accept,
+        &[("src/w.rs", WRITE)],
+        &[(TK, "done", "fixed")],
+        mode_toml("trunk"),
+    );
+    assert_eq!(count(&closed, "CAP007"), 1, "{:?}", closed.findings);
+    assert!(msg(&closed, "CAP007").contains("closed"));
+}
+
+// frob:ticket 01M9ZZN1VR5RXV8NKHA9DFRWW1
+// frob:tests crates/grimble-bind/src/caps.rs::cap007
+#[test]
+fn trunk_mode_ignores_a_frob_tickets_ref() {
+    let accept = ticket_accept(&format!("ticket=\"{TK}\""));
+    let b = bind_in_repo(&accept, &[("src/w.rs", WRITE)], &[], |root| {
+        mode_toml("trunk")(root);
+        with_open_ledger_ref(root);
+    });
+    assert_eq!(count(&b, "CAP007"), 1, "{:?}", b.findings);
+    assert!(msg(&b, "CAP007").contains("fails closed"));
+    assert!(count(&b, "CAP001") >= 1, "{:?}", b.findings);
+    // The same repository in orphan mode does read the ref: the ref is what was ignored.
+    let orphan = bind_in_repo(&accept, &[("src/w.rs", WRITE)], &[], |root| {
+        mode_toml("orphan")(root);
+        with_open_ledger_ref(root);
+    });
+    assert_eq!(count(&orphan, "CAP007"), 0, "{:?}", orphan.findings);
+}
+
+// frob:ticket 01M9ZZN1VR5RXV8NKHA9DFRWW1
+// frob:tests crates/grimble-bind/src/caps.rs::cap007
+#[test]
+fn branch_and_orphan_mode_with_no_ref_and_no_directory_fail_closed() {
+    let accept = ticket_accept(&format!("ticket=\"{TK}\""));
+    for mode in ["branch", "orphan"] {
+        let b = bind_in_repo(&accept, &[("src/w.rs", WRITE)], &[], mode_toml(mode));
+        assert_eq!(count(&b, "CAP007"), 1, "{mode}: {:?}", b.findings);
+        assert!(msg(&b, "CAP007").contains("fails closed"), "{mode}");
+        assert!(count(&b, "CAP001") >= 1, "{mode}: {:?}", b.findings);
+    }
 }

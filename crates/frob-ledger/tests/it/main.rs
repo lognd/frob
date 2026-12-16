@@ -20,3 +20,4 @@ mod privacy;
 mod redact;
 mod scale;
 mod scrub;
+mod standing_crosscheck;

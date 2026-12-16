@@ -1529,6 +1529,7 @@ dependencies = [
  "gob-path",
  "gob-rules",
  "gob-text",
+ "gob-ticket-standing",
  "gob-time",
  "inventory",
  "proptest",
