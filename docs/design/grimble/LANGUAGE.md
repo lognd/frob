@@ -73,7 +73,7 @@ Only the clause name, what it is for and its status. Types and multiplicity are 
 | owner of evidence | `critical;` | the obligation needs two kinds of evidence | planned (ES 11 decided; scope by need: CP 13 answer 4) | [ES 5](evidence-strength.md), [CP 9](code-proofs.md) |
 | `boundary` | see section 6 | | | [BD](boundaries.md) |
 | `template` | `excuse ATOM for SEL because=` | the atom does not apply to the selected units | adopted; spelled `exempt` (`excuse` is refused) | [grmb-grammar-scoping 4.7](grmb-grammar-scoping.md) |
-| `system` | `ambient POLICY`, `non_goal` | fault policy; out of scope | adopted; spelled `on_fault` (dev-next) | [planning-ambient-faults 15.1](planning-ambient-faults.md) |
+| `system` | `on_fault POLICY`, `non_goal` | fault policy; out of scope | adopted; `ambient` is refused with MDL000 naming `on_fault` | [planning-ambient-faults 15.1](planning-ambient-faults.md) |
 | `goal` | variants, `one_of [exclusive]`, `requires` | keyed variant sets | adopted | [grmb-planning-grammar 11.4](grmb-planning-grammar.md) |
 | `step` | `: [closed or open] { variants }` | outcome set; default `{ ok }`, default `closed` | adopted | [grmb-planning-grammar 11.5](grmb-planning-grammar.md) |
 | `step` | `idempotent` | twice equals once | adopted | [grmb-planning-grammar 11.5](grmb-planning-grammar.md) |
@@ -153,10 +153,10 @@ Reserved words (63 in `KEYWORDS`, generated; edit `keywords.rs`, not this list):
 | `fails`, `with` | `fails with { ... }`: the scenario's declared error set | adopted | B pass | [planning-semantics](planning-semantics.md) |
 | `handle` | arms for collected errors | adopted | B pass | [planning-semantics](planning-semantics.md) |
 | `retry`, `max`, `within`, `else` | repeat policy | adopted | B pass | [grmb-planning-grammar 11.1](grmb-planning-grammar.md) |
-| `ambient` | default fault policy | adopted; renamed `on_fault` (dev-next) | B guessed; R `supervise` | [KR 2](keyword-renames.md) |
+| `ambient` | default fault policy | not a keyword: renamed to `on_fault` pre-v1, no alias; refused with MDL000 naming `on_fault` | B guessed; R `supervise` | [KR 2](keyword-renames.md) |
 | `on_fault` | the fault policy of a system or scenario | adopted (dev-next) | B pass | [KR 2](keyword-renames.md) |
-| `escalate` | hand the fault to the enclosing policy | adopted; renamed `propagate` (dev-next) | B pass, R first choice | [KR 2](keyword-renames.md), [LA 5.2](language-audit.md) |
-| `propagate` | as `escalate` | adopted (dev-next); kept after a 5-sample re-poll, 4 of 5 (LA 10 F) | CP pass; LA 4 of 5 | [KR 2](keyword-renames.md) |
+| `escalate` | hand the fault to the enclosing policy | not a keyword: renamed to `propagate` pre-v1, no alias; refused with MDL000 naming `propagate` | B pass, R first choice | [KR 2](keyword-renames.md), [LA 5.2](language-audit.md) |
+| `propagate` | hand the fault to the enclosing policy | adopted (dev-next); kept after a 5-sample re-poll, 4 of 5 (LA 10 F) | CP pass; LA 4 of 5 | [KR 2](keyword-renames.md) |
 | `terminate`, `restart` | fault policies | adopted | B: scope unclear | [planning-ambient-faults 15.1](planning-ambient-faults.md) |
 | `idempotent` | twice equals once | adopted | pass both | [SP 3.1](step-properties.md) |
 | `sorry` | owed, not written | adopted | B roughly; R `pending`, `owed` (kept by D180) | [planning-ambient-faults 15.3](planning-ambient-faults.md), [DF 1](debt-forms.md) |

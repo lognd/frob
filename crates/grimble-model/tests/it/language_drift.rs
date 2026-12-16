@@ -33,3 +33,24 @@ fn language_md_lists_every_reserved_word() {
         "LANGUAGE.md 3.1 lacks reserved words from keywords.rs: {missing:?}"
     );
 }
+
+// frob:ticket 01M9YM5ZX7YX3RFKX71X7S8A17
+// frob:tests crates/grimble-model/src/keywords.rs::renamed_word
+#[test]
+fn every_refused_old_word_is_shown_as_not_a_keyword() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../docs/design/grimble/LANGUAGE.md"
+    );
+    let doc = std::fs::read_to_string(path).expect("LANGUAGE.md");
+    for word in [
+        "ambient", "escalate", "excuse", "excuses", "attests", "defer", "hotfix",
+    ] {
+        let new = grimble_model::keywords::renamed_word(word).expect("refused word");
+        let row = doc
+            .lines()
+            .find(|l| l.starts_with(&format!("| `{word}` |")) && l.contains("not a keyword"))
+            .unwrap_or_else(|| panic!("LANGUAGE.md has no `not a keyword` row for `{word}`"));
+        assert!(row.contains(&format!("`{new}`")), "row for `{word}` omits `{new}`");
+    }
+}
