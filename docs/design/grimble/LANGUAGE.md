@@ -29,9 +29,8 @@ Short names used below: LA language-audit, KR keyword-renames, DF debt-forms, BD
 | `flow` | architecture | `flow NAME : A -> B` | adopted | [grmb-entities 4.2](grmb-entities.md) |
 | `contract` | architecture | `contract NAME { shape ...; }` | adopted | [grmb-entities 4.3](grmb-entities.md) |
 | `claim` | architecture | `claim NAME { PROPOSITION; }` | adopted | [grmb-entities 4.4](grmb-entities.md) |
-| `vmodel` | architecture | `vmodel NAME { kind K; level L; }` | adopted; removal planned (replaced by `artifact`, `decision`) | [grmb-entities 4.5](grmb-entities.md), [ES 3](evidence-strength.md) |
-| `artifact` | architecture | `artifact NAME : LEVEL` | planned; the word itself is open (ES 11 item 1) | [ES 3](evidence-strength.md) |
-| `decision` | architecture | `decision NAME { decides REF; }` | planned; the word itself is open (ES 11 item 1) | [ES 3](evidence-strength.md) |
+| `artifact` | architecture | `artifact NAME : LEVEL;` or `artifact NAME : LEVEL { ref "S"; satisfies N; verified_by SEL; }` | adopted (replaces `vmodel`; the level is required) | [grmb-entities 4.5](grmb-entities.md), [ES 3](evidence-strength.md) |
+| `decision` | architecture | `decision NAME { decides REF; supersedes N because="..."; }` | adopted (replaces `vmodel` with `kind decision`; no level) | [grmb-entities 4.5](grmb-entities.md), [ES 3](evidence-strength.md) |
 | `boundary` | architecture | `boundary NAME (endorse or declassify) FLOW : A -> B` | adopted; changes planned (section 6) | [grmb-entities 4.6](grmb-entities.md), [BD 1](boundaries.md) |
 | `pack` | architecture | `pack NAME { ref; version; digest; }` | adopted | [grmb-entities 4.6](grmb-entities.md) |
 | `template` | architecture | matrix-build template | adopted | [grmb-grammar-scoping 4.7](grmb-grammar-scoping.md) |
@@ -69,7 +68,7 @@ Only the clause name, what it is for and its status. Types and multiplicity are 
 | `claim` | `proof Ln` | required rung | removed (ES 8 slice 4a): MDL000 says to delete it | [ES 8](evidence-strength.md) |
 | `claim` | `assumed` | owner-asserted fact (section 4) | adopted | [grmb-entities 4.4](grmb-entities.md) |
 | `claim` | `always S uses A` | positive counterpart of `never` | open (failed the blind poll; DS 7 item 1) | [DS 3.1](distributed-stacks.md), [LA 5.3](language-audit.md) |
-| `vmodel` | `kind`, `level`, `ref`, `runnable`, `manual`, `satisfies`, `verifies`, `decides`, `supersedes` | row kind, level, identity, edges | adopted; `kind`, `level`, `runnable`, `manual`, `verifies` removal planned (ES 3, 8); `refines`, `allocates`, `blocked_by` deleted (reserved-words.md RW3) | [grmb-entities 4.5](grmb-entities.md), [V2 2.2](vmodel-v2.md) |
+| `artifact`, `decision` | `ref`, `satisfies`, `decides`, `supersedes` | row level (artifact head), identity, edges | adopted; `vmodel`, `kind`, `level`, `runnable`, `manual`, `verifies` removed (MDL000, ES 3, 8); `refines`, `allocates`, `blocked_by` deleted (reserved-words.md RW3) | [grmb-entities 4.5](grmb-entities.md), [V2 2.2](vmodel-v2.md) |
 | owner of evidence | `critical;` | the obligation needs two kinds of evidence | planned (ES 11 decided; scope by need: CP 13 answer 4) | [ES 5](evidence-strength.md), [CP 9](code-proofs.md) |
 | `boundary` | see section 6 | | | [BD](boundaries.md) |
 | `template` | `excuse ATOM for SEL because=` | the atom does not apply to the selected units | adopted; spelled `exempt` (`excuse` is refused) | [grmb-grammar-scoping 4.7](grmb-grammar-scoping.md) |
@@ -96,13 +95,13 @@ Classes are those of [grmb-lexical 2.6](grmb-lexical.md): reserved (every positi
 ### 3.1 Reserved words
 
 <!-- gen:keywords:start -->
-Reserved words (62 in `KEYWORDS`, generated; edit `keywords.rs`, not this list): `accept`, `age`, `alias`, `as`, `assumed`, `at`, `attr`, `bound`, `boundary`, `claim`, `clearance`, `consumer`, `contract`, `decides`, `declassify`, `digest`, `endorse`, `evidence`, `exempt`, `extend`, `flow`, `for`, `include`, `kind`, `label`, `latency`, `level`, `manual`, `may`, `module`, `namespace`, `never`, `node`, `noflow`, `of`, `on`, `owns`, `pack`, `part`, `policy`, `producer`, `provides`, `rate`, `reach`, `ref`, `renamed_from`, `runnable`, `satisfies`, `shape`, `size`, `supersedes`, `surface`, `template`, `tests`, `transport`, `use`, `verifies`, `version`, `versioning`, `via`, `vmodel`, `when`.
+Reserved words (59 in `KEYWORDS`, generated; edit `keywords.rs`, not this list): `accept`, `age`, `alias`, `artifact`, `as`, `assumed`, `at`, `attr`, `bound`, `boundary`, `claim`, `clearance`, `consumer`, `contract`, `decides`, `decision`, `declassify`, `digest`, `endorse`, `evidence`, `exempt`, `extend`, `flow`, `for`, `include`, `kind`, `label`, `latency`, `may`, `module`, `namespace`, `never`, `node`, `noflow`, `of`, `on`, `owns`, `pack`, `part`, `policy`, `producer`, `provides`, `rate`, `reach`, `ref`, `renamed_from`, `satisfies`, `shape`, `size`, `supersedes`, `surface`, `template`, `tests`, `transport`, `use`, `version`, `versioning`, `via`, `when`.
 <!-- gen:keywords:end -->
 
 | Word | Meaning | Status | Litmus | Rationale |
 |---|---|---|---|---|
 | `node` | a component and its trust | adopted | B pass | [grmb-entities 4.1](grmb-entities.md) |
-| `kind` | node kind (also the vmodel row kind, which ES removes) | adopted | - | [grmb-entities 4.1](grmb-entities.md) |
+| `kind` | node kind | adopted | - | [grmb-entities 4.1](grmb-entities.md) |
 | `owns` | code the node owns | adopted | R pass | [grmb-entities 4.1](grmb-entities.md) |
 | `clearance` | highest label that may rest on the node | adopted | B pass; R `ceiling` | [BD 2](boundaries.md) |
 | `may` | capability grant | adopted | B pass; R `allow` | [CAP 2](capabilities.md) |
@@ -123,9 +122,10 @@ Reserved words (62 in `KEYWORDS`, generated; edit `keywords.rs`, not this list):
 | `attests` | an owner's sentence with no proposition | not a keyword: removed pre-v1; refused with MDL000 naming `assumed` (`renamed_word`) | B pass | [DF 4.2](debt-forms.md) |
 | `assumed` | a fact outside the tool's view, taken as true | adopted | pass both | [DF 1](debt-forms.md) |
 | `proof` | required rung `L1..L5` | removed (MDL000) | B weak | [ES 8](evidence-strength.md) |
-| `evidence`, `tests`, `runnable`, `manual`, `level`, `vmodel`, `ref` | major-2 evidence and V-model spellings | adopted; removal planned with `artifact` and `decision` (`ref` stays as identity) | - | [ES 3 and 8](evidence-strength.md) |
+| `evidence`, `tests`, `ref` | major-2 evidence spellings | adopted; `evidence` and `tests` removal planned (`ref` stays as identity); `runnable`, `manual`, `level`, `vmodel` removed (MDL000) | - | [ES 3 and 8](evidence-strength.md) |
 | `satisfies`, `decides` | a lower row meets a higher one; a decision governs | adopted | pass | [grmb-entities 4.5](grmb-entities.md) |
-| `verifies`, `supersedes` | V-model edges | adopted; `verifies` removal planned (ES 3) | - | [V2 2.2](vmodel-v2.md) |
+| `artifact`, `decision` | V-model item heads (`artifact NAME : LEVEL`, `decision NAME`) | adopted (replace `vmodel`; reserved words, so a name equal to one is MDL000) | pass | [ES 3](evidence-strength.md) |
+| `supersedes` | decision edge | adopted; `verifies` removed (MDL000, ES 3) | - | [V2 2.2](vmodel-v2.md) |
 | `boundary`, `endorse`, `declassify` | the only legal trust or label change, on one flow | adopted | B pass; R `gate`, `promote` | [BD 1](boundaries.md) |
 | `when` | boundary predicate text | adopted; removed by ruling B (still parsed) | B wrong, R fail | [BD 1](boundaries.md) |
 | `accept` | a true finding stands until a date | adopted | B pass; R `waiver` | [DF 1](debt-forms.md) |
@@ -185,7 +185,7 @@ Symbols: `->`, `=>` and `-!>` are kept as they are ([KR 1 and 3](keyword-renames
 | `exclusive` (step) | no overlapping execution of the step | planned (CC decision 1: reuse the word) | LA: B wrong; CP: roughly right | [CC 3](concurrency.md) |
 | `shared` | declared shared state with a discipline | planned | pass both (CP: R weak) | [CC 3.1](concurrency.md) |
 | `critical` | needs two kinds of evidence | planned | LA: B wrong ("priority"); CP: pass | [CP 9](code-proofs.md) |
-| `artifact`, `decision` | V-model item heads | planned; words open | B pass (`decides`) | [ES 3](evidence-strength.md) |
+| `artifact`, `decision` | V-model item heads | adopted | B pass (`decides`) | [ES 3](evidence-strength.md) |
 | `link`, `from`, `to`, `key` | a connection the tool cannot see | planned | weak both (owner's word) | [LK 4](links.md) |
 | `double`, `unit`, `stands_for` | a test fake admitted through conformance | planned | B pass; R `fake` | [EF 6.2](evidence-foundations.md) |
 | `offers`, `needs`, `config` | guarantees offered and required | open | B pass; R misread | [DS 3](distributed-stacks.md) |
@@ -227,7 +227,7 @@ What may park what is the table of [DF 4.3](debt-forms.md). Exits for an undecid
 | `verified_by manual because=` | manual evidence | removed (ES 8 slice 4a): MDL000, nothing replaces it | [grmb-entities 4.5.2](grmb-entities.md) |
 | `verified_by sorry [for O] ...;` | the test is not written yet | planned (EF decision 3; replaces V2's `planned:` marker) | [EF 3](evidence-foundations.md) |
 | `verified_by` in a `boundary` block | the `enforced` obligation | planned (MDL000 today) | [BD 6](boundaries.md) |
-| `evidence tests`, `evidence ref`, test `vmodel` | bridged major-2 spellings, MDL012 | adopted (deprecated) | [grmb-planning-grammar 11.1](grmb-planning-grammar.md) |
+| `evidence tests`, `evidence ref` | bridged major-2 spellings, MDL012 | adopted (deprecated) | [grmb-planning-grammar 11.1](grmb-planning-grammar.md) |
 | `frob:tests`, `frob:verifies` directives | the code-side reverse link | adopted (`frob:tests`); `frob:verifies ... for=` planned | [V2 4.1](vmodel-v2.md), [ES 3](evidence-strength.md) |
 | evidence states | defined once in V2 2.3 (`planned` is the state a written sorry gives) | planned | [V2 2.3](vmodel-v2.md) |
 | what makes an item count | reach, level, kind; transit never counts | planned (EF decision 1) | [ES 4](evidence-strength.md), [RR 2](reach-rules.md) |
@@ -391,7 +391,7 @@ Pre-v1 there are no aliases: the old word is MDL000 and the message names the ne
 | `attests "S" on N;` + `assumed ...;` | `assumed "S" on N because= owner= until=;` | planned | [DF 5](debt-forms.md) |
 | `when "TEXT"` on a boundary | the `///` sentence above the boundary | planned (ruling B) | [BD 1](boundaries.md) |
 | `provides secret.declassify via SEL` | a `declassify` boundary with `via SEL` | planned | [BD 8](boundaries.md) |
-| `vmodel NAME { kind K; level L; }` | `artifact NAME : LEVEL`, `decision NAME` | planned (words open) | [ES 3](evidence-strength.md) |
+| `vmodel NAME { kind K; level L; }` | `artifact NAME : LEVEL`, `decision NAME` | adopted (MDL000 names the new form) | [ES 3](evidence-strength.md) |
 | `proof L1..L5`, `[grimble] default_proof` | the two tiers, normal and critical | removed (4a); the tiers are planned | [ES 8](evidence-strength.md) |
 | `verified_by manual because=` | nothing | removed (4a) | [ES 8](evidence-strength.md) |
 | `planned:` marker (V2) | `verified_by sorry` | planned (EF decision 3) | [V2 3.4](vmodel-v2.md) |

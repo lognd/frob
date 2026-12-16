@@ -101,9 +101,7 @@ fn sys003_examines_operands_and_fires_on_a_dangling_one() {
 // frob:tests crates/grimble-bind/src/eval.rs::evaluate
 #[test]
 fn sys003_examines_a_singleton_clause_and_is_clean_on_a_good_one() {
-    let model = format!(
-        "{PLAIN}\nvmodel r {{ kind artifact; level requirements; ref \"docs/s.md#intro\"; }}\n"
-    );
+    let model = format!("{PLAIN}\nartifact r : requirements {{ ref \"docs/s.md#intro\"; }}\n");
     let b = bind(&[
         ("design/m.grmb", &model),
         ("docs/s.md", "# Intro\n\ntext\n"),
@@ -191,12 +189,10 @@ fn sys010_examines_a_claim_and_fires_without_evidence() {
 // frob:tests crates/grimble-bind/src/eval.rs::evaluate
 #[test]
 fn sys011_examines_a_vmodel_link_and_fires_when_it_is_broken() {
-    let model = format!(
-        "{PLAIN}\nvmodel t {{ kind test; level customer_test; runnable \"tests/t.rs::absent\"; }}\n"
-    );
+    let model = format!("{PLAIN}\nartifact t : requirements {{ ref \"docs/s.md#absent\"; }}\n");
     let b = bind(&[
         ("design/m.grmb", &model),
-        ("tests/t.rs", "#[test]\nfn it_works() {}\n"),
+        ("docs/s.md", "# Intro\n\ntext\n"),
     ]);
     assert_eq!(examined(&b, "SYS011"), 1);
     assert!(fired(&b, "SYS011"));

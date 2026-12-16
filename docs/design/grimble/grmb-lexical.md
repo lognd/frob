@@ -61,7 +61,7 @@ One keyword, one meaning, for the words that appear in several clauses
 | Word | Meaning, everywhere it appears |
 |---|---|
 | `for` | restricted to: `impl S for SC` (to one scenario), `verified_by ... for PAIR` (to one arm), `exempt A for SEL` (to a selection) |
-| `kind` | the kind of this thing: node kind, vmodel kind, `kind(...)` unit-kind predicate |
+| `kind` | the kind of this thing: node kind, `kind(...)` unit-kind predicate |
 | `on` | about or at a target: `accept R on REF`, `assumed "..." on NODE`, `on page P` |
 | `in` | located in: `in node N` on an actor or an impl |
 | `as` | renames a prefix: `use ... as P` only |
@@ -150,15 +150,15 @@ derive in grimble-model; D155, evidence E2-E4, E18-E21). Classes:
 
 | Class | Words |
 |---|---|
-| reserved | `accept age alias as assumed at attr bound boundary claim clearance consumer contract declassify decides digest endorse evidence exempt extend flow for include kind label latency level manual may module namespace node never noflow of on owns pack part policy producer provides rate reach ref renamed_from runnable satisfies shape size supersedes surface template tests transport use verifies version versioning via vmodel when` |
+| reserved | `accept age alias artifact as assumed at attr bound boundary claim clearance consumer contract decides decision declassify digest endorse evidence exempt extend flow for include kind label latency may module namespace never node noflow of on owns pack part policy producer provides rate reach ref renamed_from satisfies shape size supersedes surface template tests transport use version versioning via when` |
 | item head | `system actor goal step scenario impl page use` (`system` and `page` are also planning words, next row) |
 | planning word | `_ atomic chain closed else end entry err exclusive fails from handle idempotent in max non_goal ok on_fault one_of open page propagate realizes requires restart retry sorry system terminate unknown verified_by with within` |
-| deprecated (words and keys recognized only to report MDL012) | `title` (planning word; `title "t";` is MDL012, D159); the attribute key `review=` (MDL012, D160; the one key the parser must recognize). `evidence`, `runnable`, `tests` (reserved above) carry the deprecated evidence spellings (8.3) |
+| deprecated (words and keys recognized only to report MDL012) | `title` (planning word; `title "t";` is MDL012, D159); the attribute key `review=` (MDL012, D160; the one key the parser must recognize). `evidence`, `tests` (reserved above) carry the deprecated evidence spellings (8.3) |
 | marker | `outside` (after a `use` path); `lang` (selector predicate head) |
 
 Notes. `noflow`, `reach`, `never` are claim verbs (and `assumed "..."` a claim form) and metric names
 after `bound` are `age`, `rate`, `latency` and `size`, all
-reserved. `evidence`, `runnable` and `tests` stay reserved for the
+reserved. `evidence` and `tests` stay reserved for the
 deprecated evidence spellings (8.3), `excuses` for MDL018 (4.8) and
 `provides` for capability providers (capabilities.md).
 `verified_by` is a planning word inside planning items and a clause word

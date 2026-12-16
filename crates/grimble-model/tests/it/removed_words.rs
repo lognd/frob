@@ -55,7 +55,7 @@ fn the_utilization_metric_is_not_a_metric() {
 fn a_vmodel_clause_with_a_deleted_verb_is_an_error() {
     for clause in ["refines req;", "allocates req;", "blocked_by req;"] {
         let found = rules(&format!(
-            "grimble = \"2\";\nmodule m;\nvmodel req {{\n  kind artifact;\n  level requirements;\n  ref \"docs/a.md#r\";\n}}\nvmodel d {{\n  kind artifact;\n  level system_design;\n  ref \"docs/a.md#d\";\n  {clause}\n}}\n"
+            "grimble = \"2\";\nmodule m;\nartifact req : requirements {{\n  ref \"docs/a.md#r\";\n}}\nartifact d : system_design {{\n  ref \"docs/a.md#d\";\n  {clause}\n}}\n"
         ));
         assert!(
             found.iter().any(|(r, _)| r == "MDL000"),

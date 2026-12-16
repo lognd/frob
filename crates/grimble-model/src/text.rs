@@ -181,10 +181,7 @@ pub fn clause_key(k: &ClauseKind) -> &'static str {
         ClauseKind::What(ClaimWhat::Bound { .. }) => "bound",
         ClauseKind::Assumed(_) => "assumed",
         ClauseKind::Evidence(_) => "evidence",
-        ClauseKind::Level(_) => "level",
         ClauseKind::Ref(_) => "ref",
-        ClauseKind::Runnable(_) => "runnable",
-        ClauseKind::Manual(_) => "manual",
         ClauseKind::Link(l) => l.kind.keyword(),
         ClauseKind::Version(_) => "version",
         ClauseKind::Digest(_) => "digest",
@@ -224,11 +221,8 @@ pub fn clause_rank(k: &ClauseKind) -> u8 {
         ClauseKind::What(_) => 17,
         ClauseKind::Assumed(_) => 19,
         ClauseKind::Evidence(Evidence::Tests(_) | Evidence::Ref(_)) => 20,
-        ClauseKind::Level(_) => 21,
         ClauseKind::Ref(_) => 22,
-        ClauseKind::Evidence(Evidence::VerifiedBy(_))
-        | ClauseKind::Runnable(_)
-        | ClauseKind::Manual(_) => 23,
+        ClauseKind::Evidence(Evidence::VerifiedBy(_)) => 23,
         ClauseKind::Version(_) => 24,
         ClauseKind::Digest(_) => 25,
         ClauseKind::Link(_) => 26,
@@ -413,10 +407,7 @@ pub fn clause_text(k: &ClauseKind) -> String {
             format!("verified_by {}", selector_text(s))
         }
         ClauseKind::Evidence(Evidence::Ref(s)) => format!("evidence ref {}", quote(&s.value)),
-        ClauseKind::Level(i) => format!("level {}", canonical_level(&i.text)),
         ClauseKind::Ref(s) => format!("ref {}", quote(&s.value)),
-        ClauseKind::Runnable(s) => format!("runnable {}", selector_text(s)),
-        ClauseKind::Manual(b) => format!("manual because={}", quote(&b.value)),
         ClauseKind::Link(l) => match &l.because {
             Some(b) => format!(
                 "{} {} because={}",

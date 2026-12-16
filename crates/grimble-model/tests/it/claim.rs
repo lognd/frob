@@ -71,7 +71,9 @@ fn a_proof_clause_is_removed_and_the_error_says_to_delete_it() {
             .filter(|f| f.rule.to_string() == "MDL000")
             .collect();
         assert!(
-            found.iter().any(|f| f.message.contains("`proof` was removed")),
+            found
+                .iter()
+                .any(|f| f.message.contains("`proof` was removed")),
             "{rung}: {found:?}"
         );
     }

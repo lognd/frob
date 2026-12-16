@@ -834,7 +834,7 @@ impl Parser<'_> {
                 self.plan_item(w).map(|p| Item::Plan(Box::new(p)))
             }
             "accept" | "exempt" => self.top_exception().map(Item::Exception),
-            w @ ("defer" | "hotfix") => fail(
+            w @ ("defer" | "hotfix" | "vmodel") => fail(
                 start,
                 crate::keywords::renamed_message(w).unwrap_or_default(),
             ),
@@ -843,6 +843,7 @@ impl Parser<'_> {
                 start,
                 "`baseline` is never written in a .grmb file; pools live in the ratchet lock",
             ),
+            "artifact" | "decision" => self.entity(EntityKind::Vmodel).map(Item::Entity),
             w => match EntityKind::from_keyword(w) {
                 Some(k) => self.entity(k).map(Item::Entity),
                 None => fail(start, format!("unexpected `{w}`, expected an item")),
@@ -1036,14 +1037,30 @@ impl Parser<'_> {
 
     // ----- entities -----
 
+    // frob:ticket 01MA0FR9DTDBQ4PN7T8NW3GA4X
     fn entity(&mut self, kind: EntityKind) -> PResult<Entity> {
-        let start = self.bump().span;
+        let head = self.bump();
+        let start = head.span;
+        let is_artifact = matches!(&head.tok, Tok::Ident(w) if w == "artifact");
         let name = self.name("an entity name")?;
-        let header = self.header_of(kind)?;
+        let header = if kind == EntityKind::Vmodel {
+            if is_artifact {
+                self.expect_p(Punct::Colon)?;
+                Header::Artifact {
+                    level: self.any_ident("a level")?,
+                }
+            } else {
+                Header::Decision
+            }
+        } else {
+            self.header_of(kind)?
+        };
         let mut clauses = Vec::new();
         let (head_end, close_at, end);
         // frob:ticket 01M6CFZKEKAJM0YF9FB5820W3Y
-        if matches!(kind, EntityKind::Boundary | EntityKind::Node) && self.at_p(Punct::Semi) {
+        if (matches!(kind, EntityKind::Boundary | EntityKind::Node) || is_artifact)
+            && self.at_p(Punct::Semi)
+        {
             let semi = self.bump();
             head_end = semi.span.end;
             close_at = None;
@@ -1139,7 +1156,14 @@ impl Parser<'_> {
         let start = self.bump().span;
         let kw = self.any_ident("an entity kind keyword")?;
         let Some(kind) = EntityKind::from_keyword(&kw.text) else {
-            return fail(kw.span, format!("`{}` is not an entity kind", kw.text));
+            let why = match kw.text.as_str() {
+                "artifact" | "decision" => {
+                    format!("an `{}` is not extended; edit its own item", kw.text)
+                }
+                w => crate::keywords::renamed_message(w)
+                    .unwrap_or_else(|| format!("`{w}` is not an entity kind")),
+            };
+            return fail(kw.span, why);
         };
         let target = self.ref_path("an entity name")?;
         let open = self.expect_p(Punct::LBrace)?;
@@ -1360,13 +1384,7 @@ impl Parser<'_> {
                 }
                 ClauseKind::Evidence(Evidence::VerifiedBy(self.selector()?))
             }
-            "level" => ClauseKind::Level(self.any_ident("a level")?),
             "ref" => ClauseKind::Ref(self.string("a symref string")?),
-            "runnable" => ClauseKind::Runnable(self.selector()?),
-            "manual" => match self.because_opt()? {
-                Some(reason) => ClauseKind::Manual(reason),
-                None => return self.unexpected("`because=\"REASON\"`"),
-            },
             "version" => ClauseKind::Version(self.string("a version string")?),
             "digest" => ClauseKind::Digest(self.string("a digest string")?),
             "baseline" => {

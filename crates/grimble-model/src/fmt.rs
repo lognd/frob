@@ -361,6 +361,13 @@ impl Printer<'_> {
             (Header::Node { trust: Some(t) }, _) => {
                 format!("node {} : {}", e.name.written(), t.written())
             }
+            // frob:ticket 01MA0FR9DTDBQ4PN7T8NW3GA4X
+            (Header::Artifact { level }, _) => format!(
+                "artifact {} : {}",
+                e.name.written(),
+                crate::text::canonical_level(&level.text)
+            ),
+            (Header::Decision, _) => format!("decision {}", e.name.written()),
             (Header::Flow { from, to }, _) => format!(
                 "flow {} : {} -> {}",
                 e.name.written(),
@@ -407,7 +414,10 @@ impl Printer<'_> {
             }
             printed.push((c, text));
         }
-        if printed.is_empty() && e.kind == EntityKind::Boundary && !e.extension {
+        if printed.is_empty()
+            && (e.kind == EntityKind::Boundary || matches!(e.header, Header::Artifact { .. }))
+            && !e.extension
+        {
             self.line(indent, &format!("{head};"));
             return;
         }

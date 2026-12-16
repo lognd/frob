@@ -49,7 +49,8 @@ fn verified_by_manual_is_removed_on_node_actor_and_step() {
         assert!(
             f.diags
                 .iter()
-                .any(|d| d.rule == "MDL000" && d.message.contains("`verified_by manual` was removed")),
+                .any(|d| d.rule == "MDL000"
+                    && d.message.contains("`verified_by manual` was removed")),
             "{:?}\n{src}",
             f.diags
         );

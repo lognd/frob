@@ -1,4 +1,4 @@
-//! SYS011: A vmodel ref or runnable resolves to nothing.
+//! SYS011: An artifact ref resolves to nothing.
 
 // frob:ticket 01M48R04HAG82FJV1T77Z6YH8P
 
@@ -6,7 +6,7 @@ use gob_rules::{Out, RepoRule, rule};
 
 use crate::host::BindHost;
 
-/// A vmodel ref or runnable resolves to nothing.
+/// An artifact ref resolves to nothing.
 #[derive(Debug, Clone, Copy, Default)]
 #[rule(
     id = "SYS011",

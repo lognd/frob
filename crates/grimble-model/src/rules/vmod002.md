@@ -5,7 +5,7 @@ A design artifact satisfies no requirement.
 
 ## What it does
 
-Fires when a `vmodel` artifact at the `system_spec`, `system_design` or `component_design` level declares no `satisfies` link that resolves to an artifact. The finding names the design.
+Fires when an `artifact` at the `system_spec`, `system_design` or `component_design` level declares no `satisfies` link that resolves to an artifact. The finding names the design.
 
 ## Why it matters
 
@@ -22,9 +22,7 @@ Declare `satisfies <requirement>;` on the design, or remove the design.
 ```grmb expect=fire file=design/model.grmb
 grimble = "2";
 module m;
-vmodel des_a {
-  kind artifact;
-  level system_design;
+artifact des_a : system_design {
 }
 ```
 
@@ -33,13 +31,9 @@ vmodel des_a {
 ```grmb expect=clean file=design/model.grmb
 grimble = "2";
 module m;
-vmodel req_a {
-  kind artifact;
-  level requirements;
+artifact req_a : requirements {
 }
-vmodel des_a {
-  kind artifact;
-  level system_design;
+artifact des_a : system_design {
   satisfies req_a;
 }
 ```

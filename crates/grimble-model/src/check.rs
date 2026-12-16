@@ -315,19 +315,10 @@ fn allowed(kind: EntityKind, key: &str) -> bool {
         EntityKind::Contract => matches!(key, "shape" | "versioning"),
         EntityKind::Claim => matches!(
             key,
-            "noflow"
-                | "reach"
-                | "never"
-                | "assumed statement"
-                | "bound"
-                | "assumed"
-                | "evidence"
+            "noflow" | "reach" | "never" | "assumed statement" | "bound" | "assumed" | "evidence"
         ),
         EntityKind::Vmodel => {
-            matches!(
-                key,
-                "kind" | "level" | "ref" | "runnable" | "manual" | "evidence"
-            ) || LinkKind::ALL.iter().any(|l| l.keyword() == key)
+            matches!(key, "ref" | "evidence") || LinkKind::ALL.iter().any(|l| l.keyword() == key)
         }
         EntityKind::Boundary => key == "evidence",
         EntityKind::Pack => matches!(key, "ref" | "version" | "digest"),
@@ -341,7 +332,6 @@ fn is_list(key: &str) -> bool {
     matches!(
         key,
         "owns"
-            | "runnable"
             | "may"
             | "forbid"
             | "use"
@@ -1369,7 +1359,21 @@ impl<'a> Checker<'a> {
                 self.boundary_pair(rec, *direction, flow, from, to, set, anchor);
                 self.boundary_enforcer(rec, *direction, flow, to, via, anchor);
             }
-            Header::None => {}
+            Header::Artifact { level } => {
+                let canon = canonical_level(&level.text);
+                let known = LEVEL_PAIRS.iter().any(|(a, b)| *a == canon || *b == canon);
+                if !known {
+                    self.raise(
+                        "MDL009",
+                        None,
+                        rec.file,
+                        level.span,
+                        format!("`{}` is not a vmodel level", level.text),
+                        anchor,
+                    );
+                }
+            }
+            Header::Decision | Header::None => {}
         }
     }
 
@@ -1675,7 +1679,6 @@ impl<'a> Checker<'a> {
                 "what",
                 &["noflow", "reach", "never", "assumed statement", "bound"],
             )],
-            EntityKind::Vmodel => &[("kind", &["kind"]), ("level", &["level"])],
             EntityKind::Pack => &[("ref", &["ref"]), ("version", &["version"])],
             EntityKind::Template => &[("exempt", &["exempt"])],
             _ => &[],
@@ -1814,7 +1817,6 @@ impl<'a> Checker<'a> {
             | ClauseKind::Producer(s)
             | ClauseKind::Consumer(s)
             | ClauseKind::Shape(s)
-            | ClauseKind::Runnable(s)
             | ClauseKind::Evidence(Evidence::Tests(s)) => {
                 self.selector(rec, s, anchor);
             }
@@ -1949,21 +1951,6 @@ impl<'a> Checker<'a> {
                     );
                 }
             }
-            ClauseKind::Kind(i) if e.kind == EntityKind::Vmodel => {
-                if !["artifact", "test", "decision"].contains(&i.text.as_str()) {
-                    self.raise(
-                        "MDL009",
-                        None,
-                        rec.file,
-                        i.span,
-                        format!(
-                            "`{}` is not a vmodel kind (artifact, test, decision)",
-                            i.text
-                        ),
-                        anchor,
-                    );
-                }
-            }
             ClauseKind::Quantity(k, q) => {
                 let want = match k {
                     QuantKey::Rate => Dim::Rate,
@@ -1989,20 +1976,6 @@ impl<'a> Checker<'a> {
             ClauseKind::Versioning(v) => self.versioning(rec, v, anchor),
             ClauseKind::What(w) => self.what(rec, w, anchor),
             ClauseKind::Assumed(kvs) => self.assumed_keys(rec, c.span, kvs, anchor),
-            ClauseKind::Level(i) => {
-                let canon = canonical_level(&i.text);
-                let known = LEVEL_PAIRS.iter().any(|(a, b)| *a == canon || *b == canon);
-                if !known {
-                    self.raise(
-                        "MDL009",
-                        None,
-                        rec.file,
-                        i.span,
-                        format!("`{}` is not a vmodel level", i.text),
-                        anchor,
-                    );
-                }
-            }
             ClauseKind::Attr { value: Some(v), .. } => {
                 self.value_dates(rec, &v.value, v.span, anchor);
             }
@@ -2506,45 +2479,11 @@ impl<'a> Checker<'a> {
 
     fn vmodel(&mut self, rec: &EntityRec<'_>, anchor: &str) {
         let e = rec.entity;
-        let kind = vm_ident(e, true);
+        let kind = e.vmodel_kind();
         let has = |k: &str| e.clauses.iter().any(|c| clause_key(&c.kind) == k);
-        if kind.as_deref() == Some("artifact") && !has("ref") {
+        if kind == Some("artifact") && !has("ref") {
             let msg = format!("artifact `{}` needs `ref \"SYMREF\"`", e.name.text);
             self.raise("MDL014", None, rec.file, e.name.span, msg, anchor);
-        }
-        if kind.as_deref() == Some("test") {
-            tracing::debug!(vmodel = %e.name.text, "bridged test vmodel; reporting MDL012");
-            let msg = format!(
-                "test vmodel `{}` is a deprecated spelling; write `verified_by SEL;` on the `verifies` target and drop `level` (grmb-spec 4.5, 11.1)",
-                e.name.text
-            );
-            self.raise("MDL012", None, rec.file, e.name.span, msg, anchor);
-            let (runs, manual) = (has("runnable"), has("manual"));
-            let msg = match (runs, manual) {
-                (false, false) => Some(format!(
-                    "test `{}` needs one `runnable SELECTOR` per runner id, or `manual because=\"REASON\"`",
-                    e.name.text
-                )),
-                (true, true) => Some(format!(
-                    "test `{}` has both `manual` and `runnable`; `manual` replaces every `runnable`",
-                    e.name.text
-                )),
-                _ => None,
-            };
-            if let Some(msg) = msg {
-                self.raise("MDL014", None, rec.file, e.name.span, msg, anchor);
-            }
-        }
-        for c in &e.clauses {
-            if let ClauseKind::Manual(b) = &c.kind
-                && b.value.trim().is_empty()
-            {
-                let msg = format!(
-                    "test `{}` has an empty `manual because` reason",
-                    e.name.text
-                );
-                self.raise("MDL014", None, rec.file, b.span, msg, anchor);
-            }
         }
         for c in &e.clauses {
             if let ClauseKind::Ref(s) = &c.kind
@@ -2570,7 +2509,7 @@ impl<'a> Checker<'a> {
                 );
                 continue;
             }
-            self.vmodel_link(rec, anchor, c, l, kind.as_deref());
+            self.vmodel_link(rec, anchor, c, l, kind);
         }
     }
 
@@ -2630,8 +2569,8 @@ impl<'a> Checker<'a> {
             self.raise("MDL014", None, file, l.target.span, msg, anchor);
             return;
         }
-        let tkind = vm_ident(target, true);
-        if let Some(msg) = link_error(l.kind, kind, tkind.as_deref()) {
+        let tkind = target.vmodel_kind();
+        if let Some(msg) = link_error(l.kind, kind, tkind) {
             self.raise("MDL014", None, file, c.span, msg, anchor);
         }
     }
@@ -2790,21 +2729,9 @@ fn satisfiable(n: &Node) -> bool {
     }
 }
 
-/// The `kind` (or canonical `level`) identifier of a vmodel entity.
-fn vm_ident(e: &Entity, kind: bool) -> Option<String> {
-    e.clauses.iter().find_map(|c| match &c.kind {
-        ClauseKind::Kind(i) if kind => Some(i.text.clone()),
-        ClauseKind::Level(i) if !kind => Some(canonical_level(&i.text).to_owned()),
-        _ => None,
-    })
-}
-
 /// Why a link between two vmodel entities is ill-formed (grmb-spec 4.5), if it is.
 fn link_error(link: LinkKind, kind: Option<&str>, tkind: Option<&str>) -> Option<String> {
     match link {
-        LinkKind::Verifies if kind != Some("test") || tkind != Some("artifact") => {
-            Some("`verifies` joins a test to an artifact".to_owned())
-        }
         LinkKind::Satisfies if kind != Some("artifact") || tkind != Some("artifact") => {
             Some("`satisfies` joins two artifacts".to_owned())
         }

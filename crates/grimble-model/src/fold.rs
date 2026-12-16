@@ -707,6 +707,24 @@ impl Folder<'_> {
                 };
                 unit.children.push(apply(kind, e.span, kids).sig());
             }
+            Header::Artifact { level } => {
+                let sp = e.name.span;
+                unit.children
+                    .push(attr("kind", sp, vec![lit("ident", "artifact", sp)]).sig());
+                unit.children.push(
+                    attr(
+                        "level",
+                        level.span,
+                        vec![lit("ident", canonical_level(&level.text), level.span)],
+                    )
+                    .sig(),
+                );
+            }
+            Header::Decision => {
+                let sp = e.name.span;
+                unit.children
+                    .push(attr("kind", sp, vec![lit("ident", "decision", sp)]).sig());
+            }
             Header::Node { trust: None } | Header::None => {}
         }
     }
@@ -752,11 +770,7 @@ impl Folder<'_> {
             ClauseKind::Exception(e) => (exception_t(e, sp), Place::Attr),
             ClauseKind::Kind(i) => {
                 let n = attr("kind", sp, vec![lit("ident", &i.text, i.span)]);
-                if entity == EntityKind::Vmodel {
-                    (n, Place::Sig)
-                } else {
-                    (n, Place::Body)
-                }
+                (n, Place::Body)
             }
             ClauseKind::Clearance(i) => (
                 attr("clearance", sp, vec![reference(&i.text, i.span)]),
@@ -892,14 +906,6 @@ impl Folder<'_> {
                 attr("evidence", sp, vec![reference(&s.value, s.span)]),
                 Place::Body,
             ),
-            ClauseKind::Level(i) => (
-                attr(
-                    "level",
-                    sp,
-                    vec![lit("ident", canonical_level(&i.text), i.span)],
-                ),
-                Place::Sig,
-            ),
             ClauseKind::Ref(s) => {
                 let payload = if entity == EntityKind::Pack {
                     lit("string", &s.value, s.span)
@@ -908,19 +914,6 @@ impl Folder<'_> {
                 };
                 (attr("ref", sp, vec![payload]), Place::Body)
             }
-            ClauseKind::Runnable(s) => sel_attr("runnable", s, Place::Body),
-            ClauseKind::Manual(b) => (
-                apply(
-                    "manual",
-                    sp,
-                    vec![attr(
-                        "because",
-                        b.span,
-                        vec![lit("string", &b.value, b.span)],
-                    )],
-                ),
-                Place::Body,
-            ),
             ClauseKind::Link(l) => {
                 let mut kids = vec![reference(&l.target.written(), l.target.span)];
                 if let Some(b) = &l.because {

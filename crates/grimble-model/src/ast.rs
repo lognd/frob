@@ -384,8 +384,6 @@ pub enum Evidence {
 pub enum LinkKind {
     /// `satisfies`
     Satisfies,
-    /// `verifies`
-    Verifies,
     /// `decides`
     Decides,
     /// `supersedes`
@@ -394,18 +392,12 @@ pub enum LinkKind {
 
 impl LinkKind {
     /// Every link kind.
-    pub const ALL: [Self; 4] = [
-        Self::Satisfies,
-        Self::Verifies,
-        Self::Decides,
-        Self::Supersedes,
-    ];
+    pub const ALL: [Self; 3] = [Self::Satisfies, Self::Decides, Self::Supersedes];
 
     /// The keyword.
     pub const fn keyword(self) -> &'static str {
         match self {
             Self::Satisfies => "satisfies",
-            Self::Verifies => "verifies",
             Self::Decides => "decides",
             Self::Supersedes => "supersedes",
         }
@@ -501,14 +493,8 @@ pub enum ClauseKind {
     Assumed(Vec<KeyVal>),
     /// `evidence ...;`
     Evidence(Evidence),
-    /// `level L;`
-    Level(Ident),
     /// `ref "S";`
     Ref(Spanned<String>),
-    /// `runnable SEL;`
-    Runnable(Sel),
-    /// `manual because="REASON";` replaces every `runnable` of a test.
-    Manual(Spanned<String>),
     /// A vmodel link.
     Link(Link),
     /// `version "X.Y.Z";` of a pack.
@@ -541,7 +527,7 @@ pub enum EntityKind {
     Contract,
     /// `claim`
     Claim,
-    /// `vmodel`
+    /// `artifact` or `decision` (evidence-strength.md 3); the internal kind keeps the old name.
     Vmodel,
     /// `boundary`
     Boundary,
@@ -583,8 +569,12 @@ impl EntityKind {
     }
 
     /// The kind spelled by `kw`.
+    ///
+    /// `vmodel` is no head any more (its heads are `artifact` and `decision`), so it names no kind.
     pub fn from_keyword(kw: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|k| k.keyword() == kw)
+        Self::ALL
+            .into_iter()
+            .find(|k| *k != Self::Vmodel && k.keyword() == kw)
     }
 }
 
@@ -635,6 +625,13 @@ pub enum Header {
         /// The written enforcer units (`via a, b`); empty when the enforcer is inferred.
         via: Vec<Sel>,
     },
+    /// `: LEVEL` of an `artifact` (evidence-strength.md 3).
+    Artifact {
+        /// The level as written.
+        level: Ident,
+    },
+    /// A `decision` has no header beyond its name.
+    Decision,
     /// No header.
     None,
 }
@@ -658,6 +655,25 @@ pub struct Entity {
     pub clauses: Vec<Clause>,
     /// Whole item span.
     pub span: Span,
+}
+
+impl Entity {
+    /// `artifact` or `decision` for a V-model item, from its head word; `None` for every other entity.
+    pub fn vmodel_kind(&self) -> Option<&'static str> {
+        match self.header {
+            Header::Artifact { .. } => Some("artifact"),
+            Header::Decision => Some("decision"),
+            _ => None,
+        }
+    }
+
+    /// The level written in an `artifact` header.
+    pub fn vmodel_level(&self) -> Option<&Ident> {
+        match &self.header {
+            Header::Artifact { level } => Some(level),
+            _ => None,
+        }
+    }
 }
 
 /// An `include` item.

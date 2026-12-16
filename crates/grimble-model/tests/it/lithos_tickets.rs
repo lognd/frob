@@ -24,7 +24,7 @@ fn a_vmodel_link_to_a_goal_or_scenario_is_not_mdl006() {
     let sys = "system s {\n  actor u : human;\n  goal u { buy; }\n  step u.go;\n  scenario sc realizes u.buy { u.go -> end ok; }\n}\n";
     let vm = |target: &str| {
         format!(
-            "{sys}vmodel req {{\n  kind artifact;\n  level requirements;\n  ref \"README.md#top\";\n  satisfies {target};\n}}\n"
+            "{sys}artifact req : requirements {{\n  ref \"README.md#top\";\n  satisfies {target};\n}}\n"
         )
     };
     for target in ["s.sc", "s.u.buy"] {

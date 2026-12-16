@@ -245,17 +245,12 @@ pub struct VmodelFinding {
 
 /// The canonical level of vmodel entity `e`, when it declares one.
 fn level_of(e: &Entity) -> Option<&str> {
-    e.clauses.iter().find_map(|c| match &c.kind {
-        ClauseKind::Level(l) => Some(canonical_level(&l.text)),
-        _ => None,
-    })
+    e.vmodel_level().map(|l| canonical_level(&l.text))
 }
 
 /// Whether vmodel entity `e` is an `artifact` (not a decision or a test).
 fn is_artifact(e: &Entity) -> bool {
-    e.clauses
-        .iter()
-        .any(|c| matches!(&c.kind, ClauseKind::Kind(k) if k.text == "artifact"))
+    e.vmodel_kind() == Some("artifact")
 }
 
 /// The V-model closure findings of `idx` (grmb-spec 4.5): an orphan requirement is a

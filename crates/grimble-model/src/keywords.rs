@@ -7,6 +7,7 @@ pub const KEYWORDS: &[&str] = &[
     "accept",
     "age",
     "alias",
+    "artifact",
     "as",
     "assumed",
     "at",
@@ -19,6 +20,7 @@ pub const KEYWORDS: &[&str] = &[
     "contract",
     "declassify",
     "decides",
+    "decision",
     "digest",
     "endorse",
     "evidence",
@@ -30,8 +32,6 @@ pub const KEYWORDS: &[&str] = &[
     "kind",
     "label",
     "latency",
-    "level",
-    "manual",
     "may",
     "module",
     "namespace",
@@ -50,7 +50,6 @@ pub const KEYWORDS: &[&str] = &[
     "reach",
     "ref",
     "renamed_from",
-    "runnable",
     "satisfies",
     "shape",
     "size",
@@ -60,11 +59,9 @@ pub const KEYWORDS: &[&str] = &[
     "tests",
     "transport",
     "use",
-    "verifies",
     "version",
     "versioning",
     "via",
-    "vmodel",
     "when",
 ];
 
@@ -143,6 +140,7 @@ pub fn removed_manual_message() -> &'static str {
     "`verified_by manual` was removed; there is nothing to replace it with. Write `verified_by \"path::test\"` for a real test, or `accept RULE ticket=\"ULID\" owner=NAME until=DATE because=\"WHY\"` (evidence-strength.md 8)"
 }
 
+// frob:ticket 01MA0FR9DTDBQ4PN7T8NW3GA4X
 /// The MDL000 text for a renamed word written in its old spelling.
 pub fn renamed_message(word: &str) -> Option<String> {
     match word {
@@ -154,6 +152,22 @@ pub fn renamed_message(word: &str) -> Option<String> {
         // checker cannot decide it.
         "proof" => Some(
             "`proof` was removed; delete it. A claim is decided by its own checker, and `verified_by` or `assumed` supply evidence where the checker cannot (evidence-strength.md 8)"
+                .to_owned(),
+        ),
+        // evidence-strength.md 3: one item head per kind, the level in the header.
+        "vmodel" => Some(
+            "`vmodel` was replaced; write `artifact NAME : LEVEL { ... }` for a spec, design or requirement item, or `decision NAME { decides REF; ... }` for a choice (evidence-strength.md 3)"
+                .to_owned(),
+        ),
+        "level" => Some(
+            "`level` was removed as a clause; the level is in the head: `artifact NAME : LEVEL { ... }` (evidence-strength.md 3)"
+                .to_owned(),
+        ),
+        "runnable" | "verifies" => Some(format!(
+            "`{word}` was removed with the `kind test` item; write `verified_by \"path::test\";` on the `artifact` it checked (evidence-strength.md 3)"
+        )),
+        "manual" => Some(
+            "the bare `manual because=` clause was removed with the `kind test` item; there is nothing to replace it with. Write `verified_by \"path::test\";` for a real test, or describe the item in a `///` comment (evidence-strength.md 8)"
                 .to_owned(),
         ),
         // debt-forms.md 5: the statement and its assumption are one clause.

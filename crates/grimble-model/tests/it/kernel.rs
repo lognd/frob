@@ -112,7 +112,7 @@ fn vmod_findings(body: &str) -> Vec<(String, String)> {
         .collect()
 }
 
-const REQ: &str = "vmodel req_a {\n  kind artifact;\n  level requirements;\n}\n";
+const REQ: &str = "artifact req_a : requirements {\n}\n";
 
 // frob:tests crates/grimble-model/src/kernel.rs::vmodel_findings
 #[test]
@@ -126,9 +126,7 @@ fn a_requirement_no_design_satisfies_is_one_orphan_finding() {
 // frob:tests crates/grimble-model/src/kernel.rs::vmodel_findings
 #[test]
 fn a_design_satisfying_the_requirement_closes_both_rules() {
-    let body = format!(
-        "{REQ}vmodel des_a {{\n  kind artifact;\n  level component_design;\n  satisfies req_a;\n}}\n"
-    );
+    let body = format!("{REQ}artifact des_a : component_design {{\n  satisfies req_a;\n}}\n");
     let got = vmod_findings(&body);
     assert!(got.is_empty(), "{got:?}");
 }
@@ -136,7 +134,7 @@ fn a_design_satisfying_the_requirement_closes_both_rules() {
 // frob:tests crates/grimble-model/src/kernel.rs::vmodel_findings
 #[test]
 fn a_design_with_no_satisfies_is_an_unjustified_design() {
-    let got = vmod_findings("vmodel des_a {\n  kind artifact;\n  level system_design;\n}\n");
+    let got = vmod_findings("artifact des_a : system_design {\n}\n");
     assert_eq!(got.len(), 1, "{got:?}");
     assert_eq!(got[0].0, "VMOD002");
     assert!(got[0].1.contains("des_a"), "{got:?}");
@@ -146,7 +144,7 @@ fn a_design_with_no_satisfies_is_an_unjustified_design() {
 // frob:tests crates/grimble-model/src/kernel.rs::vmodel_findings
 #[test]
 fn a_system_spec_with_no_satisfies_is_an_unjustified_design() {
-    let got = vmod_findings("vmodel spec_a {\n  kind artifact;\n  level system_spec;\n}\n");
+    let got = vmod_findings("artifact spec_a : system_spec {\n}\n");
     assert_eq!(got.len(), 1, "{got:?}");
     assert_eq!(got[0].0, "VMOD002");
     assert!(got[0].1.contains("spec_a"), "{got:?}");
@@ -156,9 +154,7 @@ fn a_system_spec_with_no_satisfies_is_an_unjustified_design() {
 // frob:tests crates/grimble-model/src/kernel.rs::vmodel_findings
 #[test]
 fn a_system_spec_satisfying_a_requirement_is_not_flagged() {
-    let body = format!(
-        "{REQ}vmodel spec_a {{\n  kind artifact;\n  level system_spec;\n  satisfies req_a;\n}}\n"
-    );
+    let body = format!("{REQ}artifact spec_a : system_spec {{\n  satisfies req_a;\n}}\n");
     let got = vmod_findings(&body);
     assert!(got.is_empty(), "{got:?}");
 }

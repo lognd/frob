@@ -9,7 +9,7 @@ use grimble_model::refspec::malformed_ref;
 /// The MDL014 messages of a model whose artifact `req` carries `ref_text`.
 fn mdl014(ref_text: &str) -> Vec<String> {
     let src = format!(
-        "grimble = \"2\";\nmodule m;\nvmodel req {{\n  kind artifact;\n  level requirements;\n  ref \"{ref_text}\";\n}}\n"
+        "grimble = \"2\";\nmodule m;\nartifact req : requirements {{\n  ref \"{ref_text}\";\n}}\n"
     );
     let mf = ModelFiles::new().with_file("design/m.grmb", src);
     check_model(&mf)

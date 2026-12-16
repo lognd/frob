@@ -18,8 +18,6 @@ pub enum Role {
     Consumer,
     /// The one identity a contract is the shape of.
     Shape,
-    /// The one test unit of a vmodel.
-    Runnable,
     /// The one unit or document anchor a vmodel refers to.
     Ref,
     /// The units that evidence a claim.
@@ -38,7 +36,6 @@ impl Role {
             Self::Producer => "producer",
             Self::Consumer => "consumer",
             Self::Shape => "shape",
-            Self::Runnable => "runnable",
             Self::Ref => "ref",
             Self::Evidence => "evidence",
             Self::Realization => "realization",
@@ -53,7 +50,6 @@ impl Role {
             "producer" => Self::Producer,
             "consumer" => Self::Consumer,
             "shape" => Self::Shape,
-            "runnable" => Self::Runnable,
             "ref" => Self::Ref,
             "evidence" => Self::Evidence,
             "realization" => Self::Realization,

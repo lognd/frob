@@ -22,7 +22,7 @@ fn bind_ref(reference: &str) -> Binding {
     let dir = tempfile::tempdir().expect("tempdir");
     write(dir.path(), "docs/spec/L2.md", SPEC);
     let model = format!(
-        "grimble = \"2\";\nmodule m;\nvmodel req {{\n  kind artifact;\n  level requirements;\n  ref \"{reference}\";\n}}\n"
+        "grimble = \"2\";\nmodule m;\nartifact req : requirements {{\n  ref \"{reference}\";\n}}\n"
     );
     write(dir.path(), "design/m.grmb", &model);
     let walked = gob_walk::walk(dir.path(), &gob_walk::WalkConfig::default()).expect("walk");

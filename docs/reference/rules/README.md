@@ -621,7 +621,7 @@
 | [SYS008](SYS008.md) | sys-renamed | error | manual | P0 | false | An acked identity vanished and its Body appears under a new name. |
 | [SYS009](SYS009.md) | sys-flow-end-unbound | error | manual | P- | false | One end of a flow binds no code while the other does. |
 | [SYS010](SYS010.md) | sys-claim-without-evidence | error | manual | P- | false | A claim cites evidence that is no test. |
-| [SYS011](SYS011.md) | sys-vmodel-link-broken | error | manual | P- | false | A vmodel ref or runnable resolves to nothing. |
+| [SYS011](SYS011.md) | sys-vmodel-link-broken | error | manual | P- | false | An artifact `ref` resolves to nothing. |
 | [SYS012](SYS012.md) | sys-excuse-grant | error | manual | P+ | false | A template excuse overlaps a may grant. |
 | [SYS013](SYS013.md) | sys-undeclared-flow | error | manual | P+ | false | An import or call edge between two owners with no flow between them. |
 | [SYS014](SYS014.md) | public-outside-surface | error | manual | P- | false | A public symbol reached from another node that its node's `surface` does not select. |

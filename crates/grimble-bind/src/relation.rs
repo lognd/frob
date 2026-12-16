@@ -442,9 +442,7 @@ fn selector_clause(code: &Code, entity: &str, clause: &Clause, sel: &Selector, r
                 file.path.clone(),
             ));
         }
-        if matches!(clause.role, Role::Runnable | Role::VerifiedBy)
-            && !result.matches.iter().any(|(_, p)| *p == file.path)
-        {
+        if clause.role == Role::VerifiedBy && !result.matches.iter().any(|(_, p)| *p == file.path) {
             js_title_hit(sel, file, entity, clause, rel, &mut result);
         }
         for _ in selection.hidden {
@@ -617,8 +615,8 @@ fn directive_role(kind: EntityKind, role: Option<&str>) -> Result<Role, String> 
             _ => Err("a flow binding needs `role=producer` or `role=consumer`".to_owned()),
         },
         EntityKind::Vmodel => match named {
-            Some(Ok(r @ (Role::Runnable | Role::Ref))) => Ok(r),
-            _ => Err("a vmodel binding needs `role=runnable` or `role=ref`".to_owned()),
+            Some(Ok(r @ Role::Ref)) => Ok(r),
+            _ => Err("a vmodel binding needs `role=ref`".to_owned()),
         },
         EntityKind::Boundary | EntityKind::Pack | EntityKind::Template | EntityKind::Policy => {
             Err("a boundary, pack or template has no code binding".to_owned())
@@ -964,7 +962,7 @@ mod tests {
             write!(md, "## Heading {i}\n\ntext\n\n").ok();
             write!(
                 refs,
-                "vmodel r{i} {{\n  kind artifact;\n  level requirements;\n  ref \"docs/spec.md#heading-{i}\";\n}}\n"
+                "artifact r{i} : requirements {{\n  ref \"docs/spec.md#heading-{i}\";\n}}\n"
             )
             .ok();
         }

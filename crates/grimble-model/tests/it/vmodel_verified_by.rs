@@ -7,7 +7,7 @@ use grimble_model::fmt::format_file;
 use grimble_model::model::ModelFiles;
 use grimble_model::parse::parse_file;
 
-const REQ: &str = "grimble = \"2\";\nmodule m;\nvmodel req {\n  kind artifact;\n  level requirements;\n  ref \"docs/r.md#r1\";\n  verified_by \"tests/t.py::test_a\";\n}\n";
+const REQ: &str = "grimble = \"2\";\nmodule m;\nartifact req : requirements {\n  ref \"docs/r.md#r1\";\n  verified_by \"tests/t.py::test_a\";\n}\n";
 
 /// Rule ids and messages of every finding for `src`.
 fn findings(src: &str) -> Vec<(String, String)> {
@@ -63,7 +63,7 @@ fn fmt_keeps_verified_by_after_ref_on_a_vmodel() {
     let out = format_file(&f).expect("formats");
     let at = |k: &str| out.find(k).unwrap_or_else(|| panic!("{k} in {out}"));
     assert!(
-        at("level") < at("ref \"") && at("ref \"") < at("verified_by"),
+        at("artifact req : requirements") < at("ref \"") && at("ref \"") < at("verified_by"),
         "{out}"
     );
 }

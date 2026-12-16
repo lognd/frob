@@ -476,8 +476,6 @@ pub struct Entity {
     pub contract: Option<String>,
     /// For a contract: the `compat=` value of its `versioning` clause (grmb-spec 4.3).
     pub compat: Option<String>,
-    /// For a `kind test` vmodel: the reason of its `manual because=` clause; such a test has no runnable.
-    pub manual: Option<String>,
     /// For a claim `never NODE uses ATOM`: the subject node anchor and the canonical atom.
     // frob:ticket 01M5XNNJQN463MG3PT8NBEC70D
     pub never: Option<NeverClaim>,
@@ -628,15 +626,6 @@ impl Model {
             .collect()
     }
 
-    /// Vmodel anchor to the reason of its `manual because=` clause, for every manual test.
-    #[must_use]
-    pub fn manual_tests(&self) -> BTreeMap<String, String> {
-        self.entities
-            .values()
-            .filter_map(|e| Some((e.anchor.clone(), e.manual.clone()?)))
-            .collect()
-    }
-
     /// The `(node anchor, selector)` pairs of every `owns` clause, for the owner function.
     pub fn owner_inputs(&self) -> Vec<(gob_walk::EntityName, Selector)> {
         let mut out = Vec::new();
@@ -665,7 +654,6 @@ fn selector_role(kind: &ClauseKind) -> Option<(Role, &grimble_model::ast::Sel)> 
         ClauseKind::Producer(s) => Some((Role::Producer, s)),
         ClauseKind::Consumer(s) => Some((Role::Consumer, s)),
         ClauseKind::Shape(s) => Some((Role::Shape, s)),
-        ClauseKind::Runnable(s) => Some((Role::Runnable, s)),
         ClauseKind::Evidence(Evidence::Tests(s) | Evidence::VerifiedBy(s)) => {
             Some((Role::Evidence, s))
         }
@@ -781,7 +769,6 @@ fn add_clause(ent: &mut Entity, file: &str, c: &grimble_model::ast::Clause) {
             }
         },
         ClauseKind::Ref(s) => push(ent, Role::Ref, None, Some(s.value.clone())),
-        ClauseKind::Manual(b) => ent.manual = Some(b.value.clone()),
         ClauseKind::Kind(k) if k.text == "external" => ent.external = true,
         ClauseKind::Kind(k) if k.text == "test" && ent.kind == EntityKind::Node => {
             ent.test_node = true;
@@ -889,7 +876,6 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                 infer_requested: false,
                 contract: None,
                 compat: None,
-                manual: None,
                 never: None,
                 surface: Vec::new(),
             });

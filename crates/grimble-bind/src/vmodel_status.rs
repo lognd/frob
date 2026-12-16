@@ -584,15 +584,10 @@ fn collect_vmodel(
         let slot = kinds
             .entry(rec.full.as_str())
             .or_insert((None, None, false, rec.file));
-        for c in &rec.entity.clauses {
-            match &c.kind {
-                ClauseKind::Kind(k) if k.text == "artifact" => slot.2 = true,
-                ClauseKind::Level(l) => {
-                    slot.0 = kind_of_level(&l.text);
-                    slot.1 = Some(canonical_level(&l.text).to_owned());
-                }
-                _ => {}
-            }
+        slot.2 |= rec.entity.vmodel_kind() == Some("artifact");
+        if let Some(l) = rec.entity.vmodel_level() {
+            slot.0 = kind_of_level(&l.text);
+            slot.1 = Some(canonical_level(&l.text).to_owned());
         }
     }
     for (full, (kind, level, artifact, file)) in &kinds {
@@ -600,7 +595,7 @@ fn collect_vmodel(
             continue;
         };
         let anchor = format!("vmodel/{full}");
-        let evidence = b.evidence_of(&anchor, &[Role::Evidence, Role::Ref, Role::Runnable]);
+        let evidence = b.evidence_of(&anchor, &[Role::Evidence, Role::Ref]);
         b.add(VNode {
             id: (*full).to_owned(),
             origin: "vmodel",

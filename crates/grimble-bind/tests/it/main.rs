@@ -57,5 +57,4 @@ mod taint_secret_env;
 mod term_cache;
 mod vmod014;
 mod vmodel_ref;
-mod vmodel_runnables;
 mod warm_cache;

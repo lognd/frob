@@ -24,7 +24,7 @@ A requirement is satisfied by no design artifact.
 
 ## What it does
 
-Fires when a `vmodel` artifact at the `requirements` level is the target of no `satisfies` link from any other artifact. The finding names the requirement.
+Fires when an `artifact` at the `requirements` level is the target of no `satisfies` link from any other artifact. The finding names the requirement.
 
 ## Why it matters
 
@@ -41,9 +41,7 @@ Add a design artifact that declares `satisfies <requirement>;`, or remove the re
 ```grmb expect=fire file=design/model.grmb
 grimble = "2";
 module m;
-vmodel req_a {
-  kind artifact;
-  level requirements;
+artifact req_a : requirements {
 }
 ```
 
@@ -52,13 +50,9 @@ vmodel req_a {
 ```grmb expect=clean file=design/model.grmb
 grimble = "2";
 module m;
-vmodel req_a {
-  kind artifact;
-  level requirements;
+artifact req_a : requirements {
 }
-vmodel des_a {
-  kind artifact;
-  level system_design;
+artifact des_a : system_design {
   satisfies req_a;
 }
 ```
@@ -70,24 +64,18 @@ vmodel des_a {
 ```grmb
 grimble = "2";
 module m;
-vmodel req_a {
-  kind artifact;
-  level requirements;
+artifact req_a : requirements {
 }
 ```
 
-### VMOD001 orphan-requirement / Examples / Clean case 2 #2 (line 33) (clean)
+### VMOD001 orphan-requirement / Examples / Clean case 2 #2 (line 31) (clean)
 
 ```grmb
 grimble = "2";
 module m;
-vmodel req_a {
-  kind artifact;
-  level requirements;
+artifact req_a : requirements {
 }
-vmodel des_a {
-  kind artifact;
-  level system_design;
+artifact des_a : system_design {
   satisfies req_a;
 }
 ```

@@ -9,7 +9,7 @@ Split from [grmb-spec.md](grmb-spec.md) (ticket 01M962VX1CWZTAKRDFXDBDATY2); the
 ## 4. Entities
 
 An ENTITY is a named, declared thing; it is a `unit` in U. There are
-eight kinds: `node`, `flow`, `contract`, `claim`, `vmodel`, `boundary`,
+eight kinds: `node`, `flow`, `contract`, `claim`, `artifact` and `decision` (one kind, `vmodel` in U), `boundary`,
 `pack` and `template` (`boundary` is kept by D6, `template` added by
 D75). The planning layer adds seven kinds (`system`, `actor`, `goal`,
 `step`, `scenario`, `impl`, `page`; section 11) in the same namespace.
@@ -187,12 +187,10 @@ Kernel findings: a flow whose `label` exceeds the destination clearance with no 
 Verdicts (PROVED, REFUTED with witness, UNPROVABLE, and the three-way
 closure) are computed by the kernel and are not part of the language.
 
-### 4.5 vmodel
+### 4.5 artifact and decision
 
 ```
-vmodel req_gate_exit {
-  kind artifact;
-  level requirements;
+artifact req_gate_exit : requirements {
   ref "docs/design/shared/cli-contract.md#12-output-contract";
   verified_by "crates/frob/tests/check_verb.rs::error_finding_exits_1_and_fail_on_none_exits_0";
 }
@@ -200,12 +198,12 @@ vmodel req_gate_exit {
 
 | Field | Clause | Type | Required | Meaning |
 |---|---|---|---|---|
-| name | `vmodel NAME` | name | yes | |
-| kind | `kind K;` | `artifact`, `decision`; `test` is deprecated (below) | yes | v1 node kinds |
-| level | `level L;` | a level of the table below | yes | |
+| head | `artifact NAME : LEVEL` or `decision NAME` | name; an artifact's level | yes | `vmodel` was replaced by these two heads (evidence-strength.md 3, slice 9); the old head is MDL000 naming the new form |
+| level | `: LEVEL` in the artifact head | a level of the table below | artifact: yes; decision: no | the row level; `level L;` and `kind K;` clauses are removed |
+| body | `;` or `{ ... }` | an artifact with no clause may end in `;` | no | the formatter prints `;` for an artifact with an empty body |
 | ref | `ref "SYMREF";` | symref of a document anchor (4.5.1) or code unit | artifact: yes | the spec artifact |
 | evidence | `verified_by SEL;` | 8.3 | list | the tests that verify this artifact; their level is the paired test level of the artifact's level, so it is never written |
-| links | `satisfies X;` `verifies X;` `decides X;` `supersedes X because="...";` | ref to a vmodel or a planning entity (13.3) | list | edges from THIS entity to X; v1 `vmodel_edge`, with `supersedes` requiring `because`. The verbs are kept as they are (D164; SysML v2 keeps `satisfy`, `verify` and `allocate`, E24) |
+| links | `satisfies X;` `decides X;` `supersedes X because="...";` | ref to an artifact, a decision or a planning entity (13.3) | list | edges from THIS entity to X, with `supersedes` requiring `because`. `satisfies` joins two artifacts and `supersedes` two decisions. The verbs are kept as they are (D164; SysML v2 keeps `satisfy`, `verify` and `allocate`, E24) |
 
 Levels: ten, in five pairs, each pair requirement-side and test-side.
 Canonical spellings are the first; the short alias after it is accepted
@@ -219,25 +217,20 @@ and printed canonical by the formatter.
 | `system_design` | `subsystem_integration_test_plan` |
 | `component_design` | `component_unit_test` (alias `unit`) |
 
-DEPRECATED TEST FORM. The major-2 spelling of evidence is a second
-vmodel `{ kind test; level customer_test; runnable SEL; verifies
-req_gate_exit; }` (or `manual because=...` in place of `runnable`). It
-keeps its meaning through major 2: it is read as `verified_by SEL` on the
-`verifies` target, the singleton rule below applies to each `runnable`,
-and MDL012 (Warn) names the replacement. Its `level` is redundant (the
-evidence level is derived from the target, 8.3): it is not checked
-against the target's level, the MDL012 message says to drop it, and
-PLAN050 judges the evidence scope exactly as for `verified_by` (D170). `grimble fmt` does not rewrite it
-(the rewrite moves a clause between entities); a quick-fix of kind
-`suggest` does (D150).
+REMOVED FORMS. The `vmodel` head, its `kind` and `level` clauses and the
+deprecated `kind test` form (`runnable SEL;`, `verifies X;` and
+`manual because=...`) were removed in slice 9; each is MDL000 naming the
+replacement (`verified_by SEL;` on the artifact it checked, or a `///`
+comment where a manual note had no machine meaning). An `extend` of an
+artifact or a decision is refused: edit its own item. The test-side levels
+and the aliases are still accepted in an artifact head.
 
 Construction errors are model-load errors (MDL014): a link whose
-endpoints are of the wrong kind, a missing `ref`, a test vmodel with
-neither or both of `runnable` and `manual`, an empty `manual` reason, a
-duplicate link, a malformed `ref` (4.5.1). A repeated evidence clause is
+endpoints are of the wrong kind, a missing `ref`, an unknown level,
+a duplicate link, a malformed `ref` (4.5.1). A repeated evidence clause is
 MDL017 (below, D170). A link target that
 resolves to nothing is MDL006; one that resolves to an entity that is
-neither a vmodel nor a planning entity is MDL014. The five structural
+neither an artifact, a decision nor a planning entity is MDL014. The five structural
 closure rules (orphan requirement, unjustified design, untested artifact,
 orphan test, trace cycle) and milestone known gaps belong to the kernel
 (G03); their rule ids are open (19).
@@ -246,14 +239,13 @@ orphan test, trace cycle) and milestone known gaps belong to the kernel
 
 Moved to shared/code-model.md 2.1 (document anchors: heading slugs, explicit `{#ID}`, table-row ids, malformed refs, status).
 
-#### 4.5.2 Several runner ids, and manual evidence
+#### 4.5.2 Several runner ids
 
 Evidence is verified by ALL of its clauses: `verified_by` repeats, one
 clause per runner id or per glob,
 
 ```
-vmodel req_gate_exit {
-  kind artifact; level requirements; ref "docs/design/shared/cli-contract.md#12-output-contract";
+artifact req_gate_exit : requirements { ref "docs/design/shared/cli-contract.md#12-output-contract";
   verified_by "crates/frob/tests/check_verb.rs::error_finding_exits_1";
   verified_by "web/e2e/gate.test.ts::[gate > shows exit state]";
 }
@@ -270,19 +262,8 @@ spelled identically, or two spellings resolving to the same unit, are one
 duplicate: MDL017 (Advisory; `grimble fmt` removes an identical repeat).
 
 `verified_by manual because="REASON";` was removed (evidence-strength.md 8,
-slice 4): MDL000 says there is nothing to replace it with. The bare
-`manual because=` clause of a `kind test` vmodel stays until the vmodel head is
-replaced.
-
-Status: implemented for the deprecated form (ticket ~P7APFVH): `runnable`
-repeats, the singleton predicate is per clause, `manual because=` parses
-and is exposed as `Binding.manual_tests`, MDL014 covers neither, both and
-an empty reason, two identically spelled clauses are MDL017. The
-`verified_by` spelling (selector and `manual because=`) is accepted on a
-vmodel without MDL000 or MDL012 (ticket ~F9ZNSC3); MDL000 names the
-keyword as written. The claim spelling and the `grimble status` listing
-follow in the parser ticket of cycle 1 (see
-notes/research/grmb-evidence/cycles.md).
+slice 4) and so was the bare `manual because=` clause of a `kind test` item
+(slice 9): MDL000 says there is nothing to replace it with.
 
 #### 4.5.3 Runner ids and the selectors that name them
 

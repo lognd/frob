@@ -5,7 +5,7 @@
 //! | Rank | Source | Module |
 //! |---|---|---|
 //! | 1 | `grimble:binds` directives, in code and inside `.grmb` entities | [`directives`], [`relation`] |
-//! | 2 | model selector clauses (`owns`, `producer`, `consumer`, `shape`, `runnable`, `evidence`, `ref`) | [`relation`] |
+//! | 2 | model selector clauses (`owns`, `producer`, `consumer`, `shape`, `evidence`, `ref`) | [`relation`] |
 //! | 3 | pack inference | a stub: packs do not load yet (G04); an `attr infer` request is `inference-unavailable` |
 //! | 4 | nothing: the hidden remainder, as rows with status `unknown` | [`relation`] |
 //!
@@ -111,8 +111,6 @@ pub struct Binding {
     pub not_applicable: BTreeMap<&'static str, &'static str>,
     /// The grant approval state (`grimble ack --grants` writes the ledger from it).
     pub grants: grant_ack::GrantState,
-    /// Manual tests (`manual because=`): vmodel anchor to its reason, for `grimble status`.
-    pub manual_tests: BTreeMap<String, String>,
     /// Every selector and ref clause result, for `grimble status --vmodel`.
     pub clauses: Vec<relation::ClauseResult>,
     /// Design status, planning edges and PLAN obligations of the planning entities.
@@ -405,7 +403,6 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
     directives::report_unscanned(&code, &mut out);
     let live = live::Live::build(&code);
     let flow_contracts = model.flow_contracts();
-    let manual_tests = model.manual_tests();
     match lock {
         Ok(lock) => drift::evaluate(
             &drift::DriftCx {
@@ -480,7 +477,6 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
         clauses: rel.clauses,
         live,
         flow_contracts,
-        manual_tests,
         grants,
     }
 }

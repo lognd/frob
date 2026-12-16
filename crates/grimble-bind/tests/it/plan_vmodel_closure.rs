@@ -63,8 +63,8 @@ fn plan006_names_only_the_arms_without_evidence() {
 fn an_orphan_goal_leaf_among_vmodel_entities_is_one_plan001_finding() {
     let src = r#"grimble = "2";
 module m;
-vmodel req { kind requirement; level system; }
-vmodel des { kind design; level system; satisfies req; }
+artifact req : requirements;
+artifact des : system_design { satisfies req; }
 system s {
   actor customer : human;
   goal customer { attr dimension = action; buy; }

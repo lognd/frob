@@ -143,14 +143,12 @@ fn other_entity(i: usize) -> BoxedStrategy<String> {
         .boxed(),
         3 => clause_block(
             prop_oneof![
-                Just("kind artifact;".to_owned()),
-                Just("level unit;".to_owned()),
                 Just("ref \"d.md#a\";".to_owned()),
                 Just("satisfies v0;".to_owned()),
             ]
             .boxed(),
         )
-        .prop_map(move |b| format!("vmodel v{i} {{ {b} }}"))
+        .prop_map(move |b| format!("artifact v{i} : unit {{ {b} }}"))
         .boxed(),
         4 => Just(format!(
             "boundary b{i} endorse f0 : foreign -> trusted via \"a.py::ok\", \"b.py::ok\";"

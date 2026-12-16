@@ -118,8 +118,6 @@ pub struct StatusData {
     pub ungated_nodes: Vec<String>,
     /// External nodes, which own no code by definition and are not counted as ungated.
     pub external_nodes: usize,
-    /// Manual tests (`manual because=`): vmodel anchor to the reason it is not run.
-    pub manual_tests: Vec<ManualRow>,
     /// The vmodel report; present only under `--vmodel`.
     pub vmodel: Option<VmodelData>,
     /// The derived sorries; present only under `--sorry`.
@@ -160,15 +158,6 @@ fn sorry_rows(plan: &grimble_bind::plan::PlanReport) -> (Vec<SorryRow>, Vec<Stri
         })
         .collect();
     (rows, lines)
-}
-
-/// One manual test: a vmodel test with no runnable, and why.
-#[derive(Debug, Clone, Serialize, JsonSchema)]
-pub struct ManualRow {
-    /// The vmodel anchor.
-    pub test: String,
-    /// The `manual because=` reason.
-    pub reason: String,
 }
 
 /// One trust zone: a node granting every atom at one broad glob.
@@ -230,7 +219,6 @@ impl Command for Status {
         };
         let current = bind_model::load(&current_files);
         let now = grants::facts(&current, &walk);
-        let manual = manual_rows(&current.manual_tests());
         let base = baseline(&root, &table);
         let base_facts = base
             .as_ref()
@@ -245,8 +233,6 @@ impl Command for Status {
             base_facts.as_deref(),
         );
         add_coverage(&mut data, &zones, gating);
-        tracing::info!(manual = manual.len(), "manual tests listed");
-        data.manual_tests = manual;
         Ok(Payload::new(data.clone()).with_rendered(render(&data)))
     }
 }
@@ -297,23 +283,9 @@ fn to_data(
         gated_nodes: 0,
         ungated_nodes: Vec::new(),
         external_nodes: 0,
-        manual_tests: Vec::new(),
         vmodel: None,
         sorries: None,
     }
-}
-
-/// The manual tests (anchor to reason) as rows, ordered by anchor.
-///
-/// Read from the loaded model: a full bind re-reads every source file and is not needed here.
-fn manual_rows(manual: &std::collections::BTreeMap<String, String>) -> Vec<ManualRow> {
-    manual
-        .iter()
-        .map(|(test, reason)| ManualRow {
-            test: test.clone(),
-            reason: reason.clone(),
-        })
-        .collect()
 }
 
 /// Fill the trust zone and ungated-node sections, so coverage is never read as enforcement.
@@ -386,10 +358,6 @@ fn render(d: &StatusData) -> Vec<String> {
     for n in &d.ungated_nodes {
         out.push(format!("  ungated: {n}"));
     }
-    out.push(format!("manual tests: {}", d.manual_tests.len()));
-    for m in &d.manual_tests {
-        out.push(format!("  manual: {} because {}", m.test, m.reason));
-    }
     out
 }
 
@@ -435,29 +403,4 @@ fn baseline(root: &Path, table: &GrimbleTable) -> Option<(String, ModelFiles)> {
     files.walk = Some(walk);
     let files = files.with_declared_roots(table.models.clone());
     Some((rev.chars().take(10).collect(), files))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    // frob:ticket 01M6VX2NSCBWN9FQ2CFYZ29PVA
-    #[test]
-    fn manual_rows_come_from_the_model_in_anchor_order() {
-        let rows = manual_rows(&manual_model());
-        assert_eq!(rows.len(), 2);
-        assert_eq!(rows.first().map(|r| r.test.as_str()), Some("a"));
-        assert_eq!(
-            rows.last().map(|r| r.reason.as_str()),
-            Some("needs hardware")
-        );
-    }
-
-    /// Two manual tests inserted out of order so the sort is observable.
-    fn manual_model() -> std::collections::BTreeMap<String, String> {
-        let mut m = std::collections::BTreeMap::new();
-        m.insert("b".to_owned(), "needs hardware".to_owned());
-        m.insert("a".to_owned(), "needs a human".to_owned());
-        m
-    }
 }

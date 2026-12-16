@@ -388,33 +388,17 @@ fn sys002(cx: &Cx<'_>, out: &mut Output) {
 
 /// The identities the `must` rows of one entity and role name.
 fn singleton_rows(cx: &Cx<'_>, e: &Entity, role: Role) -> BTreeSet<String> {
-    singleton_rows_by_clause(cx, e, role)
-        .into_values()
-        .flatten()
+    cx.rel
+        .rows
+        .iter()
+        .filter(|r| {
+            r.entity == e.anchor
+                && r.role == role
+                && r.status == Status::Must
+                && r.source != Source::Residual
+        })
+        .filter_map(|r| r.identity.clone())
         .collect()
-}
-
-/// The identities the `must` rows of one entity and role name, grouped by the clause that produced them.
-fn singleton_rows_by_clause(
-    cx: &Cx<'_>,
-    e: &Entity,
-    role: Role,
-) -> BTreeMap<Option<String>, BTreeSet<String>> {
-    let mut by_clause: BTreeMap<Option<String>, BTreeSet<String>> = BTreeMap::new();
-    for r in cx.rel.rows.iter().filter(|r| {
-        r.entity == e.anchor
-            && r.role == role
-            && r.status == Status::Must
-            && r.source != Source::Residual
-    }) {
-        if let Some(id) = &r.identity {
-            by_clause
-                .entry(r.anchor.clone())
-                .or_default()
-                .insert(id.clone());
-        }
-    }
-    by_clause
 }
 
 fn sys003(cx: &Cx<'_>, out: &mut Output) {
@@ -466,31 +450,16 @@ fn sys003(cx: &Cx<'_>, out: &mut Output) {
         }
     }
     for e in cx.model.entities.values() {
-        for role in [Role::Shape, Role::Runnable, Role::Ref] {
+        for role in [Role::Shape, Role::Ref] {
             if e.clauses_of(role).next().is_none() {
                 continue;
             }
-            let by_clause = singleton_rows_by_clause(cx, e, role);
-            // A runnable names one test unit per clause (one runner id each), so it is
-            // judged per clause; shape and ref are singletons of the whole role.
-            let groups: Vec<(Option<String>, BTreeSet<String>)> = if role == Role::Runnable {
-                e.clauses_of(role)
-                    .map(|c| {
-                        let ids = by_clause.get(&Some(c.anchor.clone())).cloned();
-                        (Some(c.anchor.clone()), ids.unwrap_or_default())
-                    })
-                    .collect()
-            } else {
-                vec![(None, by_clause.into_values().flatten().collect())]
-            };
-            for (clause_anchor, ids) in groups {
-                out.count("SYS003", 1);
-                if ids.len() < 2 {
-                    continue;
-                }
+            let ids = singleton_rows(cx, e, role);
+            out.count("SYS003", 1);
+            if ids.len() >= 2 {
                 let site = e
                     .clauses_of(role)
-                    .find(|c| clause_anchor.as_ref().is_none_or(|a| *a == c.anchor))
+                    .next()
                     .map(|c| (c.file.as_str(), (c.span.start, c.span.end)));
                 let names: Vec<String> = ids.into_iter().collect();
                 out.fire(
@@ -502,7 +471,7 @@ fn sys003(cx: &Cx<'_>, out: &mut Output) {
                         role.as_str(),
                         names.join(", ")
                     ),
-                    &clause_anchor.unwrap_or_else(|| format!("{}/{}", e.anchor, role.as_str())),
+                    &format!("{}/{}", e.anchor, role.as_str()),
                     site,
                 );
             }
@@ -828,7 +797,7 @@ fn expected(model: &Model, flow: &Entity, role: Role) -> bool {
 
 /// Why SYS003 has no subject, or `None` when the model or the code gives it one.
 ///
-/// Subjects: an operand (`grimble:binds`), a `shape`, `ref` or `runnable` clause, a directive
+/// Subjects: an operand (`grimble:binds`), a `shape` or `ref` clause, a directive
 /// owner, or a flow `producer`/`consumer` clause.
 pub fn sys003_inapplicable(model: &Model, rel: &Relation) -> Option<&'static str> {
     let has = rel.operands > 0
@@ -837,12 +806,12 @@ pub fn sys003_inapplicable(model: &Model, rel: &Relation) -> Option<&'static str
             e.clauses.iter().any(|c| {
                 matches!(
                     c.role,
-                    Role::Shape | Role::Runnable | Role::Ref | Role::Producer | Role::Consumer
+                    Role::Shape | Role::Ref | Role::Producer | Role::Consumer
                 )
             })
         });
     (!has).then_some(
-        "the model has no operand, directive owner, shape, ref, runnable, producer or consumer clause to examine",
+        "the model has no operand, directive owner, shape, ref, producer or consumer clause to examine",
     )
 }
 
@@ -862,18 +831,14 @@ pub fn sys010_inapplicable(model: &Model) -> Option<&'static str> {
     (!has).then_some("the model declares no claim that writes evidence and is not assumed")
 }
 
-/// Why SYS011 has no subject, or `None` when a vmodel `ref` or `runnable` clause exists.
+/// Why SYS011 has no subject, or `None` when a vmodel `ref` clause exists.
 pub fn sys011_inapplicable(model: &Model) -> Option<&'static str> {
     let has = model
         .entities
         .values()
         .filter(|e| e.kind == EntityKind::Vmodel)
-        .any(|e| {
-            e.clauses
-                .iter()
-                .any(|c| matches!(c.role, Role::Ref | Role::Runnable))
-        });
-    (!has).then_some("the model declares no vmodel ref or runnable clause")
+        .any(|e| e.clauses.iter().any(|c| matches!(c.role, Role::Ref)));
+    (!has).then_some("the model declares no vmodel ref clause")
 }
 
 // frob:ticket 01MA0DKBJ3MGMA3NF5RFN7S63N
@@ -1204,23 +1169,13 @@ fn sys011(cx: &Cx<'_>, out: &mut Output) {
         .values()
         .filter(|e| e.kind == EntityKind::Vmodel)
     {
-        for c in e
-            .clauses
-            .iter()
-            .filter(|c| matches!(c.role, Role::Ref | Role::Runnable))
-        {
+        for c in e.clauses.iter().filter(|c| c.role == Role::Ref) {
             let Some(r) = clause_result(cx, &c.anchor) else {
                 continue;
             };
             out.count("SYS011", 1);
             let site = Some((c.file.as_str(), (c.span.start, c.span.end)));
-            let tests = r.test_hits().count();
-            let good = if c.role == Role::Runnable {
-                tests >= 1
-            } else {
-                r.lo() >= 1
-            };
-            if good {
+            if r.lo() >= 1 {
                 continue;
             }
             if !r.hidden.is_empty() {
@@ -1241,14 +1196,6 @@ fn sys011(cx: &Cx<'_>, out: &mut Output) {
                 );
             } else if r.files_matched == 0 {
                 tracing::debug!(clause = %c.anchor, "link target file is not in the walk; no finding");
-            } else if c.role == Role::Runnable && r.lo() > 0 {
-                out.fire(
-                    "SYS011",
-                    Severity::Error,
-                    format!("{} selects no test unit{}", c.anchor, nearest_hint(cx, c)),
-                    &c.anchor,
-                    site,
-                );
             } else {
                 out.fire(
                     "SYS011",
