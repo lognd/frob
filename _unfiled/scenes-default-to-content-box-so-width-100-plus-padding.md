@@ -2,12 +2,13 @@
 id = "01M8MMBFJMJ1GHJ4S4H82MHB0Z"
 title = "Scenes default to content-box so width:100% plus padding overflows (LAYOUT001)"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T21:46:06Z"
-updated = "2026-11-30T06:30:09Z"
+updated = "2026-12-16T15:06:09Z"
 labels = ["no-story", "crunk"]
 
 [[acceptance]]
