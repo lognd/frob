@@ -1035,3 +1035,21 @@ fn bash_an_aliased_echo_is_still_direct_output_and_a_quiet_alias_is_not() {
     // an `echo` function shadows the alias target, so the use is not the builtin
     assert!(sh("echo() { :; }\nalias say=echo\nsay hi\n").is_empty());
 }
+
+// frob:ticket 01M9Y82ESFMVZB7ZZJHAPQPMJQ
+// frob:tests crates/grimble-check/src/log/lang_python.rs::scan
+#[test]
+fn python_import_aliases_and_print_rebinding_resolve_through_the_scanners_own_resolver() {
+    let py = |t: &str| atoms("a.py", Language::Python, t);
+    assert_eq!(
+        py("import sys as s\ns.stdout.write('x')\n"),
+        ["py.sys-stdout"]
+    );
+    assert_eq!(
+        py("from builtins import print as p\np('x')\n"),
+        ["py.print"]
+    );
+    assert_eq!(py("p = print\np('x')\n"), ["py.print"]);
+    assert!(py("def print(*a): pass\nprint('x')\n").is_empty());
+    assert!(py("from logging import getLogger as g\ng('a').info('x')\n").is_empty());
+}
