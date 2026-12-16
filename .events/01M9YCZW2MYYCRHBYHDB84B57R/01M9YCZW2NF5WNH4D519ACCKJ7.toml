@@ -1,0 +1,9 @@
+kind = "create"
+title = "docs(grimble): say exempt, not excuse, for the current template clause (sweep)"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 1
+at = "2026-12-16T03:05:31Z"
+actor = "lognd"
+rev = 1
