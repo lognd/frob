@@ -1612,3 +1612,22 @@ fn a_fresh_lease_is_idle_for_no_time_at_the_store_clock() {
         .expect("alice");
     assert_eq!(got.lease.idle_secs(store.clock_now()), 0);
 }
+
+// frob:ticket 01M9Y10W8MJV0H7ZP07AT38MKH
+// frob:tests crates/frob-lease/src/rule.rs::has_top_level_comma
+#[test]
+fn scope001_on_a_comma_glob_says_one_glob_per_flag_but_not_for_braces() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let store = store_in(dir.path(), LeaseConfig::default());
+    let paths = [RelPath::new("src/a.ts").expect("relpath")];
+    let lease = store
+        .acquire(TicketId::mint(), &holder("a"), &scope(&["x/**,y/**"]))
+        .expect("a")
+        .lease;
+    let message = scope001(&paths, &lease, &[]).remove(0).message;
+    assert!(message.contains("one glob per --scope flag"), "{message}");
+    let mut lease = lease;
+    lease.scope = scope(&["{p,q}/**"]);
+    let message = scope001(&paths, &lease, &[]).remove(0).message;
+    assert!(!message.contains("one glob per"), "{message}");
+}

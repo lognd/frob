@@ -7,7 +7,26 @@ use crate::model::Lease;
 use crate::overlap::{ScopeMatcher, covers_foreign_fragments, glob_set, is_own_fragment};
 use crate::rules::scope001::Scope001;
 
+/// Whether `glob` has a comma outside `{...}`: a comma list typed as one glob, which matches nothing.
+// frob:ticket 01M9Y10W8MJV0H7ZP07AT38MKH
+fn has_top_level_comma(glob: &str) -> bool {
+    let mut depth = 0usize;
+    glob.chars().any(|c| match c {
+        '{' => {
+            depth += 1;
+            false
+        }
+        '}' => {
+            depth = depth.saturating_sub(1);
+            false
+        }
+        ',' => depth == 0,
+        _ => false,
+    })
+}
+
 // frob:ticket 01M9GMSS4J471GWCC76VYDGZMP
+// frob:ticket 01M9Y10W8MJV0H7ZP07AT38MKH
 /// The `SCOPE001` message for `path`: the lease's globs (or that there are none) and the command that widens them.
 fn outside_message(path: &str, lease: &Lease) -> String {
     let globs = if lease.scope.is_empty() {
@@ -15,8 +34,13 @@ fn outside_message(path: &str, lease: &Lease) -> String {
     } else {
         lease.scope.join(", ")
     };
+    let comma = if lease.scope.iter().any(|g| has_top_level_comma(g)) {
+        "; a scope glob contains a comma, but it is one glob per --scope flag, so repeat the flag (or use `{a,b}` braces)"
+    } else {
+        ""
+    };
     format!(
-        "{path} is outside the scope lease of ticket {} ({globs}); widen it with `frob lease widen {} --glob '<glob>'` (or `--from-diff` for every file of the branch), or move the change",
+        "{path} is outside the scope lease of ticket {} ({globs}){comma}; widen it with `frob lease widen {} --glob '<glob>'` (or `--from-diff` for every file of the branch), or move the change",
         lease.ticket, lease.ticket
     )
 }
