@@ -1,0 +1,9 @@
+kind = "create"
+title = "Burn down unresolved findings: COH002, COH004, COH001, COV001, DEAD001, CAP001, CYCLE001, then make them errors"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 8
+at = "2026-12-16T22:39:20Z"
+actor = "lognd"
+rev = 1
