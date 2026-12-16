@@ -2,12 +2,13 @@
 id = "01M8MMBF7JKARPK5WK1D7RPZS6"
 title = "Authored design/tokens/*.toml tokens are undefined in scenes and TOKEN004 calls them unused"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-11-29T21:46:04Z"
-updated = "2026-11-30T06:29:26Z"
+updated = "2026-12-16T15:06:11Z"
 labels = ["no-story", "crunk"]
 
 [[acceptance]]
