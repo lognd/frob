@@ -74,7 +74,7 @@ impl Tickets {
     pub fn read(root: &Path, ledger_dir: &str, wanted: &BTreeSet<String>) -> Self {
         let dir = root.join(ledger_dir.trim_matches('/'));
         let mut rows = BTreeMap::new();
-        walk(&dir, &mut rows, 0);
+        walk(&dir, &mut rows);
         if !rows.is_empty() {
             tracing::debug!(
                 tickets = rows.len(),
@@ -110,35 +110,24 @@ impl Tickets {
     /// for cache keys: a ticket that closes changes it. Empty when there is no ledger directory.
     #[must_use]
     pub fn fingerprint(root: &Path, ledger_dir: &str) -> String {
-        fn go(dir: &Path, depth: usize, out: &mut Vec<String>) {
-            let Ok(read) = std::fs::read_dir(dir) else {
-                return;
-            };
-            for entry in read.flatten() {
-                if entry.file_name().as_encoded_bytes().first() == Some(&b'.') {
-                    continue;
-                }
-                let Ok(meta) = entry.metadata() else {
-                    continue;
-                };
-                if meta.is_dir() && depth < 4 {
-                    go(&entry.path(), depth + 1, out);
-                } else if meta.is_file() {
-                    let stamp = meta
-                        .modified()
-                        .ok()
-                        .and_then(|m| m.duration_since(std::time::UNIX_EPOCH).ok())
-                        .map_or(0, |d| d.as_nanos());
-                    out.push(format!(
-                        "{}:{}:{stamp}",
-                        gob_path::Shown::of(&entry.path()),
-                        meta.len()
-                    ));
-                }
-            }
-        }
+        let dir = root.join(ledger_dir.trim_matches('/'));
         let mut rows = Vec::new();
-        go(&root.join(ledger_dir.trim_matches('/')), 0, &mut rows);
+        for file in ledger_files(&dir) {
+            let path = dir.join(&file.path);
+            let Ok(meta) = std::fs::metadata(&path) else {
+                continue;
+            };
+            let stamp = meta
+                .modified()
+                .ok()
+                .and_then(|m| m.duration_since(std::time::UNIX_EPOCH).ok())
+                .map_or(0, |d| d.as_nanos());
+            rows.push(format!(
+                "{}:{}:{stamp}",
+                gob_path::Shown::of(&path),
+                file.size
+            ));
+        }
         rows.sort();
         // frob:ticket 01M9ZW44Z1QK3C31KZXG5MAJPA
         // The ledger branch tips: closing a ticket on the branch moves one.
@@ -207,22 +196,26 @@ pub fn exit_problem(
     }
 }
 
-fn walk(dir: &Path, rows: &mut BTreeMap<String, Standing>, depth: usize) {
-    let Ok(read) = std::fs::read_dir(dir) else {
-        return;
+// frob:ticket 01MA04T1EKZ1N58F6DP7JRCCD9
+/// The visible files at most five levels under `dir`, listed through `gob-walk`; empty when `dir` is unreadable.
+fn ledger_files(dir: &Path) -> Vec<gob_walk::PathEntry> {
+    let Ok(found) = gob_walk::walk_paths(dir, &gob_walk::WalkConfig::source_scan(&[])) else {
+        return Vec::new();
     };
-    for entry in read.flatten() {
-        let path = entry.path();
-        if entry.file_name().as_encoded_bytes().first() == Some(&b'.') {
-            continue;
-        }
-        let Ok(kind) = entry.file_type() else {
-            continue;
-        };
-        if kind.is_dir() && depth < 4 {
-            walk(&path, rows, depth + 1);
-        } else if kind.is_file()
-            && path.extension().is_some_and(|e| e == "md")
+    found
+        .files
+        .into_iter()
+        .filter(|f| {
+            let parts: Vec<&str> = f.path.split('/').collect();
+            parts.len() <= 5 && parts.iter().all(|c| !c.starts_with('.'))
+        })
+        .collect()
+}
+
+fn walk(dir: &Path, rows: &mut BTreeMap<String, Standing>) {
+    for file in ledger_files(dir) {
+        let path = dir.join(&file.path);
+        if path.extension().is_some_and(|e| e == "md")
             && let Ok(text) = std::fs::read_to_string(&path)
             && let Some((id, standing)) = parse_front_matter(&text)
         {

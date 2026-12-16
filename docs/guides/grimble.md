@@ -87,6 +87,7 @@ cat > design/model.grmb <<'EOF'
 grimble = "2";
 module model;
 node app : trusted {
+  clearance Secret;
   owns "src/**";
 }
 node store : trusted {
@@ -145,6 +146,7 @@ grimble = "2";
 module model;
 
 node app : trusted {
+  clearance Secret;
   owns "src/**";
   may fs.read because="reads the notes file";
 }
@@ -164,7 +166,7 @@ flow save : app -> store {
 /// only the scrubbed copy of the secret leaves
 boundary scrub declassify save : Secret -> Public;
 EOF
-printf '\n[rules.SYS004]\nseverity = "off"\nreason = "the flow binds no code yet"\n' >> grimble.toml
+printf '\n[rules.SYS004]\nseverity = "off"\nreason = "the flow binds no code yet"\n\n[rules.PLAN005]\nseverity = "off"\nreason = "the guide repository has no tests yet"\n' >> grimble.toml
 grimble fmt
 grimble check --text
 git add -A && git commit -m "feat: model the app and store"
@@ -172,7 +174,9 @@ git add -A && git commit -m "feat: model the app and store"
 
 The check now exits 0. `SYS004` (the flow binds no code on
 either end yet) is an error, so the script turns it off with a reason in the
-`[rules.SYS004]` block until the code lands. To bind the flow when it does,
+`[rules.SYS004]` block until the code lands (the `scrub` boundary has no
+`verified_by` test either, so `PLAN005` is turned off the same way until a test
+exercises it). To bind the flow when it does,
 name the code at each end inside the flow (`producer "src/app.rs::save";` and
 `consumer "src/store.rs::put";`), or put `// grimble:binds design:flow/save
 role=producer` (and `role=consumer`) above the function; then delete the
@@ -267,6 +271,7 @@ Set-Content design/model.grmb @'
 grimble = "2";
 module model;
 node app : trusted {
+  clearance Secret;
   owns "src/**";
 }
 node store : trusted {
@@ -285,7 +290,7 @@ grimble fmt
 grimble check --text  # exit 1: the FLOW001 and CAP001 findings of step 4
 
 # step 5: after rewriting design/model.grmb as shown there
-Add-Content grimble.toml "`n[rules.SYS004]`nseverity = `"off`"`nreason = `"the flow binds no code yet`""
+Add-Content grimble.toml "`n[rules.SYS004]`nseverity = `"off`"`nreason = `"the flow binds no code yet`"`n`n[rules.PLAN005]`nseverity = `"off`"`nreason = `"the guide repository has no tests yet`""
 ```
 
 A non-zero exit does not stop a PowerShell script; read `$LASTEXITCODE` when
