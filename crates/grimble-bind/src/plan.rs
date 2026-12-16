@@ -840,40 +840,55 @@ fn idempotent_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
         return Vec::new();
     }
     let clauses = idempotent_clauses(cx, n);
-    let fire = |detail: String, undecided: bool| {
-        let mut ob = Ob::new("PLAN006", "uncovered_fact", n, detail);
-        ob.undecided = undecided;
-        vec![ob]
-    };
+    match idempotent_gap(cx, n, &clauses, &targets) {
+        Some((detail, undecided)) => vec![idempotent_ob(n, detail, undecided)],
+        None => Vec::new(),
+    }
+}
+
+/// The PLAN006 obligation for `n`.
+fn idempotent_ob(n: &PlanNode, detail: String, undecided: bool) -> Ob {
+    let mut ob = Ob::new("PLAN006", "uncovered_fact", n, detail);
+    ob.undecided = undecided;
+    ob
+}
+
+/// What `n` still owes for its idempotent step, as its detail and whether the verdict is undecided; `None` when covered.
+fn idempotent_gap(
+    cx: &Cx<'_>,
+    n: &PlanNode,
+    clauses: &[&ClauseResult],
+    targets: &BTreeSet<&str>,
+) -> Option<(String, bool)> {
     if clauses.is_empty() {
-        return fire(
+        return Some((
             format!(
                 "{} implements an idempotent step but has no verified_by ... for idempotent",
                 n.name
             ),
             false,
-        );
+        ));
     }
-    let (undecided, mut why) = match unmet_repeat(cx, &clauses, &targets) {
-        Ok(()) => return Vec::new(),
+    let (undecided, mut why) = match unmet_repeat(cx, clauses, targets) {
+        Ok(()) => return None,
         Err(unmet) => unmet,
     };
     if cx.reach.is_none() {
-        return fire(
+        return Some((
             format!("{}: the idempotent evidence cites no test unit", n.name),
             false,
-        );
+        ));
     }
     why.sort();
     why.dedup();
-    fire(
+    Some((
         format!(
             "{} implements an idempotent step but no cited test calls it twice with a shared argument and asserts on the second result ({})",
             n.name,
             why.join("; ")
         ),
         undecided,
-    )
+    ))
 }
 
 /// How a scenario is started, from its first main-chain element (grmb-spec 12.6, D199).
