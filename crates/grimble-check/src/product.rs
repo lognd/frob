@@ -1191,6 +1191,12 @@ impl Product for Grimble {
             grimble_bind::tickets::Tickets::read(
                 &cx.core.root,
                 &crate::config::ledger_dir(&cx.core.root),
+                &view
+                    .exceptions
+                    .iter()
+                    .filter(|e| e.kind == "accept")
+                    .filter_map(|e| e.ticket.as_deref().map(|t| t.trim().to_owned()))
+                    .collect(),
             )
         } else {
             grimble_bind::tickets::Tickets::unavailable()

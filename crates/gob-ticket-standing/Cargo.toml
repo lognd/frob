@@ -1,0 +1,21 @@
+[package]
+name = "gob-ticket-standing"
+version.workspace = true
+description = "Read-only standing (open or closed) of tickets from the event-sourced frob ledger branch, by git object access, for products that may not depend on frob."
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+
+[dependencies]
+gob-git = { version = "0.533.7", path = "../gob-git" }
+gob-time = { version = "0.533.7", path = "../gob-time" }
+toml = "1"
+tracing = "0.1"
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

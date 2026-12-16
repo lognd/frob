@@ -596,6 +596,16 @@ impl Model {
             .any(|e| e.cap_exceptions.iter().any(|x| x.ticket.is_some()))
     }
 
+    /// The tickets the `ticket=` exceptions name.
+    // frob:ticket 01M9ZW44Z1QK3C31KZXG5MAJPA
+    pub fn ticket_ids(&self) -> std::collections::BTreeSet<String> {
+        self.entities
+            .values()
+            .flat_map(|e| e.cap_exceptions.iter())
+            .filter_map(|x| x.ticket.as_deref().map(|t| t.trim().to_owned()))
+            .collect()
+    }
+
     /// Record each `ticket=` exception's standing in `tickets`.
     // frob:ticket 01M9ZS7Y3X3FTAXK25GNHG4F3T
     pub fn stamp_tickets(&mut self, tickets: &crate::tickets::Tickets) {

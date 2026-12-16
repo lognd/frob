@@ -12,6 +12,7 @@ authors.workspace = true
 workspace = true
 
 [dependencies]
+gob-config = { version = "0.533.7", path = "../gob-config" }
 gob-cache = { version = "0.533.7", path = "../gob-cache" }
 gob-directives = { version = "0.533.7", path = "../gob-directives" }
 gob-git = { version = "0.533.7", path = "../gob-git" }
@@ -23,6 +24,7 @@ gob-path = { version = "0.533.7", path = "../gob-path" }
 gob-pattern = { version = "0.533.7", path = "../gob-pattern" }
 gob-rules = { version = "0.533.7", path = "../gob-rules" }
 gob-symbols = { version = "0.533.7", path = "../gob-symbols" }
+gob-ticket-standing = { version = "0.533.7", path = "../gob-ticket-standing" }
 gob-time = { version = "0.533.7", path = "../gob-time" }
 gob-text = { version = "0.533.7", path = "../gob-text" }
 gob-walk = { version = "0.533.7", path = "../gob-walk" }

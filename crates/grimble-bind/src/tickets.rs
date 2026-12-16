@@ -1,12 +1,15 @@
 //! The ticket standings an `accept ... ticket=` is judged against (debt-forms.md 4.2, 4.5).
 //!
-//! A ticket-bounded accept is live only while its ticket is open. The standings come from the
-//! ledger directory checked out under the repository root (`[tickets] dir`, one `.md` file per
-//! ticket with a `+++` TOML front matter). With no such directory the ledger is unavailable and
-//! every ticket is unknown: an accept that rests on a ticket then fails closed.
+//! A ticket-bounded accept is live only while its ticket is open. The standings come from, in order:
+//! the ledger directory checked out under the repository root (`[tickets] dir`, one `.md` file per
+//! ticket with a `+++` TOML front matter), else the real event-sourced ledger on the orphan branch
+//! (`[tickets] branch`, default `frob-tickets`) read by git object access with no checkout and no
+//! network (`gob-ticket-standing`). With neither, the ledger is unavailable and every ticket is
+//! unknown: an accept that rests on a ticket then fails closed, as does a ticket that cannot be read.
 // frob:ticket 01M9ZS7Y3X3FTAXK25GNHG4F3T
+// frob:ticket 01M9ZW44Z1QK3C31KZXG5MAJPA
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 /// What the ledger says about one ticket reference.
@@ -20,6 +23,19 @@ pub enum Standing {
     Missing,
     /// There is no readable ledger: the question cannot be decided.
     Unavailable,
+}
+
+impl From<gob_ticket_standing::Lookup> for Standing {
+    /// A ticket whose events cannot be read is unavailable: never open.
+    fn from(l: gob_ticket_standing::Lookup) -> Self {
+        use gob_ticket_standing::Lookup;
+        match l {
+            Lookup::Open => Self::Open,
+            Lookup::Closed(o) => Self::Closed(o),
+            Lookup::Missing => Self::Missing,
+            Lookup::Unreadable(_) => Self::Unavailable,
+        }
+    }
 }
 
 impl Standing {
@@ -51,18 +67,43 @@ impl Tickets {
         }
     }
 
-    /// Read the ticket files under `<root>/<ledger_dir>`; unavailable when the directory is absent or holds no ticket.
+    /// The standings of `wanted` (full ULIDs): from the ticket files under `<root>/<ledger_dir>` when it holds any,
+    /// else from the event-sourced ledger branch of the repository; unavailable when neither can be read.
+    // frob:ticket 01M9ZW44Z1QK3C31KZXG5MAJPA
     #[must_use]
-    pub fn read(root: &Path, ledger_dir: &str) -> Self {
+    pub fn read(root: &Path, ledger_dir: &str, wanted: &BTreeSet<String>) -> Self {
         let dir = root.join(ledger_dir.trim_matches('/'));
         let mut rows = BTreeMap::new();
         walk(&dir, &mut rows, 0);
-        if rows.is_empty() {
-            tracing::debug!(dir = %gob_path::Shown::of(&dir), "no ticket ledger on disk; ticket-bounded accepts fail closed");
+        if !rows.is_empty() {
+            tracing::debug!(
+                tickets = rows.len(),
+                "ticket ledger read from the directory"
+            );
+            return Self { known: Some(rows) };
+        }
+        // Trunk mode keeps tickets on the trunk under the ledger directory: no ledger branch is read, so it fails closed.
+        if gob_config::ledger_is_trunk(root) {
+            tracing::debug!(
+                "ref_mode trunk and no ledger directory; ticket-bounded accepts fail closed"
+            );
             return Self::unavailable();
         }
-        tracing::debug!(tickets = rows.len(), "ticket ledger read");
-        Self { known: Some(rows) }
+        let branch = gob_config::ledger_branch(root);
+        match gob_ticket_standing::read(root, &branch, wanted) {
+            Ok(found) => {
+                let rows = wanted
+                    .iter()
+                    .map(|id| (id.clone(), Standing::from(found.lookup(id))))
+                    .collect();
+                tracing::debug!(%branch, tickets = wanted.len(), "ticket ledger read from the branch");
+                Self { known: Some(rows) }
+            }
+            Err(why) => {
+                tracing::debug!(dir = %gob_path::Shown::of(&dir), %why, "no ticket ledger; ticket-bounded accepts fail closed");
+                Self::unavailable()
+            }
+        }
     }
 
     /// A cheap fingerprint of the ticket files (names, sizes, modified times) under `<root>/<ledger_dir>`,
@@ -99,6 +140,11 @@ impl Tickets {
         let mut rows = Vec::new();
         go(&root.join(ledger_dir.trim_matches('/')), 0, &mut rows);
         rows.sort();
+        // frob:ticket 01M9ZW44Z1QK3C31KZXG5MAJPA
+        // The ledger branch tips: closing a ticket on the branch moves one.
+        for (name, tip) in gob_ticket_standing::tips(root, &gob_config::ledger_branch(root)) {
+            rows.push(format!("{name}={tip}"));
+        }
         rows.join("|")
     }
 
@@ -219,5 +265,116 @@ mod tests {
             Some(Standing::Closed("wont-fix".into()))
         );
         assert!(parse_front_matter("no front matter").is_none());
+    }
+
+    const OPEN: &str = "01M9ZW44Z1QK3C31KZXG5MAJPA";
+    const DONE: &str = "01M9ZS7Y3X3FTAXK25GNHG4F3T";
+    const GONE: &str = "01M9ZW44Z1QK3C31KZXG5MAJPB";
+
+    /// A repository whose `frob-tickets` branch holds `OPEN` (todo) and `DONE` (closed fixed), event-sourced, nothing checked out.
+    fn event_sourced(branch_ref: &str) -> tempfile::TempDir {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = gob_git::Repo::init(dir.path()).unwrap();
+        let cfg = std::fs::read_to_string(repo.git_dir().join("config")).unwrap();
+        std::fs::write(
+            repo.git_dir().join("config"),
+            format!("{cfg}[user]\n\tname = T\n\temail = t@example.com\n"),
+        )
+        .unwrap();
+        drop(repo);
+        let repo = gob_git::Repo::discover(dir.path()).unwrap();
+        let create = "kind = \"create\"\ntitle = \"t\"\ntype = \"task\"\ncategory = \"todo\"\nat = \"2026-12-16T15:58:53Z\"\nactor = \"a\"\nrev = 1\n";
+        let close = "kind = \"transition\"\nfrom = \"todo\"\nto = \"done\"\noutcome = \"fixed\"\nat = \"2026-12-17T10:00:00Z\"\nactor = \"a\"\nrev = 1\n";
+        let file = |t: &str, e: &str, text: &str| {
+            (
+                gob_git::RelPath::new(format!(".events/{t}/{e}.toml")).unwrap(),
+                Some(text.as_bytes().to_vec()),
+            )
+        };
+        repo.commit_paths(
+            branch_ref,
+            &[
+                file(OPEN, "01M9ZW44Z3GK9WGHQKDEPA1Y5F", create),
+                file(DONE, "01M9ZS7Y3X3FTAXK25GNHG4F3V", create),
+                file(DONE, "01M9ZT0000000000000000000A", close),
+            ],
+            "events",
+            &gob_git::CommitOptions::default(),
+        )
+        .unwrap();
+        dir
+    }
+
+    fn judged(t: &Tickets, id: &str) -> Option<String> {
+        exit_problem(
+            None,
+            Some(id),
+            Some(&t.standing(id)),
+            "2026-12-18".parse().unwrap(),
+        )
+    }
+
+    // frob:ticket 01M9ZW44Z1QK3C31KZXG5MAJPA
+    #[test]
+    fn the_event_sourced_ledger_branch_decides_open_closed_and_missing() {
+        let dir = event_sourced("refs/heads/frob-tickets");
+        let wanted = [OPEN, DONE, GONE].map(str::to_owned).into_iter().collect();
+        let t = Tickets::read(dir.path(), "tickets", &wanted);
+        assert_eq!(t.standing(OPEN), Standing::Open);
+        assert_eq!(
+            judged(&t, OPEN),
+            None,
+            "an open ticket keeps its accept live"
+        );
+        assert_eq!(t.standing(DONE), Standing::Closed("fixed".into()));
+        assert!(judged(&t, DONE).unwrap().contains("closed"));
+        assert_eq!(t.standing(GONE), Standing::Missing);
+        assert!(judged(&t, GONE).unwrap().contains("does not hold"));
+    }
+
+    // frob:ticket 01M9ZW44Z1QK3C31KZXG5MAJPA
+    #[test]
+    fn an_absent_ledger_ref_fails_closed() {
+        let dir = event_sourced("refs/heads/unrelated");
+        let wanted = [OPEN].map(str::to_owned).into_iter().collect();
+        let t = Tickets::read(dir.path(), "tickets", &wanted);
+        assert_eq!(t.standing(OPEN), Standing::Unavailable);
+        assert!(judged(&t, OPEN).unwrap().contains("fails closed"));
+    }
+
+    // frob:ticket 01M9ZW44Z1QK3C31KZXG5MAJPA
+    #[test]
+    fn trunk_mode_never_reads_the_ledger_branch() {
+        let dir = event_sourced("refs/heads/frob-tickets");
+        std::fs::write(
+            dir.path().join("frob.toml"),
+            "[tickets]\nref_mode = \"trunk\"\n",
+        )
+        .unwrap();
+        let wanted = [OPEN].map(str::to_owned).into_iter().collect();
+        assert_eq!(
+            Tickets::read(dir.path(), "tickets", &wanted).standing(OPEN),
+            Standing::Unavailable
+        );
+    }
+
+    // frob:ticket 01M9ZW44Z1QK3C31KZXG5MAJPA
+    #[test]
+    fn the_configured_branch_name_is_read_from_frob_toml() {
+        let dir = event_sourced("refs/heads/tix");
+        let wanted: BTreeSet<String> = [OPEN].map(str::to_owned).into_iter().collect();
+        assert_eq!(
+            Tickets::read(dir.path(), "tickets", &wanted).standing(OPEN),
+            Standing::Unavailable
+        );
+        std::fs::write(
+            dir.path().join("frob.toml"),
+            "[tickets]\nbranch = \"tix\"\n",
+        )
+        .unwrap();
+        assert_eq!(
+            Tickets::read(dir.path(), "tickets", &wanted).standing(OPEN),
+            Standing::Open
+        );
     }
 }

@@ -67,6 +67,7 @@ Every workspace crate with its path and a one-line description.
 | `gob-term` | `crates/gob-term` | Terminal capability detection and the semantic colour palette shared by the frob/grimble/crunk goblins. |
 | `gob-testsupport` | `crates/gob-testsupport` | Test-only helpers shared across the monorepo (never published, never distributed). |
 | `gob-text` | `crates/gob-text` | Text primitives (spans, line index, edits) for the frob/grimble/crunk goblins. |
+| `gob-ticket-standing` | `crates/gob-ticket-standing` | Read-only standing (open or closed) of tickets from the event-sourced frob ledger branch, by git object access, for products that may not depend on frob. |
 | `gob-time` | `crates/gob-time` | One clock and one zone for the frob/grimble/crunk goblins: Stamp, Day, Shown, Clock. |
 | `gob-trust` | `crates/gob-trust` | Product-neutral per-machine key and keyed-blake3 MAC primitives for trust entries, cache rows and markers. |
 | `gob-version` | `crates/gob-version` | The one owner of version-literal parsing, comparison and prose scanning for the frob/grimble/crunk goblins. |

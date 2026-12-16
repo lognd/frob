@@ -57,6 +57,64 @@ pub fn ledger_dir(root: &Path) -> String {
     }
 }
 
+/// The ledger branch when `frob.toml` has no `[tickets] branch`.
+pub const DEFAULT_LEDGER_BRANCH: &str = "frob-tickets";
+
+/// Whether `name` is a plain branch name: dotted, dashed or slashed words, no `..`, no leading `-`, `/` or `.`, no `.lock` ending.
+fn plain_branch(name: &str) -> bool {
+    !name.is_empty()
+        && !name.starts_with(['-', '/', '.'])
+        && !name.ends_with(['/', '.'])
+        && !Path::new(name)
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("lock"))
+        && !name.contains("..")
+        && !name.contains("//")
+        && !name.contains("@{")
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | '/'))
+}
+
+/// The `[tickets] branch` of `<root>/frob.toml` (the orphan branch holding the event-sourced ledger);
+/// [`DEFAULT_LEDGER_BRANCH`] when absent, unreadable or not a plain branch name.
+#[must_use]
+// frob:ticket 01M9ZW44Z1QK3C31KZXG5MAJPA
+pub fn ledger_branch(root: &Path) -> String {
+    let branch =
+        gob_fs::read_regular_capped(&root.join("frob.toml"), crate::load::MAX_CONFIG_BYTES)
+            .ok()
+            .flatten()
+            .and_then(|text| text.parse::<toml::Table>().ok())
+            .and_then(|t| t.get("tickets")?.get("branch")?.as_str().map(str::to_owned));
+    match branch {
+        Some(b) if plain_branch(&b) => b,
+        Some(b) => {
+            tracing::warn!(branch = %b, "invalid [tickets] branch; using the default ledger branch");
+            DEFAULT_LEDGER_BRANCH.to_owned()
+        }
+        None => DEFAULT_LEDGER_BRANCH.to_owned(),
+    }
+}
+
+/// Whether `<root>/frob.toml` sets `[tickets] ref_mode = "trunk"`: tickets are committed to the trunk itself under the
+/// ledger directory, not to the orphan ledger branch. Absent or unreadable reads as not trunk (`orphan`, the default).
+#[must_use]
+// frob:ticket 01M9ZW44Z1QK3C31KZXG5MAJPA
+pub fn ledger_is_trunk(root: &Path) -> bool {
+    gob_fs::read_regular_capped(&root.join("frob.toml"), crate::load::MAX_CONFIG_BYTES)
+        .ok()
+        .flatten()
+        .and_then(|text| text.parse::<toml::Table>().ok())
+        .and_then(|t| {
+            t.get("tickets")?
+                .get("ref_mode")?
+                .as_str()
+                .map(|m| m == "trunk")
+        })
+        .unwrap_or(false)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -93,5 +151,27 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("frob.toml"), "[tickets]\ndir = \".\"\n").unwrap();
         assert_eq!(ledger_dir(dir.path()), "tickets");
+    }
+
+    // frob:ticket 01M9ZW44Z1QK3C31KZXG5MAJPA
+    // frob:tests crates/gob-config/src/ledger_dir.rs::ledger_branch
+    #[test]
+    fn the_ledger_branch_is_configurable_defaults_and_rejects_odd_names() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(ledger_branch(dir.path()), "frob-tickets");
+        for (written, want) in [
+            ("tix", "tix"),
+            ("a/b", "a/b"),
+            ("-x", "frob-tickets"),
+            ("a..b", "frob-tickets"),
+            ("a b", "frob-tickets"),
+        ] {
+            std::fs::write(
+                dir.path().join("frob.toml"),
+                format!("[tickets]\nbranch = \"{written}\"\n"),
+            )
+            .unwrap();
+            assert_eq!(ledger_branch(dir.path()), want, "{written}");
+        }
     }
 }

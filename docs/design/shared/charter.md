@@ -484,6 +484,7 @@ existing crate it marks the one capability as not yet built.
 | gob-walk | file discovery over `ignore`, globset, selectors (`path::qual` globs) | scope leases, owns selectors, crunk globs |
 | gob-cache | SQLite store per worktree keyed by content, parser identity, schema version; findings table; `busy_timeout`, best-effort writes, WAL readers | parse artifacts, findings, ticket index, crunk cache |
 | gob-git | gix repository handle, snapshot of HEAD/status/diff/worktrees, ledger commit and CAS ref writes (architecture.md); every spawn goes through gob-exec | frob (ledger, land), grimble and crunk (diff-scoped checks) |
+| gob-ticket-standing | read-only open/closed standing of tickets from the event-sourced ledger branch by git object access (no checkout, no network, no frob dependency) | grimble (`accept ... ticket=` exits) |
 | gob-exec | the only crate that references `std::process`: bounded job pool, timeouts, env scrubbing, output caps with redaction, spawn registry and counter | test runners, external linters, Tailwind helper, git fallbacks, siblings |
 | gob-lock | lock file format (typed entries, `digest_scheme`), ack mechanics and the ack planner, one file per product (`frob.lock`, `grimble.lock`), the shared `ack` implementation | frob acks, grimble drift acks |
 | gob-cli | clap conventions: global flags, `--json/--text/--schema`, did-you-mean, completions, help generation, `schema` | identical surface in three binaries |
@@ -868,7 +869,7 @@ skips it).
 | 1 | base | crunk-values, frob-present, gob-caps, gob-fs, gob-log, gob-macros, gob-serve, gob-time |
 | 2 | io | gob-exec, gob-languages, gob-lock, gob-walk |
 | 3 | repo | gob-git, gob-trust |
-| 4 | model | gob-cache, gob-ir |
+| 4 | model | gob-cache, gob-ir, gob-ticket-standing |
 | 5 | rules | gob-pattern, gob-rules, gob-symbols |
 | 6 | config | crunk-scene, gob-config, gob-diagnostics, gob-fix, gob-frameworks, gob-plan |
 | 7 | pipeline | crunk-layout, frob-doc, gob-check, gob-cli, gob-directives, gob-mdtest, gob-packs, gob-testsupport |

@@ -331,7 +331,11 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
     // frob:ticket 01M9ZS7Y3X3FTAXK25GNHG4F3T
     // A ticket-bounded accept is judged against the ledger; without a readable one it fails closed.
     if model.has_ticket_exits() {
-        model.stamp_tickets(&tickets::Tickets::read(input.root, input.ledger_dir));
+        model.stamp_tickets(&tickets::Tickets::read(
+            input.root,
+            input.ledger_dir,
+            &model.ticket_ids(),
+        ));
     }
     let lock_path = input.root.join(gob_lock::file_name(PRODUCT));
     let lock = gob_lock::LockFile::load(&lock_path);
