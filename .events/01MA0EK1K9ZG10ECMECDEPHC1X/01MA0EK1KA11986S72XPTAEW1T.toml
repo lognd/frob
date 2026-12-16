@@ -1,0 +1,9 @@
+kind = "create"
+title = "Research and decide static SQL analysis for the db atom: parser crates, dialects, literal-only table/op extraction, tools to piggy-back on"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+at = "2026-12-16T22:11:57Z"
+actor = "lognd"
+rev = 1
