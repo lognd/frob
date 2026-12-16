@@ -1,0 +1,9 @@
+kind = "create"
+title = "frob-release bump_c: parse the CMake version through gob-version (the version owner) instead of the semver crate"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 2
+at = "2026-12-16T05:35:21Z"
+actor = "lognd"
+rev = 1
