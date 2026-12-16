@@ -314,7 +314,7 @@ pub fn silenced(
     ent: &Entity,
     rule: &str,
     atom: &str,
-    file: Option<&str>,
+    file: Option<(&str, &[String])>,
     today: gob_time::Day,
 ) -> bool {
     silencer(ent, rule, atom, file, today, None).is_some_and(|x| {
@@ -332,7 +332,7 @@ pub fn silenced_undecided(
     ent: &Entity,
     rule: &str,
     atom: &str,
-    file: Option<&str>,
+    file: Option<(&str, &[String])>,
     today: gob_time::Day,
     code: &str,
 ) -> bool {
@@ -342,13 +342,36 @@ pub fn silenced_undecided(
     })
 }
 
+/// True when the `at=` selector `sel` covers the site `file` + `qual` (the use's enclosing symbol).
+///
+/// A bare file selector covers every site of the file. A selector naming a symbol
+/// (`PATH::SYMBOL`) covers only a use whose enclosing symbol is that literal symbol or nested in
+/// it, and fails closed otherwise: a use with no resolved enclosing symbol (module-level code, a
+/// whole-file finding) or a symbol written with wildcards never matches, so a symbol `at=` can
+/// never widen into a whole file (debt-forms 4.4: a vouched unknown covers one site).
+// frob:ticket 01M9ZKKYV2S83R0S9V8C88H88X
+fn at_covers(sel: &gob_walk::Selector, file: &str, qual: &[String]) -> bool {
+    let symbols = gob_walk::selector_symbols(sel);
+    if symbols.is_empty() {
+        return gob_walk::selects_unit_or_enclosing::<&str>(sel, file, &[]);
+    }
+    let literal = symbols
+        .iter()
+        .all(|q| !q.contains(['*', '?', '[', ']', '{', '}', '!']));
+    if qual.is_empty() || !literal {
+        tracing::debug!(%sel, file, "symbol `at=` does not resolve to one unit; it silences nothing");
+        return false;
+    }
+    gob_walk::selects_unit_or_enclosing(sel, file, qual)
+}
+
 /// The active exception of `rule` for `atom` that covers `file` on `today`, without recording a hit.
 /// With `reason` it must also carry that `reason=` code.
 fn silencer<'a>(
     ent: &'a Entity,
     rule: &str,
     atom: &str,
-    file: Option<&str>,
+    file: Option<(&str, &[String])>,
     today: gob_time::Day,
     reason: Option<&str>,
 ) -> Option<&'a CapException> {
@@ -365,7 +388,7 @@ fn silencer<'a>(
         .filter(|x| reason.is_none_or(|r| x.reason.as_deref() == Some(r)))
         .filter(|x| match (&x.at, file) {
             (None, _) => true,
-            (Some(sel), Some(f)) => gob_walk::selects_unit_or_enclosing::<&str>(sel, f, &[]),
+            (Some(sel), Some((f, qual))) => at_covers(sel, f, qual),
             (Some(_), None) => false,
         });
     for x in hit {

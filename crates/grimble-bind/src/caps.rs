@@ -3915,12 +3915,18 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                 // A decided finding yields to any active accept; an undecidable use yields only to
                 // an accept that names its `reason=` code.
                 let parked = match undecided_reason(&cov, must, u) {
-                    None => crate::model::silenced(e, "CAP001", &u.atom, Some(&u.file), today),
+                    None => crate::model::silenced(
+                        e,
+                        "CAP001",
+                        &u.atom,
+                        Some((&u.file, &u.qual)),
+                        today,
+                    ),
                     Some(r) => crate::model::silenced_undecided(
                         e,
                         "CAP001",
                         &u.atom,
-                        Some(&u.file),
+                        Some((&u.file, &u.qual)),
                         today,
                         r.code(),
                     ),
@@ -4938,8 +4944,14 @@ fn cap_inline_script(cx: &Cx<'_>, today: gob_time::Day, out: &mut Output) {
             if f.language != "html" || !f.source().is_some_and(|s| html_has_inline_script(&s)) {
                 continue;
             }
-            if crate::model::silenced_undecided(e, "CAP001", "*", Some(path), today, "no-detector")
-            {
+            if crate::model::silenced_undecided(
+                e,
+                "CAP001",
+                "*",
+                Some((path, &[])),
+                today,
+                "no-detector",
+            ) {
                 continue;
             }
             tracing::warn!(node = %e.anchor, file = path, "inline script is not scanned");
@@ -4992,7 +5004,7 @@ fn cap_unparsed(cx: &Cx<'_>, today: gob_time::Day, out: &mut Output) {
                 e,
                 "CAP001",
                 "*",
-                Some(path),
+                Some((path, &[])),
                 today,
                 "unseen-remainder",
             ) {

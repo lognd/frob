@@ -118,6 +118,14 @@ pub fn selects_unit_or_enclosing<S: AsRef<str>>(sel: &Selector, path: &str, qual
     covered
 }
 
+/// The QUALNAME patterns `sel` names, as written (empty for a selector that names no symbol).
+// frob:ticket 01M9ZKKYV2S83R0S9V8C88H88X
+pub fn selector_symbols(sel: &Selector) -> BTreeSet<String> {
+    let mut quals = BTreeSet::new();
+    collect_quals(sel.root(), &mut quals);
+    quals.into_iter().map(str::to_owned).collect()
+}
+
 fn collect_quals<'a>(node: &'a Node, out: &mut BTreeSet<&'a str>) {
     match &node.expr {
         Expr::Glob(g) => out.extend(g.qual()),
