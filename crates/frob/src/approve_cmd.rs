@@ -62,6 +62,7 @@ pub const HUMAN_ONLY_SESSIONS: bool = false;
 /// # Errors
 ///
 /// The refusal, when `enforce` and `presence` is not a person at an interactive terminal.
+// frob:ticket 01M9YX770JA68B5KM3V35T2W6F
 pub fn gate_session_with(
     presence: &Presence,
     required: Tier,
@@ -91,7 +92,7 @@ pub fn gate_session_with(
             reasons.join("; ")
         ),
     )
-    .with_remedy("request a review: `frob review run`"))
+    .with_remedy("ask a different principal to review and approve it"))
 }
 
 fn email_matches(p: &Principal, email: &str) -> bool {
@@ -133,6 +134,7 @@ pub fn human_principal<'a>(policy: &'a Policy, email: &str) -> Option<&'a Princi
 /// `E-APPROVE-SELF` when the approver authored the subject and no override was asked for;
 /// `E-APPROVE-OVERRIDE-UNAVAILABLE` when an override is asked for where it does not apply
 /// (the approval is independent, or a second principal is listed).
+// frob:ticket 01M9YX770JA68B5KM3V35T2W6F
 pub fn check_independent(
     principal: &Principal,
     authors: &BTreeSet<String>,
@@ -160,9 +162,9 @@ pub fn check_independent(
             ),
         )
         .with_remedy(if policy.single_member() {
-            "request a review: `frob review run`; with one human and no second principal, `frob approve --override-self REASON` records a marked self-approval"
+            "ask a different principal to review and approve it; with one human and no second principal, `frob approve --override-self REASON` records a marked self-approval"
         } else {
-            "request a review: `frob review run`, or ask another listed principal"
+            "ask another listed principal to review and approve it"
         })),
         (false, Some(reason)) => {
             if policy.single_member() {
