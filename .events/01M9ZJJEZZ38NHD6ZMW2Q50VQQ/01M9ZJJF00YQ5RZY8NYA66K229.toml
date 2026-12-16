@@ -1,0 +1,9 @@
+kind = "create"
+title = "Lower gob-packs std::fs::read_dir confinement allowance from 3 to 2"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 1
+at = "2026-12-16T14:02:18Z"
+actor = "lognd"
+rev = 1
