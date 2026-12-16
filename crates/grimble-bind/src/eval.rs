@@ -86,6 +86,8 @@ pub struct Output {
     pub cells: Vec<crate::caps::GrantCell>,
     /// Index into `cells` of each flagged `(node, atom)` cell, so `push_flagged` is O(1) per use.
     pub(crate) flagged: std::collections::HashMap<(String, String), usize>,
+    /// The CLAIM004 certificates of the `never` claims no use refuted, by node (corpus harness).
+    pub(crate) never_certs: Vec<(String, grimble_model::proof::Certificate)>,
 }
 
 impl Output {

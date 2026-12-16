@@ -5063,6 +5063,7 @@ fn never_arg(packs: &BTreeMap<String, PackPin>, args: &[String], u: &Use) -> Jud
 /// callees (the carried use names the call path in its callee). A certain Must-owned use is an
 /// Error; a May-owned or receiver-unresolved use is Unresolved, since absence is not shown.
 // frob:ticket 01M5XNNJQN463MG3PT8NBEC70D
+// frob:ticket 01M9YZXE032QP5Q57MCE3A5Y0N
 fn claim004(cx: &Cx<'_>, uses: &Uses, out: &mut Output) {
     let claims: Vec<&crate::model::Entity> = cx
         .model
@@ -5142,6 +5143,7 @@ fn claim004(cx: &Cx<'_>, uses: &Uses, out: &mut Output) {
             let cert = crate::proof_facts::never_certificate(cx, &nv.node);
             debug_assert!(cert.proven().is_none(), "P4 and P6 have no fact kind yet");
             tracing::info!(claim = %e.anchor, node = %nv.node, "{}", cert.observation_note("use"));
+            out.never_certs.push((nv.node.clone(), cert));
         }
     }
 }

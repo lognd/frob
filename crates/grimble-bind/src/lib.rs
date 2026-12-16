@@ -122,6 +122,25 @@ pub struct Binding {
     pub cells: Vec<caps::GrantCell>,
     /// Capability matrix cell counts per node anchor, keyed by cell spelling (includes `denied`).
     pub matrix: BTreeMap<String, BTreeMap<&'static str, usize>>,
+    /// CLAIM004 certificates of unrefuted `never` claims, by node; read through
+    /// [`Binding::never_certificate_reasons`].
+    never_certs: Vec<(String, grimble_model::proof::Certificate)>,
+}
+
+impl Binding {
+    /// The unresolved premises of the CLAIM004 certificate on `node`, as `(P-label, reason)`.
+    /// For the corpus harness only; it changes no verdict.
+    // frob:ticket 01M9YZXE032QP5Q57MCE3A5Y0N
+    #[doc(hidden)]
+    pub fn never_certificate_reasons(&self, node: &str) -> Option<Vec<(String, &'static str)>> {
+        let (_, c) = self.never_certs.iter().find(|(n, _)| n == node)?;
+        Some(
+            c.premises()
+                .iter()
+                .filter_map(|(id, p)| p.reason().map(|r| (id.label(), r.kind)))
+                .collect(),
+        )
+    }
 }
 
 /// Declare the rules whose subject fact is absent, before any rule runs.
@@ -438,6 +457,7 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
         plan,
         owns_sites: shrink::owns_sites(&model),
         cells: out.cells,
+        never_certs: out.never_certs,
         matrix: out.matrix,
         rows: rel.rows,
         findings: out.findings,

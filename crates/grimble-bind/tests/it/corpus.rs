@@ -9,7 +9,10 @@
 //! - `row ENTITY ROLE IDENTITY STATUS RANK`: B holds this row (`-` is the hidden remainder);
 //! - `norow ENTITY ROLE IDENTITY`: B holds no row for the identity;
 //! - `owner IDENTITY must:NODE | foreign | unknown:A,B | may:A,B`: the merged owner;
-//! - `subjects RULE N`: the subject count of the rule.
+//! - `subjects RULE N`: the subject count of the rule;
+//! - `certificate NODE PREMISE REASON`: the CLAIM004 `never` certificate of an unrefuted
+//!   `claim never NODE ...` leaves premise PREMISE (`P3`) unresolved for REASON (`open-edge`);
+//!   REASON `holds` says the premise is not unresolved.
 //!
 //! A `modeled` file lists `[grimble] modeled` selectors one per line; a `strict` file turns
 //! `[grimble] strict` on.
@@ -143,6 +146,21 @@ fn check_case(dir: &Path) -> Vec<String> {
                 let got = b.subjects.get(rule).copied();
                 if got != n.parse::<usize>().ok() {
                     problems.push(format!("subjects {rule}: expected {n}, got {got:?}"));
+                }
+            }
+            ["certificate", node, premise, reason] => {
+                let Some(open) = b.never_certificate_reasons(node) else {
+                    problems.push(format!("no never certificate for {node}: {line}"));
+                    continue;
+                };
+                let got = open
+                    .into_iter()
+                    .find(|(p, _)| p == premise)
+                    .map_or("holds", |(_, r)| r);
+                if got != *reason {
+                    problems.push(format!(
+                        "certificate {node} {premise}: expected {reason}, got {got}"
+                    ));
                 }
             }
             other => problems.push(format!("unparsable expect line {other:?}")),

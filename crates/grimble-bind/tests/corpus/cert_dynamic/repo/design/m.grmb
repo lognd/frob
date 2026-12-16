@@ -1,0 +1,6 @@
+grimble = "2";
+module m;
+
+node a : trusted { owns "src/a/**"; }
+node d : trusted { owns "design/**"; }
+claim a_offline { never a uses net.connect; }
