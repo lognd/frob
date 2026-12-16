@@ -6,7 +6,6 @@ use std::fs;
 use std::path::Path;
 
 use grimble_vet::{Snapshot, refresh, stamp_as_of};
-use semver::Version;
 
 /// Advisory text for `id` against `pkg`, fixed from 2.0.0.
 fn adv(id: &str, pkg: &str) -> String {
@@ -43,8 +42,8 @@ fn refresh_copies_prunes_and_stamps() {
     assert_eq!((rep.copied, rep.removed), (1, 1));
     assert_eq!(stamp_as_of(dst.path()).as_deref(), Some("2026-11-06"));
     let snap = Snapshot::load(dst.path()).unwrap();
-    assert_eq!(snap.affecting("a", &Version::new(1, 0, 0)).len(), 1);
-    assert!(snap.affecting("gone", &Version::new(1, 0, 0)).is_empty());
+    assert_eq!(snap.affecting("a", "1.0.0").len(), 1);
+    assert!(snap.affecting("gone", "1.0.0").is_empty());
 }
 
 #[test]

@@ -111,8 +111,7 @@ fn snapshot_loads_advisory_files_from_a_directory() {
     std::fs::write(sub.join("RUSTSEC-2099-0001.toml"), ADVISORY).expect("write");
     std::fs::write(dir.path().join("README.toml"), "not = 'an advisory'").expect("write");
     let snap = Snapshot::load(dir.path()).expect("load");
-    let v = semver::Version::parse("1.1.0").expect("version");
-    assert_eq!(snap.affecting("badcrate", &v).len(), 1);
+    assert_eq!(snap.affecting("badcrate", "1.1.0").len(), 1);
 }
 
 /// Crates locked at several versions by transitive dependencies outside our control.

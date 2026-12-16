@@ -1,7 +1,7 @@
 //! The vetting pass: advisories, unvetted additions and duplicate versions over a lockfile delta.
 
+use gob_version::parse_semver;
 use schemars::JsonSchema;
-use semver::Version;
 use serde::{Deserialize, Serialize};
 
 use crate::VetError;
@@ -157,6 +157,7 @@ pub(crate) fn parse_toml<T: serde::de::DeserializeOwned>(
 
 /// Vet `head`; with `base`, only packages new in `head` are checked for vetting, advisories cover all
 /// external packages in the delta (or every one without a base).
+// frob:ticket 01M9YRZMK1KP3DTB1DP3MYG8X2
 pub fn vet(
     head: &[Package],
     base: Option<&[Package]>,
@@ -167,8 +168,8 @@ pub fn vet(
     let examined = examined(head, base);
     let mut findings = Vec::new();
     for p in &examined {
-        if let Ok(v) = Version::parse(&p.version) {
-            for a in snapshot.affecting(&p.name, &v) {
+        if parse_semver(&p.version).is_ok() {
+            for a in snapshot.affecting(&p.name, &p.version) {
                 findings.push(Finding {
                     rule: Rule::Advisory,
                     severity: Severity::Error,

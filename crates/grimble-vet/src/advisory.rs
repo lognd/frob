@@ -5,7 +5,6 @@ use std::path::{Path, PathBuf};
 
 use gob_path::Shown;
 use gob_version::Req;
-use semver::Version;
 use serde::Deserialize;
 
 use crate::VetError;
@@ -73,14 +72,13 @@ impl Advisory {
 
     /// True when `version` is neither patched nor unaffected. A range the matcher cannot
     /// evaluate counts as no match, so the advisory stays affecting (fail closed).
-    // frob:ticket 01M9YQ8XA6VWDQBMR89HTZBH1G
-    pub fn affects(&self, version: &Version) -> bool {
-        let text = version.to_string();
+    // frob:ticket 01M9YRZMK1KP3DTB1DP3MYG8X2
+    pub fn affects(&self, version: &str) -> bool {
         !self
             .patched
             .iter()
             .chain(&self.unaffected)
-            .any(|r| r.matches_text(&text).unwrap_or(false))
+            .any(|r| r.matches_text(version).unwrap_or(false))
     }
 
     /// The fixed-version requirements, as written (`>=1.2.3`), empty when no fix exists.
@@ -117,7 +115,8 @@ impl Snapshot {
     }
 
     /// Advisories for `package` that affect `version`.
-    pub fn affecting<'a>(&'a self, package: &str, version: &Version) -> Vec<&'a Advisory> {
+    // frob:ticket 01M9YRZMK1KP3DTB1DP3MYG8X2
+    pub fn affecting<'a>(&'a self, package: &str, version: &str) -> Vec<&'a Advisory> {
         self.advisories
             .iter()
             .filter(|a| a.package == package && a.affects(version))

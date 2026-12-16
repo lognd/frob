@@ -6,7 +6,7 @@
 
 // frob:ticket 01M5A63SWXWW1XVF33Q1AB6CHH
 
-use semver::Version;
+use gob_version::parse_semver;
 
 use crate::advisory::Snapshot;
 use crate::typosquat::lookalike;
@@ -311,6 +311,7 @@ fn allows_any_version(allow: &Allowlist, name: &str) -> bool {
 /// A crate off the allowlist is VET001; a pinned version with an advisory is VET002, and an
 /// unpinned crate is VET002 only when an advisory against it has no fix. A name one edit from a
 /// well-known crate is VET008.
+// frob:ticket 01M9YRZMK1KP3DTB1DP3MYG8X2
 pub fn vet_command(command: &str, allow: &Allowlist, snapshot: &Snapshot) -> VetReport {
     let requests = parse_install(command);
     let mut findings = Vec::new();
@@ -343,13 +344,9 @@ pub fn vet_command(command: &str, allow: &Allowlist, snapshot: &Snapshot) -> Vet
                 fixed: Vec::new(),
             });
         }
-        let advisories = match r
-            .version
-            .as_deref()
-            .map(|v| Version::parse(v.trim_start_matches('=')))
-        {
-            Some(Ok(v)) => snapshot.affecting(&r.name, &v),
-            Some(Err(_)) => Vec::new(),
+        let advisories = match r.version.as_deref().map(|v| v.trim_start_matches('=')) {
+            Some(v) if parse_semver(v).is_ok() => snapshot.affecting(&r.name, v),
+            Some(_) => Vec::new(),
             None => snapshot.unfixed(&r.name),
         };
         for a in advisories {
