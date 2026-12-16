@@ -320,7 +320,6 @@ fn allowed(kind: EntityKind, key: &str) -> bool {
                 | "never"
                 | "assumed statement"
                 | "bound"
-                | "proof"
                 | "assumed"
                 | "evidence"
         ),
@@ -1299,35 +1298,19 @@ impl<'a> Checker<'a> {
         }
     }
 
-    /// A claim above L1 with no evidence and no `assumed` is Unresolved (grmb-spec 8.3), never satisfied.
+    // frob:ticket 01MA0DKBJ3MGMA3NF5RFN7S63N
+    /// A statement-form `assumed` with no evidence is Unresolved (grmb-spec 8.3), never satisfied.
     ///
-    /// A claim without a `proof` clause is held to `[grimble] default_proof`.
+    /// Any other claim is decided by its own checker (`noflow`, `reach`, `never`, `bound`); the
+    /// model holds no rung that would owe it evidence on top (evidence-strength.md 8).
     fn claim_evidence(&mut self, rec: &EntityRec<'_>, anchor: &str) {
-        let clauses = &rec.entity.clauses;
-        let proof = clauses.iter().find_map(|c| match &c.kind {
-            ClauseKind::Proof(i) => Some(i),
-            _ => None,
-        });
-        let has_evidence = clauses
-            .iter()
-            .any(|c| matches!(c.kind, ClauseKind::Evidence(_) | ClauseKind::Assumed(_)));
-        let (rung, span) = match proof {
-            Some(i) => (i.text.as_str(), i.span),
-            None => (
-                self.input.default_proof.as_deref().unwrap_or("L1"),
-                rec.entity.name.span,
-            ),
-        };
-        let statement = clauses.iter().find_map(|c| match &c.kind {
+        let statement = rec.entity.clauses.iter().find_map(|c| match &c.kind {
             ClauseKind::What(ClaimWhat::Assumed { attrs, .. }) => Some((c.span, attrs)),
             _ => None,
         });
         if let Some((at, attrs)) = statement {
             self.assumed_statement_verdict(rec, at, attrs, anchor);
-            return;
         }
-        let v = crate::claim::evidence_verdict(&rec.full, rung, has_evidence);
-        self.claim_verdict(rec, span, &v, anchor);
     }
 
     /// A statement-form `assumed` with no evidence is Unresolved, naming its owner (grmb-spec 4.4).
@@ -2005,18 +1988,6 @@ impl<'a> Checker<'a> {
             }
             ClauseKind::Versioning(v) => self.versioning(rec, v, anchor),
             ClauseKind::What(w) => self.what(rec, w, anchor),
-            ClauseKind::Proof(i) => {
-                if !["L1", "L2", "L3", "L4", "L5"].contains(&i.text.as_str()) {
-                    self.raise(
-                        "MDL009",
-                        None,
-                        rec.file,
-                        i.span,
-                        format!("`{}` is not a proof level (L1..L5)", i.text),
-                        anchor,
-                    );
-                }
-            }
             ClauseKind::Assumed(kvs) => self.assumed_keys(rec, c.span, kvs, anchor),
             ClauseKind::Level(i) => {
                 let canon = canonical_level(&i.text);

@@ -856,10 +856,10 @@ pub fn sys009_inapplicable(model: &Model) -> Option<&'static str> {
     (!has).then_some("the model declares no flow whose endpoint node owns code")
 }
 
-/// Why SYS010 has no subject, or `None` when a claim above L1 that is not assumed exists.
+/// Why SYS010 has no subject, or `None` when a claim that writes evidence and is not assumed exists.
 pub fn sys010_inapplicable(model: &Model) -> Option<&'static str> {
     let has = model.entities.values().any(is_checked_claim);
-    (!has).then_some("the model declares no claim above proof level L1 that is not assumed")
+    (!has).then_some("the model declares no claim that writes evidence and is not assumed")
 }
 
 /// Why SYS011 has no subject, or `None` when a vmodel `ref` or `runnable` clause exists.
@@ -876,8 +876,11 @@ pub fn sys011_inapplicable(model: &Model) -> Option<&'static str> {
     (!has).then_some("the model declares no vmodel ref or runnable clause")
 }
 
+// frob:ticket 01MA0DKBJ3MGMA3NF5RFN7S63N
+/// A claim that writes evidence and is not assumed: its checker did not decide it alone, so the
+/// evidence it cites must be real (evidence-strength.md 8).
 fn is_checked_claim(e: &Entity) -> bool {
-    e.kind == EntityKind::Claim && e.proof.is_some_and(|p| p >= 2) && !e.assumed
+    e.kind == EntityKind::Claim && !e.assumed && e.clauses_of(Role::Evidence).next().is_some()
 }
 
 // frob:ticket 01M9ME7K5A7HM2ZQH5EY0WW65C
@@ -1122,11 +1125,7 @@ fn sys010(cx: &Cx<'_>, out: &mut Output) {
             out.fire(
                 "SYS010",
                 Severity::Error,
-                format!(
-                    "{} is a claim at proof level L{} with no test evidence",
-                    e.anchor,
-                    e.proof.unwrap_or(0)
-                ),
+                format!("{} is a claim whose cited evidence is no test", e.anchor),
                 &e.anchor,
                 Some(site),
             );

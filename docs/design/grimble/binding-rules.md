@@ -248,12 +248,11 @@ One rule with a `kind` attribute on each finding. All kinds fire from `lo`:
 
 ### 6.10 SYS010 claim without evidence (P-)
 
-- Subject: a claim with `proof` above L1 (the default `[grimble] default_proof`
-  if no clause) that is not `assumed`.
+- Subject: a claim that writes evidence and is not `assumed` (`proof` and
+  `default_proof` were removed; a claim without evidence is decided by its own
+  checker, evidence-strength.md 8).
 - Predicate: `hi(claim, evidence)` has no test unit. `evidence ref` rows
-  (document anchors) count as evidence for the purposes of this rule only
-  when the claim's proof rung allows a document (G03 states the ladder;
-  until then any resolved row counts).
+  (document anchors) count as evidence.
 - Fires: `hi` empty or every row resolves to a unit that `test_items` says is
   not a test (the "evidence" is not runnable).
 - Certified clean: `lo` holds a test unit (or an allowed anchor).

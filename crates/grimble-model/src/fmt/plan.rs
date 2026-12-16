@@ -5,7 +5,7 @@
 use std::fmt::Write as _;
 
 use super::Printer;
-use crate::ast::{ClauseKind, Item};
+use crate::ast::Item;
 use crate::plan::{
     Arm, Chain, Debt, Elem, ImplTarget, Outcome, PClause, PClauseKind, PlanItem, Policy,
     Realization, ScMember, Tail,
@@ -64,11 +64,6 @@ pub fn pclause_text(c: &PClause) -> String {
                 t.push_str(" for idempotent");
             }
             t
-        }
-        // frob:ticket 01M9P4MVCR90A7QNZCWMS9JRK8
-        // a `manual` attestation on a planning entity is only spelled `verified_by manual because=`
-        PClauseKind::Common(c) if matches!(c.kind, ClauseKind::Manual(_)) => {
-            format!("verified_by {}", clause_text(&c.kind))
         }
         PClauseKind::Common(c) => clause_text(&c.kind),
         PClauseKind::Node(r) | PClauseKind::InNode(r) => format!("in node {}", r.written()),

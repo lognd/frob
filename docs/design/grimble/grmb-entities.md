@@ -24,7 +24,7 @@ Common clauses, valid on every entity:
 | `alias` | `alias old_name;` | an additional permanent name (list); resolves like the real name, no warning |
 | `renamed_from` | `renamed_from old_name;` | transitional name after a rename (list); resolves with MDL012 Warn, and lets the ack planner carry lock entries to the new identity (5.5) |
 | `attr` | `attr KEY [= VALUE];` | typed user attribute (list by distinct KEY); VALUE is a string, number, quantity, date, ident or a bracketed list of those |
-| `verified_by` | `verified_by SEL [for STEP.VARIANT];` or `verified_by manual because="...";` | the one evidence clause (list; 8.3, D150); not accepted on `actor`, `step`, `boundary`, `pack` and `template` (MDL000); on a `system` it is a bridged spelling, ignored with MDL012 (11.1) |
+| `verified_by` | `verified_by SEL [for STEP.VARIANT];` | the one evidence clause (list; 8.3, D150); `verified_by manual because=` was removed (MDL000: nothing replaces it); not accepted on `actor`, `step`, `boundary`, `pack` and `template` (MDL000); on a `system` it is a bridged spelling, ignored with MDL012 (11.1) |
 | exception clauses | section 7 | `accept`, `defer`, `hotfix` (list) |
 | doc | `/// text` before the item | the human label and description; the Doc facet (2.3, D159). An item has one Doc facet: when `/// text` and the bridged `title "t";` (MDL012) are both written, the `///` text is the facet and the `title` folds to nothing |
 
@@ -138,7 +138,6 @@ records the `contract` facet digest of each end against this entity.
 ```
 claim no_frob_to_grimble {
   noflow frob -> grimble;
-  proof L2;
   verified_by "crates/frob/tests/wiring.rs";
 }
 ```
@@ -147,11 +146,10 @@ claim no_frob_to_grimble {
 |---|---|---|---|---|
 | name | `claim NAME` | name | yes | |
 | what | `noflow A -> B;` or `reach A -> B;` or `never NODE uses ATOM;` or `bound METRIC TARGET <= Q;` or `assumed "STATEMENT" [on NODE] because="WHY" owner=ID until=DATE;` | exactly one | yes | the proposition. `noflow` and `reach` take node refs; `never` takes a node ref and a capability atom with optional `(ARGS)` and is judged against the code the node owns (below); `bound` takes a metric (`age`, `rate`, `latency`, `size`), a TARGET and a quantity of the metric's dimension. TARGET is a node or flow, or a planning entity (a step, scenario, goal or system; D158): `bound latency pump.infuse <= 50 ms;` is the time budget of the scenario `pump.infuse`. the statement-form `assumed` is the assumption form with no flow proposition (below). `independent` and `readers(x) == S` of v1 had no surface and stay out |
-| proof | `proof LEVEL;` | `L1`..`L5` | no, default from `[grimble] default_proof` | the required rung. The rung ladder is an ordered label to the kernel; its meaning is G03 |
 | assumed | `assumed because="..." until=DATE owner=IDENT [ticket="..."];` | the debt key set (7); `because`, `until` and `owner` required | no | the claim is an assumption: named, owned, expiring (v1 `assume`); past `until` is REFUTED, as in v1. `review=DATE` is the major-2 spelling of `until=` (MDL012) |
-| evidence | `verified_by SEL;` | list | no | what discharges the claim above L1: test units or a document unit (a markdown anchor is a unit, 4.5.1); the one evidence clause of 8.3. `evidence tests SEL;` and `evidence ref "S";` are the deprecated major-2 spellings |
+| evidence | `verified_by SEL;` | list | no | what discharges the claim when its own checker cannot decide it: test units or a document unit (a markdown anchor is a unit, 4.5.1); the one evidence clause of 8.3. `evidence tests SEL;` and `evidence ref "S";` are the deprecated major-2 spellings |
 
-Verdicts: a `noflow` with a declared flow path, or a `reach` with none, is REFUTED (CLAIM001, naming the path); a claim the model cannot decide, such as every `bound` today, is Unresolved with the reason (CLAIM003). A claim with `proof` above L1 and neither evidence nor `assumed` is likewise Unresolved (CLAIM003). A claim is never silently ok.
+Verdicts: a `noflow` with a declared flow path, or a `reach` with none, is REFUTED (CLAIM001, naming the path); a claim the model cannot decide, such as every `bound` today, is Unresolved with the reason (CLAIM003). `proof L1..L5` and `[grimble] default_proof` were removed (MDL000 names the removal, evidence-strength.md 8): a claim is Satisfied by its own checker (`noflow`, `reach`), and a claim the checker cannot decide owes evidence or an `assumed` (CLAIM003). A claim is never silently ok.
 
 `never NODE uses ATOM;` is a negative guarantee checked against code, not against declared flows (CLAIM004). It is REFUTED when code the node owns uses the atom (or a child of it: `net` covers `net.connect`), directly or transitively through callees; the finding names the call path. A use the binding cannot pin to the node (code owned only at `may`, or an unresolved receiver) is Unresolved, never ok. No use observed is not proof of absence beyond what the detectors see. `never NODE uses ATOM(ARGS);` narrows the claim to uses whose statically known argument matches one of ARGS (the same typed matching as a grant argument): a matching use refutes it, a use with another argument does not, and a use whose argument cannot be folded is Unresolved, never refuted and never ok.
 
@@ -206,7 +204,7 @@ vmodel req_gate_exit {
 | kind | `kind K;` | `artifact`, `decision`; `test` is deprecated (below) | yes | v1 node kinds |
 | level | `level L;` | a level of the table below | yes | |
 | ref | `ref "SYMREF";` | symref of a document anchor (4.5.1) or code unit | artifact: yes | the spec artifact |
-| evidence | `verified_by SEL;` or `verified_by manual because="REASON";` | 8.3 | list | the tests (or the manual check) that verify this artifact; their level is the paired test level of the artifact's level, so it is never written |
+| evidence | `verified_by SEL;` | 8.3 | list | the tests that verify this artifact; their level is the paired test level of the artifact's level, so it is never written |
 | links | `satisfies X;` `verifies X;` `decides X;` `supersedes X because="...";` | ref to a vmodel or a planning entity (13.3) | list | edges from THIS entity to X; v1 `vmodel_edge`, with `supersedes` requiring `because`. The verbs are kept as they are (D164; SysML v2 keeps `satisfy`, `verify` and `allocate`, E24) |
 
 Levels: ten, in five pairs, each pair requirement-side and test-side.
@@ -271,11 +269,10 @@ a clause whose file does not exist yet is `planned` (8.3). Two clauses
 spelled identically, or two spellings resolving to the same unit, are one
 duplicate: MDL017 (Advisory; `grimble fmt` removes an identical repeat).
 
-Manual evidence is `verified_by manual because="REASON";`. It has no code
-term, so SYS011 and SYS003 cannot fire; `grimble status` lists it as
-`manual` with its reason, the kernel counts it at the manual rung only
-(G03), and manual evidence for a claim that requires an automated proof
-rung is that claim's SYS010. An empty REASON is MDL014.
+`verified_by manual because="REASON";` was removed (evidence-strength.md 8,
+slice 4): MDL000 says there is nothing to replace it with. The bare
+`manual because=` clause of a `kind test` vmodel stays until the vmodel head is
+replaced.
 
 Status: implemented for the deprecated form (ticket ~P7APFVH): `runnable`
 repeats, the singleton predicate is per clause, `manual because=` parses

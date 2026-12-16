@@ -45,7 +45,6 @@ pub const KEYWORDS: &[&str] = &[
     "part",
     "policy",
     "producer",
-    "proof",
     "provides",
     "rate",
     "reach",
@@ -139,6 +138,11 @@ pub fn renamed_word(word: &str) -> Option<&'static str> {
     }
 }
 
+/// The MDL000 text for `verified_by manual because=`, removed with the rung ladder.
+pub fn removed_manual_message() -> &'static str {
+    "`verified_by manual` was removed; there is nothing to replace it with. Write `verified_by \"path::test\"` for a real test, or `accept RULE ticket=\"ULID\" owner=NAME until=DATE because=\"WHY\"` (evidence-strength.md 8)"
+}
+
 /// The MDL000 text for a renamed word written in its old spelling.
 pub fn renamed_message(word: &str) -> Option<String> {
     match word {
@@ -146,6 +150,12 @@ pub fn renamed_message(word: &str) -> Option<String> {
         "defer" | "hotfix" => Some(format!(
             "`{word}` was removed; write `accept RULE ticket=\"ULID\" owner=NAME until=DATE because=\"WHY\"`"
         )),
+        // evidence-strength.md 8: the rung ladder is gone; a claim owes evidence only when its own
+        // checker cannot decide it.
+        "proof" => Some(
+            "`proof` was removed; delete it. A claim is decided by its own checker, and `verified_by` or `assumed` supply evidence where the checker cannot (evidence-strength.md 8)"
+                .to_owned(),
+        ),
         // debt-forms.md 5: the statement and its assumption are one clause.
         "attests" => Some(
             "`attests` was removed; write `assumed \"STATEMENT\" [on NODE] because=\"WHY\" owner=NAME until=DATE;`, folding in the separate `assumed` clause"

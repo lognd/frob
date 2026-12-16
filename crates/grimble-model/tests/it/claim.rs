@@ -59,22 +59,49 @@ fn bound_on_an_uncomputable_quantity_is_unresolved_with_the_reason() {
     assert!(got[0].2.contains("cannot be computed"), "{}", got[0].2);
 }
 
-// frob:tests crates/grimble-model/src/claim.rs::evidence_verdict
+// frob:ticket 01MA0DKBJ3MGMA3NF5RFN7S63N
+// frob:tests crates/grimble-model/src/parse.rs::Parser.clause_kind
 #[test]
-fn claim_above_l1_without_evidence_is_unresolved_never_satisfied() {
-    let got = claim_findings(FLOWS, "claim k {\n  noflow c -> a;\n  proof L2;\n}\n");
-    assert_eq!(got.len(), 1, "{got:?}");
-    assert_eq!(got[0].0, "CLAIM003");
-    assert_eq!(got[0].1, "Unresolved");
-    assert!(got[0].2.contains("no evidence"), "{}", got[0].2);
+fn a_proof_clause_is_removed_and_the_error_says_to_delete_it() {
+    for rung in ["L1", "L2", "L5"] {
+        let text = format!("{NODES}{FLOWS}claim k {{\n  noflow c -> a;\n  proof {rung};\n}}\n");
+        let model = ModelFiles::new().with_file("design/model.grmb", text.as_bytes());
+        let found: Vec<_> = check_model(&model)
+            .into_iter()
+            .filter(|f| f.rule.to_string() == "MDL000")
+            .collect();
+        assert!(
+            found.iter().any(|f| f.message.contains("`proof` was removed")),
+            "{rung}: {found:?}"
+        );
+    }
 }
 
-// frob:tests crates/grimble-model/src/claim.rs::evidence_verdict
+// frob:ticket 01MA0DKBJ3MGMA3NF5RFN7S63N
+// frob:tests crates/grimble-model/src/check.rs::Checker.claim_evidence
 #[test]
-fn claim_above_l1_with_evidence_or_assumed_is_decided_on_its_flows() {
-    let ev =
-        "claim k {\n  noflow c -> a;\n  proof L2;\n  evidence tests \"crates/x/tests/t.rs\";\n}\n";
-    assert!(claim_findings(FLOWS, ev).is_empty());
+fn a_claim_with_a_checker_verdict_and_no_evidence_is_satisfied() {
+    assert!(claim_findings(FLOWS, "claim k {\n  noflow c -> a;\n}\n").is_empty());
+}
+
+// frob:ticket 01MA0DKBJ3MGMA3NF5RFN7S63N
+// frob:tests crates/grimble-model/src/parse.rs::Parser.clause_kind
+#[test]
+fn verified_by_manual_is_removed_and_the_error_names_the_replacement() {
+    let text = format!(
+        "{NODES}{FLOWS}claim k {{\n  noflow c -> a;\n  verified_by manual because=\"by hand\";\n}}\n"
+    );
+    let model = ModelFiles::new().with_file("design/model.grmb", text.as_bytes());
+    let found: Vec<_> = check_model(&model)
+        .into_iter()
+        .filter(|f| f.rule.to_string() == "MDL000")
+        .collect();
+    assert!(
+        found
+            .iter()
+            .any(|f| f.message.contains("`verified_by manual` was removed")),
+        "{found:?}"
+    );
 }
 
 // frob:tests crates/grimble-model/src/claim.rs::flow_verdict
@@ -85,34 +112,6 @@ fn noflow_with_an_operand_that_is_no_node_is_unresolved() {
         got.iter().any(|g| g.0 == "CLAIM003" && g.1 == "Unresolved"),
         "{got:?}"
     );
-}
-
-/// The CLAIM findings of `claims` under a `default_proof` of `rung`.
-fn findings_with_default(rung: &str, claims: &str) -> Vec<String> {
-    let text = format!("{NODES}{FLOWS}{claims}");
-    let model = ModelFiles::new()
-        .with_file("design/model.grmb", text.as_bytes())
-        .with_default_proof(rung);
-    check_model(&model)
-        .into_iter()
-        .filter(|f| f.rule.to_string().starts_with("CLAIM"))
-        .map(|f| f.message)
-        .collect()
-}
-
-// frob:tests crates/grimble-model/src/claim.rs::evidence_verdict
-#[test]
-fn claim_without_proof_clause_is_held_to_the_default_proof() {
-    let got = findings_with_default("L2", "claim k {\n  noflow c -> a;\n}\n");
-    assert_eq!(got.len(), 1, "{got:?}");
-    assert!(got[0].contains("requires proof L2"), "{}", got[0]);
-}
-
-// frob:tests crates/grimble-model/src/claim.rs::evidence_verdict
-#[test]
-fn explicit_l1_proof_overrides_a_higher_default_proof() {
-    let got = findings_with_default("L2", "claim k {\n  noflow c -> a;\n  proof L1;\n}\n");
-    assert!(got.is_empty(), "{got:?}");
 }
 
 // frob:ticket 01M5XNNJQN463MG3PT8NBEC70D
@@ -190,10 +189,9 @@ fn all_findings(claims: &str) -> Vec<(String, String)> {
 // frob:ticket 01M6D5C4JDEMNSMNKBK62N4Y9Y
 // frob:tests crates/grimble-model/src/claim.rs::assumed_statement_verdict
 #[test]
-fn assumed_statement_without_evidence_is_unresolved_naming_the_owner_at_any_proof() {
+fn assumed_statement_without_evidence_is_unresolved_naming_the_owner() {
     let text = "claim k {
   assumed \"s\" on a because=\"b\" until=2026-10-15 owner=logan;
-  proof L1;
 }
 ";
     let got: Vec<_> = all_findings(text)

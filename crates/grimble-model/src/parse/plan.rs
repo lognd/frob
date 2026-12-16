@@ -1048,7 +1048,7 @@ impl Parser<'_> {
             });
         }
         if word == "verified_by" && matches!(&self.peek_n(1).tok, Tok::Ident(w) if w == "manual") {
-            // `verified_by manual because="R"` is valid on every entity (grmb-spec 4)
+            // `verified_by manual` was removed: the common clause parser names its replacement
             let c = self.clause()?;
             return Ok(PClause {
                 id: c.id,

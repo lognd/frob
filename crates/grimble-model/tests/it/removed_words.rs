@@ -40,7 +40,7 @@ fn a_flow_clause_with_a_deleted_word_is_an_error() {
 #[test]
 fn the_utilization_metric_is_not_a_metric() {
     let found = rules(
-        "grimble = \"2\";\nmodule m;\nnode a : trusted { clearance Secret; }\nnode b : trusted { clearance Secret; }\nflow f : a -> b { label Internal; }\nclaim c {\n  bound utilization f <= 80 %;\n  proof L3;\n}\n",
+        "grimble = \"2\";\nmodule m;\nnode a : trusted { clearance Secret; }\nnode b : trusted { clearance Secret; }\nflow f : a -> b { label Internal; }\nclaim c {\n  bound utilization f <= 80 %;\n}\n",
     );
     assert!(
         found
@@ -70,7 +70,7 @@ fn the_deleted_words_are_no_longer_reserved() {
     for w in ["refines", "allocates", "blocked_by"] {
         assert!(!is_keyword(w), "{w}");
     }
-    for w in ["fanout", "condition", "growth", "utilization"] {
+    for w in ["fanout", "condition", "growth", "utilization", "proof"] {
         assert!(!is_keyword(w), "{w}");
     }
 }

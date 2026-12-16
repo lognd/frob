@@ -203,8 +203,8 @@ One root cause, one finding: no evidence at all is PLAN005, PLAN006, AMB008, SYS
 
 | Remove | Replaced by |
 |---|---|
-| `verified_by manual because=`, PM048 (never built) | nothing: `requirements`-level owners take the state of what is under them |
-| `proof L1..L5`, `[grimble] default_proof` (decided) | the two tiers; SYS010 and CLAIM003 restated so no claim escapes |
+| `verified_by manual because=`, PM048 (never built) | nothing: `requirements`-level owners take the state of what is under them. **Built (slice 4a):** the parser refuses it with MDL000 |
+| `proof L1..L5`, `[grimble] default_proof` (decided) | the two tiers; SYS010 and CLAIM003 restated so no claim escapes. **Built (slice 4a):** `proof` is MDL000 ("delete it"); the config key is gone; a claim is Satisfied by its own checker, a claim it cannot decide owes `verified_by` or `assumed` (CLAIM003); SYS010 judges a non-assumed claim that writes evidence, so that evidence must be a real test or document unit |
 | PLAN050, PLAN051 (never built); vmodel-v2's `waive`, VMOD019, `exercises`, run-record file | the owner rule and VMOD021; PLAN005 subjects; `accept`; frob evidence events |
 | "evidence for a pair is one fact wherever it is written" (13.2) | the owner rule: `covering_evidence` (`plan.rs`) stops merging scenario and impl clauses |
 
@@ -290,6 +290,8 @@ One PR each. **Slices 1 and 2 close the `idempotent` hole for the normal tier**;
 | 8 | **`verified` for critical.** frob overlays its test-evidence events onto critical items at the release gate | frob-pm, frob-evidence | PM051 (`gates = [release]`) | 9.1 step 6; a failing or missing event fails release; a normal obligation passes at `bound` |
 | 9 | **`artifact` and `decision` item heads** (section 3): parser, formatter, keyword table; migrate the 26 rows of `design/requirements.grmb`, the corpus and fixtures in one mechanical commit; old `vmodel` is MDL000 naming the new form | grimble-model (`keywords`, `parse`, `fmt`) | MDL000 hint | repository models and corpus load with zero findings |
 | 10 | **Doc edits** of section 8 | docs | - | - |
+
+**Status of slice 4:** the removal half (4a: `proof`, `default_proof`, `verified_by manual`, SYS010 and CLAIM003 restated, the ten `proof Ln;` clauses removed from tracked models) is built; `critical;`, slot counting, the automatic `static` items and VMOD021 (4b) are not. The bare `manual because=` clause of a `kind test` vmodel stays until slice 9 replaces the head.
 
 Order: 1, 2, 3, 4, 5, 6, 6b, 7, 8. Slices 9 and 10 are independent; do 9 before 5 so the owner-level code is written against the new heads. Slice 6 is the largest and the riskiest.
 

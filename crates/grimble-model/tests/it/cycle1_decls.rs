@@ -31,17 +31,29 @@ fn use_item_is_accepted_with_mount_and_outside() {
 
 #[test]
 // frob:tests crates/grimble-model/src/parse.rs::parse_file
-fn verified_by_is_accepted_on_a_node_selector_and_manual() {
+fn verified_by_is_accepted_on_a_node_selector() {
     clean("node n : trusted {\n  verified_by \"tests/t.rs\";\n}\n");
-    clean("node n : trusted {\n  verified_by manual because=\"audited\";\n}\n");
 }
 
 #[test]
 // frob:tests crates/grimble-model/src/parse.rs::parse_file
-fn verified_by_manual_is_accepted_on_actor_and_step() {
-    clean(
-        "actor a : person {\n  verified_by manual because=\"x\";\n}\nstep a.go : { ok } {\n  verified_by manual because=\"y\";\n}\n",
-    );
+// frob:ticket 01MA0DKBJ3MGMA3NF5RFN7S63N
+fn verified_by_manual_is_removed_on_node_actor_and_step() {
+    for body in [
+        "node n : trusted {\n  verified_by manual because=\"x\";\n}\n",
+        "actor a : person {\n  verified_by manual because=\"x\";\n}\n",
+        "step a.go : { ok } {\n  verified_by manual because=\"y\";\n}\n",
+    ] {
+        let src = format!("{H}{body}");
+        let f = parse_file("m.grmb", src.as_bytes());
+        assert!(
+            f.diags
+                .iter()
+                .any(|d| d.rule == "MDL000" && d.message.contains("`verified_by manual` was removed")),
+            "{:?}\n{src}",
+            f.diags
+        );
+    }
 }
 
 #[test]

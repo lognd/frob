@@ -380,10 +380,7 @@ pub struct TraceData {
     pub steps: Vec<TraceStep>,
     /// Number of `verified_by` selector clauses on the scenario (resolved or not).
     pub verified_by: usize,
-    /// Number of `manual because=` clauses on the scenario; a manual row is not a test.
-    pub manual: usize,
-    /// `covered` (every selector resolves to a test and every step is bound; no test is run), `manual`
-    /// (only manual evidence), `unresolved` (a `verified_by` selector resolves to no test),
+    /// `covered` (every selector resolves to a test and every step is bound; no test is run), `unresolved` (a `verified_by` selector resolves to no test),
     /// `partial` or `unverified`.
     pub status: String,
 }
@@ -452,22 +449,11 @@ fn trace_of(found: &Found, ev: Evidence) -> TraceData {
                 if matches!(c.kind, grimble_model::plan::PClauseKind::Verified(_)))
         })
         .count();
-    let manual = sc
-        .members
-        .iter()
-        .filter(|m| {
-            matches!(m, ScMember::Clause(c)
-                if matches!(&c.kind, grimble_model::plan::PClauseKind::Common(c)
-                    if matches!(c.kind, grimble_model::ast::ClauseKind::Manual(_))))
-        })
-        .count();
     let all_bound = steps.iter().all(|s| s.bound);
     let status = if verified_by > 0 && ev.covered && all_bound {
         "covered"
     } else if verified_by > 0 && ev.unresolved {
         "unresolved"
-    } else if verified_by == 0 && manual > 0 {
-        "manual"
     } else if verified_by > 0 || all_bound {
         "partial"
     } else {
@@ -478,7 +464,6 @@ fn trace_of(found: &Found, ev: Evidence) -> TraceData {
         goals: sc.realizes.iter().map(RefPath::dotted).collect(),
         steps,
         verified_by,
-        manual,
         status: status.to_owned(),
     }
 }
@@ -518,7 +503,6 @@ impl Command for Trace {
             )
         }));
         lines.push(format!("  verified_by clauses: {}", data.verified_by));
-        lines.push(format!("  manual clauses: {}", data.manual));
         Ok(Payload::new(data).with_rendered(lines))
     }
 }
@@ -568,7 +552,6 @@ scenario checkout {\n  customer.pays => {\n    declined => retry customer.pays m
         let t = trace_of(&found(), Evidence::default());
         assert_eq!(t.scenario, "s.checkout");
         assert_eq!(t.verified_by, 1);
-        assert_eq!(t.manual, 0);
         assert_eq!(t.status, "partial");
         assert_eq!(t.steps.len(), 2);
     }

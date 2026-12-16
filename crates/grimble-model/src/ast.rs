@@ -497,8 +497,6 @@ pub enum ClauseKind {
     Versioning(Versioning),
     /// `noflow|reach|bound ...;`
     What(ClaimWhat),
-    /// `proof L;`
-    Proof(Ident),
     /// `assumed owner=.. review=.. because=..;`
     Assumed(Vec<KeyVal>),
     /// `evidence ...;`

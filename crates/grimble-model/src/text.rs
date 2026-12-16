@@ -179,7 +179,6 @@ pub fn clause_key(k: &ClauseKind) -> &'static str {
         ClauseKind::What(ClaimWhat::Never { .. }) => "never",
         ClauseKind::What(ClaimWhat::Assumed { .. }) => "assumed statement",
         ClauseKind::What(ClaimWhat::Bound { .. }) => "bound",
-        ClauseKind::Proof(_) => "proof",
         ClauseKind::Assumed(_) => "assumed",
         ClauseKind::Evidence(_) => "evidence",
         ClauseKind::Level(_) => "level",
@@ -223,7 +222,6 @@ pub fn clause_rank(k: &ClauseKind) -> u8 {
         ClauseKind::Shape(_) => 15,
         ClauseKind::Versioning(_) => 16,
         ClauseKind::What(_) => 17,
-        ClauseKind::Proof(_) => 18,
         ClauseKind::Assumed(_) => 19,
         ClauseKind::Evidence(Evidence::Tests(_) | Evidence::Ref(_)) => 20,
         ClauseKind::Level(_) => 21,
@@ -409,7 +407,6 @@ pub fn clause_text(k: &ClauseKind) -> String {
             target.written(),
             quantity_text(limit)
         ),
-        ClauseKind::Proof(i) => format!("proof {}", i.written()),
         ClauseKind::Assumed(kvs) => format!("assumed {}", key_vals_text(kvs)),
         ClauseKind::Evidence(Evidence::Tests(s)) => format!("evidence tests {}", selector_text(s)),
         ClauseKind::Evidence(Evidence::VerifiedBy(s)) => {

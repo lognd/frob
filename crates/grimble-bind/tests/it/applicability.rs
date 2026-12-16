@@ -179,7 +179,7 @@ fn a_flow_end_naming_a_java_method_binds() {
 #[test]
 fn sys010_examines_a_claim_and_fires_without_evidence() {
     let model = format!(
-        "{PLAIN}\nclaim c {{ noflow a -> d; proof L2; verified_by \"src/lib.rs::run\"; }}\n"
+        "{PLAIN}\nclaim c {{ noflow a -> d; verified_by \"src/lib.rs::run\"; }}\n"
     );
     let b = bind(&[
         ("design/m.grmb", &model),

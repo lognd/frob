@@ -1251,11 +1251,6 @@
           "minimum": 0,
           "type": "integer"
         },
-        "default_proof": {
-          "default": "L1",
-          "description": "The proof rung (`L1`..`L5`) of a claim that writes no `proof` clause (grmb-spec 4.4); above `L1` it needs evidence or `assumed` (CLAIM003).",
-          "type": "string"
-        },
         "dup_min_fn_tokens": {
           "default": 30,
           "description": "Tokens a function body needs before DUP006 compares it, so tiny getters do not flood findings; 0 turns DUP006 off.",

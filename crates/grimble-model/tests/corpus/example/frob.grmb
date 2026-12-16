@@ -59,6 +59,5 @@ contract symref {
 
 claim no_frob_to_grimble {
   noflow frob -> grimble;
-  proof L2;
   verified_by "crates/frob/tests/wiring.rs";
 }

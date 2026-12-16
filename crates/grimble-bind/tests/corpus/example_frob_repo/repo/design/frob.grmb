@@ -30,6 +30,5 @@ contract walk_result {
 }
 claim no_frob_to_grimble {
   noflow frob -> design;
-  proof L2;
   verified_by "crates/frob/tests/wiring.rs";
 }

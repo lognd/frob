@@ -20,7 +20,6 @@ mod coh003_scope;
 mod coh004;
 mod coh004_rule;
 mod corpus;
-mod default_proof;
 mod design_docs;
 mod document;
 mod dup_knobs;

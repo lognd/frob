@@ -1,4 +1,4 @@
-//! SYS010: A claim above proof level L1 has no test evidence.
+//! SYS010: A claim cites evidence that is no test.
 
 // frob:ticket 01M48R04HAG82FJV1T77Z6YH8P
 
@@ -6,7 +6,7 @@ use gob_rules::{Out, RepoRule, rule};
 
 use crate::host::BindHost;
 
-/// A claim above proof level L1 has no test evidence.
+/// A claim cites evidence that is no test.
 #[derive(Debug, Clone, Copy, Default)]
 #[rule(
     id = "SYS010",

@@ -93,8 +93,6 @@ pub struct PlanNode {
     pub system: Option<String>,
     /// The `realization` and `verified_by` clauses, in written order.
     pub clauses: Vec<PlanClause>,
-    /// The `verified_by[i]` indices of `verified_by manual because=` rows (grmb-spec 12.8).
-    pub manual_rows: Vec<usize>,
     /// The `verified_by planned SEL;` rows: named before the test exists, so they are evidence of nothing and absent from `clauses` (MDL035 reads them).
     pub planned_rows: Vec<PlanClause>,
     /// A whole-body `sorry` stands for the body (scenario: a main chain of one `sorry`; impl, page: a `sorry` clause); PLAN015 reports it instead of PLAN004 and PLAN005 (grmb-spec 15.3).
@@ -293,24 +291,22 @@ fn plan_waypoints(anchor: &str, clauses: &[crate::plan::PClause]) -> Vec<PlanWay
 }
 
 impl PlanNode {
-    /// Set `clauses` and `manual_rows` from the written clauses of this node.
+    /// Set `clauses` and `planned_rows` from the written clauses of this node.
     fn set_clauses(&mut self, clauses: &[crate::plan::PClause]) {
-        let (out, manual, planned) = plan_clauses(&self.anchor, clauses);
+        let (out, planned) = plan_clauses(&self.anchor, clauses);
         self.planned_rows = planned;
         self.clauses = out;
-        self.manual_rows = manual;
     }
 }
 
-/// The selector clauses of `clauses`, and the `verified_by` indices (counting selector and `manual` rows alike) that are `manual`.
+/// The selector clauses of `clauses`, and the `verified_by planned` rows apart.
 // frob:ticket 01M9PNSY1RAXAV8K2MM9C2EJE2
 fn plan_clauses(
     anchor: &str,
     clauses: &[crate::plan::PClause],
-) -> (Vec<PlanClause>, Vec<usize>, Vec<PlanClause>) {
+) -> (Vec<PlanClause>, Vec<PlanClause>) {
     let (mut real, mut ver) = (0usize, 0usize);
     let mut out = Vec::new();
-    let mut manual = Vec::new();
     let mut planned = Vec::new();
     for c in clauses {
         match &c.kind {
@@ -345,14 +341,10 @@ fn plan_clauses(
                 });
                 ver += 1;
             }
-            PClauseKind::Common(c) if matches!(c.kind, crate::ast::ClauseKind::Manual(_)) => {
-                manual.push(ver);
-                ver += 1;
-            }
             _ => {}
         }
     }
-    (out, manual, planned)
+    (out, planned)
 }
 
 struct Walk<'t> {

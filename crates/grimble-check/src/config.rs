@@ -290,9 +290,6 @@ pub struct GrimbleTable {
     // frob:ticket 01M9XZ9KFZN6DHA4H7VSCJZ26M
     #[config(default = grimble_arch::DUP_OWNER_MIN_TOKENS)]
     pub dup_min_fn_tokens: u64,
-    /// The proof rung (`L1`..`L5`) of a claim that writes no `proof` clause (grmb-spec 4.4); above `L1` it needs evidence or `assumed` (CLAIM003).
-    #[config(default = "L1".to_owned())]
-    pub default_proof: String,
     /// The longest an `accept` may run, in days from today: a later `until=` is MDL013. Values above 3650 are clamped to 3650. `owner=` is a free identifier or an email address and is recorded, never resolved against a directory.
     // frob:ticket 01M8MA2XQW5MY4JRABF39CKVKD
     #[config(default = 90_u64)]

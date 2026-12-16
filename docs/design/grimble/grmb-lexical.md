@@ -150,7 +150,7 @@ derive in grimble-model; D155, evidence E2-E4, E18-E21). Classes:
 
 | Class | Words |
 |---|---|
-| reserved | `accept age alias as assumed at attr bound boundary claim clearance consumer contract declassify decides digest endorse evidence exempt extend flow for include kind label latency level manual may module namespace node never noflow of on owns pack part policy producer proof provides rate reach ref renamed_from runnable satisfies shape size supersedes surface template tests transport use verifies version versioning via vmodel when` |
+| reserved | `accept age alias as assumed at attr bound boundary claim clearance consumer contract declassify decides digest endorse evidence exempt extend flow for include kind label latency level manual may module namespace node never noflow of on owns pack part policy producer provides rate reach ref renamed_from runnable satisfies shape size supersedes surface template tests transport use verifies version versioning via vmodel when` |
 | item head | `system actor goal step scenario impl page use` (`system` and `page` are also planning words, next row) |
 | planning word | `_ atomic chain closed else end entry err exclusive fails from handle idempotent in max non_goal ok on_fault one_of open page propagate realizes requires restart retry sorry system terminate unknown verified_by with within` |
 | deprecated (words and keys recognized only to report MDL012) | `title` (planning word; `title "t";` is MDL012, D159); the attribute key `review=` (MDL012, D160; the one key the parser must recognize). `evidence`, `runnable`, `tests` (reserved above) carry the deprecated evidence spellings (8.3) |

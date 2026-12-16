@@ -133,7 +133,7 @@ fn other_entity(i: usize) -> BoxedStrategy<String> {
         2 => clause_block(
             prop_oneof![
                 Just("noflow n0 -> n1;".to_owned()),
-                Just("proof L2;".to_owned()),
+                Just("reach n0 -> n1;".to_owned()),
                 selector().prop_map(|s| format!("evidence tests {s};")),
                 Just("evidence ref \"docs/a.md#x\";".to_owned()),
             ]

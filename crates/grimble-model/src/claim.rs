@@ -111,18 +111,6 @@ pub fn bound_verdict(metric: &str, target: &RefPath) -> Verdict {
     ))
 }
 
-/// Decide the evidence side of a claim: above L1 with no evidence and not `assumed` is Unresolved.
-pub fn evidence_verdict(claim: &str, proof: &str, has_evidence: bool) -> Verdict {
-    if has_evidence || proof == "L1" {
-        return Verdict::Satisfied;
-    }
-    let verdict = Verdict::Unresolved(format!(
-        "claim `{claim}` requires proof {proof} but has no evidence and is not assumed, so it cannot be satisfied"
-    ));
-    tracing::debug!(claim, proof, "claim has no evidence");
-    verdict
-}
-
 /// Decide a statement-form `assumed`: the model cannot decide it, so with no evidence it is Unresolved
 /// ("attested by OWNER, no evidence") whatever its `proof`, never satisfied by say-so.
 ///

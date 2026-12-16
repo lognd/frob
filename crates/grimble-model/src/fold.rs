@@ -872,10 +872,6 @@ impl Folder<'_> {
                 Place::Sig,
             ),
             ClauseKind::What(w) => (what_t(w, sp), Place::Body),
-            ClauseKind::Proof(i) => (
-                attr("proof", sp, vec![lit("ident", &i.text, i.span)]),
-                Place::Body,
-            ),
             ClauseKind::Assumed(kvs) => (
                 attr(
                     "assumed",

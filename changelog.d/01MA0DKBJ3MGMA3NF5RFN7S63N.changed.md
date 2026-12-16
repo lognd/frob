@@ -1,0 +1,1 @@
+The `proof L1..L5` claim clause, `[grimble] default_proof` and `verified_by manual because=` are removed (evidence-strength.md 8); each is an MDL000 error naming the removal. A claim is satisfied by its own checker, SYS010 judges a claim that writes evidence, and `grimble show trace` no longer reports manual clauses.

@@ -1324,7 +1324,6 @@ impl Parser<'_> {
                     limit,
                 })
             }
-            "proof" => ClauseKind::Proof(self.any_ident("a proof level")?),
             "assumed" if matches!(self.peek().tok, Tok::Str(_)) => {
                 let statement = self.string_joined("a statement string")?;
                 let on = if self.eat_kw("on") {
@@ -1356,14 +1355,10 @@ impl Parser<'_> {
                 }
             }
             "verified_by" => {
-                if self.eat_kw("manual") {
-                    match self.because_opt()? {
-                        Some(reason) => ClauseKind::Manual(reason),
-                        None => return self.unexpected("`because=\"REASON\"`"),
-                    }
-                } else {
-                    ClauseKind::Evidence(Evidence::VerifiedBy(self.selector()?))
+                if self.at_kw("manual") {
+                    return fail(start, crate::keywords::removed_manual_message());
                 }
+                ClauseKind::Evidence(Evidence::VerifiedBy(self.selector()?))
             }
             "level" => ClauseKind::Level(self.any_ident("a level")?),
             "ref" => ClauseKind::Ref(self.string("a symref string")?),

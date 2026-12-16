@@ -66,7 +66,7 @@ Only the clause name, what it is for and its status. Types and multiplicity are 
 | `flow` | `transport` | parsed, folded, value-checked; no rule consumes it yet | adopted (parsed); kept for the link rule (reserved-words.md RW5); `growth`, `fanout`, `condition` deleted (RW1) | [LA 5.1](language-audit.md) |
 | `contract` | `shape` (required), `versioning` | the data shape | adopted | [grmb-entities 4.3](grmb-entities.md) |
 | `claim` | `noflow`, `reach`, `never ... uses`, `bound` | the proposition | adopted; `attests` was removed pre-v1 (write `assumed`) | [grmb-entities 4.4](grmb-entities.md), [DF 4.2](debt-forms.md) |
-| `claim` | `proof Ln` | required rung | adopted; removal planned (ES 11, decided) | [ES 8](evidence-strength.md) |
+| `claim` | `proof Ln` | required rung | removed (ES 8 slice 4a): MDL000 says to delete it | [ES 8](evidence-strength.md) |
 | `claim` | `assumed` | owner-asserted fact (section 4) | adopted | [grmb-entities 4.4](grmb-entities.md) |
 | `claim` | `always S uses A` | positive counterpart of `never` | open (failed the blind poll; DS 7 item 1) | [DS 3.1](distributed-stacks.md), [LA 5.3](language-audit.md) |
 | `vmodel` | `kind`, `level`, `ref`, `runnable`, `manual`, `satisfies`, `verifies`, `decides`, `supersedes` | row kind, level, identity, edges | adopted; `kind`, `level`, `runnable`, `manual`, `verifies` removal planned (ES 3, 8); `refines`, `allocates`, `blocked_by` deleted (reserved-words.md RW3) | [grmb-entities 4.5](grmb-entities.md), [V2 2.2](vmodel-v2.md) |
@@ -96,7 +96,7 @@ Classes are those of [grmb-lexical 2.6](grmb-lexical.md): reserved (every positi
 ### 3.1 Reserved words
 
 <!-- gen:keywords:start -->
-Reserved words (63 in `KEYWORDS`, generated; edit `keywords.rs`, not this list): `accept`, `age`, `alias`, `as`, `assumed`, `at`, `attr`, `bound`, `boundary`, `claim`, `clearance`, `consumer`, `contract`, `decides`, `declassify`, `digest`, `endorse`, `evidence`, `exempt`, `extend`, `flow`, `for`, `include`, `kind`, `label`, `latency`, `level`, `manual`, `may`, `module`, `namespace`, `never`, `node`, `noflow`, `of`, `on`, `owns`, `pack`, `part`, `policy`, `producer`, `proof`, `provides`, `rate`, `reach`, `ref`, `renamed_from`, `runnable`, `satisfies`, `shape`, `size`, `supersedes`, `surface`, `template`, `tests`, `transport`, `use`, `verifies`, `version`, `versioning`, `via`, `vmodel`, `when`.
+Reserved words (62 in `KEYWORDS`, generated; edit `keywords.rs`, not this list): `accept`, `age`, `alias`, `as`, `assumed`, `at`, `attr`, `bound`, `boundary`, `claim`, `clearance`, `consumer`, `contract`, `decides`, `declassify`, `digest`, `endorse`, `evidence`, `exempt`, `extend`, `flow`, `for`, `include`, `kind`, `label`, `latency`, `level`, `manual`, `may`, `module`, `namespace`, `never`, `node`, `noflow`, `of`, `on`, `owns`, `pack`, `part`, `policy`, `producer`, `provides`, `rate`, `reach`, `ref`, `renamed_from`, `runnable`, `satisfies`, `shape`, `size`, `supersedes`, `surface`, `template`, `tests`, `transport`, `use`, `verifies`, `version`, `versioning`, `via`, `vmodel`, `when`.
 <!-- gen:keywords:end -->
 
 | Word | Meaning | Status | Litmus | Rationale |
@@ -122,7 +122,7 @@ Reserved words (63 in `KEYWORDS`, generated; edit `keywords.rs`, not this list):
 | `bound` | a quantity limit | adopted (every `bound` is Unresolved today) | B pass | [grmb-entities 4.4](grmb-entities.md) |
 | `attests` | an owner's sentence with no proposition | not a keyword: removed pre-v1; refused with MDL000 naming `assumed` (`renamed_word`) | B pass | [DF 4.2](debt-forms.md) |
 | `assumed` | a fact outside the tool's view, taken as true | adopted | pass both | [DF 1](debt-forms.md) |
-| `proof` | required rung `L1..L5` | adopted; removal planned | B weak | [ES 8](evidence-strength.md) |
+| `proof` | required rung `L1..L5` | removed (MDL000) | B weak | [ES 8](evidence-strength.md) |
 | `evidence`, `tests`, `runnable`, `manual`, `level`, `vmodel`, `ref` | major-2 evidence and V-model spellings | adopted; removal planned with `artifact` and `decision` (`ref` stays as identity) | - | [ES 3 and 8](evidence-strength.md) |
 | `satisfies`, `decides` | a lower row meets a higher one; a decision governs | adopted | pass | [grmb-entities 4.5](grmb-entities.md) |
 | `verifies`, `supersedes` | V-model edges | adopted; `verifies` removal planned (ES 3) | - | [V2 2.2](vmodel-v2.md) |
@@ -224,7 +224,7 @@ What may park what is the table of [DF 4.3](debt-forms.md). Exits for an undecid
 | `verified_by SEL for idempotent;` | a repeated-call test for an idempotent step's impl (PLAN006) | adopted | [ES 3](evidence-strength.md) |
 | `... for atomic`, `for compensate`, `for within` | obligation targets | open: ES 3 lists them; EF decision 7 dropped the bespoke evidence shapes; SP keeps them as the fault cases a `double` cites | [ES 3](evidence-strength.md), [EF decisions](evidence-foundations.md) |
 | `... for exclusive` | the concurrency obligation | planned | [CC 3.1](concurrency.md) |
-| `verified_by manual because=` | manual evidence | adopted; removal planned (ES 3) | [grmb-entities 4.5.2](grmb-entities.md) |
+| `verified_by manual because=` | manual evidence | removed (ES 8 slice 4a): MDL000, nothing replaces it | [grmb-entities 4.5.2](grmb-entities.md) |
 | `verified_by sorry [for O] ...;` | the test is not written yet | planned (EF decision 3; replaces V2's `planned:` marker) | [EF 3](evidence-foundations.md) |
 | `verified_by` in a `boundary` block | the `enforced` obligation | planned (MDL000 today) | [BD 6](boundaries.md) |
 | `evidence tests`, `evidence ref`, test `vmodel` | bridged major-2 spellings, MDL012 | adopted (deprecated) | [grmb-planning-grammar 11.1](grmb-planning-grammar.md) |
@@ -392,8 +392,8 @@ Pre-v1 there are no aliases: the old word is MDL000 and the message names the ne
 | `when "TEXT"` on a boundary | the `///` sentence above the boundary | planned (ruling B) | [BD 1](boundaries.md) |
 | `provides secret.declassify via SEL` | a `declassify` boundary with `via SEL` | planned | [BD 8](boundaries.md) |
 | `vmodel NAME { kind K; level L; }` | `artifact NAME : LEVEL`, `decision NAME` | planned (words open) | [ES 3](evidence-strength.md) |
-| `proof L1..L5`, `[grimble] default_proof` | the two tiers, normal and critical | planned | [ES 8](evidence-strength.md) |
-| `verified_by manual because=` | nothing | planned | [ES 8](evidence-strength.md) |
+| `proof L1..L5`, `[grimble] default_proof` | the two tiers, normal and critical | removed (4a); the tiers are planned | [ES 8](evidence-strength.md) |
+| `verified_by manual because=` | nothing | removed (4a) | [ES 8](evidence-strength.md) |
 | `planned:` marker (V2) | `verified_by sorry` | planned (EF decision 3) | [V2 3.4](vmodel-v2.md) |
 | `waive` (V2 3.4; v1) | `accept` | planned for V2; done for v1 | [ES 8](evidence-strength.md), [SE 7](grmb-selectors-exceptions.md) |
 | `reach explicit` (RR 4.2) | the `link` item | planned | [LK](links.md) |

@@ -182,7 +182,6 @@ contract sibling_document {
 /// Grimble reads models and code, never the network: its only outward effects are files, git and the pager.
 claim grimble_has_no_network {
   never grimble uses net;
-  proof L1;
 }
 
 /// The conformance test in gob-plan runs the compiled-in std rule modules against their plans.

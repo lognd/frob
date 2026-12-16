@@ -468,8 +468,6 @@ pub struct Entity {
     pub cap_exceptions: Vec<CapException>,
     /// The matrix-build `exempt` clauses (templates only carry them).
     pub excuses: Vec<TemplateExcuse>,
-    /// The proof rung of a claim, `1` to `5`, when written.
-    pub proof: Option<u8>,
     /// True when the claim is `assumed`.
     pub assumed: bool,
     /// True when the entity asked for pack inference (`attr infer`).
@@ -661,10 +659,6 @@ const fn role_keyword(role: Role) -> &'static str {
     role.as_str()
 }
 
-fn parse_proof(text: &str) -> Option<u8> {
-    text.strip_prefix('L')?.parse().ok()
-}
-
 fn selector_role(kind: &ClauseKind) -> Option<(Role, &grimble_model::ast::Sel)> {
     match kind {
         ClauseKind::Owns(s) => Some((Role::Owns, s)),
@@ -792,7 +786,6 @@ fn add_clause(ent: &mut Entity, file: &str, c: &grimble_model::ast::Clause) {
         ClauseKind::Kind(k) if k.text == "test" && ent.kind == EntityKind::Node => {
             ent.test_node = true;
         }
-        ClauseKind::Proof(p) => ent.proof = parse_proof(&p.text),
         ClauseKind::Assumed(_) => ent.assumed = true,
         ClauseKind::Attr { key, .. } if key.text == "infer" => ent.infer_requested = true,
         ClauseKind::Versioning(v) => {
@@ -892,7 +885,6 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                 forbids: Vec::new(),
                 cap_exceptions: Vec::new(),
                 excuses: Vec::new(),
-                proof: None,
                 assumed: false,
                 infer_requested: false,
                 contract: None,

@@ -423,10 +423,6 @@ fn clause_files(n: &PlanNode) -> Vec<String> {
 
 fn plan_object(n: &PlanNode) -> Option<Value> {
     let mut object = plan_kind_object(n)?;
-    // frob reads these to tell a `manual` row from a test row (grmb-spec 12.8, D202)
-    if !n.manual_rows.is_empty() {
-        object["manual_rows"] = json!(n.manual_rows);
-    }
     // a written `sorry` on the entity: a derived sorry on it is reported once beside this one
     if n.whole_sorry {
         object["sorry"] = json!(true);

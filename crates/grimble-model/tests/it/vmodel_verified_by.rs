@@ -27,12 +27,19 @@ fn vmodel_verified_by_selector_raises_no_mdl000_or_mdl012() {
 
 #[test]
 // frob:tests crates/grimble-model/src/check.rs::check_model
-fn vmodel_verified_by_manual_raises_no_mdl000_or_mdl012() {
+// frob:ticket 01MA0DKBJ3MGMA3NF5RFN7S63N
+fn vmodel_verified_by_manual_is_removed_with_a_hint() {
     let src = REQ.replace(
         "verified_by \"tests/t.py::test_a\";",
         "verified_by manual because=\"audited\";",
     );
-    assert!(findings(&src).is_empty(), "{:?}", findings(&src));
+    assert!(
+        findings(&src)
+            .iter()
+            .any(|(r, m)| r == "MDL000" && m.contains("`verified_by manual` was removed")),
+        "{:?}",
+        findings(&src)
+    );
 }
 
 #[test]

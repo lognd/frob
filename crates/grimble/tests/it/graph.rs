@@ -346,55 +346,6 @@ fn a_realization_binding_row_carries_its_kind_and_validates_against_the_schema()
     }
 }
 
-// frob:ticket 01M69J39HA547HNNCMCAMNDCCT
-// frob:tests crates/grimble-bind/src/plan.rs::plan_object
-// frob:tests crates/grimble-model/src/plan_index.rs::PlanNode.set_clauses
-#[test]
-fn a_manual_verified_by_row_is_listed_by_its_clause_index_in_the_graph_export() {
-    let dir = repo();
-    write(
-        dir.path(),
-        "grimble.toml",
-        "[grimble]
-models = [\"m.grmb\"]
-",
-    );
-    write(
-        dir.path(),
-        "m.grmb",
-        "grimble = \"2\";
-module m;
-system s {
-  actor customer : human;
-  goal customer { attr dimension = action; buy; }
-  step customer.pays;
-  scenario checkout realizes customer.buy { customer.pays -> end ok; }
-  impl customer.pays for checkout {
-    handler = \"src/lib.rs::pay\";
-    verified_by \"src/lib.rs::pay\";
-    verified_by manual because=\"walk the checkout by hand\";
-  }
-}
-",
-    );
-    write(
-        dir.path(),
-        "src/lib.rs",
-        "pub fn pay() {}
-",
-    );
-    let (_, env, err) = grimble(dir.path(), &["graph", "--json"]);
-    let with_rows: Vec<&Value> = env["data"]["entities"]
-        .as_array()
-        .unwrap_or_else(|| panic!("no entities: {env} {err}"))
-        .iter()
-        .filter(|e| e["plan"]["manual_rows"].is_array())
-        .collect();
-    assert_eq!(with_rows.len(), 1, "{env}");
-    assert_eq!(with_rows[0]["kind"], "impl");
-    assert_eq!(with_rows[0]["plan"]["manual_rows"], serde_json::json!([1]));
-}
-
 // frob:ticket 01M69T6Q3J2RVWGTT4PM7YR6SS
 // frob:ticket 01M6A0VA118026R4EZRRC8VH1W
 // frob:tests crates/grimble-bind/src/plan.rs::findings
@@ -547,24 +498,7 @@ fn trace_reports_a_verified_by_selector_that_resolves_to_no_test_as_unresolved()
     let (code, env, err) = grimble(dir.path(), &["trace", "checkout", "--json"]);
     assert_eq!(code, 0, "{env} {err}");
     assert_eq!(env["data"]["verified_by"], 1);
-    assert_eq!(env["data"]["manual"], 0);
     assert_eq!(env["data"]["status"], "unresolved", "{env}");
-}
-
-// frob:ticket 01M9PFVW139DH71QTQND4QGK1D
-// frob:tests crates/grimble/src/show_cmd.rs::Trace
-#[test]
-fn trace_shows_a_manual_because_as_manual_not_as_a_verified_test() {
-    let dir = repo();
-    web_repo_with_checkout_evidence(
-        dir.path(),
-        "verified_by manual because=\"needs a physical rig\";",
-    );
-    let (code, env, err) = grimble(dir.path(), &["trace", "checkout", "--json"]);
-    assert_eq!(code, 0, "{env} {err}");
-    assert_eq!(env["data"]["verified_by"], 0);
-    assert_eq!(env["data"]["manual"], 1, "{env}");
-    assert_eq!(env["data"]["status"], "manual", "{env}");
 }
 
 /// The scenario and impl rows of a one-goal design whose evidence rows are `evidence`.
