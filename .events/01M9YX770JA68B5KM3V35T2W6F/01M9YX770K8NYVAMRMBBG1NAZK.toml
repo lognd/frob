@@ -1,0 +1,9 @@
+kind = "create"
+title = "Fix siblings docs_rule_ids and remedies tests on dev-next"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 2
+at = "2026-12-16T07:49:09Z"
+actor = "lognd"
+rev = 1
