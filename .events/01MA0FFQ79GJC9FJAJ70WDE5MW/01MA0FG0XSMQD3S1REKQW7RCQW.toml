@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Owner decision: add the db sub-atoms. admin covers statements acting outside rows/schema (GRANT, COPY PROGRAM, INTO OUTFILE, ATTACH, pg_read_file, lo_import, dblink). Parser plan: sqlparser-rs per C:/t/sql-static-analysis-research.md; dynamic strings stay Unresolved. Parent research ticket 01MA0EK1K9ZG10ECMECDEPHC1X."
+at = "2026-12-16T22:27:47Z"
+actor = "lognd"
+rev = 1
