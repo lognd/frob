@@ -1,0 +1,39 @@
+grimble = "2";
+module m;
+node a : foreign { clearance Public;
+  owns "src/a/**";
+}
+node b : trusted { clearance Public;
+  owns "src/b/**";
+}
+node lib : trusted { clearance Public;
+  owns "src/lib/**";
+}
+node low : foreign { clearance Public;
+  owns "src/low/**";
+}
+
+flow f1 : a -> b {
+  label Public;
+  rate 1 req/s;
+}
+flow f2 : a -> b {
+  label Public;
+  rate 1 req/s;
+}
+flow f3 : a -> b {
+  label Public;
+  rate 1 req/s;
+}
+flow f4 : a -> b {
+  label Public;
+  rate 1 req/s;
+}
+/// the receiver owns the check
+boundary ok_own endorse f1 : foreign -> trusted via "src/b/auth.py::verify";
+/// the check sits in the sender
+boundary wrong_end endorse f2 : foreign -> trusted via "src/a/auth.py::verify";
+/// a shared library at the trust of the pair's end
+boundary ok_lib endorse f3 : foreign -> trusted via "src/lib/auth.py::verify";
+/// a shared node below the pair's end
+boundary off_flow endorse f4 : foreign -> trusted via "src/low/auth.py::verify";

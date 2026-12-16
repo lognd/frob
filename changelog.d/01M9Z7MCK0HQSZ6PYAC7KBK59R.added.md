@@ -1,0 +1,1 @@
+A boundary's written `via` enforcer must be owned by the checking end of its flow: the receiving node for `endorse`, the sending node for `declassify`; a shared node passes only at the pair's trust (`MDL009`, enforcer-wrong-end and enforcer-off-flow).

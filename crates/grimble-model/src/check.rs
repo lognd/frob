@@ -1360,7 +1360,7 @@ impl<'a> Checker<'a> {
                 flow,
                 from,
                 to,
-                ..
+                via,
             } => {
                 self.resolve_kind((rec.file, &rec.ctx), flow, &[EntityKind::Flow], "MDL006", anchor);
                 let (set, what): (&[&str], &str) = match direction {
@@ -1371,6 +1371,7 @@ impl<'a> Checker<'a> {
                     self.lattice(rec, id, set, what, anchor);
                 }
                 self.boundary_pair(rec, *direction, flow, from, to, set, anchor);
+                self.boundary_enforcer(rec, *direction, flow, to, via, anchor);
             }
             Header::None => {}
         }
@@ -1485,6 +1486,110 @@ impl<'a> Checker<'a> {
                 ),
                 anchor,
             );
+        }
+    }
+
+    /// A written `via` enforcer must be owned by the checking end of the flow (boundaries.md 4,
+    /// `enforcer-wrong-end` and `enforcer-off-flow`, S7): the receiving node for `endorse`, the
+    /// sending node for `declassify`. A node that is neither end passes only for an `endorse`
+    /// whose own trust is at or above the pair's `to` (a shared library); a `declassify` fails
+    /// closed. Only statically owned selectors are judged: an enforcer no node owns, or any
+    /// `owns` that is not a plain glob, is skipped (the code-side judgement is FLOW005).
+    // frob:ticket 01M9Z7MCK0HQSZ6PYAC7KBK59R
+    fn boundary_enforcer(
+        &mut self,
+        rec: &EntityRec<'_>,
+        direction: Direction,
+        flow: &RefPath,
+        to: &Ident,
+        via: &[Sel],
+        anchor: &str,
+    ) {
+        use crate::kernel::{node_levels, rank};
+        let Some(fr) = self
+            .idx
+            .resolve(&rec.ctx, flow)
+            .filter(|r| self.idx.kind(r.rec) == EntityKind::Flow)
+        else {
+            return;
+        };
+        let fe = &self.idx.entities[fr.rec];
+        let Header::Flow { from: src, to: dst } = &fe.entity.header else {
+            return;
+        };
+        let end = |p: &RefPath| {
+            self.idx
+                .resolve(&fe.ctx, p)
+                .filter(|r| self.idx.kind(r.rec) == EntityKind::Node)
+                .map(|r| r.rec)
+        };
+        let (Some(s), Some(d)) = (end(src), end(dst)) else {
+            return;
+        };
+        let (checking, other) = match direction {
+            Direction::Endorse => (d, s),
+            Direction::Declassify => (s, d),
+        };
+        let checking_full = self.idx.entities[checking].full.clone();
+        let other_full = self.idx.entities[other].full.clone();
+        let b_rank = match direction {
+            Direction::Endorse => rank(&TRUST_LEVELS, &to.text),
+            Direction::Declassify => None,
+        };
+        let mut found = Vec::new();
+        for sel in via {
+            let Ok(parsed) = &sel.parsed else { continue };
+            let mut globs = Vec::new();
+            collect_globs(parsed.root(), &mut globs);
+            for g in &globs {
+                let mut owners: Vec<usize> = Vec::new();
+                let mut decidable = true;
+                for (i, n) in self.idx.entities.iter().enumerate() {
+                    if n.entity.kind != EntityKind::Node {
+                        continue;
+                    }
+                    match self.owns_by_full.get(&n.full) {
+                        Some(Some(owned)) => {
+                            if owned.iter().any(|o| {
+                                o.matches_path(g.path())
+                                    && (o.qual().is_none()
+                                        || g.qual().is_some() && o.matches_qual(&g.qual_segments()))
+                            }) {
+                                owners.push(i);
+                            }
+                        }
+                        Some(None) => decidable = false,
+                        None => {}
+                    }
+                }
+                if !decidable || owners.is_empty() || owners.contains(&checking) {
+                    continue;
+                }
+                let off_flow = !owners.contains(&other);
+                if off_flow
+                    && let Some(b) = b_rank
+                    && owners.iter().any(|&o| {
+                        node_levels(&self.idx, o)
+                            .0
+                            .and_then(|t| rank(&TRUST_LEVELS, &t))
+                            .is_some_and(|t| t >= b)
+                    })
+                {
+                    continue;
+                }
+                let why = if off_flow {
+                    "is owned by a node that is not an end of the flow and is below the pair's `to` level (enforcer-off-flow)".to_owned()
+                } else {
+                    format!("is owned by `{other_full}`, the wrong end (enforcer-wrong-end)")
+                };
+                found.push(format!(
+                    "`via {}` {why}; the enforcer belongs to `{checking_full}`",
+                    g.text()
+                ));
+            }
+        }
+        for msg in found {
+            self.raise("MDL009", None, rec.file, rec.entity.name.span, msg, anchor);
         }
     }
 

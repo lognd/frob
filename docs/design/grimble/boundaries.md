@@ -371,6 +371,18 @@ Order: B0 and B1 first (model-only, and they end the cheapest waiver in the lang
 - **Words.** `sealed`, `enforced`, "port", "enforcer", the reasons of section 7 and the class `boundary` were **not polled**; poll before slice B2. `via` on a boundary was polled in LA 5.3 (the blind reader named the unit correctly and missed the consequence), so FLOW004 and the doc line must carry it: "every way in goes through this unit".
 - **Sources.** Read in full for this page: LA, LK, CP, RR, EF, IA, CC; SP 7.1, CAP 9, ES 5 and the MDL rule table by section. Code facts (what `kernel.rs`, `check.rs`, `caps/taint.rs` and `relation.rs` do today) are taken from LA 1 and were not re-read; no code was run. FLOW004 and FLOW005 were checked unused in `crates/` and `docs/` outside LA. The framework rows of section 9 are from LA 2 and from memory, and should be checked per framework in slice B3.
 
+## B2 status and open questions (2026-12-16)
+
+Landed model-only: a written `via` whose selector is statically owned (plain-glob `owns`) must be owned by the checking end (`enforcer-wrong-end`) and, if owned only by a node that is not an end, by one whose trust is at or above the pair's `to` (`enforcer-off-flow`, S7). Raised as **MDL009** because FLOW005 does not exist yet. Not landed (needs LK K0 facts and K2): G3, FLOW004, FLOW005 `via-*`, `explain boundary`.
+
+Open questions, each failing closed in the interim:
+
+1. Reason spelling: should the model-side ownership check keep MDL009 or move to FLOW005 `enforcer-wrong-end`/`enforcer-off-flow` once FLOW005 exists? Interim: MDL009; the later move is a free pre-v1 rename.
+2. A `via` selector owned by no node, or by a node whose `owns` is not a plain glob, is skipped, not an error (the doc says an external callee with no `verifier` row is FLOW005 `external-no-row`, which needs code facts). Should an unowned enforcer be an error at model level?
+3. A `declassify` enforcer owned by a shared node that is neither end is rejected always (no trust threshold is defined for it; S7 speaks of trust `B`, a trust level, while a declassify pair is labels). Decide the threshold, or confirm that the shared form is endorse-only.
+4. Owned by both ends (overlapping `owns`): treated as owned by the checking end, hence accepted.
+5. `via-not-product`, `via-cannot-refuse`, `via-enforces-nothing` need code facts and stay with B2 proper.
+
 ## Decisions recorded 2026-12-15
 
 Owner rulings A (head kept, truly bound, ambiguity enumerated), B (`when` deleted, `///` carries the sentence), C (entry ports, `via` only on ambiguity), E (`clearance` required) are applied above. The six remaining decisions were delegated to the coordinator, who took the recommended option in each: (1) class `boundary` at tier `review`, gating at land and release; (2) a written `via a, b` is allowed; (3) a sanitizer inside one node is modelled as a node and a flow (one spelling); (4) a negative test entering at an undecided port discharges it; (5) several candidates prefer the unit holding a `verifier` pack row, else FLOW005; (6) a shared-library enforcer is allowed at trust B or above. Ticket ~X8NGY6Z. Kill line: if the Haiku litmus on `sealed`/`enforced`/`enforcer` fails, rename before slice B2.
