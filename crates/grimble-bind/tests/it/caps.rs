@@ -1756,3 +1756,175 @@ fn an_untraced_evaluator_value_names_the_function_not_a_receiver() {
         );
     }
 }
+
+/// A named-slot net grant `may net.connect(SLOTS)` over a one-call Python source; the findings
+/// of CAP001 it leaves.
+// frob:ticket 01M9ZXK665XDC0PHKZ00X4CCPM
+fn slot_cap001(slots: &str, call: &str) -> Vec<SlotFinding> {
+    let grant = format!("  may net.connect({slots}) because=\"slots\";\n");
+    let src = format!("import urllib.request\nimport socket\n\ndef go(h, p):\n    {call}\n");
+    let b = bind_py(&src, &grant);
+    of(&b, "CAP001")
+        .into_iter()
+        .map(|f| SlotFinding {
+            reason: f.reason.as_ref().map(|r| format!("{r:?}")),
+            message: f.message.clone(),
+        })
+        .collect()
+}
+
+/// What a slot test reads of a CAP001 finding: whether it is Unresolved, and the text.
+#[derive(Debug)]
+struct SlotFinding {
+    reason: Option<String>,
+    #[allow(dead_code)]
+    message: String,
+}
+
+// frob:ticket 01M9ZXK665XDC0PHKZ00X4CCPM
+// frob:tests crates/grimble-bind/src/caps.rs::judge_use
+#[test]
+fn an_exact_host_slot_admits_only_that_host() {
+    let g = "host=\"api.example.com\"";
+    assert!(slot_cap001(g, "urllib.request.urlopen('https://api.example.com/x')").is_empty());
+    for other in [
+        "https://v2.api.example.com/x",
+        "https://example.com/x",
+        "https://evil.com/x",
+        "https://api.example.com.evil.com/x",
+    ] {
+        let f = slot_cap001(g, &format!("urllib.request.urlopen('{other}')"));
+        assert_eq!(f.len(), 1, "{other}: {f:?}");
+        assert!(
+            f[0].reason.is_none(),
+            "{other} is a decided mismatch: {f:?}"
+        );
+    }
+}
+
+// frob:ticket 01M9ZXK665XDC0PHKZ00X4CCPM
+// frob:tests crates/grimble-bind/src/caps.rs::judge_use
+#[test]
+fn a_subdomain_slot_admits_subdomains_but_never_the_apex() {
+    let g = "host=\"*.example.com\"";
+    assert!(slot_cap001(g, "urllib.request.urlopen('https://a.example.com/x')").is_empty());
+    assert!(slot_cap001(g, "urllib.request.urlopen('https://a.b.example.com/x')").is_empty());
+    let apex = slot_cap001(g, "urllib.request.urlopen('https://example.com/x')");
+    assert_eq!(apex.len(), 1, "the apex is not a subdomain: {apex:?}");
+    let both = "host=\"example.com\", host=\"*.example.com\"";
+    assert!(slot_cap001(both, "urllib.request.urlopen('https://example.com/x')").is_empty());
+    assert!(slot_cap001(both, "urllib.request.urlopen('https://a.example.com/x')").is_empty());
+    assert_eq!(
+        slot_cap001(both, "urllib.request.urlopen('https://example.org/x')").len(),
+        1
+    );
+}
+
+// frob:ticket 01M9ZXK665XDC0PHKZ00X4CCPM
+// frob:tests crates/grimble-bind/src/caps.rs::judge_use
+#[test]
+fn a_port_slot_is_exact_and_the_wildcard_is_every_port() {
+    let call = "socket.create_connection(('api.example.com', 8080))";
+    assert_eq!(
+        slot_cap001("host=\"api.example.com\"", call).len(),
+        1,
+        "443 is the default"
+    );
+    assert!(slot_cap001("host=\"api.example.com\", port=8080", call).is_empty());
+    assert_eq!(
+        slot_cap001("host=\"api.example.com\", port=9090", call).len(),
+        1
+    );
+    assert!(slot_cap001("host=\"api.example.com\", port=\"*\"", call).is_empty());
+    let other = "socket.create_connection(('evil.com', 8080))";
+    assert_eq!(
+        slot_cap001("host=\"api.example.com\", port=\"*\"", other).len(),
+        1
+    );
+}
+
+// frob:ticket 01M9ZXK665XDC0PHKZ00X4CCPM
+// frob:tests crates/grimble-bind/src/caps.rs::judge_use
+#[test]
+fn a_computed_host_stays_unresolved_under_a_named_grant() {
+    let g = "host=\"api.example.com\", port=\"*\"";
+    for call in [
+        "urllib.request.urlopen('https://' + h + '/x')",
+        "urllib.request.urlopen(h)",
+        "socket.create_connection((h, 443))",
+    ] {
+        let f = slot_cap001(g, call);
+        assert!(!f.is_empty(), "{call} must not pass");
+        assert!(
+            f.iter().all(|f| f.reason.is_some()),
+            "{call} is Unresolved, not a pass: {f:?}"
+        );
+    }
+    // a literal host with a computed port is the loopback-listener shape the wildcard exists for
+    let ok = slot_cap001(
+        "host=\"127.0.0.1\", port=\"*\"",
+        "socket.create_connection(('127.0.0.1', p))",
+    );
+    assert!(ok.is_empty(), "{ok:?}");
+    let narrow = slot_cap001(
+        "host=\"127.0.0.1\"",
+        "socket.create_connection(('127.0.0.1', p))",
+    );
+    assert!(
+        !narrow.is_empty(),
+        "a computed port under port 443 fails closed"
+    );
+}
+
+// frob:ticket 01M9ZXK665XDC0PHKZ00X4CCPM
+// frob:tests crates/grimble-bind/src/caps.rs::judge_use
+#[test]
+fn host_confusion_never_passes_a_named_grant() {
+    let g = "host=\"api.example.com\"";
+    for url in [
+        "https://api.example.com@evil.com/x",
+        "https://api.example.com:pw@evil.com/x",
+        "https://evil.com#@api.example.com/",
+        "https://evil.com\\\\@api.example.com/",
+        "https://api.example.com%40evil.com/",
+        "https://api.exampl\u{0435}.com/",
+    ] {
+        let f = slot_cap001(g, &format!("urllib.request.urlopen('{url}')"));
+        assert!(!f.is_empty(), "{url} must not pass: {f:?}");
+    }
+}
+
+// frob:ticket 01M9ZXK665XDC0PHKZ00X4CCPM
+// frob:tests crates/grimble-bind/src/caps.rs::judge_use
+#[test]
+fn case_and_one_trailing_dot_do_not_change_the_host() {
+    let g = "host=\"api.example.com\"";
+    assert!(slot_cap001(g, "urllib.request.urlopen('https://API.Example.COM/x')").is_empty());
+    assert!(slot_cap001(g, "urllib.request.urlopen('https://api.example.com./x')").is_empty());
+    assert_eq!(
+        slot_cap001(g, "urllib.request.urlopen('https://evil.com./x')").len(),
+        1
+    );
+    assert_eq!(
+        slot_cap001(g, "urllib.request.urlopen('https://api.example.com../x')").len(),
+        1
+    );
+}
+
+// frob:ticket 01M9ZXK665XDC0PHKZ00X4CCPM
+// frob:tests crates/grimble-bind/src/caps.rs::suggested_grant
+#[test]
+fn the_suggestion_prints_the_named_slot_spelling() {
+    let b = bind_py(
+        "import socket\n\ndef go():\n    socket.create_connection(('api.example.com', 8080))\n",
+        "  may net.connect(host=\"other.example.com\") because=\"x\";\n",
+    );
+    let f = of(&b, "CAP001");
+    assert_eq!(f.len(), 1, "{:?}", b.findings);
+    assert!(
+        f[0].message.contains("host=\"api.example.com\", port=8080"),
+        "{}",
+        f[0].message
+    );
+    assert!(!f[0].message.contains("host:"), "{}", f[0].message);
+}

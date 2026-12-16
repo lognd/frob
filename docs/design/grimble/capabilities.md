@@ -35,7 +35,7 @@ arglist      = arg { "," arg }
 arg          = value | NAME "=" value
 value        = STRING | NUMBER | RANGE | CLASS | ROOTED | "*" | list
 list         = "[" [ value { "," value } ] "]"
-ROOTED       = ROOTNAME ":" STRING                   (* tmp:"**", home:".config/*" *)
+ROOTED       = ROOTNAME "=" STRING                   (* tmp="**", home=".config/*": a root is a slot name written the same way *)
 at           = "at" symsel
 via          = "via" symsel
 symsel       = SELECTOR                              (* may end in "::" SYMPATH *)
@@ -46,8 +46,8 @@ keyval       = ("because" | "ticket" | "owner") "=" STRING
 Rules:
 
 - `ATOM` is a registered atom or parent atom; a parent covers its children (`net` covers `net.connect` and `net.listen`).
-- A positional argument binds to the atom's first schema slot; `NAME=value` binds the named slot. A grant with no `arglist` means "any argument of this atom" and is the broadest form; `grimble status` ratchets it as the widest (grimble/grmb-spec.md 4.1 ratchet) and the diagnostic recommends the narrowest argument that covers the observed uses.
-- `*` is "any value of this slot" and is stated explicitly when a slot is deliberately open (`bin=*`); an omitted slot is open too, but `*` documents intent and is not flagged as an omission.
+- A positional argument binds to the atom's first schema slot; `NAME="value"` binds the named slot (`=` and a quoted value, the same as `because=`; see LANGUAGE.md 7.1). A grant with no `arglist` means "any argument of this atom" and is the broadest form; `grimble status` ratchets it as the widest (grimble/grmb-spec.md 4.1 ratchet) and the diagnostic recommends the narrowest argument that covers the observed uses.
+- `*` is "any value of this slot" and is stated explicitly when a slot is deliberately open (`bin="*"`); an omitted slot is open too, but `*` documents intent and is not flagged as an omission.
 - `at` limits where the grant applies (the calling symbol), section 5. `via` limits how (the use must pass through the named provider), section 5.3.
 - Backward compatibility: v2 `may fs.read at "src/**"` and `may net.connect("api.github.com")` parse unchanged. A bare string in a net slot is the host glob slot; a bare string in an fs slot is a repo-relative path glob. A v2 string that does not parse against the v3 schema is MDL016 only in a model that declares `grimble = "3"`; under `"2"` it stays an opaque string and is reported as "argument not enforced" (so existing models never silently change verdict).
 
@@ -64,7 +64,7 @@ Matching is by slot: a use satisfies a grant when the atom is covered and every 
 | `net.connect` | `target` (URL or `host[:port]` glob), `host` (host glob), `port` (int or `lo-hi` range), `scheme` (`http`, `https`, `ws`, `wss`, `tcp`, `udp`, `unix`), `direction` (`out` fixed for connect), `class` (`loopback`, `private`, `public`, `linklocal`, `any`), `dns` (bool: may resolve names) | URL or host-port literal at the URL/host parameter of the callee row; default port from scheme; class from a literal IP (RFC 1918, 127/8, ::1, 169.254/16, fc00::/7) | non-literal host: UNRESOLVED for `host`/`target`/`class`; a literal hostname has class `unknown-dns` until resolved, so a `class=` constraint over a hostname is UNRESOLVED (a name can resolve anywhere); a `host` constraint over a hostname is decided textually |
 | `net.listen` | `bind` (`host:port` glob), `port`, `class` | the bind address literal; `0.0.0.0` / `::` is class `public` | UNRESOLVED |
 | `net.resolve` | `host` glob | the name argument | UNRESOLVED |
-| `net.tls` | `verify` (`on`, `off`) | the verify/insecure keyword or flag literal | UNRESOLVED; `verify=off` observed is a Must P+ only when the literal is the disabling value |
+| `net.tls` | `verify` (`on`, `off`) | the verify/insecure keyword or flag literal | UNRESOLVED; `verify="off"` observed is a Must P+ only when the literal is the disabling value |
 
 Notes:
 
@@ -80,11 +80,11 @@ Notes:
 | `fs.read` | `path` (path glob, repo-relative or ROOTED), `ops` (subset of `read`, `metadata`, `list`) | path argument at the callee's path parameter; `open` mode literal selects `read` vs `write`/`create` (audit M1); `exists`/`stat` are `metadata`, directory iteration is `list` | path non-literal: UNRESOLVED for `path`; mode non-literal: the use is UNRESOLVED for `ops` and is counted as all of `read`, `write`, `create` for the upper bound only (it never creates a P+ finding on its own) |
 | `fs.write` | `path`, `ops` (subset of `write`, `create`, `delete`, `rename`, `chmod`, `symlink`, `truncate`, `append`) | as above; `OpenOptions` builder flags are folded when the chain is a single expression, otherwise UNRESOLVED | as above |
 | `fs.exec` | `path` | path of an executed file (`exec` bit set, `chmod +x`) | UNRESOLVED |
-| `fs.temp` | `ops` | `tempfile` / `mkstemp` family; implies the `tmp:` root | none: no path argument |
+| `fs.temp` | `ops` | `tempfile` / `mkstemp` family; implies the `tmp` root | none: no path argument |
 | `stdio.read` | `stream` (`stdin`) | the stdin handle | none |
 | `stdio.write` | `stream` (`stdout`, `stderr`, `fd`), `fd` (int) | `println!`/`print`/`console.log` map to `stdout` or `stderr` by callee row; a raw fd write has `fd` the literal int | `fd` non-literal: UNRESOLVED for `fd` only |
 
-Roots (ROOTED paths): `repo` (the default; a bare glob is repo-relative), `tmp` (the platform temp dir), `home`, `cache`, `config`, `data`, `abs` (an absolute path outside any named root). A `tmp:"**"` grant does not cover `/etc/passwd`; a path built from `dirs::home_dir().join(x)` is rooted at `home` when the root call is recognized and UNRESOLVED otherwise. A path containing `..` that escapes its root, or a symlink-creating operation, is evaluated on the lexically normalized path and an escape is a Must violation of any rooted grant; a path that cannot be normalized (non-literal segment) is UNRESOLVED. Path globs use gob-walk glob syntax (grimble/grmb-spec.md 6.2).
+Roots (ROOTED paths): `repo` (the default; a bare glob is repo-relative), `tmp` (the platform temp dir), `home`, `cache`, `config`, `data`, `abs` (an absolute path outside any named root). A `tmp="**"` grant does not cover `/etc/passwd`; a path built from `dirs::home_dir().join(x)` is rooted at `home` when the root call is recognized and UNRESOLVED otherwise. A path containing `..` that escapes its root, or a symlink-creating operation, is evaluated on the lexically normalized path and an escape is a Must violation of any rooted grant; a path that cannot be normalized (non-literal segment) is UNRESOLVED. Path globs use gob-walk glob syntax (grimble/grmb-spec.md 6.2).
 
 The `fs.read` / `fs.write` parent-child split of v2 (`fs` covers both) stays; v3 adds the `ops` slot so `may fs(read, create)("data/**")` is the atom `fs` with an operation set (section 2 `opset`) and means `fs.read` with ops `{read}` plus `fs.write` with ops `{create}`.
 
@@ -96,7 +96,7 @@ The `fs.read` / `fs.write` parent-child split of v2 (`fs` covers both) stays; v3
 | `process.signal` | `target` (`self`, `child`, `any`) | the signal API row | UNRESOLVED |
 | `exit` | none | the exit/abort callee | none |
 
-A grant `may process.spawn(bin="git", argv=["rev-parse", *], shell=false, env=[])` matches a use when `bin` is exactly `git`, the literal argv prefix is `rev-parse`, no shell is involved and the child gets an empty environment. `argv` shape semantics: `[a, b]` exact, `[a, *]` prefix `a` then anything, `*` anything. `env=[]` means `env_clear` was observed; `env=inherit` (the default for an unconstrained slot) is any.
+A grant `may process.spawn(bin="git", argv=["rev-parse", *], shell="false", env=[])` matches a use when `bin` is exactly `git`, the literal argv prefix is `rev-parse`, no shell is involved and the child gets an empty environment. `argv` shape semantics: `[a, b]` exact, `[a, *]` prefix `a` then anything, `*` anything. `env=[]` means `env_clear` was observed; `env=inherit` (the default for an unconstrained slot) is any.
 
 ### 3.4 env
 
@@ -179,7 +179,7 @@ Every observed use yields exactly one of:
 
 ```
 // grant
-may net.connect(host="api.stripe.com", port=443, scheme=https) at "src/payments/stripe.rs::StripeClient.*";
+may net.connect(host="api.stripe.com", port=443, scheme="https") at "src/payments/stripe.rs::StripeClient.*";
 ```
 
 | Call site | Extraction | Verdict |
@@ -279,8 +279,8 @@ policy std_service {
 }
 ceiling foreign {
   forbid process.spawn;
-  forbid fs.write except fs.write(tmp:"**");
-  forbid net.connect(class=public);
+  forbid fs.write except fs.write(tmp="**");
+  forbid net.connect(class="public");
 }
 node payments : trusted { owns "src/payments/**"; use std_service; ... }
 ```
@@ -296,7 +296,7 @@ node payments : trusted { owns "src/payments/**"; use std_service; ... }
 
 ### 8.1 `forbid`
 
-`forbid ATOMREF [except ...] [at SELECTOR];` removes authority. `except` takes a narrower atomref (`except fs.write(tmp:"**")`) or `except via SYMSEL`. A forbid in a node or policy applies to the node's owned set (narrowed by `at`).
+`forbid ATOMREF [except ...] [at SELECTOR];` removes authority. `except` takes a narrower atomref (`except fs.write(tmp="**")`) or `except via SYMSEL`. A forbid in a node or policy applies to the node's owned set (narrowed by `at`).
 
 ### 8.2 `claim never`
 
@@ -373,8 +373,8 @@ Gate: an exception on a P+ capability finding is accepted only when an attester 
 
 ```
 node api : authenticated {
-  may process.spawn(bin="git", argv=["rev-parse", *], shell=false, env=[]) at "src/api/version.rs::git_sha" profile=prod;
-  may process.spawn(bin=*) profile=test at "src/api/**/tests/**";
+  may process.spawn(bin="git", argv=["rev-parse", *], shell="false", env=[]) at "src/api/version.rs::git_sha" profile=prod;
+  may process.spawn(bin="*") profile=test at "src/api/**/tests/**";
 }
 ```
 

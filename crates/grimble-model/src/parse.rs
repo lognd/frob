@@ -16,10 +16,10 @@ use gob_walk::selector::SyntaxError;
 
 use crate::ast::{
     Atom, Attachments, ClaimWhat, Clause, ClauseKind, Direction, Entity, EntityKind, Evidence,
-    ExcKind, Exception, FileStatus, Forbid, ForbidArg, ForbidExcept, Header, Ident, Include, Item,
-    KeyVal, Link, LinkKind, May, ModuleDecl, ModuleKind, Namespace, ParsedFile, Provides, QuantKey,
-    Quantity, RefPath, Sel, Spanned, TemplateExcuse, TopException, Value, VersionHeader,
-    Versioning,
+    ExcKind, Exception, FileStatus, Forbid, ForbidArg, ForbidExcept, GrantSlot, Header, Ident,
+    Include, Item, KeyVal, Link, LinkKind, May, ModuleDecl, ModuleKind, Namespace, ParsedFile,
+    Provides, QuantKey, Quantity, RefPath, Sel, Spanned, TemplateExcuse, TopException, Value,
+    VersionHeader, Versioning,
 };
 use crate::keywords::is_keyword;
 use crate::lex::{Comment, CommentKind, Punct, Tok, Token, lex};
@@ -126,6 +126,12 @@ struct ParseErr {
 }
 
 type PResult<T> = Result<T, ParseErr>;
+
+/// A parsed grant argument list: the canonical patterns and the named slots they came from.
+struct GrantArgs {
+    args: Vec<Spanned<String>>,
+    slots: Vec<GrantSlot>,
+}
 
 struct Target {
     id: usize,
@@ -1299,11 +1305,12 @@ impl Parser<'_> {
                 let subject = self.ref_path("a node name")?;
                 self.expect_kw("uses")?;
                 let atom = self.atom()?;
-                let args = self.grant_args()?;
+                let GrantArgs { args, slots } = self.grant_args()?;
                 ClauseKind::What(ClaimWhat::Never {
                     subject,
                     atom,
                     args,
+                    slots,
                 })
             }
             "bound" => {
@@ -1401,22 +1408,77 @@ impl Parser<'_> {
         }
     }
 
-    /// The optional parenthesised string arguments of a grant or provider.
-    fn grant_args(&mut self) -> PResult<Vec<Spanned<String>>> {
+    /// The optional parenthesised arguments of a grant or provider: positional strings
+    /// (`"api.example.com"`) or named slots (`NAME` + separator + value)
+    /// (never mixed). The named form lowers to the canonical patterns the checkers read.
+    // frob:ticket 01M9ZXK665XDC0PHKZ00X4CCPM
+    fn grant_args(&mut self) -> PResult<GrantArgs> {
         let mut args = Vec::new();
+        let mut slots: Vec<GrantSlot> = Vec::new();
         if self.eat_p(Punct::LParen) {
             while !self.at_p(Punct::RParen) {
-                args.push(self.string("a string argument")?);
+                if self.peek().tok.is_word() {
+                    let name = self.any_ident("a slot name")?;
+                    self.expect_p(crate::lex::SLOT_SEP_PUNCT)?;
+                    let t = self.peek().clone();
+                    let value = match &t.tok {
+                        Tok::Str(_) => crate::args::SlotArg::Str(self.string("a string")?.value),
+                        Tok::Number(n) => {
+                            self.bump();
+                            match n.parse::<u16>() {
+                                Ok(p) if p >= 1 => crate::args::SlotArg::Port(p),
+                                _ => {
+                                    return fail(t.span, "a port is a number in 1..65535");
+                                }
+                            }
+                        }
+                        _ => return self.unexpected("a quoted value or a port number"),
+                    };
+                    slots.push(GrantSlot {
+                        name,
+                        value,
+                        value_span: t.span,
+                    });
+                } else {
+                    if !slots.is_empty() {
+                        return fail(
+                            self.peek().span,
+                            "a grant is all positional strings or all named `NAME=value` slots, not both",
+                        );
+                    }
+                    args.push(self.string("a string argument or a `NAME=value` slot")?);
+                }
+                if !args.is_empty() && !slots.is_empty() {
+                    return fail(
+                        slots[0].name.span,
+                        "a grant is all positional strings or all named `NAME=value` slots, not both",
+                    );
+                }
                 if !self.eat_p(Punct::Comma) {
                     break;
                 }
             }
             self.expect_p(Punct::RParen)?;
         }
-        Ok(args)
+        if !slots.is_empty() {
+            let named: Vec<(String, crate::args::SlotArg)> = slots
+                .iter()
+                .map(|s| (s.name.text.clone(), s.value.clone()))
+                .collect();
+            let first = slots[0].name.span;
+            let lowered = match crate::args::lower_slots(&named) {
+                Ok(l) => l,
+                Err(why) => return fail(first, why),
+            };
+            args = lowered
+                .into_iter()
+                .map(|value| Spanned { value, span: first })
+                .collect();
+        }
+        Ok(GrantArgs { args, slots })
     }
 
-    /// `(ARG, ...)` of an `except ATOM`: each ARG is `"str"` or `NAME:"str"`.
+    /// `(ARG, ...)` of an `except ATOM`: each ARG is `"str"` or `NAME="str"`.
     // frob:ticket 01M9Y3MYD9R3H1GYDWVBH5Q5FE
     fn forbid_args(&mut self) -> PResult<Vec<ForbidArg>> {
         let mut args = Vec::new();
@@ -1424,7 +1486,7 @@ impl Parser<'_> {
             while !self.at_p(Punct::RParen) {
                 let name = if self.peek().tok.is_word() {
                     let n = self.any_ident("an argument name")?;
-                    self.expect_p(Punct::Colon)?;
+                    self.expect_p(crate::lex::SLOT_SEP_PUNCT)?;
                     Some(n)
                 } else {
                     None
@@ -1443,7 +1505,7 @@ impl Parser<'_> {
     /// `provides ATOM[(ARGS)] via SEL [because=..]` (capabilities.md 5.3).
     fn provides(&mut self) -> PResult<Provides> {
         let atom = self.atom()?;
-        let args = self.grant_args()?;
+        let GrantArgs { args, slots } = self.grant_args()?;
         if !self.eat_kw("via") {
             return self.unexpected("`via`");
         }
@@ -1452,6 +1514,7 @@ impl Parser<'_> {
         Ok(Provides {
             atom,
             args,
+            slots,
             via,
             attrs,
         })
@@ -1492,7 +1555,7 @@ impl Parser<'_> {
     // frob:ticket 01M9NKGBG2X21KP398BXMK56X3
     fn may(&mut self) -> PResult<May> {
         let atom = self.atom()?;
-        let args = self.grant_args()?;
+        let GrantArgs { args, slots } = self.grant_args()?;
         let at = if self.eat_kw("at") {
             Some(self.selector_to(true)?)
         } else {
@@ -1510,6 +1573,7 @@ impl Parser<'_> {
         Ok(May {
             atom,
             args,
+            slots,
             at,
             attrs,
         })

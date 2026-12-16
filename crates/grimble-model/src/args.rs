@@ -14,7 +14,7 @@
 //! the literal prefix of an absolute grant) against a root, following every link component by
 //! component, and fails closed with a [`ResolveError`] when the path cannot be resolved soundly.
 //! Hosts compare case-insensitively on labels; a `*.` prefix matches subdomains
-//! only, never the apex.
+//! only, never the apex, and an exact host matches only itself. `port="*"` is every port.
 
 // frob:ticket 01M5XNNH61Z437EDDB05X9CAQE
 // frob:ticket 01M61Y35DTKGERGNVE1SPT1F4A
@@ -103,6 +103,9 @@ pub fn suggest_arg(kind: ArgKind, observed: &str) -> Option<String> {
             let o = observed_host(observed)?;
             match o.port {
                 Some(443) | None => o.host,
+                // port 0 asks the OS for any free port, so only `host="*"` can grant it
+                Some(0) if o.host.contains(':') => format!("[{}]:*", o.host),
+                Some(0) => format!("{}:*", o.host),
                 Some(p) if o.host.contains(':') => format!("[{}]:{p}", o.host),
                 Some(p) => format!("{}:{p}", o.host),
             }
@@ -530,8 +533,12 @@ fn split_port(s: &str) -> Option<(String, Option<u16>)> {
 }
 
 fn clean_host(h: &str) -> Option<String> {
-    let h = h.trim_end_matches('.').to_ascii_lowercase();
+    // exactly one trailing dot (the absolute-name form) is dropped; `a..` is not a host
+    let h = h.strip_suffix('.').unwrap_or(h).to_ascii_lowercase();
     let ok = !h.is_empty()
+        && !h.ends_with('.')
+        && !h.starts_with('.')
+        && !h.contains("..")
         && h.chars()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | ':'));
     ok.then_some(h)
@@ -544,27 +551,45 @@ fn validate_host(arg: &str) -> Result<(), String> {
     if arg.chars().any(char::is_whitespace) {
         return Err("a host pattern has no whitespace".into());
     }
+    // frob:ticket 01M9ZXK665XDC0PHKZ00X4CCPM
+    // `host="*"` is every port of that host; it is the only place a `*` may follow the host
+    let (arg, any_port) = match arg.strip_suffix(":*") {
+        Some(rest) => (rest, true),
+        None => (arg, false),
+    };
     let Some((host, port)) = split_port(arg) else {
-        return Err("the port must be a number in 1..65535".into());
+        return Err("the port must be a number in 1..65535, or `*`".into());
     };
     if port == Some(0) {
         return Err("the port must be a number in 1..65535".into());
+    }
+    if any_port && port.is_some() {
+        return Err("a host takes one port: a number or `*`".into());
     }
     if arg != arg.to_ascii_lowercase() {
         return Err("write the host in lowercase".into());
     }
     if host == ANY_HOST {
-        return if port.is_none() {
+        return if port.is_none() && !any_port {
             Ok(())
         } else {
-            Err("the open host `*` takes no port".into())
+            Err(format!(
+                "the open host `*` takes no port; write `{}` and name no port",
+                sl("host", "\"*\"")
+            ))
         };
+    }
+    if host.ends_with('.') {
+        return Err("write the host without a trailing dot".into());
     }
     let body = host.strip_prefix("*.").unwrap_or(&host);
     if body.contains('*') || body.is_empty() || clean_host(body).is_none() {
         return Err(
             "a host pattern allows a `*.` prefix only, then letters, digits, `-`, `.`".into(),
         );
+    }
+    if body.split('.').any(str::is_empty) {
+        return Err("a host has no empty label (`a..b`, a leading dot)".into());
     }
     if body != host {
         if !body.contains('.') {
@@ -609,6 +634,11 @@ fn judge_host(grant: &str, observed: &str) -> Judgement {
     let Some(o) = observed_host(observed) else {
         return Judgement::Unknown;
     };
+    // frob:ticket 01M9ZXK665XDC0PHKZ00X4CCPM
+    let (grant, any_port) = match grant.strip_suffix(":*") {
+        Some(rest) => (rest, true),
+        None => (grant, false),
+    };
     let Some((gh, gp)) = split_port(grant) else {
         return Judgement::NoMatch;
     };
@@ -625,11 +655,225 @@ fn judge_host(grant: &str, observed: &str) -> Judgement {
     if !host_ok {
         return Judgement::NoMatch;
     }
+    if any_port {
+        // the host is decided; every port, stated or not, is inside `host="*"`
+        return Judgement::Match;
+    }
     // omission never means every port: a grant with no port is the default TLS port, 443
     match (gp.unwrap_or(443), o.port) {
         (g, Some(p)) if g == p => Judgement::Match,
         (_, Some(_)) => Judgement::NoMatch,
         (_, None) => Judgement::Unknown,
+    }
+}
+
+// ------------------------------------------------------------------------- named host slots
+
+/// One value of a named grant slot as written: `"text"` or `443`. The wildcard is the string
+/// `"*"` (`port="*"`, `host="*"`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SlotArg {
+    /// A quoted string.
+    Str(String),
+    /// A port number.
+    Port(u16),
+}
+
+fn sl(name: &str, value: &str) -> String {
+    crate::lex::slot_text(name, value)
+}
+
+/// The slot names a net grant takes.
+pub const HOST_SLOTS: [&str; 2] = ["host", "port"];
+
+/// Lowers the named slots of a net grant (`host="api.example.com", port=443`) to the canonical
+/// `host[:port]` patterns [`validate`] and [`judge`] read. Each slot may repeat: the values of one
+/// slot are alternatives, and the slots multiply (`host="a", host="b", port=80` is `a:80` or
+/// `b:80`). A host with no `port` is the default TLS port 443, as a positional host is.
+///
+/// # Errors
+/// A message when a slot name is unknown, a value has the wrong type, `host="*"` is combined with a
+/// port, a host is not a plain ASCII name, IP or `*.` pattern, or a port is out of range.
+// frob:ticket 01M9ZXK665XDC0PHKZ00X4CCPM
+pub fn lower_slots(slots: &[(String, SlotArg)]) -> Result<Vec<String>, String> {
+    // a one-slot atom (path, env name, program) names its single slot once, any number of times
+    if let Some((first, _)) = slots.first()
+        && let Some(_) = SINGLE_SLOTS.iter().find(|n| **n == first)
+    {
+        let mut out = Vec::new();
+        for (name, v) in slots {
+            if name != first {
+                return Err(format!(
+                    "`{name}` cannot join `{first}` in one grant; `{first}` is the atom's only slot"
+                ));
+            }
+            match v {
+                SlotArg::Str(t) => out.push(t.clone()),
+                SlotArg::Port(_) => return Err(format!("`{first}` takes a quoted string")),
+            }
+        }
+        return Ok(out);
+    }
+    lower_host_slots(slots)
+}
+
+/// The slot name of each one-slot atom kind: a path (`fs`), an environment name (`env`), a program
+/// (`process.spawn`). The net kind has two, `host` and `port` ([`HOST_SLOTS`]).
+pub const SINGLE_SLOTS: [&str; 3] = ["path", "name", "program"];
+
+impl ArgKind {
+    /// The slot names an atom of this kind accepts in a named grant (LANGUAGE.md 7.1).
+    #[must_use]
+    pub fn slot_names(self) -> &'static [&'static str] {
+        match self {
+            ArgKind::Host => &HOST_SLOTS,
+            ArgKind::Path => &["path"],
+            ArgKind::EnvName | ArgKind::Name => &["name"],
+            ArgKind::Binary => &["program"],
+            ArgKind::Text => &[],
+        }
+    }
+}
+
+fn lower_host_slots(slots: &[(String, SlotArg)]) -> Result<Vec<String>, String> {
+    let mut hosts: Vec<&SlotArg> = Vec::new();
+    let mut ports: Vec<&SlotArg> = Vec::new();
+    for (name, v) in slots {
+        match name.as_str() {
+            "host" => hosts.push(v),
+            "port" => ports.push(v),
+            other => {
+                return Err(format!(
+                    "`{other}` is not a slot of a net grant; the slots are `host` and `port`"
+                ));
+            }
+        }
+    }
+    if hosts.is_empty() {
+        return Err(format!(
+            "a net grant with a `{}` slot also names its `{}` slot",
+            sl("port", "N"),
+            sl("host", "H")
+        ));
+    }
+    if hosts
+        .iter()
+        .any(|h| matches!(h, SlotArg::Str(t) if t == ANY_HOST))
+    {
+        return if hosts.len() == 1 && ports.is_empty() {
+            Ok(vec![ANY_HOST.to_owned()])
+        } else {
+            Err(format!(
+                "the open host `{}` stands alone: it takes no other host and no port",
+                sl("host", "\"*\"")
+            ))
+        };
+    }
+    let mut port_texts: Vec<String> = Vec::new();
+    for p in &ports {
+        match p {
+            SlotArg::Port(n) if *n >= 1 => port_texts.push(n.to_string()),
+            SlotArg::Port(_) => return Err("the port must be a number in 1..65535".into()),
+            SlotArg::Str(t) if t == ANY_HOST => port_texts.push("*".into()),
+            SlotArg::Str(_) => {
+                return Err(format!(
+                    "`port` takes a number or the string \"*\", not another string: write `{}`",
+                    sl("port", "443")
+                ));
+            }
+        }
+    }
+    if port_texts.iter().any(|p| p == "*") && port_texts.len() > 1 {
+        return Err(format!(
+            "`{}` already covers every port; drop the other `port` values",
+            sl("port", "\"*\"")
+        ));
+    }
+    if port_texts.is_empty() {
+        port_texts.push("443".into());
+    }
+    let mut out: Vec<String> = Vec::new();
+    for h in hosts {
+        let SlotArg::Str(h) = h else {
+            return Err("`host` takes a quoted name".into());
+        };
+        let base = slot_host(h)?;
+        for p in &port_texts {
+            let one = if p == "443" {
+                base.clone()
+            } else {
+                format!("{base}:{p}")
+            };
+            if !out.contains(&one) {
+                out.push(one);
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// A `host` slot value as the host part of a canonical pattern: IPv6 bracketed, and anything that
+/// smuggles a scheme, user, port or path refused.
+fn slot_host(h: &str) -> Result<String, String> {
+    if h.contains(['@', '/', '[', ']', '\\', '%']) || h.contains("://") {
+        return Err(format!(
+            "`{}` is a bare host name: no scheme, user, path or brackets",
+            sl("host", &format!("{h:?}"))
+        ));
+    }
+    if h.matches(':').count() == 1 {
+        return Err(format!(
+            "`{}` carries a port; name it with the `port` slot instead",
+            sl("host", &format!("{h:?}"))
+        ));
+    }
+    if h.contains(':') {
+        return if h.parse::<std::net::Ipv6Addr>().is_ok() && h == h.to_ascii_lowercase() {
+            Ok(format!("[{h}]"))
+        } else {
+            Err(format!(
+                "`{}` is not a lowercase IPv6 address",
+                sl("host", &format!("{h:?}"))
+            ))
+        };
+    }
+    if !h.is_ascii() {
+        return Err(format!(
+            "`{}` is not ASCII; write an internationalised name as its `xn--` form",
+            sl("host", &format!("{h:?}"))
+        ));
+    }
+    Ok(h.to_owned())
+}
+
+/// A grant argument as the language spells it in output: a host pattern as named slots
+/// (`host="api.example.com", port=8080`), anything else as the quoted string. Every message that
+/// prints a grant argument goes through here so one spelling is shown.
+#[must_use]
+pub fn render_arg(kind: ArgKind, arg: &str) -> String {
+    if kind != ArgKind::Host {
+        return format!("{arg:?}");
+    }
+    if arg == ANY_HOST {
+        return crate::lex::slot_text("host", "\"*\"");
+    }
+    let (rest, any_port) = match arg.strip_suffix(":*") {
+        Some(r) => (r, true),
+        None => (arg, false),
+    };
+    let Some((host, port)) = split_port(rest) else {
+        return format!("{arg:?}");
+    };
+    let host = crate::lex::slot_text("host", &format!("{host:?}"));
+    if any_port {
+        format!("{host}, {}", crate::lex::slot_text("port", "\"*\""))
+    } else {
+        match port {
+            Some(p) if p != 443 => {
+                format!("{host}, {}", crate::lex::slot_text("port", &p.to_string()))
+            }
+            _ => host,
+        }
     }
 }
 
@@ -895,5 +1139,211 @@ mod tests {
         assert_eq!(arg_kind("process"), Some(ArgKind::Binary));
         assert_eq!(arg_kind("clock"), None);
         assert_eq!(arg_kind("pack.custom"), None);
+    }
+
+    // frob:ticket 01M9ZXK665XDC0PHKZ00X4CCPM
+    // frob:tests crates/grimble-model/src/args.rs::judge
+    /// An exact host matches only itself; `*.` matches subdomains and never the apex.
+    #[test]
+    fn exact_subdomain_and_apex_are_three_different_grants() {
+        let j = |g: &str, o: &str| judge(ArgKind::Host, g, o);
+        assert_eq!(j("example.com", "https://example.com/x"), Judgement::Match);
+        assert_eq!(
+            j("example.com", "https://a.example.com/x"),
+            Judgement::NoMatch
+        );
+        assert_eq!(
+            j("*.example.com", "https://a.example.com/x"),
+            Judgement::Match
+        );
+        assert_eq!(
+            j("*.example.com", "https://a.b.example.com/x"),
+            Judgement::Match
+        );
+        assert_eq!(
+            j("*.example.com", "https://example.com/x"),
+            Judgement::NoMatch
+        );
+        assert_eq!(
+            j("*.example.com", "https://notexample.com/x"),
+            Judgement::NoMatch
+        );
+        assert_eq!(
+            j("*.example.com", "https://evil.com/x.example.com"),
+            Judgement::NoMatch
+        );
+    }
+
+    // frob:ticket 01M9ZXK665XDC0PHKZ00X4CCPM
+    // frob:tests crates/grimble-model/src/args.rs::judge
+    /// A port is exact unless the grant says `:*`, and `:*` never widens the host.
+    #[test]
+    fn port_exact_versus_any_port() {
+        let j = |g: &str, o: &str| judge(ArgKind::Host, g, o);
+        assert_eq!(j("example.com:8080", "example.com:8080"), Judgement::Match);
+        assert_eq!(
+            j("example.com:8080", "example.com:9090"),
+            Judgement::NoMatch
+        );
+        assert_eq!(j("example.com", "example.com:8080"), Judgement::NoMatch);
+        assert_eq!(j("example.com:*", "example.com:8080"), Judgement::Match);
+        assert_eq!(j("example.com:*", "example.com:0"), Judgement::Match);
+        assert_eq!(j("127.0.0.1:*", "127.0.0.1:0"), Judgement::Match);
+        assert_eq!(j("127.0.0.1:*", "10.0.0.1:80"), Judgement::NoMatch);
+        assert_eq!(j("[::1]:*", "[::1]:9000"), Judgement::Match);
+        assert_eq!(j("example.com:*", "evil.com:80"), Judgement::NoMatch);
+        assert_eq!(j("example.com:*", "a.example.com:80"), Judgement::NoMatch);
+        assert_eq!(j("*.example.com:*", "a.example.com:80"), Judgement::Match);
+        assert_eq!(j("*.example.com:*", "example.com:80"), Judgement::NoMatch);
+    }
+
+    // frob:ticket 01M9ZXK665XDC0PHKZ00X4CCPM
+    // frob:tests crates/grimble-model/src/args.rs::judge
+    /// Case and one trailing dot normalise; userinfo, at-signs and lookalikes never match.
+    #[test]
+    fn host_confusion_never_matches_a_narrowed_grant() {
+        let j = |g: &str, o: &str| judge(ArgKind::Host, g, o);
+        assert_eq!(j("example.com", "https://EXAMPLE.Com/x"), Judgement::Match);
+        assert_eq!(j("example.com", "https://example.com./x"), Judgement::Match);
+        assert_eq!(
+            j("example.com", "https://example.com../x"),
+            Judgement::Unknown
+        );
+        assert_eq!(
+            j("example.com", "https://example.com@evil.com/x"),
+            Judgement::NoMatch
+        );
+        assert_eq!(
+            j("example.com", "https://user:pw@example.com@evil.com/"),
+            Judgement::NoMatch
+        );
+        assert_eq!(
+            j("example.com", "https://evil.com#@example.com/"),
+            Judgement::NoMatch
+        );
+        assert_eq!(
+            j("example.com", "https://evil.com\\@example.com/"),
+            Judgement::Unknown
+        );
+        assert_eq!(
+            j("example.com", "https://example.com.evil.com/"),
+            Judgement::NoMatch
+        );
+        assert_eq!(
+            j("example.com", "https://exampl\u{435}.com/"),
+            Judgement::Unknown
+        );
+        assert_eq!(
+            j("*.example.com", "https://a.\u{435}xample.com/"),
+            Judgement::Unknown
+        );
+        assert_eq!(
+            j("example.com", "https://example.com%2eevil.com/"),
+            Judgement::Unknown
+        );
+        assert_eq!(
+            j("127.0.0.1", "https://127.0.0.1.evil.com/"),
+            Judgement::NoMatch
+        );
+        assert_eq!(
+            j("example.com", "https://a..example.com/"),
+            Judgement::Unknown
+        );
+    }
+
+    // frob:ticket 01M9ZXK665XDC0PHKZ00X4CCPM
+    // frob:tests crates/grimble-model/src/args.rs::validate
+    /// `*:*` stays refused, the wildcard port needs a host, and a trailing dot is not a grant.
+    #[test]
+    fn wildcard_port_and_host_hygiene_in_a_grant() {
+        let v = |g: &str| validate(ArgKind::Host, g);
+        assert!(v("127.0.0.1:*").is_ok());
+        assert!(v("*.example.com:*").is_ok());
+        assert!(v("*").is_ok());
+        assert!(v("*:*").is_err());
+        assert!(v("*:443").is_err());
+        assert!(v("example.com:8080:*").is_err());
+        assert!(v("example.com.").is_err());
+        assert!(v("a..example.com").is_err());
+        assert!(v("example.com@evil.com").is_err());
+        assert!(v("exampl\u{435}.com").is_err());
+        assert!(v("*.com:*").is_err());
+        assert!(v("Example.com").is_err());
+    }
+
+    // frob:ticket 01M9ZXK665XDC0PHKZ00X4CCPM
+    // frob:tests crates/grimble-model/src/args.rs::lower_slots
+    /// Named slots lower to the patterns the judge reads, and ambiguous or loose ones are refused.
+    #[test]
+    fn named_slots_lower_to_canonical_patterns() {
+        use SlotArg::{Port, Str};
+        let any = || Str("*".to_owned());
+        let s = |t: &str| Str(t.to_owned());
+        let lower = |v: Vec<(&str, SlotArg)>| {
+            lower_slots(
+                &v.into_iter()
+                    .map(|(n, a)| (n.to_owned(), a))
+                    .collect::<Vec<_>>(),
+            )
+        };
+        assert_eq!(
+            lower(vec![("host", s("example.com"))]).unwrap(),
+            ["example.com"]
+        );
+        assert_eq!(
+            lower(vec![("host", s("example.com")), ("port", Port(8080))]).unwrap(),
+            ["example.com:8080"]
+        );
+        assert_eq!(
+            lower(vec![("host", s("127.0.0.1")), ("port", any())]).unwrap(),
+            ["127.0.0.1:*"]
+        );
+        assert_eq!(
+            lower(vec![
+                ("host", s("example.com")),
+                ("host", s("*.example.com"))
+            ])
+            .unwrap(),
+            ["example.com", "*.example.com"]
+        );
+        assert_eq!(
+            lower(vec![("host", s("::1")), ("port", any())]).unwrap(),
+            ["[::1]:*"]
+        );
+        assert_eq!(lower(vec![("host", any())]).unwrap(), ["*"]);
+        for bad in [
+            vec![("host", any()), ("port", Port(80))],
+            vec![("host", any()), ("host", s("a.com"))],
+            vec![("port", Port(80))],
+            vec![("host", s("example.com:80"))],
+            vec![("host", s("example.com@evil.com"))],
+            vec![("host", s("https://example.com"))],
+            vec![("host", s("exampl\u{435}.com"))],
+            vec![("host", s("a.com")), ("port", s("80"))],
+            vec![("host", s("a.com")), ("port", any()), ("port", Port(80))],
+            vec![("bin", s("git"))],
+        ] {
+            assert!(lower(bad.clone()).is_err(), "{bad:?}");
+        }
+    }
+
+    // frob:ticket 01M9ZXK665XDC0PHKZ00X4CCPM
+    // frob:tests crates/grimble-model/src/args.rs::render_arg
+    #[test]
+    fn a_host_pattern_renders_as_named_slots() {
+        assert_eq!(
+            render_arg(ArgKind::Host, "example.com"),
+            "host=\"example.com\""
+        );
+        assert_eq!(
+            render_arg(ArgKind::Host, "example.com:8080"),
+            "host=\"example.com\", port=8080"
+        );
+        assert_eq!(
+            render_arg(ArgKind::Host, "127.0.0.1:*"),
+            "host=\"127.0.0.1\", port=\"*\""
+        );
+        assert_eq!(render_arg(ArgKind::Host, "*"), "host=\"*\"");
+        assert_eq!(render_arg(ArgKind::Path, "a/**"), "\"a/**\"");
     }
 }

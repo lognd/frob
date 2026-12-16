@@ -258,7 +258,7 @@ fn forbid_text(f: &crate::ast::Forbid) -> String {
                 let args: Vec<String> = args
                     .iter()
                     .map(|a| match &a.name {
-                        Some(n) => format!("{}:{}", n.text, quote(&a.value.value)),
+                        Some(n) => crate::lex::slot_text(&n.text, &quote(&a.value.value)),
                         None => quote(&a.value.value),
                     })
                     .collect();
@@ -277,12 +277,38 @@ fn forbid_text(f: &crate::ast::Forbid) -> String {
     out
 }
 
+/// The parenthesised grant arguments as written: named slots `NAME="v"` when the grant wrote
+/// them, else the positional strings; empty when there are none.
+// frob:ticket 01M9ZXK665XDC0PHKZ00X4CCPM
+fn grant_args_text(
+    args: &[crate::ast::Spanned<String>],
+    slots: &[crate::ast::GrantSlot],
+) -> String {
+    use crate::args::SlotArg;
+    let parts: Vec<String> = if slots.is_empty() {
+        args.iter().map(|a| quote(&a.value)).collect()
+    } else {
+        slots
+            .iter()
+            .map(|s| {
+                let v = match &s.value {
+                    SlotArg::Str(t) => quote(t),
+                    SlotArg::Port(p) => p.to_string(),
+                };
+                crate::lex::slot_text(&s.name.written(), &v)
+            })
+            .collect()
+    };
+    if parts.is_empty() {
+        String::new()
+    } else {
+        format!("({})", parts.join(", "))
+    }
+}
+
 fn provides_text(p: &crate::ast::Provides) -> String {
     let mut out = format!("provides {}", p.atom.written());
-    if !p.args.is_empty() {
-        let args: Vec<String> = p.args.iter().map(|a| quote(&a.value)).collect();
-        write!(out, "({})", args.join(", ")).ok();
-    }
+    out.push_str(&grant_args_text(&p.args, &p.slots));
     write!(out, " via {}", selector_text(&p.via)).ok();
     let attrs = key_vals_text(&p.attrs);
     if !attrs.is_empty() {
@@ -309,10 +335,7 @@ pub fn clause_text(k: &ClauseKind) -> String {
         ClauseKind::Surface(s) => format!("surface {}", selector_text(s)),
         ClauseKind::May(m) => {
             let mut out = format!("may {}", m.atom.written());
-            if !m.args.is_empty() {
-                let args: Vec<String> = m.args.iter().map(|a| quote(&a.value)).collect();
-                write!(out, "({})", args.join(", ")).ok();
-            }
+            out.push_str(&grant_args_text(&m.args, &m.slots));
             if let Some(at) = &m.at {
                 write!(out, " at {}", selector_text(at)).ok();
             }
@@ -357,13 +380,9 @@ pub fn clause_text(k: &ClauseKind) -> String {
             subject,
             atom,
             args,
+            slots,
         }) => {
-            let args = if args.is_empty() {
-                String::new()
-            } else {
-                let q: Vec<String> = args.iter().map(|a| quote(&a.value)).collect();
-                format!("({})", q.join(", "))
-            };
+            let args = grant_args_text(args, slots);
             format!("never {} uses {}{args}", subject.written(), atom_text(atom))
         }
         ClauseKind::What(ClaimWhat::Assumed {

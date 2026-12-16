@@ -1,6 +1,6 @@
 # Capability narrowing audit: which atoms should narrow by a statically determined argument
 
-> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor | **Implementation:** planned
+> **Status:** draft | **Owner:** grimble | **Decisions:** none | **Audience:** contributor | **Implementation:** partial (the named slots and the port wildcard are built, ticket 01M9ZXK665XDC0PHKZ00X4CCPM; the rest is planned)
 
 One purpose: answer the owner's question "what other atoms should have narrowing capabilities, for example `net.connect` on a statically determined site, the way we already have for `process.spawn` on a statically determinable target". An audit; it changes no other page and no code. Ticket 01M9ZPGA34GV9C9S3SH8FJ34RE. Abbreviation: CAP [capabilities.md](capabilities.md).
 
@@ -12,14 +12,14 @@ Base: `origin/dev-next` at `0a8f06f34e`, fetched 2026-12-16. Line numbers are on
 2. **This repository hardly uses it.** Of the 203 `may` grants under `design/`, 6 carry an argument, all `net.connect`: five `"*"` and one `"127.0.0.1"` (section 4). No `process.spawn` grant names a program.
 3. **The gaps are about where the value lives, not which atom has a slot.** The repository's spawns and connections go through wrappers whose argument is a parameter: the gob-exec runner calls `Command::new(exe)` (`crates/gob-exec/src/runner.rs:387`, `:486`, `:535`), and the update and mirror clients call `agent.run(request)` on a request built from a `url: &str` parameter (`crates/frob/src/update/source.rs:173-199`, `crates/frob-mirror/src/github/http.rs:105-120`). A parameter never folds, so a narrowed grant there always fails closed. Section 5 ranks the fixes.
 4. **There is a fail-open bug in the folding that all narrowing relies on** (probed, section 9 probe 2). A path-qualified Rust constant such as `crate::other::K` folds to a different same-named constant in the calling file, so `std::env::var(crate::other::K)` with `K = "AWS_SECRET_ACCESS_KEY"` in `other.rs` passes `may env.read("HOME")` when the calling file has `const K = "HOME"`. Cause: `crates/gob-symbols/src/call_args.rs:708-711`. Filed as bug 01M9ZPGD46DPXDW15RC0DZAK5N. Fix it before widening narrowing.
-5. **Recommended first slice** (section 6): fix the bug, add the port wildcard `host:*` (loopback listeners and test clients on runtime ports), fold `process.env.NAME` in TypeScript, and narrow the three spawn grants that already have literal programs. That is S+S+S with no new grammar beyond `:*`. It narrows 4 of 4 `net.listen` grants and 1 or 2 of the 5 `net.connect("*")` grants.
+5. **Recommended first slice** (section 6): fix the bug, add the port wildcard `host="*"` (loopback listeners and test clients on runtime ports), fold `process.env.NAME` in TypeScript, and narrow the three spawn grants that already have literal programs. That is S+S+S with no new grammar beyond the named slots `host="..."` and `port="*"`. It narrows 4 of 4 `net.listen` grants and 1 or 2 of the 5 `net.connect("*")` grants.
 
 ## 1. How narrowing works today
 
 ### 1.1 Grant syntax
 
 - `may ATOM("arg", ...)`: positional string arguments only (`crates/grimble-model/src/parse.rs:1405-1417`). Several arguments mean "any of these" (`crates/grimble-bind/src/caps.rs:3229-3237`).
-- The named form `NAME:"value"` is parsed only in `forbid ... except ATOM(ARGS)` (`parse.rs:1421-1441`, `crates/grimble-model/src/ast.rs:189-197`). Its meaning is not defined, so it carves nothing out and fails closed (test `forbid_except_named_arg_fails_closed`, `caps.rs:6513-6530`). CAP 2 (`capabilities.md:35`) specifies `NAME=value` instead. The two spellings disagree (owner question Q1).
+- The named form `NAME="value"` is parsed in `may`, `provides`, `never ... uses` and `forbid ... except ATOM(ARGS)`. In a `forbid` its meaning is not defined, so it carves nothing out and fails closed (test `forbid_except_named_arg_fails_closed`, `caps.rs`). (Before ticket 01M9ZXK665XDC0PHKZ00X4CCPM only `forbid` parsed a named form, spelled with a colon, while CAP 2 specified `=`; owner question Q1 is resolved for `=`.)
 - Each atom has at most one argument kind, taken from the core pack's `arg_kind` (`crates/grimble-model/src/args.rs:80-94`; `packs/core-effects/atoms.toml:74-184`): `path` for `fs*`, `host` for `net*`, `env_name` for `env*`, `binary` for `process*`. Every other atom has no kind, and a grant argument on it is MDL008 "takes no arguments" (`crates/grimble-model/src/check.rs:933-978`). A pack atom can declare `args = "path|host|name|string"` (`args.rs:62-73`). The core rows' comma lists (`args = "host,port,scheme,class"`, `atoms.toml:104`) are carried as metadata (`crates/gob-ir/src/core_pack.rs:214-217`). They do not create slots. Whether anything reads them is not verified.
 - Validation (`args.rs:130-163`). A path is a glob with no `..`, braces or classes. A host is `host[:port]`, lowercase, with at most a `*.` prefix of two or more labels, and refused over shared-tenant suffixes (`args.rs:540-582`). An env name has no `=` or whitespace. A binary has no whitespace.
 - Breadth rules (`check.rs:980-1003`). `may net.connect` with no argument is MDL008. The open host `"*"` needs `until=`.
@@ -75,12 +75,12 @@ Base: `origin/dev-next` at `0a8f06f34e`, fetched 2026-12-16. Line numbers are on
 
 | Atom | Narrowing now | Narrowable value | Rust | Python | TS/JS | Shell | Proposed grant | Cost |
 |---|---|---|---|---|---|---|---|---|
-| `fs.read` / `fs.write` | yes, path glob | path; later root (`tmp:`, `home:`, `repo:`) and ops | argument-derived; about 1% literal in product code (section 3) | literal paths common in scripts | literal | none: no extraction | today `may fs.write("out/**")`; later rooted `may fs.write(tmp:"**")` | rooted plus join folding: L |
-| `net.connect` | yes, `host[:port]` | host, port, later scheme and class | literal URL or `(host, port)`; `ureq::Agent.run(req)` never | literal URLs common | `fetch` literal or prefix | none | add `host:*`: `may net.connect("127.0.0.1:*")` | `:*` S; request-builder fold M; parameter flow L |
+| `fs.read` / `fs.write` | yes, path glob | path; later root (`tmp`, `home`, `repo`) and ops | argument-derived; about 1% literal in product code (section 3) | literal paths common in scripts | literal | none: no extraction | today `may fs.write("out/**")`; later rooted `may fs.write(tmp="**")` | rooted plus join folding: L |
+| `net.connect` | yes, `host[:port]` | host, port, later scheme and class | literal URL or `(host, port)`; `ureq::Agent.run(req)` never | literal URLs common | `fetch` literal or prefix | none | add the port wildcard: `may net.connect(host="127.0.0.1", port="*")` | `port="*"` S; request-builder fold M; parameter flow L |
 | `net.listen` | yes, same kind | bind address and port | `bind("127.0.0.1:0")`, `bind(("127.0.0.1", port))` | literal | literal | none | `may net.listen("127.0.0.1:*")` | S, same change |
 | `env.read` | yes, exact name | variable name; secret class already derived | literal or same-file const; `current_dir` / `current_exe` have no name | literal and subscript | `process.env.NAME` detected but not folded (probe 3) | none | today `may env.read("HOME", "PATH")`; add the pseudo-names `"@cwd"`, `"@exe"` (Q3) | TS S; pseudo-names S |
 | `env.write` | yes, exact name | variable name; cwd changes are not names | `set_var` literal; `set_current_dir(path)` judged as a name | `os.chdir(path)` the same | not detected | none | split cwd out: `may env.write("@cwd")` or a separate `env.cwd` atom (CAP 3.4) | S |
-| `process.spawn` | yes, program | program; later argv prefix and `shell` | `Command::new("git")` literal; `Command::new(exe)` in the runner never | argv list literal common; `sys.executable` never | not verified | no argument extraction; `git` in a script is not even a use (`crates/gob-symbols/src/capvocab.rs:747-751`) | today `may process.spawn("git")`; add `shell:"false"` (Q1) | `shell` slot M; runner projection L |
+| `process.spawn` | yes, program | program; later argv prefix and `shell` | `Command::new("git")` literal; `Command::new(exe)` in the runner never | argv list literal common; `sys.executable` never | not verified | no argument extraction; `git` in a script is not even a use (`crates/gob-symbols/src/capvocab.rs:747-751`) | today `may process.spawn("git")`; add `shell="false"` (Q1) | `shell` slot M; runner projection L |
 | `ffi` | no | symbol (Rust callee path) or library (Python loader literal) | callee-derived, 100% when resolved | `ctypes.CDLL("lib")` argument-derived | n/a | n/a | `may ffi("libc::O_NONBLOCK")`, `may ffi("lib:libc.so.6")` | M (new kind `symbol`) |
 | `rng` | no | kind: `crypto` or `fast` | callee-derived | callee-derived (`secrets` vs `random`) | n/a | n/a | `may rng("crypto")` | M (row tag) |
 | `clock` | no | kind: `wall`, `monotonic` or `sleep` | callee-derived | callee-derived | n/a | n/a | `may clock("monotonic")` | M (row tag, shared with rng) |
@@ -154,13 +154,13 @@ Payoff is the CWE weight and how much authority the broad grant hands out. Deter
 | Rank | Change | Payoff | Determinable | Cost | Why this place |
 |---|---|---|---|---|---|
 | 0 | Fix the path-qualified const fold (bug 01M9ZPGD46DPXDW15RC0DZAK5N) | high: a fail-open in every narrowed grant | n/a | S | a prerequisite: narrowing that can pass the wrong value is worse than none |
-| 1 | `host:*` port wildcard for `net.connect` and `net.listen` | high (CWE-918, CWE-668): replaces `"*"` and unscoped listen grants with loopback only | high: the host is a literal, only the port is runtime | S | narrows 5 of 10 network grants here; no new grammar beyond `:*` |
-| 2 | `process.spawn` `shell` slot (`shell:"false"`) | high (CWE-78) | high: the keyword literal, or shell by row | M (named-slot grammar, Q1) | the most common injection shape |
+| 1 | `port="*"` wildcard (built) for `net.connect` and `net.listen` | high (CWE-918, CWE-668): replaces `"*"` and unscoped listen grants with loopback only | high: the host is a literal, only the port is runtime | S | narrows 5 of 10 network grants here; no new grammar beyond the named slots |
+| 2 | `process.spawn` `shell` slot (`shell="false"`) | high (CWE-78) | high: the keyword literal, or shell by row | M (named-slot grammar, Q1) | the most common injection shape |
 | 3 | `env.read` / `env.write`: `@cwd` / `@exe` pseudo-names, and TS `process.env.NAME` folding | medium (CWE-526; secret class already escalates) | 55-70% in Rust, high in Python and TS | S + S | makes the existing slot usable in nodes that also read the cwd |
 | 4 | `ffi` / `unsafe` `symbol` kind (callee-derived) | medium-high (CWE-111, CWE-119): turns 8 open ffi grants into one constant | 100% callee-derived | M | high certainty, small blast radius |
 | 5 | `process.spawn` provider projection (`Program::Git -> "git"`) | high (CWE-78) for this repository's product code | high at callers (enum variant), zero at the spawn | L | needs CAP 5.3 argument narrowing on `provides`, or CAP 6.3 polymorphism |
 | 6 | `net.connect` through request builders and parameters | high for product hosts (frob update, mirror) | low here: the URL is a parameter | L | needs parameter flow; a request-builder fold alone does not reach these sites |
-| 7 | `fs.*` rooted globs plus join folding | high (CWE-22, CWE-73) | very low in Rust (about 1%); better for `tmp:` roots | L | specified in CAP 3.2; worth doing for `tmp:` first |
+| 7 | `fs.*` rooted globs plus join folding | high (CWE-22, CWE-73) | very low in Rust (about 1%); better for `tmp` roots | L | specified in CAP 3.2; worth doing for the `tmp` root first |
 | 8 | Callee-derived kind tags: `rng`, `clock`, `stdio.write`, `thread` | low to medium (`rng("crypto")`, CWE-338) | 100% | M (one mechanism for all four) | policy value rather than security value |
 | 9 | Java and C# in `call_args`; shell spawn recall | medium for consumers | varies | M each | today every argument grant there fails closed, which is safe but useless |
 | no | `exit` code, `code.eval` source, `stdio.read` | none | | | a grant would certify the wrong thing |
@@ -170,12 +170,12 @@ Payoff is the CWE weight and how much authority the broad grant hands out. Deter
 One ticket each, landing in this order. Every item keeps "unknown fails closed": a value that does not fold stays `UnresolvedArgument` with `required = true` (`caps.rs:4043-4062`).
 
 1. **Bug 01M9ZPGD46DPXDW15RC0DZAK5N** (S). In `eval_rust`, a `scoped_identifier` folds only when its path names the current module (`self::`, or a bare name), or when it resolves through the file's own `use` to a constant this file defines. Anything else is `None`. Regression: probe 2 of section 9 as a `call_args` test plus a `grimble-bind` CAP001 test.
-2. **`host:*`** (S).
-   - `validate_host` accepts a `:*` port when the host is a literal IP or a two-label name, and refuses `*:*`.
+2. **`port="*"`** (S, built: ticket 01M9ZXK665XDC0PHKZ00X4CCPM).
+   - `validate_host` accepts a `:*` port suffix on a canonical pattern when the host is a literal IP or a name, and refuses `*:*`; the written form is the slot `port="*"`.
    - `judge_host` matches the host on any port, including an observed host with no port.
-   - `suggest_arg` proposes `127.0.0.1:*` when the observed port is `0` or unfolded and the host is loopback.
-   - A hostname with `:*` needs `until=`, as `"*"` does (Q2).
-   - Tests: `bind("127.0.0.1:0")`, `bind(("127.0.0.1", port))`, `connect(("127.0.0.1", port))` and a Python f-string URL with a computed port (probe 1 and 3 shapes). Each passes under `127.0.0.1:*` and stays a decided mismatch under `10.0.0.1:*`.
+   - `suggest_arg` proposes `host="127.0.0.1", port="*"` when the observed port is `0` or unfolded and the host is loopback.
+   - A hostname with `port="*"` does not need `until=`; only the open host `host="*"` does.
+   - Tests: `bind("127.0.0.1:0")`, `bind(("127.0.0.1", port))`, `connect(("127.0.0.1", port))` and a Python f-string URL with a computed port (probe 1 and 3 shapes). Each passes under `host="127.0.0.1", port="*"` and stays a decided mismatch under `host="10.0.0.1", port="*"`.
    - Then narrow `crunk.grmb:44`, `:46`, `:47` and `frob.grmb:53`, `:56` in the same change.
 3. **TS `process.env.NAME`** (S). Report the property name, or a literal bracket key, as the observed name. A computed key stays `None`. Probe 3 shows the use is detected and the argument is not.
 4. **Narrow the three literal spawn grants** (model-only, no code): `may process.spawn("git")` at `frob.grmb:59` and `gob.grmb:85`, and `may process.spawn("cargo")` at `repo_support.grmb:44`. This first confirms that `build.rs` uses are seen (section 4).
@@ -184,11 +184,11 @@ Expected effect: 5 of the 10 network grants and 3 of the 15 spawn grants become 
 
 ## 7. Open owner questions
 
-- **Q1. Named-slot spelling.** `forbid ... except` already parses `NAME:"value"` (`parse.rs:1421-1441`). CAP 2 specifies `NAME=value` (`capabilities.md:35`). Which form do `may` slots such as `shell`, `argv` and `class` use? The recommendation is `NAME:"value"`, because it is already in the parser and `=` already means a clause key (`because=`, `until=`).
-- **Q2. Port wildcard and loopback.**
-  - Is `HOST:*` acceptable, or do you want the CAP 3.1 `class:"loopback"` slot instead?
-  - Should a hostname such as `localhost:*` be allowed? It is DNS-resolved, so it is not provably loopback.
-  - Should a hostname with `:*` need `until=`, as `"*"` does?
+- **Q1. Named-slot spelling. Resolved (owner, 2026-12-16): `NAME="value"`.** One spelling everywhere an argument is named, `forbid ... except` included, to match the `KEY="value"` of `because=`, `at=` and `until=`. The colon form was removed, not aliased. See LANGUAGE.md 7.1. Slot names: `host`, `port` (net), `program` (process.spawn), `name` (env), `path` (fs).
+- **Q2. Port wildcard and loopback. Resolved for the wildcard: `port="*"`.** The `class="loopback"` slot stays open.
+  - Is `port="*"` acceptable, or do you want the CAP 3.1 `class="loopback"` slot instead?
+  - Should a hostname such as `localhost` with `port="*"` be allowed? It is DNS-resolved, so it is not provably loopback.
+  - Should a hostname with `port="*"` need `until=`, as the open host does?
 - **Q3. Cwd and executable reads.** Should they become the pseudo-names `"@cwd"` / `"@exe"` inside `env.read` / `env.write` (smaller change), or separate atoms `env.cwd` and `process.self` (cleaner; a pack minor bump with migration of 12+1 grants)?
 - **Q4. `libc` constants.** Should `libc::O_NONBLOCK` (a constant, not a call) stop being an `ffi` use? That would retire all 8 `ffi` grants here outright, without a `symbol` kind.
 - **Q5. Shell recall.** Should every shell command word be a `process.spawn` use, so `may process.spawn("git")` is meaningful for scripts? That raises the use count of every script sharply.

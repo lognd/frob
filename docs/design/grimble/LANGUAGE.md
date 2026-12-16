@@ -258,7 +258,7 @@ Per [boundaries.md](boundaries.md), after owner rulings A, B, C and E. Built tod
 
 | Word or form | Meaning | Status | Source |
 |---|---|---|---|
-| `may ATOM[(args)] [at SEL] [via SEL] [profile= or until=] [because= ticket= owner=]` | grant | adopted | [CAP 2](capabilities.md) |
+| `may ATOM[(args)] [at SEL] [via SEL] [profile= or until=] [because= ticket= owner=]`; args are positional strings or named slots `NAME="value"` (7.1) | grant | adopted | [CAP 2](capabilities.md) |
 | `at` | the calling symbol the grant is limited to | adopted | [CAP 5.1](capabilities.md) |
 | `via`, `provides ATOM via SEL` | sanctioned provider; the use must pass through it | adopted | [CAP 5.3](capabilities.md) |
 | `forbid ATOM` | deny, overrides grants | adopted (decided by CAP001) | [CAP 8.1](capabilities.md) |
@@ -273,6 +273,57 @@ Per [boundaries.md](boundaries.md), after owner rulings A, B, C and E. Built tod
 | `store.read`, `store.write` and a store vocabulary | read and write atoms the step keywords need | planned | [SP 2](step-properties.md) |
 | capability matrix cells | the view over the binding | adopted | [binding-capability-matrix](binding-capability-matrix.md) |
 | unknown fails closed | an undecided capability use gates (CAP008 `cap-undecided`) | planned in the design set; no rule emits CAP008 yet (DF 6.3) | [SP 4](step-properties.md) |
+
+### 7.1 One spelling for a name and its value
+
+Ticket 01M9ZXK665XDC0PHKZ00X4CCPM. Owner decision 2026-12-16: **a name is bound to its value with `=`, everywhere, and the value is quoted.** One rule, no second spelling and no alias:
+
+- **`KEY="value"` on a clause** (after the head, outside parentheses) is a metadata key: `because=`, `ticket=`, `owner=`, `until=`, `reason=`, `profile=`, and the keys of an accept (`accept CAP001 atom=net.connect at="src/x.rs" reason="..."`).
+- **`NAME="value"` inside an atom's parentheses** is an argument slot: `may net.connect(host="api.example.com", port=443)`, `may process.spawn(program="git")`, `may env.read(name="HOME")`, `forbid fs.write except fs.write(tmp="**")`, `never billing uses clock(kind="wall")`. A value is a quoted string, a port number, or the quoted wildcard `"*"`.
+- **Inside a selector predicate `=` compares**: `attr(vis = "pub")`.
+- A positional string stays valid for an atom's first slot (`may net.connect("api.example.com")` is `host="api.example.com"`). One argument list is all positional or all named, never mixed.
+- The separator is defined once, in `crates/grimble-model/src/lex.rs` (`SLOT_SEP`, `slot_text`). The parser, the formatter, every diagnostic and the narrowest-grant suggestion take it from there, so the spelling is one place, not many.
+- Every printer prints a net grant as `host="h"` with `port=N` or `port="*"` when it is not 443, never as a bare `"h:N"` and never with a colon.
+
+The slot names, one per slot:
+
+| Atom kind | Slot names |
+|---|---|
+| `net.connect`, `net.listen` | `host`, `port` |
+| `process.spawn` | `program` |
+| `env.read`, `env.write` | `name` |
+| `fs.read`, `fs.write` | `path` |
+
+Survey of every place the language names a value (before this change, and now):
+
+| Place | Spelling | Rule |
+|---|---|---|
+| grant argument slots (`may`, `provides`, `never ... uses`) | design pages used `bin:`, `op:`, `kind:`; the implementation took only positional strings | `NAME="value"` (this change) |
+| `forbid ... except ATOM(tmp="**")` | was `tmp:"**"` | `NAME="value"` (changed; the colon is removed) |
+| `because=`, `ticket=`, `owner=`, `until=`, `profile=` | `KEY="value"` | key, unchanged |
+| `accept RULE atom= at= reason= owner= until= ticket=` | `KEY=VALUE` | key, unchanged |
+| `may ... at SEL`, `forbid ... at SEL`, `exempt ... for SEL` | `at SEL` is a keyword, while `accept ... at=` is a key | inconsistent, follow-up 01M9ZY0Y7WWNGPVM6HQFPERYX5 |
+| `versioning scheme= current= compat=`, `attr k = v` | `KEY=VALUE` on a clause | key, unchanged |
+| selector predicates `attr(vis = "pub")`, `kind(function)` | `=` compares, a bare word names a kind | selector, unchanged |
+| TOML config, CLI flags (`--atom X`) | the host syntax (TOML, POSIX) | outside the language |
+| U-model notation `unit(kind=function)`, `lit(kind=quantity)` | `=` inside parentheses | already agrees with the slot rule; whether it is language or tree notation is follow-up 01M9ZY102VNEX2474DVFXVK2SD |
+
+Header colons (`node n : trusted`, `flow f : a -> b`) and the path separator `::` are not name-value bindings and are unchanged.
+
+#### Net grants
+
+| Written | Matches |
+|---|---|
+| `may net.connect("api.example.com")` or `host="api.example.com"` | exactly that host, port 443 only; not `a.api.example.com`, not `example.com` |
+| `host="api.example.com", port=8080` | that host, that port |
+| `host="api.example.com", port="*"` | that host on every port, and a host seen with no port |
+| `host="*.example.com"` | any subdomain at any depth; **not** the bare apex `example.com` |
+| `host="example.com", host="*.example.com"` | the apex and every subdomain: repeat the slot (alternatives) |
+| `host="example.com", port=80, port=443` | each listed port; a repeated slot is "any of these", different slots multiply |
+| `host="*"` | every host and port; explicit, needs `until=` and `because=`; takes no port |
+| `host="127.0.0.1", port="*"` | loopback on a runtime port: `bind("127.0.0.1:0")`, `connect(("127.0.0.1", port))` |
+
+An omitted `port` is 443 (not every port); there is no bare `*`, the open host is written `host="*"`. Matching reads only a statically determined literal. A computed, parameter or otherwise non-literal host or URL stays Unresolved (CAP001) under a narrowed grant: it fails closed, and only an open slot or an `accept` passes it. The observed host is lowercased, one trailing dot is dropped, the host after the last `@` is the host (`https://api.example.com@evil.com/` is `evil.com`), and a host with a backslash, percent escape, `*`, empty label, whitespace or any non-ASCII character is Unresolved, never a match (write an internationalised host as its `xn--` form). A grant host is lowercase ASCII with no scheme, user, path, port, brackets (IPv6 is written bare, `host="::1"`) or trailing dot; the port is only ever the `port` slot (or the positional `host:port` string). `*.` needs two literal labels.
 
 ## 8. Rule-id index
 

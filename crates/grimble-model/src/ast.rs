@@ -163,12 +163,28 @@ impl Eq for Sel {}
 pub struct May {
     /// The granted atom.
     pub atom: Atom,
-    /// Constraining string arguments.
+    /// Constraining string arguments. When the grant names slots (`slots`), these are the
+    /// canonical patterns the slots lower to, which every checker reads.
     pub args: Vec<Spanned<String>>,
+    /// Named slots as written (`host="api.example.com", port=443`); empty for positional strings.
+    pub slots: Vec<GrantSlot>,
     /// The `at` selector, if any.
     pub at: Option<Sel>,
     /// Trailing `because="..."` / `ticket="..."` attributes giving the grant's reason.
     pub attrs: Vec<KeyVal>,
+}
+
+/// One named slot of a grant argument list: `host="api.example.com"`, `port=443`, `port="*"`,
+/// `host="*"`. The one spelling of a named argument is `NAME=VALUE` (LANGUAGE.md 7.1).
+// frob:ticket 01M9ZXK665XDC0PHKZ00X4CCPM
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct GrantSlot {
+    /// The slot name (`host`, `port`).
+    pub name: Ident,
+    /// The value as written.
+    pub value: crate::args::SlotArg,
+    /// Where the value is.
+    pub value_span: Span,
 }
 
 /// What a `forbid ATOM except ...` carves back out.
@@ -186,11 +202,11 @@ pub enum ForbidExcept {
     },
 }
 
-/// One argument of `forbid ... except ATOM(ARGS)`: a string, or a named string `NAME:"..."`.
+/// One argument of `forbid ... except ATOM(ARGS)`: a string, or a named string `NAME="..."`.
 // frob:ticket 01M9Y3MYD9R3H1GYDWVBH5Q5FE
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct ForbidArg {
-    /// The name of a named argument (`tmp` in `tmp:"**"`); `None` for a positional string.
+    /// The name of a named argument (`tmp` in `tmp="**"`); `None` for a positional string.
     pub name: Option<Ident>,
     /// The string value.
     pub value: Spanned<String>,
@@ -216,8 +232,10 @@ pub struct Forbid {
 pub struct Provides {
     /// The provided atom.
     pub atom: Atom,
-    /// Constraining string arguments of the provided capability.
+    /// Constraining string arguments of the provided capability (canonical, see [`May::args`]).
     pub args: Vec<Spanned<String>>,
+    /// Named slots as written; empty for positional strings.
+    pub slots: Vec<GrantSlot>,
     /// The `via` selector naming the provider symbol.
     pub via: Sel,
     /// Trailing `because="..."` / `ticket="..."` attributes.
@@ -327,6 +345,8 @@ pub enum ClaimWhat {
         atom: Atom,
         /// The optional `(ARGS)` that narrow the claim to uses passing a matching argument.
         args: Vec<Spanned<String>>,
+        /// Named slots as written; empty for positional strings.
+        slots: Vec<GrantSlot>,
     },
     /// `assumed "STATEMENT" [on NODE] because= owner= until=;`: an owner assumes a sentence the kernel cannot decide (debt-forms.md 4.2).
     Assumed {

@@ -116,7 +116,7 @@ pub enum ForbidCarve {
         atom: String,
         /// The literal arguments it is limited to; empty is every argument.
         args: Vec<String>,
-        /// True when an argument is named (`tmp:"**"`): its meaning is not defined, so the carve-out
+        /// True when an argument is named (`tmp="**"`): its meaning is not defined, so the carve-out
         /// carves nothing and the forbid still applies (unknown fails closed).
         named: bool,
     },
@@ -913,6 +913,7 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                 subject,
                 atom,
                 args,
+                ..
             }) = &c.kind
                 && let Some(node) = node_anchor(&rec.ctx, subject)
             {

@@ -18,22 +18,22 @@ T = expressible today. A = small addition (section 3). P = pack data only, no gr
 | 2 | Replication, multi-region, data residency (GDPR) | A | `dimension residency { values eu, us; carried from Pii; }`, `offers residency = eu;` on a node. The kernel closes it over flows like a label (GUAR001). `noflow eu_store -> us_store;` works today for the node pair only |
 | 3 | Partition behaviour (fail, degrade, stale read) | T | an outcome set and exhaustive arms: `step system.reads_history : closed { ok, stale, unavailable };` then `=> { ok => ...; stale => system.shows_cached -> end ok; unavailable => end err(unavailable); }`. MDL022 forces every arm, PLAN041/042 force the waypoint map (`UnavailableException => unavailable;`), PLAN006 owes a test per arm |
 | 4 | Exactly-once vs at-least-once; consumer idempotency; dedupe key | A | `offers delivery = at_least_once;` on the queue node. A redelivering channel **repeats** its consuming step, so PLAN016 (widened) demands `idempotent`, and evidence-strength demands the proof. The dedupe key is the idempotent verdict of SP |
-| 5 | Per-key ordering | A | `offers ordering = per_key;`; slot `key` of `store.write(op=publish)` must be present (GUAR002); `needs ordering >= per_key;` on the consuming step |
+| 5 | Per-key ordering | A | `offers ordering = per_key;`; slot `key` of `store.write(op="publish")` must be present (GUAR002); `needs ordering >= per_key;` on the consuming step |
 | 6 | Backpressure, load shedding | T | an outcome: `step system.admits : { ok, shed };`, an arm for `shed`, `rate` on the flow, FLOW003 (a foreign flow needs a `rate`). Whether shedding triggers at the right load is class C |
 | 7 | Rate limits, quotas | T/A | declared: `rate 100 req/s;` on the flow, `bound rate f <= 100 req/s;`. Bound to the limiter's config by `config` (GUAR003) |
-| 8 | Timeouts, circuit breakers, bulkheads, hedged requests | T/SP | timeout: `within` (SP) or `retry max 2 within 800 ms`; breaker: variant `open` on the calling step plus an arm; bulkhead: `thread(count=)` slot; hedge: `retry max 1 within 50 ms`, so PLAN016 already asks for `idempotent` |
-| 9 | Caching, invalidation, stale-ok TTL | T/A | `flow cache_to_home : home_cache -> homepage { age 5 min; }` today; `needs age <= 0 s;` on a step that must not read stale (GUAR001); slot `ttl` of `store.write` against the declared `age` (GUAR002); invalidation: `always STEP uses store.write(CACHE, op=delete)` (CLAIM006) |
+| 8 | Timeouts, circuit breakers, bulkheads, hedged requests | T/SP | timeout: `within` (SP) or `retry max 2 within 800 ms`; breaker: variant `open` on the calling step plus an arm; bulkhead: `thread(count:)` slot; hedge: `retry max 1 within 50 ms`, so PLAN016 already asks for `idempotent` |
+| 9 | Caching, invalidation, stale-ok TTL | T/A | `flow cache_to_home : home_cache -> homepage { age 5 min; }` today; `needs age <= 0 s;` on a step that must not read stale (GUAR001); slot `ttl` of `store.write` against the declared `age` (GUAR002); invalidation: `always STEP uses store.write(CACHE, op="delete")` (CLAIM006) |
 | 10 | CDN and edge: purge, origin shield, signed URLs, cache keys | T/A/O | shield: `claim { noflow cdn_edge -> origin; }` and `reach cdn_edge -> origin_shield`; signed URL: `boundary b endorse f_play : foreign -> authenticated when "signed_url_valid";` with its evidence (evidence-strength, critical); purge: `always ingest.publishes_title uses cdn.purge`. Cache-key correctness (a missing `Vary`) is O: a property of responses, not of the model |
 | 11 | Schema and API evolution | T | `contract c { shape "..."; versioning scheme=semver current="2.1.0" compat=backward; }`, SYS006 digest skew. Member-level classification and schema files as shape units are ticket ~6ZD3259 (planned) |
 | 12 | SLO and latency budget across a call chain | SP | `step ... within 300 ms` and `claim { bound latency play.playback_start <= 2 s; }`; PLAN062 (SP) compares the bound with the sum of `within` on the main chain. One request to SP: count every path, and multiply by the repeats of arm retries and of `on_fault retry` (open decision 9) |
 | 13 | Feature flags, kill switch, canary | T/P | a flag is a step with a closed outcome: `step system.picks_recommender : closed { on, off };`. Both arms are PLAN006 subjects, so the flag-off path is a tested arm by construction; the kill switch is the `off` arm. Pack atom `flag.read(name)`: deny by default makes an unmodelled flag CAP001, and `until=` on the grant makes a stale flag CAP007. Rollout percentages are runtime data: O |
 | 14 | Multi-tenancy isolation | T/A | silo (a store per tenant): `noflow` today. Pooled: `dimension tenant { carried; }`; honest limit in section 5 |
-| 15 | Service identity, mTLS, authz at boundaries | T/A | trust levels, `endorse`, FLOW002 today; `offers channel = mtls;` on a flow, bound to mesh config (GUAR003); `net.tls(verify=off)` is already a typed slot |
+| 15 | Service identity, mTLS, authz at boundaries | T/A | trust levels, `endorse`, FLOW002 today; `offers channel = mtls;` on a flow, bound to mesh config (GUAR003); `net.tls(verify="off")` is already a typed slot |
 | 16 | Secret rotation | T/A | `label Secret`, grant `until=`, CAP007 today; rotation period: `age 24 h;` on the flow from the secret store, bound by `config` to the rotation setting |
 | 17 | Idempotency keys | T/SP | `idempotent`, PLAN016, `verified_by ... for idempotent` (evidence-strength slice 2) |
 | 18 | Sagas, outbox, two-phase commit | SP | `compensate` and `atomic` belong to SP. This page adds one tie: an `atomic` step whose hops cross a node that offers `consistency` below `serial` is GUAR001. 2PC as a protocol is O |
-| 19 | Leader election, locks, leases, fencing | A/O | `offers exclusion = fenced;` on the lock service, `needs exclusion >= fenced;` on the step, slot `fencing` of `store.write(op=lock)`. That the token is checked at the resource, and that the consensus protocol is correct, is O for the checker: cite a proof harness (kind `static`) |
-| 20 | Time and clock skew | T/O | `claim { never billing uses clock(kind=wall); }` (CLAIM004) today. The skew magnitude is a runtime fact: a statement-form `assumed "..." ... until=` |
+| 19 | Leader election, locks, leases, fencing | A/O | `offers exclusion = fenced;` on the lock service, `needs exclusion >= fenced;` on the step, slot `fencing` of `store.write(op="lock")`. That the token is checked at the resource, and that the consensus protocol is correct, is O for the checker: cite a proof harness (kind `static`) |
+| 20 | Time and clock skew | T/O | `claim { never billing uses clock(kind="wall"); }` (CLAIM004) today. The skew magnitude is a runtime fact: a statement-form `assumed "..." ... until=` |
 | 21 | Observability: a critical step emits an audit event | A | `claim { always play.system.charges uses audit.emit; }` (CLAIM006), the dual of `never` |
 | 22 | Disaster recovery: RTO, RPO | A/O | `offers rpo = 5 min; offers rto = 30 min;`. RPO binds to backup or replication config (GUAR003). RTO is only ever measured by a drill: class C, and the honest static state is Unresolved (section 5) |
 | 23 | Third-party SaaS | T | `actor psp : external { in node psp_api; }`, `node psp_api : foreign { kind external; }`, `step psp.authorizes : open { ok, declined };`, `may net.connect("api.psp.example")` |
@@ -113,7 +113,7 @@ Every unknown is an Unresolved that gates. The exits are the ones every evidence
 | A clause per property (`consistency`, `conflict`, `shards`, `keyed_by`, `retention`, `rto`, `stampede_guard`, `partitions`, `drain`, `slo`, `scale_on`: the set of tickets ~G99DAXB, ~43DYKWJ, ~JFZHKS8) | fifteen words that each need a parser branch, a doc row and a rule. Each is one `offers` over a pack dimension; a new product then costs a TOML row |
 | `store`, `channel`, `topic`, `region`, `tenant`, `saga`, `flag` entity kinds | node kinds and step outcomes already carry them |
 | A `guarantee` claim family | a claim is written apart from the node, so a forgotten claim is silent; `offers` on the node is the declaration and GUAR001 makes its absence visible at the point of need |
-| Constraining each client grant (`may store.write(history_eu, consistency=[quorum, all])`) as the only mechanism | works today with pack slots and stays legal, but every client restates the store's promise; the offer on the store is written once |
+| Constraining each client grant (`may store.write(history_eu, consistency:["quorum", "all"])`) as the only mechanism | works today with pack slots and stays legal, but every client restates the store's promise; the offer on the store is written once |
 | `always ... on every path`, temporal operators, a rollout or deployment DSL | not statically honest (section 5) |
 | A typed `slo` clause | it is `bound latency` or `bound rate` |
 
@@ -130,7 +130,7 @@ dimension residency { values eu, us; carried from Pii; }
 node cdn_edge      : foreign       { kind gateway; }
 node origin_shield : authenticated { kind gateway; owns "edge/shield/**"; config "infra/cdn/*.tf"; }
 node origin        : trusted       { kind store; clearance Internal; config "infra/origin/*.tf"; }
-node playback      : trusted { owns "svc/playback/**"; offers residency = eu; may store.write(history_eu) at "svc/playback/dao.py::ViewDao.*"; may store.write(events, op=publish); ... }
+node playback      : trusted { owns "svc/playback/**"; offers residency = eu; may store.write(history_eu) at "svc/playback/dao.py::ViewDao.*"; may store.write(events, op="publish"); ... }
 node homepage      : trusted { owns "svc/home/**"; may store.read(home_cache); may store.write(home_cache); may flag.read("recs_v2") until=2027-03-01 because="rollout"; ... }
 node billing       : trusted { owns "svc/billing/**"; may net.connect("api.psp.example"); may audit.emit; ... }
 node psp_api       : foreign { kind external; }
@@ -159,7 +159,7 @@ contract play_event { shape "schemas/play_event.avsc::PlayEvent"; versioning sch
 claim shield_only    { noflow cdn_edge -> origin; }
 claim start_budget   { bound latency play.playback_start <= 2 s; }
 claim charge_audited { always play.system.charges uses audit.emit; }
-claim no_wall_clock  { never billing uses clock(kind=wall); }
+claim no_wall_clock  { never billing uses clock(kind="wall"); }
 
 system play {
   on_fault retry max 2 else propagate { verified_by "tests/fault/test_restart.py::test_retry_then_propagate"; }

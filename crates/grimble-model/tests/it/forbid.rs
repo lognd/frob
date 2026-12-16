@@ -67,7 +67,7 @@ fn except_narrower_atom_parses() {
 // frob:tests crates/grimble-model/src/parse.rs::parse_file
 #[test]
 fn except_named_arg_parses() {
-    let got = forbids("forbid fs.write except fs.write(tmp:\"**\", \"a\");");
+    let got = forbids("forbid fs.write except fs.write(tmp=\"**\", \"a\");");
     let Some(ForbidExcept::Atom { args, .. }) = &got[0].except else {
         panic!("{:?}", got[0].except);
     };
@@ -100,7 +100,7 @@ fn forbid_round_trips_through_the_formatter() {
         "forbid ffi except via \"src/parse.rs::bounded_parse\";",
         "forbid ffi except via \"src/parse.rs::bounded_parse\" at \"src/**\";",
         "forbid fs.write except fs.write(\"tmp/**\") because=\"scratch only\";",
-        "forbid fs.write except fs.write(tmp:\"**\", \"a\");",
+        "forbid fs.write except fs.write(tmp=\"**\", \"a\");",
         "forbid net at \"src/core/**\";",
     ] {
         let text = format!(

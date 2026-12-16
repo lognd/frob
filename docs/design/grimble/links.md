@@ -101,7 +101,7 @@ A **port** is one fact: `(unit, site line, mechanism, direction out|in, key: val
 |---|---|---|---|---|---|
 | `http` | data | yes | client call (`net.connect`), method and path | route registration | method equal; path template segment by segment (the existing `match_segments`); open base URL is May |
 | `rpc` | data | yes | stub call | service method registration | `package.Service/Method` equal |
-| `queue` | data | no | publish (`store.write(op=publish)`), topic | subscribe decorator or consumer config | name equal after folding; a pattern subscription is May |
+| `queue` | data | no | publish (`store.write(op="publish")`), topic | subscribe decorator or consumer config | name equal after folding; a pattern subscription is May |
 | `event` | control | yes | `emit(name)` | `on(name, f)` | name equal and both sites resolve to the same bus binding |
 | `db` | data | yes | SQL or ORM write, `table` | trigger or procedure DDL | table equal and the trigger's event covers the write's verb |
 | `di` | control | yes | call on a receiver whose declared type is T | provider or binding for T | `to`'s class implements T; one binding per profile |
@@ -174,7 +174,7 @@ The key is not free text. It is the value of the mechanism's key slot, extracted
 ```
 link payout_queue : queue   data, async   declared   owner lognd until 2027-03-01   approved 2026-12-15 by reviewer:rev-a
   from   api/ledger/withdraw.py::debit   L41  queue.publish(os.environ["PAYOUT_TOPIC"], payout)   node api
-         atom store.write(payouts, op=publish): allowed by `may store.write(payouts)`
+         atom store.write(payouts, op="publish"): allowed by `may store.write(payouts)`
          key  unknown (arg-unresolved: env)                         <- ASSUMED equal to "payouts"
   to     api/payout.py::send             L12  @subscribe("payouts")                                node api
          key  "payouts" (literal)                                    checked
@@ -232,7 +232,7 @@ A link is an entry in the hop table (`call_hops` in `caps.rs`), so `propagate_cr
 | | Control class (`di`, `reflect`, `plugin`, `event`, `ffi`, `other`) | Data class (`http`, `rpc`, `queue`, `db`, `spawn`) |
 |---|---|---|
 | means | `from` runs `to` | `from` hands data to `to`, which runs under its own authority |
-| capability uses of `to` | **carried to `from`'s owner** exactly as a proven call hop (CAP 6.2): judged against that node's grants, provenance `via link NAME`. A `provides` boundary at `to` stops it as for a call | **not carried**. But the gap site must itself be a use of the mechanism's atom (`store.write(op=publish)`, `net.connect`, `process.spawn`), judged normally under `from`'s grants. No port, no link |
+| capability uses of `to` | **carried to `from`'s owner** exactly as a proven call hop (CAP 6.2): judged against that node's grants, provenance `via link NAME`. A `provides` boundary at `to` stops it as for a call | **not carried**. But the gap site must itself be a use of the mechanism's atom (`store.write(op="publish")`, `net.connect`, `process.spawn`), judged normally under `from`'s grants. No port, no link |
 | the gap site | stays a gap (rule 3): CAP008 at the site is not discharged by the link | decided by its atom's slots as today |
 | ends in two nodes | SYS015 unless a flow joins them, as for any cross-node hop (chains 14.2) | the same; and the flow's `transport`, when written, must agree with the mechanism |
 | labels | none of its own: the label is the carrying flow's (never restated) | the same. FLOW001 and FLOW002 run on that flow, so a `Pii` payload across a queue is the flow's `label Pii`, derived critical (ES 5), and a trust change needs its `boundary` |

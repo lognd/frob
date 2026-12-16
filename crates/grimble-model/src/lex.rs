@@ -53,6 +53,20 @@ pub enum Punct {
     Star,
 }
 
+/// THE separator between a slot name and its value in an argument list (`host="x"`). Every
+/// place that parses, prints or documents a named argument goes through this one definition, so
+/// the spelling is changed here and nowhere else (LANGUAGE.md 7.1).
+pub const SLOT_SEP_PUNCT: Punct = Punct::Eq;
+
+/// The text of [`SLOT_SEP_PUNCT`].
+pub const SLOT_SEP: &str = SLOT_SEP_PUNCT.text();
+
+/// A named slot as the language prints it: `NAME` + separator + `VALUE` (value already quoted).
+#[must_use]
+pub fn slot_text(name: &str, value: &str) -> String {
+    format!("{name}{SLOT_SEP}{value}")
+}
+
 impl Punct {
     /// The spelling of the token.
     pub const fn text(self) -> &'static str {

@@ -974,6 +974,7 @@ fn what_t(w: &ClaimWhat, sp: Span) -> T {
             subject,
             atom,
             args,
+            ..
         } => {
             let mut operands = vec![
                 reference(&subject.written(), subject.span),

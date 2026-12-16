@@ -951,11 +951,23 @@ impl<'a> Checker<'a> {
         for a in &m.args {
             let problem = match kind {
                 None => Some(format!("`{}` takes no arguments", m.atom.written())),
+                Some(k)
+                    if m.slots
+                        .iter()
+                        .any(|sl| !k.slot_names().contains(&sl.name.text.as_str())) =>
+                {
+                    Some(format!(
+                        "`{}` takes {}: its named slot is `{}`",
+                        m.atom.written(),
+                        k.describe(),
+                        k.slot_names().join("`, `")
+                    ))
+                }
                 Some(k) => crate::args::validate(k, &a.value).err().map(|why| {
                     format!(
-                        "`may {}(\"{}\")`: {} is expected, but {why}",
+                        "`may {}({})`: {} is expected, but {why}",
                         m.atom.written(),
-                        a.value,
+                        crate::args::render_arg(k, &a.value),
                         k.describe()
                     )
                 }),
@@ -985,6 +997,7 @@ impl<'a> Checker<'a> {
         let Some(canonical) = gob_ir::registry::canonical(&m.atom.name) else {
             return;
         };
+        let open = crate::lex::slot_text("host", "\"*\"");
         let mut problem = None;
         if !canonical.contains('.') && gob_ir::registry::family(canonical).len() > 1 {
             problem = Some(format!(
@@ -992,14 +1005,14 @@ impl<'a> Checker<'a> {
             ));
         } else if canonical == "net.connect" && m.args.is_empty() {
             problem = Some(format!(
-                "`may {written}` with no argument allows every host and port; name the host, or write `\"*\"` with `until=`"
+                "`may {written}` with no argument allows every host and port; name the host, or write `{open}` with `until=`"
             ));
         } else if canonical == "net.connect"
             && m.args.iter().any(|a| a.value == crate::args::ANY_HOST)
             && m.until().is_none()
         {
             problem = Some(format!(
-                "`may {written}(\"*\")` is the open network grant and needs an `until=` date"
+                "`may {written}({open})` is the open network grant and needs an `until=` date"
             ));
         }
         if let Some(msg) = problem {

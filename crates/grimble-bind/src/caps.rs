@@ -3412,10 +3412,12 @@ fn list(uses: &[&Use]) -> String {
 fn suggested_grant(packs: &BTreeMap<String, PackPin>, u: &Use) -> String {
     let arg = match (use_arg_kind(packs, &u.atom), u.arg.as_deref()) {
         (Some(kind), Some(a)) => grimble_model::args::suggest_arg(kind, a)
-            .map(|a| format!("({a:?})"))
+            .map(|a| format!("({})", grimble_model::args::render_arg(kind, &a)))
             .unwrap_or_default(),
         // a network grant must name its host; the placeholder is for the reviewer to fill in
-        (Some(ArgKind::Host), None) => "(\"<host>\")".to_owned(),
+        (Some(ArgKind::Host), None) => {
+            format!("({})", grimble_model::lex::slot_text("host", "\"<host>\""))
+        }
         _ => String::new(),
     };
     let at = if u.qual.is_empty() {
@@ -4003,9 +4005,13 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                 }
             }
             for ((atom, observed, granted), us) in by_arg {
+                let kind = use_arg_kind(cx.packs, atom);
                 let allowed = granted
                     .iter()
-                    .map(|a| format!("{a:?}"))
+                    .map(|a| match kind {
+                        Some(k) => grimble_model::args::render_arg(k, a),
+                        None => format!("{a:?}"),
+                    })
                     .collect::<Vec<_>>()
                     .join(", ");
                 match observed {
@@ -6541,7 +6547,7 @@ def safe():
         };
         let bare = run("forbid process.spawn;");
         assert!(!bare.is_empty());
-        let named = run("forbid process.spawn except process.spawn(tmp:\"**\");");
+        let named = run("forbid process.spawn except process.spawn(tmp=\"**\");");
         assert_eq!(named.len(), bare.len(), "{named:?}");
     }
 

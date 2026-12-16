@@ -31,6 +31,7 @@ mod roundtrip;
 mod rules;
 mod selector_depth;
 mod selectors;
+mod slots;
 mod small_api;
 mod spec_citations;
 mod stability;

@@ -102,6 +102,7 @@ ParsedFile {
                                     },
                                 },
                                 args: [],
+                                slots: [],
                                 at: Some(
                                     Sel {
                                         text: "\"crates/app/**\"",
@@ -198,6 +199,7 @@ ParsedFile {
                                     },
                                 },
                                 args: [],
+                                slots: [],
                                 at: Some(
                                     Sel {
                                         text: "\"crates/app/tests/**\"",

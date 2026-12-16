@@ -108,7 +108,7 @@ This is the `mut` and `Send` part: declaring changes what callers must do.
 | **conflict variant** | an optimistic `exclusive` step must declare `conflict` (PLAN067), so every scenario that uses it needs an arm for it (MDL022), and an arm that retries needs the step `idempotent` (PLAN016) | the scenario's `handle` or `fails with` |
 | **suspension** | a unit that may suspend (it is async, or reaches a blocking atom) makes every caller a suspending unit | a spawn or offload boundary (`spawn_blocking`, `to_thread`, an executor) |
 | **cancellation** | a unit with a cancellation parameter obliges its callees: each callee that accepts one must be passed it (RACE007) | a unit that reaches no `net`, `store` or `process.spawn` atom |
-| **serial proof** | `forbid thread;` on a node makes any `thread(op=spawn)` use in its owned set CAP001, so the narrowing of 3.2 cannot rot silently | - |
+| **serial proof** | `forbid thread;` on a node makes any `thread(op="spawn")` use in its owned set CAP001, so the narrowing of 3.2 cannot rot silently | - |
 
 ### 3.5 Considered and not added
 
@@ -119,7 +119,7 @@ This is the `mut` and `Send` part: declaring changes what callers must do.
 | `concurrent { a; b }` / fork-join in a chain (open question 13) | a real gap (4.4), but it needs arms and error sets for two branches; deferred, and it fails closed meanwhile (decision 5) |
 | `serial`, `threadsafe`, `guarded_by` as keywords | the first is derived (3.2); the second is the absence of RACE findings; the third is the `lock(G)` row |
 | `async` on a step | a code fact (5.1); a model that restated it would drift |
-| `detached` | a slot: `may thread(op=spawn, join=detached) at "..." because="..."` (5.1). Deny by default already gives it teeth |
+| `detached` | a slot: `may thread(op="spawn", join="detached") at "..." because="..."` (5.1). Deny by default already gives it teeth |
 
 ## 4. Rules
 
@@ -144,12 +144,12 @@ The **span** is, per state item, from the first read whose value reaches the wri
 | PLAN060, PLAN063 (SP, widened) | A / B | 4.3 | - |
 | RACE001 `shared-undeclared` | B | 3.3; reasons `global`, `field`, `captured`, `unsafe-type` | context roots incomplete (Q3) or an access through `reflect`/`ffi`/`unsafe`: Unresolved, required |
 | RACE002 `discipline-violated` | B | an access to a `shared` item outside its discipline at a context root; `atomics-compound`; a write after init to `immutable`; a second context on `confined` | a guard expression that does not resolve to one symbol: Unresolved |
-| RACE003 `guard-across-suspension` | B | a guard region contains a suspension point and either the guard is a blocking (thread) lock or the suspended callee reaches `net.connect`, `process.spawn` or `clock(kind=sleep)`. An async lock held across a local await is what such a lock is for and is not reported | a guard released on a path the adapter cannot scope |
-| RACE004 `blocking-in-async` | B | an async unit reaches, with no offload boundary between, a blocking row: a sync `net`, `fs`, `store` or `process.spawn` callee, `clock(kind=sleep)` in its blocking form, a sync-over-async wait (`.Result`, `.Wait()`, `block_on`, `run_until_complete`) | a callee with no vocabulary row is not blocking (stated limit, section 10) |
+| RACE003 `guard-across-suspension` | B | a guard region contains a suspension point and either the guard is a blocking (thread) lock or the suspended callee reaches `net.connect`, `process.spawn` or `clock(kind="sleep")`. An async lock held across a local await is what such a lock is for and is not reported | a guard released on a path the adapter cannot scope |
+| RACE004 `blocking-in-async` | B | an async unit reaches, with no offload boundary between, a blocking row: a sync `net`, `fs`, `store` or `process.spawn` callee, `clock(kind="sleep")` in its blocking form, a sync-over-async wait (`.Result`, `.Wait()`, `block_on`, `run_until_complete`) | a callee with no vocabulary row is not blocking (stated limit, section 10) |
 | RACE005 `lock-order` | B | a cycle in the acquire-while-holding graph over resolved guards | two guards of one class taken in one span (`locks[a]`, `locks[b]`): Unresolved unless the keys are ordered by a comparison the fold can see |
-| RACE006 `task-dropped` | B | a call of a Must-resolved async unit, or a spawn site, whose handle is neither awaited, joined, returned, passed on nor stored in a joined or supervised set; and a `join=detached` spawn whose target reaches a state-changing atom without a grant | callee async-ness unknown: Unresolved only when the result is discarded as a bare expression statement |
+| RACE006 `task-dropped` | B | a call of a Must-resolved async unit, or a spawn site, whose handle is neither awaited, joined, returned, passed on nor stored in a joined or supervised set; and a `join="detached"` spawn whose target reaches a state-changing atom without a grant | callee async-ness unknown: Unresolved only when the result is discarded as a bare expression statement |
 | RACE007 `cancel-not-propagated` | B | a unit with a cancellation parameter (`context.Context`, `CancellationToken`, `AbortSignal`) calls a callee that accepts one and passes a fresh root (`context.Background()`, `CancellationToken.None`) or nothing. For SP `within`: the timeout **abandons** instead of cancelling (`Promise.race`, `Task.WhenAny`, `select` on a timer) and the abandoned unit reaches a state-changing atom: PLAN063 `abandoned-on-timeout` | - |
-| RACE008 `unbounded-growth` | B | a spawn site inside a loop or under a `many` root with no bound that folds (pool size, semaphore, `thread(count=)`); a queue or channel constructed with no capacity; a unit that publishes to a key it consumes (a requeue cycle in the hop table) with no attempt bound, or with a bound above the model's `retry max` | a bound from config is May; from the environment Unresolved (CAP008 shape) |
+| RACE008 `unbounded-growth` | B | a spawn site inside a loop or under a `many` root with no bound that folds (pool size, semaphore, `thread(count:)`); a queue or channel constructed with no capacity; a unit that publishes to a key it consumes (a requeue cycle in the hop table) with no attempt bound, or with a bound above the model's `retry max` | a bound from config is May; from the environment Unresolved (CAP008 shape) |
 
 Decided findings take `accept RULE at=... owner=ID until=DATE because="..."`; Unresolved ones do not take a bare `accept` (EXC016, EF decision 10). The first exits are declarations that decide the finding: a grant with the slot left open, or a `shared` declaration. Otherwise the one wording of EF applies: an undecided verdict never passes by default; it is discharged by an ordinary direct counting test, by a written `verified_by sorry`, or by an `accept` that carries a `reason=` code and a live independent approval at its class's tier ([independent-approval.md](independent-approval.md) 4).
 
@@ -229,7 +229,7 @@ Kinds stay as they are; nothing is added to EF's set.
 | Defeater | Decided when |
 |---|---|
 | `not-overlapped` | the test's calls of the bound unit are sequential: no two are started through a spawn-vocabulary site or an exploration harness before the first is joined. A sequential test of an overlap claim is vacuous by construction |
-| `sleep-synchronized` | the order between the overlapped calls, or between them and the assertion, is set by a `clock(kind=sleep)` use in test code instead of a join, barrier, latch, event or the harness. A sleep proves nothing on a loaded machine and hides the race on a fast one; the exit is to join |
+| `sleep-synchronized` | the order between the overlapped calls, or between them and the assertion, is set by a `clock(kind="sleep")` use in test code instead of a join, barrier, latch, event or the harness. A sleep proves nothing on a loaded machine and hides the race on a fast one; the exit is to join |
 | `asserts-before-join` | the assertion does not follow the join of every overlapped call (LK's `asserts-before-hop`, generalised) |
 | `single-key` | every overlapped call uses a different key for the contended item (two transfers on disjoint accounts): nothing contends |
 
@@ -258,7 +258,7 @@ Additions to SP 7.1 (the route for withdrawal wraps its handler in a 5 s timeout
 node ledger : trusted { kind store;  clearance Secret;  config "infra/db/postgres.tf";
   offers isolation = read_committed;  offers versioning = row;  offers instances = 4; }
 node api : trusted { owns "api/**";  ...
-  may thread(op=spawn, join=joined, count=8) at "api/ledger/transfer.py::*" because="debit and credit legs are gathered";
+  may thread(op="spawn", join="joined", count=8) at "api/ledger/transfer.py::*" because="debit and credit legs are gathered";
   shared fx_rates = "api/fx/rates.py::_RATES" : lock("api/fx/rates.py::_LOCK");
 }
 step system.debits         : { ok, insufficient, conflict } idempotent atomic exclusive { compensate system.refunds; }
@@ -314,7 +314,7 @@ Corpus case `race_bank` holds section 8; every slice adds rows to it. No slice s
 | # | Slice | Needs | Acceptance |
 |---|---|---|---|
 | C0 | Facts: `async` flag, `Suspend` sites, `Spawn` sites with the handle-use fact, for Python and TypeScript, then Rust, Go, C#, Java; the `thread` atom's first rows with `join` and `count` | nothing | per language, a fixture lists every await and spawn site, none dropped; `forbid thread;` on a node with a spawn is CAP001; a language without rows reports `no-detector`, never clean |
-| C1 | RACE006, RACE008 | C0; LK K0 for the requeue cycle | cheats 3 and 5; an awaited, returned or stored-and-joined handle gives no finding; `may thread(op=spawn, join=detached) at ...` passes a detached metrics task; on this repository's own Rust code, zero RACE006 a reviewer judges wrong |
+| C1 | RACE006, RACE008 | C0; LK K0 for the requeue cycle | cheats 3 and 5; an awaited, returned or stored-and-joined handle gives no finding; `may thread(op="spawn", join="detached") at ...` passes a detached metrics task; on this repository's own Rust code, zero RACE006 a reviewer judges wrong |
 | C2 | `Guard` regions; RACE003, RACE004 | C0 | cheat 2 in both lock kinds; an `asyncio.Lock` around a local await gives nothing; `to_thread` and `spawn_blocking` stop RACE004; an unscoped manual release is Unresolved |
 | C3 | `shared`: parse, fmt, `StateAccess`, the lockset walk, RACE001, RACE002, propagation of `needs-guard`, the premises certificate | C0, C2 | `fx_rates` proven with Q1-Q3 printed by `explain`; removing the lock at one site is RACE002 with the path from a root; a helper that touches the item without the lock is clean while its callers hold it; adding `getattr` on the module voids the proof (Q2) and the verdict reads undecided, not passed; init-only globals need no declaration |
 | C4 | `exclusive`: grammar, PLAN066, PLAN067, the verdicts of 4.1, `for exclusive` | SP slices 0 and 3; DS D1, D2 | cheats 1 and 4; `moves_funds` proven by guard; deleting the word fires PLAN066; an ORM flush is undecided and PLAN006 asks for evidence; property test over `judge`: no undecided verdict yields `met` |

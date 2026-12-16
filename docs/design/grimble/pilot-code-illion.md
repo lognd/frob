@@ -99,11 +99,11 @@ node grader : trusted {
   forbid reflect;
   forbid deserialize except via "grader/src/envelope.rs::decode";   // SPEC: the queue envelope only, never the submission
   may fs.read("problems/**") because="problem versions are content-addressed files baked into the worker image";
-  may clock(kind=monotonic) at "grader/src/parse.rs::bounded_parse"
+  may clock(kind="monotonic") at "grader/src/parse.rs::bounded_parse"
     because="a wall budget for the C parser; a budget hit is an infrastructure fault that is retried, never a verdict";   // PROPOSED: slot value `monotonic` is a guess at the pack
   may store.read(problem_hidden) at "grader/src/problems.rs::load";               // SPEC: SP `store.read`
-  may store.read(submission_queue, op=consume) at "grader/src/worker.rs::run";    // SPEC: DS 3.4 `op=consume`
-  may store.write(verdict_store, op=insert) at "grader/src/worker.rs::record";    // PROPOSED: `op=insert` is the put-if-absent spelling
+  may store.read(submission_queue, op="consume") at "grader/src/worker.rs::run";    // SPEC: DS 3.4 `op="consume"`
+  may store.write(verdict_store, op="insert") at "grader/src/worker.rs::record";    // PROPOSED: `op="insert"` is the put-if-absent spelling
   shared problem_cache = "grader/src/cache.rs::PROBLEMS" : immutable;            // SPEC: CC 3.1; a version is a content hash, never edited
 }
 
@@ -124,7 +124,7 @@ node leaderboard : trusted {
   kind component;
   clearance Internal;
   owns "leaderboard/**";
-  may store.write(score_store, op=incr) at "leaderboard/src/count.rs::add_solve";     // SPEC; `incr` is proven by shape (CC 4.1)
+  may store.write(score_store, op="incr") at "leaderboard/src/count.rs::add_solve";     // SPEC; `incr` is proven by shape (CC 4.1)
 }
 
 node score_store : trusted { kind store; clearance Internal; offers isolation = serializable; offers versioning = row; offers instances = 1; }
@@ -466,7 +466,7 @@ A subtle point the model forces out. The parser is a C library with a wall-clock
 
 - the *verdict* may depend only on bytes and on counted work (byte cap, a nesting-depth cap, the node-count budget, ilang fuel);
 - a wall budget is an **infrastructure fault**: the step does not produce a verdict, the queue redelivers, `on_fault retry max 3 else propagate` applies, and the cache is not written;
-- the model states it as the `may clock(kind=monotonic) at "...bounded_parse" because="..."` of 2.1, which makes the exception *one named symbol* and the `grader_has_no_clock` claim a finding the first time anyone uses a clock elsewhere. (As written the claim fails because of that one use; it is stated that way on purpose: the model should show where purity is knowingly broken, then `accept` it with the reason, rather than hide it.)
+- the model states it as the `may clock(kind="monotonic") at "...bounded_parse" because="..."` of 2.1, which makes the exception *one named symbol* and the `grader_has_no_clock` claim a finding the first time anyone uses a clock elsewhere. (As written the claim fails because of that one use; it is stated that way on purpose: the model should show where purity is knowingly broken, then `accept` it with the reason, rather than hide it.)
 
 ## 5. If it becomes very popular: the scale story
 
@@ -485,7 +485,7 @@ Consequences, each of which the model can state or the evidence can check:
 
 | Property | Why it holds | In grimble |
 |---|---|---|
-| **cache and dedupe** | a verdict is a function of the key, immutable, and safe to share across learners and time; popular problems are dominated by repeated and near-repeated submissions | the cache is a store node; `offers versioning = row`; a cache hit is a read, the write is `op=insert` (idempotent by shape) |
+| **cache and dedupe** | a verdict is a function of the key, immutable, and safe to share across learners and time; popular problems are dominated by repeated and near-repeated submissions | the cache is a store node; `offers versioning = row`; a cache hit is a read, the write is `op="insert"` (idempotent by shape) |
 | **stateless workers, scale out by adding them** | no worker holds state; the only shared mutable thing is an immutable problem cache | `shared problem_cache : immutable` (CC 3.1), `forbid fs.write`, `forbid store.write` except the verdict insert; RACE001 clean means no undeclared mutable state |
 | **redelivery and double-grading are harmless** | pure plus insert-if-absent | `idempotent` on `system.grades` with its two evidence items (2.4) |
 | **no hot problem** | the key is a hash, so a queue keyed by it spreads load; a popular problem is many different keys | `offers ordering = per_key` keyed by the submission hash |
@@ -498,7 +498,7 @@ The grader is the easy part. The load that does not shard by pure function is th
 
 | Hot spot | Hazard | Expression today | What stays open |
 |---|---|---|---|
-| **leaderboard counters** | the lost update of `read, add one, write` under concurrent solves | the write is `op=incr` on a store that offers `isolation = serializable` or a row `versioning`: "proven by shape" (CC 4.1), an automatic `static` item. Reads go through `f_board` with `age 30 s;` so staleness is a *declared* promise (GUAR001 checks `needs age <= 30 s;` against it) | top-K and rank are not commutative increments; the recomputation job is a separate step with its own `exclusive` and its own staleness |
+| **leaderboard counters** | the lost update of `read, add one, write` under concurrent solves | the write is `op="incr"` on a store that offers `isolation = serializable` or a row `versioning`: "proven by shape" (CC 4.1), an automatic `static` item. Reads go through `f_board` with `age 30 s;` so staleness is a *declared* promise (GUAR001 checks `needs age <= 30 s;` against it) | top-K and rank are not commutative increments; the recomputation job is a separate step with its own `exclusive` and its own staleness |
 | **streaks** | check-then-act per user: "did they solve yesterday? then streak+1": PLAN066 `plan-check-then-act` fires on any read-then-write of the streak row | the `system.counts_solve` step is `exclusive`; the store write is conditional on the version (`WHERE version = :v`) and maps zero rows to the `conflict` variant, which PLAN067(a) requires to be declared and MDL022 forces an arm for; a retry arm needs `idempotent` (PLAN016) | a cheaper, truer design is **single writer per user**: route events by `user_id` on a per-key ordered queue (`offers ordering = per_key`, `needs ordering >= per_key`). CC 3.2 narrows a *topic* with one partition and one consumer to serial; it has no narrowing for "per key, one consumer per key" (G5) |
 | **auth** | sessions are read-heavy (stateless signed tokens: no shared state); the *refresh-token rotation* is a check-then-act (use once); the *rate limiter* and *lockout counter* are global counters | rotation is an `exclusive` step with a conditional write like a streak; the in-process token bucket is a `shared bucket = ... : lock(G)` item (RACE001, RACE002), which is **per instance**, so it is a stated lie about a global limit unless backed by a store (`offers instances = 1` on the limiter store makes the process-local guard meaningful, PLAN067(b)) | a *distributed* rate limit has no discipline word; it is approximated with a store `incr` and a TTL, and "is the limit enforced within 5%" is not statable |
 | **fan-out of verdict events** | at-least-once duplicates credit a solve twice | `idempotent` on `system.counts_solve` with `for idempotent` evidence; the dedupe key is the submission key | the exactly-once *effect* of a *notification* is out of scope (O in CC 2) |
@@ -556,7 +556,7 @@ What the current language says well, awkwardly, and cannot say, for this product
 | Redelivery safety | `offers delivery = at_least_once` (spec), PLAN016 widened, `idempotent` plus `for idempotent` evidence | one offer produces the obligation on the consumer |
 | Tests do not need the cloud | the `double` item with conformance and the fault case | a fake queue that never redelivers is `double-unverified`, not trusted |
 | Staleness the product accepts | `age 30 s;` on a flow, `needs age <= ...` (spec) | declared and checked, not a comment |
-| A lost update | `exclusive` and PLAN066 to 068 (spec), `op=incr` proven by shape | the hot-spot rules are the concurrency page's own examples |
+| A lost update | `exclusive` and PLAN066 to 068 (spec), `op="incr"` proven by shape | the hot-spot rules are the concurrency page's own examples |
 | Problem evidence | the runner as the evidence unit, `oracle`/`compares`, two kinds for a critical owner | a ranked board is exactly where "critical" should bite |
 
 ### 7.2 Says awkwardly
@@ -616,7 +616,7 @@ Size: **S** a day or two, **M** about a week, **L** several weeks or a design de
 
 ## 8. What this pilot asks for, and does not
 
-- It asks for no new keyword that the existing design pages do not already carry. Everything marked `PROPOSED` is a *slot value* or a *clause position* (`op=insert`, `clock(kind=monotonic)`), not a word.
+- It asks for no new keyword that the existing design pages do not already carry. Everything marked `PROPOSED` is a *slot value* or a *clause position* (`op="insert"`, `clock(kind="monotonic")`), not a word.
 - `forbid`, `offers`, `needs`, `shared`, `exclusive`, `double`, `artifact` and `critical` are spec in draft pages; the pilot uses them as written so that the tickets they sit behind (G1, DS D1, CC, EF 6.2) get a concrete consumer.
 - It decides nothing: levels, techniques and the tiers of section 3 are the pilot's proposal; the owner's constraint (H1 to H3) is the only given.
 - Not done and not claimed: no build, no measurement, no read of any repository other than frob (no lograder), and no check that the model of section 2 parses (this page is not on the `.grmb` path; the CI that parses `design/**` does not read a code fence in a design page).
