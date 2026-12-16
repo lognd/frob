@@ -8,6 +8,8 @@
 //! `#[test]`), `src/bin/`, `build.rs` and integration tests are not verb code.
 
 // frob:ticket 01M5XMN90BZAYHQSK214270F1C
+// frob:ticket 01M9XB26ZD7AJTW37QC77RRRS8
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use gob_languages::{Language, ParseLimits, ParseResult, parse};
@@ -56,7 +58,13 @@ pub fn is_checked_path(rel: &str, presenters: &[String]) -> bool {
 use gob_languages::is_rust_test_attr_text as is_test_attr;
 
 /// Collect print-macro invocations under `node`, skipping test-only items.
-fn walk(node: tree_sitter::Node<'_>, text: &str, path: &Path, out: &mut Vec<Proc002Hit>) {
+fn walk(
+    node: tree_sitter::Node<'_>,
+    text: &str,
+    path: &Path,
+    aliased: &BTreeMap<usize, String>,
+    out: &mut Vec<Proc002Hit>,
+) {
     let mut skip_next = false;
     let mut cursor = node.walk();
     for child in node.children(&mut cursor) {
@@ -74,10 +82,18 @@ fn walk(node: tree_sitter::Node<'_>, text: &str, path: &Path, out: &mut Vec<Proc
             continue;
         }
         if child.kind() == "macro_invocation" {
-            let name = child
-                .child_by_field_name("macro")
-                .map(|m| &text[m.byte_range()])
-                .and_then(|m| m.rsplit("::").next())
+            let written = child.child_by_field_name("macro");
+            // A macro the import system resolves to a std print macro is flagged under any spelling
+            // (`use std::println as say; say!(..)`); one it cannot place keeps its written name, so
+            // an unresolved name is never silently dropped.
+            let name = written
+                .and_then(|m| aliased.get(&m.start_byte()))
+                .map(String::as_str)
+                .or_else(|| {
+                    written
+                        .map(|m| &text[m.byte_range()])
+                        .and_then(|m| m.rsplit("::").next())
+                })
                 .unwrap_or("");
             if PRINT_MACROS.contains(&name) {
                 let pos = child.start_position();
@@ -91,7 +107,7 @@ fn walk(node: tree_sitter::Node<'_>, text: &str, path: &Path, out: &mut Vec<Proc
                 });
             }
         }
-        walk(child, text, path, out);
+        walk(child, text, path, aliased, out);
     }
 }
 
@@ -101,8 +117,15 @@ pub fn scan_text(path: &Path, text: &str) -> Vec<Proc002Hit> {
         debug!(path = ?path, "proc002 skipped: file did not parse");
         return Vec::new();
     };
+    let mut aliased = BTreeMap::new();
+    for u in gob_symbols::path_uses("rust", text) {
+        let name = u.path.strip_prefix("std::").unwrap_or("");
+        if u.call && PRINT_MACROS.contains(&name) {
+            aliased.insert(u.offset, name.to_owned());
+        }
+    }
     let mut hits = Vec::new();
-    walk(tree.root(), text, path, &mut hits);
+    walk(tree.root(), text, path, &aliased, &mut hits);
     hits
 }
 
@@ -118,6 +141,16 @@ mod tests {
         let seen: Vec<_> = hits.iter().map(|h| (h.line, h.name.as_str())).collect();
         assert_eq!(seen, vec![(4, "println"), (5, "eprintln")]);
         assert_eq!(hits[0].col, 5);
+    }
+
+    // frob:ticket 01M9XB26ZD7AJTW37QC77RRRS8
+    // frob:tests crates/gob-check/src/proc002.rs::scan_text
+    #[test]
+    fn an_aliased_print_macro_is_still_flagged_and_an_unknown_one_is_not_dropped() {
+        let src = "use std::println as say;\nfn f() {\n    say!(\"x\");\n    mystery!(\"y\");\n    eprintln!(\"z\");\n}\n";
+        let hits = scan_text(Path::new("x.rs"), src);
+        let seen: Vec<_> = hits.iter().map(|h| (h.line, h.name.as_str())).collect();
+        assert_eq!(seen, vec![(3, "println"), (5, "eprintln")]);
     }
 
     // frob:tests crates/gob-check/src/proc002.rs::scan_text
