@@ -1,0 +1,9 @@
+kind = "create"
+title = "clear the 33 frob check errors failing CI on experimental (COH001 x23, COH002 x2, PATH001 x2, ERR001, MDL013, BASE002, REF001, PM009, REL003)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+at = "2026-12-16T19:05:41Z"
+actor = "lognd"
+rev = 1
