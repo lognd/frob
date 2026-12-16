@@ -1,0 +1,9 @@
+kind = "create"
+title = "LANGUAGE.md: ambient/escalate shown as refused renames, drift test for the MDL000 refusal list"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 2
+at = "2026-12-16T05:11:12Z"
+actor = "lognd"
+rev = 1
