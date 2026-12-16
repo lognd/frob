@@ -1,0 +1,9 @@
+kind = "create"
+title = "clippy: case-insensitive .rs extension check in gob-dev owner_fns test"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 1
+at = "2026-12-16T07:10:39Z"
+actor = "lognd"
+rev = 1
