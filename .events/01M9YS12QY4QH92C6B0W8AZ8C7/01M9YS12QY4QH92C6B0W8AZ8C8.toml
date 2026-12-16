@@ -1,0 +1,9 @@
+kind = "create"
+title = "frob-release: parse versions with gob_version::parse_semver, drop the semver dependency"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 1
+at = "2026-12-16T06:35:54Z"
+actor = "lognd"
+rev = 1
