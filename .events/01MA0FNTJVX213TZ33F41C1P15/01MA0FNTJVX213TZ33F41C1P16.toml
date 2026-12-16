@@ -1,0 +1,9 @@
+kind = "create"
+title = "vmodel slice 1: evidence clauses resolve through the universal model test marker (VMOD014)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+at = "2026-12-16T22:30:57Z"
+actor = "lognd"
+rev = 1
