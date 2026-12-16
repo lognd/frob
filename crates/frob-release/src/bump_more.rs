@@ -9,7 +9,7 @@
 use std::fs;
 use std::path::Path;
 
-use semver::Version;
+use gob_version::parse_semver;
 
 use crate::bump::{BumpError, Edit};
 use crate::{bump_c, bump_dotnet, bump_js, bump_maven};
@@ -49,7 +49,7 @@ fn plan_go(root: &Path) -> Option<Planned> {
     })
 }
 
-// frob:ticket 01M9GMGPW1G2YGVV32K5Y0N6MP
+// frob:ticket 01M9YQ7FZ1A627E7GX9PVS9X7B
 /// Refuse a non-semver `version`, and a downgrade from `current` unless `allow_downgrade`.
 ///
 /// A `current` that is not semver (a four-part .NET version) is not compared.
@@ -58,14 +58,14 @@ fn plan_go(root: &Path) -> Option<Planned> {
 /// [`BumpError::InvalidVersion`] or [`BumpError::Downgrade`].
 pub(crate) fn check(current: &str, version: &str, allow_downgrade: bool) -> Result<(), BumpError> {
     let requested =
-        Version::parse(version).map_err(|_| BumpError::InvalidVersion(version.to_owned()))?;
-    if let Ok(cur) = Version::parse(current)
-        && requested < cur
+        parse_semver(version).map_err(|_| BumpError::InvalidVersion(version.to_owned()))?;
+    if let Ok(cur) = parse_semver(current)
+        && requested.cmp_precedence(&cur).is_lt()
         && !allow_downgrade
     {
         return Err(BumpError::Downgrade {
-            current: cur.to_string(),
-            requested: requested.to_string(),
+            current: cur.raw,
+            requested: requested.raw,
         });
     }
     Ok(())

@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use gob_exec::{Limits, Outcome, Program, Runner, Spec};
-use semver::Version;
+use gob_version::parse_semver;
 use similar::TextDiff;
 use toml_edit::{DocumentMut, InlineTable, Item, Table, TableLike, Value};
 
@@ -364,7 +364,7 @@ fn write_atomic(path: &Path, text: &str) -> Result<(), BumpError> {
     gob_fs::write_atomic(path, text.as_bytes()).map_err(|e| io("write", path, &e))
 }
 
-// frob:ticket 01M9GMGPW1G2YGVV32K5Y0N6MP
+// frob:ticket 01M9YQ7FZ1A627E7GX9PVS9X7B
 /// Plan the bump of a project with no `Cargo.toml`: only `pyproject.toml`'s static version and its `uv.lock`; no Cargo file is touched.
 fn plan_python(
     root: &Path,
@@ -372,7 +372,7 @@ fn plan_python(
     allow_downgrade: bool,
 ) -> Result<(Vec<Edit>, Option<String>), BumpError> {
     let requested =
-        Version::parse(version).map_err(|_| BumpError::InvalidVersion(version.to_owned()))?;
+        parse_semver(version).map_err(|_| BumpError::InvalidVersion(version.to_owned()))?;
     let Some(path) = rel002::wheel_path(root) else {
         return Err(BumpError::NotWorkspace(root.to_owned()));
     };
@@ -384,13 +384,13 @@ fn plan_python(
         }
         Err(e) => return Err(BumpError::Unresolved(vec![format!("{rel} {e}")])),
     };
-    if let Ok(cur) = Version::parse(&current)
-        && requested < cur
+    if let Ok(cur) = parse_semver(&current)
+        && requested.cmp_precedence(&cur).is_lt()
         && !allow_downgrade
     {
         return Err(BumpError::Downgrade {
-            current: cur.to_string(),
-            requested: requested.to_string(),
+            current: cur.raw,
+            requested: requested.raw,
         });
     }
     let old = read(root, &rel)?;
@@ -435,7 +435,7 @@ fn plan(
     Ok((edits, previous))
 }
 
-// frob:ticket 01M9GMGPW1G2YGVV32K5Y0N6MP
+// frob:ticket 01M9YQ7FZ1A627E7GX9PVS9X7B
 /// Plan every Cargo and wheel edit; nothing is written.
 fn plan_manifests(
     root: &Path,
@@ -459,14 +459,14 @@ fn plan_manifests(
         ));
     }
     let requested =
-        Version::parse(version).map_err(|_| BumpError::InvalidVersion(version.to_owned()))?;
-    if let Some(current) = ws.version.as_deref().and_then(|v| Version::parse(v).ok())
-        && requested < current
+        parse_semver(version).map_err(|_| BumpError::InvalidVersion(version.to_owned()))?;
+    if let Some(current) = ws.version.as_deref().and_then(|v| parse_semver(v).ok())
+        && requested.cmp_precedence(&current).is_lt()
         && !allow_downgrade
     {
         return Err(BumpError::Downgrade {
-            current: current.to_string(),
-            requested: requested.to_string(),
+            current: current.raw,
+            requested: requested.raw,
         });
     }
     let mut members = Vec::new();

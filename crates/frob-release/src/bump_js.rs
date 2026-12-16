@@ -13,7 +13,7 @@ use std::fs;
 use std::ops::Range;
 use std::path::Path;
 
-use semver::Version;
+use gob_version::parse_semver;
 use serde_json::Value;
 
 use crate::bump::{BumpError, Edit};
@@ -150,12 +150,12 @@ fn set_string(text: &mut String, path: &[&str], new: &str) -> bool {
     true
 }
 
-// frob:ticket 01M9G9VW81K6XDEQ0FRV954MPJ
+// frob:ticket 01M9YQ7FZ1A627E7GX9PVS9X7B
 /// The requirement that pins `version` the way `spec` pinned the old one: a leading `^`, `~` or `=` is kept.
 /// `None` for anything that is not one exact version (`workspace:*`, a range, a tag, a path).
 fn pin_requirement(spec: &str, version: &str) -> Option<String> {
     let bare = spec.trim_start_matches(['^', '~', '=']);
-    Version::parse(bare).ok()?;
+    parse_semver(bare).ok()?;
     Some(format!("{}{version}", &spec[..spec.len() - bare.len()]))
 }
 
@@ -322,7 +322,7 @@ fn changed(rel: &str, old: String, new: String) -> Option<Edit> {
     })
 }
 
-// frob:ticket 01M9G9VW81K6XDEQ0FRV954MPJ
+// frob:ticket 01M9YQ7FZ1A627E7GX9PVS9X7B
 /// Every JavaScript edit of a bump to `version`, and the root version before it.
 ///
 /// `None` when the root has no `package.json` or it declares no `version`: nothing to bump.
@@ -342,14 +342,14 @@ pub(crate) fn plan(
         return Ok(None);
     };
     let requested =
-        Version::parse(version).map_err(|_| BumpError::InvalidVersion(version.to_owned()))?;
-    if let Ok(cur) = Version::parse(&current)
-        && requested < cur
+        parse_semver(version).map_err(|_| BumpError::InvalidVersion(version.to_owned()))?;
+    if let Ok(cur) = parse_semver(&current)
+        && requested.cmp_precedence(&cur).is_lt()
         && !allow_downgrade
     {
         return Err(BumpError::Downgrade {
-            current: cur.to_string(),
-            requested: requested.to_string(),
+            current: cur.raw,
+            requested: requested.raw,
         });
     }
     let manifest: Value = serde_json::from_str(&root_text).map_err(|e| BumpError::Shape {
