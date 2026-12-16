@@ -1,0 +1,9 @@
+kind = "create"
+title = "Close the silent unbounded-effect causes: function values (C6) and external callees with no vocabulary row (C12) raise findings under fail-closed"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+at = "2026-12-16T22:27:35Z"
+actor = "lognd"
+rev = 1
