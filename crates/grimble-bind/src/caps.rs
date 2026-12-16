@@ -3823,6 +3823,12 @@ fn pass_hint(reason: Reason) -> String {
     )
 }
 
+// frob:ticket 01MA0FCEBK7MC7STV32W98ZZSZ
+/// The hint a decided denial ends with: an `accept` parks it only without a `reason=`.
+fn decided_hint() -> &'static str {
+    "; a decided use is parked only by an `accept` with no `reason=` (a `reason=` accept parks an undecidable use), at a literal `PATH::SYMBOL`"
+}
+
 /// Argument findings keyed by (atom, observed argument or None when unfolded, granted arguments).
 type ByArg<'a> = BTreeMap<(&'a str, Option<String>, Vec<String>), Vec<&'a Use>>;
 
@@ -4087,12 +4093,13 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                         low,
                         level,
                         format!(
-                            "`{}` uses `{atom}` with no grant ({} use(s)): {}{}{}",
+                            "`{}` uses `{atom}` with no grant ({} use(s)): {}{}{}{}",
                             e.anchor,
                             us.len(),
                             sites_and_fixes(cx.packs, &us),
                             advice(atom),
-                            secret
+                            secret,
+                            decided_hint(),
                         ),
                         &anchor,
                         site,

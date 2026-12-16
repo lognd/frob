@@ -1,0 +1,1 @@
+A decided CAP001 finding now says an accept parks it only with no reason= (a reason= accept parks an undecidable use), and the at= docs spell the symbol selector for private fns and fns inside mod tests; symbol pins on carried uses are covered by tests.
