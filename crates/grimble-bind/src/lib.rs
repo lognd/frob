@@ -52,6 +52,7 @@ pub mod plan;
 mod proof_facts;
 pub mod relation;
 pub mod shrink;
+pub mod tickets;
 
 pub mod eval;
 pub mod host;
@@ -326,7 +327,12 @@ fn grants_state(
 )]
 // frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
 pub fn bind(input: &BindInput<'_>) -> Binding {
-    let model = model::load(input.model);
+    let mut model = model::load(input.model);
+    // frob:ticket 01M9ZS7Y3X3FTAXK25GNHG4F3T
+    // A ticket-bounded accept is judged against the ledger; without a readable one it fails closed.
+    if model.has_ticket_exits() {
+        model.stamp_tickets(&tickets::Tickets::read(input.root, input.ledger_dir));
+    }
     let lock_path = input.root.join(gob_lock::file_name(PRODUCT));
     let lock = gob_lock::LockFile::load(&lock_path);
     if model.entities.is_empty() && model.plan.is_empty() {

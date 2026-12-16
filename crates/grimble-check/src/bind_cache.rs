@@ -277,6 +277,20 @@ pub fn digest(root: &Path, entries: &[FileEntry], table: &GrimbleTable) -> Strin
         )
         .as_bytes(),
     );
+    // frob:ticket 01M9ZS7Y3X3FTAXK25GNHG4F3T
+    // A ticket-bounded accept lives while its ticket is open, and an `until=` ends with the day:
+    // closing a ticket or a new day must not reuse a binding that still silences.
+    h.update(b"\0tickets ");
+    h.update(
+        grimble_bind::tickets::Tickets::fingerprint(root, &crate::config::ledger_dir(root))
+            .as_bytes(),
+    );
+    h.update(b"\0today ");
+    h.update(
+        gob_time::Clock::today(&gob_time::SystemClock::pin())
+            .to_string()
+            .as_bytes(),
+    );
     h.finalize().to_hex().to_string()
 }
 

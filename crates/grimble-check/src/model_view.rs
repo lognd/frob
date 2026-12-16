@@ -69,8 +69,11 @@ pub struct ExceptionRow {
     pub because: String,
     /// The `until=` date, if written.
     pub until: Option<String>,
-    /// The `ticket=` value, verbatim and opaque; never set on an `accept`.
+    /// The `ticket=` value, verbatim; on an `accept` it is the exit event (live while the ticket is open).
     pub ticket: Option<String>,
+    /// Why an `accept` of a non-capability rule no longer silences (no exit, expired, ticket closed or unreadable); `None` while live.
+    // frob:ticket 01M9ZS7Y3X3FTAXK25GNHG4F3T
+    pub lapsed: Option<String>,
     /// The binding `gob_rules` matches findings against, when the rule id is well formed.
     pub bound: Option<BoundException>,
     /// A capability exception with `atom=` and no `at=`: it covers every use of the atom in the node (debt-forms.md 6.2).
@@ -181,11 +184,7 @@ fn exception_row(x: &grimble_model::ast::Exception, site: &Site<'_>) -> Exceptio
     };
     let kind = x.kind.keyword();
     let because = attr("because").unwrap_or_default();
-    let ticket = if x.kind == ExcKind::Accept {
-        None
-    } else {
-        attr("ticket")
-    };
+    let ticket = attr("ticket");
     let until = attr("until");
     let atom_wide = grimble_model::check::is_cap_exception_rule(&x.rule.text)
         && attr("atom").is_some()
@@ -203,7 +202,8 @@ fn exception_row(x: &grimble_model::ast::Exception, site: &Site<'_>) -> Exceptio
                 kind: bound_kind(x.kind),
                 rule,
                 reason: because.clone(),
-                ticket: ticket.clone(),
+                // An accept's `ticket=` is its exit, judged by `ModelView::settle`; the rule engine sees none.
+                ticket: ticket.clone().filter(|_| x.kind != ExcKind::Accept),
                 until: until.clone(),
             },
             path: site.cover_file.to_owned(),
@@ -219,6 +219,7 @@ fn exception_row(x: &grimble_model::ast::Exception, site: &Site<'_>) -> Exceptio
         because,
         until,
         ticket,
+        lapsed: None,
         bound,
         atom_wide,
     }
@@ -455,6 +456,29 @@ impl ModelView {
             "model view built"
         );
         view
+    }
+
+    /// Judge every `accept` of a non-capability rule against its exits on `today`: one that lapsed
+    /// (no exit, a passed date, a ticket that is not open) is unbound, so it silences nothing, and
+    /// carries the reason for CAP007. Capability accepts are judged by the binding pass.
+    // frob:ticket 01M9ZS7Y3X3FTAXK25GNHG4F3T
+    pub fn settle(&mut self, today: gob_time::Day, tickets: &grimble_bind::tickets::Tickets) {
+        for e in &mut self.exceptions {
+            if e.kind != "accept" || grimble_model::check::is_cap_exception_rule(&e.rule) {
+                continue;
+            }
+            let standing = e.ticket.as_deref().map(|t| tickets.standing(t));
+            e.lapsed = grimble_bind::tickets::exit_problem(
+                e.until.as_deref(),
+                e.ticket.as_deref(),
+                standing.as_ref(),
+                today,
+            );
+            if e.lapsed.is_some() {
+                tracing::debug!(rule = %e.rule, file = %e.file, "accept lapsed; it silences nothing");
+                e.bound = None;
+            }
+        }
     }
 
     /// The bound exceptions, in the order of [`Self::exceptions`] (rows with a malformed rule id are skipped).

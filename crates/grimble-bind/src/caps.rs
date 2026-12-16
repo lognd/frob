@@ -5213,7 +5213,9 @@ pub fn cap007_inapplicable(model: &crate::model::Model) -> Option<&'static str> 
         e.kind == EntityKind::Node
             && (e.grants.iter().any(|g| g.until.is_some()) || !e.cap_exceptions.is_empty())
     });
-    (!any).then_some("no `may` grant or `accept` carries an `until=` date, so none can expire")
+    (!any).then_some(
+        "no `may` grant or `accept` carries an `until=` date or `ticket=`, so none can expire",
+    )
 }
 
 /// Why CAP009 has no subject: no node carries a CAP001 or CAP002 `accept`.
@@ -5269,12 +5271,11 @@ fn cap007(cx: &Cx<'_>, day: gob_time::Day, out: &mut Output) {
         out.count("CAP007", dated.len() + e.cap_exceptions.len());
         // frob:ticket 01M8MA2XQW5MY4JRABF39CKVKD
         for x in e.cap_exceptions.iter().filter(|x| !x.active(day)) {
-            let until = x.until.as_deref();
-            tracing::debug!(node = %e.anchor, rule = %x.rule, atom = %x.written, ?until, "accept expired");
-            let why = until.map_or_else(
-                || "has no `until=` date; add `until=YYYY-MM-DD` (MDL009 requires a window) or remove it".to_owned(),
-                |u| format!("expired on {u}; renew it in a reviewed change or remove it"),
-            );
+            tracing::debug!(node = %e.anchor, rule = %x.rule, atom = %x.written, until = ?x.until, ticket = ?x.ticket, "accept no longer live");
+            // frob:ticket 01M9ZS7Y3X3FTAXK25GNHG4F3T
+            let why = x
+                .exit_problem(day)
+                .unwrap_or_else(|| "has no live exit".to_owned());
             out.fire(
                 "CAP007",
                 Severity::Error,

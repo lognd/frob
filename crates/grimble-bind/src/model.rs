@@ -221,8 +221,13 @@ pub struct CapException {
     pub written: String,
     /// The canonical atom (an alias such as `exec` resolves to `process.spawn`); the written name when unregistered.
     pub atom: String,
-    /// The `until=` date text (`YYYY-MM-DD`); an absent date never silences.
+    /// The `until=` date text (`YYYY-MM-DD`).
     pub until: Option<String>,
+    /// The `ticket=` exit event: the accept is live only while this ticket is open (debt-forms.md 4.2).
+    // frob:ticket 01M9ZS7Y3X3FTAXK25GNHG4F3T
+    pub ticket: Option<String>,
+    /// What the ledger says about `ticket=`; `None` until [`Model::stamp_tickets`] ran, which reads as unavailable.
+    pub standing: Option<crate::tickets::Standing>,
     /// The written `because=` reason.
     pub because: Option<String>,
     /// The `at="SELECTOR"` restriction: the exception silences only uses in the selected files; `None` covers every file.
@@ -269,6 +274,8 @@ impl CapException {
             written,
             atom,
             until: text("until"),
+            ticket: text("ticket"),
+            standing: None,
             because: text("because"),
             at: text("at").and_then(|t| grimble_model::check::parse_exception_at(&t)),
             at_text: text("at"),
@@ -297,12 +304,25 @@ impl CapException {
 }
 
 impl CapException {
-    /// True when the exception still silences on `today`: it carries a well-formed `until=` not yet passed.
+    /// True when the exception still silences on `today`.
+    ///
+    /// It needs an exit: a well-formed `until=` not yet passed and/or a `ticket=` that is open in
+    /// the ledger. With both, the earlier exit wins (either one failing ends it). No exit, a
+    /// malformed date, or a ticket that is closed, missing or unreadable never silences.
+    // frob:ticket 01M9ZS7Y3X3FTAXK25GNHG4F3T
     pub fn active(&self, today: gob_time::Day) -> bool {
-        self.until
-            .as_deref()
-            .and_then(|u| u.parse::<gob_time::Day>().ok())
-            .is_some_and(|until| today <= until)
+        self.exit_problem(today).is_none() && (self.until.is_some() || self.ticket.is_some())
+    }
+
+    /// The reason an exit has fired or cannot be trusted, `None` while every written exit holds.
+    // frob:ticket 01M9ZS7Y3X3FTAXK25GNHG4F3T
+    pub fn exit_problem(&self, today: gob_time::Day) -> Option<String> {
+        crate::tickets::exit_problem(
+            self.until.as_deref(),
+            self.ticket.as_deref(),
+            self.standing.as_ref(),
+            today,
+        )
     }
 }
 
@@ -568,6 +588,26 @@ fn collect_ceilings(root: &LoadedRoot, out: &mut Model) {
 }
 
 impl Model {
+    /// True when some CAP exception rests on a `ticket=` (so the ledger is worth reading).
+    // frob:ticket 01M9ZS7Y3X3FTAXK25GNHG4F3T
+    pub fn has_ticket_exits(&self) -> bool {
+        self.entities
+            .values()
+            .any(|e| e.cap_exceptions.iter().any(|x| x.ticket.is_some()))
+    }
+
+    /// Record each `ticket=` exception's standing in `tickets`.
+    // frob:ticket 01M9ZS7Y3X3FTAXK25GNHG4F3T
+    pub fn stamp_tickets(&mut self, tickets: &crate::tickets::Tickets) {
+        for x in self
+            .entities
+            .values_mut()
+            .flat_map(|e| e.cap_exceptions.iter_mut())
+        {
+            x.standing = x.ticket.as_deref().map(|t| tickets.standing(t));
+        }
+    }
+
     /// Flow anchor to the contract it names; flows without a resolvable `contract` are absent.
     pub fn flow_contracts(&self) -> BTreeMap<String, FlowContract> {
         self.entities

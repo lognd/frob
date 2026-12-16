@@ -183,7 +183,7 @@ accept SYS004 on cli owner=lognd until=2027-01-31 because="one-way import by des
 
 | Kind | Clause | Required attrs | Optional | Notes |
 |---|---|---|---|---|
-| accept | `accept RULE [atom="ATOM"] [at="SEL"] [on REF] owner=ID until=DATE because="..."` | `owner`, `until`, `because` (non-blank) | `atom`, `at`, `reason` | one shape (7.2): who owns the deviation, when it ends, why; a capability rule (CAP001, CAP002) also needs `atom=`; REATTEST compares the entity's Body digest with the attested one (docs/design/shared/rules.md section 10.1) |
+| accept | `accept RULE [atom="ATOM"] [at="SEL"] [on REF] owner=ID (until=DATE or ticket="ULID" or both) because="..."` | `owner`, `because` (non-blank) and one exit, `until` or `ticket` (both: the earlier wins; with only `ticket=` the accept is live while that ticket is open in the ledger, else CAP007 and the finding returns) | `atom`, `at`, `reason`, and the other exit | one shape (7.2): who owns the deviation, when it ends, why; a capability rule (CAP001, CAP002) also needs `atom=`; REATTEST compares the entity's Body digest with the attested one (docs/design/shared/rules.md section 10.1) |
 | defer | `defer RULE [on REF] ticket="ULID" because="..."` | `ticket`, `because` | `until=DATE` | the `ticket` value is an opaque non-empty string to grimble, which checks nothing else (frob checks that it is a full ULID; an abbreviation is frob's DSL002, D178); standalone grimble reports UnresolvedExit |
 | hotfix | `hotfix RULE [on REF] ticket="ULID" because="..."` | `ticket`, `because` | | grimble itself sets no expiry from `[exceptions] hotfix_days` (the frob EXC rules, shared/rules.md, apply it); a hotfix of CAP001 or CAP002 carries `atom=`, `owner=` and `until=` like an accept and obeys the same horizon |
 | baseline | none | | | never written in a .grmb file: pools live in `<product>-ratchet.lock.json` (docs/design/shared/rules.md section 10.2). `grimble graph` synthesizes an `attr(baseline)` node on each entity that a pool key names, for display and for suppressed-finding accounting only; a hand-written `baseline` is MDL000 |
@@ -254,14 +254,15 @@ accept RULE [atom="ATOM"] [at="SEL"] [reason=CODE] [on REF] owner=ID until=DATE 
   the same `owner=` and horizon) that matched no use or grant, and for an
   accept of another rule that parked no finding; MDL013 is not used for
   it (the finding set decides, not the syntax). A key written twice in
-  one clause is MDL013. An accept past its `until=` date is CAP007 and the finding it
-  excused is live again.
+  one clause is MDL013. An accept past its `until=` date, or whose `ticket=` is closed, dropped, missing or
+  unreadable in the ledger, is CAP007 and the finding it excused is live again.
+  An accept with neither `until=` nor `ticket=` is MDL013 (a permanent acceptance).
 - Guard rules cannot be excepted by any exception kind: CAP005, CAP006,
   CAP007, MDL008, MDL013, MDL016 and SYS003. They police the policy
   itself, so excepting them would void it. MDL013 names the fix
   (for CAP006, "remove the grant or raise the node's trust level").
-- No older spelling is accepted: an accept without `owner=` or `until=`
-  is MDL013, with the missing key named.
+- No older spelling is accepted: an accept without `owner=`, or without
+  both `until=` and `ticket=`, is MDL013, with the missing key named.
 - A capability exception (CAP001, CAP002) written inside a `policy` body is
   MDL013: a policy lends only its `may` grants to the nodes that `use` it, so
   an exception there would apply to no node. Write it in the node.

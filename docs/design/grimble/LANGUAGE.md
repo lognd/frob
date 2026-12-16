@@ -199,7 +199,7 @@ The decided vocabulary is four words ([DF 1](debt-forms.md); owner ruling D of [
 | Word | Says | Lifetime | Required keys | Status |
 |---|---|---|---|---|
 | `sorry` | this is owed and not there | temporary: a release ends it | none (`because`, `until`, `ticket`, `owner` optional) | adopted. The fourth position `verified_by sorry` is planned (EF decision 3) |
-| `accept` | this finding is true and stands for now | temporary: a date, optionally a ticket | `owner`, `until`, `because`; `atom=` for CAP001 and CAP002 | adopted. `ticket=` as an earlier exit is planned (DF 4.2) |
+| `accept` | this finding is true and stands for now | temporary: a date, a ticket, or both (earlier wins) | `owner`, `because` and one of `until`, `ticket`; `atom=` for CAP001 and CAP002 | adopted. `ticket=` is an exit: live only while the ticket is open, else CAP007 (DF 4.2) |
 | `exempt` | this rule or atom does not apply here, by decision | permanent: `until=` and `ticket=` are refused | atom form: `for`, `because`. Rule form: `owner`, `because` | atom form adopted (`excuse` refused). Rule form open (DF 8 item 1) |
 | `assumed` | a fact outside the tool's view is taken as true | until its pin changes, or its date | `owner`, `because`; `until` unless something is pinned | adopted on a claim (`because`, `until`, `owner` required today). Statement form and pin rule planned (DF 4.2; DF 8 item 5 open) |
 

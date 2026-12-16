@@ -11,7 +11,7 @@ Short names: LA [language-audit.md](language-audit.md), KR [keyword-renames.md](
 | Word | Says | Lifetime | Mark of the lifetime |
 |---|---|---|---|
 | `sorry` | this is owed and not there | temporary: it blocks a release | the word |
-| `accept` | this finding is true and stands for now | temporary: a date, and optionally a ticket | `until=` is required |
+| `accept` | this finding is true and stands for now | temporary: a date, a ticket, or both | `until=` or `ticket=` is required; with neither it is MDL013 |
 | `exempt` | this rule or atom does not apply here, by decision | permanent | `until=` and `ticket=` are refused |
 | `assumed` | this fact about the world outside the tool's view is taken as true | until its pin changes, or its date | a pin (fingerprint) or `until=`; one of the two must exist |
 
@@ -92,16 +92,25 @@ claim shell_vetted {
 
 ### 4.2 One lifetime rule
 
-> `until=` is the mark of temporary. An `accept` always has one. An `exempt` never has one. An `assumed` has one unless a fingerprint can end it. A `sorry` needs none because a release ends it.
+> An exit is the mark of temporary: `until=` (a date) or `ticket=` (an event). An `accept` always has one of the two. An `exempt` never has one. An `assumed` has one unless a fingerprint can end it. A `sorry` needs none because a release ends it.
 
 | Word | What ends it | Then |
 |---|---|---|
-| `accept` | the date (CAP007); its ticket reaching a terminal state (EXC003); the subject's fingerprint changing (EXC005, the approval goes stale); the finding disappearing (CAP009); with `reason=`, the finding becoming decided | the finding is live again |
+| `accept` | the date (CAP007); its ticket ceasing to be open (CAP007: done, dropped, missing, or the ledger unreadable);  the subject's fingerprint changing (EXC005, the approval goes stale); the finding disappearing (CAP009); with `reason=`, the finding becoming decided | the finding is live again |
 | `exempt` | the subject's fingerprint changing (approval stale); the finding disappearing (CAP009); for the atom form, an observed use (CAP004) | the finding is live again. An age review is a release-time Warn computed from the approval row, never a date in the text (EXC019; the same reasoning as LS 5 rule 6) |
 | `assumed` | pin differs or approval not live (VMOD023); the date, when written | each item that rested on it is a derived `sorry`; a claim that rested on it is Unresolved |
 | `sorry` | written: an edit that supplies the thing. Derived: the marker is removed and the test passes | gone, with no model edit for a derived one |
 
-**Ticket as an event.** `ticket=` on an `accept` is an earlier exit, not a replacement for the date: the exception ends at the ticket's terminal state or at `until`, whichever is first. A date is always required because a ticket may never close, and SR 10 already rules out an exit that is "someone remembers". This is all of `defer`. The 90-day defer age budget (EXC010) is then the `accept_max_days` horizon and needs no rule of its own.
+**Ticket as an event.** An `accept` may end by `ticket=` instead of `until=` (owner ruling 2026-12-16, ticket ~NHG4F3T). The accept needs `ticket=`, `until=` or both; with both, the earlier exit wins. With neither it is a permanent acceptance and MDL013 (`exempt` is the word for permanent). The ticket cannot become a permanent silent bypass because it is a live condition, re-read every run, and every way of not knowing fails closed:
+
+| What the ledger says about `ticket=` | The accept | Finding |
+|---|---|---|
+| an open ticket (not done, no outcome) | silences | none |
+| done or dropped (`fixed`, `done`, `wont-fix`, `duplicate`, `invalid`) | stops silencing; the finding is live again | CAP007: the debt was claimed resolved but is still present |
+| no such ticket, or a malformed id | stops silencing | CAP007: the ledger does not hold it (MDL013 for a malformed id) |
+| no readable ledger | stops silencing | CAP007: not trusted (fails closed) |
+
+grimble reads the ledger from the `[tickets] dir` directory under the repository root (one `.md` file per ticket with a `+++` front matter holding `id`, `category` and `outcome`). A repository that keeps its ledger only on a ref (an orphan branch) has no readable ledger, so a ticket-only accept there never silences until the ledger is checked out at that directory. The `accept_max_days` horizon bounds `until=` only; a ticket-only accept has no date, so closing or dropping the ticket is its only exit and a reviewer asks whether the ticket is the real exit event. This is all of `defer`. The 90-day defer age budget (EXC010) is then the `accept_max_days` horizon and needs no rule of its own.
 
 **`hotfix` is a land, not a word.** What a hotfix adds over a ticketed accept is a short date, a cap on how many are open, and no extension. All three belong to frob: `frob land --hotfix` writes `accept RULE ticket=T until=TODAY+hotfix_days ...` (filing T itself, as today), its land event records the origin, `max_hotfixes_open` counts those events, and the renewal count of 6.1 refuses an extension. Standalone grimble sees an ordinary dated accept, which it can evaluate; today it sees a `hotfix` whose expiry it cannot.
 
@@ -133,11 +142,12 @@ Predicted first reading of a cold reader shown one line. LA's single-sample poll
 | Line | Predicted blind reading | Risk |
 |---|---|---|
 | `exempt SYS004 owner=... because="..."` | "this node is permanently excused from rule SYS004" (LA: `exempt` confirmed; the reverse poll for `excuse` already produced `exempt`) | low. Readers may think the atom form hides uses; CAP004's message must say "exempt code used the atom" |
-| `accept SYS005 ... until=2027-01-20` | "the finding is tolerated until that date" (LA: B pass; R gave `waiver`) | **medium**: without the date, "accepted risk" reads as final in security usage. The required `until=` on the same line is what carries "temporary"; never show an `accept` in docs or messages with the date elided |
+| `accept SYS005 ... until=2027-01-20` | "the finding is tolerated until that date" (LA: B pass; R gave `waiver`) | **medium**: without an exit, "accepted risk" reads as final in security usage. The required `until=` or `ticket=` on the same line is what carries "temporary"; never show an `accept` in docs or messages with the exit elided |
+| `accept ... ticket="..."` (no date) | "tolerated until that ticket is done" | low; MDL013's help names both exits, and CAP007 says which one fired |
 | `accept ... ticket="..." until=...` | "tolerated until the ticket is done or the date" | low; whichever-first must be in MDL013's help |
 | `assumed "..." because= owner=` | "the author asserts this without proof" (LA: pass both ways) | low. A reader may think the tool checks the sentence; `explain` prints `ASSUMED, not checked` |
 | `sorry` | "a placeholder for something unfinished" (LA: B roughly; R `pending`, `owed`) | medium: reads as a comment with no consequence. PLAN015's first words stay "owed:" and the release block is named. Kept by D180 |
-| an undated `accept` | "permanent acceptance" | that reading is right, and the line is MDL013: "an `accept` ends; if this is the design, write `exempt`" |
+| an `accept` with no `until=` and no `ticket=` | "permanent acceptance" | that reading is right, and the line is MDL013: "`accept` requires an exit ... if this is the design, write `exempt`" |
 
 ### 4.6 Teeth
 
@@ -190,7 +200,7 @@ Rule ids. Existing ids and slugs are kept (KR 1; ids freeze at 0.533). EXC018 is
 |---|---|---|
 | MDL000 | unknown word | also `defer`, `hotfix`, `attests`, `excuse`, `excuses`, each naming its replacement |
 | MDL008 | `assumed` keys; `attests` without `assumed`; `excuse` fields | `assumed` without `because` or `owner`, or with neither a pin nor `until`; `exempt` (atom form) fields |
-| MDL013 | malformed exception | same id. New cases: `until=` or `ticket=` on `exempt`; an `accept` with no `until=` (names `exempt`); `exempt` of CAP001/CAP002 (names `may`); `reason=` without `at=`; `accept` or `exempt` of a missing-evidence rule (names `sorry`) |
+| MDL013 | malformed exception | same id. New cases: `until=` or `ticket=` on `exempt`; an `accept` with neither `until=` nor `ticket=` (names `exempt`); `exempt` of CAP001/CAP002 (names `may`); `reason=` without `at=`; `accept` or `exempt` of a missing-evidence rule (names `sorry`) |
 | MDL018 | node `excuses` (reserved, never raised) | retired; the word is MDL000 |
 | CAP004 | template excuse contradicted by an observed use | unchanged; the message says "exempt" |
 | CAP007 | expired grant or exception | unchanged; the one expiry finding for every `.grmb` accept |
@@ -291,7 +301,7 @@ D1 and D2 need nothing from IA. D3's refusals are structural and also independen
 | 1 | Rule-form `exempt` | add it: a permanent exemption of a decided finding, tier `dual`, no date (recommended: it is what makes permanent visible; today it hides inside renewed accepts) | `exempt` stays atom-only; a design-level finding is an `accept` renewed each horizon, and EXC020 is dropped |
 | 2 | `hotfix` | delete the word; `frob land --hotfix` writes a short ticketed `accept` and frob counts the lands (recommended) | keep `hotfix` as a third exception word so the model text itself shows which exceptions were made under pressure |
 | 3 | A vouched unknown | stays `accept ... reason=CODE`, now with `at=` required (recommended: it is the owner's rule and is built on dev-next) | becomes `assumed RULE reason=CODE at=...`: `accept` then means only "true and tolerated" and EXC016 has no exception, at the cost of reworking dev-next |
-| 4 | Event lifetimes | `until=DATE` always, `ticket=` an optional earlier exit (recommended: D160 keeps one type per key, and no exit depends on a ticket closing) | `until=` also takes a ticket or a version (`until=ticket("...")`, `until=version("0.540")`) and the date becomes optional |
+| 4 | Event lifetimes | **Superseded 2026-12-16 by owner ruling**: `until=` or `ticket=` (either or both, earlier wins; 4.2). Originally: `until=DATE` always, `ticket=` an optional earlier exit (D160 keeps one type per key) | `until=` also takes a ticket or a version (`until=ticket("...")`, `until=version("0.540")`) and the date becomes optional |
 | 5 | `assumed` on a claim | date required only where nothing is pinned; statement claims are dated, links and doubles follow LK (recommended) | `until=` required on every claim `assumed`, as MDL008 does today, links excepted |
 | 6 | Code-side directives | `grimble:` / `frob:` directives and `exceptions.toml` take the same two exception words in the same release (recommended: SE 7.1 promises one spelling per file kind over one vocabulary) | `.grmb` only; SR 10 keeps `accept`, `defer`, `hotfix`, `baseline` until frob's own consolidation |
 

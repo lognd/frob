@@ -9,6 +9,15 @@ use grimble_model::ModelFiles;
 const WRITE: &str = "pub fn go(p: &str) {\n    let _ = std::fs::write(p, \"x\");\n}\n";
 
 fn bind_with(model_text: &str, files: &[(&str, &str)]) -> Binding {
+    bind_with_tickets(model_text, files, &[])
+}
+
+/// As [`bind_with`], with ticket files `(id, category, outcome)` written under the `tickets` ledger dir.
+fn bind_with_tickets(
+    model_text: &str,
+    files: &[(&str, &str)],
+    tickets: &[(&str, &str, &str)],
+) -> Binding {
     let dir = tempfile::tempdir().unwrap();
     std::fs::create_dir_all(dir.path().join("design")).unwrap();
     for (rel, text) in files {
@@ -17,6 +26,20 @@ fn bind_with(model_text: &str, files: &[(&str, &str)]) -> Binding {
         std::fs::write(p, text).unwrap();
     }
     std::fs::write(dir.path().join("design/model.grmb"), model_text).unwrap();
+    for (id, category, outcome) in tickets {
+        let p = dir.path().join(format!("tickets/{id}.md"));
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        let outcome = if outcome.is_empty() {
+            String::new()
+        } else {
+            format!("outcome = \"{outcome}\"\n")
+        };
+        std::fs::write(
+            p,
+            format!("+++\nid = \"{id}\"\ncategory = \"{category}\"\n{outcome}+++\nbody\n"),
+        )
+        .unwrap();
+    }
     let walked = gob_walk::walk(dir.path(), &gob_walk::WalkConfig::default()).unwrap();
     let model = ModelFiles::new().with_file("design/model.grmb", model_text.as_bytes().to_vec());
     grimble_bind::bind(&BindInput {
@@ -146,6 +169,118 @@ fn a_symbol_at_never_silences_a_module_level_use() {
     let src = "static X: std::sync::LazyLock<()> = std::sync::LazyLock::new(|| {\n    let _ = std::fs::write(\"a\", \"x\");\n});\n";
     let b = bind_with(&at_model("src/w.rs::go"), &[("src/w.rs", src)]);
     assert_eq!(count(&b, "CAP009"), 1, "{:?}", b.findings);
+}
+
+const TK: &str = "01M9ZS7Y3X3FTAXK25GNHG4F3T";
+
+fn ticket_accept(extra: &str) -> String {
+    model(&format!(
+        "accept CAP001 atom=\"fs.write\" owner=lognd {extra} because=\"legacy\";"
+    ))
+}
+
+fn msg(b: &Binding, rule: &str) -> String {
+    b.findings
+        .iter()
+        .filter(|f| f.rule == rule)
+        .map(|f| f.message.clone())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+// frob:ticket 01M9ZS7Y3X3FTAXK25GNHG4F3T
+// frob:tests crates/grimble-bind/src/caps.rs::cap007
+#[test]
+fn a_ticket_only_accept_silences_while_the_ticket_is_open() {
+    let b = bind_with_tickets(
+        &ticket_accept(&format!("ticket=\"{TK}\"")),
+        &[("src/w.rs", WRITE)],
+        &[(TK, "todo", "")],
+    );
+    assert_eq!(count(&b, "CAP007"), 0, "{:?}", b.findings);
+    assert_eq!(count(&b, "CAP001"), 0, "{:?}", b.findings);
+    assert_eq!(count(&b, "CAP009"), 0, "{:?}", b.findings);
+}
+
+// frob:ticket 01M9ZS7Y3X3FTAXK25GNHG4F3T
+// frob:tests crates/grimble-bind/src/caps.rs::cap007
+#[test]
+fn a_closed_ticket_stops_the_accept_and_is_an_error() {
+    for (category, outcome) in [("done", "fixed"), ("done", "wont-fix")] {
+        let b = bind_with_tickets(
+            &ticket_accept(&format!("ticket=\"{TK}\"")),
+            &[("src/w.rs", WRITE)],
+            &[(TK, category, outcome)],
+        );
+        assert_eq!(count(&b, "CAP007"), 1, "{:?}", b.findings);
+        assert!(
+            msg(&b, "CAP007").contains("closed"),
+            "{}",
+            msg(&b, "CAP007")
+        );
+        assert!(count(&b, "CAP001") >= 1, "the use is enforced again");
+    }
+}
+
+// frob:ticket 01M9ZS7Y3X3FTAXK25GNHG4F3T
+// frob:tests crates/grimble-bind/src/caps.rs::cap007
+#[test]
+fn a_missing_ticket_does_not_silence() {
+    let b = bind_with_tickets(
+        &ticket_accept(&format!("ticket=\"{TK}\"")),
+        &[("src/w.rs", WRITE)],
+        &[("01M9ZS7Y3X3FTAXK25GNHG4F00", "todo", "")],
+    );
+    assert_eq!(count(&b, "CAP007"), 1, "{:?}", b.findings);
+    assert!(msg(&b, "CAP007").contains("does not hold"));
+    assert!(count(&b, "CAP001") >= 1, "{:?}", b.findings);
+}
+
+// frob:ticket 01M9ZS7Y3X3FTAXK25GNHG4F3T
+// frob:tests crates/grimble-bind/src/caps.rs::cap007
+#[test]
+fn an_unreadable_ledger_fails_closed() {
+    let b = bind_with(
+        &ticket_accept(&format!("ticket=\"{TK}\"")),
+        &[("src/w.rs", WRITE)],
+    );
+    assert_eq!(count(&b, "CAP007"), 1, "{:?}", b.findings);
+    assert!(msg(&b, "CAP007").contains("fails closed"));
+    assert!(count(&b, "CAP001") >= 1, "{:?}", b.findings);
+}
+
+// frob:ticket 01M9ZS7Y3X3FTAXK25GNHG4F3T
+// frob:tests crates/grimble-bind/src/caps.rs::cap007
+#[test]
+fn an_accept_with_no_exit_never_silences() {
+    let b = bind_with(&ticket_accept(""), &[("src/w.rs", WRITE)]);
+    assert_eq!(count(&b, "CAP007"), 1, "{:?}", b.findings);
+    assert!(count(&b, "CAP001") >= 1, "{:?}", b.findings);
+}
+
+// frob:ticket 01M9ZS7Y3X3FTAXK25GNHG4F3T
+// frob:tests crates/grimble-bind/src/caps.rs::cap007
+#[test]
+fn with_both_exits_the_earlier_one_wins() {
+    let open = [(TK, "todo", "")];
+    let closed = [(TK, "done", "fixed")];
+    let live = ticket_accept(&format!("until=2999-01-01 ticket=\"{TK}\""));
+    let both = bind_with_tickets(&live, &[("src/w.rs", WRITE)], &open);
+    assert_eq!(count(&both, "CAP007"), 0, "{:?}", both.findings);
+    assert_eq!(count(&both, "CAP001"), 0, "{:?}", both.findings);
+    // The ticket closes before the date: the ticket wins.
+    let ticket_first = bind_with_tickets(&live, &[("src/w.rs", WRITE)], &closed);
+    assert_eq!(
+        count(&ticket_first, "CAP007"),
+        1,
+        "{:?}",
+        ticket_first.findings
+    );
+    // The date passes while the ticket is still open: the date wins.
+    let dated = ticket_accept(&format!("until=2020-01-01 ticket=\"{TK}\""));
+    let date_first = bind_with_tickets(&dated, &[("src/w.rs", WRITE)], &open);
+    assert_eq!(count(&date_first, "CAP007"), 1, "{:?}", date_first.findings);
+    assert!(count(&date_first, "CAP001") >= 1);
 }
 
 // frob:tests crates/grimble-bind/src/caps.rs::cap007

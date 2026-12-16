@@ -2295,9 +2295,11 @@ impl<'a> Checker<'a> {
             _ => {}
         }
         let (mut required, mut optional): (Vec<&str>, Vec<&str>) = match x.kind {
-            // One shape: who owns the deviation, when it ends, and why (audit 16 F3).
-            // The ticket is an earlier exit, never a replacement for the date (debt-forms.md 4.2).
-            crate::ast::ExcKind::Accept => (vec!["because", "owner", "until"], vec!["ticket"]),
+            // One shape: who owns the deviation, why, and how it ends: `until=` (a date), `ticket=`
+            // (the work item, live while it is open) or both, the earlier exit winning (debt-forms.md 4.2).
+            // The exit is checked below: one of the two must be written.
+            // frob:ticket 01M9ZS7Y3X3FTAXK25GNHG4F3T
+            crate::ast::ExcKind::Accept => (vec!["because", "owner"], vec!["until", "ticket"]),
             // Permanent: no date and no ticket (debt-forms.md 4.2).
             crate::ast::ExcKind::Exempt => (vec!["because", "owner"], vec!["at"]),
         };
@@ -2343,17 +2345,27 @@ impl<'a> Checker<'a> {
                     None,
                     file,
                     span,
-                    if *r == "until" {
-                        format!(
-                            "`{}` requires `until=`: an `accept` ends; if this is the design, write `exempt`",
-                            x.kind.keyword()
-                        )
-                    } else {
-                        format!("`{}` requires `{r}=`", x.kind.keyword())
-                    },
+                    format!("`{}` requires `{r}=`", x.kind.keyword()),
                     anchor,
                 );
             }
+        }
+        // frob:ticket 01M9ZS7Y3X3FTAXK25GNHG4F3T
+        // An accept ends: by a date, by its ticket closing, or by whichever comes first.
+        if x.kind == crate::ast::ExcKind::Accept
+            && !x
+                .attrs
+                .iter()
+                .any(|a| matches!(a.key.text.as_str(), "until" | "ticket"))
+        {
+            self.raise(
+                "MDL013",
+                None,
+                file,
+                span,
+                "`accept` requires an exit: `until=YYYY-MM-DD`, `ticket=\"ULID\"` (live while that ticket is open) or both; if this is the design, write `exempt`".to_owned(),
+                anchor,
+            );
         }
         // frob:ticket 01M9XWQH2SAJNKJCZJQ3QM6R8G
         // A vouched unknown names the one site it covers (debt-forms.md 4.4): `reason=` needs `at=`.

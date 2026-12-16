@@ -77,6 +77,46 @@ fn accept_sys005_without_an_expiry_is_an_error() {
     assert!(got[0].contains("until="), "{got:?}");
 }
 
+// frob:ticket 01M9ZS7Y3X3FTAXK25GNHG4F3T
+// frob:tests crates/grimble-model/src/check.rs::check_model
+#[test]
+fn an_accept_with_only_a_ticket_is_well_formed() {
+    let got = exception_findings(
+        "accept CAP001 atom=\"clock\" owner=lognd ticket=\"01M9ZS7Y3X3FTAXK25GNHG4F3T\" because=\"x\";",
+    );
+    assert!(got.is_empty(), "{got:?}");
+}
+
+// frob:ticket 01M9ZS7Y3X3FTAXK25GNHG4F3T
+// frob:tests crates/grimble-model/src/check.rs::check_model
+#[test]
+fn an_accept_with_both_exits_is_well_formed() {
+    let got = exception_findings(
+        "accept CAP001 atom=\"clock\" owner=lognd until=2999-01-01 ticket=\"01M9ZS7Y3X3FTAXK25GNHG4F3T\" because=\"x\";",
+    );
+    assert!(got.is_empty(), "{got:?}");
+}
+
+// frob:ticket 01M9ZS7Y3X3FTAXK25GNHG4F3T
+// frob:tests crates/grimble-model/src/check.rs::check_model
+#[test]
+fn an_accept_with_neither_exit_is_a_permanent_acceptance_and_an_error() {
+    let got = exception_findings("accept CAP001 atom=\"clock\" owner=lognd because=\"x\";");
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert!(got[0].contains("exit"), "{got:?}");
+}
+
+// frob:ticket 01M9ZS7Y3X3FTAXK25GNHG4F3T
+// frob:tests crates/grimble-model/src/check.rs::check_model
+#[test]
+fn a_malformed_ticket_exit_is_an_error() {
+    let got = exception_findings(
+        "accept CAP001 atom=\"clock\" owner=lognd ticket=\"T-12\" because=\"x\";",
+    );
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert!(got[0].contains("ticket"), "{got:?}");
+}
+
 // frob:tests crates/grimble-model/src/check.rs::check_model
 #[test]
 fn accept_without_an_owner_is_an_error() {

@@ -1180,7 +1180,26 @@ impl Product for Grimble {
             &baseline,
         );
         let started = std::time::Instant::now();
-        let view = Arc::new(ModelView::build(&model));
+        let mut view = ModelView::build(&model);
+        // frob:ticket 01M9ZS7Y3X3FTAXK25GNHG4F3T
+        // A lapsed accept (no exit, date passed, ticket not open) silences nothing; the ledger is read only when one rests on a ticket.
+        let tickets = if view
+            .exceptions
+            .iter()
+            .any(|e| e.kind == "accept" && e.ticket.is_some())
+        {
+            grimble_bind::tickets::Tickets::read(
+                &cx.core.root,
+                &crate::config::ledger_dir(&cx.core.root),
+            )
+        } else {
+            grimble_bind::tickets::Tickets::unavailable()
+        };
+        view.settle(
+            gob_time::Clock::today(&gob_time::SystemClock::pin()),
+            &tickets,
+        );
+        let view = Arc::new(view);
         cx.timing.push("model", started.elapsed(), true);
         let started = std::time::Instant::now();
         let digest = bind_cache::digest(&cx.core.root, &cx.core.entries, &table);
@@ -1543,6 +1562,22 @@ impl Product for Grimble {
         // CAP009: a live accept of a non-capability rule that parked nothing is dead policy.
         let today = gob_time::Clock::today(&gob_time::SystemClock::pin());
         let used: BTreeSet<&str> = parks.values().map(String::as_str).collect();
+        // frob:ticket 01M9ZS7Y3X3FTAXK25GNHG4F3T
+        // CAP007: an accept of a non-capability rule whose exit fired (or never existed) no longer silences.
+        for e in &snap.inputs.view.exceptions {
+            if let Some(why) = &e.lapsed {
+                resolved.findings.push(Finding::new(
+                    "CAP007".parse().expect("rule id"),
+                    Severity::Error,
+                    None,
+                    format!(
+                        "`accept {}` on `{}` at {}:{} {why}",
+                        e.rule, e.on, e.file, e.line
+                    ),
+                    &format!("exception/{}/lapsed/{}", e.rule, e.id),
+                ));
+            }
+        }
         for e in &snap.inputs.view.exceptions {
             let live = e
                 .until
