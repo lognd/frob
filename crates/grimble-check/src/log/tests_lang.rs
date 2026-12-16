@@ -1024,3 +1024,14 @@ fn bash_substitution_in_an_unquoted_heredoc_body_is_scanned() {
 fn bash_quoted_heredoc_body_is_literal_text() {
     assert!(sh("cat <<'EOF'\n$(echo hi >&2)\nEOF\n").is_empty());
 }
+
+// frob:ticket 01M9Y82ESFMVZB7ZZJHAPQPMJQ
+// frob:tests crates/grimble-check/src/log/lang_bash.rs::aliased_heads
+#[test]
+fn bash_an_aliased_echo_is_still_direct_output_and_a_quiet_alias_is_not() {
+    assert_eq!(sh("alias say=echo\nsay hi\n"), vec!["sh.echo"]);
+    assert_eq!(sh("alias a=b\nalias b=echo\na hi\n"), vec!["sh.echo"]);
+    assert!(sh("alias ll=ls\nll\n").is_empty());
+    // an `echo` function shadows the alias target, so the use is not the builtin
+    assert!(sh("echo() { :; }\nalias say=echo\nsay hi\n").is_empty());
+}

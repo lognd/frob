@@ -5,7 +5,7 @@
 // frob:ticket 01M63G1MW58WP8VBQ7T6NKDAMD
 // frob:ticket 01M92B4B15NQSQMHXJG8PPGWCD
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use gob_languages::{Language, ParseLimits, ParseResult, parse};
 use tree_sitter::Node;
@@ -54,14 +54,41 @@ enum Redirect {
 /// Functions defined so far whose body produced output (call sites are wrapper atoms).
 struct Walk {
     wrappers: BTreeSet<String>,
+    /// Command-name byte offset to the command it runs when an `alias` renames it (`alias say=echo`).
+    aliased: BTreeMap<usize, String>,
+}
+
+impl Walk {
+    fn new(text: &str) -> Self {
+        Self {
+            wrappers: BTreeSet::new(),
+            aliased: aliased_heads(text),
+        }
+    }
+}
+
+// frob:ticket 01M9Y82ESFMVZB7ZZJHAPQPMJQ
+/// The command-word offsets whose written name an `alias` renames, from the import resolver
+/// (`gob_symbols::path_uses`). A word the resolver cannot place (computed, or a function may shadow
+/// it) is absent, so it keeps its written name and is never dropped.
+fn aliased_heads(text: &str) -> BTreeMap<usize, String> {
+    let mut out = BTreeMap::new();
+    for u in gob_symbols::path_uses("shell", text) {
+        let Some(cmd) = u.path.strip_prefix("sh.") else {
+            continue;
+        };
+        if u.computed || u.maybe || u.spelled.contains('/') || u.spelled == cmd {
+            continue;
+        }
+        out.insert(u.offset, cmd.to_owned());
+    }
+    out
 }
 
 /// Scan one parsed shell script.
 pub fn scan(mut st: State<'_>, root: Node<'_>) -> FileScan {
     bind_named(&mut st, root, "function_definition", &name_field);
-    let mut w = Walk {
-        wrappers: BTreeSet::new(),
-    };
+    let mut w = Walk::new(st.src);
     w.visit(&mut st, root, Cx::default());
     tracing::debug!(file = %st.ctx.path, hits = st.hits.len(), "bash scan done");
     st.finish()
@@ -364,7 +391,10 @@ impl Walk {
     // frob:ticket 01M92B4B15NQSQMHXJG8PPGWCD
     fn command(&mut self, st: &mut State<'_>, n: Node<'_>, cx: Cx, outer: &[Node<'_>]) {
         let name_node = n.child_by_field_name("name");
-        let raw_name = name_node.map(|c| st.txt(c)).unwrap_or_default();
+        let written = name_node.map(|c| st.txt(c)).unwrap_or_default();
+        let raw_name = name_node
+            .and_then(|c| self.aliased.get(&c.start_byte()))
+            .map_or(written, String::as_str);
         let arg_text: Vec<&str> = kids(n)
             .into_iter()
             .filter(|c| {
@@ -492,9 +522,7 @@ impl Walk {
         tracing::debug!(file = %st.ctx.path, depth = st.eval_depth, "following eval or shell -c script");
         let mut inner = State::new(st.group, st.ctx, script);
         inner.eval_depth = st.eval_depth + 1;
-        let mut walk = Walk {
-            wrappers: BTreeSet::new(),
-        };
+        let mut walk = Walk::new(script);
         // `eval` runs in the calling shell: lend its scope (functions shadow, wrappers wrap)
         // and take it back with the script's own bindings dropped.
         let kept = same_shell.then_some(st.frames.len());
