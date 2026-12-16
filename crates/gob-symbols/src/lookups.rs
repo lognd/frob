@@ -59,6 +59,10 @@ const TS_GLOBALS: &[&str] = &[
     "WebSocket",
     "EventSource",
     "RTCPeerConnection",
+    // the DOM / Deno constructors; a program-bound `Worker` (a user class, an import) is never ambient
+    // frob:ticket 01M9Y6ANK3D211XYPH9N51QHSZ
+    "Worker",
+    "SharedWorker",
     "location",
     "document",
     "globalThis",

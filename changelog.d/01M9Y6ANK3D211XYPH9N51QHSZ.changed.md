@@ -1,0 +1,1 @@
+TypeScript and JavaScript `new Worker(..)` and `new SharedWorker(..)` of the ambient DOM/Deno constructors now resolve to the `thread` vocabulary rows, as `new window.Worker(..)` and `new globalThis.Worker(..)` do; a program-bound `Worker` (a user class or an import) is not mistaken for one.
