@@ -2,12 +2,13 @@
 id = "01M8MGJDVM9VQATEZJY5GX5WZB"
 title = "Reading normalized text opens git for every file, tripling frob check time"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "high"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T20:39:59Z"
-updated = "2026-11-29T20:39:59Z"
+updated = "2026-12-16T15:06:09Z"
 labels = ["no-story"]
 scope = ["crates/gob-walk/**"]
 
