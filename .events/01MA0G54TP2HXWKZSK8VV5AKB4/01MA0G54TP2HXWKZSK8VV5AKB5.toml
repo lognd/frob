@@ -1,0 +1,9 @@
+kind = "create"
+title = "A sibling (grimble/crunk) that times out or emits unparsable output fails the gate (fail closed)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+at = "2026-12-16T22:39:19Z"
+actor = "lognd"
+rev = 1
