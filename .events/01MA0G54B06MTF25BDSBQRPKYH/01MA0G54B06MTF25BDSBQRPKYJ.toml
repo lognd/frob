@@ -1,0 +1,9 @@
+kind = "create"
+title = "frob land applies the baseline adopted on the ticket branch, like frob check --ticket, and says so"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+at = "2026-12-16T22:39:18Z"
+actor = "lognd"
+rev = 1
