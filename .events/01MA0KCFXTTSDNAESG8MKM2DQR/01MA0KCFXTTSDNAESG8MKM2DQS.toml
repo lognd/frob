@@ -1,0 +1,9 @@
+kind = "create"
+title = "Ticket-scoped check: scope findings to the ticket diff so pre-existing repo-wide findings do not block a land"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+at = "2026-12-16T23:35:45Z"
+actor = "lognd"
+rev = 1
