@@ -36,6 +36,7 @@ fn fn_names(src: &str) -> Vec<String> {
 /// Every `crate::fn` definition in non-test crate source that matches a row's pattern outside the
 /// row's owners.
 // frob:ticket 01M9XJCJWTVC1DACQKH7GF21NR
+// frob:ticket 01M9YV0Q0Z9NJYSS4WBZ9HEG1V
 fn offenders(rows: &[Row], crates_dir: &Path) -> BTreeSet<(usize, String)> {
     let mut out = BTreeSet::new();
     let Ok(listing) = gob_walk::walk_paths(crates_dir, &gob_walk::WalkConfig::source_scan(&[]))
@@ -43,7 +44,11 @@ fn offenders(rows: &[Row], crates_dir: &Path) -> BTreeSet<(usize, String)> {
         return out;
     };
     {
-        for entry in listing.files.iter().filter(|e| e.path.ends_with(".rs")) {
+        for entry in listing.files.iter().filter(|e| {
+            Path::new(&e.path)
+                .extension()
+                .is_some_and(|x| x.eq_ignore_ascii_case("rs"))
+        }) {
             let mut parts = entry.path.split('/');
             let (Some(krate), Some("src")) = (parts.next(), parts.next()) else {
                 continue;
