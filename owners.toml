@@ -45,7 +45,6 @@ owners = ["gob-languages", "gob-symbols"]
 bans = [
   { crate = "tree-sitter*", allowed = [
     "crunk-ingest",
-    "gob-check",
     "gob-pattern",
     "grimble-bind",
     "grimble-check",

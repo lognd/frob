@@ -1,4 +1,4 @@
-//! PROC002: no print macro in verb code outside the configured presenter crates.
+﻿//! PROC002: no print macro in verb code outside the configured presenter crates.
 //!
 //! A repository-local policy (`[check] output_presenters`): human output goes
 //! through logging, and only the listed presenter crates may write to
@@ -12,7 +12,6 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use gob_languages::{Language, ParseLimits, ParseResult, parse};
 use tracing::debug;
 
 /// Macros that write straight to stdout or stderr.
@@ -55,65 +54,12 @@ pub fn is_checked_path(rel: &str, presenters: &[String]) -> bool {
     checked
 }
 
-use gob_languages::is_rust_test_attr_text as is_test_attr;
-
-/// Collect print-macro invocations under `node`, skipping test-only items.
-fn walk(
-    node: tree_sitter::Node<'_>,
-    text: &str,
-    path: &Path,
-    aliased: &BTreeMap<usize, String>,
-    out: &mut Vec<Proc002Hit>,
-) {
-    let mut skip_next = false;
-    let mut cursor = node.walk();
-    for child in node.children(&mut cursor) {
-        match child.kind() {
-            "attribute_item" => {
-                if is_test_attr(&text[child.byte_range()]) {
-                    skip_next = true;
-                }
-                continue;
-            }
-            "line_comment" | "block_comment" => continue,
-            _ => {}
-        }
-        if std::mem::take(&mut skip_next) {
-            continue;
-        }
-        if child.kind() == "macro_invocation" {
-            let written = child.child_by_field_name("macro");
-            // A macro the import system resolves to a std print macro is flagged under any spelling
-            // (`use std::println as say; say!(..)`); one it cannot place keeps its written name, so
-            // an unresolved name is never silently dropped.
-            let name = written
-                .and_then(|m| aliased.get(&m.start_byte()))
-                .map(String::as_str)
-                .or_else(|| {
-                    written
-                        .map(|m| &text[m.byte_range()])
-                        .and_then(|m| m.rsplit("::").next())
-                })
-                .unwrap_or("");
-            if PRINT_MACROS.contains(&name) {
-                let pos = child.start_position();
-                out.push(Proc002Hit {
-                    path: path.to_path_buf(),
-                    line: pos.row + 1,
-                    col: pos.column + 1,
-                    start: child.start_byte(),
-                    end: child.end_byte(),
-                    name: name.to_owned(),
-                });
-            }
-        }
-        walk(child, text, path, aliased, out);
-    }
-}
-
 /// Scan one file's text; only print-macro invocations in non-test code match.
+///
+/// Test items come from the adapter's test spans. A file that does not parse yields no hits (as
+/// before); in a parsed file no item is exempt unless a test span covers it.
 pub fn scan_text(path: &Path, text: &str) -> Vec<Proc002Hit> {
-    let ParseResult::Parsed(tree) = parse(Language::Rust, text, &ParseLimits::default()) else {
+    let Some((tests, calls)) = gob_symbols::rust_test_spans_and_macros(text) else {
         debug!(path = ?path, "proc002 skipped: file did not parse");
         return Vec::new();
     };
@@ -125,7 +71,29 @@ pub fn scan_text(path: &Path, text: &str) -> Vec<Proc002Hit> {
         }
     }
     let mut hits = Vec::new();
-    walk(tree.root(), text, path, &aliased, &mut hits);
+    for call in calls {
+        if tests.iter().any(|t| t.contains(&call.span.start)) {
+            continue;
+        }
+        // A macro the import system resolves to a std print macro is flagged under any spelling
+        // (`use std::println as say; say!(..)`); one it cannot place keeps its written name, so
+        // an unresolved name is never silently dropped.
+        let name = aliased
+            .get(&call.name_offset)
+            .map(String::as_str)
+            .or_else(|| call.written.rsplit("::").next())
+            .unwrap_or("");
+        if PRINT_MACROS.contains(&name) {
+            hits.push(Proc002Hit {
+                path: path.to_path_buf(),
+                line: call.line,
+                col: call.col,
+                start: call.span.start,
+                end: call.span.end,
+                name: name.to_owned(),
+            });
+        }
+    }
     hits
 }
 

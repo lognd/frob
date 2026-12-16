@@ -104,6 +104,7 @@ mod python;
 mod qualifier;
 mod registry;
 mod rust;
+mod rust_scan;
 mod shell_uses;
 // frob:ticket 01M4MC43CFCTQ7TQCHCF0C0YRR
 mod fn_index;
@@ -194,6 +195,7 @@ pub use registry::{
     adapter_for_path, adapters, fidelity_report, opaque_adapter, registry_conflicts,
 };
 pub use rust::{RustAdapter, rust_error_facts, rust_error_facts_linked};
+pub use rust_scan::{MacroCall, rust_test_spans_and_macros};
 pub use scss::{ScssAdapter, is_scss_path};
 pub use shell::{ShellAdapter, is_shell_path};
 pub use types::{AnnotationWeight, FnErrorFacts, TypeFacts, TypesTrust};
