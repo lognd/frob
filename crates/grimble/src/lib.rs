@@ -18,6 +18,7 @@ pub mod explain_cmd;
 pub mod fmt_cmd;
 pub mod graph_cmd;
 pub mod init;
+mod links_cmd;
 pub mod matrix_cmd;
 pub mod presence;
 pub mod rule_cmd;

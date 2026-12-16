@@ -48,7 +48,9 @@ use gob_walk::FileEntry;
 use tracing::info;
 
 pub use http::{ClientCall, HttpEdge, Library, link};
-pub use port::{Direction, Key, Mechanism, Outcome, Port, Provenance, Unmatched, http_ports};
+pub use port::{
+    Direction, Key, Mechanism, Outcome, Port, Provenance, Unmatched, http_ports, render_ports,
+};
 pub use registry::{Detector, FrameworkEntry, detect, detect_with, frameworks};
 pub use repo::Repo;
 pub use route_a11y::{RouteGap, RouteUnjudged, route_gaps, route_unjudged};

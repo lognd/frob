@@ -203,6 +203,15 @@ impl Command for Explain {
 
     // frob:ticket 01M973ME9BEGE8P0W25B44SJ9X
     fn run(&self, ctx: &Context) -> Outcome<ExplainData> {
+        // `explain links` is a view of the repository, not a rule page (links.md 4.4).
+        if self.rule.trim().eq_ignore_ascii_case("links") {
+            let rows = crate::links_cmd::lines(&crate::workspace::locate_root(&ctx.cwd))?;
+            let data = ExplainData {
+                id: "links".to_owned(),
+                page: rows.join("\n"),
+            };
+            return Ok(gob_cli::Payload::new(data).with_rendered(rows));
+        }
         // A GRL compile diagnostic is not a rule, but its `= explain:` line points here.
         if let Some((id, page)) = gob_plan::check::Code::page(&self.rule) {
             let rows = vec![page.trim_end_matches('\n').to_owned()];

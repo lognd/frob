@@ -193,8 +193,123 @@ pub fn http_ports(calls: &[ClientCall], routes: &[Route]) -> Vec<Port> {
     ports
 }
 
+fn status_word(s: Status) -> &'static str {
+    match s {
+        Status::Must => "must",
+        Status::May => "may",
+        Status::Unknown => "unknown",
+    }
+}
+
+/// The `grimble explain links` view of `ports` (links.md section 4.4, slice K0): one line per port
+/// (direction, key, provenance, outcome, unit and site) sorted by direction, key and site, then one
+/// count line per outcome (printed even at zero) so nothing is hidden. Read-only; derives no findings.
+///
+/// Assumption: links.md shows only the one-link detail form, so this list is the minimal flat table.
+pub fn render_ports(ports: &[Port]) -> Vec<String> {
+    let mut sorted: Vec<&Port> = ports.iter().collect();
+    sorted.sort_by(|a, b| {
+        (a.direction, &a.key, &a.file, a.line).cmp(&(b.direction, &b.key, &b.file, b.line))
+    });
+    let mut lines = Vec::with_capacity(sorted.len() + 4);
+    let (mut matched, mut unmatched, mut unresolved) = (0usize, 0usize, 0usize);
+    for p in sorted {
+        let dir = match p.direction {
+            Direction::Out => "out",
+            Direction::In => "in",
+        };
+        let (key, prov) = match &p.key {
+            Key::Known { value, provenance } => (
+                value.clone(),
+                match provenance {
+                    Provenance::Literal => "literal",
+                    Provenance::Dynamic => "dynamic",
+                },
+            ),
+            Key::Unresolved { reason } => (format!("unresolved ({reason})"), "-"),
+        };
+        let outcome = match p.outcome {
+            Outcome::Matched { count, status } => {
+                matched += 1;
+                format!("matched x{count} {}", status_word(status))
+            }
+            Outcome::Unmatched(why) => {
+                unmatched += 1;
+                format!("unmatched ({})", why.code())
+            }
+            Outcome::Unresolved => {
+                unresolved += 1;
+                "unresolved".to_owned()
+            }
+        };
+        let unit = p.unit.as_deref().unwrap_or("-");
+        lines.push(format!(
+            "{dir:<3} {key}  {prov}  {outcome}  {unit}  {}:{}",
+            p.file, p.line
+        ));
+    }
+    lines.push(format!("http ports: {}", ports.len()));
+    lines.push(format!("matched: {matched}"));
+    lines.push(format!("unmatched: {unmatched}"));
+    lines.push(format!("unresolved: {unresolved}"));
+    lines
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn render_lists_every_port_and_counts_each_outcome() {
+        use super::*;
+        use crate::http::Library;
+        use crate::types::Method;
+        let mk = |method, pattern: Option<&str>, status, line| ClientCall {
+            library: Library::Fetch,
+            method,
+            pattern: pattern.map(str::to_owned),
+            status,
+            open_prefix: false,
+            caller: Some("web::submit".into()),
+            file: "web/a.ts".into(),
+            line,
+        };
+        let c = [
+            mk(Method::Post, Some("/pay"), Status::Must, 1),
+            mk(Method::Get, Some("/nope"), Status::Must, 2),
+            mk(Method::Get, None, Status::Unknown, 3),
+        ];
+        let r = [Route {
+            framework: "fastapi",
+            member: String::new(),
+            pattern: Some("/pay".into()),
+            method: Method::Post,
+            handler: Some("api::h".into()),
+            component: None,
+            layouts: Vec::new(),
+            status: Status::Must,
+            file: "api/r.py".into(),
+            line: 3,
+            client: false,
+        }];
+        let lines = render_ports(&http_ports(&c, &r));
+        assert_eq!(lines.len(), 8, "{lines:#?}");
+        assert!(lines[0].starts_with("out"), "{lines:#?}");
+        assert!(
+            lines
+                .iter()
+                .any(|l| l.contains("unmatched (no-counterpart)"))
+        );
+        assert!(lines.iter().any(|l| l.contains("unresolved (path-opaque)")));
+        assert_eq!(
+            &lines[4..],
+            [
+                "http ports: 4",
+                "matched: 2",
+                "unmatched: 1",
+                "unresolved: 1"
+            ]
+        );
+    }
+
     use super::*;
     use crate::http::Library;
     use crate::types::Method;
