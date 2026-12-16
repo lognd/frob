@@ -117,6 +117,8 @@ mod stdtypes;
 mod symref;
 mod tailwind_config;
 mod test_path;
+// frob:ticket 01MA0G55APP2PBADSJV1707WNY
+mod test_scope;
 mod tree_text;
 mod types;
 // frob:ticket 01M43ARXMH7RJ63G8096KKJF80
@@ -218,6 +220,11 @@ pub use tailwind_config::{
     read_v3 as read_tailwind_v3,
 };
 pub use test_path::{is_test_module_segment, is_test_path};
+pub use test_scope::{
+    Class as ScopeClass, DepKind, Dependency, FileScope, Package as CargoPackage, ScopeInput,
+    ScopeMap, Target as CargoTarget, TargetKind, Undecided as ScopeUndecided,
+    UndecidedReason as ScopeUndecidedReason, classify as classify_scope, packages_from_metadata,
+};
 pub use typescript::{
     ConstProject, Evaluated, JsxElement, JsxKind, Origin, TestItem, TestRole, TypeScriptAdapter,
     Unresolved, is_typescript_path, is_typescript_runner_test_file, is_typescript_test_file,
