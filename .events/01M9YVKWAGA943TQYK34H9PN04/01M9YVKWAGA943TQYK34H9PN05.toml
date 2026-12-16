@@ -1,0 +1,9 @@
+kind = "create"
+title = "code-proofs slice 2: per-unit completeness facts and Must-edge reach closure feed certificate premises P1-P3, P6"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+at = "2026-12-16T07:21:07Z"
+actor = "lognd"
+rev = 1
