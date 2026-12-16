@@ -1,0 +1,9 @@
+kind = "create"
+title = "Resolve command-line callees in shell scripts so CAP001 stops matching them to gob-exec runner effects and the script-file unresolved-edge accepts can be deleted"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+at = "2026-12-16T15:28:04Z"
+actor = "lognd"
+rev = 1
