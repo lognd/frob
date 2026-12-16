@@ -4,6 +4,7 @@
 //! cannot be resolved is `Unresolved`, never `Matched`.
 
 // frob:ticket 01M9Y64C82PA46E8JYE5NKAF8V
+// frob:ticket 01M9YEPEVY77Z6RCKHSP366Z05
 
 use crate::http::{ClientCall, HttpEdge, link};
 use crate::types::{Route, Status};
@@ -136,8 +137,8 @@ fn outcome(key: &Key, edges: &[&HttpEdge], out: bool) -> Outcome {
     }
 }
 
-/// Re-expresses the HTTP layer as ports: one out port per client call and one in port per server route
-/// that [`link`] considers (pages behind a component or `"use client"` boundary are not HTTP endpoints).
+/// Re-expresses the HTTP layer as ports: exactly one out port per client call and one in port per route.
+/// Routes that are not HTTP endpoints (client pages, component routes) are `Unresolved`.
 /// Sorted and deterministic; the edges of [`link`] are unchanged.
 pub fn http_ports(calls: &[ClientCall], routes: &[Route]) -> Vec<Port> {
     let edges = link(calls, routes);
@@ -155,7 +156,23 @@ pub fn http_ports(calls: &[ClientCall], routes: &[Route]) -> Vec<Port> {
             key,
         });
     }
-    for route in routes.iter().filter(|r| !r.client && r.component.is_none()) {
+    for route in routes {
+        // A client-side page or a component-backed route is not an HTTP endpoint ([`link`] never pairs it),
+        // but it is still a route the scanner saw: it is reported `Unresolved`, never silently dropped.
+        if route.client || route.component.is_some() {
+            ports.push(Port {
+                unit: route.handler.clone(),
+                file: route.file.clone(),
+                line: route.line,
+                mechanism: Mechanism::Http,
+                direction: Direction::In,
+                key: Key::Unresolved {
+                    reason: "not-http-endpoint",
+                },
+                outcome: Outcome::Unresolved,
+            });
+            continue;
+        }
         let key = key_of(
             route.method.as_str(),
             route.pattern.as_deref(),
@@ -309,5 +326,41 @@ mod tests {
             call(Method::Get, Some("/b"), Status::Must, 3),
         ];
         assert_eq!(out(&http_ports(&c, &[])).len(), 3);
+    }
+
+    #[test]
+    fn none_dropped_every_call_and_route_has_exactly_one_outcome() {
+        let calls = [
+            call(Method::Post, Some("/pay"), Status::Must, 1),
+            call(Method::Get, Some("/orders/:id"), Status::May, 2),
+            call(Method::Get, Some("/missing"), Status::Must, 3),
+            call(Method::Get, None, Status::Unknown, 4),
+        ];
+        let mut page = route(Method::Get, Some("/home"), Status::Must);
+        page.component = Some("Home".into());
+        let mut client = route(Method::Get, Some("/c"), Status::Must);
+        client.client = true;
+        let routes = [
+            route(Method::Post, Some("/pay"), Status::Must),
+            route(Method::Get, Some("/orders/:id"), Status::Must),
+            route(Method::Get, Some("/unused"), Status::Must),
+            route(Method::Any, None, Status::Unknown),
+            page,
+            client,
+        ];
+        let ports = http_ports(&calls, &routes);
+        assert_eq!(out(&ports).len(), calls.len());
+        assert_eq!(ports.len() - out(&ports).len(), routes.len());
+        let count = |f: &dyn Fn(&Port) -> bool| ports.iter().filter(|p| f(p)).count();
+        assert_eq!(count(&|p| p.outcome == Outcome::Unresolved), 4);
+        assert_eq!(count(&|p| matches!(p.outcome, Outcome::Unmatched(_))), 2);
+        assert_eq!(count(&|p| matches!(p.outcome, Outcome::Matched { .. })), 4);
+        // Unresolved outcomes always carry an unresolved key (fail closed).
+        for p in &ports {
+            assert_eq!(
+                p.outcome == Outcome::Unresolved,
+                matches!(p.key, Key::Unresolved { .. })
+            );
+        }
     }
 }
