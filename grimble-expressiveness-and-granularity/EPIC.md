@@ -2,11 +2,12 @@
 id = "01M5XNHDQCQBE228DR8FZ3G6WK"
 title = "Grimble expressiveness and granularity"
 type = "epic"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "high"
 reporter = "lognd"
 created = "2026-10-27T03:12:53Z"
-updated = "2026-10-27T03:12:53Z"
+updated = "2026-12-16T17:14:54Z"
 idempotency_key = "grimble-expr-epic-2026-10-26"
 labels = ["grimble", "audit:grimble-expressiveness"]
 +++
