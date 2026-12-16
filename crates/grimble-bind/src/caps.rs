@@ -5073,6 +5073,7 @@ fn claim004(cx: &Cx<'_>, uses: &Uses, out: &mut Output) {
     out.count("CLAIM004", claims.len());
     for e in claims {
         let Some(nv) = &e.never else { continue };
+        let mut hit_any = false;
         for (set, must) in [(&uses.lo, true), (&uses.hi, false)] {
             let Some(found) = set.get(&nv.node) else {
                 continue;
@@ -5092,6 +5093,7 @@ fn claim004(cx: &Cx<'_>, uses: &Uses, out: &mut Output) {
             if hits.is_empty() {
                 continue;
             }
+            hit_any = true;
             // an argument that could not be decided never refutes: the use is Unresolved
             let certain = must && (nv.args.is_empty() || matched) && hits.iter().any(|u| u.certain);
             let list = hits
@@ -5132,6 +5134,14 @@ fn claim004(cx: &Cx<'_>, uses: &Uses, out: &mut Output) {
                     None,
                 );
             }
+        }
+        if !hit_any {
+            // code-proofs.md section 6: silence is not a proof. The certificate stays open until
+            // the slices compute its premises, so the claim owes its evidence as class C.
+            // frob:ticket 01M9XYEYP83B1VPDP08MBPNXQC
+            let cert = grimble_model::proof::Certificate::assess("never", &nv.node);
+            debug_assert!(cert.proven().is_none(), "no premise is computed yet");
+            tracing::info!(claim = %e.anchor, node = %nv.node, "{}", cert.observation_note("use"));
         }
     }
 }

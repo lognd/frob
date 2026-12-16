@@ -178,6 +178,22 @@ impl Certificate {
             .find_map(|(id, p)| p.reason().map(|r| (*id, r)))
     }
 
+    /// The note for a refuter that found nothing: `no use observed (not proven: P1, P2)`, naming
+    /// every unresolved premise. With every premise holding it says `proven`.
+    pub fn observation_note(&self, what: &str) -> String {
+        let open: Vec<String> = self
+            .premises
+            .iter()
+            .filter(|(_, p)| !p.is_holding())
+            .map(|(id, _)| id.label())
+            .collect();
+        if open.is_empty() && self.proven().is_some() {
+            format!("no {what} observed (proven)")
+        } else {
+            format!("no {what} observed (not proven: {})", open.join(", "))
+        }
+    }
+
     /// The `explain proof` text: one line per premise.
     pub fn explain(&self) -> String {
         let mut out = format!("{} on {}\n", self.claim, self.subject);
@@ -228,6 +244,18 @@ mod tests {
         assert!(
             c.explain()
                 .contains("P10 deterministic: unresolved (no-fact-kind)")
+        );
+    }
+
+    #[test]
+    fn observation_note_names_every_open_premise() {
+        let c = Certificate::assess("never", "n");
+        let note = c.observation_note("use");
+        assert!(note.starts_with("no use observed (not proven: P1, P2,"));
+        assert!(note.ends_with("P10)"));
+        assert_eq!(
+            all_holding().observation_note("use"),
+            "no use observed (proven)"
         );
     }
 
