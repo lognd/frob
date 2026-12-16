@@ -1,0 +1,9 @@
+kind = "create"
+title = "Cross-check gob-ticket-standing against the frob-ledger replay, and test grimble trunk-mode ticket reading"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+at = "2026-12-16T17:50:54Z"
+actor = "lognd"
+rev = 1
