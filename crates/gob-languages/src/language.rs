@@ -18,6 +18,8 @@ pub enum Language {
     Yaml,
     /// Shell source (`.sh`, `.bash`).
     Shell,
+    /// PowerShell source (`.ps1`, `.psm1`).
+    PowerShell,
     /// Python source (`.py`, `.pyi`).
     Python,
     /// C# source (`.cs`; `.csx` scripts are not C# files).
@@ -54,12 +56,13 @@ pub enum Language {
 
 impl Language {
     /// Every variant, regardless of enabled features.
-    pub const ALL: [Language; 21] = [
+    pub const ALL: [Language; 22] = [
         Language::Rust,
         Language::Markdown,
         Language::Toml,
         Language::Yaml,
         Language::Shell,
+        Language::PowerShell,
         Language::Python,
         Language::CSharp,
         Language::Go,
@@ -91,6 +94,7 @@ impl Language {
             "toml" => Some(Language::Toml),
             "yml" | "yaml" | "prefab" => Some(Language::Yaml),
             "sh" | "bash" => Some(Language::Shell),
+            "ps1" | "psm1" => Some(Language::PowerShell),
             "py" | "pyi" => Some(Language::Python),
             "cs" => Some(Language::CSharp),
             "go" => Some(Language::Go),
@@ -121,6 +125,7 @@ impl Language {
             Language::Toml => "toml",
             Language::Yaml => "yaml",
             Language::Shell => "shell",
+            Language::PowerShell => "powershell",
             Language::Python => "python",
             Language::CSharp => "csharp",
             Language::Go => "go",
@@ -151,6 +156,9 @@ mod tests {
         assert_eq!(Language::detect("README.MD"), Some(Language::Markdown));
         assert_eq!(Language::detect("x.markdown"), Some(Language::Markdown));
         assert_eq!(Language::detect("frob.toml"), Some(Language::Toml));
+        assert_eq!(Language::detect("a.ps1"), Some(Language::PowerShell));
+        assert_eq!(Language::detect("M.PSM1"), Some(Language::PowerShell));
+        assert_eq!(Language::detect("a.psd1"), None);
         assert_eq!(Language::detect("a.py"), Some(Language::Python));
         assert_eq!(Language::detect("a.PYI"), Some(Language::Python));
         assert_eq!(Language::detect("Player.cs"), Some(Language::CSharp));

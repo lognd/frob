@@ -260,6 +260,10 @@ const EXEMPT: &[(&str, &str)] = &[
         "instruction tree; image facts, not code capabilities",
     ),
     ("dotenv", "key/value data"),
+    (
+        "powershell",
+        "no capability scanner yet (ticket 01MA0EK0F7MTRYY6PHKJJFRS14); the adapter records command call sites only",
+    ),
     ("css", "style sheets"),
     ("scss", "style sheets; scope graph is symbolic"),
     (

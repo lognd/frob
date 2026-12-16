@@ -43,7 +43,8 @@ pub const fn comment_markers(lang: Lang) -> &'static [&'static str] {
         | Lang::GithubActions
         | Lang::Dockerfile
         | Lang::Dotenv
-        | Lang::Shell => &["#"],
+        | Lang::Shell
+        | Lang::PowerShell => &["#"],
         Lang::Css => &["/*"],
         Lang::Html | Lang::Markdown => &["<!--"],
         Lang::OpaqueText | Lang::Binary => &[],
@@ -78,6 +79,7 @@ impl Answers {
                     | Lang::Java
                     | Lang::C
                     | Lang::Shell
+                    | Lang::PowerShell
             ),
             Self::Capability(cap) => gob_caps::provides(lang, cap),
             Self::Langs(langs, _) => langs.contains(&lang),

@@ -45,6 +45,8 @@ pub(crate) fn ts_language(language: Language) -> Option<tree_sitter::Language> {
         Language::Yaml => Some(tree_sitter_yaml::LANGUAGE.into()),
         #[cfg(feature = "shell")]
         Language::Shell => Some(tree_sitter_bash::LANGUAGE.into()),
+        #[cfg(feature = "powershell")]
+        Language::PowerShell => Some(tree_sitter_powershell::LANGUAGE.into()),
         #[cfg(feature = "zig")]
         Language::Zig => Some(tree_sitter_zig::LANGUAGE.into()),
         #[cfg(feature = "cuda")]
@@ -64,6 +66,7 @@ pub(crate) const fn pin(language: Language) -> Option<(&'static str, &'static st
         Language::Toml => Some(("tree-sitter-toml-ng", "0.7.0")),
         Language::Yaml => Some(("tree-sitter-yaml", "0.7.2")),
         Language::Shell => Some(("tree-sitter-bash", "0.25.1")),
+        Language::PowerShell => Some(("tree-sitter-powershell", "0.26.6")),
         Language::Grmb => None,
         Language::Zig => Some(("tree-sitter-zig", "1.1.2")),
         Language::Cuda => Some(("tree-sitter-cuda", "0.21.2")),

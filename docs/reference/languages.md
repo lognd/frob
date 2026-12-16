@@ -35,6 +35,8 @@ Cells: `Implemented` (with its precision), `NotApplicable` (the language has no 
 | `.md` | markdown | F3 |
 | `.mjs` | typescript | F3 |
 | `.mts` | typescript | F3 |
+| `.ps1` | powershell | F1 |
+| `.psm1` | powershell | F1 |
 | `.py` | python | F3 |
 | `.pyi` | python | F3 |
 | `.rs` | rust | F4 |
@@ -177,6 +179,22 @@ Fidelity F1; extensions `.java`.
 ## shell
 
 Fidelity F1; extensions `.sh`, `.bash`.
+
+| Capability | Cell | Precision |
+|---|---|---|
+| resolve_ref | Gap | none |
+| apply_targets | Gap | none |
+| visibility | NotApplicable | not-applicable |
+| effects | Gap | none |
+| test_items | Gap | none |
+| imports | Gap | none |
+| expand | Gap | none |
+| order | Gap | none |
+| project_model | Gap | none |
+
+## powershell
+
+Fidelity F1; extensions `.ps1`, `.psm1`.
 
 | Capability | Cell | Precision |
 |---|---|---|

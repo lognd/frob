@@ -5,7 +5,7 @@
 //! # Overview
 //!
 //! - [`Adapter`]: the contract `parse`, `fold`, `capabilities`, `fidelity`.
-//!   [`RustAdapter`] (F4), [`PythonAdapter`] (F3), [`CSharpAdapter`] (F1), [`GoAdapter`] (F1), [`JavaAdapter`] (F1), [`CAdapter`] (F1, C and C++), [`ShellAdapter`] (F1), [`TypeScriptAdapter`] (F3), [`CssAdapter`] (F2), [`ScssAdapter`] (F2), [`HtmlAdapter`] (F0), [`MarkdownAdapter`] (F3) and [`OpaqueAdapter`] (F0, for
+//!   [`RustAdapter`] (F4), [`PythonAdapter`] (F3), [`CSharpAdapter`] (F1), [`GoAdapter`] (F1), [`JavaAdapter`] (F1), [`CAdapter`] (F1, C and C++), [`ShellAdapter`] (F1), [`PowerShellAdapter`] (F1), [`TypeScriptAdapter`] (F3), [`CssAdapter`] (F2), [`ScssAdapter`] (F2), [`HtmlAdapter`] (F0), [`MarkdownAdapter`] (F3) and [`OpaqueAdapter`] (F0, for
 //!   every file with no adapter) each produce a [`gob_ir::Term`] and a
 //!   [`gob_ir::ScopeGraph`] ([`Folded`]); [`adapters`] lists them and the `inventory`-based registry
 //!   ([`AdapterEntry`]) lets crates that depend on this one add more.
@@ -72,6 +72,9 @@ mod java;
 // frob:ticket 01M6CN4WNECMHQ1T65JT6CSE34
 mod java_uses;
 mod shell;
+// frob:ticket 01MA0EJXY1PNPS1CQKY3WQPBAN
+mod powershell;
+mod powershell_calls;
 // frob:ticket 01M4H0RKJHHWWT0XC17W5JD1VG
 mod docstatus;
 mod field_writes;
@@ -186,6 +189,7 @@ pub use pipeline::{
     BuildStats, EXTRACTOR_VERSION, SkipKind, SkippedFile, build_graph, build_graph_with_stats,
     build_graph_with_stats_typed, extract_file, fold_file, key, workspace_rust_error_facts,
 };
+pub use powershell::{PowerShellAdapter, is_powershell_path};
 pub use pyrecv::{PythonReceivers, ReceiverCall, python_receiver_calls};
 pub use pyshadow::{PythonShadows, python_shadows};
 pub use python::{

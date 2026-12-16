@@ -23,6 +23,7 @@ mod manifest_read;
 mod measured;
 mod name_lookups;
 mod nodejs;
+mod powershell;
 mod python;
 mod python_types;
 mod scss;

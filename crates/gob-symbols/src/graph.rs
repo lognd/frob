@@ -42,7 +42,7 @@ pub use linkcache::{InputsHasher, LinkCache};
 
 use crate::types::TypeFacts;
 use expand::MacroUses;
-use flat::{FlatIndex, is_c_family, is_java};
+use flat::{FlatIndex, is_c_family, is_java, is_powershell};
 use go::{GoIndex, is_go};
 use python::{PyIndex, is_python};
 use typescript::{TsIndex, is_ts};
@@ -300,6 +300,9 @@ struct Index {
     // frob:ticket 01M7BSMQWJ77EENS87BQBQWFB4
     /// Lookup tables of the Java files (a bare call names a method of its own file first).
     java: FlatIndex,
+    // frob:ticket 01MA0EJXY1PNPS1CQKY3WQPBAN
+    /// PowerShell functions, keyed by lowercased name.
+    ps: FlatIndex,
     // frob:ticket 01M44YQTCDPH87ASRMSJEN2C8Q
     /// Lookup tables of the C# files (their calls resolve by namespace, `using` and type, not by crate).
     cs: CsIndex,
@@ -1053,8 +1056,9 @@ impl SymbolGraph {
             enums: HashSet::new(),
             py: PyIndex::build(self, files),
             go: GoIndex::build(self, files),
-            c: FlatIndex::build(self, files, is_c_family),
-            java: FlatIndex::build(self, files, is_java),
+            c: FlatIndex::build(self, files, is_c_family, false),
+            java: FlatIndex::build(self, files, is_java, false),
+            ps: FlatIndex::build(self, files, is_powershell, true),
             cs: CsIndex::build(self, files, deps.as_deref_mut()),
             ts: TsIndex::build(self, files, deps.as_deref_mut()),
         };
@@ -2436,6 +2440,8 @@ impl SymbolGraph {
                         Some(&idx.c)
                     } else if is_java(call.caller.path()) {
                         Some(&idx.java)
+                    } else if is_powershell(call.caller.path()) {
+                        Some(&idx.ps)
                     } else {
                         None
                     };

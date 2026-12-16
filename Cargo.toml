@@ -214,6 +214,9 @@ opt-level = 3
 [profile.dev.package.tree-sitter-bash]
 opt-level = 3
 
+[profile.dev.package.tree-sitter-powershell]
+opt-level = 3
+
 [profile.dev.package.tree-sitter-css]
 opt-level = 3
 

@@ -25,9 +25,13 @@ decision, not assumed here.
 
 Which targets are already wired (main branch, this worktree):
 Python, JavaScript, TypeScript, TSX, JSX, C, C++, C#, Java, Go, Rust,
-Shell (grammar `tree-sitter-bash =0.25.1`), CSS, SCSS, HTML, YAML, TOML,
+Shell (grammar `tree-sitter-bash =0.25.1`), PowerShell (grammar
+`tree-sitter-powershell =0.26.6`, MIT, `.ps1` and `.psm1`; `.psd1` data manifests
+are not read), CSS, SCSS, HTML, YAML, TOML,
 Markdown. Symbol adapters exist in `gob-symbols` for C#, Java, Go, C and
-C++ (shared), Python, Rust, TypeScript family, Shell, CSS, HTML, YAML,
+C++ (shared), Python, Rust, TypeScript family, Shell, PowerShell (function units and
+command call sites; aliases are recorded as written, resolving them to cmdlets
+belongs to the capability scanner), CSS, HTML, YAML,
 Markdown (`crates/gob-symbols/src/*.rs`).
 
 Zig and CUDA: ticket ~233F9ZV (worktree `/home/logan/projects/frob-wt/233F9ZV`,
@@ -57,7 +61,7 @@ committing to it.
 |---|---|---|---|---|
 | Python, JS, TS, TSX, C, C++, C#, Java, Go, Rust, Bash, CSS, HTML, YAML | yes | yes | in `gob-languages` | wired |
 | SQL | no | yes (`Goldziher/tree-sitter-sql`; also tsql, bigquery variants) | `tree-sitter-sequel` 0.3.11, 2025-10-01 | crate; dialect risk |
-| PowerShell | no | yes (`airbus-cert/tree-sitter-powershell`) | `tree-sitter-powershell` 0.26.6, 2026-10-28 | crate |
+| PowerShell | yes (F1 adapter) | yes (`airbus-cert/tree-sitter-powershell`) | `tree-sitter-powershell` 0.26.6, 2026-10-28 | wired |
 | PHP | no | yes (`tree-sitter/tree-sitter-php`) | `tree-sitter-php` 0.25.1, 2026-10-06 | crate |
 | Kotlin | no | yes (`fwcd/tree-sitter-kotlin`) | `tree-sitter-kotlin` 0.3.8, 2024-08-03; `tree-sitter-kotlin-ng` 1.1.0, 2025-01-09 | crate; two competing grammars |
 | Swift | no | yes (`alex-pinkus/tree-sitter-swift`) | `tree-sitter-swift` 0.7.4, 2026-10-04 | crate |

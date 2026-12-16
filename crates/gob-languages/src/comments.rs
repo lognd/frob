@@ -387,6 +387,40 @@ fn markdown_spans(text: &str, tree: Option<&ParsedTree>) -> Vec<Range<usize>> {
     out
 }
 
+/// `#` line comments and `<# ... #>` block comments of a PowerShell file read as plain text.
+///
+/// Quoted strings (`'...'`, `"..."` with a backtick escape) never hold comments. Here-strings are
+/// not tracked: this is only the fallback for a file the grammar did not parse.
+fn powershell_plain(text: &str) -> Vec<Range<usize>> {
+    let b = text.as_bytes();
+    let (mut out, mut i) = (Vec::new(), 0);
+    while i < b.len() {
+        match b[i] {
+            q @ (b'\'' | b'"') => {
+                i += 1;
+                while i < b.len() && b[i] != q {
+                    i += if q == b'"' && b[i] == b'`' { 2 } else { 1 };
+                }
+                i += 1;
+            }
+            b'#' => {
+                let end = text[i..].find('\n').map_or(text.len(), |e| i + e);
+                out.push(i..i + text[i..end].trim_end_matches('\r').len());
+                i = end;
+            }
+            b'<' if b.get(i + 1) == Some(&b'#') => {
+                let end = text[i + 2..]
+                    .find("#>")
+                    .map_or(text.len(), |e| i + 2 + e + 2);
+                out.push(i..end);
+                i = end;
+            }
+            _ => i += 1,
+        }
+    }
+    out
+}
+
 /// `#` comments of a TOML, YAML or fallback-Python file, each to the end of its line.
 fn hash_spans(text: &str, yaml: bool) -> Vec<Range<usize>> {
     hash_comment_starts(text, yaml)
@@ -420,10 +454,12 @@ pub fn comment_spans(
         (Language::Markdown, t) => markdown_spans(text, t),
         (Language::Toml, _) | (Language::Python | Language::Shell, None) => hash_spans(text, false),
         (Language::Yaml, _) => hash_spans(text, true),
+        (Language::PowerShell, None) => powershell_plain(text),
         (Language::CSharp, None) => csharp_plain(text),
         (
             Language::Python
             | Language::Shell
+            | Language::PowerShell
             | Language::CSharp
             | Language::Go
             | Language::C
