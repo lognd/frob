@@ -11,8 +11,6 @@
 use std::ops::Range;
 use std::path::Path;
 
-use semver::Version;
-
 use crate::bump::BumpError;
 use crate::bump_more::{Planned, changed, check, read};
 
@@ -137,11 +135,14 @@ fn version_span(rel: &str, text: &str) -> Option<Range<usize>> {
     (!text[span.clone()].contains('$')).then_some(span)
 }
 
-// frob:ticket 01M9GMGPW1G2YGVV32K5Y0N6MP
+// frob:ticket 01M9YNJ7F8C2B71C4Q0TB40B2T
 /// The version text to write: `CMake` takes only the numeric part.
 fn written(rel: &str, version: &str) -> String {
-    match (rel, Version::parse(version)) {
-        ("CMakeLists.txt", Ok(v)) => format!("{}.{}.{}", v.major, v.minor, v.patch),
+    match (rel, gob_version::parse_semver(version)) {
+        ("CMakeLists.txt", Ok(v)) => {
+            let [major, minor, patch] = v.core();
+            format!("{major}.{minor}.{patch}")
+        }
         _ => version.to_owned(),
     }
 }
