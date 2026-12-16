@@ -2,12 +2,13 @@
 id = "01M8MR0MG2TE71AR7AKKS51B4V"
 title = "crunk serve_patch path confinement follows symlinks; MCP docs drift and test gaps"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T22:50:04Z"
-updated = "2026-11-29T22:50:04Z"
+updated = "2026-12-16T15:06:14Z"
 labels = ["no-story"]
 
 [[acceptance]]
