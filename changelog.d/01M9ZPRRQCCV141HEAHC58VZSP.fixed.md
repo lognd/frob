@@ -1,0 +1,1 @@
+CAP001 now types the return of a generic Rust function called with an explicit turbofish (`read::<toml::Table>(..)`): a data type is no longer read as an unresolved `.get` network call, a network type stays a certain use, and `_` or an unresolvable argument stays unresolved.

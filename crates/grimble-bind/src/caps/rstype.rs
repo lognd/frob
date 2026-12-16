@@ -67,6 +67,8 @@ struct Sig<'s> {
     ret: Option<Node<'s>>,
     impl_ty: Option<Node<'s>>,
     generics: BTreeSet<String>,
+    /// The function's own type parameters in declaration order (a turbofish fills these).
+    own: Vec<String>,
     ambiguous: bool,
 }
 
@@ -364,14 +366,13 @@ impl<'s> Cx<'s> {
         debug_assert!(sx.owner.is_some() || !sx.in_impl);
         let ret = f.child_by_field_name("return_type");
         let mut generics = sx.generics.clone();
-        generics.extend(type_params(
-            self.src,
-            f.child_by_field_name("type_parameters"),
-        ));
+        let own = type_params(self.src, f.child_by_field_name("type_parameters"));
+        generics.extend(own.iter().cloned());
         let sig = Sig {
             ret,
             impl_ty: sx.impl_ty,
             generics,
+            own,
             ambiguous: false,
         };
         match self.sigs.get_mut(&key) {
@@ -394,14 +395,31 @@ impl<'s> Cx<'s> {
 
     /// The declared return type of a function or method, resolved in its own context.
     fn sig_ret(&self, key: &SigKey) -> Val {
+        self.sig_ret_with(key, None, &Tcx::default())
+    }
+
+    // frob:ticket 01M9ZPRRQCCV141HEAHC58VZSP
+    /// [`Self::sig_ret`] with an explicit turbofish: each of the function's own type parameters
+    /// the call spells (`read::<toml::Table>(..)`) is the type written there, resolved in the
+    /// caller's context. A `_`, a parameter left out or an argument that does not resolve stays
+    /// the generic (unproven), never a guess.
+    fn sig_ret_with(&self, key: &SigKey, turbofish: Option<Node<'s>>, caller: &Tcx) -> Val {
         let sig = self.sigs.get(key)?;
         if sig.ambiguous {
             return None;
         }
-        let base = Tcx {
+        let mut base = Tcx {
             generics: sig.generics.clone(),
             ..Tcx::default()
         };
+        for (param, arg) in sig.own.iter().zip(type_args(turbofish)) {
+            if text(self.src, arg) == "_" {
+                continue;
+            }
+            if let Some(ty) = self.resolve_type(arg, caller) {
+                base.subst.insert(param.clone(), Some(ty));
+            }
+        }
         let self_ty = sig.impl_ty.and_then(|t| self.resolve_type(t, &base));
         self.resolve_type(sig.ret?, &Tcx { self_ty, ..base })
     }
@@ -838,10 +856,13 @@ impl<'s> Cx<'s> {
         self.value(arg, fx)
     }
 
+    // frob:ticket 01M9ZPRRQCCV141HEAHC58VZSP
     /// The type a call expression produces: a method, associated function or free function.
     fn call_value(&self, call: Node<'s>, fx: &Fx) -> Val {
         let mut f = call.child_by_field_name("function")?;
+        let mut turbofish = None;
         if f.kind() == "generic_function" {
+            turbofish = f.child_by_field_name("type_arguments");
             f = f.child_by_field_name("function")?;
         }
         match f.kind() {
@@ -855,7 +876,7 @@ impl<'s> Cx<'s> {
                 match name {
                     "Some" | "Ok" => Some(Ty::Fallible(Box::new(self.first_arg(call, fx)?))),
                     _ if fx.scopes.iter().any(|s| s.contains_key(name)) => None,
-                    _ => self.sig_ret(&(None, name.to_owned())),
+                    _ => self.sig_ret_with(&(None, name.to_owned()), turbofish, &fx.tcx),
                 }
             }
             "scoped_identifier" => self.scoped_call(call, f, fx),

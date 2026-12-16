@@ -350,3 +350,56 @@ fn rust_receiver_cap_cross_file_alias_and_reexport() {
         "{f:?}"
     );
 }
+
+// frob:ticket 01M9ZPRRQCCV141HEAHC58VZSP
+// frob:tests crates/grimble-bind/src/caps.rs::evaluate
+#[test]
+fn rust_receiver_cap_turbofish_data_type_is_silent() {
+    // `read::<toml::Table>` fixes the generic return to a data type: `.get` is not a network call.
+    let f = cap001(&[(
+        "src/a/lib.rs",
+        "use ureq::Agent;\nfn read<T: Default>(_p: &str) -> Result<Option<T>, ()> { Ok(None) }\npub fn go() -> Result<(), ()> {\n    let Some(v) = read::<toml::Table>(\"x\")? else { return Ok(()) };\n    v.get(\"a\");\n    Ok(())\n}\nfn _u(_: Agent) {}\n",
+    )]);
+    assert!(f.is_empty(), "{f:?}");
+}
+
+// frob:ticket 01M9ZPRRQCCV141HEAHC58VZSP
+// frob:tests crates/grimble-bind/src/caps.rs::evaluate
+#[test]
+fn rust_receiver_cap_turbofish_network_type_is_certain() {
+    let f = cap001(&[(
+        "src/a/lib.rs",
+        "use ureq::Agent;\nfn make<T: Default>() -> T { T::default() }\npub fn go() {\n    let c = make::<Agent>();\n    c.get(\"x\");\n}\n",
+    )]);
+    assert!(has(&f, "net.connect", true), "{f:?}");
+    assert!(!has(&f, "net.connect", false), "{f:?}");
+}
+
+// frob:ticket 01M9ZPRRQCCV141HEAHC58VZSP
+// frob:tests crates/grimble-bind/src/caps.rs::evaluate
+#[test]
+fn rust_receiver_cap_turbofish_inferred_or_generic_arg_stays_unresolved() {
+    for call in ["make::<_>()", "make::<T>()", "make()"] {
+        let src = format!(
+            "use ureq::Agent;\nfn make<T: Default>() -> T {{ T::default() }}\npub fn go<T: Default>() {{\n    let c = {call};\n    c.get(\"x\");\n}}\nfn _u(_: Agent) {{}}\n"
+        );
+        let f = cap001(&[("src/a/lib.rs", src.as_str())]);
+        assert!(has(&f, "net.connect", false), "{call}: {f:?}");
+    }
+}
+
+// frob:ticket 01M9ZPRRQCCV141HEAHC58VZSP
+// frob:tests crates/grimble-bind/src/caps.rs::evaluate
+#[test]
+fn rust_receiver_cap_typed_param_and_annotated_let_resolve() {
+    let f = cap001(&[(
+        "src/a/lib.rs",
+        "use ureq::Agent;\npub fn go(t: &toml::Table) {\n    let u: toml::Value = toml::Value::Boolean(true);\n    t.get(\"a\");\n    u.get(\"b\");\n}\nfn _u(_: Agent) {}\n",
+    )]);
+    assert!(f.is_empty(), "{f:?}");
+    let g = cap001(&[(
+        "src/a/lib.rs",
+        "use ureq::Agent;\npub fn go(a: &Agent) {\n    let c: Agent = Agent::new_with_defaults();\n    c.get(\"x\");\n    a.get(\"y\");\n}\n",
+    )]);
+    assert!(has(&g, "net.connect", true), "{g:?}");
+}
