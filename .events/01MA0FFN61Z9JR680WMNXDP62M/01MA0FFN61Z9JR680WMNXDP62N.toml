@@ -1,0 +1,9 @@
+kind = "create"
+title = "Rename the unknown-callee pseudo-atom to unbounded-effect with cause specifiers (unbounded-effect/<cause>): bounded-candidates, opaque-value, unvouched-dependency, arbitrary-execution; arbitrary-execution is never acceptable"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+at = "2026-12-16T22:27:35Z"
+actor = "lognd"
+rev = 1
