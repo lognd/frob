@@ -291,6 +291,8 @@ One PR each. **Slices 1 and 2 close the `idempotent` hole for the normal tier**;
 | 9 | **`artifact` and `decision` item heads** (section 3): parser, formatter, keyword table; migrate the 26 rows of `design/requirements.grmb`, the corpus and fixtures in one mechanical commit; old `vmodel` is MDL000 naming the new form | grimble-model (`keywords`, `parse`, `fmt`) | MDL000 hint | repository models and corpus load with zero findings |
 | 10 | **Doc edits** of section 8 | docs | - | - |
 
+**Status of slice 1:** built. Evidence clauses (`verified_by`, a vmodel's `runnable`/`ref`/`evidence`, a boundary's evidence) resolve through the universal model's test marker (`ATTR_TEST`, TypeScript `TestRole`) in `grimble-bind` `evidence.rs`, `Cx::ok` is split into `ok` (realization) and `ok_evidence`, and the status view and SYS011 read the same marker instead of the path-based `is_test_unit`. SYS010's row-identity check still uses `is_test_unit` (rows carry no symbols).
+
 **Status of slice 4:** the removal half (4a: `proof`, `default_proof`, `verified_by manual`, SYS010 and CLAIM003 restated, the ten `proof Ln;` clauses removed from tracked models) is built; `critical;`, slot counting, the automatic `static` items and VMOD021 (4b) are not. The bare `manual because=` clause of a `kind test` vmodel stays until slice 9 replaces the head.
 
 Order: 1, 2, 3, 4, 5, 6, 6b, 7, 8. Slices 9 and 10 are independent; do 9 before 5 so the owner-level code is written against the new heads. Slice 6 is the largest and the riskiest.

@@ -16,9 +16,8 @@ use grimble_model::plan_index::PlanModel;
 use grimble_model::text::canonical_level;
 
 use crate::Binding;
-use crate::eval::is_test_unit;
 use crate::relation::ClauseResult;
-use crate::types::{Role, Status};
+use crate::types::Role;
 
 /// The evidence state of one item or one node, ordered weakest first (vmodel-v2.md 2.3).
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
@@ -376,9 +375,7 @@ fn selector_state(cr: &ClauseResult, input: &VInput<'_>) -> EvState {
 /// True when a test unit is among the clause's must-matches.
 // frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
 fn has_test_unit(cr: &ClauseResult) -> bool {
-    cr.matches
-        .iter()
-        .any(|(h, _)| h.status == Status::Must && is_test_unit(&h.symref))
+    cr.test_hits().next().is_some()
 }
 
 /// The state a clause's cases give: the weakest of the distinct case directories it covers (`stub`

@@ -1214,11 +1214,7 @@ fn sys011(cx: &Cx<'_>, out: &mut Output) {
             };
             out.count("SYS011", 1);
             let site = Some((c.file.as_str(), (c.span.start, c.span.end)));
-            let tests = r
-                .matches
-                .iter()
-                .filter(|(h, _)| h.status == Status::Must && is_test_unit(&h.symref))
-                .count();
+            let tests = r.test_hits().count();
             let good = if c.role == Role::Runnable {
                 tests >= 1
             } else {

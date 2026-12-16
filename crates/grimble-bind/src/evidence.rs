@@ -51,12 +51,15 @@ pub(crate) fn classify(code: &Code, result: &mut ClauseResult) {
     );
 }
 
-/// True for a `verified_by` clause, or a boundary's `evidence` clause (boundaries.md 2 row 5).
+/// True for a clause that cites evidence: `verified_by`, a vmodel's `runnable`, `ref` or `evidence`, or a
+/// boundary's `evidence` (boundaries.md 2 row 5). The status view reads the same marker, not a path rule.
 // frob:ticket 01M9XVXBDJ6Z6XV48ZWVTTXYT7
+// frob:ticket 01MA0FNTJVX213TZ33F41C1P15
 fn is_evidence_clause(result: &ClauseResult) -> bool {
-    let boundary_evidence =
-        result.clause.role == Role::Evidence && result.clause.anchor.starts_with("boundary/");
-    result.clause.role == Role::VerifiedBy || boundary_evidence
+    matches!(
+        result.clause.role,
+        Role::VerifiedBy | Role::Runnable | Role::Ref | Role::Evidence
+    )
 }
 
 /// The matched symbols of `result` that are tests.
