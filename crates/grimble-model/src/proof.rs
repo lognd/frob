@@ -294,9 +294,12 @@ mod tests {
         );
     }
 
+    // frob:ticket 01M9ZZQXEV20H6T10AA9TEHWKR
+    // frob:tests crates/grimble-model/src/proof.rs::Proven.claim
     #[test]
     fn all_premises_holding_proves() {
         assert!(all_holding().proven().is_some());
+        assert_eq!(all_holding().proven().unwrap().claim(), "never");
     }
 
     #[test]

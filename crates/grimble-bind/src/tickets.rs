@@ -377,4 +377,33 @@ mod tests {
             Standing::Open
         );
     }
+
+    // frob:ticket 01M9ZZQXEV20H6T10AA9TEHWKR
+    // frob:tests crates/grimble-bind/src/tickets.rs::Standing.is_open
+    // frob:tests crates/grimble-bind/src/tickets.rs::Tickets.from_rows
+    #[test]
+    fn rows_decide_standing_and_only_open_is_open() {
+        let t = Tickets::from_rows([
+            (OPEN.to_owned(), Standing::Open),
+            (DONE.to_owned(), Standing::Closed("done".into())),
+        ]);
+        assert!(t.standing(OPEN).is_open());
+        assert!(!t.standing(DONE).is_open());
+        assert!(!t.standing(GONE).is_open());
+        assert!(!Standing::Unavailable.is_open());
+    }
+
+    // frob:ticket 01M9ZZQXEV20H6T10AA9TEHWKR
+    // frob:tests crates/grimble-bind/src/tickets.rs::Tickets.fingerprint
+    #[test]
+    fn the_fingerprint_is_empty_without_a_ledger_directory_and_changes_with_a_ticket() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(Tickets::fingerprint(dir.path(), "tickets"), "");
+        std::fs::create_dir(dir.path().join("tickets")).unwrap();
+        std::fs::write(dir.path().join("tickets").join("a.toml"), "x = 1\n").unwrap();
+        let one = Tickets::fingerprint(dir.path(), "tickets");
+        std::fs::write(dir.path().join("tickets").join("b.toml"), "x = 22\n").unwrap();
+        assert!(!one.is_empty());
+        assert_ne!(one, Tickets::fingerprint(dir.path(), "tickets"));
+    }
 }

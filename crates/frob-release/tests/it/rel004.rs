@@ -89,3 +89,14 @@ fn rewrite_docs_edits_the_files_in_place() {
     assert_eq!(changed, ["README.md"]);
     assert!(evaluate(d.path()).findings.is_empty());
 }
+
+// frob:ticket 01M9ZZQXEV20H6T10AA9TEHWKR
+// frob:tests crates/frob-release/src/rel004.rs::not_applicable
+#[test]
+fn a_repository_without_a_workspace_version_is_not_applicable() {
+    let none = tempfile::tempdir().unwrap();
+    std::fs::write(none.path().join("Cargo.toml"), "[package]\nname = \"x\"\n").unwrap();
+    assert!(frob_release::rel004::not_applicable(none.path()).is_some());
+    let d = repo("plain\n");
+    assert_eq!(frob_release::rel004::not_applicable(d.path()), None);
+}

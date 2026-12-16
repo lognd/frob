@@ -49,7 +49,7 @@ fn an_unknown_accept_does_not_park_a_certain_use() {
     );
 }
 
-// frob:tests crates/grimble-bind/src/caps.rs::cap_findings
+// frob:tests crates/grimble-bind/src/caps.rs::cap001
 #[test]
 fn an_accept_does_not_override_a_forbid() {
     let src = format!("{TABLE}{PHONE}");
@@ -66,7 +66,7 @@ fn an_accept_does_not_override_a_forbid() {
     );
 }
 
-// frob:tests crates/grimble-bind/src/caps.rs::typed_receiver_findings
+// frob:tests crates/grimble-bind/src/caps.rs::scan_typed_receivers
 #[test]
 fn an_unresolved_receiver_does_not_depend_on_a_comment_word() {
     let with = bind(&format!("// a Client-free table reader\n{TABLE}"), "");

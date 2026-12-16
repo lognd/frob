@@ -303,13 +303,14 @@ impl Body {
     }
 
     /// The kind of evidence this unit is.
+    // frob:ticket 01M9ZZQXEV20H6T10AA9TEHWKR
     pub fn kind(&self) -> Kind {
         static STATIC: LazyLock<Regex> = LazyLock::new(|| {
             re(r"kani::proof|#\[kani\b|prusti_contracts|\bverus!|creusot_contracts")
         });
         static PROPERTY: LazyLock<Regex> = LazyLock::new(|| {
             re(
-                r"@given\s*\(|\bhypothesis\b|\bproptest!|proptest::|#\[quickcheck\]|\bquickcheck!|\bfc\.(?:async)?[Pp]roperty\s*\(|\bfc\.assert\s*\(|\bjsc\.|fuzz_target!|\batheris\b|\bprop_assert\w*!",
+                r"@given\s*\(|\bhypothesis\b|\bproptest!|proptest::|#\[quickcheck\]|\bquickcheck!|\bfc\.(?:async)?(?:Property|property)\s*\(|\bfc\.assert\s*\(|\bjsc\.|fuzz_target!|\batheris\b|\bprop_assert\w*!",
             )
         });
         let text = self.all_text();
@@ -868,7 +869,7 @@ mod tests {
         assert_eq!(m("@given(st.text())"), None);
     }
 
-    // frob:tests crates/grimble-bind/src/assertions.rs::Body::skip_mark
+    // frob:tests crates/grimble-bind/src/assertions.rs::Body.skip_mark
     #[test]
     fn a_unit_reports_the_marker_above_it_and_none_when_removed() {
         let marked = "@pytest.mark.xfail(reason=\"r\")\ndef test_a():\n    assert 1\n";
@@ -880,7 +881,7 @@ mod tests {
         assert_eq!(b.skip_mark(), None);
     }
 
-    // frob:tests crates/grimble-bind/src/assertions.rs::Body::kind
+    // frob:tests crates/grimble-bind/src/assertions.rs::Body.kind
     #[test]
     fn kinds_are_detected_from_the_unit_text() {
         let py = "@given(st.text())\ndef test_p(x):\n    assert f(x)\n";
@@ -899,7 +900,7 @@ mod tests {
         );
     }
 
-    // frob:tests crates/grimble-bind/src/assertions.rs::Body::direct_assertions
+    // frob:tests crates/grimble-bind/src/assertions.rs::Body.direct_assertions
     #[test]
     fn assertions_are_found_per_language_across_lines() {
         let rs = "fn t() {\n    let a = 1;\n    assert_eq!(\n        a,\n        1\n    );\n}\n";
@@ -925,7 +926,7 @@ mod tests {
         );
     }
 
-    // frob:tests crates/grimble-bind/src/assertions.rs::Body::loop_of
+    // frob:tests crates/grimble-bind/src/assertions.rs::Body.loop_of
     #[test]
     fn a_loop_with_a_literal_bound_of_two_is_found() {
         let py = "def test_a():\n    for _ in range(2):\n        r = charge(o)\n    assert r\n";
@@ -973,7 +974,7 @@ mod tests {
         assert_eq!(check(inline, (3, 3)), SecondResult::Yes);
     }
 
-    // frob:tests crates/grimble-bind/src/assertions.rs::Body::generated
+    // frob:tests crates/grimble-bind/src/assertions.rs::Body.generated
     #[test]
     fn constant_strategies_and_generated_names() {
         let c = "@given(st.just(1))\ndef test_p(x):\n    assert f(x)\n";
@@ -986,7 +987,7 @@ mod tests {
         assert!(!body("t.py", real).generated().constant);
     }
 
-    // frob:tests crates/grimble-bind/src/assertions.rs::Body::assignment
+    // frob:tests crates/grimble-bind/src/assertions.rs::Body.assignment
     #[test]
     fn assignments_bind_names_but_comparisons_do_not() {
         assert_eq!(

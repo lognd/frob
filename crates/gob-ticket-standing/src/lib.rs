@@ -473,4 +473,17 @@ mod tests {
         assert!(!is_ulid("short"));
         assert_eq!(ulid_millis("0000000001"), Some(1));
     }
+
+    // frob:ticket 01M9ZZQXEV20H6T10AA9TEHWKR
+    // frob:tests crates/gob-ticket-standing/src/lib.rs::tips
+    #[test]
+    fn tips_name_the_resolving_ledger_refs_and_are_empty_without_one() {
+        let dir = fixture("refs/heads/frob-tickets", &[(T1, E1, create("todo"))]);
+        let t = tips(dir.path(), "frob-tickets");
+        assert_eq!(t.len(), 1, "{t:?}");
+        assert!(t[0].0.contains("frob-tickets"));
+        let plain = tempfile::tempdir().expect("tempdir");
+        assert!(tips(plain.path(), "frob-tickets").is_empty());
+        assert!(tips(dir.path(), "no-such-branch").is_empty());
+    }
 }

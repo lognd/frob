@@ -759,7 +759,7 @@ mod tests {
         }
     }
 
-    // frob:tests crates/gob-lock/src/approval.rs::Tier::parse
+    // frob:tests crates/gob-lock/src/approval.rs::Tier.parse
     #[test]
     fn tiers_are_ordered_and_round_trip_their_spelling() {
         assert!(Tier::None < Tier::Review && Tier::Review < Tier::Dual && Tier::Dual < Tier::Human);
@@ -769,7 +769,7 @@ mod tests {
         assert_eq!(Tier::parse("HUMAN"), None);
     }
 
-    // frob:tests crates/gob-lock/src/approval.rs::Policy::tier_for
+    // frob:tests crates/gob-lock/src/approval.rs::Policy.tier_for
     #[test]
     fn default_policy_is_dual_for_grants_and_human_for_grant_high() {
         let p = Policy::default();
@@ -780,7 +780,7 @@ mod tests {
         assert_eq!(p.tier_for("sorry"), Tier::None);
     }
 
-    // frob:tests crates/gob-lock/src/approval.rs::Policy::required_tier
+    // frob:tests crates/gob-lock/src/approval.rs::Policy.required_tier
     #[test]
     fn dual_falls_back_to_human_until_two_non_human_principals_exist() {
         let mut p = policy(vec![human("h", "h@x")]);
@@ -792,7 +792,7 @@ mod tests {
         assert_eq!(p.required_tier("link"), Tier::Review);
     }
 
-    // frob:tests crates/gob-lock/src/approval.rs::Policy::single_member
+    // frob:tests crates/gob-lock/src/approval.rs::Policy.single_member
     #[test]
     fn single_member_means_exactly_one_human_and_nothing_else() {
         assert!(policy(vec![human("h", "h@x")]).single_member());
@@ -801,7 +801,7 @@ mod tests {
         assert!(!policy(vec![reviewer("a", "m")]).single_member());
     }
 
-    // frob:tests crates/gob-lock/src/approval.rs::Policy::floor_for
+    // frob:tests crates/gob-lock/src/approval.rs::Policy.floor_for
     #[test]
     fn a_human_is_judged_at_the_human_floor_and_agents_at_the_tier_floor() {
         let p = Policy::default();
@@ -820,7 +820,7 @@ mod tests {
         );
     }
 
-    // frob:tests crates/gob-lock/src/approval.rs::Policy::from_table
+    // frob:tests crates/gob-lock/src/approval.rs::Policy.from_table
     #[test]
     fn the_approval_table_is_read_over_the_defaults() {
         let t: toml::Table = toml::from_str(
@@ -1149,7 +1149,7 @@ model = "m1"
         assert!(a.contains("human:h@x"));
     }
 
-    // frob:tests crates/gob-lock/src/approval.rs::ApprovalEntry::sort_key
+    // frob:tests crates/gob-lock/src/approval.rs::ApprovalEntry.sort_key
     #[test]
     fn rows_sort_by_subject_then_fingerprint_then_approver() {
         let mut a = row("human:b", Assurance::Claimed, None);

@@ -489,7 +489,7 @@ fn approval_row(subject: &str, by: &str, at: &str) -> gob_lock::ApprovalEntry {
 }
 
 // frob:ticket 01M9XEZ8TM4X1Z6YS5S2M48WSH
-// frob:tests crates/gob-lock/src/file.rs::LockFile::to_toml
+// frob:tests crates/gob-lock/src/file.rs::LockFile.to_toml
 #[test]
 fn approval_rows_round_trip_byte_stable_and_sort_on_write() {
     let mut lock = LockFile::default();
@@ -505,7 +505,7 @@ fn approval_rows_round_trip_byte_stable_and_sort_on_write() {
 }
 
 // frob:ticket 01M9XEZ8TM4X1Z6YS5S2M48WSH
-// frob:tests crates/gob-lock/src/file.rs::LockFile::to_toml
+// frob:tests crates/gob-lock/src/file.rs::LockFile.to_toml
 #[test]
 fn a_lock_with_no_approvals_writes_no_approval_table_and_clearing_them_keeps_the_rest() {
     let mut lock = LockFile::default();

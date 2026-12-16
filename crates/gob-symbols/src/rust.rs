@@ -5062,7 +5062,7 @@ fn c() -> R3<u8> { Ok(1) }
     }
 
     // frob:ticket 01M9XB2863HCWJNWZBCAJWVT6H
-    // frob:tests crates/gob-symbols/src/rust.rs::is_test_attr
+    // frob:tests crates/gob-languages/src/rust_attrs.rs::is_rust_test_attr_text
     #[test]
     fn every_test_attribute_form_marks_its_item() {
         let src = "#[test]\nfn a() {}\n#[tokio::test(flavor = \"x\")]\nasync fn b() {}\n#[rstest]\nfn c() {}\n#[cfg(test)]\nmod m {}\n#[test]\n#[ignore]\nfn d() {}\n#[ignore]\nfn e() {}\nfn f() {}\n";

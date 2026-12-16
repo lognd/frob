@@ -55,3 +55,5 @@ repositorys = "repositorys"
 unparseable = "unparseable"
 unparented = "unparented" # the backlog tree node for tickets without a listed parent (ticket list --tree)
 weas = "weas" # fragment of a grammar token in grmb-spec
+rto = "rto"        # RTO (recovery time objective) in the distributed-stacks design notes and the `offers rto` clause
+exampl = "exampl"  # "exampl" + a Cyrillic escape: homoglyph host fixtures in the grimble slot tests

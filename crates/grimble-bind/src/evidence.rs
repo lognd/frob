@@ -1,6 +1,6 @@
 //! What makes an evidence item count (evidence-strength.md 4), for the checks binding can decide statically.
 //!
-//! Two questions live here. [`classify`] marks, per `verified_by` clause, the matched units that are
+//! Two questions live here. `classify` marks, per `verified_by` clause, the matched units that are
 //! real test units (the universal model's test marker, the TypeScript runner convention, a test file
 //! cited whole) or a non-stub case path; a handler or a helper under `tests/` is not evidence
 //! (VMOD014). [`Reach::repeats`] answers the repeat half of the `idempotent` question: does one test call
@@ -569,6 +569,22 @@ mod tests {
             end: line,
             args: args.iter().map(|s| (*s).to_owned()).collect(),
         }
+    }
+
+    // frob:ticket 01M9ZZQXEV20H6T10AA9TEHWKR
+    // frob:tests crates/grimble-bind/src/evidence.rs::Reach.repeats
+    #[test]
+    fn a_unit_the_walk_does_not_hold_is_unknown_never_a_repeat() {
+        let code = Code::default();
+        let graph = SymbolGraph::default();
+        let reach = Reach {
+            code: &code,
+            graph: &graph,
+        };
+        assert_eq!(
+            reach.repeats("t.py::test_a", "m.py::charge"),
+            Repeat::Unknown
+        );
     }
 
     // frob:tests crates/grimble-bind/src/evidence.rs::shared_binding

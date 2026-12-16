@@ -1,6 +1,6 @@
 # Library reuse audit: how the workspace uses its own crates
 
-> **Status:** audit (read-only) | **Date:** 2026-12-15 | **Tree:** `experimental` at `e8bc633304` (clean clone)
+> **Status:** historical | **Date:** 2026-12-15 | **Tree:** `experimental` at `e8bc633304` (clean clone)
 
 Scope: the 72 crates under `crates/`. Counts are over non-test source (files under `src/`,
 cut at the first `#[cfg(test)]`): about 419,000 lines and about 16,100 `fn` items. Every

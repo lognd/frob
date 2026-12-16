@@ -1553,7 +1553,7 @@ mod derived_sorry_tests {
         assert!(got[0].line().contains("reported once"));
     }
 
-    // frob:tests crates/grimble-bind/src/plan.rs::DerivedSorry::line
+    // frob:tests crates/grimble-bind/src/plan.rs::DerivedSorry.line
     #[test]
     fn the_line_names_selector_reason_and_obligation() {
         let s = json!({"source": "xfail", "reason": "flaky on CI"});

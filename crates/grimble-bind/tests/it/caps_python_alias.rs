@@ -152,7 +152,7 @@ fn a_wide_reexport_chain_still_reports_the_spawn_as_unproven() {
 // already; these pin the three spellings (`import x as y`, `use a as b`, `from m import n as o`)
 // and the aliased name never being dropped.
 
-// frob:tests crates/grimble-bind/src/caps/python_modules.rs
+// frob:tests crates/grimble-bind/src/caps/python_modules.rs::reaching
 #[test]
 fn python_import_as_and_from_import_as_resolve() {
     let a = one("import subprocess as sp\n\n\ndef go():\n    sp.run(['ls'])\n");
@@ -161,7 +161,7 @@ fn python_import_as_and_from_import_as_resolve() {
     assert!(has(&b, "process.spawn", true), "{b:?}");
 }
 
-// frob:tests crates/grimble-bind/src/caps/python_modules.rs
+// frob:tests crates/grimble-bind/src/caps/python_modules.rs::reaching
 #[test]
 fn python_alias_through_a_repository_module_resolves() {
     let f = cap001(&[
@@ -174,7 +174,7 @@ fn python_alias_through_a_repository_module_resolves() {
     assert!(has(&f, "process.spawn", true), "{f:?}");
 }
 
-// frob:tests crates/grimble-bind/src/caps/rust_modules.rs
+// frob:tests crates/grimble-bind/src/caps/rust_modules.rs::head_of
 #[test]
 fn rust_use_as_resolves_in_file_and_across_modules() {
     let a = cap001(&[(

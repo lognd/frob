@@ -568,3 +568,30 @@ pub fn file_row(path: &str, bytes: &[u8]) -> FileRow {
         holes: parsed.holes,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:ticket 01M9ZZQXEV20H6T10AA9TEHWKR
+    // frob:tests crates/grimble-check/src/model_view.rs::ModelView.settle
+    #[test]
+    fn a_dated_accept_past_its_date_lapses_and_is_unbound() {
+        let src = "grimble = \"2\";\nmodule m;\n\nnode n : trusted {\n  kind component;\n  clearance Internal;\n  owns \"crates/**\";\n  accept COH001 owner=lognd until=2026-01-01 because=\"a reviewed exception\";\n}\n";
+        let mut files = ModelFiles::new();
+        files
+            .files
+            .insert("m.grmb".to_owned(), src.as_bytes().to_vec());
+        let mut view = ModelView::build(&files);
+        let row = view
+            .exceptions
+            .iter()
+            .position(|e| e.kind == "accept" && e.rule == "COH001")
+            .expect("the accept is read");
+        assert!(view.exceptions[row].lapsed.is_none());
+        let today = "2026-12-18".parse().expect("day");
+        view.settle(today, &grimble_bind::tickets::Tickets::unavailable());
+        assert!(view.exceptions[row].lapsed.is_some());
+        assert!(view.exceptions[row].bound.is_none());
+    }
+}

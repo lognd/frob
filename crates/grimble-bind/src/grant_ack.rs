@@ -70,7 +70,7 @@ pub struct Approval {
 
 impl Approval {
     /// The canonical subject of this grant or exception as an `[[approval]]` subject:
-    /// `grant:NODE:RULE:ATOM(ARGS)`, the same identity [`Self::key`] sorts by.
+    /// `grant:NODE:RULE:ATOM(ARGS)`, the same identity `Self::key` sorts by.
     #[must_use]
     pub fn subject(&self) -> String {
         format!(
