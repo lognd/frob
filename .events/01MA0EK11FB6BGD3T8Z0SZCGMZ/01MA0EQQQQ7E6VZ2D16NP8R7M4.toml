@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Owner decision: limited recursion (about 4 layers, as bash eval/-c) is accepted, but no capability may be hidden and the analysis fails closed and loudly. Past the depth limit, a non-literal script, a parse error, an unmapped statement, eval/iex/-EncodedCommand with a dynamic body, or an unknown shell: the spawn stays process.spawn plus a dangerous unknown-callee finding that names the reason, never a silent pass. The spawn carries the union of the effects of every script layer it ran."
+at = "2026-12-16T22:14:31Z"
+actor = "lognd"
+rev = 1
