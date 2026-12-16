@@ -184,7 +184,11 @@ mod tests {
     // frob:tests crates/gob-path/src/lexical.rs::fold_path
     #[test]
     fn fold_path_never_climbs_past_an_absolute_root() {
-        let root = if cfg!(windows) { concat!("C", ":\\") } else { "/" };
+        let root = if cfg!(windows) {
+            concat!("C", ":\\")
+        } else {
+            "/"
+        };
         let abs = Path::new(root).join("a/../../b");
         let expect = Path::new(root).join("b");
         assert_eq!(fold_path(&abs, AboveRoot::Drop), Some(expect.clone()));
