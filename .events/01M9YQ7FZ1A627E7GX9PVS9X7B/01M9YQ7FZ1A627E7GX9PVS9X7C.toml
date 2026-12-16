@@ -1,0 +1,9 @@
+kind = "create"
+title = "frob-release: parse and compare bump versions through gob-version instead of the semver crate"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 2
+at = "2026-12-16T06:04:27Z"
+actor = "lognd"
+rev = 1
