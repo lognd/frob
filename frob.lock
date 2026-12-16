@@ -5760,13 +5760,13 @@ acked_at = "2026-11-30T01:08:15.1314678Z"
 [[symbol]]
 identity = "crates/grimble-bind/src/caps.rs::cell_tests.cap001_on"
 symref = "crates/grimble-bind/src/caps.rs::cell_tests.cap001_on"
-sig = "7f3d9f61f940b7c671a3780f83bc174707b08a788f83709471e528e0828b22a5"
-body = "81341f5237368882ec18eb1de497115ab9a9053682195ef5e997236e77928a4b"
+sig = "a1b231e3eb78e949923ea72b2d23fbd0b999c7dd6326cd21dec24d529c03609a"
+body = "7be797f50f2c79de1301142aee0ceb2639efe2db544211170998f472bac8bce9"
 doc = "999968bf84edefbedb0b62fbba33fda2a25d8e4a0a831d74573e21368627a97e"
-attr = "3bbae562d13f9bfabaec1b9e16d1e0f63497ce1350732a4c1d80256f0335ab45"
-contract = "20c56578ed21a2ad7680221e1e1d42eb899913e7b35007a6c24b52a879c18da0"
+attr = "1ceb754579e1d8cc2ccb27d51b135e96705161bb72fa368ba0f2ae75f69648ce"
+contract = "b40dbfe9fbb974f7961f49aff4a99c5f5fe5741b9b47d4284cbf492e29fd604b"
 acked_by = "lognd <logan@logandapp.com>"
-acked_at = "2026-11-30T07:39:19.1544553Z"
+acked_at = "2026-12-16T18:26:34.5954689Z"
 
 [[symbol]]
 identity = "crates/grimble-bind/src/caps.rs::cell_tests.cap001_out"
