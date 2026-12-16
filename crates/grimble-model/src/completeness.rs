@@ -104,8 +104,14 @@ impl ScopeFacts {
     /// Every unit reached from `root` over `Must` edges, `root` included. Terminates on cycles:
     /// a unit enters the set once.
     pub fn reach(&self, root: &str) -> BTreeSet<String> {
+        self.reach_all(&[root.to_string()])
+    }
+
+    /// Every unit reached from any of `roots` over `Must` edges, the roots included.
+    // frob:ticket 01M9YWFADKKEPWXS5JFC4DGNK3
+    pub fn reach_all(&self, roots: &[String]) -> BTreeSet<String> {
         let mut seen = BTreeSet::new();
-        let mut todo = vec![root.to_string()];
+        let mut todo = roots.to_vec();
         while let Some(u) = todo.pop() {
             if !seen.insert(u.clone()) {
                 continue;
@@ -122,7 +128,15 @@ impl ScopeFacts {
     /// P2 and P3; P4 and P6 need fact kinds not computed yet, so they stay `no-fact-kind` and no
     /// certificate from this function is proven.
     pub fn certificate(&self, claim: &str, root: &str) -> Certificate {
-        let scope = self.reach(root);
+        self.certificate_over(claim, root, &[root.to_string()])
+    }
+
+    /// [`Self::certificate`] for a subject whose scope has several root units (every unit a node
+    /// owns). An empty `roots` is an empty scope; it still never proves, because P4 and P6 stay
+    /// `no-fact-kind`.
+    // frob:ticket 01M9YWFADKKEPWXS5JFC4DGNK3
+    pub fn certificate_over(&self, claim: &str, root: &str, roots: &[String]) -> Certificate {
+        let scope = self.reach_all(roots);
         let found = |id: PremiseId| -> Option<(Gap, String)> {
             scope.iter().find_map(|u| match self.gaps.get(u) {
                 None if id == PremiseId::Owned => Some((Gap::Unowned, u.clone())),

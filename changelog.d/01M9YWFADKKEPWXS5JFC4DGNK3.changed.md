@@ -1,0 +1,1 @@
+CLAIM004 `never` with no observed use now builds its proof certificate from the symbol graph, owner table and parse status (open, name-only and function-value edges, holes, unparsed and not-Must-owned units); the verdict is unchanged and nothing is proven yet (code proofs slice 2b).

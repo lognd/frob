@@ -2051,7 +2051,7 @@ fn direct_uses(uses: &Uses) -> Vec<Use> {
 // frob:ticket 01M98T8ZAAZYR5GGH273JZ09X8
 /// True when `path` is test code by the shared rule (`gob_symbols::is_test_path`), lies under a `benches` or
 /// `examples` directory, or is a `build.rs`.
-fn is_test_source(path: &str) -> bool {
+pub(crate) fn is_test_source(path: &str) -> bool {
     gob_symbols::is_test_path(path)
         || path
             .split('/')
@@ -5138,9 +5138,9 @@ fn claim004(cx: &Cx<'_>, uses: &Uses, out: &mut Output) {
         if !hit_any {
             // code-proofs.md section 6: silence is not a proof. The certificate stays open until
             // the slices compute its premises, so the claim owes its evidence as class C.
-            // frob:ticket 01M9XYEYP83B1VPDP08MBPNXQC
-            let cert = grimble_model::proof::Certificate::assess("never", &nv.node);
-            debug_assert!(cert.proven().is_none(), "no premise is computed yet");
+            // frob:ticket 01M9YWFADKKEPWXS5JFC4DGNK3
+            let cert = crate::proof_facts::never_certificate(cx, &nv.node);
+            debug_assert!(cert.proven().is_none(), "P4 and P6 have no fact kind yet");
             tracing::info!(claim = %e.anchor, node = %nv.node, "{}", cert.observation_note("use"));
         }
     }

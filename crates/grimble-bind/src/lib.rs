@@ -48,6 +48,7 @@ pub mod model;
 pub mod outcome;
 pub mod owner;
 pub mod plan;
+mod proof_facts;
 pub mod relation;
 pub mod shrink;
 
