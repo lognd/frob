@@ -1,4 +1,4 @@
-//! The Java scanner: `import` aliases and globs, `import static`, the implicit `java.lang`,
+﻿//! The Java scanner: `import` aliases and globs, `import static`, the implicit `java.lang`,
 //! `System.out`/`System.err` print chains, `printStackTrace()`, `Paths.get("/dev/stderr")` and
 //! `Runtime.getRuntime().exec`, with parameters, locals and own methods shadowing.
 
@@ -79,7 +79,13 @@ fn visit(st: &mut State<'_>, n: Node<'_>) {
             }
             if let Some(id) = n.child_by_field_name("name") {
                 let name = st.txt(id).to_owned();
-                st.bind(&name, Binding::Opaque);
+                // frob:ticket 01M9YWAZGANWJKA06YPX5YM7F7
+                // a local initialised from a qualified field (`PrintStream o = System.out`) aliases it
+                let alias = n
+                    .child_by_field_name("value")
+                    .filter(|v| v.kind() == "field_access")
+                    .and_then(|v| path_of(st, v));
+                st.bind(&name, alias.map_or(Binding::Opaque, Binding::Alias));
             }
         }
         "method_invocation" => do_call(st, n),

@@ -1077,3 +1077,135 @@ fn rust_use_aliases_qualified_names_and_shadows_resolve_through_the_scanners_own
     // an unresolvable name keeps its written name
     assert_eq!(rs("fn f() { println!(\"x\"); }"), ["rust.println"]);
 }
+
+// frob:ticket 01M9YWAZGANWJKA06YPX5YM7F7
+// frob:tests crates/grimble-check/src/log/lang_js.rs::path_of_name
+#[test]
+fn js_import_aliases_namespaces_and_shadows_resolve_through_the_scanners_own_resolver() {
+    let js = |t: &str| atoms("a.js", Language::JavaScript, t);
+    assert_eq!(
+        js("import {log as l} from 'console'; l('x');"),
+        ["js.console-log"]
+    );
+    assert_eq!(
+        js("import * as c from 'node:console'; c.log('x');"),
+        ["js.console-log"]
+    );
+    assert_eq!(js("const {log: l} = console; l('x');"), ["js.console-log"]);
+    assert!(js("const console = {log(){}}; console.log('x');").is_empty());
+    assert!(js("function f(console){ console.log('x'); }").is_empty());
+    assert!(js("foo.log('x');").is_empty());
+    assert_eq!(js("console.log('x');"), ["js.console-log"]);
+}
+
+// frob:ticket 01M9YWAZGANWJKA06YPX5YM7F7
+// frob:tests crates/grimble-check/src/log/lang_java.rs::visit
+#[test]
+fn java_static_imports_shadows_and_field_aliases_resolve() {
+    assert_eq!(
+        java("import static java.lang.System.out; class A { void f(){ out.println(\"x\"); } }"),
+        ["java.system-out"]
+    );
+    assert_eq!(
+        java("class A { void f(){ java.lang.System.out.println(\"x\"); } }"),
+        ["java.system-out"]
+    );
+    assert!(
+        java("class A { void f(){ Object System = null; System.out.println(\"x\"); } }").is_empty()
+    );
+    assert!(
+        java("import my.System; class A { void f(){ System.out.println(\"x\"); } }").is_empty()
+    );
+    assert!(java("class A { PrintStream out; void f(){ out.println(\"x\"); } }").is_empty());
+    assert_eq!(
+        java("class A { void f(){ PrintStream o = System.out; o.println(\"x\"); } }"),
+        ["java.system-out"]
+    );
+    assert!(java("class A { void f(PrintStream o){ o.println(\"x\"); } }").is_empty());
+}
+
+// frob:ticket 01M9YWAZGANWJKA06YPX5YM7F7
+// frob:tests crates/grimble-check/src/log/lang_c.rs::define
+#[test]
+fn c_and_cpp_defines_using_namespace_aliases_and_shadows_resolve() {
+    assert_eq!(
+        c("#include <stdio.h>\n#define P printf\nvoid f(){ P(\"x\"); }"),
+        ["c.stdio-out"]
+    );
+    assert!(c("void f(int printf){ printf(1); }").is_empty());
+    assert!(c("static void printf(const char*s){} void f(){ printf(\"x\"); }").is_empty());
+    assert_eq!(c("void f(){ puts(\"x\"); }"), ["c.stdio-out"]);
+    assert_eq!(
+        cpp("#include <iostream>\nusing std::cout; void f(){ cout << 1; }"),
+        ["c.cpp-streams"]
+    );
+    assert_eq!(
+        cpp("#include <iostream>\nnamespace s = std; void f(){ s::cout << 1; }"),
+        ["c.cpp-streams"]
+    );
+    assert!(cpp("void f(){ int cout=0; cout << 1; }").is_empty());
+    assert!(
+        cpp("namespace my { int cout; } using namespace my; void f(){ cout << 1; }").is_empty()
+    );
+}
+
+// frob:ticket 01M9YWAZGANWJKA06YPX5YM7F7
+// frob:tests crates/grimble-check/src/log/lang_csharp.rs::scan
+#[test]
+fn csharp_usings_aliases_and_a_file_declared_type_shadow_resolve() {
+    let cs = |t: &str| atoms("a.cs", Language::CSharp, t);
+    let call = "class A { void F(){ Console.WriteLine(1); } }";
+    assert_eq!(cs(&format!("using System; {call}")), ["cs.console-write"]);
+    assert_eq!(
+        cs("using C = System.Console; class A { void F(){ C.WriteLine(1); } }"),
+        ["cs.console-write"]
+    );
+    assert_eq!(
+        cs("using static System.Console; class A { void F(){ WriteLine(1); } }"),
+        ["cs.console-write"]
+    );
+    assert_eq!(
+        cs("using S = System; class A { void F(){ S.Console.WriteLine(1); } }"),
+        ["cs.console-write"]
+    );
+    assert!(
+        cs("using System; class Console { public static void WriteLine(int x){} } class A { void F(){ Console.WriteLine(1); } }")
+            .is_empty()
+    );
+    assert!(
+        cs("using System; class A { void F(){ var Console = new X(); Console.WriteLine(1); } }")
+            .is_empty()
+    );
+    assert!(cs(call).is_empty());
+}
+
+// frob:ticket 01M9YWAZGANWJKA06YPX5YM7F7
+// frob:tests crates/grimble-check/src/log/lang_zig.rs::path_of
+#[test]
+fn zig_import_aliases_shadows_and_unresolved_names_resolve() {
+    let std = "const std = @import(\"std\"); ";
+    assert_eq!(
+        zig("const dbg = @import(\"std\").debug; pub fn f() void { dbg.print(\"x\", .{}); }"),
+        ["zig.debug-print"]
+    );
+    assert_eq!(
+        zig(&format!(
+            "{std}const p = std.debug.print; pub fn f() void {{ p(\"x\", .{{}}); }}"
+        )),
+        ["zig.debug-print"]
+    );
+    assert!(
+        zig(&format!(
+            "{std}pub fn f(std: anytype) void {{ std.debug.print(\"x\", .{{}}); }}"
+        ))
+        .is_empty()
+    );
+    assert!(
+        zig("const std = struct { const debug = struct { fn print(a: u8, b: u8) void {} }; }; pub fn f() void { std.debug.print(1, 2); }")
+            .is_empty()
+    );
+    assert_eq!(
+        zig("pub fn f() void { std.debug.print(\"x\", .{}); }"),
+        ["zig.debug-print"]
+    );
+}

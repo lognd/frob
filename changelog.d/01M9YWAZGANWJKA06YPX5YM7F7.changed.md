@@ -1,0 +1,1 @@
+check: the LOG scanners now resolve a Java local aliasing a qualified field (PrintStream o = System.out) and a C# type declared in the file shadowing an imported one; the other scanners are pinned by tests

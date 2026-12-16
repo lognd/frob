@@ -1,4 +1,4 @@
-//! The C# scanner: `using` namespaces as glob prefixes, `using static`, `using X = ...` aliases,
+﻿//! The C# scanner: `using` namespaces as glob prefixes, `using static`, `using X = ...` aliases,
 //! `global using` (project-wide), `global::` qualified names, reflection, `DllImport` externs and
 //! Unity's inherited `MonoBehaviour.print`.
 
@@ -25,6 +25,11 @@ pub fn scan(mut st: State<'_>, root: Node<'_>) -> FileScan {
     // `using` directives apply file-wide, wherever they appear before use.
     usings(&mut st, root);
     let decls = declarations(st.src, root, &st.ctx.project.globals);
+    // frob:ticket 01M9YWAZGANWJKA06YPX5YM7F7
+    // a type this file declares shadows a same-named namespace-imported one (`class Console`)
+    for c in &decls.classes {
+        st.bind(&format!("type:{}", c.name), Binding::Opaque);
+    }
     for e in &decls.externs {
         match &e.target {
             Ok(path) => st.bind(&e.method, Binding::Alias(path.clone())),
@@ -312,6 +317,13 @@ fn path_of(st: &State<'_>, n: Node<'_>) -> Option<SymPath> {
                 }
                 return None;
             };
+            let head = st.txt(e);
+            if e.kind() == "identifier"
+                && st.lookup(head).is_none()
+                && st.lookup(&format!("type:{head}")).is_some()
+            {
+                return None;
+            }
             let mut p = path_of(st, e)?;
             p.push(st.txt(name).to_owned());
             Some(st.ctx.project.link(p))
