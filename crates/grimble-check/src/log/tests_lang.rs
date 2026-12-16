@@ -1053,3 +1053,27 @@ fn python_import_aliases_and_print_rebinding_resolve_through_the_scanners_own_re
     assert!(py("def print(*a): pass\nprint('x')\n").is_empty());
     assert!(py("from logging import getLogger as g\ng('a').info('x')\n").is_empty());
 }
+
+// frob:ticket 01M9YTPX918N1TK7PVE583CNPP
+// frob:tests crates/grimble-check/src/log/lang_rust.rs::resolve_parts
+#[test]
+fn rust_use_aliases_qualified_names_and_shadows_resolve_through_the_scanners_own_resolver() {
+    let rs = |t: &str| atoms("a.rs", Language::Rust, t);
+    assert_eq!(
+        rs("use std::println as p; fn f() { p!(\"x\"); }"),
+        ["rust.println"]
+    );
+    assert_eq!(
+        rs("use std::io as sio; fn f() { sio::stdout().write_all(b\"x\").ok(); }"),
+        ["rust.io-stdout"]
+    );
+    assert_eq!(rs("fn f() { std::println!(\"x\"); }"), ["rust.println"]);
+    // a logging macro under an alias is not direct output
+    assert!(rs("use log::info as i; fn f() { i!(\"x\"); }").is_empty());
+    assert!(rs("use tracing::{info as i}; fn f() { i!(\"x\"); }").is_empty());
+    // a local macro or the same name from another crate is not the std macro
+    assert!(rs("macro_rules! println { () => {}; } fn f() { println!(); }").is_empty());
+    assert!(rs("use mylib::println; fn f() { println!(\"x\"); }").is_empty());
+    // an unresolvable name keeps its written name
+    assert_eq!(rs("fn f() { println!(\"x\"); }"), ["rust.println"]);
+}
