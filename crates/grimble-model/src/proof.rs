@@ -87,7 +87,8 @@ pub struct Reason {
 /// The state of one premise: it holds or it is unresolved. There is no third, no "assumed true".
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Premise {
-    state: Result<(), Reason>,
+    /// Holds, or the non-empty list of reasons; the first is the primary one.
+    state: Result<(), Vec<Reason>>,
 }
 
 impl Premise {
@@ -99,13 +100,36 @@ impl Premise {
     /// An unresolved premise.
     pub fn unresolved(kind: &'static str, site: Option<String>) -> Self {
         Self {
-            state: Err(Reason { kind, site }),
+            state: Err(vec![Reason { kind, site }]),
         }
     }
 
-    /// The reason, when unresolved.
+    /// An unresolved premise carrying every reason, in order, duplicates removed. An empty list
+    /// would read as holding, so it falls back to `no-fact-kind`.
+    // frob:ticket 01M9Z2KWK2VX1S5T1RR8WHXWGG
+    pub fn unresolved_all(reasons: Vec<Reason>) -> Self {
+        let mut out: Vec<Reason> = Vec::with_capacity(reasons.len());
+        for r in reasons {
+            if !out.contains(&r) {
+                out.push(r);
+            }
+        }
+        if out.is_empty() {
+            return Self::unresolved("no-fact-kind", None);
+        }
+        Self { state: Err(out) }
+    }
+
+    /// The primary (first) reason, when unresolved.
+    // frob:ticket 01M9Z2KWK2VX1S5T1RR8WHXWGG
     pub fn reason(&self) -> Option<&Reason> {
-        self.state.as_ref().err()
+        self.state.as_ref().err().and_then(|v| v.first())
+    }
+
+    /// Every reason, in order; empty when the premise holds.
+    // frob:ticket 01M9Z2KWK2VX1S5T1RR8WHXWGG
+    pub fn reasons(&self) -> &[Reason] {
+        self.state.as_ref().err().map_or(&[], Vec::as_slice)
     }
 
     /// True when the premise holds.

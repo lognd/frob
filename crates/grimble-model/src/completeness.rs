@@ -12,7 +12,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::proof::{Certificate, Premise, PremiseId};
+use crate::proof::{Certificate, Premise, PremiseId, Reason};
 
 /// One way a unit's summary can be incomplete.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -135,27 +135,40 @@ impl ScopeFacts {
     /// owns). An empty `roots` is an empty scope; it still never proves, because P4 and P6 stay
     /// `no-fact-kind`.
     // frob:ticket 01M9YWFADKKEPWXS5JFC4DGNK3
+    // frob:ticket 01M9Z2KWK2VX1S5T1RR8WHXWGG
     pub fn certificate_over(&self, claim: &str, root: &str, roots: &[String]) -> Certificate {
         let scope = self.reach_all(roots);
-        let found = |id: PremiseId| -> Option<(Gap, String)> {
-            scope.iter().find_map(|u| match self.gaps.get(u) {
-                None if id == PremiseId::Owned => Some((Gap::Unowned, u.clone())),
-                None => None,
-                Some(list) => list
-                    .iter()
-                    .find(|(g, _)| g.premise() == id)
-                    .map(|(g, site)| (*g, site.clone().unwrap_or_else(|| u.clone()))),
-            })
+        // Every gap of the premise over the scope, in unit then recording order; the first is the
+        // one a single-reason premise used to report.
+        let found = |id: PremiseId| -> Vec<Reason> {
+            let mut out = Vec::new();
+            for u in &scope {
+                match self.gaps.get(u) {
+                    None if id == PremiseId::Owned => out.push(Reason {
+                        kind: Gap::Unowned.reason(),
+                        site: Some(u.clone()),
+                    }),
+                    None => {}
+                    Some(list) => out.extend(list.iter().filter(|(g, _)| g.premise() == id).map(
+                        |(g, site)| Reason {
+                            kind: g.reason(),
+                            site: Some(site.clone().unwrap_or_else(|| u.clone())),
+                        },
+                    )),
+                }
+            }
+            out
         };
         let premises = PremiseId::ALL
             .iter()
             .map(|id| {
-                let p = match (found(*id), id) {
-                    (Some((g, site)), _) => Premise::unresolved(g.reason(), Some(site)),
-                    (None, PremiseId::Parsed | PremiseId::Owned | PremiseId::CallClosed) => {
+                let reasons = found(*id);
+                let p = match id {
+                    _ if !reasons.is_empty() => Premise::unresolved_all(reasons),
+                    PremiseId::Parsed | PremiseId::Owned | PremiseId::CallClosed => {
                         Premise::holds()
                     }
-                    (None, _) => Premise::unresolved("no-fact-kind", None),
+                    _ => Premise::unresolved("no-fact-kind", None),
                 };
                 (*id, p)
             })
@@ -258,5 +271,25 @@ mod tests {
         let c = g.certificate("never", "a");
         assert_eq!(reason(&c, PremiseId::CallClosed), Some("open-edge"));
         assert!(c.proven().is_none());
+    }
+
+    #[test]
+    fn a_premise_carries_every_reason_in_order_without_duplicates() {
+        let mut g = ScopeFacts::new();
+        g.unit("a");
+        g.gap("a", Gap::Unowned, Some("s1"));
+        g.gap("a", Gap::DroppedByTestPath, Some("s2"));
+        g.gap("a", Gap::Unowned, Some("s1"));
+        g.gap("a", Gap::SkippedFile, None);
+        let c = g.certificate("never", "a");
+        let (_, p) = c
+            .premises()
+            .iter()
+            .find(|(i, _)| *i == PremiseId::Owned)
+            .unwrap();
+        let kinds: Vec<_> = p.reasons().iter().map(|r| r.kind).collect();
+        assert_eq!(kinds, ["unowned", "dropped-by-path", "skipped-file"]);
+        assert_eq!(p.reason().map(|r| r.kind), Some("unowned"));
+        assert!(!p.is_holding());
     }
 }

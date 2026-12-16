@@ -1,0 +1,9 @@
+# a test-path name-only edge drops the edge (dropped-by-path, P2) while the may-owned callee also
+# reports unowned: P2 carries both reasons and the certificate line matches any one of them
+subjects CLAIM004 1
+certificate node/a P3 name-only
+owner src/a/widget.rs::Widget must:node/a
+finding SYS013 unresolved:may-only-owner
+owner src/a/tests/it.rs::go must:node/a
+certificate node/a P2 unowned
+certificate node/a P2 dropped-by-path

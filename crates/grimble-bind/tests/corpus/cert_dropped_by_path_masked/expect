@@ -1,8 +1,0 @@
-# a test-path name-only edge also drops the edge (dropped-by-path, P2) but P2 keeps one reason and the
-# may-owned callee reports unowned first, so only the masking is observable here
-subjects CLAIM004 1
-certificate node/a P3 name-only
-owner src/a/widget.rs::Widget must:node/a
-finding SYS013 unresolved:may-only-owner
-owner src/a/tests/it.rs::go must:node/a
-certificate node/a P2 unowned

@@ -12,7 +12,8 @@
 //! - `subjects RULE N`: the subject count of the rule;
 //! - `certificate NODE PREMISE REASON`: the CLAIM004 `never` certificate of an unrefuted
 //!   `claim never NODE ...` leaves premise PREMISE (`P3`) unresolved for REASON (`open-edge`);
-//!   REASON `holds` says the premise is not unresolved.
+//!   REASON `holds` says the premise is not unresolved. A premise carries every reason it has,
+//!   so the line passes when REASON is any one of them.
 //!
 //! A `modeled` file lists `[grimble] modeled` selectors one per line; a `strict` file turns
 //! `[grimble] strict` on.
@@ -91,6 +92,31 @@ fn owner_text(b: &Binding, id: &str) -> String {
     }
 }
 
+/// The problem with a `certificate NODE PREMISE REASON` line, if any: REASON must be one of the
+/// premise's reasons (`holds` means it has none).
+// frob:ticket 01M9Z2KWK2VX1S5T1RR8WHXWGG
+fn certificate_problem(b: &Binding, node: &str, premise: &str, reason: &str) -> Option<String> {
+    let Some(open) = b.never_certificate_reasons(node) else {
+        return Some(format!("no never certificate for {node}"));
+    };
+    let of: Vec<&str> = open
+        .iter()
+        .filter(|(p, _)| p == premise)
+        .map(|(_, r)| *r)
+        .collect();
+    let ok = if reason == "holds" {
+        of.is_empty()
+    } else {
+        of.contains(&reason)
+    };
+    let got = if of.is_empty() {
+        "holds".to_string()
+    } else {
+        of.join(",")
+    };
+    (!ok).then(|| format!("certificate {node} {premise}: expected {reason}, got {got}"))
+}
+
 fn check_case(dir: &Path) -> Vec<String> {
     let b = bind_case(dir);
     let expect = std::fs::read_to_string(dir.join("expect")).expect("expect file");
@@ -149,19 +175,7 @@ fn check_case(dir: &Path) -> Vec<String> {
                 }
             }
             ["certificate", node, premise, reason] => {
-                let Some(open) = b.never_certificate_reasons(node) else {
-                    problems.push(format!("no never certificate for {node}: {line}"));
-                    continue;
-                };
-                let got = open
-                    .into_iter()
-                    .find(|(p, _)| p == premise)
-                    .map_or("holds", |(_, r)| r);
-                if got != *reason {
-                    problems.push(format!(
-                        "certificate {node} {premise}: expected {reason}, got {got}"
-                    ));
-                }
+                problems.extend(certificate_problem(&b, node, premise, reason));
             }
             other => problems.push(format!("unparsable expect line {other:?}")),
         }

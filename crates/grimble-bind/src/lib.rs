@@ -128,16 +128,18 @@ pub struct Binding {
 }
 
 impl Binding {
-    /// The unresolved premises of the CLAIM004 certificate on `node`, as `(P-label, reason)`.
+    /// The unresolved premises of the CLAIM004 certificate on `node`, as `(P-label, reason)`, one
+    /// entry per reason (a premise with several reasons repeats its label, in reason order).
     /// For the corpus harness only; it changes no verdict.
     // frob:ticket 01M9YZXE032QP5Q57MCE3A5Y0N
+    // frob:ticket 01M9Z2KWK2VX1S5T1RR8WHXWGG
     #[doc(hidden)]
     pub fn never_certificate_reasons(&self, node: &str) -> Option<Vec<(String, &'static str)>> {
         let (_, c) = self.never_certs.iter().find(|(n, _)| n == node)?;
         Some(
             c.premises()
                 .iter()
-                .filter_map(|(id, p)| p.reason().map(|r| (id.label(), r.kind)))
+                .flat_map(|(id, p)| p.reasons().iter().map(move |r| (id.label(), r.kind)))
                 .collect(),
         )
     }
