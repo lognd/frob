@@ -1,0 +1,9 @@
+kind = "create"
+title = "Refresh grimble verbs.rs fixtures for the required node clearance field (MDL008)"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 1
+at = "2026-12-16T04:42:51Z"
+actor = "lognd"
+rev = 1
