@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Owner decision: rename to unbounded-effect, with specifiers (unbounded-effect/<cause>). Design: docs/design/grimble/unknown-callee.md sections 2 and 5. Related: 01MA0FFNWXTWX4HR2Q4D11N3R9 (close silent causes), 01MA0FFPJREKS9053KN2Q3690V (candidate sets), 01MA0EK11FB6BGD3T8Z0SZCGMZ (shell spawn poisoning)."
+at = "2026-12-16T22:27:46Z"
+actor = "lognd"
+rev = 1
