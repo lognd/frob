@@ -1,1 +1,0 @@
-The `E-LAND-NOT-LEASED` refusal for a ticket that is not in progress now says what to run: `frob work <ticket>`, and when `ticket/<handle>` is already checked out it names that branch and says `frob work` reuses it and keeps its commits.
