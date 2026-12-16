@@ -487,6 +487,9 @@ impl Printer<'_> {
                 if s.idempotent {
                     head.push_str(" idempotent");
                 }
+                if s.atomic {
+                    head.push_str(" atomic");
+                }
                 self.head_body(s.id, &head, s.braced, &s.clauses, indent);
             }
             PlanItem::Scenario(s) => self.scenario_item(s, indent),

@@ -51,6 +51,17 @@ fn step_open_and_idempotent_round_trip() {
 
 #[test]
 // frob:tests crates/grimble-model/src/fmt.rs::format_file
+fn step_atomic_fact_round_trips_in_canonical_order() {
+    keeps("step system.a : { ok } atomic;\n");
+    keeps("step system.a : { ok } idempotent atomic;\n");
+    assert_eq!(
+        printed("step system.a : { ok } atomic idempotent atomic;\n"),
+        "step system.a : { ok } idempotent atomic;\n"
+    );
+}
+
+#[test]
+// frob:tests crates/grimble-model/src/fmt.rs::format_file
 fn retry_within_and_omitted_step_round_trip() {
     let body =
         |chain: &str| format!("scenario s {{\n  system.a => {{\n    _ => {chain};\n  }}\n}}\n");

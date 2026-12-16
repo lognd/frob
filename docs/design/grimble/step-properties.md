@@ -409,3 +409,14 @@ evidence-strength slices 1-4 come first (they make evidence mean something); sli
 3. **`within` needs a `timeout` variant** (PLAN062). Or allow a step to state another variant as its overrun outcome?
 4. **CAP008 order of work.** It is an Error for every atom on day one; ~752DJ33 (Go literal arguments) and other known unresolved-by-defect cases must be fixed first or those repositories fail wholesale. Fix first (recommended) or ship CAP008 off and turn it on per language.
 5. **Four reach levels** (`acceptance` above `system`), merged for `timer` and `device` actors. Confirm.
+
+## 11. Open questions, recorded by the coordinator (fail-closed defaults picked)
+
+The owner delegated these to the coordinator; where this page was silent the fail-closed choice stands until the owner says otherwise.
+
+1. **Step fact order and repeats.** `idempotent` and `atomic` may be written in either order and repeated; fmt prints `idempotent atomic`, once each. (Built: the `atomic` step fact parses and formats; no rule reads it yet, so PLAN060 and the `for atomic` clause are still planned.)
+2. **`atomic` on a step with no impl.** Fail closed: it owes nothing until an impl exists, and the impl then owes the evidence of 3.2 (undecided, PLAN006).
+3. **`for atomic`, `for compensate`, `for within` on `verified_by`.** Only `for idempotent` parses today; the other three stay a parse error until their slice, never silently ignored.
+4. **A `compensate` target in another system or a failing `S`.** Refused by PLAN061 (same system, `{ ok }`); a compensation that can fail is not accepted as an undo.
+5. **`within` unit.** Any `quantity` of time; a non-time quantity is refused.
+6. **Unknown store op** (not in the closed list of section 2) is `undecided`, never "keyed".

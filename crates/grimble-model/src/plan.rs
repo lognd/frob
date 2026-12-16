@@ -300,6 +300,7 @@ pub struct Outcome {
 
 /// `step OWNER.NAME [-> { outcome }] [{ ... }]`
 #[derive(Clone, PartialEq, Eq, Debug)]
+#[allow(clippy::struct_excessive_bools)] // one bool per written marker of the step head
 pub struct Step {
     /// Unique id within the file.
     pub id: usize,
@@ -311,6 +312,8 @@ pub struct Step {
     pub open: bool,
     /// True when the trailing `idempotent` fact is written (grmb-spec 11.5).
     pub idempotent: bool,
+    /// True when the trailing `atomic` fact is written (step-properties.md 1): the step's writes all happen or none do.
+    pub atomic: bool,
     /// True when written with a body.
     pub braced: bool,
     /// The clauses.

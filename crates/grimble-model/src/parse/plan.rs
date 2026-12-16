@@ -356,10 +356,19 @@ impl Parser<'_> {
         } else {
             None
         };
-        let mut idempotent = false;
-        while self.eat_kw("idempotent") {
-            tracing::debug!("`idempotent` marker");
-            idempotent = true;
+        // frob:ticket 01M9Z99TPDN8ZYABYV3ZJ4JJK2
+        // step facts (step-properties.md 1): `idempotent` and `atomic`, in either order, each repeatable
+        let (mut idempotent, mut atomic) = (false, false);
+        loop {
+            if self.eat_kw("idempotent") {
+                tracing::debug!("`idempotent` marker");
+                idempotent = true;
+            } else if self.eat_kw("atomic") {
+                tracing::debug!("`atomic` marker");
+                atomic = true;
+            } else {
+                break;
+            }
         }
         let mut clauses = Vec::new();
         let (braced, end, head_end, close) = self.semi_or_body(Host::Step, &mut clauses)?;
@@ -370,6 +379,7 @@ impl Parser<'_> {
             outcome,
             open,
             idempotent,
+            atomic,
             braced,
             clauses,
             span,

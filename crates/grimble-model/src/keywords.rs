@@ -82,6 +82,7 @@ pub const PLANNING_ITEM_WORDS: &[&str] = &[
 /// Body words of the planning layer, recognized inside planning items only (grmb-spec 2.6).
 pub const PLANNING_BODY_WORDS: &[&str] = &[
     "_",
+    "atomic",
     "chain",
     "closed",
     "else",
