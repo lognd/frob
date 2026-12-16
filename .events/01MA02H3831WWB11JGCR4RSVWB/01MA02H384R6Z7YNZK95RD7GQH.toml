@@ -1,0 +1,9 @@
+kind = "create"
+title = "grimble: pin a never-claim vouch to a site fingerprint so a second unknown call in the vouched symbol is Unresolved again"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+at = "2026-12-16T18:41:10Z"
+actor = "lognd"
+rev = 1
