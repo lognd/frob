@@ -117,7 +117,7 @@ fn nodet_unscanned_php_rb_ps1_kt_files_are_a_required_unresolved() {
     for (path, tag) in [
         ("src/a.php", "php"),
         ("src/a.rb", "rb"),
-        ("src/a.ps1", "ps1"),
+        ("src/a.ps1", "powershell"),
         ("src/a.kt", "kt"),
     ] {
         let m = anchored(&[(path, "x\n")], "no-detector");

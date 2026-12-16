@@ -4760,8 +4760,9 @@ fn is_data_file(f: &crate::code::CodeFile) -> bool {
     f.is_opaque() && !f.unreadable && unmeasured_tag(f).is_none()
 }
 
+// frob:ticket 01MA0EK0F7MTRYY6PHKJJFRS14
 /// Adapter languages whose files are executable but that carry no capability detector rows.
-const UNMEASURED_ADAPTERS: &[&str] = &["dockerfile", "github-actions"];
+const UNMEASURED_ADAPTERS: &[&str] = &["dockerfile", "github-actions", "powershell"];
 
 /// True for a Go module manifest (`go.mod`, `go.sum`, `go.work`): dependency data, not code, even
 /// though its extension (`mod`) is unlisted.

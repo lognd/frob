@@ -1,0 +1,1 @@
+PowerShell files parsed by the new adapter were no longer reported as having no capability detector, so their uses read as clean; they are a required unresolved finding again until the PowerShell scanner exists.

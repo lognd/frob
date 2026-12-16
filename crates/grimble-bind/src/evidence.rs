@@ -58,7 +58,7 @@ pub(crate) fn classify(code: &Code, result: &mut ClauseResult) {
 fn is_evidence_clause(result: &ClauseResult) -> bool {
     matches!(
         result.clause.role,
-        Role::VerifiedBy | Role::Runnable | Role::Ref | Role::Evidence
+        Role::VerifiedBy | Role::Ref | Role::Evidence
     )
 }
 
