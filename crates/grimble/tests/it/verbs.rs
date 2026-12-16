@@ -102,6 +102,7 @@ fn check_json_without_a_model_is_a_valid_empty_sibling_document() {
     assert_eq!(env["findings"].as_array().unwrap().len(), 0);
 }
 
+// frob:ticket 01M9YJJ2XGAHXH61XRA8CCZWDG
 // frob:tests crates/gob-product/src/check.rs::Check
 #[test]
 fn a_model_error_exits_one_and_the_finding_is_in_the_document() {
@@ -114,7 +115,7 @@ fn a_model_error_exits_one_and_the_finding_is_in_the_document() {
     write(
         dir.path(),
         "design/m.grmb",
-        "grimble = \"2\";\nmodule m;\nnode a : trusted { kind component; }\nnode a : trusted { kind component; }\n",
+        "grimble = \"2\";\nmodule m;\nnode a : trusted { clearance Secret; kind component; }\nnode a : trusted { clearance Secret; kind component; }\n",
     );
     let (code, env, _) = grimble(dir.path(), &["check", "--json"]);
     assert_eq!(code, 1, "{env}");
@@ -143,6 +144,7 @@ fn a_model_error_exits_one_and_the_finding_is_in_the_document() {
     assert_eq!(code, 0, "--fail-on none never fails on findings");
 }
 
+// frob:ticket 01M9YJJ2XGAHXH61XRA8CCZWDG
 // frob:tests crates/gob-product/src/check.rs::Check
 #[test]
 fn an_accept_clause_parks_its_finding_and_is_listed() {
@@ -155,7 +157,7 @@ fn an_accept_clause_parks_its_finding_and_is_listed() {
     write(
         dir.path(),
         "design/m.grmb",
-        "grimble = \"2\";\nmodule m;\nnode cli : trusted {\n  kind component;\n  owns \"nowhere/**\";\n  owns \"design/**\";\n  owns \"grimble.toml\";\n  accept MDL005 owner=lognd until=2035-01-01 because=\"planned crate\";\n}\n",
+        "grimble = \"2\";\nmodule m;\nnode cli : trusted {\n  clearance Secret;\n  kind component;\n  owns \"nowhere/**\";\n  owns \"design/**\";\n  owns \"grimble.toml\";\n  accept MDL005 owner=lognd until=2035-01-01 because=\"planned crate\";\n}\n",
     );
     let (code, env, _) = grimble(dir.path(), &["check", "--json"]);
     assert_eq!(code, 0, "{env}");
@@ -222,6 +224,7 @@ fn init_hints_when_another_model_stops_the_seed() {
     );
 }
 
+// frob:ticket 01M9YJJ2XGAHXH61XRA8CCZWDG
 // frob:tests crates/grimble/src/fmt_cmd.rs::Fmt
 #[test]
 fn fmt_check_fails_on_an_unformatted_file_and_fmt_fixes_it() {
@@ -234,7 +237,7 @@ fn fmt_check_fails_on_an_unformatted_file_and_fmt_fixes_it() {
     write(
         dir.path(),
         "design/m.grmb",
-        "grimble   =   \"2\";\nmodule m;\nnode   a : trusted {   kind component; }\n",
+        "grimble   =   \"2\";\nmodule m;\nnode   a : trusted {   clearance Secret; kind component; }\n",
     );
     let (code, env, _) = grimble(dir.path(), &["fmt", "--check", "--json"]);
     assert_eq!(code, 1, "{env}");
@@ -247,6 +250,7 @@ fn fmt_check_fails_on_an_unformatted_file_and_fmt_fixes_it() {
 }
 
 // frob:ticket 01M9PNSW3DVRNVNTN759H2RW15
+// frob:ticket 01M9YJJ2XGAHXH61XRA8CCZWDG
 // frob:tests crates/gob-product/src/check.rs::Check
 #[test]
 fn check_stays_silent_about_a_model_that_is_not_in_fmt_form() {
@@ -259,7 +263,7 @@ fn check_stays_silent_about_a_model_that_is_not_in_fmt_form() {
     write(
         dir.path(),
         "design/m.grmb",
-        "grimble   =   \"2\";\nmodule m;\nnode   a : trusted {   kind component; }\n",
+        "grimble   =   \"2\";\nmodule m;\nnode   a : trusted {   clearance Secret; kind component; }\n",
     );
     let (code, env, _) = grimble(dir.path(), &["check", "--json"]);
     assert_eq!(code, 0, "style is fmt's job, not a finding: {env}");
@@ -273,6 +277,7 @@ fn check_stays_silent_about_a_model_that_is_not_in_fmt_form() {
 }
 
 // frob:ticket 01M9PNSW3DVRNVNTN759H2RW15
+// frob:ticket 01M9YJJ2XGAHXH61XRA8CCZWDG
 // frob:tests crates/gob-product/src/check.rs::Check
 #[test]
 fn check_still_reports_a_real_error_in_a_model_that_is_not_in_fmt_form() {
@@ -285,7 +290,7 @@ fn check_still_reports_a_real_error_in_a_model_that_is_not_in_fmt_form() {
     write(
         dir.path(),
         "design/m.grmb",
-        "grimble   =   \"2\";\nmodule m;\nnode   a : trusted {   kind component; }\nnode   a : trusted {   kind component; }\n",
+        "grimble   =   \"2\";\nmodule m;\nnode   a : trusted {   clearance Secret; kind component; }\nnode   a : trusted {   clearance Secret; kind component; }\n",
     );
     let (code, env, _) = grimble(dir.path(), &["check", "--json"]);
     assert_eq!(code, 1, "{env}");
