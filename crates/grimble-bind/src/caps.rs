@@ -1690,13 +1690,13 @@ fn scan_typed_receivers(cx: &Cx<'_>, uses: &mut Uses) {
             continue;
         }
         let Some(src) = code.source() else { continue };
-        // cheap prefilter: some typed entry's type name must occur in the file at all
-        if !vocab.iter().any(|(_, names)| {
-            names.iter().filter(|n| is_typed_name(n)).any(|n| {
-                n.rsplit_once('.')
-                    .is_some_and(|(ty, _)| src.contains(last_segment(ty)))
-            })
-        }) {
+        // frob:ticket 01M9ZQW91T39JSKHS5FWZ3F4Z1
+        // cheap prefilter: the file must name some typed vocabulary method. It never keys on a type
+        // name, which a comment word or an inferred type would turn on or off (B14).
+        if !typed_methods
+            .iter()
+            .any(|m| src.contains(&format!(".{m}")) || src.contains(&format!("::{m}")))
+        {
             continue;
         }
         let Some(symbols) = code.symbols() else {
@@ -3914,7 +3914,10 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                 // frob:ticket 01M9X0DXEKKWG38QJS3PHSRJW8
                 // A decided finding yields to any active accept; an undecidable use yields only to
                 // an accept that names its `reason=` code.
+                // frob:ticket 01M9ZQW91T39JSKHS5FWZ3F4Z1
+                // A use a `forbid` removes is never parked by an accept (B7): the only exit is `except`.
                 let parked = match undecided_reason(&cov, must, u) {
+                    _ if forbidden.is_some() => false,
                     None => crate::model::silenced(
                         e,
                         "CAP001",

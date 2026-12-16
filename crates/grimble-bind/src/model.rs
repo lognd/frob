@@ -385,7 +385,13 @@ fn silencer<'a>(
                     || (x.atom == "*"
                         && matches!(reason, Some("no-detector" | "unseen-remainder"))))
         })
-        .filter(|x| reason.is_none_or(|r| x.reason.as_deref() == Some(r)))
+        // frob:ticket 01M9ZQW91T39JSKHS5FWZ3F4Z1
+        // A decided finding (`reason` None) is parked only by an accept with no `reason=`: an accept
+        // written for an unknown never silences a certain use of the same atom (B1).
+        .filter(|x| match reason {
+            Some(r) => x.reason.as_deref() == Some(r),
+            None => x.reason.is_none(),
+        })
         .filter(|x| match (&x.at, file) {
             (None, _) => true,
             (Some(sel), Some((f, qual))) => at_covers(sel, f, qual),
