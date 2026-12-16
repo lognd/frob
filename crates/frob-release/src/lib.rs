@@ -72,9 +72,10 @@ pub struct Outcome {
     pub written: bool,
 }
 
+// frob:ticket 01M9YS12QY4QH92C6B0W8AZ8C7
 fn valid_version(v: &str) -> bool {
     // Semver proper (no leading zeros, no empty identifiers), without build metadata: the version names a tag.
-    semver::Version::parse(v).is_ok_and(|p| p.build.is_empty())
+    gob_version::parse_semver(v).is_ok_and(|p| p.build.is_none())
 }
 
 // frob:ticket 01M9PXTJ9XBY7T2TTWWCBSHRFZ

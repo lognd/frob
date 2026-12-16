@@ -160,6 +160,7 @@ impl ProductTags {
 
     /// The version a release tag name carries, or `None` when the name is not a configured product tag.
     #[must_use]
+    // frob:ticket 01M9YS12QY4QH92C6B0W8AZ8C7
     pub fn tag_version<'a>(&self, name: &'a str) -> Option<&'a str> {
         self.products
             .iter()
@@ -168,7 +169,7 @@ impl ProductTags {
                 let (prefix, suffix) = concrete.split_once("{version}")?;
                 name.strip_prefix(prefix)?.strip_suffix(suffix)
             })
-            .filter(|v| semver::Version::parse(v).is_ok())
+            .filter(|v| gob_version::parse_semver(v).is_ok())
     }
 
     /// The pattern with `{product}` and `{version}` left in place, for messages.

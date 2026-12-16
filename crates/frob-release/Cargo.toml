@@ -26,7 +26,6 @@ gob-version = { version = "0.533.6", path = "../gob-version" }
 gob-walk = { version = "0.533.6", path = "../gob-walk" }
 quick-xml = "0.41"
 schemars = "1"
-semver = "1"
 serde = { version = "1", features = ["derive"] }
 serde-saphyr = "2"
 serde_json = "1"

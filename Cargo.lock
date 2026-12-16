@@ -1670,7 +1670,6 @@ dependencies = [
  "gob-walk",
  "quick-xml",
  "schemars",
- "semver",
  "serde",
  "serde-saphyr",
  "serde_json",
