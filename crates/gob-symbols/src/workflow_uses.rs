@@ -1,11 +1,10 @@
-//! A read-only view of a workflow's YAML syntax tree (tree-sitter-yaml).
+//! The `uses:` sites of a workflow, read from its YAML syntax tree (tree-sitter-yaml).
 //!
-//! The value tree in [`crate::yaml`] drops comments and positions; a rule that needs where a value
-//! sits, or the comment beside it, reads this view instead. Quoted keys, flow style, anchors and
-//! aliases, merge keys, folded and block scalars are the grammar's business: [`Doc::entries`] and
-//! [`Doc::scalar`] resolve them, so a caller never matches YAML text.
+//! Only [`workflow_uses_sites`] is public: it returns plain strings and byte offsets, no tree-sitter
+//! type, so a caller never walks the grammar. Quoted keys, flow style, anchors and aliases, merge
+//! keys, folded and block scalars are the grammar's business, resolved here.
 
-// frob:ticket 01M9B4KD3NEFD3THVSN98G6DB8
+// frob:ticket 01M9YER257T6GNWB7ZJ6ZTFTTJ
 
 use std::collections::HashMap;
 
@@ -16,17 +15,17 @@ use tree_sitter::Node;
 const HOPS: usize = 32;
 
 /// One `key: value` pair of a mapping.
-pub(crate) struct Entry<'t> {
+struct Entry<'t> {
     /// The key, as the scalar it spells.
-    pub key: String,
+    key: String,
     /// The value node, if the pair has one.
-    pub value: Option<Node<'t>>,
+    value: Option<Node<'t>>,
     /// The pair node (its start is where the pair sits in the text).
-    pub pair: Node<'t>,
+    pair: Node<'t>,
 }
 
 /// The syntax tree of one document with its anchors and comments indexed.
-pub(crate) struct Doc<'t> {
+struct Doc<'t> {
     /// The text the tree was parsed from.
     src: &'t str,
     /// The tree.
@@ -37,20 +36,86 @@ pub(crate) struct Doc<'t> {
     comments: Vec<Node<'t>>,
 }
 
-// frob:ticket 01M9B4KD3NEFD3THVSN98G6DB8
+// frob:ticket 01M9YER257T6GNWB7ZJ6ZTFTTJ
 /// Parse `text` as YAML; the error is the grammar's typed reason for no tree (too large, too deep,
 /// timed out, grammar unavailable).
-pub(crate) fn parse_yaml(text: &str) -> Result<ParsedTree, UnresolvedReason> {
+fn parse_yaml(text: &str) -> Result<ParsedTree, UnresolvedReason> {
     match parse(Language::Yaml, text, &ParseLimits::default()) {
         ParseResult::Parsed(tree) => Ok(tree),
         ParseResult::Unresolved(u) => Err(u.reason),
     }
 }
 
+/// One `uses:` value of a workflow with where it sits and the comment beside it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UsesSite {
+    /// The value, as the scalar it spells.
+    pub value: String,
+    /// The trailing comment text (after `#`, trimmed), if there is one.
+    pub comment: Option<String>,
+    /// The byte offset of the pair, which orders sites and tells an aliased one from its copy.
+    pub at: usize,
+    /// The byte range of the line holding the pair.
+    pub line: (usize, usize),
+}
+
+// frob:ticket 01M9YER257T6GNWB7ZJ6ZTFTTJ
+/// The `uses:` of the mapping at `map` (a job or a step); `None` when it has none or it is no scalar.
+fn site_of<'t>(doc: &Doc<'t>, map: Node<'t>) -> Option<UsesSite> {
+    let entry = doc.entry(map, "uses")?;
+    let value = entry.value?;
+    let at = entry.pair.start_byte();
+    Some(UsesSite {
+        value: doc.scalar(value)?,
+        comment: doc.trailing_comment(value).map(str::to_owned),
+        at,
+        line: doc.line_at(at),
+    })
+}
+
+// frob:ticket 01M9YER257T6GNWB7ZJ6ZTFTTJ
+/// Every `uses:` of `jobs.<id>` (a reusable-workflow call) and `jobs.<id>.steps[]`, in source
+/// order. Fails closed: when the grammar cannot build the tree the typed reason is returned, never
+/// an empty list.
+///
+/// # Errors
+///
+/// The grammar's typed reason when `text` yields no syntax tree (too large, too deep, timed out,
+/// grammar unavailable).
+pub fn workflow_uses_sites(text: &str) -> Result<Vec<UsesSite>, UnresolvedReason> {
+    let tree = parse_yaml(text)?;
+    let doc = Doc::new(text, &tree);
+    let mut found = Vec::new();
+    let jobs = doc
+        .root()
+        .and_then(|root| doc.entry(root, "jobs"))
+        .and_then(|e| e.value)
+        .and_then(|v| doc.content(v));
+    let Some(jobs) = jobs else {
+        return Ok(found);
+    };
+    for job in doc.entries(jobs) {
+        let Some(job) = job.value.and_then(|v| doc.content(v)) else {
+            continue;
+        };
+        found.extend(site_of(&doc, job));
+        let steps = doc
+            .entry(job, "steps")
+            .and_then(|e| e.value)
+            .and_then(|v| doc.content(v));
+        for step in steps.map(Doc::items).unwrap_or_default() {
+            found.extend(doc.content(step).and_then(|m| site_of(&doc, m)));
+        }
+    }
+    found.sort_by_key(|s| s.at);
+    found.dedup_by_key(|s| s.at);
+    Ok(found)
+}
+
 impl<'t> Doc<'t> {
-    // frob:ticket 01M9B4KD3NEFD3THVSN98G6DB8
+    // frob:ticket 01M9YER257T6GNWB7ZJ6ZTFTTJ
     /// Index the anchors and comments of `tree`, which was parsed from `src`.
-    pub(crate) fn new(src: &'t str, tree: &'t ParsedTree) -> Self {
+    fn new(src: &'t str, tree: &'t ParsedTree) -> Self {
         let mut doc = Self {
             src,
             tree,
@@ -77,14 +142,14 @@ impl<'t> Doc<'t> {
     }
 
     /// The source text of `node`.
-    pub(crate) fn text(&self, node: Node<'_>) -> &'t str {
+    fn text(&self, node: Node<'_>) -> &'t str {
         self.src.get(node.byte_range()).unwrap_or_default()
     }
 
-    // frob:ticket 01M9B4KD3NEFD3THVSN98G6DB8
+    // frob:ticket 01M9YER257T6GNWB7ZJ6ZTFTTJ
     /// The content node under a `block_node` or `flow_node` wrapper (anchor and tag skipped, an
     /// alias followed to the node it names); a node that is not a wrapper is its own content.
-    pub(crate) fn content(&self, node: Node<'t>) -> Option<Node<'t>> {
+    fn content(&self, node: Node<'t>) -> Option<Node<'t>> {
         let mut here = node;
         for _ in 0..HOPS {
             if !matches!(here.kind(), "block_node" | "flow_node") {
@@ -104,9 +169,9 @@ impl<'t> Doc<'t> {
         None
     }
 
-    // frob:ticket 01M9B4KD3NEFD3THVSN98G6DB8
+    // frob:ticket 01M9YER257T6GNWB7ZJ6ZTFTTJ
     /// The content of the first document.
-    pub(crate) fn root(&self) -> Option<Node<'t>> {
+    fn root(&self) -> Option<Node<'t>> {
         let root = self.tree.root();
         let mut cursor = root.walk();
         let document = root
@@ -119,10 +184,10 @@ impl<'t> Doc<'t> {
         self.content(body)
     }
 
-    // frob:ticket 01M9B4KD3NEFD3THVSN98G6DB8
+    // frob:ticket 01M9YER257T6GNWB7ZJ6ZTFTTJ
     /// The pairs of the mapping at `node` (block or flow), merge keys (`<<`) expanded; empty for any
     /// other node.
-    pub(crate) fn entries(&self, node: Node<'t>) -> Vec<Entry<'t>> {
+    fn entries(&self, node: Node<'t>) -> Vec<Entry<'t>> {
         let mut out = self.own_entries(node);
         let merged: Vec<Node<'t>> = out
             .iter()
@@ -174,12 +239,12 @@ impl<'t> Doc<'t> {
     }
 
     /// The entry of the mapping at `node` named `key`.
-    pub(crate) fn entry(&self, node: Node<'t>, key: &str) -> Option<Entry<'t>> {
+    fn entry(&self, node: Node<'t>, key: &str) -> Option<Entry<'t>> {
         self.entries(node).into_iter().find(|e| e.key == key)
     }
 
     /// The item nodes (wrappers) of the sequence at `node`, block or flow; empty for any other node.
-    pub(crate) fn items(node: Node<'t>) -> Vec<Node<'t>> {
+    fn items(node: Node<'t>) -> Vec<Node<'t>> {
         let mut cursor = node.walk();
         match node.kind() {
             "block_sequence" => node
@@ -199,10 +264,10 @@ impl<'t> Doc<'t> {
         }
     }
 
-    // frob:ticket 01M9B4KD3NEFD3THVSN98G6DB8
+    // frob:ticket 01M9YER257T6GNWB7ZJ6ZTFTTJ
     /// The string a scalar node spells (plain, quoted or block), lines folded to single spaces;
     /// `None` for a mapping, a sequence or an unresolved alias.
-    pub(crate) fn scalar(&self, node: Node<'t>) -> Option<String> {
+    fn scalar(&self, node: Node<'t>) -> Option<String> {
         let node = self.content(node)?;
         let text = self.text(node);
         match node.kind() {
@@ -214,10 +279,10 @@ impl<'t> Doc<'t> {
         }
     }
 
-    // frob:ticket 01M9B4KD3NEFD3THVSN98G6DB8
+    // frob:ticket 01M9YER257T6GNWB7ZJ6ZTFTTJ
     /// The comment that trails `node` on the line where it ends: only whitespace and the closing
     /// punctuation of a flow collection may lie between them. The text after `#`, trimmed.
-    pub(crate) fn trailing_comment(&self, node: Node<'t>) -> Option<&'t str> {
+    fn trailing_comment(&self, node: Node<'t>) -> Option<&'t str> {
         let end = node.end_byte();
         let row = node.end_position().row;
         let comment = self
@@ -232,7 +297,7 @@ impl<'t> Doc<'t> {
     }
 
     /// The byte range of the source line holding byte `at`, without its terminator.
-    pub(crate) fn line_at(&self, at: usize) -> (usize, usize) {
+    fn line_at(&self, at: usize) -> (usize, usize) {
         let head = self.src.get(..at).unwrap_or_default();
         let start = head.rfind('\n').map_or(0, |i| i + 1);
         let tail = self.src.get(start..).unwrap_or_default();

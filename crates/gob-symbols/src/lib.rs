@@ -119,6 +119,7 @@ mod typescript;
 // frob:ticket 01M44YQWGP5553K61QKC8HB0GQ
 mod unity_project;
 mod view;
+mod workflow_uses;
 mod yaml;
 
 pub use actions::{ActionsAdapter, is_workflow_path};
@@ -199,6 +200,7 @@ pub use rust_scan::{MacroCall, rust_test_spans_and_macros};
 pub use scss::{ScssAdapter, is_scss_path};
 pub use shell::{ShellAdapter, is_shell_path};
 pub use types::{AnnotationWeight, FnErrorFacts, TypeFacts, TypesTrust};
+pub use workflow_uses::{UsesSite, workflow_uses_sites};
 // frob:ticket 01M4MC43CFCTQ7TQCHCF0C0YRR
 pub use source_model::{
     SourceModelError, model_of_source, model_of_source_at, model_of_source_checked,

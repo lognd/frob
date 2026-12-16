@@ -12,12 +12,11 @@
 use std::collections::{BTreeMap, HashMap};
 
 use gob_rules::Severity;
-use tree_sitter::Node;
+use gob_symbols::{UsesSite, workflow_uses_sites};
 
 use crate::finding::{fire, parse_failed};
 use crate::supply::{is_local, is_sha};
 use crate::workflow::Workflow;
-use crate::yamltree::{Doc, parse_yaml};
 use grimble_verdict::Verdict;
 
 /// Rule id: a SHA-pinned `uses:` whose trailing comment is missing, names no version or disagrees
@@ -61,83 +60,26 @@ fn version_of(comment: &str) -> Option<&str> {
     })
 }
 
-/// One `uses:` value of the syntax tree with where it sits and the comment beside it.
-struct Site<'t> {
-    /// The value, as the scalar it spells.
-    value: String,
-    /// The trailing comment text, if there is one.
-    comment: Option<&'t str>,
-    /// The byte offset of the pair, which orders sites and tells an aliased one from its copy.
-    at: usize,
-    /// The byte range of the line holding the pair.
-    line: (usize, usize),
-}
-
-// frob:ticket 01M9B4KD3NEFD3THVSN98G6DB8
-/// The `uses:` of the mapping at `map` (a job or a step); `None` when it has none or it is no scalar.
-fn site_of<'t>(doc: &Doc<'t>, map: Node<'t>) -> Option<Site<'t>> {
-    let entry = doc.entry(map, "uses")?;
-    let value = entry.value?;
-    let at = entry.pair.start_byte();
-    Some(Site {
-        value: doc.scalar(value)?,
-        comment: doc.trailing_comment(value),
-        at,
-        line: doc.line_at(at),
-    })
-}
-
-// frob:ticket 01M9B4KD3NEFD3THVSN98G6DB8
-/// Every `uses:` of `jobs.<id>` (a reusable-workflow call) and `jobs.<id>.steps[]`, read from the
-/// syntax tree.
-fn sites_of<'t>(doc: &Doc<'t>) -> Vec<Site<'t>> {
-    let mut found = Vec::new();
-    let jobs = doc
-        .root()
-        .and_then(|root| doc.entry(root, "jobs"))
-        .and_then(|e| e.value)
-        .and_then(|v| doc.content(v));
-    let Some(jobs) = jobs else {
-        return found;
-    };
-    for job in doc.entries(jobs) {
-        let Some(job) = job.value.and_then(|v| doc.content(v)) else {
-            continue;
-        };
-        found.extend(site_of(doc, job));
-        let steps = doc
-            .entry(job, "steps")
-            .and_then(|e| e.value)
-            .and_then(|v| doc.content(v));
-        for step in steps.map(Doc::items).unwrap_or_default() {
-            found.extend(doc.content(step).and_then(|m| site_of(doc, m)));
-        }
-    }
-    found.sort_by_key(|s| s.at);
-    found.dedup_by_key(|s| s.at);
-    found
-}
-
 // frob:ticket 01M9B4KD3NEFD3THVSN98G6DB8
 /// Every SHA-pinned external `uses:` of `wf`, read from its YAML syntax tree; an Unresolved finding
 /// (never a silent pass) when the grammar cannot build the tree.
 fn pins_of(wf: &Workflow<'_>) -> Result<Vec<Pin>, Box<Verdict>> {
-    let tree = parse_yaml(wf.text).map_err(|reason| {
+    let sites = workflow_uses_sites(wf.text).map_err(|reason| {
         Box::new(parse_failed(
             CI017,
             wf.path,
             &format!("its syntax tree: {reason}"),
         ))
     })?;
-    Ok(pins_in(wf, &Doc::new(wf.text, &tree)))
+    Ok(pins_in(wf, sites))
 }
 
 // frob:ticket 01M9B4KD3NEFD3THVSN98G6DB8
-/// Every SHA-pinned external `uses:` site of `doc`, the syntax tree of `wf`.
-fn pins_in(wf: &Workflow<'_>, doc: &Doc<'_>) -> Vec<Pin> {
+/// Every SHA-pinned external `uses:` among `sites`, the `uses:` sites of `wf`.
+fn pins_in(wf: &Workflow<'_>, sites: Vec<UsesSite>) -> Vec<Pin> {
     let mut seen: HashMap<(String, String), usize> = HashMap::new();
     let mut found = Vec::new();
-    for site in sites_of(doc) {
+    for site in sites {
         let value = site.value.trim();
         let Some((action, sha)) = value.split_once('@') else {
             continue;
@@ -154,7 +96,7 @@ fn pins_in(wf: &Workflow<'_>, doc: &Doc<'_>) -> Vec<Pin> {
             path: wf.path.to_owned(),
             action,
             sha,
-            comment: site.comment.map(str::to_owned),
+            comment: site.comment,
             range: site.line,
             nth,
         });

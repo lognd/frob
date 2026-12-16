@@ -75,7 +75,6 @@ mod trust;
 mod verbs;
 mod workflow;
 mod yaml;
-mod yamltree;
 
 use std::collections::BTreeMap;
 
