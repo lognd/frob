@@ -1,27 +1,30 @@
 === in.grmb
 lang_param="grimble=\"2\""
-decl:unit kind=module role=declaration @0..243 symref=in.grmb
+decl:unit kind=module role=declaration @0..259 symref=in.grmb
   decl:attr name=grimble-version @0..14
     exp:lit kind=string "2" @0..14
   decl:attr name=module @15..24
     exp:lit kind=ident "m" @22..23
-  exp:group unordered @0..243
-    decl:unit kind=boundary role=declaration name=bd @199..242 anchor=boundary/bd symref=in.grmb::bd
-      exp:apply kind=endorse @199..242 facet=sig
-        use:ref "f" @219..220
-        use:ref "foreign" @223..230
-        use:ref "trusted" @234..241
-      decl:attr name=doc @139..198
-        exp:lit kind=prose "the payload is accepted only when its checksum verifies" @139..198
-    decl:unit kind=flow role=declaration name=f @103..138 anchor=flow/f symref=in.grmb::f
+  exp:group unordered @0..259
+    decl:unit kind=boundary role=declaration name=bd @215..258 anchor=boundary/bd symref=in.grmb::bd
+      exp:apply kind=endorse @215..258 facet=sig
+        use:ref "f" @235..236
+        use:ref "foreign" @239..246
+        use:ref "trusted" @250..257
+      decl:attr name=doc @155..214
+        exp:lit kind=prose "the payload is accepted only when its checksum verifies" @155..214
+    decl:unit kind=flow role=declaration name=f @103..154 anchor=flow/f symref=in.grmb::f
       exp:apply kind=connect @112..118 facet=sig
         use:ref "a" @112..113
         use:ref "b" @117..118
       decl:attr name=label @123..136 anchor=flow/f/label[0] facet=sig
         use:ref "Public" @129..135
+      exp:group unordered @103..154
+        decl:attr name=rate @139..152 anchor=flow/f/rate[0]
+          exp:lit kind=quantity "1 req/s" @144..151
     decl:unit kind=node role=declaration name=a @25..63 anchor=node/a symref=in.grmb::a
       decl:attr name=trust @34..41 facet=sig
-        use:ref "trusted" @34..41
+        use:ref "foreign" @34..41
       exp:group unordered @25..63
         decl:attr name=clearance @44..61 anchor=node/a/clearance[0]
           use:ref "Secret" @54..60
@@ -32,13 +35,13 @@ decl:unit kind=module role=declaration @0..243 symref=in.grmb
         decl:attr name=clearance @83..100 anchor=node/b/clearance[0]
           use:ref "Secret" @93..99
 --- refs
-ref "f" @219 -> Must f
-ref "foreign" @223 -> Must foreign
-ref "trusted" @234 -> Must trusted
+ref "f" @235 -> Must f
+ref "foreign" @239 -> Must foreign
+ref "trusted" @250 -> Must trusted
 ref "a" @112 -> Must a
 ref "b" @117 -> Must b
 ref "Public" @129 -> Must Public
-ref "trusted" @34 -> Must trusted
+ref "foreign" @34 -> Must foreign
 ref "Secret" @54 -> Must Secret
 ref "trusted" @73 -> Must trusted
 ref "Secret" @93 -> Must Secret

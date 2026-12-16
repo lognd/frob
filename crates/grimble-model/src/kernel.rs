@@ -47,14 +47,14 @@ pub struct FlowFinding {
 }
 
 /// The position of `name` in `lattice`, lowest first; `None` when it is no element.
-fn rank(lattice: &[&str], name: &str) -> Option<usize> {
+pub(crate) fn rank(lattice: &[&str], name: &str) -> Option<usize> {
     lattice.iter().position(|e| *e == name)
 }
 
 /// The trust element and clearance of node record `rec`. A node with no `clearance` is MDL008 and
 /// is read as `Public`, the lowest element, so any labelled flow into it fails closed.
 // frob:ticket 01M9X5TCH4K3TSZ6JBEQM41GKK
-fn node_levels(idx: &Index<'_>, rec: usize) -> (Option<String>, String) {
+pub(crate) fn node_levels(idx: &Index<'_>, rec: usize) -> (Option<String>, String) {
     let e = idx.entities[rec].entity;
     let trust = match &e.header {
         Header::Node { trust } => trust.as_ref().map(|t| t.text.clone()),

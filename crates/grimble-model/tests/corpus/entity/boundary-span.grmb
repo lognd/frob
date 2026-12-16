@@ -1,0 +1,19 @@
+grimble = "2";
+module m;
+node a : authenticated { clearance Secret;
+}
+node b : trusted { clearance Internal;
+}
+
+flow f : a -> b {
+  label Secret;
+  rate 1 req/s;
+}
+/// the pair starts below the flow's source trust
+boundary b1 endorse f : foreign -> trusted;
+/// the pair stays on the flow
+boundary b2 endorse f : authenticated -> trusted;
+/// the scrubbed copy is still above the destination clearance
+boundary b3 declassify f : Secret -> Pii;
+/// the scrubbed copy fits the destination clearance
+boundary b4 declassify f : Secret -> Internal;

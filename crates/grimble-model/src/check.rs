@@ -1443,6 +1443,7 @@ impl<'a> Checker<'a> {
                 );
             }
         }
+        self.boundary_span(rec, direction, target.rec, from, to, anchor);
         let mut earlier = false;
         for i in 0..self.idx.entities.len() {
             let other = &self.idx.entities[i];
@@ -1484,6 +1485,76 @@ impl<'a> Checker<'a> {
                 ),
                 anchor,
             );
+        }
+    }
+
+    /// The level pair must lie on the flow (boundaries.md 2 row 3, MDL009 `pair-not-on-flow`): an
+    /// `endorse` runs between the flow's source trust and destination trust, and a `declassify`
+    /// ends at or below the destination's clearance. Unranked or unresolved ends are skipped.
+    // frob:ticket 01M9Z5XHJ0PGJTWY0SJ54NQBEF
+    fn boundary_span(
+        &mut self,
+        rec: &EntityRec<'_>,
+        direction: Direction,
+        flow: usize,
+        from: &Ident,
+        to: &Ident,
+        anchor: &str,
+    ) {
+        use crate::kernel::{node_levels, rank};
+        let fe = &self.idx.entities[flow];
+        let Header::Flow { from: src, to: dst } = &fe.entity.header else {
+            return;
+        };
+        let node = |p: &RefPath| {
+            self.idx
+                .resolve(&fe.ctx, p)
+                .filter(|r| self.idx.kind(r.rec) == EntityKind::Node)
+                .map(|r| r.rec)
+        };
+        let (Some(s), Some(d)) = (node(src), node(dst)) else {
+            return;
+        };
+        let flow_name = fe.full.clone();
+        let msg = match direction {
+            Direction::Endorse => {
+                let lo = node_levels(&self.idx, s)
+                    .0
+                    .and_then(|t| rank(&TRUST_LEVELS, &t));
+                let hi = node_levels(&self.idx, d)
+                    .0
+                    .and_then(|t| rank(&TRUST_LEVELS, &t));
+                let (Some(lo), Some(hi), Some(a), Some(b)) = (
+                    lo,
+                    hi,
+                    rank(&TRUST_LEVELS, &from.text),
+                    rank(&TRUST_LEVELS, &to.text),
+                ) else {
+                    return;
+                };
+                (a < lo || b > hi).then(|| {
+                    format!(
+                        "`{} -> {}` is not between the trust of flow `{flow_name}` (`{}` to `{}`) (pair-not-on-flow)",
+                        from.text, to.text, TRUST_LEVELS[lo], TRUST_LEVELS[hi]
+                    )
+                })
+            }
+            Direction::Declassify => {
+                let clearance = node_levels(&self.idx, d).1;
+                let (Some(c), Some(b)) = (rank(&LABELS, &clearance), rank(&LABELS, &to.text))
+                else {
+                    return;
+                };
+                (b > c).then(|| {
+                    format!(
+                        "`{}` is above the clearance `{clearance}` of the node flow `{flow_name}` ends at (pair-not-on-flow)",
+                        to.text
+                    )
+                })
+            }
+        };
+        if let Some(msg) = msg {
+            self.raise("MDL009", None, rec.file, from.span.to(to.span), msg, anchor);
         }
     }
 

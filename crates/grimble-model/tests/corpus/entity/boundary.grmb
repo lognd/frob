@@ -1,12 +1,13 @@
 grimble = "2";
 module m;
-node a : trusted { clearance Secret;
+node a : foreign { clearance Secret;
 }
 node b : trusted { clearance Secret;
 }
 
 flow f : a -> b {
   label Pii;
+  rate 1 req/s;
 }
 /// the payload is accepted only when its checksum verifies
 boundary b1 endorse f : foreign -> trusted;

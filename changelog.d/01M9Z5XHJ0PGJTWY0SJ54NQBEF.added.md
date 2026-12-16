@@ -1,0 +1,1 @@
+The endorse and declassify pairs of a boundary must lie on the flow it names (`MDL009`, pair-not-on-flow): an endorse between the flow's source and destination trust, a declassify ending at or below the destination clearance.
