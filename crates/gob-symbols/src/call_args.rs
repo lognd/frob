@@ -705,11 +705,8 @@ impl Cx<'_> {
                     .or_else(|| n.named_child(0))?,
                 d,
             ),
-            "identifier" | "scoped_identifier" => {
-                let t = text(self.src, n);
-                let name = t.rsplit("::").next().unwrap_or(t);
-                self.constant(name, d, root_of(n))
-            }
+            // frob:ticket 01M9ZPGD46DPXDW15RC0DZAK5N
+            "identifier" | "scoped_identifier" => self.eval(rust_const_item(self.src, n)?, d),
             "tuple_expression" | "array_expression" => Some(ArgValue::Seq(self.elements(n, d))),
             "call_expression" => {
                 let f = n.child_by_field_name("function")?;
@@ -756,6 +753,121 @@ impl Cx<'_> {
             .map(|k| self.eval_str(k, d))
             .collect()
     }
+}
+
+/// The value node of the non-mutable `const` or `static` that the Rust path `n` provably names,
+/// or `None` when the path is ambiguous, qualified through a module this file cannot prove, or
+/// names nothing declared in this file. A bare name resolves through the enclosing scopes of the
+/// use (items do not leak out of their module); `self::`, `super::`, `Self::` and an inline
+/// `m::` path resolve against the declaring scope. `crate::` paths are never folded: which module
+/// this file is cannot be proven here, so a same-named local constant must not stand in for them.
+// frob:ticket 01M9ZPGD46DPXDW15RC0DZAK5N
+fn rust_const_item<'t>(src: &str, n: Node<'t>) -> Option<Node<'t>> {
+    let t = text(src, n);
+    let segs: Vec<&str> = t.split("::").collect();
+    if segs
+        .iter()
+        .any(|s| s.is_empty() || !s.chars().all(|c| c.is_alphanumeric() || c == '_'))
+    {
+        return None;
+    }
+    let (name, prefix) = segs.split_last()?;
+    let item = if let Some((first, rest)) = prefix.split_first() {
+        let mut rest = rest;
+        let mut scope = match *first {
+            // which module this file is cannot be proven
+            "crate" => return None,
+            "self" => rust_module_scope(n)?,
+            "super" => {
+                let mut scope = rust_module_scope(rust_module_scope(n)?.parent()?)?;
+                while let Some((&"super", tail)) = rest.split_first() {
+                    scope = rust_module_scope(scope.parent()?)?;
+                    rest = tail;
+                }
+                scope
+            }
+            "Self" if rest.is_empty() => {
+                let mut cur = n.parent();
+                while let Some(p) = cur.filter(|p| p.kind() != "impl_item") {
+                    cur = p.parent();
+                }
+                cur?.child_by_field_name("body")?
+            }
+            _ => rust_visible(src, n, first, true)?.child_by_field_name("body")?,
+        };
+        for seg in rest {
+            scope = rust_single(src, scope, seg, true)?.child_by_field_name("body")?;
+        }
+        rust_single(src, scope, name, false)?
+    } else {
+        rust_visible(src, n, name, false)?
+    };
+    let mut c = item.walk();
+    if item
+        .children(&mut c)
+        .any(|k| k.kind() == "mutable_specifier")
+    {
+        return None;
+    }
+    item.child_by_field_name("value")
+}
+
+/// The one `const`/`static` (or, when `module`, `mod`) item called `name` directly inside `scope`.
+fn rust_single<'t>(src: &str, scope: Node<'t>, name: &str, module: bool) -> Option<Node<'t>> {
+    let mut c = scope.walk();
+    let mut hits = scope.named_children(&mut c).filter(|k| {
+        let ok = if module {
+            k.kind() == "mod_item"
+        } else {
+            matches!(k.kind(), "const_item" | "static_item")
+        };
+        ok && k
+            .child_by_field_name("name")
+            .is_some_and(|nm| text(src, nm) == name)
+    });
+    let one = hits.next()?;
+    hits.next().is_none().then_some(one)
+}
+
+/// The innermost item named `name` visible from `from`: nearest block or module scope first,
+/// stopping at the enclosing module boundary. An impl or trait body is not a scope for bare names.
+fn rust_visible<'t>(src: &str, from: Node<'t>, name: &str, module: bool) -> Option<Node<'t>> {
+    let mut cur = from.parent();
+    while let Some(n) = cur {
+        let is_mod_body =
+            n.kind() == "declaration_list" && n.parent().is_some_and(|p| p.kind() == "mod_item");
+        if matches!(n.kind(), "block" | "source_file") || is_mod_body {
+            let mut c = n.walk();
+            let declared = n.named_children(&mut c).any(|k| {
+                matches!(k.kind(), "const_item" | "static_item" | "mod_item")
+                    && k.child_by_field_name("name")
+                        .is_some_and(|nm| text(src, nm) == name)
+            });
+            if declared {
+                return rust_single(src, n, name, module);
+            }
+            if is_mod_body {
+                return None;
+            }
+        }
+        cur = n.parent();
+    }
+    None
+}
+
+/// The module body (`source_file` or a `mod` `declaration_list`) that contains `n`.
+fn rust_module_scope(n: Node<'_>) -> Option<Node<'_>> {
+    let mut cur = n.parent();
+    while let Some(p) = cur {
+        if p.kind() == "source_file"
+            || (p.kind() == "declaration_list"
+                && p.parent().is_some_and(|g| g.kind() == "mod_item"))
+        {
+            return Some(p);
+        }
+        cur = p.parent();
+    }
+    None
 }
 
 fn root_of(n: Node<'_>) -> Node<'_> {
@@ -950,6 +1062,209 @@ mod tests {
                 Some("80".into())
             ]))]
         );
+    }
+
+    /// The folded first argument of every `probe(..)` call in `src`, in source order.
+    fn probes(lang: &str, src: &str) -> Vec<Option<ArgValue>> {
+        call_args(lang, src)
+            .into_iter()
+            .filter(|c| c.callee == "probe")
+            .map(|c| c.args.first().cloned().flatten())
+            .collect()
+    }
+
+    // frob:ticket 01M9ZPGD46DPXDW15RC0DZAK5N
+    // frob:tests crates/gob-symbols/src/call_args.rs::rust_const_item
+    /// A qualified path never folds to a same-named local constant: only the same definition folds.
+    #[test]
+    #[allow(clippy::too_many_lines)] // a flat table of call-site shapes
+    fn rust_qualified_path_never_folds_to_a_same_named_local_constant() {
+        let local = "const K: &str = \"HOME\";\n";
+        let other = "mod other { pub const K: &str = \"SECRET\"; pub mod deep { pub const K: &str = \"DEEP\"; } }\n";
+        let sec = "mod other { pub const K: &str = \"SECRET\"; }\n";
+        // (shape, source, expected fold of the single `probe(..)` argument)
+        let cases: Vec<(&str, String, Option<&str>)> = vec![
+            (
+                "bare K",
+                format!("{local}fn f() {{ probe(K); }}"),
+                Some("HOME"),
+            ),
+            (
+                "&K",
+                format!("{local}fn f() {{ probe(&K); }}"),
+                Some("HOME"),
+            ),
+            (
+                "self::K",
+                format!("{local}fn f() {{ probe(self::K); }}"),
+                Some("HOME"),
+            ),
+            (
+                "crate::other::K",
+                format!("{local}{other}fn f() {{ probe(crate::other::K); }}"),
+                None,
+            ),
+            (
+                "crate::K",
+                format!("{local}fn f() {{ probe(crate::K); }}"),
+                None,
+            ),
+            (
+                "other::K inline mod",
+                format!("{local}{other}fn f() {{ probe(other::K); }}"),
+                Some("SECRET"),
+            ),
+            (
+                "other::deep::K inline mods",
+                format!("{local}{other}fn f() {{ probe(other::deep::K); }}"),
+                Some("DEEP"),
+            ),
+            (
+                "other::K, mod not in file",
+                format!("{local}fn f() {{ probe(other::K); }}"),
+                None,
+            ),
+            (
+                "super::K at file root",
+                format!("{local}fn f() {{ probe(super::K); }}"),
+                None,
+            ),
+            (
+                "super::K from a mod",
+                format!("{local}mod m {{ fn f() {{ probe(super::K); }} }}"),
+                Some("HOME"),
+            ),
+            (
+                "bare K does not leak into a mod",
+                format!("{local}mod m {{ fn f() {{ probe(K); }} }}"),
+                None,
+            ),
+            (
+                "self::K in a mod ignores root K",
+                format!("{local}mod m {{ fn f() {{ probe(self::K); }} }}"),
+                None,
+            ),
+            (
+                "const inside another module, bare",
+                format!("{sec}fn f() {{ probe(K); }}"),
+                None,
+            ),
+            (
+                "Self::K from impl",
+                "struct T;\nimpl T { const K: &str = \"A\"; fn f() { probe(Self::K); } }"
+                    .to_owned(),
+                Some("A"),
+            ),
+            (
+                "Self::K does not take a root K",
+                format!("{local}struct T;\nimpl T {{ fn f() {{ probe(Self::K); }} }}"),
+                None,
+            ),
+            (
+                "T::K assoc, not folded",
+                "struct T;\nimpl T { const K: &str = \"A\"; }\nfn f() { probe(T::K); }".to_owned(),
+                None,
+            ),
+            (
+                "alias use ext::K as Y",
+                format!("{local}use ext::K as Y;\nfn f() {{ probe(Y); }}"),
+                None,
+            ),
+            (
+                "imported K, no local",
+                "use ext::K;\nfn f() { probe(K); }".to_owned(),
+                None,
+            ),
+            (
+                "ext::K to an external crate",
+                format!("{local}fn f() {{ probe(ext::K); }}"),
+                None,
+            ),
+            (
+                "block-shadowed K",
+                format!("{local}fn f() {{ const K: &str = \"SHADOW\"; probe(K); }}"),
+                Some("SHADOW"),
+            ),
+            (
+                "K declared in a sibling fn",
+                "fn g() { const K: &str = \"G\"; }\nfn f() { probe(K); }".to_owned(),
+                None,
+            ),
+            (
+                "static",
+                "static S: &str = \"ST\";\nfn f() { probe(S); }".to_owned(),
+                Some("ST"),
+            ),
+            (
+                "static, qualified other",
+                "static S: &str = \"ST\";\nfn f() { probe(other::S); }".to_owned(),
+                None,
+            ),
+            (
+                "static mut",
+                "static mut S: &str = \"ST\";\nfn f() { probe(S); }".to_owned(),
+                None,
+            ),
+            (
+                "duplicate K at root",
+                "const K: &str = \"1\";\nconst K: &str = \"2\";\nfn f() { probe(K); }".to_owned(),
+                None,
+            ),
+            (
+                "generic path",
+                format!("{local}fn f() {{ probe(<T>::K); }}"),
+                None,
+            ),
+        ];
+        let mut bad = Vec::new();
+        for (label, src, want) in &cases {
+            let got = probes("rust", src);
+            let want = vec![want.map(|w| ArgValue::Str(w.to_owned()))];
+            if got != want {
+                bad.push(format!("{label}: got {got:?}, want {want:?}"));
+            }
+        }
+        assert!(bad.is_empty(), "{}", bad.join("\n"));
+    }
+
+    // frob:ticket 01M9ZPGD46DPXDW15RC0DZAK5N
+    // frob:tests crates/gob-symbols/src/call_args.rs::call_args
+    /// The same-name collision holds for every callee a narrowing atom reads: the fold is
+    /// callee-independent, so each atom's judged argument fails closed on a qualified constant.
+    #[test]
+    fn qualified_constant_does_not_fold_for_any_narrowed_callee() {
+        for callee in [
+            "std::env::var",
+            "std::env::set_var",
+            "TcpStream::connect",
+            "TcpListener::bind",
+            "std::fs::read",
+            "std::fs::write",
+            "Command::new",
+        ] {
+            let src = format!(
+                "const K: &str = \"HOME\";\nfn f() {{ {callee}(crate::other::K); {callee}(other::K); {callee}(K); }}"
+            );
+            let got: Vec<_> = call_args("rust", &src)
+                .into_iter()
+                .filter(|c| c.callee == callee)
+                .map(|c| c.args[0].clone())
+                .collect();
+            assert_eq!(got, vec![None, None, s("HOME")], "{callee}");
+        }
+    }
+
+    // frob:ticket 01M9ZPGD46DPXDW15RC0DZAK5N
+    // frob:tests crates/gob-symbols/src/call_args.rs::call_args
+    /// Python, TypeScript and Go do not fold a qualified name at all: `other.K` is never `K`.
+    #[test]
+    fn qualified_name_does_not_fold_in_python_typescript_or_go() {
+        let py = "import other\nK = 'HOME'\nprobe(other.K)\nprobe(K)\n";
+        assert_eq!(probes("python", py), vec![None, s("HOME")]);
+        let ts = "import * as other from './o';\nconst K = 'HOME';\nprobe(other.K);\nprobe(K);\n";
+        assert_eq!(probes("typescript", ts), vec![None, s("HOME")]);
+        let go = "package p\nconst K = \"HOME\"\nfunc f() { probe(other.K); probe(K) }\n";
+        assert_eq!(probes("go", go), vec![None, s("HOME")]);
     }
 
     // frob:tests crates/gob-symbols/src/call_args.rs::call_args

@@ -120,6 +120,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/grimble/binding.md](design/grimble/binding.md) | Binding semantics over U (G02) | draft | grimble |
 | [design/grimble/boundaries.md](design/grimble/boundaries.md) | Boundaries: a trust or label change that is bound to a flow, a level pair, an enforcer and evidence | draft | grimble |
 | [design/grimble/capabilities.md](design/grimble/capabilities.md) | Grimble capability language | draft | grimble |
+| [design/grimble/capability-narrowing-audit.md](design/grimble/capability-narrowing-audit.md) | Capability narrowing audit: which atoms should narrow by a statically determined argument | draft | grimble |
 | [design/grimble/code-proofs.md](design/grimble/code-proofs.md) | Code proofs: when static analysis may discharge a claim, and what a step keyword forbids | draft | grimble |
 | [design/grimble/concurrency.md](design/grimble/concurrency.md) | Concurrency: overlap is the default, and the words that remove it are checked | draft | grimble |
 | [design/grimble/conformance.md](design/grimble/conformance.md) | The .grmb language: conformance, example and milestones | draft | grimble |
