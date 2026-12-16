@@ -1,0 +1,9 @@
+kind = "create"
+title = "Backlog hygiene: drop stale tickets, close superseded epics, resolve ticket doctor errors"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 3
+at = "2026-12-16T22:39:21Z"
+actor = "lognd"
+rev = 1
