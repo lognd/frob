@@ -2,11 +2,12 @@
 id = "01M5CVZND2H3YDDB67WZ7ANRQY"
 title = "Distributed tickets: claims, eviction and automatic freshness"
 type = "epic"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "high"
 reporter = "lognd"
 created = "2026-10-20T14:38:26Z"
-updated = "2026-10-20T14:38:26Z"
+updated = "2026-12-16T17:14:50Z"
 idempotency_key = "dt-epic"
 +++
 
