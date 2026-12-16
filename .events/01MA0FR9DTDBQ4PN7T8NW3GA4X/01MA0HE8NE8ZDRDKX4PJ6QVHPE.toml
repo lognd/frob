@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Slice 9 built on branch feat/vmodel-slice9. Open points (smallest consistent reading taken): 1. artifact and decision are now reserved words (a name equal to one is MDL000). 2. extend of an artifact or decision is refused (a vmodel could not be extended either by name now). 3. Test-side levels (customer_test, unit, ...) and the aliases are still accepted in an artifact head; ES 3 does not say to narrow them. 4. A decision body accepts the existing link clauses (decides, supersedes ... because, satisfies) and ref; only link_error restricts endpoints, there is no per-head clause table. 5. critical is not added (slice 4b). 6. runnable, verifies, manual (bare) and level clauses are removed with MDL000 hints; the kind test form is gone with them, so grimble status no longer lists manual_tests and SYS011 judges refs only. 7. need_* rows in design/requirements.grmb carried manual because=; these moved to /// comments. 8. A bodyless artifact NAME : LEVEL; is accepted and printed by the formatter for an empty body. 9. Internally the entity kind stays Vmodel (U unit kind vmodel/NAME) to keep the U encoding and anchors stable."
+at = "2026-12-16T23:01:46Z"
+actor = "lognd"
+rev = 1
