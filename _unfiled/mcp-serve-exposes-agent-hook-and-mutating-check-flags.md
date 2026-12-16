@@ -2,12 +2,13 @@
 id = "01M8MR0JWR5J3HAR4YVGCTCC5T"
 title = "MCP serve exposes agent hook and mutating check flags; grimble token gate bypassable"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "high"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T22:50:01Z"
-updated = "2026-11-29T22:50:01Z"
+updated = "2026-12-16T15:06:12Z"
 labels = ["no-story"]
 
 [[acceptance]]
