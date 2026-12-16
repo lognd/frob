@@ -1,0 +1,9 @@
+kind = "create"
+title = "code proofs slice 2b: build ScopeFacts from the symbol graph and owners and route CLAIM004 never through the certificate"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+at = "2026-12-16T07:36:06Z"
+actor = "lognd"
+rev = 1
