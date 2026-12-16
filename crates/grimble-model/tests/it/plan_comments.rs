@@ -26,7 +26,7 @@ fn a_comment_before_a_braced_ambient_prints_once() {
     assert_eq!(out.matches("keep-me-ambient").count(), 1, "{out}");
 }
 
-// frob:ticket 01M9WXTDZYB0WP2ZGGPXQMB4GH
+// frob:ticket 01M9X0E2DP55FA18JGF532GEXA
 // frob:tests crates/grimble-model/src/keywords.rs::renamed_message
 #[test]
 fn the_old_spellings_of_renamed_words_name_the_new_one() {

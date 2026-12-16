@@ -240,7 +240,7 @@ fn rust_files(dir: &Path) -> Result<Vec<PathBuf>, InlineError> {
     let mut out = Vec::new();
     match crate::registry::collect_rs(dir, &mut out) {
         Ok(()) => {}
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
         Err(source) => {
             return Err(InlineError::Io {
                 path: dir.to_path_buf(),

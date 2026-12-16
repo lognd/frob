@@ -296,6 +296,25 @@ pub fn rewrite_current(text: &str, version: &str) -> Option<String> {
     changed.then_some(out)
 }
 
+/// The doc files under `root` whose `current` literal differs from `version`, each with its rewritten text.
+///
+/// # Errors
+/// A message when the configured docs cannot be listed.
+fn planned_rewrites(root: &Path, version: &str) -> Result<Vec<(PathBuf, String)>, String> {
+    let (files, walk_errors) = doc_files(root, &configured(root));
+    if let Some(err) = walk_errors.first() {
+        return Err(format!("cannot list version docs: {err}"));
+    }
+    Ok(files
+        .into_iter()
+        .filter_map(|path| {
+            let text = std::fs::read_to_string(&path).ok()?;
+            let new = rewrite_current(&text, version).filter(|_| !generated(&text))?;
+            Some((path, new))
+        })
+        .collect())
+}
+
 /// Rewrite the `current` literals of the configured docs under `root` to `version`; the paths changed, relative to `root`.
 ///
 /// # Errors
@@ -303,22 +322,10 @@ pub fn rewrite_current(text: &str, version: &str) -> Option<String> {
 // frob:ticket 01M9XHNSFKVP8V0MJJMJ6XEGHN
 pub fn rewrite_docs(root: &Path, version: &str) -> Result<Vec<String>, String> {
     let mut changed = Vec::new();
-    let (files, walk_errors) = doc_files(root, &configured(root));
-    if let Some(err) = walk_errors.first() {
-        return Err(format!("cannot list version docs: {err}"));
-    }
-    for path in files {
-        let Ok(text) = std::fs::read_to_string(&path) else {
-            continue;
-        };
-        if generated(&text) {
-            continue;
-        }
-        if let Some(new) = rewrite_current(&text, version) {
-            std::fs::write(&path, new)
-                .map_err(|e| format!("write {}: {e}", gob_path::Shown::of(&path)))?;
-            changed.push(rel_of(root, &path));
-        }
+    for (path, new) in planned_rewrites(root, version)? {
+        std::fs::write(&path, new)
+            .map_err(|e| format!("write {}: {e}", gob_path::Shown::of(&path)))?;
+        changed.push(rel_of(root, &path));
     }
     tracing::info!(
         files = changed.len(),

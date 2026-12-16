@@ -10,7 +10,7 @@
 // frob:ticket 01M9ZW44Z1QK3C31KZXG5MAJPA
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// What the ledger says about one ticket reference.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -212,16 +212,23 @@ fn ledger_files(dir: &Path) -> Vec<gob_walk::PathEntry> {
         .collect()
 }
 
+/// The markdown files of the ledger tree under `dir`.
+fn ledger_markdown(dir: &Path) -> Vec<PathBuf> {
+    ledger_files(dir)
+        .iter()
+        .map(|file| dir.join(&file.path))
+        .filter(|path| path.extension().is_some_and(|e| e == "md"))
+        .collect()
+}
+
+/// The row of one ticket file; none when it cannot be read or has no readable front matter.
+fn read_row(path: &Path) -> Option<(String, Standing)> {
+    let text = std::fs::read_to_string(path).ok()?;
+    parse_front_matter(&text)
+}
+
 fn walk(dir: &Path, rows: &mut BTreeMap<String, Standing>) {
-    for file in ledger_files(dir) {
-        let path = dir.join(&file.path);
-        if path.extension().is_some_and(|e| e == "md")
-            && let Ok(text) = std::fs::read_to_string(&path)
-            && let Some((id, standing)) = parse_front_matter(&text)
-        {
-            rows.insert(id, standing);
-        }
-    }
+    rows.extend(ledger_markdown(dir).iter().filter_map(|p| read_row(p)));
 }
 
 /// The `id` and standing of a ticket file's `+++` front matter.

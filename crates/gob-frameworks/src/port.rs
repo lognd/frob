@@ -451,7 +451,7 @@ mod tests {
             call(Method::Get, Some("/missing"), Status::Must, 3),
             call(Method::Get, None, Status::Unknown, 4),
         ];
-        let mut page = route(Method::Get, Some("/home"), Status::Must);
+        let mut page = route(Method::Get, Some("/index"), Status::Must);
         page.component = Some("Home".into());
         let mut client = route(Method::Get, Some("/c"), Status::Must);
         client.client = true;
