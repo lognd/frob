@@ -1,0 +1,9 @@
+kind = "create"
+title = "gob-pattern is a legitimate tree-sitter owner: document why, no code change (parent 01M9Y82H2RDC8JNA3DY68EH8N5)"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 2
+at = "2026-12-16T04:35:09Z"
+actor = "lognd"
+rev = 1
