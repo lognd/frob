@@ -1,0 +1,9 @@
+kind = "create"
+title = "Unbounded-effect carries its candidate set: where the receiver types or known prefix bound it, contribute those atoms as may-uses instead of a blank"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+at = "2026-12-16T22:27:36Z"
+actor = "lognd"
+rev = 1
