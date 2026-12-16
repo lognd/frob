@@ -103,6 +103,7 @@ fn tick007(p: &Path) -> Vec<Value> {
 }
 
 #[test]
+// frob:ticket 01M9Z97DGQEF045CP1RVRRQE64
 fn a_reindex_commit_with_one_hand_edited_ticket_body_fires_tick007() {
     let dir = fixture();
     let p = dir.path();
@@ -110,7 +111,10 @@ fn a_reindex_commit_with_one_hand_edited_ticket_body_fires_tick007() {
     hand_edited_commit(p, &format!("Frob-Reindex: {}", env!("CARGO_PKG_VERSION")));
     let found = tick007(p);
     assert_eq!(found.len(), 1, "{found:?}");
-    assert_eq!(found[0]["severity"], "error");
+    assert_eq!(
+        found[0]["severity"], "error",
+        "an `unresolved` here means the replay failed to evaluate; the finding carries the cause: {found:#?}"
+    );
     assert!(
         found[0]["message"]
             .as_str()
