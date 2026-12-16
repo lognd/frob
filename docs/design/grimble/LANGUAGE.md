@@ -95,6 +95,10 @@ Classes are those of [grmb-lexical 2.6](grmb-lexical.md): reserved (every positi
 
 ### 3.1 Reserved words
 
+<!-- gen:keywords:start -->
+Reserved words (63 in `KEYWORDS`, generated; edit `keywords.rs`, not this list): `accept`, `age`, `alias`, `as`, `assumed`, `at`, `attr`, `bound`, `boundary`, `claim`, `clearance`, `consumer`, `contract`, `decides`, `declassify`, `digest`, `endorse`, `evidence`, `exempt`, `extend`, `flow`, `for`, `include`, `kind`, `label`, `latency`, `level`, `manual`, `may`, `module`, `namespace`, `never`, `node`, `noflow`, `of`, `on`, `owns`, `pack`, `part`, `policy`, `producer`, `proof`, `provides`, `rate`, `reach`, `ref`, `renamed_from`, `runnable`, `satisfies`, `shape`, `size`, `supersedes`, `surface`, `template`, `tests`, `transport`, `use`, `verifies`, `version`, `versioning`, `via`, `vmodel`, `when`.
+<!-- gen:keywords:end -->
+
 | Word | Meaning | Status | Litmus | Rationale |
 |---|---|---|---|---|
 | `node` | a component and its trust | adopted | B pass | [grmb-entities 4.1](grmb-entities.md) |

@@ -123,7 +123,8 @@ pub fn apply(root: &Path, files: &[GenFile], mode: Mode) -> Result<Applied, File
                 // frob:ticket 01M47QTW8CA2FD3BQTH2GG2KXR
                 // Inline inputs and embedded mirrors are verbatim text and cannot carry a marker.
                 let inline = crate::render::inline::is_inline_path(&file.path)
-                    || crate::embedded::is_embedded_path(&file.path);
+                    || crate::embedded::is_embedded_path(&file.path)
+                    || crate::render::keywords::is_spliced_path(&file.path);
                 if !inline
                     && let Some(text) = existing.as_deref()
                     && let Some(problem) = marker_problem(text)

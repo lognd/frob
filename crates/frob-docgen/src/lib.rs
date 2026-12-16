@@ -22,5 +22,6 @@ pub fn register() {
         rules: frob_check::product_rules::RULE_INDEXES,
         issue_schema: frob_mirror::projection::issue_projection_schema,
         cli: frob_cli::cli,
+        keywords: grimble_check::RESERVED_WORDS,
     });
 }

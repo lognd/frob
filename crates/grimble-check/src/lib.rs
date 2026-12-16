@@ -87,6 +87,9 @@ use config::{ComputeTable, GrimbleTable, PRODUCT, PacksTable};
 use gob_walk::FileEntry;
 use grimble_model::ModelFiles;
 
+/// The reserved words of the grimble language (`KEYWORDS`), for the docs generator.
+pub const RESERVED_WORDS: &[&str] = grimble_model::keywords::KEYWORDS;
+
 /// What a `grimble check` run was asked to do.
 #[derive(Debug, Clone, Default)]
 pub struct CheckOptions {

@@ -9,6 +9,7 @@ pub mod directives;
 pub mod docs_index;
 pub mod grl_catalog;
 pub mod inline;
+pub mod keywords;
 pub mod languages;
 pub mod rules;
 pub mod rules_index;
@@ -29,6 +30,7 @@ pub fn source_of(kind: &str) -> &'static str {
         "inline" => "inline test comments in parser source",
         "decisions" => "docs/decisions/decisions.toml",
         "docs-index" => "status headers of the documents under docs",
+        "keywords" => "KEYWORDS in grimble-model",
         "crate-map" => "crate manifests under crates",
         "std-rules" => "std GRL sources (packs/std/rules)",
         _ => "schema declarations",

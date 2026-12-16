@@ -34,6 +34,8 @@ pub struct FrobProduct {
     pub issue_schema: fn() -> serde_json::Value,
     /// frob's command-line root; building it links frob's verbs, and the registry check requires them.
     pub cli: fn() -> gob_cli::Cli,
+    /// grimble's reserved words (`KEYWORDS`), spliced into the language reference.
+    pub keywords: &'static [&'static str],
 }
 
 static FROB: OnceLock<FrobProduct> = OnceLock::new();

@@ -63,6 +63,8 @@ pub enum Kind {
     CrateMap,
     /// Per-crate mirrors (`crates/<crate>/embedded`) of the repository files a crate embeds, so its packaged tarball builds.
     Embedded,
+    /// The reserved-word list in the grimble LANGUAGE.md, spliced between its `gen:keywords` markers.
+    Keywords,
     /// Everything above.
     All,
 }
@@ -94,6 +96,9 @@ pub enum GenError {
     /// The inline parser tests could not be extracted.
     #[error(transparent)]
     Inline(#[from] render::inline::InlineError),
+    /// The keyword list could not be spliced.
+    #[error(transparent)]
+    Keywords(#[from] render::keywords::KeywordsError),
     /// A crate embeds a file outside itself, or a mirrored source is unreadable.
     #[error(transparent)]
     Embedded(Box<embedded::EmbeddedError>),
@@ -152,6 +157,11 @@ pub fn generate(kind: Kind, crates_dir: &Path) -> Result<Vec<GenFile>, GenError>
         // frob:ticket 01M61MM4Z8F82DCCSZ87BCYC26
         let root = crates_dir.parent().unwrap_or(crates_dir);
         files.extend(render::crate_map::generate(root)?);
+    }
+    if all || kind == Kind::Keywords {
+        // frob:ticket 01M9X5TBWHBR8991E27444GXNY
+        let root = crates_dir.parent().unwrap_or(crates_dir);
+        files.extend(render::keywords::generate(root, frob.keywords)?);
     }
     if all || kind == Kind::Directives {
         files.extend(render::directives::generate());
