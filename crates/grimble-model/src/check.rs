@@ -2216,10 +2216,30 @@ impl<'a> Checker<'a> {
 
     // ----- exceptions -----
 
+    /// MDL013 for a capability exception whose `atom=` is the old `unknown-callee`, a bare
+    /// `unbounded-effect`, or an `unbounded-effect/<cause>` naming no cause (unknown-callee.md 2, 5).
+    // frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
+    fn unbounded_atom(&mut self, file: usize, x: &Exception, anchor: &str) {
+        for a in &x.attrs {
+            let Value::Str(s) = &a.value.value else {
+                continue;
+            };
+            if a.key.text != "atom" {
+                continue;
+            }
+            let Some(Err(msg)) = gob_rules::unbounded::parse_atom(s) else {
+                continue;
+            };
+            let msg = crate::keywords::renamed_message(s.trim()).unwrap_or(msg);
+            self.raise("MDL013", None, file, a.value.span, msg, anchor);
+        }
+    }
+
     #[expect(
         clippy::too_many_lines,
         reason = "one pass over an accept/waive/effects clause: required keys, then each value's shape"
     )]
+    // frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
     fn exception(&mut self, ctx: ExcCtx, x: &Exception, span: Span, anchor: &str) {
         let ExcCtx { file, top } = ctx;
         if !self.known_rules.contains(&x.rule.text) && crate::parse::is_rule_token(&x.rule.text) {
@@ -2361,6 +2381,9 @@ impl<'a> Checker<'a> {
                 ),
                 anchor,
             );
+        }
+        if is_cap_exception_rule(&x.rule.text) {
+            self.unbounded_atom(file, x, anchor);
         }
         // frob:ticket 01M8MRTCNNMQX8XJKW2JPWCPHW
         let mut seen: BTreeSet<&str> = BTreeSet::new();

@@ -9,6 +9,7 @@ mod cap002_select_once;
 mod cap_no_detector;
 mod caps;
 mod caps_accept_bypass;
+mod caps_unbounded_effect;
 mod caps_cross_node;
 mod caps_fail_closed;
 mod caps_gaps;

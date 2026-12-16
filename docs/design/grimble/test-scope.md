@@ -4,7 +4,7 @@
 
 One purpose: give test and example code a small, fixed default authority (loopback network, temp-dir files, random numbers, the clock), require an explicit, independently approved grant or accept for anything more, never accept arbitrary execution in a test, and decide what counts as test code from what the compiler builds, so that no directory, file name or node declaration can move product code into the test rules.
 
-Short names: CAP [capabilities.md](capabilities.md), UC [unknown-callee.md](unknown-callee.md) (the `unknown-callee` atom, being renamed `unbounded-effect`; this page writes `unbounded-effect`), CP [code-proofs.md](code-proofs.md), BD [boundaries.md](boundaries.md), IA [independent-approval.md](independent-approval.md), LANG [LANGUAGE.md](LANGUAGE.md), DF [debt-forms.md](debt-forms.md).
+Short names: CAP [capabilities.md](capabilities.md), UC [unknown-callee.md](unknown-callee.md) (the `unbounded-effect/<cause>` atom, formerly `unknown-callee`), CP [code-proofs.md](code-proofs.md), BD [boundaries.md](boundaries.md), IA [independent-approval.md](independent-approval.md), LANG [LANGUAGE.md](LANGUAGE.md), DF [debt-forms.md](debt-forms.md).
 
 **How this was established.** Code read on `origin/dev-next` at `4703ed4162`; `file:line` cites are to that commit. Nothing was built or run.
 

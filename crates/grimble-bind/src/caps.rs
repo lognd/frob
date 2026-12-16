@@ -351,8 +351,10 @@ fn resolved_only(lang: &str) -> bool {
 }
 
 /// The stand-in atom of a computed use with nothing known about its callee: it reaches no real
-/// atom, so the use is reported once as Unresolved instead of once per vocabulary atom.
-const UNKNOWN_CALLEE: &str = "unknown-callee";
+/// atom, so the use is reported once as Unresolved instead of once per vocabulary atom. Its cause
+/// is `opaque-value`: the callee is a value the analysis cannot read.
+// frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
+const UNBOUNDED_OPAQUE: &str = "unbounded-effect/opaque-value";
 
 /// The atom of the code-evaluating builtins, whose use is only ever unresolved from a name.
 const CODE_EVAL: &str = "code.eval";
@@ -859,6 +861,7 @@ fn file_is_relevant(language: &str, src: &str, _vocab: &[(&str, BTreeSet<&str>)]
 
 /// The atoms whose vocabulary the use `callee` names: a wildcard's hits, a computed use's reachable
 /// atoms, or the atoms naming the callee exactly.
+// frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
 fn vocab_hits<'a>(
     language: &str,
     vocab: &[(&'a str, BTreeSet<&'a str>)],
@@ -875,7 +878,7 @@ fn vocab_hits<'a>(
             line = pu.line,
             "empty-callee computed use collapsed to one unresolved use"
         );
-        return vec![UNKNOWN_CALLEE];
+        return vec![UNBOUNDED_OPAQUE];
     }
     vocab
         .iter()
@@ -3814,19 +3817,35 @@ fn undecided_reason(cov: &Coverage, must: bool, u: &Use) -> Option<Reason> {
     }
 }
 
-/// The hint every undecidable-use finding ends with: how it can pass.
+/// The hint every undecidable-use finding of `atom` ends with: its `unbounded-effect/<cause>`, when
+/// the reason is about an effect, and how it can pass. An `arbitrary-execution` use names no accept.
 // frob:ticket 01M9X0DXEKKWG38QJS3PHSRJW8
-fn pass_hint(reason: Reason) -> String {
-    format!(
-        "; an undecidable use fails closed: grant the atom with the slot open, or `accept CAP001 atom=... owner=... until=... because=... reason=\"{}\"`",
-        reason.code()
-    )
+// frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
+fn pass_hint(reason: Reason, atom: &str) -> String {
+    match gob_rules::unbounded::Cause::of_use(atom, Some(reason.code())) {
+        Some(c) if !c.acceptable() => format!(
+            "; an undecidable use fails closed{}",
+            gob_rules::unbounded::finding_note(c)
+        ),
+        cause => format!(
+            "{}; an undecidable use fails closed: grant the atom with the slot open, or `accept CAP001 atom=... owner=... until=... because=... reason=\"{}\"`",
+            cause.map(gob_rules::unbounded::finding_note).unwrap_or_default(),
+            reason.code()
+        ),
+    }
 }
 
 // frob:ticket 01MA0FCEBK7MC7STV32W98ZZSZ
-/// The hint a decided denial ends with: an `accept` parks it only without a `reason=`.
-fn decided_hint() -> &'static str {
-    "; a decided use is parked only by an `accept` with no `reason=` (a `reason=` accept parks an undecidable use), at a literal `PATH::SYMBOL`"
+// frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
+/// The hint a decided denial of `atom` ends with: an `accept` parks it only without a `reason=`,
+/// and never when it is `arbitrary-execution`.
+fn decided_hint(atom: &str) -> String {
+    match gob_rules::unbounded::Cause::of_use(atom, None) {
+        Some(c) if !c.acceptable() => {
+            format!("; {}", gob_rules::unbounded::finding_note(c).trim_start())
+        }
+        _ => "; a decided use is parked only by an `accept` with no `reason=` (a `reason=` accept parks an undecidable use), at a literal `PATH::SYMBOL`".to_owned(),
+    }
 }
 
 /// Argument findings keyed by (atom, observed argument or None when unfolded, granted arguments).
@@ -3835,9 +3854,12 @@ type ByArg<'a> = BTreeMap<(&'a str, Option<String>, Vec<String>), Vec<&'a Use>>;
 /// Why a May use of `atom` stays Unresolved. A Python evaluator builtin has no receiver: its
 /// unresolved use is a function value that is never traced to a call with a known source.
 // frob:ticket 01M9PZBWBW3637AQ0XZA4DJC17
+// frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
 fn unresolved_why(atom: &str) -> &'static str {
     if atom == CODE_EVAL {
         "an evaluator function value was not traced to a call with a known source"
+    } else if atom == UNBOUNDED_OPAQUE {
+        "the callee is computed from a value that has no static name"
     } else {
         "the receiver type of the call could not be resolved"
     }
@@ -3861,6 +3883,7 @@ fn certain_eval_units<'a>(
 // frob:ticket 01M9P03QYDMMHG35W3KSBFJ39G
 // frob:ticket 01M9PZBWBW3637AQ0XZA4DJC17
 // frob:ticket 01M9R5GR0QDFZ81K5WJ0X6FGN5
+// frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
 #[allow(clippy::too_many_lines)] // one pass per node: exact, argument and may findings together
 fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, out: &mut Output) {
     let undeclared = matrix_undeclared(cx, uses, today);
@@ -4003,7 +4026,7 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                             "`{atom}` may be used by `{}`, and `{rule}` forbids it; the use is not certain: {}{}",
                             e.anchor,
                             list(&us),
-                            pass_hint(reason)
+                            pass_hint(reason, atom)
                         ),
                         &anchor,
                         site,
@@ -4075,7 +4098,7 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                                 "`{atom}` is used by `{}` with an argument that cannot be resolved statically, so the granted arguments ({allowed}) cannot be checked: {}; to resolve it, pass a string literal or a constant the analysis can fold, or drop the argument from the `may {atom}` grant{}",
                                 e.anchor,
                                 list(&us),
-                                pass_hint(Reason::UnresolvedArgument)
+                                pass_hint(Reason::UnresolvedArgument, atom)
                             ),
                             &anchor,
                             site,
@@ -4099,7 +4122,7 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                             sites_and_fixes(cx.packs, &us),
                             advice(atom),
                             secret,
-                            decided_hint(),
+                            decided_hint(atom),
                         ),
                         &anchor,
                         site,
@@ -4117,7 +4140,7 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                             e.anchor,
                             unresolved_why(atom),
                             list(&us),
-                            pass_hint(Reason::UnresolvedEdge)
+                            pass_hint(Reason::UnresolvedEdge, atom)
                         ),
                         &anchor,
                         site,
@@ -4134,7 +4157,7 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                             "`{atom}` may be used by `{}` with no grant; the code is owned only at May: {}{}",
                             e.anchor,
                             list(&us),
-                            pass_hint(Reason::MayOnlyOwner)
+                            pass_hint(Reason::MayOnlyOwner, atom)
                         ),
                         &anchor,
                         site,
@@ -4816,6 +4839,7 @@ fn lang_has_no_detector(cx: &Cx<'_>, lang: &str) -> bool {
 /// One Unresolved per node (ticket 01M5XNNHET0VW6RFJAF0QH7RRS) that owns executable code in a
 /// language with no capability detector at all: its uses cannot be judged, so the node must not
 /// read as clean. The message names the languages and every atom left unknown.
+// frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
 fn cap_no_detector(cx: &Cx<'_>, today: gob_time::Day, out: &mut Output) {
     for e in cx
         .model
@@ -4875,7 +4899,7 @@ fn cap_no_detector(cx: &Cx<'_>, today: gob_time::Day, out: &mut Output) {
                 &format!(
                     "`{}` owns {lang} code but no capability detector covers that language (no-detector); its use of {names} is unknown, not clean{}",
                     e.anchor,
-                    pass_hint(Reason::NoDetector)
+                    pass_hint(Reason::NoDetector, "*")
                 ),
                 &format!("cap/{}/no-detector/{lang}", e.anchor),
                 Some((e.file.as_str(), (e.span.start, e.span.end))),
@@ -4936,6 +4960,7 @@ fn html_has_inline_script(src: &str) -> bool {
 }
 
 // frob:ticket 01M9P4T6D0F8QN8H54HZY40A1E
+// frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
 /// One required Unresolved per node file holding an inline `<script>`: the script body is code
 /// the capability scan does not read, so the node must not read as clean.
 fn cap_inline_script(cx: &Cx<'_>, today: gob_time::Day, out: &mut Output) {
@@ -4980,7 +5005,7 @@ fn cap_inline_script(cx: &Cx<'_>, today: gob_time::Day, out: &mut Output) {
                 &format!(
                     "`{}` owns `{path}` with an inline `<script>` that no capability detector reads (inline-script); its uses are unknown, not clean{}",
                     e.anchor,
-                    pass_hint(Reason::NoDetector)
+                    pass_hint(Reason::NoDetector, "*")
                 ),
                 &format!("cap/{}/inline-script/{path}", e.anchor),
                 Some((path, (0, 0))),
@@ -5243,7 +5268,10 @@ pub fn cap009_inapplicable(model: &crate::model::Model) -> Option<&'static str> 
 }
 
 /// CAP009: an `accept` of CAP001 or CAP002 that silenced nothing in this run; it is dead policy that hides drift.
+/// An accept of an `unbounded-effect/arbitrary-execution` site never silences anything, and its
+/// finding says it is never acceptable.
 // frob:ticket 01M8MA2XQW5MY4JRABF39CKVKD
+// frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
 fn cap009(cx: &Cx<'_>, today: gob_time::Day, out: &mut Output) {
     for e in cx
         .model
@@ -5258,13 +5286,20 @@ fn cap009(cx: &Cx<'_>, today: gob_time::Day, out: &mut Output) {
             .filter(|x| x.active(today) && !x.used())
         {
             tracing::debug!(node = %e.anchor, rule = %x.rule, atom = %x.written, "accept silenced nothing");
-            out.fire(
-                "CAP009",
-                Severity::Error,
-                format!(
+            let message = match x.refusal() {
+                Some(why) => format!(
+                    "`accept {} atom=\"{}\"` on `{}` silences nothing: {why}",
+                    x.rule, x.written, e.anchor
+                ),
+                None => format!(
                     "`accept {} atom=\"{}\"` on `{}` silenced nothing; remove it, or fix its `atom=` or `at=` so it names what it excuses",
                     x.rule, x.written, e.anchor
                 ),
+            };
+            out.fire(
+                "CAP009",
+                Severity::Error,
+                message,
                 &format!("cap/{}/unused/{}/{}", e.anchor, x.rule, x.atom),
                 Some((x.file.as_str(), (x.span.start, x.span.end))),
             );
@@ -5962,7 +5997,7 @@ def go():
         let f: Vec<_> = out.findings.iter().filter(|f| f.rule == "CAP001").collect();
         let unknown: Vec<_> = f
             .iter()
-            .filter(|f| f.message.contains(UNKNOWN_CALLEE))
+            .filter(|f| f.message.contains(UNBOUNDED_OPAQUE))
             .collect();
         assert_eq!(unknown.len(), 1, "{f:?}");
         assert_eq!(f.len(), 1, "{f:?}");
@@ -6222,7 +6257,7 @@ mod relevance_tests {
 
     // frob:tests crates/grimble-bind/src/caps.rs::vocab_hits
     /// A computed use with a known prefix reaches only atoms under it; an empty callee (nothing
-    /// known) collapses to the single unknown-callee stand-in, never one hit per atom.
+    /// known) collapses to the single `unbounded-effect/opaque-value` stand-in, never one hit per atom.
     #[test]
     fn computed_use_reaches_only_atoms_under_its_known_prefix() {
         let vocab = vec![
@@ -6243,7 +6278,7 @@ mod relevance_tests {
         };
         assert_eq!(
             vocab_hits("python", &vocab, None, &pu, ""),
-            vec![UNKNOWN_CALLEE]
+            vec![UNBOUNDED_OPAQUE]
         );
         assert!(vocab_hits("python", &vocab, None, &pu, "json").is_empty());
         assert_eq!(vocab_hits("python", &vocab, None, &pu, "os"), vec!["a.one"]);

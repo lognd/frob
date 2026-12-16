@@ -98,7 +98,7 @@ Design status: **adopted** (the page describes the language as built, or every d
 | Links: edges the call graph cannot see | [links.md](links.md) | decided | planned |
 | Link staleness, second opinion | [link-staleness-opinion.md](link-staleness-opinion.md) | superseded by links.md | - |
 | Independent approval | [independent-approval.md](independent-approval.md) | open (its section 11 items 1, 4, 5, 6) | planned |
-| Unknown callees: bypass analysis, site-pinned vouches, taint | [unknown-callee.md](unknown-callee.md) | open (its section 9) | planned |
+| Unbounded effects (`unbounded-effect/<cause>`, formerly unknown callees): bypass analysis, site-pinned vouches, taint | [unknown-callee.md](unknown-callee.md) | open (its section 9) | planned |
 | Step properties: `idempotent`, `atomic`, `compensate`, `within` | [step-properties.md](step-properties.md) | open (its section 10) | planned |
 | Code proofs and keywords with teeth | [code-proofs.md](code-proofs.md) | open (its section 13, remaining); its boundary parts are superseded by boundaries.md | planned |
 | Concurrency: `exclusive`, `shared`, RACE rules | [concurrency.md](concurrency.md) | adopted (all seven decided) | planned |

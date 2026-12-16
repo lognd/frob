@@ -301,6 +301,13 @@ impl CapException {
     pub fn used(&self) -> bool {
         self.hits.load(std::sync::atomic::Ordering::Relaxed) > 0
     }
+
+    /// Why this exception may never park anything (it names an `arbitrary-execution` site), or `None`.
+    // frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
+    pub fn refusal(&self) -> Option<String> {
+        gob_rules::unbounded::refused_accept_message(&self.written)
+            .or_else(|| gob_rules::unbounded::refused_accept_message(&self.atom))
+    }
 }
 
 impl CapException {
@@ -386,7 +393,10 @@ fn at_covers(sel: &gob_walk::Selector, file: &str, qual: &[String]) -> bool {
 }
 
 /// The active exception of `rule` for `atom` that covers `file` on `today`, without recording a hit.
-/// With `reason` it must also carry that `reason=` code.
+/// With `reason` it must also carry that `reason=` code. A use whose cause is
+/// `unbounded-effect/arbitrary-execution` (an evaluator) is never parked, and an exception naming
+/// that cause never parks anything (CAP009 says why).
+// frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
 fn silencer<'a>(
     ent: &'a Entity,
     rule: &str,
@@ -396,6 +406,12 @@ fn silencer<'a>(
     reason: Option<&str>,
 ) -> Option<&'a CapException> {
     let canon = canonical_atom(atom);
+    if gob_rules::unbounded::Cause::of_use(&canon, reason)
+        .is_some_and(|c| !c.acceptable())
+    {
+        tracing::debug!(node = %ent.anchor, rule, atom = %canon, "arbitrary execution: no accept parks it");
+        return None;
+    }
     let hit = ent
         .cap_exceptions
         .iter()

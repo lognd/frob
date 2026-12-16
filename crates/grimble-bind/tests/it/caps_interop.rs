@@ -93,7 +93,7 @@ fn c02_csharp_computed_type_name_is_unresolved() {
         "using System;\nclass A { void Go(string n){ Activator.CreateInstance(Type.GetType(n)); } }\n",
     );
     // an empty callee collapses into one unresolved finding (ticket NCV14W4)
-    assert!(has(&found, "unknown-callee", false), "{found:?}");
+    assert!(has(&found, "unbounded-effect/opaque-value", false), "{found:?}");
     assert!(lacks(&found, "process.spawn"), "{found:?}");
 }
 
@@ -358,7 +358,7 @@ fn r22_rust_local_function_named_like_libc_names_nothing() {
 fn t02_javascript_computed_require_is_unresolved() {
     let found = cap001("src/x.js", "function go(n){ return require(n); }\n");
     // an empty callee collapses into one unresolved finding (ticket NCV14W4)
-    assert!(has(&found, "unknown-callee", false), "{found:?}");
+    assert!(has(&found, "unbounded-effect/opaque-value", false), "{found:?}");
     assert!(lacks(&found, "process.spawn"), "{found:?}");
 }
 
@@ -367,7 +367,7 @@ fn t02_javascript_computed_require_is_unresolved() {
 fn t02_javascript_computed_import_is_unresolved() {
     let found = cap001("src/x.js", "async function go(n){ return import(n); }\n");
     // an empty callee collapses into one unresolved finding (ticket NCV14W4)
-    assert!(has(&found, "unknown-callee", false), "{found:?}");
+    assert!(has(&found, "unbounded-effect/opaque-value", false), "{found:?}");
     assert!(lacks(&found, "process.spawn"), "{found:?}");
 }
 

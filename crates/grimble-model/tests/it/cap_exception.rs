@@ -338,3 +338,41 @@ fn an_accept_past_the_horizon_is_an_error() {
     assert!(horizon_findings(ok, "2026-11-29", 90).is_empty());
     assert!(horizon_findings(body, "2026-11-29", 200).is_empty());
 }
+
+// frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
+// frob:tests crates/grimble-model/src/keywords.rs::renamed_message
+#[test]
+fn the_old_unknown_callee_atom_is_refused_with_its_new_name() {
+    let got = exception_findings(&format!(
+        "accept CAP001 atom=\"unknown-callee\" at=\"src/a.sh\" reason=\"unresolved-edge\" {FULL};"
+    ));
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert!(
+        got[0].contains("`unknown-callee` was renamed to `unbounded-effect/<cause>`"),
+        "{got:?}"
+    );
+}
+
+// frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
+// frob:tests crates/grimble-model/src/check.rs::check_model
+#[test]
+fn an_unbounded_effect_atom_names_a_known_cause() {
+    let at = "at=\"src/a.sh\" reason=\"unresolved-edge\"";
+    for cause in ["bounded-candidates", "opaque-value", "unvouched-dependency"] {
+        let got = exception_findings(&format!(
+            "accept CAP001 atom=\"unbounded-effect/{cause}\" {at} {FULL};"
+        ));
+        assert!(got.is_empty(), "{cause}: {got:?}");
+    }
+    let bare = exception_findings(&format!(
+        "accept CAP001 atom=\"unbounded-effect\" {at} {FULL};"
+    ));
+    assert!(
+        bare.len() == 1 && bare[0].contains("needs its cause"),
+        "{bare:?}"
+    );
+    let bad = exception_findings(&format!(
+        "accept CAP001 atom=\"unbounded-effect/elsewhere\" {at} {FULL};"
+    ));
+    assert!(bad.len() == 1 && bad[0].contains("names no cause"), "{bad:?}");
+}

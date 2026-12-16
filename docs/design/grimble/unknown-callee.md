@@ -1,10 +1,28 @@
-# Unknown callees: what may be vouched, what it is bound to, and what it never hides
+# Unbounded effects (formerly unknown callees): what may be vouched, what it is bound to, and what it never hides
 
-> **Status:** draft | **Owner:** grimble | **Decisions:** section 9 (open, for the owner) | **Audience:** contributor | **Implementation:** planned (analysis only; no behaviour changes in this page's commit) | **Ticket:** 01M9ZQ12G3RM072S3Q77Z9BDX0
+> **Status:** draft | **Owner:** grimble | **Decisions:** section 0 (naming, decided); section 9 (open, for the owner) | **Audience:** contributor | **Implementation:** partial (section 0 is built; the rest is analysis) | **Ticket:** 01M9ZQ12G3RM072S3Q77Z9BDX0, 01MA0FFN61Z9JR680WMNXDP62M
 
 One purpose: decide how a call whose target the binder cannot resolve is handled so that **fail-closed holds with no bypass**. The owner's mandate, applied throughout: safety is paramount; whatever is decided there is no bypass; if an unknown-callee site must be accepted, the acceptance is justified for that site and never weakens a downstream claim.
 
 Short names: DF [debt-forms.md](debt-forms.md), CP [code-proofs.md](code-proofs.md), CAP [capabilities.md](capabilities.md), IA [independent-approval.md](independent-approval.md), LK [links.md](links.md), ES [evidence-strength.md](evidence-strength.md), EJ [evidence-judge-notes.md](evidence-judge-notes.md), PCI [pilot-code-illion.md](pilot-code-illion.md).
+
+## 0. Naming: `unbounded-effect/<cause>` (owner decision, 2026-12-16)
+
+The capability concept this page calls an unknown callee is spelled **`unbounded-effect/<cause>`**. The stand-in atom the analysis below observed as `unknown-callee` is now `unbounded-effect/opaque-value`. Before v1 there is no alias: `atom="unknown-callee"` in an `accept` is MDL013 with the message of `keywords::renamed_message` ("`unknown-callee` was renamed to `unbounded-effect/<cause>`; ..."), a bare `unbounded-effect` or an unknown cause is MDL013 naming the four spellings. Sections 2 to 4 and 10 report what was observed at `0a8f06f34e` and keep the old spelling where they quote output.
+
+| Cause | Meaning | Causes of section 2 | Reported today as |
+|---|---|---|---|
+| `bounded-candidates` | the callee is one of a known set; the effect is the union of the candidates' | C1, C2, C3, C5, C7, C8, C10 | `reason="unresolved-edge"` (unresolved receiver, carried `May` hop), `reason="may-only-owner"` (code owned only at `May`) |
+| `opaque-value` | the callee or an argument is a value the analysis cannot read | C6, C9, C11 | the stand-in atom `unbounded-effect/opaque-value` (`reason="unresolved-edge"`); `reason="unresolved-argument"` |
+| `unvouched-dependency` | a dependency, package or macro with no vetted effect row | C12, C13 | `reason="unknown-dep"` (no finding emits it yet: C12 and C13 are silent, ticket 01MA0FFNWXTWX4HR2Q4D11N3R9) |
+| `arbitrary-execution` | code built at run time: `eval`, `exec`, `iex`, a shell body from a value | C14 | every use of `code.eval`, certain or not |
+
+Rules, as built (`gob_rules::unbounded`, `grimble-bind` `caps.rs` and `model.rs`):
+
+- Every undecidable CAP001 finding whose reason is about an effect names its specifier in the text, before the pass hint: `... (unbounded-effect/bounded-candidates); an undecidable use fails closed: ... reason="unresolved-edge"`. The `reason=` codes are unchanged and keep working; the specifier is not a new `reason=` spelling (one code per kind, no synonyms). `no-detector` and `unseen-remainder` are about coverage, not an effect, and name no cause.
+- **`arbitrary-execution` is never acceptable.** No `accept` parks a `code.eval` use, decided or not, with or without `reason=`. An `accept` whose `atom=` is `code.eval` or `unbounded-effect/arbitrary-execution` silences nothing and is CAP009 (Error) saying it is never acceptable. The exits are a reviewed `may code.eval` grant at a site, or rewriting the code to a literal.
+- Which findings fire is unchanged: the rename and the causes change text and accept matching only. Closing the silent causes (C6, C12, C13, B13) is ticket 01MA0FFNWXTWX4HR2Q4D11N3R9; candidate-set bounds are ticket 01MA0FFPJREKS9053KN2Q3690V.
+- Not detected as `arbitrary-execution` yet: a spawned shell given a dynamic body (`sh -c "$x"`, `subprocess.run(x, shell=True)`) is reported as `process.spawn`, and a computed shell command word (`$c"m"`, C9 and C16) is `opaque-value`. A shell `eval` is `code.eval` (`sh.eval`) and so is covered.
 
 **How this was established.** Everything in sections 2 to 4 was read on `origin/dev-next` at `0a8f06f34e`; `file:line` cites are to that commit. Claims marked **run** were reproduced with a `grimble` built from that commit (`grimble 0.533.6+0a8f06f34`) on minimal scratch projects (section 10) or on the repository itself. Claims marked **read** come from the code only. Claims marked **unverified** are neither.
 
@@ -177,7 +195,7 @@ Three sound statements live near it:
 - **(2b) Lexical attribution.** An unknown call into repository code performs nothing the callee's own node is not already charged for.
 - **(2c) Object capabilities.** A bound by "what was passed in" is sound only for authority that is an unforgeable value *and* whose ambient route is forbidden program-wide. `forbid ATOM except via S` (CAP 8.1) plus `provides ATOM via S` (CAP 5.3) is that discipline: once every direct use of `ATOM` in `P` is in `S`, an unknown callee can perform `ATOM` only by reaching `S`. This is checkable lexically and is the strongest practical narrowing for `process.spawn` and `net.connect` in this repository (one runner, one client).
 
-**Coverage:** every cause, as the coarse fallback. **Cost:** low: `ceiling(P)` is the union of atoms already found, plus the closure premises of 5.8. **As a narrower fact:** yes: `unknown-callee within ceiling(closure)`. It refutes nothing and proves only absence of atoms outside the ceiling.
+**Coverage:** every cause, as the coarse fallback. **Cost:** low: `ceiling(P)` is the union of atoms already found, plus the closure premises of 5.8. **As a narrower fact:** yes: `unbounded-effect within ceiling(closure)`. It refutes nothing and proves only absence of atoms outside the ceiling.
 
 ### 5.3 Idea 3: typing
 
@@ -277,7 +295,7 @@ Vouching the callee rather than the absence of an effect is the point. "`.get` h
 | an unknown accept with no `at=`, a glob `at=`, a parent atom, or `atom="*"` for an edge reason | it is a dated grant, wider than the grant (DF 6.2) | a site vouch, or a reviewed `may` |
 | an unknown accept that parks a decided finding or a forbidden use | B1, B7 | grant, or `except` on the `forbid` |
 | a vouch for a world-opening construct (`code.eval`, `ffi`, `unsafe`, a computed command or program, `process.spawn` with an unknown program) in product code | the finding is decided, not unknown; the callee is unbounded | a `may` grant at IA class `grant-high`, with the argument bounded (a literal program, a named library) and an effect row for the foreign body |
-| a vouch of `unknown-callee` (top) in product code | it vouches for nothing in particular | rewrite the call to a literal or a table of named functions; in non-product code (tests, fuzz targets, release scripts) a vouch with `within=` at tier `human` |
+| a vouch of `unbounded-effect/opaque-value` (top) in product code | it vouches for nothing in particular | rewrite the call to a literal or a table of named functions; in non-product code (tests, fuzz targets, release scripts) a vouch with `within=` at tier `human` |
 | a vouch in a unit inside the scope `U` of a critical obligation or of a boundary's check unit | CP section 3: an accept never turns a premise into Holds; a critical obligation cannot rest on a vouch | resolve, or the obligation stays undecided and owes two evidence kinds (ES 5) |
 | a vouch on a node below `trusted` at the `review` tier | the node handles untrusted input | tier `dual` or higher |
 | a vouch for a use that is *true* | an accept of an unknown says "the match is false, or bounded as stated"; a helper that really writes to stdout is a use | a narrow `may ATOM at "PATH::SYMBOL" profile=test because=...` |
@@ -290,7 +308,7 @@ Each site vouch carries, in the text: `owner=`, `until=` (at most the accept hor
 
 Review follows IA with these settings:
 
-- **Class.** A site vouch is IA class `accept` at tier `review` when it names a `callee=` with a row; `dual` when it gives `within=` (a bound without a named target), when the node is below `trusted`, or when the atom is `process.spawn`, `code.eval`, `ffi` or `net.connect`; `human` for `unknown-callee` in non-product code. An exception is never cheaper than the declaration it stands in for (DF 6.2).
+- **Class.** A site vouch is IA class `accept` at tier `review` when it names a `callee=` with a row; `dual` when it gives `within=` (a bound without a named target), when the node is below `trusted`, or when the atom is `process.spawn`, `code.eval`, `ffi` or `net.connect`; `human` for `unbounded-effect/opaque-value` in non-product code. An exception is never cheaper than the declaration it stands in for (DF 6.2).
 - **No self-approval.** The approver is not an author of the vouch text or of any commit that touched the unit since its last approved fingerprint (IA section 2). An agent may write a vouch and never approve it.
 - **Inert until approved.** A `reason=` accept with no live approval row parks nothing and is itself a finding. This is stricter than CAP005 today, which is off when the repository keeps no ledger (`grimble-bind/src/lib.rs:289-295`).
 - **The packet** shows the unit's source, each vouched call highlighted, the candidate set, the carried origins and the diff of the vouched set since the last approval. Known-answer probes (IA 5.3) withhold the entry count and the cause class.

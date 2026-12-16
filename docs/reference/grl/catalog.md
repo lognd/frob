@@ -400,6 +400,7 @@ Query: Q04. Languages: code languages (not data, prose or style files).
 | java | // /* |
 | c | // /* |
 | shell | # |
+| powershell | # |
 | typescript | // /* |
 | css | /* |
 | html | <!-- |

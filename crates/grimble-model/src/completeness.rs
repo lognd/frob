@@ -2,7 +2,7 @@
 //! slice 2; CAP 6.1).
 //!
 //! A hole, a skipped file, an unowned or dropped unit, an open or name-only edge, an
-//! `unknown-callee` and an unexpanded macro site are each a fact on the unit that carries it.
+//! `unbounded-effect/opaque-value` and an unexpanded macro site are each a fact on the unit that carries it.
 //! [`ScopeFacts::certificate`] walks the units reached from a root over `Must` edges only and turns
 //! the facts of that scope into premises P1-P4 and P6. A fact is never dropped: an edge that is
 //! not `Must` is recorded as a gap on its caller, so removing a `Must` edge cannot make a scope
@@ -31,25 +31,27 @@ pub enum Gap {
     NameOnlyEdge,
     /// A function value that may be called elsewhere (P3, `function-value`).
     FunctionValue,
-    /// A computed call, the stand-in atom `unknown-callee` (P6, `dynamic`).
-    UnknownCallee,
+    /// A computed call, the stand-in atom `unbounded-effect/opaque-value` (P6, `dynamic`).
+    UnboundedEffect,
     /// A macro invocation that was not expanded (P4, `macro-body`).
     UnexpandedMacro,
 }
 
 impl Gap {
     /// The premise this gap leaves unresolved.
+    // frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
     pub fn premise(self) -> PremiseId {
         match self {
             Self::ParseHole => PremiseId::Parsed,
             Self::SkippedFile | Self::Unowned | Self::DroppedByTestPath => PremiseId::Owned,
             Self::OpenEdge | Self::NameOnlyEdge | Self::FunctionValue => PremiseId::CallClosed,
             Self::UnexpandedMacro => PremiseId::ImplicitCallClosed,
-            Self::UnknownCallee => PremiseId::NotDynamic,
+            Self::UnboundedEffect => PremiseId::NotDynamic,
         }
     }
 
     /// The reason keyword printed by `explain proof`.
+    // frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
     pub fn reason(self) -> &'static str {
         match self {
             Self::ParseHole => "parse-hole",
@@ -59,7 +61,7 @@ impl Gap {
             Self::OpenEdge => "open-edge",
             Self::NameOnlyEdge => "name-only",
             Self::FunctionValue => "function-value",
-            Self::UnknownCallee => "dynamic",
+            Self::UnboundedEffect => "dynamic",
             Self::UnexpandedMacro => "macro-body",
         }
     }
@@ -212,6 +214,7 @@ mod tests {
         assert!(c.proven().is_none());
     }
 
+    // frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
     #[test]
     fn each_gap_reports_its_premise_and_site() {
         for g in [
@@ -222,7 +225,7 @@ mod tests {
             Gap::OpenEdge,
             Gap::NameOnlyEdge,
             Gap::FunctionValue,
-            Gap::UnknownCallee,
+            Gap::UnboundedEffect,
             Gap::UnexpandedMacro,
         ] {
             let mut f = ScopeFacts::new();

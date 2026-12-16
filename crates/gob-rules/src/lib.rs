@@ -34,6 +34,7 @@ pub mod rule_set;
 pub mod rules;
 mod settings;
 pub mod tool_stage_ids;
+pub mod unbounded;
 mod vouch;
 pub(crate) use gob_ir::vocab::{finding, id, nature, required, unresolved};
 

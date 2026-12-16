@@ -141,7 +141,9 @@ pub fn removed_manual_message() -> &'static str {
 }
 
 // frob:ticket 01MA0FR9DTDBQ4PN7T8NW3GA4X
-/// The MDL000 text for a renamed word written in its old spelling.
+// frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
+/// The MDL000 text for a renamed word written in its old spelling (also the MDL013 text for the
+/// renamed capability stand-in `unknown-callee` in an `accept ... atom=`).
 pub fn renamed_message(word: &str) -> Option<String> {
     match word {
         // debt-forms.md 5: the two ticket words are an `accept` with the owner and date they lacked.
@@ -179,6 +181,9 @@ pub fn renamed_message(word: &str) -> Option<String> {
             "`excuses` was removed; write `exempt ATOM for SELECTOR because=\"WHY\"`, or a `may` grant"
                 .to_owned(),
         ),
+        // unknown-callee.md 2 and 5: the capability stand-in names why the effect is unbounded.
+        // frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
+        gob_rules::unbounded::RENAMED_FROM => Some(gob_rules::unbounded::renamed_atom_message()),
         _ => renamed_word(word)
             .map(|new| format!("`{word}` was renamed to `{new}`; write `{new}`")),
     }

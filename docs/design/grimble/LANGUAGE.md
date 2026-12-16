@@ -19,7 +19,7 @@ Litmus column (the Haiku litmus, defined in [code-proofs 12](code-proofs.md)): `
 
 Sources of record until the generated twin exists (checklist, part 3): the keyword lists are `crates/grimble-model/src/keywords.rs`; the built rule ids are the generated pages under `docs/reference/rules/`.
 
-Short names used below: LA language-audit, KR keyword-renames, DF debt-forms, BD boundaries, ES evidence-strength, EF evidence-foundations, SP step-properties, CP code-proofs, CC concurrency, DS distributed-stacks, LK links, RR reach-rules, IA independent-approval, V2 vmodel-v2, CAP capabilities, SE grmb-selectors-exceptions, SR `docs/design/shared/rules.md`.
+Short names used below: LA language-audit, KR keyword-renames, DF debt-forms, BD boundaries, ES evidence-strength, EF evidence-foundations, SP step-properties, CP code-proofs, CC concurrency, DS distributed-stacks, LK links, RR reach-rules, IA independent-approval, V2 vmodel-v2, CAP capabilities, SE grmb-selectors-exceptions, UC unknown-callee (the `unbounded-effect` page), SR `docs/design/shared/rules.md`.
 
 ## 1. Items and heads
 
@@ -84,6 +84,7 @@ Only the clause name, what it is for and its status. Types and multiplicity are 
 | debt key set (D160) | `because=`, `until=`, `ticket=`, `owner=` | one type each, on every debt form | adopted | [SE 7.1](grmb-selectors-exceptions.md) |
 | `accept` | `atom=`, `at=` | breadth of a capability exception | adopted | [SE 7.2](grmb-selectors-exceptions.md), [CAP 10](capabilities.md) |
 | `accept` | `reason=CODE` | which kind of unknown is vouched for | adopted; `at=` required with it is planned | [EF decision 10](evidence-foundations.md), [DF 4.4](debt-forms.md) |
+| `accept` | `atom="unbounded-effect/<cause>"`, cause one of `bounded-candidates`, `opaque-value`, `unvouched-dependency`, `arbitrary-execution` | an effect the analysis cannot bound to named atoms; `arbitrary-execution` (and any `code.eval` use) is never parked by an `accept` (CAP009) | adopted; `unknown-callee` was renamed pre-v1, no alias (MDL013 naming the new spelling); a bare `unbounded-effect` is MDL013 | [UC 0](unknown-callee.md) |
 | bridged keys and clauses | `review=`, `title`, `include "path"`, `evidence tests`, `evidence ref` | major-2 spellings, MDL012; deleted at v1 | adopted (deprecated) | [grmb-planning-grammar 11.1](grmb-planning-grammar.md) |
 
 Config defaults that change what a form means: `accept_max_days` 90 (clamp 3650), `[exceptions] hotfix_days` 14, `max_hotfixes_open` 5 ([DF 2](debt-forms.md), SR 10.4); `[exceptions] site_max` 5 is planned ([DF 6.2](debt-forms.md)); `[grimble] default_proof` is removed with `proof` ([ES 8](evidence-strength.md)).

@@ -159,7 +159,8 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/grimble/rule-families.md](design/grimble/rule-families.md) | Rule families: NEAT, COH, CI and DK | draft | grimble |
 | [design/grimble/step-properties.md](design/grimble/step-properties.md) | Step properties: `idempotent`, `atomic`, `compensate`, `within` | draft | grimble |
 | [design/grimble/system-requirements.md](design/grimble/system-requirements.md) | grimble: system requirements | draft | grimble |
-| [design/grimble/unknown-callee.md](design/grimble/unknown-callee.md) | Unknown callees: what may be vouched, what it is bound to, and what it never hides | draft | grimble |
+| [design/grimble/test-scope.md](design/grimble/test-scope.md) | Test scope: which code is test code, what it may do, and the proof that it does not ship | invalid | grimble |
+| [design/grimble/unknown-callee.md](design/grimble/unknown-callee.md) | Unbounded effects (formerly unknown callees): what may be vouched, what it is bound to, and what it never hides | draft | grimble |
 | [design/grimble/use-case-modeling.md](design/grimble/use-case-modeling.md) | grimble: use-case modeling, a worked example | draft | grimble |
 | [design/grimble/vmodel-v2.md](design/grimble/vmodel-v2.md) | vmodel v2: a type-checked specification | draft | grimble |
 | [design/library-reuse-audit.md](design/library-reuse-audit.md) | Library reuse audit: how the workspace uses its own crates | historical | - |

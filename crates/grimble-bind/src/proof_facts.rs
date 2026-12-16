@@ -28,10 +28,11 @@ pub(crate) struct FileFacts<'a> {
 }
 
 /// The gap a call edge without a proven `Must` target leaves on its caller.
+// frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
 fn open_gap(e: &StatusEdge) -> Gap {
     if e.to.is_none() {
         return match e.reason {
-            Some(GapReason::Dynamic) => Gap::UnknownCallee,
+            Some(GapReason::Dynamic) => Gap::UnboundedEffect,
             Some(GapReason::LocalValue) => Gap::FunctionValue,
             _ => Gap::OpenEdge,
         };
@@ -226,8 +227,9 @@ mod tests {
         assert_eq!(reason(&c, PremiseId::CallClosed), Some("open-edge"));
     }
 
+    // frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
     #[test]
-    fn a_computed_call_is_unknown_callee() {
+    fn a_computed_call_is_an_unbounded_effect() {
         let mut e = edge("src/a.py::a", None, Status::May, EdgeBasis::Symbolic);
         e.reason = Some(GapReason::Dynamic);
         assert_eq!(
