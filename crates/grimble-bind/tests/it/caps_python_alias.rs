@@ -146,3 +146,53 @@ fn a_wide_reexport_chain_still_reports_the_spawn_as_unproven() {
         .any(|(atom, certain)| atom.starts_with("process.spawn") && !certain);
     assert!(spawn_unproven, "{found:?}");
 }
+
+// frob:ticket 01M9Y82G19P7VHQYZT0AM7N6MC
+// Probe: the `caps/*_modules.rs` scanners resolve import aliases through `gob_symbols::path_uses`
+// already; these pin the three spellings (`import x as y`, `use a as b`, `from m import n as o`)
+// and the aliased name never being dropped.
+
+// frob:tests crates/grimble-bind/src/caps/python_modules.rs
+#[test]
+fn python_import_as_and_from_import_as_resolve() {
+    let a = one("import subprocess as sp\n\n\ndef go():\n    sp.run(['ls'])\n");
+    assert!(has(&a, "process.spawn", true), "{a:?}");
+    let b = one("from subprocess import run as o\n\n\ndef go():\n    o(['ls'])\n");
+    assert!(has(&b, "process.spawn", true), "{b:?}");
+}
+
+// frob:tests crates/grimble-bind/src/caps/python_modules.rs
+#[test]
+fn python_alias_through_a_repository_module_resolves() {
+    let f = cap001(&[
+        ("src/w.py", "from subprocess import run as o\n"),
+        (
+            "src/u.py",
+            "from w import o as q\n\n\ndef go():\n    q(['ls'])\n",
+        ),
+    ]);
+    assert!(has(&f, "process.spawn", true), "{f:?}");
+}
+
+// frob:tests crates/grimble-bind/src/caps/rust_modules.rs
+#[test]
+fn rust_use_as_resolves_in_file_and_across_modules() {
+    let a = cap001(&[(
+        "src/x.rs",
+        "use std::process::Command as C;\npub fn go() { C::new(\"sh\"); }\n",
+    )]);
+    assert!(has(&a, "process.spawn", true), "{a:?}");
+    let b = cap001(&[(
+        "src/x.rs",
+        "use std::process as p;\npub fn go() { p::Command::new(\"sh\"); }\n",
+    )]);
+    assert!(has(&b, "process.spawn", true), "{b:?}");
+    let c = cap001(&[
+        ("src/w.rs", "pub use std::process::Command as Cmd;\n"),
+        (
+            "src/lib.rs",
+            "mod w;\nuse w::Cmd as K;\npub fn go() { K::new(\"sh\"); }\n",
+        ),
+    ]);
+    assert!(has(&c, "process.spawn", true), "{c:?}");
+}

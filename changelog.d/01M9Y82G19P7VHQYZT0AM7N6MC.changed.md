@@ -1,0 +1,1 @@
+﻿The grimble-bind Python and Rust module scanners are pinned by tests to resolve `import x as y`, `use a as b` and `from m import n as o` through `gob_symbols::path_uses`, in-file and across repository modules; no alias gap was found, so no capability counts change
