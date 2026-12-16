@@ -1,0 +1,9 @@
+kind = "create"
+title = "Clear the CI 49874 failures: grimble-bind read_dir via gob-walk, grimble guide model gains app clearance"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+at = "2026-12-16T19:21:00Z"
+actor = "lognd"
+rev = 1
