@@ -1,0 +1,9 @@
+kind = "create"
+title = "Land speed: the ticket check step must not re-run the repo-wide grimble pass (20-60 min per land at lithos)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 8
+at = "2026-12-16T23:35:45Z"
+actor = "lognd"
+rev = 1
