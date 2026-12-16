@@ -116,6 +116,9 @@ pub enum ForbidCarve {
         atom: String,
         /// The literal arguments it is limited to; empty is every argument.
         args: Vec<String>,
+        /// True when an argument is named (`tmp:"**"`): its meaning is not defined, so the carve-out
+        /// carves nothing and the forbid still applies (unknown fails closed).
+        named: bool,
     },
 }
 
@@ -152,7 +155,8 @@ fn forbid_of(f: &grimble_model::ast::Forbid, file: &str, span: Span) -> Forbid {
         Some(ForbidExcept::Via(s)) => s.parsed.as_ref().ok().cloned().map(ForbidCarve::Via),
         Some(ForbidExcept::Atom { atom, args }) => Some(ForbidCarve::Atom {
             atom: atom.name.clone(),
-            args: args.iter().map(|a| a.value.clone()).collect(),
+            args: args.iter().map(|a| a.value.value.clone()).collect(),
+            named: args.iter().any(|a| a.name.is_some()),
         }),
     };
     Forbid {

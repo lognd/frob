@@ -3349,8 +3349,8 @@ fn forbidding(
         match &f.except {
             None => true,
             Some(ForbidCarve::Via(sel)) => !selects_use(sel, u),
-            Some(ForbidCarve::Atom { atom, args }) => {
-                if !names_atom(atom, &u.atom) {
+            Some(ForbidCarve::Atom { atom, args, named }) => {
+                if *named || !names_atom(atom, &u.atom) {
                     return true;
                 }
                 if args.is_empty() {
@@ -6503,6 +6503,28 @@ def safe():
             got[0].contains("src/a.py:4"),
             "only `go` is forbidden: {got:?}"
         );
+    }
+
+    // frob:ticket 01M9Y3MYD9R3H1GYDWVBH5Q5FE
+    // frob:tests crates/grimble-bind/src/caps.rs::forbidding
+    /// A named `except` argument carves nothing out (its meaning is undefined): the forbid still
+    /// applies exactly as the bare forbid does.
+    #[test]
+    fn forbid_except_named_arg_fails_closed() {
+        let run = |forbid: &str| {
+            let grants = format!("may process.spawn because=\"x\";\n  {forbid}");
+            cap001_messages(&cap001_on(
+                "trusted",
+                &[("src/a.py", FORBID_SRC)],
+                &grants,
+                &[],
+                None,
+            ))
+        };
+        let bare = run("forbid process.spawn;");
+        assert!(!bare.is_empty());
+        let named = run("forbid process.spawn except process.spawn(tmp:\"**\");");
+        assert_eq!(named.len(), bare.len(), "{named:?}");
     }
 
     // frob:ticket 01M9XHHH47CX34S6PP86JCHZGD

@@ -181,9 +181,19 @@ pub enum ForbidExcept {
     Atom {
         /// The narrower atom.
         atom: Atom,
-        /// Its constraining string arguments.
-        args: Vec<Spanned<String>>,
+        /// Its constraining arguments, positional or named.
+        args: Vec<ForbidArg>,
     },
+}
+
+/// One argument of `forbid ... except ATOM(ARGS)`: a string, or a named string `NAME:"..."`.
+// frob:ticket 01M9Y3MYD9R3H1GYDWVBH5Q5FE
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct ForbidArg {
+    /// The name of a named argument (`tmp` in `tmp:"**"`); `None` for a positional string.
+    pub name: Option<Ident>,
+    /// The string value.
+    pub value: Spanned<String>,
 }
 
 /// A `forbid ATOM [except ...] [at SEL];` clause (capabilities.md 8.1): removes authority and

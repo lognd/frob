@@ -255,7 +255,13 @@ fn forbid_text(f: &crate::ast::Forbid) -> String {
         Some(ForbidExcept::Atom { atom, args }) => {
             write!(out, " except {}", atom.written()).ok();
             if !args.is_empty() {
-                let args: Vec<String> = args.iter().map(|a| quote(&a.value)).collect();
+                let args: Vec<String> = args
+                    .iter()
+                    .map(|a| match &a.name {
+                        Some(n) => format!("{}:{}", n.text, quote(&a.value.value)),
+                        None => quote(&a.value.value),
+                    })
+                    .collect();
                 write!(out, "({})", args.join(", ")).ok();
             }
         }

@@ -59,7 +59,22 @@ fn except_narrower_atom_parses() {
     };
     assert_eq!(atom.written(), "fs.write");
     assert_eq!(args.len(), 1);
-    assert_eq!(args[0].value, "tmp/**");
+    assert_eq!(args[0].value.value, "tmp/**");
+    assert!(args[0].name.is_none());
+}
+
+// frob:ticket 01M9Y3MYD9R3H1GYDWVBH5Q5FE
+// frob:tests crates/grimble-model/src/parse.rs::parse_file
+#[test]
+fn except_named_arg_parses() {
+    let got = forbids("forbid fs.write except fs.write(tmp:\"**\", \"a\");");
+    let Some(ForbidExcept::Atom { args, .. }) = &got[0].except else {
+        panic!("{:?}", got[0].except);
+    };
+    assert_eq!(args.len(), 2);
+    assert_eq!(args[0].name.as_ref().map(|n| n.text.as_str()), Some("tmp"));
+    assert_eq!(args[0].value.value, "**");
+    assert!(args[1].name.is_none());
 }
 
 // frob:tests crates/grimble-model/src/parse.rs::parse_file
@@ -85,6 +100,7 @@ fn forbid_round_trips_through_the_formatter() {
         "forbid ffi except via \"src/parse.rs::bounded_parse\";",
         "forbid ffi except via \"src/parse.rs::bounded_parse\" at \"src/**\";",
         "forbid fs.write except fs.write(\"tmp/**\") because=\"scratch only\";",
+        "forbid fs.write except fs.write(tmp:\"**\", \"a\");",
         "forbid net at \"src/core/**\";",
     ] {
         let text = format!(

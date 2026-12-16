@@ -16,8 +16,8 @@ use gob_walk::selector::SyntaxError;
 
 use crate::ast::{
     Atom, Attachments, ClaimWhat, Clause, ClauseKind, Direction, Entity, EntityKind, Evidence,
-    ExcKind, Exception, FileStatus, Forbid, ForbidExcept, Header, Ident, Include, Item, KeyVal,
-    Link, LinkKind, May, ModuleDecl, ModuleKind, Namespace, ParsedFile, Provides, QuantKey,
+    ExcKind, Exception, FileStatus, Forbid, ForbidArg, ForbidExcept, Header, Ident, Include, Item,
+    KeyVal, Link, LinkKind, May, ModuleDecl, ModuleKind, Namespace, ParsedFile, Provides, QuantKey,
     Quantity, RefPath, Sel, Spanned, TemplateExcuse, TopException, Value, VersionHeader,
     Versioning,
 };
@@ -1416,6 +1416,30 @@ impl Parser<'_> {
         Ok(args)
     }
 
+    /// `(ARG, ...)` of an `except ATOM`: each ARG is `"str"` or `NAME:"str"`.
+    // frob:ticket 01M9Y3MYD9R3H1GYDWVBH5Q5FE
+    fn forbid_args(&mut self) -> PResult<Vec<ForbidArg>> {
+        let mut args = Vec::new();
+        if self.eat_p(Punct::LParen) {
+            while !self.at_p(Punct::RParen) {
+                let name = if self.peek().tok.is_word() {
+                    let n = self.any_ident("an argument name")?;
+                    self.expect_p(Punct::Colon)?;
+                    Some(n)
+                } else {
+                    None
+                };
+                let value = self.string("a string argument")?;
+                args.push(ForbidArg { name, value });
+                if !self.eat_p(Punct::Comma) {
+                    break;
+                }
+            }
+            self.expect_p(Punct::RParen)?;
+        }
+        Ok(args)
+    }
+
     /// `provides ATOM[(ARGS)] via SEL [because=..]` (capabilities.md 5.3).
     fn provides(&mut self) -> PResult<Provides> {
         let atom = self.atom()?;
@@ -1445,7 +1469,7 @@ impl Parser<'_> {
                 Some(ForbidExcept::Via(sel?))
             } else {
                 let atom = self.atom()?;
-                let args = self.grant_args()?;
+                let args = self.forbid_args()?;
                 Some(ForbidExcept::Atom { atom, args })
             }
         } else {

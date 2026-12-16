@@ -787,7 +787,10 @@ impl Folder<'_> {
                     Some(crate::ast::ForbidExcept::Via(s)) => kids.push(select_t(s)),
                     Some(crate::ast::ForbidExcept::Atom { atom, args }) => {
                         kids.push(reference(&atom.written(), atom.span));
-                        kids.extend(args.iter().map(|a| lit("string", &a.value, a.span)));
+                        kids.extend(
+                            args.iter()
+                                .map(|a| lit("string", &a.value.value, a.value.span)),
+                        );
                     }
                     None => {}
                 }
