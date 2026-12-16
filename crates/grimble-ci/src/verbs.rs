@@ -11,6 +11,7 @@
 // frob:ticket 01M5F010Y998BXB67KPZ4T040N
 // frob:ticket 01M5F010V5GV0B7KJ7M5QQG70Q
 // frob:ticket 01M99NCHG962KS16EGCW3CQWXE
+// frob:ticket 01M9YTW8451ARWN7ARN74ARNPH
 
 use crate::shell::Env;
 
@@ -111,6 +112,8 @@ pub const VERBS: &[(&str, &[&str])] = &[
     ("train", &["status", "run", "drain", "drop"]),
     ("start", &[]),
     ("merge-driver", &[]),
+    ("approve", &[]),
+    ("find", &[]),
     ("help", &[]),
 ];
 
