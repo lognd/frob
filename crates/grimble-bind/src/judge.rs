@@ -199,9 +199,10 @@ enum PathOutcome {
     Defeated(Vec<String>),
 }
 
-fn judge_path(p: &Path) -> PathOutcome {
+/// The reasons a path that is not a direct call, or that carries a checked yes, defeats its item.
+fn path_defeat(p: &Path) -> Option<Vec<String>> {
     if !p.direct {
-        return PathOutcome::Defeated(vec!["transit".to_string()]);
+        return Some(vec!["transit".to_string()]);
     }
     let mut yes: Vec<String> = p
         .checks
@@ -209,16 +210,28 @@ fn judge_path(p: &Path) -> PathOutcome {
         .filter(|(_, t)| *t == Tri::Yes)
         .map(|(n, _)| n.clone())
         .collect();
-    if !yes.is_empty() {
-        yes.sort();
-        yes.dedup();
-        return PathOutcome::Defeated(yes);
+    if yes.is_empty() {
+        return None;
     }
+    yes.sort();
+    yes.dedup();
+    Some(yes)
+}
+
+/// Why a path cannot be decided: an unknown check, or a gap with no linking edge.
+fn path_undecided(p: &Path) -> Option<String> {
     if let Some((n, _)) = p.checks.iter().find(|(_, t)| *t == Tri::Unknown) {
-        return PathOutcome::Undecided(n.clone());
+        return Some(n.clone());
     }
-    if p.gap && p.link.is_none() {
-        return PathOutcome::Undecided("no-edge".to_string());
+    (p.gap && p.link.is_none()).then(|| "no-edge".to_string())
+}
+
+fn judge_path(p: &Path) -> PathOutcome {
+    if let Some(reasons) = path_defeat(p) {
+        return PathOutcome::Defeated(reasons);
+    }
+    if let Some(reason) = path_undecided(p) {
+        return PathOutcome::Undecided(reason);
     }
     let mut asm = p.assumed_doubles.clone();
     if p.gap {
@@ -240,23 +253,31 @@ fn skip_reason(i: &Item) -> String {
     }
 }
 
-/// COUNT, SORRY-D, UNDECIDED and DEFEATED for one item (8.1).
-fn judge_item(i: &Item, f: &Facts) -> ItemVerdict {
+/// The verdict an item gets before any path is read: skipped, failed, or not passing in a release.
+fn run_gate(i: &Item, f: &Facts) -> Option<ItemVerdict> {
     let live = i.skip == Skip::None || (i.skip == Skip::Cond && i.ran == Ran::Pass);
     if !live {
-        return ItemVerdict::DerivedSorry {
+        return Some(ItemVerdict::DerivedSorry {
             reason: skip_reason(i),
-        };
+        });
     }
     if matches!(i.ran, Ran::Fail | Ran::Skipped) {
-        return ItemVerdict::Defeated {
+        return Some(ItemVerdict::Defeated {
             reasons: vec![format!("run-{:?}", i.ran).to_lowercase()],
-        };
+        });
     }
     if f.release && i.ran != Ran::Pass {
-        return ItemVerdict::Defeated {
+        return Some(ItemVerdict::Defeated {
             reasons: vec!["no-passing-run".to_string()],
-        };
+        });
+    }
+    None
+}
+
+/// COUNT, SORRY-D, UNDECIDED and DEFEATED for one item (8.1).
+fn judge_item(i: &Item, f: &Facts) -> ItemVerdict {
+    if let Some(gated) = run_gate(i, f) {
+        return gated;
     }
     let mut best: Option<(BTreeSet<String>, BTreeSet<String>, bool)> = None;
     let mut lapsed_count = false;

@@ -259,11 +259,15 @@ mod tests {
     }
 
     #[test]
-    fn demoting_a_must_edge_to_an_open_edge_never_closes_the_scope() {
+    fn a_must_edge_to_a_recorded_unit_closes_the_call_premise() {
         let mut f = ScopeFacts::new();
         f.must_edge("a", "b");
         f.unit("b");
         assert!(reason(&f.certificate("never", "a"), PremiseId::CallClosed).is_none());
+    }
+
+    #[test]
+    fn demoting_a_must_edge_to_an_open_edge_never_closes_the_scope() {
         let mut g = ScopeFacts::new();
         g.unit("a");
         g.unit("b");

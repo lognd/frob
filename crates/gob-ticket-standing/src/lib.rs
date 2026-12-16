@@ -108,17 +108,7 @@ pub fn tips(root: &Path, branch: &str) -> Vec<(String, String)> {
 /// [`ReadError::NoLedger`] when there is no repository or no source ref resolves: then nothing is known.
 pub fn read(root: &Path, branch: &str, wanted: &BTreeSet<String>) -> Result<Standings, ReadError> {
     let repo = Repo::discover(root).map_err(|e| ReadError::NoLedger(e.to_string()))?;
-    let mut tips: Vec<(String, Oid)> = Vec::new();
-    for name in sources(branch) {
-        if let Ok(oid) = repo.rev_parse(&name) {
-            tips.push((name, oid));
-        }
-    }
-    if tips.is_empty() {
-        return Err(ReadError::NoLedger(format!(
-            "neither refs/heads/{branch} nor refs/remotes/origin/{branch} exists"
-        )));
-    }
+    let tips = ledger_tips(&repo, branch)?;
     let mut rows = BTreeMap::new();
     for id in wanted {
         let merged = tips
@@ -129,6 +119,20 @@ pub fn read(root: &Path, branch: &str, wanted: &BTreeSet<String>) -> Result<Stan
         rows.insert(id.clone(), merged);
     }
     Ok(Standings { rows })
+}
+
+/// The ledger refs that resolve for `branch`, with their tips.
+fn ledger_tips(repo: &Repo, branch: &str) -> Result<Vec<(String, Oid)>, ReadError> {
+    let tips: Vec<(String, Oid)> = sources(branch)
+        .into_iter()
+        .filter_map(|name| repo.rev_parse(&name).ok().map(|oid| (name, oid)))
+        .collect();
+    if tips.is_empty() {
+        return Err(ReadError::NoLedger(format!(
+            "neither refs/heads/{branch} nor refs/remotes/origin/{branch} exists"
+        )));
+    }
+    Ok(tips)
 }
 
 /// Combine what two sources say: unreadable beats closed beats open beats missing.

@@ -765,6 +765,42 @@ fn cited_not_evidence(cx: &Cx<'_>, anchors: Vec<&str>) -> Vec<(String, String)> 
     out
 }
 
+/// Ok when some cited test repeats a call to a target with a shared argument; otherwise whether that is undecided, and why not.
+fn unmet_repeat(
+    cx: &Cx<'_>,
+    clauses: &[&ClauseResult],
+    targets: &BTreeSet<&str>,
+) -> Result<(), (bool, Vec<String>)> {
+    let mut why: Vec<String> = Vec::new();
+    let mut undecided = false;
+    for c in clauses {
+        if c.case_ok {
+            return Ok(());
+        }
+        let Some(reach) = cx.reach else {
+            if c.evidence_lo() {
+                return Ok(());
+            }
+            continue;
+        };
+        if c.tests.is_empty() {
+            undecided |= c.evidence_hi();
+            why.push("cites no test unit".to_owned());
+            continue;
+        }
+        for t in c.test_hits() {
+            for target in targets {
+                match reach.idempotent(&t.symref, target) {
+                    Repeat::Yes => return Ok(()),
+                    Repeat::Unknown => undecided = true,
+                    Repeat::No(w) => why.push(format!("{}: {w}", t.symref)),
+                }
+            }
+        }
+    }
+    Err((undecided, why))
+}
+
 /// PLAN006 for an impl of an `idempotent` step: it owes a test that calls its unit twice with a shared argument.
 ///
 /// The test repeats the call with a shared unmodified argument and asserts on the second result or a later state read
@@ -809,33 +845,10 @@ fn idempotent_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
             false,
         );
     }
-    let mut why: Vec<String> = Vec::new();
-    let mut undecided = false;
-    for c in &clauses {
-        if c.case_ok {
-            return Vec::new();
-        }
-        let Some(reach) = cx.reach else {
-            if c.evidence_lo() {
-                return Vec::new();
-            }
-            continue;
-        };
-        if c.tests.is_empty() {
-            undecided |= c.evidence_hi();
-            why.push("cites no test unit".to_owned());
-            continue;
-        }
-        for t in c.test_hits() {
-            for target in &targets {
-                match reach.idempotent(&t.symref, target) {
-                    Repeat::Yes => return Vec::new(),
-                    Repeat::Unknown => undecided = true,
-                    Repeat::No(w) => why.push(format!("{}: {w}", t.symref)),
-                }
-            }
-        }
-    }
+    let (undecided, mut why) = match unmet_repeat(cx, &clauses, &targets) {
+        Ok(()) => return Vec::new(),
+        Err(unmet) => unmet,
+    };
     if cx.reach.is_none() {
         return fire(
             format!("{}: the idempotent evidence cites no test unit", n.name),
@@ -1515,7 +1528,7 @@ pub fn report(model: &Model, rel: &Relation) -> PlanReport {
 mod derived_sorry_tests {
     use super::*;
 
-    fn report(written: bool, skip: Option<Value>) -> PlanReport {
+    fn plan_json(written: bool, skip: Option<Value>) -> Value {
         let mut ev = json!({"clause": "c", "for": "idempotent", "unit": "t/test_a.py::test_x"});
         if let Some(s) = skip {
             ev["skip"] = s;
@@ -1524,6 +1537,11 @@ mod derived_sorry_tests {
         if written {
             plan["sorry"] = json!(true);
         }
+        plan
+    }
+
+    fn report(written: bool, skip: Option<Value>) -> PlanReport {
+        let plan = plan_json(written, skip);
         let mut m = Map::new();
         m.insert("plan".into(), plan);
         let mut r = PlanReport::default();

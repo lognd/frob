@@ -871,11 +871,16 @@ mod tests {
 
     // frob:tests crates/grimble-bind/src/assertions.rs::Body.skip_mark
     #[test]
-    fn a_unit_reports_the_marker_above_it_and_none_when_removed() {
+    fn a_unit_reports_the_marker_above_it() {
         let marked = "@pytest.mark.xfail(reason=\"r\")\ndef test_a():\n    assert 1\n";
         let at = marked.find("def ").unwrap();
         let b = Body::of("t.py", marked, at, marked.len()).expect("body");
         assert_eq!(b.skip_mark().map(|m| m.source), Some("xfail"));
+    }
+
+    // frob:tests crates/grimble-bind/src/assertions.rs::Body.skip_mark
+    #[test]
+    fn a_unit_with_no_marker_reports_none() {
         let plain = "def test_a():\n    assert 1\n";
         let b = Body::of("t.py", plain, 0, plain.len()).expect("body");
         assert_eq!(b.skip_mark(), None);
@@ -883,17 +888,37 @@ mod tests {
 
     // frob:tests crates/grimble-bind/src/assertions.rs::Body.kind
     #[test]
-    fn kinds_are_detected_from_the_unit_text() {
+    fn a_hypothesis_given_is_a_property() {
         let py = "@given(st.text())\ndef test_p(x):\n    assert f(x)\n";
         assert_eq!(body("t.py", py).kind(), Kind::Property);
+    }
+
+    // frob:tests crates/grimble-bind/src/assertions.rs::Body.kind
+    #[test]
+    fn a_fast_check_property_is_a_property() {
         let fc = "it('p', () => { fc.assert(fc.property(fc.string(), (s) => { expect(f(s)).toBe(1); })); });\n";
         assert_eq!(body("t.test.ts", fc).kind(), Kind::Property);
+    }
+
+    // frob:tests crates/grimble-bind/src/assertions.rs::Body.kind
+    #[test]
+    fn a_kani_proof_is_static() {
         let kani = "#[kani::proof]\nfn check() { assert!(f(1) == 1); }\n";
         assert_eq!(body("t.rs", kani).kind(), Kind::Static);
+    }
+
+    // frob:tests crates/grimble-bind/src/assertions.rs::Body.kind
+    #[test]
+    fn a_proptest_block_is_a_property() {
         let pt = "proptest! {\n    fn p(x in 0..9) { prop_assert!(f(x)); }\n}\n";
         let start = pt.find("fn p").expect("fn");
         let b = Body::of("t.rs", pt, start, pt.len() - 2).expect("body");
         assert_eq!(b.kind(), Kind::Property);
+    }
+
+    // frob:tests crates/grimble-bind/src/assertions.rs::Body.kind
+    #[test]
+    fn a_plain_assertion_is_a_test() {
         assert_eq!(
             body("t.py", "def test_a():\n    assert 1\n").kind(),
             Kind::Test
@@ -928,15 +953,30 @@ mod tests {
 
     // frob:tests crates/grimble-bind/src/assertions.rs::Body.loop_of
     #[test]
-    fn a_loop_with_a_literal_bound_of_two_is_found() {
+    fn a_python_loop_with_a_literal_bound_of_two_is_found() {
         let py = "def test_a():\n    for _ in range(2):\n        r = charge(o)\n    assert r\n";
         let b = body("t.py", py);
         assert_eq!(b.loop_of(3), Some((2, "_".to_owned())));
         assert_eq!(b.loop_of(4), None);
+    }
+
+    // frob:tests crates/grimble-bind/src/assertions.rs::Body.loop_of
+    #[test]
+    fn a_loop_of_one_is_not_a_repeat() {
         let one = "def test_a():\n    for _ in range(1):\n        r = charge(o)\n";
         assert_eq!(body("t.py", one).loop_of(3), None);
+    }
+
+    // frob:tests crates/grimble-bind/src/assertions.rs::Body.loop_of
+    #[test]
+    fn a_rust_range_loop_is_found() {
         let rs = "fn t() {\n    for i in 0..3 {\n        charge(o);\n    }\n}\n";
         assert_eq!(body("t.rs", rs).loop_of(3), Some((3, "i".to_owned())));
+    }
+
+    // frob:tests crates/grimble-bind/src/assertions.rs::Body.loop_of
+    #[test]
+    fn a_typescript_counted_loop_is_found() {
         let js = "it('a', () => {\n  for (let i = 0; i < 2; i++) {\n    charge(o);\n  }\n});\n";
         assert_eq!(body("t.ts", js).loop_of(3), Some((2, "i".to_owned())));
     }

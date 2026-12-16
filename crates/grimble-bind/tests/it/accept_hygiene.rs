@@ -306,8 +306,8 @@ fn an_expired_accept_is_cap007_and_the_use_is_enforced_again() {
     assert_eq!(count(&b, "CAP009"), 0, "{:?}", b.findings);
 }
 
-/// A repository whose `frob-tickets` ref holds `TK` open, event-sourced, with nothing checked out.
-fn with_open_ledger_ref(root: &std::path::Path) {
+/// Initialize a repository at `root` whose config names a committer.
+fn init_with_committer(root: &std::path::Path) {
     let repo = gob_git::Repo::init(root).unwrap();
     let cfg = std::fs::read_to_string(repo.git_dir().join("config")).unwrap();
     std::fs::write(
@@ -315,7 +315,11 @@ fn with_open_ledger_ref(root: &std::path::Path) {
         format!("{cfg}[user]\n\tname = T\n\temail = t@example.com\n"),
     )
     .unwrap();
-    drop(repo);
+}
+
+/// A repository whose `frob-tickets` ref holds `TK` open, event-sourced, with nothing checked out.
+fn with_open_ledger_ref(root: &std::path::Path) {
+    init_with_committer(root);
     let repo = gob_git::Repo::discover(root).unwrap();
     let create = "kind = \"create\"\ntitle = \"t\"\ntype = \"task\"\ncategory = \"todo\"\nat = \"2026-12-16T15:58:53Z\"\nactor = \"a\"\nrev = 1\n";
     repo.commit_paths(

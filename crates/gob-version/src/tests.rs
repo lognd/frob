@@ -5,11 +5,15 @@ fn v(s: &str) -> Version {
 }
 
 #[test]
-fn semver_forms() {
+fn a_plain_version_has_its_core_raw_text_and_span() {
     let x = v("0.533.7");
     assert_eq!((x.major, x.minor, x.patch), (0, 533, Some(7)));
     assert_eq!(x.raw, "0.533.7");
     assert_eq!(x.span, 0..7);
+}
+
+#[test]
+fn a_v_prefix_prerelease_and_build_are_read() {
     let x = v("v1.2.3-rc.1+abc");
     assert_eq!(x.pre, vec![PreId::Alpha("rc".into()), PreId::Num(1)]);
     assert_eq!(x.build.as_deref(), Some("abc"));
@@ -141,9 +145,13 @@ fn req_matches_like_semver() {
 }
 
 #[test]
-fn req_prerelease_rule_is_semvers() {
+fn a_req_without_a_prerelease_refuses_a_prerelease() {
     let r = Req::parse(">=1.2.3").unwrap();
     assert_eq!(r.matches_text("1.3.0-rc.1"), Ok(false));
+}
+
+#[test]
+fn a_req_with_a_prerelease_admits_a_later_prerelease() {
     let p = Req::parse(">=1.3.0-rc.1").unwrap();
     assert_eq!(p.matches_text("1.3.0-rc.2"), Ok(true));
 }

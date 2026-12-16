@@ -1805,12 +1805,25 @@ fn an_exact_host_slot_admits_only_that_host() {
 // frob:ticket 01M9ZXK665XDC0PHKZ00X4CCPM
 // frob:tests crates/grimble-bind/src/caps.rs::judge_use
 #[test]
-fn a_subdomain_slot_admits_subdomains_but_never_the_apex() {
+fn a_subdomain_slot_admits_subdomains() {
     let g = "host=\"*.example.com\"";
     assert!(slot_cap001(g, "urllib.request.urlopen('https://a.example.com/x')").is_empty());
     assert!(slot_cap001(g, "urllib.request.urlopen('https://a.b.example.com/x')").is_empty());
+}
+
+// frob:ticket 01M9ZXK665XDC0PHKZ00X4CCPM
+// frob:tests crates/grimble-bind/src/caps.rs::judge_use
+#[test]
+fn a_subdomain_slot_never_admits_the_apex() {
+    let g = "host=\"*.example.com\"";
     let apex = slot_cap001(g, "urllib.request.urlopen('https://example.com/x')");
     assert_eq!(apex.len(), 1, "the apex is not a subdomain: {apex:?}");
+}
+
+// frob:ticket 01M9ZXK665XDC0PHKZ00X4CCPM
+// frob:tests crates/grimble-bind/src/caps.rs::judge_use
+#[test]
+fn a_host_and_a_subdomain_slot_together_admit_both_and_no_other_host() {
     let both = "host=\"example.com\", host=\"*.example.com\"";
     assert!(slot_cap001(both, "urllib.request.urlopen('https://example.com/x')").is_empty());
     assert!(slot_cap001(both, "urllib.request.urlopen('https://a.example.com/x')").is_empty());
@@ -1823,7 +1836,7 @@ fn a_subdomain_slot_admits_subdomains_but_never_the_apex() {
 // frob:ticket 01M9ZXK665XDC0PHKZ00X4CCPM
 // frob:tests crates/grimble-bind/src/caps.rs::judge_use
 #[test]
-fn a_port_slot_is_exact_and_the_wildcard_is_every_port() {
+fn a_port_slot_is_exact() {
     let call = "socket.create_connection(('api.example.com', 8080))";
     assert_eq!(
         slot_cap001("host=\"api.example.com\"", call).len(),
@@ -1835,6 +1848,13 @@ fn a_port_slot_is_exact_and_the_wildcard_is_every_port() {
         slot_cap001("host=\"api.example.com\", port=9090", call).len(),
         1
     );
+}
+
+// frob:ticket 01M9ZXK665XDC0PHKZ00X4CCPM
+// frob:tests crates/grimble-bind/src/caps.rs::judge_use
+#[test]
+fn the_port_wildcard_is_every_port_of_the_granted_host() {
+    let call = "socket.create_connection(('api.example.com', 8080))";
     assert!(slot_cap001("host=\"api.example.com\", port=\"*\"", call).is_empty());
     let other = "socket.create_connection(('evil.com', 8080))";
     assert_eq!(

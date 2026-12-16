@@ -226,13 +226,18 @@ mod tests {
 
     // frob:tests crates/grimble-check/src/race.rs::task_dropped
     #[test]
-    fn a_detached_grant_passes_and_an_unknown_callee_is_unresolved() {
+    fn a_detached_grant_passes() {
         let granted = SpawnSite {
             detached_grant: true,
             target_changes_state: true,
             ..site(HandleUse::Discarded)
         };
         assert_eq!(task_dropped(&granted), Verdict::Clean);
+    }
+
+    // frob:tests crates/grimble-check/src/race.rs::task_dropped
+    #[test]
+    fn an_unknown_callee_is_unresolved() {
         let unknown = SpawnSite {
             callee_known: false,
             ..site(HandleUse::Discarded)

@@ -1258,11 +1258,25 @@ mod tests {
     // frob:tests crates/gob-symbols/src/call_args.rs::call_args
     /// Python, TypeScript and Go do not fold a qualified name at all: `other.K` is never `K`.
     #[test]
-    fn qualified_name_does_not_fold_in_python_typescript_or_go() {
+    fn a_qualified_name_does_not_fold_in_python() {
         let py = "import other\nK = 'HOME'\nprobe(other.K)\nprobe(K)\n";
         assert_eq!(probes("python", py), vec![None, s("HOME")]);
+    }
+
+    // frob:ticket 01M9ZPGD46DPXDW15RC0DZAK5N
+    // frob:tests crates/gob-symbols/src/call_args.rs::call_args
+    /// TypeScript does not fold a qualified name: `other.K` is never `K`.
+    #[test]
+    fn a_qualified_name_does_not_fold_in_typescript() {
         let ts = "import * as other from './o';\nconst K = 'HOME';\nprobe(other.K);\nprobe(K);\n";
         assert_eq!(probes("typescript", ts), vec![None, s("HOME")]);
+    }
+
+    // frob:ticket 01M9ZPGD46DPXDW15RC0DZAK5N
+    // frob:tests crates/gob-symbols/src/call_args.rs::call_args
+    /// Go does not fold a qualified name: `other.K` is never `K`.
+    #[test]
+    fn a_qualified_name_does_not_fold_in_go() {
         let go = "package p\nconst K = \"HOME\"\nfunc f() { probe(other.K); probe(K) }\n";
         assert_eq!(probes("go", go), vec![None, s("HOME")]);
     }

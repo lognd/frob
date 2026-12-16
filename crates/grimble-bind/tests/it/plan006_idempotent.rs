@@ -275,20 +275,32 @@ fn items(body: &str) -> Vec<serde_json::Value> {
 
 // frob:tests crates/grimble-bind/src/plan.rs::evidence_items
 #[test]
-fn the_plan_graph_carries_kind_and_assertion_sites_per_evidence_item() {
+fn a_plain_cited_test_carries_its_kind_and_assertion_site() {
     let plain = items("def test_a():\n    r = charge(\"o\")\n    assert charge(\"o\") == r\n");
     assert_eq!(plain.len(), 1, "{plain:?}");
     assert_eq!(plain[0]["kind"], "test");
     assert_eq!(plain[0]["asserts"], "yes");
     assert_eq!(plain[0]["assertion_sites"][0], "test_pay.py:5", "{plain:?}");
     assert_eq!(plain[0]["via_helper"], false);
+}
 
+// frob:tests crates/grimble-bind/src/plan.rs::evidence_items
+#[test]
+fn a_property_test_carries_the_property_kind() {
     let prop = items("@given(st.text())\ndef test_a(o):\n    charge(o)\n    assert charge(o)\n");
     assert_eq!(prop[0]["kind"], "property", "{prop:?}");
+}
 
+// frob:tests crates/grimble-bind/src/plan.rs::evidence_items
+#[test]
+fn a_test_without_an_assertion_carries_asserts_no() {
     let none = items("def test_a():\n    charge(\"o\")\n");
     assert_eq!(none[0]["asserts"], "no", "{none:?}");
+}
 
+// frob:tests crates/grimble-bind/src/plan.rs::evidence_items
+#[test]
+fn a_helper_assertion_is_marked_and_named() {
     let helper = items("def check(v):\n    assert v\n\ndef test_a():\n    check(charge(\"o\"))\n");
     assert_eq!(helper[0]["via_helper"], true, "{helper:?}");
     assert_eq!(

@@ -1151,11 +1151,16 @@ model = "m1"
 
     // frob:tests crates/gob-lock/src/approval.rs::ApprovalEntry.sort_key
     #[test]
-    fn rows_sort_by_subject_then_fingerprint_then_approver() {
-        let mut a = row("human:b", Assurance::Claimed, None);
-        let mut b = row("human:a", Assurance::Claimed, None);
-        b.subject = "z".to_owned();
-        a.subject = "a".to_owned();
+    fn rows_sort_by_subject_before_approver() {
+        let a = row_of_subject("human:b", "a");
+        let b = row_of_subject("human:a", "z");
         assert!(a.sort_key() < b.sort_key());
+    }
+
+    fn row_of_subject(by: &str, subject: &str) -> ApprovalEntry {
+        ApprovalEntry {
+            subject: subject.to_owned(),
+            ..row(by, Assurance::Claimed, None)
+        }
     }
 }

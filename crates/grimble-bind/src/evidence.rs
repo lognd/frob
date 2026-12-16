@@ -38,13 +38,29 @@ fn test_symrefs(file: &CodeFile) -> HashSet<String> {
 ///
 /// Only the evidence clauses of planning entities are marked; every other clause is left as it was.
 pub(crate) fn classify(code: &Code, result: &mut ClauseResult) {
-    // a boundary's `verified_by` is an `evidence` clause of the entity (boundaries.md 2 row 5)
-    // frob:ticket 01M9XVXBDJ6Z6XV48ZWVTTXYT7
-    let boundary_evidence =
-        result.clause.role == Role::Evidence && result.clause.anchor.starts_with("boundary/");
-    if result.clause.role != Role::VerifiedBy && !boundary_evidence {
+    if !is_evidence_clause(result) {
         return;
     }
+    result.tests = test_hits(code, result);
+    result.case_ok = result.tests.is_empty() && real_case(code, result);
+    tracing::debug!(
+        anchor = %result.clause.anchor,
+        tests = result.tests.len(),
+        case = result.case_ok,
+        "evidence clause classified"
+    );
+}
+
+/// True for a `verified_by` clause, or a boundary's `evidence` clause (boundaries.md 2 row 5).
+// frob:ticket 01M9XVXBDJ6Z6XV48ZWVTTXYT7
+fn is_evidence_clause(result: &ClauseResult) -> bool {
+    let boundary_evidence =
+        result.clause.role == Role::Evidence && result.clause.anchor.starts_with("boundary/");
+    result.clause.role == Role::VerifiedBy || boundary_evidence
+}
+
+/// The matched symbols of `result` that are tests.
+fn test_hits(code: &Code, result: &ClauseResult) -> BTreeSet<String> {
     let mut by_file: HashMap<String, HashSet<String>> = HashMap::new();
     let mut tests = BTreeSet::new();
     for (hit, path) in &result.matches {
@@ -59,14 +75,7 @@ pub(crate) fn classify(code: &Code, result: &mut ClauseResult) {
             tests.insert(hit.symref.clone());
         }
     }
-    result.tests = tests;
-    result.case_ok = result.tests.is_empty() && real_case(code, result);
-    tracing::debug!(
-        anchor = %result.clause.anchor,
-        tests = result.tests.len(),
-        case = result.case_ok,
-        "evidence clause classified"
-    );
+    tests
 }
 
 /// True when the clause names at least one case directory and every one it names is a non-stub case.
@@ -420,9 +429,16 @@ fn asserts_in(sym: &FileSymbols, src: &str, rec: &gob_symbols::SymbolRecord, dep
     if !body.direct_assertions().is_empty() {
         return true;
     }
-    if depth >= 2 {
-        return false;
-    }
+    depth < 2 && a_helper_asserts(sym, src, rec, depth)
+}
+
+/// True when `rec` calls a same-file helper that asserts, at most `2 - depth` levels down.
+fn a_helper_asserts(
+    sym: &FileSymbols,
+    src: &str,
+    rec: &gob_symbols::SymbolRecord,
+    depth: u8,
+) -> bool {
     let me = rec.symref.to_string();
     sym.calls
         .iter()

@@ -629,7 +629,7 @@ mod tests {
     // frob:ticket 01M9Y82GHYDJY4A7PKB921RYPN
     // frob:tests crates/grimble-lints/src/testq.rs::scan
     #[test]
-    fn an_aliased_std_assert_macro_counts_and_an_unplaced_name_stays_as_written() {
+    fn an_aliased_std_assert_macro_counts() {
         let aliased = "use std::assert_eq as same;\n#[test]\nfn t() { same!(1, 1); }\n";
         let r = scan(Language::Rust, aliased).expect("parses");
         assert!(
@@ -637,6 +637,12 @@ mod tests {
             "{:?}",
             r.sites
         );
+    }
+
+    // frob:ticket 01M9Y82GHYDJY4A7PKB921RYPN
+    // frob:tests crates/grimble-lints/src/testq.rs::scan
+    #[test]
+    fn an_unplaced_macro_name_stays_as_written() {
         let unknown = "#[test]\nfn t() { same!(1, 1); }\n";
         let r = scan(Language::Rust, unknown).expect("parses");
         assert_eq!(r.sites.len(), 1);

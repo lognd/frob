@@ -227,13 +227,17 @@ mod tests {
     }
 
     #[test]
-    fn a_computed_call_is_unknown_callee_and_a_name_guess_is_name_only() {
+    fn a_computed_call_is_unknown_callee() {
         let mut e = edge("src/a.py::a", None, Status::May, EdgeBasis::Symbolic);
         e.reason = Some(GapReason::Dynamic);
         assert_eq!(
             reason(&run(&[e], &[]), PremiseId::NotDynamic),
             Some("dynamic")
         );
+    }
+
+    #[test]
+    fn a_name_guess_is_name_only() {
         let n = edge(
             "src/a.py::a",
             Some("src/a.py::b"),
