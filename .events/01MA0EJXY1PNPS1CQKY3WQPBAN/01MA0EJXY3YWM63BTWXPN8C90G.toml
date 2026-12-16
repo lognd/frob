@@ -1,0 +1,9 @@
+kind = "create"
+title = "PowerShell adapter: .ps1 files fold to function units and command call sites (tree-sitter-powershell), like the Bash adapter"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+at = "2026-12-16T22:11:53Z"
+actor = "lognd"
+rev = 1
