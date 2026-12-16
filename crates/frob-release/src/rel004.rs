@@ -149,27 +149,33 @@ pub fn workspace_version(root: &Path) -> Option<String> {
 }
 
 // frob:ticket 01M9Z3DYQDY8WP9SEW130QG5QF
-fn walk_md(dir: &Path, out: &mut Vec<PathBuf>) {
+// frob:ticket 01M9ZC22W1GBJ7JC7MQ79RYNFF
+/// Every `.md` file (symlinked ones included) under `dir`; an unreadable directory is an `Err`, never a silent skip.
+fn walk_md(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
     let config = gob_walk::WalkConfig::source_scan(&[]);
-    let Ok(walked) = gob_walk::walk_paths(dir, &config) else {
-        return;
-    };
-    out.extend(
-        walked
-            .files
-            .iter()
-            .filter(|f| Path::new(&f.path).extension().is_some_and(|e| e == "md"))
-            .map(|f| dir.join(&f.path)),
-    );
+    let walked = gob_walk::walk_paths_strict(dir, &config, None)
+        .map_err(|e| format!("{}: {e}", gob_path::Shown::of(dir)))?;
+    let paths = walked
+        .files
+        .iter()
+        .map(|f| &f.path)
+        .chain(&walked.symlinks)
+        .filter(|p| Path::new(p).extension().is_some_and(|e| e == "md"));
+    out.extend(paths.map(|p| dir.join(p)));
+    Ok(())
 }
 
-/// The configured doc entries expanded to `.md` files under `root`, minus the exempt paths.
-fn doc_files(root: &Path, entries: &[String]) -> Vec<PathBuf> {
+// frob:ticket 01M9ZC22W1GBJ7JC7MQ79RYNFF
+/// The configured doc entries expanded to `.md` files under `root`, minus the exempt paths, and the walk errors.
+fn doc_files(root: &Path, entries: &[String]) -> (Vec<PathBuf>, Vec<String>) {
     let mut out = Vec::new();
+    let mut errors = Vec::new();
     for e in entries {
         let p = root.join(e);
         if p.is_dir() {
-            walk_md(&p, &mut out);
+            if let Err(err) = walk_md(&p, &mut out) {
+                errors.push(err);
+            }
         } else if p.is_file() {
             out.push(p);
         }
@@ -180,7 +186,7 @@ fn doc_files(root: &Path, entries: &[String]) -> Vec<PathBuf> {
             .iter()
             .any(|x| rel == *x || rel.starts_with(&format!("{x}/")))
     });
-    out
+    (out, errors)
 }
 
 fn rel_of(root: &Path, p: &Path) -> String {
@@ -213,8 +219,17 @@ pub fn evaluate(root: &Path) -> Evaluation {
         tracing::info!("REL004: no workspace version; nothing to compare");
         return Evaluation::default();
     };
-    let files = doc_files(root, &configured(root));
+    let (files, walk_errors) = doc_files(root, &configured(root));
     let mut findings = Vec::new();
+    for err in &walk_errors {
+        findings.push(Finding::new(
+            rule_id(),
+            Severity::Unresolved,
+            None,
+            format!("REL004: cannot list a configured version doc directory, so its docs are unchecked: {err}"),
+            &format!("walk:{err}"),
+        ));
+    }
     for path in &files {
         let Ok(text) = std::fs::read_to_string(path) else {
             tracing::warn!(path = %gob_path::Shown::of(path), "REL004: doc unreadable; skipped");
@@ -288,7 +303,11 @@ pub fn rewrite_current(text: &str, version: &str) -> Option<String> {
 // frob:ticket 01M9XHNSFKVP8V0MJJMJ6XEGHN
 pub fn rewrite_docs(root: &Path, version: &str) -> Result<Vec<String>, String> {
     let mut changed = Vec::new();
-    for path in doc_files(root, &configured(root)) {
+    let (files, walk_errors) = doc_files(root, &configured(root));
+    if let Some(err) = walk_errors.first() {
+        return Err(format!("cannot list version docs: {err}"));
+    }
+    for path in files {
         let Ok(text) = std::fs::read_to_string(&path) else {
             continue;
         };

@@ -37,26 +37,26 @@ pub(crate) fn read_text(root: &Path, rel: &str, key: &str) -> Result<(String, St
     Ok((label, text))
 }
 
-fn walk(dir: &Path, rel: &str, depth: usize, out: &mut Vec<String>) -> std::io::Result<()> {
-    if depth > MAX_DEPTH {
-        return Ok(());
-    }
-    for entry in std::fs::read_dir(dir)? {
-        let entry = entry?;
-        let name =
-            gob_path::Shown::with_home(std::path::Path::new(&entry.file_name()), None).to_string();
-        let child = if rel.is_empty() {
-            name
-        } else {
-            format!("{rel}/{name}")
-        };
-        if entry.file_type()?.is_dir() {
-            walk(&entry.path(), &child, depth + 1, out)?;
-        } else {
-            out.push(child);
-        }
-    }
-    Ok(())
+// frob:ticket 01M9ZC22W1GBJ7JC7MQ79RYNFF
+/// Every file and symlinked entry under `root` (relative, `/`-separated), failing on any
+/// unreadable directory. Hidden files are listed; no ignore file prunes the walk. gob-walk
+/// never enters `.git`, `.frob` or `.grimble` (no pack ships those) and the generated report
+/// dirs are opted back in, so nothing a pack could declare is hidden.
+fn walk(root: &Path) -> Result<Vec<String>, gob_walk::StrictWalkError> {
+    let config = gob_walk::WalkConfig {
+        exclude: gob_walk::GENERATED_DIRS
+            .iter()
+            .map(|d| format!("!{}", d.name))
+            .collect(),
+        size_cap: u64::MAX,
+        ignore_files: false,
+        ..gob_walk::WalkConfig::default()
+    };
+    // Files in a directory MAX_DEPTH levels down sit at walker depth MAX_DEPTH + 1.
+    let walked = gob_walk::walk_paths_strict(root, &config, Some(MAX_DEPTH + 1))?;
+    let mut files: Vec<String> = walked.files.into_iter().map(|f| f.path).collect();
+    files.extend(walked.symlinks);
+    Ok(files)
 }
 
 /// Expands `patterns` against the files under `root`; sorted, de-duplicated relative paths.
@@ -68,9 +68,8 @@ pub(crate) fn expand(
     key: &str,
 ) -> Result<Vec<String>, PackError> {
     let label = gob_path::Shown::with_home(root, None).to_string();
-    let mut files = Vec::new();
-    walk(root, "", 0, &mut files)
-        .map_err(|e| PackError::malformed(&label, key, format!("cannot list: {e}")))?;
+    let files =
+        walk(root).map_err(|e| PackError::malformed(&label, key, format!("cannot list: {e}")))?;
     let mut found = BTreeSet::new();
     for p in patterns {
         let matcher = Pattern::new(p, Dialect::Plain)
@@ -91,4 +90,39 @@ pub(crate) fn expand(
         }
     }
     Ok(found.into_iter().collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{MAX_DEPTH, walk};
+
+    // frob:ticket 01M9ZC22W1GBJ7JC7MQ79RYNFF
+    // frob:tests crates/gob-packs/src/loader/read.rs::walk
+    #[test]
+    fn walk_lists_hidden_files_and_honours_the_depth_cap() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut deep = dir.path().to_path_buf();
+        for i in 0..MAX_DEPTH {
+            deep.push(format!("d{i}"));
+        }
+        std::fs::create_dir_all(&deep).unwrap();
+        std::fs::write(deep.join("edge.rule"), "x").unwrap();
+        std::fs::write(dir.path().join(".hidden.rule"), "x").unwrap();
+        let too_deep = deep.join("one_more");
+        std::fs::create_dir_all(&too_deep).unwrap();
+        std::fs::write(too_deep.join("lost.rule"), "x").unwrap();
+        let files = walk(dir.path()).unwrap();
+        assert!(files.contains(&".hidden.rule".to_owned()), "{files:?}");
+        assert!(files.iter().any(|f| f.ends_with("/edge.rule")), "{files:?}");
+        assert!(!files.iter().any(|f| f.ends_with("lost.rule")), "{files:?}");
+    }
+
+    // frob:ticket 01M9ZC22W1GBJ7JC7MQ79RYNFF
+    // frob:tests crates/gob-packs/src/loader/read.rs::walk
+    #[test]
+    fn walk_fails_when_the_directory_cannot_be_listed() {
+        let dir = tempfile::tempdir().unwrap();
+        let err = walk(&dir.path().join("absent")).unwrap_err();
+        assert!(err.to_string().contains("absent"), "{err}");
+    }
 }

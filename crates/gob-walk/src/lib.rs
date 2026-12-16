@@ -254,7 +254,9 @@ fn exclude_overrides(root: &Path, config: &WalkConfig) -> Result<Override, WalkE
 /// Lists the files under the cap (path, size) and the oversized ones; reads no content.
 fn list(root: &Path, config: &WalkConfig) -> Result<(Vec<(String, u64)>, WalkResult), WalkError> {
     let builder = walker(root, config)?;
-    Ok(split_items(collect_items(root, &builder, config.size_cap)))
+    Ok(split_items(
+        collect_items(root, &builder, config.size_cap).items,
+    ))
 }
 
 /// The configured directory walker: excludes, generated dirs and state dirs applied.
@@ -285,9 +287,27 @@ fn walker(root: &Path, config: &WalkConfig) -> Result<WalkBuilder, WalkError> {
     Ok(builder)
 }
 
+/// What one parallel run collected: files, symlinked entries, and every entry error (text with its path).
+#[derive(Default)]
+struct Collected {
+    items: Vec<Item>,
+    symlinks: Vec<String>,
+    errors: Vec<String>,
+}
+
+fn lock(items: &Mutex<Collected>) -> std::sync::MutexGuard<'_, Collected> {
+    items
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+// frob:ticket 01M9ZC22W1GBJ7JC7MQ79RYNFF
 /// Run `builder` in parallel and collect every file as pending or oversized against `cap`.
-fn collect_items(root: &Path, builder: &WalkBuilder, cap: u64) -> Vec<Item> {
-    let items: Mutex<Vec<Item>> = Mutex::new(Vec::new());
+///
+/// The one walk implementation: [`walk_paths`] and [`walk`] log `errors` and carry on, while
+/// [`walk_paths_strict`] returns them.
+fn collect_items(root: &Path, builder: &WalkBuilder, cap: u64) -> Collected {
+    let items: Mutex<Collected> = Mutex::new(Collected::default());
     builder.build_parallel().run(|| {
         let items = &items;
         Box::new(move |res| {
@@ -304,9 +324,14 @@ fn collect_items(root: &Path, builder: &WalkBuilder, cap: u64) -> Vec<Item> {
                     } else {
                         tracing::warn!(%err, "walk entry error");
                     }
+                    lock(items).errors.push(err.to_string());
                     return WalkState::Continue;
                 }
             };
+            if entry.file_type().is_some_and(|t| t.is_symlink()) {
+                lock(items).symlinks.push(rel_path(root, entry.path()));
+                return WalkState::Continue;
+            }
             if !entry.file_type().is_some_and(|t| t.is_file()) {
                 return WalkState::Continue;
             }
@@ -315,6 +340,7 @@ fn collect_items(root: &Path, builder: &WalkBuilder, cap: u64) -> Vec<Item> {
                 Ok(m) => m.len(),
                 Err(err) => {
                     tracing::warn!(%err, path, "stat failed; skipping");
+                    lock(items).errors.push(format!("{path}: {err}"));
                     return WalkState::Continue;
                 }
             };
@@ -324,10 +350,7 @@ fn collect_items(root: &Path, builder: &WalkBuilder, cap: u64) -> Vec<Item> {
             } else {
                 Item::Pending(path, size)
             };
-            items
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .push(item);
+            lock(items).items.push(item);
             WalkState::Continue
         })
     });
@@ -392,6 +415,66 @@ pub fn walk_paths(root: &Path, config: &WalkConfig) -> Result<PathWalkResult, Wa
     Ok(PathWalkResult {
         files,
         oversized: out.oversized,
+    })
+}
+
+// frob:ticket 01M9ZC22W1GBJ7JC7MQ79RYNFF
+/// Result of [`walk_paths_strict`]; every list is sorted by path.
+#[derive(Clone, Default, PartialEq, Eq, Debug)]
+pub struct StrictPathWalk {
+    /// Files under the size cap, listed but never read.
+    pub files: Vec<PathEntry>,
+    /// Files above the size cap.
+    pub oversized: Vec<Oversized>,
+    /// Symlinked entries (not followed); relative, `/`-separated.
+    pub symlinks: Vec<String>,
+}
+
+// frob:ticket 01M9ZC22W1GBJ7JC7MQ79RYNFF
+/// Why a strict walk failed.
+#[derive(Debug, thiserror::Error)]
+pub enum StrictWalkError {
+    /// An exclude glob could not be compiled.
+    #[error(transparent)]
+    Glob(#[from] WalkError),
+    /// One or more directories or entries could not be read; each message carries its path.
+    #[error("E-WALK-UNREADABLE: {}", .0.join("; "))]
+    Unreadable(Vec<String>),
+}
+
+// frob:ticket 01M9ZC22W1GBJ7JC7MQ79RYNFF
+/// Like [`walk_paths`] but fail-closed: any unreadable directory or entry (including a missing
+/// `root`) is an error naming the path, and symlinked entries are returned in
+/// [`StrictPathWalk::symlinks`] instead of being dropped. `max_depth` caps how deep entries are
+/// listed (the root is depth 0, its children depth 1); deeper entries are not visited.
+///
+/// # Errors
+/// [`StrictWalkError::Glob`] for a bad exclude glob; [`StrictWalkError::Unreadable`] for any walk error.
+pub fn walk_paths_strict(
+    root: &Path,
+    config: &WalkConfig,
+    max_depth: Option<usize>,
+) -> Result<StrictPathWalk, StrictWalkError> {
+    let mut builder = walker(root, config)?;
+    builder.max_depth(max_depth);
+    let mut got = collect_items(root, &builder, config.size_cap);
+    if !got.errors.is_empty() {
+        got.errors.sort();
+        got.errors.dedup();
+        return Err(StrictWalkError::Unreadable(got.errors));
+    }
+    let (listing, mut out) = split_items(got.items);
+    let mut files: Vec<PathEntry> = listing
+        .into_iter()
+        .map(|(path, size)| PathEntry { path, size })
+        .collect();
+    files.sort_by(|a, b| a.path.cmp(&b.path));
+    out.oversized.sort_by(|a, b| a.path.cmp(&b.path));
+    got.symlinks.sort();
+    Ok(StrictPathWalk {
+        files,
+        oversized: out.oversized,
+        symlinks: got.symlinks,
     })
 }
 
