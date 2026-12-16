@@ -1,0 +1,9 @@
+kind = "create"
+title = "gob-walk strict path walk: return walk errors and symlinks; gob-packs expansion fails closed"
+type = "task"
+category = "todo"
+priority = "medium"
+idempotency_key = "walk-strict-01"
+at = "2026-12-16T12:08:29Z"
+actor = "lognd"
+rev = 1
