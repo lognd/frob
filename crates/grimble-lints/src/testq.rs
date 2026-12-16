@@ -625,4 +625,21 @@ mod tests {
         assert_eq!(r.sites.len(), 1);
         assert_eq!(r.sites[0].kind, Kind::NoAssertion);
     }
+
+    // frob:ticket 01M9Y82GHYDJY4A7PKB921RYPN
+    // frob:tests crates/grimble-lints/src/testq.rs::scan
+    #[test]
+    fn an_aliased_std_assert_macro_counts_and_an_unplaced_name_stays_as_written() {
+        let aliased = "use std::assert_eq as same;\n#[test]\nfn t() { same!(1, 1); }\n";
+        let r = scan(Language::Rust, aliased).expect("parses");
+        assert!(
+            r.sites.iter().all(|s| s.kind != Kind::NoAssertion),
+            "{:?}",
+            r.sites
+        );
+        let unknown = "#[test]\nfn t() { same!(1, 1); }\n";
+        let r = scan(Language::Rust, unknown).expect("parses");
+        assert_eq!(r.sites.len(), 1);
+        assert_eq!(r.sites[0].kind, Kind::NoAssertion);
+    }
 }

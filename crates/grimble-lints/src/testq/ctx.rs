@@ -1,6 +1,7 @@
 //! File context shared by the TESTQ detectors: definitions, imports and callee extraction.
 
 // frob:ticket 01M4D957J2HZ655A1H8DJ4K8YD
+// frob:ticket 01M9Y82GHYDJY4A7PKB921RYPN
 
 use std::collections::{HashMap, HashSet};
 
@@ -49,6 +50,9 @@ pub(super) struct Ctx<'t> {
     pub local_types: HashSet<String>,
     /// C# `using static Xunit.Assert;`: bare calls without a local definition are assertions.
     pub assert_statics: bool,
+    /// Rust macro invocations (by byte offset of the macro name) the import system resolves, to
+    /// the last segment of the path they denote (`use std::assert_eq as same;` places `same!`).
+    pub macro_names: HashMap<usize, String>,
 }
 
 /// Split `a::b::<T>::c` into its plain segments.
@@ -80,7 +84,11 @@ impl<'t> Ctx<'t> {
             bodyless_mods: HashSet::new(),
             local_types: HashSet::new(),
             assert_statics: false,
+            macro_names: HashMap::new(),
         };
+        if lang == Lang::Rust {
+            cx.resolve_macros();
+        }
         cx.collect(root);
         tracing::debug!(
             defs = cx.defs.len(),
@@ -88,6 +96,17 @@ impl<'t> Ctx<'t> {
             "testq file context built"
         );
         cx
+    }
+
+    // frob:ticket 01M9Y82GHYDJY4A7PKB921RYPN
+    /// Place every macro call the import system resolves (`path_uses`); one it cannot place is
+    /// absent here and keeps its written name.
+    fn resolve_macros(&mut self) {
+        for u in gob_symbols::path_uses("rust", self.src) {
+            if let (true, false, Some(last)) = (u.call, u.dynamic, u.path.rsplit("::").next()) {
+                self.macro_names.insert(u.offset, last.to_owned());
+            }
+        }
     }
 
     fn name_of(&self, n: Node<'t>) -> Option<String> {
@@ -523,8 +542,12 @@ impl<'t> Ctx<'t> {
         match (self.lang, n.kind()) {
             (Lang::Rust, "macro_invocation") => {
                 if let Some(m) = n.child_by_field_name("macro") {
-                    let name = text(m, self.src).rsplit("::").next().unwrap_or_default();
-                    if super::assert::macro_asserts(name) {
+                    let written = text(m, self.src).rsplit("::").next().unwrap_or_default();
+                    let placed = self.macro_names.get(&m.start_byte()).map(String::as_str);
+                    // Either spelling counts: a resolved alias, or the name as written.
+                    if super::assert::macro_asserts(written)
+                        || placed.is_some_and(super::assert::macro_asserts)
+                    {
                         b.direct = true;
                     }
                 }
