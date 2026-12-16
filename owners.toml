@@ -43,6 +43,9 @@ bans = [{ crate = "toml_edit", allowed = ["crunk", "crunk-spec", "crunk-tokens",
 capability = "tree-sitter parsing and languages"
 owners = ["gob-languages", "gob-symbols"]
 bans = [
+  # gob-pattern is a legitimate owner (ticket 01M9YJ403CQ4YAAMZ4YDE0E64R): it IS a structural matcher
+  # that walks a pattern tree and a target tree in lockstep (kind, byte range, field, named/missing
+  # state), so a plain-data API in gob-symbols would only re-encode the tree it already exposes.
   { crate = "tree-sitter*", allowed = [
     "gob-pattern",
     "grimble-bind",
