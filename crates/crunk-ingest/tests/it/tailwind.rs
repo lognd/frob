@@ -544,3 +544,14 @@ fn v3_entries_carry_the_line_of_the_first_matching_key() {
         .collect();
     assert_eq!(lines, [("one", 3), ("two", 4), ("three", 5), ("three", 5)]);
 }
+
+// frob:ticket 01M9YFQA9MGZV0RG0WNE2564PG
+// frob:tests crates/crunk-ingest/src/tailwind/v3.rs::read_v3
+#[test]
+fn v3_unparseable_config_yields_no_theme_entries() {
+    let theme = static_theme("export default { theme: { colors: { a: \"#fff\" ");
+    assert!(
+        theme.is_empty(),
+        "a config the parser cannot read must resolve nothing"
+    );
+}

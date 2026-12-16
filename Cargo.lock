@@ -685,7 +685,6 @@ dependencies = [
  "tempfile",
  "thiserror",
  "tracing",
- "tree-sitter",
 ]
 
 [[package]]
@@ -3209,6 +3208,7 @@ dependencies = [
  "gob-path",
  "gob-text",
  "gob-walk",
+ "indexmap",
  "insta",
  "inventory",
  "petgraph",

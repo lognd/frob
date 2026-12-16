@@ -111,6 +111,7 @@ mod fn_index;
 mod source_model;
 mod stdtypes;
 mod symref;
+mod tailwind_config;
 mod test_path;
 mod tree_text;
 mod types;
@@ -206,6 +207,10 @@ pub use source_model::{
     SourceModelError, model_of_source, model_of_source_at, model_of_source_checked,
 };
 pub use symref::{Symref, SymrefError, Target};
+pub use tailwind_config::{
+    Entry as TailwindEntry, JsonLoader, V3Read as TailwindV3Read, Val as TailwindVal,
+    read_v3 as read_tailwind_v3,
+};
 pub use test_path::{is_test_module_segment, is_test_path};
 pub use typescript::{
     ConstProject, Evaluated, JsxElement, JsxKind, Origin, TestItem, TestRole, TypeScriptAdapter,
