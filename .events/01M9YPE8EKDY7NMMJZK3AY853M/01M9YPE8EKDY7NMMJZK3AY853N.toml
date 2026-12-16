@@ -1,0 +1,9 @@
+kind = "create"
+title = "LANGUAGE.md: outside/lang are contextual markers (3.3); drop stale dev-next labels"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 1
+at = "2026-12-16T05:50:40Z"
+actor = "lognd"
+rev = 1
