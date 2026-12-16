@@ -13,7 +13,9 @@ extend node gob {
   may clock at "crates/gob-check/src/**" because="times each pipeline stage so the per-stage budget and the telemetry line report where a check spent its time (pipeline.rs:109, core.rs:91, telemetry.rs)";
   may clock at "crates/gob-dev/src/{ci,main}.rs" because="`cargo dev ci` backs off between goway retries and times each step it reports (ci.rs:997, ci.rs:1190), and the crates.io publisher is handed std::thread::sleep to wait out index propagation (main.rs:651, main.rs:666)";
   may clock at "crates/gob-exec/src/{liveness,runner}.rs" because="the process runner enforces each child's timeout and polls it, and a reader that outlives its child is abandoned at a deadline (runner.rs:426, runner.rs:459-465, liveness.rs:79-84)";
+  may clock at "crates/gob-fs/src/transient.rs::retry_with" because="a transient filesystem error is retried after a pause so a briefly locked file does not fail the call (transient.rs:71)";
   may clock at "crates/gob-git/src/ledger.rs" because="a lost compare-and-swap on a ledger ref backs off before re-reading the tip so concurrent writers do not spin (ledger.rs:312)";
+  may clock at "crates/gob-git/src/run.rs::run_git" because="hands std::thread::sleep to the git retry helper so a locked ref is retried after a pause (run.rs:129)";
   may clock at "crates/gob-languages/src/parse.rs" because="a parse is cut off once the configured timeout has elapsed so a pathological file cannot stall a check (parse.rs:244-248)";
   may clock at "crates/gob-symbols/src/{graph,pipeline}.rs" because="times the build phases of the symbol graph for the debug log and the build stats (graph.rs:839, pipeline.rs:240)";
   may clock at "crates/gob-time/src/wall.rs" because="the one place the goblins read wall-clock time; every other crate takes a Clock so tests can pin it (wall.rs:15)";
@@ -91,5 +93,6 @@ extend node gob {
   may stdio.read at "crates/gob-dev/src/main.rs" because="`cargo dev` reads a piece of input from stdin (main.rs:545)";
   may stdio.write at "crates/gob-cli/src/**" because="prints envelopes and verb output on stdout (cli.rs:103, cli.rs:412-753)";
   may stdio.write at "crates/gob-dev/src/out.rs" because="the one place `cargo dev` prints (out.rs:8)";
+  may stdio.write at "crates/gob-testsupport/src/bin/fake_sibling.rs::run" because="the fake sibling binary used by tests prints its canned envelope on stdout (fake_sibling.rs:147)";
   may stdio.write at "crates/gob-log/src/init.rs" because="tracing output goes to stderr so stdout stays a clean envelope (init.rs:77-84)";
 }

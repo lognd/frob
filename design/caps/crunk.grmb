@@ -18,6 +18,7 @@ extend node crunk {
   may env.read at "crates/crunk-tailwind/src/runtime/notice.rs" because="finds the per-user crunk state dir from XDG_STATE_HOME, HOME or LOCALAPPDATA to remember a notice was shown (notice.rs:32-34)";
   may env.read at "crates/crunk/src/lib.rs" because="reads CI to decide whether a gate defaults to enforcing (lib.rs:176)";
   may env.read at "crates/crunk/src/preview.rs" because="honors NO_COLOR for the preview output (preview.rs:70)";
+  may env.read at "crates/crunk-ingest/src/tailwind/v3.rs::read_v3" because="reads the Tailwind v3 config through gob_symbols::read_tailwind_v3, which resolves the home directory through gob-path (home.rs:14); one call (v3.rs:16)";
   may env.read at "crates/{crunk-check,crunk-gallery,crunk-tailwind,crunk}/src/**" because="reached through gob-exec, gob-config and gob-path, which read PATH, the home dir and the executable path; no call in these crates. See ticket 01M975CPWY06W38Y2RQFWRXBJY";
 
   // exit

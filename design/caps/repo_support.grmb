@@ -13,6 +13,8 @@ extend node repo_support {
 
   // env.read
   may env.read at "crates/gob-term/src/caps.rs" because="terminal capability detection reads the color-related variables (caps.rs:41); the node model gives this one file to repo_support rather than gob";
+  may env.read at ".github/workflows/release.yml::jobs.crates.steps.3.env.FIRST_PUBLISH_TOKEN" because="the crates job passes the registry secret to the step that detects a first publish (release.yml:189)";
+  may env.read at ".github/workflows/release.yml::jobs.crates.steps.5.env.CARGO_REGISTRY_TOKEN" because="the crates job passes the registry secret to the publish step (release.yml:208)";
   may env.read at "scripts/claude-hooks/frob-suggest.py" because="the hook reads FROB_AGENT to attribute a decision and FROB_SUGGEST_ALLOW and FROB_SUGGEST_ACK for the per-command allow and acknowledge switches (frob-suggest.py:516, 805, 807)";
   may env.read at "tests/crunk-parity/capture_plugin.py" because="the pytest plugin records which test made each `python -m crunk` call (PYTEST_CURRENT_TEST)";
 
