@@ -1,0 +1,1 @@
+The remaining node-wide capability debt in `design/model.grmb` is narrowed: the atom-wide `process.spawn` and crunk `env.read` accepts are gone, `thread` is granted through path-scoped `may` grants where the use is real, and every remaining unresolved-edge accept pins one site and names the ledger ticket that removes it.

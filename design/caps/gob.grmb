@@ -95,4 +95,8 @@ extend node gob {
   may stdio.write at "crates/gob-dev/src/out.rs" because="the one place `cargo dev` prints (out.rs:8)";
   may stdio.write at "crates/gob-testsupport/src/bin/fake_sibling.rs::run" because="the fake sibling binary used by tests prints its canned envelope on stdout (fake_sibling.rs:147)";
   may stdio.write at "crates/gob-log/src/init.rs" because="tracing output goes to stderr so stdout stays a clean envelope (init.rs:77-84)";
-}
+
+  // thread
+  may thread at "crates/gob-check/src/tools.rs::start_tools" because="starts each pipeline tool on its own thread (tools.rs:1386)";
+  may thread at "crates/gob-exec/src/liveness.rs" because="reads the Windows liveness probe's stdout on a reader thread that ends when the child exits (liveness.rs:75)";
+  may thread at "crates/gob-exec/src/runner.rs" because="drains a child's output on a thread so the runner can enforce its timeout (runner.rs:577)";}

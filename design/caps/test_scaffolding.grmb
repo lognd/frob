@@ -14,4 +14,5 @@ policy test_scaffolding {
   may fs.read at "crates/*/{tests,benches,examples}/**" | "crates/*/src/**::tests.**" | "crates/gob-testsupport/**" because="tests read back the files a verb wrote into the fixture repository and read checked-in corpora";
   may fs.write at "crates/*/{tests,benches,examples}/**" | "crates/*/src/**::tests.**" | "crates/gob-testsupport/**" because="tests build a throwaway repository in a temp dir and write fixture files into it";
   may process.spawn at "crates/*/{tests,benches,examples}/**" | "crates/*/src/**::tests.**" | "crates/gob-testsupport/**" because="tests run git and the built binary against the fixture repository";
+  may thread at "crates/*/{tests,benches,examples}/**" | "crates/*/src/**::tests.**" | "crates/gob-testsupport/**" because="tests start local listener and race threads, and run spawned processes whose output the gob-exec runner drains on a thread";
 }
