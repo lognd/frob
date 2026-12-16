@@ -105,6 +105,7 @@ mod qualifier;
 mod registry;
 mod rust;
 mod rust_scan;
+mod shell_script;
 mod shell_uses;
 // frob:ticket 01M4MC43CFCTQ7TQCHCF0C0YRR
 mod fn_index;
@@ -200,6 +201,7 @@ pub use rust::{RustAdapter, rust_error_facts, rust_error_facts_linked};
 pub use rust_scan::{MacroCall, rust_test_spans_and_macros};
 pub use scss::{ScssAdapter, is_scss_path};
 pub use shell::{ShellAdapter, is_shell_path};
+pub use shell_script::{Env as ShellEnv, Flow as ShellFlow, Script as ShellScript, shell_script};
 pub use types::{AnnotationWeight, FnErrorFacts, TypeFacts, TypesTrust};
 pub use workflow_uses::{UsesSite, workflow_uses_sites};
 // frob:ticket 01M4MC43CFCTQ7TQCHCF0C0YRR

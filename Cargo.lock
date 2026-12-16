@@ -3469,7 +3469,6 @@ dependencies = [
  "serde_json",
  "toml",
  "tracing",
- "tree-sitter",
 ]
 
 [[package]]

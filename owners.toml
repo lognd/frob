@@ -47,7 +47,6 @@ bans = [
     "gob-pattern",
     "grimble-bind",
     "grimble-check",
-    "grimble-ci",
     "grimble-lints",
   ] },
 ]
