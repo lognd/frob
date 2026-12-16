@@ -2,12 +2,13 @@
 id = "01M8MR0M1XS5S179PFAGZXH0SH"
 title = "MCP serve robustness: invalid UTF-8, line bounds, output bounds, panic isolation, JSON-RPC conformance"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-11-29T22:50:04Z"
-updated = "2026-11-29T22:50:04Z"
+updated = "2026-12-16T15:06:13Z"
 labels = ["no-story"]
 
 [[acceptance]]
