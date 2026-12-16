@@ -1,0 +1,9 @@
+kind = "create"
+title = "expose the CLAIM004 never certificate to the binding corpus (certificate expect line)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+at = "2026-12-16T08:36:14Z"
+actor = "lognd"
+rev = 1
