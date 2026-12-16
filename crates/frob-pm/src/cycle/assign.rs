@@ -37,7 +37,9 @@ pub enum AssignError {
         ty: TicketType,
     },
     /// The ticket has no points, so capacity cannot be measured.
-    #[error("{handle} has no story points, and a cycle needs them to measure capacity")]
+    #[error(
+        "{handle} has no story points, and a cycle needs them to measure capacity; set them with `frob ticket update {handle} --points N`"
+    )]
     NoPoints {
         /// Handle of the ticket.
         handle: String,
@@ -139,6 +141,7 @@ pub fn plan_assign(
             ty: ticket.ty,
         });
     }
+    // frob:ticket 01M9Y10XNP3QW0H4ZSYPXT6X59
     let Some(points) = ticket.points else {
         return Err(AssignError::NoPoints {
             handle: ticket.handle.clone(),
@@ -278,6 +281,23 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    // frob:ticket 01M9Y10XNP3QW0H4ZSYPXT6X59
+    #[test]
+    fn no_points_message_names_the_fix() {
+        // frob:tests crates/frob-pm/src/cycle/assign.rs::plan_assign
+        let c = cycle("2026-10-05", "2026-10-11", State::Planned);
+        let e = plan_assign(
+            &c,
+            &[],
+            &ticket(TicketType::Task, None),
+            &[],
+            Capacity::Set(9),
+            false,
+        )
+        .expect_err("no points");
+        assert!(e.to_string().contains("ticket update ~T --points N"), "{e}");
     }
 
     #[test]
