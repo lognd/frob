@@ -126,6 +126,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/grimble/debt-forms.md](design/grimble/debt-forms.md) | Debt forms: four words, and permanent told apart from temporary | draft | grimble |
 | [design/grimble/distributed-stacks.md](design/grimble/distributed-stacks.md) | Distributed stacks: guarantees a store, a channel or an edge makes, checked like labels | draft | grimble |
 | [design/grimble/evidence-foundations.md](design/grimble/evidence-foundations.md) | Evidence foundations: a first-principles review of the evidence design | draft | grimble |
+| [design/grimble/evidence-judge-notes.md](design/grimble/evidence-judge-notes.md) | Evidence judge: open questions | draft | grimble |
 | [design/grimble/evidence-strength.md](design/grimble/evidence-strength.md) | Evidence strength: every promise the model makes is owed proof at the right level | draft | grimble |
 | [design/grimble/grmb-entities.md](design/grimble/grmb-entities.md) | The .grmb language: entities | draft | grimble |
 | [design/grimble/grmb-grammar-scoping.md](design/grimble/grmb-grammar-scoping.md) | The .grmb language: templates, extend, ceilings, grammar and names | draft | grimble |

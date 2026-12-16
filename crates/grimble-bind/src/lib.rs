@@ -43,6 +43,7 @@ pub mod evidence;
 pub mod frob_owned;
 pub mod grant_ack;
 pub mod grants;
+pub(crate) mod judge; // slice-6 seam: unwired, see its module doc
 pub mod live;
 pub mod model;
 pub mod outcome;
