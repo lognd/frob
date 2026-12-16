@@ -385,7 +385,7 @@ Kept on purpose: `-!>`, `realizes` and `satisfies` both, `idempotent`, `requires
 | Boundary approval, several enforcers, node-local sanitizer, undecided port, several candidates, shared-library enforcer | BD 14 items 1 to 6 | [BD 14](boundaries.md) |
 | `routed` renamed to `sealed` (owner, 2026-12-15, castle imagery; `guarded` was interim because "guard" overlapped port/enforcer and concurrency.md `guarded_by`; earlier candidates `mediated`, `covered`); `propagate` and `-!>` settled, kept | LA 10 F, 10.1 | [LA 10](language-audit.md) |
 | The step word `exclusive` | CC decided "reuse"; LA 5.3 and LA 9 task 7 say rename (`serial`, `isolated`) | [CC decisions](concurrency.md), [LA 5.3](language-audit.md) |
-| Critical across a declared link | LK decision 5 (interim rule A in force) | [LK decisions](links.md) |
+| Critical across a declared link | LK decision 5 (B, with A as a guarded escape hatch; decided 2026-12-16) | [LK decisions](links.md) |
 | Derived compensation, `timeout` for every network step, timeout on a non-atomic write, the pivot, critical through `include`, `verifier` rows | CP 13 remaining 1 to 6 | [CP 13](code-proofs.md) |
 | The words `artifact` and `decision` | ES 11 item 1 | [ES 11](evidence-strength.md) |
 | `dimension`, `offers`, `needs`, `always`; critical offers; GUAR004 placement; `rf` | DS 7 items 1 to 9 | [DS 7](distributed-stacks.md) |
