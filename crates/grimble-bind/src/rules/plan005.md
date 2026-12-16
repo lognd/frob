@@ -44,3 +44,47 @@ step customer.lands;
 scenario sc realizes customer.buy { customer.lands -> end ok; verified_by "tests/t.rs::it_works"; }
 impl customer.lands for sc { handler = "src/lib.rs::run"; verified_by "tests/t.rs::it_works"; }
 ```
+
+### Fires case 3
+
+A boundary with no `verified_by` has no evidence the enforcer refuses what its sentence says.
+
+```grmb expect=fire file=design/model.grmb
+grimble = "2";
+module m;
+
+node a : foreign {
+  clearance Public;
+}
+node b : trusted {
+  clearance Public;
+}
+flow f : a -> b {
+  label Public;
+  rate 1 req/s;
+}
+/// only signed-in users reach the ledger
+boundary b1 endorse f : foreign -> trusted;
+```
+
+### Clean case 4
+
+```grmb expect=clean file=design/model.grmb
+grimble = "2";
+module m;
+
+node a : foreign {
+  clearance Public;
+}
+node b : trusted {
+  clearance Public;
+}
+flow f : a -> b {
+  label Public;
+  rate 1 req/s;
+}
+/// only signed-in users reach the ledger
+boundary b1 endorse f : foreign -> trusted {
+  verified_by "tests/t.rs::it_works";
+}
+```

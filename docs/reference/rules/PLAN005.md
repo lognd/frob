@@ -64,6 +64,50 @@ scenario sc realizes customer.buy { customer.lands -> end ok; verified_by "tests
 impl customer.lands for sc { handler = "src/lib.rs::run"; verified_by "tests/t.rs::it_works"; }
 ```
 
+### Fires case 3
+
+A boundary with no `verified_by` has no evidence the enforcer refuses what its sentence says.
+
+```grmb expect=fire file=design/model.grmb
+grimble = "2";
+module m;
+
+node a : foreign {
+  clearance Public;
+}
+node b : trusted {
+  clearance Public;
+}
+flow f : a -> b {
+  label Public;
+  rate 1 req/s;
+}
+/// only signed-in users reach the ledger
+boundary b1 endorse f : foreign -> trusted;
+```
+
+### Clean case 4
+
+```grmb expect=clean file=design/model.grmb
+grimble = "2";
+module m;
+
+node a : foreign {
+  clearance Public;
+}
+node b : trusted {
+  clearance Public;
+}
+flow f : a -> b {
+  label Public;
+  rate 1 req/s;
+}
+/// only signed-in users reach the ledger
+boundary b1 endorse f : foreign -> trusted {
+  verified_by "tests/t.rs::it_works";
+}
+```
+
 ## Examples
 
 ### PLAN005 plan-unverified / Examples / Fires case 1 #1 (line 22) (fire)
@@ -92,4 +136,46 @@ goal customer { attr dimension = action; buy { verified_by "tests/t.rs::it_works
 step customer.lands;
 scenario sc realizes customer.buy { customer.lands -> end ok; verified_by "tests/t.rs::it_works"; }
 impl customer.lands for sc { handler = "src/lib.rs::run"; verified_by "tests/t.rs::it_works"; }
+```
+
+### PLAN005 plan-unverified / Examples / Fires case 3 #3 (line 52) (fire)
+
+```grmb
+grimble = "2";
+module m;
+
+node a : foreign {
+  clearance Public;
+}
+node b : trusted {
+  clearance Public;
+}
+flow f : a -> b {
+  label Public;
+  rate 1 req/s;
+}
+/// only signed-in users reach the ledger
+boundary b1 endorse f : foreign -> trusted;
+```
+
+### PLAN005 plan-unverified / Examples / Clean case 4 #4 (line 72) (clean)
+
+```grmb
+grimble = "2";
+module m;
+
+node a : foreign {
+  clearance Public;
+}
+node b : trusted {
+  clearance Public;
+}
+flow f : a -> b {
+  label Public;
+  rate 1 req/s;
+}
+/// only signed-in users reach the ledger
+boundary b1 endorse f : foreign -> trusted {
+  verified_by "tests/t.rs::it_works";
+}
 ```

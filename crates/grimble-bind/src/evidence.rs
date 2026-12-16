@@ -38,7 +38,11 @@ fn test_symrefs(file: &CodeFile) -> HashSet<String> {
 ///
 /// Only the evidence clauses of planning entities are marked; every other clause is left as it was.
 pub(crate) fn classify(code: &Code, result: &mut ClauseResult) {
-    if result.clause.role != Role::VerifiedBy {
+    // a boundary's `verified_by` is an `evidence` clause of the entity (boundaries.md 2 row 5)
+    // frob:ticket 01M9XVXBDJ6Z6XV48ZWVTTXYT7
+    let boundary_evidence =
+        result.clause.role == Role::Evidence && result.clause.anchor.starts_with("boundary/");
+    if result.clause.role != Role::VerifiedBy && !boundary_evidence {
         return;
     }
     let mut by_file: HashMap<String, HashSet<String>> = HashMap::new();

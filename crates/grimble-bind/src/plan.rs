@@ -18,9 +18,10 @@ use crate::model::Model;
 use crate::outcome::{OUTCOME_RULE, plan_outcome_map};
 use crate::owner::Owners;
 use crate::relation::{ClauseResult, Relation};
-use crate::types::{BindFinding, Reason};
+use crate::types::{BindFinding, Reason, Role};
 use gob_ir::error_flow::{ErrorFacts, OutcomeMapClaim};
 use gob_rules::Severity;
+use grimble_model::ast::EntityKind;
 
 /// The design status of an entity, ordered `declared < bound < covered`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -667,6 +668,45 @@ fn typed_obligations(cx: &Cx<'_>) -> Vec<Ob> {
     out
 }
 
+/// PLAN005 for each boundary with no resolving `verified_by` of its own (boundaries.md 2 row 5).
+///
+/// Unknown fails closed: a clause that only a May selector could settle is Unresolved, never a pass.
+// frob:ticket 01M9XVXBDJ6Z6XV48ZWVTTXYT7
+fn boundary_obligations(model: &Model, cx: &Cx<'_>) -> Vec<Ob> {
+    let mut out = Vec::new();
+    for e in model
+        .entities
+        .values()
+        .filter(|e| e.kind == EntityKind::Boundary)
+    {
+        let ev: Vec<&str> = e
+            .clauses
+            .iter()
+            .filter(|c| c.role == Role::Evidence)
+            .map(|c| c.anchor.as_str())
+            .collect();
+        let verified = |hi: bool| !ev.is_empty() && ev.iter().all(|a| cx.ok_evidence(a, hi));
+        if verified(false) {
+            continue;
+        }
+        out.push(Ob {
+            rule: "PLAN005",
+            kind: "unverified",
+            anchor: e.anchor.clone(),
+            detail: format!("{} has no resolving verified_by", e.anchor),
+            undecided: verified(true),
+            sys004_dup: false,
+        });
+    }
+    out
+}
+
+/// The file and span of a boundary entity, for a finding anchored on it.
+fn boundary_site<'m>(model: &'m Model, anchor: &str) -> Option<(&'m str, (usize, usize))> {
+    let e = model.entities.get(anchor)?;
+    Some((e.file.as_str(), (e.span.start, e.span.end)))
+}
+
 /// VMOD014 for each `verified_by` clause of `n` that resolves, surely, to nothing that is a test.
 ///
 /// A handler, a helper under `tests/` or any other non-test unit is not evidence; the entity keeps
@@ -1189,12 +1229,16 @@ pub fn findings_with_evidence(
     reach: Option<Reach<'_>>,
 ) -> PlanFindings {
     let mut out = PlanFindings::default();
-    if model.plan.is_empty() {
+    let boundaries = model
+        .entities
+        .values()
+        .any(|e| e.kind == EntityKind::Boundary);
+    if model.plan.is_empty() && !boundaries {
         return out;
     }
     let mut cx = Cx::build(model, rel);
     cx.reach = reach;
-    count_subjects(&cx, &mut out);
+    count_subjects(model, &cx, &mut out);
     lift_obligations(model, &cx, owners, &mut out);
     out.findings
         .extend(crate::behaviour::lift(model, &cx, owners));
@@ -1229,7 +1273,15 @@ fn lift_outcome_maps(model: &Model, facts: &BTreeMap<String, ErrorFacts>, out: &
 }
 
 /// Count the subjects each PLAN rule examines over the graph nodes of `cx`.
-fn count_subjects(cx: &Cx<'_>, out: &mut PlanFindings) {
+fn count_subjects(model: &Model, cx: &Cx<'_>, out: &mut PlanFindings) {
+    let boundaries = model
+        .entities
+        .values()
+        .filter(|e| e.kind == EntityKind::Boundary)
+        .count();
+    if boundaries > 0 {
+        *out.subjects.entry("PLAN005").or_default() += boundaries;
+    }
     for n in cx.nodes.values() {
         let evidence = Cx::evidence(n).len();
         if evidence > 0 {
@@ -1288,6 +1340,7 @@ fn lift_obligations(model: &Model, cx: &Cx<'_>, owners: &Owners, out: &mut PlanF
         })
         .collect();
     let mut obs = typed_obligations(cx);
+    obs.extend(boundary_obligations(model, cx));
     obs.extend(finding_obligations(cx, owners));
     // One root cause, one finding: an unrealized goal or a dangling scenario is
     // trivially unverified too, so PLAN005 yields to PLAN001/PLAN010 on the anchor.
@@ -1305,7 +1358,10 @@ fn lift_obligations(model: &Model, cx: &Cx<'_>, owners: &Owners, out: &mut PlanF
             tracing::debug!(anchor = %ob.anchor, "PLAN004 on an empty selector is SYS004; not reported twice");
             continue;
         }
-        let at = site.get(ob.anchor.as_str()).copied();
+        let at = site
+            .get(ob.anchor.as_str())
+            .copied()
+            .or_else(|| boundary_site(model, &ob.anchor));
         tracing::debug!(rule = ob.rule, anchor = %ob.anchor, undecided = ob.undecided, "plan obligation lifted");
         out.findings.push(if ob.undecided {
             BindFinding::unresolved(ob.rule, Reason::MayOnlyOwner, &ob.detail, &ob.anchor, at)
