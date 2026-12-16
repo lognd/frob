@@ -1,0 +1,9 @@
+kind = "create"
+title = "never ATOM claim fails closed on an unresolved call edge in scope unless resolved, candidate-bounded or site-vouched by accept (unknown-callee B12/B13, owner decision A)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+at = "2026-12-16T18:06:47Z"
+actor = "lognd"
+rev = 1
