@@ -1,0 +1,9 @@
+kind = "create"
+title = "L1 slice: migrate grimble-bind caps/*_modules.rs cross-module following under gob_symbols::path_uses and drop grimble-bind from the allow list"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+at = "2026-12-16T01:39:34Z"
+actor = "lognd"
+rev = 1
