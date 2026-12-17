@@ -2,7 +2,8 @@
 id = "01M9GMGY3AKD20QGM9S3NAYZA9"
 title = "frob doctor probes only rustc/cargo/python/pytest; python probe fails behind the Windows Store stub"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
