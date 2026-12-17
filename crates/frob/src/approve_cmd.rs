@@ -625,4 +625,31 @@ mod tests {
         assert_eq!(lock.approvals[0].subject, "accept:a.rs:DOC001");
         assert_eq!(lock.approvals[0].self_override.as_deref(), Some("x"));
     }
+
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    // frob:tests crates/frob/src/approve_cmd.rs::live_override_lines
+    #[test]
+    fn a_live_self_override_is_listed_until_its_subject_moves() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let toml = "[evidence]\nattesters = [\"me@x\"]\n";
+        std::fs::write(root.join("frob.toml"), toml).unwrap();
+        std::fs::write(root.join("a.rs"), "fn a() {}\n").unwrap();
+        let me = parse_policy(toml).unwrap().principals[0].clone();
+        let mut s = subject(&["human:me@x"]);
+        s.fingerprint = blake3::hash(b"fn a() {}\n").to_hex().to_string();
+        s.claim = blake3::hash(b"DOC001").to_hex().to_string();
+        let mut lock = LockFile::default();
+        record(
+            &mut lock,
+            build_row(&s, &me, Tier::Review, "t", Some("solo".into())),
+        );
+        lock.save(&root.join(gob_lock::file_name("frob"))).unwrap();
+        assert_eq!(
+            live_override_lines(root),
+            ["accept:a.rs:DOC001 by human:me@x (solo)".to_owned()]
+        );
+        std::fs::write(root.join("a.rs"), "fn b() {}\n").unwrap();
+        assert!(live_override_lines(root).is_empty());
+    }
 }

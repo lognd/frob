@@ -334,6 +334,25 @@ impl BindFinding {
 mod tests {
     use super::*;
 
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    // frob:tests crates/grimble-bind/src/types.rs::Status.as_str
+    #[test]
+    fn each_status_has_its_sibling_document_spelling() {
+        assert_eq!(Status::as_str(Status::Unknown), "unknown");
+        assert_eq!(Status::as_str(Status::May), "may");
+        assert_eq!(Status::as_str(Status::Must), "must");
+    }
+
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    // frob:tests crates/grimble-bind/src/types.rs::Source.rank
+    #[test]
+    fn sources_rank_from_directive_one_to_residual_four() {
+        assert_eq!(Source::rank(Source::Directive), 1);
+        assert_eq!(Source::rank(Source::Selector), 2);
+        assert_eq!(Source::rank(Source::Inference), 3);
+        assert_eq!(Source::rank(Source::Residual), 4);
+    }
+
     // frob:tests crates/grimble-bind/src/types.rs::BindFinding.into_finding
     #[test]
     fn an_unresolved_bind_finding_lifts_its_reason_into_the_typed_field() {

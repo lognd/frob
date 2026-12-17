@@ -36,7 +36,8 @@ impl<'t, 's> Flow<'t, 's, '_> {
     }
 
     /// The callee text of a call with its import alias resolved, `::` segments as written.
-    pub(super) fn callee(&self, call: Node<'_>) -> Option<String> {
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    pub(super) fn aliased_callee(&self, call: Node<'_>) -> Option<String> {
         let f = call.child_by_field_name("function")?;
         let raw: String = text(f, self.src).split_whitespace().collect();
         let sep = if self.lang == Lang::Python { "." } else { "::" };
@@ -102,7 +103,7 @@ impl<'t, 's> Flow<'t, 's, '_> {
 
     /// True when `call` is a current-time read in the local zone or without a zone.
     pub(super) fn is_local_read(&self, call: Node<'_>) -> bool {
-        let Some(callee) = self.callee(call) else {
+        let Some(callee) = self.aliased_callee(call) else {
             return false;
         };
         match self.lang {
@@ -157,7 +158,7 @@ impl<'t, 's> Flow<'t, 's, '_> {
     }
 
     pub(super) fn call_class(&self, call: Node<'_>) -> Option<Class> {
-        let callee = self.callee(call)?;
+        let callee = self.aliased_callee(call)?;
         match self.lang {
             Lang::Python => self.py_call_class(call, &callee),
             Lang::Rust => self.rust_call_class(call, &callee),

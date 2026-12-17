@@ -319,8 +319,9 @@ impl<'a> Ingest<'a> {
     }
 
     /// Add the JSX and TS sources of `[jsx] globs` (or the named ones) after the CSS sheets.
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
     fn jsx(&mut self, only: Option<&[PathBuf]>) -> Result<(), IngestError> {
-        let jsx = crate::jsx::ingest(self.spec, self.cache, only)?;
+        let jsx = crate::jsx::project::ingest(self.spec, self.cache, only)?;
         self.stats.jsx_files = jsx.files;
         self.stats.jsx_parsed = jsx.parsed;
         self.stats.jsx_cached = jsx.cached;

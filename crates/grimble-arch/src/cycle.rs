@@ -71,10 +71,19 @@ fn cycles(adj: &Adj) -> Vec<BTreeSet<usize>> {
     out
 }
 
-/// True when an edge leaves test code: a test unit or a unit under `tests/`. Cargo allows a crate to
-/// dev-depend on one that depends on it, so such an edge never makes a build cycle.
+/// True when an edge leaves test or bench code: a test unit, a unit under `tests/`, or a unit under a
+/// `benches/` directory. Cargo builds benches with dev-dependencies and allows a crate to dev-depend
+/// on one that depends on it, so such an edge never makes a build cycle.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 fn is_dev_edge(from: &str, tests: &BTreeSet<String>, parents: &BTreeMap<String, String>) -> bool {
-    grimble_bind::eval::is_test_unit(from) || in_test(from, tests, parents)
+    grimble_bind::eval::is_test_unit(from) || is_bench_unit(from) || in_test(from, tests, parents)
+}
+
+/// True when the unit's file sits under a `benches/` directory (a Cargo bench target).
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn is_bench_unit(from: &str) -> bool {
+    let path = from.split("::").next().unwrap_or(from);
+    path.split('/').rev().skip(1).any(|seg| seg == "benches")
 }
 
 /// Findings for import cycles, and the number of nodes examined.
@@ -330,6 +339,22 @@ mod tests {
             "crates/a/src/lib.rs::tests.case",
             &marked,
             &child
+        ));
+    }
+
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    #[test]
+    fn bench_units_are_dev_edges() {
+        // frob:tests crates/grimble-arch/src/cycle.rs::is_bench_unit
+        assert!(is_bench_unit("crates/a/benches/ic.rs::run"));
+        assert!(is_bench_unit("crates/a/benches/ic.rs"));
+        assert!(!is_bench_unit("crates/a/src/benches.rs::run"));
+        assert!(!is_bench_unit("crates/a/src/lib.rs::benches"));
+        let none = BTreeSet::new();
+        assert!(is_dev_edge(
+            "crates/a/benches/ic.rs::check_cold",
+            &none,
+            &BTreeMap::new()
         ));
     }
 

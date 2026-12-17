@@ -825,3 +825,83 @@ fn need_rows(nodes: &BTreeMap<String, VNode>) -> Vec<NeedRow> {
     }
     rows
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    // frob:tests crates/grimble-bind/src/vmodel_status.rs::EvState.as_str
+    #[test]
+    fn each_evidence_state_has_its_design_spelling() {
+        assert_eq!(EvState::as_str(EvState::Missing), "missing");
+        assert_eq!(EvState::as_str(EvState::Stub), "stub");
+        assert_eq!(EvState::as_str(EvState::Planned), "planned");
+        assert_eq!(EvState::as_str(EvState::Stale), "stale");
+        assert_eq!(EvState::as_str(EvState::Bound), "bound");
+        assert_eq!(EvState::as_str(EvState::Verified), "verified");
+    }
+
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    // frob:tests crates/grimble-bind/src/vmodel_status.rs::Kind.as_str
+    #[test]
+    fn each_report_kind_has_its_word() {
+        assert_eq!(Kind::as_str(Kind::Need), "need");
+        assert_eq!(Kind::as_str(Kind::Requirement), "requirement");
+        assert_eq!(Kind::as_str(Kind::Design), "design");
+    }
+
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    // frob:tests crates/grimble-bind/src/vmodel_status.rs::NodeStatus.as_str
+    #[test]
+    fn each_node_status_round_trips_its_word() {
+        for s in [NodeStatus::Draft, NodeStatus::Accepted, NodeStatus::Retired] {
+            assert_eq!(NodeStatus::parse(NodeStatus::as_str(s)), Some(s));
+        }
+        assert_eq!(NodeStatus::as_str(NodeStatus::Accepted), "accepted");
+    }
+
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    // frob:tests crates/grimble-bind/src/vmodel_status.rs::check_task_id_pattern
+    #[test]
+    fn a_task_id_pattern_must_compile() {
+        assert_eq!(check_task_id_pattern(r"T-\d+"), Ok(()));
+        let err = check_task_id_pattern("T-(").expect_err("unclosed group");
+        assert!(!err.is_empty());
+    }
+
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    // frob:tests crates/grimble-bind/src/vmodel_status.rs::gates
+    #[test]
+    fn gates_name_the_check_land_and_release_severity() {
+        assert_eq!(gates("VMOD001"), ["advisory", "error-if-new", "error"]);
+        assert_eq!(
+            gates("VMOD004"),
+            ["advisory", "error-if-new", "error-unless-waived"]
+        );
+        assert_eq!(
+            gates("VMOD013"),
+            ["warn", "error-if-diff-made-it-resolve", "error"]
+        );
+        assert_eq!(gates("VMOD020"), ["advisory", "advisory", "warn"]);
+    }
+
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    // frob:tests crates/grimble-bind/src/vmodel_status.rs::planned_marker
+    #[test]
+    fn a_planned_marker_is_read_after_the_clause_or_on_the_line_above() {
+        let trailing = "evidence tests \"a\" // planned: later ticket=01ABC.\n";
+        let at = trailing.find("tests").expect("clause");
+        let end = trailing.find(" //").expect("comment");
+        let m = planned_marker(trailing, at, end).expect("marker");
+        assert_eq!(m.reason, "later");
+        assert_eq!(m.ticket.as_deref(), Some("01ABC"));
+        let above = "  // planned: needs a rig\n  evidence tests \"b\"\n";
+        let at = above.find("evidence").expect("clause");
+        let m = planned_marker(above, at, above.len() - 1).expect("marker");
+        assert_eq!(m.reason, "needs a rig");
+        assert_eq!(m.ticket, None);
+        let none = "evidence tests \"c\"\n";
+        assert_eq!(planned_marker(none, 0, none.len() - 1), None);
+    }
+}

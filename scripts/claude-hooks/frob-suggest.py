@@ -8,7 +8,7 @@ caller who knows a rule is wrong for this command prefixes it with
 `FROB_SUGGEST_ALLOW=<rule-id> ` (per segment), which suppresses ONLY that
 rule. A stale `FROB_SUGGEST_ACK=1` is ignored with a one-line notice.
 Every block / allow / ignored-ack decision is appended to
-`<repo>/.frob/telemetry.jsonl` as a `kind=hook` row (stdlib logging).
+`<repo>/.frob/telemetry.jsonl` as a `kind=hook` row.
 
 frob is the enforcement layer -- an obligation graph, a git-tracked ticket
 queue, and gates that make unaccounted-for work a build failure. A raw
@@ -470,34 +470,18 @@ def _rule_allow_prefix(rule: str) -> re.Pattern[str]:
     )
 
 
-class _TelemetryHandler(logging.Handler):
-    """Append each record's `telemetry` dict to `<repo>/.frob/telemetry.jsonl`
-    (T-5101 decision log); best-effort, a write failure never blocks a call."""
-
-    def __init__(self, path: Path) -> None:
-        super().__init__(level=logging.INFO)
-        self._path = path
-
-    def emit(self, record: logging.LogRecord) -> None:
-        """Write one JSONL row for a record carrying a `telemetry` dict."""
-        row = getattr(record, "telemetry", None)
-        if row is None:
-            return
-        try:
-            self._path.parent.mkdir(parents=True, exist_ok=True)
-            with self._path.open("a", encoding="utf-8") as fh:
-                fh.write(json.dumps(row, sort_keys=True) + "\n")
-        except OSError:
-            pass
-
-
-def _attach_telemetry(root: Path) -> None:
-    """Point the module logger at `root`'s telemetry file (idempotent)."""
-    log.setLevel(logging.INFO)
-    log.propagate = False
-    for h in list(log.handlers):
-        log.removeHandler(h)
-    log.addHandler(_TelemetryHandler(root / ".frob" / "telemetry.jsonl"))
+# frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+def _append_telemetry(path: Path | None, row: dict) -> None:
+    """Append one JSONL row to the telemetry file at `path` (T-5101 decision
+    log); best-effort, a write failure never blocks a call."""
+    if path is None:
+        return
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row, sort_keys=True) + "\n")
+    except OSError:
+        pass
 
 
 def _shape(command: str) -> str:
@@ -528,7 +512,7 @@ def _log_decision(
     ctx: dict, rule: str, decision: str, key: str, attempt: int = 0
 ) -> None:
     """Log one hook decision (block/block-repeat/allow/ignored-ack) as a
-    `kind=hook` telemetry row via the module logger."""
+    `kind=hook` row appended to the session's telemetry file."""
     verb, subverb = _verbs(key)
     row = {
         "ts": datetime.datetime.now(datetime.timezone.utc).isoformat(),
@@ -542,9 +526,7 @@ def _log_decision(
         "decision": decision,
         "attempt": attempt,
     }
-    level = logging.WARNING if decision.startswith("block") else logging.INFO
-    log.log(level, "frob-suggest %s rule=%s attempt=%d", decision, rule, attempt,
-             extra={"telemetry": row})
+    _append_telemetry(ctx.get("telemetry"), row)
 
 
 #: From this many total attempts at the identical command onward, a bare
@@ -869,7 +851,6 @@ def main() -> None:
     root = _repo_root(payload.get("cwd") or os.getcwd())
     if root is None:
         return
-    _attach_telemetry(root)
 
     # T-3069: this hook is now registered for both Bash and Edit
     # (.claude/settings.json's "Bash|Edit" matcher) -- an absent
@@ -880,6 +861,7 @@ def main() -> None:
         "session_key": session_key,
         "agent": _agent(payload, session_key),
         "call_id": str(payload.get("tool_use_id") or ""),
+        "telemetry": root / ".frob" / "telemetry.jsonl",
     }
     if payload.get("tool_name") == "Edit":
         _handle_edit(payload, ctx)

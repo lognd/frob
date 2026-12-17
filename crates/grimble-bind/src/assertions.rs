@@ -1039,4 +1039,23 @@ mod tests {
         assert_eq!(Body::assignment("if a >= b:"), None);
         assert!(Body::assignment("a, b = f()").is_some());
     }
+
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    // frob:tests crates/grimble-bind/src/assertions.rs::Kind.word
+    #[test]
+    fn each_evidence_kind_has_its_plan_graph_word() {
+        assert_eq!(Kind::word(Kind::Test), "test");
+        assert_eq!(Kind::word(Kind::Property), "property");
+        assert_eq!(Kind::word(Kind::Static), "static");
+        assert_eq!(Kind::word(Kind::Differential), "differential");
+    }
+
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    // frob:tests crates/grimble-bind/src/assertions.rs::Asserts.word
+    #[test]
+    fn each_asserts_verdict_has_its_plan_graph_word() {
+        assert_eq!(Asserts::word(Asserts::Yes), "yes");
+        assert_eq!(Asserts::word(Asserts::No), "no");
+        assert_eq!(Asserts::word(Asserts::Unknown), "unknown");
+    }
 }

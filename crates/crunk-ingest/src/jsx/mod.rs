@@ -39,7 +39,7 @@
 mod classes;
 mod cx;
 mod literals;
-mod project;
+pub(crate) mod project;
 mod style;
 mod tokens;
 
@@ -52,7 +52,7 @@ use crate::model::{Declaration, DynamicClass, LocatedUtility};
 use crate::parse::FoldFailure;
 use cx::Cx;
 
-pub(crate) use project::{NOISE_DIRS, ingest, named};
+pub(crate) use project::{NOISE_DIRS, named};
 
 /// Everything read from one JSX or TS source; the cacheable unit.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]

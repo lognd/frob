@@ -856,6 +856,27 @@ fn the_entry_point_sweep_spares_an_unmarked_removing_directory() {
     assert!(foreign.join("notes.txt").exists());
 }
 
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+// frob:tests crates/frob-worktree/src/gc/glue.rs::sweep_leftovers
+#[test]
+fn the_verb_sweep_clears_marked_leftovers_under_the_configured_parent() {
+    let fx = Fixture::new();
+    let marked = fx.parent.join("OLD.removing");
+    write(&marked.join("target").join("big.bin"), 64, 10);
+    write(&marked.join(frob_worktree::gc::removing::MARKER), 1, 10);
+    let foreign = fx.parent.join("USER.removing");
+    write(&foreign.join("notes.txt"), 8, 10);
+    let clock = std::sync::Arc::new(gob_time::SystemClock);
+    let ledger = frob_ledger::Ledger::open(fx.repo(), frob_ledger::LedgerConfig::default(), clock);
+    let wt = frob_worktree::WorktreeConfig::load(&fx.root).expect("config");
+    let failed = frob_worktree::gc::glue::sweep_leftovers(&ledger, &wt);
+    assert!(failed.is_empty(), "{failed:?}");
+    assert!(!marked.exists(), "the marked leftover is swept");
+    assert!(
+        foreign.join("notes.txt").exists(),
+        "an unmarked directory is spared"
+    );
+}
 // frob:tests crates/frob-worktree/src/gc/removing.rs::marked
 #[test]
 fn a_directory_is_marked_only_by_a_regular_marker_file() {

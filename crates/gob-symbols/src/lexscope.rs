@@ -50,10 +50,12 @@ impl Span {
     pub(crate) fn sees(&self, at_start: usize, at_end: usize) -> bool {
         self.start <= at_start && at_end <= self.end && self.from <= at_start
     }
+}
 
-    fn width(&self) -> usize {
-        self.end - self.start
-    }
+/// The byte width of a scope; the innermost of several visible scopes is the narrowest.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+const fn width(span: &Span) -> usize {
+    span.end - span.start
 }
 
 /// One declaration of a name.
@@ -109,11 +111,11 @@ impl<B> Table<B> {
     // frob:ticket 01M9NB94X3WXSGDAAFDAEWDCSE
     pub(crate) fn innermost(&self, name: &str, at_start: usize, at_end: usize) -> Vec<&Entry<B>> {
         let seen = self.visible(name, at_start, at_end);
-        let Some(tight) = seen.iter().map(|e| e.span.width()).min() else {
+        let Some(tight) = seen.iter().map(|e| width(&e.span)).min() else {
             return seen;
         };
         seen.into_iter()
-            .filter(|e| e.span.width() == tight)
+            .filter(|e| width(&e.span) == tight)
             .collect()
     }
 
@@ -127,14 +129,14 @@ impl<B> Table<B> {
         let tight = all
             .iter()
             .filter(|e| e.span.sees(at_start, at_end))
-            .map(|e| e.span.width())
+            .map(|e| width(&e.span))
             .min();
         let Some(tight) = tight else {
             return false;
         };
         for e in all
             .iter_mut()
-            .filter(|e| e.span.sees(at_start, at_end) && e.span.width() == tight)
+            .filter(|e| e.span.sees(at_start, at_end) && width(&e.span) == tight)
         {
             e.reassigned = true;
         }

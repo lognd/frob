@@ -246,3 +246,41 @@ fn case_directory_selector_resolves_by_its_expect_toml() {
         .collect();
     assert_eq!(states, ["stub", "bound", "stub", "stub"], "{v}");
 }
+
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+// frob:tests crates/grimble-check/src/lib.rs::walk_repo_unfiltered
+#[test]
+fn the_unfiltered_walk_keeps_excluded_files() {
+    let dir = corpus();
+    let paths: Vec<String> = grimble_check::walk_repo_unfiltered(dir.path())
+        .unwrap()
+        .into_iter()
+        .map(|e| e.path)
+        .collect();
+    assert!(paths.iter().any(|p| p == "excluded/doc.md"), "{paths:?}");
+    assert!(paths.iter().any(|p| p == "design/m.grmb"), "{paths:?}");
+}
+
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+// frob:tests crates/grimble-check/src/lib.rs::vmodel_report
+// frob:tests crates/grimble-bind/src/vmodel_status.rs::report
+// frob:tests crates/grimble/src/vmodel_view.rs::data
+#[test]
+fn the_library_report_and_its_view_agree_with_the_cli() {
+    let dir = corpus();
+    let report = grimble_check::vmodel_report(dir.path()).unwrap();
+    let view = grimble::vmodel_view::data(&report);
+    let a = view.nodes.iter().find(|n| n.id == "req_a").expect("req_a");
+    assert_eq!(a.status, "accepted");
+    assert_eq!(a.own.as_deref(), Some("bound"));
+    assert_eq!(a.state, "missing");
+    let c = view.nodes.iter().find(|n| n.id == "req_c").expect("req_c");
+    assert_eq!(c.state, "bound");
+    let need = view
+        .needs
+        .iter()
+        .find(|n| n.need == "need_a")
+        .expect("need_a");
+    assert_eq!(need.reqs, 8);
+    assert!(view.findings.iter().all(|f| f.gates.len() == 3));
+}

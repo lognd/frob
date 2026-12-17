@@ -769,6 +769,30 @@ mod tests {
         assert_eq!(Tier::parse("HUMAN"), None);
     }
 
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    // frob:tests crates/gob-lock/src/approval.rs::Tier.as_str
+    #[test]
+    fn each_tier_spells_its_lowercase_name() {
+        assert_eq!(Tier::as_str(Tier::None), "none");
+        assert_eq!(Tier::as_str(Tier::Review), "review");
+        assert_eq!(Tier::as_str(Tier::Dual), "dual");
+        assert_eq!(Tier::as_str(Tier::Human), "human");
+    }
+
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    // frob:tests crates/gob-lock/src/approval.rs::default_classes
+    #[test]
+    fn default_classes_put_grants_at_dual_and_releases_at_human() {
+        let classes = default_classes();
+        assert_eq!(classes.len(), 12);
+        assert_eq!(classes.get("sorry"), Some(&Tier::None));
+        assert_eq!(classes.get("link"), Some(&Tier::Review));
+        assert_eq!(classes.get("grant"), Some(&Tier::Dual));
+        assert_eq!(classes.get("grant-high"), Some(&Tier::Human));
+        assert_eq!(classes.get("release"), Some(&Tier::Human));
+        assert_eq!(classes.get("unknown"), None);
+    }
+
     // frob:tests crates/gob-lock/src/approval.rs::Policy.tier_for
     #[test]
     fn default_policy_is_dual_for_grants_and_human_for_grant_high() {
