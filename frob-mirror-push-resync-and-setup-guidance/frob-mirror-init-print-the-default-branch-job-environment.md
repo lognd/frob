@@ -8,14 +8,10 @@ points = 3
 parent = "01M6FW58SKZYQ8GM8WMDEPMD5N"
 reporter = "lognd"
 created = "2026-10-03T03:34:44Z"
-updated = "2026-11-03T04:55:01Z"
+updated = "2026-12-17T19:06:53Z"
 idempotency_key = "m2-mirror-init"
 labels = ["milestone:2", "area:mirror", "no-story"]
 scope = ["crates/frob/src/mirror_cmd.rs"]
-
-[[links]]
-kind = "blocked-by"
-target = "01M3ZX8182AHQF2XB4WYNC30Q8"
 
 [[acceptance]]
 text = "Given `frob mirror init`, when run, then the setup steps are printed and nothing is written"
