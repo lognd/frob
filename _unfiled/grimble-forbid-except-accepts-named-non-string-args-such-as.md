@@ -2,7 +2,8 @@
 id = "01M9Y3MYD9R3H1GYDWVBH5Q5FE"
 title = 'grimble: forbid except accepts named (non-string) args such as tmp:"**", fail closed'
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
