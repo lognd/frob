@@ -262,6 +262,15 @@ impl Product for Crunk {
                 message: e.to_string(),
             })
         })?;
+        let own = crate::select::own_rule_ids();
+        baseline
+            .check_known("crunk", |id| own.contains(id))
+            .map_err(|e| {
+                CheckError::Config(gob_config::ConfigError::Invalid {
+                    table: "baseline".to_owned(),
+                    message: e.to_string(),
+                })
+            })?;
         Ok(Collected {
             shared: CrunkShared,
             inputs: CrunkInputs {

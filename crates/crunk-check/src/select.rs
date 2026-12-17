@@ -42,8 +42,9 @@ impl Known {
     }
 }
 
-/// The ids and switch state of the project at `root`.
-fn known(root: &Path) -> Known {
+/// Every rule id crunk has: the registry rules of its product and its declared rule set.
+// frob:ticket 01MA27TGQY908Q8T0XX4RM54J3
+pub(crate) fn own_rule_ids() -> BTreeSet<String> {
     let mut own: BTreeSet<String> = gob_rules::Registry::global()
         .iter()
         .filter(|m| m.product == crate::PRODUCT)
@@ -54,6 +55,12 @@ fn known(root: &Path) -> Known {
             .defs()
             .map(|d| d.id.to_owned()),
     );
+    own
+}
+
+/// The ids and switch state of the project at `root`.
+fn known(root: &Path) -> Known {
+    let own = own_rule_ids();
     // frob:ticket 01M96D32GDPJXKRH3Y1D1PJXCB
     // An unusable crunk.toml says nothing about the switch: do not claim the pack is off (the run
     // itself reports the config error).

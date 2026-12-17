@@ -105,7 +105,7 @@ pub fn adopt_text(
         Some(text) => Baseline::parse(text)?,
         None => Baseline::default(),
     };
-    let keys = baseline.adopt(rule, reason, ticket, findings)?;
+    let keys = baseline.adopt("frob", rule, reason, ticket, findings)?;
     Ok((baseline.render(), keys))
 }
 

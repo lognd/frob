@@ -1661,7 +1661,7 @@ fn a_new_finding_refuses_naming_only_the_new_one() {
 /// A baseline file text listing `key` under `TODO001`.
 fn todo_baseline(key: &str) -> String {
     format!(
-        "version = 1\n\n[rules.TODO001]\nreason = \"legacy markers\"\nticket = \"~T1\"\nfindings = [\"{key}\"]\n"
+        "version = 2\n\n[frob.TODO001]\nreason = \"legacy markers\"\nticket = \"~T1\"\nfindings = [\"{key}\"]\n"
     )
 }
 
@@ -3785,7 +3785,7 @@ fn land_prunes_dead_baseline_keys_on_the_merge_tree_and_commits_the_result() {
         .expect("the fixture evaluates at least one rule");
     let dead = "0".repeat(64);
     let baseline = format!(
-        "version = 1\n\n[rules.{rule}]\nreason = \"legacy\"\nticket = \"~T1\"\nfindings = [\"{dead}\"]\n"
+        "version = 2\n\n[frob.{rule}]\nreason = \"legacy\"\nticket = \"~T1\"\nfindings = [\"{dead}\"]\n"
     );
     fx.repo()
         .commit_paths(

@@ -195,10 +195,10 @@ fn dup005_baseline_mutes_existing_clusters_and_only_new_ones_fail() {
     assert_eq!(keys.len(), 1);
     let list = keys.iter().map(|k| format!("\"{k}\"")).collect::<Vec<_>>();
     let baseline = format!(
-        "version = 1\n\n[rules.DUP005]\nreason = \"legacy\"\nticket = \"~FMYPAR6\"\nfindings = [{}]\n",
+        "version = 2\n\n[grimble.DUP005]\nreason = \"legacy\"\nticket = \"~FMYPAR6\"\nfindings = [{}]\n",
         list.join(", ")
     );
-    write(dir.path(), "frob-baseline.toml", &baseline);
+    write(dir.path(), "grimble-baseline.toml", &baseline);
     assert_eq!(scan_run(dir.path()), (Vec::new(), 1));
 
     // A second, differently shaped pair is a new cluster: it is not in the file and fails.

@@ -689,25 +689,42 @@ pub(crate) fn collect(
     let (graph, built) = graph_stage(cx, opts);
     let mut scan = scan_stage(cx, opts)?;
     let ledger = ledger_stage(cx, opts, std::mem::take(&mut scan.ledger_cfg));
-    let baselines = load_baselines(&cx.core.root, &cx.table.base);
+    let baselines = load_baselines(&cx.core.root, &cx.table.base)?;
     assemble(cx.core, opts, (graph, built), scan, ledger, baselines)
 }
 
-/// The head and base-ref baselines BASE001 and BASE002 read; an absent or unreadable file is `None`, never an error.
+/// The head and base-ref baselines BASE001 and BASE002 read; an absent file is `None`.
+///
+/// A head baseline of another format version, with a top-level table that is not a tool, with a
+/// rule under two tools, or with a frob table for a rule frob does not have is an error and stops
+/// the run (config-consolidation.md 4.3); a file that merely fails to parse is skipped as before.
 // frob:ticket 01M7KME88Y8N7JD506Y0WRG2MX
+// frob:ticket 01MA27TGQY908Q8T0XX4RM54J3
 fn load_baselines(
     root: &std::path::Path,
     base_ref: &str,
-) -> (Option<gob_rules::Baseline>, Option<gob_rules::Baseline>) {
+) -> Result<(Option<gob_rules::Baseline>, Option<gob_rules::Baseline>), CheckError> {
+    use gob_rules::BaselineError as E;
     let head = if root.join(gob_rules::BASELINE_FILE).is_file() {
-        gob_rules::Baseline::load(root)
-            .inspect_err(|err| tracing::warn!(%err, "head baseline unreadable; BASE rules skip it"))
-            .ok()
+        match gob_rules::Baseline::load(root) {
+            Ok(b) => Some(b),
+            Err(
+                err @ (E::Version(_) | E::BadTool(_) | E::DuplicateRule(_) | E::UnknownRule { .. }),
+            ) => return Err(baseline_config_error(&err)),
+            Err(err) => {
+                tracing::warn!(%err, "head baseline unreadable; BASE rules skip it");
+                None
+            }
+        }
     } else {
         None
     };
+    if let Some(head) = &head {
+        head.check_known("frob", |id| gob_rules::Registry::global().by_id(id).is_some())
+            .map_err(|e| baseline_config_error(&e))?;
+    }
     if head.is_none() {
-        return (None, None);
+        return Ok((None, None));
     }
     let base = gob_git::Repo::discover_shared(root)
         .ok()
@@ -724,7 +741,15 @@ fn load_baselines(
                 .ok()
         });
     tracing::debug!(base_present = base.is_some(), "baselines loaded");
-    (head, base)
+    Ok((head, base))
+}
+
+/// The run-stopping error for an unusable baseline.
+fn baseline_config_error(err: &gob_rules::BaselineError) -> CheckError {
+    CheckError::Config(gob_config::ConfigError::Invalid {
+        table: "baseline".to_owned(),
+        message: err.to_string(),
+    })
 }
 
 /// Join the stage outputs into the collected shared state and per-run inputs.

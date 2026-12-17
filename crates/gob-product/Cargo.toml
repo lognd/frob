@@ -12,6 +12,7 @@ authors.workspace = true
 gob-check = { version = "0.533.7", path = "../gob-check" }
 clap = { version = "4", features = ["derive"] }
 gob-cli = { version = "0.533.7", path = "../gob-cli" }
+gob-fs = { version = "0.533.7", path = "../gob-fs" }
 gob-config = { version = "0.533.7", path = "../gob-config" }
 gob-path = { version = "0.533.7", path = "../gob-path" }
 gob-plan = { version = "0.533.7", path = "../gob-plan" }

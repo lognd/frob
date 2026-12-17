@@ -19,6 +19,7 @@
     reason = "confinement allow list: path-to-text conversion pending migration to gob-path"
 )]
 
+pub mod baseline_cmd;
 pub mod cache;
 pub mod diff;
 pub mod doctor;
@@ -235,7 +236,8 @@ impl Product for CrunkProduct {
     }
 
     fn register(cli: Cli) -> Cli {
-        cli.register::<tokens::Tokens>()
+        baseline_cmd::register(cli)
+            .register::<tokens::Tokens>()
             .register::<cache::CacheLs>()
             .register::<cache::CachePrune>()
             .register::<review::Review>()

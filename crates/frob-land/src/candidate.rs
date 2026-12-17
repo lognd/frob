@@ -717,7 +717,7 @@ mod tests {
         let (dir, repo, base) = fixture(&[("ticket-A", "a.txt", "a2\n")]);
         let p = dir.path();
         let text = format!(
-            "version = 1\n\n[rules.DOC001]\nreason = \"r\"\nticket = \"~T1\"\nfindings = [\"{dead}\", \"{live}\"]\n"
+            "version = 2\n\n[frob.DOC001]\nreason = \"r\"\nticket = \"~T1\"\nfindings = [\"{dead}\", \"{live}\"]\n"
         );
         sh(p, &["checkout", "-q", "ticket-A"]);
         std::fs::write(p.join("frob-baseline.toml"), &text).expect("baseline");
@@ -730,6 +730,7 @@ mod tests {
             live: std::iter::once(live.clone()).collect(),
             evaluated: std::iter::once("DOC001".to_owned()).collect(),
             full_run: true,
+            ..gob_rules::PruneInput::default()
         };
         let report = c.prune_baseline(&repo, &base, &input).unwrap().unwrap();
         assert_eq!(report.removed.len(), 1);

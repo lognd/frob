@@ -3156,6 +3156,7 @@ dependencies = [
  "gob-check",
  "gob-cli",
  "gob-config",
+ "gob-fs",
  "gob-path",
  "gob-plan",
  "gob-rules",

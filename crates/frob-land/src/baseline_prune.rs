@@ -364,6 +364,8 @@ mod tests {
         b.rules.insert(
             rule.to_owned(),
             gob_rules::RuleTable {
+                tool: "frob".to_owned(),
+                subjects: std::collections::BTreeMap::new(),
                 reason: "burn down".to_owned(),
                 ticket: ticket.to_owned(),
                 findings: keys.iter().map(|c| c.to_string().repeat(64)).collect(),
@@ -447,6 +449,7 @@ mod tests {
         PruneInput {
             live: std::collections::BTreeSet::new(),
             evaluated: std::collections::BTreeSet::new(),
+            subjects: std::collections::BTreeMap::new(),
             full_run: true,
         }
     }

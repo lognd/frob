@@ -8,6 +8,7 @@
 
 // frob:ticket 01M47QSGHYD2EQ4552V1B4EEQZ
 
+pub mod baseline_cmd;
 mod check;
 mod doctor;
 mod product;

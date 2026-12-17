@@ -1172,6 +1172,14 @@ impl Product for Grimble {
                 message: e.to_string(),
             })
         })?;
+        baseline
+            .check_known("grimble", |id| registry().by_id(id).is_some())
+            .map_err(|e| {
+                CheckError::Config(gob_config::ConfigError::Invalid {
+                    table: "baseline".to_owned(),
+                    message: e.to_string(),
+                })
+            })?;
         if table.strict {
             tracing::warn!(
                 "[grimble] strict is deprecated and has no effect: every grimble rule is an Error (rules.md 6.1.6)"

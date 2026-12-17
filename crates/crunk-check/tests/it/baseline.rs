@@ -1,4 +1,4 @@
-//! `crunk check` reads `frob-baseline.toml`: a baselined COLOR001 Error is muted, an unlisted key is not.
+//! `crunk check` reads `crunk-baseline.toml`: a baselined COLOR001 Error is muted, an unlisted key is not.
 
 // frob:ticket 01M5XMJJHNP9GEX18NSBZF44PC
 
@@ -32,7 +32,7 @@ fn baseline_text(keys: &[String]) -> String {
         .collect::<Vec<_>>()
         .join(", ");
     format!(
-        "version = 1\n\n[rules.COLOR001]\nreason = \"legacy\"\nticket = \"~ZX7DH32\"\nfindings = [{list}]\n"
+        "version = 2\n\n[crunk.COLOR001]\nreason = \"legacy\"\nticket = \"~ZX7DH32\"\nfindings = [{list}]\n"
     )
 }
 
@@ -49,7 +49,7 @@ fn a_baselined_finding_is_muted_and_reported_suppressed() {
         .map(|f| f.fingerprint.to_hex())
         .collect();
     assert!(!keys.is_empty(), "fixture must fire COLOR001");
-    write(dir.path(), "frob-baseline.toml", &baseline_text(&keys));
+    write(dir.path(), "crunk-baseline.toml", &baseline_text(&keys));
     let second = run(dir.path(), &CheckOptions::default()).expect("run");
     assert!(
         second
@@ -75,7 +75,7 @@ fn an_unlisted_key_does_not_mute() {
     let dir = repo();
     write(
         dir.path(),
-        "frob-baseline.toml",
+        "crunk-baseline.toml",
         &baseline_text(&["0".repeat(64)]),
     );
     let r = run(dir.path(), &CheckOptions::default()).expect("run");

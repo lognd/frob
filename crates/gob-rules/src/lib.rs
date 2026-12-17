@@ -40,8 +40,8 @@ pub(crate) use gob_ir::vocab::{finding, id, nature, required, unresolved};
 
 pub use baseline::{
     BASELINE_FILE, BASELINE_VERSION, Baseline, BaselineError, BaselineHost, Growth, PruneInput,
-    PruneReport, RATCHET_LOCK_FILE, RuleTable, TicketLife, dead_tables, growth,
-    migrate_ratchet_lock,
+    PruneReport, RATCHET_LOCK_FILE, RuleTable, TOOLS, TicketLife, baseline_file_name, dead_tables,
+    growth, migrate_ratchet_lock, pruned_text, subject_of,
 };
 pub use decl::{
     Applies, Corpus, Emitted, EmittedEdit, EmittedFix, FileCx, FileRule, Measured, Out, RelayRule,

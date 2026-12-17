@@ -103,7 +103,7 @@ mod tests {
         let b = finding("DOC001", "b");
         let mut base = Baseline::default();
         let rule: gob_rules::RuleId = "DOC001".parse().unwrap();
-        base.adopt(&rule, "debt", "~ABC1234", std::slice::from_ref(&a))
+        base.adopt("frob", &rule, "debt", "~ABC1234", std::slice::from_ref(&a))
             .unwrap();
         std::fs::write(dir.path().join(BASELINE_FILE), base.render()).unwrap();
         let s = split(dir.path(), vec![a, b.clone()]);
@@ -137,6 +137,7 @@ mod tests {
         let rule: gob_rules::RuleId = "DUP001".parse().unwrap();
         let mut base = Baseline::default();
         base.adopt(
+            "frob",
             &rule,
             "existing clones, burn down later",
             "~01D50YZ",

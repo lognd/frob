@@ -27,7 +27,7 @@ fn adopted(rule: &str, anchors: &[&str], ticket: &str) -> Baseline {
         .map(|a| finding(rule, a, Severity::Error))
         .collect();
     let mut b = Baseline::default();
-    b.adopt(&rid(rule), "adopting the rule", ticket, &fs)
+    b.adopt("frob", &rid(rule), "adopting the rule", ticket, &fs)
         .unwrap();
     b
 }
@@ -37,7 +37,8 @@ fn adopt_writes_sorted_toml_keyed_by_fingerprint_and_round_trips() {
     // frob:tests crates/gob-rules/src/baseline.rs::Baseline
     let b = adopted("PM009", &["b", "a", "c"], "~61BXXNJ");
     let text = b.render();
-    assert!(text.starts_with("version = 1\n\n[rules.PM009]\nreason = "));
+    assert!(text.contains("\nversion = 2\n\n[frob.PM009]\nreason = "));
+    assert!(text.contains("  msg\""), "subject text follows the key");
     let keys = &b.rules["PM009"].findings;
     assert_eq!(keys.len(), 3);
     assert!(keys.windows(2).all(|w| w[0] < w[1]), "sorted and unique");
@@ -52,16 +53,16 @@ fn adopt_refuses_an_existing_table_and_an_empty_pool() {
     let mut b = adopted("PM009", &["a"], "~T1");
     let f = [finding("PM009", "z", Severity::Error)];
     assert_eq!(
-        b.adopt(&rid("PM009"), "r", "~T1", &f),
+        b.adopt("frob", &rid("PM009"), "r", "~T1", &f),
         Err(BaselineError::AlreadyAdopted("PM009".into()))
     );
     let unresolved = [finding("PM010", "z", Severity::Unresolved)];
     assert!(matches!(
-        b.adopt(&rid("PM010"), "r", "~T1", &unresolved),
+        b.adopt("frob", &rid("PM010"), "r", "~T1", &unresolved),
         Err(BaselineError::NothingToAdopt(_))
     ));
     assert!(matches!(
-        b.adopt(&rid("PM010"), " ", "~T1", &f),
+        b.adopt("frob", &rid("PM010"), " ", "~T1", &f),
         Err(BaselineError::Missing {
             field: "reason",
             ..
@@ -73,18 +74,18 @@ fn adopt_refuses_an_existing_table_and_an_empty_pool() {
 fn a_conflicted_or_malformed_file_is_a_hard_error() {
     // frob:tests crates/gob-rules/src/baseline.rs::Baseline
     let text = adopted("PM009", &["a"], "~T1").render();
-    let conflicted = text.replace("version = 1\n", "version = 1\n<<<<<<< HEAD\n");
+    let conflicted = text.replace("version = 2\n", "version = 2\n<<<<<<< HEAD\n");
     assert!(matches!(
         Baseline::parse(&conflicted),
-        Err(BaselineError::Conflict { line: 2 })
+        Err(BaselineError::Conflict { line: 3 })
     ));
     assert!(matches!(
-        Baseline::parse("version = 2\n"),
-        Err(BaselineError::Version(2))
+        Baseline::parse("version = 1\n"),
+        Err(BaselineError::Version(1))
     ));
     assert!(matches!(
         Baseline::parse(
-            "version = 1\n[rules.PM009]\nreason = \"r\"\nticket = \"\"\nfindings = []\n"
+            "version = 2\n[frob.PM009]\nreason = \"r\"\nticket = \"\"\nfindings = []\n"
         ),
         Err(BaselineError::Missing {
             field: "ticket",
@@ -93,7 +94,7 @@ fn a_conflicted_or_malformed_file_is_a_hard_error() {
     ));
     assert!(matches!(
         Baseline::parse(
-            "version = 1\n[rules.PM009]\nreason = \"r\"\nticket = \"t\"\nfindings = [\"xyz\"]\n"
+            "version = 2\n[frob.PM009]\nreason = \"r\"\nticket = \"t\"\nfindings = [\"xyz\"]\n"
         ),
         Err(BaselineError::BadKey { .. })
     ));
@@ -119,16 +120,17 @@ fn prune_removes_gone_keys_deletes_empty_tables_and_never_adds() {
     let keep = finding("PM009", "a", Severity::Error).fingerprint.to_hex();
     let mut input = PruneInput {
         live: BTreeSet::from([keep.clone(), "f".repeat(64)]),
+        subjects: std::collections::BTreeMap::new(),
         evaluated: BTreeSet::from(["PM009".to_owned()]),
         full_run: true,
     };
     let before = b.clone();
-    let r = b.prune(&input);
+    let r = b.prune("frob", &input);
     assert_eq!(r.removed.len(), 1);
     assert_eq!(b.rules["PM009"].findings, vec![keep]);
     assert!(b.key_count() <= before.key_count(), "prune never adds");
     input.live.clear();
-    let r = b.prune(&input);
+    let r = b.prune("frob", &input);
     assert_eq!(r.tables_deleted, vec!["PM009".to_owned()]);
     assert!(b.rules.is_empty());
 }
@@ -142,20 +144,21 @@ fn prune_skips_scoped_runs_unevaluated_rules_and_unresolved_sites() {
         evaluated: BTreeSet::from(["PM009".to_owned()]),
         ..PruneInput::default()
     };
-    assert!(b.prune(&scoped).removed.is_empty());
+    assert!(b.prune("frob", &scoped).removed.is_empty());
     let skipped = PruneInput {
         full_run: true,
         ..PruneInput::default()
     };
-    assert!(b.prune(&skipped).removed.is_empty());
+    assert!(b.prune("frob", &skipped).removed.is_empty());
     let unresolved_live = PruneInput {
         full_run: true,
         evaluated: BTreeSet::from(["PM009".to_owned()]),
         live: BTreeSet::from([finding("PM009", "a", Severity::Unresolved)
             .fingerprint
             .to_hex()]),
+        ..PruneInput::default()
     };
-    assert!(b.prune(&unresolved_live).removed.is_empty());
+    assert!(b.prune("frob", &unresolved_live).removed.is_empty());
     assert_eq!(b.key_count(), 1);
 }
 
@@ -433,4 +436,111 @@ fn rule_set_bound_lists_one_bound_rule_per_declared_rule_in_order() {
     let bound = <Catalog as RuleSet<Host>>::bound();
     let ids: Vec<&str> = bound.iter().map(|b| b.def.id).collect();
     assert_eq!(ids, ["BASE001", "BASE002"]);
+}
+
+// frob:ticket 01MA27TGQY908Q8T0XX4RM54J3
+const KEY_A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+const KEY_B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+
+fn two_tools() -> String {
+    format!(
+        "version = 2\n\n[crunk.CRN001]\nreason = \"r\"\nticket = \"~T2\"\nfindings = [\n  \"{KEY_B}  other   spacing\",\n]\n\n[frob.PM009]\nreason = \"r\"\nticket = \"~T1\"\nfindings = [\n  \"{KEY_A}\",\n]\n"
+    )
+}
+
+#[test]
+fn baseline_other_version_is_an_error() {
+    // frob:tests crates/gob-rules/src/baseline.rs::Baseline
+    for v in ["0", "1", "3"] {
+        assert!(matches!(
+            Baseline::parse(&format!("version = {v}\n")),
+            Err(BaselineError::Version(_))
+        ));
+    }
+    assert!(matches!(
+        Baseline::parse("[frob.PM009]\n"),
+        Err(BaselineError::Parse(_))
+    ));
+    // the old shape `[rules.X]` is not a tool table
+    assert!(matches!(
+        Baseline::parse("version = 2\n[rules.PM009]\nreason = \"r\"\nticket = \"t\"\nfindings = []\n"),
+        Err(BaselineError::BadTool(t)) if t == "rules"
+    ));
+}
+
+#[test]
+fn subject_text_is_ignored_when_matching() {
+    // frob:tests crates/gob-rules/src/baseline.rs::Baseline
+    let b = Baseline::parse(&two_tools()).unwrap();
+    assert!(b.covers_key("CRN001", KEY_B));
+    let edited = two_tools().replace("other   spacing", "totally different words");
+    let c = Baseline::parse(&edited).unwrap();
+    assert!(c.covers_key("CRN001", KEY_B));
+    assert!(growth(&b, &c).is_empty(), "a subject edit is not growth");
+    assert_eq!(b.rules["CRN001"].subjects[KEY_B], "other spacing");
+    // a bare key with no subject text is read too
+    assert!(Baseline::parse(&two_tools()).unwrap().covers_key("PM009", KEY_A));
+}
+
+#[test]
+fn writer_keeps_other_products_bytes() {
+    // frob:tests crates/gob-rules/src/baseline.rs::Baseline
+    let mut b = Baseline::parse(&two_tools()).unwrap();
+    let before = b.rules["CRN001"].clone();
+    let report = b.prune(
+        "frob",
+        &PruneInput {
+            live: BTreeSet::new(),
+            subjects: std::collections::BTreeMap::new(),
+            evaluated: BTreeSet::from(["PM009".to_owned(), "CRN001".to_owned()]),
+            full_run: true,
+        },
+    );
+    assert_eq!(report.tables_deleted, vec!["PM009".to_owned()]);
+    assert_eq!(b.rules["CRN001"], before, "the crunk table is untouched");
+    let text = b.render();
+    assert!(text.contains(&format!("\"{KEY_B}  other spacing\"")));
+    assert!(!text.contains("[frob."));
+    // adopt for one tool adds only that tool's table and leaves the rest as parsed
+    let f = [finding("PM010", "x", Severity::Error)];
+    b.adopt("grimble", &rid("PM010"), "r", "~T3", &f).unwrap();
+    assert_eq!(b.rules["PM010"].tool, "grimble");
+    assert_eq!(b.rules["CRN001"], before);
+    assert!(b.render().contains("[grimble.PM010]"));
+}
+
+#[test]
+fn table_of_unknown_rule_is_an_error() {
+    // frob:tests crates/gob-rules/src/baseline.rs::check_known
+    let b = Baseline::parse(&two_tools()).unwrap();
+    assert!(b.check_known("frob", |r| r == "PM009").is_ok());
+    assert!(
+        b.check_known("crunk", |r| r == "PM009").is_err(),
+        "a crunk table for a rule crunk lacks"
+    );
+    assert!(
+        b.check_known("frob", |_| false).is_err(),
+        "a frob table for a rule frob lacks"
+    );
+    let dup = format!(
+        "{}\n[grimble.PM009]\nreason = \"r\"\nticket = \"t\"\nfindings = []\n",
+        two_tools()
+    );
+    assert!(matches!(
+        Baseline::parse(&dup),
+        Err(BaselineError::DuplicateRule(_))
+    ));
+}
+
+#[test]
+fn base001_growth_still_fails() {
+    // frob:tests crates/gob-rules/src/baseline.rs::growth
+    let base = Baseline::parse(&two_tools()).unwrap();
+    let grown = two_tools().replace(
+        &format!("\"{KEY_B}  other   spacing\",\n"),
+        &format!("\"{KEY_B}\",\n  \"{KEY_A}\",\n"),
+    );
+    let head = Baseline::parse(&grown).unwrap();
+    let g = growth(&base, &head);
+    assert_eq!((g.len(), g[0].tool.as_str(), g[0].added.len()), (1, "crunk", 1));
 }

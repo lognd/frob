@@ -1,4 +1,4 @@
-//! `grimble check` reads `frob-baseline.toml`: a baselined Error is muted, an unlisted one still fails.
+//! `grimble check` reads `grimble-baseline.toml`: a baselined Error is muted, an unlisted one still fails.
 
 // frob:ticket 01M5XMJJHNP9GEX18NSBZF44PC
 
@@ -32,7 +32,7 @@ fn baseline_text(keys: &[String]) -> String {
         .collect::<Vec<_>>()
         .join(", ");
     format!(
-        "version = 1\n\n[rules.PATH001]\nreason = \"legacy\"\nticket = \"~ZX7DH32\"\nfindings = [{list}]\n"
+        "version = 2\n\n[grimble.PATH001]\nreason = \"legacy\"\nticket = \"~ZX7DH32\"\nfindings = [{list}]\n"
     )
 }
 
@@ -49,7 +49,7 @@ fn a_baselined_finding_is_muted_and_reported_suppressed() {
         .map(|f| f.fingerprint.to_hex())
         .collect();
     assert!(!keys.is_empty(), "fixture must fire PATH001");
-    write(dir.path(), "frob-baseline.toml", &baseline_text(&keys));
+    write(dir.path(), "grimble-baseline.toml", &baseline_text(&keys));
     let second = run(dir.path(), &CheckOptions::default()).unwrap();
     assert!(
         second
@@ -77,7 +77,7 @@ fn an_unlisted_key_does_not_mute() {
     let dir = repo();
     write(
         dir.path(),
-        "frob-baseline.toml",
+        "grimble-baseline.toml",
         &baseline_text(&["0".repeat(64)]),
     );
     let r = run(dir.path(), &CheckOptions::default()).unwrap();
@@ -93,7 +93,7 @@ fn an_unlisted_key_does_not_mute() {
 #[test]
 fn a_conflicted_baseline_is_a_config_error() {
     let dir = repo();
-    write(dir.path(), "frob-baseline.toml", "<<<<<<< HEAD\n");
+    write(dir.path(), "grimble-baseline.toml", "<<<<<<< HEAD\n");
     assert!(run(dir.path(), &CheckOptions::default()).is_err());
 }
 
@@ -157,9 +157,9 @@ fn a_baselined_critical_shortfall_still_fails() {
         .join(", ");
     write(
         dir.path(),
-        "frob-baseline.toml",
+        "grimble-baseline.toml",
         &format!(
-            "version = 1\n\n[rules.VMOD021]\nreason = \"legacy\"\nticket = \"~ZX7DH32\"\nfindings = [{list}]\n"
+            "version = 2\n\n[grimble.VMOD021]\nreason = \"legacy\"\nticket = \"~ZX7DH32\"\nfindings = [{list}]\n"
         ),
     );
     let second = run(dir.path(), &CheckOptions::default()).unwrap();

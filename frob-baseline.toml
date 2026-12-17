@@ -1,6 +1,6 @@
-version = 1
+version = 2
 
-[rules.DUP005]
+[frob.DUP005]
 reason = "structural clones that existed when the nightly whole-repo scan was introduced; new clusters still fail"
 ticket = "~9B2HFXM"
 findings = [

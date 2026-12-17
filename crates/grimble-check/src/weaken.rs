@@ -296,9 +296,9 @@ severity = \"off\"
         let (dir, model, table, walked) = repo("");
         let key = "a".repeat(64);
         let text = format!(
-            "version = 1
+            "version = 2
 
-[rules.CAP001]
+[grimble.CAP001]
 reason = \"legacy\"
 ticket = \"T-1\"
 findings = [\"{key}\"]

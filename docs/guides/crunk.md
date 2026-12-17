@@ -11,6 +11,7 @@ the `crunk-check` crate with the rule set listed in [the rules index](../referen
 | Verb | Needs `crunk.toml` | What it does |
 |---|---|---|
 | `crunk check` | yes | Runs the rule set and prints the `gob.sibling/1` document with `product = "crunk"` (`--json`), or a count summary. `--only`, `--fail-on`, `--base`, `--ticket-scope` as for `grimble check`. `--json` data carries `schema_version: "gob.sibling/1"`. `--report markdown` adds `report_markdown`, `--report json` adds the v2 machine report under `report` (`version: 2`, counts, findings), `--report slop` the slop evidence vector, and `--contrast` a `contrast` table of every role pair in every mode. |
+| `crunk baseline adopt RULE --reason R --ticket ~H`, `crunk baseline prune` | yes (prune) | Writes or shrinks the `[crunk.<RULE>]` tables of `<host>-baseline.toml` after one full unscoped check; `adopt` records the standing Error findings of RULE with their subject text and takes the ticket handle by format only (BASE002 judges it); other products' tables are kept byte for byte. |
 | `crunk cache ls`, `crunk cache prune [--all] [--age N]` | yes | Lists the shared check cache (path, size, row counts) or deletes rows no run of this build can hit (`--all`: every row; `--age N`: every row stored more than N days ago); `--dry-run` reports only. |
 | `crunk doctor` | no | Reports the crunk version, the repository root and the state of `crunk.toml`. |
 | `crunk tokens` | yes | Writes, previews (`--target`, see [Token exports](#token-exports)) or drift-checks (`--check`) the generated token files. |

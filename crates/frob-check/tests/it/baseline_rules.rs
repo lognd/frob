@@ -28,7 +28,7 @@ fn options() -> CheckOptions {
 fn baseline(keys: &[&str]) -> String {
     let list: Vec<String> = keys.iter().map(|k| format!("\"{k}\"")).collect();
     format!(
-        "version = 1\n\n[rules.DOC001]\nreason = \"burn down\"\nticket = \"~NOPE\"\nfindings = [{}]\n",
+        "version = 2\n\n[frob.DOC001]\nreason = \"burn down\"\nticket = \"~NOPE\"\nfindings = [{}]\n",
         list.join(", ")
     )
 }

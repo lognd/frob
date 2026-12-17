@@ -10,6 +10,7 @@
 // frob:ticket 01M47QSGHYD2EQ4552V1B4EEQZ
 pub mod ack;
 pub mod agent_review;
+pub mod baseline_cmd;
 pub mod compile_cmd;
 pub mod config_diff;
 pub mod config_for;
@@ -144,7 +145,8 @@ impl Product for GrimbleProduct {
     }
 
     fn register(cli: Cli) -> Cli {
-        cli.register::<ack::Ack>()
+        baseline_cmd::register(cli)
+            .register::<ack::Ack>()
             // frob:ticket 01M3ZX7ZD77ZW385N5B992NX3A
             .register::<explain_cmd::Explain>()
             .register::<init::Init>()

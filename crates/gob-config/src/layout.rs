@@ -202,7 +202,7 @@ pub fn detect(root: &Path) -> Layout {
     scan.layout
 }
 
-/// The old-layout files whose presence is an error now: `grimble.toml` beside a `frob.toml` (also under a workspace member) and `owners.toml`.
+/// The old-layout files whose presence is an error now: `grimble.toml` beside a `frob.toml` (also under a workspace member), `owners.toml`, and every `*-baseline.toml` the detector lists (another product's baseline, `vmodel-baseline.toml`, the host's own at an old version).
 ///
 /// A name joins this set in the slice that deletes the file from this repository
 /// (config-consolidation.md 5.1); [`detect`] lists the rest without refusing them yet.
@@ -211,7 +211,8 @@ pub fn detect(root: &Path) -> Layout {
 pub fn retired(root: &Path) -> Vec<OldFile> {
     let mut found = detect(root).old;
     found.retain(|o| {
-        o.path == "owners.toml" || o.path.rsplit('/').next() == Some("grimble.toml")
+        let name = o.path.rsplit('/').next().unwrap_or(&o.path);
+        o.path == "owners.toml" || name == "grimble.toml" || name.ends_with("-baseline.toml")
     });
     found
 }
@@ -423,6 +424,25 @@ mod tests {
             "[frob.<RULE>] tables of grimble-baseline.toml"
         );
         assert!(layout.unreadable.is_empty());
+    }
+
+    // frob:ticket 01MA27TGQY908Q8T0XX4RM54J3
+    // frob:tests crates/gob-config/src/layout.rs::retired
+    #[test]
+    fn retired_lists_old_baselines() {
+        let dir = tree(&[
+            ("frob.toml", ""),
+            ("frob-baseline.toml", "version = 1\n"),
+            ("grimble-baseline.toml", ""),
+            ("vmodel-baseline.toml", ""),
+        ]);
+        let paths: Vec<_> = retired(dir.path()).into_iter().map(|o| o.path).collect();
+        assert_eq!(
+            paths,
+            ["grimble-baseline.toml", "frob-baseline.toml", "vmodel-baseline.toml"]
+        );
+        let ok = tree(&[("frob.toml", ""), ("frob-baseline.toml", "version = 2\n")]);
+        assert!(retired(ok.path()).is_empty());
     }
 
     // frob:tests crates/gob-config/src/layout.rs::detect
