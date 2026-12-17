@@ -7,7 +7,7 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-10-30T08:53:45Z"
-updated = "2026-12-17T18:56:22Z"
+updated = "2026-12-17T18:56:23Z"
 labels = ["no-story", "no-criteria"]
 scope = ["crates/grimble-bind/src/caps.rs", "crates/grimble-bind/src/caps/**"]
 +++
