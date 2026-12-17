@@ -74,7 +74,7 @@ const IDENTICAL: &[&str] = &[
     "rule fmt",
     "rule test",
     "rule why",
-    "rule catalog",
+    "rule words",
     "serve",
     "schema",
     "tutorial",
@@ -121,7 +121,9 @@ const FROZEN: &[(&str, &str, &[&str])] = &[
         &[
             "base",
             "contrast",
+            "dry-run",
             "fail-on",
+            "fix",
             "gate",
             "only",
             "report",

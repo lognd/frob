@@ -107,7 +107,7 @@ faint to read.
 **What crunk does.** It reads `crunk.toml` (your palette, spacing, type and
 radius scales) and checks CSS, Tailwind, design tokens and rendered scenes
 against it: off-palette and off-scale values, contrast, accessible names, target
-sizes, missing states, exported-token drift and more. `crunk fix` repairs what
+sizes, missing states, exported-token drift and more. `crunk check --fix` repairs what
 it can, and a finding it cannot repair says why.
 
 ```sh no-run
@@ -117,7 +117,7 @@ crunk check --text
 
 ```text
 styles/components/card.css:2:10: error COLOR001 color #b52318 is not a palette color; nearest is --color-danger (distance 0.21)
-styles/components/card.css:3:11: error SPACE001 margin: 13px is off the scale; between var(--space-12) and var(--space-16); nearest is var(--space-12) (suggestion only: `crunk fix` does not apply it, edit it by hand)
+styles/components/card.css:3:11: error SPACE001 margin: 13px is off the scale; between var(--space-12) and var(--space-16); nearest is var(--space-12) (suggestion only: `crunk check --fix` does not apply it, edit it by hand)
 styles/components/card.css:6:10: error COLOR001 color #ff0000 is not a palette color; nearest is --color-danger (distance 14.84); beyond color_tolerance, so no automatic replacement
 ```
 

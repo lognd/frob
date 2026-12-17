@@ -1,4 +1,4 @@
-//! `rule test`, `rule check`, `rule catalog` and `rule fmt` through the grimble command line.
+//! `rule test`, `rule check`, `rule words` and `rule fmt` through the grimble command line.
 
 // frob:ticket 01M3ZX7FCFBJSWMTZGCQMW7215
 
@@ -90,10 +90,10 @@ fn rule_check_json_lists_cost_or_compile_errors_with_codes() {
 #[test]
 fn rule_catalog_json_returns_the_entry_or_a_did_you_mean() {
     let dir = tempfile::tempdir().unwrap();
-    let (code, env, err) = grimble(dir.path(), &["rule", "catalog", "test", "--json"]);
+    let (code, env, err) = grimble(dir.path(), &["rule", "words", "test", "--json"]);
     assert_eq!(code, 0, "{env} {err}");
     assert_eq!(env["data"]["entries"][0]["word"], "test");
-    let (code, env, _) = grimble(dir.path(), &["rule", "catalog", "tset", "--json"]);
+    let (code, env, _) = grimble(dir.path(), &["rule", "words", "tset", "--json"]);
     assert_eq!(code, 2);
     assert_eq!(env["ok"], false);
     let message = env["error"]["message"].as_str().unwrap_or_default();
@@ -105,7 +105,7 @@ fn rule_catalog_json_returns_the_entry_or_a_did_you_mean() {
 #[test]
 fn an_unknown_catalog_word_is_a_usage_error_that_says_so() {
     let dir = tempfile::tempdir().unwrap();
-    let (code, env, _) = grimble(dir.path(), &["rule", "catalog", "fs", "--json"]);
+    let (code, env, _) = grimble(dir.path(), &["rule", "words", "fs", "--json"]);
     assert_eq!(code, 2, "{env}");
     assert_eq!(env["ok"], false, "{env}");
     let message = env["error"]["message"].as_str().unwrap_or_default();

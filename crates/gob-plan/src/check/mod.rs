@@ -150,7 +150,7 @@ impl Code {
         match self {
             Self::Grl001 => (
                 "unknown word: a kind, field, verb, side relation, knob, function or variable the rule language does not have",
-                "Fix the spelling (the diagnostic names the closest word as `= help: did you mean`), or run `grimble rule catalog` to list every kind, field and relation.",
+                "Fix the spelling (the diagnostic names the closest word as `= help: did you mean`), or run `grimble rule words` to list every kind, field and relation.",
             ),
             Self::Grl002 => (
                 "a tagged snippet that does not parse in its language",

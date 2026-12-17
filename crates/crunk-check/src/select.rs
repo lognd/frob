@@ -79,7 +79,7 @@ fn refused(k: &Known, name: &str) -> CheckError {
     }
     let close = k.close(name);
     let hint = if close.is_empty() {
-        "see `crunk rule catalog` and docs/reference/rules".to_owned()
+        "see `crunk rule list` and docs/reference/rules".to_owned()
     } else {
         format!("close matches: {}", close.join(", "))
     };

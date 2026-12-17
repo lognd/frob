@@ -3,7 +3,7 @@
 > **Status:** current | **Owner:** crunk | **Decisions:** none | **Audience:** user
 
 Tutorial (Diataxis: learning). You will scaffold a crunk project, break a
-stylesheet on purpose, read the findings, let `crunk fix` repair what it can,
+stylesheet on purpose, read the findings, let `crunk check --fix` repair what it can,
 understand and silence the rest, and wire the check into CI. It takes about five
 minutes and needs `crunk` ([install](../../README.md#install); `pip install
 crunk` works too). The full verb table is in [crunk.md](crunk.md).
@@ -53,7 +53,7 @@ prints one line per finding, `path:line:col: severity RULE message`:
 
 ```text
 styles/components/card.css:2:10: error COLOR001 color #b52318 is not a palette color; nearest is --color-danger (distance 0.21)
-styles/components/card.css:3:11: error SPACE001 margin: 13px is off the scale; between var(--space-12) and var(--space-16); nearest is var(--space-12) (suggestion only: `crunk fix` does not apply it, edit it by hand)
+styles/components/card.css:3:11: error SPACE001 margin: 13px is off the scale; between var(--space-12) and var(--space-16); nearest is var(--space-12) (suggestion only: `crunk check --fix` does not apply it, edit it by hand)
 styles/components/card.css:6:10: error COLOR001 color #ff0000 is not a palette color; nearest is --color-danger (distance 14.84); beyond color_tolerance, so no automatic replacement
 ```
 
@@ -63,8 +63,8 @@ COLOR` looks at one family while you work.
 ## 3. Fix
 
 ```sh
-crunk fix --dry-run --text
-crunk fix --text
+crunk check --fix --dry-run --text
+crunk check --fix --text
 crunk check --text || test $? -eq 1
 ```
 

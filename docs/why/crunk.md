@@ -102,7 +102,7 @@ Companion pages: [why grimble](grimble.md), the [crunk guide](../guides/crunk.md
 
 **Real story (this repository).** `0ad9937f75` "dark-mode COLOR001" (2026-12-06). The code comment added with it says a literal is judged once, against the default palette, is not off-palette when any mode's palette holds it, and is reported once, not once per mode. The test added with the fix, `a_dark_palette_literal_is_not_off_palette_and_a_stray_one_is_reported_once`, pins both: a value held by any mode's palette is not off-palette, and a stray one is reported exactly once.
 
-**Caught by.** [COLOR001](../reference/rules/COLOR001.md), [COLOR002](../reference/rules/COLOR002.md), [SPACE001](../reference/rules/SPACE001.md), [TYPE001](../reference/rules/TYPE001.md), [TYPE002](../reference/rules/TYPE002.md), [TYPE003](../reference/rules/TYPE003.md), [RADIUS001](../reference/rules/RADIUS001.md), [SIZE001](../reference/rules/SIZE001.md), [LAYER001](../reference/rules/LAYER001.md). Commands: `crunk query color`, `crunk extract-token`, `crunk fix`.
+**Caught by.** [COLOR001](../reference/rules/COLOR001.md), [COLOR002](../reference/rules/COLOR002.md), [SPACE001](../reference/rules/SPACE001.md), [TYPE001](../reference/rules/TYPE001.md), [TYPE002](../reference/rules/TYPE002.md), [TYPE003](../reference/rules/TYPE003.md), [RADIUS001](../reference/rules/RADIUS001.md), [SIZE001](../reference/rules/SIZE001.md), [LAYER001](../reference/rules/LAYER001.md). Commands: `crunk query color`, `crunk extract-token`, `crunk check --fix`.
 
 </details>
 

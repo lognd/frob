@@ -107,7 +107,14 @@ fn check_view(report: &Value, python: bool) -> Value {
 }
 
 /// The Rust argv for a Python argv: `query --rule X` is `--only X`; `tokens --format X` is `--target X` (`--format` is the global output format).
+///
+/// The retired Python verb `fix [--dry-run]` is `check --fix [--dry-run]`, observed through its `fix` section.
 pub fn translate(argv: &[String]) -> Vec<String> {
+    if argv.first().is_some_and(|a| a == "fix") {
+        let mut full = vec!["check".to_owned(), "--fix".to_owned()];
+        full.extend(argv.iter().skip(1).cloned());
+        return full;
+    }
     let tokens = argv.first().is_some_and(|a| a == "tokens");
     let query = argv.first().is_some_and(|a| a == "query");
     argv.iter()
@@ -125,13 +132,19 @@ pub fn translate(argv: &[String]) -> Vec<String> {
 
 /// Run the Rust crunk for `case` in `work`, projected to the shape of `want`.
 pub fn observe(case: &Case, work: &Path, want: &Body) -> Outcome {
+    let is_fix = case.argv.first().is_some_and(|a| a == "fix");
     let mut full = translate(&case.argv);
-    if matches!(want, Body::Text(_)) {
+    if matches!(want, Body::Text(_)) && !is_fix {
         full.push("--text".to_owned());
+    } else if is_fix {
+        full.push("--json".to_owned());
     }
     let args: Vec<&str> = full.iter().map(String::as_str).collect();
     let (code, out, _err) = run_for_test(&crunk::cli(), &args, &work.join(&case.project));
     let out = out.replace(&quoted(work), "<WORK>");
+    if is_fix {
+        return fix_outcome(want, code, &out);
+    }
     let body = match want {
         Body::Text(_) => Body::Text(out.trim_end().to_owned()),
         Body::Json(_) => {
@@ -156,6 +169,32 @@ pub fn observe(case: &Case, work: &Path, want: &Body) -> Outcome {
     };
     Outcome {
         exit: i64::from(code),
+        body,
+    }
+}
+
+/// The outcome of the fix pass of `check --fix`: the check verdict (exit 1) is not the pass's, and the
+/// text view is the diff lines the retired `fix` verb printed.
+fn fix_outcome(want: &Body, code: i32, out: &str) -> Outcome {
+    let env: Value = serde_json::from_str(out).unwrap_or(Value::Null);
+    let fix = env["data"]["fix"].clone();
+    let body = match want {
+        Body::Json(_) => Body::Json(fix),
+        Body::Text(_) => {
+            let mut lines: Vec<String> = fix["files"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .flat_map(|f| f["diff"].as_str().unwrap_or_default().lines().map(str::to_owned))
+                .collect();
+            if lines.is_empty() {
+                lines.push("no fixes to apply".to_owned());
+            }
+            Body::Text(lines.join("\n"))
+        }
+    };
+    Outcome {
+        exit: if code == 1 { 0 } else { i64::from(code) },
         body,
     }
 }

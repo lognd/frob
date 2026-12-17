@@ -1,4 +1,4 @@
-//! `rule catalog`: print one catalog word, or list the words.
+//! `rule words`: print one catalog word, or list the words.
 
 use crate::catalog::{FLAGS, KINDS, VERBS, kind};
 
@@ -32,7 +32,7 @@ pub struct Entry {
     pub fields: Vec<FieldInfo>,
 }
 
-/// The answer to `rule catalog [WORD]`.
+/// The answer to `rule words [WORD]`.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, schemars::JsonSchema)]
 pub struct CatalogResult {
     /// The entries: the one word asked for, or all of them.

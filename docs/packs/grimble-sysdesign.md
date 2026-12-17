@@ -35,7 +35,7 @@ SYSDESIGN, and rules over the model vocabulary itself join GRAMMAR. The model-re
 
 `sysdesign::locked(root, read)` returns the lock entry: the BLAKE3 tree digest over every file
 under the pack directory. `sysdesign::verify_tree` refuses a tree that differs from the embedded
-copy. `sysdesign::catalog()` yields the `grimble rule catalog` rows, one per family.
+copy. `sysdesign::catalog()` yields the `grimble rule words` rows, one per family.
 
 ## Design gaps recorded
 

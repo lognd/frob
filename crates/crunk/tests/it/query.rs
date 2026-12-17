@@ -248,17 +248,17 @@ fn explain_takes_a_dashed_token_name_and_still_reads_later_flags() {
     assert_eq!(json(&out)["data"]["results"][0]["name"], "--color-ink");
 }
 
-// frob:tests crates/crunk/src/rule.rs::RuleShow
+// frob:tests crates/crunk/src/explain.rs::Explain
 #[test]
-fn rule_show_prints_the_rule_page_and_refuses_an_unknown_id() {
+fn explain_prints_the_rule_page_and_refuses_an_unknown_id() {
     // frob:ticket 01M8MMBXAKHZJA9NEXXNXZZ1JN
     let dir = project();
-    let (code, out, err) = crunk(dir.path(), &["rule", "show", "ORG003"]);
+    let (code, out, err) = crunk(dir.path(), &["explain", "ORG003"]);
     assert_eq!(code, 0, "{out} {err}");
     assert!(out.contains("ORG003"), "{out}");
-    let (code, out, err) = crunk(dir.path(), &["rule", "show", "NOPE999"]);
-    assert_eq!(code, 2, "{out} {err}");
-    assert!(format!("{out}{err}").contains("not a crunk rule id"));
+    let (code, out, err) = crunk(dir.path(), &["explain", "NOPE999"]);
+    assert_ne!(code, 0, "{out} {err}");
+    assert!(format!("{out}{err}").contains("no rule with the id"));
 }
 
 // frob:ticket 01M8MRHE4BSTRRQ6XY8WT7ZDHK

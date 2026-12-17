@@ -1,4 +1,4 @@
-//! `rule test|check|catalog|fmt|new|why`: the rule verbs frob and grimble both register, as one macro.
+//! `rule test|check|words|fmt|new|why`: the rule verbs frob and grimble both register, as one macro.
 //!
 //! The verb derive needs a literal `product = "..."`, so the shared source is a macro each product
 //! invokes once: [`rule_verbs!`](crate::rule_verbs).
@@ -11,7 +11,7 @@
 /// attaching the product's text rows (plain `with_rendered`, or colour-decorated).
 #[macro_export]
 macro_rules! rule_verbs {
-    ($product:literal, $render:path) => {
+    ($product:literal, $render:path, $schema:expr) => {
 
     use gob_path::Shown;
     use std::fmt::Write as _;
@@ -20,7 +20,7 @@ macro_rules! rule_verbs {
     use gob_cli::clap::{ArgMatches, Command as ClapCommand};
     use gob_cli::{CliError, Command, Context, Outcome, Payload};
     use $crate::gob_plan::verbs::catalog::{CatalogResult, lookup};
-    use $crate::gob_plan::verbs::check::{FileCheck, RuleCost, check_source};
+    use $crate::gob_plan::verbs::check::{FileCheck, RuleCost, check_source_with};
     use $crate::gob_plan::verbs::fmt::{Formatted, format_text};
     use $crate::gob_plan::verbs::test::{FileTest, test_file};
     use $crate::gob_plan::verbs::{Diag, discover_rules};
@@ -230,7 +230,7 @@ macro_rules! rule_verbs {
             let (base, paths) = rule_files(ctx, &self.paths)?;
             let (mut files, mut rows) = (Vec::new(), Vec::new());
             for path in paths {
-                let result = check_source(&path, &read_rule(&base, &path)?);
+                let result = check_source_with(&path, &read_rule(&base, &path)?, $schema);
                 rows.extend(diag_lines(&path, &result.diagnostics));
                 rows.extend(result.rules.iter().map(RuleCost::text));
                 files.push(result);
@@ -249,16 +249,16 @@ macro_rules! rule_verbs {
     /// Print a catalog word (kind, verb or flag), or list them all; an unknown word gets a suggestion.
     #[derive(Debug, Clone, Default, gob_cli::Command)]
     #[command(
-        verb = "rule catalog",
+        verb = "rule words",
         product = $product,
         idempotent = true,
         exits(ok, negative, usage, internal)
     )]
-    pub struct RuleCatalog {
+    pub struct RuleWords {
         word: Option<String>,
     }
 
-    /// `RuleCatalog` flags.
+    /// `RuleWords` flags.
     #[derive(Debug, Clone, clap::Args)]
     #[command(about = None, long_about = None)]
     struct CatalogArgs {
@@ -266,7 +266,7 @@ macro_rules! rule_verbs {
         word: Option<String>,
     }
 
-    impl Command for RuleCatalog {
+    impl Command for RuleWords {
         type Data = CatalogResult;
 
         fn configure(cmd: ClapCommand) -> ClapCommand {
@@ -285,7 +285,7 @@ macro_rules! rule_verbs {
                 let word = self.word.as_deref().unwrap_or_default();
                 let message = match &result.did_you_mean {
                     Some(near) => format!("unknown catalog word `{word}`; did you mean `{near}`?"),
-                    None => format!("unknown catalog word `{word}`; run `rule catalog` to list the words"),
+                    None => format!("unknown catalog word `{word}`; run `rule words` to list the words"),
                 };
                 return Err(CliError::Usage(message));
             }

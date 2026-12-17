@@ -128,7 +128,7 @@ impl Product for FrobProduct {
         let cli = cli
             .register::<crate::rule_cmd::RuleTest>()
             .register::<crate::rule_cmd::RuleCheck>()
-            .register::<crate::rule_cmd::RuleCatalog>()
+            .register::<crate::rule_cmd::RuleWords>()
             .register::<crate::rule_cmd::RuleFmt>()
             // frob:ticket 01M3ZX7HCQYMTNB9S8ANCZA04W
             .register::<crate::rule_cmd::RuleNew>()

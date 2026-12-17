@@ -47,7 +47,7 @@ never clean.
 ## Namespaces
 
 WEBSEC is a family of the pack, but its rule ids live in the SEC namespace (`SEC1xx`), so
-`grimble rule catalog` shows family `WEBSEC` with namespace `SEC`. WEBPERF server rules use
+`grimble rule words` shows family `WEBSEC` with namespace `SEC`. WEBPERF server rules use
 `WEBPERF2xx` (WEBPERF202 to WEBPERF204 are the first slice and read Python calls; other languages are NotApplicable or Unresolved, never clean), to stay clear of the markup rules `WEBPERF1xx` in crunk-web.
 
 The capability atoms `net` and `db` (with `db.query`, `db.exec`, `db.ddl`, `db.admin`, ticket

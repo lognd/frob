@@ -11,7 +11,6 @@
 pub mod ack;
 pub mod agent_review;
 pub mod baseline_cmd;
-pub mod compile_cmd;
 pub mod config_diff;
 pub mod config_for;
 pub mod doctor;
@@ -153,7 +152,6 @@ impl Product for GrimbleProduct {
             .register::<tutorial_cmd::Tutorial>()
             .register::<init::Init>()
             .register::<fmt_cmd::Fmt>()
-            .register::<compile_cmd::Compile>()
             // frob:ticket 01M3ZX7K04VN51PGCXT9DCYMWB
             .register::<config_for::ConfigFor>()
             .register::<exceptions::ExceptionsList>()
@@ -176,7 +174,7 @@ impl Product for GrimbleProduct {
             .register::<show_cmd::Trace>()
             .register::<rule_cmd::RuleTest>()
             .register::<rule_cmd::RuleCheck>()
-            .register::<rule_cmd::RuleCatalog>()
+            .register::<rule_cmd::RuleWords>()
             .register::<rule_cmd::RuleFmt>()
             // frob:ticket 01M3ZX7HCQYMTNB9S8ANCZA04W
             .register::<rule_cmd::RuleNew>()

@@ -92,6 +92,11 @@ fn files_under(dir: &Path) -> BTreeSet<String> {
 
 /// The Rust argv for a Python argv: `query --rule X` is `--only X`; `tokens --format X` is `--target X` (`--format` is global).
 fn translate(argv: &[String]) -> Vec<String> {
+    if argv.first().is_some_and(|a| a == "fix") {
+        let mut full = vec!["check".to_owned(), "--fix".to_owned()];
+        full.extend(argv.iter().skip(1).cloned());
+        return full;
+    }
     let tokens = argv.first().is_some_and(|a| a == "tokens");
     let query = argv.first().is_some_and(|a| a == "query");
     argv.iter()
@@ -186,6 +191,12 @@ pub fn replay(scenario: &str) -> Vec<Diff> {
         let full = translate(&argv);
         let call: Vec<&str> = full.iter().map(String::as_str).collect();
         let (code, _out, _err) = run_for_test(&crunk::cli(), &call, &cwd);
+        // The retired `fix` verb is `check --fix`: the check verdict (exit 1) is not the fix pass's.
+        let code = if argv.first().is_some_and(|a| a == "fix") && code == 1 {
+            0
+        } else {
+            code
+        };
         let want = read_json(&expected.join(format!("{num}.result.json")))["exit"]
             .as_i64()
             .expect("exit");

@@ -391,24 +391,37 @@ const GRL_RULE: &str = "rule NOPE001 \"no-dbg\" {
 }
 ";
 
+/// The `code message` of every diagnostic of the first file of a `rule check --json` envelope.
+fn diag_text(env: &serde_json::Value) -> String {
+    env["data"]["files"][0]["diagnostics"]
+        .as_array()
+        .map(|d| {
+            d.iter()
+                .map(|x| format!("{} {}", x["code"].as_str().unwrap_or(""), x["message"].as_str().unwrap_or("")))
+                .collect::<Vec<_>>()
+                .join("\n")
+        })
+        .unwrap_or_default()
+}
+
 // frob:ticket 01M4M5CQ9529KH526299QXXFVF
-// frob:tests crates/grimble/src/compile_cmd.rs::Compile
+// frob:tests crates/gob-product/src/rule_cmd.rs::rule_verbs
 #[test]
-fn compile_fails_on_an_unknown_kind() {
+fn rule_check_fails_on_an_unknown_kind() {
     let dir = repo();
     write(
         dir.path(),
         "rules/bad.grl",
         &GRL_RULE.replace("KIND", "tset"),
     );
-    let (code, env, err) = grimble(dir.path(), &["compile", "rules/bad.grl", "--json"]);
+    let (code, env, err) = grimble(dir.path(), &["rule", "check", "rules/bad.grl", "--json"]);
     assert_eq!(code, 1, "{env} {err}");
-    let report = env["data"]["files"][0]["report"].as_str().unwrap_or("");
+    let report = diag_text(&env);
     assert!(
-        report.contains("error[GRL001]: unknown kind `tset`"),
+        report.contains("GRL001") && report.contains("unknown kind `tset`"),
         "{report}"
     );
-    let (code, _, err) = grimble(dir.path(), &["compile", "--text"]);
+    let (code, _, err) = grimble(dir.path(), &["rule", "check", "--text"]);
     assert_eq!(code, 1);
     assert!(
         err.contains("GRL001"),
@@ -442,25 +455,24 @@ fn check_text_shows_the_policy_weakened_header() {
 }
 
 // frob:ticket 01M4M5CQ9529KH526299QXXFVF
-// frob:tests crates/grimble/src/compile_cmd.rs::Compile
+// frob:tests crates/gob-product/src/rule_cmd.rs::rule_verbs
 #[test]
-fn compile_passes_a_valid_file_silently() {
+fn rule_check_passes_a_valid_file_silently() {
     let dir = repo();
     write(
         dir.path(),
         "rules/ok.grl",
         &GRL_RULE.replace("KIND", "test"),
     );
-    let (code, env, err) = grimble(dir.path(), &["compile", "--json"]);
+    let (code, env, err) = grimble(dir.path(), &["rule", "check", "--json"]);
     assert_eq!(code, 0, "{env} {err}");
-    assert_eq!(env["data"]["files"][0]["errors"], 0);
-    assert_eq!(env["data"]["files"][0]["report"], "");
+    assert_eq!(diag_text(&env), "");
 }
 
 // frob:ticket 01M9BV35PXWC3JAX7WZV3KRF7V
-// frob:tests crates/grimble/src/compile_cmd.rs::text_rows
+// frob:tests crates/gob-product/src/rule_cmd.rs::rule_verbs
 #[test]
-fn compile_text_names_each_file_and_the_total() {
+fn rule_check_text_names_each_file_and_the_total() {
     let dir = repo();
     write(
         dir.path(),
@@ -468,25 +480,25 @@ fn compile_text_names_each_file_and_the_total() {
         &GRL_RULE.replace("KIND", "test"),
     );
     let cli = grimble::cli();
-    let (code, out, err) = run_for_test(&cli, &["compile", "--text"], dir.path());
+    let (code, out, err) = run_for_test(&cli, &["rule", "check", "--text"], dir.path());
     assert_eq!(code, 0, "{out} {err}");
-    assert!(out.contains("rules/ok.grl: ok"), "{out}");
-    assert!(out.contains("compiled 1 file(s)"), "{out}");
-    assert!(!out.contains("report:"), "{out}");
+    assert!(out.contains("NOPE001"), "{out}");
+    assert!(!out.contains("GRL0"), "{out}");
 }
 
 // frob:ticket 01M4M5CRRV5A6P5WHHVHXP981B
-// frob:tests crates/grimble/src/compile_cmd.rs::Compile
+// frob:tests crates/gob-product/src/rule_cmd.rs::rule_verbs
 #[test]
-fn compile_names_a_misspelt_config_column() {
+fn rule_check_names_a_misspelt_config_column() {
     let dir = repo();
     let rule = GRL_RULE
         .replace("KIND", "test")
+        .replace("  lang rust", "  lang rust\n  reads config")
         .replace("  example fire", "  find f: config.invariants.forbid_imports\n  report f \"x\" when f.frm == f.to\n\n  example fire");
     write(dir.path(), "rules/cfg.grl", &rule);
-    let (code, env, err) = grimble(dir.path(), &["compile", "rules/cfg.grl", "--json"]);
+    let (code, env, err) = grimble(dir.path(), &["rule", "check", "rules/cfg.grl", "--json"]);
     assert_eq!(code, 1, "{env} {err}");
-    let report = env["data"]["files"][0]["report"].as_str().unwrap_or("");
+    let report = diag_text(&env);
     assert!(
         report.contains("GRL001") && report.contains("unknown column `frm`"),
         "{report}"
@@ -494,12 +506,12 @@ fn compile_names_a_misspelt_config_column() {
 }
 
 // frob:ticket 01M4M5CRRV5A6P5WHHVHXP981B
-// frob:tests crates/grimble/src/compile_cmd.rs::Compile
+// frob:tests crates/gob-product/src/rule_cmd.rs::rule_verbs
 #[test]
-fn compile_accepts_a_real_config_column_and_flags_an_unknown_table() {
+fn rule_check_accepts_a_real_config_column_and_flags_an_unknown_table() {
     let dir = repo();
     let body = |path: &str, col: &str| {
-        GRL_RULE.replace("KIND", "test").replace(
+        GRL_RULE.replace("KIND", "test").replace("  lang rust", "  lang rust\n  reads config").replace(
             "  example fire",
             &format!(
                 "  find f: config.{path}\n  report f \"x\" when f.{col} == f.to\n\n  example fire"
@@ -511,16 +523,16 @@ fn compile_accepts_a_real_config_column_and_flags_an_unknown_table() {
         "rules/ok.grl",
         &body("invariants.forbid_imports", "from"),
     );
-    let (code, env, err) = grimble(dir.path(), &["compile", "rules/ok.grl", "--json"]);
+    let (code, env, err) = grimble(dir.path(), &["rule", "check", "rules/ok.grl", "--json"]);
     assert_eq!(code, 0, "{env} {err}");
     write(
         dir.path(),
         "rules/tbl.grl",
         &body("invariant.forbid_imports", "from"),
     );
-    let (code, env, _) = grimble(dir.path(), &["compile", "rules/tbl.grl", "--json"]);
+    let (code, env, _) = grimble(dir.path(), &["rule", "check", "rules/tbl.grl", "--json"]);
     assert_eq!(code, 1);
-    let report = env["data"]["files"][0]["report"].as_str().unwrap_or("");
+    let report = diag_text(&env);
     assert!(
         report.contains("unknown config key `invariant`"),
         "{report}"
@@ -528,10 +540,10 @@ fn compile_accepts_a_real_config_column_and_flags_an_unknown_table() {
 }
 
 // frob:ticket 01M4M5CRRV5A6P5WHHVHXP981B
-// frob:tests crates/grimble/src/compile_cmd.rs::schema_from_text
+// frob:tests crates/grimble/src/rule_cmd.rs::schema_from_text
 #[test]
 fn a_malformed_or_empty_schema_turns_config_checking_off() {
-    use grimble::compile_cmd::schema_from_text;
+    use grimble::rule_cmd::schema_from_text;
     assert!(schema_from_text("{not json").is_none());
     assert!(schema_from_text("{}").is_none());
     let shipped = std::fs::read_to_string(schemas_dir().join("config.json")).unwrap();

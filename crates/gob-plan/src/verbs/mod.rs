@@ -1,4 +1,4 @@
-//! The library behind the `rule test`, `rule check`, `rule catalog` and `rule fmt` verbs
+//! The library behind the `rule test`, `rule check`, `rule words` and `rule fmt` verbs
 //! (docs/design/shared/grl-spec.md section 11): every product registers thin commands over these functions.
 //!
 //! Each function takes rule text and returns plain serializable data plus the lines the text view
@@ -68,7 +68,17 @@ pub struct Diag {
 // frob:ticket 01M973MDV943D07Y7NKH81A7VV
 /// Parse and check one rule file: the located diagnostics, and whether any is an error.
 pub fn diagnostics(path: &str, source: &str) -> (Vec<Diag>, bool) {
-    let found = crate::check::compile_diagnostics(path, source);
+    diagnostics_with(path, source, None)
+}
+
+// frob:ticket 01MA2PVHT3TA0S6SRYQ1Q38789
+/// [`diagnostics`] with the `config.*` relations typed from `schema` (`None` leaves them unchecked).
+pub fn diagnostics_with(
+    path: &str,
+    source: &str,
+    schema: Option<&crate::catalog::ConfigSchema>,
+) -> (Vec<Diag>, bool) {
+    let found = crate::check::compile_diagnostics_with(path, source, schema);
     let text = SourceText::new(source.to_owned()).ok();
     let mut has_error = false;
     let diags = found

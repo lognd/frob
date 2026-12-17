@@ -43,11 +43,11 @@ the `crunk-check` crate with the rule set listed in [the rules index](../referen
 | `crunk snapshot` | no | Solves the same cells and compares them with the baselines under `--baselines` (default `design/baselines`). A missing baseline fails naming its path; a differing one lists each changed node id with field deltas. `--update` writes only the baselines whose bytes changed. |
 | `crunk stamp [ID...]` | no | Writes `content_hash` into `ready` and `completed` screen files (the hash folds in the resolved value of every token), keeping comments, key order and line endings. Draft screens are skipped and an unknown id is refused. `--dry-run` previews. |
 | `crunk init [--preset default\|mono] [--force]` | no | Scaffolds `crunk.toml` (the preset plus detected `[jsx]` and `[tailwind]` sections), the `[org] buckets` directories under `css_root`, a starter `base/reset.css` and the token files; the result passes `crunk check`. An existing `crunk.toml` is a usage error (exit 2) without `--force`. |
-| `crunk fix [--dry-run]` | yes | Applies the machine-applicable (Tier A) fixes of `crunk check` to stylesheets; `--dry-run` prints the diff and writes nothing. |
+| `crunk check --fix [--dry-run]` | yes | Applies the machine-applicable (Tier A) fixes of `crunk check` to stylesheets; `--dry-run` prints the diff and writes nothing. |
 | `crunk review` | yes | Lists the screen states that need a human review and what changed since the last ack. |
 | `crunk ack [SUBJECT]...` | yes | Records a human review of screen states (`screen/<id>/<state>` or a screen id) into `crunk.lock`; needs a terminal unless `--non-interactive`; `--dry-run` reports only. |
 | `crunk status ID [ready]` | yes | Without a target reports `draft`, `ready` or `changed` and marks a handed-off screen whose content moved as `changed`. `ready` refuses, naming every reason, while the screen has an open blocking comment (`design/review/*.toml`), a stale export, no code mapping (`sources`) or red lints; otherwise it records the content hash as a `[[ready]]` row in `crunk.lock` and locks the screen file. Comments anchored to a deleted state are reported as orphaned and never block. Never writes a human ack. `--dry-run` previews. |
-| `crunk rule catalog` | yes | Lists the std pack rules that `[packs]` in `crunk.toml` switches on. |
+| `crunk rule list` | yes | Lists the std pack rules that `[packs]` in `crunk.toml` switches on. |
 | `crunk schema` | no | Built-in: the JSON Schema of a verb's output. |
 
 Query output is the gob envelope: `data` holds `{kind, results}` (`query`), `{buckets, strays}` (`map`)
@@ -156,7 +156,7 @@ waiver applies, the severity at the release gate) are `crunk_rules::family::FAMI
 - `[lint]` of `crunk.toml` sets a rule to `error` or `off`; `off` drops the rule's findings. crunk has no
   warning level: `"warn"` is still accepted but is read as `error` (findings fail the run, and
   `check` notes it in its warnings), and `--fail-on warn` is refused. A key is a rule id (`GX002 = "off"`) or a whole family (`GX = "off"`); a rule's own entry beats
-  its family's. `crunk explain GX002` (or `crunk rule show GX002`) prints the rule page.
+  its family's. `crunk explain GX002` prints the rule page.
 - The gamepad rules (GX002 to GX005) apply only to a project that declares a `[game]` table; a web
   project gets no focus-graph findings. A flow transition names a screen (`cart`) and joins that
   screen's state scenes (`cart.default`, `cart.empty`).
@@ -287,7 +287,7 @@ the generated-module runner are follow-up work.
 
 The `crunk-web` std pack holds crunk's web markup and asset rules in GRL (design D89). It is
 opt-in: the `[packs] crunk_web` switch is off by default, and `crunk_check::packs::PacksSwitch`
-is read from `crunk.toml` by `crunk_spec` (`DesignSpec::packs`) and listed by `crunk rule catalog`.
+is read from `crunk.toml` by `crunk_spec` (`DesignSpec::packs`) and listed by `crunk rule list`.
 
 ### Families
 
@@ -359,7 +359,7 @@ exist (the exit code 1 carries the verdict); gate CI on the exit code, not on `o
 ### Embedding and lock
 
 `crates/crunk-check/src/packs.rs` embeds the manifest and rules with `include_str!`.
-`packs::plans()` compiles them, `packs::catalog()` yields the `crunk rule catalog` rows
+`packs::plans()` compiles them, `packs::catalog()` yields the `crunk rule list` rows
 (pack, family, rule; empty when the switch is off), and `packs::locked(root)` returns the lock
 entry after `verify_tree(root)` confirms the tree on disk equals the embedded sources. The lock
 digest is the gob-packs tree digest of `packs/crunk-web`.

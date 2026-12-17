@@ -73,7 +73,7 @@ fn the_message_names_the_property_the_bracket_and_the_nearest_step() {
     assert_eq!(found.len(), 1, "{found:?}");
     assert_eq!(
         found[0].message,
-        "margin: 13px is off the scale; between var(--space-12) and var(--space-16); nearest is var(--space-12) (suggestion only: `crunk fix` does not apply it, edit it by hand)"
+        "margin: 13px is off the scale; between var(--space-12) and var(--space-16); nearest is var(--space-12) (suggestion only: `crunk check --fix` does not apply it, edit it by hand)"
     );
     assert_eq!(found[0].severity, Severity::Error);
     let far = support::run::<Space001>(&css(".a { margin: 14px; }\n"));

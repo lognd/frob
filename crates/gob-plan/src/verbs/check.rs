@@ -1,6 +1,6 @@
 //! `rule check`: compile a rule file and print each rule's cost class and prefilter.
 
-use super::{Diag, diagnostics, parse_clean};
+use super::{Diag, diagnostics_with, parse_clean};
 use crate::lower::lower_rule;
 use crate::plan::{CostClass, Provenance};
 
@@ -56,7 +56,17 @@ fn cost_word(c: CostClass) -> String {
 // frob:ticket 01M973MDV943D07Y7NKH81A7VV
 /// Compile one rule file.
 pub fn check_source(path: &str, source: &str) -> FileCheck {
-    let (mut diags, has_error) = diagnostics(path, source);
+    check_source_with(path, source, None)
+}
+
+// frob:ticket 01MA2PVHT3TA0S6SRYQ1Q38789
+/// [`check_source`] with the `config.*` relations typed from `schema` (`None` leaves them unchecked).
+pub fn check_source_with(
+    path: &str,
+    source: &str,
+    schema: Option<&crate::catalog::ConfigSchema>,
+) -> FileCheck {
+    let (mut diags, has_error) = diagnostics_with(path, source, schema);
     let mut rules = Vec::new();
     if !has_error && let Some(file) = parse_clean(path, source) {
         for rule in &file.rules {

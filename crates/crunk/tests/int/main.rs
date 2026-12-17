@@ -145,8 +145,8 @@ fn assert_golden_declarations(out: &str) {
 #[test]
 fn int_05_fixes_pipeline() {
     let dir = scaffold();
-    let (dry, _) = crunk(dir.path(), &["fix", "--dry-run", "--json"]);
-    let (fix, _) = crunk(dir.path(), &["fix", "--json"]);
+    let (dry, _) = crunk(dir.path(), &["check", "--fix", "--dry-run", "--json"]);
+    let (fix, _) = crunk(dir.path(), &["check", "--fix", "--json"]);
     let (check, out) = crunk(dir.path(), &["check", "--json"]);
     assert_eq!(
         (dry, fix),

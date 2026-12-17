@@ -1,4 +1,4 @@
-//! `crunk rule catalog` end to end: the `[packs] crunk_web` switch gates the pack rows.
+//! `crunk rule list` end to end: the `[packs] crunk_web` switch gates the pack rows.
 
 // frob:ticket 01M50AQ6XHV6Z8GS0V8J66M9GD
 
@@ -18,14 +18,14 @@ fn catalog(dir: &Path) -> Value {
     let out = Command::cargo_bin("crunk")
         .expect("crunk binary")
         .current_dir(dir)
-        .args(["rule", "catalog", "--json"])
+        .args(["rule", "list", "--json"])
         .output()
         .expect("runs");
     let text = String::from_utf8_lossy(&out.stdout).into_owned();
     serde_json::from_str(&text).unwrap_or_else(|e| panic!("{e}: {text}"))
 }
 
-// frob:tests crates/crunk/src/rule.rs::RuleCatalog
+// frob:tests crates/crunk/src/rule.rs::RuleList
 #[test]
 fn the_catalog_is_empty_until_crunk_web_is_switched_on() {
     let off = catalog(project("").path());
@@ -36,7 +36,7 @@ fn the_catalog_is_empty_until_crunk_web_is_switched_on() {
     );
 }
 
-// frob:tests crates/crunk/src/rule.rs::RuleCatalog
+// frob:tests crates/crunk/src/rule.rs::RuleList
 #[test]
 fn the_catalog_is_empty_until_crunk_web_is_switched_on_part_2() {
     let off = catalog(project("[packs]\ncrunk_web = false\n").path());
@@ -48,14 +48,14 @@ fn the_catalog_is_empty_until_crunk_web_is_switched_on_part_2() {
 }
 
 // frob:ticket 01M9R5HDFZVR3Y36PGRJT5J6NH
-// frob:tests crates/crunk/src/rule.rs::RuleCatalog
+// frob:tests crates/crunk/src/rule.rs::RuleList
 #[test]
 fn an_empty_catalog_says_the_core_rules_are_still_enforced() {
     let dir = project("");
     let out = Command::cargo_bin("crunk")
         .expect("crunk binary")
         .current_dir(dir.path())
-        .args(["rule", "catalog", "--text"])
+        .args(["rule", "list", "--text"])
         .output()
         .expect("runs");
     let text = String::from_utf8_lossy(&out.stdout).into_owned();
@@ -63,7 +63,7 @@ fn an_empty_catalog_says_the_core_rules_are_still_enforced() {
     assert!(text.contains("crunk explain"), "{text}");
 }
 
-// frob:tests crates/crunk/src/rule.rs::RuleCatalog
+// frob:tests crates/crunk/src/rule.rs::RuleList
 #[test]
 fn the_catalog_lists_the_pack_rules_when_crunk_web_is_on() {
     let on = catalog(project("[packs]\ncrunk_web = true\n").path());

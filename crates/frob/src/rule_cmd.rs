@@ -1,4 +1,4 @@
-//! `rule test`, `rule check`, `rule catalog`, `rule fmt` and `rule new`: thin verbs over `gob_product::rule_verbs`.
+//! `rule test`, `rule check`, `rule words`, `rule fmt` and `rule new`: thin verbs over `gob_product::rule_verbs`.
 
 // frob:ticket 01M6EXZE3ARQ1855G1KSNCFGZ5
 use crate::pretty::PrettyExt;
@@ -8,4 +8,4 @@ fn render<T>(payload: gob_cli::Payload<T>, rows: Vec<String>) -> gob_cli::Payloa
     payload.with_pretty(rows)
 }
 
-gob_product::rule_verbs!("frob", render);
+gob_product::rule_verbs!("frob", render, None);

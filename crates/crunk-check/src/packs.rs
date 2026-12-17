@@ -118,7 +118,7 @@ pub struct PacksSwitch {
     pub crunk_web: bool,
 }
 
-/// One `crunk rule catalog` row of the pack: a family and its rule.
+/// One `crunk rule list` row of the pack: a family and its rule.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CatalogRow {
     /// The pack name.
@@ -177,7 +177,7 @@ pub fn rule_page(id: &str) -> Option<(String, String)> {
     gob_packs::page::rule_page(&RULES, id)
 }
 
-/// The pack's `crunk rule catalog` rows (empty when the switch is off), one per rule.
+/// The pack's `crunk rule list` rows (empty when the switch is off), one per rule.
 ///
 /// # Errors
 /// [`PackBuildError`] if the pack does not compile.

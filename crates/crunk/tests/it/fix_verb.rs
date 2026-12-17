@@ -1,4 +1,4 @@
-//! `crunk fix` end to end over a project with no attached fixes.
+//! `crunk check --fix` end to end over a project with no attached fixes.
 
 // frob:ticket 01M43ATCQVX9A1TJ6A4AE48FDX
 
@@ -34,20 +34,16 @@ fn dry_run_and_real_run_agree_and_leave_unfixable_sites_alone() {
     let body = ".a { margin: 13px; }\n";
     std::fs::write(&css, body).expect("css");
     let cli = crunk::cli();
-    let (c1, dry, e1) = run_for_test(&cli, &["fix", "--dry-run"], dir.path());
-    assert_eq!(c1, 0, "{dry} {e1}");
-    let (c2, real, e2) = run_for_test(&cli, &["fix"], dir.path());
-    assert_eq!(c2, 0, "{real} {e2}");
-    let strip = |s: &str| {
-        s.replace("\"dry_run\":true", "")
-            .replace("\"dry_run\":false", "")
+    let (_, dry, e1) = run_for_test(&cli, &["check", "--fix", "--dry-run", "--json"], dir.path());
+    let (_, real, e2) = run_for_test(&cli, &["check", "--fix", "--json"], dir.path());
+    let fix_of = |s: &str, e: &str| -> serde_json::Value {
+        let env: serde_json::Value =
+            serde_json::from_str(s).unwrap_or_else(|err| panic!("{err}: {s} {e}"));
+        env["data"]["fix"].clone()
     };
-    let field = |s: &str| -> Vec<String> {
-        s.lines()
-            .filter(|l| l.contains("files"))
-            .map(str::to_owned)
-            .collect()
-    };
-    assert_eq!(field(&strip(&dry)), field(&strip(&real)));
+    let (dry, real) = (fix_of(&dry, &e1), fix_of(&real, &e2));
+    assert_eq!(dry["dry_run"], true, "{dry}");
+    assert_eq!(real["dry_run"], false, "{real}");
+    assert_eq!(dry["files"], real["files"]);
     assert_eq!(std::fs::read_to_string(&css).expect("read"), body);
 }

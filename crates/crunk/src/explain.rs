@@ -89,7 +89,7 @@ fn not_found_message(name: &str) -> String {
         && name.len() > letters
         && name.bytes().skip(letters).all(|b| b.is_ascii_digit());
     if rule_shaped {
-        format!("explain: no rule with the id '{name}'; `crunk rule catalog` lists the pack rules")
+        format!("explain: no rule with the id '{name}'; `crunk rule list` lists the pack rules")
     } else {
         format!("explain: token name not found among the project's exported tokens: '{name}'")
     }

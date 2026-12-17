@@ -73,7 +73,7 @@ and [crunk](../reference/cli/crunk.md) (generated). New to frob? Start with
 | `grimble why TARGET` | A finding or a pass is a surprise: explains why the call site `file:line` or the symbol `file::symbol` is allowed or denied. |
 | `grimble graph`, `grimble show --prose SCENARIO` | `graph` exports the model graph with design status and obligations; `show --prose` renders a planning scenario as numbered English steps for PMs and designers. |
 | `grimble config [--for FILE]`, `grimble config diff` | Which packs and rules apply to a file and the `grimble.toml` line that switched each pack on; `diff` compares the policy at `--base` with `--head`. |
-| `grimble compile [PATH]...` | Compile `.grl` rule files (default: every one under the workspace) and print the compiler report; exit 1 on an error. `grimble rule test\|check\|fmt\|new\|why\|catalog` build and debug your own rules. |
+| `grimble rule test\|check\|fmt\|new\|why\|words` | Build and debug your own `.grl` rules; `rule check` compiles them (default: every one under the workspace) and exits 1 on an error. |
 | `grimble schema` | Print the JSON schema of the output envelope and of every config table; `--schema` on any verb prints that verb's data schema. |
 | `grimble status`, `grimble matrix` | Grant count and breadth per node with the delta since the lock; the capability matrix. |
 

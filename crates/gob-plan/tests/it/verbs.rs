@@ -1,4 +1,4 @@
-//! The library behind `rule test`, `rule check`, `rule catalog` and `rule fmt`.
+//! The library behind `rule test`, `rule check`, `rule words` and `rule fmt`.
 
 // frob:ticket 01M3ZX7FCFBJSWMTZGCQMW7215
 

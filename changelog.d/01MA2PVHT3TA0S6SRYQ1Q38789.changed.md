@@ -1,0 +1,1 @@
+The shared `rule` verbs agree across products: `rule catalog` is now `rule words` (frob, grimble) and `crunk rule list`; `crunk rule show` and `crunk fix` are removed (`crunk explain RULE` prints a rule page, `crunk check --fix [--dry-run]` applies fixes); grimble `compile` is removed (`grimble rule check` checks a GRL file, config columns included).

@@ -124,6 +124,19 @@ struct GateArgs {
         help = "Allow `[tailwind] engine = \"node\"` to execute the repository's Tailwind JavaScript (also CRUNK_TRUST_NODE_TAILWIND=1); only for repositories you trust"
     )]
     trust_node_tailwind: bool,
+    // frob:ticket 01MA2PVHT3TA0S6SRYQ1Q38789
+    #[arg(
+        long,
+        help = "Apply the machine-applicable (Tier A) stylesheet fixes first, then check; the fixes are reported under fix"
+    )]
+    fix: bool,
+    // frob:ticket 01MA2PVHT3TA0S6SRYQ1Q38789
+    #[arg(
+        long,
+        requires = "fix",
+        help = "With --fix: compute the same diff and write nothing"
+    )]
+    dry_run: bool,
 }
 
 // frob:ticket 01M9R5FJNNZG9SGN75075G7HWS
@@ -172,6 +185,11 @@ impl Product for CrunkProduct {
         } else {
             opts.only.clone()
         };
+        // frob:ticket 01MA2PVHT3TA0S6SRYQ1Q38789
+        let fixed = match gate_args.as_ref().filter(|a| a.fix) {
+            Some(a) => Some(fix::apply(root, a.dry_run)?),
+            None => None,
+        };
         let run = crunk_check::run_to_tier(
             root,
             &crunk_check::CheckOptions {
@@ -199,6 +217,9 @@ impl Product for CrunkProduct {
         )
         .map(|run| {
             let mut document = crunk_check::sibling_document(&run);
+            if let Some(fixed) = &fixed {
+                document["fix"] = serde_json::to_value(fixed).unwrap_or(Value::Null);
+            }
             match report_kind.as_deref() {
                 Some("markdown") => {
                     document["report_markdown"] =
@@ -266,14 +287,12 @@ impl Product for CrunkProduct {
             .register::<outline::Outline>()
             .register::<guidelines::Guidelines>()
             .register::<explain::Explain>()
-            .register::<rule::RuleCatalog>()
-            .register::<rule::RuleShow>()
+            .register::<rule::RuleList>()
             .register::<preview::Preview>()
             .register::<diff::Diff>()
             .register::<render::Render>()
             .register::<snapshot::Snapshot>()
             .register::<init::Init>()
-            .register::<fix::Fix>()
             .register::<gallery::GalleryCheck>()
             .register::<gallery::GalleryEnumerate>()
             .register::<gallery::GalleryRender>()

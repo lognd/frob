@@ -75,7 +75,7 @@ pub const RULES: [(&str, &str); 13] = [
     ),
 ];
 
-/// One `grimble rule catalog` row of the pack: a family, its namespace and its rule.
+/// One `grimble rule words` row of the pack: a family, its namespace and its rule.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CatalogRow {
     /// The pack name.
@@ -120,7 +120,7 @@ fn namespace_of(rule: &str) -> &str {
     rule.trim_end_matches(|c: char| c.is_ascii_digit())
 }
 
-/// The pack's `grimble rule catalog` rows, one per rule.
+/// The pack's `grimble rule words` rows, one per rule.
 ///
 /// # Errors
 /// [`PackBuildError`] if the pack does not compile.

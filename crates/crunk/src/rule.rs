@@ -1,4 +1,4 @@
-//! `rule catalog`: the std pack rules the project's `[packs]` switches turn on.
+//! `rule list`: the std pack rules the project's `[packs]` switches turn on.
 
 // frob:ticket 01M50AQ6XHV6Z8GS0V8J66M9GD
 
@@ -10,7 +10,7 @@ use serde::Serialize;
 
 use crate::PRODUCT;
 
-/// One `rule catalog` row: the pack, its family and the rule id.
+/// One `rule list` row: the pack, its family and the rule id.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct PackRuleRow {
     /// The pack name.
@@ -31,9 +31,9 @@ impl From<CatalogRow> for PackRuleRow {
     }
 }
 
-/// Output of `rule catalog`.
+/// Output of `rule list`.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
-pub struct RuleCatalogData {
+pub struct RuleListData {
     /// Pack rules enabled by `[packs]`, in pack order (empty when every pack is off).
     pub packs: Vec<PackRuleRow>,
 }
@@ -41,12 +41,12 @@ pub struct RuleCatalogData {
 /// List the std pack rules that `[packs]` in crunk.toml switches on.
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
-    verb = "rule catalog",
+    verb = "rule list",
     product = "crunk",
     idempotent = true,
     exits(ok, refused, usage, internal)
 )]
-pub struct RuleCatalog;
+pub struct RuleList;
 
 /// The pack switches a loaded spec declares.
 fn switch_of(spec: &crunk_spec::DesignSpec) -> PacksSwitch {
@@ -55,8 +55,8 @@ fn switch_of(spec: &crunk_spec::DesignSpec) -> PacksSwitch {
     }
 }
 
-impl Command for RuleCatalog {
-    type Data = RuleCatalogData;
+impl Command for RuleList {
+    type Data = RuleListData;
 
     fn configure(cmd: gob_cli::clap::Command) -> gob_cli::clap::Command {
         cmd
@@ -67,7 +67,7 @@ impl Command for RuleCatalog {
     }
 
     // frob:ticket 01M9R5HDFZVR3Y36PGRJT5J6NH
-    fn run(&self, ctx: &Context) -> Outcome<RuleCatalogData> {
+    fn run(&self, ctx: &Context) -> Outcome<RuleListData> {
         let root = gob_product::workspace::locate_root(PRODUCT, &ctx.cwd);
         let spec = crunk_spec::load_spec(&root).map_err(|e| {
             Refusal::new(
@@ -85,7 +85,7 @@ impl Command for RuleCatalog {
             )
         })?;
         let packs: Vec<PackRuleRow> = rows.into_iter().map(PackRuleRow::from).collect();
-        tracing::info!(rules = packs.len(), "rule catalog built");
+        tracing::info!(rules = packs.len(), "rule list built");
         let mut lines: Vec<String> = packs
             .iter()
             .map(|r| format!("{:<10} {:<8} {}", r.pack, r.family, r.rule))
@@ -96,12 +96,12 @@ impl Command for RuleCatalog {
                     .to_owned(),
             );
         }
-        Ok(Payload::new(RuleCatalogData { packs }).with_rendered(lines))
+        Ok(Payload::new(RuleListData { packs }).with_rendered(lines))
     }
 }
 
 // frob:ticket 01M8MMBXAKHZJA9NEXXNXZZ1JN
-/// One rule's documentation: what `rule show ID` and `explain ID` print.
+/// One rule's documentation: what `explain ID` prints.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct RuleDoc {
     /// The rule id (`TOKEN004`).
@@ -179,54 +179,4 @@ fn without_html_comments(page: &str) -> Vec<String> {
         kept.push(line.to_owned());
     }
     kept
-}
-
-// frob:ticket 01M8MMBXAKHZJA9NEXXNXZZ1JN
-/// Print the documentation page of one rule.
-#[derive(Debug, Clone, Default, gob_cli::Command)]
-#[command(
-    verb = "rule show",
-    product = "crunk",
-    idempotent = true,
-    exits(ok, usage, internal)
-)]
-pub struct RuleShow {
-    id: String,
-}
-
-/// `RuleShow` flags.
-#[derive(Debug, Clone, clap::Args)]
-#[command(about = None, long_about = None)]
-struct ShowArgs {
-    #[arg(
-        required = true,
-        value_name = "ID",
-        help = "The rule id, such as TOKEN004"
-    )]
-    id: String,
-}
-
-impl Command for RuleShow {
-    type Data = RuleDoc;
-
-    fn configure(cmd: gob_cli::clap::Command) -> gob_cli::clap::Command {
-        gob_cli::augment::<ShowArgs>(cmd)
-    }
-
-    fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
-        let a = gob_cli::parse::<ShowArgs>(m)?;
-        Ok(Self { id: a.id })
-    }
-
-    fn run(&self, _ctx: &Context) -> Outcome<RuleDoc> {
-        let doc = rule_doc(&self.id).ok_or_else(|| {
-            CliError::Usage(format!(
-                "rule show: `{}` is not a crunk rule id (docs/reference/rules/README.md lists them)",
-                self.id
-            ))
-        })?;
-        tracing::info!(rule = %doc.id, "rule documentation shown");
-        let lines = rule_doc_lines(&doc);
-        Ok(Payload::new(doc).with_rendered(lines))
-    }
 }

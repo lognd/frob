@@ -22,13 +22,13 @@ use crate::grl::ast::{
 
 /// The catalog line every unknown-word diagnostic ends with.
 /// The rule-authoring command the catalog help names. It is a constant, not a literal in the
-/// message, because the `rule catalog` verb lands with ~QMW7215 and the remedy-lint
+/// message, because the `rule words` verb lands with ~QMW7215 and the remedy-lint
 /// (`crates/frob/tests/remedies.rs`) rejects a message that names a command the CLI lacks.
 const AUTHORING_CLI: &str = "grimble";
 
 /// The help line every unknown-word diagnostic ends with.
 fn catalog_help() -> String {
-    format!("`{AUTHORING_CLI} rule catalog` lists every kind, field and relation")
+    format!("`{AUTHORING_CLI} rule words` lists every kind, field and relation")
 }
 
 /// The innermost construct that uses variables without binding them.
