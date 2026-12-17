@@ -8,8 +8,8 @@ points = 3
 parent = "01M7ET180AEP11G148VAGD0PHX"
 reporter = "lognd"
 created = "2026-11-15T06:21:33Z"
-updated = "2026-12-17T19:07:49Z"
-labels = ["no-story"]
+updated = "2026-12-17T19:08:22Z"
+labels = ["no-story", "no-criteria"]
 
 [[acceptance]]
 text = "requirement r1 { text; priority; } parses"
