@@ -114,7 +114,15 @@ fn spec_path(base: &str, spec: &toml::Value) -> Option<String> {
 
 /// Adds the path entries of `[workspace.dependencies]` and `[patch.*]`/`[replace]` of the manifest at `dir`.
 // frob:ticket 01MA0G55APP2PBADSJV1707WNY
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 pub(crate) fn add_resolvers(dir: &str, table: &toml::Table, out: &mut Resolvers) {
+    add_workspace_deps(dir, table, out);
+    add_patches(dir, table, out);
+}
+
+/// Adds the path entries of `[workspace.dependencies]` of the manifest at `dir`.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn add_workspace_deps(dir: &str, table: &toml::Table, out: &mut Resolvers) {
     let ws = table
         .get("workspace")
         .and_then(|w| w.get("dependencies"))
@@ -127,6 +135,11 @@ pub(crate) fn add_resolvers(dir: &str, table: &toml::Table, out: &mut Resolvers)
                 .insert(name.clone(), p);
         }
     }
+}
+
+/// Adds the path entries of `[patch.*]` and `[replace]` of the manifest at `dir`.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn add_patches(dir: &str, table: &toml::Table, out: &mut Resolvers) {
     let patches = table
         .get("patch")
         .and_then(toml::Value::as_table)

@@ -282,9 +282,10 @@ fn a_test_attribute_lookalike_is_prod_unless_pinned() {
     );
 }
 
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 // frob:tests crates/gob-symbols/src/test_scope/mod.rs::classify
 #[test]
-fn an_unreached_file_and_a_macro_declared_module_stay_prod() {
+fn an_unreached_file_stays_prod() {
     let files = tree(&[
         ("Cargo.toml", LIB),
         ("src/lib.rs", "pub fn api() {}\n"),
@@ -297,6 +298,12 @@ fn an_unreached_file_and_a_macro_declared_module_stay_prod() {
             .iter()
             .any(|u| u.path == "src/stray.rs" && u.reason == ScopeUndecidedReason::Unreached)
     );
+}
+
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+// frob:tests crates/gob-symbols/src/test_scope/mod.rs::classify
+#[test]
+fn a_macro_declared_module_stays_prod() {
     let files = tree(&[
         ("Cargo.toml", LIB),
         (

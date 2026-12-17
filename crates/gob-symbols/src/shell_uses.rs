@@ -651,13 +651,21 @@ mod tests {
 
     // frob:ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ
     // frob:tests crates/gob-symbols/src/canon.rs::path_uses
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
     #[test]
-    fn nesting_past_the_depth_limit_fails_closed() {
+    fn nesting_up_to_the_depth_limit_is_followed() {
         // four layers are followed: the fourth script's curl is seen
         let four = r#"bash -c 'sh -c "bash -c \"sh -c curl\""'"#;
         let p = spawn_paths(four);
         assert!(p.iter().any(|(p, _)| p == "sh.curl"), "{p:?}");
         assert!(!p.iter().any(|(p, _)| p == POISON_ARBITRARY), "{p:?}");
+    }
+
+    // frob:ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    // frob:tests crates/gob-symbols/src/canon.rs::path_uses
+    #[test]
+    fn nesting_past_the_depth_limit_fails_closed() {
         let deep = crate::shell_uses::spawn_uses(
             "bash",
             &[Some("-c".to_owned()), Some("curl x".to_owned())],

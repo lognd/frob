@@ -305,10 +305,16 @@ mod tests {
         assert_eq!(names("typescript", src), ["f"]);
     }
 
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
     #[test]
     fn an_alias_of_an_item_is_decided_and_an_alias_of_a_parameter_is_not() {
         let src = "fn a(h: fn()) {\n    let f = std::fs::remove_file;\n    let g = helper;\n    let k = h;\n    let m = g;\n}\n";
         assert_eq!(names("rust", src), ["f", "g", "m"]);
+    }
+
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    #[test]
+    fn a_python_alias_of_an_import_or_builtin_is_decided_and_of_a_parameter_is_not() {
         let src = "import os\ndef a(c, p):\n    w = os.system\n    o = open\n    q = p.run\n";
         assert_eq!(names("python", src), ["o", "w"]);
     }

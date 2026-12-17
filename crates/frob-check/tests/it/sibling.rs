@@ -506,14 +506,25 @@ fn runs(counter: &Path) -> usize {
         .count()
 }
 
+/// A [`ledger_repo`] whose fake sibling is valid on the open ticket and counts its runs in `counter`.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn counted_ledger_repo(counter: &Path) -> (tempfile::TempDir, String, String) {
+    ledger_repo(|open, _| {
+        format!(
+            "valid {open} {}",
+            counter.display().to_string().replace('\\', "/")
+        )
+    })
+}
+
 // frob:ticket 01MA0KCFEF38XHNK7M3XZ08D7A
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 // frob:tests crates/frob-check/src/product.rs::sibling_request
 #[test]
 fn a_land_ticket_run_asks_what_the_head_run_asks_so_the_head_run_reuses_the_document() {
     let counts = tempfile::tempdir().expect("tempdir");
     let counter = counts.path().join("runs");
-    let shown = counter.display().to_string().replace('\\', "/");
-    let (dir, open, _) = ledger_repo(|open, _| format!("valid {open} {shown}"));
+    let (dir, open, _) = counted_ledger_repo(&counter);
     let scoped = run(
         dir.path(),
         &CheckOptions {
@@ -545,13 +556,13 @@ fn a_land_ticket_run_asks_what_the_head_run_asks_so_the_head_run_reuses_the_docu
 }
 
 // frob:ticket 01MA0KCFEF38XHNK7M3XZ08D7A
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 // frob:tests crates/frob-check/src/product.rs::sibling_request
 #[test]
 fn a_plain_ticket_run_still_scopes_the_sibling_and_the_full_run_runs_it_again() {
     let counts = tempfile::tempdir().expect("tempdir");
     let counter = counts.path().join("runs");
-    let shown = counter.display().to_string().replace('\\', "/");
-    let (dir, open, _) = ledger_repo(|open, _| format!("valid {open} {shown}"));
+    let (dir, open, _) = counted_ledger_repo(&counter);
     let scoped = run(
         dir.path(),
         &CheckOptions {

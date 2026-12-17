@@ -280,10 +280,19 @@ fn unit_in<'c>(code: &'c Code, test: &str) -> Option<(String, &'c FileSymbols, S
 /// The runner test unit a title hit (`file::[suite > title]`) names: the one TypeScript test unit of the file
 /// named for the last title; `None` when there is none or more than one, so the verdict stays unknown.
 // frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 fn title_unit<'s>(sym: &'s FileSymbols, test: &str) -> Option<&'s gob_symbols::SymbolRecord> {
     let titles = test.rsplit_once("::[")?.1.strip_suffix(']')?;
     let last = titles.rsplit(" > ").next()?.trim();
-    let want = gob_symbols::test_unit_name("case", last);
+    only_test_unit_named(sym, &gob_symbols::test_unit_name("case", last))
+}
+
+/// The one TypeScript test unit of `sym` named `want`; `None` when there is none or more than one.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn only_test_unit_named<'s>(
+    sym: &'s FileSymbols,
+    want: &str,
+) -> Option<&'s gob_symbols::SymbolRecord> {
     let mut hits = sym.symbols.iter().filter(|r| {
         gob_symbols::is_typescript_test_fn(r) && r.symref.name().unwrap_or_default() == want
     });

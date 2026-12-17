@@ -1035,17 +1035,30 @@ mod tests {
         assert!(uses(src).iter().any(|u| u.path == "ps.Write-Host"));
     }
 
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    // frob:tests crates/gob-symbols/src/powershell_uses.rs::scan
+    #[test]
+    fn a_function_defined_before_the_call_shadows_the_cmdlet() {
+        let decoy = "function Remove-Item { }\nRemove-Item x\n";
+        assert!(paths(decoy).is_empty(), "{:?}", paths(decoy));
+    }
+
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
     // frob:tests crates/gob-symbols/src/powershell_uses.rs::scan
     #[test]
     fn a_function_shadows_a_cmdlet_only_once_it_may_have_run() {
-        let decoy = "function Remove-Item { }\nRemove-Item x\n";
-        assert!(paths(decoy).is_empty(), "{:?}", paths(decoy));
         let before = "Remove-Item x\nfunction Remove-Item { }\n";
         let u = uses(before);
         assert!(
             u.iter().any(|u| u.path == "ps.Remove-Item" && !u.maybe),
             "{u:?}"
         );
+    }
+
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    // frob:tests crates/gob-symbols/src/powershell_uses.rs::scan
+    #[test]
+    fn a_function_defined_in_another_function_may_shadow_the_cmdlet() {
         let inner = "function A { Remove-Item x }\nfunction B {\n  function Remove-Item { }\n}\n";
         let u = uses(inner);
         assert!(

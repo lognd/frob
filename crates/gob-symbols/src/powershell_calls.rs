@@ -20,14 +20,23 @@ use crate::symref::Symref;
 const MAX_TEXT: usize = 96;
 
 /// True when the output of command `n` is captured, piped or redirected.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 fn is_captured(n: Node<'_>) -> bool {
-    let redirected = children(n)
+    is_redirected(n) || is_enclosed(n)
+}
+
+/// True when command `n` carries a redirection.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn is_redirected(n: Node<'_>) -> bool {
+    children(n)
         .into_iter()
         .flat_map(children)
-        .any(|c| matches!(c.kind(), "redirection" | "redirections"));
-    if redirected {
-        return true;
-    }
+        .any(|c| matches!(c.kind(), "redirection" | "redirections"))
+}
+
+/// True when command `n` is a stage of a pipeline or sits in `$( )`, `@( )` or `( )` of its statement.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn is_enclosed(n: Node<'_>) -> bool {
     let mut cur = n.parent();
     while let Some(p) = cur {
         match p.kind() {

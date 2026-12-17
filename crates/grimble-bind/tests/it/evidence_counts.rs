@@ -125,17 +125,25 @@ fn a_same_file_helper_that_asserts_counts() {
     assert!(on(&b, "PLAN005", SC).is_empty(), "{:?}", b.findings);
 }
 
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 // frob:tests crates/grimble-bind/src/evidence.rs::counts
 #[test]
-fn a_python_test_without_an_assertion_does_not_count_and_one_with_does() {
+fn a_python_test_without_an_assertion_does_not_count() {
     let none = ("tests/test_a.py", "def test_a():\n    run()\n");
     let b = bind("tests/test_a.py::test_a", &[none]);
     assert_eq!(on(&b, "PLAN005", SC).len(), 1, "{:?}", b.findings);
+}
+
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+// frob:tests crates/grimble-bind/src/evidence.rs::counts
+#[test]
+fn a_python_test_with_an_assertion_counts() {
     let some = ("tests/test_a.py", "def test_a():\n    assert run() == 1\n");
     let b = bind("tests/test_a.py::test_a", &[some]);
     assert!(on(&b, "PLAN005", SC).is_empty(), "{:?}", b.findings);
 }
 
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 // frob:tests crates/grimble-bind/src/evidence.rs::generated_input_counts
 #[test]
 fn a_hypothesis_property_must_feed_its_generated_value_to_a_call() {
@@ -151,6 +159,12 @@ fn a_hypothesis_property_must_feed_its_generated_value_to_a_call() {
         "{}",
         p[0].message
     );
+}
+
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+// frob:tests crates/grimble-bind/src/evidence.rs::generated_input_counts
+#[test]
+fn a_hypothesis_property_that_feeds_its_generated_value_to_a_call_counts() {
     let fed = (
         "tests/test_a.py",
         "from hypothesis import given, strategies as st\n\n@given(st.integers())\ndef test_a(n):\n    assert run(n) == n\n",
@@ -179,15 +193,22 @@ fn a_property_with_a_constant_strategy_does_not_count() {
     );
 }
 
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 // frob:tests crates/grimble-bind/src/evidence.rs::title_unit
 #[test]
-fn a_typescript_title_test_counts_only_when_it_expects() {
+fn a_typescript_title_test_that_expects_counts() {
     let with = (
         "src/a.test.ts",
         "import { describe, it, expect } from 'vitest';\n\ndescribe('a', () => {\n  it('works', () => {\n    expect(run()).toBe(1);\n  });\n});\n",
     );
     let b = bind("src/a.test.ts::[a > works]", &[with]);
     assert!(on(&b, "PLAN005", SC).is_empty(), "{:?}", b.findings);
+}
+
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+// frob:tests crates/grimble-bind/src/evidence.rs::title_unit
+#[test]
+fn a_typescript_title_test_that_does_not_expect_does_not_count() {
     let without = (
         "src/a.test.ts",
         "import { describe, it } from 'vitest';\n\ndescribe('a', () => {\n  it('works', () => {\n    run();\n  });\n});\n",

@@ -386,19 +386,35 @@ mod tests {
         assert_eq!(classify("curl", &words(&["-c", "x"])), Spawned::Plain);
     }
 
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
     #[test]
-    fn each_posix_fail_closed_reason_is_named() {
+    fn a_posix_script_built_at_run_time_is_named() {
         let (p, r) = reason("bash", &["-c", "$"]);
         assert_eq!(
             (p, r.as_str()),
             (Poison::Arbitrary, "a bash -c script built at run time")
         );
+    }
+
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    #[test]
+    fn a_posix_option_built_at_run_time_before_dash_c_is_named() {
         let (p, r) = reason("sh", &["$", "-c", "ls"]);
         assert_eq!(p, Poison::Opaque);
         assert!(r.contains("option built at run time"), "{r}");
+    }
+
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    #[test]
+    fn a_posix_argument_built_at_run_time_that_may_be_dash_c_is_named() {
         let (p, r) = reason("bash", &["$"]);
         assert_eq!(p, Poison::Opaque);
         assert!(r.contains("may be a -c script"), "{r}");
+    }
+
+    // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+    #[test]
+    fn a_shell_the_scanner_does_not_read_is_named() {
         let (p, r) = reason("fish", &["-c", "ls"]);
         assert_eq!(p, Poison::Arbitrary);
         assert!(r.contains("does not read"), "{r}");
