@@ -2,7 +2,8 @@
 id = "01M9XHNSFKVP8V0MJJMJ6XEGHN"
 title = "Release version marks: hand-written docs tag a version literal current or past; cut rewrites current ones, a rule flags an unmarked stale literal"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"
