@@ -2,7 +2,8 @@
 id = "01M9X5TCH4K3TSZ6JBEQM41GKK"
 title = "grimble: clearance is required, no default"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
