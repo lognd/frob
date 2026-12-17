@@ -7,10 +7,14 @@ priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-12T14:52:33Z"
-updated = "2026-12-17T19:12:22Z"
+updated = "2026-12-17T19:12:23Z"
 persona = "frob maintainer"
 capability = "compile glob sets through one helper with one policy"
 outcome_text = "Glob-set building has strict and skip modes and one separator policy in one crate."
+
+[[links]]
+kind = "duplicates"
+target = "01M9XB1WPE2K5XVVNG32VKXSF4"
 
 [[acceptance]]
 text = "Given an invalid glob When any caller compiles it through the helper Then the mode (strict or skip) is explicit and the separator policy is the same"
