@@ -52,13 +52,21 @@ impl ClauseFor {
 }
 
 // frob:ticket 01M69BW9J521P25FVVAK6GAMTK
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
 /// One waypoint of an impl `chain`, with the outcome-map sources it declares.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug)]
 pub struct PlanWaypoint {
     /// `impl/.../wp[NAME]` or `impl/.../wp[K]` (spec 9.4).
     pub anchor: String,
     /// The outcome-map sources as written (`=>` left sides); empty when no map is declared.
     pub mapped: Vec<String>,
+    /// The step variants the map entries name (`=>` right sides), in written order, each once.
+    /// Each is an outcome-map obligation the waypoint owns (evidence-strength.md 2.1).
+    pub targets: Vec<String>,
+    /// The `verified_by` clauses of the waypoint body, anchored `{anchor}/verified_by[n]`.
+    pub clauses: Vec<PlanClause>,
+    /// The whole waypoint span.
+    pub span: Span,
 }
 
 /// One edge of the planning graph.
@@ -265,8 +273,8 @@ fn lookup(map: &BTreeMap<String, String>, ctx: &[String], p: &RefPath) -> Option
     find(map, ctx, p).map(|(_, a)| a.clone())
 }
 
-/// The `realization` and `verified_by` clauses of `clauses` with their anchors.
 /// Collect the chain waypoints of an impl with their declared outcome-map sources.
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
 fn plan_waypoints(anchor: &str, clauses: &[crate::plan::PClause]) -> Vec<PlanWaypoint> {
     let mut out = Vec::new();
     for c in clauses {
@@ -276,18 +284,34 @@ fn plan_waypoints(anchor: &str, clauses: &[crate::plan::PClause]) -> Vec<PlanWay
                     Some(n) => n.text.clone(),
                     None => out.len().to_string(),
                 };
-                out.push(PlanWaypoint {
-                    anchor: format!("{anchor}/wp[{key}]"),
-                    mapped: w
-                        .maps
-                        .iter()
-                        .flat_map(|m| m.sources.iter().map(|s| s.value.clone()))
-                        .collect(),
-                });
+                out.push(plan_waypoint(format!("{anchor}/wp[{key}]"), w));
             }
         }
     }
     out
+}
+
+/// One waypoint read as its map sources, its map targets and its own `verified_by` clauses.
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
+fn plan_waypoint(anchor: String, w: &crate::plan::Waypoint) -> PlanWaypoint {
+    let mut targets: Vec<String> = Vec::new();
+    for m in &w.maps {
+        if !targets.contains(&m.target.text) {
+            targets.push(m.target.text.clone());
+        }
+    }
+    let (clauses, _planned) = plan_clauses(&anchor, &w.clauses);
+    PlanWaypoint {
+        mapped: w
+            .maps
+            .iter()
+            .flat_map(|m| m.sources.iter().map(|s| s.value.clone()))
+            .collect(),
+        targets,
+        clauses,
+        span: w.span,
+        anchor,
+    }
 }
 
 impl PlanNode {

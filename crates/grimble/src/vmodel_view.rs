@@ -58,8 +58,10 @@ pub struct VmodelNode {
     pub id: String,
     /// `vmodel` or `planning`.
     pub origin: String,
-    /// The v1 level, or `goal`, `scenario`, `impl`.
+    /// The v1 level, or `goal`, `scenario`, `impl`, `page`, `waypoint`, `flow`, `contract`.
     pub level: String,
+    /// What it owes as an owner: its V-model level, paired test level and required reach level.
+    pub owes: VmodelOwes,
     /// `need`, `requirement` or `design`.
     pub kind: String,
     /// `draft`, `accepted` or `retired`.
@@ -82,6 +84,18 @@ pub struct VmodelNode {
     pub file: String,
 }
 
+/// The level an owner's evidence is owed at (evidence-strength.md 2.1).
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct VmodelOwes {
+    /// The V-model level the owner reads as.
+    pub level: String,
+    /// The paired test level.
+    pub test_level: String,
+    /// The reach level an item must have to count: `none`, `acceptance`, `system`, `subsystem`
+    /// or `component`. `none` owes nothing of its own: the state is that of the nodes under it.
+    pub reach: String,
+}
+
 /// One Advisory finding.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct VmodelFindingRow {
@@ -100,6 +114,7 @@ pub struct VmodelFindingRow {
 /// The serializable form of `r`.
 // frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
 // frob:ticket 01M9V1R1YK9W8534SXHHY74Q2S
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
 pub fn data(r: &VReport) -> VmodelData {
     VmodelData {
         needs: r
@@ -128,6 +143,11 @@ pub fn data(r: &VReport) -> VmodelData {
                 id: n.id.clone(),
                 origin: n.origin.to_owned(),
                 level: n.level.clone(),
+                owes: VmodelOwes {
+                    level: n.owed.level.to_owned(),
+                    test_level: n.owed.test_level.to_owned(),
+                    reach: n.owed.reach.to_owned(),
+                },
                 kind: n.kind.as_str().to_owned(),
                 status: n.status.as_str().to_owned(),
                 parents: n.parents.clone(),

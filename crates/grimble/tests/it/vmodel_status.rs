@@ -285,6 +285,24 @@ fn the_library_report_and_its_view_agree_with_the_cli() {
     assert!(view.findings.iter().all(|f| f.gates.len() == 3));
 }
 
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
+// frob:tests crates/grimble/src/vmodel_view.rs::data
+#[test]
+fn each_node_shows_the_level_its_evidence_is_owed_at() {
+    let dir = corpus();
+    let v = report(dir.path());
+    assert_eq!(node(&v, "need_a")["owes"]["reach"], "none");
+    assert_eq!(node(&v, "req_a")["owes"]["reach"], "acceptance");
+    assert_eq!(
+        node(&v, "req_a")["owes"]["test_level"],
+        "customer_test_plan"
+    );
+    assert_eq!(node(&v, "sys_a")["owes"]["reach"], "system");
+    assert_eq!(node(&v, "des_a")["owes"]["reach"], "subsystem");
+    assert_eq!(node(&v, "comp_a")["owes"]["level"], "component_design");
+    assert_eq!(node(&v, "comp_a")["owes"]["reach"], "component");
+}
+
 // frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
 // frob:tests crates/grimble-bind/src/vmodel_status.rs::has_test_unit
 #[test]

@@ -10,7 +10,7 @@
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
-use grimble_model::plan_index::{ClauseFor, PlanEdge, PlanNode};
+use grimble_model::plan_index::{ClauseFor, PlanClause, PlanEdge, PlanNode, PlanWaypoint};
 use serde_json::{Map, Value, json};
 
 use crate::evidence::{Reach, Repeat};
@@ -247,9 +247,13 @@ impl<'a> Cx<'a> {
         base
     }
 
+    /// A covered base stays covered only when `n` has its own evidence too; a goal under an actor owes
+    /// none, so its base stands unless it writes optional evidence that does not count (weakest-of).
     // frob:ticket 01M9PV5XBWX60SMSS0M2781YRZ
+    // frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
     fn cap(&self, n: &PlanNode, base: St, hi: bool) -> St {
-        if base == St::Covered && !self.own_verified(n, hi) {
+        let owes = owes_own_evidence(n) || !Self::evidence(n).is_empty();
+        if base == St::Covered && owes && !self.own_verified(n, hi) {
             St::Bound
         } else {
             base
@@ -394,17 +398,36 @@ impl<'a> Cx<'a> {
     }
 }
 
-fn level(n: &PlanNode) -> Value {
+/// True for a goal directly under an actor: a `requirements`-level owner (evidence-strength.md 2.1).
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
+pub(crate) fn is_actor_goal(n: &PlanNode) -> bool {
+    n.kind == "goal" && n.parent.as_deref().is_some_and(|p| p.starts_with("actor/"))
+}
+
+/// Whether `n` owes evidence of its own: every planning owner does except a goal under an actor,
+/// whose state is that of the scenarios under it (evidence-strength.md 2.1).
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
+fn owes_own_evidence(n: &PlanNode) -> bool {
+    !is_actor_goal(n)
+}
+
+/// The V-model level a planning owner reads as (evidence-strength.md 2.1, planning-binding 13.3);
+/// `None` for an entity that owns no obligation (system, actor, step).
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
+pub(crate) fn planning_level(n: &PlanNode) -> Option<&'static str> {
     match n.kind {
-        "goal" if n.parent.as_deref().is_some_and(|p| p.starts_with("actor/")) => {
-            json!("requirements")
-        }
-        "goal" => json!("requirement_spec"),
-        "scenario" => json!("system_spec"),
-        "page" => json!("system_design"),
-        "impl" => json!("component_design"),
-        _ => Value::Null,
+        "goal" if is_actor_goal(n) => Some("requirements"),
+        "goal" => Some("requirement_spec"),
+        "scenario" => Some("system_spec"),
+        "page" => Some("system_design"),
+        "impl" => Some("component_design"),
+        _ => None,
     }
+}
+
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
+fn level(n: &PlanNode) -> Value {
+    planning_level(n).map_or(Value::Null, |l| json!(l))
 }
 
 /// The files a node's `realization` and `verified_by` clauses name by a literal selector (`path` or `path::qual`), sorted and unique; frob seeds a ticket scope from them.
@@ -600,8 +623,19 @@ fn unverified(cx: &Cx<'_>, n: &PlanNode) -> Option<Ob> {
     Some(ob)
 }
 
+/// PLAN005 for a leaf goal: a goal under an actor owes no evidence of its own, so it is silent unless it
+/// writes optional evidence that does not count; any other goal owes its own (evidence-strength.md 2.1).
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
+fn goal_unverified(cx: &Cx<'_>, n: &PlanNode) -> Option<Ob> {
+    if !owes_own_evidence(n) && Cx::evidence(n).is_empty() {
+        return None;
+    }
+    unverified(cx, n)
+}
+
 // frob:ticket 01M9P4MW7DT6DD27VXKAZY03GM
 // frob:ticket 01M9PNSX31316VCTF48967H8AN
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
 fn typed_obligations(cx: &Cx<'_>) -> Vec<Ob> {
     let mut out: Vec<Ob> = Vec::new();
     for n in cx.nodes.values() {
@@ -615,7 +649,7 @@ fn typed_obligations(cx: &Cx<'_>) -> Vec<Ob> {
                         format!("goal leaf {} is realized by no scenario", n.name),
                     ));
                 }
-                out.extend(unverified(cx, n));
+                out.extend(goal_unverified(cx, n));
             }
             "scenario" => {
                 for step in &n.uses {
@@ -663,6 +697,7 @@ fn typed_obligations(cx: &Cx<'_>) -> Vec<Ob> {
         out.extend(not_evidence_obs(cx, n));
         if n.kind == "impl" {
             out.extend(idempotent_obs(cx, n));
+            out.extend(waypoint_obs(cx, n));
         }
     }
     out.sort_by(|a, b| (&a.anchor, a.rule, &a.detail).cmp(&(&b.anchor, b.rule, &b.detail)));
@@ -1093,7 +1128,7 @@ fn node_mismatch_ob(cx: &Cx<'_>, owners: &Owners, i: &PlanNode) -> Option<Ob> {
 }
 
 /// Does the written `for` pair of a `verified_by` name the collected `(step, variant)` pair?
-fn pair_names(written: &str, step: &str, variant: &str) -> bool {
+pub(crate) fn pair_names(written: &str, step: &str, variant: &str) -> bool {
     let full = step.split_once('/').map_or(step, |(_, f)| f);
     let Some(head) = written
         .strip_suffix(variant)
@@ -1104,36 +1139,149 @@ fn pair_names(written: &str, step: &str, variant: &str) -> bool {
     full == head || full.ends_with(&format!(".{head}"))
 }
 
-impl Cx<'_> {
-    /// Anchors of the `verified_by ... for` clauses of the scenario and of the impls of `step` that name the pair.
-    fn covering_evidence<'s>(
-        &'s self,
-        sc: &'s PlanNode,
-        step: &str,
-        variant: &str,
-    ) -> Vec<&'s str> {
-        let step_impls: Vec<&PlanNode> = self.step_impls(step).collect();
-        sc.clauses
-            .iter()
-            .chain(step_impls.iter().flat_map(|i| i.clauses.iter()))
-            .filter(|c| c.realization_kind.is_none())
-            .filter(|c| {
-                c.pair
-                    .as_ref()
-                    .and_then(ClauseFor::pair_text)
-                    .is_some_and(|w| pair_names(w, step, variant))
-            })
-            .map(|c| c.anchor.as_str())
-            .collect()
+/// Anchors of the `verified_by ... for` clauses among `clauses` that name the pair `(step, variant)`.
+///
+/// Evidence is split by owner (evidence-strength.md 2.1): a scenario arm is covered only by the
+/// scenario's own clauses, an outcome-map entry only by its waypoint's. A clause on an impl or a
+/// waypoint never discharges a scenario arm, and the reverse.
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
+fn covering_evidence<'s>(clauses: &'s [PlanClause], step: &str, variant: &str) -> Vec<&'s str> {
+    clauses
+        .iter()
+        .filter(|c| c.realization_kind.is_none())
+        .filter(|c| {
+            c.pair
+                .as_ref()
+                .and_then(ClauseFor::pair_text)
+                .is_some_and(|w| pair_names(w, step, variant))
+        })
+        .map(|c| c.anchor.as_str())
+        .collect()
+}
+
+/// The obligations of the waypoints of the impl `n`: each outcome-map entry is owed a counting
+/// `verified_by ... for STEP.VARIANT` in that waypoint's body (PLAN006); a waypoint's `for` must name
+/// one of its own entries (PLAN006); and its clauses must cite test units (VMOD014).
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
+fn waypoint_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
+    let mut out = Vec::new();
+    for w in &n.waypoints {
+        if !n.whole_sorry {
+            out.extend(uncovered_map_entries(cx, n, w));
+        }
+        out.extend(unowed_waypoint_pairs(n, w));
+        out.extend(waypoint_not_evidence(cx, w));
     }
+    out
+}
+
+/// An obligation anchored on the waypoint `w`.
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
+fn waypoint_ob(rule: &'static str, kind: &'static str, w: &PlanWaypoint, detail: String) -> Ob {
+    Ob {
+        rule,
+        kind,
+        anchor: w.anchor.clone(),
+        detail,
+        undecided: false,
+        sys004_dup: false,
+    }
+}
+
+/// PLAN006 for each map target of `w` that no counting clause of the waypoint covers.
+///
+/// An impl whose step does not resolve can name no pair, so each entry stays owed (fail closed).
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
+fn uncovered_map_entries(cx: &Cx<'_>, n: &PlanNode, w: &PlanWaypoint) -> Vec<Ob> {
+    let mut out = Vec::new();
+    for variant in &w.targets {
+        let ev = n
+            .impl_step
+            .as_deref()
+            .map(|st| covering_evidence(&w.clauses, st, variant))
+            .unwrap_or_default();
+        if ev.iter().any(|a| cx.ok_evidence(a, false)) {
+            continue;
+        }
+        let step = n
+            .impl_step
+            .as_deref()
+            .map_or("?", |s| s.split_once('/').map_or(s, |(_, f)| f));
+        let mut ob = waypoint_ob(
+            "PLAN006",
+            "uncovered_map_entry",
+            w,
+            format!(
+                "outcome-map entry => {variant} of {} has no covering verified_by ... for {step}.{variant} in the waypoint{}",
+                w.anchor,
+                why_not_counting(cx, &ev)
+            ),
+        );
+        ob.undecided = ev.iter().any(|a| cx.ok_evidence(a, true));
+        tracing::debug!(waypoint = %w.anchor, variant = %variant, undecided = ob.undecided, "uncovered outcome-map entry");
+        out.push(ob);
+    }
+    out
+}
+
+/// PLAN006 for each `verified_by ... for` of `w` that names nothing the waypoint owes: a pair other than
+/// one of its map entries, or a step fact (the impl owns `idempotent`).
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
+fn unowed_waypoint_pairs(n: &PlanNode, w: &PlanWaypoint) -> Vec<Ob> {
+    let mut out = Vec::new();
+    for c in &w.clauses {
+        let Some(pair) = c.pair.as_ref() else {
+            continue;
+        };
+        let written = pair.pair_text().unwrap_or("idempotent");
+        let owed = pair.pair_text().is_some_and(|p| {
+            n.impl_step
+                .as_deref()
+                .is_some_and(|st| w.targets.iter().any(|v| pair_names(p, st, v)))
+        });
+        if owed {
+            continue;
+        }
+        out.push(waypoint_ob(
+            "PLAN006",
+            "unbound_evidence",
+            w,
+            format!(
+                "verified_by ... for {written} on {} names no outcome-map entry of the waypoint",
+                w.anchor
+            ),
+        ));
+    }
+    out
+}
+
+/// VMOD014 for each clause of `w` that surely cites no test unit.
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
+fn waypoint_not_evidence(cx: &Cx<'_>, w: &PlanWaypoint) -> Vec<Ob> {
+    let anchors: Vec<&str> = w.clauses.iter().map(|c| c.anchor.as_str()).collect();
+    cited_not_evidence(cx, anchors)
+        .into_iter()
+        .map(|(a, units)| {
+            waypoint_ob(
+                "VMOD014",
+                "not_evidence",
+                w,
+                format!(
+                    "verified_by {a} of {} cites {units}, which is not a test unit",
+                    w.anchor
+                ),
+            )
+        })
+        .collect()
 }
 
 /// PLAN006 for a scenario: one obligation per collected pair no resolving `verified_by ... for` covers.
 // frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
 fn uncovered_pair_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
     let mut out = Vec::new();
     for c in &n.collected {
-        let ev = cx.covering_evidence(n, &c.step, &c.variant);
+        let ev = covering_evidence(&n.clauses, &c.step, &c.variant);
         if ev.iter().any(|a| cx.ok_evidence(a, false)) {
             continue;
         }
@@ -1366,7 +1514,21 @@ fn lift_outcome_maps(model: &Model, facts: &BTreeMap<String, ErrorFacts>, out: &
     }
 }
 
+/// Count the outcome-map entries (PLAN006) and the waypoint evidence clauses (VMOD014) of `n`'s chain.
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
+fn count_waypoint_subjects(n: &PlanNode, out: &mut PlanFindings) {
+    let entries: usize = n.waypoints.iter().map(|w| w.targets.len()).sum();
+    let clauses: usize = n.waypoints.iter().map(|w| w.clauses.len()).sum();
+    if entries > 0 {
+        *out.subjects.entry("PLAN006").or_default() += entries;
+    }
+    if clauses > 0 {
+        *out.subjects.entry("VMOD014").or_default() += clauses;
+    }
+}
+
 /// Count the subjects each PLAN rule examines over the graph nodes of `cx`.
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
 fn count_subjects(model: &Model, cx: &Cx<'_>, out: &mut PlanFindings) {
     let boundaries = model
         .entities
@@ -1381,10 +1543,13 @@ fn count_subjects(model: &Model, cx: &Cx<'_>, out: &mut PlanFindings) {
         if evidence > 0 {
             *out.subjects.entry("VMOD014").or_default() += evidence;
         }
+        count_waypoint_subjects(n, out);
         match n.kind {
             "goal" if n.leaf => {
                 *out.subjects.entry("PLAN001").or_default() += 1;
-                *out.subjects.entry("PLAN005").or_default() += 1;
+                if owes_own_evidence(n) || evidence > 0 {
+                    *out.subjects.entry("PLAN005").or_default() += 1;
+                }
             }
             "scenario" => {
                 *out.subjects.entry("PLAN003").or_default() += n.uses.len();
@@ -1421,18 +1586,27 @@ fn count_subjects(model: &Model, cx: &Cx<'_>, out: &mut PlanFindings) {
     }
 }
 
+/// The file and span of every planning node and of every waypoint of an impl chain, by anchor.
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
+fn plan_sites(model: &Model) -> BTreeMap<&str, (&str, (usize, usize))> {
+    let mut site = BTreeMap::new();
+    for p in &model.plan {
+        let file = p.file.as_str();
+        site.insert(
+            p.node.anchor.as_str(),
+            (file, (p.node.span.start, p.node.span.end)),
+        );
+        for w in &p.node.waypoints {
+            site.insert(w.anchor.as_str(), (file, (w.span.start, w.span.end)));
+        }
+    }
+    site
+}
+
 /// Lift the PLAN obligations of `cx` to findings in `out`, located by the plan sites of `model`.
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
 fn lift_obligations(model: &Model, cx: &Cx<'_>, owners: &Owners, out: &mut PlanFindings) {
-    let site: BTreeMap<&str, (&str, (usize, usize))> = model
-        .plan
-        .iter()
-        .map(|p| {
-            (
-                p.node.anchor.as_str(),
-                (p.file.as_str(), (p.node.span.start, p.node.span.end)),
-            )
-        })
-        .collect();
+    let site = plan_sites(model);
     let mut obs = typed_obligations(cx);
     obs.extend(boundary_obligations(model, cx));
     obs.extend(finding_obligations(cx, owners));

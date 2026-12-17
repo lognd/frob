@@ -406,9 +406,7 @@ fn silencer<'a>(
     reason: Option<&str>,
 ) -> Option<&'a CapException> {
     let canon = canonical_atom(atom);
-    if gob_rules::unbounded::Cause::of_use(&canon, reason)
-        .is_some_and(|c| !c.acceptable())
-    {
+    if gob_rules::unbounded::Cause::of_use(&canon, reason).is_some_and(|c| !c.acceptable()) {
         tracing::debug!(node = %ent.anchor, rule, atom = %canon, "arbitrary execution: no accept parks it");
         return None;
     }
@@ -953,7 +951,34 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
     }
 }
 
+/// One planning clause as a bindable [`Clause`]; `None` when its selector did not parse.
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
+fn bindable(c: &grimble_model::plan_index::PlanClause, file: &str) -> Option<Clause> {
+    let Ok(sel) = &c.sel.parsed else {
+        tracing::debug!(clause = %c.anchor, "planning selector did not parse; clause skipped");
+        return None;
+    };
+    Some(Clause {
+        anchor: c.anchor.clone(),
+        role: if c.realization_kind.is_some() {
+            Role::Realization
+        } else {
+            Role::VerifiedBy
+        },
+        file: file.to_owned(),
+        span: c.span,
+        selector: Some(sel.clone()),
+        selector_text: Some(c.sel.text.trim().to_owned()),
+        symref: None,
+        realization_kind: c.realization_kind.clone(),
+    })
+}
+
 /// Read the planning graph of `root` into `out`, turning each clause into a bindable [`Clause`].
+///
+/// A waypoint's own `verified_by` clauses are bound under its impl: their anchors
+/// (`impl/.../wp[K]/verified_by[n]`) keep them apart from the impl's own clauses.
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
 fn collect_plan(root: &LoadedRoot, idx: &Index<'_>, out: &mut Model) {
     let plan = PlanModel::build(idx);
     for node in plan.nodes {
@@ -961,26 +986,8 @@ fn collect_plan(root: &LoadedRoot, idx: &Index<'_>, out: &mut Model) {
         let clauses = node
             .clauses
             .iter()
-            .filter_map(|c| {
-                let Ok(sel) = &c.sel.parsed else {
-                    tracing::debug!(clause = %c.anchor, "planning selector did not parse; clause skipped");
-                    return None;
-                };
-                Some(Clause {
-                    anchor: c.anchor.clone(),
-                    role: if c.realization_kind.is_some() {
-                        Role::Realization
-                    } else {
-                        Role::VerifiedBy
-                    },
-                    file: file.clone(),
-                    span: c.span,
-                    selector: Some(sel.clone()),
-                    selector_text: Some(c.sel.text.trim().to_owned()),
-                    symref: None,
-                    realization_kind: c.realization_kind.clone(),
-                })
-            })
+            .chain(node.waypoints.iter().flat_map(|w| w.clauses.iter()))
+            .filter_map(|c| bindable(c, &file))
             .collect();
         out.plan.push(PlanEntity {
             node,

@@ -126,6 +126,41 @@ pub struct EvItem {
     pub resolved: EvState,
 }
 
+/// What an owner owes: its V-model level, the paired test level and the reach level an evidence
+/// item must have to count for it (evidence-strength.md 2.1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Owed {
+    /// The V-model level the owner reads as (`requirements` .. `component_design`).
+    pub level: &'static str,
+    /// The paired test level (`customer_test` .. `component_unit_test`).
+    pub test_level: &'static str,
+    /// The reach level its evidence must have: `none` (owes nothing of its own), `acceptance`,
+    /// `system`, `subsystem` or `component`.
+    pub reach: &'static str,
+}
+
+/// What an owner at the V-model level `level` owes; `None` for a level that is not one of the five.
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
+pub fn owed_at(level: &str) -> Option<Owed> {
+    let (level, test_level, reach) = match canonical_level(level) {
+        "requirements" => ("requirements", "customer_test", "none"),
+        "requirement_spec" => ("requirement_spec", "customer_test_plan", "acceptance"),
+        "system_spec" => ("system_spec", "system_integration_test_plan", "system"),
+        "system_design" => (
+            "system_design",
+            "subsystem_integration_test_plan",
+            "subsystem",
+        ),
+        "component_design" => ("component_design", "component_unit_test", "component"),
+        _ => return None,
+    };
+    Some(Owed {
+        level,
+        test_level,
+        reach,
+    })
+}
+
 /// One node of the checked graph.
 #[derive(Clone, Debug)]
 pub struct VNode {
@@ -133,8 +168,10 @@ pub struct VNode {
     pub id: String,
     /// `vmodel` or `planning`.
     pub origin: &'static str,
-    /// The v1 level, or `goal`, `scenario`, `impl`.
+    /// The v1 level, or `goal`, `scenario`, `impl`, `page`, `waypoint`, `flow`, `contract`.
     pub level: String,
+    /// What the node owes as an owner (evidence-strength.md 2.1).
+    pub owed: Owed,
     /// The report grouping.
     pub kind: Kind,
     /// The status it is read as.
@@ -431,10 +468,23 @@ struct Builder<'a> {
 
 impl Builder<'_> {
     // frob:ticket 01M9V1R1YK9W8534SXHHY74Q2S
+    // frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
     fn evidence_of(&self, entity: &str, roles: &[Role]) -> Vec<EvItem> {
+        self.evidence_where(entity, roles, &|_| true)
+    }
+
+    /// The evidence of `entity` in `roles` whose clause anchor `keep` accepts: an impl and its
+    /// waypoints share one bound entity, and each owner reads only its own clauses.
+    // frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
+    fn evidence_where(
+        &self,
+        entity: &str,
+        roles: &[Role],
+        keep: &dyn Fn(&str) -> bool,
+    ) -> Vec<EvItem> {
         let mut out = Vec::new();
         for cr in self.by_entity.get(entity).into_iter().flatten() {
-            if !roles.contains(&cr.clause.role) {
+            if !roles.contains(&cr.clause.role) || !keep(&cr.clause.anchor) {
                 continue;
             }
             let resolved = resolved_state(cr, self.input);
@@ -528,6 +578,7 @@ fn descendants<'n>(id: &str, nodes: &'n BTreeMap<String, VNode>) -> Vec<&'n VNod
 /// Build the report: nodes and edges from the scanned model, evidence from the binding.
 // frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
 // frob:ticket 01M9V1R1YK9W8534SXHHY74Q2S
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
 pub fn report(input: &VInput<'_>) -> VReport {
     let mut by_entity: BTreeMap<&str, Vec<&ClauseResult>> = BTreeMap::new();
     for cr in &input.binding.clauses {
@@ -544,6 +595,7 @@ pub fn report(input: &VInput<'_>) -> VReport {
         let idx = Index::build(root);
         collect_vmodel(&mut b, root, &idx, &mut satisfies);
         collect_planning(&mut b, root, &idx, &mut satisfies);
+        collect_architecture(&mut b, root, &idx);
     }
     for (child, parent) in &satisfies {
         b.link(child, parent);
@@ -576,6 +628,7 @@ pub fn report(input: &VInput<'_>) -> VReport {
     }
 }
 
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
 fn collect_vmodel(
     b: &mut Builder<'_>,
     root: &grimble_model::model::LoadedRoot,
@@ -604,10 +657,14 @@ fn collect_vmodel(
         };
         let anchor = format!("vmodel/{full}");
         let evidence = b.evidence_of(&anchor, &[Role::Evidence, Role::Ref]);
+        let Some(owed) = owed_at(level) else {
+            continue;
+        };
         b.add(VNode {
             id: (*full).to_owned(),
             origin: "vmodel",
             level: level.clone(),
+            owed,
             kind: *kind,
             status: b.input.default_status,
             parents: Vec::new(),
@@ -635,7 +692,54 @@ fn collect_vmodel(
     }
 }
 
+/// A planning-origin node with no edges yet and no settled state.
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
+fn planning_node(
+    b: &Builder<'_>,
+    id: String,
+    level: &str,
+    (kind, owed): (Kind, Owed),
+    evidence: Vec<EvItem>,
+    file: String,
+) -> VNode {
+    VNode {
+        id,
+        origin: "planning",
+        level: level.to_owned(),
+        owed,
+        kind,
+        status: b.input.default_status,
+        parents: Vec::new(),
+        children: Vec::new(),
+        evidence,
+        own: None,
+        children_state: None,
+        state: EvState::Missing,
+        via_children: false,
+        file,
+    }
+}
+
+/// The report kind and the owed level of a planning node; `None` for an entity that owns nothing.
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
+fn planning_owner(n: &grimble_model::plan_index::PlanNode) -> Option<(Kind, Owed)> {
+    let kind = match n.kind {
+        "goal" => Kind::Need,
+        "scenario" => Kind::Requirement,
+        "impl" | "page" => Kind::Design,
+        _ => return None,
+    };
+    Some((kind, owed_at(crate::plan::planning_level(n)?)?))
+}
+
+/// True when a bound clause anchor belongs to a waypoint of a chain, not to the impl itself.
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
+fn is_waypoint_clause(anchor: &str) -> bool {
+    anchor.contains("/wp[")
+}
+
 // frob:ticket 01M9V1R1YK9W8534SXHHY74Q2S
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
 fn collect_planning(
     b: &mut Builder<'_>,
     root: &grimble_model::model::LoadedRoot,
@@ -644,39 +748,113 @@ fn collect_planning(
 ) {
     let plan = PlanModel::build(idx);
     for n in &plan.nodes {
-        let kind = match n.kind {
-            "goal" => Kind::Need,
-            "scenario" => Kind::Requirement,
-            "impl" => Kind::Design,
-            _ => continue,
+        let Some(owner) = planning_owner(n) else {
+            continue;
         };
-        let mut evidence = b.evidence_of(&n.anchor, &[Role::VerifiedBy]);
+        let mut evidence =
+            b.evidence_where(&n.anchor, &[Role::VerifiedBy], &|a| !is_waypoint_clause(a));
         evidence.extend(n.planned_rows.iter().map(|r| EvItem {
             item: r.sel.text.trim().to_owned(),
             state: EvState::Planned,
             marker: None,
             resolved: EvState::Missing,
         }));
-        b.add(VNode {
-            id: n.anchor.clone(),
-            origin: "planning",
-            level: n.kind.to_owned(),
-            kind,
-            status: b.input.default_status,
-            parents: Vec::new(),
-            children: Vec::new(),
-            evidence,
-            own: None,
-            children_state: None,
-            state: EvState::Missing,
-            via_children: false,
-            file: root.files[n.file].parsed.path.clone(),
-        });
+        let file = root.files[n.file].parsed.path.clone();
+        let node = planning_node(b, n.anchor.clone(), n.kind, owner, evidence, file.clone());
+        b.add(node);
+        collect_waypoints(b, n, &file, satisfies);
     }
     for e in &plan.edges {
-        if matches!(e.kind, "realizes" | "impl_of") {
+        // A nested goal refines its parent, an impl serves the page it is on: both read as nesting.
+        if matches!(e.kind, "realizes" | "impl_of" | "refines" | "on_page") {
             satisfies.push((e.from.clone(), e.to.clone()));
         }
+    }
+}
+
+/// The waypoints of the impl `n` that own an obligation or carry evidence, each a component-level
+/// node under its impl. An outcome-map entry no clause of the waypoint names is a `missing` item, so
+/// the waypoint, and the impl through it, cannot read stronger than its weakest entry.
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
+fn collect_waypoints(
+    b: &mut Builder<'_>,
+    n: &grimble_model::plan_index::PlanNode,
+    file: &str,
+    satisfies: &mut Vec<(String, String)>,
+) {
+    let Some(owed) = owed_at("component_design") else {
+        return;
+    };
+    for w in &n.waypoints {
+        if w.targets.is_empty() && w.clauses.is_empty() {
+            continue;
+        }
+        let prefix = format!("{}/", w.anchor);
+        let mut evidence =
+            b.evidence_where(&n.anchor, &[Role::VerifiedBy], &|a| a.starts_with(&prefix));
+        evidence.extend(unnamed_entries(n, w));
+        let node = planning_node(
+            b,
+            w.anchor.clone(),
+            "waypoint",
+            (Kind::Design, owed),
+            evidence,
+            file.to_owned(),
+        );
+        b.add(node);
+        satisfies.push((w.anchor.clone(), n.anchor.clone()));
+    }
+}
+
+/// One `missing` item per outcome-map entry of `w` that no `verified_by ... for` of the waypoint names.
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
+fn unnamed_entries(
+    n: &grimble_model::plan_index::PlanNode,
+    w: &grimble_model::plan_index::PlanWaypoint,
+) -> Vec<EvItem> {
+    let step = n.impl_step.as_deref().unwrap_or("");
+    let named = |v: &str| {
+        w.clauses.iter().any(|c| {
+            c.pair
+                .as_ref()
+                .and_then(grimble_model::plan_index::ClauseFor::pair_text)
+                .is_some_and(|p| !step.is_empty() && crate::plan::pair_names(p, step, v))
+        })
+    };
+    let short = step.split_once('/').map_or(step, |(_, f)| f);
+    w.targets
+        .iter()
+        .filter(|v| !named(v))
+        .map(|v| EvItem {
+            item: format!("for {short}.{v}"),
+            state: EvState::Missing,
+            marker: None,
+            resolved: EvState::Missing,
+        })
+        .collect()
+}
+
+/// Flows and contracts: `system_design`-level owners whose evidence must reach both ends (slice 6).
+// frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
+fn collect_architecture(
+    b: &mut Builder<'_>,
+    root: &grimble_model::model::LoadedRoot,
+    idx: &Index<'_>,
+) {
+    let Some(owed) = owed_at("system_design") else {
+        return;
+    };
+    for rec in &idx.entities {
+        let word = match rec.entity.kind {
+            EntityKind::Flow => "flow",
+            EntityKind::Contract => "contract",
+            _ => continue,
+        };
+        let anchor = format!("{word}/{}", rec.full);
+        let evidence = b.evidence_of(&anchor, &[Role::Evidence]);
+        let file = root.files[rec.file].parsed.path.clone();
+        let node = planning_node(b, anchor, word, (Kind::Design, owed), evidence, file);
+        b.add(node);
     }
 }
 
