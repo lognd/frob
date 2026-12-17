@@ -929,3 +929,6 @@ skip = "rewrites the baseline and needs a rule id, a reason and an owning ticket
 
 [scenario."crunk baseline prune"]
 skip = "rewrites the baseline after one full crunk check, so it mutates the repo fixture and its cost is that of `crunk check`"
+
+[scenario."frob ledger"]
+skip = "a namespace whose only verb, merge-driver, is hidden from help, so help shows it as a leaf; see frob ledger merge-driver"

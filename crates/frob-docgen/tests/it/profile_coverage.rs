@@ -38,6 +38,8 @@ fn stale_scenarios<'a>(file: &'a ScenarioFile, leaves: &BTreeSet<String>) -> Vec
     file.scenario
         .keys()
         .filter(|k| !leaves.contains(*k))
+        // A namespace whose only verb is hidden shows as a leaf in help (`frob ledger`).
+        .filter(|k| !leaves.iter().any(|l| l.starts_with(&format!("{k} "))))
         .collect()
 }
 
