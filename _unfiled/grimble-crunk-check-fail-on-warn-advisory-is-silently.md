@@ -2,7 +2,8 @@
 id = "01M96B8MCR33BTYRQ58KNRRN93"
 title = "grimble/crunk check --fail-on warn|advisory is silently ignored; make it a usage error"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
