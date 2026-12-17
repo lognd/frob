@@ -66,7 +66,13 @@ pub struct Approval {
     pub reason: String,
     /// When it was approved (RFC 3339, as the caller supplies).
     pub at: String,
+    /// The digest of the pending grants and their sources a reviewer agent reviewed; empty for a
+    /// person's row. A row whose attester is `agent:NAME` is valid only with a digest.
+    pub reviewed_digest: String,
 }
+
+/// The attester prefix of a reviewer agent's row (`agent:NAME`).
+pub const AGENT_PREFIX: &str = "agent:";
 
 impl Approval {
     /// The canonical subject of this grant or exception as an `[[approval]]` subject:
@@ -106,16 +112,25 @@ impl Approval {
             verdict: gob_lock::ApprovalVerdict::Approved,
             tier: gob_lock::Tier::Human,
             authors: Vec::new(),
-            approved_by: format!("human:{}", self.attester),
+            approved_by: match self.reviewer_agent() {
+                Some(name) => format!("reviewer:{name}"),
+                None => format!("human:{}", self.attester),
+            },
             model: None,
             session: None,
             assurance: gob_lock::Assurance::Claimed,
-            document: None,
+            document: (!self.reviewed_digest.is_empty()).then(|| self.reviewed_digest.clone()),
             attempts: 1,
             at: self.at.clone(),
             sig: None,
             self_override: None,
         }
+    }
+
+    /// The reviewer agent's name when a reviewer agent approved this row.
+    #[must_use]
+    pub fn reviewer_agent(&self) -> Option<&str> {
+        self.attester.strip_prefix(AGENT_PREFIX)
     }
 
     fn key(&self) -> Identity {
@@ -135,6 +150,8 @@ pub struct Ledger {
     pub approvals: Vec<Approval>,
     /// `[evidence] attesters` of frob.toml.
     pub attesters: Vec<String>,
+    /// `[evidence] reviewer_agents` of frob.toml as committed: the names an approval by a reviewer agent may carry.
+    pub reviewer_agents: Vec<String>,
     /// The ledger file is gone though git history shows it existed.
     pub removed: bool,
     /// The ledger is unreadable, or required by `[grimble] require_ledger` yet absent: the reason, reported by CAP005.
@@ -182,6 +199,7 @@ fn parse_approval(t: &toml::Table) -> Option<Approval> {
         attester: text("attester")?,
         reason: text("reason")?,
         at: text("at")?,
+        reviewed_digest: text("reviewed_digest").unwrap_or_default(),
     })
 }
 
@@ -246,13 +264,18 @@ pub fn render(approvals: &[Approval]) -> String {
             t.insert("attester".into(), a.attester.clone().into());
             t.insert("reason".into(), a.reason.clone().into());
             t.insert("at".into(), a.at.clone().into());
+            if !a.reviewed_digest.is_empty() {
+                t.insert("reviewed_digest".into(), a.reviewed_digest.clone().into());
+            }
             toml::Value::Table(t)
         })
         .collect();
     let mut root = toml::Table::new();
     root.insert("grant".into(), toml::Value::Array(rows));
     let body = toml::to_string(&root).unwrap_or_default();
-    format!("# Human approvals of capability grants; written by `grimble ack --grants`.\n{body}")
+    format!(
+        "# Approvals of capability grants (a person, or a reviewer agent marked `agent:NAME`); written by `grimble ack --grants`.\n{body}"
+    )
 }
 
 /// `[evidence] attesters` of `<root>/frob.toml` (empty when absent: nobody may attest).
@@ -261,6 +284,22 @@ pub fn attesters(root: &Path) -> Vec<String> {
         .ok()
         .and_then(|t| t.parse::<toml::Table>().ok())
         .and_then(|t| str_list(t.get("evidence")?.get("attesters")))
+        .unwrap_or_default()
+}
+
+// frob:ticket 01M8MRTD3NZ9QTVDC2GESFQA1G
+/// `[evidence] reviewer_agents` of the `frob.toml` committed at `HEAD` of the repository at `root`: the
+/// reviewer agent names the owner has listed. Read from the commit, not the working tree, so an
+/// uncommitted edit cannot list a name; empty (nobody may approve as an agent) when `root` is not
+/// a repository, has no commit or no such key.
+pub fn reviewer_agents(root: &Path) -> Vec<String> {
+    gob_git::Repo::discover(root)
+        .and_then(|r| r.read_blob_at("HEAD", "frob.toml"))
+        .ok()
+        .flatten()
+        .and_then(|b| String::from_utf8(b).ok())
+        .and_then(|t| t.parse::<toml::Table>().ok())
+        .and_then(|t| str_list(t.get("evidence")?.get("reviewer_agents")))
         .unwrap_or_default()
 }
 
@@ -381,11 +420,23 @@ struct Approvals<'a> {
     files: Vec<OnceCell<BTreeSet<String>>>,
 }
 
+/// True when `row` approves anything: a person's row needs its attester listed; a reviewer agent's
+/// row needs its name listed under `reviewer_agents` and the digest it reviewed. An `agent:` row
+/// never counts through the attesters list.
+fn counts(ledger: &Ledger, row: &Approval) -> bool {
+    match row.reviewer_agent() {
+        Some(name) => {
+            !row.reviewed_digest.is_empty() && ledger.reviewer_agents.iter().any(|n| n == name)
+        }
+        None => ledger.attesters.contains(&row.attester),
+    }
+}
+
 impl<'a> Approvals<'a> {
     fn new(ledger: &'a Ledger, walk: &'a WalkResult) -> Self {
         let mut by_node: HashMap<&str, Vec<usize>> = HashMap::new();
         for (i, a) in ledger.approvals.iter().enumerate() {
-            if ledger.attesters.contains(&a.attester) {
+            if counts(ledger, a) {
                 by_node.entry(a.node.as_str()).or_default().push(i);
             }
         }
@@ -591,6 +642,7 @@ pub fn approve(
     state: &GrantState,
     ledger: &[Approval],
     attester: &str,
+    reviewed_digest: &str,
     reason: &str,
     at: &str,
 ) -> Vec<Approval> {
@@ -631,12 +683,32 @@ pub fn approve(
             attester: attester.to_owned(),
             reason: reason.to_owned(),
             at: at.to_owned(),
+            reviewed_digest: reviewed_digest.to_owned(),
         };
         if have.insert(row.clone()) {
             out.push(row);
         }
     }
     out
+}
+
+/// The rows of `approvals` a reviewer agent recorded and that still count (its name is listed and
+/// it quotes a digest), as `node: atom by agent:NAME (digest D)`, for `grimble status`.
+pub fn agent_approved(approvals: &[Approval], reviewer_agents: &[String]) -> Vec<String> {
+    let ledger = Ledger {
+        reviewer_agents: reviewer_agents.to_vec(),
+        ..Ledger::default()
+    };
+    approvals
+        .iter()
+        .filter(|a| a.reviewer_agent().is_some() && counts(&ledger, a))
+        .map(|a| {
+            format!(
+                "{}: {} by {} (digest {})",
+                a.node, a.atom, a.attester, a.reviewed_digest
+            )
+        })
+        .collect()
 }
 
 /// Count one CAP005 subject per grant and capability exception of every node.
@@ -696,7 +768,7 @@ pub fn evaluate(cx: &Cx<'_>, out: &mut Output) {
             "CAP005",
             Severity::Error,
             format!(
-                "`{}` {word} `{}` {what}; a human must run `grimble ack --grants --reason \"...\"`",
+                "`{}` {word} `{}` {what}; a human, or an independent reviewer agent, must run `grimble ack --grants --reason \"...\"`",
                 p.node, p.name
             ),
             &anchor,

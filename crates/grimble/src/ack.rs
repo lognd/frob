@@ -20,6 +20,7 @@ use grimble_bind::grant_ack;
 use schemars::JsonSchema;
 use serde::Serialize;
 
+use crate::agent_review::{AgentReview, authorize_agent, target_digest};
 use crate::presence::authorize;
 use crate::workspace::{check_error, locate_root};
 use gob_cli::Presence;
@@ -45,6 +46,11 @@ pub struct AckData {
     pub lock_file: String,
     /// True when nothing was written because of `--dry-run`.
     pub dry_run: bool,
+    /// Under `--grants`: the digest of the pending grants and their sources, which a reviewer agent
+    /// quotes as `--reviewed-digest`; empty when nothing is pending.
+    pub digest: String,
+    /// The reviewer agent that approved, when the approval is an agent's rather than a person's.
+    pub reviewer_agent: Option<String>,
 }
 
 /// Acknowledge flows and symbols: record their digests in grimble.lock and commit it on the current branch.
@@ -61,6 +67,8 @@ pub struct Ack {
     grants: bool,
     reason: Option<String>,
     renames: Vec<(String, String)>,
+    reviewer_agent: Option<String>,
+    reviewed_digest: Option<String>,
 }
 
 /// The refusal or usage error an [`AckError`] becomes.
@@ -149,35 +157,60 @@ fn write_lock(
 }
 
 // frob:ticket 01M9N1MMYQ9B2SH1BY760HR8Z0
-/// Approve every pending grant under `root` as the git user, if `presence` and the attesters allow it.
-/// A dry run writes nothing, so it needs no attester and lists the pending grants to an agent too.
+// frob:ticket 01MA0G55T476Y9B63SQ63D9BSC
+/// Approve every pending grant under `root`: as the git user when `presence` is a listed attester,
+/// or as the named reviewer agent when `agent` is given and passes [`authorize_agent`].
+/// A dry run writes nothing, so it needs no attester and lists the pending grants and their digest to an agent too.
 ///
 /// # Errors
 ///
-/// `E-ATTEST-NOT-HUMAN` or `E-ATTEST-NOT-ATTESTER` when nobody here may approve; a usage or
-/// internal error when the repository cannot be bound or the ledger written.
+/// `E-ATTEST-NOT-HUMAN` or `E-ATTEST-NOT-ATTESTER` when nobody here may approve, or an `E-REVIEW-*`
+/// refusal for a reviewer agent; a usage or internal error when the repository cannot be bound or
+/// the ledger written.
 pub fn ack_grants(
     root: &Path,
     presence: &Presence,
+    agent: Option<&AgentReview>,
     reason: &str,
     at: &str,
     dry_run: bool,
 ) -> Result<AckData, CliError> {
-    let attesters = grant_ack::attesters(root);
     let identity = Repo::discover(root)
         .ok()
         .and_then(|r| r.config_user())
         .map(|(_, email)| email);
-    let who = if dry_run {
-        "dry-run".to_owned()
+    let person = if dry_run || agent.is_some() {
+        None
     } else {
-        authorize(presence, identity.as_deref(), &attesters)?
+        Some(authorize(
+            presence,
+            identity.as_deref(),
+            &grant_ack::attesters(root),
+        )?)
     };
     let binding = bind_root(root)?;
+    let pending = &binding.grants.pending;
+    let digest = if pending.is_empty() {
+        String::new()
+    } else {
+        target_digest(root, pending)?
+    };
+    let who = match (person, agent) {
+        (Some(p), _) => p,
+        (None, _) if dry_run => "dry-run".to_owned(),
+        (None, Some(a)) => authorize_agent(root, a, reason, pending, &digest)?,
+        (None, None) => return Err(CliError::internal("no approver was resolved")),
+    };
+    let reviewer_agent = agent.filter(|_| !dry_run).map(|a| a.name.clone());
+    let reviewed = if reviewer_agent.is_some() {
+        digest.as_str()
+    } else {
+        ""
+    };
     let existing = grant_ack::load(root)
         .map_err(|e| CliError::Usage(e.to_string()))?
         .unwrap_or_default();
-    let next = grant_ack::approve(&binding.grants, &existing, &who, reason, at);
+    let next = grant_ack::approve(&binding.grants, &existing, &who, reviewed, reason, at);
     let grants: Vec<String> = binding
         .grants
         .pending
@@ -195,10 +228,19 @@ pub fn ack_grants(
         grants,
         lock_file: grant_ack::LEDGER_FILE.to_owned(),
         dry_run,
+        digest,
+        reviewer_agent,
     };
     let changed = next != existing;
     if !dry_run && changed {
-        let message = format!("ack: {} grants\n\n{reason}", data.grants.len());
+        let message = match &data.reviewer_agent {
+            Some(name) => format!(
+                "ack: {} grants (reviewer agent {name}, digest {})\n\n{reason}",
+                data.grants.len(),
+                data.digest
+            ),
+            None => format!("ack: {} grants\n\n{reason}", data.grants.len()),
+        };
         let bytes = grant_ack::render(&next).into_bytes();
         let (commit, branch) = write_lock(root, grant_ack::LEDGER_FILE, bytes, &message)?;
         data.commit = commit;
@@ -244,6 +286,20 @@ struct AckArgs {
     )]
     grants: bool,
     #[arg(
+        long = "reviewer-agent",
+        value_name = "NAME",
+        requires = "grants",
+        help = "Approve --grants as this reviewer agent: it must be listed under [evidence] reviewer_agents, must not be an author of the grants, and quotes --reviewed-digest"
+    )]
+    reviewer_agent: Option<String>,
+    #[arg(
+        long = "reviewed-digest",
+        value_name = "HEX",
+        requires = "reviewer_agent",
+        help = "The digest `grimble ack --grants --dry-run` printed for the grants the reviewer agent read"
+    )]
+    reviewed_digest: Option<String>,
+    #[arg(
         long,
         value_name = "TEXT",
         help = "Why the current state is acknowledged (required)"
@@ -273,6 +329,8 @@ impl Command for Ack {
             all: a.all,
             grants: a.grants,
             reason: a.reason,
+            reviewer_agent: a.reviewer_agent,
+            reviewed_digest: a.reviewed_digest,
             renames: a
                 .rename
                 .as_chunks::<2>()
@@ -294,9 +352,14 @@ impl Command for Ack {
                 ));
             }
             let reason = self.reason.as_deref().unwrap_or_default().trim();
+            let agent = self.reviewer_agent.as_ref().map(|name| AgentReview {
+                name: name.clone(),
+                digest: self.reviewed_digest.clone(),
+            });
             let data = ack_grants(
                 &root,
                 &Presence::detect(),
+                agent.as_ref(),
                 reason,
                 &ctx.clock.now().precise(),
                 ctx.dry_run,
@@ -340,6 +403,8 @@ impl Command for Ack {
             grants: Vec::new(),
             lock_file: gob_lock::file_name(PRODUCT),
             dry_run: ctx.dry_run,
+            digest: String::new(),
+            reviewer_agent: None,
         };
         let already = data.acked.is_empty() && data.reattested.is_empty();
         if !ctx.dry_run && !already {

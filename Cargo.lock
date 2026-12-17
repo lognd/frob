@@ -3339,11 +3339,13 @@ name = "grimble"
 version = "0.533.7"
 dependencies = [
  "assert_cmd",
+ "blake3",
  "clap",
  "gob-check",
  "gob-cli",
  "gob-config",
  "gob-diagnostics",
+ "gob-exec",
  "gob-frameworks",
  "gob-fs",
  "gob-git",

@@ -16,6 +16,7 @@ use gob_cli::clap::ArgMatches;
 use gob_cli::{CliError, Command, Context, Outcome, Payload};
 use gob_git::Repo;
 use gob_walk::WalkResult;
+use grimble_bind::grant_ack;
 use grimble_bind::grants::{self, GrantFacts, Ratchet};
 use grimble_bind::model as bind_model;
 use grimble_check::MODEL_EXTENSION;
@@ -118,6 +119,8 @@ pub struct StatusData {
     pub ungated_nodes: Vec<String>,
     /// External nodes, which own no code by definition and are not counted as ungated.
     pub external_nodes: usize,
+    /// Grant approvals a reviewer agent recorded, not a person (`node: atom by agent:NAME (digest D)`): audit or revoke each.
+    pub agent_approved: Vec<String>,
     /// The vmodel report; present only under `--vmodel`.
     pub vmodel: Option<VmodelData>,
     /// The derived sorries; present only under `--sorry`.
@@ -233,6 +236,10 @@ impl Command for Status {
             base_facts.as_deref(),
         );
         add_coverage(&mut data, &zones, gating);
+        data.agent_approved = grant_ack::agent_approved(
+            &grant_ack::load(&root).ok().flatten().unwrap_or_default(),
+            &grant_ack::reviewer_agents(&root),
+        );
         Ok(Payload::new(data.clone()).with_rendered(render(&data)))
     }
 }
@@ -283,6 +290,7 @@ fn to_data(
         gated_nodes: 0,
         ungated_nodes: Vec::new(),
         external_nodes: 0,
+        agent_approved: Vec::new(),
         vmodel: None,
         sorries: None,
     }
@@ -337,6 +345,11 @@ fn render(d: &StatusData) -> Vec<String> {
     }
     for u in &d.unreasoned {
         out.push(format!("no reason: {u}"));
+    }
+    for a in &d.agent_approved {
+        out.push(format!(
+            "approved by a reviewer agent, not a person (audit it; delete its row in grimble.grants.toml to revoke): {a}"
+        ));
     }
     out.push(format!(
         "trust zones: {} ({} files; every atom granted, declared not enforced)",
@@ -403,4 +416,24 @@ fn baseline(root: &Path, table: &GrimbleTable) -> Option<(String, ModelFiles)> {
     files.walk = Some(walk);
     let files = files.with_declared_roots(table.models.clone());
     Some((rev.chars().take(10).collect(), files))
+}
+
+#[cfg(test)]
+mod agent_tests {
+    use super::*;
+
+    // frob:tests crates/grimble/src/status_cmd.rs::render
+    // frob:ticket 01MA0G55T476Y9B63SQ63D9BSC
+    #[test]
+    fn status_lines_name_agent_approvals_as_not_a_person() {
+        let mut d = to_data(&grants::ratchet(&[], None), None, &[], None);
+        d.agent_approved = vec!["node/a: fs.read by agent:rev-a (digest d)".to_owned()];
+        let lines = render(&d);
+        assert!(
+            lines
+                .iter()
+                .any(|l| l.contains("not a person") && l.contains("agent:rev-a")),
+            "{lines:?}"
+        );
+    }
 }

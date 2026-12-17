@@ -71,7 +71,7 @@ fn cap005(b: &Binding) -> Vec<String> {
 fn ack(root: &Path, who: &str) {
     let b = bind(root);
     let old = grant_ack::load(root).expect("load").unwrap_or_default();
-    let next = grant_ack::approve(&b.grants, &old, who, "reviewed", AT);
+    let next = grant_ack::approve(&b.grants, &old, who, "", "reviewed", AT);
     write(root, grant_ack::LEDGER_FILE, &grant_ack::render(&next));
 }
 
@@ -206,6 +206,7 @@ fn the_ledger_round_trips() {
         attester: ME.into(),
         reason: "why \"quoted\"".into(),
         at: AT.into(),
+        reviewed_digest: String::new(),
     }];
     write(
         dir.path(),
@@ -494,6 +495,7 @@ fn a_grant_row_reads_as_a_human_tier_approval_row() {
         attester: ME.into(),
         reason: "needed".into(),
         at: AT.into(),
+        reviewed_digest: String::new(),
     };
     let row = a.to_approval_entry();
     assert_eq!(row.subject, "grant:node/a::process.spawn(x,y)");

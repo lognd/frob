@@ -238,6 +238,7 @@ fn read_grant_ledger(root: &Path) -> Option<grant_ack::Ledger> {
     let ledger = |removed: bool, problem: Option<String>| grant_ack::Ledger {
         approvals: Vec::new(),
         attesters: grant_ack::attesters(root),
+        reviewer_agents: grant_ack::reviewer_agents(root),
         removed,
         problem,
     };
@@ -307,6 +308,7 @@ fn grants_state(
     let ledger = ledger.unwrap_or_else(|| grant_ack::Ledger {
         approvals: Vec::new(),
         attesters: grant_ack::attesters(root),
+        reviewer_agents: grant_ack::reviewer_agents(root),
         removed: false,
         problem: None,
     });

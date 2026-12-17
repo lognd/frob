@@ -21,7 +21,9 @@ name = "grimble"
 path = "src/main.rs"
 
 [dependencies]
+blake3 = "1"
 clap = { version = "4", features = ["derive"] }
+gob-exec = { version = "0.533.7", path = "../gob-exec" }
 gob-time = { version = "0.533.7", path = "../gob-time" }
 gob-check = { version = "0.533.7", path = "../gob-check" }
 gob-diagnostics = { version = "0.533.7", path = "../gob-diagnostics" }

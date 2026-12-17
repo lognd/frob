@@ -188,7 +188,7 @@ Everything below runs in a plain `grimble check`; the knobs are in
 |---|---|---|
 | `MDL` | The model itself is malformed: syntax errors, bad references (MDL006), a missing include (MDL002), unreachable files (MDL019), no root (MDL021). | Always on; fix these first. |
 | `SYS` | Model and code disagree: files nobody owns (SYS001), a binding that matches no code (SYS004), public units no node owns (SYS005, needs `[grimble] modeled`). | `strict = true` turns SYS001 and SYS005 into errors. |
-| `CAP` | Code uses a capability its node does not grant, or code no node owns uses one at all (CAP001) or a node grants one nothing uses (CAP002). CAP005: a new or widened `may` grant no attester has approved. | Add `may ATOM;` to the node, or remove the use. For CAP005 a person listed in frob.toml `[evidence] attesters` runs `grimble ack --grants --reason "why"` and commits `grimble.grants.toml`. |
+| `CAP` | Code uses a capability its node does not grant, or code no node owns uses one at all (CAP001) or a node grants one nothing uses (CAP002). CAP005: a new or widened `may` grant no attester has approved. | Add `may ATOM;` to the node, or remove the use. For CAP005 a person listed in frob.toml `[evidence] attesters` runs `grimble ack --grants --reason "why"` and commits `grimble.grants.toml`. A separate reviewer agent may approve instead, see "Approval by a reviewer agent" below. |
 | `FLOW` | A label above the destination's clearance (FLOW001), an endorse missing on a flow into a higher-trust node (FLOW002), no rate on a foreign flow (FLOW003). | Add a `boundary`, change a `clearance`, or add a `rate`. |
 | `CLAIM` | A `claim` (`never A flows to B`, `A flows to B`, `never A depends on B`) that the declared flows refute (CLAIM001). | Write claims for the guarantees you care about. |
 | `CYCLE`, `LARGE`, `DEAD` | Architecture: crates that import each other, functions longer than `large_lines` (default 400), unreferenced private functions. | Tune `[grimble] large_lines`; 0 turns LARGE001 off. DUP001 (copied blocks) is tuned by `dup_min_tokens` (50) and `dup_min_occurrences` (3). `dup_scan` (false; `GRIMBLE_DUP_SCAN=1`) enables DUP005, the whole-repo structural clone scan the nightly dup-scan workflow runs. `profile` names the active grant profile for `profile=` grants (empty: judged per file path; `GRIMBLE_PROFILE` overrides). |
@@ -203,6 +203,18 @@ reported like any other rule's. A file that does not compile is a warning that
 names it, and its rules do not run; `grimble rule check PATH` prints the
 diagnostics. A rule with a `lang` reads only files of that language; `lang *`
 reads every project language.
+
+
+## Approval by a reviewer agent
+
+A person at a terminal is not the only approver of capability grants. A **separate reviewer agent** may run `grimble ack --grants` when all of these hold; any doubt refuses, and without the flag the person-only rules above apply unchanged.
+
+1. The owner lists its name under `[evidence] reviewer_agents` in `frob.toml`. Only the committed file counts, so an uncommitted edit lists nobody (`E-REVIEW-NOT-LISTED`).
+2. It runs `grimble ack --grants --dry-run --json` to read the pending grants and their `digest`, then approves with `grimble ack --grants --reviewer-agent NAME --reviewed-digest DIGEST --reason "..."`. A missing or stale digest is `E-REVIEW-DIGEST`.
+3. It is not an author: NAME may not equal the name, address or address prefix of any git author or committer of the grant source files, any `Co-Authored-By`, `Authored-By`, `Agent` or `Builder` trailer on their commits, or the git user of the checkout running the command (`E-REVIEW-SELF`). Uncommitted or history-less sources cannot show an author, so they refuse (`E-REVIEW-AUTHOR-UNKNOWN`).
+4. The reason says what was checked: at least 20 characters and three words that are not stock phrases such as "lgtm" or "reviewed and approved" (`E-REVIEW-REASON`).
+
+The ledger row is `attester = "agent:NAME"` with the `reviewed_digest`. `grimble status` lists each such row ("approved by a reviewer agent, not a person") so a person can audit it; deleting the row, or removing NAME from `reviewer_agents`, revokes it. A name cannot be proven: a builder that picks a listed name is not stopped by this check, which is why the list belongs to the owner and why the status line stays.
 
 ## When something is refused
 
