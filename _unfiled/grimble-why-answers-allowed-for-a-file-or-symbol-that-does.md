@@ -2,7 +2,8 @@
 id = "01M9KTG9EXWBVMJMMQXVA410WG"
 title = "grimble why answers allowed for a file or symbol that does not exist"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 1
 reporter = "lognd"
