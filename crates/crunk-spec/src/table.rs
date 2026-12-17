@@ -139,13 +139,17 @@ pub enum TailwindVersion {
 
 // frob:ticket 01M7AV37ZMX53C3NNTGFA8TB2V
 /// Whether crunk may run the project's own Tailwind (repository JavaScript) to resolve facts.
+///
+/// Static is the default. `node` is honored only when the run itself is trusted (the user passes
+/// `--trust-node-tailwind` or sets `CRUNK_TRUST_NODE_TAILWIND=1`); a `crunk.toml` alone, which a
+/// pull request head can edit, never makes crunk execute repository code.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum TailwindEngine {
-    /// Run the project's Tailwind through node (executes repository JavaScript).
-    #[default]
+    /// Run the project's Tailwind through node (executes repository JavaScript); needs a trusted run.
     Node,
-    /// Never execute repository code; read the config statically only.
+    /// Never execute repository code; read the config statically only (the default).
+    #[default]
     Static,
 }
 
@@ -168,7 +172,8 @@ pub struct TailwindConfig {
     /// Shape of the `config` file.
     pub version: TailwindVersion,
     // frob:ticket 01M7AV37ZMX53C3NNTGFA8TB2V
-    /// `node` runs the project's Tailwind; `static` never executes repository JavaScript.
+    /// `static` (default) never executes repository JavaScript; `node` runs the project's Tailwind
+    /// only when the run is trusted (`--trust-node-tailwind` or `CRUNK_TRUST_NODE_TAILWIND=1`).
     pub engine: TailwindEngine,
 }
 

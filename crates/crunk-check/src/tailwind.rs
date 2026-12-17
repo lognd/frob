@@ -20,17 +20,24 @@ use gob_cache::Cache;
 /// The Tailwind facts of the project: the theme (node-resolved, else static) and the compiled
 /// utilities of every class the ingest scanned, with the reason when Tailwind could not answer.
 ///
-/// Static mode (`static_flag`, or `[tailwind] engine = "static"`) never spawns node, so no
-/// repository JavaScript runs; every utility is then Unresolved.
-// frob:ticket 01M7AV37ZMX53C3NNTGFA8TB2V
+/// Static mode is the default and never spawns node, so no repository JavaScript runs; every
+/// utility is then Unresolved. Node runs only when `[tailwind] engine = "node"` AND the run is
+/// trusted (`trust_node`, from the user or the CI environment, never from the repository).
+// frob:ticket 01M9R5FJNNZG9SGN75075G7HWS
 pub fn collect(
     spec: &DesignSpec,
     styles: &ProjectStyles,
     state_dir: &str,
     static_flag: bool,
+    trust_node: bool,
 ) -> TailwindFacts {
-    let static_mode = static_flag || spec.tailwind.engine == TailwindEngine::Static;
-    tracing::info!(static_mode, static_flag, "tailwind facts: engine chosen");
+    let static_mode = static_flag || !trust_node || spec.tailwind.engine != TailwindEngine::Node;
+    tracing::info!(
+        static_mode,
+        static_flag,
+        trust_node,
+        "tailwind facts: engine chosen"
+    );
     let runtime = Runtime::new(
         &spec.root,
         Options {
@@ -81,18 +88,26 @@ pub fn collect(
 /// A project without a loadable `crunk.toml` is probed with no sources, so node and the project's
 /// tailwindcss are still reported. The probe never evaluates utilities.
 // frob:ticket 01M4DVX1K76X876W0YPB5EX3F9
+// frob:ticket 01M9R5FJNNZG9SGN75075G7HWS
 pub fn doctor(root: &Path) -> DoctorReport {
-    let sources = match crunk_spec::load_spec(root) {
-        Ok(spec) => runtime_sources(&spec),
+    let (sources, node_engine) = match crunk_spec::load_spec(root) {
+        Ok(spec) => (
+            runtime_sources(&spec),
+            spec.tailwind.engine == TailwindEngine::Node,
+        ),
         Err(err) => {
             tracing::debug!(%err, "tailwind doctor: no usable spec; probing without sources");
-            Sources::default()
+            (Sources::default(), false)
         }
     };
+    let trusted = std::env::var("CRUNK_TRUST_NODE_TAILWIND").is_ok_and(|v| v == "1");
     let state_dir = format!(".{}", crate::PRODUCT);
     let runtime = Runtime::new(
         root,
-        Options::default(),
+        Options {
+            static_mode: !(node_engine && trusted),
+            ..Options::default()
+        },
         Cache::open_shared(root, &state_dir),
     );
     let report = runtime.doctor(&sources);

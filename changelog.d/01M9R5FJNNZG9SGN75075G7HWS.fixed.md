@@ -1,0 +1,1 @@
+crunk check now defaults to the static Tailwind engine and never spawns node or runs repository JavaScript on a clone-and-check; `[tailwind] engine = "node"` runs the project's Tailwind only when the user trusts the run with `--trust-node-tailwind` or `CRUNK_TRUST_NODE_TAILWIND=1`, so a pull request head editing crunk.toml cannot switch it on.

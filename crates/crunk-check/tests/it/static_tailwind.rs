@@ -64,6 +64,30 @@ fn the_static_flag_never_executes_repository_javascript() {
     assert!(!marker.exists(), "repository JavaScript ran under --static");
 }
 
+// frob:ticket 01M9R5FJNNZG9SGN75075G7HWS
+// frob:tests crates/crunk-check/src/tailwind.rs::collect
+#[test]
+fn clone_and_check_with_defaults_never_executes_repository_javascript() {
+    let (dir, marker) = booby_trapped("");
+    run(dir.path(), &CheckOptions::default()).expect("run");
+    assert!(
+        !marker.exists(),
+        "repository JavaScript ran on a default clone-and-check"
+    );
+}
+
+// frob:ticket 01M9R5FJNNZG9SGN75075G7HWS
+// frob:tests crates/crunk-check/src/tailwind.rs::collect
+#[test]
+fn engine_node_in_crunk_toml_alone_never_executes_repository_javascript() {
+    let (dir, marker) = booby_trapped("engine = \"node\"");
+    run(dir.path(), &CheckOptions::default()).expect("run");
+    assert!(
+        !marker.exists(),
+        "a repository-edited crunk.toml switched repository JavaScript on"
+    );
+}
+
 // frob:tests crates/crunk-check/src/tailwind.rs::collect
 #[test]
 fn engine_static_in_crunk_toml_never_executes_repository_javascript() {

@@ -75,6 +75,9 @@ pub struct CheckOptions {
     // frob:ticket 01M7AV37ZMX53C3NNTGFA8TB2V
     /// `--static`: never execute repository JavaScript (Tailwind stays unresolved).
     pub static_tailwind: bool,
+    // frob:ticket 01M9R5FJNNZG9SGN75075G7HWS
+    /// `--trust-node-tailwind` / `CRUNK_TRUST_NODE_TAILWIND=1`: let `[tailwind] engine = "node"` run.
+    pub trust_node_tailwind: bool,
     // frob:ticket 01M912BCVEZBNHAVBT4J83C68P
     /// The clock the date-dependent checks read; `None` reads the system clock once for the run.
     pub clock: Option<std::sync::Arc<dyn gob_time::Clock>>,
@@ -163,6 +166,7 @@ fn with_scope_note(mut warnings: Vec<String>, opts: &CheckOptions) -> Vec<String
 /// # Errors
 ///
 /// As [`run`].
+// frob:ticket 01M9R5FJNNZG9SGN75075G7HWS
 pub fn run_to_tier(root: &Path, opts: &CheckOptions, tier: Tier) -> Result<CrunkRun, CheckError> {
     let started = Instant::now();
     // frob:ticket 01M912BCVEZBNHAVBT4J83C68P
@@ -172,6 +176,7 @@ pub fn run_to_tier(root: &Path, opts: &CheckOptions, tier: Tier) -> Result<Crunk
         .unwrap_or_else(|| std::sync::Arc::new(gob_time::SystemClock::pin()));
     let crunk = Crunk {
         static_tailwind: opts.static_tailwind,
+        trust_node_tailwind: opts.trust_node_tailwind,
         clock: Some(clock),
     };
     let only = select::normalize(root, &opts.only)?;

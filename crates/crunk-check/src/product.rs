@@ -162,6 +162,9 @@ pub struct Crunk {
     // frob:ticket 01M7AV37ZMX53C3NNTGFA8TB2V
     /// `--static`: never run the project's Tailwind, whatever `[tailwind] engine` says.
     pub static_tailwind: bool,
+    // frob:ticket 01M9R5FJNNZG9SGN75075G7HWS
+    /// The user trusts this run to execute repository JavaScript (`[tailwind] engine = "node"`).
+    pub trust_node_tailwind: bool,
     // frob:ticket 01M912BCVEZBNHAVBT4J83C68P
     /// The clock the date-dependent checks read once per run; `None` gives them no date.
     pub clock: Option<Arc<dyn gob_time::Clock>>,
@@ -215,7 +218,13 @@ impl Product for Crunk {
             }
         });
         let tailwind = spec.as_ref().zip(styles.as_ref()).map(|(spec, styles)| {
-            crate::tailwind::collect(spec, styles, &self.state_dir(), self.static_tailwind)
+            crate::tailwind::collect(
+                spec,
+                styles,
+                &self.state_dir(),
+                self.static_tailwind,
+                self.trust_node_tailwind,
+            )
         });
         // frob:ticket 01M4CXSM408E7A05DWKENDB7V4
         let reviews = spec.as_ref().map(|spec| {

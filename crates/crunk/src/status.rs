@@ -146,6 +146,8 @@ fn red_lints(root: &Path, file: &str) -> Result<Vec<String>, StatusError> {
         base: None,
         ticket_scope: None,
         static_tailwind: true,
+        // frob:ticket 01M9R5FJNNZG9SGN75075G7HWS
+        trust_node_tailwind: false,
         gate: gob_rules::Gate::resolve(None, None),
         // frob:ticket 01M912BCVEZBNHAVBT4J83C68P
         clock: None,

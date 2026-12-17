@@ -118,6 +118,19 @@ struct GateArgs {
         help = "Never execute repository JavaScript: Tailwind is not run and its utilities stay Unresolved"
     )]
     static_tailwind: bool,
+    // frob:ticket 01M9R5FJNNZG9SGN75075G7HWS
+    #[arg(
+        long = "trust-node-tailwind",
+        help = "Allow `[tailwind] engine = \"node\"` to execute the repository's Tailwind JavaScript (also CRUNK_TRUST_NODE_TAILWIND=1); only for repositories you trust"
+    )]
+    trust_node_tailwind: bool,
+}
+
+// frob:ticket 01M9R5FJNNZG9SGN75075G7HWS
+/// Whether the user trusts this run with repository JavaScript: the flag or the environment.
+fn trusts_node_tailwind(args: Option<&GateArgs>) -> bool {
+    args.is_some_and(|a| a.trust_node_tailwind)
+        || std::env::var("CRUNK_TRUST_NODE_TAILWIND").is_ok_and(|v| v == "1")
 }
 
 /// The `--tier` choice as a [`crunk_check::Tier`]; the value parser has already vetted it.
@@ -140,6 +153,7 @@ impl Product for CrunkProduct {
         crunk_check::has_config(root)
     }
 
+    // frob:ticket 01M9R5FJNNZG9SGN75075G7HWS
     fn check(
         ctx: &Context,
         root: &Path,
@@ -167,6 +181,8 @@ impl Product for CrunkProduct {
                 ticket_scope: opts.ticket_scope.clone(),
                 // frob:ticket 01M7AV37ZMX53C3NNTGFA8TB2V
                 static_tailwind: gate_args.as_ref().is_some_and(|a| a.static_tailwind),
+                // frob:ticket 01M9R5FJNNZG9SGN75075G7HWS
+                trust_node_tailwind: trusts_node_tailwind(gate_args.as_ref()),
                 // frob:ticket 01M912BCVEZBNHAVBT4J83C68P
                 clock: None,
                 // frob:ticket 01M4CXSM408E7A05DWKENDB7V4

@@ -593,12 +593,12 @@
       "oneOf": [
         {
           "const": "node",
-          "description": "Run the project's Tailwind through node (executes repository JavaScript).",
+          "description": "Run the project's Tailwind through node (executes repository JavaScript); needs a trusted run.",
           "type": "string"
         },
         {
           "const": "static",
-          "description": "Never execute repository code; read the config statically only.",
+          "description": "Never execute repository code; read the config statically only (the default).",
           "type": "string"
         }
       ]
@@ -1775,8 +1775,8 @@
         },
         "engine": {
           "$ref": "#/$defs/TailwindEngine",
-          "default": "node",
-          "description": "`node` runs the project's Tailwind; `static` never executes repository JavaScript."
+          "default": "static",
+          "description": "`static` (default) never executes repository JavaScript; `node` runs the project's Tailwind only when the run is trusted (`--trust-node-tailwind` or `CRUNK_TRUST_NODE_TAILWIND=1`)."
         },
         "namespace_keys": {
           "default": false,

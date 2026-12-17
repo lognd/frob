@@ -39,18 +39,19 @@ fn row(item: &str, state: &str, detail: impl Into<String>) -> Row {
 
 // frob:ticket 01M9GN6JD8S8WNJ4C3E4VANGFE
 /// The row naming whether `check` and `doctor` run the repository's JavaScript.
+// frob:ticket 01M9R5FJNNZG9SGN75075G7HWS
 fn execution_row(rt: &Runtime) -> Row {
     if rt.options.static_mode {
         row(
             "execution",
             "disabled",
-            "static mode: the project's Tailwind config and plugins are not run",
+            "static mode (the default): the project's Tailwind config and plugins are not run; node needs `[tailwind] engine = \"node\"` and --trust-node-tailwind or CRUNK_TRUST_NODE_TAILWIND=1",
         )
     } else {
         row(
             "execution",
             "enabled",
-            "crunk check and crunk doctor run the project's Tailwind config and plugins (repository JavaScript) with node; opt out with --static or `[tailwind] engine = \"static\"`",
+            "crunk check and crunk doctor run the project's Tailwind config and plugins (repository JavaScript) with node; `[tailwind] engine = \"static\"` or --static turns it off",
         )
     }
 }

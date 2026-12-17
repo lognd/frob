@@ -89,11 +89,12 @@ Tailwind, so the `runtime` feature of `crunk-tailwind` runs the project's own `t
 `@tailwindcss/node` (v4) through `node` and a shipped helper. Node is a runtime dependency of this
 bridge and nowhere else.
 
-- Safety: `crunk check` and `crunk doctor` execute repository JavaScript by default: the helper runs the project's Tailwind config and plugins with node, and `crunk doctor` shows an `execution` row saying so. `--static` or `[tailwind] engine = "static"` turns it off. The `tailwindcss` install is searched from the project root upward only as far as the repository root (the nearest `.git`), never above it. Every spawn goes
+- Safety: `crunk check` and `crunk doctor` never execute repository JavaScript by default: the engine is static, so a clone-and-check of an untrusted repository spawns no node, and `crunk doctor` shows an `execution` row saying so. The helper (which runs the project's Tailwind config and plugins with node) runs only when `[tailwind] engine = "node"` is set AND the run is trusted by the user through `--trust-node-tailwind` or `CRUNK_TRUST_NODE_TAILWIND=1`; `crunk.toml` alone, which a pull request head can edit, never switches it on. `--static` forces static whatever else is set. The `tailwindcss` install is searched from the project root upward only as far as the repository root (the nearest `.git`), never above it. Every spawn goes
   through `gob-exec` with a scrubbed environment (`PATH`, `HOME`, `NODE_PATH`, `NODE_ENV`; never a
   secret-shaped variable), the project root as working directory, a 20 s timeout and an 8 MiB output
   cap. A helper over either limit is killed and the error names the limit.
-- First-run notice: before a given config first runs for a project on this machine, a notice names
+- First-run notice (opt-in node runs only; the default static path prints none): before a given
+  config first runs for a project on this machine, a notice names
   the config, the node binary and the opt-outs (`--static`, `[tailwind] engine = "static"`). The
   acknowledgement is recorded under `$XDG_STATE_HOME/crunk/exec-notice/`, never in the repository,
   and replays only when the resolved config path changes. `CRUNK_QUIET_EXEC_NOTICE=1` hides the
