@@ -2,7 +2,8 @@
 id = "01M9Z99TPDN8ZYABYV3ZJ4JJK2"
 title = "grimble: parse, format and keep the atomic step fact (step-properties 1, slice 3 grammar)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
