@@ -12,10 +12,16 @@ const SHELL: &str = "c=r\n$c\"m\" -rf x\n";
 const EVAL: &str = "def go(s):\n    eval(s)\n";
 
 fn bind(path: &str, src: &str, extra: &str) -> Binding {
+    bind_files(&[(path, src)], extra)
+}
+
+fn bind_files(files: &[(&str, &str)], extra: &str) -> Binding {
     let dir = tempfile::tempdir().unwrap();
     std::fs::create_dir_all(dir.path().join("src")).unwrap();
     std::fs::create_dir_all(dir.path().join("design")).unwrap();
-    std::fs::write(dir.path().join(path), src).unwrap();
+    for (path, src) in files {
+        std::fs::write(dir.path().join(path), src).unwrap();
+    }
     let model = format!(
         "grimble = \"2\";\nmodule m;\nnode a : trusted {{\n  owns \"src/**\";\n  {extra}\n}}\n"
     );
@@ -43,7 +49,9 @@ fn messages(b: &Binding, rule: &str) -> Vec<String> {
 }
 
 fn accept(atom: &str, at: &str, reason: Option<&str>) -> String {
-    let reason = reason.map(|r| format!(" reason=\"{r}\"")).unwrap_or_default();
+    let reason = reason
+        .map(|r| format!(" reason=\"{r}\""))
+        .unwrap_or_default();
     format!(
         "accept CAP001 atom=\"{atom}\" at=\"{at}\" owner=lognd until=2999-01-01 because=\"x\"{reason};"
     )
@@ -54,8 +62,9 @@ fn accept(atom: &str, at: &str, reason: Option<&str>) -> String {
 fn an_untyped_receiver_names_bounded_candidates() {
     let m = messages(&bind("src/lib.rs", TABLE, ""), "CAP001");
     assert!(
-        m.iter().any(|m| m.contains("(unbounded-effect/bounded-candidates)")
-            && m.contains("reason=\"unresolved-edge\"")),
+        m.iter()
+            .any(|m| m.contains("(unbounded-effect/bounded-candidates)")
+                && m.contains("reason=\"unresolved-edge\"")),
         "{m:?}"
     );
 }
@@ -65,8 +74,9 @@ fn an_untyped_receiver_names_bounded_candidates() {
 fn a_computed_callee_is_opaque_value_and_an_accept_naming_it_parks_it() {
     let m = messages(&bind("src/a.sh", SHELL, ""), "CAP001");
     assert!(
-        m.iter().any(|m| m.contains("`unbounded-effect/opaque-value`")
-            && m.contains("(unbounded-effect/opaque-value)")),
+        m.iter()
+            .any(|m| m.contains("`unbounded-effect/opaque-value`")
+                && m.contains("(unbounded-effect/opaque-value)")),
         "{m:?}"
     );
     let parked = bind(
@@ -78,8 +88,16 @@ fn a_computed_callee_is_opaque_value_and_an_accept_naming_it_parks_it() {
             Some("unresolved-edge"),
         ),
     );
-    assert!(messages(&parked, "CAP001").is_empty(), "{:?}", parked.findings);
-    assert!(messages(&parked, "CAP009").is_empty(), "{:?}", parked.findings);
+    assert!(
+        messages(&parked, "CAP001").is_empty(),
+        "{:?}",
+        parked.findings
+    );
+    assert!(
+        messages(&parked, "CAP009").is_empty(),
+        "{:?}",
+        parked.findings
+    );
 }
 
 // frob:tests crates/grimble-bind/src/model.rs::silencer
@@ -98,10 +116,122 @@ fn the_old_spelling_parks_nothing() {
 fn an_evaluator_is_arbitrary_execution() {
     let m = messages(&bind("src/a.py", EVAL, ""), "CAP001");
     assert!(
-        m.iter().any(|m| m.contains("unbounded-effect/arbitrary-execution")
-            && m.contains("never parked by an `accept`")),
+        m.iter()
+            .any(|m| m.contains("unbounded-effect/arbitrary-execution")
+                && m.contains("never parked by an `accept`")),
         "{m:?}"
     );
+}
+
+// --- ticket 01MA0FFNWXTWX4HR2Q4D11N3R9: the silent causes C6 and C12 fail closed ---
+
+const FN_PARAM: &str = "pub fn run(f: fn()) {\n    f();\n}\n";
+const FN_CLOSURE: &str = "pub fn run() -> u8 {\n    let f = |x: u8| x + 1;\n    f(1)\n}\n";
+const PY_CALLBACK: &str = "def run(cb):\n    cb()\n";
+const MANIFEST: &str = "[package]\nname = \"a\"\nversion = \"0.1.0\"\n[dependencies]\nleftpad = \"1\"\nureq = \"2\"\nlocal = { path = \"../local\" }\n";
+const DEP_CALL: &str = "pub fn run() -> String {\n    leftpad::pad(\"x\")\n}\n";
+const DECIDED_DEPS: &str = "pub fn run(a: &mut u8, b: &mut u8) {\n    std::mem::swap(a, b);\n    ureq::is_pure_helper();\n    local::helper();\n}\n";
+
+/// The CAP001 messages naming `atom`.
+fn naming(b: &Binding, atom: &str) -> Vec<String> {
+    messages(b, "CAP001")
+        .into_iter()
+        .filter(|m| m.contains(atom))
+        .collect()
+}
+
+// frob:tests crates/grimble-bind/src/caps/silent.rs::scan_function_values
+#[test]
+fn a_call_through_a_function_parameter_is_opaque_value() {
+    for (path, src) in [("src/lib.rs", FN_PARAM), ("src/a.py", PY_CALLBACK)] {
+        let m = naming(&bind(path, src, ""), "unbounded-effect/opaque-value");
+        assert!(
+            m.iter().any(|m| m.contains("(function value)")
+                && m.contains("reason=\"unresolved-edge\"")),
+            "{path}: {m:?}"
+        );
+    }
+}
+
+// frob:tests crates/grimble-bind/src/caps/silent.rs::scan_function_values
+#[test]
+fn a_call_through_a_closure_literal_stays_quiet() {
+    let b = bind("src/lib.rs", FN_CLOSURE, "");
+    assert!(
+        naming(&b, "unbounded-effect/opaque-value").is_empty(),
+        "{:?}",
+        b.findings
+    );
+}
+
+// frob:tests crates/grimble-bind/src/caps/silent.rs::scan_function_values
+#[test]
+fn an_accept_naming_the_function_value_parks_it() {
+    let b = bind(
+        "src/lib.rs",
+        FN_PARAM,
+        &accept(
+            "unbounded-effect/opaque-value",
+            "src/lib.rs",
+            Some("unresolved-edge"),
+        ),
+    );
+    assert!(messages(&b, "CAP001").is_empty(), "{:?}", b.findings);
+}
+
+// frob:tests crates/grimble-bind/src/caps/silent.rs::Dependencies.unvouched
+#[test]
+fn a_call_into_an_unvouched_dependency_fails_closed() {
+    let b = bind_files(&[("Cargo.toml", MANIFEST), ("src/lib.rs", DEP_CALL)], "");
+    let m = naming(&b, "unbounded-effect/unvouched-dependency");
+    assert!(
+        m.iter().any(|m| m.contains("leftpad::pad")
+            && m.contains("(unbounded-effect/unvouched-dependency)")
+            && m.contains("reason=\"unknown-dep\"")),
+        "{m:?}"
+    );
+}
+
+// frob:tests crates/grimble-bind/src/caps/silent.rs::Dependencies.unvouched
+#[test]
+fn std_a_vetted_dependency_and_a_path_dependency_stay_quiet() {
+    let b = bind_files(
+        &[("Cargo.toml", MANIFEST), ("src/lib.rs", DECIDED_DEPS)],
+        "",
+    );
+    assert!(
+        naming(&b, "unbounded-effect/unvouched-dependency").is_empty(),
+        "{:?}",
+        b.findings
+    );
+}
+
+// frob:tests crates/grimble-bind/src/caps.rs::undecided_reason
+#[test]
+fn an_accept_with_unknown_dep_parks_an_unvouched_dependency() {
+    let files = [("Cargo.toml", MANIFEST), ("src/lib.rs", DEP_CALL)];
+    let parked = bind_files(
+        &files,
+        &accept(
+            "unbounded-effect/unvouched-dependency",
+            "src/lib.rs",
+            Some("unknown-dep"),
+        ),
+    );
+    assert!(
+        messages(&parked, "CAP001").is_empty(),
+        "{:?}",
+        parked.findings
+    );
+    let wrong = bind_files(
+        &files,
+        &accept(
+            "unbounded-effect/unvouched-dependency",
+            "src/lib.rs",
+            Some("unresolved-edge"),
+        ),
+    );
+    assert_eq!(messages(&wrong, "CAP001").len(), 1, "{:?}", wrong.findings);
 }
 
 // frob:tests crates/grimble-bind/src/caps.rs::cap009
@@ -113,10 +243,18 @@ fn no_accept_parks_arbitrary_execution() {
     for (atom, reason) in [
         ("code.eval", None),
         ("code.eval", Some("unresolved-edge")),
-        ("unbounded-effect/arbitrary-execution", Some("unresolved-edge")),
+        (
+            "unbounded-effect/arbitrary-execution",
+            Some("unresolved-edge"),
+        ),
     ] {
         let b = bind("src/a.py", EVAL, &accept(atom, "src/a.py", reason));
-        assert_eq!(messages(&b, "CAP001").len(), before, "{atom}: {:?}", b.findings);
+        assert_eq!(
+            messages(&b, "CAP001").len(),
+            before,
+            "{atom}: {:?}",
+            b.findings
+        );
         let refused = messages(&b, "CAP009");
         assert!(
             refused.iter().any(|m| m.contains("never acceptable")),

@@ -162,6 +162,8 @@ mod csopen;
 mod python_modules;
 mod rstype;
 mod rust_modules;
+// frob:ticket 01MA0FFNWXTWX4HR2Q4D11N3R9
+mod silent;
 pub mod taint;
 
 use crate::code::CodeFile;
@@ -170,6 +172,7 @@ use crate::model::Grant;
 use crate::types::Reason;
 use python_modules::Modules;
 use rust_modules::RustModules;
+use silent::Dependencies;
 
 /// How many example call sites one finding names.
 const EXAMPLES: usize = 3;
@@ -364,6 +367,22 @@ fn resolved_only(lang: &str) -> bool {
 /// is `opaque-value`: the callee is a value the analysis cannot read.
 // frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
 const UNBOUNDED_OPAQUE: &str = "unbounded-effect/opaque-value";
+
+/// The stand-in atom of a call into a dependency no vocabulary row vouches for (unknown-callee.md
+/// C12): what the dependency does is unknown, so the use is reported, never passed silently.
+// frob:ticket 01MA0FFNWXTWX4HR2Q4D11N3R9
+const UNBOUNDED_DEPENDENCY: &str = "unbounded-effect/unvouched-dependency";
+
+/// The reason an uncertain use of `atom` is undecidable: `unknown-dep` for a call into an
+/// unvouched dependency, `unresolved-edge` for every other uncertain use.
+// frob:ticket 01MA0FFNWXTWX4HR2Q4D11N3R9
+fn uncertain_reason(atom: &str) -> Reason {
+    if atom == UNBOUNDED_DEPENDENCY {
+        Reason::UnknownDep
+    } else {
+        Reason::UnresolvedEdge
+    }
+}
 
 /// The atom of the code-evaluating builtins, whose use is only ever unresolved from a name.
 const CODE_EVAL: &str = "code.eval";
@@ -1072,6 +1091,7 @@ const SCANNED_LANGUAGES: [&str; 11] = [
 /// recorded the same atom on the same line of the same unit.
 // frob:ticket 01M9P03Q75Z8W7CCAYVTHZQM5A
 // frob:ticket 01MA0EK11FB6BGD3T8Z0SZCGMZ
+// frob:ticket 01MA0FFNWXTWX4HR2Q4D11N3R9
 #[allow(clippy::too_many_lines)] // one pass per file: variants, hits and routing together
 fn scan_resolved(cx: &Cx<'_>, uses: &mut Uses) {
     let local = graph_resolved_calls(cx);
@@ -1083,6 +1103,7 @@ fn scan_resolved(cx: &Cx<'_>, uses: &mut Uses) {
     let mut stars = StarSets::default();
     let mut modules = Modules::default();
     let mut rust_modules = RustModules::default();
+    let mut deps = Dependencies::default();
     let mut added = 0usize;
     for path in files {
         let Some(code) = cx.code.file(path) else {
@@ -1151,7 +1172,10 @@ fn scan_resolved(cx: &Cx<'_>, uses: &mut Uses) {
                 vec![(pu.path.clone(), false)]
             };
             for (callee, unproven) in variants {
-                let hits = vocab_hits(lang_of(code), vocab, star.as_ref(), &pu, &callee);
+                let mut hits = vocab_hits(lang_of(code), vocab, star.as_ref(), &pu, &callee);
+                if hits.is_empty() && star.is_none() {
+                    hits.extend(deps.unvouched(cx, path, lang_of(code), vocab, &pu, &callee));
+                }
                 if hits.is_empty() {
                     continue;
                 }
@@ -1169,10 +1193,11 @@ fn scan_resolved(cx: &Cx<'_>, uses: &mut Uses) {
                 for atom in hits {
                     // a spelled `Assembly.Load` names no source: only unproven; a builtin evaluator
                     // is certain (ticket 01M9NGEDP6H53RDBK254SWQQ64)
+                    // what an unvouched dependency does is never known (ticket 01MA0FFNWXTWX4HR2Q4D11N3R9)
                     let certain = if atom == CODE_EVAL {
                         builtin_eval_is_certain(lang_of(code), &pu, &callee, certain)
                     } else {
-                        certain
+                        certain && atom != UNBOUNDED_DEPENDENCY
                     };
                     if !seen.insert((unit.clone(), Some(pu.line), atom.to_owned(), certain)) {
                         continue;
@@ -2042,6 +2067,7 @@ fn spelled_is_no_proof(
 // frob:ticket 01M98BEV7QARMMTN7GAFBV51ZG
 // frob:ticket 01M9NGEGJNYGC5K5WEP65CWY7V
 // frob:ticket 01M9P03RKTZKHYT2QVJYWWDBHP
+// frob:ticket 01MA0FFNWXTWX4HR2Q4D11N3R9
 #[allow(clippy::too_many_lines)]
 fn observe(cx: &Cx<'_>) -> Uses {
     let edges: Vec<_> = cx
@@ -2138,6 +2164,7 @@ fn observe(cx: &Cx<'_>) -> Uses {
     }
     scan_resolved(cx, &mut uses);
     drop_shadowed_guesses(&mut uses);
+    silent::scan_function_values(cx, &mut uses);
     scan_typed_receivers(cx, &mut uses);
     scan_python_receivers(cx, &mut uses);
     scan_structural(cx, &mut uses);
@@ -3945,12 +3972,13 @@ fn env_level(cx: &Cx<'_>, e: &crate::model::Entity, atom: &str, us: &[&Use]) -> 
 
 /// Why a flagged use is undecidable, or `None` when its finding is a decided denial.
 // frob:ticket 01M9X0DXEKKWG38QJS3PHSRJW8
+// frob:ticket 01MA0FFNWXTWX4HR2Q4D11N3R9
 fn undecided_reason(cov: &Coverage, must: bool, u: &Use) -> Option<Reason> {
     let decided = must && u.certain;
     match cov {
         Coverage::Covered => None,
         Coverage::Uncovered | Coverage::Mismatch { .. } if decided => None,
-        Coverage::Uncovered if !u.certain => Some(Reason::UnresolvedEdge),
+        Coverage::Uncovered if !u.certain => Some(uncertain_reason(&u.atom)),
         Coverage::Uncovered | Coverage::Mismatch { .. } => Some(Reason::MayOnlyOwner),
         Coverage::Unknown { .. } => Some(Reason::UnresolvedArgument),
     }
@@ -3996,11 +4024,14 @@ type ByArg<'a> = BTreeMap<(&'a str, Option<String>, Vec<String>), Vec<&'a Use>>;
 /// unresolved use is a function value that is never traced to a call with a known source.
 // frob:ticket 01M9PZBWBW3637AQ0XZA4DJC17
 // frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
+// frob:ticket 01MA0FFNWXTWX4HR2Q4D11N3R9
 fn unresolved_why(atom: &str) -> &'static str {
     if atom == CODE_EVAL {
         "an evaluator function value was not traced to a call with a known source"
     } else if atom == UNBOUNDED_OPAQUE {
-        "the callee is computed from a value that has no static name"
+        "the callee is a value the analysis cannot read (a name computed at run time, or a function value: a parameter, binding or closure parameter)"
+    } else if atom == UNBOUNDED_DEPENDENCY {
+        "the callee is in a dependency no vocabulary row vouches for, so what it does is unknown"
     } else {
         "the receiver type of the call could not be resolved"
     }
@@ -4025,6 +4056,7 @@ fn certain_eval_units<'a>(
 // frob:ticket 01M9PZBWBW3637AQ0XZA4DJC17
 // frob:ticket 01M9R5GR0QDFZ81K5WJ0X6FGN5
 // frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
+// frob:ticket 01MA0FFNWXTWX4HR2Q4D11N3R9
 #[allow(clippy::too_many_lines)] // one pass per node: exact, argument and may findings together
 fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, out: &mut Output) {
     let undeclared = matrix_undeclared(cx, uses, today);
@@ -4154,7 +4186,7 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                     );
                 } else {
                     let reason = if unresolved_receiver {
-                        Reason::UnresolvedEdge
+                        uncertain_reason(atom)
                     } else {
                         Reason::MayOnlyOwner
                     };
@@ -4271,17 +4303,18 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
                 } else if unresolved_receiver {
                     let anchor = format!("cap/{}/{atom}/receiver", e.anchor);
                     push_flagged(out, e, atom, Cell::Unknown);
+                    let reason = uncertain_reason(atom);
                     emit_unresolved(
                         out,
                         low,
                         "CAP001",
-                        Reason::UnresolvedEdge,
+                        reason,
                         &format!(
                             "`{atom}` may be used by `{}` with no grant; {}: {}{}",
                             e.anchor,
                             unresolved_why(atom),
                             list(&us),
-                            pass_hint(Reason::UnresolvedEdge, atom)
+                            pass_hint(reason, atom)
                         ),
                         &anchor,
                         site,
@@ -4315,6 +4348,7 @@ fn cap001(cx: &Cx<'_>, uses: &Uses, excuses: &[Excuse], today: gob_time::Day, ou
 /// hidden (an unseen remainder), is Unresolved, never silent. Frob-owned and `[check] exclude`d
 /// files are not in the walk of uses (see `owner_of_use`).
 // frob:ticket 01M9PZBWBW3637AQ0XZA4DJC17
+// frob:ticket 01MA0FFNWXTWX4HR2Q4D11N3R9
 fn cap001_unowned(cx: &Cx<'_>, uses: &Uses, out: &mut Output) {
     out.count("CAP001", 1);
     // frob:ticket 01M9X0DX1SX4THQS1FKY9WYNG1
@@ -4365,7 +4399,7 @@ fn cap001_unowned(cx: &Cx<'_>, uses: &Uses, out: &mut Output) {
                 out,
                 gates,
                 "CAP001",
-                Reason::UnresolvedEdge,
+                uncertain_reason(atom),
                 &format!(
                     "`{atom}` may be used by unowned code, which has no grant; {}: {}",
                     unresolved_why(atom),

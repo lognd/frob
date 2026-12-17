@@ -128,6 +128,24 @@ fn workspace_paths(manifest: &str) -> Vec<(String, String)> {
         .collect()
 }
 
+/// The extern names (dashes mapped to underscores) of the dependencies of `manifest` that live
+/// outside the repository: every `[dependencies]`, `[build-dependencies]`, `[dev-dependencies]`
+/// and target-specific entry with no `path`, and no `workspace = true` that the workspace
+/// manifest `workspace` maps to a path (unknown-callee.md C12).
+// frob:ticket 01MA0FFNWXTWX4HR2Q4D11N3R9
+#[must_use]
+pub fn registry_dependencies(manifest: &str, workspace: &str) -> BTreeSet<String> {
+    let in_repo: BTreeSet<String> = workspace_paths(workspace)
+        .into_iter()
+        .map(|(name, _)| name)
+        .collect();
+    dependency_entries(manifest, true)
+        .into_iter()
+        .filter(|d| d.path.is_none() && !(d.workspace && in_repo.contains(&d.name)))
+        .map(|d| d.name.replace('-', "_"))
+        .collect()
+}
+
 /// The `[package] name` of a manifest, dashes mapped to underscores.
 // frob:ticket 01M9GMJZME11MHYAJ71YY9DAWA
 fn package_name_of(manifest: &str) -> Option<String> {
@@ -488,6 +506,16 @@ mod tests {
             .map(|d| d.name)
             .collect();
         assert_eq!(names, ["b", "z"]);
+    }
+
+    // frob:ticket 01MA0FFNWXTWX4HR2Q4D11N3R9
+    // frob:tests crates/gob-symbols/src/crates.rs::registry_dependencies
+    #[test]
+    fn registry_dependencies_drop_path_and_workspace_path_entries() {
+        let ws = "[workspace.dependencies]\nlocal-a = { path = \"crates/a\" }\nserde = \"1\"\n";
+        let m = "[dependencies]\nlocal-a.workspace = true\nserde.workspace = true\nb = { path = \"../b\" }\nserde-json = \"1\"\n[dev-dependencies]\ntempfile = \"3\"\n";
+        let got: Vec<String> = registry_dependencies(m, ws).into_iter().collect();
+        assert_eq!(got, ["serde", "serde_json", "tempfile"]);
     }
 
     #[test]

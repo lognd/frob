@@ -165,13 +165,18 @@ fn p10_cap_an_import_after_a_definition_or_assignment_is_reported_unresolved() {
 // frob:tests crates/grimble-bind/src/caps.rs::evaluate
 #[test]
 fn p10_cap_parameters_and_function_locals_still_shadow_an_import() {
-    for src in [
-        "from subprocess import run\n\n\ndef go(run):\n    run(1)\n",
-        "from subprocess import run\n\n\ndef go():\n    run = print\n    run(1)\n",
-    ] {
-        let f = one(src);
-        assert!(f.is_empty(), "{src}: {f:?}");
-    }
+    let local = one("from subprocess import run\n\n\ndef go():\n    run = print\n    run(1)\n");
+    assert!(local.is_empty(), "{local:?}");
+    // frob:ticket 01MA0FFNWXTWX4HR2Q4D11N3R9
+    // a parameter shadows the import, and a call through it is a function value (C6)
+    let param = one("from subprocess import run\n\n\ndef go(run):\n    run(1)\n");
+    assert!(
+        param
+            .iter()
+            .all(|(a, _)| a.starts_with("unbounded-effect/opaque-value")),
+        "{param:?}"
+    );
+    assert!(!param.is_empty(), "{param:?}");
 }
 
 // frob:ticket 01M9P03RKTZKHYT2QVJYWWDBHP

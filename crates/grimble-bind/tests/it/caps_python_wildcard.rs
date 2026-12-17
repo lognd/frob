@@ -75,12 +75,21 @@ fn p02_wildcard_import_of_a_capability_module_resolves_the_bare_name() {
 fn p02_a_local_definition_or_parameter_shadows_the_wildcard_name() {
     for src in [
         "from subprocess import *\n\n\ndef run(x):\n    return x\n\n\ndef go():\n    run(1)\n",
-        "from subprocess import *\n\n\ndef go(run):\n    run(1)\n",
         "from subprocess import *\n\nrun = print\n\n\ndef go():\n    run(1)\n",
     ] {
         let f = one(src);
         assert!(f.is_empty(), "{src}: {f:?}");
     }
+    // frob:ticket 01MA0FFNWXTWX4HR2Q4D11N3R9
+    // a parameter shadows the wildcard name, and a call through it is a function value (C6)
+    let param = one("from subprocess import *\n\n\ndef go(run):\n    run(1)\n");
+    assert!(
+        !param.is_empty()
+            && param
+                .iter()
+                .all(|(a, _)| a.starts_with("unbounded-effect/opaque-value")),
+        "{param:?}"
+    );
 }
 
 // frob:tests crates/grimble-bind/src/caps.rs::evaluate

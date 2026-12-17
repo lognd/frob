@@ -118,6 +118,8 @@ mod shell_uses;
 pub use shell_uses::spawn_uses;
 // frob:ticket 01M4MC43CFCTQ7TQCHCF0C0YRR
 mod fn_index;
+// frob:ticket 01MA0FFNWXTWX4HR2Q4D11N3R9
+mod fn_literals;
 mod source_model;
 mod stdtypes;
 mod symref;
@@ -148,7 +150,7 @@ pub use canon::{
     PathUse, PythonBinding, PythonModule, RustBinding, RustInclude, RustModule, path_uses,
     python_all, python_module, rust_includes, rust_module,
 };
-pub use crates::CrateDeps;
+pub use crates::{CrateDeps, registry_dependencies};
 pub use csharp::{
     CSharpAdapter, CsharpDynamicCall, CsharpTest, CsharpTestFramework, csharp_dynamic_calls,
     csharp_test, is_csharp_path, is_csharp_test_file, is_csharp_test_fn, is_csharp_test_text,
@@ -165,6 +167,7 @@ pub use dotnet::{
 };
 pub use field_writes::{FieldWrites, written_names};
 pub use fn_index::{IndexedFn, fn_index};
+pub use fn_literals::literal_function_names;
 pub use go::{GoAdapter, is_go_path};
 pub use gob_caps::Lang;
 /// The facet digest scheme these digests are computed under (recorded in every lock file).
