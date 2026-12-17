@@ -1,0 +1,5 @@
+kind = "changelog-exempt"
+reason = "Superseded by the v2 design: artifact/decision item heads replace the vmodel block (docs/design/grimble/evidence-strength.md slice 9, landed in ticket 01MA0FR9DTDBQ4PN7T8NW3GA4X). Closed in the E0 backlog hygiene pass."
+at = "2026-12-17T19:08:24Z"
+actor = "lognd"
+rev = 1
