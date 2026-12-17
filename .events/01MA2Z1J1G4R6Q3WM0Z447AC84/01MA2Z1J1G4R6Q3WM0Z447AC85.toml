@@ -1,0 +1,12 @@
+kind = "create"
+title = "regenerate generated docs after the 0.533.9 landings and replace the hand-written FLOW008, FLOW009 and SYS014 rule pages with generator output"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 1
+parent = "01MA2PT5ATN4V1E5KH7P98QESV"
+acceptance = ["cargo dev gen is run, the diff is committed, and docs drift checks are green"]
+body = "Hand-written pages stand in until cargo dev gen is run."
+at = "2026-12-17T21:37:59Z"
+actor = "lognd"
+rev = 1
