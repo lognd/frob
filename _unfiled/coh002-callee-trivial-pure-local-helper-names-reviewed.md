@@ -2,7 +2,8 @@
 id = "01M98RNDNDWNEV6J4NHMVQ7KT9"
 title = "COH002 callee_trivial: pure local helper names reviewed"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
