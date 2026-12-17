@@ -5,9 +5,10 @@ type = "epic"
 category = "todo"
 priority = "medium"
 points = 13
+parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-10-09T04:04:11Z"
-updated = "2026-10-09T04:04:11Z"
+updated = "2026-12-17T19:21:09Z"
 labels = ["grimble"]
 scope = ["docs/design/grmb-planning.md"]
 
