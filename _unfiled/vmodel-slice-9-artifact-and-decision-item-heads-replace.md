@@ -2,7 +2,8 @@
 id = "01MA0FR9DTDBQ4PN7T8NW3GA4X"
 title = "vmodel slice 9: artifact and decision item heads replace vmodel"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 8
 reporter = "lognd"
