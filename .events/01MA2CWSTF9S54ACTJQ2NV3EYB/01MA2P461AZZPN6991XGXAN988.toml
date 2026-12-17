@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "fixed"
+reason = "Delivered on origin/dev-next or experimental: 794b781c20, 8cc4ecfb22 (chore(grimble): respell every .grmb, mdtest, doc example and test to the language v2 spell). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:02:07Z"
+actor = "lognd"
+rev = 1
