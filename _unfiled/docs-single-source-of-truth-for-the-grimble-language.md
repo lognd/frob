@@ -2,7 +2,8 @@
 id = "01M9X5TBWHBR8991E27444GXNY"
 title = "docs: single source of truth for the grimble language: generated keyword/rule reference plus a drift check against design pages"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 5
 reporter = "lognd"
