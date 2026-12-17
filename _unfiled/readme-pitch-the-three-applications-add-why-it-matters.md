@@ -2,7 +2,8 @@
 id = "01M98WENS0RYJYQRZDDKHN4EM7"
 title = "README: pitch the three applications, add Why it matters teasers and tidy structure"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
