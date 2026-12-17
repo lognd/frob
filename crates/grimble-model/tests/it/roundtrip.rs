@@ -280,3 +280,190 @@ proptest! {
         prop_assert!(!parsed.is_damaged(), "{:?}\n{}", parsed.diags, src);
     }
 }
+
+// frob:ticket 01MA2YSP89QF77NVD780NTVW0K
+/// One generated step: owner, outcomes, per-outcome evidence, whether it has an impl and an override.
+#[derive(Clone, Debug)]
+struct StepSpec {
+    owner: usize,
+    outcomes: usize,
+    evidence: Vec<usize>,
+    impl_body: bool,
+    over: bool,
+    idem: bool,
+}
+
+fn put(to: &mut String, text: &str) {
+    to.push_str(text);
+}
+
+fn step_specs() -> impl Strategy<Value = Vec<StepSpec>> {
+    prop::collection::vec(
+        (
+            0usize..2,
+            1usize..4,
+            prop::collection::vec(0usize..3, 3),
+            any::<bool>(),
+            any::<bool>(),
+            any::<bool>(),
+        )
+            .prop_map(
+                |(owner, outcomes, evidence, impl_body, over, idem)| StepSpec {
+                    owner,
+                    outcomes,
+                    evidence,
+                    impl_body,
+                    over,
+                    idem,
+                },
+            ),
+        1..5,
+    )
+}
+
+// frob:ticket 01MA2YSP89QF77NVD780NTVW0K
+fn evidence_text(s: &StepSpec, i: usize, v3: bool) -> String {
+    const OUT: [&str; 3] = ["ok", "no", "late"];
+    let name = format!("o{}.s{i}", s.owner);
+    let mut t = String::new();
+    for (k, n) in s.evidence.iter().enumerate().take(s.outcomes) {
+        for j in 0..*n {
+            if v3 {
+                put(
+                    &mut t,
+                    &format!("      {} verified_by \"t.py::a{i}{k}{j}\";\n", OUT[k]),
+                );
+            } else {
+                put(
+                    &mut t,
+                    &format!(
+                        "    verified_by \"t.py::a{i}{k}{j}\" for {}.{};\n",
+                        name, OUT[k]
+                    ),
+                );
+            }
+        }
+    }
+    if s.idem {
+        if v3 {
+            put(
+                &mut t,
+                &format!("      idempotent verified_by \"t.py::i{i}\";\n"),
+            );
+        } else {
+            put(
+                &mut t,
+                &format!("    verified_by \"t.py::i{i}\" for idempotent;\n"),
+            );
+        }
+    }
+    t
+}
+
+// frob:ticket 01MA2YSP89QF77NVD780NTVW0K
+/// The generated steps as the pre-v3 text (`step` lines, then `impl .. for ..` blocks) or as v3
+/// groups. Both mean the same model.
+fn plan_text(specs: &[StepSpec], v3: bool) -> String {
+    const OUT: [&str; 3] = ["ok", "no", "late"];
+    let name = |i: usize, s: &StepSpec| format!("o{}.s{i}", s.owner);
+    let outs = |s: &StepSpec| format!("{{ {} }}", OUT[..s.outcomes].join(", "));
+    let mut body = String::new();
+    if v3 {
+        for owner in 0..2 {
+            let mine: Vec<(usize, &StepSpec)> = specs
+                .iter()
+                .enumerate()
+                .filter(|(_, s)| s.owner == owner)
+                .collect();
+            if mine.is_empty() {
+                continue;
+            }
+            put(&mut body, &format!("  step o{owner} {{\n"));
+            for (i, s) in mine {
+                let facts = if s.idem { " idempotent" } else { "" };
+                put(&mut body, &format!("    s{i} : {}{facts}", outs(s)));
+                if s.impl_body || s.over {
+                    body.push_str(" {\n");
+                    if s.impl_body {
+                        put(
+                            &mut body,
+                            &format!(
+                                "      handler \"h.py::f{i}\";\n{}",
+                                evidence_text(s, i, true)
+                            ),
+                        );
+                    }
+                    if s.over {
+                        put(
+                            &mut body,
+                            &format!("      in scenario sc {{ handler \"g.py::f{i}\"; }}\n"),
+                        );
+                    }
+                    body.push_str("    }\n");
+                } else {
+                    body.push_str(";\n");
+                }
+            }
+            body.push_str("  }\n");
+        }
+    } else {
+        // the same order as the groups: by owner, then as generated
+        let mut order: Vec<(usize, &StepSpec)> = specs.iter().enumerate().collect();
+        order.sort_by_key(|(i, s)| (s.owner, *i));
+        for (i, s) in &order {
+            let facts = if s.idem { " idempotent" } else { "" };
+            put(
+                &mut body,
+                &format!("  step {} : {}{facts};\n", name(*i, s), outs(s)),
+            );
+        }
+        for (i, s) in order {
+            if s.impl_body {
+                put(
+                    &mut body,
+                    &format!(
+                        "  impl {} for * {{\n    handler \"h.py::f{i}\";\n{}  }}\n",
+                        name(i, s),
+                        evidence_text(s, i, false)
+                    ),
+                );
+            }
+            if s.over {
+                put(
+                    &mut body,
+                    &format!(
+                        "  impl {} for sc {{ handler \"g.py::f{i}\"; }}\n",
+                        name(i, s)
+                    ),
+                );
+            }
+        }
+    }
+    format!(
+        "grimble = \"2\";\nmodule m;\n\nsystem s {{\n{body}  scenario sc {{\n    o0.s0 -> end ok;\n  }}\n}}\n"
+    )
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(128))]
+
+    // frob:tests crates/grimble-model/src/fmt/plan.rs::Regroup.new
+    #[test]
+    fn fmt_rewrites_old_steps_to_v3_losslessly(specs in step_specs()) {
+        let old = plan_text(&specs, false);
+        let v3 = plan_text(&specs, true);
+        let parsed = parse_file("g.grmb", old.as_bytes());
+        prop_assume!(!parsed.is_damaged());
+        let once = format_file(&parsed).expect("formats");
+        let again = format_file(&parse_file("g.grmb", once.as_bytes())).expect("formats");
+        prop_assert_eq!(&once, &again, "fmt(fmt(x)) == fmt(x)");
+        let (a, _) = signature("g.grmb", &old);
+        let (b, damaged) = signature("g.grmb", &once);
+        prop_assert!(!damaged, "the v3 text reparses cleanly:\n{}", once);
+        prop_assert_eq!(a, b, "the rewrite keeps the model:\n{}", once);
+        // the same steps written as v3 groups print the same text
+        let v3_once = format_file(&parse_file("g.grmb", v3.as_bytes())).expect("formats");
+        prop_assert_eq!(&once, &v3_once, "old and v3 spellings share one canonical text");
+        prop_assert!(!once.contains(" for *"), "{}", once);
+    }
+}

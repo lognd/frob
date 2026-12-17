@@ -18,7 +18,12 @@ fn for_idempotent_parses_without_a_diagnostic() {
 #[test]
 fn for_idempotent_is_a_fixed_point_of_fmt() {
     let once = format_file(&parse_file("m.grmb", SRC.as_bytes())).expect("formats");
-    assert!(once.contains("for idempotent;"), "{once}");
+    // language v3 folds the impl into the step and writes the property first
+    assert!(
+        once.contains("idempotent verified_by \"test_pay.py::test_a\";"),
+        "{once}"
+    );
+    assert!(!once.contains("impl "), "{once}");
     assert_eq!(
         format_file(&parse_file("m.grmb", once.as_bytes())).expect("formats"),
         once

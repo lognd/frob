@@ -18,6 +18,7 @@ mod inline;
 mod kernel;
 mod keywords;
 mod lang_v3;
+mod lang_v3_fmt;
 mod language_drift;
 mod language_v2_l3;
 mod lithos_tickets;

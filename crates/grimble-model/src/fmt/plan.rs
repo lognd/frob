@@ -2,13 +2,14 @@
 
 // frob:ticket 01M4FDBAAEX7HMVM8H6VKN98M6
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 use super::Printer;
-use crate::ast::Item;
+use crate::ast::{Item, ParsedFile, RefPath};
 use crate::plan::{
-    Arm, Chain, Debt, Elem, ImplTarget, Outcome, PClause, PClauseKind, PlanItem, Policy,
-    Realization, ScMember, Tail,
+    Arm, Chain, Debt, Elem, Impl, ImplTarget, Outcome, PClause, PClauseKind, PlanItem, Policy,
+    Realization, ScMember, Step, Tail, Verified,
 };
 use crate::text::{clause_text, quantity_text, quote, selector_text};
 
@@ -23,16 +24,53 @@ fn outcome_text(o: &[Outcome]) -> String {
     format!("{{ {} }}", parts.join(", "))
 }
 
-/// The text of one planning clause, without its `;`.
+/// One evidence row: `[planned] SELECTOR`.
+// frob:ticket 01MA2YSP89QF77NVD780NTVW0K
+fn row_text(v: &Verified) -> String {
+    let planned = if v.planned.is_some() { "planned " } else { "" };
+    format!("{planned}{}", selector_text(&v.sel))
+}
+
+/// The part of `step` a `verified_by` is for, when it can be written arm-first (`ok verified_by ..`).
+// frob:ticket 01MA2YSP89QF77NVD780NTVW0K
+fn arm_part(step: &RefPath, v: &Verified) -> Option<String> {
+    if v.idempotent.is_some() {
+        return Some("idempotent".to_owned());
+    }
+    let p = v.pair.as_ref()?;
+    let n = step.segments.len();
+    let part = p.segments.last()?;
+    let ok = p.rooted == step.rooted
+        && p.segments.len() == n + 1
+        && p.segments[..n] == step.segments[..]
+        && !crate::keywords::is_keyword(part)
+        && !matches!(
+            part.as_str(),
+            "verified_by"
+                | "chain"
+                | "in"
+                | "sorry"
+                | "atomic"
+                | "within"
+                | "compensate"
+                | "idempotent"
+        );
+    ok.then(|| part.clone())
+}
+
+/// The text of one planning clause, without its `;`. Inside the body of `step` (`Some`) evidence is written arm-first.
 // frob:ticket 01M9P4MVCR90A7QNZCWMS9JRK8
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
-pub fn pclause_text(c: &PClause) -> String {
+// frob:ticket 01MA2YSP89QF77NVD780NTVW0K
+fn pclause_text(c: &PClause, step: Option<&RefPath>) -> String {
     match &c.kind {
         PClauseKind::Title(s) => format!("title {}", quote(&s.value)),
         PClauseKind::Verified(v) => {
             // frob:ticket 01M9PNSY1RAXAV8K2MM9C2EJE2
-            let planned = if v.planned.is_some() { "planned " } else { "" };
-            let mut t = format!("verified_by {planned}{}", selector_text(&v.sel));
+            if let Some(part) = step.and_then(|s| arm_part(s, v)) {
+                return format!("{part} verified_by {}", row_text(v));
+            }
+            let mut t = format!("verified_by {}", row_text(v));
             if let Some(p) = &v.pair {
                 write!(t, " for {}", p.written()).ok();
             } else if v.idempotent.is_some() {
@@ -133,6 +171,39 @@ fn clause_rank(k: &PClauseKind) -> u8 {
     }
 }
 
+/// The sortable rows of a clause list: rank, text, clause. Inside a step body the evidence rows of
+/// one arm without comments merge into one line (`ok verified_by "a", "b"`).
+// frob:ticket 01MA2YSP89QF77NVD780NTVW0K
+fn clause_rows<'c>(
+    clauses: &'c [PClause],
+    step: Option<&RefPath>,
+    bare: impl Fn(usize) -> bool,
+) -> Vec<(u8, String, &'c PClause)> {
+    let mut rows: Vec<(u8, String, &PClause)> = Vec::new();
+    let mut merged: BTreeMap<String, usize> = BTreeMap::new();
+    for c in clauses {
+        let arm = match (&c.kind, step) {
+            (PClauseKind::Verified(v), Some(s)) if bare(c.id) => arm_part(s, v).map(|p| (p, v)),
+            _ => None,
+        };
+        if let Some((part, v)) = arm {
+            if let Some(&at) = merged.get(&part) {
+                write!(rows[at].1, ", {}", row_text(v)).ok();
+                continue;
+            }
+            merged.insert(part.clone(), rows.len());
+            rows.push((
+                clause_rank(&c.kind),
+                format!("{part} verified_by {}", row_text(v)),
+                c,
+            ));
+            continue;
+        }
+        rows.push((clause_rank(&c.kind), pclause_text(c, step), c));
+    }
+    rows
+}
+
 fn elem_text(e: &Elem) -> String {
     match e {
         Elem::Step(p) => p.written(),
@@ -217,11 +288,16 @@ fn chain_text(c: &Chain, out: &mut String, indent: usize, lead: Lead<'_>) {
     }
     terminal_text(&c.tail, out, base, lead, &via_text(c, c.links.len()));
     // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
-    for e in &c.end_evidence {
-        if let PClauseKind::Verified(v) = &e.kind {
-            let planned = if v.planned.is_some() { "planned " } else { "" };
-            write!(out, " verified_by {planned}{}", selector_text(&v.sel)).ok();
-        }
+    let rows: Vec<String> = c
+        .end_evidence
+        .iter()
+        .filter_map(|e| match &e.kind {
+            PClauseKind::Verified(v) => Some(row_text(v)),
+            _ => None,
+        })
+        .collect();
+    if !rows.is_empty() {
+        write!(out, " verified_by {}", rows.join(", ")).ok();
     }
 }
 
@@ -268,7 +344,208 @@ fn arms_text(arms: &[Arm], out: &mut String, indent: usize, lead: Lead<'_>) {
     }
 }
 
+/// Which impls fold into the step they realize (language-v3-exploration.md 6, 13): `impl S for *`
+/// becomes the body of `S` and `impl S for SCENARIO` becomes `in scenario SCENARIO` inside it, when
+/// that loses nothing: the step and the impl are in one list, each written once, the impl has no
+/// comments and no clause that would change owner (`attr`, `critical`) in a step body.
+pub(super) struct Regroup<'a> {
+    /// Step id to the impl that is its body.
+    own: BTreeMap<usize, &'a Impl>,
+    /// Step id to its `in scenario` overrides.
+    overrides: BTreeMap<usize, Vec<&'a Impl>>,
+    /// Ids of the impls folded away.
+    absorbed: BTreeSet<usize>,
+    /// Ids of the steps printed inside an `step OWNER { .. }` group.
+    groupable: BTreeSet<usize>,
+}
+
+impl<'a> Regroup<'a> {
+    // frob:ticket 01MA2YSP89QF77NVD780NTVW0K
+    pub(super) fn new(f: &ParsedFile, items: &[&'a Item]) -> Self {
+        let mut steps: BTreeMap<String, Vec<&Step>> = BTreeMap::new();
+        for it in items {
+            if let Item::Plan(p) = it
+                && let PlanItem::Step(s) = &**p
+            {
+                steps.entry(s.target.written()).or_default().push(s);
+            }
+        }
+        let unique: BTreeMap<String, &Step> = steps
+            .into_iter()
+            .filter_map(|(k, v)| (v.len() == 1).then(|| (k, v[0])))
+            .collect();
+        let mut rg = Self {
+            own: BTreeMap::new(),
+            overrides: BTreeMap::new(),
+            absorbed: BTreeSet::new(),
+            groupable: BTreeSet::new(),
+        };
+        // a lone step of an owner keeps the one-line `step OWNER.NAME` spelling
+        let mut owners: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
+        for s in unique.values() {
+            if s.target.segments.len() == 2 && !s.target.rooted {
+                owners.entry(&s.target.segments[0]).or_default().push(s.id);
+            }
+        }
+        rg.groupable = owners
+            .into_values()
+            .filter(|v| v.len() > 1)
+            .flatten()
+            .collect();
+        let mut seen: BTreeMap<(usize, String), Vec<&'a Impl>> = BTreeMap::new();
+        for it in items {
+            if let Item::Plan(p) = it
+                && let PlanItem::Impl(i) = &**p
+                && let Some(s) = unique.get(&i.step.written())
+                && s.target.segments.len() >= 2
+                && foldable(f, i)
+            {
+                let target = match &i.target {
+                    ImplTarget::Scenario(r) => r.written(),
+                    ImplTarget::Any(_) => "*".to_owned(),
+                };
+                seen.entry((s.id, target)).or_default().push(i);
+            }
+        }
+        for ((step, target), v) in seen {
+            let [i] = v.as_slice() else { continue };
+            rg.absorbed.insert(i.id);
+            if target == "*" {
+                rg.own.insert(step, i);
+            } else {
+                rg.overrides.entry(step).or_default().push(i);
+            }
+        }
+        for v in rg.overrides.values_mut() {
+            v.sort_by_key(|i| match &i.target {
+                ImplTarget::Scenario(r) => r.written(),
+                ImplTarget::Any(_) => String::new(),
+            });
+        }
+        rg
+    }
+
+    /// True for an impl printed inside its step.
+    pub(super) fn is_absorbed(&self, item: &Item) -> bool {
+        matches!(item, Item::Plan(p) if matches!(&**p, PlanItem::Impl(i) if self.absorbed.contains(&i.id)))
+    }
+
+    /// The owner word of a step printed in a group.
+    pub(super) fn group_owner(&self, item: &Item) -> Option<String> {
+        match item {
+            Item::Plan(p) => match &**p {
+                PlanItem::Step(s) if self.groupable.contains(&s.id) => {
+                    Some(escaped(&s.target.segments[0]))
+                }
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+}
+
+/// A segment as the formatter prints it.
+fn escaped(seg: &str) -> String {
+    if crate::keywords::is_keyword(seg) {
+        format!("r#{seg}")
+    } else {
+        seg.to_owned()
+    }
+}
+
+/// True when `i` can move into its step's body and read back as the same impl.
+// frob:ticket 01MA2YSP89QF77NVD780NTVW0K
+fn foldable(f: &ParsedFile, i: &Impl) -> bool {
+    if i.clauses.is_empty() || !f.attachments.of(i.id).is_empty() {
+        return false;
+    }
+    let any = matches!(i.target, ImplTarget::Any(_));
+    i.clauses.iter().all(|c| match &c.kind {
+        PClauseKind::Hole(_) => false,
+        PClauseKind::Common(_) | PClauseKind::Critical => !any,
+        _ => true,
+    })
+}
+
+/// The head facts of a step after its name: `[: [open] { outcomes }] [idempotent] [atomic]`.
+fn step_facts(s: &Step) -> String {
+    let mut head = String::new();
+    if let Some(o) = &s.outcome {
+        write!(
+            head,
+            " : {}{}",
+            if s.open { "open " } else { "" },
+            outcome_text(o)
+        )
+        .ok();
+    }
+    if s.idempotent {
+        head.push_str(" idempotent");
+    }
+    if s.atomic {
+        head.push_str(" atomic");
+    }
+    head
+}
+
 impl Printer<'_> {
+    /// Prints `step OWNER { .. }` with one member per step.
+    // frob:ticket 01MA2YSP89QF77NVD780NTVW0K
+    pub(super) fn step_group(
+        &mut self,
+        owner: &str,
+        members: &[&Item],
+        rg: &Regroup<'_>,
+        indent: usize,
+    ) {
+        self.line(indent, &format!("step {owner} {{"));
+        let mut multi = false;
+        for m in members {
+            if let Item::Plan(p) = m
+                && let PlanItem::Step(s) = &**p
+            {
+                if multi {
+                    self.out.push('\n');
+                }
+                let before = self.out.len();
+                let name = escaped(s.name());
+                self.step_decl(s, &name, rg, indent + 2);
+                multi = self.out[before..].matches('\n').count() > 1;
+            }
+        }
+        self.line(indent, "}");
+    }
+
+    /// Prints one step: `LEAD facts ;` or with its body, its impl and its `in scenario` blocks.
+    // frob:ticket 01MA2YSP89QF77NVD780NTVW0K
+    pub(super) fn step_decl(&mut self, s: &Step, lead: &str, rg: &Regroup<'_>, indent: usize) {
+        let head = format!("{lead}{}", step_facts(s));
+        let own = rg.own.get(&s.id);
+        let overrides = rg.overrides.get(&s.id);
+        if own.is_none() && overrides.is_none() {
+            self.head_body(s.id, &head, s.braced, &s.clauses, indent);
+            return;
+        }
+        self.comments(self.f.attachments.of(s.id), indent);
+        self.line(indent, &format!("{head} {{"));
+        let mut body = s.clauses.clone();
+        if let Some(i) = own {
+            body.extend(i.clauses.iter().cloned());
+        }
+        self.arm_of = Some(s.target.clone());
+        self.pclauses(&body, indent + 2);
+        for i in overrides.into_iter().flatten() {
+            let ImplTarget::Scenario(sc) = &i.target else {
+                continue;
+            };
+            self.line(indent + 2, &format!("in scenario {} {{", sc.written()));
+            self.arm_of = Some(s.target.clone());
+            self.pclauses(&i.clauses, indent + 4);
+            self.line(indent + 2, "}");
+        }
+        self.line(indent, "}");
+    }
+
     /// Prints a chain statement at `indent`.
     fn chain_stmt(&mut self, c: &Chain, id: usize, indent: usize) {
         self.comments(self.f.attachments.of(id), indent);
@@ -283,11 +560,13 @@ impl Printer<'_> {
         self.out.push('\n');
     }
 
+    // frob:ticket 01MA2YSP89QF77NVD780NTVW0K
     fn pclauses(&mut self, clauses: &[PClause], indent: usize) {
-        let mut sorted: Vec<(u8, String, &PClause)> = clauses
-            .iter()
-            .map(|c| (clause_rank(&c.kind), pclause_text(c), c))
-            .collect();
+        // the arm context applies to this body only, not to bodies nested in it
+        let step = self.arm_of.take();
+        let mut sorted = clause_rows(clauses, step.as_ref(), |id| {
+            self.f.attachments.of(id).is_empty()
+        });
         sorted.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
         for (_, text, c) in sorted {
             match &c.kind {
@@ -479,22 +758,7 @@ impl Printer<'_> {
             }
             PlanItem::Goal(g) => self.goal_item(g, indent),
             PlanItem::Step(s) => {
-                let mut head = format!("step {}", s.target.written());
-                if let Some(o) = &s.outcome {
-                    write!(
-                        head,
-                        " : {}{}",
-                        if s.open { "open " } else { "" },
-                        outcome_text(o)
-                    )
-                    .ok();
-                }
-                if s.idempotent {
-                    head.push_str(" idempotent");
-                }
-                if s.atomic {
-                    head.push_str(" atomic");
-                }
+                let head = format!("step {}{}", s.target.written(), step_facts(s));
                 self.head_body(s.id, &head, s.braced, &s.clauses, indent);
             }
             PlanItem::Scenario(s) => self.scenario_item(s, indent),

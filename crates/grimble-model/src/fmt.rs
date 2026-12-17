@@ -52,6 +52,7 @@ pub fn format_file(file: &ParsedFile) -> Result<String, FmtError> {
         f: file,
         out: String::new(),
         pinned: BTreeSet::new(),
+        arm_of: None,
     };
     p.file();
     tracing::debug!(path = %file.path, bytes = p.out.len(), "formatted");
@@ -66,6 +67,8 @@ struct Printer<'a> {
     out: String,
     /// Floating comments (grmb-spec 9.3 item 5): printed at their slot, never with their item.
     pinned: BTreeSet<usize>,
+    /// The step whose body is being printed: its evidence prints arm-first (language v3).
+    arm_of: Option<crate::ast::RefPath>,
 }
 
 /// The canonical one-line text of a ceiling item.
@@ -253,16 +256,25 @@ impl Printer<'_> {
         self.items(&items, 0, true);
     }
 
-    fn items(&mut self, items: &[&Item], indent: usize, top: bool) {
-        let keys = order::keys(items);
+    // frob:ticket 01MA2YSP89QF77NVD780NTVW0K
+    fn items(&mut self, all: &[&Item], indent: usize, top: bool) {
+        // impls that print inside their step take no slot, so slots agree before and after
+        let regroup = plan::Regroup::new(self.f, all);
+        let items: Vec<&Item> = all
+            .iter()
+            .copied()
+            .filter(|i| !regroup.is_absorbed(i))
+            .collect();
+        let keys = order::keys(&items);
         let mut at: Vec<usize> = (0..items.len()).collect();
         at.sort_by(|&a, &b| keys[a].cmp(&keys[b]));
         let sorted: Vec<&Item> = at.iter().map(|&i| items[i]).collect();
         let anchors: Vec<(usize, usize)> = items.iter().map(|i| (i.id(), i.span().start)).collect();
         let mut banners = self.pin_banners(&anchors);
         let mut prev_include = false;
-        for (n, item) in sorted.iter().enumerate() {
-            let is_include = matches!(item, Item::Include(_));
+        let mut n = 0;
+        while n < sorted.len() {
+            let is_include = matches!(sorted[n], Item::Include(_));
             let banner = banners.remove(&n);
             if (top || n > 0) && (banner.is_some() || !(prev_include && is_include)) {
                 self.out.push('\n');
@@ -271,8 +283,43 @@ impl Printer<'_> {
             if let Some(b) = banner {
                 self.banner(&b, indent);
             }
-            self.item(item, indent);
+            n += self.item_at(&sorted[n..], n, &banners, &regroup, indent);
         }
+    }
+
+    /// Prints the item at the head of `rest` (a step group takes the steps that follow it too) and
+    /// returns how many items it used.
+    // frob:ticket 01MA2YSP89QF77NVD780NTVW0K
+    fn item_at(
+        &mut self,
+        rest: &[&Item],
+        base: usize,
+        banners: &BTreeMap<usize, Vec<usize>>,
+        regroup: &plan::Regroup<'_>,
+        indent: usize,
+    ) -> usize {
+        let first = rest[0];
+        if let Some(owner) = regroup.group_owner(first) {
+            let mut members = vec![first];
+            // a floating banner pinned to a later step starts a group of its own
+            // (banners are keyed by sorted position, `base` is that of `rest[0]`)
+            while let Some(next) = rest.get(members.len())
+                && regroup.group_owner(next).as_ref() == Some(&owner)
+                && !banners.contains_key(&(base + members.len()))
+            {
+                members.push(next);
+            }
+            self.step_group(&owner, &members, regroup, indent);
+            return members.len();
+        }
+        if let Item::Plan(p) = first
+            && let crate::plan::PlanItem::Step(s) = &**p
+        {
+            self.step_decl(s, &format!("step {}", s.target.written()), regroup, indent);
+            return 1;
+        }
+        self.item(first, indent);
+        1
     }
 
     fn item(&mut self, item: &Item, indent: usize) {

@@ -122,94 +122,78 @@ scenario gate_a_model_in_ci satisfies ci.gate_model {
   verified_by "crates/grimble/tests/it/verbs.rs::a_model_error_exits_one_and_the_finding_is_in_the_document" for ci.runs_check.finding;
 }
 
-/// `grimble check`: exit 0 clean (and an empty document when there is no model), exit 1 on an error finding, exit 3 on a refused `grimble.toml`.
-step developer.runs_check : { ok, model_error, bad_config };
+step developer {
+  /// `grimble check`: exit 0 clean (and an empty document when there is no model), exit 1 on an error finding, exit 3 on a refused `grimble.toml`.
+  runs_check : { ok, model_error, bad_config } {
+    in node grimble;
+    cli check "crates/grimble/src/lib.rs";
+    verified_by "crates/grimble/tests/it/verbs.rs::a_model_error_exits_one_and_the_finding_is_in_the_document";
+  }
 
-/// `grimble fmt --check` exits 1 on an unformatted file; `grimble fmt` rewrites it and the next check is clean.
-step developer.runs_fmt_check : { ok, unformatted };
+  /// `grimble fmt --check` exits 1 on an unformatted file; `grimble fmt` rewrites it and the next check is clean.
+  runs_fmt_check : { ok, unformatted } {
+    in node grimble;
+    cli fmt "crates/grimble/src/fmt_cmd.rs";
+    verified_by "crates/grimble/tests/it/verbs.rs::fmt_check_fails_on_an_unformatted_file_and_fmt_fixes_it";
+  }
 
-/// `grimble ack FLOW --reason`: refused without a reason (usage), and a second ack changes nothing.
-step developer.acks_contract : { ok, already, no_reason };
+  /// `grimble ack FLOW --reason`: refused without a reason (usage), and a second ack changes nothing.
+  acks_contract : { ok, already, no_reason } {
+    in node grimble;
+    cli ack "crates/grimble/src/ack.rs";
+    verified_by "crates/grimble/tests/it/ack.rs::ack_without_a_reason_is_a_usage_error_with_the_remedy";
+  }
+}
 
-step system.rewrites_canonical;
+step system {
+  rewrites_canonical {
+    in node grimble;
+    handler "crates/grimble/src/fmt_cmd.rs";
+    verified_by "crates/grimble/tests/it/verbs.rs::fmt_check_fails_on_an_unformatted_file_and_fmt_fixes_it";
+  }
 
-step system.records_lock;
+  records_lock {
+    in node grimble;
+    handler "crates/grimble/src/ack.rs";
+    verified_by "crates/grimble/tests/it/ack.rs::ack_writes_the_lock_and_check_reports_contract_skew_after_a_producer_edit";
+  }
 
-step system.keeps_lock_as_is;
+  keeps_lock_as_is {
+    in node grimble;
+    handler "crates/grimble/src/ack.rs";
+    verified_by "crates/grimble/tests/it/ack.rs::ack_writes_the_lock_and_check_reports_contract_skew_after_a_producer_edit";
+  }
 
-step system.records_grant_ack;
+  records_grant_ack {
+    in node grimble;
+    handler "crates/grimble-bind/src/grant_ack.rs";
+    verified_by "crates/grimble/tests/it/ack_grants.rs::check_names_a_widened_grant_until_an_attester_acks_it";
+  }
+}
 
-/// `grimble rule new --from FILE:LINE` scaffolds a `.grl` file that lacks its clean example (GRL011) and refuses to overwrite; `grimble rule test` runs its examples.
-step rule_author.scaffolds_rule : { ok, exists };
+step rule_author {
+  /// `grimble rule new --from FILE:LINE` scaffolds a `.grl` file that lacks its clean example (GRL011) and refuses to overwrite; `grimble rule test` runs its examples.
+  scaffolds_rule : { ok, exists } {
+    in node grimble;
+    cli rule_new "crates/grimble/src/rule_cmd.rs";
+    verified_by "crates/grimble/tests/it/rule_verbs.rs::rule_new_writes_a_scaffold_whose_only_check_error_is_the_missing_clean_example";
+  }
 
-step rule_author.runs_rule_test : { ok, example_fails };
+  runs_rule_test : { ok, example_fails } {
+    in node grimble;
+    cli rule_test "crates/grimble/src/rule_cmd.rs";
+    verified_by "crates/grimble/tests/it/rule_verbs.rs::rule_test_prints_a_line_per_example_and_exits_one_on_a_failure";
+  }
+}
 
 /// `grimble ack --grants --reason`: needs an attester at a terminal (E-ATTEST-NOT-ATTESTER, E-ATTEST-NOT-HUMAN).
-step reviewer.acks_grants : { ok, not_attester, not_human };
-
-step ci.runs_check : { ok, finding };
-
-impl developer.runs_check for * {
-  in node grimble;
-  cli check "crates/grimble/src/lib.rs";
-  verified_by "crates/grimble/tests/it/verbs.rs::a_model_error_exits_one_and_the_finding_is_in_the_document";
-}
-
-impl developer.runs_fmt_check for * {
-  in node grimble;
-  cli fmt "crates/grimble/src/fmt_cmd.rs";
-  verified_by "crates/grimble/tests/it/verbs.rs::fmt_check_fails_on_an_unformatted_file_and_fmt_fixes_it";
-}
-
-impl developer.acks_contract for * {
-  in node grimble;
-  cli ack "crates/grimble/src/ack.rs";
-  verified_by "crates/grimble/tests/it/ack.rs::ack_without_a_reason_is_a_usage_error_with_the_remedy";
-}
-
-impl system.rewrites_canonical for * {
-  in node grimble;
-  handler "crates/grimble/src/fmt_cmd.rs";
-  verified_by "crates/grimble/tests/it/verbs.rs::fmt_check_fails_on_an_unformatted_file_and_fmt_fixes_it";
-}
-
-impl system.records_lock for * {
-  in node grimble;
-  handler "crates/grimble/src/ack.rs";
-  verified_by "crates/grimble/tests/it/ack.rs::ack_writes_the_lock_and_check_reports_contract_skew_after_a_producer_edit";
-}
-
-impl system.keeps_lock_as_is for * {
-  in node grimble;
-  handler "crates/grimble/src/ack.rs";
-  verified_by "crates/grimble/tests/it/ack.rs::ack_writes_the_lock_and_check_reports_contract_skew_after_a_producer_edit";
-}
-
-impl system.records_grant_ack for * {
-  in node grimble;
-  handler "crates/grimble-bind/src/grant_ack.rs";
-  verified_by "crates/grimble/tests/it/ack_grants.rs::check_names_a_widened_grant_until_an_attester_acks_it";
-}
-
-impl rule_author.scaffolds_rule for * {
-  in node grimble;
-  cli rule_new "crates/grimble/src/rule_cmd.rs";
-  verified_by "crates/grimble/tests/it/rule_verbs.rs::rule_new_writes_a_scaffold_whose_only_check_error_is_the_missing_clean_example";
-}
-
-impl rule_author.runs_rule_test for * {
-  in node grimble;
-  cli rule_test "crates/grimble/src/rule_cmd.rs";
-  verified_by "crates/grimble/tests/it/rule_verbs.rs::rule_test_prints_a_line_per_example_and_exits_one_on_a_failure";
-}
-
-impl reviewer.acks_grants for * {
+step reviewer.acks_grants : { ok, not_attester, not_human } {
   in node grimble;
   cli ack_grants "crates/grimble/src/ack.rs";
   verified_by "crates/grimble/tests/it/ack_grants.rs::a_stranger_may_not_approve_grants";
 }
 
-impl ci.runs_check for * {
+step ci.runs_check : { ok, finding } {
   in node grimble;
   handler "crates/grimble/src/lib.rs";
   verified_by "crates/grimble/tests/it/determinism.rs::a_warm_check_reports_exactly_what_a_cold_one_did";

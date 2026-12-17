@@ -1,0 +1,1 @@
+grimble fmt prints the language v3 forms (grouped `step OWNER { name : {outcomes} { body } }`, arm-first `ok verified_by "..."`, `in scenario NAME { }`) and rewrites old `impl S for *` and `impl S for SCENARIO` blocks into them when that loses nothing.

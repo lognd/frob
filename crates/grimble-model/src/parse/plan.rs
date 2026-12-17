@@ -351,7 +351,7 @@ impl Parser<'_> {
         let start = self.bump().span;
         let target = self.ref_path("a step name")?;
         let mut items = if self.at_p(Punct::LBrace) && target.segments.len() == 1 {
-            self.step_group(&target)?
+            self.step_group(start, &target)?
         } else {
             self.step_rest(start, &target)?
         };
@@ -363,7 +363,9 @@ impl Parser<'_> {
 
     // frob:ticket 01MA2YSN7BRXCCZRNF6W2E3V5N
     /// `{ [doc] name [: outcomes] facts ( ; | { body } ) ... }` after `step OWNER`.
-    fn step_group(&mut self, owner: &RefPath) -> PResult<Vec<PlanItem>> {
+    ///
+    /// The first step spans from the `step` word (`head`), so a comment before `step OWNER {` binds to it.
+    fn step_group(&mut self, head: Span, owner: &RefPath) -> PResult<Vec<PlanItem>> {
         let open = self.expect_p(Punct::LBrace)?;
         if self.depth >= MAX_NESTING {
             return fail(
@@ -375,7 +377,11 @@ impl Parser<'_> {
         let mut out = Vec::new();
         while !self.at_p(Punct::RBrace) && !self.at_eof() {
             let pos = self.pos;
-            let start = self.peek().span;
+            let start = if out.is_empty() {
+                head
+            } else {
+                self.peek().span
+            };
             let parsed = self.name("a step name").and_then(|name| {
                 let mut target = owner.clone();
                 target.segments.push(name.text.clone());
