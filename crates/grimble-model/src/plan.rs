@@ -125,6 +125,8 @@ pub enum PClauseKind {
     // frob:ticket 01M6BYK3QNNF0WHQW2Y0Q2TMVM
     /// `sorry [because="..."] ...;` standing for a whole impl or page body.
     Sorry(Debt),
+    /// `critical;` (goal variant, scenario, impl, page): its obligations need two kinds (evidence-strength.md 5).
+    Critical,
     /// A clause that did not parse (MDL000 already reported).
     Hole(String),
 }

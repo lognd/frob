@@ -146,7 +146,12 @@ const TAINT_URL_PY: &str = "import os\n\n\ndef redact(v):\n    return \"***\"\n\
 /// CLAIM005 fixture: the secret read, the sink and the tainted name appear only inside a docstring, a comment and a string.
 const TAINT_FORGED_PY: &str = "import os\n\n\ndef redact(v):\n    return \"***\"\n\n\ndef go():\n    \"\"\"tok = os.environ[\"API_TOKEN\"]; print(tok)\"\"\"\n    note = \"tok = os.environ['API_TOKEN']\"\n    # print(os.environ[\"API_TOKEN\"])\n    print(\"print(tok)\")\n    return note\n";
 
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+/// VMOD021 fixture: a hypothesis property test whose generated value reaches a call, a second kind beside `tests/t.rs`.
+const PROP_PY: &str = "from hypothesis import given, strategies as st\n\n\n@given(st.integers())\ndef test_prop(n):\n    r = abs(n)\n    assert r >= 0\n";
+
 /// Run one example and keep the findings of the page's rule.
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
     // frob:tests crates/grimble-bind/src/rules/cap001.rs::Cap001
     // frob:tests crates/grimble-bind/src/rules/claim005.rs::Claim005
@@ -166,6 +171,7 @@ fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
     // frob:tests crates/grimble-bind/src/rules/sys012.rs::Sys012
     // frob:tests crates/grimble-bind/src/rules/sys013.rs::Sys013
     // frob:tests crates/grimble-bind/src/rules/sys014.rs::Sys014
+    // frob:tests crates/grimble-bind/src/rules/vmod021.rs::Vmod021
     let dir = tempfile::tempdir().expect("tempdir");
     let root = dir.path();
     let words = case.config.as_deref().unwrap_or("");
@@ -191,6 +197,9 @@ fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
     }
     if has("py") {
         write(root, "src/x.py", PY);
+    }
+    if has("prop") {
+        write(root, "tests/test_p.py", PROP_PY);
     }
     if has("taint") {
         write(root, "src/x.py", TAINT_PY);

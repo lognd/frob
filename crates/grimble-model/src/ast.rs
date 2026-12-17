@@ -501,6 +501,8 @@ pub enum ClauseKind {
     Version(Spanned<String>),
     /// `digest "blake3:..";` of a pack.
     Digest(Spanned<String>),
+    /// `critical;` on an artifact, claim, flow or contract: the obligation needs two kinds (evidence-strength.md 5).
+    Critical,
     /// A syntax error that resynchronized at `;` or `}`.
     Hole(String),
 }

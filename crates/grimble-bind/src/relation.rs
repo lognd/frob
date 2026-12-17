@@ -263,6 +263,9 @@ pub struct ClauseResult {
     pub case_ok: bool,
     /// Per test unit in `tests`, whether it counts (asserts; a property feeds its generated input to a call).
     pub verdicts: BTreeMap<String, crate::evidence::Counts>,
+    /// Per test unit in `tests`, the detected kind (evidence-strength.md 4): strength is the number of distinct kinds.
+    // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+    pub kinds: BTreeMap<String, crate::assertions::Kind>,
 }
 
 impl ClauseResult {
@@ -417,6 +420,7 @@ fn residual(entity: &str, clause: &Clause, reason: Reason) -> Row {
 
 // frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
 // frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 fn selector_clause(code: &Code, entity: &str, clause: &Clause, sel: &Selector, rel: &mut Relation) {
     let pm = select_files(sel, &code.walk);
     code.prefold(pm.iter().map(|m| m.path.as_str()));
@@ -430,6 +434,7 @@ fn selector_clause(code: &Code, entity: &str, clause: &Clause, sel: &Selector, r
         tests: BTreeSet::new(),
         case_ok: false,
         verdicts: BTreeMap::new(),
+        kinds: BTreeMap::new(),
     };
     let name = EntityName::from(entity.to_owned());
     for m in &pm {
@@ -558,6 +563,7 @@ fn declared_js_title(sel: &Selector, file: &CodeFile) -> Option<String> {
 
 // frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
 // frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 fn ref_clause(
     code: &Code,
     cache: &UnitCache,
@@ -577,6 +583,7 @@ fn ref_clause(
         tests: BTreeSet::new(),
         case_ok: false,
         verdicts: BTreeMap::new(),
+        kinds: BTreeMap::new(),
     };
     let at = Some((clause.file.as_str(), (clause.span.start, clause.span.end)));
     match resolve_cached(code, cache, text) {

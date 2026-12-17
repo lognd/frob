@@ -64,5 +64,6 @@ mod sys015_derived;
 mod taint_secret_env;
 mod term_cache;
 mod vmod014;
+mod vmod021;
 mod vmodel_ref;
 mod warm_cache;

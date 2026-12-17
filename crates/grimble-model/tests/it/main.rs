@@ -5,6 +5,7 @@ mod cap_exception;
 mod ceiling;
 mod claim;
 mod corpus;
+mod critical;
 mod cycle1_chains;
 mod cycle1_decls;
 mod cycle1_spellings;

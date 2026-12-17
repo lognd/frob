@@ -1236,20 +1236,49 @@ fn arm_ctx(a: &Arm, handle: bool) -> ArmCtx {
 /// Runs the planning checks over the model root of `idx` (MDL022-MDL031).
 ///
 /// `pack_atoms` are the vocabulary words enabled packs contribute (actor and realization kinds).
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 pub fn plan_findings(idx: &Index<'_>, pack_atoms: &BTreeSet<String>) -> Vec<PlanFinding> {
-    analyze_plan(idx, pack_atoms).0
+    analyze_plan(idx, pack_atoms).findings
 }
 
 /// The error set and collected pairs of every typed scenario, by scenario anchor (`scenario/S`).
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 pub fn scenario_errors(idx: &Index<'_>) -> BTreeMap<String, ScenarioErrors> {
-    analyze_plan(idx, &BTreeSet::new()).1
+    analyze_plan(idx, &BTreeSet::new()).errors
+}
+
+/// The facts the planning graph reads from one planning pass.
+#[derive(Debug, Default)]
+pub struct PlanFacts {
+    /// The error set and collected pairs of every typed scenario, by scenario anchor (`scenario/S`).
+    pub errors: BTreeMap<String, ScenarioErrors>,
+    /// The full names of the steps a `retry` repeats: an arm `retry`'s segment, every step of a scenario with a handle-arm
+    /// `retry` (its segment is unspecified, so all of it), and every system step an `on_fault retry` re-runs. A `restart` or
+    /// at-least-once delivery joins the set `R` of code-proofs.md 9 but does not raise the tier, so it is not here;
+    /// evidence-strength.md 5 derives `critical` for `idempotent` from this set.
+    pub repeated: BTreeSet<String>,
+}
+
+/// The findings and the facts of one planning pass.
+struct PlanPass {
+    findings: Vec<PlanFinding>,
+    errors: BTreeMap<String, ScenarioErrors>,
+    repeated: BTreeSet<String>,
+}
+
+/// The scenario error facts and the repeated steps of the root of `idx`, from one planning pass.
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+pub fn plan_facts(idx: &Index<'_>) -> PlanFacts {
+    let pass = analyze_plan(idx, &BTreeSet::new());
+    PlanFacts {
+        errors: pass.errors,
+        repeated: pass.repeated,
+    }
 }
 
 /// One planning pass: the findings and the per-scenario error facts it computed on the way.
-fn analyze_plan(
-    idx: &Index<'_>,
-    pack_atoms: &BTreeSet<String>,
-) -> (Vec<PlanFinding>, BTreeMap<String, ScenarioErrors>) {
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+fn analyze_plan(idx: &Index<'_>, pack_atoms: &BTreeSet<String>) -> PlanPass {
     let mut t = Tables::default();
     let mut order: Vec<usize> = (0..idx.root.files.len()).collect();
     order.sort_by(|&a, &b| {
@@ -1301,6 +1330,7 @@ fn analyze_plan(
     ambient_checks(&mut t, idx);
     plan_rules(&mut t, &uses, degraded);
     plan016(&mut t, &uses);
+    let repeated = repeated_steps(&t, &uses);
     outcome_maps(&mut t);
     plan020(&mut t);
     sys_flow(&mut t, idx, degraded);
@@ -1310,7 +1340,55 @@ fn analyze_plan(
         scenarios = errors.len(),
         "planning pass done"
     );
-    (t.findings, errors)
+    PlanPass {
+        findings: t.findings,
+        errors,
+        repeated,
+    }
+}
+
+/// Every step a `retry` can repeat (the part of code-proofs.md 9's set `R` that raises the tier: no `restart`).
+///
+/// A handle-arm `retry` names no segment, so every step its scenario runs is repeated (fail closed).
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+fn repeated_steps(t: &Tables<'_>, uses: &HashMap<String, BTreeSet<String>>) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for r in &t.arm_retries {
+        let mut seen = BTreeSet::new();
+        match &r.repeated {
+            Some(keys) => keys
+                .iter()
+                .for_each(|k| steps_run(t, uses, k, &mut seen, &mut out)),
+            None => steps_run(t, uses, &r.rec.full, &mut seen, &mut out),
+        }
+    }
+    out.extend(ambient_repeated(t, uses));
+    tracing::debug!(repeated = out.len(), "repeated steps computed");
+    out
+}
+
+/// The system steps an `on_fault retry` re-runs: every system step of the scenarios it governs and their includes.
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+fn ambient_repeated(t: &Tables<'_>, uses: &HashMap<String, BTreeSet<String>>) -> BTreeSet<String> {
+    let mut run = BTreeSet::new();
+    let mut seen = BTreeSet::new();
+    for (k, sr) in &t.scenarios {
+        let policy = override_of(t, k).or_else(|| {
+            system_of(t, &sr.rec)
+                .and_then(|sys| t.system_decls.get(&sys))
+                .and_then(|(_, decl)| ambient_of(&decl.clauses))
+                .map(|a| &a.policy)
+        });
+        let repeats =
+            policy.is_some_and(|p| policy_chain(p).iter().any(|q| q.action.text == "retry"));
+        if repeats {
+            for sc in include_closure(t, vec![k.clone()]) {
+                steps_run(t, uses, &sc, &mut seen, &mut run);
+            }
+        }
+    }
+    run.retain(|k| t.steps.get(k).is_some_and(|s| s.is_system));
+    run
 }
 
 /// True when `path` names a `non_goal` of the system enclosing `rec` (PLAN027, not MDL006).

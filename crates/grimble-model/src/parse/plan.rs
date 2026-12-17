@@ -474,6 +474,7 @@ impl Parser<'_> {
         })
     }
 
+    // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
     fn scenario_member(&mut self, out: &mut Vec<ScMember>) {
         let word = match &self.peek().tok {
             Tok::Ident(w) => w.clone(),
@@ -487,6 +488,7 @@ impl Parser<'_> {
                 Err(e) => self.member_hole(start_pos, start, &e),
             }
         } else if word == "title"
+            || (word == "critical" && self.peek_n(1).tok == Tok::P(Punct::Semi))
             || word == "verified_by"
             || word == "on_fault"
             || word == "ambient"
@@ -1031,6 +1033,7 @@ impl Parser<'_> {
     }
 
     #[allow(clippy::too_many_lines)] // one arm per clause keyword
+    // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
     fn pclause(&mut self, host: Host) -> PResult<PClause> {
         let start = self.peek().span;
         let word = match self.peek().tok.clone() {
@@ -1112,6 +1115,11 @@ impl Parser<'_> {
             ("entry", Host::Page) => {
                 self.bump();
                 PClauseKind::Entry
+            }
+            // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+            ("critical", Host::Variant | Host::Scenario | Host::Impl | Host::Page) => {
+                self.bump();
+                PClauseKind::Critical
             }
             ("from", Host::Page) => {
                 self.bump();

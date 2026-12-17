@@ -79,7 +79,7 @@ use std::time::Instant;
 pub use gob_check::{CheckError, CheckReport, FailOn};
 pub use host::GrimbleHost;
 pub use model_view::ModelView;
-pub use product::{Grimble, GrimbleInputs, GrimbleShared, MODEL_EXTENSION};
+pub use product::{Grimble, GrimbleInputs, GrimbleShared, MODEL_EXTENSION, never_baselined};
 pub use sibling::{SCHEMA_VERSION, exceptions_json, graph_document, sibling_document};
 pub use summary::{SUMMARY_BUDGET, summary_document, summary_with_matrix};
 

@@ -51,6 +51,7 @@ fn outcome_text(o: &[Outcome]) -> String {
 
 /// The text of one planning clause, without its `;`.
 // frob:ticket 01M9P4MVCR90A7QNZCWMS9JRK8
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 pub fn pclause_text(c: &PClause) -> String {
     match &c.kind {
         PClauseKind::Title(s) => format!("title {}", quote(&s.value)),
@@ -68,6 +69,7 @@ pub fn pclause_text(c: &PClause) -> String {
         PClauseKind::Common(c) => clause_text(&c.kind),
         PClauseKind::Node(r) | PClauseKind::InNode(r) => format!("in node {}", r.written()),
         PClauseKind::Entry => "entry".to_owned(),
+        PClauseKind::Critical => "critical".to_owned(),
         PClauseKind::From(rs) => {
             let parts: Vec<String> = rs.iter().map(crate::ast::RefPath::written).collect();
             format!("from {}", parts.join(", "))
@@ -133,10 +135,14 @@ fn debt_text(d: &Debt) -> String {
     t
 }
 
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 fn clause_rank(k: &PClauseKind) -> u8 {
     match k {
         PClauseKind::Title(_) => 0,
-        PClauseKind::Node(_) | PClauseKind::Entry | PClauseKind::From(_) => 1,
+        PClauseKind::Node(_)
+        | PClauseKind::Entry
+        | PClauseKind::From(_)
+        | PClauseKind::Critical => 1,
         PClauseKind::RequiresPage(_) | PClauseKind::InNode(_) => 2,
         PClauseKind::Verified(_) => 4,
         PClauseKind::Realization(_)

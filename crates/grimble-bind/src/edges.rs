@@ -141,7 +141,8 @@ fn declared_pairs(model: &Model) -> BTreeSet<(String, String)> {
 /// True for a gap edge that names nothing in the repository: an external import, or a call whose
 /// callee has no candidate anywhere (a standard-library or third-party call), so it crosses no owners.
 // frob:ticket 01M9KTGG6CFSJ47GMBRH2GX60D
-fn is_external_gap(edge: &StatusEdge) -> bool {
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+pub(crate) fn is_external_gap(edge: &StatusEdge) -> bool {
     match edge.reason {
         Some(GapReason::External) => true,
         Some(GapReason::Unbound) => edge.kind == EdgeKind::Calls,

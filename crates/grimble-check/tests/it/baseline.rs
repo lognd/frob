@@ -113,3 +113,71 @@ fn the_deprecated_strict_knob_is_still_accepted_and_changes_nothing() {
     };
     assert_eq!(ids(&plain), ids(&strict));
 }
+
+/// A repo whose model marks an impl `critical;` and cites one example test only: VMOD021 fires.
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+fn critical_repo() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        dir.path(),
+        "grimble.toml",
+        "[grimble]\nmodels = [\"design/m.grmb\"]\n",
+    );
+    write(
+        dir.path(),
+        "design/m.grmb",
+        "grimble = \"2\";\nmodule m;\n\nsystem s {\n  actor customer : human;\n  goal customer { attr dimension = action; buy; }\n  step customer.lands;\n  scenario sc realizes customer.buy {\n    customer.lands -> end ok;\n    verified_by \"tests/test_a.py::test_a\";\n  }\n  impl customer.lands for sc {\n    ui = \"app.py::run\";\n    critical;\n    verified_by \"tests/test_a.py::test_a\";\n  }\n}\n",
+    );
+    write(dir.path(), "app.py", "def run(n):\n    return n\n");
+    write(
+        dir.path(),
+        "tests/test_a.py",
+        "from app import run\n\n\ndef test_a():\n    assert run(1) == 1\n",
+    );
+    dir
+}
+
+// frob:tests crates/grimble-check/src/product.rs::never_baselined
+#[test]
+fn a_baselined_critical_shortfall_still_fails() {
+    let dir = critical_repo();
+    let first = run(dir.path(), &CheckOptions::default()).unwrap();
+    let keys: Vec<String> = first
+        .report
+        .findings
+        .iter()
+        .filter(|f| f.rule.as_str() == "VMOD021")
+        .map(|f| f.fingerprint.to_hex())
+        .collect();
+    assert_eq!(keys.len(), 1, "{:?}", first.report.findings);
+    let list = keys
+        .iter()
+        .map(|k| format!("\"{k}\""))
+        .collect::<Vec<_>>()
+        .join(", ");
+    write(
+        dir.path(),
+        "frob-baseline.toml",
+        &format!(
+            "version = 1\n\n[rules.VMOD021]\nreason = \"legacy\"\nticket = \"~ZX7DH32\"\nfindings = [{list}]\n"
+        ),
+    );
+    let second = run(dir.path(), &CheckOptions::default()).unwrap();
+    assert!(
+        second
+            .report
+            .findings
+            .iter()
+            .any(|f| f.rule.as_str() == "VMOD021"),
+        "a baseline is an adoption aid, not a waiver: {:?}",
+        second.report.suppressed
+    );
+}
+
+// frob:tests crates/grimble-check/src/product.rs::never_baselined
+#[test]
+fn only_the_critical_shortfall_refuses_the_baseline() {
+    assert!(grimble_check::never_baselined("VMOD021"));
+    assert!(!grimble_check::never_baselined("PATH001"));
+    assert!(!grimble_check::never_baselined("PLAN005"));
+}

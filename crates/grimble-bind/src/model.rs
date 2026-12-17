@@ -496,6 +496,9 @@ pub struct Entity {
     /// A node's `surface SEL;` selectors: the symbols it intends to expose (SYS014); empty when none is written.
     // frob:ticket 01M9XQJ65K88WZ7AKDAZHVPZ1Y
     pub surface: Vec<Selector>,
+    /// A `critical;` clause is written (artifact, claim, flow, contract): evidence-strength.md 5.
+    // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+    pub critical: bool,
 }
 
 /// The target of a `never NODE uses ATOM` claim, resolved against the model.
@@ -714,6 +717,7 @@ fn grant_of(ent: &Entity, m: &grimble_model::ast::May, file: &str, span: Span) -
 }
 
 /// Add the binding facts of one AST clause to `ent`.
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 fn add_clause(ent: &mut Entity, file: &str, c: &grimble_model::ast::Clause) {
     let push =
         |ent: &mut Entity, role: Role, sel: Option<(&Selector, &str)>, sym: Option<String>| {
@@ -788,6 +792,7 @@ fn add_clause(ent: &mut Entity, file: &str, c: &grimble_model::ast::Clause) {
             ent.test_node = true;
         }
         ClauseKind::Assumed(_) => ent.assumed = true,
+        ClauseKind::Critical => ent.critical = true,
         ClauseKind::Attr { key, .. } if key.text == "infer" => ent.infer_requested = true,
         ClauseKind::Versioning(v) => {
             ent.compat = v.attrs.iter().find_map(|kv| match &kv.value.value {
@@ -858,6 +863,7 @@ fn apply_policies(idx: &Index<'_>, out: &mut Model) {
     }
 }
 
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 fn collect(root: &LoadedRoot, out: &mut Model) {
     let idx = Index::build(root);
     let node_anchor = |ctx: &[String], p: &grimble_model::ast::RefPath| -> Option<String> {
@@ -892,6 +898,7 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
                 compat: None,
                 never: None,
                 surface: Vec::new(),
+                critical: false,
             });
         if let Header::Node { trust: Some(t) } = &e.header {
             ent.trust = Some(t.text.clone());

@@ -17,12 +17,14 @@ use crate::span::Span;
 use crate::text::clause_key;
 
 /// Anchor key of a planning clause (grmb-spec 9.4).
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 fn pclause_key(k: &PClauseKind) -> &'static str {
     match k {
         PClauseKind::Title(_) => "doc",
         PClauseKind::Verified(_) => "verified_by",
         PClauseKind::Common(c) => clause_key(&c.kind),
         PClauseKind::Entry => "entry",
+        PClauseKind::Critical => "critical",
         PClauseKind::From(_) => "from",
         PClauseKind::Realization(_) => "realization",
         PClauseKind::RequiresPage(_) => "on_page",
@@ -431,6 +433,7 @@ impl Folder<'_> {
     ///
     /// `owner` is the item the clauses belong to: when it carries a `///` doc comment the bridged
     /// `title` clause folds to nothing, so the item has one Doc facet (grmb-spec 2.3, D159).
+    // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
     fn pclauses(
         &mut self,
         anchor: &str,
@@ -482,6 +485,7 @@ impl Folder<'_> {
                     (vec![t], place)
                 }
                 PClauseKind::Entry => (vec![attr("entry", sp, vec![])], Place::Body),
+                PClauseKind::Critical => (vec![attr("critical", sp, vec![])], Place::Body),
                 // frob:ticket 01M6CFZKEKAJM0YF9FB5820W3Y
                 PClauseKind::Ambient(_) => (vec![attr("on_fault", sp, vec![])], Place::Body),
                 PClauseKind::NonGoal(n) => (

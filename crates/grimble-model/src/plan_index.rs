@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::ast::{EntityKind, FileStatus, Item, RefPath, Sel};
 use crate::model::Index;
 use crate::plan::{Chain, Elem, ImplTarget, PClauseKind, PlanItem, ScMember, Tail, Variant};
-use crate::plan_check::{CollectedPair, ScenarioErrors, file_system, find, join, scenario_errors};
+use crate::plan_check::{CollectedPair, PlanFacts, file_system, find, join, plan_facts};
 use crate::span::Span;
 
 /// A `realization` or `verified_by` clause of a planning node.
@@ -123,6 +123,10 @@ pub struct PlanNode {
     pub outcomes: Vec<(String, Option<String>)>,
     /// Step: the trailing `idempotent` fact is written; each impl of the step owes evidence for it.
     pub idempotent: bool,
+    /// Step: a `retry` (arm or `on_fault`) repeats it; a `restart` does not count (code-proofs.md 9.1, derived row).
+    pub repeated: bool,
+    /// Goal leaf, scenario, impl or page: a `critical;` clause is written, so its obligations need two kinds (evidence-strength.md 5).
+    pub critical: bool,
     /// Scenario: goals realized.
     pub realizes: Vec<String>,
     /// Scenario: the declared `fails with` set.
@@ -316,7 +320,11 @@ fn plan_waypoint(anchor: String, w: &crate::plan::Waypoint) -> PlanWaypoint {
 
 impl PlanNode {
     /// Set `clauses` and `planned_rows` from the written clauses of this node.
+    // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
     fn set_clauses(&mut self, clauses: &[crate::plan::PClause]) {
+        self.critical = clauses
+            .iter()
+            .any(|c| matches!(c.kind, PClauseKind::Critical));
         let (out, planned) = plan_clauses(&self.anchor, clauses);
         self.planned_rows = planned;
         self.clauses = out;
@@ -735,6 +743,7 @@ impl Build<'_, '_> {
 
 impl PlanModel {
     /// Build the planning graph of the root indexed by `idx`.
+    // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
     pub fn build(idx: &Index<'_>) -> Self {
         let mut order: Vec<usize> = (0..idx.root.files.len()).collect();
         order.sort_by(|&a, &b| {
@@ -775,10 +784,19 @@ impl PlanModel {
             .filter(|n| n.kind == "goal")
             .filter_map(|n| n.parent.clone())
             .collect();
-        let mut errors: BTreeMap<String, ScenarioErrors> = scenario_errors(idx);
+        let PlanFacts {
+            mut errors,
+            repeated,
+        } = plan_facts(idx);
         for n in &mut nodes {
             if n.kind == "goal" {
                 n.leaf = !parents.contains(&n.anchor);
+            }
+            if n.kind == "step" {
+                n.repeated = n
+                    .anchor
+                    .strip_prefix("step/")
+                    .is_some_and(|f| repeated.contains(f));
             }
             if n.kind == "scenario" {
                 if let Some(e) = errors.remove(&n.anchor) {

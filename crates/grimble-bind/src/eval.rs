@@ -88,6 +88,10 @@ pub struct Output {
     pub(crate) flagged: std::collections::HashMap<(String, String), usize>,
     /// The CLAIM004 certificates of the `never` claims no use refuted, by node (corpus harness).
     pub(crate) never_certs: Vec<(String, grimble_model::proof::Certificate)>,
+    /// The units holding a use of a state-changing atom, or of an atom that cannot be decided (evidence-strength.md 5);
+    /// the derived `critical` of an `idempotent` obligation walks the impl's calls into this set.
+    // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+    pub writes: std::collections::BTreeSet<String>,
 }
 
 impl Output {

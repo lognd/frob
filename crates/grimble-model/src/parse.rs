@@ -1242,6 +1242,7 @@ impl Parser<'_> {
         reason = "a flat dispatch with one arm per clause keyword (grmb-spec 4)"
     )]
     // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
+    // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
     fn clause_kind(&mut self, word: &str, start: Span) -> PResult<ClauseKind> {
         if let Some(kind) = LinkKind::ALL.into_iter().find(|k| k.keyword() == word) {
             self.bump();
@@ -1387,6 +1388,8 @@ impl Parser<'_> {
             "ref" => ClauseKind::Ref(self.string("a symref string")?),
             "version" => ClauseKind::Version(self.string("a version string")?),
             "digest" => ClauseKind::Digest(self.string("a digest string")?),
+            // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+            "critical" => ClauseKind::Critical,
             "baseline" => {
                 return fail(
                     start,

@@ -38,17 +38,26 @@ fn test_symrefs(file: &CodeFile) -> HashSet<String> {
 ///
 /// Only the evidence clauses of planning entities are marked; every other clause is left as it was.
 // frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 pub(crate) fn classify(code: &Code, result: &mut ClauseResult) {
     if !is_evidence_clause(result) {
         return;
     }
     result.tests = test_hits(code, result);
     result.case_ok = result.tests.is_empty() && real_case(code, result);
-    result.verdicts = result
+    let judged: Vec<(String, Counts, Kind)> = result
         .tests
         .iter()
-        .map(|t| (t.clone(), counts(code, t)))
+        .map(|t| {
+            let (c, k) = judge_unit(code, t);
+            (t.clone(), c, k)
+        })
         .collect();
+    result.verdicts = judged
+        .iter()
+        .map(|(t, c, _)| (t.clone(), c.clone()))
+        .collect();
+    result.kinds = judged.into_iter().map(|(t, _, k)| (t, k)).collect();
     tracing::debug!(
         anchor = %result.clause.anchor,
         tests = result.tests.len(),
@@ -92,7 +101,19 @@ impl Counts {
 /// Unknown fails closed: a unit whose assertions cannot be read does not count, and only a May reading lets it.
 // frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
 pub fn counts(code: &Code, test: &str) -> Counts {
+    judge_unit(code, test).0
+}
+
+/// Whether the cited test unit `test` counts, and its detected kind (evidence-strength.md 4), read once.
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+fn judge_unit(code: &Code, test: &str) -> (Counts, Kind) {
     let item = item_in(code, test);
+    (counts_of(code, test, &item), item.kind)
+}
+
+/// The counting verdict of the read item `item` of `test`.
+// frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
+fn counts_of(code: &Code, test: &str, item: &Item) -> Counts {
     match item.asserts {
         Asserts::No => return Counts::No("asserts nothing".to_owned()),
         Asserts::Unknown => {
@@ -193,6 +214,81 @@ pub struct Reach<'a> {
     pub code: &'a Code,
     /// The symbol graph, for resolved call edges.
     pub graph: &'a SymbolGraph,
+    /// The units holding a use that may change state, from the capability pass; `None` when the pass read no call
+    /// graph, so whether an impl writes cannot be decided.
+    // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+    pub writes: Option<&'a std::collections::BTreeSet<String>>,
+}
+
+/// Whether the reach of an impl may change state (evidence-strength.md 5, the derived `critical` of `idempotent`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Writes {
+    /// Decided: no unit the impl reaches holds a state-changing use, and every call on the way resolves.
+    No,
+    /// This reached unit holds a state-changing use.
+    Yes(String),
+    /// It cannot be decided, and why: an unresolved call on the way, or no capability facts.
+    Unknown(String),
+}
+
+impl Reach<'_> {
+    /// Walk the resolved calls from `starts` and say whether a reached unit may change state.
+    ///
+    /// Unknown fails closed: an unresolved or May call on the way, or a run without capability facts, is `Unknown`.
+    // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+    pub fn writes(&self, starts: &BTreeSet<&str>) -> Writes {
+        let Some(units) = self.writes else {
+            return Writes::Unknown("no capability facts were computed".to_owned());
+        };
+        let calls = self.calls_by_unit();
+        let mut seen: BTreeSet<String> = BTreeSet::new();
+        let mut todo: Vec<String> = starts.iter().map(|s| (*s).to_owned()).collect();
+        while let Some(u) = todo.pop() {
+            if !seen.insert(u.clone()) {
+                continue;
+            }
+            // a use in code no node owns sits in its file unit, so a write anywhere in the file counts (fail closed)
+            let file = gob_symbols::Symref::file(path_of(&u)).to_string();
+            if units.contains(&u) || units.contains(&file) {
+                return Writes::Yes(u);
+            }
+            for e in calls.get(u.as_str()).into_iter().flatten() {
+                match next_unit(e) {
+                    Ok(Some(t)) => todo.push(t),
+                    Ok(None) => {}
+                    Err(why) => return Writes::Unknown(format!("{u}: {why}")),
+                }
+            }
+        }
+        Writes::No
+    }
+
+    /// The call edges of the graph by caller symref.
+    fn calls_by_unit(&self) -> std::collections::BTreeMap<String, Vec<&gob_symbols::StatusEdge>> {
+        let mut out: std::collections::BTreeMap<String, Vec<&gob_symbols::StatusEdge>> =
+            std::collections::BTreeMap::new();
+        for e in self.graph.edges_with_status() {
+            if e.kind == EdgeKind::Calls {
+                out.entry(e.from.to_string()).or_default().push(e);
+            }
+        }
+        out
+    }
+}
+
+/// The unit a call edge leads to: `Ok(None)` for a call out of the repository (the capability pass judged it at the
+/// caller), an error naming the call when it is unresolved or only May.
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+fn next_unit(e: &gob_symbols::StatusEdge) -> Result<Option<String>, String> {
+    let name = e.name.as_deref().unwrap_or("?");
+    match &e.to {
+        Some(_) if e.status != EdgeStatus::Must => {
+            Err(format!("the call `{name}` is not resolved"))
+        }
+        Some(t) => Ok(Some(t.to_string())),
+        None if crate::edges::is_external_gap(e) => Ok(None),
+        None => Err(format!("the call `{name}` has no resolved target")),
+    }
 }
 
 /// What a repeat check decided about one test unit and one target unit.
@@ -679,15 +775,18 @@ fn shared_binding(sites: &[Site], body: &Body) -> Share {
     modified.map_or(Share::Disjoint, Share::Modified)
 }
 
-/// True when some planning clause is `verified_by ... for idempotent`, so the call graph is needed.
+/// True when some planning clause is `verified_by ... for idempotent`, or a retry repeats an `idempotent` step whose
+/// impl is walked for writes, so the call graph is needed.
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 pub fn needs_reach(model: &crate::model::Model) -> bool {
     model.plan.iter().any(|p| {
-        p.node.clauses.iter().any(|c| {
-            matches!(
-                c.pair,
-                Some(grimble_model::plan_index::ClauseFor::Idempotent)
-            )
-        })
+        (p.node.idempotent && p.node.repeated)
+            || p.node.clauses.iter().any(|c| {
+                matches!(
+                    c.pair,
+                    Some(grimble_model::plan_index::ClauseFor::Idempotent)
+                )
+            })
     })
 }
 
@@ -726,6 +825,7 @@ mod tests {
         let reach = Reach {
             code: &code,
             graph: &graph,
+            writes: None,
         };
         assert_eq!(
             reach.repeats("t.py::test_a", "m.py::charge"),

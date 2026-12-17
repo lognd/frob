@@ -299,6 +299,7 @@ fn parse_day(s: &str) -> Option<gob_time::Day> {
 }
 
 // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 fn allowed(kind: EntityKind, key: &str) -> bool {
     if matches!(key, "alias" | "renamed_from" | "attr" | "accept" | "exempt") {
         return true;
@@ -310,15 +311,31 @@ fn allowed(kind: EntityKind, key: &str) -> bool {
         ),
         EntityKind::Flow => matches!(
             key,
-            "label" | "rate" | "age" | "size" | "transport" | "producer" | "consumer" | "contract"
+            "label"
+                | "rate"
+                | "age"
+                | "size"
+                | "transport"
+                | "producer"
+                | "consumer"
+                | "contract"
+                | "critical"
         ),
-        EntityKind::Contract => matches!(key, "shape" | "versioning"),
+        EntityKind::Contract => matches!(key, "shape" | "versioning" | "critical"),
         EntityKind::Claim => matches!(
             key,
-            "noflow" | "reach" | "never" | "assumed statement" | "bound" | "assumed" | "evidence"
+            "noflow"
+                | "reach"
+                | "never"
+                | "assumed statement"
+                | "bound"
+                | "assumed"
+                | "evidence"
+                | "critical"
         ),
         EntityKind::Vmodel => {
-            matches!(key, "ref" | "evidence") || LinkKind::ALL.iter().any(|l| l.keyword() == key)
+            matches!(key, "ref" | "evidence" | "critical")
+                || LinkKind::ALL.iter().any(|l| l.keyword() == key)
         }
         EntityKind::Boundary => key == "evidence",
         EntityKind::Pack => matches!(key, "ref" | "version" | "digest"),

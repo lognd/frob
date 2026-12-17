@@ -5290,6 +5290,41 @@ fn atom_reaches(grant: &str, forbidden: &str) -> bool {
     within(g, f) || within(f, g)
 }
 
+/// The atoms whose use changes state outside the process (step-properties.md 4: `store.write`, `fs.write`, `net.connect`,
+/// `process.spawn`). `net.connect` carries no read or write effect yet, so every connection counts (fail closed); the
+/// `db` vocabulary is the store: an unrefined `db` use and the `db.exec`, `db.ddl` and `db.admin` refinements write.
+const STATE_CHANGING: &[&str] = &[
+    "store.write",
+    "fs.write",
+    "net.connect",
+    "process.spawn",
+    "db.exec",
+    "db.ddl",
+    "db.admin",
+];
+
+/// True when a use of `atom` may change state: a state-changing atom, an unrefined `db` use, or a stand-in for an
+/// effect nothing decides (`unbounded-effect/...`), which fails closed.
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+fn may_change_state(atom: &str) -> bool {
+    let a = gob_ir::registry::canonical(atom).unwrap_or(atom);
+    a == "db"
+        || a.starts_with("unbounded-effect/")
+        || STATE_CHANGING.iter().any(|s| atom_within(a, s))
+}
+
+/// Every unit, owned or not, that holds a use that may change state.
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+fn write_units(uses: &Uses) -> BTreeSet<String> {
+    let owned = uses.lo.values().chain(uses.hi.values()).flatten();
+    let rest = uses.unowned.iter().chain(uses.unseen.iter());
+    owned
+        .chain(rest)
+        .filter(|u| may_change_state(&u.atom))
+        .map(|u| u.unit.clone())
+        .collect()
+}
+
 /// True when the observed atom `used` is the forbidden atom or a child of it (`net` forbids `net.connect`).
 // frob:ticket 01M5XNNJQN463MG3PT8NBEC70D
 fn atom_within(used: &str, forbidden: &str) -> bool {
@@ -5647,8 +5682,10 @@ pub fn evaluate(cx: &Cx<'_>, out: &mut Output) {
 
 /// [`evaluate`] on a day the caller pinned: one run judges every grant and exception on `today`.
 // frob:ticket 01M8NH6R7M5EYWC9TX27K3K7WV
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 pub fn evaluate_on(cx: &Cx<'_>, today: gob_time::Day, out: &mut Output) {
     let uses = observe(cx);
+    out.writes = write_units(&uses);
     let excuses = template_excuses(cx);
     cap001(cx, &uses, &excuses, today, out);
     cap001_unowned(cx, &uses, out);

@@ -734,6 +734,7 @@ impl Folder<'_> {
         reason = "a flat dispatch with one arm per clause kind (grmb-spec 9.2)"
     )]
     // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
+    // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
     fn clause(entity: EntityKind, c: &Clause) -> (T, Place) {
         let sp = c.span;
         let sel_attr =
@@ -933,6 +934,7 @@ impl Folder<'_> {
                 attr("digest", sp, vec![lit("string", &s.value, s.span)]),
                 Place::Body,
             ),
+            ClauseKind::Critical => (attr("critical", sp, vec![]), Place::Body),
             ClauseKind::Hole(_) => (
                 T::new(Operator::hole("parse-error"), sp, vec![]),
                 Place::Body,

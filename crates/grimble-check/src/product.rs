@@ -138,6 +138,15 @@ impl Grimble {
 /// Directive-scanner rules `check_model` also emits for `frob:` and `grimble:` comments in `.grmb` files.
 const DIRECTIVE_RULES: [&str; 5] = ["PARSE001", "PARSE002", "DSL001", "DSL002", "DSL003"];
 
+/// Rules the baseline never mutes. VMOD021 fires only on a critical obligation, and a critical shortfall is not
+/// baselinable (evidence-strength.md 5: the baseline is an adoption aid, not a waiver). The check has no gate input, so
+/// this holds at every gate, which is stricter than the release-only rule; the one exit is an `accept` with an owner
+/// and an expiry.
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+pub fn never_baselined(rule: &str) -> bool {
+    rule == "VMOD021"
+}
+
 // frob:ticket 01M48R04HAG82FJV1T77Z6YH8P
 // frob:ticket 01M5HJ075VJZAP88EVTCX1MH8C
 // frob:ticket 01M5HDAS62G7H4YY9FVG59GJ01
@@ -1534,6 +1543,7 @@ impl Product for Grimble {
         raw
     }
 
+    // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
     fn after_exceptions(
         &self,
         snap: &Snapshot<Self>,
@@ -1608,13 +1618,18 @@ impl Product for Grimble {
                 ));
             }
         }
-        // The baseline mutes decided Errors only (Unresolved is never baselined).
-        let (live, baselined) = snap.inputs.baseline.mute(resolved.findings, |f| {
+        // The baseline mutes decided Errors only (Unresolved is never baselined), and never a rule that refuses it.
+        let (unmutable, mutable): (Vec<Finding>, Vec<Finding>) = resolved
+            .findings
+            .into_iter()
+            .partition(|f| never_baselined(f.rule.as_str()));
+        let (mut live, baselined) = snap.inputs.baseline.mute(mutable, |f| {
             f.span
                 .and_then(|s| files.path(s.file))
                 .unwrap_or_default()
                 .to_owned()
         });
+        live.extend(unmutable);
         resolved.findings = live;
         tracing::info!(
             suppressed = parked.len(),

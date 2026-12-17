@@ -152,7 +152,7 @@ derive in grimble-model; D155, evidence E2-E4, E18-E21). Classes:
 |---|---|
 | reserved | `accept age alias artifact as assumed at attr bound boundary claim clearance consumer contract decides decision declassify digest endorse evidence exempt extend flow for include kind label latency may module namespace never node noflow of on owns pack part policy producer provides rate reach ref renamed_from satisfies shape size supersedes surface template tests transport use version versioning via when` |
 | item head | `system actor goal step scenario impl page use` (`system` and `page` are also planning words, next row) |
-| planning word | `_ atomic chain closed else end entry err exclusive fails from handle idempotent in max non_goal ok on_fault one_of open page propagate realizes requires restart retry sorry system terminate unknown verified_by with within` |
+| planning word | `_ atomic chain closed critical else end entry err exclusive fails from handle idempotent in max non_goal ok on_fault one_of open page propagate realizes requires restart retry sorry system terminate unknown verified_by with within` |
 | deprecated (words and keys recognized only to report MDL012) | `title` (planning word; `title "t";` is MDL012, D159); the attribute key `review=` (MDL012, D160; the one key the parser must recognize). `evidence`, `tests` (reserved above) carry the deprecated evidence spellings (8.3) |
 | marker | `outside` (after a `use` path); `lang` (selector predicate head) |
 

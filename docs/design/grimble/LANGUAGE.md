@@ -69,7 +69,7 @@ Only the clause name, what it is for and its status. Types and multiplicity are 
 | `claim` | `assumed` | owner-asserted fact (section 4) | adopted | [grmb-entities 4.4](grmb-entities.md) |
 | `claim` | `always S uses A` | positive counterpart of `never` | open (failed the blind poll; DS 7 item 1) | [DS 3.1](distributed-stacks.md), [LA 5.3](language-audit.md) |
 | `artifact`, `decision` | `ref`, `satisfies`, `decides`, `supersedes` | row level (artifact head), identity, edges | adopted; `vmodel`, `kind`, `level`, `runnable`, `manual`, `verifies` removed (MDL000, ES 3, 8); `refines`, `allocates`, `blocked_by` deleted (reserved-words.md RW3) | [grmb-entities 4.5](grmb-entities.md), [V2 2.2](vmodel-v2.md) |
-| owner of evidence | `critical;` | the obligation needs two kinds of evidence | planned (ES 11 decided; scope by need: CP 13 answer 4) | [ES 5](evidence-strength.md), [CP 9](code-proofs.md) |
+| owner of evidence | `critical;` | the obligation needs two kinds of evidence | adopted (ES slice 4b; scope by need, CP 9, planned) | [ES 5](evidence-strength.md), [CP 9](code-proofs.md) |
 | `boundary` | see section 6 | | | [BD](boundaries.md) |
 | `template` | `excuse ATOM for SEL because=` | the atom does not apply to the selected units | adopted; spelled `exempt` (`excuse` is refused) | [grmb-grammar-scoping 4.7](grmb-grammar-scoping.md) |
 | `system` | `on_fault POLICY`, `non_goal` | fault policy; out of scope | adopted; `ambient` is refused with MDL000 naming `on_fault` | [planning-ambient-faults 15.1](planning-ambient-faults.md) |
@@ -185,7 +185,7 @@ Symbols: `->`, `=>` and `-!>` are kept as they are ([KR 1 and 3](keyword-renames
 | `within` (step) | a time budget for the step | planned | B pass; R `bounded`, `deadline` | [SP 3.4](step-properties.md) |
 | `exclusive` (step) | no overlapping execution of the step | planned (CC decision 1: reuse the word) | LA: B wrong; CP: roughly right | [CC 3](concurrency.md) |
 | `shared` | declared shared state with a discipline | planned | pass both (CP: R weak) | [CC 3.1](concurrency.md) |
-| `critical` | needs two kinds of evidence | planned | LA: B wrong ("priority"); CP: pass | [CP 9](code-proofs.md) |
+| `critical` | needs two kinds of evidence | adopted (ES slice 4b) | LA: B wrong ("priority"); CP: pass | [CP 9](code-proofs.md) |
 | `artifact`, `decision` | V-model item heads | adopted | B pass (`decides`) | [ES 3](evidence-strength.md) |
 | `link`, `from`, `to`, `key` | a connection the tool cannot see | planned | weak both (owner's word) | [LK 4](links.md) |
 | `double`, `unit`, `stands_for` | a test fake admitted through conformance | planned | B pass; R `fake` | [EF 6.2](evidence-foundations.md) |
@@ -233,7 +233,7 @@ What may park what is the table of [DF 4.3](debt-forms.md). Exits for an undecid
 | evidence states | defined once in V2 2.3 (`planned` is the state a written sorry gives) | planned | [V2 2.3](vmodel-v2.md) |
 | what makes an item count | reach, level, kind; transit never counts | planned (EF decision 1) | [ES 4](evidence-strength.md), [RR 2](reach-rules.md) |
 | reach levels | `unit`, `component`, `subsystem`, `system`, `acceptance` | open: four or five levels (RR 8 item 6; LA 7 row 7) | [RR 2](reach-rules.md) |
-| tiers | normal and critical | planned (ES 11 decided) | [ES 5 and 6](evidence-strength.md) |
+| tiers | normal and critical | adopted (ES slice 4b; `verified` for critical is slice 8) | [ES 5 and 6](evidence-strength.md) |
 | proof certificate | a complete code-level proof discharges a claim alone, only with a certificate | planned (EF decision 5) | [CP 3](code-proofs.md) |
 | runs | a recorded failing or skipped run defeats; passing runs are required only for release | planned (EF decision 6) | [EF](evidence-foundations.md) |
 | `link`, `double` | assumptions that evidence may cross, each counted | planned | [LK 6.1](links.md), [EF 6.2](evidence-foundations.md) |
@@ -363,7 +363,7 @@ The definition of a built rule is its generated page under `docs/reference/rules
 | VMOD014 `evidence-not-evidence` | [ES 7](evidence-strength.md) | adopted |
 | VMOD004 to VMOD013, VMOD018 | [V2 2.4](vmodel-v2.md) (VMOD018 restated in ES 7) | planned |
 | VMOD019 `waiver-expired` | [V2 2.4](vmodel-v2.md) | retired before being built ([ES 8](evidence-strength.md)) |
-| VMOD021 `insufficient-evidence` | [ES 7](evidence-strength.md) | planned |
+| VMOD021 `insufficient-evidence` | [ES 7](evidence-strength.md) | adopted (slice 4b: planning owners and boundaries; claims, artifacts, flows and contracts not read yet) |
 | VMOD022, VMOD023 | [LK 4.2](links.md), [EF 4](evidence-foundations.md) | planned |
 | VMOD003, VMOD015 to VMOD017 not allocated; VMOD020 "taken" per ES 7 | [V2 2.4](vmodel-v2.md) | open: no design row found for VMOD020 |
 | RACE001 to RACE008 | [CC 4.2](concurrency.md) | planned |

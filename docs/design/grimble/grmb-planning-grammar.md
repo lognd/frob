@@ -43,7 +43,7 @@ actor_cl    = "in" "node" ref ";" | alias_etc ;
 
 goal        = "goal" ref "{" { variant | group | attr_cl } "}" ;   (* attr_cl: the `attr` clause of 4 *)
 group       = "one_of" [ "exclusive" ] "{" { variant } "}" ;
-variant     = name [ "requires" ref { "," ref } ] ( ";" | "{" { common } "}" ) ;
+variant     = name [ "requires" ref { "," ref } ] ( ";" | "{" { common | critical } "}" ) ;
 
 step        = "step" step_name [ ":" outcome_set ] { step_fact } ( ";" | "{" { alias_etc } "}" ) ;
 step_name   = owner "." name ;
@@ -54,7 +54,7 @@ step_fact   = "idempotent" ;
 
 scenario    = "scenario" name [ "realizes" ref { "," ref } ] [ fails ] body(sc_member) ;
 fails       = "fails" "with" "{" name { "," name } [ "," ] "}" ;
-sc_member   = chain_stmt | handle | on_fault | common ;
+sc_member   = chain_stmt | handle | on_fault | critical | common ;
 chain_stmt  = chain ( ";" | (* nothing when the chain ends with "}" *) ) ;
 chain       = { elem link } tail ;
 link        = "->" | "-!>" ;
@@ -71,7 +71,7 @@ handle      = "handle" arms ;
 
 impl        = "impl" step_ref "for" ( ref | "*" ) body(impl_cl) ;
 impl_cl     = realization | "on" "page" ref ";" | "in" "node" ref ";"
-            | "chain" "{" { waypoint } "}" | common ;
+            | "chain" "{" { waypoint } "}" | critical | common ;
 realization = ident [ name ] "=" ( selector | route ) ";" ;   (* the kind decides: route/topic take a name, 14.1 *)
 waypoint    = ident [ name ] "=" ( selector | route ) ( ";" | "{" { wp_cl } "}" ) ;
 route       = string ;                              (* a name, not a selector: "METHOD /path" for route, a channel for topic *)
@@ -79,7 +79,8 @@ wp_cl       = source { "," source } "=>" name ";" | verified_by ;
 source      = ident | number | "_" ;                (* error type, status, or the rest *)
 
 page        = "page" name ( ";" | body(page_cl) ) ;
-page_cl     = "entry" ";" | "from" ref { "," ref } ";" | realization | common ;
+page_cl     = "entry" ";" | "from" ref { "," ref } ";" | realization | critical | common ;
+critical    = "critical" ";" ;                      (* the owner's obligations need two kinds of evidence: evidence-strength.md 5 *)
 
 on_fault    = "on_fault" policy ( ";" | "{" { verified_by } "}" ) ;
 policy      = "propagate" | "terminate"

@@ -69,6 +69,8 @@ pub mod sys013;
 pub mod sys014;
 /// Rule `VMOD014`.
 pub mod vmod014;
+/// Rule `VMOD021`.
+pub mod vmod021;
 
 gob_rules::rule_set! {
     cap001 Cap001 Repo,
@@ -105,6 +107,7 @@ gob_rules::rule_set! {
     sys013 Sys013 Repo,
     sys014 Sys014 Repo,
     vmod014 Vmod014 Repo,
+    vmod021 Vmod021 Repo,
 }
 
 /// This crate's rule index: the declarations plus renamed and retired ids.

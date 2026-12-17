@@ -151,6 +151,7 @@ pub fn exception_text(e: &Exception) -> String {
 
 /// The clause keyword used for anchors and ordering.
 // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 pub fn clause_key(k: &ClauseKind) -> &'static str {
     match k {
         ClauseKind::Alias(_) => "alias",
@@ -185,6 +186,7 @@ pub fn clause_key(k: &ClauseKind) -> &'static str {
         ClauseKind::Link(l) => l.kind.keyword(),
         ClauseKind::Version(_) => "version",
         ClauseKind::Digest(_) => "digest",
+        ClauseKind::Critical => "critical",
         ClauseKind::Hole(_) => "hole",
     }
 }
@@ -199,6 +201,7 @@ pub fn clause_written_key(k: &ClauseKind) -> &'static str {
 
 /// The canonical order rank of a clause (grmb-spec 9.3 item 3, extended to every clause).
 // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 pub fn clause_rank(k: &ClauseKind) -> u8 {
     match k {
         ClauseKind::Kind(_) => 0,
@@ -225,6 +228,7 @@ pub fn clause_rank(k: &ClauseKind) -> u8 {
         ClauseKind::Evidence(Evidence::VerifiedBy(_)) => 23,
         ClauseKind::Version(_) => 24,
         ClauseKind::Digest(_) => 25,
+        ClauseKind::Critical => 21,
         ClauseKind::Link(_) => 26,
         ClauseKind::Attr { .. } => 27,
         ClauseKind::Exception(_) => 28,
@@ -312,6 +316,7 @@ fn provides_text(p: &crate::ast::Provides) -> String {
 /// The canonical one-line text of a clause body (no `;`, no wrapping).
 // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
 #[allow(clippy::too_many_lines)] // one arm per clause kind; splitting hurts readability
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 pub fn clause_text(k: &ClauseKind) -> String {
     match k {
         ClauseKind::Alias(i) => format!("alias {}", i.written()),
@@ -419,6 +424,7 @@ pub fn clause_text(k: &ClauseKind) -> String {
         },
         ClauseKind::Version(s) => format!("version {}", quote(&s.value)),
         ClauseKind::Digest(s) => format!("digest {}", quote(&s.value)),
+        ClauseKind::Critical => "critical".to_owned(),
         ClauseKind::Hole(m) => format!("/* hole: {m} */"),
     }
 }

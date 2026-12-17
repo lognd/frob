@@ -52,6 +52,7 @@ pub mod plan;
 mod proof_facts;
 pub mod relation;
 pub mod shrink;
+mod tier;
 // frob:ticket 01MA0FFQ79GJC9FJAJ70WDE5MW
 pub mod sql;
 pub mod tickets;
@@ -326,6 +327,7 @@ fn grants_state(
     reason = "one linear pipeline: model, relation, owners, rules, drift, grants"
 )]
 // frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 pub fn bind(input: &BindInput<'_>) -> Binding {
     let mut model = model::load(input.model);
     // frob:ticket 01M9ZS7Y3X3FTAXK25GNHG4F3T
@@ -376,10 +378,10 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
             r.overridden = n.as_str() != r.entity;
         }
     }
-    let graph = if edges::needs_graph(&model)
+    let graph_built = edges::needs_graph(&model)
         || evidence::needs_reach(&model)
-        || caps::caps_inapplicable(&model).is_none()
-    {
+        || caps::caps_inapplicable(&model).is_none();
+    let graph = if graph_built {
         edges::build_graph(input.root, &code)
     } else {
         gob_symbols::SymbolGraph::default()
@@ -432,9 +434,11 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
         out.subjects.remove(rule);
     }
     let mut plan = plan::report(&model, &rel);
+    // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
     let reach = evidence::Reach {
         code: &code,
         graph: &graph,
+        writes: graph_built.then_some(&out.writes),
     };
     for (anchor, items) in plan::evidence_items(&model, &rel, reach) {
         if let Some(fields) = plan.fields.get_mut(&anchor) {

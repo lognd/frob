@@ -81,6 +81,7 @@ pub const PLANNING_BODY_WORDS: &[&str] = &[
     "atomic",
     "chain",
     "closed",
+    "critical",
     "else",
     "end",
     "entry",

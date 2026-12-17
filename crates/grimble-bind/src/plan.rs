@@ -13,11 +13,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use grimble_model::plan_index::{ClauseFor, PlanClause, PlanEdge, PlanNode, PlanWaypoint};
 use serde_json::{Map, Value, json};
 
-use crate::evidence::{Reach, Repeat};
+use crate::evidence::{Reach, Repeat, Writes};
 use crate::model::Model;
 use crate::outcome::{OUTCOME_RULE, plan_outcome_map};
 use crate::owner::Owners;
 use crate::relation::{ClauseResult, Relation};
+use crate::tier;
 use crate::types::{BindFinding, Reason, Role};
 use gob_ir::error_flow::{ErrorFacts, OutcomeMapClaim};
 use gob_rules::Severity;
@@ -66,12 +67,15 @@ pub(crate) struct Cx<'a> {
     base_memo: RefCell<BTreeMap<(String, bool), St>>,
     /// The code and call graph a repeated-call check reads; `None` when the caller has neither.
     reach: Option<Reach<'a>>,
+    /// Every critical planning owner with why: written or inherited (evidence-strength.md 5).
+    critical: BTreeMap<String, String>,
 }
 
 /// How deep a scenario's includes are followed before the rest counts as declared.
 const MAX_INCLUDE_DEPTH: usize = 1000;
 
 impl<'a> Cx<'a> {
+    // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
     fn build(model: &'a Model, rel: &'a Relation) -> Self {
         let nodes: BTreeMap<&str, &PlanNode> = model
             .plan
@@ -114,6 +118,7 @@ impl<'a> Cx<'a> {
                 }
             }
         }
+        let critical = tier::critical_owners(&nodes);
         Self {
             nodes,
             results,
@@ -122,6 +127,7 @@ impl<'a> Cx<'a> {
             covering_of,
             base_memo: RefCell::new(BTreeMap::new()),
             reach: None,
+            critical,
         }
     }
 
@@ -636,6 +642,7 @@ fn goal_unverified(cx: &Cx<'_>, n: &PlanNode) -> Option<Ob> {
 // frob:ticket 01M9P4MW7DT6DD27VXKAZY03GM
 // frob:ticket 01M9PNSX31316VCTF48967H8AN
 // frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 fn typed_obligations(cx: &Cx<'_>) -> Vec<Ob> {
     let mut out: Vec<Ob> = Vec::new();
     for n in cx.nodes.values() {
@@ -699,6 +706,7 @@ fn typed_obligations(cx: &Cx<'_>) -> Vec<Ob> {
             out.extend(idempotent_obs(cx, n));
             out.extend(waypoint_obs(cx, n));
         }
+        out.extend(critical_obs(cx, n));
     }
     out.sort_by(|a, b| (&a.anchor, a.rule, &a.detail).cmp(&(&b.anchor, b.rule, &b.detail)));
     out
@@ -710,6 +718,7 @@ fn typed_obligations(cx: &Cx<'_>) -> Vec<Ob> {
 // frob:ticket 01M9XVXBDJ6Z6XV48ZWVTTXYT7
 // frob:ticket 01M9YKBZ23H73AS8SB548JJXAF
 // frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 fn boundary_obligations(model: &Model, cx: &Cx<'_>) -> Vec<Ob> {
     let mut out = Vec::new();
     for e in model
@@ -725,6 +734,7 @@ fn boundary_obligations(model: &Model, cx: &Cx<'_>) -> Vec<Ob> {
             .collect();
         let verified = |hi: bool| !ev.is_empty() && ev.iter().all(|a| cx.ok_evidence(a, hi));
         if verified(false) {
+            out.extend(boundary_shortfall(cx, &e.anchor, &ev));
             continue;
         }
         out.push(Ob {
@@ -755,6 +765,185 @@ fn boundary_obligations(model: &Model, cx: &Cx<'_>) -> Vec<Ob> {
         }
     }
     out
+}
+
+/// VMOD021 for a boundary whose counting evidence has fewer than two kinds: every boundary is critical.
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+fn boundary_shortfall(cx: &Cx<'_>, anchor: &str, ev: &[&str]) -> Option<Ob> {
+    let s = tier::slots(&results_of(cx, ev), &tier::by_verdict);
+    tier::shortfall(
+        anchor,
+        "every boundary is critical: the only legal trust or label change",
+        &s,
+    )
+    .map(|d| short_ob(anchor, d))
+}
+
+/// The clause results of `anchors`, in order; an anchor with no result is skipped.
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+fn results_of<'r>(cx: &Cx<'r>, anchors: &[&str]) -> Vec<&'r ClauseResult> {
+    anchors
+        .iter()
+        .filter_map(|a| cx.results.get(a).copied())
+        .collect()
+}
+
+/// A VMOD021 obligation on `anchor` from a [`tier::shortfall`].
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+fn short_ob(anchor: &str, (detail, undecided): (String, bool)) -> Ob {
+    Ob {
+        rule: tier::RULE,
+        kind: "insufficient_evidence",
+        anchor: anchor.to_owned(),
+        detail,
+        undecided,
+        sys004_dup: false,
+    }
+}
+
+/// VMOD021 for each met obligation of `n` that is critical and has counting evidence of one kind only.
+///
+/// An unmet obligation is PLAN005 or PLAN006 and never also VMOD021 (evidence-strength.md 7, one root cause).
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+fn critical_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
+    let mut out = Vec::new();
+    if let Some(why) = cx.critical.get(&n.anchor) {
+        out.extend(own_shortfall(cx, n, why));
+        out.extend(arm_shortfalls(cx, n, why));
+        out.extend(waypoint_shortfalls(cx, n, why));
+    }
+    out.extend(idempotent_shortfall(cx, n));
+    out
+}
+
+/// True when `n` owes its own "it works" evidence in the check: a leaf goal not under an actor, a scenario, impl or page.
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+fn owes_works(n: &PlanNode) -> bool {
+    match n.kind {
+        "goal" => n.leaf && owes_own_evidence(n),
+        "scenario" | "impl" | "page" => true,
+        _ => false,
+    }
+}
+
+/// VMOD021 for the own evidence of a critical owner that PLAN005 finds met.
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+fn own_shortfall(cx: &Cx<'_>, n: &PlanNode, why: &str) -> Option<Ob> {
+    if !owes_works(n) || n.whole_sorry || !cx.own_verified(n, false) {
+        return None;
+    }
+    let s = tier::slots(&results_of(cx, &Cx::evidence(n)), &tier::by_verdict);
+    tier::shortfall(&format!("{} {}", n.kind, n.name), why, &s).map(|d| short_ob(&n.anchor, d))
+}
+
+/// VMOD021 for each covered arm of a critical scenario: the scenario passes `critical` to its arms.
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+fn arm_shortfalls(cx: &Cx<'_>, n: &PlanNode, why: &str) -> Vec<Ob> {
+    let mut out = Vec::new();
+    for c in n.collected.iter().filter(|_| n.kind == "scenario") {
+        let ev = covering_evidence(&n.clauses, &c.step, &c.variant);
+        if !ev.iter().any(|a| cx.ok_evidence(a, false)) {
+            continue;
+        }
+        let step = c.step.split_once('/').map_or(c.step.as_str(), |(_, f)| f);
+        let subject = format!("arm {step}.{} of scenario {}", c.variant, n.name);
+        let s = tier::slots(&results_of(cx, &ev), &tier::by_verdict);
+        out.extend(tier::shortfall(&subject, why, &s).map(|d| short_ob(&n.anchor, d)));
+    }
+    out
+}
+
+/// VMOD021 for each covered outcome-map entry of a critical impl's waypoints: the impl passes `critical` to them.
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+fn waypoint_shortfalls(cx: &Cx<'_>, n: &PlanNode, why: &str) -> Vec<Ob> {
+    let Some(st) = n.impl_step.as_deref() else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for w in &n.waypoints {
+        for variant in &w.targets {
+            let ev = covering_evidence(&w.clauses, st, variant);
+            if !ev.iter().any(|a| cx.ok_evidence(a, false)) {
+                continue;
+            }
+            let subject = format!("outcome-map entry => {variant} of {}", w.anchor);
+            let s = tier::slots(&results_of(cx, &ev), &tier::by_verdict);
+            out.extend(
+                tier::shortfall(&subject, &format!("its impl is {why}"), &s)
+                    .map(|d| short_ob(&w.anchor, d)),
+            );
+        }
+    }
+    out
+}
+
+/// VMOD021 for the met `idempotent` obligation of an impl that is critical, written or derived.
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+fn idempotent_shortfall(cx: &Cx<'_>, n: &PlanNode) -> Option<Ob> {
+    let targets = idempotent_targets(cx, n)?;
+    if idempotent_gap(cx, n, &targets).is_some() {
+        return None;
+    }
+    let why = cx
+        .critical
+        .get(&n.anchor)
+        .cloned()
+        .or_else(|| idempotent_critical(cx, n, &targets))?;
+    let judge = |r: &ClauseResult, test: &str| repeat_judge(cx, r, test, &targets);
+    let s = tier::slots(&idempotent_clauses(cx, n), &judge);
+    tier::shortfall(
+        &format!("the idempotent obligation of impl {}", n.name),
+        &why,
+        &s,
+    )
+    .map(|d| short_ob(&n.anchor, d))
+}
+
+/// Whether `test` counts for an `idempotent` obligation: it repeats a call to a target with a shared argument and
+/// asserts on the second result; without a call graph, its counting verdict.
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+fn repeat_judge(
+    cx: &Cx<'_>,
+    r: &ClauseResult,
+    test: &str,
+    targets: &BTreeSet<&str>,
+) -> Option<bool> {
+    let Some(reach) = cx.reach else {
+        return tier::by_verdict(r, test);
+    };
+    let mut undecided = false;
+    for target in targets {
+        match reach.idempotent(test, target) {
+            Repeat::Yes => return Some(true),
+            Repeat::Unknown => undecided = true,
+            Repeat::No(_) => {}
+        }
+    }
+    (!undecided).then_some(false)
+}
+
+/// Why the `idempotent` obligation of `n` is derived critical: a `retry` repeats its step and its reach may change
+/// state (evidence-strength.md 5). Undecided writes fail closed: the obligation is critical.
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+fn idempotent_critical(cx: &Cx<'_>, n: &PlanNode, targets: &BTreeSet<&str>) -> Option<String> {
+    let step = n.impl_step.as_deref().and_then(|s| cx.nodes.get(s))?;
+    if !step.repeated {
+        return None;
+    }
+    let writes = cx.reach.map_or_else(
+        || Writes::Unknown("no call graph was read".to_owned()),
+        |r| r.writes(targets),
+    );
+    let name = &step.name;
+    match writes {
+        Writes::No => None,
+        Writes::Yes(unit) => Some(format!(
+            "a retry repeats {name} and its impl reaches a state-changing use in {unit}"
+        )),
+        Writes::Unknown(w) => Some(format!(
+            "a retry repeats {name} and whether its impl writes cannot be decided: {w}"
+        )),
+    }
 }
 
 /// The file and span of a boundary entity, for a finding anchored on it.
@@ -1529,6 +1718,7 @@ fn count_waypoint_subjects(n: &PlanNode, out: &mut PlanFindings) {
 
 /// Count the subjects each PLAN rule examines over the graph nodes of `cx`.
 // frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 fn count_subjects(model: &Model, cx: &Cx<'_>, out: &mut PlanFindings) {
     let boundaries = model
         .entities
@@ -1537,6 +1727,10 @@ fn count_subjects(model: &Model, cx: &Cx<'_>, out: &mut PlanFindings) {
         .count();
     if boundaries > 0 {
         *out.subjects.entry("PLAN005").or_default() += boundaries;
+    }
+    let critical = critical_subjects(cx) + boundaries;
+    if critical > 0 {
+        *out.subjects.entry(tier::RULE).or_default() += critical;
     }
     for n in cx.nodes.values() {
         let evidence = Cx::evidence(n).len();
@@ -1584,6 +1778,29 @@ fn count_subjects(model: &Model, cx: &Cx<'_>, out: &mut PlanFindings) {
             _ => {}
         }
     }
+}
+
+/// How many critical planning obligations VMOD021 examines: each critical owner's own evidence, arms and outcome-map
+/// entries, and each critical `idempotent` obligation.
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+fn critical_subjects(cx: &Cx<'_>) -> usize {
+    let mut n = 0;
+    for node in cx.nodes.values() {
+        if cx.critical.contains_key(&node.anchor) {
+            n += usize::from(owes_works(node))
+                + node.collected.len()
+                + node
+                    .waypoints
+                    .iter()
+                    .map(|w| w.targets.len())
+                    .sum::<usize>();
+        }
+        let idem = idempotent_targets(cx, node).is_some_and(|t| {
+            cx.critical.contains_key(&node.anchor) || idempotent_critical(cx, node, &t).is_some()
+        });
+        n += usize::from(idem);
+    }
+    n
 }
 
 /// The file and span of every planning node and of every waypoint of an impl chain, by anchor.
@@ -1718,6 +1935,7 @@ pub fn evidence_items(
 }
 
 /// Compute statuses, roll-ups, edges and obligations of the planning graph.
+// frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 pub fn report(model: &Model, rel: &Relation) -> PlanReport {
     if model.plan.is_empty() {
         return PlanReport::default();
@@ -1730,7 +1948,10 @@ pub fn report(model: &Model, rel: &Relation) -> PlanReport {
         m.insert("status_hi".into(), json!(cx.status(n, true).word()));
         m.insert("level".into(), level(n));
         m.insert("system".into(), json!(n.system));
-        if let Some(p) = plan_object(n) {
+        if let Some(mut p) = plan_object(n) {
+            if let Some(why) = cx.critical.get(&n.anchor) {
+                p["critical"] = json!(why);
+            }
             m.insert("plan".into(), p);
         }
         if let Some(r) = cx.rollup(n) {
