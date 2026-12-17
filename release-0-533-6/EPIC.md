@@ -5,8 +5,7 @@ type = "epic"
 category = "done"
 outcome = "done"
 priority = "medium"
-points = 3
 reporter = "lognd"
 created = "2026-12-15T04:03:12Z"
-updated = "2026-12-17T23:48:08Z"
+updated = "2026-12-17T23:55:14Z"
 +++
