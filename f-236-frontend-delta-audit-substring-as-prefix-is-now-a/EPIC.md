@@ -4,9 +4,10 @@ title = "F-236+: frontend delta audit -- substring-as-prefix is now a measured c
 type = "epic"
 category = "todo"
 priority = "low"
+parent = "01MA2PTEEZQ1FNMDY69W21HZDX"
 reporter = "human"
 created = "2026-09-06T00:00:00Z"
-updated = "2026-10-04T22:22:21Z"
+updated = "2026-12-17T19:32:28Z"
 aliases = ["T-4025"]
 labels = ["v1-cluster:B4", "triage:accepted"]
 +++
