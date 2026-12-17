@@ -467,6 +467,9 @@
 | [PLAN041](PLAN041.md) | plan-unmapped-error | error | manual | P+ | false | A failure variant of a step is reached by no outcome-map source. |
 | [PLAN042](PLAN042.md) | plan-unproducible-mapping | error | manual | P+ | false | An outcome map targets a variant the step does not declare. |
 | [PLAN044](PLAN044.md) | plan-open-map-no-rest | error | manual | P+ | false | An outcome map over an `open` set has no `_` source. |
+| [PLAN071](PLAN071.md) | plan-never-uses-violated | error | manual | P- | false | A scenario an actor triggers contains a step the actor `never uses`. |
+| [PLAN072](PLAN072.md) | plan-leaf-unverified | error | manual | P- | false | A path of a scenario that writes terminal evidence has none of its own where it owes one. |
+| [PLAN073](PLAN073.md) | plan-unresolved-ref | error | manual | P- | false | A `never uses` or `survives` reference names nothing. |
 
 ## PM
 

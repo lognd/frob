@@ -231,6 +231,7 @@ Materialized: yes.
 | Key | Type | Default | Enforcement | Doc |
 |---|---|---|---|---|
 | `accept_max_days` | `u64` | `90` | no | The longest an `accept` may run, in days from today: a later `until=` is MDL013. Values above 3650 are clamped to 3650. `owner=` is a free identifier or an email address and is recorded, never resolved against a directory. |
+| `composition` | `bool` | `true` | no | Composition of path evidence (language-v3-exploration.md 9): when true (default) a failing leaf of a scenario that writes evidence on its terminals needs none of its own while every arm on it has unit evidence, except under `critical`; false makes every leaf owe its own (PLAN072). |
 | `dup_min_fn_tokens` | `u64` | `30` | no | Tokens a function body needs before DUP006 compares it, so tiny getters do not flood findings; 0 turns DUP006 off. |
 | `dup_min_occurrences` | `u64` | `3` | no | Disjoint copies a block needs before DUP001 fires; below 2 turns the rule off. |
 | `dup_min_tokens` | `u64` | `50` | no | Tokens a window needs to count as a DUP001 clone; 0 turns the rule off. |

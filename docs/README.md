@@ -148,6 +148,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/grimble/language-expansion-grammars.md](design/grimble/language-expansion-grammars.md) | Language expansion: grammars, comment syntax and public symbols | draft | grimble |
 | [design/grimble/language-expansion.md](design/grimble/language-expansion.md) | Language expansion: ranked target set and per-language semantics | draft | grimble |
 | [design/grimble/language-v2.md](design/grimble/language-v2.md) | Language v2: one grammar and one build order for flows, cohesion and guarantees | draft | grimble |
+| [design/grimble/language-v3-exploration.md](design/grimble/language-v3-exploration.md) | Language v3 exploration: system, actor, goal, step, scenario, impl and where evidence lives | draft | grimble |
 | [design/grimble/link-staleness-opinion.md](design/grimble/link-staleness-opinion.md) | Link staleness: required `until=` or fingerprint pin (second opinion) | superseded-by links.md | grimble |
 | [design/grimble/links.md](design/grimble/links.md) | Links: edges the call graph cannot see, between tests and targets and between code regions | draft | grimble |
 | [design/grimble/lint-classification.md](design/grimble/lint-classification.md) | Design lint classification: portable vs language-specific | draft | grimble |
@@ -166,6 +167,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/grimble/step-properties.md](design/grimble/step-properties.md) | Step properties: `idempotent`, `atomic`, `compensate`, `within` | draft | grimble |
 | [design/grimble/system-requirements.md](design/grimble/system-requirements.md) | grimble: system requirements | draft | grimble |
 | [design/grimble/test-scope.md](design/grimble/test-scope.md) | Test scope: which code is test code, what it may do by default, and the proof that it does not ship | draft | grimble |
+| [design/grimble/units-from-lithos.md](design/grimble/units-from-lithos.md) | Units, dimensions and quantities for grimble, taken from lithos | invalid | - |
 | [design/grimble/unknown-callee.md](design/grimble/unknown-callee.md) | Unbounded effects (formerly unknown callees): what may be vouched, what it is bound to, and what it never hides | draft | grimble |
 | [design/grimble/use-case-modeling.md](design/grimble/use-case-modeling.md) | grimble: use-case modeling, a worked example | draft | grimble |
 | [design/grimble/vmodel-v2.md](design/grimble/vmodel-v2.md) | vmodel v2: a type-checked specification | draft | grimble |
@@ -253,6 +255,7 @@ The older plain form, one `Key: value` line per key, is still read.
 
 - [assets/](assets/): 1 files that are not documents.
 - [decisions/](decisions/): 1 files that are not documents.
+- [design/grimble/examples/](design/grimble/examples/): 2 files that are not documents.
 - [design/mirror/](design/mirror/): 31 files that are not documents.
 - [migration/](migration/): 2 files that are not documents.
 - [schemas/](schemas/): 11 files that are not documents.

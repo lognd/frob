@@ -1251,6 +1251,11 @@
           "minimum": 0,
           "type": "integer"
         },
+        "composition": {
+          "default": true,
+          "description": "Composition of path evidence (language-v3-exploration.md 9): when true (default) a failing leaf of a scenario that writes evidence on its terminals needs none of its own while every arm on it has unit evidence, except under `critical`; false makes every leaf owe its own (PLAN072).",
+          "type": "boolean"
+        },
         "dup_min_fn_tokens": {
           "default": 30,
           "description": "Tokens a function body needs before DUP006 compares it, so tiny getters do not flood findings; 0 turns DUP006 off.",
