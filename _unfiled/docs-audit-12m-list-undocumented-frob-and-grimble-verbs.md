@@ -2,7 +2,8 @@
 id = "01M9PNE0AYNRSED1J2SXRGSBWY"
 title = "docs audit 12m: list undocumented frob and grimble verbs; README grimble language list"
 type = "docs"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
