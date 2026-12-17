@@ -280,3 +280,22 @@ One Haiku reader with no repository context read eight snippets (blind) and name
 - **Reverse first choices:** `calls`, `reads`, `only`, `never A depends on B`, `A depends on B only via C`, `bound fan_out` and `surface` all matched the design.
 - **Cycle exception:** the reader chose `waive cycle A B until <date>`. The design keeps `accept` (one debt vocabulary, rule R5); the miss is noted, not acted on.
 - **Caveat:** the reverse part came after the blind part in the same prompt, so the reader had seen the syntax. The reverse result is weak evidence. Re-poll the reverse part alone before the grammar slice lands.
+
+### Clean reverse poll (one sample, 2026-12-17)
+
+A second Haiku reader saw only ten concept descriptions, no flows-v2 syntax. This replaces the contaminated reverse result above.
+
+| concept | first choice | design word | verdict |
+|---|---|---|---|
+| A calls B, data both ways | `A calls B` | `calls` | match |
+| A only pulls from B | `A pulls from B` (runner-up `A reads B`) | `reads` | runner-up |
+| A only pushes into B | `A pushes to B` (runner-up `A writes B`) | `writes` | runner-up |
+| A may touch only named entry points | `A may use B.{...}` (runner-up `A calls B only [...]`) | `only` | not first |
+| A never depends on B | `A never depends B` | `never A depends on B` | match |
+| A reaches B only via C | `A reaches B only via C` | `depends on ... only via` | match on `only via` |
+| cap on dependencies | `A max-deps 3` (runner-up `fan-out <= 3`) | `bound fan_out` | runner-up |
+| entry points others may use | `B exports ...` | `surface` | not first |
+| excused expiring cycle | `cycle A B excused until ...` | `accept` | `excused` is a signal |
+| data class each way | `send=... return=...` | `sends` / `returns` | match |
+
+Reading: the three direction verbs and the `sends`/`returns` split are right, and `reads`/`writes` is one step from the first choice (`pulls from`/`pushes to`). Open for the grammar slice: accept `pulls`/`pushes` as the spellings instead of `reads`/`writes` (they say direction, where `reads`/`writes` suggest I/O), and `exports` instead of `surface`. Decide by re-polling those two choices head to head, not by this sample alone.
