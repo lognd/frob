@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "fixed"
+reason = "Delivered on origin/dev-next or experimental: 438a7a275f (refactor(update): read and order versions through gob-version, drop the direct semver depe). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:02:30Z"
+actor = "lognd"
+rev = 1
