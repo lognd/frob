@@ -8,14 +8,10 @@ points = 3
 parent = "01M3AXSDBEQGV8V5VHYGXBEQTV"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-10-28T12:57:32Z"
+updated = "2026-12-17T19:07:37Z"
 aliases = ["T-6416"]
 labels = ["v1-cluster:B1", "area:grimble", "triage:accepted", "milestone:0.538.0", "no-story"]
 scope = ["strata-core/src/parse/grammar_infra.rs", "src/frob/strata/_models.py", "docs/design/grmb-spec.md"]
-
-[[links]]
-kind = "blocked-by"
-target = "01M3AXSD926S7M96AQB9BTK4E2"
 
 [[links]]
 kind = "blocked-by"
