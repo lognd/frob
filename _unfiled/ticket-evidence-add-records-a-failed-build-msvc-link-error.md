@@ -2,7 +2,8 @@
 id = "01M9WV753NNREEGXM6K914BFDZ"
 title = "ticket evidence add records a failed build (msvc link error without RUSTUP_TOOLCHAIN/CARGO_TARGET_DIR) as measured evidence; refuse or mark it not-measured"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 3
 reporter = "lognd"
