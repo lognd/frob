@@ -1,0 +1,5 @@
+kind = "changelog-exempt"
+reason = "Delivered on origin/dev-next or experimental: 30e2290c5a (feat(grimble): capability unknowns fail closed; accept needs reason= (tickets 01M9X0DX1SX4). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T18:56:31Z"
+actor = "lognd"
+rev = 1
