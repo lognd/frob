@@ -1,0 +1,9 @@
+kind = "create"
+title = "ticket new requires acceptance criteria and a parent or --standalone --reason; ready gate on ticket work/start for every ticket"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+at = "2026-12-17T19:01:49Z"
+actor = "lognd"
+rev = 1

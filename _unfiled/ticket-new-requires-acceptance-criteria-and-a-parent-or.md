@@ -1,0 +1,11 @@
++++
+id = "01MA2P3MG9DJQ2G7W84P5191G9"
+title = "ticket new requires acceptance criteria and a parent or --standalone --reason; ready gate on ticket work/start for every ticket"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+reporter = "lognd"
+created = "2026-12-17T19:01:49Z"
+updated = "2026-12-17T19:01:49Z"
++++
