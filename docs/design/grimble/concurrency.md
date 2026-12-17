@@ -287,7 +287,7 @@ Three evidence cheats on `test_two_debits_one_balance`: both `debit` calls made 
 | SP slice 0 (store atoms, transaction scopes) | **prerequisite** for PLAN066 on stores and for 4.1 |
 | DS D1, D2 (`dimension`, `offers`, the `dist-effects` pack) | **prerequisite** for `isolation`, `versioning`, `instances`; PLAN068 needs DS D4 |
 | LK K0, K1 (ports, derived links in the hop table) | spawn targets and channels are derived links; the requeue cycle of RACE008 is a cycle in that table |
-| code-proofs.md (CP): the certificate, PLAN064 `plan-repeat-in-code`, PLAN065 `plan-fact-unneeded`, the repeated set `R` | **builds on**. Section 5.3 adds premises to CP's certificate and no second object; an `exclusive` or `shared` nothing requires is PLAN065; PLAN068 reads `R` and adds the overlap condition; CP slice 1 (the certificate type) precedes slice C3 here |
+| code-proofs.md (CP): the certificate, PLAN064 `plan-repeat-in-code`, PLAN065 `plan-keyword-unneeded`, the repeated set `R` | **builds on**. Section 5.3 adds premises to CP's certificate and no second object; an `exclusive` or `shared` nothing requires is PLAN065; PLAN068 reads `R` and adds the overlap condition; CP slice 1 (the certificate type) precedes slice C3 here |
 | EF `judge(Facts)` | the four defeaters are new members of D; invariants 1-9 must hold with them (defeat is monotone, unknown never passes) |
 | CAP 3.5 `thread` | this page supplies its first rows and the `join` slot; CAP008 covers an undecided spawn |
 | `CONC001` (frob-check: ruff `ASYNC*`, typescript-eslint promise rules, `VSTHRD*`) | **overlaps** RACE004 and RACE006. Different engines and gates; where both fire on one line the release report should show one. The tool mappings stay: they cover library calls the vocabulary lacks |

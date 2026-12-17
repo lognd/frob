@@ -150,7 +150,7 @@ Only the words that cross surfaces. Surfaces: **S** structure, **B** behaviour, 
 | `only` | which part of the object | S, A | SYS014; CAP001 on a slot | FLOW008; FLOW009 when absent with no `surface` |
 | `via` | every path passes through the operand | S, B, A, BD | CLAIM001 (a path around), FLOW010 (a leak), FLOW004 (bypass) | `vacuous`: no path at all, write `never` |
 | `for` | which part of the item | P, B, D | PLAN006 / VMOD021 for the part left without evidence | VMOD006 when the part does not exist |
-| `on` | which model item a line is about | D, BD | MDL006 | CAP009 `accept-unused` |
+| `on` | which model item a line is about | D, BD | MDL006 | CAP009 `cap-accept-unused` |
 | `surface` | the units a node offers to its callers | S, A | SYS014 | none: an unused offered API is legal (F2) |
 | `offers` | a capability (or guarantee) the node gives through a unit | A, S | effect inside S judged on S's owner; X3 outside `surface` | CAP002-style: no caller uses the provider |
 | `satisfies` | the lower item meets the higher | P, B, S, A | VMOD001, VMOD004 on the higher row | VMOD002, VMOD008 |
@@ -270,7 +270,7 @@ Nothing here relaxes a v2 rule. The joins add these, all "never clean":
 | C1 | **Shape pass** (no semantics): G2 to G5, G8; rows 6, 9, 12, 13, 14 of section 8; MDL000 fix lines; fmt | grimble-model parse, fmt; `.grmb` files | M | corpus and repository models load; each old shape prints its fix line (snapshot) |
 | C2 | **One negation**: delete `forbid` / `forbids` from the design and the contextual word list; `never` as a body clause; `flows to`; one `except` production; R7 | grimble-model `claim.rs`, CAP pages | M | rows 2, 3, 10; a grant contradicting a `never` does not load; lands with F2 slice F4 |
 | C3 | **Derive, do not write**: R6 (`in node`), R1 (hop to flow, X1, SYS016 as Error) | grimble-bind `behaviour.rs`, `plan.rs` | S | `flows.grmb` loses 17 lines and reports the same nodes; a two-flow fixture demands `via` |
-| C4 | **Grants on flows**: R2, R3, R4 (`may` in a flow body, slot `only`, X2, X3, FLOW011 `op-against-verb`); `provides` to `offers` | grimble-model, grimble-bind `caps.rs`, `edges.rs` | M | section 10's table rows 2, 6, 9; needs F2 slice F3 and SP slice 0 (store atoms) |
+| C4 | **Grants on flows**: R2, R3, R4 (`may` in a flow body, slot `only`, X2, X3, FLOW011 `flow-data-against-verb` (reason `op-against-verb`)); `provides` to `offers` | grimble-model, grimble-bind `caps.rs`, `edges.rs` | M | section 10's table rows 2, 6, 9; needs F2 slice F3 and SP slice 0 (store atoms) |
 | C5 | **Proof joins**: R5 (`satisfies` from flow, claim, boundary), `realizes` to `satisfies`, state names, "holder" in output | grimble-model kernel, `status --vmodel` | S | row 8: `r_herm_1` reads the claim's verdict; with ES's `artifact` slice |
 | C6 | **Debt as the only dated form**: G9, row 4; tier rule D8 | grimble-model `check.rs`, grimble-bind `grant_ack.rs` | S | the five dated grants of this repository become accepts with sites; an accept for a permission is never cheaper than the grant |
 

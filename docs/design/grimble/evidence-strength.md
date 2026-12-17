@@ -192,7 +192,7 @@ Ids were checked against the code and `grmb-rules.md`: VMOD020 and PM050 are tak
 | SYS010 (restated without rungs) | a claim the checker does not decide has no counting item and no unexpired `assumed`; verdict stays CLAIM003 Unresolved | Error | Error; `assumed` on a critical claim is an Error |
 | VMOD004 (existing; own level) | a non-`requirements` row has no own evidence, even when its children are verified | Error | Error |
 | VMOD001 (existing; unchanged condition) | still reports an unmet need or requirement; its "has evidence of its own" reads counting items only | Error | Error |
-| VMOD018 `evidence-mismatch` (planned in vmodel-v2) | decided: an item calls no unit of the reach target; a runner's `oracle` overlaps what it `compares` | Error; Unresolved when opaque | same |
+| VMOD018 `evidence-does-not-reach` (built, behind `[grimble] reach`; the reason `evidence-mismatch` is the planned remainder, vmodel-v2) | decided: an item calls no unit of the reach target; a runner's `oracle` overlaps what it `compares` | Error; Unresolved when opaque | same |
 | VMOD021 `insufficient-evidence` (new) | items exist but the counting ones give fewer distinct kinds than the tier needs; the message lists each item and why it does not count (level, mocked, one call, no assertion, stub) | Error | Error; not baselinable when critical |
 | PM051 `critical-not-verified` (new, frob) | a critical obligation's counting item has no passing frob evidence event for the release commit | - | Error |
 | PLAN016 (unchanged) | a `retry` repeats a step without `idempotent` | Error | Error |

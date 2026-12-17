@@ -26,7 +26,7 @@ Result: 2 kept, 7 deleted here, `when` already deleted. After RW1 to RW3 the res
 ## 1. `surface` (keep)
 
 - **States:** the selector of the symbols a node intends to expose: `surface "api/routes.py::*";` on `node api`. It is a selector, not a name list (binding-identity B5 already ruled this).
-- **Rule:** SYS014 `public-outside-surface` (the old SYS009 SYS-SURFACE; id reserved in binding 11.3; grmb-entities row `surface`). Condition: a symbol the binding relation places in node N, visible outside N by the language's own rule, and the target of a resolved edge from another node, but not selected by N's `surface`. Warn, P-. A node with no `surface` is not checked (opt-in, no migration). Unresolved while the symbol's visibility or the edge is Unknown, as for SYS013.
+- **Rule:** SYS014 `sys-outside-surface` (the old SYS009 SYS-SURFACE; id reserved in binding 11.3; grmb-entities row `surface`). Condition: a symbol the binding relation places in node N, visible outside N by the language's own rule, and the target of a resolved edge from another node, but not selected by N's `surface`. Warn, P-. A node with no `surface` is not checked (opt-in, no migration). Unresolved while the symbol's visibility or the edge is Unknown, as for SYS013.
 - **Bank:** `node api : trusted { owns "api/**"; surface "api/routes.py::*"; ... }`. A job in `jobs/` that imports `api/ledger.py::debit` directly, bypassing the routes, is SYS014; the flow `f_jobs_api` is the declared path and `surface` says which symbols that path may land on.
 - **Maps to:** the `producer`/`consumer` code ends of a flow (a flow end outside the consumer node's `surface` is the same finding, reported once) and the SYS013 cross-node edge relation.
 - **Reads today:** `parse.rs`, `fold.rs` (attr), `check.rs` placement lists; no rule.
@@ -92,7 +92,7 @@ Result: 2 kept, 7 deleted here, `when` already deleted. After RW1 to RW3 the res
 | RW1 (done) | Delete flow clauses `fanout`, `condition`, `growth`: `ast.rs`, `parse.rs`, `fold.rs`, `fmt.rs`, `text.rs`, `check.rs` placement and value lists, `keywords.rs`, corpus `entity/flow.grmb`, `lex/quantities*.grmb`, `u/encoding/flow-fields`; grmb-entities flow rows | keyword test (`keywords.rs` agrees with grmb-lexical 2.6); a removed word becomes an ordinary identifier | none |
 | RW2 (done) | Delete `utilization` as a `bound` metric; MDL009 text | MDL009 corpus case lists four metrics | none |
 | RW3 (done) | Delete vmodel verbs `refines`, `allocates`, `blocked_by`: `LinkKind`, grmb-grammar-scoping `link` production, grmb-entities links row, grmb-lexical 2.6, V2 2.2, keyword-renames | vmodel corpus | owner confirmed the V2 override (done) |
-| RW4 (done) | `surface`: SYS014 `public-outside-surface` | corpus `rules/sys014-surface/`: symbol inside, outside, no `surface` (clean), Unknown visibility (Unresolved) | SYS013 edge relation |
+| RW4 (done) | `surface`: SYS014 `sys-outside-surface` | corpus `rules/sys014-surface/`: symbol inside, outside, no `surface` (clean), Unknown visibility (Unresolved) | SYS013 edge relation |
 | RW5 (open, not scheduled: see the note below) | `transport`: link rule and the trust-crossing FLOW rule; mechanism-to-atom table as pack rows | corpus: `http` flow over an `ffi` link (Error), absent `transport` (clean), `in_process` across trust levels | LK slice K0 (ports) |
 | RW6 (done) | Doc edits: LANGUAGE.md flow, vmodel and reserved rows; LA 5.1 rows; LA 9 task 3 closed | `docstatus` check and the source-of-truth check | RW1 to RW3 |
 
