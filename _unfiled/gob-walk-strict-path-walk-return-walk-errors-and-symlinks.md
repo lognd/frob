@@ -7,7 +7,7 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-16T12:08:29Z"
-updated = "2026-12-17T19:00:14Z"
+updated = "2026-12-17T19:00:15Z"
 idempotency_key = "walk-strict-01"
 labels = ["no-criteria"]
 +++

@@ -1,0 +1,5 @@
+kind = "changelog-exempt"
+reason = "Delivered on origin/dev-next or experimental: 9d4f67a38d (feat(gob-walk): strict path walk returning walk errors and symlinks; gob-packs expansion a). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:00:15Z"
+actor = "lognd"
+rev = 1
