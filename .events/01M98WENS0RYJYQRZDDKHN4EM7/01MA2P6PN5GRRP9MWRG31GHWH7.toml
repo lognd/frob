@@ -1,0 +1,5 @@
+kind = "evidence-bypass"
+reason = "Delivered on origin/dev-next or experimental: fe726554e5 (docs(readme): pitch the three products with real examples, add Why it matters teasers, tid). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T19:03:29Z"
+actor = "lognd"
+rev = 1
