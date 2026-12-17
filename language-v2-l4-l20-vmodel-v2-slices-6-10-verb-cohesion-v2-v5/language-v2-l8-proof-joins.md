@@ -8,8 +8,12 @@ points = 2
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-17T19:14:41Z"
-updated = "2026-12-17T19:14:41Z"
+updated = "2026-12-17T19:15:11Z"
 idempotency_key = "e0-slice-L8"
+
+[[links]]
+kind = "blocked-by"
+target = "01MA2PV3SK8MQZ4YKG9N9YHNBZ"
 
 [[acceptance]]
 text = "CO 8 row 8: `r_herm_1` reads the claim's verdict"
