@@ -271,3 +271,12 @@ Only what this page cannot settle.
 5. **Exit for a dependency cycle.** A: `accept FLOW007` at `dual` with a required `until` (recommended, for a cycle being worked off). B: no exit: a cycle never lands.
 6. **Scope of FLOW010.** A: only where an `only via` claim names the mediator (recommended; decided, low false-reject). B: every flow: a surface unit may name only types its own node owns or contract shapes, which is stricter and will fire widely on this repository's `gob` types.
 7. **W7.** Split `gob-dev` out of node `gob` into its own node above the products (recommended), before F1 lands. The three test-only upward edges follow decision 3.
+
+## Haiku litmus (one sample, 2026-12-17)
+
+One Haiku reader with no repository context read eight snippets (blind) and named eight concepts (reverse) in a single prompt.
+
+- **Blind:** all eight read correctly, including the direction of control and of data for `calls`, `reads` and `writes`, and the meaning of `only`, `never ... depends on`, `only via`, `bound fan_out` and `surface`.
+- **Reverse first choices:** `calls`, `reads`, `only`, `never A depends on B`, `A depends on B only via C`, `bound fan_out` and `surface` all matched the design.
+- **Cycle exception:** the reader chose `waive cycle A B until <date>`. The design keeps `accept` (one debt vocabulary, rule R5); the miss is noted, not acted on.
+- **Caveat:** the reverse part came after the blind part in the same prompt, so the reader had seen the syntax. The reverse result is weak evidence. Re-poll the reverse part alone before the grammar slice lands.
