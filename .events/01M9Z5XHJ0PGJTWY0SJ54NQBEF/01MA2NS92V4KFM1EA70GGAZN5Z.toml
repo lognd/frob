@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "fixed"
+reason = "Delivered on origin/dev-next or experimental: 894d873c01 (feat(grimble): boundary pair must lie on the flow's trust span and destination clearance (). Closing in the E0 backlog hygiene pass after checking the commit scope against the title."
+at = "2026-12-17T18:56:09Z"
+actor = "lognd"
+rev = 1
