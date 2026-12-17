@@ -2,7 +2,8 @@
 id = "01M99N5RVSYBH8FXY67EWBX1Q8"
 title = "CAP001 does not report files with an unlisted extension that no detector measures"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
