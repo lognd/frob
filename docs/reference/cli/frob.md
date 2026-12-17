@@ -298,6 +298,8 @@ Flags a verb declares itself:
 | `ticket doable` | `--newcomer` | Only good-first tickets, smallest first, with their start notes |
 | `ticket doable` | `--product <TEXT>` | Only tickets whose scope touches a crate of this product |
 | `ticket doctor` | `--fix` | Rewrite frontmatter that differs from its events (TICK001, E-PM-DRIFT) and scrub absolute home paths (TICK004) and local private terms (TICK005) from the ledger in one commit |
+| `ticket doctor` | `--ratchet` | CI gate: fail only when an issue code has more issues than ticket-doctor-baseline.toml allows |
+| `ticket doctor` | `--update-baseline` | Write ticket-doctor-baseline.toml with the current counts; refuses to raise an existing count |
 | `ticket drop` | `--reason <TEXT>` | Why the ticket is dropped |
 | `ticket evidence add` | `--accepts <N>` | 1-based acceptance criterion this evidence is offered for (repeatable) |
 | `ticket evidence add` | `--accepts-all` | Offer this evidence for every acceptance criterion the ticket has now (instead of repeating --accepts N) |
@@ -325,7 +327,7 @@ Flags a verb declares itself:
 | `ticket list` | `--type <VALUE>` | Only this type |
 | `ticket migrate` | `--dry-run` | Report what would change without changing it |
 | `ticket migrate` | `--to-branch` | Move the ledger onto the orphan ticket branch (the only migration so far) |
-| `ticket new` | `--acceptance <TEXT>` | Acceptance criterion (repeatable) |
+| `ticket new` | `--acceptance <TEXT>` | Acceptance criterion (repeatable); required except for chore, docs and epic tickets or the no-criteria label |
 | `ticket new` | `--alias <TEXT>` | Id from another system, such as v1 T-0042 (repeatable) |
 | `ticket new` | `--assignee <TEXT>` | Assignee |
 | `ticket new` | `--blocked-by <TEXT>` | A ticket that blocks this one (repeatable) |
@@ -339,12 +341,14 @@ Flags a verb declares itself:
 | `ticket new` | `--implements <design:ANCHOR>` | Design anchor this ticket implements, validated against `grimble graph --json` (repeatable) |
 | `ticket new` | `--label <TEXT>` | Label (repeatable) |
 | `ticket new` | `--new-scope <TEXT>` | Write-scope glob for files this ticket will create: scope plus a `creates:` label that silences the zero-match warning (repeatable) |
-| `ticket new` | `--parent <TEXT>` | Parent ticket |
+| `ticket new` | `--parent <TEXT>` | Parent ticket (required unless --standalone --reason is given; epics need none) |
 | `ticket new` | `--persona <TEXT>` | Story persona |
 | `ticket new` | `--points <TEXT>` | Story points: 1, 2, 3, 5, 8 or 13 |
 | `ticket new` | `--priority <VALUE>` | Priority (default medium) |
+| `ticket new` | `--reason <TEXT>` | Why the ticket has no parent (with --standalone) |
 | `ticket new` | `--scope <TEXT>` | Write-scope glob (repeatable) |
 | `ticket new` | `--so-that <TEXT>` | Story outcome (so that ...) |
+| `ticket new` | `--standalone` | Create the ticket with no parent; needs --reason and adds the standalone label |
 | `ticket new` | `--title <TEXT>` | Ticket title |
 | `ticket new` | `--type <VALUE>` | Ticket type (default task) |
 | `ticket proposals accept` | `--repo <OWNER/NAME>` | GitHub repository; default [mirror] repo, else the origin remote |

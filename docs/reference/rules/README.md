@@ -267,8 +267,8 @@
 | [FLOW003](FLOW003.md) | flow-no-rate | error | manual | P+ | false | A flow from a foreign node declares no rate. |
 | [FLOW006](FLOW006.md) | flow-unearned | error | manual | P- | false | A flow between two nodes that own code, with no import or call edge to carry. |
 | [FLOW007](FLOW007.md) | flow-dependency-cycle | error | manual | P+ | false | The declared dependency graph has a cycle. |
-| [FLOW008](FLOW008.md) | flow-slack | error | manual | P- | false |  |
-| [FLOW009](FLOW009.md) | flow-surface-missing | error | manual | P+ | false |  |
+| [FLOW008](FLOW008.md) | flow-slack | error | manual | P- | false | A flow names more of its object than the code touches. |
+| [FLOW009](FLOW009.md) | flow-surface-missing | error | manual | P+ | false | A flow whose object owns code names no surface. |
 | [FLOW018](FLOW018.md) | flow-shape-type | error | manual | P+ | false | A flow's contract shape names no file, or no type in it. |
 
 ## GATE
@@ -628,7 +628,7 @@
 | [SYS011](SYS011.md) | sys-vmodel-link-broken | error | manual | P- | false | An artifact `ref` resolves to nothing. |
 | [SYS012](SYS012.md) | sys-excuse-grant | error | manual | P+ | false | A template excuse overlaps a may grant. |
 | [SYS013](SYS013.md) | sys-undeclared-flow | error | manual | P+ | false | An import or call edge between two owners with no flow between them. |
-| [SYS014](SYS014.md) | sys-outside-surface | error | manual | P+ | false |  |
+| [SYS014](SYS014.md) | sys-outside-surface | error | manual | P+ | false | A crossing edge targets a unit outside the allowed surface of its flow. |
 | [SYS015](SYS015.md) | sys-behavior-flow | error | manual | P+ | false | A consecutive step-use pair across two nodes has no declared flow. |
 | [SYS016](SYS016.md) | sys-flow-absent | error | manual | P- | false | A declared flow is exercised by no step use or waypoint hop. |
 

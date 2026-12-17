@@ -81,3 +81,107 @@ flow f : a writes b {
   sends Public;
 }
 ```
+
+## Examples
+
+### FLOW008 flow-slack / Examples / Fires case 1 #1 (line 22) (fire)
+
+Config: `seamab`
+
+```grmb
+grimble = "2";
+module m;
+
+node a : trusted {
+  kind component;
+  owns "a/**";
+}
+node b : trusted {
+  kind component;
+  owns "b/**";
+}
+node d : trusted {
+  owns "design/**";
+}
+flow f : a writes b {
+  only "b/api.py::*", "b/inner.py::*";
+  sends Public;
+}
+```
+
+### FLOW008 flow-slack / Examples / Clean case 2 #2 (line 45) (clean)
+
+Config: `seamab`
+
+```grmb
+grimble = "2";
+module m;
+
+node a : trusted {
+  kind component;
+  owns "a/**";
+}
+node b : trusted {
+  kind component;
+  owns "b/**";
+}
+node d : trusted {
+  owns "design/**";
+}
+flow f : a writes b {
+  only "b/api.py::*";
+  sends Public;
+}
+```
+
+### FLOW008 flow-slack / Examples / Fires case 1 #1 (line 22) (fire)
+
+```text
+grimble = "2";
+module m;
+node a : trusted { kind component; owns "a/**"; }
+node b : trusted { kind component; owns "b/**"; }
+node d : trusted { owns "design/**"; }
+flow f : a writes b { only "b/api.py::*", "b/inner.py::*"; sends Public; }
+=== b/__init__.py
+=== b/api.py
+def route():
+    return 1
+=== b/inner.py
+def helper():
+    return 1
+=== a/__init__.py
+=== a/run.py
+from b.api import route
+
+
+def run():
+    return route()
+
+```
+
+### FLOW008 flow-slack / Examples / Clean case 2 #2 (line 48) (clean)
+
+```text
+grimble = "2";
+module m;
+node a : trusted { kind component; owns "a/**"; }
+node b : trusted { kind component; owns "b/**"; }
+node d : trusted { owns "design/**"; }
+flow f : a writes b { only "b/api.py::*"; sends Public; }
+=== b/__init__.py
+=== b/api.py
+def route():
+    return 1
+=== b/inner.py
+def helper():
+    return 1
+=== a/__init__.py
+=== a/run.py
+from b.api import route
+
+
+def run():
+    return route()
+
+```

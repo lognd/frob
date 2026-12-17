@@ -83,9 +83,9 @@ Flags a verb declares itself:
 | `check` | `--only <FAMILY>` | Keep only these rule families or ids (comma separated) |
 | `check` | `--report <REPORT>` | Add a named report to the document: slop (signals with evidence and tier), markdown (text under report_markdown) or json (the v2 machine report under report) |
 | `check` | `--static` | Never execute repository JavaScript: Tailwind is not run and its utilities stay Unresolved |
-| `check` | `--trust-node-tailwind` | Allow `[tailwind] engine = "node"` to execute the repository's Tailwind JavaScript (also CRUNK_TRUST_NODE_TAILWIND=1); only for repositories you trust |
 | `check` | `--ticket-scope <PATH>` | Repo-relative paths per-file rules are narrowed to (echoed; no per-file rule yet) |
 | `check` | `--tier <TIER>` | Run rules up to this tier; rules above it are listed under not_run, never clean |
+| `check` | `--trust-node-tailwind` | Allow `[tailwind] engine = "node"` to execute the repository's Tailwind JavaScript (also CRUNK_TRUST_NODE_TAILWIND=1); only for repositories you trust |
 | `edit` | `--dry-run` | Report what would change without changing it |
 | `edit` | `--patch <PATCH.json>` | A JSON array of RFC 6902 operations; array elements are addressed by id or name |
 | `export csharp` | `--dry-run` | Report what would change without changing it |

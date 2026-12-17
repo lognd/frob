@@ -112,6 +112,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/grimble/LANGUAGE.md](design/grimble/LANGUAGE.md) | The grimble language: canonical reference | draft | grimble |
 | [design/grimble/README.md](design/grimble/README.md) | Grimble design: index | current | grimble |
 | [design/grimble/SOURCE-OF-TRUTH-CHECKLIST.md](design/grimble/SOURCE-OF-TRUTH-CHECKLIST.md) | Grimble language: source-of-truth checklist | draft | grimble |
+| [design/grimble/authoring-surface.md](design/grimble/authoring-surface.md) | Authoring surface: where audits, surveys, reports and owner questions enter the corpus | draft | grimble |
 | [design/grimble/binding-capability-matrix.md](design/grimble/binding-capability-matrix.md) | Binding: the capability matrix as a view over B | draft | grimble |
 | [design/grimble/binding-corpus-and-open.md](design/grimble/binding-corpus-and-open.md) | Binding: queries, worked examples, corpus and open questions | draft | grimble |
 | [design/grimble/binding-identity.md](design/grimble/binding-identity.md) | Binding: identity, rename and cross-language edges | draft | grimble |
@@ -132,7 +133,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/grimble/evidence-judge-notes.md](design/grimble/evidence-judge-notes.md) | Evidence judge: open questions | draft | grimble |
 | [design/grimble/evidence-strength.md](design/grimble/evidence-strength.md) | Evidence strength: every promise the model makes is owed proof at the right level | draft | grimble |
 | [design/grimble/flows-v2.md](design/grimble/flows-v2.md) | Flows v2: a flow says who depends on whom and which way data moves, and the model's graph is the code's graph | draft | grimble |
-| [design/grimble/fmt-canonical.md](design/grimble/fmt-canonical.md) | The canonical order `grimble fmt` enforces | invalid | - |
+| [design/grimble/fmt-canonical.md](design/grimble/fmt-canonical.md) | The canonical order `grimble fmt` enforces | current | grimble |
 | [design/grimble/grmb-entities.md](design/grimble/grmb-entities.md) | The .grmb language: entities | draft | grimble |
 | [design/grimble/grmb-grammar-scoping.md](design/grimble/grmb-grammar-scoping.md) | The .grmb language: templates, extend, ceilings, grammar and names | draft | grimble |
 | [design/grimble/grmb-lexical.md](design/grimble/grmb-lexical.md) | The .grmb language: lexical structure, files and use | draft | grimble |
@@ -168,6 +169,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/grimble/unknown-callee.md](design/grimble/unknown-callee.md) | Unbounded effects (formerly unknown callees): what may be vouched, what it is bound to, and what it never hides | draft | grimble |
 | [design/grimble/use-case-modeling.md](design/grimble/use-case-modeling.md) | grimble: use-case modeling, a worked example | draft | grimble |
 | [design/grimble/vmodel-v2.md](design/grimble/vmodel-v2.md) | vmodel v2: a type-checked specification | draft | grimble |
+| [design/grimble/work-truth.md](design/grimble/work-truth.md) | Work truth: what we say we will do, what we did | draft | grimble |
 | [design/library-reuse-audit.md](design/library-reuse-audit.md) | Library reuse audit: how the workspace uses its own crates | historical | - |
 | [design/mirror/model.md](design/mirror/model.md) | Formal model of the one-way ticket mirror | current | frob |
 | [design/shared/adoption.md](design/shared/adoption.md) | Adoption: the tools find the user | draft | gob |
@@ -235,7 +237,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [reference/fidelity.md](reference/fidelity.md) | Fidelity accounting | current | frob |
 | [reference/grl/catalog.md](reference/grl/catalog.md) | GRL relation catalog | generated | - |
 | [reference/languages.md](reference/languages.md) | Languages | generated | - |
-| [reference/rules/](reference/rules/) | One page per entry (391 pages) | generated | - |
+| [reference/rules/](reference/rules/) | One page per entry (395 pages) | generated | - |
 | [reference/tool-stages.md](reference/tool-stages.md) | Tool stages (`[[check.tool]]`) | current | frob |
 
 ## why

@@ -80,3 +80,102 @@ flow f : a writes b {
   sends Public;
 }
 ```
+
+## Examples
+
+### FLOW009 flow-surface-missing / Examples / Fires case 1 #1 (line 22) (fire)
+
+```grmb
+grimble = "2";
+module m;
+
+node a : trusted {
+  kind component;
+  owns "a/**";
+}
+node b : trusted {
+  kind component;
+  owns "b/**";
+}
+node d : trusted {
+  owns "design/**";
+}
+flow f : a writes b {
+  sends Public;
+}
+```
+
+### FLOW009 flow-surface-missing / Examples / Clean case 2 #2 (line 44) (clean)
+
+```grmb
+grimble = "2";
+module m;
+
+node a : trusted {
+  kind component;
+  owns "a/**";
+}
+node b : trusted {
+  kind component;
+  owns "b/**";
+  surface "b/api.py::*";
+}
+node d : trusted {
+  owns "design/**";
+}
+flow f : a writes b {
+  sends Public;
+}
+```
+
+### FLOW009 flow-surface-missing / Examples / Fires case 1 #1 (line 22) (fire)
+
+```text
+grimble = "2";
+module m;
+node a : trusted { kind component; owns "a/**"; }
+node b : trusted { kind component; owns "b/**"; }
+node d : trusted { owns "design/**"; }
+flow f : a writes b { sends Public; }
+=== b/__init__.py
+=== b/api.py
+def route():
+    return 1
+=== b/inner.py
+def helper():
+    return 1
+=== a/__init__.py
+=== a/run.py
+from b.api import route
+
+
+def run():
+    return route()
+
+```
+
+### FLOW009 flow-surface-missing / Examples / Clean case 2 #2 (line 48) (clean)
+
+```text
+grimble = "2";
+module m;
+node a : trusted { kind component; owns "a/**"; }
+node b : trusted { kind component; owns "b/**"; surface "b/api.py::*"; }
+node d : trusted { owns "design/**"; }
+flow f : a writes b { sends Public; }
+=== b/__init__.py
+=== b/api.py
+def route():
+    return 1
+=== b/inner.py
+def helper():
+    return 1
+=== a/__init__.py
+=== a/run.py
+from b.api import route
+
+
+def run():
+    return route()
+
+```

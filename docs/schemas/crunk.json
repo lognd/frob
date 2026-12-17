@@ -589,7 +589,7 @@
       ]
     },
     "TailwindEngine": {
-      "description": "Whether crunk may run the project's own Tailwind (repository JavaScript) to resolve facts.",
+      "description": "Whether crunk may run the project's own Tailwind (repository JavaScript) to resolve facts.\n\nStatic is the default. `node` is honored only when the run itself is trusted (the user passes\n`--trust-node-tailwind` or sets `CRUNK_TRUST_NODE_TAILWIND=1`); a `crunk.toml` alone, which a\npull request head can edit, never makes crunk execute repository code.",
       "oneOf": [
         {
           "const": "node",
@@ -1776,7 +1776,7 @@
         "engine": {
           "$ref": "#/$defs/TailwindEngine",
           "default": "static",
-          "description": "`static` (default) never executes repository JavaScript; `node` runs the project's Tailwind only when the run is trusted (`--trust-node-tailwind` or `CRUNK_TRUST_NODE_TAILWIND=1`)."
+          "description": "`static` (default) never executes repository JavaScript; `node` runs the project's Tailwind\nonly when the run is trusted (`--trust-node-tailwind` or `CRUNK_TRUST_NODE_TAILWIND=1`)."
         },
         "namespace_keys": {
           "default": false,

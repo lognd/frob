@@ -343,6 +343,8 @@ described in their own files, and are Milestone 2 or later (D36).
 | `check [--ticket] [--fix] [--fail-on]` | frob | frob-check | yes | 0 1 2 3 4 | 1 | policy: the gate set and its exit semantics |
 | `baseline adopt <RULE> --reason TEXT --ticket T` | frob | frob (bin) | yes, a repeat records the same keys | 0 2 3 4 | 2 | effect: records the standing Error findings of a rule as baselined debt |
 | `baseline prune` | frob | frob (bin) | yes | 0 2 3 4 | 2 | effect: removes baseline keys whose finding no longer occurs |
+| `stale [--class CLASS]` | frob | frob-ack | yes, read-only; exits 1 when something is stale | 0 1 2 4 | 2 | object: the stale-link and unacknowledged-tutorial list; lists every stale link and unacked tutorial topic with the `frob ack` command to copy |
+| `tutorial [TOPIC]` | frob | frob (bin) | yes, read-only | 0 2 4 | 2 | object: the offline guided walkthrough, topics embedded in the binary |
 | `dismiss <RULE> <FINGERPRINT> --reason TEXT` | frob | frob (bin) | yes, a repeat of the same dismissal is a no-op | 0 2 3 4 | 2 | effect: records a finding dismissal in the precision history |
 | `approve <SUBJECT> [--override-self REASON]` | frob | frob (bin) | yes, a repeat records the same approval | 0 1 2 4 | 2 | effect: writes the independent `[[approval]]` row of a subject (such as `accept:PATH:RULE`) in frob.lock and commits it; refused for an agent session or for the subject's own author (`E-APPROVE-SELF`, `E-ATTEST-NOT-HUMAN`) |
 | `find WORDS...` | frob | frob (bin) | yes, read-only | 0 1 2 4 | 2 | object: the index of public fns, searched by name, signature and doc line with the matching `owners.toml` rows first, to see whether something already does a job |
@@ -367,6 +369,9 @@ described in their own files, and are Milestone 2 or later (D36).
 | `grimble config --for FILE` | grimble | gob-packs (path-scoped activation) over gob-rules | yes, read-only | 0 2 3 4 | 2 | object: the path-scoped configuration |
 | `grimble config diff --base REF [--head REF]` | grimble | gob-trust (policy snapshot) with gob-check (GATE001 weakening classifier) | yes, read-only; lists every changed policy setting and the weakenings GATE001 would report; `--head` defaults to the working copy | 0 2 4 | 2 | object: the policy snapshot diff |
 | `grimble exceptions list` | grimble | grimble-check over gob-rules | yes, read-only | 0 2 4 | 2 | object: the exceptions noun |
+| `grimble baseline adopt <RULE> --reason TEXT --ticket T` | grimble | grimble (bin) | yes, a repeat records the same keys | 0 2 3 4 | 2 | effect: records the standing Error findings of a rule as baselined debt |
+| `grimble baseline prune` | grimble | grimble (bin) | yes | 0 2 3 4 | 2 | effect: removes baseline keys whose finding no longer occurs |
+| `grimble tutorial [TOPIC]` | grimble | grimble (bin) | yes, read-only | 0 2 4 | 2 | object: the offline guided walkthrough of grimble, topics embedded in the binary |
 | `grimble ack` | grimble | grimble-bind on gob-lock | yes | 0 2 3 4 | 2 | effect: records a binding acknowledgement; `--grants` records a person's approval of new or widened `may` grants in `grimble.grants.toml` (CAP005), refused for an agent (`E-ATTEST-NOT-HUMAN`) or a non-attester (`E-ATTEST-NOT-ATTESTER`) |
 | `grimble vet [--hook]` | grimble | grimble-vet | yes; implemented (shared/charter.md 4.2.3.1); `--hook` library only (shared/charter.md 4.2.3.1) | 0 1 2 4 | 2 | policy: the vet gate semantics |
 | `grimble vet-refresh [SOURCE] [--db DIR] [--check] [--max-age-days N]` | grimble | grimble-vet | yes; implemented (shared/charter.md 4.2.3.1) | 0 1 2 | 2 | policy: refresh the advisory snapshot and stamp its date |

@@ -1,0 +1,1 @@
+The generated docs (rule pages and their embedded copies, CLI pages, crunk schema, docs index, tutorial manifest) are regenerated, and the verb table in cli-contract.md gains rows for frob stale, frob tutorial, grimble baseline adopt, grimble baseline prune and grimble tutorial.
