@@ -2,7 +2,8 @@
 id = "01M99N5NVV4SH15E2BJT6YKWE3"
 title = "grimble:binds directives in Python, TypeScript and C# comments are silently dropped"
 type = "bug"
-category = "todo"
+category = "done"
+outcome = "fixed"
 priority = "medium"
 points = 2
 reporter = "lognd"
