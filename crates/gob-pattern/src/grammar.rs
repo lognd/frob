@@ -225,7 +225,29 @@ impl Pattern {
     ///
     /// [`GrammarError::Parse`] when `source` does not parse at all.
     pub fn find(&self, source: &str) -> Result<Vec<Match>, GrammarError> {
-        let target = parse_as(self.language, source, "source")?;
+        let target = self.parse_source(source)?;
+        self.find_in(source, &target)
+    }
+
+    /// Parse `source` with this pattern's grammar, for [`Pattern::find_in`].
+    ///
+    /// # Errors
+    ///
+    /// [`GrammarError::Parse`] when `source` does not parse at all.
+    // frob:ticket 01MA2E24R5Y2B8N67XWZQT8J62
+    pub fn parse_source(&self, source: &str) -> Result<ParsedTree, GrammarError> {
+        parse_as(self.language, source, "source")
+    }
+
+    /// Every match of the pattern in `source`, whose parse `target` came from [`Pattern::parse_source`].
+    ///
+    /// Lets several patterns of one language search a file that is parsed once.
+    ///
+    /// # Errors
+    ///
+    /// [`GrammarError::TooComplex`] when the match budget runs out at one node.
+    // frob:ticket 01MA2E24R5Y2B8N67XWZQT8J62
+    pub fn find_in(&self, source: &str, target: &ParsedTree) -> Result<Vec<Match>, GrammarError> {
         let core = self.core().ok_or(GrammarError::Empty)?;
         let mut out = Vec::new();
         let mut stack = vec![target.root()];

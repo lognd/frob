@@ -929,6 +929,7 @@ fn sys011(cx: &Cx<'_>, out: &mut Output) {
 }
 
 /// Evaluate every binding rule.
+// frob:ticket 01MA2E24R5Y2B8N67XWZQT8J62
 pub fn evaluate(cx: &Cx<'_>) -> Output {
     let mut out = Output::default();
     for rule in [
@@ -937,19 +938,19 @@ pub fn evaluate(cx: &Cx<'_>) -> Output {
     ] {
         out.subjects.entry(rule).or_default();
     }
-    sys001(cx, &mut out);
-    sys002(cx, &mut out);
-    sys003(cx, &mut out);
-    sys004(cx, &mut out);
-    sys005(cx, &mut out);
-    sys010(cx, &mut out);
-    sys011(cx, &mut out);
-    crate::edges::sys013(cx, &mut out);
-    crate::noflow::evaluate(cx, &mut out);
-    crate::flow_ends::evaluate(cx, &mut out);
-    crate::crossing::evaluate(cx, &mut out);
-    crate::caps::evaluate(cx, &mut out);
-    crate::grant_ack::evaluate(cx, &mut out);
+    crate::timed("sys001", || sys001(cx, &mut out));
+    crate::timed("sys002", || sys002(cx, &mut out));
+    crate::timed("sys003", || sys003(cx, &mut out));
+    crate::timed("sys004", || sys004(cx, &mut out));
+    crate::timed("sys005", || sys005(cx, &mut out));
+    crate::timed("sys010", || sys010(cx, &mut out));
+    crate::timed("sys011", || sys011(cx, &mut out));
+    crate::timed("sys013", || crate::edges::sys013(cx, &mut out));
+    crate::timed("noflow", || crate::noflow::evaluate(cx, &mut out));
+    crate::timed("flow_ends", || crate::flow_ends::evaluate(cx, &mut out));
+    crate::timed("crossing", || crate::crossing::evaluate(cx, &mut out));
+    crate::timed("caps", || crate::caps::evaluate(cx, &mut out));
+    crate::timed("grant_ack", || crate::grant_ack::evaluate(cx, &mut out));
     tracing::info!(findings = out.findings.len(), "binding rules evaluated");
     out
 }

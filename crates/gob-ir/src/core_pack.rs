@@ -332,6 +332,7 @@ fn rooted_in_non_process_crate(callee: &str) -> bool {
 /// matches behind extra leading segments: `std::fs::read` names `fs::read`, but a path rooted
 /// in a non-process crate (pack data) names nothing).
 // frob:ticket 01M98MYFD9JZBPBXFEH858DN1H
+// frob:ticket 01MA2E24R5Y2B8N67XWZQT8J62
 pub fn names_callee(lang: &str, names: &BTreeSet<&str>, callee: &str) -> bool {
     if names.contains(callee) {
         return true;
@@ -348,7 +349,9 @@ pub fn names_callee(lang: &str, names: &BTreeSet<&str>, callee: &str) -> bool {
         && names.iter().any(|n| {
             n.rsplit_once('.')
                 .is_some_and(|(_, last)| matches!(last, "env" | "environ" | "environb"))
-                && callee.starts_with(&format!("{n}."))
+                && callee
+                    .strip_prefix(n)
+                    .is_some_and(|rest| rest.starts_with('.'))
         })
     {
         return true;
@@ -357,7 +360,12 @@ pub fn names_callee(lang: &str, names: &BTreeSet<&str>, callee: &str) -> bool {
         && !rooted_in_non_process_crate(callee)
         && names
             .iter()
-            .any(|n| n.contains("::") && callee.ends_with(&format!("::{n}")))
+            .any(|n| {
+                n.contains("::")
+                    && callee
+                        .strip_suffix(n)
+                        .is_some_and(|head| head.ends_with("::"))
+            })
 }
 
 /// The prefix a wildcard vocabulary name covers (`libc::*` -> `libc::`, `A.B.*` -> `A.B.`).

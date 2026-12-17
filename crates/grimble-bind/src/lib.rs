@@ -74,6 +74,22 @@ use gob_walk::{FileEntry, Selector};
 use grimble_model::ModelFiles;
 use serde_json::Value;
 
+/// Run `f` and log its wall time as a `bind stage` event (`FROB_LOG=grimble_bind=info`).
+///
+/// The per-stage report of a slow `grimble check`: it names the stage and its milliseconds and
+/// never changes what `f` returns.
+// frob:ticket 01MA2E24R5Y2B8N67XWZQT8J62
+pub(crate) fn timed<T>(stage: &'static str, f: impl FnOnce() -> T) -> T {
+    let started = std::time::Instant::now();
+    let out = f();
+    tracing::info!(
+        stage,
+        ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX),
+        "bind stage"
+    );
+    out
+}
+
 pub use noflow::NoflowItem;
 pub use types::{BindFinding, Reason, Role, Row, Source, Status};
 
@@ -334,6 +350,7 @@ fn grants_state(
 )]
 // frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+// frob:ticket 01MA2E24R5Y2B8N67XWZQT8J62
 pub fn bind(input: &BindInput<'_>) -> Binding {
     let mut model = model::load(input.model);
     // frob:ticket 01M9ZS7Y3X3FTAXK25GNHG4F3T
@@ -360,9 +377,9 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
             ..Binding::default()
         };
     }
-    let code = code::Code::build(input.root, input.entries);
-    let directives = directives::scan(&code);
-    let mut rel = relation::build(&model, &code, &directives);
+    let code = timed("code", || code::Code::build(input.root, input.entries));
+    let directives = timed("directives", || directives::scan(&code));
+    let mut rel = timed("relation", || relation::build(&model, &code, &directives));
     let modeled: Vec<Selector> = input
         .modeled
         .iter()
@@ -375,7 +392,7 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
         })
         .collect();
     let expand = expand_files(&rel, &modeled, &code);
-    let owners = owner::build(&model.owner_inputs(), &code, &rel, &expand);
+    let owners = timed("owners", || owner::build(&model.owner_inputs(), &code, &rel, &expand));
     for r in &mut rel.rows {
         if r.role == Role::Owns
             && let Some(uo) = r.identity.as_ref().and_then(|i| owners.units.get(i))
@@ -390,7 +407,7 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
         || input.model.component_reach
         || caps::caps_inapplicable(&model).is_none();
     let graph = if graph_built {
-        edges::build_graph(input.root, &code)
+        timed("graph", || edges::build_graph(input.root, &code))
     } else {
         gob_symbols::SymbolGraph::default()
     };
@@ -411,9 +428,9 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
         unknowns: input.model.unknowns,
     };
     let not_applicable = inapplicable_verdicts(&model, &rel, &graph, &lock);
-    let mut out = eval::evaluate(&cx);
+    let mut out = timed("evaluate", || eval::evaluate(&cx));
     directives::report_unscanned(&code, &mut out);
-    let live = live::Live::build(&code);
+    let live = timed("live", || live::Live::build(&code));
     let flow_contracts = model.flow_contracts();
     match lock {
         Ok(lock) => drift::evaluate(
@@ -440,7 +457,7 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
     for rule in not_applicable.keys() {
         out.subjects.remove(rule);
     }
-    let mut plan = plan::report(&model, &rel);
+    let mut plan = timed("plan", || plan::report(&model, &rel));
     // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
     let reach = evidence::Reach {
         code: &code,
@@ -449,7 +466,7 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
         component: input.model.component_reach,
         composition: !input.model.composition_off,
     };
-    for (anchor, items) in plan::evidence_items(&model, &rel, reach) {
+    for (anchor, items) in timed("plan-evidence", || plan::evidence_items(&model, &rel, reach)) {
         if let Some(fields) = plan.fields.get_mut(&anchor) {
             // The entity's open `plan` payload carries it; the entity itself is closed.
             let slot = fields
@@ -463,19 +480,21 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
             }
         }
     }
-    let lifted = plan::findings_with_evidence(
-        &model,
-        &rel,
-        &owners,
-        &std::collections::BTreeMap::new(),
-        Some(reach),
-    );
+    let lifted = timed("plan-lift", || {
+        plan::findings_with_evidence(
+            &model,
+            &rel,
+            &owners,
+            &std::collections::BTreeMap::new(),
+            Some(reach),
+        )
+    });
     out.findings.extend(lifted.findings);
     for (rule, n) in lifted.subjects {
         out.count(rule, n);
     }
     let no_ledger = grant_ledger.is_none();
-    let grants = grants_state(input.root, &model, &code, grant_ledger);
+    let grants = timed("grants", || grants_state(input.root, &model, &code, grant_ledger));
     note_ungated_grants(&grants, no_ledger);
     Binding {
         plan,

@@ -477,6 +477,10 @@ fn atoms_of(
     receiver_is_path: &mut dyn FnMut(&str) -> bool,
 ) -> Vec<Hit> {
     let mut out = Vec::new();
+    // The method forms are spelled once per call, not once per atom.
+    let method = callee
+        .rsplit_once('.')
+        .map(|(recv, m)| (recv, m, format!(".{m}"), format!("Path.{m}")));
     for (atom, names) in vocabs {
         let atom = *atom;
         if names_callee(lang, names, callee) {
@@ -488,19 +492,19 @@ fn atoms_of(
             });
             continue;
         }
-        let Some((recv, m)) = callee.rsplit_once('.') else {
+        let Some((recv, m, dot_m, path_m)) = &method else {
             continue;
         };
-        if !names.contains(format!(".{m}").as_str()) {
+        if !names.contains(dot_m.as_str()) {
             continue;
         }
         if lang == "python"
-            && gob_ir::core_pack::receiver_families(lang).any(|f| f.methods.contains(&(atom, m)))
+            && gob_ir::core_pack::receiver_families(lang).any(|f| f.methods.contains(&(atom, *m)))
         {
             // typed by its receiver's constructor, not by this call's text (`scan_python_receivers`)
             continue;
         }
-        if names.contains(format!("Path.{m}").as_str()) && receiver_is_path(recv) {
+        if names.contains(path_m.as_str()) && receiver_is_path(recv) {
             out.push(Hit {
                 atom: atom.to_owned(),
                 certain: true,
@@ -1352,6 +1356,7 @@ const RUST_UNSAFE_PATTERNS: [&str; 7] = [
 /// found by parsing the file with grammar patterns (a spelled `unsafe` in a string or comment is
 /// no site). A file that does not parse fires nothing.
 // frob:ticket 01M9Q0TXB7JSX7T2YJN19JZKYP
+// frob:ticket 01MA2E24R5Y2B8N67XWZQT8J62
 fn scan_rust_unsafe(cx: &Cx<'_>, uses: &mut Uses) {
     let mut seen = seen_uses(uses);
     let patterns: Vec<String> = RUST_UNSAFE_PATTERNS
@@ -1368,6 +1373,11 @@ fn scan_rust_unsafe(cx: &Cx<'_>, uses: &mut Uses) {
         let (Some(src), Some(symbols)) = (code.source(), code.symbols()) else {
             continue;
         };
+        // Every pattern spells the `unsafe` keyword, so a file without that text has no site.
+        // frob:ticket 01MA2E24R5Y2B8N67XWZQT8J62
+        if !src.contains("unsafe") {
+            continue;
+        }
         let Ok(sites) = gob_pattern::detector::sites("rust", &patterns, &src) else {
             tracing::warn!(file = path, "rust unsafe scan could not run");
             continue;
@@ -2017,6 +2027,7 @@ fn spelled_is_no_proof(
 // frob:ticket 01MA0FFNWXTWX4HR2Q4D11N3R9
 // frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
 #[allow(clippy::too_many_lines)]
+// frob:ticket 01MA2E24R5Y2B8N67XWZQT8J62
 fn observe(cx: &Cx<'_>) -> Uses {
     let edges: Vec<_> = cx
         .graph
@@ -2031,6 +2042,7 @@ fn observe(cx: &Cx<'_>) -> Uses {
     // A name-only call carries one edge per same-named method: judge the site once.
     let mut judged: BTreeSet<(String, Option<u32>, String)> = BTreeSet::new();
     let mut py_shadows: BTreeMap<String, gob_symbols::PythonShadows> = BTreeMap::new();
+    let calls_started = std::time::Instant::now();
     for e in &edges {
         let Some(text) = &e.text else { continue };
         let path = e.from.path();
@@ -2110,17 +2122,22 @@ fn observe(cx: &Cx<'_>) -> Uses {
             route(&mut uses, &owner, u);
         }
     }
-    scan_resolved(cx, &mut uses);
+    tracing::info!(
+        stage = "observe:calls",
+        ms = u64::try_from(calls_started.elapsed().as_millis()).unwrap_or(u64::MAX),
+        "bind stage"
+    );
+    crate::timed("observe:resolved", || scan_resolved(cx, &mut uses));
     drop_shadowed_guesses(&mut uses);
-    silent::scan_function_values(cx, &mut uses);
-    scan_typed_receivers(cx, &mut uses);
-    scan_python_receivers(cx, &mut uses);
-    db::scan_drivers(cx, &mut uses);
-    scan_structural(cx, &mut uses);
-    scan_rust_unsafe(cx, &mut uses);
-    refine_open_modes(cx, &mut uses);
-    attach_args(cx, &mut uses);
-    propagate_cross_node(cx, &mut uses);
+    crate::timed("observe:function-values", || silent::scan_function_values(cx, &mut uses));
+    crate::timed("observe:typed-receivers", || scan_typed_receivers(cx, &mut uses));
+    crate::timed("observe:python-receivers", || scan_python_receivers(cx, &mut uses));
+    crate::timed("observe:db", || db::scan_drivers(cx, &mut uses));
+    crate::timed("observe:structural", || scan_structural(cx, &mut uses));
+    crate::timed("observe:rust-unsafe", || scan_rust_unsafe(cx, &mut uses));
+    crate::timed("observe:open-modes", || refine_open_modes(cx, &mut uses));
+    crate::timed("observe:args", || attach_args(cx, &mut uses));
+    crate::timed("observe:propagate", || propagate_cross_node(cx, &mut uses));
     tracing::info!(
         must_nodes = uses.lo.len(),
         may_nodes = uses.hi.len(),
@@ -5639,25 +5656,26 @@ pub fn evaluate(cx: &Cx<'_>, out: &mut Output) {
 /// [`evaluate`] on a day the caller pinned: one run judges every grant and exception on `today`.
 // frob:ticket 01M8NH6R7M5EYWC9TX27K3K7WV
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+// frob:ticket 01MA2E24R5Y2B8N67XWZQT8J62
 pub fn evaluate_on(cx: &Cx<'_>, today: gob_time::Day, out: &mut Output) {
-    let uses = observe(cx);
+    let uses = crate::timed("observe", || observe(cx));
     out.writes = write_units(&uses);
     let excuses = template_excuses(cx);
-    cap001(cx, &uses, &excuses, today, out);
-    cap001_unowned(cx, &uses, out);
-    cap_no_detector(cx, today, out);
-    cap_inline_script(cx, today, out);
-    cap_unparsed(cx, today, out);
-    cap002(cx, &uses, today, out);
-    cap004(cx, &uses, &excuses, out);
+    crate::timed("cap001", || cap001(cx, &uses, &excuses, today, out));
+    crate::timed("cap001-unowned", || cap001_unowned(cx, &uses, out));
+    crate::timed("cap-no-detector", || cap_no_detector(cx, today, out));
+    crate::timed("cap-inline-script", || cap_inline_script(cx, today, out));
+    crate::timed("cap-unparsed", || cap_unparsed(cx, today, out));
+    crate::timed("cap002", || cap002(cx, &uses, today, out));
+    crate::timed("cap004", || cap004(cx, &uses, &excuses, out));
     sys012(cx, &excuses, out);
-    matrix_counts(cx, &uses, &excuses, today, out);
+    crate::timed("matrix", || matrix_counts(cx, &uses, &excuses, today, out));
     cap006(cx, out);
-    cap007(cx, today, out);
-    cap009(cx, today, out);
-    claim004(cx, &uses, out);
+    crate::timed("cap007", || cap007(cx, today, out));
+    crate::timed("cap009", || cap009(cx, today, out));
+    crate::timed("claim004", || claim004(cx, &uses, out));
     if taint::claim005_inapplicable(cx.model).is_none() {
-        taint::claim005(cx, out);
+        crate::timed("claim005", || taint::claim005(cx, out));
     }
     tracing::info!(
         cap001 = out.subjects.get("CAP001").copied().unwrap_or(0),

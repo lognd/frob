@@ -33,15 +33,28 @@ pub fn import_patterns(language: &str, module: &str) -> Vec<String> {
 /// # Errors
 ///
 /// [`GrammarError`] when a pattern does not compile for `language` or `source` does not parse.
+// frob:ticket 01MA2E24R5Y2B8N67XWZQT8J62
 pub fn sites(
     language: &str,
     patterns: &[String],
     source: &str,
 ) -> Result<Vec<usize>, GrammarError> {
     let mut out = Vec::new();
+    // One parse of `source` serves every pattern (the grammar is the language's, not the pattern's).
+    let mut target = None;
     for text in patterns {
         let pattern = Pattern::compile(language, text)?;
-        out.extend(pattern.find(source)?.into_iter().map(|m| m.range.start));
+        if target.is_none() {
+            target = Some(pattern.parse_source(source)?);
+        }
+        if let Some(parsed) = &target {
+            out.extend(
+                pattern
+                    .find_in(source, parsed)?
+                    .into_iter()
+                    .map(|m| m.range.start),
+            );
+        }
     }
     out.sort_unstable();
     out.dedup();
